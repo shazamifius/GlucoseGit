@@ -771,11 +771,6 @@ const FICHIER_MAX: usize = 600;
 const FONCTIONS_LONGUES_ADMISES: &[(&str, &str, usize)] = &[
     // (fichier, fonction, longueur admise) — mesurées après le passage sous rustfmt.
     (
-        "crates/glucose-core/src/arena/bridge/export.rs",
-        "annotation",
-        82,
-    ),
-    (
         "crates/glucose-core/src/arena/bridge/import.rs",
         "fill_annotation",
         111,
@@ -789,7 +784,7 @@ const FONCTIONS_LONGUES_ADMISES: &[(&str, &str, usize)] = &[
     (
         "crates/glucose-core/src/membrane_space.rs",
         "project_board",
-        228,
+        215,
     ),
     (
         "crates/glucose-core/src/membrane_space.rs",

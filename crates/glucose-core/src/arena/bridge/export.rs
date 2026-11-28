@@ -132,12 +132,7 @@ impl Bridge {
 
     fn annotation(&self, id: NodeId) -> Annotation {
         let d = &self.doc;
-        let bx = d.nodes.box_of(id).unwrap_or(super::super::Box2::new(
-            Fx::ZERO,
-            Fx::ZERO,
-            Fx::ZERO,
-            Fx::ZERO,
-        ));
+        let bx = d.nodes.box_of(id).unwrap_or_default();
         let f = d.nodes.flags_of(id).unwrap_or_default();
         let (width, height) = (
             declared(bx.w, f.has(Flags::AUTO_WIDTH)),
@@ -195,6 +190,7 @@ impl Bridge {
                 temporal_anchor: commun.temporal_anchor,
             },
             _ => Annotation::Text {
+                libre: d.libre.get(id).is_some(),
                 id: commun.id,
                 x: bx.x.to_f64(),
                 y: bx.y.to_f64(),

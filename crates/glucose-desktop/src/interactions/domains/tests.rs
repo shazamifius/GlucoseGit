@@ -50,6 +50,7 @@ pub(super) fn app_with_panel() -> GlucoseApp {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         },
     );
     if let Some(b) = app.store.active_board_mut() {

@@ -1,0 +1,262 @@
+[
+ {
+  "nom": "197 — l'outil Texte pose un texte fixe",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "        *libre = true;",
+  "apres": "        *libre = false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — un texte libre garde sa largeur en écrivant",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "true => largeur_libre(mesure, &texte, mode),",
+  "apres": "true => rect.width,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — la largeur seule ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "if (height - rect.height).abs() > 1e-6 || (width - rect.width).abs() > 1e-6 {",
+  "apres": "if (height - rect.height).abs() > 1e-6 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — une puce ne compte pas son retrait",
+  "fichier": "crates/glucose-desktop/src/renderer/card/libre.rs",
+  "avant": ".map(|l| l.largeur + indent_of(l.kind, BULLET_INDENT))",
+  "apres": ".map(|l| l.largeur + 0.0 * indent_of(l.kind, BULLET_INDENT))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — tirer le bord ne fixe pas",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "                        self.store.poser_libre(&board, id, false);",
+  "apres": "                        let _ = (&board, id);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — tirer le bas fixe aussi",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if (rect.width - session.start.width).abs() > 1e-9 {",
+  "apres": "if rect.width.is_finite() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — le fichier oublie la liberté",
+  "fichier": "crates/glucose-core/src/persist/annotation.rs",
+  "avant": "        w.flag(*libre);",
+  "apres": "        w.flag(false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — un texte libre n'exige pas le schéma 9",
+  "fichier": "crates/glucose-core/src/persist/annotation.rs",
+  "avant": "        w.exiger(crate::persist::LIBRE_DEPUIS);",
+  "apres": "        let _ = crate::persist::LIBRE_DEPUIS;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — l'arène oublie la liberté",
+  "fichier": "crates/glucose-core/src/arena/bridge/import.rs",
+  "avant": "            self.doc.libre.set(id, ());",
+  "apres": "            let _ = id;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "197 — le double-clic ne libère pas",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if rang != 2 || !cote {",
+  "apres": "if rang != 99 || !cote {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — un simple clic libère",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "if rang != 2 || !cote {",
+  "apres": "if !cote {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — libéré, il reste fixe",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "        self.store.poser_libre(&board, ann_id, true);",
+  "apres": "        let _ = &board;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ },
+ {
+  "nom": "197 — libéré, il garde sa hauteur tirée",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "let height = hauteur_poussee(mesure, &texte, width, mode, 0.0);",
+  "apres": "let height = rect.height;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_197"
+  ]
+ }
+]

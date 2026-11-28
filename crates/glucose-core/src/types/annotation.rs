@@ -152,6 +152,10 @@ pub enum Annotation {
         domains: Vec<DomainAssignment>,
         mirror_of: Option<Id>,
         temporal_anchor: Option<TemporalAnchor>,
+        /// **TEXT-FIT-3 (fiche 197)** : sa largeur suit ce qu'on y écrit — la plus longue ligne,
+        /// jusqu'à la mesure d'un texte —, jusqu'à ce qu'on tire son bord. Un texte posé par
+        /// l'outil naît libre ; ceux d'avant gardent leur largeur.
+        libre: bool,
     },
     Sticky {
         id: Id,
@@ -259,6 +263,7 @@ impl Annotation {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         }
     }
 

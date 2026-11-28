@@ -346,6 +346,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     };
     let text_out = Annotation::Text {
         id: "dehors".into(),
@@ -362,6 +363,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     };
     assert!(annotation_visible_under_focus(&text_in, Some(&visible), fb));
     assert!(!annotation_visible_under_focus(
@@ -386,6 +388,7 @@ fn test_arrow_and_annotation_visible_under_focus() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     };
     assert!(annotation_visible_under_focus(
         &text_unmeasured,

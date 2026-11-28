@@ -28,6 +28,7 @@ fn mk_text(id: &str, text: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     }
 }
 

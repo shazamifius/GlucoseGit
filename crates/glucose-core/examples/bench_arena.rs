@@ -85,6 +85,7 @@ fn texte(id: &str, x: f64, y: f64) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     }
 }
 

@@ -233,6 +233,7 @@ fn test_collect_align_targets() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     };
     let memb = Annotation::Membrane {
         id: "m1".into(),

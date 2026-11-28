@@ -102,6 +102,7 @@ fn tableau_complet() -> Board {
         domains: domaines.clone(),
         mirror_of: Some("txt-2".into()),
         temporal_anchor: Some(ancre.clone()),
+        libre: true,
     });
     // Une carte dont la taille est calculée : c'est le `None` que les drapeaux AUTO portent.
     b.annotations.push(Annotation::Text {
@@ -119,6 +120,7 @@ fn tableau_complet() -> Board {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     });
     b.annotations.push(Annotation::Sticky {
         id: "s-1".into(),

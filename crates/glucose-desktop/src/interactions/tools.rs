@@ -47,7 +47,8 @@ pub const NEW_CONTAINER_SIZE: (f64, f64) = glucose_core::membrane_titre::NAISSAN
 /// sous le point qui sert à l'attraper — elle ne serait qu'une cible sans trait.
 pub const MIN_ARROW_LENGTH: f64 = glucose_core::arrow::BAND_PX / 2.0;
 
-/// Une carte de texte à sa largeur de naissance, haute comme son texte (TEXT-FIT-1).
+/// Une carte de texte à sa largeur de naissance, haute comme son texte (TEXT-FIT-1), et **libre** :
+/// sa largeur suivra ce qu'on y écrit (TEXT-FIT-3, fiche 197).
 pub fn text_card(
     typography: &Typography,
     math: &MathRenderer,
@@ -62,11 +63,13 @@ pub fn text_card(
     if let Annotation::Text {
         width: w,
         height: h,
+        libre,
         ..
     } = &mut card
     {
         *w = Some(DEFAULT_TEXT_CARD_WIDTH);
         *h = Some(height);
+        *libre = true;
     }
     card
 }

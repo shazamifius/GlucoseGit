@@ -291,6 +291,7 @@ fn suivre_dans_l_annotation(r: &Renommage, a: &mut Annotation) {
             domains,
             mirror_of,
             temporal_anchor: _,
+            libre: _,
         } => (membrane_id, domains, mirror_of),
         Annotation::Sticky {
             id: _,

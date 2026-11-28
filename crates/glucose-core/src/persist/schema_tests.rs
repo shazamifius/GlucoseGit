@@ -124,3 +124,44 @@ fn affiche_1_d_une_video_a_cote_seule_l_affiche_voyage() {
     img.affiche = Some("affiche:1".into());
     assert_eq!(img.cles_qui_voyagent().collect::<Vec<_>>(), ["affiche:1"]);
 }
+
+/// **Un texte libre** (TEXT-FIT-3, fiche 197) : lui seul fait monter au schéma 9 — un document
+/// de textes à leur largeur s'écrit encore pour la beta.6 —, et rien ne se perd à l'aller-retour,
+/// ni dans le document, ni dans l'histoire, ni dans un geste.
+#[test]
+fn libre_197_seul_un_texte_libre_fait_monter_au_schema_9() {
+    use crate::store::journal::{Edit, Slot, Transaction};
+    use crate::types::Annotation;
+    let mut p = Project::new("schéma");
+    p.boards[0]
+        .annotations
+        .push(Annotation::text("t", 0.0, 0.0, "Un texte"));
+    let relu = decode(&encode(&p, &AssetStore::new(), 0)).expect("relu");
+    assert_eq!(relu.manifest.document_version, SCHEMA_ECRIT_AU_MOINS);
+    if let Annotation::Text { libre, .. } = &mut p.boards[0].annotations[0] {
+        *libre = true;
+    }
+    let relu = decode(&encode(&p, &AssetStore::new(), 0)).expect("relu");
+    assert_eq!(relu.manifest.document_version, LIBRE_DEPUIS);
+    assert_eq!(relu.project, p, "le texte libre relu");
+    let octets = histoire::contenu_instantane(&p);
+    assert_eq!(u16::from_le_bytes([octets[0], octets[1]]), LIBRE_DEPUIS);
+    assert_eq!(histoire::lire_instantane(&octets).expect("relu"), p);
+    let g = histoire::geste::Geste {
+        instant: 1,
+        auteur: 2,
+        transaction: Transaction {
+            edits: vec![Edit::Annotation {
+                board: "main".into(),
+                slot: Slot {
+                    index: 0,
+                    before: None,
+                    after: Some(Box::new(p.boards[0].annotations[0].clone())),
+                },
+            }],
+        },
+    };
+    let octets = histoire::contenu_geste(&g);
+    assert_eq!(u16::from_le_bytes([octets[0], octets[1]]), LIBRE_DEPUIS);
+    assert_eq!(histoire::lire_geste(&octets).expect("relu"), g);
+}

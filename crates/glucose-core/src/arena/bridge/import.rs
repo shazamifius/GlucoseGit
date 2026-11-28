@@ -208,6 +208,9 @@ impl Bridge {
             }
         };
         self.fill_annotation(id, ann);
+        if let Annotation::Text { libre: true, .. } = ann {
+            self.doc.libre.set(id, ());
+        }
         id
     }
 

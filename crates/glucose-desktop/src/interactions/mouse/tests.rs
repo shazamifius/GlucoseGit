@@ -282,6 +282,7 @@ fn test_a_double_click_opens_the_editor_inside_350_ms_and_not_beyond() {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         },
     );
     render(&mut app);

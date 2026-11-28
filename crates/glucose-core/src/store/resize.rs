@@ -97,6 +97,29 @@ impl Store {
         true
     }
 
+    /// **TEXT-FIT-3 (fiche 197)** : ce texte suit-il son texte en largeur ? Tirer son bord le fixe,
+    /// dans le geste qui le tire. Rend vrai si quelque chose a changé.
+    pub fn poser_libre(&mut self, board_id: &str, id: &str, libre: bool) -> bool {
+        let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
+            return false;
+        };
+        let texte = |a: &Annotation| a.id() == id && matches!(a, Annotation::Text { .. });
+        let Some(i) = b.annotations.iter().position(texte) else {
+            return false;
+        };
+        let before = b.annotations[i].clone();
+        match &mut b.annotations[i] {
+            Annotation::Text { libre: l, .. } if *l != libre => *l = libre,
+            _ => return false,
+        }
+        let after = b.annotations[i].clone();
+        self.record_edit(Edit::Annotation {
+            board: board_id.to_string(),
+            slot: Slot::changed(i, before, after),
+        });
+        true
+    }
+
     /// Pose la boîte d'un dossier. Son contenu est rangé en coordonnées relatives (FOLD-1),
     /// donc déplacer son origine ne le touche pas.
     pub fn set_folder_rect(&mut self, board_id: &str, id: &str, rect: AlignRect) -> bool {

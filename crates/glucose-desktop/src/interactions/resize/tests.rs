@@ -47,7 +47,7 @@ pub(crate) fn render_frame(app: &mut GlucoseApp) -> Pixmap {
     pixmap
 }
 
-fn render(app: &mut GlucoseApp) {
+pub(super) fn render(app: &mut GlucoseApp) {
     render_frame(app);
 }
 
@@ -94,6 +94,7 @@ pub(crate) fn text_card(id: &str, x: f64, y: f64, width: f64, text: &str) -> Ann
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     }
 }
 

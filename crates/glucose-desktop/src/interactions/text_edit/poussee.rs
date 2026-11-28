@@ -8,6 +8,7 @@
 
 use crate::app::GlucoseApp;
 use crate::renderer::card::hauteur_poussee;
+use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
 use glucose_core::types::Annotation;
@@ -91,6 +92,53 @@ impl GlucoseApp {
     /// membranes le suivent, ce qui était dessous s'écarte, ou revient quand il raccourcit.
     fn ecrire_la_hauteur(&mut self, ann_id: &str, origines: &mut Vec<(String, Rect)>) {
         let board = self.store.project.active_board_id.clone();
+        let Some((rect, texte, libre)) =
+            (self.store.project.annotation(&board, ann_id)).and_then(|a| match a {
+                Annotation::Text { text, libre, .. } => Some((a.rect()?, text.clone(), *libre)),
+                _ => None,
+            })
+        else {
+            return;
+        };
+        let (texte, mode) = self.texte_mesure(ann_id, texte);
+        if !origines.iter().any(|o| o.0 == ann_id) {
+            origines.push((ann_id.to_string(), rect));
+        }
+        let plancher =
+            (origines.iter().find(|o| o.0 == ann_id)).map_or(rect.height, |o| o.1.height);
+        let r = &self.renderer;
+        let mesure = (&r.typography, &r.math, &r.mises_en_page);
+        // TEXT-FIT-3 : un texte libre prend d'abord la largeur de sa plus longue ligne.
+        let width = match libre {
+            true => largeur_libre(mesure, &texte, mode),
+            false => rect.width,
+        };
+        let height = hauteur_poussee(mesure, &texte, width, mode, plancher);
+        if (height - rect.height).abs() > 1e-6 || (width - rect.width).abs() > 1e-6 {
+            let neuve = Rect {
+                width,
+                height,
+                ..rect
+            };
+            self.store.set_annotation_rect(&board, ann_id, neuve);
+            (self.store).pousser_en_ecrivant(&board, origines, ann_id, rect.top + height);
+        }
+    }
+
+    /// **Le texte qu'on mesure** : celui qu'on écrit, coupé comme on l'édite, s'il est en saisie ;
+    /// celui du document, rendu, sinon.
+    fn texte_mesure(&self, ann_id: &str, du_document: String) -> (String, TextMode) {
+        match self.editing_session.as_ref() {
+            Some(s) if s.ann_id == ann_id => (s.buffer.clone(), TextMode::Source),
+            _ => (du_document, TextMode::Rendered),
+        }
+    }
+
+    /// **TEXT-FIT-3 — rendre sa largeur libre** (fiche 197) : le double-clic sur le côté d'un
+    /// texte, comme dans Figma. Un seul geste : la liberté, puis la boîte que son texte demande —
+    /// sa hauteur aussi, qu'une largeur tirée avait pu allonger.
+    pub(crate) fn rendre_la_largeur_libre(&mut self, ann_id: &str) {
+        let board = self.store.project.active_board_id.clone();
         let Some((rect, texte)) =
             (self.store.project.annotation(&board, ann_id)).and_then(|a| match a {
                 Annotation::Text { text, .. } => Some((a.rect()?, text.clone())),
@@ -99,23 +147,20 @@ impl GlucoseApp {
         else {
             return;
         };
-        let (texte, mode) = match self.editing_session.as_ref() {
-            Some(s) if s.ann_id == ann_id => (s.buffer.clone(), TextMode::Source),
-            _ => (texte, TextMode::Rendered),
-        };
-        if !origines.iter().any(|o| o.0 == ann_id) {
-            origines.push((ann_id.to_string(), rect));
-        }
-        let plancher =
-            (origines.iter().find(|o| o.0 == ann_id)).map_or(rect.height, |o| o.1.height);
+        let (texte, mode) = self.texte_mesure(ann_id, texte);
         let r = &self.renderer;
         let mesure = (&r.typography, &r.math, &r.mises_en_page);
-        let height = hauteur_poussee(mesure, &texte, rect.width, mode, plancher);
-        if (height - rect.height).abs() > 1e-6 {
-            self.store
-                .set_annotation_rect(&board, ann_id, Rect { height, ..rect });
-            (self.store).pousser_en_ecrivant(&board, origines, ann_id, rect.top + height);
-        }
+        let width = largeur_libre(mesure, &texte, mode);
+        let height = hauteur_poussee(mesure, &texte, width, mode, 0.0);
+        self.store.begin_live_edit();
+        self.store.poser_libre(&board, ann_id, true);
+        let neuve = Rect {
+            width,
+            height,
+            ..rect
+        };
+        self.store.set_annotation_rect(&board, ann_id, neuve);
+        self.store.end_live_edit();
     }
 
     /// La boîte d'un nœud du tableau ouvert, telle qu'elle est maintenant.

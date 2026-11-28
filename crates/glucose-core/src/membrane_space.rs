@@ -573,41 +573,25 @@ pub fn project_board(board: &Board, resolved: Option<&HashMap<String, ResolvedIt
                 }
                 new_annotations.push(ann.clone());
             }
-            Annotation::Text {
-                id,
-                font_size,
-                color,
-                cursor_pos,
-                source_file,
-                membrane_id,
-                domains,
-                mirror_of,
-                temporal_anchor,
-                text,
-                ..
-            } => {
-                if let Some(r) = res.get(id) {
-                    if (r.scale - 1.0).abs() >= 1e-9 {
-                        new_annotations.push(Annotation::Text {
-                            id: id.clone(),
-                            x: r.x,
-                            y: r.y,
-                            width: Some(r.width),
-                            height: Some(r.height),
-                            text: text.clone(),
-                            font_size: *font_size,
-                            color: color.clone(),
-                            cursor_pos: *cursor_pos,
-                            source_file: source_file.clone(),
-                            membrane_id: membrane_id.clone(),
-                            domains: domains.clone(),
-                            mirror_of: mirror_of.clone(),
-                            temporal_anchor: temporal_anchor.clone(),
-                        });
-                        continue;
-                    }
+            Annotation::Text { id, .. } => {
+                let mut texte = ann.clone();
+                if let (
+                    Some(r),
+                    Annotation::Text {
+                        x,
+                        y,
+                        width,
+                        height,
+                        ..
+                    },
+                ) = (
+                    res.get(id).filter(|r| (r.scale - 1.0).abs() >= 1e-9),
+                    &mut texte,
+                ) {
+                    (*x, *y) = (r.x, r.y);
+                    (*width, *height) = (Some(r.width), Some(r.height));
                 }
-                new_annotations.push(ann.clone());
+                new_annotations.push(texte);
             }
             Annotation::Sticky {
                 id,

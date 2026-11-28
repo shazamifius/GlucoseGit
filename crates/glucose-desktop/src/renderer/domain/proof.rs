@@ -51,6 +51,7 @@ fn proof_store(weights: &[f64]) -> Store {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         },
     );
     for (index, (id, color, icon)) in PROOF_DOMAINS.iter().enumerate() {

@@ -313,6 +313,7 @@ fn les_annotations_suivent_la_meme_mecanique_que_les_images() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     };
 
     do_edit(

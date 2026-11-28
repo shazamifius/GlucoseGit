@@ -176,7 +176,7 @@ fn lire_edition(r: &mut Reader<'_>, version: u16) -> CoreResult<Edit> {
         },
         ANNOTATION => Edit::Annotation {
             board: r.text()?,
-            slot: lire_case(r, read_annotation)?,
+            slot: lire_case(r, |rr| read_annotation(rr, version))?,
         },
         DOSSIER => Edit::Folder {
             board: r.text()?,

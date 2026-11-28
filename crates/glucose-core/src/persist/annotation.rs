@@ -58,6 +58,7 @@ fn write_text(w: &mut Writer, ann: &Annotation) {
         domains,
         mirror_of,
         temporal_anchor,
+        libre,
     } = ann
     else {
         return;
@@ -78,6 +79,12 @@ fn write_text(w: &mut Writer, ann: &Annotation) {
     w.seq(domains, write_domain_assignment);
     w.opt_text(mirror_of.as_ref());
     w.opt(temporal_anchor.as_ref(), write_temporal_anchor);
+    // TEXT-FIT-3, schéma v9 : écrit seulement là ; un texte libre l'exige.
+    if w.schema() >= crate::persist::LIBRE_DEPUIS {
+        w.flag(*libre);
+    } else if *libre {
+        w.exiger(crate::persist::LIBRE_DEPUIS);
+    }
 }
 
 fn write_sticky(w: &mut Writer, ann: &Annotation) {
@@ -220,9 +227,9 @@ fn write_membrane(w: &mut Writer, ann: &Annotation) {
 
 // ── Lecture ─────────────────────────────────────────────────────────────────
 
-pub fn read_annotation(r: &mut Reader<'_>) -> CoreResult<Annotation> {
+pub fn read_annotation(r: &mut Reader<'_>, version: u16) -> CoreResult<Annotation> {
     match r.u8()? {
-        KIND_TEXT => read_text(r),
+        KIND_TEXT => read_text(r, version),
         KIND_STICKY => read_sticky(r),
         KIND_ARROW => read_arrow(r),
         KIND_MEMBRANE => read_membrane(r),
@@ -230,7 +237,8 @@ pub fn read_annotation(r: &mut Reader<'_>) -> CoreResult<Annotation> {
     }
 }
 
-fn read_text(r: &mut Reader<'_>) -> CoreResult<Annotation> {
+/// Un texte du schéma `version` : libre depuis le 9 (TEXT-FIT-3), à sa largeur avant.
+fn read_text(r: &mut Reader<'_>, version: u16) -> CoreResult<Annotation> {
     Ok(Annotation::Text {
         id: r.text()?,
         x: r.f64()?,
@@ -246,6 +254,7 @@ fn read_text(r: &mut Reader<'_>) -> CoreResult<Annotation> {
         domains: r.seq(read_domain_assignment)?,
         mirror_of: r.opt_text()?,
         temporal_anchor: r.opt(read_temporal_anchor)?,
+        libre: version >= crate::persist::LIBRE_DEPUIS && r.flag()?,
     })
 }
 

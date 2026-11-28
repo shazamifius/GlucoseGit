@@ -195,7 +195,7 @@ impl Flags {
 }
 
 /// La boîte d'un nœud, en coordonnées de document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Box2 {
     pub x: Fx,
     pub y: Fx,

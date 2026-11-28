@@ -75,6 +75,7 @@ pub fn notes_to_annotations(notes: &[CurtainNote]) -> Vec<Annotation> {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         });
         y += curtain_board_consts::BLOCK_STEP;
     }

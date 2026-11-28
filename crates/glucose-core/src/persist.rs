@@ -81,7 +81,10 @@ use manifest::{AssetEntry, Manifest};
 ///
 /// **Passée à 8 le 28/11/2026** : une vidéo gardée à côté porte son affiche (fiche 195) — 8 pour
 /// le seul document qui en a une.
-pub const DOCUMENT_VERSION: u16 = 8;
+///
+/// **Passée à 9 le 28/11/2026** : un texte dit si sa largeur suit son texte (TEXT-FIT-3, fiche
+/// 197) — 9 pour le seul document qui en a un.
+pub const DOCUMENT_VERSION: u16 = 9;
 
 /// Le schéma depuis lequel une image porte son recadrage (RECADRAGE-1).
 ///
@@ -101,6 +104,8 @@ pub const MIROIR_DEPUIS: u16 = 6;
 pub const VIDEO_DEPUIS: u16 = 7;
 /// Le schéma depuis lequel une vidéo gardée à côté porte son affiche (fiche 195).
 pub const AFFICHE_DEPUIS: u16 = 8;
+/// Le schéma depuis lequel un texte dit si sa largeur suit son texte (TEXT-FIT-3, fiche 197).
+pub const LIBRE_DEPUIS: u16 = 9;
 /// **Le plus ancien schéma qu'on écrit encore** : celui de la beta.6. Chaque champ venu après ne
 /// le fait dépasser qu'à un document qui s'en sert — un Glucose plus ancien ne refuse que ce
 /// qu'il ne saurait pas dire.

@@ -42,6 +42,7 @@ fn text(id: &str) -> Annotation {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     }
 }
 

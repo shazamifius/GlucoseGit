@@ -33,6 +33,7 @@ pub fn annotation(a: &Valeur, r: &mut Rapport) -> Option<Annotation> {
             domains: assignations(a),
             mirror_of: option(a, "mirrorOf"),
             temporal_anchor: a.champ("temporalAnchor").map(ancre_temporelle),
+            libre: false,
         },
         Some("sticky") => Annotation::Sticky {
             id,

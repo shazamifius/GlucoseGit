@@ -68,6 +68,7 @@ fn document() -> Store {
                 domains: Vec::new(),
                 mirror_of: None,
                 temporal_anchor: None,
+                libre: false,
             },
         );
     }

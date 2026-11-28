@@ -346,6 +346,7 @@ fn test_pick_1_a_text_card_offers_all_eight_handles() {
         domains: Vec::new(),
         mirror_of: None,
         temporal_anchor: None,
+        libre: false,
     };
     let selected = ["T1".to_string()];
     let empty: [String; 0] = [];

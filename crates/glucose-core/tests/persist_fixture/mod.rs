@@ -89,6 +89,7 @@ fn text_annotation() -> Annotation {
         domains: weights(),
         mirror_of: Some("ann-text-origine".into()),
         temporal_anchor: Some(anchor(1789, 1799, "Révolution")),
+        libre: false,
     }
 }
 

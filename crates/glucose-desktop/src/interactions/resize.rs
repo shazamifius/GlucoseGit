@@ -36,6 +36,8 @@ mod ajuster;
 #[cfg(test)]
 mod groupe_tests;
 #[cfg(test)]
+mod libre_tests;
+#[cfg(test)]
 mod proof;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -137,6 +139,9 @@ impl GlucoseApp {
         let Some((target, start)) = self.resize_target_of(&candidate) else {
             return false;
         };
+        if self.double_clic_sur_le_cote(&target, handle) {
+            return true;
+        }
         if self
             .editing_session
             .as_ref()
@@ -245,6 +250,13 @@ impl GlucoseApp {
                 let rule = self.rule_of(&session.target);
                 let (rect, guides) = self.resized_box(&session, rule, delta);
                 self.write_resized_box(&session.target, rect);
+                // TEXT-FIT-3 : un texte dont on tire la largeur la garde (fiche 197).
+                if let ResizeTarget::TextCard { id } = &session.target {
+                    if (rect.width - session.start.width).abs() > 1e-9 {
+                        let board = self.store.project.active_board_id.clone();
+                        self.store.poser_libre(&board, id, false);
+                    }
+                }
                 self.active_guides = guides;
             }
         }
@@ -437,6 +449,25 @@ impl GlucoseApp {
             // Le groupe ne passe pas par une boîte : `transformer_le_groupe` l'écrit en entier.
             ResizeTarget::Groupe { .. } => false,
         };
+    }
+
+    /// **TEXT-FIT-3 — le double-clic sur le côté d'un texte lui rend sa largeur libre** (fiche
+    /// 197, comme dans Figma). Chaque appui sur une poignée se compte ; le second, sur le côté
+    /// gauche ou droit d'un texte, ne tire pas : il libère.
+    fn double_clic_sur_le_cote(&mut self, target: &ResizeTarget, handle: Handle) -> bool {
+        let cle = format!("poignee:{}:{handle:?}", target.id());
+        let rang = self.click_count_at(&cle);
+        self.remember_click(cle, rang);
+        let cote = matches!(handle, Handle::Left | Handle::Right);
+        let ResizeTarget::TextCard { id } = target else {
+            return false;
+        };
+        if rang != 2 || !cote {
+            return false;
+        }
+        let id = id.clone();
+        self.rendre_la_largeur_libre(&id);
+        true
     }
 
     /// TEXT-FIT-1 — la hauteur qu'une carte doit avoir à `width` pour son texte (celui en

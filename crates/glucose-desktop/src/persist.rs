@@ -146,6 +146,7 @@ mod tests {
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         }];
         project.boards = vec![board, Board::new("b2", "Annexe")];
         project.active_board_id = "b2".into();

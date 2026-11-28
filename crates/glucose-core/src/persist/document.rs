@@ -115,7 +115,7 @@ pub(super) fn read_board(r: &mut Reader<'_>, version: u16) -> CoreResult<Board> 
         id: r.text()?,
         name: r.text()?,
         images: r.seq(|rr| super::image::read_image(rr, version))?,
-        annotations: r.seq(super::annotation::read_annotation)?,
+        annotations: r.seq(|rr| super::annotation::read_annotation(rr, version))?,
         folders: r.seq(read_folder)?,
         panels: r.seq(|rr| read_panel(rr, version))?,
         zones: r.seq(read_zone)?,

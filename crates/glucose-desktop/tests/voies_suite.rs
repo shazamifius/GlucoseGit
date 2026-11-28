@@ -789,6 +789,7 @@ fn document_de_pres(echelle: f64, coin: (f64, f64)) -> glucose_core::store::Stor
             domains: Vec::new(),
             mirror_of: None,
             temporal_anchor: None,
+            libre: false,
         },
     );
     store.clear_selection();

@@ -70,6 +70,7 @@ use crate::typography::Typography;
 mod dessus;
 pub(crate) mod gris;
 mod habit;
+pub(crate) mod libre;
 mod memoire;
 mod ornament;
 mod texte_seul;
