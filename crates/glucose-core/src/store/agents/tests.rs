@@ -379,7 +379,7 @@ fn un_texte_qui_grandit_fait_grandir_sa_membrane() {
         Some("bulle")
     );
     store
-        .geste_d_agent(|s| s.tenir_la_hauteur_pour_un_agent(&board, "doc", 900.0))
+        .geste_d_agent(|s| s.tenir_la_taille_pour_un_agent(&board, "doc", (300.0, 900.0)))
         .expect("tenu");
     let doc = store
         .project

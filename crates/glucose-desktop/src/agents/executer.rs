@@ -20,7 +20,9 @@ mod verifier;
 
 use super::json::Json;
 use crate::app::GlucoseApp;
+use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::text_card_fit_height;
+use crate::renderer::richtext::TextMode;
 use decrit::boite_en_json;
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::{Lien, Maison, Place, Refus};
@@ -254,18 +256,26 @@ impl GlucoseApp {
     fn agent_ecrire(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
         let (id, texte) = (a.requis("id")?, a.requis("texte")?);
         let ajouter = a.oui("ajouter");
-        let (typo, math) = (&self.renderer.typography, &self.renderer.math);
+        let r = &self.renderer;
+        let mesure = (&r.typography, &r.math, &r.mises_en_page);
         self.store
             .geste_d_agent(|s| {
                 s.ecrire_pour_un_agent(board, id, texte, ajouter)?;
-                // Une carte de texte se tient à la hauteur de son contenu (TEXT-FIT-1).
-                let tenue = s.project.annotation(board, id).and_then(|n| match n {
-                    Annotation::Text { text, .. } => Some((text.clone(), n.bounds().width)),
+                // Une carte de texte se tient à la taille de son contenu (TEXT-FIT-1) ; un texte
+                // libre, à la largeur de sa plus longue ligne (TEXT-FIT-3, fiche 198).
+                let tenu = s.project.annotation(board, id).and_then(|n| match n {
+                    Annotation::Text { text, libre, .. } => {
+                        Some((text.clone(), *libre, n.bounds().width))
+                    }
                     _ => None,
                 });
-                if let Some((texte, largeur)) = tenue {
-                    let hauteur = text_card_fit_height(typo, math, &texte, largeur);
-                    s.tenir_la_hauteur_pour_un_agent(board, id, hauteur)?;
+                if let Some((texte, libre, largeur)) = tenu {
+                    let largeur = match libre {
+                        true => largeur_libre(mesure, &texte, TextMode::Rendered),
+                        false => largeur,
+                    };
+                    let hauteur = text_card_fit_height(mesure.0, mesure.1, &texte, largeur);
+                    s.tenir_la_taille_pour_un_agent(board, id, (largeur, hauteur))?;
                 }
                 Ok(())
             })

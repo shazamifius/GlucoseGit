@@ -249,27 +249,28 @@ impl Store {
 mod tests;
 
 impl Store {
-    /// **Un texte prend la hauteur de son contenu** (TEXT-FIT-1) — que l'application mesure,
-    /// le noyau ne connaissant pas les polices — et **pousse comme sous la main de l'humain**
-    /// (POUSSER-145, fiche 145) : ses voisins de dessous descendent, sa membrane grandit jusqu'à
-    /// eux et pousse les siens, étage après étage. Le 27/11, le plan du relais allongé a fait
-    /// grandir sa bulle sur une note de l'humain : une seule loi pour les deux mains (fiche 185 § 7).
-    pub fn tenir_la_hauteur_pour_un_agent(
+    /// **Un texte prend la taille de son contenu** (TEXT-FIT-1 ; TEXT-FIT-3 pour la largeur d'un
+    /// texte libre, fiche 198) — que l'application mesure, le noyau ne connaissant pas les polices —
+    /// et **pousse comme sous la main de l'humain** (POUSSER-145, fiche 145) : ses voisins de
+    /// dessous descendent, ceux de droite s'écartent, sa membrane grandit jusqu'à eux et pousse les
+    /// siens, étage après étage. Le 27/11, le plan du relais allongé a fait grandir sa bulle sur une
+    /// note de l'humain : une seule loi pour les deux mains (fiche 185 § 7).
+    pub fn tenir_la_taille_pour_un_agent(
         &mut self,
         board_id: &str,
         id: &str,
-        hauteur: f64,
+        (largeur, hauteur): (f64, f64),
     ) -> Result<(), Refus> {
         let Some(a) = self.project.annotation(board_id, id) else {
             return Err(Refus::NoeudInconnu(id.to_string()));
         };
-        let (Annotation::Text { height, .. }, Some(boite)) = (a, a.rect()) else {
+        let (Annotation::Text { width, height, .. }, Some(boite)) = (a, a.rect()) else {
             return Ok(());
         };
-        if *height != Some(hauteur) {
+        if (*width, *height) != (Some(largeur), Some(hauteur)) {
             self.update_annotation(board_id, id, |a| {
-                if let Annotation::Text { height, .. } = a {
-                    *height = Some(hauteur);
+                if let Annotation::Text { width, height, .. } = a {
+                    (*width, *height) = (Some(largeur), Some(hauteur));
                 }
             });
         }

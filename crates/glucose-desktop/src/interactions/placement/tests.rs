@@ -11,7 +11,7 @@ const ECRAN: (f32, f32) = (1440.0, 900.0);
 /// Une carte voisine, dont le bord gauche est en `x = 100`. Plus large qu'une carte neuve : sans
 /// quoi leurs centres s'aligneraient en même temps que leurs bords, et le guide montrerait le
 /// centre.
-const VOISINE: (f64, f64, f64, f64) = (100.0, 100.0, 300.0, 60.0);
+const VOISINE: (f64, f64, f64, f64) = (100.0, 100.0, 400.0, 60.0);
 
 /// Où l'origine du monde tombe à l'écran : loin de la barre, des onglets et des panneaux.
 const VUE: (f64, f64) = (300.0, 150.0);

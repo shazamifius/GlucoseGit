@@ -15,8 +15,10 @@
 //! valeurs de la référence, et un document n'a pas à les recopier.
 
 use crate::app::GlucoseApp;
-use crate::renderer::card::text_card_fit_height;
+use crate::renderer::card::libre::largeur_libre;
+use crate::renderer::card::{text_card_fit_height, MisesEnPage};
 use crate::renderer::math::MathRenderer;
+use crate::renderer::richtext::TextMode;
 use crate::typography::Typography;
 use crate::ui::ActiveTool;
 use glucose_core::text::Selection;
@@ -47,8 +49,9 @@ pub const NEW_CONTAINER_SIZE: (f64, f64) = glucose_core::membrane_titre::NAISSAN
 /// sous le point qui sert à l'attraper — elle ne serait qu'une cible sans trait.
 pub const MIN_ARROW_LENGTH: f64 = glucose_core::arrow::BAND_PX / 2.0;
 
-/// Une carte de texte à sa largeur de naissance, haute comme son texte (TEXT-FIT-1), et **libre** :
-/// sa largeur suivra ce qu'on y écrit (TEXT-FIT-3, fiche 197).
+/// Une carte de texte **libre** (TEXT-FIT-3, fiche 197), haute comme son texte (TEXT-FIT-1) : large
+/// de sa plus longue ligne, comme si on l'avait tapée — un texte collé, lâché ou d'accueil naît à
+/// la largeur que la saisie lui donnerait (fiche 198 § 3) ; vide, il garde la place d'écrire.
 pub fn text_card(
     typography: &Typography,
     math: &MathRenderer,
@@ -58,7 +61,14 @@ pub fn text_card(
     text: impl Into<String>,
 ) -> Annotation {
     let text = text.into();
-    let height = text_card_fit_height(typography, math, &text, DEFAULT_TEXT_CARD_WIDTH);
+    let width = match text.is_empty() {
+        true => DEFAULT_TEXT_CARD_WIDTH,
+        false => {
+            let mesure = (typography, math, &MisesEnPage::default());
+            largeur_libre(mesure, &text, TextMode::Rendered)
+        }
+    };
+    let height = text_card_fit_height(typography, math, &text, width);
     let mut card = Annotation::text(id, x, y, text);
     if let Annotation::Text {
         width: w,
@@ -67,7 +77,7 @@ pub fn text_card(
         ..
     } = &mut card
     {
-        *w = Some(DEFAULT_TEXT_CARD_WIDTH);
+        *w = Some(width);
         *h = Some(height);
         *libre = true;
     }
@@ -362,21 +372,20 @@ mod tests {
         );
     }
 
-    /// TEXT-FIT-1 — une carte naît à sa largeur de naissance et haute comme son texte, et le
-    /// document le sait : c'est ce que l'arbitre de clic et les poignées liront.
+    /// TEXT-FIT-1 — une carte naît large de son texte (TEXT-FIT-3, fiche 198 § 3) et haute comme
+    /// lui, et le document le sait : c'est ce que l'arbitre de clic et les poignées liront.
     #[test]
     fn test_a_text_card_is_born_at_its_birth_width_and_fitted_height() {
         let mut app = app_with_tool(ActiveTool::Text);
         assert!(app.place_with_tool(0.0, 0.0));
 
         let card = last_annotation(&app);
-        let expected = text_card_fit_height(
-            &app.renderer.typography,
-            &app.renderer.math,
-            NEW_TEXT,
-            DEFAULT_TEXT_CARD_WIDTH,
-        );
-        assert_eq!(card.size(), Some((DEFAULT_TEXT_CARD_WIDTH, expected)));
+        let r = &app.renderer;
+        let mesure = (&r.typography, &r.math, &r.mises_en_page);
+        let largeur = largeur_libre(mesure, NEW_TEXT, TextMode::Rendered);
+        assert!(largeur < DEFAULT_TEXT_CARD_WIDTH, "deux mots : {largeur}");
+        let expected = text_card_fit_height(&r.typography, &r.math, NEW_TEXT, largeur);
+        assert_eq!(card.size(), Some((largeur, expected)));
     }
 
     /// **Une carte et un pense-bête naissent leur texte sélectionné** : la première lettre

@@ -118,5 +118,65 @@
    "--",
    "pousser_198"
   ]
+ },
+ {
+  "nom": "198 § 3 — une IA qui récrit un texte libre garde sa largeur",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "true => largeur_libre(mesure, &texte, TextMode::Rendered),",
+  "apres": "true => largeur,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_198"
+  ]
+ },
+ {
+  "nom": "198 § 3 — une IA élargit aussi un texte qu'elle a posé",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "false => largeur,\n",
+  "apres": "false => largeur_libre(mesure, &texte, TextMode::Rendered),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "libre_198"
+  ]
+ },
+ {
+  "nom": "198 § 3 — un texte collé naît à 240",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "            largeur_libre(mesure, &text, TextMode::Rendered)\n",
+  "apres": "            let _ = mesure;\n            DEFAULT_TEXT_CARD_WIDTH\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_card_is_born"
+  ]
  }
 ]

@@ -974,7 +974,7 @@ fn test_a_long_text_stays_clickable_down_to_its_last_line() {
         &app.renderer.typography,
         &app.renderer.math,
         &long,
-        240.0,
+        boite.width,
     );
     assert!(
         (boite.height - dessinee).abs() < 1.0,
