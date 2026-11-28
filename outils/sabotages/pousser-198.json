@@ -178,5 +178,45 @@
    "--",
    "text_card_is_born"
   ]
+ },
+ {
+  "nom": "198 § 5 — le lot ne porte que la photo",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "        for cle in img.cles_qui_voyagent() {",
+  "apres": "        for cle in img.src.as_deref() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "affiche_198"
+  ]
+ },
+ {
+  "nom": "198 § 5 — l'affiche collée garde sa clé d'ailleurs",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "for cle in [&mut img.src, &mut img.affiche].into_iter().flatten() {",
+  "apres": "for cle in [&mut img.src].into_iter().flatten() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "affiche_198"
+  ]
  }
 ]

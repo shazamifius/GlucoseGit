@@ -123,3 +123,54 @@ fn test_les_formes_qui_partent_suivent_une_seule_regle() {
         [Lot, Texte]
     );
 }
+
+/// **Une vidéo gardée à côté emporte son affiche dans un autre document** (fiche 198 § 5) : le lot
+/// porte l'affiche, jamais le fichier, qui reste à côté, nommé par son chemin ; collée ailleurs,
+/// l'affiche reçoit une clé d'ici et ses octets. Les autres applications reçoivent le fichier.
+#[test]
+fn affiche_198_une_video_a_cote_emporte_son_affiche_dans_un_autre_document() {
+    use crate::persist::objets::Source;
+    let d = dossier("formes-affiche");
+    let mut app = application(&d);
+    let chemin = d.join("v.mp4");
+    std::fs::write(&chemin, b"pas vraiment une video").expect("écrit");
+    let chemin = chemin.to_string_lossy().into_owned();
+    let affiche = "affiche:1:v";
+    (app.disque.objets).poser(affiche, Source::Memoire(Arc::new(png(40))));
+    let b = app.store.project.active_board_id.clone();
+    let mut video = glucose_core::types::BoardImage::new("v", 0.0, 0.0, 16.0, 9.0);
+    (video.src, video.affiche) = (Some(chemin.clone()), Some(affiche.into()));
+    (video.is_video, video.video.a_cote) = (true, true);
+    app.store.add_image(&b, video);
+    app.store.set_selected_image_ids(vec!["v".into()]);
+    let lot = app.store.extraire_la_selection(&b).expect("un lot");
+    let formes = rassembler(&lot, &app.disque.objets, (None, false));
+    let relu = glucose_core::persist::decode(&formes.lot).expect("le lot se relit");
+    assert!(relu.assets.get(affiche).is_some(), "l'affiche voyage");
+    assert!(
+        relu.assets.get(&chemin).is_none(),
+        "le fichier reste à côté"
+    );
+    assert_eq!(
+        formes.fichiers.len(),
+        1,
+        "les autres applications le reçoivent"
+    );
+
+    let mut ailleurs = application(&dossier("formes-affiche-ailleurs"));
+    let b = ailleurs.store.project.active_board_id.clone();
+    ailleurs.coller_ces_octets(&b, (0.0, 0.0), formes.lot);
+    ailleurs.suivre_les_echanges(true);
+    let collee = (ailleurs.store.project.toutes_les_images())
+        .find(|i| i.is_video)
+        .expect("la vidéo collée");
+    assert_eq!(
+        collee.src.as_deref(),
+        Some(chemin.as_str()),
+        "toujours à côté"
+    );
+    let cle = collee.affiche.clone().expect("son affiche");
+    assert!(cle.starts_with("lot:"), "une clé d'ici : {cle}");
+    let octets = ailleurs.disque.objets.lire_en_attendant(&cle);
+    assert_eq!(octets.as_deref(), Some(png(40).as_slice()), "ses octets");
+}

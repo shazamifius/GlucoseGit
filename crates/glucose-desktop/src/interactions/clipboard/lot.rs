@@ -326,24 +326,26 @@ impl GlucoseApp {
             .filter_map(|i| i.src.clone())
             .filter_map(|src| Some((objets.empreinte(&src)?, src)))
             .collect();
-        for img in lot.toutes_les_images_mut() {
-            let Some(src) = img.src.clone() else {
-                continue;
-            };
-            if provenance == Provenance::CeDocument && objets.source(&src).is_some() {
-                continue;
+        let accueillir = |cle: &str| {
+            if provenance == Provenance::CeDocument && objets.source(cle).is_some() {
+                return None;
             }
-            let Some(empreinte) = empreintes.get(src.as_str()) else {
-                continue;
-            };
-            let cle = ici.get(empreinte).cloned().unwrap_or_else(|| {
-                let cle = format!("lot:{}", hexa(empreinte));
-                if let (None, Some(octets)) = (objets.source(&cle), actifs.get(&src)) {
-                    objets.poser(&cle, Source::Memoire(Arc::new(octets.to_vec())));
+            let empreinte = empreintes.get(cle)?;
+            Some(ici.get(empreinte).cloned().unwrap_or_else(|| {
+                let nouvelle = format!("lot:{}", hexa(empreinte));
+                if let (None, Some(octets)) = (objets.source(&nouvelle), actifs.get(cle)) {
+                    objets.poser(&nouvelle, Source::Memoire(Arc::new(octets.to_vec())));
                 }
-                cle
-            });
-            img.src = Some(cle);
+                nouvelle
+            }))
+        };
+        // Sa photo, et l'affiche d'une vidéo gardée à côté (fiche 198 § 5).
+        for img in lot.toutes_les_images_mut() {
+            for cle in [&mut img.src, &mut img.affiche].into_iter().flatten() {
+                if let Some(nouvelle) = accueillir(cle) {
+                    *cle = nouvelle;
+                }
+            }
         }
     }
 }

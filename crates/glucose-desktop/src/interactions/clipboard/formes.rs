@@ -16,7 +16,7 @@
 use super::menu_image::{extension_de, preparer, ImagePosee};
 use crate::persist::objets::Objets;
 use glucose_core::types::{AssetStore, Project};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -87,6 +87,10 @@ impl Formes {
 /// **Rassemble les formes d'un lot.** L'image seule ne se prépare que si on la demande — le
 /// presse-papiers la veut, le glisser non. Lourd (une lecture par image, parfois un décodage) :
 /// jamais sur le fil qui dessine, sauf pour le glisser, bloquant de toute façon.
+///
+/// Le lot porte **ce qui voyage** de chaque image (`cles_qui_voyagent`) : sa photo, ou l'affiche
+/// d'une vidéo gardée à côté — dont le fichier reste à côté, nommé par son chemin (fiche 198 § 5).
+/// Les autres applications reçoivent, elles, le fichier même.
 pub fn rassembler(
     lot: &Project,
     objets: &Objets,
@@ -94,19 +98,30 @@ pub fn rassembler(
 ) -> Formes {
     let mut actifs = AssetStore::new();
     let mut fichiers = Vec::new();
+    let mut lus: HashMap<&str, Option<Arc<Vec<u8>>>> = HashMap::new();
+    let mut lire = |cle| {
+        (lus.entry(cle))
+            .or_insert_with(|| objets.lire_en_attendant(cle).map(Arc::new))
+            .clone()
+    };
     let mut vues = HashSet::new();
     for img in lot.toutes_les_images() {
+        for cle in img.cles_qui_voyagent() {
+            if actifs.get(cle).is_none() {
+                if let Some(octets) = lire(cle) {
+                    actifs.insert(cle, octets.as_ref().clone());
+                }
+            }
+        }
         let Some(cle) = img.src.as_deref() else {
             continue;
         };
         if !vues.insert(cle) {
             continue;
         }
-        let Some(octets) = objets.lire_en_attendant(cle) else {
+        let Some(octets) = lire(cle) else {
             continue;
         };
-        let octets = Arc::new(octets);
-        actifs.insert(cle, octets.as_ref().clone());
         fichiers.push(Fichier {
             nom: nom_du_fichier(cle, &octets),
             octets,
