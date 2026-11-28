@@ -470,3 +470,35 @@ fn test_temoin_2_le_temoin_dit_l_onglet_ou_l_ia_travaille() {
         Some("Claude (claude.ai) travaille dans ton canevas")
     );
 }
+
+/// **L'adresse dit de quel appareil elle est** (fiche 122 § 6) : le 21/11, son Mistral frappait
+/// à la porte d'un autre de ses Glucose, éteint. La porte ouverte nomme donc ce Glucose, du nom
+/// que ses collaborateurs lui voient.
+#[test]
+fn publique_122_l_adresse_nomme_son_appareil() {
+    use crate::app::collaborer::identite::{Identite, FICHIER};
+    let relais = faux_relais();
+    let dossier = std::env::temp_dir().join(format!("glucose-publique-122-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dossier);
+    std::fs::create_dir_all(&dossier).expect("un dossier");
+    let mut app = GlucoseApp::new();
+    app.disque.porte_publique = dossier.join(accords::FICHIER);
+    app.disque.identite = dossier.join(FICHIER);
+    let moi = Identite {
+        nom: "Héron Cuivré".into(),
+        couleur: 1,
+        choisie: true,
+    };
+    moi.garder(&app.disque.identite);
+    app.lancement.agents = Agents::avec_la_boite(Boite::nouvelle(Arc::new(|| {})));
+    app.lancement.agents.relais = Some(relais.racine.clone());
+    app.montrer_la_porte_publique();
+    repondre(&mut app, Reponse::Oui);
+    let texte = texte_de_la_question(&app);
+    assert!(
+        texte.contains("L'adresse de ce Glucose, « Héron Cuivré » :"),
+        "{texte}"
+    );
+    repondre(&mut app, Reponse::Annuler);
+    let _ = std::fs::remove_dir_all(&dossier);
+}

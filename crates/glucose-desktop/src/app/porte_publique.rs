@@ -91,9 +91,19 @@ impl GlucoseApp {
                     }
                 };
                 let ia = self.qui_a_la_porte();
+                // Chacun de ses Glucose a sa porte : le 21/11, son Mistral frappait à celle d'un
+                // autre, éteint (fiche 122 § 6). L'adresse dit donc de quel appareil elle est.
+                let ici =
+                    crate::app::collaborer::identite::Identite::la_sienne(&self.disque.identite);
                 Question {
                     titre: "La porte aux IA publiques".into(),
-                    texte: format!("{etat}\n\nTon adresse :\n{}\n\n{ia}", l.adresses.mcp()),
+                    texte: format!(
+                        "{etat}\n\nL'adresse de ce Glucose, « {} » :\n{}\n\nChacun de tes \
+                         appareils a la sienne : une IA travaille sur celui dont elle a \
+                         l'adresse, et seulement quand il est ouvert.\n\n{ia}",
+                        ici.nom,
+                        l.adresses.mcp()
+                    ),
                     choix: vec![
                         ("Copier l'adresse".into(), COPIER),
                         ("Les IA qui ont ta porte…".into(), VOIR_LES_IA),

@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "122 — la porte ne nomme plus son appareil",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "ici.nom,",
+  "apres": "\"\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "porte_publique"
+  ]
+ }
+]
