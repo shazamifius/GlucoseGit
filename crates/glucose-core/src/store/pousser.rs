@@ -14,7 +14,7 @@
 //! tire hors de sa membrane n'en est plus membre (MEMB-1, au dépôt), il ne l'étire donc jamais.
 //!
 //! Une loi, deux appelants : le chargement, qui ajuste chaque carte à son texte hors du journal
-//! (`ajuster_les_cartes`), et la saisie, dans le geste qu'elle a ouvert ([`Store::pousser_en_ecrivant`], qui pousse aussi les voisins (fiche 145)).
+//! (`ajuster_les_cartes`), et la saisie, dans le geste qu'elle a ouvert ([`Store::pousser_en_ecrivant`], qui pousse aussi les voisins (fiche 145), et à droite ce qu'un texte libre élargi atteint (fiche 198)).
 
 use super::zones::ECART;
 use super::Store;
@@ -113,77 +113,118 @@ fn membranes_poussees(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(us
     poussees
 }
 
+/// **Une boîte vue de travers** : ses x pour ses y. Pousser à droite, c'est pousser vers le bas dans
+/// le tableau transposé (fiche 198) : une seule loi de balayage sert les deux axes.
+fn transposee(r: Rect) -> Rect {
+    Rect::new(r.top, r.left, r.height, r.width)
+}
+
+/// **Le balayage vers le bas** (Force Scan, Misue et al. 1995, sur un axe) : `voisins` sont les
+/// nœuds du niveau, le pousseur passe de `cadre` à `neuve`. Ce qui était entièrement dessous et
+/// que le pousseur neuf atteint descend du strict nécessaire — l'écart d'origine gardé, au plus
+/// `ECART` —, et pousse à son tour, par haut croissant : l'ordre est gardé. Rend la boîte neuve de
+/// chaque voisin qui descend.
+fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, Rect)> {
+    let mut dessous = voisins.to_vec();
+    dessous.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
+    // Chaque pousseur : sa boîte de départ, et sa boîte neuve.
+    let mut pousseurs: Vec<(Rect, Rect)> = vec![(cadre, neuve)];
+    let mut pousses = Vec::new();
+    for (rang, c) in dessous {
+        let haut = (pousseurs.iter())
+            .filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)
+            .map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))
+            .fold(c.top, f64::max);
+        let descendu = Rect { top: haut, ..c };
+        if haut > c.top {
+            pousses.push((rang, descendu));
+        }
+        pousseurs.push((c, descendu));
+    }
+    pousses
+}
+
 /// **Les voisins que pousse le nœud `id` pendant qu'on l'écrit** (fiche 145 ; sa réponse sur
-/// `relais-rep-327`) : `depart` est son tableau au début de l'écriture, `bas` son bas courant. À son
-/// niveau (même membrane), ce qui était entièrement dessous et que le bas neuf atteint descend du
-/// strict nécessaire — l'écart d'origine gardé, au plus `ECART` —, et pousse à son tour : un
-/// balayage par haut croissant (Force Scan, vers le bas seulement), qui garde l'ordre. Une
-/// fonction de l'état de départ, jamais une suite de poussées : effacer fait remonter, sans dérive.
-/// Rend le rang de chaque voisin qui descend et son haut neuf.
-pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, bas: f64) -> Vec<(usize, f64)> {
+/// `relais-rep-327`) : `depart` est son tableau au début de l'écriture, `neuve` sa boîte courante.
+/// À son niveau (même membrane), ce qui était dessous s'écarte vers le bas ([`balayer`]) ; ce qui
+/// était à sa droite, à sa hauteur, s'écarte vers la droite quand un texte libre s'élargit (fiche
+/// 198) — le même balayage, sur le tableau transposé, le pousseur réduit à la hauteur qu'il avait
+/// et qu'il a encore : ce qui était en bas à droite descend, jamais les deux. Bouger sur un axe garde la séparation
+/// sur l'autre : les deux balayages ne se gênent pas. Une fonction de l'état de départ, jamais
+/// une suite de poussées : effacer fait revenir, sans dérive. Rend le rang de chaque voisin qui
+/// bouge et sa boîte neuve.
+pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(usize, Rect)> {
     let Some((cadre, niveau)) =
         (depart.iter().find(|a| a.id() == id)).and_then(|a| Some((a.rect()?, a.membrane_id())))
     else {
         return Vec::new();
     };
-    let mut dessous: Vec<(usize, Rect)> = (depart.iter().enumerate())
+    let voisins: Vec<(usize, Rect)> = (depart.iter().enumerate())
         .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau)
         .filter_map(|(rang, a)| Some((rang, a.rect()?)))
         .collect();
-    dessous.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
-    // Chaque pousseur : sa boîte de départ, et son bas neuf.
-    let mut pousseurs: Vec<(Rect, f64)> = vec![(cadre, bas)];
-    let mut pousses = Vec::new();
-    for (rang, c) in dessous {
-        let haut = (pousseurs.iter())
-            .filter(|(p, _)| p.left < c.right() && c.left < p.right() && p.bottom() <= c.top)
-            .map(|(p, bas_neuf)| bas_neuf + ECART.min(c.top - p.bottom()))
-            .fold(c.top, f64::max);
-        if haut > c.top {
-            pousses.push((rang, haut));
+    let large = Rect {
+        height: cadre.height.min(neuve.height),
+        ..neuve
+    };
+    let transposes: Vec<(usize, Rect)> = voisins.iter().map(|&(r, c)| (r, transposee(c))).collect();
+    let mut pousses = balayer(&voisins, cadre, neuve);
+    for (rang, t) in balayer(&transposes, transposee(cadre), transposee(large)) {
+        let a_droite = transposee(t);
+        match pousses.iter_mut().find(|p| p.0 == rang) {
+            Some(p) => p.1.left = a_droite.left,
+            None => pousses.push((rang, a_droite)),
         }
-        pousseurs.push((c, haut + c.height));
     }
     pousses
 }
 
-/// **Ce que pousse le nœud `id` pendant qu'on l'écrit, à chaque étage** (fiche 145) : ses voisins
-/// ([`voisins_pousses`]), puis sa membrane, qui grandit jusqu'au plus bas de ce qu'elle contient
-/// désormais (+ `ECART`) et pousse à son tour les siens — jusqu'à la première qui le contient déjà.
-/// Rend le haut neuf de chaque voisin poussé et le bas neuf de chaque membrane qui grandit, par rang.
-pub fn pousser_en_ecrivant<B: Boite>(depart: &[B], id: &str, bas: f64) -> Vec<(usize, Bord, f64)> {
-    let mut faits: Vec<(usize, Bord, f64)> = Vec::new();
-    let (mut qui, mut bas) = (id.to_string(), bas);
+/// **Ce que pousse le nœud `id` pendant qu'on l'écrit, à chaque étage** (fiches 145 et 198) : ses
+/// voisins ([`voisins_pousses`]), puis sa membrane, qui grandit — vers le bas, vers la droite —
+/// jusqu'à ce qui a grandi ou bougé dans ce sens en elle (+ `ECART`), et pousse à son tour les
+/// siens, jusqu'à la première qui le contient déjà. Seul ce qui avance pousse : un texte qui
+/// dépassait déjà sur un bord sans avancer de ce côté ne la touche pas. Rend la boîte neuve de
+/// chaque voisin poussé et de chaque membrane qui grandit, par rang.
+pub fn pousser_en_ecrivant<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(usize, Rect)> {
+    let mut faits: Vec<(usize, Rect)> = Vec::new();
+    let (mut qui, mut neuve) = (id.to_string(), neuve);
     while faits.len() <= depart.len() {
-        let pousses = voisins_pousses(depart, &qui, bas);
-        let plus_bas = (pousses.iter())
-            .filter_map(|&(r, haut)| Some(haut + depart[r].rect()?.height))
-            .fold(bas, f64::max);
-        faits.extend(pousses.into_iter().map(|(r, haut)| (r, Bord::Haut, haut)));
-        let Some((rang, cadre)) = (depart.iter().find(|a| a.id() == qui))
+        let Some(cadre) = depart.iter().find(|a| a.id() == qui).and_then(|a| a.rect()) else {
+            break;
+        };
+        let pousses = voisins_pousses(depart, &qui, neuve);
+        let avances = (pousses.iter())
+            .filter_map(|&(r, n)| Some((depart[r].rect()?, n)))
+            .chain(std::iter::once((cadre, neuve)));
+        let (mut droite, mut bas) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for (avant, apres) in avances {
+            if apres.right() > avant.right() {
+                droite = droite.max(apres.right() + ECART);
+            }
+            if apres.bottom() > avant.bottom() {
+                bas = bas.max(apres.bottom() + ECART);
+            }
+        }
+        faits.extend(pousses);
+        let Some((rang, membrane)) = (depart.iter().find(|a| a.id() == qui))
             .and_then(|a| a.membrane_id())
             .and_then(|m| depart.iter().position(|a| a.id() == m))
             .and_then(|r| Some((r, depart[r].rect()?)))
         else {
             break;
         };
-        let voulu = plus_bas + ECART;
-        if voulu <= cadre.bottom() {
+        if droite <= membrane.right() && bas <= membrane.bottom() {
             break;
         }
-        faits.push((rang, Bord::Bas, voulu));
-        (qui, bas) = (depart[rang].id().to_string(), voulu);
+        let grandie = Rect {
+            width: droite.max(membrane.right()) - membrane.left,
+            height: bas.max(membrane.bottom()) - membrane.top,
+            ..membrane
+        };
+        faits.push((rang, grandie));
+        (qui, neuve) = (depart[rang].id().to_string(), grandie);
     }
     faits
-}
-
-/// Le bord qu'un geste de [`pousser_en_ecrivant`] déplace.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Bord {
-    /// Le nœud descend, sa taille gardée.
-    Haut,
-    /// La membrane grandit, son haut gardé.
-    Bas,
 }
 
 /// Le bas d'une membrane posé à `bas`, son haut gardé.
@@ -202,7 +243,7 @@ pub fn pousser_dans_le_tableau(board: &mut Board, id: &str, bas: f64) {
 }
 
 impl Store {
-    /// **POUSSER-145, par le journal** : le nœud `id` qu'on écrit a son bas à `bas` ; `origines`
+    /// **POUSSER-145, par le journal** : le nœud `id` qu'on écrit a sa boîte neuve ; `origines`
     /// garde la boîte d'origine de ce que cette écriture a touché — le nœud écrit dès l'ouverture de
     /// la saisie, chaque voisin et chaque membrane à leur premier déplacement. Chaque voisin prend le
     /// haut que la loi lui donne, en emportant son contenu — ou revient à son origine (effacer fait
@@ -213,25 +254,22 @@ impl Store {
         board_id: &str,
         origines: &mut Vec<(String, Rect)>,
         id: &str,
-        bas: f64,
     ) {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return;
         };
-        let depart = a_l_origine(&b.annotations, origines);
-        let faits = pousser_en_ecrivant(&depart, id, bas);
-        let voulu = |rang: usize, cadre: Rect| {
-            let fait = faits.iter().find(|f| f.0 == rang);
-            match fait {
-                Some(&(_, Bord::Haut, haut)) => {
-                    Rect::new(cadre.left, haut, cadre.width, cadre.height)
-                }
-                Some(&(_, Bord::Bas, b)) => {
-                    Rect::new(cadre.left, cadre.top, cadre.width, b - cadre.top)
-                }
-                None => cadre,
-            }
+        let Some(neuve) = b
+            .annotations
+            .iter()
+            .find(|a| a.id() == id)
+            .and_then(Annotation::rect)
+        else {
+            return;
         };
+        let depart = a_l_origine(&b.annotations, origines);
+        let faits = pousser_en_ecrivant(&depart, id, neuve);
+        let voulu =
+            |rang: usize, cadre: Rect| faits.iter().find(|f| f.0 == rang).map_or(cadre, |f| f.1);
         let touches: Vec<(String, Rect)> = (depart.iter().enumerate())
             .filter(|(_, a)| a.id() != id)
             .filter(|(r, a)| {
@@ -256,24 +294,20 @@ impl Store {
             else {
                 continue;
             };
-            let dy = cible.top - actuel.top;
-            if dy != 0.0 {
+            let (dx, dy) = (cible.left - actuel.left, cible.top - actuel.top);
+            if dx != 0.0 || dy != 0.0 {
                 let emport = (self.project.boards.iter().find(|b| b.id == board_id))
                     .map(|b| super::membranes::Emport::de(b, &[], std::slice::from_ref(&qui)));
                 let t = emport.and_then(|e| {
-                    self.translation_de(board_id, &e, &super::choix::Choix::default(), (0.0, dy))
+                    self.translation_de(board_id, &e, &super::choix::Choix::default(), (dx, dy))
                 });
                 if let Some(t) = t.filter(|t| t.apply(&mut self.project)) {
                     self.record_as_one_gesture(vec![t]);
                 }
             }
-            if (cible.height - actuel.height).abs() > 1e-9 {
-                let haut = actuel.top + dy;
-                self.set_annotation_rect(
-                    board_id,
-                    &qui,
-                    Rect::new(cible.left, haut, cible.width, cible.height),
-                );
+            let taille = (cible.width - actuel.width, cible.height - actuel.height);
+            if taille.0.abs() > 1e-9 || taille.1.abs() > 1e-9 {
+                self.set_annotation_rect(board_id, &qui, cible);
             }
         }
     }

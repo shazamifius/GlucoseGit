@@ -183,3 +183,75 @@ fn libre_197_le_double_clic_sur_le_cote_le_libere() {
         "un Ctrl+Z"
     );
 }
+
+/// **POUSSER-198 — il écarte son voisin de droite** (fiche 198), sur le vrai `GlucoseApp` : un
+/// texte libre qui s'élargit en écrivant pousse ce qu'il atteint à sa hauteur, l'écart gardé ;
+/// le voisin ne descend pas ; effacer le ramène ; un `Ctrl+Z` rend tout.
+#[test]
+fn pousser_198_le_voisin_de_droite_s_ecarte_en_ecrivant() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    let (typo, math) = (&app.renderer.typography, &app.renderer.math);
+    let carte = crate::interactions::tools::text_card(typo, math, "t", 0.0, 0.0, "");
+    let voisin = super::tests::text_card("voisin", 300.0, 0.0, 200.0, "Voisin");
+    app.store.add_annotation(&board, carte);
+    app.store.add_annotation(&board, voisin);
+    let depart = boite(&app, "voisin");
+    app.start_text_edit("t".into(), String::new());
+    taper(&mut app, "Un");
+    assert_eq!(boite(&app, "voisin"), depart, "étroit, il ne touche rien");
+    taper(
+        &mut app,
+        " texte qui s'élargit bien au-delà de son voisin de droite",
+    );
+    let (t, v) = (boite(&app, "t"), boite(&app, "voisin"));
+    assert!(t.right() > depart.left, "il l'a atteint : {t:?}");
+    assert_eq!(v.top, depart.top, "le voisin ne descend pas");
+    assert!(v.left >= t.right(), "il s'écarte : {v:?}, {t:?}");
+    app.apply_text_command(Command::SelectAll, false);
+    taper(&mut app, "Un");
+    assert_eq!(boite(&app, "voisin"), depart, "effacer le ramène");
+    taper(
+        &mut app,
+        " texte qui s'élargit bien au-delà de son voisin de droite",
+    );
+    app.commit_editing();
+    app.store.undo();
+    assert_eq!(boite(&app, "voisin"), depart, "un Ctrl+Z");
+}
+
+/// **POUSSER-198 — le double-clic qui libère écarte aussi** : rendu à la largeur de son texte, il
+/// pousse le voisin qu'il atteint, dans le même geste qu'un `Ctrl+Z` défait.
+#[test]
+fn pousser_198_le_double_clic_qui_libere_ecarte_le_voisin() {
+    let mut app = texte_neuf();
+    taper(&mut app, "Un texte assez long pour dépasser son voisin");
+    app.commit_editing();
+    render(&mut app);
+    let naturelle = boite(&app, "t");
+    press_handle(&mut app, naturelle, Handle::Right);
+    drag_by(&mut app, -150.0, 0.0, 2);
+    release(&mut app);
+    let tiree = boite(&app, "t");
+    let board = app.store.project.active_board_id.clone();
+    let x = tiree.right() + 40.0;
+    let voisin = super::tests::text_card("voisin", x, tiree.top, 200.0, "Voisin");
+    app.store.add_annotation(&board, voisin);
+    app.store.select_annotation("t".into(), false);
+    render(&mut app);
+    let depart = boite(&app, "voisin");
+    app.last_click = None;
+    press_handle(&mut app, tiree, Handle::Right);
+    release(&mut app);
+    press_handle(&mut app, tiree, Handle::Right);
+    release(&mut app);
+    assert!(libre(&app, "t"), "le double-clic libère");
+    let (t, v) = (boite(&app, "t"), boite(&app, "voisin"));
+    assert!(t.right() > depart.left, "il l'a atteint : {t:?}");
+    assert!(
+        v.left >= t.right() && v.top == depart.top,
+        "il s'écarte : {v:?}, {t:?}"
+    );
+    app.store.undo();
+    assert_eq!(boite(&app, "voisin"), depart, "un Ctrl+Z");
+}

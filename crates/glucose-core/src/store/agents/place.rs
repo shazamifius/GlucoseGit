@@ -274,7 +274,7 @@ impl Store {
             });
         }
         let mut origines = vec![(id.to_string(), boite)];
-        self.pousser_en_ecrivant(board_id, &mut origines, id, boite.top + hauteur);
+        self.pousser_en_ecrivant(board_id, &mut origines, id);
         Ok(())
     }
 }

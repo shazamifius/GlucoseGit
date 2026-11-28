@@ -128,7 +128,7 @@ fn test_text_fit_2_par_le_journal_un_seul_ctrl_z_defait_les_deux() {
     store.begin_live_edit();
     store.set_annotation_rect(&board, "t", Rect::new(30.0, 42.0, 440.0, 600.0));
     let mut origines = vec![("t".to_string(), Rect::new(30.0, 42.0, 440.0, 300.0))];
-    store.pousser_en_ecrivant(&board, &mut origines, "t", 642.0);
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
     store.end_live_edit();
     assert_eq!(lire(&store, "m"), 642.0 + ECART);
     assert!(store.undo());
@@ -136,10 +136,18 @@ fn test_text_fit_2_par_le_journal_un_seul_ctrl_z_defait_les_deux() {
     assert_eq!(lire(&store, "t"), 342.0);
 }
 
+/// La boîte de `id`, son bas descendu à `bas`.
+fn au_bas(annotations: &[Annotation], id: &str, bas: f64) -> Rect {
+    let r = (annotations.iter().find(|a| a.id() == id))
+        .and_then(Annotation::rect)
+        .expect("une boîte");
+    Rect::new(r.left, r.top, r.width, bas - r.top)
+}
+
 /// Les voisins poussés de `id`, son bas à `bas` : (id, haut neuf).
 fn pousses(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(String, f64)> {
-    (voisins_pousses(annotations, id, bas).into_iter())
-        .map(|(rang, haut)| (annotations[rang].id().to_string(), haut))
+    (voisins_pousses(annotations, id, au_bas(annotations, id, bas)).into_iter())
+        .map(|(rang, neuve)| (annotations[rang].id().to_string(), neuve.top))
         .collect()
 }
 
@@ -198,17 +206,17 @@ fn test_pousser_pendant_l_ecriture_la_membrane_grandit_et_pousse_les_siens() {
         texte("frere", (10.0, 140.0, 200.0, 60.0), Some("m")),
         texte("sous-m", (0.0, 260.0, 300.0, 50.0), None),
     ];
-    let faits = pousser_en_ecrivant(&a, "t", 150.0);
+    let faits = pousser_en_ecrivant(&a, "t", au_bas(&a, "t", 150.0));
     assert_eq!(
         faits,
         vec![
-            (2, Bord::Haut, 180.0),
-            (0, Bord::Bas, 270.0),
-            (3, Bord::Haut, 300.0)
+            (2, Rect::new(10.0, 180.0, 200.0, 60.0)),
+            (0, Rect::new(0.0, 0.0, 300.0, 270.0)),
+            (3, Rect::new(0.0, 300.0, 300.0, 50.0))
         ]
     );
     assert!(
-        pousser_en_ecrivant(&a, "t", 110.0).is_empty(),
+        pousser_en_ecrivant(&a, "t", au_bas(&a, "t", 110.0)).is_empty(),
         "rien n'atteint rien"
     );
 }
@@ -229,27 +237,111 @@ fn test_pousser_pendant_l_ecriture_par_le_journal() {
     store.begin_live_edit();
     for bas in [150.0, 200.0] {
         store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, bas));
-        store.pousser_en_ecrivant(&board, &mut origines, "t", bas);
+        store.pousser_en_ecrivant(&board, &mut origines, "t");
     }
     assert_eq!(haut(&store), 230.0, "au contact, l'écart gardé");
     let bas_du_texte = bas_de(&store.active_board().expect("le tableau").annotations, "t");
     assert_eq!(bas_du_texte, 200.0, "le texte écrit garde sa hauteur");
     store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 120.0));
-    store.pousser_en_ecrivant(&board, &mut origines, "t", 120.0);
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
     assert_eq!(haut(&store), 150.0, "effacer le fait remonter");
     store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 100.0));
-    store.pousser_en_ecrivant(&board, &mut origines, "t", 100.0);
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
     assert_eq!(haut(&store), 130.0, "jusqu'à sa place de départ");
     // Revenu, il est oublié : une autre main le bouge, l'écriture ne le ramène pas.
     store.set_annotation_rect(&board, "dessous", Rect::new(0.0, 400.0, 200.0, 60.0));
     store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 110.0));
-    store.pousser_en_ecrivant(&board, &mut origines, "t", 110.0);
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
     assert_eq!(haut(&store), 400.0, "là où l'autre main l'a mis");
     store.set_annotation_rect(&board, "dessous", Rect::new(0.0, 130.0, 200.0, 60.0));
     store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 180.0));
-    store.pousser_en_ecrivant(&board, &mut origines, "t", 180.0);
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
     store.end_live_edit();
     assert_eq!(haut(&store), 210.0);
     assert!(store.undo());
     assert_eq!(haut(&store), 130.0, "un seul Ctrl+Z");
+}
+
+/// Les voisins poussés de `id` devenu `neuve` : (id, boîte neuve).
+fn pousses_vers(annotations: &[Annotation], id: &str, neuve: Rect) -> Vec<(String, Rect)> {
+    (voisins_pousses(annotations, id, neuve).into_iter())
+        .map(|(rang, r)| (annotations[rang].id().to_string(), r))
+        .collect()
+}
+
+/// **Fiche 198 — un texte libre qui s'élargit écarte son voisin de droite**, du strict nécessaire,
+/// et celui-ci pousse le suivant ; ce qui était en bas à droite descend au lieu d'aller à droite ;
+/// ce qui était à droite mais plus haut que ce qu'il garde de hauteur ne bouge pas.
+#[test]
+fn test_pousser_198_le_voisin_de_droite_s_ecarte_quand_le_texte_s_elargit() {
+    let a = [
+        texte("t", (0.0, 0.0, 200.0, 100.0), None),
+        texte("droite", (240.0, 20.0, 100.0, 50.0), None),
+        texte("encore", (360.0, 0.0, 100.0, 40.0), None),
+        texte("bas-droite", (260.0, 130.0, 100.0, 50.0), None),
+        texte("dessous", (0.0, 150.0, 100.0, 50.0), None),
+    ];
+    assert!(
+        pousses_vers(&a, "t", Rect::new(0.0, 0.0, 210.0, 100.0)).is_empty(),
+        "l'écart de 40 tient encore"
+    );
+    // Plus large de 100, et une ligne de plus : 300 de large, 140 de haut.
+    assert_eq!(
+        pousses_vers(&a, "t", Rect::new(0.0, 0.0, 300.0, 140.0)),
+        vec![
+            ("bas-droite".into(), Rect::new(260.0, 170.0, 100.0, 50.0)),
+            ("dessous".into(), Rect::new(0.0, 170.0, 100.0, 50.0)),
+            ("droite".into(), Rect::new(330.0, 20.0, 100.0, 50.0)),
+            ("encore".into(), Rect::new(450.0, 0.0, 100.0, 40.0)),
+        ]
+    );
+}
+
+/// **Fiche 198, l'étage du dessus** : la membrane grandit à droite jusqu'au texte élargi (+ l'écart
+/// du cadre) et écarte à son tour son voisin de droite ; un texte qui dépassait déjà son bas sans
+/// avancer de ce côté ne la fait pas descendre.
+#[test]
+fn test_pousser_198_la_membrane_grandit_a_droite_et_pousse_les_siens() {
+    let a = [
+        membrane("m", (0.0, 0.0, 300.0, 120.0), None),
+        texte("t", (10.0, 10.0, 200.0, 100.0), Some("m")),
+        texte("voisin", (320.0, 0.0, 100.0, 50.0), None),
+    ];
+    let faits = pousser_en_ecrivant(&a, "t", Rect::new(10.0, 10.0, 400.0, 100.0));
+    assert_eq!(
+        faits,
+        vec![
+            (0, Rect::new(0.0, 0.0, 440.0, 120.0)),
+            (2, Rect::new(460.0, 0.0, 100.0, 50.0))
+        ]
+    );
+}
+
+/// **Fiche 198, par le journal** : le voisin de droite s'écarte, revient quand le texte se
+/// resserre, et un seul `Ctrl+Z` rend tout.
+#[test]
+fn test_pousser_198_par_le_journal_le_voisin_de_droite_revient() {
+    let mut store = Store::new("essai");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, texte("t", (0.0, 0.0, 200.0, 100.0), None));
+    store.add_annotation(&board, texte("droite", (230.0, 0.0, 100.0, 60.0), None));
+    let gauche = |s: &Store| {
+        let b = s.active_board().expect("le tableau");
+        let r = b.annotations.iter().find(|a| a.id() == "droite");
+        r.and_then(Annotation::rect).expect("une boîte").left
+    };
+    let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 200.0, 100.0))];
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 400.0, 100.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    assert_eq!(gauche(&store), 430.0, "au contact, l'écart gardé");
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 100.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    assert_eq!(gauche(&store), 230.0, "resserré, il revient");
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 300.0, 100.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    store.end_live_edit();
+    assert_eq!(gauche(&store), 330.0);
+    assert!(store.undo());
+    assert_eq!(gauche(&store), 230.0, "un seul Ctrl+Z");
 }

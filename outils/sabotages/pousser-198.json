@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "198 — rien ne s'écarte à droite",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "for (rang, t) in balayer(&transposes, transposee(cadre), transposee(large)) {",
+  "apres": "for (rang, t) in balayer(&transposes[..0], transposee(cadre), transposee(large)) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "198 — le pousseur de droite garde sa hauteur neuve (le bas à droite s'écarte aussi)",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "height: cadre.height.min(neuve.height),",
+  "apres": "height: neuve.height,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "198 — la membrane descend pour un bas qui n'avance pas",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "if apres.bottom() > avant.bottom() {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "198 — la membrane ne grandit pas à droite",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "width: droite.max(membrane.right()) - membrane.left,",
+  "apres": "width: membrane.width,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "198 — le journal ne déplace qu'en hauteur",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "if dx != 0.0 || dy != 0.0 {",
+  "apres": "if dy != 0.0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pousser_198"
+  ]
+ },
+ {
+  "nom": "198 — le double-clic qui libère ne pousse pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "        (self.store).pousser_en_ecrivant(&board, &mut origines, ann_id);\n        self.store.end_live_edit();",
+  "apres": "        let _ = &mut origines;\n        self.store.end_live_edit();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pousser_198"
+  ]
+ }
+]

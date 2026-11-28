@@ -4,7 +4,7 @@
 //! Chaque changement de hauteur est un pas court, fermé aussitôt sous le numéro de la saisie : aucun
 //! geste ne reste ouvert pendant qu'on tape, les agents et les pairs écrivent entre deux pas, et le
 //! journal fond les pas d'une même saisie, validation comprise, en un seul `Ctrl+Z` (FONDRE-145).
-//! La loi étant une fonction pure du bas (`Store::pousser_en_ecrivant`), effacer fait remonter.
+//! La loi étant une fonction pure de la boîte neuve (`Store::pousser_en_ecrivant`), effacer fait revenir.
 
 use crate::app::GlucoseApp;
 use crate::renderer::card::hauteur_poussee;
@@ -121,7 +121,7 @@ impl GlucoseApp {
                 ..rect
             };
             self.store.set_annotation_rect(&board, ann_id, neuve);
-            (self.store).pousser_en_ecrivant(&board, origines, ann_id, rect.top + height);
+            (self.store).pousser_en_ecrivant(&board, origines, ann_id);
         }
     }
 
@@ -160,6 +160,9 @@ impl GlucoseApp {
             ..rect
         };
         self.store.set_annotation_rect(&board, ann_id, neuve);
+        // Plus large, il écarte ce qu'il atteint, comme en écrivant (fiche 198).
+        let mut origines = vec![(ann_id.to_string(), rect)];
+        (self.store).pousser_en_ecrivant(&board, &mut origines, ann_id);
         self.store.end_live_edit();
     }
 
