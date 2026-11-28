@@ -922,5 +922,11 @@ if __name__ == "__main__":
     if geste == "installer":
         import installer
         sys.exit(installer.installer())
-    sys.exit({"jauges": jauges, "fin-de-tour": fin_de_tour, "echec": echec, "parole": parole, "rendre": rendre,
-              "renouveler": renouveler, "veiller": veiller, "etat": etat}[geste]() or 0)
+    gestes = {"jauges": jauges, "fin-de-tour": fin_de_tour, "echec": echec, "parole": parole, "rendre": rendre,
+              "renouveler": renouveler, "veiller": veiller, "etat": etat}
+    if geste not in gestes:
+        # Une phrase, jamais une pile : celui qui se trompe de mot apprend les bons.
+        print(f"relais.py : « {geste} » n'est pas un geste ; les gestes : installer, "
+              + ", ".join(gestes), file=sys.stderr)
+        sys.exit(2)
+    sys.exit(gestes[geste]() or 0)
