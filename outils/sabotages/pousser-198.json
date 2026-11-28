@@ -218,5 +218,45 @@
    "--",
    "affiche_198"
   ]
+ },
+ {
+  "nom": "198 § 6 — un nœud tourné n'a pas de légende",
+  "fichier": "crates/glucose-desktop/src/renderer/video/legende.rs",
+  "avant": "    for img in images.filter(|i| i.is_video) {",
+  "apres": "    for img in images.filter(|i| i.is_video && i.rotation == 0.0) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "legende_198"
+  ]
+ },
+ {
+  "nom": "198 § 6 — la légende ne tourne pas",
+  "fichier": "crates/glucose-desktop/src/renderer/video/legende.rs",
+  "avant": "        let degres = img.rotation.to_degrees() as f32;",
+  "apres": "        let degres = 0.0_f32 * img.rotation as f32;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "legende_198"
+  ]
  }
 ]
