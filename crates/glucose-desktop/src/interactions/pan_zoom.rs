@@ -45,7 +45,7 @@ pub const WHEEL_SCALE_RANGE: (f64, f64) = (0.02, glucose_core::types::Viewport::
 /// doubler —, essayée pour la première fois à la souris le 07/10 : « la molette pour dézoomer
 /// et zoomer n'est pas du tout assez rapide ». Un tiers d'octave : trois crans doublent, un cran
 /// vaut x1,26 — l'ordre des outils de références d'images.
-const OCTAVES_PAR_CRAN: f64 = 1.0 / 3.0;
+pub(crate) const OCTAVES_PAR_CRAN: f64 = 1.0 / 3.0;
 
 /// Ce qu'une unité de défilement change d'échelle quand elle vient d'un **doigt**.
 ///

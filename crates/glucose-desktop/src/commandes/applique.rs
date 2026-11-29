@@ -24,6 +24,7 @@ use crate::interactions::echelle::cran_vers;
 use crate::interactions::fenetre::{candidats_a_montrer, noeud_montre_choisi};
 use crate::interactions::suivre::une_fleche_seule;
 use crate::interactions::video::Choix;
+use crate::interactions::zoom_clavier::Zoom;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
@@ -37,6 +38,10 @@ impl GlucoseApp {
             Commande::SortirDeLaMembrane => self.focus.membrane().is_some(),
             // Une histoire se lit dans le fichier du document (fiche 203).
             Commande::QuoiDeNeuf => self.disque.ecriture.is_some(),
+            // Au bout de l'échelle, ou déjà à 100 %, le zoom ne ferait rien (fiche 222).
+            Commande::Zoomer => self.le_zoom_changerait(Zoom::Plus),
+            Commande::Dezoomer => self.le_zoom_changerait(Zoom::Moins),
+            Commande::ZoomCent => self.le_zoom_changerait(Zoom::Cent),
             Commande::Annuler | Commande::Retablir if self.editing_session.is_some() => true,
             _ => s_applique(&self.store, &self.ui, commande),
         }

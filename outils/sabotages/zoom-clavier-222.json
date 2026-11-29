@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "ZOOM-CLAVIER — le clavier ne zoome pas autour de l'ancre de la molette",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "Zoom::Plus => self.elan.placer_zoom(OCTAVES_PAR_CRAN, ancre)",
+  "apres": "Zoom::Plus => self.elan.placer_zoom(OCTAVES_PAR_CRAN, (0.0, 0.0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — un appui vaut une octave, pas un cran",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "Zoom::Plus => self.elan.placer_zoom(OCTAVES_PAR_CRAN, ancre)",
+  "apres": "Zoom::Plus => self.elan.placer_zoom(1.0, ancre)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — Ctrl+) ne dézoome pas (le clavier français)",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+)          zoom.moins\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — Ctrl+= ne zoome pas",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+=          zoom.plus\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — 100 % autour du coin, pas de l'ancre",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "cible.zoom_at(facteur, ancre.0, ancre.1,",
+  "apres": "cible.zoom_at(facteur, 0.0, 0.0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — Zoomer offert au bout de l'échelle",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "Zoom::Plus => echelle < max,",
+  "apres": "Zoom::Plus => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — 100 % offert à 100 %",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "Zoom::Cent => (self.zoom_logique() - 1.0).abs() > 1e-9,",
+  "apres": "Zoom::Cent => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — le geste nu vole vers la vue d'où il part",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "        if !self.le_zoom_changerait(zoom) {\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "applique_1"
+  ]
+ },
+ {
+  "nom": "ZOOM-CLAVIER — 100 % posé sans vol : Alt+Z ne le défait plus",
+  "fichier": "crates/glucose-desktop/src/interactions/zoom_clavier.rs",
+  "avant": "                self.vol.voler_vers(cible);",
+  "apres": "                self.store.set_viewport(&self.store.project.active_board_id.clone(), cible);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "zoom_clavier"
+  ]
+ }
+]

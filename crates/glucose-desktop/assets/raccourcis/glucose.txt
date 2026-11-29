@@ -58,6 +58,13 @@ B               liens.montrer
 Alt+F           tout-cadrer
 Alt+Z           vue.precedente
 Alt+Maj+Z       vue.suivante
+# Le zoom au clavier (fiche 222) : Ctrl+) est la touche voisine du 0 d'un clavier français, là
+# où le QWERTY a son - ; le - d'un AZERTY est sur la touche du 6, qui pose un signet.
+Ctrl+=          zoom.plus
+Ctrl++          zoom.plus
+Ctrl+-          zoom.moins
+Ctrl+)          zoom.moins
+Ctrl+0          zoom.cent
 Espace          naviguer
 Echap           echap
 Ctrl+Maj+A      mode-reference

@@ -89,14 +89,14 @@ fn scenes() -> Vec<(&'static str, GlucoseApp)> {
     ]
 }
 
-/// **Ce qu'un geste peut changer** : le document, le choix, la vue et le vol de la caméra, la
-/// fenêtre des liens, une question, la roue, le focus, un message, un lot de bordures en
-/// attente, les lentilles, l'échelle de l'interface.
+/// **Ce qu'un geste peut changer** : le document, le choix, la vue, l'élan qu'elle doit encore (un
+/// zoom au clavier, fiche 222) et le vol de la caméra, la fenêtre des liens, une question, la roue,
+/// le focus, un message, un lot de bordures en attente, les lentilles, l'échelle de l'interface.
 #[derive(Debug, PartialEq)]
 struct Etat {
     document: Project,
     choix: (Vec<String>, Vec<String>, Vec<String>),
-    vue: (String, Viewport, Option<Viewport>),
+    vue: (String, Viewport, Option<Viewport>, bool),
     fenetre: Option<String>,
     ouvert: (bool, bool, Option<String>, bool, bool),
     /// Les lentilles : la frise ouverte et la période qu'elle garde (FRISE-1), le domaine regardé
@@ -122,6 +122,7 @@ fn etat(app: &GlucoseApp) -> Etat {
             app.store.project.active_board_id.clone(),
             app.store.viewport(),
             app.vol.cible(),
+            app.elan.en_cours(),
         ),
         fenetre: app.store.fenetre_des_liens().map(|f| f.centre.clone()),
         ouvert: (

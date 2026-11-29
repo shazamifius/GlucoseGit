@@ -108,6 +108,10 @@ pub enum Commande {
     Pousser(Sens, bool),
     // Naviguer.
     ToutCadrer,
+    /// Zoomer, dézoomer d'un cran de molette, ou rendre 100 % (ZOOM-CLAVIER, fiche 222).
+    Zoomer,
+    Dezoomer,
+    ZoomCent,
     /// Revenir au lieu d'où la caméra est partie, ou y repartir (RETOUR-1, fiche 99).
     VuePrecedente,
     VueSuivante,

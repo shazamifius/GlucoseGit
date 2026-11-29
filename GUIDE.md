@@ -33,7 +33,7 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 
 | Pour… | Faites… |
 |---|---|
-| **Zoomer** | la molette de la souris. Le point sous le curseur reste sous le curseur |
+| **Zoomer** | la molette de la souris : le point sous le curseur reste sous le curseur. Au clavier : `Ctrl+=` zoome, `Ctrl+)` dézoome (`Ctrl++` et `Ctrl+-` sur un clavier anglais ou le pavé), `Ctrl+0` remet à 100 % |
 | **Se déplacer** | glisser avec le bouton du milieu, ou avec le bouton droit |
 | **Au pavé tactile** | glisser à deux doigts pour se déplacer, pincer pour zoomer |
 | **Passer en mode main** | `Espace` ou `H`. On y **reste** : `V` ou `Échap` pour en sortir |

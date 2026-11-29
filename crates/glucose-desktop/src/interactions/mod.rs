@@ -71,3 +71,4 @@ pub mod video;
 pub mod vol;
 pub mod zen;
 pub mod zone;
+pub mod zoom_clavier;

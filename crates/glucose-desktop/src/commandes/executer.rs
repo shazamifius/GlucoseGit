@@ -6,6 +6,7 @@ use super::palette::But;
 use super::Commande;
 use crate::app::GlucoseApp;
 use crate::interactions::detourer::Maniere;
+use crate::interactions::zoom_clavier::Zoom;
 use glucose_core::store::StackMove;
 
 impl GlucoseApp {
@@ -60,6 +61,9 @@ impl GlucoseApp {
             Commande::Verrouiller => self.toggle_lock(),
             Commande::Pousser(sens, dix) => self.nudge(sens.pas(), dix),
             Commande::ToutCadrer => self.cadrer(false),
+            Commande::Zoomer => self.zoomer_au_clavier(Zoom::Plus),
+            Commande::Dezoomer => self.zoomer_au_clavier(Zoom::Moins),
+            Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
             Commande::VuePrecedente => return self.revenir(true),
             Commande::VueSuivante => return self.revenir(false),
             Commande::CadrerLaSelection => self.cadrer(true),
