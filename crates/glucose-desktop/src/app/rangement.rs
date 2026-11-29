@@ -17,6 +17,7 @@ use crate::dock::{apply_organize_layout, OrganizeState};
 use crate::renderer::magasin::Moyenne;
 use glucose_core::couleur::{self, Oklch, Tri};
 use glucose_core::layout::OrganizeSort;
+use glucose_core::store::PlaceRangee as Place;
 use glucose_core::types::BoardImage;
 use std::collections::HashMap;
 
@@ -140,15 +141,10 @@ impl GlucoseApp {
         let message = match self.places(board_id, images, state) {
             None => "Aucune zone sur ce tableau : posez d'abord un gabarit (Preset)".to_string(),
             Some(places) => {
-                // Le cliche se prend autour du geste, et non apres lui : pris apres coup, il
-                // capturait l'etat deja range, et Ctrl+Z ne defaisait rien.
-                self.store.mutate_board_layout(board_id, |board| {
-                    for (id, x, y, width, height) in places {
-                        if let Some(img) = board.images.iter_mut().find(|i| i.id == id) {
-                            (img.x, img.y, img.width, img.height) = (x, y, width, height);
-                        }
-                    }
-                });
+                // Le bloc cherche sa place libre (ORDONNER-3, fiche 227) ; les zones d'un gabarit
+                // sont déjà la leur.
+                let chercher = !state.layout.par_zone();
+                self.store.poser_le_rangement(board_id, &places, chercher);
                 compte_rendu(state, combien, sans_couleur)
             }
         };
@@ -183,9 +179,6 @@ impl GlucoseApp {
         })
     }
 }
-
-/// Une place nouvelle : l'image, son centre, sa taille.
-type Place = (String, f64, f64, f64, f64);
 
 /// Ce qu'un rangement a fait, en une phrase.
 fn compte_rendu(state: &OrganizeState, combien: usize, sans_couleur: usize) -> String {

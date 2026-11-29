@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "ORDONNER-3 — le bloc ne cherche pas",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "Ok(p) => (p.x - bloc.left, p.y - bloc.top, membrane),",
+  "apres": "Ok(_) => (0.0, 0.0, membrane),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — les images rangées se gênent",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "let bougent: Vec<&str> = places.iter().map(|p| p.0.as_str()).collect();",
+  "apres": "let bougent: Vec<&str> = Vec::new();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — la membrane ne grandit pas",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "let _ = self.agrandir_la_membrane_pour(board_id, &m, bloc);",
+  "apres": "let _ = (m, bloc);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — toujours où il tombe",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "            Some(Some(m)) => Maison::Dite(m),\n            Some(None) => Maison::Aucune,",
+  "apres": "            Some(Some(_)) => Maison::OuIlTombe,\n            Some(None) => Maison::OuIlTombe,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — sans membrane, déposées quand même",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "            Some(None) => Maison::Aucune,",
+  "apres": "            Some(None) => Maison::OuIlTombe,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — deux gestes",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "        self.begin_live_edit();\n        self.mutate_board_layout(",
+  "apres": "        self.mutate_board_layout(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — les zones cherchent aussi",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "            (0.0, 0.0, Some(None))\n",
+  "apres": "            self.vers_la_place_libre(board_id, places)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "ORDONNER-3 — le tiroir ne cherche pas",
+  "fichier": "crates/glucose-desktop/src/app/rangement.rs",
+  "avant": "let chercher = !state.layout.par_zone();",
+  "apres": "let chercher = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rangement"
+  ]
+ }
+]

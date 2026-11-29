@@ -302,3 +302,21 @@ fn test_ordonner_225_par_le_nom_et_par_l_ordre_d_ajout() {
     assert!(app.store.undo(), "il y a quelque chose à annuler");
     assert_eq!(de_gauche_a_droite(&app), avant);
 }
+
+/// **ORDONNER-3 (fiche 227) — le tiroir ne range plus par-dessus un texte** : quatre images, un
+/// texte là où leur rangée naîtrait ; rangées, aucune ne le recouvre.
+#[test]
+fn test_ordonner_3_le_rangement_ne_recouvre_pas_un_texte() {
+    let mut app = quatre_couleurs();
+    let board = app.store.project.active_board_id.clone();
+    let texte = glucose_core::types::Annotation::text("t", 0.0, 0.0, "un texte sous la rangée");
+    app.store.add_annotation(&board, texte);
+    app.store.selected_annotation_ids.clear();
+    app.store.selected_image_ids.clear();
+    app.apply_dock_layout(&en_une_rangee(SortType::None, 4));
+    let t = app.store.boite_d_un_noeud(&board, "t").expect("le texte");
+    for id in ["gris", "jaune", "rouge", "bleu"] {
+        let i = app.store.image(&board, id).expect("là").rect();
+        assert!(!i.overlaps(t), "{id} {i:?} sur le texte {t:?}");
+    }
+}

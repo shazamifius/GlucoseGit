@@ -202,6 +202,11 @@ impl Store {
             .chain(&self.selected_annotation_ids)
             .cloned()
             .collect();
+        self.deposer_la(board_id, deposes);
+    }
+
+    /// **Ces nœuds déposés là où ils sont** (MEMB-1) : chacun dans la membrane où il tombe.
+    pub(crate) fn deposer_la(&mut self, board_id: &str, deposes: Vec<String>) {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return;
         };
