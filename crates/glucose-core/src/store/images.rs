@@ -139,10 +139,15 @@ impl Store {
         self.changer_les_images_libres(board_id, ids, |img| img.retourner(sens));
     }
 
-    /// **Remet les images nommées à leur taille et leur angle d'origine** (ORIGINE-1), sauf
-    /// celles qu'un verrou garde.
-    pub fn remettre_les_images_a_l_origine(&mut self, board_id: &str, ids: &[String]) {
-        self.changer_les_images_libres(board_id, ids, BoardImage::remettre_a_l_origine);
+    /// **Remet les images nommées à leur origine** (fiche 213) — leur taille et leur angle, ou
+    /// leur cadre —, sauf celles qu'un verrou garde.
+    pub fn remettre_les_images(
+        &mut self,
+        board_id: &str,
+        ids: &[String],
+        remise: crate::types::Remise,
+    ) {
+        self.changer_les_images_libres(board_id, ids, |img| img.remettre(remise));
     }
 
     /// Change chaque image nommée que rien ne verrouille.

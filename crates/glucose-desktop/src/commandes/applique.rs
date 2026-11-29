@@ -58,7 +58,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::Grouper
         | C::RetirerLesBordures
         | C::Retourner(_)
-        | C::TailleEtAngleDOrigine
+        | C::Remettre(_)
         | C::Video(_)
         | C::Detourer
         | C::RetirerLeFondUni
@@ -150,8 +150,8 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         | C::Retourner(_)
         | C::Verrouiller
         | C::StoryboardDeLaSelection => images,
-        // Déjà droite et à sa taille, rien ne changerait (ORIGINE-1, fiche 213).
-        C::TailleEtAngleDOrigine => images_hors_de_l_origine(store),
+        // Déjà à son origine, rien ne changerait (fiche 213).
+        C::Remettre(remise) => images_a_remettre(store, remise),
         // Une image sans octets n'a rien à détourer, une image verrouillée refuse qu'on la change :
         // les proposer mentirait (DETOURER-1, fiche 121).
         C::Detourer | C::RetirerLeFondUni => images_a_detourer(store),
@@ -244,13 +244,13 @@ fn videos_choisies(store: &Store) -> impl Iterator<Item = &glucose_core::types::
 }
 
 /// **Une image choisie que le détourage peut changer** : déverrouillée, et qui a des octets.
-fn images_hors_de_l_origine(store: &Store) -> bool {
+fn images_a_remettre(store: &Store, remise: glucose_core::types::Remise) -> bool {
     let board = &store.project.active_board_id;
     store
         .selected_image_ids
         .iter()
         .filter_map(|id| store.image(board, id))
-        .any(|i| !i.locked && !i.est_a_l_origine())
+        .any(|i| !i.locked && !i.est_remise(remise))
 }
 
 fn images_a_detourer(store: &Store) -> bool {

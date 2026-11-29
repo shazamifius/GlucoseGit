@@ -52,7 +52,7 @@ impl GlucoseApp {
             Commande::ArrierePlan => self.restack(StackMove::Back),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
             C::RetirerLesBordures | C::Retourner(_) | C::Video(_) => self.sur_les_images(commande),
-            C::Detourer | C::TailleEtAngleDOrigine => self.sur_les_images(commande),
+            C::Detourer | C::Remettre(_) => self.sur_les_images(commande),
             C::RetirerLeFondUni | C::EnregistrerLImage => self.sur_les_images(commande),
             C::RetrouverLeFichier | C::RemplacerParLImage => self.sur_les_images(commande),
             Commande::Echelle(vers) => self.changer_l_echelle(vers),
@@ -113,7 +113,7 @@ impl GlucoseApp {
         match commande {
             Commande::RetirerLesBordures => self.retirer_les_bordures_de_la_selection(),
             Commande::Retourner(sens) => self.retourner(sens),
-            Commande::TailleEtAngleDOrigine => self.remettre_a_l_origine(),
+            Commande::Remettre(remise) => self.remettre(remise),
             Commande::Video(choix) => self.choisir_pour_les_videos(choix),
             Commande::Detourer => self.detourer_la_selection(Maniere::FormePrincipale),
             Commande::RetirerLeFondUni => self.detourer_la_selection(Maniere::FondUni),

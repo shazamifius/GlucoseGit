@@ -2,8 +2,8 @@
  {
   "nom": "213 — l'angle reste",
   "fichier": "crates/glucose-core/src/types/image.rs",
-  "avant": "        self.rotation = 0.0;\n        self.miroir = false;\n        self.width",
-  "apres": "        self.miroir = false;\n        self.width",
+  "avant": "                self.rotation = 0.0;\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -21,8 +21,8 @@
  {
   "nom": "213 — le miroir reste",
   "fichier": "crates/glucose-core/src/types/image.rs",
-  "avant": "        self.miroir = false;\n        self.width",
-  "apres": "        self.width",
+  "avant": "                self.miroir = false;\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -78,8 +78,8 @@
  {
   "nom": "213 — déjà droite, sans regarder l'angle",
   "fichier": "crates/glucose-core/src/types/image.rs",
-  "avant": "self.rotation == 0.0 && !self.miroir &&",
-  "apres": "!self.miroir &&",
+  "avant": "self.rotation == 0.0\n                    && !self.miroir",
+  "apres": "!self.miroir",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -92,6 +92,65 @@
    "glucose-core",
    "--test",
    "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — le cadre ignore le miroir",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "let dx = if self.miroir { -dx } else { dx };",
+  "apres": "let dx = if false { -dx } else { dx };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — le cadre ignore la rotation",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "let (cos, sin) = (self.rotation.cos(), self.rotation.sin());",
+  "apres": "let (cos, sin) = (1.0, 0.0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — le cadre toujours à remettre",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Remise::Cadre => self.crop.est_entier(),",
+  "apres": "Remise::Cadre => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_1",
+   "applique_1"
   ]
  },
  {
@@ -114,9 +173,9 @@
   ]
  },
  {
-  "nom": "213 — offerte à une image déjà droite",
+  "nom": "213 — offerte à une image déjà remise",
   "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
-  "avant": ".any(|i| !i.locked && !i.est_a_l_origine())",
+  "avant": ".any(|i| !i.locked && !i.est_remise(remise))",
   "apres": ".any(|i| !i.locked)",
   "cmd": [
    "bash",
@@ -135,9 +194,30 @@
   ]
  },
  {
-  "nom": "213 — sans raccourci",
+  "nom": "213 — sans Ctrl+Maj+T",
   "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
   "avant": "Ctrl+Maj+T      image.origine\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_1",
+   "applique_1"
+  ]
+ },
+ {
+  "nom": "213 — sans Ctrl+Maj+C",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+Maj+C      image.cadre-d-origine\n",
   "apres": "",
   "cmd": [
    "bash",

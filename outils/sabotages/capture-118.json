@@ -473,8 +473,8 @@
   {
     "nom": "MIROIR-1 — la commande s'offre sans image choisie",
     "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
-    "avant": "        | C::RetournerVerticalement\n        | C::Verrouiller\n        | C::StoryboardDeLaSelection => images,",
-    "apres": "        | C::Verrouiller\n        | C::StoryboardDeLaSelection => images,\n        C::RetournerVerticalement => true,",
+    "avant": "        | C::Retourner(_)\n        | C::Verrouiller\n        | C::StoryboardDeLaSelection => images,",
+    "apres": "        | C::Verrouiller\n        | C::StoryboardDeLaSelection => images,\n        C::Retourner(_) => true,",
     "cmd": [
       "cargo",
       "test",

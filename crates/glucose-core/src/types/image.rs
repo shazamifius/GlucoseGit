@@ -183,25 +183,35 @@ impl BoardImage {
         });
     }
 
-    /// **Sa taille et son angle d'origine** (ORIGINE-1, fiche 213 ; le « Reset transform » de
-    /// PureRef) : droite, sans miroir, et un pixel de son original par unité du canevas — la
-    /// fenêtre que son recadrage garde, pas plus —, autour de son centre, qui ne bouge pas. Le
-    /// recadrage reste : il dit ce qu'on montre, pas comment. La taille reste aussi quand
-    /// l'original est inconnu, ou quand une case de storyboard la règle.
-    pub fn remettre_a_l_origine(&mut self) {
-        let (largeur, hauteur) = self.taille_d_origine();
-        self.rotation = 0.0;
-        self.miroir = false;
-        self.width = largeur;
-        self.height = hauteur;
+    /// **La remettre à son origine** (fiche 213 ; le « Reset transform » et le « Reset cropping »
+    /// de PureRef). [`Remise::TailleEtAngle`] : droite, sans miroir, et un pixel de son original
+    /// par unité du canevas — la fenêtre que son recadrage garde —, autour de son centre ; la
+    /// taille reste quand l'original est inconnu, ou quand une case de storyboard la règle.
+    /// [`Remise::Cadre`] : toute l'image, sans que ce qu'on montrait bouge ([`Self::recadrer`]).
+    pub fn remettre(&mut self, remise: Remise) {
+        match remise {
+            Remise::TailleEtAngle => {
+                (self.width, self.height) = self.taille_d_origine();
+                self.rotation = 0.0;
+                self.miroir = false;
+            }
+            Remise::Cadre => self.recadrer(Recadrage::ENTIER),
+        }
     }
 
-    /// **Déjà droite, sans miroir, à sa taille d'origine** : la remettre ne changerait rien.
-    pub fn est_a_l_origine(&self) -> bool {
-        self.rotation == 0.0 && !self.miroir && self.taille_d_origine() == (self.width, self.height)
+    /// **Déjà à son origine** : la remettre ne changerait rien.
+    pub fn est_remise(&self, remise: Remise) -> bool {
+        match remise {
+            Remise::TailleEtAngle => {
+                self.rotation == 0.0
+                    && !self.miroir
+                    && self.taille_d_origine() == (self.width, self.height)
+            }
+            Remise::Cadre => self.crop.est_entier(),
+        }
     }
 
-    /// La taille d'origine de [`Self::remettre_a_l_origine`] — la sienne quand rien ne la dit.
+    /// La taille d'origine de [`Remise::TailleEtAngle`] — la sienne quand rien ne la dit.
     fn taille_d_origine(&self) -> (f64, f64) {
         if self.original_width > 0.0 && self.original_height > 0.0 && self.slot_id.is_none() {
             (
@@ -212,6 +222,31 @@ impl BoardImage {
             (self.width, self.height)
         }
     }
+
+    /// **Pose ce recadrage sans que ce qu'on garde bouge** (RECADRAGE-1) : la boîte recule le
+    /// long de son propre axe — une image penchée dont on retire la bande du haut ne recule pas
+    /// selon l'axe de l'écran —, et une image retournée a sa gauche à droite (MIROIR-1). Le
+    /// modèle place une image par son centre : c'est lui qui suit.
+    pub fn recadrer(&mut self, nouveau: Recadrage) {
+        let r = self.rect();
+        let (x, y, w, h) = self
+            .crop
+            .boite_apres(nouveau, (r.left, r.top, r.width, r.height));
+        let (dx, dy) = (x + w / 2.0 - self.x, y + h / 2.0 - self.y);
+        let dx = if self.miroir { -dx } else { dx };
+        let (cos, sin) = (self.rotation.cos(), self.rotation.sin());
+        self.x += dx * cos - dy * sin;
+        self.y += dx * sin + dy * cos;
+        (self.width, self.height) = (w, h);
+        self.crop = nouveau;
+    }
+}
+
+/// **Ce qu'on remet à son origine** (fiche 213) : sa taille et son angle, ou son cadre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Remise {
+    TailleEtAngle,
+    Cadre,
 }
 
 /// Le sens d'un retournement, **vu à l'écran** : de gauche à droite, ou de haut en bas.

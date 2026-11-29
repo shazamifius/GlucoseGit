@@ -394,5 +394,33 @@ fn test_origine_1_ctrl_maj_t_remet_les_images_choisies() {
         );
     }
     app.store.set_selected_image_ids(Vec::new());
-    assert!(!app.s_applique(Commande::TailleEtAngleDOrigine));
+    assert!(!app.s_applique(Commande::Remettre(Remise::TailleEtAngle)));
+}
+
+/// **Le cadre d'origine, par la vraie touche** (fiche 213) : `Ctrl+Maj+C`, celui de PureRef, rend
+/// toute l'image aux images choisies qui étaient recadrées ; sans recadrage, il ne s'offre pas.
+#[test]
+fn test_origine_1_ctrl_maj_c_rend_toute_l_image() {
+    let mut app = avec_deux_images();
+    let board = app.store.project.active_board_id.clone();
+    assert!(
+        !app.s_applique(Commande::Remettre(Remise::Cadre)),
+        "rien n'est recadré"
+    );
+    app.store.update_image(&board, "i0", |i| {
+        i.crop = glucose_core::types::Recadrage::depuis_les_marges(0.5, 0.0, 0.0, 0.0);
+        i.width = 5.0;
+    });
+    touche(
+        &mut app,
+        "C",
+        ModifiersState::CONTROL | ModifiersState::SHIFT,
+    );
+    let i = app.store.image(&board, "i0").expect("l'image");
+    assert!(i.crop.est_entier(), "toute l'image");
+    assert_eq!(
+        (i.width, i.x),
+        (10.0, -2.5),
+        "la moitié rendue à gauche, la droite en place"
+    );
 }

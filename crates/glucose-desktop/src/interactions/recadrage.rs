@@ -162,32 +162,15 @@ impl GlucoseApp {
     /// **Pose ce recadrage sur cette image**, le plus serré des deux, et recule la boîte pour
     /// que le contenu ne bouge pas. Rend `false` si rien n'a changé.
     fn appliquer_le_recadrage(&mut self, board: &str, id: &str, detecte: Recadrage) -> bool {
-        let Some(avant) = self.store.image(board, id).cloned() else {
+        let Some(avant) = self.store.image(board, id).map(|i| i.crop) else {
             return false;
         };
-        let nouveau = avant.crop.le_plus_serre(detecte);
-        if nouveau == avant.crop {
+        let nouveau = avant.le_plus_serre(detecte);
+        if nouveau == avant {
             return false;
         }
-        let rect = avant.rect();
-        let (x, y, w, h) = avant
-            .crop
-            .boite_apres(nouveau, (rect.left, rect.top, rect.width, rect.height));
-        // Le modèle place une image par son CENTRE. Le nouveau centre s'obtient en tournant
-        // le décalage par la rotation de l'image : une image penchée dont on retire la bande
-        // du haut voit sa boîte reculer le long de son propre axe, pas de l'axe de l'écran.
-        let (dx, dy) = (x + w / 2.0 - avant.x, y + h / 2.0 - avant.y);
-        // Une photo retournée a sa gauche à droite : le décalage se retourne avec elle (MIROIR-1).
-        let dx = if avant.miroir { -dx } else { dx };
-        let (cos, sin) = (avant.rotation.cos(), avant.rotation.sin());
-        let (cx, cy) = (avant.x + dx * cos - dy * sin, avant.y + dx * sin + dy * cos);
-        self.store.update_image(board, id, |img| {
-            img.crop = nouveau;
-            img.x = cx;
-            img.y = cy;
-            img.width = w;
-            img.height = h;
-        });
+        self.store
+            .update_image(board, id, |img| img.recadrer(nouveau));
         true
     }
 }
@@ -239,13 +222,13 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
-    /// **Remet les images choisies à leur taille et leur angle d'origine** (ORIGINE-1, fiche
-    /// 213), d'un seul geste annulable — le « Reset transform » de PureRef, `Ctrl+Maj+T` comme lui.
-    pub(crate) fn remettre_a_l_origine(&mut self) {
+    /// **Remet les images choisies à leur origine** (fiche 213), d'un seul geste annulable — le
+    /// « Reset transform » (`Ctrl+Maj+T`) et le « Reset cropping » (`Ctrl+Maj+C`) de PureRef.
+    pub(crate) fn remettre(&mut self, remise: glucose_core::types::Remise) {
         let board = self.store.project.active_board_id.clone();
         let images = self.store.selected_image_ids.to_vec();
         self.store.begin_live_edit();
-        self.store.remettre_les_images_a_l_origine(&board, &images);
+        self.store.remettre_les_images(&board, &images, remise);
         self.store.end_live_edit();
         self.mark_dirty();
     }
