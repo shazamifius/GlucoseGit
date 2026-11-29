@@ -26,7 +26,9 @@ fn les_deux_images(app: &GlucoseApp) -> (Pixmap, Pixmap) {
         &mut ui,
         scene.vue,
     );
-    let svg = app.rendre_le_svg().expect("un SVG");
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
     let arbre = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default())
         .expect("un SVG que l'oracle lit");
     let mut lu = Pixmap::new(l, h).expect("une image");
@@ -162,7 +164,9 @@ fn test_p5_chaque_flou_tient_dans_le_cadre_de_l_export() {
     let app = vitrine_de_l_export(&dossier);
     let scene = preparer(&app.store).expect("une scène");
     let (l, h) = (scene.largeur as f32, scene.hauteur as f32);
-    let svg = app.rendre_le_svg().expect("un SVG");
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
     let filtres: Vec<&str> = svg
         .match_indices("<filter ")
         .map(|(i, _)| &svg[i..i + svg[i..].find('>').expect("un filtre fermé")])
@@ -190,7 +194,9 @@ fn test_p5_chaque_flou_tient_dans_le_cadre_de_l_export() {
 fn test_p5_les_textes_peu_contrastes_sont_ecrits() {
     let dossier = Dossier::nouveau("export-svg-textes");
     let app = vitrine_de_l_export(&dossier);
-    let svg = app.rendre_le_svg().expect("un SVG");
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
     for texte in [
         "RÉFÉRENCE",
         "SKETCH",
@@ -219,7 +225,7 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
         b.images.clear();
     }
     assert_eq!(
-        app.rendre_le_svg(),
+        app.rendre_le_svg(crate::persist::export::svg::Photos::Originaux),
         None,
         "un tableau vide n'a rien à écrire"
     );
@@ -233,7 +239,9 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
     img.src = Some(fichier.to_string_lossy().into_owned());
     app.store.add_image(&board, img);
     app.store.clear_selection();
-    let svg = app.rendre_le_svg().expect("un SVG");
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
     let octets = std::fs::read(&fichier).expect("la photo");
     let attendu = format!(
         "data:image/png;base64,{}",
@@ -251,7 +259,9 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
 fn test_p5_le_texte_est_en_traces_et_reste_lisible() {
     let dossier = Dossier::nouveau("export-svg-glyphes");
     let app = vitrine_de_l_export(&dossier);
-    let svg = app.rendre_le_svg().expect("un SVG");
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
     assert!(!svg.contains("<text"), "aucune police demandée au lecteur");
     let definis = svg.matches(r#"<path id="g-"#).count();
     let poses = svg.matches(r##"<use xlink:href="#g-"##).count();

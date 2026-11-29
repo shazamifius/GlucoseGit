@@ -12,7 +12,9 @@ use std::path::PathBuf;
 fn main() {
     let dossier = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| ".".to_string()));
     let mut app = vitrine_de_l_export(&dossier);
-    let svg = app.rendre_le_svg().expect("un tableau qui n'est pas vide");
+    let svg = app
+        .rendre_le_svg(glucose_desktop::persist::export::svg::Photos::Originaux)
+        .expect("un tableau qui n'est pas vide");
     let chemin = dossier.join("vitrine.svg");
     std::fs::write(&chemin, svg).expect("le SVG écrit");
     println!("{}", chemin.display());

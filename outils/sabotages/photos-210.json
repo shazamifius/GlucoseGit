@@ -1,0 +1,382 @@
+[
+ {
+  "nom": "210 — jamais agrandie",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "if densite <= 1.0 || octets",
+  "apres": "if densite <= 0.5 || octets",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — une GIF se réduit",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "|| octets.starts_with(b\"GIF8\")",
+  "apres": "|| false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — la densité ne réduit pas",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "(f64::from(c) / densite).round()",
+  "apres": "f64::from(c).round()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — transparente en JPEG",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "    if transparente {",
+  "apres": "    if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — opaque en PNG",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "petite.color().has_alpha() && petite",
+  "apres": "true || petite",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — plus lourde permise",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "(sortie.len() < octets.len()).then_some(sortie)",
+  "apres": "Some(sortie)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — les vidéos comptées",
+  "fichier": "crates/glucose-core/src/store/selection.rs",
+  "avant": ".filter(|i| !i.is_video)",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — les pixels à 100 % non réduits",
+  "fichier": "crates/glucose-core/src/store/selection.rs",
+  "avant": "cent + tous / i.pixels_par_unite().max(1.0).powi(2),",
+  "apres": "cent + tous,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — les millions mal dits",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "replace('.', \",\")",
+  "apres": "replace('.', \".\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — Entrée sur 100 %",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "focus: ORIGINAUX,",
+  "apres": "focus: CENT,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — le titre de la page",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "Format::Html => \"Exporter en page web\"",
+  "apres": "Format::Html => \"Exporter en SVG\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — la question jamais posée",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "if pixels.0 < pixels.1 {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — la question toujours posée",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "if pixels.0 < pixels.1 {",
+  "apres": "if pixels.0 <= pixels.1 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — 100 % donne les originaux",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "Reponse::Choix(CENT) => Photos::ACent",
+  "apres": "Reponse::Choix(CENT) => Photos::Originaux",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — le SVG ignore le choix",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "Photos::ACent => Some(photos::reduire(img, &lus).unwrap_or(lus)),",
+  "apres": "Photos::ACent => Some(lus),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — la page ignore le choix",
+  "fichier": "crates/glucose-desktop/src/persist/export/html.rs",
+  "avant": "let svg = self.rendre_le_svg(photos)?;",
+  "apres": "let svg = self.rendre_le_svg(super::svg::Photos::Originaux)?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — les milliers mal dits",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "format!(\"{milliers} {:03} pixels\", n % 1000)",
+  "apres": "format!(\"{milliers} {} pixels\", n % 1000)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — les petits nombres en milliers",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "0 => format!(\"{n} pixels\"),",
+  "apres": "0 => format!(\"0 {n:03} pixels\"),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ },
+ {
+  "nom": "210 — « 48,0 millions »",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": ".strip_suffix(\".0\")\n            .unwrap_or(&millions)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "photos_210"
+  ]
+ }
+]

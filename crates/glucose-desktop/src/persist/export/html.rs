@@ -84,9 +84,9 @@ pub fn page(titre: &str, svg: &str, fleches: &Json) -> String {
 impl GlucoseApp {
     /// **La page de ce qu'on exporte** — `None` pour un tableau vide : l'image vectorielle de
     /// l'export, et ce que disent les flèches de la même scène.
-    pub fn rendre_la_page(&self) -> Option<String> {
+    pub fn rendre_la_page(&self, photos: super::svg::Photos) -> Option<String> {
         let scene = super::png::preparer(&self.store)?;
-        let svg = self.rendre_le_svg()?;
+        let svg = self.rendre_le_svg(photos)?;
         let fleches = scene
             .store
             .active_board()

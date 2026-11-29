@@ -29,6 +29,7 @@ use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
 use glucose_core::types::Board;
 use std::path::{Path, PathBuf};
+use svg::Photos;
 
 /// Un format de sortie.
 ///
@@ -138,16 +139,22 @@ impl GlucoseApp {
     /// Le choix revenu : le tableau s'écrit là, au format que son nom dit.
     pub fn exporter_vers(&mut self, choisi: PathBuf) {
         let (chemin, format) = destination(choisi);
-        if format == Format::Png {
-            self.exporter_en_image(chemin);
-            return;
+        match format {
+            Format::Png => self.exporter_en_image(chemin),
+            // Leurs photos, à 100 % ou aux originaux (fiche 210).
+            Format::Svg | Format::Html => self.exporter_avec_des_photos(chemin, format),
+            Format::Markdown => self.ecrire_l_export(&chemin, format, Photos::Originaux),
         }
-        let message = match self.try_export(&chemin, format) {
+    }
+
+    /// **Écrit l'export** au format dit, ses photos ainsi, et dit ce qui a été écrit.
+    pub(crate) fn ecrire_l_export(&mut self, chemin: &Path, format: Format, photos: Photos) {
+        let message = match self.try_export(chemin, format, photos) {
             Ok(octets) => {
-                self.offrir_si_partage(&chemin);
+                self.offrir_si_partage(chemin);
                 format!(
                     "{} exporté en {} — {}",
-                    nom_du_fichier(&chemin),
+                    nom_du_fichier(chemin),
                     format.nom(),
                     human_size(octets)
                 )
@@ -159,7 +166,7 @@ impl GlucoseApp {
 
     /// Rendre puis écrire, atomiquement comme un enregistrement : un plantage en pleine
     /// écriture ne laisse jamais un export à moitié fait à la place d'un précédent valide.
-    fn try_export(&self, chemin: &Path, format: Format) -> DesktopResult<usize> {
+    fn try_export(&self, chemin: &Path, format: Format, photos: Photos) -> DesktopResult<usize> {
         let tableau = self
             .store
             .active_board()
@@ -168,8 +175,8 @@ impl GlucoseApp {
                 reason: "aucun tableau ouvert".into(),
             })?;
         let texte = match format {
-            Format::Svg => self.rendre_le_svg(),
-            Format::Html => self.rendre_la_page(),
+            Format::Svg => self.rendre_le_svg(photos),
+            Format::Html => self.rendre_la_page(photos),
             _ => format.rendre(tableau),
         }
         .ok_or_else(|| DesktopError::SaveFailed {
