@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "APPLIQUE-1 — une commande du choix oubliée tombe dans « toujours »",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "        | C::Grouper\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "applique_1"
+  ]
+ }
+]

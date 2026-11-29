@@ -25,7 +25,9 @@ pub struct SurLInterface {
 }
 
 impl GlucoseApp {
-    /// **Ouvre la roue sur cette couleur de l'interface**, et dit ce qu'on y fait.
+    /// **Ouvre la roue sur cette couleur de l'interface.** Aucun message : la palette vient de la
+    /// nommer, et la roue se règle comme sur un nœud (Entrée, Échap, Retour arrière) — un toast
+    /// ne dit que ce qui vient d'avoir lieu (le cliquet 2).
     pub(crate) fn ouvrir_la_roue_sur_l_interface(&mut self, nom: &'static str) {
         let Some(couleur) = self.renderer.theme.couleur_nommee(nom) else {
             return;
@@ -40,14 +42,6 @@ impl GlucoseApp {
             alpha: u8.alpha(),
         });
         self.ui.roue = Some(roue);
-        let dit = crate::theme::les_couleurs_dites()
-            .into_iter()
-            .find(|(n, _)| *n == nom)
-            .map_or(nom, |(_, dit)| dit);
-        self.ui.show_toast(format!(
-            "Couleur de l'interface — {dit} ({nom}) : Entrée la garde, Échap renonce, Retour \
-             arrière rend celle du preset."
-        ));
         self.mark_dirty();
     }
 

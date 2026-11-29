@@ -96,35 +96,10 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::NePlusRegarder => selon_le_document(store, commande),
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
         C::SortirDeLaMembrane | C::QuoiDeNeuf => false,
-        C::NouveauDocument
-        | C::OuvrirUnDocument
-        | C::Enregistrer
-        | C::EnregistrerSous
-        | C::Exporter
-        | C::ImporterDesImages
-        | C::TimeMachine
-        | C::Frise
-        | C::ModeZen
-        | C::Coller
-        | C::ToutChoisir
-        | C::ToutCadrer
-        | C::CadrerLaSelection
-        | C::Naviguer
-        | C::Echap
-        | C::NouvelOnglet
-        | C::ImporterUnDocument
-        | C::Chercher
-        | C::ResultatSuivant
-        | C::ResultatPrecedent
-        | C::Palette
-        | C::ChangerUnRaccourci
-        | C::RetablirLesRaccourcis
-        | C::OublierLesAgents
-        | C::Collaborer => true,
-        // Les signets, les outils et ses couches, rangés à part (le cliquet des 80 lignes).
-        C::PoserLeSignet(_) | C::AllerAuSignet(_) | C::Outil(_) | C::Signets => true,
-        C::RemettreLesTiroirs | C::ChoisirUnPreset | C::EnregistrerUnPreset => true,
-        C::CouleurDeLInterface => true,
+        // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus
+        // s'offrirait sans rien faire : l'épreuve « la loi dit vrai » la joue dans chaque scène,
+        // et sa liste des commandes toujours offertes est écrite à part (`tests::toujours`).
+        _ => true,
     }
 }
 
