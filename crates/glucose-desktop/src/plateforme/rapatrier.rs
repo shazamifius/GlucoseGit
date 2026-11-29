@@ -170,9 +170,16 @@ pub fn chercher(adresses: &[String], ou: Option<(f64, f64)>) -> Result<Moisson, 
 /// autres pages ; les pages qu'elle cite ne se suivent pas — la recherche est donc finie.
 pub fn chercher_par_etapes<'m>(
     adresses: &[String],
+    montrer: Option<&mut (dyn FnMut(Recu) + 'm)>,
+) -> Result<Arrivee, String> {
+    chercher_parmi(sources::candidats(adresses).into(), montrer)
+}
+
+/// [`chercher_par_etapes`], ces candidats déjà rangés.
+fn chercher_parmi<'m>(
+    mut file: VecDeque<Candidat>,
     mut montrer: Option<&mut (dyn FnMut(Recu) + 'm)>,
 ) -> Result<Arrivee, String> {
-    let mut file: VecDeque<Candidat> = sources::candidats(adresses).into();
     let mut echec = (String::new(), String::from("aucune adresse a essayer"));
     let (depart, mut pages) = (std::time::Instant::now(), 0);
     while let Some(candidat) = file.pop_front() {
@@ -209,14 +216,12 @@ pub fn chercher_par_etapes<'m>(
                         continue;
                     }
                 };
-                let annoncees = sources::candidats(&sources::images_de_la_page(&html));
+                let annoncees = sources::images_annoncees(&html);
                 if annoncees.is_empty() {
                     echec = (hote(&url), "la page n'annonce aucune image".into());
                 }
                 for image in annoncees.into_iter().rev() {
-                    if matches!(image, Candidat::Image(_)) {
-                        file.push_front(image);
-                    }
+                    file.push_front(image);
                 }
             }
         }
@@ -229,6 +234,51 @@ pub fn chercher_par_etapes<'m>(
     // 07/10, que le réseau ne répondait pas.
     crate::dire_erreur!("[Glucose] depot : aucune image rapatriee -- {raison}");
     Err(raison)
+}
+
+/// **La page d'une adresse collée** (fiche 202) : ce qu'elle dit d'elle-même, et l'image
+/// qu'elle déclare comme la sienne, rapatriée — ou l'image elle-même, si l'adresse en est une.
+///
+/// La page se lit **une fois** : son HTML donne et l'aperçu et l'image. Une page qui ne
+/// répond pas est un échec, et le lien reste ; une page qui répond sans image est une page
+/// quand même — son titre et son adresse, comme une IA qui la pose sans capture.
+pub fn chercher_la_page(adresses: &[String]) -> Result<Moisson, String> {
+    let adresse = adresses.first().ok_or("aucune adresse a essayer")?;
+    let octets = super::telecharger(adresse, OCTETS_MAX).map_err(|e| {
+        // Toujours dit, comme l'image qui ne vient pas : le message à l'écran s'efface.
+        crate::dire_erreur!("[Glucose] page : {adresse} -- {e}");
+        format!("{} : {e}", hote(adresse))
+    })?;
+    page_de(adresse, octets, |file| match chercher_parmi(file, None) {
+        Ok(Arrivee::Nouvelle(recu) | Arrivee::Meilleure(recu)) => Some(recu),
+        _ => None,
+    })
+}
+
+/// **Ce que ces octets font d'une adresse collée**, l'image cherchée par `image` — à part du
+/// réseau, pour qu'une épreuve la tienne.
+fn page_de(
+    adresse: &str,
+    octets: Vec<u8>,
+    image: impl FnOnce(VecDeque<Candidat>) -> Option<Recu>,
+) -> Result<Moisson, String> {
+    if sources::est_une_image(&octets) {
+        let recu = Recu::nouveau(&sources::nom_pour(adresse), octets).ok_or("une image vide")?;
+        return Ok(Moisson {
+            recus: vec![recu],
+            ..Moisson::default()
+        });
+    }
+    let html = String::from_utf8_lossy(&octets);
+    let annoncees = sources::images_annoncees(&html);
+    let recu = (!annoncees.is_empty())
+        .then(|| image(annoncees.into()))
+        .flatten();
+    Ok(Moisson {
+        recus: recu.into_iter().collect(),
+        page: Some(sources::apercu_de_la_page(adresse, &html)),
+        ..Moisson::default()
+    })
 }
 
 /// **Les variantes d'une image courent ensemble**, et la meilleure qui répond gagne
@@ -408,7 +458,42 @@ fn dire(url: &str, raison: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::{vainqueur, Arrivee, Course, Decision, Issue, Recu};
+    use super::{page_de, vainqueur, Arrivee, Candidat, Course, Decision, Issue, Recu};
+
+    /// **Une adresse collée rend sa page : l'aperçu et l'image déclarée** (fiche 202), la page
+    /// lue une seule fois ; sans image annoncée, la page quand même ; une image directe, elle.
+    #[test]
+    fn page_202_une_adresse_rend_sa_page_et_son_image() {
+        let html = br#"<meta property="og:title" content="Titre"><meta property="og:image" content="https://cdn.exemple.fr/apercu?id=7">"#;
+        let mut demandees = Vec::new();
+        let m = page_de("https://exemple.fr/a", html.to_vec(), |file| {
+            demandees = file.into_iter().collect();
+            Recu::nouveau("apercu", vec![0xFF, 0xD8, 0xFF])
+        })
+        .unwrap();
+        // Sans extension, l'image annoncée s'essaie quand même : la page l'a dite sienne.
+        assert_eq!(
+            demandees,
+            [Candidat::Image("https://cdn.exemple.fr/apercu?id=7".into())]
+        );
+        assert_eq!(m.recus.len(), 1);
+        let page = m.page.unwrap();
+        assert_eq!(
+            (page.adresse.as_str(), page.titre.as_deref()),
+            ("https://exemple.fr/a", Some("Titre"))
+        );
+
+        let muette = page_de("https://exemple.fr/b", b"<title>B</title>".to_vec(), |_| {
+            panic!("aucune image annoncée : rien ne se cherche")
+        })
+        .unwrap();
+        assert!(muette.recus.is_empty());
+        assert_eq!(muette.page.unwrap().titre.as_deref(), Some("B"));
+
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0];
+        let directe = page_de("https://exemple.fr/c.jpg", jpeg, |_| None).unwrap();
+        assert_eq!((directe.recus.len(), directe.page), (1, None));
+    }
 
     fn image(nom: &str) -> Result<Recu, String> {
         Recu::nouveau(nom, vec![1, 2, 3]).ok_or_else(|| "vide".into())

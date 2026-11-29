@@ -225,7 +225,7 @@ impl GlucoseApp {
     /// Glucose est parti, n'était plus collé, et une erreur le remplaçait. Un texte qui n'est pas
     /// une image ni une vidéo reste un texte : rien de ce qu'on colle ne se perd. Un fichier
     /// copié dans l'explorateur arrive par sa propre forme (1 bis), pas par ici.
-    fn coller_un_texte(&mut self, board: &str, (wx, wy): (f64, f64), text: &str) {
+    pub(crate) fn coller_un_texte(&mut self, board: &str, (wx, wy): (f64, f64), text: &str) {
         let trimmed = text.trim();
         let path = Path::new(trimmed);
         if path.is_absolute()
@@ -234,6 +234,22 @@ impl GlucoseApp {
                 || self.poser_une_video(board, path, (wx, wy)))
         {
             self.mark_dirty();
+            return;
+        }
+
+        // **Une adresse seule pose sa page** (fiche 202) : son lien tout de suite, cliquable, et
+        // la page à sa place quand elle vient — l'image qu'elle déclare, son titre, son adresse.
+        if crate::plateforme::sources::decouper(trimmed).is_some()
+            && !trimmed.contains(char::is_whitespace)
+        {
+            let id = self.place_link(board, trimmed, (wx, wy));
+            let lien = crate::interactions::depot_web::LienChoisi {
+                board: board.to_string(),
+                id,
+                adresse: trimmed.to_string(),
+                coin: (wx, wy),
+            };
+            self.relancer_le_lien(lien, crate::interactions::depot_web::Voulu::Page);
             return;
         }
 

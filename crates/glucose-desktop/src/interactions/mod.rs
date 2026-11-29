@@ -35,6 +35,7 @@ pub mod miroir_disque;
 pub mod mouse;
 pub mod onglets;
 pub mod operateurs;
+pub(crate) mod page;
 pub mod pan_zoom;
 pub mod panels;
 pub mod pave;

@@ -323,7 +323,7 @@ impl GlucoseApp {
     /// ne suit que ce que la syntaxe désigne comme un lien, et une adresse écrite nue
     /// resterait du texte que `Ctrl`+clic ignore. Poser un lien qui ne s'ouvre pas serait un
     /// bouton qui ment (fiche 05 § 5.4), sous la forme d'une carte.
-    fn place_link(&mut self, board: &str, adresse: &str, (x, y): (f64, f64)) {
+    pub(crate) fn place_link(&mut self, board: &str, adresse: &str, (x, y): (f64, f64)) -> String {
         let aid = self.store.generate_id("text");
         // La fabrique **mesure** la carte : une adresse longue se dessinerait sur trois lignes
         // et ne se cliquerait que sur une si on posait une hauteur en dur — ce que le collage
@@ -336,7 +336,9 @@ impl GlucoseApp {
             y,
             moisson::lien_markdown(adresse),
         );
+        let id = ann.id().to_string();
         self.store.add_annotation(board, ann);
+        id
     }
 
     /// Pose un fichier au point donné. Rend `false` si rien n'a pu l'être.

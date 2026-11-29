@@ -35,11 +35,21 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 pub struct Relances {
     envoi: Sender<Depot>,
     recu: Receiver<Depot>,
-    /// Le numéro d'une relance → le tableau et le lien qu'elle remplacera.
-    liens: HashMap<u64, (String, String)>,
+    /// Le numéro d'une relance → le tableau et le lien qu'elle remplacera, et par quoi.
+    liens: HashMap<u64, (String, String, Voulu)>,
     /// La recherche elle-même : le réseau en vrai ; en épreuve, celle que l'épreuve fournit —
     /// et sans elle, un refus (aucune épreuve n'atteint le réseau, comme DIAL-3 pour les boîtes).
     pub(crate) recherche: Recherche,
+    /// La recherche d'une page (fiche 202), reçue de même.
+    pub(crate) recherche_de_page: Recherche,
+}
+
+/// **Ce qui remplacera le lien** : son image (« Remplacer par l'image »), ou sa page — l'image
+/// et ce que la page dit d'elle-même, sous elle (un `Ctrl+V` d'adresse, fiche 202).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Voulu {
+    Image,
+    Page,
 }
 
 impl Default for Relances {
@@ -53,6 +63,11 @@ impl Default for Relances {
                 refusee_en_epreuve
             } else {
                 rapatrier::chercher_sur_le_reseau
+            },
+            recherche_de_page: if cfg!(test) {
+                refusee_en_epreuve
+            } else {
+                rapatrier::chercher_la_page
             },
         }
     }
@@ -112,30 +127,40 @@ impl GlucoseApp {
     /// **« Remplacer par l'image »** : chaque lien choisi repart chercher son image, son
     /// marqueur posé à son coin.
     pub(crate) fn remplacer_les_liens_par_leur_image(&mut self) {
+        for lien in liens_choisis(&self.store) {
+            self.relancer_le_lien(lien, Voulu::Image);
+        }
+        self.mark_dirty();
+    }
+
+    /// **Ce lien repart chercher ce qui le remplacera**, son marqueur posé à son coin.
+    pub(crate) fn relancer_le_lien(&mut self, lien: LienChoisi, voulu: Voulu) {
         let reveil = self.window.clone().map(|fenetre| {
             let reveil: crate::plateforme::Reveil =
                 std::sync::Arc::new(move || fenetre.request_redraw());
             reveil
         });
-        for lien in liens_choisis(&self.store) {
-            let numero = rapatrier::numero_suivant();
-            let hote = crate::plateforme::sources::decouper(&lien.adresse)
-                .map(|a| a.hote)
-                .unwrap_or_default();
-            self.depot.en_chemin.push(Arrivage {
-                numero,
-                monde: lien.coin,
-                hote,
-            });
-            let relances = &mut self.depot.relances;
-            relances.liens.insert(numero, (lien.board, lien.id));
-            rapatrier::relancer(
-                lien.adresse,
-                numero,
-                relances.recherche,
-                (relances.envoi.clone(), reveil.clone()),
-            );
-        }
+        let numero = rapatrier::numero_suivant();
+        let hote = crate::plateforme::sources::decouper(&lien.adresse)
+            .map(|a| a.hote)
+            .unwrap_or_default();
+        self.depot.en_chemin.push(Arrivage {
+            numero,
+            monde: lien.coin,
+            hote,
+        });
+        let relances = &mut self.depot.relances;
+        relances.liens.insert(numero, (lien.board, lien.id, voulu));
+        let recherche = match voulu {
+            Voulu::Image => relances.recherche,
+            Voulu::Page => relances.recherche_de_page,
+        };
+        rapatrier::relancer(
+            lien.adresse,
+            numero,
+            recherche,
+            (relances.envoi.clone(), reveil),
+        );
         self.mark_dirty();
     }
 
@@ -148,13 +173,26 @@ impl GlucoseApp {
         moisson: &Moisson,
         coin: Option<(f64, f64)>,
     ) -> bool {
-        let Some((board, id)) = numero.and_then(|n| self.depot.relances.liens.remove(&n)) else {
+        let Some((board, id, voulu)) = numero.and_then(|n| self.depot.relances.liens.remove(&n))
+        else {
             return false;
         };
         if !lien_intact(&self.store, &board, &id) {
             return true;
         }
+        if let Some(apercu) = &moisson.page {
+            let recu = moisson.recus.first().cloned();
+            if !self.remplacer_le_lien_par_sa_page((&board, &id), apercu, recu) {
+                self.dire_le_depot("La page venue ne se pose pas : le lien reste".to_string());
+            }
+            return true;
+        }
         if moisson.recus.is_empty() {
+            if voulu == Voulu::Page {
+                let raison = moisson.echec.as_deref().unwrap_or("rien n'est venu");
+                self.dire_le_depot(format!("Page introuvable ({raison}) : le lien reste"));
+                return true;
+            }
             let raison = moisson.echec.as_deref().unwrap_or("rien n'est venu");
             self.dire_le_depot(format!(
                 "Image toujours introuvable ({raison}) : le lien reste"

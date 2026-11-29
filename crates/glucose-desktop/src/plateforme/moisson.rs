@@ -106,6 +106,9 @@ pub struct Moisson {
     /// **Ce que le système a annoncé et qui n'a pas pu être lu** — un fichier partagé que son
     /// application n'a pas laissé ouvrir (PARTAGE-1) : il se compte dans le compte-rendu.
     pub illisibles: usize,
+    /// **La page d'une adresse collée** (fiche 202) : ce qu'elle dit d'elle-même. Son image,
+    /// s'il en vient une, est dans [`Self::recus`].
+    pub page: Option<super::sources::Apercu>,
 }
 
 /// **Ce qu'un dépôt fait parvenir à la boucle d'images**, dans l'ordre où cela arrive.

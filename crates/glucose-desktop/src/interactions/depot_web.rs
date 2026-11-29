@@ -21,7 +21,7 @@
 mod apercu;
 mod relance;
 
-pub use relance::{liens_choisis, Relances};
+pub use relance::{liens_choisis, LienChoisi, Relances, Voulu};
 
 use crate::app::GlucoseApp;
 use crate::params::Arrivage;

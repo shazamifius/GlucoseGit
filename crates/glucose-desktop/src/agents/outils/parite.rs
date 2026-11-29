@@ -40,7 +40,10 @@ const EN_FACE: &[(&str, Main)] = &[
     ),
     (
         "glucose_poser_page",
-        Main::Manque("coller ou déposer une adresse ne pose pas sa page : seule une IA la capture"),
+        Main::Par(
+            &["coller"],
+            "coller son adresse : son lien tout de suite, puis sa page (fiche 202)",
+        ),
     ),
     (
         "glucose_deplacer",

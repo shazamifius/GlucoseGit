@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "202 — une adresse collée reste un texte nu",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "if crate::plateforme::sources::decouper(trimmed).is_some()",
+  "apres": "if false && crate::plateforme::sources::decouper(trimmed).is_some()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — une adresse suivie de mots se cherche",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "            && !trimmed.contains(char::is_whitespace)\n",
+  "apres": "\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — la page venue ne remplace pas le lien",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": "if !self.remplacer_le_lien_par_sa_page((&board, &id), apercu, recu) {",
+  "apres": "if !true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — une page introuvable se dit image introuvable",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": "if voulu == Voulu::Page {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — l'image d'une page oublie son adresse",
+  "fichier": "crates/glucose-desktop/src/interactions/page.rs",
+  "avant": "img.source_url = Some(page.adresse.to_string());",
+  "apres": "img.source_url = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — la page quitte la membrane du lien",
+  "fichier": "crates/glucose-desktop/src/interactions/page.rs",
+  "avant": "ann.membrane_id().map(str::to_string)",
+  "apres": "None::<String>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — pas de marge entre l'image et sa légende",
+  "fichier": "crates/glucose-desktop/src/interactions/page.rs",
+  "avant": "(largeur * h / w.max(1.0), MARGE)",
+  "apres": "(largeur * h / w.max(1.0), 0.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — Twitter passe devant Open Graph",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/apercu.rs",
+  "avant": "&[\"og:title\", \"twitter:title\"]",
+  "apres": "&[\"twitter:title\", \"og:title\"]",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — og:title:alt se prend pour og:title",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/apercu.rs",
+  "avant": ".any(|a| super::attribut(balise, a).as_deref() == Some(nom));",
+  "apres": ".any(|a| super::attribut(balise, a).is_some_and(|v| v.starts_with(nom)));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — une description longue ne se coupe pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/apercu.rs",
+  "avant": "if texte.chars().count() <= max {",
+  "apres": "if texte.chars().count() <= usize::MAX {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — une image sans extension ne s'essaie pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "let annoncees = sources::images_annoncees(&html);\n    let recu",
+  "apres": "let annoncees: Vec<Candidat> = sources::candidats(&sources::images_de_la_page(&html));\n    let recu",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ },
+ {
+  "nom": "202 — une adresse d'image se lit comme une page",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "    if sources::est_une_image(&octets) {\n        let recu = Recu::nouveau(&sources::nom_pour(adresse), octets)",
+  "apres": "    if false {\n        let recu = Recu::nouveau(&sources::nom_pour(adresse), octets)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "page_202"
+  ]
+ }
+]

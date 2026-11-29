@@ -24,6 +24,10 @@
 //! des octets sont une image. Sans une ligne de Windows ni de réseau, testé partout. Le
 //! téléchargement lui-même est une mécanique, et elle vit ailleurs.
 
+mod apercu;
+
+pub use apercu::{apercu_de_la_page, Apercu};
+
 /// Une adresse web, découpée comme un client HTTP en a besoin.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Adresse {
@@ -200,6 +204,23 @@ pub fn images_de_la_page(html: &str) -> Vec<String> {
         }
     }
     trouvees
+}
+
+/// **Les images qu'une page annonce, prêtes à essayer** : chacune déclinée comme ses pareilles
+/// ([`variantes_pinterest`]), et toutes tenues pour des images — même sans extension, que
+/// [`candidats`] prendrait pour des pages : la page les a déclarées comme telles, et
+/// `rapatrier_l_image` vérifie les octets qui reviennent (fiche 202).
+pub fn images_annoncees(html: &str) -> Vec<Candidat> {
+    let mut v = Vec::new();
+    for url in images_de_la_page(html) {
+        for u in variantes_pinterest(&url).unwrap_or_else(|| vec![url]) {
+            let c = Candidat::Image(u);
+            if !v.contains(&c) {
+                v.push(c);
+            }
+        }
+    }
+    v
 }
 
 /// La valeur d'un attribut dans une balise, entre guillemets doubles ou simples.

@@ -20,6 +20,7 @@ mod verifier;
 
 use super::json::Json;
 use crate::app::GlucoseApp;
+use crate::interactions::page::{legende_d_une_page, poser_une_page, Mise, Page};
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::card::text_card_fit_height;
 use crate::renderer::richtext::TextMode;
@@ -375,58 +376,39 @@ impl GlucoseApp {
         let id = self.id_d_agent(a, "page");
         let legende = format!("{id}-texte");
         let largeur = a.nombre("largeur").unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
-        let texte = legende_d_une_page(a.texte("titre"), adresse, a.texte("texte"));
-        let hauteur_texte = text_card_fit_height(
-            &self.renderer.typography,
-            &self.renderer.math,
-            &texte,
+        let avec_image = capture.is_some();
+        let page = Page {
+            adresse,
+            legende: legende_d_une_page(a.texte("titre"), adresse, a.texte("texte")),
+            image: capture,
+        };
+        let mise = Mise::de(
+            (&self.renderer.typography, &self.renderer.math),
+            &page,
             largeur,
         );
-        let hauteur_photo = capture
-            .as_ref()
-            .map_or(0.0, |(_, (w, h))| largeur * h / w.max(1.0));
         let (dans, demandee) = (a.texte("dans"), demandee(a));
         let avant = self.boite_d_une_page(board, &id);
         let (boite, libre) = self
             .store
             .geste_d_agent(|s| {
-                let ecart = if capture.is_some() {
-                    glucose_core::store::zones::MARGE
-                } else {
-                    0.0
-                };
-                let taille = (largeur, hauteur_photo + ecart + hauteur_texte);
-                let p = placer(s, board, (demandee, avant), taille, dans, &[&id, &legende])?;
-                let (x, y) = (p.x, p.y);
-                let boite = Rect::new(x, y, taille.0, taille.1);
-                if let Some(m) = dans {
-                    s.agrandir_la_membrane_pour(board, m, boite)?;
-                }
-                if let Some((cle, (w, h))) = &capture {
-                    let mut img = BoardImage::new(
-                        &id,
-                        x + largeur / 2.0,
-                        y + hauteur_photo / 2.0,
-                        largeur,
-                        hauteur_photo,
-                    );
-                    img.src = Some(cle.clone());
-                    (img.original_width, img.original_height) = (*w, *h);
-                    img.source_url = Some(adresse.to_string());
-                    s.poser_une_photo_pour_un_agent(board, img, dans)?;
-                }
-                let mut ann = Annotation::text(&legende, x, y + hauteur_photo + ecart, texte);
-                if let Annotation::Text { width, height, .. } = &mut ann {
-                    (*width, *height) = (Some(largeur), Some(hauteur_texte));
-                }
-                s.poser_pour_un_agent(board, ann, dans)?;
-                let photo = capture.is_some().then_some(id.as_str());
+                let p = placer(
+                    s,
+                    board,
+                    (demandee, avant),
+                    mise.taille(),
+                    dans,
+                    &[&id, &legende],
+                )?;
+                let boite =
+                    poser_une_page(s, board, (&id, &legende), (page, &mise), (p.x, p.y), dans)?;
+                let photo = avec_image.then_some(id.as_str());
                 let noeuds: Vec<&str> = photo.into_iter().chain([legende.as_str()]).collect();
                 domaines::poser_les_domaines(s, board, &noeuds, &voulus)?;
                 Ok((boite, p.libre))
             })
             .map_err(|r| r.to_string())?;
-        let photo = capture.is_some().then(|| id.clone());
+        let photo = avec_image.then(|| id.clone());
         Ok(attention(
             Json::objet([
                 ("photo", Json::from(photo)),
@@ -495,26 +477,6 @@ fn placer(
     };
     let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
     s.place_libre(board, Rect::new(x, y, l, h), maison, bougent)
-}
-
-/// Ce qu'une page dit sous sa capture : son titre en gras, son adresse en lien (`Ctrl`+clic
-/// l'ouvre), puis ce qu'on y a lu.
-fn legende_d_une_page(titre: Option<&str>, adresse: &str, texte: Option<&str>) -> String {
-    let domaine = adresse
-        .split("://")
-        .nth(1)
-        .and_then(|reste| reste.split('/').next())
-        .unwrap_or(adresse);
-    let mut s = String::new();
-    if let Some(t) = titre.filter(|t| !t.trim().is_empty()) {
-        s.push_str(&format!("**{}**\n", t.trim()));
-    }
-    s.push_str(&format!("[{domaine}]({adresse})"));
-    if let Some(t) = texte.filter(|t| !t.trim().is_empty()) {
-        s.push_str("\n\n");
-        s.push_str(t);
-    }
-    s
 }
 
 fn pose(id: &str, boite: Rect) -> Json {
