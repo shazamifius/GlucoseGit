@@ -16,8 +16,8 @@
  {
   "nom": "le storyboard naît ailleurs qu'au coin",
   "fichier": "crates/glucose-core/src/store/storyboard/remplir.rs",
-  "avant": "                origine: coin,",
-  "apres": "                origine: (0.0, 0.0),",
+  "avant": "origine: coin,",
+  "apres": "origine: (0.0, 0.0),",
   "cmd": ["cargo", "test", "-p", "glucose-core", "-p", "glucose-desktop", "--lib", "--", "p2_2"]
  },
  {

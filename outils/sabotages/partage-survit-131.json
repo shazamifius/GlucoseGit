@@ -121,7 +121,7 @@
  },
  {
   "nom": "PARTAGE-SURVIT — la reprise ne redit pas « en cours »",
-  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
   "avant": "        self.ui.porte_ouverte = true;\n        self.retenir_le_canevas_en_cours();\n",
   "apres": "        self.ui.porte_ouverte = true;\n",
   "cmd": [
