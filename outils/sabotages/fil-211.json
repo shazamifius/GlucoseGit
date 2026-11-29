@@ -1,0 +1,156 @@
+[
+ {
+  "nom": "211 — arrêté, les photos se lisent encore",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "        arret.as_ref().ok()?;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ },
+ {
+  "nom": "211 — arrêté, le SVG revient quand même",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "arret.map(|()| svg)",
+  "apres": "Ok(svg)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ },
+ {
+  "nom": "211 — l'avancée jamais dite",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "arret = avancee(ecrites);",
+  "apres": "arret = Ok(());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ },
+ {
+  "nom": "211 — sur le fil de l'interface",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "            self.lancer_le_vectoriel(scene, (chemin, format), Photos::Originaux);",
+  "apres": "            let _ = scene;\n            self.attentes.export = None;\n            if let Some(texte) = match format {\n                Format::Html => self.rendre_la_page(Photos::Originaux),\n                _ => self.rendre_le_svg(Photos::Originaux),\n            } {\n                let _ = std::fs::write(&chemin, texte);\n            }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ },
+ {
+  "nom": "211 — pendant un export, on en lance un second",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg/photos.rs",
+  "avant": "        let Some(scene) = self.scene_a_exporter() else {\n            return;\n        };\n        let pixels",
+  "apres": "        let Some(scene) = super::super::png::preparer(&self.store) else {\n            return;\n        };\n        let pixels",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ },
+ {
+  "nom": "211 — la page n'a pas son gabarit",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "Some(page) => page.porter(&svg),",
+  "apres": "Some(_) => svg,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ },
+ {
+  "nom": "211 — le message ne nomme pas le format",
+  "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+  "avant": "let resume = format.nom().to_string();",
+  "apres": "let resume = String::new();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fil_211",
+   "photos_210",
+   "export_html"
+  ]
+ }
+]

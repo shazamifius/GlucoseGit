@@ -81,17 +81,29 @@ pub fn page(titre: &str, svg: &str, fleches: &Json) -> String {
     sortie
 }
 
-impl GlucoseApp {
-    /// **La page de ce qu'on exporte** — `None` pour un tableau vide : l'image vectorielle de
-    /// l'export, et ce que disent les flèches de la même scène.
-    pub fn rendre_la_page(&self, photos: super::svg::Photos) -> Option<String> {
-        let scene = super::png::preparer(&self.store)?;
-        let svg = self.rendre_le_svg(photos)?;
+/// **Ce que la page porte autour de l'image** : le nom du document, et ce que disent les
+/// flèches de la scène — pris avant le fil de l'export, qui n'a que la scène (fiche 211).
+pub struct Gabarit {
+    titre: String,
+    fleches: Json,
+}
+
+impl Gabarit {
+    /// Celui de cette scène, dans ce document.
+    pub fn de(app: &GlucoseApp, scene: &super::png::Scene) -> Self {
         let fleches = scene
             .store
             .active_board()
             .map_or(Json::Liste(Vec::new()), ce_que_disent_les_fleches);
-        Some(page(&self.document_label(), &svg, &fleches))
+        Self {
+            titre: app.document_label(),
+            fleches,
+        }
+    }
+
+    /// **La page** qui porte cette image vectorielle.
+    pub fn porter(&self, svg: &str) -> String {
+        page(&self.titre, svg, &self.fleches)
     }
 }
 

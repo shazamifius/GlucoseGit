@@ -123,7 +123,7 @@ fn un_export_arrive_vraiment_sur_le_disque() {
         line!()
     ));
     let octets = app
-        .try_export(&chemin, Format::Markdown, super::Photos::Originaux)
+        .try_export(&chemin, Format::Markdown)
         .expect("l'export doit aboutir");
 
     let relu = std::fs::read_to_string(&chemin).expect("le fichier doit exister");

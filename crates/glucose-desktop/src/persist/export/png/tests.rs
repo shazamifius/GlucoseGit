@@ -2,7 +2,7 @@
 //! bandes qui se recousent sans couture.
 
 use super::*;
-use crate::epreuve::Dossier;
+use crate::epreuve::{attendre_l_export, Dossier};
 use glucose_core::types::BoardImage;
 use std::time::{Duration, Instant};
 
@@ -39,19 +39,6 @@ fn trois_photos(dossier: &Dossier) -> GlucoseApp {
     poser(&mut app, dossier, "vert", [30, 200, 60], 150.0);
     poser(&mut app, dossier, "bleu", [40, 60, 230], 300.0);
     app
-}
-
-/// Attend que l'export ait fini, en relevant ce que son fil dit, comme la boucle.
-fn attendre(app: &mut GlucoseApp) {
-    let debut = Instant::now();
-    while app.attentes.export.is_some() {
-        assert!(
-            debut.elapsed() < Duration::from_secs(120),
-            "l'export ne finit pas"
-        );
-        app.suivre_l_export();
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 /// L'image écrite, relue.
@@ -109,7 +96,7 @@ fn test_export_png_1_la_selection_seule_dans_sa_disposition() {
     assert_eq!((scene.largeur, scene.hauteur), (400, 100), "bord à bord");
     let chemin = dossier.join("selection.png");
     app.exporter_en_image(chemin.clone());
-    attendre(&mut app);
+    attendre_l_export(&mut app);
 
     let image = relire(&chemin);
     assert_eq!(
@@ -164,7 +151,7 @@ fn test_export_png_1_sans_selection_tout_le_tableau() {
     // Par le chemin du bouton, une fois le nom choisi : le nom dit l'image.
     let chemin = dossier.join("tout.png");
     app.exporter_vers(chemin.clone());
-    attendre(&mut app);
+    attendre_l_export(&mut app);
 
     let image = relire(&chemin);
     assert_eq!(pixel(&image, &scene, (0.0, 0.0)), [220, 30, 30]);
@@ -233,7 +220,7 @@ fn test_export_png_1_un_echec_ne_laisse_rien_et_se_dit() {
     let mut app = trois_photos(&dossier);
     let chemin = dossier.join("n-existe-pas").join("image.png");
     app.exporter_en_image(chemin.clone());
-    attendre(&mut app);
+    attendre_l_export(&mut app);
     assert!(!chemin.exists());
     let toast = app.ui.current_toast.as_ref().expect("un compte-rendu");
     assert!(
@@ -315,7 +302,7 @@ fn taille_207_une_photo_reduite_fait_choisir_la_taille() {
         assert_eq!(dit(Reponse::Choix(0)).as_deref(), Some("100 × 100 pixels"));
         assert_eq!(dit(Reponse::Choix(1)).as_deref(), Some("200 × 200 pixels"));
         app.repondre_a_la_question(Some(reponse));
-        attendre(app);
+        attendre_l_export(app);
         chemin
     };
     let originaux = relire(&exporter(&mut app, "originaux.png", Reponse::Choix(1)));

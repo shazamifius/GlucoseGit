@@ -1,8 +1,8 @@
-//! Les photos du SVG, à 100 % ou aux originaux (fiche 210).
+//! Les photos du SVG, à 100 % ou aux originaux (fiche 210) ; l'export SVG sur son fil (fiche 211).
 
 use super::{question, reduire};
 use crate::app::GlucoseApp;
-use crate::epreuve::Dossier;
+use crate::epreuve::{attendre_l_export, Dossier};
 use crate::persist::export::png::preparer;
 use crate::persist::export::Format;
 use crate::renderer::svg::base64;
@@ -135,6 +135,7 @@ fn photos_210_l_export_svg_demande_ses_photos() {
     );
 
     app.repondre_a_la_question(Some(Reponse::Choix(0)));
+    attendre_l_export(&mut app);
     let ecrit = std::fs::read_to_string(&svg).expect("écrit à 100 %");
     let reduite = reduire(&posee(100.0), &octets).expect("réduite");
     assert!(
@@ -145,12 +146,14 @@ fn photos_210_l_export_svg_demande_ses_photos() {
 
     app.exporter_vers(svg.clone());
     app.repondre_a_la_question(Some(Reponse::Choix(1)));
+    attendre_l_export(&mut app);
     let ecrit = std::fs::read_to_string(&svg).expect("écrit aux originaux");
     assert!(ecrit.contains(&originaux), "les octets d'origine");
 
     let page = dossier.join("reduite.html");
     app.exporter_vers(page.clone());
     app.repondre_a_la_question(Some(Reponse::Choix(0)));
+    attendre_l_export(&mut app);
     let ecrit = std::fs::read_to_string(&page).expect("la page à 100 %");
     assert!(
         ecrit.contains(&format!("base64,{}\"", base64(&reduite))),
@@ -169,6 +172,7 @@ fn photos_210_l_export_svg_demande_ses_photos() {
         app.ui.question.is_none(),
         "aucune photo réduite — une vidéo serrée n'en est pas une : rien à demander"
     );
+    attendre_l_export(&mut app);
     let ecrit = std::fs::read_to_string(&page).expect("la page, écrite tout de suite");
     assert!(ecrit.contains(&format!("base64,{}\"", base64(&octets))));
 }
@@ -199,4 +203,68 @@ fn photos_210_la_question_dit_le_format_et_les_pixels() {
     assert_eq!(q.precisions[1].1.texte, "840 000 pixels");
     let q = question(Format::Svg, (1_005.0, 0.0));
     assert_eq!(q.precisions[0].1.texte, "1 005 pixels");
+}
+
+/// **L'export SVG se fait sur son fil** (fiche 211) : l'appel rend la main tout de suite, un
+/// export en cours ; redemander, c'est demander s'il faut l'arrêter (fiche 208) ; à la fin, le
+/// fichier est là et le message nomme le format.
+#[test]
+fn fil_211_l_export_svg_se_fait_sur_son_fil() {
+    let dossier = Dossier::nouveau("fil-211");
+    let (mut app, octets) = application(&dossier, 400.0);
+    let svg = dossier.join("tableau.svg");
+    app.exporter_vers(svg.clone());
+    assert!(app.exporte_encore(), "le fil de l'export travaille");
+    app.exporter_vers(dossier.join("autre.svg"));
+    let titre = app.ui.question.as_ref().map(|(q, _)| q.titre.clone());
+    assert_eq!(titre.as_deref(), Some("Un export est en cours"));
+    app.ui.question = None;
+    attendre_l_export(&mut app);
+    let ecrit = std::fs::read_to_string(&svg).expect("écrit");
+    assert!(ecrit.contains(&format!("base64,{}\"", base64(&octets))));
+    assert!(!std::fs::exists(dossier.join("autre.svg")).expect("lisible"));
+    let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
+    assert!(
+        dit.is_some_and(|m| m.starts_with("tableau.svg exporté — Image vectorielle")),
+        "le message nomme le format"
+    );
+}
+
+/// **Arrêté, il n'écrit plus rien** : l'avancée refuse la première photo — personne n'attend
+/// plus l'export —, et les suivantes ne se lisent ni ne se réduisent ; le SVG ne revient pas.
+#[test]
+fn fil_211_arrete_plus_aucune_photo_ne_se_reduit() {
+    let dossier = Dossier::nouveau("fil-211-arret");
+    let (mut app, _) = application(&dossier, 100.0);
+    let board = app.store.project.active_board_id.clone();
+    let src = app
+        .store
+        .active_board()
+        .and_then(|b| b.images[0].src.clone());
+    for x in [200.0, 400.0] {
+        let mut img = posee(100.0);
+        (img.id, img.x, img.src) = (format!("photo-{x}"), x, src.clone());
+        app.store.add_image(&board, img);
+    }
+    app.store.clear_selection();
+    let scene = preparer(&app.store).expect("une scène");
+    let avec = (app.peintre_de_l_export(), &*app.disque.objets);
+    let mut dites = Vec::new();
+    let mut avancee = |n| {
+        dites.push(n);
+        Err(std::io::Error::from(std::io::ErrorKind::Interrupted))
+    };
+    let fin = super::super::le_svg(&scene, avec, super::Photos::ACent, &mut avancee);
+    assert!(fin.is_err(), "le SVG ne revient pas");
+    assert_eq!(dites, vec![1], "une photo, puis plus rien");
+
+    let avec = (app.peintre_de_l_export(), &*app.disque.objets);
+    let mut dites = Vec::new();
+    let mut avancee = |n| {
+        dites.push(n);
+        Ok(())
+    };
+    let fin = super::super::le_svg(&scene, avec, super::Photos::ACent, &mut avancee);
+    assert!(fin.is_ok());
+    assert_eq!(dites, vec![1, 2, 3], "chaque photo dite");
 }

@@ -66,3 +66,13 @@ pub(crate) fn les_cases<'a>(
 ) -> Vec<&'a glucose_core::types::StoryboardPanel> {
     seul_storyboard(store, board).map_or_else(Vec::new, |sb| store.cases(board, &sb))
 }
+
+/// **Attend que l'export ait fini**, en relevant ce que son fil dit, comme la boucle.
+pub(crate) fn attendre_l_export(app: &mut crate::app::GlucoseApp) {
+    let debut = std::time::Instant::now();
+    while app.exporte_encore() {
+        assert!(debut.elapsed().as_secs() < 120, "l'export ne finit pas");
+        app.suivre_l_export();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}

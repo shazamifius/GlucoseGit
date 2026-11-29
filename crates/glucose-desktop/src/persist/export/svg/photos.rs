@@ -120,26 +120,31 @@ pub fn question(format: Format, (cent, originaux): (f64, f64)) -> Question {
 impl GlucoseApp {
     /// **Exporter en SVG ou en page** : la question si les deux réponses diffèrent — une photo
     /// est réduite —, sinon l'export tout de suite, aux originaux : il n'y a rien à choisir.
+    /// Rien, et pourquoi, pendant un autre export ou pour un tableau vide.
     pub(crate) fn exporter_avec_des_photos(&mut self, chemin: PathBuf, format: Format) {
-        let pixels = super::super::png::preparer(&self.store)
-            .map_or((0.0, 0.0), |scene| scene.store.les_pixels_des_photos());
+        let Some(scene) = self.scene_a_exporter() else {
+            return;
+        };
+        let pixels = scene.store.les_pixels_des_photos();
         if pixels.0 < pixels.1 {
             let suite = Suite::ExporterLesPhotos(chemin, format);
             self.demander(question(format, pixels), suite);
         } else {
-            self.ecrire_l_export(&chemin, format, Photos::Originaux);
+            self.lancer_le_vectoriel(scene, (chemin, format), Photos::Originaux);
         }
     }
 
-    /// **La réponse** : l'export s'écrit, ses photos comme on l'a choisi. Le tableau se relit à
-    /// ce moment-là — une IA a pu le changer pendant la question.
+    /// **La réponse** : l'export se lance, ses photos comme on l'a choisi. Le tableau se relit
+    /// à ce moment-là — une IA a pu le changer pendant la question.
     pub(crate) fn exporter_les_photos(&mut self, chemin: PathBuf, format: Format, r: Reponse) {
         let photos = match r {
             Reponse::Choix(CENT) => Photos::ACent,
             Reponse::Choix(ORIGINAUX) => Photos::Originaux,
             _ => return,
         };
-        self.ecrire_l_export(&chemin, format, photos);
+        if let Some(scene) = self.scene_a_exporter() {
+            self.lancer_le_vectoriel(scene, (chemin, format), photos);
+        }
     }
 }
 

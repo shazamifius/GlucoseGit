@@ -29,7 +29,6 @@ use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
 use glucose_core::types::Board;
 use std::path::{Path, PathBuf};
-use svg::Photos;
 
 /// Un format de sortie.
 ///
@@ -143,13 +142,14 @@ impl GlucoseApp {
             Format::Png => self.exporter_en_image(chemin),
             // Leurs photos, à 100 % ou aux originaux (fiche 210).
             Format::Svg | Format::Html => self.exporter_avec_des_photos(chemin, format),
-            Format::Markdown => self.ecrire_l_export(&chemin, format, Photos::Originaux),
+            Format::Markdown => self.ecrire_l_export(&chemin, format),
         }
     }
 
-    /// **Écrit l'export** au format dit, ses photos ainsi, et dit ce qui a été écrit.
-    pub(crate) fn ecrire_l_export(&mut self, chemin: &Path, format: Format, photos: Photos) {
-        let message = match self.try_export(chemin, format, photos) {
+    /// **Écrit l'export** en texte, et dit ce qui a été écrit ; les autres se dessinent, sur le
+    /// fil de l'export.
+    pub(crate) fn ecrire_l_export(&mut self, chemin: &Path, format: Format) {
+        let message = match self.try_export(chemin, format) {
             Ok(octets) => {
                 self.offrir_si_partage(chemin);
                 format!(
@@ -166,7 +166,7 @@ impl GlucoseApp {
 
     /// Rendre puis écrire, atomiquement comme un enregistrement : un plantage en pleine
     /// écriture ne laisse jamais un export à moitié fait à la place d'un précédent valide.
-    fn try_export(&self, chemin: &Path, format: Format, photos: Photos) -> DesktopResult<usize> {
+    fn try_export(&self, chemin: &Path, format: Format) -> DesktopResult<usize> {
         let tableau = self
             .store
             .active_board()
@@ -174,15 +174,12 @@ impl GlucoseApp {
                 path: chemin.display().to_string(),
                 reason: "aucun tableau ouvert".into(),
             })?;
-        let texte = match format {
-            Format::Svg => self.rendre_le_svg(photos),
-            Format::Html => self.rendre_la_page(photos),
-            _ => format.rendre(tableau),
-        }
-        .ok_or_else(|| DesktopError::SaveFailed {
-            path: chemin.display().to_string(),
-            reason: "rien à écrire : ce tableau est vide, ou se dessine en pixels".into(),
-        })?;
+        let texte = format
+            .rendre(tableau)
+            .ok_or_else(|| DesktopError::SaveFailed {
+                path: chemin.display().to_string(),
+                reason: "rien à écrire : ce tableau est vide, ou se dessine en pixels".into(),
+            })?;
         write_atomic(chemin, texte.as_bytes())?;
         Ok(texte.len())
     }

@@ -87,6 +87,7 @@ fn export_html_1_par_le_vrai_chemin() {
     let mut app = vitrine_de_l_export(&dossier);
     let chemin = dossier.join("carte.html");
     app.exporter_vers(chemin.clone());
+    crate::epreuve::attendre_l_export(&mut app);
     let p = std::fs::read_to_string(&chemin).expect("la page écrite");
     assert!(
         p.starts_with("<!DOCTYPE html>") && p.contains("<svg"),

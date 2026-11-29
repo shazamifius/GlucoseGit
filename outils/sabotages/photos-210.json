@@ -282,28 +282,8 @@
  {
   "nom": "210 — le SVG ignore le choix",
   "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
-  "avant": "Photos::ACent => Some(photos::reduire(img, &lus).unwrap_or(lus)),",
-  "apres": "Photos::ACent => Some(lus),",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "photos_210"
-  ]
- },
- {
-  "nom": "210 — la page ignore le choix",
-  "fichier": "crates/glucose-desktop/src/persist/export/html.rs",
-  "avant": "let svg = self.rendre_le_svg(photos)?;",
-  "apres": "let svg = self.rendre_le_svg(super::svg::Photos::Originaux)?;",
+  "avant": "Photos::ACent => photos::reduire(img, &lus).unwrap_or(lus),",
+  "apres": "Photos::ACent => lus,",
   "cmd": [
    "bash",
    "outils/borne.sh",
