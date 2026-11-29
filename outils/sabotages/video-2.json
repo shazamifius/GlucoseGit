@@ -2,8 +2,8 @@
  {
   "nom": "SCHEMA-MIN — une vidéo qui a des choix n'exige pas le schéma 7",
   "fichier": "crates/glucose-core/src/persist/image.rs",
-  "avant": "        w.exiger(crate::persist::VIDEO_DEPUIS);\n",
-  "apres": "        let _ = video;\n",
+  "avant": "VIDEO_DEPUIS, !video.est_neutre(),",
+  "apres": "VIDEO_DEPUIS, false,",
   "cmd": [
    "bash",
    "outils/borne.sh",

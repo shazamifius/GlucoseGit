@@ -40,8 +40,8 @@
  {
   "nom": "214 — le verrou oublié dans le sens",
   "fichier": "crates/glucose-core/src/store/images/gestes.rs",
-  "avant": ".any(|i| !i.locked && !i.pixels_nets)",
-  "apres": ".any(|i| !i.pixels_nets)",
+  "avant": ".any(|i| !i.locked && !i.affiche(affichage))",
+  "apres": ".any(|i| !i.affiche(affichage))",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -80,8 +80,8 @@
  {
   "nom": "214 — le schéma pas exigé",
   "fichier": "crates/glucose-core/src/persist/image.rs",
-  "avant": "        w.exiger(crate::persist::PIXELS_NETS_DEPUIS);\n",
-  "apres": "",
+  "avant": "PIXELS_NETS_DEPUIS, *pixels_nets,",
+  "apres": "PIXELS_NETS_DEPUIS, false,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -143,8 +143,8 @@
  {
   "nom": "214 — la vignette lissée",
   "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
-  "avant": "img.crop.est_entier() && !net {",
-  "apres": "img.crop.est_entier() {",
+  "avant": "img.crop.est_entier() && !net && !img.gris\n",
+  "apres": "img.crop.est_entier() && !img.gris\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -163,7 +163,7 @@
  },
  {
   "nom": "214 — penchée, lissée",
-  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/tournee.rs",
   "avant": "        FilterQuality::Nearest\n",
   "apres": "        FilterQuality::Bilinear\n",
   "cmd": [

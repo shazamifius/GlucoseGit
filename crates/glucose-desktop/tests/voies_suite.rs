@@ -494,12 +494,21 @@ fn photo_d_epreuve(
     (l, h): (u32, u32),
     gris: impl Fn(u32, u32) -> u8,
 ) -> std::path::PathBuf {
+    photo_en_couleurs(nom, (l, h), |x, y| [gris(x, y); 3])
+}
+
+/// Une photo d'épreuve dont chaque pixel, opaque, a la couleur `couleur(x, y)`.
+fn photo_en_couleurs(
+    nom: &str,
+    (l, h): (u32, u32),
+    couleur: impl Fn(u32, u32) -> [u8; 3],
+) -> std::path::PathBuf {
     static ECRITURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let mut octets = Vec::with_capacity((l * h * 4) as usize);
     for y in 0..h {
         for x in 0..l {
-            let v = gris(x, y);
-            octets.extend_from_slice(&[v, v, v, 255]);
+            let [r, g, b] = couleur(x, y);
+            octets.extend_from_slice(&[r, g, b, 255]);
         }
     }
     let empreinte = glucose_core::hash::hex_of(&glucose_core::hash::sha256(&octets));
@@ -2911,5 +2920,142 @@ fn test_pixels_214_basculer_refait_la_tuile() {
         gris_au_centre(&rendre(&store)),
         0,
         "puis en pixels nets, par le même rendu"
+    );
+}
+
+// ── Fiche 215 : les niveaux de gris ─────────────────────────────────────────────────────────
+
+/// Trois bandes de deux pixels — rouge, vert, bleu —, l'image de 6 × 6 posée en 200 × 200 au
+/// centre de l'écran, vue à l'échelle `echelle`, penchée de `angle`.
+fn document_primaires(gris: bool, angle: f64, echelle: f64) -> glucose_core::store::Store {
+    let photo = photo_en_couleurs("primaires", (6, 6), |x, _| match x / 2 {
+        0 => [255, 0, 0],
+        1 => [0, 255, 0],
+        _ => [0, 0, 255],
+    });
+    let mut store = document_damier(echelle);
+    let board = store.project.active_board_id.clone();
+    store.update_image(&board, "damier", |img| {
+        img.src = Some(photo.to_string_lossy().into_owned());
+        (img.original_width, img.original_height) = (6.0, 6.0);
+        img.rotation = angle;
+        img.gris = gris;
+    });
+    store
+}
+
+/// Au cœur des trois bandes, à l'écran : là où l'image ne montre qu'une couleur.
+const COEURS_DES_BANDES: [(u32, u32); 3] = [(333, 300), (400, 300), (467, 300)];
+
+/// Le plus grand écart entre deux canaux d'un pixel couvert, dans le disque de 85 pixels au
+/// centre de l'écran : 0 pour un gris.
+fn couleur_au_centre(p: &Pixmap) -> u8 {
+    let (cx, cy) = (f64::from(p.width()) / 2.0, f64::from(p.height()) / 2.0);
+    (0..p.height())
+        .flat_map(|y| (0..p.width()).map(move |x| (x, y)))
+        .filter(|&(x, y)| (f64::from(x) + 0.5 - cx).hypot(f64::from(y) + 0.5 - cy) < 85.0)
+        .map(|(x, y)| {
+            let [r, g, b, _] = pixel(p, x, y);
+            r.max(g).max(b) - r.min(g).min(b)
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// **Une image en niveaux de gris se montre grise, sur les deux voies, de la même clarté**
+/// (fiche 215) — droite par les tuiles (échelle 1), penchée (le rastériseur), à 1,3 (la passe
+/// directe, sans sa vignette en couleurs), et sur la carte (le nuanceur). Au cœur de chaque
+/// bande, le gris de [`glucose_core::couleur::gris`] : le vert bien plus clair que le rouge, le
+/// bleu presque noir. Le contrepoint : en couleurs, les trois primaires.
+#[test]
+fn test_gris_215_une_image_grise_sur_les_deux_voies() {
+    let taille = (800u32, 600u32);
+    let attendus = [[255, 0, 0], [0, 255, 0], [0, 0, 255]]
+        .map(|[r, g, b]| glucose_core::couleur::gris([r, g, b, 255])[0]);
+    assert!(attendus[1] > attendus[0] && attendus[0] > attendus[2]);
+    for (angle, echelle) in [(0.0, 1.0), (0.3, 1.0), (0.0, 1.3)] {
+        let en_couleurs =
+            par_le_processeur_au_repos(taille, &document_primaires(false, angle, echelle));
+        assert_eq!(
+            couleur_au_centre(&en_couleurs),
+            255,
+            "en couleurs à {angle} rad, échelle {echelle}"
+        );
+        let store = document_primaires(true, angle, echelle);
+        let processeur = par_le_processeur_au_repos(taille, &store);
+        assert!(
+            couleur_au_centre(&processeur) <= 1,
+            "grise à {angle} rad, échelle {echelle}, sur le processeur : {}",
+            couleur_au_centre(&processeur)
+        );
+        let coeurs = |p: &Pixmap| {
+            COEURS_DES_BANDES.map(|(x, y)| {
+                let (cx, cy) = (400.0, 300.0);
+                let (dx, dy) = ((f64::from(x) - cx) * echelle, (f64::from(y) - cy) * echelle);
+                let (s, c) = angle.sin_cos();
+                let (px, py) = (cx + dx * c - dy * s, cy + dx * s + dy * c);
+                pixel(p, px as u32, py as u32)[0]
+            })
+        };
+        assert_eq!(
+            coeurs(&processeur),
+            attendus,
+            "à {angle} rad, échelle {echelle}"
+        );
+
+        let (renderer, dessous, dessus, confie) = les_deux_couches_decodees(taille, &store);
+        let Some((peripherique, file)) = banc_gpu::carte() else {
+            eprintln!("aucune carte utilisable : epreuve sautee");
+            continue;
+        };
+        let carte = banc_gpu::composer_les_cinq_temps(
+            (&peripherique, &file),
+            taille,
+            &confie,
+            (&dessous, &dessus),
+            &|cle| confie.pixels(&renderer, cle),
+        )
+        .expect("la composition en cinq temps");
+        assert!(
+            couleur_au_centre(&carte) <= 1,
+            "grise à {angle} rad, échelle {echelle}, sur la carte : {}",
+            couleur_au_centre(&carte)
+        );
+        for (c, a) in coeurs(&carte).into_iter().zip(attendus) {
+            assert!(c.abs_diff(a) <= 1, "sur la carte : {c} pour {a}");
+        }
+    }
+}
+
+/// **Basculer les niveaux de gris refait la tuile** (fiche 215) : l'aspect d'une photo, qui
+/// nomme sa tuile, porte le choix.
+#[test]
+fn test_gris_215_basculer_refait_la_tuile() {
+    let taille = (800u32, 600u32);
+    let mut store = document_primaires(false, 0.0, 1.0);
+    let mut renderer = Renderer::new();
+    renderer.sync_spatial_index(&store);
+    let mut ui = UiState::new();
+    let guides = glucose_core::smart_align::SnapGuides::default();
+    let mut rendre = |store: &glucose_core::store::Store| {
+        let mut pixmap = Pixmap::new(taille.0, taille.1).expect("un pixmap");
+        renderer.render(
+            &mut pixmap.as_mut(),
+            store,
+            &mut ui,
+            SceneOverlay::sans_rien(&guides),
+            Pointer { x: 0.0, y: 0.0 },
+            Regard::immobile(),
+        );
+        renderer.magasin.attendre_le_chantier();
+        pixmap
+    };
+    let _ = rendre(&store);
+    assert_eq!(couleur_au_centre(&rendre(&store)), 255, "en couleurs");
+    let board = store.project.active_board_id.clone();
+    store.update_image(&board, "damier", |img| img.gris = true);
+    assert!(
+        couleur_au_centre(&rendre(&store)) <= 1,
+        "puis grise, par le même rendu"
     );
 }

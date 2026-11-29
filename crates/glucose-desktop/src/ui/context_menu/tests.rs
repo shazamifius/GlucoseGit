@@ -106,6 +106,7 @@ fn test_sur_une_selection_il_propose_les_gestes_de_selection() {
             // Droites et à leur taille, elles n'ont pas « Taille et angle d'origine » (ORIGINE-1).
             // Elles se montrent en pixels nets, ou lissées (fiche 214).
             MenuAction::PixelsNets,
+            MenuAction::Gris,
             MenuAction::StoryboardDeLaSelection,
             MenuAction::ToFront,
             MenuAction::ToBack,
@@ -124,8 +125,8 @@ fn test_detourer_1_une_image_qui_a_des_octets_se_detoure() {
     let vues = actions(&menu(&store, (100.0, 100.0)));
     let apres = vues
         .iter()
-        .position(|a| *a == MenuAction::PixelsNets)
-        .expect("les pixels nets, après les retournements");
+        .position(|a| *a == MenuAction::Gris)
+        .expect("le gris, après les retournements et les pixels nets");
     assert_eq!(
         vues[apres + 1..apres + 3],
         [MenuAction::Detourer, MenuAction::RetirerLeFondUni]
@@ -142,29 +143,44 @@ fn test_sans_image_lentree_du_verrou_disparait() {
     assert!(a.contains(&MenuAction::Delete));
 }
 
-/// **L'entrée des pixels nets dit ce qu'elle fera** (fiche 214), comme le verrou : « Pixels
-/// nets » sur des images lissées, « Pixels lissés » une fois qu'elles le sont toutes.
+/// **Les entrées des pixels nets et du gris disent ce qu'elles feront** (fiches 214, 215), comme
+/// le verrou : « Pixels nets » sur des images lissées, « Pixels lissés » une fois qu'elles le sont
+/// toutes ; « Niveaux de gris » sur des images en couleurs, « En couleurs » une fois grises.
 #[test]
-fn test_pixels_214_l_entree_dit_ce_qu_elle_fera() {
-    let mut store = store_with(2, 0, true);
-    let libelle = |m: &ContextMenu| {
-        m.rows
-            .iter()
-            .find_map(|r| match r {
-                MenuRow::Item {
-                    action: MenuAction::PixelsNets,
-                    label,
-                    ..
-                } => Some(*label),
-                _ => None,
-            })
-            .expect("l'entrée des pixels")
-    };
-    assert_eq!(libelle(&menu(&store, (0.0, 0.0))), "Pixels nets");
-    let board = store.project.active_board_id.clone();
-    let ids = store.selected_image_ids.to_vec();
-    store.basculer_les_pixels_nets(&board, &ids);
-    assert_eq!(libelle(&menu(&store, (0.0, 0.0))), "Pixels lissés");
+fn test_pixels_214_gris_215_l_entree_dit_ce_qu_elle_fera() {
+    use glucose_core::types::Affichage;
+    for (action, affichage, avant, apres) in [
+        (
+            MenuAction::PixelsNets,
+            Affichage::PixelsNets,
+            "Pixels nets",
+            "Pixels lissés",
+        ),
+        (
+            MenuAction::Gris,
+            Affichage::Gris,
+            "Niveaux de gris",
+            "En couleurs",
+        ),
+    ] {
+        let mut store = store_with(2, 0, true);
+        let libelle = |m: &ContextMenu| {
+            m.rows
+                .iter()
+                .find_map(|r| match r {
+                    MenuRow::Item {
+                        action: a, label, ..
+                    } if *a == action => Some(*label),
+                    _ => None,
+                })
+                .expect("l'entrée")
+        };
+        assert_eq!(libelle(&menu(&store, (0.0, 0.0))), avant);
+        let board = store.project.active_board_id.clone();
+        let ids = store.selected_image_ids.to_vec();
+        store.basculer_l_affichage(&board, &ids, affichage);
+        assert_eq!(libelle(&menu(&store, (0.0, 0.0))), apres);
+    }
 }
 
 #[test]

@@ -271,3 +271,21 @@ fn pixels_214_seule_une_image_en_pixels_nets_fait_monter_au_schema_13() {
     p.boards[0].images[0].pixels_nets = true;
     assert_eq!(schema(&p), PIXELS_NETS_DEPUIS, "en pixels nets");
 }
+
+/// **Une image en niveaux de gris** (fiche 215) fait monter au schéma 14 ; sa couleur, comme à
+/// la naissance, ne change rien pour la beta.6 ; son choix revient tel quel.
+#[test]
+fn gris_215_seule_une_image_grise_fait_monter_au_schema_14() {
+    let mut p = Project::new("schéma");
+    p.boards[0]
+        .images
+        .push(BoardImage::new("i", 0.0, 0.0, 16.0, 16.0));
+    let schema = |p: &Project| {
+        let relu = decode(&encode(p, &AssetStore::new(), 0)).expect("relu");
+        assert_eq!(&relu.project, p, "relu tel quel");
+        relu.manifest.document_version
+    };
+    assert_eq!(schema(&p), SCHEMA_ECRIT_AU_MOINS);
+    p.boards[0].images[0].gris = true;
+    assert_eq!(schema(&p), GRIS_DEPUIS, "en gris");
+}

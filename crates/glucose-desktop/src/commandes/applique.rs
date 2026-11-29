@@ -59,7 +59,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::RetirerLesBordures
         | C::Retourner(_)
         | C::Remettre(_)
-        | C::PixelsNets
+        | C::Affichage(_)
         | C::Video(_)
         | C::Detourer
         | C::RetirerLeFondUni
@@ -147,7 +147,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::Grouper => store.peut_grouper_la_selection(),
         C::RetirerLesBordures
         | C::Retourner(_)
-        | C::PixelsNets
+        | C::Affichage(_)
         | C::Verrouiller
         | C::StoryboardDeLaSelection => images,
         // Déjà à son origine, rien ne changerait (fiche 213).

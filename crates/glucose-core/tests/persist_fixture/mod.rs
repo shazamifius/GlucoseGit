@@ -71,6 +71,8 @@ fn images() -> Vec<BoardImage> {
     linked.miroir = true;
     // En pixels nets (fiche 214, schéma v13).
     linked.pixels_nets = true;
+    // En niveaux de gris (fiche 215, schéma v14).
+    linked.gris = true;
 
     vec![embedded, linked]
 }

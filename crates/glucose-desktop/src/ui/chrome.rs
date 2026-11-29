@@ -174,6 +174,7 @@ impl ChromeConfiee {
                 // et la bande, qui remplace, est opaque.
                 let pose = Pose {
                     net: false,
+                    gris: false,
                     x: origine.0.round(),
                     y: origine.1.round(),
                     largeur: pixmap.width() as f32,

@@ -39,7 +39,7 @@ use crate::typography::{Face, TextStyle, Typography};
 use colonnes::{en_colonnes, hauteur_de, poser};
 use entrees::entrees;
 use glucose_core::raccourcis::Clavier;
-use glucose_core::types::{Remise, Retournement};
+use glucose_core::types::{Affichage, Remise, Retournement};
 
 /// Une entrée posée : son action, son libellé, et ce qui se dit à côté.
 type Ligne = Option<(MenuAction, &'static str, String)>;
@@ -92,7 +92,8 @@ impl MenuAction {
             MenuAction::RetournerV => Commande::Retourner(Retournement::Vertical),
             MenuAction::Origine => Commande::Remettre(Remise::TailleEtAngle),
             MenuAction::CadreDOrigine => Commande::Remettre(Remise::Cadre),
-            MenuAction::PixelsNets => Commande::PixelsNets,
+            MenuAction::PixelsNets => Commande::Affichage(Affichage::PixelsNets),
+            MenuAction::Gris => Commande::Affichage(Affichage::Gris),
             MenuAction::LectureAutomatique => Commande::Video(Choix::LectureAutomatique),
             MenuAction::MettreDansLeDocument => Commande::Video(Choix::DansLeDocument),
             MenuAction::Detourer => Commande::Detourer,
@@ -208,8 +209,9 @@ pub enum MenuAction {
     /// Leur taille et leur angle d'origine, leur cadre d'origine (fiche 213).
     Origine,
     CadreDOrigine,
-    /// Les images choisies en pixels nets, ou lissées (fiche 214).
+    /// Les images choisies en pixels nets, ou lissées (fiche 214) ; en gris, ou en couleurs (215).
     PixelsNets,
+    Gris,
     LectureAutomatique,
     MettreDansLeDocument,
     /// Détourer les images choisies, ou retirer leur fond uni (DETOURER-1, fiche 121).

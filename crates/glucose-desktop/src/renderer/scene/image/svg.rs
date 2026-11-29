@@ -94,11 +94,27 @@ pub(in crate::renderer) fn images_en_svg(
         } else {
             ""
         };
+        let gris = if img.gris {
+            filtre_gris(svg)
+        } else {
+            String::new()
+        };
         svg.poser(&format!(
-            r#"<g clip-path="url(#{decoupe})"{tourne}><image x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="none"{nets} xlink:href="data:{genre};base64,{}"/></g>"#,
+            r#"<g clip-path="url(#{decoupe})"{tourne}><image x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="none"{nets}{gris} xlink:href="data:{genre};base64,{}"/></g>"#,
             n(vx), n(vy), n(vl), n(vh), base64(&octets)
         ));
     }
+}
+
+/// **Le filtre des niveaux de gris** (fiche 215), posé dans les définitions : `saturate` à 0
+/// travaille en `linearRGB` — la luminance relative en lumière linéaire, la loi de
+/// [`glucose_core::couleur::gris`]. Rend l'attribut qui l'applique.
+fn filtre_gris(svg: &mut Svg) -> String {
+    let nom = svg.nom("gris");
+    svg.definir(&format!(
+        r#"<filter id="{nom}" color-interpolation-filters="linearRGB"><feColorMatrix type="saturate" values="0"/></filter>"#
+    ));
+    format!(r#" filter="url(#{nom})""#)
 }
 
 /// **Les réglettes des images visibles** — au-dessus de tout, comme les ornements des photos

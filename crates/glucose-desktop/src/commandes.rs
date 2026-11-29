@@ -16,7 +16,7 @@ use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::types::{Remise, Retournement, StickyOperator};
+use glucose_core::types::{Affichage, Remise, Retournement, StickyOperator};
 
 pub(crate) mod applique;
 mod executer;
@@ -91,9 +91,9 @@ pub enum Commande {
     /// Les images choisies remises à leur origine (fiche 213) : leur taille et leur angle, ou
     /// leur cadre.
     Remettre(Remise),
-    /// **Les images choisies en pixels nets, ou lissées** (fiche 214 ; le « nearest neighbor »
-    /// de PureRef) : de près, chaque pixel de l'original devient un carré net.
-    PixelsNets,
+    /// **Les images choisies montrées ainsi, ou non** : en pixels nets (fiche 214 ; le « nearest
+    /// neighbor » de PureRef), en niveaux de gris (fiche 215).
+    Affichage(Affichage),
     /// **Les choix d'une vidéo** (VIDEO-2, fiche 170) : qu'elle joue seule, ou à son ▶ ; faire
     /// entrer dans le document une vidéo gardée à côté.
     Video(Choix),
@@ -212,7 +212,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 71] = [
+const SIMPLES: [(Commande, &str, &str); 72] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -284,9 +284,14 @@ const SIMPLES: [(Commande, &str, &str); 71] = [
         "Cadre d'origine",
     ),
     (
-        Commande::PixelsNets,
+        Commande::Affichage(Affichage::PixelsNets),
         "image.pixels-nets",
         "Pixels nets ou lissés",
+    ),
+    (
+        Commande::Affichage(Affichage::Gris),
+        "image.gris",
+        "Niveaux de gris ou couleurs",
     ),
     (
         Commande::Detourer,

@@ -320,6 +320,7 @@ impl Regime {
             identite,
             pose: Pose {
                 net: false,
+                gris: false,
                 x: coin.0 - marge * rapport,
                 y: coin.1 - marge * rapport,
                 largeur: pixels.0 as f32 * rapport,

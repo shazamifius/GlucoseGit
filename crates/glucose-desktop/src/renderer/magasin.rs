@@ -33,10 +33,12 @@ pub use cadre::Cadre;
 mod comptes;
 mod etagement;
 mod gifs;
+mod grises;
 mod oubli;
 mod recolte;
 mod videos;
 pub use cache::{Cache, Numero};
+pub use grises::Grises;
 pub use videos::EtatVideo;
 
 /// Ce que le magasin sait de la couleur moyenne d'une image.
@@ -125,6 +127,8 @@ pub struct Magasin {
     pub cache: Cache,
     /// Les images prêtes à reporter sans transformation, par nœud (MIP-2).
     pub vignettes: Vignettes,
+    /// Les niveaux gris des images montrées en niveaux de gris (fiche 215).
+    pub grises: Grises,
     /// Les fichiers dont on sait qu'ils ne donneront rien : absents, corrompus, trop grands.
     /// Cache négatif (R-29) — on ne les redemande jamais.
     pub echecs: HashSet<String>,
@@ -211,6 +215,7 @@ impl Magasin {
         self.image += 1;
         self.reconduite = false;
         self.vignettes.ouvrir();
+        self.grises.ouvrir();
     }
 
     /// **Cette image ne réclame rien de neuf** (LOT-1) : ce que la précédente a réclamé reste

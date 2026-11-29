@@ -442,5 +442,27 @@ fn test_pixels_214_alt_p_bascule_les_images_choisies() {
     app.store.undo();
     assert_eq!(nettes(&app), [true, true], "un Ctrl+Z défait le geste");
     app.store.set_selected_image_ids(Vec::new());
-    assert!(!app.s_applique(Commande::PixelsNets));
+    assert!(!app.s_applique(Commande::Affichage(
+        glucose_core::types::Affichage::PixelsNets
+    )));
+}
+
+/// **Les niveaux de gris, par la vraie touche** (fiche 215) : `Alt+G`, celle de PureRef, montre
+/// les images choisies en niveaux de gris, puis en couleurs ; un `Ctrl+Z` défait le geste. Sans
+/// image choisie, la commande ne s'offre pas.
+#[test]
+fn test_gris_215_alt_g_bascule_les_images_choisies() {
+    let mut app = avec_deux_images();
+    let board = app.store.project.active_board_id.clone();
+    let grises = |app: &GlucoseApp| {
+        ["i0", "i1"].map(|id| app.store.image(&board, id).expect("l'image").gris)
+    };
+    touche(&mut app, "G", ModifiersState::ALT);
+    assert_eq!(grises(&app), [true, true], "en niveaux de gris");
+    touche(&mut app, "G", ModifiersState::ALT);
+    assert_eq!(grises(&app), [false, false], "puis en couleurs");
+    app.store.undo();
+    assert_eq!(grises(&app), [true, true], "un Ctrl+Z défait le geste");
+    app.store.set_selected_image_ids(Vec::new());
+    assert!(!app.s_applique(Commande::Affichage(glucose_core::types::Affichage::Gris)));
 }

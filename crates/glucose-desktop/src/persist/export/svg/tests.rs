@@ -261,6 +261,23 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
         svg.contains(r#"image-rendering="optimizeSpeed" style="image-rendering:pixelated""#),
         "en pixels nets"
     );
+    // En niveaux de gris (fiche 215) : le canevas et l'oracle lisent le même gris, celui du noyau.
+    assert!(!svg.contains("feColorMatrix"), "en couleurs, aucun filtre");
+    app.store.update_image(&board, "rouge", |i| i.gris = true);
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
+    assert!(svg.contains(r#"<feColorMatrix type="saturate" values="0"/>"#));
+    let attendu = glucose_core::couleur::gris([220, 30, 30, 255])[0];
+    let (canevas, lu) = les_deux_images(&app);
+    for (nom, p) in [("le canevas", &canevas), ("l'oracle", &lu)] {
+        let c = p.pixel(p.width() / 2, p.height() / 2).expect("le centre");
+        let [r, g, b] = [c.red(), c.green(), c.blue()];
+        assert!(
+            r.abs_diff(g) <= 1 && g.abs_diff(b) <= 1 && r.abs_diff(attendu) <= 2,
+            "{nom} : ({r}, {g}, {b}) pour le gris {attendu}"
+        );
+    }
 }
 
 /// **Le texte ne demande aucune police au lecteur** (fiche 70 § 1) : aucun `<text>`, chaque

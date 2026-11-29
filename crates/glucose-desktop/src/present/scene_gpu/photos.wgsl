@@ -1,8 +1,8 @@
 struct Pose {
     // x, y, largeur, hauteur, en pixels d'ecran.
     boite: vec4<f32>,
-    // L'opacite, l'angle en radians, les pixels nets (1 ou 0, fiche 214), et une reserve : un
-    // element s'aligne sur seize octets.
+    // L'opacite, l'angle en radians, les pixels nets (1 ou 0, fiche 214), les niveaux de gris
+    // (1 ou 0, fiche 215).
     reglage: vec4<f32>,
     // La fenetre de la source que ce quad montre, en fractions : u0, v0, largeur, hauteur.
     // (0, 0, 1, 1) est la texture entiere ; un recadrage la resserre (RECADRAGE-1).
@@ -26,6 +26,7 @@ struct Sortie {
     @location(1) @interpolate(flat) opacite: f32,
     @location(2) @interpolate(flat) bornes: vec4<f32>,
     @location(3) @interpolate(flat) net: f32,
+    @location(4) @interpolate(flat) gris: f32,
 };
 
 @vertex
@@ -58,6 +59,7 @@ fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie 
     s.opacite = p.reglage.x;
     s.bornes = p.bornes;
     s.net = p.reglage.z;
+    s.gris = p.reglage.w;
     return s;
 }
 
@@ -75,5 +77,22 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
         let d = vec2<f32>(textureDimensions(source));
         uv = (floor(uv * d) + 0.5) / d;
     }
-    return textureSample(source, filtre, uv) * e.opacite;
+    var c = textureSample(source, filtre, uv);
+    // En niveaux de gris (fiche 215), le gris de même clarté : la loi de `couleur::gris` du
+    // noyau — déprémultiplié, la luminance Y en lumière linéaire, réencodé, reprémultiplié.
+    if (e.gris > 0.5 && c.a > 0.0) {
+        let y = dot(lineaire(c.rgb / c.a), vec3<f32>(0.2126, 0.7152, 0.0722));
+        c = vec4<f32>(vec3<f32>(encode(y) * c.a), c.a);
+    }
+    return c * e.opacite;
+}
+
+// Un canal sRGB ramené à la lumière (IEC 61966-2-1), puis l'inverse.
+fn lineaire(c: vec3<f32>) -> vec3<f32> {
+    return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
+}
+
+fn encode(y: f32) -> f32 {
+    let v = clamp(y, 0.0, 1.0);
+    return select(1.055 * pow(v, 1.0 / 2.4) - 0.055, 12.92 * v, v <= 0.0031308);
 }

@@ -18,7 +18,8 @@ use glucose_core::store::Store;
 pub(in crate::renderer) use ornement::draw_image_ornaments;
 use ornement::{draw_missing_image, mode_de_report};
 use prevision::{calque_de, prevoir_la_scene, Chemin};
-use tiny_skia::{FilterQuality, PixmapMut, PixmapPaint, Transform};
+use source::Source;
+use tiny_skia::PixmapMut;
 
 /// Comment la passe des images doit se comporter.
 #[derive(Debug, Clone, Copy)]
@@ -259,8 +260,14 @@ fn poser_ou_demander(
     // l'éviction : ce qui est à l'écran ne se rend jamais à la machine (ADAPT-1).
     let numero = magasin.reclamer_le_noeud(img)?;
     let entree = magasin.cache.par_numero(numero)?;
+    let grises = img
+        .gris
+        .then_some((&mut magasin.grises, (numero, entree.generation())));
     Some(poser(
-        &entree.pyramide,
+        Source {
+            pyramide: &entree.pyramide,
+            grises,
+        },
         &mut magasin.vignettes,
         pixmap,
         img,
@@ -294,7 +301,7 @@ fn poser_ou_demander(
 /// Rend le nombre de pixels écrits.
 #[allow(clippy::too_many_arguments)]
 fn poser(
-    pyramide: &photo::Pyramide,
+    mut source_lue: Source<'_>,
     vignettes: &mut vignette::Vignettes,
     pixmap: &mut PixmapMut,
     img: &glucose_core::types::BoardImage,
@@ -302,6 +309,7 @@ fn poser(
     parts: &[occlusion::Boite],
     (filtre, sans_vignette, presence): (report::Filtre, bool, f32),
 ) -> (u64, Chemin, std::time::Duration) {
+    let pyramide = source_lue.pyramide;
     let opaque = pyramide.opaque();
     // RECADRAGE-1 : la source ENTIERE se pose sur une boite plus grande, dont la fenetre
     // visible coincide avec `ecran`. Les parts, qui sont des morceaux d'`ecran`, restent le
@@ -317,7 +325,13 @@ fn poser(
     // comme la texture que la carte graphique pose.
     if img.rotation != 0.0 || img.miroir || presence < 1.0 {
         return (
-            poser_en_tournant(pyramide, pixmap, img, ecran, source, (presence, net)),
+            tournee::poser_en_tournant(
+                &mut source_lue,
+                pixmap,
+                img,
+                (ecran, source),
+                (presence, net),
+            ),
             Chemin::Tournee,
             std::time::Duration::ZERO,
         );
@@ -329,16 +343,7 @@ fn poser(
         report::Melange::Composer
     };
 
-    // Une vignette n'a de sens que si elle tient dans la fenetre : son role est d'eviter un
-    // reechantillonnage au moment de poser, or d'une image plus grande que l'ecran on ne voit
-    // qu'un morceau. En demander une en zoom proche allouait des dizaines de gigaoctets, et
-    // l'application plantait.
-    // Une tuile est deja un cache : lui demander une vignette en ferait construire une a la
-    // forme d'une tuile, que personne ne reposera jamais.
-    // Une image RECADREE n'en a pas non plus : la vignette est l'image entiere a la taille
-    // posee, et ce qu'on montre n'en est qu'une fenetre. Elle passe par le report, qui sait
-    // clipper ; une vignette de la fenetre seule est une suite possible, a mesurer d'abord.
-    if !sans_vignette && img.crop.est_entier() && !net {
+    if par_une_vignette(img, sans_vignette, net) {
         if let Some((ecrits, passees)) =
             poser_depuis_une_vignette(vignettes, pixmap, img, ecran, parts, melange)
         {
@@ -351,7 +356,7 @@ fn poser(
     // Le niveau se choisit sur la taille a laquelle la SOURCE se pose, pas sur la boite :
     // une photo cadree au quart montre chaque texel quatre fois plus grand.
     // ETAGES-1 : le meilleur niveau TENU -- le voulu, ou un voisin le temps qu'il revienne.
-    let Some((facteur, loaded)) = pyramide.meilleur_pour(vw) else {
+    let Some((facteur, loaded)) = source_lue.meilleur_pour(vw) else {
         return (0, Chemin::Echantillon, std::time::Duration::ZERO);
     };
     let pose = report::Pose {
@@ -374,106 +379,19 @@ fn poser(
     (ecrits, Chemin::Echantillon, passees)
 }
 
-/// **Ce que l'image fait à l'écran autour du centre `(cx, cy)` de sa boîte** : son miroir
-/// d'abord, puis sa rotation — l'ordre du modèle (MIROIR-1, `BoardImage::retourner`).
-fn pose_a_l_ecran(img: &glucose_core::types::BoardImage, (cx, cy): (f32, f32)) -> Transform {
-    let miroir = if img.miroir { -1.0 } else { 1.0 };
-    Transform::from_translate(-cx, -cy)
-        .post_scale(miroir, 1.0)
-        .post_translate(cx, cy)
-        .post_concat(Transform::from_rotate_at(
-            img.rotation.to_degrees() as f32,
-            cx,
-            cy,
-        ))
-}
-
-/// Pose une image **tournée**, **retournée** ou **estompée** (ESTOMPE-1), par le rastériseur
-/// général.
+/// **Cette image peut-elle se poser depuis une vignette ?**
 ///
-/// Sa boîte n'est plus ce qu'elle couvre : ses morceaux visibles ne sont pas des rectangles,
-/// donc le report ne saurait pas les clipper, et elle ne peut rien cacher non plus. Elle
-/// reste néanmoins soumise à l'occlusion, qui la saute quand elle est entièrement recouverte
-/// — ce qui est le gain principal sur ce cas.
-fn poser_en_tournant(
-    pyramide: &photo::Pyramide,
-    pixmap: &mut PixmapMut,
-    img: &glucose_core::types::BoardImage,
-    ecran: (f32, f32, f32, f32),
-    source: (f32, f32, f32, f32),
-    (presence, net): (f32, bool),
-) -> u64 {
-    // Grossie en pixels nets (fiche 214) : le texel le plus proche.
-    let qualite = if net {
-        FilterQuality::Nearest
-    } else {
-        FilterQuality::Bilinear
-    };
-    let melange = mode_de_report(pyramide.opaque(), img.rotation, presence);
-    let (sx, sy, sw, sh) = ecran;
-    let (vx, vy, vw, vh) = source;
-    let Some((facteur, loaded)) = pyramide.meilleur_pour(vw) else {
-        return 0;
-    };
-    let rotation = pose_a_l_ecran(img, (sx + sw / 2.0, sy + sh / 2.0));
-    // La source se pose a SA boite -- plus grande que celle du noeud si l'image est cadree --
-    // et tourne autour du centre du noeud, comme le modele le definit.
-    let pose_source =
-        Transform::from_scale(vw / loaded.width() as f32, vh / loaded.height() as f32)
-            .post_translate(vx, vy)
-            .post_concat(rotation);
-    if img.crop.est_entier() {
-        let paint = PixmapPaint {
-            quality: qualite,
-            blend_mode: melange,
-            opacity: presence,
-        };
-        pixmap.draw_pixmap(0, 0, loaded, &paint, pose_source, None);
-        return (f64::from(sw) * f64::from(sh)) as u64;
-    }
-    // RECADRAGE-1 sur une image tournee : la boite du noeud, tournee, est le seul endroit ou
-    // la source a le droit d'ecrire. Un rectangle rempli d'un MOTIF fait exactement cela sans
-    // masque -- le motif est la source posee, le rectangle est la fenetre --, la ou un masque
-    // couterait un ecran entier a chaque image.
-    // Un CHEMIN et non `fill_rect` : la fenetre est tournee, donc rien ne l'aligne sur la
-    // grille des pixels, et c'est le rasteriseur de chemins qui sait couvrir un bord oblique.
-    let Some(fenetre) = tiny_skia::Rect::from_xywh(sx, sy, sw, sh) else {
-        return 0;
-    };
-    let fenetre = tiny_skia::PathBuilder::from_rect(fenetre);
-    // Le motif se donne dans le repere du rectangle : la pose de la source, SANS la rotation
-    // que le remplissage applique deja a tout. Et il ne porte que la fenetre (BORDURES-4) :
-    // `Pad` en prolonge alors les bords, au lieu de ramener ce que le recadrage retire. La
-    // copie ne se paie que pour une image a la fois tournee et cadree.
-    let [g, h, d, b] = lisibles(pyramide, img, facteur);
-    let Some(dedans) =
-        tiny_skia::IntRect::from_ltrb(g as i32, h as i32, d as i32 + 1, b as i32 + 1)
-            .and_then(|r| loaded.clone_rect(r))
-    else {
-        return 0;
-    };
-    let paint = tiny_skia::Paint {
-        blend_mode: melange,
-        anti_alias: true,
-        shader: tiny_skia::Pattern::new(
-            dedans.as_ref(),
-            tiny_skia::SpreadMode::Pad,
-            qualite,
-            presence,
-            Transform::from_translate(g as f32, h as f32)
-                .post_scale(vw / loaded.width() as f32, vh / loaded.height() as f32)
-                .post_translate(vx, vy),
-        ),
-        ..tiny_skia::Paint::default()
-    };
-    pixmap.fill_path(
-        &fenetre,
-        &paint,
-        tiny_skia::FillRule::Winding,
-        rotation,
-        None,
-    );
-    (f64::from(sw) * f64::from(sh)) as u64
+/// Une vignette n'a de sens que si elle tient dans la fenetre : son role est d'eviter un
+/// reechantillonnage au moment de poser, or d'une image plus grande que l'ecran on ne voit
+/// qu'un morceau. En demander une en zoom proche allouait des dizaines de gigaoctets, et
+/// l'application plantait. Une tuile est deja un cache (`sans_vignette`) : lui demander une
+/// vignette en ferait construire une a la forme d'une tuile, que personne ne reposera jamais.
+/// Une image RECADREE n'en a pas non plus : la vignette est l'image entiere a la taille posee, et
+/// ce qu'on montre n'en est qu'une fenetre. Elle passe par le report, qui sait clipper ; une
+/// vignette de la fenetre seule est une suite possible, a mesurer d'abord. Grossie en pixels nets
+/// (fiche 214), sa vignette serait lissée ; grise (fiche 215), en couleurs.
+fn par_une_vignette(img: &glucose_core::types::BoardImage, sans_vignette: bool, net: bool) -> bool {
+    !sans_vignette && img.crop.est_entier() && !net && !img.gris
 }
 
 /// Les texels du niveau réduit `facteur` fois que le recadrage laisse lire (BORDURES-4).
@@ -593,7 +511,9 @@ fn reporter_les_parts(
 
 pub(in crate::renderer) mod ornement;
 mod prevision;
+mod source;
 pub(in crate::renderer) mod svg;
+mod tournee;
 
 #[cfg(test)]
 mod tests;

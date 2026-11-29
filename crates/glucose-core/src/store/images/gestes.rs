@@ -1,9 +1,10 @@
 //! **Les gestes sur des images choisies** qui changent chacune sur elle-même — la retourner
-//! (MIROIR-1), la remettre à son origine (fiche 213), la montrer en pixels nets (fiche 214) — et
+//! (MIROIR-1), la remettre à son origine (fiche 213), la montrer en pixels nets ou en gris (fiches
+//! 214, 215) — et
 //! que le verrou refuse. Sortis de [`super`] quand il a passé les six cents lignes.
 
 use super::super::Store;
-use crate::types::BoardImage;
+use crate::types::{Affichage, BoardImage};
 
 impl Store {
     /// **Retourne les images nommées, chacune sur elle-même** (MIROIR-1) : de gauche à droite,
@@ -29,20 +30,21 @@ impl Store {
         self.changer_les_images_libres(board_id, ids, |img| img.remettre(remise));
     }
 
-    /// **Les images nommées en pixels nets, ou lissées** (fiche 214), d'un seul sens pour
-    /// toutes ([`Self::pixels_nets_a_poser`]) ; le verrou les garde, comme pour le reste.
-    pub fn basculer_les_pixels_nets(&mut self, board_id: &str, ids: &[String]) {
-        let voulu = self.pixels_nets_a_poser(board_id, ids);
-        self.changer_les_images_libres(board_id, ids, |img| img.pixels_nets = voulu);
+    /// **Les images nommées montrées ainsi, ou non** (fiches 214, 215 : leurs pixels nets, leurs
+    /// niveaux de gris), d'un seul sens pour toutes ([`Self::affichage_a_poser`]) ; le verrou les
+    /// garde, comme pour le reste.
+    pub fn basculer_l_affichage(&mut self, board_id: &str, ids: &[String], affichage: Affichage) {
+        let voulu = self.affichage_a_poser(board_id, ids, affichage);
+        self.changer_les_images_libres(board_id, ids, |img| img.afficher(affichage, voulu));
     }
 
-    /// **Ce que le geste des pixels nets poserait** : nets si l'une des images libres ne l'est
-    /// pas encore, lissés sinon — un mélange ne s'inverse pas image par image. Le menu le dit
-    /// par ce qu'il deviendra, comme le verrou.
-    pub fn pixels_nets_a_poser(&self, board_id: &str, ids: &[String]) -> bool {
+    /// **Ce que le geste poserait** : allumé si l'une des images libres ne l'est pas encore,
+    /// éteint sinon — un mélange ne s'inverse pas image par image. Le menu le dit par ce qu'il
+    /// deviendra, comme le verrou.
+    pub fn affichage_a_poser(&self, board_id: &str, ids: &[String], affichage: Affichage) -> bool {
         ids.iter()
             .filter_map(|id| self.image(board_id, id))
-            .any(|i| !i.locked && !i.pixels_nets)
+            .any(|i| !i.locked && !i.affiche(affichage))
     }
 
     /// Change chaque image nommée que rien ne verrouille.

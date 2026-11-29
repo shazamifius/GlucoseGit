@@ -1,0 +1,535 @@
+[
+ {
+  "nom": "215 — la loi sur les valeurs encodées",
+  "fichier": "crates/glucose-core/src/couleur/gris.rs",
+  "avant": "super::lineaire(i as f64 / 255.0) as f32",
+  "apres": "(i as f64 / 255.0) as f32",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — les poids échangés",
+  "fichier": "crates/glucose-core/src/couleur/gris.rs",
+  "avant": "+ 0.7152 * l[canal(g) as usize]\n        + 0.0722 * l[canal(b) as usize]",
+  "apres": "+ 0.0722 * l[canal(g) as usize]\n        + 0.7152 * l[canal(b) as usize]",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — pas déprémultiplié",
+  "fichier": "crates/glucose-core/src/couleur/gris.rs",
+  "avant": "        if a == 255 {\n            c\n",
+  "apres": "        if a > 0 {\n            c\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le gris écrit les pixels nets",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Affichage::Gris => self.gris = oui,",
+  "apres": "Affichage::Gris => self.pixels_nets = oui,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "pixels_nets_suite"
+  ]
+ },
+ {
+  "nom": "215 — le gris lit les pixels nets",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Affichage::Gris => self.gris,",
+  "apres": "Affichage::Gris => self.pixels_nets,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "pixels_nets_suite"
+  ]
+ },
+ {
+  "nom": "215 — le drapeau pas écrit",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "|w| w.flag(*gris));",
+  "apres": "|_| ());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "215 — le schéma pas exigé",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "GRIS_DEPUIS, *gris,",
+  "apres": "GRIS_DEPUIS, false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "215 — l'arène l'oublie",
+  "fichier": "crates/glucose-core/src/arena/bridge/import.rs",
+  "avant": "            self.doc.gris.set(id, ());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "215 — l'arène ne le rend pas",
+  "fichier": "crates/glucose-core/src/arena/bridge/export.rs",
+  "avant": "gris: self.doc.gris.get(id).is_some(),",
+  "apres": "gris: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "215 — le processeur ne grise pas",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "let grises = img\n        .gris\n",
+  "apres": "let grises = false\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — la vignette en couleurs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "&& !net && !img.gris\n",
+  "apres": "&& !net\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — la source ignore le gris",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/source.rs",
+  "avant": "Some((grises, fichier)) => Some((facteur, grises.pour(*fichier, (facteur, niveau)))),",
+  "apres": "Some(_) => Some((facteur, niveau)),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — penchée, en couleurs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/tournee.rs",
+  "avant": "source_lue.meilleur_pour(",
+  "apres": "source_lue.pyramide.meilleur_pour(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le gris jamais refait",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/grises.rs",
+  "avant": "if n.generation != generation || n.pixels.width() != niveau.width() {",
+  "apres": "if n.pixels.width() != niveau.width() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — jamais oublié",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/grises.rs",
+  "avant": "self.niveaux.retain(|_, n| n.vu >= precedente);",
+  "apres": "self.niveaux.retain(|_, _| true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le nuanceur ne grise pas",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/photos.wgsl",
+  "avant": "if (e.gris > 0.5 && c.a > 0.0) {",
+  "apres": "if (e.gris > 1.5 && c.a > 0.0) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le nuanceur, la moyenne",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/photos.wgsl",
+  "avant": "vec3<f32>(0.2126, 0.7152, 0.0722)",
+  "apres": "vec3<f32>(0.3333, 0.3333, 0.3334)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le nuanceur sur les valeurs encodées",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/photos.wgsl",
+  "avant": "c = vec4<f32>(vec3<f32>(encode(y) * c.a), c.a);",
+  "apres": "c = vec4<f32>(vec3<f32>(dot(c.rgb / c.a, vec3<f32>(0.2126, 0.7152, 0.0722)) * c.a), c.a);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — la pose sans le choix",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/tenue.rs",
+  "avant": "gris: img.gris,",
+  "apres": "gris: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — la pose n'écrit pas le choix",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/pose.rs",
+  "avant": "f32::from(u8::from(self.gris)),",
+  "apres": "0.0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — la tuile ne le nomme pas",
+  "fichier": "crates/glucose-desktop/src/renderer/tuiles.rs",
+  "avant": "        u64::from(img.gris),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — Alt+G oublié",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Alt+G           image.gris\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le menu dit l'inverse",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        \"Niveaux de gris\"\n    } else {\n        \"En couleurs\"",
+  "apres": "        \"En couleurs\"\n    } else {\n        \"Niveaux de gris\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gris_215"
+  ]
+ },
+ {
+  "nom": "215 — le SVG ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/svg.rs",
+  "avant": "let gris = if img.gris {",
+  "apres": "let gris = if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_p5_une_photo_porte"
+  ]
+ },
+ {
+  "nom": "215 — le SVG en sRGB",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/svg.rs",
+  "avant": "color-interpolation-filters=\"linearRGB\"",
+  "apres": "color-interpolation-filters=\"sRGB\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_p5_une_photo_porte"
+  ]
+ },
+ {
+  "nom": "215 — le tampon n'exige jamais",
+  "fichier": "crates/glucose-core/src/persist/bytes.rs",
+  "avant": "} else if sert {",
+  "apres": "} else if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "gris_215",
+   "arena::bridge"
+  ]
+ }
+]

@@ -3,7 +3,7 @@
 //! sens pour toutes les images choisies, qui se défait.
 
 use glucose_core::store::Store;
-use glucose_core::types::BoardImage;
+use glucose_core::types::{Affichage, BoardImage};
 
 /// **Grossie, et seulement grossie** : une photo de 32 pixels sur 32 unités se montre en pixels
 /// nets dès qu'un de ses pixels couvre plus d'un pixel de l'écran — l'échelle 1 est la limite,
@@ -55,7 +55,7 @@ fn pixels_214_basculer_d_un_seul_sens_et_annuler() {
     };
 
     store.begin_live_edit();
-    store.basculer_les_pixels_nets(&board, &ids);
+    store.basculer_l_affichage(&board, &ids, Affichage::PixelsNets);
     store.end_live_edit();
     assert_eq!(
         nettes(&store),
@@ -64,10 +64,41 @@ fn pixels_214_basculer_d_un_seul_sens_et_annuler() {
     );
 
     store.begin_live_edit();
-    store.basculer_les_pixels_nets(&board, &ids);
+    store.basculer_l_affichage(&board, &ids, Affichage::PixelsNets);
     store.end_live_edit();
     assert_eq!(nettes(&store), [false, false, false], "puis toutes lissées");
 
     store.undo();
     assert_eq!(nettes(&store), [true, true, false], "un seul Ctrl+Z");
+}
+
+/// **Les niveaux de gris, le même geste** (fiche 215) : d'un seul sens, le verrou garde, un
+/// Ctrl+Z ; les pixels nets n'en bougent pas.
+#[test]
+fn gris_215_basculer_d_un_seul_sens_sans_toucher_aux_pixels() {
+    let mut store = Store::new("gris");
+    let board = store.project.active_board_id.clone();
+    let mut nette = BoardImage::new("n", 0.0, 0.0, 10.0, 10.0);
+    nette.pixels_nets = true;
+    store.add_image(&board, nette);
+    let mut fermee = BoardImage::new("v", 50.0, 0.0, 10.0, 10.0);
+    fermee.locked = true;
+    store.add_image(&board, fermee);
+    store.journal.clear();
+    let ids: Vec<String> = ["n", "v"].map(String::from).to_vec();
+    let grises = |s: &Store| {
+        ids.iter()
+            .map(|i| s.image(&board, i).expect("là").gris)
+            .collect::<Vec<_>>()
+    };
+    store.begin_live_edit();
+    store.basculer_l_affichage(&board, &ids, Affichage::Gris);
+    store.end_live_edit();
+    assert_eq!(grises(&store), [true, false], "grise, sauf la verrouillée");
+    assert!(
+        store.image(&board, "n").expect("n").pixels_nets,
+        "ses pixels nets restent"
+    );
+    store.undo();
+    assert_eq!(grises(&store), [false, false], "un seul Ctrl+Z");
 }

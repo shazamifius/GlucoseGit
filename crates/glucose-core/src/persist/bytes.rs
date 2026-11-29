@@ -85,6 +85,17 @@ impl Writer {
         self.exige = self.exige.max(Some(schema));
     }
 
+    /// **Ce qui ne se dit qu'à partir du schéma `schema`** : écrit si le tampon y est ; plus
+    /// ancien, rien ne s'écrit, et la valeur exige ce schéma si elle `sert` — une valeur neutre se
+    /// relit telle quelle sans lui.
+    pub fn depuis(&mut self, schema: u16, sert: bool, ecrire: impl FnOnce(&mut Self)) {
+        if self.schema >= schema {
+            ecrire(self);
+        } else if sert {
+            self.exiger(schema);
+        }
+    }
+
     /// Le plus récent des schémas exigés, s'il dépasse celui du tampon.
     pub fn exige(&self) -> Option<u16> {
         self.exige.filter(|&s| s > self.schema)

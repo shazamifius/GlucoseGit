@@ -44,8 +44,8 @@
  {
   "nom": "195 AFFICHE-1 — le schéma 8 n'est pas exigé",
   "fichier": "crates/glucose-core/src/persist/image.rs",
-  "avant": "    } else if affiche.is_some() {\n        w.exiger(crate::persist::AFFICHE_DEPUIS);\n    }",
-  "apres": "    }",
+  "avant": "AFFICHE_DEPUIS, affiche.is_some(),",
+  "apres": "AFFICHE_DEPUIS, false,",
   "cmd": [
    "bash",
    "outils/borne.sh",

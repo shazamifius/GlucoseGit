@@ -294,6 +294,7 @@ fn aspect_de(img: &glucose_core::types::BoardImage, presence: f32) -> u64 {
         img.rotation.to_bits(),
         u64::from(img.miroir),
         u64::from(img.pixels_nets),
+        u64::from(img.gris),
         u64::from(img.is_video),
         u64::from(img.locked),
         img.original_width.to_bits(),

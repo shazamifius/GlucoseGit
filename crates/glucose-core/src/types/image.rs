@@ -74,6 +74,10 @@ pub struct BoardImage {
     /// lissée : réduite, une image en pixels nets scintille sans rien montrer de plus
     /// ([`Self::montree_en_pixels_nets`]). Rien ne change dans ses octets.
     pub pixels_nets: bool,
+    /// **L'image montrée en niveaux de gris** (fiche 215 ; le « Toggle grayscale » de PureRef,
+    /// `Alt+G`) : chaque pixel prend le gris de sa clarté ([`crate::couleur::gris`]) — pour juger
+    /// des valeurs. Rien ne change dans ses octets.
+    pub gris: bool,
     pub locked: bool,
     pub tags: Vec<String>,
     pub slot_id: Option<String>,
@@ -134,6 +138,7 @@ impl BoardImage {
             rotation: 0.0,
             miroir: false,
             pixels_nets: false,
+            gris: false,
             locked: false,
             tags: Vec::new(),
             slot_id: None,
@@ -254,6 +259,32 @@ impl BoardImage {
         self.y += dx * sin + dy * cos;
         (self.width, self.height) = (w, h);
         self.crop = nouveau;
+    }
+}
+
+/// **Une façon de montrer une image**, que le geste allume ou éteint (fiches 214, 215) : ses
+/// pixels nets de près, ses niveaux de gris. Rien ne change dans ses octets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Affichage {
+    PixelsNets,
+    Gris,
+}
+
+impl BoardImage {
+    /// **Est-elle montrée ainsi ?**
+    pub fn affiche(&self, affichage: Affichage) -> bool {
+        match affichage {
+            Affichage::PixelsNets => self.pixels_nets,
+            Affichage::Gris => self.gris,
+        }
+    }
+
+    /// **La montrer ainsi, ou non.**
+    pub fn afficher(&mut self, affichage: Affichage, oui: bool) {
+        match affichage {
+            Affichage::PixelsNets => self.pixels_nets = oui,
+            Affichage::Gris => self.gris = oui,
+        }
     }
 }
 

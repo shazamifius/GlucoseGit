@@ -38,6 +38,9 @@
 //! Aucun angle de départ n'est choisi : les images le donnent.
 
 mod ecran;
+mod gris;
+
+pub use gris::gris;
 pub mod roue;
 pub use ecran::{srgb, DEMI_NIVEAU};
 

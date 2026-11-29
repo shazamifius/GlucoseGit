@@ -113,6 +113,9 @@ impl Bridge {
         if img.pixels_nets {
             self.doc.pixels_nets.set(id, ());
         }
+        if img.gris {
+            self.doc.gris.set(id, ());
+        }
         if !img.video.est_neutre() {
             self.doc.video.set(id, img.video);
         }

@@ -23,6 +23,7 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
         rotation,
         miroir,
         pixels_nets,
+        gris,
         locked,
         tags,
         slot_id,
@@ -67,25 +68,22 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
     w.opt(temporal_anchor.as_ref(), write_temporal_anchor);
     // MIROIR-1, schéma v6 : à la fin, pour qu'un lecteur v5 n'ait rien d'autre à sauter.
     w.flag(*miroir);
-    // VIDEO-2, schéma v7 : écrits seulement là ; une vidéo qui a des choix l'exige.
-    if w.schema() >= crate::persist::VIDEO_DEPUIS {
+    // Chacun écrit seulement à partir de son schéma ; plus ancien, il l'exige s'il sert.
+    // VIDEO-2, schéma v7 : les choix d'une vidéo.
+    w.depuis(crate::persist::VIDEO_DEPUIS, !video.est_neutre(), |w| {
         w.flag(video.lecture_auto);
         w.flag(video.a_cote);
-    } else if !video.est_neutre() {
-        w.exiger(crate::persist::VIDEO_DEPUIS);
-    }
+    });
     // Fiche 195, schéma v8 : l'affiche d'une vidéo à côté.
-    if w.schema() >= crate::persist::AFFICHE_DEPUIS {
+    w.depuis(crate::persist::AFFICHE_DEPUIS, affiche.is_some(), |w| {
         w.opt_text(affiche.as_ref());
-    } else if affiche.is_some() {
-        w.exiger(crate::persist::AFFICHE_DEPUIS);
-    }
+    });
     // Fiche 214, schéma v13 : les pixels nets.
-    if w.schema() >= crate::persist::PIXELS_NETS_DEPUIS {
+    w.depuis(crate::persist::PIXELS_NETS_DEPUIS, *pixels_nets, |w| {
         w.flag(*pixels_nets);
-    } else if *pixels_nets {
-        w.exiger(crate::persist::PIXELS_NETS_DEPUIS);
-    }
+    });
+    // Fiche 215, schéma v14 : les niveaux de gris.
+    w.depuis(crate::persist::GRIS_DEPUIS, *gris, |w| w.flag(*gris));
 }
 
 /// **Lit une image du schema `version`.**
@@ -107,6 +105,7 @@ pub fn read_image(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
         image.affiche = r.opt_text()?;
     }
     image.pixels_nets = version >= crate::persist::PIXELS_NETS_DEPUIS && r.flag()?;
+    image.gris = version >= crate::persist::GRIS_DEPUIS && r.flag()?;
     Ok(image)
 }
 
@@ -125,6 +124,7 @@ fn read_image_v5(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
         // Lu à la fin de la notice (schéma v6), posé ici après coup.
         miroir: false,
         pixels_nets: false,
+        gris: false,
         locked: r.flag()?,
         tags: r.seq(|rr| rr.text())?,
         slot_id: r.opt_text()?,

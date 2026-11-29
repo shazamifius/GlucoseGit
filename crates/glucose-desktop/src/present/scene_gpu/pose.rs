@@ -33,6 +33,9 @@ pub struct Pose {
     /// **En pixels nets** (fiche 214) : le nuanceur lit le texel le plus proche — la photo
     /// grossie, choisie ainsi ([`glucose_core::types::BoardImage::montree_en_pixels_nets`]).
     pub net: bool,
+    /// **En niveaux de gris** (fiche 215) : le nuanceur rend le gris de même clarté
+    /// ([`glucose_core::couleur::gris`]).
+    pub gris: bool,
 }
 
 /// Ce qu'une pose occupe dans le tampon : quatre `vec4`, l'alignement d'un élément de tableau.
@@ -97,7 +100,7 @@ impl Pose {
             self.opacite,
             self.angle,
             f32::from(u8::from(self.net)),
-            0.0,
+            f32::from(u8::from(self.gris)),
             self.fenetre[0],
             self.fenetre[1],
             self.fenetre[2],

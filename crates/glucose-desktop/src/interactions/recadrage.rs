@@ -222,13 +222,13 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
-    /// **Les images choisies en pixels nets, ou lissées** (fiche 214), d'un seul geste
-    /// annulable — le « nearest neighbor » de PureRef.
-    pub(crate) fn basculer_les_pixels_nets(&mut self) {
+    /// **Les images choisies montrées ainsi, ou non** (fiches 214, 215), d'un seul geste
+    /// annulable — le « nearest neighbor » et le « grayscale » de PureRef.
+    pub(crate) fn basculer_l_affichage(&mut self, affichage: glucose_core::types::Affichage) {
         let board = self.store.project.active_board_id.clone();
         let images = self.store.selected_image_ids.to_vec();
         self.store.begin_live_edit();
-        self.store.basculer_les_pixels_nets(&board, &images);
+        self.store.basculer_l_affichage(&board, &images, affichage);
         self.store.end_live_edit();
         self.mark_dirty();
     }
