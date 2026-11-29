@@ -105,6 +105,10 @@ impl super::GlucoseApp {
         self.souvenir_de_la_carte = dossier.join(crate::present::souvenir::FICHIER);
         // Ses raccourcis, posés sur ceux de Glucose (P4, fiche 74).
         self.disque.raccourcis = dossier.join(crate::commandes::utilisateur::FICHIER);
+        // Son preset, sous ses couches (PRESET-2) : lu avant elles.
+        self.disque.preset = dossier.join(crate::presets::FICHIER);
+        self.disque.presets = dossier.join(crate::presets::DOSSIER);
+        self.charger_le_preset();
         self.disque.porte_publique = dossier.join(crate::agents::publique::accords::FICHIER);
         self.disque.identite = dossier.join(crate::app::collaborer::identite::FICHIER);
         self.disque.canevas = dossier.join(crate::app::collaborer::reprise::FICHIER);

@@ -1,0 +1,15 @@
+# Le preset PureRef (PRESET-2, fiche 219 § 6) : les accords de PureRef 2, d'après sa liste officielle
+# (pureref.com/handbook/shortcuts/all-shortcuts), là seulement où PureRef fait autre chose que
+# Glucose avec le même accord et où Glucose a la commande. Les autres sont déjà les mêmes.
+
+Ctrl+L          ouvrir
+Ctrl+K          nouveau-document
+Ctrl+N          outil.texte
+Alt+L           verrouiller
+Alt+T           image.pixels-nets
+Ctrl+F          plein-ecran
+Espace          cadrer-la-selection
+Ctrl+Espace     tout-cadrer
+Haut            premier-plan
+Bas             arriere-plan
+Ctrl+P          disposer-en-colonnes

@@ -12,7 +12,7 @@ impl GlucoseApp {
     /// **Lit sa disposition** et la pose sur celle de Glucose. Un fichier absent est une couche
     /// vide ; une ligne fausse ne change rien, se dit avec son numéro, et protège le fichier.
     pub(crate) fn charger_la_disposition(&mut self) {
-        let mut disposition = Disposition::de_glucose();
+        let mut disposition = self.disposition_du_preset();
         let dit = match std::fs::read_to_string(&self.disque.disposition) {
             Ok(texte) => Faute::dire(&disposition.poser(&texte)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -29,7 +29,11 @@ impl GlucoseApp {
     /// **Écrit sa disposition** — sauf si le fichier est à protéger. `message` : ce que le geste
     /// dit de lui-même ; sans message — un tiroir glissé, qui se voit —, seul ce qui ne va pas.
     pub(crate) fn ecrire_la_disposition(&mut self, message: Option<String>) {
-        let texte = format!("{EN_TETE}{}", self.dock_manager.disposition().ecrire());
+        let dessous = self.disposition_du_preset();
+        let texte = format!(
+            "{EN_TETE}{}",
+            self.dock_manager.disposition().ecrire(&dessous)
+        );
         let (chemin, protege) = (
             self.disque.disposition.clone(),
             self.disque.disposition_protegee.clone(),
@@ -39,10 +43,17 @@ impl GlucoseApp {
         self.ecrire_sa_couche(&chemin, protege.as_deref(), &texte, message, muet);
     }
 
-    /// **« Remettre les tiroirs à leur place »** : chacun du côté de son bouton, comme Glucose
-    /// les dispose ; les ouverts y passent tout de suite.
+    /// **La disposition sous la sienne** : celle de Glucose, et celle de son preset (PRESET-2).
+    pub(crate) fn disposition_du_preset(&self) -> Disposition {
+        let mut disposition = Disposition::de_glucose();
+        disposition.poser(&self.disque.preset_choisi.disposition);
+        disposition
+    }
+
+    /// **« Remettre les tiroirs à leur place »** : chacun du côté de son bouton, comme Glucose —
+    /// ou son preset — les dispose ; les ouverts y passent tout de suite.
     pub(crate) fn remettre_les_tiroirs(&mut self) {
-        self.dock_manager.disposer(Disposition::de_glucose());
+        self.dock_manager.disposer(self.disposition_du_preset());
         self.ecrire_la_disposition(Some("Les tiroirs sont à leur place".into()));
         self.mark_dirty();
     }

@@ -1,0 +1,98 @@
+//! **Les presets** (PRESET-2, fiche 219 § 3 et 6) : l'interface entière sous un nom — ses
+//! raccourcis, ses couleurs, la place de ses tiroirs —, trois couches posées entre celles de
+//! Glucose et celles de l'utilisateur. VISION § 3 : *« les presets sont l'interface entière »*.
+//!
+//! # Comment les meilleurs font
+//!
+//! Les *Profiles* de VS Code portent réglages, raccourcis et état de l'interface, se choisissent à
+//! la palette et s'exportent en un fichier ; un *workspace* de Krita est un fichier qu'on copie.
+//! Ici, un preset est un **dossier** — `presets/<nom>/` dans le dossier de l'application, avec
+//! `raccourcis.txt`, `theme.txt`, `disposition.txt`, chacun facultatif, au format des couches de
+//! Glucose — : l'exporter, c'est copier le dossier. Glucose en porte deux, « Glucose » (aucune
+//! couche : l'interface de toujours) et « PureRef » (ses accords, d'après sa liste officielle).
+//!
+//! **Les couches de l'utilisateur restent au-dessus de tout preset** : un raccourci qu'il change
+//! le suit d'un preset à l'autre (chez VS Code, ses réglages appartiennent au profil — plus de
+//! choses à tenir, pour un gain qu'il n'a pas demandé). `preset.txt` dit le preset choisi.
+
+use std::path::Path;
+
+/// Le fichier qui nomme le preset choisi, dans le dossier de l'application.
+pub const FICHIER: &str = "preset.txt";
+
+/// Le dossier des presets de l'utilisateur, dans celui de l'application.
+pub const DOSSIER: &str = "presets";
+
+/// Le nom du preset sans couche : l'interface de Glucose.
+pub const GLUCOSE: &str = "Glucose";
+
+/// **Un preset** : son nom et ses trois couches, vides quand il n'en dit rien.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Preset {
+    pub nom: String,
+    pub raccourcis: String,
+    pub theme: String,
+    pub disposition: String,
+}
+
+/// Ceux que Glucose porte : leur nom, et leurs couches.
+const INTEGRES: [(&str, &str, &str, &str); 2] = [
+    (GLUCOSE, "", "", ""),
+    (
+        "PureRef",
+        include_str!("../assets/presets/pureref/raccourcis.txt"),
+        "",
+        "",
+    ),
+];
+
+impl Preset {
+    /// L'interface de Glucose, sans couche.
+    pub fn de_glucose() -> Self {
+        Self {
+            nom: GLUCOSE.into(),
+            ..Self::default()
+        }
+    }
+
+    /// **Lit un preset de l'utilisateur** : son dossier, chaque couche absente vide.
+    fn lire(dossier: &Path) -> Option<Self> {
+        let nom = dossier.file_name()?.to_str()?.to_string();
+        let couche = |f: &str| std::fs::read_to_string(dossier.join(f)).unwrap_or_default();
+        Some(Self {
+            nom,
+            raccourcis: couche(crate::commandes::utilisateur::FICHIER),
+            theme: couche(crate::theme::FICHIER),
+            disposition: couche(crate::dock::disposition::FICHIER),
+        })
+    }
+}
+
+/// **Tous les presets connus** : ceux de Glucose, puis ceux de l'utilisateur (`dossier`, ses
+/// sous-dossiers) dans l'ordre de leur nom — un des siens qui porte le nom d'un de Glucose le
+/// remplace : c'est le sien.
+pub fn connus(dossier: &Path) -> Vec<Preset> {
+    let mut siens: Vec<Preset> = std::fs::read_dir(dossier)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| Preset::lire(&e.path()))
+        .collect();
+    siens.sort_by(|a, b| a.nom.cmp(&b.nom));
+    let integres = INTEGRES
+        .iter()
+        .filter(|(nom, ..)| !siens.iter().any(|s| s.nom == *nom))
+        .map(|&(nom, raccourcis, theme, disposition)| Preset {
+            nom: nom.into(),
+            raccourcis: raccourcis.into(),
+            theme: theme.into(),
+            disposition: disposition.into(),
+        })
+        .collect::<Vec<_>>();
+    integres.into_iter().chain(siens).collect()
+}
+
+#[cfg(test)]
+#[path = "presets_tests.rs"]
+mod tests;

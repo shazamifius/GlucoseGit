@@ -235,6 +235,7 @@ impl GlucoseApp {
             }
             Suite::Raccourci(commande) => self.suivre_le_raccourci(commande, reponse),
             Suite::RetablirLesRaccourcis if oui => self.retablir_les_raccourcis(),
+            Suite::Preset(noms) => self.choisir_le_preset(&noms, reponse),
             Suite::Exporter => self.exporter_au_format(reponse),
             Suite::ExporterEnImage(chemin) => self.exporter_a_la_taille(chemin, reponse),
             Suite::ExporterLesPhotos(chemin, format) => {

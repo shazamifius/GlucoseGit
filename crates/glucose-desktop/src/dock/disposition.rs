@@ -119,13 +119,13 @@ impl Disposition {
         Ok(())
     }
 
-    /// **Ce qui la distingue de celle de Glucose, écrit comme une couche** : relu sur celle de
-    /// Glucose par [`Disposition::poser`], il redonne la même.
-    pub fn ecrire(&self) -> String {
-        let glucose = Self::de_glucose();
+    /// **Ce qui la distingue de `dessous`, écrit comme une couche** — celle de Glucose, et celle
+    /// d'un preset s'il y en a une (PRESET-2) : relu sur `dessous` par [`Disposition::poser`], il
+    /// redonne la même.
+    pub fn ecrire(&self, dessous: &Disposition) -> String {
         TIROIRS
             .iter()
-            .filter(|(tab, _)| self.cote(*tab) != glucose.cote(*tab))
+            .filter(|(tab, _)| self.cote(*tab) != dessous.cote(*tab))
             .map(|(tab, nom)| format!("{nom:<13} {}\n", nom_du_cote(self.cote(*tab))))
             .collect()
     }

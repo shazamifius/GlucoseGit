@@ -186,6 +186,8 @@ pub enum Commande {
     RetablirLesRaccourcis,
     /// Remettre chaque tiroir du côté de son bouton (DISPOSITION-1, fiche 219).
     RemettreLesTiroirs,
+    /// Choisir l'interface entière (PRESET-2, fiche 219).
+    ChoisirUnPreset,
     /// Retirer l'accord donné aux agents : leur prochaine demande sera reposée (fiche 75).
     OublierLesAgents,
     /// **Collaborer** : la porte aux IA publiques, puis le co-working (fiche 116).
@@ -214,7 +216,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 74] = [
+const SIMPLES: [(Commande, &str, &str); 75] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -451,6 +453,7 @@ const SIMPLES: [(Commande, &str, &str); 74] = [
         "tiroirs.remettre",
         "Remettre les tiroirs à leur place",
     ),
+    (Commande::ChoisirUnPreset, "preset.choisir", "Preset…"),
     (
         Commande::OublierLesAgents,
         "agents.oublier",

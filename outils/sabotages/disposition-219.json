@@ -17,7 +17,7 @@
  {
   "nom": "219 — écrite, elle dit tout",
   "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
-  "avant": ".filter(|(tab, _)| self.cote(*tab) != glucose.cote(*tab))",
+  "avant": ".filter(|(tab, _)| self.cote(*tab) != dessous.cote(*tab))",
   "apres": ".filter(|_| true)",
   "cmd": [
    "cargo",
@@ -227,7 +227,7 @@
  {
   "nom": "219 — remettre ne remet rien",
   "fichier": "crates/glucose-desktop/src/app/disposition.rs",
-  "avant": "        self.dock_manager.disposer(Disposition::de_glucose());\n",
+  "avant": "        self.dock_manager.disposer(self.disposition_du_preset());\n",
   "apres": "",
   "cmd": [
    "cargo",

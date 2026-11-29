@@ -43,11 +43,15 @@ fn la_disposition_de_glucose_est_celle_des_boutons() {
 /// **Écrite, elle ne dit que ce qu'elle change** ; relue sur celle de Glucose, la même.
 #[test]
 fn ecrite_puis_relue_la_meme() {
-    assert_eq!(Disposition::de_glucose().ecrire(), "", "rien à dire");
+    assert_eq!(
+        Disposition::de_glucose().ecrire(&Disposition::de_glucose()),
+        "",
+        "rien à dire"
+    );
     let mut d = Disposition::de_glucose();
     d.placer(TabId::Temps, Cote::Droite);
     d.placer(TabId::Domains, Cote::Gauche);
-    let texte = d.ecrire();
+    let texte = d.ecrire(&Disposition::de_glucose());
     assert_eq!(texte.lines().count(), 2, "{texte}");
     let mut relue = Disposition::de_glucose();
     assert_eq!(relue.poser(&texte), Vec::new());

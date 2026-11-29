@@ -158,6 +158,8 @@ pub enum Suite {
     Raccourci(crate::commandes::Commande),
     /// Rendre tous les raccourcis de Glucose, en oubliant ceux de l'utilisateur.
     RetablirLesRaccourcis,
+    /// **Le preset choisi** parmi ceux-là (PRESET-2, fiche 219).
+    Preset(Vec<String>),
     /// **Des vidéos déposées** : dans le document, ou à côté (VIDEO-2, fiche 170).
     Videos {
         board: String,

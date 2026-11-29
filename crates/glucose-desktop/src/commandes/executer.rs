@@ -99,7 +99,7 @@ impl GlucoseApp {
             Commande::ResultatPrecedent => self.resultat_voisin(-1),
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
-            C::RemettreLesTiroirs => self.sur_ses_couches(commande),
+            C::RemettreLesTiroirs | C::ChoisirUnPreset => self.sur_ses_couches(commande),
             Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
             Commande::Collaborer => self.montrer_collaborer(),
         }
@@ -131,6 +131,7 @@ impl GlucoseApp {
             Commande::ChangerUnRaccourci => self.ouvrir_la_palette(But::ChangerLeRaccourci),
             Commande::RetablirLesRaccourcis => self.demander_a_retablir_les_raccourcis(),
             Commande::RemettreLesTiroirs => self.remettre_les_tiroirs(),
+            Commande::ChoisirUnPreset => self.demander_le_preset(),
             _ => {}
         }
     }

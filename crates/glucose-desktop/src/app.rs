@@ -18,6 +18,7 @@ mod mouvement;
 mod peinture;
 mod porte_publique;
 mod presentation;
+mod presets;
 mod rangement;
 pub mod reveil;
 pub mod scenario;

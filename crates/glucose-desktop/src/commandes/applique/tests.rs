@@ -242,6 +242,7 @@ fn toujours(c: Commande) -> bool {
             | C::ChangerUnRaccourci
             | C::RetablirLesRaccourcis
             | C::RemettreLesTiroirs
+            | C::ChoisirUnPreset
             | C::OublierLesAgents
             | C::ModeZen
     )

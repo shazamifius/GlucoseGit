@@ -1,0 +1,197 @@
+[
+ {
+  "nom": "PRESET-2 — un des siens ne remplace pas celui de Glucose",
+  "fichier": "crates/glucose-desktop/src/presets.rs",
+  "avant": ".filter(|(nom, ..)| !siens.iter().any(|s| s.nom == *nom))",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — les siens avant ceux de Glucose",
+  "fichier": "crates/glucose-desktop/src/presets.rs",
+  "avant": "integres.into_iter().chain(siens).collect()",
+  "apres": "siens.into_iter().chain(integres).collect()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — le preset nommé n'est jamais trouvé",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": ".find(|p| p.nom == nom);",
+  "apres": ".find(|_| false);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — un preset disparu se tait",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "if trouve.is_none() && !nom.is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — les fautes du preset se taisent",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "        if !dits.is_empty() {\n",
+  "apres": "        if false {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — le choisi n'est pas en évidence",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": ".position(|n| *n == self.disque.preset_choisi.nom)",
+  "apres": ".position(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — choisi, ses tiroirs attendent",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "        self.charger_la_disposition();\n        self.dire_les_fautes_du_preset();\n",
+  "apres": "        self.dire_les_fautes_du_preset();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — ses couleurs changées se taisent",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "message.push_str(\" — ses couleurs au prochain lancement\");",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — le choix ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "self.ecrire_sa_couche(&chemin, None, &texte, message, false);",
+  "apres": "let _ = (chemin, texte, message);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — les raccourcis du preset ne se posent pas",
+  "fichier": "crates/glucose-desktop/src/commandes/utilisateur.rs",
+  "avant": "couches.insert(rang, Couche::lire(\"preset\", preset).0);",
+  "apres": "let _ = (rang, preset);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — le preset au-dessus des siens",
+  "fichier": "crates/glucose-desktop/src/commandes/utilisateur.rs",
+  "avant": "let rang = couches.len().saturating_sub(1);",
+  "apres": "let rang = couches.len();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — les couleurs du preset ne se posent pas",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "theme.poser(&self.disque.preset_choisi.theme);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — les tiroirs du preset ne se posent pas",
+  "fichier": "crates/glucose-desktop/src/app/disposition.rs",
+  "avant": "disposition.poser(&self.disque.preset_choisi.disposition);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset"
+  ]
+ }
+]

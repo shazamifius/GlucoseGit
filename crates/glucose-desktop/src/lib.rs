@@ -71,6 +71,7 @@ pub mod perf;
 pub mod persist;
 pub mod plateforme;
 pub mod present;
+pub mod presets;
 pub mod recensement;
 pub mod renderer;
 /// Les épreuves vidéo partagées, pour la suite du Mac qui sert la file principale (fiche 175 § 9).

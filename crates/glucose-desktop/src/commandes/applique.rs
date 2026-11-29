@@ -119,11 +119,11 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::Palette
         | C::ChangerUnRaccourci
         | C::RetablirLesRaccourcis
-        | C::RemettreLesTiroirs
         | C::OublierLesAgents
         | C::Collaborer => true,
-        // Les signets et les outils, rangés à part (le cliquet des 80 lignes).
+        // Les signets, les outils et ses couches, rangés à part (le cliquet des 80 lignes).
         C::PoserLeSignet(_) | C::AllerAuSignet(_) | C::Outil(_) | C::Signets => true,
+        C::RemettreLesTiroirs | C::ChoisirUnPreset => true,
     }
 }
 

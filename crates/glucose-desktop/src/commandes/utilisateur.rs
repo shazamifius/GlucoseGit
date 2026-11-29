@@ -83,11 +83,22 @@ impl GlucoseApp {
             self.ui
                 .ajouter_au_toast(format!("Tes raccourcis ({FICHIER}) : {}", dits.join(" ; ")));
         }
+        self.ui.clavier = self.clavier_du_preset(couche);
+    }
+
+    /// **Le clavier de Glucose, son preset, puis `dessus`** (PRESET-2) : les couches de
+    /// l'utilisateur restent au-dessus de tout preset.
+    fn clavier_du_preset(&self, dessus: Couche) -> Clavier {
         let mut couches = clavier_de_glucose().0.couches().to_vec();
-        if let Some(dessus) = couches.last_mut() {
-            *dessus = couche;
+        let preset = &self.disque.preset_choisi.raccourcis;
+        if !preset.trim().is_empty() {
+            let rang = couches.len().saturating_sub(1);
+            couches.insert(rang, Couche::lire("preset", preset).0);
         }
-        self.ui.clavier = Clavier::de(couches);
+        if let Some(haut) = couches.last_mut() {
+            *haut = dessus;
+        }
+        Clavier::de(couches)
     }
 
     /// **Écrit ses raccourcis** — sauf si le fichier est à protéger : le changement vaut alors
@@ -240,7 +251,7 @@ impl GlucoseApp {
     /// **Tous les raccourcis de Glucose, rendus** : la couche de l'utilisateur s'oublie, et son
     /// fichier — même protégé : on l'a confirmé — se réécrit vide.
     pub(crate) fn retablir_les_raccourcis(&mut self) {
-        self.ui.clavier = clavier_de_glucose().0;
+        self.ui.clavier = self.clavier_du_preset(Couche::nommee(COUCHE));
         self.disque.raccourcis_proteges = None;
         self.ecrire_les_raccourcis("Les raccourcis de Glucose sont rétablis".into());
         self.mark_dirty();

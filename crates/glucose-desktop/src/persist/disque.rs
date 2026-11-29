@@ -66,6 +66,13 @@ pub struct Disque {
     pub disposition: PathBuf,
     /// **Pourquoi ce fichier ne doit pas se réécrire**, comme ses raccourcis.
     pub disposition_protegee: Option<String>,
+    /// **Le preset choisi** (PRESET-2) : `preset.txt` le nomme ; ses couches se posent sous les
+    /// siennes. Le vrai lancement seul y met le dossier de l'utilisateur.
+    pub preset: PathBuf,
+    /// Le dossier de ses presets : un sous-dossier par preset.
+    pub presets: PathBuf,
+    /// Le preset choisi, ses couches lues.
+    pub preset_choisi: crate::presets::Preset,
     /// **La porte aux IA publiques** (fiche 116) : son secret, si elle est ouverte, qui l'a.
     /// Le vrai lancement seul y met le dossier de l'utilisateur.
     pub porte_publique: PathBuf,
@@ -102,6 +109,9 @@ impl Disque {
             disposition: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::dock::disposition::FICHIER),
             disposition_protegee: None,
+            preset: crate::app::accueil::dossier_hors_lancement().join(crate::presets::FICHIER),
+            presets: crate::app::accueil::dossier_hors_lancement().join(crate::presets::DOSSIER),
+            preset_choisi: crate::presets::Preset::de_glucose(),
             porte_publique: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::agents::publique::accords::FICHIER),
             identite: crate::app::accueil::dossier_hors_lancement()
