@@ -111,6 +111,7 @@ mod windows_seulement {
     /// rend à l'application finit tout — sans question, la boîte noire close, le brouillon écrit.
     #[test]
     fn test_fin_session_1_la_fin_de_session_finit_sans_question() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         let d = Dossier::nouveau("fin-session-1");
         let (mut app, journal) = travail_en_cours(&d);
         let fenetre = fenetre_temoin();
@@ -136,6 +137,7 @@ mod windows_seulement {
     /// l'extinction est annulée.
     #[test]
     fn test_fin_session_1_sans_fin_de_session_la_croix_demande() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         let d = Dossier::nouveau("fin-session-1-croix");
         let (mut app, journal) = travail_en_cours(&d);
         let fenetre = fenetre_temoin();

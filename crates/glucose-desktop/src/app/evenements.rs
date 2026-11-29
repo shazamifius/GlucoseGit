@@ -67,9 +67,8 @@ impl GlucoseApp {
                 }
                 self.handle_key(event);
             }
-            // Hors de Windows : là, Windows simule aussi la souris du premier doigt (fiche 54).
-            #[cfg(not(windows))]
-            WindowEvent::Touch(doigt) => self.toucher(doigt),
+            // Jamais deux fois : là où le système simule encore leur souris, elle suffit (fiche 212).
+            WindowEvent::Touch(doigt) if !self.toucher.souris_simulee => self.toucher(doigt),
             // Un evenement par fichier : on accumule, et `about_to_wait` pose le lot.
             WindowEvent::DroppedFile(chemin) => self.depot.fichiers.push(chemin.clone()),
             _ => return false,
@@ -352,5 +351,24 @@ mod tests {
             .into_iter()
             .fold(vide, |e, c| touche(e, c, ElementState::Pressed));
         assert_eq!(tout, ModifiersState::ALT | ModifiersState::SUPER);
+    }
+
+    /// **DOIGTS-WINDOWS-1 : un doigt n'arrive jamais deux fois** (fiche 212). Là où le système
+    /// simule encore sa souris, le toucher l'ignore ; sinon il le prend — sous Windows aussi.
+    #[test]
+    fn test_doigts_212_le_doigt_ignore_tant_que_sa_souris_est_simulee() {
+        let poser = |app: &mut GlucoseApp, simulee| {
+            app.toucher.souris_simulee = simulee;
+            app.evenement_de_la_main(&WindowEvent::Touch(winit::event::Touch {
+                device_id: winit::event::DeviceId::dummy(),
+                phase: winit::event::TouchPhase::Started,
+                location: winit::dpi::PhysicalPosition::new(50.0, 50.0),
+                force: None,
+                id: 7,
+            }));
+            app.toucher.doigts.nombre()
+        };
+        assert_eq!(poser(&mut GlucoseApp::new(), true), 0, "la souris suffit");
+        assert_eq!(poser(&mut GlucoseApp::new(), false), 1, "le doigt est pris");
     }
 }

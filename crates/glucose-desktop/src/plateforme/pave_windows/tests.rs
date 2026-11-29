@@ -58,6 +58,7 @@ fn sous_classement(fenetre: HWND) -> (isize, usize) {
 /// au premier contact du pavé — et la procédure d'origine reprend sa place.
 #[test]
 fn test_le_pave_s_installe_dort_et_se_retire() {
+    let _seule = crate::plateforme::une_fenetre_a_la_fois();
     let fenetre = fenetre_cachee();
     let d_origine = sous_classement(fenetre).0;
     let reveil: super::super::Reveil = std::sync::Arc::new(|| {});
@@ -110,6 +111,7 @@ fn test_le_pave_s_installe_dort_et_se_retire() {
 /// aussi.
 #[test]
 fn test_la_chaine_rend_le_geste_puis_se_remet_sans_le_defaire() {
+    let _seule = crate::plateforme::une_fenetre_a_la_fois();
     let (fenetre, mut pave) = pave_cache();
     unsafe { pave.fil.viewport.ZoomToRect(0.0, 0.0, 500.0, 500.0, false) }.expect("le zoom");
     let mut rendus = Vec::new();
@@ -148,6 +150,7 @@ fn test_la_chaine_rend_le_geste_puis_se_remet_sans_le_defaire() {
 /// la fenêtre, et la remise à l'identité vise tout le rectangle.
 #[test]
 fn test_le_viewport_suit_la_fenetre() {
+    let _seule = crate::plateforme::une_fenetre_a_la_fois();
     let (fenetre, mut pave) = pave_cache();
     pave.cadrer(1600, 900);
     let rect = unsafe { pave.fil.viewport.GetViewportRect() }.expect("le rectangle");

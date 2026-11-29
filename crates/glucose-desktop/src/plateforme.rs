@@ -61,6 +61,8 @@ pub mod websocket;
 #[cfg(windows)]
 mod depot_windows;
 #[cfg(windows)]
+mod doigts_windows;
+#[cfg(windows)]
 mod glisser_windows;
 #[cfg(any(windows, test))]
 mod ombre_bgra;
@@ -334,6 +336,26 @@ fn poser_le_pont(
     depot_windows::installer(w.hwnd.get(), vers, reveil)
 }
 
+/// **Windows simule-t-il encore la souris des doigts ?** (DOIGTS-WINDOWS-1, fiche 212) Sous
+/// Windows, une procédure glissée devant celle de `winit` l'écarte : faux, sauf si Windows la
+/// refuse. Ailleurs, aucun système ne la simule.
+pub fn souris_simulee_pour_les_doigts(fenetre: &winit::window::Window) -> bool {
+    #[cfg(windows)]
+    {
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let Some(RawWindowHandle::Win32(w)) = fenetre.window_handle().ok().map(|p| p.as_raw())
+        else {
+            return true;
+        };
+        !doigts_windows::ecarter_la_souris_simulee(w.hwnd.get())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = fenetre;
+        false
+    }
+}
+
 /// **Le pavé de précision tel que le doigt le fait** (fiche 53) : *Direct Manipulation* sous
 /// Windows. Rend `None` ailleurs, ou si Windows refuse — le pavé reste alors ce qu'il était,
 /// des défilements de molette.
@@ -454,4 +476,16 @@ pub fn installer_la_sonde(
     _fenetre: &winit::window::Window,
 ) -> Option<Box<dyn crate::chronique::ecran::Sonde>> {
     None
+}
+
+/// **Une fenêtre d'épreuve à la fois** (fiche 212 § 3) : sous Wine, des fenêtres créées et
+/// détruites sur plusieurs fils à la fois font tomber le processus (« free(): invalid pointer »,
+/// deux fois sur cinq pour celles de la fin de session) ; sur un seul fil, jamais. Chaque épreuve
+/// qui crée une fenêtre tient ce verrou jusqu'à sa fin.
+#[cfg(all(windows, test))]
+pub(crate) fn une_fenetre_a_la_fois() -> std::sync::MutexGuard<'static, ()> {
+    static SEULE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SEULE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }

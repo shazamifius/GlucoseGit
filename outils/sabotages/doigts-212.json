@@ -1,0 +1,66 @@
+[
+ {
+  "nom": "212 — le bit du doigt exigé",
+  "fichier": "crates/glucose-desktop/src/plateforme/doigts_windows.rs",
+  "avant": "(extra as u32) & MASQUE == SIGNATURE",
+  "apres": "(extra as u32) & 0xFFFF_FF80 == 0xFF51_5780",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "doigts_212"
+  ]
+ },
+ {
+  "nom": "212 — la souris simulée passe",
+  "fichier": "crates/glucose-desktop/src/plateforme/doigts_windows.rs",
+  "avant": "simulee(unsafe { GetMessageExtraInfo() }.0) {\n        return LRESULT(0);",
+  "apres": "simulee(unsafe { GetMessageExtraInfo() }.0) {\n        let _ = 0;",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "doigts_212"
+  ]
+ },
+ {
+  "nom": "212 — la molette avalée",
+  "fichier": "crates/glucose-desktop/src/plateforme/doigts_windows.rs",
+  "avant": "        && message != WM_MOUSEWHEEL\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "doigts_212"
+  ]
+ },
+ {
+  "nom": "212 — la procédure d'avant jamais rendue",
+  "fichier": "crates/glucose-desktop/src/plateforme/doigts_windows.rs",
+  "avant": "SetWindowLongPtrW(fenetre, GWLP_WNDPROC, brute as isize);",
+  "apres": "let _ = brute;",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "doigts_212"
+  ]
+ },
+ {
+  "nom": "212 — un doigt reçu deux fois",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "if !self.toucher.souris_simulee =>",
+  "apres": "=>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "doigts_212"
+  ]
+ }
+]

@@ -19,11 +19,12 @@
 //! Le deuxième doigt **termine** ce que le premier faisait — un glisser se pose où il est — :
 //! on ne pince pas en déplaçant un nœud.
 //!
-//! # Hors de Windows
+//! # Sous Windows
 //!
-//! Sous Windows, `winit` livre les doigts **et** la souris que Windows simule à partir du
-//! premier : tout arriverait deux fois. Les doigts n'y passent donc pas encore par ici — il faudra
-//! d'abord reconnaître la souris simulée (`GetMessageExtraInfo`) pour l'écarter.
+//! `winit` y livre les doigts **et** la souris que Windows simule à partir du premier : tout
+//! arriverait deux fois. Une procédure devant celle de `winit` l'écarte (DOIGTS-WINDOWS-1,
+//! fiche 212, `plateforme::doigts_windows`) ; si Windows la refuse, les doigts restent à elle
+//! ([`Toucher::souris_simulee`]).
 
 mod plusieurs;
 
@@ -37,6 +38,10 @@ pub struct Toucher {
     /// **Le pavé de précision par *Direct Manipulation*** (fiche 53), quand le système le donne.
     pub pave: Option<Box<dyn Pave>>,
     pub doigts: Doigts,
+    /// **Le système simule-t-il encore la souris des doigts ?** Vrai sous Windows quand la
+    /// procédure qui l'écarte n'a pas pu se poser (fiche 212) : les doigts ne passent alors pas
+    /// par ici, sinon tout arriverait deux fois.
+    pub souris_simulee: bool,
     /// **Tout ce que les doigts et le pavé ont fait depuis l'image précédente**, en une seule
     /// similitude, composée exactement ([`composer`]) : l'image l'applique d'un coup. Deux
     /// doigts qui bougent l'un après l'autre en donnent deux ; les additionner (les
@@ -109,8 +114,6 @@ pub fn similitude(avant: [(f64, f64); 2], apres: [(f64, f64); 2]) -> Option<Mouv
     })
 }
 
-// Sous Windows, les doigts ne sont pas encore branchés (en tête du module) : rien ne les lit.
-#[cfg_attr(windows, allow(dead_code))]
 impl Doigts {
     /// Combien de doigts sont posés.
     pub(crate) fn nombre(&self) -> usize {
@@ -133,7 +136,6 @@ impl Doigts {
     }
 }
 
-#[cfg_attr(windows, allow(dead_code))]
 impl GlucoseApp {
     /// **Un doigt** se pose, bouge, se lève — ou le système l'annule.
     pub(crate) fn toucher(&mut self, t: &Touch) {

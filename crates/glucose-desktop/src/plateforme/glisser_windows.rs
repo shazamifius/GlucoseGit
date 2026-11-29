@@ -201,6 +201,7 @@ mod tests {
     /// la main. Sa vraie zone à peindre est validée d'abord : seule la demande de `winit` compte.
     #[test]
     fn test_la_peinture_demandee_par_winit_ne_sort_plus_de_la_file() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         use windows::core::w;
         use windows::Win32::Graphics::Gdi::{ValidateRect, RDW_INTERNALPAINT};
         use windows::Win32::UI::WindowsAndMessaging::{

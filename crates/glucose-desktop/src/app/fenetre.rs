@@ -168,6 +168,8 @@ impl GlucoseApp {
                  Windows, pointer-gestures sous Wayland)"
             );
         }
+        // **Les doigts sous Windows** (fiche 212) : la souris simulée écartée, ou ils restent à elle.
+        self.toucher.souris_simulee = crate::plateforme::souris_simulee_pour_les_doigts(window);
         // **Ce que l'écran montre vraiment** (PARU-1, fiche 112) : le compositeur le dit.
         let sonde = crate::plateforme::installer_la_sonde(window);
         if sonde.is_some() {

@@ -188,6 +188,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn test_ecran_1_la_lecture_aboutit_sur_cette_machine() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         use windows::core::w;
         use windows::Win32::UI::WindowsAndMessaging::{
             CreateWindowExW, DestroyWindow, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,

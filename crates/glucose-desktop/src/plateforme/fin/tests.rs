@@ -162,6 +162,7 @@ mod windows_seulement {
     /// poserait une question que personne ne lira avant l'extinction.
     #[test]
     fn test_fin_session_1_la_marque_precede_la_fermeture() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         let fenetre = fenetre_temoin();
         let session = Session::de_la_poignee(fenetre).expect("la procédure se pose");
         assert!(!session.finit(), "rien n'est annoncé");
@@ -176,6 +177,7 @@ mod windows_seulement {
     /// **Une extinction annulée ne change rien** (`wParam` faux) : ni marque, ni fermeture.
     #[test]
     fn test_fin_session_1_une_extinction_annulee_ne_ferme_rien() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         let fenetre = fenetre_temoin();
         let session = Session::de_la_poignee(fenetre).expect("la procédure se pose");
         envoyer_la_fin(fenetre, false);
@@ -188,6 +190,7 @@ mod windows_seulement {
     /// n'y est plus quand il atteint la procédure d'avant.
     #[test]
     fn test_fin_session_1_la_marque_part_avec_la_fenetre() {
+        let _seule = crate::plateforme::une_fenetre_a_la_fois();
         let fenetre = fenetre_temoin();
         let _session = Session::de_la_poignee(fenetre).expect("la procédure se pose");
         envoyer_la_fin(fenetre, true);
