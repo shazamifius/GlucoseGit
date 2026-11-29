@@ -283,5 +283,20 @@
    "--",
    "theme_2"
   ]
+ },
+ {
+  "nom": "THEME-2 — la roue sans rien de choisi n'attend pas de décision : invisible sur la carte graphique",
+  "fichier": "crates/glucose-desktop/src/ui/decision.rs",
+  "avant": "            || self.roue.is_some()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chaque_element_qui_dessine"
+  ]
  }
 ]

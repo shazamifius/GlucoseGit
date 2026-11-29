@@ -94,6 +94,14 @@ fn test_chaque_element_qui_dessine_attend_une_decision() {
     });
     cas.push(("l'éditeur d'ancres", base.clone(), ui));
 
+    // La roue sur une couleur de l'interface s'ouvre sans rien de choisi (THEME-2, fiche 221) :
+    // sans sa clause, elle ne paraissait pas — vu au pilote, sur la carte graphique.
+    let mut app = crate::app::GlucoseApp::new();
+    app.ouvrir_la_roue_sur_l_interface("bg_canvas");
+    app.ui.current_toast = None;
+    let ui = std::mem::take(&mut app.ui);
+    cas.push(("la roue de l'interface", base.clone(), ui));
+
     for (quoi, store, ui) in &cas {
         assert!(
             encre(store, ui) > 0,

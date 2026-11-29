@@ -20,7 +20,8 @@ use tiny_skia::PixmapMut;
 impl UiState {
     /// **Y a-t-il quelque chose qui attend une décision ?** — la réunion des conditions de
     /// chaque dessin de ce groupe : une sélection (la barre d'action, et les options de flèche
-    /// qui se posent sur elle), l'éditeur d'ancres, un message, un menu, une question.
+    /// qui se posent sur elle), l'éditeur d'ancres, un message, un menu, une question, la roue —
+    /// qui s'ouvre aussi sans rien de choisi, sur une couleur de l'interface (THEME-2).
     ///
     /// Sur la voie graphique, ce groupe se peint dans un tampon à lui, au-dessus de la chrome
     /// (CHROME-1), qu'il faut relever ligne à ligne : sans rien à décider — le cas ordinaire,
@@ -35,6 +36,7 @@ impl UiState {
             || self.current_toast.is_some()
             || self.context_menu_at.is_some()
             || self.question.is_some()
+            || self.roue.is_some()
     }
 }
 
