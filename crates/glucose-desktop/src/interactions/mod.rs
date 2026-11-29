@@ -72,3 +72,6 @@ pub mod vol;
 pub mod zen;
 pub mod zone;
 pub mod zoom_clavier;
+
+#[cfg(test)]
+mod aligner_tests;

@@ -60,13 +60,11 @@ impl GlucoseApp {
             Commande::Echelle(vers) => self.changer_l_echelle(vers),
             Commande::Verrouiller => self.toggle_lock(),
             Commande::Pousser(sens, dix) => self.nudge(sens.pas(), dix),
-            Commande::ToutCadrer => self.cadrer(false),
-            Commande::Zoomer => self.zoomer_au_clavier(Zoom::Plus),
-            Commande::Dezoomer => self.zoomer_au_clavier(Zoom::Moins),
-            Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
-            Commande::VuePrecedente => return self.revenir(true),
-            Commande::VueSuivante => return self.revenir(false),
-            Commande::CadrerLaSelection => self.cadrer(true),
+            Commande::Aligner(sens) => self.aligner(sens.bord()),
+            // La vue, faite à part (le cliquet des 80 lignes).
+            C::ToutCadrer | C::CadrerLaSelection | C::Zoomer => return self.sur_la_vue(commande),
+            C::Dezoomer | C::ZoomCent | C::VuePrecedente => return self.sur_la_vue(commande),
+            C::VueSuivante => return self.sur_la_vue(commande),
             Commande::SuivreLeLien => return self.suivre_le_lien_choisi(),
             Commande::RedresserLaFleche => self.redresser_les_fleches_choisies(),
             Commande::MontrerLesLiens => return self.montrer_les_liens(),
@@ -103,6 +101,23 @@ impl GlucoseApp {
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
             Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
             Commande::Collaborer => self.montrer_collaborer(),
+        }
+        self.mark_dirty();
+        true
+    }
+
+    /// **Les gestes sur la vue** : cadrer, zoomer au clavier (fiche 222), revenir —
+    /// [`Self::faire`] n'envoie ici que ceux-là.
+    fn sur_la_vue(&mut self, commande: Commande) -> bool {
+        match commande {
+            Commande::VuePrecedente => return self.revenir(true),
+            Commande::VueSuivante => return self.revenir(false),
+            Commande::ToutCadrer => self.cadrer(false),
+            Commande::CadrerLaSelection => self.cadrer(true),
+            Commande::Zoomer => self.zoomer_au_clavier(Zoom::Plus),
+            Commande::Dezoomer => self.zoomer_au_clavier(Zoom::Moins),
+            Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
+            _ => {}
         }
         self.mark_dirty();
         true

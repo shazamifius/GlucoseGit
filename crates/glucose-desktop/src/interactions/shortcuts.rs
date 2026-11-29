@@ -333,6 +333,14 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
+    /// **Aligne la sélection sur ce bord** (ALIGNER, fiche 223), en un seul geste.
+    pub(crate) fn aligner(&mut self, bord: glucose_core::store::Bord) {
+        let board = self.store.project.active_board_id.clone();
+        if self.store.aligner_la_selection(&board, bord) > 0 {
+            self.mark_dirty();
+        }
+    }
+
     /// Porte la sélection au premier ou au dernier plan de sa couche.
     ///
     /// Sans toast : le nœud passe devant, ou derrière, et cela **se voit**. Un message qui

@@ -112,7 +112,7 @@ impl Emport {
     }
 }
 
-fn est_une_membrane(a: &Annotation) -> bool {
+pub(super) fn est_une_membrane(a: &Annotation) -> bool {
     matches!(a, Annotation::Membrane { .. })
 }
 

@@ -60,6 +60,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::ArrierePlan
         | C::Supprimer
         | C::Pousser(..)
+        | C::Aligner(_)
         | C::Grouper
         | C::RetirerLesBordures
         | C::Retourner(_)
@@ -126,6 +127,8 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
                 || ui.storyboard.choisie.is_some()
         }
         C::Pousser(..) => store.compte_de_la_selection() > 0,
+        // Deux nœuds au moins, l'un pas encore sur le bord (fiche 223).
+        C::Aligner(s) => store.peut_aligner_la_selection(&store.project.active_board_id, s.bord()),
         C::Grouper => store.peut_grouper_la_selection(),
         C::RetirerLesBordures
         | C::Retourner(_)

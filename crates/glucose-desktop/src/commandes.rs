@@ -16,6 +16,7 @@ use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
+use glucose_core::store::Bord;
 use glucose_core::types::{Affichage, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
@@ -43,6 +44,16 @@ impl Sens {
             Sens::Droite => "droite",
             Sens::Haut => "haut",
             Sens::Bas => "bas",
+        }
+    }
+
+    /// **Le bord sur lequel ce sens aligne** (ALIGNER, fiche 223).
+    pub fn bord(self) -> Bord {
+        match self {
+            Sens::Gauche => Bord::Gauche,
+            Sens::Droite => Bord::Droite,
+            Sens::Haut => Bord::Haut,
+            Sens::Bas => Bord::Bas,
         }
     }
 
@@ -106,6 +117,8 @@ pub enum Commande {
     Verrouiller,
     /// Pousser la sélection d'un cran, ou de dix.
     Pousser(Sens, bool),
+    /// **Aligner la sélection sur son bord le plus avancé de ce côté** (ALIGNER, fiche 223).
+    Aligner(Sens),
     // Naviguer.
     ToutCadrer,
     /// Zoomer, dézoomer d'un cran de molette, ou rendre 100 % (ZOOM-CLAVIER, fiche 222).
@@ -233,6 +246,7 @@ impl Commande {
                 .iter()
                 .flat_map(|&s| [Commande::Pousser(s, false), Commande::Pousser(s, true)]),
         );
+        v.extend(Sens::TOUS.map(Commande::Aligner));
         v.extend(Vers::TOUS.map(Commande::Echelle));
         v.extend(Choix::TOUS.map(Commande::Video));
         v.extend(OUTILS.iter().map(|(o, _, _)| Commande::Outil(*o)));
@@ -253,6 +267,7 @@ impl Commande {
             Commande::Pousser(s, dix) => {
                 format!("pousser.{}{}", s.nom(), if dix { ".dix" } else { "" })
             }
+            Commande::Aligner(s) => format!("aligner.{}", s.nom()),
             Commande::Echelle(vers) => format!("interface.{}", vers.id()),
             Commande::Video(choix) => format!("video.{}", choix.id()),
             Commande::Outil(o) => format!("outil.{}", Self::outil(o).1),
@@ -282,6 +297,13 @@ impl Commande {
                 },
                 if dix { "dix pas" } else { "un pas" }
             ),
+            Commande::Aligner(s) => match s {
+                Sens::Gauche => "Aligner à gauche",
+                Sens::Droite => "Aligner à droite",
+                Sens::Haut => "Aligner en haut",
+                Sens::Bas => "Aligner en bas",
+            }
+            .to_string(),
             Commande::Echelle(vers) => vers.nom().to_string(),
             Commande::Video(choix) => choix.nom().to_string(),
             Commande::Outil(o) => Self::outil(o).2.to_string(),

@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "ALIGNER — le bord le moins avancé",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "if (b < a) == premier { b } else { a }",
+  "apres": "if (b > a) == premier { b } else { a }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — l'image tournée par sa boîte droite",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "(Unite::Image(i.id.clone()), i.bounds())",
+  "apres": "(Unite::Image(i.id.clone()), i.rect())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — le contenu d'une membrane choisie s'aligne pour son compte",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "self.selected_annotation_ids.contains(a.id()) && !emporte(a.membrane_id())",
+  "apres": "self.selected_annotation_ids.contains(a.id())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — une image verrouillée compte",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "&& !i.locked\n",
+  "apres": "\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — sans le dépôt dans la membrane",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "        self.rattacher_la_selection(board_id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — l'axe échangé",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "Bord::Gauche | Bord::Droite => (vers - depuis, 0.0),",
+  "apres": "Bord::Gauche | Bord::Droite => (0.0, vers - depuis),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — offert sans rien à aligner",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "C::Aligner(s) => store.peut_aligner_la_selection(&store.project.active_board_id, s.bord()),",
+  "apres": "C::Aligner(_) => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ },
+ {
+  "nom": "ALIGNER — Ctrl+Gauche n'aligne pas",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+Gauche     aligner.gauche\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aligner"
+  ]
+ }
+]

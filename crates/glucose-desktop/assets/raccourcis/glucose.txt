@@ -51,6 +51,11 @@ Maj+Gauche      pousser.gauche.dix
 Maj+Droite      pousser.droite.dix
 Maj+Haut        pousser.haut.dix
 Maj+Bas         pousser.bas.dix
+# Aligner la sélection sur son bord le plus avancé (fiche 223), les touches de PureRef.
+Ctrl+Gauche     aligner.gauche
+Ctrl+Droite     aligner.droite
+Ctrl+Haut       aligner.haut
+Ctrl+Bas        aligner.bas
 
 # Naviguer
 F               cadrer-la-selection
