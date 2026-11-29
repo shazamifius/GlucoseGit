@@ -1,0 +1,66 @@
+[
+ {
+  "nom": "200 — une jauge qui monte d'un point récrit le battement",
+  "fichier": "outils/relais/loi.py",
+  "avant": "lambda m: f\"{int(m.group(1)) // 10}0 %\"",
+  "apres": "lambda m: m.group(0)",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_*.py"
+  ]
+ },
+ {
+  "nom": "200 — le battement ne se récrit plus chaque heure",
+  "fichier": "outils/relais/relais.py",
+  "avant": "if maintenant - memoire.get(\"battu\", 0) < VIVANT and",
+  "apres": "if True and",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_*.py"
+  ]
+ },
+ {
+  "nom": "200 — le battement se récrit à chaque tour",
+  "fichier": "outils/relais/relais.py",
+  "avant": "and meme_etat(corps, memoire.get(\"battement\")):",
+  "apres": "and False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_*.py"
+  ]
+ },
+ {
+  "nom": "200 — le battement ne garde pas ce qu'il a dit",
+  "fichier": "outils/relais/relais.py",
+  "avant": "memoire.update(battu=maintenant, battement=corps)",
+  "apres": "memoire.update(battu=maintenant)",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_*.py"
+  ]
+ }
+]

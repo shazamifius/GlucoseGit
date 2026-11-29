@@ -226,8 +226,8 @@
  {
   "nom": "RELAIS-SERVEUR — le battement ne se récrit plus quand l'état change",
   "fichier": "outils/relais/loi.py",
-  "avant": "return sans(dit) == sans(avant)",
-  "apres": "return True",
+  "avant": "return avant is not None and sans(dit) == sans(avant)",
+  "apres": "return avant is not None",
   "cmd": [
    "python3",
    "-m",

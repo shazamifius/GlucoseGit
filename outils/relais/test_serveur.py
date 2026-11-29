@@ -160,6 +160,27 @@ class Battement(unittest.TestCase):
         self.assertFalse(r.meme_etat("session lancée sur le compte a", "session lancée sur le compte b"))
         self.assertFalse(r.meme_etat("x", None))
 
+    def test_une_jauge_ne_change_de_sens_qu_en_passant_une_dizaine(self):
+        """Fiche 200 : toutes les dix minutes, le battement se récrivait pour une jauge montée d'un point."""
+        jauge = "comptes — a : 5 h {} %, semaine 41 %"
+        self.assertTrue(r.meme_etat(jauge.format(34), jauge.format(38)))
+        self.assertFalse(r.meme_etat(jauge.format(38), jauge.format(41)))
+        self.assertFalse(r.meme_etat(jauge.format(9), jauge.format(100)))
+
+    def test_le_battement_se_recrit_quand_son_sens_change_ou_chaque_heure(self):
+        memoire = {}
+        with mock.patch.object(r, "ecrire") as ecrire, mock.patch.object(r, "jauge_en_mots", return_value="5 h 34 %"), \
+                mock.patch.object(r, "travail", return_value="rien"), \
+                mock.patch.object(r, "jeton_github", return_value="présent"), \
+                mock.patch.object(r, "connecte", return_value=True), \
+                mock.patch.object(r, "lire_json", return_value={}):
+            t = 1_000_000.0
+            for pas, dit, ecrit in ((0, "au travail", 1), (600, "au travail", 1), (r.VIVANT - 1, "au travail", 1),
+                                    (r.VIVANT, "au travail", 2), (r.VIVANT + 60, "en attente", 3)):
+                r.battre(memoire, "a", dit, t + pas)
+                self.assertEqual(ecrire.call_count, ecrit, (pas, dit))
+            self.assertIn("en attente", ecrire.call_args.args[1])
+
 
 class SaPlace(unittest.TestCase):
     """Fiche 184 § 3 : la bulle d'un nœud du relais se choisit à sa naissance, jamais après."""

@@ -89,12 +89,15 @@ REGLES = (
 
 
 def meme_etat(dit, avant):
-    """**Le même état, à l'heure près** : « en retrait : … son dernier signe : 17:52 » ne change pas
-    d'état à 17:53. Le battement se récrivait à chaque minute qu'une session à lui travaillait — un
-    geste de plus dans son document chaque minute (le 27/11, de 17:47 à 17:53) ; il ne se récrit
-    plus que quand l'état change, ou au bout de dix minutes."""
-    sans = lambda texte: re.sub(r"\d{1,2}:\d{2}", "", texte or "")  # noqa: E731
-    return sans(dit) == sans(avant)
+    """**Le même sens, à l'heure et à la dizaine près** : « en retrait : … son dernier signe : 17:52 »
+    ne change pas d'état à 17:53. Le battement se récrivait à chaque minute qu'une session à lui
+    travaillait — un geste de plus dans son document chaque minute (le 27/11, de 17:47 à 17:53) ; puis
+    toutes les dix minutes, pour des jauges qui montaient d'un point. Une jauge ne change de sens
+    qu'en passant une dizaine (« 34 % » et « 38 % » disent la même chose ; « 41 % », autre chose)."""
+    def sans(texte):
+        texte = re.sub(r"\d{1,2}:\d{2}", "", texte or "")
+        return re.sub(r"(\d+) %", lambda m: f"{int(m.group(1)) // 10}0 %", texte)
+    return avant is not None and sans(dit) == sans(avant)
 
 
 def heure(t):

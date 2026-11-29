@@ -778,15 +778,25 @@ def jauge_en_mots(compte, maintenant):
     return ", ".join(mots) or "jauges pas encore lues"
 
 
+VIVANT = 3600
+"""**La preuve qu'il vit** : sans rien de neuf à dire, le battement se récrit une fois par heure — le
+nœud le dit, et une heure plus vieille que ça veut dire un veilleur figé. Toutes les dix minutes, il
+posait 144 gestes par jour dans son histoire pour un seul nœud (fiche 182 § 5, fiche 200)."""
+
+
 def battre(memoire, compte, dit, maintenant):
-    """Le ❤️ : ce que fait le relais, les deux comptes, de qui vient la consigne suivie, le travail."""
+    """Le ❤️ : ce que fait le relais, les deux comptes, de qui vient la consigne suivie, le travail —
+    récrit quand son sens change (`meme_etat`), ou au bout de [`VIVANT`]."""
     comptes = " · ".join(f"{c}{' (au travail)' if c == compte else ''} : {jauge_en_mots(c, maintenant)}"
                          for c in COMPTES if connecte(c))
     par = f"\n- consigne suivie : écrite par {memoire['consigne_par']}" if memoire.get("consigne_par") else ""
     depuis = lire_json(ETAT / "session.json", {}).get("depuis") or maintenant
-    ecrire(BATTEMENT, f"❤️ **Relais** · {heure(maintenant)}\n- {dit}\n- comptes — {comptes}{par}"
-                      f"\n- travail : {travail(depuis)}\n- jeton GitHub : {jeton_github(maintenant)}")
-    memoire["battu"] = maintenant
+    corps = (f"- {dit}\n- comptes — {comptes}{par}"
+             f"\n- travail : {travail(depuis)}\n- jeton GitHub : {jeton_github(maintenant)}")
+    if maintenant - memoire.get("battu", 0) < VIVANT and meme_etat(corps, memoire.get("battement")):
+        return
+    ecrire(BATTEMENT, f"❤️ **Relais** · {heure(maintenant)} *(récrit au moins chaque heure)*\n{corps}")
+    memoire.update(battu=maintenant, battement=corps)
 
 
 def attendre(memoire, ok, pause, humaine_la, maintenant, ecrit=False):
@@ -858,9 +868,8 @@ def un_tour():
         dit = attendre(memoire, ok, pause, humaine_la, maintenant, il_ecrit(histoire))
     if neufs is not None:
         memoire["vu"] = neufs["total"]
-    if maintenant - memoire.get("battu", 0) >= 600 or not meme_etat(dit, memoire.get("dit")):
-        memoire["dit"] = dit
-        battre(memoire, session.get("compte") if vivante else None, dit, maintenant)
+    memoire["dit"] = dit
+    battre(memoire, session.get("compte") if vivante else None, dit, maintenant)
     ecrire_json(ETAT / "veilleur.json", memoire)
 
 
