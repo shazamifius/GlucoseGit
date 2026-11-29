@@ -347,3 +347,32 @@ pub enum Retournement {
     Horizontal,
     Vertical,
 }
+
+/// **Ce qu'on rend égal en normalisant** (fiche 226 ; le « Normalize » de PureRef) : la hauteur,
+/// la largeur, le plus grand côté, l'aire, ou l'échelle — combien de pixels de son original chaque
+/// image montre par unité du canevas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mesure {
+    Hauteur,
+    Largeur,
+    Taille,
+    Aire,
+    Echelle,
+}
+
+impl BoardImage {
+    /// **Sa longueur selon cette mesure** (fiche 226) : une grandeur qu'agrandir l'image de `k`
+    /// multiplie par `k` — l'aire par sa racine, l'échelle par les unités que couvre un pixel de
+    /// son original. `None` pour ce qui ne se mesure pas : une image sans boîte, ou dont on ne
+    /// connaît pas l'original.
+    pub fn longueur(&self, mesure: Mesure) -> Option<f64> {
+        let l = match mesure {
+            Mesure::Hauteur => self.height,
+            Mesure::Largeur => self.width,
+            Mesure::Taille => self.width.max(self.height),
+            Mesure::Aire => (self.width * self.height).sqrt(),
+            Mesure::Echelle => 1.0 / self.pixels_par_unite(),
+        };
+        (l.is_finite() && l > 0.0 && self.width > 0.0 && self.height > 0.0).then_some(l)
+    }
+}

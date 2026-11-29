@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "NORMALISER — la moyenne ordinaire",
+  "fichier": "crates/glucose-core/src/store/images/normaliser.rs",
+  "avant": "let commune = (longueurs.iter().map(|(_, l)| l.ln()).sum::<f64>() / n).exp();",
+  "apres": "let commune = longueurs.iter().map(|(_, l)| l).sum::<f64>() / n;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "normaliser"
+  ]
+ },
+ {
+  "nom": "NORMALISER — la largeur seule change",
+  "fichier": "crates/glucose-core/src/store/images/normaliser.rs",
+  "avant": "                img.height *= k;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "normaliser"
+  ]
+ },
+ {
+  "nom": "NORMALISER — le verrou oublié",
+  "fichier": "crates/glucose-core/src/store/images/normaliser.rs",
+  "avant": "            .filter(|i| !i.locked)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "normaliser"
+  ]
+ },
+ {
+  "nom": "NORMALISER — un geste vide refait",
+  "fichier": "crates/glucose-core/src/store/images/normaliser.rs",
+  "avant": ".filter(|(_, k)| (k - 1.0).abs() > 1e-9)",
+  "apres": ".filter(|(_, k)| (k - 1.0).abs() >= 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "normaliser"
+  ]
+ },
+ {
+  "nom": "NORMALISER — l'aire prise pour la taille",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Mesure::Aire => (self.width * self.height).sqrt(),",
+  "apres": "Mesure::Aire => self.width.max(self.height),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "normaliser"
+  ]
+ },
+ {
+  "nom": "NORMALISER — l'échelle prise pour la largeur",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Mesure::Echelle => 1.0 / self.pixels_par_unite(),",
+  "apres": "Mesure::Echelle => self.width,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "normaliser"
+  ]
+ },
+ {
+  "nom": "NORMALISER — deux gestes",
+  "fichier": "crates/glucose-core/src/store/images/normaliser.rs",
+  "avant": "        self.begin_live_edit();\n        for (id, k) in &facteurs {",
+  "apres": "        for (id, k) in &facteurs {\n            self.begin_live_edit();\n            self.end_live_edit();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "normaliser_la_hauteur"
+  ]
+ },
+ {
+  "nom": "NORMALISER — le menu ne regarde rien",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "C::Normaliser(m) => store.peut_normaliser_la_selection(&store.project.active_board_id, m),",
+  "apres": "C::Normaliser(_) => images,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "normaliser_la_hauteur"
+  ]
+ },
+ {
+  "nom": "NORMALISER — la palette ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "Commande::Normaliser(mesure) => self.store.normaliser_la_selection(&board, mesure),",
+  "apres": "Commande::Normaliser(_) => 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "normaliser_la_hauteur"
+  ]
+ }
+]

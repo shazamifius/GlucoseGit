@@ -7,6 +7,7 @@ use crate::types::{Annotation, BoardImage};
 use std::collections::HashSet;
 
 mod gestes;
+mod normaliser;
 
 /// Sélection figée au début d'un geste : évite de reconstruire les `HashSet` à chaque
 /// événement `CursorMoved` dans les fonctions qui les consomment plusieurs fois (R-22).

@@ -17,7 +17,7 @@ use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
 use glucose_core::store::{Bord, Rangee};
-use glucose_core::types::{Affichage, Remise, Retournement, StickyOperator};
+use glucose_core::types::{Affichage, Mesure, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
 pub(crate) mod applique;
@@ -104,6 +104,9 @@ pub enum Commande {
     /// Les images choisies remises à leur origine (fiche 213) : leur taille et leur angle, ou
     /// leur cadre.
     Remettre(Remise),
+    /// **Les images choisies à la même mesure** (fiche 226 ; le « Normalize » de PureRef) : la
+    /// hauteur, la largeur, le plus grand côté, l'aire ou l'échelle, à leur moyenne géométrique.
+    Normaliser(Mesure),
     /// **Les images choisies montrées ainsi, ou non** : en pixels nets (fiche 214 ; le « nearest
     /// neighbor » de PureRef), en niveaux de gris (fiche 215).
     Affichage(Affichage),

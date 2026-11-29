@@ -71,6 +71,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::RetirerLesBordures
         | C::Retourner(_)
         | C::Remettre(_)
+        | C::Normaliser(_)
         | C::Affichage(_)
         | C::Video(_)
         | C::Detourer
@@ -143,6 +144,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         | C::StoryboardDeLaSelection => images,
         // Déjà à son origine, rien ne changerait (fiche 213).
         C::Remettre(remise) => images_a_remettre(store, remise),
+        C::Normaliser(m) => store.peut_normaliser_la_selection(&store.project.active_board_id, m),
         // Une image sans octets n'a rien à détourer, une image verrouillée refuse qu'on la change :
         // les proposer mentirait (DETOURER-1, fiche 121).
         C::Detourer | C::RetirerLeFondUni => images_a_detourer(store),

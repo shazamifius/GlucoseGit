@@ -78,3 +78,32 @@ fn distribuer_ctrl_maj_droite_a_l_ecart_du_tiroir() {
         "un autre écart, une autre ligne"
     );
 }
+
+/// **« Normaliser la hauteur », par la palette** (fiche 226) : deux images à la même hauteur, la
+/// moyenne géométrique des leurs, chacune autour de son centre ; un seul geste à défaire, et la
+/// palette ne l'offre plus une fois fait.
+#[test]
+fn normaliser_la_hauteur_par_la_palette() {
+    let mut app = GlucoseApp::new();
+    app.ui.current_toast = None;
+    let tableau = app.store.project.active_board_id.clone();
+    for (id, w, h) in [("a", 300.0, 100.0), ("b", 100.0, 400.0)] {
+        let img = glucose_core::types::BoardImage::new(id, 500.0, 500.0, w, h);
+        app.store.add_image(&tableau, img);
+    }
+    app.store.clear_selection();
+    app.store.selected_image_ids = vec!["a".to_string(), "b".to_string()].into();
+    let normaliser = Commande::de_l_id("normaliser.hauteur").expect("dans la palette");
+    let taille = |app: &GlucoseApp, id: &str| {
+        let i = app.store.image(&tableau, id).expect("là");
+        (i.x, i.width.round(), i.height.round())
+    };
+    assert!(app.s_applique(normaliser));
+    assert!(app.executer(normaliser));
+    assert_eq!(taille(&app, "a"), (500.0, 600.0, 200.0));
+    assert_eq!(taille(&app, "b"), (500.0, 50.0, 200.0));
+    assert!(!app.s_applique(normaliser), "déjà fait");
+    assert!(app.executer(Commande::Annuler));
+    assert_eq!(taille(&app, "a"), (500.0, 300.0, 100.0), "un seul geste");
+    assert_eq!(taille(&app, "b"), (500.0, 100.0, 400.0));
+}

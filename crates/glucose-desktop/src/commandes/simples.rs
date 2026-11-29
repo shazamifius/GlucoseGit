@@ -2,10 +2,10 @@
 //! où la palette les montre. Sortie de `commandes.rs` à 600 lignes (le cliquet des 600 lignes).
 
 use super::Commande;
-use glucose_core::types::{Affichage, Remise, Retournement};
+use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 80] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 85] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -80,6 +80,31 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 80] = [
         Commande::Remettre(Remise::Opacite),
         "image.opaque",
         "Rendre opaque",
+    ),
+    (
+        Commande::Normaliser(Mesure::Hauteur),
+        "normaliser.hauteur",
+        "Normaliser la hauteur",
+    ),
+    (
+        Commande::Normaliser(Mesure::Largeur),
+        "normaliser.largeur",
+        "Normaliser la largeur",
+    ),
+    (
+        Commande::Normaliser(Mesure::Taille),
+        "normaliser.taille",
+        "Normaliser la taille (le plus grand côté)",
+    ),
+    (
+        Commande::Normaliser(Mesure::Aire),
+        "normaliser.aire",
+        "Normaliser l'aire",
+    ),
+    (
+        Commande::Normaliser(Mesure::Echelle),
+        "normaliser.echelle",
+        "Normaliser l'échelle",
     ),
     (
         Commande::Affichage(Affichage::PixelsNets),
