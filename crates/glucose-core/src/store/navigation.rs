@@ -278,6 +278,13 @@ impl Store {
         self.lentilles().presence(noeud)
     }
 
+    /// **La présence d'une image à l'écran** : ce que les lentilles lui laissent, fois son opacité
+    /// (fiche 216, [`crate::types::BoardImage::presence_sous`]). Ses pixels seulement : ses
+    /// ornements, sa date et les flèches qui la touchent suivent les lentilles seules.
+    pub fn presence_d_une_image(&self, img: &crate::types::BoardImage) -> f32 {
+        img.presence_sous(self.presence(img.regard()))
+    }
+
     /// **La présence d'une flèche à l'écran** (ESTOMPE-2) : ce qui lui appartient en propre, ou
     /// ce qu'elle relie (`Lentilles::presence_d_une_relation`).
     pub fn presence_d_une_relation(

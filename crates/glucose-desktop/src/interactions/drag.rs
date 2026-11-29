@@ -45,6 +45,8 @@ pub struct Glisser {
     pub applique: (f64, f64),
     /// **Le dossier sous ce qu'on glisse** : le lâcher l'y range (RANGER-2, fiche 134).
     pub depot: Option<String>,
+    /// **Un glisser qui règle l'opacité des images** plutôt que leur place (fiche 216).
+    pub opacite: Option<crate::interactions::opacite_image::SessionOpacite>,
 }
 
 impl GlucoseApp {

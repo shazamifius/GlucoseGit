@@ -190,6 +190,7 @@ fn entrees_des_images(store: &Store) -> Option<Vec<Def>> {
         Some((MenuAction::RetournerV, "Retourner verticalement", "")),
         Some((MenuAction::Origine, "Taille et angle d'origine", "")),
         Some((MenuAction::CadreDOrigine, "Cadre d'origine", "")),
+        Some((MenuAction::RendreOpaque, "Rendre opaque", "")),
         Some((MenuAction::PixelsNets, pixels, "")),
         Some((MenuAction::Gris, gris, "")),
         Some((MenuAction::Detourer, "Détourer : la forme principale", "")),

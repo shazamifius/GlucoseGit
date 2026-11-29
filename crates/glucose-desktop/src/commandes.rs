@@ -212,7 +212,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 72] = [
+const SIMPLES: [(Commande, &str, &str); 73] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -282,6 +282,11 @@ const SIMPLES: [(Commande, &str, &str); 72] = [
         Commande::Remettre(Remise::Cadre),
         "image.cadre-d-origine",
         "Cadre d'origine",
+    ),
+    (
+        Commande::Remettre(Remise::Opacite),
+        "image.opaque",
+        "Rendre opaque",
     ),
     (
         Commande::Affichage(Affichage::PixelsNets),

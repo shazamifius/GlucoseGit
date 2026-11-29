@@ -63,7 +63,9 @@ impl GlucoseApp {
         // En écriture, l'appui dans le texte est au texte (EDIT-PRISE) : ses poignées ne se
         // prennent que du dehors.
         let au_texte = self.dans_le_texte_ecrit((wx, wy));
+        // `Ctrl+Alt+Maj` sur une image règle son opacité (fiche 216), poignées comprises.
         if self.place_with_tool(wx, wy)
+            || self.commencer_l_opacite(wx, wy)
             || (!au_texte && (self.begin_arrow_bend(wx, wy) || self.begin_resize_at(wx, wy)))
             || self.prendre_la_zone_choisie()
             || self.prendre_la_case_choisie()

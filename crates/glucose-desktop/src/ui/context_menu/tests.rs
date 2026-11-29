@@ -684,3 +684,15 @@ fn test_bord_le_menu_evite_les_barres_du_systeme() {
         );
     }
 }
+
+/// **« Rendre opaque » ne s'offre qu'à une image transparente** (fiche 216), comme les autres
+/// remises : rien à remettre, rien à proposer.
+#[test]
+fn test_opacite_216_rendre_opaque_seulement_si_transparente() {
+    let mut store = store_with(2, 0, true);
+    assert!(!actions(&menu(&store, (0.0, 0.0))).contains(&MenuAction::RendreOpaque));
+    let board = store.project.active_board_id.clone();
+    let id = store.selected_image_ids.to_vec()[0].clone();
+    store.update_image(&board, &id, |i| i.opacite = 128);
+    assert!(actions(&menu(&store, (0.0, 0.0))).contains(&MenuAction::RendreOpaque));
+}

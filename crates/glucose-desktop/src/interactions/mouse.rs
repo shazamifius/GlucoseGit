@@ -99,6 +99,8 @@ impl GlucoseApp {
             self.update_bend(wx, wy);
         } else if self.resize_session.is_some() {
             self.handle_resize_move(position.x, position.y);
+        } else if self.glisser.opacite.is_some() {
+            self.glisser_l_opacite(position.x);
         } else if self.is_dragging_item && self.part_ailleurs(position) {
             // Les nœuds tenus partent vers une autre fenêtre (fiche 51 § 2) : au bord, ou
             // tout de suite avec `Ctrl` (Q10).
@@ -369,6 +371,7 @@ impl GlucoseApp {
                 }
                 self.finish_bend();
                 self.finish_resize();
+                self.lacher_l_opacite();
                 self.lacher_la_zone();
                 self.lacher_la_case();
                 self.finish_item_drag();

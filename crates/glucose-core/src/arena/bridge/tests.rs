@@ -66,6 +66,8 @@ fn tableau_complet() -> Board {
         miroir: true,
         pixels_nets: true,
         gris: true,
+        // À moitié transparente (fiche 216) : sa valeur, pas seulement un drapeau.
+        opacite: 128,
         video: crate::types::ChoixVideo {
             lecture_auto: true,
             a_cote: true,

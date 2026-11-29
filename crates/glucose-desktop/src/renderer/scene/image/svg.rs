@@ -99,8 +99,15 @@ pub(in crate::renderer) fn images_en_svg(
         } else {
             String::new()
         };
+        // Son opacité (fiche 216) : une matière de l'image, que l'export garde — à la différence
+        // des lentilles, qu'il ne montre jamais.
+        let opacite = if img.opacite < 255 {
+            format!(r#" opacity="{}""#, n(img.opacite()))
+        } else {
+            String::new()
+        };
         svg.poser(&format!(
-            r#"<g clip-path="url(#{decoupe})"{tourne}><image x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="none"{nets}{gris} xlink:href="data:{genre};base64,{}"/></g>"#,
+            r#"<g clip-path="url(#{decoupe})"{tourne}{opacite}><image x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="none"{nets}{gris} xlink:href="data:{genre};base64,{}"/></g>"#,
             n(vx), n(vy), n(vl), n(vh), base64(&octets)
         ));
     }

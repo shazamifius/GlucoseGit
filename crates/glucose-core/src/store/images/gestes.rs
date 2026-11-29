@@ -47,6 +47,18 @@ impl Store {
             .any(|i| !i.locked && !i.affiche(affichage))
     }
 
+    /// **L'opacité de chaque image nommée, poussée de `delta`** depuis celle de son départ
+    /// (fiche 216 : le glisser de PureRef) — leurs écarts gardés, chacune ramenée à ce qu'une
+    /// image peut prendre ([`BoardImage::opacite_permise`]) ; le verrou les garde.
+    pub fn pousser_l_opacite(&mut self, board_id: &str, departs: &[(String, u8)], delta: f64) {
+        for (id, depart) in departs {
+            let voulue = BoardImage::opacite_permise(f64::from(*depart) / 255.0 + delta);
+            self.changer_les_images_libres(board_id, std::slice::from_ref(id), |img| {
+                img.opacite = voulue;
+            });
+        }
+    }
+
     /// Change chaque image nommée que rien ne verrouille.
     fn changer_les_images_libres(
         &mut self,

@@ -142,8 +142,9 @@ pub(in crate::renderer) fn poses_des_photos(
     };
     let mut en_chemin = 0.0f64;
     for img in Visibles::nouvelles(rangs, board).images() {
-        // ESTOMPE-1 : la photo se pose à la présence que la frise chronologique lui laisse.
-        let presence = store.presence(img.regard());
+        // ESTOMPE-1 : la photo se pose à la présence que les lentilles lui laissent, fois son
+        // opacité (fiche 216).
+        let presence = store.presence_d_une_image(img);
         let estompee = |pose: Pose| Pose {
             opacite: presence,
             ..pose

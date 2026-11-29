@@ -116,6 +116,9 @@ impl Bridge {
         if img.gris {
             self.doc.gris.set(id, ());
         }
+        if img.opacite < 255 {
+            self.doc.opacite.set(id, img.opacite);
+        }
         if !img.video.est_neutre() {
             self.doc.video.set(id, img.video);
         }

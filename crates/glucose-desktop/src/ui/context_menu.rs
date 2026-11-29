@@ -92,6 +92,7 @@ impl MenuAction {
             MenuAction::RetournerV => Commande::Retourner(Retournement::Vertical),
             MenuAction::Origine => Commande::Remettre(Remise::TailleEtAngle),
             MenuAction::CadreDOrigine => Commande::Remettre(Remise::Cadre),
+            MenuAction::RendreOpaque => Commande::Remettre(Remise::Opacite),
             MenuAction::PixelsNets => Commande::Affichage(Affichage::PixelsNets),
             MenuAction::Gris => Commande::Affichage(Affichage::Gris),
             MenuAction::LectureAutomatique => Commande::Video(Choix::LectureAutomatique),
@@ -209,6 +210,8 @@ pub enum MenuAction {
     /// Leur taille et leur angle d'origine, leur cadre d'origine (fiche 213).
     Origine,
     CadreDOrigine,
+    /// Opaques (fiche 216), quand l'une ne l'est pas.
+    RendreOpaque,
     /// Les images choisies en pixels nets, ou lissées (fiche 214) ; en gris, ou en couleurs (215).
     PixelsNets,
     Gris,

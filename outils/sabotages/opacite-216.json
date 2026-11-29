@@ -1,0 +1,525 @@
+[
+ {
+  "nom": "216 — sous l'estompe",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": ".max(f64::from(Self::OPACITE_MINIMALE)) as u8",
+  "apres": "as u8",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — le minimum au lieu du produit",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "(lentilles * self.opacite()).max",
+  "apres": "(lentilles.min(self.opacite())).max",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — la présence sans plancher",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "(lentilles * self.opacite()).max(crate::timeline::ESTOMPE)",
+  "apres": "(lentilles * self.opacite()).max(0.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — la poussée oubliée",
+  "fichier": "crates/glucose-core/src/store/images/gestes.rs",
+  "avant": "f64::from(*depart) / 255.0 + delta",
+  "apres": "f64::from(*depart) / 255.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — le verrou oublié",
+  "fichier": "crates/glucose-core/src/store/images/gestes.rs",
+  "avant": "if self.image(board_id, id).is_some_and(|i| !i.locked) {",
+  "apres": "if self.image(board_id, id).is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — rendre opaque ne fait rien",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Remise::Opacite => self.opacite = 255,",
+  "apres": "Remise::Opacite => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — toujours opaque",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "Remise::Opacite => self.opacite == 255,",
+  "apres": "Remise::Opacite => true,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "opacite_suite"
+  ]
+ },
+ {
+  "nom": "216 — pas écrite",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "        w.u8(*opacite)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "opacite_216",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "216 — le schéma pas exigé",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "OPACITE_DEPUIS, *opacite < 255,",
+  "apres": "OPACITE_DEPUIS, false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "opacite_216",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "216 — un fichier qui la cache",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "r.u8()?.max(BoardImage::OPACITE_MINIMALE)",
+  "apres": "r.u8()?",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "opacite_216",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "216 — l'arène l'oublie",
+  "fichier": "crates/glucose-core/src/arena/bridge/import.rs",
+  "avant": "            self.doc.opacite.set(id, img.opacite);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "opacite_216",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "216 — l'arène ne la rend pas",
+  "fichier": "crates/glucose-core/src/arena/bridge/export.rs",
+  "avant": ".opacite.get(id).copied().unwrap_or(255),",
+  "apres": ".opacite.get(id).map(|_| 255).unwrap_or(255),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "opacite_216",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "216 — la présence sans l'opacité",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "img.presence_sous(self.presence(img.regard()))",
+  "apres": "self.presence(img.regard())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — le processeur sans l'opacité",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "        let presence = store.presence_d_une_image(img);\n",
+  "apres": "        let presence = store.presence(img.regard());\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — l'occlusion la croit opaque",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "calque_de(img, &pass, magasin, store.presence_d_une_image(img))",
+  "apres": "calque_de(img, &pass, magasin, store.presence(img.regard()))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — la carte sans l'opacité",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/recolte.rs",
+  "avant": "        let presence = store.presence_d_une_image(img);\n",
+  "apres": "        let presence = store.presence(img.regard());\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — la tuile ne la nomme pas",
+  "fichier": "crates/glucose-desktop/src/renderer/tuiles.rs",
+  "avant": "aspect_de(img, store.presence_d_une_image(img))",
+  "apres": "aspect_de(img, store.presence(img.regard()))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — le SVG ne la dit pas",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/svg.rs",
+  "avant": "let opacite = if img.opacite < 255 {",
+  "apres": "let opacite = if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_p5_une_photo_porte"
+  ]
+ },
+ {
+  "nom": "216 — deux touches suffisent",
+  "fichier": "crates/glucose-desktop/src/interactions/opacite_image.rs",
+  "avant": "m.control_key() && m.alt_key() && m.shift_key()",
+  "apres": "m.control_key() && m.alt_key()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — une vitesse choisie",
+  "fichier": "crates/glucose-desktop/src/interactions/opacite_image.rs",
+  "avant": "let delta = (x - session.x_depart) / session.largeur;",
+  "apres": "let delta = (x - session.x_depart) / 100.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — la largeur sans le zoom",
+  "fichier": "crates/glucose-desktop/src/interactions/opacite_image.rs",
+  "avant": "(largeur * self.store.viewport().scale)",
+  "apres": "(largeur)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — la sélection perdue",
+  "fichier": "crates/glucose-desktop/src/interactions/opacite_image.rs",
+  "avant": "if !self.store.selected_image_ids.contains(&visee.id) {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — le lâcher abandonne",
+  "fichier": "crates/glucose-desktop/src/interactions/opacite_image.rs",
+  "avant": "        if session.bougee {\n            self.store.end_live_edit();",
+  "apres": "        if session.bougee {\n            self.store.cancel_live_edit();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — Échap l'oublie",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "if self.annuler_l_opacite() {",
+  "apres": "if false && self.annuler_l_opacite() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — l'appui ne la voit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "            || self.commencer_l_opacite(wx, wy)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ },
+ {
+  "nom": "216 — le menu ne l'offre pas",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        Some((MenuAction::RendreOpaque, \"Rendre opaque\", \"\")),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "opacite_216"
+  ]
+ }
+]

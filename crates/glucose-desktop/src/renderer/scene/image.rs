@@ -103,7 +103,7 @@ pub(in crate::renderer) fn draw_images(
         Visibles::nouvelles(pass.visibles, board).images().collect();
     let calques: Vec<Calque> = visibles
         .iter()
-        .map(|img| calque_de(img, &pass, magasin, store.presence(img.regard())))
+        .map(|img| calque_de(img, &pass, magasin, store.presence_d_une_image(img)))
         .collect();
     let mut caches = occlusion::Visibles::default();
     occlusion::ce_qui_se_voit(
@@ -160,8 +160,9 @@ pub(in crate::renderer) fn draw_images(
         // Le report rend LUI-MEME sa duree : entourer la pose entiere attribuait aux pixels
         // le cout fixe d'une photo -- recherche, forme, consultation des vignettes -- et le
         // modele surestimait alors d'un facteur deux, ce que son propre residu a revele.
-        // ESTOMPE-1 : la photo se pose à la présence que la frise chronologique lui laisse.
-        let presence = store.presence(img.regard());
+        // ESTOMPE-1 : la photo se pose à la présence que les lentilles lui laissent, fois son
+        // opacité (fiche 216).
+        let presence = store.presence_d_une_image(img);
         let pose = poser_ou_demander(
             magasin,
             pixmap,

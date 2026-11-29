@@ -98,6 +98,7 @@ impl Bridge {
             miroir: self.doc.miroir.get(id).is_some(),
             pixels_nets: self.doc.pixels_nets.get(id).is_some(),
             gris: self.doc.gris.get(id).is_some(),
+            opacite: self.doc.opacite.get(id).copied().unwrap_or(255),
             video: self.doc.video.get(id).copied().unwrap_or_default(),
             affiche: t.and_then(|t| t.affiche.as_deref()).map(str::to_string),
             locked: f.has(Flags::LOCKED),

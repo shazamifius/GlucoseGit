@@ -218,6 +218,9 @@ impl GlucoseApp {
         // Sans toast : la boîte reprend sa taille de départ sous les yeux de celui qui
         // vient d'appuyer. Un message qui décrit ce que l'œil enregistre est du bruit — la
         // même règle que pour l'ordre d'empilement.
+        if self.annuler_l_opacite() {
+            return;
+        }
         self.cancel_resize();
     }
 

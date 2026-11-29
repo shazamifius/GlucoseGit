@@ -3059,3 +3059,126 @@ fn test_gris_215_basculer_refait_la_tuile() {
         "puis grise, par le même rendu"
     );
 }
+
+// ── Fiche 216 : l'opacité d'une image ───────────────────────────────────────────────────────
+
+/// Une photo blanche de 4 × 4 posée en 200 × 200 au centre de l'écran, vue à l'échelle `echelle`,
+/// penchée de `angle`, à l'opacité `opacite` sur 255.
+fn document_opacite(opacite: u8, angle: f64, echelle: f64) -> glucose_core::store::Store {
+    let photo = photo_d_epreuve("blanche", (4, 4), |_, _| 255);
+    let mut store = document_damier(echelle);
+    let board = store.project.active_board_id.clone();
+    store.update_image(&board, "damier", |img| {
+        img.src = Some(photo.to_string_lossy().into_owned());
+        (img.original_width, img.original_height) = (4.0, 4.0);
+        img.rotation = angle;
+        img.opacite = opacite;
+    });
+    store
+}
+
+/// **Une image à moitié opaque laisse voir ce qui est dessous, sur les deux voies** (fiche 216) —
+/// droite par les tuiles (échelle 1), penchée, à 1,3 (la passe directe), et sur la carte : au
+/// centre, la moitié du chemin entre le fond et le blanc, à deux niveaux près ; la même valeur des
+/// deux côtés. Le contrepoint : opaque, le blanc.
+#[test]
+fn test_opacite_216_une_image_a_moitie_opaque_sur_les_deux_voies() {
+    let taille = (800u32, 600u32);
+    let fond = pixel(&par_le_processeur(taille, &document_vide()), 400, 300)[0];
+    let attendu = f64::from(fond) + (255.0 - f64::from(fond)) * 128.0 / 255.0;
+    for (angle, echelle) in [(0.0, 1.0), (0.3, 1.0), (0.0, 1.3)] {
+        let opaque = par_le_processeur_au_repos(taille, &document_opacite(255, angle, echelle));
+        assert_eq!(
+            pixel(&opaque, 400, 300)[0],
+            255,
+            "opaque à {angle} rad, échelle {echelle}"
+        );
+        let store = document_opacite(128, angle, echelle);
+        let processeur = par_le_processeur_au_repos(taille, &store);
+        let p = pixel(&processeur, 400, 300)[0];
+        assert!(
+            (f64::from(p) - attendu).abs() <= 2.0,
+            "à {angle} rad, échelle {echelle}, sur le processeur : {p} pour {attendu:.1}"
+        );
+        let (renderer, dessous, dessus, confie) = les_deux_couches_decodees(taille, &store);
+        let Some((peripherique, file)) = banc_gpu::carte() else {
+            eprintln!("aucune carte utilisable : epreuve sautee");
+            continue;
+        };
+        let carte = banc_gpu::composer_les_cinq_temps(
+            (&peripherique, &file),
+            taille,
+            &confie,
+            (&dessous, &dessus),
+            &|cle| confie.pixels(&renderer, cle),
+        )
+        .expect("la composition en cinq temps");
+        let c = pixel(&carte, 400, 300)[0];
+        assert!(
+            c.abs_diff(p) <= 2,
+            "à {angle} rad, échelle {echelle} : la carte {c}, le processeur {p}"
+        );
+    }
+}
+
+/// **Changer l'opacité refait la tuile** (fiche 216) : l'aspect d'une photo, qui nomme sa tuile,
+/// porte sa présence, son opacité comprise.
+#[test]
+fn test_opacite_216_changer_refait_la_tuile() {
+    let taille = (800u32, 600u32);
+    let mut store = document_opacite(255, 0.0, 1.0);
+    let mut renderer = Renderer::new();
+    renderer.sync_spatial_index(&store);
+    let mut ui = UiState::new();
+    let guides = glucose_core::smart_align::SnapGuides::default();
+    let mut rendre = |store: &glucose_core::store::Store| {
+        let mut pixmap = Pixmap::new(taille.0, taille.1).expect("un pixmap");
+        renderer.render(
+            &mut pixmap.as_mut(),
+            store,
+            &mut ui,
+            SceneOverlay::sans_rien(&guides),
+            Pointer { x: 0.0, y: 0.0 },
+            Regard::immobile(),
+        );
+        renderer.magasin.attendre_le_chantier();
+        pixmap
+    };
+    let _ = rendre(&store);
+    assert_eq!(pixel(&rendre(&store), 400, 300)[0], 255, "opaque");
+    let board = store.project.active_board_id.clone();
+    store.update_image(&board, "damier", |img| img.opacite = 128);
+    assert!(
+        pixel(&rendre(&store), 400, 300)[0] < 250,
+        "puis à moitié, par le même rendu"
+    );
+}
+
+/// **Une image transparente ne cache pas ce qui est dessous** (fiche 216) : posée exactement sur
+/// une photo grise, la blanche à moitié opaque laisse le gris à mi-chemin — l'occlusion du
+/// processeur, qui saute ce qu'une image opaque recouvre, ne la croit pas opaque.
+#[test]
+fn test_opacite_216_une_image_transparente_ne_cache_pas_ce_qui_est_dessous() {
+    let taille = (800u32, 600u32);
+    let grise = photo_d_epreuve("grise", (4, 4), |_, _| 100);
+    let attendu = 100.0 + 155.0 * 128.0 / 255.0;
+    for echelle in [1.0, 1.3] {
+        let mut store = document_opacite(128, 0.0, echelle);
+        let board = store.project.active_board_id.clone();
+        let mut dessous =
+            glucose_core::types::BoardImage::new("dessous", 400.0, 300.0, 200.0, 200.0);
+        dessous.src = Some(grise.to_string_lossy().into_owned());
+        (dessous.original_width, dessous.original_height) = (4.0, 4.0);
+        store.add_image(&board, dessous);
+        store.clear_selection();
+        // La grise sous la blanche : la blanche, posée la première, passe au-dessus.
+        if let Some(b) = store.active_board_mut() {
+            b.images.rotate_right(1);
+        }
+        let p = pixel(&par_le_processeur_au_repos(taille, &store), 400, 300)[0];
+        assert!(
+            (f64::from(p) - attendu).abs() <= 2.0,
+            "à l'échelle {echelle} : {p} pour {attendu:.1}"
+        );
+    }
+}

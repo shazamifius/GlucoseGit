@@ -24,6 +24,7 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
         miroir,
         pixels_nets,
         gris,
+        opacite,
         locked,
         tags,
         slot_id,
@@ -84,6 +85,10 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
     });
     // Fiche 215, schéma v14 : les niveaux de gris.
     w.depuis(crate::persist::GRIS_DEPUIS, *gris, |w| w.flag(*gris));
+    // Fiche 216, schéma v15 : l'opacité, sur 255.
+    w.depuis(crate::persist::OPACITE_DEPUIS, *opacite < 255, |w| {
+        w.u8(*opacite)
+    });
 }
 
 /// **Lit une image du schema `version`.**
@@ -106,6 +111,10 @@ pub fn read_image(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
     }
     image.pixels_nets = version >= crate::persist::PIXELS_NETS_DEPUIS && r.flag()?;
     image.gris = version >= crate::persist::GRIS_DEPUIS && r.flag()?;
+    if version >= crate::persist::OPACITE_DEPUIS {
+        // Un fichier trafiqué ne fait pas disparaître une image : la loi du modèle s'applique.
+        image.opacite = r.u8()?.max(BoardImage::OPACITE_MINIMALE);
+    }
     Ok(image)
 }
 
@@ -121,10 +130,11 @@ fn read_image_v5(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
         width: r.f64()?,
         height: r.f64()?,
         rotation: r.f64()?,
-        // Lu à la fin de la notice (schéma v6), posé ici après coup.
+        // Lus à la fin de la notice (schémas v6, v13 à v15), posés ici après coup.
         miroir: false,
         pixels_nets: false,
         gris: false,
+        opacite: 255,
         locked: r.flag()?,
         tags: r.seq(|rr| rr.text())?,
         slot_id: r.opt_text()?,

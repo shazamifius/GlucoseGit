@@ -99,7 +99,10 @@ use manifest::{AssetEntry, Manifest};
 ///
 /// **Passée à 14 le 29/11/2026** : une image dit si elle se montre en niveaux de gris (fiche
 /// 215) — 14 pour le seul document qui en a une.
-pub const DOCUMENT_VERSION: u16 = 14;
+///
+/// **Passée à 15 le 29/11/2026** : une image dit son opacité (fiche 216) — 15 pour le seul
+/// document qui en a une moins qu'opaque.
+pub const DOCUMENT_VERSION: u16 = 15;
 
 /// Le schéma depuis lequel une image porte son recadrage (RECADRAGE-1).
 ///
@@ -131,6 +134,8 @@ pub const CHAMPS_DEPUIS: u16 = 12;
 pub const PIXELS_NETS_DEPUIS: u16 = 13;
 /// Le schéma depuis lequel une image dit si elle se montre en niveaux de gris (fiche 215).
 pub const GRIS_DEPUIS: u16 = 14;
+/// Le schéma depuis lequel une image dit son opacité (fiche 216).
+pub const OPACITE_DEPUIS: u16 = 15;
 /// **Le plus ancien schéma qu'on écrit encore** : celui de la beta.6. Chaque champ venu après ne
 /// le fait dépasser qu'à un document qui s'en sert — un Glucose plus ancien ne refuse que ce
 /// qu'il ne saurait pas dire.

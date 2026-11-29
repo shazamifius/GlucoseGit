@@ -73,6 +73,8 @@ fn images() -> Vec<BoardImage> {
     linked.pixels_nets = true;
     // En niveaux de gris (fiche 215, schéma v14).
     linked.gris = true;
+    // À moitié transparente (fiche 216, schéma v15).
+    linked.opacite = 128;
 
     vec![embedded, linked]
 }

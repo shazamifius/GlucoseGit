@@ -181,6 +181,9 @@ pub struct Doc {
     pub pixels_nets: Sparse<()>,
     /// **Une image en niveaux de gris** (fiche 215) : éparse comme le miroir.
     pub gris: Sparse<()>,
+    /// **L'opacité d'une image moins qu'opaque**, sur 255 (fiche 216) : éparse, une image opaque
+    /// n'a pas de ligne ici.
+    pub opacite: Sparse<u8>,
     /// **Un texte libre** (TEXT-FIT-3, fiche 197) : sa largeur suit son texte. Éparse, comme le
     /// miroir — et `AUTO_WIDTH` dit déjà autre chose (une largeur que le document ne donne pas).
     pub libre: Sparse<()>,
@@ -300,7 +303,7 @@ impl Doc {
     /// vérification (DOC-1) lisent tous deux. `Doc` y est déstructuré champ par champ : une
     /// table ajoutée et oubliée ici ne compile pas. Écrite deux fois à la main, la liste avait
     /// perdu `crop` des deux côtés (RECADRAGE-1), et personne ne l'avait vu.
-    pub fn tables(&self) -> [(&'static str, &dyn super::sparse::Eparse); 28] {
+    pub fn tables(&self) -> [(&'static str, &dyn super::sparse::Eparse); 29] {
         let Doc {
             nodes: _,
             text: _,
@@ -324,6 +327,7 @@ impl Doc {
             miroir,
             pixels_nets,
             gris,
+            opacite,
             libre,
             video,
             folder,
@@ -354,6 +358,7 @@ impl Doc {
             ("miroir", miroir),
             ("pixels_nets", pixels_nets),
             ("gris", gris),
+            ("opacite", opacite),
             ("libre", libre),
             ("video", video),
             ("folder", folder),

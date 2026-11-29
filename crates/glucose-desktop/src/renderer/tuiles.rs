@@ -265,7 +265,7 @@ pub fn ce_que_porte(store: &Store, adresse: Adresse, rangs: &[u32]) -> Empreinte
                 boite.width * echelle,
                 boite.height * echelle,
             ),
-            aspect: aspect_de(img, store.presence(img.regard())),
+            aspect: aspect_de(img, store.presence_d_une_image(img)),
         });
     }
     empreinte

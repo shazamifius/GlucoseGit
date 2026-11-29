@@ -278,6 +278,23 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
             "{nom} : ({r}, {g}, {b}) pour le gris {attendu}"
         );
     }
+    // À moitié opaque (fiche 216) : l'export garde son opacité, le canevas et l'oracle d'accord.
+    app.store.update_image(&board, "rouge", |i| {
+        i.gris = false;
+        i.opacite = 128;
+    });
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
+    assert!(svg.contains(r#" opacity="0.50"#), "son opacité dite");
+    let (canevas, lu) = les_deux_images(&app);
+    let centre = |p: &Pixmap| p.pixel(p.width() / 2, p.height() / 2).expect("le centre");
+    let (c, l) = (centre(&canevas), centre(&lu));
+    assert!(
+        // Le rouge 220 opaque, à moitié sur le fond sombre : bien moins.
+        c.red() < 150 && c.red().abs_diff(l.red()) <= 2 && c.green().abs_diff(l.green()) <= 2,
+        "le canevas {c:?}, l'oracle {l:?}"
+    );
 }
 
 /// **Le texte ne demande aucune police au lecteur** (fiche 70 § 1) : aucun `<text>`, chaque

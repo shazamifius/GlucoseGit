@@ -78,6 +78,10 @@ pub struct BoardImage {
     /// `Alt+G`) : chaque pixel prend le gris de sa clarté ([`crate::couleur::gris`]) — pour juger
     /// des valeurs. Rien ne change dans ses octets.
     pub gris: bool,
+    /// **Son opacité, sur 255** (fiche 216 ; l'« opacité d'une image » de PureRef) : 255 opaque,
+    /// jamais moins que ce que l'estompe garantit ([`Self::OPACITE_MINIMALE`]). Une matière de
+    /// l'image, pas une lentille : elle se multiplie à sa présence ([`Self::presence_sous`]).
+    pub opacite: u8,
     pub locked: bool,
     pub tags: Vec<String>,
     pub slot_id: Option<String>,
@@ -139,6 +143,7 @@ impl BoardImage {
             miroir: false,
             pixels_nets: false,
             gris: false,
+            opacite: 255,
             locked: false,
             tags: Vec::new(),
             slot_id: None,
@@ -216,6 +221,7 @@ impl BoardImage {
                 self.miroir = false;
             }
             Remise::Cadre => self.recadrer(Recadrage::ENTIER),
+            Remise::Opacite => self.opacite = 255,
         }
     }
 
@@ -228,6 +234,7 @@ impl BoardImage {
                     && self.taille_d_origine() == (self.width, self.height)
             }
             Remise::Cadre => self.crop.est_entier(),
+            Remise::Opacite => self.opacite == 255,
         }
     }
 
@@ -288,11 +295,41 @@ impl BoardImage {
     }
 }
 
-/// **Ce qu'on remet à son origine** (fiche 213) : sa taille et son angle, ou son cadre.
+impl BoardImage {
+    /// **L'opacité la plus basse qu'une image puisse prendre** : celle de l'estompe
+    /// ([`crate::timeline::ESTOMPE`]) — *rien ne se cache* (VISION § 2) ; une image qu'on rend
+    /// transparente reste là, comme ce qu'une lentille écarte.
+    pub const OPACITE_MINIMALE: u8 = (crate::timeline::ESTOMPE * 255.0 + 0.5) as u8;
+
+    /// **Son opacité de `0..=1`.**
+    pub fn opacite(&self) -> f32 {
+        f32::from(self.opacite) / 255.0
+    }
+
+    /// **L'opacité `opacite` (de `0..=1`), ramenée à ce qu'une image peut prendre** : sur 255, au
+    /// plus proche, jamais sous [`Self::OPACITE_MINIMALE`].
+    pub fn opacite_permise(opacite: f64) -> u8 {
+        (opacite.clamp(0.0, 1.0) * 255.0)
+            .round()
+            .max(f64::from(Self::OPACITE_MINIMALE)) as u8
+    }
+
+    /// **Sa présence à l'écran sous la présence `lentilles`** que les lentilles lui laissent : leur
+    /// produit — une image à moitié opaque, que la frise écarte, est à moitié de ce qu'elle
+    /// écarte —, jamais sous l'estompe.
+    pub fn presence_sous(&self, lentilles: f32) -> f32 {
+        (lentilles * self.opacite()).max(crate::timeline::ESTOMPE)
+    }
+}
+
+/// **Ce qu'on remet à son origine** (fiches 213, 216) : sa taille et son angle, son cadre, son
+/// opacité.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Remise {
     TailleEtAngle,
     Cadre,
+    /// Opaque (fiche 216).
+    Opacite,
 }
 
 /// Le sens d'un retournement, **vu à l'écran** : de gauche à droite, ou de haut en bas.

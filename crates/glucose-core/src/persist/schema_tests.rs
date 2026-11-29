@@ -289,3 +289,28 @@ fn gris_215_seule_une_image_grise_fait_monter_au_schema_14() {
     p.boards[0].images[0].gris = true;
     assert_eq!(schema(&p), GRIS_DEPUIS, "en gris");
 }
+
+/// **Une image moins qu'opaque** (fiche 216) fait monter au schéma 15 ; opaque, comme à la
+/// naissance, rien ne change pour la beta.6 ; son opacité revient telle quelle. Un fichier qui dit
+/// moins que l'opacité minimale la relit à ce minimum : rien ne disparaît.
+#[test]
+fn opacite_216_seule_une_image_transparente_fait_monter_au_schema_15() {
+    let mut p = Project::new("schéma");
+    p.boards[0]
+        .images
+        .push(BoardImage::new("i", 0.0, 0.0, 16.0, 16.0));
+    let schema = |p: &Project| {
+        let relu = decode(&encode(p, &AssetStore::new(), 0)).expect("relu");
+        assert_eq!(&relu.project, p, "relu tel quel");
+        relu.manifest.document_version
+    };
+    assert_eq!(schema(&p), SCHEMA_ECRIT_AU_MOINS);
+    p.boards[0].images[0].opacite = 128;
+    assert_eq!(schema(&p), OPACITE_DEPUIS, "à moitié transparente");
+    p.boards[0].images[0].opacite = 0;
+    let relu = decode(&encode(&p, &AssetStore::new(), 0)).expect("relu");
+    assert_eq!(
+        relu.project.boards[0].images[0].opacite,
+        BoardImage::OPACITE_MINIMALE
+    );
+}

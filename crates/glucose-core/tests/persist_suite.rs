@@ -133,12 +133,14 @@ fn d_avant_le_numero(p: Project) -> Project {
 }
 
 /// **La fixture ramenée à ce qu'un schéma d'avant le 12 pouvait dire** (fiche 209) : aucun
-/// champ sous les cases — ni image en pixels nets ou en gris, venues au 13 et au 14 (fiches 214, 215).
+/// champ sous les cases — ni image en pixels nets, en gris ou moins qu'opaque, venues au 13, au 14
+/// et au 15 (fiches 214 à 216).
 fn d_avant_les_champs(mut p: Project) -> Project {
     for board in &mut p.boards {
         for img in &mut board.images {
             img.pixels_nets = false;
             img.gris = false;
+            img.opacite = 255;
         }
         for s in &mut board.storyboards {
             for champ in &mut s.champs {
@@ -413,8 +415,9 @@ fn test_round_trip_of_a_rich_project_is_the_identity() {
     assert_eq!(reloaded.manifest.saved_at, SAVED_AT);
     // Au plus petit schéma qui le dit : aucune de ses vidéos n'a de choix (VIDEO-2), mais ses
     // planches sont sombres (fiche 205), ses numéros dans le coin (fiche 206) et deux champs
-    // sous ses cases (fiche 209), une image en pixels nets (fiche 214) et en gris (fiche 215).
-    assert_eq!(reloaded.manifest.document_version, persist::GRIS_DEPUIS);
+    // sous ses cases (fiche 209), une image en pixels nets (fiche 214), en gris (fiche 215) et
+    // à moitié transparente (fiche 216).
+    assert_eq!(reloaded.manifest.document_version, persist::OPACITE_DEPUIS);
 }
 
 #[test]

@@ -27,6 +27,9 @@ impl GlucoseApp {
             CursorIcon::Grab
         } else if let Some(session) = &self.resize_session {
             cursor_for(session.handle)
+        } else if self.glisser.opacite.is_some() {
+            // Une réglette qui se tire de gauche à droite (fiche 216).
+            CursorIcon::EwResize
         } else if self.is_dragging_item {
             CursorIcon::Move
         } else if let Some(handle) = self.hovered_handle() {
