@@ -123,6 +123,8 @@ pub enum Suite {
     Ajouter(Vec<std::path::PathBuf>),
     /// Exporter sans sélecteur : le format, puis la feuille de partage (PARTAGE-2).
     Exporter,
+    /// **L'image à 100 %, ou aux originaux** (fiche 207) : puis elle s'écrit là.
+    ExporterEnImage(std::path::PathBuf),
     /// **Une flèche relie déjà ces deux nœuds** (fiche 149 § 2) : tracer la seconde, ou choisir
     /// l'ancienne.
     FlecheEnDouble {

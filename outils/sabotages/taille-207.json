@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "207 — le recadrage ne compte pas",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "self.original_width * self.crop.largeur_visible() / self.width",
+  "apres": "self.original_width / self.width",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ },
+ {
+  "nom": "207 — une photo agrandie fait descendre sous 100 %",
+  "fichier": "crates/glucose-desktop/src/persist/export/png/taille.rs",
+  "avant": "scene.store.la_photo_la_plus_serree().max(ECHELLE)",
+  "apres": "scene.store.la_photo_la_plus_serree()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ },
+ {
+  "nom": "207 — la question se pose même pour rien",
+  "fichier": "crates/glucose-desktop/src/persist/export/png/taille.rs",
+  "avant": "(taille != (scene.largeur, scene.hauteur)).then_some(taille)",
+  "apres": "Some(taille)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "export::png"
+  ]
+ },
+ {
+  "nom": "207 — la taille ne se demande jamais",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "Some(originaux) => self.demander_la_taille(chemin, &scene, originaux),",
+  "apres": "Some(_) => self.lancer_l_image(scene, chemin),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ },
+ {
+  "nom": "207 — la question dit mal la taille aux originaux",
+  "fichier": "crates/glucose-desktop/src/persist/export/png/taille.rs",
+  "avant": "(Reponse::Choix(ORIGINAUX), en_pixels(originaux)),",
+  "apres": "(Reponse::Choix(ORIGINAUX), en_pixels(cent)),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ },
+ {
+  "nom": "207 — la réponse n'est pas suivie",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "Suite::ExporterEnImage(chemin) => self.exporter_a_la_taille(chemin, reponse),",
+  "apres": "Suite::ExporterEnImage(_) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ },
+ {
+  "nom": "207 — aux originaux exporte à 100 %",
+  "fichier": "crates/glucose-desktop/src/persist/export/png/taille.rs",
+  "avant": "let echelle = echelle_des_originaux(&scene);",
+  "apres": "let echelle = ECHELLE;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ },
+ {
+  "nom": "207 — l'échelle ne change pas la scène",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "Self::cadrer(self.store, self.region, echelle)",
+  "apres": "Self::cadrer(self.store, self.region, ECHELLE)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "taille_207"
+  ]
+ }
+]

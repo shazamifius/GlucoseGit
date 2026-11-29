@@ -214,6 +214,18 @@ impl Store {
         copie
     }
 
+    /// **La photo la plus serrée du tableau actif** : le plus de pixels de son original qu'une
+    /// photo y montre par unité ([`crate::types::BoardImage::pixels_par_unite`]) ; zéro sans
+    /// photo. L'export « aux originaux » s'en sert (fiche 207).
+    pub fn la_photo_la_plus_serree(&self) -> f64 {
+        self.active_board().map_or(0.0, |b| {
+            b.images
+                .iter()
+                .map(crate::types::BoardImage::pixels_par_unite)
+                .fold(0.0, f64::max)
+        })
+    }
+
     /// Le tableau actif porte-t-il au moins une annotation ?
     pub fn a_des_annotations(&self) -> bool {
         self.active_board()

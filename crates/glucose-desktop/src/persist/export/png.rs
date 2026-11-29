@@ -10,7 +10,8 @@
 //! # À quelle taille
 //!
 //! **À 100 %** : une unité du canevas, un pixel — la composition telle qu'on la voit au zoom
-//! 100 %, comme PureRef, où 100 % est la taille réelle des images. Une image se pose à sa taille
+//! 100 %, comme PureRef, où 100 % est la taille réelle des images. **Ou aux originaux**, au
+//! choix, quand une photo y est montrée plus petite que ses pixels ([`taille`], fiche 207). Une image se pose à sa taille
 //! réelle jusqu'à six cents unités (`taille_posee`) : jusque-là, elle sort pixel pour pixel.
 //! Glucose Tauri rendait deux fois plus grand, plafonné à 8 000 pixels de côté et à 40 millions
 //! de pixels — trois nombres réglés à l'œil. Ici, aucun plafond : la taille est celle du
@@ -42,6 +43,7 @@ use crate::renderer::atelier::Partage;
 use crate::renderer::Renderer;
 use crate::theme::Theme;
 use crate::ui::UiState;
+use glucose_core::geometry::Rect;
 use glucose_core::store::Store;
 use glucose_core::types::Viewport;
 use std::io::Write;
@@ -58,10 +60,12 @@ pub struct Scene {
     pub(super) vue: Viewport,
     pub largeur: u32,
     pub hauteur: u32,
+    /// Ce qu'elle cadre, en unités du canevas : la même région à toute échelle (fiche 207).
+    region: Rect,
 }
 
-/// **Ce qu'on exporte** : la sélection si elle existe, sinon tout le tableau ; `None` pour un
-/// tableau vide.
+/// **Ce qu'on exporte** : la sélection si elle existe, sinon tout le tableau, **à 100 %** ;
+/// `None` pour un tableau vide.
 pub fn preparer(store: &Store) -> Option<Scene> {
     let tableau = store.project.active_board_id.clone();
     let choisi = store.selection_bounds(&tableau);
@@ -69,23 +73,56 @@ pub fn preparer(store: &Store) -> Option<Scene> {
         Some(r) => r,
         None => store.content_bounds(&tableau)?,
     };
-    let scene = store.copie_a_exporter(choisi.is_some());
-    let marge = if scene.a_des_annotations() {
-        crate::renderer::export::debord(ECHELLE)
+    Some(Scene::cadrer(
+        store.copie_a_exporter(choisi.is_some()),
+        region,
+        ECHELLE,
+    ))
+}
+
+impl Scene {
+    /// La scène de ce document, qui cadre cette région à cette échelle.
+    fn cadrer(store: Store, region: Rect, echelle: f64) -> Self {
+        let (largeur, hauteur) = cotes(&store, region, echelle);
+        let marge = marge(&store, echelle);
+        Scene {
+            store,
+            vue: Viewport {
+                scale: echelle,
+                x: marge - region.left * echelle,
+                y: marge - region.top * echelle,
+            },
+            largeur,
+            hauteur,
+            region,
+        }
+    }
+
+    /// **La même scène à une autre échelle** : la même région, plus ou moins de pixels.
+    pub fn a_l_echelle(self, echelle: f64) -> Self {
+        Self::cadrer(self.store, self.region, echelle)
+    }
+
+    /// La taille de son image à cette échelle, sans la dessiner.
+    pub fn taille_a(&self, echelle: f64) -> (u32, u32) {
+        cotes(&self.store, self.region, echelle)
+    }
+}
+
+/// La marge autour du contenu : ce qu'une annotation peint au-delà de sa boîte, à cette échelle.
+fn marge(store: &Store, echelle: f64) -> f64 {
+    if store.a_des_annotations() {
+        crate::renderer::export::debord(echelle)
     } else {
         0.0
-    };
-    let cote = |l: f64| (l * ECHELLE + 2.0 * marge).ceil().max(1.0) as u32;
-    Some(Scene {
-        store: scene,
-        vue: Viewport {
-            scale: ECHELLE,
-            x: marge - region.left * ECHELLE,
-            y: marge - region.top * ECHELLE,
-        },
-        largeur: cote(region.width),
-        hauteur: cote(region.height),
-    })
+    }
+}
+
+/// Les côtés de l'image de cette région, marges comprises.
+fn cotes(store: &Store, region: Rect, echelle: f64) -> (u32, u32) {
+    let marge = marge(store, echelle);
+    let cote = |l: f64| (l * echelle + 2.0 * marge).ceil().max(1.0) as u32;
+    (cote(region.width), cote(region.height))
 }
 
 /// Ce que le moteur de l'export emprunte à celui de l'écran : le thème, et de quoi lire les
@@ -184,6 +221,7 @@ fn ecrire(
         vue,
         largeur,
         hauteur,
+        ..
     } = scene;
     let mut moteur = moteur(peintre);
     let bande = (surface / u64::from(largeur)).clamp(1, u64::from(hauteur)) as u32;
@@ -248,16 +286,34 @@ fn en_rvb(pixmap: &tiny_skia::Pixmap) -> Vec<u8> {
 }
 
 impl GlucoseApp {
-    /// **Exporte en image** la sélection, ou le tableau, à `chemin` — sur un fil à soi ; la
-    /// boucle relève où il en est ([`Self::suivre_l_export`]).
+    /// **Exporte en image** la sélection, ou le tableau, à `chemin` : à 100 % — ou, si une
+    /// photo y est montrée plus petite que ses pixels, à la taille qu'on choisit ([`taille`]).
     pub fn exporter_en_image(&mut self, chemin: PathBuf) {
-        if self.un_export_attend() {
-            return;
-        }
-        let Some(scene) = preparer(&self.store) else {
-            self.ui.show_toast("Rien à exporter : ce tableau est vide");
+        let Some(scene) = self.scene_a_exporter() else {
             return;
         };
+        match taille::aux_originaux(&scene) {
+            Some(originaux) => self.demander_la_taille(chemin, &scene, originaux),
+            None => self.lancer_l_image(scene, chemin),
+        }
+    }
+
+    /// **Ce qu'on exporte en image, à 100 %** — ou rien, et pourquoi : un export déjà en cours, ou
+    /// un tableau vide.
+    pub(crate) fn scene_a_exporter(&mut self) -> Option<Scene> {
+        if self.un_export_attend() {
+            return None;
+        }
+        let scene = preparer(&self.store);
+        if scene.is_none() {
+            self.ui.show_toast("Rien à exporter : ce tableau est vide");
+        }
+        scene
+    }
+
+    /// **Dessine cette scène** dans `chemin`, sur un fil à soi ; la boucle relève où il en est
+    /// ([`Self::suivre_l_export`]).
+    pub(crate) fn lancer_l_image(&mut self, scene: Scene, chemin: PathBuf) {
         let resume = format!("{} × {} pixels", scene.largeur, scene.hauteur);
         let total = scene.hauteur;
         let (peintre, surface) = (self.peintre_de_l_export(), self.surface_d_une_bande());
@@ -351,6 +407,8 @@ impl GlucoseApp {
         self.ui.show_toast(format!("Export : {pourcent} %"));
     }
 }
+
+pub mod taille;
 
 #[cfg(test)]
 mod tests;

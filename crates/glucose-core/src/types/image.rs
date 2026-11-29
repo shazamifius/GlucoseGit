@@ -95,6 +95,18 @@ pub struct BoardImage {
 }
 
 impl BoardImage {
+    /// **Combien de pixels de son original elle montre par unité du canevas** (fiche 207) —
+    /// recadrage compris : seule sa fenêtre visible s'étale sur sa boîte. Le plus serré des deux
+    /// axes ; zéro pour une photo sans boîte ou dont on ne connaît pas l'original.
+    pub fn pixels_par_unite(&self) -> f64 {
+        if self.width <= 0.0 || self.height <= 0.0 {
+            return 0.0;
+        }
+        let largeur = self.original_width * self.crop.largeur_visible() / self.width;
+        let hauteur = self.original_height * self.crop.hauteur_visible() / self.height;
+        largeur.max(hauteur)
+    }
+
     pub fn new(id: impl Into<String>, x: f64, y: f64, width: f64, height: f64) -> Self {
         Self {
             id: id.into(),

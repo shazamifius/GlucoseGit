@@ -1,7 +1,7 @@
 //! **Les questions que Glucose dessine, au bureau, hors écran** (POPUP-1, fiche 58) : la
 //! fenêtre de son portable — 1 920 × 1 200 pixels, interface à 150 % —, et chaque question qui
 //! passait par une boîte du système : le travail non enregistré, le journal technique, la mise
-//! à jour. Écrit en PNG pour être montré avant qu'il essaie.
+//! à jour ; et la taille de l'image exportée (fiche 207). Écrit en PNG pour être montré avant qu'il essaie.
 //!
 //! ```text
 //! cargo run --release -p glucose-desktop --example apercu_questions -- <dossier>
@@ -10,6 +10,7 @@
 use glucose_core::store::Store;
 use glucose_core::types::BoardImage;
 use glucose_desktop::bench;
+use glucose_desktop::persist::export::png::taille;
 use glucose_desktop::ui::question::{Question, Reponse, Suite};
 
 const ECRAN: (u32, u32) = (1920, 1200);
@@ -36,6 +37,8 @@ fn main() {
         ("travail-tab", travail(), 1),
         ("journal", journal(), 0),
         ("mise-a-jour", mise_a_jour(), 0),
+        // La taille de l'image exportée, quand une photo y est réduite (fiche 207).
+        ("taille", taille::question((1192, 843), (4768, 3372)), 0),
     ];
     for (nom, mut question, focus) in questions {
         question.focus = focus;

@@ -269,3 +269,95 @@ fn test_export_png_1_le_nom_dit_l_image() {
         (PathBuf::from("planche.png"), Format::Png)
     );
 }
+
+/// Un damier d'un pixel, `cote` × `cote`, écrit dans le dossier et posé en 100 × 100 à l'origine :
+/// à 100 %, il en perd ; aux originaux, il sort tel quel.
+fn poser_un_damier(app: &mut GlucoseApp, dossier: &Dossier, cote: u32) {
+    let fichier = dossier.join("damier.png");
+    image::RgbaImage::from_fn(cote, cote, |x, y| {
+        let v = if (x + y) % 2 == 0 { 0 } else { 255 };
+        image::Rgba([v, v, v, 255])
+    })
+    .save(&fichier)
+    .expect("un damier d'épreuve");
+    let board = app.store.project.active_board_id.clone();
+    let mut img = BoardImage::new("damier", 0.0, 0.0, 100.0, 100.0);
+    (img.original_width, img.original_height) = (f64::from(cote), f64::from(cote));
+    img.src = Some(fichier.to_string_lossy().into_owned());
+    app.store.add_image(&board, img);
+    app.store.clear_selection();
+}
+
+/// **À 100 %, ou aux originaux** (fiche 207) : une photo de 200 pixels montrée en 100 unités —
+/// la question se pose, dit les deux tailles ; aux originaux, le damier se relit pixel pour
+/// pixel ; à 100 %, l'image garde la taille du tableau ; « Annuler » n'écrit rien.
+#[test]
+fn taille_207_une_photo_reduite_fait_choisir_la_taille() {
+    use crate::ui::question::{Reponse, Suite};
+    let dossier = Dossier::nouveau("export-png-originaux");
+    let mut app = app();
+    poser_un_damier(&mut app, &dossier, 200);
+    let scene = preparer(&app.store).expect("un tableau");
+    assert_eq!(taille::aux_originaux(&scene), Some((200, 200)));
+
+    let exporter = |app: &mut GlucoseApp, nom: &str, reponse: Reponse| {
+        let chemin = dossier.join(nom);
+        app.exporter_vers(chemin.clone());
+        let (question, suite) = app.ui.question.clone().expect("la taille se demande");
+        assert_eq!(suite, Suite::ExporterEnImage(chemin.clone()));
+        let dit = |r| {
+            question
+                .precisions
+                .iter()
+                .find(|(p, _)| *p == r)
+                .map(|(_, p)| p.texte.clone())
+        };
+        assert_eq!(dit(Reponse::Choix(0)).as_deref(), Some("100 × 100 pixels"));
+        assert_eq!(dit(Reponse::Choix(1)).as_deref(), Some("200 × 200 pixels"));
+        app.repondre_a_la_question(Some(reponse));
+        attendre(app);
+        chemin
+    };
+    let originaux = relire(&exporter(&mut app, "originaux.png", Reponse::Choix(1)));
+    assert_eq!(originaux.dimensions(), (200, 200));
+    for (x, y) in [(0, 0), (1, 0), (57, 101), (199, 199)] {
+        let attendu = if (x + y) % 2 == 0 { 0 } else { 255 };
+        assert_eq!(
+            originaux.get_pixel(x, y).0,
+            [attendu; 3],
+            "le pixel ({x}, {y})"
+        );
+    }
+    let cent = relire(&exporter(&mut app, "cent.png", Reponse::Choix(0)));
+    assert_eq!(
+        cent.dimensions(),
+        (100, 100),
+        "à 100 %, la taille du tableau"
+    );
+    let annule = exporter(&mut app, "annule.png", Reponse::Annuler);
+    assert!(!annule.exists(), "Annuler n'écrit rien");
+}
+
+/// **L'échelle des originaux compte la fenêtre visible** d'une photo recadrée : 400 pixels dont
+/// la moitié gauche se montre en 100 unités de large, c'est deux pixels par unité, pas quatre ;
+/// une photo agrandie, elle, ne fait jamais descendre sous 100 %.
+#[test]
+fn taille_207_le_recadrage_compte() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    // Une photo plus petite que sa boîte ne fait jamais descendre sous 100 %.
+    let mut petite = BoardImage::new("petite", 200.0, 0.0, 100.0, 100.0);
+    (petite.original_width, petite.original_height) = (50.0, 50.0);
+    app.store.add_image(&board, petite);
+    app.store.clear_selection();
+    let scene = preparer(&app.store).expect("un tableau");
+    assert_eq!(taille::echelle_des_originaux(&scene), 1.0);
+    assert_eq!(taille::aux_originaux(&scene), None, "rien à choisir");
+    let mut img = BoardImage::new("coupee", 0.0, 0.0, 100.0, 200.0);
+    (img.original_width, img.original_height) = (400.0, 400.0);
+    img.crop = glucose_core::types::Recadrage::depuis_les_marges(0.0, 0.0, 0.5, 0.0);
+    app.store.add_image(&board, img);
+    app.store.clear_selection();
+    let scene = preparer(&app.store).expect("un tableau");
+    assert_eq!(taille::echelle_des_originaux(&scene), 2.0);
+}
