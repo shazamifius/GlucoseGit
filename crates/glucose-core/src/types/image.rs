@@ -168,6 +168,15 @@ impl BoardImage {
         src.into_iter().chain(self.affiche.as_deref())
     }
 
+    /// **Son nom** (fiche 225) : le nom du fichier d'où elle vient, le dernier morceau de son
+    /// chemin ou de son adresse. Une clé qui n'est pas un chemin — une image collée
+    /// (`collee:…`), détourée (`detouree:…`) — n'en a pas : elle n'est venue d'aucun fichier.
+    pub fn nom(&self) -> Option<&str> {
+        let src = self.src.as_deref()?;
+        let (_, nom) = src.rsplit_once(['/', '\\'])?;
+        Some(nom).filter(|n| !n.is_empty())
+    }
+
     /// La boîte de l'image. Une image est ancrée par son **centre** (`x`, `y`) — c'est la
     /// convention du modèle, et ce calcul est le seul endroit qui doit la connaître.
     pub fn rect(&self) -> Rect {

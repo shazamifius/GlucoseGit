@@ -6,7 +6,9 @@
 use crate::types::BoardImage;
 
 pub mod colonnes;
+mod ordre;
 mod zones;
+use ordre::trier;
 pub use zones::ranger_dans_les_zones;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -29,8 +31,10 @@ pub enum OrganizeSort {
     SizeAsc,
     RatioLandscape,
     RatioPortrait,
+    /// Par le nom du fichier de chaque image ([`BoardImage::nom`]), comme un explorateur.
     NameAsc,
-    DateRecent,
+    /// Dans l'ordre où elles sont arrivées sur le tableau, la plus ancienne d'abord.
+    Ajout,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -104,27 +108,6 @@ fn reposer_sur_place(avant: Option<(f64, f64)>, resultats: &mut [LayoutRect]) {
 /// calculee cinq fois que la fiche 05 interdit.
 fn ratio(img: &BoardImage) -> f64 {
     (img.original_width / img.original_height.max(1.0)).max(0.1)
-}
-
-/// Les images dans l'ordre demande. Un tri que le noyau ne sait pas faire laisse l'ordre tel
-/// quel, ce qui est exactement ce que `OrganizeSort::None` veut dire.
-fn trier(images: &[BoardImage], sort: OrganizeSort) -> Vec<BoardImage> {
-    let mut triees = images.to_vec();
-    let cle: fn(&BoardImage) -> f64 = match sort {
-        OrganizeSort::SizeDesc | OrganizeSort::SizeAsc => |i| i.width * i.height,
-        OrganizeSort::RatioPortrait | OrganizeSort::RatioLandscape => ratio,
-        _ => return triees,
-    };
-    let decroissant = matches!(sort, OrganizeSort::SizeDesc | OrganizeSort::RatioLandscape);
-    triees.sort_by(|a, b| {
-        let (x, y) = (cle(a), cle(b));
-        if decroissant {
-            y.total_cmp(&x)
-        } else {
-            x.total_cmp(&y)
-        }
-    });
-    triees
 }
 
 /// Une grille reguliere de `cols` colonnes, chaque rangee aussi haute que sa plus haute image.

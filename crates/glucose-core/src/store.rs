@@ -51,6 +51,7 @@ mod glisser;
 mod groupe;
 mod grouper;
 mod ids;
+pub(crate) use ids::numeric_suffix;
 mod images;
 mod importer;
 pub mod journal;

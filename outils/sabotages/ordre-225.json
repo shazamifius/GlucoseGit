@@ -1,0 +1,152 @@
+[
+ {
+  "nom": "ORDRE — le nom ne trie rien",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "OrganizeSort::NameAsc => triees.sort_by(par_nom),",
+  "apres": "OrganizeSort::NameAsc => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — l'ajout ne trie rien",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "OrganizeSort::Ajout => triees.sort_by(par_ajout),",
+  "apres": "OrganizeSort::Ajout => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — les noms par octets, pas comme un explorateur",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "(Some(x), Some(y)) => comparer_les_noms(x, y),",
+  "apres": "(Some(x), Some(y)) => x.cmp(y),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — les sans-nom en tête",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "        (Some(_), None) => Ordering::Less,\n        (None, Some(_)) => Ordering::Greater,\n        (None, None) => par_ajout(a, b),",
+  "apres": "        (Some(_), None) => Ordering::Greater,\n        (None, Some(_)) => Ordering::Less,\n        (None, None) => par_ajout(a, b),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — les sans-nom sans ordre d'ajout",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "(None, None) => par_ajout(a, b),",
+  "apres": "(None, None) => Ordering::Equal,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — l'ajout à l'envers",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "(Some(x), Some(y)) => x.cmp(&y),",
+  "apres": "(Some(x), Some(y)) => y.cmp(&x),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — les sans-numéro en tête",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "        (Some(_), None) => Ordering::Less,\n        (None, Some(_)) => Ordering::Greater,\n        (None, None) => Ordering::Equal,",
+  "apres": "        (Some(_), None) => Ordering::Greater,\n        (None, Some(_)) => Ordering::Less,\n        (None, None) => Ordering::Equal,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — une clé collée prise pour un nom",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "let (_, nom) = src.rsplit_once(['/', '\\\\'])?;",
+  "apres": "let nom = src.rsplit(['/', '\\\\']).next()?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "ORDRE — le tiroir ne demande pas le nom",
+  "fichier": "crates/glucose-desktop/src/dock/organize.rs",
+  "avant": "Self::Name => Some(OrganizeSort::NameAsc),",
+  "apres": "Self::Name => Some(OrganizeSort::None),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_ordonner_225"
+  ]
+ },
+ {
+  "nom": "ORDRE — le tiroir ne demande pas l'ajout",
+  "fichier": "crates/glucose-desktop/src/dock/organize.rs",
+  "avant": "Self::Added => Some(OrganizeSort::Ajout),",
+  "apres": "Self::Added => Some(OrganizeSort::None),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_ordonner_225"
+  ]
+ }
+]

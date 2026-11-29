@@ -266,3 +266,39 @@ fn test_preset_1_par_slot_preset_sans_zone_le_dit() {
     assert!(toast.message.contains("Aucune zone"), "{}", toast.message);
     assert!(!app.store.undo(), "rien à annuler");
 }
+
+/// **Fiche 225 — par le nom, par l'ordre d'ajout**, par le tiroir : quatre photos venues de
+/// fichiers, numérotées par le vrai compteur dans l'ordre où elles arrivent, posées dans le
+/// désordre. Le nom se lit comme un explorateur (« b 2 » avant « b 10 ») ; l'ajout, la plus
+/// ancienne d'abord. Chaque rangement s'annule d'un coup.
+#[test]
+fn test_ordonner_225_par_le_nom_et_par_l_ordre_d_ajout() {
+    let mut app = app();
+    let mut ids = Vec::new();
+    for (nom, x) in [("c", 0.0), ("b 10", 900.0), ("a", 300.0), ("b 2", 600.0)] {
+        let id = app.store.generate_id("img");
+        poser(&mut app, &id, &format!("/photos/{nom}.png"), x);
+        ids.push(id);
+    }
+    // L'ordre d'empilement n'est pas celui d'ajout (une image remontée au premier plan) : sans
+    // quoi « l'ordre actuel » passerait pour l'ordre d'ajout.
+    if let Some(b) = app.store.active_board_mut() {
+        b.images.reverse();
+    }
+    app.store.journal.clear();
+    let [c, b10, a, b2] = [0, 1, 2, 3].map(|k| ids[k].clone());
+    let avant = de_gauche_a_droite(&app);
+
+    app.apply_dock_layout(&en_une_rangee(SortType::Name, 4));
+    assert_eq!(
+        de_gauche_a_droite(&app),
+        [a.clone(), b2.clone(), b10.clone(), c.clone()]
+    );
+    assert!(app.store.undo(), "il y a quelque chose à annuler");
+    assert_eq!(de_gauche_a_droite(&app), avant);
+
+    app.apply_dock_layout(&en_une_rangee(SortType::Added, 4));
+    assert_eq!(de_gauche_a_droite(&app), [c, b10, a, b2]);
+    assert!(app.store.undo(), "il y a quelque chose à annuler");
+    assert_eq!(de_gauche_a_droite(&app), avant);
+}

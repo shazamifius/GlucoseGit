@@ -30,7 +30,7 @@ pub(super) fn identite_d_instant() -> String {
 /// `"img-42"` → `Some(42)`, `"mirror-folder-7"` → `Some(7)`, `"main"` → `None`.
 /// Un identifiant entièrement numérique (`"12"`) compte aussi : il entrerait en collision
 /// avec le préfixe vide.
-fn numeric_suffix(id: &str) -> Option<u64> {
+pub(crate) fn numeric_suffix(id: &str) -> Option<u64> {
     let tail = match id.rsplit_once('-') {
         Some((_, tail)) => tail,
         None => id,

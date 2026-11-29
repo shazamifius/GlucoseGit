@@ -106,12 +106,13 @@ impl TabId {
 /// Machine prenaient toute la hauteur pour quelques lignes, Domaines 430 pixels pour deux
 /// domaines — *« des bulles souvent trop grosses »*. Chacun la mesure sur sa propre mise en page.
 /// Ordonner et Pomodoro n'ont ni liste ni texte qui varie : leur hauteur est celle de leur
-/// contenu, une fois pour toutes (`test_tiroir_2_ordonner_et_pomodoro_sont_pleins`).
+/// contenu, une fois pour toutes (`test_tiroir_2_ordonner_et_pomodoro_sont_pleins`) — Ordonner a
+/// pris une rangée de tris (22 px) avec le nom et l'ordre d'ajout (fiche 225).
 fn hauteur_naturelle(dock: &DockManager, store: &Store, tab: TabId, s: f32) -> f32 {
     let largeur = tab.default_width() * s;
     // Tout tiroir a sa poignée sous son contenu (TIROIR-1) : elle s'ajoute.
     let contenu = match tab {
-        TabId::Organize => 410.0 * s,
+        TabId::Organize => 432.0 * s,
         TabId::Pomodoro => 184.0 * s,
         TabId::Storyboard => storyboard::hauteur_naturelle(&dock.storyboard, largeur, s),
         TabId::Temps => temps::hauteur_naturelle(&dock.temps, largeur, s),

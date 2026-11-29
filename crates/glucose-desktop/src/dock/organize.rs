@@ -36,11 +36,14 @@ pub enum SortType {
     RatioLand,
     LumAsc,
     LumDesc,
+    Name,
+    Added,
 }
 
 impl SortType {
-    /// Les huit tris de la référence, dans l'ordre du panneau (fiche 10 § 1.2).
-    pub const ALL: [Self; 8] = [
+    /// Les huit tris de la référence, dans l'ordre du panneau (fiche 10 § 1.2), puis le nom et
+    /// l'ordre d'ajout de PureRef (fiche 225).
+    pub const ALL: [Self; 10] = [
         Self::None,
         Self::Color,
         Self::SizeDesc,
@@ -49,6 +52,8 @@ impl SortType {
         Self::RatioLand,
         Self::LumAsc,
         Self::LumDesc,
+        Self::Name,
+        Self::Added,
     ];
 
     pub fn label(self) -> &'static str {
@@ -61,6 +66,8 @@ impl SortType {
             Self::RatioLand => "Paysage",
             Self::LumAsc => "Sombre → Clair",
             Self::LumDesc => "Clair → Sombre",
+            Self::Name => "Nom",
+            Self::Added => "Ordre d'ajout",
         }
     }
 
@@ -74,6 +81,8 @@ impl SortType {
             Self::SizeAsc => Some(OrganizeSort::SizeAsc),
             Self::RatioPort => Some(OrganizeSort::RatioPortrait),
             Self::RatioLand => Some(OrganizeSort::RatioLandscape),
+            Self::Name => Some(OrganizeSort::NameAsc),
+            Self::Added => Some(OrganizeSort::Ajout),
         }
     }
 
