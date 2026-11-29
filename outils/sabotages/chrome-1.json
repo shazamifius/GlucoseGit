@@ -213,8 +213,8 @@
  {
   "nom": "le fil ne regarde pas le chemin",
   "fichier": "crates/glucose-desktop/src/ui/breadcrumb.rs",
-  "avant": "    let cle = (chemin, largeur.to_bits(), top.to_bits(), scale.to_bits());",
-  "apres": "    let _ = chemin;\n    let cle = (Vec::new(), largeur.to_bits(), top.to_bits(), scale.to_bits());",
+  "avant": "    let cle = (\n        chemin,\n",
+  "apres": "    let _ = chemin;\n    let cle = (\n        Vec::new(),\n",
   "cmd": [
    "cargo",
    "test",

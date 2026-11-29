@@ -213,7 +213,13 @@ pub fn clic(
 /// Ce dont le dessin du rail dépend : chaque case (sa place, son état, son icône), la
 /// languette, l'échelle. Les noms n'y sont pas : la languette se pose au bord du panneau, dont
 /// la largeur change dès qu'ils paraissent ou s'en vont (le sabotage l'a montré).
-type CleDuRail = (Vec<(u32, u32, bool, crate::icons::IconType)>, Boite, u32);
+/// Le thème aussi (THEME-2, fiche 221) : ses couleurs changées le refont d'elles-mêmes.
+type CleDuRail = (
+    Vec<(u32, u32, bool, crate::icons::IconType)>,
+    Boite,
+    u32,
+    u64,
+);
 
 /// Le rail déjà dessiné, et ce qui l'a décidé.
 pub struct RailCache {
@@ -240,6 +246,7 @@ pub(super) fn tenir_le_rail(ui: &mut UiState, typo: &Typography, theme: &Theme, 
             .collect(),
         rail.languette,
         s.to_bits(),
+        theme.empreinte(),
     );
     let (ox, oy) = (0.0, rail.languette.1);
     let perime = ui.rail_cache.as_ref().is_none_or(|c| c.cle != cle);

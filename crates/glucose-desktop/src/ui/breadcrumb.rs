@@ -160,8 +160,9 @@ pub fn draw_breadcrumb(
     hauteur
 }
 
-/// Ce dont le fil dépend : le chemin, la largeur de l'écran, où il se pose, l'échelle.
-type CleDuFil = (Vec<String>, u32, u32, u32);
+/// Ce dont le fil dépend : le chemin, la largeur de l'écran, où il se pose, l'échelle, le thème
+/// (THEME-2, fiche 221).
+type CleDuFil = (Vec<String>, u32, u32, u32, u64);
 
 /// **Le fil déjà dessiné** (CHROME-1) : il ne change qu'en entrant dans un dossier ou en en
 /// sortant, et ses lettres coûtaient leur rendu à chaque image.
@@ -192,7 +193,13 @@ pub(super) fn tenir_le_fil(
     if chemin.len() < 2 {
         return;
     }
-    let cle = (chemin, largeur.to_bits(), top.to_bits(), scale.to_bits());
+    let cle = (
+        chemin,
+        largeur.to_bits(),
+        top.to_bits(),
+        scale.to_bits(),
+        theme.empreinte(),
+    );
     if cache.as_ref().is_some_and(|c| c.cle == cle) {
         return;
     }

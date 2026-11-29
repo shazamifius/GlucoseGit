@@ -280,6 +280,15 @@ fn preset_2_les_couleurs_aussitot_sur_la_carte_graphique() {
         .map(|(a, _)| a.0.as_str())
         .collect();
     assert!(autres.is_empty(), "l'ancien thème reste dans {autres:?}");
+    // La carte ne refait une texture que si sa clé change : des pixels neufs sous une clé déjà
+    // donnée, elle garderait l'ancienne (un cache vidé faisait repartir le compte qui la nomme).
+    let memes_cles: Vec<&str> = apres
+        .iter()
+        .zip(&avant)
+        .filter(|(a, b)| !a.1.is_empty() && a.1 == b.1 && a.2 != b.2)
+        .map(|(a, _)| a.0.as_str())
+        .collect();
+    assert!(memes_cles.is_empty(), "la carte garderait {memes_cles:?}");
     // THEME-2 : la carte de texte change de clé — la carte graphique la refait d'elle-même.
     let cle = |i: &[(String, String, Vec<u8>)]| {
         let carte = i.iter().find(|t| t.0.contains("carte:carte"));

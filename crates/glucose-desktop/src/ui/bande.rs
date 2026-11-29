@@ -62,6 +62,8 @@ pub struct BandeKey {
     marge: u32,
     /// Les boutons de la fenêtre (BARRE-1) : présents, et agrandie ou non.
     cadre: (bool, bool),
+    /// **Le thème** (THEME-2, fiche 221) : ses couleurs changées refont la bande d'elles-mêmes.
+    theme: u64,
 }
 
 /// **Ce que le pointeur survole dans la bande** : un bouton, un onglet — la seule chose de la
@@ -209,6 +211,7 @@ pub(super) fn tenir_la_bande(
         rail: ui.rail.actif,
         marge: ui.marge_du_haut().to_bits(),
         cadre: (ui.cadre_maison, ui.fenetre_agrandie),
+        theme: theme.empreinte(),
     };
     let hauteur = ui.header_height().ceil() as u32;
     let perime = ui

@@ -128,6 +128,9 @@ struct ClePanneau {
     /// **Le domaine regardé** (DOMAINE-1) : une lentille, que la version ne voit pas non plus —
     /// « Domaines » allume la rangée qu'on regarde.
     lentille: Option<String>,
+    /// **Le thème** (THEME-2, fiche 221) : ses couleurs changées refont le panneau d'elles-mêmes,
+    /// sans vider le cache — la génération, qui nomme la texture pour la carte, ne fait que monter.
+    theme: u64,
 }
 
 impl ClePanneau {
@@ -153,6 +156,7 @@ impl ClePanneau {
             (a.document != neuve.document, Raison::Document),
             (a.selection != neuve.selection, Raison::Selection),
             (a.lentille != neuve.lentille, Raison::Lentille),
+            (a.theme != neuve.theme, Raison::Theme),
         ]
         .into_iter()
         .filter(|(differe, _)| *differe)
@@ -171,11 +175,12 @@ pub enum Raison {
     Document,
     Selection,
     Lentille,
+    Theme,
 }
 
 impl Raison {
     /// Dans l'ordre des bits du masque.
-    pub const TOUTES: [Self; 8] = [
+    pub const TOUTES: [Self; 9] = [
         Self::PremiereFois,
         Self::Place,
         Self::Echelle,
@@ -184,6 +189,7 @@ impl Raison {
         Self::Document,
         Self::Selection,
         Self::Lentille,
+        Self::Theme,
     ];
 
     /// Ce que le rapport en dit, sans jargon.
@@ -197,6 +203,7 @@ impl Raison {
             Self::Document => "document modifie",
             Self::Selection => "selection",
             Self::Lentille => "domaine regarde",
+            Self::Theme => "couleurs du theme",
         }
     }
 
@@ -372,6 +379,7 @@ pub(super) fn tenir_a_jour(
             store.selected_annotation_ids.len(),
         ),
         lentille: store.domaine_regarde.clone(),
+        theme: theme.empreinte(),
     };
 
     let mut panneaux = cache.panneaux.borrow_mut();

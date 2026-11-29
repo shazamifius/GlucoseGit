@@ -196,9 +196,9 @@
  },
  {
   "nom": "PRESET-2 — la bande garde l'ancien thème",
-  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "self.ui.bande_cache = None;",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/ui/bande.rs",
+  "avant": "        theme: theme.empreinte(),\n",
+  "apres": "        theme: 0,\n",
   "cmd": [
    "cargo",
    "test",
@@ -211,9 +211,9 @@
  },
  {
   "nom": "PRESET-2 — le rail garde l'ancien thème",
-  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "self.ui.rail_cache = None;",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/ui/rail.rs",
+  "avant": "        s.to_bits(),\n        theme.empreinte(),\n",
+  "apres": "        s.to_bits(),\n        0,\n",
   "cmd": [
    "cargo",
    "test",
@@ -226,9 +226,9 @@
  },
  {
   "nom": "PRESET-2 — le fil d'Ariane garde l'ancien thème",
-  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "self.ui.ariane_cache = None;",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/ui/breadcrumb.rs",
+  "avant": "        scale.to_bits(),\n        theme.empreinte(),\n",
+  "apres": "        scale.to_bits(),\n        0,\n",
   "cmd": [
    "cargo",
    "test",
@@ -241,9 +241,9 @@
  },
  {
   "nom": "PRESET-2 — la minimap garde l'ancien thème",
-  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "self.ui.minimap_cache = None;",
-  "apres": "",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "        theme: theme.empreinte(),\n",
+  "apres": "        theme: 0,\n",
   "cmd": [
    "cargo",
    "test",
@@ -256,9 +256,24 @@
  },
  {
   "nom": "PRESET-2 — les tiroirs gardent l'ancien thème",
+  "fichier": "crates/glucose-desktop/src/dock/cache.rs",
+  "avant": "        theme: theme.empreinte(),\n",
+  "apres": "        theme: 0,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — un cache vidé redonne un nom déjà donné à la carte",
   "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "self.dock_cache = Default::default();",
-  "apres": "",
+  "avant": "        self.charger_le_theme();\n        self.mark_dirty();\n",
+  "apres": "        self.charger_le_theme();\n        self.ui.rail_cache = None;\n        self.mark_dirty();\n",
   "cmd": [
    "cargo",
    "test",

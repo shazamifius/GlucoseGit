@@ -66,6 +66,8 @@ struct MinimapKey {
     /// Les bornes du cadrage, en bits : deux `f64` égaux ont les mêmes bits, et c'est la seule
     /// comparaison qui ait un sens ici (on ne veut pas d'un seuil arbitraire).
     bounds: [u64; 4],
+    /// **Le thème** (THEME-2, fiche 221) : ses couleurs changées refont le fond d'elles-mêmes.
+    theme: u64,
 }
 
 /// Le mot d'accueil, posé par l'application au démarrage — pas par le constructeur.
@@ -195,6 +197,7 @@ pub(super) fn tenir_la_minimap(
             mb.max_x.to_bits(),
             mb.max_y.to_bits(),
         ],
+        theme: theme.empreinte(),
     };
     if cache.as_ref().map(|c| c.key) != Some(cle) {
         let dessins = cache.as_ref().map_or(0, |c| c.dessins) + 1;
