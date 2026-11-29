@@ -262,6 +262,19 @@ impl Theme {
             .map(|(nom, champ)| format!("{nom:<25} {}\n", hexadecimal(*champ(&mut copie))))
             .collect()
     }
+
+    /// **Ce qui le distingue de `dessous`, écrit comme une couche** (PRESET-3) : relu sur
+    /// `dessous` par [`Theme::poser`], il redonne le même thème — comme
+    /// [`crate::dock::Disposition::ecrire`].
+    pub fn ecrire_sur(&self, dessous: &Theme) -> String {
+        let sous = dessous.ecrire();
+        self.ecrire()
+            .lines()
+            .zip(sous.lines())
+            .filter(|(ligne, sienne)| ligne != sienne)
+            .map(|(ligne, _)| format!("{ligne}\n"))
+            .collect()
+    }
 }
 
 /// `#rrggbb` ou `#rrggbbaa` en couleur ; rien d'autre.

@@ -160,6 +160,8 @@ pub enum Suite {
     RetablirLesRaccourcis,
     /// **Le preset choisi** parmi ceux-là (PRESET-2, fiche 219).
     Preset(Vec<String>),
+    /// **Le nom du preset qu'on enregistre**, écrit dans le champ (PRESET-3, fiche 220).
+    EnregistrerLePreset,
     /// **Des vidéos déposées** : dans le document, ou à côté (VIDEO-2, fiche 170).
     Videos {
         board: String,

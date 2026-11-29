@@ -49,3 +49,41 @@ fn les_siens_apres_et_le_sien_remplace() {
     assert_eq!(connus[2].raccourcis, "Ctrl+L tout-cadrer\n", "le sien");
     let _ = std::fs::remove_dir_all(&ici);
 }
+
+/// **PRESET-3 — enregistrer un preset** : son dossier et ses trois couches, relus tels quels ; un
+/// nom qui ne nomme pas un dossier, ou déjà pris par un des siens, est refusé sans rien écrire.
+#[test]
+fn preset_3_enregistrer() {
+    let ici = dossier("enregistrer");
+    let neuf = Preset {
+        nom: "Neuf".into(),
+        raccourcis: "Ctrl+L        ouvrir\n".into(),
+        theme: "bg_canvas #102030\n".into(),
+        disposition: String::new(),
+    };
+    let chemin = neuf.enregistrer(&ici).expect("écrit");
+    assert_eq!(chemin, ici.join("Neuf"));
+    assert!(
+        chemin.join(crate::dock::disposition::FICHIER).exists(),
+        "même vide"
+    );
+    let relu = connus(&ici).into_iter().find(|p| p.nom == "Neuf");
+    assert_eq!(relu.as_ref(), Some(&neuf));
+    let encore = Preset {
+        theme: "bg_canvas #ffffff\n".into(),
+        ..neuf.clone()
+    };
+    assert!(encore.enregistrer(&ici).is_err(), "déjà pris");
+    let relu = connus(&ici).into_iter().find(|p| p.nom == "Neuf");
+    assert_eq!(relu, Some(neuf), "rien n'est récrit");
+    for faux in ["", " Neuf", "a/b", "a\\b", "..", ".cache", "a:b", "fin."] {
+        let p = Preset {
+            nom: faux.into(),
+            ..Preset::default()
+        };
+        assert!(p.enregistrer(&ici).is_err(), "« {faux} »");
+    }
+    let dossiers = std::fs::read_dir(&ici).expect("lu").count();
+    assert_eq!(dossiers, 1, "aucun dossier de plus");
+    let _ = std::fs::remove_dir_all(&ici);
+}

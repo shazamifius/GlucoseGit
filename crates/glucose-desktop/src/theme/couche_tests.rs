@@ -90,3 +90,20 @@ fn une_ligne_fausse_se_dit_et_le_reste_s_applique() {
     assert_eq!(theme.bg_canvas, Color::from_rgba8(255, 0, 0, 128));
     assert_eq!(theme.link, Theme::dark().link);
 }
+
+/// **PRESET-3 — un thème écrit sur un autre** ne dit que ce qui diffère, et relu sur lui redonne
+/// le même.
+#[test]
+fn preset_3_ecrire_sur_ne_dit_que_ce_qui_differe() {
+    let glucose = Theme::dark();
+    assert_eq!(glucose.ecrire_sur(&glucose), "");
+    let mut teint = Theme::dark();
+    assert!(teint
+        .poser("bg_canvas #102030\ntemps.ambre #ff8000\n")
+        .is_empty());
+    let ecrit = teint.ecrire_sur(&glucose);
+    assert_eq!(ecrit.lines().count(), 2, "{ecrit}");
+    let mut relu = Theme::dark();
+    assert!(relu.poser(&ecrit).is_empty());
+    assert_eq!(format!("{relu:?}"), format!("{teint:?}"));
+}

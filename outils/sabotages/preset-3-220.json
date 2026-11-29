@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "PRESET-3 — une liaison du dessous double celle du dessus",
+  "fichier": "crates/glucose-core/src/raccourcis/couche.rs",
+  "avant": "            if self.liaison(accord).is_none() {\n                fondue",
+  "apres": "            if true {\n                fondue",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — le thème écrit dit tout",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": ".filter(|(ligne, sienne)| ligne != sienne)",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — un des siens se récrit",
+  "fichier": "crates/glucose-desktop/src/presets.rs",
+  "avant": "        if ici.exists() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — un nom caché passe",
+  "fichier": "crates/glucose-desktop/src/presets.rs",
+  "avant": "            || nom.starts_with('.')\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — une barre dans le nom passe",
+  "fichier": "crates/glucose-desktop/src/presets.rs",
+  "avant": "            || nom.contains(interdits)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — les raccourcis du preset d'avant se perdent",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "sien.unwrap_or_default().par_dessus(&sous).ecrire()",
+  "apres": "sien.unwrap_or_default().ecrire()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — ses couleurs se perdent",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "self.theme_compose().0.ecrire_sur(&Theme::dark())",
+  "apres": "String::new()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — ses tiroirs se perdent",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "self.dock_manager.disposition().ecrire(&glucose)",
+  "apres": "String::new()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — enregistré, il n'est pas choisi",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "                self.disque.preset_choisi = preset;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — « Preset… » ne mène pas à l'enregistrer",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "        if i == noms.len() {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ },
+ {
+  "nom": "PRESET-3 — le nom garde ses blancs",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "self.preset_d_aujourd_hui(nom.trim())",
+  "apres": "self.preset_d_aujourd_hui(&nom)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_3"
+  ]
+ }
+]

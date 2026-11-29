@@ -15,7 +15,7 @@
 //! le suit d'un preset à l'autre (chez VS Code, ses réglages appartiennent au profil — plus de
 //! choses à tenir, pour un gain qu'il n'a pas demandé). `preset.txt` dit le preset choisi.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Le fichier qui nomme le preset choisi, dans le dossier de l'application.
 pub const FICHIER: &str = "preset.txt";
@@ -52,6 +52,46 @@ impl Preset {
         Self {
             nom: GLUCOSE.into(),
             ..Self::default()
+        }
+    }
+
+    /// **Écrit ce preset dans `dossier`** (PRESET-3, fiche 220) : `dossier/<nom>/` et ses trois
+    /// couches — même vides, pour qu'on voie où écrire. Un nom qui ne peut pas nommer un dossier,
+    /// sous Linux comme sous Windows, est refusé ; un des siens qui porte déjà ce nom aussi : on
+    /// ne récrit pas en silence un preset qu'il a pu écrire à la main. Rien à moitié : un fichier
+    /// qui ne s'écrit pas retire le dossier.
+    pub fn enregistrer(&self, dossier: &Path) -> Result<PathBuf, String> {
+        let nom = self.nom.as_str();
+        let interdits = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
+        if nom.trim() != nom
+            || nom.is_empty()
+            || nom.starts_with('.')
+            || nom.ends_with('.')
+            || nom.contains(interdits)
+            || nom.chars().any(char::is_control)
+        {
+            return Err(format!("« {nom} » ne peut pas nommer un dossier"));
+        }
+        let ici = dossier.join(nom);
+        if ici.exists() {
+            return Err(format!("tu as déjà un preset « {nom} »"));
+        }
+        let couches = [
+            (crate::commandes::utilisateur::FICHIER, &self.raccourcis),
+            (crate::theme::FICHIER, &self.theme),
+            (crate::dock::disposition::FICHIER, &self.disposition),
+        ];
+        let ecrit = std::fs::create_dir_all(&ici).and_then(|()| {
+            couches.iter().try_for_each(|(fichier, texte)| {
+                crate::persist::atomic::ecrire_d_un_bloc(&ici.join(fichier), texte.as_bytes())
+            })
+        });
+        match ecrit {
+            Ok(()) => Ok(ici),
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&ici);
+                Err(e.to_string())
+            }
         }
     }
 

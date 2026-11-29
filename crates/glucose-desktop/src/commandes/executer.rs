@@ -29,13 +29,14 @@ impl GlucoseApp {
     pub(super) fn faire(&mut self, commande: Commande) -> bool {
         use Commande as C;
         match commande {
-            Commande::NouveauDocument => self.nouveau_document(),
-            Commande::OuvrirUnDocument => self.choisir_un_document(),
-            Commande::Enregistrer => self.enregistrer_depuis_le_menu(),
-            Commande::EnregistrerSous => self.enregistrer_sous_depuis_le_menu(),
-            Commande::Exporter => self.export_board(),
-            Commande::ImporterDesImages => self.pick_and_import_images(),
-            Commande::DossierDuDisque => self.choisir_un_dossier_du_disque(),
+            // Les documents, puis ses couches, faits à part (le cliquet des 80 lignes).
+            C::NouveauDocument | C::OuvrirUnDocument => self.sur_les_documents(commande),
+            C::Enregistrer | C::EnregistrerSous | C::Exporter => self.sur_les_documents(commande),
+            C::ImporterDesImages | C::DossierDuDisque => self.sur_les_documents(commande),
+            C::NouvelOnglet | C::ImporterUnDocument => self.sur_les_documents(commande),
+            C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
+            C::RemettreLesTiroirs | C::ChoisirUnPreset => self.sur_ses_couches(commande),
+            C::EnregistrerUnPreset => self.sur_ses_couches(commande),
             Commande::TimeMachine => self.basculer_la_machine(),
             Commande::Frise => self.basculer_la_frise(),
             Commande::NePlusRegarder => self.store.set_domaine_regarde(None),
@@ -86,8 +87,6 @@ impl GlucoseApp {
             Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
             Commande::ExporterLesPlanches => self.exporter_les_planches(),
             Commande::Signets => self.montrer_les_signets(),
-            Commande::NouvelOnglet => self.ajouter_un_onglet(),
-            Commande::ImporterUnDocument => self.choisir_un_document_a_ajouter(),
             Commande::JournalTechnique => self.revoir_la_telemetrie(),
             Commande::VoirCeQuiPart => self.voir_ce_qui_part(),
             Commande::Relation(rang) => return self.qualifier_les_fleches(rang),
@@ -98,8 +97,6 @@ impl GlucoseApp {
             Commande::ResultatSuivant => self.resultat_voisin(1),
             Commande::ResultatPrecedent => self.resultat_voisin(-1),
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
-            C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
-            C::RemettreLesTiroirs | C::ChoisirUnPreset => self.sur_ses_couches(commande),
             Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
             Commande::Collaborer => self.montrer_collaborer(),
         }
@@ -126,12 +123,32 @@ impl GlucoseApp {
     }
 
     /// **Les gestes sur ses couches** (fiches 74, 219) : [`Self::faire`] n'envoie ici que ceux-là.
+    /// **Les documents** : naître, s'ouvrir, s'enregistrer, s'exporter, importer —
+    /// [`Self::faire`] n'envoie ici que ceux-là.
+    fn sur_les_documents(&mut self, commande: Commande) {
+        match commande {
+            Commande::NouveauDocument => self.nouveau_document(),
+            Commande::OuvrirUnDocument => self.choisir_un_document(),
+            Commande::Enregistrer => self.enregistrer_depuis_le_menu(),
+            Commande::EnregistrerSous => self.enregistrer_sous_depuis_le_menu(),
+            Commande::Exporter => self.export_board(),
+            Commande::ImporterDesImages => self.pick_and_import_images(),
+            Commande::DossierDuDisque => self.choisir_un_dossier_du_disque(),
+            Commande::NouvelOnglet => self.ajouter_un_onglet(),
+            Commande::ImporterUnDocument => self.choisir_un_document_a_ajouter(),
+            _ => {}
+        }
+    }
+
     fn sur_ses_couches(&mut self, commande: Commande) {
         match commande {
             Commande::ChangerUnRaccourci => self.ouvrir_la_palette(But::ChangerLeRaccourci),
             Commande::RetablirLesRaccourcis => self.demander_a_retablir_les_raccourcis(),
             Commande::RemettreLesTiroirs => self.remettre_les_tiroirs(),
             Commande::ChoisirUnPreset => self.demander_le_preset(),
+            Commande::EnregistrerUnPreset => {
+                self.demander_le_nom_du_preset("Mon preset".into(), None)
+            }
             _ => {}
         }
     }

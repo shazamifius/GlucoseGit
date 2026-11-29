@@ -91,6 +91,20 @@ impl Couche {
         t
     }
 
+    /// **Cette couche posée sur `dessous`, fondues en une** (PRESET-3, fiche 220) : ses liaisons
+    /// d'abord, dans son ordre, puis celles de `dessous` qu'elle ne dit pas. Une pile qui porte
+    /// `dessous` puis elle et une pile qui porte la fondue désignent les mêmes commandes, et
+    /// disent les mêmes accords dans le même ordre ([`Clavier::accords_de`]).
+    pub fn par_dessus(&self, dessous: &Couche) -> Couche {
+        let mut fondue = self.clone();
+        for (accord, commandes) in &dessous.liaisons {
+            if self.liaison(accord).is_none() {
+                fondue.liaisons.push((*accord, commandes.clone()));
+            }
+        }
+        fondue
+    }
+
     /// **Oublie ce que cette couche dit de cet accord** : les couches du dessous reparaissent.
     pub fn oublier(&mut self, accord: &Accord) {
         self.liaisons.retain(|(a, _)| a != accord);

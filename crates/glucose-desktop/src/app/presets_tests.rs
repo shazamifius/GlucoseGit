@@ -282,3 +282,101 @@ fn preset_2_les_couleurs_aussitot_sur_la_carte_graphique() {
     assert!(restees.len() < apres.len(), "rien n'a changé : {restees:?}");
     let _ = std::fs::remove_dir_all(&ici);
 }
+
+/// **PRESET-3 — le preset enregistré porte l'interface d'aujourd'hui** : choisi, sans aucune de
+/// ses couches à lui, il redonne les mêmes couleurs, les mêmes tiroirs et le même clavier que le
+/// preset d'avant et ses couches par-dessus.
+#[test]
+fn preset_3_enregistre_il_redonne_l_interface() {
+    let ici = dossier("enregistre");
+    let base = ici.join(presets::DOSSIER).join("Base");
+    std::fs::create_dir_all(&base).expect("son dossier");
+    let ecrire =
+        |chemin: std::path::PathBuf, texte: &str| std::fs::write(chemin, texte).expect("écrit");
+    ecrire(
+        base.join("raccourcis.txt"),
+        "Ctrl+L ouvrir\nCtrl+K tout-cadrer\n",
+    );
+    ecrire(base.join("theme.txt"), "bg_canvas #102030\n");
+    ecrire(
+        base.join("disposition.txt"),
+        "time-machine droite\nplugins gauche\n",
+    );
+    let siennes = ["raccourcis.txt", "theme.txt", "disposition.txt"];
+    ecrire(ici.join(presets::FICHIER), "Base\n");
+    ecrire(ici.join(siennes[0]), "Ctrl+K -\nCtrl+J ouvrir\n");
+    ecrire(
+        ici.join(siennes[1]),
+        "bg_header #ff00ff\nbg_canvas #203040\n",
+    );
+    ecrire(ici.join(siennes[2]), "plugins droite\ntimer gauche\n");
+    let mut app = GlucoseApp::new();
+    app.habiter(&ici);
+    app.enregistrer_le_preset(Reponse::Oui, Some(" Neuf ".into()));
+    let dit = app.ui.toast_message().unwrap_or_default().to_string();
+    assert!(dit.contains("« Neuf » enregistré"), "{dit}");
+    let retenu = std::fs::read_to_string(ici.join(presets::FICHIER)).expect("retenu");
+    assert_eq!(retenu.trim(), "Neuf");
+    assert_eq!(
+        app.disque.preset_choisi.nom, "Neuf",
+        "choisi dans la session"
+    );
+    for fichier in siennes {
+        std::fs::remove_file(ici.join(fichier)).expect("ses couches s'en vont");
+    }
+    let mut neuf = GlucoseApp::new();
+    neuf.habiter(&ici);
+    assert_eq!(neuf.disque.preset_choisi.nom, "Neuf");
+    assert_eq!(
+        format!("{:?}", neuf.renderer.theme),
+        format!("{:?}", app.renderer.theme),
+        "les mêmes couleurs"
+    );
+    assert_eq!(
+        neuf.dock_manager.disposition(),
+        app.dock_manager.disposition()
+    );
+    for commande in crate::commandes::Commande::toutes() {
+        let id = commande.id();
+        assert_eq!(accords(&neuf, &id), accords(&app, &id), "{id}");
+    }
+    assert_eq!(accords(&neuf, "ouvrir"), ["Ctrl+J", "Ctrl+L", "Ctrl+O"]);
+    let _ = std::fs::remove_dir_all(&ici);
+}
+
+/// **« Preset… » mène à l'enregistrer**, et la question demande un nom.
+#[test]
+fn preset_3_la_question_demande_un_nom() {
+    let ici = dossier("question");
+    let mut app = GlucoseApp::new();
+    app.habiter(&ici);
+    app.demander_le_preset();
+    let noms = presets::connus(&app.disque.presets)
+        .into_iter()
+        .map(|p| p.nom)
+        .collect::<Vec<_>>();
+    app.ui.question = None;
+    app.choisir_le_preset(&noms, Reponse::Choix(noms.len()));
+    let question = app.ui.question.as_ref().map(|q| &q.0);
+    assert_eq!(
+        question.map(|q| q.titre.as_str()),
+        Some("Enregistrer comme preset")
+    );
+    assert!(
+        question.is_some_and(|q| q.champ.is_some()),
+        "un nom à écrire"
+    );
+    app.ui.question = None;
+    app.enregistrer_le_preset(Reponse::Oui, Some("a/b".into()));
+    let question = app.ui.question.as_ref().map(|q| &q.0);
+    assert!(
+        question.is_some_and(|q| q.texte.contains("ne peut pas nommer")),
+        "la question se repose, avec la raison : {question:?}"
+    );
+    let champ = question
+        .and_then(|q| q.champ.as_ref())
+        .map(|c| c.texte.as_str());
+    assert_eq!(champ, Some("a/b"), "le nom tapé, à corriger");
+    assert!(!ici.join(presets::FICHIER).exists(), "rien de choisi");
+    let _ = std::fs::remove_dir_all(&ici);
+}

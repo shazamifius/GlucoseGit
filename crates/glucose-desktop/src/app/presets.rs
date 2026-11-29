@@ -4,8 +4,9 @@
 
 use super::GlucoseApp;
 use crate::presets::{self, Preset};
-use crate::theme::Faute;
-use crate::ui::question::{Question, Reponse, Suite};
+use crate::theme::{Faute, Theme};
+use crate::ui::question::{Champ, Question, Reponse, Suite};
+use glucose_core::raccourcis::Couche;
 
 impl GlucoseApp {
     /// **Lit le preset choisi**, avant ses couches. Aucun fichier : celui de Glucose. Un nom
@@ -65,6 +66,8 @@ impl GlucoseApp {
             .enumerate()
             .map(|(i, nom)| (nom.clone(), Reponse::Choix(i)))
             .collect();
+        let enregistrer = Reponse::Choix(noms.len());
+        choix.push(("Enregistrer celui d'aujourd'hui…".into(), enregistrer));
         choix.push(("Annuler".into(), Reponse::Annuler));
         let question = Question {
             titre: "Preset".into(),
@@ -88,6 +91,9 @@ impl GlucoseApp {
         let Reponse::Choix(i) = reponse else {
             return;
         };
+        if i == noms.len() {
+            return self.demander_le_nom_du_preset("Mon preset".into(), None);
+        }
         let Some(preset) = noms.get(i).and_then(|nom| {
             presets::connus(&self.disque.presets)
                 .into_iter()
@@ -101,10 +107,74 @@ impl GlucoseApp {
         self.charger_les_raccourcis();
         self.charger_la_disposition();
         self.dire_les_fautes_du_preset();
+        self.retenir_le_preset(message);
+        self.mark_dirty();
+    }
+
+    /// **Retient le preset choisi** dans `preset.txt`, et le dit.
+    fn retenir_le_preset(&mut self, message: String) {
         let chemin = self.disque.preset.clone();
         let texte = format!("{}\n", self.disque.preset_choisi.nom);
         self.ecrire_sa_couche(&chemin, None, &texte, message, false);
+    }
+
+    /// **« Enregistrer comme preset… »** (PRESET-3, fiche 220) : son nom, dans le champ — et, si
+    /// le précédent a été refusé, pourquoi : on le corrige sur place.
+    pub(crate) fn demander_le_nom_du_preset(&mut self, nom: String, refus: Option<String>) {
+        let refus = refus
+            .map(|r| format!("\n\nPas ce nom : {r}."))
+            .unwrap_or_default();
+        let question = Question {
+            titre: "Enregistrer comme preset".into(),
+            texte: format!(
+                "Ton interface d'aujourd'hui — {} et tes couches par-dessus : raccourcis, \
+                 couleurs, tiroirs — sous un nom, dans « {} ».{refus}",
+                self.disque.preset_choisi.nom,
+                self.disque.presets.display()
+            ),
+            champ: Some(Champ {
+                selection: glucose_core::text::Selection::all(&nom),
+                texte: nom,
+            }),
+            choix: vec![
+                ("Enregistrer".into(), Reponse::Oui),
+                ("Annuler".into(), Reponse::Annuler),
+            ],
+            ..Default::default()
+        };
+        self.demander(question, Suite::EnregistrerLePreset);
+    }
+
+    /// **Le preset d'aujourd'hui, enregistré** sous ce nom, et choisi : l'image ne change pas —
+    /// il porte déjà tout ce qu'elle montre —, et ses couches à lui restent au-dessus.
+    pub(crate) fn enregistrer_le_preset(&mut self, reponse: Reponse, nom: Option<String>) {
+        let (Reponse::Oui, Some(nom)) = (reponse, nom) else {
+            return;
+        };
+        let preset = self.preset_d_aujourd_hui(nom.trim());
+        match preset.enregistrer(&self.disque.presets) {
+            Ok(ici) => {
+                let message = format!("Preset « {} » enregistré : {}", preset.nom, ici.display());
+                self.disque.preset_choisi = preset;
+                self.retenir_le_preset(message);
+            }
+            Err(raison) => self.demander_le_nom_du_preset(nom, Some(raison)),
+        }
         self.mark_dirty();
+    }
+
+    /// **L'interface d'aujourd'hui comme preset** : chaque couche dit ce qui diffère de Glucose —
+    /// le preset choisi et les siennes, fondus en un.
+    fn preset_d_aujourd_hui(&self, nom: &str) -> Preset {
+        let sien = self.ui.clavier.couches().last().cloned();
+        let sous = Couche::lire("preset", &self.disque.preset_choisi.raccourcis).0;
+        let glucose = crate::dock::Disposition::de_glucose();
+        Preset {
+            nom: nom.into(),
+            raccourcis: sien.unwrap_or_default().par_dessus(&sous).ecrire(),
+            theme: self.theme_compose().0.ecrire_sur(&Theme::dark()),
+            disposition: self.dock_manager.disposition().ecrire(&glucose),
+        }
     }
 }
 

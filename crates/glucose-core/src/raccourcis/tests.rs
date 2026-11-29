@@ -225,3 +225,36 @@ fn test_retablir_rend_le_preset_a_cette_commande() {
     c.retablir("enregistrer");
     assert!(c.couches()[1].est_vide(), "{}", c.couches()[1].ecrire());
 }
+
+/// **PRESET-3 — deux couches fondues en une** désignent ce que la pile des deux désignait : les
+/// mêmes commandes pour chaque accord, les mêmes accords pour chaque commande, dans le même ordre
+/// — un retrait du dessus compris.
+#[test]
+fn test_preset_3_fondre_deux_couches_garde_la_pile() {
+    let glucose = Couche::lire(
+        "glucose",
+        "Ctrl+Z  annuler\nCtrl+S  enregistrer\nF  cadrer\nG  grouper\n",
+    )
+    .0;
+    let preset = Couche::lire("preset", "Ctrl+L  ouvrir\nF  -\nH  cadrer\nG  ouvrir\n").0;
+    let sien = Couche::lire("sien", "G  grouper\nCtrl+L  -\nK  cadrer\n").0;
+    let pile = Clavier::de(vec![glucose.clone(), preset.clone(), sien.clone()]);
+    let fondue = sien.par_dessus(&preset);
+    let relue = Couche::lire("fondue", &fondue.ecrire());
+    assert!(relue.1.is_empty(), "{:?}", relue.1);
+    let fondu = Clavier::de(vec![glucose, relue.0]);
+    for touche in ["Ctrl+Z", "Ctrl+S", "Ctrl+L", "F", "G", "H", "K"] {
+        assert_eq!(
+            pile.commandes(&a(touche)),
+            fondu.commandes(&a(touche)),
+            "{touche}"
+        );
+    }
+    for commande in ["annuler", "enregistrer", "ouvrir", "cadrer", "grouper"] {
+        assert_eq!(
+            pile.accords_de(commande),
+            fondu.accords_de(commande),
+            "{commande}"
+        );
+    }
+}
