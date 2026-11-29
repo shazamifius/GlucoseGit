@@ -81,7 +81,7 @@
   },
   {
     "nom": "IMPORT-1 — la palette garde l'ancien nom",
-    "fichier": "crates/glucose-desktop/src/commandes.rs",
+    "fichier": "crates/glucose-desktop/src/commandes/simples.rs",
     "avant": "crate::interactions::clipboard::NOM_DE_L_IMPORT,",
     "apres": "\"Ajouter des images…\",",
     "cmd": [
