@@ -2,8 +2,8 @@
  {
   "nom": "Un début d'image oublie tout",
   "fichier": "crates/glucose-desktop/src/typography.rs",
-  "avant": ".retain(|_, (_, vue)| *vue == image);",
-  "apres": ".retain(|_, _| false);",
+  "avant": "        self.glyph_cache\n            .borrow_mut()\n            .retain(|_, (_, vue)| *vue == image);",
+  "apres": "        self.glyph_cache\n            .borrow_mut()\n            .retain(|_, _| false);",
   "cmd": [
    "cargo",
    "test",
@@ -18,8 +18,8 @@
  {
   "nom": "Un début d'image n'oublie rien",
   "fichier": "crates/glucose-desktop/src/typography.rs",
-  "avant": ".retain(|_, (_, vue)| *vue == image);",
-  "apres": ".retain(|_, _| true);",
+  "avant": "        self.glyph_cache\n            .borrow_mut()\n            .retain(|_, (_, vue)| *vue == image);",
+  "apres": "        self.glyph_cache\n            .borrow_mut()\n            .retain(|_, _| true);",
   "cmd": [
    "cargo",
    "test",

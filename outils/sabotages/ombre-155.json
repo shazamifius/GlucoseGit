@@ -142,8 +142,8 @@
  {
   "nom": "OMBRE-1 — Wayland reçoit rouge et bleu inversés",
   "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/icone.rs",
-  "avant": "[b, g, r, a]).collect()",
-  "apres": "[r, g, b, a]).collect()",
+  "avant": "[b, g, r, a])\n        .collect()",
+  "apres": "[r, g, b, a])\n        .collect()",
   "cmd": [
    "bash",
    "outils/borne.sh",

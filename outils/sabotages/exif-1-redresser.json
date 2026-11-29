@@ -153,7 +153,7 @@
  },
  {
   "nom": "EXIF-1 (redressement) — le magasin ne note pas l'arrivée",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
   "avant": "            self.tournees_neuves = true;\n",
   "apres": "",
   "cmd": [

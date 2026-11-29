@@ -138,8 +138,8 @@
  {
   "nom": "annuler ne se repete plus",
   "fichier": "crates/glucose-desktop/src/commandes.rs",
-  "avant": "            Commande::Pousser(..) | Commande::Annuler | Commande::Retablir",
-  "apres": "            Commande::Pousser(..) | Commande::Retablir",
+  "avant": "Commande::Pousser(..)\n                | Commande::Annuler\n                | Commande::Retablir",
+  "apres": "Commande::Pousser(..)\n                | Commande::Retablir",
   "cmd": [
    "cargo",
    "test",

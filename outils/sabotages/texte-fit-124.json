@@ -177,7 +177,7 @@
  },
  {
   "nom": "ACCES-1 — un menu qui tient juste passe à deux colonnes",
-  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/colonnes.rs",
   "avant": "        if !colonne.is_empty() && deja + sous + hauteur_de(groupe, (rangee, filet)) > hauteur {",
   "apres": "        if !colonne.is_empty() && deja + sous + hauteur_de(groupe, (rangee, filet)) > hauteur - 1.0 {",
   "cmd": [

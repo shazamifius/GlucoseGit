@@ -651,7 +651,7 @@
  },
  {
   "nom": "LOT-1 une image arrivée ne compte pas",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
   "avant": "        self.generations += 1;\n        self.changements += 1;\n",
   "apres": "        self.generations += 1;\n",
   "cmd": [
@@ -721,7 +721,7 @@
  },
  {
   "nom": "JETER-1 ce qui part ne reste pas compté",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/comptes.rs",
   "avant": " + self.atelier.octets_a_jeter()",
   "apres": "",
   "cmd": [
@@ -749,7 +749,7 @@
  },
  {
   "nom": "JETER-1 l'ouvrier oublie de décompter",
-  "fichier": "crates/glucose-desktop/src/renderer/atelier.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
   "avant": "                partis.octets.fetch_sub(octets, Relaxed);\n",
   "apres": "",
   "cmd": [

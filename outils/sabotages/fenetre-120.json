@@ -197,8 +197,8 @@
   {
     "nom": "RENOMMER-1 — le nom garde ses blancs",
     "fichier": "crates/glucose-core/src/store/folders.rs",
-    "avant": "        let nom = nom.trim();",
-    "apres": "",
+    "avant": "        let nom = nom.trim();\n        let actuel = self",
+    "apres": "        let actuel = self",
     "cmd": [
       "cargo",
       "test",

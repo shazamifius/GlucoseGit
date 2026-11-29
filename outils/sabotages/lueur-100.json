@@ -30,8 +30,8 @@
  {
   "nom": "La voie graphique oublie la saisie en chemin",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-  "avant": "            (pass, overlay.designees, edition),",
-  "apres": "            (pass, overlay.designees, None),",
+  "avant": "(pass, overlay.designees, edition),",
+  "apres": "(pass, overlay.designees, None),",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_la_lueur_suit_la_saisie_par_les_entrees"]
  }
 ]

@@ -155,7 +155,7 @@
  },
  {
   "nom": "213 — le verrou ignoré",
-  "fichier": "crates/glucose-core/src/store/images.rs",
+  "fichier": "crates/glucose-core/src/store/images/gestes.rs",
   "avant": "            if self.image(board_id, id).is_some_and(|i| !i.locked) {\n                self.update_image(board_id, id, &f);",
   "apres": "            if self.image(board_id, id).is_some() {\n                self.update_image(board_id, id, &f);",
   "cmd": [

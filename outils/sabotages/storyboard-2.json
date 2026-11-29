@@ -26,8 +26,8 @@
  {
   "nom": "une image ne compte pas pour garder sa case",
   "fichier": "crates/glucose-core/src/store/storyboard.rs",
-  "avant": "                    || !self.images_de_la_case(board_id, &c.id).is_empty()",
-  "apres": "                    || false",
+  "avant": "|| !self.images_de_la_case(board_id, &c.id).is_empty()",
+  "apres": "|| false",
   "cmd": [
    "cargo",
    "test",
@@ -49,7 +49,7 @@
  },
  {
   "nom": "ranger ne numerote pas",
-  "fichier": "crates/glucose-core/src/store/storyboard.rs",
+  "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
   "avant": "                    order: i as i32,\n",
   "apres": "",
   "cmd": [
@@ -61,8 +61,8 @@
  },
  {
   "nom": "les images ne suivent pas leur case",
-  "fichier": "crates/glucose-core/src/store/storyboard.rs",
-  "avant": "            suivre_le_cadre(image, &suite[rang], &neuves[rang]);\n",
+  "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
+  "avant": "suivre_le_cadre(image, &suite[rang], &neuves[rang]);",
   "apres": "",
   "cmd": [
    "cargo",
@@ -85,9 +85,9 @@
  },
  {
   "nom": "la case tenue perd ses images",
-  "fichier": "crates/glucose-core/src/store/storyboard.rs",
-  "avant": "            Some((id, emportees)) if emportees.contains(&image.id) => {",
-  "apres": "            Some((id, emportees)) if emportees.contains(&image.id) && id.is_empty() => {",
+  "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
+  "avant": "Some((id, emportees)) if emportees.contains(&image.id) => {",
+  "apres": "Some((id, emportees)) if emportees.contains(&image.id) && id.is_empty() => {",
   "cmd": [
    "cargo",
    "test",
@@ -145,7 +145,7 @@
  },
  {
   "nom": "la grille relue echange largeur et ecart",
-  "fichier": "crates/glucose-core/src/persist/document.rs",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
   "avant": "        largeur: r.f64()?,\n        colonnes: r.uvarint()? as usize,\n        ecart: r.f64()?,",
   "apres": "        ecart: r.f64()?,\n        colonnes: r.uvarint()? as usize,\n        largeur: r.f64()?,",
   "cmd": [

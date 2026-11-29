@@ -8,7 +8,7 @@
  },
  {
   "nom": "OPERATEUR-2 la lecture n'ecrit pas l'operateur",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
   "avant": "        (\"operateur\", d.operateur.map(|o| o.id())),\n",
   "apres": "",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]

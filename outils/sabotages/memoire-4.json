@@ -8,9 +8,9 @@
  },
  {
   "nom": "MEMOIRE-4 le compte oublie ce qui est en chemin",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
-  "avant": "        self.octets_en(Etat::Tenu) + self.octets_en(Etat::EnChemin)\n",
-  "apres": "        self.octets_en(Etat::Tenu)\n",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/comptes.rs",
+  "avant": "self.octets_en(Etat::Tenu) + self.octets_en(Etat::EnChemin)",
+  "apres": "self.octets_en(Etat::Tenu)",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "memoire_4"]
  }
 ]

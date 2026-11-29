@@ -248,7 +248,7 @@
  },
  {
   "nom": "une avance a 102 %",
-  "fichier": "crates/glucose-desktop/src/renderer/svg/glyphes.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",
   "avant": "            plume += typographie.advance(ch, corps, style.face);\n",
   "apres": "            plume += typographie.advance(ch, corps, style.face) * 1.02;\n",
   "cmd": [

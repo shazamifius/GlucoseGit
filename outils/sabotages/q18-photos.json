@@ -1,7 +1,7 @@
 [
  {
   "nom": "Q18 — Collaborer ne dit pas les photos qui attendent",
-  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
   "avant": "{avec}{photos}{pouvoir}",
   "apres": "{avec}{pouvoir}",
   "cmd": [

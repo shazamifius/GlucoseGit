@@ -2,8 +2,8 @@
  {
   "nom": "le contour a l'envers",
   "fichier": "crates/glucose-desktop/src/typography/trace.rs",
-  "avant": "        let pose = Transform::from_row(s, 0.0, 0.0, -s, x, base);",
-  "apres": "        let pose = Transform::from_row(s, 0.0, 0.0, s, x, base);",
+  "avant": "        let pose = Transform::from_row(s, 0.0, 0.0, -s, x, base);\n        // TrueType et CFF",
+  "apres": "        let pose = Transform::from_row(s, 0.0, 0.0, s, x, base);\n        // TrueType et CFF",
   "cmd": [
    "cargo",
    "test",
@@ -18,8 +18,8 @@
  {
   "nom": "le contour a la mauvaise echelle",
   "fichier": "crates/glucose-desktop/src/typography/trace.rs",
-  "avant": "        let s = corps / f32::from(self.polices[police].units_per_em());",
-  "apres": "        let s = corps / 1000.0;",
+  "avant": "        let s = corps / f32::from(self.polices[police].units_per_em());\n        let mut paint = Paint::default();",
+  "apres": "        let s = corps / 1000.0;\n        let mut paint = Paint::default();",
   "cmd": [
    "cargo",
    "test",

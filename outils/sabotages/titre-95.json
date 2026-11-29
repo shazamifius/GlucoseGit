@@ -34,8 +34,8 @@
  {
   "nom": "TITRE-1 l'encre oublie le titre",
   "fichier": "crates/glucose-core/src/membrane_titre.rs",
-  "avant": "                let e = elevation(b.width, b.height);",
-  "apres": "                let e = 0.0 * elevation(b.width, b.height);",
+  "avant": "    let e = elevation(boite.width, boite.height);",
+  "apres": "    let e = 0.0 * elevation(boite.width, boite.height);",
   "cmd": [
    "cargo",
    "test",
@@ -66,8 +66,8 @@
  {
   "nom": "TITRE-1 tout cadrer oublie le titre",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "            .chain(board.annotations.iter().map(Annotation::encre))",
-  "apres": "            .chain(board.annotations.iter().map(Annotation::bounds))",
+  "avant": "            .chain(board.annotations.iter().map(encre))",
+  "apres": "            .chain(board.annotations.iter().map(|a| a.bounds()))",
   "cmd": [
    "cargo",
    "test",
@@ -82,8 +82,8 @@
  {
   "nom": "TITRE-1 F oublie le titre",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "                    .map(Annotation::encre),",
-  "apres": "                    .map(Annotation::bounds),",
+  "avant": "                    .map(|a| {\n                        crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n))\n                    }),",
+  "apres": "                    .map(|a| a.bounds()),",
   "cmd": [
    "cargo",
    "test",
@@ -98,8 +98,8 @@
  {
   "nom": "TITRE-1 le vol oublie le titre",
   "fichier": "crates/glucose-core/src/arrow.rs",
-  "avant": "        .map(Annotation::encre)\n",
-  "apres": "        .map(Annotation::bounds)\n",
+  "avant": "        .map(|a| encre_vue(a, |n: &str| node_rect(board, n)))\n        .or_else(|| node_rect(board, id))",
+  "apres": "        .map(|a| a.bounds())\n        .or_else(|| node_rect(board, id))",
   "cmd": [
    "cargo",
    "test",
@@ -114,8 +114,8 @@
  {
   "nom": "TITRE-1 la bande de clic ne grandit pas",
   "fichier": "crates/glucose-core/src/hit_priority/candidates.rs",
-  "avant": "            let bande = pick_consts::MEMBRANE_LABEL_BAND * crate::membrane_titre::echelle(w, h);",
-  "apres": "            let bande = pick_consts::MEMBRANE_LABEL_BAND;",
+  "avant": "            let bande = crate::membrane_titre::elevation(w, h);",
+  "apres": "            let bande = crate::membrane_titre::ELEVATION;",
   "cmd": [
    "cargo",
    "test",
@@ -209,7 +209,7 @@
  },
  {
   "nom": "TITRE-1 l'index oublie le titre",
-  "fichier": "crates/glucose-core/src/quadtree.rs",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
   "avant": "        let r = ann.encre();",
   "apres": "        let r = ann.bounds();",
   "cmd": [
@@ -226,7 +226,7 @@
  },
  {
   "nom": "TITRE-1 le dessin écarte une membrane sous l'écran",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
   "avant": "        if clip.rejects(coin.0, coin.1 - titre, layout.width, layout.height + titre) {",
   "apres": "        if clip.rejects(coin.0, coin.1 + 0.0 * titre, layout.width, layout.height) {",
   "cmd": [
@@ -277,9 +277,9 @@
  },
  {
   "nom": "TITRE-1 un titre déborde de sa membrane",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
-  "avant": "        let ajuste = (l.width / (large + 2.0 * l.label_dx)).min(1.0);",
-  "apres": "        let ajuste = (l.width / (large + 2.0 * l.label_dx)).max(1.0);",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/titre.rs",
+  "avant": "    let ajuste = (largeur / (large + 2.0 * retrait)).min(1.0);",
+  "apres": "    let ajuste = (largeur / (large + 2.0 * retrait)).max(1.0);",
   "cmd": [
    "cargo",
    "test",
@@ -295,8 +295,8 @@
  {
   "nom": "TITRE-1 glisser ne salit que la boîte",
   "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "        let Some(base) = self.drag_selection_base.map(|b| b.encre) else {",
-  "apres": "        let Some(base) = self\n            .drag_selection_base\n            .map(|b| Rect::new(b.boite.left, b.boite.top, b.boite.width, b.boite.height))\n        else {",
+  "avant": "            let mut encre = emport.encre(board);",
+  "apres": "            let mut encre = union_rect(&rects);",
   "cmd": [
    "cargo",
    "test",
@@ -312,8 +312,8 @@
  {
   "nom": "TITRE-1 l'encre de l'emport oublie le titre",
   "fichier": "crates/glucose-core/src/store/membranes.rs",
-  "avant": "            .map(Annotation::encre);",
-  "apres": "            .map(Annotation::bounds);",
+  "avant": "            .map(|a| crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n)));\n        images.chain(annotations)",
+  "apres": "            .map(|a| a.bounds());\n        images.chain(annotations)",
   "cmd": [
    "cargo",
    "test",
@@ -328,26 +328,9 @@
  },
  {
   "nom": "TITRE-1 le rectangle de sélection ignore le titre",
-  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "            .filter(|ann| lasso.overlaps(ann.encre()))",
-  "apres": "            .filter(|ann| lasso.overlaps(ann.bounds()))",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "titre_1",
-   "titre_2",
-   "chantier_2"
-  ]
- },
- {
-  "nom": "CHANTIER-2 des teintes en retard ne salissent rien",
-  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
-  "avant": "        if teintes {\n            self.mark_dirty();",
-  "apres": "        if teintes {\n            self.demander_une_image();",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "lasso.overlaps(crate::arrow::encre_vue(a, boite))",
+  "apres": "lasso.overlaps(a.bounds())",
   "cmd": [
    "cargo",
    "test",
@@ -380,8 +363,8 @@
  {
   "nom": "TITRE-2 le halo prend la clé de la lettre",
   "fichier": "crates/glucose-desktop/src/typography/detoure.rs",
-  "avant": "        let cle = (face, ch, size_key, glyph::HALO | phase);",
-  "apres": "        let cle = (face, ch, size_key, phase);",
+  "avant": "        let cle = (glyphe.0 as u8, glyphe.1, size_key, glyph::HALO | phase);",
+  "apres": "        let cle = (glyphe.0 as u8, glyphe.1, size_key, phase);",
   "cmd": [
    "cargo",
    "test",

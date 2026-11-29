@@ -76,27 +76,8 @@
   ]
  },
  {
-  "nom": "MCP-REPONDRE — la réponse hors de la membrane de la note",
-  "fichier": "crates/glucose-desktop/src/agents/executer/repondre.rs",
-  "avant": "s.poser_pour_un_agent(board, ann, dans.as_deref())?;",
-  "apres": "s.poser_pour_un_agent(board, ann, None)?;",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "agents::executer::tests::repondre"
-  ]
- },
- {
   "nom": "MCP-REPONDRE — la flèche sans « réponse »",
-  "fichier": "crates/glucose-desktop/src/agents/executer/repondre.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
   "avant": "texte: Some(\"réponse\"),",
   "apres": "texte: None,",
   "cmd": [
@@ -134,7 +115,7 @@
  },
  {
   "nom": "MCP-REPONDRE — la membrane ne grandit pas pour la réponse",
-  "fichier": "crates/glucose-desktop/src/agents/executer/repondre.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
   "avant": "s.agrandir_la_membrane_pour(board, m, boite)?;",
   "apres": "let _ = (m, boite);",
   "cmd": [

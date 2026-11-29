@@ -141,7 +141,7 @@
  },
  {
   "nom": "MCP-REPONDRE-4 — seule la membrane la plus proche grandit",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
   "avant": "        boite = neuf;\n",
   "apres": "        return true;\n",
   "cmd": [

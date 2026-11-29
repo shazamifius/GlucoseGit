@@ -1234,3 +1234,107 @@ fn test_cliquet_13_rien_n_ecrit_sur_la_console_hors_de_sa_porte() {
          crate::dire_erreur! : {fautes:#?}"
     );
 }
+
+// ── Cliquet 14 : les sabotages qui ne visent plus rien ─────────────────────────
+
+/// Les remplacements de `outils/sabotages/` dont le passage « avant » ne se trouve plus
+/// exactement une fois dans son fichier, au 29/11/2026 (fiche 217).
+///
+/// Chaque sabotage prouve qu'une épreuve voit ce qu'elle garde (MÉTHODE § 4) — tant que son
+/// passage existe : le code récrit, `saboter.py` dit « INTROUVABLE » et la garde n'est plus
+/// prouvée par personne. Le 28/11, 289 visaient du code qui avait changé, sans que rien ne le
+/// dise. `outils/recaler_sabotages.py` recale ceux dont le passage a seulement déménagé ; les
+/// autres se réparent à la main.
+const SABOTAGES_PERDUS: usize = 227;
+
+fn sabotages_perdus(racine: &Path) -> Vec<String> {
+    use glucose_desktop::agents::json::Json;
+    let mut fichiers: Vec<PathBuf> = fs::read_dir(racine.join("outils").join("sabotages"))
+        .expect("outils/sabotages se lit")
+        .map(|e| e.expect("une entrée se lit").path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    fichiers.sort();
+    let mut code: BTreeMap<String, Option<String>> = BTreeMap::new();
+    let mut perdus = Vec::new();
+    for f in &fichiers {
+        let texte = fs::read_to_string(f).expect("un fichier de sabotages se lit");
+        let liste = Json::lire(&texte).unwrap_or_else(|e| panic!("{} : {e}", court(f)));
+        for sab in liste.as_liste().expect("une liste de sabotages") {
+            let remplacements = match sab.get("remplacements").and_then(Json::as_liste) {
+                Some(r) => r.iter().collect::<Vec<_>>(),
+                None => vec![sab],
+            };
+            for r in remplacements {
+                let chemin = r
+                    .get("fichier")
+                    .and_then(Json::as_str)
+                    .expect("« fichier »");
+                let avant = r.get("avant").and_then(Json::as_str).expect("« avant »");
+                let source = code
+                    .entry(chemin.to_string())
+                    .or_insert_with(|| fs::read_to_string(racine.join(chemin)).ok());
+                if source.as_deref().map_or(0, |s| s.matches(avant).count()) != 1 {
+                    perdus.push(format!("{} → {chemin}", court(f)));
+                }
+            }
+        }
+    }
+    perdus
+}
+
+/// **Le nombre de sabotages perdus ne remonte jamais.** Un échec à la hausse : un passage
+/// gardé a changé — `python3 -I outils/recaler_sabotages.py` dit lesquels et recale ceux qui ont
+/// seulement déménagé ; les autres se récrivent sur le code d'aujourd'hui, puis se rejouent.
+#[test]
+fn test_cliquet_14_les_sabotages_perdus_ne_remontent_jamais() {
+    let perdus = sabotages_perdus(&racine_du_workspace());
+    assert!(
+        perdus.len() <= SABOTAGES_PERDUS,
+        "{} sabotages ne visent plus rien, contre {SABOTAGES_PERDUS} : un passage gardé a changé \
+         — recaler ou récrire son sabotage (outils/recaler_sabotages.py) : {perdus:#?}",
+        perdus.len()
+    );
+    assert!(
+        perdus.len() == SABOTAGES_PERDUS,
+        "les sabotages perdus sont descendus à {} : abaisser SABOTAGES_PERDUS à cette valeur",
+        perdus.len()
+    );
+}
+
+/// **Le compte des sabotages perdus, sur un dépôt témoin** : un passage trouvé une fois tient ;
+/// trouvé deux fois, absent, ou dans un fichier disparu, il est perdu — dans un sabotage à un
+/// passage comme dans un sabotage à plusieurs (`remplacements`). Sur le vrai dépôt, saboter le
+/// compte ne se voit pas proprement : le cliquet compte aussi les sabotages du cliquet, dont le
+/// passage disparaît pendant qu'on le sabote (fiche 217).
+#[test]
+fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
+    let racine = std::env::temp_dir().join(format!("glucose-cliquet-14-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&racine);
+    fs::create_dir_all(racine.join("outils").join("sabotages")).expect("le dépôt témoin");
+    fs::write(racine.join("a.rs"), "une fois ; deux deux").expect("a.rs");
+    let entree = |avant: &str, fichier: &str| {
+        format!(r#"{{"fichier": "{fichier}", "avant": "{avant}", "apres": "x"}}"#)
+    };
+    let sabotages = format!(
+        "[{}, {}, {}, {}, {{\"remplacements\": [{}, {}]}}]",
+        entree("une fois", "a.rs"),
+        entree("deux", "a.rs"),
+        entree("jamais", "a.rs"),
+        entree("une fois", "parti.rs"),
+        entree("une fois", "a.rs"),
+        entree("absent", "a.rs"),
+    );
+    fs::write(
+        racine.join("outils").join("sabotages").join("t.json"),
+        sabotages,
+    )
+    .expect("t.json");
+    let perdus = sabotages_perdus(&racine);
+    let _ = fs::remove_dir_all(&racine);
+    assert_eq!(
+        perdus.len(),
+        4,
+        "deux fois, jamais, fichier parti, absent : {perdus:#?}"
+    );
+}

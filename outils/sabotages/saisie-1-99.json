@@ -1,7 +1,7 @@
 [
  {
   "nom": "SAISIE-1 le titre montre le document, pas la frappe",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
   "avant": "            text: saisie.map_or(text.as_deref(), |s| Some(s.buffer.as_str())),",
   "apres": "            text: text.as_deref(),",
   "cmd": [
@@ -16,7 +16,7 @@
  },
  {
   "nom": "SAISIE-1 la frappe paraît dans toutes les membranes",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
   "avant": "        let saisie = saisie.filter(|s| s.ann_id == *id);",
   "apres": "        let saisie = saisie.filter(|s| !s.ann_id.is_empty() || s.ann_id == *id);",
   "cmd": [
@@ -31,7 +31,7 @@
  },
  {
   "nom": "SAISIE-1 un titre vide qu on ecrit n a pas de place",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
   "avant": "            .filter(|l| self.saisie.is_some() || porte_un_titre(Some(l)))?;",
   "apres": "            .filter(|l| porte_un_titre(Some(l)))?;",
   "cmd": [
@@ -46,9 +46,9 @@
  },
  {
   "nom": "SAISIE-1 la selection ne se surligne pas",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
-  "avant": "            saisie::surligner(kit, pixmap, titre, s);",
-  "apres": "            let _ = (titre, s);",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+  "avant": "saisie::surligner(kit, pixmap, titre, s);",
+  "apres": "let _ = (titre, s);",
   "cmd": [
    "cargo",
    "test",
@@ -61,7 +61,7 @@
  },
  {
   "nom": "SAISIE-1 le titre n a pas de curseur",
-  "fichier": "crates/glucose-desktop/src/renderer/scene/saisie.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes/saisie.rs",
   "avant": "    if saisie.curseur_visible {",
   "apres": "    if saisie.curseur_visible && saisie.buffer.is_empty() && false {",
   "cmd": [

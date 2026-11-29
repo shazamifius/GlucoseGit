@@ -163,8 +163,8 @@
  {
   "nom": "La main de l'agent qui ne revient pas",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "                    self.store.journal.main = avant;\n",
-  "apres": "                    let _ = avant;\n",
+  "avant": "self.store.journal.main = avant;",
+  "apres": "let _ = avant;",
   "cmd": [
    "cargo",
    "test",

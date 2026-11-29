@@ -286,7 +286,7 @@
  },
  {
   "nom": "COORD-1 deux décimales perdent des points",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
   "avant": "    let decimales = (f64::from(glucose_core::fixed::FRAC_BITS) * 2f64.log10()).ceil();",
   "apres": "    let decimales = (f64::from(glucose_core::fixed::FRAC_BITS) * 2f64.log10()).floor();",
   "cmd": [
@@ -301,7 +301,7 @@
  },
  {
   "nom": "COORD-1 aucun arrondi",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
   "avant": "    Json::Nombre((v * pas).round() / pas)",
   "apres": "    Json::Nombre(v + 0.0 * pas)",
   "cmd": [

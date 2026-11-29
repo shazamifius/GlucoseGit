@@ -81,7 +81,7 @@
  },
  {
   "nom": "GIF-2 — une toile posée compte comme une vue (le GIF sorti de l'écran se garde en vie)",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
   "avant": "            if toile {\n                entree.vue = ancienne.vue;\n            }\n",
   "apres": "",
   "cmd": [
@@ -141,7 +141,7 @@
  },
  {
   "nom": "GIF-2 et NETTE — une pyramide remplacée garde ses vignettes (la toile d'avant, l'aperçu flou)",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
   "avant": "            self.vignettes.oublier_la_source(&src);\n        }",
   "apres": "        }",
   "cmd": [

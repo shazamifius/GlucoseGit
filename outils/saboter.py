@@ -41,9 +41,17 @@ def jouer(cmd):
 PLANTAGE_DE_RUSTC = "the compiler unexpectedly panicked"
 
 
+def bornee(cmd):
+    """**Toute compilation passe par la borne** (CLAUDE.md, « Les commandes ») : 1 991 entrées de
+    `outils/sabotages/` disent encore `cargo …` nu, d'avant la règle — un `cargo test` nu a figé sa
+    machine deux heures et demie le 12/11. La borne se met ici, là où la commande se joue, plutôt
+    que dans chaque entrée : une seule place, et aucune entrée future ne peut l'oublier (fiche 217)."""
+    return ["bash", "outils/borne.sh", "nix", "develop", "-c", *cmd] if cmd[:1] == ["cargo"] else cmd
+
+
 def jouer_une_fois(cmd, env):
     with tempfile.TemporaryDirectory() as vierge:
-        r = subprocess.run(cmd, cwd=RACINE, capture_output=True, text=True, encoding="utf-8",
+        r = subprocess.run(bornee(cmd), cwd=RACINE, capture_output=True, text=True, encoding="utf-8",
                            errors="replace",
                            env={**os.environ, **env, "PYTHONPYCACHEPREFIX": vierge})
     return r.returncode, r.stdout + r.stderr

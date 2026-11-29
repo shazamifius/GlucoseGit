@@ -181,7 +181,7 @@
  },
  {
   "nom": "deplacer ne rattache pas",
-  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
   "avant": "        self.rattacher_la_selection(board_id);\n",
   "apres": "",
   "cmd": [

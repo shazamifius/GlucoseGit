@@ -1,0 +1,22 @@
+[
+ {"nom": "217 — un passage trouvé deux fois compte comme trouvé",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "s.matches(avant).count()) != 1 {",
+  "apres": "s.matches(avant).count()) == 0 {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "cliquet_14_le_compte"]},
+ {"nom": "217 — un sabotage d'un seul passage n'est pas lu",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "                None => vec![sab],",
+  "apres": "                None => vec![],",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "cliquet_14_le_compte"]},
+ {"nom": "217 — les remplacements ne sont pas lus",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "                Some(r) => r.iter().collect::<Vec<_>>(),",
+  "apres": "                Some(r) => r.iter().take(1).collect::<Vec<_>>(),",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "cliquet_14_le_compte"]},
+ {"nom": "217 — un fichier disparu ne perd rien",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "source.as_deref().map_or(0, |s|",
+  "apres": "source.as_deref().map_or(1, |s|",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "cliquet_14_le_compte"]}
+]

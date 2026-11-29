@@ -196,7 +196,7 @@
  },
  {
   "nom": "les images du document pas comptees",
-  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/liberes.rs",
   "avant": "        let images = self.store.project.toutes_les_images().count();",
   "apres": "        let images = self.store.project.boards.len();",
   "cmd": [

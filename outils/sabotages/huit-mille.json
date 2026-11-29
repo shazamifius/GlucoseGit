@@ -42,62 +42,6 @@
   ]
  },
  {
-  "nom": "TEINTES-1 une version nouvelle ne perime rien",
-  "fichier": "crates/glucose-desktop/src/renderer/hue.rs",
-  "avant": "            if v == version {\n                return (hue, rgb);\n            }\n",
-  "apres": "            let _ = v;\n            return (hue, rgb);\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "test_teintes_1"
-  ]
- },
- {
-  "nom": "TEINTES-1 la cascade n'avance plus",
-  "fichier": "crates/glucose-desktop/src/renderer/hue.rs",
-  "avant": "        self.une_faite && self.echeance.is_some_and(|e| Instant::now() >= e)\n",
-  "apres": "        self.echeance.is_some_and(|e| Instant::now() >= e)\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "test_teintes_1"
-  ]
- },
- {
-  "nom": "TEINTES-1 l'image ne dit pas son retard",
-  "fichier": "crates/glucose-desktop/src/renderer/hue.rs",
-  "avant": "            self.en_retard = true;\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "test_teintes_1"
-  ]
- },
- {
-  "nom": "TEINTES-1 un autre tableau garde ses teintes",
-  "fichier": "crates/glucose-desktop/src/renderer/hue.rs",
-  "avant": "        if !meme_tableau {\n            self.entries.clear();\n        }\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "test_teintes_1"
-  ]
- },
- {
   "nom": "TEINTES-1 le lancement ne pose pas la tranche",
   "fichier": "crates/glucose-desktop/src/demarrage.rs",
   "avant": "    app.renderer.hue_cache.accorder_la_tranche(Some(\n        crate::cadence::BUDGET_TOTAL.saturating_sub(crate::cadence::MARGE),\n    ));\n",

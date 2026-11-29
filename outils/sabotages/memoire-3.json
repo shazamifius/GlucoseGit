@@ -64,7 +64,7 @@
  },
  {
   "nom": "le decodeur passe a cote de la porte",
-  "fichier": "crates/glucose-desktop/src/renderer/atelier.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
   "avant": "    porte.pendant(admission::pic(octets.len() as u64, (l, h)), || {",
   "apres": "    admission::de_la_machine().pendant(0, || {",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]

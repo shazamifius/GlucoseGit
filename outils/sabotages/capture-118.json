@@ -323,7 +323,7 @@
   },
   {
     "nom": "MIROIR-1 — le verrou n'épargne plus",
-    "fichier": "crates/glucose-core/src/store/images.rs",
+    "fichier": "crates/glucose-core/src/store/images/gestes.rs",
     "avant": "            if self.image(board_id, id).is_some_and(|i| !i.locked) {",
     "apres": "            if self.image(board_id, id).is_some() {",
     "cmd": [
@@ -380,7 +380,7 @@
   },
   {
     "nom": "MIROIR-1 — le processeur pose la photo à l'endroit",
-    "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/image/tournee.rs",
     "avant": "    let miroir = if img.miroir { -1.0 } else { 1.0 };",
     "apres": "    let miroir = 1.0;",
     "cmd": [

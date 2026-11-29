@@ -90,8 +90,8 @@
  {
   "nom": "PORTES-1 — Sécurité tait qui a la porte du nuage",
   "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-  "avant": "                self.qui_a_la_porte()\n",
-  "apres": "                String::new()\n",
+  "avant": "self.qui_a_la_porte()",
+  "apres": "String::new()",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -134,8 +134,8 @@
  {
   "nom": "PORTES-1 — un code qui regarde se dit capable d'écrire",
   "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-  "avant": "                if cp.code.peut_ecrire() {\n                    liste.push",
-  "apres": "                if true {\n                    liste.push",
+  "avant": "                if cp.code.peut_ecrire() {\n                    liste.push(choix(\"Copier le code pour y travailler\"",
+  "apres": "                if true {\n                    liste.push(choix(\"Copier le code pour y travailler\"",
   "cmd": [
    "bash",
    "outils/borne.sh",

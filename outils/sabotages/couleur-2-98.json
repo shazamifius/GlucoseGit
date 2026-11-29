@@ -16,7 +16,7 @@
  },
  {
   "nom": "COULEUR-2 la lecture n'ecrit pas la couleur",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
   "avant": "        (\"couleur\", d.couleur.as_deref()),\n",
   "apres": "",
   "cmd": [

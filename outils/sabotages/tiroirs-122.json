@@ -16,7 +16,7 @@
  },
  {
   "nom": "TIROIR-4 — first fit devient « last fit » (la dernière colonne où il tient)",
-  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "fichier": "crates/glucose-desktop/src/dock/rangement.rs",
   "avant": ".iter_mut()\n            .find(|(haut, _)| haut + hauteur <= place)",
   "apres": ".iter_mut()\n            .rev()\n            .find(|(haut, _)| haut + hauteur <= place)",
   "cmd": [
@@ -31,7 +31,7 @@
  },
  {
   "nom": "TIROIR-4 — une colonne de trop sort de l'écran",
-  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "fichier": "crates/glucose-desktop/src/dock/rangement.rs",
   "avant": ".clamp(0.0, (screen_w - width).max(0.0));",
   "apres": ".max(f32::MIN);",
   "cmd": [

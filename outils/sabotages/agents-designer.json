@@ -22,14 +22,14 @@
  },
  {
   "nom": "EMPREINTE absente",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
   "avant": "        champs.push((\"empreinte\", Json::from(empreinte(t).as_str())));",
   "apres": "        let _ = t;",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "l_empreinte_dit_ce_qui_a_ete_recrit"]
  },
  {
   "nom": "EMPREINTE de l'identifiant, pas du texte",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
   "avant": "        champs.push((\"empreinte\", Json::from(empreinte(t).as_str())));",
   "apres": "        champs.push((\"empreinte\", Json::from(empreinte(&d.id).as_str())));",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "l_empreinte_dit_ce_qui_a_ete_recrit"]

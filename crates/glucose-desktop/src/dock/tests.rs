@@ -240,6 +240,33 @@ fn test_tiroir_4_aucune_colonne_ne_sort_de_l_ecran() {
     }
 }
 
+/// **TIROIR-4 — un tiroir plus large que l'écran montre son début** : sur 300 pixels, Plugins (340)
+/// et la Time Machine (324) ne tiennent nulle part ; chacun part du bord gauche de l'écran, son
+/// titre et sa poignée visibles, et seul ce qui dépasse de l'autre bord se perd. Une colonne de
+/// droite se pose contre le bord droit : sans la borne, elle commencerait hors de l'écran. Depuis
+/// TIROIR-5, c'est le seul cas où la borne sert (fiche 217 : son sabotage passait).
+#[test]
+fn test_tiroir_4_un_tiroir_plus_large_que_l_ecran_montre_son_debut() {
+    let mut dock = DockManager::new();
+    for tab in TOUS {
+        dock.toggle_tab(tab);
+    }
+    let largeur = 300.0;
+    let boites = compute_panel_layouts(&dock, &Store::new("essai"), largeur, 360.0, 78.0, 1.0);
+    assert!(
+        boites.iter().any(|b| b.width > largeur),
+        "le cas : un tiroir plus large que l'écran"
+    );
+    for b in &boites {
+        assert!(
+            b.x >= 0.0,
+            "{:?} commence à {}, hors de l'écran",
+            b.tab,
+            b.x
+        );
+    }
+}
+
 /// Ordonner et Pomodoro ouverts, dans cet ordre : ce que Glucose Tauri ouvrait au lancement, et
 /// que Glucose n'ouvre plus (fiche 59).
 fn ordonner_et_pomodoro() -> DockManager {

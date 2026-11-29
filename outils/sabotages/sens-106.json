@@ -90,8 +90,8 @@
  {
   "nom": "La ponctuation se colle aux mots",
   "fichier": "crates/glucose-core/src/sens/decoupeur.rs",
-  "avant": "            if est_ponctuation(c) {",
-  "apres": "            if c == '\\u{1}' {",
+  "avant": "            if est_ponctuation(c) {\n                mots.push(&bloc[debut..i]);",
+  "apres": "            if c == '\\u{1}' {\n                mots.push(&bloc[debut..i]);",
   "cmd": [
    "cargo",
    "test",
@@ -530,7 +530,7 @@
  },
  {
   "nom": "Un agent ne lit pas la parenté",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
   "avant": "                parente_en_json(avis.and_then(|a| a.get(&d.id)), &mut j);\n",
   "apres": "",
   "cmd": [

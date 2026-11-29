@@ -5,6 +5,8 @@
 # Wine.
 #
 #   bash outils/essai_wine.sh video          # les épreuves dont le nom contient « video »
+#   bash outils/essai_wine.sh --test fenetres_suite [filtre]   # une suite d'intégration (fiche 217) :
+#                                            # `fenetres_suite` n'existe que sous Windows
 #
 # **Ce qu'il prouve** : que le chemin de Windows marche sous Wine — ses portes (Media Foundation,
 # COM, WIC…) sont celles que Wine imite, sur GStreamer. **Ce qu'il ne prouve pas** : qu'il marche
@@ -34,6 +36,12 @@
 # sauterait faute de lecteur mentirait en vert (le premier essai : « 36 passées » en 0,22 s).
 set -u
 cd "$(dirname "$0")/.." || exit 2
+# Les épreuves de la bibliothèque, ou une suite d'intégration (`--test <suite>`).
+cible=(--lib)
+if [ "${1:-}" = "--test" ]; then
+  cible=(--test "$2")
+  shift 2
+fi
 filtre=${1:-}
 # `^out` : la sortie principale seule (la page de manuel sortait la première).
 nixpkgs() { nix build --inputs-from . "nixpkgs#$1^out" --print-out-paths --no-link; }
@@ -59,4 +67,4 @@ bash outils/borne.sh nix develop -c env __CARGO_TESTS_ONLY_SRC_ROOT="$sources" R
   GLUCOSE_EXIGER_LES_VIDEOS=1 \
   bash -c 'PATH="$MINGW:$PATH" exec "$@"' -- \
   cargo test -Zbuild-std=std,panic_unwind --target "$triple" --target-dir target/autres \
-  -p glucose-desktop --lib -- "$filtre" "${@:2}"
+  -p glucose-desktop "${cible[@]}" -- "$filtre" "${@:2}"
