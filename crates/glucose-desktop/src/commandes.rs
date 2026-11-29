@@ -184,6 +184,8 @@ pub enum Commande {
     ChangerUnRaccourci,
     /// Rendre tous les raccourcis de Glucose : la couche de l'utilisateur s'oublie.
     RetablirLesRaccourcis,
+    /// Remettre chaque tiroir du côté de son bouton (DISPOSITION-1, fiche 219).
+    RemettreLesTiroirs,
     /// Retirer l'accord donné aux agents : leur prochaine demande sera reposée (fiche 75).
     OublierLesAgents,
     /// **Collaborer** : la porte aux IA publiques, puis le co-working (fiche 116).
@@ -212,7 +214,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 73] = [
+const SIMPLES: [(Commande, &str, &str); 74] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -443,6 +445,11 @@ const SIMPLES: [(Commande, &str, &str); 73] = [
         Commande::RetablirLesRaccourcis,
         "raccourcis.retablir",
         "Rétablir tous les raccourcis de Glucose…",
+    ),
+    (
+        Commande::RemettreLesTiroirs,
+        "tiroirs.remettre",
+        "Remettre les tiroirs à leur place",
     ),
     (
         Commande::OublierLesAgents,

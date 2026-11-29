@@ -32,6 +32,7 @@ pub mod cache;
 pub mod champ;
 pub mod clic;
 pub mod discussion;
+pub mod disposition;
 pub mod domains;
 pub mod organize;
 pub mod paint;
@@ -48,6 +49,7 @@ use glucose_core::store::Store;
 
 pub use cache::{DockCache, Raison as RaisonDuPanneau};
 pub use clic::{handle_dock_click, PanelClickResult};
+pub use disposition::Disposition;
 pub use organize::{apply_organize_layout, LayoutMode, LayoutResult, OrganizeState, SortType};
 pub use plugins::OLLAMA_STATUS;
 pub use pomodoro::PomodoroState;
@@ -70,20 +72,6 @@ pub enum TabId {
 }
 
 impl TabId {
-    /// **TIROIR-4 — un tiroir s'ouvre du côté de son bouton** (fiche 121 § 9 ; sa parole du
-    /// 19/11 : *« tout ça, tu le fais exactement comme proposé »*, fiche 122). Sa capture du
-    /// 17/11 ne voyait *« aucune structure qui permettrait d'identifier pourquoi ces tiroirs
-    /// s'ouvrent comme ça »* : la Time Machine, dont le bouton est à gauche de la bande, s'ouvrait
-    /// à droite, et Domaines, à droite, s'ouvrait à gauche. Ordonner, Timer, Time Machine et
-    /// Storyboard sont dans le groupe de gauche de la bande ; Plugins, Mood board et Domaines dans
-    /// celui de droite (`ui::boutons`) — l'épreuve le lit dans la vraie bande.
-    pub fn cote(&self) -> Cote {
-        match self {
-            Self::Organize | Self::Pomodoro | Self::Temps | Self::Storyboard => Cote::Gauche,
-            Self::Plugins | Self::Preset | Self::Domains | Self::Discussion => Cote::Droite,
-        }
-    }
-
     pub fn title(&self) -> &'static str {
         match self {
             Self::Organize => "ORDONNER",
@@ -146,7 +134,8 @@ pub const DISMISS_DRAG_PX: f32 = 80.0;
 /// Hauteur de la bande de préhension d'un panneau.
 const GRIP_HEIGHT: f32 = 16.0;
 
-/// Le côté de l'écran où un tiroir s'ouvre : celui de son bouton (TIROIR-4).
+/// Le côté de l'écran où un tiroir s'ouvre : celui de son bouton (TIROIR-4), ou celui où on l'a
+/// glissé (DISPOSITION-1, [`disposition`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cote {
     Gauche,
@@ -168,6 +157,9 @@ pub struct DockManager {
     /// ouvre se pose sous les autres, sans les faire sauter.
     pub gauche: Vec<TabId>,
     pub droite: Vec<TabId>,
+    /// Le côté où chaque tiroir s'ouvre (DISPOSITION-1) : un tiroir ouvert vit dans la liste du
+    /// sien — [`DockManager::disposer`] et le glisser les changent ensemble.
+    disposition: Disposition,
     pub drag: Option<DragSession>,
     pub organize: OrganizeState,
     pub pomodoro: PomodoroState,
@@ -202,6 +194,7 @@ impl DockManager {
         Self {
             gauche: Vec::new(),
             droite: Vec::new(),
+            disposition: Disposition::de_glucose(),
             drag: None,
             organize: OrganizeState::default(),
             pomodoro: PomodoroState::default(),
@@ -241,11 +234,11 @@ impl DockManager {
     }
 
     pub fn is_open(&self, tab: TabId) -> bool {
-        self.tabs(tab.cote()).contains(&tab)
+        self.tabs(self.cote(tab)).contains(&tab)
     }
 
     pub fn toggle_tab(&mut self, tab: TabId) {
-        let list = self.tabs_mut(tab.cote());
+        let list = self.tabs_mut(self.cote(tab));
         match list.iter().position(|&t| t == tab) {
             Some(pos) => {
                 list.remove(pos);
@@ -255,15 +248,19 @@ impl DockManager {
     }
 
     pub fn dismiss_tab(&mut self, tab: TabId) {
-        self.tabs_mut(tab.cote()).retain(|&t| t != tab);
+        self.tabs_mut(self.cote(tab)).retain(|&t| t != tab);
     }
 
     /// **Suit le glissement d'un tiroir, et le range où il est vu** : à la place du tiroir de son
     /// côté dont le centre est le plus proche du sien — dans sa colonne ou dans la voisine.
-    /// `places` donne la géométrie que le dessin et le clic lisent (loi L4). Le tiroir tiré ne
-    /// saute pas : son origine suit sa nouvelle place. Rend `true` s'il a changé de rang.
+    /// **Vu au-delà du milieu de l'écran, il passe de l'autre côté** (DISPOSITION-1, fiche 219), à
+    /// la place du tiroir de là-bas le plus proche ; un tiroir dont la place est déjà au-delà (un
+    /// écran trop étroit pour ses colonnes) y reste. `places` donne la géométrie que le dessin et
+    /// le clic lisent (loi L4). Le tiroir tiré ne saute pas : son origine suit sa nouvelle place.
+    /// Rend `true` s'il a changé de rang ou de côté.
     pub fn update_drag(
         &mut self,
+        largeur_d_ecran: f32,
         (mouse_x, mouse_y): (f32, f32),
         places: impl Fn(&DockManager) -> Vec<PanelLayoutBox>,
     ) -> bool {
@@ -280,17 +277,39 @@ impl DockManager {
         };
         let (cx, cy) = centre(lui);
         let vu = (cx + decalage.0, cy + decalage.1);
+        let milieu = largeur_d_ecran / 2.0;
+        let passe = match lui.cote {
+            Cote::Gauche => cx <= milieu && vu.0 > milieu,
+            Cote::Droite => cx >= milieu && vu.0 < milieu,
+        };
         let distance = |b: &&PanelLayoutBox| {
             let (x, y) = centre(b);
             (x - vu.0).powi(2) + (y - vu.1).powi(2)
         };
         let plus_proche = avant
             .iter()
-            .filter(|b| b.tab.cote() == tab.cote())
+            .filter(|b| (b.cote == lui.cote) != passe)
             .min_by(|a, b| distance(a).total_cmp(&distance(b)))
             .map(|b| b.tab);
-        let liste = self.tabs_mut(tab.cote());
-        let (Some(cible), Some(rang)) = (plus_proche, liste.iter().position(|&t| t == tab)) else {
+        if passe {
+            self.passer_de_l_autre_cote(tab, plus_proche);
+        } else if !self.ranger_a_la_place_de(tab, plus_proche) {
+            return false;
+        }
+        let (x0, y0) = (lui.x, lui.y);
+        if let Some(apres) = places(self).into_iter().find(|b| b.tab == tab) {
+            if let Some(drag) = self.drag.as_mut() {
+                drag.start_x += apres.x - x0;
+                drag.start_y += apres.y - y0;
+            }
+        }
+        true
+    }
+
+    /// Range ce tiroir au rang de `cible`, de son côté. Rend `true` s'il a changé de rang.
+    fn ranger_a_la_place_de(&mut self, tab: TabId, cible: Option<TabId>) -> bool {
+        let liste = self.tabs_mut(self.cote(tab));
+        let (Some(cible), Some(rang)) = (cible, liste.iter().position(|&t| t == tab)) else {
             return false;
         };
         let Some(rang_cible) = liste
@@ -302,13 +321,6 @@ impl DockManager {
         };
         liste.remove(rang);
         liste.insert(rang_cible, tab);
-        let (x0, y0) = (lui.x, lui.y);
-        if let Some(apres) = places(self).into_iter().find(|b| b.tab == tab) {
-            if let Some(drag) = self.drag.as_mut() {
-                drag.start_x += apres.x - x0;
-                drag.start_y += apres.y - y0;
-            }
-        }
         true
     }
 
@@ -327,10 +339,10 @@ impl DockManager {
         let vu = places(self)
             .into_iter()
             .find(|b| b.tab == tab)
-            .map(|b| b.seen());
+            .map(|b| (b.seen(), b.cote));
         self.drag = None;
-        let vu = vu?;
-        let sorti = match tab.cote() {
+        let (vu, cote) = vu?;
+        let sorti = match cote {
             Cote::Gauche => vu.x < -DISMISS_DRAG_PX,
             Cote::Droite => vu.x + vu.w > largeur_d_ecran + DISMISS_DRAG_PX,
         };
@@ -371,6 +383,8 @@ impl WidgetRect {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PanelLayoutBox {
     pub tab: TabId,
+    /// Le côté où il est collé.
+    pub cote: Cote,
     pub x: f32,
     pub y: f32,
     pub width: f32,

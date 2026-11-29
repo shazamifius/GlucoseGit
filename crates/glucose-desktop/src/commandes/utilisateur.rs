@@ -93,24 +93,45 @@ impl GlucoseApp {
     /// **Écrit ses raccourcis** — sauf si le fichier est à protéger : le changement vaut alors
     /// pour la session, et le message le dit.
     fn ecrire_les_raccourcis(&mut self, message: String) {
-        // Protégé, écrit, ou refusé par le disque : la même phrase, dite au même endroit (le
-        // cliquet 2 des messages).
-        let dit = if let Some(raison) = &self.disque.raccourcis_proteges {
-            format!("{message} — pour cette session : {raison}")
+        let couche = self.ui.clavier.couches().last().map(Couche::ecrire);
+        let texte = format!("{EN_TETE}{}", couche.unwrap_or_default());
+        let (chemin, protege) = (
+            self.disque.raccourcis.clone(),
+            self.disque.raccourcis_proteges.clone(),
+        );
+        self.ecrire_sa_couche(&chemin, protege.as_deref(), &texte, message, false);
+    }
+
+    /// **Écrit une couche de l'utilisateur** d'un bloc (SAVE-1) — sauf si elle est à protéger
+    /// (`protege` dit pourquoi) — et dit le geste. Protégé, écrit, ou refusé par le disque : la
+    /// même phrase, dite au même endroit (le cliquet 2 des messages). Un geste `muet` — qui se
+    /// voit, comme un tiroir glissé — ne dit que ce qui ne va pas.
+    pub(crate) fn ecrire_sa_couche(
+        &mut self,
+        chemin: &std::path::Path,
+        protege: Option<&str>,
+        texte: &str,
+        message: String,
+        muet: bool,
+    ) {
+        let echec = if let Some(raison) = protege {
+            Some(format!("pour cette session : {raison}"))
         } else {
-            let couche = self.ui.clavier.couches().last().map(Couche::ecrire);
-            let texte = format!("{EN_TETE}{}", couche.unwrap_or_default());
-            let chemin = &self.disque.raccourcis;
-            let ecrit = chemin
+            let nom = chemin.file_name().unwrap_or_default().to_string_lossy();
+            chemin
                 .parent()
                 .map_or(Ok(()), std::fs::create_dir_all)
-                .and_then(|()| crate::persist::atomic::ecrire_d_un_bloc(chemin, texte.as_bytes()));
-            match ecrit {
-                Ok(()) => message,
-                Err(e) => format!("{message} — mais il n'a pas pu s'enregistrer : {e}"),
-            }
+                .and_then(|()| crate::persist::atomic::ecrire_d_un_bloc(chemin, texte.as_bytes()))
+                .err()
+                .map(|e| format!("mais {nom} n'a pas pu s'enregistrer : {e}"))
         };
-        self.ui.show_toast(dit);
+        let dit = match echec {
+            Some(echec) => Some(format!("{message} — {echec}")),
+            None => (!muet).then_some(message),
+        };
+        if let Some(dit) = dit {
+            self.ui.show_toast(dit);
+        }
     }
 
     /// **La question du raccourci de cette commande** : la touche qu'on frappe le donne.

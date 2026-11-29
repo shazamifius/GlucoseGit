@@ -51,7 +51,7 @@ fn center(rect: WidgetRect) -> Pointer {
 fn dock_with(tab: TabId) -> DockManager {
     let mut dock = DockManager::new();
     dock.tout_fermer();
-    dock.tabs_mut(tab.cote()).push(tab);
+    dock.tabs_mut(dock.cote(tab)).push(tab);
     dock
 }
 
@@ -94,7 +94,7 @@ fn test_tiroir_4_colles_au_bord_sous_la_bande() {
         .into_iter()
         .find(|b| b.tab == tab)
         .expect("ouvert");
-        let bord = match tab.cote() {
+        let bord = match b.cote {
             Cote::Gauche => b.x,
             Cote::Droite => 1440.0 - (b.x + b.width),
         };
@@ -178,7 +178,7 @@ fn hauteur_seule(tab: TabId) -> f32 {
 fn test_tiroir_4_un_tiroir_va_dans_la_premiere_colonne_ou_il_tient() {
     let mut gauche: Vec<(TabId, f32)> = TOUS
         .into_iter()
-        .filter(|t| t.cote() == Cote::Gauche)
+        .filter(|&t| DockManager::new().cote(t) == Cote::Gauche)
         .map(|t| (t, hauteur_seule(t)))
         .collect();
     gauche.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -331,11 +331,11 @@ fn test_dock_drag_swap_and_dismiss() {
     };
     let depart = vu(&dock);
     assert!(
-        !dock.update_drag((x, y - 100.0), geometrie(&store)),
+        !dock.update_drag(SCREEN.width, (x, y - 100.0), geometrie(&store)),
         "trop peu"
     );
     assert!(
-        dock.update_drag((x, y - 330.0), geometrie(&store)),
+        dock.update_drag(SCREEN.width, (x, y - 330.0), geometrie(&store)),
         "il change de place"
     );
     assert_eq!(dock.gauche, vec![TabId::Pomodoro, TabId::Organize]);
@@ -348,7 +348,7 @@ fn test_dock_drag_swap_and_dismiss() {
     assert_eq!(dock.finish_drag(SCREEN.width, geometrie(&store)), None);
 
     let (x, y) = tenir(&mut dock, &store, TabId::Pomodoro);
-    dock.update_drag((x - 79.0, y), geometrie(&store));
+    dock.update_drag(SCREEN.width, (x - 79.0, y), geometrie(&store));
     assert_eq!(
         dock.finish_drag(SCREEN.width, geometrie(&store)),
         None,
@@ -356,7 +356,7 @@ fn test_dock_drag_swap_and_dismiss() {
     );
     assert!(dock.is_open(TabId::Pomodoro));
     let (x, y) = tenir(&mut dock, &store, TabId::Pomodoro);
-    dock.update_drag((x - 81.0, y), geometrie(&store));
+    dock.update_drag(SCREEN.width, (x - 81.0, y), geometrie(&store));
     assert_eq!(
         dock.finish_drag(SCREEN.width, geometrie(&store)),
         Some(TabId::Pomodoro)
@@ -366,14 +366,14 @@ fn test_dock_drag_swap_and_dismiss() {
     // À droite, la sortie est le bord droit.
     let mut dock = dock_with(TabId::Domains);
     let (x, y) = tenir(&mut dock, &store, TabId::Domains);
-    dock.update_drag((x - 200.0, y), geometrie(&store));
+    dock.update_drag(SCREEN.width, (x - 200.0, y), geometrie(&store));
     assert_eq!(
         dock.finish_drag(SCREEN.width, geometrie(&store)),
         None,
         "vers l'intérieur : il reste"
     );
     let (x, y) = tenir(&mut dock, &store, TabId::Domains);
-    dock.update_drag((x + 81.0, y), geometrie(&store));
+    dock.update_drag(SCREEN.width, (x + 81.0, y), geometrie(&store));
     assert_eq!(
         dock.finish_drag(SCREEN.width, geometrie(&store)),
         Some(TabId::Domains)
@@ -403,7 +403,7 @@ fn test_tiroir_4_la_colonne_voisine_se_range_sans_se_fermer() {
         current_x: x,
         current_y: y,
     });
-    dock.update_drag((x - 120.0, y), places);
+    dock.update_drag(1440.0, (x - 120.0, y), places);
     assert_eq!(
         dock.finish_drag(1440.0, places),
         None,

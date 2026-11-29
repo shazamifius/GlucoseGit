@@ -98,8 +98,8 @@ impl GlucoseApp {
             Commande::ResultatSuivant => self.resultat_voisin(1),
             Commande::ResultatPrecedent => self.resultat_voisin(-1),
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
-            Commande::ChangerUnRaccourci => self.ouvrir_la_palette(But::ChangerLeRaccourci),
-            Commande::RetablirLesRaccourcis => self.demander_a_retablir_les_raccourcis(),
+            C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
+            C::RemettreLesTiroirs => self.sur_ses_couches(commande),
             Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
             Commande::Collaborer => self.montrer_collaborer(),
         }
@@ -121,6 +121,16 @@ impl GlucoseApp {
             Commande::EnregistrerLImage => self.enregistrer_l_image_sous(),
             Commande::RetrouverLeFichier => self.retrouver_le_fichier(),
             Commande::RemplacerParLImage => self.remplacer_les_liens_par_leur_image(),
+            _ => {}
+        }
+    }
+
+    /// **Les gestes sur ses couches** (fiches 74, 219) : [`Self::faire`] n'envoie ici que ceux-là.
+    fn sur_ses_couches(&mut self, commande: Commande) {
+        match commande {
+            Commande::ChangerUnRaccourci => self.ouvrir_la_palette(But::ChangerLeRaccourci),
+            Commande::RetablirLesRaccourcis => self.demander_a_retablir_les_raccourcis(),
+            Commande::RemettreLesTiroirs => self.remettre_les_tiroirs(),
             _ => {}
         }
     }

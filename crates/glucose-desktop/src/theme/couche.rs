@@ -131,6 +131,21 @@ pub struct Faute {
     pub raison: String,
 }
 
+impl Faute {
+    /// **Les fautes d'une couche, en une phrase** : la première, avec son numéro, et combien
+    /// d'autres — `None` s'il n'y en a pas.
+    pub fn dire(fautes: &[Faute]) -> Option<String> {
+        let f = fautes.first()?;
+        let autres = fautes.len() - 1;
+        let et = if autres > 0 {
+            format!(" (et {autres} autre(s))")
+        } else {
+            String::new()
+        };
+        Some(format!("ligne {} : {}{et}", f.ligne, f.raison))
+    }
+}
+
 impl Theme {
     /// **Un thème sans couleur** : chaque champ transparent, avant que la couche de Glucose ne
     /// les dise tous (l'épreuve `la_couche_de_glucose_dit_chaque_couleur`).

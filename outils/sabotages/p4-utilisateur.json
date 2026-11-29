@@ -77,8 +77,8 @@
  {
   "nom": "la protection n'est pas lue",
   "fichier": "crates/glucose-desktop/src/commandes/utilisateur.rs",
-  "avant": "        let dit = if let Some(raison) = &self.disque.raccourcis_proteges {",
-  "apres": "        let dit = if let Some(raison) = None::<&String> {",
+  "avant": "        let echec = if let Some(raison) = protege {",
+  "apres": "        let echec = if let Some(raison) = None::<&str> {",
   "cmd": [
    "cargo",
    "test",
@@ -182,8 +182,8 @@
  {
   "nom": "le changement ne s'ecrit pas",
   "fichier": "crates/glucose-desktop/src/commandes/utilisateur.rs",
-  "avant": "            .and_then(|()| crate::persist::atomic::ecrire_d_un_bloc(chemin, texte.as_bytes()));",
-  "apres": "            .map(|()| { let _ = (chemin, &texte); });",
+  "avant": ".and_then(|()| crate::persist::atomic::ecrire_d_un_bloc(chemin, texte.as_bytes()))",
+  "apres": ".map(|()| { let _ = (chemin, texte); })",
   "cmd": [
    "cargo",
    "test",

@@ -51,8 +51,12 @@ impl GlucoseApp {
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let ecran = self.screen_frame(largeur, hauteur);
         let store = &self.store;
+        let avant = self.dock_manager.disposition().clone();
         self.dock_manager
-            .update_drag(souris, |d| crate::dock::places(d, store, ecran));
+            .update_drag(largeur, souris, |d| crate::dock::places(d, store, ecran));
+        if *self.dock_manager.disposition() != avant {
+            self.ecrire_la_disposition(None);
+        }
         self.mark_dirty();
         true
     }

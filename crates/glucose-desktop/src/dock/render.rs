@@ -282,7 +282,7 @@ fn draw_la_part_montree(
     vu: ScaledRect,
 ) {
     let tout = (panel.naturelle - panel.grip_height).max(vu.h);
-    let bord = match panel.tab.cote() {
+    let bord = match panel.cote {
         super::Cote::Gauche => vu.x + vu.w,
         super::Cote::Droite => vu.x,
     };

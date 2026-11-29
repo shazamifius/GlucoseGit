@@ -60,8 +60,8 @@
  {
   "nom": "FOCUS-1 la commande Sortir ne fait rien",
   "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
-  "avant": "            Commande::SortirDeLaMembrane => {\n                self.sortir_de_la_membrane();\n            }",
-  "apres": "            Commande::SortirDeLaMembrane => {}",
+  "avant": "Commande::SortirDeLaMembrane => _ = self.sortir_de_la_membrane(),",
+  "apres": "Commande::SortirDeLaMembrane => {}",
   "cmd": [
    "cargo",
    "test",

@@ -1,0 +1,13 @@
+# La disposition de Glucose (DISPOSITION-1, fiche 219) : le côté où chaque tiroir s'ouvre — celui
+# de son bouton dans la bande (TIROIR-4). Une ligne : un tiroir, puis son côté, gauche ou droite.
+# La tienne, disposition.txt dans le dossier de l'application, se pose dessus et ne dit que ce
+# qu'elle change ; Glucose l'écrit quand tu glisses un tiroir de l'autre côté de l'écran.
+
+ordonner      gauche
+timer         gauche
+time-machine  gauche
+storyboard    gauche
+plugins       droite
+mood-board    droite
+domaines      droite
+discussion    droite

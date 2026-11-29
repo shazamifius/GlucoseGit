@@ -75,6 +75,7 @@ pub fn compute_panel_layouts(
                 };
                 layouts.push(PanelLayoutBox {
                     tab,
+                    cote,
                     x,
                     y,
                     width,

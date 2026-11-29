@@ -113,6 +113,9 @@ impl super::GlucoseApp {
         // Son thème, posé sur celui de Glucose (THEME-1, fiche 218).
         self.disque.theme = dossier.join(crate::theme::FICHIER);
         self.charger_le_theme();
+        // Sa disposition des tiroirs (DISPOSITION-1, fiche 219).
+        self.disque.disposition = dossier.join(crate::dock::disposition::FICHIER);
+        self.charger_la_disposition();
     }
 }
 

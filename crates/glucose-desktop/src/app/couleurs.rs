@@ -3,7 +3,7 @@
 //! (fiche 74). Glucose ne l'écrit jamais : c'est son texte.
 
 use super::GlucoseApp;
-use crate::theme::{Theme, FICHIER};
+use crate::theme::{Faute, Theme, FICHIER};
 
 impl GlucoseApp {
     /// **Lit son thème** et le pose sur celui de Glucose. Un fichier absent est une couche vide ;
@@ -11,18 +11,7 @@ impl GlucoseApp {
     pub(crate) fn charger_le_theme(&mut self) {
         let mut theme = Theme::dark();
         let dit = match std::fs::read_to_string(&self.disque.theme) {
-            Ok(texte) => {
-                let fautes = theme.poser(&texte);
-                fautes.first().map(|f| {
-                    let autres = fautes.len() - 1;
-                    let et = if autres > 0 {
-                        format!(" (et {autres} autre(s))")
-                    } else {
-                        String::new()
-                    };
-                    format!("ligne {} : {}{et}", f.ligne, f.raison)
-                })
-            }
+            Ok(texte) => Faute::dire(&theme.poser(&texte)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
             Err(e) => Some(format!("le fichier ne se lit pas ({e})")),
         };

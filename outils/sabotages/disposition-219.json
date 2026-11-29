@@ -1,0 +1,272 @@
+[
+ {
+  "nom": "219 — un commentaire devient une faute",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": "ligne.starts_with('#')",
+  "apres": "ligne.starts_with(\"##\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — écrite, elle dit tout",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": ".filter(|(tab, _)| self.cote(*tab) != glucose.cote(*tab))",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — gauche se lit droite",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": "\"gauche\" => Cote::Gauche,",
+  "apres": "\"gauche\" => Cote::Droite,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — un mot de trop passe",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": "if let Some(reste) = mots.next() {",
+  "apres": "if let Some(reste) = None::<&str> {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — disposer laisse le tiroir de l'ancien côté",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": "self.tabs_mut(cote).retain(|t| !partants.contains(t));",
+  "apres": "let _ = &partants;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — passé de l'autre côté, il va sous les autres",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": ".and_then(|v| liste.iter().position(|&t| t == v))",
+  "apres": ".and_then(|_: TabId| None::<usize>)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — passé de l'autre côté, la disposition l'ignore",
+  "fichier": "crates/glucose-desktop/src/dock/disposition.rs",
+  "avant": "self.disposition.placer(tab, arrivee);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — un tiroir plus large que la moitié saute",
+  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "avant": "Cote::Gauche => cx <= milieu && vu.0 > milieu,",
+  "apres": "Cote::Gauche => vu.0 > milieu,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — un tiroir de droite ne passe jamais à gauche",
+  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "avant": "Cote::Droite => cx >= milieu && vu.0 < milieu,",
+  "apres": "Cote::Droite => false,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — le voisin cherché de son propre côté",
+  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "avant": ".filter(|b| (b.cote == lui.cote) != passe)",
+  "apres": ".filter(|b| b.cote == lui.cote)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — le milieu ne fait rien",
+  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "avant": "        if passe {\n",
+  "apres": "        if false {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — lâché, le bord est toujours le gauche",
+  "fichier": "crates/glucose-desktop/src/dock.rs",
+  "avant": ".map(|b| (b.seen(), b.cote));",
+  "apres": ".map(|b| (b.seen(), Cote::Gauche));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — sa disposition lue n'est pas prise",
+  "fichier": "crates/glucose-desktop/src/app/disposition.rs",
+  "avant": "        self.dock_manager.disposer(disposition);\n",
+  "apres": "        let _ = disposition;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — le fichier protégé se réécrit",
+  "fichier": "crates/glucose-desktop/src/app/disposition.rs",
+  "avant": "self.disque.disposition_protegee.clone(),",
+  "apres": "None::<String>,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — une faute ne protège pas",
+  "fichier": "crates/glucose-desktop/src/app/disposition.rs",
+  "avant": "self.disque.disposition_protegee = dit.clone();",
+  "apres": "self.disque.disposition_protegee = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — remettre ne remet rien",
+  "fichier": "crates/glucose-desktop/src/app/disposition.rs",
+  "avant": "        self.dock_manager.disposer(Disposition::de_glucose());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — glissé, rien ne s'écrit",
+  "fichier": "crates/glucose-desktop/src/interactions/panels.rs",
+  "avant": "            self.ecrire_la_disposition(None);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ },
+ {
+  "nom": "219 — sa disposition n'est pas lue au lancement",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "        self.charger_la_disposition();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "disposition"
+  ]
+ }
+]

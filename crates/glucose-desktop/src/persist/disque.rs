@@ -61,6 +61,11 @@ pub struct Disque {
     /// **Son thème** (THEME-1, fiche 218) : la couche de couleurs qu'il pose sur celle de
     /// Glucose, lue au lancement. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub theme: PathBuf,
+    /// **Sa disposition des tiroirs** (DISPOSITION-1, fiche 219) : le côté de chacun, écrit quand
+    /// il en glisse un de l'autre côté. Le vrai lancement seul y met le dossier de l'utilisateur.
+    pub disposition: PathBuf,
+    /// **Pourquoi ce fichier ne doit pas se réécrire**, comme ses raccourcis.
+    pub disposition_protegee: Option<String>,
     /// **La porte aux IA publiques** (fiche 116) : son secret, si elle est ouverte, qui l'a.
     /// Le vrai lancement seul y met le dossier de l'utilisateur.
     pub porte_publique: PathBuf,
@@ -94,6 +99,9 @@ impl Disque {
                 .join(crate::commandes::utilisateur::FICHIER),
             raccourcis_proteges: None,
             theme: crate::app::accueil::dossier_hors_lancement().join(crate::theme::FICHIER),
+            disposition: crate::app::accueil::dossier_hors_lancement()
+                .join(crate::dock::disposition::FICHIER),
+            disposition_protegee: None,
             porte_publique: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::agents::publique::accords::FICHIER),
             identite: crate::app::accueil::dossier_hors_lancement()

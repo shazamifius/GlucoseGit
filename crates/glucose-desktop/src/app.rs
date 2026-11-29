@@ -7,6 +7,7 @@ pub mod collaborer;
 mod couleurs;
 mod decision;
 mod discussion;
+mod disposition;
 mod evenements;
 mod fenetre;
 mod fin;
