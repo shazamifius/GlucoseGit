@@ -599,3 +599,51 @@ fn passe_des_panneaux<'a>(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+impl GlucoseApp {
+    /// **Une image de la voie de la carte graphique, en pixels** : le dessous, le dessus, puis
+    /// chaque texture que la carte poserait — la chrome, les panneaux, les cartes —, ses pixels
+    /// tels qu'elle les recevrait, nommée par son identité. Deux images se comparent ainsi
+    /// texture par texture ; l'image processeur ne lit ni le rail, ni la minimap, ni les
+    /// tiroirs que la carte reçoit (PRESET-2).
+    pub(crate) fn une_image_par_la_carte(&mut self, (l, h): (u32, u32)) -> Vec<(String, Vec<u8>)> {
+        use crate::renderer::{Confie, Regard};
+        let guides = self.active_guides.clone();
+        let chrome = Chrome {
+            ui: &mut self.ui,
+            dock_manager: &self.dock_manager,
+            dock_cache: &self.dock_cache,
+            pointer: Pointer { x: 0.0, y: 0.0 },
+            echelle: 1.0,
+        };
+        let mut dessous = Pixmap::new(l, h).expect("un pixmap");
+        self.tampons.dessus = None;
+        let confie = peindre_par_la_carte(
+            (&mut dessous, &mut self.tampons),
+            &mut self.renderer,
+            (&self.store, &Confie::default()),
+            chrome,
+            (SceneOverlay::sans_rien(&guides), Regard::immobile()),
+        );
+        let dessus = self.tampons.dessus.take().map(|p| p.data().to_vec());
+        let mut image = vec![
+            ("dessous".to_string(), dessous.data().to_vec()),
+            ("dessus".to_string(), dessus.unwrap_or_default()),
+        ];
+        for t in confie.textures() {
+            let decision = &self.tampons.decision;
+            let pixels = confie
+                .pixels(&self.renderer, &t.cle)
+                .or_else(|| {
+                    super::presentation::hors_de_la_scene(&self.dock_cache, decision, &t.cle)
+                })
+                .unwrap_or_else(|| panic!("les pixels de {:?}", t.cle))
+                .vue()
+                .data()
+                .to_vec();
+            image.push((format!("{:?}", t.identite), pixels));
+        }
+        image
+    }
+}

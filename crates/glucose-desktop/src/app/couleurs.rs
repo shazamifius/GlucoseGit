@@ -18,6 +18,27 @@ impl GlucoseApp {
         }
     }
 
+    /// **Pose le thème que ses couches composent, en pleine session** (PRESET-2) : les caches
+    /// de la chrome gardent leurs pixels par contenu, pas par couleur — la bande, le rail, le
+    /// fil d'Ariane, la minimap, les tiroirs, les textures de la carte graphique. Ils sont
+    /// oubliés : la prochaine image se refait aux nouvelles couleurs, comme au lancement (les
+    /// épreuves `preset_2_les_couleurs_aussitot_*`, sur les deux voies). Les tuiles du canevas,
+    /// non : elles ne gardent que des photos ; une photo introuvable, la seule qu'on peigne aux
+    /// couleurs du thème, laisse sa tuile provisoire, jamais gardée (`renderer/scene/image.rs`).
+    pub(crate) fn appliquer_le_theme(&mut self) {
+        self.charger_le_theme();
+        self.ui.bande_cache = None;
+        self.ui.rail_cache = None;
+        self.ui.ariane_cache = None;
+        self.ui.minimap_cache = None;
+        self.dock_cache = Default::default();
+        if let Some(presenter) = self.presenter.as_mut() {
+            // Tout ce que la carte tient se refait depuis le magasin (MEMOIRE-2) : c'est le geste.
+            presenter.rendre_la_memoire(true);
+        }
+        self.mark_dirty();
+    }
+
     /// **Le thème que ses couches composent** — Glucose, son preset (PRESET-2 : ses fautes se
     /// disent quand on le choisit), puis le sien —, et ce qui ne va pas dans le sien.
     pub(crate) fn theme_compose(&self) -> (Theme, Option<String>) {

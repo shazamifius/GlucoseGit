@@ -23,7 +23,8 @@ fn le_mien(ici: &std::path::Path) {
     let mien = ici.join(presets::DOSSIER).join("Mien");
     std::fs::create_dir_all(&mien).expect("son dossier");
     std::fs::write(mien.join("disposition.txt"), "time-machine droite\n").expect("ses tiroirs");
-    std::fs::write(mien.join("theme.txt"), "bg_canvas #102030\n").expect("ses couleurs");
+    let couleurs = "bg_canvas #102030\nbg_header #203040\nbg_panel #304050\ncard_body #ff8000\n";
+    std::fs::write(mien.join("theme.txt"), couleurs).expect("ses couleurs");
 }
 
 /// **Le preset nommé se pose au lancement** : les accords de PureRef, sous les siens.
@@ -60,8 +61,8 @@ fn preset_2_un_preset_disparu_se_dit() {
     let _ = std::fs::remove_dir_all(&ici);
 }
 
-/// **« Preset… » puis un bouton** : retenu dans `preset.txt`, ses accords aussitôt ; ses couleurs
-/// au prochain lancement, et le message le dit.
+/// **« Preset… » puis un bouton** : retenu dans `preset.txt`, ses tiroirs, ses accords et ses
+/// couleurs aussitôt.
 #[test]
 fn preset_2_choisir_un_preset() {
     let ici = dossier("choisir");
@@ -81,15 +82,16 @@ fn preset_2_choisir_un_preset() {
         Cote::Droite,
         "aussitôt"
     );
-    assert_eq!(app.renderer.theme.bg_canvas, fond, "pas à moitié");
+    assert_ne!(app.renderer.theme.bg_canvas, fond, "ses couleurs aussitôt");
     let dit = app.ui.toast_message().unwrap_or_default().to_string();
-    assert!(
-        dit.contains("« Mien »") && dit.contains("prochain lancement"),
-        "{dit}"
-    );
+    assert!(dit.contains("« Mien »"), "{dit}");
     app.ui.question = None;
     app.demander_le_preset();
-    assert_eq!(app.ui.question.as_ref().map(|q| q.0.focus), Some(2), "Mien en évidence");
+    assert_eq!(
+        app.ui.question.as_ref().map(|q| q.0.focus),
+        Some(2),
+        "Mien en évidence"
+    );
     app.ui.question = None;
     let retenu = std::fs::read_to_string(ici.join(presets::FICHIER)).expect("retenu");
     assert_eq!(retenu.trim(), "Mien");
@@ -149,5 +151,134 @@ fn preset_2_une_faute_du_preset_se_dit() {
         dit.contains("Le preset « Mien » : disposition.txt, ligne 1") && dit.contains("chronos"),
         "{dit}"
     );
+    let _ = std::fs::remove_dir_all(&ici);
+}
+
+/// Une carte de texte posée et la Time Machine ouverte : le canevas, la bande et un tiroir —
+/// chacun avec son cache.
+fn poser_la_scene(app: &mut GlucoseApp) {
+    let board = app.store.active_board_id().to_string();
+    let carte = glucose_core::types::Annotation::text("carte", 0.0, 0.0, "une carte");
+    app.store.add_annotation(&board, carte);
+    app.dock_manager.toggle_tab(TabId::Temps);
+}
+
+/// Une image de l'application, sans message.
+fn image(app: &mut GlucoseApp) -> Vec<u8> {
+    app.ui.current_toast = None;
+    app.une_image_sans_fenetre((900, 600));
+    app.pixmap.as_ref().expect("une image").data().to_vec()
+}
+
+/// **Ses couleurs aussitôt, comme au lancement** : l'image après le choix est, pixel pour pixel,
+/// celle d'un Glucose lancé avec ce preset — aucun cache ne garde l'ancien thème.
+#[test]
+fn preset_2_les_couleurs_aussitot_comme_au_lancement() {
+    let ici = dossier("aussitot");
+    le_mien(&ici);
+    let mut app = GlucoseApp::new();
+    app.habiter(&ici);
+    poser_la_scene(&mut app);
+    let avant = image(&mut app);
+    let noms = presets::connus(&app.disque.presets)
+        .into_iter()
+        .map(|p| p.nom)
+        .collect::<Vec<_>>();
+    let rang = noms.iter().position(|n| n == "Mien").expect("le sien");
+    app.choisir_le_preset(&noms, Reponse::Choix(rang));
+    let apres = image(&mut app);
+    let mut lance = GlucoseApp::new();
+    lance.habiter(&ici);
+    poser_la_scene(&mut lance);
+    let attendu = image(&mut lance);
+    assert_ne!(apres, avant, "les couleurs ont changé");
+    let ecarts: Vec<usize> = (0..apres.len() / 4)
+        .filter(|i| apres[i * 4..i * 4 + 4] != attendu[i * 4..i * 4 + 4])
+        .collect();
+    let ou = |i: usize| (i % 900, i / 900);
+    assert!(
+        ecarts.is_empty(),
+        "l'image est celle d'un lancement avec ce preset : {} pixels diffèrent, de {:?} à {:?}",
+        ecarts.len(),
+        ecarts.first().map(|&i| ou(i)),
+        ecarts.last().map(|&i| ou(i))
+    );
+    let _ = std::fs::remove_dir_all(&ici);
+}
+
+/// **Un preset de couleurs seules** : ses tiroirs ne bougent pas, pour qu'un panneau qui se
+/// refait ne se refasse que par ses couleurs.
+fn le_teint(ici: &std::path::Path) {
+    let teint = ici.join(presets::DOSSIER).join("Teint");
+    std::fs::create_dir_all(&teint).expect("son dossier");
+    let couleurs = "bg_canvas #203000\nbg_header #ff00ff\nbg_panel #00a000\nbtn_bg #8000ff\n\
+                    text_primary #ffff00\ntext_secondary #00ffff\ntext_muted #ff8000\n\
+                    minimap_bg #0000ff\nminimap_element #ffff00\ncard_body #ffff00\n";
+    std::fs::write(teint.join("theme.txt"), couleurs).expect("ses couleurs");
+}
+
+/// Dans un dossier (le fil d'Ariane), une carte de texte, la Time Machine ouverte, le rail
+/// déplié : chaque morceau de la chrome que la carte graphique reçoit, chacun avec son cache.
+fn poser_toute_la_chrome(app: &mut GlucoseApp) {
+    let board = app.store.active_board_id().to_string();
+    let dossier = glucose_core::types::CanvasFolder::new("d", "Dossier", String::new());
+    let carte = glucose_core::types::Annotation::text("carte", 0.0, 0.0, "une carte");
+    app.store
+        .create_folder_with_content(&board, dossier, vec![carte]);
+    app.store.try_enter_folder("d").expect("on entre");
+    app.dock_manager.toggle_tab(TabId::Temps);
+    app.ui.rail.actif = true;
+    app.ui.rail.ouvert = true;
+    app.ui.current_toast = None;
+}
+
+/// **Ses couleurs aussitôt, sur la carte graphique aussi** : chaque texture qu'elle recevrait
+/// après le choix — la bande, le fil d'Ariane, la minimap, le rail, le tiroir, la carte de
+/// texte — a les pixels de celle d'un Glucose lancé avec ce preset. Chacune vient d'un cache
+/// que l'image d'avant le choix a rempli : un cache oublié garderait l'ancien thème.
+#[test]
+fn preset_2_les_couleurs_aussitot_sur_la_carte_graphique() {
+    const TAILLE: (u32, u32) = (360, 760);
+    let ici = dossier("carte");
+    le_teint(&ici);
+    let mut app = GlucoseApp::new();
+    app.habiter(&ici);
+    poser_toute_la_chrome(&mut app);
+    let avant = app.une_image_par_la_carte(TAILLE);
+    let noms = presets::connus(&app.disque.presets)
+        .into_iter()
+        .map(|p| p.nom)
+        .collect::<Vec<_>>();
+    let rang = noms.iter().position(|n| n == "Teint").expect("le sien");
+    app.choisir_le_preset(&noms, Reponse::Choix(rang));
+    app.ui.current_toast = None;
+    let apres = app.une_image_par_la_carte(TAILLE);
+    let mut lance = GlucoseApp::new();
+    lance.habiter(&ici);
+    poser_toute_la_chrome(&mut lance);
+    let attendu = lance.une_image_par_la_carte(TAILLE);
+    let noms_de = |i: &[(String, Vec<u8>)]| i.iter().map(|t| t.0.clone()).collect::<Vec<_>>();
+    assert_eq!(noms_de(&apres), noms_de(&attendu), "les mêmes textures");
+    for morceau in ["ariane", "minimap", "rail", "panneau:Temps", "carte:carte"] {
+        assert!(
+            noms_de(&apres).iter().any(|n| n.contains(morceau)),
+            "{morceau} dans {:?}",
+            noms_de(&apres)
+        );
+    }
+    let restees: Vec<&str> = apres
+        .iter()
+        .zip(&avant)
+        .filter(|(a, b)| a.1 == b.1)
+        .map(|(a, _)| a.0.as_str())
+        .collect();
+    let autres: Vec<&str> = apres
+        .iter()
+        .zip(&attendu)
+        .filter(|(a, b)| a.1 != b.1)
+        .map(|(a, _)| a.0.as_str())
+        .collect();
+    assert!(autres.is_empty(), "l'ancien thème reste dans {autres:?}");
+    assert!(restees.len() < apres.len(), "rien n'a changé : {restees:?}");
     let _ = std::fs::remove_dir_all(&ici);
 }

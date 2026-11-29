@@ -1,8 +1,6 @@
 //! **Son preset** (PRESET-2, fiche 219) : `preset.txt` nomme celui qu'il a choisi, « Preset… »
-//! (la palette) en choisit un autre. Ses raccourcis et ses tiroirs changent aussitôt ; **ses
-//! couleurs, au lancement suivant** — les tuiles du canevas, la bande et les tiroirs gardent leurs
-//! pixels par contenu, pas par thème, et un thème changé en cours de session laisserait des
-//! morceaux de l'ancien : le message le dit plutôt que de le montrer à moitié.
+//! (la palette) en choisit un autre. Ses raccourcis, ses tiroirs et ses couleurs changent aussitôt
+//! ([`GlucoseApp::appliquer_le_theme`]).
 
 use super::GlucoseApp;
 use crate::presets::{self, Preset};
@@ -84,8 +82,8 @@ impl GlucoseApp {
         self.demander(question, Suite::Preset(noms));
     }
 
-    /// **Le preset choisi** : retenu dans `preset.txt`, ses raccourcis et ses tiroirs posés
-    /// aussitôt sous les siens.
+    /// **Le preset choisi** : retenu dans `preset.txt`, ses couleurs, ses raccourcis et ses
+    /// tiroirs posés aussitôt sous les siens.
     pub(crate) fn choisir_le_preset(&mut self, noms: &[String], reponse: Reponse) {
         let Reponse::Choix(i) = reponse else {
             return;
@@ -97,12 +95,9 @@ impl GlucoseApp {
         }) else {
             return;
         };
-        let mut message = format!("Preset « {} »", preset.nom);
+        let message = format!("Preset « {} »", preset.nom);
         self.disque.preset_choisi = preset;
-        let vues = format!("{:?}", self.renderer.theme);
-        if format!("{:?}", self.theme_compose().0) != vues {
-            message.push_str(" — ses couleurs au prochain lancement");
-        }
+        self.appliquer_le_theme();
         self.charger_les_raccourcis();
         self.charger_la_disposition();
         self.dire_les_fautes_du_preset();

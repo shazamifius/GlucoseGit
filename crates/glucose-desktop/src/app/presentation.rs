@@ -217,7 +217,7 @@ impl GlucoseApp {
 
 /// **Les pixels de ce qui n'appartient pas à la scène** : un panneau, ou ce qui attend une décision.
 /// Tout cela porte un nom : une photo n'est jamais ici.
-fn hors_de_la_scene<'a>(
+pub(super) fn hors_de_la_scene<'a>(
     panneaux: &'a crate::dock::cache::DockCache,
     decision: &'a super::decision::Decision,
     cle: &crate::present::scene_gpu::Cle,

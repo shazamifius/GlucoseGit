@@ -105,21 +105,6 @@
   ]
  },
  {
-  "nom": "PRESET-2 — ses couleurs changées se taisent",
-  "fichier": "crates/glucose-desktop/src/app/presets.rs",
-  "avant": "message.push_str(\" — ses couleurs au prochain lancement\");",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "preset"
-  ]
- },
- {
   "nom": "PRESET-2 — le choix ne se retient pas",
   "fichier": "crates/glucose-desktop/src/app/presets.rs",
   "avant": "self.ecrire_sa_couche(&chemin, None, &texte, message, false);",
@@ -192,6 +177,96 @@
    "--lib",
    "--",
    "preset"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — choisi, ses couleurs attendent le lancement",
+  "fichier": "crates/glucose-desktop/src/app/presets.rs",
+  "avant": "        self.appliquer_le_theme();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — la bande garde l'ancien thème",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "self.ui.bande_cache = None;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — le rail garde l'ancien thème",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "self.ui.rail_cache = None;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — le fil d'Ariane garde l'ancien thème",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "self.ui.ariane_cache = None;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — la minimap garde l'ancien thème",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "self.ui.minimap_cache = None;",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
+  ]
+ },
+ {
+  "nom": "PRESET-2 — les tiroirs gardent l'ancien thème",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "self.dock_cache = Default::default();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2"
   ]
  }
 ]
