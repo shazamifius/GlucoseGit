@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "201 — la flèche ne dit pas « réponse »",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "texte: Some(\"réponse\"),",
+  "apres": "texte: None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "repondre"
+  ]
+ },
+ {
+  "nom": "201 — la réponse ne s'ouvre pas en écriture",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "Ok(_) => self.start_text_edit_at(id, NEW_TEXT.to_string(), Selection::all(NEW_TEXT)),",
+  "apres": "Ok(_) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "repondre"
+  ]
+ },
+ {
+  "nom": "201 — on répond à une flèche",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "(!matches!(ann, Annotation::Arrow { .. })).then(|| id.clone())",
+  "apres": "Some(id.clone())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "repondre"
+  ]
+ },
+ {
+  "nom": "201 — on répond à deux nœuds",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "images.len() + annotations.len() != 1",
+  "apres": "images.len() + annotations.len() == 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "repondre"
+  ]
+ },
+ {
+  "nom": "201 — la réponse se pose sur sa voisine",
+  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+  "avant": "(p.x, p.y, p.membrane)",
+  "apres": "(250.0, 0.0, p.membrane)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "repondre"
+  ]
+ },
+ {
+  "nom": "201 — la palette l'offre à tout",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "!store.lecteur() && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()",
+  "apres": "true",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "repondre"
+  ]
+ }
+]

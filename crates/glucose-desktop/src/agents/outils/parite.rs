@@ -53,8 +53,8 @@ const EN_FACE: &[(&str, Main)] = &[
     (
         "glucose_repondre",
         Main::Par(
-            &["outil.texte", "outil.fleche"],
-            "deux gestes : son texte à côté, puis la flèche ; en un seul, IA seulement",
+            &["repondre"],
+            "« Répondre » dans le menu du nœud, puis écrire",
         ),
     ),
     (

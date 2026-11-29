@@ -118,6 +118,8 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
         Some((MenuAction::CadrerLaSelection, "Cadrer la sélection", "")),
         // Une date, une plage, une ère : la temporalité de Tauri (DATE-1, fiche 113).
         Some((MenuAction::Dater, "Dater…", "")),
+        // Le geste de `glucose_repondre`, à sa main : *« le truc réponse existe pas »* (fiche 201).
+        Some((MenuAction::Repondre, "Répondre", "")),
         // Ce qui a des liens les montre, amenés près de lui (LIEN-3).
         Some((MenuAction::MontrerLesLiens, "Montrer ses liens", "")),
         // Une flèche seule se suit jusqu'à son autre bout : au doigt, c'est le seul chemin

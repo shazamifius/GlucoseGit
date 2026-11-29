@@ -46,6 +46,7 @@ pub mod question;
 pub mod recadrage;
 pub mod reference;
 pub mod renommer;
+pub mod repondre;
 pub mod resize;
 pub mod retour;
 pub mod retrouver;

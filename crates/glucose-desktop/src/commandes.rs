@@ -148,6 +148,8 @@ pub enum Commande {
     Couleur(Option<u8>),
     /// **Dater ce qui est choisi** : une année, une plage, une ère (DATE-1, fiche 113).
     Dater,
+    /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
+    Repondre,
     /// La roue de couleur, pour une couleur hors du nuancier (ROUE-1, fiche 99).
     RoueDeCouleur,
     // Ce que le menu porte aussi (ACCES-1) : chaque action du menu qui ne dépend pas d'un
@@ -202,7 +204,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 66] = [
+const SIMPLES: [(Commande, &str, &str); 67] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -353,6 +355,7 @@ const SIMPLES: [(Commande, &str, &str); 66] = [
         "Remplacer par l'image",
     ),
     (Commande::Dater, "dater", "Dater…"),
+    (Commande::Repondre, "repondre", "Répondre"),
     (
         Commande::StoryboardDeLaSelection,
         "storyboard-de-la-selection",

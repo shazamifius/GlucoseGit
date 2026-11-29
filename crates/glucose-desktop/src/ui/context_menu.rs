@@ -84,6 +84,7 @@ impl MenuAction {
             MenuAction::RetrouverLeFichier => Commande::RetrouverLeFichier,
             MenuAction::RemplacerParLImage => Commande::RemplacerParLImage,
             MenuAction::Dater => Commande::Dater,
+            MenuAction::Repondre => Commande::Repondre,
             MenuAction::ToggleLock => Commande::Verrouiller,
             MenuAction::TrimBorders => Commande::RetirerLesBordures,
             MenuAction::RetournerH => Commande::RetournerHorizontalement,
@@ -192,6 +193,8 @@ pub enum MenuAction {
     RemplacerParLImage,
     /// Une année, une plage, une ère pour ce qui est choisi (DATE-1, fiche 113).
     Dater,
+    /// Un texte à côté du nœud, et la flèche « réponse », en un geste (fiche 201).
+    Repondre,
     ToggleLock,
     /// Retirer les bandes unies des images sélectionnées (BORDURES-1).
     TrimBorders,

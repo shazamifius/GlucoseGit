@@ -81,6 +81,7 @@ impl GlucoseApp {
             Commande::AllerAuSignet(n) => self.geste_du_signet(n, false),
             Commande::Outil(outil) => self.prendre_l_outil(outil),
             Commande::Dater => self.demander_la_date(),
+            Commande::Repondre => self.repondre_au_noeud_choisi(),
             Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),
             Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
             Commande::ExporterLesPlanches => self.exporter_les_planches(),

@@ -17,6 +17,7 @@
 //!   s'applique l'emporte — la loi des chiffres (une relation, sinon un signet) reste la même.
 
 use super::Commande;
+use super::Commande as C;
 use crate::app::GlucoseApp;
 use crate::interactions::depot_web::liens_choisis;
 use crate::interactions::echelle::cran_vers;
@@ -44,7 +45,6 @@ impl GlucoseApp {
 /// membrane et le texte qu'on écrit n'y sont pas — le menu n'offre ni l'un ni l'autre ;
 /// [`GlucoseApp::s_applique`] les ajoute.
 pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> bool {
-    use Commande as C;
     match commande {
         C::Copier
         | C::Couper
@@ -66,6 +66,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::RetrouverLeFichier
         | C::RemplacerParLImage
         | C::Dater
+        | C::Repondre
         | C::SuivreLeLien
         | C::RedresserLaFleche
         | C::MontrerLesLiens
@@ -127,7 +128,6 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
 /// **Ce que le choix décide**, pour les commandes qui portent sur lui. La fenêtre des liens
 /// ouverte, seules celles qui la regardent s'offrent : les autres la fermeraient d'abord.
 fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
-    use Commande as C;
     if store.fenetre_des_liens().is_some() && !commande.regarde_la_fenetre() {
         return false;
     }
@@ -165,6 +165,9 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         // Seulement là où il y a quelque chose à retrouver : le proposer ailleurs mentirait.
         C::RetrouverLeFichier => crate::interactions::retrouver::a_retrouver(store).is_some(),
         C::Dater => noeuds,
+        C::Repondre => {
+            !store.lecteur() && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()
+        }
         C::SuivreLeLien => une_fleche_seule(store),
         // Une flèche sans coude n'a rien à redresser : la proposer mentirait.
         C::RedresserLaFleche => store.selected_arrows().iter().any(|a| {
@@ -202,7 +205,6 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
 
 /// **Ce que le document décide**, pour les commandes qui ne regardent pas le choix.
 fn selon_le_document(store: &Store, commande: Commande) -> bool {
-    use Commande as C;
     match commande {
         C::Annuler => store.can_undo(),
         C::Retablir => store.can_redo(),

@@ -7,9 +7,8 @@
 use super::{partir, pose, Args};
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
+use crate::interactions::repondre::poser_une_reponse;
 use crate::renderer::card::text_card_fit_height;
-use glucose_core::geometry::Rect;
-use glucose_core::store::agents::Lien;
 use glucose_core::types::{Annotation, DEFAULT_TEXT_CARD_WIDTH};
 
 impl GlucoseApp {
@@ -27,32 +26,15 @@ impl GlucoseApp {
         let boite = self
             .store
             .geste_d_agent(|s| {
-                let (x, y, dans) = match avant {
-                    Some(b) => (b.left, b.top, None),
-                    None => {
-                        let p = s.place_pour_une_reponse(board, cible, (largeur, hauteur))?;
-                        (p.x, p.y, p.membrane)
-                    }
-                };
-                let boite = Rect::new(x, y, largeur, hauteur);
-                if let Some(m) = dans.as_deref() {
-                    s.agrandir_la_membrane_pour(board, m, boite)?;
-                }
-                let ann = partir::un_texte(s, board, Annotation::text(&id, x, y, texte), boite);
-                s.poser_pour_un_agent(board, ann, dans.as_deref())?;
-                s.relier_pour_un_agent(
-                    board,
-                    Lien {
-                        id: &fleche,
-                        source: &id,
-                        cible,
-                        passage_source: None,
-                        passage_cible: None,
-                        relation: None,
-                        texte: Some("réponse"),
+                poser_une_reponse(
+                    s,
+                    (board, cible),
+                    (&id, &fleche),
+                    ((largeur, hauteur), avant),
+                    |s, b| {
+                        partir::un_texte(s, board, Annotation::text(&id, b.left, b.top, texte), b)
                     },
-                )?;
-                Ok(boite)
+                )
             })
             .map_err(|r| r.to_string())?;
         let mut dit = pose(&id, boite);
