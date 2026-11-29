@@ -125,6 +125,8 @@ pub enum Suite {
     Exporter,
     /// **L'image à 100 %, ou aux originaux** (fiche 207) : puis elle s'écrit là.
     ExporterEnImage(std::path::PathBuf),
+    /// **Arrêter l'export en cours** (fiche 208) : oui, il est lâché.
+    ArreterLExport,
     /// **Une flèche relie déjà ces deux nœuds** (fiche 149 § 2) : tracer la seconde, ou choisir
     /// l'ancienne.
     FlecheEnDouble {

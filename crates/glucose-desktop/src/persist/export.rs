@@ -120,6 +120,10 @@ impl GlucoseApp {
     /// Exporte le tableau courant : demande un nom ; le choix revenu, écrit, et dit ce qui a
     /// été écrit ([`Self::exporter_vers`]).
     pub fn export_board(&mut self) {
+        // Pendant un export, redemander, c'est demander s'il faut l'arrêter (fiche 208).
+        if self.un_export_attend() {
+            return;
+        }
         // Sans sélecteur — au téléphone —, le format se demande, et la feuille de partage
         // reçoit le fichier (PARTAGE-2).
         if crate::plateforme::partager::disponible() {

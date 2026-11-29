@@ -237,6 +237,7 @@ impl GlucoseApp {
             Suite::RetablirLesRaccourcis if oui => self.retablir_les_raccourcis(),
             Suite::Exporter => self.exporter_au_format(reponse),
             Suite::ExporterEnImage(chemin) => self.exporter_a_la_taille(chemin, reponse),
+            Suite::ArreterLExport => self.arreter_l_export(reponse),
             Suite::RemplacerUnSignet => self.remplacer_le_signet(reponse),
             Suite::Ajouter(chemins) => {
                 if let Some(chemin) = reponse_choisie(reponse).and_then(|i| chemins.get(i)) {

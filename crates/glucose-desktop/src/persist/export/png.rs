@@ -147,6 +147,8 @@ pub struct EnCours {
     pub chemin: PathBuf,
     total: u32,
     resume: String,
+    /// Les rangées écrites, à la dernière nouvelle relevée.
+    ecrites: u32,
 }
 
 impl EnCours {
@@ -160,7 +162,20 @@ impl EnCours {
             chemin,
             total,
             resume,
+            ecrites: 0,
         }
+    }
+
+    /// Le nom de son fichier : « tableau.png ».
+    pub fn nom(&self) -> String {
+        self.chemin
+            .file_name()
+            .map_or_else(|| "l'image".into(), |n| n.to_string_lossy().into_owned())
+    }
+
+    /// Où il en est : « 42 % ».
+    pub fn avancee(&self) -> String {
+        pourcent(self.ecrites, self.total)
     }
 
     /// Les nouvelles arrivées depuis la dernière fois, sans attendre.
@@ -169,23 +184,44 @@ impl EnCours {
     }
 }
 
+/// « 42 % » : tant de rangées sur tant.
+fn pourcent(ecrites: u32, total: u32) -> String {
+    format!("{} %", u64::from(ecrites) * 100 / u64::from(total.max(1)))
+}
+
+/// **Ce qu'un travail d'export dit de son avancée** : tant de rangées écrites. Une erreur en
+/// retour l'arrête — personne n'attend plus son image (fiche 208).
+pub type Avancee<'a> = &'a mut dyn FnMut(u32) -> std::io::Result<()>;
+
 /// **Un travail d'export sur un fil à lui** — une image, ou des planches (fiche 68) : il dit
 /// les rangées écrites, puis sa fin, et réveille la boucle à chaque nouvelle.
+///
+/// **Le canal est le signal d'arrêt** (fiche 208) : l'export abandonné, son [`EnCours`] lâche le
+/// récepteur, et la nouvelle suivante ne trouve plus personne — l'avancée rend une erreur, le
+/// travail s'arrête à la fin de sa bande, et l'écriture atomique ne laisse rien de commencé.
+/// Aucun drapeau à partager, aucun délai.
 pub fn lancer_le_travail(
     reveil: Option<Reveil>,
-    travail: impl FnOnce(&mut dyn FnMut(u32)) -> std::io::Result<u64> + Send + 'static,
+    travail: impl FnOnce(Avancee<'_>) -> std::io::Result<u64> + Send + 'static,
 ) -> mpsc::Receiver<Nouvelle> {
     let (envoi, recu) = mpsc::channel();
     let dire = move |nouvelle| {
-        let _ = envoi.send(nouvelle);
-        if let Some(r) = &reveil {
+        let ecoute = envoi.send(nouvelle).is_ok();
+        if let (true, Some(r)) = (ecoute, &reveil) {
             r();
         }
+        ecoute
     };
     let fil = std::thread::Builder::new()
         .name("glucose-export".into())
         .spawn(move || {
-            let mut rangees = |n| dire(Nouvelle::Rangees(n));
+            let mut rangees = |n| match dire(Nouvelle::Rangees(n)) {
+                true => Ok(()),
+                false => Err(std::io::Error::new(
+                    std::io::ErrorKind::Interrupted,
+                    "l'export est arrêté",
+                )),
+            };
             let fin = travail(&mut rangees);
             dire(Nouvelle::Fini(fin.map_err(|e| e.to_string())));
         });
@@ -214,7 +250,7 @@ fn ecrire(
     peintre: Peintre,
     chemin: &Path,
     surface: u64,
-    rangees: &mut dyn FnMut(u32),
+    rangees: Avancee<'_>,
 ) -> std::io::Result<u64> {
     let Scene {
         store,
@@ -247,7 +283,7 @@ pub fn rendre_en_png(
     (vue, largeur, hauteur): (Viewport, u32, u32),
     bande: u32,
     sortie: impl Write,
-    rangees: &mut dyn FnMut(u32),
+    rangees: Avancee<'_>,
 ) -> std::io::Result<()> {
     let mut ui = UiState::new();
     let mut encodeur = png::Encoder::new(sortie, largeur, hauteur);
@@ -267,7 +303,7 @@ pub fn rendre_en_png(
         moteur.rendre_pour_l_export(&mut pixmap.as_mut(), store, &mut ui, ici);
         flux.write_all(&en_rvb(&pixmap))?;
         y += h;
-        rangees(y);
+        rangees(y)?;
     }
     flux.finish().map_err(std::io::Error::other)
 }
@@ -318,21 +354,10 @@ impl GlucoseApp {
         let total = scene.hauteur;
         let (peintre, surface) = (self.peintre_de_l_export(), self.surface_d_une_bande());
         let ici = chemin.clone();
-        let travail =
-            move |rangees: &mut dyn FnMut(u32)| ecrire(scene, peintre, &ici, surface, rangees);
+        let travail = move |rangees: Avancee<'_>| ecrire(scene, peintre, &ici, surface, rangees);
         let recu = lancer_le_travail(self.reveil_de_l_export(), travail);
         self.attentes.export = Some(EnCours::new(recu, chemin, (total, resume)));
         self.dire_l_avancee(0, total);
-    }
-
-    /// **Un export est-il déjà en cours ?** Il le dit — un seul à la fois, une image ou des
-    /// planches.
-    pub(crate) fn un_export_attend(&mut self) -> bool {
-        let attend = self.attentes.export.is_some();
-        if attend {
-            self.ui.show_toast("Un export est déjà en cours");
-        }
-        attend
     }
 
     /// Ce que le moteur d'un export emprunte à celui de l'écran.
@@ -371,11 +396,7 @@ impl GlucoseApp {
             return;
         };
         let (nouvelles, total) = (export.nouvelles(), export.total);
-        let resume = export.resume.clone();
-        let nom = export
-            .chemin
-            .file_name()
-            .map_or_else(|| "l'image".into(), |n| n.to_string_lossy().into_owned());
+        let (resume, nom) = (export.resume.clone(), export.nom());
         let mut faites = None;
         for nouvelle in nouvelles {
             match nouvelle {
@@ -397,17 +418,21 @@ impl GlucoseApp {
             }
         }
         if let Some(n) = faites {
+            if let Some(export) = self.attentes.export.as_mut() {
+                export.ecrites = n;
+            }
             self.dire_l_avancee(n, total);
         }
     }
 
     /// Où en est l'export : la part des rangées écrites — au départ, zéro.
     pub(crate) fn dire_l_avancee(&mut self, ecrites: u32, total: u32) {
-        let pourcent = u64::from(ecrites) * 100 / u64::from(total.max(1));
-        self.ui.show_toast(format!("Export : {pourcent} %"));
+        self.ui
+            .show_toast(format!("Export : {}", pourcent(ecrites, total)));
     }
 }
 
+pub mod arreter;
 pub mod taille;
 
 #[cfg(test)]

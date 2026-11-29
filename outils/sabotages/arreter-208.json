@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "208 — le fil n'entend pas qu'on l'a lâché",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "let ecoute = envoi.send(nouvelle).is_ok();",
+  "apres": "let ecoute = envoi.send(nouvelle).is_ok() || true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ },
+ {
+  "nom": "208 — le dessin continue malgré le refus",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "        rangees(y)?;\n",
+  "apres": "        let _ = rangees(y);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ },
+ {
+  "nom": "208 — Exporter… ne propose pas d'arrêter",
+  "fichier": "crates/glucose-desktop/src/persist/export.rs",
+  "avant": "        if self.un_export_attend() {\n            return;\n        }\n        // Sans sélecteur",
+  "apres": "        // Sans sélecteur",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ },
+ {
+  "nom": "208 — les planches ne proposent pas d'arrêter",
+  "fichier": "crates/glucose-desktop/src/persist/export/planches.rs",
+  "avant": "if self.storyboard_courant().is_none() || self.un_export_attend() {",
+  "apres": "if self.storyboard_courant().is_none() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ },
+ {
+  "nom": "208 — « Arrêter » ne lâche rien",
+  "fichier": "crates/glucose-desktop/src/persist/export/png/arreter.rs",
+  "avant": "self.attentes.export.take().is_some()",
+  "apres": "self.attentes.export.is_some()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ },
+ {
+  "nom": "208 — Entrée arrête",
+  "fichier": "crates/glucose-desktop/src/persist/export/png/arreter.rs",
+  "avant": "            focus: 1,\n",
+  "apres": "            focus: 0,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ },
+ {
+  "nom": "208 — l'avancée n'est pas retenue",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "                export.ecrites = n;",
+  "apres": "                let _ = (export, n);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arreter_208"
+  ]
+ }
+]

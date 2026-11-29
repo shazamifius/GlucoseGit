@@ -207,7 +207,7 @@ fn test_export_png_1_les_bandes_se_recousent_sans_couture() {
         };
         let chemin = dossier.join(nom);
         let ici = chemin.clone();
-        let en_cours = lancer_le_travail(None, move |rangees: &mut dyn FnMut(u32)| {
+        let en_cours = lancer_le_travail(None, move |rangees: Avancee<'_>| {
             ecrire(scene, peintre, &ici, surface, rangees)
         });
         let debut = Instant::now();

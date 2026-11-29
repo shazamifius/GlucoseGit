@@ -93,7 +93,7 @@ fn ecrire(
     planches: Planches,
     peintre: Peintre,
     (chemin, surface): (&Path, u64),
-    rangees: &mut dyn FnMut(u32),
+    rangees: png::Avancee<'_>,
 ) -> io::Result<u64> {
     let Planches {
         store,
@@ -147,7 +147,7 @@ impl GlucoseApp {
     /// Le bouton du panneau et l'entrée du menu n'existent qu'avec un storyboard : sans lui, il
     /// n'y a rien à dire, et rien n'est fait.
     pub(crate) fn exporter_les_planches(&mut self) {
-        if self.storyboard_courant().is_none() {
+        if self.storyboard_courant().is_none() || self.un_export_attend() {
             return;
         }
         let nom = format!("{} — storyboard", self.document_label());
@@ -194,7 +194,7 @@ impl GlucoseApp {
         let surface = self.surface_d_une_bande();
         let ici = chemin.clone();
         let travail =
-            move |rangees: &mut dyn FnMut(u32)| ecrire(planches, peintre, (&ici, surface), rangees);
+            move |rangees: png::Avancee<'_>| ecrire(planches, peintre, (&ici, surface), rangees);
         let recu = png::lancer_le_travail(self.reveil_de_l_export(), travail);
         self.attentes.export = Some(EnCours::new(recu, chemin, (total, resume)));
     }
