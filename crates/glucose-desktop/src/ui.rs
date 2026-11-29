@@ -423,6 +423,16 @@ impl UiState {
         self.current_toast = Some(Toast::new(msg));
     }
 
+    /// **Un message de plus, sans effacer celui qui est là** : au lancement, ses raccourcis et
+    /// son thème peuvent avoir chacun une faute à dire, et un seul message s'affiche à la fois.
+    pub fn ajouter_au_toast(&mut self, msg: impl Into<String>) {
+        let msg = msg.into();
+        match self.current_toast.take() {
+            Some(la) => self.show_toast_a_lire(format!("{} ; {msg}", la.message)),
+            None => self.show_toast(msg),
+        }
+    }
+
     /// **Un message qui demande d'être lu**, plus long à l'écran (MOTEUR-1).
     pub fn show_toast_a_lire(&mut self, msg: impl Into<String>) {
         self.current_toast = Some(Toast::a_lire(msg));

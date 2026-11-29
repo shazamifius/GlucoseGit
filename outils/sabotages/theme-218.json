@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "218 — un commentaire devient une faute",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "ligne.starts_with('#')",
+  "apres": "ligne.starts_with(\"##\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — l'opacité lue n'est pas la sienne",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "octet(6)? } else",
+  "apres": "255 } else",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — l'opacité ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "if c.alpha() == 255 {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — deux noms sur un même champ",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "(\"bg_header\", |t| &mut t.bg_header),",
+  "apres": "(\"bg_header\", |t| &mut t.bg_canvas),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — un mot de trop passe",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "if let Some(reste) = mots.next() {",
+  "apres": "if let Some(reste) = mots.next().filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — une couleur à cinq chiffres passe",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "matches!(chiffres.len(), 6 | 8)",
+  "apres": "matches!(chiffres.len(), 5..=8)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — son thème ne se pose pas",
+  "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
+  "avant": "self.renderer.theme = theme;",
+  "apres": "self.renderer.theme = Theme::dark();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — son thème n'est pas lu au lancement",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "        self.charger_le_theme();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — un message efface l'autre",
+  "fichier": "crates/glucose-desktop/src/ui.rs",
+  "avant": "Some(la) => self.show_toast_a_lire(format!(\"{} ; {msg}\", la.message)),",
+  "apres": "Some(_) => self.show_toast_a_lire(msg),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ },
+ {
+  "nom": "218 — le papier ne se pose pas",
+  "fichier": "crates/glucose-desktop/src/theme.rs",
+  "avant": "let fautes = theme.poser(PAPIER);",
+  "apres": "let fautes = theme.poser(\"\");",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme",
+   "planches"
+  ]
+ }
+]

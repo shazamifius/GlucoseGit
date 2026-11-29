@@ -302,9 +302,9 @@
  },
  {
   "nom": "DATE-1 : la pastille perd l'ambre de Tauri",
-  "fichier": "crates/glucose-desktop/src/theme.rs",
-  "avant": "            encre: hex(0xfde68a),",
-  "apres": "            encre: hex(0xfde689),",
+  "fichier": "crates/glucose-desktop/assets/themes/glucose.txt",
+  "avant": "temps.encre             #fde68a",
+  "apres": "temps.encre             #fde689",
   "cmd": [
    "cargo",
    "test",

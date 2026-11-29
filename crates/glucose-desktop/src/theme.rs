@@ -4,6 +4,19 @@
 use glucose_core::types::StickyOperator;
 use tiny_skia::Color;
 
+mod couche;
+pub use couche::Faute;
+
+/// **La couche du thème de Glucose** (THEME-1, fiche 218) : chaque couleur de la chrome, nommée.
+pub const GLUCOSE: &str = include_str!("../assets/themes/glucose.txt");
+
+/// **Le papier d'une planche claire** (fiche 205), posé sur la couche de Glucose.
+pub const PAPIER: &str = include_str!("../assets/themes/papier.txt");
+
+/// **Le thème de l'utilisateur**, dans le dossier de l'application : une couche posée sur celle
+/// de Glucose, au format même de `assets/themes/glucose.txt`, qui ne dit que ce qu'elle change.
+pub const FICHIER: &str = "theme.txt";
+
 /// Échelle d'interface minimale acceptée.
 pub const MIN_UI_SCALE: f32 = 0.5;
 /// Échelle d'interface maximale acceptée (au-delà, aucun écran réel n'existe).
@@ -34,15 +47,6 @@ pub const DOMAIN_PALETTE: [&str; 8] = [
 /// (`assets/font.ttf`) ne porte pas d'émoji, et un caractère qu'elle ne connaît pas se
 /// rastérise en glyphe vide — un « icône » invisible est pire qu'une absence d'icône.
 pub const DOMAIN_SIGILS: [&str; 8] = ["SCI", "ART", "JV", "LNG", "HIS", "TEC", "PHI", "MUS"];
-
-/// Les six teintes des prédicats de flèche, dans l'ordre de `ArrowPredicate::ALL` (PRED-1).
-///
-/// Reprises de Glucose Tauri (`ArrowSvgLayer.tsx`, `PREDICATE_COLORS`) : ambre pour le
-/// précurseur, rouge pour la contradiction, violet pour l'héritage, émeraude pour
-/// l'inspiration, bleu pour la dépendance, rose pour l'illustration.
-const PREDICATE_HEX: [u32; 6] = [
-    0xf5_9e0b, 0xef_4444, 0x8b_5cf6, 0x10_b981, 0x3b_82f6, 0xf4_72b6,
-];
 
 /// **La cible d'un doigt**, en points : 48, la cible tactile minimale d'Android et de Material
 /// (44 sur iPad), qui convient aussi à la souris. Une entrée de menu au doigt, une réponse, une
@@ -258,35 +262,6 @@ pub struct CouleursDuStoryboard {
     pub texte: Color,
 }
 
-impl CouleursDuStoryboard {
-    /// Celles de Tauri : un cadre `#1a1a1a` bordé de `#333` à 0,8, une bande `#111`, le numéro
-    /// `#888` dans un badge `#222` à 0,9, la description en `#777`.
-    fn sombres() -> Self {
-        Self {
-            cadre: hex(0x1a1a1a),
-            bord: hexa(0x333333, 204),
-            bande: hex(0x111111),
-            badge: hexa(0x222222, 230),
-            numero: hex(0x888888),
-            texte: hex(0x777777),
-        }
-    }
-
-    /// Sur papier : le cadre d'une case vide reste un gris clair où l'on dessinerait — le
-    /// « clean white space » qu'impriment Boords et Storyboarder —, la bande se fond dans la
-    /// feuille, le numéro et la description à l'encre.
-    fn claires() -> Self {
-        Self {
-            cadre: hex(0xf2f2f2),
-            bord: hexa(0x999999, 204),
-            bande: hex(0xffffff),
-            badge: hexa(0xe6e6e6, 230),
-            numero: hex(0x333333),
-            texte: hex(0x444444),
-        }
-    }
-}
-
 /// **L'ambre du temps** (fiche 06 § 1, fiche 10 § 5.7) : les jalons nommés, le curseur du
 /// passé, le liseré qui dit qu'on regarde un état passé — et la date d'un nœud (DATE-1). Pour
 /// cela seulement.
@@ -303,32 +278,15 @@ pub struct CouleursDuTemps {
     pub fond: Color,
 }
 
-impl CouleursDuTemps {
-    fn sombres() -> Self {
-        Self {
-            ambre: hex(0xfbbf24),
-            voile: hexa(0xfbbf24, 46),
-            encre: hex(0xfde68a),
-            filet: hexa(0xfbbf24, 0x99),
-            fond: Color::from_rgba8(15, 15, 25, 230),
-        }
-    }
-}
-
 impl Default for Theme {
     fn default() -> Self {
         Self::dark()
     }
 }
 
-/// `#rrggbb` en couleur opaque — les jetons de la fiche 06 sont écrits ainsi.
+/// `#rrggbb` en couleur opaque — pour les couleurs qui ne sont pas du thème (les opérateurs).
 fn hex(rgb: u32) -> Color {
     Color::from_rgba8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255)
-}
-
-/// `#rrggbb` avec une opacité en 0..=255.
-fn hexa(rgb: u32, a: u8) -> Color {
-    Color::from_rgba8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, a)
 }
 
 /// La couleur d'un opérateur logique (fiche 06 § 2.5) : le vert de la conjonction, le bleu de
@@ -361,101 +319,26 @@ impl Theme {
     /// `#38bdf8` sur chaque état actif, canevas bleuté — était une invention du port : ce
     /// bleu n'apparaît qu'une fois dans toute la référence, comme couleur de curseur
     /// multijoueur.
+    ///
+    /// Il se lit dans sa couche, `assets/themes/glucose.txt` (THEME-1, fiche 218) : une couleur
+    /// par ligne, chacune nommée.
     pub fn dark() -> Self {
-        Self {
-            bg_canvas: hex(0x0d0d0d),
-            bg_header: hex(0x1a1a1a),
-            bg_panel: hex(0x111111),
-            bg_card: hex(0x161616),
-            bg_hover: hex(0x1e1e1e),
-            bg_active: hex(0x2d2d2d),
-
-            border_subtle: hex(0x222222),
-            border_medium: hex(0x2a2a2a),
-            border_accent: hex(0x444444),
-
-            accent_primary: hex(0xeab308),
-            accent_muted: hexa(0xeab308, 180),
-            accent_subtle: hexa(0xeab308, 40),
-
-            text_primary: hex(0xe6e6e6),
-            text_secondary: hex(0xcccccc),
-            text_muted: hex(0x888888),
-            text_accent: hex(0xffffff),
-
-            snap_guide: hexa(0xffffff, 77),
-            selection_frame: hexa(0xffffff, 204),
-            alert: hex(0xf87171),
-            alert_bg: hex(0x2a1a1a),
-            alert_border: hex(0x553333),
-            rubberband_stroke: hexa(0xffffff, 128),
-            rubberband_fill: hexa(0xffffff, 8),
-
-            arrow_label_bg: Color::from_rgba8(0x11, 0x11, 0x11, 191),
-            arrow_label_text: hex(0xe8e8ea),
-            arrow_badge_bg: Color::from_rgba8(0x11, 0x11, 0x11, 230),
-            arrow_bend: hex(0xff_8c00),
-            predicates: PREDICATE_HEX.map(hex),
-            handle_fill: hex(0xffffff),
-            handle_outline: hexa(0x111111, 230),
-
-            sticky_yellow_bg: hex(0xf5c542),
-            sticky_yellow_text: hex(0x222222),
-            sticky_shadow: hexa(0x000000, 77),
-
-            card_heading: hex(0xffffff),
-            card_subheading: hex(0xf0f0f5),
-            card_body: hex(0xdce1eb),
-            card_paper: hex(0x0d0d0d),
-            card_marker: hex(0x7a8296),
-            text_selection: Color::from_rgba8(74, 127, 181, 115),
-            link: hex(0xa8cfff),
-            code_bg: Color::from_rgba8(255, 255, 255, 20),
-
-            minimap_bg: hexa(0x0d0d0d, 235),
-            minimap_border: hex(0x2a2a2a),
-            minimap_viewport: hexa(0xffffff, 89),
-            minimap_viewport_fond: hexa(0xffffff, 10),
-            minimap_element: hex(0x2a2a2a),
-
-            toast_bg: hexa(0x1a1a1a, 247),
-            toast_border: hex(0x2a2a2a),
-            toast_text: hex(0xcccccc),
-
-            dock_grip_inactive: hex(0x333333),
-            dock_grip_active: hex(0x888888),
-            input_bg: hex(0x111111),
-            btn_bg: hex(0x1a1a1a),
-            btn_border: hex(0x333333),
-            badge_bg: hex(0x1e1e1e),
-            badge_text: hex(0x888888),
-
-            success: hex(0x4ade80),
-            danger: hex(0xef4444),
-
-            domain_fallback: hex(0x888888),
-            temps: CouleursDuTemps::sombres(),
-            storyboard: CouleursDuStoryboard::sombres(),
-        }
+        let mut theme = Self::vierge();
+        let fautes = theme.poser(GLUCOSE);
+        debug_assert!(fautes.is_empty(), "la couche de Glucose : {fautes:?}");
+        theme
     }
 
     /// **Le papier d'une planche claire** (fiche 205) : ce que l'export en planches peint quand
     /// le storyboard les veut claires. Pas un second thème de l'application — elle n'en a qu'un ;
     /// seulement l'encre et la feuille de ce qu'une planche porte : son fond, ses cases, les
     /// textes posés dedans. Les couleurs choisies par l'utilisateur restent les siennes.
+    /// Sa couche, `assets/themes/papier.txt`, se pose sur celle de Glucose.
     pub fn papier() -> Self {
-        Self {
-            bg_canvas: hex(0xffffff),
-            card_heading: hex(0x000000),
-            card_subheading: hex(0x111111),
-            card_body: hex(0x1f1f1f),
-            card_paper: hex(0xffffff),
-            card_marker: hex(0x666666),
-            link: hex(0x1d4ed8),
-            code_bg: Color::from_rgba8(0, 0, 0, 20),
-            storyboard: CouleursDuStoryboard::claires(),
-            ..Self::dark()
-        }
+        let mut theme = Self::dark();
+        let fautes = theme.poser(PAPIER);
+        debug_assert!(fautes.is_empty(), "la couche du papier : {fautes:?}");
+        theme
     }
 }
 

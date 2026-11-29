@@ -81,7 +81,7 @@ impl GlucoseApp {
             .collect();
         if !dits.is_empty() {
             self.ui
-                .show_toast(format!("Tes raccourcis ({FICHIER}) : {}", dits.join(" ; ")));
+                .ajouter_au_toast(format!("Tes raccourcis ({FICHIER}) : {}", dits.join(" ; ")));
         }
         let mut couches = clavier_de_glucose().0.couches().to_vec();
         if let Some(dessus) = couches.last_mut() {

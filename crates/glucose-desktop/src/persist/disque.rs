@@ -58,6 +58,9 @@ pub struct Disque {
     /// **Pourquoi ce fichier ne doit pas se réécrire**, s'il ne doit pas : il ne s'est pas lu,
     /// ou porte des lignes fausses — écrites à la main, qu'on n'efface pas en silence.
     pub raccourcis_proteges: Option<String>,
+    /// **Son thème** (THEME-1, fiche 218) : la couche de couleurs qu'il pose sur celle de
+    /// Glucose, lue au lancement. Le vrai lancement seul y met le dossier de l'utilisateur.
+    pub theme: PathBuf,
     /// **La porte aux IA publiques** (fiche 116) : son secret, si elle est ouverte, qui l'a.
     /// Le vrai lancement seul y met le dossier de l'utilisateur.
     pub porte_publique: PathBuf,
@@ -90,6 +93,7 @@ impl Disque {
             raccourcis: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::commandes::utilisateur::FICHIER),
             raccourcis_proteges: None,
+            theme: crate::app::accueil::dossier_hors_lancement().join(crate::theme::FICHIER),
             porte_publique: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::agents::publique::accords::FICHIER),
             identite: crate::app::accueil::dossier_hors_lancement()

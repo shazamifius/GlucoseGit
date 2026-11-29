@@ -1,0 +1,114 @@
+# Le thème de Glucose — la couche de base, sombre et monochrome (THEME-1, fiche 218 ; fiche 06,
+# style.md).
+#
+# Une couleur par ligne : son nom, puis #rrggbb, ou #rrggbbaa (l'opacité en dernier, comme en
+# CSS). Une couche posée dessus — le papier d'une planche claire, ton theme.txt — ne dit que
+# ce qu'elle change. Les noms sont ceux des champs de `Theme` (src/theme.rs), qui disent à quoi
+# sert chacune.
+
+# Les surfaces (fiche 06 § 2.1)
+bg_canvas               #0d0d0d
+bg_header               #1a1a1a
+bg_panel                #111111
+bg_card                 #161616
+bg_hover                #1e1e1e
+bg_active               #2d2d2d
+
+# Les filets (§ 2.2)
+border_subtle           #222222
+border_medium           #2a2a2a
+border_accent           #444444
+
+# L'unique accent (§ 1.3, § 2.4) : l'alerte douce, et rien d'autre
+accent_primary          #eab308
+accent_muted            #eab308b4
+accent_subtle           #eab30828
+
+# La typographie (§ 2.3)
+text_primary            #e6e6e6
+text_secondary          #cccccc
+text_muted              #888888
+text_accent             #ffffff
+
+# Les guides, la sélection, l'alerte
+snap_guide              #ffffff4d
+selection_frame         #ffffffcc
+alert                   #f87171
+alert_bg                #2a1a1a
+alert_border            #553333
+rubberband_stroke       #ffffff80
+rubberband_fill         #ffffff08
+
+# Les poignées (§ 4.2)
+handle_fill             #ffffff
+handle_outline          #111111e6
+
+# Les flèches
+arrow_label_bg          #111111bf
+arrow_label_text        #e8e8ea
+arrow_badge_bg          #111111e6
+arrow_bend              #ff8c00
+
+# La note adhésive (§ 5.2)
+sticky_yellow_bg        #f5c542
+sticky_yellow_text      #222222
+sticky_shadow           #0000004d
+
+# Le texte (§ 5.1)
+card_heading            #ffffff
+card_subheading         #f0f0f5
+card_body               #dce1eb
+card_paper              #0d0d0d
+text_selection          #4a7fb573
+card_marker             #7a8296
+link                    #a8cfff
+code_bg                 #ffffff14
+
+# La minimap (§ 9)
+minimap_bg              #0d0d0deb
+minimap_border          #2a2a2a
+minimap_viewport        #ffffff59
+minimap_viewport_fond   #ffffff0a
+minimap_element         #2a2a2a
+
+# Le message (§ 10.3)
+toast_bg                #1a1a1af7
+toast_border            #2a2a2a
+toast_text              #cccccc
+
+# Les panneaux et les boutons (§ 10.1)
+dock_grip_inactive      #333333
+dock_grip_active        #888888
+input_bg                #111111
+btn_bg                  #1a1a1a
+btn_border              #333333
+badge_bg                #1e1e1e
+badge_text              #888888
+
+# Le succès et le danger, et seulement eux
+success                 #4ade80
+danger                  #ef4444
+
+# Un domaine sans couleur
+domain_fallback         #888888
+predicates.est_precurseur #f59e0b
+predicates.contredit    #ef4444
+predicates.herite_de    #8b5cf6
+predicates.inspire      #10b981
+predicates.depend_de    #3b82f6
+predicates.illustre     #f472b6
+
+# La Time Machine
+temps.ambre             #fbbf24
+temps.voile             #fbbf242e
+temps.encre             #fde68a
+temps.filet             #fbbf2499
+temps.fond              #0f0f19e6
+
+# Les cases du storyboard
+storyboard.cadre        #1a1a1a
+storyboard.bord         #333333cc
+storyboard.bande        #111111
+storyboard.badge        #222222e6
+storyboard.numero       #888888
+storyboard.texte        #777777

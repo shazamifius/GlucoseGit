@@ -101,9 +101,9 @@
  },
  {
   "nom": "205 — le papier garde les cases sombres",
-  "fichier": "crates/glucose-desktop/src/theme.rs",
-  "avant": "storyboard: CouleursDuStoryboard::claires(),",
-  "apres": "storyboard: CouleursDuStoryboard::sombres(),",
+  "fichier": "crates/glucose-desktop/assets/themes/papier.txt",
+  "avant": "storyboard.cadre        #f2f2f2\nstoryboard.bord         #999999cc\nstoryboard.bande        #ffffff\nstoryboard.badge        #e6e6e6e6\nstoryboard.numero       #333333\nstoryboard.texte        #444444\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -121,9 +121,9 @@
  },
  {
   "nom": "205 — le papier garde le fond noir",
-  "fichier": "crates/glucose-desktop/src/theme.rs",
-  "avant": "bg_canvas: hex(0xffffff),",
-  "apres": "bg_canvas: hex(0x0d0d0d),",
+  "fichier": "crates/glucose-desktop/assets/themes/papier.txt",
+  "avant": "bg_canvas               #ffffff",
+  "apres": "bg_canvas               #0d0d0d",
   "cmd": [
    "bash",
    "outils/borne.sh",

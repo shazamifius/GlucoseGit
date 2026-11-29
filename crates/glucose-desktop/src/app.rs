@@ -4,6 +4,7 @@ pub(crate) mod accueil;
 pub mod agents;
 mod attentes;
 pub mod collaborer;
+mod couleurs;
 mod decision;
 mod discussion;
 mod evenements;

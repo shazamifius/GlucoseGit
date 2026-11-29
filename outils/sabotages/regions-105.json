@@ -235,9 +235,9 @@
  },
  {
   "nom": "Le papier n'est pas neutre",
-  "fichier": "crates/glucose-desktop/src/theme.rs",
-  "avant": "card_paper: hex(0x0d0d0d),",
-  "apres": "card_paper: hex(0x0d0d14),",
+  "fichier": "crates/glucose-desktop/assets/themes/glucose.txt",
+  "avant": "card_paper              #0d0d0d",
+  "apres": "card_paper              #0d0d14",
   "cmd": [
    "cargo",
    "test",

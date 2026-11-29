@@ -1,0 +1,18 @@
+# Le papier d'une planche claire (fiche 205), posé sur le thème de Glucose : l'encre et la
+# feuille de ce qu'une planche porte — son fond, ses cases, les textes posés dedans. Pas un
+# second thème de l'application ; seulement ce qu'une planche claire change.
+
+bg_canvas               #ffffff
+card_heading            #000000
+card_subheading         #111111
+card_body               #1f1f1f
+card_paper              #ffffff
+card_marker             #666666
+link                    #1d4ed8
+code_bg                 #00000014
+storyboard.cadre        #f2f2f2
+storyboard.bord         #999999cc
+storyboard.bande        #ffffff
+storyboard.badge        #e6e6e6e6
+storyboard.numero       #333333
+storyboard.texte        #444444
