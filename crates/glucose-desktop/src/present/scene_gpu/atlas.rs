@@ -276,6 +276,7 @@ mod tests {
 
     fn pose() -> Pose {
         Pose {
+            net: false,
             x: 0.0,
             y: 0.0,
             largeur: 10.0,

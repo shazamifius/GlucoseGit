@@ -250,6 +250,17 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
     assert!(svg.contains(&attendu), "les octets d'origine");
     assert!(svg.contains("<clipPath"), "découpée à sa boîte");
     assert!(svg.starts_with("<?xml") && svg.trim_end().ends_with("</svg>"));
+    assert!(!svg.contains("pixelated"), "lissée, rien de dit");
+    // En pixels nets (fiche 214), le lecteur grossit au plus proche, et réduit comme d'habitude.
+    app.store
+        .update_image(&board, "rouge", |i| i.pixels_nets = true);
+    let svg = app
+        .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)
+        .expect("un SVG");
+    assert!(
+        svg.contains(r#"image-rendering="optimizeSpeed" style="image-rendering:pixelated""#),
+        "en pixels nets"
+    );
 }
 
 /// **Le texte ne demande aucune police au lecteur** (fiche 70 § 1) : aucun `<text>`, chaque

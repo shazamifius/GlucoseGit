@@ -1,0 +1,329 @@
+[
+ {
+  "nom": "214 — nets même réduite",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "self.pixels_nets && pixels_d_ecran_par_unite > self.pixels_par_unite()",
+  "apres": "self.pixels_nets",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "pixels_nets_suite"
+  ]
+ },
+ {
+  "nom": "214 — un pixel pour un pixel compté grossi",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "pixels_d_ecran_par_unite > self.pixels_par_unite()",
+  "apres": "pixels_d_ecran_par_unite >= self.pixels_par_unite()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "pixels_nets_suite"
+  ]
+ },
+ {
+  "nom": "214 — le verrou oublié dans le sens",
+  "fichier": "crates/glucose-core/src/store/images/gestes.rs",
+  "avant": ".any(|i| !i.locked && !i.pixels_nets)",
+  "apres": ".any(|i| !i.pixels_nets)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "pixels_nets_suite"
+  ]
+ },
+ {
+  "nom": "214 — le drapeau pas écrit",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "        w.flag(*pixels_nets);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pixels_214",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "214 — le schéma pas exigé",
+  "fichier": "crates/glucose-core/src/persist/image.rs",
+  "avant": "        w.exiger(crate::persist::PIXELS_NETS_DEPUIS);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pixels_214",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "214 — l'arène l'oublie",
+  "fichier": "crates/glucose-core/src/arena/bridge/import.rs",
+  "avant": "            self.doc.pixels_nets.set(id, ());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pixels_214",
+   "arena::bridge"
+  ]
+ },
+ {
+  "nom": "214 — le report reste lisse",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "    let filtre = if net {\n        report::Filtre::PlusProche\n",
+  "apres": "    let filtre = if net {\n        filtre\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — la vignette lissée",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "img.crop.est_entier() && !net {",
+  "apres": "img.crop.est_entier() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — penchée, lissée",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
+  "avant": "        FilterQuality::Nearest\n",
+  "apres": "        FilterQuality::Bilinear\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — le nuanceur lisse",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/photos.wgsl",
+  "avant": "if (e.net > 0.5) {",
+  "apres": "if (e.net > 1.5) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — la pose sans le choix",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/tenue.rs",
+  "avant": "net: img.montree_en_pixels_nets(vp.scale),",
+  "apres": "net: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — la pose n'écrit pas le choix",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/pose.rs",
+  "avant": "f32::from(u8::from(self.net)),",
+  "apres": "0.0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — la tuile ne le nomme pas",
+  "fichier": "crates/glucose-desktop/src/renderer/tuiles.rs",
+  "avant": "        u64::from(img.pixels_nets),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — Alt+P oublié",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Alt+P           image.pixels-nets\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — le menu dit l'inverse",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "        \"Pixels nets\"\n    } else {\n        \"Pixels lissés\"",
+  "apres": "        \"Pixels lissés\"\n    } else {\n        \"Pixels nets\"",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pixels_214"
+  ]
+ },
+ {
+  "nom": "214 — le SVG ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/image/svg.rs",
+  "avant": "let nets = if img.pixels_nets {",
+  "apres": "let nets = if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_p5_une_photo_porte"
+  ]
+ }
+]

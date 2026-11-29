@@ -548,7 +548,7 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 29/11** (ORIGINE-1, fiche 213) : « Taille et angle d'origine — Ctrl+Maj+T » sous les
 /// retournements — la photo témoin est penchée, la commande s'offre ; le menu gagne une rangée.
 /// Regardé, agrandi.
-const EMPREINTE_TEMOIN_MENU: &str = "62f8dc3202ddee08";
+const EMPREINTE_TEMOIN_MENU: &str = "f622c6574d1d1031";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {

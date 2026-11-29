@@ -104,6 +104,8 @@ fn test_sur_une_selection_il_propose_les_gestes_de_selection() {
             MenuAction::RetournerH,
             MenuAction::RetournerV,
             // Droites et à leur taille, elles n'ont pas « Taille et angle d'origine » (ORIGINE-1).
+            // Elles se montrent en pixels nets, ou lissées (fiche 214).
+            MenuAction::PixelsNets,
             MenuAction::StoryboardDeLaSelection,
             MenuAction::ToFront,
             MenuAction::ToBack,
@@ -122,8 +124,8 @@ fn test_detourer_1_une_image_qui_a_des_octets_se_detoure() {
     let vues = actions(&menu(&store, (100.0, 100.0)));
     let apres = vues
         .iter()
-        .position(|a| *a == MenuAction::RetournerV)
-        .expect("retourner");
+        .position(|a| *a == MenuAction::PixelsNets)
+        .expect("les pixels nets, après les retournements");
     assert_eq!(
         vues[apres + 1..apres + 3],
         [MenuAction::Detourer, MenuAction::RetirerLeFondUni]
@@ -138,6 +140,31 @@ fn test_sans_image_lentree_du_verrou_disparait() {
     let a = actions(&menu(&store, (100.0, 100.0)));
     assert!(!a.contains(&MenuAction::ToggleLock));
     assert!(a.contains(&MenuAction::Delete));
+}
+
+/// **L'entrée des pixels nets dit ce qu'elle fera** (fiche 214), comme le verrou : « Pixels
+/// nets » sur des images lissées, « Pixels lissés » une fois qu'elles le sont toutes.
+#[test]
+fn test_pixels_214_l_entree_dit_ce_qu_elle_fera() {
+    let mut store = store_with(2, 0, true);
+    let libelle = |m: &ContextMenu| {
+        m.rows
+            .iter()
+            .find_map(|r| match r {
+                MenuRow::Item {
+                    action: MenuAction::PixelsNets,
+                    label,
+                    ..
+                } => Some(*label),
+                _ => None,
+            })
+            .expect("l'entrée des pixels")
+    };
+    assert_eq!(libelle(&menu(&store, (0.0, 0.0))), "Pixels nets");
+    let board = store.project.active_board_id.clone();
+    let ids = store.selected_image_ids.to_vec();
+    store.basculer_les_pixels_nets(&board, &ids);
+    assert_eq!(libelle(&menu(&store, (0.0, 0.0))), "Pixels lissés");
 }
 
 #[test]

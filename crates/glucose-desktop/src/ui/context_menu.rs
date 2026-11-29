@@ -92,6 +92,7 @@ impl MenuAction {
             MenuAction::RetournerV => Commande::Retourner(Retournement::Vertical),
             MenuAction::Origine => Commande::Remettre(Remise::TailleEtAngle),
             MenuAction::CadreDOrigine => Commande::Remettre(Remise::Cadre),
+            MenuAction::PixelsNets => Commande::PixelsNets,
             MenuAction::LectureAutomatique => Commande::Video(Choix::LectureAutomatique),
             MenuAction::MettreDansLeDocument => Commande::Video(Choix::DansLeDocument),
             MenuAction::Detourer => Commande::Detourer,
@@ -207,6 +208,8 @@ pub enum MenuAction {
     /// Leur taille et leur angle d'origine, leur cadre d'origine (fiche 213).
     Origine,
     CadreDOrigine,
+    /// Les images choisies en pixels nets, ou lissées (fiche 214).
+    PixelsNets,
     LectureAutomatique,
     MettreDansLeDocument,
     /// Détourer les images choisies, ou retirer leur fond uni (DETOURER-1, fiche 121).

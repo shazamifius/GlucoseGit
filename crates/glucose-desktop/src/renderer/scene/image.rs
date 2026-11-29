@@ -308,13 +308,16 @@ fn poser(
     // clip -- et le report n'itere que sur le clip, donc rien ne coute plus.
     let source = boite_source(img, ecran);
     let (vx, vy, vw, vh) = source;
+    // Grossie en pixels nets (fiche 214) : le texel le plus proche, sans vignette lissée. La
+    // loi est celle du noyau, à l'échelle de sa boîte à l'écran.
+    let net = img.montree_en_pixels_nets(f64::from(ecran.2) / img.width);
 
     // Une photo tournée, retournée (MIROIR-1) ou estompée (ESTOMPE-1), passe par le rastériseur
     // général : il pose l'image entière à une opacité, en composant — une opacité de groupe,
     // comme la texture que la carte graphique pose.
     if img.rotation != 0.0 || img.miroir || presence < 1.0 {
         return (
-            poser_en_tournant(pyramide, pixmap, img, ecran, source, presence),
+            poser_en_tournant(pyramide, pixmap, img, ecran, source, (presence, net)),
             Chemin::Tournee,
             std::time::Duration::ZERO,
         );
@@ -335,7 +338,7 @@ fn poser(
     // Une image RECADREE n'en a pas non plus : la vignette est l'image entiere a la taille
     // posee, et ce qu'on montre n'en est qu'une fenetre. Elle passe par le report, qui sait
     // clipper ; une vignette de la fenetre seule est une suite possible, a mesurer d'abord.
-    if !sans_vignette && img.crop.est_entier() {
+    if !sans_vignette && img.crop.est_entier() && !net {
         if let Some((ecrits, passees)) =
             poser_depuis_une_vignette(vignettes, pixmap, img, ecran, parts, melange)
         {
@@ -360,6 +363,11 @@ fn poser(
     crate::perf::stage("images");
     let debut = std::time::Instant::now();
     let source = (loaded, Some(lisibles(pyramide, img, facteur)));
+    let filtre = if net {
+        report::Filtre::PlusProche
+    } else {
+        filtre
+    };
     let ecrits = reporter_les_parts(pixmap, source, pose, parts, melange, filtre);
     let passees = debut.elapsed();
     crate::perf::stage("report");
@@ -393,8 +401,14 @@ fn poser_en_tournant(
     img: &glucose_core::types::BoardImage,
     ecran: (f32, f32, f32, f32),
     source: (f32, f32, f32, f32),
-    presence: f32,
+    (presence, net): (f32, bool),
 ) -> u64 {
+    // Grossie en pixels nets (fiche 214) : le texel le plus proche.
+    let qualite = if net {
+        FilterQuality::Nearest
+    } else {
+        FilterQuality::Bilinear
+    };
     let melange = mode_de_report(pyramide.opaque(), img.rotation, presence);
     let (sx, sy, sw, sh) = ecran;
     let (vx, vy, vw, vh) = source;
@@ -410,7 +424,7 @@ fn poser_en_tournant(
             .post_concat(rotation);
     if img.crop.est_entier() {
         let paint = PixmapPaint {
-            quality: FilterQuality::Bilinear,
+            quality: qualite,
             blend_mode: melange,
             opacity: presence,
         };
@@ -444,7 +458,7 @@ fn poser_en_tournant(
         shader: tiny_skia::Pattern::new(
             dedans.as_ref(),
             tiny_skia::SpreadMode::Pad,
-            FilterQuality::Bilinear,
+            qualite,
             presence,
             Transform::from_translate(g as f32, h as f32)
                 .post_scale(vw / loaded.width() as f32, vh / loaded.height() as f32)

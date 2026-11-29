@@ -222,6 +222,17 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
+    /// **Les images choisies en pixels nets, ou lissées** (fiche 214), d'un seul geste
+    /// annulable — le « nearest neighbor » de PureRef.
+    pub(crate) fn basculer_les_pixels_nets(&mut self) {
+        let board = self.store.project.active_board_id.clone();
+        let images = self.store.selected_image_ids.to_vec();
+        self.store.begin_live_edit();
+        self.store.basculer_les_pixels_nets(&board, &images);
+        self.store.end_live_edit();
+        self.mark_dirty();
+    }
+
     /// **Remet les images choisies à leur origine** (fiche 213), d'un seul geste annulable — le
     /// « Reset transform » (`Ctrl+Maj+T`) et le « Reset cropping » (`Ctrl+Maj+C`) de PureRef.
     pub(crate) fn remettre(&mut self, remise: glucose_core::types::Remise) {

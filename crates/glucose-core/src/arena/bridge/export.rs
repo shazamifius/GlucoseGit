@@ -96,6 +96,7 @@ impl Bridge {
             height: bx.h.to_f64(),
             rotation: self.doc.rotation.get(id).copied().unwrap_or(0.0) as f64,
             miroir: self.doc.miroir.get(id).is_some(),
+            pixels_nets: self.doc.pixels_nets.get(id).is_some(),
             video: self.doc.video.get(id).copied().unwrap_or_default(),
             affiche: t.and_then(|t| t.affiche.as_deref()).map(str::to_string),
             locked: f.has(Flags::LOCKED),

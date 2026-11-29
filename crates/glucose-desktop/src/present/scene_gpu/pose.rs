@@ -30,6 +30,9 @@ pub struct Pose {
     /// demi-texel, et ce demi-texel est tout le liseré : au bord d'une fenêtre, le filtre
     /// lisse lirait le texel voisin, c'est-à-dire ce que le recadrage a retiré.
     pub bornes: [f32; 4],
+    /// **En pixels nets** (fiche 214) : le nuanceur lit le texel le plus proche — la photo
+    /// grossie, choisie ainsi ([`glucose_core::types::BoardImage::montree_en_pixels_nets`]).
+    pub net: bool,
 }
 
 /// Ce qu'une pose occupe dans le tampon : quatre `vec4`, l'alignement d'un élément de tableau.
@@ -93,7 +96,7 @@ impl Pose {
             self.hauteur,
             self.opacite,
             self.angle,
-            0.0,
+            f32::from(u8::from(self.net)),
             0.0,
             self.fenetre[0],
             self.fenetre[1],

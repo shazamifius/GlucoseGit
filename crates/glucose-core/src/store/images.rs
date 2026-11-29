@@ -6,6 +6,8 @@ use super::Store;
 use crate::types::{Annotation, BoardImage};
 use std::collections::HashSet;
 
+mod gestes;
+
 /// Sélection figée au début d'un geste : évite de reconstruire les `HashSet` à chaque
 /// événement `CursorMoved` dans les fonctions qui les consomment plusieurs fois (R-22).
 ///
@@ -125,43 +127,6 @@ impl Store {
             board: board_id.to_string(),
             slot: Slot::changed(index, before, after),
         });
-    }
-
-    /// **Retourne les images nommées, chacune sur elle-même** (MIROIR-1) : de gauche à droite,
-    /// ou de haut en bas, vu à l'écran. Une image verrouillée ne se retourne pas — le verrou
-    /// la garde telle qu'elle est.
-    pub fn retourner_les_images(
-        &mut self,
-        board_id: &str,
-        ids: &[String],
-        sens: crate::types::Retournement,
-    ) {
-        self.changer_les_images_libres(board_id, ids, |img| img.retourner(sens));
-    }
-
-    /// **Remet les images nommées à leur origine** (fiche 213) — leur taille et leur angle, ou
-    /// leur cadre —, sauf celles qu'un verrou garde.
-    pub fn remettre_les_images(
-        &mut self,
-        board_id: &str,
-        ids: &[String],
-        remise: crate::types::Remise,
-    ) {
-        self.changer_les_images_libres(board_id, ids, |img| img.remettre(remise));
-    }
-
-    /// Change chaque image nommée que rien ne verrouille.
-    fn changer_les_images_libres(
-        &mut self,
-        board_id: &str,
-        ids: &[String],
-        f: impl Fn(&mut BoardImage),
-    ) {
-        for id in ids {
-            if self.image(board_id, id).is_some_and(|i| !i.locked) {
-                self.update_image(board_id, id, &f);
-            }
-        }
     }
 
     /// Ferme l'ensemble des identifiants à supprimer par la cascade des miroirs :

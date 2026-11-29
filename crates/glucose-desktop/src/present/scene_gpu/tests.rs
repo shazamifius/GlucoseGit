@@ -189,6 +189,7 @@ fn test_une_photo_se_pose_ou_on_le_dit() {
     let poses = vec![(
         "rouge".to_string(),
         Pose {
+            net: false,
             x: 16.0,
             y: 8.0,
             largeur: 32.0,
@@ -226,6 +227,7 @@ fn test_l_opacite_compose_en_premultiplie() {
     let poses = vec![(
         "blanc".to_string(),
         Pose {
+            net: false,
             x: 0.0,
             y: 0.0,
             largeur: 64.0,
@@ -279,6 +281,7 @@ fn test_le_magasin_oublie_ce_qui_n_a_pas_servi() {
     // Une image ou seule `a` sert.
     scene.ouvrir();
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -316,6 +319,7 @@ fn test_un_quart_de_tour_tourne_autour_du_centre() {
     let poses = vec![(
         "vert".to_string(),
         Pose {
+            net: false,
             x: 16.0,
             y: 28.0,
             largeur: 32.0,
@@ -384,6 +388,7 @@ fn test_cascade_l_ancien_palier_se_pose_tant_que_le_nouveau_manque() {
 
     // Et elle se pose : l'ancienne texture, à la place et à la taille demandées.
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 8.0,
@@ -438,6 +443,7 @@ fn test_cascade_le_budget_reporte_le_perime_et_sert_l_absent_d_abord() {
     );
 
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -505,6 +511,7 @@ fn test_cascade_les_perimes_passent_chacun_a_son_tour() {
         );
     }
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -561,6 +568,7 @@ fn test_la_cascade_compte_ce_que_le_rendu_a_pris() {
     let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
     scene.ouvrir();
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -660,6 +668,7 @@ fn test_une_bande_retiree_ne_revient_pas_sur_le_bord() {
         for phase in [0.0f32, 0.3, 0.5, 0.8] {
             for borne in [true, false] {
                 let pose = Pose {
+                    net: false,
                     x: 5.0 + phase,
                     y: 3.0 + phase,
                     largeur: 30.0 * echelle,
@@ -736,6 +745,7 @@ fn test_de_pres_une_tuile_absente_se_remplace_par_son_repli_qui_reste_garde() {
     let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
     let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -795,6 +805,7 @@ fn test_de_pres_un_repli_se_rend_sur_le_temps_qui_reste_et_jamais_de_force() {
     };
     let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -879,6 +890,7 @@ fn test_vram_hors_de_l_ecran_la_carte_garde_les_plus_recentes_dans_son_budget() 
     };
     let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -945,6 +957,7 @@ fn test_la_carte_compte_ce_qu_occupent_ses_photos_a_l_ecran() {
     let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
     scene.ouvrir();
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -1022,6 +1035,7 @@ fn test_la_cascade_prevoit_avant_d_entamer() {
         cle: cle.into(),
         identite: cle.into(),
         pose: Pose {
+            net: false,
             x: 0.0,
             y: 0.0,
             largeur: 4.0,
@@ -1087,6 +1101,7 @@ fn test_queue_1_la_cascade_compte_la_fin_de_l_image() {
             cle: cle.into(),
             identite: cle.into(),
             pose: Pose {
+                net: false,
                 x: 0.0,
                 y: 0.0,
                 largeur: 4.0,
@@ -1184,6 +1199,7 @@ fn test_nettete_1_la_cascade_dit_qu_elle_n_a_pas_fini() {
     let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
     let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -1235,6 +1251,7 @@ fn test_memoire_2_rendre_garde_l_ecran_au_premier_plan_et_rien_derriere() {
         return;
     };
     let pose = Pose {
+        net: false,
         x: 0.0,
         y: 0.0,
         largeur: 4.0,
@@ -1307,6 +1324,7 @@ fn bruit(largeur: u32, hauteur: u32, graine: u64) -> Pixmap {
 
 fn pose_de(x: f32, y: f32, largeur: f32, hauteur: f32) -> Pose {
     Pose {
+        net: false,
         x,
         y,
         largeur,

@@ -91,6 +91,9 @@ pub enum Commande {
     /// Les images choisies remises à leur origine (fiche 213) : leur taille et leur angle, ou
     /// leur cadre.
     Remettre(Remise),
+    /// **Les images choisies en pixels nets, ou lissées** (fiche 214 ; le « nearest neighbor »
+    /// de PureRef) : de près, chaque pixel de l'original devient un carré net.
+    PixelsNets,
     /// **Les choix d'une vidéo** (VIDEO-2, fiche 170) : qu'elle joue seule, ou à son ▶ ; faire
     /// entrer dans le document une vidéo gardée à côté.
     Video(Choix),
@@ -209,7 +212,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 70] = [
+const SIMPLES: [(Commande, &str, &str); 71] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -279,6 +282,11 @@ const SIMPLES: [(Commande, &str, &str); 70] = [
         Commande::Remettre(Remise::Cadre),
         "image.cadre-d-origine",
         "Cadre d'origine",
+    ),
+    (
+        Commande::PixelsNets,
+        "image.pixels-nets",
+        "Pixels nets ou lissés",
     ),
     (
         Commande::Detourer,

@@ -69,6 +69,8 @@ fn images() -> Vec<BoardImage> {
     linked.crop = Recadrage::depuis_les_marges(0.125, 0.0, 0.0625, 0.25);
     // Retournée (MIROIR-1, schéma v6) : recadrée ET retournée, l'aller-retour rend les deux.
     linked.miroir = true;
+    // En pixels nets (fiche 214, schéma v13).
+    linked.pixels_nets = true;
 
     vec![embedded, linked]
 }

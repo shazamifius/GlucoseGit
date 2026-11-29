@@ -2741,3 +2741,175 @@ fn test_emoji_2_de_pres_les_deux_voies_posent_les_couleurs() {
         );
     }
 }
+
+// ── Fiche 214 : les pixels nets ─────────────────────────────────────────────────────────────
+
+/// Un damier de 4 × 4 pixels posé en 200 × 200 au centre de l'écran, vu à l'échelle
+/// `echelle`, penché de `angle` : à l'échelle 1, chacun de ses pixels couvre cinquante pixels
+/// de l'écran. Son original se dit, comme le décodage le dirait.
+fn document_pixels(nets: bool, angle: f64, echelle: f64) -> glucose_core::store::Store {
+    let photo = photo_d_epreuve(
+        "damier4",
+        (4, 4),
+        |x, y| if (x + y) % 2 == 0 { 0 } else { 255 },
+    );
+    let mut store = document_damier(echelle);
+    let board = store.project.active_board_id.clone();
+    store.update_image(&board, "damier", |img| {
+        img.src = Some(photo.to_string_lossy().into_owned());
+        (img.original_width, img.original_height) = (4.0, 4.0);
+        img.rotation = angle;
+        img.pixels_nets = nets;
+    });
+    store
+}
+
+/// Les pixels d'un gris franc — ni le noir ni le blanc du damier — dans le disque de 85 pixels
+/// au centre de l'écran : dedans la photo, même penchée. Lissée, chaque bord du damier y est une
+/// rampe de cinquante pixels ; en pixels nets, il n'y en a aucun.
+fn gris_au_centre(p: &Pixmap) -> usize {
+    let (cx, cy) = (f64::from(p.width()) / 2.0, f64::from(p.height()) / 2.0);
+    (0..p.height())
+        .flat_map(|y| (0..p.width()).map(move |x| (x, y)))
+        .filter(|&(x, y)| (f64::from(x) + 0.5 - cx).hypot(f64::from(y) + 0.5 - cy) < 85.0)
+        .filter(|&(x, y)| (40..=215).contains(&pixel(p, x, y)[0]))
+        .count()
+}
+
+/// La scène processeur **au repos** : assez d'images pour que la vignette d'une photo, mise en
+/// chantier à la deuxième image où sa forme se répète, soit faite après une image et posée.
+fn par_le_processeur_au_repos(taille: (u32, u32), store: &glucose_core::store::Store) -> Pixmap {
+    let mut renderer = Renderer::new();
+    renderer.sync_spatial_index(store);
+    let mut ui = UiState::new();
+    let guides = glucose_core::smart_align::SnapGuides::default();
+    let mut pixmap = Pixmap::new(taille.0, taille.1).expect("un pixmap");
+    for _ in 0..8 {
+        pixmap.fill(tiny_skia::Color::TRANSPARENT);
+        renderer.render(
+            &mut pixmap.as_mut(),
+            store,
+            &mut ui,
+            SceneOverlay::sans_rien(&guides),
+            Pointer { x: 0.0, y: 0.0 },
+            Regard::immobile(),
+        );
+        renderer.magasin.attendre_le_chantier();
+        // Ce que la présentation fait après chaque image, avec le temps qui reste.
+        renderer
+            .magasin
+            .avancer_les_vignettes(std::time::Duration::from_secs(1));
+    }
+    pixmap
+}
+
+/// **Grossie, une image en pixels nets montre des carrés nets, sur les deux voies** (fiche 214)
+/// — droite (le report du processeur, `PlusProche`), penchée (son rastériseur, `Nearest`), et sur
+/// la carte (le nuanceur, au centre du texel). Le contrepoint : lissée, des rampes de gris.
+#[test]
+fn test_pixels_214_grossie_en_pixels_nets_sur_les_deux_voies() {
+    let taille = (800u32, 600u32);
+    // À l'échelle 1 la photo passe par les tuiles ; à 1,3, non dyadique, par la passe directe et
+    // sa vignette.
+    for (angle, echelle) in [(0.0, 1.0), (0.3, 1.0), (0.0, 1.3)] {
+        let lissee = gris_au_centre(&par_le_processeur_decode(
+            taille,
+            &document_pixels(false, angle, echelle),
+        ));
+        assert!(
+            lissee > 5_000,
+            "lissée à {angle} rad, des rampes : {lissee} gris"
+        );
+        let store = document_pixels(true, angle, echelle);
+        let processeur = par_le_processeur_au_repos(taille, &store);
+        assert_eq!(
+            gris_au_centre(&processeur),
+            0,
+            "en pixels nets à {angle} rad, sur le processeur"
+        );
+
+        let (renderer, dessous, dessus, confie) = les_deux_couches_decodees(taille, &store);
+        let Some((peripherique, file)) = banc_gpu::carte() else {
+            eprintln!("aucune carte utilisable : epreuve sautee");
+            continue;
+        };
+        let carte = banc_gpu::composer_les_cinq_temps(
+            (&peripherique, &file),
+            taille,
+            &confie,
+            (&dessous, &dessus),
+            &|cle| confie.pixels(&renderer, cle),
+        )
+        .expect("la composition en cinq temps");
+        assert_eq!(
+            gris_au_centre(&carte),
+            0,
+            "en pixels nets à {angle} rad, sur la carte"
+        );
+        // Au cœur de chaque carré, la même couleur des deux côtés.
+        for (x, y) in [(325, 225), (375, 225), (425, 275), (475, 375)] {
+            assert_eq!(
+                pixel(&carte, x, y),
+                pixel(&processeur, x, y),
+                "en ({x}, {y}) à {angle} rad"
+            );
+        }
+    }
+}
+
+/// **Réduite, une image en pixels nets reste lissée** (fiche 214) : le damier de 512 pixels posé
+/// en 200 unités, vu à 0,3 puis à 2 — encore moins d'un pixel de l'écran par pixel de
+/// l'original — se rend au bit près comme s'il n'avait rien choisi.
+#[test]
+fn test_pixels_214_reduite_elle_reste_lissee() {
+    let taille = (800u32, 600u32);
+    for echelle in [0.3, 2.0] {
+        let rendu = |nets: bool| {
+            let mut store = document_damier(echelle);
+            let board = store.project.active_board_id.clone();
+            store.update_image(&board, "damier", |img| {
+                (img.original_width, img.original_height) = (512.0, 512.0);
+                img.pixels_nets = nets;
+            });
+            par_le_processeur_decode(taille, &store)
+        };
+        assert!(
+            rendu(true).data() == rendu(false).data(),
+            "à l'échelle {echelle}"
+        );
+    }
+}
+
+/// **Basculer les pixels nets refait la tuile** (fiche 214) : le même rendu, d'une image à
+/// l'autre, voit le choix changer — l'aspect d'une photo, qui nomme sa tuile, le porte.
+#[test]
+fn test_pixels_214_basculer_refait_la_tuile() {
+    let taille = (800u32, 600u32);
+    let mut store = document_pixels(false, 0.0, 1.0);
+    let mut renderer = Renderer::new();
+    renderer.sync_spatial_index(&store);
+    let mut ui = UiState::new();
+    let guides = glucose_core::smart_align::SnapGuides::default();
+    let mut rendre = |store: &glucose_core::store::Store| {
+        let mut pixmap = Pixmap::new(taille.0, taille.1).expect("un pixmap");
+        renderer.render(
+            &mut pixmap.as_mut(),
+            store,
+            &mut ui,
+            SceneOverlay::sans_rien(&guides),
+            Pointer { x: 0.0, y: 0.0 },
+            Regard::immobile(),
+        );
+        renderer.magasin.attendre_le_chantier();
+        pixmap
+    };
+    let _ = rendre(&store);
+    assert!(gris_au_centre(&rendre(&store)) > 5_000, "lissée");
+    let board = store.project.active_board_id.clone();
+    store.update_image(&board, "damier", |img| img.pixels_nets = true);
+    assert_eq!(
+        gris_au_centre(&rendre(&store)),
+        0,
+        "puis en pixels nets, par le même rendu"
+    );
+}

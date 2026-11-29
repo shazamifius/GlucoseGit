@@ -99,6 +99,7 @@ pub fn confier_les_docks(
             identite: cache::identite_du_panneau(panel.tab).into(),
             cle: cache::cle_du_panneau(panel.tab, tenu.generation).into(),
             pose: Pose {
+                net: false,
                 x: tenu.origine.0,
                 y: tenu.origine.1,
                 largeur: tenu.taille.0 as f32,

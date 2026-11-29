@@ -424,3 +424,23 @@ fn test_origine_1_ctrl_maj_c_rend_toute_l_image() {
         "la moitié rendue à gauche, la droite en place"
     );
 }
+
+/// **Les pixels nets, par la vraie touche** (fiche 214) : `Alt+P` — l'`Alt+T` de PureRef est ici
+/// le mode référence — met les images choisies en pixels nets, puis les rend lissées ; un
+/// `Ctrl+Z` défait le geste. Sans image choisie, la commande ne s'offre pas.
+#[test]
+fn test_pixels_214_alt_p_bascule_les_images_choisies() {
+    let mut app = avec_deux_images();
+    let board = app.store.project.active_board_id.clone();
+    let nettes = |app: &GlucoseApp| {
+        ["i0", "i1"].map(|id| app.store.image(&board, id).expect("l'image").pixels_nets)
+    };
+    touche(&mut app, "P", ModifiersState::ALT);
+    assert_eq!(nettes(&app), [true, true], "en pixels nets");
+    touche(&mut app, "P", ModifiersState::ALT);
+    assert_eq!(nettes(&app), [false, false], "puis lissées");
+    app.store.undo();
+    assert_eq!(nettes(&app), [true, true], "un Ctrl+Z défait le geste");
+    app.store.set_selected_image_ids(Vec::new());
+    assert!(!app.s_applique(Commande::PixelsNets));
+}

@@ -40,6 +40,7 @@ Alt+Maj+H       image.retourner-h
 Alt+Maj+V       image.retourner-v
 Ctrl+Maj+T      image.origine
 Ctrl+Maj+C      image.cadre-d-origine
+Alt+P           image.pixels-nets
 L               verrouiller
 Gauche          pousser.gauche
 Droite          pousser.droite

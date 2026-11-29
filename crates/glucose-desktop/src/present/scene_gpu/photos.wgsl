@@ -1,7 +1,8 @@
 struct Pose {
     // x, y, largeur, hauteur, en pixels d'ecran.
     boite: vec4<f32>,
-    // L'opacite, l'angle en radians, et deux reserves : un element s'aligne sur seize octets.
+    // L'opacite, l'angle en radians, les pixels nets (1 ou 0, fiche 214), et une reserve : un
+    // element s'aligne sur seize octets.
     reglage: vec4<f32>,
     // La fenetre de la source que ce quad montre, en fractions : u0, v0, largeur, hauteur.
     // (0, 0, 1, 1) est la texture entiere ; un recadrage la resserre (RECADRAGE-1).
@@ -24,6 +25,7 @@ struct Sortie {
     @location(0) uv: vec2<f32>,
     @location(1) @interpolate(flat) opacite: f32,
     @location(2) @interpolate(flat) bornes: vec4<f32>,
+    @location(3) @interpolate(flat) net: f32,
 };
 
 @vertex
@@ -55,6 +57,7 @@ fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie 
     s.uv = p.fenetre.xy + c * p.fenetre.zw;
     s.opacite = p.reglage.x;
     s.bornes = p.bornes;
+    s.net = p.reglage.z;
     return s;
 }
 
@@ -64,6 +67,13 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
     // composent de la meme facon.
     // Les bords de la fenetre se prolongent, comme ceux de la texture (BORDURES-4) : le
     // filtre ne lit jamais ce que le recadrage a retire.
-    let uv = clamp(e.uv, e.bornes.xy, e.bornes.zw);
+    var uv = clamp(e.uv, e.bornes.xy, e.bornes.zw);
+    // En pixels nets (fiche 214), le centre du texel le plus proche : le filtre lisse n'y lit
+    // que lui — le `PlusProche` du processeur. La texture n'a qu'un niveau, et une photo de
+    // l'atlas y tient à des texels entiers : sa grille est celle de la texture.
+    if (e.net > 0.5) {
+        let d = vec2<f32>(textureDimensions(source));
+        uv = (floor(uv * d) + 0.5) / d;
+    }
     return textureSample(source, filtre, uv) * e.opacite;
 }

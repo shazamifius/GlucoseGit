@@ -68,6 +68,12 @@ pub struct BoardImage {
     /// c'est retourner de gauche à droite puis faire un demi-tour ([`Self::retourner`]). Sa
     /// capture du 17/11 : *« crée une option de flip pour les images »*.
     pub miroir: bool,
+    /// **L'image montrée en pixels nets** (fiche 214 ; le « nearest neighbor » de PureRef, sa
+    /// touche `Alt+T`) : de près, chaque pixel de son original devient un carré net, au lieu
+    /// d'un flou lissé — pour le pixel art, une capture, une texture. De loin, elle reste
+    /// lissée : réduite, une image en pixels nets scintille sans rien montrer de plus
+    /// ([`Self::montree_en_pixels_nets`]). Rien ne change dans ses octets.
+    pub pixels_nets: bool,
     pub locked: bool,
     pub tags: Vec<String>,
     pub slot_id: Option<String>,
@@ -107,6 +113,14 @@ impl BoardImage {
         largeur.max(hauteur)
     }
 
+    /// **Se montre-t-elle en pixels nets, à cette échelle ?** (fiche 214) — choisie en pixels
+    /// nets, et grossie : un pixel de son original couvre plus d'un pixel de l'écran
+    /// (`pixels_d_ecran_par_unite` contre [`Self::pixels_par_unite`]). Réduite, elle reste
+    /// lissée. La seule loi : la voie processeur, la carte graphique et l'export l'appellent.
+    pub fn montree_en_pixels_nets(&self, pixels_d_ecran_par_unite: f64) -> bool {
+        self.pixels_nets && pixels_d_ecran_par_unite > self.pixels_par_unite()
+    }
+
     pub fn new(id: impl Into<String>, x: f64, y: f64, width: f64, height: f64) -> Self {
         Self {
             id: id.into(),
@@ -119,6 +133,7 @@ impl BoardImage {
             height,
             rotation: 0.0,
             miroir: false,
+            pixels_nets: false,
             locked: false,
             tags: Vec::new(),
             slot_id: None,

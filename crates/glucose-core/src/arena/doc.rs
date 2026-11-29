@@ -177,6 +177,8 @@ pub struct Doc {
     /// **Une image retournée** (MIROIR-1) : éparse comme le recadrage — une image qui ne l'est
     /// pas n'a pas de ligne ici. Les huit drapeaux d'un nœud sont pris.
     pub miroir: Sparse<()>,
+    /// **Une image en pixels nets** (fiche 214) : éparse comme le miroir.
+    pub pixels_nets: Sparse<()>,
     /// **Un texte libre** (TEXT-FIT-3, fiche 197) : sa largeur suit son texte. Éparse, comme le
     /// miroir — et `AUTO_WIDTH` dit déjà autre chose (une largeur que le document ne donne pas).
     pub libre: Sparse<()>,
@@ -296,7 +298,7 @@ impl Doc {
     /// vérification (DOC-1) lisent tous deux. `Doc` y est déstructuré champ par champ : une
     /// table ajoutée et oubliée ici ne compile pas. Écrite deux fois à la main, la liste avait
     /// perdu `crop` des deux côtés (RECADRAGE-1), et personne ne l'avait vu.
-    pub fn tables(&self) -> [(&'static str, &dyn super::sparse::Eparse); 26] {
+    pub fn tables(&self) -> [(&'static str, &dyn super::sparse::Eparse); 27] {
         let Doc {
             nodes: _,
             text: _,
@@ -318,6 +320,7 @@ impl Doc {
             original,
             crop,
             miroir,
+            pixels_nets,
             libre,
             video,
             folder,
@@ -346,6 +349,7 @@ impl Doc {
             ("original", original),
             ("crop", crop),
             ("miroir", miroir),
+            ("pixels_nets", pixels_nets),
             ("libre", libre),
             ("video", video),
             ("folder", folder),

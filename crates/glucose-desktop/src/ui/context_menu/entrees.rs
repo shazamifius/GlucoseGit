@@ -141,6 +141,21 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
     defs.extend(entrees_des_regions());
     defs.extend(entrees_des_operateurs());
     defs.push(None);
+    defs.extend(entrees_des_images(store)?);
+    defs.extend([
+        None,
+        Some((MenuAction::ToFront, "Au premier plan", "")),
+        Some((MenuAction::ToBack, "À l'arrière-plan", "")),
+        None,
+        Some((MenuAction::Delete, "Supprimer", "")),
+    ]);
+    Some(defs)
+}
+
+/// **Ce qu'on fait des images choisies** : le verrou et le choix des vidéos, chacun dit par ce
+/// qu'il deviendra ; puis leurs gestes — les pixels nets dits de même (fiche 214).
+fn entrees_des_images(store: &Store) -> Option<Vec<Def>> {
+    let mut defs = Vec::new();
     if !store.selected_image_ids.is_empty() {
         let board = store.active_board()?;
         let toutes_fermees = board
@@ -156,12 +171,21 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
         defs.push(Some((MenuAction::ToggleLock, label, "")));
         defs.extend(entrees_des_videos(store));
     }
+    let pixels = if store.pixels_nets_a_poser(
+        &store.project.active_board_id,
+        &store.selected_image_ids.to_vec(),
+    ) {
+        "Pixels nets"
+    } else {
+        "Pixels lissés"
+    };
     defs.extend([
         Some((MenuAction::TrimBorders, "Retirer les bordures", "")),
         Some((MenuAction::RetournerH, "Retourner horizontalement", "")),
         Some((MenuAction::RetournerV, "Retourner verticalement", "")),
         Some((MenuAction::Origine, "Taille et angle d'origine", "")),
         Some((MenuAction::CadreDOrigine, "Cadre d'origine", "")),
+        Some((MenuAction::PixelsNets, pixels, "")),
         Some((MenuAction::Detourer, "Détourer : la forme principale", "")),
         Some((MenuAction::RetirerLeFondUni, "Retirer le fond uni", "")),
         // Une case par image choisie (P2, proposition 2, fiche 66).
@@ -170,11 +194,6 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
             "Storyboard de la sélection",
             "",
         )),
-        None,
-        Some((MenuAction::ToFront, "Au premier plan", "")),
-        Some((MenuAction::ToBack, "À l'arrière-plan", "")),
-        None,
-        Some((MenuAction::Delete, "Supprimer", "")),
     ]);
     Some(defs)
 }

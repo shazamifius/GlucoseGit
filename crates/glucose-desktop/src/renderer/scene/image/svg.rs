@@ -87,8 +87,15 @@ pub(in crate::renderer) fn images_en_svg(
             n(l),
             n(h)
         ));
+        // En pixels nets (fiche 214) : `pixelated` grossit au plus proche et réduit comme
+        // d'habitude — notre loi, dite par CSS ; `optimizeSpeed` pour les lecteurs SVG 1.1.
+        let nets = if img.pixels_nets {
+            r#" image-rendering="optimizeSpeed" style="image-rendering:pixelated""#
+        } else {
+            ""
+        };
         svg.poser(&format!(
-            r#"<g clip-path="url(#{decoupe})"{tourne}><image x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="none" xlink:href="data:{genre};base64,{}"/></g>"#,
+            r#"<g clip-path="url(#{decoupe})"{tourne}><image x="{}" y="{}" width="{}" height="{}" preserveAspectRatio="none"{nets} xlink:href="data:{genre};base64,{}"/></g>"#,
             n(vx), n(vy), n(vl), n(vh), base64(&octets)
         ));
     }

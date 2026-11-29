@@ -22,6 +22,7 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
         height,
         rotation,
         miroir,
+        pixels_nets,
         locked,
         tags,
         slot_id,
@@ -79,6 +80,12 @@ pub fn write_image(w: &mut Writer, img: &BoardImage) {
     } else if affiche.is_some() {
         w.exiger(crate::persist::AFFICHE_DEPUIS);
     }
+    // Fiche 214, schéma v13 : les pixels nets.
+    if w.schema() >= crate::persist::PIXELS_NETS_DEPUIS {
+        w.flag(*pixels_nets);
+    } else if *pixels_nets {
+        w.exiger(crate::persist::PIXELS_NETS_DEPUIS);
+    }
 }
 
 /// **Lit une image du schema `version`.**
@@ -99,6 +106,7 @@ pub fn read_image(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
     if version >= crate::persist::AFFICHE_DEPUIS {
         image.affiche = r.opt_text()?;
     }
+    image.pixels_nets = version >= crate::persist::PIXELS_NETS_DEPUIS && r.flag()?;
     Ok(image)
 }
 
@@ -116,6 +124,7 @@ fn read_image_v5(r: &mut Reader<'_>, version: u16) -> CoreResult<BoardImage> {
         rotation: r.f64()?,
         // Lu à la fin de la notice (schéma v6), posé ici après coup.
         miroir: false,
+        pixels_nets: false,
         locked: r.flag()?,
         tags: r.seq(|rr| rr.text())?,
         slot_id: r.opt_text()?,

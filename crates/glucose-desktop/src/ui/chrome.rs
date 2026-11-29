@@ -173,6 +173,7 @@ impl ChromeConfiee {
                 // (`composition::poser`). Le mélange n'a pas à suivre : la carte compose tout,
                 // et la bande, qui remplace, est opaque.
                 let pose = Pose {
+                    net: false,
                     x: origine.0.round(),
                     y: origine.1.round(),
                     largeur: pixmap.width() as f32,

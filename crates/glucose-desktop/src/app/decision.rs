@@ -105,6 +105,7 @@ impl Decision {
             identite: IDENTITE.into(),
             cle: cle(self.generation).into(),
             pose: Pose {
+                net: false,
                 x: 0.0,
                 y: haut as f32,
                 largeur: tampon.width() as f32,

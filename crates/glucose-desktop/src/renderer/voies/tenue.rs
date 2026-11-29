@@ -75,6 +75,7 @@ pub(super) fn pose_tenue(
             pyramide.dimensions_natives(),
             (facteur, pyramide.dimensions(facteur)),
         ),
+        net: img.montree_en_pixels_nets(vp.scale),
     };
     Some(PhotoTenue {
         numero,
