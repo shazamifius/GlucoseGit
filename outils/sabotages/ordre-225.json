@@ -32,8 +32,8 @@
  {
   "nom": "ORDRE — les noms par octets, pas comme un explorateur",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "(Some(x), Some(y)) => comparer_les_noms(x, y),",
-  "apres": "(Some(x), Some(y)) => x.cmp(y),",
+  "avant": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),",
+  "apres": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => x.cmp(y),",
   "cmd": [
    "cargo",
    "test",
@@ -47,8 +47,8 @@
  {
   "nom": "ORDRE — les sans-nom en tête",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "        (Some(_), None) => Ordering::Less,\n        (None, Some(_)) => Ordering::Greater,\n        (None, None) => par_ajout(a, b),",
-  "apres": "        (Some(_), None) => Ordering::Greater,\n        (None, Some(_)) => Ordering::Less,\n        (None, None) => par_ajout(a, b),",
+  "avant": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),\n        (Some(_), None) => Ordering::Less,\n        (None, Some(_)) => Ordering::Greater,\n        (None, None) => par_ajout(a, b),",
+  "apres": "    match (a.nom(), b.nom()) {\n        (Some(x), Some(y)) => comparer_les_noms(x, y),\n        (Some(_), None) => Ordering::Greater,\n        (None, Some(_)) => Ordering::Less,\n        (None, None) => par_ajout(a, b),",
   "cmd": [
    "cargo",
    "test",
@@ -62,8 +62,8 @@
  {
   "nom": "ORDRE — les sans-nom sans ordre d'ajout",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "(None, None) => par_ajout(a, b),",
-  "apres": "(None, None) => Ordering::Equal,",
+  "avant": "        (None, None) => par_ajout(a, b),\n    }\n}\n\n/// Par le chemin",
+  "apres": "        (None, None) => Ordering::Equal,\n    }\n}\n\n/// Par le chemin",
   "cmd": [
    "cargo",
    "test",

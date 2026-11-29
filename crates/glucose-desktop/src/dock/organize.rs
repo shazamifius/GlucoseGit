@@ -38,12 +38,14 @@ pub enum SortType {
     LumDesc,
     Name,
     Added,
+    Path,
+    Random,
 }
 
 impl SortType {
     /// Les huit tris de la référence, dans l'ordre du panneau (fiche 10 § 1.2), puis le nom et
-    /// l'ordre d'ajout de PureRef (fiche 225).
-    pub const ALL: [Self; 10] = [
+    /// l'ordre d'ajout, le chemin et le hasard de PureRef (fiche 225).
+    pub const ALL: [Self; 12] = [
         Self::None,
         Self::Color,
         Self::SizeDesc,
@@ -54,6 +56,8 @@ impl SortType {
         Self::LumDesc,
         Self::Name,
         Self::Added,
+        Self::Path,
+        Self::Random,
     ];
 
     pub fn label(self) -> &'static str {
@@ -68,6 +72,8 @@ impl SortType {
             Self::LumDesc => "Clair → Sombre",
             Self::Name => "Nom",
             Self::Added => "Ordre d'ajout",
+            Self::Path => "Chemin",
+            Self::Random => "Hasard",
         }
     }
 
@@ -83,6 +89,9 @@ impl SortType {
             Self::RatioLand => Some(OrganizeSort::RatioLandscape),
             Self::Name => Some(OrganizeSort::NameAsc),
             Self::Added => Some(OrganizeSort::Ajout),
+            Self::Path => Some(OrganizeSort::Chemin),
+            // Une graine neuve à chaque rangement : « Appliquer » encore rebrasse.
+            Self::Random => Some(OrganizeSort::Hasard(graine_de_l_instant())),
         }
     }
 
@@ -100,6 +109,12 @@ impl SortType {
     pub fn implemented(self) -> bool {
         self.core_sort().is_some()
     }
+}
+
+/// Une graine tirée de l'instant, pour le tri au hasard.
+fn graine_de_l_instant() -> u64 {
+    let instant = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    instant.map_or(0, |d| d.as_nanos() as u64)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

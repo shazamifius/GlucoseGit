@@ -298,7 +298,29 @@ fn test_ordonner_225_par_le_nom_et_par_l_ordre_d_ajout() {
     assert_eq!(de_gauche_a_droite(&app), avant);
 
     app.apply_dock_layout(&en_une_rangee(SortType::Added, 4));
-    assert_eq!(de_gauche_a_droite(&app), [c, b10, a, b2]);
+    assert_eq!(
+        de_gauche_a_droite(&app),
+        [c.clone(), b10.clone(), a.clone(), b2.clone()]
+    );
+    assert!(app.store.undo(), "il y a quelque chose à annuler");
+    assert_eq!(de_gauche_a_droite(&app), avant);
+
+    // Un même dossier : le chemin range comme le nom.
+    app.apply_dock_layout(&en_une_rangee(SortType::Path, 4));
+    assert_eq!(de_gauche_a_droite(&app), [a, b2, b10, c]);
+    assert!(app.store.undo(), "il y a quelque chose à annuler");
+
+    // Au hasard : les quatre, chacune une fois, d'un seul geste.
+    assert!(matches!(
+        SortType::Random.core_sort(),
+        Some(OrganizeSort::Hasard(_))
+    ));
+    app.apply_dock_layout(&en_une_rangee(SortType::Random, 4));
+    let mut melangees = de_gauche_a_droite(&app);
+    melangees.sort();
+    let mut toutes = avant.clone();
+    toutes.sort();
+    assert_eq!(melangees, toutes);
     assert!(app.store.undo(), "il y a quelque chose à annuler");
     assert_eq!(de_gauche_a_droite(&app), avant);
 }

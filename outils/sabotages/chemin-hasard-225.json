@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "CHEMIN — ne trie rien",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "OrganizeSort::Chemin => triees.sort_by(par_chemin),",
+  "apres": "OrganizeSort::Chemin => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "CHEMIN — le nom seul",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "    i.nom().and(i.src.as_deref())\n",
+  "apres": "    i.nom()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "CHEMIN — les sans-fichier sans ordre",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "        (None, None) => par_ajout(a, b),\n    }\n}\n\n/// Le chemin",
+  "apres": "        (None, None) => Ordering::Equal,\n    }\n}\n\n/// Le chemin",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "HASARD — ne mélange rien",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "OrganizeSort::Hasard(graine) => melanger(&mut triees, graine),",
+  "apres": "OrganizeSort::Hasard(_) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "HASARD — la graine ignorée",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "    let mut etat = graine;",
+  "apres": "    let mut etat = 1u64 + 0 * graine;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "HASARD — un tirage qui perd des images",
+  "fichier": "crates/glucose-core/src/layout/ordre.rs",
+  "avant": "        images.swap(i, j);",
+  "apres": "        images[i] = images[j].clone();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "layout::ordre"
+  ]
+ },
+ {
+  "nom": "HASARD — le tiroir ne mélange pas",
+  "fichier": "crates/glucose-desktop/src/dock/organize.rs",
+  "avant": "Self::Random => Some(OrganizeSort::Hasard(graine_de_l_instant())),",
+  "apres": "Self::Random => Some(OrganizeSort::None),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_ordonner_225"
+  ]
+ },
+ {
+  "nom": "CHEMIN — le tiroir ne demande pas le chemin",
+  "fichier": "crates/glucose-desktop/src/dock/organize.rs",
+  "avant": "Self::Path => Some(OrganizeSort::Chemin),",
+  "apres": "Self::Path => Some(OrganizeSort::None),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_ordonner_225"
+  ]
+ }
+]

@@ -35,6 +35,10 @@ pub enum OrganizeSort {
     NameAsc,
     /// Dans l'ordre où elles sont arrivées sur le tableau, la plus ancienne d'abord.
     Ajout,
+    /// Par le chemin entier de leur fichier : un dossier après l'autre (fiche 225 bis).
+    Chemin,
+    /// Au hasard, tiré de cette graine : la même graine, le même ordre (fiche 225 bis).
+    Hasard(u64),
 }
 
 #[derive(Debug, Clone, PartialEq)]

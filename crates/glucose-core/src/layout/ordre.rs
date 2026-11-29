@@ -23,6 +23,8 @@ pub(super) fn trier(images: &[BoardImage], sort: OrganizeSort) -> Vec<BoardImage
         OrganizeSort::None => {}
         OrganizeSort::NameAsc => triees.sort_by(par_nom),
         OrganizeSort::Ajout => triees.sort_by(par_ajout),
+        OrganizeSort::Chemin => triees.sort_by(par_chemin),
+        OrganizeSort::Hasard(graine) => melanger(&mut triees, graine),
         _ => triees.sort_by(|a, b| par_mesure(a, b, sort)),
     }
     triees
@@ -35,6 +37,38 @@ fn par_nom(a: &BoardImage, b: &BoardImage) -> Ordering {
         (Some(_), None) => Ordering::Less,
         (None, Some(_)) => Ordering::Greater,
         (None, None) => par_ajout(a, b),
+    }
+}
+
+/// Par le chemin entier, comme un explorateur ; une image sans fichier après, dans l'ordre d'ajout.
+fn par_chemin(a: &BoardImage, b: &BoardImage) -> Ordering {
+    match (chemin(a), chemin(b)) {
+        (Some(x), Some(y)) => comparer_les_noms(x, y),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => par_ajout(a, b),
+    }
+}
+
+/// Le chemin de son fichier, si elle vient d'un fichier ([`BoardImage::nom`]).
+fn chemin(i: &BoardImage) -> Option<&str> {
+    i.nom().and(i.src.as_deref())
+}
+
+/// **Fisher-Yates**, tiré par SplitMix64 (Steele, Lea et Flood, 2014) : quelques lignes, sans
+/// dépendance, et chaque ordre aussi probable qu'un autre.
+fn melanger(images: &mut [BoardImage], graine: u64) {
+    let mut etat = graine;
+    let mut suivant = || {
+        etat = etat.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = etat;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    };
+    for i in (1..images.len()).rev() {
+        let j = (suivant() % (i as u64 + 1)) as usize;
+        images.swap(i, j);
     }
 }
 
@@ -115,6 +149,45 @@ mod tests {
             ],
             "9 < 30 < 120 (et non l'ordre des lettres) ; sans numéro, l'ordre d'avant"
         );
+    }
+
+    #[test]
+    fn par_chemin_un_dossier_apres_l_autre() {
+        let images = [
+            image("img-1", Some("/b/a.png")),
+            image("img-9", Some("collee:9")),
+            image("img-3", Some("/a/z.png")),
+            image("img-4", Some("/a/b.png")),
+            image("img-2", Some("collee:1")),
+        ];
+        let triees = trier(&images, OrganizeSort::Chemin);
+        assert_eq!(
+            ids(&triees),
+            ["img-4", "img-3", "img-1", "img-2", "img-9"],
+            "le nom seul dirait a, b, z ; sans fichier, par ajout"
+        );
+    }
+
+    #[test]
+    fn au_hasard_la_graine_decide_et_rien_ne_se_perd() {
+        let images: Vec<_> = (0..20).map(|k| image(&format!("img-{k}"), None)).collect();
+        let une = trier(&images, OrganizeSort::Hasard(7));
+        assert_eq!(
+            ids(&une),
+            ids(&trier(&images, OrganizeSort::Hasard(7))),
+            "la même graine"
+        );
+        assert_ne!(
+            ids(&une),
+            ids(&trier(&images, OrganizeSort::Hasard(8))),
+            "une autre graine"
+        );
+        assert_ne!(ids(&une), ids(&images), "mélangé");
+        let mut toutes = ids(&une);
+        toutes.sort_unstable();
+        let mut avant = ids(&images);
+        avant.sort_unstable();
+        assert_eq!(toutes, avant, "chacune une fois");
     }
 
     #[test]
