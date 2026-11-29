@@ -28,7 +28,7 @@ fn document() -> Store {
         ecart: 24.0,
     };
     // Centrée sur l'écran, comme avant FANTOME-1 : son coin s'en déduit.
-    let (l, h) = grille.etendue(grille.nombre_initial());
+    let (l, h) = grille.etendue(grille.nombre_initial(), DESCRIPTION);
     store.poser_le_storyboard(&board, grille, (720.0 - l / 2.0, 480.0 - h / 2.0));
     store.clear_selection();
     store
@@ -209,4 +209,70 @@ fn test_le_plan_s_ecrit_par_son_sigle_apres_le_numero() {
         "« TGP » s'écrit : {} pixels",
         encre(&avec)
     );
+}
+
+/// Les pixels qui changent de `avant` à `apres`.
+fn changes(avant: &Pixmap, apres: &Pixmap) -> Vec<(f64, f64)> {
+    let mut changes = Vec::new();
+    for y in 0..ECRAN.1 {
+        for x in 0..ECRAN.0 {
+            if avant.pixel(x, y) != apres.pixel(x, y) {
+                changes.push((f64::from(x), f64::from(y)));
+            }
+        }
+    }
+    changes
+}
+
+/// **Un champ montré s'écrit dans sa rangée, sous la description** (fiche 209) : la bande
+/// grandit d'une rangée du gris de la bande, et le texte du champ s'y écrit, à droite de son
+/// nom, et seulement là ; caché, il ne s'écrit nulle part.
+#[test]
+fn champs_209_un_champ_montre_s_ecrit_dans_sa_rangee() {
+    use glucose_core::store::storyboard::Texte;
+    use glucose_core::types::Reglage;
+    let mut store = document();
+    let board = store.project.active_board_id.clone();
+    let sb = store.storyboards(&board)[0].id.clone();
+    let case = crate::epreuve::les_cases(&store, &board)[0].clone();
+    let bas = case.y + case.height;
+    let sans = rendre(&store);
+    store.ecrire_dans_la_case(&board, &case.id, Texte::Champ(0), "Halte");
+    assert!(
+        changes(&sans, &rendre(&store)).is_empty(),
+        "caché, le Dialogue ne s'écrit pas"
+    );
+    let montrer = Reglage::SousLesCases {
+        champ: 0,
+        montre: true,
+    };
+    store.regler_le_storyboard((&board, &sb), montrer);
+    let montre = rendre(&store);
+    let rangee = (case.x + case.width - 8.0, bas + 2.0 * DESCRIPTION - 4.0);
+    assert_eq!(rgb(&montre, rangee), (0x11, 0x11, 0x11), "sa rangée");
+    store.ecrire_dans_la_case(&board, &case.id, Texte::Champ(0), "");
+    let vide = rendre(&store);
+    let ecrit = changes(&vide, &montre);
+    assert!(!ecrit.is_empty(), "le Dialogue ne s'écrit pas");
+    let dans_sa_rangee = |&(x, y): &(f64, f64)| {
+        x >= case.x + 40.0
+            && x <= case.x + case.width
+            && y >= bas + DESCRIPTION
+            && y <= bas + 2.0 * DESCRIPTION
+    };
+    assert!(
+        ecrit.iter().all(dans_sa_rangee),
+        "il sort de sa rangée, ou passe sur son nom"
+    );
+    let nom = (0..36)
+        .flat_map(|dx| (8..24).map(move |dy| (dx, dy)))
+        .filter(|(dx, dy)| {
+            let at = (
+                case.x + 4.0 + f64::from(*dx),
+                bas + DESCRIPTION + f64::from(*dy),
+            );
+            rgb(&vide, at).0 > 0x50
+        })
+        .count();
+    assert!(nom > 5, "le nom du champ s'écrit au début de sa rangée");
 }

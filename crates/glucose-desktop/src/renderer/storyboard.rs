@@ -28,7 +28,7 @@ use crate::theme::CouleursDuStoryboard;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::storyboard::DESCRIPTION;
 use glucose_core::store::Store;
-use glucose_core::types::{PlaceDuNumero, StoryboardPanel};
+use glucose_core::types::{PlaceDuNumero, StoryboardPanel, Texte};
 use tiny_skia::{Color, PixmapMut, Rect};
 
 /// Le badge du numéro et la marge, en unités du monde (Tauri : 24 × 18, à 4 du bord).
@@ -39,16 +39,19 @@ const CORPS: f32 = 10.0;
 /// Le côté de la croix d'une case choisie et sa marge, en pixels d'écran — ceux des zones.
 const CROIX: (f32, f32) = (18.0, 6.0);
 
-/// La hauteur de la bande, en unités du monde.
-const BANDE_HAUTEUR: f32 = DESCRIPTION as f32;
+/// La hauteur d'une rangée de la bande, en unités du monde.
+const RANGEE: f32 = DESCRIPTION as f32;
 
 /// **Une case visible** : la case, la boîte de son cadre à l'écran, son numéro et où il s'écrit
-/// — par la loi de son storyboard (fiche 206).
+/// — par la loi de son storyboard (fiche 206) —, les champs montrés sous elle, le rang et le nom
+/// de chacun, et la hauteur de sa bande en unités du monde (fiche 209).
 struct Visible<'a> {
     case: &'a StoryboardPanel,
     boite: Boite,
     numero: String,
     place: PlaceDuNumero,
+    champs: Vec<(usize, &'a str)>,
+    bande: f32,
 }
 
 /// **Les cases du tableau actif qui tombent dans l'écran**, avec la boîte de leur cadre.
@@ -77,21 +80,27 @@ fn visibles<'a>(
                 scale.world(case.width as f32),
                 scale.world(case.height as f32),
             );
-            let entiere = (
-                boite.0,
-                boite.1,
-                boite.2,
-                boite.3 + scale.world(BANDE_HAUTEUR),
-            );
+            let storyboard = store.storyboard(&board.id, &case.storyboard);
+            let bande = board.bande_de_la_case(case) as f32;
+            let entiere = (boite.0, boite.1, boite.2, boite.3 + scale.world(bande));
             if clip.rejects(entiere.0, entiere.1, entiere.2, entiere.3) {
                 return None;
             }
-            let storyboard = store.storyboard(&board.id, &case.storyboard);
+            let champs = storyboard.map_or_else(Vec::new, |s| {
+                s.textes_sous_les_cases()
+                    .filter_map(|t| match t {
+                        Texte::Champ(rang) => Some((rang, s.champs[rang].nom.as_str())),
+                        Texte::Description => None,
+                    })
+                    .collect()
+            });
             Some(Visible {
                 case,
                 boite,
                 numero: store.numero_de_la_case(&board.id, case),
                 place: storyboard.map_or_else(Default::default, |s| s.place_du_numero),
+                champs,
+                bande,
             })
         })
         .collect()
@@ -148,9 +157,13 @@ pub(crate) fn rectangles(
         poser((x - e / 2.0, y + e / 2.0, e, h - e), bord);
         poser((x + w - e / 2.0, y + e / 2.0, e, h - e), bord);
         poser(
-            (x, y + h + e / 2.0, w, un(BANDE_HAUTEUR) - e / 2.0),
+            (x, y + h + e / 2.0, w, un(v.bande) - e / 2.0),
             couleurs.bande,
         );
+        // Entre deux rangées, un filet du bord : chaque champ se lit à part (fiche 209).
+        for k in 1..=v.champs.len() {
+            poser((x, y + h + un(RANGEE) * k as f32 - e / 2.0, w, e), bord);
+        }
         // Dans le coin, le badge passe sur l'image : il se pose avec elle ([`numeros_au_coin`]).
         if v.place == PlaceDuNumero::Bande {
             poser(badge(typo, &v, scale), couleurs.badge);
@@ -192,7 +205,8 @@ pub(super) fn textes(
 }
 
 /// Le numéro centré dans son badge s'il s'écrit dans la bande, le sigle du plan s'il est dit, la
-/// description à leur droite, coupée à la largeur restante.
+/// description à leur droite ; puis, une rangée chacun, les champs montrés sous la case — leur
+/// nom en gras, leur texte à la droite du plus long (fiche 209).
 fn ecrire(
     p: &mut impl Surface,
     v: &Visible<'_>,
@@ -206,7 +220,10 @@ fn ecrire(
         color,
         face,
     };
-    let haut = y + h + un(MARGE) + (un(BADGE_TAILLE.1) - corps) / 2.0;
+    // Le haut et le bas de la rangée `k` : sa première ligne, au milieu du badge.
+    let rangee = |k: usize| y + h + un(RANGEE) * k as f32;
+    let ligne = |k: usize| rangee(k) + un(MARGE) + (un(BADGE_TAILLE.1) - corps) / 2.0;
+    let haut = ligne(0);
     let mut gauche = x + un(MARGE);
     if v.place == PlaceDuNumero::Bande {
         let b = badge(p.typographie(), v, scale);
@@ -219,22 +236,50 @@ fn ecrire(
         p.ecrire((gauche, haut), sigle, style(couleurs.numero, Face::Bold));
         gauche += p.typographie().measure_text(sigle, corps, Face::Bold).0 + un(MARGE * 1.5);
     }
-    let largeur = (x + w - un(MARGE) - gauche).max(0.0);
+    let droite = x + w - un(MARGE);
+    let encre = style(couleurs.texte, Face::Regular);
+    ecrire_la_rangee(
+        p,
+        &case.description,
+        (gauche, haut, droite, rangee(1)),
+        encre,
+    );
+    let typo = p.typographie();
+    let plus_long = v
+        .champs
+        .iter()
+        .map(|(_, nom)| typo.measure_text(nom, corps, Face::Bold).0);
+    let colonne = x + un(MARGE) + plus_long.fold(0.0, f32::max) + un(MARGE * 1.5);
+    for (k, (rang, nom)) in v.champs.iter().enumerate() {
+        let haut = ligne(k + 1);
+        p.ecrire(
+            (x + un(MARGE), haut),
+            nom,
+            style(couleurs.numero, Face::Bold),
+        );
+        let boite = (colonne, haut, droite, rangee(k + 2));
+        ecrire_la_rangee(p, case.texte(*rang), boite, encre);
+    }
+}
+
+/// **Un texte dans sa rangée** : coupé à sa largeur, de ligne en ligne depuis `haut`, tant
+/// qu'une ligne tient avant le `bas` de la rangée.
+fn ecrire_la_rangee(
+    p: &mut impl Surface,
+    texte: &str,
+    (gauche, haut, droite, bas): (f32, f32, f32, f32),
+    style: TextStyle,
+) {
+    let corps = style.size;
     let typo = p.typographie();
     let avance = |_: usize, c: char| typo.advance(c, corps, Face::Regular);
-    let lignes = wrap_paragraph(&case.description, largeur, avance);
+    let lignes = wrap_paragraph(texte, (droite - gauche).max(0.0), avance);
     let mut ligne = haut;
-    let bas = y + h + un(BANDE_HAUTEUR);
     for (debut, fin) in lignes {
         if ligne + corps > bas {
             break;
         }
-        let morceau = &case.description[debut..fin];
-        p.ecrire(
-            (gauche, ligne),
-            morceau,
-            style(couleurs.texte, Face::Regular),
-        );
+        p.ecrire((gauche, ligne), &texte[debut..fin], style);
         ligne += corps * 1.3;
     }
 }
@@ -279,13 +324,14 @@ pub(super) fn poser_les_numeros_au_coin(
     numeros_au_coin(&mut pixels, quoi, ecran);
 }
 
-/// **La croix de la case choisie, à l'écran** : au bout de sa bande. La seule géométrie, que
-/// le dessin et le clic lisent (loi L4).
-pub(crate) fn croix((x, y, w, h): Boite, bande: f32, densite: f32) -> Boite {
+/// **La croix de la case choisie, à l'écran** : au bout de la rangée de sa description — la
+/// première de sa bande, `rangee` de haut ; les champs sous elle restent lisibles (fiche 209).
+/// La seule géométrie, que le dessin et le clic lisent (loi L4).
+pub(crate) fn croix((x, y, w, h): Boite, rangee: f32, densite: f32) -> Boite {
     let (cote, marge) = (CROIX.0 * densite, CROIX.1 * densite);
     (
         x + w - cote - marge,
-        y + h + (bande - cote).max(0.0) / 2.0,
+        y + h + (rangee - cote).max(0.0) / 2.0,
         cote,
         cote,
     )
@@ -355,7 +401,7 @@ pub(super) fn orner_la_case_choisie(
         }
     }
     let d = scale.screen(1.0);
-    let boite = croix(b, un(BANDE_HAUTEUR), d);
+    let boite = croix(b, un(RANGEE), d);
     super::zone::dessiner_la_croix(pixmap, theme, boite, d);
     for bouton in plus(b, d) {
         super::zone::dessiner_le_plus(pixmap, theme, bouton, d);

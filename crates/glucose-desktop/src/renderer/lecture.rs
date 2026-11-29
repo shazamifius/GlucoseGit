@@ -34,10 +34,14 @@ pub fn croix(largeur: f32, haut: f32, densite: f32) -> (f32, f32, f32, f32) {
 /// précédé de son nom.
 pub fn sous_titres(case: &StoryboardPanel, storyboard: &Storyboard) -> Vec<String> {
     let description = Some(case.description.trim().to_string()).filter(|d| !d.is_empty());
-    let champs = storyboard.champs.iter().enumerate().filter_map(|(i, nom)| {
-        let texte = case.texte(i).trim();
-        (!texte.is_empty()).then(|| format!("{nom} : {texte}"))
-    });
+    let champs = storyboard
+        .champs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, champ)| {
+            let texte = case.texte(i).trim();
+            (!texte.is_empty()).then(|| format!("{} : {texte}", champ.nom))
+        });
     description.into_iter().chain(champs).collect()
 }
 

@@ -388,7 +388,12 @@ impl Store {
             // BORNES-2 (fiche 70) : les zones d'un gabarit et les cases d'un storyboard sont du
             // contenu — un tableau qui ne porte qu'un storyboard se cadre, et s'exporte entier.
             .chain(board.zones.iter().map(|z| z.rect()))
-            .chain(board.panels.iter().map(|c| c.emprise()))
+            .chain(
+                board
+                    .panels
+                    .iter()
+                    .map(|c| c.emprise(board.bande_de_la_case(c))),
+            )
             .reduce(|acc, r| acc.union(r))
     }
 }

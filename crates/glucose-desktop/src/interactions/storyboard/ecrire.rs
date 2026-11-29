@@ -37,11 +37,6 @@ impl GlucoseApp {
         true
     }
 
-    /// **Décrit une case** — sa légende, sous son cadre.
-    pub(crate) fn decrire_la_case(&mut self, id: &str) {
-        self.ecrire_la_case(id, Texte::Description);
-    }
-
     /// **Écrit l'un des textes d'une case** : sa description, ou un champ du storyboard — la
     /// question porte son nom. Tout est choisi : la première lettre tapée remplace l'ancien.
     pub(crate) fn ecrire_la_case(&mut self, id: &str, texte: Texte) {
@@ -66,6 +61,7 @@ impl GlucoseApp {
                     .store
                     .storyboard(&board, &case.storyboard)
                     .and_then(|s| s.champs.get(rang))
+                    .map(|c| &c.nom)
                 else {
                     return;
                 };
@@ -106,7 +102,7 @@ impl GlucoseApp {
         };
         let nom = rang
             .and_then(|r| storyboard.champs.get(r))
-            .cloned()
+            .map(|c| c.nom.clone())
             .unwrap_or_default();
         let (titre, texte, mut choix) = match rang {
             Some(_) => (

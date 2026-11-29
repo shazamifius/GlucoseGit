@@ -5,7 +5,7 @@
 use super::super::{Grille, Plan, Storyboard};
 use super::Texte;
 use crate::store::Store;
-use crate::types::{Numerotation, PlaceDuNumero, Planche, Reglage};
+use crate::types::{Champ, Numerotation, PlaceDuNumero, Planche, Reglage};
 
 /// Un storyboard de huit cases, et l'identifiant de chacune dans l'ordre.
 fn storyboard() -> (Store, String, Vec<String>) {
@@ -32,7 +32,7 @@ fn test_un_storyboard_nait_aux_reglages_de_naissance() {
     let (store, board, _) = storyboard();
     let s = store.storyboard(&board, &sb(&store, &board)).expect("posé");
     assert_eq!(s.duree_ms, 2000);
-    assert_eq!(s.champs, ["Dialogue", "Action", "Notes"]);
+    assert_eq!(s.champs, ["Dialogue", "Action", "Notes"].map(Champ::nomme));
 }
 
 /// **La durée d'une case : la sienne, sinon celle du storyboard** — et régler celle du
@@ -107,7 +107,8 @@ fn test_chaque_reglage_est_un_geste_et_rien_ne_s_ecrit_sans_changement() {
         store
             .storyboard(&board, &sb(&store, &board))
             .expect("posé")
-            .champs[0],
+            .champs[0]
+            .nom,
         "Dialogue"
     );
     assert_eq!(
@@ -153,7 +154,7 @@ fn test_retirer_un_champ_retire_son_texte_de_chaque_case_en_un_geste() {
             .storyboard(&board, &sb(&store, &board))
             .expect("posé")
             .champs,
-        ["Dialogue", "Notes"]
+        ["Dialogue", "Notes"].map(Champ::nomme)
     );
     let cases = store.cases(&board, &sb(&store, &board));
     assert_eq!(cases[0].textes, ["« Halte ! »"], "le vide au bout s'en va");
@@ -180,7 +181,8 @@ fn test_ajouter_un_champ_ne_change_aucune_case() {
         store
             .storyboard(&board, &sb(&store, &board))
             .expect("posé")
-            .champs[3],
+            .champs[3]
+            .nom,
         "Son"
     );
     let apres: Vec<_> = store
@@ -238,7 +240,7 @@ fn test_ranger_garde_la_duree_et_les_champs() {
             id: cible.clone(),
             grille: colonnes,
             duree_ms: 900,
-            champs: vec!["Dialogue".into(), "Action".into(), "Son".into()],
+            champs: ["Dialogue", "Action", "Son"].map(Champ::nomme).to_vec(),
             planche: Planche::Claire,
             place_du_numero: PlaceDuNumero::Bande,
             numerotation: Numerotation::Seule,
@@ -293,4 +295,106 @@ fn numero_206_le_numero_d_une_case_se_compte_et_se_place() {
     assert_eq!(place(&store), PlaceDuNumero::Coin);
     store.undo();
     assert_eq!(place(&store), PlaceDuNumero::Bande, "Ctrl+Z rend la bande");
+}
+
+/// **La bande compte une rangée par champ montré** (fiche 209) : la description seule à la
+/// naissance ; chaque champ montré en ajoute une, dans l'ordre des champs, et le clic lit la
+/// rangée sous la main.
+#[test]
+fn champs_209_la_bande_compte_une_rangee_par_champ_montre() {
+    use crate::types::DESCRIPTION;
+    let mut s = Storyboard::neuf("sb", Grille::default());
+    assert_eq!(s.bande(), DESCRIPTION, "la bande de Tauri à la naissance");
+    s.champs[2].sous_les_cases = true;
+    s.champs[0].sous_les_cases = true;
+    assert_eq!(s.bande(), 3.0 * DESCRIPTION);
+    let textes: Vec<Texte> = s.textes_sous_les_cases().collect();
+    assert_eq!(
+        textes,
+        [Texte::Description, Texte::Champ(0), Texte::Champ(2)],
+        "dans l'ordre des champs, l'Action cachée sautée"
+    );
+    let sous = |dy: f64| s.texte_sous_le_cadre(dy);
+    assert_eq!(sous(0.0), Some(Texte::Description));
+    assert_eq!(sous(DESCRIPTION + 1.0), Some(Texte::Champ(0)));
+    assert_eq!(
+        sous(3.0 * DESCRIPTION),
+        Some(Texte::Champ(2)),
+        "le bas compris"
+    );
+    assert_eq!(sous(3.0 * DESCRIPTION + 1.0), None, "sous la bande");
+    assert_eq!(sous(-1.0), None, "dans le cadre");
+}
+
+/// **Montrer un champ sous les cases les range, en un geste** (fiche 209) : la bande grandit
+/// d'une rangée, la deuxième rangée de cases descend d'autant avec ses images, le cadrage du
+/// contenu couvre la nouvelle bande ; `Ctrl+Z` rend tout.
+#[test]
+fn champs_209_montrer_un_champ_range_les_cases_en_un_geste() {
+    use crate::types::{BoardImage, DESCRIPTION};
+    let (mut store, board, ids) = storyboard();
+    let sb = sb(&store, &board);
+    let case = |s: &Store, i: usize| s.cases(&board, &sb)[i].clone();
+    let (premiere, rangee_2) = (case(&store, 0), case(&store, 4));
+    let centre = (
+        rangee_2.x + rangee_2.width / 2.0,
+        rangee_2.y + rangee_2.height / 2.0,
+    );
+    let mut photo = BoardImage::new("photo", centre.0, centre.1, 40.0, 40.0);
+    (photo.original_width, photo.original_height) = (40.0, 40.0);
+    store.add_image(&board, photo);
+    let photo_y = |s: &Store| s.image(&board, "photo").expect("posée").y;
+    let avant = (
+        photo_y(&store),
+        store.content_bounds(&board).expect("bornes"),
+    );
+    let depart = store.undo_depth();
+
+    let montrer = Reglage::SousLesCases {
+        champ: 1,
+        montre: true,
+    };
+    store.regler_le_storyboard((&board, &sb), montrer);
+    assert_eq!(store.undo_depth(), depart + 1, "un geste");
+    assert!(store.storyboard(&board, &sb).expect("posé").champs[1].sous_les_cases);
+    assert_eq!(case(&store, 0).y, premiere.y, "la première rangée reste");
+    assert_eq!(case(&store, 4).id, ids[4]);
+    assert_eq!(
+        case(&store, 4).y,
+        rangee_2.y + DESCRIPTION,
+        "la deuxième descend"
+    );
+    assert_eq!(photo_y(&store), avant.0 + DESCRIPTION, "sa photo la suit");
+    let bornes = store.content_bounds(&board).expect("bornes");
+    assert_eq!(
+        bornes.height,
+        avant.1.height + 2.0 * DESCRIPTION,
+        "deux rangées de cases, une rangée de bande de plus chacune"
+    );
+
+    store.undo();
+    assert_eq!(case(&store, 4).y, rangee_2.y, "Ctrl+Z rend la place");
+    assert_eq!(photo_y(&store), avant.0);
+    assert!(!store.storyboard(&board, &sb).expect("posé").champs[1].sous_les_cases);
+}
+
+/// **Retirer un champ montré emporte sa rangée** (fiche 209) : les cases remontent, dans le même
+/// geste que le champ et ses textes.
+#[test]
+fn champs_209_retirer_un_champ_montre_emporte_sa_rangee() {
+    let (mut store, board, _) = storyboard();
+    let sb = sb(&store, &board);
+    let y = |s: &Store| s.cases(&board, &sb)[4].y;
+    let depart_y = y(&store);
+    let montrer = Reglage::SousLesCases {
+        champ: 0,
+        montre: true,
+    };
+    store.regler_le_storyboard((&board, &sb), montrer);
+    let depart = store.undo_depth();
+    store.retirer_le_champ((&board, &sb), 0);
+    assert_eq!(store.undo_depth(), depart + 1, "un geste");
+    assert_eq!(y(&store), depart_y, "les cases remontent");
+    store.undo();
+    assert_eq!(y(&store), depart_y + crate::types::DESCRIPTION);
 }

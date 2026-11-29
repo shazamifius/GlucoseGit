@@ -29,7 +29,7 @@ fn contenu(propre: bool) -> Contenu {
             .collect(),
         lecture: Some(Lecture {
             storyboard: "storyboard-1".into(),
-            champs: vec!["Dialogue".into(), "Action".into(), "Notes".into()],
+            champs: glucose_core::types::champs_de_naissance(),
             duree_ms: 2000,
             planche: Default::default(),
             place_du_numero: Default::default(),

@@ -6,7 +6,7 @@
 //! (INVARIANT PERSIST-1).
 
 use glucose_core::types::{
-    Annotation, ArrowPredicate, AssetRef, Board, BoardImage, BoardZone, CanvasFolder,
+    Annotation, ArrowPredicate, AssetRef, Board, BoardImage, BoardZone, CanvasFolder, Champ,
     CurtainEditable, CurtainNote, CurtainVisibility, Domain, DomainAssignment, FolderMirrorSource,
     FolderSortMode, Format, Grille, MembraneCurtain, MembraneMode, Numerotation, PlaceDuNumero,
     Plan, Planche, Point2D, Preset, PresetSlot, Project, Recadrage, StickyOperator, Storyboard,
@@ -280,11 +280,18 @@ fn main_board() -> Board {
                 ecart: 16.0,
             },
             duree_ms: 1_500,
+            // Deux champs sous les cases, deux cachés (fiche 209).
             champs: vec![
-                "Dialogue".into(),
-                "Caméra".into(),
-                "Son".into(),
-                "Lumière".into(),
+                Champ::nomme("Dialogue"),
+                Champ {
+                    nom: "Caméra".into(),
+                    sous_les_cases: true,
+                },
+                Champ {
+                    nom: "Son".into(),
+                    sous_les_cases: true,
+                },
+                Champ::nomme("Lumière"),
             ],
             planche: Planche::Sombre,
             place_du_numero: PlaceDuNumero::Coin,
@@ -299,7 +306,7 @@ fn main_board() -> Board {
                 ecart: 8.0,
             },
             duree_ms: 700,
-            champs: vec!["Voix".into()],
+            champs: vec![Champ::nomme("Voix")],
             planche: Planche::Sombre,
             place_du_numero: PlaceDuNumero::Coin,
             numerotation: Numerotation::Sequence,

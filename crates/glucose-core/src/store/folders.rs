@@ -362,7 +362,7 @@ impl Store {
 
     /// **Ce qui suit forme un seul geste** : le sien s'il n'y en a pas d'ouvert, sinon celui qui
     /// l'est (un geste d'agent) — une transaction ne s'ouvre pas dans une autre.
-    fn en_un_geste(&mut self, f: impl FnOnce(&mut Self)) {
+    pub(crate) fn en_un_geste(&mut self, f: impl FnOnce(&mut Self)) {
         let ouvert = self.in_live_edit();
         if !ouvert {
             self.begin_live_edit();

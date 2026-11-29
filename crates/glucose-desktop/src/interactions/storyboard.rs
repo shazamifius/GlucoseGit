@@ -166,7 +166,7 @@ impl GlucoseApp {
         let Some(d) = self.disposition_armee() else {
             return Vec::new();
         };
-        let bande = DESCRIPTION;
+        let bande = d.bande;
         d.cadres()
             .into_iter()
             .map(|(x, y, l, h)| Rect::new(x, y, l, h + bande))
@@ -228,7 +228,7 @@ impl GlucoseApp {
         };
         let vp = self.store.viewport();
         let boite = crate::renderer::storyboard::boite_a_l_ecran(&case, &vp);
-        let bande = DESCRIPTION as f32 * vp.scale as f32;
+        let rangee = DESCRIPTION as f32 * vp.scale as f32;
         let (px, py) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
         let dessous = |(bx, by, bw, bh): crate::renderer::zone::Boite| {
             (bx..=bx + bw).contains(&px) && (by..=by + bh).contains(&py)
@@ -239,7 +239,7 @@ impl GlucoseApp {
         }
         if !dessous(crate::renderer::storyboard::croix(
             boite,
-            bande,
+            rangee,
             self.ui.scale(),
         )) {
             return false;
@@ -313,15 +313,20 @@ impl GlucoseApp {
     }
 
     /// **Dans le vide : la bande d'une case la choisit et la prend** ; un second clic sur la
-    /// même bande la décrit. Ailleurs, la case choisie ne l'est plus.
+    /// même bande écrit le texte de la rangée cliquée — la description, ou un champ montré sous
+    /// les cases (fiche 209). Ailleurs, la case choisie ne l'est plus.
     pub(crate) fn prendre_la_bande(&mut self) -> bool {
         let board = self.store.project.active_board_id.clone();
         let point = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport());
-        let case = self.store.toutes_les_cases(&board).iter().rev().find(|c| {
-            let bas = c.y + c.height;
-            (c.x..=c.x + c.width).contains(&point.0) && (bas..=bas + DESCRIPTION).contains(&point.1)
+        let store = &self.store;
+        let sous_la_main = store.toutes_les_cases(&board).iter().rev().find_map(|c| {
+            let storyboard = store.storyboard(&board, &c.storyboard)?;
+            let texte = storyboard.texte_sous_le_cadre(point.1 - (c.y + c.height))?;
+            (c.x..=c.x + c.width)
+                .contains(&point.0)
+                .then(|| (c.clone(), texte))
         });
-        let Some(case) = case.cloned() else {
+        let Some((case, texte)) = sous_la_main else {
             if self.ui.storyboard.choisie.take().is_some() {
                 self.mark_dirty();
             }
@@ -334,7 +339,7 @@ impl GlucoseApp {
         self.ui.storyboard.courant = Some(case.storyboard.clone());
         self.store.clear_selection();
         if rang >= 2 {
-            self.decrire_la_case(&case.id);
+            self.ecrire_la_case(&case.id, texte);
             return true;
         }
         let Some(suite) = self.store.disposition_actuelle(&board, &case.storyboard) else {
@@ -373,9 +378,9 @@ impl GlucoseApp {
     fn place_de_la_case_tenue(&self) -> Option<Rect> {
         let tenue = self.ui.storyboard.tenue.as_ref()?;
         let rang = self.rang_de_la_case_tenue(tenue)?;
-        let (x, y) = tenue.suite.grille.coin(tenue.suite.origine, rang);
+        let (x, y) = tenue.suite.coin(rang);
         let g = tenue.suite.grille;
-        Some(Rect::new(x, y, g.largeur, g.hauteur() + DESCRIPTION))
+        Some(Rect::new(x, y, g.largeur, g.hauteur() + tenue.suite.bande))
     }
 
     /// Le rang de la place sous le centre du cadre de la case tenue.
@@ -423,5 +428,7 @@ mod ecrire;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_champs;
 #[cfg(test)]
 mod tests_sequences;

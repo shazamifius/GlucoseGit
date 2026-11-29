@@ -1,0 +1,402 @@
+[
+ {
+  "nom": "209 — un champ montré n'exige pas le schéma 12",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "w.exiger(CHAMPS_DEPUIS);",
+  "apres": "let _ = CHAMPS_DEPUIS;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — un champ montré ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "champ.sous_les_cases = match r.u8()? {",
+  "apres": "let _ = match r.u8()? {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — la bande ne compte pas les champs",
+  "fichier": "crates/glucose-core/src/types/storyboard/champ.rs",
+  "avant": "DESCRIPTION * self.textes_sous_les_cases().count() as f64",
+  "apres": "DESCRIPTION",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — un champ caché a sa rangée",
+  "fichier": "crates/glucose-core/src/types/storyboard/champ.rs",
+  "avant": "c.sous_les_cases.then_some(Texte::Champ(rang))",
+  "apres": "Some(Texte::Champ(rang))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — le clic lit toujours la description",
+  "fichier": "crates/glucose-core/src/types/storyboard/champ.rs",
+  "avant": ".min(self.textes_sous_les_cases().count() - 1)",
+  "apres": ".min(0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — le réglage ne montre rien",
+  "fichier": "crates/glucose-core/src/types/storyboard.rs",
+  "avant": "c.sous_les_cases = montre;",
+  "apres": "let _ = (c, montre);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — montrer un champ ne range pas les cases",
+  "fichier": "crates/glucose-core/src/store/storyboard/case.rs",
+  "avant": "store.record_as_one_gesture(edits);\n            store.suivre_la_bande((board_id, sb));",
+  "apres": "store.record_as_one_gesture(edits);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — retirer un champ montré ne range pas les cases",
+  "fichier": "crates/glucose-core/src/store/storyboard/case.rs",
+  "avant": "// Un champ montré qu'on retire emporte sa rangée.\n            store.suivre_la_bande((board_id, sb));",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — le cadrage du contenu oublie les champs",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "c.emprise(board.bande_de_la_case(c))",
+  "apres": "c.emprise(40.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — la disposition d'un storyboard oublie ses champs",
+  "fichier": "crates/glucose-core/src/store/storyboard.rs",
+  "avant": "bande: storyboard.bande(),",
+  "apres": "bande: DESCRIPTION,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — les champs ne s'écrivent pas",
+  "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+  "avant": "for (k, (rang, nom)) in v.champs.iter().enumerate() {",
+  "apres": "for (k, (rang, nom)) in v.champs.iter().enumerate().take(0) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — la bande garde sa hauteur",
+  "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+  "avant": "un(v.bande) - e / 2.0",
+  "apres": "un(RANGEE) - e / 2.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — le texte passe sur le nom",
+  "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+  "avant": "let colonne = x + un(MARGE) + plus_long.fold(0.0, f32::max) + un(MARGE * 1.5);",
+  "apres": "let colonne = x + un(MARGE) + 0.0 * plus_long.fold(0.0, f32::max);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — un champ s'écrit dans la rangée d'avant",
+  "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+  "avant": "let haut = ligne(k + 1);",
+  "apres": "let haut = ligne(k);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — le double clic écrit toujours la description",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
+  "avant": "self.ecrire_la_case(&case.id, texte);",
+  "apres": "self.ecrire_la_case(&case.id, glucose_core::store::storyboard::Texte::Description);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — la prise ne voit que la première rangée",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
+  "avant": "let texte = storyboard.texte_sous_le_cadre(point.1 - (c.y + c.height))?;",
+  "apres": "let texte = storyboard.texte_sous_le_cadre((point.1 - (c.y + c.height)).min(DESCRIPTION - 1.0))?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — « Sous la case » ne cache jamais",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "let montre = !lecture.champs.get(champ)?.sous_les_cases;",
+  "apres": "let montre = true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — « Sous la case » ne se touche pas",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "let sous = case.textes.iter().find(|r| r.sous.is_some_and(hit));",
+  "apres": "let sous = case.textes.iter().find(|r| r.sous.is_some_and(|_| false));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — le fantôme armé oublie les champs",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
+  "avant": "let bande = d.bande;",
+  "apres": "let bande = DESCRIPTION;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ },
+ {
+  "nom": "209 — la case tenue oublie les champs",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
+  "avant": "g.hauteur() + tenue.suite.bande",
+  "apres": "g.hauteur() + DESCRIPTION",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "champs_209"
+  ]
+ }
+]

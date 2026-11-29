@@ -232,3 +232,24 @@ fn numero_206_seul_un_numero_change_fait_monter_au_schema_11() {
     p.boards[0].storyboards[0].numerotation = Numerotation::Sequence;
     assert_eq!(schema(&p), NUMERO_DEPUIS, "en séquence");
 }
+
+/// **Un champ montré sous les cases** (fiche 209) fait monter au schéma 12 ; cachés, comme à la
+/// naissance, rien ne change pour la beta.6 ; le choix de chaque champ revient tel quel.
+#[test]
+fn champs_209_seul_un_champ_montre_fait_monter_au_schema_12() {
+    use crate::types::{Grille, Storyboard, StoryboardPanel};
+    let mut p = Project::new("schéma");
+    let case = StoryboardPanel::new("c", "sb", 0, (0.0, 0.0), (320.0, 180.0));
+    p.boards[0].panels.push(case);
+    p.boards[0]
+        .storyboards
+        .push(Storyboard::neuf("sb", Grille::default()));
+    let schema = |p: &Project| {
+        let relu = decode(&encode(p, &AssetStore::new(), 0)).expect("relu");
+        assert_eq!(&relu.project, p, "relu tel quel");
+        relu.manifest.document_version
+    };
+    assert_eq!(schema(&p), SCHEMA_ECRIT_AU_MOINS);
+    p.boards[0].storyboards[0].champs[2].sous_les_cases = true;
+    assert_eq!(schema(&p), CHAMPS_DEPUIS, "les Notes sous les cases");
+}

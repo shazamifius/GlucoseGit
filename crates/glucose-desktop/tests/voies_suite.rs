@@ -1654,7 +1654,7 @@ fn test_storyboard_1_les_cases_se_posent_pareil_sur_les_deux_voies() {
         colonnes: 3,
         ecart: 24.0,
     };
-    let (l, h) = grille.etendue(grille.nombre_initial());
+    let (l, h) = grille.etendue(grille.nombre_initial(), DESCRIPTION);
     let sb = store
         .poser_le_storyboard(&board, grille, (centre.0 - l / 2.0, centre.1 - h / 2.0))
         .expect("posé");

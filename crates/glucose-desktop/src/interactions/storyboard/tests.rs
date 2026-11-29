@@ -3,7 +3,7 @@
 
 use crate::app::GlucoseApp;
 use crate::ui::question::Suite;
-use glucose_core::store::storyboard::{Format, Grille, DESCRIPTION};
+use glucose_core::store::storyboard::{Format, Grille, Texte, DESCRIPTION};
 use glucose_core::types::{BoardImage, StoryboardPanel, Viewport};
 use winit::dpi::PhysicalPosition;
 use winit::event::ElementState;
@@ -37,7 +37,7 @@ fn app() -> (GlucoseApp, String) {
     };
     app.store.set_viewport(&board, vue);
     // La grille centrée sur l'écran, comme avant FANTOME-1 : son coin s'en déduit.
-    let (l, h) = grille().etendue(grille().nombre_initial());
+    let (l, h) = grille().etendue(grille().nombre_initial(), DESCRIPTION);
     app.store
         .poser_le_storyboard(&board, grille(), (720.0 - l / 2.0, 450.0 - h / 2.0));
     app.store.clear_selection();
@@ -362,7 +362,7 @@ fn test_storyboard_2_tirer_la_poignee_retrace_le_storyboard() {
     let (mut app, board) = app();
     choisir_la_premiere(&mut app, &board);
     let coin = coin_du_storyboard(&app, &board);
-    let pas = grille().pas().0;
+    let pas = grille().pas(DESCRIPTION).0;
     app.mouse_pos = coin;
     app.handle_mouse_down(MouseButton::Left, ECRAN.0, ECRAN.1);
     app.handle_cursor_moved(PhysicalPosition::new(coin.0 - pas, coin.1));
@@ -397,7 +397,7 @@ fn test_storyboard_2_la_poignee_garde_les_cases_decrites() {
     );
     choisir_la_premiere(&mut app, &board);
     let coin = coin_du_storyboard(&app, &board);
-    let pas = grille().pas().0;
+    let pas = grille().pas(DESCRIPTION).0;
     glisser(&mut app, coin, (coin.0 - pas, coin.1));
     let cases = crate::epreuve::les_cases(&app.store, &board);
     assert_eq!(cases.len(), 8, "la huitième est décrite");
@@ -475,7 +475,7 @@ fn test_storyboard_2_tab_passe_a_la_case_suivante() {
         .map(|c| c.id.clone())
         .expect("la dernière");
     frapper(&mut app, Key::Named(NamedKey::Escape), None);
-    app.decrire_la_case(&derniere);
+    app.ecrire_la_case(&derniere, Texte::Description);
     frapper(&mut app, Key::Named(NamedKey::Tab), None);
     assert!(
         app.ui.question.is_none(),

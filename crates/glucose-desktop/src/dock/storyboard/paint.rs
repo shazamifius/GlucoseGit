@@ -135,7 +135,7 @@ fn peindre_la_case(
         let (nom, ecrit) = match rangee.texte {
             Texte::Description => ("Description", c.description.as_str()),
             Texte::Champ(i) => (
-                lecture.champs.get(i).map_or("", String::as_str),
+                lecture.champs.get(i).map_or("", |c| c.nom.as_str()),
                 c.textes.get(i).map_or("", String::as_str),
             ),
         };
@@ -163,6 +163,16 @@ fn peindre_la_case(
         let court = tronquer(brush, texte, largeur, 11.0);
         let at = (rangee.ecrit.x + brush.px(6.0), milieu(rangee.ecrit));
         brush.text(pixmap, &court, at, 11.0, couleur, Face::Regular);
+        if let (Some(sous), Texte::Champ(i)) = (rangee.sous, rangee.texte) {
+            // Allumé quand le champ s'écrit sous les cases (fiche 209).
+            let montre = lecture.champs.get(i).is_some_and(|c| c.sous_les_cases);
+            let look = ButtonLook {
+                active: montre,
+                quiet: !montre,
+                ..ButtonLook::default()
+            };
+            brush.button(pixmap, sous, "Sous la case", 10.0, look);
+        }
     }
     let look = ButtonLook {
         quiet: true,

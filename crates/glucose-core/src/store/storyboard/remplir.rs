@@ -88,6 +88,7 @@ impl Store {
             grille: reglee,
             origine: coin,
             nombre: images.len(),
+            bande: self.bande_de(board_id, None),
         };
         let ne = self.disposer((board_id, None), d);
         if let Some(sb) = &ne {

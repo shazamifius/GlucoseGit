@@ -45,7 +45,7 @@ fn main() {
     let dossier = std::env::args().nth(1).unwrap_or_else(|| ".".to_string());
     let (mut app, board) = application();
     // La grille centrée en (980, 420), comme avant FANTOME-1 : son coin s'en déduit.
-    let (l, h) = grille().etendue(grille().nombre_initial());
+    let (l, h) = grille().etendue(grille().nombre_initial(), glucose_core::types::DESCRIPTION);
     let sb = app
         .store
         .poser_le_storyboard(&board, grille(), (980.0 - l / 2.0, 420.0 - h / 2.0))
@@ -106,6 +106,14 @@ fn main() {
     app.store
         .ecrire_dans_la_case(&board, &cases[2].id, Texte::Champ(2), "lumière froide");
     app.store.regler_la_duree(&board, &cases[2].id, Some(3500));
+    // Le Dialogue et les Notes sous chaque case (fiche 209) ; l'Action reste cachée.
+    for champ in [0, 2] {
+        let montrer = glucose_core::types::Reglage::SousLesCases {
+            champ,
+            montre: true,
+        };
+        app.store.regler_le_storyboard((&board, &sb), montrer);
+    }
     app.store.clear_selection();
     app.ui.storyboard.choisie = Some(cases[2].id.clone());
     app.dock_manager.toggle_tab(TabId::Storyboard);

@@ -41,22 +41,30 @@ use crate::types::{BoardImage, StoryboardPanel};
 
 pub use crate::types::{Format, Grille, Plan, Storyboard, DESCRIPTION};
 
-/// **Où vont les cases** : la grille qui les range, le coin de la première, et combien.
+/// **Où vont les cases** : la grille qui les range, le coin de la première, combien, et la
+/// hauteur de la bande sous chacune — celle de leur storyboard ([`Storyboard::bande`]), jamais
+/// gardée à part : elle se déduit de ses champs (fiche 209).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Disposition {
     pub grille: Grille,
     pub origine: (f64, f64),
     pub nombre: usize,
+    pub bande: f64,
 }
 
 impl Disposition {
+    /// **Le coin de la case de rang `rang`** ([`Grille::coin`]).
+    pub fn coin(&self, rang: usize) -> (f64, f64) {
+        self.grille.coin(self.origine, self.bande, rang)
+    }
+
     /// **Le cadre de chaque case**, dans l'ordre : `(x, y, largeur, hauteur)`, bande non
     /// comprise. Le fantôme qui suit la main et le geste qui pose le lisent tous deux.
     pub fn cadres(&self) -> Vec<(f64, f64, f64, f64)> {
         let (l, h) = (self.grille.largeur, self.grille.hauteur());
         (0..self.nombre)
             .map(|i| {
-                let (x, y) = self.grille.coin(self.origine, i);
+                let (x, y) = self.coin(i);
                 (x, y, l, h)
             })
             .collect()
@@ -65,14 +73,14 @@ impl Disposition {
     /// **La boîte du storyboard** : `(x, y, largeur, hauteur)`, de la première case au bas de la
     /// dernière bande — son coin bas droit porte la poignée qui le retrace.
     pub fn boite(&self) -> (f64, f64, f64, f64) {
-        let (largeur, hauteur) = self.grille.etendue(self.nombre);
+        let (largeur, hauteur) = self.grille.etendue(self.nombre, self.bande);
         (self.origine.0, self.origine.1, largeur, hauteur)
     }
 
     /// **La place sous ce point** : la case de cette colonne et de cette rangée, bornée aux
     /// cases de la suite. Ce qui tombe hors de la grille va à la place la plus proche.
     pub fn rang_sous(&self, (x, y): (f64, f64)) -> usize {
-        let (pas_x, pas_y) = self.grille.pas();
+        let (pas_x, pas_y) = self.grille.pas(self.bande);
         let colonnes = self.grille.colonnes();
         let colonne = ((x - self.origine.0) / pas_x).floor().max(0.0) as usize;
         let rangee = ((y - self.origine.1) / pas_y).floor().max(0.0) as usize;
@@ -91,7 +99,7 @@ impl Disposition {
     /// rangées du storyboard : plus court qu'une feuille, il tient sur une planche à sa mesure.
     /// Aucun nombre choisi : imprimée, une planche remplit sa feuille, A4 comme A3.
     pub fn planches(&self) -> Vec<Boite> {
-        let (pas_x, pas_y) = self.grille.pas();
+        let (pas_x, pas_y) = self.grille.pas(self.bande);
         let e = self.grille.ecart;
         let colonnes = self.grille.colonnes();
         let largeur = colonnes as f64 * pas_x + e;
@@ -218,14 +226,21 @@ impl Store {
     /// **La disposition de ce storyboard tel qu'il est** : sa grille, le coin de sa première
     /// case, son nombre de cases.
     pub fn disposition_actuelle(&self, board_id: &str, sb: &str) -> Option<Disposition> {
-        let grille = self.grille_du_storyboard(board_id, sb)?;
+        let storyboard = self.storyboard(board_id, sb)?;
         let cases = self.cases(board_id, sb);
         let premiere = cases.first()?;
         Some(Disposition {
-            grille,
+            grille: storyboard.grille,
             origine: (premiere.x, premiere.y),
             nombre: cases.len(),
+            bande: storyboard.bande(),
         })
+    }
+
+    /// **La bande sous les cases de la cible** ([`crate::types::Board::bande_du_storyboard`]).
+    pub fn bande_de(&self, board_id: &str, cible: Option<&str>) -> f64 {
+        let board = self.project.boards.iter().find(|b| b.id == board_id);
+        board.map_or(DESCRIPTION, |b| b.bande_du_storyboard(cible))
     }
 
     /// **La disposition d'un clic** : deux rangées pour un storyboard qui naît (`cible` vide),
@@ -248,6 +263,7 @@ impl Store {
             grille,
             origine: coin,
             nombre,
+            bande: self.bande_de(board_id, cible),
         }
     }
 
@@ -262,10 +278,11 @@ impl Store {
         (depart, point): ((f64, f64), (f64, f64)),
     ) -> Disposition {
         let taille = ((point.0 - depart.0).abs(), (point.1 - depart.1).abs());
-        let (colonnes, rangees) = reglee.tient_dans(taille);
+        let bande = self.bande_de(board_id, cible);
+        let (colonnes, rangees) = reglee.tient_dans(taille, bande);
         let grille = Grille { colonnes, ..reglee };
         let nombre = (colonnes * rangees).max(self.cases_a_garder(board_id, cible));
-        let (largeur, hauteur) = grille.etendue(nombre);
+        let (largeur, hauteur) = grille.etendue(nombre, bande);
         let vers = |d: f64, p: f64, l: f64| if p < d { d - l } else { d };
         Disposition {
             grille,
@@ -274,6 +291,7 @@ impl Store {
                 vers(depart.1, point.1, hauteur),
             ),
             nombre,
+            bande,
         }
     }
 
@@ -295,7 +313,7 @@ impl Store {
         suite.truncate(d.nombre);
         while suite.len() < d.nombre {
             let id = self.generate_id("case");
-            let coin = d.grille.coin(d.origine, suite.len());
+            let coin = d.coin(suite.len());
             let taille = (d.grille.largeur, d.grille.hauteur());
             suite.push(StoryboardPanel::new(id, sb.as_str(), 0, coin, taille));
         }

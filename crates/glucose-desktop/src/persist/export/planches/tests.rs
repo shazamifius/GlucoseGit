@@ -95,7 +95,7 @@ fn test_p2_7_les_planches_en_images_sont_le_canevas() {
     // Un autre storyboard juste sous la dernière rangée : il tombe dans le rectangle de la
     // dernière planche, et n'y doit pas être (vu sur l'aperçu, fiche 68).
     let d = app.store.disposition_actuelle(&board, &sb).expect("rangé");
-    let sous = (d.origine.0, d.origine.1 + 3.0 * d.grille.pas().1);
+    let sous = (d.origine.0, d.origine.1 + 3.0 * d.grille.pas(d.bande).1);
     let autre = app
         .store
         .poser_le_storyboard(&board, d.grille, sous)

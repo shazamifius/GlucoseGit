@@ -80,6 +80,7 @@ pub use operateur::{StickyOperator, DEFAULT_OPERATOR_HEIGHT};
 pub use project::{AssetStore, BoardZone, Preset, PresetSlot, Project};
 pub use recadrage::Recadrage;
 pub use storyboard::{
-    champs_de_naissance, rattacher, Format, Grille, Numerotation, PlaceDuNumero, Plan, Planche,
-    Reglage, Storyboard, StoryboardPanel, DESCRIPTION, DUREE_DE_NAISSANCE_MS, STORYBOARD_D_AVANT,
+    champs_de_naissance, rattacher, Champ, Format, Grille, Numerotation, PlaceDuNumero, Plan,
+    Planche, Reglage, Storyboard, StoryboardPanel, Texte, DESCRIPTION, DUREE_DE_NAISSANCE_MS,
+    STORYBOARD_D_AVANT,
 };

@@ -32,8 +32,12 @@
 
 use super::Id;
 
-/// La hauteur de la description sous chaque case, en unités du monde — celle de Glucose Tauri
-/// (`StoryboardLayer.ts`, `descH`). Le dessin, le fantôme et la prise d'une case la lisent.
+mod champ;
+pub use champ::{Champ, Texte};
+
+/// **La hauteur d'une rangée de la bande** sous chaque case, en unités du monde — celle de la
+/// description dans Glucose Tauri (`StoryboardLayer.ts`, `descH`). Chaque champ montré sous les
+/// cases en ajoute une ([`Storyboard::bande`], fiche 209).
 pub const DESCRIPTION: f64 = 40.0;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -87,10 +91,11 @@ impl StoryboardPanel {
         (self.x..=self.x + self.width).contains(&x) && (self.y..=self.y + self.height).contains(&y)
     }
 
-    /// **Ce que la case occupe sur le canevas** : son cadre, et la bande de description sous
-    /// lui — ce que le cadrage du contenu et un export doivent couvrir (BORNES-2, fiche 70).
-    pub fn emprise(&self) -> crate::geometry::Rect {
-        crate::geometry::Rect::new(self.x, self.y, self.width, self.height + DESCRIPTION)
+    /// **Ce que la case occupe sur le canevas** : son cadre, et la bande de son storyboard sous
+    /// lui ([`Storyboard::bande`]) — ce que le cadrage du contenu et un export doivent couvrir
+    /// (BORNES-2, fiche 70).
+    pub fn emprise(&self, bande: f64) -> crate::geometry::Rect {
+        crate::geometry::Rect::new(self.x, self.y, self.width, self.height + bande)
     }
 
     /// Le texte du champ de rang `champ` — vide s'il n'en a pas.
@@ -186,8 +191,9 @@ pub struct Storyboard {
     pub grille: Grille,
     /// La durée d'une case, en millisecondes, quand elle n'a pas la sienne.
     pub duree_ms: u32,
-    /// Le nom de chaque champ, dans l'ordre où les cases les montrent.
-    pub champs: Vec<String>,
+    /// Chaque champ, dans l'ordre où les cases les montrent : son nom, et s'il s'écrit sous
+    /// elles (fiche 209).
+    pub champs: Vec<Champ>,
     /// Le papier de ses planches exportées (fiche 205).
     pub planche: Planche,
     /// Où le numéro d'une case s'écrit, et comment il se compte (fiche 206).
@@ -266,6 +272,11 @@ pub enum Reglage {
     Planche(Planche),
     Place(PlaceDuNumero),
     Numerotation(Numerotation),
+    /// Le champ de ce rang s'écrit-il sous les cases (fiche 209) ?
+    SousLesCases {
+        champ: usize,
+        montre: bool,
+    },
 }
 
 impl Reglage {
@@ -275,6 +286,11 @@ impl Reglage {
             Self::Planche(p) => s.planche = p,
             Self::Place(p) => s.place_du_numero = p,
             Self::Numerotation(n) => s.numerotation = n,
+            Self::SousLesCases { champ, montre } => {
+                if let Some(c) = s.champs.get_mut(champ) {
+                    c.sous_les_cases = montre;
+                }
+            }
         }
     }
 }
@@ -317,9 +333,10 @@ impl Planche {
 pub const DUREE_DE_NAISSANCE_MS: u32 = 2000;
 
 /// Les champs d'un storyboard à sa naissance : ceux de Storyboarder (`dialogue`, `action`,
-/// `notes`). Toon Boom y ajoute « Slugging », le minutage écrit : ici, la durée est un nombre.
-pub fn champs_de_naissance() -> Vec<String> {
-    ["Dialogue", "Action", "Notes"].map(String::from).to_vec()
+/// `notes`), cachés sous les cases. Toon Boom y ajoute « Slugging », le minutage écrit : ici, la
+/// durée est un nombre.
+pub fn champs_de_naissance() -> Vec<Champ> {
+    ["Dialogue", "Action", "Notes"].map(Champ::nomme).to_vec()
 }
 
 /// **L'identifiant du storyboard d'avant le schéma 5** : un tableau n'en portait qu'un, sans
@@ -441,18 +458,18 @@ impl Grille {
         self.colonnes() * 2
     }
 
-    /// D'une case à sa voisine, en largeur et en hauteur : la case, sa bande, l'écart.
-    pub fn pas(&self) -> (f64, f64) {
+    /// D'une case à sa voisine, en largeur et en hauteur : la case, sa `bande`, l'écart.
+    pub fn pas(&self, bande: f64) -> (f64, f64) {
         (
             self.largeur + self.ecart,
-            self.hauteur() + DESCRIPTION + self.ecart,
+            self.hauteur() + bande + self.ecart,
         )
     }
 
-    /// **Le coin de la case de rang `rang`**, la grille partant de `origine` — la seule loi
-    /// qui place une case.
-    pub fn coin(&self, origine: (f64, f64), rang: usize) -> (f64, f64) {
-        let (pas_x, pas_y) = self.pas();
+    /// **Le coin de la case de rang `rang`**, la grille partant de `origine`, chaque case suivie
+    /// de sa `bande` — la seule loi qui place une case.
+    pub fn coin(&self, origine: (f64, f64), bande: f64, rang: usize) -> (f64, f64) {
+        let (pas_x, pas_y) = self.pas(bande);
         let colonnes = self.colonnes();
         (
             origine.0 + (rang % colonnes) as f64 * pas_x,
@@ -460,10 +477,10 @@ impl Grille {
         )
     }
 
-    /// **L'étendue d'une grille de `nombre` cases** : sa largeur et sa hauteur, bandes
-    /// comprises, sans l'écart d'après la dernière.
-    pub fn etendue(&self, nombre: usize) -> (f64, f64) {
-        let (pas_x, pas_y) = self.pas();
+    /// **L'étendue d'une grille de `nombre` cases**, chacune suivie de sa `bande` : sa largeur
+    /// et sa hauteur, bandes comprises, sans l'écart d'après la dernière.
+    pub fn etendue(&self, nombre: usize, bande: f64) -> (f64, f64) {
+        let (pas_x, pas_y) = self.pas(bande);
         let colonnes = self.colonnes().min(nombre.max(1));
         let rangees = nombre.max(1).div_ceil(self.colonnes());
         (
@@ -480,8 +497,8 @@ impl Grille {
     /// sur une étendue exacte, `(n·p − e + e) / p` peut valoir `n − 1 ulp` (sept rangées au
     /// format Scope donnent 6,999999999999999), et saisir la poignée au coin aurait retiré une
     /// rangée sans que la main bouge. L'arrondi n'a de bord qu'à mi-case.
-    pub fn tient_dans(&self, (largeur, hauteur): (f64, f64)) -> (usize, usize) {
-        let (pas_x, pas_y) = self.pas();
+    pub fn tient_dans(&self, (largeur, hauteur): (f64, f64), bande: f64) -> (usize, usize) {
+        let (pas_x, pas_y) = self.pas(bande);
         let nombre = |l: f64, pas: f64| ((l + self.ecart) / pas).round().max(1.0) as usize;
         (nombre(largeur, pas_x), nombre(hauteur, pas_y))
     }

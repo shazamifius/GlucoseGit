@@ -9,7 +9,7 @@ mod persist_fixture;
 use glucose_core::persist;
 use glucose_core::store::journal::Slot;
 use glucose_core::types::{
-    Annotation, ArrowPredicate, AssetStore, Board, CurtainEditable, CurtainVisibility,
+    Annotation, ArrowPredicate, AssetStore, Board, Champ, CurtainEditable, CurtainVisibility,
     FolderSortMode, Grille, MembraneMode, Plan, Planche, Project, StickyOperator, Storyboard,
     StoryboardPanel, Viewport, STORYBOARD_D_AVANT,
 };
@@ -120,12 +120,26 @@ fn d_avant_la_planche(p: Project) -> Project {
 }
 
 /// **La fixture ramenée à ce qu'un schéma d'avant le 11 pouvait dire** (fiche 206) : le numéro
-/// dans la bande, compté seul.
-fn d_avant_le_numero(mut p: Project) -> Project {
+/// dans la bande, compté seul — et les champs d'avant le 12.
+fn d_avant_le_numero(p: Project) -> Project {
+    let mut p = d_avant_les_champs(p);
     for board in &mut p.boards {
         for s in &mut board.storyboards {
             s.place_du_numero = Default::default();
             s.numerotation = Default::default();
+        }
+    }
+    p
+}
+
+/// **La fixture ramenée à ce qu'un schéma d'avant le 12 pouvait dire** (fiche 209) : aucun
+/// champ sous les cases.
+fn d_avant_les_champs(mut p: Project) -> Project {
+    for board in &mut p.boards {
+        for s in &mut board.storyboards {
+            for champ in &mut s.champs {
+                champ.sous_les_cases = false;
+            }
         }
     }
     p
@@ -343,7 +357,7 @@ fn test_un_geste_v4_du_storyboard_se_relit() {
     let (cases, storyboards) = cases_et_storyboards(&geste);
     let mut attendu = Storyboard::neuf(STORYBOARD_D_AVANT, Grille::default());
     attendu.duree_ms = 3500;
-    attendu.champs.push("Son".into());
+    attendu.champs.push(Champ::nomme("Son"));
     assert_eq!(storyboards, vec![Slot::inserted(0, attendu)]);
     let mut case = StoryboardPanel::new(
         "case-v4",
@@ -394,8 +408,9 @@ fn test_round_trip_of_a_rich_project_is_the_identity() {
     assert_eq!(reloaded.manifest.project_name, project.name);
     assert_eq!(reloaded.manifest.saved_at, SAVED_AT);
     // Au plus petit schéma qui le dit : aucune de ses vidéos n'a de choix (VIDEO-2), mais ses
-    // planches sont sombres (fiche 205) et ses numéros dans le coin (fiche 206).
-    assert_eq!(reloaded.manifest.document_version, persist::NUMERO_DEPUIS);
+    // planches sont sombres (fiche 205), ses numéros dans le coin (fiche 206) et deux champs
+    // sous ses cases (fiche 209).
+    assert_eq!(reloaded.manifest.document_version, persist::CHAMPS_DEPUIS);
 }
 
 #[test]

@@ -291,7 +291,7 @@ impl Edit {
                 .flatten()
                 .map(|s| {
                     std::mem::size_of::<Storyboard>()
-                        + s.champs.iter().map(String::len).sum::<usize>()
+                        + s.champs.iter().map(|c| c.nom.len()).sum::<usize>()
                 })
                 .sum(),
             Self::ProjectName { whole } => whole.before.len() + whole.after.len(),

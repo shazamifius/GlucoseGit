@@ -205,7 +205,9 @@ fn test_renommer_retirer_et_ajouter_un_champ() {
             )
             .expect("posé")
             .champs
-            .clone()
+            .iter()
+            .map(|c| c.nom.clone())
+            .collect::<Vec<_>>()
     };
 
     app.nommer_le_champ(Some(0));

@@ -60,7 +60,7 @@ fn test_fantome_1_la_grille_part_du_coin_du_clic() {
     let (pas_x, pas_y) = (320.0 + 24.0, h + DESCRIPTION + 24.0);
     assert_eq!(coins[1].0 - coins[0].0, pas_x);
     assert_eq!(coins[4], (1000.0, 500.0 + pas_y), "la deuxième rangée");
-    let (largeur, hauteur) = grille().etendue(8);
+    let (largeur, hauteur) = grille().etendue(8, DESCRIPTION);
     assert_ne!(
         coins[0],
         (1000.0 - largeur / 2.0, 500.0 - hauteur / 2.0),
@@ -336,7 +336,9 @@ fn test_un_rectangle_donne_les_cases_les_plus_proches_ancrees_au_depart() {
         carree(),
         ((0.0, 0.0), (-350.0, -330.0)),
     );
-    let (l, h) = vers_le_haut.grille.etendue(vers_le_haut.nombre);
+    let (l, h) = vers_le_haut
+        .grille
+        .etendue(vers_le_haut.nombre, vers_le_haut.bande);
     assert_eq!(
         vers_le_haut.origine,
         (-l, -h),
@@ -573,6 +575,7 @@ fn test_la_place_sous_un_point() {
         grille: carree(),
         origine: (0.0, 0.0),
         nombre: 6,
+        bande: DESCRIPTION,
     };
     assert_eq!(d.rang_sous((130.0, 10.0)), 1);
     assert_eq!(d.rang_sous((10.0, 170.0)), 4, "deuxième rangée");
@@ -693,10 +696,10 @@ fn test_une_etendue_exacte_redonne_ses_cases() {
                 ecart,
             };
             for n in 1..=60 {
-                let (pas_x, pas_y) = g.pas();
+                let (pas_x, pas_y) = g.pas(DESCRIPTION);
                 let etendue = (n as f64 * pas_x - ecart, n as f64 * pas_y - ecart);
                 assert_eq!(
-                    g.tient_dans(etendue),
+                    g.tient_dans(etendue, DESCRIPTION),
                     (n, n),
                     "{format:?} {largeur} {ecart} {n}"
                 );
@@ -710,7 +713,7 @@ fn test_une_etendue_exacte_redonne_ses_cases() {
         colonnes: 1,
         ecart: 24.0,
     };
-    let pas = scope.pas().1;
+    let pas = scope.pas(DESCRIPTION).1;
     assert_eq!(((7.0 * pas - 24.0 + 24.0) / pas).floor(), 6.0);
 }
 
@@ -1026,6 +1029,7 @@ fn test_p2_7_chaque_case_tombe_dans_une_planche() {
             grille,
             origine: (-300.0, 75.0),
             nombre,
+            bande: DESCRIPTION,
         };
         let planches = d.planches();
         let (_, _, l, h) = planches[0];
@@ -1033,7 +1037,7 @@ fn test_p2_7_chaque_case_tombe_dans_une_planche() {
             planches.iter().all(|p| (p.2, p.3) == (l, h)),
             "une seule taille"
         );
-        let (_, pas_y) = grille.pas();
+        let (_, pas_y) = grille.pas(DESCRIPTION);
         let rangees = nombre.div_ceil(colonnes) as f64;
         if planches.len() > 1 {
             assert!(
@@ -1078,8 +1082,9 @@ fn test_p2_7_chaque_case_tombe_dans_une_planche() {
             grille,
             origine: (0.0, 0.0),
             nombre: 40,
+            bande: DESCRIPTION,
         };
-        (d.planches()[0].3 - grille.ecart) / grille.pas().1
+        (d.planches()[0].3 - grille.ecart) / grille.pas(DESCRIPTION).1
     };
     assert_ne!(rangees(Format::Cinema), rangees(Format::Vertical));
 }

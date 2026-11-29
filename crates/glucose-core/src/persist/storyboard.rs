@@ -11,6 +11,8 @@
 //!   schéma de la beta.6.
 //! * **Schéma 11** (fiche 206) : un storyboard dit où s'écrit le numéro d'une case, et comment
 //!   il se compte — écrits seulement là ; un réglage autre que celui de la naissance l'exige.
+//! * **Schéma 12** (fiche 209) : chaque champ dit s'il s'écrit sous les cases — un octet par
+//!   champ, à la suite ; un seul champ montré l'exige.
 //!
 //! Ce qu'un schéma plus ancien ne disait pas se lit comme Glucose le voyait alors : une case
 //! sans durée à elle, sans plan, sans texte ; un storyboard aux réglages de naissance
@@ -18,10 +20,10 @@
 //! [`STORYBOARD_D_AVANT`] — le nom qu'un geste de son histoire lui donne aussi.
 
 use super::bytes::{Reader, Writer};
-use super::{ANIMATIQUE_DEPUIS, NUMERO_DEPUIS, PLANCHE_DEPUIS, SEQUENCES_DEPUIS};
+use super::{ANIMATIQUE_DEPUIS, CHAMPS_DEPUIS, NUMERO_DEPUIS, PLANCHE_DEPUIS, SEQUENCES_DEPUIS};
 use crate::error::CoreResult;
 use crate::types::{
-    Format, Grille, Numerotation, PlaceDuNumero, Plan, Planche, Storyboard, StoryboardPanel,
+    Champ, Format, Grille, Numerotation, PlaceDuNumero, Plan, Planche, Storyboard, StoryboardPanel,
     STORYBOARD_D_AVANT,
 };
 
@@ -103,7 +105,7 @@ pub(super) fn write_storyboard(w: &mut Writer, storyboard: &Storyboard) {
     w.uvarint(*colonnes as u64);
     w.f64(*ecart);
     w.uvarint(u64::from(*duree_ms));
-    w.seq(champs, |w, c| w.text(c));
+    w.seq(champs, |w, c| w.text(&c.nom));
     w.text(id);
     if w.schema() >= PLANCHE_DEPUIS {
         w.u8(rang(&Planche::TOUS, *planche));
@@ -115,6 +117,13 @@ pub(super) fn write_storyboard(w: &mut Writer, storyboard: &Storyboard) {
         w.u8(rang(&Numerotation::TOUS, *numerotation));
     } else if (*place_du_numero, *numerotation) != Default::default() {
         w.exiger(NUMERO_DEPUIS);
+    }
+    if w.schema() >= CHAMPS_DEPUIS {
+        for champ in champs {
+            w.u8(u8::from(champ.sous_les_cases));
+        }
+    } else if champs.iter().any(|c| c.sous_les_cases) {
+        w.exiger(CHAMPS_DEPUIS);
     }
 }
 
@@ -133,7 +142,8 @@ pub(super) fn read_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<St
     let mut storyboard = Storyboard::neuf(STORYBOARD_D_AVANT, grille);
     if version >= ANIMATIQUE_DEPUIS {
         storyboard.duree_ms = duree(r)?;
-        storyboard.champs = r.seq(Reader::text)?;
+        let noms = r.seq(Reader::text)?;
+        storyboard.champs = noms.into_iter().map(Champ::nomme).collect();
     }
     if version >= SEQUENCES_DEPUIS {
         storyboard.id = r.text()?;
@@ -153,6 +163,15 @@ pub(super) fn read_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<St
         storyboard.numerotation = *Numerotation::TOUS
             .get(usize::from(compte))
             .ok_or_else(|| super::tags::unknown("numérotation", compte))?;
+    }
+    if version >= CHAMPS_DEPUIS {
+        for champ in &mut storyboard.champs {
+            champ.sous_les_cases = match r.u8()? {
+                0 => false,
+                1 => true,
+                autre => return Err(super::tags::unknown("champ sous les cases", autre)),
+            };
+        }
     }
     Ok(storyboard)
 }

@@ -90,7 +90,10 @@ use manifest::{AssetEntry, Manifest};
 ///
 /// **Passée à 11 le 29/11/2026** : un storyboard dit où s'écrit le numéro d'une case et comment
 /// il se compte (fiche 206) — 11 pour le seul document qui en change un.
-pub const DOCUMENT_VERSION: u16 = 11;
+///
+/// **Passée à 12 le 29/11/2026** : chaque champ d'un storyboard dit s'il s'écrit sous les cases
+/// (fiche 209) — 12 pour le seul document qui en montre un.
+pub const DOCUMENT_VERSION: u16 = 12;
 
 /// Le schéma depuis lequel une image porte son recadrage (RECADRAGE-1).
 ///
@@ -116,6 +119,8 @@ pub const LIBRE_DEPUIS: u16 = 9;
 pub const PLANCHE_DEPUIS: u16 = 10;
 /// Le schéma depuis lequel un storyboard dit la place et le compte de ses numéros (fiche 206).
 pub const NUMERO_DEPUIS: u16 = 11;
+/// Le schéma depuis lequel un champ de storyboard dit s'il s'écrit sous les cases (fiche 209).
+pub const CHAMPS_DEPUIS: u16 = 12;
 /// **Le plus ancien schéma qu'on écrit encore** : celui de la beta.6. Chaque champ venu après ne
 /// le fait dépasser qu'à un document qui s'en sert — un Glucose plus ancien ne refuse que ce
 /// qu'il ne saurait pas dire.

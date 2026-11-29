@@ -34,7 +34,7 @@ impl Store {
             .iter()
             .enumerate()
             .map(|(i, c)| {
-                let (x, y) = d.grille.coin(d.origine, i);
+                let (x, y) = d.coin(i);
                 StoryboardPanel {
                     order: i as i32,
                     x,

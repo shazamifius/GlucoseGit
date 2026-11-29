@@ -17,25 +17,8 @@
 use super::super::journal::{Edit, Slot};
 use super::super::Store;
 use super::{Plan, Storyboard};
-use crate::types::{Reglage, StoryboardPanel};
-
-/// **Un texte d'une case** : sa description — la légende sous son cadre —, ou l'un des champs
-/// du storyboard, par son rang.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Texte {
-    Description,
-    Champ(usize),
-}
-
-impl Texte {
-    /// Ce que la case dit à ce texte.
-    pub fn lire(self, case: &StoryboardPanel) -> &str {
-        match self {
-            Self::Description => &case.description,
-            Self::Champ(rang) => case.texte(rang),
-        }
-    }
-}
+pub use crate::types::Texte;
+use crate::types::{Champ, Reglage, StoryboardPanel};
 
 impl Store {
     /// **Écrit l'un des textes de cette case.**
@@ -78,8 +61,21 @@ impl Store {
     /// **Pose ce réglage** sur ce storyboard — le papier de ses planches, la place ou le compte
     /// de ses numéros (fiches 205, 206) : un geste, qu'on défait.
     pub fn regler_le_storyboard(&mut self, (board_id, sb): (&str, &str), reglage: Reglage) {
-        let edits = self.regler((board_id, sb), |s| reglage.poser(s));
-        self.record_as_one_gesture(edits);
+        self.en_un_geste(|store| {
+            let edits = store.regler((board_id, sb), |s| reglage.poser(s));
+            store.record_as_one_gesture(edits);
+            store.suivre_la_bande((board_id, sb));
+        });
+    }
+
+    /// **Les cases suivent leur bande** (fiche 209) : un champ montré ou caché sous les cases
+    /// change le pas de la grille, et chaque case, avec ses images, va à sa place.
+    fn suivre_la_bande(&mut self, (board_id, sb): (&str, &str)) {
+        let Some(d) = self.disposition_actuelle(board_id, sb) else {
+            return;
+        };
+        let suite = self.cases(board_id, sb).into_iter().cloned().collect();
+        self.ranger((board_id, sb), d, suite, None);
     }
 
     /// **Le numéro de cette case**, par la loi de son storyboard ([`Storyboard::numero`]) — le
@@ -96,7 +92,7 @@ impl Store {
     pub fn nommer_le_champ(&mut self, (board_id, sb): (&str, &str), rang: usize, nom: &str) {
         let edits = self.regler((board_id, sb), |s| {
             if let Some(champ) = s.champs.get_mut(rang) {
-                *champ = nom.to_string();
+                champ.nom = nom.to_string();
             }
         });
         self.record_as_one_gesture(edits);
@@ -106,7 +102,7 @@ impl Store {
     /// rang.
     pub fn ajouter_un_champ(&mut self, (board_id, sb): (&str, &str), nom: &str) -> Option<usize> {
         let rang = self.storyboard(board_id, sb)?.champs.len();
-        let edits = self.regler((board_id, sb), |s| s.champs.push(nom.to_string()));
+        let edits = self.regler((board_id, sb), |s| s.champs.push(Champ::nomme(nom)));
         self.record_as_one_gesture(edits);
         Some(rang)
     }
@@ -120,18 +116,22 @@ impl Store {
         {
             return;
         }
-        let mut edits = self.regler((board_id, sb), |s| {
-            s.champs.remove(rang);
-        });
-        edits.extend(self.changer(board_id, |c| {
-            if c.storyboard == sb && rang < c.textes.len() {
-                c.textes.remove(rang);
-                while c.textes.last().is_some_and(String::is_empty) {
-                    c.textes.pop();
+        self.en_un_geste(|store| {
+            let mut edits = store.regler((board_id, sb), |s| {
+                s.champs.remove(rang);
+            });
+            edits.extend(store.changer(board_id, |c| {
+                if c.storyboard == sb && rang < c.textes.len() {
+                    c.textes.remove(rang);
+                    while c.textes.last().is_some_and(String::is_empty) {
+                        c.textes.pop();
+                    }
                 }
-            }
-        }));
-        self.record_as_one_gesture(edits);
+            }));
+            store.record_as_one_gesture(edits);
+            // Un champ montré qu'on retire emporte sa rangée.
+            store.suivre_la_bande((board_id, sb));
+        });
     }
 
     /// Change ce storyboard par `f`, et rend son avant et son après.
