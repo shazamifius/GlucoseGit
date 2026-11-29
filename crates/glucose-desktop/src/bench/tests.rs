@@ -545,7 +545,10 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// témoin » au lieu de le traverser — 2 770 pixels (628-1136 × 428-710) ; regardée avant/après, agrandie.
 /// La courbe pliée, près de la photo penchée, se resserre un peu à droite : elle évite la boîte
 /// droite de la photo (un obstacle est un rectangle), comme une courbe sans coude.
-const EMPREINTE_TEMOIN_MENU: &str = "715454ecaa97ff05";
+/// **Puis, le 29/11** (ORIGINE-1, fiche 213) : « Taille et angle d'origine — Ctrl+Maj+T » sous les
+/// retournements — la photo témoin est penchée, la commande s'offre ; le menu gagne une rangée.
+/// Regardé, agrandi.
+const EMPREINTE_TEMOIN_MENU: &str = "62f8dc3202ddee08";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {

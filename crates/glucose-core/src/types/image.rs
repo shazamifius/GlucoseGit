@@ -182,6 +182,36 @@ impl BoardImage {
             Retournement::Vertical => std::f64::consts::PI - self.rotation,
         });
     }
+
+    /// **Sa taille et son angle d'origine** (ORIGINE-1, fiche 213 ; le « Reset transform » de
+    /// PureRef) : droite, sans miroir, et un pixel de son original par unité du canevas — la
+    /// fenêtre que son recadrage garde, pas plus —, autour de son centre, qui ne bouge pas. Le
+    /// recadrage reste : il dit ce qu'on montre, pas comment. La taille reste aussi quand
+    /// l'original est inconnu, ou quand une case de storyboard la règle.
+    pub fn remettre_a_l_origine(&mut self) {
+        let (largeur, hauteur) = self.taille_d_origine();
+        self.rotation = 0.0;
+        self.miroir = false;
+        self.width = largeur;
+        self.height = hauteur;
+    }
+
+    /// **Déjà droite, sans miroir, à sa taille d'origine** : la remettre ne changerait rien.
+    pub fn est_a_l_origine(&self) -> bool {
+        self.rotation == 0.0 && !self.miroir && self.taille_d_origine() == (self.width, self.height)
+    }
+
+    /// La taille d'origine de [`Self::remettre_a_l_origine`] — la sienne quand rien ne la dit.
+    fn taille_d_origine(&self) -> (f64, f64) {
+        if self.original_width > 0.0 && self.original_height > 0.0 && self.slot_id.is_none() {
+            (
+                self.original_width * self.crop.largeur_visible(),
+                self.original_height * self.crop.hauteur_visible(),
+            )
+        } else {
+            (self.width, self.height)
+        }
+    }
 }
 
 /// Le sens d'un retournement, **vu à l'écran** : de gauche à droite, ou de haut en bas.

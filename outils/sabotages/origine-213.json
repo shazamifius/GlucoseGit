@@ -1,0 +1,158 @@
+[
+ {
+  "nom": "213 — l'angle reste",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "        self.rotation = 0.0;\n        self.miroir = false;\n        self.width",
+  "apres": "        self.miroir = false;\n        self.width",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — le miroir reste",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "        self.miroir = false;\n        self.width",
+  "apres": "        self.width",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — le recadrage ignoré",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "self.original_width * self.crop.largeur_visible(),\n",
+  "apres": "self.original_width,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — la case ne règle plus",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": " && self.slot_id.is_none() {\n            (",
+  "apres": " {\n            (",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — déjà droite, sans regarder l'angle",
+  "fichier": "crates/glucose-core/src/types/image.rs",
+  "avant": "self.rotation == 0.0 && !self.miroir &&",
+  "apres": "!self.miroir &&",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — le verrou ignoré",
+  "fichier": "crates/glucose-core/src/store/images.rs",
+  "avant": "            if self.image(board_id, id).is_some_and(|i| !i.locked) {\n                self.update_image(board_id, id, &f);",
+  "apres": "            if self.image(board_id, id).is_some() {\n                self.update_image(board_id, id, &f);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "origine_suite"
+  ]
+ },
+ {
+  "nom": "213 — offerte à une image déjà droite",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": ".any(|i| !i.locked && !i.est_a_l_origine())",
+  "apres": ".any(|i| !i.locked)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_1",
+   "applique_1"
+  ]
+ },
+ {
+  "nom": "213 — sans raccourci",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+Maj+T      image.origine\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_1",
+   "applique_1"
+  ]
+ }
+]

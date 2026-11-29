@@ -103,6 +103,7 @@ fn test_sur_une_selection_il_propose_les_gestes_de_selection() {
             // Les images choisies se retournent (MIROIR-1, fiche 118).
             MenuAction::RetournerH,
             MenuAction::RetournerV,
+            // Droites et à leur taille, elles n'ont pas « Taille et angle d'origine » (ORIGINE-1).
             MenuAction::StoryboardDeLaSelection,
             MenuAction::ToFront,
             MenuAction::ToBack,

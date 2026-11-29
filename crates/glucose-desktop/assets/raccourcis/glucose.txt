@@ -38,6 +38,7 @@ Ctrl+[          arriere-plan
 Ctrl+B          retirer-les-bordures
 Alt+Maj+H       image.retourner-h
 Alt+Maj+V       image.retourner-v
+Ctrl+Maj+T      image.origine
 L               verrouiller
 Gauche          pousser.gauche
 Droite          pousser.droite

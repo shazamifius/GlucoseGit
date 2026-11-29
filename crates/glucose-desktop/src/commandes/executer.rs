@@ -7,7 +7,6 @@ use super::Commande;
 use crate::app::GlucoseApp;
 use crate::interactions::detourer::Maniere;
 use glucose_core::store::StackMove;
-use glucose_core::types::Retournement;
 
 impl GlucoseApp {
     /// **Exécute cette commande** ; rend `false` si elle ne s'applique pas (APPLIQUE-1, la loi
@@ -52,8 +51,8 @@ impl GlucoseApp {
             Commande::PremierPlan => self.restack(StackMove::Front),
             Commande::ArrierePlan => self.restack(StackMove::Back),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
-            C::RetirerLesBordures | C::RetournerHorizontalement => self.sur_les_images(commande),
-            C::RetournerVerticalement | C::Video(_) | C::Detourer => self.sur_les_images(commande),
+            C::RetirerLesBordures | C::Retourner(_) | C::Video(_) => self.sur_les_images(commande),
+            C::Detourer | C::TailleEtAngleDOrigine => self.sur_les_images(commande),
             C::RetirerLeFondUni | C::EnregistrerLImage => self.sur_les_images(commande),
             C::RetrouverLeFichier | C::RemplacerParLImage => self.sur_les_images(commande),
             Commande::Echelle(vers) => self.changer_l_echelle(vers),
@@ -113,8 +112,8 @@ impl GlucoseApp {
     fn sur_les_images(&mut self, commande: Commande) {
         match commande {
             Commande::RetirerLesBordures => self.retirer_les_bordures_de_la_selection(),
-            Commande::RetournerHorizontalement => self.retourner(Retournement::Horizontal),
-            Commande::RetournerVerticalement => self.retourner(Retournement::Vertical),
+            Commande::Retourner(sens) => self.retourner(sens),
+            Commande::TailleEtAngleDOrigine => self.remettre_a_l_origine(),
             Commande::Video(choix) => self.choisir_pour_les_videos(choix),
             Commande::Detourer => self.detourer_la_selection(Maniere::FormePrincipale),
             Commande::RetirerLeFondUni => self.detourer_la_selection(Maniere::FondUni),

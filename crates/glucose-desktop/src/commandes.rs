@@ -16,7 +16,7 @@ use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::types::StickyOperator;
+use glucose_core::types::{Retournement, StickyOperator};
 
 pub(crate) mod applique;
 mod executer;
@@ -85,9 +85,11 @@ pub enum Commande {
     PremierPlan,
     ArrierePlan,
     RetirerLesBordures,
-    /// Retourner les images choisies, chacune sur elle-même (MIROIR-1, fiche 118).
-    RetournerHorizontalement,
-    RetournerVerticalement,
+    /// Retourner les images choisies, chacune sur elle-même (MIROIR-1, fiche 118) : de gauche à
+    /// droite, ou de haut en bas.
+    Retourner(Retournement),
+    /// Les images choisies à leur taille et leur angle d'origine (ORIGINE-1, fiche 213).
+    TailleEtAngleDOrigine,
     /// **Les choix d'une vidéo** (VIDEO-2, fiche 170) : qu'elle joue seule, ou à son ▶ ; faire
     /// entrer dans le document une vidéo gardée à côté.
     Video(Choix),
@@ -206,7 +208,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 68] = [
+const SIMPLES: [(Commande, &str, &str); 69] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -258,14 +260,19 @@ const SIMPLES: [(Commande, &str, &str); 68] = [
         "Retirer les bordures",
     ),
     (
-        Commande::RetournerHorizontalement,
+        Commande::Retourner(Retournement::Horizontal),
         "image.retourner-h",
         "Retourner horizontalement",
     ),
     (
-        Commande::RetournerVerticalement,
+        Commande::Retourner(Retournement::Vertical),
         "image.retourner-v",
         "Retourner verticalement",
+    ),
+    (
+        Commande::TailleEtAngleDOrigine,
+        "image.origine",
+        "Taille et angle d'origine",
     ),
     (
         Commande::Detourer,

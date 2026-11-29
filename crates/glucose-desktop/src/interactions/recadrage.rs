@@ -238,4 +238,15 @@ impl GlucoseApp {
         self.store.end_live_edit();
         self.mark_dirty();
     }
+
+    /// **Remet les images choisies à leur taille et leur angle d'origine** (ORIGINE-1, fiche
+    /// 213), d'un seul geste annulable — le « Reset transform » de PureRef, `Ctrl+Maj+T` comme lui.
+    pub(crate) fn remettre_a_l_origine(&mut self) {
+        let board = self.store.project.active_board_id.clone();
+        let images = self.store.selected_image_ids.to_vec();
+        self.store.begin_live_edit();
+        self.store.remettre_les_images_a_l_origine(&board, &images);
+        self.store.end_live_edit();
+        self.mark_dirty();
+    }
 }

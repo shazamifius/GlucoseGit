@@ -136,9 +136,25 @@ impl Store {
         ids: &[String],
         sens: crate::types::Retournement,
     ) {
+        self.changer_les_images_libres(board_id, ids, |img| img.retourner(sens));
+    }
+
+    /// **Remet les images nommées à leur taille et leur angle d'origine** (ORIGINE-1), sauf
+    /// celles qu'un verrou garde.
+    pub fn remettre_les_images_a_l_origine(&mut self, board_id: &str, ids: &[String]) {
+        self.changer_les_images_libres(board_id, ids, BoardImage::remettre_a_l_origine);
+    }
+
+    /// Change chaque image nommée que rien ne verrouille.
+    fn changer_les_images_libres(
+        &mut self,
+        board_id: &str,
+        ids: &[String],
+        f: impl Fn(&mut BoardImage),
+    ) {
         for id in ids {
             if self.image(board_id, id).is_some_and(|i| !i.locked) {
-                self.update_image(board_id, id, |img| img.retourner(sens));
+                self.update_image(board_id, id, &f);
             }
         }
     }

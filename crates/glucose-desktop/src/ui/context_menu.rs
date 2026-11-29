@@ -39,6 +39,7 @@ use crate::typography::{Face, TextStyle, Typography};
 use colonnes::{en_colonnes, hauteur_de, poser};
 use entrees::entrees;
 use glucose_core::raccourcis::Clavier;
+use glucose_core::types::Retournement;
 
 /// Une entrée posée : son action, son libellé, et ce qui se dit à côté.
 type Ligne = Option<(MenuAction, &'static str, String)>;
@@ -87,8 +88,9 @@ impl MenuAction {
             MenuAction::Repondre => Commande::Repondre,
             MenuAction::ToggleLock => Commande::Verrouiller,
             MenuAction::TrimBorders => Commande::RetirerLesBordures,
-            MenuAction::RetournerH => Commande::RetournerHorizontalement,
-            MenuAction::RetournerV => Commande::RetournerVerticalement,
+            MenuAction::RetournerH => Commande::Retourner(Retournement::Horizontal),
+            MenuAction::RetournerV => Commande::Retourner(Retournement::Vertical),
+            MenuAction::Origine => Commande::TailleEtAngleDOrigine,
             MenuAction::LectureAutomatique => Commande::Video(Choix::LectureAutomatique),
             MenuAction::MettreDansLeDocument => Commande::Video(Choix::DansLeDocument),
             MenuAction::Detourer => Commande::Detourer,
@@ -201,6 +203,8 @@ pub enum MenuAction {
     /// Retourner les images choisies, chacune sur elle-même (MIROIR-1).
     RetournerH,
     RetournerV,
+    /// Leur taille et leur angle d'origine (ORIGINE-1).
+    Origine,
     LectureAutomatique,
     MettreDansLeDocument,
     /// Détourer les images choisies, ou retirer leur fond uni (DETOURER-1, fiche 121).

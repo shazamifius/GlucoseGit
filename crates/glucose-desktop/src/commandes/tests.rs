@@ -363,6 +363,36 @@ fn test_miroir_1_les_raccourcis_de_pureref_retournent_les_images_choisies() {
     );
 
     app.store.set_selected_image_ids(Vec::new());
-    assert!(!app.s_applique(Commande::RetournerHorizontalement));
-    assert!(!app.s_applique(Commande::RetournerVerticalement));
+    assert!(!app.s_applique(Commande::Retourner(Retournement::Horizontal)));
+    assert!(!app.s_applique(Commande::Retourner(Retournement::Vertical)));
+}
+
+/// **ORIGINE-1, par la vraie touche** (fiche 213) : `Ctrl+Maj+T`, celui de PureRef, remet chaque
+/// image choisie droite, sans miroir, à un pixel de son original par unité (le menu d'une image
+/// l'offre aussi, `context_menu::tests`). Sans image choisie, la commande ne s'offre pas.
+#[test]
+fn test_origine_1_ctrl_maj_t_remet_les_images_choisies() {
+    let mut app = avec_deux_images();
+    let board = app.store.project.active_board_id.clone();
+    for id in ["i0", "i1"] {
+        app.store.update_image(&board, id, |i| {
+            (i.original_width, i.original_height, i.rotation) = (40.0, 20.0, 0.5);
+            i.miroir = true;
+        });
+    }
+    touche(
+        &mut app,
+        "T",
+        ModifiersState::CONTROL | ModifiersState::SHIFT,
+    );
+    for id in ["i0", "i1"] {
+        let i = app.store.image(&board, id).expect("l'image");
+        assert_eq!(
+            (i.width, i.height, i.rotation, i.miroir),
+            (40.0, 20.0, 0.0, false),
+            "{id}"
+        );
+    }
+    app.store.set_selected_image_ids(Vec::new());
+    assert!(!app.s_applique(Commande::TailleEtAngleDOrigine));
 }
