@@ -28,5 +28,65 @@
    "--",
    "theme_2"
   ]
+ },
+ {
+  "nom": "THEME-2 — l'empreinte d'un composant ignore le thème",
+  "fichier": "crates/glucose-desktop/src/renderer/composants.rs",
+  "avant": "    c.theme.hash(&mut h);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — le composant ne porte pas le thème du régime",
+  "fichier": "crates/glucose-desktop/src/renderer/composants.rs",
+  "avant": "            theme: self.theme,",
+  "apres": "            theme: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — la voie ne donne pas le thème au régime",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": ".avec_le_theme(kit.theme.empreinte())",
+  "apres": ".avec_le_theme(0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "preset_2_les_couleurs_aussitot_sur_la_carte_graphique"
+  ]
+ },
+ {
+  "nom": "THEME-2 — l'empreinte du thème ignore ses couleurs",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "                .hash(&mut h);\n",
+  "apres": "                .len()\n                .hash(&mut h);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
  }
 ]

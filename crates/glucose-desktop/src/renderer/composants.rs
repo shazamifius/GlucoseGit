@@ -131,6 +131,9 @@ pub struct Composant {
     /// logiques. Elle entre dans l'empreinte : une fenêtre qui change d'écran refait ses
     /// textures.
     densite: f32,
+    /// **L'empreinte du thème** (THEME-2, fiche 221) : les couleurs viennent de lui, et un thème
+    /// changé refait chaque texture d'elle-même, sur la carte graphique comme ici.
+    theme: u64,
     /// La phase sous-pixel du composant dans sa texture : exacte à l'arrêt, nulle en mouvement.
     phase: (f32, f32),
     /// La marge autour de la boîte, pour l'anneau de sélection et l'anti-crénelage.
@@ -160,6 +163,7 @@ fn empreinte(c: &Composant) -> u64 {
     c.contenu.hacher(&mut h);
     c.echelle.to_bits().hash(&mut h);
     c.densite.to_bits().hash(&mut h);
+    c.theme.hash(&mut h);
     c.phase.0.to_bits().hash(&mut h);
     c.phase.1.to_bits().hash(&mut h);
     h.finish()
@@ -196,9 +200,16 @@ pub(super) struct Regime {
     textures: (Viewport, VersLEcran),
     clip: Clip,
     ecran: (u32, u32),
+    /// L'empreinte du thème de cette image ([`Self::avec_le_theme`]) : 0 sans elle.
+    theme: u64,
 }
 
 impl Regime {
+    /// **Ce régime, sous ce thème** : chaque composant qu'il compose porte son empreinte.
+    pub(super) fn avec_le_theme(self, theme: u64) -> Self {
+        Self { theme, ..self }
+    }
+
     pub(super) fn de(
         (vue, densite): (Viewport, f32),
         regard: Regard,
@@ -235,6 +246,7 @@ impl Regime {
                 top: header_h,
             },
             ecran,
+            theme: 0,
         }
     }
 
@@ -333,6 +345,7 @@ impl Regime {
             contenu: Arc::clone(contenu),
             echelle,
             densite: self.densite,
+            theme: self.theme,
             phase,
             marge,
             pixels,

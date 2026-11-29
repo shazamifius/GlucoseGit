@@ -438,7 +438,8 @@ impl Renderer {
         crate::perf::stage("fleches");
         // Le regime des composants -- echelle de rendu, phase -- se decide une fois pour
         // tous : deux composants voisins se rendent au meme palier.
-        let regime = super::composants::Regime::de((vp, densite), regard, taille, header_h);
+        let regime = super::composants::Regime::de((vp, densite), regard, taille, header_h)
+            .avec_le_theme(kit.theme.empreinte());
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
             (&mut self.lot, &mut self.magasin, &mut self.carte),

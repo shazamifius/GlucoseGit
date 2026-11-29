@@ -263,6 +263,21 @@ impl Theme {
             .collect()
     }
 
+    /// **Son empreinte** : chaque couleur de la table, au bit près (THEME-2) — ce qu'une texture
+    /// garde dans sa clé pour se refaire quand le thème change.
+    pub fn empreinte(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut copie = self.clone();
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for (_, champ) in COULEURS {
+            let c = *champ(&mut copie);
+            [c.red(), c.green(), c.blue(), c.alpha()]
+                .map(f32::to_bits)
+                .hash(&mut h);
+        }
+        h.finish()
+    }
+
     /// **Ce qui le distingue de `dessous`, écrit comme une couche** (PRESET-3) : relu sur
     /// `dessous` par [`Theme::poser`], il redonne le même thème — comme
     /// [`crate::dock::Disposition::ecrire`].

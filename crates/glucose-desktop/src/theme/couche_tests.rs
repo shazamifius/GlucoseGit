@@ -116,3 +116,16 @@ fn theme_2_chaque_couleur_est_dite() {
     assert_eq!(dites, table);
     assert!(les_couleurs_dites().iter().all(|(_, dit)| !dit.is_empty()));
 }
+
+/// **THEME-2 — l'empreinte d'un thème** : la même pour le même, une autre dès qu'une couleur
+/// change — la dernière de la table comprise.
+#[test]
+fn theme_2_l_empreinte_suit_chaque_couleur() {
+    let glucose = Theme::dark();
+    assert_eq!(glucose.empreinte(), Theme::dark().empreinte());
+    for ligne in ["bg_canvas #102030", "storyboard.texte #102030"] {
+        let mut autre = Theme::dark();
+        assert!(autre.poser(ligne).is_empty());
+        assert_ne!(autre.empreinte(), glucose.empreinte(), "{ligne}");
+    }
+}

@@ -257,7 +257,8 @@ fn preset_2_les_couleurs_aussitot_sur_la_carte_graphique() {
     lance.habiter(&ici);
     poser_toute_la_chrome(&mut lance);
     let attendu = lance.une_image_par_la_carte(TAILLE);
-    let noms_de = |i: &[(String, Vec<u8>)]| i.iter().map(|t| t.0.clone()).collect::<Vec<_>>();
+    let noms_de =
+        |i: &[(String, String, Vec<u8>)]| i.iter().map(|t| t.0.clone()).collect::<Vec<_>>();
     assert_eq!(noms_de(&apres), noms_de(&attendu), "les mêmes textures");
     for morceau in ["ariane", "minimap", "rail", "panneau:Temps", "carte:carte"] {
         assert!(
@@ -269,16 +270,27 @@ fn preset_2_les_couleurs_aussitot_sur_la_carte_graphique() {
     let restees: Vec<&str> = apres
         .iter()
         .zip(&avant)
-        .filter(|(a, b)| a.1 == b.1)
+        .filter(|(a, b)| a.2 == b.2)
         .map(|(a, _)| a.0.as_str())
         .collect();
     let autres: Vec<&str> = apres
         .iter()
         .zip(&attendu)
-        .filter(|(a, b)| a.1 != b.1)
+        .filter(|(a, b)| a.2 != b.2)
         .map(|(a, _)| a.0.as_str())
         .collect();
     assert!(autres.is_empty(), "l'ancien thème reste dans {autres:?}");
+    // THEME-2 : la carte de texte change de clé — la carte graphique la refait d'elle-même.
+    let cle = |i: &[(String, String, Vec<u8>)]| {
+        let carte = i.iter().find(|t| t.0.contains("carte:carte"));
+        carte.map(|t| t.1.clone()).expect("la carte")
+    };
+    assert_ne!(cle(&avant), cle(&apres), "le thème est dans sa clé");
+    assert_eq!(
+        cle(&apres),
+        cle(&attendu),
+        "la clé d'un lancement avec ce preset"
+    );
     assert!(restees.len() < apres.len(), "rien n'a changé : {restees:?}");
     let _ = std::fs::remove_dir_all(&ici);
 }

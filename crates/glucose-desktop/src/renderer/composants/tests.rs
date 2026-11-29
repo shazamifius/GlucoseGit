@@ -804,3 +804,31 @@ fn absent_1_le_trait_introuvable_est_rouge_et_pointille() {
         "les formes posent le rouge des liens rompus"
     );
 }
+
+/// **THEME-2 — le thème est dans la clé** (fiche 221) : une même photo en chemin, sous deux
+/// thèmes, a deux clés ; sous le même, la même.
+#[test]
+fn theme_2_le_theme_est_dans_la_cle() {
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let img = BoardImage::new("p".to_string(), 0.0, 0.0, 180.0, 120.0);
+    let vp = Viewport {
+        scale: 1.0,
+        x: 0.0,
+        y: 0.0,
+    };
+    let cle = |theme: u64| {
+        let cadre = crate::renderer::magasin::Cadre {
+            texte: "Image [p]".into(),
+            introuvable: false,
+        };
+        Regime::de((vp, 1.0), Regard::immobile(), (400, 300), 0.0)
+            .avec_le_theme(theme)
+            .photo_en_chemin(kit, &img, cadre)
+            .expect("un composant")
+            .seule()
+            .cle
+    };
+    assert_eq!(cle(1), cle(1));
+    assert_ne!(cle(1), cle(2));
+}
