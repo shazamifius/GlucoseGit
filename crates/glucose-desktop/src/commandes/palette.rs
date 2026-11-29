@@ -23,6 +23,7 @@ use crate::ui::question::{Champ, Question, Reponse, Suite};
 
 mod chercher;
 mod defiler;
+mod interface;
 mod ouvrir;
 
 /// **L'état de la palette** : le filtre que ses rangées montrent, la première commande de sa
@@ -57,6 +58,9 @@ pub enum But {
     Chercher,
     /// **Ouvrir un document** (`Ctrl+O`, RECENTS-1, fiche 174) : ses rangées sont les documents.
     Ouvrir,
+    /// **« Couleur de l'interface… »** (THEME-2, fiche 221) : ses rangées sont les couleurs de
+    /// l'interface, et Entrée ouvre la roue sur l'une d'elles.
+    Interface,
 }
 
 impl GlucoseApp {
@@ -93,6 +97,7 @@ impl GlucoseApp {
             ),
             But::Chercher => ("Chercher", chercher::AIDE),
             But::Ouvrir => ("Ouvrir un document", ouvrir::AIDE),
+            But::Interface => ("Couleur de l'interface", interface::AIDE),
         };
         let question = Question {
             titre: titre.into(),
@@ -172,6 +177,10 @@ impl GlucoseApp {
             self.ouvrir_depuis_la_palette(etat, reponse);
             return;
         }
+        if etat.but == But::Interface {
+            self.colorer_depuis_la_palette(etat, reponse);
+            return;
+        }
         if let Reponse::Choix(i) = reponse {
             if etat.but == But::Chercher {
                 self.aller_au_resultat(&etat.filtre, &etat.trouves, i);
@@ -183,7 +192,7 @@ impl GlucoseApp {
                     self.executer(commande);
                 }
                 (Some(&commande), But::ChangerLeRaccourci) => self.demander_le_raccourci(commande),
-                (Some(_), But::Chercher | But::Ouvrir) | (None, _) => {}
+                (Some(_), But::Chercher | But::Ouvrir | But::Interface) | (None, _) => {}
             }
         }
     }
@@ -219,6 +228,15 @@ impl GlucoseApp {
                     let (phrase, precision) = self.dire_le_trouve(t, &etat.filtre);
                     precisions.push((Reponse::Choix(i), precision));
                     phrase
+                })
+                .collect(),
+            But::Interface => interface::trouvees(&etat.filtre)
+                .into_iter()
+                .enumerate()
+                .map(|(i, couleur)| {
+                    let (libelle, precision) = self.rangee_de_couleur(couleur);
+                    precisions.push((Reponse::Choix(i), precision));
+                    libelle
                 })
                 .collect(),
             _ => trouvees_pour(&etat.filtre, etat.but, &|c| self.s_applique(c))
@@ -283,6 +301,7 @@ impl GlucoseApp {
             But::Ouvrir => {
                 ouvrir::trouves_pour(&etat.filtre, &etat.documents, &self.lecteur()).len()
             }
+            But::Interface => interface::trouvees(&etat.filtre).len(),
             _ => trouvees_pour(&etat.filtre, etat.but, &|c| self.s_applique(c)).len(),
         }
     }
@@ -296,7 +315,7 @@ pub(crate) fn trouvees_pour(
     but: But,
     s_applique: &dyn Fn(Commande) -> bool,
 ) -> Vec<Commande> {
-    if matches!(but, But::Chercher | But::Ouvrir) {
+    if matches!(but, But::Chercher | But::Ouvrir | But::Interface) {
         return Vec::new();
     }
     let mut v: Vec<(u8, usize, Commande)> = Commande::toutes()

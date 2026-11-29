@@ -39,6 +39,10 @@ impl GlucoseApp {
         let Some(roue) = self.ui.roue.as_ref() else {
             return;
         };
+        if roue.interface.is_some() {
+            self.reposer_l_interface();
+            return;
+        }
         let couleur = roue.couleur_touchee.then(|| roue.apres.map(hex));
         let opacite = roue.opacite.filter(|_| roue.opacite_touchee);
         self.store.cancel_live_edit();

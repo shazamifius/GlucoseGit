@@ -129,3 +129,42 @@ fn theme_2_l_empreinte_suit_chaque_couleur() {
         assert_ne!(autre.empreinte(), glucose.empreinte(), "{ligne}");
     }
 }
+
+/// **Une couleur changée ne change que sa ligne** (THEME-2) : à sa place, ses doublons partis ;
+/// ajoutée à la fin si elle n'y était pas ; retirée par `None`. Les commentaires — même celui qui
+/// la nomme —, les lignes vides et les fausses restent ; l'opacité s'écrit si elle n'est pas pleine.
+#[test]
+fn theme_2_une_couleur_ne_change_que_sa_ligne() {
+    let rouge = Some(Color::from_rgba8(255, 0, 0, 255));
+    let ligne = |nom: &str, hex: &str| format!("{nom:<25} {hex}\n");
+    let couche = "# bg_canvas, la mienne\nbg_canvas #102030\n\nbg_header  #203040\nbg_canvas #ffffff\nfaux #12\n";
+    let reste = "\nbg_header  #203040\nfaux #12\n";
+    assert_eq!(
+        avec_la_couleur(couche, "bg_canvas", rouge),
+        format!(
+            "# bg_canvas, la mienne\n{}{reste}",
+            ligne("bg_canvas", "#ff0000")
+        )
+    );
+    assert_eq!(
+        avec_la_couleur(couche, "bg_canvas", None),
+        format!("# bg_canvas, la mienne\n{reste}")
+    );
+    assert_eq!(
+        avec_la_couleur(couche, "bg_panel", rouge),
+        format!("{couche}{}", ligne("bg_panel", "#ff0000"))
+    );
+    assert_eq!(
+        avec_la_couleur("bg_header #203040", "bg_canvas", rouge),
+        format!("bg_header #203040\n{}", ligne("bg_canvas", "#ff0000"))
+    );
+    let voile = Some(Color::from_rgba8(1, 2, 3, 0x80));
+    assert_eq!(
+        avec_la_couleur("", "bg_canvas", voile),
+        ligne("bg_canvas", "#01020380")
+    );
+    let mut theme = Theme::dark();
+    theme.poser(&avec_la_couleur(couche, "bg_canvas", rouge));
+    assert_eq!(theme.couleur_nommee("bg_canvas"), rouge, "relue, elle vaut");
+    assert_eq!(theme.couleur_nommee("rien"), None);
+}

@@ -191,6 +191,8 @@ pub enum Commande {
     /// Choisir l'interface entière (PRESET-2, fiche 219), ou enregistrer celle d'aujourd'hui (220).
     ChoisirUnPreset,
     EnregistrerUnPreset,
+    /// Changer une couleur de l'interface à la roue (THEME-2, fiche 221).
+    CouleurDeLInterface,
     /// Retirer l'accord donné aux agents : leur prochaine demande sera reposée (fiche 75).
     OublierLesAgents,
     /// **Collaborer** : la porte aux IA publiques, puis le co-working (fiche 116).

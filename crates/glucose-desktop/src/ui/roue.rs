@@ -63,6 +63,20 @@ pub(crate) fn disque(clarte: f64, diametre: u32) -> tiny_skia::Pixmap {
     tiny_skia::Pixmap::from_vec(octets, taille).expect("autant d'octets que de pixels")
 }
 
+/// **Ce que la roue surmonte** : la barre de couleur de ce qui est choisi ; pour une couleur de
+/// l'interface (THEME-2), qui n'en a pas, le bas de l'écran visible, au milieu.
+pub fn sous_la_roue(
+    roue: &RoueOuverte,
+    store: &glucose_core::store::Store,
+    typo: &Typography,
+    (visible, scale): ((f32, f32), f32),
+) -> Option<(f32, f32, f32, f32)> {
+    if roue.interface.is_some() {
+        return Some((0.0, visible.1, visible.0, 0.0));
+    }
+    super::couleurs::layout_barre_de_couleur(store, typo, visible, scale).map(|b| b.rect)
+}
+
 /// **La roue au-dessus de la barre `sous`**, centrée sur elle et tenue dans l'écran ; avec le
 /// curseur de l'opacité si `opacite` (un dossier est choisi).
 pub fn placer(

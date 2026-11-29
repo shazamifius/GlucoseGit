@@ -49,6 +49,35 @@ pub struct RoueOuverte {
     couleur_touchee: bool,
     opacite_touchee: bool,
     glisse: Option<Glisse>,
+    /// **Une couleur de l'interface** plutôt que ce qui est choisi (THEME-2, fiche 221).
+    pub interface: Option<interface::SurLInterface>,
+}
+
+impl RoueOuverte {
+    /// **Une roue sur cette place**, la couleur d'avant `avant`, l'opacité des dossiers choisis
+    /// s'il y en a.
+    fn sur(
+        place: PlaceDansLaRoue,
+        avant: Option<(u8, u8, u8)>,
+        scale: f32,
+        opacite: Option<u8>,
+    ) -> Self {
+        Self {
+            place,
+            avant,
+            apres: avant,
+            disque: disque(place.clarte, scale),
+            clarte_du_disque: place.clarte,
+            code: None,
+            pipette: false,
+            vise: None,
+            opacite,
+            couleur_touchee: false,
+            opacite_touchee: false,
+            glisse: None,
+            interface: None,
+        }
+    }
 }
 
 /// Ce que la main tient : le point du disque ou la clarté **non calés** — `Ctrl` cale ce qui se
@@ -88,20 +117,12 @@ impl GlucoseApp {
             .unwrap_or((96, 165, 250));
         let place = PlaceDansLaRoue::de(Oklch::des_octets(depart), 0.0);
         let opacite = self.store.dossiers_choisis().first().map(|f| f.opacite());
-        self.ui.roue = Some(RoueOuverte {
+        self.ui.roue = Some(RoueOuverte::sur(
             place,
             avant,
-            apres: avant,
-            disque: disque(place.clarte, self.ui.scale_factor),
-            clarte_du_disque: place.clarte,
-            code: None,
-            pipette: false,
-            vise: None,
+            self.ui.scale_factor,
             opacite,
-            couleur_touchee: false,
-            opacite_touchee: false,
-            glisse: None,
-        });
+        ));
         self.mark_dirty();
         true
     }
@@ -145,19 +166,12 @@ impl GlucoseApp {
     }
 
     fn endroit_de_la_roue(&self, (px, py): (f32, f32), screen: ScreenFrame) -> Option<Endroit> {
-        let barre = crate::ui::couleurs::layout_barre_de_couleur(
-            &self.store,
-            &self.renderer.typography,
-            self.ui.ecran_visible((screen.width, screen.height)),
-            screen.scale,
-        )?;
-        let opacite = self.ui.roue.as_ref().is_some_and(|r| r.opacite.is_some());
-        let plat = placer(
-            barre.rect,
-            (screen.width, screen.height),
-            screen.scale,
-            opacite,
-        );
+        let roue = self.ui.roue.as_ref()?;
+        let visible = self.ui.ecran_visible((screen.width, screen.height));
+        let typo = &self.renderer.typography;
+        let sous = crate::ui::roue::sous_la_roue(roue, &self.store, typo, (visible, screen.scale))?;
+        let opacite = roue.opacite.is_some();
+        let plat = placer(sous, (screen.width, screen.height), screen.scale, opacite);
         endroit(&plat, px, py)
     }
 
@@ -341,22 +355,31 @@ impl GlucoseApp {
 
     /// Valide : ce que la roue a posé devient **un** geste, et elle se ferme.
     pub(crate) fn valider_la_roue(&mut self) {
-        if self.ui.roue.take().is_some() {
-            self.store.end_live_edit();
+        if let Some(roue) = self.ui.roue.take() {
+            match roue.interface {
+                Some(_) => self.valider_l_interface(&roue),
+                None => self.store.end_live_edit(),
+            }
             self.mark_dirty();
         }
     }
 
     /// Annule : les couleurs d'avant reviennent, sans rien laisser à défaire, et elle se ferme.
     pub(crate) fn annuler_la_roue(&mut self) {
-        if self.ui.roue.take().is_some() {
-            self.store.cancel_live_edit();
+        if let Some(roue) = self.ui.roue.take() {
+            match roue.interface {
+                Some(_) => self.annuler_l_interface(&roue),
+                None => {
+                    self.store.cancel_live_edit();
+                }
+            }
             self.mark_dirty();
         }
     }
 }
 
 mod code;
+pub(crate) mod interface;
 mod opacite;
 
 #[cfg(test)]

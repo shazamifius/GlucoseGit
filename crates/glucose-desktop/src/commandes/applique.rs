@@ -124,6 +124,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         // Les signets, les outils et ses couches, rangés à part (le cliquet des 80 lignes).
         C::PoserLeSignet(_) | C::AllerAuSignet(_) | C::Outil(_) | C::Signets => true,
         C::RemettreLesTiroirs | C::ChoisirUnPreset | C::EnregistrerUnPreset => true,
+        C::CouleurDeLInterface => true,
     }
 }
 

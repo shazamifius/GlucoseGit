@@ -88,5 +88,200 @@
    "--",
    "theme_2"
   ]
+ },
+ {
+  "nom": "THEME-2 — une couleur changée ne trouve jamais sa ligne",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "if ligne.split_whitespace().next() != Some(nom) {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — la palette ne cherche pas dans ce qu'une couleur peint",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/interface.rs",
+  "avant": "rang_de(filtre, dit, nom)",
+  "apres": "rang_de(filtre, nom, nom)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — la rangée ne dit pas la couleur d'aujourd'hui",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/interface.rs",
+  "avant": "Some(c) => format!(\"{nom}   {}\", crate::theme::hexadecimal(c)),",
+  "apres": "Some(_) => nom.to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — Entrée dans la palette n'ouvre pas la roue",
+  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+  "avant": "            self.colorer_depuis_la_palette(etat, reponse);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — la commande n'ouvre pas la palette",
+  "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
+  "avant": "Commande::CouleurDeLInterface => self.ouvrir_la_palette(But::Interface),",
+  "apres": "Commande::CouleurDeLInterface => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — la roue ne part pas de la couleur d'aujourd'hui",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/interface.rs",
+  "avant": "RoueOuverte::sur(place, Some(avant), self.ui.scale_factor, None)",
+  "apres": "RoueOuverte::sur(place, None, self.ui.scale_factor, None)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — rien en direct",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/opacite.rs",
+  "avant": "            self.reposer_l_interface();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — Entrée n'écrit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+  "avant": "Some(_) => self.valider_l_interface(&roue),",
+  "apres": "Some(_) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — Échap garde la couleur de la roue",
+  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+  "avant": "Some(_) => self.annuler_l_interface(&roue),",
+  "apres": "Some(_) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — Entrée écrit sans qu'on ait touché la couleur",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/interface.rs",
+  "avant": ".filter(|_| roue.couleur_touchee)?",
+  "apres": "?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — l'opacité de la couleur se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/interface.rs",
+  "avant": "Color::from_rgba8(r, g, b, sur.alpha)",
+  "apres": "Color::from_rgba8(r, g, b, 255)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — un fichier illisible s'écrase",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/interface.rs",
+  "avant": "let protege = sur.couche.as_ref().err().cloned();",
+  "apres": "let protege: Option<String> = None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — sans sélection, la roue de l'interface n'a pas de place",
+  "fichier": "crates/glucose-desktop/src/ui/roue.rs",
+  "avant": "    if roue.interface.is_some() {\n        return Some((0.0, visible.1, visible.0, 0.0));\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
  }
 ]

@@ -36,7 +36,7 @@ impl GlucoseApp {
             C::NouvelOnglet | C::ImporterUnDocument => self.sur_les_documents(commande),
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
             C::RemettreLesTiroirs | C::ChoisirUnPreset => self.sur_ses_couches(commande),
-            C::EnregistrerUnPreset => self.sur_ses_couches(commande),
+            C::EnregistrerUnPreset | C::CouleurDeLInterface => self.sur_ses_couches(commande),
             Commande::TimeMachine => self.basculer_la_machine(),
             Commande::Frise => self.basculer_la_frise(),
             Commande::NePlusRegarder => self.store.set_domaine_regarde(None),
@@ -149,6 +149,7 @@ impl GlucoseApp {
             Commande::EnregistrerUnPreset => {
                 self.demander_le_nom_du_preset("Mon preset".into(), None)
             }
+            Commande::CouleurDeLInterface => self.ouvrir_la_palette(But::Interface),
             _ => {}
         }
     }

@@ -84,10 +84,11 @@ pub fn poser_les_barres(
             (visible, ui.scale_factor),
         );
         // La roue, au-dessus de la barre de couleur qu'elle prolonge (ROUE-1).
-        let barre = super::couleurs::layout_barre_de_couleur(store, typo, visible, ui.scale_factor);
-        if let (Some(roue), Some(barre)) = (&ui.roue, barre) {
+        if let Some(roue) = &ui.roue {
             let lieu = (visible, ui.scale_factor);
-            super::roue::draw_roue(pixmap, roue, barre.rect, (typo, theme), lieu);
+            if let Some(sous) = super::roue::sous_la_roue(roue, store, typo, lieu) {
+                super::roue::draw_roue(pixmap, roue, sous, (typo, theme), lieu);
+            }
         }
     }
 }

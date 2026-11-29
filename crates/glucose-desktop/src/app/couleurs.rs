@@ -36,14 +36,30 @@ impl GlucoseApp {
     /// **Le thème que ses couches composent** — Glucose, son preset (PRESET-2 : ses fautes se
     /// disent quand on le choisit), puis le sien —, et ce qui ne va pas dans le sien.
     pub(crate) fn theme_compose(&self) -> (Theme, Option<String>) {
+        match self.sa_couche_de_theme() {
+            Ok(couche) => {
+                let (theme, fautes) = self.theme_sur(&couche);
+                (theme, Faute::dire(&fautes))
+            }
+            Err(dit) => (self.theme_sur("").0, Some(dit)),
+        }
+    }
+
+    /// **Le thème que composent Glucose, son preset et cette couche à lui**, et ses fautes.
+    pub(crate) fn theme_sur(&self, couche: &str) -> (Theme, Vec<Faute>) {
         let mut theme = Theme::dark();
         theme.poser(&self.disque.preset_choisi.theme);
-        let dit = match std::fs::read_to_string(&self.disque.theme) {
-            Ok(texte) => Faute::dire(&theme.poser(&texte)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => Some(format!("le fichier ne se lit pas ({e})")),
-        };
-        (theme, dit)
+        let fautes = theme.poser(couche);
+        (theme, fautes)
+    }
+
+    /// **Le texte de sa couche** : vide sans fichier ; ce qui empêche de la lire, sinon.
+    pub(crate) fn sa_couche_de_theme(&self) -> Result<String, String> {
+        match std::fs::read_to_string(&self.disque.theme) {
+            Ok(texte) => Ok(texte),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+            Err(e) => Err(format!("le fichier ne se lit pas ({e})")),
+        }
     }
 }
 

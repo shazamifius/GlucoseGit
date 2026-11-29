@@ -159,7 +159,8 @@ fn test_applique_1_la_palette_ne_propose_pas_couleur_sur_une_fleche() {
     assert!(
         !vues
             .iter()
-            .any(|l| l.starts_with("Couleur") || l.contains("roue")),
+            // « Couleur de l'interface… » ne colore pas la sélection (THEME-2) : elle reste.
+            .any(|l| (l.starts_with("Couleur") && !l.contains("interface")) || l.contains("roue")),
         "sur une flèche : {vues:?}"
     );
     let avant = etat(&app);

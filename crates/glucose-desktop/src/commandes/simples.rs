@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 76] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 77] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -247,6 +247,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 76] = [
         Commande::EnregistrerUnPreset,
         "preset.enregistrer",
         "Enregistrer comme preset…",
+    ),
+    (
+        Commande::CouleurDeLInterface,
+        "theme.couleur",
+        "Couleur de l'interface…",
     ),
     (
         Commande::OublierLesAgents,

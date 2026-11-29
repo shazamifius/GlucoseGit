@@ -5,7 +5,7 @@ use glucose_core::types::StickyOperator;
 use tiny_skia::Color;
 
 mod couche;
-pub use couche::{les_couleurs_dites, Faute};
+pub use couche::{avec_la_couleur, hexadecimal, les_couleurs_dites, Faute};
 
 /// **La couche du thème de Glucose** (THEME-1, fiche 218) : chaque couleur de la chrome, nommée.
 pub const GLUCOSE: &str = include_str!("../assets/themes/glucose.txt");

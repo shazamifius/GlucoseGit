@@ -278,6 +278,15 @@ impl Theme {
         h.finish()
     }
 
+    /// **La couleur de ce nom** dans la table (THEME-2), ou rien.
+    pub fn couleur_nommee(&self, nom: &str) -> Option<Color> {
+        let mut copie = self.clone();
+        COULEURS
+            .iter()
+            .find(|(n, _)| *n == nom)
+            .map(|(_, champ)| *champ(&mut copie))
+    }
+
     /// **Ce qui le distingue de `dessous`, écrit comme une couche** (PRESET-3) : relu sur
     /// `dessous` par [`Theme::poser`], il redonne le même thème — comme
     /// [`crate::dock::Disposition::ecrire`].
@@ -303,6 +312,30 @@ pub fn les_couleurs_dites() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
+/// **Cette couche, une couleur changée** (THEME-2, fiche 221) : la ligne de ce nom devient
+/// `nom  #rrggbb`, à sa place — ses doublons partent —, ou s'ajoute à la fin ; `None` la retire, et
+/// la couleur du dessous revient. Le reste, commentaires et lignes fausses compris, ne bouge pas :
+/// c'est son texte.
+pub fn avec_la_couleur(couche: &str, nom: &str, couleur: Option<Color>) -> String {
+    let neuve = couleur.map(|c| format!("{nom:<25} {}", hexadecimal(c)));
+    let mut posee = false;
+    let mut lignes = Vec::new();
+    for ligne in couche.lines() {
+        if ligne.split_whitespace().next() != Some(nom) {
+            lignes.push(ligne.to_string());
+            continue;
+        }
+        if let (false, Some(neuve)) = (posee, &neuve) {
+            lignes.push(neuve.clone());
+        }
+        posee = true;
+    }
+    if let (false, Some(neuve)) = (posee, neuve) {
+        lignes.push(neuve);
+    }
+    lignes.iter().map(|l| format!("{l}\n")).collect()
+}
+
 /// `#rrggbb` ou `#rrggbbaa` en couleur ; rien d'autre.
 fn couleur(texte: &str) -> Option<Color> {
     let chiffres = texte.strip_prefix('#')?;
@@ -315,7 +348,7 @@ fn couleur(texte: &str) -> Option<Color> {
 }
 
 /// La couleur en `#rrggbb`, ou `#rrggbbaa` si elle n'est pas opaque.
-fn hexadecimal(c: Color) -> String {
+pub fn hexadecimal(c: Color) -> String {
     let c = c.to_color_u8();
     let rvb = format!("#{:02x}{:02x}{:02x}", c.red(), c.green(), c.blue());
     if c.alpha() == 255 {

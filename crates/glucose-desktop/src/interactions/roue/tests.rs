@@ -36,15 +36,12 @@ pub(super) fn couleur(app: &GlucoseApp) -> Option<String> {
 /// La roue placée, telle que le clic la lit.
 pub(super) fn plat(app: &GlucoseApp) -> crate::ui::roue::RoueAPlat {
     let e = ecran(app);
-    let barre = crate::ui::couleurs::layout_barre_de_couleur(
-        &app.store,
-        &app.renderer.typography,
-        app.ui.ecran_visible((e.width, e.height)),
-        e.scale,
-    )
-    .expect("la barre de couleur");
-    let opacite = app.ui.roue.as_ref().is_some_and(|r| r.opacite.is_some());
-    placer(barre.rect, (e.width, e.height), e.scale, opacite)
+    let roue = app.ui.roue.as_ref().expect("la roue");
+    let visible = app.ui.ecran_visible((e.width, e.height));
+    let typo = &app.renderer.typography;
+    let sous = crate::ui::roue::sous_la_roue(roue, &app.store, typo, (visible, e.scale))
+        .expect("sous la roue");
+    placer(sous, (e.width, e.height), e.scale, roue.opacite.is_some())
 }
 
 /// Le point de l'écran d'un point du disque, en fractions de son rayon.
