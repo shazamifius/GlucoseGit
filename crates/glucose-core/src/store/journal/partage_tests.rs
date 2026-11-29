@@ -91,16 +91,13 @@ fn partage_1_deux_participants_convergent_quand_ils_touchent_des_noeuds_differen
         );
         assert!(ra.is_empty() && rb.is_empty(), "{ra:?} {rb:?}");
     }
-    // La preuve à l'envers : chez Bob, le geste d'Alice rejoué par son rang (1) tombe sur c.
+    // La preuve à l'envers : chez Bob, le geste d'Alice rejoué par son rang (1) tombe sur c —
+    // l'ancienne loi y écrivait b ; JRN-6 le refuse, et Bob garde son canevas.
     let mut bob = depart();
     faire(&mut bob, &gb);
-    for e in &ga.edits {
-        e.apply(&mut bob);
-    }
-    assert_eq!(
-        xs(&bob),
-        [("b".into(), 1.0), ("b".into(), 50.0), ("d".into(), 3.0)]
-    );
+    let avant = bob.clone();
+    assert!(!ga.apply(&mut bob), "le rang 1 tient c, pas b");
+    assert_eq!(bob, avant);
 }
 
 /// Les deux touchent b : le dernier numéro gagne partout, et celui qui arrive après le dit.
@@ -269,7 +266,8 @@ fn partage_1_la_transaction_realisee_se_rejoue_et_se_defait_par_les_rangs() {
     let gb = geste(vec![
         img(Slot::removed(0, image("a", 0.0))),
         img(Slot::inserted(2, image("d", 3.0))),
-        img(Slot::changed(1, image("b", 1.0), image("b", 70.0))),
+        // a retiré, b est au rang 0 (JRN-6 : au rang 1, c'est c, et le geste ne s'écrit pas).
+        img(Slot::changed(0, image("b", 1.0), image("b", 70.0))),
     ]);
     let (mut alice, mut bob) = (depart(), depart());
     faire(&mut alice, &ga);

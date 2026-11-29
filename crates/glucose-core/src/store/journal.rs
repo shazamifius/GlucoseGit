@@ -52,6 +52,10 @@
 //!   compaction) **vide le journal** plutôt que de tenter de le réécrire.
 //! - **JRN-3** — une transaction est atomique : elle se défait entièrement ou pas du tout, et
 //!   ses éditions se défont dans l'ordre inverse de leur enregistrement.
+//! - **JRN-6** (fiche 199) — une case se vérifie **par son identifiant** ([`Case`]) avant
+//!   d'être retirée ou remplacée : un rang qui ne tient plus l'élément nommé (un fichier abîmé,
+//!   une édition hors du journal) fait échouer la transaction, au lieu de retirer le mauvais
+//!   nœud sans rien dire.
 //! - **JRN-5** — toute transaction **appliquée** au document — validée, défaite ou refaite —
 //!   passe par la file de sortie ([`Journal::prendre_les_ecrits`]), dans l'ordre où elle a été
 //!   appliquée. C'est tout ce que l'histoire du disque écrit (`persist::histoire`) : rejouer
@@ -82,103 +86,6 @@ use std::collections::HashSet;
 /// 200. Pour remonter au-delà, la fiche prévoit les jalons durables sur disque.
 pub const UNDO_DEPTH: usize = 200;
 
-/// Une case de liste, avec son contenu avant et après l'édition.
-///
-/// `Box` maintient la taille de [`Edit`] petite quelle que soit l'entité : sans lui, l'enum
-/// prendrait la taille de sa plus grosse variante (512 octets pour une `Annotation`) dans
-/// chaque entrée du journal, y compris pour les gestes qui ne la concernent pas.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Slot<T> {
-    /// Position dans la liste. Voir JRN-2 pour sa validité.
-    pub index: usize,
-    /// Contenu avant l'édition — `None` si l'élément n'existait pas.
-    pub before: Option<Box<T>>,
-    /// Contenu après l'édition — `None` si l'élément a disparu.
-    pub after: Option<Box<T>>,
-}
-
-impl<T> Slot<T> {
-    /// Un élément apparaît.
-    pub fn inserted(index: usize, value: T) -> Self {
-        Self {
-            index,
-            before: None,
-            after: Some(Box::new(value)),
-        }
-    }
-
-    /// Un élément disparaît.
-    pub fn removed(index: usize, value: T) -> Self {
-        Self {
-            index,
-            before: Some(Box::new(value)),
-            after: None,
-        }
-    }
-
-    /// Un élément change.
-    pub fn changed(index: usize, before: T, after: T) -> Self {
-        Self {
-            index,
-            before: Some(Box::new(before)),
-            after: Some(Box::new(after)),
-        }
-    }
-
-    /// Échange les deux états. Défaire et refaire sont la même opération.
-    fn flip(&mut self) {
-        std::mem::swap(&mut self.before, &mut self.after);
-    }
-
-    /// Vrai si l'avant et l'après sont identiques : la case n'a pas changé.
-    fn is_noop(&self) -> bool
-    where
-        T: PartialEq,
-    {
-        self.before == self.after
-    }
-
-    /// Applique l'état `after` à la liste.
-    ///
-    /// Rend `false` si l'index est hors bornes — signe que JRN-2 a été rompu, c'est-à-dire
-    /// qu'une édition a contourné le journal. L'appelant doit alors vider la pile plutôt que
-    /// de continuer sur un état incohérent.
-    fn apply(&self, list: &mut Vec<T>) -> bool
-    where
-        T: Clone,
-    {
-        match (&self.before, &self.after) {
-            // Insertion : la case n'existait pas, elle apparaît.
-            (None, Some(v)) => {
-                if self.index > list.len() {
-                    return false;
-                }
-                list.insert(self.index, (**v).clone());
-                true
-            }
-            // Suppression : la case existait, elle disparaît.
-            (Some(_), None) => {
-                if self.index >= list.len() {
-                    return false;
-                }
-                list.remove(self.index);
-                true
-            }
-            // Modification : la case reste, son contenu change.
-            (Some(_), Some(v)) => match list.get_mut(self.index) {
-                Some(slot) => {
-                    *slot = (**v).clone();
-                    true
-                }
-                None => false,
-            },
-            // Ni avant ni après : l'entrée ne décrit rien. Jamais construite par les
-            // constructeurs publics ; tolérée sans effet plutôt que de paniquer.
-            (None, None) => true,
-        }
-    }
-}
-
 /// Une valeur remplacée d'un bloc : un champ scalaire, ou une liste entière.
 ///
 /// Même forme que [`Slot`] — un avant, un après, et défaire c'est échanger les deux — mais
@@ -208,6 +115,8 @@ impl<T> Whole<T> {
 }
 
 pub mod edit;
+mod slot;
+pub use slot::{Case, Slot};
 mod effets;
 mod en_mots;
 pub use effets::{Effet, Touche};
@@ -296,13 +205,24 @@ impl Transaction {
         self
     }
 
-    /// Applique la transaction au projet. Rend `false` à la première édition impossible.
+    /// Applique la transaction au projet, **entière ou pas du tout** (JRN-3) : à la première
+    /// édition impossible, celles déjà écrites se défont, de la dernière à la première, et rien
+    /// n'a changé. Rend `false` alors. Défaire ce qu'on vient d'écrire ne peut pas manquer sa
+    /// case : la liste est exactement celle que l'édition a laissée (JRN-2).
     ///
-    /// Ouverte au reste du noyau pour une seule raison : **rejouer** l'histoire écrite sur le
-    /// disque (`persist::histoire`), qui n'est rien d'autre que la suite des transactions
-    /// appliquées au document, dans l'ordre.
+    /// Ouverte au reste du noyau pour **rejouer** l'histoire écrite sur le disque
+    /// (`persist::histoire`), qui n'est rien d'autre que la suite des transactions appliquées
+    /// au document, dans l'ordre.
     pub(crate) fn apply(&self, project: &mut Project) -> bool {
-        self.edits.iter().all(|edit| edit.apply(project))
+        let Some(manquee) = self.edits.iter().position(|edit| !edit.apply(project)) else {
+            return true;
+        };
+        for edit in self.edits[..manquee].iter().rev() {
+            let mut retour = edit.clone();
+            retour.flip();
+            retour.apply(project);
+        }
+        false
     }
 }
 

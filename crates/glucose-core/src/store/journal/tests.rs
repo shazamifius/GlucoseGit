@@ -456,3 +456,63 @@ fn test_un_ordre_incomplet_est_refuse_sans_rien_deplacer() {
     assert!(edit::ranger(&mut b, &["c".into(), "a".into(), "b".into()]));
     assert_eq!(ids(&b), ["c", "a", "b"]);
 }
+
+fn photo(p: &Project, i: usize) -> BoardImage {
+    p.boards[0].images[i].clone()
+}
+
+fn sur_la_photo(slot: Slot<BoardImage>) -> Edit {
+    Edit::Image {
+        board: BOARD.into(),
+        slot,
+    }
+}
+
+/// **JRN-6 — une case se vérifie par son nom** (fiche 199) : retirer ou remplacer « img-1 » à
+/// un rang qui tient « img-2 » ne s'écrit pas. L'ancienne loi retirait le mauvais nœud sans
+/// rien dire — un fichier abîmé, une édition passée hors du journal.
+#[test]
+fn test_jrn6_une_case_qui_tient_un_autre_noeud_ne_s_ecrit_pas() {
+    let mut p = project_with(3);
+    let img1 = photo(&p, 1);
+    let mut deplacee = img1.clone();
+    deplacee.x = 99.0;
+    p.boards[0].images.remove(0); // hors du journal : le rang 1 tient désormais img-2
+    let avant = p.clone();
+    for slot in [
+        Slot::removed(1, img1.clone()),
+        Slot::changed(1, img1.clone(), deplacee),
+    ] {
+        let t = Transaction {
+            edits: vec![sur_la_photo(slot)],
+        };
+        assert!(!t.apply(&mut p));
+        assert_eq!(p, avant, "img-2 reste où il est, intact");
+    }
+    let juste = Transaction {
+        edits: vec![sur_la_photo(Slot::removed(0, img1))],
+    };
+    assert!(juste.apply(&mut p), "à son vrai rang, il se retire");
+    assert_eq!(p.boards[0].images.len(), 1);
+}
+
+/// **JRN-3 — une transaction s'écrit entière ou pas du tout** : sa première édition a pris, la
+/// seconde manque sa case ; la première se défait, et le document est celui d'avant. L'ancienne
+/// loi le laissait à moitié changé — sous `Ctrl+Z` comme au rejeu de l'histoire.
+#[test]
+fn test_jrn3_une_transaction_qui_manque_une_case_ne_laisse_rien() {
+    let mut p = project_with(3);
+    let avant = p.clone();
+    let img0 = photo(&p, 0);
+    let mut deplacee = img0.clone();
+    deplacee.x = 42.0;
+    let t = Transaction {
+        edits: vec![
+            sur_la_photo(Slot::changed(0, img0, deplacee)),
+            sur_la_photo(Slot::inserted(9, photo(&p, 1))),
+            sur_la_photo(Slot::removed(2, photo(&p, 2))),
+        ],
+    };
+    assert!(!t.apply(&mut p), "le rang 9 n'existe pas");
+    assert_eq!(p, avant, "le déplacement d'img-0 s'est défait");
+}

@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "199 — retirer sans vérifier le nom",
+  "fichier": "crates/glucose-core/src/store/journal/slot.rs",
+  "avant": "if !list.get(self.index).is_some_and(la_bonne) {",
+  "apres": "if self.index >= list.len() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "journal"
+  ]
+ },
+ {
+  "nom": "199 — remplacer sans vérifier le nom",
+  "fichier": "crates/glucose-core/src/store/journal/slot.rs",
+  "avant": "Some(slot) if la_bonne(slot) => {",
+  "apres": "Some(slot) => {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "journal"
+  ]
+ },
+ {
+  "nom": "199 — une transaction manquée garde sa moitié",
+  "fichier": "crates/glucose-core/src/store/journal.rs",
+  "avant": "for edit in self.edits[..manquee].iter().rev() {",
+  "apres": "for edit in self.edits[..0].iter().rev() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "journal"
+  ]
+ }
+]
