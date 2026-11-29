@@ -292,14 +292,8 @@ pub(crate) fn effet_du_bouton(ui: &mut UiState, action: UiAction) -> Option<UiAc
         return None;
     }
     match action {
-        UiAction::ToggleMagnet => {
-            ui.smart_align = !ui.smart_align;
-            ui.show_toast(if ui.smart_align {
-                "Aimant activé"
-            } else {
-                "Aimant désactivé"
-            });
-        }
+        // Le bouton s'allume ou s'éteint : ce qui se voit se tait (fiche 203).
+        UiAction::ToggleMagnet => ui.smart_align = !ui.smart_align,
         UiAction::TransDomain => ui.show_toast(super::NOT_YET_TRANS_DOMAINES),
         _ => {}
     }

@@ -35,6 +35,8 @@ impl GlucoseApp {
     pub(crate) fn s_applique(&self, commande: Commande) -> bool {
         match commande {
             Commande::SortirDeLaMembrane => self.focus.membrane().is_some(),
+            // Une histoire se lit dans le fichier du document (fiche 203).
+            Commande::QuoiDeNeuf => self.disque.ecriture.is_some(),
             Commande::Annuler | Commande::Retablir if self.editing_session.is_some() => true,
             _ => s_applique(&self.store, &self.ui, commande),
         }
@@ -42,8 +44,8 @@ impl GlucoseApp {
 }
 
 /// **APPLIQUE-1, vue du document et de l'interface** : ce que le menu montre. Le focus d'une
-/// membrane et le texte qu'on écrit n'y sont pas — le menu n'offre ni l'un ni l'autre ;
-/// [`GlucoseApp::s_applique`] les ajoute.
+/// membrane, le fichier du document (« Quoi de neuf », fiche 203) et le texte qu'on écrit n'y
+/// sont pas — le menu n'offre rien de cela ; [`GlucoseApp::s_applique`] les ajoute.
 pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> bool {
     match commande {
         C::Copier
@@ -83,7 +85,6 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::VueSuivante
         | C::LireLeStoryboard
         | C::ExporterLesPlanches
-        | C::SortirDeLaMembrane
         | C::ModeReference
         | C::PleinEcran
         | C::BarreDuSysteme
@@ -93,6 +94,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::VoirCeQuiPart
         | C::NePlusRegarder => selon_le_document(store, commande),
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
+        C::SortirDeLaMembrane | C::QuoiDeNeuf => false,
         C::NouveauDocument
         | C::OuvrirUnDocument
         | C::Enregistrer

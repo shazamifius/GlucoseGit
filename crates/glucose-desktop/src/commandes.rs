@@ -150,6 +150,8 @@ pub enum Commande {
     Dater,
     /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
     Repondre,
+    /// **Ce que les autres ont changé depuis son dernier geste**, choisi et cadré (fiche 203).
+    QuoiDeNeuf,
     /// La roue de couleur, pour une couleur hors du nuancier (ROUE-1, fiche 99).
     RoueDeCouleur,
     // Ce que le menu porte aussi (ACCES-1) : chaque action du menu qui ne dépend pas d'un
@@ -204,7 +206,7 @@ const OPERATEURS: [Option<StickyOperator>; 5] = [
     None,
 ];
 
-const SIMPLES: [(Commande, &str, &str); 67] = [
+const SIMPLES: [(Commande, &str, &str); 68] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -356,6 +358,7 @@ const SIMPLES: [(Commande, &str, &str); 67] = [
     ),
     (Commande::Dater, "dater", "Dater…"),
     (Commande::Repondre, "repondre", "Répondre"),
+    (Commande::QuoiDeNeuf, "quoi-de-neuf", "Quoi de neuf"),
     (
         Commande::StoryboardDeLaSelection,
         "storyboard-de-la-selection",

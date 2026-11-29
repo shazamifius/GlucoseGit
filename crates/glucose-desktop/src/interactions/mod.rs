@@ -44,6 +44,7 @@ pub mod pincement;
 pub mod placement;
 pub mod presse_papiers;
 pub mod question;
+pub(crate) mod quoi_de_neuf;
 pub mod recadrage;
 pub mod reference;
 pub mod renommer;

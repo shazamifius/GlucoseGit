@@ -8,7 +8,7 @@
 //! **depuis son dernier geste** — ce que les autres ont fait depuis qu'elle a agi ; une IA qui n'a
 //! jamais agi lit les derniers gestes, comme l'histoire.
 
-use super::temps::{auteur_en_json, relire, DERNIERS};
+use super::temps::{auteur_en_mots, relire, DERNIERS};
 use super::Args;
 use crate::agents::json::Json;
 use crate::agents::lecture::premiere_phrase;
@@ -19,23 +19,74 @@ use glucose_core::store::journal::Effet;
 use std::collections::HashMap;
 
 /// Un nœud que les gestes lus ont touché.
-struct Neuf {
-    board: String,
-    id: String,
+pub(crate) struct Neuf {
+    pub board: String,
+    pub id: String,
     sorte: &'static str,
     /// Il existait avant le premier de ces gestes ; il existe après le dernier.
-    avant: bool,
-    apres: bool,
-    par: Vec<Json>,
+    pub avant: bool,
+    pub apres: bool,
+    /// Les mains qui l'ont touché, en mots (« agent claude-code », le nom d'un appareil).
+    pub par: Vec<String>,
     dernier: usize,
     /// Son texte avant le premier de ces gestes, et après le dernier.
     textes: [Option<String>; 2],
+}
+
+/// **Ce qui a changé** depuis un rang : les nœuds, les plus récents d'abord, et le reste en mots.
+pub(crate) struct Nouvelles {
+    pub(crate) histoire: std::sync::Arc<Ouvert>,
+    pub depuis: usize,
+    /// L'instant du dernier geste de la main qui demande, quand c'est de lui qu'on part.
+    pub mon_dernier_geste: Option<i64>,
+    pub neufs: Vec<Neuf>,
+    autres: Vec<(String, usize)>,
 }
 
 impl GlucoseApp {
     /// **Ce qui a changé** depuis le rang `depuis` (ou le dernier geste de cet agent) : les nœuds,
     /// les plus récents d'abord, puis le reste en mots, et `jusqu_a`, d'où repartir la fois suivante.
     pub(super) fn agent_quoi_de_neuf(&mut self, a: &Args<'_>) -> Result<Json, String> {
+        let depuis = match a.nombre("depuis") {
+            Some(n) if n >= 0.0 && n.fract() == 0.0 => Some(n as usize),
+            Some(n) => return Err(format!("« {n} » n'est pas le rang d'un geste")),
+            None => None,
+        };
+        let Nouvelles {
+            histoire: o,
+            depuis,
+            neufs,
+            autres,
+            ..
+        } = self.ce_qui_est_neuf(depuis)?;
+        let noeuds = self.neufs_en_json(&o, neufs);
+        let autres = (autres.into_iter())
+            .map(|(m, fois)| {
+                Json::texte(if fois > 1 {
+                    format!("{m} (×{fois})")
+                } else {
+                    m
+                })
+            })
+            .collect();
+        let mut champs = vec![
+            ("depuis", Json::Nombre(depuis as f64)),
+            ("jusqu_a", Json::Nombre(o.gestes.len() as f64)),
+            ("noeuds", Json::Liste(noeuds)),
+            ("autres", Json::Liste(autres)),
+        ];
+        // Sur quoi il se concentre (REGARD-1, fiche 177), seulement s'il a choisi quelque chose.
+        let regards = self.regards_en_json();
+        if !regards.is_empty() {
+            champs.push(("regards", Json::Liste(regards)));
+        }
+        Ok(Json::objet(champs))
+    }
+
+    /// **Ce qui a changé depuis ce rang** — sans lui, depuis le dernier geste de la main qui
+    /// demande : une IA pendant son appel, sa main à lui hors de tout appel (fiche 203). La même
+    /// lecture pour les deux voies.
+    pub(crate) fn ce_qui_est_neuf(&mut self, depuis: Option<usize>) -> Result<Nouvelles, String> {
         let o = self
             .lire_l_histoire()
             .ok_or("ce document n'a pas encore d'histoire : aucun geste n'y a été fait")?;
@@ -43,10 +94,14 @@ impl GlucoseApp {
             .map(|e| e.chemin.clone())
             .ok_or("ce document n'a pas de fichier")?;
         let mut fichier = std::fs::File::open(&chemin).map_err(|e| e.to_string())?;
-        let depuis = match a.nombre("depuis") {
-            Some(n) if n >= 0.0 && n.fract() == 0.0 => (n as usize).min(o.gestes.len()),
-            Some(n) => return Err(format!("« {n} » n'est pas le rang d'un geste")),
-            None => self.apres_mon_dernier_geste(&o),
+        let mien = depuis
+            .is_none()
+            .then(|| self.mon_dernier_geste(&o))
+            .flatten();
+        let depuis = match (depuis, mien) {
+            (Some(n), _) => n.min(o.gestes.len()),
+            (None, Some(k)) => k + 1,
+            (None, None) => o.gestes.len().saturating_sub(DERNIERS),
         };
         let (mut neufs, mut autres) = (Vec::<Neuf>::new(), Vec::<(String, usize)>::new());
         for rang in depuis..o.gestes.len() {
@@ -54,7 +109,7 @@ impl GlucoseApp {
             let Some(geste) = relire(&mut fichier, repere) else {
                 continue;
             };
-            let qui = auteur_en_json(&o, repere.auteur);
+            let qui = auteur_en_mots(&o, repere.auteur);
             for effet in geste.transaction.effets() {
                 match effet {
                     Effet::Noeud(t) => match neufs.iter_mut().find(|n| n.id == t.id) {
@@ -87,36 +142,27 @@ impl GlucoseApp {
         // Venu et reparti entre deux lectures : rien n'a changé pour qui revient.
         neufs.retain(|n| n.avant || n.apres);
         neufs.sort_by_key(|n| std::cmp::Reverse(n.dernier));
-        let noeuds = self.neufs_en_json(&o, neufs);
-        let autres = (autres.into_iter())
-            .map(|(m, fois)| {
-                Json::texte(if fois > 1 {
-                    format!("{m} (×{fois})")
-                } else {
-                    m
-                })
-            })
-            .collect();
-        let mut champs = vec![
-            ("depuis", Json::Nombre(depuis as f64)),
-            ("jusqu_a", Json::Nombre(o.gestes.len() as f64)),
-            ("noeuds", Json::Liste(noeuds)),
-            ("autres", Json::Liste(autres)),
-        ];
-        // Sur quoi il se concentre (REGARD-1, fiche 177), seulement s'il a choisi quelque chose.
-        let regards = self.regards_en_json();
-        if !regards.is_empty() {
-            champs.push(("regards", Json::Liste(regards)));
-        }
-        Ok(Json::objet(champs))
+        Ok(Nouvelles {
+            mon_dernier_geste: mien.map(|k| o.gestes[k].instant),
+            histoire: o,
+            depuis,
+            neufs,
+            autres,
+        })
     }
 
-    /// Le rang qui suit le dernier geste de cet agent ; sans geste de lui, les derniers gestes.
-    fn apres_mon_dernier_geste(&self, o: &Ouvert) -> usize {
+    /// Le rang du dernier geste de cette main, s'il y en a un.
+    ///
+    /// Sa main à lui signe d'un identifiant tiré **à chaque lancement**, que le fichier ne déclare
+    /// pas (MAIN-1) — les IA et les participants, si : ses gestes sont ceux d'un auteur non
+    /// déclaré, d'un lancement à l'autre.
+    fn mon_dernier_geste(&self, o: &Ouvert) -> Option<usize> {
         let moi = Auteur::d_une_main(&self.store.journal.main).map(|a| a.id);
-        (o.gestes.iter())
-            .rposition(|r| Some(r.auteur) == moi)
-            .map_or(o.gestes.len().saturating_sub(DERNIERS), |k| k + 1)
+        let est_moi = |auteur: u64| match moi {
+            Some(id) => auteur == id,
+            None => !o.auteurs.contains_key(&auteur),
+        };
+        o.gestes.iter().rposition(|r| est_moi(r.auteur))
     }
 
     /// Chaque nœud en JSON : ce qui lui est arrivé, par qui, quand, et — s'il est encore là — sa
@@ -136,7 +182,10 @@ impl GlucoseApp {
                 ("id".to_string(), Json::texte(n.id.clone())),
                 ("sorte".to_string(), Json::texte(n.sorte)),
                 ("fait".to_string(), Json::texte(fait)),
-                ("par".to_string(), Json::Liste(n.par)),
+                (
+                    "par".to_string(),
+                    Json::Liste(n.par.into_iter().map(Json::texte).collect()),
+                ),
                 ("quand".to_string(), Json::texte(quand)),
                 ("tableau".to_string(), Json::texte(n.board.clone())),
             ];

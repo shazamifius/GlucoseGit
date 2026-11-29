@@ -248,3 +248,62 @@ fn test_mcp_change_quoi_de_neuf_dit_ce_qui_a_change() {
     assert!(c.as_str().is_some_and(|t| t.starts_with("récrit")), "{c:?}");
     assert_eq!(changements("d"), None, "déplacé, son texte est le même");
 }
+
+/// **« Quoi de neuf », à sa main** (fiche 203) : la même lecture, depuis son dernier geste à lui —
+/// d'un lancement à l'autre, sa main signe d'un identifiant neuf : c'est un auteur que le fichier
+/// ne déclare pas. Ce qu'une IA a changé ici est choisi et cadré ; ce qu'il a fait lui-même, et
+/// ce qu'elle a retiré, non ; la phrase le dit.
+#[test]
+fn quoi_de_neuf_203_sa_main_voit_ce_que_les_autres_ont_change() {
+    let dossier = Dossier::nouveau("quoi-de-neuf-203");
+    let mut app = GlucoseApp::new();
+    app.habiter(&dossier);
+    let (ia, h) = (proteo(), Main::Humain);
+    sous(
+        &mut app,
+        h.clone(),
+        "glucose_poser_texte",
+        r#"{"id":"vieux","texte":"Vieux."}"#,
+    );
+    sous(
+        &mut app,
+        ia.clone(),
+        "glucose_poser_texte",
+        r#"{"id":"avant","texte":"Avant lui."}"#,
+    );
+    sous(
+        &mut app,
+        h.clone(),
+        "glucose_poser_texte",
+        r#"{"id":"sien","texte":"Le sien."}"#,
+    );
+    sous(
+        &mut app,
+        ia.clone(),
+        "glucose_poser_texte",
+        r#"{"id":"neuf","texte":"Neuf."}"#,
+    );
+    sous(
+        &mut app,
+        ia.clone(),
+        "glucose_ecrire",
+        r#"{"id":"vieux","texte":"Vieux, récrit."}"#,
+    );
+    sous(&mut app, ia, "glucose_retirer", r#"{"ids":["avant"]}"#);
+    app.store.journal.main = h;
+    app.store.selected_annotation_ids = (vec!["sien".to_string()]).into();
+
+    assert!(app.executer(crate::commandes::Commande::QuoiDeNeuf));
+    let mut choisis: Vec<String> = app.store.selected_annotation_ids.iter().cloned().collect();
+    choisis.sort();
+    assert_eq!(
+        choisis,
+        ["neuf", "vieux"],
+        "ce que l'IA a changé depuis son geste"
+    );
+    let dit = app.ui.toast_message().expect("une phrase").to_string();
+    assert!(dit.starts_with("Depuis ton dernier geste ("), "{dit}");
+    assert!(dit.contains("2 nœuds ici, par proteo"), "{dit}");
+    assert!(dit.contains("1 retiré"), "{dit}");
+    assert!(app.vol.cible().is_some(), "la vue part vers ce qui est neuf");
+}

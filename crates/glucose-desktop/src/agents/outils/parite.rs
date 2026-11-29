@@ -90,7 +90,10 @@ const EN_FACE: &[(&str, Main)] = &[
     ),
     (
         "glucose_quoi_de_neuf",
-        Main::Manque("la Time Machine montre l'histoire, sans marquer où il l'avait laissée"),
+        Main::Par(
+            &["quoi-de-neuf"],
+            "la palette : ce que les autres ont changé depuis son dernier geste, choisi et cadré (fiche 203)",
+        ),
     ),
     (
         "glucose_voir",
@@ -98,10 +101,7 @@ const EN_FACE: &[(&str, Main)] = &[
     ),
     (
         "glucose_noter",
-        Main::Par(
-            &["time-machine"],
-            "un jalon nomme un moment ; une note sur un geste, IA seulement",
-        ),
+        Main::Manque("une note sur un geste : sa main nomme un moment (un jalon), pas un geste"),
     ),
     (
         "glucose_verifier",

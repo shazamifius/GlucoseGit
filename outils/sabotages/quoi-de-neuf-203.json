@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "203 — sa main ne se reconnaît pas d'un lancement à l'autre",
+  "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
+  "avant": "None => !o.auteurs.contains_key(&auteur),",
+  "apres": "None => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quoi_de_neuf_203"
+  ]
+ },
+ {
+  "nom": "203 — un nœud retiré se compte comme présent",
+  "fichier": "crates/glucose-desktop/src/interactions/quoi_de_neuf.rs",
+  "avant": "            if !neuf.apres {",
+  "apres": "            if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quoi_de_neuf_203"
+  ]
+ },
+ {
+  "nom": "203 — « agent » reste devant le nom",
+  "fichier": "crates/glucose-desktop/src/interactions/quoi_de_neuf.rs",
+  "avant": "let nom = main.strip_prefix(\"agent \").unwrap_or(main).to_string();",
+  "apres": "let nom = main.to_string();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quoi_de_neuf_203"
+  ]
+ },
+ {
+  "nom": "203 — la vue ne part pas",
+  "fichier": "crates/glucose-desktop/src/interactions/quoi_de_neuf.rs",
+  "avant": "            self.cadrer(true);\n",
+  "apres": "\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quoi_de_neuf_203"
+  ]
+ },
+ {
+  "nom": "203 — la commande ne s'offre jamais",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "Commande::QuoiDeNeuf => self.disque.ecriture.is_some(),",
+  "apres": "Commande::QuoiDeNeuf => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quoi_de_neuf_203"
+  ]
+ },
+ {
+  "nom": "203 — les retirés ne se disent pas",
+  "fichier": "crates/glucose-desktop/src/interactions/quoi_de_neuf.rs",
+  "avant": "    if c.retires > 0 {",
+  "apres": "    if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "quoi_de_neuf_203"
+  ]
+ }
+]

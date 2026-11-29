@@ -12,7 +12,7 @@ mod disposer;
 mod domaines;
 mod grouper;
 mod lire;
-mod neuf;
+pub(crate) mod neuf;
 mod partir;
 mod repondre;
 mod temps;

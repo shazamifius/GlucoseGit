@@ -78,8 +78,13 @@ impl GlucoseApp {
 
 /// **Qui est cet auteur**, en mots : « humain », « l'IA de Glucose », ou « agent » et son nom.
 pub(super) fn auteur_en_json(o: &Ouvert, id: u64) -> Json {
+    Json::texte(auteur_en_mots(o, id))
+}
+
+/// L'auteur de ce geste, en mots : « humain », un appareil, « agent » et son nom.
+pub(super) fn auteur_en_mots(o: &Ouvert, id: u64) -> String {
     let auteur = o.auteurs.get(&id).and_then(|a| a.en_mots());
-    Json::texte(auteur.unwrap_or_else(|| "humain".to_string()))
+    auteur.unwrap_or_else(|| "humain".to_string())
 }
 
 /// Un geste de l'histoire : son rang, sa date, son auteur, ce qu'il a fait — relu dans le
