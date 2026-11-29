@@ -1,0 +1,77 @@
+# Les couleurs de l'interface, dites en français (THEME-2, fiche 221) : le nom de chacune, tel que
+# theme.txt l'écrit, puis ce qu'elle peint. La palette les montre ainsi (« Couleur de l'interface… »).
+bg_canvas                 le fond du canevas
+bg_header                 la barre du haut
+bg_panel                  le fond des tiroirs
+bg_card                   les cases dans un tiroir
+bg_hover                  un bouton survolé
+bg_active                 un bouton enfoncé
+border_subtle             les filets fins
+border_medium             les filets
+border_accent             le contour d'un bouton actif
+accent_primary            le jaune d'emphase (jalons, alerte douce)
+accent_muted              le jaune d'emphase, atténué
+accent_subtle             le jaune d'emphase, en voile
+text_primary              le texte de l'interface
+text_secondary            le texte secondaire
+text_muted                le texte effacé
+text_accent               le texte actif (onglet, icône, sélection)
+snap_guide                les guides magnétiques
+selection_frame           le cadre de ce qui est choisi
+alert                     le rouge de l'interface (verrouillé, supprimer)
+alert_bg                  le fond d'une alerte
+alert_border              le filet d'une alerte
+rubberband_stroke         le contour de la sélection au lasso
+rubberband_fill           l'intérieur de la sélection au lasso
+handle_fill               les poignées de taille
+handle_outline            le liseré des poignées
+arrow_label_bg            le fond de l'étiquette d'une flèche
+arrow_label_text          le texte de l'étiquette d'une flèche
+arrow_badge_bg            le fond de la pastille d'une relation
+arrow_bend                le coude d'une flèche
+sticky_yellow_bg          le papier d'un post-it
+sticky_yellow_text        l'encre d'un post-it
+sticky_shadow             l'ombre d'un post-it
+card_heading              les titres d'un texte (#)
+card_subheading           les sous-titres d'un texte (##)
+card_body                 le corps d'un texte
+card_paper                le papier d'un texte
+text_selection            le texte surligné pendant la saisie
+card_marker               les signes de Markdown pendant la saisie
+link                      un lien
+code_bg                   le fond du code
+minimap_bg                le fond de la minimap
+minimap_border            le cadre de la minimap
+minimap_viewport          le cadre de la vue dans la minimap
+minimap_viewport_fond     le voile de la vue dans la minimap
+minimap_element           un nœud dans la minimap
+toast_bg                  le fond d'un message
+toast_border              le filet d'un message
+toast_text                le texte d'un message
+dock_grip_inactive        la poignée d'un tiroir, au repos
+dock_grip_active          la poignée d'un tiroir, saisie
+input_bg                  le fond d'un champ
+btn_bg                    le fond d'un bouton
+btn_border                le filet d'un bouton
+badge_bg                  le fond d'une pastille
+badge_text                le texte d'une pastille
+success                   le vert du succès (la fin d'un Pomodoro)
+danger                    le rouge du contenu (contredit, fichier rompu)
+domain_fallback           un domaine sans couleur lisible
+predicates.est_precurseur la relation « est précurseur de »
+predicates.contredit      la relation « contredit »
+predicates.herite_de      la relation « hérite de »
+predicates.inspire        la relation « inspire »
+predicates.depend_de      la relation « dépend de »
+predicates.illustre       la relation « illustre »
+temps.ambre               la Time Machine : l'ambre
+temps.voile               la Time Machine : le voile
+temps.encre               la Time Machine : l'encre
+temps.filet               la Time Machine : le filet
+temps.fond                la Time Machine : le fond
+storyboard.cadre          le storyboard : le cadre d'une case
+storyboard.bord           le storyboard : le bord d'une case
+storyboard.bande          le storyboard : la bande
+storyboard.badge          le storyboard : la pastille
+storyboard.numero         le storyboard : le numéro
+storyboard.texte          le storyboard : le texte

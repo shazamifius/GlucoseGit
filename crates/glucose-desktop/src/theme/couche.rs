@@ -277,6 +277,17 @@ impl Theme {
     }
 }
 
+/// **Les couleurs de l'interface, dites en français** (THEME-2, fiche 221) : chaque nom de la
+/// table, dans son ordre, et ce qu'il peint (`assets/themes/noms.txt`).
+pub fn les_couleurs_dites() -> Vec<(&'static str, &'static str)> {
+    include_str!("../../assets/themes/noms.txt")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split_once(' '))
+        .map(|(nom, dit)| (nom, dit.trim()))
+        .collect()
+}
+
 /// `#rrggbb` ou `#rrggbbaa` en couleur ; rien d'autre.
 fn couleur(texte: &str) -> Option<Color> {
     let chiffres = texte.strip_prefix('#')?;

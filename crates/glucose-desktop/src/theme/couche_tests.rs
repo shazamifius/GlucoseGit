@@ -107,3 +107,12 @@ fn preset_3_ecrire_sur_ne_dit_que_ce_qui_differe() {
     assert!(relu.poser(&ecrit).is_empty());
     assert_eq!(format!("{relu:?}"), format!("{teint:?}"));
 }
+
+/// **THEME-2 — chaque couleur de la table est dite en français**, une fois, dans son ordre.
+#[test]
+fn theme_2_chaque_couleur_est_dite() {
+    let dites: Vec<&str> = les_couleurs_dites().iter().map(|(nom, _)| *nom).collect();
+    let table: Vec<&str> = COULEURS.iter().map(|(nom, _)| *nom).collect();
+    assert_eq!(dites, table);
+    assert!(les_couleurs_dites().iter().all(|(_, dit)| !dit.is_empty()));
+}

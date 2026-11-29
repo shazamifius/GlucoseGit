@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "THEME-2 — une couleur n'est pas dite",
+  "fichier": "crates/glucose-desktop/assets/themes/noms.txt",
+  "avant": "bg_hover                  un bouton survolé\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ },
+ {
+  "nom": "THEME-2 — un commentaire devient une couleur",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": ".filter(|l| !l.starts_with('#'))",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "theme_2"
+  ]
+ }
+]
