@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "206 — un numéro changé n'exige pas le schéma 11",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "w.exiger(NUMERO_DEPUIS);",
+  "apres": "let _ = NUMERO_DEPUIS;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — la place du numéro ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "storyboard.place_du_numero = *PlaceDuNumero::TOUS",
+  "apres": "let _ = *PlaceDuNumero::TOUS",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — le compte ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "storyboard.numerotation = *Numerotation::TOUS",
+  "apres": "let _ = *Numerotation::TOUS",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — régler la place ne change rien",
+  "fichier": "crates/glucose-core/src/types/storyboard.rs",
+  "avant": "Self::Place(p) => s.place_du_numero = p,",
+  "apres": "Self::Place(_) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — régler le compte ne change rien",
+  "fichier": "crates/glucose-core/src/types/storyboard.rs",
+  "avant": "Self::Numerotation(n) => s.numerotation = n,",
+  "apres": "Self::Numerotation(_) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — la séquence ne compte pas son storyboard",
+  "fichier": "crates/glucose-core/src/types/storyboard.rs",
+  "avant": "Numerotation::Sequence => format!(\"{}.{}\", rang + 1, case.order + 1),",
+  "apres": "Numerotation::Sequence => (case.order + 1).to_string(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — le panneau ne dit pas le numéro de la loi",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "numero: store.numero_de_la_case(board, c),",
+  "apres": "numero: (c.order + 1).to_string(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — le sélecteur de place ne tourne pas",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "Some(Reglage::Place(lecture.place_du_numero.suivante()))",
+  "apres": "Some(Reglage::Place(lecture.place_du_numero))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_chaque_bouton_de_la_lecture_dit_sa_demande"
+  ]
+ },
+ {
+  "nom": "206 — le sélecteur du compte ne tourne pas",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "Some(Reglage::Numerotation(lecture.numerotation.suivante()))",
+  "apres": "Some(Reglage::Numerotation(lecture.numerotation))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_chaque_bouton_de_la_lecture_dit_sa_demande"
+  ]
+ },
+ {
+  "nom": "206 — le badge du coin reste dans la bande",
+  "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+  "avant": "PlaceDuNumero::Coin => y + un(MARGE),",
+  "apres": "PlaceDuNumero::Coin => y + h + un(MARGE),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ },
+ {
+  "nom": "206 — l'export vectoriel oublie le coin",
+  "fichier": "crates/glucose-desktop/src/renderer/export.rs",
+  "avant": "super::storyboard::numeros_au_coin(&mut vecteurs, cases, ecran);",
+  "apres": "let _ = cases;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_p5_le_canevas_et_le_svg_se_superposent"
+  ]
+ },
+ {
+  "nom": "206 — le canevas oublie le coin",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "super::storyboard::poser_les_numeros_au_coin(pixmap, (store, pass, kit));",
+  "apres": "let _ = (store, pass, kit);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "numero_206"
+  ]
+ }
+]

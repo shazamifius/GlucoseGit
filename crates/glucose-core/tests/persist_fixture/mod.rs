@@ -8,9 +8,9 @@
 use glucose_core::types::{
     Annotation, ArrowPredicate, AssetRef, Board, BoardImage, BoardZone, CanvasFolder,
     CurtainEditable, CurtainNote, CurtainVisibility, Domain, DomainAssignment, FolderMirrorSource,
-    FolderSortMode, Format, Grille, MembraneCurtain, MembraneMode, Plan, Planche, Point2D, Preset,
-    PresetSlot, Project, Recadrage, StickyOperator, Storyboard, StoryboardPanel, TemporalAnchor,
-    TextAnchor, TextSelection, Viewport,
+    FolderSortMode, Format, Grille, MembraneCurtain, MembraneMode, Numerotation, PlaceDuNumero,
+    Plan, Planche, Point2D, Preset, PresetSlot, Project, Recadrage, StickyOperator, Storyboard,
+    StoryboardPanel, TemporalAnchor, TextAnchor, TextSelection, Viewport,
 };
 
 fn anchor(start: i64, end: i64, label: &str) -> TemporalAnchor {
@@ -287,6 +287,8 @@ fn main_board() -> Board {
                 "Lumière".into(),
             ],
             planche: Planche::Sombre,
+            place_du_numero: PlaceDuNumero::Coin,
+            numerotation: Numerotation::Sequence,
         },
         Storyboard {
             id: "sequence-2".into(),
@@ -299,6 +301,8 @@ fn main_board() -> Board {
             duree_ms: 700,
             champs: vec!["Voix".into()],
             planche: Planche::Sombre,
+            place_du_numero: PlaceDuNumero::Coin,
+            numerotation: Numerotation::Sequence,
         },
     ];
     board.zones = vec![BoardZone::new("slot-hero", -50.0, -50.0, 400.0, 300.0)];

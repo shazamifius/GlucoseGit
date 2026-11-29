@@ -231,7 +231,7 @@ fn test_tiroir_2_a_sa_hauteur_naturelle_un_tiroir_montre_tout_a_toute_echelle() 
             }
             let mut dock = ouverts(&[TabId::Storyboard]);
             dock.storyboard.contenu.cases = (0..n)
-                .map(|k| (format!("c-{k}"), k as i32, String::new()))
+                .map(|k| (format!("c-{k}"), (k + 1).to_string(), String::new()))
                 .collect();
             let b = seul_et_entier(&dock, &Store::new("essai"), s);
             let l = crate::dock::storyboard::layout_storyboard_panel(

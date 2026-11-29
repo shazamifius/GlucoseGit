@@ -95,6 +95,18 @@ fn peindre_la_lecture(
         ButtonLook::default(),
     );
     draw_selecteur(pixmap, brush, layout.papier, lecture.planche.nom());
+    let theme = brush.theme;
+    brush.text(
+        pixmap,
+        "NUMÉRO",
+        layout.numero,
+        9.0,
+        theme.text_muted,
+        Face::Bold,
+    );
+    draw_selecteur(pixmap, brush, layout.place, lecture.place_du_numero.nom());
+    let compte = lecture.numerotation.nom(lecture.rang);
+    draw_selecteur(pixmap, brush, layout.compte, &compte);
     crate::dock::champ::paint::peindre(pixmap, brush, dock, Champ::StoryDuree, layout.duree);
     if let (Some(case), Some(c)) = (&layout.case, &lecture.case) {
         let titre = format!("CASE {}", c.numero);
@@ -195,13 +207,12 @@ fn draw_list(
 }
 
 /// Une case : son numéro, sa description — ou « Description... » en retrait —, sa croix.
-fn draw_row(pixmap: &mut PixmapMut, brush: &Brush, ligne: &Ligne, case: &(String, i32, String)) {
+fn draw_row(pixmap: &mut PixmapMut, brush: &Brush, ligne: &Ligne, case: &(String, String, String)) {
     let theme = brush.theme;
     brush.fill(pixmap, ligne.ligne, brush.px(3.0), gris(0x16));
     let milieu = |r: WidgetRect| r.y + (r.h - brush.px(11.0)) / 2.0;
-    let numero = (case.1 + 1).to_string();
     let at = (ligne.ligne.x + brush.px(8.0), milieu(ligne.ligne));
-    brush.text(pixmap, &numero, at, 10.0, gris(0x55), Face::Regular);
+    brush.text(pixmap, &case.1, at, 10.0, gris(0x55), Face::Regular);
     let (texte, couleur) = if case.2.is_empty() {
         ("Description...", gris(0x33))
     } else {

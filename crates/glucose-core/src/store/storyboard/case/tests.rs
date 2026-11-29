@@ -5,7 +5,7 @@
 use super::super::{Grille, Plan, Storyboard};
 use super::Texte;
 use crate::store::Store;
-use crate::types::Planche;
+use crate::types::{Numerotation, PlaceDuNumero, Planche, Reglage};
 
 /// Un storyboard de huit cases, et l'identifiant de chacune dans l'ordre.
 fn storyboard() -> (Store, String, Vec<String>) {
@@ -240,6 +240,8 @@ fn test_ranger_garde_la_duree_et_les_champs() {
             duree_ms: 900,
             champs: vec!["Dialogue".into(), "Action".into(), "Son".into()],
             planche: Planche::Claire,
+            place_du_numero: PlaceDuNumero::Bande,
+            numerotation: Numerotation::Seule,
         }
     );
 }
@@ -252,8 +254,43 @@ fn planche_205_le_papier_se_choisit_et_se_defait() {
     let cible = sb(&store, &board);
     let papier = |s: &Store| s.storyboard(&board, &cible).expect("posé").planche;
     assert_eq!(papier(&store), Planche::Claire, "claires à la naissance");
-    store.choisir_la_planche((&board, &cible), Planche::Sombre);
+    store.regler_le_storyboard((&board, &cible), Reglage::Planche(Planche::Sombre));
     assert_eq!(papier(&store), Planche::Sombre);
     store.undo();
     assert_eq!(papier(&store), Planche::Claire, "Ctrl+Z rend le papier");
+}
+
+/// **Le numéro d'une case, une seule loi** (fiche 206) : « 3 » à la naissance ; en séquence, le
+/// rang du storyboard puis celui de la case — « 2.3 » pour le second ; dans le coin d'un geste,
+/// que `Ctrl+Z` rend à la bande.
+#[test]
+fn numero_206_le_numero_d_une_case_se_compte_et_se_place() {
+    let (mut store, board, _) = storyboard();
+    let premier = sb(&store, &board);
+    let second = store
+        .poser_le_storyboard(&board, Grille::default(), (0.0, 5_000.0))
+        .expect("un second storyboard");
+    let troisieme = store.cases(&board, &second)[2].clone();
+    assert_eq!(store.numero_de_la_case(&board, &troisieme), "3");
+    store.regler_le_storyboard(
+        (&board, &second),
+        Reglage::Numerotation(Numerotation::Sequence),
+    );
+    assert_eq!(store.numero_de_la_case(&board, &troisieme), "2.3");
+    let du_premier = store.cases(&board, &premier)[0].clone();
+    assert_eq!(
+        store.numero_de_la_case(&board, &du_premier),
+        "1",
+        "chaque storyboard compte à sa façon"
+    );
+    let place = |s: &Store| s.storyboard(&board, &second).expect("posé").place_du_numero;
+    assert_eq!(
+        place(&store),
+        PlaceDuNumero::Bande,
+        "dans la bande à la naissance"
+    );
+    store.regler_le_storyboard((&board, &second), Reglage::Place(PlaceDuNumero::Coin));
+    assert_eq!(place(&store), PlaceDuNumero::Coin);
+    store.undo();
+    assert_eq!(place(&store), PlaceDuNumero::Bande, "Ctrl+Z rend la bande");
 }

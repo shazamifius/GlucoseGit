@@ -55,9 +55,10 @@ impl GlucoseApp {
         else {
             return;
         };
+        let numero = self.store.numero_de_la_case(&board, &case);
         let (titre, aide) = match texte {
             Texte::Description => (
-                format!("Case {}", case.order + 1),
+                format!("Case {numero}"),
                 "Ce qui s'y passe : l'action, le son, une note.".to_string(),
             ),
             Texte::Champ(rang) => {
@@ -68,7 +69,7 @@ impl GlucoseApp {
                 else {
                     return;
                 };
-                (format!("Case {} — {nom}", case.order + 1), String::new())
+                (format!("Case {numero} — {nom}"), String::new())
             }
         };
         let ecrit = texte.lire(&case).to_string();

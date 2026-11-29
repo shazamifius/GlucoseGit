@@ -17,7 +17,7 @@
 use super::super::journal::{Edit, Slot};
 use super::super::Store;
 use super::{Plan, Storyboard};
-use crate::types::{Planche, StoryboardPanel};
+use crate::types::{Reglage, StoryboardPanel};
 
 /// **Un texte d'une case** : sa description — la légende sous son cadre —, ou l'un des champs
 /// du storyboard, par son rang.
@@ -75,10 +75,21 @@ impl Store {
         self.record_as_one_gesture(edits);
     }
 
-    /// **Dit le papier des planches** de ce storyboard (fiche 205) : un geste, qu'on défait.
-    pub fn choisir_la_planche(&mut self, (board_id, sb): (&str, &str), planche: Planche) {
-        let edits = self.regler((board_id, sb), |s| s.planche = planche);
+    /// **Pose ce réglage** sur ce storyboard — le papier de ses planches, la place ou le compte
+    /// de ses numéros (fiches 205, 206) : un geste, qu'on défait.
+    pub fn regler_le_storyboard(&mut self, (board_id, sb): (&str, &str), reglage: Reglage) {
+        let edits = self.regler((board_id, sb), |s| reglage.poser(s));
         self.record_as_one_gesture(edits);
+    }
+
+    /// **Le numéro de cette case**, par la loi de son storyboard ([`Storyboard::numero`]) — le
+    /// rang de sa case sinon, si son storyboard manquait.
+    pub fn numero_de_la_case(&self, board_id: &str, case: &StoryboardPanel) -> String {
+        let tous = self.storyboards(board_id);
+        match tous.iter().position(|s| s.id == case.storyboard) {
+            Some(rang) => tous[rang].numero(rang, case),
+            None => (case.order + 1).to_string(),
+        }
     }
 
     /// **Renomme le champ de rang `rang`** de ce storyboard.

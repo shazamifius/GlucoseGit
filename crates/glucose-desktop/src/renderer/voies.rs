@@ -70,7 +70,7 @@ pub(super) fn dessiner_sous_les_photos(
             }
             crate::perf::stage("grid");
             let ecran = (p.width() as f32, p.height() as f32);
-            super::zone::remplir(p, &premier_rang((store, kit.theme), pass, ecran));
+            super::zone::remplir(p, &premier_rang((store, kit), pass, ecran));
             crate::perf::stage("zones");
         };
         scene::membranes::draw_membranes((kit, pixmap), (store, saisie), pass, entre)
@@ -95,12 +95,12 @@ pub(super) fn dessiner_sous_les_photos(
 /// — des rectangles unis, que le processeur remplit et que la carte pose juste après le fond
 /// (PRESET-1, STORYBOARD-1). Une seule liste pour les deux voies.
 pub(super) fn premier_rang(
-    (store, theme): (&Store, &crate::theme::Theme),
+    (store, kit): (&Store, PaintKit<'_>),
     pass: ViewPass<'_>,
     ecran: (f32, f32),
 ) -> Vec<super::zone::Rectangle> {
     let mut rang = super::zone::rectangles(store, pass, ecran);
-    let cases = (store, &theme.storyboard);
+    let cases = (store, &kit.theme.storyboard, kit.typography);
     rang.extend(super::storyboard::rectangles(cases, pass, ecran));
     rang
 }
@@ -156,6 +156,8 @@ pub(super) fn dessiner_sur_les_photos(
     // 6 ter. La date des nœuds, au-dessus de ce qu'elle date, sur les deux voies (DATE-1, fiche
     // 113) : du sens, jamais une prise — elle se pose même pendant une lecture, sous son voile.
     super::date::poser_les_dates(pixmap, (store, pass, kit));
+    // Le numéro d'une case dans son coin, au même rang, par-dessus son image (fiche 206).
+    super::storyboard::poser_les_numeros_au_coin(pixmap, (store, pass, kit));
     // 6 bis. Les ornements des photos -- cadre de selection, poignees, reglette -- passent
     // au-dessus de TOUT, sur les deux voies (ORNEMENTS-1). Ils vivaient au bout de la pose de
     // chaque photo, donc sous les cartes qui la recouvraient : une poignee cachee par une
@@ -425,7 +427,7 @@ impl Renderer {
         let lueurs = lueurs_a_poser((store, kit), (pass, overlay.designees, edition), ecran);
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
-        let zones = premier_rang((store, &self.theme), pass, ecran);
+        let zones = premier_rang((store, kit), pass, ecran);
         crate::perf::stage("membranes");
         let fleches = super::arrow::fleches_a_poser(
             &self.sens_des_textes,

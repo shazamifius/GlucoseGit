@@ -5,14 +5,16 @@
 //! La vitrine du noyau ([`synth::showcase`] : cartes, formules, listes, code, barré, post-it,
 //! membrane, flèches, dossier vide), plus ce qu'elle n'a pas : deux photos (l'une recadrée,
 //! l'autre tournée), un domaine sur une carte, une photo et la membrane, un gabarit et ses
-//! zones, un storyboard (une case décrite, une autre avec son plan), un dossier qui contient
+//! zones, deux storyboards (une case décrite, une autre avec son plan ; les numéros du second au coin, en
+//! séquence), un dossier qui contient
 //! une note, la pilule d'un opérateur, une flèche qui porte un libellé et une relation.
 
 use crate::app::GlucoseApp;
 use glucose_core::store::storyboard::{Format, Grille, Texte};
 use glucose_core::synth;
 use glucose_core::types::{
-    Annotation, ArrowPredicate, BoardImage, CanvasFolder, Domain, Plan, Recadrage, StickyOperator,
+    Annotation, ArrowPredicate, BoardImage, CanvasFolder, Domain, Numerotation, PlaceDuNumero,
+    Plan, Recadrage, Reglage, StickyOperator,
 };
 use std::path::Path;
 
@@ -85,7 +87,8 @@ fn poser_les_domaines(app: &mut GlucoseApp, board: &str) {
     }
 }
 
-/// Un storyboard de quatre cases : la première décrite, la deuxième en gros plan.
+/// Un storyboard de quatre cases : la première décrite, la deuxième en gros plan ; un second, ses
+/// numéros au coin.
 fn poser_le_storyboard(app: &mut GlucoseApp, board: &str, coin: (f64, f64)) {
     let grille = Grille {
         format: Format::Cinema,
@@ -103,6 +106,17 @@ fn poser_le_storyboard(app: &mut GlucoseApp, board: &str, coin: (f64, f64)) {
         .ecrire_dans_la_case(board, &cases[0].id, Texte::Description, texte);
     app.store
         .choisir_le_plan(board, &cases[1].id, Some(Plan::Gros));
+    // Un second, à sa droite : ses numéros dans le coin, comptés en séquence (fiche 206).
+    let second = app
+        .store
+        .poser_le_storyboard(board, grille, (coin.0 + 600.0, coin.1))
+        .expect("un second storyboard");
+    for reglage in [
+        Reglage::Place(PlaceDuNumero::Coin),
+        Reglage::Numerotation(Numerotation::Sequence),
+    ] {
+        app.store.regler_le_storyboard((board, &second), reglage);
+    }
 }
 
 /// Un dossier qui contient une note, la pilule d'un opérateur, et la flèche qui parle.

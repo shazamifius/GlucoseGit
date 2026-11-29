@@ -4,7 +4,7 @@
 use super::*;
 use crate::epreuve::Dossier;
 use glucose_core::store::storyboard::{Format, Grille};
-use glucose_core::types::BoardImage;
+use glucose_core::types::{BoardImage, Reglage};
 use std::time::{Duration, Instant};
 
 /// Une photo unie de 100 × 100, écrite dans le dossier, posée centrée en `centre`.
@@ -204,7 +204,9 @@ fn planche_205_le_papier_des_planches_se_choisit_et_se_defait() {
     };
     assert_eq!(dit(&app).nom(), "Claires", "le sélecteur le dit");
 
-    app.suivre_le_panneau_du_storyboard(StoryboardIntent::Papier(dit(&app).suivante()));
+    app.suivre_le_panneau_du_storyboard(StoryboardIntent::Regler(Reglage::Planche(
+        dit(&app).suivante(),
+    )));
     assert_eq!(dit(&app).nom(), "Sombres", "le sélecteur a tourné");
     let ecran = &app.renderer.theme;
     let sombres = (
@@ -264,4 +266,88 @@ fn test_p2_7_le_nom_de_chaque_planche() {
         chemin_de_la_planche(&choisi, 2, 3),
         Path::new("dossier").join("scene 1-3.png")
     );
+}
+
+/// **Le numéro d'une case, dans la bande ou dans le coin, compté seul ou en séquence** (fiche
+/// 206), par les sélecteurs du panneau et sur la planche exportée : dans la bande, le badge est
+/// sous le cadre et le coin montre la photo ; dans le coin, le badge passe **par-dessus la
+/// photo**, et la bande n'a plus que sa feuille ; en séquence, la liste et le titre disent
+/// « 1.1 ».
+#[test]
+fn numero_206_le_numero_passe_dans_le_coin_et_se_compte_en_sequence() {
+    use crate::dock::storyboard::{Contenu, StoryboardIntent};
+    use glucose_core::types::{Numerotation, PlaceDuNumero};
+    let dossier = Dossier::nouveau("planches-numero");
+    let (mut app, sb) = storyboard(&dossier);
+    let board = app.store.project.active_board_id.clone();
+    let d = app.store.disposition_actuelle(&board, &sb).expect("rangé");
+    let premiere = d.planches()[0];
+    let case = app.store.cases(&board, &sb)[0].clone();
+    // La photo rouge couvre sa case, comme une image lâchée qui s'y ajuste.
+    if let Some(b) = app.store.active_board_mut() {
+        let rouge = b
+            .images
+            .iter_mut()
+            .find(|i| i.id == "rouge")
+            .expect("posée");
+        (rouge.x, rouge.y) = (case.x, case.y);
+        (rouge.width, rouge.height) = (case.width, case.height);
+    }
+    // Un point dans le badge du coin, et un dans celui de la bande.
+    let coin = (case.x + 6.0, case.y + 6.0);
+    let bande = (case.x + 6.0, case.y + case.height + 6.0);
+    let exporter = |app: &mut GlucoseApp, nom: &str| {
+        let chemin = dossier.join(nom);
+        app.exporter_les_planches_vers(chemin.clone());
+        attendre(app);
+        let page = chemin_de_la_planche(&chemin, 0, d.planches().len());
+        let image = image::open(page).expect("une planche").to_rgb8();
+        (
+            pixel(&image, premiere, coin),
+            pixel(&image, premiere, bande),
+        )
+    };
+    let papier = Theme::papier();
+    let (au_coin, sous) = exporter(&mut app, "bande.png");
+    assert_eq!(
+        au_coin,
+        [220, 30, 30],
+        "dans la bande, le coin montre la photo"
+    );
+    assert_ne!(
+        sous,
+        rvb(papier.storyboard.bande),
+        "le badge est dans la bande"
+    );
+
+    let regler = |r| StoryboardIntent::Regler(r);
+    app.suivre_le_panneau_du_storyboard(regler(Reglage::Place(PlaceDuNumero::Coin)));
+    let (au_coin, sous) = exporter(&mut app, "coin.png");
+    assert!(
+        au_coin[1] > 150,
+        "dans le coin, le badge clair couvre la photo rouge : {au_coin:?}"
+    );
+    assert_eq!(
+        sous,
+        rvb(papier.storyboard.bande),
+        "la bande n'a plus de badge"
+    );
+
+    let numeros = |app: &GlucoseApp| {
+        let contenu = Contenu::du(&app.store, &app.ui.storyboard);
+        contenu
+            .cases
+            .iter()
+            .map(|c| c.1.clone())
+            .take(2)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(numeros(&app), ["1", "2"], "comptés seuls à la naissance");
+    app.suivre_le_panneau_du_storyboard(regler(Reglage::Numerotation(Numerotation::Sequence)));
+    assert_eq!(numeros(&app), ["1.1", "1.2"], "en séquence");
+    let lue = crate::dock::storyboard::Lecture::du(&app.store, &sb, Some(&case.id));
+    let titre = lue.and_then(|l| l.case).map(|c| c.numero);
+    assert_eq!(titre.as_deref(), Some("1.1"), "la case lue dit le même");
+    app.store.undo();
+    assert_eq!(numeros(&app), ["1", "2"], "Ctrl+Z les rend seuls");
 }

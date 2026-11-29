@@ -190,6 +190,93 @@ pub struct Storyboard {
     pub champs: Vec<String>,
     /// Le papier de ses planches exportées (fiche 205).
     pub planche: Planche,
+    /// Où le numéro d'une case s'écrit, et comment il se compte (fiche 206).
+    pub place_du_numero: PlaceDuNumero,
+    pub numerotation: Numerotation,
+}
+
+/// **Où s'écrit le numéro d'une case** (fiche 206 ; sa réponse du 15/10, fiche 71 : « dans la
+/// bande ou dans le coin : les deux, au choix »). Dans la bande à la naissance, devant la
+/// description — là où Boords et Storyboarder l'écrivent, et où une image posée dans la case ne
+/// le couvre jamais ; dans le coin, en haut à gauche du cadre, par-dessus l'image, comme Tauri.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PlaceDuNumero {
+    #[default]
+    Bande,
+    Coin,
+}
+
+impl PlaceDuNumero {
+    /// Dans l'ordre du sélecteur qui tourne ; le rang est aussi celui du fichier (PERSIST-4).
+    pub const TOUS: [PlaceDuNumero; 2] = [PlaceDuNumero::Bande, PlaceDuNumero::Coin];
+
+    /// Son nom au sélecteur.
+    pub fn nom(self) -> &'static str {
+        match self {
+            Self::Bande => "Dans la bande",
+            Self::Coin => "Dans le coin",
+        }
+    }
+
+    /// L'autre place : le sélecteur tourne entre les deux.
+    pub fn suivante(self) -> Self {
+        match self {
+            Self::Bande => Self::Coin,
+            Self::Coin => Self::Bande,
+        }
+    }
+}
+
+/// **Comment se compte une case** (fiche 206 ; sa réponse du 15/10 : « 2.3 : non, mais pouvoir
+/// choisir »). Seule à la naissance : 1, 2, 3 dans chaque storyboard. En séquence : le rang du
+/// storyboard dans son tableau, puis celui de la case — 2.1, 2.2 —, la règle de StoryTribe et du
+/// « prep number » d'un plan de tournage (la scène, puis le plan).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Numerotation {
+    #[default]
+    Seule,
+    Sequence,
+}
+
+impl Numerotation {
+    /// Dans l'ordre du sélecteur qui tourne ; le rang est aussi celui du fichier (PERSIST-4).
+    pub const TOUS: [Numerotation; 2] = [Numerotation::Seule, Numerotation::Sequence];
+
+    /// Son nom au sélecteur, pour le storyboard de rang `rang` : « 1, 2, 3 », « 2.1, 2.2 ».
+    pub fn nom(self, rang: usize) -> String {
+        match self {
+            Self::Seule => "1, 2, 3".to_string(),
+            Self::Sequence => format!("{0}.1, {0}.2", rang + 1),
+        }
+    }
+
+    /// L'autre façon de compter : le sélecteur tourne entre les deux.
+    pub fn suivante(self) -> Self {
+        match self {
+            Self::Seule => Self::Sequence,
+            Self::Sequence => Self::Seule,
+        }
+    }
+}
+
+/// **Un réglage d'un storyboard**, que le panneau donne d'un clic (fiches 205, 206) : un seul
+/// geste pour tous, par [`crate::store::Store::regler_le_storyboard`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reglage {
+    Planche(Planche),
+    Place(PlaceDuNumero),
+    Numerotation(Numerotation),
+}
+
+impl Reglage {
+    /// Le pose sur ce storyboard.
+    pub fn poser(self, s: &mut Storyboard) {
+        match self {
+            Self::Planche(p) => s.planche = p,
+            Self::Place(p) => s.place_du_numero = p,
+            Self::Numerotation(n) => s.numerotation = n,
+        }
+    }
 }
 
 /// **Le papier d'une planche exportée** (fiche 205 ; sa réponse du 15/10, fiche 71 : « claires
@@ -265,6 +352,17 @@ impl Storyboard {
             duree_ms: DUREE_DE_NAISSANCE_MS,
             champs: champs_de_naissance(),
             planche: Planche::default(),
+            place_du_numero: PlaceDuNumero::default(),
+            numerotation: Numerotation::default(),
+        }
+    }
+
+    /// **Le numéro de cette case**, ce storyboard étant le `rang`-ième de son tableau — la seule
+    /// loi, que la bande, le coin, le panneau et les titres lisent : « 3 », ou « 2.3 ».
+    pub fn numero(&self, rang: usize, case: &StoryboardPanel) -> String {
+        match self.numerotation {
+            Numerotation::Seule => (case.order + 1).to_string(),
+            Numerotation::Sequence => format!("{}.{}", rang + 1, case.order + 1),
         }
     }
 

@@ -25,10 +25,10 @@ use crate::renderer::surface::{Pixels, Surface};
 use crate::renderer::wrap::wrap_paragraph;
 use crate::renderer::PaintKit;
 use crate::theme::CouleursDuStoryboard;
-use crate::typography::{Face, TextStyle};
+use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::storyboard::DESCRIPTION;
 use glucose_core::store::Store;
-use glucose_core::types::StoryboardPanel;
+use glucose_core::types::{PlaceDuNumero, StoryboardPanel};
 use tiny_skia::{Color, PixmapMut, Rect};
 
 /// Le badge du numéro et la marge, en unités du monde (Tauri : 24 × 18, à 4 du bord).
@@ -42,12 +42,21 @@ const CROIX: (f32, f32) = (18.0, 6.0);
 /// La hauteur de la bande, en unités du monde.
 const BANDE_HAUTEUR: f32 = DESCRIPTION as f32;
 
+/// **Une case visible** : la case, la boîte de son cadre à l'écran, son numéro et où il s'écrit
+/// — par la loi de son storyboard (fiche 206).
+struct Visible<'a> {
+    case: &'a StoryboardPanel,
+    boite: Boite,
+    numero: String,
+    place: PlaceDuNumero,
+}
+
 /// **Les cases du tableau actif qui tombent dans l'écran**, avec la boîte de leur cadre.
 fn visibles<'a>(
     store: &'a Store,
     pass: ViewPass<'_>,
     (largeur, hauteur): (f32, f32),
-) -> Vec<(&'a StoryboardPanel, Boite)> {
+) -> Vec<Visible<'a>> {
     let Some(board) = store.active_board() else {
         return Vec::new();
     };
@@ -74,15 +83,49 @@ fn visibles<'a>(
                 boite.2,
                 boite.3 + scale.world(BANDE_HAUTEUR),
             );
-            (!clip.rejects(entiere.0, entiere.1, entiere.2, entiere.3)).then_some((case, boite))
+            if clip.rejects(entiere.0, entiere.1, entiere.2, entiere.3) {
+                return None;
+            }
+            let storyboard = store.storyboard(&board.id, &case.storyboard);
+            Some(Visible {
+                case,
+                boite,
+                numero: store.numero_de_la_case(&board.id, case),
+                place: storyboard.map_or_else(Default::default, |s| s.place_du_numero),
+            })
         })
         .collect()
+}
+
+/// **Le badge du numéro, à l'écran** : dans la bande, ou dans le coin du cadre ; assez large
+/// pour son numéro — « 12 » tient dans les 24 de Tauri, « 2.12 » l'élargit (fiche 206). La seule
+/// géométrie, que le fond du badge et son numéro lisent.
+fn badge(typo: &Typography, v: &Visible<'_>, scale: WorldScale) -> Boite {
+    let (x, y, _, h) = v.boite;
+    let un = |l: f32| scale.world(l);
+    let mesure = typo.measure_text(&v.numero, CORPS, Face::Bold).0;
+    let largeur = (mesure + 2.0 * MARGE).max(BADGE_TAILLE.0);
+    let haut = match v.place {
+        PlaceDuNumero::Bande => y + h + un(MARGE),
+        PlaceDuNumero::Coin => y + un(MARGE),
+    };
+    (x + un(MARGE), haut, un(largeur), un(BADGE_TAILLE.1))
+}
+
+/// Le numéro, centré dans son badge.
+fn ecrire_le_numero(p: &mut impl Surface, (bx, by, bw, bh): Boite, numero: &str, style: TextStyle) {
+    let (nw, _) = p.typographie().measure_text(numero, style.size, Face::Bold);
+    p.ecrire(
+        (bx + (bw - nw) / 2.0, by + (bh - style.size) / 2.0),
+        numero,
+        style,
+    );
 }
 
 /// **Les rectangles des cases visibles**, dans l'ordre où ils se peignent : par case, le cadre,
 /// son bord, la bande, le badge.
 pub(crate) fn rectangles(
-    (store, couleurs): (&Store, &CouleursDuStoryboard),
+    (store, couleurs, typo): (&Store, &CouleursDuStoryboard, &Typography),
     pass: ViewPass<'_>,
     ecran: (f32, f32),
 ) -> Vec<Rectangle> {
@@ -93,7 +136,8 @@ pub(crate) fn rectangles(
             liste.push(Rectangle { rect, couleur });
         }
     };
-    for (_, (x, y, w, h)) in visibles(store, pass, ecran) {
+    for v in visibles(store, pass, ecran) {
+        let (x, y, w, h) = v.boite;
         let un = |l: f32| scale.world(l);
         poser((x, y, w, h), couleurs.cadre);
         // Le bord, centré sur le cadre comme un trait de Tauri, d'un pixel au moins.
@@ -107,8 +151,10 @@ pub(crate) fn rectangles(
             (x, y + h + e / 2.0, w, un(BANDE_HAUTEUR) - e / 2.0),
             couleurs.bande,
         );
-        let (bw, bh) = (un(BADGE_TAILLE.0), un(BADGE_TAILLE.1));
-        poser((x + un(MARGE), y + h + un(MARGE), bw, bh), couleurs.badge);
+        // Dans le coin, le badge passe sur l'image : il se pose avec elle ([`numeros_au_coin`]).
+        if v.place == PlaceDuNumero::Bande {
+            poser(badge(typo, &v, scale), couleurs.badge);
+        }
     }
     liste
 }
@@ -139,37 +185,37 @@ pub(super) fn textes(
 ) -> bool {
     let scale = pass.echelle();
     let cases = visibles(store, pass, ecran);
-    for (case, boite) in &cases {
-        ecrire(p, (case, *boite), (scale, couleurs));
+    for v in &cases {
+        ecrire(p, v, (scale, couleurs));
     }
     !cases.is_empty()
 }
 
-/// Le numéro centré dans son badge, le sigle du plan s'il est dit, la description à leur droite,
-/// coupée à la largeur restante.
+/// Le numéro centré dans son badge s'il s'écrit dans la bande, le sigle du plan s'il est dit, la
+/// description à leur droite, coupée à la largeur restante.
 fn ecrire(
     p: &mut impl Surface,
-    (case, (x, y, w, h)): (&StoryboardPanel, Boite),
+    v: &Visible<'_>,
     (scale, couleurs): (WorldScale, &CouleursDuStoryboard),
 ) {
+    let (case, (x, y, w, h)) = (v.case, v.boite);
     let un = |l: f32| scale.world(l);
     let corps = un(CORPS);
-    let numero = (case.order + 1).to_string();
-    let (nw, _) = p.typographie().measure_text(&numero, corps, Face::Bold);
-    let (bx, by) = (x + un(MARGE), y + h + un(MARGE));
-    let (bw, bh) = (un(BADGE_TAILLE.0), un(BADGE_TAILLE.1));
     let style = |color, face| TextStyle {
         size: corps,
         color,
         face,
     };
-    let place = (bx + (bw - nw) / 2.0, by + (bh - corps) / 2.0);
-    p.ecrire(place, &numero, style(couleurs.numero, Face::Bold));
-    let mut gauche = bx + bw + un(MARGE * 1.5);
+    let haut = y + h + un(MARGE) + (un(BADGE_TAILLE.1) - corps) / 2.0;
+    let mut gauche = x + un(MARGE);
+    if v.place == PlaceDuNumero::Bande {
+        let b = badge(p.typographie(), v, scale);
+        ecrire_le_numero(p, b, &v.numero, style(couleurs.numero, Face::Bold));
+        gauche = b.0 + b.2 + un(MARGE * 1.5);
+    }
     // Le plan, par son sigle, avant la légende — là où une planche l'écrit (fiche 67).
     if let Some(plan) = case.plan {
         let sigle = plan.noms().1;
-        let haut = by + (bh - corps) / 2.0;
         p.ecrire((gauche, haut), sigle, style(couleurs.numero, Face::Bold));
         gauche += p.typographie().measure_text(sigle, corps, Face::Bold).0 + un(MARGE * 1.5);
     }
@@ -177,7 +223,7 @@ fn ecrire(
     let typo = p.typographie();
     let avance = |_: usize, c: char| typo.advance(c, corps, Face::Regular);
     let lignes = wrap_paragraph(&case.description, largeur, avance);
-    let mut ligne = by + (bh - corps) / 2.0;
+    let mut ligne = haut;
     let bas = y + h + un(BANDE_HAUTEUR);
     for (debut, fin) in lignes {
         if ligne + corps > bas {
@@ -191,6 +237,46 @@ fn ecrire(
         );
         ligne += corps * 1.3;
     }
+}
+
+/// **Les numéros dans le coin** (fiche 206) : le badge et son numéro, en haut à gauche du cadre,
+/// par-dessus l'image qu'il porte — sur n'importe quel peintre, le canevas sur les deux voies ou
+/// le SVG d'un export, au rang de la date (DATE-1) : du sens, jamais une prise.
+pub(super) fn numeros_au_coin(
+    p: &mut impl Surface,
+    (store, couleurs, pass): (&Store, &CouleursDuStoryboard, ViewPass<'_>),
+    ecran: (f32, f32),
+) {
+    let scale = pass.echelle();
+    let style = TextStyle {
+        size: scale.world(CORPS),
+        color: couleurs.numero,
+        face: Face::Bold,
+    };
+    for v in visibles(store, pass, ecran) {
+        if v.place != PlaceDuNumero::Coin {
+            continue;
+        }
+        let b = badge(p.typographie(), &v, scale);
+        if let Some(rect) = Rect::from_xywh(b.0, b.1, b.2, b.3).and_then(on_pixel_grid) {
+            p.remplir_net(rect, couleurs.badge);
+        }
+        ecrire_le_numero(p, b, &v.numero, style);
+    }
+}
+
+/// **Les numéros dans le coin, sur le canevas** : après les nœuds, comme la date.
+pub(super) fn poser_les_numeros_au_coin(
+    pixmap: &mut PixmapMut,
+    (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
+) {
+    let ecran = (pixmap.width() as f32, pixmap.height() as f32);
+    let mut pixels = Pixels {
+        pixmap,
+        typographie: kit.typography,
+    };
+    let quoi = (store, &kit.theme.storyboard, pass);
+    numeros_au_coin(&mut pixels, quoi, ecran);
 }
 
 /// **La croix de la case choisie, à l'écran** : au bout de sa bande. La seule géométrie, que
@@ -241,9 +327,9 @@ pub(super) fn orner_la_case_choisie(
         return;
     };
     let ecran = (pixmap.width() as f32, pixmap.height() as f32);
-    let Some((_, b)) = visibles(store, pass, ecran)
+    let Some(Visible { boite: b, .. }) = visibles(store, pass, ecran)
         .into_iter()
-        .find(|(c, _)| c.id == id)
+        .find(|v| v.case.id == id)
     else {
         return;
     };

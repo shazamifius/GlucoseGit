@@ -231,6 +231,9 @@ fn test_tab_ne_passe_jamais_a_un_champ_absent() {
             champs: Vec::new(),
             duree_ms: 2000,
             planche: Default::default(),
+            place_du_numero: Default::default(),
+            numerotation: Default::default(),
+            rang: 0,
             case,
         });
         d.tenir_le_champ(Champ::StoryDuree, cadre(), (0.0, 8.0));
@@ -245,7 +248,7 @@ fn test_tab_ne_passe_jamais_a_un_champ_absent() {
     );
     let choisie = Choisie {
         id: "case-1".to_string(),
-        numero: 1,
+        numero: "1".into(),
         description: String::new(),
         textes: Vec::new(),
         plan: None,

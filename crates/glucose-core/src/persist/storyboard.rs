@@ -9,6 +9,8 @@
 //! * **Schéma 10** (fiche 205) : un storyboard dit le papier de ses planches — écrit seulement
 //!   là ; des planches sombres l'exigent, des claires (la naissance) s'écrivent encore au
 //!   schéma de la beta.6.
+//! * **Schéma 11** (fiche 206) : un storyboard dit où s'écrit le numéro d'une case, et comment
+//!   il se compte — écrits seulement là ; un réglage autre que celui de la naissance l'exige.
 //!
 //! Ce qu'un schéma plus ancien ne disait pas se lit comme Glucose le voyait alors : une case
 //! sans durée à elle, sans plan, sans texte ; un storyboard aux réglages de naissance
@@ -16,10 +18,11 @@
 //! [`STORYBOARD_D_AVANT`] — le nom qu'un geste de son histoire lui donne aussi.
 
 use super::bytes::{Reader, Writer};
-use super::{ANIMATIQUE_DEPUIS, PLANCHE_DEPUIS, SEQUENCES_DEPUIS};
+use super::{ANIMATIQUE_DEPUIS, NUMERO_DEPUIS, PLANCHE_DEPUIS, SEQUENCES_DEPUIS};
 use crate::error::CoreResult;
 use crate::types::{
-    Format, Grille, Plan, Planche, Storyboard, StoryboardPanel, STORYBOARD_D_AVANT,
+    Format, Grille, Numerotation, PlaceDuNumero, Plan, Planche, Storyboard, StoryboardPanel,
+    STORYBOARD_D_AVANT,
 };
 
 pub(super) fn write_panel(w: &mut Writer, panel: &StoryboardPanel) {
@@ -85,6 +88,8 @@ pub(super) fn write_storyboard(w: &mut Writer, storyboard: &Storyboard) {
         duree_ms,
         champs,
         planche,
+        place_du_numero,
+        numerotation,
     } = storyboard;
     let Grille {
         format,
@@ -104,6 +109,12 @@ pub(super) fn write_storyboard(w: &mut Writer, storyboard: &Storyboard) {
         w.u8(rang(&Planche::TOUS, *planche));
     } else if *planche != Planche::default() {
         w.exiger(PLANCHE_DEPUIS);
+    }
+    if w.schema() >= NUMERO_DEPUIS {
+        w.u8(rang(&PlaceDuNumero::TOUS, *place_du_numero));
+        w.u8(rang(&Numerotation::TOUS, *numerotation));
+    } else if (*place_du_numero, *numerotation) != Default::default() {
+        w.exiger(NUMERO_DEPUIS);
     }
 }
 
@@ -132,6 +143,16 @@ pub(super) fn read_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<St
         storyboard.planche = *Planche::TOUS
             .get(usize::from(rang))
             .ok_or_else(|| super::tags::unknown("papier de planche", rang))?;
+    }
+    if version >= NUMERO_DEPUIS {
+        let place = r.u8()?;
+        storyboard.place_du_numero = *PlaceDuNumero::TOUS
+            .get(usize::from(place))
+            .ok_or_else(|| super::tags::unknown("place du numéro", place))?;
+        let compte = r.u8()?;
+        storyboard.numerotation = *Numerotation::TOUS
+            .get(usize::from(compte))
+            .ok_or_else(|| super::tags::unknown("numérotation", compte))?;
     }
     Ok(storyboard)
 }

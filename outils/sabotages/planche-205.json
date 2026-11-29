@@ -41,9 +41,9 @@
  },
  {
   "nom": "205 — choisir la planche ne change rien",
-  "fichier": "crates/glucose-core/src/store/storyboard/case.rs",
-  "avant": "|s| s.planche = planche",
-  "apres": "|s| s.planche = s.planche",
+  "fichier": "crates/glucose-core/src/types/storyboard.rs",
+  "avant": "Self::Planche(p) => s.planche = p,",
+  "apres": "Self::Planche(_) => {}",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -162,8 +162,8 @@
  {
   "nom": "205 — le panneau ne transmet pas le choix",
   "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
-  "avant": "self.store.choisir_la_planche((&board, &sb), planche);",
-  "apres": "let _ = (planche, sb);",
+  "avant": "self.store.regler_le_storyboard((&board, &sb), reglage);",
+  "apres": "let _ = (reglage, sb);",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -182,8 +182,8 @@
  {
   "nom": "205 — le sélecteur ne tourne pas",
   "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
-  "avant": "StoryboardIntent::Papier(lecture.planche.suivante())",
-  "apres": "StoryboardIntent::Papier(lecture.planche)",
+  "avant": "Some(Reglage::Planche(lecture.planche.suivante()))",
+  "apres": "Some(Reglage::Planche(lecture.planche))",
   "cmd": [
    "bash",
    "outils/borne.sh",

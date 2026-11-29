@@ -57,8 +57,19 @@ fn main() {
         colonnes: 6,
         ecart: 16.0,
     };
-    app.store
-        .poser_le_storyboard(&board, verticale, (980.0 - l / 2.0, 420.0 + h / 2.0 + 60.0));
+    let second =
+        app.store
+            .poser_le_storyboard(&board, verticale, (980.0 - l / 2.0, 420.0 + h / 2.0 + 60.0));
+    // Lui compte en séquence, son numéro dans le coin (fiche 206) : « 2.1 », « 2.2 »…
+    if let Some(second) = second {
+        use glucose_core::types::{Numerotation, PlaceDuNumero, Reglage};
+        for r in [
+            Reglage::Place(PlaceDuNumero::Coin),
+            Reglage::Numerotation(Numerotation::Sequence),
+        ] {
+            app.store.regler_le_storyboard((&board, &second), r);
+        }
+    }
     let cases: Vec<_> = app.store.cases(&board, &sb).into_iter().cloned().collect();
     let textes = [
         "Plan large, la ville au loin",

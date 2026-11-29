@@ -25,16 +25,19 @@ fn au_centre(r: WidgetRect) -> Pointer {
 fn contenu(propre: bool) -> Contenu {
     Contenu {
         cases: (0..3)
-            .map(|i| (format!("case-{i}"), i, String::new()))
+            .map(|i| (format!("case-{i}"), (i + 1).to_string(), String::new()))
             .collect(),
         lecture: Some(Lecture {
             storyboard: "storyboard-1".into(),
             champs: vec!["Dialogue".into(), "Action".into(), "Notes".into()],
             duree_ms: 2000,
             planche: Default::default(),
+            place_du_numero: Default::default(),
+            numerotation: Default::default(),
+            rang: 0,
             case: Some(Choisie {
                 id: "case-1".into(),
-                numero: 2,
+                numero: "2".into(),
                 description: "Elle ouvre".into(),
                 textes: vec![String::new(), "elle court".into(), String::new()],
                 plan: Some(Plan::Moyen),
@@ -62,13 +65,17 @@ fn test_chaque_bouton_de_la_lecture_dit_sa_demande() {
         Some(StoryboardIntent::Lire(Some("case-1".into())))
     );
     assert_eq!(cliquer(l.planches), Some(StoryboardIntent::Planches));
-    // Le sélecteur du papier tourne vers l'autre (fiche 205) ; il ne touche pas le bouton.
+    // Les sélecteurs tournent vers l'autre réglage (fiches 205, 206) ; le papier ne touche pas
+    // le bouton.
+    use glucose_core::types::{Numerotation, PlaceDuNumero, Planche, Reglage};
+    let regler = |r| Some(StoryboardIntent::Regler(r));
+    assert_eq!(cliquer(l.papier), regler(Reglage::Planche(Planche::Sombre)));
     assert_eq!(
-        cliquer(l.papier),
-        Some(StoryboardIntent::Papier(
-            glucose_core::types::Planche::Sombre
-        ))
+        cliquer(l.place),
+        regler(Reglage::Place(PlaceDuNumero::Coin))
     );
+    let compte = regler(Reglage::Numerotation(Numerotation::Sequence));
+    assert_eq!(cliquer(l.compte), compte);
     assert!(
         l.planches.x + l.planches.w < l.papier.x,
         "côte à côte, sans se toucher"

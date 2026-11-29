@@ -208,3 +208,27 @@ fn planche_205_seules_des_planches_sombres_font_monter_au_schema_10() {
     assert_eq!(u16::from_le_bytes([octets[0], octets[1]]), PLANCHE_DEPUIS);
     assert_eq!(histoire::lire_geste(&octets).expect("relu"), g);
 }
+
+/// **Le numéro dans le coin, ou compté en séquence** (fiche 206) : l'un ou l'autre fait monter au
+/// schéma 11 ; à la naissance, rien ne change pour la beta.6 ; les deux reviennent tels quels.
+#[test]
+fn numero_206_seul_un_numero_change_fait_monter_au_schema_11() {
+    use crate::types::{Grille, Numerotation, PlaceDuNumero, Storyboard, StoryboardPanel};
+    let mut p = Project::new("schéma");
+    let case = StoryboardPanel::new("c", "sb", 0, (0.0, 0.0), (320.0, 180.0));
+    p.boards[0].panels.push(case);
+    p.boards[0]
+        .storyboards
+        .push(Storyboard::neuf("sb", Grille::default()));
+    let schema = |p: &Project| {
+        let relu = decode(&encode(p, &AssetStore::new(), 0)).expect("relu");
+        assert_eq!(&relu.project, p, "relu tel quel");
+        relu.manifest.document_version
+    };
+    assert_eq!(schema(&p), SCHEMA_ECRIT_AU_MOINS);
+    p.boards[0].storyboards[0].place_du_numero = PlaceDuNumero::Coin;
+    assert_eq!(schema(&p), NUMERO_DEPUIS, "dans le coin");
+    p.boards[0].storyboards[0].place_du_numero = PlaceDuNumero::Bande;
+    p.boards[0].storyboards[0].numerotation = Numerotation::Sequence;
+    assert_eq!(schema(&p), NUMERO_DEPUIS, "en séquence");
+}

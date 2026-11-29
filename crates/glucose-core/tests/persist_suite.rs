@@ -108,11 +108,24 @@ fn d_avant_le_miroir(p: Project) -> Project {
 }
 
 /// **La fixture ramenée à ce qu'un schéma d'avant le 10 pouvait dire** (fiche 205) : des
-/// planches claires, celles de la naissance.
-fn d_avant_la_planche(mut p: Project) -> Project {
+/// planches claires, celles de la naissance — et les numéros d'avant le 11.
+fn d_avant_la_planche(p: Project) -> Project {
+    let mut p = d_avant_le_numero(p);
     for board in &mut p.boards {
         for s in &mut board.storyboards {
             s.planche = Planche::Claire;
+        }
+    }
+    p
+}
+
+/// **La fixture ramenée à ce qu'un schéma d'avant le 11 pouvait dire** (fiche 206) : le numéro
+/// dans la bande, compté seul.
+fn d_avant_le_numero(mut p: Project) -> Project {
+    for board in &mut p.boards {
+        for s in &mut board.storyboards {
+            s.place_du_numero = Default::default();
+            s.numerotation = Default::default();
         }
     }
     p
@@ -381,8 +394,8 @@ fn test_round_trip_of_a_rich_project_is_the_identity() {
     assert_eq!(reloaded.manifest.project_name, project.name);
     assert_eq!(reloaded.manifest.saved_at, SAVED_AT);
     // Au plus petit schéma qui le dit : aucune de ses vidéos n'a de choix (VIDEO-2), mais ses
-    // planches sont sombres (fiche 205).
-    assert_eq!(reloaded.manifest.document_version, persist::PLANCHE_DEPUIS);
+    // planches sont sombres (fiche 205) et ses numéros dans le coin (fiche 206).
+    assert_eq!(reloaded.manifest.document_version, persist::NUMERO_DEPUIS);
 }
 
 #[test]

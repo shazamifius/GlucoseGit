@@ -11,7 +11,7 @@ use super::{StoryboardIntent, WidgetRect};
 use crate::params::{Pointer, ScaledRect};
 use glucose_core::store::storyboard::{Plan, Texte};
 use glucose_core::store::Store;
-use glucose_core::types::Planche;
+use glucose_core::types::{Numerotation, PlaceDuNumero, Planche, Reglage};
 
 /// **Ce que le storyboard dit pour la lecture**, recopié du document : ses champs, la durée
 /// d'une case qui n'a pas la sienne, et la case choisie.
@@ -23,6 +23,11 @@ pub struct Lecture {
     pub duree_ms: u32,
     /// Le papier de ses planches (fiche 205).
     pub planche: Planche,
+    /// Où s'écrit le numéro d'une case, et comment il se compte (fiche 206) ; son rang dans le
+    /// tableau, que « 2.1, 2.2 » dit.
+    pub place_du_numero: PlaceDuNumero,
+    pub numerotation: Numerotation,
+    pub rang: usize,
     pub case: Option<Choisie>,
 }
 
@@ -30,7 +35,8 @@ pub struct Lecture {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Choisie {
     pub id: String,
-    pub numero: i32,
+    /// Son numéro, par la loi de son storyboard : « 3 », ou « 2.3 ».
+    pub numero: String,
     pub description: String,
     pub textes: Vec<String>,
     pub plan: Option<Plan>,
@@ -44,11 +50,12 @@ impl Lecture {
     pub fn du(store: &Store, sb: &str, choisie: Option<&str>) -> Option<Self> {
         let board = &store.project.active_board_id;
         let storyboard = store.storyboard(board, sb)?;
+        let rang = store.storyboards(board).iter().position(|s| s.id == sb);
         let case = choisie.and_then(|id| {
             let c = store.cases(board, sb).into_iter().find(|c| c.id == id)?;
             Some(Choisie {
                 id: c.id.clone(),
-                numero: c.order + 1,
+                numero: store.numero_de_la_case(board, c),
                 description: c.description.clone(),
                 textes: (0..storyboard.champs.len())
                     .map(|i| c.texte(i).to_string())
@@ -62,6 +69,9 @@ impl Lecture {
             champs: storyboard.champs.clone(),
             duree_ms: storyboard.duree_ms,
             planche: storyboard.planche,
+            place_du_numero: storyboard.place_du_numero,
+            numerotation: storyboard.numerotation,
+            rang: rang.unwrap_or(0),
             case,
         })
     }
@@ -100,6 +110,11 @@ pub struct LectureLayout {
     pub planches: WidgetRect,
     /// À sa droite, le sélecteur de leur papier, qui tourne : « Claires », « Sombres » (fiche 205).
     pub papier: WidgetRect,
+    /// Sous eux, « NUMÉRO » : où il s'écrit, et comment il se compte — deux sélecteurs qui
+    /// tournent (fiche 206).
+    pub numero: (f32, f32),
+    pub place: WidgetRect,
+    pub compte: WidgetRect,
     pub case: Option<CaseLayout>,
 }
 
@@ -119,7 +134,12 @@ pub fn poser(frame: ScaledRect, haut: f32, lecture: &Lecture) -> (LectureLayout,
     let tiers = (largeur - 6.0 * s) / 3.0;
     let planches = WidgetRect::new(x, y + 28.0 * s, largeur - tiers - 6.0 * s, 24.0 * s);
     let papier = WidgetRect::new(x + largeur - tiers, planches.y, tiers, 24.0 * s);
-    let mut bas = planches.y + planches.h;
+    // Le libellé du numéro, douze points au-dessus de ses sélecteurs, comme celui du plan.
+    let numero = (x, planches.y + planches.h + 8.0 * s);
+    let sous = numero.1 + 14.0 * s;
+    let place = WidgetRect::new(x, sous, moitie, 22.0 * s);
+    let compte = WidgetRect::new(x + moitie + 6.0 * s, sous, moitie, 22.0 * s);
+    let mut bas = place.y + place.h;
     let case = lecture.case.as_ref().map(|c| {
         let (layout, sous) = poser_la_case(frame, bas + 10.0 * s, lecture, c);
         bas = sous;
@@ -130,6 +150,9 @@ pub fn poser(frame: ScaledRect, haut: f32, lecture: &Lecture) -> (LectureLayout,
         duree,
         planches,
         papier,
+        numero,
+        place,
+        compte,
         case,
     };
     (layout, bas)
@@ -199,8 +222,17 @@ pub fn cliquer(
     if hit(layout.planches) {
         return Some(StoryboardIntent::Planches);
     }
-    if hit(layout.papier) {
-        return Some(StoryboardIntent::Papier(lecture.planche.suivante()));
+    let reglage = if hit(layout.papier) {
+        Some(Reglage::Planche(lecture.planche.suivante()))
+    } else if hit(layout.place) {
+        Some(Reglage::Place(lecture.place_du_numero.suivante()))
+    } else if hit(layout.compte) {
+        Some(Reglage::Numerotation(lecture.numerotation.suivante()))
+    } else {
+        None
+    };
+    if let Some(reglage) = reglage {
+        return Some(StoryboardIntent::Regler(reglage));
     }
     let (case, c) = (layout.case.as_ref()?, lecture.case.as_ref()?);
     if case.rendre.is_some_and(hit) {

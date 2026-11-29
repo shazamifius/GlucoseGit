@@ -25,7 +25,13 @@ fn au_centre(r: WidgetRect) -> Pointer {
 fn contenu(n: usize) -> Contenu {
     Contenu {
         cases: (0..n)
-            .map(|i| (format!("case-{i}"), i as i32, format!("plan {i}")))
+            .map(|i| {
+                (
+                    format!("case-{i}"),
+                    (i + 1).to_string(),
+                    format!("plan {i}"),
+                )
+            })
             .collect(),
         lecture: None,
         sequences: None,

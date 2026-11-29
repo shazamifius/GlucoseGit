@@ -161,7 +161,8 @@ impl StoryboardState {
 /// parmi les storyboards du tableau, quand il y en a plusieurs (fiche 68).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Contenu {
-    pub cases: Vec<(String, i32, String)>,
+    /// Chaque case : son identifiant, son numéro (par la loi de son storyboard), sa description.
+    pub cases: Vec<(String, String, String)>,
     pub lecture: Option<Lecture>,
     /// Le rang du courant, et combien le tableau en porte — `None` s'il en porte un ou aucun.
     pub sequences: Option<(usize, usize)>,
@@ -179,7 +180,10 @@ impl Contenu {
             cases: store
                 .cases(board, &sb)
                 .into_iter()
-                .map(|c| (c.id.clone(), c.order, c.description.clone()))
+                .map(|c| {
+                    let numero = store.numero_de_la_case(board, c);
+                    (c.id.clone(), numero, c.description.clone())
+                })
                 .collect(),
             lecture: Lecture::du(store, &sb, ui.choisie.as_deref()),
             sequences: (tous.len() > 1).then_some((rang, tous.len())),
@@ -334,7 +338,7 @@ pub fn layout_storyboard_panel(
     }
     layout.bas = haut;
     if n > 0 {
-        poser_la_liste(&mut layout, (frame, haut), state, n);
+        poser_la_liste(&mut layout, (frame, haut), state, &contenu.cases);
         if let Some(r) = layout.renumeroter {
             layout.bas = r.y + r.h + pad_x;
         }
@@ -361,8 +365,9 @@ fn poser_la_liste(
     layout: &mut StoryboardPanelLayout,
     (frame, haut): (ScaledRect, f32),
     state: &StoryboardState,
-    n: usize,
+    cases: &[(String, String, String)],
 ) {
+    let n = cases.len();
     let s = crate::theme::clamp_ui_scale(frame.scale);
     let (px, py, pw, ph) = (frame.x, frame.y, frame.w, frame.h);
     let (pad_x, inner_w) = (14.0 * s, pw - 28.0 * s);
@@ -389,6 +394,10 @@ fn poser_la_liste(
     let renumeroter = WidgetRect::new(px + pad_x, sous_la_liste.min(plus_bas), inner_w, 24.0 * s);
     layout.liste = Some((haut, ajouter));
     layout.renumeroter = Some(renumeroter);
+    // La colonne des numéros : « 12 » tient en 24 ; « 2.12 » en demande plus (fiche 206) — six
+    // par signe, l'avance d'un chiffre d'Inter à 10 points.
+    let signes = cases.iter().map(|c| c.1.chars().count()).max();
+    let colonne = (12.0 + 6.0 * signes.unwrap_or(0) as f32).max(24.0_f32) * s;
     layout.lignes = (page * par_page..(n.min((page + 1) * par_page)))
         .enumerate()
         .map(|(i, rang)| {
@@ -396,9 +405,9 @@ fn poser_la_liste(
             let ligne = WidgetRect::new(px + pad_x, y, inner_w, (LIGNE - ECART) * s);
             let retirer = WidgetRect::new(ligne.x + ligne.w - 20.0 * s, y, 20.0 * s, ligne.h);
             let description = WidgetRect::new(
-                ligne.x + 24.0 * s,
+                ligne.x + colonne,
                 y,
-                (retirer.x - ligne.x - 28.0 * s).max(0.0),
+                (retirer.x - ligne.x - colonne - 4.0 * s).max(0.0),
                 ligne.h,
             );
             Ligne {
@@ -446,8 +455,9 @@ pub enum StoryboardIntent {
     Renumeroter,
     /// Exporter le storyboard courant en planches — PDF ou images (P2.7, fiche 68).
     Planches,
-    /// Dire ce papier pour les planches du storyboard courant (fiche 205).
-    Papier(glucose_core::types::Planche),
+    /// Poser ce réglage sur le storyboard courant : le papier de ses planches, la place ou le
+    /// compte de ses numéros (fiches 205, 206).
+    Regler(glucose_core::types::Reglage),
 }
 
 /// **Le clic dans le panneau** : un réglage change ici, une demande part à l'application.

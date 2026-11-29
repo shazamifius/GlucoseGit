@@ -103,6 +103,8 @@ impl Renderer {
         };
         let ecran = (taille.0 as f32, taille.1 as f32);
         super::date::dessiner_les_dates(&mut vecteurs, kit.theme, (store, pass), ecran);
+        let cases = (store, &kit.theme.storyboard, pass);
+        super::storyboard::numeros_au_coin(&mut vecteurs, cases, ecran);
         let quoi = (kit.typography, kit.tints);
         super::scene::image::svg::reglettes_des_images_en_svg(quoi, (store, pass), &mut svg);
         svg.finir(taille)
@@ -127,7 +129,7 @@ fn sous_les_photos_en_svg(
     };
     let regions = super::scene::membranes::formes_des_membranes((store, kit.theme), pass, taille);
     super::scene::membranes::champs_en_svg(vecteurs.svg, regions.sol());
-    for r in super::voies::premier_rang((store, kit.theme), pass, ecran) {
+    for r in super::voies::premier_rang((store, kit), pass, ecran) {
         super::surface::Surface::remplir_net(&mut vecteurs, r.rect, r.couleur);
     }
     super::scene::membranes::champs_en_svg(vecteurs.svg, regions.frontieres());
