@@ -56,6 +56,9 @@ Ctrl+Gauche     aligner.gauche
 Ctrl+Droite     aligner.droite
 Ctrl+Haut       aligner.haut
 Ctrl+Bas        aligner.bas
+# Distribuer la sélection côte à côte (fiche 224) : une ligne vers la droite, une colonne vers le bas.
+Ctrl+Maj+Droite distribuer.ligne
+Ctrl+Maj+Bas    distribuer.colonne
 
 # Naviguer
 F               cadrer-la-selection

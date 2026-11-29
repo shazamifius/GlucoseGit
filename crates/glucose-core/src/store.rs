@@ -77,7 +77,7 @@ mod textes;
 mod undo;
 pub mod zones;
 
-pub use aligner::Bord;
+pub use aligner::{Bord, Rangee};
 pub use annotations::Reglage;
 pub use domains::{cle_de_domaine, lignee_de, DomainPatch};
 pub use groupe::Depart;

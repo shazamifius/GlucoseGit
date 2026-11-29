@@ -7,6 +7,11 @@
 //! membrane choisie emporte déjà : une membrane s'aligne avec son contenu, comme on la tire. Les
 //! flèches suivent leurs bouts. **Un seul geste** à défaire, et le dépôt de chacun dans la membrane
 //! où il tombe (MEMB-1), comme un cran poussé.
+//!
+//! **DISTRIBUER — en ligne ou en colonne** (fiche 224) : les mêmes nœuds, posés côte à côte dans
+//! l'ordre où ils se tiennent déjà (de gauche à droite, de haut en bas), depuis le coin de la
+//! sélection, séparés par un écart — celui du tiroir Ordonner, que la main règle déjà (l'« écart
+//! d'alignement » de PureRef). Une ligne s'aligne en haut, une colonne à gauche.
 
 use super::membranes::{est_une_membrane, Emport};
 use super::Store;
@@ -22,6 +27,13 @@ pub enum Bord {
     Droite,
     Haut,
     Bas,
+}
+
+/// **Le sens d'une distribution.**
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Rangee {
+    Ligne,
+    Colonne,
 }
 
 /// Un nœud qui s'aligne : une image, une annotation ou un dossier, et sa boîte.
@@ -67,6 +79,27 @@ impl Store {
     /// **Aligne la sélection sur ce bord**, en un seul geste ; rend combien de nœuds ont bougé.
     pub fn aligner_la_selection(&mut self, board_id: &str, bord: Bord) -> usize {
         let deplacements = self.alignement(board_id, bord);
+        self.deplacer_les_unites(board_id, &deplacements)
+    }
+
+    /// **La distribution changerait-elle quelque chose ?** (APPLIQUE-1)
+    pub fn peut_distribuer_la_selection(&self, board_id: &str, rangee: Rangee, ecart: f64) -> bool {
+        !self.distribution(board_id, rangee, ecart).is_empty()
+    }
+
+    /// **Distribue la sélection en ligne ou en colonne**, en un seul geste ; rend combien de
+    /// nœuds ont bougé.
+    pub fn distribuer_la_selection(&mut self, board_id: &str, rangee: Rangee, ecart: f64) -> usize {
+        let deplacements = self.distribution(board_id, rangee, ecart);
+        self.deplacer_les_unites(board_id, &deplacements)
+    }
+
+    /// **Chaque nœud par son vecteur**, en un seul geste, puis le dépôt dans sa membrane.
+    fn deplacer_les_unites(
+        &mut self,
+        board_id: &str,
+        deplacements: &[(Unite, (f64, f64))],
+    ) -> usize {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return 0;
         };
@@ -98,6 +131,51 @@ impl Store {
         self.rattacher_la_selection(board_id);
         self.end_live_edit();
         n
+    }
+
+    /// **Ce que la distribution déplacerait** : les nœuds dans l'ordre où ils se tiennent, côte à
+    /// côte depuis le coin de la sélection — rien s'il y a moins de deux nœuds, ou s'ils y sont.
+    fn distribution(&self, board_id: &str, rangee: Rangee, ecart: f64) -> Vec<(Unite, (f64, f64))> {
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return Vec::new();
+        };
+        let mut unites = self.unites_a_aligner(b);
+        if unites.len() < 2 {
+            return Vec::new();
+        }
+        let gauche = unites
+            .iter()
+            .map(|(_, r)| r.left)
+            .fold(f64::INFINITY, f64::min);
+        let haut = unites
+            .iter()
+            .map(|(_, r)| r.top)
+            .fold(f64::INFINITY, f64::min);
+        let ligne = rangee == Rangee::Ligne;
+        unites.sort_by(|(_, a), (_, b)| {
+            let (a, b) = if ligne {
+                ((a.left, a.top), (b.left, b.top))
+            } else {
+                ((a.top, a.left), (b.top, b.left))
+            };
+            a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))
+        });
+        let mut ici = (gauche, haut);
+        let mut deplacements = Vec::new();
+        for (u, r) in unites {
+            let ici_avant = ici;
+            let delta = (ici.0 - r.left, ici.1 - r.top);
+            if ligne {
+                ici.0 += r.width + ecart;
+            } else {
+                ici.1 += r.height + ecart;
+            }
+            // Déjà là, au flottant près : redistribuer ne refait pas un geste vide.
+            if !(proche(ici_avant.0, r.left) && proche(ici_avant.1, r.top)) {
+                deplacements.push((u, delta));
+            }
+        }
+        deplacements
     }
 
     /// **Ce que l'alignement déplacerait** : chaque nœud qui n'est pas déjà sur le bord, et son
@@ -148,6 +226,11 @@ impl Store {
             .chain(dossiers.map(|f| (Unite::Dossier(f.id.clone()), f.rect())))
             .collect()
     }
+}
+
+/// Deux coordonnées égales au flottant près : une somme d'écarts ne retombe pas toujours au bit.
+fn proche(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
 }
 
 /// **Une membrane choisie emporte-t-elle ce nœud ?** — sa membrane, ou l'une de celles qui la

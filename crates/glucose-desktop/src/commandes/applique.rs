@@ -42,6 +42,12 @@ impl GlucoseApp {
             Commande::Zoomer => self.le_zoom_changerait(Zoom::Plus),
             Commande::Dezoomer => self.le_zoom_changerait(Zoom::Moins),
             Commande::ZoomCent => self.le_zoom_changerait(Zoom::Cent),
+            // L'écart est celui du tiroir Ordonner (fiche 224).
+            Commande::Distribuer(r) => self.store.peut_distribuer_la_selection(
+                &self.store.project.active_board_id,
+                r,
+                self.dock_manager.organize.gap,
+            ),
             Commande::Annuler | Commande::Retablir if self.editing_session.is_some() => true,
             _ => s_applique(&self.store, &self.ui, commande),
         }
@@ -101,7 +107,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::VoirCeQuiPart
         | C::NePlusRegarder => selon_le_document(store, commande),
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
-        C::SortirDeLaMembrane | C::QuoiDeNeuf => false,
+        C::SortirDeLaMembrane | C::QuoiDeNeuf | C::Distribuer(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus
         // s'offrirait sans rien faire : l'épreuve « la loi dit vrai » la joue dans chaque scène,
         // et sa liste des commandes toujours offertes est écrite à part (`tests::toujours`).

@@ -185,3 +185,48 @@ fn aligner_depose_dans_la_membrane_ou_l_on_tombe() {
     assert!(store.undo());
     assert_eq!(membrane_de(&store, "a"), None, "le même geste");
 }
+
+/// **En ligne : côte à côte dans l'ordre où ils se tiennent**, depuis le coin de la sélection,
+/// séparés par l'écart, alignés en haut ; en un seul geste, et rien à refaire ensuite.
+#[test]
+fn distribuer_en_ligne_dans_l_ordre_ou_ils_se_tiennent() {
+    use super::Rangee;
+    let (mut store, board) = choisis(
+        vec![
+            texte("a", 300.0, 10.0),
+            texte("b", 100.0, 50.0),
+            texte("c", 500.0, 90.0),
+        ],
+        vec![],
+    );
+    assert_eq!(
+        store.distribuer_la_selection(&board, Rangee::Ligne, 16.0),
+        3
+    );
+    assert_eq!(coin(&store, &board, "b"), (100.0, 10.0));
+    assert_eq!(coin(&store, &board, "a"), (216.0, 10.0));
+    assert_eq!(coin(&store, &board, "c"), (332.0, 10.0));
+    assert!(
+        !store.peut_distribuer_la_selection(&board, Rangee::Ligne, 16.0),
+        "déjà distribués"
+    );
+    assert!(store.undo());
+    assert_eq!(coin(&store, &board, "c"), (500.0, 90.0), "un seul geste");
+}
+
+/// **En colonne : de haut en bas**, alignés à gauche ; l'écart est celui qu'on donne.
+#[test]
+fn distribuer_en_colonne_de_haut_en_bas() {
+    use super::Rangee;
+    let (mut store, board) = choisis(
+        vec![texte("a", 300.0, 200.0), texte("b", 100.0, 50.0)],
+        vec![],
+    );
+    assert_eq!(
+        store.distribuer_la_selection(&board, Rangee::Colonne, 8.0),
+        1,
+        "b y est déjà"
+    );
+    assert_eq!(coin(&store, &board, "b"), (100.0, 50.0));
+    assert_eq!(coin(&store, &board, "a"), (100.0, 98.0));
+}

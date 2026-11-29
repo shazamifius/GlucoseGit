@@ -16,7 +16,7 @@ use crate::interactions::video::Choix;
 use crate::ui::couleurs::NOMS;
 use crate::ui::ActiveTool;
 use glucose_core::raccourcis::{Clavier, Couche, ErreurDeLigne};
-use glucose_core::store::Bord;
+use glucose_core::store::{Bord, Rangee};
 use glucose_core::types::{Affichage, Remise, Retournement, StickyOperator};
 use simples::SIMPLES;
 
@@ -119,6 +119,9 @@ pub enum Commande {
     Pousser(Sens, bool),
     /// **Aligner la sélection sur son bord le plus avancé de ce côté** (ALIGNER, fiche 223).
     Aligner(Sens),
+    /// **Distribuer la sélection en ligne ou en colonne**, à l'écart du tiroir Ordonner
+    /// (DISTRIBUER, fiche 224).
+    Distribuer(Rangee),
     // Naviguer.
     ToutCadrer,
     /// Zoomer, dézoomer d'un cran de molette, ou rendre 100 % (ZOOM-CLAVIER, fiche 222).
@@ -247,6 +250,7 @@ impl Commande {
                 .flat_map(|&s| [Commande::Pousser(s, false), Commande::Pousser(s, true)]),
         );
         v.extend(Sens::TOUS.map(Commande::Aligner));
+        v.extend([Rangee::Ligne, Rangee::Colonne].map(Commande::Distribuer));
         v.extend(Vers::TOUS.map(Commande::Echelle));
         v.extend(Choix::TOUS.map(Commande::Video));
         v.extend(OUTILS.iter().map(|(o, _, _)| Commande::Outil(*o)));
@@ -268,6 +272,8 @@ impl Commande {
                 format!("pousser.{}{}", s.nom(), if dix { ".dix" } else { "" })
             }
             Commande::Aligner(s) => format!("aligner.{}", s.nom()),
+            Commande::Distribuer(Rangee::Ligne) => "distribuer.ligne".to_string(),
+            Commande::Distribuer(Rangee::Colonne) => "distribuer.colonne".to_string(),
             Commande::Echelle(vers) => format!("interface.{}", vers.id()),
             Commande::Video(choix) => format!("video.{}", choix.id()),
             Commande::Outil(o) => format!("outil.{}", Self::outil(o).1),
@@ -304,6 +310,8 @@ impl Commande {
                 Sens::Bas => "Aligner en bas",
             }
             .to_string(),
+            Commande::Distribuer(Rangee::Ligne) => "Distribuer en ligne".to_string(),
+            Commande::Distribuer(Rangee::Colonne) => "Distribuer en colonne".to_string(),
             Commande::Echelle(vers) => vers.nom().to_string(),
             Commande::Video(choix) => choix.nom().to_string(),
             Commande::Outil(o) => Self::outil(o).2.to_string(),

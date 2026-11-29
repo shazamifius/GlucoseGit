@@ -49,3 +49,32 @@ fn aligner_ctrl_gauche_aligne_et_ctrl_z_defait() {
     assert!(app.executer(Commande::Annuler));
     assert_eq!(x_de(&app, "a"), 300.0, "un seul geste");
 }
+
+/// **`Ctrl+Maj+Droite` distribue en ligne, à l'écart du tiroir Ordonner** (fiche 224) : la main
+/// règle l'écart là, la distribution le prend.
+#[test]
+fn distribuer_ctrl_maj_droite_a_l_ecart_du_tiroir() {
+    let mut app = GlucoseApp::new();
+    app.ui.current_toast = None;
+    let tableau = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    app.store.add_annotation(&tableau, texte("a", 300.0, 10.0));
+    app.store.add_annotation(&tableau, texte("b", 100.0, 90.0));
+    app.store.clear_selection();
+    app.store.select_annotation("a".into(), true);
+    app.store.select_annotation("b".into(), true);
+    app.dock_manager.organize.gap = 30.0;
+    assert!(app.s_applique(Commande::Distribuer(glucose_core::store::Rangee::Ligne)));
+    app.modifiers = ModifiersState::CONTROL | ModifiersState::SHIFT;
+    app.handle_shortcut_input(&Key::Named(NamedKey::ArrowRight), ElementState::Pressed);
+    app.modifiers = ModifiersState::empty();
+    assert_eq!((x_de(&app, "b"), x_de(&app, "a")), (100.0, 230.0));
+    assert!(!app.s_applique(Commande::Distribuer(glucose_core::store::Rangee::Ligne)));
+    app.dock_manager.organize.gap = 16.0;
+    assert!(
+        app.s_applique(Commande::Distribuer(glucose_core::store::Rangee::Ligne)),
+        "un autre écart, une autre ligne"
+    );
+}

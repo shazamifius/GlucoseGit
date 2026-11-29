@@ -60,7 +60,7 @@ impl GlucoseApp {
             Commande::Echelle(vers) => self.changer_l_echelle(vers),
             Commande::Verrouiller => self.toggle_lock(),
             Commande::Pousser(sens, dix) => self.nudge(sens.pas(), dix),
-            Commande::Aligner(sens) => self.aligner(sens.bord()),
+            C::Aligner(_) | C::Distribuer(_) => self.aligner_ou_distribuer(commande),
             // La vue, faite à part (le cliquet des 80 lignes).
             C::ToutCadrer | C::CadrerLaSelection | C::Zoomer => return self.sur_la_vue(commande),
             C::Dezoomer | C::ZoomCent | C::VuePrecedente => return self.sur_la_vue(commande),

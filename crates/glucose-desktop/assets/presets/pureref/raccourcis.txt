@@ -13,3 +13,6 @@ Ctrl+Espace     tout-cadrer
 Haut            premier-plan
 Bas             arriere-plan
 Ctrl+P          disposer-en-colonnes
+# Distribuer en ligne (fiche 224) : Ctrl+Alt+Maj+Haut chez PureRef, où Ctrl+Alt se lit Ctrl
+# (AltGr) ; sa colonne, Ctrl+Alt+Maj+Bas, est déjà celle de Glucose.
+Ctrl+Maj+Haut   distribuer.ligne

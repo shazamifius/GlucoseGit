@@ -333,10 +333,17 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
-    /// **Aligne la sélection sur ce bord** (ALIGNER, fiche 223), en un seul geste.
-    pub(crate) fn aligner(&mut self, bord: glucose_core::store::Bord) {
+    /// **Aligne ou distribue la sélection** (ALIGNER et DISTRIBUER, fiches 223 et 224), en un
+    /// seul geste ; la distribution prend l'écart du tiroir Ordonner, que la main y règle.
+    pub(crate) fn aligner_ou_distribuer(&mut self, commande: Commande) {
         let board = self.store.project.active_board_id.clone();
-        if self.store.aligner_la_selection(&board, bord) > 0 {
+        let ecart = self.dock_manager.organize.gap;
+        let bouges = match commande {
+            Commande::Aligner(sens) => self.store.aligner_la_selection(&board, sens.bord()),
+            Commande::Distribuer(r) => self.store.distribuer_la_selection(&board, r, ecart),
+            _ => 0,
+        };
+        if bouges > 0 {
             self.mark_dirty();
         }
     }

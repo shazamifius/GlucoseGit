@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "DISTRIBUER — l'ordre inversé",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))",
+  "apres": "b.0.total_cmp(&a.0).then(a.1.total_cmp(&b.1))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — la ligne sans écart",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "ici.0 += r.width + ecart;",
+  "apres": "ici.0 += r.width;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — la colonne sans écart",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "ici.1 += r.height + ecart;",
+  "apres": "ici.1 += r.height;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — redistribuer refait un geste",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "(a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — la ligne ne part pas du haut",
+  "fichier": "crates/glucose-core/src/store/aligner.rs",
+  "avant": "let mut ici = (gauche, haut);",
+  "apres": "let mut ici = (gauche, gauche);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — l'écart ne vient pas du tiroir",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "let ecart = self.dock_manager.organize.gap;",
+  "apres": "let ecart = 16.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — la loi ne lit pas l'écart du tiroir",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "                self.dock_manager.organize.gap,\n",
+  "apres": "                16.0,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ },
+ {
+  "nom": "DISTRIBUER — Ctrl+Maj+Droite ne distribue pas",
+  "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
+  "avant": "Ctrl+Maj+Droite distribuer.ligne\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "distribuer"
+  ]
+ }
+]
