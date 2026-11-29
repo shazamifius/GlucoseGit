@@ -305,5 +305,8 @@ fn quoi_de_neuf_203_sa_main_voit_ce_que_les_autres_ont_change() {
     assert!(dit.starts_with("Depuis ton dernier geste ("), "{dit}");
     assert!(dit.contains("2 nœuds ici, par proteo"), "{dit}");
     assert!(dit.contains("1 retiré"), "{dit}");
-    assert!(app.vol.cible().is_some(), "la vue part vers ce qui est neuf");
+    assert!(
+        app.vol.cible().is_some(),
+        "la vue part vers ce qui est neuf"
+    );
 }

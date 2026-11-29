@@ -301,7 +301,7 @@ fn ids(app: &GlucoseApp) -> Vec<String> {
 }
 
 /// Trois gestes écrits, la machine ouverte, et les états de chacun.
-fn trois_gestes(nom: &str) -> (GlucoseApp, PathBuf, Vec<Vec<String>>) {
+pub(crate) fn trois_gestes(nom: &str) -> (GlucoseApp, PathBuf, Vec<Vec<String>>) {
     let d = dossier(nom);
     let chemin = d.join("temps.glucose");
     let mut app = application(&d);
@@ -375,11 +375,11 @@ fn test_restaurer_un_etat_passe_est_un_geste_annulable() {
 fn test_un_jalon_se_nomme_et_se_relit() {
     use winit::keyboard::{Key, NamedKey};
     let (mut app, chemin, _) = trois_gestes("jalon");
-    app.agir_dans_le_temps(TempsIntent::CommencerUnJalon);
+    app.agir_dans_le_temps(TempsIntent::CommencerAuPied);
     for c in "Avant la refonte".chars() {
-        assert!(app.frapper_le_nom_du_jalon(&Key::Character(c.to_string().into())));
+        assert!(app.frapper_au_pied(&Key::Character(c.to_string().into())));
     }
-    assert!(app.frapper_le_nom_du_jalon(&Key::Named(NamedKey::Enter)));
+    assert!(app.frapper_au_pied(&Key::Named(NamedKey::Enter)));
     assert!(app.dock_manager.temps.nom.is_none());
     // Deux jalons : le Ctrl+S du début (enregistré), et celui qu'on vient de nommer.
     let jalons = &app.dock_manager.temps.jalons;

@@ -100,12 +100,12 @@ fn tenir_dans(brush: &Brush, texte: &str, corps: f32, largeur: f32) -> String {
     })
 }
 
-/// **Les deux onglets de la liste** — « JALONS », « ÉCRITS DES IA » et leur nombre —, puis ce
+/// **Les deux onglets de la liste** — « JALONS », « ÉCRITS » et leur nombre —, puis ce
 /// que montre le choisi (RETRAIT-1, fiche 153).
 fn liste(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &TempsUi) {
     let theme = brush.theme;
     let (jalons_, ecrits_) = layout.onglets;
-    let des_ecrits = format!("ÉCRITS DES IA · {}", ui.ecrits.len());
+    let des_ecrits = format!("ÉCRITS · {}", ui.ecrits.len());
     for (r, texte, actif) in [
         (jalons_, "JALONS", !ui.liste_des_ecrits),
         (ecrits_, des_ecrits.as_str(), ui.liste_des_ecrits),
@@ -128,7 +128,7 @@ fn liste(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
     }
 }
 
-/// **Les écrits des IA, tous** (RETRAIT-1) : qui, sur quel geste, ce qu'il dit, et « Retirer »
+/// **Les écrits, tous** — ceux des IA et les siens (RETRAIT-1, fiche 204) : qui, sur quel geste, ce qu'il dit, et « Retirer »
 /// — un clic sur la ligne regarde son geste.
 fn ecrits(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &TempsUi) {
     let theme = brush.theme;
@@ -325,8 +325,10 @@ pub(super) fn detail_du_jalon(j: &super::JalonVu, maintenant: i64) -> String {
     format!("{genre} · {quand} · geste {}", j.apres)
 }
 
-/// « + Marquer un jalon », ou le champ où son nom se tape.
+/// « + Marquer un jalon » — ou, sur un geste du passé, « + Noter ce geste » (fiche 204) —, ou le
+/// champ où son nom, sa note, se tape.
 fn pied(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) {
+    let (bouton, aide) = ui.ce_que_dit_le_pied();
     match &ui.nom {
         Some(entree) => {
             brush.field(pixmap, r, entree.text());
@@ -347,13 +349,13 @@ fn pied(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) {
             brush.fill(pixmap, caret, 0.0, brush.theme.text_primary);
             brush.text(
                 pixmap,
-                "Entrée pour poser le jalon, Échap pour renoncer",
+                aide,
                 (r.x, r.y - brush.px(15.0)),
                 9.0,
                 brush.theme.text_muted,
                 Face::Regular,
             );
         }
-        None => brush.button(pixmap, r, "+ Marquer un jalon", 11.5, ButtonLook::default()),
+        None => brush.button(pixmap, r, bouton, 11.5, ButtonLook::default()),
     }
 }

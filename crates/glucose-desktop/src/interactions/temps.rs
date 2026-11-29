@@ -67,7 +67,7 @@ impl GlucoseApp {
                 }
             }
             TempsIntent::RestaurerLeJalon(k) => self.restaurer_le_geste(k),
-            TempsIntent::CommencerUnJalon => {
+            TempsIntent::CommencerAuPied => {
                 self.dock_manager.temps.nom = Some(TextEntry::default());
             }
             TempsIntent::Retirer(i) => self.retirer_l_ecrit(i),
@@ -252,14 +252,15 @@ impl GlucoseApp {
         histoire::retour_au_geste(&mut std::io::BufReader::new(fichier), &ouvert, k).ok()
     }
 
-    /// Une touche pendant qu'un nom de jalon se tape. Rend `true` si elle est consommée.
-    pub fn frapper_le_nom_du_jalon(&mut self, key: &Key) -> bool {
+    /// Une touche pendant que le pied se tape — le nom d'un jalon, ou la note d'un geste (fiche
+    /// 204). Rend `true` si elle est consommée.
+    pub fn frapper_au_pied(&mut self, key: &Key) -> bool {
         let Some(entree) = self.dock_manager.temps.nom.as_mut() else {
             return false;
         };
         match key {
             Key::Named(NamedKey::Escape) => self.dock_manager.temps.nom = None,
-            Key::Named(NamedKey::Enter) => self.poser_le_jalon(),
+            Key::Named(NamedKey::Enter) => self.poser_la_saisie(),
             _ if self.modifiers.control_key() || self.modifiers.alt_key() => {
                 // Un raccourci pendant la frappe : la saisie s'abandonne, la touche descend.
                 self.dock_manager.temps.nom = None;
@@ -275,32 +276,55 @@ impl GlucoseApp {
         true
     }
 
-    /// Pose le jalon nommé, au présent. Un document sans fichier en reçoit un : un jalon
-    /// est un point de l'histoire, et l'histoire vit dans le fichier.
-    fn poser_le_jalon(&mut self) {
+    /// **Pose ce qui s'est tapé au pied** : sur un geste du passé, sa note — le droit qu'une IA
+    /// avait seule (`glucose_noter`, fiche 204) ; au présent, un jalon nommé. Le message le dit.
+    fn poser_la_saisie(&mut self) {
         let Some(entree) = self.dock_manager.temps.nom.take() else {
             return;
         };
-        let nom = entree.into_text().trim().to_string();
-        if nom.is_empty() {
+        let texte = entree.into_text().trim().to_string();
+        if texte.is_empty() {
             return;
         }
+        let message = match self.dock_manager.temps.geste_a_noter() {
+            Some(geste) => self.noter_le_geste(geste, &texte),
+            None => self.poser_le_jalon(&texte),
+        };
+        self.ui.show_toast(message);
+        self.lire_l_histoire();
+    }
+
+    /// **Sa note sur ce geste**, signée de sa main : les IA la relisent dans l'histoire
+    /// (`glucose_histoire`), comme il relit les leurs ; il la retire comme les leurs.
+    fn noter_le_geste(&mut self, geste: usize, texte: &str) -> String {
+        self.consigner();
+        let main = self.store.journal.main.clone();
+        match (self.disque.ecriture.as_mut())
+            .map(|e| e.noter(&main, (Some(geste), texte), now_millis()))
+        {
+            Some(Ok(_)) => "Note posée sur ce geste".to_string(),
+            Some(Err(e)) => format!("La note n'a pas pu se poser : {e}"),
+            None => "La note n'a pas pu se poser : aucun fichier".to_string(),
+        }
+    }
+
+    /// Pose le jalon nommé, au présent. Un document sans fichier en reçoit un : un jalon
+    /// est un point de l'histoire, et l'histoire vit dans le fichier.
+    fn poser_le_jalon(&mut self, nom: &str) -> String {
         self.revenir_au_present();
-        let message = match self.s_assurer_d_un_fichier() {
+        match self.s_assurer_d_un_fichier() {
             Err(e) => format!("Le jalon n'a pas pu se poser : {e}"),
             Ok(()) => match self
                 .disque
                 .ecriture
                 .as_mut()
-                .map(|e| e.jalon(&self.store.project, Genre::Nomme, &nom, now_millis()))
+                .map(|e| e.jalon(&self.store.project, Genre::Nomme, nom, now_millis()))
             {
                 Some(Ok(())) => format!("Jalon « {nom} » posé"),
                 Some(Err(e)) => format!("Le jalon n'a pas pu se poser : {e}"),
                 None => "Le jalon n'a pas pu se poser : aucun fichier".to_string(),
             },
-        };
-        self.ui.show_toast(message);
-        self.lire_l_histoire();
+        }
     }
 
     /// Les touches de la Time Machine quand elle montre le passé : `Échap` revient au présent,

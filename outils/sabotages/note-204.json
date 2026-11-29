@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "204 — le pied ne voit jamais de geste à noter",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "self.regarde.and_then(|k| k.checked_sub(1))",
+  "apres": "self.regarde.and(None)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "note_204"
+  ]
+ },
+ {
+  "nom": "204 — la note vise le geste d'après",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "self.regarde.and_then(|k| k.checked_sub(1))",
+  "apres": "self.regarde",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "note_204"
+  ]
+ },
+ {
+  "nom": "204 — dans le passé, Entrée pose encore un jalon",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "Some(geste) => self.noter_le_geste(geste, &texte),",
+  "apres": "Some(_) => self.poser_le_jalon(&texte),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "note_204"
+  ]
+ },
+ {
+  "nom": "204 — la note garde ses blancs",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "let texte = entree.into_text().trim().to_string();",
+  "apres": "let texte = entree.into_text();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "note_204"
+  ]
+ },
+ {
+  "nom": "204 — le panneau ne relit pas l'histoire après la note",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            None => self.poser_le_jalon(&texte),\n        };\n        self.ui.show_toast(message);\n        self.lire_l_histoire();",
+  "apres": "            None => self.poser_le_jalon(&texte),\n        };\n        self.ui.show_toast(message);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "note_204"
+  ]
+ },
+ {
+  "nom": "204 — le pied dit toujours « Marquer un jalon »",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "            Some(_) => (\n                \"+ Noter ce geste\",",
+  "apres": "            Some(_) => (\n                \"+ Marquer un jalon\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "dock::temps"
+  ]
+ },
+ {
+  "nom": "204 — la barre d'espace n'écrit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
+  "avant": "Key::Named(NamedKey::Space) => self.insert(\" \"),",
+  "apres": "Key::Named(NamedKey::Space) => return false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_entry"
+  ]
+ }
+]

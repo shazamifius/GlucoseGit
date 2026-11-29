@@ -42,6 +42,9 @@ impl TextEntry {
             Key::Named(NamedKey::Home) => self.home(),
             Key::Named(NamedKey::End) => self.end(),
             Key::Character(text) => self.insert(text.as_str()),
+            // winit nomme la barre d'espace au lieu de l'écrire : sans elle, aucun nom de jalon,
+            // d'onglet ou de domaine n'avait d'espace (vu au pilote, fiche 204).
+            Key::Named(NamedKey::Space) => self.insert(" "),
             _ => return false,
         }
         true
@@ -158,6 +161,17 @@ impl TextEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **La barre d'espace écrit une espace** : winit la nomme (`NamedKey::Space`) au lieu de
+    /// l'envoyer en caractère (fiche 204).
+    #[test]
+    fn test_la_barre_d_espace_ecrit() {
+        use winit::keyboard::{Key, NamedKey};
+        let mut entry = TextEntry::new("à");
+        assert!(entry.editer(&Key::Named(NamedKey::Space)));
+        assert!(entry.editer(&Key::Character("revoir".into())));
+        assert_eq!(entry.text(), "à revoir");
+    }
 
     #[test]
     fn test_a_new_entry_places_the_cursor_at_the_end() {

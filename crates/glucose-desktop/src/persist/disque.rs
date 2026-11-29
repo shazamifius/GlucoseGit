@@ -411,6 +411,9 @@ mod histoire_tests;
 #[cfg(test)]
 mod lot_tests;
 #[cfg(test)]
+#[path = "disque/note_204_tests.rs"]
+mod note_204_tests;
+#[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
 #[cfg(test)]
