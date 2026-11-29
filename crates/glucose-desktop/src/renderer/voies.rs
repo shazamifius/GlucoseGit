@@ -70,7 +70,7 @@ pub(super) fn dessiner_sous_les_photos(
             }
             crate::perf::stage("grid");
             let ecran = (p.width() as f32, p.height() as f32);
-            super::zone::remplir(p, &premier_rang(store, pass, ecran));
+            super::zone::remplir(p, &premier_rang((store, kit.theme), pass, ecran));
             crate::perf::stage("zones");
         };
         scene::membranes::draw_membranes((kit, pixmap), (store, saisie), pass, entre)
@@ -95,12 +95,13 @@ pub(super) fn dessiner_sous_les_photos(
 /// — des rectangles unis, que le processeur remplit et que la carte pose juste après le fond
 /// (PRESET-1, STORYBOARD-1). Une seule liste pour les deux voies.
 pub(super) fn premier_rang(
-    store: &Store,
+    (store, theme): (&Store, &crate::theme::Theme),
     pass: ViewPass<'_>,
     ecran: (f32, f32),
 ) -> Vec<super::zone::Rectangle> {
     let mut rang = super::zone::rectangles(store, pass, ecran);
-    rang.extend(super::storyboard::rectangles(store, pass, ecran));
+    let cases = (store, &theme.storyboard);
+    rang.extend(super::storyboard::rectangles(cases, pass, ecran));
     rang
 }
 
@@ -424,7 +425,7 @@ impl Renderer {
         let lueurs = lueurs_a_poser((store, kit), (pass, overlay.designees, edition), ecran);
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
-        let zones = premier_rang(store, pass, ecran);
+        let zones = premier_rang((store, &self.theme), pass, ecran);
         crate::perf::stage("membranes");
         let fleches = super::arrow::fleches_a_poser(
             &self.sens_des_textes,

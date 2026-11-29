@@ -114,6 +114,11 @@ impl GlucoseApp {
                 self.store.retirer_la_case(&board, &id);
             }
             I::Planches => self.exporter_les_planches(),
+            I::Papier(planche) => {
+                if let Some(sb) = courant {
+                    self.store.choisir_la_planche((&board, &sb), planche);
+                }
+            }
             I::Renumeroter => {
                 if let Some(sb) = courant {
                     self.store.renumeroter_les_cases(&board, &sb);

@@ -240,6 +240,51 @@ pub struct Theme {
 
     /// Les couleurs de la Time Machine.
     pub temps: CouleursDuTemps,
+
+    /// Les couleurs des cases du storyboard.
+    pub storyboard: CouleursDuStoryboard,
+}
+
+/// **Les cases du storyboard** (STORYBOARD-1, fiche 64) : le cadre, son bord, la bande de la
+/// description, le badge du numéro, le numéro et la description — celles de Tauri
+/// (`StoryboardLayer.ts`) sur le canevas, et leur négatif sur une planche claire (fiche 205).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CouleursDuStoryboard {
+    pub cadre: Color,
+    pub bord: Color,
+    pub bande: Color,
+    pub badge: Color,
+    pub numero: Color,
+    pub texte: Color,
+}
+
+impl CouleursDuStoryboard {
+    /// Celles de Tauri : un cadre `#1a1a1a` bordé de `#333` à 0,8, une bande `#111`, le numéro
+    /// `#888` dans un badge `#222` à 0,9, la description en `#777`.
+    fn sombres() -> Self {
+        Self {
+            cadre: hex(0x1a1a1a),
+            bord: hexa(0x333333, 204),
+            bande: hex(0x111111),
+            badge: hexa(0x222222, 230),
+            numero: hex(0x888888),
+            texte: hex(0x777777),
+        }
+    }
+
+    /// Sur papier : le cadre d'une case vide reste un gris clair où l'on dessinerait — le
+    /// « clean white space » qu'impriment Boords et Storyboarder —, la bande se fond dans la
+    /// feuille, le numéro et la description à l'encre.
+    fn claires() -> Self {
+        Self {
+            cadre: hex(0xf2f2f2),
+            bord: hexa(0x999999, 204),
+            bande: hex(0xffffff),
+            badge: hexa(0xe6e6e6, 230),
+            numero: hex(0x333333),
+            texte: hex(0x444444),
+        }
+    }
 }
 
 /// **L'ambre du temps** (fiche 06 § 1, fiche 10 § 5.7) : les jalons nommés, le curseur du
@@ -390,6 +435,26 @@ impl Theme {
 
             domain_fallback: hex(0x888888),
             temps: CouleursDuTemps::sombres(),
+            storyboard: CouleursDuStoryboard::sombres(),
+        }
+    }
+
+    /// **Le papier d'une planche claire** (fiche 205) : ce que l'export en planches peint quand
+    /// le storyboard les veut claires. Pas un second thème de l'application — elle n'en a qu'un ;
+    /// seulement l'encre et la feuille de ce qu'une planche porte : son fond, ses cases, les
+    /// textes posés dedans. Les couleurs choisies par l'utilisateur restent les siennes.
+    pub fn papier() -> Self {
+        Self {
+            bg_canvas: hex(0xffffff),
+            card_heading: hex(0x000000),
+            card_subheading: hex(0x111111),
+            card_body: hex(0x1f1f1f),
+            card_paper: hex(0xffffff),
+            card_marker: hex(0x666666),
+            link: hex(0x1d4ed8),
+            code_bg: Color::from_rgba8(0, 0, 0, 20),
+            storyboard: CouleursDuStoryboard::claires(),
+            ..Self::dark()
         }
     }
 }

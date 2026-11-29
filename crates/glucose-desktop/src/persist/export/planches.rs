@@ -17,12 +17,19 @@
 //! ([`super::pdf`]) ; `.png`, une image par planche — `nom-1.png`, `nom-2.png`… quand il y en a
 //! plusieurs. Au téléphone, le PDF part à la feuille de partage : un seul fichier, que Fichiers,
 //! une conversation ou une imprimante prennent.
+//!
+//! # Claires ou sombres
+//!
+//! Le storyboard dit le papier de ses planches (fiche 205), au choix de l'utilisateur, dans le
+//! panneau : claires — sa naissance —, le même dessin peint par [`Theme::papier`] ; sombres, le
+//! canevas tel qu'on le voit.
 
 use super::png::{self, EnCours, Peintre, ECHELLE};
 use crate::app::GlucoseApp;
 use crate::persist::atomic;
+use crate::theme::Theme;
 use glucose_core::store::Store;
-use glucose_core::types::Viewport;
+use glucose_core::types::{Planche, Viewport};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -33,11 +40,14 @@ pub struct Planches {
     vues: Vec<Viewport>,
     pub largeur: u32,
     pub hauteur: u32,
+    /// Le papier que le storyboard veut.
+    pub planche: Planche,
 }
 
 /// **Les planches du storyboard `sb`** du tableau actif — `None` s'il n'existe pas.
 pub fn preparer(store: &Store, sb: &str) -> Option<Planches> {
     let board = store.project.active_board_id.clone();
+    let planche = store.storyboard(&board, sb)?.planche;
     let boites = store.disposition_actuelle(&board, sb)?.planches();
     let (_, _, l, h) = *boites.first()?;
     let cote = |v: f64| (v * ECHELLE).ceil().max(1.0) as u32;
@@ -54,6 +64,7 @@ pub fn preparer(store: &Store, sb: &str) -> Option<Planches> {
         vues,
         largeur: cote(l),
         hauteur: cote(h),
+        planche,
     })
 }
 
@@ -89,6 +100,7 @@ fn ecrire(
         vues,
         largeur,
         hauteur,
+        planche: _,
     } = planches;
     let mut moteur = png::moteur(peintre);
     let bande = (surface / u64::from(largeur)).clamp(1, u64::from(hauteur)) as u32;
@@ -175,7 +187,10 @@ impl GlucoseApp {
         } else {
             format!("{nombre} planches")
         };
-        let peintre = self.peintre_de_l_export();
+        let mut peintre = self.peintre_de_l_export();
+        if planches.planche == Planche::Claire {
+            peintre.theme = Theme::papier();
+        }
         let surface = self.surface_d_une_bande();
         let ici = chemin.clone();
         let travail =

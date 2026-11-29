@@ -230,6 +230,7 @@ fn test_tab_ne_passe_jamais_a_un_champ_absent() {
             storyboard: "storyboard-1".into(),
             champs: Vec::new(),
             duree_ms: 2000,
+            planche: Default::default(),
             case,
         });
         d.tenir_le_champ(Champ::StoryDuree, cadre(), (0.0, 8.0));

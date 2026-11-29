@@ -11,6 +11,7 @@ use super::{StoryboardIntent, WidgetRect};
 use crate::params::{Pointer, ScaledRect};
 use glucose_core::store::storyboard::{Plan, Texte};
 use glucose_core::store::Store;
+use glucose_core::types::Planche;
 
 /// **Ce que le storyboard dit pour la lecture**, recopié du document : ses champs, la durée
 /// d'une case qui n'a pas la sienne, et la case choisie.
@@ -20,6 +21,8 @@ pub struct Lecture {
     pub storyboard: String,
     pub champs: Vec<String>,
     pub duree_ms: u32,
+    /// Le papier de ses planches (fiche 205).
+    pub planche: Planche,
     pub case: Option<Choisie>,
 }
 
@@ -58,6 +61,7 @@ impl Lecture {
             storyboard: storyboard.id.clone(),
             champs: storyboard.champs.clone(),
             duree_ms: storyboard.duree_ms,
+            planche: storyboard.planche,
             case,
         })
     }
@@ -94,6 +98,8 @@ pub struct LectureLayout {
     pub duree: WidgetRect,
     /// « Exporter en planches… » (P2.7, fiche 68).
     pub planches: WidgetRect,
+    /// À sa droite, le sélecteur de leur papier, qui tourne : « Claires », « Sombres » (fiche 205).
+    pub papier: WidgetRect,
     pub case: Option<CaseLayout>,
 }
 
@@ -110,7 +116,9 @@ pub fn poser(frame: ScaledRect, haut: f32, lecture: &Lecture) -> (LectureLayout,
     let moitie = (largeur - 6.0 * s) / 2.0;
     let lire = WidgetRect::new(x, y - 2.0 * s, moitie, 24.0 * s);
     let duree = WidgetRect::new(x + moitie + 6.0 * s, y, moitie, 20.0 * s);
-    let planches = WidgetRect::new(x, y + 28.0 * s, largeur, 24.0 * s);
+    let tiers = (largeur - 6.0 * s) / 3.0;
+    let planches = WidgetRect::new(x, y + 28.0 * s, largeur - tiers - 6.0 * s, 24.0 * s);
+    let papier = WidgetRect::new(x + largeur - tiers, planches.y, tiers, 24.0 * s);
     let mut bas = planches.y + planches.h;
     let case = lecture.case.as_ref().map(|c| {
         let (layout, sous) = poser_la_case(frame, bas + 10.0 * s, lecture, c);
@@ -121,6 +129,7 @@ pub fn poser(frame: ScaledRect, haut: f32, lecture: &Lecture) -> (LectureLayout,
         lire,
         duree,
         planches,
+        papier,
         case,
     };
     (layout, bas)
@@ -189,6 +198,9 @@ pub fn cliquer(
     }
     if hit(layout.planches) {
         return Some(StoryboardIntent::Planches);
+    }
+    if hit(layout.papier) {
+        return Some(StoryboardIntent::Papier(lecture.planche.suivante()));
     }
     let (case, c) = (layout.case.as_ref()?, lecture.case.as_ref()?);
     if case.rendre.is_some_and(hit) {

@@ -10,7 +10,7 @@ use glucose_core::persist;
 use glucose_core::store::journal::Slot;
 use glucose_core::types::{
     Annotation, ArrowPredicate, AssetStore, Board, CurtainEditable, CurtainVisibility,
-    FolderSortMode, Grille, MembraneMode, Plan, Project, StickyOperator, Storyboard,
+    FolderSortMode, Grille, MembraneMode, Plan, Planche, Project, StickyOperator, Storyboard,
     StoryboardPanel, Viewport, STORYBOARD_D_AVANT,
 };
 use persist_fixture::rich_project;
@@ -96,11 +96,23 @@ fn test_un_document_v2_se_lit_encore_sans_grille_de_storyboard() {
 }
 
 /// **La fixture ramenée à ce qu'un schéma d'avant le 6 pouvait dire** (MIROIR-1, fiche 118) :
-/// aucune image retournée.
-fn d_avant_le_miroir(mut p: Project) -> Project {
+/// aucune image retournée — ni rien de ce que les suivants ont appris ([`d_avant_la_planche`]).
+fn d_avant_le_miroir(p: Project) -> Project {
+    let mut p = d_avant_la_planche(p);
     for board in &mut p.boards {
         for img in &mut board.images {
             img.miroir = false;
+        }
+    }
+    p
+}
+
+/// **La fixture ramenée à ce qu'un schéma d'avant le 10 pouvait dire** (fiche 205) : des
+/// planches claires, celles de la naissance.
+fn d_avant_la_planche(mut p: Project) -> Project {
+    for board in &mut p.boards {
+        for s in &mut board.storyboards {
+            s.planche = Planche::Claire;
         }
     }
     p
@@ -368,11 +380,9 @@ fn test_round_trip_of_a_rich_project_is_the_identity() {
     );
     assert_eq!(reloaded.manifest.project_name, project.name);
     assert_eq!(reloaded.manifest.saved_at, SAVED_AT);
-    // Au plus petit schéma qui le dit : aucune de ses vidéos n'a de choix (VIDEO-2).
-    assert_eq!(
-        reloaded.manifest.document_version,
-        persist::SCHEMA_ECRIT_AU_MOINS
-    );
+    // Au plus petit schéma qui le dit : aucune de ses vidéos n'a de choix (VIDEO-2), mais ses
+    // planches sont sombres (fiche 205).
+    assert_eq!(reloaded.manifest.document_version, persist::PLANCHE_DEPUIS);
 }
 
 #[test]

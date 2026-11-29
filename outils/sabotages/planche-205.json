@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "205 — des planches sombres n'exigent pas le schéma 10",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "w.exiger(PLANCHE_DEPUIS);",
+  "apres": "let _ = PLANCHE_DEPUIS;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le papier ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "storyboard.planche = *Planche::TOUS",
+  "apres": "let _ = *Planche::TOUS",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — choisir la planche ne change rien",
+  "fichier": "crates/glucose-core/src/store/storyboard/case.rs",
+  "avant": "|s| s.planche = planche",
+  "apres": "|s| s.planche = s.planche",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — l'export prend le papier à l'envers",
+  "fichier": "crates/glucose-desktop/src/persist/export/planches.rs",
+  "avant": "if planches.planche == Planche::Claire {",
+  "apres": "if planches.planche == Planche::Sombre {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le cadre des cases ignore le thème",
+  "fichier": "crates/glucose-desktop/src/renderer/storyboard.rs",
+  "avant": "poser((x, y, w, h), couleurs.cadre);",
+  "apres": "poser((x, y, w, h), crate::theme::Theme::dark().storyboard.cadre);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le papier garde les cases sombres",
+  "fichier": "crates/glucose-desktop/src/theme.rs",
+  "avant": "storyboard: CouleursDuStoryboard::claires(),",
+  "apres": "storyboard: CouleursDuStoryboard::sombres(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le papier garde le fond noir",
+  "fichier": "crates/glucose-desktop/src/theme.rs",
+  "avant": "bg_canvas: hex(0xffffff),",
+  "apres": "bg_canvas: hex(0x0d0d0d),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le panneau ne dit jamais le papier",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "planche: storyboard.planche,",
+  "apres": "planche: Default::default(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le panneau ne transmet pas le choix",
+  "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
+  "avant": "self.store.choisir_la_planche((&board, &sb), planche);",
+  "apres": "let _ = (planche, sb);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "planche_205"
+  ]
+ },
+ {
+  "nom": "205 — le sélecteur ne tourne pas",
+  "fichier": "crates/glucose-desktop/src/dock/storyboard/lecture.rs",
+  "avant": "StoryboardIntent::Papier(lecture.planche.suivante())",
+  "apres": "StoryboardIntent::Papier(lecture.planche)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_chaque_bouton_de_la_lecture_dit_sa_demande"
+  ]
+ }
+]

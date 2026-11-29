@@ -17,7 +17,7 @@
 use super::super::journal::{Edit, Slot};
 use super::super::Store;
 use super::{Plan, Storyboard};
-use crate::types::StoryboardPanel;
+use crate::types::{Planche, StoryboardPanel};
 
 /// **Un texte d'une case** : sa description — la légende sous son cadre —, ou l'un des champs
 /// du storyboard, par son rang.
@@ -72,6 +72,12 @@ impl Store {
     /// **Règle la durée d'une case qui n'a pas la sienne**, pour tout ce storyboard.
     pub fn regler_la_duree_du_storyboard(&mut self, (board_id, sb): (&str, &str), duree_ms: u32) {
         let edits = self.regler((board_id, sb), |s| s.duree_ms = duree_ms.max(1));
+        self.record_as_one_gesture(edits);
+    }
+
+    /// **Dit le papier des planches** de ce storyboard (fiche 205) : un geste, qu'on défait.
+    pub fn choisir_la_planche(&mut self, (board_id, sb): (&str, &str), planche: Planche) {
+        let edits = self.regler((board_id, sb), |s| s.planche = planche);
         self.record_as_one_gesture(edits);
     }
 

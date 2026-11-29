@@ -1,9 +1,10 @@
 //! **Les cases du storyboard** (STORYBOARD-1, fiche 64), au premier rang du monde, juste
 //! après les zones : sous les membranes et sous les images qu'on y pose.
 //!
-//! Le dessin de Glucose Tauri (`StoryboardLayer.ts`), à la mesure près : un cadre `#1a1a1a`
-//! bordé de `#333` à 0,8, une bande de description de quarante unités en `#111`, le numéro en
-//! gras `#888` dans un badge `#222` à 0,9, la description en `#777`, coupée à la largeur.
+//! Le dessin de Glucose Tauri (`StoryboardLayer.ts`), à la mesure près : un cadre, son bord, une
+//! bande de description de quarante unités, le numéro en gras dans un badge, la description
+//! coupée à la largeur — leurs couleurs dans le thème ([`CouleursDuStoryboard`]), qui en a aussi
+//! le négatif pour une planche claire (fiche 205).
 //!
 //! **Une différence, voulue** : Tauri posait le badge dans le coin du cadre. Une case y était
 //! toujours vide — son image n'était jamais écrite —, et le badge ne cachait rien. Ici, une
@@ -23,19 +24,13 @@ use crate::renderer::scale::{on_pixel_grid, WorldScale};
 use crate::renderer::surface::{Pixels, Surface};
 use crate::renderer::wrap::wrap_paragraph;
 use crate::renderer::PaintKit;
+use crate::theme::CouleursDuStoryboard;
 use crate::typography::{Face, TextStyle};
 use glucose_core::store::storyboard::DESCRIPTION;
 use glucose_core::store::Store;
 use glucose_core::types::StoryboardPanel;
 use tiny_skia::{Color, PixmapMut, Rect};
 
-/// Les couleurs de Tauri, et leurs opacités sur 255.
-const CADRE: u32 = 0x1a1a1a;
-const BORD: (u32, u8) = (0x333333, 204);
-const BANDE: u32 = 0x111111;
-const BADGE: (u32, u8) = (0x222222, 230);
-const NUMERO: u32 = 0x888888;
-const TEXTE: u32 = 0x777777;
 /// Le badge du numéro et la marge, en unités du monde (Tauri : 24 × 18, à 4 du bord).
 const BADGE_TAILLE: (f32, f32) = (24.0, 18.0);
 const MARGE: f32 = 4.0;
@@ -86,7 +81,11 @@ fn visibles<'a>(
 
 /// **Les rectangles des cases visibles**, dans l'ordre où ils se peignent : par case, le cadre,
 /// son bord, la bande, le badge.
-pub(crate) fn rectangles(store: &Store, pass: ViewPass<'_>, ecran: (f32, f32)) -> Vec<Rectangle> {
+pub(crate) fn rectangles(
+    (store, couleurs): (&Store, &CouleursDuStoryboard),
+    pass: ViewPass<'_>,
+    ecran: (f32, f32),
+) -> Vec<Rectangle> {
     let scale = pass.echelle();
     let mut liste = Vec::new();
     let mut poser = |(x, y, w, h): Boite, couleur: Color| {
@@ -96,23 +95,20 @@ pub(crate) fn rectangles(store: &Store, pass: ViewPass<'_>, ecran: (f32, f32)) -
     };
     for (_, (x, y, w, h)) in visibles(store, pass, ecran) {
         let un = |l: f32| scale.world(l);
-        poser((x, y, w, h), rgba(CADRE, 255));
+        poser((x, y, w, h), couleurs.cadre);
         // Le bord, centré sur le cadre comme un trait de Tauri, d'un pixel au moins.
         let e = un(1.0).max(1.0);
-        let bord = rgba(BORD.0, BORD.1);
+        let bord = couleurs.bord;
         poser((x - e / 2.0, y - e / 2.0, w + e, e), bord);
         poser((x - e / 2.0, y + h - e / 2.0, w + e, e), bord);
         poser((x - e / 2.0, y + e / 2.0, e, h - e), bord);
         poser((x + w - e / 2.0, y + e / 2.0, e, h - e), bord);
         poser(
             (x, y + h + e / 2.0, w, un(BANDE_HAUTEUR) - e / 2.0),
-            rgba(BANDE, 255),
+            couleurs.bande,
         );
         let (bw, bh) = (un(BADGE_TAILLE.0), un(BADGE_TAILLE.1));
-        poser(
-            (x + un(MARGE), y + h + un(MARGE), bw, bh),
-            rgba(BADGE.0, BADGE.1),
-        );
+        poser((x + un(MARGE), y + h + un(MARGE), bw, bh), couleurs.badge);
     }
     liste
 }
@@ -130,7 +126,7 @@ pub(super) fn ecrire_les_textes(
         pixmap,
         typographie: kit.typography,
     };
-    textes(&mut pixels, (store, pass), ecran)
+    textes(&mut pixels, (store, &kit.theme.storyboard, pass), ecran)
 }
 
 /// **Les textes des cases, sur n'importe quel peintre** — le canevas, ou le SVG d'un export
@@ -138,13 +134,13 @@ pub(super) fn ecrire_les_textes(
 /// (GRIS-2, fiche 96). Rend vrai si une case en a reçu.
 pub(super) fn textes(
     p: &mut impl Surface,
-    (store, pass): (&Store, ViewPass<'_>),
+    (store, couleurs, pass): (&Store, &CouleursDuStoryboard, ViewPass<'_>),
     ecran: (f32, f32),
 ) -> bool {
     let scale = pass.echelle();
     let cases = visibles(store, pass, ecran);
     for (case, boite) in &cases {
-        ecrire(p, (case, *boite), scale);
+        ecrire(p, (case, *boite), (scale, couleurs));
     }
     !cases.is_empty()
 }
@@ -154,7 +150,7 @@ pub(super) fn textes(
 fn ecrire(
     p: &mut impl Surface,
     (case, (x, y, w, h)): (&StoryboardPanel, Boite),
-    scale: WorldScale,
+    (scale, couleurs): (WorldScale, &CouleursDuStoryboard),
 ) {
     let un = |l: f32| scale.world(l);
     let corps = un(CORPS);
@@ -162,19 +158,19 @@ fn ecrire(
     let (nw, _) = p.typographie().measure_text(&numero, corps, Face::Bold);
     let (bx, by) = (x + un(MARGE), y + h + un(MARGE));
     let (bw, bh) = (un(BADGE_TAILLE.0), un(BADGE_TAILLE.1));
-    let style = |couleur, face| TextStyle {
+    let style = |color, face| TextStyle {
         size: corps,
-        color: rgba(couleur, 255),
+        color,
         face,
     };
     let place = (bx + (bw - nw) / 2.0, by + (bh - corps) / 2.0);
-    p.ecrire(place, &numero, style(NUMERO, Face::Bold));
+    p.ecrire(place, &numero, style(couleurs.numero, Face::Bold));
     let mut gauche = bx + bw + un(MARGE * 1.5);
     // Le plan, par son sigle, avant la légende — là où une planche l'écrit (fiche 67).
     if let Some(plan) = case.plan {
         let sigle = plan.noms().1;
         let haut = by + (bh - corps) / 2.0;
-        p.ecrire((gauche, haut), sigle, style(NUMERO, Face::Bold));
+        p.ecrire((gauche, haut), sigle, style(couleurs.numero, Face::Bold));
         gauche += p.typographie().measure_text(sigle, corps, Face::Bold).0 + un(MARGE * 1.5);
     }
     let largeur = (x + w - un(MARGE) - gauche).max(0.0);
@@ -188,7 +184,11 @@ fn ecrire(
             break;
         }
         let morceau = &case.description[debut..fin];
-        p.ecrire((gauche, ligne), morceau, style(TEXTE, Face::Regular));
+        p.ecrire(
+            (gauche, ligne),
+            morceau,
+            style(couleurs.texte, Face::Regular),
+        );
         ligne += corps * 1.3;
     }
 }

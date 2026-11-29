@@ -446,6 +446,8 @@ pub enum StoryboardIntent {
     Renumeroter,
     /// Exporter le storyboard courant en planches — PDF ou images (P2.7, fiche 68).
     Planches,
+    /// Dire ce papier pour les planches du storyboard courant (fiche 205).
+    Papier(glucose_core::types::Planche),
 }
 
 /// **Le clic dans le panneau** : un réglage change ici, une demande part à l'application.

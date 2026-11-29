@@ -138,11 +138,92 @@ fn test_p2_7_les_planches_en_images_sont_le_canevas() {
         au_milieu.1 > r.1 && au_milieu.1 < r.1 + r.3,
         "l'autre storyboard tombe bien dans la dernière planche"
     );
-    let c = app.renderer.theme.bg_canvas.to_color_u8();
     assert_eq!(
         pixel(&page(derniere), r, au_milieu),
-        [c.red(), c.green(), c.blue()],
-        "le fond, et non l'autre storyboard"
+        rvb(Theme::papier().bg_canvas),
+        "le fond de la feuille, et non l'autre storyboard"
+    );
+}
+
+/// Une couleur du thème, en rouge, vert, bleu.
+fn rvb(c: tiny_skia::Color) -> [u8; 3] {
+    let c = c.to_color_u8();
+    [c.red(), c.green(), c.blue()]
+}
+
+/// **Le papier des planches se choisit dans le panneau** (fiche 205) : claires à la naissance —
+/// la feuille blanche, le cadre d'une case vide en gris clair —, sombres d'un clic sur le
+/// sélecteur — le canevas tel qu'on le voit —, claires de nouveau par `Ctrl+Z`. Les photos ne
+/// changent jamais : la couleur appartient au contenu.
+#[test]
+fn planche_205_le_papier_des_planches_se_choisit_et_se_defait() {
+    use crate::dock::storyboard::StoryboardIntent;
+    let dossier = Dossier::nouveau("planches-papier");
+    let (mut app, sb) = storyboard(&dossier);
+    let board = app.store.project.active_board_id.clone();
+    let d = app.store.disposition_actuelle(&board, &sb).expect("rangé");
+    let premiere = d.planches()[0];
+    let cases: Vec<_> = app.store.cases(&board, &sb).into_iter().cloned().collect();
+    let centre = |k: usize| {
+        let c = &cases[k];
+        (c.x + c.width / 2.0, c.y + c.height / 2.0)
+    };
+    // Dans l'écart entre les deux premières cases : la feuille seule.
+    let entre = (cases[0].x + cases[0].width + 10.0, centre(0).1);
+    let exporter = |app: &mut GlucoseApp, nom: &str| {
+        let chemin = dossier.join(nom);
+        app.exporter_les_planches_vers(chemin.clone());
+        attendre(app);
+        let page = chemin_de_la_planche(&chemin, 0, d.planches().len());
+        let image = image::open(page).expect("une planche").to_rgb8();
+        (
+            pixel(&image, premiere, entre),
+            pixel(&image, premiere, centre(1)),
+            pixel(&image, premiere, centre(0)),
+        )
+    };
+    let papier = Theme::papier();
+    let claires = (
+        rvb(papier.bg_canvas),
+        rvb(papier.storyboard.cadre),
+        [220, 30, 30],
+    );
+    assert_eq!(
+        exporter(&mut app, "claires.png"),
+        claires,
+        "claires à la naissance"
+    );
+    let clair = |c: [u8; 3]| c.iter().all(|&v| v >= 200);
+    assert!(
+        clair(claires.0) && clair(claires.1),
+        "une feuille claire : {claires:?}"
+    );
+    let dit = |app: &GlucoseApp| {
+        let lecture = crate::dock::storyboard::lecture::Lecture::du(&app.store, &sb, None);
+        lecture.expect("le panneau lit le storyboard").planche
+    };
+    assert_eq!(dit(&app).nom(), "Claires", "le sélecteur le dit");
+
+    app.suivre_le_panneau_du_storyboard(StoryboardIntent::Papier(dit(&app).suivante()));
+    assert_eq!(dit(&app).nom(), "Sombres", "le sélecteur a tourné");
+    let ecran = &app.renderer.theme;
+    let sombres = (
+        rvb(ecran.bg_canvas),
+        rvb(ecran.storyboard.cadre),
+        [220, 30, 30],
+    );
+    assert_ne!(sombres.0, claires.0, "les deux papiers diffèrent");
+    assert_eq!(
+        exporter(&mut app, "sombres.png"),
+        sombres,
+        "sombres d'un clic"
+    );
+
+    app.store.undo();
+    assert_eq!(
+        exporter(&mut app, "rendues.png"),
+        claires,
+        "Ctrl+Z rend le papier"
     );
 }
 

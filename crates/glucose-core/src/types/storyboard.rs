@@ -188,6 +188,40 @@ pub struct Storyboard {
     pub duree_ms: u32,
     /// Le nom de chaque champ, dans l'ordre où les cases les montrent.
     pub champs: Vec<String>,
+    /// Le papier de ses planches exportées (fiche 205).
+    pub planche: Planche,
+}
+
+/// **Le papier d'une planche exportée** (fiche 205 ; sa réponse du 15/10, fiche 71 : « claires
+/// ou sombres, au choix de l'utilisateur »). Claire à la naissance : une planche s'imprime ou
+/// s'envoie, et c'est sur blanc que Storyboarder, Boords et Toon Boom la sortent — le fond noir
+/// du canevas y serait une encre lourde. Sombre, elle est le canevas tel qu'on le voit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Planche {
+    #[default]
+    Claire,
+    Sombre,
+}
+
+impl Planche {
+    /// Dans l'ordre du sélecteur qui tourne ; le rang est aussi celui du fichier (PERSIST-4).
+    pub const TOUS: [Planche; 2] = [Planche::Claire, Planche::Sombre];
+
+    /// Son nom au sélecteur, à côté d'« Exporter en planches… » : « Claires », « Sombres ».
+    pub fn nom(self) -> &'static str {
+        match self {
+            Self::Claire => "Claires",
+            Self::Sombre => "Sombres",
+        }
+    }
+
+    /// L'autre papier : le sélecteur tourne entre les deux.
+    pub fn suivante(self) -> Self {
+        match self {
+            Self::Claire => Self::Sombre,
+            Self::Sombre => Self::Claire,
+        }
+    }
 }
 
 /// La durée d'une case qu'on n'a pas réglée, à la naissance d'un storyboard : deux secondes,
@@ -230,6 +264,7 @@ impl Storyboard {
             grille,
             duree_ms: DUREE_DE_NAISSANCE_MS,
             champs: champs_de_naissance(),
+            planche: Planche::default(),
         }
     }
 

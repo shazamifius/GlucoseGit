@@ -165,3 +165,46 @@ fn libre_197_seul_un_texte_libre_fait_monter_au_schema_9() {
     assert_eq!(u16::from_le_bytes([octets[0], octets[1]]), LIBRE_DEPUIS);
     assert_eq!(histoire::lire_geste(&octets).expect("relu"), g);
 }
+
+/// **Des planches sombres** (fiche 205) : elles seules font monter au schéma 10 — un storyboard
+/// aux planches claires, celles de sa naissance, s'écrit encore pour la beta.6 —, et le papier
+/// revient tel quel, du document comme d'un geste.
+#[test]
+fn planche_205_seules_des_planches_sombres_font_monter_au_schema_10() {
+    use crate::store::journal::{Edit, Slot, Transaction};
+    use crate::types::{Grille, Planche, Storyboard, StoryboardPanel};
+    let mut p = Project::new("schéma");
+    // Un storyboard sans case ne se relit pas : il ne montrerait rien (`rattacher`).
+    let case = StoryboardPanel::new("c", "sb", 0, (0.0, 0.0), (320.0, 180.0));
+    p.boards[0].panels.push(case);
+    p.boards[0]
+        .storyboards
+        .push(Storyboard::neuf("sb", Grille::default()));
+    let relu = decode(&encode(&p, &AssetStore::new(), 0)).expect("relu");
+    assert_eq!(relu.manifest.document_version, SCHEMA_ECRIT_AU_MOINS);
+    assert_eq!(
+        relu.project.boards[0].storyboards[0].planche,
+        Planche::Claire
+    );
+    p.boards[0].storyboards[0].planche = Planche::Sombre;
+    let relu = decode(&encode(&p, &AssetStore::new(), 0)).expect("relu");
+    assert_eq!(relu.manifest.document_version, PLANCHE_DEPUIS);
+    assert_eq!(relu.project, p, "le papier relu");
+    let g = histoire::geste::Geste {
+        instant: 1,
+        auteur: 2,
+        transaction: Transaction {
+            edits: vec![Edit::Storyboard {
+                board: "main".into(),
+                slot: Slot::changed(
+                    0,
+                    Storyboard::neuf("sb", Grille::default()),
+                    p.boards[0].storyboards[0].clone(),
+                ),
+            }],
+        },
+    };
+    let octets = histoire::contenu_geste(&g);
+    assert_eq!(u16::from_le_bytes([octets[0], octets[1]]), PLANCHE_DEPUIS);
+    assert_eq!(histoire::lire_geste(&octets).expect("relu"), g);
+}

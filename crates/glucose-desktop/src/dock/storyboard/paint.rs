@@ -94,6 +94,7 @@ fn peindre_la_lecture(
         12.0,
         ButtonLook::default(),
     );
+    draw_selecteur(pixmap, brush, layout.papier, lecture.planche.nom());
     crate::dock::champ::paint::peindre(pixmap, brush, dock, Champ::StoryDuree, layout.duree);
     if let (Some(case), Some(c)) = (&layout.case, &lecture.case) {
         let titre = format!("CASE {}", c.numero);

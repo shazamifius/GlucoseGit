@@ -31,6 +31,7 @@ fn contenu(propre: bool) -> Contenu {
             storyboard: "storyboard-1".into(),
             champs: vec!["Dialogue".into(), "Action".into(), "Notes".into()],
             duree_ms: 2000,
+            planche: Default::default(),
             case: Some(Choisie {
                 id: "case-1".into(),
                 numero: 2,
@@ -61,6 +62,17 @@ fn test_chaque_bouton_de_la_lecture_dit_sa_demande() {
         Some(StoryboardIntent::Lire(Some("case-1".into())))
     );
     assert_eq!(cliquer(l.planches), Some(StoryboardIntent::Planches));
+    // Le sélecteur du papier tourne vers l'autre (fiche 205) ; il ne touche pas le bouton.
+    assert_eq!(
+        cliquer(l.papier),
+        Some(StoryboardIntent::Papier(
+            glucose_core::types::Planche::Sombre
+        ))
+    );
+    assert!(
+        l.planches.x + l.planches.w < l.papier.x,
+        "côte à côte, sans se toucher"
+    );
     let rendre = case.rendre.expect("elle a sa durée : « ↺ »");
     assert_eq!(
         cliquer(rendre),

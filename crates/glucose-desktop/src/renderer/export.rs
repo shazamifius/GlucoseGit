@@ -127,14 +127,15 @@ fn sous_les_photos_en_svg(
     };
     let regions = super::scene::membranes::formes_des_membranes((store, kit.theme), pass, taille);
     super::scene::membranes::champs_en_svg(vecteurs.svg, regions.sol());
-    for r in super::voies::premier_rang(store, pass, ecran) {
+    for r in super::voies::premier_rang((store, kit.theme), pass, ecran) {
         super::surface::Surface::remplir_net(&mut vecteurs, r.rect, r.couleur);
     }
     super::scene::membranes::champs_en_svg(vecteurs.svg, regions.frontieres());
     let quoi = (kit, store, pass);
     super::scene::membranes::ornements_des_membranes_en_svg(quoi, taille, vecteurs.svg);
     super::zone::textes(&mut vecteurs, (store, pass), ecran);
-    super::storyboard::textes(&mut vecteurs, (store, pass), ecran);
+    let cases = (store, &kit.theme.storyboard, pass);
+    super::storyboard::textes(&mut vecteurs, cases, ecran);
     super::folder::dossiers_en_svg(kit, vecteurs.svg, (store, pass), taille);
 }
 

@@ -5,6 +5,7 @@
 use super::super::{Grille, Plan, Storyboard};
 use super::Texte;
 use crate::store::Store;
+use crate::types::Planche;
 
 /// Un storyboard de huit cases, et l'identifiant de chacune dans l'ordre.
 fn storyboard() -> (Store, String, Vec<String>) {
@@ -238,6 +239,21 @@ fn test_ranger_garde_la_duree_et_les_champs() {
             grille: colonnes,
             duree_ms: 900,
             champs: vec!["Dialogue".into(), "Action".into(), "Son".into()],
+            planche: Planche::Claire,
         }
     );
+}
+
+/// **Le papier des planches** (fiche 205) : claires à la naissance, sombres d'un geste, que
+/// `Ctrl+Z` rend.
+#[test]
+fn planche_205_le_papier_se_choisit_et_se_defait() {
+    let (mut store, board, _) = storyboard();
+    let cible = sb(&store, &board);
+    let papier = |s: &Store| s.storyboard(&board, &cible).expect("posé").planche;
+    assert_eq!(papier(&store), Planche::Claire, "claires à la naissance");
+    store.choisir_la_planche((&board, &cible), Planche::Sombre);
+    assert_eq!(papier(&store), Planche::Sombre);
+    store.undo();
+    assert_eq!(papier(&store), Planche::Claire, "Ctrl+Z rend le papier");
 }

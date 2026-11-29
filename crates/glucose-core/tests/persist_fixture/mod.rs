@@ -8,7 +8,7 @@
 use glucose_core::types::{
     Annotation, ArrowPredicate, AssetRef, Board, BoardImage, BoardZone, CanvasFolder,
     CurtainEditable, CurtainNote, CurtainVisibility, Domain, DomainAssignment, FolderMirrorSource,
-    FolderSortMode, Format, Grille, MembraneCurtain, MembraneMode, Plan, Point2D, Preset,
+    FolderSortMode, Format, Grille, MembraneCurtain, MembraneMode, Plan, Planche, Point2D, Preset,
     PresetSlot, Project, Recadrage, StickyOperator, Storyboard, StoryboardPanel, TemporalAnchor,
     TextAnchor, TextSelection, Viewport,
 };
@@ -286,6 +286,7 @@ fn main_board() -> Board {
                 "Son".into(),
                 "Lumière".into(),
             ],
+            planche: Planche::Sombre,
         },
         Storyboard {
             id: "sequence-2".into(),
@@ -297,6 +298,7 @@ fn main_board() -> Board {
             },
             duree_ms: 700,
             champs: vec!["Voix".into()],
+            planche: Planche::Sombre,
         },
     ];
     board.zones = vec![BoardZone::new("slot-hero", -50.0, -50.0, 400.0, 300.0)];

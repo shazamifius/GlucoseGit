@@ -208,7 +208,8 @@ fn gris_2_de_loin_les_cases_d_un_storyboard_ecrivent() {
     };
     store.poser_le_storyboard(&board, grille, (0.0, 0.0));
     let (recu, peint) = textes_de_loin(&store, |p, quoi, ecran| {
-        super::storyboard::textes(p, quoi, ecran)
+        let couleurs = crate::theme::Theme::dark().storyboard;
+        super::storyboard::textes(p, (quoi.0, &couleurs, quoi.1), ecran)
     });
     assert!(
         recu && peint,

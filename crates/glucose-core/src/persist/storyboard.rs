@@ -6,6 +6,9 @@
 //!   storyboard, la durée d'une case qui n'a pas la sienne et le nom de ses champs.
 //! * **Schéma 5** (fiche 68) : un tableau porte plusieurs storyboards, chacun son identifiant,
 //!   et chaque case nomme le sien.
+//! * **Schéma 10** (fiche 205) : un storyboard dit le papier de ses planches — écrit seulement
+//!   là ; des planches sombres l'exigent, des claires (la naissance) s'écrivent encore au
+//!   schéma de la beta.6.
 //!
 //! Ce qu'un schéma plus ancien ne disait pas se lit comme Glucose le voyait alors : une case
 //! sans durée à elle, sans plan, sans texte ; un storyboard aux réglages de naissance
@@ -13,9 +16,11 @@
 //! [`STORYBOARD_D_AVANT`] — le nom qu'un geste de son histoire lui donne aussi.
 
 use super::bytes::{Reader, Writer};
-use super::{ANIMATIQUE_DEPUIS, SEQUENCES_DEPUIS};
+use super::{ANIMATIQUE_DEPUIS, PLANCHE_DEPUIS, SEQUENCES_DEPUIS};
 use crate::error::CoreResult;
-use crate::types::{Format, Grille, Plan, Storyboard, StoryboardPanel, STORYBOARD_D_AVANT};
+use crate::types::{
+    Format, Grille, Plan, Planche, Storyboard, StoryboardPanel, STORYBOARD_D_AVANT,
+};
 
 pub(super) fn write_panel(w: &mut Writer, panel: &StoryboardPanel) {
     let StoryboardPanel {
@@ -79,6 +84,7 @@ pub(super) fn write_storyboard(w: &mut Writer, storyboard: &Storyboard) {
         grille,
         duree_ms,
         champs,
+        planche,
     } = storyboard;
     let Grille {
         format,
@@ -94,6 +100,11 @@ pub(super) fn write_storyboard(w: &mut Writer, storyboard: &Storyboard) {
     w.uvarint(u64::from(*duree_ms));
     w.seq(champs, |w, c| w.text(c));
     w.text(id);
+    if w.schema() >= PLANCHE_DEPUIS {
+        w.u8(rang(&Planche::TOUS, *planche));
+    } else if *planche != Planche::default() {
+        w.exiger(PLANCHE_DEPUIS);
+    }
 }
 
 /// Lit un storyboard écrit au schéma `version` (3 au moins : avant, il n'y en a pas).
@@ -115,6 +126,12 @@ pub(super) fn read_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<St
     }
     if version >= SEQUENCES_DEPUIS {
         storyboard.id = r.text()?;
+    }
+    if version >= PLANCHE_DEPUIS {
+        let rang = r.u8()?;
+        storyboard.planche = *Planche::TOUS
+            .get(usize::from(rang))
+            .ok_or_else(|| super::tags::unknown("papier de planche", rang))?;
     }
     Ok(storyboard)
 }
