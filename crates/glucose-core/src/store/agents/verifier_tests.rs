@@ -140,9 +140,27 @@ fn verifier_une_fleche_qui_sort_de_sa_membrane() {
         .flat_map(|(_, ids)| ids.iter().map(String::as_str))
         .collect();
     assert!(!traverses.contains(&"chez-a"), "{constat:?}");
-    // « passage » ne contient aucun bout, et la flèche le coupe : une membrane se traverse pour
-    // relier deux domaines, ce n'est pas un défaut.
     assert!(constat.traversees.is_empty(), "{constat:?}");
+    // Le tracé dessiné (fiche 229, bulle 26) : il sort tout droit de « chez-a », qui contient sa
+    // source, et longe « passage », qui ne contient aucun de ses bouts, au lieu de le couper.
+    let fleche = (store.active_board().expect("le tableau").annotations.iter())
+        .find(|a| a.id() == "f")
+        .cloned()
+        .expect("la flèche");
+    let regard = super::Regard::de(store.active_board().expect("le tableau"));
+    let morceaux =
+        crate::arrow::morceaux_with(&fleche, &regard as &dyn crate::arrow::Noeuds).expect("tracé");
+    let brisee = crate::arrow::trace::aplatir(&morceaux, 1.0);
+    let boite = |id: &str| store.boite_d_un_noeud(&board, id).expect(id);
+    let coupe = |r: Rect| brisee.windows(2).any(|s| segment_traverse(s[0], s[1], r));
+    assert!(
+        !coupe(boite("passage")),
+        "la flèche coupe « passage » : {brisee:?}"
+    );
+    assert!(
+        coupe(boite("chez-a")),
+        "elle ne sort plus de sa membrane : {brisee:?}"
+    );
 }
 
 /// Liang et Barsky : traverser, passer à côté, longer un bord, finir avant.

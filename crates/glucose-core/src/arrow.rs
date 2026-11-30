@@ -146,6 +146,19 @@ pub fn obstacle(noeud: crate::quadtree::Noeud<'_>) -> Option<Rect> {
     }
 }
 
+/// **Ce qui barre le chemin d'une flèche** (fiche 229, bulle 26 : une longue flèche droite
+/// traversait toute une membrane en diagonale, « juste parce que les deux sont loin ») : un bloc
+/// ([`obstacle`]), et une membrane — qu'une flèche longe plutôt que de la couper. Celle d'où elle
+/// part ou où elle arrive contient l'un de ses bouts : elle ne se contourne pas (`contour.rs`),
+/// et la flèche en sort ou y entre tout droit.
+pub fn barre_le_chemin(noeud: crate::quadtree::Noeud<'_>) -> Option<Rect> {
+    use crate::quadtree::Noeud;
+    match noeud {
+        Noeud::Annotation(a @ Annotation::Membrane { .. }) => a.rect(),
+        n => obstacle(n),
+    }
+}
+
 /// La boîte d'un nœud du tableau, quelle que soit sa nature.
 pub fn node_rect(board: &Board, id: &str) -> Option<Rect> {
     crate::quadtree::noeud_par_id(board, id)?.rect()

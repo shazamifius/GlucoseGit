@@ -106,3 +106,43 @@ fn test_fleche_7_depuis_une_membrane_elle_part_droit_de_son_bord() {
         "du bord gauche : {depart:?}"
     );
 }
+
+/// **Une membrane qui ne contient aucun bout se longe** (fiche 229, bulle 26 : une longue flèche
+/// droite coupait une membrane en diagonale) : de « s » à « t », la flèche passe autour de
+/// « barre » au lieu de la couper — par les vraies pièces du dessin, l'index compris.
+#[test]
+fn test_traverse_229_une_membrane_sur_le_chemin_se_longe() {
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+        b.images.clear();
+        b.folders.clear();
+    }
+    let barre = (500.0, -300.0, 300.0, 700.0);
+    let mut fleche = Annotation::arrow("f", 50.0, 30.0, 1450.0, 30.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut fleche
+    {
+        *source_id = Some("s".into());
+        *target_id = Some("t".into());
+    }
+    for a in [
+        carte("s", (0.0, 0.0), (100.0, 60.0)),
+        carte("t", (1400.0, 0.0), (100.0, 60.0)),
+        Annotation::membrane("barre", barre.0, barre.1, barre.2, barre.3),
+        fleche,
+    ] {
+        app.store.add_annotation(&board, a);
+    }
+    app.une_image_sans_fenetre((1200, 800));
+    let c = chemin(&app);
+    assert!(c.len() > 2, "elle va droit : {c:?}");
+    assert!(
+        !c.windows(2).any(|s| traverse(s[0], s[1], barre)),
+        "elle coupe la membrane : {c:?}"
+    );
+}

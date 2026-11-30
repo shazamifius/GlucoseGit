@@ -11,7 +11,9 @@ use crate::renderer::card::{card_text_layout, text_box, TEXT_ORIGIN};
 use crate::renderer::math::MathRenderer;
 use crate::renderer::richtext::{TextLayout, TextMode};
 use crate::typography::Typography;
-use glucose_core::arrow::{node_rect, node_rect_indexe, obstacle, Itineraire, Noeuds};
+use glucose_core::arrow::{
+    barre_le_chemin, node_rect, node_rect_indexe, obstacle, Itineraire, Noeuds,
+};
 use glucose_core::geometry::Rect;
 use glucose_core::quadtree::{noeud_au_rang, noeud_par_id, Noeud, SpatialHash, SuiviDuGeste};
 use glucose_core::text_anchors::resolve_anchors;
@@ -196,7 +198,7 @@ impl Noeuds for NoeudsDuRendu<'_> {
             let Some(noeud) = noeud_au_rang(self.board, rang) else {
                 continue;
             };
-            if let Some(boite) = obstacle(noeud).filter(dans_la_zone) {
+            if let Some(boite) = barre_le_chemin(noeud).filter(dans_la_zone) {
                 // Ce qu'un itinéraire a lu décide de ce qui l'oublie pendant un geste.
                 if let Some(c) = self.contournement {
                     c.itineraires.noter(rang);

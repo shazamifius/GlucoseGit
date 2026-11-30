@@ -82,8 +82,8 @@
  {
   "nom": "VERIFIER-1 — le tracé ne contourne rien",
   "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
-  "avant": "            obstacles: noeuds.filter_map(arrow::obstacle).collect(),",
-  "apres": "            obstacles: noeuds.filter_map(arrow::obstacle).take(0).collect(),",
+  "avant": "            obstacles: noeuds.filter_map(arrow::barre_le_chemin).collect(),",
+  "apres": "            obstacles: noeuds.filter_map(arrow::barre_le_chemin).take(0).collect(),",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -104,7 +104,7 @@ impl<'a> Regard<'a> {
             .chain(board.folders.iter().map(Noeud::Dossier));
         Self {
             board,
-            obstacles: noeuds.filter_map(arrow::obstacle).collect(),
+            obstacles: noeuds.filter_map(arrow::barre_le_chemin).collect(),
         }
     }
 }
