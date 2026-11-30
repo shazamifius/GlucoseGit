@@ -296,17 +296,25 @@ fn garder_la_maison() {
     );
 }
 
-/// **Relance cette épreuve-ci dans un processus enfant**, ses dossiers redirigés vers un
-/// dossier temporaire, et rend son verdict.
-///
-/// Une maison par appel, pas par processus : deux épreuves du singe tournent en même temps dans
-/// la suite, et chacune effaçait en partant la maison de l'autre — le brouillon de la partie
-/// encore en cours avec (la réglette ne montrait plus le passé, dans la suite entière
-/// seulement).
-fn dans_une_maison_a_part(epreuve: &str, env: &[(&str, String)]) {
+/// **Une maison neuve, une par appel** — pas une par processus : deux épreuves du singe tournent
+/// en même temps dans la suite, et chacune effaçait en partant la maison de l'autre — le
+/// brouillon de la partie encore en cours avec (la réglette ne montrait plus le passé, dans la
+/// suite entière seulement ; fiche 230 § 4).
+fn une_maison_neuve() -> std::path::PathBuf {
     static RANG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let rang = RANG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let maison = std::env::temp_dir().join(format!("glucose-singe-{}-{rang}", std::process::id()));
+    std::env::temp_dir().join(format!("glucose-singe-{}-{rang}", std::process::id()))
+}
+
+#[test]
+fn singe_230_deux_parties_n_ont_pas_la_meme_maison() {
+    assert_ne!(une_maison_neuve(), une_maison_neuve());
+}
+
+/// **Relance cette épreuve-ci dans un processus enfant**, ses dossiers redirigés vers un
+/// dossier temporaire, et rend son verdict.
+fn dans_une_maison_a_part(epreuve: &str, env: &[(&str, String)]) {
+    let maison = une_maison_neuve();
     let _ = std::fs::remove_dir_all(&maison);
     // Le dossier temporaire aussi : les brouillons d'un document neuf y naissent.
     let _ = std::fs::create_dir_all(maison.join("tmp"));
@@ -540,5 +548,20 @@ fn singe_230_la_fin_se_juge_au_present() {
     );
     if let Some(c) = regles_de_fin(&mut app, &depart) {
         panic!("{} : {}", c.regle, c.detail);
+    }
+}
+
+/// La graine 6480 : une IA pose un nœud sous un identifiant de son choix, de la forme de ceux
+/// que Glucose fabrique (« membrane-14 ») ; le compteur l'ignorait, et le nœud suivant de la
+/// main naissait sous le même — deux nœuds pour un identifiant (INVARIANT ID-1).
+#[test]
+fn singe_230_un_identifiant_choisi_par_une_ia_ne_renait_pas() {
+    let mut app = GlucoseApp::new();
+    let pose = r#"{"id":"membrane-1000","titre":"Bulle","x":0,"y":0}"#;
+    let pose = crate::agents::json::Json::lire(pose).unwrap();
+    app.executer_pour_un_agent("glucose_poser_membrane", &pose)
+        .unwrap();
+    for _ in 0..1001 {
+        assert_ne!(app.store.generate_id("membrane"), "membrane-1000");
     }
 }

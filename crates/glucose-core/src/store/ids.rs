@@ -100,6 +100,15 @@ impl Store {
         }
     }
 
+    /// **Un identifiant choisi ailleurs que par le compteur** — par une IA (« membrane-14 ») : le
+    /// compteur passe au-delà de son numéro, et ne le fabriquera jamais (INVARIANT ID-1, tenu
+    /// au moment où l'identifiant entre, pas seulement au chargement ; graine 6480, fiche 230).
+    pub fn retenir_l_id(&mut self, id: &str) {
+        if let Some(n) = numeric_suffix(id) {
+            self.next_id = self.next_id.max(n);
+        }
+    }
+
     /// **Partager sous cette marque** (ID-2) : quelques lettres et chiffres, au moins une lettre — le
     /// dernier morceau d'un identifiant reste son numéro, et ID-1 le relit après un chargement.
     pub fn participer(&mut self, marque: &str) -> bool {

@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "SINGE-230 — une maison par processus",
+  "fichier": "crates/glucose-desktop/src/singe_tests.rs",
+  "avant": "format!(\"glucose-singe-{}-{rang}\", std::process::id())",
+  "apres": "format!(\"glucose-singe-{}-{}\", std::process::id(), rang * 0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_deux_parties"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — l'identifiant d'une IA n'est pas retenu",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "        self.store.retenir_l_id(id);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_un_identifiant"
+  ]
+ },
+ {
+  "nom": "ID-1 — retenir ne fait pas avancer le compteur",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "            self.next_id = self.next_id.max(n);\n        }\n    }\n\n    /// **Partager",
+  "apres": "            let _ = n;\n        }\n    }\n\n    /// **Partager",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_un_identifiant"
+  ]
+ }
+]

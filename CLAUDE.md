@@ -73,7 +73,8 @@ heures et demie (le swap compressé ne tue rien) ; bornée, une commande qui dé
 **Aucune commande de plus de 30 minutes** (sa règle du 19/11 : `timeout 1800`, un réveil armé) ; ce qui
 risque de dépasser se coupe en étapes — un `rustc` tué laisse son crate à moitié écrit.
 La sortie de Cargo passe par un filtre (un crochet, fiche 231) : les échecs en entier, les épreuves
-passées en une ligne de total ; `SORTIE_BRUTE=1` en tête d'une commande pour tout voir.
+passées en une ligne de total ; Cargo se lance donc nu, sans `| tail` (qui couperait le total et le code
+de sortie) ; `SORTIE_BRUTE=1` en tête d'une commande pour tout voir.
 
 ```bash
 cargo fmt --all -- --check

@@ -143,10 +143,14 @@ impl GlucoseApp {
         Rect::new(l, t, r - l, b - t)
     }
 
-    /// Un identifiant donné par l'agent, ou un neuf.
+    /// Un identifiant donné par l'agent — que le compteur retient, pour ne jamais le refaire
+    /// (ID-1) —, ou un neuf.
     fn id_d_agent(&mut self, a: &Args<'_>, prefixe: &str) -> String {
-        a.texte("id")
-            .map_or_else(|| self.store.generate_id(prefixe), str::to_string)
+        let Some(id) = a.texte("id") else {
+            return self.store.generate_id(prefixe);
+        };
+        self.store.retenir_l_id(id);
+        id.to_string()
     }
 
     /// La boîte d'un nœud qui existe déjà — pour qu'une mise à jour sans position le laisse où
