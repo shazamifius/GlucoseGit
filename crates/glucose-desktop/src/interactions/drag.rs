@@ -32,6 +32,32 @@ fn au_pixel_entier((dx, dy): (f64, f64), echelle: f64) -> (f64, f64) {
     )
 }
 
+/// **L'axe d'un glisser contraint** (fiche 228 ; `Maj` tenu, comme Figma, Illustrator et PureRef) :
+/// celui où la main est allée le plus loin depuis l'appui — il peut changer en cours de route.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Axe {
+    Horizontal,
+    Vertical,
+}
+
+impl Axe {
+    pub(crate) fn du((dx, dy): (f64, f64)) -> Self {
+        if dx.abs() >= dy.abs() {
+            Axe::Horizontal
+        } else {
+            Axe::Vertical
+        }
+    }
+
+    /// Le déplacement réduit à cet axe.
+    pub(crate) fn garder(self, (dx, dy): (f64, f64)) -> (f64, f64) {
+        match self {
+            Axe::Horizontal => (dx, 0.0),
+            Axe::Vertical => (0.0, dy),
+        }
+    }
+}
+
 /// **Ce qu'un glisser porte**, de l'appui au lâcher — un seul état, remis à zéro d'un coup.
 #[derive(Debug, Clone, Default)]
 pub struct Glisser {
@@ -93,6 +119,12 @@ impl GlucoseApp {
             vp.scale,
         );
 
+        // `Maj` tenu : sur un seul axe, celui où la main va le plus (fiche 228).
+        let axe = self
+            .modifiers
+            .shift_key()
+            .then(|| Axe::du((raw_dx, raw_dy)));
+        let (raw_dx, raw_dy) = axe.map_or((raw_dx, raw_dy), |a| a.garder((raw_dx, raw_dy)));
         let mut target_dx = raw_dx;
         let mut target_dy = raw_dy;
 
@@ -117,6 +149,10 @@ impl GlucoseApp {
             self.active_guides = SnapGuides::default();
         }
 
+        // L'aimant ne ramène pas sur l'axe qu'on a quitté.
+        if let Some(a) = axe {
+            (target_dx, target_dy) = a.garder((target_dx, target_dy));
+        }
         let step_dx = target_dx - self.glisser.applique.0;
         let step_dy = target_dy - self.glisser.applique.1;
         self.glisser.applique = (target_dx, target_dy);
@@ -243,6 +279,8 @@ impl GlucoseApp {
     }
 }
 
+#[cfg(test)]
+mod axe_tests;
 #[cfg(test)]
 mod ranger_tests;
 #[cfg(test)]

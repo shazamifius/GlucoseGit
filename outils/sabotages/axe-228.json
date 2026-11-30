@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "AXE — Maj ignoré : le glisser suit la main en biais",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "            .shift_key()\n            .then(|| Axe::du((raw_dx, raw_dy)));",
+  "apres": "            .shift_key()\n            .then(|| Axe::du((raw_dx, raw_dy)))\n            .filter(|_| false);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "drag::axe_tests"
+  ]
+ },
+ {
+  "nom": "AXE — l'aimant ramène sur l'axe quitté",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "            (target_dx, target_dy) = a.garder((target_dx, target_dy));",
+  "apres": "            let _ = a;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "drag::axe_tests"
+  ]
+ },
+ {
+  "nom": "AXE — l'axe dominant inversé",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "if dx.abs() >= dy.abs() {",
+  "apres": "if dx.abs() < dy.abs() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "drag::axe_tests"
+  ]
+ },
+ {
+  "nom": "AXE — garder l'horizontale garde la verticale",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "            Axe::Horizontal => (dx, 0.0),",
+  "apres": "            Axe::Horizontal => (dx, dy),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "drag::axe_tests"
+  ]
+ },
+ {
+  "nom": "AXE — Maj toujours tenu : sans Maj, le glisser reste contraint",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "            .shift_key()\n            .then(",
+  "apres": "            .shift_key()\n            .then_some(true)\n            .unwrap_or(true)\n            .then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "drag::axe_tests"
+  ]
+ }
+]
