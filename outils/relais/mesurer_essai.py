@@ -5,8 +5,8 @@ plan ; `essai-modele.json`, `relais.essai_du_modele`).
 
 Par session : son compte, ses heures, les points de la jauge de la semaine qu'elle a dépensés (la somme
 des hausses — une remise à zéro ne compte pas), les commits du code et des docs faits pendant qu'elle
-vivait, et si l'essai était ouvert. **On compare au sein d'un même compte** : les deux abonnements
-n'ont pas la même jauge, un point de l'un ne vaut pas un point de l'autre. Le prix seul ne juge pas :
+vivait, et si l'essai était ouvert. Les deux comptes sont Pro : un point de l'un vaut un point de
+l'autre ; la jauge est au point près, on juge sur la journée. Le prix seul ne juge pas :
 un commit vaut ce qu'il contient — les sabotages qui tombent, les retours en arrière, se lisent à part.
 """
 import json

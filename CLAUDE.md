@@ -42,10 +42,11 @@ contredire (sa parole du 11/11). Les mémoires de Claude ne gardent que des pré
 
 Puis : prendre le premier chantier ouvert du plan — **son ordre vit dans son Glucose, le nœud
 `relais-plan`** (sa demande du 24/11) ; le détail de chaque chantier, dans SUITE § 2 —, **tout remettre en question** — ses paroles
-comprises, avec des arguments —, et **chercher sur internet avant de concevoir**, sources rapportées.
+comprises, avec des arguments —, et **chercher sur internet avant de concevoir**, sources rapportées (les agents `lecteur-web` et
+`fouille`, sur Haiku, lisent le web et le code pour moins cher : fiche 231).
 
 Le code cite le carnet par numéro (« fiche 22 § 5 ») : c'est `docs/carnet/22-…`. Ne jamais renuméroter une
-fiche. **La prochaine porte le numéro 231.**
+fiche. **La prochaine porte le numéro 232.**
 
 ## Avec lui
 
@@ -71,6 +72,8 @@ Le 12/11, un `cargo test --workspace` nu a lancé huit compilations à la fois e
 heures et demie (le swap compressé ne tue rien) ; bornée, une commande qui déborde meurt seule.
 **Aucune commande de plus de 30 minutes** (sa règle du 19/11 : `timeout 1800`, un réveil armé) ; ce qui
 risque de dépasser se coupe en étapes — un `rustc` tué laisse son crate à moitié écrit.
+La sortie de Cargo passe par un filtre (un crochet, fiche 231) : les échecs en entier, les épreuves
+passées en une ligne de total ; `SORTIE_BRUTE=1` en tête d'une commande pour tout voir.
 
 ```bash
 cargo fmt --all -- --check
