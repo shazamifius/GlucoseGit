@@ -804,6 +804,28 @@ class Lancement(unittest.TestCase):
         commande = tmux.call_args.args
         self.assertIn("--no-chrome", commande[commande.index("claude"):])
 
+    def essai(self, plage):
+        tmux = mock.Mock(return_value=subprocess.CompletedProcess([], 0, "", ""))
+        with tempfile.TemporaryDirectory() as dossier, mock.patch.object(r, "ETAT", Path(dossier)), \
+                mock.patch.object(r, "session_tmux", lambda: None), mock.patch.object(r, "tmux", tmux), \
+                mock.patch.object(r, "claude_binaire", lambda: "claude"), \
+                mock.patch.object(r, "journal", mock.Mock()):
+            maintenant = time.time()
+            (Path(dossier) / "essai-modele.json").write_text(json.dumps(
+                {"modele": "sonnet[1m]", "conseiller": "opus", "de": maintenant + plage[0],
+                 "a": maintenant + plage[1]}))
+            self.assertTrue(r.lancer("b"))
+        commande = tmux.call_args.args
+        return commande[commande.index("claude"):]
+
+    def test_l_essai_du_conseiller_dans_sa_plage_seulement(self):
+        """Sonnet et son conseiller Opus le temps de l'essai, puis le modèle de ses réglages."""
+        dedans = self.essai((-60, 3600))
+        self.assertEqual(list(dedans[1:5]), ["--model", "sonnet[1m]", "--advisor", "opus"])
+        for hors in ((60, 3600), (-3600, -60)):
+            self.assertNotIn("--model", self.essai(hors))
+            self.assertNotIn("--advisor", self.essai(hors))
+
 
 class Travail(unittest.TestCase):
     """Ce que GitHub n'a pas encore, dans un vrai dépôt Git jetable (son « GitHub » : un dépôt nu)."""

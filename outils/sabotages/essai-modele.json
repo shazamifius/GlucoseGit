@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "ESSAI — la plage ignorée",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if not e.get(\"de\", 0) <= maintenant < e.get(\"a\", 0):\n        return []",
+  "apres": "    if not e:\n        return []",
+  "cmd": ["bash", "-c", "cd outils/relais && python3 -m unittest test_relais"]
+ },
+ {
+  "nom": "ESSAI — le lanceur ne lit pas l'essai",
+  "fichier": "outils/relais/relais.py",
+  "avant": "binaire, *essai, \"--ide\"",
+  "apres": "binaire, \"--ide\"",
+  "cmd": ["bash", "-c", "cd outils/relais && python3 -m unittest test_relais"]
+ }
+]

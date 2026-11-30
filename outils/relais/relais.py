@@ -534,13 +534,14 @@ def lancer(compte, paroles=(), texte=None, designes=(), depuis=None):
     maintenant = time.time()
     garde = bool(gardee(compte, maintenant)) or plein(compte, maintenant)[0]
     orpheline = lire_json(ETAT / "session.json", {}).get("laissee") in FERMEES_SANS_PASSATION
+    essai = essai_du_modele(maintenant)
     # --ide : branché sur le VS Code de ce compte. --no-chrome : sans lui, un compte qui n'a jamais
     # répondu à « Claude in Chrome » se fige au démarrage sur cette question (le 23/11, 1 h 48). Le
     # bypass, jamais le mode auto (sa réponse du 23/11 : « il faut que Claude ne soit JAMAIS bloqué ») :
     # le mode auto s'est figé deux fois sur une permission ; ses réglages ont déjà
     # skipDangerousModePermissionPrompt, sinon Claude Code poserait sa question au démarrage (fiche 134).
     fait = tmux("new-session", "-d", "-s", nom_tmux(compte), "-x", "200", "-y", "50", "-c", str(DEPOT),
-                "env", *reglages, binaire, "--ide", "--no-chrome", "--permission-mode", "bypassPermissions",
+                "env", *reglages, binaire, *essai, "--ide", "--no-chrome", "--permission-mode", "bypassPermissions",
                 "--allow-dangerously-skip-permissions", "--disallowedTools", ",".join(SANS_OUTILS),
                 "--remote-control", f"relais-{compte}",
                 "--append-system-prompt", REGLES, depart(compte, paroles, texte, designes, garde, orpheline, depuis))
@@ -550,8 +551,21 @@ def lancer(compte, paroles=(), texte=None, designes=(), depuis=None):
     ecrire_json(ETAT / "session.json", {"compte": compte, "depuis": time.time(), **({"notes": True} if garde else {})})
     notes = f", avec {len(paroles)} nœud(s) qu'il a écrits" if paroles else ""
     notes += ", au-delà de son seuil, pour ses notes seulement" if garde else ""
+    notes += f", essai {' '.join(essai)}" if essai else ""
     journal(f"session lancée sur le compte {compte}{notes} ({binaire})")
     return True
+
+
+def essai_du_modele(maintenant):
+    """**L'essai du conseiller** (point −1 e du plan ; son « essai ok » du 30/11, `relais-rep-advisor-2`) :
+    entre `de` et `a`, les sessions du relais travaillent avec un autre modèle et un conseiller —
+    Sonnet, et Opus appelé aux moments qui comptent. Tenu dans `essai-modele.json`, jamais dans
+    ses réglages : ses sessions à lui gardent leur modèle. Hors de la plage, rien ne change."""
+    e = lire_json(ETAT / "essai-modele.json", {})
+    if not e.get("de", 0) <= maintenant < e.get("a", 0):
+        return []
+    return [*(["--model", e["modele"]] if e.get("modele") else []),
+            *(["--advisor", e["conseiller"]] if e.get("conseiller") else [])]
 
 
 def taper(texte):
