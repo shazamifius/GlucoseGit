@@ -13,14 +13,16 @@
 //!   joue donc que dans un processus enfant dont les dossiers (`HOME`, `XDG_*`) sont
 //!   redirigés vers un dossier temporaire ; lancé ailleurs, il refuse de jouer.
 
+mod coherence_tests;
 mod gestes_tests;
+mod membranes_tests;
 mod reduire_tests;
 
 use crate::app::GlucoseApp;
+use coherence_tests::incoherence;
 use gestes_tests::Geste;
 use glucose_core::hasard::Hasard;
-use glucose_core::types::{Annotation, Board, Project};
-use std::collections::HashSet;
+use glucose_core::types::{Board, Project};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// **Une règle cassée** : où (le rang du geste ; la fin de la partie si aucun), laquelle, ce
@@ -40,15 +42,19 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
     let mut gestes = Vec::with_capacity(nombre);
     for _ in 0..nombre {
         let g = Geste::tirer(&mut h, &app);
-        if catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))).is_err() {
-            gestes.push(g);
+        // Le tirage s'arrête où une règle casse : un plantage, ou un document incohérent — que
+        // le geste suivant pourrait faire déborder sans retour (graine 328 : un cycle de
+        // membranes, puis la pile).
+        let tombe = catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))).is_err();
+        gestes.push(g);
+        if tombe || incoherence(&app.store.project).is_some() {
             break;
         }
-        gestes.push(g);
     }
     let noeuds = app.store.project.nombre_d_annotations();
-    let annulables = app.store.undo_depth();
-    println!("graine {graine} : {noeuds} nœuds, {annulables} gestes annulables");
+    let (annulables, b) = (app.store.undo_depth(), &app.store.project.boards);
+    let images: usize = b.iter().map(|b| b.images.len()).sum();
+    println!("graine {graine} : {noeuds} nœuds, {images} images, {annulables} gestes annulables");
     gestes
 }
 
@@ -117,40 +123,6 @@ fn contenu(p: &Project) -> Contenu {
         })
         .collect();
     (tableaux, p.domains.clone())
-}
-
-/// **Le document est-il cohérent ?** Aucun identifiant deux fois dans un tableau ; chaque bout
-/// de flèche nommé est un nœud de ce tableau.
-fn incoherence(p: &Project) -> Option<String> {
-    for b in &p.boards {
-        let mut vus = HashSet::new();
-        let ids = b
-            .annotations
-            .iter()
-            .map(Annotation::id)
-            .chain(b.images.iter().map(|i| i.id.as_str()))
-            .chain(b.folders.iter().map(|f| f.id.as_str()));
-        for id in ids {
-            if !vus.insert(id) {
-                return Some(format!("« {id} » deux fois dans le tableau {}", b.id));
-            }
-        }
-        for a in &b.annotations {
-            if let Annotation::Arrow {
-                source_id,
-                target_id,
-                ..
-            } = a
-            {
-                for bout in [source_id, target_id].into_iter().flatten() {
-                    if !vus.contains(bout.as_str()) {
-                        return Some(format!("la flèche {} vise « {bout} », absent", a.id()));
-                    }
-                }
-            }
-        }
-    }
-    None
 }
 
 /// **Les règles de la fin** : enregistrer puis relire, tout défaire, tout refaire.

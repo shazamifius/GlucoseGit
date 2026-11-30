@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "MEMBRANE-CYCLE — les décisions ne s'inscrivent pas l'une après l'autre",
+  "fichier": "crates/glucose-core/src/membrane_space.rs",
+  "avant": "            Some(m) => parents.insert(id.to_string(), m.clone()),\n            None => parents.remove(id),",
+  "apres": "            Some(m) => Some(m.clone()),\n            None => None::<String>,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_deux_membranes"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — la règle ne voit pas un cycle de membranes",
+  "fichier": "crates/glucose-desktop/src/singe_tests/coherence_tests.rs",
+  "avant": "fn cycle_de_membranes(b: &Board) -> Option<String> {\n",
+  "apres": "fn cycle_de_membranes(b: &Board) -> Option<String> {\n    if !b.id.is_empty() {\n        return None;\n    }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_un_cycle"
+  ]
+ }
+]

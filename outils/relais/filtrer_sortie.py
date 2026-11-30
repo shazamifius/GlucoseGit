@@ -21,7 +21,7 @@ from pathlib import Path
 
 DEPOT = Path(__file__).resolve().parents[2]
 FILTRE = Path(__file__).resolve()
-CARGO = re.compile(r"\bcargo\s+(?:\+\S+\s+)?(test|clippy|build|check|run)\b|\bsaboter\.py\b")
+CARGO = re.compile(r"\bcargo\s+(?:\+\S+\s+)?(test|clippy|build|check|run)\b|\bpython3?\s+(?:-\S+\s+)*\S*saboter\.py\b")
 
 BRUIT = [re.compile(m) for m in (
     r"^evaluation warning: ",                     # Nix, à chaque nix develop

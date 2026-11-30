@@ -26,6 +26,9 @@ pub(super) enum Geste {
     Outil(&'static str, String),
     /// Une image peinte, sans fenêtre : le dessin passe aussi.
     Peindre,
+    /// Une image de cette taille, écrite dans la maison puis déposée comme d'un gestionnaire
+    /// de fichiers (la porte de winit, `drop_files`) — le singe n'avait aucune image.
+    Deposer(u32, u32),
 }
 
 /// Les touches nommées que la main peut presser.
@@ -62,7 +65,8 @@ impl Geste {
             50..=52 => Geste::Molette((h.reel() as f32 - 0.5) * 6.0),
             53..=59 => Geste::Tenir(modificateurs(h)),
             60..=84 => Geste::Touche(touche(h)),
-            85..=96 => outil(h, app),
+            85..=94 => outil(h, app),
+            95..=96 => Geste::Deposer(1 + h.sous(400) as u32, 1 + h.sous(400) as u32),
             _ => Geste::Peindre,
         }
     }
@@ -73,7 +77,12 @@ impl Geste {
         let boites: Vec<_> = app
             .store
             .active_board()
-            .map(|b| b.annotations.iter().filter_map(|a| a.rect()).collect())
+            .map(|b| {
+                let images = b.images.iter().map(|i| i.rect());
+                let dossiers = b.folders.iter().map(|f| f.rect());
+                let notes = b.annotations.iter().filter_map(|a| a.rect());
+                notes.chain(images).chain(dossiers).collect()
+            })
             .unwrap_or_default();
         let Some(r) = h.choisir(&boites).filter(|_| h.sous(3) > 0) else {
             let (l, t) = ECRAN;
@@ -103,6 +112,15 @@ impl Geste {
                 let args = Json::lire(args).expect("le singe écrit du JSON");
                 // Un refus de l'outil est une réponse, pas une chute.
                 let _ = app.executer_pour_un_agent(nom, &args);
+            }
+            Geste::Deposer(l, t) => {
+                static RANG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+                let rang = RANG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let chemin = std::env::temp_dir().join(format!("singe-{l}x{t}-{rang}.png"));
+                image::RgbaImage::from_pixel(*l, *t, image::Rgba([200, 80, 40, 255]))
+                    .save(&chemin)
+                    .expect("l'image du singe s'écrit");
+                app.drop_files(&[chemin]);
             }
             Geste::Peindre => {
                 app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
@@ -168,10 +186,14 @@ const IDS: [&str; 8] = ["s0", "s1", "s2", "s3", "m0", "m1", "f0", "f1"];
 /// **Un outil des IA**, sur ses propres identifiants et sur ceux du tableau.
 fn outil(h: &mut Hasard, app: &GlucoseApp) -> Geste {
     let mut ids: Vec<String> = IDS.iter().map(|s| s.to_string()).collect();
+    let mut dossiers = vec!["d0".to_string()];
     if let Some(b) = app.store.active_board() {
         ids.extend(b.annotations.iter().map(|a| a.id().to_string()));
+        ids.extend(b.images.iter().map(|i| i.id.clone()));
+        dossiers.extend(b.folders.iter().map(|f| f.id.clone()));
     }
     let id = h.choisir(&ids).cloned().unwrap_or_default();
+    let dossier = h.choisir(&dossiers).cloned().unwrap_or_default();
     let autre = h.choisir(&ids).cloned().unwrap_or_default();
     let (x, y) = ((h.reel() - 0.5) * 2000.0, (h.reel() - 0.5) * 2000.0);
     let texte = [
@@ -182,6 +204,9 @@ fn outil(h: &mut Hasard, app: &GlucoseApp) -> Geste {
         "\u{1F4CC} Une note",
     ][h.sous(5)];
     let membrane = ["m0", "m1", "aucune"][h.sous(3)];
+    if h.sous(2) == 0 {
+        return outil_de_plus(h, &id, &autre, &dossier, membrane);
+    }
     match h.sous(7) {
         0 => Geste::Outil(
             "glucose_poser_texte",
@@ -216,6 +241,48 @@ fn outil(h: &mut Hasard, app: &GlucoseApp) -> Geste {
             format!(r#"{{"id":"{id}","texte":{}}}"#, json(texte)),
         ),
     }
+}
+
+/// **Les autres outils des IA** (fiche 230 : le singe n'en jouait que six) — grouper, disposer,
+/// ranger dans un dossier, renommer, les domaines, dater, ouvrir un onglet, noter un geste.
+fn outil_de_plus(h: &mut Hasard, id: &str, autre: &str, dossier: &str, membrane: &str) -> Geste {
+    let date = ["1789", "1914-1918", "Renaissance", ""][h.sous(4)];
+    let (nom, args) = match h.sous(9) {
+        0 => (
+            "glucose_grouper",
+            format!(r#"{{"ids":["{id}","{autre}"],"titre":"Groupe"}}"#),
+        ),
+        1 => ("glucose_disposer", format!(r#"{{"dans":"{membrane}"}}"#)),
+        2 => (
+            "glucose_ranger",
+            format!(r#"{{"ids":["{id}"],"dossier":"{dossier}"}}"#),
+        ),
+        3 => (
+            "glucose_renommer",
+            format!(r#"{{"id":"{dossier}","nom":"Rangé"}}"#),
+        ),
+        4 => (
+            "glucose_poser_domaine",
+            format!(r#"{{"nouveau":"eau","ids":["{id}"]}}"#),
+        ),
+        5 => (
+            "glucose_poser_domaine",
+            format!(r#"{{"domaine":"eau","ids":["{id}"],"poids":0.5}}"#),
+        ),
+        6 => (
+            "glucose_dater",
+            format!(r#"{{"ids":["{id}"],"date":"{date}"}}"#),
+        ),
+        7 => (
+            "glucose_ouvrir_tableau",
+            format!(r#"{{"nom":"{}"}}"#, ["Main", "Autre"][h.sous(2)]),
+        ),
+        _ => (
+            "glucose_noter",
+            r#"{"texte":"Une note du singe"}"#.to_string(),
+        ),
+    };
+    Geste::Outil(nom, args)
 }
 
 /// Une chaîne en JSON.

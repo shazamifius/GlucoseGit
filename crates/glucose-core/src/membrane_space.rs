@@ -259,55 +259,33 @@ pub fn reconcile_membership(
     if moved_ids.is_empty() {
         return Vec::new();
     }
-    let parents = parent_map(items);
+    // Une décision à la fois, chacune inscrite avant la suivante (graine 328 du singe) : deux
+    // membranes déplacées de même boîte entraient chacune dans l'autre, un cycle.
+    let mut parents = parent_map(items);
     let by_id: HashMap<&str, &SpaceItem> = items.iter().map(|i| (i.id.as_str(), i)).collect();
     let membranes: Vec<&SpaceItem> = items
         .iter()
         .filter(|i| i.kind == SpaceItemKind::Membrane)
         .collect();
     let mut out = Vec::new();
-
-    let descends_from = |candidate: &str, root_id: &str| -> bool {
-        let mut seen = HashSet::new();
-        let mut cur = Some(candidate);
-        while let Some(c) = cur {
-            if seen.contains(c) {
-                break;
-            }
-            if c == root_id {
-                return true;
-            }
-            seen.insert(c);
-            cur = parents.get(c).map(|s| s.as_str());
-        }
-        false
-    };
-
-    let unique_moved: HashSet<&str> = moved_ids.iter().map(|s| s.as_str()).collect();
-
-    for &id in &unique_moved {
-        let item = match by_id.get(id) {
-            Some(i) => i,
-            None => continue,
+    let mut vus = HashSet::new();
+    for id in moved_ids
+        .iter()
+        .map(String::as_str)
+        .filter(|id| vus.insert(*id))
+    {
+        let (Some(item), Some(r)) = (by_id.get(id), resolved.get(id)) else {
+            continue;
         };
-        let r = match resolved.get(id) {
-            Some(r) => r,
-            None => continue,
-        };
-
-        let cx = r.x + r.width / 2.0;
-        let cy = r.y + r.height / 2.0;
-
+        let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
         let mut best: Option<&SpaceItem> = None;
         let mut best_area = f64::INFINITY;
-
         for &m in &membranes {
-            if m.id == id || descends_from(&m.id, id) {
+            if m.id == id || descend_de(&parents, &m.id, id) {
                 continue;
             }
-            let rm = match resolved.get(&m.id) {
-                Some(rm) => rm,
-                None => continue,
+            let Some(rm) = resolved.get(&m.id) else {
+                continue;
             };
             if cx < rm.x || cx > rm.x + rm.width || cy < rm.y || cy > rm.y + rm.height {
                 continue;
@@ -318,18 +296,31 @@ pub fn reconcile_membership(
                 best_area = area;
             }
         }
-
         let next = best.map(|m| m.id.clone());
-        let current = item.membrane_id.clone();
-        if next != current {
+        match &next {
+            Some(m) => parents.insert(id.to_string(), m.clone()),
+            None => parents.remove(id),
+        };
+        if next != item.membrane_id {
             out.push(MembershipChange {
                 id: id.to_string(),
                 membrane_id: next,
             });
         }
     }
-
     out
+}
+
+/// `candidat` est-il `racine`, ou sous elle, d'après ces parents ?
+fn descend_de(parents: &HashMap<String, String>, candidat: &str, racine: &str) -> bool {
+    let (mut vus, mut ici) = (HashSet::new(), Some(candidat));
+    while let Some(c) = ici.filter(|c| vus.insert(*c)) {
+        if c == racine {
+            return true;
+        }
+        ici = parents.get(c).map(String::as_str);
+    }
+    false
 }
 
 pub fn can_switch_mode(from: MembraneMode, to: MembraneMode) -> bool {
