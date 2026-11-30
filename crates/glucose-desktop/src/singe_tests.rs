@@ -142,6 +142,15 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
     // Et revient au présent : le passé que montre la Time Machine n'est pas le document
     // (graine 6221).
     app.revenir_au_present();
+    // Si la main n'a rien fait de défaisable (un Ctrl+N dont le relâchement vient de créer le
+    // document neuf, graine 4845), l'histoire commence ici : le départ est ce document-ci.
+    let reancre;
+    let depart = if l_histoire_commence(app) {
+        reancre = contenu(&app.store.project);
+        &reancre
+    } else {
+        depart
+    };
     let arrivee = contenu(&app.store.project);
     let relu = match decode_document(&encode_document(&app.store.project)) {
         Ok(p) => difference(&arrivee, &contenu(&p)),
