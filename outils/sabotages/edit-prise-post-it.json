@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "EDIT-PRISE — le post-it qu'on écrit n'a pas de boîte : sa poignée vole l'appui",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "                .filter(|a| matches!(a, Annotation::Sticky { .. }))\n",
+  "apres": "                .filter(|_| false)\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "edit_prise"]
+ },
+ {
+  "nom": "EDIT-PRISE — n'importe quel nœud écrit prend sa boîte du document (une membrane entière)",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "                .filter(|a| matches!(a, Annotation::Sticky { .. }))\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "edit_prise"]
+ }
+]

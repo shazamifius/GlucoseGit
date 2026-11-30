@@ -32,8 +32,8 @@
  {
   "nom": "EDIT-PRISE — toute la scène est au texte qu'on écrit (ses poignées ne se prennent plus du dehors)",
   "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
-  "avant": "            && boite.contains_point(glucose_core::geometry::Point::new(wx, wy))\n",
-  "apres": "            && (boite.contains_point(glucose_core::geometry::Point::new(wx, wy)) || true)\n",
+  "avant": "            .is_some_and(|b| b.contains_point(glucose_core::geometry::Point::new(wx, wy)))\n",
+  "apres": "            .is_some()\n",
   "cmd": [
    "cargo",
    "test",
@@ -47,8 +47,8 @@
  {
   "nom": "EDIT-PRISE — la boîte vivante vaut pour n'importe quel texte qu'on écrit (celle d'un texte quitté prête l'appui au suivant)",
   "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
-  "avant": "            .is_some_and(|s| &s.ann_id == id)\n",
-  "apres": "            .is_some_and(|s| !s.ann_id.is_empty() || id.is_empty())\n",
+  "avant": "            Some((id, boite)) if *id == s.ann_id => Some(*boite),\n",
+  "apres": "            Some((_, boite)) => Some(*boite),\n",
   "cmd": [
    "cargo",
    "test",

@@ -445,10 +445,7 @@ impl crate::app::GlucoseApp {
     /// « Avant apres\n »). Un texte, un post-it, une flèche vont toujours à la ligne.
     fn au_titre_entree_valide(&self, command: Command) -> Command {
         let titre = (self.editing_session.as_ref())
-            .and_then(|s| {
-                let board = self.store.active_board()?;
-                board.annotations.iter().find(|a| a.id() == s.ann_id)
-            })
+            .and_then(|s| self.store.active_board()?.annotation(&s.ann_id))
             .is_some_and(|a| matches!(a, Annotation::Membrane { .. }));
         match command {
             Command::Insert(t) if titre && t == "\n" => Command::Commit,

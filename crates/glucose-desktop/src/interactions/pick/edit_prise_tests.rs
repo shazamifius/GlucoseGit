@@ -202,3 +202,48 @@ fn test_edit_prise_la_boite_d_un_texte_quitte_ne_prete_pas_l_appui() {
         .selected_annotation_ids
         .contains(&"carte".to_string()));
 }
+
+/// **Le post-it aussi** (vu au pilote le 30/11, bulle 29) : le rendu ne pose la boîte vivante que
+/// d'un texte ; dans un post-it qu'on écrit, l'appui sur sa première lettre — dans la prise de la
+/// poignée de son bord gauche — le rétrécissait. Il est au post-it ; du dehors, la poignée reste.
+#[test]
+fn test_edit_prise_dans_un_post_it_la_poignee_ne_vole_pas_l_appui() {
+    let mut app = qui_ecrit(None);
+    let board = app.store.project.active_board_id.clone();
+    let note = Annotation::sticky("note", 400.0, 600.0, "Un post-it a choisir");
+    let boite = note.rect().expect("sa boîte");
+    app.store.add_annotation(&board, note);
+    app.start_text_edit("note".to_string(), "Un post-it a choisir".to_string());
+    app.store.select_annotation("note".to_string(), false);
+    app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
+    let premiere_lettre = (boite.left + 4.0, boite.top + boite.height / 2.0);
+    let prise = app.pick_candidate_at(premiere_lettre.0, premiere_lettre.1);
+    assert!(
+        prise.is_some_and(|c| c.kind == PickKind::Handle),
+        "la poignée ne prenait pas ce point : l'épreuve ne distinguerait rien"
+    );
+    appuyer(&mut app, premiere_lettre);
+    let saisie = app.editing_session.as_ref().map(|s| s.ann_id.as_str());
+    assert_eq!(saisie, Some("note"), "l'appui a validé la saisie");
+    assert!(app.resize_session.is_none(), "l'appui rétrécit le post-it");
+    assert!(
+        app.text_drag.is_some(),
+        "aucun glisser de sélection ne commence"
+    );
+}
+
+/// **Le titre d'une membrane, lui, n'est pas toute la membrane** : en l'écrivant, un appui au
+/// milieu de son corps valide le titre — il n'y pose pas le curseur.
+#[test]
+fn test_edit_prise_le_corps_d_une_membrane_n_est_pas_son_titre() {
+    let mut app = qui_ecrit(None);
+    let board = app.store.project.active_board_id.clone();
+    let m = Annotation::membrane("m", 400.0, 700.0, 600.0, 400.0);
+    app.store.add_annotation(&board, m);
+    app.store.ecrire_le_texte(&board, "m", "Titre");
+    app.start_text_edit("m".to_string(), "Titre".to_string());
+    app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
+    appuyer(&mut app, (700.0, 900.0));
+    let saisie = app.editing_session.as_ref().map(|s| s.ann_id.as_str());
+    assert_ne!(saisie, Some("m"), "l'appui dans le corps est allé au titre");
+}

@@ -205,13 +205,22 @@ impl GlucoseApp {
     /// saisie et emportait la flèche. Dans la boîte que le texte montre, rien ne passe devant lui ;
     /// ses poignées se prennent par leur moitié du dehors (tldraw les cache pendant l'écriture).
     pub(crate) fn dans_le_texte_ecrit(&self, (wx, wy): (f64, f64)) -> bool {
-        let Some((id, boite)) = &self.renderer.boite_vivante else {
-            return false;
-        };
-        self.editing_session
-            .as_ref()
-            .is_some_and(|s| &s.ann_id == id)
-            && boite.contains_point(glucose_core::geometry::Point::new(wx, wy))
+        self.boite_du_texte_ecrit()
+            .is_some_and(|b| b.contains_point(glucose_core::geometry::Point::new(wx, wy)))
+    }
+
+    /// **La boîte que montre ce qu'on écrit** : celle d'un texte, qui grandit pendant la frappe
+    /// (posée par le rendu à chaque image) ; celle d'un post-it, qui ne grandit pas. Sans le
+    /// post-it, appuyer sur sa première lettre prenait la poignée de son bord, et le glisser le
+    /// rétrécissait au lieu de choisir des mots (vu au pilote le 30/11, bulle 29).
+    fn boite_du_texte_ecrit(&self) -> Option<glucose_core::geometry::Rect> {
+        let s = self.editing_session.as_ref()?;
+        match &self.renderer.boite_vivante {
+            Some((id, boite)) if *id == s.ann_id => Some(*boite),
+            _ => (self.store.active_board()?.annotation(&s.ann_id))
+                .filter(|a| matches!(a, Annotation::Sticky { .. }))
+                .and_then(Annotation::rect),
+        }
     }
 
     /// **Le texte qu'on écrit**, si l'appui tombe dans la boîte qu'il montre (EDIT-PRISE) : posé
@@ -220,7 +229,7 @@ impl GlucoseApp {
     fn le_texte_ecrit_sous(&self, point: (f64, f64)) -> Option<PickCandidate> {
         use glucose_core::hit_priority::{PickKind, PICK_RANK_TEXT};
         let s = self.editing_session.as_ref()?;
-        let (_, boite) = self.renderer.boite_vivante.as_ref()?;
+        let boite = self.boite_du_texte_ecrit()?;
         self.dans_le_texte_ecrit(point).then(|| PickCandidate {
             owner: PickOwner::Annotation,
             id: s.ann_id.clone(),
