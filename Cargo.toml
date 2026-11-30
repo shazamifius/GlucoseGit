@@ -27,3 +27,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# tiny-skia sans ses `debug_assert` (fiche 230 § 4) : un rectangle adouci dont les deux bords
+# tombent dans des pixels voisins n'a aucun pixel plein — Skia, qu'il traduit, n'en dessine
+# simplement aucun (`if (width > 0)`) ; tiny-skia 0.11.4 y affirme `false` (scan/hairline_aa.rs).
+# Les épreuves dessinent comme la version publiée, où ces assertions n'existent pas.
+[profile.dev.package.tiny-skia]
+debug-assertions = false

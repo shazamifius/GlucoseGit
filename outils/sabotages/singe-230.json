@@ -73,5 +73,50 @@
    "--",
    "singe_230_un_relachement"
   ]
+ },
+ {
+  "nom": "SINGE-230 — le départ se réancre au milieu d'un glisser",
+  "fichier": "crates/glucose-desktop/src/singe_tests.rs",
+  "avant": "        && !app.store.in_live_edit()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_le_depart_ni"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — le départ se réancre dans le passé de la Time Machine",
+  "fichier": "crates/glucose-desktop/src/singe_tests.rs",
+  "avant": "        && app.disque.voyage.is_none()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_le_depart_ni"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — tiny-skia garde ses assertions de mise au point",
+  "fichier": "Cargo.toml",
+  "avant": "[profile.dev.package.tiny-skia]\ndebug-assertions = false\n",
+  "apres": "[profile.dev.package.tiny-skia]\ndebug-assertions = true\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_un_rectangle"
+  ]
  }
 ]

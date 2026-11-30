@@ -54,6 +54,8 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
 
 /// **Joue ces gestes** sur un Glucose neuf et vérifie les règles ; la première cassée.
 fn jouer(gestes: &[Geste]) -> Option<Chute> {
+    // Chaque partie part d'un presse-papiers vide : il vit dans le fil, pas dans Glucose.
+    crate::interactions::presse_papiers::oublier_le_sien();
     let mut app = GlucoseApp::new();
     let mut depart = contenu(&app.store.project);
     for (rang, g) in gestes.iter().enumerate() {
@@ -63,15 +65,23 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
         if let Some(detail) = incoherence(&app.store.project) {
             return Some(chute(Some(rang), "le document cohérent", detail));
         }
-        // Le départ, c'est le document là où son histoire commence : un document neuf ou
-        // ouvert (Ctrl+N, Ctrl+O) en recommence une. Pas au milieu d'un geste : un glisser
-        // en cours a déjà bougé le nœud, et son histoire est encore vide (graine 2).
-        if app.store.undo_depth() == 0 && app.store.redo_depth() == 0 && !app.store.in_live_edit() {
+        if l_histoire_commence(&app) {
             depart = contenu(&app.store.project);
         }
     }
     catch_unwind(AssertUnwindSafe(|| regles_de_fin(&mut app, &depart)))
         .unwrap_or_else(|e| Some(chute(None, "jamais de plantage (fin)", message(&e))))
+}
+
+/// **Le départ, c'est le document là où son histoire commence** : un document neuf ou ouvert
+/// (`Ctrl+N`, `Ctrl+O`) en recommence une — son annulation vide. Deux états la vident aussi
+/// sans rien commencer : un geste en cours (un glisser a déjà bougé le nœud ; graine 2) et
+/// le passé que montre la Time Machine (sa réglette tenue ; graine 5274).
+fn l_histoire_commence(app: &GlucoseApp) -> bool {
+    app.store.undo_depth() == 0
+        && app.store.redo_depth() == 0
+        && !app.store.in_live_edit()
+        && app.disque.voyage.is_none()
 }
 
 fn chute(rang: Option<usize>, regle: &'static str, detail: String) -> Chute {
@@ -288,6 +298,8 @@ fn garder_la_maison() {
 fn dans_une_maison_a_part(epreuve: &str, env: &[(&str, String)]) {
     let maison = std::env::temp_dir().join(format!("glucose-singe-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&maison);
+    // Le dossier temporaire aussi : les brouillons d'un document neuf y naissent.
+    let _ = std::fs::create_dir_all(maison.join("tmp"));
     let mut c = std::process::Command::new(std::env::current_exe().expect("l'exécutable"));
     c.args([
         epreuve,
@@ -304,6 +316,7 @@ fn dans_une_maison_a_part(epreuve: &str, env: &[(&str, String)]) {
         ("XDG_CACHE_HOME", "cache"),
         ("APPDATA", "appdata"),
         ("LOCALAPPDATA", "localappdata"),
+        ("TMPDIR", "tmp"),
     ] {
         c.env(var, maison.join(sous));
     }
@@ -401,4 +414,90 @@ fn singe_230_un_relachement_perdu_est_rattrape() {
         "un geste reste ouvert après le dernier relâchement"
     );
     assert!(!app.boutons.gauche);
+}
+
+/// Le départ ne se réancre ni au milieu d'un glisser (graine 2), ni dans le passé que la
+/// Time Machine montre (graine 5274) : rejouées, ces parties ne cassent aucune règle.
+#[test]
+fn singe_230_le_depart_ni_dans_un_geste_ni_dans_le_passe() {
+    dans_une_maison_a_part("singe_tests::singe_230_le_depart_joue", &[]);
+}
+
+#[test]
+#[ignore = "jouée par singe_230_le_depart_ni_dans_un_geste_ni_dans_le_passe"]
+fn singe_230_le_depart_joue() {
+    use gestes_tests::Geste as G;
+    use winit::event::MouseButton::Left;
+    use winit::keyboard::{Key, ModifiersState};
+    garder_la_maison();
+    let glisser = [
+        G::Aller(22.09, 105.61),
+        G::Appuyer(Left),
+        G::Aller(19.42, 76.34),
+    ];
+    let outil = |nom, json: &str| G::Outil(nom, json.to_string());
+    // La partie réduite de la graine 5274, telle quelle : la réglette tenue montre le passé.
+    let passe = [
+        outil(
+            "glucose_poser_texte",
+            r#"{"id":"m0","texte":"Une note","x":-515,"y":126}"#,
+        ),
+        outil(
+            "glucose_poser_membrane",
+            r#"{"id":"s0","titre":"Bulle","x":-581,"y":772}"#,
+        ),
+        outil(
+            "glucose_poser_membrane",
+            r#"{"id":"s1","titre":"Bulle","x":-241,"y":145}"#,
+        ),
+        outil(
+            "glucose_poser_texte",
+            r#"{"id":"p0","texte":"Une note","x":164,"y":525,"post_it":true}"#,
+        ),
+        outil(
+            "glucose_ecrire",
+            r#"{"id":"m0","texte":"Deux lignes\net *gras*"}"#,
+        ),
+        G::Tenir(ModifiersState::CONTROL | ModifiersState::ALT),
+        G::Touche(Key::Character("h".into())),
+        G::Aller(277.45, 156.14),
+        G::Appuyer(Left),
+        G::Aller(492.38, 629.09),
+    ];
+    // Chaque partie atteint bien l'état qu'elle éprouve — sinon l'épreuve serait aveugle.
+    let mut app = GlucoseApp::new();
+    glisser.iter().for_each(|g| g.jouer(&mut app));
+    assert!(app.store.in_live_edit(), "le glisser n'est plus en cours");
+    let mut app = GlucoseApp::new();
+    passe[..9].iter().for_each(|g| g.jouer(&mut app));
+    assert!(
+        app.disque.voyage.is_some(),
+        "la réglette ne montre plus le passé"
+    );
+    for gestes in [&glisser[..], &passe[..]] {
+        if let Some(c) = jouer(gestes) {
+            panic!("{} : {}", c.regle, c.detail);
+        }
+    }
+}
+
+/// La graine 5715 : un rectangle de sélection d'un pixel et demi de large, dessiné, plantait
+/// dans tiny-skia (une assertion de mise au point ; fiche 230 § 4).
+#[test]
+fn singe_230_un_rectangle_de_selection_fin_se_dessine() {
+    use gestes_tests::Geste as G;
+    use winit::event::MouseButton::Left;
+    let mut app = GlucoseApp::new();
+    for g in [
+        G::Aller(727.33, 408.95),
+        G::Appuyer(Left),
+        G::Aller(728.76, 146.72),
+    ] {
+        g.jouer(&mut app);
+    }
+    assert!(
+        app.selection_box.is_some(),
+        "le rectangle de sélection n'est plus tracé"
+    );
+    G::Peindre.jouer(&mut app);
 }

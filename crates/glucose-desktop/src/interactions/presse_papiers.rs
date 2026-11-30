@@ -43,6 +43,13 @@ thread_local! {
     static A_SOI: RefCell<Contenu> = RefCell::new(Contenu::default());
 }
 
+/// **Oublie le presse-papiers à soi de ce fil** : une partie du singe ne colle pas ce qu'une
+/// autre a copié (fiche 230 § 2).
+#[cfg(test)]
+pub(crate) fn oublier_le_sien() {
+    A_SOI.with(|c| *c.borrow_mut() = Contenu::default());
+}
+
 /// **Des pixels RGBA**, rangée après rangée — ce que le presse-papiers donne d'une image. Un
 /// type à Glucose : celui d'`arboard` n'existe pas là où `arboard` ne compile pas (Android).
 #[derive(Debug, Clone, PartialEq, Eq)]
