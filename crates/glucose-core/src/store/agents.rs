@@ -135,6 +135,9 @@ pub enum Refus {
     PasUnDossier(String),
     /// Un dossier ne se range pas en lui-même (RANGER-1).
     DansSoiMeme(String),
+    /// Une flèche ne relie pas un nœud à lui-même : la main non plus ne le peut pas (ARROW-2,
+    /// BOUT-1 ; trouvé par le singe, fiche 230 § 4).
+    SurSoiMeme(String),
     /// Une photo verrouillée ne bouge pas, sous la main comme sous une IA (DEPLACER-1).
     Verrouillee(String),
 }
@@ -167,6 +170,7 @@ impl std::fmt::Display for Refus {
             Self::NomVide => f.write_str("un nom vide ne nomme rien"),
             Self::PasUnDossier(d) => write!(f, "« {d} » n'est pas un dossier de ce tableau"),
             Self::DansSoiMeme(d) => write!(f, "le dossier « {d} » ne se range pas en lui-même"),
+            Self::SurSoiMeme(n) => write!(f, "une flèche ne relie pas « {n} » à lui-même"),
             Self::Verrouillee(i) => write!(
                 f,
                 "la photo « {i} » est verrouillée : elle ne bouge pas tant que l'utilisateur ne l'a pas déverrouillée"
@@ -341,6 +345,9 @@ impl Store {
         board_id: &str,
         lien: Lien<'_>,
     ) -> Result<String, Refus> {
+        if lien.source == lien.cible {
+            return Err(Refus::SurSoiMeme(lien.source.to_string()));
+        }
         let (depart, arrivee) = (
             self.boite_d_un_noeud(board_id, lien.source)?,
             self.boite_d_un_noeud(board_id, lien.cible)?,

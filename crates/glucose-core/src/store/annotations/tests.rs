@@ -343,3 +343,33 @@ fn test_bout_1_rebrancher_un_bout_oublie_le_passage_de_l_ancien_noeud() {
         _ => unreachable!(),
     }
 }
+
+/// **Retirer un nœud emporte toute la chaîne de flèches qui en dépend** (fiche 230 § 4, trouvé
+/// par le singe) : « a » vise la carte, « b » vise « a » ; la carte partie, les deux partent —
+/// sans quoi « b » visait un absent. Et le geste se défait entier.
+#[test]
+fn test_singe_230_retirer_emporte_la_chaine_de_fleches() {
+    let mut store = Store::new("chaine");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, Annotation::sticky("c", 200.0, 0.0, "une carte"));
+    // Posées à rebours de la chaîne : une seule passe n'en verrait que la première.
+    for (id, cible) in [("d", "b"), ("b", "a"), ("a", "c")] {
+        let mut f = Annotation::arrow(id, 0.0, 0.0, 100.0, 0.0);
+        if let Annotation::Arrow { target_id, .. } = &mut f {
+            *target_id = Some(cible.into());
+        }
+        store.add_annotation(&board, f);
+    }
+    let avant = store.project.clone();
+    store.remove_annotations(&board, &["c"]);
+    let restent: Vec<&str> = store
+        .active_board()
+        .map(|b| b.annotations.iter().map(Annotation::id).collect())
+        .unwrap_or_default();
+    assert!(
+        !restent.iter().any(|id| ["a", "b", "d"].contains(id)),
+        "une flèche de la chaîne reste : {restent:?}"
+    );
+    assert!(store.undo());
+    assert_eq!(store.project.boards, avant.boards);
+}

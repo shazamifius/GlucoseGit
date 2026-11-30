@@ -146,7 +146,7 @@ impl GlucoseApp {
         };
         match pris.suite {
             Suite::Rien => {
-                self.right_down_at = Some(pris.depart);
+                self.boutons.droit_appuye_a = Some(pris.depart);
                 self.open_context_menu_if_still();
                 self.ui.menu_au_doigt = true;
             }

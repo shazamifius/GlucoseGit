@@ -1,0 +1,404 @@
+//! **Le singe** (fiche 230) : Glucose joué au hasard, des milliers de gestes, et des règles
+//! vérifiées après chacun. Il ne juge pas le beau : il trouve ce qui **casse**.
+//!
+//! * **Ses gestes** ([`gestes_tests`]) passent par les portes de la vraie main et des IA.
+//! * **Ses règles** : jamais de plantage ; le document cohérent après chaque geste (aucun
+//!   identifiant en double, chaque flèche vise un nœud qui existe) ; enregistrer puis relire
+//!   rend le même document ; `Ctrl+Z` jusqu'au bout rend celui de départ (là où son histoire
+//!   commence), et autant de `Ctrl+Y` celui d'arrivée.
+//! * **Rejouable** : une partie naît d'une graine ; celle qui tombe se réduit seule aux
+//!   quelques gestes qui suffisent ([`reduire_tests`], le *delta debugging* de Zeller).
+//! * **Dans une maison à part** : des touches au hasard ouvrent « Couleur de l'interface… » ou
+//!   « Enregistrer comme preset… », qui écrivent dans le dossier de configuration. Le singe ne
+//!   joue donc que dans un processus enfant dont les dossiers (`HOME`, `XDG_*`) sont
+//!   redirigés vers un dossier temporaire ; lancé ailleurs, il refuse de jouer.
+
+mod gestes_tests;
+mod reduire_tests;
+
+use crate::app::GlucoseApp;
+use gestes_tests::Geste;
+use glucose_core::hasard::Hasard;
+use glucose_core::types::{Annotation, Board, Project};
+use std::collections::HashSet;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+/// **Une règle cassée** : où (le rang du geste ; la fin de la partie si aucun), laquelle, ce
+/// qu'on a vu.
+#[derive(Debug, Clone)]
+struct Chute {
+    rang: Option<usize>,
+    regle: &'static str,
+    detail: String,
+}
+
+/// Les gestes d'une partie, tirés d'une graine. Chaque geste est tiré sur l'application telle
+/// que les précédents l'ont laissée : la partie se tire en se jouant.
+fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
+    let mut h = Hasard::de(graine);
+    let mut app = GlucoseApp::new();
+    let mut gestes = Vec::with_capacity(nombre);
+    for _ in 0..nombre {
+        let g = Geste::tirer(&mut h, &app);
+        if catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))).is_err() {
+            gestes.push(g);
+            break;
+        }
+        gestes.push(g);
+    }
+    let noeuds = app.store.project.nombre_d_annotations();
+    let annulables = app.store.undo_depth();
+    println!("graine {graine} : {noeuds} nœuds, {annulables} gestes annulables");
+    gestes
+}
+
+/// **Joue ces gestes** sur un Glucose neuf et vérifie les règles ; la première cassée.
+fn jouer(gestes: &[Geste]) -> Option<Chute> {
+    let mut app = GlucoseApp::new();
+    let mut depart = contenu(&app.store.project);
+    for (rang, g) in gestes.iter().enumerate() {
+        if let Err(e) = catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))) {
+            return Some(chute(Some(rang), "jamais de plantage", message(&e)));
+        }
+        if let Some(detail) = incoherence(&app.store.project) {
+            return Some(chute(Some(rang), "le document cohérent", detail));
+        }
+        // Le départ, c'est le document là où son histoire commence : un document neuf ou
+        // ouvert (Ctrl+N, Ctrl+O) en recommence une. Pas au milieu d'un geste : un glisser
+        // en cours a déjà bougé le nœud, et son histoire est encore vide (graine 2).
+        if app.store.undo_depth() == 0 && app.store.redo_depth() == 0 && !app.store.in_live_edit() {
+            depart = contenu(&app.store.project);
+        }
+    }
+    catch_unwind(AssertUnwindSafe(|| regles_de_fin(&mut app, &depart)))
+        .unwrap_or_else(|e| Some(chute(None, "jamais de plantage (fin)", message(&e))))
+}
+
+fn chute(rang: Option<usize>, regle: &'static str, detail: String) -> Chute {
+    Chute {
+        rang,
+        regle,
+        detail,
+    }
+}
+
+fn message(e: &Box<dyn std::any::Any + Send>) -> String {
+    e.downcast_ref::<String>()
+        .cloned()
+        .or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string()))
+        .unwrap_or_else(|| "un plantage sans message".into())
+}
+
+/// Les tableaux et les domaines d'un document.
+type Contenu = (Vec<Board>, Vec<glucose_core::types::Domain>);
+
+/// **Ce qu'est le document**, pour comparer : les tableaux sans ce qui n'est que la vue (le
+/// cadrage, les marque-pages) ni les heures, et les domaines.
+fn contenu(p: &Project) -> Contenu {
+    let tableaux = p
+        .boards
+        .iter()
+        .map(|b| Board {
+            viewport: Default::default(),
+            bookmarks: Default::default(),
+            created_at: 0,
+            updated_at: 0,
+            ..b.clone()
+        })
+        .collect();
+    (tableaux, p.domains.clone())
+}
+
+/// **Le document est-il cohérent ?** Aucun identifiant deux fois dans un tableau ; chaque bout
+/// de flèche nommé est un nœud de ce tableau.
+fn incoherence(p: &Project) -> Option<String> {
+    for b in &p.boards {
+        let mut vus = HashSet::new();
+        let ids = b
+            .annotations
+            .iter()
+            .map(Annotation::id)
+            .chain(b.images.iter().map(|i| i.id.as_str()))
+            .chain(b.folders.iter().map(|f| f.id.as_str()));
+        for id in ids {
+            if !vus.insert(id) {
+                return Some(format!("« {id} » deux fois dans le tableau {}", b.id));
+            }
+        }
+        for a in &b.annotations {
+            if let Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } = a
+            {
+                for bout in [source_id, target_id].into_iter().flatten() {
+                    if !vus.contains(bout.as_str()) {
+                        return Some(format!("la flèche {} vise « {bout} », absent", a.id()));
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// **Les règles de la fin** : enregistrer puis relire, tout défaire, tout refaire.
+fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
+    use glucose_core::persist::{decode_document, encode_document};
+    // La main lâche tout, comme à la fin d'un vrai geste : un geste en cours n'est pas encore
+    // un document à comparer.
+    app.modifiers = winit::keyboard::ModifiersState::empty();
+    for b in [
+        winit::event::MouseButton::Left,
+        winit::event::MouseButton::Right,
+        winit::event::MouseButton::Middle,
+    ] {
+        app.handle_mouse_up(b);
+    }
+    app.commit_editing();
+    let arrivee = contenu(&app.store.project);
+    let relu = match decode_document(&encode_document(&app.store.project)) {
+        Ok(p) => difference(&arrivee, &contenu(&p)),
+        Err(e) => Some(format!("{e:?}")),
+    };
+    if let Some(vu) = relu {
+        return Some(chute(None, "enregistrer puis relire", vu));
+    }
+    // Autant de Ctrl+Y que de Ctrl+Z : ce que la partie avait déjà défait reste défait.
+    let mut defaits = 0;
+    while app.store.undo() {
+        defaits += 1;
+    }
+    if let Some(vu) = difference(depart, &contenu(&app.store.project)) {
+        return Some(chute(None, "Ctrl+Z jusqu'au bout rend le départ", vu));
+    }
+    for _ in 0..defaits {
+        app.store.redo();
+    }
+    let vu = difference(&arrivee, &contenu(&app.store.project))?;
+    Some(chute(None, "Ctrl+Y autant que Ctrl+Z rend l'arrivée", vu))
+}
+
+/// **La première différence à l'œil** entre deux documents, ou rien : leurs textes de débogage
+/// comparés morceau par morceau, chaque nombre à un pixel près au zoom maximal
+/// ([`Viewport::MAX_SCALE`], où une unité du document vaut un pixel d'écran).
+///
+/// Une translation se défait en appliquant son opposé (`Edit::Translation`) : en virgule
+/// flottante, `(x + d) - d` peut différer de `x` d'un dernier chiffre (le singe l'a vu, fiche
+/// 230 § 3). `fixed.rs` a mesuré cette dérive — invisible — et gardé les `f64` : exiger
+/// l'égalité au bit près jugerait ce que personne ne voit.
+fn difference(attendu: &impl std::fmt::Debug, vu: &impl std::fmt::Debug) -> Option<String> {
+    let (a, v) = (format!("{attendu:?}"), format!("{vu:?}"));
+    let (ma, mv) = (morceaux(&a), morceaux(&v));
+    let pres = 1.0 / glucose_core::types::Viewport::MAX_SCALE;
+    for (i, (x, y)) in ma.iter().zip(&mv).enumerate() {
+        let pareil = match (x, y) {
+            (Morceau::Nombre(p), Morceau::Nombre(q)) => (p - q).abs() <= pres,
+            _ => x == y,
+        };
+        if !pareil {
+            let avant: String = ma[i.saturating_sub(6)..i]
+                .iter()
+                .map(Morceau::dire)
+                .collect();
+            return Some(format!("…{avant} : attendu {}, vu {}", x.dire(), y.dire()));
+        }
+    }
+    (ma.len() != mv.len()).then(|| format!("{} morceaux attendus, {} vus", ma.len(), mv.len()))
+}
+
+/// Un morceau du texte d'un document : un nombre hors des chaînes, ou ce qui l'entoure.
+#[derive(Debug, PartialEq)]
+enum Morceau<'a> {
+    Nombre(f64),
+    Texte(&'a str),
+}
+
+impl Morceau<'_> {
+    fn dire(&self) -> String {
+        match self {
+            Morceau::Nombre(n) => n.to_string(),
+            Morceau::Texte(t) => t.to_string(),
+        }
+    }
+}
+
+/// Coupe le texte de débogage en morceaux : un nombre commence par un chiffre (ou un signe
+/// moins suivi d'un chiffre) qui ne prolonge pas un mot, hors des guillemets.
+fn morceaux(s: &str) -> Vec<Morceau<'_>> {
+    let b = s.as_bytes();
+    let (mut out, mut debut, mut i, mut chaine) = (Vec::new(), 0, 0, false);
+    while i < b.len() {
+        let c = b[i];
+        if chaine {
+            i += if c == b'\\' { 2 } else { 1 };
+            chaine &= c != b'"';
+            continue;
+        }
+        let colle = i > 0 && (b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');
+        let chiffre = |k: usize| b.get(k).is_some_and(u8::is_ascii_digit);
+        if !colle && (chiffre(i) || (c == b'-' && chiffre(i + 1))) {
+            let mut j = i + 1;
+            while j < b.len() && (b[j].is_ascii_digit() || b".eE+-".contains(&b[j])) {
+                j += 1;
+            }
+            if let Ok(n) = s[i..j].parse::<f64>() {
+                out.push(Morceau::Texte(&s[debut..i]));
+                out.push(Morceau::Nombre(n));
+                (debut, i) = (j, j);
+                continue;
+            }
+        }
+        chaine = c == b'"';
+        i += 1;
+    }
+    out.push(Morceau::Texte(&s[debut..]));
+    out
+}
+
+/// **Une partie entière** : tirée, jouée ; si elle tombe, réduite, et le rapport en clair.
+fn partie(graine: u64, nombre: usize) -> Result<(), String> {
+    let gestes = tirer_la_partie(graine, nombre);
+    let Some(c) = jouer(&gestes) else {
+        return Ok(());
+    };
+    let reduits = reduire_tests::reduire(&gestes, &c);
+    let fin = jouer(&reduits).unwrap_or(c);
+    Err(format!(
+        "le singe, graine {graine} : « {} » cassée — {}\n{} gestes suffisent :\n{:#?}",
+        fin.regle,
+        fin.detail,
+        reduits.len(),
+        reduits
+    ))
+}
+
+/// **Le garde de la maison** : le singe ne joue que dans le processus enfant que
+/// [`dans_une_maison_a_part`] lance — jamais dans les dossiers de l'utilisateur.
+fn garder_la_maison() {
+    assert!(
+        std::env::var_os("GLUCOSE_SINGE_MAISON").is_some(),
+        "le singe ne joue que dans une maison à part (dans_une_maison_a_part)"
+    );
+}
+
+/// **Relance cette épreuve-ci dans un processus enfant**, ses dossiers redirigés vers un
+/// dossier temporaire, et rend son verdict.
+fn dans_une_maison_a_part(epreuve: &str, env: &[(&str, String)]) {
+    let maison = std::env::temp_dir().join(format!("glucose-singe-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&maison);
+    let mut c = std::process::Command::new(std::env::current_exe().expect("l'exécutable"));
+    c.args([
+        epreuve,
+        "--exact",
+        "--ignored",
+        "--nocapture",
+        "--test-threads=1",
+    ]);
+    for (var, sous) in [
+        ("HOME", ""),
+        ("XDG_CONFIG_HOME", "config"),
+        ("XDG_STATE_HOME", "state"),
+        ("XDG_DATA_HOME", "data"),
+        ("XDG_CACHE_HOME", "cache"),
+        ("APPDATA", "appdata"),
+        ("LOCALAPPDATA", "localappdata"),
+    ] {
+        c.env(var, maison.join(sous));
+    }
+    c.env("GLUCOSE_SINGE_MAISON", "1");
+    c.envs(env.iter().map(|(k, v)| (*k, v.as_str())));
+    let sortie = c.output().expect("le processus du singe");
+    let _ = std::fs::remove_dir_all(&maison);
+    let (dit, erreurs) = (
+        String::from_utf8_lossy(&sortie.stdout),
+        String::from_utf8_lossy(&sortie.stderr),
+    );
+    assert!(sortie.status.success(), "{dit}\n{erreurs}");
+    // Un nom qui ne désigne plus rien ferait passer zéro épreuve, en vert : aveugle.
+    assert!(dit.contains("1 passed"), "le singe n'a pas joué :\n{dit}");
+    print!("{dit}");
+}
+
+/// **Quelques graines fixes à chaque passage de la suite** : quelques secondes.
+#[test]
+fn singe_les_graines_fixes_ne_cassent_rien() {
+    dans_une_maison_a_part("singe_tests::singe_partie_des_graines_fixes", &[]);
+}
+
+#[test]
+#[ignore = "jouée par singe_les_graines_fixes_ne_cassent_rien, dans une maison à part"]
+fn singe_partie_des_graines_fixes() {
+    garder_la_maison();
+    std::panic::set_hook(Box::new(|_| {}));
+    for graine in 0..6 {
+        if let Err(rapport) = partie(graine, 300) {
+            let _ = std::panic::take_hook();
+            panic!("{rapport}");
+        }
+    }
+}
+
+/// **La longue partie** : `GLUCOSE_SINGE_SECONDES` secondes de graines neuves, à partir de
+/// `GLUCOSE_SINGE_GRAINE` — ce que `outils/singe.sh` lance.
+#[test]
+#[ignore = "longue : outils/singe.sh"]
+fn singe_la_longue_partie() {
+    let lire = |v: &str| std::env::var(v).ok().and_then(|s| s.parse::<u64>().ok());
+    if std::env::var_os("GLUCOSE_SINGE_MAISON").is_none() {
+        let env = [
+            (
+                "GLUCOSE_SINGE_SECONDES",
+                lire("GLUCOSE_SINGE_SECONDES").unwrap_or(60).to_string(),
+            ),
+            (
+                "GLUCOSE_SINGE_GRAINE",
+                lire("GLUCOSE_SINGE_GRAINE").unwrap_or(1000).to_string(),
+            ),
+        ];
+        return dans_une_maison_a_part("singe_tests::singe_la_longue_partie", &env);
+    }
+    std::panic::set_hook(Box::new(|_| {}));
+    let fin = std::time::Instant::now()
+        + std::time::Duration::from_secs(lire("GLUCOSE_SINGE_SECONDES").unwrap_or(60));
+    let mut graine = lire("GLUCOSE_SINGE_GRAINE").unwrap_or(1000);
+    while std::time::Instant::now() < fin {
+        if let Err(rapport) = partie(graine, 1000) {
+            let _ = std::panic::take_hook();
+            panic!("{rapport}");
+        }
+        graine += 1;
+    }
+    println!("le singe : graines jusqu'à {graine} sans rien casser");
+}
+
+/// Le défaut de la graine 5050 (fiche 230 § 4) : la frise ouverte (Maj+R) avale le
+/// relâchement d'un premier appui ; le second appui, sur le tableau, commençait une flèche
+/// que plus rien ne fermait. Un appui qui trouve le bouton déjà enfoncé rattrape d'abord
+/// le relâchement perdu : au dernier relâchement, aucun geste ne reste ouvert.
+#[test]
+fn singe_230_un_relachement_perdu_est_rattrape() {
+    use gestes_tests::Geste as G;
+    use winit::event::MouseButton::Left;
+    use winit::keyboard::{Key, ModifiersState};
+    let mut app = GlucoseApp::new();
+    for g in [
+        G::Tenir(ModifiersState::SHIFT),
+        G::Touche(Key::Character("r".into())),
+        G::Tenir(ModifiersState::empty()),
+        G::Touche(Key::Character("a".into())),
+        G::Aller(1082.5, 1394.9),
+        G::Appuyer(Left),
+        G::Aller(310.4, 534.3),
+        G::Appuyer(Left),
+        G::Lacher(Left),
+    ] {
+        g.jouer(&mut app);
+    }
+    assert!(
+        !app.store.in_live_edit(),
+        "un geste reste ouvert après le dernier relâchement"
+    );
+    assert!(!app.boutons.gauche);
+}

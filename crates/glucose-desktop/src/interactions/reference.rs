@@ -260,7 +260,7 @@ impl GlucoseApp {
             if self.mouse_pos != d.curseur {
                 self.fenetre_de_reference.deplacement = None;
                 self.fenetre_de_reference.confiee = true;
-                self.right_or_middle_down = false;
+                self.boutons.droit_ou_milieu = false;
                 let _ = fenetre.drag_window();
             }
             return true;

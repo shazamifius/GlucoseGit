@@ -28,6 +28,7 @@ pub mod fixed;
 pub mod gabarits;
 pub mod geometry;
 pub mod groupe;
+pub mod hasard;
 pub mod hash;
 pub mod hit_priority;
 pub mod layout;

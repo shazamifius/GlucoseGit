@@ -62,8 +62,8 @@
  {
   "nom": "HASARD — la graine ignorée",
   "fichier": "crates/glucose-core/src/layout/ordre.rs",
-  "avant": "    let mut etat = graine;",
-  "apres": "    let mut etat = 1u64 + 0 * graine;",
+  "avant": "    let mut hasard = crate::hasard::Hasard::de(graine);",
+  "apres": "    let mut hasard = crate::hasard::Hasard::de(1 + 0 * graine);",
   "cmd": [
    "cargo",
    "test",

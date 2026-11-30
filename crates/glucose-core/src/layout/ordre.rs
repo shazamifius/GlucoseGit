@@ -55,19 +55,12 @@ fn chemin(i: &BoardImage) -> Option<&str> {
     i.nom().and(i.src.as_deref())
 }
 
-/// **Fisher-Yates**, tiré par SplitMix64 (Steele, Lea et Flood, 2014) : quelques lignes, sans
-/// dépendance, et chaque ordre aussi probable qu'un autre.
+/// **Fisher-Yates**, tiré par le hasard de Glucose ([`crate::hasard`]) : chaque ordre aussi
+/// probable qu'un autre.
 fn melanger(images: &mut [BoardImage], graine: u64) {
-    let mut etat = graine;
-    let mut suivant = || {
-        etat = etat.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = etat;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    };
+    let mut hasard = crate::hasard::Hasard::de(graine);
     for i in (1..images.len()).rev() {
-        let j = (suivant() % (i as u64 + 1)) as usize;
+        let j = (hasard.suivant() % (i as u64 + 1)) as usize;
         images.swap(i, j);
     }
 }

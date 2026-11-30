@@ -21,6 +21,21 @@ use crate::params::{Pointer, ScreenFrame};
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseButton;
 
+/// **Les boutons de la souris enfoncés, pour Glucose** — ce que ses appuis et ses
+/// relâchements lui ont dit, qui peut différer de la main : un relâchement se perd (hors de
+/// la fenêtre, avalé par la frise ; fiche 230 § 4).
+#[derive(Debug, Default)]
+pub struct Boutons {
+    /// Le gauche : un appui qui le trouve déjà enfoncé rattrape d'abord le relâchement perdu
+    /// (`handle_mouse_down`).
+    pub gauche: bool,
+    pub droit_ou_milieu: bool,
+    /// Où le clic droit s'est enfoncé, tant qu'il l'est : **au relâchement**, la seule
+    /// différence entre déplacer la vue et demander le menu contextuel est que le curseur a
+    /// bougé, ou non.
+    pub droit_appuye_a: Option<(f64, f64)>,
+}
+
 /// Ce que disent les boutons dont la fonction n'existe pas encore. Un bouton qui annonce ce
 /// qu'il n'a pas fait est un bouton qui ment ; celui-ci dit ce qu'il en est.
 pub const NOT_YET_AI: &str = "IA locale : pas encore disponible";
@@ -250,17 +265,28 @@ impl GlucoseApp {
         }
         match button {
             MouseButton::Right | MouseButton::Middle => {
-                self.right_or_middle_down = true;
+                self.boutons.droit_ou_milieu = true;
                 // En mode référence, le bouton droit déplace la fenêtre, comme dans PureRef.
                 self.is_panning =
                     button == MouseButton::Middle || !self.commencer_a_deplacer_la_fenetre();
                 // Un menu ouvert se referme au premier clic, où qu'il soit.
                 self.ui.context_menu_at = None;
                 if button == MouseButton::Right {
-                    self.right_down_at = Some(self.mouse_pos);
+                    self.boutons.droit_appuye_a = Some(self.mouse_pos);
                 }
             }
-            MouseButton::Left => self.handle_left_down(self.screen_frame(screen_w, screen_h)),
+            MouseButton::Left => {
+                // Un appui gauche alors que le précédent n'a jamais été relâché — un
+                // relâchement perdu hors de la fenêtre, deux dispositifs de pointage : le
+                // relâchement manqué d'abord. Sans lui, le geste en cours restait ouvert, une
+                // flèche à moitié tracée et chaque geste suivant pris dedans (fiche 230 § 4,
+                // trouvé par le singe).
+                if self.boutons.gauche {
+                    self.handle_mouse_up(MouseButton::Left);
+                }
+                self.boutons.gauche = true;
+                self.handle_left_down(self.screen_frame(screen_w, screen_h));
+            }
             _ => return,
         }
         self.update_cursor();
@@ -318,7 +344,7 @@ impl GlucoseApp {
     pub fn handle_mouse_up(&mut self, button: MouseButton) {
         match button {
             MouseButton::Right | MouseButton::Middle => {
-                self.right_or_middle_down = false;
+                self.boutons.droit_ou_milieu = false;
                 self.is_panning = false;
                 // Le geste se termine, même sous une question ; le menu, lui, n'y paraît pas.
                 if button == MouseButton::Right
@@ -329,6 +355,7 @@ impl GlucoseApp {
                 }
             }
             MouseButton::Left => {
+                self.boutons.gauche = false;
                 if self.relacher_la_question()
                     || self.relacher_la_roue()
                     || self.relacher_la_frise()
@@ -348,7 +375,7 @@ impl GlucoseApp {
                     self.mark_dirty();
                     return;
                 }
-                if !self.right_or_middle_down {
+                if !self.boutons.droit_ou_milieu {
                     self.is_panning = false;
                 }
                 // Le tracé se referme ici, et nulle part ailleurs : c'est le relâchement qui

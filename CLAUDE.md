@@ -45,15 +45,16 @@ Puis : prendre le premier chantier ouvert du plan — **son ordre vit dans son G
 comprises, avec des arguments —, et **chercher sur internet avant de concevoir**, sources rapportées.
 
 Le code cite le carnet par numéro (« fiche 22 § 5 ») : c'est `docs/carnet/22-…`. Ne jamais renuméroter une
-fiche. **La prochaine porte le numéro 230.**
+fiche. **La prochaine porte le numéro 231.**
 
 ## Avec lui
 
 Son CLAUDE.md global dit déjà qui il est et comment on travaille ; ici, ce qui tient à Glucose. Il ne
 voit pas la console : ce qu'il lance s'écrit dans un
 fichier : la commande `glucose` y envoie elle-même sa sortie (`~/sortie-glucose.txt`), qu'on lit soi-même. **C'est à nous de tester et de
-juger** (sa parole du 18/10) : une fenêtre sur son écran est permise pour un essai, puis fermée (`bash
-outils/essai_isole.sh <secondes> [capture.png]`) ; les bancs restent hors écran. **Ses données avant
+juger** (sa parole du 18/10). **L'écran de ce poste est libre** (sa parole du 30/11, `text-vugx-3036` :
+il travaille à distance, presque jamais devant ce PC) : un essai, un banc, le singe peuvent y ouvrir
+leurs fenêtres (`bash outils/essai_isole.sh <secondes> [capture.png]`). **Ses données avant
 tout** : diagnostic sur une copie ; son dossier Glucose (`~/.local/state/glucose`) ne se touche jamais.
 Questions en prose, jamais en menu — **et dans son Glucose, plus en pages à part** (sa parole du 19/11 : on lit ses réponses et on y répond par sa porte — `glucose lire`, ou les outils
 `mcp__glucose__*` que `glucose --mcp` donne à chaque session depuis le 22/11 ; son document de travail :

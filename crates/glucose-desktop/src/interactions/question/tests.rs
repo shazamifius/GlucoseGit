@@ -179,7 +179,7 @@ fn test_popup_1_un_clic_droit_d_avant_n_ouvre_rien_dessous() {
         app.ui.context_menu_at.is_none(),
         "aucun menu sous la question"
     );
-    assert!(!app.right_or_middle_down, "le geste s'est terminé");
+    assert!(!app.boutons.droit_ou_milieu, "le geste s'est terminé");
 }
 
 /// **BROUILLON-1, dessiné** : `Ctrl+N` sur un travail sans nom demande ce qu'il devient.

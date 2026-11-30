@@ -149,21 +149,6 @@ impl Store {
         }
     }
 
-    /// Vrai si une extrémité de cette flèche pointe vers un nœud supprimé.
-    fn is_orphan_arrow(ann: &Annotation, removed: &HashSet<String>) -> bool {
-        match ann {
-            Annotation::Arrow {
-                source_id,
-                target_id,
-                ..
-            } => {
-                source_id.as_ref().is_some_and(|s| removed.contains(s))
-                    || target_id.as_ref().is_some_and(|t| removed.contains(t))
-            }
-            _ => false,
-        }
-    }
-
     /// Supprime des images, leurs miroirs en cascade, et les flèches devenues orphelines.
     ///
     /// **Site migré vers le journal.** Le geste peut toucher plusieurs boards à la fois : il
@@ -176,6 +161,9 @@ impl Store {
     pub fn remove_images(&mut self, _board_id: &str, ids: &[&str]) {
         let mut to_remove: HashSet<String> = ids.iter().map(|s| s.to_string()).collect();
         self.close_image_mirror_cascade(&mut to_remove);
+        // Les flèches qui partent avec elles, toute la chaîne (fiche 230 § 4).
+        let refs: Vec<&str> = to_remove.iter().map(String::as_str).collect();
+        let partent = super::annotations::ce_qui_part(&self.project.boards, &refs);
 
         // Le journal n'est pas empruntable pendant qu'on tient `&mut self.project`.
         let mut edits = Vec::new();
@@ -190,7 +178,8 @@ impl Store {
                 }
             }
             for i in (0..b.annotations.len()).rev() {
-                if Self::is_orphan_arrow(&b.annotations[i], &to_remove) {
+                let a = &b.annotations[i];
+                if matches!(a, Annotation::Arrow { .. }) && partent.contains(a.id()) {
                     let ann = b.annotations.remove(i);
                     edits.push(Edit::Annotation {
                         board: b.id.clone(),

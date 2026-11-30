@@ -25,7 +25,6 @@ use glucose_core::text::selection::{
     delete, line_end, line_start, move_offset, replace, Direction, Motion, Selection,
 };
 use glucose_core::types::Annotation;
-use winit::event::{ElementState, KeyEvent};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 /// Ce qu'une frappe demande à la saisie.
@@ -147,25 +146,21 @@ pub fn is_file_command(modifiers: &ModifiersState, key: &Key) -> bool {
 }
 
 impl GlucoseApp {
-    /// Traite une frappe pendant une saisie. Rend `false` pour la laisser descendre aux
-    /// raccourcis globaux.
-    pub fn handle_text_key(&mut self, event: &KeyEvent) -> bool {
-        if self.editing_session.is_none() || event.state != ElementState::Pressed {
+    /// Traite une frappe pendant une saisie ([`GlucoseApp::frapper`]). Rend `false` pour la
+    /// laisser descendre aux raccourcis globaux.
+    pub(crate) fn saisie_prend(&mut self, key: &Key, appuyee: bool, texte: Option<&str>) -> bool {
+        if self.editing_session.is_none() || !appuyee {
             return self.editing_session.is_some();
         }
         // Enregistrer ou ouvrir pendant une saisie : on valide d'abord le texte en cours, puis
         // on laisse la touche descendre.
-        if is_file_command(&self.modifiers, &event.logical_key) {
+        if is_file_command(&self.modifiers, key) {
             self.commit_editing();
             self.mark_dirty();
             return false;
         }
         let mods = self.modifiers;
-        if let Some((command, extend)) = Command::of(
-            &event.logical_key,
-            &mods,
-            event.text.as_ref().map(|t| t.as_str()),
-        ) {
+        if let Some((command, extend)) = Command::of(key, &mods, texte) {
             self.apply_text_command(command, extend);
         }
         // Avalée dans tous les cas : une carte en édition a la main sur le clavier.

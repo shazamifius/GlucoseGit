@@ -63,21 +63,54 @@ fn chiffre_de_la_touche(physique: PhysicalKey) -> Option<char> {
         _ => return None,
     })
 }
+/// **Une touche, telle que Glucose la lit** : ce que le `KeyEvent` de winit en dit, sans lui
+/// — il ne se construit pas hors de la boucle d'événements, et le singe (fiche 230) frappe par
+/// ici comme la vraie main.
+pub(crate) struct Frappe<'a> {
+    /// Telle qu'elle écrit.
+    pub logique: &'a Key,
+    /// Telle que les raccourcis la lisent : un chiffre par sa touche physique (P4, fiche 74).
+    pub raccourci: Key,
+    pub appuyee: bool,
+    /// Ce que la composition du clavier a produit (un accent de touche morte).
+    pub texte: Option<&'a str>,
+    /// Une répétition du système, la touche maintenue (KEY-2).
+    pub repetee: bool,
+}
+
 impl GlucoseApp {
-    /// Une touche arrive de la fenêtre. Trois preneurs, dans l'ordre : la saisie d'un nom de
-    /// domaine, l'édition d'une annotation, puis les raccourcis globaux. Chacun rend `false`
-    /// quand la touche ne le concerne pas ; aucun ne contient de logique (§ 1.7).
+    /// Une touche arrive de la fenêtre : lue une fois en [`Frappe`], puis [`Self::frapper`].
     pub fn handle_key(&mut self, event: &KeyEvent) {
-        let appuyee = event.state == winit::event::ElementState::Pressed;
-        let texte = event.text.as_ref().map(|t| t.as_str());
-        let lue = (&event.logical_key, &touche_des_raccourcis(event));
-        if self.prendre_avant_tout(lue, appuyee, texte) {
+        self.frapper(&Frappe {
+            logique: &event.logical_key,
+            raccourci: touche_des_raccourcis(event),
+            appuyee: event.state == ElementState::Pressed,
+            texte: event.text.as_ref().map(|t| t.as_str()),
+            repetee: event.repeat,
+        });
+    }
+
+    /// **Une frappe, d'où qu'elle vienne** — la fenêtre, ou le singe (fiche 230), par le même
+    /// chemin. Trois preneurs, dans l'ordre : la saisie d'un nom de domaine, l'édition d'une
+    /// annotation, puis les raccourcis globaux. Chacun rend `false` quand la touche ne le
+    /// concerne pas ; aucun ne contient de logique (§ 1.7).
+    pub(crate) fn frapper(&mut self, f: &Frappe<'_>) {
+        if self.prendre_avant_tout((f.logique, &f.raccourci), f.appuyee, f.texte) {
             return;
         }
-        if self.handle_domain_rename_key(event) || self.handle_text_key(event) {
+        let nom_de_domaine = f.appuyee && self.handle_domain_rename_input(f.logique);
+        if nom_de_domaine || self.saisie_prend(f.logique, f.appuyee, f.texte) {
             return;
         }
-        self.handle_keyboard_shortcut(event);
+        if f.repetee && !self.la_repetition_passe(&f.raccourci) {
+            return;
+        }
+        let etat = if f.appuyee {
+            ElementState::Pressed
+        } else {
+            ElementState::Released
+        };
+        self.handle_shortcut_input(&f.raccourci, etat);
     }
 
     /// **Ce qui passe avant tout**, sans le `KeyEvent` de winit qui ne se construit pas hors de
@@ -117,7 +150,22 @@ impl GlucoseApp {
                     || self.touche_du_temps(key))
     }
 
-    /// Traite les raccourcis clavier hors session d'édition de texte.
+    /// Les raccourcis d'une frappe ([`GlucoseApp::frapper`]), sans le `KeyEvent` de winit,
+    /// qui ne se construit pas hors de la boucle d'événements : tout ce qui décide se teste
+    /// ici, sans fenêtre (§ 7.1). La première commande de l'accord qui s'applique l'emporte.
+    pub fn handle_shortcut_input(&mut self, logical_key: &Key, state: ElementState) {
+        if state != ElementState::Pressed {
+            return;
+        }
+        for commande in self.commandes_de(logical_key) {
+            if self.executer(commande) {
+                return;
+            }
+        }
+    }
+
+    /// **KEY-2 : la répétition d'une touche maintenue passe-t-elle ?** Seulement vers une
+    /// commande qui la demande (`Commande::repetable`).
     ///
     /// # Invariant KEY-2 — une touche maintenue ne crée pas cinquante objets
     ///
@@ -134,30 +182,6 @@ impl GlucoseApp {
     ///
     /// C'est ce que les compteurs de la trace ont permis de voir : une durée seule disait
     /// « le rendu est lent », et aucune optimisation de rendu n'aurait touché la cause.
-    pub fn handle_keyboard_shortcut(&mut self, event: &KeyEvent) {
-        let touche = touche_des_raccourcis(event);
-        if event.repeat && !self.la_repetition_passe(&touche) {
-            return;
-        }
-        self.handle_shortcut_input(&touche, event.state);
-    }
-
-    /// Le corps de [`GlucoseApp::handle_keyboard_shortcut`], sans le `KeyEvent` de winit,
-    /// qui ne se construit pas hors de la boucle d'événements : tout ce qui décide se teste
-    /// ici, sans fenêtre (§ 7.1). La première commande de l'accord qui s'applique l'emporte.
-    pub fn handle_shortcut_input(&mut self, logical_key: &Key, state: ElementState) {
-        if state != ElementState::Pressed {
-            return;
-        }
-        for commande in self.commandes_de(logical_key) {
-            if self.executer(commande) {
-                return;
-            }
-        }
-    }
-
-    /// **KEY-2 : la répétition d'une touche maintenue passe-t-elle ?** Seulement vers une
-    /// commande qui la demande (`Commande::repetable`).
     pub(crate) fn la_repetition_passe(&self, key: &Key) -> bool {
         self.commandes_de(key).iter().any(|c| c.repetable())
     }

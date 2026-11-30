@@ -25,7 +25,6 @@ use crate::dock::domains::{next_color, next_sigil, DomainIntent, DomainRename};
 use crate::interactions::text_entry::TextEntry;
 use glucose_core::store::agents::sigle_de;
 use glucose_core::store::DomainPatch;
-use winit::event::{ElementState, KeyEvent};
 use winit::keyboard::{Key, NamedKey};
 
 mod connus;
@@ -255,15 +254,8 @@ impl GlucoseApp {
     ///
     /// Rend `true` si la touche a été consommée. Un accord `Ctrl` ou `Alt` valide d'abord la
     /// saisie puis laisse la touche descendre : sans cela, `Ctrl+S` serait impossible tant
-    /// qu'un nom est ouvert, exactement le piège que `text_edit` documente déjà.
-    pub fn handle_domain_rename_key(&mut self, event: &KeyEvent) -> bool {
-        if event.state != ElementState::Pressed {
-            return false;
-        }
-        self.handle_domain_rename_input(&event.logical_key)
-    }
-
-    /// Le corps de [`GlucoseApp::handle_domain_rename_key`], sans le `KeyEvent` de winit.
+    /// qu'un nom est ouvert, exactement le piège que `text_edit` documente déjà. Elle arrive
+    /// d'une frappe ([`GlucoseApp::frapper`]), sans le `KeyEvent` de winit.
     ///
     /// Séparé parce qu'un `KeyEvent` ne se construit pas hors de la boucle d'événements — son
     /// champ `platform_specific` est un type opaque propre à chaque plateforme. Tout ce qui

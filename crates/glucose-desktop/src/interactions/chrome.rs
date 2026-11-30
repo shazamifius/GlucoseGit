@@ -42,7 +42,7 @@ impl GlucoseApp {
     /// Le seuil est celui du double-clic (`DOUBLE_CLICK_SLOP_PX`) : la même tolérance de main
     /// tremblante, et une constante de moins.
     pub fn open_context_menu_if_still(&mut self) {
-        let Some((dx, dy)) = self.right_down_at.take() else {
+        let Some((dx, dy)) = self.boutons.droit_appuye_a.take() else {
             return;
         };
         let bouge = (dx - self.mouse_pos.0).hypot(dy - self.mouse_pos.1);

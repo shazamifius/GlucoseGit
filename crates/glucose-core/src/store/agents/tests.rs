@@ -850,3 +850,22 @@ fn memb_8_les_refus_de_dans() {
         "le refus n'a rien écrit"
     );
 }
+
+/// **Une IA ne relie pas un nœud à lui-même**, pas plus que la main (ARROW-2, BOUT-1 ; trouvé
+/// par le singe, fiche 230 § 4 : une flèche tendue d'une flèche vers elle-même).
+#[test]
+fn agent_relier_un_noeud_a_lui_meme_est_refuse() {
+    let (mut store, board) = son_tableau();
+    let refus = store.geste_d_agent(|s| {
+        s.relier_pour_un_agent(
+            &board,
+            Lien {
+                source: "sien",
+                cible: "sien",
+                ..Lien::default()
+            },
+        )
+    });
+    assert!(matches!(refus, Err(Refus::SurSoiMeme(n)) if n == "sien"));
+    assert_eq!(store.undo_depth(), 0, "rien n'est posé");
+}

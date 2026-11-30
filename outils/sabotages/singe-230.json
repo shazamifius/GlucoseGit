@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "SINGE-230 — retirer un nœud laisse les flèches qui le touchent",
+  "fichier": "crates/glucose-core/src/store/annotations.rs",
+  "avant": "                if bouts.into_iter().any(|b| partent.contains(b.as_str())) {",
+  "apres": "                if bouts.into_iter().any(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_tests"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — un geste raté n'est plus défait",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.journal.cancel(&mut self.project);",
+  "apres": "        let _ = &self.journal;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_tests"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — la cascade s'arrête à la première passe",
+  "fichier": "crates/glucose-core/src/store/annotations.rs",
+  "avant": "        if partent.len() == avant {",
+  "apres": "        if partent.len() >= avant {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "singe_230"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — une IA relie un nœud à lui-même",
+  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "avant": "        if lien.source == lien.cible {",
+  "apres": "        if lien.source == lien.cible && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "agent_relier_un_noeud"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — un appui sur un bouton déjà enfoncé ne rattrape plus le relâchement perdu",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "                if self.boutons.gauche {",
+  "apres": "                if self.boutons.gauche && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_un_relachement"
+  ]
+ }
+]

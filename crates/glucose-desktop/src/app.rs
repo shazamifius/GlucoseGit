@@ -213,13 +213,8 @@ pub struct GlucoseApp {
     /// d'ouvrir zoome autour de son coin superieur gauche.
     pub curseur_vu: bool,
     pub modifiers: ModifiersState,
-    pub right_or_middle_down: bool,
-    /// Où le clic droit s'est enfoncé, tant qu'il l'est.
-    ///
-    /// C'est ce qui permet de savoir, **au relâchement**, si le geste était un déplacement de
-    /// la vue ou une demande de menu contextuel : la seule différence est que le curseur a
-    /// bougé, ou non.
-    pub right_down_at: Option<(f64, f64)>,
+    /// Les boutons de la souris enfoncés, pour Glucose.
+    pub boutons: crate::interactions::mouse::Boutons,
     pub is_panning: bool,
     pub is_dragging_item: bool,
     /// Ce qu'un glisser porte, de l'appui au lâcher (SNAP-1, RANGER-2).
@@ -403,8 +398,7 @@ impl GlucoseApp {
             mouse_pos: (0.0, 0.0),
             curseur_vu: false,
             modifiers: ModifiersState::empty(),
-            right_or_middle_down: false,
-            right_down_at: None,
+            boutons: Default::default(),
             is_panning: false,
             is_dragging_item: false,
             glisser: Default::default(),

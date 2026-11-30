@@ -81,6 +81,8 @@ pub use renderer::video::epreuves as epreuves_video;
 pub mod resolution;
 pub mod salissure;
 pub mod salle;
+#[cfg(test)]
+mod singe_tests;
 pub mod tauri;
 pub mod telemetrie;
 pub mod tempo;

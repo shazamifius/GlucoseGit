@@ -408,32 +408,16 @@ impl Store {
         self.record_as_one_gesture(edits);
     }
 
-    /// Supprime des annotations, et avec elles les fleches devenues orphelines.
+    /// Supprime des annotations, et avec elles les fleches devenues orphelines
+    /// ([`ce_qui_part`]).
     ///
-    /// **Site migre vers le journal.** Les deux passes de filtrage d'origine sont fusionnees
-    /// en un seul parcours arriere : une annotation part si elle est visee, ou si c'est une
-    /// fleche dont une extremite l'est. Parcourir a l'envers rend les index valides a la
+    /// **Site migre vers le journal.** Un seul parcours arriere : une annotation part si elle
+    /// est de celles qui partent. Parcourir a l'envers rend les index valides a la
     /// reinsertion (voir `remove_images`).
     pub fn remove_annotations(&mut self, _board_id: &str, ids: &[&str]) {
-        let id_set: HashSet<&str> = ids.iter().copied().collect();
-        let doomed = |a: &Annotation| {
-            id_set.contains(a.id())
-                || match a {
-                    Annotation::Arrow {
-                        source_id,
-                        target_id,
-                        ..
-                    } => {
-                        source_id
-                            .as_ref()
-                            .is_some_and(|s| id_set.contains(s.as_str()))
-                            || target_id
-                                .as_ref()
-                                .is_some_and(|t| id_set.contains(t.as_str()))
-                    }
-                    _ => false,
-                }
-        };
+        let partent = ce_qui_part(&self.project.boards, ids);
+        let id_set: HashSet<&str> = partent.iter().map(String::as_str).collect();
+        let doomed = |a: &Annotation| id_set.contains(a.id());
 
         let mut edits = Vec::new();
         for b in &mut self.project.boards {
@@ -551,6 +535,32 @@ fn build_mirror(
         m.translate(dx, dy);
     }
     m
+}
+
+/// **Ce qui part avec ces nœuds** : eux, et chaque flèche dont un bout touche ce qui part —
+/// jusqu'au bout de la chaîne : une flèche qui vise une flèche qui part, part aussi. Une seule
+/// passe laissait la seconde viser un absent (le singe l'a trouvé, fiche 230 § 4).
+pub(super) fn ce_qui_part(boards: &[crate::types::Board], ids: &[&str]) -> HashSet<String> {
+    let mut partent: HashSet<String> = ids.iter().map(|s| s.to_string()).collect();
+    loop {
+        let avant = partent.len();
+        for a in boards.iter().flat_map(|b| &b.annotations) {
+            if let Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } = a
+            {
+                let bouts = [source_id, target_id].into_iter().flatten();
+                if bouts.into_iter().any(|b| partent.contains(b.as_str())) {
+                    partent.insert(a.id().to_string());
+                }
+            }
+        }
+        if partent.len() == avant {
+            return partent;
+        }
+    }
 }
 
 #[cfg(test)]
