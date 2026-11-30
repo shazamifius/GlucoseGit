@@ -773,10 +773,11 @@ fn test_ouvrir_une_autre_carte_oublie_le_passe_de_la_precedente() {
     let mut app = app_en_saisie();
     ecrire(&mut app, "Bonjour le monde");
     app.start_text_edit_at("c1".to_string(), "Autre".to_string(), Selection::at(5));
-    app.apply_text_command(Command::Undo, false);
+    // Rien à défaire dans celle-ci : `Ctrl+Z` y remonterait au geste d'avant (sa note
+    // text-n3rk-2584), jamais au texte de la carte précédente.
     assert_eq!(
-        app.editing_session.as_ref().map(|s| s.buffer.as_str()),
-        Some("Autre"),
+        app.historique_du_texte.profondeur(),
+        0,
         "le passe de la carte precedente a deborde sur celle-ci"
     );
 }

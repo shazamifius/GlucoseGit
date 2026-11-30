@@ -24,6 +24,7 @@ use crate::renderer::richtext::hit::{line_of_offset, offset_to_x, x_to_offset};
 use glucose_core::text::selection::{
     delete, line_end, line_start, move_offset, replace, Direction, Motion, Selection,
 };
+use glucose_core::types::Annotation;
 use winit::event::{ElementState, KeyEvent};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
@@ -177,6 +178,7 @@ impl GlucoseApp {
         if command.ecrit() && self.store.lecteur_refuse_un_geste() {
             return;
         }
+        let command = self.au_titre_entree_valide(command);
         // **Le point unique ou toute modification passe** : c'est donc le seul endroit ou
         // l'historique ait a se tenir, et aucune commande ne peut lui echapper par distraction.
         self.noter_pour_annulation(&command);
@@ -438,6 +440,22 @@ impl crate::app::GlucoseApp {
         self.historique_du_texte.noter(avant, nature);
     }
 
+    /// **Le titre d'une membrane est un nom, sur une ligne** : `Entrée` le valide, comme le nom
+    /// d'un onglet ou d'un dossier, au lieu d'y laisser un saut de ligne (vu au pilote le 30/11 :
+    /// « Avant apres\n »). Un texte, un post-it, une flèche vont toujours à la ligne.
+    fn au_titre_entree_valide(&self, command: Command) -> Command {
+        let titre = (self.editing_session.as_ref())
+            .and_then(|s| {
+                let board = self.store.active_board()?;
+                board.annotations.iter().find(|a| a.id() == s.ann_id)
+            })
+            .is_some_and(|a| matches!(a, Annotation::Membrane { .. }));
+        match command {
+            Command::Insert(t) if titre && t == "\n" => Command::Commit,
+            c => c,
+        }
+    }
+
     /// Revient d'une entree, ou repart vers l'avant.
     fn annuler_la_saisie(&mut self, en_arriere: bool) {
         use super::historique::Instant;
@@ -454,6 +472,13 @@ impl crate::app::GlucoseApp {
             self.historique_du_texte.retablir(courant)
         };
         let Some(vise) = vise else {
+            // Au début de la saisie, `Ctrl+Z` remonte au geste d'avant, comme si l'on n'avait
+            // pas ouvert le texte : un seul fil (sa note text-n3rk-2584 : « un Ctrl+Z interne
+            // en mode édition, mais c'est tout »). `Ctrl+Y`, lui, reste à la saisie.
+            if en_arriere {
+                self.commit_editing();
+                self.annuler();
+            }
             return;
         };
         let Some(session) = &mut self.editing_session else {

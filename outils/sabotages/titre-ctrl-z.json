@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "TITRE-CTRL-Z — au début de la saisie, Ctrl+Z ne fait plus rien",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "                self.commit_editing();\n                self.annuler();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre_tests"
+  ]
+ },
+ {
+  "nom": "TITRE-CTRL-Z — Ctrl+Y aussi quitte la saisie",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "            if en_arriere {\n                self.commit_editing();",
+  "apres": "            if true {\n                self.commit_editing();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre_tests"
+  ]
+ },
+ {
+  "nom": "TITRE-ENTREE — Entrée laisse un saut de ligne dans le titre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "            Command::Insert(t) if titre && t == \"\\n\" => Command::Commit,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre_tests"
+  ]
+ },
+ {
+  "nom": "TITRE-ENTREE — Entrée valide aussi un texte",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "            .is_some_and(|a| matches!(a, Annotation::Membrane { .. }));",
+  "apres": "            .is_some();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre_tests"
+  ]
+ }
+]

@@ -147,8 +147,8 @@ n'avaient pas de bordure.
 |---|---|
 | **Éditer une carte ou une note** | double-clic : le mot visé est déjà sélectionné |
 | **Aller à la ligne** | `Entrée` |
-| **Valider et sortir** | `Ctrl+Entrée` ou `Échap`, ou cliquer ailleurs |
-| **Annuler pendant la saisie** | `Ctrl+Z`, mot par mot ; `Ctrl+Y` pour rétablir |
+| **Valider et sortir** | `Ctrl+Entrée` ou `Échap`, ou cliquer ailleurs ; le titre d'une membrane, aussi par `Entrée` (un texte, lui, va à la ligne) |
+| **Annuler pendant la saisie** | `Ctrl+Z`, mot par mot ; au début de la saisie, il remonte au geste d'avant ; `Ctrl+Y` pour rétablir |
 
 `Ctrl+S` enregistre même pendant qu'on écrit.
 
