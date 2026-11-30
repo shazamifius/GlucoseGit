@@ -32,5 +32,7 @@ opt-level = 3
 # tombent dans des pixels voisins n'a aucun pixel plein — Skia, qu'il traduit, n'en dessine
 # simplement aucun (`if (width > 0)`) ; tiny-skia 0.11.4 y affirme `false` (scan/hairline_aa.rs).
 # Les épreuves dessinent comme la version publiée, où ces assertions n'existent pas.
+# tiny-skia 0.12 a retiré cette assertion : ces lignes partent avec le passage à 0.12, qui attend
+# resvg et sctk-adwaita (tous deux sur 0.11 : leurs Pixmap doivent rester celles de Glucose).
 [profile.dev.package.tiny-skia]
 debug-assertions = false
