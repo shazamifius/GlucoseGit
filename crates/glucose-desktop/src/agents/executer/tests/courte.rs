@@ -84,3 +84,18 @@ fn mcp_fleches_une_lecture_rend_ce_qu_il_designe() {
         matches!(seul.get("noeuds"), Some(crate::agents::json::Json::Liste(l)) if l.len() == 1)
     );
 }
+
+/// **Un dossier choisi est désigné** comme un autre nœud (vu au pilote le 30/11 : la sélection
+/// lue par une IA oubliait les dossiers que la main avait choisis).
+#[test]
+fn mcp_la_selection_dit_ses_dossiers() {
+    let mut app = GlucoseApp::new();
+    app.store.clear_selection();
+    app.store.select_folder("un-dossier".into(), true);
+    let lu = appeler(&mut app, "glucose_lire", "{}");
+    let Some(crate::agents::json::Json::Liste(choisis)) = lu.get("selection") else {
+        panic!("{lu:?}")
+    };
+    assert_eq!(choisis.len(), 1, "{choisis:?}");
+    assert_eq!(choisis[0], crate::agents::json::Json::from("un-dossier"));
+}

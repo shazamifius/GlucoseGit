@@ -31,9 +31,9 @@ pub struct Regard {
 pub struct Regards {
     /// Sa dernière sélection non vide.
     pub ici: Option<Regard>,
-    /// La marque des deux choix au dernier relevé : une sélection écrite change sa marque
+    /// La marque des trois choix (images, annotations, dossiers) au dernier relevé : une sélection écrite change sa marque
     /// (CHOIX-1), la comparer ne relit rien.
-    marques: (u64, u64),
+    marques: (u64, u64, u64),
     /// La sélection était vide au dernier relevé : la même, choisie de nouveau, est un regard neuf.
     vide: bool,
 }
@@ -47,6 +47,7 @@ impl GlucoseApp {
         let marques = (
             s.selected_image_ids.marque(),
             s.selected_annotation_ids.marque(),
+            s.selected_folder_ids.marque(),
         );
         let regards = &mut self.lancement.agents.regards;
         if marques == regards.marques {
@@ -55,6 +56,7 @@ impl GlucoseApp {
         regards.marques = marques;
         let ids: Vec<String> = (s.selected_image_ids.iter())
             .chain(s.selected_annotation_ids.iter())
+            .chain(s.selected_folder_ids.iter())
             .cloned()
             .collect();
         let vide = std::mem::replace(&mut regards.vide, ids.is_empty());

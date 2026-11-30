@@ -207,3 +207,26 @@ fn regard_1_mon_regard_part_et_celui_d_un_autre_se_lit() {
     let il_y_a = maintenant_ms().saturating_sub(quand);
     assert!((119_000..=125_000).contains(&il_y_a), "il y a {il_y_a} ms");
 }
+
+/// Un dossier choisi est un regard comme un autre nœud (vu au pilote le 30/11 : seul, il n'en
+/// faisait pas ; avec une image, il manquait à la liste).
+#[test]
+fn regard_1_un_dossier_choisi_est_regarde() {
+    let mut app = app();
+    choisir(&mut app, &["a"]);
+    app.store.select_folder("un-dossier".into(), true);
+    app.suivre_le_regard();
+    let ici = app.lancement.agents.regards.ici.clone().expect("un regard");
+    assert_eq!(ici.ids, ["a", "un-dossier"]);
+    // Un dossier de plus, rien d'autre : sa marque seule dit que le regard a changé.
+    app.store.select_folder("un-autre".into(), true);
+    app.suivre_le_regard();
+    let ici = app
+        .lancement
+        .agents
+        .regards
+        .ici
+        .clone()
+        .expect("deux dossiers");
+    assert_eq!(ici.ids, ["a", "un-dossier", "un-autre"]);
+}

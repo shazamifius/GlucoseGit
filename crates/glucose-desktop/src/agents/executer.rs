@@ -113,7 +113,7 @@ impl GlucoseApp {
     }
 
     /// **Ce que l'utilisateur désigne** : les nœuds qu'il a sélectionnés sur le tableau qu'il
-    /// regarde — quand il écrit « ça » à l'agent, c'est cela. Rien sur un autre tableau : sa
+    /// regarde, ses dossiers compris (vu au pilote le 30/11 : ils manquaient) — quand il écrit « ça » à l'agent, c'est cela. Rien sur un autre tableau : sa
     /// sélection n'y est pas. L'agent la lit, il n'y touche jamais (AGENT-2).
     fn ce_qu_il_designe(&self, board: &str) -> Json {
         if board != self.store.project.active_board_id {
@@ -124,6 +124,7 @@ impl GlucoseApp {
             s.selected_image_ids
                 .iter()
                 .chain(&s.selected_annotation_ids)
+                .chain(&s.selected_folder_ids)
                 .map(|id| Json::from(id.as_str()))
                 .collect(),
         )

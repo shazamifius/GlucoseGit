@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "SEL-DOSSIERS — la sélection lue par une IA oublie les dossiers",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "                .chain(&s.selected_folder_ids)\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "mcp_la_selection_dit_ses_dossiers"]
+ },
+ {
+  "nom": "SEL-DOSSIERS — le regard oublie les dossiers",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
+  "avant": "            .chain(s.selected_folder_ids.iter())\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "regard_1_un_dossier"]
+ },
+ {
+  "nom": "SEL-DOSSIERS — un dossier choisi seul ne relève pas le regard",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
+  "avant": "            s.selected_folder_ids.marque(),\n",
+  "apres": "            0,\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "regard_1_un_dossier"]
+ }
+]
