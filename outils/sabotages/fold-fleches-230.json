@@ -1,0 +1,30 @@
+[
+ {
+  "nom": "FOLD-FLECHE — la flèche suit sa place, pas ses bouts",
+  "fichier": "crates/glucose-core/src/store/folders.rs",
+  "avant": "        } else if dedans == bouts.len() {",
+  "apres": "        } else if inside(a.x(), a.y()) {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "test_fold_"]
+ },
+ {
+  "nom": "FOLD-FLECHE — le bout ne se rebranche pas sur le dossier",
+  "fichier": "crates/glucose-core/src/store/folders.rs",
+  "avant": "            *id = Some(dossier.to_string());",
+  "apres": "            let _ = dossier;",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "test_fold_"]
+ },
+ {
+  "nom": "FOLD-FLECHE — le rebranchement n'est pas consigné",
+  "fichier": "crates/glucose-core/src/store/folders.rs",
+  "avant": "        edits.push(Edit::Annotation {\n            board: board.to_string(),\n            slot: Slot::changed(i, avant, a.clone()),\n        });",
+  "apres": "        let _ = (i, avant, board);",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "test_fold_"]
+ },
+ {
+  "nom": "FOLD-FLECHE (singe) — la flèche suit sa place",
+  "fichier": "crates/glucose-core/src/store/folders.rs",
+  "avant": "        } else if dedans == bouts.len() {",
+  "apres": "        } else if inside(a.x(), a.y()) {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "singe_230_un_dossier"]
+ }
+]

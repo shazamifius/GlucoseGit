@@ -1,0 +1,86 @@
+//! Une flèche suit ses bouts quand un dossier se crée par-dessus (graine 6813 du singe, fiche 230 § 4).
+
+use crate::store::Store;
+use crate::types::{Annotation, CanvasFolder};
+
+/// Deux textes, A en (0, 0) et B en (1000, 0), et la flèche `f` de A vers B, posée en (400, 0).
+fn deux_textes_relies() -> (Store, String) {
+    let mut store = Store::new("fleches");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, Annotation::text("A", 0.0, 0.0, "a"));
+    store.add_annotation(&board, Annotation::text("B", 1000.0, 0.0, "b"));
+    let mut f = Annotation::arrow("f", 400.0, 0.0, 600.0, 0.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some("A".into()), Some("B".into()));
+    }
+    store.add_annotation(&board, f);
+    (store, board)
+}
+
+/// Un dossier en (x, -50), de 300 sur 100 : il prend ce dont le coin y tombe.
+fn dossier_en(store: &mut Store, board: &str, x: f64) -> (String, String) {
+    let mut d = CanvasFolder::new("d", "Dossier", "");
+    (d.x, d.y, d.width, d.height) = (x, -50.0, 300.0, 100.0);
+    store.create_folder(board, d);
+    let enfant = store.active_board().unwrap().folders[0]
+        .child_board_id
+        .clone();
+    ("d".into(), enfant)
+}
+
+fn ids(store: &Store, board: &str) -> Vec<String> {
+    let b = store.project.boards.iter().find(|b| b.id == board).unwrap();
+    b.annotations.iter().map(|a| a.id().to_string()).collect()
+}
+
+fn bouts(store: &Store, board: &str) -> (Option<String>, Option<String>) {
+    let b = store.project.boards.iter().find(|b| b.id == board).unwrap();
+    match b.annotations.iter().find(|a| a.id() == "f") {
+        Some(Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        }) => (source_id.clone(), target_id.clone()),
+        _ => panic!("la flèche n'est plus sur {board}"),
+    }
+}
+
+#[test]
+fn test_fold_fleche_sans_ses_bouts_reste_dehors() {
+    let (mut store, board) = deux_textes_relies();
+    let (_, enfant) = dossier_en(&mut store, &board, 300.0);
+    assert!(
+        ids(&store, &enfant).is_empty(),
+        "la flèche est partie seule"
+    );
+    assert_eq!(bouts(&store, &board), (Some("A".into()), Some("B".into())));
+}
+
+#[test]
+fn test_fold_un_bout_dedans_se_rebranche_sur_le_dossier_et_ctrl_z_le_defait() {
+    let (mut store, board) = deux_textes_relies();
+    let (dossier, enfant) = dossier_en(&mut store, &board, -100.0);
+    assert_eq!(ids(&store, &enfant), ["A"]);
+    assert_eq!(bouts(&store, &board), (Some(dossier), Some("B".into())));
+    assert!(store.undo(), "un seul geste");
+    assert_eq!(ids(&store, &board), ["A", "B", "f"]);
+    assert_eq!(bouts(&store, &board), (Some("A".into()), Some("B".into())));
+}
+
+#[test]
+fn test_fold_les_deux_bouts_dedans_emportent_la_fleche() {
+    let (mut store, board) = deux_textes_relies();
+    let mut d = CanvasFolder::new("d", "Dossier", "");
+    (d.x, d.y, d.width, d.height) = (-100.0, -50.0, 1200.0, 100.0);
+    store.create_folder(&board, d);
+    let enfant = store.active_board().unwrap().folders[0]
+        .child_board_id
+        .clone();
+    assert_eq!(ids(&store, &enfant), ["A", "B", "f"]);
+    assert!(ids(&store, &board).is_empty());
+}

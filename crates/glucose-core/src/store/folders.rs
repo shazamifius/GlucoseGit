@@ -88,12 +88,16 @@ impl Store {
             .filter(|i| inside(i.x, i.y))
             .map(|i| i.id.clone())
             .collect();
-        let ann_ids: HashSet<String> = par
+        let mut ann_ids: HashSet<String> = par
             .annotations
             .iter()
-            .filter(|a| inside(a.x(), a.y()))
+            .filter(|a| !matches!(a, Annotation::Arrow { .. }) && inside(a.x(), a.y()))
             .map(|a| a.id().to_string())
             .collect();
+        let pris = |id: &str| img_ids.contains(id) || ann_ids.contains(id);
+        let fleches = fleches_qui_suivent_leurs_bouts(par, &pris, &inside);
+        rebrancher_celles_qui_restent(par, &fleches, &pris, (parent_board_id, &folder.id), edits);
+        ann_ids.extend(fleches.into_iter().filter(|(_, e)| *e).map(|(id, _)| id));
 
         // Parcours arrière : les index consignés restent valides à la réinsertion, comme
         // pour `remove_images`. Le contenu capturé est ensuite remis à l'endroit, puisque
@@ -423,5 +427,96 @@ impl Store {
 }
 
 #[cfg(test)]
+#[path = "folders/fleches_tests.rs"]
+mod fleches_tests;
+#[cfg(test)]
 #[path = "folders/renommer_tests.rs"]
 mod renommer_tests;
+
+/// **Une flèche suit ses bouts** (graine 6813 du singe, fiche 230 § 4) : elle entre dans le
+/// dossier si tous les nœuds qu'elle relie y entrent — comme un lot copié n'emporte que les
+/// flèches dont il emporte les deux bouts (`relie_deux_du_lot`) ; une flèche sans nœud au bout
+/// suit sa place (FOLD-1). Rend, pour chaque flèche concernée, si elle entre (`true`) ou si elle
+/// reste dehors avec un bout à rebrancher sur le dossier (`false`). Sa boîte dans le rectangle
+/// et ses bouts dehors, elle partait seule : orpheline dans le dossier, le lien perdu dehors.
+fn fleches_qui_suivent_leurs_bouts(
+    par: &Board,
+    pris: &impl Fn(&str) -> bool,
+    inside: &impl Fn(f64, f64) -> bool,
+) -> std::collections::HashMap<String, bool> {
+    let mut sort = std::collections::HashMap::new();
+    for a in &par.annotations {
+        let Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } = a
+        else {
+            continue;
+        };
+        let bouts: Vec<&str> = [source_id, target_id]
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        let dedans = bouts.iter().filter(|b| pris(b)).count();
+        if bouts.is_empty() {
+            if inside(a.x(), a.y()) {
+                sort.insert(a.id().to_string(), true);
+            }
+        } else if dedans == bouts.len() {
+            sort.insert(a.id().to_string(), true);
+        } else if dedans > 0 {
+            sort.insert(a.id().to_string(), false);
+        }
+    }
+    sort
+}
+
+/// Les flèches qui restent dehors avec un bout dedans : chacune rebranchée sur le dossier, et
+/// consignée avant les retraits — l'annulation la rend à son index d'origine.
+fn rebrancher_celles_qui_restent(
+    par: &mut Board,
+    fleches: &std::collections::HashMap<String, bool>,
+    pris: &impl Fn(&str) -> bool,
+    (board, dossier): (&str, &str),
+    edits: &mut Vec<Edit>,
+) {
+    for (i, a) in par.annotations.iter_mut().enumerate() {
+        if fleches.get(a.id()) != Some(&false) {
+            continue;
+        }
+        let avant = a.clone();
+        rebrancher_sur_le_dossier(a, pris, dossier);
+        edits.push(Edit::Annotation {
+            board: board.to_string(),
+            slot: Slot::changed(i, avant, a.clone()),
+        });
+    }
+}
+
+/// Le bout d'une flèche dont le nœud part dans le dossier se rebranche sur le dossier, qui
+/// le tient désormais : le lien reste visible sur le tableau.
+fn rebrancher_sur_le_dossier(a: &mut Annotation, pris: &impl Fn(&str) -> bool, dossier: &str) {
+    let Annotation::Arrow {
+        source_id,
+        target_id,
+        source_block_id,
+        target_block_id,
+        source_text_sel,
+        target_text_sel,
+        ..
+    } = a
+    else {
+        return;
+    };
+    for (id, bloc, passage) in [
+        (source_id, source_block_id, source_text_sel),
+        (target_id, target_block_id, target_text_sel),
+    ] {
+        if id.as_deref().is_some_and(pris) {
+            *id = Some(dossier.to_string());
+            (*bloc, *passage) = (None, None);
+        }
+    }
+}

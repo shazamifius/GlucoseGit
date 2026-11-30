@@ -565,3 +565,32 @@ fn singe_230_un_identifiant_choisi_par_une_ia_ne_renait_pas() {
         assert_ne!(app.store.generate_id("membrane"), "membrane-1000");
     }
 }
+
+/// La graine 6813 : l'outil Dossier tracé sur la seule boîte d'une flèche, ses deux bouts
+/// dehors — la flèche partait seule dans le dossier, orpheline (fiche 230 § 4).
+#[test]
+fn singe_230_un_dossier_n_emporte_pas_une_fleche_sans_ses_bouts() {
+    use gestes_tests::Geste as G;
+    use winit::event::MouseButton::Left;
+    let outil = |nom, json: &str| G::Outil(nom, json.to_string());
+    let gestes = [
+        G::Aller(295.75, 25.68),
+        G::Appuyer(Left),
+        outil(
+            "glucose_poser_texte",
+            r#"{"id":"f0","texte":"Un mot.","x":-753.08,"y":-639.21,"post_it":true}"#,
+        ),
+        outil(
+            "glucose_poser_texte",
+            r#"{"id":"m1","texte":"$x^2$","x":-719.01,"y":534.25}"#,
+        ),
+        outil("glucose_relier", r#"{"source":"f0","cible":"m1"}"#),
+        G::Aller(-450.98, 902.60),
+        G::Appuyer(Left),
+        G::Aller(-661.62, -633.60),
+        G::Appuyer(Left),
+    ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}
