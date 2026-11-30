@@ -545,11 +545,22 @@ fn fichier_non_vide(chemin: PathBuf) -> Option<Octets> {
         .then_some(Octets::Chemin(chemin))
 }
 
-/// Un nom de brouillon neuf, dans ce dossier.
+/// **Un nom de brouillon neuf**, dans ce dossier : l'instant, le programme, et le rang du
+/// brouillon dans ce programme — deux documents nés dans la même milliseconde ne partagent
+/// jamais un fichier, ni donc une histoire (le singe l'a vu, fiche 230 § 4).
 pub fn nouveau_brouillon(dossier: &Path, instant: i64) -> PathBuf {
+    static RANG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let rang = RANG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     dossier.join(format!(
-        "{instant}-{}.{}",
+        "{instant}-{}-{rang}.{}",
         std::process::id(),
         glucose_core::persist::FILE_EXTENSION
     ))
+}
+
+#[cfg(test)]
+#[test]
+fn brouillon_deux_documents_de_la_meme_milliseconde_ont_deux_fichiers() {
+    let d = Path::new("brouillons");
+    assert_ne!(nouveau_brouillon(d, 7), nouveau_brouillon(d, 7));
 }

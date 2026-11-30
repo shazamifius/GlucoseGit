@@ -167,6 +167,9 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
         app.handle_mouse_up(b);
     }
     app.commit_editing();
+    // Et revient au présent : le passé que montre la Time Machine n'est pas le document
+    // (graine 6221).
+    app.revenir_au_present();
     let arrivee = contenu(&app.store.project);
     let relu = match decode_document(&encode_document(&app.store.project)) {
         Ok(p) => difference(&arrivee, &contenu(&p)),
@@ -295,8 +298,15 @@ fn garder_la_maison() {
 
 /// **Relance cette épreuve-ci dans un processus enfant**, ses dossiers redirigés vers un
 /// dossier temporaire, et rend son verdict.
+///
+/// Une maison par appel, pas par processus : deux épreuves du singe tournent en même temps dans
+/// la suite, et chacune effaçait en partant la maison de l'autre — le brouillon de la partie
+/// encore en cours avec (la réglette ne montrait plus le passé, dans la suite entière
+/// seulement).
 fn dans_une_maison_a_part(epreuve: &str, env: &[(&str, String)]) {
-    let maison = std::env::temp_dir().join(format!("glucose-singe-{}", std::process::id()));
+    static RANG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let rang = RANG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let maison = std::env::temp_dir().join(format!("glucose-singe-{}-{rang}", std::process::id()));
     let _ = std::fs::remove_dir_all(&maison);
     // Le dossier temporaire aussi : les brouillons d'un document neuf y naissent.
     let _ = std::fs::create_dir_all(maison.join("tmp"));
@@ -500,4 +510,35 @@ fn singe_230_un_rectangle_de_selection_fin_se_dessine() {
         "le rectangle de sélection n'est plus tracé"
     );
     G::Peindre.jouer(&mut app);
+}
+
+/// La graine 6221 : une partie qui finit en regardant le passé dans la Time Machine se juge au
+/// présent — le passé regardé n'est pas le document.
+#[test]
+fn singe_230_la_fin_se_juge_au_present() {
+    use crate::dock::temps::TempsIntent;
+    let mut app = GlucoseApp::new();
+    let depart = contenu(&app.store.project);
+    for id in ["s0", "s1"] {
+        let pose = format!(r#"{{"id":"{id}","texte":"Une note","x":400,"y":300}}"#);
+        let pose = crate::agents::json::Json::lire(&pose).unwrap();
+        app.executer_pour_un_agent("glucose_poser_texte", &pose)
+            .unwrap();
+    }
+    app.consigner();
+    app.basculer_la_machine();
+    // Le passé d'une seule pose : ni le départ, ni l'arrivée. Celui de zéro pose égalait le
+    // départ, et l'épreuve ne voyait rien (son sabotage passait).
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    assert!(
+        app.disque.voyage.is_some(),
+        "la partie ne finit plus dans le passé"
+    );
+    assert!(
+        difference(&depart, &contenu(&app.store.project)).is_some(),
+        "le passé regardé égale le départ : l'épreuve serait aveugle"
+    );
+    if let Some(c) = regles_de_fin(&mut app, &depart) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
 }

@@ -431,6 +431,9 @@ mod fin_tests;
 #[path = "disque/histoire_tests.rs"]
 mod histoire_tests;
 #[cfg(test)]
+#[path = "disque/ia_au_present_tests.rs"]
+mod ia_au_present_tests;
+#[cfg(test)]
 mod lot_tests;
 #[cfg(test)]
 #[path = "disque/note_204_tests.rs"]

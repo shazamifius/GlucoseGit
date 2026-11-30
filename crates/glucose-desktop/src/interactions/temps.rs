@@ -226,6 +226,25 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
+    /// **Une IA travaille au présent** (fiche 230 § 4) : pendant qu'on regarde le passé, ce
+    /// qu'elle lit et ce qu'elle écrit, c'est le présent. Son geste, posé dans le passé,
+    /// disparaissait au retour alors qu'elle l'avait reçu « fait ». Le présent revient le temps
+    /// de sa demande, puis le passé regardé — que relire l'histoire écrit d'abord (`consigner`).
+    pub fn au_present<R>(&mut self, demande: impl FnOnce(&mut Self) -> R) -> R {
+        let regarde = self.dock_manager.temps.regarde;
+        let Some(k) = regarde.filter(|_| self.disque.voyage.is_some()) else {
+            return demande(self);
+        };
+        // La main qui demande (MAIN-1, l'agent qui signe son geste) passe au présent avec elle.
+        let main = self.store.journal.main.clone();
+        self.revenir_au_present();
+        let avant = std::mem::replace(&mut self.store.journal.main, main);
+        let issue = demande(self);
+        self.store.journal.main = avant;
+        self.voir_le_geste(k);
+        issue
+    }
+
     /// Fait de l'état après `k` gestes l'état présent — par un geste annulable.
     pub fn restaurer_le_geste(&mut self, k: usize) {
         self.revenir_au_present();

@@ -77,6 +77,9 @@ impl GlucoseApp {
         nom: &str,
         arguments: &Json,
     ) -> Result<Json, String> {
+        if self.disque.voyage.is_some() {
+            return self.au_present(|app| app.executer_pour_un_agent(nom, arguments));
+        }
         let a = Args(arguments);
         let board = a.texte("tableau").map_or_else(
             || self.store.project.active_board_id.clone(),

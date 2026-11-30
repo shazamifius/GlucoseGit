@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "IA-PRESENT — une IA écrit dans le passé regardé",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "        if self.disque.voyage.is_some() {\n            return self.au_present(",
+  "apres": "        if false {\n            return self.au_present(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "IA-PRESENT — son geste n'est plus signé de sa main",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        let avant = std::mem::replace(&mut self.store.journal.main, main);",
+  "apres": "        let avant = self.store.journal.main.clone();\n        let _ = main;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "IA-PRESENT — le passé regardé ne revient pas",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        self.store.journal.main = avant;\n        self.voir_le_geste(k);",
+  "apres": "        self.store.journal.main = avant;\n        let _ = k;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "SINGE-230 — la fin juge le passé de la Time Machine",
+  "fichier": "crates/glucose-desktop/src/singe_tests.rs",
+  "avant": "    app.revenir_au_present();\n    let arrivee",
+  "apres": "    let arrivee",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_230_la_fin"
+  ]
+ }
+]
