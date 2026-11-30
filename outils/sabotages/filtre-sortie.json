@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "FILTRE — le code de sortie devient celui du filtre",
+  "fichier": "outils/relais/filtrer_sortie.py",
+  "avant": "; (exit ${{PIPESTATUS[0]}})",
+  "apres": "",
+  "cmd": ["python3", "-I", "outils/relais/test_filtrer_sortie.py"]
+ },
+ {
+  "nom": "FILTRE — une épreuve qui échoue est retirée",
+  "fichier": "outils/relais/filtrer_sortie.py",
+  "avant": "    r\"^test .* \\.\\.\\. ok$\",",
+  "apres": "    r\"^test .* \\.\\.\\. \",",
+  "cmd": ["python3", "-I", "outils/relais/test_filtrer_sortie.py"]
+ },
+ {
+  "nom": "FILTRE — les épreuves passées restent",
+  "fichier": "outils/relais/filtrer_sortie.py",
+  "avant": "    r\"^test .* \\.\\.\\. ok$\",",
+  "apres": "",
+  "cmd": ["python3", "-I", "outils/relais/test_filtrer_sortie.py"]
+ },
+ {
+  "nom": "FILTRE — le crochet réécrit hors du dépôt",
+  "fichier": "outils/relais/filtrer_sortie.py",
+  "avant": " or DEPOT not in (ici, *ici.parents):",
+  "apres": ":",
+  "cmd": ["python3", "-I", "outils/relais/test_filtrer_sortie.py"]
+ },
+ {
+  "nom": "FILTRE — les répétitions passent toutes",
+  "fichier": "outils/relais/filtrer_sortie.py",
+  "avant": "        if ligne == precedente and ligne.strip():",
+  "apres": "        if False:",
+  "cmd": ["python3", "-I", "outils/relais/test_filtrer_sortie.py"]
+ }
+]

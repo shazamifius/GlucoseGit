@@ -58,7 +58,8 @@ def membrane_dans_glucose():
 def reglages_claude():
     """La barre d'état (les jauges), le crochet « Stop » (continuer, passer la main), le crochet
     « StopFailure » (un tour refusé par Anthropic, réessayé : fiche 186) et le crochet
-    « UserPromptSubmit » (une session à lui prend la main : une seule session à la fois, 23/11)."""
+    « UserPromptSubmit » (une session à lui prend la main : une seule session à la fois, 23/11) ;
+    le crochet « PreToolUse » qui filtre la sortie des compilations (30/11)."""
     chemin = r.MAISON / ".claude/settings.json"
     reglages = json.loads(chemin.read_text())
     reglages["statusLine"] = {"type": "command", "command": f"{COMMANDE} jauges"}
@@ -68,10 +69,16 @@ def reglages_claude():
         voulu = f"{COMMANDE} {geste}"
         if not any(h.get("command") == voulu for g in crochets for h in g.get("hooks", [])):
             crochets.append({"hooks": [{"type": "command", "command": voulu, "timeout": delai}]})
+    # Le crochet « PreToolUse » : la sortie des compilations sans son bruit (point −1 du plan, les
+    # jetons ; filtrer_sortie.py). Il ne touche qu'aux commandes de Cargo lancées dans le dépôt.
+    filtre = f"python3 -I {r.DEPOT / 'outils/relais/filtrer_sortie.py'} crochet"
+    avant = reglages["hooks"].setdefault("PreToolUse", [])
+    if not any(h.get("command") == filtre for g in avant for h in g.get("hooks", [])):
+        avant.append({"matcher": "Bash", "hooks": [{"type": "command", "command": filtre, "timeout": 10}]})
     provisoire = chemin.with_suffix(".relais.tmp")
     provisoire.write_text(json.dumps(reglages, ensure_ascii=False, indent=2) + "\n")
     os.replace(provisoire, chemin)
-    return "Claude Code : barre d'état, crochets Stop, StopFailure et UserPromptSubmit"
+    return "Claude Code : barre d'état, crochets Stop, StopFailure, UserPromptSubmit et PreToolUse"
 
 
 def second_compte():
