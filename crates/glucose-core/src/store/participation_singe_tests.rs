@@ -7,7 +7,7 @@ use super::tests::{depart, Salle};
 use super::Participation;
 use crate::hasard::Hasard;
 use crate::store::Store;
-use crate::types::{Annotation, BoardImage};
+use crate::types::{Annotation, BoardImage, CanvasFolder};
 
 const T: &str = "main";
 
@@ -29,7 +29,7 @@ struct Pas {
 fn tirer(h: &mut Hasard, n: usize) -> Pas {
     Pas {
         alice: h.sous(2) == 0,
-        choix: h.sous(11),
+        choix: h.sous(13),
         image: h.sous(1000),
         texte: h.sous(1000),
         x: h.reel() * 1000.0,
@@ -52,6 +52,12 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
         .iter()
         .map(|a| a.id().to_string())
         .collect();
+    let dossiers: Vec<String> = qui.project.boards[0]
+        .folders
+        .iter()
+        .map(|f| f.id.clone())
+        .collect();
+    let dossier = (!dossiers.is_empty()).then(|| dossiers[p.texte % dossiers.len()].clone());
     let image = (!images.is_empty()).then(|| images[p.image % images.len()].clone());
     let texte = (!textes.is_empty()).then(|| textes[p.texte % textes.len()].clone());
     let (n, x) = (p.n, p.x);
@@ -101,6 +107,19 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
             qui.add_annotation(T, f);
             format!("relie ({id})")
         }
+        (11, _, _) => {
+            // Un dossier qui aspire ce qui tombe sous lui.
+            let id = format!("{marque}-d{n}");
+            let mut d = CanvasFolder::new(&id, "dossier", "");
+            (d.x, d.y, d.width, d.height) = (x - 100.0, -50.0, 300.0, 250.0);
+            qui.create_folder(T, d);
+            format!("crée le dossier {id} en {x:.0}")
+        }
+        (12, ..) if dossier.is_some() => {
+            let id = dossier.unwrap_or_default();
+            qui.remove_folders(T, &[id.as_str()]);
+            format!("retire le dossier {id}")
+        }
         _ => "ne fait rien".to_string(),
     }
 }
@@ -143,7 +162,9 @@ fn arrondir(texte: &str) -> String {
 fn vise_un_absent(s: &Store) -> bool {
     let b = &s.project.boards[0];
     let la = |id: &str| {
-        b.images.iter().any(|i| i.id == id) || b.annotations.iter().any(|a| a.id() == id)
+        b.images.iter().any(|i| i.id == id)
+            || b.annotations.iter().any(|a| a.id() == id)
+            || b.folders.iter().any(|f| f.id == id)
     };
     b.annotations.iter().any(|a| match a {
         Annotation::Arrow {
