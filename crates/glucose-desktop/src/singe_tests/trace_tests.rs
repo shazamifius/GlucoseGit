@@ -62,3 +62,23 @@ fn singe_230_un_instantane_ne_se_pose_pas_sous_un_geste_ouvert() {
         panic!("{} : {}", c.regle, c.detail);
     }
 }
+
+/// La graine 10348 : `Maj+R` ouvre la roue de couleur, dont la molette règle la clarté — un geste
+/// qui reste ouvert tant que la roue l'est. Le singe comparait le document sans la fermer : ce
+/// geste-là n'était pas encore défaisable, et `Ctrl+Z` jusqu'au bout rendait un document
+/// déplacé. Les règles de la fin valident la roue, comme la main qui appuie sur Entrée.
+#[test]
+fn singe_230_la_roue_ouverte_est_validee_avant_de_comparer() {
+    let gestes = [
+        G::Tenir(ModifiersState::SHIFT),
+        G::Touche(Key::Character("r".into())),
+        G::Aller(68.70, 104.23),
+        G::Appuyer(Left),
+        G::Aller(674.57, 391.49),
+        G::Appuyer(Left),
+        G::Molette(1.214_822_9),
+    ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}

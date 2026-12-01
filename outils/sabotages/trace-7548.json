@@ -13,5 +13,20 @@
    "--",
    "trace_tests"
   ]
+ },
+ {
+  "nom": "SINGE-230 — les règles de la fin valident la roue",
+  "fichier": "crates/glucose-desktop/src/singe_tests.rs",
+  "avant": "    app.valider_la_roue();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "la_roue_ouverte_est_validee"
+  ]
  }
 ]

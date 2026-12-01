@@ -141,6 +141,9 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
         app.handle_mouse_up(b);
     }
     app.commit_editing();
+    // La roue de couleur ouverte tient un geste ouvert (un seul, jusqu'à Entrée) : on la valide
+    // (graine 10348).
+    app.valider_la_roue();
     // Et revient au présent : le passé que montre la Time Machine n'est pas le document
     // (graine 6221).
     app.revenir_au_present();
