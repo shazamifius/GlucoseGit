@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "SINGE-A-DEUX — la salle qui répète rejoue",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            if a.n <= p.confirme {",
+  "apres": "            if false && a.n <= p.confirme {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "singe_230_a_deux"
+  ]
+ },
+ {
+  "nom": "SINGE-A-DEUX — un geste défait part aux autres",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "        p.envoyer(Main::Humain, fait);\n        super::undo::oublier_les_retires",
+  "apres": "        let _ = fait;\n        super::undo::oublier_les_retires",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "singe_230_a_deux"
+  ]
+ }
+]

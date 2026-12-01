@@ -359,3 +359,7 @@ impl Store {
 #[cfg(test)]
 #[path = "participation_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "participation_singe_tests.rs"]
+mod singe_tests;

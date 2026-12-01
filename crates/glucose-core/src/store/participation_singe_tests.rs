@@ -1,0 +1,208 @@
+//! **Le singe à deux** (fiche 230 § 4) : Alice et Bob, dans le même canevas, jouent au hasard des
+//! gestes chez eux — photos posées, déplacées, retirées, textes écrits, `Ctrl+Z` et `Ctrl+Y` — et
+//! la salle, simulée, leur livre les lettres dans un ordre et à des moments tirés au sort. **À la
+//! fin ils ont le même canevas**, et rien n'attend plus.
+
+use super::tests::{depart, Salle};
+use super::Participation;
+use crate::hasard::Hasard;
+use crate::store::Store;
+use crate::types::{Annotation, BoardImage};
+
+const T: &str = "main";
+
+/// **Un pas de la partie** : qui joue, quel geste, sur quel nœud (un rang, pris modulo ce qui
+/// existe), et ce que la salle fait ensuite. Rien n'y dépend d'un pas voisin : on peut en retirer.
+#[derive(Clone, Debug)]
+struct Pas {
+    alice: bool,
+    choix: usize,
+    image: usize,
+    texte: usize,
+    x: f64,
+    n: usize,
+    poste: bool,
+    livre_l_autre: bool,
+    livre_soi: bool,
+}
+
+fn tirer(h: &mut Hasard, n: usize) -> Pas {
+    Pas {
+        alice: h.sous(2) == 0,
+        choix: h.sous(10),
+        image: h.sous(1000),
+        texte: h.sous(1000),
+        x: h.reel() * 1000.0,
+        n,
+        poste: h.sous(3) > 0,
+        livre_l_autre: h.sous(2) == 0,
+        livre_soi: h.sous(2) == 0,
+    }
+}
+
+/// Le geste de la main de `qui`. Rend sa phrase.
+fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
+    let images: Vec<String> = qui.project.boards[0]
+        .images
+        .iter()
+        .map(|i| i.id.clone())
+        .collect();
+    let textes: Vec<String> = qui.project.boards[0]
+        .annotations
+        .iter()
+        .map(|a| a.id().to_string())
+        .collect();
+    let image = (!images.is_empty()).then(|| images[p.image % images.len()].clone());
+    let texte = (!textes.is_empty()).then(|| textes[p.texte % textes.len()].clone());
+    let (n, x) = (p.n, p.x);
+    match (p.choix, image, texte) {
+        (0..=1, _, _) => {
+            let id = format!("{marque}-i{n}");
+            qui.add_image(T, BoardImage::new(&id, x, 0.0, 100.0, 100.0));
+            format!("pose la photo {id} en {x:.0}")
+        }
+        (2, Some(id), _) => {
+            qui.update_image(T, &id, |i| i.x = x);
+            format!("met {id} en {x:.0}")
+        }
+        (3, Some(id), _) => {
+            qui.select_image(id.clone(), false);
+            qui.move_selected(T, 10.0, 5.0);
+            format!("glisse {id}")
+        }
+        (4, Some(id), _) => {
+            qui.remove_images(T, &[id.as_str()]);
+            format!("retire {id}")
+        }
+        (5, _, _) => {
+            let id = format!("{marque}-t{n}");
+            qui.add_annotation(T, Annotation::text(&id, x, 200.0, "un mot"));
+            format!("écrit {id}")
+        }
+        (6, _, Some(id)) => {
+            qui.remove_annotations(T, &[id.as_str()]);
+            format!("retire le texte {id}")
+        }
+        (7, _, _) => format!("Ctrl+Z : {}", qui.undo()),
+        (8, _, _) => format!("Ctrl+Y : {}", qui.redo()),
+        _ => "ne fait rien".to_string(),
+    }
+}
+
+/// Le canevas sans l'ordre des piles, ses nombres arrondis au millionième, en texte. Le rang d'un
+/// nœud dans sa liste (le dessus, le dessous) diverge quand deux mains posent en même temps, et
+/// des déplacements rejoués dans un autre ordre s'additionnent à un ULP près : deux défauts
+/// connus (fiche 230 § 4), que cette comparaison laisse passer — tout le reste doit être identique.
+fn sans_l_ordre(s: &Store) -> String {
+    let mut boards = s.project.boards.clone();
+    for b in &mut boards {
+        b.images.sort_by(|x, y| x.id.cmp(&y.id));
+        b.annotations.sort_by(|x, y| x.id().cmp(y.id()));
+    }
+    arrondir(&format!("{boards:?}"))
+}
+
+/// Chaque nombre à virgule du texte, arrondi à six décimales.
+fn arrondir(texte: &str) -> String {
+    let mut sortie = String::new();
+    let mut nombre = String::new();
+    let vider = |nombre: &mut String, sortie: &mut String| {
+        match nombre.parse::<f64>() {
+            Ok(v) if nombre.contains('.') => sortie.push_str(&format!("{v:.6}")),
+            _ => sortie.push_str(nombre),
+        }
+        nombre.clear();
+    };
+    for c in texte.chars() {
+        if c.is_ascii_digit() || c == '.' || (c == '-' && nombre.is_empty()) {
+            nombre.push(c);
+        } else {
+            vider(&mut nombre, &mut sortie);
+            sortie.push(c);
+        }
+    }
+    vider(&mut nombre, &mut sortie);
+    sortie
+}
+
+/// Joue ces pas, la salle livrant au gré d'eux, puis tout livré. `Some(phrase)` si les deux
+/// finissent différents ; `None` s'ils finissent pareils, sans rien qui attende.
+fn jouer(pas: &[Pas]) -> Option<String> {
+    let (mut salle, mut alice, mut bob): (Salle, Store, Store) = depart();
+    let mut jeu = Vec::new();
+    for p in pas {
+        let (qui, marque, autre) = if p.alice {
+            (&mut alice, "a7", &mut bob)
+        } else {
+            (&mut bob, "k3", &mut alice)
+        };
+        jeu.push(format!("{marque} {}", geste(p, qui, marque)));
+        if p.poste {
+            salle.poster(qui);
+        }
+        if p.livre_l_autre {
+            salle.livrer(autre);
+        }
+        if p.livre_soi {
+            salle.livrer(qui);
+        }
+    }
+    for s in [&mut alice, &mut bob] {
+        salle.poster(s);
+    }
+    for s in [&mut alice, &mut bob] {
+        salle.livrer(s);
+    }
+    let attente = |s: &Store| s.partage.as_ref().map(Participation::en_attente);
+    let vu = |s: &Store| -> String {
+        let b = &s.project.boards[0];
+        let images: Vec<_> = b.images.iter().map(|i| (i.id.as_str(), i.x)).collect();
+        let textes: Vec<_> = b.annotations.iter().map(|a| a.id()).collect();
+        format!("{images:?} {textes:?}")
+    };
+    let fin = if sans_l_ordre(&alice) != sans_l_ordre(&bob) {
+        jeu.push(format!("ALICE {}", vu(&alice)));
+        jeu.push(format!("BOB   {}", vu(&bob)));
+        "les deux canevas diffèrent"
+    } else if (attente(&alice), attente(&bob)) != (Some(0), Some(0)) {
+        "des lettres attendent encore"
+    } else {
+        return None;
+    };
+    Some(format!("{fin}\n  {}", jeu.join("\n  ")))
+}
+
+/// Une partie de trente pas ; la chute, réduite aux pas qui comptent.
+fn partie(graine: u64) -> Option<String> {
+    let mut h = Hasard::de(graine);
+    let mut pas: Vec<Pas> = (0..30).map(|n| tirer(&mut h, n)).collect();
+    jouer(&pas)?;
+    // Réduire : retirer chaque pas dont l'absence ne guérit rien, jusqu'à ce qu'il n'y en ait plus.
+    loop {
+        let avant = pas.len();
+        let mut i = 0;
+        while i < pas.len() {
+            let mut moins = pas.clone();
+            moins.remove(i);
+            if jouer(&moins).is_some() {
+                pas = moins;
+            } else {
+                i += 1;
+            }
+        }
+        if pas.len() == avant {
+            break;
+        }
+    }
+    let chute = jouer(&pas)?;
+    Some(format!("graine {graine}, {} pas : {chute}", pas.len()))
+}
+
+#[test]
+fn singe_230_a_deux_les_canevas_finissent_identiques() {
+    for graine in 0..3000 {
+        if let Some(chute) = partie(graine) {
+            panic!("{chute}");
+        }
+    }
+}

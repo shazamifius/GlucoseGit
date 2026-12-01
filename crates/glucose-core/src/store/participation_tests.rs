@@ -17,13 +17,13 @@ fn img(id: &str, x: f64) -> BoardImage {
 
 /// **La salle**, simulée : elle numérote les lettres dans l'ordre où elles arrivent.
 #[derive(Default)]
-struct Salle {
-    lettres: Vec<(u64, Sortant)>,
+pub(super) struct Salle {
+    pub(super) lettres: Vec<(u64, Sortant)>,
 }
 
 impl Salle {
     /// Ce que ce Glucose a fait part (la boucle le fait à chaque image).
-    fn poster(&mut self, qui: &mut Store) {
+    pub(super) fn poster(&mut self, qui: &mut Store) {
         qui.partager_les_gestes();
         for s in qui.prendre_les_sortants() {
             let n = self.lettres.len() as u64 + 1;
@@ -32,7 +32,7 @@ impl Salle {
     }
 
     /// Chacun reçoit tout ce que la salle garde ; il ignore ce qu'il a déjà appliqué.
-    fn livrer(&self, qui: &mut Store) -> Vec<Rencontre> {
+    pub(super) fn livrer(&self, qui: &mut Store) -> Vec<Rencontre> {
         for (n, s) in &self.lettres {
             let marque = s.id.rsplit_once('-').map_or("", |(m, _)| m).to_string();
             let main = match &s.main {
@@ -71,7 +71,7 @@ impl Salle {
 }
 
 /// Alice partage un canevas de trois photos ; Bob le rejoint.
-fn depart() -> (Salle, Store, Store) {
+pub(super) fn depart() -> (Salle, Store, Store) {
     let mut p = Project::new("partagé");
     p.boards[0].images = vec![img("a", 0.0), img("b", 1.0), img("c", 2.0)];
     let mut alice = Store::new("x");
