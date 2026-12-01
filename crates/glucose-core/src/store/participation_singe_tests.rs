@@ -29,7 +29,7 @@ struct Pas {
 fn tirer(h: &mut Hasard, n: usize) -> Pas {
     Pas {
         alice: h.sous(2) == 0,
-        choix: h.sous(13),
+        choix: h.sous(14),
         image: h.sous(1000),
         texte: h.sous(1000),
         x: h.reel() * 1000.0,
@@ -107,6 +107,11 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
             qui.add_annotation(T, f);
             format!("relie ({id})")
         }
+        (13, Some(id), _) => {
+            qui.select_image(id.clone(), false);
+            let m = qui.grouper_dans_une_membrane();
+            format!("groupe {id} dans {m:?}")
+        }
         (11, _, _) => {
             // Un dossier qui aspire ce qui tombe sous lui.
             let id = format!("{marque}-d{n}");
@@ -160,13 +165,15 @@ fn arrondir(texte: &str) -> String {
 
 /// Une flèche dont un bout (photo ou texte) n'est plus sur le canevas.
 fn vise_un_absent(s: &Store) -> bool {
-    let b = &s.project.boards[0];
+    // Un bout peut être rangé dans un dossier : il est alors sur un autre tableau, pas absent.
     let la = |id: &str| {
-        b.images.iter().any(|i| i.id == id)
-            || b.annotations.iter().any(|a| a.id() == id)
-            || b.folders.iter().any(|f| f.id == id)
+        s.project.boards.iter().any(|b| {
+            b.images.iter().any(|i| i.id == id)
+                || b.annotations.iter().any(|a| a.id() == id)
+                || b.folders.iter().any(|f| f.id == id)
+        })
     };
-    b.annotations.iter().any(|a| match a {
+    s.project.boards[0].annotations.iter().any(|a| match a {
         Annotation::Arrow {
             source_id,
             target_id,
@@ -223,7 +230,13 @@ fn jouer(pas: &[Pas]) -> Option<String> {
                 _ => a.id().to_string(),
             })
             .collect();
-        format!("{images:?} {textes:?}")
+        let tableaux: Vec<_> = s
+            .project
+            .boards
+            .iter()
+            .map(|t| (t.id.as_str(), t.images.len(), t.folders.len()))
+            .collect();
+        format!("{images:?} {textes:?} {tableaux:?}")
     };
     let fin = if vise_un_absent(&alice) || vise_un_absent(&bob) {
         jeu.push(format!("ALICE {}", vu(&alice)));

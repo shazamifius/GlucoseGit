@@ -253,6 +253,10 @@ impl Store {
         // Un sous-board supprimé emporte tout son contenu : l'entrée est lourde, et c'est
         // exactement la taille de ce que le geste détruit (JRN-1).
         edits.extend(self.retirer_l_inatteignable(&onglets));
+        // Les flèches du tableau parent qui visaient ce qui était dans le dossier, aussi.
+        edits.extend(super::journal::partage::ramasser_les_fleches_orphelines(
+            &mut self.project,
+        ));
 
         let actif = &self.project.active_board_id;
         if !self.project.boards.iter().any(|b| &b.id == actif) {

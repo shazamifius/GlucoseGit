@@ -1,7 +1,7 @@
 //! Une flèche suit ses bouts quand un dossier se crée par-dessus (graine 6813 du singe, fiche 230 § 4).
 
 use crate::store::Store;
-use crate::types::{Annotation, CanvasFolder};
+use crate::types::{Annotation, BoardImage, CanvasFolder};
 
 /// Deux textes, A en (0, 0) et B en (1000, 0), et la flèche `f` de A vers B, posée en (400, 0).
 fn deux_textes_relies() -> (Store, String) {
@@ -135,4 +135,31 @@ fn test_supprimer_un_dossier_emporte_ses_fleches_et_ctrl_z_les_rend() {
     assert!(ids(&store, &board).is_empty());
     assert!(store.undo());
     assert_eq!(ids(&store, &board), ["f", "g"]);
+}
+
+/// Une flèche du tableau parent qui visait une photo rangée dans le dossier : le dossier parti, la
+/// photo l'est aussi, et la flèche ne doit pas rester sur un absent (le singe à deux, graine 483).
+#[test]
+fn test_supprimer_un_dossier_emporte_les_fleches_vers_son_contenu_et_ctrl_z_les_rend() {
+    let mut store = Store::new("suppression-contenu");
+    let board = store.project.active_board_id.clone();
+    store.add_image(&board, BoardImage::new("i", 10.0, 10.0, 50.0, 50.0));
+    let mut d = CanvasFolder::new("d", "Dossier", "");
+    (d.x, d.y, d.width, d.height) = (0.0, 0.0, 300.0, 300.0);
+    store.create_folder(&board, d); // il aspire la photo
+    let mut f = Annotation::arrow("f", 400.0, 0.0, 450.0, 0.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some("i".into()), None);
+    }
+    store.add_annotation(&board, f);
+    assert_eq!(ids(&store, &board), ["f"]);
+    store.remove_folders(&board, &["d"]);
+    assert!(ids(&store, &board).is_empty(), "la flèche visait un absent");
+    assert!(store.undo());
+    assert_eq!(ids(&store, &board), ["f"]);
 }

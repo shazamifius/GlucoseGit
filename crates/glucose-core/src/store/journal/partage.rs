@@ -355,29 +355,62 @@ fn appliquer_par_nom(
 /// qui part, il la laisserait viser un absent (bulle 32, défaut 3). Après lui, chaque flèche
 /// orpheline du tableau touché part, toute la chaîne ; la transaction réalisée le dit. Une flèche
 /// posée vers un bout déjà retiré par un autre part de même.
-fn emporter_les_fleches_orphelines(projet: &mut Project, realisee: &mut Transaction) {
-    let touches: Vec<String> = realisee
-        .edits
-        .iter()
-        .filter_map(|e| match e {
-            Edit::Image { board, slot } if slot.after.is_none() => Some(board.clone()),
-            Edit::Annotation { board, slot } if slot.after.is_none() || pose_une_fleche(slot) => {
-                Some(board.clone())
+pub(crate) fn emporter_les_fleches_orphelines(projet: &mut Project, realisee: &mut Transaction) {
+    let change = realisee.edits.iter().any(|e| match e {
+        Edit::Image { slot, .. } => slot.after.is_none(),
+        Edit::Folder { slot, .. } => slot.after.is_none(),
+        Edit::Board { slot } => slot.after.is_none(),
+        Edit::Annotation { slot, .. } => slot.after.is_none() || pose_une_fleche(slot),
+        _ => false,
+    });
+    if change {
+        realisee
+            .edits
+            .extend(ramasser_les_fleches_orphelines(projet));
+    }
+}
+
+/// **Retire toute flèche dont un bout n'est plus nulle part** (toute la chaîne) ; rend ce qu'elle
+/// a retiré, en éditions.
+pub(crate) fn ramasser_les_fleches_orphelines(projet: &mut Project) -> Vec<Edit> {
+    let mut edits = Vec::new();
+    loop {
+        // Les noms qui existent, tous tableaux confondus : un bout rangé dans un dossier est sur
+        // un autre tableau, il n'est pas absent.
+        let la: std::collections::HashSet<&str> = projet
+            .boards
+            .iter()
+            .flat_map(|t| {
+                let noms = t.images.iter().map(|i| i.id.as_str());
+                let noms = noms.chain(t.annotations.iter().map(Annotation::id));
+                noms.chain(t.folders.iter().map(|f| f.id.as_str()))
+            })
+            .collect();
+        let orphelines: Vec<(String, String)> = projet
+            .boards
+            .iter()
+            .flat_map(|t| {
+                let la = &la;
+                t.annotations
+                    .iter()
+                    .filter(move |a| orpheline(a, la))
+                    .map(|a| (t.id.clone(), a.id().to_string()))
+            })
+            .collect();
+        if orphelines.is_empty() {
+            return edits;
+        }
+        for (tableau, nom) in orphelines {
+            let Some(t) = projet.boards.iter_mut().find(|b| b.id == tableau) else {
+                continue;
+            };
+            if let Some(i) = t.annotations.iter().position(|a| a.id() == nom) {
+                let fleche = t.annotations.remove(i);
+                edits.push(Edit::Annotation {
+                    board: tableau,
+                    slot: Slot::removed(i, fleche),
+                });
             }
-            Edit::Folder { board, slot } if slot.after.is_none() => Some(board.clone()),
-            _ => None,
-        })
-        .collect();
-    for id in touches {
-        let Some(t) = projet.boards.iter_mut().find(|b| b.id == id) else {
-            continue;
-        };
-        while let Some(i) = (0..t.annotations.len()).find(|&i| orpheline(&t.annotations[i], t)) {
-            let fleche = t.annotations.remove(i);
-            realisee.edits.push(Edit::Annotation {
-                board: id.clone(),
-                slot: Slot::removed(i, fleche),
-            });
         }
     }
 }
@@ -387,8 +420,8 @@ fn pose_une_fleche(slot: &Slot<Annotation>) -> bool {
     slot.before.is_none() && matches!(slot.after.as_deref(), Some(Annotation::Arrow { .. }))
 }
 
-/// Une flèche dont un bout (photo, texte ou dossier) n'est plus sur le tableau.
-fn orpheline(a: &Annotation, t: &Board) -> bool {
+/// Une flèche dont un bout n'est plus nulle part dans le document.
+fn orpheline(a: &Annotation, la: &std::collections::HashSet<&str>) -> bool {
     let Annotation::Arrow {
         source_id,
         target_id,
@@ -397,11 +430,10 @@ fn orpheline(a: &Annotation, t: &Board) -> bool {
     else {
         return false;
     };
-    [source_id, target_id].into_iter().flatten().any(|id| {
-        !(t.images.iter().any(|i| i.id == *id)
-            || t.annotations.iter().any(|x| x.id() == id)
-            || t.folders.iter().any(|f| f.id == *id))
-    })
+    [source_id, target_id]
+        .into_iter()
+        .flatten()
+        .any(|id| !la.contains(id.as_str()))
 }
 
 fn appliquer_au_tableau(

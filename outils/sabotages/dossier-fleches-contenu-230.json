@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "DOSSIER-FLECHES-2 — un dossier retiré emporte les flèches vers son contenu",
+  "fichier": "crates/glucose-core/src/store/folders.rs",
+  "avant": "        edits.extend(super::journal::partage::ramasser_les_fleches_orphelines(\n            &mut self.project,\n        ));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "vers_son_contenu"
+  ]
+ }
+]

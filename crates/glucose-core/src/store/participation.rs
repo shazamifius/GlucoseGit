@@ -29,7 +29,7 @@
 //! divergeraient. Même règle pour le disque ([`Store::ecrits_a_consigner`]) : aucun geste ne quitte
 //! la file sans être parti.
 
-use super::journal::partage::{GestePartage, Rencontre};
+use super::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
 use super::journal::{Ecrit, Main, Transaction};
 use super::Store;
 use crate::types::Project;
@@ -169,6 +169,8 @@ fn rebaser(
         tx.edits.extend(a.realisee.edits);
         rencontres.extend(a.rencontres);
     }
+    // Au bout, quel qu'ait été le chemin : aucune flèche ne reste sur un bout qui n'est plus là.
+    emporter_les_fleches_orphelines(projet, &mut tx);
     (tx, rencontres)
 }
 
