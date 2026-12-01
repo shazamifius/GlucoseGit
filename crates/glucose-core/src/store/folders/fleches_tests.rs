@@ -84,3 +84,26 @@ fn test_fold_les_deux_bouts_dedans_emportent_la_fleche() {
     assert_eq!(ids(&store, &enfant), ["A", "B", "f"]);
     assert!(ids(&store, &board).is_empty());
 }
+
+/// La graine 5629 : une flèche qui en relie une autre. Celle qui entre dans le dossier fait
+/// entrer la suivante ; sinon elle visait une flèche absente.
+#[test]
+fn test_fold_une_fleche_qui_vise_une_fleche_entre_avec_elle() {
+    let mut store = Store::new("chaine");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, Annotation::text("A", 0.0, 0.0, "a"));
+    store.add_annotation(&board, Annotation::arrow("libre", 20.0, 20.0, 60.0, 20.0));
+    let mut g = Annotation::arrow("g", 30.0, 10.0, 50.0, 10.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut g
+    {
+        (*source_id, *target_id) = (Some("A".into()), Some("libre".into()));
+    }
+    store.add_annotation(&board, g);
+    let (_, enfant) = dossier_en(&mut store, &board, -100.0);
+    assert_eq!(ids(&store, &enfant), ["A", "libre", "g"]);
+    assert!(ids(&store, &board).is_empty());
+}

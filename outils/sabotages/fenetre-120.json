@@ -182,8 +182,8 @@
   {
     "nom": "RENOMMER-1 — un nom vide nomme",
     "fichier": "crates/glucose-core/src/store/folders.rs",
-    "avant": "        if nom.is_empty() || actuel.is_none_or(|f| f.name == nom) {",
-    "apres": "        if actuel.is_none_or(|f| f.name == nom) {",
+    "avant": "actuel.filter(|f| !nom.is_empty() && f.name != nom)",
+    "apres": "actuel.filter(|f| f.name != nom)",
     "cmd": [
       "cargo",
       "test",
@@ -212,8 +212,8 @@
   {
     "nom": "RENOMMER-1 — le même nom fait un geste",
     "fichier": "crates/glucose-core/src/store/folders.rs",
-    "avant": "        if nom.is_empty() || actuel.is_none_or(|f| f.name == nom) {",
-    "apres": "        if nom.is_empty() || actuel.is_none() {",
+    "avant": "actuel.filter(|f| !nom.is_empty() && f.name != nom)",
+    "apres": "actuel.filter(|f| !nom.is_empty())",
     "cmd": [
       "cargo",
       "test",

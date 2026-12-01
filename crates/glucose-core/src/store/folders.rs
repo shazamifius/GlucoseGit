@@ -96,7 +96,14 @@ impl Store {
             .collect();
         let pris = |id: &str| img_ids.contains(id) || ann_ids.contains(id);
         let fleches = fleches_qui_suivent_leurs_bouts(par, &pris, &inside);
-        rebrancher_celles_qui_restent(par, &fleches, &pris, (parent_board_id, &folder.id), edits);
+        let pris_ou_entree = |id: &str| pris(id) || fleches.get(id) == Some(&true);
+        rebrancher_celles_qui_restent(
+            par,
+            &fleches,
+            &pris_ou_entree,
+            (parent_board_id, &folder.id),
+            edits,
+        );
         ann_ids.extend(fleches.into_iter().filter(|(_, e)| *e).map(|(id, _)| id));
 
         // Parcours arrière : les index consignés restent valides à la réinsertion, comme
@@ -445,32 +452,42 @@ fn fleches_qui_suivent_leurs_bouts(
     inside: &impl Fn(f64, f64) -> bool,
 ) -> std::collections::HashMap<String, bool> {
     let mut sort = std::collections::HashMap::new();
-    for a in &par.annotations {
-        let Annotation::Arrow {
-            source_id,
-            target_id,
-            ..
-        } = a
-        else {
-            continue;
-        };
-        let bouts: Vec<&str> = [source_id, target_id]
-            .into_iter()
-            .flatten()
-            .map(String::as_str)
-            .collect();
-        let dedans = bouts.iter().filter(|b| pris(b)).count();
-        if bouts.is_empty() {
-            if inside(a.x(), a.y()) {
+    // Une flèche peut viser une flèche : celle qui entre fait entrer, ou rebrancher, la suivante.
+    // On repasse tant qu'une flèche de plus entre (la chaîne est finie).
+    loop {
+        let entrees = sort.values().filter(|e| **e).count();
+        for a in &par.annotations {
+            let Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } = a
+            else {
+                continue;
+            };
+            let bouts: Vec<&str> = [source_id, target_id]
+                .into_iter()
+                .flatten()
+                .map(String::as_str)
+                .collect();
+            let dedans = bouts
+                .iter()
+                .filter(|b| pris(b) || sort.get(**b) == Some(&true))
+                .count();
+            if bouts.is_empty() {
+                if inside(a.x(), a.y()) {
+                    sort.insert(a.id().to_string(), true);
+                }
+            } else if dedans == bouts.len() {
                 sort.insert(a.id().to_string(), true);
+            } else if dedans > 0 {
+                sort.insert(a.id().to_string(), false);
             }
-        } else if dedans == bouts.len() {
-            sort.insert(a.id().to_string(), true);
-        } else if dedans > 0 {
-            sort.insert(a.id().to_string(), false);
+        }
+        if sort.values().filter(|e| **e).count() == entrees {
+            return sort;
         }
     }
-    sort
 }
 
 /// Les flèches qui restent dehors avec un bout dedans : chacune rebranchée sur le dossier, et
