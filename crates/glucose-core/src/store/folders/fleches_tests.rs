@@ -107,3 +107,32 @@ fn test_fold_une_fleche_qui_vise_une_fleche_entre_avec_elle() {
     assert_eq!(ids(&store, &enfant), ["A", "libre", "g"]);
     assert!(ids(&store, &board).is_empty());
 }
+
+/// La graine 13329 : supprimer un dossier emporte les flèches qui en partent ou y arrivent,
+/// et celles qui visent ces flèches ; `Ctrl+Z` rend tout.
+#[test]
+fn test_supprimer_un_dossier_emporte_ses_fleches_et_ctrl_z_les_rend() {
+    let mut store = Store::new("suppression");
+    let board = store.project.active_board_id.clone();
+    let mut d = CanvasFolder::new("d", "Dossier", "");
+    (d.x, d.y) = (5000.0, 5000.0);
+    store.create_folder(&board, d);
+    let mut f = Annotation::arrow("f", 0.0, 0.0, 50.0, 0.0);
+    let mut g = Annotation::arrow("g", 0.0, 10.0, 50.0, 10.0);
+    for (a, s, t) in [(&mut f, "d", ""), (&mut g, "f", "")] {
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } = a
+        {
+            (*source_id, *target_id) = (Some(s.into()), (!t.is_empty()).then(|| t.to_string()));
+        }
+    }
+    store.add_annotation(&board, f);
+    store.add_annotation(&board, g);
+    store.remove_folders(&board, &["d"]);
+    assert!(ids(&store, &board).is_empty());
+    assert!(store.undo());
+    assert_eq!(ids(&store, &board), ["f", "g"]);
+}

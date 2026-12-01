@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "FOLD-230 — un dossier supprimé emporte ses flèches",
+  "fichier": "crates/glucose-core/src/store/folders.rs",
+  "avant": "                if matches!(a, Annotation::Arrow { .. }) && partent.contains(a.id()) {",
+  "apres": "                if matches!(a, Annotation::Arrow { .. }) && partent.contains(\"\") {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "supprimer_un_dossier"
+  ]
+ }
+]

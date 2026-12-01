@@ -215,6 +215,9 @@ impl Store {
         let id_set: HashSet<&str> = ids.iter().copied().collect();
         let onglets = super::boards::racines(&self.project.boards);
         let mut edits = Vec::new();
+        // Les flèches qui partent avec eux, toute la chaîne : sans cela, elles viseraient un
+        // dossier absent (graine 13329).
+        let partent = super::annotations::ce_qui_part(&self.project.boards, ids);
 
         if let Some(par) = self
             .project
@@ -231,6 +234,19 @@ impl Store {
                     board: parent_board_id.to_string(),
                     slot: Slot::removed(i, removed),
                 });
+            }
+        }
+
+        for b in &mut self.project.boards {
+            for i in (0..b.annotations.len()).rev() {
+                let a = &b.annotations[i];
+                if matches!(a, Annotation::Arrow { .. }) && partent.contains(a.id()) {
+                    let ann = b.annotations.remove(i);
+                    edits.push(Edit::Annotation {
+                        board: b.id.clone(),
+                        slot: Slot::removed(i, ann),
+                    });
+                }
             }
         }
 
