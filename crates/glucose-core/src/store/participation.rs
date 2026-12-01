@@ -157,7 +157,7 @@ fn rebaser(
         let Some(g) = g else { continue };
         let pose = realises.get(id).unwrap_or(g);
         tx.edits
-            .extend(pose.inverse().appliquer(projet).realisee.edits);
+            .extend(pose.inverse().appliquer_sans_balai(projet).realisee.edits);
     }
     let a = geste.appliquer(projet);
     tx.edits.extend(a.realisee.edits);

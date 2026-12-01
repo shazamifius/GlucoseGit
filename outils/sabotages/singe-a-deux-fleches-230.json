@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "SINGE-A-DEUX — un retrait emporte les flèches nées depuis",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "        emporter_les_fleches_orphelines(projet, &mut a.realisee);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "singe_230_a_deux"
+  ]
+ }
+]

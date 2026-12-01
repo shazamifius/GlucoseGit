@@ -139,6 +139,25 @@ fn arrondir(texte: &str) -> String {
     sortie
 }
 
+/// Une flèche dont un bout (photo ou texte) n'est plus sur le canevas.
+fn vise_un_absent(s: &Store) -> bool {
+    let b = &s.project.boards[0];
+    let la = |id: &str| {
+        b.images.iter().any(|i| i.id == id) || b.annotations.iter().any(|a| a.id() == id)
+    };
+    b.annotations.iter().any(|a| match a {
+        Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } => [source_id, target_id]
+            .into_iter()
+            .flatten()
+            .any(|id| !la(id)),
+        _ => false,
+    })
+}
+
 /// Joue ces pas, la salle livrant au gré d'eux, puis tout livré. `Some(phrase)` si les deux
 /// finissent différents ; `None` s'ils finissent pareils, sans rien qui attende.
 fn jouer(pas: &[Pas]) -> Option<String> {
@@ -171,10 +190,25 @@ fn jouer(pas: &[Pas]) -> Option<String> {
     let vu = |s: &Store| -> String {
         let b = &s.project.boards[0];
         let images: Vec<_> = b.images.iter().map(|i| (i.id.as_str(), i.x)).collect();
-        let textes: Vec<_> = b.annotations.iter().map(|a| a.id()).collect();
+        let textes: Vec<String> = b
+            .annotations
+            .iter()
+            .map(|a| match a {
+                Annotation::Arrow {
+                    source_id,
+                    target_id,
+                    ..
+                } => format!("{} ({source_id:?} -> {target_id:?})", a.id()),
+                _ => a.id().to_string(),
+            })
+            .collect();
         format!("{images:?} {textes:?}")
     };
-    let fin = if sans_l_ordre(&alice) != sans_l_ordre(&bob) {
+    let fin = if vise_un_absent(&alice) || vise_un_absent(&bob) {
+        jeu.push(format!("ALICE {}", vu(&alice)));
+        jeu.push(format!("BOB   {}", vu(&bob)));
+        "une flèche vise un absent"
+    } else if sans_l_ordre(&alice) != sans_l_ordre(&bob) {
         jeu.push(format!("ALICE {}", vu(&alice)));
         jeu.push(format!("BOB   {}", vu(&bob)));
         "les deux canevas diffèrent"

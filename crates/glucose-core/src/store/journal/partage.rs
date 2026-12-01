@@ -166,6 +166,14 @@ pub struct Application {
 impl GestePartage {
     /// **Applique le geste par le nom** de ce qu'il touche.
     pub fn appliquer(&self, projet: &mut Project) -> Application {
+        let mut a = self.appliquer_sans_balai(projet);
+        emporter_les_fleches_orphelines(projet, &mut a.realisee);
+        a
+    }
+
+    /// Le geste appliqué tel quel, sans ramasser les flèches orphelines : pour défaire (rebasage),
+    /// où l'état d'entre-deux n'est pas un état à nettoyer.
+    pub fn appliquer_sans_balai(&self, projet: &mut Project) -> Application {
         let mut a = Application::default();
         for edition in &self.editions {
             let realisee = match edition {
@@ -340,6 +348,60 @@ fn appliquer_par_nom(
             appliquer_au_tableau(edit, tableau, rencontres)
         }
     }
+}
+
+/// **Un retrait emporte ses flèches, aussi celles nées depuis** : la liste qu'un geste porte est
+/// celle de l'instant où son auteur l'a fait ; rejoué chez un autre qui a posé une flèche vers ce
+/// qui part, il la laisserait viser un absent (bulle 32, défaut 3). Après lui, chaque flèche
+/// orpheline du tableau touché part, toute la chaîne ; la transaction réalisée le dit. Une flèche
+/// posée vers un bout déjà retiré par un autre part de même.
+fn emporter_les_fleches_orphelines(projet: &mut Project, realisee: &mut Transaction) {
+    let touches: Vec<String> = realisee
+        .edits
+        .iter()
+        .filter_map(|e| match e {
+            Edit::Image { board, slot } if slot.after.is_none() => Some(board.clone()),
+            Edit::Annotation { board, slot } if slot.after.is_none() || pose_une_fleche(slot) => {
+                Some(board.clone())
+            }
+            Edit::Folder { board, slot } if slot.after.is_none() => Some(board.clone()),
+            _ => None,
+        })
+        .collect();
+    for id in touches {
+        let Some(t) = projet.boards.iter_mut().find(|b| b.id == id) else {
+            continue;
+        };
+        while let Some(i) = (0..t.annotations.len()).find(|&i| orpheline(&t.annotations[i], t)) {
+            let fleche = t.annotations.remove(i);
+            realisee.edits.push(Edit::Annotation {
+                board: id.clone(),
+                slot: Slot::removed(i, fleche),
+            });
+        }
+    }
+}
+
+/// Cette case pose-t-elle une flèche ?
+fn pose_une_fleche(slot: &Slot<Annotation>) -> bool {
+    slot.before.is_none() && matches!(slot.after.as_deref(), Some(Annotation::Arrow { .. }))
+}
+
+/// Une flèche dont un bout (photo, texte ou dossier) n'est plus sur le tableau.
+fn orpheline(a: &Annotation, t: &Board) -> bool {
+    let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = a
+    else {
+        return false;
+    };
+    [source_id, target_id].into_iter().flatten().any(|id| {
+        !(t.images.iter().any(|i| i.id == *id)
+            || t.annotations.iter().any(|x| x.id() == id)
+            || t.folders.iter().any(|f| f.id == *id))
+    })
 }
 
 fn appliquer_au_tableau(
