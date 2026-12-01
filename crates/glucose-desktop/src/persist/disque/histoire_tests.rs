@@ -48,6 +48,9 @@ fn test_histoire_ouverte_suit_chaque_geste() {
 
 /// **Ce qui est déjà lu ne se relit pas** : un octet abîmé dans le premier geste, après la
 /// lecture, ne la change pas — une relecture entière s'y arrêterait.
+/// Windows tient lui-même le fichier ouvert sans partage : personne d'autre ne l'abîme ni ne le
+/// remplace, et l'épreuve, qui joue cet autre acteur, ne peut pas s'y jouer (Wine, 01/12 : code 32).
+#[cfg(not(windows))]
 #[test]
 fn test_histoire_ouverte_ne_relit_pas_ce_qu_elle_a_lu() {
     let d = dossier("histoire-deja-lue");
@@ -72,6 +75,9 @@ fn test_histoire_ouverte_ne_relit_pas_ce_qu_elle_a_lu() {
 
 /// **Un fichier remplacé se relit entier** : ce qui suit l'histoire déjà lue ne suit plus sa
 /// chaîne — c'est un autre fichier.
+/// Windows tient lui-même le fichier ouvert sans partage : personne d'autre ne l'abîme ni ne le
+/// remplace, et l'épreuve, qui joue cet autre acteur, ne peut pas s'y jouer (Wine, 01/12 : code 32).
+#[cfg(not(windows))]
 #[test]
 fn test_histoire_ouverte_un_fichier_remplace_se_relit() {
     let d = dossier("histoire-remplacee");
