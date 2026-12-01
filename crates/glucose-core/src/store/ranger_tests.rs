@@ -255,3 +255,33 @@ fn test_ranger_1_la_selection_perd_ce_qui_part() {
     let choisis: Vec<&String> = store.selected_annotation_ids.iter().collect();
     assert_eq!(choisis, [&"t".to_string()]);
 }
+
+/// La graine 5629 : « f » part avec « n » (sa cible est libre), et « g » relie « n » à « f » :
+/// elle part aussi, sinon elle viserait une flèche absente (fiche 230 § 4).
+#[test]
+fn test_ranger_une_fleche_qui_vise_une_fleche_partie_part_avec_elle() {
+    let mut store = Store::new("chaine");
+    let board = store.project.active_board_id.clone();
+    let mut d = CanvasFolder::new("archive", "archive", "");
+    d.x = -2000.0;
+    store.create_folder(&board, d);
+    let dest = store.active_board().expect("un tableau").folders[0]
+        .child_board_id
+        .clone();
+    let mut libre = fleche("f", "n", "x");
+    if let Annotation::Arrow { target_id, .. } = &mut libre {
+        *target_id = None;
+    }
+    store.add_annotation(&board, Annotation::text("n", 0.0, 0.0, "a"));
+    store.add_annotation(&board, libre);
+    store.add_annotation(&board, fleche("g", "n", "f"));
+    store
+        .ranger_dans_un_dossier(&board, "archive", &["n"])
+        .expect("rangé");
+    let ids = |b: &str| -> Vec<String> {
+        let b = store.project.boards.iter().find(|x| x.id == b).unwrap();
+        b.annotations.iter().map(|a| a.id().to_string()).collect()
+    };
+    assert_eq!(ids(&dest), ["n", "f", "g"]);
+    assert!(ids(&board).is_empty());
+}

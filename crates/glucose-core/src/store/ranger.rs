@@ -86,6 +86,32 @@ fn sort(a: &Annotation, partent: &HashSet<String>, dossier: &str) -> Sort {
     }
 }
 
+/// Les sorts de toutes les flèches, au point fixe : une flèche qui part fait partir celle qui la
+/// vise (une flèche peut en relier une autre) — sans cela, la seconde viserait une absente.
+/// Nommée, mais ses deux bouts dehors, une flèche pendrait dans le vide de l'autre côté : elle reste.
+fn les_sorts(b: &Board, dossier: &str, partent: &mut HashSet<String>) -> Vec<Sort> {
+    loop {
+        let sorts: Vec<Sort> = b
+            .annotations
+            .iter()
+            .map(|a| sort(a, partent, dossier))
+            .collect();
+        let mut grandit = false;
+        for (a, s) in b.annotations.iter().zip(&sorts) {
+            if matches!(a, Annotation::Arrow { .. }) {
+                if *s == Sort::Part {
+                    grandit |= partent.insert(a.id().to_string());
+                } else {
+                    partent.remove(a.id());
+                }
+            }
+        }
+        if !grandit {
+            return sorts;
+        }
+    }
+}
+
 /// La flèche, son bout `source` (ou sa cible) posé sur le dossier : plus de passage désigné.
 fn vers_le_dossier(mut a: Annotation, source: bool, dossier: &str) -> Annotation {
     if let Annotation::Arrow {
@@ -190,22 +216,7 @@ impl Store {
             .map(|f| f.child_board_id.clone())
             .ok_or_else(|| Refus::PasUnDossier(dossier.to_string()))?;
         let mut partent = ce_qui_part(b, dossier, ids)?;
-        let sorts: Vec<Sort> = b
-            .annotations
-            .iter()
-            .map(|a| sort(a, &partent, dossier))
-            .collect();
-        // Une flèche ne part que si sa loi le dit : nommée, mais ses deux bouts dehors, elle
-        // pendrait dans le vide de l'autre côté.
-        for (a, s) in b.annotations.iter().zip(&sorts) {
-            if matches!(a, Annotation::Arrow { .. }) {
-                if *s == Sort::Part {
-                    partent.insert(a.id().to_string());
-                } else {
-                    partent.remove(a.id());
-                }
-            }
-        }
+        let sorts = les_sorts(b, dossier, &mut partent);
         let (px, py) = self.place_pour_un_agent(&dest, None)?;
         let b = self.project.boards.iter().find(|b| b.id == board);
         let decalage = b
