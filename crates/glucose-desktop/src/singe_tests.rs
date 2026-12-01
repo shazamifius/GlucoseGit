@@ -14,6 +14,7 @@
 //!   redirigés vers un dossier temporaire ; lancé ailleurs, il refuse de jouer.
 
 mod coherence_tests;
+mod fenetre_tests;
 mod gestes_tests;
 mod membranes_tests;
 mod reduire_tests;

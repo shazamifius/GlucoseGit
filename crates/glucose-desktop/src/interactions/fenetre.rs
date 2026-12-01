@@ -90,6 +90,11 @@ impl GlucoseApp {
     /// **« Montrer ses liens »** : la fenêtre du nœud choisi — ou, fenêtre ouverte, refaite autour
     /// de celui qu'on y a choisi. Rend faux si rien de choisi n'a de lien.
     pub(crate) fn montrer_les_liens(&mut self) -> bool {
+        // Une flèche qu'on trace est tenue dans le tableau actif : la fenêtre le changerait sous
+        // la main, et la pointe se poserait sur une copie (graine 7180).
+        if self.draw_session.is_some() {
+            return false;
+        }
         let Some(id) = self.noeud_a_montrer() else {
             return false;
         };
