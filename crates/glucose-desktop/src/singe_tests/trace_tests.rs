@@ -82,3 +82,23 @@ fn singe_230_la_roue_ouverte_est_validee_avant_de_comparer() {
         panic!("{} : {}", c.regle, c.detail);
     }
 }
+
+/// La graine 31582 (le singe joue les commandes de la palette) : huit gestes dont une commande. Seule,
+/// la réduction passe : la chute n'est rejouée que par une suite de graines depuis 31061 (fiche 230 § 5).
+#[test]
+fn singe_230_une_commande_de_la_palette_se_defait_en_entier() {
+    let lettre = |c: &str| G::Touche(Key::Character(c.into()));
+    let gestes = [
+        G::Tenir(ModifiersState::CONTROL),
+        G::Deposer(306, 242),
+        G::Commande(856),
+        G::Aller(573.42, 381.03),
+        lettre(")"),
+        G::Appuyer(Left),
+        G::Aller(748.18, 502.61),
+        G::Appuyer(Left),
+    ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}

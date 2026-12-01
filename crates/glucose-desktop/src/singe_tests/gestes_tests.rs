@@ -23,6 +23,8 @@ pub(super) enum Geste {
     /// Ctrl, Alt, Maj tenus ou lâchés, pour les gestes qui suivent.
     Tenir(ModifiersState),
     Touche(Key),
+    /// Une commande de la palette, la n-ième de `Commande::toutes()` (prise modulo leur nombre).
+    Commande(usize),
     Outil(&'static str, String),
     /// Une image peinte, sans fenêtre : le dessin passe aussi.
     Peindre,
@@ -32,6 +34,9 @@ pub(super) enum Geste {
 }
 
 /// Les touches nommées que la main peut presser.
+/// Le numéro du prochain fichier que le singe dépose.
+static RANG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 const NOMMEES: [NamedKey; 16] = [
     NamedKey::Enter,
     NamedKey::Escape,
@@ -64,7 +69,8 @@ impl Geste {
             40..=49 => Geste::Lacher(bouton(h)),
             50..=52 => Geste::Molette((h.reel() as f32 - 0.5) * 6.0),
             53..=59 => Geste::Tenir(modificateurs(h)),
-            60..=84 => Geste::Touche(touche(h)),
+            60..=79 => Geste::Touche(touche(h)),
+            80..=84 => Geste::Commande(h.sous(1000)),
             85..=94 => outil(h, app),
             95..=96 => Geste::Deposer(1 + h.sous(400) as u32, 1 + h.sous(400) as u32),
             _ => Geste::Peindre,
@@ -108,13 +114,16 @@ impl Geste {
             Geste::Molette(d) => app.handle_mouse_wheel(MouseScrollDelta::LineDelta(0.0, *d)),
             Geste::Tenir(m) => app.modifiers = *m,
             Geste::Touche(k) => frapper(app, k),
+            Geste::Commande(n) => {
+                let toutes = crate::commandes::Commande::toutes();
+                app.executer(toutes[n % toutes.len()]);
+            }
             Geste::Outil(nom, args) => {
                 let args = Json::lire(args).expect("le singe écrit du JSON");
                 // Un refus de l'outil est une réponse, pas une chute.
                 let _ = app.executer_pour_un_agent(nom, &args);
             }
             Geste::Deposer(l, t) => {
-                static RANG: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
                 let rang = RANG.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 let chemin = std::env::temp_dir().join(format!("singe-{l}x{t}-{rang}.png"));
                 image::RgbaImage::from_pixel(*l, *t, image::Rgba([200, 80, 40, 255]))
