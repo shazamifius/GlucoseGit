@@ -47,8 +47,8 @@
  {
   "nom": "SINGE-230 — la fin juge le passé de la Time Machine",
   "fichier": "crates/glucose-desktop/src/singe_tests.rs",
-  "avant": "    app.revenir_au_present();\n    let arrivee",
-  "apres": "    let arrivee",
+  "avant": "    app.revenir_au_present();\n    // Si la main n'a rien fait",
+  "apres": "    // Si la main n'a rien fait",
   "cmd": [
    "cargo",
    "test",

@@ -33,7 +33,7 @@ use super::journal::partage::{GestePartage, Rencontre};
 use super::journal::{Ecrit, Main, Transaction};
 use super::Store;
 use crate::types::Project;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
 #[derive(Debug, Clone, PartialEq)]
@@ -71,7 +71,10 @@ pub struct Participation {
     pub confirme: u64,
     compteur: u64,
     /// Mes lettres parties et pas encore revenues numérotées ; la base n'a pas de geste.
-    en_attente: VecDeque<(String, Option<GestePartage>)>,
+    en_attente: VecDeque<EnAttente>,
+    /// Mes lettres en attente telles qu'elles sont **réellement** posées ici, aux rangs où elles se
+    /// sont refaites : ce qui les défait. Leur intention (`en_attente`) ne change pas.
+    realises: HashMap<String, GestePartage>,
     sortants: Vec<Sortant>,
     /// Ce qui défait mes gestes, et ce qui refait ce que j'ai défait — par le nom.
     defaire: Vec<GestePartage>,
@@ -133,24 +136,36 @@ impl Participation {
     }
 }
 
+/// Une lettre en attente : son nom, et son geste d'origine (absent s'il n'a rien fait).
+type EnAttente = (String, Option<GestePartage>);
+
 /// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, le sien appliqué, les miens
 /// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres.
+///
+/// Mes gestes se défont **là où ils se sont réellement refaits** (`realises`), pas aux rangs de
+/// leur naissance : défaits ailleurs que là où ils sont, ils remettaient les piles dans un autre
+/// ordre (graine 4 du singe à deux) ; refaits, c'est toujours leur intention qui compte — un geste
+/// qui n'a rien trouvé à faire hier peut le faire demain (graine 6).
 fn rebaser(
     projet: &mut Project,
-    en_attente: &VecDeque<(String, Option<GestePartage>)>,
+    en_attente: &VecDeque<EnAttente>,
+    realises: &mut HashMap<String, GestePartage>,
     geste: &GestePartage,
 ) -> (Transaction, Vec<Rencontre>) {
-    let miens = || en_attente.iter().filter_map(|(_, g)| g.as_ref());
     let mut tx = Transaction::default();
-    for g in miens().rev() {
+    for (id, g) in en_attente.iter().rev() {
+        let Some(g) = g else { continue };
+        let pose = realises.get(id).unwrap_or(g);
         tx.edits
-            .extend(g.inverse().appliquer(projet).realisee.edits);
+            .extend(pose.inverse().appliquer(projet).realisee.edits);
     }
     let a = geste.appliquer(projet);
     tx.edits.extend(a.realisee.edits);
     let mut rencontres = a.rencontres;
-    for g in miens() {
+    for (id, g) in en_attente.iter() {
+        let Some(g) = g else { continue };
         let a = g.appliquer(projet);
+        realises.insert(id.clone(), a.realisee.a_partager(projet));
         tx.edits.extend(a.realisee.edits);
         rencontres.extend(a.rencontres);
     }
@@ -287,9 +302,10 @@ impl Store {
             p.confirme = a.n;
             if p.en_attente.front().is_some_and(|(id, _)| *id == a.id) {
                 p.en_attente.pop_front(); // Le mien, revenu : il était déjà là.
+                p.realises.remove(&a.id);
                 continue;
             }
-            let (tx, r) = rebaser(project, &p.en_attente, &a.geste);
+            let (tx, r) = rebaser(project, &p.en_attente, &mut p.realises, &a.geste);
             rencontres.extend(r);
             retires.edits.extend(tx.edits.iter().cloned());
             journal.publier_tel(tx, a.main);

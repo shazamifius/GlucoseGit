@@ -2,7 +2,7 @@
   {
     "nom": "CLIENT-1 — un geste reçu ne rejoue pas l'ordre de la salle",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "            let (tx, r) = rebaser(project, &p.en_attente, &a.geste);",
+    "avant": "            let (tx, r) = rebaser(project, &p.en_attente, &mut p.realises, &a.geste);",
     "apres": "            let a2 = a.geste.appliquer(project);\n            let (tx, r) = (a2.realisee, a2.rencontres);",
     "cmd": [
       "cargo",

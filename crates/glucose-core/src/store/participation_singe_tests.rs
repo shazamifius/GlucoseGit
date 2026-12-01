@@ -105,18 +105,14 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
     }
 }
 
-/// Le canevas sans l'ordre des piles, ses nombres arrondis au millionième, en texte. Le rang d'un
+/// Le canevas, ses nombres arrondis au millionième, en texte. Le rang d'un
 /// nœud dans sa liste (le dessus, le dessous) diverge quand deux mains posent en même temps, et
 /// des déplacements rejoués dans un autre ordre s'additionnent à un ULP près : deux défauts
 /// connus (fiche 230 § 4), que cette comparaison laisse passer — tout le reste doit être identique.
 /// Un troisième, que le singe ne vérifie pas : une flèche posée pendant qu'un autre retire son bout
 /// finit, chez tous, visant un absent (bulle 32).
 fn sans_l_ordre(s: &Store) -> String {
-    let mut boards = s.project.boards.clone();
-    for b in &mut boards {
-        b.images.sort_by(|x, y| x.id.cmp(&y.id));
-        b.annotations.sort_by(|x, y| x.id().cmp(y.id()));
-    }
+    let boards = s.project.boards.clone();
     arrondir(&format!("{boards:?}"))
 }
 
