@@ -64,6 +64,8 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
 fn jouer(gestes: &[Geste]) -> Option<Chute> {
     // Chaque partie part d'un presse-papiers vide : il vit dans le fil, pas dans Glucose.
     crate::interactions::presse_papiers::oublier_le_sien();
+    // Et d'un dossier d'habitation vide : brouillons et aperçus d'une partie ne servent pas la suivante.
+    let _ = std::fs::remove_dir_all(crate::app::accueil::dossier_hors_lancement());
     let mut app = GlucoseApp::new();
     let mut depart = contenu(&app.store.project);
     for (rang, g) in gestes.iter().enumerate() {
