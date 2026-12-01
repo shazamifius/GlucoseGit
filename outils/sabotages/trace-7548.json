@@ -1,9 +1,9 @@
 [
  {
-  "nom": "SINGE-230 — une commande arrête le tracé de la flèche",
-  "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
-  "avant": "        if self.draw_session.is_some() && commande != Commande::Echap {",
-  "apres": "        if false && self.draw_session.is_some() && commande != Commande::Echap {",
+  "nom": "SINGE-230 — un instantané ne se pose pas sous un geste ouvert",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "if self.depuis >= self.taille && !geste_ouvert {",
+  "apres": "if self.depuis >= self.taille {",
   "cmd": [
    "cargo",
    "test",
@@ -11,7 +11,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "une_commande_arrete_le_trace"
+   "trace_tests"
   ]
  }
 ]

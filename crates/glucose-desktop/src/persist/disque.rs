@@ -178,6 +178,7 @@ impl GlucoseApp {
             &self.store.project,
             &self.disque.objets,
             instant,
+            self.store.in_live_edit(),
         );
         for r in rectifications {
             ecriture.rectifier(Some(premier + r.geste), (&r.sujets, &r.texte), instant);

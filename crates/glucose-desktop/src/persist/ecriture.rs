@@ -214,6 +214,7 @@ impl Ecriture {
         projet: &Project,
         objets: &Objets,
         instant: i64,
+        geste_ouvert: bool,
     ) -> usize {
         let premier = self.gestes;
         let disque = tableaux_du_disque(projet);
@@ -238,7 +239,9 @@ impl Ecriture {
             self.gestes += 1;
             self.envoyer(nature::GESTE, contenu);
         }
-        if self.depuis >= self.taille {
+        // Un geste encore ouvert a déjà changé `projet` sans être écrit : l'instantané le
+        // compterait deux fois au rejeu (la graine 7548). Il attend la fin du geste.
+        if self.depuis >= self.taille && !geste_ouvert {
             self.instantane(projet);
         }
         premier

@@ -1,4 +1,4 @@
-//! Une commande pressée pendant qu'une flèche se trace (graine 7548, fiche 230 § 4).
+//! Un geste encore ouvert, et l'histoire qu'on écrit sous lui (graine 7548, fiche 230 § 4).
 
 use super::gestes_tests::Geste as G;
 use super::jouer;
@@ -6,10 +6,10 @@ use winit::event::MouseButton::Left;
 use winit::keyboard::{Key, ModifiersState};
 
 /// La graine 7548 : la flèche se trace (bouton tenu, le geste du journal ouvert) quand `Ctrl+Alt+G`
-/// groupe — le groupement fermait le geste de la flèche, qui entrait deux fois dans l'histoire ;
-/// la Time Machine montrait ensuite « arrow-4 » deux fois.
+/// groupe et ferme ce geste ; l'instantané déjà posé contenait la flèche, que la Time Machine
+/// rejouait par-dessus : « arrow-4 » deux fois.
 #[test]
-fn singe_230_une_commande_arrete_le_trace_de_la_fleche() {
+fn singe_230_un_instantane_pendant_le_trace_ne_double_pas_la_fleche() {
     let lettre = |c: &str| G::Touche(Key::Character(c.into()));
     let note = r#"{"texte":"Une note du singe"}"#;
     let gestes = [
@@ -24,6 +24,36 @@ fn singe_230_une_commande_arrete_le_trace_de_la_fleche() {
         lettre("g"),
         G::Aller(639.14, 542.08),
         G::Deposer(224, 180),
+        G::Outil("glucose_noter", note.into()),
+        G::Aller(188.42, 160.33),
+        G::Appuyer(Left),
+    ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}
+
+/// La graine 7548, après la première réparation : la flèche est terminée par `Ctrl+Alt+H`, mais
+/// l'instantané posé pendant son tracé la contenait déjà — la Time Machine, qui rejoue le geste de
+/// la flèche par-dessus, la montrait deux fois.
+#[test]
+fn singe_230_un_instantane_ne_se_pose_pas_sous_un_geste_ouvert() {
+    use winit::keyboard::NamedKey;
+    let lettre = |c: &str| G::Touche(Key::Character(c.into()));
+    let note = r#"{"texte":"Une note du singe"}"#;
+    let domaine = r#"{"nouveau":"eau","ids":["img-2"]}"#;
+    let gestes = [
+        G::Deposer(233, 165),
+        G::Aller(761.96, 370.36),
+        lettre("a"),
+        G::Tenir(ModifiersState::CONTROL | ModifiersState::ALT),
+        G::Deposer(337, 198),
+        G::Appuyer(Left),
+        G::Outil("glucose_noter", note.into()),
+        lettre("h"),
+        lettre("a"),
+        G::Outil("glucose_poser_domaine", domaine.into()),
+        G::Touche(Key::Named(NamedKey::ArrowRight)),
         G::Outil("glucose_noter", note.into()),
         G::Aller(188.42, 160.33),
         G::Appuyer(Left),
