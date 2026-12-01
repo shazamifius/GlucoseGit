@@ -18,6 +18,7 @@ mod fenetre_tests;
 mod gestes_tests;
 mod membranes_tests;
 mod reduire_tests;
+mod trace_tests;
 
 use crate::app::GlucoseApp;
 use coherence_tests::incoherence;

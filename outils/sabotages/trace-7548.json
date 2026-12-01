@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "SINGE-230 — une commande arrête le tracé de la flèche",
+  "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
+  "avant": "        if self.draw_session.is_some() && commande != Commande::Echap {",
+  "apres": "        if false && self.draw_session.is_some() && commande != Commande::Echap {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "une_commande_arrete_le_trace"
+  ]
+ }
+]

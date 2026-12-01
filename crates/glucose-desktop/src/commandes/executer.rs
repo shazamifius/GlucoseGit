@@ -14,6 +14,12 @@ impl GlucoseApp {
     /// que la palette et le menu lisent aussi) — rien d'autre n'est alors touché, et l'accord
     /// passe à la suivante de sa liste : sans flèche choisie, un chiffre vole au signet.
     pub(crate) fn executer(&mut self, commande: Commande) -> bool {
+        // Une flèche qu'on trace tient le geste ouvert du journal : une commande qui ouvre et
+        // ferme le sien le fermerait sous elle, la flèche entrant deux fois dans l'histoire
+        // (graine 7548). La main a pressé une touche : le tracé s'arrête où il est.
+        if self.draw_session.is_some() && commande != Commande::Echap {
+            self.finish_draw();
+        }
         // La fenêtre des liens est passagère : ce qui ne la regarde pas la ferme d'abord, même
         // pour ne rien faire ensuite — `Suppr` sans rien à supprimer la ferme aussi —, et ne
         // s'exécute que sur le document (LIEN-3, fiche 102).
