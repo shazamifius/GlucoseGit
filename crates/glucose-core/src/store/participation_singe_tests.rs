@@ -29,7 +29,7 @@ struct Pas {
 fn tirer(h: &mut Hasard, n: usize) -> Pas {
     Pas {
         alice: h.sous(2) == 0,
-        choix: h.sous(10),
+        choix: h.sous(11),
         image: h.sous(1000),
         texte: h.sous(1000),
         x: h.reel() * 1000.0,
@@ -55,7 +55,7 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
     let image = (!images.is_empty()).then(|| images[p.image % images.len()].clone());
     let texte = (!textes.is_empty()).then(|| textes[p.texte % textes.len()].clone());
     let (n, x) = (p.n, p.x);
-    match (p.choix, image, texte) {
+    match (p.choix, image, texte.clone()) {
         (0..=1, _, _) => {
             let id = format!("{marque}-i{n}");
             qui.add_image(T, BoardImage::new(&id, x, 0.0, 100.0, 100.0));
@@ -85,6 +85,22 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
         }
         (7, _, _) => format!("Ctrl+Z : {}", qui.undo()),
         (8, _, _) => format!("Ctrl+Y : {}", qui.redo()),
+        (9..=10, Some(source), _) => {
+            // Une flèche d'une photo à une photo, ou à un texte.
+            let cible = texte.or_else(|| images.get(p.texte % images.len()).cloned());
+            let id = format!("{marque}-f{n}");
+            let mut f = Annotation::arrow(&id, x, 300.0, x + 50.0, 300.0);
+            if let Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } = &mut f
+            {
+                (*source_id, *target_id) = (Some(source), cible);
+            }
+            qui.add_annotation(T, f);
+            format!("relie ({id})")
+        }
         _ => "ne fait rien".to_string(),
     }
 }
@@ -93,6 +109,8 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
 /// nœud dans sa liste (le dessus, le dessous) diverge quand deux mains posent en même temps, et
 /// des déplacements rejoués dans un autre ordre s'additionnent à un ULP près : deux défauts
 /// connus (fiche 230 § 4), que cette comparaison laisse passer — tout le reste doit être identique.
+/// Un troisième, que le singe ne vérifie pas : une flèche posée pendant qu'un autre retire son bout
+/// finit, chez tous, visant un absent (bulle 32).
 fn sans_l_ordre(s: &Store) -> String {
     let mut boards = s.project.boards.clone();
     for b in &mut boards {
