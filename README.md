@@ -18,6 +18,12 @@
 
 <br>
 
+<div align="center">
+<img src=".github/images/une-etude.png" alt="Glucose : une étude en trois membranes — observer, comprendre, vérifier — reliées par des flèches qui disent leur relation, avec une formule LaTeX et des post-it" width="100%">
+
+<sub>Une petite étude, pas à pas : trois membranes, des flèches qui disent *pourquoi*, une formule, des post-it. Ce que vous voyez ici, une IA peut le lire et y écrire.</sub>
+</div>
+
 ## En une phrase
 
 Vous posez ce qui aide à penser — photos, vidéos, textes, formules, notes — et vous **reliez** : une
