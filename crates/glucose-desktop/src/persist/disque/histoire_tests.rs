@@ -4,6 +4,7 @@
 use super::tests::{application, dossier, image_suivante, noter};
 use crate::app::GlucoseApp;
 use glucose_core::persist::histoire;
+#[cfg(not(windows))]
 use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
