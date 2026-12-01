@@ -422,8 +422,14 @@ def fin_de_tour():
                          ensure_ascii=False))
     elif action == "continuer":
         session.pop("laissee", None)
-        print(json.dumps({"decision": "block", "reason": raison_continuer(texte, textes.get(TEXTE_RELANCE))},
-                         ensure_ascii=False))
+        # Sa consigne n'est renvoyée en entier que si elle a changé depuis le dernier renvoi : la session
+        # l'a déjà lue (sa note du 01/12 : le texte collé à chaque tour coûte des jetons).
+        vue = hashlib.sha1(texte.encode()).hexdigest()[:12]
+        court = session.get("consigne_vue") == vue
+        session["consigne_vue"] = vue
+        raison = (f"[Relais] {textes.get(TEXTE_RELANCE) or TEXTES[TEXTE_RELANCE]} (Consigne inchangée.)"
+                  if court else raison_continuer(texte, textes.get(TEXTE_RELANCE)))
+        print(json.dumps({"decision": "block", "reason": raison}, ensure_ascii=False))
     else:
         session["laissee"] = pourquoi
     ecrire_json(ETAT / "session.json", session)
