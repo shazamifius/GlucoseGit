@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "SINGE-230 — la fenêtre des liens s'ouvre sous un bout tenu",
+  "fichier": "crates/glucose-desktop/src/interactions/fenetre.rs",
+  "avant": "self.draw_session.is_some() || self.bend_session.is_some()",
+  "apres": "self.draw_session.is_some()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sous_un_bout_tenu"
+  ]
+ }
+]

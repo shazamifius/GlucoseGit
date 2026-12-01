@@ -31,3 +31,24 @@ fn singe_230_la_fenetre_des_liens_ne_s_ouvre_pas_sous_une_fleche_qu_on_trace() {
         panic!("{} : {}", c.regle, c.detail);
     }
 }
+
+/// La graine 19618 : un bout de flèche est tenu (glisser) quand `B` ouvre la fenêtre des liens ; le
+/// bout suivait la main sur les copies de la fenêtre, et la flèche du document visait « ⟨copie⟩ … ».
+#[test]
+fn singe_230_la_fenetre_des_liens_ne_s_ouvre_pas_sous_un_bout_tenu() {
+    let lettre = |c: &str| G::Touche(Key::Character(c.into()));
+    let gestes = [
+        G::Deposer(239, 351),
+        G::Aller(740.97, 537.05),
+        lettre("a"),
+        G::Appuyer(Left),
+        G::Aller(268.18, 338.62),
+        G::Appuyer(Left),
+        G::Aller(179.25, 63.84),
+        lettre("b"),
+        G::Aller(348.74, 148.49),
+    ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}

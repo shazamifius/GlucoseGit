@@ -93,7 +93,9 @@ fn geste(p: &Pas, qui: &mut Store, marque: &str) -> String {
         (8, _, _) => format!("Ctrl+Y : {}", qui.redo()),
         (9..=10, Some(source), _) => {
             // Une flèche d'une photo à une photo, ou à un texte.
-            let cible = texte.or_else(|| images.get(p.texte % images.len()).cloned());
+            // Une flèche vise un texte, un dossier (un tirage sur deux, s'il y en a) ou une photo.
+            let cible = if p.x < 500.0 { dossier.clone() } else { texte }
+                .or_else(|| images.get(p.texte % images.len()).cloned());
             let id = format!("{marque}-f{n}");
             let mut f = Annotation::arrow(&id, x, 300.0, x + 50.0, 300.0);
             if let Annotation::Arrow {
