@@ -74,6 +74,9 @@ wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 # Le réglage « réduire les animations » du Mac (GIF-3, decisions/19) : `objc2-app-kit` est déjà là
 # par `winit` et `rfd`, même version ; deux fonctions de plus, compilées pour le Mac seulement.
 [target.'cfg(target_os = "macos")'.dependencies]
+# L'heure locale du Mac (`localtime_r`, plateforme/heure.rs) : sans elle, les dates de la Time Machine
+# et du « quoi de neuf » sortaient vides (la CI Mac, 01/12). `libc` est déjà là par `arboard`.
+libc = "0.2"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSWorkspace"] }
 # Les vidéos du Mac (VIDEO-MAC-1, decisions/22) : AVFoundation, ses temps et ses images, trois
 # caisses de la famille `objc2` ; `objc2`, `objc2-foundation` et `dispatch2` sont déjà là par
@@ -96,6 +99,7 @@ winit = { version = "0.30", features = ["android-game-activity"] }
 # L'offre de mémoire sous Linux et Android (`madvise`), et ce que le noyau y dit de lui.
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 libc = "0.2"
+
 
 # Les vidéos sous Linux (VIDEO-1, decisions/21) : GStreamer s'ouvre à l'exécution, jamais lié —
 # `libloading` est déjà là par wgpu, même version : rien de plus ne se compile.

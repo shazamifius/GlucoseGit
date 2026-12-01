@@ -6,7 +6,7 @@
 //! un jalon posé en juillet, relu en décembre, garde son heure d'été. Seul le système la connaît,
 //! pour chaque date passée : c'est ce que `SystemTimeToTzSpecificLocalTime` fait sous Windows.
 //!
-//! Sous Linux et Android, `localtime_r` (fiche 58). Ailleurs — le Mac —, sans fuseau connu,
+//! Sous Linux, Android et Mac, `localtime_r` (fiche 58). Ailleurs, sans fuseau connu,
 //! `None`, et le panneau garde la durée relative, qui reste vraie.
 
 /// Une date et une heure locales, à la minute.
@@ -73,9 +73,9 @@ mod imp {
     }
 }
 
-/// Linux et Android : `localtime_r`, qui lit le fuseau du système et sa règle d'heure d'été
+/// Linux, Android et Mac : `localtime_r`, qui lit le fuseau du système et sa règle d'heure d'été
 /// pour cette date-là (Android : le réglage `persist.sys.timezone`, lu par sa bibliothèque C).
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "macos"))]
 mod imp {
     use super::HeureLocale;
 
@@ -97,7 +97,12 @@ mod imp {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
+#[cfg(not(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "macos"
+)))]
 mod imp {
     pub(super) fn heure_locale(_instant_ms: i64) -> Option<super::HeureLocale> {
         None
