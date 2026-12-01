@@ -57,26 +57,4 @@ mod tests {
         assert_eq!(reduite((1080, 1920)), (360, 640));
         assert_eq!(reduite((4000, 1)), (640, 1));
     }
-
-    /// La vraie vidéo des épreuves : sa première image, rouge, devient un PNG rouge.
-    #[test]
-    fn affiche_1_l_affiche_est_la_premiere_image_en_png() {
-        if !super::super::lisible_ici() {
-            return;
-        }
-        let dossier = std::env::temp_dir().join(format!("glucose-affiche-{}", std::process::id()));
-        std::fs::create_dir_all(&dossier).expect("dossier");
-        let chemin = dossier.join("rouge.mp4");
-        std::fs::write(
-            &chemin,
-            include_bytes!("../../../tests/donnees/rouge-64x48.mp4"),
-        )
-        .expect("écrite");
-        let png = affiche(chemin.to_str().expect("chemin")).expect("une affiche");
-        let image = image::load_from_memory(&png).expect("un PNG").to_rgba8();
-        assert_eq!(image.dimensions(), (64, 48));
-        let p = image.get_pixel(32, 24).0;
-        assert!(p[0] > 200 && p[1] < 60 && p[2] < 60, "rouge : {p:?}");
-        let _ = std::fs::remove_dir_all(&dossier);
-    }
 }

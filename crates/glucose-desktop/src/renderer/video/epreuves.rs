@@ -206,9 +206,29 @@ pub fn video_2_sans_boucle_le_joueur_finit_au_bout() {
     assert!(fini, "jamais finie : {images} images, vues à {vues:?}");
 }
 
+/// **L'affiche d'une vidéo est sa première image, en PNG** (fiche 195) : la vraie vidéo des
+/// épreuves, rouge. Ici avec les autres, car sur le Mac AVFoundation ne se lit que par la suite
+/// de [`TOUTES`] : une épreuve ordinaire y tombait à chaque fois (CI du 01/12).
+#[cfg_attr(not(target_os = "macos"), test)]
+pub fn video_1_l_affiche_est_la_premiere_image_en_png() {
+    if !present() {
+        return;
+    }
+    let dossier = std::env::temp_dir().join(format!("glucose-affiche-{}", std::process::id()));
+    std::fs::create_dir_all(&dossier).expect("dossier");
+    let chemin = dossier.join("rouge.mp4");
+    std::fs::write(&chemin, ROUGE).expect("écrite");
+    let png = super::affiche::affiche(chemin.to_str().expect("chemin")).expect("une affiche");
+    let image = image::load_from_memory(&png).expect("un PNG").to_rgba8();
+    assert_eq!(image.dimensions(), (64, 48));
+    let p = image.get_pixel(32, 24).0;
+    assert!(p[0] > 200 && p[1] < 60 && p[2] < 60, "rouge : {p:?}");
+    let _ = std::fs::remove_dir_all(&dossier);
+}
+
 /// **Toutes, pour la suite du Mac** : leur nom et elles.
 #[cfg(target_os = "macos")]
-pub const TOUTES: [(&str, fn()); 7] = [
+pub const TOUTES: [(&str, fn()); 8] = [
     (
         "video_1_l_image_fixe_est_la_premiere_image",
         video_1_l_image_fixe_est_la_premiere_image,
@@ -224,6 +244,10 @@ pub const TOUTES: [(&str, fn()); 7] = [
     (
         "video_1_des_octets_qui_ne_sont_pas_une_video_n_ouvrent_rien",
         video_1_des_octets_qui_ne_sont_pas_une_video_n_ouvrent_rien,
+    ),
+    (
+        "video_1_l_affiche_est_la_premiere_image_en_png",
+        video_1_l_affiche_est_la_premiere_image_en_png,
     ),
     (
         "video_2_au_bout_la_video_revient_au_debut",

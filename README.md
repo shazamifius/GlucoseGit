@@ -2,40 +2,85 @@
 
 # Glucose
 
-**Un canevas infini pour penser en images et en texte.**<br>
-Natif, écrit en Rust, sans navigateur.
+### Une feuille noire, sans bord, pour penser en images et en texte.
 
-[Télécharger](#télécharger) · [Guide](GUIDE.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose)
+**Natif. Écrit en Rust. Sans navigateur. Fluide sur n'importe quelle machine.**
+
+[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose)
 
 <br>
 
 <img src=".github/images/carte-de-wikipedia.webp" alt="Glucose : les cent articles vitaux de Wikipédia, rangés en régions colorées sur un canevas noir" width="100%">
 
-<sub>Les cent articles vitaux de Wikipédia, posés par un agent dans des membranes — « Eau » et « Hydrogène » en entier.</sub>
+<sub>Les cent articles vitaux de Wikipédia, posés par une IA dans des membranes — « Eau » et « Hydrogène » en entier. Une carte lisible par un humain **et** par une machine.</sub>
 
 </div>
 
 <br>
 
-Une feuille noire, sans bord. On y pose ce qui aide à penser : des photos, des textes en Markdown,
-des formules, des notes, des flèches qui disent *pourquoi* deux choses sont liées, des membranes qui
-regroupent, des dossiers qui ouvrent un autre canevas. On zoome pour le détail, on dézoome pour la
-forme d'ensemble.
+## En une phrase
 
-Glucose sert à monter un moodboard, préparer du concept art, découper un storyboard, démêler un
-sujet d'étude. Son horizon : rendre navigable une carte immense — jusqu'à Wikipédia entière, lisible
-par un humain **et** par une IA.
+Vous posez ce qui aide à penser — photos, vidéos, textes, formules, notes — et vous **reliez** : une
+flèche dit *pourquoi* deux choses vont ensemble, une membrane les regroupe, un dossier ouvre un autre
+canevas. On zoome pour le détail, on dézoome pour la forme d'ensemble. Rien n'est jamais « hors
+page ».
 
-L'interface est monochrome et plate. **La couleur appartient à ce que vous posez.**
+Glucose sert à monter un moodboard, préparer du concept art, découper un storyboard, démêler un sujet
+d'étude, ranger mille images. Son horizon : une carte si grande qu'on y met Wikipédia entière, et
+qu'une IA peut parcourir comme vous.
 
 > [!NOTE]
-> **Glucose 2 est une bêta.** C'est Glucose réécrit en Rust ; la version 1 (Tauri) installée chez
-> vous propose d'elle-même de passer à la 2, et vos documents s'y ouvrent sans être réécrits. Ce
-> README décrit la branche `main` : la dernière bêta peut avoir quelques jours de retard sur lui.
+> **Glucose 2 est une bêta.** C'est Glucose réécrit en Rust. La version 1 (Tauri), si vous l'avez,
+> propose d'elle-même de passer à la 2, et vos documents s'y ouvrent sans être réécrits. Ce README
+> décrit la branche `main` : la dernière bêta publiée peut avoir quelques jours de retard sur lui.
+
+## Ce qui le distingue
+
+| | |
+|---|---|
+| **Fluide, toujours** | la vue bouge à la cadence de l'écran, quoi qu'il se passe : une action lourde se fait par tranches, sans jamais geler l'image. À l'arrêt, tout est net — le texte aussi, à tout zoom. |
+| **Aucune machine exclue** | un vieux PC, une machine sans carte graphique, un téléphone. Deux moteurs, le processeur et la carte graphique, chacun sa voie ; Glucose se place là où il reste de la place, pour ne jamais gêner Blender ou Photoshop ouverts à côté. |
+| **Vos données d'abord** | chaque geste est enregistré, sans figer l'écran ; le document survit à un plantage, texte en cours compris ; `Ctrl+Z` défait tout ; la **Time Machine** (`Ctrl+H`) remonte le temps geste par geste. |
+| **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. |
+| **L'interface s'efface** | monochrome et plate. **La couleur appartient à ce que vous posez.** |
+
+## Ce qu'on y fait
+
+Tout ce qui change le document s'annule par `Ctrl+Z`. Le détail, touche par touche : le [guide](GUIDE.md).
+
+| | |
+|---|---|
+| **Naviguer** | zoom sous le curseur ou au clavier, pavé tactile (pincement compris), `F` cadre tout, `Alt+Z` revient d'où la vue est partie, signets de vue, minimap, onglets |
+| **Chercher** | `Ctrl+F` dans tout le document, sans majuscules ni accents |
+| **Images** | PNG, JPEG, WebP, GIF, BMP ; coller, glisser-déposer — depuis un navigateur aussi —, les copier vers une autre application ; rotation, recadrage, opacité, niveaux de gris, pixels nets ; `Ctrl+B` retire les bordures d'un lot |
+| **Vidéos** | lues par les lecteurs du système, avec boucle, son et vitesse ; une vidéo gardée à côté a son affiche, qui voyage avec son nœud |
+| **Texte** | Markdown, tableaux, liens, formules LaTeX nettes à tout zoom, post-it, émojis en couleur |
+| **Relier** | flèches droites, courbes ou pliées qui contournent ce qu'elles croisent ; six relations ; une flèche peut partir d'une phrase précise et arriver à une autre |
+| **Organiser** | membranes qui emportent leur contenu (`Ctrl+G` en entoure la sélection), dossiers, domaines qui traversent les fichiers ; **aligner, distribuer, normaliser**, arranger par nom, par ordre d'ajout, au hasard — un rangement cherche sa place et ne recouvre rien |
+| **Storyboard** | des cases qui se remplissent, numérotées, des champs sous les cases, la lecture, l'export en planches (SVG) |
+| **Exporter** | `Ctrl+E` : image PNG, Markdown ou SVG, selon le nom donné |
+| **Travailler à plusieurs** | un canevas partagé par codes (lecteur ou éditeur), les mains simultanées donnent le même canevas chez tous |
+| **Régler l'interface** | les couleurs, les tiroirs, les raccourcis sont des données : un **preset** est l'interface entière (celui de Glucose, celui de PureRef) |
+| **Le téléphone** | Android : le même Glucose, pensé pour les doigts — gestes tactiles, presse-papiers, « Ajouter des images et des vidéos… », tous vos documents à portée de `Ctrl+O` |
+
+### Avec une IA
+
+Glucose parle MCP : toute IA qui le sait la lit et y écrit, par la même porte que vos mains. Chaque
+outil est aussi une commande du terminal :
+
+```bash
+glucose lire                       # le sommaire du tableau
+glucose chercher eau               # comme Ctrl+F, pour la machine
+glucose poser-texte "une idée"     # un nœud de plus, qu'un Ctrl+Z défait
+```
+
+Une IA voit une photo du tableau, lit un nœud et ses flèches d'un coup, sait ce qui a changé dans un
+texte et qui l'a écrit ; elle pose sans rien chevaucher, et ses écrits se retrouvent dans la Time
+Machine, signés.
 
 ## Télécharger
 
-Sur la page [**Releases**](https://github.com/shazamifius/GlucoseGit/releases), chaque fichier est
+Sur la page [**Releases**](https://github.com/shazamifius/GlucoseGit/releases) : chaque fichier est
 signé, et Glucose vérifie la signature de ses mises à jour avant de les installer.
 
 | système | fichier |
@@ -45,38 +90,32 @@ signé, et Glucose vérifie la signature de ses mises à jour avant de les insta
 | Debian, Ubuntu | `Glucose_…_amd64.deb` |
 | Fedora | `Glucose-…x86_64.rpm` |
 | NixOS | `nix run github:shazamifius/GlucoseGit` |
-| Android | `Glucose_…_android.apk` |
+| Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos brouillons vivent dans l'application |
 
 Sous Windows, un avertissement peut paraître (« Windows a protégé votre ordinateur ») : Glucose
 n'est pas signé par un certificat payant. « Informations complémentaires », puis « Exécuter quand
 même ».
 
-**Pas encore** : macOS (la vérification automatique le compile, aucune version n'est publiée) et
-l'iPad.
-
-## Ce qui fonctionne
-
-Tout ce qui change le document s'annule par `Ctrl+Z`. Le détail, touche par touche : le
-[guide](GUIDE.md).
-
-| | |
-|---|---|
-| **Naviguer** | zoom sous le curseur, pavé tactile (pincement compris, sous Windows et Wayland), `F` cadre tout, `Alt+Z` revient d'où la vue est partie, signets de vue, minimap, onglets |
-| **Chercher** | `Ctrl+F` dans tout le document, sans majuscules ni accents |
-| **Le document** | enregistré à chaque geste, sans figer l'écran ; il survit à un plantage, texte en cours compris ; la Time Machine (`Ctrl+H`) remonte le temps geste par geste ; les documents de Glucose 1 s'ouvrent |
-| **Images** | PNG, JPEG, WebP, GIF, BMP ; coller, glisser-déposer — depuis un navigateur aussi —, et les copier vers une autre application ; rotation, recadrage, `Ctrl+B` retire les bordures d'un lot |
-| **Texte** | Markdown, tableaux, liens, formules LaTeX nettes à tout zoom |
-| **Relier** | flèches droites ou courbes qui contournent ce qu'elles croisent ; six relations ; une flèche peut partir d'une phrase précise |
-| **Organiser** | membranes qui emportent leur contenu, `Ctrl+G` en entoure la sélection, disposition en colonnes, dossiers, domaines qui traversent les fichiers, couleurs choisies à la roue |
-| **Storyboard** | des cases qui se remplissent, la lecture, l'export en planches |
-| **Exporter** | `Ctrl+E` : image PNG, Markdown ou SVG, selon le nom donné |
-| **Les agents** | une IA lit et écrit le document par la même porte que vous (MCP), et chaque outil est aussi une commande du terminal : `glucose lire`, `glucose chercher eau`, `glucose poser-texte "…"` |
+**Pas encore** : macOS (la vérification automatique le compile et le teste, mais aucune version n'est
+publiée) et l'iPad. **Mettez à jour toutes vos machines à la fois** : un document écrit par une version
+récente est refusé par une plus ancienne (« ce document vient d'une version plus récente ») — rien
+n'est perdu, il s'ouvre dès la mise à jour.
 
 ## Ce qui manque encore
 
-Les presets d'interface (PureRef, Figma, Miro), les rideaux, la réglette du temps, les miroirs,
-l'export HTML, les vidéos, la collaboration, les plugins et l'IA locale, Trans-domaines. Les boutons
-qui ne font rien encore le disent eux-mêmes ; aucun ne fait semblant.
+Les rideaux, l'export HTML, les plugins et l'IA locale, la vue de tous les domaines ensemble
+(Trans-domaines). Les vidéos sous Windows et sur le Mac sont éprouvées par la vérification
+automatique seulement : dites-nous si elles marchent chez vous. Les boutons qui ne font rien encore
+le disent eux-mêmes ; aucun ne fait semblant.
+
+## Mesuré, pas affirmé
+
+| | mesure | pour la refaire |
+|---|---|---|
+| **Dix millions de nœuds** | 424 Mo, chargés en 141 ms, une requête de vue en 0,21 µs *(14/09/2026)* | `cargo run --release -p glucose-core --example bench_arena` |
+| **8 000 photos à l'écran**, Intel UHD 620 | un vol de caméra à 4,9 ms par image, un zoom à 9,7 ms *(7/11/2026)* | `outils/banc_hors_ecran.sh` |
+| **429 photos, écran 2560 × 1600** | processeur : 4,2 à 6,3 ms, pixelisé ; carte intégrée : 1,22 ms, net ; carte dédiée : 0,26 ms, net *(21/09/2026)* | `cargo run --release -p glucose-desktop --example bench_voie_gpu` |
+| **Épreuves** | plus de 3 900 *(1/12/2026)* ; chaque garde est sabotée exprès pour vérifier que son épreuve tombe ; un « singe » joue Glucose au hasard (seul et à deux) et vérifie après chaque geste que rien ne casse. Avant chaque publication, elles tournent sous Windows, Linux et deux Mac ; le noyau se compile pour Android et le web, l'APK et le paquet NixOS se construisent | `cargo test --workspace` |
 
 ## Les dépendances, telles qu'elles sont
 
@@ -96,24 +135,6 @@ Aujourd'hui, il en prend une quand il ne peut pas faire sans, et chacune se déf
 Avec ce qu'elles tirent elles-mêmes, l'application compile **269 caisses sous Linux, 141 sous
 Windows, 155 sous macOS et 162 sous Android** (9/11/2026 ; `cargo tree -p glucose-desktop -e normal
 --target <système>`). Le chemin vers zéro est long ; il est mesuré, pas caché.
-
-## Mesuré, pas affirmé
-
-| | mesure | pour la refaire |
-|---|---|---|
-| **Dix millions de nœuds** | 424 Mo, chargés en 141 ms, une requête de vue en 0,21 µs *(14/09/2026)* | `cargo run --release -p glucose-core --example bench_arena` |
-| **8 000 photos à l'écran**, Intel UHD 620 | un vol de caméra à 4,9 ms par image, un zoom à 9,7 ms *(7/11/2026)* | `outils/banc_hors_ecran.sh` |
-| **429 photos, écran 2560 × 1600** | processeur : 4,2 à 6,3 ms, pixelisé ; carte intégrée : 1,22 ms, net ; carte dédiée : 0,26 ms, net *(21/09/2026)* | `cargo run --release -p glucose-desktop --example bench_voie_gpu` |
-| **Épreuves** | un peu plus de 3 000 ; chaque garde est sabotée exprès pour vérifier que son épreuve tombe. Avant chaque publication, elles tournent sous Windows, Linux et deux Mac ; le noyau se compile pour Android et le web, l'APK et le paquet NixOS se construisent *(10/11/2026)* | `cargo test --workspace` |
-
-## Pourquoi Rust
-
-- **Toujours fluide** : la vue doit pouvoir bouger à la cadence de l'écran quoi qu'il se passe ;
-  une action lourde se fait par tranches, sans jamais geler l'image. À l'arrêt, tout est net.
-- **Aucune machine exclue** : un vieux PC, une machine sans carte graphique, un téléphone.
-- **Deux moteurs, pas un compromis** : le processeur et la carte graphique ont chacun leur voie, et
-  Glucose se place là où il reste de la place — pour ne jamais gêner Blender ou Photoshop ouverts
-  à côté.
 
 ## Compiler soi-même
 
