@@ -70,8 +70,13 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
 fn jouer(gestes: &[Geste]) -> Option<Chute> {
     // Chaque partie part d'un presse-papiers vide : il vit dans le fil, pas dans Glucose.
     crate::interactions::presse_papiers::oublier_le_sien();
-    // Et d'un dossier d'habitation vide : brouillons et aperçus d'une partie ne servent pas la suivante.
-    let _ = std::fs::remove_dir_all(crate::app::accueil::dossier_hors_lancement());
+    // Et d'un dossier d'habitation vide : brouillons et aperçus d'une partie ne servent pas la
+    // suivante. Seulement dans la maison du singe (le processus enfant) : ailleurs, ce dossier est
+    // celui de toute la suite, que d'autres épreuves — la Time Machine — lisent en même temps
+    // (la CI du 02/12 : « la partie ne finit plus dans le passé », trois systèmes sur quatre).
+    if std::env::var_os("GLUCOSE_SINGE_MAISON").is_some() {
+        let _ = std::fs::remove_dir_all(crate::app::accueil::dossier_hors_lancement());
+    }
     let mut app = GlucoseApp::new();
     let mut depart = Some(contenu(&app.store.project));
     let mut identite = app.store.identite.clone();
