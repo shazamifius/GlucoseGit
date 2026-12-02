@@ -190,6 +190,9 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: Option<&Contenu>) -> Option<Chute
     while app.store.undo() {
         defaits += 1;
     }
+    // La pile ne garde que `UNDO_DEPTH` niveaux : une partie qui en a fait plus a perdu son
+    // début, que Ctrl+Z n'atteint plus (graine 40173) — la règle du départ ne s'y juge pas.
+    let depart = depart.filter(|_| defaits < glucose_core::store::UNDO_DEPTH);
     if let Some(vu) = depart.and_then(|d| difference(d, &contenu(&app.store.project))) {
         return Some(chute(None, "Ctrl+Z jusqu'au bout rend le départ", vu));
     }
@@ -549,6 +552,23 @@ fn singe_230_un_clic_qui_repond_et_depose_ne_juge_pas_le_depart() {
         G::Aller(616.58, 494.23),
         G::Appuyer(Left),
     ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}
+
+/// La graine 40173 : la pile d'annulation ne garde que `UNDO_DEPTH` (200) niveaux. Une partie qui
+/// en a fait davantage a perdu son début : Ctrl+Z « jusqu'au bout » n'y rend pas le départ, et
+/// la règle ne le lui demande pas.
+#[test]
+fn singe_230_une_partie_plus_longue_que_la_pile_ne_juge_pas_le_depart() {
+    use gestes_tests::Geste as G;
+    let gestes: Vec<G> = (0..glucose_core::store::UNDO_DEPTH + 5)
+        .map(|i| {
+            let json = format!(r#"{{"id":"n{i}","texte":"Un mot.","x":{},"y":0}}"#, i * 500);
+            G::Outil("glucose_poser_texte", json)
+        })
+        .collect();
     if let Some(c) = jouer(&gestes) {
         panic!("{} : {}", c.regle, c.detail);
     }
