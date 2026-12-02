@@ -52,5 +52,8 @@ fn singe_230_un_nouveau_document_cree_a_la_fin_recommence_le_depart() {
     ] {
         g.jouer(&mut app);
     }
-    assert_eq!(regles_de_fin(&mut app, &depart).map(|c| c.detail), None);
+    assert_eq!(
+        regles_de_fin(&mut app, Some(&depart)).map(|c| c.detail),
+        None
+    );
 }

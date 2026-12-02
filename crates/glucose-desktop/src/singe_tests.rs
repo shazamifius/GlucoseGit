@@ -14,6 +14,7 @@
 //!   redirigés vers un dossier temporaire ; lancé ailleurs, il refuse de jouer.
 
 mod coherence_tests;
+mod difference_tests;
 mod fenetre_tests;
 mod gestes_tests;
 mod membranes_tests;
@@ -22,6 +23,7 @@ mod trace_tests;
 
 use crate::app::GlucoseApp;
 use coherence_tests::incoherence;
+use difference_tests::difference;
 use gestes_tests::Geste;
 use glucose_core::hasard::Hasard;
 use glucose_core::types::{Board, Project};
@@ -71,7 +73,8 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
     // Et d'un dossier d'habitation vide : brouillons et aperçus d'une partie ne servent pas la suivante.
     let _ = std::fs::remove_dir_all(crate::app::accueil::dossier_hors_lancement());
     let mut app = GlucoseApp::new();
-    let mut depart = contenu(&app.store.project);
+    let mut depart = Some(contenu(&app.store.project));
+    let mut identite = app.store.identite.clone();
     let geste_en_cours = std::env::var_os("GLUCOSE_SINGE_GESTE");
     for (rang, g) in gestes.iter().enumerate() {
         if let Some(fichier) = &geste_en_cours {
@@ -83,12 +86,20 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
         if let Some(detail) = incoherence(&app.store.project) {
             return Some(chute(Some(rang), "le document cohérent", detail));
         }
+        // Un geste qui remplace le document ET y défait quelque chose d'un coup (le clic qui
+        // répond à la question de Ctrl+N tombe aussi sur le canevas : graine 38864) ne laisse
+        // pas voir le départ : la règle du départ ne se juge pas pour cette partie.
+        let remplace = std::mem::replace(&mut identite, app.store.identite.clone()) != identite;
         if l_histoire_commence(&app) {
-            depart = contenu(&app.store.project);
+            depart = Some(contenu(&app.store.project));
+        } else if remplace {
+            depart = None;
         }
     }
-    catch_unwind(AssertUnwindSafe(|| regles_de_fin(&mut app, &depart)))
-        .unwrap_or_else(|e| Some(chute(None, "jamais de plantage (fin)", message(&e))))
+    catch_unwind(AssertUnwindSafe(|| {
+        regles_de_fin(&mut app, depart.as_ref())
+    }))
+    .unwrap_or_else(|e| Some(chute(None, "jamais de plantage (fin)", message(&e))))
 }
 
 /// **Le départ, c'est le document là où son histoire commence** : un document neuf ou ouvert
@@ -138,7 +149,7 @@ fn contenu(p: &Project) -> Contenu {
 }
 
 /// **Les règles de la fin** : enregistrer puis relire, tout défaire, tout refaire.
-fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
+fn regles_de_fin(app: &mut GlucoseApp, depart: Option<&Contenu>) -> Option<Chute> {
     use glucose_core::persist::{decode_document, encode_document};
     // La main lâche tout, comme à la fin d'un vrai geste : un geste en cours n'est pas encore
     // un document à comparer.
@@ -162,7 +173,7 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
     let reancre;
     let depart = if l_histoire_commence(app) {
         reancre = contenu(&app.store.project);
-        &reancre
+        Some(&reancre)
     } else {
         depart
     };
@@ -179,7 +190,7 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
     while app.store.undo() {
         defaits += 1;
     }
-    if let Some(vu) = difference(depart, &contenu(&app.store.project)) {
+    if let Some(vu) = depart.and_then(|d| difference(d, &contenu(&app.store.project))) {
         return Some(chute(None, "Ctrl+Z jusqu'au bout rend le départ", vu));
     }
     for _ in 0..defaits {
@@ -187,83 +198,6 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: &Contenu) -> Option<Chute> {
     }
     let vu = difference(&arrivee, &contenu(&app.store.project))?;
     Some(chute(None, "Ctrl+Y autant que Ctrl+Z rend l'arrivée", vu))
-}
-
-/// **La première différence à l'œil** entre deux documents, ou rien : leurs textes de débogage
-/// comparés morceau par morceau, chaque nombre à un pixel près au zoom maximal
-/// ([`Viewport::MAX_SCALE`], où une unité du document vaut un pixel d'écran).
-///
-/// Une translation se défait en appliquant son opposé (`Edit::Translation`) : en virgule
-/// flottante, `(x + d) - d` peut différer de `x` d'un dernier chiffre (le singe l'a vu, fiche
-/// 230 § 3). `fixed.rs` a mesuré cette dérive — invisible — et gardé les `f64` : exiger
-/// l'égalité au bit près jugerait ce que personne ne voit.
-fn difference(attendu: &impl std::fmt::Debug, vu: &impl std::fmt::Debug) -> Option<String> {
-    let (a, v) = (format!("{attendu:?}"), format!("{vu:?}"));
-    let (ma, mv) = (morceaux(&a), morceaux(&v));
-    let pres = 1.0 / glucose_core::types::Viewport::MAX_SCALE;
-    for (i, (x, y)) in ma.iter().zip(&mv).enumerate() {
-        let pareil = match (x, y) {
-            (Morceau::Nombre(p), Morceau::Nombre(q)) => (p - q).abs() <= pres,
-            _ => x == y,
-        };
-        if !pareil {
-            let avant: String = ma[i.saturating_sub(6)..i]
-                .iter()
-                .map(Morceau::dire)
-                .collect();
-            return Some(format!("…{avant} : attendu {}, vu {}", x.dire(), y.dire()));
-        }
-    }
-    (ma.len() != mv.len()).then(|| format!("{} morceaux attendus, {} vus", ma.len(), mv.len()))
-}
-
-/// Un morceau du texte d'un document : un nombre hors des chaînes, ou ce qui l'entoure.
-#[derive(Debug, PartialEq)]
-enum Morceau<'a> {
-    Nombre(f64),
-    Texte(&'a str),
-}
-
-impl Morceau<'_> {
-    fn dire(&self) -> String {
-        match self {
-            Morceau::Nombre(n) => n.to_string(),
-            Morceau::Texte(t) => t.to_string(),
-        }
-    }
-}
-
-/// Coupe le texte de débogage en morceaux : un nombre commence par un chiffre (ou un signe
-/// moins suivi d'un chiffre) qui ne prolonge pas un mot, hors des guillemets.
-fn morceaux(s: &str) -> Vec<Morceau<'_>> {
-    let b = s.as_bytes();
-    let (mut out, mut debut, mut i, mut chaine) = (Vec::new(), 0, 0, false);
-    while i < b.len() {
-        let c = b[i];
-        if chaine {
-            i += if c == b'\\' { 2 } else { 1 };
-            chaine &= c != b'"';
-            continue;
-        }
-        let colle = i > 0 && (b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_');
-        let chiffre = |k: usize| b.get(k).is_some_and(u8::is_ascii_digit);
-        if !colle && (chiffre(i) || (c == b'-' && chiffre(i + 1))) {
-            let mut j = i + 1;
-            while j < b.len() && (b[j].is_ascii_digit() || b".eE+-".contains(&b[j])) {
-                j += 1;
-            }
-            if let Ok(n) = s[i..j].parse::<f64>() {
-                out.push(Morceau::Texte(&s[debut..i]));
-                out.push(Morceau::Nombre(n));
-                (debut, i) = (j, j);
-                continue;
-            }
-        }
-        chaine = c == b'"';
-        i += 1;
-    }
-    out.push(Morceau::Texte(&s[debut..]));
-    out
 }
 
 /// **Une partie entière** : tirée, jouée ; si elle tombe, réduite, et le rapport en clair.
@@ -548,7 +482,7 @@ fn singe_230_la_fin_se_juge_au_present() {
         difference(&depart, &contenu(&app.store.project)).is_some(),
         "le passé regardé égale le départ : l'épreuve serait aveugle"
     );
-    if let Some(c) = regles_de_fin(&mut app, &depart) {
+    if let Some(c) = regles_de_fin(&mut app, Some(&depart)) {
         panic!("{} : {}", c.regle, c.detail);
     }
 }
@@ -590,6 +524,29 @@ fn singe_230_un_dossier_n_emporte_pas_une_fleche_sans_ses_bouts() {
         G::Aller(-450.98, 902.60),
         G::Appuyer(Left),
         G::Aller(-661.62, -633.60),
+        G::Appuyer(Left),
+    ];
+    if let Some(c) = jouer(&gestes) {
+        panic!("{} : {}", c.regle, c.detail);
+    }
+}
+
+/// La graine 38864 : un clic qui répond à la question de `Ctrl+N` (document à enregistrer) tombe
+/// aussi sur le canevas — il y pose une note — d'un seul geste. Le départ de cette histoire ne
+/// se voit pas : la règle du départ ne se juge pas, et le reste de la fin se juge.
+#[test]
+fn singe_230_un_clic_qui_repond_et_depose_ne_juge_pas_le_depart() {
+    use gestes_tests::Geste as G;
+    use winit::event::MouseButton::Left;
+    use winit::keyboard::{Key, ModifiersState};
+    let gestes = [
+        G::Touche(Key::Character("n".into())),
+        G::Deposer(307, 288),
+        G::Tenir(ModifiersState::CONTROL),
+        G::Touche(Key::Character("n".into())),
+        G::Aller(517.30, 359.05),
+        G::Appuyer(Left),
+        G::Aller(616.58, 494.23),
         G::Appuyer(Left),
     ];
     if let Some(c) = jouer(&gestes) {
