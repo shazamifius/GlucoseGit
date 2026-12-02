@@ -86,6 +86,7 @@ impl GlucoseApp {
             Commande::Dater => self.demander_la_date(),
             Commande::Repondre => self.repondre_au_noeud_choisi(),
             Commande::QuoiDeNeuf => self.montrer_ce_qui_est_neuf(),
+            Commande::OuvrirLEmplacement => self.ouvrir_l_emplacement(),
             Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),
             Commande::LireLeStoryboard => self.lire_depuis_la_case_choisie(),
             Commande::ExporterLesPlanches => self.exporter_les_planches(),

@@ -44,8 +44,13 @@ impl GlucoseApp {
     /// échec, lui, ne se voit pas du tout — c'est le seul cas où l'utilisateur a besoin qu'on
     /// lui parle.
     fn ouvrir_et_le_dire(&mut self, adresse: &str) {
-        if !ouvrir_une_page(adresse) {
-            self.ui.show_toast("Ce lien n'a pas pu être ouvert");
+        self.dire_si_rate(ouvrir_une_page(adresse));
+    }
+
+    /// Le seul message d'un lien ou d'un dossier que le système n'a pas ouvert.
+    pub(crate) fn dire_si_rate(&mut self, ouvert: bool) {
+        if !ouvert {
+            self.ui.show_toast("Ça n'a pas pu être ouvert");
         }
     }
 

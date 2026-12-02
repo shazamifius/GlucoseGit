@@ -80,6 +80,9 @@ pub enum Commande {
     ImporterDesImages,
     /// **Un dossier de son PC en miroir** (DISQUE-1, fiche 164) : le choisir revient à le lâcher.
     DossierDuDisque,
+    /// **Montrer où le document est rangé** (fiche 233 ; « Ouvrir l'emplacement de la scène » de
+    /// PureRef) : son dossier, dans l'explorateur du système.
+    OuvrirLEmplacement,
     TimeMachine,
     /// **La frise chronologique** (`Maj+R`) : une période gardée, le reste daté s'estompe (FRISE-1).
     Frise,

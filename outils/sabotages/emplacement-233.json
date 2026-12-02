@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "EMPLACEMENT — un brouillon offre un dossier",
+  "fichier": "crates/glucose-desktop/src/interactions/emplacement.rs",
+  "avant": ".filter(|e| !e.brouillon)?",
+  "apres": ".filter(|e| e.brouillon || true)?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "emplacement"
+  ]
+ },
+ {
+  "nom": "EMPLACEMENT — le dossier du fichier, pas le fichier",
+  "fichier": "crates/glucose-desktop/src/interactions/emplacement.rs",
+  "avant": "e.chemin.parent().map(PathBuf::from)",
+  "apres": "Some(e.chemin.clone())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "emplacement"
+  ]
+ },
+ {
+  "nom": "EMPLACEMENT — la palette l'offre toujours",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "Commande::OuvrirLEmplacement => self.emplacement_du_document().is_some(),",
+  "apres": "Commande::OuvrirLEmplacement => true,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "emplacement"
+  ]
+ }
+]

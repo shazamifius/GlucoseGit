@@ -107,6 +107,7 @@ Déposer autre chose qu'une image marche aussi :
 | **Aligner** | `Ctrl` + une flèche : chaque élément choisi vient sur le bord le plus avancé de la sélection, de ce côté ; une membrane emporte son contenu |
 | **Distribuer** | `Ctrl+Maj+→` : côte à côte en ligne, dans l'ordre où ils se tiennent ; `Ctrl+Maj+↓` : en colonne. L'écart est celui du tiroir Ordonner |
 | **Image suivante, précédente** | `Page bas`, `Page haut` : l'image d'après, ou d'avant, dans l'ordre d'ajout, devient la sélection et la vue la cadre ; au bout, on repart de l'autre bout |
+| **Ouvrir l'emplacement** | Palette (`Ctrl+K`) : « Ouvrir l'emplacement du document » ouvre le dossier du fichier, dans l'explorateur ; pas pour un brouillon |
 | **Normaliser** | dans la palette : « Normaliser la hauteur », « la largeur », « la taille » (le plus grand côté), « l'aire », « l'échelle » (autant de pixels de l'original par unité) — les images choisies prennent la même mesure, leur moyenne ; chacune garde sa forme et son centre |
 | **Redimensionner** | tirer l'une des huit poignées. Les coins d'une image gardent ses proportions, `Maj` les libère. `Échap` pendant le geste rend la taille de départ |
 | **Dupliquer** | `Ctrl+D` |

@@ -38,6 +38,8 @@ impl GlucoseApp {
             Commande::SortirDeLaMembrane => self.focus.membrane().is_some(),
             // Une histoire se lit dans le fichier du document (fiche 203).
             Commande::QuoiDeNeuf => self.disque.ecriture.is_some(),
+            // Un brouillon n'a pas d'emplacement à lui : « Enregistrer » lui en donnera un (233).
+            Commande::OuvrirLEmplacement => self.emplacement_du_document().is_some(),
             // Au bout de l'échelle, ou déjà à 100 %, le zoom ne ferait rien (fiche 222).
             Commande::Zoomer => self.le_zoom_changerait(Zoom::Plus),
             Commande::Dezoomer => self.le_zoom_changerait(Zoom::Moins),
@@ -110,7 +112,8 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::VoirCeQuiPart
         | C::NePlusRegarder => selon_le_document(store, commande),
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
-        C::SortirDeLaMembrane | C::QuoiDeNeuf | C::Distribuer(_) => false,
+        C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
+        C::Distribuer(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus
         // s'offrirait sans rien faire : l'épreuve « la loi dit vrai » la joue dans chaque scène,
         // et sa liste des commandes toujours offertes est écrite à part (`tests::toujours`).
