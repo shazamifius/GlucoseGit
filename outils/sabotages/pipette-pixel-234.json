@@ -1,0 +1,137 @@
+[
+ {
+  "nom": "PIPETTE-4 — la rotation dans le mauvais sens",
+  "fichier": "crates/glucose-core/src/types/image_point.rs",
+  "avant": "(dx * c + dy * s, -dx * s + dy * c)",
+  "apres": "(dx * c - dy * s, dx * s + dy * c)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "image_point"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — le miroir oublié",
+  "fichier": "crates/glucose-core/src/types/image_point.rs",
+  "avant": "u = 1.0 - u;",
+  "apres": "u = u;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "image_point"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — hors de la boîte accepté",
+  "fichier": "crates/glucose-core/src/types/image_point.rs",
+  "avant": "if !(0.0..=1.0).contains(&u) || !(0.0..=1.0).contains(&v) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "image_point"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — le recadrage oublié en haut",
+  "fichier": "crates/glucose-core/src/types/image_point.rs",
+  "avant": "haut + v * self.crop.hauteur_visible()",
+  "apres": "v * self.crop.hauteur_visible()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "image_point"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — la largeur visible oubliée",
+  "fichier": "crates/glucose-core/src/types/image_point.rs",
+  "avant": "gauche + u * self.crop.largeur_visible()",
+  "apres": "gauche + u",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "image_point"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — le centre pris pour l'origine",
+  "fichier": "crates/glucose-core/src/types/image_point.rs",
+  "avant": "let (dx, dy) = (wx - self.x, wy - self.y);",
+  "apres": "let (dx, dy) = (wx, wy);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "image_point"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — la pipette retombe sur la moyenne",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+  "avant": ".filter(|p| p[3] > 0)",
+  "apres": ".filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pipette_4"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — le pixel lu une ligne trop haut",
+  "fichier": "crates/glucose-desktop/src/renderer/photo.rs",
+  "avant": "pixels.get(y * l + x).copied()",
+  "apres": "pixels.get(x).copied()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pipette_4"
+  ]
+ },
+ {
+  "nom": "PIPETTE-4 — le point de la source ignoré",
+  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+  "avant": ".point_de_la_source(wx, wy)",
+  "apres": ".point_de_la_source(0.0, 0.0).map(|_| (0.0, 0.0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pipette_4"
+  ]
+ }
+]

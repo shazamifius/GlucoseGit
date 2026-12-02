@@ -403,6 +403,63 @@ fn roue_1_la_pipette_prend_la_couleur_moyenne_d_une_photo() {
     assert_eq!(couleur(&app).as_deref(), Some("#c83c1e"));
 }
 
+/// **PIPETTE-4 — sur une photo, la pipette prend le pixel exact visé**, pas la moyenne : la moitié
+/// gauche rouge, la droite bleue ; et le miroir retourne ce que le clic touche.
+#[test]
+fn pipette_4_sur_une_photo_le_pixel_sous_le_curseur() {
+    use crate::renderer::magasin::Entree;
+    use crate::renderer::photo::Pyramide;
+    let mut app = avec_une_source("#20c0ff");
+    let mut deux = tiny_skia::Pixmap::new(16, 9).expect("une image");
+    for (i, bloc) in deux
+        .data_mut()
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .enumerate()
+    {
+        *bloc = match (i % 16 < 8, i / 16 >= 5) {
+            (true, false) => [255, 0, 0, 255],
+            (true, true) => [0, 255, 0, 255],
+            _ => [0, 0, 255, 255],
+        };
+    }
+    app.renderer.magasin.cache.insert(
+        "deux.png".into(),
+        Entree::pour_test(Pyramide::nouvelle(deux)),
+    );
+    let tableau = app.store.project.active_board_id.clone();
+    let mut img = glucose_core::types::BoardImage::new("photo", 600.0, 450.0, 200.0, 200.0);
+    img.src = Some("deux.png".into());
+    app.store.add_image(&tableau, img);
+    app.store.selected_image_ids.clear();
+    app.store.select_annotation("m".into(), false);
+    app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
+    assert!(app.ouvrir_la_roue());
+    for (x, y, attendu) in [
+        (540.0, 450.0, "#ff0000"),
+        (660.0, 450.0, "#0000ff"),
+        (540.0, 520.0, "#00ff00"),
+    ] {
+        armer(&mut app);
+        presser(&mut app, (x, y));
+        lacher(&mut app);
+        assert_eq!(couleur(&app).as_deref(), Some(attendu), "à ({x}, {y})");
+    }
+    if let Some(i) = app
+        .store
+        .active_board_mut()
+        .and_then(|b| b.images.iter_mut().find(|i| i.id == "photo"))
+    {
+        i.miroir = true;
+    }
+    app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
+    armer(&mut app);
+    presser(&mut app, (540.0, 450.0));
+    lacher(&mut app);
+    assert_eq!(couleur(&app).as_deref(), Some("#0000ff"), "retournée");
+}
+
 /// **Un nœud sans couleur choisie n'en donne pas** : sa lueur symbiotique ne dit rien.
 #[test]
 fn roue_1_la_pipette_ne_prend_rien_d_un_noeud_sans_couleur() {

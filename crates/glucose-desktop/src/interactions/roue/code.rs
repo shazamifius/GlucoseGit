@@ -135,7 +135,20 @@ impl GlucoseApp {
         let tableau = self.store.project.active_board_id.clone();
         match dessus.owner {
             PickOwner::Image => {
-                let src = self.store.image(&tableau, &dessus.id)?.src.clone()?;
+                let img = self.store.image(&tableau, &dessus.id)?;
+                let src = img.src.clone()?;
+                // Le pixel exact sous le curseur ; la moyenne quand l'image n'est pas tenue (PIPETTE-4).
+                let ecran =
+                    (img.width * self.store.viewport().scale * f64::from(self.ui.scale())) as f32;
+                if let Some([r, g, b, a]) = img
+                    .point_de_la_source(wx, wy)
+                    .and_then(|p| self.renderer.magasin.pixel(&src, p, ecran))
+                    .filter(|p| p[3] > 0)
+                {
+                    let droit =
+                        |c: u8| ((u16::from(c) * 255 + u16::from(a) / 2) / u16::from(a)) as u8;
+                    return Some((droit(r), droit(g), droit(b)));
+                }
                 match self.renderer.magasin.moyenne(&src) {
                     crate::renderer::magasin::Moyenne::Connue([r, g, b, a]) if a > 0 => {
                         let droit =

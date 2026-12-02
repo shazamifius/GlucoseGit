@@ -61,6 +61,7 @@ mod annotation;
 mod board;
 mod folder;
 mod image;
+mod image_point;
 mod operateur;
 mod project;
 mod recadrage;

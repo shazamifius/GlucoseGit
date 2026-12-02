@@ -379,6 +379,12 @@ impl Magasin {
         }
     }
 
+    /// **Le pixel exact de cette image** à ce point de la source (PIPETTE-4) : seulement ce que le
+    /// magasin tient déjà — une image qui n'y est pas ne se demande pas pour un clic de pipette.
+    pub fn pixel(&self, src: &str, point: (f64, f64), largeur_ecran: f32) -> Option<[u8; 4]> {
+        self.cache.get(src)?.pyramide.pixel_a(point, largeur_ecran)
+    }
+
     /// **L'original de cette image est-il tenu ?** `None` si l'image n'est pas dans le magasin.
     ///
     /// S'il ne l'est pas, il est redemandé : le lire le marque voulu, et l'image est revue à la
