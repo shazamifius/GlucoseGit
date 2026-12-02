@@ -42,8 +42,12 @@ fn tirer_la_partie(graine: u64, nombre: usize) -> Vec<Geste> {
     let mut h = Hasard::de(graine);
     let mut app = GlucoseApp::new();
     let mut gestes = Vec::with_capacity(nombre);
-    for _ in 0..nombre {
+    let geste_en_cours = std::env::var_os("GLUCOSE_SINGE_GESTE");
+    for rang in 0..nombre {
         let g = Geste::tirer(&mut h, &app);
+        if let Some(fichier) = &geste_en_cours {
+            let _ = std::fs::write(fichier, format!("tirage {rang} {g:?}"));
+        }
         // Le tirage s'arrête où une règle casse : un plantage, ou un document incohérent — que
         // le geste suivant pourrait faire déborder sans retour (graine 328 : un cycle de
         // membranes, puis la pile).
@@ -68,7 +72,11 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
     let _ = std::fs::remove_dir_all(crate::app::accueil::dossier_hors_lancement());
     let mut app = GlucoseApp::new();
     let mut depart = contenu(&app.store.project);
+    let geste_en_cours = std::env::var_os("GLUCOSE_SINGE_GESTE");
     for (rang, g) in gestes.iter().enumerate() {
+        if let Some(fichier) = &geste_en_cours {
+            let _ = std::fs::write(fichier, format!("{rang} {g:?}"));
+        }
         if let Err(e) = catch_unwind(AssertUnwindSafe(|| g.jouer(&mut app))) {
             return Some(chute(Some(rang), "jamais de plantage", message(&e)));
         }
@@ -382,7 +390,13 @@ fn singe_la_longue_partie() {
     let fin = std::time::Instant::now()
         + std::time::Duration::from_secs(lire("GLUCOSE_SINGE_SECONDES").unwrap_or(60));
     let mut graine = lire("GLUCOSE_SINGE_GRAINE").unwrap_or(1000);
+    // La graine en cours s'écrit dans ce fichier : une partie tuée (mémoire) dit où elle en était,
+    // ce que la sortie du test, rendue à la fin seulement, ne dit pas (fiche 230, bulle 32).
+    let journal = std::env::var_os("GLUCOSE_SINGE_JOURNAL");
     while std::time::Instant::now() < fin {
+        if let Some(fichier) = &journal {
+            let _ = std::fs::write(fichier, graine.to_string());
+        }
         if let Err(rapport) = partie(graine, 1000) {
             let _ = std::panic::take_hook();
             panic!("{rapport}");
