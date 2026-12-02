@@ -22,21 +22,7 @@ use std::rc::Rc;
 /// Index entier stable d'un nœud dans l'index spatial.
 type NodeIdx = u32;
 
-/// Plage de cellules de la grille couverte par une boîte englobante.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct CellRange {
-    min_ci: i32,
-    min_cj: i32,
-    max_ci: i32,
-    max_cj: i32,
-}
-
-impl CellRange {
-    fn cells(&self) -> impl Iterator<Item = (i32, i32)> {
-        let (min_cj, max_cj) = (self.min_cj, self.max_cj);
-        (self.min_ci..=self.max_ci).flat_map(move |ci| (min_cj..=max_cj).map(move |cj| (ci, cj)))
-    }
-}
+use grandes::CellRange;
 
 /// Emplacement d'un nœud indexé. `stamp` sert au balayage de `index_board`.
 #[derive(Debug, Clone, Copy)]
@@ -56,6 +42,8 @@ struct Slot {
 pub struct SpatialHash {
     cell_size: f64,
     grid: HashMap<(i32, i32), Vec<NodeIdx>, crate::rapide::Rapide>,
+    /// Les nœuds dont la boîte couvre trop de cellules pour la grille (`grandes.rs`).
+    grands: Vec<NodeIdx>,
     /// index -> identifiant (partagé avec `index_of` : une seule allocation par nœud).
     names: Vec<Rc<str>>,
     /// identifiant -> index.
@@ -91,6 +79,7 @@ impl SpatialHash {
         Self {
             cell_size: if cell_size > 0.0 { cell_size } else { 2000.0 },
             grid: HashMap::default(),
+            grands: Vec::new(),
             names: Vec::new(),
             index_of: HashMap::new(),
             slots: Vec::new(),
@@ -167,6 +156,11 @@ impl SpatialHash {
     }
 
     fn attach(&mut self, idx: NodeIdx, range: CellRange) {
+        if range.grande() {
+            self.grands.push(idx);
+            self.cell_writes += 1;
+            return;
+        }
         for cell in range.cells() {
             self.grid.entry(cell).or_default().push(idx);
             self.cell_writes += 1;
@@ -174,6 +168,11 @@ impl SpatialHash {
     }
 
     fn detach(&mut self, idx: NodeIdx, range: CellRange) {
+        if range.grande() {
+            self.grands.retain(|&n| n != idx);
+            self.cell_writes += 1;
+            return;
+        }
         for cell in range.cells() {
             if let Some(bucket) = self.grid.get_mut(&cell) {
                 bucket.retain(|&n| n != idx);
@@ -516,11 +515,9 @@ impl SpatialHash {
             max_y + margin,
         );
         out.clear();
-        for cell in range.cells() {
-            if let Some(bucket) = self.grid.get(&cell) {
-                out.extend(bucket.iter().map(|&i| self.slots[i as usize].rang));
-            }
-        }
+        self.pour_chaque_seau(range, |seau| {
+            out.extend(seau.iter().map(|&i| self.slots[i as usize].rang));
+        });
         // Un nœud couvre plusieurs cellules quand il est grand : le même rang revient alors
         // autant de fois. Trier puis dédupliquer coûte moins qu'un ensemble de hachage, et
         // rend au passage l'ordre de parcours séquentiel — donc favorable au cache.
@@ -543,13 +540,9 @@ impl SpatialHash {
             max_y + margin,
         );
         let mut out = HashSet::new();
-        for cell in range.cells() {
-            if let Some(bucket) = self.grid.get(&cell) {
-                for &idx in bucket {
-                    out.insert(&*self.names[idx as usize]);
-                }
-            }
-        }
+        self.pour_chaque_seau(range, |seau| {
+            out.extend(seau.iter().map(|&idx| &*self.names[idx as usize]));
+        });
         out
     }
 
@@ -576,6 +569,7 @@ impl SpatialHash {
     /// Vide intégralement l'index. Comptée comme une reconstruction (SPAT-1).
     pub fn clear(&mut self) {
         self.grid.clear();
+        self.grands.clear();
         self.names.clear();
         self.index_of.clear();
         self.slots.clear();
@@ -589,6 +583,7 @@ impl SpatialHash {
 
 mod boites;
 mod geste;
+mod grandes;
 mod visibles;
 pub use geste::SuiviDuGeste;
 pub use visibles::{noeud_au_rang, noeud_par_id, tous_les_rangs, Noeud, Visibles};

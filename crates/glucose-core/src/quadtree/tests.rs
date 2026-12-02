@@ -106,3 +106,47 @@ fn test_visibles_les_rangs_des_images_sont_les_premiers() {
         .rangs_des_images()
         .is_empty());
 }
+
+/// **GRANDE-1** (bulle 32) : une boîte énorme — une flèche entre deux nœuds très éloignés, un
+/// nœud posé à 10¹² — n'écrit pas une entrée par cellule : la grille y laissait 8,8 Go d'un
+/// coup. Elle reste trouvable, et une requête aussi grande ne parcourt que ce qui est occupé.
+#[test]
+fn une_boite_enorme_ne_remplit_pas_la_grille() {
+    let mut sh = SpatialHash::new(1000.0);
+    sh.insert("petit", 500.0, 500.0, 10.0, 10.0);
+    // Cent cellules de côté : dix mille entrées dans la grille, si rien ne la protège.
+    let avant = sh.cell_writes;
+    sh.insert("moyenne", 0.0, 0.0, 1.0e5, 1.0e5);
+    assert!(
+        sh.cell_writes - avant <= 2,
+        "{} écritures",
+        sh.cell_writes - avant
+    );
+    sh.remove("moyenne");
+    let avant = sh.cell_writes;
+    sh.insert("enorme", 0.0, 0.0, 3.0e11, 3.0e11);
+    assert!(
+        sh.cell_writes - avant <= 2,
+        "{} écritures",
+        sh.cell_writes - avant
+    );
+
+    let vu = sh.query_rect_refs(400.0, 400.0, 600.0, 600.0, 0.0);
+    assert!(vu.contains("petit") && vu.contains("enorme"));
+    // La boîte énorme ne recoupe pas ce coin : elle n'y est pas.
+    let ailleurs = sh.query_rect_refs(-9.0e11, -9.0e11, -8.0e11, -8.0e11, 0.0);
+    assert!(!ailleurs.contains("enorme"));
+    // Une requête immense parcourt les cellules occupées, pas des milliards de cellules.
+    let tout = sh.query_rect_refs(-1.0e13, -1.0e13, 1.0e13, 1.0e13, 0.0);
+    assert!(tout.contains("petit") && tout.contains("enorme"));
+
+    // La boîte énorme se retire et se déplace comme les autres.
+    assert!(sh.update("enorme", 5000.0, 5000.0, 5100.0, 5100.0));
+    assert!(!sh
+        .query_rect_refs(400.0, 400.0, 600.0, 600.0, 0.0)
+        .contains("enorme"));
+    assert!(sh
+        .query_rect_refs(5000.0, 5000.0, 5100.0, 5100.0, 0.0)
+        .contains("enorme"));
+    assert!(sh.remove("petit") && !sh.is_empty());
+}
