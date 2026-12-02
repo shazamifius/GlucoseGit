@@ -26,7 +26,7 @@ use crate::interactions::suivre::une_fleche_seule;
 use crate::interactions::video::Choix;
 use crate::interactions::zoom_clavier::Zoom;
 use crate::ui::UiState;
-use glucose_core::store::Store;
+use glucose_core::store::{Store, Voisine};
 use glucose_core::types::Annotation;
 
 impl GlucoseApp {
@@ -97,6 +97,8 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::Retablir
         | C::VuePrecedente
         | C::VueSuivante
+        | C::ImageSuivante
+        | C::ImagePrecedente
         | C::LireLeStoryboard
         | C::ExporterLesPlanches
         | C::ModeReference
@@ -206,6 +208,12 @@ fn selon_le_document(store: &Store, commande: Commande) -> bool {
         C::Retablir => store.can_redo(),
         C::VuePrecedente => store.histoire_de_la_vue.peut_reculer(),
         C::VueSuivante => store.histoire_de_la_vue.peut_avancer(),
+        C::ImageSuivante => store
+            .image_voisine(&store.project.active_board_id, Voisine::Suivante)
+            .is_some(),
+        C::ImagePrecedente => store
+            .image_voisine(&store.project.active_board_id, Voisine::Precedente)
+            .is_some(),
         C::LireLeStoryboard | C::ExporterLesPlanches => !store
             .toutes_les_cases(&store.project.active_board_id)
             .is_empty(),

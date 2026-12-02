@@ -7,7 +7,7 @@ use super::Commande;
 use crate::app::GlucoseApp;
 use crate::interactions::detourer::Maniere;
 use crate::interactions::zoom_clavier::Zoom;
-use glucose_core::store::StackMove;
+use glucose_core::store::{StackMove, Voisine};
 
 impl GlucoseApp {
     /// **Exécute cette commande** ; rend `false` si elle ne s'applique pas (APPLIQUE-1, la loi
@@ -65,6 +65,7 @@ impl GlucoseApp {
             C::ToutCadrer | C::CadrerLaSelection | C::Zoomer => return self.sur_la_vue(commande),
             C::Dezoomer | C::ZoomCent | C::VuePrecedente => return self.sur_la_vue(commande),
             C::VueSuivante => return self.sur_la_vue(commande),
+            C::ImageSuivante | C::ImagePrecedente => return self.sur_la_vue(commande),
             Commande::SuivreLeLien => return self.suivre_le_lien_choisi(),
             Commande::RedresserLaFleche => self.redresser_les_fleches_choisies(),
             Commande::MontrerLesLiens => return self.montrer_les_liens(),
@@ -117,6 +118,8 @@ impl GlucoseApp {
             Commande::Zoomer => self.zoomer_au_clavier(Zoom::Plus),
             Commande::Dezoomer => self.zoomer_au_clavier(Zoom::Moins),
             Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
+            Commande::ImageSuivante => self.regarder_l_image_voisine(Voisine::Suivante),
+            Commande::ImagePrecedente => self.regarder_l_image_voisine(Voisine::Precedente),
             _ => {}
         }
         self.mark_dirty();

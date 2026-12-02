@@ -78,6 +78,7 @@ mod selection;
 pub mod storyboard;
 mod textes;
 mod undo;
+mod voisine;
 pub mod zones;
 
 pub use aligner::{Bord, Rangee};
@@ -91,6 +92,7 @@ pub use navigation::build_folder_stack;
 pub use order::StackMove;
 pub use participation::{Arrivee, Envoi, Participation, Sortant};
 pub use revenir::CeQueLaSalleGarde;
+pub use voisine::Voisine;
 
 use crate::types::{AssetStore, Project};
 

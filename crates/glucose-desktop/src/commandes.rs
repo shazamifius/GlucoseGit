@@ -127,6 +127,10 @@ pub enum Commande {
     Distribuer(Rangee),
     // Naviguer.
     ToutCadrer,
+    /// **Regarder l'image suivante, ou la précédente**, dans l'ordre d'ajout (fiche 232) : elle
+    /// devient la sélection et la vue la cadre.
+    ImageSuivante,
+    ImagePrecedente,
     /// Zoomer, dézoomer d'un cran de molette, ou rendre 100 % (ZOOM-CLAVIER, fiche 222).
     Zoomer,
     Dezoomer,

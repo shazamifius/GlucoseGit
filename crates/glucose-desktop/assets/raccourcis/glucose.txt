@@ -64,6 +64,9 @@ Ctrl+Maj+Bas    distribuer.colonne
 F               cadrer-la-selection
 B               liens.montrer
 Alt+F           tout-cadrer
+# L'image suivante et la précédente, dans l'ordre d'ajout (fiche 232).
+PageBas         image.suivante
+PageHaut        image.precedente
 Alt+Z           vue.precedente
 Alt+Maj+Z       vue.suivante
 # Le zoom au clavier (fiche 222) : Ctrl+) est la touche voisine du 0 d'un clavier français, là

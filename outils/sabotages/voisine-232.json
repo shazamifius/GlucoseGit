@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "VOISINE — la suivante ne boucle plus",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": "(r + 1) % n.max(1)",
+  "apres": "(r + 1).min(n.saturating_sub(1))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ },
+ {
+  "nom": "VOISINE — la précédente prend la dernière choisie",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": ".min()",
+  "apres": ".max()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ },
+ {
+  "nom": "VOISINE — sans choix, la précédente entre par le premier",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": "n.wrapping_sub(1)",
+  "apres": "0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ },
+ {
+  "nom": "VOISINE — le pas en arrière",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": "(r + n - 1) % n",
+  "apres": "(r + 1) % n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ },
+ {
+  "nom": "VOISINE — l'ordre d'ajout lu à rebours",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": "(0, n))",
+  "apres": "(0, u64::MAX - n))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ },
+ {
+  "nom": "VOISINE — le sans-numéro avant",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": "(1, 0), |n|",
+  "apres": "(0, 0), |n|",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ },
+ {
+  "nom": "VOISINE — rien d'offert quand rien ne changerait",
+  "fichier": "crates/glucose-core/src/store/voisine.rs",
+  "avant": "(!deja_seule).then",
+  "apres": "(true).then",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "voisine"
+  ]
+ }
+]

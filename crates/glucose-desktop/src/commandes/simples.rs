@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 85] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 87] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -132,6 +132,12 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 85] = [
         "Verrouiller ou déverrouiller",
     ),
     (Commande::ToutCadrer, "tout-cadrer", "Tout cadrer"),
+    (Commande::ImageSuivante, "image.suivante", "Image suivante"),
+    (
+        Commande::ImagePrecedente,
+        "image.precedente",
+        "Image précédente",
+    ),
     (Commande::Zoomer, "zoom.plus", "Zoomer"),
     (Commande::Dezoomer, "zoom.moins", "Dézoomer"),
     (Commande::ZoomCent, "zoom.cent", "Zoom à 100 %"),

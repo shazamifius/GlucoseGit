@@ -476,6 +476,16 @@ impl GlucoseApp {
             self.cadrer_sur_le_contenu(ecran, bandeau);
         }
     }
+
+    /// **Regarder l'image suivante, ou la précédente** (fiche 232) : l'image voisine, dans
+    /// l'ordre d'ajout, devient la seule choisie et la vue la cadre.
+    pub(crate) fn regarder_l_image_voisine(&mut self, vers: glucose_core::store::Voisine) {
+        let tableau = self.store.project.active_board_id.clone();
+        if let Some(id) = self.store.image_voisine(&tableau, vers) {
+            self.store.select_image(id, false);
+            self.cadrer(true);
+        }
+    }
 }
 
 /// **La touche d'un évènement**, pour un accord : une touche nommée, ou le caractère qu'elle
