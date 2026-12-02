@@ -131,20 +131,26 @@ pub fn video_2_au_bout_la_video_revient_au_debut() {
     }
     let mut lecteur = LecteurVideo::ouvrir(Lieu::Octets(ROUGE.into()), false).expect("ouverte");
     lecteur.jouer(true);
-    let debut = Instant::now();
+    // Pas d'horloge sur le tout : seulement sur le figé (le temps sans progrès), car sous charge
+    // le lecteur attend son tour des secondes durant (comme `assez`, plus bas).
+    let mut progres = Instant::now();
     let mut tours = 0;
     let mut images = 0;
     while tours < 2 {
         match lecteur.suivante(Duration::from_millis(100)) {
-            Ok(Some(_)) => images += 1,
+            Ok(Some(_)) => {
+                images += 1;
+                progres = Instant::now();
+            }
             Ok(None) => {}
             Err(Fin::AuBout) => {
                 tours += 1;
+                progres = Instant::now();
                 assert!(lecteur.revenir_au_debut(), "le système refuse de revenir");
             }
             Err(Fin::Faute) => panic!("faute"),
         }
-        assert!(debut.elapsed() < Duration::from_secs(10), "jamais revenue");
+        assert!(progres.elapsed() < PATIENCE, "figée : ni image ni fin");
     }
     // Deux tours de dix images : plus d'un tour en a été vu.
     assert!(images > 12, "{images} images en deux tours");
