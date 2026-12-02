@@ -247,10 +247,11 @@ impl Pyramide {
     }
 
     /// **Le pixel de l'image à ce point de la source** (PIPETTE-4, fiche 234), `(u, v)` en
-    /// fractions `[0, 1]`, prémultiplié. Lu dans le meilleur niveau tenu pour `largeur_ecran` :
-    /// ce que l'œil voit, au plus juste de ce que la mémoire garde. `None` si aucun niveau n'est tenu.
+    /// fractions `[0, 1]`, prémultiplié. Lu dans le niveau que l'écran montre pour
+    /// `largeur_ecran` — exactement lui, jamais un repli plus gros ou plus fin : c'est ce que l'œil voit
+    /// (de près le pixel natif, de loin la moyenne d'un bloc). `None` s'il n'est pas tenu.
     pub fn pixel_a(&self, (u, v): (f64, f64), largeur_ecran: f32) -> Option<[u8; 4]> {
-        let (_, niveau) = self.meilleur_pour(largeur_ecran)?;
+        let niveau = self.niveau_pour(largeur_ecran)?;
         let (l, h) = (niveau.width() as usize, niveau.height() as usize);
         let x = ((u * l as f64) as usize).min(l.checked_sub(1)?);
         let y = ((v * h as f64) as usize).min(h.checked_sub(1)?);
