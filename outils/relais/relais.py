@@ -35,8 +35,8 @@ from pathlib import Path
 # pour que la bibliothèque standard passe toujours devant.
 sys.path.append(str(Path(__file__).resolve().parent))
 from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,  # noqa: E402
-                 FERMEES_SANS_PASSATION, INVITE_REPONSE, NOTIFICATIONS, PASSATION, REGLES, SILENCE, TEXTE_DEPART,
-                 TEXTE_PASSATION, TEXTE_RELANCE, TEXTES,
+                 FERMEES_SANS_PASSATION, INVITE_REPONSE, NOTIFICATIONS, PASSATION, REGLES, RESERVE, SILENCE,
+                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
                  refus_en_mots,
@@ -416,10 +416,14 @@ def fin_de_tour():
                                bool((entree or {}).get("stop_hook_active")))
     session["arrets"] = [t for t in session.get("arrets", []) if maintenant - t < 120] + [maintenant]
     if action == "passation":
-        demander_passation(session, maintenant, motif or "limite")
+        demander_passation(session, maintenant, motif or pourquoi or "limite")
         print(json.dumps({"decision": "block", "reason": raison_passation(session.get("passation_pourquoi"),
                                                                                 textes.get(TEXTE_PASSATION))},
                          ensure_ascii=False))
+    elif action == "continuer" and pourquoi == "réserve":
+        session.pop("laissee", None)
+        session["reserve"] = maintenant
+        print(json.dumps({"decision": "block", "reason": RESERVE}, ensure_ascii=False))
     elif action == "continuer":
         session.pop("laissee", None)
         # Sa consigne n'est renvoyée en entier que si elle a changé depuis le dernier renvoi : la session

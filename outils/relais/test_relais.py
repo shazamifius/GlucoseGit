@@ -46,9 +46,18 @@ class Decider(unittest.TestCase):
         session = {"passation_demandee": 1, "arrets": [100, 150, 190]}
         self.assertEqual(r.decider(session, "x", False, True, True, 200, ecrite=False), ("laisser", "relayer"))
 
-    def test_trois_arrets_en_deux_minutes_c_est_a_vide(self):
-        self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", False, True, False, 200),
-                         ("laisser", "à vide"))
+    def test_trois_arrets_en_deux_minutes_la_reserve_jamais_le_sommeil(self):
+        """Sa parole du 03/12 : plus jamais « arrêtée à vide » — même relancée par le veilleur (`suite`)."""
+        for suite in (False, True):
+            self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", False, True, False, 200, suite=suite),
+                             ("continuer", "réserve"))
+
+    def test_encore_a_l_arret_apres_la_reserve_une_conversation_neuve(self):
+        self.assertEqual(r.decider({"arrets": [100, 150, 190], "reserve": 90}, "x", False, True, False, 200),
+                         ("passation", "vide"))
+
+    def test_la_pause_arrete_toujours_meme_apres_trois_arrets(self):
+        self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", True, True, False, 200), ("laisser", "pause"))
 
 
 class Signature(unittest.TestCase):
@@ -347,6 +356,17 @@ class Veilleur(unittest.TestCase):
         self.assertEqual(session.get("laissee"), "relayer")
         dire.assert_not_called()
 
+    def test_a_l_arret_la_reserve_puis_une_conversation_neuve(self):
+        """Le 02/12 à 22 h 51, « j'attends sa réponse » trois fois : la session dormait. Plus jamais."""
+        arrets = [self.maintenant - 50, self.maintenant - 30, self.maintenant - 10]
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "arrets": arrets})
+        dire, session = self.crochet()
+        self.assertIn(json.dumps(r.RESERVE, ensure_ascii=False), dire.call_args.args[0])
+        self.assertNotIn("laissee", session)
+        dire, session = self.crochet()
+        self.assertIn(json.dumps(r.raison_passation("vide"), ensure_ascii=False), dire.call_args.args[0])
+        self.assertEqual(session.get("passation_pourquoi"), "vide")
+
 
     # ── Une seule session (sa parole du 23/11) ──
 
@@ -449,7 +469,7 @@ class Veilleur(unittest.TestCase):
     def test_endormie_elle_est_close_jamais_reveillee(self):
         """Sa note du 25/11 (img-utzs-2460) : ne jamais réveiller une session qui attend depuis plus de
         50 minutes — son cache perdu, elle relirait tout au prix fort. Ses notes vont à la neuve."""
-        self.endormir("à vide", r.ENDORMIE)
+        self.endormir("pause", r.ENDORMIE)
         self.tmux.assert_any_call("kill-session", "-t", "relais-b")
         self.taper.assert_not_called()
         self.lancer.assert_called_once_with("b", ["text-1"], None, [], depuis=None)
@@ -457,7 +477,7 @@ class Veilleur(unittest.TestCase):
 
     def test_assoupie_elle_vit(self):
         """Arrêtée depuis moins de 50 minutes, son cache tient : ses notes lui sont tapées."""
-        self.endormir("à vide", r.ENDORMIE - 60)
+        self.endormir("pause", r.ENDORMIE - 60)
         self.tmux.assert_not_called()
         self.lancer.assert_not_called()
 
