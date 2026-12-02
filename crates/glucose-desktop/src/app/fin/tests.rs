@@ -36,8 +36,13 @@ fn travail_en_cours(dossier: &Path) -> (GlucoseApp, PathBuf) {
     (app, journal)
 }
 
-/// Comment la session s'est close, lu comme le lancement suivant le lira.
-fn fin_de(journal: &Path) -> Fin {
+/// Comment la session s'est close, lu comme le lancement suivant le lira. La boîte noire écrit
+/// par un fil à elle : on attend qu'il ait tout posé avant de lire (Windows, 02/12 : le journal
+/// lu trop tôt ne montrait pas encore le début de la session).
+fn fin_de(app: &GlucoseApp, journal: &Path) -> Fin {
+    if let Some(b) = app.chronique.boite_noire() {
+        b.synchroniser();
+    }
     let texte = std::fs::read_to_string(journal).expect("le journal");
     bilan(&texte, None).expect("une session").fin
 }
@@ -63,7 +68,7 @@ fn test_fin_1_finir_ecrit_le_travail_sans_question_et_clot_la_boite_noire() {
         relu.project, app.store.project,
         "le brouillon est le document"
     );
-    assert_eq!(fin_de(&journal), Fin::Propre);
+    assert_eq!(fin_de(&app, &journal), Fin::Propre);
 }
 
 /// **FIN-1 : un brouillon abandonné ne renaît pas à la sortie.** « Ne pas enregistrer » a réglé
@@ -126,7 +131,7 @@ mod windows_seulement {
         );
         assert_eq!(brouillons(&d).len(), 1, "le travail est sur le disque");
         assert_eq!(
-            fin_de(&journal),
+            fin_de(&app, &journal),
             Fin::Propre,
             "une extinction n'est pas un plantage"
         );
@@ -149,7 +154,7 @@ mod windows_seulement {
             "la question du travail non enregistré"
         );
         assert!(!app.ui.fermer_la_fenetre, "la fenêtre attend la réponse");
-        assert_eq!(fin_de(&journal), Fin::Interrompue, "rien n'est clos");
+        assert_eq!(fin_de(&app, &journal), Fin::Interrompue, "rien n'est clos");
         detruire(fenetre);
     }
 }
