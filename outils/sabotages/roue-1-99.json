@@ -1,362 +1,362 @@
 [
- {
-  "nom": "ROUE-1 la saturation ignore le bord de l ecran",
-  "fichier": "crates/glucose-core/src/couleur/roue.rs",
-  "avant": "            c: s * Oklch::chroma_maximale(l, self.teinte),",
-  "apres": "            c: s * 0.4,",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la place ne se rapporte pas au bord",
-  "fichier": "crates/glucose-core/src/couleur/roue.rs",
-  "avant": "                (couleur.c / maximale).min(1.0)",
-  "apres": "                couleur.c.min(1.0)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 Ctrl cale au-dessus",
-  "fichier": "crates/glucose-core/src/couleur/roue.rs",
-  "avant": "            teinte: (self.teinte / pas).round() * pas,",
-  "apres": "            teinte: (self.teinte / pas).ceil() * pas,",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 le disque tourne a l envers",
-  "fichier": "crates/glucose-core/src/couleur/roue.rs",
-  "avant": "        teinte: (-dy).atan2(dx).rem_euclid(TAU),",
-  "apres": "        teinte: dy.atan2(dx).rem_euclid(TAU),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 le disque deborde",
-  "fichier": "crates/glucose-core/src/couleur/roue.rs",
-  "avant": "            let couverture = (rayon - distance + 0.5).clamp(0.0, 1.0);",
-  "apres": "            let couverture = 1.0_f64;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 chaque pas est un geste",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "        self.store.begin_live_edit();\n        self.store.colorer_la_selection(Some(&hex(octets)));",
-  "apres": "        self.store.colorer_la_selection(Some(&hex(octets)));",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 Ctrl ne cale pas",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "        if self.modifiers.control_key() {",
-  "apres": "        if false && self.modifiers.control_key() {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 Maj n affine pas",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "        let part = if self.modifiers.shift_key() { 0.1 } else { 1.0 };",
-  "apres": "        let part = if self.modifiers.shift_key() { 1.0 } else { 1.0 };",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la molette fait un pas choisi",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "crans * DIFFERENCE_A_PEINE_VISIBLE",
-  "apres": "crans * 0.05",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 Echap valide",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "            Key::Named(NamedKey::Escape) => self.annuler_la_roue(),",
-  "apres": "            Key::Named(NamedKey::Escape) => self.valider_la_roue(),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 Retour arriere ne rend pas par defaut",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "                self.store.colorer_la_selection(None);",
-  "apres": "                self.store.colorer_la_selection(Some(\"#000000\"));",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 un clic dehors ne valide pas",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "            None => self.valider_la_roue(),",
-  "apres": "            None => {}",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la souris ne mene pas a la roue",
-  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            || self.click_roue(pointer, screen)\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la molette ne mene pas a la roue",
-  "fichier": "crates/glucose-desktop/src/interactions/pan_zoom.rs",
-  "avant": "        if self.molette_vers_la_roue(delta) {\n            return;\n        }\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la barre n ouvre pas la roue",
-  "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
-  "avant": "            self.ouvrir_la_roue();",
-  "apres": "            let _ = ();",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 le code ecrit autre chose que de l hexadecimal",
-  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-  "avant": "            Key::Character(c) if c.chars().all(|c| c.is_ascii_hexdigit()) => {",
-  "apres": "            Key::Character(c) => {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 Entree ne referme pas le champ",
-  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-  "avant": "            Key::Named(NamedKey::Enter | NamedKey::Escape) => {",
-  "apres": "            Key::Named(NamedKey::Escape) => {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la pipette armee valide au lieu de prendre",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "            None if self.ui.roue.as_ref().is_some_and(|r| r.pipette) => {",
-  "apres": "            None if false => {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 la pipette ne lit pas les photos",
-  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-  "avant": "                    crate::renderer::magasin::Moyenne::Connue([r, g, b, a]) if a > 0 => {",
-  "apres": "                    crate::renderer::magasin::Moyenne::Connue([r, g, b, a]) if a > 255 => {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 un noeud sans couleur en donne une",
-  "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
-  "avant": "                .couleur_du_noeud(&dessus.id)\n                .and_then(crate::renderer::parse_hex_rgb),",
-  "apres": "                .couleur_du_noeud(&dessus.id)\n                .and_then(crate::renderer::parse_hex_rgb)\n                .or(Some((1, 2, 3))),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 le bord du gamut s arrete a la premiere sortie",
-  "fichier": "crates/glucose-core/src/couleur/ecran.rs",
-  "avant": "        while dedans > 0.0 && !sur_l_ecran(dedans) {",
-  "apres": "        dedans = 0.0;\n        dehors = 0.5;\n        while dedans > 0.0 && !sur_l_ecran(dedans) {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 le disque se refait a chaque pas",
-  "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
-  "avant": "        if (place.clarte - roue.clarte_du_disque).abs() >= DIFFERENCE_A_PEINE_VISIBLE / 2.0 {",
-  "apres": "        if (place.clarte - roue.clarte_du_disque).abs() > 0.0 {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 le bord exige un milliardieme",
-  "fichier": "crates/glucose-core/src/couleur/ecran.rs",
-  "avant": "                .all(|v| (-DEMI_NIVEAU..=1.0 + DEMI_NIVEAU).contains(v))\n        };",
-  "apres": "                .all(|v| (-1e-9..=1.0 + 1e-9).contains(v))\n        };",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- },
- {
-  "nom": "ROUE-1 un dossier de naissance donne sa couleur",
-  "fichier": "crates/glucose-core/src/store/selection.rs",
-  "avant": "        (f.color != crate::types::COULEUR_DE_NAISSANCE).then_some(f.color.as_str())",
-  "apres": "        Some(f.color.as_str())",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "roue_1"
-  ]
- }
+  {
+    "nom": "ROUE-1 la saturation ignore le bord de l ecran",
+    "fichier": "crates/glucose-core/src/couleur/roue.rs",
+    "avant": "            c: s * Oklch::chroma_maximale(l, self.teinte),",
+    "apres": "            c: s * 0.4,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la place ne se rapporte pas au bord",
+    "fichier": "crates/glucose-core/src/couleur/roue.rs",
+    "avant": "                (couleur.c / maximale).min(1.0)",
+    "apres": "                couleur.c.min(1.0)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 Ctrl cale au-dessus",
+    "fichier": "crates/glucose-core/src/couleur/roue.rs",
+    "avant": "            teinte: (self.teinte / pas).round() * pas,",
+    "apres": "            teinte: (self.teinte / pas).ceil() * pas,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 le disque tourne a l envers",
+    "fichier": "crates/glucose-core/src/couleur/roue.rs",
+    "avant": "        teinte: (-dy).atan2(dx).rem_euclid(TAU),",
+    "apres": "        teinte: dy.atan2(dx).rem_euclid(TAU),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 le disque deborde",
+    "fichier": "crates/glucose-core/src/couleur/roue.rs",
+    "avant": "            let couverture = (rayon - distance + 0.5).clamp(0.0, 1.0);",
+    "apres": "            let couverture = 1.0_f64;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 chaque pas est un geste",
+    "fichier": "crates/glucose-desktop/src/interactions/roue/opacite.rs",
+    "avant": "        self.store.cancel_live_edit();\n        self.store.begin_live_edit();\n        if let Some(couleur) = couleur {",
+    "apres": "        self.store.cancel_live_edit();\n        if let Some(couleur) = couleur {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 Ctrl ne cale pas",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "        if self.modifiers.control_key() {",
+    "apres": "        if false && self.modifiers.control_key() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 Maj n affine pas",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "        let part = if self.modifiers.shift_key() { 0.1 } else { 1.0 };",
+    "apres": "        let part = if self.modifiers.shift_key() { 1.0 } else { 1.0 };",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la molette fait un pas choisi",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "crans * DIFFERENCE_A_PEINE_VISIBLE",
+    "apres": "crans * 0.05",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 Echap valide",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "            Key::Named(NamedKey::Escape) => self.annuler_la_roue(),",
+    "apres": "            Key::Named(NamedKey::Escape) => self.valider_la_roue(),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 Retour arriere ne rend pas par defaut",
+    "fichier": "crates/glucose-desktop/src/interactions/roue/opacite.rs",
+    "avant": "let couleur = roue.couleur_touchee.then(|| roue.apres.map(hex));",
+    "apres": "let couleur = roue.couleur_touchee.then(|| Some(roue.apres.map_or(\"#000000\".to_string(), hex)));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 un clic dehors ne valide pas",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "            None => self.valider_la_roue(),",
+    "apres": "            None => {}",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la souris ne mene pas a la roue",
+    "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+    "avant": "        let taken = self.click_roue(pointer, screen)\n            || self.click_ancrage(pointer)",
+    "apres": "        let taken = self.click_ancrage(pointer)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la molette ne mene pas a la roue",
+    "fichier": "crates/glucose-desktop/src/interactions/pan_zoom.rs",
+    "avant": "        if self.molette_vers_la_roue(delta) {\n            return true;\n        }\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la barre n ouvre pas la roue",
+    "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
+    "avant": "            self.ouvrir_la_roue();",
+    "apres": "            let _ = ();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 le code ecrit autre chose que de l hexadecimal",
+    "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+    "avant": "            Key::Character(c) if c.chars().all(|c| c.is_ascii_hexdigit()) => {",
+    "apres": "            Key::Character(c) => {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 Entree ne referme pas le champ",
+    "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+    "avant": "            Key::Named(NamedKey::Enter | NamedKey::Escape) => {",
+    "apres": "            Key::Named(NamedKey::Escape) => {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la pipette armee valide au lieu de prendre",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "            None if self.ui.roue.as_ref().is_some_and(|r| r.pipette) => {",
+    "apres": "            None if false => {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 la pipette ne lit pas les photos",
+    "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+    "avant": "                    crate::renderer::magasin::Moyenne::Connue([r, g, b, a]) if a > 0 => {",
+    "apres": "                    crate::renderer::magasin::Moyenne::Connue([r, g, b, a]) if a > 255 => {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 un noeud sans couleur en donne une",
+    "fichier": "crates/glucose-desktop/src/interactions/roue/code.rs",
+    "avant": "                .couleur_du_noeud(&dessus.id)\n                .and_then(crate::renderer::parse_hex_rgb),",
+    "apres": "                .couleur_du_noeud(&dessus.id)\n                .and_then(crate::renderer::parse_hex_rgb)\n                .or(Some((1, 2, 3))),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 le bord du gamut s arrete a la premiere sortie",
+    "fichier": "crates/glucose-core/src/couleur/ecran.rs",
+    "avant": "        while dedans > 0.0 && !sur_l_ecran(dedans) {",
+    "apres": "        dedans = 0.0;\n        dehors = 0.5;\n        while dedans > 0.0 && !sur_l_ecran(dedans) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 le disque se refait a chaque pas",
+    "fichier": "crates/glucose-desktop/src/interactions/roue.rs",
+    "avant": "        if (place.clarte - roue.clarte_du_disque).abs() >= DIFFERENCE_A_PEINE_VISIBLE / 2.0 {",
+    "apres": "        if (place.clarte - roue.clarte_du_disque).abs() > 0.0 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 le bord exige un milliardieme",
+    "fichier": "crates/glucose-core/src/couleur/ecran.rs",
+    "avant": "                .all(|v| (-DEMI_NIVEAU..=1.0 + DEMI_NIVEAU).contains(v))\n        };",
+    "apres": "                .all(|v| (-1e-9..=1.0 + 1e-9).contains(v))\n        };",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  },
+  {
+    "nom": "ROUE-1 un dossier de naissance donne sa couleur",
+    "fichier": "crates/glucose-core/src/store/selection.rs",
+    "avant": "        (f.color != crate::types::COULEUR_DE_NAISSANCE).then_some(f.color.as_str())",
+    "apres": "        Some(f.color.as_str())",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "roue_1"
+    ]
+  }
 ]
