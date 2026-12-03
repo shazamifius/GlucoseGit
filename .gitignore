@@ -61,6 +61,11 @@ android/local.properties
 
 # Le cache de wrangler (Cloudflare) : le compte de la machine qui déploie
 outils/telemetrie/.wrangler/
+# Les sorties de tableau.mjs lancé sur place : des données de télémétrie, jamais publiées.
+outils/telemetrie/fins.json
+outils/telemetrie/installations.json
+outils/telemetrie/jours.json
+outils/telemetrie/plantages.json
 
 # Le cache de Python : le pilote (outils/pilote) importe ses modules à chaque essai.
 __pycache__/
