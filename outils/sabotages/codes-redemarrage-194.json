@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "CODES-4 — la salle neuve n'est plus retenue : le redémarrage retourne dans l'ancienne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "        self.ui.porte_ouverte = true;\n        self.retenir_le_canevas_en_cours();",
+  "apres": "        self.ui.porte_ouverte = true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "changer_les_codes_le_redemarrage"
+  ]
+ }
+]

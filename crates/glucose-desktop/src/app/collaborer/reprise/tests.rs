@@ -140,6 +140,47 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     assert_eq!(souvenir(&d, &chemin), Some(attendu));
 }
 
+/// **Après « Changer les codes », le redémarrage mène à la salle NEUVE** (🐞 4, fiche 194) : le
+/// souvenir du fichier porte le code neuf, jamais l'ancien — sans quoi l'on reviendrait dans une salle
+/// que l'on a quittée.
+#[test]
+fn changer_les_codes_le_redemarrage_revient_dans_la_salle_neuve() {
+    let d = dossier("canevas-codes-neufs");
+    let (mut app, chemin, ancien) = document_partage(&d);
+    app.changer_les_codes();
+    let neuf = app
+        .lancement
+        .agents
+        .partage
+        .as_ref()
+        .map(|cp| cp.code.texte_ecrire())
+        .expect("toujours partagé");
+    assert_ne!(neuf, ancien.texte_ecrire(), "une salle neuve");
+    let retenu = souvenir(&d, &chemin).expect("un souvenir");
+    assert_eq!(
+        Some(retenu.code.clone()),
+        neuf,
+        "le souvenir porte le code neuf"
+    );
+    assert!(retenu.dedans);
+    assert!(fermer(&mut app));
+    drop(app);
+
+    let relance = relancer(&d);
+    let cp = relance
+        .lancement
+        .agents
+        .partage
+        .as_ref()
+        .expect("il revient");
+    assert_eq!(cp.code.texte_ecrire(), neuf, "dans la salle neuve");
+    assert_ne!(
+        cp.code.texte_ecrire(),
+        ancien.texte_ecrire(),
+        "pas dans l'ancienne"
+    );
+}
+
 /// **Le partage suit son document** : après la croix, plus rien de la salle ne s'y applique, et
 /// aucun brouillon ne naît — le lancement suivant le rouvrirait avant le document (BROUILLON-1).
 /// Le numéro retenu reste celui du fichier.
