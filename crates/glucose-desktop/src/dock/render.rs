@@ -342,6 +342,9 @@ fn draw_content(
         TabId::Domains => {
             domains::paint::render_domains_panel(pixmap, store, &dock.domains, brush, frame)
         }
+        TabId::Arbre => {
+            super::arbre::paint::render_arbre_panel(pixmap, brush, frame, &dock.arbre, store)
+        }
         TabId::Temps => super::temps::paint::render_temps_panel(pixmap, brush, frame, &dock.temps),
         TabId::Discussion => super::discussion::paint::render_discussion_panel(
             pixmap,

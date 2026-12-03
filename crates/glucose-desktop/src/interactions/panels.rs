@@ -120,6 +120,7 @@ impl GlucoseApp {
             PanelClickResult::ApplyLayout(state) => self.apply_dock_layout(&state),
             PanelClickResult::Domain(intent) => self.apply_domain_intent(intent),
             PanelClickResult::Temps(intent) => self.agir_dans_le_temps(intent),
+            PanelClickResult::Arbre(intent) => self.agir_dans_l_arbre(intent),
             PanelClickResult::Discussion(intent) => self.agir_dans_la_discussion(intent),
             PanelClickResult::Gabarit(intent) => self.suivre_le_panneau_des_presets(intent),
             PanelClickResult::Storyboard(intent) => self.suivre_le_panneau_du_storyboard(intent),

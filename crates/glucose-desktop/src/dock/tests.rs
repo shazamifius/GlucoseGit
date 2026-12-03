@@ -147,7 +147,7 @@ fn test_tiroir_4_une_colonne_voisine_quand_la_hauteur_manque() {
 }
 
 /// Les huit tiroirs (la discussion, fiche 129).
-const TOUS: [TabId; 8] = [
+const TOUS: [TabId; 9] = [
     TabId::Organize,
     TabId::Pomodoro,
     TabId::Storyboard,
@@ -156,6 +156,7 @@ const TOUS: [TabId; 8] = [
     TabId::Domains,
     TabId::Temps,
     TabId::Discussion,
+    TabId::Arbre,
 ];
 
 /// La hauteur d'un tiroir ouvert seul, sur un écran assez haut pour qu'il ait la sienne.

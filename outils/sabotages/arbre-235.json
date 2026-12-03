@@ -1,0 +1,272 @@
+[
+ {
+  "nom": "ARBRE — l'ordre de lecture ne trie plus par le haut",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": ".total_cmp(&b.haut)",
+  "apres": ".total_cmp(&a.haut)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — la gauche ne départage plus",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": ".then(a.gauche.total_cmp(&b.gauche))",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le contenu n'est plus indenté",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": "enfants_de(board, Some(&n.id), profondeur + 1,",
+  "apres": "enfants_de(board, Some(&n.id), profondeur,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — la boucle de membranes n'est plus gardée",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": "vues.insert(n.id.clone())",
+  "apres": "true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — une flèche entre dans l'arbre",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": "Annotation::Arrow { .. } => continue,",
+  "apres": "Annotation::Arrow { .. } => (SorteDeLigne::Texte, String::new()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — une image perd son nom de fichier",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": "nom.unwrap_or(i.id.as_str())",
+  "apres": "\"\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — « contient » ne se dit plus",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": "lignes.len() > rang + 1",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le tiroir ne relit jamais",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if self.pour.as_ref() == Some(&cle) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le tiroir relit toujours",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "self.pour = Some(cle);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le maximum n'en tait plus",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "self.lignes.len().min(MAX_LIGNES)",
+  "apres": "self.lignes.len()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le clic désigne la ligne d'à côté",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "ui.lignes.get(k)",
+  "apres": "ui.lignes.get(k + 1)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — la hauteur oublie la ligne des tues",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if tues > 0 { LIGNE } else { 0.0 }",
+  "apres": "0.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le libellé déborde",
+  "fichier": "crates/glucose-desktop/src/dock/arbre/paint.rs",
+  "avant": "if large(texte) <= place {",
+  "apres": "if true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — une membrane sans titre n'a plus de nom",
+  "fichier": "crates/glucose-desktop/src/dock/arbre/paint.rs",
+  "avant": "if l.libelle.is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le clic ne choisit plus le nœud",
+  "fichier": "crates/glucose-desktop/src/app/arbre.rs",
+  "avant": "SorteDeLigne::Image => self.store.select_image(ligne.id, false),",
+  "apres": "SorteDeLigne::Image => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — la vue ne cadre plus",
+  "fichier": "crates/glucose-desktop/src/app/arbre.rs",
+  "avant": "        self.cadrer(true);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le dièse d'un titre reste dans la liste",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": ".map(|l| l.trim_start_matches(['#', '*', '-', '>', ' ', '\\t']))",
+  "apres": ".map(|l| l)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — le gras reste dans la liste",
+  "fichier": "crates/glucose-core/src/store/arbre.rs",
+  "avant": ".replace(\"**\", \"\")",
+  "apres": ".replace(\"¤¤\", \"\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ }
+]

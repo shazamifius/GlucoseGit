@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 88] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 89] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -30,6 +30,7 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 88] = [
         crate::interactions::clipboard::NOM_DE_L_IMPORT,
     ),
     (Commande::TimeMachine, "time-machine", "Time Machine"),
+    (Commande::Arbre, "arbre", "Arbre des membranes"),
     (
         Commande::Frise,
         "frise-chronologique",

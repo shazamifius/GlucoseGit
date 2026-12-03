@@ -264,7 +264,7 @@ use crate::theme::Theme;
 use crate::typography::Typography;
 use glucose_core::store::Store;
 
-const TOUS: [TabId; 8] = [
+const TOUS: [TabId; 9] = [
     TabId::Organize,
     TabId::Pomodoro,
     TabId::Storyboard,
@@ -273,6 +273,7 @@ const TOUS: [TabId; 8] = [
     TabId::Domains,
     TabId::Temps,
     TabId::Discussion,
+    TabId::Arbre,
 ];
 
 fn ecran(largeur: f32, hauteur: f32) -> ScreenFrame {

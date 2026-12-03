@@ -28,6 +28,8 @@ pub enum PanelClickResult {
     Temps(temps::TempsIntent),
     /// Armer un gabarit, ou retirer celui du tableau (PRESET-1).
     Gabarit(preset::GabaritIntent),
+    /// Un clic sur une ligne de l'ARBRE : voir ce nœud (fiche 235).
+    Arbre(super::arbre::ArbreIntent),
     /// Un geste du tiroir DISCUSSION, à faire par la boucle (fiche 129).
     Discussion(super::discussion::DiscussionIntent),
 }
@@ -95,6 +97,11 @@ fn click_panel(
                 Some(intent) => PanelClickResult::Domain(intent),
                 None => PanelClickResult::Handled,
             }
+        }
+        TabId::Arbre => {
+            let layout = super::arbre::layout_arbre_panel(frame, &dock.arbre);
+            super::arbre::click_arbre_panel(&dock.arbre, &layout, pointer)
+                .map_or(PanelClickResult::Handled, PanelClickResult::Arbre)
         }
         TabId::Discussion => {
             use super::discussion as d;

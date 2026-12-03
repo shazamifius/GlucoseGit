@@ -84,6 +84,8 @@ pub enum Commande {
     /// PureRef) : son dossier, dans l'explorateur du système.
     OuvrirLEmplacement,
     TimeMachine,
+    /// **L'arbre des membranes** (fiche 235) : le tiroir qui les montre en liste.
+    Arbre,
     /// **La frise chronologique** (`Maj+R`) : une période gardée, le reste daté s'estompe (FRISE-1).
     Frise,
     /// **Ne plus regarder le domaine** : retirer la lentille du panneau Domaines (DOMAINE-1).

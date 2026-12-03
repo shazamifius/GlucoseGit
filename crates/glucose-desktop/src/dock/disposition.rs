@@ -27,7 +27,7 @@ const DE_GLUCOSE: &str = include_str!("../../assets/disposition/glucose.txt");
 /// Chaque tiroir et son nom dans une couche — celui de sa commande quand il en a une
 /// (`time-machine`). L'épreuve `la_couche_de_glucose_nomme_chaque_tiroir_une_fois` prouve que
 /// chacun y est.
-pub const TIROIRS: [(TabId, &str); 8] = [
+pub const TIROIRS: [(TabId, &str); 9] = [
     (TabId::Organize, "ordonner"),
     (TabId::Pomodoro, "timer"),
     (TabId::Temps, "time-machine"),
@@ -36,12 +36,13 @@ pub const TIROIRS: [(TabId, &str); 8] = [
     (TabId::Preset, "mood-board"),
     (TabId::Domains, "domaines"),
     (TabId::Discussion, "discussion"),
+    (TabId::Arbre, "arbre"),
 ];
 
 /// Ce que le fichier de l'utilisateur dit de lui-même, au-dessus de ses lignes.
 pub const EN_TETE: &str = "# Ta disposition des tiroirs, posée sur celle de Glucose (fiche 219).\n\
 # Une ligne : un tiroir, puis son côté — gauche ou droite. Les tiroirs : ordonner, timer,\n\
-# time-machine, storyboard, plugins, mood-board, domaines, discussion.\n\
+# time-machine, storyboard, plugins, mood-board, domaines, discussion, arbre.\n\
 # Glucose réécrit ce fichier quand tu glisses un tiroir de l'autre côté de l'écran : tes\n\
 # commentaires n'y survivent pas. Une ligne fausse l'en empêche, jusqu'à ce qu'elle soit corrigée.\n\n";
 

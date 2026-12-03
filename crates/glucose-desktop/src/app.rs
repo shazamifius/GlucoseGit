@@ -2,6 +2,7 @@
 
 pub(crate) mod accueil;
 pub mod agents;
+mod arbre;
 mod attentes;
 pub mod collaborer;
 mod couleurs;

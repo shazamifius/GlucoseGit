@@ -77,4 +77,6 @@ pub mod zoom_clavier;
 #[cfg(test)]
 mod aligner_tests;
 #[cfg(test)]
+mod arbre_tests;
+#[cfg(test)]
 mod image_voisine_tests;

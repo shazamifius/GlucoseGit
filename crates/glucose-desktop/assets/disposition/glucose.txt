@@ -11,3 +11,4 @@ plugins       droite
 mood-board    droite
 domaines      droite
 discussion    droite
+arbre         gauche

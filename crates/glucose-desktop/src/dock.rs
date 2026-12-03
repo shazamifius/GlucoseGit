@@ -28,6 +28,7 @@
 //! Pour chaque panneau, `layout_*` produit la liste de ses rectangles ; le dessin la lit, le
 //! clic la lit. Aucune coordonnée n'est calculée deux fois.
 
+pub mod arbre;
 pub mod cache;
 pub mod champ;
 pub mod clic;
@@ -69,6 +70,8 @@ pub enum TabId {
     Temps,
     /// La discussion avec une IA gratuite (fiche 129).
     Discussion,
+    /// L'arbre des membranes (fiche 235).
+    Arbre,
 }
 
 impl TabId {
@@ -82,6 +85,7 @@ impl TabId {
             Self::Domains => "DOMAINES",
             Self::Temps => "TIME MACHINE",
             Self::Discussion => "DISCUSSION",
+            Self::Arbre => "ARBRE",
         }
     }
 
@@ -97,6 +101,7 @@ impl TabId {
             Self::Domains => 320.0,
             Self::Temps => 324.0,
             Self::Discussion => discussion::LARGEUR,
+            Self::Arbre => arbre::LARGEUR,
         }
     }
 }
@@ -118,6 +123,7 @@ fn hauteur_naturelle(dock: &DockManager, store: &Store, tab: TabId, s: f32) -> f
         TabId::Temps => temps::hauteur_naturelle(&dock.temps, largeur, s),
         TabId::Plugins => plugins::hauteur_naturelle(largeur, s),
         TabId::Discussion => discussion::hauteur_naturelle(&dock.discussion, largeur, s),
+        TabId::Arbre => arbre::hauteur_naturelle(&dock.arbre, largeur, s),
         TabId::Preset => preset::hauteur_de(store) * s,
         TabId::Domains => domains::hauteur_naturelle(store, &dock.domains, largeur, s),
     };
@@ -174,6 +180,7 @@ pub struct DockManager {
     pub temps: temps::TempsUi,
     /// Ce qui s'est dit avec l'IA, et le champ (fiche 129).
     pub discussion: discussion::DiscussionUi,
+    pub arbre: arbre::ArbreUi,
     /// Le champ de nombre qu'on tient ou qu'on tape (CHAMP-1).
     pub champ: Option<champ::Saisie>,
     /// De combien chaque tiroir a défilé (TIROIR-6) ; le rangement le borne à ce qu'il cache.
@@ -204,6 +211,7 @@ impl DockManager {
             domains: domains::DomainsUi::default(),
             temps: temps::TempsUi::default(),
             discussion: discussion::DiscussionUi::default(),
+            arbre: arbre::ArbreUi::default(),
             champ: None,
             defilement: Default::default(),
         }

@@ -38,8 +38,7 @@ impl GlucoseApp {
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
             C::RemettreLesTiroirs | C::ChoisirUnPreset => self.sur_ses_couches(commande),
             C::EnregistrerUnPreset | C::CouleurDeLInterface => self.sur_ses_couches(commande),
-            Commande::TimeMachine => self.basculer_la_machine(),
-            Commande::Frise => self.basculer_la_frise(),
+            C::TimeMachine | C::Frise | C::Arbre => return self.sur_la_vue(commande),
             Commande::NePlusRegarder => self.store.set_domaine_regarde(None),
             Commande::Annuler => self.annuler(),
             Commande::Retablir => self.retablir(),
@@ -121,6 +120,9 @@ impl GlucoseApp {
             Commande::ZoomCent => self.zoomer_au_clavier(Zoom::Cent),
             Commande::ImageSuivante => self.regarder_l_image_voisine(Voisine::Suivante),
             Commande::ImagePrecedente => self.regarder_l_image_voisine(Voisine::Precedente),
+            Commande::TimeMachine => self.basculer_la_machine(),
+            Commande::Frise => self.basculer_la_frise(),
+            Commande::Arbre => self.basculer_l_arbre(),
             _ => {}
         }
         self.mark_dirty();

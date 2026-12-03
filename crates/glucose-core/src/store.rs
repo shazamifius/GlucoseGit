@@ -37,6 +37,7 @@
 pub mod agents;
 mod aligner;
 mod annotations;
+pub mod arbre;
 mod boards;
 mod bouts;
 mod catalog;

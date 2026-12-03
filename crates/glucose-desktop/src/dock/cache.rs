@@ -61,6 +61,7 @@ enum EtatPanneau {
     Domains(domains::DomainsUi),
     Temps(super::temps::TempsUi),
     Discussion(super::discussion::DiscussionUi),
+    Arbre(super::arbre::ArbreUi),
 }
 
 impl EtatPanneau {
@@ -76,6 +77,7 @@ impl EtatPanneau {
             TabId::Domains => Self::Domains(dock.domains.clone()),
             TabId::Temps => Self::Temps(dock.temps.clone()),
             TabId::Discussion => Self::Discussion(dock.discussion.clone()),
+            TabId::Arbre => Self::Arbre(dock.arbre.clone()),
         }
     }
 }

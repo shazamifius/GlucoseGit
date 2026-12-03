@@ -211,6 +211,7 @@ impl GlucoseApp {
     /// 129).
     pub(crate) fn suivre_les_agents(&mut self) {
         self.suivre_la_discussion();
+        self.suivre_l_arbre();
         let agents = &mut self.lancement.agents;
         if let Some(boite) = &agents.boite {
             agents.attente.extend(boite.relever());
