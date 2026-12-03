@@ -45,20 +45,12 @@
   ]
  },
  {
-  "nom": "La phase se lit a la position decalee",
-  "fichier": "crates/glucose-desktop/src/renderer/composants.rs",
-  "avant": "        let (phase, pose) = self.phase_et_coin(coin.0, coin.1);\n        let (dx, dy) = self.textures.1;\n        let pose = (pose.0 + dx, pose.1 + dy);",
-  "apres": "        let (dx, dy) = self.textures.1;\n        let (phase, pose) = self.phase_et_coin(coin.0 + dx, coin.1 + dy);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "renderer::composants::tests::test_une_translation_entiere"
-  ]
- },
+    "nom": "La phase se lit a la position decalee",
+    "fichier": "crates/glucose-desktop/src/renderer/composants.rs",
+    "avant": "        let (phase, pose) = self.phase_et_coin(coin.0, coin.1);\n        let pose = self.sur_l_ecran(pose);\n",
+    "apres": "        let decale = self.sur_l_ecran(coin);\n        let (phase, pose) = self.phase_et_coin(decale.0, decale.1);\n",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "composants"]
+  },
  {
   "nom": "Le regard tait le repos (REPOS-4)",
   "fichier": "crates/glucose-desktop/src/app/mouvement.rs",

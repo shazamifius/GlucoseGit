@@ -1,11 +1,11 @@
 [
  {
-  "nom": "La boite montree garde la hauteur du document",
-  "fichier": "crates/glucose-desktop/src/renderer/card.rs",
-  "avant": "    boite.height = f64::from(CardLayout::text_card(largeur, boite.height as f32, lignes).height);",
-  "apres": "    let _ = lignes;",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_la_lueur_suit"]
- },
+    "nom": "La boite montree garde la hauteur du document",
+    "fichier": "crates/glucose-desktop/src/renderer/card.rs",
+    "avant": "    boite.height = hauteur_poussee(mesure, corps, boite.width, mode, boite.height);\n",
+    "apres": "    let _ = (mesure, corps, mode, hauteur_poussee);\n",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "la_lueur_suit"]
+  },
  {
   "nom": "Le processeur peint la lueur sans la saisie",
   "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
