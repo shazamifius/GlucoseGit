@@ -53,6 +53,17 @@ impl Atomes {
         Self(atomes)
     }
 
+    /// **Une formule plus large que sa place rapetisse jusqu'à y tenir** (FORMULE-11) : elle ne
+    /// se coupe pas, et déborder de son nœud la poserait sur ses voisins. `place` en corps.
+    pub(super) fn borner(&mut self, place: f32) {
+        for a in &mut self.0 {
+            if a.largeur > place && place > 0.0 {
+                let k = place / a.largeur;
+                (a.largeur, a.haut, a.profondeur) = (place, a.haut * k, a.profondeur * k);
+            }
+        }
+    }
+
     fn autour(&self, at: usize) -> Option<&Atome> {
         self.0.iter().find(|a| a.start <= at && at < a.end)
     }

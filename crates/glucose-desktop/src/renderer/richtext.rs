@@ -353,7 +353,7 @@ fn layout_paragraph(
 ) {
     let paragraph = block.slice(source);
     let mut spans = paragraph_spans(paragraph, block);
-    let atomes = match mode {
+    let mut atomes = match mode {
         TextMode::Rendered => Atomes::mesurer(math, paragraph, &mut spans),
         TextMode::Source => Atomes::default(),
     };
@@ -371,6 +371,7 @@ fn layout_paragraph(
         let emphasis = span.map_or(Emphasis::NONE, |s| s.emphasis);
         Some(Face::from(base.union(emphasis)))
     };
+    atomes.borner(usable / font);
     let advance = |at: usize, ch: char| atomes.avance((typography, font), at, (ch, face_de(at)));
     let lignes = wrap_avec_atomes(paragraph, usable, advance, |at| atomes.colle(at));
 

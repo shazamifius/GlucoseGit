@@ -12,6 +12,7 @@
 use super::hit::offset_to_x;
 use super::{fragment_style, Fragment, Ink, TextLayout, VisualLine};
 use crate::params::Pen;
+use crate::renderer::math::MathRenderer;
 use crate::renderer::pass::Pass;
 use crate::renderer::push_rounded_rect;
 use crate::typography::Face;
@@ -51,12 +52,26 @@ pub(crate) fn draw_line(
 }
 
 /// La plume d'une formule en ligne : sa ligne de base est celle des lettres, un corps sous le
-/// haut de la ligne.
-fn plume_de_formule((x, y): (f32, f32), font: f32) -> Pen {
+/// haut de la ligne. Son corps est celui qui lui donne la largeur que la mise en page lui a
+/// faite (`largeur`, en corps) — le sien, ou moins si elle ne tenait pas (FORMULE-11).
+pub(super) fn plume_de_formule(
+    math: &MathRenderer,
+    (source, largeur): (&str, f32),
+    (x, y): (f32, f32),
+    font: f32,
+) -> Pen {
+    let naturelle = math
+        .measure(source, glucose_math::Mode::Inline, 1.0)
+        .map_or(largeur, |(l, _, _)| l);
+    let reduite = if naturelle > largeur {
+        largeur / naturelle
+    } else {
+        1.0
+    };
     Pen {
         x,
         y: y + font,
-        font_size: font,
+        font_size: font * reduite,
     }
 }
 
@@ -73,7 +88,8 @@ fn draw_fragment(
     let slice = &source[fragment.start..fragment.end];
     let style = fragment_style(fragment, font, ink);
     if let Some(largeur) = fragment.formule {
-        let (mode, plume) = (glucose_math::Mode::Inline, plume_de_formule(at, font));
+        let plume = plume_de_formule(ctx.math, (slice, largeur), at, font);
+        let mode = glucose_math::Mode::Inline;
         ctx.math.draw(pixmap, slice, mode, plume, style.color);
         return at.0 + largeur * font;
     }
@@ -289,10 +305,8 @@ pub(crate) fn ligne_en_vecteurs<V: crate::renderer::vectoriel::Vectoriel>(
         let slice = &source[fragment.start..fragment.end];
         let style = fragment_style(fragment, font, ink);
         if let Some(largeur) = fragment.formule {
-            let (mode, plume) = (
-                glucose_math::Mode::Inline,
-                plume_de_formule((x, at.1), font),
-            );
+            let plume = plume_de_formule(ctx.math, (slice, largeur), (x, at.1), font);
+            let mode = glucose_math::Mode::Inline;
             ctx.math.en_vecteurs(v, slice, mode, plume, style.color);
             x += largeur * font;
             continue;

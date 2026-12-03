@@ -207,3 +207,30 @@ fn test_formule_10_les_rangs_dans_un_tableau_et_un_titre() {
     assert_eq!(pose(integrale, 600.0).lines.len(), 1);
     assert!(pose(&format!("# {integrale}"), 600.0).lines.len() > 1);
 }
+
+/// **FORMULE-11.** Une formule plus large que sa place rapetisse jusqu'à y tenir, dans une
+/// phrase comme dans une cellule ; la plume qui la dessine rapetisse d'autant.
+#[test]
+fn test_formule_11_trop_large_elle_rapetisse() {
+    let phrase = "a $a + b + c + d + e + f + g + h + i + j$ b";
+    for source in [phrase.to_string(), format!("| {phrase} | autre |")] {
+        let layout = pose(&source, 90.0);
+        let f = (layout.fragments.iter())
+            .find(|f| f.formule.is_some())
+            .expect("la formule");
+        let large = f.formule.unwrap_or_default() * CORPS;
+        assert!(large <= 90.0 + 0.01, "{source} : {large}");
+        let math = MathRenderer::new();
+        let corps = &source[f.start..f.end];
+        let plume = crate::renderer::richtext::draw::plume_de_formule(
+            &math,
+            (corps, f.formule.unwrap_or_default()),
+            (0.0, 0.0),
+            CORPS,
+        );
+        let (dessinee, _, _) = math
+            .measure(corps, glucose_math::Mode::Inline, plume.font_size)
+            .unwrap();
+        assert!((dessinee - large).abs() < 0.1, "{dessinee} {large}");
+    }
+}

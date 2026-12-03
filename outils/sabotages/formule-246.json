@@ -174,5 +174,53 @@
    "--",
    "formule_10"
   ]
+ },
+ {
+  "nom": "la formule large déborde",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "    atomes.borner(usable / font);",
+  "apres": "    atomes.borner(0.0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_11"
+  ]
+ },
+ {
+  "nom": "la cellule laisse déborder",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": "cellule.atomes.borner(largeur / bx.body);",
+  "apres": "cellule.atomes.borner(0.0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_11"
+  ]
+ },
+ {
+  "nom": "la plume ne rapetisse pas",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/draw.rs",
+  "avant": "        font_size: font * reduite,",
+  "apres": "        font_size: font + reduite * 0.0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_11"
+  ]
  }
 ]

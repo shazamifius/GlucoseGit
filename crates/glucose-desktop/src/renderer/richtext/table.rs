@@ -117,7 +117,7 @@ pub(super) fn layout_table(
     // La gouttière entre deux colonnes : deux espaces de la police courante. Une longueur
     // dite dans l'unité du texte, donc qui suit sa taille sans avoir à la connaître.
     let gouttiere = typography.advance(' ', bx.body, Face::Regular) * 2.0;
-    let rangees = cellules((math, mode), source, rows);
+    let mut rangees = cellules((math, mode), source, rows);
     let outils = (typography, bx.body, mode);
 
     let colonnes = rangees.iter().map(Vec::len).max().unwrap_or(0);
@@ -139,10 +139,13 @@ pub(super) fn layout_table(
         .map(|c| (largeurs[..c].iter().sum::<f32>() + gouttiere * c as f32) / bx.body)
         .collect();
 
-    for (row, cellules) in rows.iter().zip(&rangees) {
+    for (row, cellules) in rows.iter().zip(&mut rangees) {
         if row.kind.silent() {
             out.lines.push(ligne_de_la_rangee(row, 0, 0..0, (0.0, 0.0)));
             continue;
+        }
+        for (cellule, &largeur) in cellules.iter_mut().zip(&largeurs) {
+            cellule.atomes.borner(largeur / bx.body);
         }
         let coupes: Vec<Lignes> = cellules
             .iter()
