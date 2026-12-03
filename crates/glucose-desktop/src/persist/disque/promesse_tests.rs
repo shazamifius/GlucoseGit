@@ -124,3 +124,38 @@ fn test_copier_coller_une_image_collee_la_duplique() {
         "et pas une carte qui porterait sa clé"
     );
 }
+
+/// **🐞 35 — la vidéo reçue d'un autre appareil ne laisse pas sa copie à côté.** Scellée dans
+/// le document, sa copie (`Source::Recue`) s'efface ; une copie ordinaire (`Source::Fichier`,
+/// le fichier de l'utilisateur) ne s'efface jamais.
+#[test]
+fn test_la_copie_recue_s_efface_une_fois_scellee() {
+    use crate::persist::objets::Source;
+    let d = dossier("recue-35");
+    let mut app = application(&d);
+    app.save_to(d.join("recue.glucose"));
+    let recue = d.join("recue.bin");
+    let sien = d.join("sien.bin");
+    std::fs::write(&recue, b"octets arrives").unwrap();
+    std::fs::write(&sien, b"octets de l'utilisateur").unwrap();
+    app.disque
+        .objets
+        .poser("recue:a", Source::Recue(recue.clone()));
+    app.disque
+        .objets
+        .poser("sien:b", Source::Fichier(sien.clone()));
+    super::coller_tests::poser_l_image(&mut app, "recue:a");
+    super::coller_tests::poser_l_image(&mut app, "sien:b");
+    image_suivante(&mut app);
+    assert!(app.disque.objets.est_scellee("recue:a"));
+    assert_eq!(
+        app.disque.objets.lire("recue:a").as_deref(),
+        Some(&b"octets arrives"[..]),
+        "lisible depuis le document"
+    );
+    assert!(!recue.exists(), "la copie reçue est effacée");
+    assert!(
+        sien.exists(),
+        "le fichier de l'utilisateur ne s'efface jamais"
+    );
+}

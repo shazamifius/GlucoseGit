@@ -47,6 +47,8 @@ use std::thread::JoinHandle;
 /// D'où viennent les octets d'une image à sceller.
 pub enum Octets {
     Chemin(PathBuf),
+    /// Un fichier reçu d'un autre appareil : une fois scellé et sur le disque, on l'efface.
+    Recue(PathBuf),
     Memoire(Arc<Vec<u8>>),
     /// Des octets qu'on attend **ici**, à leur place dans la file : ce qui suit — le geste qui
     /// pose l'image — ne s'écrit qu'après eux (COLLER-3).
@@ -251,6 +253,8 @@ struct Synchronise(());
 #[derive(Default)]
 struct Tour {
     attentes: Vec<Sender<Result<(), String>>>,
+    /// Les copies reçues d'un autre appareil, à effacer une fois scellées et synchronisées.
+    a_effacer: Vec<PathBuf>,
     /// La dernière demande de saisie du tour, accrochée au point où elle est arrivée.
     saisie: Option<Option<(Chaine, Saisie)>>,
 }
@@ -279,6 +283,13 @@ fn vie(
         if let (Ok(jeton), Some(s)) = (&fin, tour.saisie.take()) {
             if let Err(e) = plume.garder(s, jeton) {
                 signaler(erreur, &e);
+            }
+        }
+        // Les copies reçues, seulement après la synchronisation réussie : leur tranche est
+        // sur le disque avant que la copie ne s'efface.
+        if fin.is_ok() {
+            for c in &tour.a_effacer {
+                let _ = std::fs::remove_file(c);
             }
         }
         let fin = fin.map(|_| ());
@@ -344,7 +355,7 @@ impl Plume {
                 }
                 Ok(())
             }
-            Ordre::Sceller { cle, octets } => self.sceller(&cle, octets, objets),
+            Ordre::Sceller { cle, octets } => self.sceller(&cle, octets, objets, tour),
             Ordre::Synchroniser(r) => {
                 tour.attentes.push(r);
                 Ok(())
@@ -388,7 +399,17 @@ impl Plume {
         Ok(())
     }
 
-    fn sceller(&mut self, cle: &str, octets: Octets, objets: &Objets) -> Result<(), String> {
+    fn sceller(
+        &mut self,
+        cle: &str,
+        octets: Octets,
+        objets: &Objets,
+        tour: &mut Tour,
+    ) -> Result<(), String> {
+        let a_effacer = match &octets {
+            Octets::Recue(p) => Some(p.clone()),
+            _ => None,
+        };
         let octets = lire_les_octets(cle, octets)?;
         // Zéro octet n'est jamais une image : sceller le vide, c'est perdre l'image sans le
         // dire (COLLER-2). L'erreur se dit, et l'image reste à sceller.
@@ -425,6 +446,7 @@ impl Plume {
                 longueur: tranche.longueur,
             },
         );
+        tour.a_effacer.extend(a_effacer);
         Ok(())
     }
 
@@ -497,7 +519,7 @@ fn lire_les_octets(cle: &str, octets: Octets) -> Result<Arc<Vec<u8>>, String> {
         Octets::Promis(p) => p
             .attendre()
             .ok_or_else(|| format!("image non incorporée, {cle} : son encodage n'a pas abouti"))?,
-        Octets::Chemin(p) => Arc::new(
+        Octets::Chemin(p) | Octets::Recue(p) => Arc::new(
             std::fs::read(&p)
                 .map_err(|e| format!("image non incorporée, {} : {e}", p.display()))?,
         ),

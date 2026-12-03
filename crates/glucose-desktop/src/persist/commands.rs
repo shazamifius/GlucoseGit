@@ -193,7 +193,7 @@ impl GlucoseApp {
                 !self.disque.objets.est_scellee(cle)
                     && !matches!(
                         self.disque.objets.source(cle),
-                        Some(Source::Fichier(_)) | Some(Source::Memoire(_))
+                        Some(Source::Fichier(_) | Source::Recue(_)) | Some(Source::Memoire(_))
                     )
                     && !Path::new(cle).is_file()
             })

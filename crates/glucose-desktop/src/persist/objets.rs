@@ -33,6 +33,10 @@ use std::sync::{Arc, Condvar, Mutex, RwLock};
 pub enum Source {
     /// Un fichier extérieur : l'image n'est pas encore scellée dans le document.
     Fichier(PathBuf),
+    /// Une vidéo **reçue d'un autre appareil**, rangée à côté du document le temps que le
+    /// scribe la scelle : une fois sa tranche écrite et sur le disque, le scribe efface cette
+    /// copie (fiche 239, 🐞 35). Elle se lit comme un fichier.
+    Recue(PathBuf),
     /// Des octets que le document portait lui-même hors d'un fichier — une image en base64
     /// d'un vieux document Tauri —, le temps que le scribe les scelle.
     Memoire(Arc<Vec<u8>>),
@@ -231,7 +235,7 @@ impl Objets {
                 offset,
                 longueur,
             }) => lire_une_tranche(&fichier, &empreinte, offset, longueur),
-            Some(Source::Fichier(chemin)) => std::fs::read(chemin).ok(),
+            Some(Source::Fichier(chemin) | Source::Recue(chemin)) => std::fs::read(chemin).ok(),
             Some(Source::Memoire(octets)) => Some(octets.as_ref().clone()),
             // Jamais d'attente ici : l'atelier, qui lit, est aussi celui qui tient la promesse.
             // Avant qu'elle soit tenue, personne ne redemande l'image — elle est en chantier.
@@ -263,7 +267,7 @@ impl Objets {
             }) => tranche(&fichier, offset, longueur),
             Some(Source::Memoire(octets)) => Some(octets.iter().take(n).copied().collect()),
             Some(Source::Promise(p)) => p.deja().map(|o| o.iter().take(n).copied().collect()),
-            Some(Source::Fichier(chemin)) => tranche(&chemin, 0, u64::MAX),
+            Some(Source::Fichier(chemin) | Source::Recue(chemin)) => tranche(&chemin, 0, u64::MAX),
             None => tranche(std::path::Path::new(cle), 0, u64::MAX),
         }
     }
