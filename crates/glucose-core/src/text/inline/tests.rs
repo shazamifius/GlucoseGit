@@ -284,11 +284,13 @@ fn test_un_crochet_echappe_nouvre_rien() {
 
 /// **SPAN-1, sans corpus choisi à la main.** Toutes les chaînes de six signes tirés des
 /// délimiteurs, du lien, de l'échappement, d'une lettre, d'une espace, d'un accent et d'une
-/// lettre accentuée (un octet multiple : une coupe hors frontière paniquerait) : 11⁶ entrées,
+/// lettre accentuée (un octet multiple : une coupe hors frontière paniquerait) : 13⁶ entrées,
 /// exhaustives, donc déterministes. L'analyse ne doit ni paniquer ni rompre la partition.
 #[test]
 fn test_la_partition_tient_sur_toutes_les_chaines_courtes() {
-    const SIGNES: [&str; 11] = ["$", "*", "_", "~", "`", "[", "]", "(", ")", "\\", "é"];
+    const SIGNES: [&str; 13] = [
+        "$", "*", "_", "~", "`", "[", "]", "(", ")", "\\", "é", "a", " ",
+    ];
     const LONGUEUR: u32 = 6;
     for n in 0..SIGNES.len().pow(LONGUEUR) {
         let mut source = String::new();
