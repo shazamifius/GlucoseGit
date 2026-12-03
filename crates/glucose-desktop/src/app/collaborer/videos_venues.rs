@@ -65,7 +65,9 @@ impl Venue {
         if self.recu < total {
             return Ok(Suite::Encore((self.recu * 100 / total) as u8));
         }
-        std::fs::rename(&self.partiel, &self.entier)?;
+        // Une vidéo déjà venue, et redemandée : la nouvelle prend sa place.
+        let _ = std::fs::remove_file(&self.entier);
+        crate::persist::atomic::renommer_sans_ecraser(&self.partiel, &self.entier)?;
         Ok(Suite::Entiere)
     }
 }

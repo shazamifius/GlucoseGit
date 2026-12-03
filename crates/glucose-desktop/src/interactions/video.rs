@@ -201,10 +201,19 @@ impl GlucoseApp {
     pub(crate) fn choisir_pour_les_videos(&mut self, choix: Choix) {
         let board = self.store.project.active_board_id.clone();
         let mut ids = self.store.selected_image_ids.to_vec();
-        if choix == Choix::DansLeDocument && self.garder_celles_d_ici(&board, &mut ids) {
-            self.ui.show_toast(
-                "Son fichier n'est pas sur cet appareil : la vidéo reste à côté, son affiche aussi",
-            );
+        if choix == Choix::DansLeDocument {
+            let ailleurs = self.celles_d_ailleurs(&board, &mut ids);
+            // Leur fichier est sur un autre appareil : on le fait venir (fiche 239), et elles
+            // entrent au document à leur arrivée. Hors d'une salle, rien ne peut le faire venir.
+            let sans_salle = ailleurs
+                .iter()
+                .filter(|id| !self.faire_venir_la_video(&board, id))
+                .count();
+            if sans_salle > 0 {
+                self.ui.show_toast(
+                    "Son fichier n'est pas sur cet appareil : la vidéo reste à côté, son affiche aussi",
+                );
+            }
         }
         self.store.begin_live_edit();
         match choix {
@@ -216,17 +225,17 @@ impl GlucoseApp {
 
     /// **Seules entrent au document les vidéos dont le fichier est ici** (fiche 195) : sur un
     /// autre appareil, « à côté » perdrait son affiche pour un fichier que rien n'apporte. Rend
-    /// `true` s'il en a écarté une.
-    fn garder_celles_d_ici(&self, board: &str, ids: &mut Vec<String>) -> bool {
-        let avant = ids.len();
-        ids.retain(|id| {
+    /// celles qu'il a écartées : leur fichier est ailleurs, on le fait venir (fiche 239).
+    fn celles_d_ailleurs(&self, board: &str, ids: &mut Vec<String>) -> Vec<String> {
+        let (ici, ailleurs) = ids.drain(..).partition(|id| {
             let img = self.store.image(board, id);
-            let ailleurs = img
+            let src = img
                 .filter(|i| i.video.a_cote)
                 .and_then(|i| i.src.as_deref());
-            ailleurs.is_none_or(|src| Path::new(src).is_file())
+            src.is_none_or(|src| Path::new(src).is_file())
         });
-        ids.len() < avant
+        *ids = ici;
+        ailleurs
     }
 
     /// **Le clic relâché touche-t-il une commande de vidéo ?** Rend `true` s'il en a actionné une.

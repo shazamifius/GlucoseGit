@@ -88,6 +88,8 @@ pub struct Disque {
     /// **Les vidéos que cet appareil a posées à côté** (fiche 239) : seules celles-là se servent à un
     /// autre appareil. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub videos_posees: PathBuf,
+    /// **Où arrivent les vidéos qu'on fait venir d'un autre appareil** (fiche 239).
+    pub videos_recues: PathBuf,
     /// Ce que les autres fichiers disent de leurs domaines, lu sans y écrire (fiche 88).
     pub recenseur: crate::recensement::Recenseur,
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
@@ -124,6 +126,7 @@ impl Disque {
             miroirs: crate::app::accueil::dossier_hors_lancement().join("miroirs"),
             videos_posees: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::app::collaborer::videos_posees::FICHIER),
+            videos_recues: crate::app::accueil::dossier_hors_lancement().join("videos-recues"),
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
         }

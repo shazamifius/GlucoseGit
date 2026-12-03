@@ -330,7 +330,7 @@ impl GlucoseApp {
         self.mark_dirty();
     }
 
-    fn toast_if(&mut self, happened: bool, message: &str) {
+    pub(crate) fn toast_if(&mut self, happened: bool, message: &str) {
         if happened {
             self.ui.show_toast(message);
         }

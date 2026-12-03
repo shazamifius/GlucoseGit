@@ -16,6 +16,7 @@ pub mod regard;
 mod rejoindre;
 pub mod reprise;
 mod revenir;
+mod videos_arrivee;
 pub mod videos_posees;
 pub mod videos_venues;
 

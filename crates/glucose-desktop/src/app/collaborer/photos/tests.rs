@@ -442,3 +442,58 @@ fn video_entiere_la_video_posee_ici_se_sert_au_seul_demandeur() {
         );
     }
 }
+
+/// **VIDEO-5 — le geste « Mettre dans le document » fait venir la vidéo d'un autre appareil** : la
+/// demande part, les morceaux s'ajoutent un à un (chacun redemande le suivant), et la vidéo entre
+/// au document à son arrivée, avec son fichier pour source.
+#[test]
+fn video_entiere_le_geste_fait_venir_la_video_et_la_met_dans_le_document() {
+    use crate::interactions::video::Choix;
+    let dossier = std::env::temp_dir().join(format!("glucose-video-5-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dossier);
+    let mut app = GlucoseApp::new();
+    app.disque.videos_recues = dossier.clone();
+    let cle = "/home/autre/film-introuvable-ici.mp4";
+    let board = app.store.project.active_board_id.clone();
+    let mut img = BoardImage::new("film", 0.0, 0.0, 10.0, 10.0);
+    img.src = Some(cle.into());
+    img.is_video = true;
+    img.video.a_cote = true;
+    app.store.add_image(&board, img);
+    app.store.selected_image_ids = vec!["film".to_string()].into();
+    let ordres = partage(&mut app, ecrivain(), Entree::Dedans);
+    app.choisir_pour_les_videos(Choix::DansLeDocument);
+    let demande = |depuis| {
+        let (corps, photo) = lettre_partie(&ordres, AU_PLUS).expect("une demande");
+        assert!(!photo);
+        assert_eq!(
+            corps,
+            Corps::VideoDemande {
+                cle: cle.into(),
+                depuis
+            }
+        );
+    };
+    demande(0);
+    let morceau = |debut, octets: Vec<u8>| Corps::VideoMorceau {
+        cle: cle.into(),
+        debut,
+        total: 6,
+        octets,
+    };
+    app.une_lettre_qui_passe_de(d_alice(morceau(0, vec![1, 2, 3])), None);
+    demande(3);
+    assert!(
+        app.store.image(&board, "film").expect("là").video.a_cote,
+        "pas encore entière"
+    );
+    app.une_lettre_qui_passe_de(d_alice(morceau(3, vec![4, 5, 6])), None);
+    assert!(
+        !app.store.image(&board, "film").expect("là").video.a_cote,
+        "entrée au document"
+    );
+    assert!(
+        app.disque.objets.source(cle).is_some(),
+        "son fichier est sa source"
+    );
+}

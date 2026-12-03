@@ -35,6 +35,10 @@ pub struct Photos {
     facteur: mpsc::Sender<Course>,
     /// Ce qu'il faut demander au prochain tour.
     a_demander: Demander,
+    /// **Les vidéos en chemin** (fiche 239), par leur clé : où elles en sont, et où les mettre dans
+    /// le document quand elles seront entières (le tableau et les nœuds qui l'ont demandée).
+    pub(super) venues:
+        std::collections::HashMap<String, (super::videos_venues::Venue, String, Vec<String>)>,
 }
 
 /// Ce qu'on demande au prochain tour, du moins au plus : un bonjour vaut une relance.
@@ -55,6 +59,12 @@ enum Course {
     Demande {
         cles: Vec<String>,
         bonjour: bool,
+    },
+    /// **Faire venir** la vidéo `cle` à partir de l'octet `depuis` : une demande à tous ; celui qui
+    /// l'a posée répond, au seul demandeur.
+    VideoDemande {
+        cle: String,
+        depuis: u64,
     },
     /// **Le morceau suivant d'une vidéo posée ici** (fiche 239), pour le seul demandeur `de`.
     Morceau {
@@ -88,12 +98,18 @@ impl Photos {
         Self {
             facteur,
             a_demander: Demander::Rien,
+            venues: Default::default(),
         }
     }
 
     /// Les octets de cette photo partiront dès qu'ils seront là.
     pub(super) fn porter(&self, cle: String) {
         let _ = self.facteur.send(Course::Photo(cle));
+    }
+
+    /// Faire venir la vidéo `cle` à partir de l'octet `depuis` (fiche 239).
+    pub(super) fn demander_la_video(&self, cle: String, depuis: u64) {
+        let _ = self.facteur.send(Course::VideoDemande { cle, depuis });
     }
 
     /// Le demandeur `de` veut la vidéo `cle` à partir de l'octet `depuis` : le facteur lit le
@@ -146,6 +162,9 @@ fn porter(
                 (Corps::Objet { cle, octets }, true, None)
             }
             Course::Demande { cles, bonjour } => (Corps::Demande { cles, bonjour }, false, None),
+            Course::VideoDemande { cle, depuis } => {
+                (Corps::VideoDemande { cle, depuis }, false, None)
+            }
             Course::Morceau {
                 registre,
                 cle,
@@ -264,8 +283,15 @@ impl GlucoseApp {
     /// **Une lettre qui passe, avec son demandeur** : une vidéo demandée se sert par morceaux (si
     /// l'on écrit) ; le reste suit son chemin.
     pub(super) fn une_lettre_qui_passe_de(&mut self, lettre: Lettre, de: Option<String>) {
-        let Corps::VideoDemande { cle, depuis } = lettre.corps else {
-            return self.une_lettre_qui_passe(lettre);
+        let (cle, depuis) = match lettre.corps {
+            Corps::VideoDemande { cle, depuis } => (cle, depuis),
+            Corps::VideoMorceau {
+                cle,
+                debut,
+                total,
+                octets,
+            } => return self.une_video_arrive(&cle, debut, total, &octets),
+            _ => return self.une_lettre_qui_passe(lettre),
         };
         let registre = self.disque.videos_posees.clone();
         let Some((cp, de)) = self.lancement.agents.partage.as_ref().zip(de) else {

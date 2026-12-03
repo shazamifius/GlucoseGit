@@ -114,6 +114,7 @@ impl super::GlucoseApp {
         self.disque.canevas = dossier.join(crate::app::collaborer::reprise::FICHIER);
         self.disque.miroirs = dossier.join("miroirs");
         self.disque.videos_posees = dossier.join(crate::app::collaborer::videos_posees::FICHIER);
+        self.disque.videos_recues = dossier.join("videos-recues");
         self.charger_les_raccourcis();
         // Son thème, posé sur celui de Glucose (THEME-1, fiche 218).
         self.disque.theme = dossier.join(crate::theme::FICHIER);
