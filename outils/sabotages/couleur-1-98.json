@@ -62,8 +62,8 @@
   {
     "nom": "COULEUR-1 la barre ignore la barre des fleches",
     "fichier": "crates/glucose-desktop/src/ui/couleurs.rs",
-    "avant": "        super::options_de_fleche::layout_options_de_fleche(store, typography, screen, scale)\n            .map(|b| b.rect.1)",
-    "apres": "        super::options_de_fleche::layout_options_de_fleche(store, typography, screen, scale)\n            .and(None::<f32>)",
+    "avant": "layout_options_de_fleche(store, typography, screen, scale);\n    let porteuse",
+    "apres": "layout_options_de_fleche(store, typography, screen, scale).filter(|_| false);\n    let porteuse",
     "cmd": [
       "cargo",
       "test",
@@ -137,8 +137,8 @@
   {
     "nom": "COULEUR-1 le dossier choisi ne se colore pas",
     "fichier": "crates/glucose-core/src/store/annotations.rs",
-    "avant": "        if let Some(id) = dossier {",
-    "apres": "        if let Some(id) = dossier.filter(|_| false) {",
+    "avant": "            .map(|f| (f, voulue(f)))\n",
+    "apres": "            .filter(|_| false)\n            .map(|f| (f, voulue(f)))\n",
     "cmd": [
       "cargo",
       "test",
@@ -167,8 +167,8 @@
   {
     "nom": "COULEUR-1 la lecture oublie le dossier",
     "fichier": "crates/glucose-core/src/store/selection.rs",
-    "avant": "        if let Some(f) = self.dossier_choisi() {",
-    "apres": "        if let Some(f) = self.dossier_choisi().filter(|_| false) {",
+    "avant": "        for f in self.dossiers_choisis() {\n            // Sa teinte",
+    "apres": "        for f in self.dossiers_choisis().into_iter().filter(|_| false) {\n            // Sa teinte",
     "cmd": [
       "cargo",
       "test",
