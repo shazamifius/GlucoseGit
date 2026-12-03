@@ -19,14 +19,18 @@ struct Atome {
 
 /// Les formules d'un paragraphe ou d'une cellule — vide pendant l'édition (MODE-1).
 #[derive(Debug, Default)]
-pub(super) struct Atomes(Vec<Atome>);
+pub(super) struct Atomes(
+    Vec<Atome>,
+    /// Le début des tranches d'une formule fausse, ses `$` compris.
+    Vec<usize>,
+);
 
 impl Atomes {
     /// Mesure chaque formule de `spans`. **Une formule fausse n'est pas un atome** : ses `$`
     /// redeviennent du texte, et la phrase montre sa source telle qu'on l'a écrite — un LaTeX
     /// nu privé de ses signes ne dirait ni ce qu'il est ni ce qu'il faut corriger.
     pub(super) fn mesurer(math: &MathRenderer, texte: &str, spans: &mut [Span]) -> Self {
-        let mut atomes = Vec::new();
+        let (mut atomes, mut fausses) = (Vec::new(), Vec::new());
         for i in 0..spans.len() {
             let s = spans[i];
             if s.role != SpanRole::Text || !s.emphasis.math() {
@@ -41,16 +45,18 @@ impl Atomes {
                     profondeur,
                 }),
                 None => {
+                    fausses.push(s.start);
                     // Les signes d'une formule l'encadrent : la tranche d'avant, celle d'après.
                     for voisin in [i.checked_sub(1), Some(i + 1)].into_iter().flatten() {
                         if let Some(v) = spans.get_mut(voisin) {
                             v.role = SpanRole::Text;
+                            fausses.push(v.start);
                         }
                     }
                 }
             }
         }
-        Self(atomes)
+        Self(atomes, fausses)
     }
 
     /// **Une formule plus large que sa place rapetisse jusqu'à y tenir** (FORMULE-11) : elle ne
@@ -66,6 +72,11 @@ impl Atomes {
 
     fn autour(&self, at: usize) -> Option<&Atome> {
         self.0.iter().find(|a| a.start <= at && at < a.end)
+    }
+
+    /// La tranche qui commence à `start` est d'une formule fausse : elle se lit en rouge.
+    pub(super) fn fausse(&self, start: usize) -> bool {
+        self.1.contains(&start)
     }
 
     /// La largeur, en corps, de la formule dont le corps commence à `start`.

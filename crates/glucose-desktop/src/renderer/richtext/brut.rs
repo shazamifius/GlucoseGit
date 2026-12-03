@@ -40,6 +40,7 @@ pub fn layout_brut(
                 tab: NO_TAB,
                 eclaire: false,
                 formule: None,
+                fausse: false,
             });
             let lettres = paragraphe[s..e].chars().map(|ch| (ch, Some(face)));
             let (largeur, encre) = typography.gris(lettres, bx.body);

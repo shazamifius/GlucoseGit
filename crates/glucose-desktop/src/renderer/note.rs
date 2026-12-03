@@ -391,6 +391,7 @@ fn draw_paper_text(
         marker: paper.ink,
         link: paper.ink,
         eclat: paper.ink,
+        erreur: ctx.theme.danger,
     };
     // STICKY-FIT-1 : le papier est fixe, une ligne qui ne tient plus n'est pas dessinée.
     let floor = at.1 + layout.height - layout.pad;

@@ -222,5 +222,37 @@
    "--",
    "formule_11"
   ]
+ },
+ {
+  "nom": "la fausse n'est pas rouge",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "            SpanRole::Text if fragment.fausse => ink.erreur,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_4"
+  ]
+ },
+ {
+  "nom": "ses signes ne sont pas rouges",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
+  "avant": "                            fausses.push(v.start);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_4"
+  ]
  }
 ]

@@ -109,6 +109,18 @@ fn test_formule_4_fausse_ou_en_edition_la_source_se_lit() {
         .map(|f| &faux[f.start..f.end])
         .collect();
     assert_eq!(lu, faux);
+    // Et elle seule est en rouge, signes compris.
+    let rouge: String = (layout.fragments.iter())
+        .filter(|f| f.fausse)
+        .map(|f| &faux[f.start..f.end])
+        .collect();
+    assert_eq!(rouge, "$\\frac{$");
+    let theme = crate::theme::Theme::default();
+    let ink = crate::renderer::richtext::Ink::of(glucose_core::text::BlockKind::Body, &theme);
+    for f in &layout.fragments {
+        let couleur = crate::renderer::richtext::fragment_style(f, CORPS, ink).color;
+        assert_eq!(couleur == theme.danger, f.fausse);
+    }
     let (math, typo) = (MathRenderer::new(), Typography::new());
     let juste = "a $x$ b";
     let edition = layout_rich_text(&typo, &math, juste, boite(600.0), TextMode::Source);

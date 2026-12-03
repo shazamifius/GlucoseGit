@@ -532,6 +532,7 @@ fn encre_de_la_ligne(ctx: &Pass, line: &VisualLine, card: &TextCard) -> Ink {
         text: text_ink,
         link: ctx.theme.link,
         marker: marker_ink(ctx.math, ctx.theme, line, card.body, card.editing.is_some()),
+        erreur: ctx.theme.danger,
         eclat: card.eclaires.map_or(text_ink, |e| {
             let (r, g, b) = e.teinte;
             Color::from_rgba8(r, g, b, 255)

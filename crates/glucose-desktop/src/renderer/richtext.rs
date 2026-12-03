@@ -123,6 +123,8 @@ pub struct Fragment {
     /// **Une formule en ligne** (FORMULE-2) : sa largeur en corps. Le fragment est alors son
     /// corps entier, dessiné comme formule et jamais coupé.
     pub formule: Option<f32>,
+    /// D'une formule en ligne qui ne se lit pas (FORMULE-4) : sa source, en rouge.
+    pub fausse: bool,
 }
 
 impl Fragment {
@@ -428,6 +430,7 @@ fn poser_les_tranches(
             tab: NO_TAB,
             eclaire: false,
             formule: atomes.largeur_a(span.start),
+            fausse: atomes.fausse(span.start),
             start: block.start + span.start.max(s),
             end: block.start + span.end.min(e),
             // Un signe ne porte jamais l'emphase qu'il commande — et le `# ` d'un
@@ -495,6 +498,7 @@ fn layout_formula(
                 tab: NO_TAB,
                 eclaire: false,
                 formule: None,
+                fausse: false,
                 start: block.start,
                 end: block.end,
                 emphasis: Emphasis::NONE,
@@ -538,6 +542,8 @@ pub struct Ink {
     pub link: tiny_skia::Color,
     /// L'encre d'un passage qui brille (PASSAGE-2) : la teinte de sa carte.
     pub eclat: tiny_skia::Color,
+    /// L'encre d'une formule fausse.
+    pub erreur: tiny_skia::Color,
 }
 
 impl Ink {
@@ -549,6 +555,7 @@ impl Ink {
             marker: theme.card_marker,
             link: theme.link,
             eclat: text,
+            erreur: theme.danger,
         }
     }
 }
@@ -564,6 +571,7 @@ pub fn fragment_style(fragment: &Fragment, font: f32, ink: Ink) -> TextStyle {
             // Un passage qui brille prend la teinte de sa carte, comme le `<mark>` de Tauri —
             // lien compris : c'est le passage qu'on désigne, plus le lien.
             SpanRole::Text if fragment.eclaire => ink.eclat,
+            SpanRole::Text if fragment.fausse => ink.erreur,
             SpanRole::Marker => ink.marker,
             // Un lien porte sa propre couleur : c'est ce qui dit qu'il mène ailleurs, et le
             // trait sous lui n'en est que la confirmation.

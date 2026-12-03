@@ -192,8 +192,7 @@ ils réapparaissent en gris.
 Les formules sont rendues par Glucose lui-même, sans navigateur : elles restent nettes à
 n'importe quel zoom. Pour une formule **seule sur sa ligne** : pendant la saisie, ses
 délimiteurs sont **verts** si elle est juste, **rouges** sinon, et un aperçu s'affiche à côté
-de la carte ; fausse, elle reste visible, en rouge, avec sa source. Une formule fausse **dans
-une phrase** montre simplement sa source, `$` compris. Au double-clic, une formule dans une
+de la carte. Fausse, seule ou dans une phrase, elle montre sa source en rouge. Au double-clic, une formule dans une
 phrase se sélectionne d'un bloc. Plus large que son nœud, elle rapetisse pour y
 tenir ; élargir le nœud la regrandit.
 
