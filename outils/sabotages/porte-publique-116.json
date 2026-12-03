@@ -146,7 +146,8 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "agents::publique"
+      "agents",
+      "publique"
     ]
   },
   {
@@ -242,8 +243,8 @@
   {
     "nom": "PUBLIQUE-1 — Portée : « Lire seulement » écrit",
     "fichier": "crates/glucose-desktop/src/agents/outils.rs",
-    "avant": "(portee.ecrire || LECTEURS.contains(&nom))",
-    "apres": "(true || LECTEURS.contains(&nom))",
+    "avant": "(portee.ecrire || lit_seulement(nom))",
+    "apres": "(true || lit_seulement(nom))",
     "cmd": [
       "cargo",
       "test",
@@ -302,8 +303,8 @@
   {
     "nom": "PUBLIQUE-1 — Boucle : une IA du nuage doit encore être autorisée à chaque lancement",
     "fichier": "crates/glucose-desktop/src/app/agents.rs",
-    "avant": "            } else {\n                Some(true)\n            };",
-    "apres": "            } else {\n                self.lancement.agents.accords.get(&client).copied()\n            };",
+    "avant": "            } else {\n                self.accords.get(&d.appel.client).copied()\n            };",
+    "apres": "            } else {\n                Some(true)\n            };",
     "cmd": [
       "cargo",
       "test",
@@ -311,7 +312,8 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "publique_1"
+      "agents",
+      "publique"
     ]
   },
   {
@@ -326,7 +328,8 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "publique_1"
+      "agents",
+      "publique"
     ]
   },
   {
@@ -362,7 +365,7 @@
   {
     "nom": "PUBLIQUE-1 — Témoin : une IA du nuage travaille en silence",
     "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-    "avant": "        if reprise {",
+    "avant": "        if !(reprise || ailleurs) {",
     "apres": "        if false {",
     "cmd": [
       "cargo",
@@ -371,7 +374,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "publique_1"
+      "publique"
     ]
   },
   {
@@ -407,7 +410,7 @@
   {
     "nom": "PUBLIQUE-1 — Collaborer : le bouton n'ouvre rien",
     "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
-    "avant": "            UiAction::ToggleCollab => self.montrer_la_porte_publique(),",
+    "avant": "            UiAction::ToggleCollab => self.montrer_collaborer(),",
     "apres": "            UiAction::ToggleCollab => {}",
     "cmd": [
       "cargo",
