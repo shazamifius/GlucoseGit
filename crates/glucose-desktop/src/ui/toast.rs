@@ -6,6 +6,7 @@
 
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
+use glucose_core::store::Store;
 use std::time::{Duration, Instant};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
@@ -113,6 +114,21 @@ pub(crate) fn pilule(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia
     pb.finish()
 }
 
+/// **Où se pose le bas du toast** : à sa place, près du bord — ou au-dessus des barres d'une
+/// sélection, qu'il recouvrait (🐞 36). Ce qui ne fait que passer ne déplace pas ce qui reste
+/// ([`super::bas`]).
+pub(crate) fn bas_du_toast(
+    store: &Store,
+    typo: &Typography,
+    (visible, scale): ((f32, f32), f32),
+) -> f32 {
+    let s = crate::theme::clamp_ui_scale(scale);
+    match super::couleurs::sommet_des_barres(store, typo, (visible, scale)) {
+        Some(sommet) => sommet - super::bas::AU_DESSUS * s,
+        None => visible.1 - 28.0 * s,
+    }
+}
+
 /// **Le toast, placé** : sa pilule, et chaque ligne avec le haut de son texte.
 ///
 /// Une ligne tant qu'elle tient — au bureau, rien ne change. Plus large que l'écran moins ses
@@ -122,7 +138,7 @@ pub(crate) fn pilule(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia
 pub(crate) fn placer_le_toast(
     message: &str,
     typo: &Typography,
-    (w, h): (f32, f32),
+    (w, bas): (f32, f32),
     scale: f32,
 ) -> (crate::ui::question::Rangee, Vec<(String, f32)>) {
     let s = crate::theme::clamp_ui_scale(scale);
@@ -142,7 +158,7 @@ pub(crate) fn placer_le_toast(
         large + 2.0 * pad_x,
         une_ligne + (lignes.len().max(1) - 1) as f32 * pas,
     );
-    let (toast_x, toast_y) = ((w - toast_w) / 2.0, h - 28.0 * s - toast_h);
+    let (toast_x, toast_y) = ((w - toast_w) / 2.0, bas - toast_h);
     let haut = toast_y + (une_ligne - corps) / 2.0;
     let lignes = lignes
         .into_iter()
@@ -158,7 +174,7 @@ pub fn render_toast(
     typo: &Typography,
     theme: &Theme,
     w: f32,
-    h: f32,
+    bas: f32,
     scale: f32,
 ) {
     let alpha = toast.alpha();
@@ -167,7 +183,7 @@ pub fn render_toast(
     }
     let s = crate::theme::clamp_ui_scale(scale);
     let ((toast_x, toast_y, toast_w, toast_h), lignes) =
-        placer_le_toast(&toast.message, typo, (w, h), scale);
+        placer_le_toast(&toast.message, typo, (w, bas), scale);
 
     if let Some(path) = pilule(toast_x, toast_y, toast_w, toast_h, 18.0 * s) {
         let mut bg_paint = Paint::default();
@@ -226,7 +242,7 @@ mod tests {
     fn test_le_toast_se_coupe_plutot_que_de_sortir_de_l_ecran() {
         let typo = Typography::new();
         let message = crate::plateforme::partage::RIEN;
-        let (pilule, lignes) = placer_le_toast(message, &typo, (1440.0, 900.0), 1.0);
+        let (pilule, lignes) = placer_le_toast(message, &typo, (1440.0, 900.0 - 28.0), 1.0);
         assert_eq!(lignes.len(), 1, "au bureau, une ligne");
         assert_eq!(
             (pilule.1, pilule.3),

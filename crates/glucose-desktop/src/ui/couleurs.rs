@@ -92,6 +92,17 @@ fn haut_de_ce_qui_porte(
     Some(porteuse.1)
 }
 
+/// **Le haut des barres d'une sélection**, la plus haute des trois ; `None` sans sélection.
+pub fn sommet_des_barres(
+    store: &Store,
+    typography: &Typography,
+    (screen, scale): ((f32, f32), f32),
+) -> Option<f32> {
+    layout_barre_de_couleur(store, typography, screen, scale)
+        .map(|b| b.rect.1)
+        .or_else(|| haut_de_ce_qui_porte(store, typography, (screen, scale)))
+}
+
 /// La barre pour la sélection courante, ou `None` si rien de colorable n'est choisi (un texte, un
 /// post-it, une membrane, un dossier). Elle se pose
 /// au-dessus de la barre des flèches s'il y en a une, sinon au-dessus de la barre d'action.

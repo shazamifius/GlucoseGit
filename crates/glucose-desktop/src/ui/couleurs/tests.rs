@@ -137,3 +137,22 @@ fn test_couleur_1_elle_se_pose_au_dessus_des_autres_barres() {
         "au-dessus de la barre des flèches"
     );
 }
+
+/// **Le toast ne recouvre aucune barre** (🐞 36) : sans sélection, à sa place près du bord ; une
+/// photo choisie, au-dessus de la barre d'action ; un texte, au-dessus de la barre de couleur.
+#[test]
+fn test_toast_36_il_se_pose_au_dessus_des_barres() {
+    let typo = Typography::new();
+    let mut store = tableau();
+    let bas = |s: &Store| crate::ui::toast::bas_du_toast(s, &typo, (ECRAN, 1.0));
+    assert_eq!(bas(&store), ECRAN.1 - 28.0, "rien de choisi");
+    store.set_selected_image_ids(vec!["i".into()]);
+    let origine = glucose_core::groupe::Origine::Commune;
+    let action = crate::ui::action_bar::layout_action_bar(&store, &typo, (ECRAN, 1.0), origine);
+    assert!(bas(&store) < action.expect("barre").rect.1, "la photo");
+    choisir(&mut store, &["t"]);
+    assert!(
+        bas(&store) < barre(&store).expect("barre").rect.1,
+        "le texte"
+    );
+}

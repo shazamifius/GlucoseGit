@@ -1,0 +1,8 @@
+[
+ {"nom": "TOAST-36 — le toast ignore les barres", "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "Some(sommet) => sommet - super::bas::AU_DESSUS * s,", "apres": "Some(_) => visible.1 - 28.0 * s,",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "toast_36"]},
+ {"nom": "TOAST-36 — la barre de couleur oubliée", "fichier": "crates/glucose-desktop/src/ui/couleurs.rs",
+  "avant": "    layout_barre_de_couleur(store, typography, screen, scale)\n        .map(|b| b.rect.1)\n        .or_else(", "apres": "    None::<f32>\n        .or_else(",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "toast_36"]}
+]
