@@ -90,24 +90,9 @@
   {
     "nom": "PORTES-1 — la porte humain perd « Rejoindre… »",
     "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
-    "avant": "                (\"Rejoindre…\".into(), REJOINDRE),\n",
-    "apres": "",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "portes",
-      "test_the_collab",
-      "rejoindre_1"
-    ]
+    "avant": "vec![(bouton.into(), PARTAGER), (\"Rejoindre…\".into(), REJOINDRE)],",
+    "apres": "vec![(bouton.into(), PARTAGER)],",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "rejoindre_1"]
   },
   {
     "nom": "PORTES-1 — Sécurité ne mène plus à l'accord des programmes",

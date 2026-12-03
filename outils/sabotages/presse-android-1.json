@@ -100,25 +100,12 @@
   ]
  },
  {
-  "nom": "PRESSE-ANDROID — un illisible ne se compte pas",
-  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
-  "avant": "            None => collage.illisibles += 1,\n",
-  "apres": "            None => {}\n",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "presse_android"
-  ]
- },
+    "nom": "PRESSE-ANDROID — un illisible ne se compte pas",
+    "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+    "avant": "None => self.illisibles += 1,",
+    "apres": "None => {}",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "presse_android"]
+  },
  {
   "nom": "PRESSE-ANDROID — un texte seul ne revient pas",
   "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",

@@ -30,20 +30,12 @@
   ]
  },
  {
-  "nom": "TABLE-3 — en deçà des minimales, on déborde comme la CSS",
-  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
-  "avant": "minimales.iter().map(|m| m * place / somme_min).collect()",
-  "apres": "minimales.to_vec()",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "table_"
-  ]
- },
+    "nom": "TABLE-5 — en deçà des minimales, chacun garde la sienne et on déborde",
+    "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+    "avant": "minimales.iter().map(|m| m.min(part)).collect()",
+    "apres": "minimales.to_vec()",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "table_"]
+  },
  {
   "nom": "TABLE-3 — le mot le plus large n'est plus mesuré (la minimale vaut la naturelle)",
   "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",

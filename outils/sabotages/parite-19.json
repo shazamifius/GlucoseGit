@@ -40,21 +40,9 @@
   {
     "nom": "PARITE-19 — une ligne pour un outil qui n'existe pas",
     "fichier": "crates/glucose-desktop/src/agents/outils/parite.rs",
-    "avant": "    (\"glucose_grouper\", Main::Par(&[\"grouper\"], \"\")),\n",
-    "apres": "    (\"glucose_grouper\", Main::Par(&[\"grouper\"], \"\")),\n    (\"glucose_fantome\", Main::Par(&[\"grouper\"], \"\")),\n",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "parite_19_chaque"
-    ]
+    "avant": "    (\"glucose_grouper\", Main(&[\"grouper\"], \"\")),\n",
+    "apres": "    (\"glucose_grouper\", Main(&[\"grouper\"], \"\")),\n    (\"glucose_fantome\", Main(&[\"grouper\"], \"\")),\n",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "parite_19"]
   },
   {
     "nom": "PARITE-19 — une commande renommée",
