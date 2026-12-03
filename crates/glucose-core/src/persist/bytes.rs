@@ -464,6 +464,28 @@ mod tests {
         assert!(err.to_string().contains("inattendus"), "message: {err}");
     }
 
+    /// Une longueur annoncée démesurée (un pair malveillant, un bit qui saute) est refusée sans
+    /// allouer ce qu'elle annonce ni boucler sur elle : le lecteur s'arrête à la première lecture
+    /// qui manque d'octets.
+    #[test]
+    fn test_une_longueur_demesuree_est_refusee_sans_allouer() {
+        for annoncee in [u64::MAX, 1 << 60, 1 << 40, u64::from(u32::MAX) + 1] {
+            let mut w = Writer::new();
+            w.uvarint(annoncee);
+            let bytes = w.into_bytes();
+            assert!(Reader::new(&bytes).blob().is_err(), "blob de {annoncee}");
+            assert!(Reader::new(&bytes).text().is_err(), "texte de {annoncee}");
+            assert!(
+                Reader::new(&bytes).seq(|r| r.text()).is_err(),
+                "suite de {annoncee} textes"
+            );
+            assert!(
+                Reader::new(&bytes).seq(|r| r.u8()).is_err(),
+                "suite de {annoncee} octets"
+            );
+        }
+    }
+
     #[test]
     fn test_seq_and_opt_round_trip() {
         let mut w = Writer::new();
