@@ -246,6 +246,11 @@ fn opacite_1_l_opacite_et_la_teinte_d_un_dossier_ne_se_touchent_pas() {
         [None, None],
         "« Par défaut » se lit"
     );
+    assert_eq!(
+        store.couleur_du_noeud("d"),
+        None,
+        "un dossier de naissance n'a rien à donner à la pipette (ROUE-1)"
+    );
     assert_eq!(store.opacifier_la_selection(OPACITE_DE_NAISSANCE), 1);
     assert_eq!(couleur_du_dossier(&store), COULEUR_DE_NAISSANCE);
     assert_eq!(

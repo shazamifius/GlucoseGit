@@ -124,6 +124,13 @@ fn test_itineraire_2_au_repos_le_reveil_paie_le_reste() {
         "chaque flèche refaite une fois"
     );
     assert_eq!(app.attente_des_itineraires(), None);
+    app.elan.placer_pan(400.0, 120.0);
+    assert!(app.elan.bouge(), "la vue bouge");
+    assert_eq!(
+        app.attente_des_itineraires(),
+        None,
+        "rien de dû : la vue qui bouge ne réclame pas d'image au réveil"
+    );
 }
 
 /// **Sans tranche, tout se cherche dans l'image** — les épreuves et les bancs restent

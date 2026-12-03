@@ -42,32 +42,11 @@
     ]
   },
   {
-    "nom": "TEINTES-1 le lancement ne pose pas la tranche",
-    "fichier": "crates/glucose-desktop/src/demarrage.rs",
-    "avant": "    app.renderer.hue_cache.accorder_la_tranche(Some(\n        crate::cadence::BUDGET_TOTAL.saturating_sub(crate::cadence::MARGE),\n    ));\n",
-    "apres": "",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "test_teintes_1"
-    ]
-  },
-  {
-    "nom": "TEINTES-1 le reveil ne finit pas la cascade",
+    "nom": "ITINERAIRE-2 le réveil réclame une image sans rien devoir",
     "fichier": "crates/glucose-desktop/src/app/reveil.rs",
-    "avant": "            && !self.renderer.hue_cache.en_retard()\n",
+    "avant": "        if !self.renderer.itineraires.en_retard() {\n            return None;\n        }\n",
     "apres": "",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "test_teintes_1"
-    ]
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "itineraire_2"]
   },
   {
     "nom": "CHARGE-1 Glucose ramene a un seul coeur",

@@ -50,18 +50,9 @@
   {
     "nom": "Une flèche due se montre droite",
     "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
-    "avant": "                .map(|e| e.etapes.clone())\n                .unwrap_or_default();\n",
-    "apres": "                .map(|_| Vec::new())\n                .unwrap_or_default();\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "itineraire_2",
-      "fleche_5"
-    ]
+    "avant": ".map_or_else(|| cle.coudes.to_vec(), |e| e.etapes.clone());",
+    "apres": ".map_or_else(|| cle.coudes.to_vec(), |_| cle.coudes.to_vec());",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "itineraire_2"]
   },
   {
     "nom": "Périmer ne périme rien",

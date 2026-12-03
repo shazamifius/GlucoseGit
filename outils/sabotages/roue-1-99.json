@@ -347,16 +347,8 @@
   {
     "nom": "ROUE-1 un dossier de naissance donne sa couleur",
     "fichier": "crates/glucose-core/src/store/selection.rs",
-    "avant": "        (f.color != crate::types::COULEUR_DE_NAISSANCE).then_some(f.color.as_str())",
-    "apres": "        Some(f.color.as_str())",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "roue_1"
-    ]
+    "avant": "        (f.teinte() != crate::types::COULEUR_DE_NAISSANCE).then_some(f.teinte())",
+    "apres": "        Some(f.teinte())",
+    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "opacite_1"]
   }
 ]
