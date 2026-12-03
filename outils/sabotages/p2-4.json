@@ -163,17 +163,9 @@
   {
     "nom": "l arene perd la lecture d une case",
     "fichier": "crates/glucose-core/src/arena/bridge/import.rs",
-    "avant": "        if duree_ms.is_some() || plan.is_some() || !textes.is_empty() {",
-    "apres": "        if false && (duree_ms.is_some() || plan.is_some() || !textes.is_empty()) {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "arena"
-    ]
+    "avant": "        self.doc.case.set(id, case);",
+    "apres": "        let _ = case;",
+    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "arena"]
   },
   {
     "nom": "l arene ne verifie plus ses tables",
@@ -224,18 +216,9 @@
   {
     "nom": "le panneau ne relit pas ce qu il a ecrit",
     "fichier": "crates/glucose-desktop/src/interactions/champ.rs",
-    "avant": "        self.dock_manager.storyboard.suivre(&self.store, choisie);",
-    "apres": "        let _ = choisie;",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "ecrire",
-      "champ"
-    ]
+    "avant": "            .storyboard\n            .suivre(&self.store, &self.ui.storyboard);",
+    "apres": "            .storyboard\n            .suivre_la_grille(None);",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "ecrire", "champ"]
   },
   {
     "nom": "un glisser pousse les durees a chaque pas",
