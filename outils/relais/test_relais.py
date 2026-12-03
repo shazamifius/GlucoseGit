@@ -368,6 +368,12 @@ class Veilleur(unittest.TestCase):
         self.assertEqual(session.get("passation_pourquoi"), "vide")
 
 
+    def test_la_reserve_renvoie_au_plan_sans_nommer_de_chantier(self):
+        """03/12 : la réserve nommait la liste fermée, qu'il a gelée ensuite (`text-ty0k-3123`)."""
+        self.assertIn("relais-plan", r.RESERVE)
+        for gelable in ("relais-liste-fermee", "bouton", "singe", "dessin"):
+            self.assertNotIn(gelable, r.RESERVE)
+
     # ── Une seule session (sa parole du 23/11) ──
 
     def bail(self, il_y_a=0):

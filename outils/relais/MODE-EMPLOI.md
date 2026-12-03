@@ -44,8 +44,8 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
 5. **La relance** : le crochet « Stop » (`relais.py fin-de-tour`) relance une fois ; la suivante est
    tapée par le veilleur — Claude Code coupe au 8ᵉ blocage de suite (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`).
    **Jamais « à vide »** (sa parole du 03/12) : trois arrêts en deux minutes, la session reçoit la
-   **réserve** (`loi.RESERVE` : ses 🐞, la liste fermée, sa carte à refaire, la revue du code ; pas le
-   singe), une fois par conversation ; elle s'arrête encore, sa conversation est enlisée : passation
+   **réserve** (`loi.RESERVE` : le plan d'abord, ce qu'il gèle le reste ; ses 🐞, sa carte à refaire, la
+   revue du code), une fois par conversation ; elle s'arrête encore, sa conversation est enlisée : passation
    (motif « vide »), puis une neuve. Seize sessions, du 24/11 au 02/12, avaient dormi sur « j'attends
    sa réponse ».
    **Jamais réveillée endormie** (sa note du 25/11) : une session dont l'écran n'a pas bougé depuis

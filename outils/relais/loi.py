@@ -350,23 +350,21 @@ def dire_session(session, memoire, maintenant, refus=None):
     return dit + (f" — arrêtée : {session['laissee']}" if session.get("laissee") else "")
 
 
-# Ce qui ne manque jamais (sa parole du 03/12) : ses bogues, les fonctions déjà énoncées, sa carte à
-# refaire. Le singe n'en est plus (sa note du 02/12, 17 h 10, redite le 03/12 : « il y a tellement de
-# choses à faire avant »).
+# Ce qui ne manque jamais (sa parole du 03/12) : ses bogues, sa carte à refaire, le code à revoir.
+# **L'ordre et les gels vivent dans `relais-plan`, pas ici** : le 03/12, cette réserve nommait encore
+# la liste fermée et un singe, une heure et demie avant qu'il les gèle (`text-ty0k-3123`), et la session
+# d'après suivait la réserve contre sa parole.
 RESERVE = (
     "[Relais] Trois arrêts en deux minutes : tu crois n'avoir rien à faire. C'est faux, et attendre sa "
     "réponse n'est jamais une raison de t'arrêter (sa parole du 03/12 : plus jamais « arrêtée à vide »). "
-    "Écris ta question dans son Glucose si ce n'est fait, puis prends la première tâche qui ne l'attend "
-    "pas, dans cet ordre :\n"
+    "Écris ta question dans son Glucose si ce n'est fait, puis relis son plan (relais-plan) et prends la "
+    "première tâche qui ne l'attend pas ; ce que le plan dit gelé le reste. Il y a toujours :\n"
     "1. ses 🐞 « Tes problèmes » (membrane-299), par numéro — dans une bulle qui l'attend, la part qui ne "
     "l'attend pas : la cause à trouver, l'épreuve à écrire, l'essai au pilote ;\n"
-    "2. les fonctions déjà énoncées (relais-liste-fermee), un bouton à la fois — une question de "
-    "conception posée, tu prends le bouton suivant ;\n"
-    "3. sa carte : la restructurer pour qu'elle se lise vite, retirer les nœuds marqués FINI, ranger, "
-    "fusionner, ôter le périmé (ses mots à lui restent), en le notant comme le ménage du 02/12 "
-    "(relais-menage-0212) ;\n"
-    "4. la revue du code (revue-code).\n"
-    "Le singe ne reprend pas : il y a tant à faire avant (sa parole du 03/12).")
+    "2. sa carte : la restructurer pour qu'elle se lise vite, retirer les nœuds marqués FINI, ranger, "
+    "fusionner, ôter le périmé (ses mots à lui restent), en le notant en une ligne dans "
+    "relais-menage-0212 ;\n"
+    "3. la revue du code (revue-code) et les épreuves les plus dures.")
 
 
 def raison_continuer(consigne_texte, texte=None):
