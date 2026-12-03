@@ -249,8 +249,8 @@
  {
   "nom": "VIDEO-2 — la lecture auto ne se lance pas à l'écran",
   "fichier": "crates/glucose-desktop/src/renderer/magasin/videos.rs",
-  "avant": "        if img.is_video && img.video.lecture_auto {",
-  "apres": "        if false && img.video.lecture_auto {",
+  "avant": "src.filter(|_| img.is_video && img.video.lecture_auto)",
+  "apres": "src.filter(|_| false && img.video.lecture_auto)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -289,8 +289,8 @@
  {
   "nom": "VIDEO-2 — la lecture auto part avant sa première image",
   "fichier": "crates/glucose-desktop/src/renderer/magasin/videos.rs",
-  "avant": "        let numero = self.reclamer_par_numero(src, img.width)?;\n        if img.is_video && img.video.lecture_auto {\n            self.jouer_seule(src);\n        }\n",
-  "apres": "        let numero = self.reclamer_par_numero(src, img.width);\n        if img.is_video && img.video.lecture_auto {\n            self.jouer_seule(src);\n        }\n        let numero = numero?;\n",
+  "avant": "        let numero = self.reclamer_par_numero(cle, img.width)?;\n        let src = img.src.as_deref().filter(|&s| s == cle);\n        if let Some(src) = src.filter(|_| img.is_video && img.video.lecture_auto) {\n            self.jouer_seule(src);\n        }\n        Some(numero)\n",
+  "apres": "        let numero = self.reclamer_par_numero(cle, img.width);\n        let src = img.src.as_deref().filter(|&s| s == cle);\n        if let Some(src) = src.filter(|_| img.is_video && img.video.lecture_auto) {\n            self.jouer_seule(src);\n        }\n        numero\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

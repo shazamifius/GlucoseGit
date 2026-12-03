@@ -291,8 +291,8 @@ fn question_des_videos(poses: &[Pose]) -> Question {
             "Une vidéo".to_string(),
             format!(
                 "Dans le document, elle voyage avec lui ({} de plus). À côté, il reste léger, \
-                 mais elle ne se joue plus si son fichier bouge, et tes autres appareils n'en \
-                 voient que la première image.",
+                 mais elle ne se joue plus si son fichier bouge, et un autre appareil n'en voit \
+                 que la première image tant qu'il ne la demande pas.",
                 taille_lisible(octets)
             ),
         ),
@@ -300,8 +300,8 @@ fn question_des_videos(poses: &[Pose]) -> Question {
             format!("{n} vidéos"),
             format!(
                 "Dans le document, elles voyagent avec lui ({} de plus). À côté, il reste \
-                 léger, mais chacune ne se joue plus si son fichier bouge, et tes autres \
-                 appareils n'en voient que la première image.",
+                 léger, mais chacune ne se joue plus si son fichier bouge, et un autre appareil \
+                 n'en voit que la première image tant qu'il ne la demande pas.",
                 taille_lisible(octets)
             ),
         ),
