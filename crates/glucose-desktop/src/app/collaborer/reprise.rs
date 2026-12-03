@@ -112,6 +112,36 @@ impl GlucoseApp {
         scribe.then(|| document.display().to_string())
     }
 
+    /// **La salle du document ouvert, qu'on l'écrive ou non** (un document, une salle, bulle 4).
+    /// Sans l'écrire, rien ne dit ce que le fichier contient de la salle : la borne est zéro.
+    pub(super) fn salle_du_document(&self) -> Option<Souvenir> {
+        let document = self.disque.objets.document()?.display().to_string();
+        let mut s = lire(&self.disque.canevas, &document)?;
+        if self.document_du_canevas().is_none() {
+            s.retenu = 0;
+        }
+        Some(s)
+    }
+
+    /// **Une salle neuve ouverte sur un document qu'on n'écrit pas** (fichier en lecture seule) :
+    /// son code se retient tout de suite, dehors, à zéro — sinon chaque « Partager » en ouvrirait
+    /// une de plus. Rien d'autre ne s'y retient ensuite (fiche 144 § 2).
+    pub(super) fn retenir_une_salle_sans_ecrire(&self) {
+        if self.document_du_canevas().is_some() {
+            return;
+        }
+        let (Some(document), Some(code)) = (self.disque.objets.document(), self.code_du_partage())
+        else {
+            return;
+        };
+        let s = Souvenir {
+            code,
+            retenu: 0,
+            dedans: false,
+        };
+        self.retenir_le_canevas(Some((document.display().to_string(), s)));
+    }
+
     /// Le code du partage en cours : celui qui écrit, s'il l'a.
     fn code_du_partage(&self) -> Option<String> {
         let cp = self.lancement.agents.partage.as_ref()?;

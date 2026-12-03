@@ -452,6 +452,41 @@ fn partage_survit_la_base_recue_ne_coupe_pas_le_partage_qu_on_rejoint() {
     assert_eq!(app.store.partage.as_ref().map(|p| p.confirme), Some(1));
 }
 
+/// **Un document, une salle, même sans pouvoir l'écrire** (bulle 4) : sur un fichier en lecture
+/// seule, la salle ouverte se retient — « Partager » ensuite y revient, au lieu d'en ouvrir une
+/// à chaque fois.
+#[test]
+fn revenir_en_lecture_seule_partager_ne_double_pas_la_salle() {
+    let d = dossier("canevas-lecture-seule");
+    let chemin = d.join("lu.glucose");
+    let mut app = lancer(&d);
+    noter(&mut app, "c1", "à lire");
+    app.save_to(chemin.clone());
+    image_suivante(&mut app);
+    assert!(fermer(&mut app));
+    drop(app);
+    let droits = std::fs::metadata(&chemin).unwrap().permissions();
+    let mut lecture_seule = droits.clone();
+    lecture_seule.set_readonly(true);
+    std::fs::set_permissions(&chemin, lecture_seule).unwrap();
+
+    let mut app = lancer(&d);
+    app.retrouver_le_travail(Some(chemin.clone()));
+    assert!(app.disque.ecriture.is_none(), "la prémisse : sans l'écrire");
+    app.partager_ce_canevas();
+    let code = code_en_cours(&app).expect("partagé");
+    app.repondre_a_collaborer(QUITTER);
+    assert!(app.seul().1[0].0.starts_with("Revenir"), "le bouton le dit");
+    app.partager_ce_canevas();
+    assert_eq!(code_en_cours(&app), Some(code), "la même salle");
+    std::fs::set_permissions(&chemin, droits).unwrap();
+}
+
+/// Le code qui écrit du partage en cours.
+fn code_en_cours(app: &GlucoseApp) -> Option<String> {
+    app.lancement.agents.partage.as_ref()?.code.texte_ecrire()
+}
+
 /// **Seul le scribe reprend le partage** (fiche 144 § 2) : une fenêtre ouvre le document sans
 /// pouvoir l'écrire — le verrou pris entre sa vérification et son ouverture (deux lancements à la
 /// même seconde, 14 h 02), ou le fichier en lecture seule, ce qu'on fait ici. Elle ne rejoint pas

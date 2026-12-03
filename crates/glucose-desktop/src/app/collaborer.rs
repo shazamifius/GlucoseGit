@@ -270,6 +270,7 @@ impl GlucoseApp {
         ));
         self.ui.porte_ouverte = true;
         self.retenir_le_canevas_en_cours();
+        self.retenir_une_salle_sans_ecrire();
         let note = code.texte_ecrire().map(|t| self.copier_un_code(t));
         self.montrer_collaborer_avec(note);
     }

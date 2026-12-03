@@ -57,9 +57,7 @@ impl GlucoseApp {
     /// **y revenir** (fiche 148 § 3, le 1) : le bouton dit ce qu'il fera, sous les mêmes codes —,
     /// ou rejoindre. Rend ce qu'en dit la fenêtre, et ses deux boutons.
     pub(super) fn seul(&self) -> (String, Vec<Choix>) {
-        let dehors = (self.document_du_canevas())
-            .and_then(|d| reprise::lire(&self.disque.canevas, &d))
-            .is_some();
+        let dehors = self.salle_du_document().is_some();
         let (bouton, partager) = if dehors {
             (
                 "Revenir dans sa salle",
@@ -85,8 +83,8 @@ impl GlucoseApp {
     /// **« Partager » un document qui a sa salle** (fiche 146 § 4, le 1) : il y revient, sous les
     /// mêmes codes, au lieu d'en ouvrir une seconde. Rend `false` s'il n'en a pas.
     pub(super) fn revenir_dans_sa_salle(&mut self) -> bool {
-        let souvenir = (self.document_du_canevas())
-            .and_then(|d| reprise::lire(&self.disque.canevas, &d))
+        let souvenir = self
+            .salle_du_document()
             .and_then(|s| Some((Code::lire_le_texte(&s.code)?, s.retenu)));
         let Some((code, retenu)) = souvenir else {
             return false;

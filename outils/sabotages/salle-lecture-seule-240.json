@@ -1,0 +1,4 @@
+[
+ {"nom":"la salle ouverte sans ecrire ne se retient pas","fichier":"crates/glucose-desktop/src/app/collaborer.rs","avant":"        self.retenir_une_salle_sans_ecrire();\n","apres":"","cmd":["cargo","test","-p","glucose-desktop","lecture_seule_partager"]},
+ {"nom":"le souvenir n'est lu que par le scribe","fichier":"crates/glucose-desktop/src/app/collaborer/reprise.rs","avant":"        let document = self.disque.objets.document()?.display().to_string();\n        let mut s","apres":"        let document = self.document_du_canevas()?;\n        let mut s","cmd":["cargo","test","-p","glucose-desktop","lecture_seule_partager"]}
+]
