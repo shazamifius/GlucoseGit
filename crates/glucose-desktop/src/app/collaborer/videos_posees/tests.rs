@@ -49,7 +49,8 @@ fn video_entiere_la_reprise_part_d_ou_le_demandeur_en_est() {
     assert_eq!((premier.len() as u64, total), (MORCEAU_VIDEO, taille));
     let (reste, _) = tranche(&registre, nom, MORCEAU_VIDEO).expect("reste");
     assert_eq!(reste.len(), 10);
-    assert!(tranche(&registre, nom, taille).is_none());
+    let (rien, total) = tranche(&registre, nom, taille).expect("la taille se dit");
+    assert_eq!((rien.len(), total), (0, taille));
 }
 
 /// Un chemin sur deux lignes ne s'inscrit pas : il ferait passer une autre ligne pour la sienne.

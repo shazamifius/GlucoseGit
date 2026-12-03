@@ -45,8 +45,9 @@ pub fn est_posee(registre: &Path, video: &str) -> bool {
 }
 
 /// **Le morceau suivant d'une vidéo posée ici**, à partir de l'octet `depuis` : ses octets et la
-/// taille du fichier. Rien si elle n'est pas inscrite, si le fichier a disparu, ou si `depuis`
-/// dépasse sa fin.
+/// taille du fichier. À sa fin ou au-delà, un morceau **vide** avec la taille : se taire laissait
+/// le demandeur bloqué pour toujours sur un partiel entier jamais renommé, ou plus long que le
+/// fichier d'ici. Rien si elle n'est pas inscrite ou si le fichier a disparu.
 pub fn tranche(registre: &Path, video: &str, depuis: u64) -> Option<(Vec<u8>, u64)> {
     if !est_posee(registre, video) {
         return None;
@@ -54,7 +55,7 @@ pub fn tranche(registre: &Path, video: &str, depuis: u64) -> Option<(Vec<u8>, u6
     let mut fichier = std::fs::File::open(video).ok()?;
     let total = fichier.metadata().ok()?.len();
     if depuis >= total {
-        return None;
+        return Some((Vec::new(), total));
     }
     fichier.seek(SeekFrom::Start(depuis)).ok()?;
     let mut octets = Vec::new();

@@ -72,7 +72,9 @@ impl Venue {
             self.recu = 0;
             return Ok(Suite::Encore(0));
         }
-        if debut != self.recu || octets.is_empty() || total < debut + octets.len() as u64 {
+        // Un morceau vide ne vaut que pour dire « tu as tout » : le partiel entier prend sa place.
+        let rien = octets.is_empty() && (total == 0 || debut != total);
+        if debut != self.recu || rien || total < debut + octets.len() as u64 {
             return Ok(Suite::Jete);
         }
         if let Some(dossier) = self.partiel.parent() {

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "VIDEO-5 — au bout, l'envoyeur se tait",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/videos_posees.rs",
+  "avant": "        return Some((Vec::new(), total));\n",
+  "apres": "        return None;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_entiere"
+  ]
+ },
+ {
+  "nom": "VIDEO-5 — un morceau vide toujours jeté",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/videos_venues.rs",
+  "avant": "let rien = octets.is_empty() && (total == 0 || debut != total);",
+  "apres": "let rien = octets.is_empty();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_entiere"
+  ]
+ }
+]

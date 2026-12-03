@@ -66,3 +66,35 @@ fn video_entiere_un_partiel_d_un_autre_fichier_se_jette() {
     assert_eq!(v.recu, 0, "repart de zéro");
     assert!(!v.partiel.exists());
 }
+
+/// **D'un bout à l'autre, un partiel qui n'attend plus rien ne bloque pas** : entier mais jamais
+/// renommé (coupure au dernier instant), ou plus long que le fichier de l'autre appareil. Ce que
+/// l'envoyeur répond ([`tranche`](super::super::videos_posees::tranche)) finit la vidéo.
+#[test]
+fn video_entiere_un_partiel_au_bout_ou_trop_long_finit_quand_meme() {
+    use crate::app::collaborer::videos_posees::{retenir, tranche, FICHIER};
+    for (nom, partiel) in [("au-bout", 10), ("trop-long", 50)] {
+        let d = dossier(nom);
+        std::fs::create_dir_all(&d).expect("dossier");
+        let (registre, source) = (d.join(FICHIER), d.join("source.mp4"));
+        let film: Vec<u8> = (1..=10).collect();
+        std::fs::write(&source, &film).expect("source");
+        let cle = source.to_str().expect("utf8");
+        retenir(&registre, cle).expect("inscrite");
+        let mut debut = film.clone();
+        debut.resize(partiel, 0);
+        std::fs::write(d.join("film.mp4.partiel"), debut).expect("partiel");
+        let mut v = Venue::commencer(&d, "film.mp4");
+        let mut suite = Suite::Jete;
+        for _ in 0..3 {
+            let depuis = v.recu;
+            let (octets, total) = tranche(&registre, cle, depuis).expect("une réponse");
+            suite = v.recevoir(depuis, total, &octets).expect("écrit");
+            if suite == Suite::Entiere {
+                break;
+            }
+        }
+        assert_eq!(suite, Suite::Entiere, "{nom}");
+        assert_eq!(std::fs::read(d.join("film.mp4")).expect("entier"), film);
+    }
+}
