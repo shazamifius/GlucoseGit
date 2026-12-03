@@ -24,6 +24,9 @@ SUFFIXES = (".rs", ".wgsl", ".txt", ".py", ".mjs", ".js", ".toml", ".sh", ".kt",
 def textes():
     """Chaque fichier du code, lu une fois : chemin relatif → texte."""
     vus = {}
+    # Le manifeste de la racine : un sabotage y retire un réglage de compilation (SINGE-230).
+    with open(os.path.join(RACINE, "Cargo.toml"), encoding="utf-8") as h:
+        vus["Cargo.toml"] = h.read()
     for racine in SOURCES:
         for dossier, sous, fichiers in os.walk(os.path.join(RACINE, racine)):
             sous[:] = [s for s in sous if s not in ("target", "node_modules", ".git", "sabotages")]
