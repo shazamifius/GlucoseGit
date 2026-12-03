@@ -434,3 +434,59 @@ fn test_expanding_stays_inside_the_text() {
         }
     }
 }
+
+/// **SEL-1 et SEL-2, sans corpus choisi à la main.** Toutes les chaînes de cinq signes (lettre,
+/// espace, retour à la ligne, tiret, accent de deux octets, pouce de quatre octets), et pour
+/// chacune tous les points de départ — y compris au milieu d'un caractère et au-delà de la
+/// fin —, tous les mouvements, toutes les sélections et toutes les granularités : jamais de
+/// panique, et tout offset rendu est dans le texte, sur une frontière de caractère ; la
+/// suppression laisse un texte valide et un curseur posé.
+#[test]
+fn test_les_mouvements_et_les_suppressions_tiennent_sur_toutes_les_chaines_courtes() {
+    const SIGNES: [&str; 6] = ["a", " ", "\n", "-", "é", "👍"];
+    const LONGUEUR: u32 = 5;
+    let bon = |t: &str, o: usize| o <= t.len() && t.is_char_boundary(o);
+    for n in 0..SIGNES.len().pow(LONGUEUR) {
+        let mut texte = String::new();
+        let mut reste = n;
+        for _ in 0..LONGUEUR {
+            texte.push_str(SIGNES[reste % SIGNES.len()]);
+            reste /= SIGNES.len();
+        }
+        for depart in 0..=texte.len() + 1 {
+            for motion in [
+                Motion::Char,
+                Motion::Word,
+                Motion::LineEdge,
+                Motion::DocEdge,
+            ] {
+                for dir in [Direction::Backward, Direction::Forward] {
+                    let o = move_offset(&texte, depart, motion, dir);
+                    assert!(
+                        bon(&texte, o),
+                        "{motion:?} {dir:?} de {depart} dans {texte:?} : {o}"
+                    );
+                    let mut copie = texte.clone();
+                    let sel = delete(&mut copie, Selection::at(depart), motion, dir);
+                    assert!(bon(&copie, sel.head) && bon(&copie, sel.anchor));
+                }
+            }
+            for fin in 0..=texte.len() + 1 {
+                let sel = Selection::spanning(depart, fin);
+                let mut copie = texte.clone();
+                let apres = replace(&mut copie, sel, "x");
+                assert!(
+                    bon(&copie, apres.head),
+                    "replace {depart}..{fin} dans {texte:?}"
+                );
+                for g in [Granularity::Char, Granularity::Word, Granularity::Paragraph] {
+                    let e = expand(&texte, depart, fin, g);
+                    assert!(
+                        bon(&texte, e.anchor) && bon(&texte, e.head),
+                        "{g:?} {depart}..{fin} dans {texte:?} : {e:?}"
+                    );
+                }
+            }
+        }
+    }
+}
