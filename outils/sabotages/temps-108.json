@@ -40,8 +40,8 @@
  {
   "nom": "La main oubliée par le journal",
   "fichier": "crates/glucose-core/src/store/journal.rs",
-  "avant": "            transaction,\n            main: self.main.clone(),\n",
-  "apres": "            transaction,\n            main: Main::Humain,\n",
+  "avant": "            main,\n            repris,\n",
+  "apres": "            main: Main::Humain,\n            repris,\n",
   "cmd": [
    "cargo",
    "test",

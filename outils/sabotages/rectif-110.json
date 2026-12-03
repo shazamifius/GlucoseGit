@@ -350,8 +350,8 @@
  {
   "nom": "RECTIF-1 : chaque rectification au premier geste de la file",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "ecriture.rectifier(Some(premier + r.geste), (&r.sujet, &r.texte), instant);",
-  "apres": "ecriture.rectifier(Some(premier), (&r.sujet, &r.texte), instant);",
+  "avant": "ecriture.rectifier(Some(premier + r.geste), (&r.sujets, &r.texte), instant);",
+  "apres": "ecriture.rectifier(Some(premier), (&r.sujets, &r.texte), instant);",
   "cmd": [
    "cargo",
    "test",
