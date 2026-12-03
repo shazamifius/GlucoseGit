@@ -52,3 +52,17 @@ fn video_entiere_une_coupure_se_reprend_ou_elle_s_est_arretee() {
         [1, 2, 3, 4, 5, 6]
     );
 }
+
+/// **Un partiel plus grand que la vidéo annoncée n'est pas son début** (un autre fichier de même
+/// chemin) : on repart de zéro, et le morceau suivant se redemande depuis 0.
+#[test]
+fn video_entiere_un_partiel_d_un_autre_fichier_se_jette() {
+    let d = dossier("autre");
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("film.mp4.partiel"), [7u8; 50]).unwrap();
+    let mut v = Venue::commencer(&d, "film.mp4");
+    assert_eq!(v.recu, 50);
+    assert_eq!(v.recevoir(50, 10, &[1]).expect("jeté"), Suite::Encore(0));
+    assert_eq!(v.recu, 0, "repart de zéro");
+    assert!(!v.partiel.exists());
+}

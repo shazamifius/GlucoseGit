@@ -48,6 +48,13 @@ impl Venue {
 
     /// **Un morceau arrive**, de l'octet `debut` : il s'ajoute s'il tombe où l'on en est.
     pub fn recevoir(&mut self, debut: u64, total: u64, octets: &[u8]) -> std::io::Result<Suite> {
+        // Le partiel d'un autre fichier (même chemin, autre contenu) : plus grand que la vidéo
+        // annoncée, il ne peut pas en être le début. On repart de zéro plutôt que de recoller.
+        if total > 0 && self.recu > total {
+            let _ = std::fs::remove_file(&self.partiel);
+            self.recu = 0;
+            return Ok(Suite::Encore(0));
+        }
         if debut != self.recu || octets.is_empty() || total < debut + octets.len() as u64 {
             return Ok(Suite::Jete);
         }
