@@ -22,6 +22,7 @@ fn test_la_mise_en_page_tient_sur_toutes_les_chaines_courtes() {
         ..text_box(80.0)
     };
     let mut fragments = 0usize;
+    let mut formules = 0usize;
     for n in 0..SIGNES.len().pow(LONGUEUR) {
         let mut source = String::new();
         let mut reste = n;
@@ -61,6 +62,9 @@ fn test_la_mise_en_page_tient_sur_toutes_les_chaines_courtes() {
                         f.end
                     );
                     fragments += 1;
+                    if f.formule.is_some() {
+                        formules += 1;
+                    }
                     let x = offset_to_x(&typo, &layout, line, &source, f.end, corps);
                     assert!(x.is_finite(), "x infini dans {source:?} ({mode:?})");
                     assert!(
@@ -73,5 +77,6 @@ fn test_la_mise_en_page_tient_sur_toutes_les_chaines_courtes() {
         }
     }
     // La garde : l'épreuve a vraiment posé du texte, elle n'a pas tourné à vide.
+    assert!(formules > 1000, "seulement {formules} formules en ligne");
     assert!(fragments > 100_000, "seulement {fragments} fragments");
 }
