@@ -106,7 +106,7 @@
  {
   "nom": "195 AFFICHE-1 — aucune affiche à la pose",
   "fichier": "crates/glucose-desktop/src/interactions/video.rs",
-  "avant": "        if a_cote {\n            img.affiche = Some(self.promettre_l_affiche(&img.id, &src));\n        }\n",
+  "avant": "            img.affiche = Some(self.promettre_l_affiche(&img.id, &src));\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -166,8 +166,8 @@
  {
   "nom": "195 AFFICHE-1 — sans son fichier, elle entre au document",
   "fichier": "crates/glucose-desktop/src/interactions/video.rs",
-  "avant": "ailleurs.is_none_or(|src| Path::new(src).is_file())",
-  "apres": "ailleurs.is_none_or(|_| true)",
+  "avant": "src.is_none_or(|src| Path::new(src).is_file())",
+  "apres": "src.is_none_or(|_| true)",
   "cmd": [
    "bash",
    "outils/borne.sh",
