@@ -1,0 +1,62 @@
+use super::*;
+
+fn dossier(nom: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!(
+        "glucose-videos-posees-{nom}-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("dossier");
+    d
+}
+
+/// **Seule une vidéo inscrite se sert** : un chemin que le document nommerait (`~/.ssh/…`) ne
+/// sort jamais, même si le fichier existe.
+#[test]
+fn video_entiere_seule_une_video_posee_ici_se_sert() {
+    let d = dossier("sert");
+    let registre = d.join(FICHIER);
+    let film = d.join("film.mp4");
+    let secret = d.join("secret.txt");
+    std::fs::write(&film, [7u8; 100]).expect("film");
+    std::fs::write(&secret, b"cle privee").expect("secret");
+    retenir(&registre, film.to_str().expect("utf8")).expect("inscrit");
+    let (octets, total) = tranche(&registre, film.to_str().expect("utf8"), 0).expect("servie");
+    assert_eq!((octets.len(), total), (100, 100));
+    assert!(tranche(&registre, secret.to_str().expect("utf8"), 0).is_none());
+    assert!(tranche(&registre, "/etc/passwd", 0).is_none());
+}
+
+/// Le morceau suivant part d'où le demandeur en est ; au bout, il n'y a plus rien.
+#[test]
+fn video_entiere_la_reprise_part_d_ou_le_demandeur_en_est() {
+    let d = dossier("reprise");
+    let registre = d.join(FICHIER);
+    let film = d.join("long.mp4");
+    let taille = MORCEAU_VIDEO + 10;
+    std::fs::write(&film, vec![1u8; taille as usize]).expect("film");
+    let nom = film.to_str().expect("utf8");
+    retenir(&registre, nom).expect("inscrit");
+    retenir(&registre, nom).expect("deux fois : une seule ligne");
+    assert_eq!(
+        std::fs::read_to_string(&registre)
+            .expect("lu")
+            .lines()
+            .count(),
+        1
+    );
+    let (premier, total) = tranche(&registre, nom, 0).expect("premier");
+    assert_eq!((premier.len() as u64, total), (MORCEAU_VIDEO, taille));
+    let (reste, _) = tranche(&registre, nom, MORCEAU_VIDEO).expect("reste");
+    assert_eq!(reste.len(), 10);
+    assert!(tranche(&registre, nom, taille).is_none());
+}
+
+/// Un chemin sur deux lignes ne s'inscrit pas : il ferait passer une autre ligne pour la sienne.
+#[test]
+fn video_entiere_un_chemin_sur_deux_lignes_ne_s_inscrit_pas() {
+    let d = dossier("lignes");
+    let registre = d.join(FICHIER);
+    retenir(&registre, "/a/b.mp4\n/home/x/.ssh/id_rsa").expect("sans erreur");
+    assert!(!est_posee(&registre, "/home/x/.ssh/id_rsa"));
+}

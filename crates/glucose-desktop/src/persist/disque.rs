@@ -85,6 +85,9 @@ pub struct Disque {
     /// **Ce que chaque dossier miroir a vu** (DISQUE-2, fiche 164 § 9) : un fichier par miroir. Le
     /// vrai lancement seul y met le dossier de l'utilisateur.
     pub miroirs: PathBuf,
+    /// **Les vidéos que cet appareil a posées à côté** (fiche 239) : seules celles-là se servent à un
+    /// autre appareil. Le vrai lancement seul y met le dossier de l'utilisateur.
+    pub videos_posees: PathBuf,
     /// Ce que les autres fichiers disent de leurs domaines, lu sans y écrire (fiche 88).
     pub recenseur: crate::recensement::Recenseur,
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
@@ -119,6 +122,8 @@ impl Disque {
             canevas: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::app::collaborer::reprise::FICHIER),
             miroirs: crate::app::accueil::dossier_hors_lancement().join("miroirs"),
+            videos_posees: crate::app::accueil::dossier_hors_lancement()
+                .join(crate::app::collaborer::videos_posees::FICHIER),
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
         }

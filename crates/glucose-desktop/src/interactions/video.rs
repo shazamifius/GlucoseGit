@@ -167,6 +167,12 @@ impl GlucoseApp {
         }
         if a_cote {
             img.affiche = Some(self.promettre_l_affiche(&img.id, &src));
+            // La main d'ici l'a posée : elle seule se servira entière à un autre appareil (fiche 239).
+            if let Err(e) =
+                crate::app::collaborer::videos_posees::retenir(&self.disque.videos_posees, &src)
+            {
+                crate::dire_erreur!("[Glucose] le registre des vidéos posées ne s'écrit pas : {e}");
+            }
         }
         img.src = Some(src);
         (img.original_width, img.original_height) = FORME_D_ATTENTE;
@@ -363,6 +369,12 @@ mod tests {
             let png = app.disque.objets.lire_en_attendant(cle).expect("tenue");
             let image = image::load_from_memory(&png).expect("un PNG").to_rgba8();
             assert_eq!(image.dimensions(), (64, 48), "sa première image");
+            // Posée par la main d'ici : inscrite au registre, donc servable entière (fiche 239).
+            let chemin = v.src.as_deref().expect("son chemin");
+            assert!(
+                crate::app::collaborer::videos_posees::est_posee(&app.disque.videos_posees, chemin),
+                "inscrite au registre des vidéos posées ici"
+            );
         }
         let cles: Vec<_> = posees.iter().flat_map(|v| v.cles_qui_voyagent()).collect();
         assert_eq!(
