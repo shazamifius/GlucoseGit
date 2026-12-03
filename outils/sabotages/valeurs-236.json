@@ -1,0 +1,74 @@
+[
+ {
+  "nom": "VALEURS — la teinte du vert",
+  "fichier": "crates/glucose-core/src/couleur/roue.rs",
+  "avant": "60.0 * ((b - r) / ecart + 2.0)",
+  "apres": "60.0 * ((b - r) / ecart + 1.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "valeurs",
+   "hsv"
+  ]
+ },
+ {
+  "nom": "VALEURS — la teinte du rouge sans modulo",
+  "fichier": "crates/glucose-core/src/couleur/roue.rs",
+  "avant": ".rem_euclid(6.0)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "valeurs",
+   "hsv"
+  ]
+ },
+ {
+  "nom": "VALEURS — la pipette ne l'emporte plus",
+  "fichier": "crates/glucose-desktop/src/ui/roue.rs",
+  "avant": "Some(vise) => vise,",
+  "apres": "Some(_) => roue.apres,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "valeurs",
+   "hsv"
+  ]
+ },
+ {
+  "nom": "VALEURS — la ligne sort de la roue",
+  "fichier": "crates/glucose-desktop/src/ui/roue.rs",
+  "avant": "+ APERCU * s + VALEURS * s;",
+  "apres": "+ APERCU * s;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "valeurs",
+   "hsv"
+  ]
+ }
+]

@@ -25,6 +25,8 @@ const DIAMETRE: f32 = 168.0;
 const ECART: f32 = 12.0;
 const CURSEUR: f32 = 18.0;
 const APERCU: f32 = 24.0;
+/// La ligne des valeurs RGB/HSV, sous les aperçus.
+const VALEURS: f32 = 16.0;
 
 /// La roue, une fois placée : rectangles `(x, y, largeur, hauteur)` à l'écran.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,6 +44,8 @@ pub struct RoueAPlat {
     pub code: (f32, f32, f32, f32),
     /// Le bouton de la pipette : le clic suivant sur le canevas prend la couleur d'un nœud.
     pub pipette: (f32, f32, f32, f32),
+    /// La ligne des valeurs `RGB … · HSV …`, sous la rangée du bas (VALEURS-1).
+    pub valeurs: (f32, f32, f32, f32),
 }
 
 /// **Le diamètre du disque**, en pixels entiers : sa texture ne se pose qu'au pixel.
@@ -90,7 +94,7 @@ pub fn placer(
     let colonne = ECART * s + CURSEUR * s;
     let colonnes = if opacite { 2.0 } else { 1.0 };
     let largeur = MARGE * s * 2.0 + d + colonne * colonnes;
-    let hauteur = MARGE * s * 2.0 + d + ECART * s + APERCU * s;
+    let hauteur = MARGE * s * 2.0 + d + ECART * s + APERCU * s + VALEURS * s;
     let x = (sous.0 + sous.2 / 2.0 - largeur / 2.0).clamp(0.0, (screen.0 - largeur).max(0.0));
     // L'écart de toutes les barres du bas, l'une sur l'autre.
     let y = (sous.1 - super::bas::AU_DESSUS * s - hauteur).max(0.0);
@@ -110,6 +114,7 @@ pub fn placer(
         apres: (gauche + a * 1.25, bas, a * 1.25, a),
         code: (code_x, bas, pipette_x - ECART * s - code_x, a),
         pipette: (pipette_x, bas, a * 1.75, a),
+        valeurs: (gauche, bas + a + 2.0 * s, contenu, VALEURS * s - 2.0 * s),
     }
 }
 
@@ -191,6 +196,7 @@ pub fn draw_roue(
     // Armée, la case « après » montre ce que la pipette prendrait (PIPETTE-2).
     apercu(pixmap, plat.apres, roue.vise.unwrap_or(roue.apres), theme);
     dessiner_le_code(pixmap, roue, plat.code, (typography, theme, s));
+    dessiner_les_valeurs(pixmap, roue, plat.valeurs, (typography, theme, s));
     super::action_bar::bouton(pixmap, plat.pipette, (s, roue.pipette), theme);
     let encre = if roue.pipette {
         theme.text_accent
@@ -220,6 +226,33 @@ pub fn texte_du_code(roue: &RoueOuverte) -> String {
             ),
         },
     }
+}
+
+/// **Les valeurs RGB et HSV** de la couleur que dit le champ du code (celle de la pipette quand
+/// elle vise, sinon celle posée) ; rien quand il n'y a pas de couleur (« Par défaut », « Aucune »).
+pub fn texte_des_valeurs(roue: &RoueOuverte) -> Option<String> {
+    let couleur = match roue.vise {
+        Some(vise) => vise,
+        None => roue.apres,
+    };
+    couleur.map(glucose_core::couleur::roue::valeurs)
+}
+
+fn dessiner_les_valeurs(
+    pixmap: &mut PixmapMut,
+    roue: &RoueOuverte,
+    rect: (f32, f32, f32, f32),
+    (typography, theme, s): (&Typography, &Theme, f32),
+) {
+    let Some(texte) = texte_des_valeurs(roue) else {
+        return;
+    };
+    let style = TextStyle {
+        size: 10.0 * s,
+        color: theme.text_muted,
+        face: Face::Regular,
+    };
+    typography.draw_text(pixmap, &texte, rect.0 + 2.0 * s, rect.1 + 1.0 * s, style);
 }
 
 /// Le champ du code : la couleur posée en `#rrggbb` (ou « Par défaut ») ; à la frappe, ce qu'on

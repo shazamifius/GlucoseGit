@@ -46,7 +46,7 @@ comprises, avec des arguments —, et **chercher sur internet avant de concevoir
 `fouille`, sur Haiku, lisent le web et le code pour moins cher : fiche 231).
 
 Le code cite le carnet par numéro (« fiche 22 § 5 ») : c'est `docs/carnet/22-…`. Ne jamais renuméroter une
-fiche. **La prochaine porte le numéro 236.**
+fiche. **La prochaine porte le numéro 237.**
 
 ## Avec lui
 

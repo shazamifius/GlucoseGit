@@ -131,8 +131,54 @@ pub fn hex((r, g, b): (u8, u8, u8)) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
+/// **Une couleur en teinte, saturation, valeur** (HSV) : degrés 0 à 359, puis deux pourcentages.
+pub fn hsv((r, g, b): (u8, u8, u8)) -> (u16, u8, u8) {
+    let (r, g, b) = (
+        f64::from(r) / 255.0,
+        f64::from(g) / 255.0,
+        f64::from(b) / 255.0,
+    );
+    let (haut, bas) = (r.max(g).max(b), r.min(g).min(b));
+    let ecart = haut - bas;
+    let teinte = if ecart == 0.0 {
+        0.0
+    } else if haut == r {
+        60.0 * ((g - b) / ecart).rem_euclid(6.0)
+    } else if haut == g {
+        60.0 * ((b - r) / ecart + 2.0)
+    } else {
+        60.0 * ((r - g) / ecart + 4.0)
+    };
+    let saturation = if haut == 0.0 { 0.0 } else { ecart / haut };
+    (
+        (teinte.round() as u16) % 360,
+        (saturation * 100.0).round() as u8,
+        (haut * 100.0).round() as u8,
+    )
+}
+
+/// **Ce que lit l'œil à côté du code** : « RGB 255 0 128  HSV 330 100 100 » (teinte en degrés, puis saturation et valeur en pour cent).
+pub fn valeurs(c: (u8, u8, u8)) -> String {
+    let (h, s, v) = hsv(c);
+    format!("RGB {} {} {}  HSV {h} {s} {v}", c.0, c.1, c.2)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn hsv_des_couleurs_connues() {
+        assert_eq!(super::hsv((255, 0, 0)), (0, 100, 100));
+        assert_eq!(super::hsv((0, 255, 0)), (120, 100, 100));
+        assert_eq!(super::hsv((0, 0, 255)), (240, 100, 100));
+        assert_eq!(super::hsv((255, 0, 128)), (330, 100, 100));
+        assert_eq!(super::hsv((0, 0, 0)), (0, 0, 0));
+        assert_eq!(super::hsv((128, 128, 128)), (0, 0, 50));
+        assert_eq!(
+            super::valeurs((255, 0, 128)),
+            "RGB 255 0 128  HSV 330 100 100"
+        );
+    }
+
     use super::*;
 
     /// **Une couleur retrouve sa place, et la place sa couleur — exactement** : l'aller-retour par la

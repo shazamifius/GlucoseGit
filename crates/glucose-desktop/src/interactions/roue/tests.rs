@@ -727,3 +727,48 @@ fn pipette_3_un_texte_sans_couleur_donne_celle_de_sa_famille() {
     let hex = glucose_core::couleur::roue::hex(peinte);
     assert_eq!(couleur(&app), Some(hex), "le clic la pose, exacte");
 }
+
+/// **VALEURS-1** : la roue dit les valeurs RGB/HSV de la couleur posée, ou de celle que la pipette
+/// vise ; la ligne tient dans la roue à toutes les échelles.
+#[test]
+fn valeurs_1_la_roue_dit_rgb_et_hsv_et_tient() {
+    let mut app = app();
+    app.ouvrir_la_roue();
+    let roue = app.ui.roue.as_mut().expect("la roue");
+    roue.apres = Some((255, 0, 128));
+    roue.vise = None;
+    assert_eq!(
+        crate::ui::roue::texte_des_valeurs(roue).as_deref(),
+        Some("RGB 255 0 128  HSV 330 100 100")
+    );
+    roue.vise = Some(Some((0, 0, 255)));
+    assert_eq!(
+        crate::ui::roue::texte_des_valeurs(roue).as_deref(),
+        Some("RGB 0 0 255  HSV 240 100 100"),
+        "la pipette qui vise l'emporte"
+    );
+    roue.vise = Some(None);
+    assert_eq!(crate::ui::roue::texte_des_valeurs(roue), None);
+    let typo = &app.renderer.typography;
+    for echelle in [0.5_f32, 1.0, 1.5, 2.0, 3.0] {
+        let s = crate::theme::clamp_ui_scale(echelle);
+        let plat = placer((0.0, 800.0, 400.0, 40.0), ECRAN, echelle, false);
+        let (x, y, largeur, hauteur) = plat.valeurs;
+        let texte = typo
+            .measure_text(
+                "RGB 255 255 255  HSV 359 100 100",
+                10.0 * s,
+                crate::typography::Face::Regular,
+            )
+            .0;
+        assert!(
+            texte + 2.0 * s <= largeur,
+            "à {echelle} : {texte} dépasse {largeur}"
+        );
+        let (rx, ry, rl, rh) = plat.rect;
+        assert!(
+            x >= rx && x + largeur <= rx + rl && y + hauteur <= ry + rh,
+            "dans la roue"
+        );
+    }
+}
