@@ -21,8 +21,26 @@ export function lireUnMessage(texte) {
   if (m?.t === "curseur" && scelle && m.o.length <= 4096) return { t: "curseur", o: m.o };
   // Les octets d'une photo, une demande (fiche 117, B1) : passés aux autres, jamais gardés.
   if ((m?.t === "photo" || m?.t === "demande") && scelle && LOCAL.test(m.l ?? "")) {
+    // Une photo peut être adressée (« a ») au seul appareil qui l'a demandée (fiche 239).
+    if (m.t === "photo" && m.a !== undefined) {
+      return LOCAL.test(m.a) ? { t: "photo", l: m.l, o: m.o, a: m.a } : { refus: "destinataire invalide" };
+    }
     return { t: m.t, l: m.l, o: m.o };
   }
   return { refus: "message inconnu ou trop gros" };
 }
 
+
+/**
+ * **À qui passe un message qui ne se garde pas** (fiche 239). `tous` : les identifiants des
+ * connexions, `de` : celui de l'émetteur. Un message adressé (`a`) ne va qu'à son destinataire ;
+ * sinon, à tous sauf l'émetteur. Pur.
+ */
+export function versQui(m, de, tous) {
+  return tous.filter((id) => id !== de && (m.a === undefined || id === m.a));
+}
+
+/** Une demande part avec l'identifiant de son demandeur, posé par la salle (jamais par le client). */
+export function estampiller(m, de) {
+  return m.t === "demande" ? { t: m.t, l: m.l, o: m.o, de } : m;
+}

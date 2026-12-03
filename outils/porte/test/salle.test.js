@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, createHash } from "node:crypto";
-import { lireUnMessage, GESTE_MAX } from "../src/messages.js";
+import { lireUnMessage, GESTE_MAX, versQui, estampiller } from "../src/messages.js";
 import { aiguiller, empreinteDuSecret } from "../src/aiguillage.js";
 
 const ID = "0123456789abcdef0123456789abcdef";
@@ -44,4 +44,15 @@ test("la salle lit ses cinq messages, et refuse le reste", () => {
   ]) {
     assert.ok(lireUnMessage(non).refus, non.slice(0, 40));
   }
+});
+
+test("une photo adressée ne va qu'à son destinataire ; une demande porte son demandeur (fiche 239)", () => {
+  const photo = lireUnMessage('{"t":"photo","l":"v1","o":"QUJD","a":"bob"}');
+  assert.deepEqual(photo, { t: "photo", l: "v1", o: "QUJD", a: "bob" });
+  assert.deepEqual(versQui(photo, "ana", ["ana", "bob", "cleo"]), ["bob"]);
+  const libre = lireUnMessage('{"t":"photo","l":"v1","o":"QUJD"}');
+  assert.deepEqual(versQui(libre, "ana", ["ana", "bob", "cleo"]), ["bob", "cleo"]);
+  assert.ok(lireUnMessage('{"t":"photo","l":"v1","o":"QUJD","a":"a b"}').refus);
+  const d = lireUnMessage('{"t":"demande","l":"v1","o":"QUJD","de":"faux"}');
+  assert.equal(estampiller(d, "vrai").de, "vrai");
 });

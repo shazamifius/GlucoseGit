@@ -24,7 +24,7 @@
 //                                           ← {"t":"refus","pourquoi":…} (lecteur qui écrit, message trop gros)
 
 import { DurableObject } from "cloudflare:workers";
-import { lireUnMessage, RATTRAPAGE_MAX } from "./messages.js";
+import { lireUnMessage, RATTRAPAGE_MAX, versQui, estampiller } from "./messages.js";
 
 export class Salle extends DurableObject {
   constructor(ctx, env) {
@@ -58,7 +58,7 @@ export class Salle extends DurableObject {
     }
     const [client, serveur] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(serveur);
-    serveur.serializeAttachment({ ecrivain });
+    serveur.serializeAttachment({ ecrivain, id: crypto.randomUUID().replaceAll("-", "").slice(0, 16) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -76,8 +76,11 @@ export class Salle extends DurableObject {
     const ecrivain = ws.deserializeAttachment()?.ecrivain;
     // Ce qui passe sans être gardé — un curseur, une demande, une photo — va aux autres.
     if (m.t === "curseur" || m.t === "demande" || (m.t === "photo" && ecrivain)) {
-      const passe = JSON.stringify(m);
-      for (const autre of this.ctx.getWebSockets()) if (autre !== ws) autre.send(passe);
+      const moi = ws.deserializeAttachment()?.id;
+      const passe = JSON.stringify(estampiller(m, moi));
+      const prises = this.ctx.getWebSockets();
+      const vers = new Set(versQui(m, moi, prises.map((p) => p.deserializeAttachment()?.id)));
+      for (const autre of prises) if (vers.has(autre.deserializeAttachment()?.id)) autre.send(passe);
       return;
     }
     if (!ecrivain) return dire({ t: "refus", pourquoi: "ce code ne fait que lire" });
