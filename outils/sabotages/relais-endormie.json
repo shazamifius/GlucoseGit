@@ -1,66 +1,66 @@
 [
- {
-  "nom": "ENDORMIE — réveillée quand même (le veilleur ne la ferme pas)",
-  "fichier": "outils/relais/relais.py",
-  "avant": "        fermer(session, FERMEE_ENDORMIE)\n        return False\n",
-  "apres": "        pass\n",
-  "cmd": [
-   "python3",
-   "-m",
-   "unittest",
-   "discover",
-   "-s",
-   "outils/relais",
-   "-p",
-   "test_relais.py"
-  ]
- },
- {
-  "nom": "ENDORMIE — l'heure de l'arrêt oubliée : close même au travail",
-  "fichier": "outils/relais/loi.py",
-  "avant": "    return bool(session.get(\"laissee\")) and maintenant - immobile_depuis >= ENDORMIE\n",
-  "apres": "    return maintenant - immobile_depuis >= ENDORMIE\n",
-  "cmd": [
-   "python3",
-   "-m",
-   "unittest",
-   "discover",
-   "-s",
-   "outils/relais",
-   "-p",
-   "test_relais.py"
-  ]
- },
- {
-  "nom": "ENDORMIE — close dès l'arrêt, cache encore chaud",
-  "fichier": "outils/relais/loi.py",
-  "avant": "    return bool(session.get(\"laissee\")) and maintenant - immobile_depuis >= ENDORMIE\n",
-  "apres": "    return bool(session.get(\"laissee\"))\n",
-  "cmd": [
-   "python3",
-   "-m",
-   "unittest",
-   "discover",
-   "-s",
-   "outils/relais",
-   "-p",
-   "test_relais.py"
-  ]
- },
- {
-  "nom": "ENDORMIE — la neuve n'apprend pas que la passation est vieille",
-  "fichier": "outils/relais/relais.py",
-  "avant": "depart(compte, paroles, texte, designes, garde, orpheline))",
-  "apres": "depart(compte, paroles, texte, designes, garde))",
-  "cmd": [
-   "python3",
-   "-m",
-   "unittest",
-   "discover",
-   "-s",
-   "outils/relais",
-   "-p",
-   "test_relais.py"
-  ]
- }
+  {
+    "nom": "ENDORMIE — réveillée quand même (le veilleur ne la ferme pas)",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if fermee:\n        fermer(session, fermee)\n        return False\n",
+    "apres": "    if fermee:\n        pass\n",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "ENDORMIE — l'heure de l'arrêt oubliée : close même au travail",
+    "fichier": "outils/relais/loi.py",
+    "avant": "    if maintenant - immobile_depuis < ENDORMIE:\n        return None\n",
+    "apres": "",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "ENDORMIE — close dès l'arrêt, cache encore chaud",
+    "fichier": "outils/relais/loi.py",
+    "avant": "    if maintenant - immobile_depuis < ENDORMIE:\n        return None\n",
+    "apres": "    if not session.get(\"laissee\") and maintenant - immobile_depuis < ENDORMIE:\n        return None\n",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "ENDORMIE — la neuve n'apprend pas que la passation est vieille",
+    "fichier": "outils/relais/relais.py",
+    "avant": "depart(compte, paroles, texte, designes, garde, orpheline, depuis))",
+    "apres": "depart(compte, paroles, texte, designes, garde, False, depuis))",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  }
 ]
