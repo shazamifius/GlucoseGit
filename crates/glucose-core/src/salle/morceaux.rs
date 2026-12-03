@@ -25,12 +25,19 @@
 use crate::chiffre::{self, CLE, NONCE};
 use crate::encodage::{base64, base64_ecrire};
 use crate::persist::bytes::{Reader, Writer};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 /// Un morceau, en octets clairs : un mébioctet, scellé et en base64 sous les 1,5 million de signes.
 pub const MORCEAU: usize = 1 << 20;
 /// Une lettre ne dépasse pas soixante-quatre morceaux : soixante-quatre mébioctets.
 pub const MORCEAUX_MAX: usize = 64;
+/// Ce que la salle garde en attente de lettres inachevées : deux lettres maximales (🐞 41). Au-delà,
+/// la plus ancienne s'oublie — un collaborateur parti à mi-envoi, ou un participant qui sème des
+/// morceaux sans jamais finir, ne remplit pas la mémoire de celui qui reçoit.
+pub const ATTENTE_MAX: usize = 2 * MORCEAUX_MAX * MORCEAU;
+/// Ce que coûte un morceau en plus de ses octets (son rang, son entrée) : un morceau vide n'est pas
+/// gratuit, sans quoi des milliers de morceaux vides passeraient sous le plafond.
+const COUT_D_UN_MORCEAU: usize = 64;
 /// **Le plus gros curseur que la salle passe**, en signes base64 (`outils/porte/src/messages.js` :
 /// `m.o.length <= 4096`) ; au-delà, elle le refuse.
 pub const CURSEUR_MAX: usize = 4096;
@@ -107,6 +114,11 @@ pub fn ouvrir_curseur(cle: &[u8; CLE], salle: &str, o: &str) -> Option<Vec<u8>> 
 #[derive(Debug, Default)]
 pub struct Reassemblage {
     partiels: HashMap<String, Vec<Option<Vec<u8>>>>,
+    /// Les lettres en cours, de la plus ancienne à la plus récente.
+    ordre: VecDeque<String>,
+    /// Ce qui attend, tenu à jour à chaque morceau : jamais recompté (un pair qui sème des milliers
+    /// de morceaux ne rend pas chaque réception plus lente).
+    attente: usize,
 }
 
 impl Reassemblage {
@@ -130,6 +142,9 @@ impl Reassemblage {
             return Err(format!("un morceau qui ment sur son rang ({local})"));
         }
         let octets = r.take(r.remaining()).map_err(|e| e.to_string())?.to_vec();
+        if !self.partiels.contains_key(id) {
+            self.ordre.push_back(id.to_string());
+        }
         let partiel = self
             .partiels
             .entry(id.to_string())
@@ -137,14 +152,52 @@ impl Reassemblage {
         if partiel.len() != total {
             return Err(format!("deux totaux pour la lettre {id}"));
         }
-        partiel[rang] = Some(octets);
-        if partiel.iter().any(Option::is_none) {
+        let cout = octets.len() + COUT_D_UN_MORCEAU;
+        let remplace = partiel[rang]
+            .replace(octets)
+            .map(|m| m.len() + COUT_D_UN_MORCEAU);
+        let complet = partiel.iter().all(Option::is_some);
+        self.attente = self.attente + cout - remplace.unwrap_or(0);
+        if !complet {
+            self.oublier_le_plus_ancien_au_dela_du_plafond(id);
             return Ok(None);
         }
+        // Une lettre d'un seul morceau vient d'être posée en queue : la retirer ne coûte rien.
+        if self.ordre.back().is_some_and(|dernier| dernier == id) {
+            self.ordre.pop_back();
+        } else {
+            self.ordre.retain(|autre| autre != id);
+        }
         let entiere = self.partiels.remove(id).unwrap_or_default();
+        self.attente -= cout_d_une_lettre(&entiere);
         Ok(Some((
             id.to_string(),
             entiere.into_iter().flatten().flatten().collect(),
         )))
     }
+
+    /// Oublie les lettres inachevées les plus anciennes tant que l'attente passe [`ATTENTE_MAX`] ;
+    /// jamais `garde`, la lettre qui vient de recevoir un morceau (une lettre maximale tient seule
+    /// sous le plafond).
+    fn oublier_le_plus_ancien_au_dela_du_plafond(&mut self, garde: &str) {
+        while self.attente > ATTENTE_MAX {
+            // La plus ancienne, sauf `garde` : en tête ou juste derrière, donc sans parcours.
+            let rang = usize::from(self.ordre.front().is_some_and(|id| id == garde));
+            let Some(plus_ancienne) = self.ordre.remove(rang) else {
+                return;
+            };
+            if let Some(oubliee) = self.partiels.remove(&plus_ancienne) {
+                self.attente -= cout_d_une_lettre(&oubliee);
+            }
+        }
+    }
+}
+
+/// Ce que pèsent les morceaux déjà reçus d'une lettre : leurs octets, et le coût de chacun.
+fn cout_d_une_lettre(partiel: &[Option<Vec<u8>>]) -> usize {
+    partiel
+        .iter()
+        .flatten()
+        .map(|m| m.len() + COUT_D_UN_MORCEAU)
+        .sum()
 }

@@ -401,3 +401,53 @@ fn lettre_une_lettre_abimee_ne_fait_jamais_paniquer() {
     // retournés se relisent. L'épreuve vérifie qu'elle a bien lu, pas que tout est refusé.
     assert!(lues > 100, "seulement {lues} lettres abîmées relues");
 }
+
+/// **🐞 41 : des lettres qui ne s'achèvent jamais n'emplissent pas la mémoire.** Deux cents lettres
+/// de deux morceaux dont seul le premier arrive (deux cents mégaoctets offerts, plus que
+/// `ATTENTE_MAX`) : les plus anciennes s'oublient, la dernière — qui arrive entière juste après —
+/// se réassemble, et le deuxième morceau d'une lettre oubliée ne ressuscite rien.
+#[test]
+fn salle_une_attente_sans_fin_a_un_plafond_et_la_plus_ancienne_s_oublie() {
+    let code = Code::neuf(hasard(3));
+    let (cle, salle) = (code.cle(), code.salle());
+    let mut compteur = 0u32;
+    let mut nonce = move || {
+        compteur += 1;
+        let mut n = [0u8; 12];
+        n[..4].copy_from_slice(&compteur.to_le_bytes());
+        n
+    };
+    let clair = vec![7u8; MORCEAU + 1];
+    let mut r = Reassemblage::default();
+    let mut premiere_suite = None;
+    let mut derniere = Vec::new();
+    for i in 0..200 {
+        let id = format!("x-{i}");
+        let m = morceaux::sceller(&cle, &salle, &id, &clair, &mut nonce);
+        assert_eq!(m.len(), 2);
+        assert!(r
+            .recevoir(&cle, &salle, &m[0].0, &m[0].1)
+            .unwrap()
+            .is_none());
+        if i == 0 {
+            premiere_suite = Some(m[1].clone());
+        }
+        derniere = m;
+    }
+    // La première lettre est oubliée : son deuxième morceau seul ne la reforme pas.
+    let (l, o) = premiere_suite.expect("la première");
+    assert!(
+        r.recevoir(&cle, &salle, &l, &o).unwrap().is_none(),
+        "la première lettre, oubliée, s'est reformée"
+    );
+    // La dernière lettre, elle, se réassemble.
+    let (l, o) = &derniere[1];
+    let (id, octets) = r
+        .recevoir(&cle, &salle, l, o)
+        .unwrap()
+        .expect("la dernière s'achève");
+    assert!(
+        id == "x-199" && octets == clair,
+        "la dernière lettre est abîmée"
+    );
+}
