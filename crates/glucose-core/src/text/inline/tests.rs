@@ -325,6 +325,9 @@ fn test_a_formula_inside_a_sentence_is_opaque_and_prices_are_not() {
         "un $ a$ ",
         "\\$a\\$",
         "$$x$$ ici",
+        // Le second `$` ne ferme pas : on ne va pas chercher plus loin, ce qui ferait de
+        // deux prix et d'un `$` lointain une formule fausse, en rouge.
+        "un $a $ puis b$",
     ] {
         assert!(
             inline_spans(source).iter().all(|s| !s.emphasis.math()),

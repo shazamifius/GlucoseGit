@@ -254,5 +254,21 @@
    "--",
    "formule_4"
   ]
+ },
+ {
+  "nom": "un $ qui ne ferme pas est enjambé",
+  "fichier": "crates/glucose-core/src/text/inline.rs",
+  "avant": "                return ferme.then_some(i);",
+  "apres": "                if ferme {\n                    return Some(i);\n                }\n                i += 1;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "formula_inside"
+  ]
  }
 ]

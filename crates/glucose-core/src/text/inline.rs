@@ -137,12 +137,10 @@ fn closing_dollar(source: &str, at: usize) -> Option<usize> {
             b'$' => {
                 let avant = char_before(source, i);
                 let apres = char_at(source, i + 1);
-                if avant.is_some_and(|c| !c.is_whitespace())
-                    && !apres.is_some_and(|c| c.is_ascii_digit())
-                {
-                    return Some(i);
-                }
-                i += 1;
+                // Le premier `$` libre ferme, ou rien ne ferme : une formule n'en contient pas.
+                let ferme = avant.is_some_and(|c| !c.is_whitespace())
+                    && !apres.is_some_and(|c| c.is_ascii_digit());
+                return ferme.then_some(i);
             }
             _ => i += 1,
         }
