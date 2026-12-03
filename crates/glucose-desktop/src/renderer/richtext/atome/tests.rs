@@ -246,3 +246,31 @@ fn test_formule_11_trop_large_elle_rapetisse() {
         assert!((dessinee - large).abs() < 0.1, "{dessinee} {large}");
     }
 }
+
+/// **Banc** (à lancer en `--release -- --ignored --nocapture`) : la mise en page d'un long texte,
+/// sans formule puis avec une par ligne.
+#[test]
+#[ignore = "un banc : il mesure, il ne juge pas"]
+fn banc_formule_la_mise_en_page_d_un_long_texte() {
+    let phrase = "la longueur d'onde de la lumière visible vaut quelques centaines de nanomètres";
+    for (nom, ligne) in [
+        ("sans formule", format!("{phrase} environ\n")),
+        ("une par ligne", format!("{phrase} $\\lambda + x^2$\n")),
+    ] {
+        let source = ligne.repeat(1000);
+        pose(&source, 600.0);
+        let mut ms: Vec<f64> = (0..15)
+            .map(|_| {
+                let debut = std::time::Instant::now();
+                std::hint::black_box(pose(&source, 600.0));
+                debut.elapsed().as_secs_f64() * 1e3
+            })
+            .collect();
+        ms.sort_by(f64::total_cmp);
+        println!(
+            "BANC {nom} : {} octets, médiane {:.2} ms",
+            source.len(),
+            ms[7]
+        );
+    }
+}
