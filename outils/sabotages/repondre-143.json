@@ -1,135 +1,78 @@
 [
- {
-  "nom": "MCP-REPONDRE — la réponse ne glisse plus hors de ce qu'elle chevauche",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "Some(o) => passer(o, &mut r),",
-  "apres": "Some(_) => break,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "store::agents::repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE — toujours à droite, même quand dessous est plus proche",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "let place = if dessous.top - t.bottom() < a_droite.left - t.right() {",
-  "apres": "let place = if false {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "store::agents::repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE — dessous à égalité, au lieu de la droite",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "let place = if dessous.top - t.bottom() < a_droite.left - t.right() {",
-  "apres": "let place = if dessous.top - t.bottom() <= a_droite.left - t.right() {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "store::agents::repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE — la membrane qui entoure la note devient un obstacle",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": ".filter(|d| !(d.sorte == Sorte::Membrane && d.boite.contains_rect(t)))",
-  "apres": ".filter(|_| true)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "store::agents::repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE — la flèche sans « réponse »",
-  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-  "avant": "texte: Some(\"réponse\"),",
-  "apres": "texte: None,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "agents::executer::tests::repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE — la flèche à l'envers",
-  "fichier": "crates/glucose-desktop/src/agents/executer/repondre.rs",
-  "avant": "source: &id,\n                        cible,",
-  "apres": "source: cible,\n                        cible: &id,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "agents::executer::tests::repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE — la membrane ne grandit pas pour la réponse",
-  "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-  "avant": "s.agrandir_la_membrane_pour(board, m, boite)?;",
-  "apres": "let _ = (m, boite);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "agents::executer::tests::repondre"
-  ]
- }
+  {
+    "nom": "MCP-REPONDRE — la voie du dessous oubliée (les quatre voies, fiche 149)",
+    "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
+    "avant": "            (Rect::new(t.left, t.bottom() + ECART, l, h), Voie::Dessous),\n",
+    "apres": "            (Rect::new(t.right() + ECART, t.top, l, h), Voie::Dessous),\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::agents::repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE — la flèche sans « réponse »",
+    "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+    "avant": "texte: Some(\"réponse\"),",
+    "apres": "texte: None,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "agents::executer::tests::repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE — la flèche à l'envers",
+    "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+    "avant": "            source: id,\n            cible,\n",
+    "apres": "            source: cible,\n            cible: id,\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "agents::executer::tests::repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE — la membrane ne grandit pas pour la réponse",
+    "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
+    "avant": "s.agrandir_la_membrane_pour(board, m, boite)?;",
+    "apres": "let _ = (m, boite);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "agents::executer::tests::repondre"
+    ]
+  }
 ]
