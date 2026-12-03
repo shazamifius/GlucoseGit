@@ -301,3 +301,30 @@ fn test_an_asset_whose_bytes_were_swapped_is_detected() {
         "message inattendu : {msg}"
     );
 }
+
+#[test]
+fn test_every_flipped_bit_is_rejected_and_none_panics() {
+    // Le cas réel d'un disque ou d'un transfert qui abîme un seul bit, n'importe où : le fichier
+    // n'est jamais accepté en silence, et la lecture ne panique jamais.
+    let file = persist::encode(&small_project(), &AssetStore::new(), 0);
+    let mut acceptes = Vec::new();
+    for octet in 0..file.len() {
+        for bit in 0..8 {
+            let mut abime = file.clone();
+            abime[octet] ^= 1 << bit;
+            if persist::decode(&abime).is_ok() {
+                acceptes.push((octet, bit));
+            }
+        }
+    }
+    // Seule exception, voulue : le bit 0 de l'octet 8 fait passer la version 3 à 2, et une base
+    // v2 se lit telle quelle (CONTAINER_VERSION : c'est une base v3 à l'histoire vide).
+    acceptes.retain(|&position| position != (8, 0));
+    assert!(
+        acceptes.is_empty(),
+        "{} bits retournés acceptés sur {} octets, dont {:?}",
+        acceptes.len(),
+        file.len(),
+        &acceptes[..acceptes.len().min(12)]
+    );
+}
