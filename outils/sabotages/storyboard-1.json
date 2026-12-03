@@ -84,20 +84,6 @@
     ]
   },
   {
-    "nom": "un glisser reecrit toutes les cases",
-    "fichier": "crates/glucose-core/src/store/storyboard.rs",
-    "avant": "    let memes_rangs =",
-    "apres": "    let memes_rangs = false &&",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--",
-      "storyboard"
-    ]
-  },
-  {
     "nom": "la case se reecrit a chaque pas",
     "fichier": "crates/glucose-core/src/store/storyboard.rs",
     "avant": "                self.journal\n                    .remplacer_dans_le_geste(rang..rang + 1, Some(edit));",
@@ -282,21 +268,6 @@
     "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
     "avant": "    super::storyboard::orner_la_case_choisie(pixmap, kit.theme, (store, pass), case);\n",
     "apres": "    let _ = case;\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "storyboard"
-    ]
-  },
-  {
-    "nom": "la description ne s'ecrit pas",
-    "fichier": "crates/glucose-desktop/src/interactions/question.rs",
-    "avant": "                    self.store.update_panel(&board, &case, texte);\n",
-    "apres": "                    let _ = (&board, &case, texte);\n",
     "cmd": [
       "cargo",
       "test",

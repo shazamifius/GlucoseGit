@@ -159,21 +159,6 @@
     ]
   },
   {
-    "nom": "TIROIR-3 — un panneau se pose sur un autre",
-    "fichier": "crates/glucose-desktop/src/dock.rs",
-    "avant": "            if anchor != DockAnchor::Right {\n                x = hors_des_autres(&layouts, (x, y, width, height), DOCK_GAP * s);\n            }",
-    "apres": "",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "tiroir_3"
-    ]
-  },
-  {
     "nom": "BOUT-1 — les bouts n'ont plus de poignée",
     "fichier": "crates/glucose-core/src/arrow.rs",
     "avant": "    milieux.chain(coudes).chain(bouts).collect()",

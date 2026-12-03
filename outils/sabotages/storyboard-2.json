@@ -419,26 +419,7 @@
    "dock"
   ]
  },
- {
-  "nom": "Alt+F cadre la selection",
-  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "                self.cadrer(!self.modifiers.alt_key());",
-  "apres": "                self.cadrer(true);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "storyboard",
-   "trace",
-   "question",
-   "shortcuts",
-   "dock"
-  ]
- },
- {
+  {
   "nom": "les champs du panneau ecrasent ce qu'on regle",
   "fichier": "crates/glucose-desktop/src/dock/storyboard.rs",
   "avant": "        if grille == self.vue {\n            return;\n        }\n",

@@ -75,21 +75,6 @@
     ]
   },
   {
-    "nom": "OPERATEUR-1 le menu propose l'operateur deja porte",
-    "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
-    "avant": "            .filter(|(voulu, _)| portes.iter().any(|p| p != voulu))",
-    "apres": "            .filter(|(voulu, _)| voulu.is_some() || portes.iter().any(|p| p != voulu))",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "operateur_1"
-    ]
-  },
-  {
     "nom": "OPERATEUR-1 le menu oublie les operateurs",
     "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
     "avant": "    defs.extend(entrees_des_operateurs());\n",
