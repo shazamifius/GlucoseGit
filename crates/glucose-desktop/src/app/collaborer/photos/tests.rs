@@ -502,3 +502,36 @@ fn video_entiere_le_geste_fait_venir_la_video_et_la_met_dans_le_document() {
         "le dessin la relit : plus d'affiche « restée chez… »"
     );
 }
+
+/// **La même vidéo demandée depuis deux onglets entre au document dans les deux** (fiche 239).
+#[test]
+fn video_entiere_demandee_de_deux_onglets_elle_entre_dans_les_deux() {
+    let mut app = GlucoseApp::new();
+    let premier = app.store.project.active_board_id.clone();
+    let second = app.store.add_board("autre");
+    app.disque.videos_recues =
+        std::env::temp_dir().join(format!("glucose-deux-onglets-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&app.disque.videos_recues);
+    for (board, id) in [(&premier, "ici"), (&second, "la")] {
+        let mut film = BoardImage::new(id, 0.0, 0.0, 10.0, 10.0);
+        (film.is_video, film.video.a_cote) = (true, true);
+        film.src = Some("/chez/alice/film.mp4".into());
+        app.store.add_image(board, film);
+    }
+    let _ordres = partage(&mut app, ecrivain(), Entree::Dedans);
+    assert!(app.faire_venir_la_video(&premier, "ici"));
+    assert!(app.faire_venir_la_video(&second, "la"));
+    app.une_lettre_qui_passe_de(
+        d_alice(Corps::VideoMorceau {
+            cle: "/chez/alice/film.mp4".into(),
+            debut: 0,
+            total: 3,
+            octets: vec![1, 2, 3],
+        }),
+        None,
+    );
+    for (board, id) in [(&premier, "ici"), (&second, "la")] {
+        let film = app.store.image(board, id).expect("le nœud");
+        assert!(!film.video.a_cote, "{id} est dans le document");
+    }
+}

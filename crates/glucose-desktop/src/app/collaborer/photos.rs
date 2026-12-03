@@ -38,7 +38,7 @@ pub struct Photos {
     /// **Les vidéos en chemin** (fiche 239), par leur clé : où elles en sont, et où les mettre dans
     /// le document quand elles seront entières (le tableau et les nœuds qui l'ont demandée).
     pub(super) venues:
-        std::collections::HashMap<String, (super::videos_venues::Venue, String, Vec<String>)>,
+        std::collections::HashMap<String, (super::videos_venues::Venue, Vec<(String, String)>)>,
 }
 
 /// Ce qu'on demande au prochain tour, du moins au plus : un bonjour vaut une relance.

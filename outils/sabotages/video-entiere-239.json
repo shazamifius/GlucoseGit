@@ -28,5 +28,20 @@
    "--",
    "video_entiere"
   ]
+ },
+ {
+  "nom": "VIDEO-5 — deux onglets : seul le premier tableau",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/videos_arrivee.rs",
+  "avant": "                for (board, id) in noeuds {\n",
+  "apres": "                let premier = noeuds[0].0.clone();\n                for (_, id) in noeuds {\n                    let board = premier.clone();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_entiere"
+  ]
  }
 ]

@@ -18,15 +18,12 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return false;
         };
-        let (venue, _, ids) = cp.photos.venues.entry(cle.clone()).or_insert_with(|| {
-            (
-                Venue::commencer(&dossier, &nom_de(&cle)),
-                board.to_string(),
-                Vec::new(),
-            )
-        });
-        if !ids.contains(&id.to_string()) {
-            ids.push(id.to_string());
+        let (venue, noeuds) = (cp.photos.venues.entry(cle.clone()))
+            .or_insert_with(|| (Venue::commencer(&dossier, &nom_de(&cle)), Vec::new()));
+        // Chaque nœud avec son tableau : la même vidéo se demande depuis deux onglets.
+        let noeud = (board.to_string(), id.to_string());
+        if !noeuds.contains(&noeud) {
+            noeuds.push(noeud);
         }
         let depuis = venue.recu;
         cp.photos.demander_la_video(cle, depuis);
@@ -40,7 +37,7 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        let Some((venue, board, ids)) = cp.photos.venues.get_mut(cle) else {
+        let Some((venue, noeuds)) = cp.photos.venues.get_mut(cle) else {
             return; // Personne ici ne l'a demandée.
         };
         let suite = match venue.recevoir(debut, total, octets) {
@@ -62,14 +59,16 @@ impl GlucoseApp {
                 self.toast_if(true, &format!("Vidéo en chemin : {pour_cent} %"));
             }
             Suite::Entiere => {
-                let (entier, board, ids) = (venue.entier.clone(), board.clone(), ids.clone());
+                let (entier, noeuds) = (venue.entier.clone(), noeuds.clone());
                 cp.photos.venues.remove(cle);
                 self.disque.objets.poser(cle, Source::Fichier(entier));
                 // Le dessin la tenait pour introuvable (son affiche, « Vidéo restée chez… ») : il
                 // la relit maintenant que son fichier est là.
                 self.renderer.magasin.oublier(cle);
                 self.store.begin_live_edit();
-                self.store.mettre_dans_le_document(&board, &ids);
+                for (board, id) in noeuds {
+                    self.store.mettre_dans_le_document(&board, &[id]);
+                }
                 self.store.end_live_edit();
                 self.toast_if(
                     true,
