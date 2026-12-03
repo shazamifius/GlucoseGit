@@ -186,7 +186,8 @@ pub fn format_year(year: i64) -> String {
     if year >= 0 {
         return year.to_string();
     }
-    let abs = -year;
+    // `unsigned_abs` : l'opposé de `i64::MIN` n'existe pas, sa valeur absolue si.
+    let abs = year.unsigned_abs();
     if abs < 10_000 {
         format!("{} av. J.-C.", abs)
     } else if abs < 1_000_000 {
@@ -248,7 +249,8 @@ fn parse_single_year(input: &str) -> Option<i64> {
         if s.ends_with(suf) {
             let num_part = s[..s.len() - suf.len()].trim();
             if let Ok(val) = num_part.parse::<i64>() {
-                return Some(-val);
+                // Un `i64::MIN` n'a pas d'opposé : cette entrée n'est pas une année.
+                return val.checked_neg();
             }
         }
     }
@@ -562,5 +564,44 @@ mod tests {
         assert_eq!(anchor.start, 1400);
         assert_eq!(anchor.end, 1600);
         assert_eq!(anchor.label.as_deref(), Some("Renaissance"));
+    }
+
+    /// **Ce que l'utilisateur tape dans la barre du temps** : toutes les chaînes de six signes
+    /// (chiffres, tirets de toutes largeurs, point, espace, lettres de « av./ap. J.-C. », accent
+    /// et un `İ` dont la minuscule change de longueur), puis des bornes extrêmes. Aucune panique ;
+    /// ce qui se lit se met en forme sans panique non plus, et une plage lue va de son début à
+    /// sa fin.
+    #[test]
+    fn test_parse_anchor_ne_panique_sur_aucune_chaine_courte() {
+        const SIGNES: [&str; 10] = ["1", "-", "–", "—", ".", " ", "a", "j", "é", "İ"];
+        const LONGUEUR: u32 = 6;
+        let mut lues = 0usize;
+        for n in 0..SIGNES.len().pow(LONGUEUR) {
+            let mut entree = String::new();
+            let mut reste = n;
+            for _ in 0..LONGUEUR {
+                entree.push_str(SIGNES[reste % SIGNES.len()]);
+                reste /= SIGNES.len();
+            }
+            if let Some(a) = parse_anchor(&entree, DEFAULT_ERAS) {
+                lues += 1;
+                let _ = format_anchor(&a);
+            }
+        }
+        for extreme in [
+            "-9223372036854775808",
+            "9223372036854775807",
+            "9223372036854775807 - -9223372036854775808",
+            "-9223372036854775808..9223372036854775807",
+            "99999999999999999999",
+            "-9223372036854775808 av. J.-C.",
+            "9223372036854775807 av. J.-C.",
+            "9223372036854775807 ap. J.-C.",
+        ] {
+            if let Some(a) = parse_anchor(extreme, DEFAULT_ERAS) {
+                let _ = format_anchor(&a);
+            }
+        }
+        assert!(lues > 100, "seulement {lues} entrées lues : tourne à vide");
     }
 }
