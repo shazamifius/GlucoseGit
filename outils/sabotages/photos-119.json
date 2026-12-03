@@ -136,18 +136,10 @@
   },
   {
     "nom": "B1 — un échec d'avant les octets condamne la photo (grise pour toujours)",
-    "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
-    "avant": "                    if !self.arrives.remove(&src) {\n                        self.echecs.insert(src);\n                    }",
-    "apres": "                    self.echecs.insert(src);",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "b1_"
-    ]
+    "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
+    "avant": "                    if !self.arrives.remove(&src) {\n                        self.echoue(src);\n                    }",
+    "apres": "                    self.echoue(src);",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "b1_"]
   },
   {
     "nom": "B1 — ce qui passe part avant les lettres (un geste attend derrière un lot)",

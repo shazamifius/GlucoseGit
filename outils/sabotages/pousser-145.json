@@ -97,21 +97,9 @@
   {
     "nom": "POUSSER-145 — la membrane oublie les poussés",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "let voulu = plus_bas + ECART;",
-    "apres": "let voulu = bas + ECART;",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "store::pousser"
-    ]
+    "avant": ".filter_map(|&(r, n)| Some((depart[r].rect()?, n)))",
+    "apres": ".filter_map(|_| None::<(Rect, Rect)>)",
+    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "pousser"]
   },
   {
     "nom": "POUSSER-145 — la membrane ne pousse pas les siens",

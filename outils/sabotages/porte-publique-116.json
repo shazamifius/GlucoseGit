@@ -457,17 +457,9 @@
   },
   {
     "nom": "PUBLIQUE-1 — Lire : le chemin du document part au nuage",
-    "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-    "avant": "            (\"fichier\", Json::from(self.fichier_vu())),",
-    "apres": "            (\"fichier\", Json::from(self.fichier_de_ce_document())),",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "publique_1"
-    ]
+    "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
+    "avant": "champs.push((\"fichier\", Json::from(self.fichier_vu())));",
+    "apres": "champs.push((\"fichier\", Json::from(self.fichier_de_ce_document())));",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "publique_1"]
   }
 ]
