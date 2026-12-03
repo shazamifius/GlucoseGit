@@ -119,6 +119,23 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
                 bonjour: false,
             },
         ),
+        // La vidéo entière (fiche 239) : la demande, et un morceau adressé.
+        (
+            Main::Humain,
+            Corps::VideoDemande {
+                cle: "depot:2-0-film.mp4".into(),
+                depuis: 5_000_000,
+            },
+        ),
+        (
+            Main::Humain,
+            Corps::VideoMorceau {
+                cle: "depot:2-0-film.mp4".into(),
+                debut: 5_000_000,
+                total: 300_000_000,
+                octets: vec![0, 1, 2, 255],
+            },
+        ),
         // Ce qu'il a choisi en dernier (REGARD-1) : passé comme un curseur.
         (
             Main::Humain,

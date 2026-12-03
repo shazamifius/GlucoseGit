@@ -21,6 +21,8 @@ const CURSEUR: u8 = 3;
 const OBJET: u8 = 4;
 const DEMANDE: u8 = 5;
 const SELECTION: u8 = 6;
+const VIDEO_DEMANDE: u8 = 7;
+const VIDEO_MORCEAU: u8 = 8;
 
 /// **Ce que dit la lettre.**
 #[derive(Debug, Clone, PartialEq)]
@@ -45,6 +47,21 @@ pub enum Corps {
     Demande {
         cles: Vec<String>,
         bonjour: bool,
+    },
+    /// **Faire venir une vidéo entière** (fiche 239) : sa clé, et l'octet d'où reprendre (0 au
+    /// début, ce qui est déjà arrivé après une coupure). Elle part à tous ; seul l'appareil qui a
+    /// posé cette vidéo à côté répond, au seul demandeur.
+    VideoDemande {
+        cle: String,
+        depuis: u64,
+    },
+    /// **Un morceau de vidéo**, adressé au seul demandeur : les octets de `debut` à
+    /// `debut + octets.len()`, sur `total`.
+    VideoMorceau {
+        cle: String,
+        debut: u64,
+        total: u64,
+        octets: Vec<u8>,
     },
     /// **Ce qu'il a choisi en dernier** (REGARD-1, fiche 177 ; sa note du 24/11 dans
     /// `relais-rep-mcp` : *« les derniers éléments sélectionnés par les utilisateurs, même à
@@ -119,6 +136,23 @@ impl Lettre {
                     w.flag(*bonjour);
                     w.seq(cles, |w, c| w.text(c));
                 }
+                Corps::VideoDemande { cle, depuis } => {
+                    w.u8(VIDEO_DEMANDE);
+                    w.text(cle);
+                    w.uvarint(*depuis);
+                }
+                Corps::VideoMorceau {
+                    cle,
+                    debut,
+                    total,
+                    octets,
+                } => {
+                    w.u8(VIDEO_MORCEAU);
+                    w.text(cle);
+                    w.uvarint(*debut);
+                    w.uvarint(*total);
+                    w.blob(octets);
+                }
                 Corps::Selection {
                     tableau,
                     ids,
@@ -187,6 +221,16 @@ impl Lettre {
                     cles: r.seq(|r| r.text())?,
                 }
             }
+            VIDEO_DEMANDE => Corps::VideoDemande {
+                cle: r.text()?,
+                depuis: r.uvarint()?,
+            },
+            VIDEO_MORCEAU => Corps::VideoMorceau {
+                cle: r.text()?,
+                debut: r.uvarint()?,
+                total: r.uvarint()?,
+                octets: r.blob()?,
+            },
             SELECTION => Corps::Selection {
                 tableau: r.text()?,
                 ids: r.seq(|r| r.text())?,
