@@ -139,10 +139,10 @@ fn test_key_1_enter_breaks_the_line_whatever_shift_does() {
 #[test]
 fn test_file_commands_escape_a_text_session() {
     let ctrl = ModifiersState::CONTROL;
-    assert!(is_file_command(&ctrl, &touche("s")));
-    assert!(is_file_command(&ctrl, &touche("O")));
-    assert!(!is_file_command(&AUCUN, &touche("s")));
-    assert!(!is_file_command(&ctrl, &touche("a")));
+    assert!(sort_de_la_saisie(&ctrl, &touche("s")));
+    assert!(sort_de_la_saisie(&ctrl, &touche("O")));
+    assert!(!sort_de_la_saisie(&AUCUN, &touche("s")));
+    assert!(!sort_de_la_saisie(&ctrl, &touche("a")));
 }
 
 // ── Ce que la saisie en fait ────────────────────────────────────────────────

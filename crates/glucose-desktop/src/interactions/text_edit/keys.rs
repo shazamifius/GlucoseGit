@@ -131,20 +131,24 @@ impl Command {
 }
 
 /// La frappe sort-elle de la saisie : une commande de fichier (`Ctrl+S`, `Ctrl+Maj+S`, `Ctrl+O`,
-/// `Ctrl+E`), ou la recherche (`Ctrl+F`) ?
+/// `Ctrl+E`), la recherche (`Ctrl+F`) ou la palette (`Ctrl+Maj+P`) ?
 ///
 /// Une session d'édition avale TOUTES les touches — c'est ce qui permet de taper `s` dans une
 /// carte sans déclencher un raccourci. Mais `Ctrl+S` au milieu d'une phrase veut dire
 /// « enregistre », pas « ignore-moi » : sans cette exception, enregistrer serait impossible
 /// tant qu'un curseur clignote quelque part.
-pub fn is_file_command(modifiers: &ModifiersState, key: &Key) -> bool {
+pub fn sort_de_la_saisie(modifiers: &ModifiersState, key: &Key) -> bool {
     if !modifiers.control_key() {
         return false;
     }
     // `Ctrl+E` est ici pour la meme raison que `Ctrl+S` : exporter un texte encore en cours
     // de frappe exporterait la version d'avant la phrase qu'on vient de taper.
     // `Ctrl+F` : avalé, la suite tapée « pour chercher » s'écrivait dans le nœud.
-    matches!(key, Key::Character(c) if matches!(c.as_str(), "s" | "S" | "o" | "O" | "e" | "E" | "f" | "F"))
+    let Key::Character(c) = key else {
+        return false;
+    };
+    matches!(c.as_str(), "s" | "S" | "o" | "O" | "e" | "E" | "f" | "F")
+        || (modifiers.shift_key() && matches!(c.as_str(), "p" | "P"))
 }
 
 impl GlucoseApp {
@@ -156,7 +160,7 @@ impl GlucoseApp {
         }
         // Enregistrer ou ouvrir pendant une saisie : on valide d'abord le texte en cours, puis
         // on laisse la touche descendre.
-        if is_file_command(&self.modifiers, key) {
+        if sort_de_la_saisie(&self.modifiers, key) {
             self.commit_editing();
             self.mark_dirty();
             return false;
