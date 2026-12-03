@@ -573,9 +573,9 @@
   },
   {
     "nom": "lire sans cases au menu",
-    "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
-    "avant": "    if !store.cases(&store.project.active_board_id).is_empty() {",
-    "apres": "    if true {",
+    "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+    "avant": "        C::LireLeStoryboard | C::ExporterLesPlanches => !store\n            .toutes_les_cases(&store.project.active_board_id)\n            .is_empty(),",
+    "apres": "        C::LireLeStoryboard | C::ExporterLesPlanches => true,",
     "cmd": [
       "cargo",
       "test",
