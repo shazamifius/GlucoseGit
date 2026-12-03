@@ -40,7 +40,7 @@
   {
     "nom": "le SVG oublie les lueurs",
     "fichier": "crates/glucose-desktop/src/renderer/export.rs",
-    "avant": "        super::halo::svg::lueurs_en_svg(&mut self.hue_cache, (store, pass), taille, &mut svg);\n",
+    "avant": "        super::halo::svg::lueurs_en_svg((store, pass, kit), taille, &mut svg);\n",
     "apres": "",
     "cmd": [
       "cargo",
@@ -59,8 +59,8 @@
   {
     "nom": "le SVG oublie les annotations",
     "fichier": "crates/glucose-desktop/src/renderer/export.rs",
-    "avant": "        super::pass::svg::annotations_en_svg(\n            &mut self.hue_cache,\n            (kit, store, pass),\n            taille,\n            &mut svg,\n        );\n",
-    "apres": "        let _ = (&mut self.hue_cache, (kit, store, pass), taille);\n",
+    "avant": "        super::pass::svg::annotations_en_svg((kit, store, pass), taille, &mut svg);\n",
+    "apres": "        let _ = (kit, store, pass, taille);\n",
     "cmd": [
       "cargo",
       "test",
@@ -78,8 +78,8 @@
   {
     "nom": "les lueurs apres les cartes (LUEUR-3)",
     "fichier": "crates/glucose-desktop/src/renderer/export.rs",
-    "avant": "        super::halo::svg::lueurs_en_svg(&mut self.hue_cache, (store, pass), taille, &mut svg);\n        super::pass::svg::annotations_en_svg(\n            &mut self.hue_cache,\n            (kit, store, pass),\n            taille,\n            &mut svg,\n        );\n",
-    "apres": "        super::pass::svg::annotations_en_svg(\n            &mut self.hue_cache,\n            (kit, store, pass),\n            taille,\n            &mut svg,\n        );\n        super::halo::svg::lueurs_en_svg(&mut self.hue_cache, (store, pass), taille, &mut svg);\n",
+    "avant": "        super::halo::svg::lueurs_en_svg((store, pass, kit), taille, &mut svg);\n        super::pass::svg::annotations_en_svg((kit, store, pass), taille, &mut svg);\n",
+    "apres": "        super::pass::svg::annotations_en_svg((kit, store, pass), taille, &mut svg);\n        super::halo::svg::lueurs_en_svg((store, pass, kit), taille, &mut svg);\n",
     "cmd": [
       "cargo",
       "test",
@@ -154,7 +154,7 @@
   {
     "nom": "le SVG oublie les membranes",
     "fichier": "crates/glucose-desktop/src/renderer/export.rs",
-    "avant": "    super::scene::membranes_en_svg((kit, store, pass), taille, vecteurs.svg);\n",
+    "avant": "    super::scene::membranes::ornements_des_membranes_en_svg(quoi, taille, vecteurs.svg);\n",
     "apres": "",
     "cmd": [
       "cargo",
@@ -192,7 +192,7 @@
   {
     "nom": "le SVG oublie les textes des cases",
     "fichier": "crates/glucose-desktop/src/renderer/export.rs",
-    "avant": "    super::storyboard::textes(&mut vecteurs, (store, pass), ecran);\n",
+    "avant": "    super::storyboard::textes(&mut vecteurs, cases, ecran);\n",
     "apres": "",
     "cmd": [
       "cargo",
@@ -267,9 +267,9 @@
   },
   {
     "nom": "la ligne de base remontee",
-    "fichier": "crates/glucose-desktop/src/renderer/svg/glyphes.rs",
-    "avant": "            self.glyphe(glyphe, (plume, y + corps), corps);\n",
-    "apres": "            self.glyphe(glyphe, (plume, y + corps * 0.85), corps);\n",
+    "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",
+    "avant": "(plume, y + corps), corps);",
+    "apres": "(plume, y + corps * 0.85), corps);",
     "cmd": [
       "cargo",
       "test",
