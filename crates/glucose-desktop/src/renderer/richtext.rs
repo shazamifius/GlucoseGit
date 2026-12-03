@@ -583,4 +583,6 @@ pub fn fragment_style(fragment: &Fragment, font: f32, ink: Ink) -> TextStyle {
 }
 
 #[cfg(test)]
+mod exhaustif;
+#[cfg(test)]
 mod tests;
