@@ -14,7 +14,7 @@
  {
   "nom": "tracer plus petit retire ce qui porte quelque chose",
   "fichier": "crates/glucose-core/src/store/storyboard.rs",
-  "avant": "let nombre = (colonnes * rangees).max(self.cases_a_garder(board_id));",
+  "avant": "let nombre = (colonnes * rangees).max(self.cases_a_garder(board_id, cible));",
   "apres": "let nombre = colonnes * rangees;",
   "cmd": [
    "cargo",
@@ -97,9 +97,9 @@
  },
  {
   "nom": "la grille ne s'enregistre pas",
-  "fichier": "crates/glucose-core/src/store/storyboard.rs",
-  "avant": "        let grille = b.storyboard.replace(d.grille);",
-  "apres": "        let grille = b.storyboard;",
+  "fichier": "crates/glucose-core/src/store/storyboard/ranger.rs",
+  "avant": "            storyboards[i].grille = d.grille;\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",
@@ -110,8 +110,8 @@
  {
   "nom": "retirer la derniere case garde la grille",
   "fichier": "crates/glucose-core/src/store/storyboard.rs",
-  "avant": "        if suite.is_empty() {\n            self.effacer_le_storyboard(board_id);\n            return;\n        }",
-  "apres": "        if suite.is_empty() {\n            self.remplacer_les_cases(board_id, Vec::new());\n            return;\n        }",
+  "avant": "            self.effacer_le_storyboard(board_id, &sb);\n            return;\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",
@@ -133,9 +133,9 @@
  },
  {
   "nom": "un v2 lu comme s'il portait une grille",
-  "fichier": "crates/glucose-core/src/persist/document.rs",
-  "avant": "        storyboard: if version < crate::persist::STORYBOARD_DEPUIS {",
-  "apres": "        storyboard: if version < 2 {",
+  "fichier": "crates/glucose-core/src/persist/storyboard.rs",
+  "avant": "} else if version >= super::STORYBOARD_DEPUIS {",
+  "apres": "} else if version >= 2 {",
   "cmd": [
    "cargo",
    "test",
@@ -158,8 +158,8 @@
  {
   "nom": "l'histoire n'ecrit que l'avant de la grille",
   "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
-  "avant": "            w.opt(whole.after.as_ref(), write_grille);",
-  "apres": "            w.opt(whole.before.as_ref(), write_grille);",
+  "avant": "            ecrire_case(w, slot, write_storyboard);\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",
@@ -170,8 +170,8 @@
  {
   "nom": "le journal n'applique pas la grille",
   "fichier": "crates/glucose-core/src/store/journal/edit.rs",
-  "avant": "                board.storyboard = whole.after;",
-  "apres": "",
+  "avant": "Self::Storyboard { slot, .. } => slot.apply(&mut board.storyboards),",
+  "apres": "Self::Storyboard { .. } => {}",
   "cmd": [
    "cargo",
    "test",
@@ -182,8 +182,8 @@
  {
   "nom": "le lecteur de Tauri ignore la grille",
   "fichier": "crates/glucose-core/src/persist/tauri/projet.rs",
-  "avant": "    board.storyboard = b.champ(\"storyboard\").and_then(|s| grille(s, r));",
-  "apres": "    board.storyboard = b.champ(\"storyboard\").and(None);",
+  "avant": "board.storyboards = b\n        .champ(\"storyboard\")",
+  "apres": "board.storyboards = b\n        .champ(\"rien\")",
   "cmd": [
    "cargo",
    "test",
@@ -460,8 +460,8 @@
  {
   "nom": "la peinture ne synchronise pas le panneau",
   "fichier": "crates/glucose-desktop/src/app/peinture.rs",
-  "avant": "        self.dock_manager.storyboard.suivre(grille);",
-  "apres": "        let _ = grille;",
+  "avant": "        self.dock_manager\n            .storyboard\n            .suivre(&self.store, &self.ui.storyboard);\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",

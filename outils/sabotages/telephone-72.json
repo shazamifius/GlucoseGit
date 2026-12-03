@@ -167,8 +167,8 @@
  {
   "nom": "le brouillon rouvert pas compte",
   "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-  "avant": "            + usize::from(matches!(attentes.premier, Some(Interrompu::Brouillon(_))));",
-  "apres": "            + usize::from(false);",
+  "avant": "+ usize::from(matches!(attentes.premier, Some(Interrompu::Brouillon(_)))),",
+  "apres": "+ usize::from(false),",
   "cmd": [
    "cargo",
    "test",
@@ -182,8 +182,8 @@
  {
   "nom": "la reprise jamais notee",
   "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-  "avant": "        self.noter_la_reprise(rouvert, brouillons, chemin.as_deref());",
-  "apres": "        let _ = (rouvert, brouillons, chemin);",
+  "avant": "        self.noter_la_reprise(rouvert, trouve, chemin.as_deref());",
+  "apres": "        let _ = (trouve, chemin.as_deref());",
   "cmd": [
    "cargo",
    "test",
@@ -287,8 +287,8 @@
  {
   "nom": "un verdict ignore",
   "fichier": "crates/glucose-desktop/src/telemetrie/envoi.rs",
-  "avant": "        if mots.next().is_some() {",
-  "apres": "        if mots.next().is_some() && false {",
+  "avant": "            (Some(_), _) => return Deja::Retenue,",
+  "apres": "            (Some(_), _) => {}",
   "cmd": [
    "cargo",
    "test",
@@ -347,8 +347,8 @@
  {
   "nom": "un refus retenu sans sa version",
   "fichier": "crates/glucose-desktop/src/telemetrie/envoi.rs",
-  "avant": "                retenir(dossier, &cle, &format!(\"refusee {version}\"));",
-  "apres": "                retenir(dossier, &cle, \"refusee\");",
+  "avant": "retenir(dossier, cle, &format!(\"refusee {version}\"));",
+  "apres": "retenir(dossier, cle, \"refusee\");",
   "cmd": [
    "cargo",
    "test",
