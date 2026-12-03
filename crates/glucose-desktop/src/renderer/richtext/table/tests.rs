@@ -313,3 +313,33 @@ fn test_table_3_la_minimale_est_le_mot_le_plus_large() {
         "{naturelle}"
     );
 }
+
+/// **SPAN-1 sur une rangée de tableau, sans corpus choisi à la main.** Toutes les chaînes de
+/// six signes tirés de la barre, de l'échappement, des délimiteurs, d'une lettre, d'une espace
+/// et d'une lettre accentuée (octet multiple : une coupe hors frontière paniquerait) : 9⁶
+/// entrées, exhaustives. Les tranches couvrent la rangée bout à bout, sans trou ni
+/// chevauchement, et tombent sur des frontières de caractères.
+#[test]
+fn test_span_1_une_rangee_est_partitionnee_sur_toutes_les_chaines_courtes() {
+    const SIGNES: [&str; 9] = ["|", "\\", "*", "$", "`", "_", "é", "a", " "];
+    const LONGUEUR: u32 = 6;
+    for n in 0..SIGNES.len().pow(LONGUEUR) {
+        let mut rangee = String::new();
+        let mut reste = n;
+        for _ in 0..LONGUEUR {
+            rangee.push_str(SIGNES[reste % SIGNES.len()]);
+            reste /= SIGNES.len();
+        }
+        let mut a = 0;
+        for s in super::spans_d_une_rangee(&rangee) {
+            assert_eq!(s.start, a, "trou ou recouvrement dans {rangee:?} à {a}");
+            assert!(s.end >= s.start, "tranche inversée dans {rangee:?}");
+            assert!(
+                rangee.is_char_boundary(s.start) && rangee.is_char_boundary(s.end),
+                "coupe hors frontière dans {rangee:?}"
+            );
+            a = s.end;
+        }
+        assert_eq!(a, rangee.len(), "rangée non couverte : {rangee:?}");
+    }
+}
