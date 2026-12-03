@@ -759,3 +759,29 @@ fn test_le_dernier_geste_ne_bouge_qu_avec_un_geste() {
     disque.ecrire(&mut store);
     assert_ne!(ouvrir(&disque).dernier_geste, apres, "un geste, si");
 }
+
+/// Le bit de version d'une base portant une histoire : une base dont l'en-tête dit « v2 » (un
+/// bit retourné) se relit comme elle est, histoire comprise — la version ne sert qu'à faire
+/// refuser le fichier par une build plus ancienne, jamais à choisir ce qui se lit.
+#[test]
+fn test_une_base_dont_la_version_est_abimee_garde_son_histoire() {
+    let mut store = Store::new("x");
+    let b = store.project.active_board_id.clone();
+    let mut disque = Disque::nouveau(&store);
+    store.add_image(&b, image("un", 0.0));
+    disque.ecrire(&mut store);
+    let attendu = disque.relire();
+    // La garde de l'épreuve : sans l'histoire, la base seule n'a pas l'image.
+    let base = persist::decode(&persist::encode(
+        &Store::new("x").project,
+        &AssetStore::new(),
+        0,
+    ))
+    .expect("la base seule se lit");
+    assert_ne!(base.project, attendu.project, "l'histoire n'ajoute rien");
+    let mut abime = disque.octets.clone();
+    abime[8] ^= 0x01;
+    assert_ne!(abime, disque.octets);
+    let relu = persist::decode(&abime).expect("une version 2 se lit");
+    assert_eq!(relu.project, attendu.project, "l'histoire est perdue");
+}
