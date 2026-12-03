@@ -108,22 +108,12 @@
   ]
  },
  {
-  "nom": "Les écrits de tous les gestes",
-  "fichier": "crates/glucose-desktop/src/agents/executer/temps.rs",
-  "avant": "        .filter(|n| n.geste == rang as u64)\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "temps_1",
-   "main_1",
-   "note_1"
-  ]
- },
+    "nom": "Les écrits de tous les gestes",
+    "fichier": "crates/glucose-desktop/src/agents/executer/temps.rs",
+    "avant": ".filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))",
+    "apres": ".filter(|n| !o.retires.contains(&n.visee()))",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "main_1"]
+  },
  {
   "nom": "Le geste regardé lu au mauvais rang",
   "fichier": "crates/glucose-desktop/src/dock/temps.rs",

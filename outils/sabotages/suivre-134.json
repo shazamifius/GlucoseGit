@@ -15,20 +15,12 @@
   ]
  },
  {
-  "nom": "SUIVRE-1 — Ctrl+Z dans la saisie ne la demande plus",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
-  "avant": "        session.goal_x = None;\n        self.mark_dirty();\n        self.garder_la_ligne_en_vue();\n",
-  "apres": "        session.goal_x = None;\n        self.mark_dirty();\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "suivre_1"
-  ]
- },
+    "nom": "SUIVRE-1 — Ctrl+Z dans la saisie ne la demande plus",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+    "avant": "        self.suivre_la_hauteur();\n        self.mark_dirty();\n        self.garder_la_ligne_en_vue();\n    }\n}",
+    "apres": "        self.suivre_la_hauteur();\n        self.mark_dirty();\n    }\n}",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "suivre_1"]
+  },
  {
   "nom": "SUIVRE-1 — la largeur ignorée",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
