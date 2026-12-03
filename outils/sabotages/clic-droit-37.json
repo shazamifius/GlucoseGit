@@ -1,0 +1,8 @@
+[
+ {"nom": "37 — le clic droit ne choisit plus", "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "        self.choisir_sous_le_clic_droit();\n", "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_37_"]},
+ {"nom": "37 — un membre de la sélection la réduit", "fichier": "crates/glucose-desktop/src/interactions/clic_droit.rs",
+  "avant": "            || self.est_deja_selectionne(&vise)\n", "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_37_"]}
+]

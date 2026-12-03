@@ -50,6 +50,7 @@ impl GlucoseApp {
             return;
         }
         self.choisir_dans_la_fenetre();
+        self.choisir_sous_le_clic_droit();
         self.ui.coude_vise = self.coude_sous_la_souris();
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
         // Sur un onglet, le menu est celui de l'onglet (BOARDS-1).

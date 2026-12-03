@@ -11,6 +11,7 @@ pub mod barre;
 pub mod bord;
 pub mod champ;
 pub mod chrome;
+mod clic_droit;
 pub mod clipboard;
 pub mod colonnes;
 pub mod couleurs;
