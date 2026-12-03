@@ -84,8 +84,7 @@ fn corps_en_vecteurs<V: Vectoriel>(
 }
 
 /// **LIGNE-1 — ce qu'une ligne peut dessiner** : sa boîte, une hauteur de ligne au-dessus et
-/// au-dessous ; et pour la première ligne d'une formule, toutes les lignes qu'elle réserve —
-/// elle s'y dessine, centrée ([`crate::renderer::richtext::place_d_une_formule`]).
+/// au-dessous ; et toutes les lignes qu'une formule réserve — seule, elle s'y dessine centrée ([`crate::renderer::richtext::place_d_une_formule`]).
 ///
 /// # Pourquoi une hauteur de ligne, et pourquoi elle suffit
 ///
@@ -104,17 +103,22 @@ fn bande_d_une_ligne(
     hauteur_de_ligne: f32,
 ) -> (f32, f32) {
     let ligne = &lignes[rang];
-    let reservees = if ligne.first && matches!(ligne.kind, BlockKind::Math { .. }) {
-        1 + lignes[rang + 1..]
-            .iter()
-            .take_while(|l| !l.first && l.paragraph_start == ligne.paragraph_start)
-            .count()
-    } else {
-        1
+    // Les rangs sans texte du même paragraphe : ceux qu'une formule s'est réservés.
+    let rang_reserve =
+        |l: &&VisualLine| l.fragments.is_empty() && l.paragraph_start == ligne.paragraph_start;
+    let dessous = lignes[rang + 1..].iter().take_while(rang_reserve).count();
+    let dessus = lignes[..rang].iter().rev().take_while(rang_reserve).count();
+    // La formule d'un paragraphe entier se dessine depuis sa première ligne, vers le bas
+    // seulement ; une formule dans la phrase monte et descend de sa ligne (FORMULE-5).
+    let (dessus, dessous) = match ligne.kind {
+        BlockKind::Math { .. } if ligne.first => (0, dessous),
+        BlockKind::Math { .. } => (0, 0),
+        _ if ligne.fragments.is_empty() => (0, 0),
+        _ => (dessus, dessous),
     };
     (
-        y - hauteur_de_ligne,
-        y + (reservees + 1) as f32 * hauteur_de_ligne,
+        y - (dessus + 1) as f32 * hauteur_de_ligne,
+        y + (dessous + 2) as f32 * hauteur_de_ligne,
     )
 }
 

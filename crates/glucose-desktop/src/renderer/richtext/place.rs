@@ -152,6 +152,10 @@ impl Parcours<'_> {
             eclaire: self.dans_une_plage(f.start),
             ..*f
         };
+        if let Some(largeur) = f.formule {
+            self.formule(morceau, largeur * self.corps);
+            return;
+        }
         let face = f.face();
         for (i, ch) in self.source[f.start..f.end].char_indices() {
             let o = f.start + i;
@@ -184,6 +188,23 @@ impl Parcours<'_> {
                 ..morceau
             });
         }
+    }
+
+    /// **Une formule ne se coupe pas** (FORMULE-2) : un passage qui en prend une partie
+    /// l'éclaire entière ; ses cadres s'ouvrent devant elle.
+    fn formule(&mut self, mut f: super::Fragment, large: f32) {
+        let dedans = (self.plages.iter()).any(|&(a, b)| a < f.end && b > f.start);
+        f.eclaire = dedans;
+        for (i, ch) in self.source[f.start..f.end].char_indices() {
+            self.avant(f.start + i, ch, dedans);
+            if i == 0 {
+                if !dedans {
+                    self.obstacle = self.naturel + self.decalage + large;
+                }
+                self.naturel += large;
+            }
+        }
+        self.sortie.push(f);
     }
 
     /// **Ce qui se passe devant le caractère `ch`, à l'octet `o`** : un cadre qui se ferme y

@@ -11,6 +11,7 @@
 
 use super::hit::offset_to_x;
 use super::{fragment_style, Fragment, Ink, TextLayout, VisualLine};
+use crate::params::Pen;
 use crate::renderer::pass::Pass;
 use crate::renderer::push_rounded_rect;
 use crate::typography::Face;
@@ -49,6 +50,16 @@ pub(crate) fn draw_line(
     x
 }
 
+/// La plume d'une formule en ligne : sa ligne de base est celle des lettres, un corps sous le
+/// haut de la ligne.
+fn plume_de_formule((x, y): (f32, f32), font: f32) -> Pen {
+    Pen {
+        x,
+        y: y + font,
+        font_size: font,
+    }
+}
+
 /// Un fragment : son fond s'il est du code, son texte, sa barre s'il est barré.
 fn draw_fragment(
     ctx: &Pass,
@@ -61,6 +72,11 @@ fn draw_fragment(
 ) -> f32 {
     let slice = &source[fragment.start..fragment.end];
     let style = fragment_style(fragment, font, ink);
+    if let Some(largeur) = fragment.formule {
+        let (mode, plume) = (glucose_math::Mode::Inline, plume_de_formule(at, font));
+        ctx.math.draw(pixmap, slice, mode, plume, style.color);
+        return at.0 + largeur * font;
+    }
     if fragment.emphasis.code() && !plate {
         let (w, _) = ctx.typography.measure_text(slice, font, style.face);
         draw_code_background(ctx, pixmap, at, w, (font, style.face));
@@ -272,6 +288,15 @@ pub(crate) fn ligne_en_vecteurs<V: crate::renderer::vectoriel::Vectoriel>(
         }
         let slice = &source[fragment.start..fragment.end];
         let style = fragment_style(fragment, font, ink);
+        if let Some(largeur) = fragment.formule {
+            let (mode, plume) = (
+                glucose_math::Mode::Inline,
+                plume_de_formule((x, at.1), font),
+            );
+            ctx.math.en_vecteurs(v, slice, mode, plume, style.color);
+            x += largeur * font;
+            continue;
+        }
         let (largeur, _) = ctx.typography.measure_text(slice, font, style.face);
         if fragment.emphasis.code() && !plate {
             if let Some(lm) = ctx

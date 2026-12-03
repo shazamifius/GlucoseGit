@@ -59,8 +59,7 @@ pub fn offset_to_x(
             break;
         }
         let end = offset.min(fragment.end);
-        let (w, _) = typography.measure_text(&source[fragment.start..end], font, fragment.face());
-        x += w;
+        x += largeur_jusqu_a(typography, source, (fragment, end), font);
         if offset <= fragment.end {
             break;
         }
@@ -88,15 +87,28 @@ pub fn x_du_caractere(
             x = fragment.tab * font;
         }
         if offset < fragment.end {
-            let debut = fragment.start.min(offset);
-            let (w, _) = typography.measure_text(&source[debut..offset], font, fragment.face());
-            return x + w;
+            return x + largeur_jusqu_a(typography, source, (fragment, offset), font);
         }
-        let (w, _) =
-            typography.measure_text(&source[fragment.start..fragment.end], font, fragment.face());
-        x += w;
+        x += largeur_jusqu_a(typography, source, (fragment, fragment.end), font);
     }
     x
+}
+
+/// La largeur d'un fragment depuis son début jusqu'à l'octet `fin` — une formule, tout ou rien.
+fn largeur_jusqu_a(
+    typography: &Typography,
+    source: &str,
+    (fragment, fin): (&super::Fragment, usize),
+    font: f32,
+) -> f32 {
+    match fragment.formule {
+        Some(largeur) if fin > fragment.start => largeur * font,
+        Some(_) => 0.0,
+        None => {
+            let tranche = &source[fragment.start..fin.max(fragment.start)];
+            typography.measure_text(tranche, font, fragment.face()).0
+        }
+    }
 }
 
 /// L'offset le plus proche de l'abscisse `x` dans `line`.
@@ -119,15 +131,29 @@ pub fn x_to_offset(
     // où l'auteur qui vise le début de son titre ne veut pas écrire — et le clic dériverait,
     // puisque recliquer au même endroit rendrait alors un autre offset.
     if x <= 0.0 {
+        // Devant une formule, c'est devant son `$`.
         return layout
             .fragments_of(line)
             .first()
-            .map_or(line.start, |f| f.start);
+            .map_or(line.start, |f| f.start - usize::from(f.formule.is_some()));
     }
     let mut at = 0.0;
     for fragment in layout.fragments_of(line) {
         if fragment.tab >= 0.0 {
             at = fragment.tab * font;
+        }
+        if let Some(largeur) = fragment.formule {
+            // Une formule se prend entière : devant son `$` ouvrant, ou à la fin de son corps —
+            // jamais derrière le fermant, qui serait déjà le mot d'après (FORMULE-3).
+            let w = largeur * font;
+            if x < at + w / 2.0 {
+                return fragment.start - 1;
+            }
+            if x < at + w {
+                return fragment.end;
+            }
+            at += w;
+            continue;
         }
         let face = fragment.face();
         for (i, ch) in source[fragment.start..fragment.end].char_indices() {

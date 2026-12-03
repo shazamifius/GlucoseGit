@@ -22,6 +22,17 @@ pub(crate) fn wrap_paragraph(
     max_width: f32,
     advance: impl Fn(usize, char) -> f32,
 ) -> Vec<(usize, usize)> {
+    wrap_avec_atomes(body, max_width, advance, |_| false)
+}
+
+/// [`wrap_paragraph`] autour d'atomes : là où `colle` répond vrai, on ne coupe pas — ni à une
+/// espace, ni parce que la ligne déborde (FORMULE-2).
+pub(crate) fn wrap_avec_atomes(
+    body: &str,
+    max_width: f32,
+    advance: impl Fn(usize, char) -> f32,
+    colle: impl Fn(usize) -> bool,
+) -> Vec<(usize, usize)> {
     let mut lines = Vec::new();
     let mut line_start = 0usize;
     let mut width = 0.0f32;
@@ -30,7 +41,13 @@ pub(crate) fn wrap_paragraph(
 
     for (i, ch) in body.char_indices() {
         let w = advance(i, ch);
-        let overflows = width + w > max_width && i > line_start;
+        if colle(i) {
+            width += w;
+            continue;
+        }
+        // Une ligne qui n'a encore rien de visible garde ce qui vient : la couper là poserait
+        // une ligne vide au-dessus d'un mot trop large.
+        let overflows = width + w > max_width && i > line_start && width > 0.0;
         if !overflows {
             if ch == ' ' {
                 last_space = Some(i);
@@ -56,8 +73,15 @@ pub(crate) fn wrap_paragraph(
                 width = body[line_start..i]
                     .char_indices()
                     .map(|(at, c)| advance(line_start + at, c))
-                    .sum::<f32>()
-                    + w;
+                    .sum::<f32>();
+                // Ce qui reste après la coupe peut ne pas laisser place à ce qui vient — une
+                // formule entière : elle passe alors à la ligne d'après.
+                if width > 0.0 && width + w > max_width {
+                    lines.push((line_start, i));
+                    line_start = i;
+                    width = 0.0;
+                }
+                width += w;
             }
             None => {
                 // Un mot plus large que la ligne : on coupe entre deux caractères.

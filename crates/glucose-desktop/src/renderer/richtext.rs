@@ -37,6 +37,7 @@
 //! autre. Il disparaissait **aussi pendant l'édition**, si bien qu'on éditait `# Titre` en
 //! voyant `Titre` — et qu'écrire au tout début du texte insérait avant un `#` invisible.
 
+mod atome;
 pub mod brut;
 pub mod draw;
 mod genre;
@@ -47,9 +48,10 @@ pub mod table;
 pub use genre::{emphasis_of, font_of, indent_of, ink_of, retrait_d_ornement};
 
 use super::math::MathRenderer;
-use super::wrap::wrap_paragraph;
+use super::wrap::wrap_avec_atomes;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
+use atome::Atomes;
 use glucose_core::text::{blocks, inline_spans, Block, BlockKind, Emphasis, Span, SpanRole};
 
 /// Interligne, en multiples du corps (fiche 06 § 5.1 : `lineHeight: 1.4`).
@@ -118,6 +120,9 @@ pub struct Fragment {
     /// passages : un fragment est dedans ou dehors, jamais à moitié — la teinte suit les
     /// lettres, et non un rectangle découpé.
     pub eclaire: bool,
+    /// **Une formule en ligne** (FORMULE-2) : sa largeur en corps. Le fragment est alors son
+    /// corps entier, dessiné comme formule et jamais coupé.
+    pub formule: Option<f32>,
 }
 
 impl Fragment {
@@ -285,7 +290,14 @@ pub fn layout_rich_text(
         // (MODE-1), et le curseur, qui suit des lignes sans trou, y marche comme partout.
         if block.kind.in_table() && mode == TextMode::Rendered {
             let fin = liste[i..].iter().take_while(|b| b.kind.in_table()).count() + i;
-            table::layout_table(&mut out, typography, source, &liste[i..fin], bx, mode);
+            table::layout_table(
+                &mut out,
+                (typography, math),
+                source,
+                &liste[i..fin],
+                bx,
+                mode,
+            );
             i = fin;
             continue;
         }
@@ -310,7 +322,7 @@ pub fn layout_rich_text(
             BlockKind::Fence if mode == TextMode::Rendered => {}
             // La séparation d'un tableau reste un filet en édition, comme un `---`.
             BlockKind::Rule | BlockKind::TableRule => out.lines.push(bare_line(block, block.kind)),
-            _ => layout_paragraph(&mut out, typography, source, block, bx, mode),
+            _ => layout_paragraph(&mut out, (typography, math), source, block, bx, mode),
         }
     }
     out
@@ -333,15 +345,18 @@ fn bare_line(block: Block, kind: BlockKind) -> VisualLine {
 /// Un paragraphe de texte : sa largeur utile, ses tranches, ses lignes refluées.
 fn layout_paragraph(
     out: &mut TextLayout,
-    typography: &Typography,
+    (typography, math): (&Typography, &MathRenderer),
     source: &str,
     block: Block,
     bx: TextBox,
     mode: TextMode,
 ) {
     let paragraph = block.slice(source);
-    let offset = block.start;
-    let spans = paragraph_spans(paragraph, block);
+    let mut spans = paragraph_spans(paragraph, block);
+    let atomes = match mode {
+        TextMode::Rendered => Atomes::mesurer(math, paragraph, &mut spans),
+        TextMode::Source => Atomes::default(),
+    };
     let base = emphasis_of(block.kind);
     let font = font_of(block.kind, bx.body);
     let usable = (bx.usable - indent_of(block.kind, bx.bullet_indent)).max(bx.body);
@@ -356,48 +371,73 @@ fn layout_paragraph(
         let emphasis = span.map_or(Emphasis::NONE, |s| s.emphasis);
         Some(Face::from(base.union(emphasis)))
     };
-    let advance =
-        |at: usize, ch: char| face_de(at).map_or(0.0, |f| typography.advance(ch, font, f));
+    let advance = |at: usize, ch: char| atomes.avance((typography, font), at, (ch, face_de(at)));
+    let lignes = wrap_avec_atomes(paragraph, usable, advance, |at| atomes.colle(at));
 
-    for (i, (s, e)) in wrap_paragraph(paragraph, usable, advance)
-        .into_iter()
-        .enumerate()
-    {
-        let from = out.fragments.len();
-        for span in spans.iter().filter(|sp| sp.start < e && sp.end > s) {
-            if mode == TextMode::Rendered && span.role == SpanRole::Marker {
-                continue;
-            }
-            out.fragments.push(Fragment {
-                tab: NO_TAB,
-                eclaire: false,
-                start: offset + span.start.max(s),
-                end: offset + span.end.min(e),
-                // Un signe ne porte jamais l'emphase qu'il commande — et le `# ` d'un
-                // titre commande le gras de sa ligne au même titre que `**` commande
-                // celui d'un mot. Il garde donc le **corps** du titre, qui est sa taille,
-                // sans en prendre la graisse : c'est ce qui le distingue du texte à côté.
-                emphasis: match span.role {
-                    SpanRole::Marker => span.emphasis,
-                    SpanRole::Text => base.union(span.emphasis),
+    for (i, (s, e)) in lignes.into_iter().enumerate() {
+        let (dessus, dessous) = atomes.rangs((s, e));
+        let rang_vide = |at: usize| VisualLine {
+            first: false,
+            paragraph_start: block.start,
+            ..bare_line(
+                Block {
+                    start: at,
+                    end: at,
+                    ..block
                 },
-                role: span.role,
-            });
-        }
+                block.kind,
+            )
+        };
+        out.lines
+            .extend((0..dessus).map(|_| rang_vide(block.start + s)));
+        let from = out.fragments.len();
+        poser_les_tranches(out, &spans, &atomes, (block, s..e), mode);
         // GRIS-1 : ce que la ligne montre de loin.
-        let lettres = paragraph[s..e]
-            .char_indices()
-            .map(|(i, ch)| (ch, face_de(s + i)));
-        let (largeur, encre) = typography.gris(lettres, font);
+        let (largeur, encre) = atomes.gris((typography, font), paragraph, (s, e), face_de);
         out.lines.push(VisualLine {
-            start: offset + s,
-            end: offset + e,
+            start: block.start + s,
+            end: block.start + e,
             kind: block.kind,
             first: i == 0,
-            paragraph_start: offset,
+            paragraph_start: block.start,
             fragments: from..out.fragments.len(),
             largeur,
             encre,
+        });
+        out.lines
+            .extend((0..dessous).map(|_| rang_vide(block.start + e)));
+    }
+}
+
+/// Les fragments de la ligne `morceau` d'un paragraphe, un par tranche qu'elle porte.
+fn poser_les_tranches(
+    out: &mut TextLayout,
+    spans: &[Span],
+    atomes: &Atomes,
+    (block, morceau): (Block, std::ops::Range<usize>),
+    mode: TextMode,
+) {
+    let base = emphasis_of(block.kind);
+    let (s, e) = (morceau.start, morceau.end);
+    for span in spans.iter().filter(|sp| sp.start < e && sp.end > s) {
+        if mode == TextMode::Rendered && span.role == SpanRole::Marker {
+            continue;
+        }
+        out.fragments.push(Fragment {
+            tab: NO_TAB,
+            eclaire: false,
+            formule: atomes.largeur_a(span.start),
+            start: block.start + span.start.max(s),
+            end: block.start + span.end.min(e),
+            // Un signe ne porte jamais l'emphase qu'il commande — et le `# ` d'un
+            // titre commande le gras de sa ligne au même titre que `**` commande
+            // celui d'un mot. Il garde donc le **corps** du titre, qui est sa taille,
+            // sans en prendre la graisse : c'est ce qui le distingue du texte à côté.
+            emphasis: match span.role {
+                SpanRole::Marker => span.emphasis,
+                SpanRole::Text => base.union(span.emphasis),
+            },
+            role: span.role,
         });
     }
 }
@@ -453,6 +493,7 @@ fn layout_formula(
             out.fragments.push(Fragment {
                 tab: NO_TAB,
                 eclaire: false,
+                formule: None,
                 start: block.start,
                 end: block.end,
                 emphasis: Emphasis::NONE,

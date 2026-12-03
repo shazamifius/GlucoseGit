@@ -2,8 +2,8 @@
  {
   "nom": "LIGNE-1 : sans la marge au-dessus",
   "fichier": "crates/glucose-desktop/src/renderer/card/vecteurs.rs",
-  "avant": "        y - hauteur_de_ligne,",
-  "apres": "        y,",
+  "avant": "        y - (dessus + 1) as f32 * hauteur_de_ligne,",
+  "apres": "        y - dessus as f32 * hauteur_de_ligne,",
   "cmd": [
    "cargo",
    "test",
@@ -17,8 +17,8 @@
  {
   "nom": "LIGNE-1 : sans la marge au-dessous",
   "fichier": "crates/glucose-desktop/src/renderer/card/vecteurs.rs",
-  "avant": "        y + (reservees + 1) as f32 * hauteur_de_ligne,",
-  "apres": "        y + reservees as f32 * hauteur_de_ligne,",
+  "avant": "        y + (dessous + 2) as f32 * hauteur_de_ligne,",
+  "apres": "        y + (dessous + 1) as f32 * hauteur_de_ligne,",
   "cmd": [
    "cargo",
    "test",
@@ -32,8 +32,8 @@
  {
   "nom": "LIGNE-1 : la formule sans ses lignes reservees",
   "fichier": "crates/glucose-desktop/src/renderer/card/vecteurs.rs",
-  "avant": "    let reservees = if ligne.first && matches!(ligne.kind, BlockKind::Math { .. }) {",
-  "apres": "    let reservees = if ligne.first && false {",
+  "avant": "        BlockKind::Math { .. } if ligne.first => (0, dessous),",
+  "apres": "        BlockKind::Math { .. } if ligne.first => (0, 0),",
   "cmd": [
    "cargo",
    "test",

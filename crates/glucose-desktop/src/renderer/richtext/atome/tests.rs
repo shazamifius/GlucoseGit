@@ -1,0 +1,156 @@
+//! FORMULE-2 (fiche 246) : la formule au milieu d'une phrase, telle qu'on la voit et la clique.
+
+use crate::renderer::math::MathRenderer;
+use crate::renderer::richtext::hit::{offset_to_x, x_to_offset};
+use crate::renderer::richtext::place::ouvrir_la_place;
+use crate::renderer::richtext::{layout_rich_text, TextBox, TextLayout, TextMode, LINE_FACTOR};
+use crate::typography::Typography;
+
+const CORPS: f32 = 14.0;
+
+fn boite(usable: f32) -> TextBox {
+    TextBox {
+        usable,
+        body: CORPS,
+        bullet_indent: CORPS,
+        line_height: CORPS * LINE_FACTOR,
+    }
+}
+
+fn pose(source: &str, usable: f32) -> TextLayout {
+    // Les polices se chargent une fois par fil, pas à chaque largeur essayée.
+    thread_local! {
+        static OUTILS: (Typography, MathRenderer) = (Typography::new(), MathRenderer::new());
+    }
+    OUTILS.with(|(typo, math)| {
+        layout_rich_text(typo, math, source, boite(usable), TextMode::Rendered)
+    })
+}
+
+/// Les tranches de source des formules posées, ligne par ligne.
+fn formules<'a>(layout: &TextLayout, source: &'a str) -> Vec<&'a str> {
+    (layout.fragments.iter())
+        .filter(|f| f.formule.is_some())
+        .map(|f| &source[f.start..f.end])
+        .collect()
+}
+
+/// **FORMULE-2.** Quelle que soit la largeur, une formule — espaces comprises — est posée
+/// d'un seul tenant, et aucune ligne ne commence ni ne finit dans son corps.
+#[test]
+fn test_formule_2_aucune_largeur_ne_coupe_une_formule() {
+    for source in [
+        "aaa $a + b + c + d$ bbb",
+        "abcdefgh$x + y + z$ijkl $u + v$",
+        "$a + b + c + d + e + f$.",
+        "**gras $x + 1$ gras** et la suite",
+        "| a $x + y + z$ | bb |\n|---|---|\n| c | d $u + v$ |",
+    ] {
+        let attendues = pose(source, 10_000.0);
+        let attendues = formules(&attendues, source);
+        assert!(!attendues.is_empty(), "{source}");
+        for largeur in 15..400 {
+            let layout = pose(source, largeur as f32);
+            let mut posees = formules(&layout, source);
+            posees.sort_unstable();
+            let mut voulues = attendues.clone();
+            voulues.sort_unstable();
+            assert_eq!(posees, voulues, "{source} à {largeur}");
+            for f in layout.fragments.iter().filter(|f| f.formule.is_some()) {
+                let dans = |o: usize| f.start < o && o < f.end;
+                assert!(
+                    !(layout.lines.iter()).any(|l| dans(l.start) || dans(l.end)),
+                    "{source} à {largeur}"
+                );
+            }
+        }
+    }
+}
+
+/// **FORMULE-3.** La formule occupe la largeur de son résultat ; un clic sur sa moitié gauche
+/// désigne son `$`, sur sa moitié droite la fin de son corps.
+#[test]
+fn test_formule_3_la_largeur_est_celle_du_resultat_et_le_clic_la_prend_entiere() {
+    let source = "ab $\\lambda + \\mu$ cd";
+    let layout = pose(source, 600.0);
+    let (math, typo) = (MathRenderer::new(), Typography::new());
+    let corps = "\\lambda + \\mu";
+    let (large, _, _) = math
+        .measure(corps, glucose_math::Mode::Inline, CORPS)
+        .unwrap();
+    let ligne = &layout.lines[0];
+    let (a, b) = (4, 4 + corps.len());
+    let x = |o| offset_to_x(&typo, &layout, ligne, source, o, CORPS);
+    assert!(
+        (x(b) - x(a) - large).abs() < 0.01,
+        "{} {large}",
+        x(b) - x(a)
+    );
+    assert_eq!(x(a + 3), x(b), "aucune abscisse à l'intérieur");
+    let clic = |px| x_to_offset(&typo, &layout, ligne, source, px, CORPS);
+    assert_eq!(clic(x(a) + large * 0.25), a - 1);
+    assert_eq!(clic(x(a) + large * 0.75), b);
+    // Une formule en tête de ligne : à sa gauche, c'est devant son `$`.
+    let tete = pose("$x$ z", 600.0);
+    assert_eq!(
+        x_to_offset(&typo, &tete, &tete.lines[0], "$x$ z", -3.0, CORPS),
+        0
+    );
+}
+
+/// **FORMULE-4.** Une formule fausse montre sa source avec ses signes ; pendant l'édition,
+/// aucune formule n'est un atome ; un prix reste un prix.
+#[test]
+fn test_formule_4_fausse_ou_en_edition_la_source_se_lit() {
+    let faux = "a $\\frac{$ b";
+    let layout = pose(faux, 600.0);
+    assert!(formules(&layout, faux).is_empty());
+    let lu: String = (layout.fragments.iter())
+        .map(|f| &faux[f.start..f.end])
+        .collect();
+    assert_eq!(lu, faux);
+    let (math, typo) = (MathRenderer::new(), Typography::new());
+    let juste = "a $x$ b";
+    let edition = layout_rich_text(&typo, &math, juste, boite(600.0), TextMode::Source);
+    assert!(formules(&edition, juste).is_empty());
+    assert!(formules(&pose("5 $ et 6 $", 600.0), "5 $ et 6 $").is_empty());
+}
+
+/// **FORMULE-5.** Une formule haute réserve des rangs autour de sa ligne ; une formule
+/// courante n'en réserve aucun.
+#[test]
+fn test_formule_5_seule_une_formule_haute_reserve_des_rangs() {
+    for basse in [
+        "a $x^2$ b",
+        "a $\\frac{a}{b}$ b",
+        "a $\\int_0^1 f$",
+        "$\\sqrt{x^2}$.",
+    ] {
+        assert_eq!(pose(basse, 600.0).lines.len(), 1, "{basse}");
+    }
+    let haute = "a $\\begin{pmatrix}a\\\\b\\end{pmatrix}$ b";
+    let layout = pose(haute, 600.0);
+    assert_eq!(layout.lines.len(), 3);
+    assert!(layout.lines[1].first && layout.lines[1].fragments.len() == 3);
+    assert!(!layout.lines[0].first && layout.lines[0].fragments.is_empty());
+}
+
+/// **FORMULE-6.** Un passage qui prend un morceau d'une formule l'éclaire entière, sans la
+/// couper.
+#[test]
+fn test_formule_6_un_passage_ne_coupe_pas_une_formule() {
+    let source = "ab $x + y$ cd";
+    let layout = pose(source, 600.0);
+    let typo = Typography::new();
+    for plage in [(0, 7), (6, 13), (4, 9), (5, 6)] {
+        let ouverte = ouvrir_la_place(&layout, &typo, (source, boite(600.0)), &[plage], 3.0);
+        let f: Vec<_> = (ouverte.fragments.iter())
+            .filter(|f| f.formule.is_some())
+            .collect();
+        assert_eq!(f.len(), 1, "{plage:?}");
+        assert!(
+            f[0].eclaire && (f[0].start, f[0].end) == (4, 9),
+            "{plage:?}"
+        );
+    }
+}

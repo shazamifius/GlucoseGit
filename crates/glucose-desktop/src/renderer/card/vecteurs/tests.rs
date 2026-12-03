@@ -347,3 +347,23 @@ fn test_table_4_vecteur_le_filet_passe_entre_deux_rangees() {
     );
     assert!((rangee.2 - entete.2).abs() < 1e-3, "de la même largeur");
 }
+
+/// **FORMULE-8.** La bande d'une ligne couvre les rangs que sa formule s'est réservés : sans
+/// cela, une haute formule disparaissait dès que sa ligne de texte sortait de l'écran.
+#[test]
+fn test_formule_8_la_bande_couvre_les_rangs_reserves() {
+    let (typo, math) = (
+        Typography::new(),
+        crate::renderer::math::MathRenderer::new(),
+    );
+    let bx = crate::renderer::card::text_box(900.0);
+    let source = "a $\\begin{pmatrix}1\\\\2\\\\3\\\\4\\\\5\\\\6\\end{pmatrix}$ b";
+    let mode = crate::renderer::richtext::TextMode::Rendered;
+    let texte = crate::renderer::richtext::layout_rich_text(&typo, &math, source, bx, mode);
+    let rang = texte.lines.iter().position(|l| l.first).expect("sa ligne");
+    let apres = texte.lines.len() - rang - 1;
+    assert!(rang >= 2 && apres >= 2, "{rang} {apres}");
+    let (haut, bas) = super::bande_d_une_ligne(&texte.lines, rang, 100.0, 10.0);
+    assert!(haut <= 100.0 - rang as f32 * 10.0, "{haut}");
+    assert!(bas >= 100.0 + (apres + 1) as f32 * 10.0, "{bas}");
+}

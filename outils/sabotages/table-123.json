@@ -39,7 +39,7 @@
  {
   "nom": "TABLE-3 — le mot le plus large n'est plus mesuré (la minimale vaut la naturelle)",
   "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
-  "avant": "mot = if ch == ' ' { 0.0 } else { mot + a };",
+  "avant": "mot = if ch == ' ' && !self.atomes.colle(at) {\n                0.0\n            } else {\n                mot + a\n            };",
   "apres": "mot += a;",
   "cmd": [
    "cargo",
@@ -99,8 +99,8 @@
  {
   "nom": "TABLE-3 — une cellule se coupe à la place entière, pas à sa colonne",
   "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
-  "avant": "wrap_paragraph(cellule.texte, largeur, |at, ch| {",
-  "apres": "wrap_paragraph(cellule.texte, largeur.max(1.0e6), |at, ch| {",
+  "avant": "wrap_avec_atomes(\n                    cellule.texte,\n                    largeur,",
+  "apres": "wrap_avec_atomes(\n                    cellule.texte,\n                    largeur.max(1.0e6),",
   "cmd": [
    "cargo",
    "test",

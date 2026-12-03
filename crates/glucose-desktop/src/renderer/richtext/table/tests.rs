@@ -292,3 +292,24 @@ fn test_table_5_seul_le_mot_trop_long_se_coupe() {
         }
     }
 }
+
+/// **TABLE-3 — la minimale d'une cellule est son mot le plus large**, pas sa phrase : la
+/// sauter laissait la répartition presque juste, et aucune épreuve ne tombait (03/12).
+#[test]
+fn test_table_3_la_minimale_est_le_mot_le_plus_large() {
+    let (typo, math) = (Typography::new(), MathRenderer::new());
+    let source = "| un interminable mot |";
+    let rangees: Vec<_> = glucose_core::text::blocks(source).collect();
+    let cellules = super::cellules((&math, TextMode::Rendered), source, &rangees);
+    let (minimale, naturelle) = cellules[0][0].largeurs((&typo, 14.0, TextMode::Rendered));
+    let large = |mot: &str| {
+        mot.chars()
+            .map(|c| typo.advance(c, 14.0, Face::Regular))
+            .sum::<f32>()
+    };
+    assert!((minimale - large("interminable")).abs() < 0.5, "{minimale}");
+    assert!(
+        (naturelle - large("un interminable mot")).abs() < 0.5,
+        "{naturelle}"
+    );
+}

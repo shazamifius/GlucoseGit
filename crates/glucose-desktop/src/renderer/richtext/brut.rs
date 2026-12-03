@@ -39,6 +39,7 @@ pub fn layout_brut(
                 role: SpanRole::Text,
                 tab: NO_TAB,
                 eclaire: false,
+                formule: None,
             });
             let lettres = paragraphe[s..e].chars().map(|ch| (ch, Some(face)));
             let (largeur, encre) = typography.gris(lettres, bx.body);

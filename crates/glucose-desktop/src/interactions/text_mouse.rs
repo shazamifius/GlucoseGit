@@ -17,7 +17,8 @@
 
 use crate::app::GlucoseApp;
 use crate::renderer::richtext::TextMode;
-use glucose_core::text::selection::{expand, Granularity, Selection};
+use glucose_core::text::selection::{expand, paragraph_at, Granularity, Selection};
+use glucose_core::text::{inline_spans, SpanRole};
 
 /// Un glisser de sélection de texte en cours.
 #[derive(Debug, Clone, Copy)]
@@ -103,12 +104,25 @@ impl GlucoseApp {
         // du Markdown n'occupent aucune place, et viser dans la mise en page de la saisie
         // décalerait le mot désigné de toute la largeur des signes qui le précèdent.
         match self.offset_in_card(id, text, screen, TextMode::Rendered) {
-            Some(offset) => expand(text, offset, offset, Granularity::Word),
+            Some(offset) => formule_sous(text, offset)
+                .unwrap_or_else(|| expand(text, offset, offset, Granularity::Word)),
             // Sans mise en page — le nœud n'est pas une carte de texte — le curseur va à la
             // fin, ce qui reste le geste le plus utile sur un pense-bête court.
             None => Selection::at(text.len()),
         }
     }
+}
+
+/// **La formule en ligne sous l'octet `at`, `$` compris** : au repos elle est un seul objet, et
+/// le double-clic qui l'ouvre la prend entière (FORMULE-7).
+fn formule_sous(text: &str, at: usize) -> Option<Selection> {
+    let (debut, fin) = paragraph_at(text, at);
+    inline_spans(&text[debut..fin])
+        .iter()
+        .filter(|s| s.role == SpanRole::Text && s.emphasis.math())
+        .map(|s| (debut + s.start - 1, debut + s.end + 1))
+        .find(|&(a, b)| a <= at && at < b)
+        .map(|(a, b)| expand(text, a, b, Granularity::Char))
 }
 
 #[cfg(test)]

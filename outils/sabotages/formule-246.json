@@ -1,0 +1,130 @@
+[
+ {
+  "nom": "coupe libre",
+  "fichier": "crates/glucose-desktop/src/renderer/wrap.rs",
+  "avant": "        if colle(i) {",
+  "apres": "        if colle(i) && max_width < 0.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext::atome"
+  ]
+ },
+ {
+  "nom": "clic dans la formule",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/hit.rs",
+  "avant": "            if x < at + w / 2.0 {\n                return fragment.start - 1;",
+  "apres": "            if x < at + w / 4.0 {\n                return fragment.start - 1;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext::atome"
+  ]
+ },
+ {
+  "nom": "tete de ligne",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/hit.rs",
+  "avant": "f.start - usize::from(f.formule.is_some())",
+  "apres": "f.start",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext::atome"
+  ]
+ },
+ {
+  "nom": "fausse cachee",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
+  "avant": "v.role = SpanRole::Text;",
+  "apres": "v.role = SpanRole::Marker;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext::atome"
+  ]
+ },
+ {
+  "nom": "sans rangs",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
+  "avant": "en_rangs(haut - 1.0 - marge),",
+  "apres": "en_rangs(haut - 9.0 - marge),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext::atome"
+  ]
+ },
+ {
+  "nom": "passage non eclaire",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/place.rs",
+  "avant": "f.eclaire = dedans;",
+  "apres": "f.eclaire = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "richtext::atome"
+  ]
+ },
+ {
+  "nom": "double-clic sur une formule : le mot, pas la formule",
+  "fichier": "crates/glucose-desktop/src/interactions/text_mouse.rs",
+  "avant": "        .find(|&(a, b)| a <= at && at < b)",
+  "apres": "        .find(|&(a, b)| a > at && at < b)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "inline_formula_takes"
+  ]
+ },
+ {
+  "nom": "la bande oublie les rangs au-dessus",
+  "fichier": "crates/glucose-desktop/src/renderer/card/vecteurs.rs",
+  "avant": "        _ => (dessus, dessous),",
+  "apres": "        _ => (0, dessous),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_8"
+  ]
+ }
+]

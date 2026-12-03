@@ -406,3 +406,30 @@ fn test_titre_sel_un_clic_sous_le_bord_n_est_pas_dans_le_titre() {
     assert!(!app.click_text_at((dedans.0, dedans.1 + 60.0), 1, false));
     assert!(app.click_text_at(dedans, 1, false), "sur le titre, il vise");
 }
+
+/// **FORMULE-7 (fiche 246).** Le double-clic qui ouvre une carte sur une formule en ligne la
+/// prend entière, `$` compris, quelle que soit la moitié visée — jamais l'espace d'après (vu
+/// au pilote le 03/12).
+#[test]
+fn test_a_double_click_on_an_inline_formula_takes_all_of_it() {
+    let app = app_au_repos();
+    let source = "ab $\\lambda + x$ cd";
+    let (layout, _) = app
+        .card_layout_of("c", source, crate::renderer::richtext::TextMode::Rendered)
+        .expect("une carte de texte");
+    let line = &layout.lines[0];
+    let (debut, fin) = (4, source.len() - 4);
+    let font = crate::renderer::richtext::font_of(line.kind, CORPS);
+    let x = |o| offset_to_x(&app.renderer.typography, &layout, line, source, o, font);
+    let vp = app.store.active_board().map(|b| b.viewport).unwrap();
+    for part in [0.2, 0.8] {
+        let px = x(debut) + (x(fin) - x(debut)) * part;
+        let point = world_to_screen(
+            (TEXT_ORIGIN.0 + px) as f64,
+            (TEXT_ORIGIN.1 + 0.5 * CORPS * LINE_FACTOR) as f64,
+            &vp,
+        );
+        let selection = app.selection_opening_at("c", source, point);
+        assert_eq!(selection.slice(source), "$\\lambda + x$", "{part}");
+    }
+}

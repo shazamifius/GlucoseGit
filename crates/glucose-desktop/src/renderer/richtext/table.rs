@@ -33,14 +33,17 @@
 //! Au repos seulement : en édition, une rangée est sa source, barres comprises, coupée comme
 //! un paragraphe (MODE-1 — les signes reviennent quand on corrige).
 
+use super::atome::Atomes;
 use super::{span_at, Fragment, TextBox, TextLayout, TextMode, VisualLine, NO_TAB};
-use crate::renderer::wrap::wrap_paragraph;
+use crate::renderer::math::MathRenderer;
+use crate::renderer::wrap::wrap_avec_atomes;
 use crate::typography::{Face, Typography};
 use glucose_core::text::{inline_spans, Block, Emphasis, Span, SpanRole};
 use std::ops::Range;
 
 /// Une cellule : sa tranche de la source, ses tranches de Markdown, et si elle est d'en-tête.
 struct Cellule<'a> {
+    atomes: Atomes,
     plage: Range<usize>,
     texte: &'a str,
     spans: Vec<Span>,
@@ -78,8 +81,8 @@ impl Cellule<'_> {
         at: usize,
         ch: char,
     ) -> f32 {
-        self.face(at, mode)
-            .map_or(0.0, |f| typo.advance(ch, corps, f))
+        self.atomes
+            .avance((typo, corps), at, (ch, self.face(at, mode)))
     }
 
     /// **Ses deux largeurs** (TABLE-3) : son mot le plus large — là où [`wrap_paragraph`] ne
@@ -91,7 +94,11 @@ impl Cellule<'_> {
         for (at, ch) in self.texte.char_indices() {
             let a = self.avance(outils, at, ch);
             naturelle += a;
-            mot = if ch == ' ' { 0.0 } else { mot + a };
+            mot = if ch == ' ' && !self.atomes.colle(at) {
+                0.0
+            } else {
+                mot + a
+            };
             minimale = minimale.max(mot);
         }
         (minimale, naturelle)
@@ -101,7 +108,7 @@ impl Cellule<'_> {
 /// TABLE-1 et TABLE-3 — les colonnes s'alignent, et le tableau tient dans `bx.usable`.
 pub(super) fn layout_table(
     out: &mut TextLayout,
-    typography: &Typography,
+    (typography, math): (&Typography, &MathRenderer),
     source: &str,
     rows: &[Block],
     bx: TextBox,
@@ -110,7 +117,7 @@ pub(super) fn layout_table(
     // La gouttière entre deux colonnes : deux espaces de la police courante. Une longueur
     // dite dans l'unité du texte, donc qui suit sa taille sans avoir à la connaître.
     let gouttiere = typography.advance(' ', bx.body, Face::Regular) * 2.0;
-    let rangees = cellules(source, rows);
+    let rangees = cellules((math, mode), source, rows);
     let outils = (typography, bx.body, mode);
 
     let colonnes = rangees.iter().map(Vec::len).max().unwrap_or(0);
@@ -141,9 +148,12 @@ pub(super) fn layout_table(
             .iter()
             .zip(&largeurs)
             .map(|(cellule, &largeur)| {
-                wrap_paragraph(cellule.texte, largeur, |at, ch| {
-                    cellule.avance(outils, at, ch)
-                })
+                wrap_avec_atomes(
+                    cellule.texte,
+                    largeur,
+                    |at, ch| cellule.avance(outils, at, ch),
+                    |at| cellule.atomes.colle(at),
+                )
             })
             .collect();
         let hauteur = coupes.iter().map(Vec::len).max().unwrap_or(0).max(1);
@@ -199,7 +209,11 @@ fn repartir(minimales: &[f32], naturelles: &[f32], place: f32) -> Vec<f32> {
 /// L'en-tête est la rangée qui **précède** la séparation — c'est elle qui fait d'un tableau
 /// un tableau plutôt qu'une grille. Le noyau ne peut pas le dire : un bloc ne regarde pas ses
 /// voisins, et c'est ici qu'on les a tous.
-fn cellules<'a>(source: &'a str, rows: &[Block]) -> Vec<Vec<Cellule<'a>>> {
+fn cellules<'a>(
+    (math, mode): (&MathRenderer, TextMode),
+    source: &'a str,
+    rows: &[Block],
+) -> Vec<Vec<Cellule<'a>>> {
     let entete = rows
         .iter()
         .position(|b| b.kind.silent())
@@ -213,8 +227,14 @@ fn cellules<'a>(source: &'a str, rows: &[Block]) -> Vec<Vec<Cellule<'a>>> {
                 .map(|r| {
                     let plage = b.start + r.start..b.start + r.end;
                     let texte = &source[plage.clone()];
+                    let mut spans = inline_spans(texte);
+                    let atomes = match mode {
+                        TextMode::Rendered => Atomes::mesurer(math, texte, &mut spans),
+                        TextMode::Source => Atomes::default(),
+                    };
                     Cellule {
-                        spans: inline_spans(texte),
+                        spans,
+                        atomes,
                         plage,
                         texte,
                         gras: entete == Some(rang),
@@ -241,10 +261,9 @@ fn poser_une_ligne(
         };
         poser_un_morceau(out, cellule, s..e, taquet, mode);
         // GRIS-1 : la ligne s'étend jusqu'au bout de son morceau le plus à droite.
-        let lettres = cellule.texte[s..e]
-            .char_indices()
-            .map(|(i, ch)| (ch, cellule.face(s + i, mode)));
-        let (l, en) = typography.gris(lettres, corps);
+        let (l, en) = (cellule.atomes).gris((typography, corps), cellule.texte, (s, e), |at| {
+            cellule.face(at, mode)
+        });
         if l > 0.0 {
             largeur = largeur.max(taquet * corps + l);
         }
@@ -300,6 +319,7 @@ fn poser_un_morceau(
         out.fragments.push(Fragment {
             tab: if premier { taquet } else { NO_TAB },
             eclaire: false,
+            formule: cellule.atomes.largeur_a(span.start),
             start: cellule.plage.start + span.start.max(morceau.start),
             end: cellule.plage.start + span.end.min(morceau.end),
             emphasis: cellule.emphase(span),

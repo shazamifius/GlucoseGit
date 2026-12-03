@@ -186,7 +186,8 @@ ils réapparaissent en gris.
 | `**gras**`, `*italique*`, `~~barré~~`, `` `code` `` | la mise en forme dans la ligne |
 | `[texte](https://…)` | un lien : `Ctrl` + clic l'ouvre dans le navigateur |
 | des lignes comme `\| a \| b \|` | un tableau, colonnes alignées |
-| `$…$` ou `$$…$$`, seuls sur leur ligne | une **formule LaTeX** (au milieu d’une phrase : pas encore) |
+| `$…$` ou `$$…$$`, seuls sur leur ligne | une **formule LaTeX** centrée sur son paragraphe |
+| `$…$` au milieu d’une phrase | la formule **dans la phrase** (`5 $ et 6 $` restent des prix) |
 
 Les formules sont rendues par Glucose lui-même, sans navigateur : elles restent nettes à
 n'importe quel zoom. Pendant la saisie, leurs délimiteurs sont **verts** si la formule est
