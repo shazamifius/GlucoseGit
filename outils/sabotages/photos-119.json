@@ -77,8 +77,8 @@
   {
     "nom": "B1 — le bonjour part avant la base",
     "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
-    "avant": "if cp.photos.a_demander == Demander::Rien || cp.entree == Entree::AttendLaBase {",
-    "apres": "if cp.photos.a_demander == Demander::Rien {",
+    "avant": "|| cp.entree.attend() {",
+    "apres": " {",
     "cmd": [
       "cargo",
       "test",
@@ -92,8 +92,8 @@
   {
     "nom": "B1 — celui qui a ouvert le partage ne dit jamais bonjour (au retour du réseau, il ne demande rien)",
     "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
-    "avant": "cp.entree == Entree::AttendLaBase {",
-    "apres": "cp.entree != Entree::Dedans {",
+    "avant": "|| cp.entree.attend() {",
+    "apres": "|| cp.entree != crate::app::collaborer::Entree::Dedans {",
     "cmd": [
       "cargo",
       "test",

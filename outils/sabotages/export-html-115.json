@@ -16,9 +16,9 @@
   },
   {
     "nom": "EXPORT-HTML-1 : la page n'est que le SVG",
-    "fichier": "crates/glucose-desktop/src/persist/export.rs",
-    "avant": "            Format::Html => self.rendre_la_page(),",
-    "apres": "            Format::Html => self.rendre_le_svg(),",
+    "fichier": "crates/glucose-desktop/src/persist/export/svg.rs",
+    "avant": "let page = (format == Format::Html).then(",
+    "apres": "let page = false.then(",
     "cmd": [
       "cargo",
       "test",
