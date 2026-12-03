@@ -17,6 +17,7 @@ mod rejoindre;
 pub mod reprise;
 mod revenir;
 pub mod videos_posees;
+pub mod videos_venues;
 
 use crate::app::GlucoseApp;
 use crate::salle::lien::{self, Lien, Nouvelle, Ordre};
