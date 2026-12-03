@@ -242,39 +242,19 @@
   ]
  },
  {
-  "nom": "TITRE-1 un titre se cache de loin",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
-  "avant": "        let label = self.text.filter(|l| porte_un_titre(Some(l)))?;",
-  "apres": "        let label = self\n            .text\n            .filter(|l| porte_un_titre(Some(l)) && self.scale.draws_detail())?;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "titre_1",
-   "titre_2",
-   "chantier_2"
-  ]
- },
+    "nom": "TITRE-1 un titre se cache de loin",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+    "avant": ".filter(|l| self.saisie.is_some() || porte_un_titre(Some(l)))?;",
+    "apres": ".filter(|l| self.scale.draws_detail() && porte_un_titre(Some(l)))?;",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "titre"]
+  },
  {
-  "nom": "TITRE-1 le corps ne suit pas la loi",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
-  "avant": "            label_font: (titre::CORPS * s) as f32,",
-  "apres": "            label_font: (titre::CORPS * s / s) as f32,",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "titre_1",
-   "titre_2",
-   "chantier_2"
-  ]
- },
+    "nom": "TITRE-1 le corps ne suit pas la loi",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+    "avant": "titre::mesures_du_monde(kit.typography, label, taille),",
+    "apres": "titre::mesures_du_monde(kit.typography, label, (taille.0, 200.0)),",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "titre"]
+  },
  {
   "nom": "TITRE-1 un titre déborde de sa membrane",
   "fichier": "crates/glucose-desktop/src/renderer/composants/titre.rs",
