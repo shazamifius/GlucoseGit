@@ -324,3 +324,80 @@ fn regard_1_une_selection_tient_dans_un_curseur() {
     let petite = selection(tous[..3].to_vec());
     assert_eq!(petite.clone().tenir_dans_un_curseur(), petite);
 }
+
+/// **Une lettre abîmée en route** (elle vient d'un autre appareil : ses octets ne sont pas de
+/// confiance). Pour une lettre de chaque sorte : chaque troncature est refusée, et chacun de ses
+/// bits retournés est lu sans panique — et ce qui se lit se réécrit sans panique non plus.
+#[test]
+fn lettre_une_lettre_abimee_ne_fait_jamais_paniquer() {
+    let mut p = Project::new("partagé");
+    p.boards[0]
+        .images
+        .push(BoardImage::new("img-1", 0.0, 0.0, 5.0, 5.0));
+    let corps = [
+        Corps::Base(Box::new(p)),
+        Corps::Geste(un_geste()),
+        Corps::Curseur {
+            tableau: "main".into(),
+            x: -3.25,
+            y: 1e6,
+        },
+        Corps::Objet {
+            cle: "k".into(),
+            octets: vec![1, 2, 3],
+        },
+        Corps::Demande {
+            cles: vec!["a".into(), "bb".into()],
+            bonjour: true,
+        },
+        Corps::VideoDemande {
+            cle: "v".into(),
+            depuis: 300,
+        },
+        Corps::VideoMorceau {
+            cle: "v".into(),
+            debut: 5,
+            total: 1 << 40,
+            octets: vec![9; 4],
+        },
+        Corps::Selection {
+            tableau: "main".into(),
+            ids: vec!["x".into(), "yy".into()],
+            en_tout: 2,
+            age: 7,
+        },
+    ];
+    let mut lues = 0usize;
+    for corps in corps {
+        let lettre = Lettre {
+            marque: "m".into(),
+            nom: "Nom".into(),
+            couleur: 3,
+            main: Main::Agent("Claude".into()),
+            corps,
+        };
+        let octets = lettre.ecrire();
+        assert_eq!(Lettre::lire(&octets).expect("intacte"), lettre);
+        for n in 0..octets.len() {
+            assert!(
+                Lettre::lire(&octets[..n]).is_err(),
+                "une lettre coupée à {n} octets sur {} a été acceptée ({:?})",
+                octets.len(),
+                lettre.corps
+            );
+        }
+        for octet in 0..octets.len() {
+            for bit in 0..8 {
+                let mut abimee = octets.clone();
+                abimee[octet] ^= 1 << bit;
+                if let Ok(autre) = Lettre::lire(&abimee) {
+                    lues += 1;
+                    let _ = autre.ecrire();
+                }
+            }
+        }
+    }
+    // Les lettres ne sont pas scellées ici (c'est le travail des morceaux) : beaucoup de bits
+    // retournés se relisent. L'épreuve vérifie qu'elle a bien lu, pas que tout est refusé.
+    assert!(lues > 100, "seulement {lues} lettres abîmées relues");
+}
