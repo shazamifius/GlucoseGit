@@ -2,6 +2,8 @@
 //! relancer. Le fil vers la salle part vers une adresse morte — jamais le réseau, jamais le
 //! presse-papiers de l'utilisateur.
 
+mod disque_refuse;
+
 use super::super::{lien, CanevasPartage, Entree, QUITTER};
 use super::*;
 use crate::persist::close::tests::fermer;

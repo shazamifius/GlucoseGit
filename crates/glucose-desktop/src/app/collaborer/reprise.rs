@@ -126,7 +126,7 @@ impl GlucoseApp {
     /// **Une salle neuve ouverte sur un document qu'on n'écrit pas** (fichier en lecture seule) :
     /// son code se retient tout de suite, dehors, à zéro — sinon chaque « Partager » en ouvrirait
     /// une de plus. Rien d'autre ne s'y retient ensuite (fiche 144 § 2).
-    pub(super) fn retenir_une_salle_sans_ecrire(&self) {
+    pub(super) fn retenir_une_salle_sans_ecrire(&mut self) {
         if self.document_du_canevas().is_some() {
             return;
         }
@@ -165,18 +165,23 @@ impl GlucoseApp {
         Some((self.document_du_canevas()?, s))
     }
 
-    /// Le retient, une fois le document écrit et synchronisé.
-    pub(crate) fn retenir_le_canevas(&self, souvenir: Option<(String, Souvenir)>) {
+    /// Le retient, une fois le document écrit et synchronisé. **Un échec se dit à l'écran** : le
+    /// souvenir d'avant reste sur le disque, et la relance ramènerait dans l'ancienne salle.
+    pub(crate) fn retenir_le_canevas(&mut self, souvenir: Option<(String, Souvenir)>) {
         if let Some((document, s)) = souvenir {
             if let Err(e) = retenir(&self.disque.canevas, &document, Some(&s)) {
                 crate::dire_erreur!("[Glucose] canevas partagé : pas retenu ({e})");
+                self.ui.show_toast_a_lire(format!(
+                    "Ce partage n'a pas pu être gardé sur le disque : après une relance, ce document \
+                     pourrait revenir dans son ancienne salle ({e})"
+                ));
             }
         }
     }
 
     /// **Le partage commence, revient, ou sa borne monte** : son souvenir dit « dedans », à la borne
     /// que le disque a rendue sûre.
-    pub(crate) fn retenir_le_canevas_en_cours(&self) {
+    pub(crate) fn retenir_le_canevas_en_cours(&mut self) {
         let (Some(cp), Some(code)) = (
             self.lancement.agents.partage.as_ref(),
             self.code_du_partage(),
