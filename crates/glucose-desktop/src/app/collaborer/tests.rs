@@ -76,3 +76,13 @@ fn un_code_qui_mene_a_une_salle_vide_se_dit() {
         "une autre question reste"
     );
 }
+
+/// **Une lettre d'un appareil plus neuf se dit à l'écran** (BETA6-2, fiche 238) : le toast nomme la mise à
+/// jour, il ne reste pas seulement dans la console.
+#[test]
+fn une_lettre_trop_recente_se_dit_dans_un_toast() {
+    let mut app = GlucoseApp::new();
+    app.une_nouvelle(Nouvelle::TropRecent(99));
+    let dit = app.ui.toast_message().unwrap_or_default().to_string();
+    assert!(dit.contains("plus récente"), "{dit}");
+}

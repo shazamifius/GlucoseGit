@@ -4,13 +4,46 @@
   "fichier": "crates/glucose-desktop/src/salle/lien.rs",
   "avant": "Some(s) if s > glucose_core::persist::DOCUMENT_VERSION",
   "apres": "Some(s) if s < glucose_core::persist::DOCUMENT_VERSION",
-  "cmd": ["cargo","test","-p","glucose-core","-p","glucose-desktop","--lib","--","salle"]
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salle"
+  ]
  },
  {
   "nom": "BETA6-2 — le schéma de la lettre se lit au mauvais endroit",
   "fichier": "crates/glucose-core/src/salle/lettre.rs",
   "avant": "Reader::new(octets).u16().ok()",
   "apres": "Reader::new(octets).u8().ok().map(u16::from)",
-  "cmd": ["cargo","test","-p","glucose-core","--lib","--","salle"]
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "salle"
+  ]
+ },
+ {
+  "nom": "BETA6-2 — la salle ne dit plus rien à l'écran",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "self.ui.show_toast_a_lire(\n                    \"Un autre appareil a une version",
+  "apres": "let _ = (\n                    \"Un autre appareil a une version",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "une_lettre_trop_recente"
+  ]
  }
 ]
