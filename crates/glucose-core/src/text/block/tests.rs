@@ -501,3 +501,38 @@ fn test_liste_1_ce_qui_n_est_pas_un_enfant() {
     // Dans un bloc de code, un tiret décalé reste du code.
     assert_eq!(niveaux("- a\n```\n  - b\n```"), vec![(0, "a")]);
 }
+
+/// Une plage valide de `source` : ordonnée, dans la source, sur des frontières de caractères.
+fn plage_valide(source: &str, r: &Range<usize>) -> bool {
+    r.start <= r.end
+        && r.end <= source.len()
+        && source.is_char_boundary(r.start)
+        && source.is_char_boundary(r.end)
+}
+
+/// **Les cellules et la formule, sans corpus choisi à la main** : toutes les chaînes de sept
+/// signes (barre, espace, tabulation, espace insécable de deux octets, accent, `$`, barre
+/// oblique inverse, lettre) : 8⁷ entrées. Ni panique, ni plage hors source ou hors frontière ;
+/// les cellules se suivent sans se recouvrir.
+#[test]
+fn test_les_cellules_et_la_formule_tiennent_sur_toutes_les_chaines_courtes() {
+    const SIGNES: [&str; 8] = ["|", " ", "\t", "\u{a0}", "é", "$", "\\", "a"];
+    const LONGUEUR: u32 = 7;
+    for n in 0..SIGNES.len().pow(LONGUEUR) {
+        let mut source = String::new();
+        let mut reste = n;
+        for _ in 0..LONGUEUR {
+            source.push_str(SIGNES[reste % SIGNES.len()]);
+            reste /= SIGNES.len();
+        }
+        let mut fin = 0;
+        for c in cells(&source) {
+            assert!(plage_valide(&source, &c), "cellule {c:?} dans {source:?}");
+            assert!(c.start >= fin, "cellules qui se recouvrent dans {source:?}");
+            fin = c.end;
+        }
+        if let Some((r, _)) = formula(&source) {
+            assert!(plage_valide(&source, &r), "formule {r:?} dans {source:?}");
+        }
+    }
+}
