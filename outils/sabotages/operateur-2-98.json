@@ -28,12 +28,12 @@
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]
  },
  {
-  "nom": "OPERATEUR-2 la boite rendue est celle du texte",
-  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "                partir::l_operateur(s, board, &id, operateur)",
-  "apres": "                partir::l_operateur(s, board, &id, operateur).map(|_| boite)",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]
- },
+    "nom": "OPERATEUR-2 la boite rendue est celle du texte",
+    "fichier": "crates/glucose-desktop/src/agents/executer/partir.rs",
+    "avant": "    if let Some(voulu) = operateur {\n        s.poser_l_operateur(board, &[id.to_string()], voulu);\n    }\n",
+    "apres": "    if let Some(voulu) = operateur {\n        let avant = s.project.annotation(board, id).map_or(Rect::ZERO, Annotation::bounds);\n        s.poser_l_operateur(board, &[id.to_string()], voulu);\n        return Ok(avant);\n    }\n",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "operateur_2"]
+  },
  {
   "nom": "OPERATEUR-2 un mot inconnu passe en silence",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",

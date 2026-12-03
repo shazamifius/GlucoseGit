@@ -306,21 +306,9 @@
   {
     "nom": "un filet de formule a demi-opacite",
     "fichier": "crates/glucose-desktop/src/renderer/math/svg.rs",
-    "avant": "                    svg.rectangle(boite, 0.0, (&c, a));\n",
-    "apres": "                    svg.rectangle(boite, 0.0, (&c, a * 0.5));\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "p5_",
-      "folder::",
-      "bench::tests",
-      "renderer::svg",
-      "renderer::math"
-    ]
+    "avant": "v.rectangle(boite, 0.0, color);",
+    "apres": "let mut pale = color;\n                    pale.set_alpha(color.alpha() * 0.5);\n                    v.rectangle(boite, 0.0, pale);",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::math"]
   },
   {
     "nom": "rayon_tenu ne borne plus",

@@ -159,28 +159,12 @@
   ]
  },
  {
-  "nom": "la palette ignore les accents",
-  "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
-  "avant": "            'é' | 'è' | 'ê' | 'ë' => 'e',",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "shortcuts",
-   "commandes",
-   "signet",
-   "menu",
-   "toucher",
-   "question",
-   "file_shortcuts",
-   "ctrl_n",
-   "empreinte"
-  ]
- },
+    "nom": "la palette ignore les accents",
+    "fichier": "crates/glucose-desktop/src/commandes/palette.rs",
+    "avant": "    glucose_core::recherche::pli(t)\n",
+    "apres": "    t.to_lowercase()\n",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "palette"]
+  },
  {
   "nom": "le menu dit le dernier accord",
   "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",

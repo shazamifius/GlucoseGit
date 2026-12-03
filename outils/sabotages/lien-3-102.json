@@ -497,32 +497,16 @@
   {
     "nom": "Sur une flèche, le bout le plus loin",
     "fichier": "crates/glucose-desktop/src/interactions/fenetre.rs",
-    "avant": "            .min_by(|a, b| a.1.total_cmp(&b.1))\n",
-    "apres": "            .max_by(|a, b| a.1.total_cmp(&b.1))\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "lien_3"
-    ]
+    "avant": ".min_by(|a, b| pres(a).total_cmp(&pres(b)))",
+    "apres": ".max_by(|a, b| pres(a).total_cmp(&pres(b)))",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "lien_3"]
   },
   {
     "nom": "Deux nœuds choisis montrent le premier",
     "fichier": "crates/glucose-desktop/src/interactions/fenetre.rs",
-    "avant": "        if autre.is_some() {\n            return None;\n        }\n",
-    "apres": "        let _ = autre;\n",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "lien_3"
-    ]
+    "avant": "let (Some(seul), None) = (choisis.next(), choisis.next()) else {",
+    "apres": "let Some(seul) = choisis.next() else {",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "lien_3"]
   },
   {
     "nom": "Dans la fenêtre, les liens pâlissent",
