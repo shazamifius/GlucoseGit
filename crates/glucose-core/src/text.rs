@@ -59,6 +59,9 @@ impl Emphasis {
     /// Le texte d'un `[lien](url)`. Il garde son visage : c'est sa couleur et son trait qui
     /// le désignent, pas une police de plus.
     pub const LINK: Self = Self(1 << 4);
+    /// `$formule$` au milieu d'une phrase (fiche 246) — comme le code, **aucun autre signe n'y
+    /// est interprété** : le LaTeX est à `glucose_math`, pas au Markdown.
+    pub const MATH: Self = Self(1 << 5);
 
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
@@ -86,6 +89,10 @@ impl Emphasis {
 
     pub const fn code(self) -> bool {
         self.contains(Self::CODE)
+    }
+
+    pub const fn math(self) -> bool {
+        self.contains(Self::MATH)
     }
 
     pub const fn link(self) -> bool {
@@ -120,6 +127,7 @@ impl std::fmt::Debug for Emphasis {
             (Self::STRIKE, "STRIKE"),
             (Self::CODE, "CODE"),
             (Self::LINK, "LINK"),
+            (Self::MATH, "MATH"),
         ] {
             if self.contains(flag) {
                 if !first {

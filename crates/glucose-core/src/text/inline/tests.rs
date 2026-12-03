@@ -8,6 +8,8 @@ use crate::text::plain_text;
 const CORPUS: &[&str] = &[
     "",
     "du texte",
+    "la longueur $\\lambda$ vaut",
+    "5 $ et 6 $ et $a*b$",
     "**gras**",
     "*italique*",
     "_italique_",
@@ -282,11 +284,11 @@ fn test_un_crochet_echappe_nouvre_rien() {
 
 /// **SPAN-1, sans corpus choisi à la main.** Toutes les chaînes de six signes tirés des
 /// délimiteurs, du lien, de l'échappement, d'une lettre, d'une espace, d'un accent et d'une
-/// lettre accentuée (un octet multiple : une coupe hors frontière paniquerait) : 10⁶ entrées,
+/// lettre accentuée (un octet multiple : une coupe hors frontière paniquerait) : 11⁶ entrées,
 /// exhaustives, donc déterministes. L'analyse ne doit ni paniquer ni rompre la partition.
 #[test]
 fn test_la_partition_tient_sur_toutes_les_chaines_courtes() {
-    const SIGNES: [&str; 10] = ["*", "_", "~", "`", "[", "]", "(", ")", "\\", "é"];
+    const SIGNES: [&str; 11] = ["$", "*", "_", "~", "`", "[", "]", "(", ")", "\\", "é"];
     const LONGUEUR: u32 = 6;
     for n in 0..SIGNES.len().pow(LONGUEUR) {
         let mut source = String::new();
@@ -298,5 +300,35 @@ fn test_la_partition_tient_sur_toutes_les_chaines_courtes() {
         if let Err(e) = partition_holds(&source) {
             panic!("SPAN-1 rompu sur {source:?} : {e}");
         }
+    }
+}
+
+/// **FORMULE-1 (fiche 246).** `$…$` au milieu d'une phrase est une formule opaque ; un prix
+/// en dollars, un `$` seul ou échappé n'en sont pas.
+#[test]
+fn test_a_formula_inside_a_sentence_is_opaque_and_prices_are_not() {
+    assert_eq!(
+        lu("la longueur d'onde $\\lambda$ vaut"),
+        [
+            ("la longueur d'onde ", Emphasis::NONE),
+            ("\\lambda", Emphasis::MATH),
+            (" vaut", Emphasis::NONE),
+        ]
+    );
+    // Aucun signe de Markdown n'est lu dans une formule.
+    assert_eq!(lu("$a*b*c$"), [("a*b*c", Emphasis::MATH)]);
+    // Des prix, un `$` seul, un `$` échappé, une formule affichée : rien.
+    for source in [
+        "5 $ et 6 $",
+        "coûte $5 et $6",
+        "un $ seul",
+        "un $ a$ ",
+        "\\$a\\$",
+        "$$x$$ ici",
+    ] {
+        assert!(
+            inline_spans(source).iter().all(|s| !s.emphasis.math()),
+            "{source:?} ne doit pas porter de formule"
+        );
     }
 }

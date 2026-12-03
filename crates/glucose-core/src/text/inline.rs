@@ -119,6 +119,37 @@ fn closing_backticks(bytes: &[u8], from: usize, n: usize) -> Option<usize> {
     None
 }
 
+/// Le `$` qui ferme la formule ouverte par celui de `at`, s'il y en a une (fiche 246).
+///
+/// La règle de Pandoc, qui laisse « 5 $ et 6 $ » en prix : l'ouvrant n'est ni suivi d'une
+/// espace ni d'un autre `$` (`$$` est la formule affichée, d'un paragraphe entier) ; le
+/// fermant n'est pas précédé d'une espace et n'est pas suivi d'un chiffre. Un `\$` ne ferme
+/// rien.
+fn closing_dollar(source: &str, at: usize) -> Option<usize> {
+    let bytes = source.as_bytes();
+    if run_len(bytes, at, b'$') != 1 || char_at(source, at + 1).is_none_or(char::is_whitespace) {
+        return None;
+    }
+    let mut i = at + 1;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'$' => {
+                let avant = char_before(source, i);
+                let apres = char_at(source, i + 1);
+                if avant.is_some_and(|c| !c.is_whitespace())
+                    && !apres.is_some_and(|c| c.is_ascii_digit())
+                {
+                    return Some(i);
+                }
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
 /// Les bornes d'un `[texte](url)` qui commence au `[` en `at`.
 ///
 /// Rend la tranche du `]`…`)` de fermeture. Un lien est une **paire** comme une autre : son
@@ -206,6 +237,18 @@ fn pair_up(source: &str) -> (Vec<Pair>, Vec<usize>) {
                     None => i += n,
                 }
             }
+            b'$' => match closing_dollar(source, i) {
+                Some(j) => {
+                    // Une formule : comme du code, son intérieur n'est pas du Markdown.
+                    pairs.push(Pair {
+                        open: (i, i + 1),
+                        close: (j, j + 1),
+                        emphasis: Emphasis::MATH,
+                    });
+                    i = j + 1;
+                }
+                None => i += run_len(bytes, i, b'$'),
+            },
             b'[' => {
                 match link_close(bytes, i) {
                     Some((crochet, fin)) => {
