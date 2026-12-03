@@ -2,8 +2,8 @@
  {
   "nom": "DEPLACER-1 — la loi d'avant : seul le nœud nommé se translate",
   "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
-  "avant": "        self.move_selected(board_id, x - boite.left, y - boite.top);",
-  "apres": "        self.update_annotation(board_id, id, |a| a.translate(x - boite.left, y - boite.top));",
+  "avant": "        self.move_selected(board_id, place.x - boite.left, place.y - boite.top);",
+  "apres": "        self.update_annotation(board_id, id, |a| a.translate(place.x - boite.left, place.y - boite.top));",
   "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "store::agents::tests::deplacer_1"]
  },
  {
