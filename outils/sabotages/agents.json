@@ -166,17 +166,17 @@
   },
   {
     "nom": "la hauteur ne fait pas grandir la membrane",
-    "fichier": "crates/glucose-core/src/store/agents.rs",
-    "avant": "                self.agrandir_la_membrane_pour(board_id, &m, boite)\n",
-    "apres": "                { let _ = (m, boite); Ok(()) }\n",
+    "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+    "avant": "                let boite = Rect::new(x, y, largeur, hauteur);\n                if let Some(m) = dans {\n                    s.agrandir_la_membrane_pour(board, m, boite)?;\n                }\n",
+    "apres": "                let boite = Rect::new(x, y, largeur, hauteur);\n",
     "cmd": [
       "cargo",
       "test",
       "-p",
-      "glucose-core",
+      "glucose-desktop",
       "--lib",
       "--",
-      "store::agents"
+      "agents"
     ]
   },
   {
@@ -212,8 +212,8 @@
   {
     "nom": "AGENTS-1 ecrit pendant son geste (boucle)",
     "fichier": "crates/glucose-desktop/src/app/agents.rs",
-    "avant": "                Some(true) if self.store.in_live_edit() => return,\n",
-    "apres": "",
+    "avant": "agents.prochaine(self.store.in_live_edit(), toujours)",
+    "apres": "agents.prochaine(false, toujours)",
     "cmd": [
       "cargo",
       "test",
@@ -257,8 +257,8 @@
   {
     "nom": "AGENTS-1 executer sans accord",
     "fichier": "crates/glucose-desktop/src/app/agents.rs",
-    "avant": "                Some(false) => {\n                    self.refuser_le_premier(&client, \"l'utilisateur ne l'a pas autorisé\")\n                }",
-    "apres": "                Some(false) => {\n                    let d = self.lancement.agents.attente.pop_front().expect(\"d\");\n                    let issue = self.executer_pour_un_agent(&d.appel.nom, &d.appel.arguments);\n                    repondre(d, issue);\n                }",
+    "avant": "                Prochaine::Refuser(i) => {\n                    if let Some(d) = self.lancement.agents.attente.remove(i) {\n                        let client = d.appel.client.clone();\n                        refuser(d, &client, \"l'utilisateur ne l'a pas autorisé\");\n                    }\n                }",
+    "apres": "                Prochaine::Refuser(i) => self.servir(i),",
     "cmd": [
       "cargo",
       "test",
@@ -437,8 +437,8 @@
   {
     "nom": "la hauteur ne suit pas l'ecriture",
     "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-    "avant": "                    s.tenir_la_hauteur_pour_un_agent(board, id, hauteur)?;",
-    "apres": "                    let _ = hauteur;",
+    "avant": "                    s.tenir_la_taille_pour_un_agent(board, id, (largeur, hauteur))?;",
+    "apres": "                    let _ = (largeur, hauteur);",
     "cmd": [
       "cargo",
       "test",

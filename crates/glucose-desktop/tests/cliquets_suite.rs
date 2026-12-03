@@ -1245,7 +1245,7 @@ fn test_cliquet_13_rien_n_ecrit_sur_la_console_hors_de_sa_porte() {
 /// prouvée par personne. Le 28/11, 289 visaient du code qui avait changé, sans que rien ne le
 /// dise. `outils/recaler_sabotages.py` recale ceux dont le passage a seulement déménagé ; les
 /// autres se réparent à la main.
-const SABOTAGES_PERDUS: usize = 157;
+const SABOTAGES_PERDUS: usize = 153;
 
 fn sabotages_perdus(racine: &Path) -> Vec<String> {
     use glucose_desktop::agents::json::Json;
