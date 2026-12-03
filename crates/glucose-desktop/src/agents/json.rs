@@ -272,10 +272,12 @@ impl Lecteur<'_> {
         }
         // Les octets lus ne sont que des chiffres et des signes : de l'ASCII.
         let texte = std::str::from_utf8(&self.o[debut..self.i]).unwrap_or_default();
-        texte
-            .parse::<f64>()
-            .map(Json::Nombre)
-            .or_else(|_| self.erreur("nombre mal formé"))
+        // Un nombre qui déborde (`1e999`) se lit comme l'infini : ce n'est pas un nombre que Glucose
+        // sait porter (JSON n'a pas d'infini, l'écriture le rendrait `null`) — refusé ici, une fois.
+        match texte.parse::<f64>() {
+            Ok(n) if n.is_finite() => Ok(Json::Nombre(n)),
+            _ => self.erreur("nombre mal formé ou démesuré"),
+        }
     }
 
     fn liste(&mut self, profondeur: usize) -> Result<Json, String> {

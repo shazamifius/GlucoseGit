@@ -93,3 +93,53 @@ fn l_ecriture_en_retrait_se_relit_pareil() {
         "l'écriture d'une ligne n'a pas bougé"
     );
 }
+
+/// **Ce que dit un agent n'est pas de confiance** : toutes les chaînes de six signes tirés des
+/// délimiteurs JSON, d'un chiffre, de l'exposant, du signe, de l'échappement, d'un accent et des
+/// débuts de `true`/`null` (13⁶ entrées). Aucune panique ; ce qui se lit se réécrit en un JSON
+/// que le lecteur relit à l'identique.
+#[test]
+fn le_lecteur_ne_panique_sur_aucune_chaine_courte_et_ce_qui_se_lit_se_relit() {
+    const SIGNES: [&str; 13] = [
+        "{", "}", "[", "]", ":", ",", "\"", "1", "-", "e", "\\", "é", "t",
+    ];
+    const LONGUEUR: u32 = 6;
+    let mut lues = 0usize;
+    for n in 0..SIGNES.len().pow(LONGUEUR) {
+        let mut texte = String::new();
+        let mut reste = n;
+        for _ in 0..LONGUEUR {
+            texte.push_str(SIGNES[reste % SIGNES.len()]);
+            reste /= SIGNES.len();
+        }
+        if let Ok(v) = Json::lire(&texte) {
+            lues += 1;
+            let ecrit = v.ecrire();
+            assert_eq!(
+                Json::lire(&ecrit).as_ref(),
+                Ok(&v),
+                "{texte:?} se lit mais sa réécriture {ecrit:?} ne se relit pas pareil"
+            );
+        }
+    }
+    assert!(lues > 100, "seulement {lues} entrées lues : tourne à vide");
+}
+
+/// Les nombres démesurés, que le lecteur accepte : leur réécriture reste un JSON lisible.
+#[test]
+fn un_nombre_demesure_se_reecrit_en_json_lisible() {
+    for texte in [
+        "1e999",
+        "-1e999",
+        "1e-999",
+        "123456789012345678901234567890",
+        "0e0",
+    ] {
+        let Ok(v) = Json::lire(texte) else { continue };
+        let ecrit = v.ecrire();
+        assert!(
+            Json::lire(&ecrit).is_ok(),
+            "{texte} s'écrit {ecrit:?}, illisible"
+        );
+    }
+}
