@@ -58,7 +58,7 @@ pub use double::{
 pub use enveloppe::{boites_du_tableau, encre_vue, enveloppe_with};
 pub use noeuds::{Bout, Itineraire, Noeuds};
 
-use crate::arrow_anchor::{arrow_endpoints, ArrowAnchor};
+use crate::arrow_anchor::{arrow_endpoints, de_l_interieur, ArrowAnchor};
 use crate::geometry::{distance_to_segment, Rect};
 use crate::quadtree::{noeud_au_rang, SpatialHash};
 use crate::types::TextSelection;
@@ -252,6 +252,11 @@ fn trace_with(arrow: &Annotation, noeuds: impl Noeuds) -> Option<(Vec<(f64, f64)
         (target_id.as_ref(), target_text_sel.as_ref()),
         (*x2, *y2),
     );
+    // Pliée par la main, elle garde sa visée.
+    let (depart, arrivee) = match waypoints.is_empty() {
+        true => de_l_interieur(depart, arrivee),
+        false => (depart, arrivee),
+    };
     // Une flèche contourne ce qu'elle traverserait (FLECHE-5) ; une flèche que la main a pliée
     // passe par ses coudes, et contourne entre eux (COUDE-2, fiche 191).
     let coudes: Vec<(f64, f64)> = waypoints.iter().map(|p| (p.x, p.y)).collect();

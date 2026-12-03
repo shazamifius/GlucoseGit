@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "DEDANS-245 le contenant se vise de nouveau en son milieu",
+  "fichier": "crates/glucose-core/src/arrow.rs",
+  "avant": "        true => de_l_interieur(depart, arrivee),",
+  "apres": "        true => (depart, arrivee),",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "verifier_une_fleche_entre"]
+ },
+ {
+  "nom": "DEDANS-245 le bord le plus loin au lieu du plus proche",
+  "fichier": "crates/glucose-core/src/arrow_anchor.rs",
+  "avant": "        .min_by(|p, q| p.0.total_cmp(&q.0))",
+  "apres": "        .max_by(|p, q| p.0.total_cmp(&q.0))",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "verifier_une_fleche_entre"]
+ }
+]

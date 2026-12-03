@@ -178,6 +178,57 @@ pub fn arrow_endpoints(
     }
 }
 
+/// **D'un nœud à ce qui le contient** (fiche 245) : viser le milieu du contenant menait le bout
+/// au bord d'en face, et la flèche retraversait son propre nœud. Le contenant se vise alors au
+/// bord **le plus proche** du contenu, droit devant lui, une marge en deçà. Un bord trop près pour
+/// qu'une flèche s'y voie entre ses deux marges cède à un autre ; si aucun ne le permet, au plus
+/// loin.
+pub fn de_l_interieur(depart: ArrowAnchor, arrivee: ArrowAnchor) -> (ArrowAnchor, ArrowAnchor) {
+    let (Some(a), Some(b)) = (depart.box_rect, arrivee.box_rect) else {
+        return (depart, arrivee);
+    };
+    let contient = |o: AnchorBox, i: AnchorBox| {
+        o != i && o.left <= i.left && i.right <= o.right && o.top <= i.top && i.bottom <= o.bottom
+    };
+    if contient(b, a) {
+        (depart, bord_le_plus_proche(depart, a, b))
+    } else if contient(a, b) {
+        (bord_le_plus_proche(arrivee, b, a), arrivee)
+    } else {
+        (depart, arrivee)
+    }
+}
+
+/// Le point que le contenu `dedans`, visé en `ancre`, désigne sur le bord de `dehors`.
+fn bord_le_plus_proche(ancre: ArrowAnchor, dedans: AnchorBox, dehors: AnchorBox) -> ArrowAnchor {
+    let cotes = [
+        (
+            dedans.left - dehors.left,
+            (dehors.left, ancre.y),
+            (1.0, 0.0),
+        ),
+        (
+            dehors.right - dedans.right,
+            (dehors.right, ancre.y),
+            (-1.0, 0.0),
+        ),
+        (dedans.top - dehors.top, (ancre.x, dehors.top), (0.0, 1.0)),
+        (
+            dehors.bottom - dedans.bottom,
+            (ancre.x, dehors.bottom),
+            (0.0, -1.0),
+        ),
+    ];
+    let visible = |c: &&(f64, (f64, f64), (f64, f64))| c.0 > 2.0 * ANCHOR_MARGIN + MIN_ARROW_LEN;
+    let (place, (x, y), (ux, uy)) = *(cotes.iter())
+        .filter(visible)
+        .min_by(|p, q| p.0.total_cmp(&q.0))
+        .or_else(|| cotes.iter().max_by(|p, q| p.0.total_cmp(&q.0)))
+        .expect("quatre côtés");
+    let marge = ANCHOR_MARGIN.min(place / 2.0);
+    ArrowAnchor::point(x + ux * marge, y + uy * marge)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

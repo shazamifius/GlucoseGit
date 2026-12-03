@@ -1238,15 +1238,13 @@ fn test_cliquet_13_rien_n_ecrit_sur_la_console_hors_de_sa_porte() {
 // ── Cliquet 14 : les sabotages qui ne visent plus rien ─────────────────────────
 
 /// Les remplacements de `outils/sabotages/` dont le passage « avant » ne se trouve plus
-/// exactement une fois dans son fichier, au 29/11/2026 (fiche 217).
+/// exactement une fois dans son fichier.
 ///
 /// Chaque sabotage prouve qu'une épreuve voit ce qu'elle garde (MÉTHODE § 4) — tant que son
 /// passage existe : le code récrit, `saboter.py` dit « INTROUVABLE » et la garde n'est plus
 /// prouvée par personne. Le 28/11, 289 visaient du code qui avait changé, sans que rien ne le
-/// dise. `outils/recaler_sabotages.py` recale ceux dont le passage a seulement déménagé ; les
-/// autres se réparent à la main.
-const SABOTAGES_PERDUS: usize = 0;
-
+/// dise ; le 03/12, plus aucun (fiche 244). `outils/recaler_sabotages.py` recale ceux dont le
+/// passage a seulement déménagé ; les autres se réparent à la main.
 fn sabotages_perdus(racine: &Path) -> Vec<String> {
     use glucose_desktop::agents::json::Json;
     let mut fichiers: Vec<PathBuf> = fs::read_dir(racine.join("outils").join("sabotages"))
@@ -1283,21 +1281,16 @@ fn sabotages_perdus(racine: &Path) -> Vec<String> {
     perdus
 }
 
-/// **Le nombre de sabotages perdus ne remonte jamais.** Un échec à la hausse : un passage
-/// gardé a changé — `python3 -I outils/recaler_sabotages.py` dit lesquels et recale ceux qui ont
-/// seulement déménagé ; les autres se récrivent sur le code d'aujourd'hui, puis se rejouent.
+/// **Aucun sabotage perdu.** Un échec : un passage gardé a changé —
+/// `python3 -I outils/recaler_sabotages.py` dit lesquels et recale ceux qui ont seulement
+/// déménagé ; les autres se récrivent sur le code d'aujourd'hui, puis se rejouent.
 #[test]
 fn test_cliquet_14_les_sabotages_perdus_ne_remontent_jamais() {
     let perdus = sabotages_perdus(&racine_du_workspace());
     assert!(
-        perdus.len() <= SABOTAGES_PERDUS,
-        "{} sabotages ne visent plus rien, contre {SABOTAGES_PERDUS} : un passage gardé a changé \
-         — recaler ou récrire son sabotage (outils/recaler_sabotages.py) : {perdus:#?}",
-        perdus.len()
-    );
-    assert!(
-        perdus.len() == SABOTAGES_PERDUS,
-        "les sabotages perdus sont descendus à {} : abaisser SABOTAGES_PERDUS à cette valeur",
+        perdus.is_empty(),
+        "{} sabotages ne visent plus rien : un passage gardé a changé — recaler ou récrire son \
+         sabotage (outils/recaler_sabotages.py) : {perdus:#?}",
         perdus.len()
     );
 }

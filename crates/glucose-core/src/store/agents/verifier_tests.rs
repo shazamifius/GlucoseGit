@@ -163,6 +163,36 @@ fn verifier_une_fleche_qui_sort_de_sa_membrane() {
     );
 }
 
+/// **D'un texte vers la membrane qui le contient** (le 03/12, « arrow-cec2-2722 » : il visait le
+/// centre de la membrane puis finissait à son bord opposé, en retraversant son propre texte).
+/// La flèche va de son nœud au bord le plus proche, de l'intérieur — dans les deux sens.
+#[test]
+fn verifier_une_fleche_entre_un_noeud_et_sa_membrane() {
+    for (de, a) in [("a", "m"), ("m", "a")] {
+        let (mut store, board) = tableau();
+        store.add_annotation(&board, Annotation::membrane("m", 0.0, 0.0, 1500.0, 900.0));
+        // Le texte est à droite du centre : le bord le plus proche est à sa droite.
+        texte(&mut store, &board, "a", 1100.0, 300.0);
+        store.update_annotation(&board, "a", |n| n.set_membrane_id(Some("m".into())));
+        relier(&mut store, &board, "f", de, a);
+        let constat = store.verifier_le_tableau(&board).expect("le tableau");
+        assert!(constat.traversees.is_empty(), "{de} → {a} : {constat:?}");
+        let boite = store.boite_d_un_noeud(&board, "a").expect("a");
+        let tableau = store.active_board().expect("le tableau");
+        let fleche = (tableau.annotations.iter())
+            .find(|n| matches!(n, Annotation::Arrow { .. }))
+            .expect("la flèche");
+        let regard = super::Regard::de(tableau);
+        let points =
+            crate::arrow::path_with(fleche, &regard as &dyn crate::arrow::Noeuds).expect("tracé");
+        // Les deux bouts du même côté du texte : entre son bord droit et celui de la membrane.
+        assert!(
+            (points.iter()).all(|p| p.0 >= boite.right() && p.0 <= 1500.0),
+            "{de} → {a} : {points:?} / {boite:?}"
+        );
+    }
+}
+
 /// Liang et Barsky : traverser, passer à côté, longer un bord, finir avant.
 #[test]
 fn verifier_un_segment_et_une_boite() {
