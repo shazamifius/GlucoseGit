@@ -126,23 +126,12 @@
   ]
  },
  {
-  "nom": "Le corps n'est pas opaque",
-  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes/champs.rs",
-  "avant": "Membrane::plein(fond, corps, 1.0)",
-  "apres": "Membrane::plein(fond, corps, 0.6)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "region_1",
-   "neutre_1",
-   "papier_1",
-   "test_every_chrome_token"
-  ]
- },
+    "nom": "Le corps n'est pas opaque",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes/champs.rs",
+    "avant": "Membrane::plein(fond, corps, self.presence)",
+    "apres": "Membrane::plein(fond, corps, self.presence * 0.6)",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "region_1", "neutre_1", "papier_1", "test_every_chrome_token"]
+  },
  {
   "nom": "La grille et les zones sous le sol",
   "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",

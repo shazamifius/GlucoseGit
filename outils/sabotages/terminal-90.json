@@ -17,17 +17,9 @@
   {
     "nom": "VOL-1 l'emprise d'une flèche n'est pas son encre",
     "fichier": "crates/glucose-core/src/arrow.rs",
-    "avant": "            .map(Annotation::bounds)",
-    "apres": "            .and_then(Annotation::rect)",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "arrow::"
-    ]
+    "avant": ".map(|a| encre_vue(a, |n: &str| node_rect(board, n)))",
+    "apres": ".and_then(Annotation::rect)",
+    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "arrow::"]
   },
   {
     "nom": "TERMINAL-1 le nom d'une commande garde ses soulignés",
@@ -271,18 +263,10 @@
   },
   {
     "nom": "PLAN il ne dit pas ce que chaque membrane contient",
-    "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-    "avant": "                if let (true, Json::Objet(champs)) = (plan, &mut j) {",
-    "apres": "                if let (true, Json::Objet(champs)) = (plan && false, &mut j) {",
-    "cmd": [
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "agents::executer::tests::plan"
-    ]
+    "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
+    "avant": "(Sorte::Membrane, _) if plan => Some(",
+    "apres": "(Sorte::Membrane, _) if plan && false => Some(",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "agents::executer::tests::plan"]
   },
   {
     "nom": "COORD-1 deux décimales perdent des points",

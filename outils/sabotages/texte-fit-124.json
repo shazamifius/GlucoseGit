@@ -88,27 +88,12 @@
   ]
  },
  {
-  "nom": "TEXT-FIT-2 — par le journal, la hauteur oublie le haut",
-  "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "                    Rect::new(cadre.left, cadre.top, cadre.width, bas - cadre.top),",
-  "apres": "                    Rect::new(cadre.left, cadre.top, cadre.width, bas),",
-  "cmd": [
-   "env",
-   "CARGO_INCREMENTAL=0",
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "text_fit_2"
-  ]
- },
+    "nom": "TEXT-FIT-2 — par le journal, la hauteur oublie le haut",
+    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "avant": "*height = bas - *y;",
+    "apres": "*height = bas;",
+    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "text_fit_2"]
+  },
  {
   "nom": "TEXT-FIT-2 — un cycle s'arrête trop tôt",
   "fichier": "crates/glucose-core/src/store/pousser.rs",
