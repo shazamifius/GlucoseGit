@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "BETA6-2 — la lettre d'un schéma plus neuf ne se dit plus",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "Some(s) if s > glucose_core::persist::DOCUMENT_VERSION",
+  "apres": "Some(s) if s < glucose_core::persist::DOCUMENT_VERSION",
+  "cmd": ["cargo","test","-p","glucose-core","-p","glucose-desktop","--lib","--","salle"]
+ },
+ {
+  "nom": "BETA6-2 — le schéma de la lettre se lit au mauvais endroit",
+  "fichier": "crates/glucose-core/src/salle/lettre.rs",
+  "avant": "Reader::new(octets).u16().ok()",
+  "apres": "Reader::new(octets).u8().ok().map(u16::from)",
+  "cmd": ["cargo","test","-p","glucose-core","--lib","--","salle"]
+ }
+]

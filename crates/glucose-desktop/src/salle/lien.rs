@@ -65,6 +65,9 @@ pub enum Nouvelle {
     Refus(String),
     /// Un morceau ou une lettre qui ne se lit pas.
     Illisible(String),
+    /// Une lettre d'un schéma plus récent que le nôtre : l'autre appareil a une version de Glucose
+    /// plus neuve que celle-ci (BETA6-2). Ce n'est pas un défaut : il faut mettre celui-ci à jour.
+    TropRecent(u16),
 }
 
 /// **Le fil en marche** : le lâcher l'arrête.
@@ -445,11 +448,13 @@ impl Fil {
                 Ok(())
             }
             Some("curseur") => {
-                let lettre = champ("o")
-                    .and_then(|o| morceaux::ouvrir_curseur(&self.cle, &self.salle, o))
-                    .and_then(|c| Lettre::lire(&c).ok());
-                if let Some(l) = lettre {
-                    self.dire(Nouvelle::Curseur(Box::new(l)));
+                let clair =
+                    champ("o").and_then(|o| morceaux::ouvrir_curseur(&self.cle, &self.salle, o));
+                if let Some(c) = clair {
+                    match Lettre::lire(&c) {
+                        Ok(l) => self.dire(Nouvelle::Curseur(Box::new(l))),
+                        Err(e) => self.dire(lecture_ratee(&c, e.to_string())),
+                    }
                 }
                 Ok(())
             }
@@ -458,7 +463,7 @@ impl Fil {
                     match self.passes.recevoir(&self.cle, &self.salle, l, o) {
                         Ok(Some((_, clair))) => match Lettre::lire(&clair) {
                             Ok(lettre) => self.dire(Nouvelle::Passe(Box::new(lettre))),
-                            Err(e) => self.dire(Nouvelle::Illisible(e.to_string())),
+                            Err(e) => self.dire(lecture_ratee(&clair, e.to_string())),
                         },
                         Ok(None) => {}
                         Err(e) => self.dire(Nouvelle::Illisible(e)),
@@ -508,11 +513,20 @@ impl Fil {
                         id,
                         lettre: Box::new(lettre),
                     }),
-                    Err(e) => self.dire(Nouvelle::Illisible(e.to_string())),
+                    Err(e) => self.dire(lecture_ratee(&clair, e.to_string())),
                 }
             }
         }
         Ok(())
+    }
+}
+
+/// **Pourquoi une lettre ne se lit pas** : l'autre appareil est plus neuf (son schéma dépasse le
+/// nôtre : à lui mettre à jour, jamais à journaliser seul), ou la lettre est abîmée.
+fn lecture_ratee(clair: &[u8], erreur: String) -> Nouvelle {
+    match Lettre::schema_de(clair) {
+        Some(s) if s > glucose_core::persist::DOCUMENT_VERSION => Nouvelle::TropRecent(s),
+        _ => Nouvelle::Illisible(erreur),
     }
 }
 

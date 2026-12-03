@@ -379,6 +379,16 @@ impl GlucoseApp {
                 crate::dire_erreur!("[Glucose] la salle refuse : {pourquoi}")
             }
             Nouvelle::Illisible(e) => crate::dire_erreur!("[Glucose] canevas partagé : {e}"),
+            // BETA6-2 : un appareil plus neuf a écrit ce que celui-ci ne sait pas lire. Le dire,
+            // jamais se taire : sans cela, un texte posé ailleurs « disparaît » sans un mot.
+            Nouvelle::TropRecent(schema) => {
+                crate::dire_erreur!("[Glucose] un autre appareil écrit le schéma {schema}");
+                self.ui.show_toast_a_lire(
+                    "Un autre appareil a une version de Glucose plus récente : ce qu'il écrit \
+                     n'est pas lisible ici. Mets Glucose à jour sur cet appareil.",
+                );
+                self.mark_dirty();
+            }
         }
     }
 

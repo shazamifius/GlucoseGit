@@ -159,3 +159,19 @@ fn synchro_2_eprouve_coupe_la_pause_une_fois() {
     );
     assert!(!fil.patienter(Duration::from_millis(150), &AtomicBool::new(false)));
 }
+
+/// BETA6-2 : une lettre d'un schéma plus neuf se dit « trop récente » (à l'écran), une lettre
+/// abîmée reste « illisible » (au journal).
+#[test]
+fn une_lettre_plus_neuve_se_dit_trop_recente() {
+    let neuve = glucose_core::persist::DOCUMENT_VERSION + 1;
+    let octets = neuve.to_le_bytes();
+    assert!(matches!(
+        lecture_ratee(&octets, "x".into()),
+        Nouvelle::TropRecent(s) if s == neuve
+    ));
+    assert!(matches!(
+        lecture_ratee(&[1], "abîmée".into()),
+        Nouvelle::Illisible(e) if e == "abîmée"
+    ));
+}

@@ -163,6 +163,11 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
     octets[..2].copy_from_slice(&(DOCUMENT_VERSION + 1).to_le_bytes());
     let e = Lettre::lire(&octets).expect_err("un schéma inconnu");
     assert!(e.to_string().contains("plus neuve"), "{e}");
+    // …et son schéma se lit sans la déchiffrer, pour que l'écran le dise (BETA6-2).
+    assert_eq!(Lettre::schema_de(&octets), Some(DOCUMENT_VERSION + 1));
+    // Une lettre s'écrit au plus petit schéma qui la dit : jamais au-dessus du nôtre.
+    assert!(Lettre::schema_de(&humaine.ecrire()).is_some_and(|s| s <= DOCUMENT_VERSION));
+    assert_eq!(Lettre::schema_de(&[7]), None);
 }
 
 fn nonces() -> impl FnMut() -> [u8; 12] {

@@ -136,6 +136,13 @@ impl Lettre {
         .1
     }
 
+    /// **Le schéma d'une lettre**, lu sans la déchiffrer : celui de la version de Glucose de son
+    /// expéditeur. Plus grand que `DOCUMENT_VERSION`, la lettre est refusée parce que l'autre appareil est
+    /// plus neuf (BETA6-2, fiche 238) : l'appelant le dit à l'écran au lieu de se taire.
+    pub fn schema_de(octets: &[u8]) -> Option<u16> {
+        Reader::new(octets).u16().ok()
+    }
+
     /// **Relit une lettre** écrite par n'importe quelle version jusqu'à celle-ci.
     pub fn lire(octets: &[u8]) -> CoreResult<Self> {
         let mut r = Reader::new(octets);
