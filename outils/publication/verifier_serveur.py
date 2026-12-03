@@ -12,7 +12,7 @@ import sys
 import urllib.error
 import urllib.request
 
-ADRESSE = "https://glucose-boite-noire.ferme-nilslamber.workers.dev"
+ADRESSE = "https://glucose-boite-noire.telemetrie.workers.dev"
 DEBUT = (
     '{"type":"debut","epoque_ms":1,"version":"0.0.0","systeme":"linux",'
     '"architecture":"x86_64","demarrage_appareil_ms":null}'

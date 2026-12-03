@@ -22,7 +22,7 @@ use accord::Accord;
 use std::path::PathBuf;
 
 /// **L'adresse du serveur**, dans son compte Cloudflare (déployé le 08/10, fiche 54 § 6).
-pub const ADRESSE: &str = "https://glucose-boite-noire.ferme-nilslamber.workers.dev";
+pub const ADRESSE: &str = "https://glucose-boite-noire.telemetrie.workers.dev";
 
 /// **Le serveur du programme** — jamais celui d'une épreuve : aucune épreuve n'atteint le réseau
 /// (celles qui envoient se donnent un serveur local, [`Telemetrie::habiter_avec`]).

@@ -34,7 +34,7 @@ pub mod oauth;
 
 /// **Le relais de Glucose**, sur le compte Cloudflare de l'auteur (`outils/porte`). Un fork, une
 /// école, peuvent avoir le leur : `GLUCOSE_RELAIS` le nomme — et les épreuves, un relais local.
-pub const RELAIS: &str = "https://glucose-porte.ferme-nilslamber.workers.dev";
+pub const RELAIS: &str = "https://glucose-porte.telemetrie.workers.dev";
 
 pub fn relais() -> String {
     std::env::var("GLUCOSE_RELAIS")
