@@ -84,6 +84,16 @@ def essayer(dossier, attente=40):
     return prete(ecran), ecran
 
 
+def depasser(memoire, installee_ici, dire):
+    """**Un refus dépassé se lève** (fiche 246) : VS Code installe aussi tout seul, et la note disait
+    encore « le relais garde » une version que plus personne ne lance. Une fois par refus."""
+    pire = max(memoire.get("maj_refusees", []), key=version, default=None)
+    if pire and memoire.get("refus_leve") != pire and version(installee_ici) > version(pire):
+        dire(f"🔄 **Claude {installee_ici} est installé** : la {pire}, refusée à l'essai, est dépassée. "
+             "Celle-ci est venue sans l'essai du relais.")
+        memoire["refus_leve"] = pire
+
+
 def veiller(memoire, maintenant, dire, journal):
     """Toutes les six heures : une version neuve s'installe et s'essaie. `dire` pose le nœud qui le
     raconte (le même, récrit à chaque fois) ; rend ce qui s'est passé, ou rien."""
@@ -92,6 +102,8 @@ def veiller(memoire, maintenant, dire, journal):
     memoire["maj_vue"] = maintenant
     neuve, (avant, _) = derniere_publiee(), installee()
     refusees = memoire.setdefault("maj_refusees", [])
+    if avant:
+        depasser(memoire, avant, dire)
     if not neuve or not avant or version(neuve) <= version(avant) or neuve in refusees:
         return None
     journal(f"Claude {neuve} publié ({avant} installé) : installation")
@@ -101,6 +113,7 @@ def veiller(memoire, maintenant, dire, journal):
     ok, ecran = essayer(installee()[1])
     quand = time.strftime("%d/%m à %H h %M", time.localtime(maintenant))
     if ok:
+        memoire["refus_leve"] = max(refusees, key=version, default=None)
         fait = (f"🔄 **Claude {neuve} installé seul** le {quand} (avant : {avant}), puis essayé : il "
                 "démarre jusqu'à son invite sans poser de question. La prochaine session du relais le "
                 "prendra ; ton VS Code l'affichera quand tu le rouvriras.")

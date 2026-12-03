@@ -62,6 +62,23 @@ class Veiller(unittest.TestCase):
         self.assertEqual(self.jouer({}, publiee="2.1.99")[2], [])  # 99 < 332 : des nombres, pas des lettres
         self.assertEqual(self.jouer({}, publiee=None)[2], [])
 
+    def test_un_refus_depasse_se_dit_une_fois(self):
+        memoire = {"maj_refusees": ["2.1.334"]}
+        dit = self.jouer(memoire, publiee="2.1.335", avant="2.1.335")[1]
+        self.assertIn("2.1.335", dit[0])
+        self.assertIn("dépassée", dit[0])
+        memoire["maj_vue"] = 0
+        self.assertEqual(self.jouer(memoire, publiee="2.1.335", avant="2.1.335")[1], [])
+
+    def test_un_refus_encore_en_vigueur_garde_sa_note(self):
+        self.assertEqual(self.jouer({"maj_refusees": ["2.1.334"]}, publiee="2.1.334", avant="2.1.333")[1], [])
+
+    def test_l_installation_reussie_garde_sa_note(self):
+        memoire = {"maj_refusees": ["2.1.334"]}
+        self.jouer(memoire, publiee="2.1.335", avant="2.1.333")
+        memoire["maj_vue"] = 0
+        self.assertEqual(self.jouer(memoire, publiee="2.1.335", avant="2.1.335")[1], [])
+
     def test_six_heures_entre_deux_regards(self):
         with mock.patch.object(maj, "derniere_publiee") as marche:
             maj.veiller({"maj_vue": 100_000.0 - 3600}, 100_000.0, print, print)
