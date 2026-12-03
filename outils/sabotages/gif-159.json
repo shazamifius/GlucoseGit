@@ -1,303 +1,298 @@
 [
- {
-  "nom": "GIF-1 — la règle des 10 ms oubliée",
-  "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
-  "avant": "    if delai <= PLANCHER {",
-  "apres": "    if delai < Duration::ZERO {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_1"
-  ]
- },
- {
-  "nom": "GIF-1 — un tour sans fin pour tous",
-  "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
-  "avant": "        LoopCount::Finite(n) => Some(n.get() - 1),",
-  "apres": "        LoopCount::Finite(_) => None,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_1"
-  ]
- },
- {
-  "nom": "GIF-1 — un GIF d'une image se rejoue",
-  "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
-  "avant": "                if self.lues < 2 {\n                    return None;\n                }\n",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_1"
-  ]
- },
- {
-  "nom": "GIF-1 — les tours ne se décomptent pas",
-  "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
-  "avant": "                    Some(n) => *n -= 1,",
-  "apres": "                    Some(_) => {}",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_1"
-  ]
- },
- {
-  "nom": "GIF-2 — une toile posée compte comme une vue (le GIF sorti de l'écran se garde en vie)",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-  "avant": "            if toile {\n                entree.vue = ancienne.vue;\n            }\n",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_2"
-  ]
- },
- {
-  "nom": "GIF-2 — les toiles ne se posent pas",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin/gifs.rs",
-  "avant": "            self.accueillir(src, pyramide, std::time::Duration::ZERO, true);",
-  "apres": "            drop(pyramide);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_2"
-  ]
- },
- {
-  "nom": "GIF-2 — la signature n'est pas retenue",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin.rs",
-  "avant": "                        self.gifs.insert(src.clone());",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_2"
-  ]
- },
- {
-  "nom": "GIF-2 et NETTE — une pyramide remplacée garde ses vignettes (la toile d'avant, l'aperçu flou)",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-  "avant": "            self.vignettes.oublier_la_source(&src);\n        }",
-  "apres": "        }",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_2",
-   "nette_une_pyramide"
-  ]
- },
- {
-  "nom": "GIF-2 — oublier la source n'oublie rien",
-  "fichier": "crates/glucose-desktop/src/renderer/vignette.rs",
-  "avant": "            (e.demandee, e.prete, e.en_chantier) = (None, None, None);",
-  "apres": "            e.en_chantier = None;",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_2"
-  ]
- },
- {
-  "nom": "GIF-3 — moins de mouvement ne fige rien",
-  "fichier": "crates/glucose-desktop/src/renderer/magasin/gifs.rs",
-  "avant": "        if self.mouvement_reduit {\n            self.joueurs.clear();\n            return;\n        }\n",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_3"
-  ]
- },
- {
-  "nom": "GIF-3 — le réglage du système ne va pas au magasin",
-  "fichier": "crates/glucose-desktop/src/app/vie.rs",
-  "avant": "            self.renderer.magasin.reduire_le_mouvement(reduit);\n",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_3"
-  ]
- },
- {
-  "nom": "GIF-4 — un PNG n'est jamais animé",
-  "fichier": "crates/glucose-desktop/src/renderer/gif/signature.rs",
-  "avant": "    if debut.starts_with(PNG) {\n        return png_anime(debut);\n    }\n",
-  "apres": "",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_4"
-  ]
- },
- {
-  "nom": "GIF-4 — tout WebP étendu passe pour animé",
-  "fichier": "crates/glucose-desktop/src/renderer/gif/signature.rs",
-  "avant": "&& tete[20] & 0x02 != 0)",
-  "apres": ")",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_4"
-  ]
- },
- {
-  "nom": "GIF-4 — le lecteur ne lit pas les APNG",
-  "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
-  "avant": "    Some(tour(decodeur.apng().ok()?))",
-  "apres": "    None",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_4"
-  ]
- },
- {
-  "nom": "GIF-4 — la lecture ne s'allonge pas",
-  "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
-  "avant": "            Err(besoin) => n = besoin.max(n.saturating_mul(2)),",
-  "apres": "            Err(_) => return false,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gif_4"
-  ]
- }
+  {
+    "nom": "GIF-1 — la règle des 10 ms oubliée",
+    "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
+    "avant": "    if delai <= PLANCHER {",
+    "apres": "    if delai < Duration::ZERO {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_1"
+    ]
+  },
+  {
+    "nom": "GIF-1 — un tour sans fin pour tous",
+    "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
+    "avant": "        LoopCount::Finite(n) => Some(n.get() - 1),",
+    "apres": "        LoopCount::Finite(_) => None,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_1"
+    ]
+  },
+  {
+    "nom": "GIF-1 — un GIF d'une image se rejoue",
+    "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
+    "avant": "                if self.lues < 2 {\n                    return None;\n                }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_1"
+    ]
+  },
+  {
+    "nom": "GIF-1 — les tours ne se décomptent pas",
+    "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
+    "avant": "                    Some(n) => *n -= 1,",
+    "apres": "                    Some(_) => {}",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_1"
+    ]
+  },
+  {
+    "nom": "GIF-2 — une toile posée compte comme une vue (le GIF sorti de l'écran se garde en vie)",
+    "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
+    "avant": "            if toile {\n                entree.vue = ancienne.vue;\n            }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_2"
+    ]
+  },
+  {
+    "nom": "GIF-2 — les toiles ne se posent pas",
+    "fichier": "crates/glucose-desktop/src/renderer/magasin/gifs.rs",
+    "avant": "            self.accueillir(src, pyramide, std::time::Duration::ZERO, true);",
+    "apres": "            drop(pyramide);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_2"
+    ]
+  },
+  {
+    "nom": "GIF-2 — la signature n'est pas retenue",
+    "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
+    "avant": "Sorte::Animee => drop(self.gifs.insert(src.clone())),",
+    "apres": "Sorte::Animee => (),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_2"
+    ]
+  },
+  {
+    "nom": "GIF-2 et NETTE — une pyramide remplacée garde ses vignettes (la toile d'avant, l'aperçu flou)",
+    "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
+    "avant": "            self.vignettes.oublier_la_source(&src);\n        }",
+    "apres": "        }",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_2",
+      "nette_une_pyramide"
+    ]
+  },
+  {
+    "nom": "GIF-2 — oublier la source n'oublie rien",
+    "fichier": "crates/glucose-desktop/src/renderer/vignette.rs",
+    "avant": "            (e.demandee, e.prete, e.en_chantier) = (None, None, None);",
+    "apres": "            e.en_chantier = None;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_2"
+    ]
+  },
+  {
+    "nom": "GIF-3 — moins de mouvement ne fige rien",
+    "fichier": "crates/glucose-desktop/src/renderer/magasin/gifs.rs",
+    "avant": "        if self.mouvement_reduit {\n            self.joueurs.clear();\n            return;\n        }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_3"
+    ]
+  },
+  {
+    "nom": "GIF-3 — le réglage du système ne va pas au magasin",
+    "fichier": "crates/glucose-desktop/src/app/vie.rs",
+    "avant": "            self.renderer.magasin.reduire_le_mouvement(reduit);\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_3"
+    ]
+  },
+  {
+    "nom": "GIF-4 — un PNG n'est jamais animé",
+    "fichier": "crates/glucose-desktop/src/renderer/gif/signature.rs",
+    "avant": "    if debut.starts_with(PNG) {\n        return png_anime(debut);\n    }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_4"
+    ]
+  },
+  {
+    "nom": "GIF-4 — tout WebP étendu passe pour animé",
+    "fichier": "crates/glucose-desktop/src/renderer/gif/signature.rs",
+    "avant": "&& tete[20] & 0x02 != 0)",
+    "apres": ")",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_4"
+    ]
+  },
+  {
+    "nom": "GIF-4 — le lecteur ne lit pas les APNG",
+    "fichier": "crates/glucose-desktop/src/renderer/gif.rs",
+    "avant": "    Some(tour(decodeur.apng().ok()?))",
+    "apres": "    None",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_4"
+    ]
+  },
+  {
+    "nom": "GIF-4 — la lecture ne s'allonge pas",
+    "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
+    "avant": "            Err(besoin) => n = besoin.max(n.saturating_mul(2)),",
+    "apres": "            Err(_) => return false,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "gif_4"
+    ]
+  }
 ]
