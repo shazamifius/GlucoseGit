@@ -182,7 +182,7 @@
  {
   "nom": "ABSENT-1 — une introuvable mise dans le document",
   "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
-  "avant": "i.video.a_cote && (i.src.as_deref()).is_some_and(|s| std::path::Path::new(s).exists())",
+  "avant": "i.video.a_cote && (ici || (store.partage.is_some() && !store.lecteur()))",
   "apres": "i.video.a_cote",
   "cmd": [
    "bash",

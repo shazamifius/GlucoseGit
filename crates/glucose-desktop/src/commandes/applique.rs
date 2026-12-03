@@ -121,6 +121,16 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
     }
 }
 
+/// **« Mettre dans le document » s'offre-t-il ?** Introuvable ici, la vidéo n'a pas d'octets à y
+/// faire entrer (ABSENT-1) — sauf dans une salle, où celui qui l'a posée la sert, à qui écrit
+/// (fiche 239) : un lecteur n'en reçoit pas.
+fn la_video_peut_entrer(store: &Store) -> bool {
+    videos_choisies(store).any(|i| {
+        let ici = (i.src.as_deref()).is_some_and(|s| std::path::Path::new(s).exists());
+        i.video.a_cote && (ici || (store.partage.is_some() && !store.lecteur()))
+    })
+}
+
 /// **Ce que le choix décide**, pour les commandes qui portent sur lui. La fenêtre des liens
 /// ouverte, seules celles qui la regardent s'offrent : les autres la fermeraient d'abord.
 fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
@@ -155,10 +165,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::Detourer | C::RetirerLeFondUni => images_a_detourer(store),
         // Une photo n'a pas de lecture ; une vidéo déjà dans le document n'a pas à y entrer.
         C::Video(Choix::LectureAutomatique) => videos_choisies(store).next().is_some(),
-        // Introuvable, elle n'a pas d'octets à y faire entrer (ABSENT-1).
-        C::Video(Choix::DansLeDocument) => videos_choisies(store).any(|i| {
-            i.video.a_cote && (i.src.as_deref()).is_some_and(|s| std::path::Path::new(s).exists())
-        }),
+        C::Video(Choix::DansLeDocument) => la_video_peut_entrer(store),
         C::EnregistrerLImage => {
             store.selected_image_ids.len() == 1 && store.selected_annotation_ids.is_empty()
         }

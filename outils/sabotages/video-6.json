@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "VIDEO-6 — la salle ne rend pas la vidéo d'ailleurs proposable",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "i.video.a_cote && (ici || (store.partage.is_some() && !store.lecteur()))",
+  "apres": "i.video.a_cote && ici",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_6"
+  ]
+ }
+]

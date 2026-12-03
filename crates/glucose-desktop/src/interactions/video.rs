@@ -359,6 +359,29 @@ mod tests {
         app.store.active_board().expect("le tableau").images.clone()
     }
 
+    /// **VIDEO-6** : une vidéo à côté dont le fichier est chez un autre appareil propose « Mettre
+    /// dans le document » dans une salle (c'est là qu'on la fait venir), pas hors d'une salle, pas
+    /// à un lecteur.
+    #[test]
+    fn video_6_le_menu_propose_de_faire_venir_la_video_d_un_autre_appareil() {
+        use crate::commandes::{applique::s_applique, Commande};
+        let mut app = GlucoseApp::new();
+        let board = app.store.project.active_board_id.clone();
+        let mut film = glucose_core::types::BoardImage::new("film", 0.0, 0.0, 100.0, 60.0);
+        film.is_video = true;
+        film.video.a_cote = true;
+        film.src = Some("/nulle/part/film.mp4".into());
+        app.store.add_image(&board, film);
+        app.store.select_image("film".into(), false);
+        let commande = Commande::Video(Choix::DansLeDocument);
+        assert!(
+            !s_applique(&app.store, &app.ui, commande),
+            "hors d'une salle"
+        );
+        assert!(app.store.partager_ce_canevas("a7"));
+        assert!(s_applique(&app.store, &app.ui, commande), "dans une salle");
+    }
+
     #[test]
     fn video_2_a_cote_les_videos_se_posent_d_un_seul_geste_et_restent_dehors() {
         let Some(mut app) = deux_videos_deposees() else {
