@@ -251,3 +251,24 @@ fn recherche_196_la_rangee_se_lit_sans_les_signes() {
     assert_eq!(q.choix[0].0, "Le chat dort.", "{:?}", q.choix);
     assert_eq!(q.precisions[0].1.eclats, [(3, 7)], "{:?}", q.precisions);
 }
+
+/// **`Ctrl+F` pendant qu'on écrit cherche** : le texte en cours se valide, la recherche s'ouvre, et
+/// ce qu'on tape ensuite ne s'ajoute plus au nœud (🐞 38).
+#[test]
+fn ctrl_f_pendant_la_saisie_valide_et_cherche() {
+    use crate::interactions::shortcuts::Frappe;
+    use winit::keyboard::{Key, ModifiersState};
+    let mut app = app();
+    app.start_text_edit("pres".to_string(), "L'eau, ça mouille.".to_string());
+    app.modifiers = ModifiersState::CONTROL;
+    let touche = Key::Character("f".into());
+    app.frapper(&Frappe {
+        logique: &touche,
+        raccourci: touche.clone(),
+        appuyee: true,
+        texte: Some("f"),
+        repetee: false,
+    });
+    assert!(app.editing_session.is_none(), "le texte se valide");
+    assert_eq!(etat(&app).but, But::Chercher);
+}

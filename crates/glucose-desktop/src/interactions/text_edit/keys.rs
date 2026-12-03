@@ -130,7 +130,8 @@ impl Command {
     }
 }
 
-/// La frappe est-elle une commande de fichier (`Ctrl+S`, `Ctrl+Maj+S`, `Ctrl+O`, `Ctrl+E`) ?
+/// La frappe sort-elle de la saisie : une commande de fichier (`Ctrl+S`, `Ctrl+Maj+S`, `Ctrl+O`,
+/// `Ctrl+E`), ou la recherche (`Ctrl+F`) ?
 ///
 /// Une session d'édition avale TOUTES les touches — c'est ce qui permet de taper `s` dans une
 /// carte sans déclencher un raccourci. Mais `Ctrl+S` au milieu d'une phrase veut dire
@@ -142,7 +143,8 @@ pub fn is_file_command(modifiers: &ModifiersState, key: &Key) -> bool {
     }
     // `Ctrl+E` est ici pour la meme raison que `Ctrl+S` : exporter un texte encore en cours
     // de frappe exporterait la version d'avant la phrase qu'on vient de taper.
-    matches!(key, Key::Character(c) if matches!(c.as_str(), "s" | "S" | "o" | "O" | "e" | "E"))
+    // `Ctrl+F` : avalé, la suite tapée « pour chercher » s'écrivait dans le nœud.
+    matches!(key, Key::Character(c) if matches!(c.as_str(), "s" | "S" | "o" | "O" | "e" | "E" | "f" | "F"))
 }
 
 impl GlucoseApp {

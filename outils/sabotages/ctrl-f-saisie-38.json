@@ -1,0 +1,1 @@
+[{"nom":"Ctrl+F reste avale par la saisie","fichier":"crates/glucose-desktop/src/interactions/text_edit/keys.rs","avant":"\"e\" | \"E\" | \"f\" | \"F\"","apres":"\"e\" | \"E\"","cmd":["cargo","test","-p","glucose-desktop","ctrl_f_pendant"]}]
