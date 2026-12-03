@@ -56,6 +56,13 @@ enum Course {
         cles: Vec<String>,
         bonjour: bool,
     },
+    /// **Le morceau suivant d'une vidéo posée ici** (fiche 239), pour le seul demandeur `de`.
+    Morceau {
+        registre: std::path::PathBuf,
+        cle: String,
+        depuis: u64,
+        de: String,
+    },
     /// **Son nom ou sa couleur ont changé** (IDENTITE-2) : ses lettres suivantes les portent.
     Signer(Qui),
 }
@@ -89,6 +96,23 @@ impl Photos {
         let _ = self.facteur.send(Course::Photo(cle));
     }
 
+    /// Le demandeur `de` veut la vidéo `cle` à partir de l'octet `depuis` : le facteur lit le
+    /// morceau dans le registre de cet appareil, ou se tait si elle n'y est pas.
+    pub(super) fn servir_la_video(
+        &self,
+        registre: std::path::PathBuf,
+        cle: String,
+        depuis: u64,
+        de: String,
+    ) {
+        let _ = self.facteur.send(Course::Morceau {
+            registre,
+            cle,
+            depuis,
+            de,
+        });
+    }
+
     /// Ses lettres suivantes porteront ce nom et cette couleur (IDENTITE-2).
     pub(super) fn signer(&self, qui: Qui) {
         let _ = self.facteur.send(Course::Signer(qui));
@@ -110,7 +134,7 @@ fn porter(
     courses: &mpsc::Receiver<Course>,
 ) {
     for (n, course) in courses.iter().enumerate() {
-        let (corps, photo) = match course {
+        let (corps, photo, a) = match course {
             Course::Photo(cle) => {
                 // Le registre seul : `lire` irait sinon chercher un fichier du même nom.
                 if objets.source(&cle).is_none() {
@@ -119,9 +143,27 @@ fn porter(
                 let Some(octets) = objets.lire_en_attendant(&cle) else {
                     continue;
                 };
-                (Corps::Objet { cle, octets }, true)
+                (Corps::Objet { cle, octets }, true, None)
             }
-            Course::Demande { cles, bonjour } => (Corps::Demande { cles, bonjour }, false),
+            Course::Demande { cles, bonjour } => (Corps::Demande { cles, bonjour }, false, None),
+            Course::Morceau {
+                registre,
+                cle,
+                depuis,
+                de,
+            } => {
+                let Some((octets, total)) = super::videos_posees::tranche(&registre, &cle, depuis)
+                else {
+                    continue;
+                };
+                let corps = Corps::VideoMorceau {
+                    cle,
+                    debut: depuis,
+                    total,
+                    octets,
+                };
+                (corps, true, Some(de))
+            }
             Course::Signer(nouveau) => {
                 qui = nouveau;
                 continue;
@@ -138,7 +180,7 @@ fn porter(
             id: format!("{}-p{n}", qui.0),
             clair: lettre.ecrire(),
             photo,
-            a: None,
+            a,
         };
         if expediteur.send(passe).is_err() {
             return;
@@ -216,6 +258,21 @@ impl GlucoseApp {
         let cles = cles_qui_manquent(&self.store.project, &self.disque.objets);
         if bonjour || !cles.is_empty() {
             let _ = cp.photos.facteur.send(Course::Demande { cles, bonjour });
+        }
+    }
+
+    /// **Une lettre qui passe, avec son demandeur** : une vidéo demandée se sert par morceaux (si
+    /// l'on écrit) ; le reste suit son chemin.
+    pub(super) fn une_lettre_qui_passe_de(&mut self, lettre: Lettre, de: Option<String>) {
+        let Corps::VideoDemande { cle, depuis } = lettre.corps else {
+            return self.une_lettre_qui_passe(lettre);
+        };
+        let registre = self.disque.videos_posees.clone();
+        let Some((cp, de)) = self.lancement.agents.partage.as_ref().zip(de) else {
+            return;
+        };
+        if cp.code.peut_ecrire() {
+            cp.photos.servir_la_video(registre, cle, depuis, de);
         }
     }
 

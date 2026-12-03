@@ -390,3 +390,55 @@ fn affiche_1_d_une_video_a_cote_seule_l_affiche_se_demande() {
         vec!["affiche:1:v".to_string()]
     );
 }
+
+/// **VIDEO-4b — une vidéo posée ici se sert, par morceaux, au seul demandeur** ; une vidéo que le
+/// document nomme sans que cet appareil l'ait posée ne se sert pas ; un lecteur ne répond pas.
+#[test]
+fn video_entiere_la_video_posee_ici_se_sert_au_seul_demandeur() {
+    use crate::app::collaborer::videos_posees;
+    let dossier = std::env::temp_dir().join(format!("glucose-video-4b-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dossier);
+    std::fs::create_dir_all(&dossier).expect("dossier");
+    let film = dossier.join("film.mp4");
+    let secret = dossier.join("secret.txt");
+    std::fs::write(&film, [3u8; 50]).expect("film");
+    std::fs::write(&secret, b"prive").expect("secret");
+    let (film, secret) = (film.to_str().expect("utf8"), secret.to_str().expect("utf8"));
+    for (code, nom, voulu) in [
+        (ecrivain(), film, true),
+        (ecrivain(), secret, false),
+        (
+            Code::lire_le_texte(&ecrivain().texte_lire()).expect("un code lecteur"),
+            film,
+            false,
+        ),
+    ] {
+        let mut app = GlucoseApp::new();
+        app.disque.videos_posees = dossier.join(videos_posees::FICHIER);
+        videos_posees::retenir(&app.disque.videos_posees, film).expect("inscrite");
+        let ordres = partage(&mut app, code, Entree::Dedans);
+        let demande = Corps::VideoDemande {
+            cle: nom.into(),
+            depuis: 10,
+        };
+        app.une_lettre_qui_passe_de(d_alice(demande), Some("bob2".into()));
+        let attente = if voulu { AU_PLUS } else { ASSEZ };
+        let Ok(passe) = ordres.recv_timeout(attente) else {
+            assert!(!voulu, "la vidéo posée ici devait partir");
+            continue;
+        };
+        assert!(voulu, "rien ne devait partir pour {nom}");
+        assert_eq!(passe.a.as_deref(), Some("bob2"), "au seul demandeur");
+        assert!(passe.photo, "sorte « photo » : la salle refuse un lecteur");
+        let lettre = Lettre::lire(&passe.clair).expect("lisible");
+        assert_eq!(
+            lettre.corps,
+            Corps::VideoMorceau {
+                cle: film.into(),
+                debut: 10,
+                total: 50,
+                octets: vec![3; 40],
+            }
+        );
+    }
+}
