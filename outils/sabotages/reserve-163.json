@@ -178,18 +178,9 @@
   {
     "nom": "RESERVE — ses notes au compte le plus plein",
     "fichier": "outils/relais/relais.py",
-    "avant": "        if seuils is MUR:  # sous",
-    "apres": "        if False:  # sous",
-    "cmd": [
-      "python3",
-      "-m",
-      "unittest",
-      "discover",
-      "-s",
-      "outils/relais",
-      "-p",
-      "test_relais.py"
-    ]
+    "avant": "        if seuils is not SEUILS:  # faute",
+    "apres": "        if False:  # faute",
+    "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/relais", "-p", "test_relais.py"]
   },
   {
     "nom": "CONNECTEURS — ceux de claude.ai rechargés",

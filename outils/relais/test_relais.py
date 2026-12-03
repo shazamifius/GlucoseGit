@@ -162,6 +162,9 @@ class Jauges(unittest.TestCase):
         self.assertEqual(r.choisir("b", 1000, notes=True), ("a", None))
         self.poser("a", 99, 77, 5000)
         self.assertEqual(r.choisir("b", 1000, notes=True), (None, 5000), "le bord : le mur moins une passation")
+        self.poser("a", 91, 77, 5000)
+        self.poser("b", 95, 77, 5000)
+        self.assertEqual(r.choisir("b", 1000, notes=True), ("a", None), "faute de mieux, le plus de marge")
 
     def test_au_seuil_la_passation_seulement_si_un_autre_compte_peut_reprendre(self):
         self.poser("a", 92, 10, 5000)

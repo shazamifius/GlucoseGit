@@ -1,23 +1,11 @@
 [
  {
-  "nom": "TRONQUER-1 — la réponse de la question n'est plus coupée",
-  "fichier": "crates/glucose-desktop/src/ui/question.rs",
-  "avant": "            let libelle = crate::renderer::wrap::tronquer(libelle, interieur, avance);",
-  "apres": "            let _ = avance;\n            let libelle = libelle.clone();",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "tronquer_1"
-  ]
- },
+    "nom": "TRONQUER-1 — la réponse de la question n'est plus coupée",
+    "fichier": "crates/glucose-desktop/src/ui/question.rs",
+    "avant": "false => crate::renderer::wrap::tronquer(libelle, interieur, avance),",
+    "apres": "false => {\n                    let _ = avance;\n                    libelle.clone()\n                }",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "tronquer_1"]
+  },
  {
   "nom": "TRONQUER-1 — les points de suspension oubliés dans la place",
   "fichier": "crates/glucose-desktop/src/renderer/wrap.rs",

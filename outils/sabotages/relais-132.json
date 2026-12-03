@@ -448,20 +448,11 @@
     ]
   },
   {
-    "nom": "JUSQU-AU-MUR — prévenue à chaque tour",
+    "nom": "JUSQU-AU-MUR — la passation redemandée à chaque tour",
     "fichier": "outils/relais/relais.py",
-    "avant": "    return None if session.get(\"prevenue\") else \"prevenir\"",
-    "apres": "    return \"prevenir\"",
-    "cmd": [
-      "python3",
-      "-m",
-      "unittest",
-      "discover",
-      "-s",
-      "outils/relais",
-      "-p",
-      "test_relais.py"
-    ]
+    "avant": "    if session.get(\"passation_demandee\"):\n        return None\n    if humaine_la:",
+    "apres": "    if humaine_la:",
+    "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/relais", "-p", "test_relais.py"]
   },
   {
     "nom": "JUSQU-AU-MUR — un compte au seuil dort même quand personne d'autre ne peut",

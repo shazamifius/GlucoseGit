@@ -162,21 +162,8 @@
   {
     "nom": "RECUE-1 — la copie reçue sans extension",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "let nom = format!(\"{NOM}.{extension}\");",
-    "apres": "let nom = format!(\"{NOM}\");",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "video_android_2_une_video_se_copie"
-    ]
+    "avant": "format!(\"{souche}.{extension}\")",
+    "apres": "let _ = extension;\n    souche.to_string()",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "video_android_2"]
   }
 ]

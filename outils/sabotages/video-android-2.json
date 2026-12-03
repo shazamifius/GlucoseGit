@@ -2,42 +2,16 @@
   {
     "nom": "VIDEO-ANDROID-2 — une vidéo jamais reconnue",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "dossier.filter(|_| signature::est_video(&octets))",
-    "apres": "dossier.filter(|_| false)",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "video_android_2"
-    ]
+    "avant": "(dossier, signature::extension(&octets))",
+    "apres": "(dossier.filter(|_| false), signature::extension(&octets))",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "video_android_2"]
   },
   {
     "nom": "VIDEO-ANDROID-2 — une image copiée aussi",
     "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "dossier.filter(|_| signature::est_video(&octets))",
-    "apres": "dossier.filter(|_| true)",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "video_android_2"
-    ]
+    "avant": "(dossier, signature::extension(&octets))",
+    "apres": "(dossier, signature::extension(&octets).or(Some(\"png\")))",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "video_android_2"]
   },
   {
     "nom": "VIDEO-ANDROID-2 — la tête de la vidéo perdue",

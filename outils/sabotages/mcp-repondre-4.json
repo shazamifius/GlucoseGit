@@ -60,26 +60,6 @@
     ]
   },
   {
-    "nom": "MCP-REPONDRE-4 — un écart négatif",
-    "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-    "avant": "    horizontal.max(vertical).max(0.0)",
-    "apres": "    horizontal.max(vertical)",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "mcp_repondre"
-    ]
-  },
-  {
     "nom": "MCP-REPONDRE-4 — à gauche, sans glisser",
     "fichier": "crates/glucose-core/src/store/agents/place.rs",
     "avant": "Voie::Gauche => r.left = o.left - ECART - r.width,",

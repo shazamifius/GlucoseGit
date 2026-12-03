@@ -122,20 +122,12 @@
   ]
  },
  {
-  "nom": "la carte compte seulement ses photos",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/memoire.rs",
-  "avant": "        self.photos.values().map(|t| t.octets).sum()",
-  "apres": "        self.photos.values().filter(|t| t.photo).map(|t| t.octets).sum()",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "memoire_2"
-  ]
- },
+    "nom": "la carte oublie les pages vides de l atlas",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/memoire.rs",
+    "avant": "        textures + self.atlas.octets_vides()",
+    "apres": "        textures",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_2"]
+  },
  {
   "nom": "derriere, la carte garde tout",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/memoire.rs",
