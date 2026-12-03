@@ -1,0 +1,2 @@
+[{"nom":"seules les lignes droites","fichier":"crates/glucose-core/src/store/agents/place.rs","avant":"terrain.plus_pres(voulue, borne)","apres":"terrain.plus_pres(voulue, 0.0)","cmd":["cargo","test","-p","glucose-core","place_libre"]},
+ {"nom":"le premier croisement venu","fichier":"crates/glucose-core/src/store/agents/place.rs","avant":"        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));\n","apres":"","cmd":["cargo","test","-p","glucose-core","place_libre"]}]

@@ -83,7 +83,7 @@ fn place_libre_une_membrane_etrangere_ne_le_contient_pas() {
 }
 
 /// **Sa membrane ne grandit pas sur un voisin** : si elle le toucherait, la place n'est pas
-/// libre — et, aucune ne l'étant, la plus proche est prise quand même, et le dit.
+/// libre, et il recule d'autant (🐞 39 : avant, les quatre lignes droites barrées, il restait là).
 #[test]
 fn place_libre_sa_membrane_ne_grandit_pas_sur_un_voisin() {
     let m = Annotation::membrane("m", 0.0, 0.0, 500.0, 500.0);
@@ -93,7 +93,7 @@ fn place_libre_sa_membrane_ne_grandit_pas_sur_un_voisin() {
     assert!(place(&store, &board, tient, Maison::Dite("m")).libre);
     let deborde = Rect::new(450.0, 100.0, 700.0 - ECART - 450.0 + 1.0, 100.0);
     let p = place(&store, &board, deborde, Maison::Dite("m"));
-    assert_eq!((p.x, p.y, p.libre), (450.0, 100.0, false));
+    assert_eq!((p.x, p.y, p.libre), (449.0, 100.0, true));
 }
 
 /// **Déplacer une membrane : ce qu'elle emporte ne la gêne pas**, ce qui reste, si.
@@ -121,4 +121,22 @@ fn place_libre_deplacer_une_membrane_avec_son_contenu() {
     let r = boite(&store, &board, "m");
     assert_eq!((r.left, r.top), (p.x, p.y));
     assert!(p.libre && !r.overlaps(v), "{r:?} chevauche {v:?}");
+}
+
+/// **La plus proche, même en biais** (🐞 39) : les quatre lignes droites sont barrées jusqu'au
+/// bord de la membrane, mais les quatre coins sont libres. Il va dans le coin voisin — pas à un
+/// millier d'unités, hors de la membrane, au bout d'une ligne droite.
+#[test]
+fn place_libre_en_biais_plutot_qu_au_bout_d_une_ligne() {
+    let m = |id, x, y, l, h| Annotation::membrane(id, x, y, l, h);
+    let (store, board) = un_tableau(vec![
+        m("m", 0.0, 0.0, 2000.0, 2000.0),
+        m("barre", 20.0, 900.0, 1960.0, 200.0),
+        m("haut", 900.0, 20.0, 200.0, 860.0),
+        m("bas", 900.0, 1120.0, 200.0, 860.0),
+    ]);
+    let voulue = Rect::new(860.0, 880.0, 240.0, 100.0);
+    let p = place(&store, &board, voulue, Maison::Dite("m"));
+    let attendue = (900.0 - ECART - 240.0, 900.0 - ECART - 100.0, true);
+    assert_eq!((p.x, p.y, p.libre), attendue);
 }

@@ -120,12 +120,64 @@ impl Terrain {
     fn libre(&self, r: Rect) -> bool {
         !self.obstacles.iter().any(|o| self.gene(o, r)) && self.croissance_libre(r)
     }
+
+    /// **Une place libre à moins de `borne` de `voulue`, la plus proche**, dans toutes les
+    /// directions (🐞 39). Une place la plus proche s'appuie, sur chaque axe, ou sur la
+    /// coordonnée demandée, ou sur le bord d'un obstacle : seuls ces croisements s'essaient, du
+    /// plus proche au plus lointain.
+    fn plus_pres(&self, voulue: Rect, mut borne: f64) -> Option<Rect> {
+        let abscisses = |o: &Obstacle| (o.boite.left, o.boite.right());
+        let ordonnees = |o: &Obstacle| (o.boite.top, o.boite.bottom());
+        let xs = self.appuis(voulue.left, voulue.width, abscisses);
+        let ys = self.appuis(voulue.top, voulue.height, ordonnees);
+        let mut trouvee = None;
+        for &x in &xs {
+            let dx = (x - voulue.left).abs();
+            if dx >= borne {
+                break;
+            }
+            for &y in &ys {
+                let d = dx + (y - voulue.top).abs();
+                if d >= borne {
+                    break;
+                }
+                let r = Rect::new(x, y, voulue.width, voulue.height);
+                if self.libre(r) {
+                    (borne, trouvee) = (d, Some(r));
+                    break;
+                }
+            }
+        }
+        trouvee
+    }
+
+    /// Sur un axe, où un côté de `taille` peut s'appuyer : `depart`, juste avant ou juste après
+    /// chaque obstacle, et à ras du bord dans une membrane qui l'accueillerait ; du plus proche
+    /// de `depart` au plus lointain.
+    fn appuis(
+        &self,
+        depart: f64,
+        taille: f64,
+        bords: impl Fn(&Obstacle) -> (f64, f64),
+    ) -> Vec<f64> {
+        let mut places = vec![depart];
+        for o in &self.obstacles {
+            let (debut, fin) = bords(o);
+            places.extend([fin + ECART, debut - ECART - taille]);
+            if o.membrane && self.accueille {
+                places.extend([debut, fin - taille]);
+            }
+        }
+        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));
+        places.dedup();
+        places
+    }
 }
 
 impl Store {
     /// **La place libre la plus proche de `voulue`** pour un nœud qui habitera `maison` : elle-même
     /// si elle est libre ; sinon, glissée à droite, dessous, à gauche ou au-dessus au-delà de ce
-    /// qu'elle chevauche, la plus proche des quatre. `bougent` : les nœuds qui ne gênent pas, parce
+    /// qu'elle chevauche, ou en biais si c'est strictement plus près. `bougent` : les nœuds qui ne gênent pas, parce
     /// qu'ils sont celui qu'on place — et, pour une membrane, ce qu'elle emporte.
     pub fn place_libre(
         &self,
@@ -135,7 +187,18 @@ impl Store {
         bougent: &[&str],
     ) -> Result<Place, Refus> {
         let departs = Voie::TOUTES.map(|v| (voulue, v));
-        self.meilleure_place(board_id, departs, maison, bougent)
+        let droite = self.meilleure_place(board_id, departs, maison, bougent)?;
+        // En ligne droite d'abord ; puis, dans toutes les directions, ce qui serait plus près.
+        let loin = (droite.x - voulue.left).abs() + (droite.y - voulue.top).abs();
+        let borne = if droite.libre { loin } else { f64::INFINITY };
+        let terrain = self.terrain(board_id, maison, bougent)?;
+        Ok(
+            (terrain.plus_pres(voulue, borne)).map_or(droite, |r| Place {
+                x: r.left,
+                y: r.top,
+                libre: true,
+            }),
+        )
     }
 
     /// **La meilleure des quatre places**, chacune partant de son départ et glissant dans sa
