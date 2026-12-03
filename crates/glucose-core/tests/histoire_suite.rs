@@ -785,3 +785,31 @@ fn test_une_base_dont_la_version_est_abimee_garde_son_histoire() {
     let relu = persist::decode(&abime).expect("une version 2 se lit");
     assert_eq!(relu.project, attendu.project, "l'histoire est perdue");
 }
+
+/// **Un bit retourné n'importe où dans une base et son histoire** : la lecture ne panique
+/// jamais, et ce qu'elle rend est un état que le document a vraiment eu (la base, ou l'état
+/// après un de ses gestes) — jamais un état inventé par l'abîmure.
+#[test]
+fn test_un_bit_retourne_dans_la_base_et_l_histoire_ne_donne_jamais_un_etat_invente() {
+    let mut store = Store::new("x");
+    let b = store.project.active_board_id.clone();
+    let mut disque = Disque::nouveau(&store);
+    let mut etats = vec![store.project.clone()];
+    for (nom, x) in [("un", 0.0), ("deux", 1.0)] {
+        store.add_image(&b, image(nom, x));
+        disque.ecrire(&mut store);
+        etats.push(store.project.clone());
+    }
+    for octet in 0..disque.octets.len() {
+        for bit in 0..8 {
+            let mut abime = disque.octets.clone();
+            abime[octet] ^= 1 << bit;
+            if let Ok(relu) = persist::decode(&abime) {
+                assert!(
+                    etats.contains(&relu.project),
+                    "état inventé par le bit {bit} de l'octet {octet}"
+                );
+            }
+        }
+    }
+}
