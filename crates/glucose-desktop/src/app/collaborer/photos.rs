@@ -138,6 +138,7 @@ fn porter(
             id: format!("{}-p{n}", qui.0),
             clair: lettre.ecrire(),
             photo,
+            a: None,
         };
         if expediteur.send(passe).is_err() {
             return;

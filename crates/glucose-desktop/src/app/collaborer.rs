@@ -372,7 +372,7 @@ impl GlucoseApp {
         match nouvelle {
             Nouvelle::Lettre { n, id, lettre } => self.une_lettre(n, id, *lettre),
             Nouvelle::Curseur(lettre) => self.un_curseur(*lettre),
-            Nouvelle::Passe(lettre) => self.une_lettre_qui_passe(*lettre),
+            Nouvelle::Passe(lettre, _de) => self.une_lettre_qui_passe(*lettre),
             Nouvelle::AJour(n) => self.salle_a_jour(n),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => {

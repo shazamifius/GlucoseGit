@@ -37,6 +37,7 @@ fn passe(id: &str, photo: bool) -> Passe {
         id: id.into(),
         clair: vec![1, 2, 3],
         photo,
+        a: None,
     }
 }
 
@@ -57,6 +58,26 @@ fn b1_les_lettres_passent_devant_les_photos() {
     expediteur.send(passe("p2", false)).expect("une place");
     fil.un_tour(&mut note, true).expect("un tour");
     assert_eq!(note.sortes(), ["geste", "photo", "demande"]);
+}
+
+/// **VIDEO-2 — une lettre adressée porte son destinataire** (« a »), et une autre n'en porte pas :
+/// la salle ne la passe alors qu'à lui (fiche 239).
+#[test]
+fn video_2_une_lettre_adressee_porte_son_destinataire() {
+    let (lien, mut fil) = un_fil();
+    let mut adressee = passe("p1", true);
+    adressee.a = Some("bob".into());
+    lien.expediteur().send(adressee).expect("une place");
+    let mut note = Note::default();
+    fil.un_tour(&mut note, true).expect("un tour");
+    let dit = Json::lire(&note.0[0]).expect("du JSON");
+    assert_eq!(dit.get("a").and_then(|a| a.as_str()), Some("bob"));
+    lien.expediteur()
+        .send(passe("p2", true))
+        .expect("une place");
+    fil.un_tour(&mut note, true).expect("un tour");
+    let libre = Json::lire(&note.0[1]).expect("du JSON");
+    assert!(libre.get("a").is_none(), "sans destinataire, à tous");
 }
 
 /// **Ce qui passe avant l'« à jour » se perd**, sans bloquer celui qui l'envoie : le bonjour

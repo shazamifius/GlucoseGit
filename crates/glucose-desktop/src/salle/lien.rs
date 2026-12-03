@@ -46,6 +46,8 @@ pub struct Passe {
     pub id: String,
     pub clair: Vec<u8>,
     pub photo: bool,
+    /// **À qui** : le « de » d'une demande ; sans lui, la lettre part à tous (fiche 239).
+    pub a: Option<String>,
 }
 
 /// **Ce que le fil apporte à la boucle.**
@@ -58,7 +60,8 @@ pub enum Nouvelle {
     },
     Curseur(Box<Lettre>),
     /// Une lettre qui passe — une photo, une demande —, réassemblée, lue.
-    Passe(Box<Lettre>),
+    /// Avec, s'il y est, l'identifiant du demandeur posé par la salle (« de ») : c'est à lui qu'on répond.
+    Passe(Box<Lettre>, Option<String>),
     /// Tout ce que la salle gardait est arrivé ; ce qui suit vient en direct.
     AJour(u64),
     /// La salle a refusé (un code qui ne fait que lire, un message trop gros).
@@ -384,7 +387,13 @@ impl Fil {
 
     /// **Ce qui passe, un par tour** — perdu si la salle n'est pas à jour.
     fn faire_passer(&mut self, canal: &mut dyn Canal, a_jour: bool) -> Result<(), String> {
-        let Ok(Passe { id, clair, photo }) = self.a_passer.try_recv() else {
+        let Ok(Passe {
+            id,
+            clair,
+            photo,
+            a,
+        }) = self.a_passer.try_recv()
+        else {
             return Ok(());
         };
         if !a_jour {
@@ -392,11 +401,15 @@ impl Fil {
         }
         let sorte = if photo { "photo" } else { "demande" };
         for (l, o) in self.sceller(&id, &clair)? {
-            canal.envoyer(&message(vec![
+            let mut champs = vec![
                 ("t", Json::texte(sorte)),
                 ("l", Json::texte(l)),
                 ("o", Json::texte(o)),
-            ]))?;
+            ];
+            if let Some(a) = &a {
+                champs.push(("a", Json::texte(a.clone())));
+            }
+            canal.envoyer(&message(champs))?;
         }
         Ok(())
     }
@@ -462,7 +475,10 @@ impl Fil {
                 if let (Some(l), Some(o)) = (champ("l"), champ("o")) {
                     match self.passes.recevoir(&self.cle, &self.salle, l, o) {
                         Ok(Some((_, clair))) => match Lettre::lire(&clair) {
-                            Ok(lettre) => self.dire(Nouvelle::Passe(Box::new(lettre))),
+                            Ok(lettre) => self.dire(Nouvelle::Passe(
+                                Box::new(lettre),
+                                champ("de").map(str::to_string),
+                            )),
                             Err(e) => self.dire(lecture_ratee(&clair, e.to_string())),
                         },
                         Ok(None) => {}
