@@ -494,11 +494,8 @@ fn video_entiere_le_geste_fait_venir_la_video_et_la_met_dans_le_document() {
         "entrée au document"
     );
     assert!(
-        matches!(
-            app.disque.objets.source(cle),
-            Some(crate::persist::objets::Source::Recue(_))
-        ),
-        "son fichier est sa source, une copie reçue que le scribe effacera (🐞 35)"
+        app.disque.objets.source(cle).is_some(),
+        "son fichier est sa source"
     );
     assert!(
         !app.renderer.magasin.echecs.contains(cle),

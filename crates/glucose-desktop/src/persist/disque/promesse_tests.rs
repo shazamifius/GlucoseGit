@@ -125,35 +125,49 @@ fn test_copier_coller_une_image_collee_la_duplique() {
     );
 }
 
-/// **🐞 35 — la vidéo reçue d'un autre appareil ne laisse pas sa copie à côté.** Scellée dans
-/// le document, sa copie (`Source::Recue`) s'efface ; une copie ordinaire (`Source::Fichier`,
-/// le fichier de l'utilisateur) ne s'efface jamais.
+/// **🐞 35 — la vidéo reçue d'un autre appareil ne reste pas deux fois sur le disque.** Scellée,
+/// sa copie **reste** le temps de la séance : le décodeur l'ouvre à son heure, et l'effacer sous
+/// lui rendait la vidéo introuvable jusqu'à la relance (essai à deux Glucose, 03/12). Le document
+/// rouvert, elle s'efface ; le fichier de l'utilisateur, jamais.
 #[test]
-fn test_la_copie_recue_s_efface_une_fois_scellee() {
+fn test_la_copie_recue_s_efface_a_la_reouverture_pas_pendant_la_seance() {
+    use crate::app::collaborer::videos_venues::Venue;
     use crate::persist::objets::Source;
     let d = dossier("recue-35");
     let mut app = application(&d);
-    app.save_to(d.join("recue.glucose"));
-    let recue = d.join("recue.bin");
-    let sien = d.join("sien.bin");
+    app.disque.videos_recues = d.join("videos-recues");
+    let chemin = d.join("recue.glucose");
+    app.save_to(chemin.clone());
+    let cle = "C:/chez-alice/film.mp4";
+    let recue = Venue::commencer(
+        &app.disque.videos_recues,
+        &crate::app::collaborer::videos_venues::nom_de(cle),
+    )
+    .entier;
+    std::fs::create_dir_all(&app.disque.videos_recues).unwrap();
     std::fs::write(&recue, b"octets arrives").unwrap();
+    let sien = d.join("sien.bin");
     std::fs::write(&sien, b"octets de l'utilisateur").unwrap();
-    app.disque
-        .objets
-        .poser("recue:a", Source::Recue(recue.clone()));
+    app.disque.objets.poser(cle, Source::Fichier(recue.clone()));
     app.disque
         .objets
         .poser("sien:b", Source::Fichier(sien.clone()));
-    super::coller_tests::poser_l_image(&mut app, "recue:a");
+    super::coller_tests::poser_l_image(&mut app, cle);
     super::coller_tests::poser_l_image(&mut app, "sien:b");
     image_suivante(&mut app);
-    assert!(app.disque.objets.est_scellee("recue:a"));
+    app.save_to(chemin.clone());
+    assert!(app.disque.objets.est_scellee(cle));
+    assert!(
+        recue.exists(),
+        "pendant la séance, un lecteur peut l'ouvrir"
+    );
+    app.open_from(chemin);
+    assert!(!recue.exists(), "rouvert, la copie reçue est effacée");
     assert_eq!(
-        app.disque.objets.lire("recue:a").as_deref(),
+        app.disque.objets.lire(cle).as_deref(),
         Some(&b"octets arrives"[..]),
         "lisible depuis le document"
     );
-    assert!(!recue.exists(), "la copie reçue est effacée");
     assert!(
         sien.exists(),
         "le fichier de l'utilisateur ne s'efface jamais"

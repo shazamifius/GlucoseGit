@@ -3,18 +3,9 @@
 //! la source de la clé de la vidéo : « Mettre dans le document » la scelle alors comme n'importe
 //! quelle vidéo d'ici.
 
-use super::videos_venues::{Suite, Venue};
+use super::videos_venues::{nom_de, Suite, Venue};
 use crate::app::GlucoseApp;
 use crate::persist::objets::Source;
-
-/// Un nom de fichier stable pour une clé (un chemin d'un autre appareil) : FNV-1a, qui ne change
-/// jamais d'une exécution à l'autre — la reprise en dépend.
-fn nom_de(cle: &str) -> String {
-    let h = cle.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    });
-    format!("{h:016x}.video")
-}
 
 impl GlucoseApp {
     /// **Demande la vidéo de ces nœuds** à l'appareil qui l'a posée. Rend `false` si l'on n'est pas
@@ -73,7 +64,7 @@ impl GlucoseApp {
             Suite::Entiere => {
                 let (entier, board, ids) = (venue.entier.clone(), board.clone(), ids.clone());
                 cp.photos.venues.remove(cle);
-                self.disque.objets.poser(cle, Source::Recue(entier));
+                self.disque.objets.poser(cle, Source::Fichier(entier));
                 // Le dessin la tenait pour introuvable (son affiche, « Vidéo restée chez… ») : il
                 // la relit maintenant que son fichier est là.
                 self.renderer.magasin.oublier(cle);

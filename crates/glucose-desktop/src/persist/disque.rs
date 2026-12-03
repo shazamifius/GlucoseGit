@@ -349,21 +349,7 @@ impl GlucoseApp {
         let objets = &self.disque.objets;
         objets.vider();
         objets.porter(Some(chemin.clone()));
-        for (cle, empreinte) in &ouvert.liens {
-            // Un objet vide n'est jamais une image : c'est ce que le défaut COLLER-2 a scellé.
-            // Sans lui, l'image se relit depuis son fichier s'il existe encore, et le
-            // scellement de l'ouverture la scelle, entière (`sceller_ce_qui_attend`).
-            if let Some(t) = ouvert.objets.get(empreinte).filter(|t| t.longueur > 0) {
-                objets.poser(
-                    cle,
-                    Source::Tranche {
-                        empreinte: *empreinte,
-                        offset: t.offset,
-                        longueur: t.longueur,
-                    },
-                );
-            }
-        }
+        porter_les_liens(objets, ouvert, &self.disque.videos_recues);
         self.editing_session = None;
         self.historique_du_texte.oublier();
         self.selection_box = None;
@@ -414,6 +400,27 @@ impl GlucoseApp {
                     mise_de_cote: None,
                 }
             }
+        }
+    }
+}
+
+/// **Chaque image que le document porte se lit dans sa tranche**, et la copie qu'une vidéo reçue
+/// avait laissée à côté s'efface.
+fn porter_les_liens(objets: &Objets, ouvert: &histoire::Ouvert, videos_recues: &std::path::Path) {
+    for (cle, empreinte) in &ouvert.liens {
+        // Un objet vide n'est jamais une image : c'est ce que le défaut COLLER-2 a scellé.
+        // Sans lui, l'image se relit depuis son fichier s'il existe encore, et le
+        // scellement de l'ouverture la scelle, entière (`sceller_ce_qui_attend`).
+        if let Some(t) = ouvert.objets.get(empreinte).filter(|t| t.longueur > 0) {
+            objets.poser(
+                cle,
+                Source::Tranche {
+                    empreinte: *empreinte,
+                    offset: t.offset,
+                    longueur: t.longueur,
+                },
+            );
+            crate::app::collaborer::videos_venues::effacer_la_copie_scellee(videos_recues, cle);
         }
     }
 }

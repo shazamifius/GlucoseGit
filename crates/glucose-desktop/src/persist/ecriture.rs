@@ -536,13 +536,6 @@ fn octets_a_sceller(cle: &str, objets: &Objets) -> Option<Octets> {
         // Une image collée : le scribe attend ses octets à leur place dans la file (COLLER-3).
         Some(Source::Promise(p)) => Octets::Promis(p),
         Some(Source::Fichier(chemin)) => return fichier_non_vide(chemin),
-        // Une vidéo arrivée d'un autre appareil : scellée, puis sa copie s'efface.
-        Some(Source::Recue(chemin)) => {
-            return fichier_non_vide(chemin).map(|o| match o {
-                Octets::Chemin(c) => Octets::Recue(c),
-                autre => autre,
-            })
-        }
         // Une clé inconnue se lit comme un chemin : c'est ce qu'était toute clé avant le
         // registre.
         None => return fichier_non_vide(PathBuf::from(cle)),
