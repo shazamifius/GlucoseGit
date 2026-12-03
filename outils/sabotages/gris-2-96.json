@@ -168,20 +168,12 @@
   ]
  },
  {
-  "nom": "GRIS-2 la lueur d'une membrane s'éteint de loin",
-  "fichier": "crates/glucose-desktop/src/renderer/scene.rs",
-  "avant": "            let alpha = f32::from(alpha) / 255.0;",
-  "apres": "            let alpha = if self.scale.draws_detail() {\n                f32::from(alpha) / 255.0\n            } else {\n                0.0\n            };",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "gris_2"
-  ]
- },
+    "nom": "GRIS-2 la lueur d'une membrane disparaît",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes/champs.rs",
+    "avant": "(forme, f32::from(alpha) / 255.0 * self.presence)",
+    "apres": "(forme, f32::from(alpha) / 255.0 * 0.0)",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "gris_2_de_loin_la_lueur"]
+  },
  {
   "nom": "GRIS-2 le SVG perd ses lettres de loin",
   "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",

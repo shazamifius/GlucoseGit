@@ -1,19 +1,11 @@
 [
  {
-  "nom": "TIROIR-4 — Storyboard s'ouvre à droite (la moitié de l'écran au lieu du groupe de la bande)",
-  "fichier": "crates/glucose-desktop/src/dock.rs",
-  "avant": "Self::Organize | Self::Pomodoro | Self::Temps | Self::Storyboard => Cote::Gauche,\n            Self::Plugins | Self::Preset | Self::Domains => Cote::Droite,",
-  "apres": "Self::Organize | Self::Pomodoro | Self::Temps => Cote::Gauche,\n            Self::Storyboard | Self::Plugins | Self::Preset | Self::Domains => Cote::Droite,",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "tiroir_"
-  ]
- },
+    "nom": "TIROIR-4 — Storyboard s'ouvre à droite (la moitié de l'écran au lieu du groupe de la bande)",
+    "fichier": "crates/glucose-desktop/assets/disposition/glucose.txt",
+    "avant": "storyboard    gauche",
+    "apres": "storyboard    droite",
+    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "tiroir"]
+  },
  {
   "nom": "TIROIR-4 — first fit devient « last fit » (la dernière colonne où il tient)",
   "fichier": "crates/glucose-desktop/src/dock/rangement.rs",

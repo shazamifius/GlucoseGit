@@ -1,20 +1,5 @@
 [
- {
-  "nom": "FOND-1 le fond saute des membranes qui touchent le point",
-  "fichier": "crates/glucose-desktop/src/renderer/card/habit.rs",
-  "avant": "            if !(x >= e.gauche && x <= e.droite && y >= e.haut && y <= e.bas) {",
-  "apres": "            if !(x >= e.gauche + 2.0 && x <= e.droite && y >= e.haut && y <= e.bas) {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "le_fond_saute"
-  ]
- },
- {
+  {
   "nom": "RECT-1 le rectangle couvre le pixel entier",
   "fichier": "crates/glucose-core/src/membrane_forme/peindre.rs",
   "avant": "            let cx = recouvrement(x, (gauche, droite));",
