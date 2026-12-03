@@ -597,8 +597,8 @@
   {
     "nom": "ESTOMPE-1 : les photos pleines au processeur",
     "fichier": "crates/glucose-desktop/src/renderer/scene/image.rs",
-    "avant": "    if img.rotation != 0.0 || presence < 1.0 {",
-    "apres": "    if img.rotation != 0.0 {",
+    "avant": "if img.rotation != 0.0 || img.miroir || presence < 1.0 {",
+    "apres": "if img.rotation != 0.0 || img.miroir {",
     "cmd": [
       "cargo",
       "test",
