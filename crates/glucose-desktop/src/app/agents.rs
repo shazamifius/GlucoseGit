@@ -268,13 +268,21 @@ impl GlucoseApp {
 
     /// **Exécute un appel** sous le nom de son agent (MAIN-1 : ce qu'il écrit porte son nom dans
     /// l'histoire) et dans sa portée.
-    fn executer_dans_sa_portee(&mut self, appel: &protocole::Appel) -> Result<Json, String> {
+    pub(crate) fn executer_dans_sa_portee(
+        &mut self,
+        appel: &protocole::Appel,
+    ) -> Result<Json, String> {
         let main = glucose_core::store::journal::Main::Agent(appel.client.clone());
         let avant = std::mem::replace(&mut self.store.journal.main, main);
         let portee = std::mem::replace(&mut self.lancement.agents.portee, appel.portee);
         let issue = self.executer_pour_un_agent(&appel.nom, &appel.arguments);
         self.lancement.agents.portee = portee;
         self.store.journal.main = avant;
+        // Une note sur un geste ne change aucun nœud : le document n'a pas de nouvelle version, et
+        // la Time Machine ouverte ne la verrait pas (« ÉCRITS · 0 » devant un écrit posé).
+        if appel.nom == "glucose_noter" && self.dock_manager.is_open(crate::dock::TabId::Temps) {
+            self.lire_l_histoire();
+        }
         issue
     }
 

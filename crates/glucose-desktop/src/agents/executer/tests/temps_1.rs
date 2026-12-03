@@ -189,3 +189,45 @@ fn histoire_les_jalons_parmi_les_gestes_lus() {
     };
     assert_eq!(apres, vec![3.0, 4.0], "les jalons des deux derniers gestes");
 }
+
+/// **Une note d'IA se lit dans la Time Machine déjà ouverte** (bulle 5, vu au pilote le 03/12 :
+/// « ÉCRITS · 0 » devant un écrit posé — une note ne change aucun nœud, donc aucune version).
+#[test]
+fn une_note_d_ia_paraît_dans_la_time_machine_ouverte() {
+    use crate::agents::protocole::Appel;
+    let dossier = Dossier::nouveau("temps-1-ouverte");
+    let mut app = GlucoseApp::new();
+    app.habiter(&dossier);
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("h", 0.0, 0.0, "écrit à la main"));
+    app.consigner();
+    app.dock_manager.toggle_tab(crate::dock::TabId::Temps);
+    app.lire_l_histoire();
+    assert!(
+        app.dock_manager.temps.ecrits.is_empty(),
+        "départ : aucun écrit"
+    );
+
+    let appel = Appel {
+        id: Json::Nul,
+        nom: "glucose_noter".into(),
+        arguments: Json::objet([
+            (
+                "texte",
+                Json::texte("note posée pendant que l'onglet est ouvert"),
+            ),
+            ("geste", Json::Nombre(0.0)),
+        ]),
+        client: "proteo".into(),
+        moderne: true,
+        portee: Default::default(),
+    };
+    app.executer_dans_sa_portee(&appel)
+        .expect("la note se pose");
+    assert_eq!(
+        app.dock_manager.temps.ecrits.len(),
+        1,
+        "l'onglet ouvert la montre aussitôt"
+    );
+}
