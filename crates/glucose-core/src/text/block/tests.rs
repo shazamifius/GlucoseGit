@@ -99,6 +99,29 @@ fn test_block_1_blocks_partition_the_source_exactly() {
     }
 }
 
+/// **BLOCK-1, sans corpus choisi à la main.** Toutes les chaînes de six signes tirés des
+/// marques de tête (titre, puce, citation, règle, liste numérotée, tableau, formule, clôture),
+/// d'une espace, d'un retour à la ligne, d'une lettre et d'une lettre accentuée (octet
+/// multiple) : 14⁶ entrées, exhaustives, donc déterministes. La partition doit tenir.
+#[test]
+fn test_block_1_la_partition_tient_sur_toutes_les_chaines_courtes() {
+    const SIGNES: [&str; 14] = [
+        "#", "-", ">", "*", "$", "1", ".", "|", "`", " ", "\n", "é", "a", "+",
+    ];
+    const LONGUEUR: u32 = 6;
+    for n in 0..SIGNES.len().pow(LONGUEUR) {
+        let mut source = String::new();
+        let mut reste = n;
+        for _ in 0..LONGUEUR {
+            source.push_str(SIGNES[reste % SIGNES.len()]);
+            reste /= SIGNES.len();
+        }
+        if let Err(why) = partition_holds(&source) {
+            panic!("BLOCK-1 rompu sur {source:?} : {why}");
+        }
+    }
+}
+
 #[test]
 fn test_block_1_a_body_plus_its_marks_rebuilds_the_paragraph() {
     for source in CORPUS {
