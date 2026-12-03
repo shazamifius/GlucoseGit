@@ -186,3 +186,24 @@ fn test_formule_9_l_export_dessine_la_formule() {
         sans.len()
     );
 }
+
+/// **FORMULE-10.** Une formule haute réserve aussi ses rangs dans une cellule de tableau, sans
+/// déplacer le filet ; et davantage dans un titre, dont le corps est plus grand que le rang.
+#[test]
+fn test_formule_10_les_rangs_dans_un_tableau_et_un_titre() {
+    let matrice = "$\\begin{pmatrix}a\\\\b\\end{pmatrix}$";
+    let table = format!("| h |\n|---|\n| a |\n| {matrice} |");
+    let layout = pose(&table, 600.0);
+    let formule = (layout.lines.iter())
+        .position(|l| layout.fragments_of(l).iter().any(|f| f.formule.is_some()))
+        .expect("sa ligne");
+    assert!(layout.lines[formule - 1].fragments.is_empty());
+    assert!(layout.lines[formule + 1].fragments.is_empty());
+    assert!(layout.separe_une_rangee(formule - 1));
+    assert!(!layout.separe_une_rangee(formule));
+    assert_eq!(layout.lines.iter().filter(|l| l.first).count(), 4);
+    // Une intégrale tient dans un rang de texte, pas dans celui d'un titre.
+    let integrale = "a $\\int_0^1 f$";
+    assert_eq!(pose(integrale, 600.0).lines.len(), 1);
+    assert!(pose(&format!("# {integrale}"), 600.0).lines.len() > 1);
+}

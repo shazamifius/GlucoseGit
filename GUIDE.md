@@ -190,9 +190,11 @@ ils réapparaissent en gris.
 | `$…$` au milieu d’une phrase | la formule **dans la phrase** (`5 $ et 6 $` restent des prix) |
 
 Les formules sont rendues par Glucose lui-même, sans navigateur : elles restent nettes à
-n'importe quel zoom. Pendant la saisie, leurs délimiteurs sont **verts** si la formule est
-juste, **rouges** sinon, et un aperçu s'affiche à côté de la carte. Une formule fausse reste
-visible, en rouge, avec sa source.
+n'importe quel zoom. Pour une formule **seule sur sa ligne** : pendant la saisie, ses
+délimiteurs sont **verts** si elle est juste, **rouges** sinon, et un aperçu s'affiche à côté
+de la carte ; fausse, elle reste visible, en rouge, avec sa source. Une formule fausse **dans
+une phrase** montre simplement sa source, `$` compris. Au double-clic, une formule dans une
+phrase se sélectionne d'un bloc.
 
 Seuls les liens `http://` et `https://` s'ouvrent : rien de ce qu'un document contient ne peut
 lancer un programme.

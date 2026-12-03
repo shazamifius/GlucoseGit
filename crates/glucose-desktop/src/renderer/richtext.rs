@@ -375,7 +375,7 @@ fn layout_paragraph(
     let lignes = wrap_avec_atomes(paragraph, usable, advance, |at| atomes.colle(at));
 
     for (i, (s, e)) in lignes.into_iter().enumerate() {
-        let (dessus, dessous) = atomes.rangs((s, e));
+        let (dessus, dessous) = atomes.rangs((s, e), font / bx.body);
         let rang_vide = |at: usize| VisualLine {
             first: false,
             paragraph_start: block.start,

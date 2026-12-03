@@ -66,8 +66,8 @@
  {
   "nom": "sans rangs",
   "fichier": "crates/glucose-desktop/src/renderer/richtext/atome.rs",
-  "avant": "en_rangs(haut - 1.0 - marge),",
-  "apres": "en_rangs(haut - 9.0 - marge),",
+  "avant": "en_rangs((haut - 1.0) * taille - marge),",
+  "apres": "en_rangs((haut - 9.0) * taille - marge),",
   "cmd": [
    "cargo",
    "test",
@@ -141,6 +141,38 @@
    "--lib",
    "--",
    "formule_9"
+  ]
+ },
+ {
+  "nom": "un tableau sans rangs",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/table.rs",
+  "avant": "c.atomes.rangs(m, 1.0)",
+  "apres": "c.atomes.rangs(m, 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_10"
+  ]
+ },
+ {
+  "nom": "le titre mesuré au corps courant",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "avant": "atomes.rangs((s, e), font / bx.body)",
+  "apres": "atomes.rangs((s, e), font / font)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_10"
   ]
  }
 ]

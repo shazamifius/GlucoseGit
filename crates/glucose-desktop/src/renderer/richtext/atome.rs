@@ -118,7 +118,10 @@ impl Atomes {
     /// formules hautes : la hauteur d'une carte reste un nombre de lignes. Une formule tient
     /// dans sa ligne tant qu'elle ne mord pas plus que la moitié de l'interligne chez sa voisine
     /// (la règle de [`super::place_d_une_formule`]).
-    pub(super) fn rangs(&self, (s, e): (usize, usize)) -> (usize, usize) {
+    ///
+    /// `taille` est le corps de la ligne en corps de la carte : un titre a ses lettres plus
+    /// grandes dans des rangs qui, eux, ne grandissent pas.
+    pub(super) fn rangs(&self, (s, e): (usize, usize), taille: f32) -> (usize, usize) {
         let marge = (LINE_FACTOR - 1.0) / 2.0;
         let ici = || self.0.iter().filter(|a| s <= a.start && a.start < e);
         let haut = ici().fold(0.0f32, |m, a| m.max(a.haut));
@@ -126,8 +129,8 @@ impl Atomes {
         // La ligne de base tombe un corps sous le haut de la ligne ; le reste est dessous.
         let en_rangs = |depasse: f32| (depasse.max(0.0) / LINE_FACTOR).ceil() as usize;
         (
-            en_rangs(haut - 1.0 - marge),
-            en_rangs(profondeur - (LINE_FACTOR - 1.0) - marge),
+            en_rangs((haut - 1.0) * taille - marge),
+            en_rangs((1.0 + profondeur) * taille - LINE_FACTOR - marge),
         )
     }
 }
