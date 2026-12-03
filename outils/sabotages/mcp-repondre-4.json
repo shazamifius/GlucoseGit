@@ -1,162 +1,162 @@
 [
- {
-  "nom": "MCP-REPONDRE-4 — pas de voie à gauche",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "Rect::new(t.left - ECART - l, t.top, l, h)",
-  "apres": "Rect::new(t.left - 1e9, t.top, l, h)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — pas de voie au-dessus",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "Rect::new(t.left, t.top - ECART - h, l, h)",
-  "apres": "Rect::new(t.left, t.top - 1e9, l, h)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — la plus loin des voies",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": ".min_by(|a, b| ecart(t, *a).total_cmp(&ecart(t, *b)))",
-  "apres": ".max_by(|a, b| ecart(t, *a).total_cmp(&ecart(t, *b)))",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — un écart négatif",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "    horizontal.max(vertical).max(0.0)",
-  "apres": "    horizontal.max(vertical)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — à gauche, sans glisser",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "                r.left = o.left - ECART - r.width;",
-  "apres": "                r.left = o.left - ECART;",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — une membrane grandie peut recouvrir sa voisine",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": ".filter(|r| croissance_libre(&chaine, *r, &obstacles))",
-  "apres": ".filter(|_| true)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — ce qu'elle touchait déjà compte",
-  "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
-  "avant": "neuf.overlaps(*o) && !cadre.overlaps(*o)",
-  "apres": "neuf.overlaps(*o)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- },
- {
-  "nom": "MCP-REPONDRE-4 — seule la membrane la plus proche grandit",
-  "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "        boite = neuf;\n",
-  "apres": "        return true;\n",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "mcp_repondre"
-  ]
- }
+  {
+    "nom": "MCP-REPONDRE-4 — pas de voie à gauche",
+    "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
+    "avant": "Rect::new(t.left - ECART - l, t.top, l, h)",
+    "apres": "Rect::new(t.left - 1e9, t.top, l, h)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — pas de voie au-dessus",
+    "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
+    "avant": "Rect::new(t.left, t.top - ECART - h, l, h)",
+    "apres": "Rect::new(t.left, t.top - 1e9, l, h)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — la plus loin des voies",
+    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "avant": "(candidates.into_iter()).min_by(|a, b| distance(a).total_cmp(&distance(b)))",
+    "apres": "(candidates.into_iter()).max_by(|a, b| distance(a).total_cmp(&distance(b)))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — un écart négatif",
+    "fichier": "crates/glucose-core/src/store/agents/repondre.rs",
+    "avant": "    horizontal.max(vertical).max(0.0)",
+    "apres": "    horizontal.max(vertical)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — à gauche, sans glisser",
+    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "avant": "Voie::Gauche => r.left = o.left - ECART - r.width,",
+    "apres": "Voie::Gauche => r.left = o.left - ECART,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — une membrane grandie peut recouvrir sa voisine",
+    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "avant": "!self.obstacles.iter().any(|o| self.gene(o, r)) && self.croissance_libre(r)",
+    "apres": "!self.obstacles.iter().any(|o| self.gene(o, r))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — ce qu'elle touchait déjà compte",
+    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "avant": "neuf.overlaps(o.boite) && !cadre.overlaps(o.boite)",
+    "apres": "neuf.overlaps(o.boite)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  },
+  {
+    "nom": "MCP-REPONDRE-4 — seule la membrane la plus proche grandit",
+    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "avant": "        boite = neuf;\n",
+    "apres": "        return true;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "mcp_repondre"
+    ]
+  }
 ]

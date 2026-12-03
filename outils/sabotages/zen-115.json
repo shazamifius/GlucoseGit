@@ -2,8 +2,8 @@
   {
     "nom": "ZEN-1 : le mode zen garde l'interface",
     "fichier": "crates/glucose-desktop/src/ui.rs",
-    "avant": "        self.reference || self.zen || self.lecture.is_some()",
-    "apres": "        self.reference || self.lecture.is_some()",
+    "avant": "        self.en_reference() || self.zen || self.lecture.is_some()",
+    "apres": "        self.en_reference() || self.lecture.is_some()",
     "cmd": [
       "cargo",
       "test",
@@ -17,7 +17,7 @@
   {
     "nom": "ZEN-1 : F11 n'est plus un raccourci",
     "fichier": "crates/glucose-desktop/assets/raccourcis/glucose.txt",
-    "avant": "F11             mode-zen\n",
+    "avant": "Maj+F11         mode-zen\n",
     "apres": "",
     "cmd": [
       "cargo",
@@ -167,8 +167,8 @@
   {
     "nom": "ZEN-1 : le menu du vide n'offre pas le mode zen",
     "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
-    "avant": "        Some((MenuAction::ModeZen, \"Mode zen\", \"F11\")),\n",
-    "apres": "",
+    "avant": "        Some((MenuAction::ModeZen, \"Mode zen\", \"Maj+F11\")),\n",
+    "apres": "        None,\n",
     "cmd": [
       "cargo",
       "test",
