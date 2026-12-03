@@ -154,3 +154,35 @@ fn test_formule_6_un_passage_ne_coupe_pas_une_formule() {
         );
     }
 }
+
+/// **FORMULE-9.** L'export vectoriel dessine la formule elle aussi : son dessin porte sa
+/// source, et ce n'est pas un blanc — le même nœud sans elle écrit un dessin plus court.
+#[test]
+fn test_formule_9_l_export_dessine_la_formule() {
+    use glucose_core::types::{Annotation, Viewport};
+    let exporter = |texte: &str| {
+        let mut app = crate::app::GlucoseApp::new();
+        let tableau = app.store.project.active_board_id.clone();
+        app.store
+            .add_annotation(&tableau, Annotation::text("c", 0.0, 0.0, texte));
+        let vue = Viewport {
+            x: 0.0,
+            y: 0.0,
+            scale: 1.0,
+        };
+        app.renderer
+            .rendre_en_svg((&app.store, &mut app.ui), vue, (1200, 800), &mut |_| None)
+    };
+    let avec = exporter("Soit $\\lambda$ ici");
+    assert!(
+        avec.contains("\\lambda"),
+        "le dessin porte sa source, cherchable"
+    );
+    let sans = exporter("Soit  ici");
+    assert!(
+        avec.len() > sans.len() + 200,
+        "{} {}",
+        avec.len(),
+        sans.len()
+    );
+}

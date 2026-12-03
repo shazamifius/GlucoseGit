@@ -126,5 +126,21 @@
    "--",
    "formule_8"
   ]
+ },
+ {
+  "nom": "l export oublie la formule",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/draw.rs",
+  "avant": "            ctx.math.en_vecteurs(v, slice, mode, plume, style.color);",
+  "apres": "            let _ = (mode, plume, slice);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-q",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "formule_9"
+  ]
  }
 ]
