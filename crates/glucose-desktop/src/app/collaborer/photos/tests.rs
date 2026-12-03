@@ -462,6 +462,7 @@ fn video_entiere_le_geste_fait_venir_la_video_et_la_met_dans_le_document() {
     app.store.add_image(&board, img);
     app.store.selected_image_ids = vec!["film".to_string()].into();
     let ordres = partage(&mut app, ecrivain(), Entree::Dedans);
+    app.renderer.magasin.echecs.insert(cle.into()); // le dessin la tient pour introuvable
     app.choisir_pour_les_videos(Choix::DansLeDocument);
     let demande = |depuis| {
         let (corps, photo) = lettre_partie(&ordres, AU_PLUS).expect("une demande");
@@ -495,5 +496,9 @@ fn video_entiere_le_geste_fait_venir_la_video_et_la_met_dans_le_document() {
     assert!(
         app.disque.objets.source(cle).is_some(),
         "son fichier est sa source"
+    );
+    assert!(
+        !app.renderer.magasin.echecs.contains(cle),
+        "le dessin la relit : plus d'affiche « restée chez… »"
     );
 }

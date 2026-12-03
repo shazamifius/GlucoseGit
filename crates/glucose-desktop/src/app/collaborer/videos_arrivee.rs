@@ -74,6 +74,9 @@ impl GlucoseApp {
                 let (entier, board, ids) = (venue.entier.clone(), board.clone(), ids.clone());
                 cp.photos.venues.remove(cle);
                 self.disque.objets.poser(cle, Source::Fichier(entier));
+                // Le dessin la tenait pour introuvable (son affiche, « Vidéo restée chez… ») : il
+                // la relit maintenant que son fichier est là.
+                self.renderer.magasin.oublier(cle);
                 self.store.begin_live_edit();
                 self.store.mettre_dans_le_document(&board, &ids);
                 self.store.end_live_edit();

@@ -18,5 +18,25 @@
    "--",
    "video_6"
   ]
+ },
+ {
+  "nom": "VIDEO-6 — la vidéo arrivée reste sur son affiche (échec jamais oublié)",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/videos_arrivee.rs",
+  "avant": "self.renderer.magasin.oublier(cle);",
+  "apres": "let _ = cle;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "video_entiere"
+  ]
  }
 ]
