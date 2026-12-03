@@ -2,10 +2,10 @@
 //! cinq signes tirés des marques (étoile, dollar, barre, dièse, tiret, retour à la ligne), d'une
 //! lettre, d'une espace et d'un accent (deux octets), posées dans une boîte étroite qui force le
 //! reflux, au repos et en édition : jamais de panique, des lignes qui se suivent sans trou, des
-//! fragments sur des frontières de caractères, et un x fini, qui ne recule jamais, pour chaque
-//! offset de chaque ligne.
+//! fragments sur des frontières de caractères, un x fini qui ne recule jamais, et un clic qui
+//! retombe dans sa ligne, sur une frontière.
 
-use super::hit::offset_to_x;
+use super::hit::{offset_to_x, x_to_offset};
 use super::{font_of, layout_rich_text, TextBox, TextMode};
 use crate::renderer::card::text_box;
 use crate::renderer::math::MathRenderer;
@@ -13,7 +13,7 @@ use crate::typography::Typography;
 
 #[test]
 fn test_la_mise_en_page_tient_sur_toutes_les_chaines_courtes() {
-    const SIGNES: [&str; 9] = ["*", "$", "|", "#", "-", "\n", "a", " ", "é"];
+    const SIGNES: [&str; 10] = ["*", "$", "|", "#", "-", "\n", "a", " ", "é", "\\"];
     const LONGUEUR: u32 = 5;
     let typo = Typography::new();
     let maths = MathRenderer::new();
@@ -39,6 +39,16 @@ fn test_la_mise_en_page_tient_sur_toutes_les_chaines_courtes() {
                 );
                 at = line.end;
                 let corps = font_of(line.kind, 14.0);
+                // Un clic, où qu'il tombe, pose le curseur dans sa ligne, sur une frontière.
+                for clic in [-5.0, 0.0, 3.0, 17.0, 33.0, 1000.0] {
+                    let o = x_to_offset(&typo, &layout, line, &source, clic, corps);
+                    assert!(
+                        source.is_char_boundary(o) && o >= line.start && o <= line.end,
+                        "clic à {clic} : {o} hors de {}..{} dans {source:?} ({mode:?})",
+                        line.start,
+                        line.end
+                    );
+                }
                 let mut x_prec = 0.0_f32;
                 for f in layout.fragments_of(line) {
                     assert!(
