@@ -109,3 +109,78 @@ fn test_un_clic_designe_sa_ligne() {
     let haut = Pointer { x: 120.0, y: 60.0 };
     assert_eq!(click_arbre_panel(&ui, &layout, haut), None);
 }
+
+fn arbre_a_plier() -> ArbreUi {
+    let mut m = ligne("m", "Idées");
+    m.sorte = SorteDeLigne::Membrane;
+    m.contient = true;
+    let mut fils = ligne("f", "dedans");
+    fils.profondeur = 1;
+    let mut n = ligne("n", "sous-membrane");
+    n.sorte = SorteDeLigne::Membrane;
+    n.contient = true;
+    n.profondeur = 1;
+    let mut petit = ligne("p", "petit-fils");
+    petit.profondeur = 2;
+    let mut ui = ArbreUi {
+        toutes: vec![m, fils, n, petit, ligne("c", "dehors")],
+        ..ArbreUi::default()
+    };
+    ui.replier();
+    ui
+}
+
+#[test]
+fn test_plier_une_membrane_cache_tout_son_contenu_et_rien_d_autre() {
+    let mut ui = arbre_a_plier();
+    assert_eq!(ui.lignes.len(), 5);
+    ui.basculer("m");
+    let ids: Vec<_> = ui.lignes.iter().map(|l| l.id.as_str()).collect();
+    assert_eq!(ids, ["m", "c"], "le contenu, petit-fils compris, est caché");
+    ui.basculer("m");
+    assert_eq!(ui.lignes.len(), 5, "déplier rend tout");
+    // Une sous-membrane pliée ne cache que son contenu.
+    ui.basculer("n");
+    let ids: Vec<_> = ui.lignes.iter().map(|l| l.id.as_str()).collect();
+    assert_eq!(ids, ["m", "f", "n", "c"]);
+}
+
+#[test]
+fn test_le_signe_plie_et_le_libelle_choisit() {
+    let ui = arbre_a_plier();
+    let cadre = ScaledRect {
+        x: 0.0,
+        y: 0.0,
+        w: LARGEUR,
+        h: 400.0,
+        scale: 1.0,
+    };
+    let layout = layout_arbre_panel(cadre, &ui);
+    let r = &layout.lignes[0];
+    let sur_signe = Pointer {
+        x: r.x + 3.0,
+        y: r.y + r.h / 2.0,
+    };
+    assert_eq!(
+        click_arbre_panel(&ui, &layout, sur_signe),
+        Some(ArbreIntent::Plier("m".into()))
+    );
+    let sur_libelle = Pointer {
+        x: r.x + 60.0,
+        y: r.y + r.h / 2.0,
+    };
+    assert!(matches!(
+        click_arbre_panel(&ui, &layout, sur_libelle),
+        Some(ArbreIntent::Voir(_))
+    ));
+    // Une ligne qui ne contient rien n'a pas de signe : son bord gauche la choisit.
+    let r = &layout.lignes[4];
+    let bord = Pointer {
+        x: r.x + 3.0,
+        y: r.y + r.h / 2.0,
+    };
+    assert!(matches!(
+        click_arbre_panel(&ui, &layout, bord),
+        Some(ArbreIntent::Voir(_))
+    ));
+}

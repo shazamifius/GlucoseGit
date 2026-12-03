@@ -24,7 +24,14 @@ impl GlucoseApp {
 
     /// Un clic sur une ligne : son nœud, seul choisi, et la vue qui le cadre.
     pub(crate) fn agir_dans_l_arbre(&mut self, intent: ArbreIntent) {
-        let ArbreIntent::Voir(ligne) = intent;
+        let ligne = match intent {
+            ArbreIntent::Voir(ligne) => ligne,
+            ArbreIntent::Plier(id) => {
+                self.dock_manager.arbre.basculer(&id);
+                self.mark_dirty();
+                return;
+            }
+        };
         match ligne.sorte {
             SorteDeLigne::Image => self.store.select_image(ligne.id, false),
             SorteDeLigne::Dossier => self.store.select_folder(ligne.id, false),

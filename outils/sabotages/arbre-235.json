@@ -268,5 +268,80 @@
    "--",
    "arbre"
   ]
+ },
+ {
+  "nom": "ARBRE plier — le petit-fils reparaît",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if l.profondeur > p {",
+  "apres": "if l.profondeur == p + 1 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE plier — le frère de la membrane se cache aussi",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if l.profondeur > p {",
+  "apres": "if l.profondeur >= p {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE plier — le signe ne plie plus",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if ligne.contient && pointer.x < signe",
+  "apres": "if false && pointer.x < signe",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE plier — le signe couvre tout",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "pointer.x < signe",
+  "apres": "pointer.x < signe + 1000.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE plier — déplier ne rend rien",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if !self.pliees.remove(id) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
  }
 ]

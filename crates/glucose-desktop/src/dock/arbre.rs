@@ -13,6 +13,7 @@ use super::WidgetRect;
 use crate::params::{Pointer, ScaledRect};
 use glucose_core::store::arbre::LigneArbre;
 use glucose_core::store::Store;
+use std::collections::HashSet;
 
 pub mod paint;
 
@@ -32,7 +33,12 @@ pub const MAX_LIGNES: usize = 400;
 /// **L'état du tiroir** : la liste lue, et pour quel document.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ArbreUi {
+    /// Les lignes montrées : la lecture entière, moins ce que cache une membrane pliée.
     pub lignes: Vec<LigneArbre>,
+    /// La lecture entière du tableau.
+    toutes: Vec<LigneArbre>,
+    /// Les membranes pliées : un état du tiroir, jamais du document (rien à enregistrer).
+    pliees: HashSet<String>,
     pour: Option<(u64, String)>,
 }
 
@@ -44,9 +50,41 @@ impl ArbreUi {
         if self.pour.as_ref() == Some(&cle) {
             return false;
         }
-        self.lignes = store.arbre(&cle.1);
+        self.toutes = store.arbre(&cle.1);
         self.pour = Some(cle);
+        self.replier();
         true
+    }
+
+    /// **Plie ou déplie** une membrane : ce qu'elle contient se cache, ou reparaît.
+    pub fn basculer(&mut self, id: &str) {
+        if !self.pliees.remove(id) {
+            self.pliees.insert(id.to_string());
+        }
+        self.replier();
+    }
+
+    pub fn est_pliee(&self, id: &str) -> bool {
+        self.pliees.contains(id)
+    }
+
+    /// Les lignes montrées : on saute tout ce qui est plus profond qu'une membrane pliée, jusqu'à
+    /// la ligne qui revient à son niveau (la liste est dans l'ordre de lecture, en profondeur).
+    fn replier(&mut self) {
+        let mut cache_sous: Option<usize> = None;
+        self.lignes.clear();
+        for l in &self.toutes {
+            if let Some(p) = cache_sous {
+                if l.profondeur > p {
+                    continue;
+                }
+                cache_sous = None;
+            }
+            if l.contient && self.pliees.contains(&l.id) {
+                cache_sous = Some(l.profondeur);
+            }
+            self.lignes.push(l.clone());
+        }
     }
 
     /// Combien de lignes sont montrées, et combien sont tues.
@@ -98,7 +136,12 @@ pub fn hauteur_naturelle(ui: &ArbreUi, largeur: f32, s: f32) -> f32 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArbreIntent {
     Voir(LigneArbre),
+    /// Plier ou déplier cette membrane (un clic sur son signe).
+    Plier(String),
 }
+
+/// La largeur, avant le libellé, que prend le signe de pliage (en pixels de l'interface).
+pub const SIGNE: f32 = 14.0;
 
 pub fn click_arbre_panel(
     ui: &ArbreUi,
@@ -109,7 +152,13 @@ pub fn click_arbre_panel(
         .lignes
         .iter()
         .position(|r| r.contains(pointer.x, pointer.y))?;
-    ui.lignes.get(k).cloned().map(ArbreIntent::Voir)
+    let ligne = ui.lignes.get(k)?;
+    let s = layout.lignes[k].h / LIGNE;
+    let signe = layout.lignes[k].x + (ligne.profondeur as f32 * RETRAIT + SIGNE) * s;
+    if ligne.contient && pointer.x < signe {
+        return Some(ArbreIntent::Plier(ligne.id.clone()));
+    }
+    Some(ArbreIntent::Voir(ligne.clone()))
 }
 
 #[cfg(test)]

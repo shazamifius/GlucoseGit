@@ -2,7 +2,7 @@
 //! gras, une image en encre discrète, le nœud choisi sur fond d'accent. Un libellé trop long se
 //! coupe d'une « … » : la ligne ne déborde jamais sur sa voisine.
 
-use super::{layout_arbre_panel, ArbreUi, RETRAIT};
+use super::{layout_arbre_panel, ArbreUi, RETRAIT, SIGNE};
 use crate::dock::paint::Brush;
 use crate::params::ScaledRect;
 use crate::typography::Face;
@@ -86,13 +86,24 @@ pub fn render_arbre_panel(
             SorteDeLigne::Texte => (theme.text_secondary, Face::Regular),
             SorteDeLigne::Image | SorteDeLigne::Dossier => (theme.text_muted, Face::Regular),
         };
-        let place = rect.w - retrait - brush.px(8.0);
+        let place = rect.w - retrait - brush.px(8.0) - brush.px(SIGNE);
         let texte = tenir(libelle(ligne), place, &large);
         let y = rect.y + (rect.h - brush.px(10.5) * 1.2) / 2.0;
+        if ligne.contient {
+            let signe = if ui.est_pliee(&ligne.id) { "+" } else { "-" };
+            brush.text(
+                pixmap,
+                signe,
+                (rect.x + brush.px(4.0) + retrait, y),
+                10.5,
+                theme.text_muted,
+                Face::Bold,
+            );
+        }
         brush.text(
             pixmap,
             &texte,
-            (rect.x + brush.px(4.0) + retrait, y),
+            (rect.x + brush.px(4.0) + retrait + brush.px(SIGNE), y),
             10.5,
             encre,
             face,
