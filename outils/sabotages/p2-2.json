@@ -65,9 +65,9 @@
   },
   {
     "nom": "l'entree du menu ne fait rien",
-    "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
-    "avant": "            MenuAction::StoryboardDeLaSelection => self.storyboard_de_la_selection(),",
-    "apres": "            MenuAction::StoryboardDeLaSelection => {}",
+    "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
+    "avant": "            Commande::StoryboardDeLaSelection => self.storyboard_de_la_selection(),",
+    "apres": "            Commande::StoryboardDeLaSelection => (),",
     "cmd": [
       "cargo",
       "test",
