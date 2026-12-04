@@ -1,0 +1,3 @@
+[
+ {"nom":"le lecteur ne verifie plus la fin avant de prendre","fichier":"crates/glucose-core/src/persist/bytes.rs","avant":"        if end > self.data.len() {\n            return Err(CoreError::DeserializationError(format!(\n                \"fichier tronqué","apres":"        if false && end > self.data.len() {\n            return Err(CoreError::DeserializationError(format!(\n                \"fichier tronqué","cmd":["cargo","test","-p","glucose-core","--test","fuzz_salle_suite"]}
+]
