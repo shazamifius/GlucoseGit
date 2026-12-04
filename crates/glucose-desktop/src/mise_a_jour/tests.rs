@@ -228,3 +228,15 @@ fn test_rien_ne_passe_sans_la_cle() {
     );
     assert!(verifier(MESSAGE, SIG_PREHACHEE, "pas une clé").is_err());
 }
+
+/// **L'interrupteur des mises à jour** : coupée par toute valeur sauf vide et « 0 » ; sans la
+/// variable, la veille court.
+#[test]
+fn l_interrupteur_coupe_la_veille_sauf_vide_ou_zero() {
+    use std::ffi::OsStr;
+    assert!(!cycle::coupee_par(None));
+    assert!(!cycle::coupee_par(Some(OsStr::new(""))));
+    assert!(!cycle::coupee_par(Some(OsStr::new("0"))));
+    assert!(cycle::coupee_par(Some(OsStr::new("1"))));
+    assert!(cycle::coupee_par(Some(OsStr::new("oui"))));
+}

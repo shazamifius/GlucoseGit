@@ -181,6 +181,9 @@ impl GlucoseApp {
         installeurs: &Path,
         installation: &Installation,
     ) -> bool {
+        if cycle::coupee() {
+            return false;
+        }
         let courante = crate::mise_a_jour::version::Version::courante();
         let Ok(Some(p)) = cycle::chercher(cycle::ADRESSE, &courante, installation) else {
             return false;

@@ -37,6 +37,21 @@ pub const ADRESSE: &str = match option_env!("GLUCOSE_MISE_A_JOUR") {
     None => ADRESSE_DE_GLUCOSE,
 };
 
+/// **Le nom de l'interrupteur** : une machine gérée (flotte, réseau fermé) coupe la veille des mises
+/// à jour à la racine — Glucose n'interroge alors aucun serveur à son lancement, et rien ne s'y
+/// installe que ses administrateurs n'aient posé.
+pub const INTERRUPTEUR: &str = "GLUCOSE_SANS_MISE_A_JOUR";
+
+/// La veille est-elle coupée par cette valeur ? Toute valeur non vide, sauf « 0 ».
+pub fn coupee_par(valeur: Option<&std::ffi::OsStr>) -> bool {
+    valeur.is_some_and(|v| !v.is_empty() && v != "0")
+}
+
+/// La veille est-elle coupée sur cette machine ?
+pub fn coupee() -> bool {
+    coupee_par(std::env::var_os(INTERRUPTEUR).as_deref())
+}
+
 /// La clé qui vérifie ce qu'on installe : celle de Glucose, sauf dans une construction d'épreuve.
 pub const CLE: &str = match option_env!("GLUCOSE_CLE_PUBLIQUE") {
     Some(c) => c,

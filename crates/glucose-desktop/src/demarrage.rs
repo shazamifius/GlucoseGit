@@ -75,7 +75,7 @@ pub fn lancer(
     app.renderer.itineraires.accorder_la_tranche(Some(
         crate::cadence::BUDGET_TOTAL.saturating_sub(crate::cadence::MARGE),
     ));
-    if let Some(installation) = installation {
+    if let Some(installation) = installation.filter(|_| !cycle::coupee()) {
         let reveil = reveil_de(&event_loop);
         cycle::ranger_les_anciens(&installeurs, &cycle::courante());
         app.lancement.mise_a_jour =

@@ -293,6 +293,13 @@ NVIDIA : *Graphiques → Glucose* (ou *Paramètres du programme*), puis désacti
 **RTX Dynamic Vibrance** et la **netteté d'image** (*Image Sharpening*). Nous cherchons un moyen de
 l'éviter sans réglage de votre part : aucun n'est documenté par NVIDIA à ce jour.
 
+### Réseau fermé, ou machine gérée : couper la recherche de mises à jour
+
+Au lancement, Glucose demande à GitHub s'il existe une version plus récente (rien d'autre ne part sans
+votre accord). Pour qu'il ne contacte **aucun** serveur à son lancement, définissez la variable
+d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1` avant de le lancer. Les mises à jour ne s'installent alors
+que si vous les posez vous-même.
+
 ---
 
 ## 10. Pas encore là
