@@ -5,7 +5,7 @@
 //! Aucun ne doit paniquer ; chacun doit rendre un message qui dit à l'utilisateur quoi faire.
 
 use glucose_core::persist::{self, container, manifest};
-use glucose_core::types::{AssetStore, Board, BoardImage, Project};
+use glucose_core::types::{Annotation, AssetStore, Board, BoardImage, Project};
 
 fn small_project() -> Project {
     let mut project = Project::new("conteneur");
@@ -326,5 +326,93 @@ fn test_every_flipped_bit_is_rejected_and_none_panics() {
         acceptes.len(),
         file.len(),
         &acceptes[..acceptes.len().min(12)]
+    );
+}
+
+#[test]
+fn test_every_flipped_bit_of_a_rich_project_never_panics_and_never_gives_an_invented_one() {
+    // Le même disque abîmé, sur un projet qui porte une annotation de chaque sorte : le décodeur
+    // de chacune est atteint. Aucun bit retourné ne fait paniquer ; ce qui est accepté est
+    // exactement le projet d'origine (seule la version 3 lue comme 2 le laisse passer).
+    let mut project = small_project();
+    let b = &mut project.boards[0];
+    b.annotations = vec![
+        Annotation::text("t", 1.0, 2.0, "un **texte** é"),
+        Annotation::sticky("s", 3.0, 4.0, "note"),
+        Annotation::arrow("f", 0.0, 0.0, 50.0, 60.0),
+        Annotation::membrane("m", 5.0, 6.0, 300.0, 200.0),
+    ];
+    let file = persist::encode(&project, &AssetStore::new(), 0);
+    let attendu = persist::decode(&file).expect("intact").project;
+    let mut inventes = Vec::new();
+    for octet in 0..file.len() {
+        for bit in 0..8 {
+            let mut abime = file.clone();
+            abime[octet] ^= 1 << bit;
+            if let Ok(f) = persist::decode(&abime) {
+                if f.project != attendu {
+                    inventes.push((octet, bit));
+                }
+            }
+        }
+    }
+    assert!(
+        inventes.is_empty(),
+        "{} projets inventés sur {} octets, dont {:?}",
+        inventes.len(),
+        file.len(),
+        &inventes[..inventes.len().min(12)]
+    );
+}
+
+#[test]
+fn test_every_flipped_bit_of_a_raw_document_never_panics_in_its_decoders() {
+    // Un autre appareil (ou un fichier qui garde sa somme de contrôle) peut apporter un document
+    // bien emballé aux octets quelconques : sans la somme de contrôle pour l'arrêter, ce sont les
+    // décodeurs eux-mêmes qui doivent tenir. Chaque bit, un à un : jamais de panique ; ce qui
+    // se lit se réécrit et se relit pareil.
+    let mut project = small_project();
+    let b = &mut project.boards[0];
+    b.annotations = vec![
+        Annotation::text("t", 1.0, 2.0, "un **texte** é"),
+        Annotation::sticky("s", 3.0, 4.0, "note"),
+        Annotation::arrow("f", 0.0, 0.0, 50.0, 60.0),
+        Annotation::membrane("m", 5.0, 6.0, 300.0, 200.0),
+    ];
+    let octets = persist::encode_document(&project);
+    let mut lus = 0usize;
+    for octet in 0..octets.len() {
+        for bit in 0..8 {
+            let mut abime = octets.clone();
+            abime[octet] ^= 1 << bit;
+            if let Ok(p) = persist::decode_document(&abime) {
+                lus += 1;
+                let relu = persist::decode_document(&persist::encode_document(&p));
+                assert!(
+                    relu.as_ref().is_ok_and(|r| *r == p),
+                    "le bit {bit} de l'octet {octet} se lit mais ne se relit pas pareil"
+                );
+            }
+        }
+    }
+    // Chaque octet remplacé par une valeur de bord (zéro, tout à un, le plus grand signé, le
+    // premier bit d'un varint) : les longueurs et les genres sont atteints d'un coup.
+    for octet in 0..octets.len() {
+        for valeur in [0x00u8, 0xFF, 0x7F, 0x80] {
+            let mut abime = octets.clone();
+            abime[octet] = valeur;
+            let _ = persist::decode_document(&abime);
+        }
+    }
+    for n in 0..octets.len() {
+        assert!(
+            persist::decode_document(&octets[..n]).is_err(),
+            "un document coupé à {n} octets sur {} a été accepté",
+            octets.len()
+        );
+    }
+    assert!(
+        lus > 50,
+        "seulement {lus} documents abîmés relus : tourne à vide"
     );
 }
