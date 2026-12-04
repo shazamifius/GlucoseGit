@@ -286,6 +286,13 @@ vérifie sa signature, et se relance.
 `Alt+T` garde Glucose **au premier plan**, au-dessus de Blender, Krita ou Photoshop.
 `Alt+T` à nouveau pour revenir à une fenêtre normale.
 
+### Image floue ou aux couleurs poussées *(Windows, carte NVIDIA)*
+
+L'application NVIDIA peut prendre Glucose pour un jeu et lui appliquer ses filtres. Dans l'application
+NVIDIA : *Graphiques → Glucose* (ou *Paramètres du programme*), puis désactivez **RTX HDR**,
+**RTX Dynamic Vibrance** et la **netteté d'image** (*Image Sharpening*). Nous cherchons un moyen de
+l'éviter sans réglage de votre part : aucun n'est documenté par NVIDIA à ce jour.
+
 ---
 
 ## 10. Pas encore là
