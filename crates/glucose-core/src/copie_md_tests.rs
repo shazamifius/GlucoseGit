@@ -39,6 +39,11 @@ fn un_nom_se_lit_sur_tout_systeme() {
     assert_eq!(nom_sur("nul.txt"), "_nul.txt");
     assert_eq!(nom_sur(&"é".repeat(200)).chars().count(), 60);
     assert_eq!(nom_sur("fin."), "fin");
+    assert_eq!(
+        nom_sur("a\u{0}b\tc\nd"),
+        "a b c d",
+        "les signes de contrôle deviennent des espaces"
+    );
 }
 
 #[test]
@@ -94,5 +99,18 @@ fn deux_membranes_qui_s_enroulent_ne_bouclent_pas() {
         *membrane_id = Some("a".into());
     }
     t.annotations[2] = dans(t.annotations[2].clone(), "a");
-    assert_eq!(arbre(&p).len(), 2);
+    assert_eq!(chemins(&arbre(&p)), ["LISEZ-MOI.md", "Idées/B/A/x.md"]);
+}
+
+/// Une membrane qui n'existe plus (le texte la nomme encore) : le texte reste au bord du tableau,
+/// jamais rangé dans la première membrane venue.
+#[test]
+fn une_membrane_disparue_ne_range_pas_le_texte_dans_une_autre() {
+    let mut p = projet(vec![
+        bulle("m1", "Autre"),
+        Annotation::text("t", 0.0, 0.0, "perdu"),
+    ]);
+    let t = &mut p.boards[0];
+    t.annotations[1] = dans(t.annotations[1].clone(), "fantome");
+    assert_eq!(chemins(&arbre(&p)), ["LISEZ-MOI.md", "Idées/perdu.md"]);
 }

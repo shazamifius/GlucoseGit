@@ -80,3 +80,6 @@ __pycache__/
 # Les consignes de Claude restent privées (sa réponse du 04/12) : le fichier vit dans le dépôt des docs,
 # et ce lien le montre à Claude Code.
 /CLAUDE.md
+
+# cargo-mutants
+mutants.out*/
