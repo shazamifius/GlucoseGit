@@ -603,5 +603,17 @@ mod tests {
             }
         }
         assert!(lues > 100, "seulement {lues} entrées lues : tourne à vide");
+        // Le plus ancien des entiers s'affiche en millions d'années, sans déborder ; l'année la
+        // plus récente reste lue comme elle est écrite.
+        assert!(
+            format_year(i64::MIN).ends_with(" Ma"),
+            "{}",
+            format_year(i64::MIN)
+        );
+        assert_eq!(format_year(i64::MAX), i64::MAX.to_string());
+        assert_eq!(
+            parse_anchor("-9223372036854775808 av. J.-C.", DEFAULT_ERAS),
+            None
+        );
     }
 }
