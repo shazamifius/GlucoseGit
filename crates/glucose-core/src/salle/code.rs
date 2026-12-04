@@ -21,18 +21,23 @@ use crate::hash::sha256;
 
 const ECRIRE: &str = "glucose-ecrire-";
 const LIRE: &str = "glucose-lire-";
+const ADMIN: &str = "glucose-admin-";
 
 /// **Un code d'invitation** : ce qu'on copie pour qu'un autre rejoigne le canevas.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Code {
     lire: [u8; 32],
     ecrire: Option<[u8; 32]>,
+    /// Le code « administrateur », s'il est en main : il est au sommet de la chaîne (fiche 255).
+    admin: Option<[u8; 32]>,
 }
 
 /// Un code ne s'écrit jamais dans un journal : `{:?}` ne dit que son pouvoir.
 impl std::fmt::Debug for Code {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let pouvoir = if self.ecrire.is_some() {
+        let pouvoir = if self.admin.is_some() {
+            "administrer"
+        } else if self.ecrire.is_some() {
             "écrire"
         } else {
             "lire"
@@ -55,16 +60,45 @@ impl Code {
         Self {
             lire: deriver("glucose/salle/lire", &hasard),
             ecrire: Some(hasard),
+            admin: None,
         }
+    }
+
+    /// **Un canevas dont on est l'administrateur** : le code « administrateur » est au sommet, et le
+    /// code « écrire » en découle par empreinte (comme « lire » en découle de « écrire ») — un
+    /// administrateur donne « écrire » ou « lire » sans rien perdre ; qui les a ne remonte jamais.
+    /// Les salles d'avant n'ont pas d'administrateur et ne changent pas.
+    pub fn neuf_administre(hasard: [u8; 32]) -> Self {
+        let mut c = Self::neuf(deriver("glucose/salle/ecrire-d-admin", &hasard));
+        c.admin = Some(hasard);
+        c
+    }
+
+    /// Le code qui administre, s'il est en main.
+    pub fn texte_admin(&self) -> Option<String> {
+        self.admin.map(|a| format!("{ADMIN}{}", base64_adresse(&a)))
+    }
+
+    pub fn peut_administrer(&self) -> bool {
+        self.admin.is_some()
+    }
+
+    /// **Le secret d'administration**, présenté à la salle, qui n'en garde que l'empreinte.
+    pub fn secret_d_admin(&self) -> Option<String> {
+        self.admin
+            .map(|a| base64_adresse(&deriver("glucose/salle/admin", &a)))
     }
 
     /// **Lit un code collé** : `glucose-ecrire-…` ou `glucose-lire-…`, quarante-trois signes ; les
     /// blancs autour se pardonnent (un copier-coller), rien d'autre.
     pub fn lire_le_texte(texte: &str) -> Option<Self> {
         let t = texte.trim();
-        let (ecrire, reste) = match t.strip_prefix(ECRIRE) {
-            Some(r) => (true, r),
-            None => (false, t.strip_prefix(LIRE)?),
+        let (admin, ecrire, reste) = if let Some(r) = t.strip_prefix(ADMIN) {
+            (true, true, r)
+        } else if let Some(r) = t.strip_prefix(ECRIRE) {
+            (false, true, r)
+        } else {
+            (false, false, t.strip_prefix(LIRE)?)
         };
         // L'alphabet seul : trente-deux octets exactement font la longueur (quarante-trois signes).
         let propre = reste
@@ -74,12 +108,15 @@ impl Code {
             return None;
         }
         let octets: [u8; 32] = base64(reste)?.try_into().ok()?;
-        Some(if ecrire {
+        Some(if admin {
+            Self::neuf_administre(octets)
+        } else if ecrire {
             Self::neuf(octets)
         } else {
             Self {
                 lire: octets,
                 ecrire: None,
+                admin: None,
             }
         })
     }

@@ -47,6 +47,30 @@ fn code_1_le_code_ecrire_donne_tout_le_code_lire_seulement_de_regarder() {
     );
 }
 
+/// **CODE-1, administrateur** (fiche 255) : le code « administrateur » est au sommet — il donne
+/// « écrire » et « lire » (même salle, même clé), son secret n'est ni celui d'écrire ni le code ;
+/// qui n'a que « écrire » n'administre jamais ; les codes d'avant ne changent pas.
+#[test]
+fn code_1_l_administrateur_donne_ecrire_et_lire_sans_que_l_inverse_soit_vrai() {
+    let admin = Code::neuf_administre(hasard(9));
+    let texte = admin.texte_admin().expect("il administre");
+    assert!(texte.starts_with("glucose-admin-") && texte.len() == 14 + 43);
+    assert_eq!(Code::lire_le_texte(&texte), Some(admin.clone()), "se relit");
+    let ecrire = Code::lire_le_texte(&admin.texte_ecrire().expect("il écrit")).expect("écrire");
+    assert!(!ecrire.peut_administrer() && ecrire.secret_d_admin().is_none());
+    assert_eq!((ecrire.salle(), ecrire.cle()), (admin.salle(), admin.cle()));
+    assert_eq!(ecrire.secret_d_ecriture(), admin.secret_d_ecriture());
+    assert_ne!(admin.secret_d_admin(), admin.secret_d_ecriture());
+    assert_ne!(&admin.texte_ecrire().unwrap()[15..], &texte[14..]);
+    let ancien = Code::neuf(hasard(9));
+    assert!(!ancien.peut_administrer() && ancien.texte_admin().is_none());
+    assert_ne!(
+        ancien.salle(),
+        admin.salle(),
+        "la chaîne d'avant est intacte"
+    );
+}
+
 /// **CODE-1** : ce qui n'est pas un code exact se refuse — on ne devine pas.
 #[test]
 fn code_1_un_texte_qui_n_est_pas_un_code_se_refuse() {
