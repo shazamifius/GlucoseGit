@@ -273,6 +273,9 @@ impl Store {
             return false;
         }
         self.project = essai;
+        // Restaurer peut retirer ce qu'on avait choisi : la sélection ne pointe jamais dans le
+        // vide, comme après un Ctrl+Z (sinon « 1 sélectionné » reste affiché sur un fantôme).
+        oublier_les_retires(self, &t);
         self.record_as_one_gesture(t.edits);
         self.settle_navigation();
         true

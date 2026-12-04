@@ -699,11 +699,24 @@ fn test_chaque_point_du_passe_se_relit_se_restaure_et_se_defait() {
         let retour = histoire::retour_au_geste(&mut std::io::Cursor::new(&disque.octets), &o, k)
             .expect("le retour se construit");
         let profondeur = essai.undo_depth();
+        // Un nœud choisi avant la restauration ne reste pas choisi s'il n'existe plus après.
+        essai.select_annotation("t".into(), true);
+        essai.select_image("b".into(), true);
         assert!(
             essai.appliquer_comme_un_geste(retour),
             "restaurer au geste {k}"
         );
         assert_eq!(essai.project, etats[k], "restauré au geste {k}");
+        let existe = |id: &str| {
+            essai.project.boards.iter().any(|b| {
+                b.annotations.iter().any(|x| x.id() == id) || b.images.iter().any(|i| i.id == id)
+            })
+        };
+        assert!(
+            essai.selected_annotation_ids.iter().all(|i| existe(i))
+                && essai.selected_image_ids.iter().all(|i| existe(i)),
+            "au geste {k}, la sélection ne garde aucun nœud disparu"
+        );
         if etats[k] == store.project {
             // Le passé est le présent — ici, un retrait puis son annulation : les gestes
             // retournés se fondent en rien, et rien ne s'écrit (FONDRE-1).
