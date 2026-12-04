@@ -349,11 +349,13 @@ fn revenir_la_salle_arrive_et_les_deux_se_rejoignent() {
             n: 1,
             id: "a1b2-1".into(),
             lettre: lettre(Corps::Base(Box::new(base))),
+            vive: false,
         },
         lien::Nouvelle::Lettre {
             n: 2,
             id: "b0b-1".into(),
             lettre: lettre(Corps::Geste(de_bob)),
+            vive: false,
         },
         lien::Nouvelle::AJour(2),
     ];
@@ -379,6 +381,33 @@ fn revenir_la_salle_arrive_et_les_deux_se_rejoignent() {
         "le sien"
     );
     assert!(code.peut_ecrire());
+    // 🐞 46 : ce que la salle a rejoué ne dit pas que Bob est là ; sa lettre en direct, si.
+    assert_eq!(presents(&relance), 0, "rejoué : personne");
+    salle
+        .send(lien::Nouvelle::Lettre {
+            n: 3,
+            id: "b0b-2".into(),
+            lettre: lettre(Corps::Geste(geste_de_bob(&relance.store.project, "b0b-2"))),
+            vive: true,
+        })
+        .expect("la file");
+    relance.suivre_le_canevas_partage();
+    assert_eq!(presents(&relance), 1, "en direct : Bob est là");
+    // Une demande qui passe vient toujours en direct.
+    let mut d_eve = lettre(Corps::Demande {
+        cles: Vec::new(),
+        bonjour: true,
+    });
+    d_eve.marque = "e5e".into();
+    salle
+        .send(lien::Nouvelle::Passe(d_eve, None))
+        .expect("la file");
+    relance.suivre_le_canevas_partage();
+    assert_eq!(presents(&relance), 2, "elle dit bonjour : là aussi");
+}
+
+fn presents(app: &GlucoseApp) -> usize {
+    (app.lancement.agents.partage.as_ref()).map_or(0, |cp| cp.presents().len())
 }
 
 /// **La borne ne dépasse jamais le disque** : la salle confirme le n° 2, mais tant que le scribe

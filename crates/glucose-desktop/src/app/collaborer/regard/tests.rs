@@ -230,3 +230,27 @@ fn regard_1_un_dossier_choisi_est_regarde() {
         .expect("deux dossiers");
     assert_eq!(ici.ids, ["a", "un-dossier", "un-autre"]);
 }
+
+/// **🐞 46 — sans rien de choisi, le bonjour reçoit quand même un « je suis là »** : un regard
+/// vide part ; reçu, il ne devient le regard de personne.
+#[test]
+fn bug_46_sans_rien_de_choisi_je_dis_quand_meme_que_je_suis_la() {
+    let mut app = app();
+    let confies = dedans(&mut app);
+    app.une_lettre_qui_passe(d_alice(Corps::Demande {
+        cles: Vec::new(),
+        bonjour: true,
+    }));
+    assert_eq!(selection_partie(&confies), Some((Vec::new(), 0)));
+    app.une_nouvelle(lien::Nouvelle::Curseur(Box::new(d_alice(
+        Corps::Selection {
+            tableau: "t".into(),
+            ids: Vec::new(),
+            en_tout: 0,
+            age: 0,
+        },
+    ))));
+    let cp = app.lancement.agents.partage.as_ref().expect("le partage");
+    assert_eq!(cp.presents().len(), 1, "il est là");
+    assert!(cp.presents()[0].regard.is_none(), "sans regard");
+}

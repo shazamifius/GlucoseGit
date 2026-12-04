@@ -57,6 +57,8 @@ pub enum Nouvelle {
         n: u64,
         id: String,
         lettre: Box<Lettre>,
+        /// Venue en direct, la salle à jour : une lettre rejouée ne dit pas que son auteur est là.
+        vive: bool,
     },
     Curseur(Box<Lettre>),
     /// Une lettre qui passe — une photo, une demande —, réassemblée, lue.
@@ -445,7 +447,7 @@ impl Fil {
             Some("geste") => {
                 let n = m.get("n").and_then(Json::as_f64).map_or(0, |n| n as u64);
                 match (champ("l"), champ("o")) {
-                    (Some(l), Some(o)) => self.un_morceau(n, l, o, canal),
+                    (Some(l), Some(o)) => self.un_morceau(n, l, o, canal, *a_jour),
                     _ => Ok(()),
                 }
             }
@@ -503,6 +505,7 @@ impl Fil {
         l: &str,
         o: &str,
         canal: &mut dyn Canal,
+        vive: bool,
     ) -> Result<(), String> {
         if n <= self.dernier {
             return Ok(()); // Une répétition.
@@ -528,6 +531,7 @@ impl Fil {
                         n,
                         id,
                         lettre: Box::new(lettre),
+                        vive,
                     }),
                     Err(e) => self.dire(lecture_ratee(&clair, e.to_string())),
                 }

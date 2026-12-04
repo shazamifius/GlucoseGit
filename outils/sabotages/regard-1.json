@@ -104,8 +104,8 @@
  {
   "nom": "REGARD-1 — le regard part avant d'être dedans",
   "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
-  "avant": "if cp.entree.attend() {\n            return;\n        }\n        let lettre",
-  "apres": "let lettre",
+  "avant": "if cp.entree.attend() {\n            return;\n        }\n        let rien",
+  "apres": "let rien",
   "cmd": [
    "bash",
    "outils/borne.sh",

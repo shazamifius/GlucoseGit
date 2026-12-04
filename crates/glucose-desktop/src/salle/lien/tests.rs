@@ -196,3 +196,50 @@ fn une_lettre_plus_neuve_se_dit_trop_recente() {
         Nouvelle::Illisible(e) if e == "abîmée"
     ));
 }
+
+/// **🐞 46 — le fil dit ce qui est venu en direct** : un geste d'avant le « à jour » est rejoué, un
+/// geste d'après est vivant. La boucle ne compte présents que les auteurs des seconds.
+#[test]
+fn bug_46_le_rattrapage_n_est_pas_du_direct() {
+    use glucose_core::salle::lettre::{Corps, Lettre};
+    let (lien, mut fil) = un_fil();
+    let lettre = Lettre {
+        marque: "b0b".into(),
+        nom: "Bob".into(),
+        couleur: 0,
+        main: glucose_core::store::journal::Main::Humain,
+        corps: Corps::Demande {
+            cles: Vec::new(),
+            bonjour: false,
+        },
+    };
+    let mut note = Note::default();
+    let mut a_jour = false;
+    let mut vivantes = Vec::new();
+    for n in 1..=2u64 {
+        for (l, o) in fil
+            .sceller(&format!("b0b-{n}"), &lettre.ecrire())
+            .expect("scellée")
+        {
+            let m = message(vec![
+                ("t", Json::texte("geste")),
+                ("n", Json::from(n as f64)),
+                ("l", Json::texte(l)),
+                ("o", Json::texte(o)),
+            ]);
+            fil.recevoir(&m, &mut note, &mut a_jour).expect("reçue");
+        }
+        fil.recevoir(
+            r#"{"t":"a_jour","n":1,"complet":true}"#,
+            &mut note,
+            &mut a_jour,
+        )
+        .expect("à jour");
+    }
+    while let Ok(nouvelle) = lien.nouvelles.try_recv() {
+        if let Nouvelle::Lettre { vive, .. } = nouvelle {
+            vivantes.push(vive);
+        }
+    }
+    assert_eq!(vivantes, vec![false, true]);
+}

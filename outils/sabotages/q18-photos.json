@@ -172,7 +172,7 @@
  },
  {
   "nom": "Q18 — qui se tait reste là",
-  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
   "avant": "let la = self.pairs.iter().filter(|(_, p)| p.vu.elapsed() < SILENCE);",
   "apres": "let la = self.pairs.iter();",
   "cmd": [

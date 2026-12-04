@@ -13,6 +13,7 @@ pub mod nommer;
 mod origine;
 pub mod photos;
 mod portes;
+mod presence;
 pub mod regard;
 mod rejoindre;
 pub mod reprise;
@@ -129,20 +130,6 @@ impl CanevasPartage {
             remplit: false,
             etat_affiche: String::new(),
         }
-    }
-
-    /// Les autres qu'on a vus récemment, par leur nom.
-    pub fn presents(&self) -> Vec<&Pair> {
-        self.pairs
-            .values()
-            .filter(|p| p.vu.elapsed() < SILENCE)
-            .collect()
-    }
-
-    /// La marque de chacun d'eux.
-    fn presents_par_marque(&self) -> impl Iterator<Item = &str> {
-        let la = self.pairs.iter().filter(|(_, p)| p.vu.elapsed() < SILENCE);
-        la.map(|(marque, _)| marque.as_str())
     }
 }
 
@@ -384,9 +371,22 @@ impl GlucoseApp {
     /// Une nouvelle du fil.
     fn une_nouvelle(&mut self, nouvelle: Nouvelle) {
         match nouvelle {
-            Nouvelle::Lettre { n, id, lettre } => self.une_lettre(n, id, *lettre),
+            Nouvelle::Lettre {
+                n,
+                id,
+                lettre,
+                vive,
+            } => {
+                if vive {
+                    self.un_pair(&lettre);
+                }
+                self.une_lettre(n, id, *lettre);
+            }
             Nouvelle::Curseur(lettre) => self.un_curseur(*lettre),
-            Nouvelle::Passe(lettre, de) => self.une_lettre_qui_passe_de(*lettre, de),
+            Nouvelle::Passe(lettre, de) => {
+                self.un_pair(&lettre);
+                self.une_lettre_qui_passe_de(*lettre, de);
+            }
             Nouvelle::AJour(n) => self.salle_a_jour(n),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => {
@@ -431,28 +431,8 @@ impl GlucoseApp {
         }
     }
 
-    fn un_pair(&mut self, lettre: &Lettre) {
-        let Some(cp) = self.lancement.agents.partage.as_mut() else {
-            return;
-        };
-        if lettre.marque == cp.marque {
-            return;
-        }
-        let pair = cp.pairs.entry(lettre.marque.clone()).or_insert(Pair {
-            nom: lettre.nom.clone(),
-            couleur: lettre.couleur,
-            curseur: None,
-            regard: None,
-            vu: Instant::now(),
-        });
-        pair.nom.clone_from(&lettre.nom);
-        pair.couleur = lettre.couleur;
-        pair.vu = Instant::now();
-    }
-
     /// **Une lettre entière** : la base qu'on attendait, un geste, ou le retour de sa propre base.
     fn une_lettre(&mut self, n: u64, id: String, lettre: Lettre) {
-        self.un_pair(&lettre);
         let main = lettre.main_chez_moi();
         self.retenir_qui_pose(&main, &lettre.corps);
         let Some(entree) = self.lancement.agents.partage.as_ref().map(|cp| cp.entree) else {

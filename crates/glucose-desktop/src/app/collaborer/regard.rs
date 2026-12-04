@@ -75,15 +75,22 @@ impl GlucoseApp {
     }
 
     /// **Mon regard part** aux autres du canevas partagé, avec son âge : quand il change, et à
-    /// chaque bonjour.
+    /// chaque bonjour. Sans rien de choisi, il part vide : il dit au moins que je suis là (🐞 46).
     pub(crate) fn dire_mon_regard(&self) {
         let agents = &self.lancement.agents;
-        let (Some(r), Some(cp)) = (&agents.regards.ici, &agents.partage) else {
+        let Some(cp) = &agents.partage else {
             return;
         };
         if cp.entree.attend() {
             return;
         }
+        let rien = Regard {
+            tableau: self.store.project.active_board_id.clone(),
+            ids: Vec::new(),
+            en_tout: 0,
+            quand_ms: maintenant_ms(),
+        };
+        let r = agents.regards.ici.as_ref().unwrap_or(&rien);
         let lettre = Lettre {
             marque: cp.marque.clone(),
             nom: cp.nom.clone(),
@@ -116,6 +123,9 @@ impl GlucoseApp {
         else {
             return;
         };
+        if ids.is_empty() {
+            return; // Un simple « je suis là ».
+        }
         p.regard = Some(Regard {
             tableau,
             ids,

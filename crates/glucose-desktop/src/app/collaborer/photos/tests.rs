@@ -352,7 +352,12 @@ fn q18_le_cadre_dit_qui_a_pose_la_photo() {
     let mut app = GlucoseApp::new();
     let _ordres = partage(&mut app, ecrivain(), Entree::Dedans);
     let lettre = alice_pose_une_photo(&app.store.project);
-    app.une_lettre(1, "a1ce-1".into(), lettre);
+    app.une_nouvelle(crate::salle::lien::Nouvelle::Lettre {
+        n: 1,
+        id: "a1ce-1".into(),
+        lettre: Box::new(lettre),
+        vive: true,
+    });
     app.renderer.magasin.echecs.insert(CLE.into());
     let cadre = |app: &mut GlucoseApp| {
         app.dire_qui_est_la();
