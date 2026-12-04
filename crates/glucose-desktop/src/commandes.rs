@@ -222,6 +222,8 @@ pub enum Commande {
     RemettreLesTiroirs,
     /// Choisir l'interface entière (PRESET-2, fiche 219), ou enregistrer celle d'aujourd'hui (220).
     ChoisirUnPreset,
+    /// Un preset posé sur GitHub (PLUGINS § 11).
+    InstallerUnPlugin,
     EnregistrerUnPreset,
     /// Changer une couleur de l'interface à la roue (THEME-2, fiche 221).
     CouleurDeLInterface,

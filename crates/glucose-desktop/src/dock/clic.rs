@@ -22,6 +22,8 @@ pub enum PanelClickResult {
     Storyboard(storyboard::StoryboardIntent),
     /// Le bouton « Télécharger » du panneau PLUGINS, sans moteur derrière (fiche 09 § 10.3).
     DownloadModel,
+    /// « Installer un plugin… » du panneau Plugins.
+    InstallPlugin,
     /// Un geste du panneau DOMAINES, à traduire en commande par `interactions::domains`.
     Domain(domains::DomainIntent),
     /// Un geste de la Time Machine, à traduire par `interactions::temps`.
@@ -78,6 +80,7 @@ fn click_panel(
             let layout = plugins::layout_plugins_panel(frame);
             match plugins::click_plugins_panel(&mut dock.plugins, &layout, pointer) {
                 plugins::PluginsClick::DownloadRequested => PanelClickResult::DownloadModel,
+                plugins::PluginsClick::InstallRequested => PanelClickResult::InstallPlugin,
                 _ => PanelClickResult::Handled,
             }
         }

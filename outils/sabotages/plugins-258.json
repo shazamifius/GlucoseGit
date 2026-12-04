@@ -1,0 +1,10 @@
+[
+ {"nom": "l'adresse d'un autre hôte passe", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "strip_prefix(\"https://github.com/\")", "apres": "split_once(\".com/\").map(|(_, r)| r)", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_1"]},
+ {"nom": "un morceau qui remonte passe", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "        && !m.starts_with('.')\n", "apres": "", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_1"]},
+ {"nom": "les fichiers lus sur la branche", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "{c}/{d}/{empreinte}/{dossier}{fichier}", "apres": "{c}/{d}/main/{dossier}{fichier}", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_2"]},
+ {"nom": "une commande inconnue passe", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": ".find(|id| Commande::de_l_id(id).is_none())", "apres": ".find(|_| false)", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_3"]},
+ {"nom": "un thème illisible passe", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "if contraste(&theme) < CONTRASTE_MIN {", "apres": "if contraste(&theme) < 0.0 {", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_4"]},
+ {"nom": "le résumé tait la commande", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "format!(\"{accord} : {}\", noms.join(\", \"))", "apres": "format!(\"{accord}{}\", noms.len())", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_5"]},
+ {"nom": "l'origine ne s'écrit pas", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "&ici.join(ORIGINE)", "apres": "&ici.join(\"ailleurs.txt\")", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_6"]},
+ {"nom": "un plugin prend le nom de Glucose", "fichier": "crates/glucose-desktop/src/plugins.rs", "avant": "if Preset::nom_reserve(&preset.nom) {", "apres": "if false {", "cmd": ["cargo","test","-p","glucose-desktop","--lib","--","plugin_7"]}
+]

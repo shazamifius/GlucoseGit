@@ -237,6 +237,7 @@ impl GlucoseApp {
             Suite::RetablirLesRaccourcis if oui => self.retablir_les_raccourcis(),
             Suite::Preset(noms) => self.choisir_le_preset(&noms, reponse),
             Suite::EnregistrerLePreset => self.enregistrer_le_preset(reponse, champ),
+            Suite::Plugin(etape) => self.suivre_l_installation(etape, reponse, champ),
             Suite::Exporter => self.exporter_au_format(reponse),
             Suite::ExporterEnImage(chemin) => self.exporter_a_la_taille(chemin, reponse),
             Suite::ExporterLesPhotos(chemin, format) => {

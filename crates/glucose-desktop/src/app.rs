@@ -17,6 +17,7 @@ pub mod lancement;
 mod memoire;
 mod mouvement;
 mod peinture;
+pub mod plugins;
 mod porte_publique;
 mod presentation;
 mod presets;

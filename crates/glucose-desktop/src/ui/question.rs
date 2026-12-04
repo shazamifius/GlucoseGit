@@ -162,6 +162,8 @@ pub enum Suite {
     Preset(Vec<String>),
     /// **Le nom du preset qu'on enregistre**, écrit dans le champ (PRESET-3, fiche 220).
     EnregistrerLePreset,
+    /// Une étape de l'installation d'un plugin (PLUGINS § 11).
+    Plugin(crate::app::plugins::Etape),
     /// **Des vidéos déposées** : dans le document, ou à côté (VIDEO-2, fiche 170).
     Videos {
         board: String,

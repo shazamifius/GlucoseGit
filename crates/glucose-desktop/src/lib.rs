@@ -70,6 +70,7 @@ pub mod perception;
 pub mod perf;
 pub mod persist;
 pub mod plateforme;
+pub mod plugins;
 pub mod present;
 pub mod presets;
 pub mod recensement;

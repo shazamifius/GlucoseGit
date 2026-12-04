@@ -338,6 +338,7 @@ impl GlucoseApp {
     /// boucle qui dessine, pour un travail qui ne dure que le temps de lire ses images.
     fn attente_des_echanges(&mut self) -> Option<u64> {
         self.suivre_les_echanges(false);
+        self.suivre_le_plugin();
         self.echanges.en_cours().then_some(4)
     }
 

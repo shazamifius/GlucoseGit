@@ -42,12 +42,14 @@ pub struct Echanges {
     collage_attendu: Option<(String, (f64, f64))>,
     /// La date du dernier lot copié ici, et le document d'où il venait.
     derniere_copie: Option<(i64, Option<PathBuf>)>,
+    /// Un plugin qu'un fil va chercher (PLUGINS § 11).
+    pub(crate) plugin: Option<crate::app::plugins::EnRoute>,
 }
 
 impl Echanges {
     /// Une copie ou un collage se prépare-t-il ?
     pub fn en_cours(&self) -> bool {
-        self.copie.is_some() || self.collage.is_some()
+        self.copie.is_some() || self.collage.is_some() || self.plugin.is_some()
     }
 }
 

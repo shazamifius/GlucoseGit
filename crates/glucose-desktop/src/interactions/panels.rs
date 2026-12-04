@@ -126,6 +126,7 @@ impl GlucoseApp {
             PanelClickResult::Storyboard(intent) => self.suivre_le_panneau_du_storyboard(intent),
             // Fiche 09 § 10.3 : pas de moteur, pas de téléchargement.
             PanelClickResult::DownloadModel => self.ui.show_toast(NOT_YET_AI),
+            PanelClickResult::InstallPlugin => self.demander_un_plugin(String::new(), None),
             // Le panneau a déjà changé son propre état — un tri, une densité, le minuteur ;
             // rien à faire au-dessus.
             PanelClickResult::Handled => {}

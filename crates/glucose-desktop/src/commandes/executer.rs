@@ -36,15 +36,15 @@ impl GlucoseApp {
             C::ImporterDesImages | C::DossierDuDisque => self.sur_les_documents(commande),
             C::NouvelOnglet | C::ImporterUnDocument => self.sur_les_documents(commande),
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
-            C::RemettreLesTiroirs | C::ChoisirUnPreset => self.sur_ses_couches(commande),
+            C::RemettreLesTiroirs | C::ChoisirUnPreset | C::InstallerUnPlugin => {
+                self.sur_ses_couches(commande)
+            }
             C::EnregistrerUnPreset | C::CouleurDeLInterface => self.sur_ses_couches(commande),
             C::TimeMachine | C::Frise | C::Arbre => return self.sur_la_vue(commande),
             Commande::NePlusRegarder => self.store.set_domaine_regarde(None),
             Commande::Annuler => self.annuler(),
             Commande::Retablir => self.retablir(),
-            Commande::Copier => self.copy_selection(false),
-            Commande::Couper => self.copy_selection(true),
-            Commande::Coller => self.paste_from_clipboard(),
+            C::Copier | C::Couper | C::Coller => self.sur_le_presse_papiers(commande),
             Commande::Dupliquer => self.duplicate_selection(),
             Commande::Grouper => return self.grouper_la_selection(),
             Commande::ToutChoisir => self.select_all(),
@@ -165,12 +165,22 @@ impl GlucoseApp {
         }
     }
 
+    fn sur_le_presse_papiers(&mut self, commande: Commande) {
+        match commande {
+            Commande::Copier => self.copy_selection(false),
+            Commande::Couper => self.copy_selection(true),
+            Commande::Coller => self.paste_from_clipboard(),
+            _ => {}
+        }
+    }
+
     fn sur_ses_couches(&mut self, commande: Commande) {
         match commande {
             Commande::ChangerUnRaccourci => self.ouvrir_la_palette(But::ChangerLeRaccourci),
             Commande::RetablirLesRaccourcis => self.demander_a_retablir_les_raccourcis(),
             Commande::RemettreLesTiroirs => self.remettre_les_tiroirs(),
             Commande::ChoisirUnPreset => self.demander_le_preset(),
+            Commande::InstallerUnPlugin => self.demander_un_plugin(String::new(), None),
             Commande::EnregistrerUnPreset => {
                 self.demander_le_nom_du_preset("Mon preset".into(), None)
             }

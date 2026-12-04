@@ -47,6 +47,12 @@ const INTEGRES: [(&str, &str, &str, &str); 2] = [
 ];
 
 impl Preset {
+    /// Ce nom est-il celui d'un preset que Glucose porte, à la casse près ? Un des siens sous ce
+    /// nom le cacherait — « Glucose » est le chemin du retour.
+    pub fn nom_reserve(nom: &str) -> bool {
+        INTEGRES.iter().any(|(n, ..)| n.eq_ignore_ascii_case(nom))
+    }
+
     /// L'interface de Glucose, sans couche.
     pub fn de_glucose() -> Self {
         Self {

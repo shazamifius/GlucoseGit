@@ -21,6 +21,8 @@ pub const MACHINE_STATUS: &str = "Détection de la machine : à venir";
 pub const MODEL_ADVICE: &str = "Modèle conseillé : avec la détection";
 /// Le bouton de téléchargement, qui ne télécharge pas encore et le dit au clic.
 pub const DOWNLOAD_LABEL: &str = "Télécharger un modèle";
+/// Le bouton qui installe un preset posé sur GitHub (PLUGINS § 11).
+pub const INSTALL_LABEL: &str = "Installer un plugin…";
 /// Le moteur de la référence, que cette version n'embarque pas.
 pub const ENGINE_NAME: &str = "Cours magistral";
 pub const ENGINE_DESCRIPTION: &str = "Transforme un texte en carte de concepts avec l'IA locale.";
@@ -53,6 +55,8 @@ impl Default for PluginsState {
 #[derive(Debug, Clone)]
 pub struct PluginsPanelLayout {
     pub download_button: WidgetRect,
+    /// « Installer un plugin… » (PLUGINS § 11).
+    pub install_button: WidgetRect,
     pub card_rect: WidgetRect,
     pub density_options: Vec<WidgetRect>,
     pub disposition_options: Vec<WidgetRect>,
@@ -75,9 +79,12 @@ pub fn layout_plugins_panel(frame: ScaledRect) -> PluginsPanelLayout {
     let density_options = (0..DENSITIES.len()).map(|i| row(dens_y, i)).collect();
     let disp_y = dens_y + DENSITIES.len() as f32 * 16.0 * s + 20.0 * s;
     let disposition_options = (0..DISPOSITIONS.len()).map(|i| row(disp_y, i)).collect();
+    let fin = disp_y + DISPOSITIONS.len() as f32 * 16.0 * s + 14.0 * s;
+    let install_button = WidgetRect::new(px + pad_x, fin, inner_w, 24.0 * s);
 
     PluginsPanelLayout {
         download_button,
+        install_button,
         card_rect,
         density_options,
         disposition_options,
@@ -99,7 +106,11 @@ pub fn hauteur_naturelle(largeur: f32, s: f32) -> f32 {
         .disposition_options
         .iter()
         .chain(&layout.density_options)
-        .chain([&layout.card_rect, &layout.download_button])
+        .chain([
+            &layout.card_rect,
+            &layout.download_button,
+            &layout.install_button,
+        ])
         .map(|r| r.y + r.h)
         .fold(0.0, f32::max);
     derniere + 14.0 * crate::theme::clamp_ui_scale(s)
@@ -110,6 +121,7 @@ pub enum PluginsClick {
     Handled,
     /// Le bouton de téléchargement — sans moteur derrière.
     DownloadRequested,
+    InstallRequested,
     DensitySelected(usize),
     DispositionSelected(usize),
 }
@@ -122,6 +134,9 @@ pub fn click_plugins_panel(
     let hit = |r: &WidgetRect| r.contains(pointer.x, pointer.y);
     if hit(&layout.download_button) {
         return PluginsClick::DownloadRequested;
+    }
+    if hit(&layout.install_button) {
+        return PluginsClick::InstallRequested;
     }
     if let Some(i) = layout.density_options.iter().position(hit) {
         state.density_idx = i;

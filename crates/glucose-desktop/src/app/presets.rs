@@ -102,6 +102,11 @@ impl GlucoseApp {
             return;
         };
         let message = format!("Preset « {} »", preset.nom);
+        self.prendre_le_preset(preset, message);
+    }
+
+    /// **Prend ce preset** : tout ce qu'il porte se pose aussitôt, et il est retenu.
+    pub(crate) fn prendre_le_preset(&mut self, preset: Preset, message: String) {
         self.disque.preset_choisi = preset;
         self.appliquer_le_theme();
         self.charger_les_raccourcis();
