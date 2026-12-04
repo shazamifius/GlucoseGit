@@ -101,6 +101,8 @@ pub enum Suite {
     Collaborer,
     /// La fenêtre de la copie de secours en `.md`.
     CopieMd,
+    /// La fenêtre « Mises à jour… ».
+    MisesAJour,
     /// **Rejoindre un canevas** par le code écrit dans le champ (REJOINDRE-1).
     Rejoindre,
     /// **Son nom et sa couleur** dans un canevas partagé (Q19, IDENTITE-2) : le champ et les

@@ -37,6 +37,8 @@ pub struct Lancement {
     /// De quoi réveiller la boucle depuis un autre fil : le veilleur du budget de la carte
     /// (ETAGES-2). `main` seul tient la boucle avant qu'elle tourne.
     pub reveil: Option<winit::event_loop::EventLoopProxy<()>>,
+    /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
+    pub reglages: std::path::PathBuf,
     /// La veille des mises à jour.
     pub mise_a_jour: Option<Veille>,
     /// La copie de secours en `.md` (conformité NASA) : éteinte tant qu'il ne l'a pas allumée.

@@ -211,6 +211,7 @@ impl GlucoseApp {
             Suite::OublierLesAgents if oui => self.oublier_les_agents(),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
+            Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
             Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),

@@ -1,0 +1,4 @@
+[
+ {"nom":"couper ne retient rien","fichier":"crates/glucose-desktop/src/mise_a_jour/cycle.rs","avant":"return std::fs::write(chemin, b\"\");","apres":"return Ok(());","cmd":["cargo","test","-p","glucose-desktop","couper_les_mises_a_jour_se_retient_et_se_defait"]},
+ {"nom":"retablir ne defait rien","fichier":"crates/glucose-desktop/src/mise_a_jour/cycle.rs","avant":"match std::fs::remove_file(chemin) {","apres":"match Ok::<(), std::io::Error>(()) {","cmd":["cargo","test","-p","glucose-desktop","couper_les_mises_a_jour_se_retient_et_se_defait"]}
+]

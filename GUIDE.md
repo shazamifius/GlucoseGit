@@ -300,6 +300,9 @@ votre accord). Pour qu'il ne contacte **aucun** serveur à son lancement, défin
 d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1` avant de le lancer. Les mises à jour ne s'installent alors
 que si vous les posez vous-même.
 
+Sans terminal : la palette (Ctrl+K), commande **« Mises à jour… »**, coupe ou rétablit cette recherche ;
+le choix est retenu d'un lancement à l'autre.
+
 ---
 
 ## 10. Pas encore là

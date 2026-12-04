@@ -16,6 +16,7 @@ mod fin;
 pub mod focus;
 pub mod lancement;
 mod memoire;
+mod mises_a_jour_reglage;
 mod mouvement;
 mod peinture;
 pub mod plugins;

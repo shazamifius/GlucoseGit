@@ -9,7 +9,7 @@ use crate::interactions::detourer::Maniere;
 use crate::interactions::zoom_clavier::Zoom;
 use glucose_core::store::{StackMove, Voisine};
 
-use Commande::{Collaborer, CopieMd, OublierLesAgents};
+use Commande::{Collaborer, CopieMd, MisesAJour, OublierLesAgents};
 
 impl GlucoseApp {
     /// **Exécute cette commande** ; rend `false` si elle ne s'applique pas (APPLIQUE-1, la loi
@@ -103,7 +103,7 @@ impl GlucoseApp {
             Commande::ResultatSuivant => self.resultat_voisin(1),
             Commande::ResultatPrecedent => self.resultat_voisin(-1),
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
-            OublierLesAgents | Collaborer | CopieMd => self.sur_les_acces(commande),
+            OublierLesAgents | Collaborer | CopieMd | MisesAJour => self.sur_les_acces(commande),
         }
         self.mark_dirty();
         true
@@ -115,6 +115,7 @@ impl GlucoseApp {
         match commande {
             Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
             Commande::Collaborer => self.montrer_collaborer(),
+            Commande::MisesAJour => self.montrer_les_mises_a_jour(None),
             _ => self.montrer_la_copie_md(None),
         }
     }

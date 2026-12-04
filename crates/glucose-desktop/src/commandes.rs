@@ -190,6 +190,8 @@ pub enum Commande {
     Dater,
     /// **La copie de secours en `.md`** (conformité NASA) : tout le texte, recopié en Markdown.
     CopieMd,
+    /// **« Mises à jour… »** : couper ou rétablir la recherche d'une version neuve.
+    MisesAJour,
     /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
     Repondre,
     /// **Ce que les autres ont changé depuis son dernier geste**, choisi et cadré (fiche 203).

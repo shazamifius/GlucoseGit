@@ -47,9 +47,31 @@ pub fn coupee_par(valeur: Option<&std::ffi::OsStr>) -> bool {
     valeur.is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-/// La veille est-elle coupée sur cette machine ?
+/// La veille est-elle coupée sur cette machine — par la variable, ou par son réglage ?
 pub fn coupee() -> bool {
     coupee_par(std::env::var_os(INTERRUPTEUR).as_deref())
+        || retenue_coupee(&crate::present::souvenir::dossier())
+}
+
+/// Le fichier dont la présence dit « coupées », dans le dossier des réglages.
+const COUPEES: &str = "sans-mise-a-jour";
+
+/// Les a-t-il coupées par « Mises à jour… » ?
+pub fn retenue_coupee(reglages: &Path) -> bool {
+    reglages.join(COUPEES).exists()
+}
+
+/// Retient son choix.
+pub fn retenir_coupure(reglages: &Path, couper: bool) -> std::io::Result<()> {
+    let chemin = reglages.join(COUPEES);
+    if couper {
+        std::fs::create_dir_all(reglages)?;
+        return std::fs::write(chemin, b"");
+    }
+    match std::fs::remove_file(chemin) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 /// La clé qui vérifie ce qu'on installe : celle de Glucose, sauf dans une construction d'épreuve.
