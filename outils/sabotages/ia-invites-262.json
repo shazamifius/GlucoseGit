@@ -1,0 +1,6 @@
+[
+ {"nom":"l'IA d'un invite sans accord travaille","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"if !cp.qui_entre.ia_refusee {","apres":"if true {","cmd":["cargo","test","-p","glucose-desktop","sans_accord_l_ia_d_un_invite"]},
+ {"nom":"la demande repart a chaque appel","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"if !std::mem::replace(&mut cp.qui_entre.ia_demandee, true) {","apres":"if true {","cmd":["cargo","test","-p","glucose-desktop","sans_accord_l_ia_d_un_invite"]},
+ {"nom":"un travailleur s'accorde les IA au serveur","fichier":"outils/porte/src/salle.js","avant":"if (!qui?.admin) return dire","apres":"if (!qui?.admin && m.t !== \"ia_accord\") return dire","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]},
+ {"nom":"le serveur permet les IA sans accord","fichier":"outils/porte/src/appareils.js","avant":"?.ia === 2;","apres":"?.ia >= 0;","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]}
+]

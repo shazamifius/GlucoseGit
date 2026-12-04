@@ -97,11 +97,18 @@ export class Salle extends DurableObject {
     if (qui?.dehors) return;
     if (m.refus) return dire({ t: "refus", pourquoi: m.refus });
     if (m.t === "moi") return qui?.appareil ? this.appareils.nommer(qui.appareil, m.o) : undefined;
-    if (["qui", "bannir", "pardonner", "nouveaux"].includes(m.t)) {
+    if (m.t === "ia_demande") {
+      if (qui?.appareil && this.appareils.demanderIa(qui.appareil)) this.direAuxAdmins({ t: "ia_demandee" });
+      return;
+    }
+    if (["qui", "bannir", "pardonner", "nouveaux", "ia_accord", "ia_libre"].includes(m.t)) {
       if (!qui?.admin) return dire({ t: "refus", pourquoi: "seul l'administrateur peut faire cela" });
       if (m.t === "bannir" && this.appareils.bannir(m.i)) this.mettreDehors(m.i);
       if (m.t === "pardonner") this.appareils.pardonner(m.i);
       if (m.t === "nouveaux") this.appareils.ouvrirAuxNouveaux(m.ouvert);
+      if (m.t === "ia_accord") this.appareils.accorderIa(m.i, m.oui);
+      if (m.t === "ia_libre") this.appareils.iaLibre(m.libre);
+      if (m.t.startsWith("ia_")) this.redireLesDroits();
       return dire(this.appareils.qui(this.presents()));
     }
     if (m.t === "depuis") {
@@ -110,7 +117,10 @@ export class Salle extends DurableObject {
         .toArray();
       for (const g of lignes) dire({ t: "geste", n: g.n, l: g.l, o: g.o });
       const admin = this.sql.exec("SELECT 1 FROM reglages WHERE cle = 'admin'").toArray().length > 0;
-      return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX, admin });
+      const moi = ws.deserializeAttachment();
+      const ia = this.appareils.iaPermise(moi?.admin, moi?.appareil);
+      const demandes = moi?.admin ? this.appareils.demandesIa() : 0;
+      return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX, admin, ia, demandes });
     }
     const ecrivain = ws.deserializeAttachment()?.ecrivain;
     if (m.t === "fermer" || m.t === "expire") {
@@ -137,6 +147,22 @@ export class Salle extends DurableObject {
     const numerote = JSON.stringify({ t: "geste", n, l: m.l, o: m.o });
     for (const chacun of this.ctx.getWebSockets()) {
       if (!chacun.deserializeAttachment()?.dehors) chacun.send(numerote);
+    }
+  }
+
+  ouvertes() {
+    return this.ctx.getWebSockets().filter((p) => !p.deserializeAttachment()?.dehors);
+  }
+
+  direAuxAdmins(message) {
+    for (const prise of this.ouvertes()) if (prise.deserializeAttachment()?.admin) prise.send(JSON.stringify(message));
+  }
+
+  /** Chacun réapprend s'il peut brancher une IA. */
+  redireLesDroits() {
+    for (const prise of this.ouvertes()) {
+      const lui = prise.deserializeAttachment();
+      prise.send(JSON.stringify({ t: "ia", droit: this.appareils.iaPermise(lui?.admin, lui?.appareil) }));
     }
   }
 

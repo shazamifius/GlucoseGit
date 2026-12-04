@@ -1,5 +1,6 @@
 use super::*;
 use crate::app::collaborer::{CanevasPartage, Entree};
+use crate::salle::lien::appareils::Mot;
 use crate::salle::lien::{self, Moi};
 use glucose_core::salle::code::Code;
 use std::sync::{mpsc, Arc};
@@ -30,6 +31,7 @@ fn appareil(id: &str, grade: &str, banni: bool) -> Appareil {
         vu: 60_000,
         banni,
         en_ligne: !banni,
+        ia: 0,
         nom: Some(format!("N{id}")),
     }
 }
@@ -38,6 +40,7 @@ fn liste() -> Liste {
     Liste {
         nouveaux: false,
         anonymes: 2,
+        ia_libre: false,
         appareils: vec![
             appareil("moi", "admin", false),
             appareil("lea", "lit", false),
@@ -67,6 +70,7 @@ fn qui_est_entre_montre_chacun_et_ne_ferme_ni_a_l_administrateur_ni_deux_fois() 
             "Fermer la porte à Nlea…",
             "Rouvrir à Nbob",
             "Laisser entrer de nouveaux appareils",
+            "IA des invités : sur demande. Les laisser libres",
             "Retour",
             "Fermer"
         ]
@@ -165,9 +169,57 @@ fn dans_une_salle_administree_un_travailleur_ne_gere_plus_les_codes() {
         (true, true),
         "sans administrateur, comme avant"
     );
-    app.la_salle_est_administree();
+    app.la_salle_dit(Mot::Etat {
+        administree: true,
+        ia: false,
+        demandes: 0,
+    });
     assert_eq!(boutons(&mut app), (false, false));
     let _fil = dedans(&mut app, Code::neuf_administre([5; 32]));
-    app.la_salle_est_administree();
+    app.la_salle_dit(Mot::Etat {
+        administree: true,
+        ia: false,
+        demandes: 0,
+    });
     assert_eq!(boutons(&mut app), (true, true), "l'administrateur gère");
+}
+
+#[test]
+fn sans_accord_l_ia_d_un_invite_est_refusee_et_la_demande_part_une_fois() {
+    let mut app = GlucoseApp::new();
+    let confies = dedans(&mut app, Code::neuf([5; 32]));
+    assert!(!app.les_ia_sont_refusees_ici(), "la salle n'a rien dit");
+    app.la_salle_dit(Mot::Etat {
+        administree: true,
+        ia: false,
+        demandes: 0,
+    });
+    assert!(app.les_ia_sont_refusees_ici());
+    assert!(app.les_ia_sont_refusees_ici());
+    assert_eq!(parti(&confies), [r#"{"t":"ia_demande"}"#]);
+    app.la_salle_dit(Mot::Droit(true));
+    assert!(!app.les_ia_sont_refusees_ici());
+}
+
+#[test]
+fn l_administrateur_accorde_les_ia_a_qui_demande() {
+    let mut app = GlucoseApp::new();
+    let confies = dedans(&mut app, Code::neuf_administre([5; 32]));
+    let mut l = liste();
+    l.appareils[1].ia = 1;
+    let (texte, choix) = page(Some(&l), 0);
+    assert!(texte.contains("demande à brancher une IA"), "{texte}");
+    assert!(choix.iter().any(|c| c.0 == "Laisser Nlea brancher une IA"));
+    app.recevoir_les_appareils(l);
+    assert!(app.repondre_a_qui_entre(Reponse::Choix(IA_OUI + 1)));
+    assert!(app.repondre_a_qui_entre(Reponse::Choix(IA_NON + 1)));
+    assert!(app.repondre_a_qui_entre(IA_LIBRES));
+    assert_eq!(
+        parti(&confies),
+        [
+            r#"{"t":"ia_accord","i":"lea","oui":true}"#,
+            r#"{"t":"ia_accord","i":"lea","oui":false}"#,
+            r#"{"t":"ia_libre","libre":true}"#
+        ]
+    );
 }

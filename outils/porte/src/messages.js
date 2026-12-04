@@ -26,6 +26,9 @@ export function lireUnMessage(texte) {
   if (m?.t === "qui") return { t: "qui" };
   if ((m?.t === "bannir" || m?.t === "pardonner") && typeof m.i === "string" && LOCAL.test(m.i)) return { t: m.t, i: m.i };
   if (m?.t === "nouveaux" && typeof m.ouvert === "boolean") return { t: "nouveaux", ouvert: m.ouvert };
+  if (m?.t === "ia_demande") return { t: "ia_demande" };
+  if (m?.t === "ia_accord" && typeof m.i === "string" && LOCAL.test(m.i) && typeof m.oui === "boolean") return { t: m.t, i: m.i, oui: m.oui };
+  if (m?.t === "ia_libre" && typeof m.libre === "boolean") return { t: m.t, libre: m.libre };
   if (m?.t === "curseur" && scelle && m.o.length <= 4096) return { t: "curseur", o: m.o };
   // Les octets d'une photo, une demande (fiche 117, B1) : passés aux autres, jamais gardés.
   if ((m?.t === "photo" || m?.t === "demande") && scelle && LOCAL.test(m.l ?? "")) {

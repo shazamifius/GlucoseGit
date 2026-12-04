@@ -139,6 +139,11 @@ enum Prochaine {
 const LECTURE_SEULE: &str =
     "ce canevas est partagé en lecture seule (le code de l'humain ne fait que regarder)";
 
+/// Pourquoi l'IA d'un invité sans accord ne travaille pas (fiche 262).
+const SANS_ACCORD: &str =
+    "l'administrateur de ce canevas partagé n'a pas encore autorisé d'IA sur \
+     cet appareil ; la demande lui est envoyée, réessaie après son accord";
+
 /// Le titre de la question d'accord.
 const TITRE: &str = "Un agent veut travailler ici";
 
@@ -253,6 +258,10 @@ impl GlucoseApp {
         // Une photo se lit sur un fil, qui répond lui-même (MCP-VOIR).
         if d.appel.nom == "glucose_voir" {
             return self.voir_pour_un_agent(d);
+        }
+        if self.les_ia_sont_refusees_ici() {
+            let client = d.appel.client.clone();
+            return refuser(d, &client, SANS_ACCORD);
         }
         // Un lecteur ne modifie rien (LECTEUR-1, fiche 193) : l'IA qu'il a branchée non plus —
         // et elle le sait, au lieu d'un succès dont rien ne resterait.

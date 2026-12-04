@@ -1,4 +1,4 @@
 [
  {"nom":"un travailleur gere les codes d'une salle administree","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"cp.code.peut_administrer() || !cp.qui_entre.administree","apres":"true","cmd":["cargo","test","-p","glucose-desktop","un_travailleur_ne_gere_plus_les_codes"]},
- {"nom":"la salle ne dit pas qu'elle est administree","fichier":"outils/porte/src/salle.js","avant":"complet: lignes.length < RATTRAPAGE_MAX, admin }","apres":"complet: lignes.length < RATTRAPAGE_MAX }","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]}
+ {"nom":"la salle ne dit pas qu'elle est administree","fichier":"outils/porte/src/salle.js","avant":"complet: lignes.length < RATTRAPAGE_MAX, admin, ia, demandes }","apres":"complet: lignes.length < RATTRAPAGE_MAX, ia, demandes }","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]}
 ]

@@ -6,7 +6,7 @@
 use super::identite::Identite;
 use super::CanevasPartage;
 use crate::app::GlucoseApp;
-use crate::salle::lien::appareils::{self, Appareil, Liste};
+use crate::salle::lien::appareils::{self, Appareil, Liste, Mot};
 use crate::salle::lien::{self, Lien, Moi, Ordre};
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::salle::code::Code;
@@ -16,6 +16,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub(super) const QUI: Reponse = Reponse::Choix(24);
 const NOUVEAUX: Reponse = Reponse::Choix(25);
 const CONFIRMER: Reponse = Reponse::Choix(26);
+const IA_LIBRES: Reponse = Reponse::Choix(27);
+const IA_SUR_DEMANDE: Reponse = Reponse::Choix(28);
+/// « Laisser cet appareil brancher une IA » : `IA_OUI + rang` ; « les lui retirer » : `IA_NON + rang`.
+const IA_OUI: usize = 400;
+const IA_NON: usize = 500;
+const DEMANDE_RECUE: &str =
+    "Un appareil demande à brancher une IA : Collaborer → Les accès → Qui est entré.";
 /// « Fermer la porte à cet appareil » : `FERMER_A + rang` dans la liste reçue.
 const FERMER_A: usize = 200;
 /// « La lui rouvrir » : `ROUVRIR_A + rang`.
@@ -30,6 +37,10 @@ const MONTRES: usize = 12;
 pub struct QuiEntre {
     /// La salle a un administrateur : les codes sont son affaire.
     pub(super) administree: bool,
+    /// L'administrateur n'a pas autorisé d'IA sur cet appareil.
+    ia_refusee: bool,
+    /// La demande est partie : une seule par séance.
+    ia_demandee: bool,
     liste: Option<Liste>,
     vise: Option<String>,
 }
@@ -75,7 +86,12 @@ fn ligne(a: &Appareil, maintenant: u64) -> String {
     } else {
         format!("vu {}", depuis(maintenant, a.vu))
     };
-    format!("• {} — {grade}, {la}", nom(a))
+    let ia = match a.ia {
+        1 => ", demande à brancher une IA",
+        2 => ", IA autorisées",
+        _ => "",
+    };
+    format!("• {} — {grade}, {la}{ia}", nom(a))
 }
 
 /// **La page** : le texte et les boutons. Pure.
@@ -91,6 +107,13 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
                     let reponse = Reponse::Choix(ROUVRIR_A + rang);
                     choix.push((format!("Rouvrir à {}", nom(a)), reponse));
                 } else if a.grade != "admin" {
+                    if !l.ia_libre && a.ia == 1 {
+                        let reponse = Reponse::Choix(IA_OUI + rang);
+                        choix.push((format!("Laisser {} brancher une IA", nom(a)), reponse));
+                    } else if !l.ia_libre && a.ia == 2 {
+                        let reponse = Reponse::Choix(IA_NON + rang);
+                        choix.push((format!("Retirer les IA à {}", nom(a)), reponse));
+                    }
                     let reponse = Reponse::Choix(FERMER_A + rang);
                     choix.push((format!("Fermer la porte à {}…", nom(a)), reponse));
                 }
@@ -110,6 +133,17 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
                 lignes.push("\nLa porte est fermée aux appareils jamais vus.".into());
                 choix.push(("Laisser entrer de nouveaux appareils".into(), NOUVEAUX));
             }
+            choix.push(if l.ia_libre {
+                (
+                    "IA des invités : libres. Demander ton accord".into(),
+                    IA_SUR_DEMANDE,
+                )
+            } else {
+                (
+                    "IA des invités : sur demande. Les laisser libres".into(),
+                    IA_LIBRES,
+                )
+            });
             lignes.join("\n")
         }
     };
@@ -126,10 +160,52 @@ pub(super) fn gere_les_codes(cp: &CanevasPartage) -> bool {
 }
 
 impl GlucoseApp {
-    pub(super) fn la_salle_est_administree(&mut self) {
-        if let Some(cp) = self.lancement.agents.partage.as_mut() {
-            cp.qui_entre.administree = true;
+    /// Ce que la salle dit d'elle et des accords pour les IA.
+    pub(super) fn la_salle_dit(&mut self, mot: Mot) {
+        let Some(cp) = self.lancement.agents.partage.as_mut() else {
+            return;
+        };
+        let admin = cp.code.peut_administrer();
+        let toast = match mot {
+            Mot::Etat {
+                administree,
+                ia,
+                demandes,
+            } => {
+                cp.qui_entre.administree = administree;
+                cp.qui_entre.ia_refusee = !ia;
+                (admin && demandes > 0).then_some(DEMANDE_RECUE)
+            }
+            Mot::Droit(ia) => {
+                let rendu = std::mem::replace(&mut cp.qui_entre.ia_refusee, !ia) && ia;
+                cp.qui_entre.ia_demandee &= !ia;
+                rendu.then_some("L'administrateur autorise les IA sur cet appareil.")
+            }
+            Mot::Demande => admin.then_some(DEMANDE_RECUE),
+        };
+        if let Some(t) = toast {
+            self.ui.show_toast_a_lire(t);
         }
+    }
+
+    /// **Une IA veut travailler ici : l'administrateur l'a-t-il permis à cet appareil ?** (ses
+    /// mots du 24/11 : sinon *« ils doivent demander acces »*, *« une notification depuis
+    /// Glucose »*). Sinon la demande part, une fois. C'est Glucose qui tient ce refus : la salle
+    /// ne distingue pas le geste d'une IA de celui d'une main.
+    pub(crate) fn les_ia_sont_refusees_ici(&mut self) -> bool {
+        let Some(cp) = self.lancement.agents.partage.as_mut() else {
+            return false;
+        };
+        if !cp.qui_entre.ia_refusee {
+            return false;
+        }
+        if !std::mem::replace(&mut cp.qui_entre.ia_demandee, true) {
+            cp.lien.envoyer(Ordre::Admin(appareils::dire_ia_demande()));
+            self.ui.show_toast_a_lire(
+                "Une IA veut travailler ici : ta demande est partie à l'administrateur.",
+            );
+        }
+        true
     }
 
     /// Le fil vers la salle de ce code, depuis ce numéro.
@@ -233,6 +309,15 @@ impl GlucoseApp {
         let message = match reponse {
             QUI => appareils::dire_qui(),
             NOUVEAUX => appareils::dire_ouvrir_aux_nouveaux(),
+            IA_LIBRES => appareils::dire_ia_libre(true),
+            IA_SUR_DEMANDE => appareils::dire_ia_libre(false),
+            Reponse::Choix(n) if (IA_OUI..IA_NON + MONTRES).contains(&n) => {
+                let oui = n < IA_NON;
+                match self.appareil_du_rang(n - if oui { IA_OUI } else { IA_NON }) {
+                    Some(a) => appareils::dire_ia_accord(&a.id, oui),
+                    None => return true,
+                }
+            }
             CONFIRMER => match cp.qui_entre.vise.take() {
                 Some(id) => appareils::dire_bannir(&id),
                 None => return true,

@@ -25,6 +25,8 @@ pub struct Appareil {
     pub vu: u64,
     pub banni: bool,
     pub en_ligne: bool,
+    /// Les IA : 0 rien, 1 il demande, 2 accordées.
+    pub ia: u8,
     /// Le nom qu'il s'est donné, descellé ; `None` s'il n'en a pas donné ou s'il ne se lit pas.
     pub nom: Option<String>,
 }
@@ -35,6 +37,8 @@ pub struct Liste {
     pub nouveaux: bool,
     /// Les connexions ouvertes sans appareil : un Glucose d'avant, sans nom ni bouton.
     pub anonymes: u64,
+    /// Les IA des invités sont libres, sans demande.
+    pub ia_libre: bool,
     pub appareils: Vec<Appareil>,
 }
 
@@ -64,6 +68,56 @@ pub fn dire_ouvrir_aux_nouveaux() -> String {
     ])
 }
 
+pub fn dire_ia_demande() -> String {
+    message(vec![("t", Json::texte("ia_demande"))])
+}
+
+pub fn dire_ia_accord(id: &str, oui: bool) -> String {
+    message(vec![
+        ("t", Json::texte("ia_accord")),
+        ("i", Json::texte(id)),
+        ("oui", Json::Bool(oui)),
+    ])
+}
+
+pub fn dire_ia_libre(libre: bool) -> String {
+    message(vec![
+        ("t", Json::texte("ia_libre")),
+        ("libre", Json::Bool(libre)),
+    ])
+}
+
+/// Ce que la salle dit, hors de la liste.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mot {
+    /// À chaque entrée : a-t-elle un administrateur, cet appareil peut-il brancher une IA, et
+    /// combien d'autres le demandent (dit au seul administrateur).
+    Etat {
+        administree: bool,
+        ia: bool,
+        demandes: u64,
+    },
+    /// L'accord vient de changer.
+    Droit(bool),
+    /// Un appareil demande à brancher une IA.
+    Demande,
+}
+
+/// Lit « à jour », « ia » ou « ia demandée » ; une salle d'avant ne dit rien.
+pub fn mot(m: &Json) -> Option<Mot> {
+    let oui = |c: &str| m.get(c).and_then(Json::as_bool);
+    match m.get("t").and_then(Json::as_str)? {
+        "a_jour" => Some(Mot::Etat {
+            administree: oui("admin")?,
+            ia: oui("ia")?,
+            demandes: m.get("demandes").and_then(Json::as_f64).unwrap_or(0.0) as u64,
+        }),
+        "ia" => oui("droit").map(Mot::Droit),
+        "ia_demandee" => Some(Mot::Demande),
+        _ => None,
+    }
+}
+
 /// « Voici mon nom » : la couleur puis le nom, scellés par la clé de la salle.
 pub fn dire_moi(moi: &Moi, cle: &[u8; 32], salle: &str, nonce: [u8; 12]) -> String {
     let clair = format!("{}\n{}", moi.couleur, moi.nom);
@@ -87,10 +141,12 @@ pub fn lire(m: &Json, cle: &[u8; 32], salle: &str) -> Option<Liste> {
             vu: a.get("vu").and_then(Json::as_f64).map_or(0, |v| v as u64),
             banni: oui("banni"),
             en_ligne: oui("ligne"),
+            ia: a.get("ia").and_then(Json::as_f64).map_or(0, |v| v as u8),
             nom: champ("o").and_then(nom),
         })
     };
     Some(Liste {
+        ia_libre: m.get("ia_libre").and_then(Json::as_bool) == Some(true),
         anonymes: m
             .get("anonymes")
             .and_then(Json::as_f64)

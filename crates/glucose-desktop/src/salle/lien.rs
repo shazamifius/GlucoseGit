@@ -76,8 +76,8 @@ pub enum Nouvelle {
     AJour(u64),
     /// Qui est entré dans la salle, pour son administrateur (fiche 262).
     Appareils(appareils::Liste),
-    /// La salle a un administrateur.
-    Administree,
+    /// Ce que la salle dit d'elle et de ses accords (fiche 262).
+    Salle(appareils::Mot),
     /// La salle a refusé (un code qui ne fait que lire, un message trop gros).
     Refus(String),
     /// Un morceau ou une lettre qui ne se lit pas.
@@ -514,6 +514,12 @@ impl Fil {
                 }
                 Ok(())
             }
+            Some("ia" | "ia_demandee") => {
+                if let Some(mot) = appareils::mot(&m) {
+                    self.dire(Nouvelle::Salle(mot));
+                }
+                Ok(())
+            }
             Some("refus") => {
                 let pourquoi = champ("pourquoi").unwrap_or("refusé").to_string();
                 self.dire(Nouvelle::Refus(pourquoi));
@@ -526,8 +532,8 @@ impl Fil {
     /// **Tout ce que la salle gardait est là** : ce qu'elle dit d'elle, son nom à soi, et les
     /// lettres en attente.
     fn arrive_a_jour(&mut self, m: &Json, canal: &mut dyn Canal) -> Result<(), String> {
-        if m.get("admin").and_then(Json::as_bool) == Some(true) {
-            self.dire(Nouvelle::Administree);
+        if let Some(mot) = appareils::mot(m) {
+            self.dire(Nouvelle::Salle(mot));
         }
         if self.moi.graine.is_some() {
             let nonce = hasard::octets()?;
