@@ -1,0 +1,3 @@
+[
+ {"nom":"une video muette se relance sans fin","fichier":"crates/glucose-desktop/src/renderer/magasin/videos.rs","avant":"self.videos_muettes.insert(src);","apres":"drop(src);","cmd":["cargo","test","-p","glucose-desktop","une_video_qui_ne_se_lit_pas_ici"]}
+]

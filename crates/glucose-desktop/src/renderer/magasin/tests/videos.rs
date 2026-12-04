@@ -59,17 +59,21 @@ fn video_2_une_video_qui_ne_se_lit_pas_ici_ne_se_relance_pas() {
     let src = img.src.clone().expect("src");
     magasin.reclamer_le_noeud(&img);
     assert!(magasin.etat_video(&src).is_some(), "lancée");
-    // Son fil ne trouve rien à lire et finit ; chaque image d'après la réclame encore.
+    // Son fil ne trouve rien à lire et finit ; chaque image d'après la réclame encore. L'attente
+    // est large (🐞 48 : 10 s tombaient sur la machine Windows de GitHub, ses 2 700 épreuves en
+    // parallèle) ; ce qui reste gardé est la fin, et le message dit laquelle des deux pannes c'est.
     let depart = Instant::now();
+    let mut lachees = 0_u32;
     loop {
         magasin.recolter();
+        lachees += u32::from(magasin.etat_video(&src).is_none());
         magasin.reclamer_le_noeud(&img);
         if magasin.etat_video(&src).is_none() {
             break;
         }
         assert!(
-            depart.elapsed() < Duration::from_secs(10),
-            "relancée sans fin"
+            depart.elapsed() < Duration::from_secs(60),
+            "toujours lancée après 60 s : lâchée puis relancée {lachees} fois (0 : son fil ne finit pas)"
         );
         std::thread::sleep(Duration::from_millis(5));
     }
