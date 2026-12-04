@@ -31,27 +31,7 @@ pub(crate) fn present() -> bool {
         la || !exige,
         "le lecteur du système manque alors qu'il est exigé"
     );
-    #[cfg(windows)]
-    if la {
-        chauffer();
-    }
     la
-}
-
-/// **Media Foundation chauffé avant la première épreuve** : sur la machine Windows de GitHub, son
-/// premier chargement, pendant que toute la suite tourne, dépasse parfois `PREPARATION` — toutes
-/// les premières ouvertures tombaient ensemble (04/12, 9 puis 4 épreuves). Les autres attendent
-/// ici ; ensuite chaque épreuve mesure le délai sur un système chargé.
-#[cfg(windows)]
-fn chauffer() {
-    static CHAUD: std::sync::Once = std::sync::Once::new();
-    CHAUD.call_once(|| {
-        let debut = Instant::now();
-        while LecteurVideo::ouvrir(Lieu::Octets(ROUGE.into()), false).is_none()
-            && debut.elapsed() < 6 * super::PREPARATION
-        {}
-        crate::dire_erreur!("vidéo (Windows) : chaud en {:?}", debut.elapsed());
-    });
 }
 
 fn rouge(toile: &Toile) -> bool {
