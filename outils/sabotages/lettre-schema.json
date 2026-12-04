@@ -1,0 +1,3 @@
+[
+ {"nom":"la lettre du schema d'aujourd'hui est refusee comme trop neuve","fichier":"crates/glucose-core/src/salle/lettre.rs","avant":"        if schema > DOCUMENT_VERSION {","apres":"        if schema >= DOCUMENT_VERSION {","cmd":["cargo","test","-p","glucose-core","--lib","tests_lettre"]}
+]

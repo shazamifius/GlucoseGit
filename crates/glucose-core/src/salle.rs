@@ -19,3 +19,5 @@ mod tests;
 mod tests_attente;
 #[cfg(test)]
 mod tests_code;
+#[cfg(test)]
+mod tests_lettre;
