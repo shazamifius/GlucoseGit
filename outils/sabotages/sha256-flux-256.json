@@ -1,0 +1,4 @@
+[
+ {"nom":"le flux oublie le bloc en attente quand un morceau le complete","fichier":"crates/glucose-core/src/hash.rs","avant":"            compress(&mut self.state, &self.attente);\n            self.dedans = 0;","apres":"            self.dedans = 0;","cmd":["cargo","test","-p","glucose-core","--lib","test_streaming_matches"]},
+ {"nom":"le flux compte mal la longueur du remplissage","fichier":"crates/glucose-core/src/hash.rs","avant":"&(self.total * 8).to_be_bytes()","apres":"&(self.total * 4).to_be_bytes()","cmd":["cargo","test","-p","glucose-core","--lib","test_streaming_matches"]}
+]

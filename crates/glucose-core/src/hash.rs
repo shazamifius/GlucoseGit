@@ -104,6 +104,76 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
     out
 }
 
+/// **SHA-256 en flux** : la même empreinte que [`sha256`], donnée par morceaux — pour un fichier
+/// qu'on lit par tranches (une vidéo de plusieurs Go) sans jamais le tenir entier en mémoire.
+/// Zéro allocation : un bloc de 64 octets en attente, c'est tout.
+#[derive(Clone)]
+pub struct Sha256Flux {
+    state: [u32; 8],
+    attente: [u8; 64],
+    dedans: usize,
+    total: u64,
+}
+
+impl Default for Sha256Flux {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Sha256Flux {
+    pub fn new() -> Self {
+        Self {
+            state: H0,
+            attente: [0; 64],
+            dedans: 0,
+            total: 0,
+        }
+    }
+
+    /// Ajoute des octets au message.
+    pub fn donner(&mut self, mut octets: &[u8]) {
+        self.total += octets.len() as u64;
+        if self.dedans > 0 {
+            let place = 64 - self.dedans;
+            let n = place.min(octets.len());
+            self.attente[self.dedans..self.dedans + n].copy_from_slice(&octets[..n]);
+            self.dedans += n;
+            octets = &octets[n..];
+            if self.dedans < 64 {
+                return;
+            }
+            compress(&mut self.state, &self.attente);
+            self.dedans = 0;
+        }
+        let (blocs, reste) = octets.as_chunks::<64>();
+        for bloc in blocs {
+            compress(&mut self.state, bloc);
+        }
+        self.attente[..reste.len()].copy_from_slice(reste);
+        self.dedans = reste.len();
+    }
+
+    /// L'empreinte de tout ce qui a été donné.
+    pub fn finir(mut self) -> [u8; 32] {
+        let mut dernier = [0u8; 128];
+        dernier[..self.dedans].copy_from_slice(&self.attente[..self.dedans]);
+        dernier[self.dedans] = 0x80;
+        let long = if self.dedans < 56 { 64 } else { 128 };
+        dernier[long - 8..long].copy_from_slice(&(self.total * 8).to_be_bytes());
+        let (blocs, _) = dernier[..long].as_chunks::<64>();
+        for bloc in blocs {
+            compress(&mut self.state, bloc);
+        }
+        let mut out = [0u8; 32];
+        let (morceaux, _) = out.as_chunks_mut::<4>();
+        for (m, mot) in morceaux.iter_mut().zip(self.state) {
+            *m = mot.to_be_bytes();
+        }
+        out
+    }
+}
+
 /// **SHA-1** (FIPS 180-4 § 6.1) — **pour la seule poignée de main d'un WebSocket** (RFC 6455
 /// § 4.2.2), qui l'exige pour prouver que le serveur a lu la demande. Cassé pour tout ce qui doit
 /// résister à un faussaire (SHAttered, 2017) : rien d'autre ne s'en sert.
@@ -291,5 +361,23 @@ mod tests {
         assert_eq!(hex_of(&[0u8; 32]), "0".repeat(64));
         assert_eq!(hex_of(&[0x0f; 32]), "0f".repeat(32));
         assert_eq!(hex_of(&[0xab; 32]), "ab".repeat(32));
+    }
+
+    /// Le flux rend l'empreinte d'un coup, quelle que soit la façon dont le message est découpé :
+    /// chaque longueur autour des frontières de bloc, découpée par tailles toutes différentes.
+    #[test]
+    fn test_streaming_matches_one_shot_for_every_split() {
+        let message: Vec<u8> = (0..400u32).map(|i| (i * 7 + 3) as u8).collect();
+        for longueur in 0..=message.len() {
+            let attendu = sha256(&message[..longueur]);
+            for pas in [1usize, 3, 63, 64, 65, 100] {
+                let mut flux = Sha256Flux::new();
+                for morceau in message[..longueur].chunks(pas) {
+                    flux.donner(morceau);
+                }
+                assert_eq!(flux.finir(), attendu, "longueur {longueur}, pas {pas}");
+            }
+        }
+        assert_eq!(Sha256Flux::new().finir(), sha256(b""));
     }
 }
