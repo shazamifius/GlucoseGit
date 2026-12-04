@@ -1,0 +1,5 @@
+[
+ {"nom": "Sans porte, le lancement ne revient pas dans la salle", "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "        self.reprendre_le_canevas_partage();\n    }\n", "apres": "        if tenue {\n            self.reprendre_le_canevas_partage();\n        }\n    }\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "revenir_251"]}
+]

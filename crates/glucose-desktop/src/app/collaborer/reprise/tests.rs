@@ -105,6 +105,22 @@ fn relancer(d: &Path) -> GlucoseApp {
     relance
 }
 
+/// **Sans porte des agents — le téléphone —, le lancement revient aussi dans la salle**
+/// (fiche 251) : le retour ne se faisait que chez qui tenait la porte.
+#[test]
+fn revenir_251_sans_porte_le_lancement_revient_dans_la_salle() {
+    let d = dossier("canevas-sans-porte");
+    let (mut app, _, _) = document_partage(&d);
+    image_suivante(&mut app);
+    assert!(fermer(&mut app), "une fermeture propre");
+    drop(app);
+
+    let mut relance = lancer(&d);
+    relance.retrouver_le_travail(None);
+    relance.apres_la_porte(false);
+    assert_eq!(entree(&relance), Some(Entree::Revient));
+}
+
 /// Où en est l'entrée du partage, s'il y en a un.
 fn entree(app: &GlucoseApp) -> Option<Entree> {
     app.lancement.agents.partage.as_ref().map(|cp| cp.entree)

@@ -54,15 +54,19 @@ impl GlucoseApp {
             choix("Les programmes de cette machine…", LES_PROGRAMMES),
             choix("Fermer", Reponse::Annuler),
         ]);
+        // Le téléphone n'a pas de porte aux programmes : ni sa phrase ni son bouton (🐞 45).
+        let porte = !cfg!(target_os = "android");
+        liste.retain(|(_, r)| porte || *r != LES_PROGRAMMES);
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.etat_affiche.clone_from(&partage);
         }
-        let mut texte = format!(
-            "{partage}\n\nIA : {}.\n\nProgrammes de cette machine (Claude Code, par glucose \
-             --mcp) : {}",
-            self.etat_des_ia(),
-            self.les_programmes()
-        );
+        let mut texte = format!("{partage}\n\nIA : {}.", self.etat_des_ia());
+        if porte {
+            texte.push_str(&format!(
+                "\n\nProgrammes de cette machine (Claude Code, par glucose --mcp) : {}",
+                self.les_programmes()
+            ));
+        }
         if let Some(n) = note {
             texte = format!("{n}\n\n{texte}");
         }

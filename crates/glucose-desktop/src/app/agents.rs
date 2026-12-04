@@ -197,13 +197,20 @@ impl GlucoseApp {
             toujours: crate::agents::toujours::Toujours::depuis(crate::agents::toujours::chemin()),
             ..Agents::default()
         };
+        self.apres_la_porte(tenue);
+    }
+
+    /// **Ce qui se rouvre au lancement**, la porte locale tenue ou non.
+    pub(crate) fn apres_la_porte(&mut self, tenue: bool) {
         // La porte publique ne se rouvre que chez le Glucose qui tient la porte locale : un
         // second, ouvert en même temps, prendrait l'adresse au premier (fiche 116).
         if tenue {
             self.rouvrir_la_porte_publique();
-            // Le document rouvert était partagé : il rejoint sa salle (PARTAGE-SURVIT, fiche 131).
-            self.reprendre_le_canevas_partage();
         }
+        // Le document rouvert était partagé : il rejoint sa salle (PARTAGE-SURVIT, fiche 131),
+        // **sans porte aussi** : le téléphone n'en a pas, et n'y revenait donc jamais (fiche 251).
+        // Une seconde fenêtre n'écrit pas le document : elle n'y revient pas.
+        self.reprendre_le_canevas_partage();
     }
 
     /// **Ce que les agents demandent**, dans l'ordre où ils l'ont demandé, sans qu'aucun attende
