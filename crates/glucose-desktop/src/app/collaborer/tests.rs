@@ -113,3 +113,58 @@ fn revenir_dans_une_salle_vide_la_remplit() {
         assert_eq!(app.store.partage.is_some(), entre);
     }
 }
+
+/// **🐞 43 : la fenêtre Collaborer ouverte se récrit quand l'état du partage change** — « Il se
+/// relie… » ne reste pas affiché une fois le lien fait ; une autre fenêtre n'est pas touchée.
+#[test]
+fn la_fenetre_collaborer_ouverte_suit_l_etat_du_partage() {
+    let mut app = crate::app::GlucoseApp::new();
+    app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+    assert!(app.revenir_par_le_code(Code::neuf([7; 32]), 0));
+    app.montrer_collaborer();
+    let avant = app
+        .ui
+        .question
+        .as_ref()
+        .map(|(q, _)| q.texte.clone())
+        .unwrap_or_default();
+    // L'état change (qui est là) sans que la fenêtre soit rouverte.
+    app.lancement
+        .agents
+        .partage
+        .as_mut()
+        .expect("partage")
+        .pairs
+        .insert(
+            "x".into(),
+            Pair {
+                nom: "Zoé".into(),
+                couleur: 0,
+                curseur: None,
+                regard: None,
+                vu: Instant::now(),
+            },
+        );
+    app.rafraichir_la_fenetre_collaborer();
+    let apres = app
+        .ui
+        .question
+        .as_ref()
+        .map(|(q, _)| q.texte.clone())
+        .unwrap_or_default();
+    assert_ne!(avant, apres);
+    assert!(apres.contains("Zoé"), "{apres}");
+    // Une autre page (IA) reste comme elle est.
+    app.montrer_les_ia_de_collaborer();
+    let ia = app
+        .ui
+        .question
+        .as_ref()
+        .map(|(q, _)| q.texte.clone())
+        .unwrap_or_default();
+    app.rafraichir_la_fenetre_collaborer();
+    assert_eq!(
+        app.ui.question.as_ref().map(|(q, _)| q.texte.clone()),
+        Some(ia)
+    );
+}

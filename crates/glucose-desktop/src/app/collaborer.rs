@@ -93,6 +93,8 @@ pub struct CanevasPartage {
     pub borne: reprise::Borne,
     /// Ce que la salle a donné, pendant qu'on y revient.
     retour: Option<Box<revenir::Retour>>,
+    /// Ce que la fenêtre Collaborer dit de l'état du partage (🐞 43) : elle se récrit quand il change.
+    etat_affiche: String,
 }
 
 impl CanevasPartage {
@@ -119,6 +121,7 @@ impl CanevasPartage {
             photos,
             borne: reprise::Borne::default(),
             retour: None,
+            etat_affiche: String::new(),
         }
     }
 
@@ -325,6 +328,7 @@ impl GlucoseApp {
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
             return;
         }
+        self.rafraichir_la_fenetre_collaborer();
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
             return;
         };

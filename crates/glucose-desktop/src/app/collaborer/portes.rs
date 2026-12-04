@@ -54,6 +54,9 @@ impl GlucoseApp {
             choix("Les programmes de cette machine…", LES_PROGRAMMES),
             choix("Fermer", Reponse::Annuler),
         ]);
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.etat_affiche.clone_from(&partage);
+        }
         let mut texte = format!(
             "{partage}\n\nIA : {}.\n\nProgrammes de cette machine (Claude Code, par glucose \
              --mcp) : {}",
@@ -72,9 +75,36 @@ impl GlucoseApp {
         self.demander(question, Suite::Collaborer);
     }
 
+    /// **La fenêtre ouverte dit toujours l'état d'à présent** (🐞 43) : « Il se relie… » devient
+    /// « Relié. » sans qu'on la ferme et la rouvre. Seule la page principale du partage se récrit ;
+    /// ce qu'on y a lu en tête (un code copié) reste.
+    pub(super) fn rafraichir_la_fenetre_collaborer(&mut self) {
+        let Some((q, Suite::Collaborer)) = &self.ui.question else {
+            return;
+        };
+        let Some(cp) = self.lancement.agents.partage.as_ref() else {
+            return;
+        };
+        if !q.choix.iter().any(|(_, r)| *r == QUITTER) {
+            return;
+        }
+        let nouveau = self.etat_du_partage(cp);
+        if nouveau == cp.etat_affiche || !q.texte.contains(&cp.etat_affiche) {
+            return;
+        }
+        let texte = q.texte.replacen(&cp.etat_affiche, &nouveau, 1);
+        if let Some((q, _)) = self.ui.question.as_mut() {
+            q.texte = texte;
+        }
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.etat_affiche = nouveau;
+        }
+        self.mark_dirty();
+    }
+
     /// **Collaborer › IA** : la porte MCP du nuage et l'API publique, chacune ouvrant sa fenêtre
     /// — et sa mise en garde —, et qui a la porte, à qui la retirer.
-    fn montrer_les_ia_de_collaborer(&mut self) {
+    pub(super) fn montrer_les_ia_de_collaborer(&mut self) {
         let texte = format!(
             "{}.\n\nLa porte aux IA publiques : Claude.ai, ou une autre IA qui parle MCP, y entre \
              après ton accord ; elle ne voit que le document ouvert. {}\n\nL'API publique : des \
