@@ -52,9 +52,10 @@ class Decider(unittest.TestCase):
             self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", False, True, False, 200, suite=suite),
                              ("continuer", "réserve"))
 
-    def test_encore_a_l_arret_apres_la_reserve_une_conversation_neuve(self):
+    def test_encore_a_l_arret_apres_la_reserve_le_repos_jamais_la_fermeture(self):
+        """Sa réponse du 04/12 : quinze sessions de trois minutes, fermées pour « vide »."""
         self.assertEqual(r.decider({"arrets": [100, 150, 190], "reserve": 90}, "x", False, True, False, 200),
-                         ("passation", "vide"))
+                         ("laisser", r.REPOS))
 
     def test_la_pause_arrete_toujours_meme_apres_trois_arrets(self):
         self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", True, True, False, 200), ("laisser", "pause"))
@@ -359,7 +360,7 @@ class Veilleur(unittest.TestCase):
         self.assertEqual(session.get("laissee"), "relayer")
         dire.assert_not_called()
 
-    def test_a_l_arret_la_reserve_puis_une_conversation_neuve(self):
+    def test_a_l_arret_la_reserve_puis_le_repos(self):
         """Le 02/12 à 22 h 51, « j'attends sa réponse » trois fois : la session dormait. Plus jamais."""
         arrets = [self.maintenant - 50, self.maintenant - 30, self.maintenant - 10]
         r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "arrets": arrets})
@@ -367,8 +368,9 @@ class Veilleur(unittest.TestCase):
         self.assertIn(json.dumps(r.RESERVE, ensure_ascii=False), dire.call_args.args[0])
         self.assertNotIn("laissee", session)
         dire, session = self.crochet()
-        self.assertIn(json.dumps(r.raison_passation("vide"), ensure_ascii=False), dire.call_args.args[0])
-        self.assertEqual(session.get("passation_pourquoi"), "vide")
+        dire.assert_not_called()
+        self.assertEqual(session.get("laissee"), r.REPOS)
+        self.assertNotIn("passation_demandee", session)
 
 
     def test_la_reserve_renvoie_au_plan_sans_nommer_de_chantier(self):

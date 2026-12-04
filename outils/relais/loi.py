@@ -37,6 +37,7 @@ SEUIL_CONTEXTE = 90.0
 # restée ouverte dix-huit heures : seule l'arrêtée se fermait (fiche 186). Une neuve repart de la passation.
 ENDORMIE = 50 * 60
 FERMEE_ENDORMIE = "endormie depuis plus de 50 minutes"
+REPOS = "au repos"
 FERMEE_FIGEE = "figée depuis plus de 50 minutes"
 FERMEE_REFUSEE = "refusée par Anthropic"
 FERMEES_SANS_PASSATION = (FERMEE_ENDORMIE, FERMEE_FIGEE, FERMEE_REFUSEE)
@@ -306,12 +307,14 @@ def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrit
         return "laisser", "pause"
     if not a_signee or not (consigne_texte or "").strip():
         return "laisser", "consigne non signée"
-    # **Jamais « à vide »** (sa parole du 03/12 : « plus jamais une IA ne dit arrêtée à vide ») :
-    # seize fois du 24/11 au 02/12, une session a dit « j'attends sa réponse » et dormi, devant ses 🐞,
-    # la liste fermée et sa carte à refaire. Trois arrêts en deux minutes : la réserve, une fois par
-    # conversation ; elle s'arrête encore, sa conversation est enlisée — passation, une neuve reprend.
+    # **Jamais « à vide »** (sa parole du 03/12) : trois arrêts en deux minutes, la réserve la renvoie
+    # au plan, une fois par conversation. **Puis elle se repose** (sa réponse du 04/12,
+    # `relais-q-boucle-sessions`) : la fermer pour une conversation neuve (« vide ») a relancé quinze
+    # sessions de trois minutes les 03 et 04/12, chacune relisant tout — même celle qui attendait une
+    # compilation lancée en fond. Au repos, elle ne coûte rien : la fin de sa tâche, une note de lui
+    # ou le veilleur (ENDORMIE) la réveillent.
     if len(recents) >= 3:
-        return ("passation", "vide") if session.get("reserve") else ("continuer", "réserve")
+        return ("laisser", REPOS) if session.get("reserve") else ("continuer", "réserve")
     return ("laisser", "relancer") if suite else ("continuer", "")
 
 
@@ -358,7 +361,8 @@ RESERVE = (
     "[Relais] Trois arrêts en deux minutes : tu crois n'avoir rien à faire. C'est faux, et attendre sa "
     "réponse n'est jamais une raison de t'arrêter (sa parole du 03/12 : plus jamais « arrêtée à vide »). "
     "Écris ta question dans son Glucose si ce n'est fait, puis relis son plan (relais-plan) et prends la "
-    "première tâche qui ne l'attend pas ; ce que le plan dit gelé le reste. Il y a toujours :\n"
+    "première tâche qui ne l'attend pas ; ce que le plan dit gelé le reste. Si tu attends une tâche "
+    "lancée en fond (une compilation, un essai), termine ton tour : sa fin te réveillera. Il y a toujours :\n"
     "1. ses 🐞 « Tes problèmes » (membrane-299), par numéro — dans une bulle qui l'attend, la part qui ne "
     "l'attend pas : la cause à trouver, l'épreuve à écrire, l'essai au pilote ;\n"
     "2. sa carte : la restructurer pour qu'elle se lise vite, retirer les nœuds marqués FINI, ranger, "
@@ -390,9 +394,6 @@ POURQUOI = {
     "repos": "Ce compte arrive à sa limite et aucun autre ne peut reprendre : écris ta passation et "
              "arrête-toi, le relais reprendra seul à sa remise. Jamais au mur : coupée en route, une "
              "session perd son travail (le 24/11 à 19 h 37, il a dû l'arrêter lui-même).",
-    "vide": "Tu t'es encore arrêtée sans travail, malgré la réserve : ta conversation est enlisée, une "
-            "neuve reprendra avec ta passation. Sa prochaine étape est une tâche de la réserve qui ne "
-            "l'attend pas — jamais « attendre sa réponse ».",
     "reserve": "Ce compte a passé son seuil et aucun autre ne peut reprendre : ce qui en reste est gardé "
                "pour lui répondre quand il écrit (RESERVE-1, fiche 163 ; fiche 186) — une session se "
                "lancera pour ses notes.",

@@ -42,7 +42,7 @@ from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,
                  refus_en_mots,
                  ses_fleches, ses_paroles, signee)
 from loi import (FERMEE_ENDORMIE, FERMEE_FIGEE, MODE_EMPLOI, POURQUOI, RAISON_PASSATION,  # noqa: E402,F401  (épreuves)
-                 SEUIL_JETONS, URGENT, lire_ids)
+                 REPOS, SEUIL_JETONS, URGENT, lire_ids)
 from machine import (DEPOT, MAISON, claude_binaire, dernier_signe, ecrire_json, jeton_github,  # noqa: E402
                      lire_json, travail)
 import serveur  # noqa: E402
