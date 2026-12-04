@@ -125,7 +125,16 @@ impl Writer {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
 
+    /// **Tout ce que Glucose écrit, il le relit** : en mémoire, la somme de deux gestes permis peut
+    /// sortir de la borne que [`Reader::f64`] exige ; elle y est ramenée ici (`NaN` : zéro), sans
+    /// quoi le document entier ne se rouvrirait plus.
     pub fn f64(&mut self, v: f64) {
+        let borne = crate::geometry::BORNE_DU_MONDE;
+        let v = if v.is_nan() {
+            0.0
+        } else {
+            v.clamp(-borne, borne)
+        };
         self.buf.extend_from_slice(&v.to_bits().to_le_bytes());
     }
 
@@ -410,10 +419,8 @@ mod tests {
             -f64::MAX,
             crate::geometry::BORNE_DU_MONDE * 2.0,
         ] {
-            let mut w = Writer::new();
-            w.f64(hors);
             assert!(
-                Reader::new(&w.into_bytes()).f64().is_err(),
+                Reader::new(&hors.to_bits().to_le_bytes()).f64().is_err(),
                 "{hors} accepté"
             );
         }
