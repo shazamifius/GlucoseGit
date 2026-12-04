@@ -35,7 +35,7 @@ impl GlucoseApp {
                     "Le partage : un code pour regarder, un pour y travailler, un pour \
                      administrer. Le tien {tien}.\n\n"
                 ));
-                if cp.code.peut_ecrire() {
+                if cp.code.peut_ecrire() && appareils::gere_les_codes(cp) {
                     liste.push(("Changer les codes…".into(), changer::CHANGER));
                 }
                 if cp.code.peut_administrer() {

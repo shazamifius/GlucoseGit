@@ -146,3 +146,28 @@ fn le_secret_d_appareil_se_garde_et_change_d_une_salle_a_l_autre() {
     assert_eq!(a.secret_d_appareil(&g), a.secret_d_appareil(&g));
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn dans_une_salle_administree_un_travailleur_ne_gere_plus_les_codes() {
+    let mut app = GlucoseApp::new();
+    let boutons = |app: &mut GlucoseApp| {
+        app.montrer_collaborer();
+        let (q, _) = app.ui.question.as_ref().expect("ouverte");
+        let gere = |l: &str| q.choix.iter().any(|c| c.0.starts_with(l));
+        (
+            gere("Changer les codes"),
+            gere("Copier le code pour regarder"),
+        )
+    };
+    let _fil = dedans(&mut app, Code::neuf([5; 32]));
+    assert_eq!(
+        boutons(&mut app),
+        (true, true),
+        "sans administrateur, comme avant"
+    );
+    app.la_salle_est_administree();
+    assert_eq!(boutons(&mut app), (false, false));
+    let _fil = dedans(&mut app, Code::neuf_administre([5; 32]));
+    app.la_salle_est_administree();
+    assert_eq!(boutons(&mut app), (true, true), "l'administrateur gère");
+}

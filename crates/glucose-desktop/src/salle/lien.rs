@@ -76,6 +76,8 @@ pub enum Nouvelle {
     AJour(u64),
     /// Qui est entré dans la salle, pour son administrateur (fiche 262).
     Appareils(appareils::Liste),
+    /// La salle a un administrateur.
+    Administree,
     /// La salle a refusé (un code qui ne fait que lire, un message trop gros).
     Refus(String),
     /// Un morceau ou une lettre qui ne se lit pas.
@@ -477,20 +479,7 @@ impl Fil {
             }
             Some("a_jour") => {
                 *a_jour = true;
-                if self.moi.graine.is_some() {
-                    let nonce = hasard::octets()?;
-                    canal.envoyer(&appareils::dire_moi(
-                        &self.moi,
-                        &self.cle,
-                        &self.salle,
-                        nonce,
-                    ))?;
-                }
-                for (l, o) in self.envoyes.iter().flat_map(|(_, parts)| parts) {
-                    canal.envoyer(&geste(l, o))?;
-                }
-                self.dire(Nouvelle::AJour(self.dernier));
-                Ok(())
+                self.arrive_a_jour(&m, canal)
             }
             Some("curseur") => {
                 let clair =
@@ -532,6 +521,28 @@ impl Fil {
             }
             _ => Ok(()),
         }
+    }
+
+    /// **Tout ce que la salle gardait est là** : ce qu'elle dit d'elle, son nom à soi, et les
+    /// lettres en attente.
+    fn arrive_a_jour(&mut self, m: &Json, canal: &mut dyn Canal) -> Result<(), String> {
+        if m.get("admin").and_then(Json::as_bool) == Some(true) {
+            self.dire(Nouvelle::Administree);
+        }
+        if self.moi.graine.is_some() {
+            let nonce = hasard::octets()?;
+            canal.envoyer(&appareils::dire_moi(
+                &self.moi,
+                &self.cle,
+                &self.salle,
+                nonce,
+            ))?;
+        }
+        for (l, o) in self.envoyes.iter().flat_map(|(_, parts)| parts) {
+            canal.envoyer(&geste(l, o))?;
+        }
+        self.dire(Nouvelle::AJour(self.dernier));
+        Ok(())
     }
 
     /// **Un morceau numéroté** : dans l'ordre, sans trou ; une lettre entière part à la boucle, lue.

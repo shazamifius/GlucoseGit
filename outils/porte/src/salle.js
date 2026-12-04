@@ -109,7 +109,8 @@ export class Salle extends DurableObject {
         .exec("SELECT n, l, o FROM gestes WHERE n > ? ORDER BY n LIMIT ?", m.n, RATTRAPAGE_MAX)
         .toArray();
       for (const g of lignes) dire({ t: "geste", n: g.n, l: g.l, o: g.o });
-      return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX });
+      const admin = this.sql.exec("SELECT 1 FROM reglages WHERE cle = 'admin'").toArray().length > 0;
+      return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX, admin });
     }
     const ecrivain = ws.deserializeAttachment()?.ecrivain;
     if (m.t === "fermer" || m.t === "expire") {

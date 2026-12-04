@@ -392,6 +392,7 @@ impl GlucoseApp {
             }
             Nouvelle::AJour(n) => self.salle_a_jour(n),
             Nouvelle::Appareils(liste) => self.recevoir_les_appareils(liste),
+            Nouvelle::Administree => self.la_salle_est_administree(),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => {
                 crate::dire_erreur!("[Glucose] la salle refuse : {pourquoi}")

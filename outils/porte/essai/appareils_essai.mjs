@@ -34,6 +34,9 @@ const chef = await ouvrir(id, moi), b = await ouvrir(id, bob), l = await ouvrir(
 const anonyme = await ouvrir(id);
 b.send(JSON.stringify({ t: "moi", o: "Qm9i" }));
 await attendre();
+dire("une salle administrée le dit à chacun", (await envoyer(b, { t: "depuis", n: 0 })).admin === true);
+const libre = await ouvrir(nouvelle(), { ecrire: secret() });
+dire("une salle sans administrateur aussi", (await envoyer(libre, { t: "depuis", n: 0 })).admin === false);
 let q = await envoyer(chef, { t: "qui" });
 const ligneDe = (g) => q.a.find((x) => x.grade === g);
 dire("l'administrateur voit trois appareils, chacun à son grade", q.a.length === 3 && !!ligneDe("admin") && !!ligneDe("ecrit") && !!ligneDe("lit"));

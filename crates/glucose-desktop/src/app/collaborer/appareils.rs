@@ -4,6 +4,7 @@
 //! restent les mêmes pour tous : c'est à un **appareil** qu'on ferme la porte.
 
 use super::identite::Identite;
+use super::CanevasPartage;
 use crate::app::GlucoseApp;
 use crate::salle::lien::appareils::{self, Appareil, Liste};
 use crate::salle::lien::{self, Lien, Moi, Ordre};
@@ -27,6 +28,8 @@ const MONTRES: usize = 12;
 /// Ce que l'administrateur a reçu de la salle, et à qui il s'apprête à fermer la porte.
 #[derive(Default)]
 pub struct QuiEntre {
+    /// La salle a un administrateur : les codes sont son affaire.
+    pub(super) administree: bool,
     liste: Option<Liste>,
     vise: Option<String>,
 }
@@ -115,7 +118,20 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
     (texte, choix)
 }
 
+/// **Qui gère les codes** (ses mots du 24/11 : *« le bouton collaborer il faut que ce soit que TOUT
+/// les administateur »*) : l'administrateur ; dans une salle qui n'en a pas, chacun, comme avant —
+/// sans quoi personne n'y changerait plus rien.
+pub(super) fn gere_les_codes(cp: &CanevasPartage) -> bool {
+    cp.code.peut_administrer() || !cp.qui_entre.administree
+}
+
 impl GlucoseApp {
+    pub(super) fn la_salle_est_administree(&mut self) {
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.qui_entre.administree = true;
+        }
+    }
+
     /// Le fil vers la salle de ce code, depuis ce numéro.
     pub(super) fn relier(&self, code: Code, depuis: u64) -> Option<Lien> {
         let boite = self.lancement.agents.boite.clone()?;

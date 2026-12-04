@@ -68,8 +68,8 @@
   {
     "nom": "PORTES-1 — un code qui regarde se dit capable d'écrire",
     "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
-    "avant": "                if cp.code.peut_ecrire() {\n                    liste.push(choix(\"Copier le code pour y travailler\"",
-    "apres": "                if true {\n                    liste.push(choix(\"Copier le code pour y travailler\"",
+    "avant": "                    if cp.code.peut_ecrire() {\n                        liste.push(choix(\"Copier le code pour y travailler\"",
+    "apres": "                    if true {\n                        liste.push(choix(\"Copier le code pour y travailler\"",
     "cmd": [
       "bash",
       "outils/borne.sh",

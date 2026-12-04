@@ -8,8 +8,8 @@
 //! par [`GlucoseApp::repondre_a_collaborer`], « Retour » remonte.
 
 use super::{
-    acces, changer, limiter, photos, CanevasPartage, COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE,
-    NOMMER, PORTE, QUITTER,
+    acces, appareils, changer, limiter, photos, CanevasPartage, COPIER_ADMIN, COPIER_ECRIRE,
+    COPIER_LIRE, NOMMER, PORTE, QUITTER,
 };
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
@@ -43,12 +43,14 @@ impl GlucoseApp {
                 if cp.code.peut_administrer() {
                     liste.push(choix("Copier le code pour administrer", COPIER_ADMIN));
                 }
-                if cp.code.peut_ecrire() {
-                    liste.push(choix("Copier le code pour y travailler", COPIER_ECRIRE));
-                }
-                liste.push(choix("Copier le code pour regarder", COPIER_LIRE));
-                if cp.code.peut_ecrire() {
-                    liste.push(choix("Changer les codes…", changer::CHANGER));
+                if appareils::gere_les_codes(cp) {
+                    if cp.code.peut_ecrire() {
+                        liste.push(choix("Copier le code pour y travailler", COPIER_ECRIRE));
+                    }
+                    liste.push(choix("Copier le code pour regarder", COPIER_LIRE));
+                    if cp.code.peut_ecrire() {
+                        liste.push(choix("Changer les codes…", changer::CHANGER));
+                    }
                 }
                 if cp.code.peut_administrer() {
                     liste.push(choix("Limiter le lien…", limiter::LIMITER));
