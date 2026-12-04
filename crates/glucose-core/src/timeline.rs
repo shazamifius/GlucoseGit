@@ -218,6 +218,13 @@ pub fn format_anchor(a: &TemporalAnchor) -> String {
     }
 }
 
+/// **Tant d'années avant nous**, si c'est un nombre d'années : « 1e400 Ma » ou « nan ka » donnaient
+/// une date au hasard (la conversion sature, et fait de `NaN` l'an zéro).
+fn annees_avant(annees: f64) -> Option<i64> {
+    let a = annees.round();
+    (a.abs() < i64::MAX as f64).then_some(-a as i64)
+}
+
 fn parse_single_year(input: &str) -> Option<i64> {
     let s = input.trim().to_lowercase();
     let s = s.split_whitespace().collect::<Vec<&str>>().join(" ");
@@ -225,14 +232,14 @@ fn parse_single_year(input: &str) -> Option<i64> {
     if s.ends_with("ma") {
         let num_part = s[..s.len() - 2].trim().replace(',', ".");
         if let Ok(val) = num_part.parse::<f64>() {
-            return Some(-(val * 1_000_000.0).round() as i64);
+            return annees_avant(val * 1_000_000.0);
         }
     }
 
     if s.ends_with("ka") {
         let num_part = s[..s.len() - 2].trim().replace(',', ".");
         if let Ok(val) = num_part.parse::<f64>() {
-            return Some(-(val * 1_000.0).round() as i64);
+            return annees_avant(val * 1_000.0);
         }
     }
 

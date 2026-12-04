@@ -554,3 +554,10 @@ fn estompe_2_une_relation_sans_date_suit_ce_qu_elle_relie() {
         "sans frise"
     );
 }
+
+#[test]
+fn test_un_nombre_qui_ne_compte_pas_des_annees_n_est_pas_une_date() {
+    for faux in ["1e400 ma", "nan ka", "inf Ma", "-inf ka", "1e30 Ma"] {
+        assert_eq!(parse_anchor(faux, DEFAULT_ERAS), None, "{faux}");
+    }
+}
