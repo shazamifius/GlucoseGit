@@ -111,6 +111,9 @@ fn test_creating_a_domain_writes_it_into_the_document() {
             .map(|r| r.domain_id.as_str()),
         Some(created.id.as_str())
     );
+    // Le nom d'attente est choisi : la première frappe le remplace au lieu de s'y ajouter.
+    let saisie = app.dock_manager.domains.rename.as_ref().unwrap();
+    assert!(saisie.entry.est_choisi());
     // Le suivant prend le premier nom libre : jamais deux « Domaine 1 ».
     app.commit_domain_rename();
     app.apply_domain_intent(DomainIntent::Create);

@@ -18,6 +18,8 @@
 pub struct TextEntry {
     buffer: String,
     cursor: usize,
+    /// Tout le texte est choisi : la première frappe le remplace (un nom qu'on propose, fait pour partir).
+    choisi: bool,
 }
 
 impl TextEntry {
@@ -26,6 +28,21 @@ impl TextEntry {
     /// dépend de qui a ouvert la saisie.
     pub fn editer(&mut self, key: &winit::keyboard::Key) -> bool {
         use winit::keyboard::{Key, NamedKey};
+        if std::mem::take(&mut self.choisi) {
+            match key {
+                // Effacer ou écrire remplace le texte choisi ; se déplacer ne fait que le lâcher.
+                Key::Named(NamedKey::Backspace | NamedKey::Delete) => {
+                    self.buffer.clear();
+                    self.cursor = 0;
+                    return true;
+                }
+                Key::Character(_) | Key::Named(NamedKey::Space) => {
+                    self.buffer.clear();
+                    self.cursor = 0;
+                }
+                _ => {}
+            }
+        }
         match key {
             Key::Named(NamedKey::Backspace) => {
                 self.backspace();
@@ -54,7 +71,24 @@ impl TextEntry {
     pub fn new(initial: impl Into<String>) -> Self {
         let buffer = initial.into();
         let cursor = buffer.len();
-        Self { buffer, cursor }
+        Self {
+            buffer,
+            cursor,
+            choisi: false,
+        }
+    }
+
+    /// Une saisie amorcée par `initial`, **entièrement choisie** : la première frappe la remplace.
+    pub fn new_choisi(initial: impl Into<String>) -> Self {
+        Self {
+            choisi: true,
+            ..Self::new(initial)
+        }
+    }
+
+    /// Le texte est-il choisi en entier ? (Le peintre le surligne.)
+    pub fn est_choisi(&self) -> bool {
+        self.choisi
     }
 
     pub fn text(&self) -> &str {
@@ -161,6 +195,30 @@ impl TextEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **Un nom proposé est fait pour partir** : choisi en entier, la première frappe le remplace ;
+    /// une flèche le lâche et on le retouche ; effacer le vide d'un coup.
+    #[test]
+    fn un_texte_choisi_est_remplace_par_la_premiere_frappe() {
+        use winit::keyboard::{Key, NamedKey, SmolStr};
+        let lettre = |t: &str| Key::Character(SmolStr::new(t));
+        let mut e = TextEntry::new_choisi("Domaine 1");
+        assert!(e.est_choisi());
+        e.editer(&lettre("e"));
+        e.editer(&lettre("a"));
+        assert_eq!(e.text(), "ea");
+        assert!(!e.est_choisi());
+
+        let mut e = TextEntry::new_choisi("Domaine 1");
+        e.editer(&Key::Named(NamedKey::ArrowLeft));
+        assert!(!e.est_choisi());
+        e.editer(&lettre("x"));
+        assert_eq!(e.text(), "Domaine x1");
+
+        let mut e = TextEntry::new_choisi("Domaine 1");
+        e.editer(&Key::Named(NamedKey::Backspace));
+        assert_eq!(e.text(), "");
+    }
 
     /// **La barre d'espace écrit une espace** : winit la nomme (`NamedKey::Space`) au lieu de
     /// l'envoyer en caractère (fiche 204).

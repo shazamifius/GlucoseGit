@@ -90,6 +90,11 @@ impl GlucoseApp {
             Ok(id) => {
                 self.dock_manager.domains.pending_delete = None;
                 self.start_domain_rename(&id);
+                // Le nom d'attente est fait pour partir : choisi, la première frappe le remplace
+                // (« préciser » un nom pris, lui, ajoute au nom : il n'est pas choisi).
+                if let Some(saisie) = self.dock_manager.domains.rename.as_mut() {
+                    saisie.entry = TextEntry::new_choisi(nom.clone());
+                }
                 "Domaine créé — tape son nom, Entrée pour valider".to_string()
             }
             Err(err) => err.to_string(),

@@ -355,6 +355,17 @@ fn draw_entry(p: &Painter, pixmap: &mut PixmapMut, rect: WidgetRect, entry: &Tex
         p.brush.theme.border_accent,
         m.pad / 12.0,
     );
+    if entry.est_choisi() {
+        // Le texte choisi : une bande d'accent, sous les lettres.
+        let (largeur, _) = p
+            .brush
+            .typo
+            .measure_text(entry.text(), m.name_size, Face::Regular);
+        let bande = WidgetRect::new(rect.x + m.pad / 3.0, baseline, largeur, m.name_size * 1.2);
+        let mut teinte = p.brush.theme.text_accent;
+        teinte.set_alpha(0.35);
+        p.brush.fill(pixmap, bande, 0.0, teinte);
+    }
     p.brush.text_styled(
         pixmap,
         entry.text(),
