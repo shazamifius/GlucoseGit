@@ -199,3 +199,21 @@ fn plugin_7_la_liste_retire_et_remplace_sans_toucher_aux_presets_a_la_main() {
     assert!(paquet.remplacer(&dossier).is_err());
     let _ = std::fs::remove_dir_all(&dossier);
 }
+
+#[test]
+fn plugin_9_une_origine_ecrite_a_la_main_ne_choisit_pas_l_adresse() {
+    let bon = format!("https://github.com/moi/themes\ndossier nuit\nreference v1\ncommit {SHA}\n");
+    assert!(Installe::lire("nuit", &bon).is_some());
+    for mal in [
+        bon.replace("reference v1", "reference ../../orgs/x"),
+        bon.replace("reference v1", "reference a/b"),
+        bon.replace("dossier nuit", "dossier ../nuit"),
+        bon.replace(SHA, "pas-une-empreinte"),
+        bon.replace(
+            "https://github.com/moi/themes",
+            "https://exemple.org/moi/themes",
+        ),
+    ] {
+        assert!(Installe::lire("nuit", &mal).is_none(), "{mal}");
+    }
+}

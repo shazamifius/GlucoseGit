@@ -76,3 +76,7 @@ __pycache__/
 
 # Les fichiers de Claude Code (ses compétences, l'état de ses tâches) : de cette machine, jamais publics.
 /.claude/
+
+# Les consignes de Claude restent privées (sa réponse du 04/12) : le fichier vit dans le dépôt des docs,
+# et ce lien le montre à Claude Code.
+/CLAUDE.md

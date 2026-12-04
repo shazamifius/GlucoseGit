@@ -313,7 +313,12 @@ impl Installe {
             }
         }
         let sain = |m: &str| m.split('/').all(|m| m.is_empty() || morceau_sur(m));
-        (!empreinte.is_empty() && sain(&source.dossier)).then(|| Self {
+        // Ce fichier peut avoir été écrit à la main : la référence part dans une adresse de GitHub,
+        // elle se juge comme celle qu'on tape. L'empreinte aussi (40 chiffres hexadécimaux).
+        let reference_sure = source.reference.as_deref().is_none_or(morceau_sur);
+        let empreinte_sure =
+            empreinte.len() == 40 && empreinte.chars().all(|c| c.is_ascii_hexdigit());
+        (reference_sure && empreinte_sure && sain(&source.dossier)).then(|| Self {
             nom: nom.into(),
             source,
             empreinte,
