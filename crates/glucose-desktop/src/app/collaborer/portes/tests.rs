@@ -60,6 +60,7 @@ fn une_seule_fenetre_dit_tout_et_l_etage_des_ia_remonte() {
         "Partager ce canevas",
         "Rejoindre…",
         "Ton nom et ta couleur…",
+        "Les accès à ce document…",
         "IA…",
         "Les programmes de cette machine…",
         "Fermer",
@@ -123,6 +124,7 @@ fn partage_la_fenetre_dit_qui_est_la_et_donne_les_codes_permis() {
         "Changer les codes…",
         "Quitter le partage",
         "Ton nom et ta couleur…",
+        "Les accès à ce document…",
         "IA…",
         "Les programmes de cette machine…",
         "Fermer",
@@ -212,4 +214,35 @@ fn refus_255_un_refus_de_la_salle_ne_promet_pas_de_se_reparer() {
     let refus = super::dire_hors_ligne("le relais refuse l'ouverture : HTTP/1.1 403 Forbidden");
     assert!(refus.contains("code neuf") && !refus.contains("réessaie"));
     assert!(super::dire_hors_ligne("pas de réseau").contains("réessaie"));
+}
+
+/// **Les accès à ce document, sur une page** (🐞 4) : seul, aucun accès ; partagé, les codes se
+/// changent d'ici ; « Retour » remonte à Collaborer.
+#[test]
+fn la_page_des_acces_reunit_le_partage_les_ia_et_les_programmes() {
+    let mut app = GlucoseApp::new();
+    app.montrer_collaborer();
+    cliquer(&mut app, "Les accès à ce document…");
+    let (titre, texte, choix) = ouverte(&app);
+    assert_eq!(titre, "Collaborer › Les accès à ce document");
+    for dit in [
+        "pas partagé",
+        "Les IA de la porte : aucune",
+        "aucun n'a ton accord",
+    ] {
+        assert!(texte.contains(dit), "« {dit} » dans {texte}");
+    }
+    assert!(!choix.iter().any(|l| l.starts_with("Changer")), "{choix:?}");
+
+    partager(&mut app, Code::neuf_administre([7; 32]), &[]);
+    app.montrer_collaborer();
+    cliquer(&mut app, "Les accès à ce document…");
+    let (_, texte, choix) = ouverte(&app);
+    assert!(texte.contains("deux codes au plus"), "{texte}");
+    assert!(
+        choix.contains(&"Changer les codes…".to_string()),
+        "{choix:?}"
+    );
+    cliquer(&mut app, "Retour");
+    assert_eq!(ouverte(&app).0, "Collaborer");
 }

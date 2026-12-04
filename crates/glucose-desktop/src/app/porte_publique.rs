@@ -51,7 +51,7 @@ impl GlucoseApp {
     }
 
     /// L'état de la porte : celui du guichet si elle est ouverte, celui du disque sinon.
-    fn etat_de_la_porte(&self) -> Result<Etat, String> {
+    pub(crate) fn etat_de_la_porte(&self) -> Result<Etat, String> {
         match &self.lancement.agents.publique {
             Some(l) => Ok(l
                 .guichet

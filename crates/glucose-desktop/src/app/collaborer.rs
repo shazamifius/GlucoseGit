@@ -6,6 +6,7 @@
 //! les siens) ; le fil, le réseau et le chiffre (`salle::lien`). Ici, rien que les relier — et le
 //! dire : qui est là, ce qu'un code permet, quand deux gestes se sont croisés.
 
+mod acces;
 pub mod api;
 mod changer;
 pub mod identite;
