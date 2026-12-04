@@ -255,8 +255,17 @@ impl<'a> Reader<'a> {
         Ok(i64::from_le_bytes(self.fixed::<8>()?))
     }
 
+    /// Un nombre que Glucose sait porter : ni `NaN`, ni l'infini, ni plus grand que
+    /// [`BORNE_DU_MONDE`]. Un autre appareil, ou un fichier abîmé qui garde sa somme de contrôle,
+    /// n'introduit donc jamais une boîte dont un bord n'est pas un nombre.
     pub fn f64(&mut self) -> CoreResult<f64> {
-        Ok(f64::from_bits(u64::from_le_bytes(self.fixed::<8>()?)))
+        let v = f64::from_bits(u64::from_le_bytes(self.fixed::<8>()?));
+        if v.abs() > crate::geometry::BORNE_DU_MONDE || v.is_nan() {
+            return Err(CoreError::DeserializationError(format!(
+                "un nombre que Glucose ne sait pas porter ({v}) : fichier ou lettre abîmés"
+            )));
+        }
+        Ok(v)
     }
 
     pub fn digest(&mut self) -> CoreResult<[u8; 32]> {
@@ -370,7 +379,7 @@ mod tests {
         w.i32(i32::MIN);
         w.i64(-1_234_567_890_123);
         w.f64(-0.0);
-        w.f64(f64::MAX);
+        w.f64(crate::geometry::BORNE_DU_MONDE);
         w.flag(true);
         w.flag(false);
         let bytes = w.into_bytes();
@@ -383,10 +392,34 @@ mod tests {
         assert_eq!(r.i64().expect("i64"), -1_234_567_890_123);
         // `-0.0 == 0.0` en Rust : seuls les bits distinguent les deux.
         assert_eq!(r.f64().expect("f64").to_bits(), (-0.0f64).to_bits());
-        assert_eq!(r.f64().expect("f64"), f64::MAX);
+        assert_eq!(r.f64().expect("f64"), crate::geometry::BORNE_DU_MONDE);
         assert!(r.flag().expect("flag"));
         assert!(!r.flag().expect("flag"));
         assert!(r.finish().is_ok());
+    }
+
+    /// Un nombre que Glucose ne sait pas porter (`NaN`, l'infini, plus grand que la borne du monde)
+    /// est refusé à la lecture, d'où qu'il vienne — et ses voisins du même fichier restent lisibles.
+    #[test]
+    fn test_un_nombre_hors_du_monde_est_refuse_a_la_lecture() {
+        for hors in [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::MAX,
+            -f64::MAX,
+            crate::geometry::BORNE_DU_MONDE * 2.0,
+        ] {
+            let mut w = Writer::new();
+            w.f64(hors);
+            assert!(
+                Reader::new(&w.into_bytes()).f64().is_err(),
+                "{hors} accepté"
+            );
+        }
+        let mut w = Writer::new();
+        w.f64(-crate::geometry::BORNE_DU_MONDE);
+        assert!(Reader::new(&w.into_bytes()).f64().is_ok());
     }
 
     #[test]

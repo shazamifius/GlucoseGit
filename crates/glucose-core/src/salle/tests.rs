@@ -451,3 +451,51 @@ fn salle_une_attente_sans_fin_a_un_plafond_et_la_plus_ancienne_s_oublie() {
         "la dernière lettre est abîmée"
     );
 }
+
+/// **Ce qu'un autre appareil pose n'est pas de confiance non plus** : un geste reçu dont la boîte
+/// porte un nombre qui n'en est pas un (NaN, l'infini) ou démesuré. Le geste se lit et s'applique
+/// sans panique, et le document n'en garde jamais une boîte non finie.
+#[test]
+fn salle_un_geste_recu_ne_pose_jamais_une_boite_non_finie() {
+    let extremes = [
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        1e308,
+        -1e308,
+        f64::MAX,
+    ];
+    for x in extremes {
+        for l in extremes {
+            let geste = GestePartage {
+                editions: vec![EditionPartagee::Telle(Edit::Image {
+                    board: "main".into(),
+                    slot: Slot::inserted(0, BoardImage::new("img-x", x, x, l, l)),
+                })],
+            };
+            let lettre = Lettre {
+                marque: "m".into(),
+                nom: "N".into(),
+                couleur: 0,
+                main: Main::Humain,
+                corps: Corps::Geste(geste),
+            };
+            let Ok(relue) = Lettre::lire(&lettre.ecrire()) else {
+                continue;
+            };
+            let Corps::Geste(g) = relue.corps else {
+                panic!("une lettre de geste")
+            };
+            let mut projet = Project::new("p");
+            projet.boards[0].id = "main".into();
+            g.appliquer(&mut projet);
+            for i in &projet.boards[0].images {
+                let sain = i.x.is_finite()
+                    && i.y.is_finite()
+                    && (i.x + i.width).is_finite()
+                    && (i.y + i.height).is_finite();
+                assert!(sain, "boîte non finie reçue : {i:?}");
+            }
+        }
+    }
+}

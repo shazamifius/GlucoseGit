@@ -18,6 +18,12 @@ impl Point {
     }
 }
 
+/// **Le plus grand nombre que Glucose porte** : la moitié de ce que contient un `f32`, le nombre du
+/// dessin. Au-delà, un bord (position + taille) sort de ce qu'on sait dessiner et son calcul peut
+/// déborder en l'infini. Ce que lit le décodeur d'octets (un document, une lettre d'un autre
+/// appareil) et ce que donne une IA s'y tient — un seul seuil, qui vient du dessin.
+pub const BORNE_DU_MONDE: f64 = f32::MAX as f64 / 2.0;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
     pub left: f64,
