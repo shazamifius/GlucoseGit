@@ -1,0 +1,173 @@
+//! **La copie de secours en `.md`** (conformité NASA, étape 4 ; sa note du 23/11 : « que Glucose ne
+//! meure jamais ») : tout le texte d'un document, en fichiers Markdown lisibles partout — un dossier
+//! par tableau, puis un dossier par membrane, un fichier par texte ou post-it. La loi pure : le
+//! noyau ne lit ni n'écrit aucun disque, il dit quels fichiers existeraient. L'application les écrit
+//! (sens unique : Glucose écrit, ne relit jamais).
+//!
+//! Les images ne sont pas copiées (elles pèsent, et vivent déjà comme fichiers). Un nœud qui n'est
+//! que le miroir d'un autre n'est pas copié deux fois.
+
+use crate::types::{Annotation, Board, Project};
+use std::collections::HashSet;
+
+/// **Un fichier de la copie** : son chemin (dossiers puis nom, avec `.md`), son contenu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fichier {
+    pub chemin: Vec<String>,
+    pub contenu: String,
+}
+
+/// La longueur maximale d'un nom, en lettres : bien sous la borne des systèmes de fichiers.
+const NOM_MAX: usize = 60;
+
+/// Les noms que Windows réserve, quelle que soit l'extension.
+const RESERVES: [&str; 22] = [
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
+/// **Un nom que tout système accepte** : sans séparateur ni signe interdit, sans point ni espace au
+/// bout, borné, jamais vide ni réservé.
+pub fn nom_sur(brut: &str) -> String {
+    let net: String = brut
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let net: String = net.split_whitespace().collect::<Vec<_>>().join(" ");
+    let net: String = net.chars().take(NOM_MAX).collect();
+    let net = net.trim_matches(|c| c == '.' || c == ' ').to_string();
+    if net.is_empty() {
+        return "sans titre".into();
+    }
+    let racine = net.split('.').next().unwrap_or("").to_lowercase();
+    if RESERVES.contains(&racine.as_str()) {
+        return format!("_{net}");
+    }
+    net
+}
+
+/// Le titre qu'un texte se donne : sa première ligne qui dit quelque chose, sans les signes de
+/// Markdown de tête (`#`, `>`, `-`, `*`).
+fn titre_du_texte(texte: &str) -> String {
+    texte
+        .lines()
+        .map(|l| {
+            l.trim_start_matches(|c: char| "#>-*+ \t".contains(c))
+                .trim()
+        })
+        .find(|l| !l.is_empty())
+        .unwrap_or("")
+        .to_string()
+}
+
+/// Un nom libre parmi ceux déjà pris (sans tenir compte des majuscules : un disque de Windows ou
+/// de Mac ne les distingue pas), en ajoutant « (2) », « (3) »…
+fn nom_libre(pris: &mut HashSet<String>, nom: &str, extension: &str) -> String {
+    let mut essai = nom.to_string();
+    let mut n = 1;
+    while !pris.insert(format!("{essai}{extension}").to_lowercase()) {
+        n += 1;
+        essai = format!("{nom} ({n})");
+    }
+    format!("{essai}{extension}")
+}
+
+/// Le titre d'une membrane : son texte, première ligne.
+fn titre_de_membrane(a: &Annotation) -> String {
+    match a {
+        Annotation::Membrane { text, .. } => titre_du_texte(text.as_deref().unwrap_or("")),
+        _ => String::new(),
+    }
+}
+
+/// **Le chemin de dossiers d'une membrane** : du dehors au dedans, chaque niveau d'un nom libre
+/// parmi ses frères. Une membrane qui s'enroule sur elle-même s'arrête au premier tour.
+fn chemin_de_membrane(
+    b: &Board,
+    id: &str,
+    noms: &mut std::collections::HashMap<String, Vec<String>>,
+    pris: &mut std::collections::HashMap<Vec<String>, HashSet<String>>,
+    vues: &mut Vec<String>,
+) -> Vec<String> {
+    if let Some(deja) = noms.get(id) {
+        return deja.clone();
+    }
+    let Some(m) = b
+        .annotations
+        .iter()
+        .find(|a| a.id() == id && matches!(a, Annotation::Membrane { .. }))
+    else {
+        return Vec::new();
+    };
+    if vues.iter().any(|v| v == id) {
+        return Vec::new();
+    }
+    vues.push(id.to_string());
+    let mut chemin = match m.membrane_id() {
+        Some(parent) => chemin_de_membrane(b, parent, noms, pris, vues),
+        None => Vec::new(),
+    };
+    vues.pop();
+    let frere = pris.entry(chemin.clone()).or_default();
+    let nom = nom_libre(frere, &nom_sur(&titre_de_membrane(m)), "");
+    chemin.push(nom);
+    noms.insert(id.to_string(), chemin.clone());
+    chemin
+}
+
+/// **Tous les fichiers de la copie** d'un document, dans l'ordre de ses tableaux.
+pub fn arbre(projet: &Project) -> Vec<Fichier> {
+    let mut sortie = vec![Fichier {
+        chemin: vec!["LISEZ-MOI.md".into()],
+        contenu: LISEZ_MOI.into(),
+    }];
+    let mut tableaux = HashSet::new();
+    for b in &projet.boards {
+        let racine = nom_libre(&mut tableaux, &nom_sur(&b.name), "");
+        let mut noms = std::collections::HashMap::new();
+        let mut pris: std::collections::HashMap<Vec<String>, HashSet<String>> =
+            std::collections::HashMap::new();
+        for a in &b.annotations {
+            let (texte, mirroir) = match a {
+                Annotation::Text {
+                    text, mirror_of, ..
+                }
+                | Annotation::Sticky {
+                    text, mirror_of, ..
+                } => (text.as_str(), mirror_of.is_some()),
+                _ => continue,
+            };
+            if mirroir || texte.trim().is_empty() {
+                continue;
+            }
+            let mut dossiers = vec![racine.clone()];
+            if let Some(m) = a.membrane_id() {
+                let c = chemin_de_membrane(b, m, &mut noms, &mut pris, &mut Vec::new());
+                dossiers.extend(c);
+            }
+            let freres = pris.entry(dossiers.clone()).or_default();
+            let fichier = nom_libre(freres, &nom_sur(&titre_du_texte(texte)), ".md");
+            dossiers.push(fichier);
+            let mut contenu = texte.trim_end().to_string();
+            contenu.push('\n');
+            sortie.push(Fichier {
+                chemin: dossiers,
+                contenu,
+            });
+        }
+    }
+    sortie
+}
+
+const LISEZ_MOI: &str = "# Copie de secours de Glucose\n\nCe dossier est une copie en Markdown de \
+ton document Glucose : un dossier par tableau, un dossier par membrane, un fichier par texte ou \
+post-it. Glucose le récrit à chaque enregistrement ; il ne relit jamais ce que tu y changes ici \
+(modifie plutôt dans Glucose). Les images et les flèches ne sont pas copiées.\n";
+
+#[cfg(test)]
+#[path = "copie_md_tests.rs"]
+mod tests;

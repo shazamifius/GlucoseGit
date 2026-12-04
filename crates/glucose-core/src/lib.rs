@@ -14,6 +14,7 @@ pub mod arrow_anchor;
 pub mod bordures;
 pub mod chemin;
 pub mod chiffre;
+pub mod copie_md;
 pub mod couleur;
 pub mod courbes;
 pub mod cout;

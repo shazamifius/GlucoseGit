@@ -5,6 +5,7 @@ pub mod agents;
 mod arbre;
 mod attentes;
 pub mod collaborer;
+pub mod copie_md;
 mod couleurs;
 mod decision;
 mod discussion;

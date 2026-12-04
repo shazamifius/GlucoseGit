@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "COPIE-MD — un dossier qui n'est pas à elle est écrasé",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "        if !vide {",
+  "apres": "        if false && !vide {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "COPIE-MD — elle retire aussi ce qu'elle n'a pas posé (liste ignorée)",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "    for ancien in ancienne.iter().flatten().filter(|a| !neuve.contains(*a)) {",
+  "apres": "    for ancien in std::fs::read_dir(dossier).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|a| !neuve.contains(a)) {\n        let ancien = &ancien;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "COPIE-MD — deux textes de même titre s'écrasent",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": "    while !pris.insert(format!(\"{essai}{extension}\").to_lowercase()) {",
+  "apres": "    while false && !pris.insert(format!(\"{essai}{extension}\").to_lowercase()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "COPIE-MD — un nom réservé de Windows passe",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": "    if RESERVES.contains(&racine.as_str()) {",
+  "apres": "    if false && RESERVES.contains(&racine.as_str()) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "COPIE-MD — elle s'écrit au milieu d'un geste (plus de calme)",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "        if calme < CALME {",
+  "apres": "        if false && calme < CALME {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copie_md"
+  ]
+ }
+]

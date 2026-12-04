@@ -9,6 +9,8 @@ use crate::interactions::detourer::Maniere;
 use crate::interactions::zoom_clavier::Zoom;
 use glucose_core::store::{StackMove, Voisine};
 
+use Commande::{Collaborer, CopieMd, OublierLesAgents};
+
 impl GlucoseApp {
     /// **Exécute cette commande** ; rend `false` si elle ne s'applique pas (APPLIQUE-1, la loi
     /// que la palette et le menu lisent aussi) — rien d'autre n'est alors touché, et l'accord
@@ -101,11 +103,20 @@ impl GlucoseApp {
             Commande::ResultatSuivant => self.resultat_voisin(1),
             Commande::ResultatPrecedent => self.resultat_voisin(-1),
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
-            Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
-            Commande::Collaborer => self.montrer_collaborer(),
+            OublierLesAgents | Collaborer | CopieMd => self.sur_les_acces(commande),
         }
         self.mark_dirty();
         true
+    }
+
+    /// **Les fenêtres des accès et des copies** : les agents de cette machine, Collaborer, la copie
+    /// de secours en `.md`.
+    fn sur_les_acces(&mut self, commande: Commande) {
+        match commande {
+            Commande::OublierLesAgents => self.demander_a_oublier_les_agents(),
+            Commande::Collaborer => self.montrer_collaborer(),
+            _ => self.montrer_la_copie_md(None),
+        }
     }
 
     /// **Les gestes sur la vue** : cadrer, zoomer au clavier (fiche 222), revenir —

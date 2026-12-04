@@ -210,6 +210,7 @@ impl GlucoseApp {
             Suite::Agent(client) => self.repondre_a_l_agent(client, reponse),
             Suite::OublierLesAgents if oui => self.oublier_les_agents(),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
+            Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),

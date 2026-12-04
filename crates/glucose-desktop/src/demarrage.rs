@@ -69,6 +69,7 @@ pub fn lancer(
     }
     brancher_les_reveils(&mut app, &event_loop);
     app.charger_le_scenario();
+    app.lancement.copie_md = crate::app::copie_md::CopieMd::retrouver();
     // Le plancher de la charte, sa marge déduite : une image ne s'arrête jamais pour les
     // itinéraires de ses flèches (ITINERAIRE-2, fiche 102). Ici et non dans `new` : les épreuves
     // gardent le calcul entier, déterministe.

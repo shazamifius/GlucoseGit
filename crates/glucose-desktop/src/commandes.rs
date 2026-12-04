@@ -188,6 +188,8 @@ pub enum Commande {
     Couleur(Option<u8>),
     /// **Dater ce qui est choisi** : une année, une plage, une ère (DATE-1, fiche 113).
     Dater,
+    /// **La copie de secours en `.md`** (conformité NASA) : tout le texte, recopié en Markdown.
+    CopieMd,
     /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
     Repondre,
     /// **Ce que les autres ont changé depuis son dernier geste**, choisi et cadré (fiche 203).

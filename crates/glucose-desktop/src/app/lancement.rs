@@ -39,6 +39,8 @@ pub struct Lancement {
     pub reveil: Option<winit::event_loop::EventLoopProxy<()>>,
     /// La veille des mises à jour.
     pub mise_a_jour: Option<Veille>,
+    /// La copie de secours en `.md` (conformité NASA) : éteinte tant qu'il ne l'a pas allumée.
+    pub copie_md: crate::app::copie_md::CopieMd,
     /// La boîte noire qui voyage, et l'accord de cette machine (fiche 54).
     pub telemetrie: crate::telemetrie::Telemetrie,
     /// La porte des agents, et ce que l'utilisateur a accordé à chacun (fiche 75).

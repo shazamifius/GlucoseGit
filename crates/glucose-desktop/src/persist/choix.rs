@@ -19,6 +19,8 @@ pub enum Demande {
     AjouterUnDocument,
     /// Poser ces images.
     ImporterDesImages,
+    /// Le dossier de la copie de secours en `.md`.
+    DossierDeLaCopie,
     /// Lâcher ce dossier là où l'on regarde : son miroir (DISQUE-1).
     DossierDuDisque,
     /// Enregistrer le document ici, puis ce qui suit.
@@ -52,6 +54,7 @@ impl GlucoseApp {
             Demande::AjouterUnDocument => self.ajouter_un_document(&premier),
             Demande::ImporterDesImages => self.importer_des_fichiers(&chemins),
             Demande::DossierDuDisque => self.drop_files(&chemins),
+            Demande::DossierDeLaCopie => self.allumer_la_copie_md(premier),
             Demande::Retrouver { board, id } => self.relier_au_fichier(&board, &id, &premier),
             Demande::Enregistrer(puis) => {
                 self.save_to(crate::persist::with_glucose_extension(premier));
