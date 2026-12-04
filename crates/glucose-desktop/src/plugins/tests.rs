@@ -217,3 +217,77 @@ fn plugin_9_une_origine_ecrite_a_la_main_ne_choisit_pas_l_adresse() {
         assert!(Installe::lire("nuit", &mal).is_none(), "{mal}");
     }
 }
+
+/// **Le plus dur** : des adresses et des origines de n'importe quelle forme (octets de contrôle,
+/// Unicode, `..`, très longues) ne font jamais paniquer, et ce qui est accepté ne contient que des
+/// morceaux sûrs — jamais un `..`, une barre inverse ou un caractère de contrôle.
+#[test]
+fn plugin_10_des_entrees_hostiles_ne_font_jamais_paniquer() {
+    let alphabet: Vec<&str> = vec![
+        "https://github.com/",
+        "a",
+        "Z",
+        "9",
+        "-",
+        "_",
+        ".",
+        "..",
+        "/",
+        "\\",
+        "tree",
+        "?",
+        "#",
+        "%2e",
+        "é",
+        "\u{0}",
+        "\n",
+        " ",
+        "é\u{301}",
+        "\u{202e}",
+        "commit ",
+        "dossier ",
+        "reference ",
+    ];
+    let mut graine: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut suivant = move || {
+        graine = graine
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (graine >> 33) as usize
+    };
+    let mut acceptees = 0;
+    for _ in 0..20_000 {
+        let n = 1 + suivant() % 4;
+        let debut = if suivant() % 2 == 0 {
+            "https://github.com/"
+        } else {
+            ""
+        };
+        let corps: Vec<String> = (0..n)
+            .map(|_| alphabet[suivant() % alphabet.len()].to_string())
+            .collect();
+        let texte = format!("{debut}{}", corps.join("/"));
+        if let Ok(s) = lire_l_adresse(&texte) {
+            acceptees += 1;
+            let tout = format!(
+                "{}/{}/{}/{}",
+                s.compte,
+                s.depot,
+                s.reference.clone().unwrap_or_default(),
+                s.dossier
+            );
+            assert!(
+                !tout.contains("..") && !tout.contains('\\') && !tout.chars().any(char::is_control),
+                "{texte:?}"
+            );
+        }
+        if let Some(i) = Installe::lire("x", &texte) {
+            let d = &i.source.dossier;
+            assert!(!d.contains("..") && !d.contains('\\'), "{texte:?}");
+        }
+    }
+    assert!(
+        acceptees > 100,
+        "le test n'atteint pas ce qu'il garde : {acceptees}"
+    );
+}
