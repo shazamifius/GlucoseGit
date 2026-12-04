@@ -243,3 +243,16 @@ fn bug_46_le_rattrapage_n_est_pas_du_direct() {
     }
     assert_eq!(vivantes, vec![false, true]);
 }
+
+/// **Fiche 255 — « fermer » part même quand on quitte aussitôt** : l'ordre posé avant l'arrêt est
+/// envoyé avant que la connexion se rende.
+#[test]
+fn fermer_255_l_ordre_pose_avant_de_quitter_part() {
+    let (lien, mut fil) = un_fil();
+    lien.envoyer(Ordre::Admin("{\"t\":\"fermer\"}".into()));
+    drop(lien);
+    let (envoi, recu) = mpsc::channel();
+    let arret = AtomicBool::new(true);
+    fil.servir(Box::new(Espion(envoi)), &arret);
+    assert!(recu.try_iter().any(|m| m.contains("fermer")));
+}

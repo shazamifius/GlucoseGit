@@ -89,7 +89,7 @@ pub struct Lien {
 
 impl Drop for Lien {
     fn drop(&mut self) {
-        self.arret.store(true, Ordering::Relaxed);
+        self.arret.store(true, Ordering::Release);
     }
 }
 
@@ -319,7 +319,9 @@ impl Fil {
         let mut dernier_ping = Instant::now();
         let mut pong_attendu: Option<Instant> = None;
         loop {
-            if arret.load(Ordering::Relaxed) {
+            if arret.load(Ordering::Acquire) {
+                // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle (fiche 255).
+                let _ = self.faire_partir(canal.as_mut(), a_jour);
                 return "quitté".into();
             }
             if let Err(e) = self.un_tour(canal.as_mut(), a_jour) {

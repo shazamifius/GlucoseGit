@@ -176,7 +176,7 @@ impl GlucoseApp {
             EtatDuLien::Relie if cp.entree.attend() => "Relié ; le canevas arrive…".into(),
             EtatDuLien::Relie => "Relié.".to_string(),
             EtatDuLien::EnRoute => "Il se relie…".to_string(),
-            EtatDuLien::Hors(r) => format!("Pas relié ({r}) : il réessaie."),
+            EtatDuLien::Hors(r) => dire_hors_ligne(&r),
         };
         let pouvoir = if cp.code.peut_ecrire() {
             ""
@@ -226,3 +226,14 @@ fn majuscule(texte: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+/// **Pas relié, et ce qu'on peut y faire.** Un refus de la salle (403) ne se répare pas en
+/// attendant : elle est fermée, son lien a expiré (fiche 255), ou le code n'est pas le bon.
+fn dire_hors_ligne(raison: &str) -> String {
+    if raison.contains(" 403") {
+        return "La salle refuse ce code : elle a été fermée, son lien a expiré, ou le code n'est \
+                pas le bon. « Quitter le partage », puis demande un code neuf."
+            .to_string();
+    }
+    format!("Pas relié ({raison}) : il réessaie.")
+}

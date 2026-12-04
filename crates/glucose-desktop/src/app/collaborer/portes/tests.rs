@@ -206,3 +206,10 @@ fn changer_les_codes_ouvre_une_salle_neuve() {
         "un lecteur ne change rien"
     );
 }
+
+#[test]
+fn refus_255_un_refus_de_la_salle_ne_promet_pas_de_se_reparer() {
+    let refus = super::dire_hors_ligne("le relais refuse l'ouverture : HTTP/1.1 403 Forbidden");
+    assert!(refus.contains("code neuf") && !refus.contains("réessaie"));
+    assert!(super::dire_hors_ligne("pas de réseau").contains("réessaie"));
+}

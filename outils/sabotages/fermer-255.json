@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "l'ordre de fermer se perd au départ",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "                let _ = self.faire_partir(canal.as_mut(), a_jour);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fermer_255"
+  ]
+ },
+ {
+  "nom": "un refus promet encore de se réparer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
+  "avant": "    if raison.contains(\" 403\") {",
+  "apres": "    if raison.contains(\" 999\") {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_255"
+  ]
+ }
+]
