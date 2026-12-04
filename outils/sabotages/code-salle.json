@@ -1,0 +1,6 @@
+[
+ {"nom":"le Debug d'un code ne dit plus rien","fichier":"crates/glucose-core/src/salle/code.rs","avant":"        write!(f, \"Code({pouvoir})\")","apres":"        let _ = pouvoir;\n        Ok(())","cmd":["cargo","test","-p","glucose-core","--lib","tests_code"]},
+ {"nom":"le secret d'administration disparait","fichier":"crates/glucose-core/src/salle/code.rs","avant":"        self.admin\n            .map(|a| base64_adresse(&deriver(\"glucose/salle/admin\", &a)))","apres":"        None","cmd":["cargo","test","-p","glucose-core","--lib","tests_code"]},
+ {"nom":"un code ecrire ne peut plus ecrire","fichier":"crates/glucose-core/src/salle/code.rs","avant":"    pub fn peut_ecrire(&self) -> bool {\n        self.ecrire.is_some()","apres":"    pub fn peut_ecrire(&self) -> bool {\n        false","cmd":["cargo","test","-p","glucose-core","--lib","tests_code"]},
+ {"nom":"le secret d'appareil devient le meme partout","fichier":"crates/glucose-core/src/salle/code.rs","avant":"        base64_adresse(&deriver(&etiquette, graine))","apres":"        let _ = (etiquette, graine);\n        \"xyzzy\".into()","cmd":["cargo","test","-p","glucose-core","--lib","tests_code"]}
+]
