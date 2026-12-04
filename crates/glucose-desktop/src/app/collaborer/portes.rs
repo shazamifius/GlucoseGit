@@ -7,7 +7,10 @@
 //! étage, un seul, dont le titre dit le chemin (« Collaborer › IA »). Toutes ses réponses passent
 //! par [`GlucoseApp::repondre_a_collaborer`], « Retour » remonte.
 
-use super::{changer, photos, CanevasPartage, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER};
+use super::{
+    changer, photos, CanevasPartage, COPIER_ADMIN, COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE,
+    QUITTER,
+};
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 
@@ -37,6 +40,9 @@ impl GlucoseApp {
             None => self.seul(),
             Some(cp) => {
                 let mut liste = Vec::new();
+                if cp.code.peut_administrer() {
+                    liste.push(choix("Copier le code pour administrer", COPIER_ADMIN));
+                }
                 if cp.code.peut_ecrire() {
                     liste.push(choix("Copier le code pour y travailler", COPIER_ECRIRE));
                 }

@@ -38,6 +38,7 @@ const REJOINDRE: Reponse = Reponse::Choix(1);
 const PORTE: Reponse = Reponse::Choix(2);
 const COPIER_ECRIRE: Reponse = Reponse::Choix(3);
 const COPIER_LIRE: Reponse = Reponse::Choix(4);
+const COPIER_ADMIN: Reponse = Reponse::Choix(18);
 const QUITTER: Reponse = Reponse::Choix(5);
 const NOMMER: Reponse = Reponse::Choix(6);
 /// Un curseur part au plus toutes les tant : une dizaine par seconde, comme la page de la fiche 113.
@@ -187,14 +188,17 @@ impl GlucoseApp {
             NOMMER => self.demander_son_nom(None, None),
             PORTE => self.montrer_la_porte_publique(),
             crate::app::collaborer::api::MENU => self.montrer_l_api_publique(None),
-            COPIER_ECRIRE | COPIER_LIRE => {
-                let texte = self.lancement.agents.partage.as_ref().and_then(|cp| {
-                    if reponse == COPIER_ECRIRE {
-                        cp.code.texte_ecrire()
-                    } else {
-                        Some(cp.code.texte_lire())
-                    }
-                });
+            COPIER_ECRIRE | COPIER_LIRE | COPIER_ADMIN => {
+                let texte = self
+                    .lancement
+                    .agents
+                    .partage
+                    .as_ref()
+                    .and_then(|cp| match reponse {
+                        COPIER_ADMIN => cp.code.texte_admin(),
+                        COPIER_ECRIRE => cp.code.texte_ecrire(),
+                        _ => Some(cp.code.texte_lire()),
+                    });
                 if let Some(t) = texte {
                     let note = self.copier_un_code(t);
                     self.montrer_collaborer_avec(Some(note));
@@ -244,8 +248,9 @@ impl GlucoseApp {
 
     /// Une salle neuve : sa marque, son code, le fil vers elle — rien n'a encore changé ici.
     fn preparer_une_salle(&self) -> Result<(String, Code, Lien), String> {
-        let prepare = nouvelle_marque()
-            .and_then(|m| crate::plateforme::hasard::octets::<32>().map(|h| (m, Code::neuf(h))));
+        let prepare = nouvelle_marque().and_then(|m| {
+            crate::plateforme::hasard::octets::<32>().map(|h| (m, Code::neuf_administre(h)))
+        });
         let (marque, code) = prepare.map_err(|e| format!("Partager : {e}."))?;
         let lien = self.relier(code.clone(), 0).ok_or(PAS_DE_RESEAU)?;
         Ok((marque, code, lien))

@@ -172,9 +172,13 @@ fn changer_les_codes_le_redemarrage_revient_dans_la_salle_neuve() {
         .agents
         .partage
         .as_ref()
-        .map(|cp| cp.code.texte_ecrire())
+        .map(|cp| cp.code.texte_admin())
         .expect("toujours partagé");
-    assert_ne!(neuf, ancien.texte_ecrire(), "une salle neuve");
+    assert_ne!(neuf, ancien.texte_admin(), "une salle neuve");
+    assert!(
+        neuf.is_some(),
+        "une salle neuve a son administrateur (fiche 255)"
+    );
     let retenu = souvenir(&d, &chemin).expect("un souvenir");
     assert_eq!(
         Some(retenu.code.clone()),
@@ -192,10 +196,14 @@ fn changer_les_codes_le_redemarrage_revient_dans_la_salle_neuve() {
         .partage
         .as_ref()
         .expect("il revient");
-    assert_eq!(cp.code.texte_ecrire(), neuf, "dans la salle neuve");
+    assert_eq!(
+        cp.code.texte_admin(),
+        neuf,
+        "dans la salle neuve, administrateur"
+    );
     assert_ne!(
-        cp.code.texte_ecrire(),
-        ancien.texte_ecrire(),
+        cp.code.texte_admin(),
+        ancien.texte_admin(),
         "pas dans l'ancienne"
     );
 }

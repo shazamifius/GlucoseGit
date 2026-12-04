@@ -260,11 +260,13 @@ impl Fil {
         let mut coupure = Coupure::default();
         while !arret.load(Ordering::Relaxed) {
             let autorisation = self.code.secret_d_ecriture().map(|s| format!("Bearer {s}"));
-            let entetes: Vec<(&str, &str)> = autorisation
+            let admin = self.code.secret_d_admin();
+            let mut entetes: Vec<(&str, &str)> = autorisation
                 .as_deref()
                 .map(|a| ("Authorization", a))
                 .into_iter()
                 .collect();
+            entetes.extend(admin.as_deref().map(|a| ("x-glucose-admin", a)));
             match websocket::ouvrir(&self.adresse, &entetes) {
                 Ok(canal) => {
                     if let Some(retour) = coupure.relie() {

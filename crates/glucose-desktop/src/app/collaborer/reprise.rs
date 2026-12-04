@@ -148,12 +148,12 @@ impl GlucoseApp {
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
     }
 
-    /// Le code du partage en cours : celui qui écrit, s'il l'a.
+    /// Le code du partage en cours : le plus haut qu'on ait (administrer, écrire, lire).
     fn code_du_partage(&self) -> Option<String> {
         let cp = self.lancement.agents.partage.as_ref()?;
         Some(
-            cp.code
-                .texte_ecrire()
+            (cp.code.texte_admin())
+                .or_else(|| cp.code.texte_ecrire())
                 .unwrap_or_else(|| cp.code.texte_lire()),
         )
     }
