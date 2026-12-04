@@ -4,7 +4,7 @@ use super::{layout_pomodoro_panel, PomodoroPanelLayout, PomodoroState};
 use crate::dock::paint::{Brush, ButtonLook};
 use crate::params::ScaledRect;
 use crate::typography::Face;
-use tiny_skia::{LineCap, Paint, PathBuilder, PixmapMut, Stroke, Transform};
+use tiny_skia::{LineCap, Paint, PathBuilder, PixmapMut, Stroke};
 
 /// Épaisseur de l'anneau, en unités de la fiche.
 const RING_WIDTH: f32 = 4.5;
@@ -103,7 +103,7 @@ fn draw_ring(
         line_cap: LineCap::Round,
         ..Default::default()
     };
-    pixmap.stroke_path(&arc, &paint, &stroke, Transform::identity(), None);
+    pixmap.stroke_path(&arc, &paint, &stroke, brush.shift(), None);
 }
 
 /// « 25:00 », centré dans l'anneau.
@@ -202,5 +202,27 @@ mod tests {
             rgb(theme.text_accent),
             "dès qu'une part est écoulée, l'arc part du sommet"
         );
+    }
+
+    /// **L'arc suit son panneau dans le tampon** (DOCK-CACHE-1) : un panneau loin du coin de
+    /// l'écran se dessine dans un tampon à son origine, et l'arc y tombe comme au coin.
+    #[test]
+    fn test_the_arc_follows_its_panel_into_a_local_buffer() {
+        let (theme, typo) = (Theme::dark(), Typography::new());
+        let loin = ScaledRect {
+            x: 1750.0,
+            y: 78.0,
+            ..FRAME
+        };
+        let mut pixmap = Pixmap::new(200, 240).expect("pixmap");
+        pixmap.fill(theme.bg_canvas);
+        let pointeur = Pointer { x: -1.0, y: -1.0 };
+        let brush = Brush::nouveau((&typo, &theme), 1.0, pointeur, (loin.x, loin.y));
+        let entame = PomodoroState {
+            left_seconds: PomodoroState::default().total_seconds / 2,
+            ..PomodoroState::default()
+        };
+        render_pomodoro_panel(&mut pixmap.as_mut(), &brush, loin, &entame);
+        assert_eq!(sommet(&pixmap), rgb(theme.text_accent));
     }
 }

@@ -118,7 +118,7 @@ impl<'a> Brush<'a> {
     }
 
     /// La translation de l'écran vers le tampon visé (DOCK-CACHE-1).
-    fn shift(&self) -> Transform {
+    pub(super) fn shift(&self) -> Transform {
         Transform::from_translate(-self.origin.0, -self.origin.1)
     }
 

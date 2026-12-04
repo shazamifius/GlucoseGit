@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "DOCK-CACHE-1 : l'arc du minuteur ignore l'origine de son tampon",
+    "fichier": "crates/glucose-desktop/src/dock/pomodoro/paint.rs",
+    "avant": "pixmap.stroke_path(&arc, &paint, &stroke, brush.shift(), None);",
+    "apres": "pixmap.stroke_path(&arc, &paint, &stroke, tiny_skia::Transform::identity(), None);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "pomodoro::paint"
+    ]
+  }
+]
