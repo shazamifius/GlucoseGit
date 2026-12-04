@@ -317,8 +317,8 @@
  {
   "nom": "REVENIR — l'ancêtre pris à la salle d'aujourd'hui",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "let ancetre = rebatir(salle.base, salle.gestes, retenu);",
-  "apres": "let ancetre = rebatir(salle.base, salle.gestes, salle.n);",
+  "avant": "Some(n) => rebatir(salle.base, salle.gestes, n),",
+  "apres": "Some(_) => rebatir(salle.base, salle.gestes, salle.n),",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

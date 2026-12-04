@@ -22,14 +22,18 @@ type Choix = (String, Reponse);
 /// **Ce que la salle a donné** depuis sa base, et la borne d'où l'on revient.
 pub struct Retour {
     retenu: u64,
+    /// La salle qu'on a connue, et celle qu'on trouve : le nom de la lettre de leur base.
+    connue: String,
+    trouvee: String,
     base: Option<Project>,
     gestes: Vec<(u64, GestePartage)>,
 }
 
 impl GlucoseApp {
     /// **Revient dans la salle de ce code** : le fichier en contient tout jusqu'au numéro `retenu`,
-    /// au moins. Le fil part de zéro. Rend `false` sans réseau.
-    pub(crate) fn revenir_par_le_code(&mut self, code: Code, retenu: u64) -> bool {
+    /// au moins, de la salle `connue` (vide : on ne sait pas laquelle). Le fil part de zéro. Rend
+    /// `false` sans réseau.
+    pub(crate) fn revenir_par_le_code(&mut self, code: Code, retenu: u64, connue: String) -> bool {
         let Ok(marque) = nouvelle_marque() else {
             return false;
         };
@@ -41,8 +45,11 @@ impl GlucoseApp {
         let objets = std::sync::Arc::clone(&self.disque.objets);
         let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Revient, objets);
         cp.borne = reprise::Borne::depuis(retenu);
+        cp.salle.clone_from(&connue);
         cp.retour = Some(Box::new(Retour {
             retenu,
+            connue,
+            trouvee: String::new(),
             base: None,
             gestes: Vec::new(),
         }));
@@ -85,11 +92,11 @@ impl GlucoseApp {
     pub(super) fn revenir_dans_sa_salle(&mut self) -> bool {
         let souvenir = self
             .salle_du_document()
-            .and_then(|s| Some((Code::lire_le_texte(&s.code)?, s.retenu)));
-        let Some((code, retenu)) = souvenir else {
+            .and_then(|s| Some((Code::lire_le_texte(&s.code)?, s.retenu, s.salle)));
+        let Some((code, retenu, salle)) = souvenir else {
             return false;
         };
-        let note = if self.revenir_par_le_code(code, retenu) {
+        let note = if self.revenir_par_le_code(code, retenu, salle) {
             REVENU
         } else {
             PAS_DE_RESEAU
@@ -100,13 +107,16 @@ impl GlucoseApp {
 
     /// **Une lettre numérotée, pendant qu'on revient** : la base, puis les gestes. Une base qui
     /// suit la première se confirme comme un geste vide, ainsi qu'à l'intérieur.
-    pub(super) fn recueillir(&mut self, n: u64, corps: Corps) {
+    pub(super) fn recueillir(&mut self, n: u64, id: String, corps: Corps) {
         let cp = self.lancement.agents.partage.as_mut();
         let Some(r) = cp.and_then(|cp| cp.retour.as_mut()) else {
             return;
         };
         match corps {
-            Corps::Base(base) if r.base.is_none() => r.base = Some(*base),
+            Corps::Base(base) if r.base.is_none() => {
+                r.base = Some(*base);
+                r.trouvee = id;
+            }
             Corps::Base(_) => r.gestes.push((n, GestePartage::default())),
             Corps::Geste(g) => r.gestes.push((n, g)),
             Corps::Curseur { .. }
@@ -123,11 +133,13 @@ impl GlucoseApp {
     fn redonner_le_canevas_a_la_salle(&mut self, marque: &str) {
         self.terminer_les_gestes_en_cours();
         self.consigner();
+        self.reconnaitre_la_salle("", "");
         if !self.store.partager_ce_canevas(marque) {
             return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
         }
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.entree = Entree::Dedans;
+            cp.remplit = true;
         }
         self.mark_dirty();
         crate::dire!("[Glucose] canevas partagé : salle vide, le canevas d'ici la remplit");
@@ -161,7 +173,9 @@ impl GlucoseApp {
             gestes: &retour.gestes,
             n,
         };
-        let rendu = (self.store).revenir_dans_la_salle(salle, retour.retenu, &marque, ecrivain);
+        let commun = self.reconnaitre_la_salle(&retour.connue, &retour.trouvee);
+        let retenu = commun.then_some(retour.retenu);
+        let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);
         self.mark_dirty();
         let Some(conflits) = rendu else {
             self.lancement.agents.partage = None;

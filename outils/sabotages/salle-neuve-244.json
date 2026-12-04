@@ -1,0 +1,68 @@
+[
+ {
+  "nom": "44 — sans passé commun, l'ancêtre est la salle",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "None => sans_ancetre(&self.project, &la_bas),",
+  "apres": "None => la_bas.clone(),",
+  "cmd": [
+   "env",
+   "CARGO_INCREMENTAL=0",
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_44"
+  ]
+ },
+ {
+  "nom": "44 — toute salle passe pour connue",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/origine.rs",
+  "avant": "let commun = !connue.is_empty() && connue == trouvee;",
+  "apres": "let commun = true;",
+  "cmd": [
+   "env",
+   "CARGO_INCREMENTAL=0",
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_dans_une_autre_salle"
+  ]
+ },
+ {
+  "nom": "44 — la salle remplie par un autre passe pour la sienne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/origine.rs",
+  "avant": "if cp.remplit && cp.marque != marque {",
+  "apres": "if false && cp.marque != marque {",
+  "cmd": [
+   "env",
+   "CARGO_INCREMENTAL=0",
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "une_salle_remplie_par_un_autre"
+  ]
+ }
+]

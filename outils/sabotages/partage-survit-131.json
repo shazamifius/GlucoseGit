@@ -17,8 +17,8 @@
   {
     "nom": "PARTAGE-SURVIT — la reprise repart de zéro",
     "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-    "avant": "self.revenir_par_le_code(code, souvenir.retenu);",
-    "apres": "self.revenir_par_le_code(code, 0);",
+    "avant": "self.revenir_par_le_code(code, souvenir.retenu, souvenir.salle);",
+    "apres": "self.revenir_par_le_code(code, 0, souvenir.salle);",
     "cmd": [
       "cargo",
       "test",

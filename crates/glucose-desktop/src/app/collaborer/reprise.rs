@@ -42,6 +42,9 @@ pub struct Souvenir {
     pub code: String,
     /// Un numéro de la salle que le fichier contient à coup sûr : jamais plus haut.
     pub retenu: u64,
+    /// **Quelle salle** : le nom de la lettre de sa base. Un même code mène à une autre histoire sur
+    /// un autre serveur, ou dans une salle effacée puis remplie (🐞 44). Vide : on ne sait pas.
+    pub salle: String,
     /// Encore dans la salle : le lancement l'y fait revenir. « Quitter » le met dehors.
     pub dedans: bool,
 }
@@ -62,6 +65,7 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
     Some(Souvenir {
         code: s.get("code")?.as_str()?.to_string(),
         retenu: nombre("retenu").or_else(|| nombre("confirme")).unwrap_or(0),
+        salle: (s.get("salle").and_then(Json::as_str).unwrap_or_default()).to_string(),
         dedans: s.get("dedans").and_then(Json::as_bool).unwrap_or(true),
     })
 }
@@ -76,6 +80,7 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
             ("code", Json::texte(s.code.clone())),
             ("retenu", Json::Nombre(s.retenu as f64)),
             ("dedans", Json::Bool(s.dedans)),
+            ("salle", Json::texte(s.salle.clone())),
         ]);
         tous.push((document.to_string(), valeur));
     }
@@ -137,6 +142,7 @@ impl GlucoseApp {
         let s = Souvenir {
             code,
             retenu: 0,
+            salle: String::new(),
             dedans: false,
         };
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
@@ -160,6 +166,7 @@ impl GlucoseApp {
         let s = Souvenir {
             code,
             retenu,
+            salle: (self.lancement.agents.partage.as_ref())?.salle.clone(),
             dedans: true,
         };
         Some((self.document_du_canevas()?, s))
@@ -191,6 +198,7 @@ impl GlucoseApp {
         let s = Souvenir {
             code,
             retenu: cp.borne.retenue,
+            salle: cp.salle.clone(),
             dedans: true,
         };
         self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
@@ -261,7 +269,7 @@ impl GlucoseApp {
         };
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
-                self.revenir_par_le_code(code, souvenir.retenu);
+                self.revenir_par_le_code(code, souvenir.retenu, souvenir.salle);
             }
             Some(_) => {}
             None => {

@@ -43,6 +43,17 @@ pub fn fondre_le_document(ancetre: &Project, ici: &Project, la_bas: &Project) ->
     f
 }
 
+/// **L'ancêtre de deux histoires sans passé commun** (🐞 44) : rien dedans. Ce qui n'est que d'un
+/// côté s'ajoute, ce qui diffère des deux côtés est un conflit — **rien ne se retire**.
+pub fn sans_ancetre(ici: &Project, la_bas: &Project) -> Project {
+    let mut p = la_bas.clone();
+    p.name.clone_from(&ici.name);
+    p.boards.clear();
+    p.domains.clear();
+    p.presets.clear();
+    p
+}
+
 /// **La salle à un numéro** : sa base, puis ses gestes jusqu'à `jusqu_a` compris. `gestes` : ce que
 /// la salle garde après sa base, avec leur numéro, dans son ordre.
 pub fn rebatir(base: &Project, gestes: &[(u64, GestePartage)], jusqu_a: u64) -> Project {

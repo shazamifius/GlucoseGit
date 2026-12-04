@@ -8,8 +8,8 @@
 # Deux relais locaux, d'états séparés : `cd outils/porte && npx wrangler dev --ip 127.0.0.1 --port 8787
 # --persist-to /tmp/rA` et `… --port 8788 --persist-to /tmp/rB`.
 # 1. Alice (relais A) pose « Alice », partage ; Bob rejoint : il voit « Alice ».
-# 2. Les deux s'arrêtent, repartent sur le relais B (salle vide) avec les mêmes maisons : ils doivent
-#    se retrouver ; Bob pose « Bob » → Alice le voit.
+# 2. Les deux s'arrêtent, repartent sur le relais B (salle vide) avec les mêmes maisons, Alice
+#    d'abord : ils se retrouvent sans rien perdre ; Bob pose « Bob » → Alice le voit.
 set -u
 D=$1
 RA=${2:-http://127.0.0.1:8787}
@@ -36,7 +36,11 @@ B capture "$D/1-bob.png"
 texte B 130 900 Bob0; sleep 6
 
 A arreter; B arreter
+# Alice repart SEULE, remplit la salle et écrit ; Bob, resté en arrière, arrive ensuite (🐞 44) :
+# « Ap » (court : sous la borne retenue par Bob) doit rester chez les deux.
 A demarrer "$D/alice" "$D/alice-sortie-2" GLUCOSE_RELAIS="$RB"
+sleep 25
+texte A 1790 700 Ap; sleep 5
 B demarrer "$D/bob" "$D/bob-sortie-2" GLUCOSE_RELAIS="$RB"
 sleep 30
 A capture "$D/2-alice-nouveau-serveur.png"; B capture "$D/2-bob-nouveau-serveur.png"

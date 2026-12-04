@@ -10,6 +10,7 @@ pub mod api;
 mod changer;
 pub mod identite;
 pub mod nommer;
+mod origine;
 pub mod photos;
 mod portes;
 pub mod regard;
@@ -25,7 +26,6 @@ use crate::salle::lien::{self, Lien, Nouvelle, Ordre};
 use crate::ui::question::{Reponse, Suite};
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::{Corps, Lettre};
-use glucose_core::store::journal::partage::GestePartage;
 use glucose_core::store::journal::Main;
 use glucose_core::store::{Arrivee, Envoi};
 use glucose_core::types::Project;
@@ -93,6 +93,10 @@ pub struct CanevasPartage {
     pub borne: reprise::Borne,
     /// Ce que la salle a donné, pendant qu'on y revient.
     retour: Option<Box<revenir::Retour>>,
+    /// La salle, par la lettre de sa base (🐞 44) ; vide tant qu'on ne l'a pas vue.
+    salle: String,
+    /// L'on remplit une salle trouvée vide : un autre peut le faire au même instant.
+    remplit: bool,
     /// Ce que la fenêtre Collaborer dit de l'état du partage (🐞 43) : elle se récrit quand il change.
     etat_affiche: String,
 }
@@ -121,6 +125,8 @@ impl CanevasPartage {
             photos,
             borne: reprise::Borne::default(),
             retour: None,
+            salle: String::new(),
+            remplit: false,
             etat_affiche: String::new(),
         }
     }
@@ -453,17 +459,11 @@ impl GlucoseApp {
             return;
         };
         match (entree, lettre.corps) {
-            (Entree::AttendLaBase, Corps::Base(base)) => self.entrer_par_la_base(n, *base),
+            (Entree::AttendLaBase, Corps::Base(base)) => self.entrer_par_la_base(n, id, *base),
             (Entree::AttendLaBase, _) => {}
-            (Entree::Revient, corps) => self.recueillir(n, corps),
+            (Entree::Revient, corps) => self.recueillir(n, id, corps),
             (_, Corps::Geste(geste)) => self.store.recevoir(Arrivee { n, id, main, geste }),
-            // Sa propre base revient numérotée : elle se confirme, comme un geste.
-            (_, Corps::Base(_)) => self.store.recevoir(Arrivee {
-                n,
-                id,
-                main,
-                geste: GestePartage::default(),
-            }),
+            (_, Corps::Base(_)) => self.une_base_numerotee(n, id, main, &lettre.marque),
             // Un curseur, une sélection, une photo, une demande ne viennent jamais numérotés.
             (
                 _,
@@ -478,13 +478,14 @@ impl GlucoseApp {
     }
 
     /// **La base est là** : elle devient le document, et l'on participe — ce qui suit s'y rejoue.
-    fn entrer_par_la_base(&mut self, n: u64, base: Project) {
+    fn entrer_par_la_base(&mut self, n: u64, id: String, base: Project) {
         self.adopter_ce_projet(base);
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
         if self.store.rejoindre(&cp.marque, cp.code.peut_ecrire(), n) {
             cp.entree = Entree::Dedans;
+            cp.salle = id;
             self.retenir_le_canevas_en_cours();
         }
     }

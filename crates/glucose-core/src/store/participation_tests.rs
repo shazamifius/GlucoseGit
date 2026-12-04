@@ -483,7 +483,7 @@ fn revenir_1_revenir_dans_sa_salle_converge_sans_rien_perdre() {
     salle.poster(&mut bob);
     alice.update_image(T, "a", |i| i.x = 40.0);
     alice.update_image(T, "c", |i| i.x = 41.0);
-    let conflits = revenir(&salle, &mut alice, retenu);
+    let conflits = revenir(&salle, &mut alice, Some(retenu));
     assert_eq!(conflits, Some(vec!["c".to_string()]));
     salle.poster(&mut alice);
     tous(&salle, [&mut alice, &mut bob]);
@@ -504,7 +504,7 @@ fn revenir_1_revenir_dans_sa_salle_converge_sans_rien_perdre() {
 }
 
 /// Alice revient dans la salle, depuis le numéro `retenu` : rend les conflits.
-fn revenir(salle: &Salle, alice: &mut Store, retenu: u64) -> Option<Vec<String>> {
+fn revenir(salle: &Salle, alice: &mut Store, retenu: Option<u64>) -> Option<Vec<String>> {
     let Envoi::Base(base) = &salle.lettres[0].1.envoi else {
         panic!("la base d'abord");
     };
@@ -543,7 +543,7 @@ fn revenir_2_la_version_d_ici_d_une_note_gardee_a_cote() {
         .find(|a| a.id() == "t")
         .map(|a| a.bounds().width)
         .expect("la note d'ici");
-    let conflits = revenir(&salle, &mut alice, retenu).map(|mut c| {
+    let conflits = revenir(&salle, &mut alice, Some(retenu)).map(|mut c| {
         c.sort();
         c
     });
@@ -600,3 +600,31 @@ fn fondre_145_un_geste_defait_ne_se_refond_pas() {
 
 #[path = "lecteur_tests.rs"]
 mod lecteur_tests;
+
+/// **🐞 44 : une salle neuve remplie par un autre ne se fait pas effacer** par l'appareil resté sur
+/// l'ancienne : sans passé commun, rien ne se retire ; ce qui diffère, la salle l'emporte, la
+/// version d'ici posée à côté.
+#[test]
+fn revenir_44_une_salle_remplie_par_un_autre_ne_perd_rien() {
+    let (_, mut alice, mut bob) = depart();
+    alice.quitter_le_partage();
+    bob.quitter_le_partage();
+    bob.update_image(T, "a", |i| i.x = 500.0);
+    bob.add_image(T, img("d", 3.0));
+    alice.add_image(T, img("e", 4.0));
+    assert!(bob.partager_ce_canevas("k4"));
+    let mut neuve = Salle::default();
+    neuve.poster(&mut bob);
+    neuve.livrer(&mut bob);
+    let conflits = revenir(&neuve, &mut alice, None);
+    assert_eq!(conflits, Some(vec!["a".to_string()]));
+    neuve.poster(&mut alice);
+    tous(&neuve, [&mut alice, &mut bob]);
+    assert_eq!(xs(&alice), xs(&bob), "les deux canevas convergent");
+    let x: Vec<f64> = xs(&bob).iter().map(|(_, x)| *x).collect();
+    // La version d'ici de « a » (0, large de 100) est gardée à côté.
+    for attendu in [500.0, 1.0, 2.0, 3.0, 4.0, 100.0 + ECART_D_UNE_COPIE] {
+        assert!(x.contains(&attendu), "{attendu} manque : {x:?}");
+    }
+    assert_eq!(x.len(), 6);
+}

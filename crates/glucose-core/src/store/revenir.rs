@@ -8,7 +8,7 @@
 //! alors exactement *la salle, plus mes gestes en attente* (CLIENT-1).
 
 use super::images::ECART_D_UNE_COPIE;
-use super::journal::fusion_projet::{fondre_le_document, rebatir};
+use super::journal::fusion_projet::{fondre_le_document, rebatir, sans_ancetre};
 use super::journal::partage::GestePartage;
 use super::journal::{Edit, Slot, Transaction};
 use super::Store;
@@ -24,22 +24,27 @@ pub struct CeQueLaSalleGarde<'a> {
 }
 
 impl Store {
-    /// **Revient dans la salle** : `retenu` est le dernier numéro que ce document contient, au moins.
+    /// **Revient dans la salle** : `retenu` est le dernier numéro que ce document contient, au moins —
+    /// `None` si cette salle n'est pas celle qu'il a connue (un autre serveur, remplie par un autre,
+    /// 🐞 44) : aucun passé commun, rien ne se retire d'aucun côté.
     /// Rend le nom de chaque élément changé des deux côtés (la salle l'a emporté) — `None` si l'on
     /// n'a pas pu participer : le document garde alors la fusion, à soi seul. Jamais pendant un
     /// geste ouvert : rien ne se fait.
     pub fn revenir_dans_la_salle(
         &mut self,
         salle: CeQueLaSalleGarde,
-        retenu: u64,
+        retenu: Option<u64>,
         marque: &str,
         ecrivain: bool,
     ) -> Option<Vec<String>> {
         if self.journal.is_open() {
             return None;
         }
-        let ancetre = rebatir(salle.base, salle.gestes, retenu);
         let la_bas = rebatir(salle.base, salle.gestes, salle.n);
+        let ancetre = match retenu {
+            Some(n) => rebatir(salle.base, salle.gestes, n),
+            None => sans_ancetre(&self.project, &la_bas),
+        };
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
         let versions = versions_d_ici(&self.project, &fusion.conflits);
         let vers_la_salle = fondre_le_document(&self.project, &la_bas, &self.project).a_envoyer;

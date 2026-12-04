@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::ui::question::Question;
+use glucose_core::salle::lettre::Corps;
+use glucose_core::store::journal::Main;
 
 fn pair(nom: &str, couleur: u8, curseur: Option<(&str, f64, f64)>) -> Pair {
     Pair {
@@ -101,7 +103,7 @@ fn revenir_dans_une_salle_vide_la_remplit() {
         let mut app = crate::app::GlucoseApp::new();
         app.lancement.agents.boite =
             Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
-        assert!(app.revenir_par_le_code(code, 0));
+        assert!(app.revenir_par_le_code(code, 0, String::new()));
         app.salle_a_jour(0);
         let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
         let attendu = if entre {
@@ -120,7 +122,7 @@ fn revenir_dans_une_salle_vide_la_remplit() {
 fn la_fenetre_collaborer_ouverte_suit_l_etat_du_partage() {
     let mut app = crate::app::GlucoseApp::new();
     app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
-    assert!(app.revenir_par_le_code(Code::neuf([7; 32]), 0));
+    assert!(app.revenir_par_le_code(Code::neuf([7; 32]), 0, String::new()));
     app.montrer_collaborer();
     let avant = app
         .ui
@@ -167,4 +169,43 @@ fn la_fenetre_collaborer_ouverte_suit_l_etat_du_partage() {
         app.ui.question.as_ref().map(|(q, _)| q.texte.clone()),
         Some(ia)
     );
+}
+
+/// **🐞 44 : dans une salle qu'on n'a pas connue, rien ne se retire** — ce que la base porte et que
+/// ce document n'a pas reste, quelle que soit la borne retenue de l'ancienne salle.
+#[test]
+fn revenir_dans_une_autre_salle_ne_retire_rien() {
+    for (connue, reste) in [("ancienne", true), ("", true), ("neuve", false)] {
+        let mut app = crate::app::GlucoseApp::new();
+        app.lancement.agents.boite =
+            Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+        let mut base = app.store.project.clone();
+        base.boards[0]
+            .images
+            .push(glucose_core::types::BoardImage::new(
+                "d", 0.0, 0.0, 9.0, 9.0,
+            ));
+        assert!(app.revenir_par_le_code(Code::neuf([6; 32]), 50, connue.into()));
+        app.recueillir(1, "neuve".into(), Corps::Base(Box::new(base)));
+        app.salle_a_jour(1);
+        let la = app.store.project.boards[0]
+            .images
+            .iter()
+            .any(|i| i.id == "d");
+        assert_eq!(la, reste, "salle connue : {connue:?}");
+    }
+}
+
+/// **🐞 44 : deux appareils remplissent la même salle vide** — celui dont la base arrive seconde le
+/// voit à la première, et revient dans la salle de l'autre.
+#[test]
+fn une_salle_remplie_par_un_autre_d_abord_se_rejoint() {
+    let mut app = crate::app::GlucoseApp::new();
+    app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+    assert!(app.revenir_par_le_code(Code::neuf([5; 32]), 0, String::new()));
+    app.salle_a_jour(0);
+    app.une_base_numerotee(1, "autre-1".into(), Main::Humain, "autre");
+    let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
+    assert_eq!(entree, Some(Entree::Revient));
+    assert!(app.store.partage.is_none());
 }

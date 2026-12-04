@@ -121,6 +121,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     assert!(fermer(&mut app), "une fermeture propre");
     let attendu = Souvenir {
         code: code.texte_ecrire().unwrap(),
+        salle: String::new(),
         retenu: 2,
         dedans: true,
     };
@@ -249,6 +250,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
     assert!(app.lancement.agents.partage.is_none());
     let dehors = Souvenir {
         code: code.texte_ecrire().unwrap(),
+        salle: String::new(),
         retenu: 2,
         dedans: false,
     };
@@ -443,7 +445,7 @@ fn partage_survit_la_base_recue_ne_coupe_pas_le_partage_qu_on_rejoint() {
         objets,
     ));
     let base = glucose_core::types::Project::new("la salle");
-    app.entrer_par_la_base(1, base);
+    app.entrer_par_la_base(1, "base".into(), base);
     let cp = app
         .lancement
         .agents
