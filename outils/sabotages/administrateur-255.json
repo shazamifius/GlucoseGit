@@ -1,0 +1,6 @@
+[
+ {"nom":"un curseur immobile ne repart jamais au battement","fichier":"crates/glucose-desktop/src/app/collaborer.rs","avant":"q.elapsed() >= BATTEMENT","apres":"q.elapsed() >= Duration::from_secs(3600)","cmd":["cargo","test","-p","glucose-desktop","un_curseur_immobile_repart"]},
+ {"nom":"un travailleur limite le lien","fichier":"crates/glucose-desktop/src/app/collaborer/limiter.rs","avant":"filter(|cp| cp.code.peut_administrer())","apres":"filter(|_| true)","cmd":["cargo","test","-p","glucose-desktop","l_administrateur_limite_le_lien"]},
+ {"nom":"le code ecrire de l'administrateur est son code admin","fichier":"crates/glucose-core/src/salle/code.rs","avant":"Self::neuf(deriver(\"glucose/salle/ecrire-d-admin\", &hasard))","apres":"Self::neuf(hasard)","cmd":["cargo","test","-p","glucose-core","--lib","l_administrateur_donne_ecrire"]},
+ {"nom":"le souvenir ne retient pas le code administrateur","fichier":"crates/glucose-desktop/src/app/collaborer/reprise.rs","avant":"(cp.code.texte_admin())\n                .or_else(|| cp.code.texte_ecrire())","apres":"(cp.code.texte_ecrire())\n                .or_else(|| cp.code.texte_admin())","cmd":["cargo","test","-p","glucose-desktop","changer_les_codes_le_redemarrage"]}
+]
