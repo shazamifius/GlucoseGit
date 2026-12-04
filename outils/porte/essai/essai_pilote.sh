@@ -21,7 +21,8 @@ pil capture "$D/1-palette.png"
 pil touche Return; sleep 1.5
 pil touche Tab; pil touche Tab; pil touche Tab; pil touche Return; sleep 1.5
 pil capture "$D/2-porte-fermee.png"
-pil touche Return; sleep 3
+# « IA… » mène à un sous-menu (Collaborer › IA) : « La porte aux IA publiques… », puis « Ouvrir la porte ».
+pil touche Return; sleep 1.5; pil touche Return; sleep 3
 pil capture "$D/3-porte-ouverte.png"
 pil touche Escape; sleep 1
 F="$D/maison/state/glucose/porte-publique.json"
@@ -40,6 +41,7 @@ pil alt f; sleep 2
 pil capture "$D/6-tout-cadre.png"
 pil ctrlmaj p; sleep 1; pil taper collaborer; sleep 1; pil touche Return; sleep 1.5
 pil touche Tab; pil touche Tab; pil touche Tab; pil touche Return; sleep 1.5
+pil touche Return; sleep 1.5
 pil capture "$D/7-porte-avec-claude.png"
 pil touche Escape; sleep 1
 pil ctrl h; sleep 2
