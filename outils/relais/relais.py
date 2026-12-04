@@ -573,6 +573,13 @@ def importants():
 # Agent reste : sans lui, aucune page web ne se lit (« chercher sur internet avant de concevoir »).
 SANS_OUTILS = ("Artifact", "AskUserQuestion", "ScheduleWakeup", "SendFeedback", "ReportFindings")
 
+# **Ce qui était collé à chaque session sans servir** (fiche 260) : les savoir-faire de son compte
+# claude.ai (Word, PDF, navigateur…) et des agents jamais appelés en 173 sessions — 4 000 jetons au
+# premier appel, relus à chaque réponse. Le réglage vaut pour cette session seule : ses savoir-faire
+# à lui restent où ils sont. Restent `fouille`, `lecteur-web` et ceux qui servent.
+SANS_AGENTS = tuple(f"Agent({a})" for a in ("claude", "claude-code-guide", "Explore", "Plan", "statusline-setup"))
+REGLAGES_SESSION = json.dumps({"syncClaudeAiSkills": False})
+
 
 def lancer(compte, paroles=(), texte=None, designes=(), depuis=None, chef=False):
     """Lance la session du relais sur ce compte — **jamais une seconde** : s'il en vit une, rien."""
@@ -602,7 +609,8 @@ def lancer(compte, paroles=(), texte=None, designes=(), depuis=None, chef=False)
     # skipDangerousModePermissionPrompt, sinon Claude Code poserait sa question au démarrage (fiche 134).
     fait = tmux("new-session", "-d", "-s", nom_tmux(compte), "-x", "200", "-y", "50", "-c", str(DEPOT),
                 "env", *reglages, binaire, *essai, "--ide", "--no-chrome", "--permission-mode", "bypassPermissions",
-                "--allow-dangerously-skip-permissions", "--disallowedTools", ",".join(SANS_OUTILS),
+                "--allow-dangerously-skip-permissions", "--disallowedTools", ",".join(SANS_OUTILS + SANS_AGENTS),
+                "--settings", REGLAGES_SESSION,
                 "--remote-control", f"relais-{compte}",
                 "--append-system-prompt", REGLES, depart(compte, paroles, texte, designes, garde, orpheline, depuis)
                 + (f"\n\n{CHEF}" if chef else ""))

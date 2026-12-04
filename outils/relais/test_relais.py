@@ -838,6 +838,12 @@ class Lancement(unittest.TestCase):
         self.assertIn("Artifact", sans)
         self.assertIn("AskUserQuestion", sans)
         self.assertNotIn("Agent", sans)
+        # Les agents qui lisent le web et le code pour moins cher restent ; les jamais appelés partent.
+        self.assertIn("Agent(statusline-setup)", sans)
+        self.assertNotIn("Agent(fouille)", sans)
+        self.assertNotIn("Agent(lecteur-web)", sans)
+        # Ses savoir-faire claude.ai ne sont pas collés — pour cette session seule (fiche 260).
+        self.assertEqual(json.loads(claude[claude.index("--settings") + 1]), {"syncClaudeAiSkills": False})
 
     def test_sur_la_fin_de_sa_semaine_elle_ne_fait_que_lui_repondre(self):
         """RESERVE-1 (fiche 163) : le premier message le dit, et la session est marquée pour ses notes."""

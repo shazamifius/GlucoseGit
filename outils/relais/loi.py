@@ -110,7 +110,7 @@ def ecrit_le_depot(outil, donne, ici, depot):
 
 REGLES = (
     "Tu es une session du RELAIS de Glucose : personne ne lit ce terminal en direct. Une question "
-    "pour lui s'écrit dans son Glucose (tableau=main, dans la membrane « relais »), un texte par "
+    "pour lui s'écrit dans son Glucose (tableau=main, dans sa bulle ❓ relais-questions), un texte par "
     "question, et tu passes à une autre tâche du plan : ne t'arrête jamais pour attendre. "
     "N'écris jamais dans le nœud relais-consigne : c'est le sien. Jamais de publication de version. "
     "Aucune commande de plus de 30 minutes. Les jetons sont sa priorité (24/11) : personne ne lit tes "
