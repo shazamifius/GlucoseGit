@@ -73,6 +73,14 @@ fn ecrire(octets: &[u8], alphabet: &[u8; 64], completer: bool) -> String {
 mod tests {
     use super::*;
 
+    /// Un texte collé garde ses blancs et ses retours à la ligne : ils ne comptent pour rien.
+    #[test]
+    fn les_blancs_se_pardonnent_et_le_reste_se_refuse() {
+        assert_eq!(base64(" Zm9v\nYg==\t").as_deref(), Some(&b"foob"[..]));
+        assert_eq!(base64("Zm9v\r\n").as_deref(), Some(&b"foo"[..]));
+        assert_eq!(base64("Zm9v!"), None);
+    }
+
     /// Les vecteurs de la RFC 4648 § 10, dans les deux sens.
     #[test]
     fn les_vecteurs_de_la_norme() {

@@ -1,0 +1,3 @@
+[
+ {"nom":"un blanc dans un texte colle fait refuser le base64","fichier":"crates/glucose-core/src/encodage.rs","avant":"            c if c.is_ascii_whitespace() => continue,","apres":"            c if false && c.is_ascii_whitespace() => continue,","cmd":["cargo","test","-p","glucose-core","--lib","les_blancs_se_pardonnent"]}
+]
