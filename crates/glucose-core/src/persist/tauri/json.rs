@@ -260,9 +260,28 @@ impl Lecteur<'_> {
                 return Ok(Valeur::Entier(n));
             }
         }
-        texte
-            .parse::<f64>()
-            .map(Valeur::Flottant)
-            .map_err(|_| self.faute("nombre invalide"))
+        // Le même seuil que le décodeur d'octets : `1e999` se lit comme l'infini, et une boîte à
+        // l'infini n'entre pas dans un document (`geometry::BORNE_DU_MONDE`).
+        match texte.parse::<f64>() {
+            Ok(n) if n.abs() <= crate::geometry::BORNE_DU_MONDE => Ok(Valeur::Flottant(n)),
+            _ => Err(self.faute("nombre invalide ou démesuré")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lire;
+
+    /// Un projet Tauri aux nombres démesurés (`1e999` se lit comme l'infini) est refusé : une
+    /// boîte à l'infini n'entre pas dans un document importé.
+    #[test]
+    fn un_nombre_demesure_d_un_projet_tauri_est_refuse() {
+        for texte in ["1e999", "-1e999", "[1, 1e400]", r#"{"x": 1e308}"#] {
+            assert!(lire(texte).is_err(), "{texte} accepté");
+        }
+        for texte in ["1.5", "-12", "1e10", "[0.1, 2e3]"] {
+            assert!(lire(texte).is_ok(), "{texte} refusé");
+        }
     }
 }
