@@ -1,0 +1,33 @@
+# Les bonnes pratiques de sécurité du dépôt, notées par l'OpenSSF Scorecard (https://scorecard.dev/) :
+# le résultat se publie (badge, page publique) et se lit dans l'onglet Sécurité de GitHub.
+# À part de la CI : elle ne bloque rien.
+name: Scorecard
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/scorecard.yml"]
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@v2.4.0
+        with:
+          results_file: resultats.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: resultats.sarif
