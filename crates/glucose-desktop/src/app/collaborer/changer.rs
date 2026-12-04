@@ -4,6 +4,7 @@
 //! ceux qui y sont — ils n'y voient plus rien venir de lui. Il redonne les nouveaux codes à qui doit
 //! rester. Un lecteur ne le peut pas : son code ne donne rien.
 
+use crate::agents::publique::lien::EtatDuLien;
 use crate::app::GlucoseApp;
 use crate::salle::lien::Ordre;
 use crate::ui::question::{Question, Reponse, Suite};
@@ -26,6 +27,12 @@ fn ce_que_changer_fera(administre: bool) -> &'static str {
          plus que là. L'ancienne salle reste ouverte à ses codes : seul son administrateur peut \
          la fermer. Redonne les nouveaux codes à qui doit te suivre."
     }
+}
+
+/// L'administrateur promet de fermer l'ancienne salle : sans lien avec elle, il ne le peut pas, et
+/// rien ne se fait à moitié.
+fn fermeture_impossible(administre: bool, etat: &EtatDuLien) -> bool {
+    administre && *etat != EtatDuLien::Relie
 }
 
 impl GlucoseApp {
@@ -55,6 +62,13 @@ impl GlucoseApp {
         if !peut {
             return self.montrer_collaborer();
         }
+        if (self.lancement.agents.partage.as_ref())
+            .is_some_and(|cp| fermeture_impossible(cp.code.peut_administrer(), &cp.lien.etat()))
+        {
+            let dit = "Pas relié à l'ancienne salle : je ne pourrais pas la fermer. Rien n'a \
+                       changé ; réessaie une fois relié.";
+            return self.montrer_collaborer_avec(Some(dit.to_string()));
+        }
         let salle = match self.preparer_une_salle() {
             Ok(s) => s,
             Err(e) => return self.montrer_collaborer_avec(Some(e)),
@@ -74,7 +88,16 @@ impl GlucoseApp {
 
 #[cfg(test)]
 mod tests {
-    use super::ce_que_changer_fera;
+    use super::{ce_que_changer_fera, fermeture_impossible};
+    use crate::agents::publique::lien::EtatDuLien;
+
+    #[test]
+    fn changer_2_hors_ligne_l_administrateur_ne_change_rien_a_moitie() {
+        let hors = EtatDuLien::Hors("pas de réseau".into());
+        assert!(fermeture_impossible(true, &hors));
+        assert!(!fermeture_impossible(true, &EtatDuLien::Relie));
+        assert!(!fermeture_impossible(false, &hors));
+    }
 
     #[test]
     fn changer_1_seul_l_administrateur_promet_la_fermeture() {

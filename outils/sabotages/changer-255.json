@@ -1,3 +1,32 @@
 [
- {"nom": "un travailleur se voit promettre la fermeture", "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs", "avant": "    if administre {\n", "apres": "    if administre || true {\n", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "changer_1"]}
+ {
+  "nom": "un travailleur se voit promettre la fermeture",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs",
+  "avant": "    if administre {\n",
+  "apres": "    if administre || true {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "changer_1"
+  ]
+ },
+ {
+  "nom": "hors ligne, l'administrateur change à moitié",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs",
+  "avant": "    administre && *etat != EtatDuLien::Relie\n",
+  "apres": "    administre && false && *etat != EtatDuLien::Relie\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "changer_2"
+  ]
+ }
 ]
