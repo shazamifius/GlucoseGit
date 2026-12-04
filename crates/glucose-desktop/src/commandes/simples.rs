@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 90] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 91] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -287,6 +287,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 90] = [
         Commande::InstallerUnPlugin,
         "plugin.installer",
         "Installer un plugin…",
+    ),
+    (
+        Commande::GererLesPlugins,
+        "plugin.gerer",
+        "Plugins installés…",
     ),
     (
         Commande::EnregistrerUnPreset,

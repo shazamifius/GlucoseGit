@@ -158,3 +158,44 @@ fn plugin_6_l_installation_dit_son_origine_et_n_ecrase_rien() {
     assert_eq!(theme.expect("theme"), "bg_panel #101018\n");
     let _ = std::fs::remove_dir_all(&dossier);
 }
+
+#[test]
+fn plugin_7_la_liste_retire_et_remplace_sans_toucher_aux_presets_a_la_main() {
+    let dossier = std::env::temp_dir().join(format!("glucose-plugin-liste-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dossier);
+    let mut paquet = Paquet {
+        preset: Preset {
+            nom: "nuit".into(),
+            theme: "bg_panel #101018\n".into(),
+            ..Preset::default()
+        },
+        source: source("https://github.com/moi/themes/tree/v1/nuit"),
+        empreinte: SHA.into(),
+    };
+    paquet.installer(&dossier).expect("installe");
+    // Un preset écrit à la main n'est pas un plugin : ni listé, ni retirable.
+    let main = Preset {
+        nom: "mien".into(),
+        ..Preset::default()
+    };
+    main.enregistrer(&dossier).expect("le sien");
+    let liste = installes(&dossier);
+    assert_eq!(liste.len(), 1);
+    assert_eq!(liste[0].nom, "nuit");
+    assert_eq!(liste[0].source.reference.as_deref(), Some("v1"));
+    assert_eq!(liste[0].source.dossier, "nuit");
+    assert_eq!(liste[0].empreinte, SHA);
+    assert!(retirer(&dossier, "mien").is_err());
+    assert!(dossier.join("mien").exists());
+    // Remplacer : la nouvelle version prend la place, l'ancienne ne reste nulle part.
+    paquet.preset.theme = "bg_panel #000000\n".into();
+    paquet.remplacer(&dossier).expect("remplace");
+    let theme = std::fs::read_to_string(dossier.join("nuit").join(crate::theme::FICHIER));
+    assert_eq!(theme.expect("theme"), "bg_panel #000000\n");
+    assert!(!dossier.join(".ancien-nuit").exists());
+    assert_eq!(crate::presets::connus(&dossier).len(), 4);
+    retirer(&dossier, "nuit").expect("retire");
+    assert!(installes(&dossier).is_empty() && !dossier.join("nuit").exists());
+    assert!(paquet.remplacer(&dossier).is_err());
+    let _ = std::fs::remove_dir_all(&dossier);
+}

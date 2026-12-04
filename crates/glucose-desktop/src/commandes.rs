@@ -224,6 +224,8 @@ pub enum Commande {
     ChoisirUnPreset,
     /// Un preset posé sur GitHub (PLUGINS § 11).
     InstallerUnPlugin,
+    /// Les plugins installés : les mettre à jour, les retirer.
+    GererLesPlugins,
     EnregistrerUnPreset,
     /// Changer une couleur de l'interface à la roue (THEME-2, fiche 221).
     CouleurDeLInterface,

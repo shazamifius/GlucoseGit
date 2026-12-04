@@ -310,7 +310,7 @@ avec de l'IA dedans » en « bus où l'IA est un service parmi d'autres ».
 
 ---
 
-## 11. Tranche 1 — le plugin déclaratif (codée le 04/12/2026 ; la mise à jour d'un plugin, pas encore)
+## 11. Tranche 1 — le plugin déclaratif (codée le 04/12/2026, mise à jour et retrait compris : fiche 259)
 
 Aucun code tiers ne s'exécute. Un plugin de la tranche 1 **est un preset** (fiches 219, 220) posé sur
 GitHub : les mêmes couches de texte, aucun format neuf, aucune dépendance neuve. (Les presets que Glucose porte — « Glucose », « PureRef » — ne sont pas
@@ -338,8 +338,10 @@ leur propre couche.
 6. Il se range dans `presets/<nom>/` avec `origine.txt` (adresse et empreinte). Un nom déjà pris n'est
    jamais écrasé, ni celui d'un preset de Glucose. Les couches de l'utilisateur restent au-dessus.
 
-**La mise à jour** sera un geste : la même question, avec ce qui change. Jamais en silence. *(Pas encore
-codée : aujourd'hui on retire le dossier du preset et on réinstalle.)* L'exemple : `plugins/nuit-bleue`.
+**La mise à jour** est un geste : « Plugins installés… » → le plugin → « Mettre à jour » rejoue la
+recherche sur l'adresse d'origine (`origine.txt`, avec sa référence) et montre la même question, avec le
+nouveau commit. Jamais en silence ; déjà à jour, rien n'est posé. « Retirer » efface le dossier d'un plugin
+installé (jamais un preset sans origine). L'exemple : `plugins/nuit-bleue`.
 
 **Pas dans la tranche 1** : annuaire, certification, notes. Tant qu'il n'y en a pas, Glucose ne dit d'aucun
 plugin qu'il est « vérifié ». Le code tiers (tranche 2) exige un bac à sable et sa note de décision.

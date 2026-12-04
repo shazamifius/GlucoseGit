@@ -122,7 +122,7 @@ pub fn connus(dossier: &Path) -> Vec<Preset> {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.path().is_dir())
+        .filter(|e| e.path().is_dir() && !e.file_name().to_string_lossy().starts_with('.'))
         .filter_map(|e| Preset::lire(&e.path()))
         .collect();
     siens.sort_by(|a, b| a.nom.cmp(&b.nom));

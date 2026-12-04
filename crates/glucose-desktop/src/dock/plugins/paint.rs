@@ -3,7 +3,7 @@
 use super::{
     layout_plugins_panel, PluginsPanelLayout, PluginsState, DENSITIES, DISPOSITIONS,
     DOWNLOAD_LABEL, ENGINE_DESCRIPTION, ENGINE_NAME, ENGINE_STATUS, INSTALL_LABEL, MACHINE_STATUS,
-    MODEL_ADVICE, OLLAMA_STATUS,
+    MANAGE_LABEL, MODEL_ADVICE, OLLAMA_STATUS,
 };
 use crate::dock::paint::{Brush, ButtonLook};
 use crate::dock::WidgetRect;
@@ -47,6 +47,13 @@ pub fn render_plugins_panel(
         pixmap,
         layout.install_button,
         INSTALL_LABEL,
+        11.0,
+        ButtonLook::default(),
+    );
+    brush.button(
+        pixmap,
+        layout.manage_button,
+        MANAGE_LABEL,
         11.0,
         ButtonLook::default(),
     );

@@ -127,6 +127,7 @@ impl GlucoseApp {
             // Fiche 09 § 10.3 : pas de moteur, pas de téléchargement.
             PanelClickResult::DownloadModel => self.ui.show_toast(NOT_YET_AI),
             PanelClickResult::InstallPlugin => self.demander_un_plugin(String::new(), None),
+            PanelClickResult::ManagePlugins => self.demander_les_plugins_installes(),
             // Le panneau a déjà changé son propre état — un tri, une densité, le minuteur ;
             // rien à faire au-dessus.
             PanelClickResult::Handled => {}

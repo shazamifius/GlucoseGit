@@ -246,6 +246,7 @@ fn toujours(c: Commande) -> bool {
             | C::RetablirLesRaccourcis
             | C::RemettreLesTiroirs
             | C::ChoisirUnPreset
+            | C::GererLesPlugins
             | C::OublierLesAgents
             | C::ModeZen
     )

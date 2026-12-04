@@ -23,6 +23,8 @@ pub const MODEL_ADVICE: &str = "Modèle conseillé : avec la détection";
 pub const DOWNLOAD_LABEL: &str = "Télécharger un modèle";
 /// Le bouton qui installe un preset posé sur GitHub (PLUGINS § 11).
 pub const INSTALL_LABEL: &str = "Installer un plugin…";
+/// Le bouton qui liste les plugins installés : les mettre à jour, les retirer.
+pub const MANAGE_LABEL: &str = "Plugins installés…";
 /// Le moteur de la référence, que cette version n'embarque pas.
 pub const ENGINE_NAME: &str = "Cours magistral";
 pub const ENGINE_DESCRIPTION: &str = "Transforme un texte en carte de concepts avec l'IA locale.";
@@ -57,6 +59,8 @@ pub struct PluginsPanelLayout {
     pub download_button: WidgetRect,
     /// « Installer un plugin… » (PLUGINS § 11).
     pub install_button: WidgetRect,
+    /// « Plugins installés… » : les mettre à jour, les retirer.
+    pub manage_button: WidgetRect,
     pub card_rect: WidgetRect,
     pub density_options: Vec<WidgetRect>,
     pub disposition_options: Vec<WidgetRect>,
@@ -81,10 +85,12 @@ pub fn layout_plugins_panel(frame: ScaledRect) -> PluginsPanelLayout {
     let disposition_options = (0..DISPOSITIONS.len()).map(|i| row(disp_y, i)).collect();
     let fin = disp_y + DISPOSITIONS.len() as f32 * 16.0 * s + 14.0 * s;
     let install_button = WidgetRect::new(px + pad_x, fin, inner_w, 24.0 * s);
+    let manage_button = WidgetRect::new(px + pad_x, fin + 30.0 * s, inner_w, 24.0 * s);
 
     PluginsPanelLayout {
         download_button,
         install_button,
+        manage_button,
         card_rect,
         density_options,
         disposition_options,
@@ -110,6 +116,7 @@ pub fn hauteur_naturelle(largeur: f32, s: f32) -> f32 {
             &layout.card_rect,
             &layout.download_button,
             &layout.install_button,
+            &layout.manage_button,
         ])
         .map(|r| r.y + r.h)
         .fold(0.0, f32::max);
@@ -122,6 +129,7 @@ pub enum PluginsClick {
     /// Le bouton de téléchargement — sans moteur derrière.
     DownloadRequested,
     InstallRequested,
+    ManageRequested,
     DensitySelected(usize),
     DispositionSelected(usize),
 }
@@ -137,6 +145,9 @@ pub fn click_plugins_panel(
     }
     if hit(&layout.install_button) {
         return PluginsClick::InstallRequested;
+    }
+    if hit(&layout.manage_button) {
+        return PluginsClick::ManageRequested;
     }
     if let Some(i) = layout.density_options.iter().position(hit) {
         state.density_idx = i;

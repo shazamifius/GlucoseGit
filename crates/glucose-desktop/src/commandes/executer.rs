@@ -36,9 +36,10 @@ impl GlucoseApp {
             C::ImporterDesImages | C::DossierDuDisque => self.sur_les_documents(commande),
             C::NouvelOnglet | C::ImporterUnDocument => self.sur_les_documents(commande),
             C::ChangerUnRaccourci | C::RetablirLesRaccourcis => self.sur_ses_couches(commande),
-            C::RemettreLesTiroirs | C::ChoisirUnPreset | C::InstallerUnPlugin => {
-                self.sur_ses_couches(commande)
-            }
+            C::RemettreLesTiroirs
+            | C::ChoisirUnPreset
+            | C::InstallerUnPlugin
+            | C::GererLesPlugins => self.sur_ses_couches(commande),
             C::EnregistrerUnPreset | C::CouleurDeLInterface => self.sur_ses_couches(commande),
             C::TimeMachine | C::Frise | C::Arbre => return self.sur_la_vue(commande),
             Commande::NePlusRegarder => self.store.set_domaine_regarde(None),
@@ -181,6 +182,7 @@ impl GlucoseApp {
             Commande::RemettreLesTiroirs => self.remettre_les_tiroirs(),
             Commande::ChoisirUnPreset => self.demander_le_preset(),
             Commande::InstallerUnPlugin => self.demander_un_plugin(String::new(), None),
+            Commande::GererLesPlugins => self.demander_les_plugins_installes(),
             Commande::EnregistrerUnPreset => {
                 self.demander_le_nom_du_preset("Mon preset".into(), None)
             }

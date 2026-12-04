@@ -8,6 +8,7 @@
 
 use crate::agents::json::Json;
 use crate::commandes::Commande;
+use crate::persist::atomic::renommer_sans_ecraser;
 use crate::presets::Preset;
 use crate::theme::{Faute, Theme};
 use glucose_core::raccourcis::Couche;
@@ -272,8 +273,12 @@ impl Paquet {
     pub fn installer(&self, presets: &std::path::Path) -> Result<(), String> {
         let ici = self.preset.enregistrer(presets)?;
         let s = &self.source;
+        let reference = s
+            .reference
+            .as_deref()
+            .map_or(String::new(), |r| format!("reference {r}\n"));
         let origine = format!(
-            "https://github.com/{}/{}\ndossier {}\ncommit {}\n",
+            "https://github.com/{}/{}\ndossier {}\n{reference}commit {}\n",
             s.compte, s.depot, s.dossier, self.empreinte
         );
         crate::persist::atomic::ecrire_d_un_bloc(&ici.join(ORIGINE), origine.as_bytes()).map_err(
@@ -282,6 +287,84 @@ impl Paquet {
                 e.to_string()
             },
         )
+    }
+}
+
+/// **Un plugin déjà installé** : son nom (son dossier) et d'où il vient.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Installe {
+    pub nom: String,
+    pub source: Source,
+    pub empreinte: String,
+}
+
+impl Installe {
+    /// Relit `origine.txt` ; les anciens, sans `reference`, suivent la branche par défaut.
+    fn lire(nom: &str, origine: &str) -> Option<Self> {
+        let mut lignes = origine.lines();
+        let mut source = lire_l_adresse(lignes.next()?).ok()?;
+        let mut empreinte = String::new();
+        for ligne in lignes {
+            match ligne.split_once(' ') {
+                Some(("dossier", d)) => source.dossier = d.to_string(),
+                Some(("reference", r)) => source.reference = Some(r.to_string()),
+                Some(("commit", c)) => empreinte = c.to_string(),
+                _ => {}
+            }
+        }
+        let sain = |m: &str| m.split('/').all(|m| m.is_empty() || morceau_sur(m));
+        (!empreinte.is_empty() && sain(&source.dossier)).then(|| Self {
+            nom: nom.into(),
+            source,
+            empreinte,
+        })
+    }
+}
+
+/// **Les plugins installés** dans le dossier des presets : ceux qui portent une origine, dans
+/// l'ordre de leur nom. Un preset écrit à la main n'en est pas un : on n'y touche pas.
+pub fn installes(presets: &std::path::Path) -> Vec<Installe> {
+    let mut v: Vec<Installe> = (std::fs::read_dir(presets).into_iter().flatten().flatten())
+        .filter_map(|e| {
+            let nom = e.file_name().to_str()?.to_string();
+            let origine = std::fs::read_to_string(e.path().join(ORIGINE)).ok()?;
+            Installe::lire(&nom, &origine)
+        })
+        .collect();
+    v.sort_by(|a, b| a.nom.cmp(&b.nom));
+    v
+}
+
+/// **Retire un plugin installé**, jamais un preset sans origine.
+pub fn retirer(presets: &std::path::Path, nom: &str) -> Result<(), String> {
+    if !installes(presets).iter().any(|i| i.nom == nom) {
+        return Err(format!("« {nom} » n'est pas un plugin installé"));
+    }
+    std::fs::remove_dir_all(presets.join(nom)).map_err(|e| e.to_string())
+}
+
+impl Paquet {
+    /// **Remplace la version installée** par celle-ci : l'ancienne se met de côté, et revient si
+    /// l'écriture échoue — rien à moitié.
+    pub fn remplacer(&self, presets: &std::path::Path) -> Result<(), String> {
+        let nom = &self.preset.nom;
+        if !installes(presets).iter().any(|i| i.nom == *nom) {
+            return Err(format!("« {nom} » n'est pas un plugin installé"));
+        }
+        let (ici, ancien) = (presets.join(nom), presets.join(format!(".ancien-{nom}")));
+        let _ = std::fs::remove_dir_all(&ancien);
+        renommer_sans_ecraser(&ici, &ancien).map_err(|e| e.to_string())?;
+        match self.installer(presets) {
+            Ok(()) => {
+                let _ = std::fs::remove_dir_all(&ancien);
+                Ok(())
+            }
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&ici);
+                let _ = renommer_sans_ecraser(&ancien, &ici);
+                Err(e)
+            }
+        }
     }
 }
 
