@@ -42,3 +42,6 @@ impl GlucoseApp {
         pair.vu = Instant::now();
     }
 }
+
+#[cfg(test)]
+mod tests;

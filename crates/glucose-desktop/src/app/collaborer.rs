@@ -44,6 +44,8 @@ const NOMMER: Reponse = Reponse::Choix(6);
 const CURSEUR: Duration = Duration::from_millis(100);
 /// Un participant dont rien n'est venu depuis ne montre plus son curseur.
 const SILENCE: Duration = Duration::from_secs(30);
+/// Un curseur immobile repart tout de même à ce rythme : sous `SILENCE`, relié reste « là » (🐞 47).
+const BATTEMENT: Duration = Duration::from_secs(10);
 
 /// **Où en est l'entrée dans la salle.**
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -555,17 +557,25 @@ impl GlucoseApp {
             .unwrap_or_default()
     }
 
-    /// Sa souris dans le monde, si elle a bougé depuis le dernier curseur parti et qu'il est temps.
+    /// Sa souris dans le monde, si elle a bougé depuis le dernier curseur parti et qu'il est temps ;
+    /// immobile, le même curseur repart toutes les `BATTEMENT` : être relié, c'est être là (🐞 47).
     fn curseur_a_partir(&self) -> Option<(String, f64, f64)> {
         let cp = self.lancement.agents.partage.as_ref()?;
-        if cp.entree.attend() || !self.curseur_vu {
+        if cp.entree.attend() {
             return None;
+        }
+        let parti = cp.curseur_parti.as_ref();
+        let battement = || parti.filter(|(q, ..)| q.elapsed() >= BATTEMENT);
+        if !self.curseur_vu {
+            return battement().map(|(_, t, x, y)| (t.clone(), *x, *y));
         }
         let vp = self.store.viewport();
         let (x, y) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
         let tableau = self.store.project.active_board_id.clone();
-        match &cp.curseur_parti {
-            Some((_, t, px, py)) if *t == tableau && (*px, *py) == (x, y) => None,
+        match parti {
+            Some((_, t, px, py)) if *t == tableau && (*px, *py) == (x, y) => {
+                battement().map(|_| (tableau, x, y))
+            }
             Some((quand, ..)) if quand.elapsed() < CURSEUR => None,
             _ => Some((tableau, x, y)),
         }
