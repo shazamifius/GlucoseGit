@@ -76,7 +76,7 @@ pub(super) fn draw_footer(
         "Même nom ailleurs : Oui réunit, Non fait préciser le mot.".to_string()
     } else {
         match (layout.hidden, selected) {
-            (0, 0) => "Selectionne un noeud pour lui donner une ponderation.".to_string(),
+            (0, 0) => "Sélectionne un nœud pour lui donner une pondération.".to_string(),
             (0, _) => "Palier 20-100 % : assigne. Bouton - : retire. Nom : renomme.".to_string(),
             (n, _) => format!("{n} de plus : fais défiler à la molette."),
         }

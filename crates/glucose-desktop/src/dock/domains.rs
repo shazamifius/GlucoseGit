@@ -306,8 +306,8 @@ pub struct DomainsPanelLayout {
 /// **Ce que le panneau dit quand le document n'a aucun domaine**, une ligne par entrée.
 pub(super) const VIDE: [&str; 3] = [
     "Aucun domaine.",
-    "Crée-en un, puis assigne-le a ta selection :",
-    "sa reglette apparait au-dessus du noeud.",
+    "Crée-en un, puis assigne-le à ta sélection :",
+    "sa réglette apparaît au-dessus du nœud.",
 ];
 
 /// **La hauteur du panneau quand toutes ses rangées s'y lisent** (TIROIR-2), sans sa poignée.
