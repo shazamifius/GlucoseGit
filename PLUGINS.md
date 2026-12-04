@@ -313,7 +313,8 @@ avec de l'IA dedans » en « bus où l'IA est un service parmi d'autres ».
 ## 11. Tranche 1 — le plugin déclaratif (spécifiée le 04/12/2026, pas encore codée)
 
 Aucun code tiers ne s'exécute. Un plugin de la tranche 1 **est un preset** (fiches 219, 220) posé sur
-GitHub : les mêmes couches de texte, aucun format neuf, aucune dépendance neuve.
+GitHub : les mêmes couches de texte, aucun format neuf, aucune dépendance neuve. (Les presets que Glucose porte — « Glucose », « PureRef » — ne sont pas
+des plugins : l’invariant 1 du § 8 tient.)
 
 **Le contenu.** Un dossier d'un dépôt public : `raccourcis.txt`, `theme.txt`, `disposition.txt`, chacun
 facultatif, au moins un présent. Les commandes enchaînées et les modèles de nœuds viendront après, dans
@@ -325,7 +326,8 @@ leur propre couche.
    empreinte. Une branche ou un tag se déplacent (361 tags réécrits dans l'affaire `tj-actions`).
 2. Glucose demande **seulement les trois noms qu'il connaît**, un par un
    (`raw.githubusercontent.com/<compte>/<dépôt>/<empreinte>/…`). Pas d'archive : rien à extraire, aucun
-   chemin venu de l'extérieur. L'hôte est vérifié, redirections comprises ; chaque fichier est borné.
+   chemin venu de l'extérieur. Les hôtes sont fixés par Glucose, jamais lus de l'adresse ; chaque fichier est borné, et une redirection
+   hors de ces hôtes refuse tout.
 3. Les lecteurs des couches le jugent : **la moindre faute refuse tout** (rien à moitié).
 4. Avant d'écrire, la question montre le compte, le dépôt, l'empreinte, **chaque raccourci changé avec la
    commande qu'il lance**, et le nombre de couleurs et de tiroirs changés. Elle se dessine au thème en
