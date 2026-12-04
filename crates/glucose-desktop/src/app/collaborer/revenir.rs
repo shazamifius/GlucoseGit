@@ -118,6 +118,21 @@ impl GlucoseApp {
         }
     }
 
+    /// **La salle est vide : ce Glucose, qui a le canevas, la remplit** (🐞 42) — la base part la
+    /// première, puis chaque geste, exactement comme au premier partage.
+    fn redonner_le_canevas_a_la_salle(&mut self, marque: &str) {
+        self.terminer_les_gestes_en_cours();
+        self.consigner();
+        if !self.store.partager_ce_canevas(marque) {
+            return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
+        }
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.entree = Entree::Dedans;
+        }
+        self.mark_dirty();
+        crate::dire!("[Glucose] canevas partagé : salle vide, le canevas d'ici la remplit");
+    }
+
     /// **La salle a tout donné** : la fusion, et l'on participe. Sans base, ce code ne mène encore à
     /// aucun canevas : on le dit, et l'on attend encore.
     pub(super) fn revenir_quand_la_salle_est_la(&mut self, n: u64) {
@@ -129,6 +144,12 @@ impl GlucoseApp {
             return;
         };
         let Some(base) = &retour.base else {
+            // 🐞 42 : la salle est VIDE (un autre serveur, une salle effacée) et ce fichier a le
+            // droit d'écrire : il la remplit, comme au premier partage. Sans cela, tous attendent
+            // « le canevas arrive » pour toujours. Un lecteur, lui, attend : il ne peut rien donner.
+            if n == 0 && ecrivain {
+                return self.redonner_le_canevas_a_la_salle(&marque);
+            }
             cp.retour = Some(retour);
             return self.dire_ce_qui_arrive_au_canevas(SALLE_VIDE.into());
         };

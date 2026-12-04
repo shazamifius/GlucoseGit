@@ -86,3 +86,30 @@ fn une_lettre_trop_recente_se_dit_dans_un_toast() {
     let dit = app.ui.toast_message().unwrap_or_default().to_string();
     assert!(dit.contains("plus récente"), "{dit}");
 }
+
+/// **🐞 42 : revenir dans une salle VIDE la remplit** (un autre serveur, une salle effacée) : celui
+/// qui peut écrire redonne son canevas, il entre ; un lecteur, lui, attend.
+#[test]
+fn revenir_dans_une_salle_vide_la_remplit() {
+    for (code, entre) in [
+        (Code::neuf([8; 32]), true),
+        (
+            Code::lire_le_texte(&Code::neuf([8; 32]).texte_lire()).expect("code lecteur"),
+            false,
+        ),
+    ] {
+        let mut app = crate::app::GlucoseApp::new();
+        app.lancement.agents.boite =
+            Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+        assert!(app.revenir_par_le_code(code, 0));
+        app.salle_a_jour(0);
+        let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
+        let attendu = if entre {
+            Entree::Dedans
+        } else {
+            Entree::Revient
+        };
+        assert_eq!(entree, Some(attendu));
+        assert_eq!(app.store.partage.is_some(), entre);
+    }
+}
