@@ -6,6 +6,7 @@ mod couleur_2;
 mod courte;
 mod date_1;
 mod disposer;
+mod extremes;
 mod grouper_1;
 mod heritage;
 mod libre_198;

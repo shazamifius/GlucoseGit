@@ -347,7 +347,7 @@
   {
     "nom": "SCELLE-1 — une lettre se rend avant tous ses morceaux",
     "fichier": "crates/glucose-core/src/salle/morceaux.rs",
-    "avant": "        if partiel.iter().any(Option::is_none) {",
+    "avant": "        if !complet {",
     "apres": "        if false {",
     "cmd": [
       "cargo",

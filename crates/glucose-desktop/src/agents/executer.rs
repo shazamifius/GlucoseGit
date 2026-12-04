@@ -30,6 +30,11 @@ use glucose_core::store::agents::{Lien, Maison, Place, Refus};
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, ArrowPredicate, BoardImage, DEFAULT_TEXT_CARD_WIDTH};
 
+/// Le plus grand nombre qu'une IA peut donner : la moitié de ce que porte un `f32`, le nombre du
+/// dessin. Au-delà, un bord (position + taille) sort de ce que Glucose sait dessiner, et son calcul
+/// peut déborder en l'infini ; un nombre plus grand est tenu pour absent, comme un nombre non fini.
+const LIMITE_D_UN_NOMBRE: f64 = f32::MAX as f64 / 2.0;
+
 /// Les arguments d'un appel, lus par leur nom.
 struct Args<'a>(&'a Json);
 
@@ -47,7 +52,7 @@ impl<'a> Args<'a> {
         self.0
             .get(cle)
             .and_then(Json::as_f64)
-            .filter(|n| n.is_finite())
+            .filter(|n| n.abs() <= LIMITE_D_UN_NOMBRE)
     }
 
     fn oui(&self, cle: &str) -> bool {
