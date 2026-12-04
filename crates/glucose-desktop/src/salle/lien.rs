@@ -9,6 +9,9 @@
 //! salle — une répétition s'ignore, un trou se redemande —, réassemble, ouvre et relit chaque
 //! lettre : la boucle ne reçoit que des lettres entières, déjà lues, hors de son image.
 
+pub mod appareils;
+mod coupure;
+
 use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::agents::Boite;
@@ -21,6 +24,9 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
+
+pub use appareils::Moi;
+use coupure::Coupure;
 
 const PING: Duration = Duration::from_secs(20);
 const PONG_MAX: Duration = Duration::from_secs(10);
@@ -68,6 +74,8 @@ pub enum Nouvelle {
     Passe(Box<Lettre>, Option<String>),
     /// Tout ce que la salle gardait est arrivé ; ce qui suit vient en direct.
     AJour(u64),
+    /// Qui est entré dans la salle, pour son administrateur (fiche 262).
+    Appareils(appareils::Liste),
     /// La salle a refusé (un code qui ne fait que lire, un message trop gros).
     Refus(String),
     /// Un morceau ou une lettre qui ne se lit pas.
@@ -139,6 +147,8 @@ impl Lien {
 
 /// Ce que le fil garde d'une connexion à l'autre.
 struct Fil {
+    /// Cet appareil, tel qu'il se présente (fiche 262).
+    moi: Moi,
     adresse: String,
     code: Code,
     salle: String,
@@ -185,8 +195,9 @@ pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
 }
 
 /// **Relie ce Glucose à la salle de ce code**, depuis le numéro `depuis` (zéro : depuis la base).
-pub fn lancer(racine: &str, code: Code, depuis: u64, boite: Boite) -> Lien {
+pub fn lancer(racine: &str, code: Code, depuis: u64, boite: Boite, moi: Moi) -> Lien {
     let (lien, mut fil) = relier(racine, code, depuis, boite);
+    fil.moi = moi;
     let (arret, etat) = (Arc::clone(&lien.arret), Arc::clone(&lien.etat));
     let _ = std::thread::Builder::new()
         .name("glucose-salle".into())
@@ -213,6 +224,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         salle: code.salle(),
         cle: code.cle(),
         code,
+        moi: Moi::default(),
         dernier: depuis,
         reassemblage: Reassemblage::default(),
         passes: Reassemblage::default(),
@@ -269,6 +281,8 @@ impl Fil {
                 .into_iter()
                 .collect();
             entetes.extend(admin.as_deref().map(|a| ("x-glucose-admin", a)));
+            let appareil = self.moi.graine.map(|g| self.code.secret_d_appareil(&g));
+            entetes.extend(appareil.as_deref().map(|a| ("x-glucose-appareil", a)));
             match websocket::ouvrir(&self.adresse, &entetes) {
                 Ok(canal) => {
                     if let Some(retour) = coupure.relie() {
@@ -463,6 +477,15 @@ impl Fil {
             }
             Some("a_jour") => {
                 *a_jour = true;
+                if self.moi.graine.is_some() {
+                    let nonce = hasard::octets()?;
+                    canal.envoyer(&appareils::dire_moi(
+                        &self.moi,
+                        &self.cle,
+                        &self.salle,
+                        nonce,
+                    ))?;
+                }
                 for (l, o) in self.envoyes.iter().flat_map(|(_, parts)| parts) {
                     canal.envoyer(&geste(l, o))?;
                 }
@@ -493,6 +516,12 @@ impl Fil {
                         Ok(None) => {}
                         Err(e) => self.dire(Nouvelle::Illisible(e)),
                     }
+                }
+                Ok(())
+            }
+            Some("qui") => {
+                if let Some(liste) = appareils::lire(&m, &self.cle, &self.salle) {
+                    self.dire(Nouvelle::Appareils(liste));
                 }
                 Ok(())
             }
@@ -554,39 +583,6 @@ fn lecture_ratee(clair: &[u8], erreur: String) -> Nouvelle {
     match Lettre::schema_de(clair) {
         Some(s) if s > glucose_core::persist::DOCUMENT_VERSION => Nouvelle::TropRecent(s),
         _ => Nouvelle::Illisible(erreur),
-    }
-}
-
-/// **Ce que la sortie dit d'une coupure** (LIEN-JOURNAL, fiche 157 § 2 et § 5) : la raison du
-/// premier échec de chaque série — au démarrage **comme après une connexion perdue** —, puis le
-/// retour ; les échecs suivants se taisent (la pause double jusqu'à `PAUSE_MAX`). Sans elle,
-/// « déconnecté de la sync » (sa note du 24/11) ne se diagnostique pas : le 25/11, sa sortie
-/// finissait sur « le relais a fermé la connexion », rien après.
-#[derive(Default)]
-struct Coupure {
-    /// Depuis quand la salle est perdue.
-    depuis: Option<Instant>,
-    /// La raison de cette série est déjà dite.
-    dite: bool,
-}
-
-impl Coupure {
-    /// Relié : le retour, s'il y avait une coupure.
-    fn relie(&mut self) -> Option<String> {
-        self.dite = false;
-        let s = self.depuis.take()?.elapsed().as_secs();
-        Some(format!("relié de nouveau, après {s} s"))
-    }
-
-    /// La connexion vient de finir (sa raison est dite par la boucle) : une série commence.
-    fn perdue(&mut self) {
-        self.depuis = Some(Instant::now());
-    }
-
-    /// Un essai manqué : sa raison, s'il ouvre la série.
-    fn echec(&mut self, e: &str) -> Option<String> {
-        self.depuis.get_or_insert_with(Instant::now);
-        (!std::mem::replace(&mut self.dite, true)).then(|| format!("pas relié ({e}) ; il réessaie"))
     }
 }
 

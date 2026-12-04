@@ -162,4 +162,12 @@ impl Code {
         self.ecrire
             .map(|e| base64_adresse(&deriver("glucose/salle/ecrire", &e)))
     }
+
+    /// **Le secret d'un appareil pour cette salle** (fiche 262) : dérivé de la graine de la
+    /// machine, différent d'une salle à l'autre — deux salles ne peuvent pas reconnaître le même
+    /// appareil.
+    pub fn secret_d_appareil(&self, graine: &[u8; 32]) -> String {
+        let etiquette = format!("glucose/salle/appareil/{}", self.salle());
+        base64_adresse(&deriver(&etiquette, graine))
+    }
 }

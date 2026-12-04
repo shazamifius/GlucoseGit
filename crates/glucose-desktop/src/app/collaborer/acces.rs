@@ -4,7 +4,7 @@
 //! cette machine (l'accord « Toujours »). Chaque retrait existait déjà, éparpillé : cette page
 //! n'en invente aucun, elle les rassemble.
 
-use super::{changer, limiter};
+use super::{appareils, changer, limiter};
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 
@@ -13,6 +13,8 @@ const RETOUR: Reponse = Reponse::Choix(15);
 const PROGRAMMES: Reponse = Reponse::Choix(17);
 /// « Retirer cette IA de la porte » : `RETIRER_IA + rang`.
 const RETIRER_IA: usize = 100;
+/// Au-delà, les réponses sont à « Qui est entré ».
+const APRES_LES_IA: usize = 200;
 
 impl GlucoseApp {
     /// La page : ce qui a accès, et de quoi le retirer.
@@ -22,19 +24,22 @@ impl GlucoseApp {
         match &self.lancement.agents.partage {
             None => texte.push_str("Le partage : ce document n'est pas partagé ; aucun code.\n\n"),
             Some(cp) => {
+                let tien = if cp.code.peut_administrer() {
+                    "permet d'administrer"
+                } else if cp.code.peut_ecrire() {
+                    "permet d'y travailler"
+                } else {
+                    "ne permet que de regarder"
+                };
                 texte.push_str(&format!(
-                    "Le partage : deux codes au plus, un pour regarder, un pour y travailler. Le \
-                     tien {}.\n\n",
-                    if cp.code.peut_ecrire() {
-                        "permet d'y travailler"
-                    } else {
-                        "ne permet que de regarder"
-                    }
+                    "Le partage : un code pour regarder, un pour y travailler, un pour \
+                     administrer. Le tien {tien}.\n\n"
                 ));
                 if cp.code.peut_ecrire() {
                     liste.push(("Changer les codes…".into(), changer::CHANGER));
                 }
                 if cp.code.peut_administrer() {
+                    liste.push(("Qui est entré…".into(), appareils::QUI));
                     liste.push(("Limiter le lien…".into(), limiter::LIMITER));
                 }
             }
@@ -83,7 +88,7 @@ impl GlucoseApp {
         let Reponse::Choix(n) = reponse else {
             return false;
         };
-        if n < RETIRER_IA {
+        if !(RETIRER_IA..APRES_LES_IA).contains(&n) {
             return false;
         }
         self.retirer_une_ia(Reponse::Choix(n - RETIRER_IA));

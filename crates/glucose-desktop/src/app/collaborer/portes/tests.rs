@@ -31,7 +31,13 @@ fn cliquer(app: &mut GlucoseApp, libelle: &str) {
 /// Ce canevas partagé sous ce code, avec ces gens dedans.
 fn partager(app: &mut GlucoseApp, code: Code, gens: &[&str]) {
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
-    let lien = lien::lancer("http://127.0.0.1:9", code.clone(), 0, boite);
+    let lien = lien::lancer(
+        "http://127.0.0.1:9",
+        code.clone(),
+        0,
+        boite,
+        Default::default(),
+    );
     let qui = ("b0b".into(), "Bob".into(), 0);
     let objets = Arc::clone(&app.disque.objets);
     let mut cp = CanevasPartage::neuf(lien, code, qui, Entree::Dedans, objets);
@@ -238,7 +244,10 @@ fn la_page_des_acces_reunit_le_partage_les_ia_et_les_programmes() {
     app.montrer_collaborer();
     cliquer(&mut app, "Les accès à ce document…");
     let (_, texte, choix) = ouverte(&app);
-    assert!(texte.contains("deux codes au plus"), "{texte}");
+    assert!(
+        texte.contains("un code pour regarder, un pour y travailler"),
+        "{texte}"
+    );
     assert!(
         choix.contains(&"Changer les codes…".to_string()),
         "{choix:?}"

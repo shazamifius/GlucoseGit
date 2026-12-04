@@ -1,0 +1,7 @@
+[
+ {"nom":"un travailleur interroge la salle","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"if !cp.code.peut_administrer() {","apres":"if false {","cmd":["cargo","test","-p","glucose-desktop","un_travailleur_ne_demande_rien_a_la_salle"]},
+ {"nom":"on ferme la porte sans confirmer le bon appareil","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"cp.qui_entre.vise = Some(a.id);","apres":"cp.qui_entre.vise = Some(a.grade);","cmd":["cargo","test","-p","glucose-desktop","fermer_la_porte_demande_d_abord"]},
+ {"nom":"l'administrateur se ferme la porte","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"} else if a.grade != \"admin\" {","apres":"} else if true {","cmd":["cargo","test","-p","glucose-desktop","qui_est_entre_montre_chacun"]},
+ {"nom":"le secret d'appareil est le meme partout","fichier":"crates/glucose-core/src/salle/code.rs","avant":"let etiquette = format!(\"glucose/salle/appareil/{}\", self.salle());","apres":"let etiquette = String::from(\"glucose/salle/appareil\");","cmd":["cargo","test","-p","glucose-desktop","le_secret_d_appareil_se_garde"]},
+ {"nom":"le secret d'appareil change a chaque lancement","fichier":"crates/glucose-desktop/src/app/collaborer/appareils.rs","avant":"        return Some(lue);\n","apres":"        let _: [u8; 32] = lue;\n","cmd":["cargo","test","-p","glucose-desktop","le_secret_d_appareil_se_garde"]}
+]

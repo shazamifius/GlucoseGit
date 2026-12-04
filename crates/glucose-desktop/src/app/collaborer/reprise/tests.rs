@@ -31,7 +31,11 @@ fn lancer(d: &Path) -> GlucoseApp {
 fn document_partage(d: &Path) -> (GlucoseApp, PathBuf, Code) {
     let code = Code::neuf([7; 32]);
     let boite = crate::agents::Boite::nouvelle(Arc::new(|| {}));
-    document_partage_par(d, lien::lancer(MORTE, code.clone(), 0, boite), code)
+    document_partage_par(
+        d,
+        lien::lancer(MORTE, code.clone(), 0, boite, Default::default()),
+        code,
+    )
 }
 
 /// Le même, par ce fil.
@@ -487,6 +491,7 @@ fn partage_survit_la_base_recue_ne_coupe_pas_le_partage_qu_on_rejoint() {
         code.clone(),
         0,
         app.lancement.agents.boite.clone().unwrap(),
+        Default::default(),
     );
     let objets = Arc::clone(&app.disque.objets);
     let qui = ("c0c".into(), "Carla".into(), 1);

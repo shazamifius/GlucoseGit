@@ -34,6 +34,7 @@ fn partage(app: &mut GlucoseApp, code: Code, entree: Entree) -> mpsc::Receiver<P
         code.clone(),
         0,
         crate::agents::Boite::nouvelle(Arc::new(|| {})),
+        Default::default(),
     );
     let mut cp = CanevasPartage::neuf(lien, code, qui(), entree, Arc::clone(&app.disque.objets));
     let (expediteur, ordres) = mpsc::sync_channel(8);

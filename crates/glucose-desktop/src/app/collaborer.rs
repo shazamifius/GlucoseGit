@@ -8,6 +8,7 @@
 
 mod acces;
 pub mod api;
+mod appareils;
 mod changer;
 pub mod identite;
 mod limiter;
@@ -25,7 +26,9 @@ pub mod videos_posees;
 pub mod videos_venues;
 
 use crate::app::GlucoseApp;
-use crate::salle::lien::{self, Lien, Nouvelle, Ordre};
+#[cfg(test)]
+use crate::salle::lien;
+use crate::salle::lien::{Lien, Nouvelle, Ordre};
 use crate::ui::question::{Reponse, Suite};
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::{Corps, Lettre};
@@ -105,6 +108,8 @@ pub struct CanevasPartage {
     remplit: bool,
     /// Ce que la fenêtre Collaborer dit de l'état du partage (🐞 43) : elle se récrit quand il change.
     etat_affiche: String,
+    /// Qui est entré, pour l'administrateur (fiche 262).
+    qui_entre: appareils::QuiEntre,
 }
 
 impl CanevasPartage {
@@ -134,6 +139,7 @@ impl CanevasPartage {
             salle: String::new(),
             remplit: false,
             etat_affiche: String::new(),
+            qui_entre: Default::default(),
         }
     }
 }
@@ -223,18 +229,6 @@ impl GlucoseApp {
             Ok(()) => "Code copié : donne-le à qui doit venir.".into(),
             Err(e) => format!("Le code n'a pas pu se copier ({e}) ; le voici :\n{code}"),
         }
-    }
-
-    /// Le fil vers la salle de ce code, depuis ce numéro.
-    fn relier(&self, code: Code, depuis: u64) -> Option<Lien> {
-        let boite = self.lancement.agents.boite.clone()?;
-        let racine = self
-            .lancement
-            .agents
-            .relais
-            .clone()
-            .unwrap_or_else(crate::agents::publique::relais);
-        Some(lien::lancer(&racine, code, depuis, boite))
     }
 
     /// **Partage ce canevas** : un code neuf, la base qui part la première, le code copié.
@@ -397,6 +391,7 @@ impl GlucoseApp {
                 self.une_lettre_qui_passe_de(*lettre, de);
             }
             Nouvelle::AJour(n) => self.salle_a_jour(n),
+            Nouvelle::Appareils(liste) => self.recevoir_les_appareils(liste),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => {
                 crate::dire_erreur!("[Glucose] la salle refuse : {pourquoi}")

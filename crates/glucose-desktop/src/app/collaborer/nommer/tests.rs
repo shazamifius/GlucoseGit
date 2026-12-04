@@ -141,6 +141,7 @@ fn identite_2_dans_un_partage_la_couleur_prise_se_dit_et_le_nom_part() {
         code.clone(),
         0,
         crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})),
+        Default::default(),
     );
     let qui = ("b0b".into(), "Bob".into(), 0);
     let objets = std::sync::Arc::clone(&app.disque.objets);

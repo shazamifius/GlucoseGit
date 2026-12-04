@@ -1,0 +1,143 @@
+use super::*;
+use crate::app::collaborer::{CanevasPartage, Entree};
+use crate::salle::lien::{self, Moi};
+use glucose_core::salle::code::Code;
+use std::sync::{mpsc, Arc};
+
+fn dedans(app: &mut GlucoseApp, code: Code) -> mpsc::Receiver<Ordre> {
+    let (fil, _salle, confies) = lien::a_l_ecoute();
+    let qui = ("b0b".into(), "Bob".into(), 0);
+    let objets = Arc::clone(&app.disque.objets);
+    app.lancement.agents.partage =
+        Some(CanevasPartage::neuf(fil, code, qui, Entree::Dedans, objets));
+    confies
+}
+
+fn parti(confies: &mpsc::Receiver<Ordre>) -> Vec<String> {
+    confies
+        .try_iter()
+        .filter_map(|o| match o {
+            Ordre::Admin(t) => Some(t),
+            _ => None,
+        })
+        .collect()
+}
+
+fn appareil(id: &str, grade: &str, banni: bool) -> Appareil {
+    Appareil {
+        id: id.into(),
+        grade: grade.into(),
+        vu: 60_000,
+        banni,
+        en_ligne: !banni,
+        nom: Some(format!("N{id}")),
+    }
+}
+
+fn liste() -> Liste {
+    Liste {
+        nouveaux: false,
+        appareils: vec![
+            appareil("moi", "admin", false),
+            appareil("lea", "lit", false),
+            appareil("bob", "ecrit", true),
+        ],
+    }
+}
+
+#[test]
+fn qui_est_entre_montre_chacun_et_ne_ferme_ni_a_l_administrateur_ni_deux_fois() {
+    let (texte, choix) = page(Some(&liste()), 3_660_000);
+    assert!(texte.contains("• Nmoi — administre, en ligne"), "{texte}");
+    assert!(texte.contains("• Nlea — regarde, en ligne"), "{texte}");
+    assert!(
+        texte.contains("• Nbob — travaille, porte fermée"),
+        "{texte}"
+    );
+    assert!(texte.contains("fermée aux appareils jamais vus"), "{texte}");
+    let libelles: Vec<&str> = choix.iter().map(|c| c.0.as_str()).collect();
+    assert_eq!(
+        libelles,
+        [
+            "Fermer la porte à Nlea…",
+            "Rouvrir à Nbob",
+            "Laisser entrer de nouveaux appareils",
+            "Retour",
+            "Fermer"
+        ]
+    );
+    assert_eq!(depuis(3_660_000, 60_000), "il y a 1 h");
+}
+
+#[test]
+fn fermer_la_porte_demande_d_abord_puis_vise_le_bon_appareil() {
+    let mut app = GlucoseApp::new();
+    let confies = dedans(&mut app, Code::neuf_administre([5; 32]));
+    assert!(app.repondre_a_qui_entre(QUI));
+    assert_eq!(parti(&confies), [r#"{"t":"qui"}"#]);
+    app.recevoir_les_appareils(liste());
+    let (q, _) = app.ui.question.as_ref().expect("la page est ouverte");
+    assert!(
+        q.texte.contains("Nlea"),
+        "la page ouverte se récrit : {}",
+        q.texte
+    );
+
+    assert!(app.repondre_a_qui_entre(Reponse::Choix(FERMER_A + 1)));
+    assert!(
+        parti(&confies).is_empty(),
+        "rien ne part avant la confirmation"
+    );
+    assert!(app.repondre_a_qui_entre(CONFIRMER));
+    assert_eq!(parti(&confies), [r#"{"t":"bannir","i":"lea"}"#]);
+    assert!(app.repondre_a_qui_entre(Reponse::Choix(ROUVRIR_A + 2)));
+    assert_eq!(parti(&confies), [r#"{"t":"pardonner","i":"bob"}"#]);
+    assert!(app.repondre_a_qui_entre(NOUVEAUX));
+    assert_eq!(parti(&confies), [r#"{"t":"nouveaux","ouvert":true}"#]);
+}
+
+#[test]
+fn un_travailleur_ne_demande_rien_a_la_salle() {
+    let mut app = GlucoseApp::new();
+    let confies = dedans(&mut app, Code::neuf([5; 32]));
+    assert!(!app.repondre_a_qui_entre(QUI));
+    assert!(parti(&confies).is_empty());
+}
+
+#[test]
+fn le_nom_part_scelle_et_se_relit_avec_la_seule_cle_de_la_salle() {
+    let code = Code::neuf([5; 32]);
+    let moi = Moi {
+        graine: None,
+        nom: "Aigle Émeraude".into(),
+        couleur: 2,
+    };
+    let dit = appareils::dire_moi(&moi, &code.cle(), &code.salle(), [1; 12]);
+    assert!(!dit.contains("Aigle"), "la salle ne lit pas le nom : {dit}");
+    let o = crate::agents::json::Json::lire(&dit).expect("du JSON");
+    let o = o
+        .get("o")
+        .and_then(crate::agents::json::Json::as_str)
+        .expect("o");
+    let reponse = format!(
+        r#"{{"t":"qui","nouveaux":true,"a":[{{"i":"x1","grade":"lit","vu":5,"banni":false,"ligne":true,"o":"{o}"}}]}}"#
+    );
+    let m = crate::agents::json::Json::lire(&reponse).expect("du JSON");
+    let lue = appareils::lire(&m, &code.cle(), &code.salle()).expect("une liste");
+    assert_eq!(lue.appareils[0].nom.as_deref(), Some("Aigle Émeraude"));
+    let autre = Code::neuf([6; 32]);
+    let ailleurs = appareils::lire(&m, &autre.cle(), &autre.salle()).expect("une liste");
+    assert_eq!(ailleurs.appareils[0].nom, None);
+}
+
+#[test]
+fn le_secret_d_appareil_se_garde_et_change_d_une_salle_a_l_autre() {
+    let d = std::env::temp_dir().join(format!("glucose-appareil-{}", std::process::id()));
+    let chemin = d.join("appareil");
+    let g = graine(&chemin).expect("tirée");
+    assert_eq!(graine(&chemin), Some(g), "la même au lancement suivant");
+    let (a, b) = (Code::neuf([5; 32]), Code::neuf([6; 32]));
+    assert_ne!(a.secret_d_appareil(&g), b.secret_d_appareil(&g));
+    assert_eq!(a.secret_d_appareil(&g), a.secret_d_appareil(&g));
+    let _ = std::fs::remove_dir_all(d);
+}

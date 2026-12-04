@@ -149,6 +149,7 @@ impl GlucoseApp {
         match reponse {
             IA => self.montrer_les_ia_de_collaborer(),
             acces::ACCES => self.montrer_les_acces(None),
+            autre if self.repondre_a_qui_entre(autre) => {}
             autre if self.retirer_l_ia_des_acces(autre) => {}
             changer::CHANGER => self.demander_de_changer_les_codes(),
             changer::CHANGER_VRAIMENT => self.changer_les_codes(),
@@ -234,8 +235,8 @@ mod tests;
 /// attendant : elle est fermée, son lien a expiré (fiche 255), ou le code n'est pas le bon.
 fn dire_hors_ligne(raison: &str) -> String {
     if raison.contains(" 403") {
-        return "La salle refuse ce code : elle a été fermée, son lien a expiré, ou le code n'est \
-                pas le bon. « Quitter le partage », puis demande un code neuf."
+        return "La salle refuse ce code : elle a été fermée, son lien a expiré, l'administrateur \
+                t'a fermé la porte, ou le code n'est pas le bon. « Quitter le partage », puis demande un code neuf."
             .to_string();
     }
     format!("Pas relié ({raison}) : il réessaie.")
