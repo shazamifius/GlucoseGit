@@ -130,8 +130,8 @@
   {
     "nom": "UNE-SEULE — en retrait, il change de compte",
     "fichier": "outils/relais/relais.py",
-    "avant": "        if not retrait:\n            memoire[\"compte\"] = autre(",
-    "apres": "        if True:\n            memoire[\"compte\"] = autre(",
+    "avant": "        if motif not in (\"retrait\", \"sec\"):",
+    "apres": "        if True:",
     "cmd": [
       "python3",
       "-m",
@@ -194,8 +194,8 @@
   {
     "nom": "UNE-SEULE — les sessions du relais prennent la main sur elles-mêmes",
     "fichier": "outils/relais/relais.py",
-    "avant": "    if os.environ.get(\"RELAIS\") == \"1\":\n        return 0  # le relais se parle",
-    "apres": "    if False:\n        return 0  # le relais se parle",
+    "avant": "    if os.environ.get(\"RELAIS\") == \"1\":\n        reveiller()",
+    "apres": "    if False:\n        reveiller()",
     "cmd": [
       "python3",
       "-m",

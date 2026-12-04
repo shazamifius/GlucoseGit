@@ -274,7 +274,7 @@
  {
   "nom": "186 ALERTE — elle répète le refus que le ❤️ dit déjà",
   "fichier": "outils/relais/relais.py",
-  "avant": "            and not refusee:",
+  "avant": "            and not expliquee:",
   "apres": "            and True:",
   "cmd": [
    "python3",

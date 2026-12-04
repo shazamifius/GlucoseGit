@@ -146,8 +146,8 @@
   {
     "nom": "RELAIS-CONTEXTE — le veilleur ne tape pas la passation du contexte",
     "fichier": "outils/relais/relais.py",
-    "avant": "if geste in (\"passation\", \"retrait\", \"contexte\", \"reserve\", \"renouveler\", \"repos\"):",
-    "apres": "if geste in (\"passation\", \"retrait\", \"reserve\", \"renouveler\", \"repos\"):",
+    "avant": "if geste in (\"passation\", \"retrait\", \"contexte\", \"reserve\", \"renouveler\", \"repos\", \"sec\"):",
+    "apres": "if geste in (\"passation\", \"retrait\", \"reserve\", \"renouveler\", \"repos\", \"sec\"):",
     "cmd": [
       "python3",
       "-m",

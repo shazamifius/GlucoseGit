@@ -50,8 +50,8 @@
   {
     "nom": "ENDORMIE — la neuve n'apprend pas que la passation est vieille",
     "fichier": "outils/relais/relais.py",
-    "avant": "depart(compte, paroles, texte, designes, garde, orpheline, depuis))",
-    "apres": "depart(compte, paroles, texte, designes, garde, False, depuis))",
+    "avant": "depart(compte, paroles, texte, designes, garde, orpheline, depuis)\n",
+    "apres": "depart(compte, paroles, texte, designes, garde, False, depuis)\n",
     "cmd": [
       "python3",
       "-m",
