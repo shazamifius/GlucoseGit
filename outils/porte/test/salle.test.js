@@ -60,7 +60,19 @@ test("une photo adressée ne va qu'à son destinataire ; une demande porte son d
 test("fermer et expire se lisent ; une heure absurde ou un autre champ se refuse", () => {
   assert.deepEqual(lireUnMessage('{"t":"fermer"}'), { t: "fermer" });
   assert.deepEqual(lireUnMessage('{"t":"expire","a":1800000000000}'), { t: "expire", a: 1800000000000 });
-  for (const non of ['{"t":"expire"}', '{"t":"expire","a":-5}', '{"t":"expire","a":"demain"}']) {
+  // Une heure qui n'est pas un entier sûr (flottant, 1e21, au-delà de 2^53) ou nulle se refuse : un
+  // `0` rendrait le lien « sans fin » en silence, un flottant se comparerait mal à l'horloge.
+  for (const non of [
+    '{"t":"expire"}',
+    '{"t":"expire","a":-5}',
+    '{"t":"expire","a":"demain"}',
+    '{"t":"expire","a":0}',
+    '{"t":"expire","a":1.5}',
+    '{"t":"expire","a":1e21}',
+    '{"t":"expire","a":9007199254740993}',
+    '{"t":"expire","a":null}',
+    '{"t":"expire","a":[1800000000000]}',
+  ]) {
     assert.ok(lireUnMessage(non).refus, non);
   }
 });
