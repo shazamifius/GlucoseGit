@@ -424,7 +424,14 @@ pub fn cadre_apres_pincement(
     minimal: f64,
     ecran: Option<(f64, f64)>,
 ) -> ((i32, i32), (u32, u32)) {
-    let mut facteur = octaves.exp2();
+    // Un nombre qui n'en est pas un ne change rien ; un pincement démesuré s'arrête là où la
+    // taille cesse de tenir dans une fenêtre (u32), pas plus loin (`as` saturerait en silence).
+    let mut facteur = if octaves.is_finite() {
+        octaves.exp2()
+    } else {
+        1.0
+    };
+    facteur = facteur.min(f64::from(u32::MAX) / l.max(h).max(1.0));
     facteur = facteur.max(minimal / l.min(h).max(1.0));
     if let Some((el, eh)) = ecran {
         facteur = facteur.min((el / l.max(1.0)).min(eh / h.max(1.0)));

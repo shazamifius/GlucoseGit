@@ -158,6 +158,34 @@ fn test_reference_2_le_pincement_et_le_cadre_de_la_fenetre() {
     assert_eq!((l, h), (1333, 1000), "jamais plus grand que l'ecran");
 }
 
+/// **Un pincement démesuré ou qui n'est pas un nombre** ne demande jamais une fenêtre impossible :
+/// sans écran connu, la taille s'arrête où elle tient dans une fenêtre ; un NaN ou un infini ne
+/// change rien ; le côté minimal tient toujours.
+#[test]
+fn test_reference_2_un_pincement_demesure_reste_une_fenetre_possible() {
+    let plafond = u32::MAX;
+    for octaves in [f64::INFINITY, 1.0e9, 5000.0, f64::MAX] {
+        let (_, (l, h)) = cadre_apres_pincement((0.0, 0.0), (400.0, 300.0), octaves, 160.0, None);
+        assert!(
+            l <= plafond && h <= plafond && l > 0 && h > 0,
+            "{octaves} : {l}x{h}"
+        );
+        assert!(
+            l >= 160 && h >= 160 * 3 / 4,
+            "{octaves} : les proportions tiennent"
+        );
+    }
+    for octaves in [f64::NAN, f64::NEG_INFINITY, -1.0e9] {
+        let (_, (l, h)) = cadre_apres_pincement((0.0, 0.0), (400.0, 300.0), octaves, 160.0, None);
+        assert!(
+            l >= 160 || h >= 160,
+            "{octaves} : jamais sous le minimal ({l}x{h})"
+        );
+    }
+    let (_, rien) = cadre_apres_pincement((0.0, 0.0), (400.0, 300.0), f64::NAN, 160.0, None);
+    assert_eq!(rien, (400, 300), "un NaN ne change rien");
+}
+
 /// **En mode référence, `Alt` donne le geste à la fenêtre** : le pincement ne zoome plus la
 /// vue, et `Alt` + glisser ne commence pas une sélection. Hors du mode, rien ne change.
 #[test]
