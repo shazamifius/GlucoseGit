@@ -307,3 +307,41 @@ avec de l'IA dedans » en « bus où l'IA est un service parmi d'autres ».
   que le consommateur prévienne l'utilisateur avant de lancer ?
 - **Découverte.** Comment un plugin apprend-il qu'un autre existe et pourrait lui être
   utile — annuaire local uniquement, ou registre distant ?
+
+---
+
+## 11. Tranche 1 — le plugin déclaratif (spécifiée le 04/12/2026, pas encore codée)
+
+Aucun code tiers ne s'exécute. Un plugin de la tranche 1 **est un preset** (fiches 219, 220) posé sur
+GitHub : les mêmes couches de texte, aucun format neuf, aucune dépendance neuve.
+
+**Le contenu.** Un dossier d'un dépôt public : `raccourcis.txt`, `theme.txt`, `disposition.txt`, chacun
+facultatif, au moins un présent. Les commandes enchaînées et les modèles de nœuds viendront après, dans
+leur propre couche.
+
+**L'installation.** « Installer un plugin… » prend `https://github.com/<compte>/<dépôt>[/tree/<réf>/<dossier>]`.
+
+1. La référence se résout en **empreinte de commit** (API de GitHub) ; tout se lit ensuite à cette
+   empreinte. Une branche ou un tag se déplacent (361 tags réécrits dans l'affaire `tj-actions`).
+2. Glucose demande **seulement les trois noms qu'il connaît**, un par un
+   (`raw.githubusercontent.com/<compte>/<dépôt>/<empreinte>/…`). Pas d'archive : rien à extraire, aucun
+   chemin venu de l'extérieur. L'hôte est vérifié, redirections comprises ; chaque fichier est borné.
+3. Les lecteurs des couches le jugent : **la moindre faute refuse tout** (rien à moitié).
+4. Avant d'écrire, la question montre le compte, le dépôt, l'empreinte, **chaque raccourci changé avec la
+   commande qu'il lance**, et le nombre de couleurs et de tiroirs changés. Elle se dessine au thème en
+   cours, jamais à celui qu'on installe.
+5. Un thème qui rendrait l'interface illisible (encre sur panneau sous 3:1, WCAG) est refusé : sinon on
+   ne retrouverait plus la palette pour en sortir.
+6. Il se range dans `presets/<nom>/` avec `origine.txt` (adresse et empreinte). Un nom déjà pris n'est
+   jamais écrasé. Les couches de l'utilisateur restent au-dessus.
+
+**La mise à jour** est un geste : la même question, avec ce qui change. Jamais en silence.
+
+**Pas dans la tranche 1** : annuaire, certification, notes. Tant qu'il n'y en a pas, Glucose ne dit d'aucun
+plugin qu'il est « vérifié ». Le code tiers (tranche 2) exige un bac à sable et sa note de décision.
+
+**Ce que les autres ont payé** : des « thèmes » VS Code embarquaient du JavaScript
+([Socket](https://socket.dev/blog/glassworm-vscode-themes)) ; Obsidian dit ne pas pouvoir borner les droits
+d'un plugin ([sécurité](https://obsidian.md/help/Extending%2BObsidian/Plugin%2Bsecurity)) et interdit le
+distant aux thèmes ; GitHub recommande l'empreinte complète
+([usage sûr](https://docs.github.com/en/actions/reference/security/secure-use)).
