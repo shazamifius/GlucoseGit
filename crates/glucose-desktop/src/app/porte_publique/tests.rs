@@ -403,10 +403,23 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     assert_eq!(s, 400);
 
     // Retirée : sa clé ne vaut plus rien, et le fichier ne la connaît plus.
-    app.montrer_la_porte_publique();
-    assert!(texte_de_la_question(&app).contains("Claude (claude.ai) — lire et écrire"));
-    repondre(&mut app, Reponse::Choix(1));
-    repondre(&mut app, Reponse::Choix(0));
+    // Par la page « Les accès à ce document » de Collaborer (🐞 4) : la liste dit qui l'a, son
+    // bouton la retire, et la page se rouvre sans elle.
+    app.montrer_collaborer();
+    repondre(&mut app, Reponse::Choix(23));
+    assert!(texte_de_la_question(&app).contains("Les IA de la porte : 1"));
+    let boutons: Vec<String> = app
+        .ui
+        .question
+        .as_ref()
+        .map(|(q, _)| q.choix.iter().map(|(l, _)| l.clone()).collect())
+        .unwrap_or_default();
+    assert!(
+        boutons.iter().any(|l| l.starts_with("Retirer Claude")),
+        "{boutons:?}"
+    );
+    repondre(&mut app, Reponse::Choix(100));
+    assert!(texte_de_la_question(&app).contains("Les IA de la porte : aucune"));
     let (s, _) = relais.passer(
         &mut app,
         ("POST", "/mcp"),
