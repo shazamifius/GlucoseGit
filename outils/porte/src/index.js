@@ -106,6 +106,15 @@ async function entrerDansLaSalle(requete, env, id) {
     if (!empreinte) return erreur(403, "secret", "Ce secret n'est pas un secret d'administration.");
     entetes.set("x-glucose-admin-empreinte", empreinte);
   }
+  // L'appareil (fiche 262) : son secret à lui, devenu empreinte ici comme les deux autres.
+  const appareil = requete.headers.get("x-glucose-appareil") ?? "";
+  entetes.delete("x-glucose-appareil");
+  entetes.delete("x-glucose-appareil-empreinte");
+  if (appareil) {
+    const empreinte = await empreinteDuSecret(appareil);
+    if (!empreinte) return erreur(403, "secret", "Ce secret n'est pas un secret d'appareil.");
+    entetes.set("x-glucose-appareil-empreinte", empreinte);
+  }
   const salle = env.SALLES.get(env.SALLES.idFromName(id));
   return salle.fetch(new Request(requete, { headers: entetes }));
 }

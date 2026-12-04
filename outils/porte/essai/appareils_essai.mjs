@@ -1,0 +1,70 @@
+// **L'essai des appareils d'une salle** (fiche 262) contre un relais : node outils/porte/essai/appareils_essai.mjs [racine]
+import { randomBytes } from "node:crypto";
+const R = (process.argv[2] ?? "http://127.0.0.1:8787").replace(/^http/, "ws");
+const nouvelle = () => randomBytes(16).toString("hex");
+const secret = () => randomBytes(16).toString("base64url");
+const ouvrir = (id, { ecrire, admin, appareil, empreinte } = {}) =>
+  new Promise((ok) => {
+    const h = {};
+    if (ecrire) h.Authorization = `Bearer ${ecrire}`;
+    if (admin) h["x-glucose-admin"] = admin;
+    if (appareil) h["x-glucose-appareil"] = appareil;
+    if (empreinte) h["x-glucose-appareil-empreinte"] = empreinte;
+    const ws = new WebSocket(`${R}/s/${id}/salle`, { headers: h });
+    ws.recus = [];
+    ws.fin = null;
+    ws.onmessage = (e) => ws.recus.push(JSON.parse(e.data));
+    ws.onclose = (e) => (ws.fin = e.code);
+    ws.onopen = () => ok(ws);
+    ws.onerror = () => ok(null);
+  });
+const attendre = (ms = 700) => new Promise((ok) => setTimeout(ok, ms));
+const dire = (nom, vrai) => console.log(`${vrai ? "OUI" : "NON"}  ${nom}`);
+const envoyer = async (ws, m) => {
+  ws.send(JSON.stringify(m));
+  await attendre();
+  return ws.recus.at(-1);
+};
+
+const id = nouvelle(), E = secret(), A = secret();
+const moi = { ecrire: E, admin: A, appareil: secret() };
+const bob = { ecrire: E, appareil: secret() };
+const lea = { appareil: secret() };
+const chef = await ouvrir(id, moi), b = await ouvrir(id, bob), l = await ouvrir(id, lea);
+const anonyme = await ouvrir(id);
+b.send(JSON.stringify({ t: "moi", o: "Qm9i" }));
+await attendre();
+let q = await envoyer(chef, { t: "qui" });
+const ligneDe = (g) => q.a.find((x) => x.grade === g);
+dire("l'administrateur voit trois appareils, chacun à son grade", q.a.length === 3 && !!ligneDe("admin") && !!ligneDe("ecrit") && !!ligneDe("lit"));
+dire("le nom scellé est rendu tel quel", ligneDe("ecrit").o === "Qm9i");
+dire("tous en ligne, la porte ouverte", q.a.every((x) => x.ligne) && q.nouveaux);
+dire("un travailleur ne voit pas la liste", (await envoyer(b, { t: "qui" })).t === "refus");
+const idBob = ligneDe("ecrit").i;
+dire("un travailleur ne bannit pas", (await envoyer(b, { t: "bannir", i: ligneDe("lit").i })).t === "refus");
+q = await envoyer(chef, { t: "bannir", i: q.a.find((x) => x.grade === "admin").i });
+dire("on ne bannit pas un administrateur", chef.fin === null && !q.a.some((x) => x.banni) && q.nouveaux);
+q = await envoyer(chef, { t: "bannir", i: idBob });
+await attendre();
+const avant = anonyme.recus.length;
+chef.send(JSON.stringify({ t: "geste", l: "apres", o: "QXByZXM=" }));
+await attendre();
+// La fermeture de la seconde prise peut rester « en cours » côté Node : ce qui compte, elle se ferme.
+dire("Bob est mis dehors, avec la connexion anonyme", b.fin === 4003 && anonyme.readyState >= 2);
+dire("le geste d'après ne lui parvient plus, et parvient à Léa", anonyme.recus.length === avant && l.recus.at(-1)?.n === 1);
+dire("Léa reste", l.fin === null);
+dire("la liste le dit banni, hors ligne, et la porte fermée aux nouveaux", q.a.find((x) => x.i === idBob).banni && !q.a.find((x) => x.i === idBob).ligne && !q.nouveaux);
+dire("Bob ne revient pas", (await ouvrir(id, bob)) === null);
+dire("Bob avec un secret neuf non plus", (await ouvrir(id, { ecrire: E, appareil: secret() })) === null);
+dire("ni sans appareil", (await ouvrir(id, { ecrire: E })) === null);
+dire("Léa, connue, revient", (await ouvrir(id, lea)) !== null);
+dire("l'administrateur entre d'un appareil neuf", (await ouvrir(id, { ecrire: E, admin: A, appareil: secret() })) !== null);
+q = await envoyer(chef, { t: "nouveaux", ouvert: true });
+dire("la porte rouverte, un nouveau entre", q.nouveaux && (await ouvrir(id, { appareil: secret() })) !== null);
+const compte = (await envoyer(chef, { t: "qui" })).a.length;
+await ouvrir(id, { empreinte: "x".repeat(43) });
+dire("une empreinte envoyée toute faite n'inscrit aucun appareil", (await envoyer(chef, { t: "qui" })).a.length === compte);
+dire("Bob reste banni, porte rouverte", (await ouvrir(id, bob)) === null);
+await envoyer(chef, { t: "pardonner", i: idBob });
+dire("pardonné, il revient", (await ouvrir(id, bob)) !== null);
+process.exit(0);

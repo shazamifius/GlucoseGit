@@ -21,6 +21,11 @@ export function lireUnMessage(texte) {
   // L'administrateur ferme la salle, ou fixe l'heure de fin du lien (ms Unix) ; la salle vérifie son grade.
   if (m?.t === "fermer") return { t: "fermer" };
   if (m?.t === "expire" && Number.isSafeInteger(m.a) && m.a > 0) return { t: "expire", a: m.a };
+  // Les appareils (fiche 262) : chacun dit son nom scellé ; l'administrateur liste et ferme.
+  if (m?.t === "moi" && scelle && m.o.length <= 1024) return { t: "moi", o: m.o };
+  if (m?.t === "qui") return { t: "qui" };
+  if ((m?.t === "bannir" || m?.t === "pardonner") && typeof m.i === "string" && LOCAL.test(m.i)) return { t: m.t, i: m.i };
+  if (m?.t === "nouveaux" && typeof m.ouvert === "boolean") return { t: "nouveaux", ouvert: m.ouvert };
   if (m?.t === "curseur" && scelle && m.o.length <= 4096) return { t: "curseur", o: m.o };
   // Les octets d'une photo, une demande (fiche 117, B1) : passés aux autres, jamais gardés.
   if ((m?.t === "photo" || m?.t === "demande") && scelle && LOCAL.test(m.l ?? "")) {

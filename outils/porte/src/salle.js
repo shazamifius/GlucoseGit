@@ -20,10 +20,13 @@
 //   → {"t":"curseur","o":…}                 ← aux autres : {"t":"curseur","o":…}
 //   → {"t":"demande","l":…,"o":…}           ← aux autres, tel quel
 //   → {"t":"photo","l":…,"o":…}             ← aux autres, tel quel (un lecteur : refus)
+//   → {"t":"moi","o":…}                      le nom de cet appareil, scellé, gardé (fiche 262)
+//   → {"t":"qui"|"bannir"|"pardonner"|"nouveaux"} (administrateur) ← {"t":"qui","nouveaux":…,"a":[…]}
 //   → ping                                  ← pong (sans réveiller la salle)
 //                                           ← {"t":"refus","pourquoi":…} (lecteur qui écrit, message trop gros)
 
 import { DurableObject } from "cloudflare:workers";
+import { Appareils } from "./appareils.js";
 import { lireUnMessage, RATTRAPAGE_MAX, versQui, estampiller } from "./messages.js";
 
 export class Salle extends DurableObject {
@@ -32,6 +35,7 @@ export class Salle extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS gestes (n INTEGER PRIMARY KEY, l TEXT NOT NULL, o TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)");
+    this.appareils = new Appareils(this.sql);
     // Le ping de Glucose (toutes les 20 s) reçoit son pong sans réveiller la salle : une connexion
     // morte se voit, et un canevas ouvert toute la journée ne coûte rien (fiche 117).
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -76,16 +80,30 @@ export class Salle extends DurableObject {
         return new Response("ce secret n'écrit pas dans cette salle", { status: 403 });
       }
     }
+    const grade = admin ? "admin" : ecrivain ? "ecrit" : "lit";
+    const entree = this.appareils.entrer(requete.headers.get("x-glucose-appareil-empreinte"), grade, Date.now());
+    if (entree.refus) return new Response(entree.refus, { status: 403 });
     const [client, serveur] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(serveur);
-    serveur.serializeAttachment({ ecrivain, admin, id: crypto.randomUUID().replaceAll("-", "").slice(0, 16) });
+    serveur.serializeAttachment({ ecrivain, admin, appareil: entree.i, id: crypto.randomUUID().replaceAll("-", "").slice(0, 16) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
   webSocketMessage(ws, message) {
     const m = lireUnMessage(typeof message === "string" ? message : new TextDecoder().decode(message));
     const dire = (o) => ws.send(JSON.stringify(o));
+    const qui = ws.deserializeAttachment();
+    // Mis dehors, sa connexion se ferme : ce qu'elle dit encore ne compte plus.
+    if (qui?.dehors) return;
     if (m.refus) return dire({ t: "refus", pourquoi: m.refus });
+    if (m.t === "moi") return qui?.appareil ? this.appareils.nommer(qui.appareil, m.o) : undefined;
+    if (["qui", "bannir", "pardonner", "nouveaux"].includes(m.t)) {
+      if (!qui?.admin) return dire({ t: "refus", pourquoi: "seul l'administrateur peut faire cela" });
+      if (m.t === "bannir" && this.appareils.bannir(m.i)) this.mettreDehors(m.i);
+      if (m.t === "pardonner") this.appareils.pardonner(m.i);
+      if (m.t === "nouveaux") this.appareils.ouvrirAuxNouveaux(m.ouvert);
+      return dire(this.appareils.qui(this.presents()));
+    }
     if (m.t === "depuis") {
       const lignes = this.sql
         .exec("SELECT n, l, o FROM gestes WHERE n > ? ORDER BY n LIMIT ?", m.n, RATTRAPAGE_MAX)
@@ -106,17 +124,43 @@ export class Salle extends DurableObject {
       const passe = JSON.stringify(estampiller(m, moi));
       const prises = this.ctx.getWebSockets();
       const vers = new Set(versQui(m, moi, prises.map((p) => p.deserializeAttachment()?.id)));
-      for (const autre of prises) if (vers.has(autre.deserializeAttachment()?.id)) autre.send(passe);
+      for (const autre of prises) {
+        const lui = autre.deserializeAttachment();
+        if (!lui?.dehors && vers.has(lui?.id)) autre.send(passe);
+      }
       return;
     }
     if (!ecrivain) return dire({ t: "refus", pourquoi: "ce code ne fait que lire" });
     const n = this.dernier() + 1;
     this.sql.exec("INSERT INTO gestes (n, l, o) VALUES (?, ?, ?)", n, m.l, m.o);
     const numerote = JSON.stringify({ t: "geste", n, l: m.l, o: m.o });
-    for (const chacun of this.ctx.getWebSockets()) chacun.send(numerote);
+    for (const chacun of this.ctx.getWebSockets()) {
+      if (!chacun.deserializeAttachment()?.dehors) chacun.send(numerote);
+    }
+  }
+
+  presents() {
+    return new Set(
+      this.ctx.getWebSockets().map((p) => p.deserializeAttachment()).filter((a) => a && !a.dehors).map((a) => a.appareil),
+    );
+  }
+
+  /**
+   * Ferme les connexions de l'appareil banni — et celles qui n'en ont déclaré aucun : sans quoi une
+   * seconde connexion anonyme, ouverte d'avance, resterait. Qui revient prouve son appareil.
+   */
+  mettreDehors(i) {
+    for (const prise of this.ctx.getWebSockets()) {
+      const lui = prise.deserializeAttachment();
+      if (!lui || (lui.appareil !== i && lui.appareil !== null)) continue;
+      prise.serializeAttachment({ ...lui, dehors: true });
+      prise.close(4003, "porte fermée");
+    }
   }
 
   webSocketClose(ws, code) {
+    const lui = ws.deserializeAttachment();
+    if (lui?.appareil) this.appareils.vu(lui.appareil, Date.now());
     try {
       ws.close(code === 1005 ? 1000 : code, "au revoir");
     } catch {

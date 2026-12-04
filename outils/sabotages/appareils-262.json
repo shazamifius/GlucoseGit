@@ -1,0 +1,7 @@
+[
+ {"nom":"un banni entre","fichier":"outils/porte/src/appareils.js","avant":"if (connu?.banni) return","apres":"if (false) return","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]},
+ {"nom":"bannir laisse la porte ouverte aux nouveaux","fichier":"outils/porte/src/appareils.js","avant":"    this.ouvrirAuxNouveaux(false);\n","apres":"","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]},
+ {"nom":"un travailleur bannit","fichier":"outils/porte/src/salle.js","avant":"if (!qui?.admin) return dire","apres":"if (false) return dire","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]},
+ {"nom":"la connexion anonyme reste","fichier":"outils/porte/src/salle.js","avant":" && lui.appareil !== null","apres":" || lui.appareil === null","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]},
+ {"nom":"l'empreinte d'appareil du client est crue","fichier":"outils/porte/src/index.js","avant":"  entetes.delete(\"x-glucose-appareil-empreinte\");\n","apres":"","cmd":["bash","outils/porte/essai/contre_local.sh","appareils_essai"]}
+]
