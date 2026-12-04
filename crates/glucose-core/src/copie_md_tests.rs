@@ -114,3 +114,29 @@ fn une_membrane_disparue_ne_range_pas_le_texte_dans_une_autre() {
     t.annotations[1] = dans(t.annotations[1].clone(), "fantome");
     assert_eq!(chemins(&arbre(&p)), ["LISEZ-MOI.md", "Idées/perdu.md"]);
 }
+
+/// **Un très gros document** : 20 000 textes de même titre dans un seul dossier (et un « Note (2) »
+/// vrai parmi eux) prennent chacun un nom à lui, vite — la recherche d'un nom libre était
+/// quadratique (25 s pour 30 000).
+#[test]
+fn des_milliers_de_textes_de_meme_titre_ne_se_comptent_pas_en_quadratique() {
+    let mut a: Vec<Annotation> = (0..20_000)
+        .map(|i| Annotation::text(format!("t{i}"), 0.0, 0.0, "Note"))
+        .collect();
+    a.push(Annotation::text("vrai", 0.0, 0.0, "Note (2)"));
+    let p = projet(a);
+    let debut = std::time::Instant::now();
+    let f = arbre(&p);
+    let duree = debut.elapsed();
+    let noms: std::collections::HashSet<String> =
+        chemins(&f).iter().map(|c| c.to_lowercase()).collect();
+    assert_eq!(
+        noms.len(),
+        f.len(),
+        "deux fichiers ne portent jamais le même nom"
+    );
+    assert!(
+        duree < std::time::Duration::from_secs(5),
+        "20 000 noms en {duree:?} : la recherche d'un nom libre est redevenue quadratique"
+    );
+}

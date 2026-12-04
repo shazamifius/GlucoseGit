@@ -64,16 +64,30 @@ fn titre_du_texte(texte: &str) -> String {
         .to_string()
 }
 
+/// Les noms déjà pris dans un dossier, et pour chacun le dernier numéro essayé : sans lui, n textes
+/// de même titre se comptaient depuis « (2) » à chaque fois, soit n² essais (25 s pour 30 000).
+#[derive(Default)]
+struct Pris {
+    noms: HashSet<String>,
+    dernier: std::collections::HashMap<String, usize>,
+}
+
 /// Un nom libre parmi ceux déjà pris (sans tenir compte des majuscules : un disque de Windows ou
 /// de Mac ne les distingue pas), en ajoutant « (2) », « (3) »…
-fn nom_libre(pris: &mut HashSet<String>, nom: &str, extension: &str) -> String {
-    let mut essai = nom.to_string();
-    let mut n = 1;
-    while !pris.insert(format!("{essai}{extension}").to_lowercase()) {
-        n += 1;
-        essai = format!("{nom} ({n})");
+fn nom_libre(pris: &mut Pris, nom: &str, extension: &str) -> String {
+    let cle = format!("{nom}{extension}").to_lowercase();
+    if pris.noms.insert(cle.clone()) {
+        return format!("{nom}{extension}");
     }
-    format!("{essai}{extension}")
+    let mut n = pris.dernier.get(&cle).copied().unwrap_or(1);
+    loop {
+        n += 1;
+        let essai = format!("{nom} ({n}){extension}");
+        if pris.noms.insert(essai.to_lowercase()) {
+            pris.dernier.insert(cle, n);
+            return essai;
+        }
+    }
 }
 
 /// Le titre d'une membrane : son texte, première ligne.
@@ -90,7 +104,7 @@ fn chemin_de_membrane(
     b: &Board,
     id: &str,
     noms: &mut std::collections::HashMap<String, Vec<String>>,
-    pris: &mut std::collections::HashMap<Vec<String>, HashSet<String>>,
+    pris: &mut std::collections::HashMap<Vec<String>, Pris>,
     vues: &mut Vec<String>,
 ) -> Vec<String> {
     if let Some(deja) = noms.get(id) {
@@ -125,11 +139,11 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
         chemin: vec!["LISEZ-MOI.md".into()],
         contenu: LISEZ_MOI.into(),
     }];
-    let mut tableaux = HashSet::new();
+    let mut tableaux = Pris::default();
     for b in &projet.boards {
         let racine = nom_libre(&mut tableaux, &nom_sur(&b.name), "");
         let mut noms = std::collections::HashMap::new();
-        let mut pris: std::collections::HashMap<Vec<String>, HashSet<String>> =
+        let mut pris: std::collections::HashMap<Vec<String>, Pris> =
             std::collections::HashMap::new();
         for a in &b.annotations {
             let (texte, mirroir) = match a {

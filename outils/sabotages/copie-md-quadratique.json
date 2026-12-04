@@ -1,0 +1,3 @@
+[
+ {"nom":"le dernier numero essaye n'est plus retenu","fichier":"crates/glucose-core/src/copie_md.rs","avant":"let mut n = pris.dernier.get(&cle).copied().unwrap_or(1);","apres":"let mut n = 1;","cmd":["cargo","test","--release","-p","glucose-core","des_milliers_de_textes_de_meme_titre"]}
+]
