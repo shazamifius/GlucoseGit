@@ -179,8 +179,8 @@ TEXTES = {
         "en attente (son Glucose les montre). Rien de changé : récris-la avec sa première ligne remise à "
         "l'heure. Puis termine ton tour."),
     TEXTE_RELANCE: (
-        "Ne t'arrête pas : continue selon sa consigne et le plan (SUITE § 2, la passation). Si tu "
-        "attends une réponse de lui, écris la question dans son Glucose et prends une autre tâche."),
+        "Ne t'arrête pas : continue selon sa consigne et le plan (relais-plan). Si tu attends une "
+        "réponse de lui, écris la question dans son Glucose et prends une autre tâche."),
 }
 
 
