@@ -235,6 +235,11 @@ impl Store {
         if let Some(d) = self.project.boards.iter_mut().find(|b| b.id == dest) {
             arriver(d, bagage, &partent, decalage, &mut edits);
         }
+        // Une flèche qui visait une flèche « arrivée » (retirée : son bout est au dossier) n'a
+        // plus de bout : elle s'en va aussi (graine 51246 du singe).
+        edits.extend(super::journal::partage::ramasser_les_fleches_orphelines(
+            &mut self.project,
+        ));
         self.record_as_one_gesture(edits);
         self.selected_annotation_ids
             .retain(|i| !partent.contains(i));

@@ -285,3 +285,25 @@ fn test_ranger_une_fleche_qui_vise_une_fleche_partie_part_avec_elle() {
     assert_eq!(ids(&dest), ["n", "f", "g"]);
     assert!(ids(&board).is_empty());
 }
+
+/// La graine 51246 : « h » relie « n » à l'archive ; « k » relie « t » (resté dehors) à « h ». Ranger
+/// « n » retire « h » (son bout arrive au dossier) : « k » ne vise plus rien et part, et `Ctrl+Z`
+/// rend tout (fiche 230 § 4).
+#[test]
+fn test_ranger_une_fleche_qui_vise_une_fleche_arrivee_ne_reste_pas_orpheline() {
+    let (mut store, board, _) = scene();
+    store.add_annotation(&board, fleche("k", "t", "h"));
+    store.journal.clear();
+    store
+        .ranger_dans_un_dossier(&board, "archive", &["n"])
+        .expect("rangé");
+    let dehors = ids(tableau(&store, &board));
+    assert!(!dehors.contains(&"h"), "{dehors:?}");
+    assert!(
+        !dehors.contains(&"k"),
+        "k viserait une flèche absente : {dehors:?}"
+    );
+    assert!(store.undo(), "un seul geste");
+    let dehors = ids(tableau(&store, &board));
+    assert!(dehors.contains(&"h") && dehors.contains(&"k"), "{dehors:?}");
+}
