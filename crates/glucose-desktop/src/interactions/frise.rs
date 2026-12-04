@@ -136,11 +136,11 @@ impl GlucoseApp {
         let f = t.fenetre;
         let neuve = match t.prise {
             Prise::Debut => TemporalFilter {
-                start: (f.start + d).clamp(YEAR_MIN, f.end),
+                start: f.start.saturating_add(d).clamp(YEAR_MIN, f.end),
                 ..f
             },
             Prise::Fin => TemporalFilter {
-                end: (f.end + d).clamp(f.start, YEAR_MAX),
+                end: f.end.saturating_add(d).clamp(f.start, YEAR_MAX),
                 ..f
             },
             Prise::Fenetre => {
