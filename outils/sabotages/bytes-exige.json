@@ -1,0 +1,3 @@
+[
+ {"nom":"une exigence au schema meme du tampon compte comme un depassement","fichier":"crates/glucose-core/src/persist/bytes.rs","avant":"        self.exige.filter(|&s| s > self.schema)","apres":"        self.exige.filter(|&s| s >= self.schema)","cmd":["cargo","test","-p","glucose-core","--lib","une_exigence_n_est_que"]}
+]

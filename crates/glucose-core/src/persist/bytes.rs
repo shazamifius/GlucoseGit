@@ -379,6 +379,19 @@ impl<'a> Reader<'a> {
 mod tests {
     use super::*;
 
+    /// Une exigence au schéma même du tampon ne dépasse rien ; celle d'après, si.
+    #[test]
+    fn une_exigence_n_est_que_ce_qui_depasse_le_schema_du_tampon() {
+        let mut w = Writer::au_schema(5);
+        assert_eq!(w.exige(), None);
+        w.exiger(5);
+        assert_eq!(w.exige(), None, "le schéma même n'est pas un dépassement");
+        w.exiger(6);
+        assert_eq!(w.exige(), Some(6));
+        w.exiger(4);
+        assert_eq!(w.exige(), Some(6), "le plus récent exigé se garde");
+    }
+
     #[test]
     fn test_scalars_round_trip_bit_exactly() {
         let mut w = Writer::new();
