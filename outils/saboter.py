@@ -141,7 +141,12 @@ def temoin(cmd):
     pour dire « aveugle » d'une épreuve qui n'a pas tourné (fiche 126).
     Rend (None, combien d'épreuves ont passé) si le témoin tient, sinon (pourquoi, les lignes).
     """
-    code, sortie = jouer(cmd)
+    try:
+        code, sortie = jouer(cmd)
+    except FileNotFoundError as e:
+        # Une commande d'une autre machine (`wsl`, du PC Windows d'avant) : dite, jamais un plantage
+        # qui coupe le reste des témoins (04/12).
+        return "absente", [f"commande introuvable sur cette machine : {e.filename}"]
     if code != 0:
         lignes = sortie.splitlines()
         return "tombe", [l for l in lignes if "panicked at" in l or "error[" in l or "FAILED" in l][:6] or lignes[-6:]
@@ -169,7 +174,7 @@ def main():
                 combien = "un nombre d'épreuves qu'il ne dit pas" if detail is None else f"{detail} épreuve(s)"
                 print(f"TÉMOIN QUI TIENT — {combien} sous « {commande} » ({sab['fichier_json']})", flush=True)
             else:
-                quoi = "TOMBE DÉJÀ" if raison == "tombe" else "NE JOUE AUCUNE ÉPREUVE"
+                quoi = {"tombe": "TOMBE DÉJÀ", "absente": "NE SE JOUE PAS ICI"}.get(raison, "NE JOUE AUCUNE ÉPREUVE")
                 print(f"TÉMOIN QUI {quoi} — le code intact, sous « {commande} » ({sab['fichier_json']}) :",
                       *("    " + l for l in detail), sep="\n", flush=True)
         if seulement_les_temoins:

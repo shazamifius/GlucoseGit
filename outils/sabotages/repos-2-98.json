@@ -4,13 +4,13 @@
   "fichier": "crates/glucose-desktop/src/app/reveil.rs",
   "avant": "        if image_due == Some(true) {",
   "apres": "        if image_due.is_some() {",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "repos_2"]
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "itineraire_2"]
  },
  {
   "nom": "REPOS-2 la vue qui bouge paie entre les images",
   "fichier": "crates/glucose-desktop/src/app/reveil.rs",
   "avant": "        let image_due = if self.la_vue_bouge() {",
   "apres": "        let image_due = if false && self.la_vue_bouge() {",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "repos_2"]
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "itineraire_2"]
  }
 ]

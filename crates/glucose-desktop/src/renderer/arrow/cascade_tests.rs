@@ -165,3 +165,56 @@ fn test_itineraire_2_un_export_est_entier() {
     app.renderer.itineraires.oublier();
     assert_eq!(exporter(&mut app), entier);
 }
+
+/// **Une tranche épuisée ne salit pas la scène** (REPOS-2, fiche 98 ; sabotage repos-2-98.json, dont
+/// le filtre ne trouvait plus aucune épreuve — les sabotages tombaient à vide, 04/12) : « revenir sans
+/// image » ne doit rien redessiner, sinon Glucose peint à vide jusqu'à ce que tout soit payé.
+#[test]
+fn test_itineraire_2_une_tranche_epuisee_ne_salit_pas_la_scene() {
+    let mut app = application();
+    app.renderer
+        .itineraires
+        .accorder_la_tranche(Some(Duration::ZERO));
+    une_autre_version(&mut app);
+    app.une_image_sans_fenetre((1200, 800));
+    let _ = app.prendre_la_salissure();
+    assert_eq!(
+        app.attente_des_itineraires(),
+        Some(false),
+        "la tranche est épuisée"
+    );
+    assert_eq!(
+        app.prendre_la_salissure(),
+        crate::salissure::Salissure::Rien,
+        "revenir sans image ne salit rien"
+    );
+}
+
+/// **La vue qui bouge réclame son image sans payer au réveil** : les images viennent de toute façon,
+/// chacune refait ce que sa tranche permet — le réveil ne cherche aucun itinéraire entre elles.
+#[test]
+fn test_itineraire_2_la_vue_qui_bouge_paie_entre_les_images() {
+    let mut app = application();
+    app.renderer
+        .itineraires
+        .accorder_la_tranche(Some(Duration::ZERO));
+    une_autre_version(&mut app);
+    app.une_image_sans_fenetre((1200, 800));
+    assert!(
+        app.renderer.itineraires.en_retard(),
+        "des itinéraires sont dus"
+    );
+    app.elan.placer_pan(400.0, 120.0);
+    assert!(app.elan.bouge(), "la vue bouge");
+    let avant = app.renderer.itineraires.recherches();
+    assert_eq!(
+        app.attente_des_itineraires(),
+        Some(true),
+        "une image est due"
+    );
+    assert_eq!(
+        app.renderer.itineraires.recherches(),
+        avant,
+        "le réveil ne cherche rien entre les images"
+    );
+}
