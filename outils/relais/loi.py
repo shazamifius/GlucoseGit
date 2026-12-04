@@ -437,8 +437,8 @@ RESERVE = (
     "1. ses 🐞 « Tes problèmes » (membrane-299), par numéro — dans une bulle qui l'attend, la part qui ne "
     "l'attend pas : la cause à trouver, l'épreuve à écrire, l'essai au pilote ;\n"
     "2. sa carte : la restructurer pour qu'elle se lise vite, retirer les nœuds marqués FINI, ranger, "
-    "fusionner, ôter le périmé (ses mots à lui restent), en le notant en une ligne dans "
-    "relais-menage-0212 ;\n"
+    "fusionner, ôter le périmé (ses mots à lui restent), le pourquoi noté sur le geste "
+    "(glucose_noter), jamais dans un nœud journal ;\n"
     "3. la revue du code (revue-code) et les épreuves les plus dures.")
 
 
