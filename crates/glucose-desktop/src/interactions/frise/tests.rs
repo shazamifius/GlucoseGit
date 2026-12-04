@@ -268,3 +268,35 @@ fn frise_1_la_molette_passe_par_son_vrai_chemin() {
     assert!(annees(vue(&app)) < annees(avant), "la frise a zoomé");
     assert_eq!(app.store.viewport(), camera, "le canevas n'a pas bougé");
 }
+
+/// **Une poignée tirée démesurément s'arrête au bord du modèle** : l'écart en années sature au
+/// lieu de déborder l'addition.
+#[test]
+fn frise_1_un_tirage_demesure_s_arrete_au_bord() {
+    use crate::ui::frise::{Frise, Prise, Tenue};
+    // Les deux bouts du même signe que le tirage qui les ferait déborder.
+    for (prise, x, fenetre, attendu) in [
+        (Prise::Fin, f32::MAX, (-50, 2_000), (-50, YEAR_MAX)),
+        (Prise::Debut, -f32::MAX, (-50, 2_000), (YEAR_MIN, 2_000)),
+    ] {
+        let mut app = app();
+        maj_r(&mut app);
+        let fenetre = TemporalFilter {
+            start: fenetre.0,
+            end: fenetre.1,
+        };
+        let r = app.ui.frise.expect("ouverte");
+        app.ui.frise = Some(Frise {
+            tenue: Some(Tenue {
+                prise,
+                depuis: 0.0,
+                fenetre,
+                par_point: 1.0,
+            }),
+            ..r
+        });
+        assert!(app.glisser_la_frise(x));
+        let f = app.store.temporal_filter.expect("la fenêtre");
+        assert_eq!((f.start, f.end), attendu);
+    }
+}

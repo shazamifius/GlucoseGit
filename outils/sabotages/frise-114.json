@@ -227,7 +227,7 @@
   {
     "nom": "FRISE-1 : la poignée du début ne suit pas",
     "fichier": "crates/glucose-desktop/src/interactions/frise.rs",
-    "avant": "                start: (f.start + d).clamp(YEAR_MIN, f.end),",
+    "avant": "                start: f.start.saturating_add(d).clamp(YEAR_MIN, f.end),",
     "apres": "                start: f.start,",
     "cmd": [
       "cargo",
@@ -781,6 +781,36 @@
       "--lib",
       "--",
       "frise_2"
+    ]
+  },
+  {
+    "nom": "FRISE-1 : le début tiré démesurément déborde",
+    "fichier": "crates/glucose-desktop/src/interactions/frise.rs",
+    "avant": "start: f.start.saturating_add(d)",
+    "apres": "start: (f.start + d)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frise_1"
+    ]
+  },
+  {
+    "nom": "FRISE-1 : la fin tirée démesurément déborde",
+    "fichier": "crates/glucose-desktop/src/interactions/frise.rs",
+    "avant": "end: f.end.saturating_add(d)",
+    "apres": "end: (f.end + d)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "frise_1"
     ]
   }
 ]
