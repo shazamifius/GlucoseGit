@@ -37,7 +37,7 @@ pub const MORCEAUX_MAX: usize = 64;
 pub const ATTENTE_MAX: usize = 2 * MORCEAUX_MAX * MORCEAU;
 /// Ce que coûte un morceau en plus de ses octets (son rang, son entrée) : un morceau vide n'est pas
 /// gratuit, sans quoi des milliers de morceaux vides passeraient sous le plafond.
-const COUT_D_UN_MORCEAU: usize = 64;
+pub(super) const COUT_D_UN_MORCEAU: usize = 64;
 /// **Le plus gros curseur que la salle passe**, en signes base64 (`outils/porte/src/messages.js` :
 /// `m.o.length <= 4096`) ; au-delà, elle le refuse.
 pub const CURSEUR_MAX: usize = 4096;
@@ -113,12 +113,12 @@ pub fn ouvrir_curseur(cle: &[u8; CLE], salle: &str, o: &str) -> Option<Vec<u8>> 
 /// est peut-être avant.
 #[derive(Debug, Default)]
 pub struct Reassemblage {
-    partiels: HashMap<String, Vec<Option<Vec<u8>>>>,
+    pub(super) partiels: HashMap<String, Vec<Option<Vec<u8>>>>,
     /// Les lettres en cours, de la plus ancienne à la plus récente.
-    ordre: VecDeque<String>,
+    pub(super) ordre: VecDeque<String>,
     /// Ce qui attend, tenu à jour à chaque morceau : jamais recompté (un pair qui sème des milliers
     /// de morceaux ne rend pas chaque réception plus lente).
-    attente: usize,
+    pub(super) attente: usize,
 }
 
 impl Reassemblage {

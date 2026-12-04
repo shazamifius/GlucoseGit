@@ -15,3 +15,5 @@ pub mod morceaux;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_attente;

@@ -1,0 +1,4 @@
+[
+ {"nom":"le plafond de l'attente n'est plus deux lettres maximales","fichier":"crates/glucose-core/src/salle/morceaux.rs","avant":"pub const ATTENTE_MAX: usize = 2 * MORCEAUX_MAX * MORCEAU;","apres":"pub const ATTENTE_MAX: usize = 2 + MORCEAUX_MAX * MORCEAU;","cmd":["cargo","test","-p","glucose-core","--lib","tests_attente"]},
+ {"nom":"l'attente d'une lettre achevee n'est plus rendue","fichier":"crates/glucose-core/src/salle/morceaux.rs","avant":"        self.attente -= cout_d_une_lettre(&entiere);","apres":"        self.attente += cout_d_une_lettre(&entiere);","cmd":["cargo","test","-p","glucose-core","--lib","tests_attente"]}
+]
