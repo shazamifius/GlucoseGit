@@ -40,13 +40,15 @@ palette() { local qui=$1; shift; $qui ctrlmaj p; sleep 1; $qui taper "$1"; sleep
 texte() { local qui=$1; $qui touche t; sleep 0.4; $qui clic "$2" "$3"; sleep 1; $qui taper "$4"; $qui touche Escape; sleep 0.4; $qui touche Escape; }
 
 # 1. Alice partage.
-palette A collaborer; sleep 1.5; A touche Return; sleep 3
+# Partager demande d'abord « Ton nom et ta couleur » (fenêtre Collaborer du 28/11) : Garder.
+palette A collaborer; sleep 1.5; A touche Return; sleep 2; A touche Return; sleep 3
 A capture "$D/1-alice-partage.png"
 A presse-lire > "$D/code.txt"; A touche Escape
 echo "code : $(cut -c1-22 "$D/code.txt")…"
 # 2. Bob rejoint.
 B presse-ecrire "$(cat "$D/code.txt")"
-palette B collaborer; sleep 1.5; B touche Tab; sleep 0.3; B touche Return; sleep 10
+# Rejoindre : « Ton nom et ta couleur » (Garder), puis le code déjà collé (Rejoindre).
+palette B collaborer; sleep 1.5; B touche Tab; sleep 0.3; B touche Return; sleep 2; B touche Return; sleep 2; B touche Return; sleep 10
 B touche Escape
 # 3. Un geste chacun.
 texte A 1790 250 Alice; sleep 5
