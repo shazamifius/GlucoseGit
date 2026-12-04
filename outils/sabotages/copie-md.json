@@ -32,8 +32,8 @@
  {
   "nom": "COPIE-MD — deux textes de même titre s'écrasent",
   "fichier": "crates/glucose-core/src/copie_md.rs",
-  "avant": "    while !pris.insert(format!(\"{essai}{extension}\").to_lowercase()) {",
-  "apres": "    while false && !pris.insert(format!(\"{essai}{extension}\").to_lowercase()) {",
+  "avant": "    if pris.noms.insert(cle.clone()) {",
+  "apres": "    if true {",
   "cmd": [
    "cargo",
    "test",
