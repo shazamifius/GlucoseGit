@@ -32,6 +32,8 @@ pub enum Ordre {
     Lettre { id: String, clair: Vec<u8> },
     /// Un curseur : il ne part que si la salle est à jour, et ne se garde pas.
     Curseur(Vec<u8>),
+    /// Un message de l'administrateur à la salle (fermer, expire), tel quel : elle vérifie son grade.
+    Admin(String),
 }
 
 /// **Ce qui passe** (B1, fiche 117) : les octets d'une photo (`photo`), ou une demande — scellés en
@@ -377,6 +379,7 @@ impl Fil {
                     ]))?;
                 }
                 Ordre::Curseur(_) => {}
+                Ordre::Admin(texte) => canal.envoyer(&texte)?,
             }
         }
         Ok(())

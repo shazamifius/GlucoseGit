@@ -5,6 +5,7 @@
 //! rester. Un lecteur ne le peut pas : son code ne donne rien.
 
 use crate::app::GlucoseApp;
+use crate::salle::lien::Ordre;
 use crate::ui::question::{Question, Reponse, Suite};
 
 /// « Changer les codes… », dans la fenêtre de Collaborer.
@@ -46,6 +47,13 @@ impl GlucoseApp {
             Ok(s) => s,
             Err(e) => return self.montrer_collaborer_avec(Some(e)),
         };
+        // L'ancienne salle se ferme à qui n'y est pas encore : ses codes ne mènent plus nulle part
+        // (le serveur ne l'accepte que de son administrateur).
+        if let Some(cp) =
+            (self.lancement.agents.partage.as_ref()).filter(|c| c.code.peut_administrer())
+        {
+            cp.lien.envoyer(Ordre::Admin(super::limiter::dire_fermer()));
+        }
         self.consigner();
         self.quitter_le_canevas_partage();
         self.ouvrir_la_salle(salle);
