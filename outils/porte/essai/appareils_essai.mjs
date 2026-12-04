@@ -37,6 +37,7 @@ await attendre();
 let q = await envoyer(chef, { t: "qui" });
 const ligneDe = (g) => q.a.find((x) => x.grade === g);
 dire("l'administrateur voit trois appareils, chacun à son grade", q.a.length === 3 && !!ligneDe("admin") && !!ligneDe("ecrit") && !!ligneDe("lit"));
+dire("la connexion d'un Glucose d'avant est comptée à part", q.anonymes === 1);
 dire("le nom scellé est rendu tel quel", ligneDe("ecrit").o === "Qm9i");
 dire("tous en ligne, la porte ouverte", q.a.every((x) => x.ligne) && q.nouveaux);
 dire("un travailleur ne voit pas la liste", (await envoyer(b, { t: "qui" })).t === "refus");

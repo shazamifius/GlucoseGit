@@ -33,6 +33,8 @@ pub struct Appareil {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Liste {
     pub nouveaux: bool,
+    /// Les connexions ouvertes sans appareil : un Glucose d'avant, sans nom ni bouton.
+    pub anonymes: u64,
     pub appareils: Vec<Appareil>,
 }
 
@@ -89,6 +91,10 @@ pub fn lire(m: &Json, cle: &[u8; 32], salle: &str) -> Option<Liste> {
         })
     };
     Some(Liste {
+        anonymes: m
+            .get("anonymes")
+            .and_then(Json::as_f64)
+            .map_or(0, |n| n as u64),
         nouveaux: m.get("nouveaux").and_then(Json::as_bool)?,
         appareils: m.get("a")?.as_liste()?.iter().filter_map(un).collect(),
     })

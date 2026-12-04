@@ -76,12 +76,17 @@ export class Appareils {
     this.sql.exec("UPDATE appareils SET banni = 0 WHERE i = ?", i);
   }
 
-  /** **La liste, pour l'administrateur.** `presents` : les noms publics connectés en ce moment. */
-  qui(presents) {
+  /**
+   * **La liste, pour l'administrateur.** `presents` : le nom public de chaque connexion ouverte —
+   * `null` pour celles d'un Glucose d'avant, comptées à part (`anonymes`).
+   */
+  qui(connexions) {
+    const presents = new Set(connexions);
     const a = this.sql
       .exec("SELECT i, grade, vu, banni, o FROM appareils ORDER BY vu DESC")
       .toArray()
       .map((l) => ({ i: l.i, grade: l.grade, vu: l.vu, banni: !!l.banni, ligne: presents.has(l.i), o: l.o }));
-    return { t: "qui", nouveaux: this.ouverteAuxNouveaux(), a };
+    const anonymes = connexions.filter((i) => !i).length;
+    return { t: "qui", nouveaux: this.ouverteAuxNouveaux(), anonymes, a };
   }
 }

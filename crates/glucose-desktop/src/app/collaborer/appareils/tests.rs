@@ -37,6 +37,7 @@ fn appareil(id: &str, grade: &str, banni: bool) -> Appareil {
 fn liste() -> Liste {
     Liste {
         nouveaux: false,
+        anonymes: 2,
         appareils: vec![
             appareil("moi", "admin", false),
             appareil("lea", "lit", false),
@@ -55,6 +56,10 @@ fn qui_est_entre_montre_chacun_et_ne_ferme_ni_a_l_administrateur_ni_deux_fois() 
         "{texte}"
     );
     assert!(texte.contains("fermée aux appareils jamais vus"), "{texte}");
+    assert!(
+        texte.contains("Et 2 connexion(s) d'un Glucose plus ancien"),
+        "{texte}"
+    );
     let libelles: Vec<&str> = choix.iter().map(|c| c.0.as_str()).collect();
     assert_eq!(
         libelles,

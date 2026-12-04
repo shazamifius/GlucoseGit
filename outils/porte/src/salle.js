@@ -140,9 +140,7 @@ export class Salle extends DurableObject {
   }
 
   presents() {
-    return new Set(
-      this.ctx.getWebSockets().map((p) => p.deserializeAttachment()).filter((a) => a && !a.dehors).map((a) => a.appareil),
-    );
+    return this.ctx.getWebSockets().map((p) => p.deserializeAttachment()).filter((a) => a && !a.dehors).map((a) => a.appareil);
   }
 
   /**

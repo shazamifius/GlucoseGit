@@ -96,6 +96,13 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
             if autres > 0 {
                 lignes.push(format!("… et {autres} plus anciens."));
             }
+            if l.anonymes > 0 {
+                lignes.push(format!(
+                    "Et {} connexion(s) d'un Glucose plus ancien, sans nom : fermer la porte à \
+                     quelqu'un les fait sortir aussi.",
+                    l.anonymes
+                ));
+            }
             if !l.nouveaux {
                 lignes.push("\nLa porte est fermée aux appareils jamais vus.".into());
                 choix.push(("Laisser entrer de nouveaux appareils".into(), NOUVEAUX));
