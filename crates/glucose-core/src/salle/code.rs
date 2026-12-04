@@ -108,6 +108,12 @@ impl Code {
             return None;
         }
         let octets: [u8; 32] = base64(reste)?.try_into().ok()?;
+        // Un seul texte par code : le dernier signe de quarante-trois porte deux bits qui ne
+        // servent à rien, et le décodeur les oublie — deux textes ouvriraient la même salle, et
+        // « le même code » ne se reconnaîtrait plus en comparant ce qu'on a collé.
+        if crate::encodage::base64_adresse(&octets) != reste {
+            return None;
+        }
         Some(if admin {
             Self::neuf_administre(octets)
         } else if ecrire {

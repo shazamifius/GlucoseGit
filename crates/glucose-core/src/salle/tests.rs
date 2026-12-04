@@ -525,3 +525,54 @@ fn salle_un_geste_recu_ne_pose_jamais_une_boite_non_finie() {
         }
     }
 }
+
+/// **Le plus dur** : chaque sorte de code (administrer, écrire, lire) se relit à l'identique sur des
+/// milliers de clés ; changer un seul signe d'un code donne un refus ou un AUTRE code — jamais le
+/// même sous deux textes (sinon deux textes ouvriraient la même salle) ; un code d'une sorte ne se
+/// lit pas sous le préfixe d'une autre.
+#[test]
+fn code_1_le_texte_est_unique_et_un_signe_change_un_autre_code() {
+    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut h = crate::hasard::Hasard::de(7);
+    for _ in 0..300 {
+        let cle: [u8; 32] = std::array::from_fn(|_| h.suivant() as u8);
+        let codes = [
+            Code::neuf_administre(cle).texte_admin().expect("admin"),
+            Code::neuf(cle).texte_ecrire().expect("écrire"),
+            Code::neuf(cle).texte_lire(),
+        ];
+        for texte in codes {
+            let code = Code::lire_le_texte(&texte).expect("relu");
+            let relu = [
+                code.texte_admin(),
+                code.texte_ecrire(),
+                Some(code.texte_lire()),
+            ];
+            assert!(relu.contains(&Some(texte.clone())), "{texte}");
+            let debut = texte.rfind('-').map_or(0, |i| i + 1);
+            for i in debut..texte.len() {
+                let mut octets = texte.clone().into_bytes();
+                let avant = octets[i];
+                octets[i] =
+                    alphabet[(alphabet.iter().position(|&a| a == avant).unwrap_or(0) + 1) % 64];
+                let autre = String::from_utf8(octets).expect("ascii");
+                if let Some(c) = Code::lire_le_texte(&autre) {
+                    // Accepté : c'est un autre code, dont le texte est exactement celui-ci.
+                    let t = [c.texte_admin(), c.texte_ecrire(), Some(c.texte_lire())];
+                    assert!(
+                        t.contains(&Some(autre.clone())),
+                        "deux textes, un code : {texte} / {autre}"
+                    );
+                }
+            }
+        }
+    }
+    // Le préfixe d'une sorte sur le corps d'une autre ne change pas ce que le corps ouvre.
+    let corps = Code::neuf_administre([9; 32]).texte_admin().expect("admin");
+    let corps = &corps["glucose-admin-".len()..];
+    assert!(Code::lire_le_texte(&format!("glucose-admin-{corps}"))
+        .is_some_and(|c| c.peut_administrer()));
+    assert!(Code::lire_le_texte(&format!("glucose-ecrire-{corps}"))
+        .is_some_and(|c| !c.peut_administrer()));
+    assert!(Code::lire_le_texte(&format!("glucose-lire-{corps}")).is_some_and(|c| !c.peut_ecrire()));
+}
