@@ -75,10 +75,38 @@ def refus_en_mots(refus):
     erreur = refus.get("erreur") or "unknown"
     return (f"refusé par Anthropic ({ERREURS.get(erreur, erreur)}, {refus.get('fois', 1)} fois) — "
             f"nouvel essai à {heure(refus.get('jusqu_a', 0))}")
-# Ce qui réveille une session sans qu'il ait rien écrit : la fin d'une commande en arrière-plan (le
-# 23/11 à 14 h 41, la vérification de Claude, réveillée ainsi, a pris la main au relais). Une session
-# à lui qui travaille garde la main par son journal ; une session qui ne fait que veiller ne la prend plus.
-NOTIFICATIONS = ("<task-notification>",)
+# **Ce qui écrit dans le dépôt** (PAROLE-2) : la main se prend à ce geste, jamais à une parole — « une
+# seule session à la fois » protège le dépôt, pas la conversation (sa plainte du 04/12 : « c'est pas
+# normal que les sessions meurent comme ça »). Lire, chercher, son Glucose : jamais. **La limite, dite** :
+# une commande qui écrirait un fichier autrement (une redirection, un script à elle) ne se voit pas.
+OUTILS_QUI_ECRIVENT = ("Edit", "Write", "NotebookEdit")
+COMMANDE_QUI_ECRIT = re.compile(
+    r"\bgit\b(?:\s+-[Cc]\s+\S+)*\s+(?:add|commit|push|merge|rebase|reset|checkout|switch|restore|pull|"
+    r"cherry-pick|revert|rm|mv|clean|apply|am|stash(?!\s+(?:list|show))|worktree\s+(?:add|remove)|"
+    r"branch\s+-[dDmM])\b"
+    r"|\bcargo\s+(?:\+\S+\s+)?(?:build|test|clippy|run|check|fix|bench|update|fmt(?![^;&|]*--check))\b"
+    r"|\b(?:borne\.sh|saboter\.py|relancer_glucose\.py|verifier_cibles\.sh|essai_wine\.sh)\b"
+    r"|\brecaler_sabotages\.py\b[^;&|]*--ecrire|\bsed\s+(?:-\S+\s+)*-i|\bwrangler\s+deploy\b"
+    r"|\bgh\s+(?:release\s+(?:create|edit|delete|upload)|workflow\s+run)\b")
+
+
+def ecrit_le_depot(outil, donne, ici, depot):
+    """Ce geste d'une session à lui (l'outil, ce qu'on lui donne, son dossier courant) écrit-il dans
+    le dépôt ?"""
+    def dedans(chemin):
+        return depot in (chemin, *chemin.parents)
+
+    if outil in OUTILS_QUI_ECRIVENT:
+        vise = donne.get("file_path") or donne.get("notebook_path")
+        return bool(vise) and dedans((ici / vise).resolve())
+    if outil != "Bash":
+        return False
+    commande = donne.get("command") or ""
+    if not (dedans(ici) or depot.name in commande):
+        return False
+    # Ce qui est entre guillemets se cherche ou se dit : « grep "git commit" » ne commite rien.
+    return bool(COMMANDE_QUI_ECRIT.search(re.sub(r"'[^']*'|\"[^\"]*\"", "''", commande)))
+
 
 REGLES = (
     "Tu es une session du RELAIS de Glucose : personne ne lit ce terminal en direct. Une question "
@@ -458,8 +486,11 @@ def raison_entendre(paroles, depuis=None):
 
 
 AVERTIR = (
-    "[Relais] Une session du relais travaille encore sur ce dépôt. Une seule session à la fois (sa "
-    f"parole du 23/11) : elle écrit sa passation dans son Glucose ({PASSATION}) et s'arrête d'elle-même. "
-    "Ne touche pas au dépôt avant (python3 -I outils/relais/relais.py etat : plus de session tmux). "
-    f"Le relais reprendra {SILENCE // 60} minutes après le dernier signe de ta session, ou dès "
-    "« python3 -I outils/relais/relais.py rendre » — à lancer en partant.")
+    "[Relais] Une session du relais travaille sur ce dépôt. Parler, lire, chercher, écrire dans son "
+    "Glucose ne la dérangent pas. **Ton premier geste qui écrit dans le dépôt prend la main** : il sera "
+    f"refusé le temps qu'elle écrive sa passation ({PASSATION}) et s'arrête — réessaie ensuite, et rends "
+    "la main en partant (python3 -I outils/relais/relais.py rendre).")
+REFUS_DE_LA_MAIN = (
+    "[Relais] Tu as pris la main, mais la session du relais vit encore : elle écrit sa passation et "
+    "s'arrête. Rien ne s'écrit à deux mains — réessaie ce geste dans une minute (état : python3 -I "
+    "outils/relais/relais.py etat).")

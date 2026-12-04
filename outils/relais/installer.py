@@ -58,7 +58,7 @@ def membrane_dans_glucose():
 def reglages_claude():
     """La barre d'état (les jauges), le crochet « Stop » (continuer, passer la main), le crochet
     « StopFailure » (un tour refusé par Anthropic, réessayé : fiche 186) et le crochet
-    « UserPromptSubmit » (une session à lui prend la main : une seule session à la fois, 23/11) ;
+    « UserPromptSubmit » (lui parler ne coupe rien, PAROLE-2) ;
     le crochet « PreToolUse » qui filtre la sortie des compilations (30/11)."""
     chemin = r.MAISON / ".claude/settings.json"
     reglages = json.loads(chemin.read_text())
@@ -75,6 +75,11 @@ def reglages_claude():
     avant = reglages["hooks"].setdefault("PreToolUse", [])
     if not any(h.get("command") == filtre for g in avant for h in g.get("hooks", [])):
         avant.append({"matcher": "Bash", "hooks": [{"type": "command", "command": filtre, "timeout": 10}]})
+    # Et « PreToolUse » encore : la main se prend au premier geste qui écrit (PAROLE-2).
+    main = f"{COMMANDE} geste"
+    if not any(h.get("command") == main for g in avant for h in g.get("hooks", [])):
+        avant.append({"matcher": "Edit|Write|NotebookEdit|Bash",
+                      "hooks": [{"type": "command", "command": main, "timeout": 10}]})
     provisoire = chemin.with_suffix(".relais.tmp")
     provisoire.write_text(json.dumps(reglages, ensure_ascii=False, indent=2) + "\n")
     os.replace(provisoire, chemin)

@@ -9,14 +9,16 @@ et l'autre compte reprend. La bibliothèque standard seulement ; la loi sans eff
   relais.py jauges       la barre d'état de Claude Code : garde les deux jauges du compte
   relais.py fin-de-tour  le crochet « Stop » : continuer selon SA consigne, ou écrire la passation
   relais.py echec        le crochet « StopFailure » : un tour refusé par Anthropic, réessayé plus tard
-  relais.py parole       le crochet « UserPromptSubmit » : une session à lui prend la main
+  relais.py parole       le crochet « UserPromptSubmit » : lui parler ne coupe rien
+  relais.py geste        le crochet « PreToolUse » : sa première écriture dans le dépôt prend la main
+  relais.py prendre      une session à lui prend la main sans attendre
   relais.py rendre       une session à lui rend la main en partant
   relais.py veiller      le service : lance, relaie, réveille, lui répond, bat le cœur dans Glucose
   relais.py installer    une fois : Glucose, les réglages de Claude Code, le second compte, le service
   relais.py etat         ce que le relais sait, en clair
 
-Quatre règles. **Une seule session travaille à la fois** (sa parole du 23/11) : dès qu'il écrit à
-une session à lui, celle du relais écrit sa passation et s'efface ; un seul veilleur. **Sa consigne
+Quatre règles. **Une seule session travaille à la fois** (sa parole du 23/11) : dès qu'une session
+à lui écrit dans le dépôt, celle du relais écrit sa passation et s'efface ; un seul veilleur. **Sa consigne
 n'est suivie que si c'est LUI qui l'a écrite en dernier** — de ce Glucose ou d'un autre appareil du
 canevas partagé —, jamais une IA. **Ce qu'il écrit est lu** : donné à la session qui travaille, ou
 à la suivante. **Rien n'attend en silence** : 35 minutes sans un changement à l'écran, et l'écran
@@ -35,7 +37,7 @@ from pathlib import Path
 # pour que la bibliothèque standard passe toujours devant.
 sys.path.append(str(Path(__file__).resolve().parent))
 from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,  # noqa: E402
-                 FERMEES_SANS_PASSATION, INVITE_REPONSE, NOTIFICATIONS, PASSATION, REGLES, RESERVE, SILENCE,
+                 FERMEES_SANS_PASSATION, INVITE_REPONSE, REFUS_DE_LA_MAIN, ecrit_le_depot, PASSATION, REGLES, RESERVE, SILENCE,
                  TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, a_sec, plan_a_sec, derniere_phrase,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
@@ -335,29 +337,60 @@ def reveiller():
         ecrire_json(ETAT / "session.json", session)
 
 
-def parole():
-    """Le crochet « UserPromptSubmit » : il écrit à une session à lui (VS Code, un terminal) dans ce
-    dépôt — **elle prend la main**, et le relais s'efface : une seule session à la fois (sa parole du
-    23/11). Si une session du relais vit encore, elle l'apprend (le texte imprimé lui est donné)."""
-    if os.environ.get("RELAIS") == "1":
-        reveiller()  # le relais se parle à lui-même : ses propres sessions ne prennent pas la main
-        return 0
+def entree_du_crochet():
     try:
-        entree = json.load(sys.stdin)
+        return json.load(sys.stdin)
     except ValueError:
+        return None
+
+
+def parole():
+    """Le crochet « UserPromptSubmit » : lui parler ne coupe rien (PAROLE-2). Une session à lui apprend
+    seulement qu'une session du relais vit ; celle du relais, qu'une demande lui arrive."""
+    if os.environ.get("RELAIS") == "1":
+        reveiller()
         return 0
-    if (entree.get("prompt") or "").lstrip().startswith(NOTIFICATIONS):
-        return 0  # réveillée par sa propre commande, une session ne prend pas la main : il n'a rien écrit
+    entree = entree_du_crochet()
+    if entree is None:
+        return 0
     ici = Path(entree.get("cwd") or "/").resolve()
-    if DEPOT.resolve() not in (ici, *ici.parents):
-        return 0
+    if DEPOT.resolve() in (ici, *ici.parents) and session_tmux():
+        print(AVERTIR)
+    return 0
+
+
+def prendre_la_main(session="main", transcript=None):
+    """Retient le bail d'une session à lui : le relais écrit sa passation et s'efface."""
     maintenant = time.time()
     baux = {s: b for s, b in lire_json(ETAT / "baux.json", {}).items()
             if maintenant - dernier_signe(b) < SILENCE}
-    baux[entree.get("session_id") or "?"] = {"transcript": entree.get("transcript_path"), "depuis": maintenant}
+    baux[session] = {"transcript": transcript, "depuis": maintenant}
     ecrire_json(ETAT / "baux.json", baux)
+
+
+def geste_ecrit():
+    """Le crochet « PreToolUse » d'une session à lui : **la main se prend au premier geste qui écrit
+    dans le dépôt**, et ce geste est refusé tant qu'une session du relais vit."""
+    if os.environ.get("RELAIS") == "1":
+        return 0
+    entree = entree_du_crochet()
+    if entree is None:
+        return 0
+    ici = Path(entree.get("cwd") or "/").resolve()
+    if not ecrit_le_depot(entree.get("tool_name"), entree.get("tool_input") or {}, ici, DEPOT.resolve()):
+        return 0
+    prendre_la_main(entree.get("session_id") or "?", entree.get("transcript_path"))
     if session_tmux():
-        print(AVERTIR)
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse", "permissionDecision": "deny",
+            "permissionDecisionReason": REFUS_DE_LA_MAIN}}, ensure_ascii=False))
+    return 0
+
+
+def prendre():
+    """Prendre la main sans attendre un premier geste."""
+    prendre_la_main()
+    print(REFUS_DE_LA_MAIN if session_tmux() else "La main est à toi ; « relais.py rendre » en partant.")
     return 0
 
 
@@ -985,6 +1018,7 @@ if __name__ == "__main__":
         import installer
         sys.exit(installer.installer())
     gestes = {"jauges": jauges, "fin-de-tour": fin_de_tour, "echec": echec, "parole": parole, "rendre": rendre,
+              "prendre": prendre, "geste": geste_ecrit,
               "renouveler": renouveler, "veiller": veiller, "etat": etat}
     if geste not in gestes:
         # Une phrase, jamais une pile : celui qui se trompe de mot apprend les bons.

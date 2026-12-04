@@ -13,10 +13,10 @@ cassé : ce qui y parle de `C:\`, de PowerShell, de WSL ou de `.exe` ne vaut plu
 
 **Un relais autonome travaille sur Glucose** (22/11) : des sessions de Claude qui continuent seules, d'un
 compte à l'autre. Son mode d'emploi : [`outils/relais/MODE-EMPLOI.md`](outils/relais/MODE-EMPLOI.md), à lire
-avant de toucher au dépôt. **Une seule session à la fois** (sa parole du 23/11) : ton premier message prend
-la main, et une session du relais qui vivait écrit sa passation et s'arrête — s'il en vivait une, ton contexte
-le dit (« [Relais] … ») : attends-la. **En partant, rends-lui la main** : `python3 -I outils/relais/relais.py
-rendre`. Tout ce qu'on a à dire au relais s'écrit dans son Glucose ; il ne lit pas les conversations.
+avant de toucher au dépôt. **Une seule session à la fois écrit dans le dépôt** (sa parole du 23/11 ; PAROLE-2, 04/12) : parler
+et lire ne coupent rien ; **ton premier geste qui écrit prend la main** — s'il vit une session du
+relais, il est refusé le temps qu'elle écrive sa passation et s'arrête. **Qui l'a prise la rend en
+partant** : `python3 -I outils/relais/relais.py rendre`. Tout ce qu'on a à dire au relais s'écrit dans son Glucose ; il ne lit pas les conversations.
 
 ## Lire, dans cet ordre — environ 10 000 mots
 
@@ -125,5 +125,5 @@ arrête une publication qui l'oublierait.
 ## En fin de session
 
 [MÉTHODE § 6](docs/METHODE.md) : ÉTAT réécrit au présent, SUITE sans ce qui est fini, une fiche datée et
-sa ligne à l'index, ses paroles nouvelles dans VISION, une seule liste courte d'essais à son écran. Puis rendre la main
+sa ligne à l'index, ses paroles nouvelles dans VISION, une seule liste courte d'essais à son écran. Puis, si on l'a prise, rendre la main
 au relais (`python3 -I outils/relais/relais.py rendre`).

@@ -15,11 +15,13 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
 
 ## Les règles
 
-1. **Une seule session à la fois** (sa parole du 23/11). Dès qu'il écrit à une session à lui (VS
-   Code, un terminal, dans ce dépôt), le crochet « UserPromptSubmit » (`relais.py parole`) lui donne
-   la main : la session du relais écrit sa passation et s'arrête, et aucune n'est lancée tant que la
-   sienne donne signe de vie (un message, ou une ligne de sa conversation, depuis moins de 35
-   minutes). Un seul veilleur (un verrou), jamais deux sessions tmux.
+1. **Une seule session à la fois** (sa parole du 23/11) — **elle protège le dépôt, pas la
+   conversation** (PAROLE-2, 04/12). Lui parler ne coupe rien. La main se prend au **premier geste
+   d'une session à lui qui écrit dans le dépôt** (crochet « PreToolUse », `relais.py geste` : Edit,
+   Write, et les commandes de git, Cargo et des outils qui écrivent ; une redirection ou un script à
+   elle ne se voient pas), ou par `relais.py prendre`. Le geste est **refusé tant qu'une session du
+   relais vit** : elle écrit sa passation et s'arrête ; aucune n'est lancée tant que la sienne donne
+   signe de vie depuis moins de 35 minutes. Un seul veilleur (un verrou), jamais deux sessions tmux.
 2. **Sa consigne** (`relais-consigne`) n'est suivie que si une main humaine l'a écrite en dernier :
    la sienne devant ce Glucose (« humain ») ou devant un autre appareil du canevas partagé (le nom
    de l'appareil, « Aigle Émeraude »). Jamais une IA (« agent … », « l'IA de Glucose »). **⏸ PAUSE**
@@ -95,10 +97,10 @@ relance pas ; la fin de la tâche la réveille. Une tâche qui ne finit jamais (
 jusqu'au veilleur : l'arrêter avant de finir son tour.
 
 
-Si une session du relais vivait, le premier message le dit (« [Relais] … ») : attendre qu'elle ait
-écrit sa passation et soit close (`relais.py etat` : plus de session tmux) avant de toucher au
-dépôt, puis lire sa passation. **En partant, rendre la main** : `python3 -I outils/relais/relais.py
-rendre` — sinon le relais attend 35 minutes de silence.
+Si une session du relais vit, le premier message le dit (« [Relais] … ») : lire et parler librement ;
+au premier geste refusé, attendre sa passation, la lire, puis réessayer. **Qui a pris la main la rend
+en partant** : `python3 -I outils/relais/relais.py rendre` — sinon le relais attend 35 minutes de
+silence.
 
 ## Les commandes
 
@@ -166,7 +168,5 @@ python3 outils/saboter.py outils/sabotages/relais-132.json        # et leurs sab
   expirée, la jauge gardée reste et le battement le dit. **Des crédits en plus**, activés avec un
   plafond mensuel, font travailler un compte au-delà de son abonnement jusqu'à 97 % du plafond ; sans
   plafond, ils ne comptent pas.
-- La fin d'une commande en arrière-plan réveille une session par « UserPromptSubmit » : elle ne prend
-  pas la main (`NOTIFICATIONS`) — sinon une session qui ne fait que veiller interromprait le relais.
 - `saboter.py` compile Python dans un dossier vierge : une copie compilée périmée jouait le
   sabotage sur le code intact quand le remplacement avait la même taille.

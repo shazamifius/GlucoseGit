@@ -176,10 +176,10 @@
     ]
   },
   {
-    "nom": "UNE-SEULE — une session d'un autre dossier prend la main",
+    "nom": "UNE-SEULE — une session d'un autre dossier apprend que le relais vit",
     "fichier": "outils/relais/relais.py",
-    "avant": "    if DEPOT.resolve() not in (ici, *ici.parents):\n        return 0\n",
-    "apres": "",
+    "avant": "    if DEPOT.resolve() in (ici, *ici.parents) and session_tmux():",
+    "apres": "    if session_tmux():",
     "cmd": [
       "python3",
       "-m",
@@ -210,8 +210,8 @@
   {
     "nom": "UNE-SEULE — sa session n'apprend pas que le relais vit encore",
     "fichier": "outils/relais/relais.py",
-    "avant": "    if session_tmux():\n        print(AVERTIR)",
-    "apres": "    if False:\n        print(AVERTIR)",
+    "avant": "        print(AVERTIR)",
+    "apres": "        pass",
     "cmd": [
       "python3",
       "-m",
@@ -491,22 +491,6 @@
     "fichier": "outils/relais/loi.py",
     "avant": "\"%H:%M\" if meme_jour else \"%d/%m %H:%M\"",
     "apres": "\"%H:%M\"",
-    "cmd": [
-      "python3",
-      "-m",
-      "unittest",
-      "discover",
-      "-s",
-      "outils/relais",
-      "-p",
-      "test_relais.py"
-    ]
-  },
-  {
-    "nom": "UNE-SEULE — une notification de tâche prend la main (sa vérification interrompait le relais)",
-    "fichier": "outils/relais/relais.py",
-    "avant": "    if (entree.get(\"prompt\") or \"\").lstrip().startswith(NOTIFICATIONS):\n        return 0  # réveillée",
-    "apres": "    if False:\n        return 0  # réveillée",
     "cmd": [
       "python3",
       "-m",

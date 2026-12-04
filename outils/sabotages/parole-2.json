@@ -1,0 +1,98 @@
+[
+ {
+  "nom": "PAROLE-2 — parler reprend la main",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if DEPOT.resolve() in (ici, *ici.parents) and session_tmux():\n",
+  "apres": "    prendre_la_main()\n    if DEPOT.resolve() in (ici, *ici.parents) and session_tmux():\n",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py"
+  ]
+ },
+ {
+  "nom": "PAROLE-2 — écrire ne prend rien",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    prendre_la_main(entree.get(\"session_id\") or \"?\", entree.get(\"transcript_path\"))\n",
+  "apres": "    pass\n",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py"
+  ]
+ },
+ {
+  "nom": "PAROLE-2 — le geste passe à deux mains",
+  "fichier": "outils/relais/relais.py",
+  "avant": "\"permissionDecision\": \"deny\",",
+  "apres": "\"permissionDecision\": \"allow\",",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py"
+  ]
+ },
+ {
+  "nom": "PAROLE-2 — tout geste prend la main",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if not ecrit_le_depot(",
+  "apres": "    if False and not ecrit_le_depot(",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py"
+  ]
+ },
+ {
+  "nom": "PAROLE-2 — hors du dépôt aussi",
+  "fichier": "outils/relais/loi.py",
+  "avant": "        return bool(vise) and dedans((ici / vise).resolve())",
+  "apres": "        return bool(vise)",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py"
+  ]
+ },
+ {
+  "nom": "PAROLE-2 — ce qui est cité compte",
+  "fichier": "outils/relais/loi.py",
+  "avant": "re.sub(r\"'[^']*'|\\\"[^\\\"]*\\\"\", \"''\", commande)",
+  "apres": "commande",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py"
+  ]
+ }
+]

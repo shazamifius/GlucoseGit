@@ -1123,26 +1123,72 @@ class Parole(unittest.TestCase):
             r.parole()
         return dire, r.lire_json(r.ETAT / "baux.json", {})
 
-    def test_une_session_a_lui_dans_le_depot_prend_la_main(self):
+    def agir(self, outil, donne, cwd=None, relais="0"):
+        entree = json.dumps({"session_id": "s1", "transcript_path": None, "cwd": str(cwd or self.depot),
+                             "tool_name": outil, "tool_input": donne})
+        with mock.patch("sys.stdin") as stdin, mock.patch("builtins.print") as dire, \
+                mock.patch.dict("os.environ", {"RELAIS": relais}):
+            stdin.read.return_value = entree
+            r.geste_ecrit()
+        return dire, r.lire_json(r.ETAT / "baux.json", {})
+
+    def test_lui_parler_ne_prend_pas_la_main(self):
+        """PAROLE-2 : le 04/12, deux sessions du relais tuées par une simple conversation."""
         dire, baux = self.parler(self.depot / "crates")
+        self.assertEqual(baux, {})
+        dire.assert_not_called()
+
+    def test_elle_apprend_qu_une_session_du_relais_vit_encore(self):
+        with mock.patch.object(r, "session_tmux", lambda: "relais-a"):
+            dire, baux = self.parler(self.depot)
+        dire.assert_called_once_with(r.AVERTIR)
+        self.assertEqual(baux, {})
+
+    def test_ailleurs_ou_session_du_relais_parler_ne_dit_rien(self):
+        with mock.patch.object(r, "session_tmux", lambda: "relais-a"):
+            self.parler(Path(self.dossier.name))[0].assert_not_called()
+            self.parler(self.depot, relais="1")[0].assert_not_called()
+
+    def test_son_premier_geste_qui_ecrit_prend_la_main(self):
+        dire, baux = self.agir("Edit", {"file_path": str(self.depot / "crates/a.rs")})
         self.assertIn("s1", baux)
         self.assertIsNotNone(r.main_humaine(time.time()))
         dire.assert_not_called()
 
-    def test_ailleurs_ou_session_du_relais_rien(self):
-        self.assertEqual(self.parler(Path(self.dossier.name))[1], {})
-        self.assertEqual(self.parler(self.depot, relais="1")[1], {})
-
-    def test_une_notification_de_tache_ne_prend_pas_la_main(self):
-        """Le 23/11, 14 h 41 : réveillée par sa propre commande, la vérification de Claude la prenait."""
-        notification = "<task-notification>\n<task-id>bxicvo6es</task-id>\n<status>completed</status>"
-        self.assertEqual(self.parler(self.depot, prompt=notification)[1], {})
-        self.assertIn("s1", self.parler(self.depot, prompt="<b>ma</b> question")[1])
-
-    def test_elle_apprend_qu_une_session_du_relais_vit_encore(self):
+    def test_tant_que_le_relais_vit_le_geste_est_refuse(self):
         with mock.patch.object(r, "session_tmux", lambda: "relais-a"):
-            dire, _ = self.parler(self.depot)
-        dire.assert_called_once_with(r.AVERTIR)
+            dire, baux = self.agir("Bash", {"command": "git commit -F m"})
+        self.assertIn("s1", baux)
+        decision = json.loads(dire.call_args.args[0])["hookSpecificOutput"]
+        self.assertEqual(decision["permissionDecision"], "deny")
+        self.assertEqual(decision["permissionDecisionReason"], r.REFUS_DE_LA_MAIN)
+
+    def test_lire_chercher_ou_ecrire_ailleurs_ne_prend_rien(self):
+        dehors = Path(self.dossier.name)
+        with mock.patch.object(r, "session_tmux", lambda: "relais-a"):
+            for outil, donne, cwd, relais in (
+                    ("Read", {"file_path": str(self.depot / "a")}, None, "0"),
+                    ("mcp__glucose__glucose_ecrire", {"texte": "x"}, None, "0"),
+                    ("Write", {"file_path": str(dehors / "notes.md")}, None, "0"),
+                    ("Bash", {"command": "git log --oneline; git status; git stash list"}, None, "0"),
+                    ("Bash", {"command": "grep -rn 'git commit' outils; cargo fmt --all -- --check"}, None, "0"),
+                    ("Bash", {"command": "git commit -m x"}, dehors, "0"),
+                    ("Edit", {"file_path": str(self.depot / "a")}, None, "1")):
+                dire, baux = self.agir(outil, donne, cwd, relais)
+                self.assertEqual(baux, {}, donne)
+                dire.assert_not_called()
+
+    def test_les_commandes_qui_ecrivent(self):
+        depot = self.depot.resolve()
+        for commande in ("git -C docs commit -qm x", "git push origin main", "cargo fmt --all",
+                         "nix develop -c cargo test", "bash outils/borne.sh true", "sed -i s/a/b/ f",
+                         "cd x && git reset --hard"):
+            self.assertTrue(r.ecrit_le_depot("Bash", {"command": commande}, depot, depot), commande)
+
+    def test_prendre_la_main_sans_attendre(self):
+        with mock.patch("builtins.print"):
+            r.prendre()
+        self.assertIsNotNone(r.main_humaine(time.time()))
 
     def test_jamais_une_seconde_session(self):
         tmux = mock.Mock()

@@ -3,7 +3,7 @@
   "avant": "refus_de(session) is not None or \"laissee\" in session)", "apres": "refus_de(session) is not None)",
   "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
  {"nom": "Relais — réveillée, elle reste au repos", "fichier": "outils/relais/relais.py",
-  "avant": "        reveiller()  #", "apres": "        pass  #",
+  "avant": "        reveiller()\n", "apres": "        pass\n",
   "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
  {"nom": "Relais — à sec, aucun chef demandé", "fichier": "outils/relais/relais.py",
   "avant": "        memoire[\"chef\"] = True\n", "apres": "        pass\n",
