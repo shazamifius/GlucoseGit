@@ -1,6 +1,6 @@
 //! Le panneau PLUGINS & IA locale — une **façade honnête** (fiche 09 § 10).
 //!
-//! Rien n'existe derrière : ni détection d'Ollama, ni sonde de la machine, ni moteur, ni
+//! Seul « Installer un plugin… » fait quelque chose (fiche 258). Rien d'autre n'existe : ni détection d'Ollama, ni sonde de la machine, ni moteur, ni
 //! téléchargement. Le panneau montre la forme de la référence — IA locale, moteur, réglages
 //! de densité et de disposition — et dit, à chaque endroit, ce qui n'est pas là : « non
 //! détecté », « à venir », « pas encore disponible ». Il affichait « Ollama actif » avec une

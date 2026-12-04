@@ -326,14 +326,15 @@ leur propre couche.
    empreinte. Une branche ou un tag se déplacent (361 tags réécrits dans l'affaire `tj-actions`).
 2. Glucose demande **seulement les trois noms qu'il connaît**, un par un
    (`raw.githubusercontent.com/<compte>/<dépôt>/<empreinte>/…`). Pas d'archive : rien à extraire, aucun
-   chemin venu de l'extérieur. Les hôtes sont fixés par Glucose, jamais lus de l'adresse ; chaque fichier est borné. Les redirections
-   que GitHub lui-même renvoie (un dépôt renommé) sont suivies.
+   chemin venu de l'extérieur. Les hôtes sont fixés par Glucose, jamais lus de l'adresse ; chaque fichier est borné. Toute redirection est
+   suivie ; ce qui arrive est jugé comme le reste.
 3. Les lecteurs des couches le jugent : **la moindre faute refuse tout** (rien à moitié).
 4. Avant d'écrire, la question montre le compte, le dépôt, l'empreinte, **chaque raccourci changé avec la
    commande qu'il lance**, et le nombre de couleurs et de tiroirs changés. Elle se dessine au thème en
    cours, jamais à celui qu'on installe.
 5. Un thème qui rendrait l'interface illisible (encre sur panneau sous 3:1, WCAG) est refusé : sinon on
    ne retrouverait plus la palette pour en sortir.
+   *(Un plugin peut reprendre le raccourci de la palette : elle reste au menu du clic droit sur le vide.)*
 6. Il se range dans `presets/<nom>/` avec `origine.txt` (adresse et empreinte). Un nom déjà pris n'est
    jamais écrasé, ni celui d'un preset de Glucose. Les couches de l'utilisateur restent au-dessus.
 
