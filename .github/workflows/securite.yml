@@ -1,0 +1,25 @@
+# La sécurité des dépendances, à part de la CI : elle ne bloque aucune autre vérification.
+# `cargo audit` compare Cargo.lock à la base RustSec (https://rustsec.org/) : une dépendance
+# avec une faille connue fait tomber cette tâche, et la page du dépôt le montre.
+name: Sécurité
+
+on:
+  push:
+    branches: [main]
+    paths: ["Cargo.lock", ".github/workflows/securite.yml"]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: cargo audit
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
