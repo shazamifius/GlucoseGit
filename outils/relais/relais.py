@@ -413,7 +413,8 @@ def fin_de_tour():
     textes = memoire.get("textes", {})
     action, pourquoi = decider(session, texte, en_pause(texte), signee(n, memoire, gestes_neufs(memoire)),
                                motif, maintenant, passation_ecrite(session),
-                               bool((entree or {}).get("stop_hook_active")))
+                               bool((entree or {}).get("stop_hook_active")),
+                               bool((entree or {}).get("background_tasks")))
     session["arrets"] = [t for t in session.get("arrets", []) if maintenant - t < 120] + [maintenant]
     if action == "passation":
         demander_passation(session, maintenant, motif or pourquoi or "limite")

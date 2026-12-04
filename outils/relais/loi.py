@@ -284,7 +284,8 @@ def il_ecrit(histoire):
 
 # ── Ce que dit le crochet « Stop » ────────────────────────────────────────────────────────────
 
-def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrite=False, suite=False):
+def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrite=False, suite=False,
+            en_fond=False):
     """(action, raison) — action : « laisser » (Claude s'arrête), « continuer » ou « passation ».
 
     `relayer` : la passation est due — le compte au seuil quand un autre peut reprendre, ou une
@@ -307,6 +308,11 @@ def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrit
         return "laisser", "pause"
     if not a_signee or not (consigne_texte or "").strip():
         return "laisser", "consigne non signée"
+    # **Elle attend une tâche de fond** (`background_tasks`, que Claude Code donne au crochet pour
+    # distinguer « fini » de « attend d'être réveillé ») : la relancer ne faisait que brûler des jetons
+    # le temps d'une vérification GitHub (04/12). Elle se repose ; la fin de sa tâche la réveille.
+    if en_fond:
+        return "laisser", REPOS
     # **Jamais « à vide »** (sa parole du 03/12) : trois arrêts en deux minutes, la réserve la renvoie
     # au plan, une fois par conversation. **Puis elle se repose** (sa réponse du 04/12,
     # `relais-q-boucle-sessions`) : la fermer pour une conversation neuve (« vide ») a relancé quinze

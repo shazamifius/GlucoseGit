@@ -471,6 +471,17 @@ class Veilleur(unittest.TestCase):
         r.un_tour()
         self.taper.assert_called_once_with(r.raison_continuer("continue"))
 
+    def test_une_session_qui_attend_une_tache_de_fond_se_repose(self):
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b"})
+        dire, session = self.crochet('{"stop_hook_active": false, "background_tasks": [{"id": "b1"}]}')
+        dire.assert_not_called()
+        self.assertEqual(session.get("laissee"), r.REPOS)
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b"})
+        dire, _ = self.crochet('{"stop_hook_active": false, "background_tasks": []}')
+        self.assertIn('"decision": "block"', dire.call_args.args[0])
+        # La passation due passe devant.
+        self.assertEqual(r.decider({}, "x", False, True, "limite", 0, en_fond=True)[0], "passation")
+
     def endormir(self, laissee, immobile):
         r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "depuis": 0, **({"laissee": laissee} if laissee else {})})
         r.ecrire_json(r.ETAT / "veilleur.json", {"consigne_signee": "e", "compte": "b", "paroles": ["text-1"],

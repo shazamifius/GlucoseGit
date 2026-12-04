@@ -86,6 +86,10 @@ que personne ne lit. **Ce que sa consigne désigne** : les flèches que sa main 
 puis depuis leurs cibles, sont données au démarrage (`loi.ses_fleches`) — son bloc important s'y lit.
 
 ## Pour une session à lui
+**Une session qui attend une tâche de fond se repose** (04/12) : le crochet lit `background_tasks` et ne la
+relance pas ; la fin de la tâche la réveille. Une tâche qui ne finit jamais (un serveur) la laisse au repos
+jusqu'au veilleur : l'arrêter avant de finir son tour.
+
 
 Si une session du relais vivait, le premier message le dit (« [Relais] … ») : attendre qu'elle ait
 écrit sa passation et soit close (`relais.py etat` : plus de session tmux) avant de toucher au
