@@ -1,6 +1,7 @@
 """Les épreuves du relais : ce qu'il décide, sans Glucose ni Claude Code (python3 -m unittest)."""
 import json
 import os
+import io
 import subprocess
 import sys
 import tempfile
@@ -274,6 +275,38 @@ class Veilleur(unittest.TestCase):
         r.ecrire_json(r.ETAT / f"jauges-{compte}.json", {"rate_limits": {
             "five_hour": {"used_percentage": cinq, "resets_at": self.maintenant + 3600},
             "seven_day": {"used_percentage": semaine, "resets_at": self.maintenant + 9000}}})
+
+    def test_a_sec_il_demande_la_passation_puis_lance_un_chef_sur_le_meme_compte(self):
+        self.jauge("b", 4, 10)
+        self.jauge("a", 10, 10)
+        r.ecrire_json(r.ETAT / "session.json",
+                      {"compte": "b", "depuis": self.maintenant - 60, "laissee": r.REPOS, "a_sec": True})
+        r.un_tour()
+        self.assertIn("chef de projet", self.taper.call_args.args[0])
+        session = r.lire_json(r.ETAT / "session.json", {})
+        session.update(laissee="relayer")
+        r.ecrire_json(r.ETAT / "session.json", session)
+        r.un_tour()
+        self.tmux.assert_any_call("kill-session", "-t", "relais-b")
+        memoire = r.lire_json(r.ETAT / "veilleur.json", {})
+        self.assertTrue(memoire.get("chef"))
+        self.assertEqual(memoire.get("compte"), "b")
+        with mock.patch.object(r, "ecran", lambda: None):
+            r.un_tour()
+        self.assertIs(self.lancer.call_args.kwargs.get("chef"), True)
+
+    def test_au_repos_pas_d_alerte(self):
+        self.jauge("b", 4, 10)
+        r.ecrire_json(r.ETAT / "session.json",
+                      {"compte": "b", "depuis": self.maintenant - 60, "laissee": r.REPOS})
+        r.un_tour()
+        self.assertTrue(r.surveiller.call_args.args[3])
+
+    def test_une_demande_neuve_la_sort_du_repos(self):
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "laissee": r.REPOS, "a_sec": True})
+        with mock.patch.dict(os.environ, {"RELAIS": "1"}):
+            r.parole()
+        self.assertEqual(r.lire_json(r.ETAT / "session.json", {}), {"compte": "b"})
 
     def test_au_mur_il_ferme_et_lance_l_autre_compte_dans_le_meme_tour(self):
         """La nuit du 23/11 : la session b ouverte sur une semaine pleine passait pour vivante."""
@@ -1195,9 +1228,55 @@ class Alerte(unittest.TestCase):
     def test_refusee_par_anthropic_pas_d_alerte(self):
         """Le ❤️ dit déjà le refus et l'heure du prochain essai : l'alerte ne le répète pas."""
         memoire = {}
-        r.surveiller(memoire, {"gestes": []}, 0, refusee=True)
-        r.surveiller(memoire, {"gestes": []}, r.SILENCE, refusee=True)
+        r.surveiller(memoire, {"gestes": []}, 0, expliquee=True)
+        r.surveiller(memoire, {"gestes": []}, r.SILENCE, expliquee=True)
         self.ecrire.assert_not_called()
+
+
+class ASec(unittest.TestCase):
+    """**Au repos n'est pas figée, et un plan à sec appelle un chef de projet** (04/12)."""
+
+    def test_la_reserve_donnee_et_le_repos_sans_tache_de_fond(self):
+        self.assertTrue(r.a_sec({"reserve": 1}, r.REPOS, False, "plan"))
+        self.assertTrue(r.a_sec({}, r.REPOS, False, "🧭 PLAN À SEC : tout est fait"))
+        self.assertFalse(r.a_sec({}, r.REPOS, False, "plan"))
+        self.assertFalse(r.a_sec({"reserve": 1}, r.REPOS, True, "plan"), "elle attend sa tâche")
+        self.assertFalse(r.a_sec({"reserve": 1}, "relancer", False, "plan"))
+        self.assertFalse(r.a_sec({"reserve": 1, "chef": True}, r.REPOS, False, "plan"), "pas de chef sans fin")
+        self.assertFalse(r.a_sec({"reserve": 1, "notes": True}, r.REPOS, False, "plan"))
+
+    def test_la_fin_de_tour_marque_a_sec_seulement_sans_travail(self):
+        """La réserve donnée, un seul arrêt la renvoie encore au travail ; le plan écrit à sec, non."""
+        for session, plan, voulu in (({"reserve": 1}, "plan", False), ({}, "🧭 PLAN À SEC", True)):
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(r, "ETAT", Path(d)), \
+                    mock.patch.object(r, "noeud", lambda i: {"texte": plan if i == r.PLAN else "continue",
+                                                             "empreinte": "e"}), \
+                    mock.patch.object(r, "signee", lambda *a: True), mock.patch.object(r, "gestes_neufs"), \
+                    mock.patch.object(r, "plein", lambda *a: (False, None)), \
+                    mock.patch.object(r, "gardee", lambda *a: None), mock.patch.object(r, "journal"), \
+                    mock.patch.object(r, "main_humaine", lambda m: None), \
+                    mock.patch.object(r, "accepte"), mock.patch.dict(os.environ, {"RELAIS": "1"}), \
+                    mock.patch.object(sys, "stdin", io.StringIO('{"last_assistant_message": "fini"}')), \
+                    mock.patch.object(sys, "stdout", io.StringIO()):
+                r.ecrire_json(r.ETAT / "session.json", {"compte": "a", **session})
+                r.fin_de_tour()
+                apres = r.lire_json(r.ETAT / "session.json", {})
+            self.assertEqual(bool(apres.get("a_sec")), voulu, plan)
+            self.assertEqual(apres.get("dernier_mot"), "fini")
+
+    def test_le_plan_a_sec_ne_la_renvoie_pas_au_travail(self):
+        self.assertEqual(r.decider({}, "c", False, True, None, 1000, a_sec=True), ("laisser", r.REPOS))
+
+    def test_au_repos_le_battement_le_dit(self):
+        dit = r.dire_session({"compte": "a", "laissee": r.REPOS, "tour": time.time(), "dernier_mot": "J'attends."},
+                             {}, time.time())
+        self.assertIn("au repos depuis", dit)
+        self.assertIn("J'attends.", dit)
+
+    def test_la_derniere_phrase_est_la_derniere_ligne(self):
+        self.assertEqual(r.derniere_phrase("un\n\ndeux\n"), "deux")
+        self.assertEqual(r.derniere_phrase(None), "")
+        self.assertEqual(len(r.derniere_phrase("x" * 900)), 200)
 
 
 class Vue(unittest.TestCase):

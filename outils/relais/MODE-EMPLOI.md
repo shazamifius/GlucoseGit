@@ -47,14 +47,18 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
    **réserve** (`loi.RESERVE` : le plan d'abord, ce qu'il gèle le reste ; ses 🐞, sa carte à refaire, la
    revue du code), une fois par conversation ; elle s'arrête encore : **elle se repose** (`loi.REPOS`, sa
    réponse du 04/12), sans rien coûter, jusqu'à la fin de sa tâche en fond, une note de lui ou le veilleur
-   (ENDORMIE). Avant, elle était fermée pour une neuve (« vide ») : quinze sessions de trois minutes les
+   (ENDORMIE). **Au repos sans tâche de fond, la réserve donnée** — ou « 🧭 PLAN À SEC » en première
+   ligne de `relais-plan` — : la passation, puis une session **chef de projet** (Opus, effort haut,
+   `loi.CHEF`) qui récrit le plan ; jamais un chef après un chef, ni après une session pour ses notes.
+   Une demande neuve (tâche finie, note tapée) la sort du repos (`reveiller`). Avant, elle était fermée pour une neuve (« vide ») : quinze sessions de trois minutes les
    03 et 04/12, dont une qui attendait sa compilation.
    **Jamais réveillée endormie** (sa note du 25/11) : une session dont l'écran n'a pas bougé depuis
    50 minutes a perdu son cache (une heure) — la réveiller lui ferait tout relire au prix fort. Le
    veilleur la ferme, **arrêtée ou figée** (fiche 186 : le 27/11, figée sans que « Stop » parte, une
    session est restée ouverte dix-huit heures) ; une neuve repart de la passation, avec ses notes.
-6. **Rien n'attend en silence** : 35 minutes sans un changement à l'écran, l'écran part dans
-   `relais-bloque`, et le ❤️ dit « figée » ; ce qu'il écrit **dans l'alerte même**, sous « ✍️ Ta
+6. **Rien n'attend en silence** : 35 minutes sans un changement à l'écran d'une session **au
+   travail**, l'écran part dans `relais-bloque`, et le ❤️ dit « figée » (arrêtée au bout de son tour,
+   elle n'est pas figée : le ❤️ dit « au repos depuis », et sa dernière phrase) ; ce qu'il écrit **dans l'alerte même**, sous « ✍️ Ta
    réponse : », est tapé dans la session. L'écran qui repart, ou la session close, lève l'alerte.
    **Un tour refusé par Anthropic** (abonnement, connexion, limite, surcharge) déclenche
    « StopFailure », *à la place* de « Stop » (`relais.py echec`, fiche 186) : le compte est noté refusé

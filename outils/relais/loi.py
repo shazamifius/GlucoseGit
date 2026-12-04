@@ -38,6 +38,8 @@ SEUIL_CONTEXTE = 90.0
 ENDORMIE = 50 * 60
 FERMEE_ENDORMIE = "endormie depuis plus de 50 minutes"
 REPOS = "au repos"
+PLAN = "relais-plan"
+PLAN_A_SEC = "🧭 PLAN À SEC"
 FERMEE_FIGEE = "figée depuis plus de 50 minutes"
 FERMEE_REFUSEE = "refusée par Anthropic"
 FERMEES_SANS_PASSATION = (FERMEE_ENDORMIE, FERMEE_FIGEE, FERMEE_REFUSEE)
@@ -165,6 +167,19 @@ def ses_notes(paroles, depuis=None):
     return lire_ids(paroles)
 
 
+CHEF = ("**Tu pars en chef de projet** : la session d'avant n'avait plus rien à faire. Relis la carte "
+        "(ses notes, ses 🐞, le dépôt), récris relais-plan avec au moins trois chantiers qui ne "
+        "l'attendent pas, ôte sa ligne « PLAN À SEC », écris la passation et rends la main aux sessions "
+        "de travail.")
+EFFORT_CHEF = ["--model", "opus", "--effort", "high"]
+
+
+def derniere_phrase(message):
+    """La dernière ligne de ce qu'elle a dit en s'arrêtant, bornée à ce que le ❤️ peut porter."""
+    lignes = [l.strip() for l in (message or "").splitlines() if l.strip()]
+    return lignes[-1][:200] if lignes else ""
+
+
 def depart(compte, paroles=(), texte=None, importants=(), garde=False, orpheline=False, depuis=None):
     """Le premier message d'une session du relais : son texte, et **d'abord ce qu'il a écrit
     depuis la dernière** — elle lui répond avant tout (sa parole du 23/11 : « soit actif sur le
@@ -285,7 +300,7 @@ def il_ecrit(histoire):
 # ── Ce que dit le crochet « Stop » ────────────────────────────────────────────────────────────
 
 def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrite=False, suite=False,
-            en_fond=False):
+            en_fond=False, a_sec=False):
     """(action, raison) — action : « laisser » (Claude s'arrête), « continuer » ou « passation ».
 
     `relayer` : la passation est due — le compte au seuil quand un autre peut reprendre, ou une
@@ -313,6 +328,9 @@ def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrit
     # le temps d'une vérification GitHub (04/12). Elle se repose ; la fin de sa tâche la réveille.
     if en_fond:
         return "laisser", REPOS
+    # **Le plan écrit à sec** (relais-plan du 04/12) : la renvoyer au travail ne lui en donnerait pas.
+    if a_sec:
+        return "laisser", REPOS
     # **Jamais « à vide »** (sa parole du 03/12) : trois arrêts en deux minutes, la réserve la renvoie
     # au plan, une fois par conversation. **Puis elle se repose** (sa réponse du 04/12,
     # `relais-q-boucle-sessions`) : la fermer pour une conversation neuve (« vide ») a relancé quinze
@@ -335,6 +353,21 @@ def endormie(session, immobile_depuis, maintenant):
     return FERMEE_ENDORMIE if session.get("laissee") else FERMEE_FIGEE
 
 
+def plan_a_sec(session, plan):
+    """Son plan écrit à sec (première ligne), pour une session de travail : jamais un chef de projet
+    (il en relancerait un autre, sans fin), ni une session lancée pour ses notes."""
+    return plan.startswith(PLAN_A_SEC) and not (session.get("chef") or session.get("notes"))
+
+
+def a_sec(session, pourquoi, en_fond, plan):
+    """**Plus rien à faire, et personne pour le dire** : la session se repose sans attendre de tâche de
+    fond, la réserve déjà donnée ou le plan écrit à sec (`plan_a_sec`). La suivante part en chef de
+    projet récrire le plan."""
+    if pourquoi != REPOS or en_fond or session.get("chef") or session.get("notes"):
+        return False
+    return bool(session.get("reserve")) or plan_a_sec(session, plan)
+
+
 def contexte_plein(contexte, session):
     """La mémoire du modèle de **cette** session a-t-elle passé le seuil ? La barre d'état l'écrit à
     chaque réponse (`contexte.json`) ; une lecture d'avant son lancement est celle d'une autre."""
@@ -355,6 +388,10 @@ def dire_session(session, memoire, maintenant, refus=None):
     if memoire.get("bloque_signale"):
         return (f"🆘 session du compte {compte} figée : rien ne bouge à son écran depuis "
                 f"{heure(memoire.get('ecran_depuis', maintenant))} — son écran est dans « {BLOQUE} »")
+    if session.get("laissee") == REPOS:
+        mot = session.get("dernier_mot")
+        return (f"session du compte {compte} au repos depuis {heure(session.get('tour', maintenant))}"
+                + (f" — sa dernière phrase : « {mot} »" if mot else ""))
     dit = f"session du compte {compte} au travail depuis {heure(session.get('depuis', maintenant))}"
     return dit + (f" — arrêtée : {session['laissee']}" if session.get("laissee") else "")
 
@@ -397,6 +434,8 @@ POURQUOI = {
                 "passation (sa réponse du 24/11).",
     "renouveler": "Tu as demandé une conversation neuve (relais.py renouveler) : la suivante reprendra "
                   "avec ta passation.",
+    "sec": "Tu te reposes sans rien en cours : une session en chef de projet va relire la carte et "
+           "récrire le plan.",
     "repos": "Ce compte arrive à sa limite et aucun autre ne peut reprendre : écris ta passation et "
              "arrête-toi, le relais reprendra seul à sa remise. Jamais au mur : coupée en route, une "
              "session perd son travail (le 24/11 à 19 h 37, il a dû l'arrêter lui-même).",

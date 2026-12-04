@@ -1,0 +1,20 @@
+[
+ {"nom": "Relais — au repos crie encore 🆘", "fichier": "outils/relais/relais.py",
+  "avant": "refus_de(session) is not None or \"laissee\" in session)", "apres": "refus_de(session) is not None)",
+  "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
+ {"nom": "Relais — réveillée, elle reste au repos", "fichier": "outils/relais/relais.py",
+  "avant": "        reveiller()  #", "apres": "        pass  #",
+  "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
+ {"nom": "Relais — à sec, aucun chef demandé", "fichier": "outils/relais/relais.py",
+  "avant": "        memoire[\"chef\"] = True\n", "apres": "        pass\n",
+  "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
+ {"nom": "Relais — à sec, le compte change", "fichier": "outils/relais/relais.py",
+  "avant": "if motif not in (\"retrait\", \"sec\"):", "apres": "if motif != \"retrait\":",
+  "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
+ {"nom": "Relais — un chef en relance un autre", "fichier": "outils/relais/loi.py",
+  "avant": "if pourquoi != REPOS or en_fond or session.get(\"chef\") or session.get(\"notes\"):", "apres": "if pourquoi != REPOS or en_fond:",
+  "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]},
+ {"nom": "Relais — la fin de tour ne marque plus à sec", "fichier": "outils/relais/relais.py",
+  "avant": "session[\"a_sec\"] = action == \"laisser\" and", "apres": "session[\"a_sec\"] = False and",
+  "cmd": ["bash", "-c", "cd outils/relais && timeout 300 python3 -m unittest test_relais"]}
+]

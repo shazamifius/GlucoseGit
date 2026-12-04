@@ -36,7 +36,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent))
 from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,  # noqa: E402
                  FERMEES_SANS_PASSATION, INVITE_REPONSE, NOTIFICATIONS, PASSATION, REGLES, RESERVE, SILENCE,
-                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES,
+                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, a_sec, plan_a_sec, derniere_phrase,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
                  refus_en_mots,
@@ -325,12 +325,23 @@ def main_humaine(maintenant):
     return dernier if maintenant - dernier < SILENCE else None
 
 
+def reveiller():
+    """Une demande arrive à la session du relais (la fin de sa tâche de fond, une note tapée) : elle
+    n'est plus au repos. Sans cela, figée après son réveil, elle passerait pour reposée, sans 🆘."""
+    session = lire_json(ETAT / "session.json", {})
+    if "laissee" in session:
+        session.pop("laissee")
+        session.pop("a_sec", None)
+        ecrire_json(ETAT / "session.json", session)
+
+
 def parole():
     """Le crochet « UserPromptSubmit » : il écrit à une session à lui (VS Code, un terminal) dans ce
     dépôt — **elle prend la main**, et le relais s'efface : une seule session à la fois (sa parole du
     23/11). Si une session du relais vit encore, elle l'apprend (le texte imprimé lui est donné)."""
     if os.environ.get("RELAIS") == "1":
-        return 0  # le relais se parle à lui-même : ses propres sessions ne prennent pas la main
+        reveiller()  # le relais se parle à lui-même : ses propres sessions ne prennent pas la main
+        return 0
     try:
         entree = json.load(sys.stdin)
     except ValueError:
@@ -411,10 +422,14 @@ def fin_de_tour():
         "reserve" if gardee(compte, maintenant) or (session.get("notes") and plein(compte, maintenant)[0])
         else None)
     textes = memoire.get("textes", {})
+    en_fond = bool((entree or {}).get("background_tasks"))
+    plan = (noeud(PLAN) or {}).get("texte", "")
     action, pourquoi = decider(session, texte, en_pause(texte), signee(n, memoire, gestes_neufs(memoire)),
                                motif, maintenant, passation_ecrite(session),
                                bool((entree or {}).get("stop_hook_active")),
-                               bool((entree or {}).get("background_tasks")))
+                               en_fond, plan_a_sec(session, plan))
+    session["dernier_mot"] = derniere_phrase((entree or {}).get("last_assistant_message"))
+    session["a_sec"] = action == "laisser" and a_sec(session, pourquoi, en_fond, plan)
     session["arrets"] = [t for t in session.get("arrets", []) if maintenant - t < 120] + [maintenant]
     if action == "passation":
         demander_passation(session, maintenant, motif or pourquoi or "limite")
@@ -526,7 +541,7 @@ def importants():
 SANS_OUTILS = ("Artifact", "AskUserQuestion", "ScheduleWakeup", "SendFeedback", "ReportFindings")
 
 
-def lancer(compte, paroles=(), texte=None, designes=(), depuis=None):
+def lancer(compte, paroles=(), texte=None, designes=(), depuis=None, chef=False):
     """Lance la session du relais sur ce compte — **jamais une seconde** : s'il en vit une, rien."""
     if session_tmux():
         journal("une session du relais vit déjà : pas de seconde")
@@ -545,7 +560,8 @@ def lancer(compte, paroles=(), texte=None, designes=(), depuis=None):
     maintenant = time.time()
     garde = bool(gardee(compte, maintenant)) or plein(compte, maintenant)[0]
     orpheline = lire_json(ETAT / "session.json", {}).get("laissee") in FERMEES_SANS_PASSATION
-    essai = essai_du_modele(maintenant)
+    chef = chef and not garde  # pour ses notes seulement : il y répond, le plan attendra
+    essai = EFFORT_CHEF if chef else essai_du_modele(maintenant)
     # --ide : branché sur le VS Code de ce compte. --no-chrome : sans lui, un compte qui n'a jamais
     # répondu à « Claude in Chrome » se fige au démarrage sur cette question (le 23/11, 1 h 48). Le
     # bypass, jamais le mode auto (sa réponse du 23/11 : « il faut que Claude ne soit JAMAIS bloqué ») :
@@ -555,11 +571,13 @@ def lancer(compte, paroles=(), texte=None, designes=(), depuis=None):
                 "env", *reglages, binaire, *essai, "--ide", "--no-chrome", "--permission-mode", "bypassPermissions",
                 "--allow-dangerously-skip-permissions", "--disallowedTools", ",".join(SANS_OUTILS),
                 "--remote-control", f"relais-{compte}",
-                "--append-system-prompt", REGLES, depart(compte, paroles, texte, designes, garde, orpheline, depuis))
+                "--append-system-prompt", REGLES, depart(compte, paroles, texte, designes, garde, orpheline, depuis)
+                + (f"\n\n{CHEF}" if chef else ""))
     if fait.returncode != 0:
         journal(f"tmux refuse la session : {fait.stderr.strip()[:200]}")
         return False
-    ecrire_json(ETAT / "session.json", {"compte": compte, "depuis": time.time(), **({"notes": True} if garde else {})})
+    ecrire_json(ETAT / "session.json", {"compte": compte, "depuis": time.time(), **({"notes": True} if garde else {}),
+                                      **({"chef": True} if chef else {})})
     notes = f", avec {len(paroles)} nœud(s) qu'il a écrits" if paroles else ""
     notes += ", au-delà de son seuil, pour ses notes seulement" if garde else ""
     notes += f", essai {' '.join(essai)}" if essai else ""
@@ -610,6 +628,7 @@ def garder(session, maintenant, humaine_la=None):
       la fera à la fin de son tour (`fin_de_tour`) ;
     * « contexte » — la mémoire du modèle à 90 % : la passation, puis une conversation neuve ;
     * « renouveler » — la session l'a demandé (`renouveler`) : de même ;
+    * « sec » — au repos sans rien à faire (`a_sec`) : la passation, puis un chef de projet ;
     * None : rien à faire."""
     compte = session.get("compte")
     if not compte:
@@ -625,7 +644,7 @@ def garder(session, maintenant, humaine_la=None):
     if session.get("renouveler"):
         return "renouveler"
     if not plein(compte, maintenant)[0]:
-        return None
+        return "sec" if session.get("a_sec") else None
     if ailleurs(compte, maintenant)[0]:
         return "passation"
     if plein(compte, maintenant, repli(session.get("notes")))[0]:
@@ -690,18 +709,22 @@ def tenir(session, memoire, humaine_la, maintenant):
         return False
     geste = garder(session, maintenant, humaine_la)
     if geste == "fermer" or (session.get("passation_demandee") and session.get("laissee") == "relayer"):
-        retrait = geste != "fermer" and session.get("passation_pourquoi") == "retrait"
+        motif = None if geste == "fermer" else session.get("passation_pourquoi")
+        retrait = motif == "retrait"
         fermer(session, "compte à sa limite" if geste == "fermer" else
                "en retrait devant sa session" if retrait else "passation demandée")
-        if not retrait:
+        if motif not in ("retrait", "sec"):  # ni l'un ni l'autre n'use le compte
             memoire["compte"] = autre(session.get("compte"))
         return False
-    if geste in ("passation", "retrait", "contexte", "reserve", "renouveler", "repos"):
+    if geste == "sec":
+        memoire["chef"] = True
+    if geste in ("passation", "retrait", "contexte", "reserve", "renouveler", "repos", "sec"):
         demander_passation(session, maintenant, geste if geste != "passation" else "limite")
         taper(raison_passation(session["passation_pourquoi"], memoire.get("textes", {}).get(TEXTE_PASSATION)))
         journal({"retrait": "une session à lui prend la main", "contexte": "la mémoire du modèle à 90 %",
                  "reserve": "la fin de la semaine gardée pour ses notes",
                  "renouveler": "une conversation neuve demandée",
+                 "sec": "au repos sans rien à faire : un chef de projet suivra",
                  "repos": "seuil passé, aucun compte pour reprendre"}
                 .get(geste, "seuil passé en plein tour")
                 + f" : passation demandée au compte {session.get('compte')}")
@@ -725,9 +748,10 @@ def lever_l_alerte(memoire, maintenant):
     memoire["bloque_signale"] = False
 
 
-def surveiller(memoire, histoire, maintenant, refusee=False):
+def surveiller(memoire, histoire, maintenant, expliquee=False):
     """L'écran de la session : immobile depuis SILENCE, il part dans son Glucose (`relais-bloque`) —
-    sauf refusée par Anthropic, que le ❤️ dit déjà ; ce qu'il écrit sous « ✍️ Ta réponse : », dans
+    sauf immobile pour une raison que le ❤️ dit déjà (`expliquee` : refusée par Anthropic, ou arrêtée
+    au bout de son tour : au repos n'est pas figée) ; ce qu'il écrit sous « ✍️ Ta réponse : », dans
     ce même nœud, est tapé dans la session (`sa_reponse`) ; l'écran qui bouge lève l'alerte."""
     vu = ecran()
     if vu is None:
@@ -738,7 +762,7 @@ def surveiller(memoire, histoire, maintenant, refusee=False):
             lever_l_alerte(memoire, maintenant)
         memoire.update(ecran=empreinte, ecran_depuis=maintenant, bloque_signale=False)
     elif maintenant - memoire.get("ecran_depuis", maintenant) >= SILENCE and not memoire.get("bloque_signale") \
-            and not refusee:
+            and not expliquee:
         lignes = "\n".join(vu.rstrip().splitlines()[-40:])
         alerter(f"🆘 **Relais : rien ne bouge depuis {SILENCE // 60} minutes** ({heure(maintenant)}). "
                 f"L'écran de la session :\n```\n{lignes}\n```\nSi elle attend quelque chose de toi, "
@@ -850,9 +874,12 @@ def attendre(memoire, ok, pause, humaine_la, maintenant, ecrit=False):
                     f"{heure(libre_a) if libre_a else '?'}")
         return "les comptes sont à leur limite : reprise vers " + (heure(libre_a) if libre_a else "?")
     if not lancer(compte, memoire.get("paroles", []), memoire.get("textes", {}).get(TEXTE_DEPART),
-                  importants(), depuis=memoire.get("paroles_depuis")):
+                  importants(), depuis=memoire.get("paroles_depuis"),
+                  **({"chef": True} if memoire.get("chef") else {})):
         return "une session du relais vit déjà : jamais une seconde"
     memoire["compte"], memoire["paroles"] = compte, []
+    if (lire_json(ETAT / "session.json", {})).get("chef"):
+        memoire.pop("chef", None)
     memoire.pop("paroles_depuis", None)
     return f"session lancée sur le compte {compte}"
 
@@ -882,7 +909,8 @@ def un_tour():
     relire(maintenant)
     vivante = ecran() is not None and tenir(session, memoire, humaine_la, maintenant)
     if vivante:
-        surveiller(memoire, histoire, maintenant, refus_de(session) is not None)
+        surveiller(memoire, histoire, maintenant,
+                   refus_de(session) is not None or "laissee" in session)
         if not humaine_la and not session.get("passation_demandee"):
             entendre(memoire, histoire)
             relancer(session, n.get("texte", ""), ok, pause, memoire["textes"].get(TEXTE_RELANCE))
