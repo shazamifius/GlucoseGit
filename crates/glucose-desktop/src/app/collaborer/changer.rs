@@ -14,17 +14,29 @@ pub(super) const CHANGER: Reponse = Reponse::Choix(7);
 pub(super) const CHANGER_VRAIMENT: Reponse = Reponse::Choix(9);
 const RETOUR: Reponse = Reponse::Choix(15);
 
+/// **Ce que la confirmation promet**, selon qu'on administre la salle : seul l'administrateur la
+/// ferme ; le travailleur part ailleurs, et l'ancienne reste ouverte à ses codes.
+fn ce_que_changer_fera(administre: bool) -> &'static str {
+    if administre {
+        "Ce canevas passe dans une salle neuve, sous des codes neufs. Ceux qui ont les codes \
+         d'aujourd'hui n'y entrent plus, et ne voient plus tes changements : redonne les \
+         nouveaux codes à qui doit rester."
+    } else {
+        "Ce canevas passe dans une salle neuve, sous des codes neufs, et tes changements n'iront \
+         plus que là. L'ancienne salle reste ouverte à ses codes : seul son administrateur peut \
+         la fermer. Redonne les nouveaux codes à qui doit te suivre."
+    }
+}
+
 impl GlucoseApp {
     /// **Ce que changer les codes fera**, avant de le faire : ceux qui ont les codes d'aujourd'hui
     /// restent dehors.
     pub(super) fn demander_de_changer_les_codes(&mut self) {
+        let administre =
+            (self.lancement.agents.partage.as_ref()).is_some_and(|cp| cp.code.peut_administrer());
         let question = Question {
             titre: "Collaborer › Changer les codes".into(),
-            texte:
-                "Ce canevas passe dans une salle neuve, sous deux codes neufs. Ceux qui ont les \
-                    codes d'aujourd'hui n'y entrent plus, et ne voient plus tes changements : \
-                    redonne les nouveaux codes à qui doit rester."
-                    .into(),
+            texte: ce_que_changer_fera(administre).into(),
             choix: vec![
                 ("Changer les codes".into(), CHANGER_VRAIMENT),
                 ("Retour".into(), RETOUR),
@@ -57,5 +69,17 @@ impl GlucoseApp {
         self.consigner();
         self.quitter_le_canevas_partage();
         self.ouvrir_la_salle(salle);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ce_que_changer_fera;
+
+    #[test]
+    fn changer_1_seul_l_administrateur_promet_la_fermeture() {
+        assert!(ce_que_changer_fera(true).contains("n'y entrent plus"));
+        assert!(!ce_que_changer_fera(false).contains("n'y entrent plus"));
+        assert!(ce_que_changer_fera(false).contains("reste ouverte"));
     }
 }

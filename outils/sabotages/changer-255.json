@@ -1,0 +1,3 @@
+[
+ {"nom": "un travailleur se voit promettre la fermeture", "fichier": "crates/glucose-desktop/src/app/collaborer/changer.rs", "avant": "    if administre {\n", "apres": "    if administre || true {\n", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "changer_1"]}
+]
