@@ -32,10 +32,11 @@ B touche Return; sleep 8; B touche Escape; sleep 1
 palette B collaborer; sleep 2
 B capture "$D/1-bob-alice-partie.png"; B touche Escape
 A demarrer "$D/alice" "$D/alice-sortie-2" GLUCOSE_RELAIS="$RELAIS"
-sleep 20
-palette B collaborer; sleep 2
-B capture "$D/2-bob-alice-revenue.png"; B touche Escape
+sleep 10
+# Alice d'abord : le « je suis là » de Bob ne dure que 30 s tant qu'il reste immobile (🐞 47).
 palette A collaborer; sleep 2
-A capture "$D/3-alice-voit-bob.png"
+A capture "$D/2-alice-voit-bob.png"; A touche Escape
+palette B collaborer; sleep 2
+B capture "$D/3-bob-alice-revenue.png"; B touche Escape
 A arreter; B arreter
 echo "fini : regarder chaque image de $D"
