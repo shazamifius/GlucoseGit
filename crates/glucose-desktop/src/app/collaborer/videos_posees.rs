@@ -63,5 +63,34 @@ pub fn tranche(registre: &Path, video: &str, depuis: u64) -> Option<(Vec<u8>, u6
     Some((octets, total))
 }
 
+/// **L'empreinte du fichier entier d'une vidéo posée ici**, pour que le demandeur vérifie ce qu'il
+/// reçoit. Calculée une fois par état du fichier (chemin, taille, date) : sans cette mémoire, chaque
+/// morceau de 8 Mo relirait la vidéo entière.
+pub fn empreinte(registre: &Path, video: &str) -> Option<[u8; 32]> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock, PoisonError};
+    type Etat = (String, u64, Option<std::time::SystemTime>);
+    static MEMOIRE: OnceLock<Mutex<HashMap<Etat, [u8; 32]>>> = OnceLock::new();
+    if !est_posee(registre, video) {
+        return None;
+    }
+    let meta = std::fs::metadata(video).ok()?;
+    let etat = (video.to_string(), meta.len(), meta.modified().ok());
+    let memoire = MEMOIRE.get_or_init(Mutex::default);
+    if let Some(e) = memoire
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&etat)
+    {
+        return Some(*e);
+    }
+    let e = super::videos_venues::empreinte_du_fichier(Path::new(video))?;
+    memoire
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(etat, e);
+    Some(e)
+}
+
 #[cfg(test)]
 mod tests;

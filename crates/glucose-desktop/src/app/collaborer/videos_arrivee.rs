@@ -33,13 +33,21 @@ impl GlucoseApp {
 
     /// **Un morceau de vidéo arrive** : il s'ajoute au fichier, on demande le suivant, la barre le
     /// dit ; au bout, la vidéo entre au document.
-    pub(super) fn une_video_arrive(&mut self, cle: &str, debut: u64, total: u64, octets: &[u8]) {
+    pub(super) fn une_video_arrive(
+        &mut self,
+        cle: &str,
+        debut: u64,
+        total: u64,
+        octets: &[u8],
+        empreinte: Option<[u8; 32]>,
+    ) {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
         let Some((venue, noeuds)) = cp.photos.venues.get_mut(cle) else {
             return; // Personne ici ne l'a demandée.
         };
+        venue.attendue = venue.attendue.or(empreinte);
         let suite = match venue.recevoir(debut, total, octets) {
             Ok(suite) => suite,
             Err(e) => {
@@ -57,6 +65,13 @@ impl GlucoseApp {
                 let depuis = venue.recu;
                 cp.photos.demander_la_video(cle.to_string(), depuis);
                 self.toast_if(true, &format!("Vidéo en chemin : {pour_cent} %"));
+            }
+            Suite::Abimee => {
+                cp.photos.venues.remove(cle);
+                self.toast_if(
+                    true,
+                    "La vidéo n'est pas arrivée intacte : demande-la de nouveau",
+                );
             }
             Suite::Entiere => {
                 let (entier, noeuds) = (venue.entier.clone(), noeuds.clone());

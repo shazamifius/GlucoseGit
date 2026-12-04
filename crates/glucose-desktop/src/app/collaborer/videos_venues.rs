@@ -19,6 +19,23 @@ pub struct Venue {
     pub recu: u64,
     /// Sa taille, dite par l'autre appareil au premier morceau (0 tant qu'on ne l'a pas lue).
     pub total: u64,
+    /// L'empreinte du fichier entier, dite par l'autre appareil : vérifiée quand tout est arrivé.
+    pub attendue: Option<[u8; 32]>,
+}
+
+/// **L'empreinte SHA-256 d'un fichier**, lue par tranches de 1 Mo : jamais entier en mémoire.
+pub(crate) fn empreinte_du_fichier(chemin: &Path) -> Option<[u8; 32]> {
+    use std::io::Read;
+    let mut f = std::fs::File::open(chemin).ok()?;
+    let mut flux = glucose_core::hash::Sha256Flux::new();
+    let mut bloc = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut bloc).ok()?;
+        if n == 0 {
+            return Some(flux.finir());
+        }
+        flux.donner(&bloc[..n]);
+    }
 }
 
 /// Un nom de fichier stable pour une clé (un chemin d'un autre appareil) : FNV-1a, qui ne change
@@ -47,6 +64,10 @@ pub enum Suite {
     Encore(u8),
     /// Tout est là : le fichier entier est à sa place.
     Entiere,
+    /// Tout est arrivé, mais l'empreinte n'est pas celle que l'autre appareil annonce : ce n'est
+    /// pas la même vidéo (un reste d'un autre fichier de même chemin). Le partiel est effacé ; rien
+    /// n'entre au document.
+    Abimee,
 }
 
 impl Venue {
@@ -60,6 +81,7 @@ impl Venue {
             entier,
             recu,
             total: 0,
+            attendue: None,
         }
     }
 
@@ -90,6 +112,14 @@ impl Venue {
         self.total = total;
         if self.recu < total {
             return Ok(Suite::Encore((self.recu * 100 / total) as u8));
+        }
+        // Ce qui est arrivé est-il bien ce qu'on annonçait ? Jamais un fichier recollé de travers.
+        if let Some(attendue) = self.attendue {
+            if empreinte_du_fichier(&self.partiel) != Some(attendue) {
+                let _ = std::fs::remove_file(&self.partiel);
+                self.recu = 0;
+                return Ok(Suite::Abimee);
+            }
         }
         // Une vidéo déjà venue, et redemandée : la nouvelle prend sa place.
         let _ = std::fs::remove_file(&self.entier);

@@ -175,11 +175,13 @@ fn porter(
                 else {
                     continue;
                 };
+                let empreinte = super::videos_posees::empreinte(&registre, &cle);
                 let corps = Corps::VideoMorceau {
                     cle,
                     debut: depuis,
                     total,
                     octets,
+                    empreinte,
                 };
                 (corps, true, Some(de))
             }
@@ -290,7 +292,8 @@ impl GlucoseApp {
                 debut,
                 total,
                 octets,
-            } => return self.une_video_arrive(&cle, debut, total, &octets),
+                empreinte,
+            } => return self.une_video_arrive(&cle, debut, total, &octets, empreinte),
             _ => return self.une_lettre_qui_passe(lettre),
         };
         let registre = self.disque.videos_posees.clone();

@@ -98,3 +98,34 @@ fn video_entiere_un_partiel_au_bout_ou_trop_long_finit_quand_meme() {
         assert_eq!(std::fs::read(d.join("film.mp4")).expect("entier"), film);
     }
 }
+
+/// **Un partiel d'un autre fichier de même chemin ne fait jamais une vidéo** (fiche 256) : plus
+/// petit que la vidéo annoncée, il passait le garde-fou de taille et se recollait. L'empreinte dite
+/// par l'autre appareil le refuse : le partiel s'efface, rien n'entre au document.
+#[test]
+fn video_entiere_un_vieux_partiel_recolle_est_refuse_par_l_empreinte() {
+    let d = dossier("vieux-partiel");
+    std::fs::create_dir_all(&d).expect("dossier");
+    let vraie: Vec<u8> = (1..=10).collect();
+    let attendue = glucose_core::hash::sha256(&vraie);
+    // Un début qui n'est pas celui de cette vidéo, resté d'un autre fichier de même chemin.
+    std::fs::write(d.join("film.mp4.partiel"), [99, 98, 97, 96]).expect("vieux partiel");
+    let mut v = Venue::commencer(&d, "film.mp4");
+    v.attendue = Some(attendue);
+    assert_eq!(v.recu, 4, "il reprend sur le partiel");
+    assert_eq!(
+        v.recevoir(4, 10, &[5, 6, 7, 8, 9, 10]).expect("fin"),
+        Suite::Abimee
+    );
+    assert!(!v.partiel.exists(), "le partiel faux s'efface");
+    assert!(!d.join("film.mp4").exists(), "rien n'entre");
+    assert_eq!(v.recu, 0);
+
+    // Redemandée depuis zéro, la même vidéo arrive entière et juste.
+    assert_eq!(
+        v.recevoir(0, 10, &vraie[..4]).expect("0"),
+        Suite::Encore(40)
+    );
+    assert_eq!(v.recevoir(4, 10, &vraie[4..]).expect("fin"), Suite::Entiere);
+    assert_eq!(std::fs::read(d.join("film.mp4")).expect("entier"), vraie);
+}

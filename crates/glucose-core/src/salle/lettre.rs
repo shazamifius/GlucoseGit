@@ -62,6 +62,10 @@ pub enum Corps {
         debut: u64,
         total: u64,
         octets: Vec<u8>,
+        /// **L'empreinte SHA-256 du fichier entier**, dite par celui qui le sert : le demandeur la
+        /// vérifie quand tout est arrivé, et n'adopte jamais un fichier qui n'y correspond pas
+        /// (un partiel d'un autre fichier de même chemin). Vide d'un appareil qui ne la sait pas.
+        empreinte: Option<[u8; 32]>,
     },
     /// **Ce qu'il a choisi en dernier** (REGARD-1, fiche 177 ; sa note du 24/11 dans
     /// `relais-rep-mcp` : *« les derniers éléments sélectionnés par les utilisateurs, même à
@@ -146,12 +150,17 @@ impl Lettre {
                     debut,
                     total,
                     octets,
+                    empreinte,
                 } => {
                     w.u8(VIDEO_MORCEAU);
                     w.text(cle);
                     w.uvarint(*debut);
                     w.uvarint(*total);
                     w.blob(octets);
+                    w.flag(empreinte.is_some());
+                    if let Some(e) = empreinte {
+                        w.raw(e);
+                    }
                 }
                 Corps::Selection {
                     tableau,
@@ -230,6 +239,7 @@ impl Lettre {
                 debut: r.uvarint()?,
                 total: r.uvarint()?,
                 octets: r.blob()?,
+                empreinte: if r.flag()? { Some(r.digest()?) } else { None },
             },
             SELECTION => Corps::Selection {
                 tableau: r.text()?,

@@ -158,6 +158,7 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
                 debut: 5_000_000,
                 total: 300_000_000,
                 octets: vec![0, 1, 2, 255],
+                empreinte: Some([7; 32]),
             },
         ),
         // Ce qu'il a choisi en dernier (REGARD-1) : passé comme un curseur.
@@ -383,6 +384,7 @@ fn lettre_une_lettre_abimee_ne_fait_jamais_paniquer() {
             debut: 5,
             total: 1 << 40,
             octets: vec![9; 4],
+            empreinte: None,
         },
         Corps::Selection {
             tableau: "main".into(),

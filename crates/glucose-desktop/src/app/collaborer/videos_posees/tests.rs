@@ -61,3 +61,23 @@ fn video_entiere_un_chemin_sur_deux_lignes_ne_s_inscrit_pas() {
     retenir(&registre, "/a/b.mp4\n/home/x/.ssh/id_rsa").expect("sans erreur");
     assert!(!est_posee(&registre, "/home/x/.ssh/id_rsa"));
 }
+
+/// **L'empreinte d'une vidéo posée ici** est celle de tout son contenu, et se dit une fois par état
+/// du fichier ; hors du registre, elle ne se dit pas (comme les morceaux).
+#[test]
+fn l_empreinte_d_une_video_posee_est_celle_de_son_contenu() {
+    let d = std::env::temp_dir().join(format!("glucose-empreinte-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).expect("dossier");
+    let film = d.join("film.mp4");
+    let contenu: Vec<u8> = (0..3_000_000u32).map(|i| (i % 251) as u8).collect();
+    std::fs::write(&film, &contenu).expect("film");
+    let registre = d.join(FICHIER);
+    let nom = film.to_str().expect("utf8");
+    assert_eq!(empreinte(&registre, nom), None, "pas posée : pas dite");
+    retenir(&registre, nom).expect("inscrit");
+    assert_eq!(
+        empreinte(&registre, nom),
+        Some(glucose_core::hash::sha256(&contenu))
+    );
+}

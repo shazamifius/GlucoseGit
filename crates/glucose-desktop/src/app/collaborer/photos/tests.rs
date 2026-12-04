@@ -443,6 +443,10 @@ fn video_entiere_la_video_posee_ici_se_sert_au_seul_demandeur() {
                 debut: 10,
                 total: 50,
                 octets: vec![3; 40],
+                // Elle dit aussi l'empreinte de TOUT le fichier : le demandeur la vérifie au bout.
+                empreinte: Some(glucose_core::hash::sha256(
+                    &std::fs::read(film).expect("le fichier")
+                )),
             }
         );
     }
@@ -486,6 +490,7 @@ fn video_entiere_le_geste_fait_venir_la_video_et_la_met_dans_le_document() {
         debut,
         total: 6,
         octets,
+        empreinte: None,
     };
     app.une_lettre_qui_passe_de(d_alice(morceau(0, vec![1, 2, 3])), None);
     demande(3);
@@ -532,6 +537,7 @@ fn video_entiere_demandee_de_deux_onglets_elle_entre_dans_les_deux() {
             debut: 0,
             total: 3,
             octets: vec![1, 2, 3],
+            empreinte: None,
         }),
         None,
     );

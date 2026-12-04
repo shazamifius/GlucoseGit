@@ -1,0 +1,4 @@
+[
+ {"nom":"un partiel recolle est adopte sans verifier l'empreinte","fichier":"crates/glucose-desktop/src/app/collaborer/videos_venues.rs","avant":"if empreinte_du_fichier(&self.partiel) != Some(attendue) {","apres":"if false && empreinte_du_fichier(&self.partiel) != Some(attendue) {","cmd":["cargo","test","-p","glucose-desktop","--lib","vieux_partiel_recolle"]},
+ {"nom":"la video servie ne dit pas son empreinte","fichier":"crates/glucose-desktop/src/app/collaborer/videos_posees.rs","avant":"    let e = super::videos_venues::empreinte_du_fichier(Path::new(video))?;","apres":"    let e = [0u8; 32];","cmd":["cargo","test","-p","glucose-desktop","--lib","empreinte_d_une_video_posee"]}
+]
