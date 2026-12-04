@@ -56,3 +56,11 @@ test("une photo adressée ne va qu'à son destinataire ; une demande porte son d
   const d = lireUnMessage('{"t":"demande","l":"v1","o":"QUJD","de":"faux"}');
   assert.equal(estampiller(d, "vrai").de, "vrai");
 });
+
+test("fermer et expire se lisent ; une heure absurde ou un autre champ se refuse", () => {
+  assert.deepEqual(lireUnMessage('{"t":"fermer"}'), { t: "fermer" });
+  assert.deepEqual(lireUnMessage('{"t":"expire","a":1800000000000}'), { t: "expire", a: 1800000000000 });
+  for (const non of ['{"t":"expire"}', '{"t":"expire","a":-5}', '{"t":"expire","a":"demain"}']) {
+    assert.ok(lireUnMessage(non).refus, non);
+  }
+});

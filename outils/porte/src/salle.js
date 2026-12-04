@@ -43,10 +43,30 @@ export class Salle extends DurableObject {
 
   /** **Un participant entre** : écrivain s'il prouve le secret d'écriture (`empreinte`), lecteur sinon. */
   async fetch(requete) {
+    const reglage = (cle) => this.sql.exec("SELECT valeur FROM reglages WHERE cle = ?", cle).toArray()[0]?.valeur;
+    // Une salle fermée, ou dont le lien a expiré, n'accepte plus personne (fiche 255).
+    if (reglage("fermee")) return new Response("cette salle est fermée", { status: 403 });
+    const fin = Number(reglage("fin") ?? 0);
+    if (fin && Date.now() > fin) return new Response("ce lien a expiré", { status: 403 });
     const empreinte = requete.headers.get("x-glucose-ecrire");
     let ecrivain = false;
+    let admin = false;
+    const voulue = requete.headers.get("x-glucose-admin-empreinte");
     if (empreinte) {
-      const connue = this.sql.exec("SELECT valeur FROM reglages WHERE cle = 'ecrire'").toArray()[0]?.valeur;
+      const connue = reglage("ecrire");
+      if (voulue) {
+        // L'administrateur se fixe à la création de la salle, jamais après : une salle d'avant
+        // (sans administrateur) ne peut être réclamée par personne.
+        const posee = reglage("admin");
+        if (!posee && !connue) {
+          this.sql.exec("INSERT INTO reglages (cle, valeur) VALUES ('admin', ?)", voulue);
+          admin = true;
+        } else if (posee === voulue) {
+          admin = true;
+        } else {
+          return new Response("ce secret n'administre pas cette salle", { status: 403 });
+        }
+      }
       if (!connue) {
         this.sql.exec("INSERT INTO reglages (cle, valeur) VALUES ('ecrire', ?)", empreinte);
         ecrivain = true;
@@ -58,7 +78,7 @@ export class Salle extends DurableObject {
     }
     const [client, serveur] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(serveur);
-    serveur.serializeAttachment({ ecrivain, id: crypto.randomUUID().replaceAll("-", "").slice(0, 16) });
+    serveur.serializeAttachment({ ecrivain, admin, id: crypto.randomUUID().replaceAll("-", "").slice(0, 16) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -74,6 +94,12 @@ export class Salle extends DurableObject {
       return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX });
     }
     const ecrivain = ws.deserializeAttachment()?.ecrivain;
+    if (m.t === "fermer" || m.t === "expire") {
+      if (!ws.deserializeAttachment()?.admin) return dire({ t: "refus", pourquoi: "seul l'administrateur peut faire cela" });
+      const [cle, valeur] = m.t === "fermer" ? ["fermee", "1"] : ["fin", String(m.a)];
+      this.sql.exec("INSERT OR REPLACE INTO reglages (cle, valeur) VALUES (?, ?)", cle, valeur);
+      return;
+    }
     // Ce qui passe sans être gardé — un curseur, une demande, une photo — va aux autres.
     if (m.t === "curseur" || m.t === "demande" || (m.t === "photo" && ecrivain)) {
       const moi = ws.deserializeAttachment()?.id;

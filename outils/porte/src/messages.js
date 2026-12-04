@@ -18,6 +18,9 @@ export function lireUnMessage(texte) {
   if (m?.t === "depuis" && Number.isSafeInteger(m.n) && m.n >= 0) return { t: "depuis", n: m.n };
   const scelle = typeof m?.o === "string" && m.o.length <= GESTE_MAX && BASE64.test(m.o);
   if (m?.t === "geste" && scelle && LOCAL.test(m.l ?? "")) return { t: "geste", l: m.l, o: m.o };
+  // L'administrateur ferme la salle, ou fixe l'heure de fin du lien (ms Unix) ; la salle vérifie son grade.
+  if (m?.t === "fermer") return { t: "fermer" };
+  if (m?.t === "expire" && Number.isSafeInteger(m.a) && m.a > 0) return { t: "expire", a: m.a };
   if (m?.t === "curseur" && scelle && m.o.length <= 4096) return { t: "curseur", o: m.o };
   // Les octets d'une photo, une demande (fiche 117, B1) : passés aux autres, jamais gardés.
   if ((m?.t === "photo" || m?.t === "demande") && scelle && LOCAL.test(m.l ?? "")) {

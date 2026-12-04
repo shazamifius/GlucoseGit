@@ -91,11 +91,20 @@ async function entrerDansLaSalle(requete, env, id) {
   }
   const entetes = new Headers(requete.headers);
   entetes.delete("x-glucose-ecrire");
+  entetes.delete("x-glucose-admin-empreinte");
   const secret = (requete.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (secret) {
     const empreinte = await empreinteDuSecret(secret);
     if (!empreinte) return erreur(403, "secret", "Ce secret n'est pas un secret d'écriture.");
     entetes.set("x-glucose-ecrire", empreinte);
+  }
+  // L'administrateur (fiche 255) prouve un second secret ; comme l'autre, il devient son empreinte ici.
+  const admin = requete.headers.get("x-glucose-admin") ?? "";
+  entetes.delete("x-glucose-admin");
+  if (admin) {
+    const empreinte = secret ? await empreinteDuSecret(admin) : null;
+    if (!empreinte) return erreur(403, "secret", "Ce secret n'est pas un secret d'administration.");
+    entetes.set("x-glucose-admin-empreinte", empreinte);
   }
   const salle = env.SALLES.get(env.SALLES.idFromName(id));
   return salle.fetch(new Request(requete, { headers: entetes }));
