@@ -1,0 +1,4 @@
+[
+ {"nom":"write_u64 ne melange plus rien","fichier":"crates/glucose-core/src/rapide.rs","avant":"    fn write_u64(&mut self, n: u64) {\n        self.ajouter(n);","apres":"    fn write_u64(&mut self, n: u64) {\n        let _ = n;","cmd":["cargo","test","-p","glucose-core","--lib","chaque_taille_d_entier"]},
+ {"nom":"write_usize ne melange plus rien","fichier":"crates/glucose-core/src/rapide.rs","avant":"    fn write_usize(&mut self, n: usize) {\n        self.ajouter(n as u64);","apres":"    fn write_usize(&mut self, n: usize) {\n        let _ = n;","cmd":["cargo","test","-p","glucose-core","--lib","chaque_taille_d_entier"]}
+]

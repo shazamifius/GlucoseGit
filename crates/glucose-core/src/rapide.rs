@@ -97,6 +97,20 @@ mod tests {
         Rapide::default().hash_one(valeur)
     }
 
+    /// Chaque entier se mélange : un `write_*` qui ne ferait rien rangerait toutes les clés au même
+    /// endroit (juste, mais en quadratique).
+    #[test]
+    fn chaque_taille_d_entier_donne_des_empreintes_distinctes() {
+        fn distinctes<T: Hash>(valeurs: impl Iterator<Item = T>) -> usize {
+            valeurs.map(|v| de(&v)).collect::<HashSet<_>>().len()
+        }
+        assert_eq!(distinctes(0..200u8), 200);
+        assert_eq!(distinctes(0..1000u32), 1000);
+        assert_eq!(distinctes(0..1000u64), 1000);
+        assert_eq!(distinctes(0..1000i32), 1000);
+        assert_eq!(distinctes(0..1000usize), 1000);
+    }
+
     fn brut(octets: &[u8]) -> u64 {
         let mut h = Melange::default();
         h.write(octets);
