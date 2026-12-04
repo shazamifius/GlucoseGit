@@ -6,7 +6,7 @@
 > **Corollaire :** l'application n'est pas un moteur avec des extensions. C'est un
 > **bus** entre des plugins qui se connaissent et s'entraident.
 
-**Statut :** document de vision (le code d'aujourd'hui ne l'implémente pas encore — voir
+**Statut :** document de vision ; seul le § 11 est codé (le reste : voir
 [§9 Écart avec le code actuel](#9-écart-avec-le-code-actuel)).
 Il répond à l'item « Spécifier le contrat plugin » de la [roadmap héritée de Glucose Tauri](docs/heritage/ROADMAP-TAURI.md).
 
@@ -310,7 +310,7 @@ avec de l'IA dedans » en « bus où l'IA est un service parmi d'autres ».
 
 ---
 
-## 11. Tranche 1 — le plugin déclaratif (spécifiée le 04/12/2026, pas encore codée)
+## 11. Tranche 1 — le plugin déclaratif (codée le 04/12/2026 ; la mise à jour d'un plugin, pas encore)
 
 Aucun code tiers ne s'exécute. Un plugin de la tranche 1 **est un preset** (fiches 219, 220) posé sur
 GitHub : les mêmes couches de texte, aucun format neuf, aucune dépendance neuve. (Les presets que Glucose porte — « Glucose », « PureRef » — ne sont pas
@@ -326,8 +326,8 @@ leur propre couche.
    empreinte. Une branche ou un tag se déplacent (361 tags réécrits dans l'affaire `tj-actions`).
 2. Glucose demande **seulement les trois noms qu'il connaît**, un par un
    (`raw.githubusercontent.com/<compte>/<dépôt>/<empreinte>/…`). Pas d'archive : rien à extraire, aucun
-   chemin venu de l'extérieur. Les hôtes sont fixés par Glucose, jamais lus de l'adresse ; chaque fichier est borné, et une redirection
-   hors de ces hôtes refuse tout.
+   chemin venu de l'extérieur. Les hôtes sont fixés par Glucose, jamais lus de l'adresse ; chaque fichier est borné. Les redirections
+   que GitHub lui-même renvoie (un dépôt renommé) sont suivies.
 3. Les lecteurs des couches le jugent : **la moindre faute refuse tout** (rien à moitié).
 4. Avant d'écrire, la question montre le compte, le dépôt, l'empreinte, **chaque raccourci changé avec la
    commande qu'il lance**, et le nombre de couleurs et de tiroirs changés. Elle se dessine au thème en
@@ -335,9 +335,10 @@ leur propre couche.
 5. Un thème qui rendrait l'interface illisible (encre sur panneau sous 3:1, WCAG) est refusé : sinon on
    ne retrouverait plus la palette pour en sortir.
 6. Il se range dans `presets/<nom>/` avec `origine.txt` (adresse et empreinte). Un nom déjà pris n'est
-   jamais écrasé. Les couches de l'utilisateur restent au-dessus.
+   jamais écrasé, ni celui d'un preset de Glucose. Les couches de l'utilisateur restent au-dessus.
 
-**La mise à jour** est un geste : la même question, avec ce qui change. Jamais en silence.
+**La mise à jour** sera un geste : la même question, avec ce qui change. Jamais en silence. *(Pas encore
+codée : aujourd'hui on retire le dossier du preset et on réinstalle.)* L'exemple : `plugins/nuit-bleue`.
 
 **Pas dans la tranche 1** : annuaire, certification, notes. Tant qu'il n'y en a pas, Glucose ne dit d'aucun
 plugin qu'il est « vérifié ». Le code tiers (tranche 2) exige un bac à sable et sa note de décision.
