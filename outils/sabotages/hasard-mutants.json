@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "hasard : sous rend toujours zero",
+  "fichier": "crates/glucose-core/src/hasard.rs",
+  "avant": "(self.suivant() % n as u64) as usize",
+  "apres": "(self.suivant() % n as u64) as usize * 0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "hasard"
+  ]
+ },
+ {
+  "nom": "hasard : reel rend toujours zero",
+  "fichier": "crates/glucose-core/src/hasard.rs",
+  "avant": "(self.suivant() >> 11) as f64 / (1_u64 << 53) as f64",
+  "apres": "(self.suivant() >> 11) as f64 * 0.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "hasard"
+  ]
+ },
+ {
+  "nom": "hasard : choisir ne choisit rien",
+  "fichier": "crates/glucose-core/src/hasard.rs",
+  "avant": "liste.get(self.sous(liste.len()))",
+  "apres": "liste.get(self.sous(liste.len()) + liste.len())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "hasard"
+  ]
+ }
+]

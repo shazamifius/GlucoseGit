@@ -296,7 +296,7 @@ jobs:
 
       # La liste des composants, puis la preuve que ces fichiers sortent de ce workflow à ce
       # commit : `gh attestation verify <fichier> --repo shazamifius/GlucoseGit`. Les attestations
-      # sont publiques et définitives, brouillon ou non.
+      # sont publiques et définitives : seul un brouillon, fait pour être publié, en reçoit.
       - name: La liste des composants (SBOM)
         shell: bash
         run: |
@@ -305,11 +305,13 @@ jobs:
             "$RUNNER_TEMP/publie/Glucose_${VERSION}_sbom.spdx.json"
 
       - name: La provenance de chaque fichier
+        if: inputs.brouillon
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: ${{ runner.temp }}/publie/Glucose*
 
       - name: La liste des composants, attestée
+        if: inputs.brouillon
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |

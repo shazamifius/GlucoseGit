@@ -64,4 +64,23 @@ mod tests {
         assert_eq!(h.sous(0), 0);
         assert!(h.choisir::<u8>(&[]).is_none());
     }
+
+    /// Dans les bornes ne suffit pas : un tirage qui rendrait toujours zéro, ou rien, y reste
+    /// (trouvé par cargo-mutants).
+    #[test]
+    fn hasard_chaque_tirage_atteint_toutes_ses_valeurs() {
+        let mut h = Hasard::de(7);
+        let (mut entiers, mut elements, mut moities) = ([false; 5], [false; 3], [false; 2]);
+        for _ in 0..1000 {
+            entiers[h.sous(5)] = true;
+            elements[*h
+                .choisir(&[0_usize, 1, 2])
+                .expect("la liste n'est pas vide")] = true;
+            moities[usize::from(h.reel() >= 0.5)] = true;
+        }
+        assert_eq!(
+            (entiers, elements, moities),
+            ([true; 5], [true; 3], [true; 2])
+        );
+    }
 }
