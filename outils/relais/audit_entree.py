@@ -10,7 +10,9 @@ import argparse, collections, datetime, json, os, re, statistics
 from pathlib import Path
 
 DEPOT = Path(__file__).resolve().parents[2]
-TRACES = Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", str(DEPOT))
+_SLUG = re.sub(r"[^A-Za-z0-9]", "-", str(DEPOT))
+# Les deux comptes du relais : `~/.claude` (a) et `~/.claude-compte-b` (b) gardent chacun leurs traces.
+TRACES = [d / "projects" / _SLUG for d in (Path.home() / ".claude", Path.home() / ".claude-compte-b")]
 DEBUT = "Session du relais"
 
 
@@ -106,17 +108,17 @@ def tableau(titre, d, combien, total_sessions):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--depuis", default="0000")
-    p.add_argument("--dossier", type=Path, default=TRACES)
+    p.add_argument("--dossier", type=Path, nargs="+", default=TRACES)
     p.add_argument("--combien", type=int, default=18)
     a = p.parse_args()
     sessions = {}
-    for f in sorted(a.dossier.glob("*.jsonl")):
+    for f in sorted(f for d in a.dossier for f in d.glob("*.jsonl")):
         s = lire_session(f)
         if s and s["socle"] and s["date"] >= a.depuis:
             sessions[f.stem] = s
     n = len(sessions)
     if not n:
-        raise SystemExit("aucune session du relais dans " + str(a.dossier))
+        raise SystemExit("aucune session du relais dans " + ", ".join(map(str, a.dossier)))
     med = lambda v: int(statistics.median(v)) if v else 0
     S = sessions.values()
     print(f"{n} sessions du relais depuis {min(s['date'] for s in S)}")
