@@ -561,3 +561,70 @@ fn test_un_nombre_qui_ne_compte_pas_des_annees_n_est_pas_une_date() {
         assert_eq!(parse_anchor(faux, DEFAULT_ERAS), None, "{faux}");
     }
 }
+
+// ── Les bornes exactes (gardes du singe, cargo-mutants) ──────────────────────
+
+#[test]
+fn test_les_bornes_des_annees_et_des_eres_nommees() {
+    use glucose_core::timeline::{clamp_year, DEFAULT_ERAS, YEAR_MAX, YEAR_MIN};
+    assert_eq!((YEAR_MIN, YEAR_MAX), (-100_000_000, 3_000));
+    assert_eq!(clamp_year(-1_000_000_000), -100_000_000);
+    assert_eq!(clamp_year(5_000), 3_000);
+    assert_eq!(clamp_year(-42), -42);
+    let ere = |nom: &str| {
+        let e = DEFAULT_ERAS.iter().find(|e| e.name == nom).expect(nom);
+        (e.start, e.end)
+    };
+    assert_eq!(ere("Antiquité"), (-3_300, 476));
+    assert_eq!(ere("Égypte ancienne"), (-3_150, -30));
+    assert_eq!(ere("Grèce antique"), (-800, -146));
+    assert_eq!(ere("République romaine"), (-509, -27));
+    assert_eq!(ere("Empire romain"), (-27, 476));
+}
+
+#[test]
+fn test_une_annee_change_d_unite_a_dix_mille() {
+    use glucose_core::timeline::format_year;
+    assert_eq!(format_year(-9_999), "9999 av. J.-C.");
+    assert_eq!(format_year(-10_000), "10.0 ka");
+    assert_eq!(format_year(-99_999), "100.0 ka");
+    assert_eq!(format_year(-999_999), "1000 ka");
+    assert_eq!(format_year(-1_000_000), "1.0 Ma");
+}
+
+#[test]
+fn test_un_nombre_d_annees_hors_de_portee_n_est_pas_une_date() {
+    use glucose_core::timeline::parse_anchor;
+    assert!(parse_anchor("9223372036854775.808 ka", &[]).is_none());
+    assert!(parse_anchor("5 ka", &[]).is_some());
+}
+
+#[test]
+fn test_un_intervalle_dont_le_premier_nombre_est_negatif() {
+    use glucose_core::timeline::parse_anchor;
+    for texte in ["-500-100", "-500–100", "-500 - 100", "-500 – 100"] {
+        let a = parse_anchor(texte, &[]).unwrap_or_else(|| panic!("{texte}"));
+        assert_eq!((a.start, a.end), (-500, 100), "{texte}");
+    }
+    let a = parse_anchor("-500 – -100", &[]).expect("deux négatifs");
+    assert_eq!((a.start, a.end), (-500, -100));
+    let seul = parse_anchor("-500", &[]).expect("une année");
+    assert_eq!((seul.start, seul.end), (-500, -500));
+}
+
+#[test]
+fn test_le_pas_des_graduations_change_juste_apres_chaque_seuil() {
+    use glucose_core::timeline::tick_step;
+    for (seuil, avant, apres) in [
+        (50_000_000, 1_000_000, 10_000_000),
+        (5_000_000, 100_000, 1_000_000),
+        (500_000, 10_000, 100_000),
+        (50_000, 1_000, 10_000),
+        (5_000, 100, 1_000),
+        (500, 10, 100),
+        (50, 1, 10),
+    ] {
+        assert_eq!(tick_step(seuil), avant, "au seuil {seuil}");
+        assert_eq!(tick_step(seuil + 1), apres, "juste après {seuil}");
+    }
+}
