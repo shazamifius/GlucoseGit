@@ -1,8 +1,9 @@
 //! Tests portés fidèlement de src/canvas/membraneSpace.test.ts
 
+use glucose_core::geometry::Rect;
 use glucose_core::membrane_space::{
     can_switch_mode, contained_in, content_extent, content_scale, has_scaling, items_of_board,
-    origin_of, parent_map, project_board, reconcile_membership, resolve_items, scale_of,
+    origin_of, overlaps, parent_map, project_board, reconcile_membership, resolve_items, scale_of,
     ResolveOptions, SpaceItem, SpaceItemKind, MIN_CONTENT_SCALE,
 };
 use glucose_core::membrane_stretch::stretch_plan;
@@ -623,4 +624,238 @@ fn test_the_deduced_scale_is_capped_at_one_and_floored_at_eight_percent() {
         1.0,
         "le classique ne réduit jamais"
     );
+}
+
+/// **Deux rectangles se chevauchent, ou non** (cargo-mutants : `overlaps` n'était gardée par rien).
+#[test]
+fn test_overlaps_distingue_le_recouvrement_du_contact() {
+    let a = Rect::new(0.0, 0.0, 10.0, 10.0);
+    assert!(overlaps(a, Rect::new(5.0, 5.0, 10.0, 10.0)));
+    assert!(!overlaps(a, Rect::new(20.0, 0.0, 10.0, 10.0)));
+    assert!(!overlaps(a, Rect::new(10.0, 0.0, 10.0, 10.0)));
+}
+
+/// **L'étendue du contenu se compte depuis l'origine de la membrane**, jamais en dessous de zéro.
+#[test]
+fn test_content_extent_se_mesure_depuis_l_origine_de_la_membrane() {
+    let membrane = Rect::new(100.0, 200.0, 300.0, 300.0);
+    let a = box_item("a", 150.0, 260.0, 40.0, 30.0, Some("m"));
+    let b = box_item("b", 0.0, 0.0, 10.0, 10.0, Some("m"));
+    assert_eq!(content_extent(membrane, &[&a]), (90.0, 90.0));
+    assert_eq!(content_extent(membrane, &[&b]), (0.0, 0.0));
+    assert_eq!(content_extent(membrane, &[&a, &b]), (90.0, 90.0));
+}
+
+/// **Une étendue nulle sur un seul axe ne réduit pas le contenu** : l'échelle reste 1.
+#[test]
+fn test_content_scale_ignore_une_etendue_nulle_sur_un_axe() {
+    let boite = Rect::new(0.0, 0.0, 100.0, 50.0);
+    assert_eq!(
+        content_scale(MembraneMode::Minimized, boite, 0.0, 200.0),
+        1.0
+    );
+    assert_eq!(
+        content_scale(MembraneMode::Minimized, boite, 200.0, 0.0),
+        1.0
+    );
+}
+
+/// La membrane qu'un nœud libre rejoint, ou `None` s'il ne change rien.
+fn rejoint(items: &[SpaceItem], id: &str) -> Option<Option<String>> {
+    let res = resolve_items(items, ResolveOptions::default());
+    reconcile_membership(items, &res, &[id.to_string()])
+        .first()
+        .map(|c| c.membrane_id.clone())
+}
+
+fn carre(id: &str) -> SpaceItem {
+    memb(id, 0.0, 0.0, 100.0, 100.0, MembraneMode::Classic, None)
+}
+
+/// **C'est le centre qui décide**, jamais le coin : un nœud dont le coin est dans la membrane et le
+/// centre dehors — sur un seul axe — ne la rejoint pas.
+#[test]
+fn test_reconcile_le_centre_decide_sur_chaque_axe() {
+    let m = carre("M");
+    let trop_a_droite = box_item("I", 80.0, 10.0, 100.0, 20.0, None);
+    assert_eq!(rejoint(&[m.clone(), trop_a_droite], "I"), None);
+    let trop_bas = box_item("I", 10.0, 80.0, 20.0, 100.0, None);
+    assert_eq!(rejoint(&[m, trop_bas], "I"), None);
+}
+
+/// **Un centre pile sur un bord est dedans**, aux quatre bords.
+#[test]
+fn test_reconcile_un_centre_sur_le_bord_est_dedans() {
+    let m = carre("M");
+    for (x, y) in [(-10.0, 40.0), (90.0, 40.0), (40.0, -10.0), (40.0, 90.0)] {
+        let i = box_item("I", x, y, 20.0, 20.0, None);
+        assert_eq!(
+            rejoint(&[m.clone(), i], "I"),
+            Some(Some("M".to_string())),
+            "({x}, {y})"
+        );
+    }
+}
+
+/// **La plus petite surface l'emporte** — pas la plus petite somme de côtés ; et à surface égale,
+/// la première.
+#[test]
+fn test_reconcile_la_plus_petite_surface_et_la_premiere_a_egalite() {
+    let carree = carre("A");
+    let mince = memb("B", 0.0, 0.0, 300.0, 20.0, MembraneMode::Classic, None);
+    let i = box_item("I", 45.0, 5.0, 10.0, 10.0, None);
+    assert_eq!(
+        rejoint(&[carree.clone(), mince, i.clone()], "I"),
+        Some(Some("B".to_string()))
+    );
+    let (p, q) = (carre("P"), carre("Q"));
+    assert_eq!(
+        rejoint(&[p.clone(), q.clone(), i.clone()], "I"),
+        Some(Some("P".to_string()))
+    );
+    assert_eq!(rejoint(&[q, p, i], "I"), Some(Some("Q".to_string())));
+}
+
+/// **Le contenu d'une membrane réduite se place à l'échelle** : un enfant à (200, 100) de la
+/// membrane, au quart, est à (50, 25).
+#[test]
+fn test_resolve_place_l_enfant_a_l_echelle_de_la_membrane() {
+    let m = memb("M", 0.0, 0.0, 100.0, 50.0, MembraneMode::Minimized, None);
+    let c = box_item("C", 200.0, 100.0, 100.0, 100.0, Some("M"));
+    let r = resolve_items(&[m, c], ResolveOptions::default());
+    let c = &r["C"];
+    assert!(approx_eq(c.x, 50.0) && approx_eq(c.y, 25.0), "{c:?}");
+}
+
+/// Une membrane réduite (Minimized) de ce rectangle.
+fn reduite(id: &str, x: f64, y: f64, w: f64, h: f64) -> Annotation {
+    let mut m = Annotation::membrane(id, x, y, w, h);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    m
+}
+
+fn dans_la_membrane(mut a: Annotation, membrane: &str) -> Annotation {
+    a.set_membrane_id(Some(membrane.into()));
+    a
+}
+
+fn projetee(
+    board: &Board,
+) -> (
+    Board,
+    std::collections::HashMap<String, glucose_core::membrane_space::ResolvedItem>,
+) {
+    let res = resolve_items(&items_of_board(board), ResolveOptions::default());
+    (project_board(board, Some(&res)), res)
+}
+
+fn annotation<'a>(b: &'a Board, id: &str) -> &'a Annotation {
+    b.annotations.iter().find(|a| a.id() == id).expect(id)
+}
+
+/// **Chaque nature de nœud se projette à l'échelle de sa membrane réduite — et seulement elle** :
+/// le texte, le post-it et la membrane du dedans prennent leur place résolue ; ceux du dehors
+/// restent exactement ce qu'ils étaient (même une taille laissée vide).
+#[test]
+fn test_project_board_ne_touche_que_ce_qui_est_reduit() {
+    let mut board = Board::default();
+    board
+        .annotations
+        .push(reduite("M", 100.0, 100.0, 100.0, 50.0));
+    board.annotations.push(dans_la_membrane(
+        Annotation::text("T", 300.0, 200.0, "dedans"),
+        "M",
+    ));
+    board.annotations.push(dans_la_membrane(
+        Annotation::sticky("S", 300.0, 260.0, "dedans"),
+        "M",
+    ));
+    board.annotations.push(dans_la_membrane(
+        Annotation::membrane("N", 300.0, 320.0, 100.0, 50.0),
+        "M",
+    ));
+    board
+        .annotations
+        .push(Annotation::text("FT", 1000.0, 1000.0, "dehors"));
+    board
+        .annotations
+        .push(Annotation::sticky("FS", 1000.0, 1100.0, "dehors"));
+    board
+        .annotations
+        .push(Annotation::membrane("FM", 1000.0, 1200.0, 100.0, 50.0));
+    let (p, res) = projetee(&board);
+    for id in ["T", "S", "N"] {
+        let r = &res[id];
+        assert!(r.scale < 1.0, "{id} doit être réduit");
+        let a = annotation(&p, id);
+        assert!(approx_eq(a.x(), r.x) && approx_eq(a.y(), r.y), "{id}");
+        assert_ne!(a.x(), annotation(&board, id).x(), "{id} a bougé");
+    }
+    for id in ["FT", "FS", "FM"] {
+        assert_eq!(
+            annotation(&p, id),
+            annotation(&board, id),
+            "{id} reste tel quel"
+        );
+    }
+}
+
+/// **Une flèche dont les deux bouts sont dans la même membrane réduite suit sa membrane** : à
+/// l'origine de la membrane, pas à celle du tableau ; une flèche entre deux membranes ne bouge pas.
+#[test]
+fn test_project_une_fleche_suit_l_origine_de_sa_membrane() {
+    let mut board = Board::default();
+    board
+        .annotations
+        .push(reduite("M", 100.0, 100.0, 200.0, 200.0));
+    board
+        .annotations
+        .push(reduite("M2", 1000.0, 100.0, 200.0, 200.0));
+    for (id, cx, cy, m) in [
+        ("A", 200.0, 200.0, "M"),
+        ("B", 450.0, 450.0, "M"),
+        ("C", 1100.0, 200.0, "M2"),
+        ("D", 1350.0, 450.0, "M2"),
+    ] {
+        let mut i = BoardImage::new(id, cx, cy, 100.0, 100.0);
+        i.membrane_id = Some(m.into());
+        board.images.push(i);
+    }
+    let mut dedans = Annotation::arrow("F", 150.0, 150.0, 450.0, 450.0);
+    let mut entre = Annotation::arrow("G", 150.0, 150.0, 1100.0, 200.0);
+    for (a, de, vers) in [(&mut dedans, "A", "B"), (&mut entre, "A", "C")] {
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            waypoints,
+            ..
+        } = a
+        {
+            *source_id = Some(de.into());
+            *target_id = Some(vers.into());
+            *waypoints = vec![Point2D { x: 300.0, y: 200.0 }];
+        }
+    }
+    board.annotations.push(dedans);
+    board.annotations.push(entre);
+    let (p, _) = projetee(&board);
+    // k = 1/2 (étendue 400 dans 200) ; origine (100, 100) : 100 + (c − 100) / 2.
+    if let Annotation::Arrow {
+        x,
+        y,
+        x2,
+        y2,
+        waypoints,
+        ..
+    } = annotation(&p, "F")
+    {
+        assert!(approx_eq(*x, 125.0) && approx_eq(*y, 125.0), "{x} {y}");
+        assert!(approx_eq(*x2, 275.0) && approx_eq(*y2, 275.0), "{x2} {y2}");
+        assert!(approx_eq(waypoints[0].x, 200.0) && approx_eq(waypoints[0].y, 150.0));
+    } else {
+        panic!("F est une flèche");
+    }
+    assert_eq!(annotation(&p, "G"), annotation(&board, "G"));
 }
