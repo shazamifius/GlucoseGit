@@ -504,3 +504,124 @@ fn test_persist_1_a_resized_node_comes_back_from_disk_with_its_new_size() {
         (166.5, 133.25, 333.0, 166.5)
     );
 }
+
+/// **Tirer la poignée de droite ou du bas au-delà de l'ancre** bloque la dimension à son minimum,
+/// de ce côté-ci de l'ancre (cargo-mutants : le minimum ajouté à l'ancre n'était gardé par rien).
+#[test]
+fn test_resize_2_right_and_bottom_pulled_past_the_anchor_stop_at_the_minimum() {
+    let r = resize_rect(START, Handle::Right, (-1000.0, 0.0), free());
+    assert_eq!(edges(r), (100.0, 200.0, 110.0, 400.0));
+    let r = resize_rect(START, Handle::Bottom, (0.0, -1000.0), free());
+    assert_eq!(edges(r), (100.0, 200.0, 400.0, 210.0));
+}
+
+/// **Une largeur nulle ne se calcule pas au ratio** (division par zéro) : la poignée d'angle tire
+/// alors librement, même ratio gardé.
+#[test]
+fn test_resize_3_a_zero_size_has_no_ratio_to_keep() {
+    let garde = ResizeRule {
+        keep_aspect: true,
+        ..free()
+    };
+    for start in [
+        AlignRect {
+            left: 0.0,
+            top: 0.0,
+            width: 0.0,
+            height: 50.0,
+        },
+        AlignRect {
+            left: 0.0,
+            top: 0.0,
+            width: 50.0,
+            height: 0.0,
+        },
+    ] {
+        let r = resize_rect(start, Handle::BottomRight, (30.0, 40.0), garde);
+        let libre = resize_rect(start, Handle::BottomRight, (30.0, 40.0), free());
+        assert_eq!(edges(r), edges(libre));
+    }
+}
+
+/// **Chaque coin garde le ratio autour de son ancre** : tiré de 20 % le long de la diagonale d'un
+/// 300 × 200, il le devient de 20 %, l'ancre immobile (cargo-mutants : les signes des quatre coins
+/// et la projection du pointeur n'étaient pas tous gardés).
+#[test]
+fn test_resize_3_each_corner_grows_along_its_own_diagonal() {
+    let garde = ResizeRule {
+        keep_aspect: true,
+        ..free()
+    };
+    for (poignee, delta, attendu) in [
+        (
+            Handle::BottomRight,
+            (60.0, 40.0),
+            (100.0, 200.0, 460.0, 440.0),
+        ),
+        (Handle::TopLeft, (-60.0, -40.0), (40.0, 160.0, 400.0, 400.0)),
+        (
+            Handle::TopRight,
+            (60.0, -40.0),
+            (100.0, 160.0, 460.0, 400.0),
+        ),
+        (
+            Handle::BottomLeft,
+            (-60.0, 40.0),
+            (40.0, 200.0, 400.0, 440.0),
+        ),
+    ] {
+        let r = resize_rect(START, poignee, delta, garde);
+        let (l, t, rt, b) = edges(r);
+        assert!(
+            approx(l, attendu.0)
+                && approx(t, attendu.1)
+                && approx(rt, attendu.2)
+                && approx(b, attendu.3),
+            "{poignee:?} : {:?}",
+            edges(r)
+        );
+    }
+}
+
+/// **Un guide horizontal tient le ratio** : la hauteur aimantée, la largeur suit (hauteur ÷ ratio).
+#[test]
+fn test_snap_a_horizontal_guide_sets_the_height_and_the_width_follows() {
+    let start = AlignRect::new(0.0, 0.0, 200.0, 100.0);
+    let garde = ResizeRule {
+        keep_aspect: true,
+        ..free()
+    };
+    let pulled = resize_rect(start, Handle::BottomRight, (95.0, 47.5), garde);
+    let out = snap_resized_rect(
+        start,
+        Handle::BottomRight,
+        pulled,
+        &Lignes::des(&[target_at(1000.0, 150.0)]),
+        SnapOptions::default(),
+        garde,
+    );
+    assert!(approx(out.rect.width, 300.0), "{:?}", out.rect);
+    assert!(approx(out.rect.height, 150.0), "{:?}", out.rect);
+    assert_eq!(out.guides.y, Some(vec![150.0]));
+    assert_eq!(out.guides.x, None);
+}
+
+/// **Une hauteur de départ nulle n'a pas de ratio à tenir** : l'aimantation libre s'applique.
+#[test]
+fn test_snap_a_flat_start_snaps_freely() {
+    let start = AlignRect::new(0.0, 0.0, 200.0, 0.0);
+    let garde = ResizeRule {
+        keep_aspect: true,
+        ..free()
+    };
+    let out = snap_resized_rect(
+        start,
+        Handle::BottomRight,
+        AlignRect::new(0.0, 0.0, 295.0, 50.0),
+        &Lignes::des(&[target_at(300.0, 1000.0)]),
+        SnapOptions::default(),
+        garde,
+    );
+    assert!(approx(out.rect.width, 300.0), "{:?}", out.rect);
+    assert_eq!(out.guides.x, Some(vec![300.0]));
+}
