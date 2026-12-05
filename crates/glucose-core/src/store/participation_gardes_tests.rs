@@ -1,0 +1,262 @@
+//! Les gardes du partage que le singe disait aveugles (cargo-mutants) : ce que chaque sorte
+//! d'édition fait chez celui qui la reçoit, et ce que le partage compte.
+
+use super::tests::depart;
+use super::*;
+use crate::store::journal::partage::{
+    emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
+};
+use crate::store::journal::{Edit, Slot, Transaction, Whole};
+use crate::types::{
+    Annotation, BoardImage, BoardZone, CanvasFolder, Domain, Grille, Preset, Project, Storyboard,
+    StoryboardPanel,
+};
+
+fn photo(id: &str) -> BoardImage {
+    BoardImage::new(id, 0.0, 0.0, 10.0, 10.0)
+}
+
+fn mk_arrow(id: &str, source_id: Option<&str>, target_id: Option<&str>) -> Annotation {
+    Annotation::Arrow {
+        id: id.to_string(),
+        x: 0.0,
+        y: 0.0,
+        x2: 100.0,
+        y2: 0.0,
+        text: None,
+        font_size: None,
+        color: None,
+        arrow_type: None,
+        arrow_bidirectional: false,
+        predicate: None,
+        stroke_width: None,
+        waypoints: Vec::new(),
+        source_id: source_id.map(|s| s.to_string()),
+        target_id: target_id.map(|t| t.to_string()),
+        source_block_id: None,
+        target_block_id: None,
+        source_text_sel: None,
+        target_text_sel: None,
+        long_text: None,
+        target_board_id: None,
+        membrane_id: None,
+        domains: Vec::new(),
+        mirror_of: None,
+        temporal_anchor: None,
+    }
+}
+
+fn appliquer(edits: Vec<Edit>, projet: &mut Project) -> Vec<Rencontre> {
+    let editions = edits.into_iter().map(EditionPartagee::Telle).collect();
+    GestePartage { editions }.appliquer(projet).rencontres
+}
+
+/// **Chaque sorte d'édition arrive chez l'autre** : domaine, préréglage, nom du document, case et
+/// storyboard, zones d'un tableau. L'onglet regardé, lui, reste à soi et ne dit rien.
+#[test]
+fn client_1_chaque_sorte_d_edition_s_applique_chez_l_autre() {
+    let mut p = Project::new("avant");
+    let tableau = p.boards[0].id.clone();
+    let domaine = Domain {
+        id: "d1".into(),
+        name: "Eau".into(),
+        color: "#60a5fa".into(),
+        icon: String::new(),
+        defini_a: 0,
+    };
+    let preset = Preset {
+        id: "pr".into(),
+        name: "P".into(),
+        description: String::new(),
+        slots: Vec::new(),
+        is_builtin: false,
+        created_at: 0,
+    };
+    let case = StoryboardPanel::new("c1", "s1", 0, (0.0, 0.0), (10.0, 10.0));
+    let planches = Storyboard::neuf("s1", Grille::default());
+    let zones = vec![BoardZone::new("z", 0.0, 0.0, 1.0, 1.0)];
+    let rencontres = appliquer(
+        vec![
+            Edit::Domain {
+                slot: Slot::inserted(0, domaine),
+            },
+            Edit::Preset {
+                slot: Slot::inserted(p.presets.len(), preset),
+            },
+            Edit::ProjectName {
+                whole: Whole::new("avant".to_string(), "après".to_string()),
+            },
+            Edit::Panel {
+                board: tableau.clone(),
+                slot: Slot::inserted(0, case),
+            },
+            Edit::Storyboard {
+                board: tableau.clone(),
+                slot: Slot::inserted(0, planches),
+            },
+            Edit::Zones {
+                board: tableau.clone(),
+                whole: Whole::new(Vec::new(), zones.clone()),
+            },
+            Edit::ActiveBoard {
+                whole: Whole::new(tableau.clone(), "ailleurs".to_string()),
+            },
+        ],
+        &mut p,
+    );
+    assert_eq!(rencontres, Vec::new());
+    assert_eq!(p.domains.len(), 1);
+    assert!(p.presets.iter().any(|x| x.id == "pr"));
+    assert_eq!(p.name, "après");
+    assert_eq!(p.boards[0].panels.len(), 1);
+    assert_eq!(p.boards[0].storyboards.len(), 1);
+    assert_eq!(p.boards[0].zones, zones);
+    assert_eq!(p.active_board_id, tableau);
+}
+
+/// **Posé deux fois sous le même nom** : identique, rien à dire ; différent, le conflit se dit.
+#[test]
+fn client_1_le_meme_nom_pose_deux_fois_ne_dit_un_conflit_que_s_il_differe() {
+    let mut p = Project::new("x");
+    let board = p.boards[0].id.clone();
+    let pose = |i: BoardImage| {
+        vec![Edit::Image {
+            board: board.clone(),
+            slot: Slot::inserted(0, i),
+        }]
+    };
+    assert!(appliquer(pose(photo("a")), &mut p).is_empty());
+    assert!(appliquer(pose(photo("a")), &mut p).is_empty());
+    let mut autre = photo("a");
+    autre.x = 50.0;
+    assert_eq!(
+        appliquer(pose(autre), &mut p),
+        [Rencontre::Conflit("a".into())]
+    );
+}
+
+/// **Un tableau qu'un geste pose apporte ses photos**, dont les octets doivent partir avec lui.
+#[test]
+fn b1_un_tableau_pose_nomme_ses_photos() {
+    let mut t = Project::new("x").boards[0].clone();
+    t.id = "neuf".into();
+    t.images = vec![photo("a"), photo("b")];
+    let geste = GestePartage {
+        editions: vec![EditionPartagee::Telle(Edit::Board {
+            slot: Slot::inserted(1, t),
+        })],
+    };
+    let noms: Vec<&str> = geste
+        .images_posees()
+        .iter()
+        .map(|i| i.id.as_str())
+        .collect();
+    assert_eq!(noms, ["a", "b"]);
+}
+
+/// **Retirer un dossier ou un tableau emporte la flèche qui le visait** ; un changement qui ne
+/// retire rien et ne pose pas de flèche ne balaie rien, une flèche posée si.
+#[test]
+fn bulle_32_les_fleches_orphelines_partent_quand_il_le_faut() {
+    let orpheline = || {
+        let mut p = Project::new("x");
+        p.boards[0].annotations = vec![mk_arrow("f", None, Some("parti"))];
+        p
+    };
+    let board = orpheline().boards[0].id.clone();
+    let balaie = |edit: Edit| {
+        let mut p = orpheline();
+        let mut t = Transaction { edits: vec![edit] };
+        emporter_les_fleches_orphelines(&mut p, &mut t);
+        p.boards[0].annotations.is_empty()
+    };
+    let mut retire = Project::new("x").boards[0].clone();
+    retire.id = "autre".into();
+    assert!(balaie(Edit::Folder {
+        board: board.clone(),
+        slot: Slot::removed(0, CanvasFolder::new("d", "d", "")),
+    }));
+    assert!(balaie(Edit::Board {
+        slot: Slot::removed(1, retire),
+    }));
+    assert!(balaie(Edit::Annotation {
+        board: board.clone(),
+        slot: Slot::inserted(0, mk_arrow("g", None, Some("parti"))),
+    }));
+    let note = mk_arrow("g", None, Some("parti"));
+    assert!(!balaie(Edit::Annotation {
+        board: board.clone(),
+        slot: Slot::changed(0, note.clone(), note),
+    }));
+    let texte = Annotation::Sticky {
+        id: "s".into(),
+        x: 0.0,
+        y: 0.0,
+        width: None,
+        height: None,
+        text: String::new(),
+        font_size: None,
+        color: None,
+        bg_color: None,
+        cursor_pos: None,
+        operator: None,
+        source_file: None,
+        membrane_id: None,
+        domains: Vec::new(),
+        mirror_of: None,
+        temporal_anchor: None,
+    };
+    assert!(!balaie(Edit::Annotation {
+        board,
+        slot: Slot::inserted(0, texte),
+    }));
+}
+
+/// **Ce qui attend son numéro se compte**, jusqu'à ce que la salle le rende.
+#[test]
+fn client_1_mes_gestes_en_attente_se_comptent() {
+    let (mut salle, mut alice, _) = depart();
+    let attente = |s: &Store| s.partage.as_ref().map(Participation::en_attente);
+    assert_eq!(attente(&alice), Some(0));
+    alice.add_image("main", photo("n"));
+    salle.poster(&mut alice);
+    assert_eq!(attente(&alice), Some(1));
+    salle.livrer(&mut alice);
+    assert_eq!(attente(&alice), Some(0));
+}
+
+/// **Une participation mise de côté se reprend** (le retour de la Time Machine) : ce qu'on fait
+/// ensuite repart vers la salle.
+#[test]
+fn revenir_une_participation_mise_de_cote_se_reprend() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let mise_de_cote = alice.partage.take().unwrap();
+    alice.participant = None;
+    let projet = alice.project.clone();
+    alice.load_project(projet);
+    alice.reprendre_le_partage(mise_de_cote);
+    assert_eq!(alice.participant.as_deref(), Some("a7"));
+    alice.add_image("main", photo("n"));
+    salle.poster(&mut alice);
+    salle.livrer(&mut bob);
+    assert!(bob.project.boards[0].images.iter().any(|i| i.id == "n"));
+}
+
+/// **Le filet du lecteur** : un geste qui aurait échappé au refus du journal se défait, ne part
+/// pas, et chacun se compte.
+#[test]
+fn lecteur_1_ce_qui_echappe_au_refus_se_defait_et_se_compte() {
+    let (_, mut alice, _) = depart();
+    let avant = alice.project.boards[0].images.len();
+    for k in 1..=2 {
+        alice.add_image("main", photo(&format!("n{k}")));
+        alice.partage.as_mut().unwrap().ecrivain = false;
+        let version = alice.version;
+        alice.partager_les_gestes();
+        assert!(alice.version > version, "l'écran doit le voir");
+        assert!(alice.prendre_les_sortants().is_empty());
+        assert_eq!(alice.project.boards[0].images.len(), avant);
+        assert_eq!(alice.partage.as_ref().unwrap().defaits_au_lecteur, k);
+        alice.partage.as_mut().unwrap().ecrivain = true;
+    }
+}

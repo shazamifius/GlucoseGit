@@ -381,3 +381,7 @@ mod tests;
 #[cfg(test)]
 #[path = "participation_singe_tests.rs"]
 mod singe_tests;
+
+#[cfg(test)]
+#[path = "participation_gardes_tests.rs"]
+mod gardes;
