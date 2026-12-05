@@ -62,7 +62,6 @@ pub fn eclats(texte: &str, requete: &str) -> Vec<(usize, usize)> {
     let mut tranches: Vec<(usize, usize)> = mots_de(requete)
         .iter()
         .flat_map(|m| plie.match_indices(m.as_str()).map(|(i, m)| (i, m.len())))
-        .filter(|&(_, n)| n > 0)
         .map(|(i, n)| (origine[i].0, origine[i + n - 1].1))
         .collect();
     tranches.sort_unstable();

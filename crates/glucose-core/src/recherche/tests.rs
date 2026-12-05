@@ -233,3 +233,34 @@ fn pli_1_chaque_famille_du_latin_se_plie() {
         }
     }
 }
+
+/// **Un dossier se retrouve parmi d'autres** : sa phrase est son nom à lui, pas celui d'un voisin
+/// (cargo-mutants : la comparaison d'identifiants dans `passage_du` n'était gardée par rien).
+#[test]
+fn le_passage_d_un_dossier_est_son_nom() {
+    let mut s = document();
+    let un = s.project.active_board_id.clone();
+    for (id, nom) in [("a", "Alpha"), ("b", "Bravo")] {
+        let d = crate::types::CanvasFolder::new(id, nom, un.clone());
+        s.project.boards[0].folders.push(d);
+    }
+    let bravo = chercher(&s.project, "bravo");
+    assert_eq!(ids(&bravo), ["b"]);
+    assert_eq!(passage_du(&s.project, &bravo[0], "bravo"), "Bravo");
+}
+
+/// **Le genre se dit en toutes lettres** : ce mot part dans la palette et dans l'interface MCP.
+#[test]
+fn le_genre_se_dit() {
+    assert_eq!(Genre::Tableau.nom(), "tableau");
+    assert_eq!(Genre::Dossier.nom(), "dossier");
+    assert_eq!(Genre::Noeud(Sorte::Photo).nom(), Sorte::Photo.nom());
+    assert!(!Sorte::Photo.nom().is_empty());
+}
+
+/// **Un blanc de plusieurs octets coupe aussi** : la phrase suivante commence après lui, sans
+/// tomber au milieu d'une lettre (`i + len` n'est pas `i * len`).
+#[test]
+fn les_phrases_se_coupent_aussi_sur_un_blanc_large() {
+    assert_eq!(phrases("A.\u{3000}B"), ["A.", "B"]);
+}
