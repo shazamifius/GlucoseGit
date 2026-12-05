@@ -271,6 +271,10 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+      # La preuve de provenance (Sigstore) : le jeton d'identité de l'exécution, et le dépôt des
+      # attestations. Rien d'autre.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -289,6 +293,32 @@ jobs:
           "$D/publication.exe" manifeste "$D/latest.json" "$VERSION"
           cat "$D/latest.json"
           rm "$D/publication.exe"
+
+      # La liste des composants, puis la preuve que ces fichiers sortent de ce workflow à ce
+      # commit : `gh attestation verify <fichier> --repo shazamifius/GlucoseGit`. Les attestations
+      # sont publiques et définitives, brouillon ou non.
+      - name: La liste des composants (SBOM)
+        shell: bash
+        run: |
+          python outils/publication/sbom.py Cargo.lock "$VERSION" "$GITHUB_SHA" \
+            "$(date -u -d "@$(git log -1 --format=%ct)" +%Y-%m-%dT%H:%M:%SZ)" \
+            "$RUNNER_TEMP/publie/Glucose_${VERSION}_sbom.spdx.json"
+
+      - name: La provenance de chaque fichier
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ runner.temp }}/publie/Glucose*
+
+      - name: La liste des composants, attestée
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            ${{ runner.temp }}/publie/Glucose*.exe
+            ${{ runner.temp }}/publie/Glucose*.AppImage
+            ${{ runner.temp }}/publie/Glucose*.deb
+            ${{ runner.temp }}/publie/Glucose*.rpm
+            ${{ runner.temp }}/publie/Glucose*.apk
+          sbom-path: ${{ runner.temp }}/publie/Glucose_${{ inputs.version }}_sbom.spdx.json
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
