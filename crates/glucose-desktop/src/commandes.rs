@@ -192,6 +192,8 @@ pub enum Commande {
     CopieMd,
     /// **« Mises à jour… »** : couper ou rétablir la recherche d'une version neuve.
     MisesAJour,
+    /// **« Réglages… »** : la fenêtre qui regroupe les réglages, avec leur état.
+    Reglages,
     /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
     Repondre,
     /// **Ce que les autres ont changé depuis son dernier geste**, choisi et cadré (fiche 203).

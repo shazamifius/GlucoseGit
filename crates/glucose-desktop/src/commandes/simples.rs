@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 93] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 94] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -310,6 +310,7 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 93] = [
     ),
     (Commande::CopieMd, "copie.md", "Copie de secours en .md…"),
     (Commande::MisesAJour, "mises.a.jour", "Mises à jour…"),
+    (Commande::Reglages, "reglages", "Réglages…"),
     (
         Commande::Collaborer,
         "collaborer",

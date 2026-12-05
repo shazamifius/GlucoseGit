@@ -140,6 +140,8 @@ pub enum UiAction {
     ToggleMagnet,
     TransDomain,
     ToggleCollab,
+    /// Le mot « GLUCOSE », en haut à gauche : la fenêtre des réglages.
+    Reglages,
     ExportMenu,
     TogglePlugins,
     TogglePreset,
@@ -489,6 +491,11 @@ pub fn handle_ui_click(
     if y < topbar_h {
         let img_count = store.nombre_d_images();
         let layout = layout_topbar(screen_w, ui, typo, img_count);
+        // Le mot « GLUCOSE » : de la marge au premier bouton, il ouvre les réglages.
+        let premier = layout.buttons.first().map_or(0.0, |b| b.x);
+        if x < premier {
+            return Some(UiAction::Reglages);
+        }
         for btn in layout.buttons {
             if x >= btn.x && x < btn.x + btn.w && y >= btn.y && y < btn.y + btn.h {
                 return boutons::effet_du_bouton(ui, btn.action);

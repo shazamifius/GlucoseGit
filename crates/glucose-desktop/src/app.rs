@@ -24,6 +24,7 @@ mod porte_publique;
 mod presentation;
 mod presets;
 mod rangement;
+mod reglages;
 pub mod reveil;
 pub mod scenario;
 mod terrain;

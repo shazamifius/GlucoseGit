@@ -103,6 +103,8 @@ pub enum Suite {
     CopieMd,
     /// La fenêtre « Mises à jour… ».
     MisesAJour,
+    /// La fenêtre « Réglages… ».
+    Reglages,
     /// **Rejoindre un canevas** par le code écrit dans le champ (REJOINDRE-1).
     Rejoindre,
     /// **Son nom et sa couleur** dans un canevas partagé (Q19, IDENTITE-2) : le champ et les

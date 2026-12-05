@@ -1,0 +1,5 @@
+[
+ {"nom":"le mot GLUCOSE n'ouvre plus les reglages","fichier":"crates/glucose-desktop/src/ui.rs","avant":"        if x < premier {\n            return Some(UiAction::Reglages);","apres":"        if false && x < premier {\n            return Some(UiAction::Reglages);","cmd":["cargo","test","-p","glucose-desktop","--lib","reglages"]},
+ {"nom":"la fenetre des reglages ne dit plus l'etat des mises a jour","fichier":"crates/glucose-desktop/src/app/reglages.rs","avant":"        let maj = if cycle::retenue_coupee(&self.lancement.reglages) {","apres":"        let maj = if !cycle::retenue_coupee(&self.lancement.reglages) {","cmd":["cargo","test","-p","glucose-desktop","--lib","reglages"]},
+ {"nom":"le bouton Copie ouvre la fenetre des mises a jour","fichier":"crates/glucose-desktop/src/app/reglages.rs","avant":"            COPIE => self.montrer_la_copie_md(None),","apres":"            COPIE => self.montrer_les_mises_a_jour(None),","cmd":["cargo","test","-p","glucose-desktop","--lib","reglages"]}
+]
