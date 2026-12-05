@@ -201,4 +201,83 @@ mod tests {
         assert!(!is_over_panel(Some(750.0), 0.2, 1000.0));
         assert!(!is_over_panel(None, 0.2, 1000.0));
     }
+
+    fn etat(
+        ratio: f64,
+        phase: CurtainPhase,
+        pending: Option<CurtainPhase>,
+        depuis: i64,
+    ) -> CurtainState {
+        CurtainState {
+            ratio,
+            phase,
+            pending,
+            pending_since: depuis,
+        }
+    }
+
+    #[test]
+    fn test_decide_lache_son_attente_quand_le_curseur_revient() {
+        let loin = Some(100.0);
+        let s = etat(
+            0.1,
+            CurtainPhase::Collapsed,
+            Some(CurtainPhase::Expanded),
+            5,
+        );
+        let d = decide(&s, loin, 1000.0, 50);
+        assert_eq!((d.pending, d.pending_since), (None, 0));
+        let calme = etat(0.1, CurtainPhase::Collapsed, None, 0);
+        assert_eq!(decide(&calme, loin, 1000.0, 50), calme);
+    }
+
+    #[test]
+    fn test_decide_attend_son_delai_exact_avant_de_basculer() {
+        let dessus = Some(990.0);
+        let attend = etat(
+            0.1,
+            CurtainPhase::Collapsed,
+            Some(CurtainPhase::Expanded),
+            95,
+        );
+        let dwell = curtain_consts::EXPAND_DWELL_MS;
+        assert_eq!(
+            decide(&attend, dessus, 1000.0, 100).phase,
+            CurtainPhase::Collapsed
+        );
+        assert_eq!(
+            decide(&attend, dessus, 1000.0, 95 + dwell - 1).phase,
+            CurtainPhase::Collapsed
+        );
+        let bascule = decide(&attend, dessus, 1000.0, 95 + dwell);
+        assert_eq!(
+            (bascule.phase, bascule.pending),
+            (CurtainPhase::Expanded, None)
+        );
+    }
+
+    #[test]
+    fn test_advance_suit_la_constante_de_temps_et_ne_recule_pas() {
+        let cfg = CurtainConfig::default();
+        let tau = curtain_consts::ANIM_MS as f64 / 3.0;
+        let s = etat(0.1, CurtainPhase::Expanded, None, 0);
+        let attendu = 0.1 + (cfg.expanded - 0.1) * (1.0 - (-1.0_f64).exp());
+        assert!((advance(&s, &cfg, tau).ratio - attendu).abs() < 1e-12);
+        assert_eq!(
+            advance(&s, &cfg, -50.0).ratio,
+            0.1,
+            "une horloge qui recule ne bouge rien"
+        );
+        assert!(advance(&etat(0.0, CurtainPhase::Expanded, None, 0), &cfg, 100.0).ratio > 0.0);
+    }
+
+    #[test]
+    fn test_advance_se_pose_sur_la_cible_seulement_tout_pres() {
+        let cfg = CurtainConfig::default();
+        let proche = etat(cfg.expanded - 0.0001, CurtainPhase::Expanded, None, 0);
+        assert_eq!(advance(&proche, &cfg, 1.0).ratio, cfg.expanded);
+        let loin = etat(0.1, CurtainPhase::Expanded, None, 0);
+        let r = advance(&loin, &cfg, 1.0).ratio;
+        assert!(r > 0.1 && r < cfg.expanded - 0.01, "{r}");
+    }
 }

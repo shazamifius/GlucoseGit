@@ -333,3 +333,13 @@ fn test_the_curtain_default_ratios_are_those_of_the_reference() {
     assert_eq!(curtain_consts::DEFAULT_COLLAPSED, 0.1);
     assert_eq!(curtain_consts::DEFAULT_EXPANDED, 0.9);
 }
+
+#[test]
+fn test_curtain_model_notes_are_stacked_one_block_step_apart() {
+    let notes: Vec<_> = (0..3)
+        .map(|i| create_note(format!("n{i}"), &format!("texte {i}"), 0))
+        .collect();
+    let blocs = notes_to_annotations(&notes);
+    let ys: Vec<f64> = blocs.iter().map(|a| a.y()).collect();
+    assert_eq!(ys, vec![40.0, 128.0, 216.0]);
+}

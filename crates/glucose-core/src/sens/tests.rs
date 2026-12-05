@@ -228,3 +228,24 @@ fn pourquoi_1_le_mot_partage_pese_le_plus() {
     );
     assert_eq!(eau[0].mot, "eau", "sa première écriture");
 }
+
+/// Le sens d'un texte est la somme **signée** de ses morceaux, ramenée à la longueur 1.
+#[test]
+fn le_sens_d_un_texte_est_la_somme_signee_de_ses_morceaux() {
+    let m = modele();
+    let d = m.dimensions();
+    let rangs = m.decouper("le chat dort");
+    assert!(!rangs.is_empty());
+    let mut somme = vec![0.0f32; d];
+    for &r in &rangs {
+        let r = r as usize;
+        for (s, &o) in somme.iter_mut().zip(&m.table[r * d..(r + 1) * d]) {
+            *s += m.echelles[r] * f32::from(o as i8);
+        }
+    }
+    let norme = somme.iter().map(|x| x * x).sum::<f32>().sqrt();
+    let vu = m.plonger("le chat dort").expect("un sens");
+    for (a, b) in vu.iter().zip(&somme) {
+        assert!((a - b / norme).abs() < 1e-6, "{a} contre {}", b / norme);
+    }
+}
