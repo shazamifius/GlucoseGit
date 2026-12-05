@@ -138,3 +138,38 @@ fn l_etiquette_ne_survit_pas_a_un_geste_vide() {
         "le geste suivant, sans étiquette, ne prend pas celle du vide"
     );
 }
+
+/// Les rangs d'un remplacement : vides ils insèrent, renversés ou hors du geste ils refusent.
+#[test]
+fn remplacer_dans_le_geste_borne_ses_rangs() {
+    let nom = |i: &str| Edit::ProjectName {
+        whole: Whole::new(i.into(), format!("{i}!")),
+    };
+    let mut j = Journal::new(100);
+    assert!(!j.remplacer_dans_le_geste(0..0, None), "hors geste");
+    j.begin();
+    j.record(nom("a"));
+    j.record(nom("b"));
+    j.record(nom("c"));
+    let n = |j: &Journal| j.open.as_ref().map_or(0, |t| t.edits.len());
+    assert_eq!(n(&j), 3);
+    assert!(
+        j.remplacer_dans_le_geste(1..1, Some(nom("x"))),
+        "rang vide : insère"
+    );
+    assert_eq!(n(&j), 4);
+    #[allow(clippy::reversed_empty_ranges)]
+    let renverse = 2..1;
+    assert!(
+        !j.remplacer_dans_le_geste(renverse, None),
+        "rangs renversés"
+    );
+    assert!(!j.remplacer_dans_le_geste(0..5, None), "fin hors du geste");
+    assert!(
+        !j.remplacer_dans_le_geste(5..6, None),
+        "début et fin hors du geste"
+    );
+    assert_eq!(n(&j), 4, "rien n'a été touché");
+    assert!(j.remplacer_dans_le_geste(1..4, None), "la fin pile");
+    assert_eq!(n(&j), 1);
+}

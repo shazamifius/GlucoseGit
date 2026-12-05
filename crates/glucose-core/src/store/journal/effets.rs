@@ -142,3 +142,32 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod tests_photo_dossier {
+    use super::*;
+    use crate::types::{BoardImage, CanvasFolder};
+
+    fn noeud(edit: Edit) -> Touche {
+        match effet(&edit) {
+            Effet::Noeud(t) => t,
+            autre => panic!("un nœud attendu, pas {autre:?}"),
+        }
+    }
+
+    #[test]
+    fn une_photo_et_un_dossier_sont_des_noeuds_touches() {
+        let photo = noeud(Edit::Image {
+            board: "b".into(),
+            slot: Slot::inserted(0, BoardImage::new("i", 0.0, 0.0, 1.0, 1.0)),
+        });
+        assert_eq!((photo.sorte, photo.id.as_str()), ("photo", "i"));
+        assert!(!photo.avant && photo.apres);
+        let dossier = noeud(Edit::Folder {
+            board: "b".into(),
+            slot: Slot::removed(0, CanvasFolder::new("f", "F", "c")),
+        });
+        assert_eq!((dossier.sorte, dossier.id.as_str()), ("dossier", "f"));
+        assert!(dossier.avant && !dossier.apres);
+    }
+}

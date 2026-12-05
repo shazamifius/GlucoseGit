@@ -130,3 +130,22 @@ impl<T> Slot<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::Annotation;
+
+    #[test]
+    fn une_annotation_se_reconnait_a_son_identifiant() {
+        let a = Annotation::text("a", 0.0, 0.0, "t");
+        assert_eq!(a.cle(), "a");
+        let mut liste = vec![a.clone()];
+        assert!(Slot::removed(0, a).apply(&mut liste));
+        assert!(liste.is_empty());
+        let mut autre = vec![Annotation::text("b", 0.0, 0.0, "t")];
+        let refus = Slot::removed(0, Annotation::text("a", 0.0, 0.0, "t")).apply(&mut autre);
+        assert!(!refus, "une autre annotation à ce rang : JRN-6");
+        assert_eq!(autre.len(), 1);
+    }
+}
