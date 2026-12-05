@@ -582,3 +582,226 @@ fn test_deux_noeuds_choisis_n_ont_que_les_poignees_du_groupe() {
         "une image et une verrouillée : pas de groupe"
     );
 }
+
+/// **Chaque propriétaire de prise se nomme** : ce nom part dans les traces et la télémétrie.
+#[test]
+fn test_pick_owner_se_nomme() {
+    use glucose_core::hit_priority::PickOwner;
+    let noms = [
+        (PickOwner::Image, "image"),
+        (PickOwner::Annotation, "annotation"),
+        (PickOwner::Membrane, "membrane"),
+        (PickOwner::Folder, "folder"),
+        (PickOwner::Arrow, "arrow"),
+        (PickOwner::Groupe, "groupe"),
+    ];
+    for (o, n) in noms {
+        assert_eq!(o.as_str(), n);
+    }
+}
+
+/// **L'en-tête d'un dossier se prend sur toute sa largeur et sa hauteur de 38, pas un point de
+/// plus** (cargo-mutants). À grande échelle la bande de bord s'amincit : seul l'en-tête reste à
+/// distinguer, et le corps du dossier se prend au-dessous.
+#[test]
+fn test_pick_l_en_tete_d_un_dossier_a_ses_bornes() {
+    let empty: [String; 0] = [];
+    let dossier = [folder("F", 100.0, 100.0, 300.0, 200.0)];
+    let en = |wx: f64, wy: f64| {
+        let input = PickInput {
+            wx,
+            wy,
+            scale: 100.0,
+            images: &[],
+            annotations: &[],
+            folders: &dossier,
+            selected_image_ids: &glucose_core::store::choix::Choix::from(empty.to_vec()),
+            selected_annotation_ids: &glucose_core::store::choix::Choix::from(empty.to_vec()),
+            selected_folder_ids: &glucose_core::store::choix::Choix::default(),
+            noeuds: None,
+        };
+        order(&input)
+    };
+    assert_eq!(en(250.0, 120.0), ["folder-edge:F"], "dans l'en-tête");
+    assert_eq!(en(250.0, 137.5), ["folder-edge:F"], "au bas de l'en-tête");
+    assert_eq!(
+        en(250.0, 139.0),
+        ["folder-body:F"],
+        "sous l'en-tête : le corps"
+    );
+    assert_eq!(en(250.0, 250.0), ["folder-body:F"], "le corps");
+    assert!(en(95.0, 120.0).is_empty(), "à gauche du dossier");
+    assert!(en(405.0, 120.0).is_empty(), "à droite du dossier");
+    assert!(en(250.0, 95.0).is_empty(), "au-dessus du dossier");
+}
+
+fn ancree(id: &str, de: &str, vers: &str) -> Annotation {
+    let mut a = Annotation::arrow(id, 0.0, 0.0, 0.0, 0.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut a
+    {
+        *source_id = Some(de.into());
+        *target_id = Some(vers.into());
+    }
+    a
+}
+
+/// Ce que l'arbitre voit au point (wx, wy) d'un tableau, sans index.
+fn voir(board: &glucose_core::types::Board, wx: f64, wy: f64) -> Vec<String> {
+    let vide: [String; 0] = [];
+    let input = PickInput {
+        wx,
+        wy,
+        scale: 1.0,
+        images: &board.images,
+        annotations: &board.annotations,
+        folders: &board.folders,
+        selected_image_ids: &glucose_core::store::choix::Choix::from(vide.to_vec()),
+        selected_annotation_ids: &glucose_core::store::choix::Choix::from(vide.to_vec()),
+        selected_folder_ids: &glucose_core::store::choix::Choix::default(),
+        noeuds: None,
+    };
+    order(&input)
+}
+
+/// **Une flèche ancrée se vise là où elle se dessine**, sur le bord du bon nœud — une photo, une
+/// note ou un dossier — même quand d'autres nœuds de même nature la précèdent dans le tableau.
+#[test]
+fn test_pick_une_fleche_ancree_trouve_ses_deux_noeuds_parmi_d_autres() {
+    use glucose_core::types::Board;
+    let mut b = Board::default();
+    b.images
+        .push(img("I0", 5000.0, 5000.0, 100.0, 100.0, false));
+    b.images.push(img("I1", 100.0, 100.0, 100.0, 100.0, false));
+    b.annotations
+        .push(sticky("T0", 6000.0, 6000.0, 100.0, 50.0));
+    b.annotations.push(sticky("T1", 500.0, 75.0, 100.0, 50.0));
+    b.annotations.push(ancree("A", "I1", "T1"));
+    assert!(voir(&b, 300.0, 100.0).contains(&"arrow:A".to_string()));
+
+    let mut c = Board::default();
+    c.images
+        .push(img("I0", 5000.0, 5000.0, 100.0, 100.0, false));
+    c.images.push(img("I1", 100.0, 100.0, 100.0, 100.0, false));
+    c.folders.push(folder("D0", 7000.0, 7000.0, 200.0, 100.0));
+    c.folders.push(folder("D1", 500.0, 50.0, 200.0, 100.0));
+    c.annotations.push(ancree("B", "I1", "D1"));
+    assert!(voir(&c, 300.0, 100.0).contains(&"arrow:B".to_string()));
+}
+
+/// **Deux dossiers sous le curseur : le plus petit d'abord** — par la surface, non par la somme des
+/// côtés (1 000 × 30 contre 200 × 200).
+#[test]
+fn test_pick_deux_dossiers_le_plus_petit_par_la_surface() {
+    use glucose_core::types::Board;
+    let mut b = Board::default();
+    b.folders.push(folder("LARGE", 0.0, 0.0, 1000.0, 30.0));
+    b.folders.push(folder("CARRE", 0.0, 0.0, 200.0, 200.0));
+    assert_eq!(
+        voir(&b, 100.0, 20.0),
+        ["folder-edge:LARGE", "folder-edge:CARRE"]
+    );
+}
+
+/// Ce que l'arbitre accéléré par l'index voit au point (wx, wy) : `index` a lu `lu`, et `input`
+/// est ce qu'on donne à l'arbitre — qui peut n'être pas le même tableau.
+fn voir_indexe(
+    lu: &glucose_core::types::Board,
+    vu: &glucose_core::types::Board,
+    wx: f64,
+    wy: f64,
+) -> Vec<String> {
+    use glucose_core::hit_priority::collect_candidates_indexed;
+    let mut index = glucose_core::quadtree::SpatialHash::new(100.0);
+    index.index_board(lu);
+    let vide: [String; 0] = [];
+    let input = PickInput {
+        wx,
+        wy,
+        scale: 1.0,
+        images: &vu.images,
+        annotations: &vu.annotations,
+        folders: &vu.folders,
+        selected_image_ids: &glucose_core::store::choix::Choix::from(vide.to_vec()),
+        selected_annotation_ids: &glucose_core::store::choix::Choix::from(vide.to_vec()),
+        selected_folder_ids: &glucose_core::store::choix::Choix::default(),
+        noeuds: None,
+    };
+    collect_candidates_indexed(&input, &index)
+        .into_iter()
+        .map(|c| format!("{}:{}", c.kind.as_str(), c.id))
+        .collect()
+}
+
+/// **Quand les tranches ne sont pas celles du tableau indexé, le nom fait foi** : trois notes
+/// indexées, une seule donnée à l'arbitre, ou les mêmes deux dans l'autre ordre.
+#[test]
+fn test_pick_indexe_les_tranches_decalees_se_lisent_par_le_nom() {
+    use glucose_core::types::Board;
+    let mut trois = Board::default();
+    trois
+        .annotations
+        .push(sticky("s0", 5000.0, 5000.0, 100.0, 100.0));
+    trois
+        .annotations
+        .push(sticky("s1", 600.0, 600.0, 100.0, 100.0));
+    trois
+        .annotations
+        .push(sticky("s2", 9000.0, 9000.0, 100.0, 100.0));
+    let mut seule = Board::default();
+    seule
+        .annotations
+        .push(sticky("s1", 600.0, 600.0, 100.0, 100.0));
+    assert_eq!(voir_indexe(&trois, &seule, 650.0, 650.0), ["sticky:s1"]);
+
+    let mut deux = Board::default();
+    deux.annotations.push(sticky("a", 50.0, 50.0, 100.0, 100.0));
+    deux.annotations
+        .push(sticky("b", 600.0, 600.0, 100.0, 100.0));
+    let mut inverse = Board::default();
+    inverse
+        .annotations
+        .push(sticky("b", 600.0, 600.0, 100.0, 100.0));
+    inverse
+        .annotations
+        .push(sticky("a", 50.0, 50.0, 100.0, 100.0));
+    assert_eq!(voir_indexe(&deux, &inverse, 100.0, 100.0), ["sticky:a"]);
+    // Et le même ordre : le chemin rapide donne la même réponse.
+    assert_eq!(voir_indexe(&deux, &deux, 100.0, 100.0), ["sticky:a"]);
+}
+
+/// **Avec un groupe sélectionné, l'arbitre accéléré garde ce qui n'est pas une poignée** : le
+/// corps d'une photo sous le curseur reste vu, les poignées du groupe s'y ajoutent.
+#[test]
+fn test_pick_indexe_un_groupe_ne_cache_pas_le_corps_des_noeuds() {
+    use glucose_core::hit_priority::collect_candidates_indexed;
+    use glucose_core::types::Board;
+    let mut b = Board::default();
+    b.images.push(img("I1", 200.0, 200.0, 200.0, 200.0, false));
+    b.images.push(img("I2", 800.0, 200.0, 200.0, 200.0, false));
+    let mut index = glucose_core::quadtree::SpatialHash::new(100.0);
+    index.index_board(&b);
+    let input = PickInput {
+        wx: 200.0,
+        wy: 200.0,
+        scale: 1.0,
+        images: &b.images,
+        annotations: &b.annotations,
+        folders: &b.folders,
+        selected_image_ids: &glucose_core::store::choix::Choix::from(vec![
+            "I1".to_string(),
+            "I2".to_string(),
+        ]),
+        selected_annotation_ids: &glucose_core::store::choix::Choix::default(),
+        selected_folder_ids: &glucose_core::store::choix::Choix::default(),
+        noeuds: None,
+    };
+    let vus: Vec<String> = collect_candidates_indexed(&input, &index)
+        .into_iter()
+        .map(|c| format!("{}:{}", c.kind.as_str(), c.id))
+        .collect();
+    assert!(vus.contains(&"image:I1".to_string()), "{vus:?}");
+}

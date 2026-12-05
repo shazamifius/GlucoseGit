@@ -506,3 +506,154 @@ fn test_survol_1_viser_par_les_rangs_rend_ce_que_rend_la_visee_naive() {
         "l'épreuve doit viser des nœuds : {non_vides}"
     );
 }
+
+// ── Le cycle de sélection, au cordeau (cargo-mutants) ───────────────────────
+
+fn cand(id: &str, rank: i32) -> PickCandidate {
+    PickCandidate {
+        owner: PickOwner::Image,
+        id: id.to_string(),
+        kind: if rank == PICK_RANK_HANDLE {
+            PickKind::Handle
+        } else {
+            PickKind::Image
+        },
+        rank,
+        z: 0,
+        corner: None,
+        dist: 0.0,
+        area: 0.0,
+    }
+}
+
+fn pile() -> Vec<PickCandidate> {
+    vec![cand("A", 50), cand("B", 50), cand("C", 50)]
+}
+
+const ALT: PickOptions = PickOptions {
+    alt: true,
+    multi: false,
+};
+
+/// **La signature d'une pile** dit chaque candidat, dans l'ordre : c'est elle qui reconnaît la
+/// même pile au clic suivant.
+#[test]
+fn test_cycle_la_signature_nomme_chaque_candidat() {
+    let (_, cycle) = pick_at_down(&pile(), None, 10.0, 20.0, 1_000, PickOptions::default());
+    let cycle = cycle.unwrap();
+    assert_eq!(cycle.sig, "image:A:image|image:B:image|image:C:image");
+    assert_eq!(
+        (cycle.sx, cycle.sy, cycle.t, cycle.index),
+        (10.0, 20.0, 1_000, 0)
+    );
+    assert!(!cycle.repeat);
+}
+
+/// **Alt descend dans la pile, au même endroit, et revient en haut après le dernier.**
+#[test]
+fn test_cycle_alt_descend_puis_reboucle() {
+    let cands = pile();
+    let (_, mut cycle) = pick_at_down(&cands, None, 200.0, 200.0, 1_000, PickOptions::default());
+    let mut vus = Vec::new();
+    for k in 1..=3 {
+        let (p, c) = pick_at_down(&cands, cycle.as_ref(), 203.0, 204.0, 1_000 + 100 * k, ALT);
+        vus.push((p.unwrap().id, c.as_ref().unwrap().index));
+        cycle = c;
+    }
+    let attendu = [("B", 1), ("C", 2), ("A", 0)];
+    assert_eq!(vus, attendu.map(|(i, k)| (i.to_string(), k)));
+}
+
+/// **Chaque condition du « même endroit » compte, seule** : une autre pile, un clic trop tardif,
+/// trop loin, ou avec Maj — alt ne descend plus : on repart du haut.
+#[test]
+fn test_cycle_chaque_condition_du_meme_endroit_compte() {
+    let cands = pile();
+    let (_, prev) = pick_at_down(&cands, None, 200.0, 200.0, 1_000, PickOptions::default());
+    let prev = prev.unwrap();
+    let premier = |p: Option<PickCandidate>| p.unwrap().id;
+    // Témoin : tout est réuni, alt descend.
+    let (p, _) = pick_at_down(&cands, Some(&prev), 203.0, 204.0, 1_100, ALT);
+    assert_eq!(premier(p), "B");
+    // Une autre pile.
+    let autre = vec![cand("A", 50), cand("B", 50), cand("D", 50)];
+    let (p, _) = pick_at_down(&autre, Some(&prev), 203.0, 204.0, 1_100, ALT);
+    assert_eq!(premier(p), "A");
+    // Trop tard : un cran de plus que la durée de vie du cycle.
+    let tard = 1_000 + pick_consts::CYCLE_TTL_MS + 1;
+    let (p, _) = pick_at_down(&cands, Some(&prev), 203.0, 204.0, tard, ALT);
+    assert_eq!(premier(p), "A");
+    // Pile à la limite : encore le même cycle.
+    let limite = 1_000 + pick_consts::CYCLE_TTL_MS;
+    let (p, _) = pick_at_down(&cands, Some(&prev), 203.0, 204.0, limite, ALT);
+    assert_eq!(premier(p), "B");
+    // Trop loin.
+    let (p, _) = pick_at_down(&cands, Some(&prev), 100.0, 100.0, 1_100, ALT);
+    assert_eq!(premier(p), "A");
+    // Avec Maj.
+    let maj = PickOptions {
+        alt: true,
+        multi: true,
+    };
+    let (p, _) = pick_at_down(&cands, Some(&prev), 203.0, 204.0, 1_100, maj);
+    assert_eq!(premier(p), "A");
+}
+
+/// **Une poignée passe avant tout, sauf avec alt** ; seule, elle est rendue quand même.
+#[test]
+fn test_cycle_les_poignees_passent_avant_la_pile() {
+    let mut cands = vec![cand("H", PICK_RANK_HANDLE)];
+    cands.extend(pile());
+    let (p, _) = pick_at_down(&cands, None, 0.0, 0.0, 1_000, PickOptions::default());
+    assert_eq!(p.unwrap().id, "H");
+    let (p, _) = pick_at_down(&cands, None, 0.0, 0.0, 1_000, ALT);
+    assert_eq!(p.unwrap().id, "A");
+    let seule = vec![cand("H", PICK_RANK_HANDLE)];
+    let (p, c) = pick_at_down(&seule, None, 0.0, 0.0, 1_000, ALT);
+    assert_eq!(p.unwrap().id, "H");
+    assert_eq!(c.unwrap().sig, "");
+}
+
+/// **Au relâchement, le cycle se pose** : l'heure du relâchement, plus de répétition ; et il ne
+/// descend que pour la même pile d'au moins deux candidats.
+#[test]
+fn test_cycle_le_relachement_pose_l_etat_et_ne_descend_que_pour_la_meme_pile() {
+    let cands = pile();
+    let (_, prev) = pick_at_down(&cands, None, 50.0, 50.0, 1_000, PickOptions::default());
+    let (_, rep) = pick_at_down(
+        &cands,
+        prev.as_ref(),
+        50.0,
+        50.0,
+        1_500,
+        PickOptions::default(),
+    );
+    let rep = rep.unwrap();
+    assert!(rep.repeat, "un re-clic lent est une répétition");
+    let (p, c) = advance_on_release(&cands, Some(&rep), 1_560);
+    let c = c.unwrap();
+    assert_eq!(p.unwrap().id, "B");
+    assert_eq!((c.t, c.repeat, c.index), (1_560, false, 1));
+    // Pas de répétition : rien ne descend, l'état se pose quand même.
+    let (_, calme) = pick_at_down(&cands, None, 50.0, 50.0, 1_000, PickOptions::default());
+    let (p, c) = advance_on_release(&cands, calme.as_ref(), 1_060);
+    assert!(p.is_none());
+    assert_eq!(c.unwrap().t, 1_060);
+    // Une autre pile : rien ne descend.
+    let autre = vec![cand("A", 50), cand("B", 50), cand("D", 50)];
+    let (p, _) = advance_on_release(&autre, Some(&rep), 1_560);
+    assert!(p.is_none());
+    // Un seul candidat : rien à descendre.
+    let (_, un) = pick_at_down(&cands[..1], None, 50.0, 50.0, 1_000, PickOptions::default());
+    let (_, un_rep) = pick_at_down(
+        &cands[..1],
+        un.as_ref(),
+        50.0,
+        50.0,
+        1_500,
+        PickOptions::default(),
+    );
+    let (p, _) = advance_on_release(&cands[..1], un_rep.as_ref(), 1_560);
+    assert!(p.is_none());
+    assert!(advance_on_release(&cands, None, 0).1.is_none());
+}
