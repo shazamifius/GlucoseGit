@@ -186,3 +186,44 @@ fn test_normalize_and_resolve_legacy_text_sel() {
         "bonjours".into()
     ))));
 }
+
+fn ancre(start: i64, end: i64, quote: &str) -> TextAnchor {
+    TextAnchor {
+        start,
+        end,
+        quote: quote.into(),
+        prefix: None,
+        suffix: None,
+    }
+}
+
+/// **Le contexte d'après se garde** : l'ancre emporte ce qui suit sa citation (cargo-mutants).
+#[test]
+fn l_ancre_garde_ce_qui_suit() {
+    let a = create_anchor("a mot suite", 2, 5).unwrap();
+    assert_eq!(a.suffix.as_deref(), Some(" suite"));
+    assert_eq!(a.prefix.as_deref(), Some("a "));
+}
+
+/// **Deux ancres qui se touchent ne se chevauchent pas** : la fin de l'une est le début de l'autre.
+#[test]
+fn des_ancres_qui_se_touchent_se_gardent() {
+    let gauche = ancre(0, 3, "abc");
+    let droite = ancre(3, 6, "def");
+    let v = add_anchor(vec![gauche.clone()], droite.clone());
+    assert_eq!(v.len(), 2);
+    let v = add_anchor(vec![droite], gauche);
+    assert_eq!(v.len(), 2);
+}
+
+/// **Le contexte d'après départage deux occurrences** : même position d'origine plus proche de la
+/// première, mais la suite du texte dit la seconde.
+#[test]
+fn le_contexte_d_apres_choisit_l_occurrence() {
+    let plain = "chat noir. chat blanc.";
+    let mut a = ancre(-1, -1, "chat");
+    a.suffix = Some(" blanc.".into());
+    let r = resolve_anchors(plain, &[a]);
+    assert_eq!(r.len(), 1);
+    assert_eq!(r[0].start, 11);
+}
