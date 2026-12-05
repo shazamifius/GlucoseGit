@@ -174,3 +174,39 @@ fn test_lien_3_le_point_d_accroche_garde_la_direction() {
         assert!(!chevauchent(*p, centre, AIR));
     }
 }
+
+#[test]
+fn la_direction_est_unitaire_et_vers_la_cible() {
+    assert_eq!(distance((1.0, 1.0), (4.0, 5.0)), 5.0);
+    let (x, y) = direction((1.0, 1.0), (4.0, 5.0));
+    assert!((x - 0.6).abs() < 1e-12 && (y - 0.8).abs() < 1e-12);
+    assert_eq!(
+        direction((2.0, 2.0), (2.0, 2.0)),
+        (1.0, 0.0),
+        "au centre : vers la droite"
+    );
+}
+
+#[test]
+fn toucher_le_bord_de_l_air_est_permis() {
+    // Une boîte 10×10 d'accroche en haut à gauche, une posée en (20, 0) : l'accroche à (10, 5)
+    // touche juste la zone interdite (x = 10) — r = 0 est libre.
+    let boite = Rect::new(0.0, 0.0, 10.0, 10.0);
+    let posee = [Rect::new(20.0, 0.0, 10.0, 10.0)];
+    let r = premier_libre((10.0, 5.0), (1.0, 0.0), (boite, (0.0, 0.0)), &posee, 0.0);
+    assert_eq!(r, 0.0);
+    // Un pas en arrière dans la zone : il faut en sortir, par la droite.
+    let r = premier_libre((11.0, 5.0), (1.0, 0.0), (boite, (0.0, 0.0)), &posee, 0.0);
+    assert_eq!(r, 19.0);
+}
+
+#[test]
+fn une_demi_droite_qui_ne_fait_que_frôler_un_coin_ne_traverse_pas() {
+    // Rect x∈(1,2), y∈(2,3), direction (1,1) : t∈(1,2) en x, (2,3) en y — un seul point, t = 2.
+    let m = Rect::new(1.0, 2.0, 1.0, 1.0);
+    assert_eq!(traversee((0.0, 0.0), (1.0, 1.0), m), None);
+    assert_eq!(
+        traversee((0.0, 0.0), (1.0, 0.0), Rect::new(1.0, -1.0, 2.0, 2.0)),
+        Some((1.0, 3.0))
+    );
+}

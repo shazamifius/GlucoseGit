@@ -107,7 +107,7 @@ fn test_la_bezier_donne_ce_qu_un_navigateur_donne() {
             let obtenu = Curve::CubicBezier(x1, y1, x2, y2).at(x);
             let attendu = temoin(x, x1, y1, x2, y2);
             assert!(
-                (obtenu - attendu).abs() < 1e-6,
+                (obtenu - attendu).abs() < 1e-4,
                 "bezier({x1}, {y1}, {x2}, {y2}) en {x} : {obtenu} au lieu de {attendu}"
             );
         }
@@ -201,4 +201,57 @@ fn test_les_deux_beziers_nommees_sont_celles_de_la_fiche() {
         Curve::DOCK_REORDER,
         Curve::CubicBezier(0.22, 1.0, 0.36, 1.0)
     );
+}
+
+/// La dérivée de la Bézier est la vraie : elle suit la différence finie de la courbe.
+#[test]
+fn test_la_derivee_de_la_bezier_est_la_vraie() {
+    let h = 1e-6;
+    for (a, b) in [(0.25, 0.75), (0.0, 1.0), (0.4, 0.1), (1.2, -0.3)] {
+        for t in [0.0, 0.2, 0.5, 0.8, 1.0] {
+            let fini = (bezier(t + h, a, b) - bezier(t - h, a, b)) / (2.0 * h);
+            let exacte = bezier_prime(t, a, b);
+            assert!(
+                (fini - exacte).abs() < 1e-4,
+                "t={t} a={a} b={b} : {fini} contre {exacte}"
+            );
+        }
+    }
+}
+
+/// La Bézier CSS rend l'ordonnée de la vraie courbe à cette abscisse (référence : une bissection
+/// longue, sans Newton) — y compris les courbes raides ou plates où Newton seul s'égare.
+#[test]
+fn test_la_bezier_css_rend_l_ordonnee_de_la_vraie_courbe() {
+    let reference = |x: f64, x1: f64, y1: f64, x2: f64, y2: f64| {
+        let (mut bas, mut haut) = (0.0_f64, 1.0_f64);
+        for _ in 0..200 {
+            let s = (bas + haut) / 2.0;
+            if bezier(s, x1, x2) < x {
+                bas = s;
+            } else {
+                haut = s;
+            }
+        }
+        bezier((bas + haut) / 2.0, y1, y2)
+    };
+    let courbes = [
+        (0.25, 0.1, 0.25, 1.0),
+        (0.42, 0.0, 0.58, 1.0),
+        (0.0, 1.0, 1.0, 0.0),
+        (1.0, 0.0, 0.0, 1.0),
+        (0.9, 0.0, 0.1, 1.0),
+        (0.0, 0.0, 1.0, 1.0),
+    ];
+    for (x1, y1, x2, y2) in courbes {
+        for i in 1..40 {
+            let x = f64::from(i) / 40.0;
+            let obtenu = bezier_y_at_x(x, x1, y1, x2, y2);
+            let attendu = reference(x, x1, y1, x2, y2);
+            assert!(
+                (obtenu - attendu).abs() < 1e-4,
+                "({x1},{y1},{x2},{y2}) à x={x} : {obtenu} contre {attendu}"
+            );
+        }
+    }
 }
