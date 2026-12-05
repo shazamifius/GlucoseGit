@@ -37,7 +37,7 @@ from pathlib import Path
 # pour que la bibliothèque standard passe toujours devant.
 sys.path.append(str(Path(__file__).resolve().parent))
 from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,  # noqa: E402
-                 FERMEES_SANS_PASSATION, INVITE_REPONSE, REFUS_DE_LA_MAIN, ecrit_le_depot, PASSATION, REGLES, RESERVE, SILENCE,
+                 FERMEES_SANS_PASSATION, INVITE_REPONSE, MAIN_DU_RELAIS, REFUS_DE_LA_MAIN, ecrit_le_depot, PASSATION, REGLES, RESERVE, SILENCE,
                  TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, a_sec, plan_a_sec, derniere_phrase,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
@@ -388,14 +388,24 @@ def geste_ecrit():
 
 
 def prendre():
-    """Prendre la main sans attendre un premier geste."""
+    """Prendre la main sans attendre un premier geste. **Jamais pour une session du relais** : la
+    main est déjà la sienne ; le 05/12, une session l'a prise à elle-même, s'est retirée devant sa
+    propre ombre, et l'a écrit dans la passation — cinq sessions de trente secondes de 13 h 41 à
+    16 h 15, sans un geste."""
+    if os.environ.get("RELAIS") == "1":
+        print(MAIN_DU_RELAIS)
+        return 0
     prendre_la_main()
     print(REFUS_DE_LA_MAIN if session_tmux() else "La main est à toi ; « relais.py rendre » en partant.")
     return 0
 
 
 def rendre():
-    """Une session à lui rend la main en partant : le relais reprend au tour suivant."""
+    """Une session à lui rend la main en partant : le relais reprend au tour suivant. Celle du
+    relais n'a rien à rendre — elle effacerait le bail d'une session à lui."""
+    if os.environ.get("RELAIS") == "1":
+        print(MAIN_DU_RELAIS)
+        return 0
     ecrire_json(ETAT / "baux.json", {})
     journal("la main rendue au relais")
     return 0

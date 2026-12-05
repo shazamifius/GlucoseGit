@@ -79,6 +79,9 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
 ## Pour une session du relais (RELAIS=1)
 
 Lire sa consigne, la passation (`relais-passation`), puis ses notes si le premier message en donne.
+**Le dépôt est à elle : jamais `prendre` ni `rendre`**, qui le lui refusent (le 05/12, de 13 h 41 à
+16 h 15, une session a pris la main à elle-même, s'est retirée devant sa propre ombre et l'a écrit dans
+la passation : cinq sessions de trente secondes, sans un geste ; fiche 265).
 Une question pour lui : un texte dans son Glucose, et passer à autre chose. Quand le relais demande
 la passation, la **remplacer**, jamais l'allonger : ce qu'aucune autre source ne dit (le non commité, la
 prochaine étape, un piège), sans le récit de ce qui est fait (sa note du 25/11, fiche 166) ; puis finir le tour. Ne jamais écrire

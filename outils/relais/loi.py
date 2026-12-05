@@ -490,6 +490,10 @@ AVERTIR = (
     "Glucose ne la dérangent pas. **Ton premier geste qui écrit dans le dépôt prend la main** : il sera "
     f"refusé le temps qu'elle écrive sa passation ({PASSATION}) et s'arrête — réessaie ensuite, et rends "
     "la main en partant (python3 -I outils/relais/relais.py rendre).")
+MAIN_DU_RELAIS = (
+    "[Relais] Tu es la session du relais : le dépôt est déjà à toi, écris directement. « prendre » et "
+    "« rendre » sont pour ses sessions à lui — rien n'a changé. N'écris jamais ces commandes dans la "
+    "passation.")
 REFUS_DE_LA_MAIN = (
     "[Relais] Tu as pris la main, mais la session du relais vit encore : elle écrit sa passation et "
     "s'arrête. Rien ne s'écrit à deux mains — réessaie ce geste dans une minute (état : python3 -I "

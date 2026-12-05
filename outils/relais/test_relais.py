@@ -1196,6 +1196,17 @@ class Parole(unittest.TestCase):
             r.prendre()
         self.assertIsNotNone(r.main_humaine(time.time()))
 
+    def test_la_session_du_relais_ne_prend_ni_ne_rend_la_main(self):
+        """Le 05/12 : une session du relais a pris la main à elle-même et s'est retirée devant sa
+        propre ombre, toutes les 35 minutes. Et rendre effacerait le bail d'une session à lui."""
+        with mock.patch.dict(os.environ, {"RELAIS": "1"}), mock.patch("builtins.print") as dire:
+            r.prendre()
+            self.assertIsNone(r.main_humaine(time.time()))
+            dire.assert_called_with(r.MAIN_DU_RELAIS)
+            r.ecrire_json(r.ETAT / "baux.json", {"s": {"transcript": None, "depuis": time.time()}})
+            r.rendre()
+        self.assertIsNotNone(r.main_humaine(time.time()))
+
     def test_jamais_une_seconde_session(self):
         tmux = mock.Mock()
         with mock.patch.object(r, "session_tmux", lambda: "relais-a"), mock.patch.object(r, "tmux", tmux):

@@ -1,0 +1,24 @@
+[
+ {
+  "nom": "Relais — sa session prend la main à elle-même",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        print(MAIN_DU_RELAIS)\n        return 0\n    prendre_la_main()",
+  "apres": "        pass\n    prendre_la_main()",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && timeout 300 python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "Relais — sa session efface le bail d'une session à lui",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        print(MAIN_DU_RELAIS)\n        return 0\n    ecrire_json",
+  "apres": "        pass\n    ecrire_json",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && timeout 300 python3 -m unittest test_relais"
+  ]
+ }
+]
