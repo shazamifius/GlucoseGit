@@ -267,4 +267,135 @@ mod tests {
         // La start reste au-dessus de end
         assert!(endpoints.start.y <= endpoints.end.y);
     }
+
+    fn pres(a: &PerimeterExit, x: f64, y: f64) {
+        assert!(
+            (a.x - x).abs() < 1e-9 && (a.y - y).abs() < 1e-9,
+            "{a:?} contre ({x}, {y})"
+        );
+    }
+
+    fn centre() -> ArrowAnchor {
+        note(0.0, 0.0, 200.0, 100.0)
+    }
+
+    #[test]
+    fn test_perimeter_exit_par_chaque_cote_et_en_diagonale() {
+        let e = perimeter_exit(centre(), Point::new(300.0, 50.0));
+        pres(&e, 200.0, 50.0);
+        assert_eq!((e.ux, e.uy), (1.0, 0.0));
+        pres(
+            &perimeter_exit(centre(), Point::new(-100.0, 50.0)),
+            0.0,
+            50.0,
+        );
+        pres(
+            &perimeter_exit(centre(), Point::new(100.0, -100.0)),
+            100.0,
+            0.0,
+        );
+        pres(
+            &perimeter_exit(centre(), Point::new(100.0, 200.0)),
+            100.0,
+            100.0,
+        );
+        let d = perimeter_exit(centre(), Point::new(300.0, 150.0));
+        pres(&d, 200.0, 100.0);
+        let n = 5.0_f64.sqrt();
+        assert!((d.ux - 2.0 / n).abs() < 1e-9 && (d.uy - 1.0 / n).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_perimeter_exit_sans_direction_ou_depuis_l_exterieur_reste_sur_l_ancre() {
+        let e = perimeter_exit(centre(), Point::new(100.0, 50.0));
+        pres(&e, 100.0, 50.0);
+        assert_eq!(
+            (e.ux, e.uy),
+            (0.0, 0.0),
+            "cible sur l'ancre : pas de direction"
+        );
+        // Une ancre hors de sa boîte, qui s'en éloigne : t < 0, elle ne recule pas.
+        let dehors = ArrowAnchor {
+            x: 300.0,
+            ..centre()
+        };
+        pres(
+            &perimeter_exit(dehors, Point::new(400.0, 50.0)),
+            300.0,
+            50.0,
+        );
+    }
+
+    #[test]
+    fn test_perimeter_exit_au_passage_garde_la_hauteur_et_le_cote_strict() {
+        let p = centre().au_passage();
+        let e = perimeter_exit(p, Point::new(400.0, 150.0));
+        pres(&e, 200.0, 50.0);
+        let n = (200.0_f64 * 200.0 + 100.0 * 100.0).sqrt();
+        assert!((e.ux - 200.0 / n).abs() < 1e-9 && (e.uy - 100.0 / n).abs() < 1e-9);
+        pres(&perimeter_exit(p, Point::new(-200.0, 150.0)), 0.0, 50.0);
+        // Pile au bord : ce n'est pas « à côté », la sortie est celle du périmètre.
+        pres(&perimeter_exit(p, Point::new(200.0, 150.0)), 150.0, 100.0);
+        pres(&perimeter_exit(p, Point::new(0.0, 150.0)), 50.0, 100.0);
+    }
+
+    #[test]
+    fn test_la_marge_d_une_fleche_courte_est_ce_qui_reste_apres_le_minimum() {
+        let a = note(0.0, 0.0, 200.0, 100.0);
+        let b = note(0.0, 110.0, 200.0, 100.0);
+        let e = arrow_endpoints(a, b, &[]);
+        assert!(
+            (e.start.y - 103.0).abs() < 1e-9 && (e.end.y - 107.0).abs() < 1e-9,
+            "{e:?}"
+        );
+    }
+
+    #[test]
+    fn test_de_l_interieur_vise_le_bord_le_plus_proche_une_marge_en_deca() {
+        let dehors = note(0.0, 0.0, 1000.0, 1000.0);
+        let dedans = note(400.0, 300.0, 100.0, 100.0);
+        let (d, a) = de_l_interieur(dedans, dehors);
+        assert_eq!(d, dedans);
+        assert_eq!((a.x, a.y), (450.0, 12.0));
+        let (a2, d2) = de_l_interieur(dehors, dedans);
+        assert_eq!((a2.x, a2.y), (450.0, 12.0));
+        assert_eq!(d2, dedans);
+        // Un bord trop près (20 ≤ 2·12 + 4) cède au suivant.
+        let serre = note(20.0, 300.0, 100.0, 100.0);
+        let (_, a) = de_l_interieur(serre, dehors);
+        assert_eq!((a.x, a.y), (70.0, 12.0));
+        // Aucun ne le permet : le plus loin, une demi-place en deçà.
+        let petit = note(0.0, 0.0, 100.0, 100.0);
+        let plein = note(5.0, 10.0, 80.0, 80.0);
+        let (_, a) = de_l_interieur(plein, petit);
+        assert_eq!((a.x, a.y), (92.5, 50.0));
+    }
+
+    /// Le contenu de 100 × `h` en `(x, y)` dans un contenant de 1000 × 1000 décalé de (100, 100) :
+    /// ce que la flèche vise sur le contenant — décalé pour que chaque soustraction compte.
+    fn vise(x: f64, y: f64, h: f64) -> (f64, f64) {
+        let dehors = note(100.0, 100.0, 1000.0, 1000.0);
+        let dedans = note(x, y, 100.0, h);
+        let (_, a) = de_l_interieur(dedans, dehors);
+        (a.x, a.y)
+    }
+
+    #[test]
+    fn test_de_l_interieur_choisit_chaque_cote_par_sa_vraie_distance() {
+        // Gauche : 60 d'écart, contre 200 en haut.
+        assert_eq!(vise(160.0, 300.0, 100.0), (112.0, 350.0));
+        // Haut : 60 d'écart, contre 200 à gauche.
+        assert_eq!(vise(300.0, 160.0, 100.0), (350.0, 112.0));
+        // Bas : 50 d'écart (le contenu s'arrête à 1050, le contenant à 1100).
+        assert_eq!(vise(300.0, 1000.0, 50.0), (350.0, 1088.0));
+        // Droite : 50 d'écart (1100 − 1050).
+        assert_eq!(vise(950.0, 300.0, 100.0), (1088.0, 350.0));
+    }
+
+    #[test]
+    fn test_un_bord_a_la_limite_des_deux_marges_cede_au_suivant() {
+        // 2·12 + 4 = 28 : à 28 d'écart, la flèche ne se voit pas entre ses marges ; à 29, si.
+        assert_eq!(vise(128.0, 300.0, 100.0), (178.0, 112.0));
+        assert_eq!(vise(129.0, 300.0, 100.0), (112.0, 350.0));
+    }
 }
