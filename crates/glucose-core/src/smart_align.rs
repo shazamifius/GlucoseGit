@@ -423,6 +423,8 @@ pub fn same_guides(a: Option<&SnapGuides>, b: Option<&SnapGuides>) -> bool {
 }
 
 #[cfg(test)]
+mod proche_tests;
+#[cfg(test)]
 mod voisines_tests;
 
 #[cfg(test)]
