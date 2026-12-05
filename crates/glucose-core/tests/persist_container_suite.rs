@@ -416,3 +416,71 @@ fn test_every_flipped_bit_of_a_raw_document_never_panics_in_its_decoders() {
         "seulement {lus} documents abîmés relus : tourne à vide"
     );
 }
+
+// ── Le conteneur nu (assemble / parse / require) ────────────────────────────
+
+#[test]
+fn test_a_header_alone_is_a_valid_empty_container() {
+    let file = container::assemble(&[]);
+    assert_eq!(file.len(), container::HEADER_LEN);
+    assert!(container::parse(&file).expect("en-tête seul").is_empty());
+}
+
+#[test]
+fn test_a_table_ending_exactly_at_the_end_of_the_file_is_accepted() {
+    let section = container::Section {
+        kind: container::KIND_ASSET,
+        payload: Vec::new(),
+    };
+    let file = container::assemble(&[section]);
+    assert_eq!(file.len(), container::HEADER_LEN + container::ENTRY_LEN);
+    assert_eq!(container::parse(&file).expect("table pile").len(), 1);
+}
+
+const NATURES: [(u8, &str); 4] = [
+    (container::KIND_MANIFEST, "le manifeste"),
+    (container::KIND_DOCUMENT, "le document"),
+    (container::KIND_ASSET, "un actif"),
+    (container::KIND_JOURNAL, "le journal"),
+];
+
+#[test]
+fn test_a_bad_checksum_names_the_kind_of_the_damaged_section() {
+    for (kind, name) in NATURES {
+        let mut file = container::assemble(&[container::Section {
+            kind,
+            payload: vec![7; 4],
+        }]);
+        let last = file.len() - 1;
+        file[last] ^= 1;
+        let msg = container::parse(&file)
+            .expect_err("somme fausse")
+            .to_string();
+        assert!(msg.contains(name), "{name} absent de : {msg}");
+    }
+}
+
+#[test]
+fn test_require_picks_the_asked_kind_and_names_the_missing_one() {
+    for (kind, name) in NATURES {
+        let others: Vec<_> = NATURES
+            .iter()
+            .filter(|(k, _)| *k != kind)
+            .map(|(k, _)| container::Section {
+                kind: *k,
+                payload: vec![*k],
+            })
+            .collect();
+        let file = container::assemble(&others);
+        let sections = container::parse(&file).expect("intègre");
+        let msg = container::require(&sections, kind)
+            .expect_err("absente")
+            .to_string();
+        assert!(msg.contains(name), "{name} absent de : {msg}");
+        for (other, _) in NATURES.iter().filter(|(k, _)| *k != kind) {
+            let found = container::require(&sections, *other).expect("présente");
+            assert_eq!(found.kind, *other);
+            assert_eq!(found.payload, [*other]);
+        }
+    }
+}
