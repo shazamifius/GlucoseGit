@@ -391,3 +391,7 @@ fn appliquer_translation(
     }
     true
 }
+
+#[cfg(test)]
+#[path = "edit_tests.rs"]
+mod edit_tests;
