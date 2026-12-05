@@ -196,3 +196,40 @@ fn eclats_1_ce_qu_on_cherche_se_situe_dans_la_phrase_d_origine() {
         "une lettre pliée en deux"
     );
 }
+
+/// **PLI-1, chaque famille du latin** : une lettre de chacune, car en retirer une ne faisait
+/// tomber aucune épreuve (trouvé par cargo-mutants).
+#[test]
+fn pli_1_chaque_famille_du_latin_se_plie() {
+    let familles = [
+        ("Àå", "a"),
+        ("Ææ", "ae"),
+        ("Çč", "c"),
+        ("ÐðĐ", "d"),
+        ("Èė", "e"),
+        ("Ĝģ", "g"),
+        ("Ĥħ", "h"),
+        ("Ìïı", "i"),
+        ("Ĳĳ", "ij"),
+        ("Ĵĵ", "j"),
+        ("Ķĸ", "k"),
+        ("Ĺł", "l"),
+        ("Ññŋ", "n"),
+        ("Òøő", "o"),
+        ("Œœ", "oe"),
+        ("Ŕř", "r"),
+        ("Śšſ", "s"),
+        ("Ţŧ", "t"),
+        ("Þþ", "th"),
+        ("Ùüų", "u"),
+        ("Ŵŵ", "w"),
+        ("ÝÿŸ", "y"),
+        ("Źž", "z"),
+        ("ß", "ss"),
+    ];
+    for (lettres, base) in familles {
+        for c in lettres.chars() {
+            assert_eq!(pli(&c.to_string()), base, "{c}");
+        }
+    }
+}

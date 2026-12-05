@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "pli : les h accentues ne se plient plus",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "0x124..=0x127 => \"h\",",
+  "apres": "0x124..=0x127 => return None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pli_1"
+  ]
+ },
+ {
+  "nom": "pli : les y accentues ne se plient plus",
+  "fichier": "crates/glucose-core/src/recherche.rs",
+  "avant": "0xDD | 0xFD | 0xFF | 0x176..=0x178 => \"y\",",
+  "apres": "0xDD | 0xFD | 0xFF | 0x176..=0x178 => return None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pli_1"
+  ]
+ }
+]
