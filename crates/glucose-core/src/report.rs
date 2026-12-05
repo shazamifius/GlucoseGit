@@ -558,3 +558,5 @@ fn melanger(a: Pixel, b: Pixel, t: u32) -> Pixel {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_reference;
