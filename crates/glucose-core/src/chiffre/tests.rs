@@ -197,3 +197,14 @@ fn poly1305_tient_les_cas_limites_de_la_norme() {
         );
     }
 }
+
+/// La retenue qui revient de `h[4]` par le 5 puis déborde `h[0]` : des membres que `multiplier`
+/// peut laisser (seul `h[1]` y dépasse 2²⁶), mais qu'aucun vecteur de la norme n'atteint
+/// (trouvé par cargo-mutants). La valeur est 2¹³⁰ + 2²⁶ − 1, soit 2²⁶ + 4 modulo p.
+#[test]
+fn la_derniere_retenue_de_la_reduction_atteint_le_deuxieme_membre() {
+    const PLEIN: u32 = 0x03ff_ffff;
+    let h = [PLEIN, PLEIN + 1, PLEIN, PLEIN, PLEIN];
+    let attendu = u128::from((1u32 << 26) + 4).to_le_bytes();
+    assert_eq!(super::finir(h, &[0; 16]), attendu);
+}

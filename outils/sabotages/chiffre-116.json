@@ -148,5 +148,20 @@
       "--",
       "chiffre"
     ]
+  },
+  {
+    "nom": "CHIFFRE-1 — Poly1305 : la derniere retenue de la reduction perdue",
+    "fichier": "crates/glucose-core/src/chiffre.rs",
+    "avant": "    h[0] &= 0x03ff_ffff;\n    h[1] += c;",
+    "apres": "    h[0] &= 0x03ff_ffff;\n    h[1] += 0 * c;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "chiffre"
+    ]
   }
 ]
