@@ -203,17 +203,3 @@ pub(super) fn collect_handles(input: &PickInput, out: &mut Vec<PickCandidate>) {
         }
     }
 }
-
-pub fn hit_handle(input: &PickInput) -> Option<PickCandidate> {
-    let mut out = Vec::new();
-    collect_handles(input, &mut out);
-    if out.is_empty() {
-        return None;
-    }
-    out.sort_by(|a, b| {
-        a.dist
-            .partial_cmp(&b.dist)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    out.into_iter().next()
-}

@@ -189,4 +189,4 @@ mod handles;
 
 pub use candidates::{collect_candidates, collect_candidates_indexed};
 pub use cycle::{advance_on_release, pick_at_down, CycleState, PickOptions};
-pub use handles::{emprise_du_groupe, hit_handle, POIGNEES_DU_GROUPE};
+pub use handles::{emprise_du_groupe, POIGNEES_DU_GROUPE};

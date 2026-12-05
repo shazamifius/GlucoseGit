@@ -2,7 +2,7 @@
 //! (Anciens tests unitaires de `hit_priority.rs`, deplaces lors de son decoupage.)
 
 use glucose_core::hit_priority::*;
-use glucose_core::types::{Annotation, BoardImage};
+use glucose_core::types::{Annotation, BoardImage, CanvasFolder};
 fn img(id: &str, x: f64, y: f64, w: f64, h: f64, locked: bool) -> BoardImage {
     let mut img = BoardImage::new(id, x, y, w, h);
     img.locked = locked;
@@ -656,4 +656,118 @@ fn test_cycle_le_relachement_pose_l_etat_et_ne_descend_que_pour_la_meme_pile() {
     let (p, _) = advance_on_release(&cands[..1], un_rep.as_ref(), 1_560);
     assert!(p.is_none());
     assert!(advance_on_release(&cands, None, 0).1.is_none());
+}
+
+/// **Alt au même endroit ne compte l'écart que par la vraie distance, sur chaque axe** : loin sur
+/// un seul axe, ce n'est plus le même cycle.
+#[test]
+fn test_cycle_loin_sur_un_seul_axe_suffit() {
+    let cands = pile();
+    let (_, prev) = pick_at_down(&cands, None, 200.0, 200.0, 1_000, PickOptions::default());
+    for (sx, sy) in [(100.0, 200.0), (200.0, 100.0)] {
+        let (p, _) = pick_at_down(&cands, prev.as_ref(), sx, sy, 1_100, ALT);
+        assert_eq!(p.unwrap().id, "A", "en ({sx}, {sy})");
+    }
+}
+
+// ── Les poignées : seul ce qui est choisi en porte ───────────────────────────
+
+/// Les identifiants des poignées sous le curseur.
+fn poignees_en(
+    (wx, wy): (f64, f64),
+    images: &[BoardImage],
+    annotations: &[Annotation],
+    images_choisies: &[&str],
+    annotations_choisies: &[&str],
+) -> Vec<String> {
+    use glucose_core::store::choix::Choix;
+    let choix = |ids: &[&str]| Choix::from(ids.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    let input = PickInput {
+        wx,
+        wy,
+        scale: 1.0,
+        images,
+        annotations,
+        folders: &[],
+        selected_image_ids: &choix(images_choisies),
+        selected_annotation_ids: &choix(annotations_choisies),
+        selected_folder_ids: &Choix::default(),
+        noeuds: None,
+    };
+    collect_candidates(&input)
+        .into_iter()
+        .filter(|c| c.kind == PickKind::Handle)
+        .map(|c| c.id)
+        .collect()
+}
+
+#[test]
+fn test_poignees_seules_les_images_choisies_et_libres_en_portent() {
+    let images = [
+        img("I1", 0.0, 0.0, 100.0, 100.0, false),
+        img("I2", 1000.0, 0.0, 100.0, 100.0, false),
+        img("V", 2000.0, 0.0, 100.0, 100.0, true),
+    ];
+    let coin =
+        |x: f64, choisie: &str| poignees_en((x - 50.0, -50.0), &images, &[], &[choisie], &[]);
+    assert_eq!(coin(0.0, "I1"), ["I1"]);
+    assert!(coin(1000.0, "I1").is_empty(), "une image non choisie");
+    assert!(coin(2000.0, "V").is_empty(), "une image verrouillée");
+}
+
+#[test]
+fn test_poignees_seuls_les_textes_choisis_en_portent() {
+    let annotations = [
+        text_ann("T1", 0.0, 0.0, 200.0, 100.0),
+        text_ann("T2", 1000.0, 0.0, 200.0, 100.0),
+    ];
+    let coin = |x: f64| poignees_en((x, 0.0), &[], &annotations, &[], &["T1"]);
+    assert_eq!(coin(0.0), ["T1"]);
+    assert!(coin(1000.0).is_empty(), "un texte non choisi");
+}
+
+fn folder(id: &str, x: f64, y: f64, w: f64, h: f64) -> CanvasFolder {
+    CanvasFolder {
+        id: id.into(),
+        name: id.into(),
+        color: "#60a5fa".into(),
+        x,
+        y,
+        width: w,
+        height: h,
+        child_board_id: format!("{}-child", id),
+        mirror_of: None,
+        mirror_source: None,
+    }
+}
+#[test]
+fn test_poignees_seuls_les_dossiers_choisis_en_portent() {
+    use glucose_core::store::choix::Choix;
+    let folders = [
+        folder("D1", 0.0, 0.0, 200.0, 100.0),
+        folder("D2", 1000.0, 0.0, 200.0, 100.0),
+    ];
+    let aucun = Choix::default();
+    let choisi = Choix::from(vec!["D1".to_string()]);
+    let en = |wx: f64| {
+        let input = PickInput {
+            wx,
+            wy: 0.0,
+            scale: 1.0,
+            images: &[],
+            annotations: &[],
+            folders: &folders,
+            selected_image_ids: &aucun,
+            selected_annotation_ids: &aucun,
+            selected_folder_ids: &choisi,
+            noeuds: None,
+        };
+        collect_candidates(&input)
+            .into_iter()
+            .filter(|c| c.kind == PickKind::Handle)
+            .map(|c| c.id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(en(0.0), ["D1"]);
+    assert!(en(1000.0).is_empty(), "un dossier non choisi");
 }
