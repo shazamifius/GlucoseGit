@@ -138,3 +138,26 @@ fn test_revenir_avec_un_numero_trop_bas_ne_cree_pas_de_conflit() {
     assert!(f.conflits.is_empty() && f.a_envoyer.is_empty());
     assert_eq!(f.projet.boards[0].images[0].x, 1.0);
 }
+
+/// **Un tableau posé des deux côtés sous le même nom** se fond depuis un tableau vide qui garde
+/// son nom : un seul côté l'a « changé », ce n'est pas un conflit.
+#[test]
+fn test_un_tableau_ne_des_deux_cotes_part_d_un_vide_a_son_nom() {
+    let a = depart();
+    let mut neuf = a.boards[0].clone();
+    neuf.id = "neuf".into();
+    neuf.name = "salle".into();
+    neuf.images.clear();
+    let mut l = a.clone();
+    let mut r = a.clone();
+    let mut ici = neuf.clone();
+    ici.name = "ici".into();
+    ici.images = vec![image("i", 1.0)];
+    neuf.images = vec![image("s", 2.0)];
+    l.boards.push(ici);
+    r.boards.push(neuf);
+    let f = fondre(&a, &l, &r);
+    assert!(f.conflits.is_empty(), "{:?}", f.conflits);
+    assert_eq!(f.projet.boards[1].name, "ici");
+    assert_eq!(f.projet.boards[1].images.len(), 2);
+}

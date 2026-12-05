@@ -55,3 +55,14 @@ fn lecteur_1_celui_qui_ecrit_pose() {
     bob.add_image(T, img("z", 9.0));
     assert_eq!(x_de(&bob, "z"), Some(9.0));
 }
+
+/// **Celui qui écrit n'est jamais refusé**, et rien ne se compte contre lui.
+#[test]
+fn lecteur_1_un_ecrivain_n_est_pas_refuse() {
+    let (_, mut alice, _bob) = depart();
+    assert!(!alice.lecteur_refuse_un_geste());
+    assert_eq!(
+        alice.partage.as_ref().map(|p| p.defaits_au_lecteur),
+        Some(0)
+    );
+}

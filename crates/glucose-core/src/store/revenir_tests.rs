@@ -1,0 +1,121 @@
+//! Les gardes de REVENIR que le singe disait aveugles (cargo-mutants).
+
+use super::*;
+
+fn mk_sticky(id: &str, text: &str) -> Annotation {
+    Annotation::Sticky {
+        id: id.to_string(),
+        x: 0.0,
+        y: 0.0,
+        width: Some(160.0),
+        height: Some(120.0),
+        text: text.to_string(),
+        font_size: None,
+        color: None,
+        bg_color: None,
+        cursor_pos: None,
+        operator: None,
+        source_file: None,
+        membrane_id: None,
+        domains: Vec::new(),
+        mirror_of: None,
+        temporal_anchor: None,
+    }
+}
+
+fn mk_arrow(id: &str, source_id: Option<&str>, target_id: Option<&str>) -> Annotation {
+    Annotation::Arrow {
+        id: id.to_string(),
+        x: 0.0,
+        y: 0.0,
+        x2: 100.0,
+        y2: 0.0,
+        text: None,
+        font_size: None,
+        color: None,
+        arrow_type: None,
+        arrow_bidirectional: false,
+        predicate: None,
+        stroke_width: None,
+        waypoints: Vec::new(),
+        source_id: source_id.map(|s| s.to_string()),
+        target_id: target_id.map(|t| t.to_string()),
+        source_block_id: None,
+        target_block_id: None,
+        source_text_sel: None,
+        target_text_sel: None,
+        long_text: None,
+        target_board_id: None,
+        membrane_id: None,
+        domains: Vec::new(),
+        mirror_of: None,
+        temporal_anchor: None,
+    }
+}
+
+fn photo(id: &str) -> BoardImage {
+    BoardImage::new(id, 0.0, 0.0, 10.0, 10.0)
+}
+
+/// **Seul ce qui est en conflit se garde à côté** — photos et notes, jamais les flèches.
+#[test]
+fn revenir_2_seuls_les_noeuds_en_conflit_ont_une_version_d_ici() {
+    let mut ici = Project::new("x");
+    ici.boards[0].images = vec![photo("a"), photo("b")];
+    ici.boards[0].annotations = vec![
+        mk_sticky("n", "t"),
+        mk_sticky("m", "t"),
+        mk_arrow("f", None, None),
+    ];
+    let conflits = ["a", "n", "f"].map(String::from);
+    let noms: Vec<String> = versions_d_ici(&ici, &conflits)
+        .into_iter()
+        .map(|(_, v)| match v {
+            Version::Photo(i) => i.id,
+            Version::Note(a) => a.id().to_string(),
+        })
+        .collect();
+    assert_eq!(noms, ["a", "n"]);
+}
+
+/// **Chaque version se pose au bout de sa liste, sur son tableau** : les photos comptent les
+/// photos déjà posées là, les notes les notes.
+#[test]
+fn revenir_2_les_versions_se_posent_a_la_suite_chacune_dans_sa_liste() {
+    let mut fusionne = Project::new("x");
+    fusionne.boards[0].images = vec![photo("a")];
+    fusionne.boards[0].annotations = vec![mk_sticky("n", "t")];
+    let mut second = fusionne.boards[0].clone();
+    second.id = "deux".into();
+    fusionne.boards.push(second);
+    let principal = fusionne.boards[0].id.clone();
+    let p = |b: &str| (b.to_string(), Version::Photo(photo("a")));
+    let n = |b: &str| (b.to_string(), Version::Note(mk_sticky("n", "t")));
+    let versions = vec![
+        p(&principal),
+        n(&principal),
+        p("deux"),
+        p(&principal),
+        n(&principal),
+    ];
+    let rangs: Vec<(String, bool, usize)> = Store::new("x")
+        .poser_a_cote(versions, &fusionne)
+        .into_iter()
+        .map(|e| match e {
+            Edit::Image { board, slot } => (board, true, slot.index),
+            Edit::Annotation { board, slot } => (board, false, slot.index),
+            autre => panic!("{autre:?}"),
+        })
+        .collect();
+    let la = |b: &str, photo, rang| (b.to_string(), photo, rang);
+    assert_eq!(
+        rangs,
+        [
+            la(&principal, true, 1),
+            la(&principal, false, 1),
+            la("deux", true, 1),
+            la(&principal, true, 2),
+            la(&principal, false, 2),
+        ]
+    );
+}

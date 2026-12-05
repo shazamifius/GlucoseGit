@@ -128,3 +128,7 @@ fn versions_d_ici(ici: &Project, conflits: &[String]) -> Vec<VersionDIci> {
     }
     versions
 }
+
+#[cfg(test)]
+#[path = "revenir_tests.rs"]
+mod tests;

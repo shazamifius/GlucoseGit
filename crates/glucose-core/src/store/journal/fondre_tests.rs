@@ -2,7 +2,10 @@
 
 use super::super::edit::{Bouts, Edit};
 use super::super::{Journal, Slot, Transaction, Whole};
-use crate::types::{BoardImage, Project};
+use crate::types::{
+    Annotation, BoardImage, CanvasFolder, Domain, Grille, Preset, Project, Storyboard,
+    StoryboardPanel,
+};
 
 fn image(id: &str, x: f64) -> BoardImage {
     BoardImage::new(id, x, 0.0, 100.0, 100.0)
@@ -237,4 +240,191 @@ fn test_fondre_145_dans_la_pile_les_pas_s_additionnent() {
         coupees,
         "un changement de l'image entre deux"
     );
+}
+
+/// Case 0, une autre case sur place, case 0 : combien d'éditions restent ?
+fn en_sandwich<T: Clone>(
+    edition: impl Fn(Slot<T>) -> Edit,
+    [a, b, c]: [T; 3],
+    autre: (T, T),
+) -> usize {
+    fondre(vec![
+        edition(Slot::changed(0, a, b.clone())),
+        edition(Slot::changed(1, autre.0, autre.1)),
+        edition(Slot::changed(0, b, c)),
+    ])
+    .len()
+}
+
+/// **FONDRE-145 vaut pour chaque liste**, pas seulement les photos : deux changements d'une case
+/// se rejoignent par-dessus le changement sur place d'une autre.
+#[test]
+fn test_fondre_145_chaque_liste_se_rejoint_par_dessus_une_autre_case() {
+    let main = || "main".to_string();
+    let note = |x: f64| {
+        let mut n = mk_sticky("n", "t");
+        n.translate(x, 0.0);
+        n
+    };
+    let notes = [note(0.0), note(1.0), note(2.0)];
+    let n = en_sandwich(
+        |slot| Edit::Annotation {
+            board: main(),
+            slot,
+        },
+        notes,
+        (note(5.0), note(6.0)),
+    );
+    assert_eq!(n, 2, "annotation");
+    let dossier = |nom: &str| CanvasFolder::new("d", nom, "");
+    let n = en_sandwich(
+        |slot| Edit::Folder {
+            board: main(),
+            slot,
+        },
+        ["a", "b", "c"].map(dossier),
+        (dossier("x"), dossier("y")),
+    );
+    assert_eq!(n, 2, "dossier");
+    let case = |rang: i32| StoryboardPanel::new("c", "s", rang, (0.0, 0.0), (1.0, 1.0));
+    let n = en_sandwich(
+        |slot| Edit::Panel {
+            board: main(),
+            slot,
+        },
+        [0, 1, 2].map(case),
+        (case(5), case(6)),
+    );
+    assert_eq!(n, 2, "case de storyboard");
+    let planches = |id: &str| Storyboard::neuf(id, Grille::default());
+    let n = en_sandwich(
+        |slot| Edit::Storyboard {
+            board: main(),
+            slot,
+        },
+        ["a", "b", "c"].map(planches),
+        (planches("x"), planches("y")),
+    );
+    assert_eq!(n, 2, "storyboard");
+    let tableau = |nom: &str| {
+        let mut t = Project::new("p").boards[0].clone();
+        t.name = nom.into();
+        t
+    };
+    let n = en_sandwich(
+        |slot| Edit::Board { slot },
+        ["a", "b", "c"].map(tableau),
+        (tableau("x"), tableau("y")),
+    );
+    assert_eq!(n, 2, "tableau");
+    let domaine = |nom: &str| Domain {
+        id: "d".into(),
+        name: nom.into(),
+        color: String::new(),
+        icon: String::new(),
+        defini_a: 0,
+    };
+    let n = en_sandwich(
+        |slot| Edit::Domain { slot },
+        ["a", "b", "c"].map(domaine),
+        (domaine("x"), domaine("y")),
+    );
+    assert_eq!(n, 2, "domaine");
+    let preset = |nom: &str| Preset {
+        id: "p".into(),
+        name: nom.into(),
+        description: String::new(),
+        slots: Vec::new(),
+        is_builtin: false,
+        created_at: 0,
+    };
+    let n = en_sandwich(
+        |slot| Edit::Preset { slot },
+        ["a", "b", "c"].map(preset),
+        (preset("x"), preset("y")),
+    );
+    assert_eq!(n, 2, "préréglage");
+}
+
+fn un_pas(
+    delta: (f64, f64),
+    annotations: Vec<u32>,
+    folders: Vec<u32>,
+    bouts: Vec<(u32, Bouts)>,
+) -> Edit {
+    Edit::Translation {
+        board: "main".into(),
+        delta,
+        images: Vec::new(),
+        annotations,
+        folders,
+        bouts,
+    }
+}
+
+/// **Une translation qui déplace la case sépare ses changements** : une annotation en entier, un
+/// bout de flèche, un dossier. D'un autre rang, elle les laisse se rejoindre.
+#[test]
+fn test_fondre_145_une_translation_de_la_case_separe() {
+    let note = mk_sticky("n", "t");
+    let mut autre = note.clone();
+    autre.translate(1.0, 0.0);
+    let notes = |t: Edit| {
+        let e = |a: &Annotation, b: &Annotation| Edit::Annotation {
+            board: "main".into(),
+            slot: Slot::changed(0, a.clone(), b.clone()),
+        };
+        fondre(vec![e(&note, &autre), t, e(&autre, &note)]).len()
+    };
+    let bout = |rang| {
+        vec![(
+            rang,
+            Bouts {
+                origine: true,
+                cible: false,
+            },
+        )]
+    };
+    assert_eq!(notes(un_pas((1.0, 0.0), vec![0], vec![], vec![])), 3);
+    assert_eq!(notes(un_pas((1.0, 0.0), vec![], vec![], bout(0))), 3);
+    assert_eq!(notes(un_pas((1.0, 0.0), vec![9], vec![], bout(9))), 1);
+    let d = |nom: &str| CanvasFolder::new("d", nom, "");
+    let e = |a: &str, b: &str| Edit::Folder {
+        board: "main".into(),
+        slot: Slot::changed(0, d(a), d(b)),
+    };
+    let t = un_pas((1.0, 0.0), vec![], vec![0], vec![]);
+    assert_eq!(fondre(vec![e("a", "b"), t, e("b", "a")]).len(), 3);
+}
+
+/// **Dans la pile, deux pas du même ensemble s'additionnent**, composante par composante.
+#[test]
+fn test_fondre_145_les_pas_s_additionnent() {
+    let pas = |delta| un_pas(delta, vec![0], vec![], vec![]);
+    let mut tx = Transaction {
+        edits: vec![pas((1.0, 2.0)), pas((3.0, 5.0))],
+    };
+    tx.fondre_les_pas();
+    assert_eq!(tx.edits, vec![pas((4.0, 7.0))]);
+}
+
+fn mk_sticky(id: &str, text: &str) -> Annotation {
+    Annotation::Sticky {
+        id: id.to_string(),
+        x: 0.0,
+        y: 0.0,
+        width: Some(160.0),
+        height: Some(120.0),
+        text: text.to_string(),
+        font_size: None,
+        color: None,
+        bg_color: None,
+        cursor_pos: None,
+        operator: None,
+        source_file: None,
+        membrane_id: None,
+        domains: Vec::new(),
+        mirror_of: None,
+        temporal_anchor: None,
+    }
 }
