@@ -12,6 +12,6 @@
 * **Les vidéos reçues** sont vérifiées par l'empreinte de leur contenu.
 * **La sécurité** : trois failles connues de dépendances corrigées ; le code est analysé en continu ; chaque fichier de cette version porte une preuve de provenance (`gh attestation verify <fichier> --repo shazamifius/GlucoseGit`) et la liste de ses composants.
 
-**Vous venez de la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8 : mettez à jour toutes vos machines, téléphone compris.
+**Vous venez de la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8 : mettez à jour toutes vos machines, téléphone compris. Après ce changement, un élément retiré sur une machine peut revenir d'une autre, et un élément différent des deux côtés est gardé en double.
 
 **Encore connu** : dans un canevas partagé, une photo dont personne de connecté n'a les octets reste grise jusqu'au retour de quelqu'un qui les a ; la Time Machine d'un appareil qui a rejoint un canevas ne montre que les gestes faits depuis qu'il l'a rejoint ; une famille d'émojis (👨‍👩‍👧) s'affiche en personnes côte à côte ; sur les très grandes cartes, le zoom a encore des à-coups.
