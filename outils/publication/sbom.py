@@ -11,8 +11,11 @@ import sys
 import tomllib
 
 
-def paquet(p):
+def paquet(p, publiee):
     nom, version = p["name"], p["version"]
+    # La version de Glucose se pose au moment de construire : le Cargo.lock du dépôt dit « -dev ».
+    if nom == "glucose-desktop":
+        version = publiee
     entree = {
         "SPDXID": "SPDXRef-" + "".join(c if c.isalnum() or c in ".-" else "-" for c in f"{nom}-{version}"),
         "name": nom,
@@ -36,7 +39,7 @@ def main():
         sys.exit(__doc__)
     verrou, version, commit, date, sortie = sys.argv[1:]
     with open(verrou, "rb") as f:
-        paquets = [paquet(p) for p in tomllib.load(f)["package"]]
+        paquets = [paquet(p, version) for p in tomllib.load(f)["package"]]
     ids = [p["SPDXID"] for p in paquets]
     if len(ids) != len(set(ids)):
         sys.exit("deux paquets du Cargo.lock portent le même identifiant SPDX")
