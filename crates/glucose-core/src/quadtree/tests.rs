@@ -150,3 +150,108 @@ fn une_boite_enorme_ne_remplit_pas_la_grille() {
         .contains("enorme"));
     assert!(sh.remove("petit") && !sh.is_empty());
 }
+
+// ── Les compteurs et les grandes boîtes, au cordeau (cargo-mutants) ─────────
+
+fn planche(ids: &[&str]) -> crate::types::Board {
+    let mut s = crate::store::Store::new("P");
+    let b = s.project.active_board_id.clone();
+    for (i, id) in ids.iter().enumerate() {
+        s.add_annotation(
+            &b,
+            crate::types::Annotation::text(*id, 100.0 * i as f64, 0.0, "x"),
+        );
+    }
+    s.active_board().expect("un tableau").clone()
+}
+
+/// **Les compteurs disent la vérité** : une reconstruction par `clear`, deux écritures pour une
+/// boîte à cheval sur deux cellules, un hachage par nœud neuf d'une première passe.
+#[test]
+fn les_compteurs_comptent() {
+    let mut sh = SpatialHash::new(1000.0);
+    assert_eq!(sh.rebuild_count(), 0);
+    sh.clear();
+    assert_eq!(sh.rebuild_count(), 1);
+    sh.insert("deux_cellules", 900.0, 0.0, 1100.0, 10.0);
+    assert_eq!(sh.cell_write_count(), 2);
+    let mut passe = SpatialHash::new(1000.0);
+    passe.index_board(&planche(&["a", "b", "c"]));
+    assert_eq!(passe.hash_count(), 3);
+    // La même passe : plus un seul hachage.
+    passe.index_board(&planche(&["a", "b", "c"]));
+    assert_eq!(passe.hash_count(), 3);
+}
+
+/// **Une boîte énorme coûte une écriture à l'entrée et une à la sortie**, et en retirer une
+/// n'emporte pas les autres.
+#[test]
+fn les_grandes_boites_s_ecrivent_et_s_effacent_une_a_une() {
+    let mut sh = SpatialHash::new(1000.0);
+    sh.insert("e1", 0.0, 0.0, 3.0e11, 3.0e11);
+    assert_eq!(sh.cell_write_count(), 1);
+    sh.insert("e2", 0.0, 0.0, 4.0e11, 4.0e11);
+    assert_eq!(sh.cell_write_count(), 2);
+    assert!(sh.remove("e1"));
+    assert_eq!(sh.cell_write_count(), 3);
+    let vu = sh.query_rect_refs(10.0, 10.0, 20.0, 20.0, 0.0);
+    assert!(vu.contains("e2") && !vu.contains("e1"), "{vu:?}");
+}
+
+/// **Une petite boîte : une écriture pour entrer, une pour sortir.**
+#[test]
+fn une_petite_boite_coute_une_ecriture_a_sortir() {
+    let mut sh = SpatialHash::new(1000.0);
+    sh.insert("a", 0.0, 0.0, 10.0, 10.0);
+    sh.remove("a");
+    assert_eq!(sh.cell_write_count(), 2);
+}
+
+/// **L'ancien nom d'`insert` insère.**
+#[test]
+fn insert_bbox_insere() {
+    let mut sh = SpatialHash::new(1000.0);
+    sh.insert_bbox("a", 0.0, 0.0, 10.0, 10.0);
+    assert!(sh.contains("a"));
+}
+
+/// **Une insertion en tête et une suppression au milieu** : le nœud qui suit la suppression se
+/// retrouve à sa place nue, sans hachage — il n'en coûte que le neuf et le premier décalé.
+#[test]
+fn un_noeud_apres_une_suppression_se_retrouve_sans_hacher() {
+    let mut sh = SpatialHash::new(1000.0);
+    sh.index_board(&planche(&["a", "b", "c", "d"]));
+    let avant = sh.hash_count();
+    sh.index_board(&planche(&["x", "a", "b", "d"]));
+    assert_eq!(
+        sh.hash_count() - avant,
+        2,
+        "x, puis a, qui apprend le glissement"
+    );
+    assert!(sh.contains("d") && !sh.contains("c"));
+}
+
+/// **`build` prend des centres et des tailles** : une boîte de 100 centrée en (150, 150) couvre de
+/// 100 à 200, soit quatre cellules de côté 100.
+#[test]
+fn build_lit_un_centre_et_une_taille() {
+    let mut sh = SpatialHash::new(100.0);
+    sh.build([("a", 150.0, 150.0, 100.0, 100.0)]);
+    assert_eq!(sh.cell_write_count(), 4);
+    assert!(sh.query_ids(110.0, 110.0, 10.0, 10.0, 0.0).contains("a"));
+    assert!(sh.query_ids(190.0, 190.0, 5.0, 5.0, 0.0).contains("a"));
+    assert!(sh.query_ids(300.0, 300.0, 5.0, 5.0, 0.0).is_empty());
+}
+
+/// **`query_ids` prend un coin et une taille** : la fenêtre va de x à x + w, pas à x × w.
+#[test]
+fn query_ids_va_du_coin_au_coin_plus_la_taille() {
+    let mut sh = SpatialHash::new(1000.0);
+    sh.build([
+        ("pres", 500.0, 500.0, 20.0, 20.0),
+        ("loin_x", 3500.0, 500.0, 20.0, 20.0),
+        ("loin_y", 500.0, 3500.0, 20.0, 20.0),
+    ]);
+    let vu = sh.query_ids(450.0, 450.0, 100.0, 100.0, 0.0);
+    assert!(vu.contains("pres") && vu.len() == 1, "{vu:?}");
+}
