@@ -423,6 +423,9 @@ pub fn same_guides(a: Option<&SnapGuides>, b: Option<&SnapGuides>) -> bool {
 }
 
 #[cfg(test)]
+mod voisines_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
