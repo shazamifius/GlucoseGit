@@ -213,3 +213,29 @@ fn test_une_reference_vers_un_absent_disparait() {
         "elle ne vise pas la carte du document courant"
     );
 }
+
+/// **Chaque sorte reprend le préfixe que le document lui donnerait** (le singe, fiche 230 § 4).
+#[test]
+fn test_les_identifiants_importes_gardent_le_prefixe_de_leur_sorte() {
+    let mut doc = Store::new("doc");
+    let b = doc.project.active_board_id.clone();
+    doc.add_annotation(&b, Annotation::text("t", 0.0, 0.0, "t"));
+    doc.add_annotation(&b, Annotation::sticky("s", 0.0, 0.0, "s"));
+    doc.add_annotation(&b, Annotation::arrow("a", 0.0, 0.0, 5.0, 5.0));
+    doc.add_annotation(&b, Annotation::membrane("m", 5000.0, 5000.0, 10.0, 10.0));
+    let mut ici = Store::new("ici");
+    let onglets = ici.importer_un_document(doc.project.clone(), "importé");
+    let neuf = ici
+        .project
+        .boards
+        .iter()
+        .find(|x| x.id == onglets[0])
+        .expect("l'onglet importé");
+    let mut prefixes: Vec<&str> = neuf
+        .annotations
+        .iter()
+        .map(|a| a.id().split('-').next().unwrap_or(""))
+        .collect();
+    prefixes.sort_unstable();
+    assert_eq!(prefixes, ["arrow", "membrane", "sticky", "text"]);
+}
