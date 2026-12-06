@@ -1,0 +1,171 @@
+//! Le modèle du document, ce que seul le bureau exerçait (gardes du singe, cargo-mutants) : les
+//! relations des flèches, la couleur propre, le déplacement d'un nœud, le zoom ancré, ce qu'un
+//! tableau rend et ce qu'un rectangle prend.
+
+use glucose_core::geometry::Rect;
+use glucose_core::types::{
+    Annotation, ArrowPredicate, AssetStore, Board, BoardImage, CanvasFolder, Point2D, Project,
+    StickyOperator, Viewport,
+};
+
+#[test]
+fn test_chaque_relation_a_son_rang_et_ses_mots() {
+    for (rang, p) in ArrowPredicate::ALL.into_iter().enumerate() {
+        assert_eq!(p.rank(), rang);
+    }
+    let mots: Vec<&str> = ArrowPredicate::ALL.iter().map(|p| p.label()).collect();
+    assert_eq!(
+        mots,
+        [
+            "est précurseur de",
+            "contredit",
+            "hérite de",
+            "inspire",
+            "dépend de",
+            "illustre"
+        ]
+    );
+}
+
+#[test]
+fn test_un_pense_bete_operateur_n_a_pas_de_couleur_a_lui() {
+    let mut p = Annotation::sticky("s", 0.0, 0.0, "x");
+    if let Annotation::Sticky { bg_color, .. } = &mut p {
+        *bg_color = Some("#ff0000".into());
+    }
+    assert_eq!(p.couleur_propre(), Some("#ff0000"));
+    if let Annotation::Sticky { operator, .. } = &mut p {
+        *operator = Some(glucose_core::types::StickyOperator::And);
+    }
+    assert_eq!(p.couleur_propre(), None);
+}
+
+#[test]
+fn test_poser_l_origine_d_une_fleche_garde_son_vecteur_et_ses_coudes() {
+    let mut f = Annotation::arrow("f", 10.0, 20.0, 40.0, 70.0);
+    if let Annotation::Arrow { waypoints, .. } = &mut f {
+        waypoints.push(Point2D { x: 15.0, y: 25.0 });
+    }
+    f.move_to(100.0, 200.0);
+    let Annotation::Arrow {
+        x,
+        y,
+        x2,
+        y2,
+        waypoints,
+        ..
+    } = &f
+    else {
+        panic!("une flèche");
+    };
+    assert_eq!((*x, *y, *x2, *y2), (100.0, 200.0, 130.0, 250.0));
+    assert_eq!((waypoints[0].x, waypoints[0].y), (105.0, 205.0));
+}
+
+#[test]
+fn test_le_zoom_garde_en_place_le_point_sous_le_curseur() {
+    let mut v = Viewport {
+        x: 10.0,
+        y: 20.0,
+        scale: 2.0,
+    };
+    v.zoom_at(1.5, 100.0, 200.0, (0.0, 100.0));
+    assert_eq!((v.x, v.y, v.scale), (-35.0, -70.0, 3.0));
+}
+
+#[test]
+fn test_un_tableau_rend_chaque_noeud_par_son_identifiant_et_ce_qu_un_rectangle_prend() {
+    let mut b = Board::new("b", "plateau");
+    b.images = vec![
+        BoardImage::new("i0", 900.0, 900.0, 10.0, 10.0),
+        BoardImage::new("i", 10.0, 10.0, 20.0, 20.0),
+    ];
+    b.folders = vec![
+        CanvasFolder::new("d0", "loin", "c0"),
+        CanvasFolder::new("d", "là", "c"),
+    ];
+    (b.folders[0].x, b.folders[0].y) = (900.0, 900.0);
+    (b.folders[1].x, b.folders[1].y) = (40.0, 40.0);
+    b.annotations = vec![
+        Annotation::membrane("m", 0.0, 0.0, 800.0, 800.0),
+        Annotation::text("t", 50.0, 50.0, "x"),
+        Annotation::arrow("f", 900.0, 100.0, 950.0, 100.0),
+    ];
+    assert_eq!(b.image("i").map(|i| i.id.as_str()), Some("i"));
+    assert_eq!(b.annotation("t").map(|a| a.id()), Some("t"));
+    assert_eq!(b.dossier("d").map(|f| f.id.as_str()), Some("d"));
+    assert_eq!(b.image("absent"), None);
+    let fleches: Vec<&str> = b.fleches().map(|a| a.id()).collect();
+    assert_eq!(fleches, ["f"]);
+    // Tracé dans le vide de la membrane : elle n'est pas prise, ce qu'elle porte l'est.
+    let pris = b.pris_par(Rect::new(5.0, 5.0, 100.0, 100.0), |_| true);
+    assert_eq!(pris.images, ["i"]);
+    assert_eq!(pris.annotations, ["t"]);
+    assert_eq!(pris.dossiers, ["d"]);
+    // Tracé en débordant d'elle, il la prend aussi.
+    let pris = b.pris_par(Rect::new(-50.0, -50.0, 150.0, 150.0), |_| true);
+    assert_eq!(pris.annotations, ["m", "t"]);
+    // Un texte qui entoure le rectangle reste pris : seul le vide d'une membrane s'y soustrait.
+    let pris = b.pris_par(Rect::new(52.0, 52.0, 2.0, 2.0), |id| id != "d");
+    assert_eq!(pris.annotations, ["t"]);
+    assert!(pris.dossiers.is_empty());
+}
+
+#[test]
+fn test_le_point_de_la_source_d_une_photo_tournee_de_biais() {
+    let mut i = BoardImage::new("i", 100.0, 50.0, 200.0, 100.0);
+    i.rotation = std::f64::consts::FRAC_PI_6;
+    // Le point (u 0,75 ; v 0,8) de la boîte, tourné de 30° autour du centre.
+    let (lx, ly) = (50.0, 30.0);
+    let (c, s) = (i.rotation.cos(), i.rotation.sin());
+    let (u, v) = i
+        .point_de_la_source(100.0 + lx * c - ly * s, 50.0 + lx * s + ly * c)
+        .expect("dans la boîte");
+    assert!((u - 0.75).abs() < 1e-9 && (v - 0.8).abs() < 1e-9, "{u} {v}");
+    // Une boîte à l'envers sur un seul côté n'a aucun point.
+    i.rotation = 0.0;
+    i.width = -200.0;
+    assert_eq!(i.point_de_la_source(100.0, 50.0), None);
+}
+
+#[test]
+fn test_les_operateurs_ont_chacun_leur_nom_leur_mot_et_leur_largeur() {
+    let dits: Vec<_> = StickyOperator::TOUS
+        .iter()
+        .map(|o| (o.id(), o.label(), o.default_width()))
+        .collect();
+    assert_eq!(
+        dits,
+        [
+            ("et", "ET", 80.0),
+            ("ou", "OU", 80.0),
+            ("mais", "MAIS", 80.0),
+            ("parce-que", "PARCE QUE", 130.0)
+        ]
+    );
+    assert_eq!(StickyOperator::de_l_id("mais"), Some(StickyOperator::But));
+    assert_eq!(StickyOperator::de_l_id("donc"), None);
+}
+
+#[test]
+fn test_le_projet_parcourt_toutes_ses_images_et_retrouve_au_rang() {
+    let mut p = Project::new("x");
+    p.boards[0].images = vec![BoardImage::new("a", 0.0, 0.0, 1.0, 1.0)];
+    let mut autre = Board::new("b", "autre");
+    autre.images = vec![BoardImage::new("c", 0.0, 0.0, 1.0, 1.0)];
+    autre.annotations = vec![
+        Annotation::text("t", 0.0, 0.0, "x"),
+        Annotation::text("u", 0.0, 0.0, "y"),
+    ];
+    p.boards.push(autre);
+    let ids: Vec<&str> = p.toutes_les_images().map(|i| i.id.as_str()).collect();
+    assert_eq!(ids, ["a", "c"]);
+    assert_eq!(p.toutes_les_images_mut().count(), 2);
+    assert_eq!(p.annotation_au_rang("b", 1).map(|a| a.id()), Some("u"));
+    assert_eq!(p.annotation_au_rang("b", 2), None);
+    assert_eq!(p.nombre_d_annotations(), 2);
+    let mut objets = AssetStore::new();
+    assert!(objets.is_empty());
+    objets.insert("a", vec![1]);
+    assert!(!objets.is_empty());
+}
