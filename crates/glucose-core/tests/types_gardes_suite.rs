@@ -4,8 +4,8 @@
 
 use glucose_core::geometry::Rect;
 use glucose_core::types::{
-    Annotation, ArrowPredicate, AssetStore, Board, BoardImage, CanvasFolder, Point2D, Project,
-    StickyOperator, Viewport,
+    Annotation, ArrowPredicate, AssetRef, AssetStore, Board, BoardImage, CanvasFolder, Mesure,
+    Point2D, Project, Recadrage, Remise, StickyOperator, Viewport,
 };
 
 #[test]
@@ -168,4 +168,100 @@ fn test_le_projet_parcourt_toutes_ses_images_et_retrouve_au_rang() {
     assert!(objets.is_empty());
     objets.insert("a", vec![1]);
     assert!(!objets.is_empty());
+}
+
+#[test]
+fn test_une_reference_dit_si_elle_est_integree_ou_liee() {
+    let integree = AssetRef::Embed {
+        sha256: "a".into(),
+        mime: "image/png".into(),
+        size_bytes: None,
+    };
+    let liee = AssetRef::Link {
+        href: "x".into(),
+        sha256: None,
+        size_bytes: None,
+    };
+    assert!(integree.is_embed() && !integree.is_link());
+    assert!(liee.is_link() && !liee.is_embed());
+}
+
+#[test]
+fn test_la_densite_la_boite_penchee_et_la_taille_d_origine_d_une_photo() {
+    let mut i = BoardImage::new("i", 100.0, 50.0, 200.0, 100.0);
+    i.original_width = 400.0;
+    i.original_height = 200.0;
+    assert_eq!(i.pixels_par_unite(), 2.0);
+    i.width = 0.0;
+    assert_eq!(i.pixels_par_unite(), 0.0, "sans largeur, rien à montrer");
+    i.width = 200.0;
+    i.rotation = std::f64::consts::FRAC_PI_6;
+    let (c, s) = (i.rotation.cos(), i.rotation.sin());
+    let (hx, hy) = ((200.0 * c + 100.0 * s) / 2.0, (200.0 * s + 100.0 * c) / 2.0);
+    let b = i.bounds();
+    let attendu = Rect::new(100.0 - hx, 50.0 - hy, 2.0 * hx, 2.0 * hy);
+    for (a, e) in [
+        (b.left, attendu.left),
+        (b.top, attendu.top),
+        (b.width, attendu.width),
+        (b.height, attendu.height),
+    ] {
+        assert!((a - e).abs() < 1e-9, "{b:?} ≠ {attendu:?}");
+    }
+    // Un original dont une dimension est inconnue ne dit rien : la photo est déjà « à son origine ».
+    for (ow, oh) in [(0.0, 100.0), (100.0, 0.0)] {
+        let mut j = BoardImage::new("j", 0.0, 0.0, 50.0, 100.0);
+        (j.original_width, j.original_height) = (ow, oh);
+        assert!(j.est_remise(Remise::TailleEtAngle), "{ow} × {oh}");
+    }
+}
+
+#[test]
+fn test_chaque_orientation_exif_fait_suivre_a_chaque_marge_son_bord() {
+    let cadre = Recadrage::depuis_les_marges(0.1, 0.2, 0.3, 0.4);
+    // Gauche, haut, droite, bas, une fois l'orientation posée.
+    let attendu = [
+        (1, [0.1, 0.2, 0.3, 0.4]),
+        (2, [0.3, 0.2, 0.1, 0.4]),
+        (3, [0.3, 0.4, 0.1, 0.2]),
+        (4, [0.1, 0.4, 0.3, 0.2]),
+        (5, [0.2, 0.1, 0.4, 0.3]),
+        (6, [0.4, 0.1, 0.2, 0.3]),
+        (7, [0.4, 0.3, 0.2, 0.1]),
+        (8, [0.2, 0.3, 0.4, 0.1]),
+        (9, [0.1, 0.2, 0.3, 0.4]),
+    ];
+    for (exif, [g, h, d, b]) in attendu {
+        let c = cadre.oriente(exif);
+        let (mg, mh, md, mb) = c.marges();
+        let (vu, voulu) = ([mg, mh, md, mb], [g, h, d, b]);
+        assert!(
+            vu.iter().zip(voulu).all(|(a, e)| (a - e).abs() < 1e-9),
+            "exif {exif} : {vu:?} ≠ {voulu:?}"
+        );
+    }
+}
+
+#[test]
+fn test_une_photo_penchee_de_biais_redressee_au_miroir_garde_son_miroir_a_egalite() {
+    let mut i = BoardImage::new("i", 0.0, 0.0, 200.0, 100.0);
+    (i.original_width, i.original_height) = (100.0, 200.0);
+    i.rotation = std::f64::consts::FRAC_PI_4;
+    i.miroir = true;
+    assert!(i.redresser(7, (200, 100)));
+    assert_eq!((i.width, i.height), (100.0, 200.0));
+    assert!(i.miroir, "à égalité d'angle, le nœud ne change pas de côté");
+}
+
+#[test]
+fn test_une_mesure_ne_se_dit_que_d_une_photo_qui_a_une_boite() {
+    let mut i = BoardImage::new("i", 0.0, 0.0, 0.0, 10.0);
+    assert_eq!(i.longueur(Mesure::Hauteur), None, "sans largeur");
+    (i.width, i.height) = (10.0, 0.0);
+    assert_eq!(i.longueur(Mesure::Largeur), None, "sans hauteur");
+    (i.width, i.height) = (10.0, 20.0);
+    assert_eq!(i.longueur(Mesure::Taille), Some(20.0));
+    // Un original démesuré : un pixel couvre zéro unité, ce qui ne se mesure pas.
+    (i.original_width, i.original_height) = (f64::INFINITY, f64::INFINITY);
+    assert_eq!(i.longueur(Mesure::Echelle), None);
 }
