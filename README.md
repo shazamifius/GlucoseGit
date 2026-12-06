@@ -11,7 +11,6 @@
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI : formatage, clippy strict, épreuves sous Linux, Windows et macOS"></a>
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL : analyse de sécurité du code"></a>
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/securite.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/securite.yml/badge.svg?branch=main" alt="Sécurité : audit des dépendances"></a>
-<a href="https://scorecard.dev/viewer/?uri=github.com/shazamifius/GlucoseGit"><img src="https://api.scorecard.dev/projects/github.com/shazamifius/GlucoseGit/badge" alt="OpenSSF Scorecard"></a>
 
 <br>
 
