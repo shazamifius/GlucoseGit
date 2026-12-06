@@ -89,3 +89,68 @@ fn test_deux_barres_font_une_ligne_de_tableau_et_une_ligne_decalee_garde_sa_list
         "la suite décalée laisse la liste ouverte : {g:?}"
     );
 }
+
+/// Le découpage d'une source, chaque tranche dite par son texte, son emphase et son rôle (`m` : un signe).
+fn decoupe(source: &str) -> Vec<String> {
+    glucose_core::text::inline_spans(source)
+        .iter()
+        .map(|s| {
+            let m = if s.role == SpanRole::Marker { "m" } else { "" };
+            format!("{}|{:?}{m}", s.slice(source), s.emphasis)
+        })
+        .collect()
+}
+
+#[test]
+fn test_un_tiret_bas_colle_a_des_lettres_n_est_pas_un_delimiteur() {
+    assert_eq!(decoupe("snake_case_ici"), ["snake_case_ici|NONE"]);
+    // Ni un ouvrant collé à une lettre qui le précède, ni un fermant collé à celle qui le suit.
+    assert_eq!(decoupe("a_b c_"), ["a_b c_|NONE"]);
+    assert_eq!(decoupe("_a b_c"), ["_a b_c|NONE"]);
+    assert_eq!(decoupe("a _it_ b").len(), 5, "{:?}", decoupe("a _it_ b"));
+    assert!(decoupe("a _it_ b").contains(&"it|ITALIC".to_string()));
+}
+
+#[test]
+fn test_les_signes_du_code_et_de_la_formule_sont_bien_places() {
+    assert_eq!(decoupe("`co`"), ["`|NONEm", "co|CODE", "`|NONEm"]);
+    assert_eq!(decoupe("$x$"), ["$|NONEm", "x|MATH", "$|NONEm"]);
+}
+
+#[test]
+fn test_une_formule_s_echappe_et_ne_ferme_pas_devant_un_chiffre() {
+    let d = decoupe(r"$x\$y$");
+    assert!(d.contains(&r"x\$y|MATH".to_string()), "{d:?}");
+    assert_eq!(decoupe("$a$1"), ["$a$1|NONE"]);
+}
+
+#[test]
+fn test_un_lien_s_echappe_et_demande_ses_parentheses() {
+    let d = decoupe(r"[a\]b](u)");
+    assert!(d.iter().any(|t| t.starts_with("](u)")), "{d:?}");
+    let d = decoupe(r"[a](b\)c)");
+    assert!(d.iter().any(|t| t.starts_with(r"](b\)c)|")), "{d:?}");
+    assert!(
+        decoupe("[a] b)").iter().all(|t| !t.contains("LINK")),
+        "sans parenthèse collée, ce n'est pas un lien"
+    );
+}
+
+#[test]
+fn test_ce_que_ferme_le_code_ou_la_formule_ne_se_relit_pas() {
+    // Le signe fermant d'un code ou d'une formule n'ouvre rien, et ce qu'ils contiennent ne ferme
+    // rien de ce qui les entoure.
+    assert_eq!(
+        decoupe("`a`b`"),
+        ["`|NONEm", "a|CODE", "`|NONEm", "b`|NONE"]
+    );
+    assert_eq!(
+        decoupe("$x$y$"),
+        ["$|NONEm", "x|MATH", "$|NONEm", "y$|NONE"]
+    );
+    for source in ["*a `b*` c*", "*a $b*$ c*"] {
+        let d = decoupe(source);
+        assert_eq!(d.first().map(String::as_str), Some("*|NONEm"), "{d:?}");
+        assert_eq!(d.last().map(String::as_str), Some("*|NONEm"), "{d:?}");
+    }
+}
