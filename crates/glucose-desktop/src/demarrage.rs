@@ -18,6 +18,8 @@ pub fn lancer(
     event_loop.set_control_flow(ControlFlow::Wait);
     // Les photos HEIC, à toutes les portes des images (HEIC-2, fiche 161 § 6).
     crate::renderer::photo::heic::enregistrer();
+    // Sous Windows à carte NVIDIA : le profil qui coupe « Éclat dynamique RTX » (fiche 267).
+    crate::plateforme::nvidia::au_demarrage();
     // Où se posent les installeurs d'une mise à jour, et ce qu'on y range (fiche 48).
     let installeurs = dossier.join("mises-a-jour");
     let mut app = GlucoseApp::new();

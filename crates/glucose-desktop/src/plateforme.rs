@@ -45,6 +45,7 @@ pub mod marges;
 pub mod moisson;
 pub mod mouvement;
 pub mod numero;
+pub mod nvidia;
 pub mod offre;
 pub mod partage;
 pub mod partager;
