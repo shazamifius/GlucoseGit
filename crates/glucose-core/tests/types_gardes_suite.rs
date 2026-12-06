@@ -4,8 +4,9 @@
 
 use glucose_core::geometry::Rect;
 use glucose_core::types::{
-    Annotation, ArrowPredicate, AssetRef, AssetStore, Board, BoardImage, CanvasFolder, Mesure,
-    Point2D, Project, Recadrage, Remise, StickyOperator, Viewport,
+    Annotation, ArrowPredicate, AssetRef, AssetStore, Board, BoardImage, CanvasFolder, Format,
+    Grille, Mesure, Numerotation, PlaceDuNumero, Plan, Planche, Point2D, Project, Recadrage,
+    Remise, StickyOperator, StoryboardPanel, Viewport,
 };
 
 #[test]
@@ -290,4 +291,63 @@ fn test_le_rapport_suit_la_hauteur_visible() {
     assert_eq!(moitie.rapport(200.0, 100.0), 4.0);
     let gauche = Recadrage::depuis_les_marges(0.5, 0.0, 0.0, 0.0);
     assert_eq!(gauche.rapport(200.0, 100.0), 1.0);
+}
+
+#[test]
+fn test_les_selecteurs_du_storyboard_tournent_et_se_nomment() {
+    assert_eq!(PlaceDuNumero::Bande.nom(), "Dans la bande");
+    assert_eq!(PlaceDuNumero::Coin.nom(), "Dans le coin");
+    assert_eq!(PlaceDuNumero::Bande.suivante(), PlaceDuNumero::Coin);
+    assert_eq!(PlaceDuNumero::Coin.suivante(), PlaceDuNumero::Bande);
+    assert_eq!(Planche::Claire.nom(), "Claires");
+    assert_eq!(Planche::Sombre.nom(), "Sombres");
+    assert_eq!(Planche::Claire.suivante(), Planche::Sombre);
+    assert_eq!(Planche::Sombre.suivante(), Planche::Claire);
+    assert_eq!(Numerotation::Seule.nom(2), "1, 2, 3");
+    assert_eq!(Numerotation::Sequence.nom(2), "3.1, 3.2");
+    assert_eq!(Numerotation::Seule.suivante(), Numerotation::Sequence);
+    assert_eq!(Numerotation::Sequence.suivante(), Numerotation::Seule);
+}
+
+#[test]
+fn test_les_plans_tournent_du_vide_au_plus_gros_puis_au_vide() {
+    let mut p = None;
+    let mut vus = Vec::new();
+    for _ in 0..8 {
+        p = Plan::suivant(p);
+        vus.push(p.expect("un plan"));
+    }
+    assert_eq!(vus, Plan::TOUS);
+    assert_eq!(Plan::suivant(p), None);
+    let noms: Vec<_> = Plan::TOUS.iter().map(|p| p.noms()).collect();
+    assert_eq!(noms[0], ("Plan général", "PG"));
+    assert_eq!(noms[7], ("Très gros plan", "TGP"));
+    assert!(noms.iter().all(|(n, s)| !n.is_empty() && !s.is_empty()));
+}
+
+#[test]
+fn test_les_formats_ont_leur_rapport_et_la_grille_sa_hauteur() {
+    let attendu = [16.0 / 9.0, 4.0 / 3.0, 2.35, 1.0, 9.0 / 16.0];
+    for (f, a) in Format::TOUS.into_iter().zip(attendu) {
+        assert!((f.rapport() - a).abs() < 1e-12, "{f:?}");
+    }
+    let g = Grille {
+        format: Format::Classique,
+        largeur: 400.0,
+        colonnes: 2,
+        ecart: 10.0,
+    };
+    assert!((g.hauteur() - 300.0).abs() < 1e-9);
+}
+
+#[test]
+fn test_une_case_dit_son_texte_et_si_elle_porte_quelque_chose() {
+    let mut c = StoryboardPanel::new("c", "s", 0, (0.0, 0.0), (10.0, 10.0));
+    assert!(!c.porte_quelque_chose());
+    assert_eq!(c.texte(3), "");
+    c.ecrire(1, "dit");
+    assert_eq!(c.texte(1), "dit");
+    assert!(c.porte_quelque_chose());
+    c.ecrire(1, "   ");
+    assert!(!c.porte_quelque_chose(), "des blancs ne sont rien");
 }
