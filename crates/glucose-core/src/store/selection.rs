@@ -252,3 +252,7 @@ impl Store {
             .is_some_and(|b| !b.annotations.is_empty())
     }
 }
+
+#[cfg(test)]
+#[path = "selection_tests.rs"]
+mod tests;

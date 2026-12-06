@@ -307,3 +307,95 @@ fn test_ranger_une_fleche_qui_vise_une_fleche_arrivee_ne_reste_pas_orpheline() {
     let dehors = ids(tableau(&store, &board));
     assert!(dehors.contains(&"h") && dehors.contains(&"k"), "{dehors:?}");
 }
+
+/// **Ce qui arrive est décalé exactement, et compté, image et dossier compris** (singe du 06/12) :
+/// une image, un dossier et une note partent ; la sélection les oublie tous ; chacun arrive
+/// décalé du même vecteur, qui pose le coin du lot à la place que l'agent aurait eue.
+#[test]
+fn test_ranger_1_image_dossier_et_note_arrivent_decales_comptes_et_deselectionnes() {
+    let (mut store, board, dest) = scene();
+    store.add_image(&board, BoardImage::new("img", 300.0, 200.0, 40.0, 30.0));
+    let mut f = CanvasFolder::new("sous", "sous", "");
+    f.x = 700.0;
+    f.y = 900.0;
+    store.create_folder(&board, f);
+    store.selected_image_ids = vec!["img".to_string()].into();
+    store.selected_folder_ids = vec!["sous".to_string()].into();
+    store.set_selected_annotation_ids(vec!["n".into()]);
+    store.add_annotation(&dest, Annotation::text("deja", 100.0, 50.0, "déjà rangé"));
+    let place = store.place_pour_un_agent(&dest, None).expect("une place");
+    assert!(
+        place.0 > 100.0 && place.1 != 0.0,
+        "un décalage vrai : {place:?}"
+    );
+    let avant = {
+        let b = tableau(&store, &board);
+        let n = noeud(b, "n");
+        let i = b.images.iter().find(|i| i.id == "img").expect("image");
+        let d = b.folders.iter().find(|d| d.id == "sous").expect("dossier");
+        ((n.x(), n.y()), (i.x, i.y), (d.x, d.y))
+    };
+    let fait = store
+        .ranger_dans_un_dossier(&board, "archive", &["n", "img", "sous"])
+        .expect("rangé");
+    assert_eq!(fait.ranges, 3, "une note, une image, un dossier");
+    let b = tableau(&store, &dest);
+    let n = noeud(b, "n");
+    let i = b.images.iter().find(|i| i.id == "img").expect("image");
+    let d = b.folders.iter().find(|d| d.id == "sous").expect("dossier");
+    let (dx, dy) = (n.x() - avant.0 .0, n.y() - avant.0 .1);
+    assert_eq!((i.x - avant.1 .0, i.y - avant.1 .1), (dx, dy));
+    assert_eq!((d.x - avant.2 .0, d.y - avant.2 .1), (dx, dy));
+    // Le coin haut gauche du lot (la note, à l'origine) tombe à la place.
+    assert_eq!((n.x(), n.y()), place);
+    assert!(store.selected_image_ids.is_empty());
+    assert!(store.selected_folder_ids.is_empty());
+    assert!(!store.selected_annotation_ids.iter().any(|i| i == "n"));
+}
+
+/// **Une flèche dont un bout est dedans et l'autre dehors vise le dossier** (singe du 06/12) :
+/// « o » va de la note « n » (qui part) au texte « t » (qui reste) ; elle reste, sa source devient
+/// le dossier ; elle n'est ni emportée ni retirée.
+#[test]
+fn test_ranger_1_une_fleche_de_la_note_vers_le_texte_reste_et_part_du_dossier() {
+    let (mut store, board, dest) = scene();
+    store.add_annotation(&board, fleche("o", "n", "t"));
+    let fait = store
+        .ranger_dans_un_dossier(&board, "archive", &["n"])
+        .expect("rangé");
+    assert_eq!(fait.arrivees, 1, "« h », de la scène, arrive ; « o » non");
+    assert!(!ids(tableau(&store, &dest)).contains(&"o"));
+    match noeud(tableau(&store, &board), "o") {
+        Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } => {
+            assert_eq!(source_id.as_deref(), Some("archive"));
+            assert_eq!(target_id.as_deref(), Some("t"));
+        }
+        _ => panic!("une flèche"),
+    }
+}
+
+/// **Une flèche à demi libre, membre d'une membrane qui part, dont l'autre bout reste dehors, reste
+/// aussi** : elle pendrait dans le vide de l'autre côté.
+#[test]
+fn test_ranger_1_une_fleche_a_demi_libre_dont_l_autre_bout_reste_ne_part_pas() {
+    let (mut store, board, dest) = scene();
+    store.add_annotation(
+        &board,
+        Annotation::membrane("m", 5000.0, 5000.0, 300.0, 300.0),
+    );
+    let mut x = Annotation::arrow("x", 5010.0, 5010.0, 1.0, 1.0);
+    if let Annotation::Arrow { target_id, .. } = &mut x {
+        *target_id = Some("t".into());
+    }
+    x.set_membrane_id(Some("m".into()));
+    store.add_annotation(&board, x);
+    store
+        .ranger_dans_un_dossier(&board, "archive", &["m"])
+        .expect("rangé");
+    assert!(ids(tableau(&store, &board)).contains(&"x"));
+    assert!(!ids(tableau(&store, &dest)).contains(&"x"));
+}
