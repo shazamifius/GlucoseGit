@@ -422,3 +422,5 @@ impl BornesDuContenu {
         matches!(&self.repere, Some((v, id)) if *v == version && id == board_id)
     }
 }
+#[cfg(test)]
+mod singe_tests;
