@@ -435,3 +435,73 @@ fn test_pousser_oublie_ce_qui_n_est_plus_pousse() {
     assert!(a_des(&origines, "d1"), "encore poussé : {origines:?}");
     assert!(!a_des(&origines, "d2"), "revenu, oublié : {origines:?}");
 }
+
+/// **Ce qui est seulement déplacé garde sa taille telle quelle** (singe du 06/12) : un voisin à
+/// largeur automatique descend sans que la poussée lui écrive une largeur ; une membrane qui grandit,
+/// elle, prend sa taille neuve.
+#[test]
+fn test_pousser_par_le_journal_deplace_sans_figer_la_taille_et_fait_grandir_la_membrane() {
+    let mut store = Store::new("taille");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, texte("t", (0.0, 0.0, 200.0, 100.0), None));
+    store.add_annotation(&board, Annotation::text("auto", 0.0, 130.0, "libre"));
+    let largeur_auto = |s: &Store| match s.project.annotation(&board, "auto") {
+        Some(Annotation::Text { width, y, .. }) => (*width, *y),
+        _ => panic!("le texte"),
+    };
+    assert_eq!(
+        largeur_auto(&store).0,
+        None,
+        "point de départ : largeur automatique"
+    );
+    let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 200.0, 100.0))];
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 300.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    store.end_live_edit();
+    let (largeur, y) = largeur_auto(&store);
+    assert!(y > 130.0, "il est descendu : {y}");
+    assert_eq!(
+        largeur, None,
+        "déplacé seulement : sa taille n'est pas figée"
+    );
+
+    let mut store = Store::new("membrane");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, membrane("m", (0.0, 0.0, 300.0, 230.0), None));
+    store.add_annotation(&board, texte("t", (10.0, 10.0, 200.0, 100.0), Some("m")));
+    store.add_annotation(
+        &board,
+        texte("frere", (10.0, 140.0, 200.0, 60.0), Some("m")),
+    );
+    let mut origines = vec![("t".to_string(), Rect::new(10.0, 10.0, 200.0, 100.0))];
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(10.0, 10.0, 200.0, 140.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    store.end_live_edit();
+    let m = store
+        .project
+        .annotation(&board, "m")
+        .and_then(Annotation::rect);
+    assert_eq!(
+        m,
+        Some(Rect::new(0.0, 0.0, 300.0, 270.0)),
+        "la membrane a grandi"
+    );
+
+    // Elle grandit aussi par la seule largeur.
+    let mut store = Store::new("large");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, membrane("m", (0.0, 0.0, 300.0, 120.0), None));
+    store.add_annotation(&board, texte("t", (10.0, 10.0, 200.0, 100.0), Some("m")));
+    let mut origines = vec![("t".to_string(), Rect::new(10.0, 10.0, 200.0, 100.0))];
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(10.0, 10.0, 400.0, 100.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    store.end_live_edit();
+    let m = store
+        .project
+        .annotation(&board, "m")
+        .and_then(Annotation::rect);
+    assert_eq!(m, Some(Rect::new(0.0, 0.0, 440.0, 120.0)), "plus large");
+}
