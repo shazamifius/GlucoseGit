@@ -539,3 +539,5 @@ impl Store {
             .collect()
     }
 }
+#[cfg(test)]
+mod singe_tests;
