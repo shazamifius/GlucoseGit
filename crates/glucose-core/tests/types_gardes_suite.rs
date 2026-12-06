@@ -282,3 +282,12 @@ fn test_un_recadrage_par_le_haut_pose_la_source_et_la_boite_comme_par_la_gauche(
         Recadrage::ENTIER.en_tirant_le_bord(Handle::Top, (0.0, 25.0), (0.0, 0.0, 200.0, 100.0));
     assert_eq!(tire.marges(), (0.0, 0.25, 0.0, 0.0));
 }
+
+#[test]
+fn test_le_rapport_suit_la_hauteur_visible() {
+    let moitie = Recadrage::depuis_les_marges(0.0, 0.5, 0.0, 0.0);
+    assert_eq!(Recadrage::ENTIER.rapport(200.0, 100.0), 2.0);
+    assert_eq!(moitie.rapport(200.0, 100.0), 4.0);
+    let gauche = Recadrage::depuis_les_marges(0.5, 0.0, 0.0, 0.0);
+    assert_eq!(gauche.rapport(200.0, 100.0), 1.0);
+}
