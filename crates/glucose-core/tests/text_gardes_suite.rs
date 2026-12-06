@@ -68,3 +68,24 @@ fn test_les_lignes_d_un_tableau_se_disent_du_tableau() {
     assert!(BlockKind::TableRule.in_table());
     assert!(!BlockKind::Rule.in_table());
 }
+
+#[test]
+fn test_une_selection_a_l_envers_se_lit_du_plus_petit_au_plus_grand() {
+    use glucose_core::text::Selection;
+    let s = Selection { anchor: 5, head: 2 };
+    assert_eq!((s.start(), s.end()), (2, 5));
+}
+
+#[test]
+fn test_deux_barres_font_une_ligne_de_tableau_et_une_ligne_decalee_garde_sa_liste() {
+    use glucose_core::text::blocks;
+    let genres = |s: &str| blocks(s).map(|b| b.kind).collect::<Vec<_>>();
+    assert_eq!(genres("||"), [BlockKind::TableRow]);
+    assert_eq!(genres("|x"), [BlockKind::Body]);
+    let g = genres("- a\n  suite\n  - b");
+    assert_eq!(
+        g[2],
+        BlockKind::Bullet { niveau: 1 },
+        "la suite décalée laisse la liste ouverte : {g:?}"
+    );
+}
