@@ -279,4 +279,31 @@ mod tests {
         assert_ne!(a, b);
         assert!(!store.id_exists(&a));
     }
+
+    /// **Une collision se voit partout** (singe du 06/12) : un tableau, une image, une annotation,
+    /// un dossier et le tableau qu'il ouvre ; un nom inconnu n'en est pas une.
+    #[test]
+    fn test_id_exists_voit_chaque_sorte_de_noeud() {
+        use crate::types::{Annotation, BoardImage, CanvasFolder};
+        let mut s = Store::new("ids");
+        s.add_image("main", BoardImage::new("img-x", 0.0, 0.0, 10.0, 10.0));
+        s.add_annotation("main", Annotation::text("txt-x", 0.0, 100.0, "a"));
+        s.create_folder("main", CanvasFolder::new("dos-x", "d", ""));
+        let ouvre = s.project.boards[0].folders[0].child_board_id.clone();
+        for connu in ["main", "img-x", "txt-x", "dos-x", ouvre.as_str()] {
+            assert!(s.id_exists(connu), "{connu}");
+        }
+        assert!(!s.id_exists("inconnu"));
+    }
+
+    /// **Un identifiant choisi ailleurs que par le compteur le fait passer au-delà de son numéro.**
+    #[test]
+    fn test_retenir_l_id_fait_passer_le_compteur_au_dela() {
+        let mut s = Store::new("ids");
+        s.retenir_l_id("membrane-14");
+        assert_eq!(s.generate_id("x"), "x-15");
+        s.retenir_l_id("sans-numero");
+        s.retenir_l_id("vieux-3");
+        assert_eq!(s.generate_id("x"), "x-16", "jamais en arrière");
+    }
 }

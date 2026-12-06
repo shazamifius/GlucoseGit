@@ -269,3 +269,7 @@ impl Store {
         edits
     }
 }
+
+#[cfg(test)]
+#[path = "boards_tests.rs"]
+mod tests;
