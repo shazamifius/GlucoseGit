@@ -573,4 +573,6 @@ fn texte_porte(a: &Annotation) -> Option<String> {
 }
 
 #[cfg(test)]
+mod singe_tests;
+#[cfg(test)]
 mod tests;
