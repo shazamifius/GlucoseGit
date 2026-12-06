@@ -564,4 +564,6 @@ pub(super) fn ce_qui_part(boards: &[crate::types::Board], ids: &[&str]) -> HashS
 }
 
 #[cfg(test)]
+mod singe_tests;
+#[cfg(test)]
 mod tests;
