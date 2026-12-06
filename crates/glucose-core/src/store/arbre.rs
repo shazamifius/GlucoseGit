@@ -277,4 +277,29 @@ mod tests {
         let (s, _) = store(vec![]);
         assert!(s.arbre("nulle-part").is_empty());
     }
+
+    /// **Une membrane vide ne « contient » rien**, où qu'elle soit dans la liste ; et la descente
+    /// s'arrête à la profondeur maximale : la plus profonde ligne montrée est à `PROFONDEUR_MAX`.
+    #[test]
+    fn une_membrane_vide_ne_contient_rien_et_la_descente_a_une_borne() {
+        let (s, b) = store(vec![
+            membrane("vide-0", 0.0, 0.0, None),
+            texte_dans("t", 0.0, 100.0, None),
+            membrane("vide-2", 0.0, 200.0, None),
+        ]);
+        let l = s.arbre(&b);
+        assert_eq!(l.len(), 3);
+        assert!(l.iter().all(|x| !x.contient), "aucune ne contient : {l:?}");
+
+        let mut chaine = vec![membrane("n0", 0.0, 0.0, None)];
+        for k in 1..40 {
+            let parent = format!("n{}", k - 1);
+            chaine.push(membrane(&format!("n{k}"), 0.0, 0.0, Some(&parent)));
+        }
+        let (s, b) = store(chaine);
+        let l = s.arbre(&b);
+        let plus_profonde = l.iter().map(|x| x.profondeur).max().unwrap_or(0);
+        assert_eq!(plus_profonde, PROFONDEUR_MAX);
+        assert_eq!(l.len(), PROFONDEUR_MAX + 1);
+    }
 }

@@ -273,3 +273,90 @@ fn test_lot_6_supprimer_une_selection_melee_se_defait_d_un_coup() {
     assert!(s.undo());
     assert_eq!(s.project, avant, "un seul Ctrl+Z rend tout");
 }
+
+/// **Un lot collé dans une membrane lui appartient ; une flèche libre non** (singe du 06/12) : le
+/// texte et l'image tombés dans la membrane d'accueil la prennent, la flèche reste sans membrane.
+#[test]
+fn test_lot_7_ce_qui_tombe_dans_une_membrane_lui_appartient_sauf_la_fleche() {
+    let mut source = Store::new("source");
+    source.add_annotation(B, Annotation::text("t", 100.0, 100.0, "dedans"));
+    source.add_image(B, BoardImage::new("i", 200.0, 200.0, 40.0, 40.0));
+    source.add_annotation(B, Annotation::arrow("f", 150.0, 150.0, 300.0, 300.0));
+    let (lot, _) = lot_et_centre(&mut source, &["t", "f"]);
+    let mut lot = lot;
+    let image = source.project.boards[0].images[0].clone();
+    lot.boards[0].images.push(image);
+
+    let mut cible = Store::new("cible");
+    cible.add_annotation(B, Annotation::membrane("M", 0.0, 0.0, 1000.0, 1000.0));
+    let poses = cible.coller_un_lot(B, lot, (500.0, 500.0), Provenance::Ailleurs);
+    assert_eq!(poses.len(), 3);
+    let b = &cible.project.boards[0];
+    for i in &b.images {
+        assert_eq!(i.membrane_id.as_deref(), Some("M"), "l'image {}", i.id);
+    }
+    for a in &b.annotations {
+        match a {
+            Annotation::Arrow { membrane_id, .. } => assert_eq!(*membrane_id, None, "la flèche"),
+            Annotation::Text { membrane_id, .. } => {
+                assert_eq!(membrane_id.as_deref(), Some("M"), "le texte");
+            }
+            _ => {}
+        }
+    }
+}
+
+/// **Une référence vers un tableau d'ici survit au collage dans ce document, pas ailleurs.**
+#[test]
+fn test_lot_8_une_reference_a_un_tableau_suit_la_provenance() {
+    let mut source = Store::new("source");
+    source.add_annotation(B, Annotation::membrane("m", 0.0, 0.0, 200.0, 200.0));
+    if let Some(Annotation::Membrane { mirror_of, .. }) = source.project.boards[0]
+        .annotations
+        .iter_mut()
+        .find(|a| a.id() == "m")
+    {
+        *mirror_of = Some(B.to_string());
+    }
+    let (lot, _) = lot_et_centre(&mut source, &["m"]);
+    let miroir = |s: &Store| match &s.project.boards[0].annotations[0] {
+        Annotation::Membrane { mirror_of, .. } => mirror_of.clone(),
+        _ => panic!("une membrane"),
+    };
+    let mut ici = Store::new("ici");
+    ici.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::CeDocument);
+    assert_eq!(
+        miroir(&ici).as_deref(),
+        Some(B),
+        "ce document : le tableau est le même"
+    );
+    let mut ailleurs = Store::new("ailleurs");
+    ailleurs.coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs);
+    assert_eq!(
+        miroir(&ailleurs),
+        None,
+        "ailleurs : il n'y a plus de tableau à viser"
+    );
+}
+
+/// L'inventaire d'un lot : ses images, ses annotations, ses clés d'image sans doublon, triées.
+#[test]
+fn test_lot_9_l_inventaire_dit_ce_que_le_lot_porte() {
+    let mut s = Store::new("inv");
+    for (id, src) in [("a", "z.png"), ("b", "a.png"), ("c", "z.png")] {
+        let mut i = BoardImage::new(id, 0.0, 0.0, 10.0, 10.0);
+        i.src = Some(src.into());
+        s.add_image(B, i);
+    }
+    s.add_annotation(B, Annotation::text("t", 500.0, 0.0, "x"));
+    s.clear_selection();
+    s.set_selected_image_ids(vec!["a".into(), "b".into(), "c".into()]);
+    s.set_selected_annotation_ids(vec!["t".into()]);
+    let lot = s.extraire_la_selection(B).expect("un lot");
+    let inv = inventaire(&lot);
+    let mut images = inv.images.clone();
+    images.sort();
+    assert_eq!(images, ["a", "b", "c"]);
+    assert_eq!(inv.annotations, ["t"]);
+    assert_eq!(inv.cles, ["a.png", "z.png"]);
+}
