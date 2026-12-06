@@ -265,3 +265,20 @@ fn test_une_mesure_ne_se_dit_que_d_une_photo_qui_a_une_boite() {
     (i.original_width, i.original_height) = (f64::INFINITY, f64::INFINITY);
     assert_eq!(i.longueur(Mesure::Echelle), None);
 }
+
+#[test]
+fn test_un_recadrage_par_le_haut_pose_la_source_et_la_boite_comme_par_la_gauche() {
+    use glucose_core::resize::Handle;
+    let haut = Recadrage::depuis_les_marges(0.0, 0.25, 0.0, 0.0);
+    assert_eq!(
+        haut.source_pour((10.0, 20.0, 200.0, 150.0)),
+        (10.0, -30.0, 200.0, 200.0)
+    );
+    assert_eq!(
+        Recadrage::ENTIER.boite_apres(haut, (10.0, 20.0, 200.0, 100.0)),
+        (10.0, 45.0, 200.0, 75.0)
+    );
+    let tire =
+        Recadrage::ENTIER.en_tirant_le_bord(Handle::Top, (0.0, 25.0), (0.0, 0.0, 200.0, 100.0));
+    assert_eq!(tire.marges(), (0.0, 0.25, 0.0, 0.0));
+}
