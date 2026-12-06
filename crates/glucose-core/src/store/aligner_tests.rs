@@ -230,3 +230,84 @@ fn distribuer_en_colonne_de_haut_en_bas() {
     assert_eq!(coin(&store, &board, "b"), (100.0, 50.0));
     assert_eq!(coin(&store, &board, "a"), (100.0, 98.0));
 }
+
+/// Un texte de `l` × `h` à ce coin.
+fn texte_de(id: &str, x: f64, y: f64, l: f64, h: f64) -> Annotation {
+    let mut t = texte(id, x, y);
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(l), Some(h));
+    }
+    t
+}
+
+/// **Le bord droit et le bord bas se lisent par la largeur et la hauteur** (singe du 06/12) :
+/// deux boîtes de tailles différentes finissent sur le même bord, pas sur le même coin.
+#[test]
+fn aligner_droite_et_bas_de_boites_de_tailles_differentes() {
+    let (mut store, board) = choisis(
+        vec![
+            texte_de("a", 300.0, 200.0, 100.0, 40.0),
+            texte_de("b", 100.0, 10.0, 40.0, 90.0),
+        ],
+        vec![],
+    );
+    assert_eq!(store.aligner_la_selection(&board, Bord::Droite), 1);
+    assert_eq!(coin(&store, &board, "b"), (360.0, 10.0), "droite à 400");
+    let (mut store, board) = choisis(
+        vec![
+            texte_de("a", 300.0, 200.0, 100.0, 40.0),
+            texte_de("b", 100.0, 10.0, 40.0, 90.0),
+        ],
+        vec![],
+    );
+    assert_eq!(store.aligner_la_selection(&board, Bord::Bas), 1);
+    assert_eq!(coin(&store, &board, "b"), (100.0, 150.0), "bas à 240");
+}
+
+/// La palette propose la distribution quand elle changerait quelque chose.
+#[test]
+fn peut_distribuer_dit_vrai_quand_ca_bougerait() {
+    use super::Rangee;
+    let (store, board) = choisis(
+        vec![texte("a", 300.0, 10.0), texte("b", 100.0, 50.0)],
+        vec![],
+    );
+    assert!(store.peut_distribuer_la_selection(&board, Rangee::Ligne, 16.0));
+}
+
+/// L'égalité au flottant près est relative : un écart d'un millionième compte sur 10⁶.
+#[test]
+fn proche_est_relatif_a_la_grandeur() {
+    use super::proche;
+    assert!(proche(1.0e6, 1.0e6 + 1.0e-4));
+    assert!(!proche(1.0e6, 1.0e6 + 1.0));
+    assert!(proche(0.0, 1.0e-10));
+    assert!(!proche(0.0, 1.0e-6));
+}
+
+/// **Une membrane choisie emporte ce qui est dans ses membranes, à tout niveau** ; une boucle
+/// dans un document abîmé ne tourne pas et n'emporte rien.
+#[test]
+fn une_membrane_choisie_emporte_a_tout_niveau_et_la_boucle_s_arrete() {
+    use super::dans_une_membrane_choisie;
+    use std::collections::HashSet;
+    let mut store = Store::new("niveaux");
+    let board = store.project.active_board_id.clone();
+    for (id, parent) in [
+        ("m1", Some("m2")),
+        ("m2", None),
+        ("x", Some("y")),
+        ("y", Some("x")),
+    ] {
+        let mut m = Annotation::membrane(id, 0.0, 0.0, 10.0, 10.0);
+        m.set_membrane_id(parent.map(Into::into));
+        store.add_annotation(&board, m);
+    }
+    let b = store.project.boards.iter().find(|b| b.id == board).unwrap();
+    let choisie = |m: &'static str| HashSet::from([m]);
+    assert!(dans_une_membrane_choisie(b, Some("m1"), &choisie("m2")));
+    assert!(dans_une_membrane_choisie(b, Some("m1"), &choisie("m1")));
+    assert!(!dans_une_membrane_choisie(b, Some("m2"), &choisie("m1")));
+    assert!(!dans_une_membrane_choisie(b, None, &choisie("m1")));
+    assert!(!dans_une_membrane_choisie(b, Some("x"), &choisie("zzz")));
+}
