@@ -210,7 +210,9 @@ impl<'a> Lignes<'a> {
                 }
             }
             Forme::Delta { start_op } => OpId {
-                compteur: start_op + i,
+                compteur: start_op
+                    .checked_add(i)
+                    .ok_or_else(|| illisible("un compteur d'opération démesuré"))?,
                 auteur: self.auteur(Some(0))?,
             },
         };

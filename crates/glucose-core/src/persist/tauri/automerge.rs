@@ -197,6 +197,15 @@ fn lire_table(c: &mut Curseur<'_>) -> Result<Vec<(u64, u64)>, CoreError> {
     Ok(table)
 }
 
+/// La place que prennent les colonnes d'une table. Le fichier dit chaque longueur : leur somme
+/// peut dépasser 64 bits, et se refuse alors.
+fn longueur_totale(table: &[(u64, u64)]) -> Result<u64, CoreError> {
+    table
+        .iter()
+        .try_fold(0u64, |total, (_, l)| total.checked_add(*l))
+        .ok_or_else(|| illisible("des colonnes démesurées"))
+}
+
 fn lire_document(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreError> {
     let mut c = Curseur::new(contenu);
     let rangs = lire_auteurs(&mut c, auteurs)?;
@@ -205,9 +214,8 @@ fn lire_document(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreE
     let table_changements = lire_table(&mut c)?;
     let table_ops = lire_table(&mut c)?;
     // Les colonnes des changements ne disent rien de l'état : on les enjambe.
-    let longueur_changements: u64 = table_changements.iter().map(|(_, l)| l).sum();
-    c.prendre(longueur_changements)?;
-    let longueur_ops: u64 = table_ops.iter().map(|(_, l)| l).sum();
+    c.prendre(longueur_totale(&table_changements)?)?;
+    let longueur_ops = longueur_totale(&table_ops)?;
     let donnees = c.prendre(longueur_ops)?;
     let colonnes = Colonnes::decouper(&table_ops, donnees, true)?;
     operations::lire(&colonnes, &Forme::Document, &rangs)
@@ -227,8 +235,7 @@ fn lire_delta(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreErro
     let mut rangs = vec![auteur];
     rangs.extend(lire_auteurs(&mut c, auteurs)?);
     let table = lire_table(&mut c)?;
-    let longueur_ops: u64 = table.iter().map(|(_, l)| l).sum();
-    let donnees = c.prendre(longueur_ops)?;
+    let donnees = c.prendre(longueur_totale(&table)?)?;
     let colonnes = Colonnes::decouper(&table, donnees, false)?;
     operations::lire(&colonnes, &Forme::Delta { start_op }, &rangs)
 }

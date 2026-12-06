@@ -1,0 +1,217 @@
+//! **Le fuzz des fichiers lus** (le singe, après la synchronisation) : un fichier qu'on importe ou
+//! qu'un autre appareil apporte vient d'un inconnu possible. Abîmé au hasard, il ne doit jamais
+//! faire paniquer le lecteur. Les morceaux Automerge de Glucose Tauri gardent une somme de contrôle
+//! **juste** : sans elle, elle arrêterait tout et les décodeurs ne seraient jamais atteints. Sans
+//! dépendance et déterministe (xorshift à graine fixe) : un échec se rejoue à l'identique.
+
+use glucose_core::hash::sha256;
+use glucose_core::persist::{self, tauri};
+
+struct Hasard(u64);
+
+impl Hasard {
+    fn suivant(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn jusqu_a(&mut self, n: usize) -> usize {
+        (self.suivant() % n.max(1) as u64) as usize
+    }
+}
+
+fn abimer(h: &mut Hasard, mut o: Vec<u8>) -> Vec<u8> {
+    for _ in 0..1 + h.jusqu_a(4) {
+        let i = h.jusqu_a(o.len());
+        match h.jusqu_a(5) {
+            0 if !o.is_empty() => o[i] = h.suivant() as u8,
+            1 if !o.is_empty() => o[i] ^= 1 << h.jusqu_a(8),
+            2 => o.truncate(i),
+            // Un entier démesuré là où l'on attendait une longueur ou un compte.
+            3 => {
+                let mut gros = vec![0xff; 8 + h.jusqu_a(2)];
+                gros.push(0x01);
+                o.splice(i..i, gros);
+            }
+            _ => {
+                let n = h.jusqu_a(24);
+                let ajout: Vec<u8> = (0..n).map(|_| h.suivant() as u8).collect();
+                o.splice(i..i, ajout);
+            }
+        }
+    }
+    o
+}
+
+fn uleb(o: &mut Vec<u8>, mut v: u64) {
+    loop {
+        let octet = (v & 0x7f) as u8;
+        v >>= 7;
+        if v == 0 {
+            o.push(octet);
+            return;
+        }
+        o.push(octet | 0x80);
+    }
+}
+
+/// Un morceau Automerge bien emballé : signature, somme de contrôle juste, nature, contenu.
+fn morceau(nature: u8, contenu: &[u8]) -> Vec<u8> {
+    let mut couvert = vec![nature];
+    uleb(&mut couvert, contenu.len() as u64);
+    couvert.extend_from_slice(contenu);
+    let mut o = tauri::automerge::MAGIE.to_vec();
+    o.extend_from_slice(&sha256(&couvert)[..4]);
+    o.extend(couvert);
+    o
+}
+
+const COLONNES: [u64; 17] = [
+    1, 2, 17, 19, 21, 33, 35, 52, 66, 86, 87, 112, 113, 115, 128, 129, 131,
+];
+
+/// Des colonnes au hasard, faites de petits nombres pour que les décodeurs aillent loin, et une
+/// table qui ment parfois sur les longueurs.
+fn colonnes(h: &mut Hasard) -> (Vec<u8>, Vec<u8>) {
+    let mut table = Vec::new();
+    let mut donnees = Vec::new();
+    let n = h.jusqu_a(9);
+    uleb(&mut table, n as u64);
+    for _ in 0..n {
+        let colonne: Vec<u8> = (0..h.jusqu_a(14))
+            .map(|_| match h.jusqu_a(12) {
+                0 => 0x7f,
+                1 => 0x7e,
+                2 => 0x00,
+                _ => h.jusqu_a(9) as u8,
+            })
+            .collect();
+        uleb(&mut table, COLONNES[h.jusqu_a(COLONNES.len())]);
+        let dite = match h.jusqu_a(40) {
+            0 => u64::MAX - h.jusqu_a(4) as u64,
+            1 => h.jusqu_a(100) as u64,
+            _ => colonne.len() as u64,
+        };
+        uleb(&mut table, dite);
+        donnees.extend(colonne);
+    }
+    (table, donnees)
+}
+
+fn delta(h: &mut Hasard) -> Vec<u8> {
+    let mut c = vec![0, 1, 0xab, 1];
+    let depart = match h.jusqu_a(8) {
+        0 => u64::MAX,
+        _ => 1 + h.jusqu_a(50) as u64,
+    };
+    uleb(&mut c, depart);
+    c.extend([0, 0, 0]);
+    let (table, donnees) = colonnes(h);
+    c.extend(table);
+    c.extend(donnees);
+    morceau(1, &c)
+}
+
+fn document(h: &mut Hasard) -> Vec<u8> {
+    let mut c = vec![1, 1, 0xab, 0];
+    let (changements, rien) = colonnes(h);
+    let (ops, donnees) = colonnes(h);
+    c.extend(changements);
+    c.extend(ops);
+    c.extend(rien);
+    c.extend(donnees);
+    morceau(0, &c)
+}
+
+#[test]
+fn des_longueurs_de_colonnes_qui_debordent_sont_refusees() {
+    // Deux longueurs dont la somme dépasse 64 bits.
+    let mut c = vec![0, 0, 2];
+    for _ in 0..2 {
+        c.push(1);
+        uleb(&mut c, u64::MAX);
+    }
+    c.push(0);
+    assert!(tauri::lire(&morceau(0, &c)).is_err());
+}
+
+#[test]
+fn un_compteur_pousse_au_dela_de_ses_64_bits_reste_a_sa_borne() {
+    // Un delta de deux opérations : la clé « n » naît compteur au plus grand entier, puis deux
+    // incréments du même poids la visent.
+    let plus_grand = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00];
+    let mut valeurs = plus_grand.to_vec();
+    valeurs.extend(plus_grand);
+    valeurs.extend(plus_grand);
+    let colonnes: [(u64, Vec<u8>); 7] = [
+        (21, vec![3, 1, b'n']),
+        (66, vec![0x7d, 1, 5, 5]),
+        (86, vec![0x7d, 0xa8, 0x01, 0xa4, 0x01, 0xa4, 0x01]),
+        (87, valeurs),
+        (112, vec![0x7d, 0, 1, 1]),
+        (113, vec![2, 0]),
+        (115, vec![0x7e, 1, 0]),
+    ];
+    let mut c = vec![0, 1, 0xab, 1, 1, 0, 0, 0, colonnes.len() as u8];
+    for (spec, octets) in &colonnes {
+        uleb(&mut c, *spec);
+        uleb(&mut c, octets.len() as u64);
+    }
+    for (_, octets) in &colonnes {
+        c.extend(octets);
+    }
+    let (valeur, _) = tauri::lire(&morceau(1, &c)).expect("le delta se lit");
+    assert!(
+        format!("{valeur:?}").contains(&i64::MAX.to_string()),
+        "{valeur:?}"
+    );
+}
+
+#[test]
+fn des_morceaux_automerge_au_hasard_ne_font_jamais_paniquer() {
+    let mut h = Hasard(0x9E37_79B9_7F4A_7C15);
+    let mut lus = 0;
+    for tour in 0..40_000 {
+        let mut o = if tour % 2 == 0 {
+            delta(&mut h)
+        } else {
+            document(&mut h)
+        };
+        if tour % 5 == 0 {
+            o.extend(delta(&mut h));
+        }
+        if let Ok((valeur, _)) = tauri::lire(&o) {
+            lus += 1;
+            let _ = valeur;
+        }
+    }
+    assert!(lus > 100, "seulement {lus} morceaux relus : tourne à vide");
+}
+
+#[test]
+fn des_json_de_tauri_abimes_ne_font_jamais_paniquer() {
+    let bon = r#"{"name":"p","boards":[{"id":"main","annotations":[{"type":"text","x":1.5e3,"text":"é😀 \n","on":true,"n":null}]}]}"#
+        .as_bytes();
+    assert!(tauri::lire(bon).is_ok(), "témoin : le JSON intact se lit");
+    let mut h = Hasard(0xD1B5_4A32_D192_ED03);
+    for _ in 0..40_000 {
+        let _ = tauri::lire(&abimer(&mut h, bon.to_vec()));
+    }
+}
+
+#[test]
+fn des_documents_et_des_gestes_abimes_ne_font_jamais_paniquer() {
+    let fichier = persist::decode(include_bytes!("persist_fixture/riche-v5.glucose"))
+        .expect("témoin : le document intact se lit");
+    let documents = persist::encode_document(&fichier.project);
+    let geste = include_bytes!("persist_fixture/storyboard-v4.geste");
+    assert!(persist::histoire::lire_geste(geste).is_ok(), "témoin");
+    let mut h = Hasard(0xA076_1D64_78BD_642F);
+    for _ in 0..20_000 {
+        let _ = persist::decode_document(&abimer(&mut h, documents.clone()));
+        let o = abimer(&mut h, geste.to_vec());
+        let _ = persist::histoire::lire_geste(&o);
+        let _ = persist::histoire::lire_instantane(&o);
+    }
+}

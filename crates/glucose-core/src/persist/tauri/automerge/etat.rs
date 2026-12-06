@@ -303,7 +303,9 @@ impl Etat {
             Primitive::Flottant(x) => Valeur::Flottant(*x),
             Primitive::Texte(t) => Valeur::Texte(t.clone()),
             Primitive::Octets(o) => Valeur::Octets(o.clone()),
-            Primitive::Compteur(depart) => Valeur::Entier(depart + self.increments(i)),
+            Primitive::Compteur(depart) => {
+                Valeur::Entier(depart.saturating_add(self.increments(i)))
+            }
         }
     }
 
@@ -316,6 +318,6 @@ impl Etat {
                 Primitive::Entier(n) | Primitive::Compteur(n) => Some(*n),
                 _ => None,
             })
-            .sum()
+            .fold(0, i64::saturating_add)
     }
 }
