@@ -345,3 +345,93 @@ fn test_pousser_198_par_le_journal_le_voisin_de_droite_revient() {
     assert!(store.undo());
     assert_eq!(gauche(&store), 230.0, "un seul Ctrl+Z");
 }
+
+/// **Des boîtes qui se touchent seulement par le bord ne se poussent pas** (singe du 06/12) :
+/// ni à droite, ni à gauche du pousseur élargi.
+#[test]
+fn test_pousser_le_contact_par_le_bord_ne_pousse_pas() {
+    let a = [
+        texte("t", (0.0, 0.0, 200.0, 100.0), None),
+        texte("droit", (200.0, 140.0, 100.0, 50.0), None),
+        texte("gauche", (-100.0, 140.0, 100.0, 50.0), None),
+    ];
+    let neuve = Rect::new(0.0, 0.0, 200.0, 150.0);
+    assert!(pousses_vers(&a, "t", neuve).is_empty());
+}
+
+/// **La membrane ne grandit que du côté où le texte avance** : un texte qui dépassait déjà à droite
+/// ne l'élargit pas quand il descend ; l'élargie garde son coin (largeur comptée depuis sa gauche).
+#[test]
+fn test_pousser_la_membrane_grandit_seulement_du_cote_qui_avance() {
+    let m = Rect::new(100.0, 0.0, 500.0, 400.0);
+    let a = [
+        texte("gros", (0.0, 2000.0, 10000.0, 10.0), None),
+        membrane("m", (100.0, 0.0, 500.0, 400.0), None),
+        texte("t", (130.0, 42.0, 500.0, 300.0), Some("m")),
+    ];
+    // Il s'élargit : sa droite passe de 630 à 730.
+    let faits = pousser_en_ecrivant(&a, "t", Rect::new(130.0, 42.0, 600.0, 300.0));
+    assert_eq!(
+        faits,
+        vec![(1, Rect::new(m.left, m.top, 730.0 + ECART - m.left, 400.0))]
+    );
+    // Il descend seulement : sa droite, à 630, dépassait déjà la membrane (600) sans avancer.
+    let faits = pousser_en_ecrivant(&a, "t", Rect::new(130.0, 42.0, 500.0, 360.0));
+    assert_eq!(
+        faits,
+        vec![(1, Rect::new(m.left, m.top, 500.0, 402.0 + ECART))]
+    );
+    // Il s'élargit seulement : son bas, à 500, dépassait déjà (400) sans avancer.
+    let b = [
+        texte("gros", (0.0, 2000.0, 10000.0, 10.0), None),
+        membrane("m", (100.0, 0.0, 500.0, 400.0), None),
+        texte("t", (130.0, 200.0, 440.0, 300.0), Some("m")),
+    ];
+    let faits = pousser_en_ecrivant(&b, "t", Rect::new(130.0, 200.0, 500.0, 300.0));
+    assert_eq!(
+        faits,
+        vec![(1, Rect::new(m.left, m.top, 630.0 + ECART - m.left, 400.0))]
+    );
+}
+
+/// **Hors du journal, au chargement** : le bas du texte pousse celui de sa membrane.
+#[test]
+fn test_pousser_dans_le_tableau_descend_la_membrane() {
+    let mut store = Store::new("charge");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, membrane("m", (0.0, 0.0, 500.0, 400.0), None));
+    store.add_annotation(&board, texte("t", (30.0, 42.0, 440.0, 300.0), Some("m")));
+    let b = store
+        .project
+        .boards
+        .iter_mut()
+        .find(|b| b.id == board)
+        .expect("le tableau");
+    pousser_dans_le_tableau(b, "t", 450.0);
+    assert_eq!(bas_de(&b.annotations, "m"), 450.0 + ECART);
+}
+
+/// **Ce qui n'est plus poussé est oublié des origines** : deux voisins en cascade ; resserré, le
+/// second revient et sort de la liste, le premier y reste.
+#[test]
+fn test_pousser_oublie_ce_qui_n_est_plus_pousse() {
+    let mut store = Store::new("oubli");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, texte("t", (0.0, 0.0, 200.0, 100.0), None));
+    store.add_annotation(&board, texte("d1", (0.0, 130.0, 200.0, 60.0), None));
+    store.add_annotation(&board, texte("d2", (0.0, 330.0, 200.0, 60.0), None));
+    let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 200.0, 100.0))];
+    let a_des = |o: &[(String, Rect)], id: &str| o.iter().any(|x| x.0 == id);
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 300.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    assert!(
+        a_des(&origines, "d1") && a_des(&origines, "d2"),
+        "{origines:?}"
+    );
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 150.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    store.end_live_edit();
+    assert!(a_des(&origines, "d1"), "encore poussé : {origines:?}");
+    assert!(!a_des(&origines, "d2"), "revenu, oublié : {origines:?}");
+}
