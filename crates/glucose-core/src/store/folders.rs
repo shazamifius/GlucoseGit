@@ -557,3 +557,6 @@ fn rebrancher_sur_le_dossier(a: &mut Annotation, pris: &impl Fn(&str) -> bool, d
         }
     }
 }
+#[cfg(test)]
+#[path = "folders/singe_tests.rs"]
+mod singe_tests;
