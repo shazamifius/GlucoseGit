@@ -559,3 +559,6 @@ mod tests {
         assert!(DomainPatch::new().with_icon("ART").changes(&domain));
     }
 }
+#[cfg(test)]
+#[path = "domains/singe_tests.rs"]
+mod singe_tests;
