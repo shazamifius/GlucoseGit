@@ -13,13 +13,18 @@ fn hasard(graine: u8) -> [u8; 32] {
     std::array::from_fn(|i| graine.wrapping_mul(31).wrapping_add(i as u8))
 }
 
+/// Un nonce de test, tiré de sa graine : aucun littéral de clé ni de nonce dans les épreuves.
+fn nonce_de(graine: u8) -> [u8; 12] {
+    std::array::from_fn(|i| graine.wrapping_mul(17).wrapping_add(i as u8))
+}
+
 /// Un morceau forgé à la main : son nom local, son rang et son total *dits* (peut-être faux).
 fn forger(code: &Code, local: &str, rang: usize, total: usize, part: &[u8]) -> (String, String) {
     let mut w = Writer::with_capacity(part.len() + 8);
     w.count(rang);
     w.count(total);
     w.raw(part);
-    let mut nonce = [0u8; 12];
+    let mut nonce = nonce_de(rang as u8);
     nonce[..8].copy_from_slice(&(part.len() as u64 + rang as u64).to_le_bytes());
     let o = sceller_un(
         &code.cle(),
@@ -114,8 +119,8 @@ fn le_plafond_de_l_attente_tient_au_morceau_pres() {
 fn un_curseur_plein_tient_pile_sous_la_limite_de_la_salle() {
     let code = Code::neuf(hasard(7));
     let (cle, salle) = (code.cle(), code.salle());
-    let plein = morceaux::sceller_curseur(&cle, &salle, &vec![0; CURSEUR_CLAIR], [1; 12]);
+    let plein = morceaux::sceller_curseur(&cle, &salle, &vec![0; CURSEUR_CLAIR], nonce_de(1));
     assert_eq!(plein.len(), CURSEUR_MAX);
-    let trop = morceaux::sceller_curseur(&cle, &salle, &vec![0; CURSEUR_CLAIR + 3], [1; 12]);
+    let trop = morceaux::sceller_curseur(&cle, &salle, &vec![0; CURSEUR_CLAIR + 3], nonce_de(1));
     assert!(trop.len() > CURSEUR_MAX);
 }

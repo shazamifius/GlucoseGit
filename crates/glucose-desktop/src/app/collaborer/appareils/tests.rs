@@ -121,7 +121,7 @@ fn le_nom_part_scelle_et_se_relit_avec_la_seule_cle_de_la_salle() {
         nom: "Aigle Émeraude".into(),
         couleur: 2,
     };
-    let dit = appareils::dire_moi(&moi, &code.cle(), &code.salle(), [1; 12]);
+    let dit = appareils::dire_moi(&moi, &code.cle(), &code.salle(), nonce_de(1));
     assert!(!dit.contains("Aigle"), "la salle ne lit pas le nom : {dit}");
     let o = crate::agents::json::Json::lire(&dit).expect("du JSON");
     let o = o
@@ -222,4 +222,9 @@ fn l_administrateur_accorde_les_ia_a_qui_demande() {
             r#"{"t":"ia_libre","libre":true}"#
         ]
     );
+}
+
+/// Un nonce de test, tiré de sa graine : aucun littéral de nonce dans les épreuves.
+fn nonce_de(graine: u8) -> [u8; 12] {
+    std::array::from_fn(|i| graine.wrapping_mul(17).wrapping_add(i as u8))
 }
