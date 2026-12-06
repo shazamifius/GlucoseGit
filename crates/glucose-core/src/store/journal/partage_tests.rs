@@ -336,3 +336,40 @@ fn partage_1_un_geste_partage_s_ecrit_et_se_relit() {
     assert_eq!(relu, partage);
     assert_eq!(relu.editions.len(), 4);
 }
+
+/// Chaque bout d'une flèche qui suit un déplacement s'écrit seul : l'origine, la cible, les deux
+/// — dans l'histoire du fichier comme dans le geste partagé.
+#[test]
+fn partage_1_les_bouts_qui_suivent_un_deplacement_se_relisent_un_a_un() {
+    use crate::persist::bytes::{Reader, Writer};
+    use crate::persist::histoire::geste::{ecrire_partage, lire_partage};
+    use crate::persist::histoire::{contenu_geste, lire_geste, Geste};
+    let mut p = depart();
+    p.boards[0].annotations = vec![
+        Annotation::text("t", 0.0, 0.0, "x"),
+        Annotation::arrow("f", 0.0, 0.0, 9.0, 9.0),
+    ];
+    let bouts = [(true, false), (false, true), (true, true)]
+        .map(|(origine, cible)| (1, Bouts { origine, cible }));
+    let g = geste(vec![Edit::Translation {
+        board: "main".into(),
+        delta: (10.0, -5.5),
+        images: vec![],
+        annotations: vec![0],
+        folders: vec![],
+        bouts: bouts.to_vec(),
+    }]);
+    let ecrit = Geste {
+        instant: 1,
+        auteur: 7,
+        transaction: g.clone(),
+    };
+    assert_eq!(lire_geste(&contenu_geste(&ecrit)).expect("relu"), ecrit);
+    let partage = g.a_partager(&p);
+    let mut w = Writer::new();
+    ecrire_partage(&mut w, &partage);
+    let octets = w.into_bytes();
+    let mut r = Reader::new(&octets);
+    let relu = lire_partage(&mut r, crate::persist::DOCUMENT_VERSION).expect("se relit");
+    assert_eq!(relu, partage);
+}
