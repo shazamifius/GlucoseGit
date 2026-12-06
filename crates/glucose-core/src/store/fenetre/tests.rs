@@ -435,3 +435,178 @@ fn test_lien_3_ce_que_tous_partagent_ne_se_repete_pas() {
         "la plus proche, même commune"
     );
 }
+
+// ── Le singe (fiche 230 § 4) ────────────────────────────────────────────────
+
+fn lier(store: &mut Store, id: &str, de: &str, vers: &str) {
+    let b = store.project.active_board_id.clone();
+    let mut f = Annotation::arrow(id, 0.0, 0.0, 1.0, 1.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some(de.into()), Some(vers.into()));
+    }
+    store.add_annotation(&b, f);
+}
+
+/// **Le titre d'un nœud** : le titre d'une membrane, la première ligne d'un texte, quarante
+/// signes au plus ; rien pour une photo ou un inconnu.
+#[test]
+fn test_le_titre_d_un_noeud() {
+    let mut store = carte();
+    let b = store.project.active_board_id.clone();
+    store.add_annotation(
+        &b,
+        Annotation::sticky("pense", 0.0, 0.0, format!("{}\nsuite", "a".repeat(50))),
+    );
+    let board = &store.project.boards[0];
+    assert_eq!(titre_de(board, "eau"), "le texte eau");
+    assert_eq!(titre_de(board, "hydrogene"), "Hydrogène");
+    assert_eq!(titre_de(board, "pense"), "a".repeat(40));
+    assert_eq!(titre_de(board, "p"), "");
+    assert_eq!(titre_de(board, "inconnu"), "");
+    assert!(store.montrer_les_liens("eau"));
+    assert_eq!(
+        store.active_board().expect("ouverte").name,
+        "Les liens de « le texte eau »"
+    );
+}
+
+#[test]
+fn test_la_fenetre_ne_s_ouvre_que_pour_un_noeud_lie() {
+    let mut store = carte();
+    assert!(store.peut_montrer_les_liens("eau"));
+    assert!(store.peut_montrer_les_liens("h"), "le bout d'un lien aussi");
+    assert!(!store.peut_montrer_les_liens("seul"));
+    assert!(!store.peut_montrer_les_liens("inconnu"));
+    assert!(store.montrer_les_liens("eau"));
+    let copie = copie_de(&store, "h").id().to_string();
+    assert!(
+        store.peut_montrer_les_liens(&copie),
+        "une copie désigne son original"
+    );
+}
+
+/// **Chaque ouverture a son rang** : la fenêtre qui se refait compte une de plus.
+#[test]
+fn test_chaque_ouverture_a_son_rang() {
+    let mut store = carte();
+    assert!(store.montrer_les_liens("eau"));
+    assert_eq!(
+        store.active_board().expect("ouverte").id,
+        format!("{TABLEAU}1")
+    );
+    let copie = copie_de(&store, "h").id().to_string();
+    assert!(store.montrer_les_liens(&copie));
+    assert_eq!(
+        store.active_board().expect("ouverte").id,
+        format!("{TABLEAU}2")
+    );
+}
+
+/// **L'ordre du dessin** : les membranes dessous, puis ce qu'elles portent, puis les liens ; et
+/// la photo liée, autour d'un nœud refait, reste sur sa demi-droite.
+#[test]
+fn test_les_membranes_se_dessinent_dessous() {
+    let mut store = carte();
+    assert!(store.montrer_les_liens("eau"));
+    let f = store.fenetre_des_liens().expect("ouverte");
+    let rangs: Vec<bool> = f
+        .tableau
+        .annotations
+        .iter()
+        .map(|a| matches!(a, Annotation::Membrane { .. }))
+        .collect();
+    let premiere_non_membrane = rangs.iter().position(|m| !m).expect("des nœuds");
+    assert!(rangs[..premiere_non_membrane].iter().all(|m| *m));
+    assert!(rangs[premiere_non_membrane..].iter().all(|m| !m));
+}
+
+#[test]
+fn test_la_photo_liee_garde_sa_direction_et_sa_place_a_la_reouverture() {
+    let mut store = carte();
+    assert!(store.montrer_les_liens("eau"));
+    let c = milieu_de(&store, "eau");
+    let vrai = milieu(crate::arrow::node_rect(&store.project.boards[0], "p").expect("une boîte"));
+    let amene = milieu_de_la_photo(&store, "p");
+    let (a, b) = (
+        (vrai.1 - c.1).atan2(vrai.0 - c.0),
+        (amene.1 - c.1).atan2(amene.0 - c.0),
+    );
+    assert!((a - b).abs() < 1e-6, "{a} contre {b}");
+    assert!((amene.0 - c.0).hypot(amene.1 - c.1) < (vrai.0 - c.0).hypot(vrai.1 - c.1));
+    // Refaite autour de la photo, elle se montre là où elle était.
+    let copie = f_image_id(&store, "p");
+    assert!(store.montrer_les_liens(&copie));
+    let la = milieu_de_la_photo(&store, "p");
+    assert!(
+        (la.0 - amene.0).abs() < 1e-9 && (la.1 - amene.1).abs() < 1e-9,
+        "{la:?} {amene:?}"
+    );
+}
+
+fn milieu_de_la_photo(store: &Store, original: &str) -> (f64, f64) {
+    let f = store.fenetre_des_liens().expect("ouverte");
+    let id = f_image_id(store, original);
+    milieu(crate::arrow::node_rect(&f.tableau, &id).expect("une boîte"))
+}
+
+fn f_image_id(store: &Store, original: &str) -> String {
+    let f = store.fenetre_des_liens().expect("ouverte");
+    f.tableau
+        .images
+        .iter()
+        .find(|i| f.original(&i.id) == Some(original))
+        .expect("la copie de la photo")
+        .id
+        .clone()
+}
+
+/// **Une membrane sans nom se dit par son seul chemin**, sans « › » qui ne mène à rien.
+#[test]
+fn test_une_membrane_sans_nom_se_dit_par_son_chemin() {
+    let mut store = carte();
+    let b = store.project.active_board_id.clone();
+    let mut anonyme = Annotation::membrane("anonyme", 200.0, 600.0, 800.0, 600.0);
+    anonyme.set_membrane_id(Some("chimie".to_string()));
+    store.add_annotation(&b, anonyme);
+    lier(&mut store, "fa", "eau", "anonyme");
+    store.clear_selection();
+    assert!(store.montrer_les_liens("eau"));
+    let f = store.fenetre_des_liens().expect("ouverte");
+    let copie = f
+        .tableau
+        .annotations
+        .iter()
+        .find(|a| f.original(a.id()) == Some("anonyme") && !a.id().starts_with(PROVENANCE))
+        .expect("la copie de la membrane");
+    let Annotation::Membrane { text, .. } = copie else {
+        panic!("une membrane")
+    };
+    let t = text.clone().expect("un titre");
+    assert!(!t.is_empty() && !t.trim_end().ends_with('›'), "« {t} »");
+}
+
+/// **Un chemin qui tourne en rond ne bloque pas** : les noms se lisent une fois le tour fait.
+#[test]
+fn test_un_chemin_qui_tourne_en_rond_est_borne() {
+    let mut board = Board::new("t", "t");
+    let membre = |id: &str, nom: &str, dans: &str| {
+        let mut m = Annotation::membrane(id, 0.0, 0.0, 10.0, 10.0);
+        if let Annotation::Membrane { text, .. } = &mut m {
+            *text = Some(nom.to_string());
+        }
+        m.set_membrane_id(Some(dans.to_string()));
+        m
+    };
+    board.annotations.push(membre("m1", "un", "m2"));
+    board.annotations.push(membre("m2", "deux", "m1"));
+    let mut x = Annotation::text("x", 0.0, 0.0, "x");
+    x.set_membrane_id(Some("m1".to_string()));
+    board.annotations.push(x);
+    let (noms, _) = chemin_de(&board, "x").expect("un chemin");
+    assert_eq!(noms.len(), 4, "{noms:?}");
+}
