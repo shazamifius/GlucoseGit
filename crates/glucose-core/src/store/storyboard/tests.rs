@@ -1111,7 +1111,7 @@ fn test_la_boite_est_le_coin_et_l_etendue() {
 fn disposition_decalee(nombre: usize) -> Disposition {
     Disposition {
         grille: grille(),
-        origine: (100.0, 200.0),
+        origine: (1000.0, 2000.0),
         nombre,
         bande: 10.0,
     }
@@ -1122,12 +1122,12 @@ fn disposition_decalee(nombre: usize) -> Disposition {
 fn test_le_rang_sous_un_point_part_de_l_origine() {
     let d = disposition_decalee(10);
     let (pas_x, pas_y) = d.grille.pas(d.bande);
-    assert_eq!(d.rang_sous((100.0 + 5.0, 200.0 + 5.0)), 0);
-    assert_eq!(d.rang_sous((100.0 + pas_x + 5.0, 200.0 + 5.0)), 1);
-    assert_eq!(d.rang_sous((100.0 + 5.0, 200.0 + pas_y + 5.0)), 4);
+    assert_eq!(d.rang_sous((1005.0, 2005.0)), 0);
+    assert_eq!(d.rang_sous((1000.0 + pas_x + 5.0, 2005.0)), 1);
+    assert_eq!(d.rang_sous((1005.0, 2000.0 + pas_y + 5.0)), 4);
     assert_eq!(
-        d.rang_sous((100.0 + 2.0 * pas_x + 5.0, 200.0 + 2.0 * pas_y + 5.0)),
-        10 - 1 - 0
+        d.rang_sous((1000.0 + 2.0 * pas_x + 5.0, 2000.0 + 2.0 * pas_y + 5.0)),
+        9
     );
 }
 
@@ -1140,10 +1140,10 @@ fn test_les_planches_partent_de_l_origine() {
     let planches = d.planches();
     assert!(planches.len() >= 2, "{planches:?}");
     let (x, y, l, h) = planches[0];
-    assert_eq!((x, y), (100.0 - e, 200.0 - e));
+    assert_eq!((x, y), (1000.0 - e, 2000.0 - e));
     assert_eq!(l, 4.0 * pas_x + e);
     let par = ((h - e) / pas_y).round();
-    assert_eq!(planches[1].1, 200.0 + par * pas_y - e);
+    assert_eq!(planches[1].1, 2000.0 + par * pas_y - e);
 }
 
 /// **L'image suit sa case** : la similitude de l'ancien cadre au nouveau (le singe).
@@ -1156,4 +1156,88 @@ fn test_l_image_suit_le_cadre_de_sa_case() {
     // k = min(200/100, 60/50) = 1,2 ; centres (50, 25) et (300, 130).
     assert_eq!((image.x, image.y), (312.0, 136.0));
     assert_eq!((image.width, image.height), (12.0, 24.0));
+}
+
+/// **L'ordre de lecture** : par rangée, puis de gauche à droite ; le milieu d'une boîte décide de
+/// sa rangée, et une boîte au milieu pile sur le bas de la première en fait partie (le singe).
+#[test]
+fn test_l_ordre_de_lecture_par_rangee_puis_de_gauche_a_droite() {
+    let boites = [
+        (0.0, 0.0, 10.0, 100.0),
+        (50.0, 50.0, 10.0, 100.0),
+        (20.0, 60.0, 10.0, 100.0),
+        (10.0, 0.0, 10.0, 100.0),
+    ];
+    assert_eq!(ordre_de_lecture(&boites), [0, 3, 1, 2]);
+    assert!(ordre_de_lecture(&[]).is_empty());
+}
+
+/// **La bande est celle du storyboard de ce tableau**, pas celle d'un autre ni du défaut.
+#[test]
+fn test_la_bande_de_la_cible() {
+    let (mut store, board) = tableau();
+    store.poser_le_storyboard(&board, grille(), (0.0, 0.0));
+    let sb = seul(&store, &board).expect("un storyboard");
+    let voulue = store
+        .storyboard(&board, &sb)
+        .expect("le storyboard")
+        .bande();
+    assert_eq!(store.bande_de(&board, Some(&sb)), voulue);
+    assert_eq!(store.bande_de("inconnu", Some(&sb)), DESCRIPTION);
+}
+
+/// **Le rectangle tracé** : sa taille est celle de la main dans tous les sens, et la grille
+/// s'ancre au coin d'où elle est partie (le singe).
+#[test]
+fn test_la_disposition_du_trace_suit_la_main() {
+    let (store, board) = tableau();
+    let d =
+        store.disposition_du_trace((&board, None), grille(), ((500.0, 600.0), (1300.0, 1000.0)));
+    let (pas_x, pas_y) = grille().pas(d.bande);
+    assert_eq!(d.grille.colonnes, ((800.0 + 24.0) / pas_x).round() as usize);
+    assert_eq!(
+        d.nombre,
+        d.grille.colonnes * ((400.0 + 24.0) / pas_y).round().max(1.0) as usize
+    );
+    assert_eq!(d.origine, (500.0, 600.0));
+    // En remontant, la grille se pose au-dessus du point de départ ; à égalité, elle reste à lui.
+    let h = store.disposition_du_trace((&board, None), grille(), ((500.0, 600.0), (500.0, 100.0)));
+    let (_, haut) = h.grille.etendue(h.nombre, h.bande);
+    assert_eq!(h.origine, (500.0, 600.0 - haut));
+}
+
+/// **Le plus petit des deux rapports décide** : la largeur serrée, puis la hauteur serrée (le singe).
+#[test]
+fn test_l_image_suit_le_rapport_le_plus_serre() {
+    let case = |x, y, l, h| StoryboardPanel::new("c", "s", 0, (x, y), (l, h));
+    // La largeur serre : 120/100 = 1,2 contre 100/50 = 2 ; centres (50, 25) et (160, 150).
+    let (ancien, neuf) = (
+        case(0.0, 0.0, 100.0, 50.0),
+        case(100.0, 100.0, 120.0, 100.0),
+    );
+    let mut image = BoardImage::new("i", 60.0, 30.0, 10.0, 20.0);
+    suivre_le_cadre(&mut image, &ancien, &neuf);
+    assert_eq!((image.x, image.y), (172.0, 156.0));
+    assert_eq!((image.width, image.height), (12.0, 24.0));
+}
+
+/// **Trois colonnes de cinéma : trois rangées par planche** — le format A, bordé d'un écart de
+/// chaque côté de la largeur ; avec l'écart ajouté au lieu d'être retiré, il en faudrait quatre
+/// (le singe).
+#[test]
+fn test_une_planche_de_trois_colonnes_porte_trois_rangees() {
+    let g = Grille {
+        colonnes: 3,
+        ..grille()
+    };
+    let d = Disposition {
+        grille: g,
+        origine: (0.0, 0.0),
+        nombre: 24,
+        bande: 10.0,
+    };
+    let (_, pas_y) = g.pas(10.0);
+    let planches = d.planches();
+    assert_eq!(planches.len(), 3, "huit rangées, trois par planche");
+    assert_eq!(planches[0].3, 3.0 * pas_y + g.ecart);
 }
