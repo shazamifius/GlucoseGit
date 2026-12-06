@@ -1088,3 +1088,72 @@ fn test_p2_7_chaque_case_tombe_dans_une_planche() {
     };
     assert_ne!(rangees(Format::Cinema), rangees(Format::Vertical));
 }
+
+/// **La boîte d'un storyboard** : son coin, puis l'étendue de ses cases, bandes comprises
+/// (le singe, fiche 230 § 4).
+#[test]
+fn test_la_boite_est_le_coin_et_l_etendue() {
+    let g = grille();
+    let d = Disposition {
+        grille: g,
+        origine: (100.0, 200.0),
+        nombre: 6,
+        bande: 10.0,
+    };
+    let (largeur, hauteur) = g.etendue(6, 10.0);
+    assert!(
+        largeur > 1000.0 && hauteur > 300.0,
+        "des cases de vraie taille"
+    );
+    assert_eq!(d.boite(), (100.0, 200.0, largeur, hauteur));
+}
+
+fn disposition_decalee(nombre: usize) -> Disposition {
+    Disposition {
+        grille: grille(),
+        origine: (100.0, 200.0),
+        nombre,
+        bande: 10.0,
+    }
+}
+
+/// **Une case se lit depuis le coin du storyboard**, pas depuis zéro (le singe, fiche 230 § 4).
+#[test]
+fn test_le_rang_sous_un_point_part_de_l_origine() {
+    let d = disposition_decalee(10);
+    let (pas_x, pas_y) = d.grille.pas(d.bande);
+    assert_eq!(d.rang_sous((100.0 + 5.0, 200.0 + 5.0)), 0);
+    assert_eq!(d.rang_sous((100.0 + pas_x + 5.0, 200.0 + 5.0)), 1);
+    assert_eq!(d.rang_sous((100.0 + 5.0, 200.0 + pas_y + 5.0)), 4);
+    assert_eq!(
+        d.rang_sous((100.0 + 2.0 * pas_x + 5.0, 200.0 + 2.0 * pas_y + 5.0)),
+        10 - 1 - 0
+    );
+}
+
+/// **Les planches s'enchaînent depuis l'origine**, bordées d'un écart (le singe).
+#[test]
+fn test_les_planches_partent_de_l_origine() {
+    let d = disposition_decalee(40);
+    let (pas_x, pas_y) = d.grille.pas(d.bande);
+    let e = d.grille.ecart;
+    let planches = d.planches();
+    assert!(planches.len() >= 2, "{planches:?}");
+    let (x, y, l, h) = planches[0];
+    assert_eq!((x, y), (100.0 - e, 200.0 - e));
+    assert_eq!(l, 4.0 * pas_x + e);
+    let par = ((h - e) / pas_y).round();
+    assert_eq!(planches[1].1, 200.0 + par * pas_y - e);
+}
+
+/// **L'image suit sa case** : la similitude de l'ancien cadre au nouveau (le singe).
+#[test]
+fn test_l_image_suit_le_cadre_de_sa_case() {
+    let case = |x, y, l, h| StoryboardPanel::new("c", "s", 0, (x, y), (l, h));
+    let (ancien, neuf) = (case(0.0, 0.0, 100.0, 50.0), case(200.0, 100.0, 200.0, 60.0));
+    let mut image = BoardImage::new("i", 60.0, 30.0, 10.0, 20.0);
+    suivre_le_cadre(&mut image, &ancien, &neuf);
+    // k = min(200/100, 60/50) = 1,2 ; centres (50, 25) et (300, 130).
+    assert_eq!((image.x, image.y), (312.0, 136.0));
+    assert_eq!((image.width, image.height), (12.0, 24.0));
+}
