@@ -118,3 +118,87 @@ fn des_images_sans_membrane_n_y_tombent_pas() {
         assert!(!cadre.overlaps(boite(&s, &b, id)), "{id} hors de {cadre:?}");
     }
 }
+
+/// Un texte de cette taille, posé par son coin haut gauche (un mur, pour forcer le bloc à glisser).
+fn mur(id: &str, gauche: f64, haut: f64, largeur: f64, hauteur: f64) -> Annotation {
+    let mut t = Annotation::text(id, gauche, haut, "mur");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(largeur), Some(hauteur));
+    }
+    t
+}
+
+/// **Le bloc glisse dans chaque sens** : un mur haut le pousse de côté, un mur large le pousse
+/// en hauteur, et le bloc, où qu'il soit, garde son écart et sa taille. Le jeu de départ n'est pas
+/// à l'origine : la place trouvée se compte depuis le coin du bloc, pas depuis zéro.
+#[test]
+fn le_bloc_glisse_de_cote_comme_en_hauteur() {
+    // (le mur, le décalage du bloc, où se posent les deux images : gauche et haut de « a »).
+    let cas = [
+        (
+            mur("mur", -20.0, -5000.0, 460.0, 10000.0),
+            (0.0, 0.0),
+            (-460.0, 0.0),
+        ),
+        (
+            mur("mur", -5000.0, -20.0, 10000.0, 240.0),
+            (0.0, 0.0),
+            (0.0, 250.0),
+        ),
+        (
+            mur("mur", 480.0, 280.0, 460.0, 240.0),
+            (500.0, 300.0),
+            (500.0, 550.0),
+        ),
+    ];
+    for (t, decal, (gauche, haut)) in cas {
+        let (mut s, b) = un_tableau(vec![t], None);
+        let places: Vec<Place> = en_ligne()
+            .into_iter()
+            .map(|(i, x, y, w, h)| (i, x + decal.0, y + decal.1, w, h))
+            .collect();
+        s.poser_le_rangement(&b, &places, true);
+        let (ra, rb) = (boite(&s, &b, "a"), boite(&s, &b, "b"));
+        assert_eq!((ra.left, ra.top), (gauche, haut), "{ra:?}");
+        assert_eq!((rb.left - ra.left, rb.top - ra.top), (210.0, 0.0));
+        assert_eq!((ra.width, ra.height), (200.0, 200.0));
+        assert!(!ra.overlaps(boite(&s, &b, "mur")));
+    }
+}
+
+/// **Une membrane qui grandit suit le bloc là où il glisse** : ses images y sont encore.
+#[test]
+fn la_membrane_grandit_pour_le_bloc_glisse() {
+    let m = Annotation::membrane("m", -50.0, -50.0, 150.0, 150.0);
+    let t = mur("mur", -20.0, -5000.0, 460.0, 10000.0);
+    let (mut s, b) = un_tableau(vec![m, t], Some("m"));
+    s.poser_le_rangement(&b, &en_ligne(), true);
+    let cadre = boite(&s, &b, "m");
+    for id in ["a", "b"] {
+        let r = boite(&s, &b, id);
+        assert!(cadre.contains_rect(r), "{id} {r:?} dans {cadre:?}");
+    }
+}
+
+/// **La membrane grandit jusqu'au bloc glissé en hauteur**, et des images de membranes mêlées
+/// tombent, rangées, dans celle qui couvre leur place.
+#[test]
+fn la_membrane_grandit_en_hauteur_et_les_membranes_melees_se_deposent() {
+    let m = Annotation::membrane("m", -50.0, -50.0, 150.0, 150.0);
+    let t = mur("mur", -5000.0, -20.0, 10000.0, 240.0);
+    let (mut s, b) = un_tableau(vec![m, t], Some("m"));
+    s.poser_le_rangement(&b, &en_ligne(), true);
+    assert_eq!(boite(&s, &b, "m"), Rect::new(-50.0, -50.0, 490.0, 530.0));
+    let m = Annotation::membrane("m", -50.0, -50.0, 800.0, 400.0);
+    let (mut s, b) = un_tableau(vec![m], None);
+    s.update_image(&b, "a", |i| i.membrane_id = Some("m".into()));
+    s.update_image(&b, "b", |i| i.membrane_id = None);
+    s.poser_le_rangement(&b, &en_ligne(), true);
+    let membrane = |id: &str| s.image(&b, id).and_then(|i| i.membrane_id.clone());
+    assert_eq!(membrane("a").as_deref(), Some("m"));
+    assert_eq!(
+        membrane("b").as_deref(),
+        Some("m"),
+        "déposée dans celle qui la couvre"
+    );
+}

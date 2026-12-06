@@ -182,3 +182,68 @@ fn test_glisser_1_deux_glissers_dans_un_geste() {
     assert!(publies[0].apply(&mut rejoue));
     assert_eq!(rejoue, store.project);
 }
+
+/// **Un dossier se glisse avec le reste**, de son départ plus le total, au bit près.
+#[test]
+fn test_glisser_1_un_dossier_suit_le_glisser() {
+    let mut store = magasin();
+    let mut d = crate::types::CanvasFolder::new("d", "dossier", "c");
+    (d.x, d.y) = (100.0, 200.0);
+    store.project.boards[0].folders.push(d);
+    store.clear_selection();
+    store.selected_folder_ids = vec!["d".to_string()].into();
+    store.begin_live_edit();
+    store.glisser_la_selection(B, (10.0, 5.0));
+    store.glisser_la_selection(B, (13.0, 9.0));
+    let d = &store.project.boards[0].folders[0];
+    assert_eq!((d.x, d.y), (113.0, 209.0));
+}
+
+/// **Chaque pas dit ce qu'il ajoute** au précédent, et un pas qui n'ajoute rien n'est pas écrit.
+#[test]
+fn test_glisser_1_chaque_pas_est_la_difference_des_totaux() {
+    let mut store = magasin();
+    store.begin_live_edit();
+    store.glisser_la_selection(B, (10.0, 5.0));
+    store.glisser_la_selection(B, (10.0, 5.0));
+    store.glisser_la_selection(B, (13.0, 9.0));
+    let pas: Vec<(f64, f64)> = store
+        .journal
+        .en_cours()
+        .map(|(_, e)| e.to_vec())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|e| match e {
+            Edit::Translation { delta, .. } => Some(*delta),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(pas, [(10.0, 5.0), (3.0, 4.0)]);
+}
+
+/// **`Échap` avec d'autres éditions derrière le glisser** les défait toutes, dans l'ordre, et
+/// rend le projet tel qu'il était.
+#[test]
+fn test_glisser_1_echap_defait_aussi_ce_qui_suit_le_glisser() {
+    let mut store = magasin();
+    let depart = store.project.clone();
+    store.begin_live_edit();
+    store.glisser_la_selection(B, (10.0, 5.0));
+    store.rename_board(B, "renommé");
+    let ecrits = store.journal.en_cours().map_or(0, |(_, e)| e.len());
+    store.abandonner_le_glisser();
+    assert_eq!(
+        store.journal.en_cours().map_or(0, |(_, e)| e.len()),
+        ecrits,
+        "le nom reste derrière une translation, que le journal défait avec lui"
+    );
+    assert!(store.cancel_live_edit());
+    // Défait par la translation inverse : à quelques ulps près ; seul `Échap` sans rien derrière
+    // rend les départs au bit près.
+    let (avant, apres) = (
+        &depart.boards[0].images[0],
+        &store.project.boards[0].images[0],
+    );
+    assert!((avant.x - apres.x).abs() < 1e-9 && (avant.y - apres.y).abs() < 1e-9);
+    assert_eq!(store.project.boards[0].name, depart.boards[0].name);
+}
