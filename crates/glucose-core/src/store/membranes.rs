@@ -317,3 +317,7 @@ pub(super) fn liberer_les_membres(board: &mut Board, partantes: &HashSet<&str>) 
     }
     edits
 }
+
+#[cfg(test)]
+#[path = "membranes_tests.rs"]
+mod tests;
