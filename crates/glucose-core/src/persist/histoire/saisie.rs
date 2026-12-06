@@ -166,4 +166,17 @@ mod tests {
             assert_eq!(lire(&octets[..n]), None, "coupée à {n}");
         }
     }
+
+    /// Une signature inconnue sous un sceau juste — un autre fichier, ou une version à venir —
+    /// ne se lit pas.
+    #[test]
+    fn test_une_signature_inconnue_ne_se_lit_pas() {
+        let octets = ecrire(Chaine([1; 8]), &saisie());
+        // La forme de la version 1 : sans les seize octets de la sélection.
+        let mut corps = octets[..octets.len() - SCEAU - 16].to_vec();
+        corps[SIGNATURE.len() - 1] ^= 0x55;
+        let sceau = sha256(&corps);
+        corps.extend_from_slice(&sceau[..SCEAU]);
+        assert_eq!(lire(&corps), None);
+    }
 }

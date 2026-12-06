@@ -138,3 +138,58 @@ fn un_fichier_raccourci_ne_se_prolonge_pas() {
     let avant = f.bornes[f.bornes.len() - 2];
     assert!(prolonger(&mut Cursor::new(&f.octets[..avant]), &mut o).is_err());
 }
+
+#[test]
+fn une_derniere_entree_vide_ou_un_objet_vide_se_lisent_jusqu_au_bout() {
+    let mut f = une_histoire();
+    // Une entrée facultative sans contenu : son en-tête tient exactement ce qui reste.
+    f.ajouter(0xF0, b"");
+    let o = lu(&f.octets);
+    assert_eq!((o.fin, o.fin_ignoree), (f.octets.len() as u64, 0));
+    // Un objet sans un octet d'image : son empreinte seule.
+    let e = f.chaine.entete_d_objet(&[5; 32], 0).expect("un en-tête");
+    f.octets.extend_from_slice(&e);
+    let o = lu(&f.octets);
+    assert_eq!(o.fin_ignoree, 0);
+    assert!(o.objets.contains_key(&[5; 32]));
+    // Un objet trop court pour porter son empreinte arrête la chaîne, même suivi d'octets.
+    let fin = f.octets.len() as u64;
+    let e = f.chaine.entete(nature::OBJET, 10, &[0; 32]);
+    f.octets.extend_from_slice(&e);
+    f.octets.extend_from_slice(&[0; 40]);
+    assert_eq!(lu(&f.octets).fin, fin);
+}
+
+#[test]
+fn le_geste_en_echec_et_le_poids_depuis_l_instantane_se_disent_juste() {
+    let f = une_histoire();
+    let avant_l_instantane = f
+        .bornes
+        .iter()
+        .map(|&b| lu(&f.octets[..b]))
+        .filter(|o| o.geste_en_echec.is_some())
+        .last()
+        .expect("le geste d'ailleurs échoue en chemin");
+    assert_eq!(avant_l_instantane.geste_en_echec, Some(2), "le troisième");
+    let poids: u64 = avant_l_instantane
+        .gestes
+        .iter()
+        .map(|g| g.tranche.longueur)
+        .sum();
+    assert_eq!(avant_l_instantane.octets_depuis_l_instantane, poids);
+    let entier = lu(&f.octets);
+    assert_eq!(
+        entier.octets_depuis_l_instantane,
+        entier.gestes[5].tranche.longueur
+    );
+}
+
+#[test]
+fn une_vue_dont_le_tableau_actif_n_existe_plus_ne_le_pose_pas() {
+    let mut projet = Store::new("x").project;
+    let actif = projet.active_board_id.clone();
+    let mut vue = Vue::de(&projet);
+    vue.tableau_actif = "disparu".into();
+    vue.poser(&mut projet);
+    assert_eq!(projet.active_board_id, actif);
+}
