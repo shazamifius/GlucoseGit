@@ -166,9 +166,9 @@ fn le_geste_en_echec_et_le_poids_depuis_l_instantane_se_disent_juste() {
     let avant_l_instantane = f
         .bornes
         .iter()
+        .rev()
         .map(|&b| lu(&f.octets[..b]))
-        .filter(|o| o.geste_en_echec.is_some())
-        .last()
+        .find(|o| o.geste_en_echec.is_some())
         .expect("le geste d'ailleurs échoue en chemin");
     assert_eq!(avant_l_instantane.geste_en_echec, Some(2), "le troisième");
     let poids: u64 = avant_l_instantane
