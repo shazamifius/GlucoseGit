@@ -174,6 +174,8 @@ impl GlucoseApp {
             let fait = match (n.avant, n.apres) {
                 (false, _) => "pose",
                 (true, false) => "retire",
+                // 🐞 49 : déplacé, agrandi, rangé, mais pas une lettre écrite.
+                (true, true) if n.textes[0] == n.textes[1] => "retouche",
                 (true, true) => "change",
             };
             let quand = crate::plateforme::heure::heure_locale(o.gestes[n.dernier].instant)

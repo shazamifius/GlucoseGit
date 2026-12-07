@@ -218,12 +218,16 @@ fn test_mcp_change_quoi_de_neuf_dit_ce_qui_a_change() {
         "glucose_poser_texte",
         r#"{"id":"d","texte":"Reste."}"#,
     );
+    let bulle = r#"{"id":"m","titre":"Bulle","x":-9000,"y":-9000,"largeur":300,"hauteur":200}"#;
+    sous(&mut app, moi.clone(), "glucose_poser_membrane", bulle);
     let oui = r#"{"id":"q","texte":"\nOui.","ajouter":true}"#;
     sous(&mut app, h.clone(), "glucose_ecrire", oui);
     let vraiment = r#"{"id":"q","texte":"\nVraiment.","ajouter":true}"#;
     sous(&mut app, h.clone(), "glucose_ecrire", vraiment);
     let recrit = r#"{"id":"c","texte":"trois\nquatre"}"#;
     sous(&mut app, h.clone(), "glucose_ecrire", recrit);
+    let agrandie = r#"{"id":"m","largeur":600,"hauteur":400}"#;
+    sous(&mut app, h.clone(), "glucose_poser_membrane", agrandie);
     sous(
         &mut app,
         h,
@@ -247,6 +251,14 @@ fn test_mcp_change_quoi_de_neuf_dit_ce_qui_a_change() {
     let c = changements("c").expect("ce qui a changé dans c");
     assert!(c.as_str().is_some_and(|t| t.starts_with("récrit")), "{c:?}");
     assert_eq!(changements("d"), None, "déplacé, son texte est le même");
+    // 🐞 49 : agrandie n'est pas écrite — « retouche » ; récrit, « change ».
+    let fait = |id: &str| {
+        l.iter()
+            .find(|n| n.get("id").and_then(Json::as_str) == Some(id))
+            .and_then(|n| n.get("fait").and_then(Json::as_str).map(str::to_string))
+    };
+    assert_eq!(fait("m").as_deref(), Some("retouche"));
+    assert_eq!(fait("c").as_deref(), Some("change"));
 }
 
 /// **« Quoi de neuf », à sa main** (fiche 203) : la même lecture, depuis son dernier geste à lui —

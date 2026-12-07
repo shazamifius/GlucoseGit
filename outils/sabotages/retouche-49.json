@@ -1,0 +1,84 @@
+[
+  {
+    "nom": "🐞 49 — en_mots : déplacer se dit encore « change »",
+    "fichier": "crates/glucose-core/src/store/journal/en_mots.rs",
+    "avant": "if mots(avant) == mots(apres) => \"retouche\"",
+    "apres": "if mots(avant) == mots(apres) => \"change\"",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "note_1"
+    ]
+  },
+  {
+    "nom": "🐞 49 — en_mots : l'étiquette d'une flèche n'est pas lue",
+    "fichier": "crates/glucose-core/src/store/journal/en_mots.rs",
+    "avant": "la_case(slot, |a| (sorte(a), a.id().to_string()), Some(ses_mots))",
+    "apres": "la_case(slot, |a| (sorte(a), a.id().to_string()), Some(Annotation::own_text))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "note_1"
+    ]
+  },
+  {
+    "nom": "🐞 49 — quoi de neuf : une bulle agrandie se dit « change »",
+    "fichier": "crates/glucose-desktop/src/agents/executer/neuf.rs",
+    "avant": "(true, true) if n.textes[0] == n.textes[1] => \"retouche\"",
+    "apres": "(true, true) if n.textes[0] == n.textes[1] => \"change\"",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "quoi_de_neuf"
+    ]
+  },
+  {
+    "nom": "🐞 49 — loi : une retouche est une parole",
+    "fichier": "outils/relais/loi.py",
+    "avant": "if \" dossier \" in fait or not ecrit(fait):",
+    "apres": "if \" dossier \" in fait:",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "🐞 49 — loi : une retouche d'IA désigne l'auteur de la consigne",
+    "fichier": "outils/relais/loi.py",
+    "avant": "in fait and ecrit(fait) for fait",
+    "apres": "in fait for fait",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  }
+]

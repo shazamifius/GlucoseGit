@@ -305,10 +305,17 @@ def ses_fleches(noeuds, gestes, depuis=CONSIGNE, profondeur=2):
 
 # ── Qui écrit, et ce qu'il a écrit ────────────────────────────────────────────────────────────
 
+def ecrit(fait):
+    """**Un fait qui écrit** : il pose, change ou retire un nœud ; « retouche » (déplacé, agrandi,
+    recoloré, rangé, pas une lettre écrite) n'écrit rien (🐞 49 : le 07/12 à 16 h 32, un
+    redimensionnement de la bulle 23 lança un chef Opus pour lire une note qu'il n'avait pas écrite)."""
+    return not fait.startswith("retouche ")
+
+
 def dernier_geste(ident, histoire):
-    """Le dernier geste de l'histoire qui nomme ce nœud, ou None."""
+    """Le dernier geste de l'histoire qui écrit ce nœud, ou None."""
     for geste in reversed((histoire or {}).get("gestes", [])):
-        if any(f"« {ident} »" in fait for fait in geste.get("fait", [])):
+        if any(f"« {ident} »" in fait and ecrit(fait) for fait in geste.get("fait", [])):
             return geste
     return None
 
@@ -362,7 +369,7 @@ def ses_paroles(histoire, avant=()):
                 continue
             # L'histoire nomme un dossier par son NOM (« Dossier ») : ce n'est pas un identifiant, et
             # le dossier se lit avec son tableau (fiche 133 ; le 23/11, « ids=Dossier » ne lisait rien).
-            if " dossier " in fait:
+            if " dossier " in fait or not ecrit(fait):
                 continue
             for ident in re.findall(r"«\s*([^»]+?)\s*»", fait):
                 if fait.startswith("retire"):

@@ -10,6 +10,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+# Les épreuves posent elles-mêmes leur monde : celui de la session qui les lance n'y entre pas (dans
+# une session du relais, RELAIS=1 faisait tomber deux épreuves de « sa » session, le 07/12).
+for _v in [k for k in os.environ if k.startswith("RELAIS")]:
+    del os.environ[_v]
+
 import machine as m
 import relais as r
 
@@ -1156,6 +1161,20 @@ class Mains(unittest.TestCase):
             {"auteur": "Aigle Émeraude", "fait": ["retire le texte « vieille »"]},
         ]}
         self.assertEqual(r.ses_paroles(h, ["vieille", "avant"]), ["avant", "note-1", "urgent"])
+
+    def test_retoucher_n_est_pas_ecrire(self):
+        """🐞 49 : le 07/12 à 16 h 32, il agrandit la bulle 23 et l'atelier range ses notes ; aucune
+        parole, aucun chef lancé ; et la consigne déplacée par une IA reste signée de sa main."""
+        h = {"gestes": [
+            {"auteur": "Aigle Émeraude", "fait": ["retouche la membrane « bulle-23 »", "retire la photo « img-1 »"]},
+            {"auteur": "humain", "fait": ["retouche le texte « note-1 »", "déplace des nœuds"]},
+        ]}
+        self.assertEqual(r.ses_paroles(h), [])
+        consigne = {"gestes": [
+            {"auteur": "humain", "fait": [f"change le texte « {r.CONSIGNE} »"], "date": "07/12"},
+            {"auteur": "agent claude-code", "fait": [f"retouche le texte « {r.CONSIGNE} »"]},
+        ]}
+        self.assertEqual(r.dernier_geste(r.CONSIGNE, consigne)["auteur"], "humain")
 
     def test_un_collage_n_est_pas_une_note(self):
         """Le 25/11, ses treize nœuds rangés dans l'archive, d'un seul geste, furent donnés à lire

@@ -17,8 +17,8 @@ pub struct Touche {
     pub avant: bool,
     /// Il existe après ce geste.
     pub apres: bool,
-    /// Son texte avant et après ce geste — un texte, un post-it, le titre d'une membrane
-    /// (MCP-CHANGE, fiche 180) : de quoi dire ce qui y a changé sans le relire entier.
+    /// Son texte avant et après ce geste — un texte, un post-it, le titre d'une membrane, ce
+    /// qu'une flèche dit (MCP-CHANGE, fiche 180) : de quoi dire ce qui y a changé sans le relire entier.
     pub textes: [Option<String>; 2],
 }
 
@@ -43,7 +43,7 @@ fn effet(edit: &Edit) -> Effet {
             board,
             slot,
             |a| (sorte(a), a.id().to_string()),
-            Annotation::own_text,
+            super::en_mots::ses_mots,
         ),
         Edit::Folder { board, slot } => {
             toucher(board, slot, |d| ("dossier", d.id.clone()), |_| None)
