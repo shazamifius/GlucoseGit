@@ -518,3 +518,6 @@ impl Journal {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod singe_tests;
