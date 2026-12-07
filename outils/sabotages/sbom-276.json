@@ -1,0 +1,79 @@
+[
+ {
+  "nom": "SBOM : une licence tierce oubliée passe",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "if relatif not in cites:",
+  "apres": "if False:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : un motif vide passe",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "        if not fichiers:",
+  "apres": "        if False:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : l'empreinte n'est pas celle du fichier",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "hashlib.sha256(octets.read()).hexdigest()",
+  "apres": "\"0\" * 64",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : la licence n'est pas dite",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "\"licenseDeclared\": licence,",
+  "apres": "\"licenseDeclared\": \"NOASSERTION\",",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : aucune bibliothèque Java lue passe",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "    if not declarees:",
+  "apres": "    if False:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : les Java ne sont pas dites partielles",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "\"comment\": \"Déclarée par l'APK ; ce qu'elle tire à son tour n'est pas listé (pas de verrou Gradle).\",",
+  "apres": "\"comment\": \"\",",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : le document ne porte que le Cargo.lock",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "paquets += embarques(racine) + java(racine)",
+  "apres": "paquets += []",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ }
+]
