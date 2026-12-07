@@ -182,3 +182,6 @@ fn boite_de(board: &Board, id: &str) -> Option<Rect> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod singe_tests;
