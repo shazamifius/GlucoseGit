@@ -226,3 +226,97 @@ fn verifier_un_segment_et_une_boite() {
         "en diagonale"
     );
 }
+
+/// Un tableau n'est propre que si ses trois constats sont vides : un seul suffit à le salir.
+#[test]
+fn verifier_un_constat_sale_par_un_seul_champ() {
+    use super::Constat;
+    assert!(Constat::default().est_propre());
+    let paire = vec![("a".to_string(), "b".to_string())];
+    let sale = [
+        Constat {
+            chevauchements: paire.clone(),
+            ..Constat::default()
+        },
+        Constat {
+            appartenances: vec![Appartenance {
+                id: "a".into(),
+                a_l_oeil: None,
+                pour_l_ia: Some("m".into()),
+            }],
+            ..Constat::default()
+        },
+        Constat {
+            traversees: vec![("f".into(), vec!["a".into()])],
+            ..Constat::default()
+        },
+    ];
+    for c in sale {
+        assert!(!c.est_propre(), "{c:?}");
+    }
+}
+
+/// Le regard du dessin ne rend que les obstacles qui touchent la zone, bords compris : un
+/// obstacle qui échoue à une seule des quatre comparaisons est écarté.
+#[test]
+fn verifier_les_obstacles_du_regard_touchent_la_zone_bords_compris() {
+    use super::Regard;
+    use crate::arrow::Noeuds;
+    use crate::types::Board;
+    let board = Board::new("b", "b");
+    let zone = Rect::new(100.0, 100.0, 100.0, 100.0);
+    let dedans = Rect::new(120.0, 120.0, 10.0, 10.0);
+    let contre_a_gauche = Rect::new(50.0, 120.0, 50.0, 10.0);
+    let contre_en_haut = Rect::new(120.0, 50.0, 10.0, 50.0);
+    let contre_a_droite = Rect::new(200.0, 120.0, 10.0, 10.0);
+    let contre_en_bas = Rect::new(120.0, 200.0, 10.0, 10.0);
+    // Chacun échoue à une seule comparaison.
+    let a_gauche = Rect::new(0.0, 120.0, 99.0, 10.0);
+    let en_haut = Rect::new(120.0, 0.0, 10.0, 99.0);
+    let a_droite = Rect::new(201.0, 120.0, 10.0, 10.0);
+    let en_bas = Rect::new(120.0, 201.0, 10.0, 10.0);
+    let regard = Regard {
+        board: &board,
+        obstacles: vec![
+            dedans,
+            contre_a_gauche,
+            contre_en_haut,
+            contre_a_droite,
+            contre_en_bas,
+            a_gauche,
+            en_haut,
+            a_droite,
+            en_bas,
+        ],
+    };
+    let mut sortie = Vec::new();
+    regard.obstacles(zone, &mut sortie);
+    assert_eq!(
+        sortie,
+        [
+            dedans,
+            contre_a_gauche,
+            contre_en_haut,
+            contre_a_droite,
+            contre_en_bas
+        ]
+    );
+}
+
+/// Toucher un coin n'est pas traverser, et un segment qui monte vers la boîte la traverse.
+#[test]
+fn verifier_un_segment_qui_effleure_un_coin_ou_qui_monte() {
+    let r = Rect::new(0.0, 0.0, 100.0, 100.0);
+    assert!(
+        !segment_traverse((-50.0, 50.0), (50.0, -50.0), r),
+        "effleure le coin"
+    );
+    assert!(
+        segment_traverse((-50.0, 150.0), (150.0, 50.0), r),
+        "monte de biais dans la boîte"
+    );
+    assert!(
+        !segment_traverse((-50.0, 250.0), (150.0, 150.0), r),
+        "passe dessous"
+    );
+}
