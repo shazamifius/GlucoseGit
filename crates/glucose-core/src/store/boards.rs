@@ -194,7 +194,8 @@ impl Store {
             .iter()
             .any(|b| b.id == self.project.active_board_id);
         if actif_parti {
-            let apres = restants[rang.saturating_sub(1).min(restants.len() - 1)].clone();
+            // `rang` est au plus `restants.len()` : l'onglet d'avant existe toujours.
+            let apres = restants[rang.saturating_sub(1)].clone();
             let before = std::mem::replace(&mut self.project.active_board_id, apres.clone());
             edits.push(Edit::ActiveBoard {
                 whole: Whole::new(before, apres),
@@ -273,3 +274,7 @@ impl Store {
 #[cfg(test)]
 #[path = "boards_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "boards_singe_tests.rs"]
+mod singe_tests;
