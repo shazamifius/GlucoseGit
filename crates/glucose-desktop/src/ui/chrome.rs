@@ -130,6 +130,10 @@ pub fn parcourir(
     if let Some(m) = rail::morceau(ui) {
         recevoir(m);
     }
+    super::rideaux::tenir(ui, typo, theme, taille);
+    if let Some(m) = super::rideaux::morceau(ui) {
+        recevoir(m);
+    }
     crate::perf::stage("minimap");
 }
 

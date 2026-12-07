@@ -116,7 +116,7 @@ fn test_ranger_2_une_ia_cree_l_archive_en_rangeant() {
     let r = appeler(
         &mut app,
         "glucose_ranger",
-        r#"{"ids":["bogue","rep"],"nouveau":"🗄️ archives"}"#,
+        r#"{"ids":["bogue","rep"],"nouveau":"archives"}"#,
     );
     let id = r
         .get("dossier")

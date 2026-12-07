@@ -37,8 +37,13 @@ fn rideau_1_creer_un_rideau_hors_des_onglets_et_annulable() {
         .expect("la membrane existe");
     assert!(existe(&store, &rideau), "son tableau existe");
     assert_eq!(onglets(&store), vec![tableau.clone()], "pas un onglet");
-    let porte: Vec<&str> = store.rideaux_de("m").iter().map(|(_, b)| *b).collect();
-    assert_eq!(porte, vec![rideau.as_str()]);
+    let porte: Vec<_> = store
+        .rideaux_de("m")
+        .iter()
+        .map(|c| c.board_id.clone())
+        .collect();
+    assert_eq!(porte, vec![Some(rideau.clone())]);
+    assert_eq!(store.rideaux_de("m")[0].owner_name, "Mary");
     assert_eq!(
         store.membrane_du_rideau(&rideau),
         Some((tableau.as_str(), "m"))

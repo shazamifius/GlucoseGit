@@ -1,0 +1,222 @@
+[
+ {
+  "nom": "RIDEAU-2 : la languette « + » ramène au lieu de créer",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        Geste::Creer => UiAction::CreerUnRideau,",
+  "apres": "        Geste::Creer => UiAction::RevenirALaMembrane,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : le clic ne regarde pas les languettes",
+  "fichier": "crates/glucose-desktop/src/ui.rs",
+  "avant": "    if let Some(action) = rideaux::clic((x, y), (screen_w, screen_h), ui) {\n        return Some(action);\n    }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : créer un rideau ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "            UiAction::CreerUnRideau => self.creer_un_rideau(),",
+  "apres": "            UiAction::CreerUnRideau => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : ouvrir un rideau ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "            UiAction::OuvrirLeRideau(tableau) => self.ouvrir_le_rideau(&tableau),",
+  "apres": "            UiAction::OuvrirLeRideau(tableau) => drop(tableau),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : dans un rideau, pas de retour",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        (Some(t), _) if store.membrane_du_rideau(t).is_some() => Some(Rideaux::d_un_rideau()),",
+  "apres": "        (Some(t), _) if store.membrane_du_rideau(t).is_some() => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : le focus ne décide plus les languettes",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "        crate::ui::rideaux::decider(&mut self.ui, &self.store, membrane.as_deref());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : revenir ne rentre pas dans la membrane",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "        self.store.set_active_board_id(&porteur);\n        self.entrer_dans(&membrane);",
+  "apres": "        self.store.set_active_board_id(&porteur);\n        let _ = membrane;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : Échap ne ramène pas du rideau",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        if self.revenir_a_la_membrane() || self.sortir_de_la_membrane() {",
+  "apres": "        if self.sortir_de_la_membrane() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : le glissement part de la gauche",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "            x: cible.x + decalage,",
+  "apres": "            x: cible.x - decalage,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : les languettes quittent le bord droit",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "    let x = largeur - w;",
+  "apres": "    let x = largeur - 2.0 * w;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : ouvrir un rideau garde le focus de la membrane",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "        self.sortir_de_la_membrane();\n        self.store.set_active_board_id(tableau);",
+  "apres": "        self.store.set_active_board_id(tableau);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ }
+]

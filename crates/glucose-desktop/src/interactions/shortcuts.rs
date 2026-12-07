@@ -221,8 +221,9 @@ impl GlucoseApp {
         if self.renoncer_au_trace() || self.renoncer_au_gabarit() || self.renoncer_au_storyboard() {
             return;
         }
-        // Puis le focus, où l'on est entré par un geste choisi (FOCUS-1, fiche 95).
-        if self.sortir_de_la_membrane() {
+        // Puis le rideau, qui ramène au focus de sa membrane (RIDEAU-2) ; puis le focus, où l'on
+        // est entré par un geste choisi (FOCUS-1, fiche 95).
+        if self.revenir_a_la_membrane() || self.sortir_de_la_membrane() {
             return;
         }
         // Puis le mode zen, où l'on est entré par F11 — comme dans Glucose Tauri (ZEN-1).

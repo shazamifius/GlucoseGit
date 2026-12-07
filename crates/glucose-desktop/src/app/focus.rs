@@ -44,6 +44,7 @@ impl GlucoseApp {
         let membrane = self.focus.membrane().map(str::to_string);
         self.renderer
             .regler_le_focus(&self.store, membrane.as_deref());
+        crate::ui::rideaux::decider(&mut self.ui, &self.store, membrane.as_deref());
     }
 
     fn decider_le_focus(&mut self, (largeur, hauteur): (u32, u32)) {

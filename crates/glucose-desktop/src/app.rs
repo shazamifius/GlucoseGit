@@ -26,6 +26,7 @@ mod presets;
 mod rangement;
 mod reglages;
 pub mod reveil;
+mod rideaux;
 pub mod scenario;
 mod terrain;
 mod vie;

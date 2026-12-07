@@ -30,8 +30,8 @@
  {
   "nom": "FOCUS-1 Échap ne sort plus du focus",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "        if self.sortir_de_la_membrane() {",
-  "apres": "        if false && self.sortir_de_la_membrane() {",
+  "avant": "        if self.revenir_a_la_membrane() || self.sortir_de_la_membrane() {",
+  "apres": "        if self.revenir_a_la_membrane() || false && self.sortir_de_la_membrane() {",
   "cmd": [
    "cargo",
    "test",

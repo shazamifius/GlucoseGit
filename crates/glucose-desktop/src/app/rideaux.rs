@@ -1,0 +1,78 @@
+//! **RIDEAU-2 — passer de la membrane à ses rideaux** (fiche 277, Mary) : un clic sur une languette
+//! fait glisser l'écran vers le rideau ; celle du rideau ramène au focus de sa membrane, comme
+//! `Échap`. Le rideau est un tableau (tranche 1) : y aller, c'est changer de tableau ; le
+//! glissement part d'une vue décalée d'un écran vers la droite et vole jusqu'à la sienne.
+
+use crate::app::collaborer::identite::{Identite, COULEURS};
+use crate::app::GlucoseApp;
+use glucose_core::curtain_model::CurtainOwner;
+use glucose_core::types::Viewport;
+
+impl GlucoseApp {
+    /// **Ouvre ce rideau** : son tableau devient l'actif, l'écran glisse depuis la droite. Dans
+    /// un rideau, on n'est en focus sur rien : la membrane est sur l'autre tableau — sans ce
+    /// geste, le focus ne la perdrait qu'au bout de son délai, et le retour le retrouve.
+    pub(crate) fn ouvrir_le_rideau(&mut self, tableau: &str) {
+        self.sortir_de_la_membrane();
+        self.store.set_active_board_id(tableau);
+        let largeur = f64::from(self.taille_de_la_fenetre().0);
+        self.glisser(largeur);
+    }
+
+    /// **Crée un rideau à la membrane du focus**, à soi (son nom et sa couleur sur cet
+    /// appareil), et l'ouvre.
+    pub(crate) fn creer_un_rideau(&mut self) {
+        let Some(membrane) = self.focus.membrane().map(str::to_string) else {
+            return;
+        };
+        let moi = Identite::la_sienne(&self.disque.identite);
+        let [r, g, b] = COULEURS[moi.couleur % COULEURS.len()];
+        let proprietaire = CurtainOwner {
+            id: moi.nom.clone(),
+            name: moi.nom,
+            color: format!("#{r:02x}{g:02x}{b:02x}"),
+        };
+        let instant = crate::persist::now_millis();
+        // La membrane du focus existe : le noyau ne refuse qu'une membrane absente.
+        if let Ok(tableau) = self.store.creer_un_rideau(&membrane, proprietaire, instant) {
+            self.ouvrir_le_rideau(&tableau);
+        }
+    }
+
+    /// **Revient du rideau à sa membrane**, en focus — la languette, ou `Échap`. Rend vrai si
+    /// l'on était dans un rideau.
+    pub(crate) fn revenir_a_la_membrane(&mut self) -> bool {
+        let actif = self.store.active_board().map(|b| b.id.clone());
+        let Some((porteur, membrane)) = actif
+            .and_then(|t| self.store.membrane_du_rideau(&t))
+            .map(|(p, m)| (p.to_string(), m.to_string()))
+        else {
+            return false;
+        };
+        self.store.set_active_board_id(&porteur);
+        self.entrer_dans(&membrane);
+        true
+    }
+
+    /// Le glissement : la vue part décalée de `decalage` pixels et vole jusqu'à la sienne ; rien
+    /// quand le système demande de réduire les animations.
+    fn glisser(&mut self, decalage: f64) {
+        self.mark_dirty();
+        if crate::plateforme::mouvement::reduit() {
+            return;
+        }
+        let Some(b) = self.store.active_board() else {
+            return;
+        };
+        let (id, cible) = (b.id.clone(), b.viewport);
+        let depart = Viewport {
+            x: cible.x + decalage,
+            ..cible
+        };
+        self.store.set_viewport(&id, depart);
+        self.vol.voler_vers(cible);
+    }
+}
+
+#[cfg(test)]
+mod tests;

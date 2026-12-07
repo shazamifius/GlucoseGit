@@ -1,0 +1,117 @@
+//! RIDEAU-2 — passer de la membrane à ses rideaux, dans l'application (fiche 277).
+
+use crate::app::GlucoseApp;
+use crate::ui::rideaux::{places, Geste, Rideaux};
+use glucose_core::types::Annotation;
+
+const ECRAN: (u32, u32) = (1440, 900);
+
+/// Un tableau, la membrane « M », et l'application en focus dessus.
+fn en_focus_sur_m() -> (GlucoseApp, String) {
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    if let Some(board) = app.store.active_board_mut() {
+        board.annotations.clear();
+        board.images.clear();
+    }
+    app.store
+        .add_annotation(&b, Annotation::membrane("M", 0.0, 0.0, 1000.0, 600.0));
+    app.renderer.sync_spatial_index(&app.store);
+    app.entrer_dans("M");
+    app.suivre_le_focus(ECRAN);
+    (app, b)
+}
+
+fn gestes(app: &GlucoseApp) -> Vec<Geste> {
+    (app.ui.rideaux.iter())
+        .flat_map(|r: &Rideaux| r.languettes.iter().map(|(g, _)| g.clone()))
+        .collect()
+}
+
+/// **Un clic, par le vrai chemin de la souris, au centre de la languette de ce geste.**
+fn cliquer(app: &mut GlucoseApp, geste: &Geste) {
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    let i = gestes(app)
+        .iter()
+        .position(|g| g == geste)
+        .expect("sa languette");
+    let (x, y, w, h) = places(&app.ui, ecran)[i];
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
+        f64::from(x + w / 2.0),
+        f64::from(y + h / 2.0),
+    ));
+    app.handle_mouse_down(winit::event::MouseButton::Left, ecran.0, ecran.1);
+    app.handle_mouse_up(winit::event::MouseButton::Left);
+    app.suivre_le_focus(ECRAN);
+}
+
+/// **En focus, « + » ; un clic crée un rideau et y glisse depuis la droite ; sa languette ramène
+/// au focus de la membrane, comme Échap ; celle du rideau le rouvre.** Hors du focus, aucune
+/// languette.
+#[test]
+fn rideau_2_creer_ouvrir_et_revenir_par_les_languettes() {
+    let (mut app, porteur) = en_focus_sur_m();
+    assert_eq!(app.focus.membrane(), Some("M"));
+    assert_eq!(
+        gestes(&app),
+        vec![Geste::Creer],
+        "sans rideau, seulement « + »"
+    );
+
+    cliquer(&mut app, &Geste::Creer);
+    let rideau = app.store.project.active_board_id.clone();
+    assert_ne!(rideau, porteur, "l'écran est passé au rideau");
+    assert_eq!(
+        app.store.membrane_du_rideau(&rideau),
+        Some((porteur.as_str(), "M"))
+    );
+    let vue = app.store.active_board().expect("le rideau").viewport;
+    let cible = app.vol.cible().expect("le glissement vole");
+    let largeur = f64::from(app.taille_de_la_fenetre().0);
+    assert!(
+        (vue.x - cible.x - largeur).abs() < 1e-6 && vue.y == cible.y,
+        "la vue part décalée d'un écran vers la droite : {vue:?} vers {cible:?}"
+    );
+    assert_eq!(app.focus.membrane(), None, "dans le rideau, aucun focus");
+    assert_eq!(
+        gestes(&app),
+        vec![Geste::Revenir],
+        "dans le rideau, le retour"
+    );
+
+    cliquer(&mut app, &Geste::Revenir);
+    assert_eq!(app.store.project.active_board_id, porteur);
+    assert_eq!(
+        app.focus.membrane(),
+        Some("M"),
+        "de nouveau en focus sur sa membrane"
+    );
+    assert_eq!(
+        gestes(&app),
+        vec![Geste::Ouvrir(rideau.clone()), Geste::Creer]
+    );
+    assert!(
+        !app.revenir_a_la_membrane(),
+        "hors d'un rideau, Échap passe au focus"
+    );
+
+    cliquer(&mut app, &Geste::Ouvrir(rideau.clone()));
+    assert_eq!(
+        app.store.project.active_board_id, rideau,
+        "la languette le rouvre"
+    );
+    let echap = winit::keyboard::Key::Named(winit::keyboard::NamedKey::Escape);
+    app.handle_shortcut_input(&echap, winit::event::ElementState::Pressed);
+    assert_eq!(
+        (
+            app.store.project.active_board_id.as_str(),
+            app.focus.membrane()
+        ),
+        (porteur.as_str(), Some("M")),
+        "Échap ramène du rideau au focus de sa membrane"
+    );
+    app.handle_shortcut_input(&echap, winit::event::ElementState::Pressed);
+    assert_eq!(app.focus.membrane(), None, "puis Échap sort du focus");
+    app.suivre_le_focus(ECRAN);
+    assert!(gestes(&app).is_empty(), "hors du focus, aucune languette");
+}

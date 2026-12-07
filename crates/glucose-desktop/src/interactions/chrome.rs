@@ -271,6 +271,11 @@ impl GlucoseApp {
             UiAction::Reglages => self.montrer_les_reglages(),
             UiAction::ExportMenu => self.export_board(),
             UiAction::SelectBoard(id) => self.cliquer_un_onglet(id),
+            UiAction::OuvrirLeRideau(tableau) => self.ouvrir_le_rideau(&tableau),
+            UiAction::CreerUnRideau => self.creer_un_rideau(),
+            UiAction::RevenirALaMembrane => {
+                self.revenir_a_la_membrane();
+            }
             UiAction::CloseBoard(id) => self.fermer_l_onglet(&id),
             UiAction::AddBoard => self.ajouter_un_onglet(),
             UiAction::MinimapPan(wx, wy) => {

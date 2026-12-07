@@ -11,7 +11,7 @@ use super::journal::{Edit, Slot};
 use super::Store;
 use crate::curtain_model::{create_curtain, CurtainOwner};
 use crate::error::{CoreError, CoreResult};
-use crate::types::{Annotation, Board};
+use crate::types::{Annotation, Board, MembraneCurtain};
 
 /// Les tableaux des rideaux des membranes de ce tableau : ce qu'on atteint par elles (BOARDS-1).
 pub(super) fn rideaux_du_tableau(tableau: &Board) -> impl Iterator<Item = &str> {
@@ -26,9 +26,9 @@ pub(super) fn rideaux_du_tableau(tableau: &Board) -> impl Iterator<Item = &str> 
 }
 
 impl Store {
-    /// **Les rideaux de cette membrane** : l'identifiant de chacun et celui de son tableau, dans
-    /// leur ordre ; ceux sans tableau (des notes de Tauri) n'y sont pas.
-    pub fn rideaux_de(&self, membrane: &str) -> Vec<(&str, &str)> {
+    /// **Les rideaux de cette membrane** qui ont un tableau, dans leur ordre ; ceux sans tableau
+    /// (des notes de Tauri) n'y sont pas.
+    pub fn rideaux_de(&self, membrane: &str) -> Vec<&MembraneCurtain> {
         let curtains = self
             .project
             .boards
@@ -38,7 +38,7 @@ impl Store {
                 _ => None,
             });
         (curtains.into_iter().flatten())
-            .filter_map(|c| Some((c.id.as_str(), c.board_id.as_deref()?)))
+            .filter(|c| c.board_id.is_some())
             .collect()
     }
 

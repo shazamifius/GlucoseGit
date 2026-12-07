@@ -26,6 +26,7 @@ pub mod onglets;
 pub mod options_de_fleche;
 pub mod question;
 pub mod rail;
+pub mod rideaux;
 pub mod roue;
 pub mod toast;
 pub mod zen;
@@ -147,6 +148,10 @@ pub enum UiAction {
     TogglePreset,
     ToggleDomains,
     SelectBoard(String),
+    /// Les languettes des rideaux (RIDEAU-2, fiche 277) : ouvrir ce tableau, en créer un, revenir.
+    OuvrirLeRideau(String),
+    CreerUnRideau,
+    RevenirALaMembrane,
     /// La croix d'un onglet : le supprimer (BOARDS-1).
     CloseBoard(String),
     AddBoard,
@@ -253,6 +258,10 @@ pub struct UiState {
     /// La barre sur le côté, quand elle ne tient plus en haut (fiche 55), et son dessin gardé.
     pub rail: rail::Rail,
     pub rail_cache: Option<rail::RailCache>,
+    /// Les languettes des rideaux, quand l'application en montre (RIDEAU-2).
+    pub rideaux: Option<rideaux::Rideaux>,
+    pub rideaux_cache: Option<rideaux::RideauxCache>,
+    rideaux_vus: Option<rideaux::Vu>,
     /// Ce que le système réserve au bord de l'écran, et le clavier (BORD-1, fiche 57).
     pub marges: crate::plateforme::marges::Marges,
 }
@@ -334,6 +343,9 @@ impl UiState {
             synchro: None,
             rail: rail::Rail::default(),
             rail_cache: None,
+            rideaux: None,
+            rideaux_cache: None,
+            rideaux_vus: None,
             marges: Default::default(),
         }
     }
@@ -484,6 +496,9 @@ pub fn handle_ui_click(
     let topbar_h = ui.topbar_height();
     let header_h = ui.header_height();
     let s = ui.scale();
+    if let Some(action) = rideaux::clic((x, y), (screen_w, screen_h), ui) {
+        return Some(action);
+    }
     if let Some(action) = rail::clic((x, y), (screen_w, screen_h), ui, typo) {
         return action;
     }
