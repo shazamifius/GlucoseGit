@@ -38,7 +38,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent))
 from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,  # noqa: E402
                  FERMEES_SANS_PASSATION, INVITE_REPONSE, MAIN_DU_RELAIS, REFUS_DE_LA_MAIN, ecrit_le_depot, PASSATION, REGLES, RESERVE, SILENCE,
-                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, a_sec, plan_a_sec, derniere_phrase,
+                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, a_sec, plan_a_sec, derniere_phrase, tour_a_vide,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
                  refus_en_mots,
@@ -443,6 +443,18 @@ def passation_ecrite(session):
     return maintenant is not None and maintenant != session.get("passation_avant")
 
 
+def fin_de_conversation(chemin, octets=1 << 20):
+    """Les dernières lignes de la conversation (son dernier mégaoctet) : de quoi lire le tour qui
+    finit. Rien si elle ne se lit pas."""
+    try:
+        with open(chemin, "rb") as f:
+            debut = f.seek(max(0, f.seek(0, 2) - octets))
+            lignes = f.read().decode("utf-8", "replace").splitlines()
+            return lignes[1:] if debut else lignes  # coupée au milieu, la première ligne ne se lit pas
+    except (OSError, TypeError):
+        return []
+
+
 def fin_de_tour():
     if os.environ.get("RELAIS") != "1":
         return 0  # une session à lui : le relais n'y touche pas
@@ -474,6 +486,8 @@ def fin_de_tour():
     session["dernier_mot"] = derniere_phrase((entree or {}).get("last_assistant_message"))
     session["a_sec"] = action == "laisser" and a_sec(session, pourquoi, en_fond, plan)
     session["arrets"] = [t for t in session.get("arrets", []) if maintenant - t < 120] + [maintenant]
+    vide = tour_a_vide(fin_de_conversation((entree or {}).get("transcript_path")))
+    session["vides"] = [t for t in session.get("vides", []) if maintenant - t < 120] + ([maintenant] if vide else [])
     if action == "passation":
         demander_passation(session, maintenant, motif or pourquoi or "limite")
         print(json.dumps({"decision": "block", "reason": raison_passation(session.get("passation_pourquoi"),

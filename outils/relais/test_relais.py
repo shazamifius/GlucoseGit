@@ -50,13 +50,29 @@ class Decider(unittest.TestCase):
     def test_trois_arrets_en_deux_minutes_la_reserve_jamais_le_sommeil(self):
         """Sa parole du 03/12 : plus jamais « arrêtée à vide » — même relancée par le veilleur (`suite`)."""
         for suite in (False, True):
-            self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", False, True, False, 200, suite=suite),
+            self.assertEqual(r.decider({"vides": [100, 150, 190]}, "x", False, True, False, 200, suite=suite),
                              ("continuer", "réserve"))
 
     def test_encore_a_l_arret_apres_la_reserve_le_repos_jamais_la_fermeture(self):
         """Sa réponse du 04/12 : quinze sessions de trois minutes, fermées pour « vide »."""
-        self.assertEqual(r.decider({"arrets": [100, 150, 190], "reserve": 90}, "x", False, True, False, 200),
+        self.assertEqual(r.decider({"vides": [100, 150, 190], "reserve": 90}, "x", False, True, False, 200),
                          ("laisser", r.REPOS))
+
+    def test_trois_arrets_qui_travaillent_ne_sont_pas_la_reserve(self):
+        """07/12 : une session qui avance par tours de vingt secondes n'est pas vide."""
+        self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", False, True, False, 200), ("continuer", ""))
+
+    def test_un_tour_est_vide_sans_appel_d_outil_depuis_son_message(self):
+        def l(type_, *blocs, texte=None):
+            return json.dumps({"type": type_, "message": {"content": texte if texte is not None else list(blocs)}})
+        outil, resultat, mot = {"type": "tool_use"}, {"type": "tool_result"}, {"type": "text", "text": "x"}
+        travail = [l("user", texte="Bonjour"), l("assistant", mot), l("assistant", outil), l("user", resultat),
+                   l("assistant", mot)]
+        self.assertFalse(r.tour_a_vide(travail))
+        self.assertTrue(r.tour_a_vide(travail + [l("user", mot), l("assistant", mot)]), "le crochet, puis un mot")
+        self.assertFalse(r.tour_a_vide(travail + [l("user", mot), l("assistant", outil)]))
+        self.assertTrue(r.tour_a_vide([]), "illisible : vide, comme avant")
+        self.assertTrue(r.tour_a_vide(["{pas du json", l("assistant", outil)]), "sans début de tour")
 
     def test_la_pause_arrete_toujours_meme_apres_trois_arrets(self):
         self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", True, True, False, 200), ("laisser", "pause"))
@@ -396,7 +412,7 @@ class Veilleur(unittest.TestCase):
     def test_a_l_arret_la_reserve_puis_le_repos(self):
         """Le 02/12 à 22 h 51, « j'attends sa réponse » trois fois : la session dormait. Plus jamais."""
         arrets = [self.maintenant - 50, self.maintenant - 30, self.maintenant - 10]
-        r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "arrets": arrets})
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "arrets": arrets, "vides": arrets})
         dire, session = self.crochet()
         self.assertIn(json.dumps(r.RESERVE, ensure_ascii=False), dire.call_args.args[0])
         self.assertNotIn("laissee", session)
@@ -405,6 +421,19 @@ class Veilleur(unittest.TestCase):
         self.assertEqual(session.get("laissee"), r.REPOS)
         self.assertNotIn("passation_demandee", session)
 
+
+    def test_une_session_qui_travaille_par_petits_tours_n_est_jamais_a_sec(self):
+        """07/12 : trois tours de vingt secondes, chacun avec ses outils — ni réserve, ni chef."""
+        conversation = r.ETAT / "conversation.jsonl"
+        conversation.write_text("\n".join(json.dumps(l) for l in [
+            {"type": "user", "message": {"content": "Ne t'arrête pas"}},
+            {"type": "assistant", "message": {"content": [{"type": "tool_use"}]}},
+            {"type": "assistant", "message": {"content": [{"type": "text", "text": "fait"}]}}]))
+        entree = json.dumps({"transcript_path": str(conversation)})
+        for _ in range(4):
+            dire, session = self.crochet(entree)
+            self.assertNotIn(json.dumps(r.RESERVE, ensure_ascii=False), dire.call_args.args[0])
+        self.assertEqual((len(session["arrets"]), session["vides"], session.get("a_sec")), (4, [], False))
 
     def test_la_reserve_renvoie_au_plan_sans_nommer_de_chantier(self):
         """03/12 : la réserve nommait la liste fermée, qu'il a gelée ensuite (`text-ty0k-3123`)."""

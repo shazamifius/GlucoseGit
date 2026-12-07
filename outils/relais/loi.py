@@ -2,6 +2,7 @@
 « Stop », les textes que reçoit une session. Tout s'y éprouve sans Glucose, sans tmux, sans Claude
 Code ; `relais.py` porte les effets (extrait de lui le 23/11, qui passait ses six cents lignes).
 """
+import json
 import re
 import time
 
@@ -202,6 +203,26 @@ CHEF = ("**Tu pars en chef de projet** : la session d'avant n'avait plus rien à
 EFFORT_CHEF = ["--model", "opus", "--effort", "high"]
 
 
+def tour_a_vide(lignes):
+    """**Ce tour n'a rien fait** : depuis le dernier message qui lui a été donné (le sien, celui du
+    crochet ou du veilleur), aucun appel d'outil. `lignes` : la fin de la conversation, une entrée
+    JSON par ligne, comme Claude Code l'écrit. Illisible ou sans début de tour : vide, comme avant."""
+    outils = None
+    for ligne in lignes:
+        try:
+            d = json.loads(ligne)
+        except ValueError:
+            continue
+        contenu = (d.get("message") or {}).get("content") if isinstance(d, dict) else None
+        if d.get("type") == "user" and (isinstance(contenu, str) or any(
+                isinstance(b, dict) and b.get("type") == "text" for b in contenu or [])):
+            outils = False
+        elif d.get("type") == "assistant" and outils is not None and any(
+                isinstance(b, dict) and b.get("type") == "tool_use" for b in contenu or []):
+            outils = True
+    return not outils
+
+
 def derniere_phrase(message):
     """La dernière ligne de ce qu'elle a dit en s'arrêtant, bornée à ce que le ❤️ peut porter."""
     lignes = [l.strip() for l in (message or "").splitlines() if l.strip()]
@@ -343,6 +364,7 @@ def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrit
     pour vivante (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, lu dans son binaire le 23/11). La relance passe
     alors par le veilleur, qui la tape comme un message : le compte de Claude Code repart de zéro."""
     recents = [t for t in session.get("arrets", []) if maintenant - t < 120]
+    vides = [t for t in session.get("vides", []) if maintenant - t < 120]
     if session.get("passation_demandee"):
         return ("laisser", "relayer") if ecrite or len(recents) >= 3 else ("passation", "")
     if relayer:
@@ -365,7 +387,11 @@ def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrit
     # sessions de trois minutes les 03 et 04/12, chacune relisant tout — même celle qui attendait une
     # compilation lancée en fond. Au repos, elle ne coûte rien : la fin de sa tâche, une note de lui
     # ou le veilleur (ENDORMIE) la réveillent.
-    if len(recents) >= 3:
+    # **Seuls comptent les tours vides** (`tour_a_vide`, 07/12) : une session qui travaille par tours
+    # de vingt secondes, chacun clos d'un mot, s'arrêtait trois fois en deux minutes en avançant —
+    # prise pour vide, elle cédait la place à un chef de projet qui ne trouvait rien à changer, et le
+    # travail recommençait de zéro (sa note du 07/12 : « les sessions tournent en boucle »).
+    if len(vides) >= 3:
         return ("laisser", REPOS) if session.get("reserve") else ("continuer", "réserve")
     return ("laisser", "relancer") if suite else ("continuer", "")
 
