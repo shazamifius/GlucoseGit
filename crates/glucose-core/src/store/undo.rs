@@ -348,3 +348,7 @@ impl Store {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "undo_singe_tests.rs"]
+mod singe_tests;
