@@ -108,9 +108,14 @@ impl GlucoseApp {
     /// **FOCUS-1 — entrer dans la membrane choisie**, ou dans celle qui porte la sélection : la
     /// caméra vole jusqu'à la montrer entière, et le rendu comme le clic ne voient plus qu'elle.
     pub(crate) fn entrer_dans_la_membrane(&mut self) {
-        let Some(id) = self.store.membranes_de_la_selection().into_iter().next() else {
-            return;
-        };
+        if let Some(id) = self.store.membranes_de_la_selection().into_iter().next() {
+            self.entrer_dans(&id);
+        }
+    }
+
+    /// **Entrer dans cette membrane-ci** — le double-clic dans son vide (FOCUS-2, sa réponse du
+    /// 07/12 à `q-focus-double-clic-0712` : un geste choisi, plus court que le menu).
+    pub(crate) fn entrer_dans(&mut self, id: &str) {
         let Some(tableau) = self.store.active_board() else {
             return;
         };
@@ -121,7 +126,7 @@ impl GlucoseApp {
             width: f64::from(largeur),
             height: (f64::from(hauteur) - bandeau).max(1.0),
         };
-        if let Some(action) = entrer(&carte, &id, ecran, crate::persist::now_millis()) {
+        if let Some(action) = entrer(&carte, id, ecran, crate::persist::now_millis()) {
             self.appliquer_le_focus(action, bandeau);
             let membrane = self.focus.membrane().map(str::to_string);
             self.renderer

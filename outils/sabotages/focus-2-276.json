@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "FOCUS-2 : le vide n'entre plus",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "        if top.kind == PickKind::MembraneBody {\n            self.entrer_dans",
+  "apres": "        if false {\n            self.entrer_dans",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "focus_2"
+  ]
+ },
+ {
+  "nom": "FOCUS-2 : le titre entre aussi",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "        if top.kind == PickKind::MembraneBody {\n            self.entrer_dans",
+  "apres": "        if top.owner == PickOwner::Membrane {\n            self.entrer_dans",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "focus_2"
+  ]
+ },
+ {
+  "nom": "FOCUS-2 : entrer ne fait rien",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "            self.entrer_dans(&top.id);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "focus_2"
+  ]
+ }
+]

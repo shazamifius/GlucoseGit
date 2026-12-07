@@ -301,3 +301,33 @@ fn test_titre_sel_un_clic_dans_le_corps_valide_le_titre() {
     let titre = app.editable_text_of("dessus").expect("la membrane est là");
     assert_eq!(titre, "Eau salée");
 }
+
+/// **FOCUS-2 — le double-clic dans le vide d'une membrane y fait entrer** (sa réponse du 07/12 à
+/// `q-focus-double-clic-0712`) ; sur son titre, il le modifie toujours.
+#[test]
+fn test_focus_2_le_double_clic_dans_le_vide_entre_sur_le_titre_le_modifie() {
+    let mut app = app_with_stack();
+    let at = centre(&app);
+    click_at(&mut app, at);
+    click_at(&mut app, at);
+    assert_eq!(app.focus.membrane(), Some("dessus"), "le vide fait entrer");
+    assert!(app.editing_session.is_none(), "sans ouvrir son titre");
+
+    let mut app = app_with_stack();
+    let board = app.store.project.active_board_id.clone();
+    let mut eau = Annotation::membrane("eau", 0.0, 400.0, 3200.0, 2400.0);
+    if let Annotation::Membrane { text, .. } = &mut eau {
+        *text = Some("Eau".into());
+    }
+    app.store.add_annotation(&board, eau);
+    let titre = glucose_core::membrane_titre::elevation(3200.0, 2400.0);
+    let sur_le_titre = world_to_screen(200.0, 400.0 - titre * 0.8, &app.store.viewport());
+    click_at(&mut app, sur_le_titre);
+    click_at(&mut app, sur_le_titre);
+    assert_eq!(
+        app.editing_session.as_ref().map(|s| s.ann_id.as_str()),
+        Some("eau"),
+        "le titre s'ouvre"
+    );
+    assert_eq!(app.focus.membrane(), None, "sans entrer");
+}

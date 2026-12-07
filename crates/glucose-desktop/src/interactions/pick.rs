@@ -12,7 +12,7 @@ use crate::interactions::chrome::screen_size;
 use crate::params::ScreenFrame;
 use crate::ui::ActiveTool;
 use glucose_core::hit_priority::{
-    advance_on_release, pick_at_down, PickCandidate, PickOptions, PickOwner,
+    advance_on_release, pick_at_down, PickCandidate, PickKind, PickOptions, PickOwner,
 };
 use glucose_core::types::Annotation;
 
@@ -303,6 +303,13 @@ impl GlucoseApp {
         }
         // Une page web posée en photo s'ouvre dans le navigateur (fiche 75).
         if top.owner == PickOwner::Image && self.ouvrir_la_page_d_une_photo(&top.id) {
+            return true;
+        }
+        // **Le vide d'une membrane y fait entrer** (FOCUS-2, sa réponse du 07/12) : son titre se
+        // modifie toujours d'un double-clic sur le titre (son bord, `MembraneEdge`) ; le vide le
+        // faisait aussi, un doublon. Entrer reste un geste choisi — jamais au zoom (le 8/11).
+        if top.kind == PickKind::MembraneBody {
+            self.entrer_dans(&top.id);
             return true;
         }
         let Some(text) = self.editable_text_of(&top.id) else {
