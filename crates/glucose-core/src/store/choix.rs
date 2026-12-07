@@ -235,4 +235,38 @@ mod tests {
             .count();
         assert_eq!(trouves, 100_000);
     }
+
+    /// Les comparaisons et le hachage suivent l'ordre : deux sélections égales se hachent
+    /// pareil, et chaque forme de comparaison dit non quand une seule place diffère.
+    #[test]
+    fn test_les_egalites_suivent_l_ordre_et_le_hachage_aussi() {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+        let hache = |c: &Choix| {
+            let mut h = DefaultHasher::new();
+            c.hash(&mut h);
+            h.finish()
+        };
+        let ab = choix(&["a", "b"]);
+        assert!(ab == choix(&["a", "b"]));
+        assert!(ab != choix(&["b", "a"]));
+        assert!(ab != choix(&["a"]));
+        assert_eq!(hache(&ab), hache(&choix(&["a", "b"])));
+        assert_ne!(hache(&ab), hache(&choix(&["b", "a"])));
+        assert_ne!(hache(&ab), hache(&choix(&[])));
+        // Contre un vecteur, une tranche, un tableau.
+        assert!(ab == vec!["a".to_string(), "b".to_string()]);
+        assert!(ab != vec!["a".to_string(), "c".to_string()]);
+        assert!(ab == ["a", "b"][..]);
+        assert!(ab != ["a", "c"][..]);
+        assert!(ab != ["a"][..]);
+        assert!(ab != ["a", "b", "c"][..]);
+        assert!(ab == ["a", "b"]);
+        assert!(ab != ["b", "b"]);
+        // Une tranche de même longueur dont la première place seule diffère.
+        assert!(ab != ["x", "b"][..]);
+        // Et de retour en vecteur.
+        assert_eq!(Vec::<String>::from(ab), ["a", "b"]);
+        assert_eq!(Vec::<String>::from(choix(&["z"])), ["z"]);
+    }
 }
