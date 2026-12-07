@@ -106,3 +106,42 @@ fn test_ranger_1_ouvert_au_nuage_qui_ecrit() {
     };
     assert!(!permis("glucose_ranger", lecteur));
 }
+
+/// **RANGER-2 par la porte** (fiche 272) : « nouveau » crée le dossier nommé et y range, en un
+/// seul geste ; la réponse dit son id, que la lecture du tableau montre en dossier ; demander à la
+/// fois « dossier » et « nouveau », ou ni l'un ni l'autre, est refusé.
+#[test]
+fn test_ranger_2_une_ia_cree_l_archive_en_rangeant() {
+    let (mut app, racine, _) = une_archive();
+    let r = appeler(
+        &mut app,
+        "glucose_ranger",
+        r#"{"ids":["bogue","rep"],"nouveau":"🗄️ archives"}"#,
+    );
+    let id = r
+        .get("dossier")
+        .and_then(Json::as_str)
+        .expect("son id")
+        .to_string();
+    let ouvre = r
+        .get("ouvre")
+        .and_then(Json::as_str)
+        .expect("son tableau")
+        .to_string();
+    assert_eq!(r.get("ranges").and_then(Json::as_f64), Some(3.0));
+    assert!(
+        lus(&mut app, &racine).contains(&id),
+        "le dossier sur le tableau"
+    );
+    assert!(lus(&mut app, &ouvre).iter().any(|i| i == "bogue"));
+    assert!(app.store.undo(), "un seul geste");
+    assert!(!lus(&mut app, &racine).contains(&id));
+    assert!(lus(&mut app, &racine).iter().any(|i| i == "bogue"));
+    for a in [
+        r#"{"ids":["bogue"]}"#,
+        r#"{"ids":["bogue"],"dossier":"archive","nouveau":"x"}"#,
+    ] {
+        let refus = app.executer_pour_un_agent("glucose_ranger", &args(a));
+        assert!(refus.is_err(), "{a} refusé");
+    }
+}

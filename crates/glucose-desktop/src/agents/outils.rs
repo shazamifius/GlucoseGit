@@ -136,8 +136,10 @@ const OUTILS: &[(&str, &str, &str)] = &[
          droite de ce qu'il contient déjà, leur disposition gardée. Une membrane emporte ce \
          qu'elle contient. Une flèche dont tous les bouts partent part avec eux ; une flèche dont \
          un seul bout part reste et vise le dossier ; une flèche d'un nœud rangé vers le dossier \
-         est arrivée, et retirée. Rend le tableau du dossier (ouvre) et ce qui a été fait.",
-        r##"{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"dossier":{"type":"string","description":"un dossier de ce tableau (glucose_lire : sorte « dossier »)"},"tableau":{"type":"string"}},"required":["ids","dossier"]}"##,
+         est arrivée, et retirée. « nouveau » au lieu de « dossier » crée le dossier, nommé, à la \
+         place des nœuds rangés, dans le même geste. Rend le dossier, le tableau qu'il ouvre \
+         (ouvre) et ce qui a été fait.",
+        r##"{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"dossier":{"type":"string","description":"un dossier de ce tableau (glucose_lire : sorte « dossier »)"},"nouveau":{"type":"string","description":"le nom d'un dossier à créer, au lieu de « dossier »"},"tableau":{"type":"string"}},"required":["ids"]}"##,
     ),
     (
         "glucose_poser_domaine",

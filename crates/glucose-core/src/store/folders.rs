@@ -394,14 +394,31 @@ impl Store {
     /// **Ce qui suit forme un seul geste** : le sien s'il n'y en a pas d'ouvert, sinon celui qui
     /// l'est (un geste d'agent) — une transaction ne s'ouvre pas dans une autre.
     pub(crate) fn en_un_geste(&mut self, f: impl FnOnce(&mut Self)) {
+        let Ok(()) = self.en_un_geste_ou_rien(|s| {
+            f(s);
+            Ok::<(), std::convert::Infallible>(())
+        });
+    }
+
+    /// **Un seul geste, ou rien** : comme `en_un_geste`, mais un refus défait ce qui était déjà
+    /// fait — dans sa propre transaction ; dans un geste d'agent, `geste_d_agent` l'annule entier.
+    pub(crate) fn en_un_geste_ou_rien<R, E>(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> Result<R, E>,
+    ) -> Result<R, E> {
         let ouvert = self.in_live_edit();
         if !ouvert {
             self.begin_live_edit();
         }
-        f(self);
-        if !ouvert {
-            self.end_live_edit();
+        let r = f(self);
+        match (ouvert, r.is_ok()) {
+            (true, _) => {}
+            (false, true) => self.end_live_edit(),
+            (false, false) => {
+                self.cancel_live_edit();
+            }
         }
+        r
     }
 
     /// **MCP-DOSSIER-2 — un agent renomme un dossier ou un onglet** (sa note du 23/11 : *« lorsque

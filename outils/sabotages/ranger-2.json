@@ -1,0 +1,122 @@
+[
+  {
+    "nom": "RANGER-2 — le nom garde ses blancs",
+    "fichier": "crates/glucose-core/src/store/ranger.rs",
+    "avant": "        let nom = nom.trim();\n        if nom.is_empty() {",
+    "apres": "        if nom.is_empty() {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "ranger_2"
+    ]
+  },
+  {
+    "nom": "RANGER-2 — un nom de blancs accepté",
+    "fichier": "crates/glucose-core/src/store/ranger.rs",
+    "avant": "        if nom.is_empty() {\n            return Err(Refus::NomVide);",
+    "apres": "        if nom.is_empty() && nom != \"\" {\n            return Err(Refus::NomVide);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "ranger_2"
+    ]
+  },
+  {
+    "nom": "RANGER-2 — le dossier reste loin, à droite de tout",
+    "fichier": "crates/glucose-core/src/store/ranger.rs",
+    "avant": "                s.deplacer_pour_un_agent(board, &id, (g.left, g.top))?;",
+    "apres": "                let _ = g;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "ranger_2"
+    ]
+  },
+  {
+    "nom": "RANGER-2 — trois gestes au lieu d'un",
+    "fichier": "crates/glucose-core/src/store/folders.rs",
+    "avant": "        if !ouvert {\n            self.begin_live_edit();\n        }\n        let r = f(self);",
+    "apres": "        let r = f(self);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "ranger_2"
+    ]
+  },
+  {
+    "nom": "RANGER-2 — un refus garde ce qui était fait",
+    "fichier": "crates/glucose-core/src/store/folders.rs",
+    "avant": "            (false, false) => {\n                self.cancel_live_edit();\n            }",
+    "apres": "            (false, false) => self.end_live_edit(),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "ranger_2"
+    ]
+  },
+  {
+    "nom": "RANGER-2 — la porte prend « dossier » et « nouveau » à la fois",
+    "fichier": "crates/glucose-desktop/src/agents/executer/lire.rs",
+    "avant": "            (Some(d), None) => {",
+    "apres": "            (Some(d), _) => {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ranger_2"
+    ]
+  }
+]

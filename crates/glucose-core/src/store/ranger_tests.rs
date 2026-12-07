@@ -399,3 +399,90 @@ fn test_ranger_1_une_fleche_a_demi_libre_dont_l_autre_bout_reste_ne_part_pas() {
     assert!(ids(tableau(&store, &board)).contains(&"x"));
     assert!(!ids(tableau(&store, &dest)).contains(&"x"));
 }
+
+/// **RANGER-2 — un dossier neuf naît à leur place** (fiche 272) : nommé (sans ses blancs), au coin
+/// de ce qui part, il reçoit la note et sa réponse ; la flèche restée dehors le vise ; un seul
+/// `Ctrl+Z` efface le dossier et son tableau, et rend tout.
+#[test]
+fn test_ranger_2_un_dossier_neuf_nait_a_leur_place_et_un_ctrl_z_l_efface() {
+    let (mut store, board, _) = scene();
+    let avant = (tableau(&store, &board).clone(), store.project.boards.len());
+    let (id, fait) = store
+        .ranger_dans_un_dossier_neuf(&board, "  archives ", &["n", "r"])
+        .expect("rangé");
+    assert_eq!(fait.ranges, 3, "la note, sa réponse et leur flèche");
+    let d = tableau(&store, &board)
+        .folders
+        .iter()
+        .find(|f| f.id == id)
+        .expect("le dossier neuf")
+        .clone();
+    assert_eq!(d.name, "archives");
+    assert_eq!((d.x, d.y), (0.0, 0.0), "à la place de ce qui est parti");
+    assert_eq!(fait.ouvre, d.child_board_id);
+    assert_eq!(ids(tableau(&store, &d.child_board_id)), ["f", "n", "r"]);
+    match noeud(tableau(&store, &board), "g") {
+        Annotation::Arrow { target_id, .. } => {
+            assert_eq!(
+                target_id.as_deref(),
+                Some(id.as_str()),
+                "elle vise le dossier"
+            );
+        }
+        _ => panic!("une flèche"),
+    }
+    assert!(store.undo(), "un seul geste");
+    assert_eq!(
+        (tableau(&store, &board), store.project.boards.len()),
+        (&avant.0, avant.1)
+    );
+    assert!(!store.undo(), "rien d'autre");
+}
+
+/// **RANGER-2 — un refus ne laisse rien** : un nom de blancs, un nœud inconnu, ou le dossier
+/// neuf demandé sans rien à y mettre de connu ; ni dossier, ni tableau, ni geste.
+#[test]
+fn test_ranger_2_un_refus_ne_cree_ni_dossier_ni_geste() {
+    let (mut store, board, _) = scene();
+    let avant = (tableau(&store, &board).clone(), store.project.boards.len());
+    assert_eq!(
+        store.ranger_dans_un_dossier_neuf(&board, "  ", &["n"]),
+        Err(Refus::NomVide)
+    );
+    assert_eq!(
+        store.ranger_dans_un_dossier_neuf(&board, "archives", &["n", "fantome"]),
+        Err(Refus::NoeudInconnu("fantome".into()))
+    );
+    assert_eq!(
+        (tableau(&store, &board), store.project.boards.len()),
+        (&avant.0, avant.1)
+    );
+    assert!(!store.undo(), "aucun geste");
+}
+
+/// **Un seul geste, ou rien** : un refus au milieu défait ce qui était déjà fait, et ne laisse
+/// aucun geste ; ce qui réussit en laisse un seul.
+#[test]
+fn test_ranger_2_un_geste_ou_rien_defait_ce_qui_precede_un_refus() {
+    let (mut store, board, _) = scene();
+    let avant = tableau(&store, &board).clone();
+    let r: Result<(), Refus> = store.en_un_geste_ou_rien(|s| {
+        s.add_annotation(&board, Annotation::text("x", 900.0, 900.0, "à moitié"));
+        Err(Refus::NomVide)
+    });
+    assert_eq!(r, Err(Refus::NomVide));
+    assert_eq!(tableau(&store, &board), &avant, "rien de fait");
+    assert!(!store.undo(), "aucun geste");
+    let r: Result<(), Refus> = store.en_un_geste_ou_rien(|s| {
+        s.add_annotation(&board, Annotation::text("x", 900.0, 900.0, "un"));
+        s.add_annotation(&board, Annotation::text("y", 900.0, 990.0, "deux"));
+        Ok(())
+    });
+    assert_eq!(r, Ok(()));
+    assert!(store.undo(), "un geste");
+    assert_eq!(
+        tableau(&store, &board),
+        &avant,
+        "les deux défaits d'un coup"
+    );
+}

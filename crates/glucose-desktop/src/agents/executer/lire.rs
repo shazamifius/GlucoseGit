@@ -133,17 +133,33 @@ impl GlucoseApp {
     }
 
     /// **RANGER-1** : range des nœuds dans un dossier de ce tableau, en un geste (fiche 134 ; ses
-    /// notes du 23/11 : *« archive les bugs une fois qu'ils sont corrigés »*).
+    /// notes du 23/11 : *« archive les bugs une fois qu'ils sont corrigés »*). **RANGER-2** :
+    /// « nouveau » nomme un dossier qui naît à leur place, dans le même geste (fiche 272).
     pub(super) fn agent_ranger(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
-        let dossier = a.requis("dossier")?;
         let ids = ids_demandes(a)?.ok_or("l'argument « ids » nomme les nœuds à ranger")?;
-        let fait = self
-            .store
-            .geste_d_agent(|s| s.ranger_dans_un_dossier(board, dossier, &ids))
-            .map_err(|r| r.to_string())?;
+        let (dossier, fait) = match (a.texte("dossier"), a.texte("nouveau")) {
+            (Some(d), None) => {
+                let fait = self
+                    .store
+                    .geste_d_agent(|s| s.ranger_dans_un_dossier(board, d, &ids))
+                    .map_err(|r| r.to_string())?;
+                (d.to_string(), fait)
+            }
+            (None, Some(nom)) => self
+                .store
+                .geste_d_agent(|s| s.ranger_dans_un_dossier_neuf(board, nom, &ids))
+                .map_err(|r| r.to_string())?,
+            _ => {
+                return Err(
+                    "« dossier » (un dossier de ce tableau) ou « nouveau » (le nom d'un \
+                             dossier à créer) : l'un des deux, pas les deux"
+                        .into(),
+                )
+            }
+        };
         let n = |x: usize| Json::Nombre(x as f64);
         Ok(Json::objet([
-            ("dossier", Json::from(dossier)),
+            ("dossier", Json::from(dossier.as_str())),
             ("ouvre", Json::from(fait.ouvre.as_str())),
             ("ranges", n(fait.ranges)),
             ("fleches_vers_le_dossier", n(fait.vers_le_dossier)),

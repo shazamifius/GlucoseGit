@@ -247,6 +247,43 @@ impl Store {
         self.selected_folder_ids.retain(|i| !partent.contains(i));
         Ok(fait)
     }
+
+    /// **RANGER-2 — range ces nœuds dans un dossier neuf, nommé `nom`**, en un seul geste. Le
+    /// 07/12, le ménage de sa carte demandait une « archives » qu'aucun agent ne pouvait créer :
+    /// `ranger` ne visait qu'un dossier existant. Le dossier naît à droite de tout le tableau, où
+    /// il n'aspire rien (`create_folder` prend ce qu'il couvre), reçoit les nœuds, puis prend
+    /// **leur place** — la place libre la plus proche du coin de ce qui est parti (PLACE-1) : les
+    /// flèches restées dehors, qui le visent, gardent leur longueur. Rend son id et le rangement.
+    pub fn ranger_dans_un_dossier_neuf(
+        &mut self,
+        board: &str,
+        nom: &str,
+        ids: &[&str],
+    ) -> Result<(String, Rangement), Refus> {
+        let nom = nom.trim();
+        if nom.is_empty() {
+            return Err(Refus::NomVide);
+        }
+        let b = self
+            .project
+            .boards
+            .iter()
+            .find(|b| b.id == board)
+            .ok_or_else(|| Refus::TableauInconnu(board.to_string()))?;
+        let leur_place = boite_de(b, &ce_qui_part(b, "", ids)?);
+        let (x, y) = self.place_pour_un_agent(board, None)?;
+        self.en_un_geste_ou_rien(|s| {
+            let id = s.generate_id("folder");
+            let mut dossier = CanvasFolder::new(id.clone(), nom, "");
+            (dossier.x, dossier.y) = (x, y);
+            s.create_folder(board, dossier);
+            let fait = s.ranger_dans_un_dossier(board, &id, ids)?;
+            if let Some(g) = leur_place {
+                s.deplacer_pour_un_agent(board, &id, (g.left, g.top))?;
+            }
+            Ok((id, fait))
+        })
+    }
 }
 
 /// Ce qui part, sorti de son tableau, dans l'ordre de ses listes.
