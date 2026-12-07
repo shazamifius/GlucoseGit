@@ -1,4 +1,4 @@
-//! **Installer un plugin** (PLUGINS § 11, fiche 258) : l'adresse, un fil qui va chercher, la
+//! **Installer un plugin** (fiche 258) : l'adresse, un fil qui va chercher, la
 //! question qui montre ce qui changerait, puis l'installation dans les presets. Rien ne s'écrit
 //! avant son oui.
 

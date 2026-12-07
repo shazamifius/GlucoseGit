@@ -73,6 +73,10 @@ __pycache__/
 # Les docs de travail vivent dans leur propre dépôt, privé (GlucoseGit-docs), cloné ici.
 /docs/
 
+# Le relais (les sessions de Claude qui travaillent seules) : notre atelier, pas Glucose. Son propre
+# dépôt, privé (GlucoseGit-relais), cloné ici, à ce chemin que ses crochets et son service appellent.
+/outils/relais/
+
 
 # Les fichiers de Claude Code (ses compétences, l'état de ses tâches) : de cette machine, jamais publics.
 /.claude/

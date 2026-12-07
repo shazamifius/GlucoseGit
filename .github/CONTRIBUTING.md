@@ -58,9 +58,8 @@ Et ces règles tiennent tout le projet. Elles sont détaillées dans la
 - **Un changement, un sujet.** Expliquez le *pourquoi*, pas seulement le *quoi*.
 - **Un comportement nouveau arrive avec son test**, et un module du noyau avec son appelant.
 
-Pour comprendre où en est le projet, lire [`docs/ETAT.md`](../docs/ETAT.md) puis
-[`docs/SUITE.md`](../docs/SUITE.md) ; le [carnet de bord](../docs/carnet/00-INDEX.md) raconte le
-pourquoi, décision par décision.
+Pour comprendre ce que fait Glucose : le [README](../README.md) et le [guide](../GUIDE.md). La
+documentation d'ingénierie (le carnet de bord, les décisions) est privée.
 
 ## Code de conduite
 

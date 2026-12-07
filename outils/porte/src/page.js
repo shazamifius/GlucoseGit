@@ -5,7 +5,7 @@
 //
 // Elle est **fixe**, servie par le relais lui-même : rien de ce qu'un Glucose répond ne s'y écrit
 // autrement que par `textContent`, et elle ne quitte la page que vers l'adresse de retour que
-// l'IA a donnée en l'ouvrant. Le langage de `style.md` : une feuille noire, du texte, un filet.
+// l'IA a donnée en l'ouvrant. Le langage de `docs/style.md` : une feuille noire, du texte, un filet.
 
 export const PAGE = `<!doctype html>
 <html lang="fr">

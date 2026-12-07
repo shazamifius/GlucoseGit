@@ -53,7 +53,7 @@ const CASE: f32 = crate::theme::CIBLE_DU_DOIGT;
 const ECART: f32 = 4.0;
 /// La languette : assez large pour un pouce, aussi haute qu'une case.
 const LANGUETTE: (f32, f32) = (28.0, CASE);
-/// Le corps du nom : le bas de la fourchette de l'interface (`style.md`, 12 à 13 points),
+/// Le corps du nom : le bas de la fourchette de l'interface (`docs/style.md`, 12 à 13 points),
 /// pour que ses noms tiennent sur deux colonnes d'un téléphone debout de 360 points.
 const NOM: f32 = 12.0;
 /// L'écart entre l'icône et son nom, et après le nom.
@@ -320,7 +320,7 @@ fn dessiner(
         if let Some(r) = boite(p) {
             fill_crisp(tampon, r, theme.bg_header);
         }
-        // Le filet du bord droit : une zone se lit par sa bordure (style.md).
+        // Le filet du bord droit : une zone se lit par sa bordure (docs/style.md).
         if let Some(r) = boite((p.0 + p.2 - 1.0, p.1, 1.0, p.3)) {
             fill_crisp(tampon, r, theme.border_subtle);
         }

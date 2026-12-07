@@ -42,7 +42,7 @@ pub struct Echanges {
     collage_attendu: Option<(String, (f64, f64))>,
     /// La date du dernier lot copié ici, et le document d'où il venait.
     derniere_copie: Option<(i64, Option<PathBuf>)>,
-    /// Un plugin qu'un fil va chercher (PLUGINS § 11).
+    /// Un plugin qu'un fil va chercher (fiche 258).
     pub(crate) plugin: Option<crate::app::plugins::EnRoute>,
 }
 

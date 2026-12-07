@@ -10,7 +10,7 @@
 //! une fenêtre noire, la boîte parfois derrière : *« il faut voyager dans le noir total, faire
 //! Tab puis Entrée »* (08/10, POPUP-1, fiche 58).
 //!
-//! La question se dessine donc ici, **partout**, dans le langage de `style.md` — un voile, une
+//! La question se dessine donc ici, **partout**, dans le langage de `docs/style.md` — un voile, une
 //! carte plate, un filet, du texte, des réponses en rangées de 48 points, la cible d'un doigt.
 //! Elle ne **bloque** rien : elle s'affiche, Glucose continue de se dessiner, et la réponse
 //! arrive plus tard. Ce qu'elle décide s'exécute alors par sa **suite**
@@ -170,7 +170,7 @@ pub enum Suite {
     Preset(Vec<String>),
     /// **Le nom du preset qu'on enregistre**, écrit dans le champ (PRESET-3, fiche 220).
     EnregistrerLePreset,
-    /// Une étape de l'installation d'un plugin (PLUGINS § 11).
+    /// Une étape de l'installation d'un plugin (fiche 258).
     Plugin(crate::app::plugins::Etape),
     /// **Des vidéos déposées** : dans le document, ou à côté (VIDEO-2, fiche 170).
     Videos {

@@ -1,5 +1,5 @@
 # Le thème de Glucose — la couche de base, sombre et monochrome (THEME-1, fiche 218 ; fiche 06,
-# style.md).
+# docs/style.md).
 #
 # Une couleur par ligne : son nom, puis #rrggbb, ou #rrggbbaa (l'opacité en dernier, comme en
 # CSS). Une couche posée dessus — le papier d'une planche claire, ton theme.txt — ne dit que

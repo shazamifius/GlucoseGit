@@ -470,7 +470,7 @@ impl PanelLayoutBox {
     }
 
     /// Tout ce que le panneau peut noircir : son cadre et son trait de bordure — plat, sans
-    /// ombre (TIROIR-4 : la charte, `style.md` : « pas d'ombre portée molle »).
+    /// ombre (TIROIR-4 : la charte, `docs/style.md` : « pas d'ombre portée molle »).
     ///
     /// C'est la taille du tampon qu'un panneau mis en cache doit se réserver (DOCK-CACHE-1).
     /// Elle est **exacte et dérivée**, jamais une marge choisie au jugé : un tampon trop

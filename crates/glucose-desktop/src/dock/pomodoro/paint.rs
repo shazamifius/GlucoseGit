@@ -47,7 +47,7 @@ pub fn render_pomodoro_panel(
 /// L'anneau : la piste, puis l'arc parcouru.
 ///
 /// La chrome est monochrome : l'arc est blanc. La référence le faisait bleu — la dette que
-/// `style.md` avoue — et le port l'avait mis sur l'accent, qui n'est pas pour cela. Le vert
+/// `docs/style.md` avoue — et le port l'avait mis sur l'accent, qui n'est pas pour cela. Le vert
 /// de fin est une couleur de contenu (fiche 10 § 1 : « validation Pomodoro »).
 fn draw_ring(
     pixmap: &mut PixmapMut,

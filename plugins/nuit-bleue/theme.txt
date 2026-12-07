@@ -1,4 +1,4 @@
-# Nuit bleue : le premier plugin d'exemple (PLUGINS § 11). Les surfaces de Glucose, tirées vers le bleu.
+# Nuit bleue : le premier plugin d'exemple (fiche 258). Les surfaces de Glucose, tirées vers le bleu.
 # Il s'installe par « Installer un plugin… » avec l'adresse de ce dossier sur GitHub.
 bg_canvas               #0a0d14
 bg_header               #151b28

@@ -21,7 +21,7 @@ pub const MACHINE_STATUS: &str = "Détection de la machine : à venir";
 pub const MODEL_ADVICE: &str = "Modèle conseillé : avec la détection";
 /// Le bouton de téléchargement, qui ne télécharge pas encore et le dit au clic.
 pub const DOWNLOAD_LABEL: &str = "Télécharger un modèle";
-/// Le bouton qui installe un preset posé sur GitHub (PLUGINS § 11).
+/// Le bouton qui installe un preset posé sur GitHub (fiche 258).
 pub const INSTALL_LABEL: &str = "Installer un plugin…";
 /// Le bouton qui liste les plugins installés : les mettre à jour, les retirer.
 pub const MANAGE_LABEL: &str = "Plugins installés…";
@@ -57,7 +57,7 @@ impl Default for PluginsState {
 #[derive(Debug, Clone)]
 pub struct PluginsPanelLayout {
     pub download_button: WidgetRect,
-    /// « Installer un plugin… » (PLUGINS § 11).
+    /// « Installer un plugin… » (fiche 258).
     pub install_button: WidgetRect,
     /// « Plugins installés… » : les mettre à jour, les retirer.
     pub manage_button: WidgetRect,

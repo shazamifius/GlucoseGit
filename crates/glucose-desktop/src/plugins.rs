@@ -1,4 +1,4 @@
-//! **Les plugins de la tranche 1** (PLUGINS § 11, fiche 258) : un preset posé sur GitHub. Ici,
+//! **Les plugins de la tranche 1** (fiche 258) : un preset posé sur GitHub. Ici,
 //! tout ce qui **décide** — lire l'adresse, figer le commit, juger ce qui arrive — sans une ligne
 //! de réseau : le téléchargement est donné par l'appelant.
 //!

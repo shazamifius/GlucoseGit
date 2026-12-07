@@ -1,6 +1,6 @@
 //! **Les trois boutons de la fenêtre, au bout de la bande** (BARRE-1, fiche 85) : réduire,
 //! agrandir, fermer, là où Windows les mettait, et à sa largeur. Monochromes, comme toute
-//! l'interface (`style.md`) : la croix ne vire pas au rouge.
+//! l'interface (`docs/style.md`) : la croix ne vire pas au rouge.
 
 use super::UiState;
 use crate::renderer::scale::fill_crisp;

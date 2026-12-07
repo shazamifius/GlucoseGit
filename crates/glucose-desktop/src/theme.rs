@@ -1,4 +1,4 @@
-//! Jetons de design et thème de l'application Glucose — la fiche 06 et `style.md` rendus
+//! Jetons de design et thème de l'application Glucose — la fiche 06 et `docs/style.md` rendus
 //! exécutables : chaque couleur de la chrome vit ici, et nulle part ailleurs.
 
 use glucose_core::types::StickyOperator;
@@ -311,7 +311,7 @@ impl Theme {
         self.predicates[predicate.rank()]
     }
 
-    /// Le thème de Glucose — et il n'y en a qu'un (fiche 06, `style.md`) : une feuille de
+    /// Le thème de Glucose — et il n'y en a qu'un (fiche 06, `docs/style.md`) : une feuille de
     /// papier noire, une chrome monochrome stricte, un seul accent jaune employé avec une
     /// parcimonie extrême. **La couleur appartient au contenu de l'utilisateur.**
     ///

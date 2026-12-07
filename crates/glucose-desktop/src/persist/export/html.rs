@@ -4,7 +4,7 @@
 //!
 //! * **On la parcourt** : glisser la déplace, la molette zoome autour de la main — un tiers d'octave
 //!   par cran, la loi du canevas (`pan_zoom::geste`) —, et **deux doigts pincent** : sur un iPad,
-//!   Safari est aujourd'hui le seul Glucose qu'on puisse lui montrer (ÉTAT § 5). Tauri ne savait que
+//!   Safari est aujourd'hui le seul Glucose qu'on puisse lui montrer. Tauri ne savait que
 //!   la souris ; le pincement de Safari zoomait la page entière, barre comprise.
 //! * **Une flèche se lit** : un clic (ou un toucher) sur elle ouvre un panneau — sa relation, son
 //!   étiquette, sa description longue ; chaque flèche du SVG est un groupe `class="fleche"` qui
@@ -109,7 +109,7 @@ impl Gabarit {
 
 /// Le gabarit : la barre (le titre, « Recadrer », ce que la main peut faire), la scène, le
 /// panneau d'une flèche, et le lecteur. Les couleurs sont celles de la chrome de Glucose
-/// (`style.md`) : monochrome.
+/// (`docs/style.md`) : monochrome.
 const GABARIT: &str = include_str!("html/page.html");
 
 #[cfg(test)]

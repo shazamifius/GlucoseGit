@@ -296,7 +296,7 @@ fn draw_la_part_montree(
 }
 
 /// Le fond, la bordure et la poignée — ce que tout panneau a en commun. **Plat** (TIROIR-4) :
-/// ni ombre ni coin arrondi, un filet d'un pixel — la charte (`style.md` : « pas d'ombre portée
+/// ni ombre ni coin arrondi, un filet d'un pixel — la charte (`docs/style.md` : « pas d'ombre portée
 /// molle », « coins peu ou pas arrondis sur la chrome ») ; ses « bulles » du 17/11 étaient
 /// l'ombre de huit pixels et les coins de six. Un tiroir tiré se dit par son filet d'accent.
 fn draw_frame(pixmap: &mut PixmapMut, brush: &Brush, panel: &PanelLayoutBox, seen: WidgetRect) {

@@ -228,7 +228,7 @@ pub enum Commande {
     RemettreLesTiroirs,
     /// Choisir l'interface entière (PRESET-2, fiche 219), ou enregistrer celle d'aujourd'hui (220).
     ChoisirUnPreset,
-    /// Un preset posé sur GitHub (PLUGINS § 11).
+    /// Un preset posé sur GitHub (fiche 258).
     InstallerUnPlugin,
     /// Les plugins installés : les mettre à jour, les retirer.
     GererLesPlugins,
