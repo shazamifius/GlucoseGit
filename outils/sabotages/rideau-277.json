@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "RIDEAU-1 : son tableau devient un onglet",
+  "fichier": "crates/glucose-core/src/store/boards.rs",
+  "avant": "        .chain(boards.iter().flat_map(super::rideaux::rideaux_du_tableau))\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "RIDEAU-1 : le ramasse-miettes ne suit plus les rideaux",
+  "fichier": "crates/glucose-core/src/store/boards.rs",
+  "avant": "            a_voir.extend(super::rideaux::rideaux_du_tableau(b));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "RIDEAU-1 : la membrane part seule",
+  "fichier": "crates/glucose-core/src/store/annotations.rs",
+  "avant": "        if let Some(onglets) = onglets {\n            edits.extend",
+  "apres": "        if let Some(onglets) = onglets.filter(|_| false) {\n            edits.extend",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "RIDEAU-1 : les onglets lus après le retrait",
+  "fichier": "crates/glucose-core/src/store/annotations.rs",
+  "avant": "        if let Some(onglets) = onglets {\n            edits.extend(self.retirer_l_inatteignable(&onglets));",
+  "apres": "        if onglets.is_some() {\n            let onglets = super::boards::racines(&self.project.boards);\n            edits.extend(self.retirer_l_inatteignable(&onglets));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "RIDEAU-1 : la membrane ne porte pas le rideau",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "                curtains.push(rideau);",
+  "apres": "                let _ = (curtains, rideau);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "RIDEAU-1 : le tableau hors du geste",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "        let mut edits = vec![Edit::Board {\n            slot: Slot::inserted(at, tableau),\n        }];",
+  "apres": "        let _ = (at, tableau);\n        let mut edits = vec![];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
+ }
+]

@@ -17,11 +17,13 @@ use crate::error::{CoreError, CoreResult};
 use crate::types::{Annotation, Board};
 use std::collections::HashSet;
 
-/// Les tableaux qu'aucun dossier ne contient : les onglets, dans l'ordre du projet.
+/// Les tableaux qu'aucun dossier ne contient, et qui ne sont le rideau d'aucune membrane (fiche
+/// 277) : les onglets, dans l'ordre du projet.
 pub(crate) fn racines(boards: &[Board]) -> Vec<String> {
     let contenus: HashSet<&str> = boards
         .iter()
         .flat_map(|b| b.folders.iter().map(|f| f.child_board_id.as_str()))
+        .chain(boards.iter().flat_map(super::rideaux::rideaux_du_tableau))
         .collect();
     boards
         .iter()
@@ -30,7 +32,8 @@ pub(crate) fn racines(boards: &[Board]) -> Vec<String> {
         .collect()
 }
 
-/// Ce qu'on atteint depuis ces tableaux en suivant les dossiers, eux compris.
+/// Ce qu'on atteint depuis ces tableaux en suivant les dossiers et les rideaux de leurs
+/// membranes (fiche 277), eux compris.
 ///
 /// Un parcours en largeur, et chaque tableau n'est visité qu'une fois : un dossier qui se
 /// contiendrait lui-même ne ferait pas tourner la boucle.
@@ -43,6 +46,7 @@ fn atteints(boards: &[Board], depuis: &[String]) -> HashSet<String> {
         }
         if let Some(b) = boards.iter().find(|b| b.id == id) {
             a_voir.extend(b.folders.iter().map(|f| f.child_board_id.as_str()));
+            a_voir.extend(super::rideaux::rideaux_du_tableau(b));
         }
     }
     vus

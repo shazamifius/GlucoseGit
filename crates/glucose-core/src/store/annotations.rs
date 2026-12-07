@@ -419,6 +419,12 @@ impl Store {
         let id_set: HashSet<&str> = partent.iter().map(String::as_str).collect();
         let doomed = |a: &Annotation| id_set.contains(a.id());
 
+        // Une membrane emporte ses rideaux (BOARDS-1, fiche 277) : les onglets se lisent avant
+        // qu'elle parte — après, son rideau n'aurait plus de parent et passerait pour un onglet.
+        let une_membrane = (self.project.boards.iter())
+            .flat_map(|b| &b.annotations)
+            .any(|a| matches!(a, Annotation::Membrane { .. }) && id_set.contains(a.id()));
+        let onglets = une_membrane.then(|| super::boards::racines(&self.project.boards));
         let mut edits = Vec::new();
         for b in &mut self.project.boards {
             // Le cadre part, son contenu reste : à la membrane qui le contenait (MEMB-1).
@@ -432,6 +438,9 @@ impl Store {
                     });
                 }
             }
+        }
+        if let Some(onglets) = onglets {
+            edits.extend(self.retirer_l_inatteignable(&onglets));
         }
 
         self.record_as_one_gesture(edits);

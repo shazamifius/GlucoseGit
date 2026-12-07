@@ -42,10 +42,10 @@
   ]
  },
  {
-  "nom": "MCP-AUTEUR — retiré, il garde sa provenance",
+  "nom": "MCP-AUTEUR — reposé avec d'autres mots, il garde les mains d'avant",
   "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
-  "avant": "tableau.remove(&t.id);",
-  "apres": "let _ = tableau;",
+  "avant": "            if !t.avant && mots == empreinte(&t.textes[1]) {",
+  "apres": "            if !t.avant {",
   "cmd": [
    "bash",
    "outils/borne.sh",

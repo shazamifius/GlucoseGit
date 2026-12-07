@@ -75,6 +75,7 @@ pub use ranger::Rangement;
 mod resize;
 pub mod retour;
 mod revenir;
+mod rideaux;
 mod selection;
 pub mod storyboard;
 mod textes;

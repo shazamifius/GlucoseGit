@@ -134,8 +134,8 @@
  {
   "nom": "Le verbe d'une case qui apparaît",
   "fichier": "crates/glucose-core/src/store/journal/en_mots.rs",
-  "avant": "        (None, Some(_)) => \"pose\",\n",
-  "apres": "        (None, Some(_)) => \"change\",\n",
+  "avant": "        (None, Some(_), _) => \"pose\",\n",
+  "apres": "        (None, Some(_), _) => \"change\",\n",
   "cmd": [
    "cargo",
    "test",
