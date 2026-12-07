@@ -100,6 +100,13 @@ dans `relais-consigne`. **Un chantier fini, et le suivant n'a que faire de ce qu
 passation, puis `python3 -I outils/relais/relais.py renouveler` — une conversation neuve reprend, au lieu de
 relire à chaque réponse ce qui ne sert plus (RENOUVELER-1, fiche 163 § 6).
 
+**Un chantier de code ne se dit fini qu'après le relecteur** (sa crainte du 07/12, `text-cnab-3324` :
+un codeur qui affaiblit l'épreuve pour la faire passer ; fiche 274) : une session **qui n'a pas écrit
+ce code** — la suivante, ou un agent — lance `python3 -I outils/relais/relecteur.py <avant> [<après>]`
+(sans `<après>` : ce qui est écrit, avant le commit), lit chaque épreuve qu'il signale (retirée, une
+assertion de moins, mise de côté, `should_panic`, cliquets), rejoue les sabotages du chantier, puis
+l'essai au pilote ; elle écrit ce qu'elle a vu dans la fiche.
+
 **Sobre en jetons** (sa priorité du 24/11) : ne relire ni ses règles ni l'index des mémoires (Claude
 Code les charge), seulement la section qu'un travail demande ; aucun compte rendu dans le terminal,
 que personne ne lit. **Ce que sa consigne désigne** : les flèches que sa main tire depuis `relais-consigne`,
