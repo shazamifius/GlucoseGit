@@ -46,7 +46,7 @@
  {
   "nom": "SBOM : aucune bibliothèque Java lue passe",
   "fichier": "outils/publication/sbom.py",
-  "avant": "    if not declarees:",
+  "avant": "    if not liste:",
   "apres": "    if False:",
   "cmd": [
    "bash",
@@ -57,8 +57,8 @@
  {
   "nom": "SBOM : les Java ne sont pas dites partielles",
   "fichier": "outils/publication/sbom.py",
-  "avant": "\"comment\": \"Déclarée par l'APK ; ce qu'elle tire à son tour n'est pas listé (pas de verrou Gradle).\",",
-  "apres": "\"comment\": \"\",",
+  "avant": "            return \"Déclarée par l'APK ; ce qu'elle tire à son tour n'est pas listé (sans l'arbre de Gradle).\"",
+  "apres": "            return \"\"",
   "cmd": [
    "bash",
    "-c",
@@ -68,7 +68,7 @@
  {
   "nom": "SBOM : le document ne porte que le Cargo.lock",
   "fichier": "outils/publication/sbom.py",
-  "avant": "paquets += embarques(racine) + java(racine)",
+  "avant": "paquets += embarques(racine) + java(racine, arbre)",
   "apres": "paquets += []",
   "cmd": [
    "bash",
