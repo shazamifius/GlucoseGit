@@ -632,6 +632,27 @@ class Veilleur(unittest.TestCase):
         self.assertEqual(self.lances(), [])
         self.tmux.assert_any_call("send-keys", "-t", r.GUICHET, "-l", r.raison_entendre(["note-2"], 0))
 
+    def test_poste_10_le_chef_vivant_sur_un_compte_au_bord_renait_sur_l_autre(self):
+        """Le 07/12 à 17 h 20 : le chef sur b à 100 % recevait ses notes sans pouvoir répondre."""
+        for b_cinq, a_cinq, deplace in ((100, 10, True), (50, 10, False), (100, 100, False)):
+            with self.subTest(b=b_cinq, a=a_cinq):
+                self.taper.reset_mock()
+                self.tmux.reset_mock()
+                self.jauge("b", b_cinq, 10)
+                self.jauge("a", a_cinq, 10)
+                r.ecrire_json(r.ETAT / "guichet.json", {"compte": "b", "depuis": self.maintenant - 600})
+                self.guichet(vit=True)
+                self.notes_tapees()
+                self.taper.assert_not_called()
+                tue = mock.call("kill-session", "-t", r.GUICHET) in self.tmux.call_args_list
+                self.assertEqual(tue, deplace)
+                if deplace:
+                    (lance,) = self.lances()
+                    self.assertIn("RELAIS_COMPTE=a", lance)
+                    self.assertEqual(r.lire_json(r.ETAT / "guichet.json", {})["compte"], "a")
+                else:
+                    self.assertEqual(self.lances(), [])
+
     def test_poste_5_ce_que_le_chef_ecrit_a_l_atelier_y_est_tape_une_fois(self):
         noeuds = {r.CONSIGNE: {"id": r.CONSIGNE, "empreinte": "e", "texte": "continue"},
                   r.A_L_ATELIER: {"id": r.A_L_ATELIER, "empreinte": "x1", "texte": "Arrête de coder."}}

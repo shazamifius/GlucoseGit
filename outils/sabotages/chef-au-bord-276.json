@@ -1,0 +1,57 @@
+[
+ {
+  "nom": "chef au bord : on lui tape quand même",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    vit = guichet_vit() and not deplacer_le_chef(atelier, maintenant)",
+  "apres": "    vit = guichet_vit()",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "chef au bord : sans regarder la jauge",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if not porte or not plein(porte, maintenant, BORD)[0]:",
+  "apres": "    if not porte:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "chef au bord : sans autre compte, fermé quand même",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if not ailleurs:\n        return False\n    tmux(\"kill-session\"",
+  "apres": "    if False:\n        return False\n    tmux(\"kill-session\"",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "chef au bord : il n'est pas fermé",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    tmux(\"kill-session\", \"-t\", GUICHET)\n    journal(f\"poste du chef sur",
+  "apres": "    journal(f\"poste du chef sur",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "chef : son compte n'est pas retenu",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    ecrire_json(ETAT / \"guichet.json\", {\"compte\": compte, \"depuis\": maintenant})\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ }
+]

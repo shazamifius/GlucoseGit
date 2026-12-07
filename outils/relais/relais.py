@@ -705,13 +705,31 @@ def compte_du_guichet(atelier, maintenant):
     return choisir(atelier or "a", maintenant, notes=True)[0]
 
 
+def deplacer_le_chef(atelier, maintenant):
+    """**Un chef vivant sur un compte au bord ne répond plus** (le 07/12 à 17 h 20 : le chef sur b, à
+    100 % de ses cinq heures jusqu'à 19 h 20, recevait ses notes et le mot de l'atelier sans pouvoir
+    répondre ; a était à 15 %). Son compte au bord (`BORD`) et un autre qui peut le porter : il est
+    fermé, et renaît là avec ce qu'on allait lui taper. True s'il a été fermé. Le refus d'Anthropic ne
+    se note pas pour lui (`echec` ne sert que l'atelier) : la jauge seule le dit."""
+    porte = lire_json(ETAT / "guichet.json", {}).get("compte")
+    if not porte or not plein(porte, maintenant, BORD)[0]:
+        return False
+    ailleurs = compte_du_guichet(atelier, maintenant)
+    if not ailleurs:
+        return False
+    tmux("kill-session", "-t", GUICHET)
+    journal(f"poste du chef sur le compte {porte} au bord : fermé, il renaît sur le compte {ailleurs}")
+    return True
+
+
 def au_guichet(paroles, depuis, atelier, maintenant, mot=None):
     """Ses notes — ou le mot de l'atelier (`mot`, `relais-au-chef`) — au poste du chef : tapés s'il
     vit, sinon il naît avec eux. **Seul le chef lui écrit** (sa règle du 07/12, `text-ruf2-3199` :
     « les sessions de code lisent juste et parlent au chef ») : False, ils attendent — aucun compte ne
     peut le porter, ou tmux refuse ; jamais l'atelier ne les reçoit."""
     message = raison_au_chef(mot) if mot else raison_entendre(paroles, depuis)
-    if guichet_vit():
+    vit = guichet_vit() and not deplacer_le_chef(atelier, maintenant)
+    if vit:
         tmux("send-keys", "-t", GUICHET, "-l", message)
         tmux("send-keys", "-t", GUICHET, "Enter")
         journal("le mot de l'atelier tapé au poste du chef" if mot else "ses notes tapées au poste du chef")
@@ -727,6 +745,7 @@ def au_guichet(paroles, depuis, atelier, maintenant, mot=None):
     if fait.returncode != 0:
         journal(f"tmux refuse le poste du chef : {str(fait.stderr or '').strip()[:200]}")
         return False
+    ecrire_json(ETAT / "guichet.json", {"compte": compte, "depuis": maintenant})
     pour = "le mot de l'atelier" if mot else f"{len(paroles)} nœud(s) qu'il a écrits"
     journal(f"poste du chef lancé sur le compte {compte}, avec {pour}")
     return True
