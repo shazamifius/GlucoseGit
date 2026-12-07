@@ -273,7 +273,7 @@ impl crate::renderer::Renderer {
             contournement: Some(super::Contournement::de(
                 &self.itineraires,
                 &self.suivi_du_geste,
-                self.boite_vivante.as_ref(),
+                (self.boite_vivante.as_ref(), self.reduites.carte()),
             )),
         };
         for id in self.itineraires.prendre_les_dettes() {

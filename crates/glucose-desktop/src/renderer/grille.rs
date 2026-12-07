@@ -313,6 +313,27 @@ pub(super) fn poser_les_images(
     crate::perf::compteur("tuiles_reprises", reprises as f64);
 }
 
+/// **Les photos des membranes minimisées** (fiche 278), chacune dans sa vue, en direct : une
+/// tuile se clé sur sa région du monde, et celle d'une réduction montrerait d'autres photos que
+/// celle de la scène à la même adresse.
+pub(super) fn poser_les_images_des_reduites(
+    atelier: &mut Atelier<'_>,
+    pixmap: &mut PixmapMut,
+    (store, pass): (&Store, ViewPass<'_>),
+    cadrage: Cadrage,
+    sous_vues: &[super::reduites::SousVue],
+) {
+    for sv in sous_vues {
+        let pass = super::reduites::passe_de(pass, sv);
+        let passe = PasseImages {
+            degradation_permise: cadrage.degradation_permise,
+            en_tuile: false,
+        };
+        let (magasin, cout) = (&mut *atelier.magasin, &mut *atelier.cout);
+        draw_images(magasin, cout, atelier.kit, pixmap, store, pass, passe);
+    }
+}
+
 /// Pose les images de l'écran depuis la grille, et rend combien de tuiles ont été peintes et
 /// reprises pendant cette image.
 ///
@@ -536,4 +557,23 @@ fn retenir_ce_qui_est_a_l_ecran(atelier: &mut Atelier<'_>, store: &Store, pass: 
     for img in Visibles::nouvelles(pass.visibles, board).images() {
         atelier.magasin.reclamer_le_noeud(img);
     }
+}
+
+/// Pose les photos sur la voie **processeur** : par la grille de tuiles quand la vue le
+/// permet, en direct sinon.
+///
+/// Une fonction **libre**, et ce n'est pas un choix de style : l'atelier emprunte quatre
+/// champs du moteur à la fois, dont trois en écriture, et le compilateur autorise des
+/// emprunts disjoints sur des champs distincts, jamais à travers `&mut self`. Le rendu se
+/// prête en pièces — plusieurs méthodes ont déjà dû descendre ici pour cette seule raison.
+pub(super) fn poser_les_photos(
+    atelier: Atelier<'_>,
+    pixmap: &mut PixmapMut,
+    (store, pass): (&Store, ViewPass<'_>),
+    (cadrage, couverture, sous_vues): (Cadrage, &Couverture, &[super::reduites::SousVue]),
+) {
+    let mut atelier = atelier;
+    poser_les_images(&mut atelier, pixmap, store, pass, cadrage, couverture);
+    poser_les_images_des_reduites(&mut atelier, pixmap, (store, pass), cadrage, sous_vues);
+    crate::perf::stage("images");
 }

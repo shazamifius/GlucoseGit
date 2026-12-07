@@ -9,6 +9,7 @@
 //! ferait perdre de vue qu'elles doivent rester d'accord.
 
 use super::arrow::Contournement;
+use super::reduites::SousVue;
 use super::{
     folder, grille, halo, noter_le_cout_de_la_scene, pass, scene, Couche, PaintKit, Regard,
     Renderer,
@@ -25,6 +26,7 @@ use tiny_skia::PixmapMut;
 mod confie;
 pub mod cran;
 mod lot;
+mod minimisees;
 mod recolte;
 mod tenue;
 pub use confie::{APoser, Confie};
@@ -54,7 +56,7 @@ pub(super) fn dessiner_sous_les_photos(
     fond: grille::Fond<'_>,
     pixmap: &mut PixmapMut,
     (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
-    (cadrage, saisie): (Cadrage, Option<&crate::renderer::TextEditSession>),
+    (cadrage, saisie, sous_vues): (Cadrage, Option<&TextEditSession>, &[SousVue]),
     header_h: f32,
 ) -> bool {
     // 4. Membranes. Leur FORME se peint ici quand le processeur porte le fond, et sur la
@@ -71,9 +73,14 @@ pub(super) fn dessiner_sous_les_photos(
             crate::perf::stage("grid");
             let ecran = (p.width() as f32, p.height() as f32);
             super::zone::remplir(p, &premier_rang((store, kit), pass, ecran));
+            for sv in sous_vues {
+                let pass = super::reduites::passe_de(pass, sv);
+                super::zone::remplir(p, &premier_rang((store, kit), pass, ecran));
+            }
             crate::perf::stage("zones");
         };
-        scene::membranes::draw_membranes((kit, pixmap), (store, saisie), pass, entre)
+        let passes = (pass, sous_vues);
+        scene::membranes::draw_membranes((kit, pixmap), (store, saisie), passes, entre)
     } else {
         // Sur la voie graphique, la carte pose les titres qu'elle peut (TITRE-3).
         scene::membranes::draw_membrane_ornaments(kit, pixmap, (store, saisie), (pass, true))
@@ -87,8 +94,28 @@ pub(super) fn dessiner_sous_les_photos(
     // conteneurs et sous leur contenu.
     let dossiers = folder::draw_folders(kit, pixmap, store, pass);
     crate::perf::stage("folders");
+    // Le contenu des minimisées, chacune dans sa vue, par-dessus ses voisins du même rang.
+    let reduites = (sous_vues.iter()).fold(false, |encre, sv| {
+        let pass = super::reduites::passe_de(pass, sv);
+        encre | dessous_d_une_reduite(pixmap, (store, pass, kit), (cadrage, saisie))
+    });
     // Le fond couvre tout : quand il est là, la couche porte forcément de l'encre.
-    cadrage.couche.porte_le_fond() || zones || membranes || dossiers
+    cadrage.couche.porte_le_fond() || zones || membranes || dossiers || reduites
+}
+
+/// **Le dessous d'une membrane minimisée** (fiche 278), hors des formes des membranes et du
+/// corps des zones, que [`scene::membranes::draw_membranes`] pose avec ceux de la scène : les
+/// ornements des membranes sur la voie graphique, et le texte des zones.
+fn dessous_d_une_reduite(
+    pixmap: &mut PixmapMut,
+    (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
+    (cadrage, saisie): (Cadrage, Option<&crate::renderer::TextEditSession>),
+) -> bool {
+    let membranes = !cadrage.couche.porte_le_fond()
+        && scene::membranes::draw_membrane_ornaments(kit, pixmap, (store, saisie), (pass, true));
+    let zones = super::zone::ecrire_les_textes(kit, pixmap, store, pass);
+    let cases = super::storyboard::ecrire_les_textes(kit, pixmap, store, pass);
+    membranes || zones || cases
 }
 
 /// **Le premier rang du monde** : le corps des zones d'un gabarit, puis les cases du storyboard
@@ -114,6 +141,33 @@ pub(super) fn premier_rang(
 /// Une fonction libre, comme sa jumelle : `pass` tient déjà `&self.spatial_hash`, donc un
 /// `&mut self` par-dessus ne compilerait pas.
 pub(super) fn dessiner_sur_les_photos(
+    pixmap: &mut PixmapMut,
+    (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
+    (ui, overlay): (&UiState, SceneOverlay<'_>),
+    (cadrage, sous_vues): (Cadrage, &[SousVue]),
+) {
+    dessiner_le_monde_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), cadrage);
+    // Le contenu des minimisées, chacune dans sa vue (fiche 278) — sous le voile d'une lecture
+    // et sous les repères du geste, comme le reste du monde.
+    for sv in sous_vues {
+        let pass = super::reduites::passe_de(pass, sv);
+        dessiner_le_monde_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), cadrage);
+    }
+    super::lecture::voiler(kit, pixmap, store, (ui, pass));
+    crate::perf::stage("ornements");
+    let taille = (pixmap.width(), pixmap.height());
+    dessiner_les_reperes_du_geste(kit.theme, pixmap, (ui, overlay), pass, taille);
+    dessiner_ce_qui_vient_d_ailleurs(kit, pixmap, overlay, (&pass.vp, ui.scale_factor));
+    // **Une marque ici, et c'est la cinquieme du genre.** Sans elle, tout ce qui suit
+    // `ornements` -- les guides, la boite de selection, les marqueurs de telechargement, puis
+    // le debut de l'interface -- se facturait a `bande`, qui a monte a 14,95, 32,28 et
+    // 20,66 ms sur le terrain alors que `bench_bande` la chiffre a 0,49 ms refaite.
+    crate::perf::stage("reperes");
+}
+
+/// **Ce que le monde pose sur les photos**, dans une vue : les lueurs, les cartes, les flèches,
+/// les dates et les ornements de ce qu'elle porte.
+fn dessiner_le_monde_sur_les_photos(
     pixmap: &mut PixmapMut,
     (store, pass, kit): (&Store, ViewPass<'_>, PaintKit<'_>),
     (ui, overlay): (&UiState, SceneOverlay<'_>),
@@ -173,16 +227,6 @@ pub(super) fn dessiner_sur_les_photos(
         let case = ui.storyboard.choisie.as_deref();
         super::storyboard::orner_la_case_choisie(pixmap, kit.theme, (store, pass), case);
     }
-    super::lecture::voiler(kit, pixmap, store, (ui, pass));
-    crate::perf::stage("ornements");
-    let taille = (pixmap.width(), pixmap.height());
-    dessiner_les_reperes_du_geste(kit.theme, pixmap, (ui, overlay), pass, taille);
-    dessiner_ce_qui_vient_d_ailleurs(kit, pixmap, overlay, (&pass.vp, ui.scale_factor));
-    // **Une marque ici, et c'est la cinquieme du genre.** Sans elle, tout ce qui suit
-    // `ornements` -- les guides, la boite de selection, les marqueurs de telechargement, puis
-    // le debut de l'interface -- se facturait a `bande`, qui a monte a 14,95, 32,28 et
-    // 20,66 ms sur le terrain alors que `bench_bande` la chiffre a 0,49 ms refaite.
-    crate::perf::stage("reperes");
 }
 
 /// **Ce qui vient d'ailleurs**, au-dessus de tout, à sa place dans le monde : les images qui
@@ -308,12 +352,17 @@ pub(super) fn lueurs_a_poser(
 fn photos_de_l_image(
     (regime, kit): (&super::composants::Regime, PaintKit<'_>),
     (lot, magasin, carte): (
-        &mut Lot,
+        Option<&mut Lot>,
         &mut super::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
     (store, vp, rangs): (&Store, &Viewport, &[u32]),
 ) -> (Recolte, Option<LotEnPlace>, Option<u64>) {
+    // Sans lot quand une minimisée prête sa vue : le lot tient les photos d'une seule vue.
+    let Some(lot) = lot else {
+        let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store));
+        return (photos, None, None);
+    };
     // Les photos seules : une carte de texte qui entre à l'écran ne change rien à leurs poses.
     let rangs_des_photos = store.active_board().map_or(&rangs[..0], |board| {
         Visibles::nouvelles(rangs, board).rangs_des_images()
@@ -410,7 +459,7 @@ impl Renderer {
             contournement: Some(Contournement::de(
                 &self.itineraires,
                 &self.suivi_du_geste,
-                self.boite_vivante.as_ref(),
+                (self.boite_vivante.as_ref(), self.reduites.carte()),
             )),
             header_h,
             densite,
@@ -440,9 +489,10 @@ impl Renderer {
         // tous : deux composants voisins se rendent au meme palier.
         let regime = super::composants::Regime::de((vp, densite), regard, taille, header_h)
             .avec_le_theme(kit.theme.empreinte());
+        let lot = self.reduites.sous_vues.is_empty().then_some(&mut self.lot);
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
-            (&mut self.lot, &mut self.magasin, &mut self.carte),
+            (lot, &mut self.magasin, &mut self.carte),
             (store, &vp, &rangs),
         );
         let de_texte =
@@ -465,6 +515,8 @@ impl Renderer {
         };
         let mut confie = des_photos.puis_les_cartes(de_texte, confie);
         confie.confier_les_titres(titres);
+        let vue = (taille, header_h, densite);
+        self.confier_les_minimisees(&mut confie, store, vue, (overlay, regard));
         confie
     }
 }

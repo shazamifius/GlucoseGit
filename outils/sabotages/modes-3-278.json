@@ -1,0 +1,347 @@
+[
+ {
+  "nom": "MODE-3 : le contenu ne rapetisse plus autour du coin",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "    let local = (ox * (1.0 - k), oy * (1.0 - k));",
+  "apres": "    let local = (ox, oy);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : les imbriquées ne composent plus leurs échelles",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "            (e.echelle * k, e.vers_le_monde(local), Rect::new(x, y, l, h))",
+  "apres": "            (k, e.vers_le_monde(local), Rect::new(x, y, l, h))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la focalisée reste minimisée",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "        actives[c] = false;",
+  "apres": "        actives[c] = actives[c];",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une flèche ne suit plus ses bouts",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "    chaine(a).find(|x| chaine(b).any(|y| y == *x))",
+  "apres": "    chaine(a).find(|x| chaine(b).any(|y| y == *x) && false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une appartenance qui boucle réduit",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "    let saine = |p: Option<&str>| p.and_then(|p| rang.get(p)).filter(|&&k| membranes[k].saine);",
+  "apres": "    let saine = |p: Option<&str>| p.and_then(|p| rang.get(p)).filter(|_| true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la scène garde le contenu des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/cadrage.rs",
+  "avant": "        self.reduites.retirer_le_reduit(&mut rangs);",
+  "apres": "        let _ = &self.reduites;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une sous-vue prend ce qui n'est pas à elle",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "            rangs.retain(|rg| porte(rg) == Some(i as u32));",
+  "apres": "            rangs.retain(|rg| porte(rg) == Some(i as u32) || true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le processeur oublie les membranes des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+  "avant": "        .chain((sous_vues.iter()).map(|sv| crate::renderer::reduites::passe_de(pass, sv)));",
+  "apres": "        .chain((sous_vues.iter()).take(0).map(|sv| crate::renderer::reduites::passe_de(pass, sv)));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le processeur oublie le dessus des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "        dessiner_le_monde_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), cadrage);",
+  "apres": "        let _ = pass;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le processeur oublie les photos des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
+  "avant": "    poser_les_images_des_reduites(&mut atelier, pixmap, (store, pass), cadrage, sous_vues);",
+  "apres": "    let _ = sous_vues;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la carte oublie les photos et les cartes des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/minimisees.rs",
+  "avant": "            confie.absorber(photos, cartes);",
+  "apres": "            let _ = (photos, cartes);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la carte oublie les photos des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/minimisees.rs",
+  "avant": "                (&sv.vp, &sv.rangs, store),",
+  "apres": "                (&sv.vp, &[], store),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la carte oublie les membranes des minimisées",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/minimisees.rs",
+  "avant": "                &mut confie.membranes,",
+  "apres": "                &mut Default::default(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le clic attrape le contenu à sa place vraie",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "        candidats.retain(|c| reduites.de(&c.id).is_none());",
+  "apres": "        candidats.retain(|c| reduites.de(&c.id).is_none() || true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une flèche sortante part de la place vraie",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": "            Some(v) => v.carte.vue_depuis(v.cadre, id, boite),",
+  "apres": "            Some(_) => boite,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une sous-vue lit ses flèches depuis le monde",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "        contournement: pass.contournement.map(|c| c.dans_le_cadre(sv.cadre)),",
+  "apres": "        contournement: pass.contournement,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une boîte d'une minimisée se voit à sa place vraie",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "        let monde = de.map_or(r, |i| self.reductions[i as usize].boite_vers_le_monde(r));",
+  "apres": "        let monde = r;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ }
+]

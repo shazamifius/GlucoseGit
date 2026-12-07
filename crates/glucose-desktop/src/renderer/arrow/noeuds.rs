@@ -15,6 +15,7 @@ use glucose_core::arrow::{
     barre_le_chemin, node_rect, node_rect_indexe, obstacle, Itineraire, Noeuds,
 };
 use glucose_core::geometry::Rect;
+use glucose_core::membrane_reduite::CarteDesReductions;
 use glucose_core::quadtree::{noeud_au_rang, noeud_par_id, Noeud, SpatialHash, SuiviDuGeste};
 use glucose_core::text_anchors::resolve_anchors;
 use glucose_core::types::{Annotation, Board, TextAnchor};
@@ -30,6 +31,16 @@ pub struct Contournement<'a> {
     /// document ne l'apprend qu'à la fin de la saisie. Ses flèches partent du bord qu'on voit
     /// ([`crate::renderer::card::boite_montree`]), pas de l'ancien — sa note du 23/11.
     pub vivante: Option<&'a (String, Rect)>,
+    /// Les membranes minimisées, et le cadre où cette flèche se dessine (fiche 278) : ses bouts
+    /// et ses obstacles s'y lisent là où ils se voient.
+    pub bouts: Option<VueDesBouts<'a>>,
+}
+
+/// **Le cadre d'une flèche** : le monde (`cadre` vide) ou le contenu d'une minimisée.
+#[derive(Clone, Copy)]
+pub struct VueDesBouts<'a> {
+    pub carte: &'a CarteDesReductions,
+    pub cadre: Option<u32>,
 }
 
 impl<'a> Contournement<'a> {
@@ -38,13 +49,24 @@ impl<'a> Contournement<'a> {
     pub fn de(
         itineraires: &'a Itineraires,
         geste: &'a SuiviDuGeste,
-        vivante: Option<&'a (String, Rect)>,
+        (vivante, reduites): (Option<&'a (String, Rect)>, Option<&'a CarteDesReductions>),
     ) -> Self {
         Self {
             itineraires,
             geste,
             vivante,
+            // Lu depuis le monde, d'abord.
+            bouts: reduites.map(|carte| VueDesBouts { carte, cadre: None }),
         }
+    }
+
+    /// Le même, lu depuis le contenu de la réduction `cadre`.
+    pub fn dans_le_cadre(self, cadre: u32) -> Self {
+        let bouts = (self.bouts).map(|b| VueDesBouts {
+            cadre: Some(cadre),
+            ..b
+        });
+        Self { bouts, ..self }
     }
 }
 
@@ -135,13 +157,14 @@ impl Noeuds for NoeudsDuRendu<'_> {
     }
 
     fn boite(&self, id: &str) -> Option<Rect> {
-        if let Some(boite) = self.vivante(id) {
-            return Some(boite);
-        }
-        match self.index {
+        let boite = self.vivante(id).or_else(|| match self.index {
             Some(index) => node_rect_indexe(self.board, index, id),
             None => node_rect(self.board, id),
-        }
+        })?;
+        Some(match self.contournement.and_then(|c| c.bouts) {
+            Some(v) => v.carte.vue_depuis(v.cadre, id, boite),
+            None => boite,
+        })
     }
 
     /// Le milieu des lignes que le passage occupe, depuis le haut de la carte — la moyenne de
@@ -194,7 +217,12 @@ impl Noeuds for NoeudsDuRendu<'_> {
         let dans_la_zone = |b: &Rect| {
             b.left <= x1 && zone.left <= b.right() && b.top <= y1 && zone.top <= b.bottom()
         };
-        for rang in rangs {
+        // Ce qui se dessine dans un autre cadre n'est pas là où l'index le range (fiche 278).
+        let ailleurs = |rang: u32| {
+            (self.contournement.and_then(|c| c.bouts))
+                .is_some_and(|v| v.carte.par_rang.get(rang as usize).copied().flatten() != v.cadre)
+        };
+        for rang in rangs.into_iter().filter(|&r| !ailleurs(r)) {
             let Some(noeud) = noeud_au_rang(self.board, rang) else {
                 continue;
             };

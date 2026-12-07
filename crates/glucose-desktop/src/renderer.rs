@@ -50,6 +50,7 @@ pub mod pass;
 pub mod passages;
 pub mod photo;
 pub mod predicate;
+pub mod reduites;
 pub mod richtext;
 #[cfg(test)]
 mod rien_ne_se_tait_tests;
@@ -195,6 +196,8 @@ pub struct Renderer {
     pub carte: voies::cran::EtatDeLaCarte,
     /// Le mode Focus d'une membrane : ce qui se voit, et le fond (MEMB-2).
     pub focus: focus::FocusDuRendu,
+    /// Les membranes minimisées : leur contenu, à leur échelle (fiche 278).
+    pub reduites: reduites::ReduitesDuRendu,
     /// Ce que le geste en cours a touché, que l'index ne connaîtra qu'à sa fin (GESTE-1).
     suivi_du_geste: glucose_core::quadtree::SuiviDuGeste,
     /// Le texte qu'on écrit et la boîte qu'il montre, posés à chaque image (FLECHE-EDITION).
@@ -241,6 +244,7 @@ impl Renderer {
             active_board_id: String::new(),
             carte: Default::default(),
             focus: Default::default(),
+            reduites: Default::default(),
             suivi_du_geste: Default::default(),
             boite_vivante: None,
             densite: 1.0,
@@ -275,7 +279,7 @@ impl Renderer {
         Contournement::de(
             &self.itineraires,
             &self.suivi_du_geste,
-            self.boite_vivante.as_ref(),
+            (self.boite_vivante.as_ref(), self.reduites.carte()),
         )
     }
 
@@ -469,7 +473,7 @@ impl Renderer {
             contournement: Some(Contournement::de(
                 &self.itineraires,
                 &self.suivi_du_geste,
-                self.boite_vivante.as_ref(),
+                (self.boite_vivante.as_ref(), self.reduites.carte()),
             )),
             header_h,
             densite,
@@ -495,13 +499,13 @@ impl Renderer {
                 },
                 pixmap,
                 (store, pass, kit),
-                (cadrage, overlay.editing),
+                (cadrage, overlay.editing, &self.reduites.sous_vues),
                 header_h,
             );
         }
 
         if cadrage.couche.porte_les_photos() {
-            poser_les_photos(
+            grille::poser_les_photos(
                 grille::Atelier {
                     store,
                     magasin: &mut self.magasin,
@@ -512,12 +516,13 @@ impl Renderer {
                 },
                 pixmap,
                 (store, pass),
-                (cadrage, &self.couverture),
+                (cadrage, &self.couverture, &self.reduites.sous_vues),
             );
         }
 
         if cadrage.couche.porte_le_dessus() {
-            dessiner_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), cadrage);
+            let passe = (cadrage, &self.reduites.sous_vues[..]);
+            dessiner_sur_les_photos(pixmap, (store, pass, kit), (ui, overlay), passe);
             // ▶ et le son des vidéos, par-dessus, comme les ornements (VIDEO-1).
             if ui.lecture.is_none() {
                 video::commandes::poser(pixmap, (store, pass), &self.magasin);
@@ -528,24 +533,6 @@ impl Renderer {
         }
         encre
     }
-}
-
-/// Pose les photos sur la voie **processeur** : par la grille de tuiles quand la vue le
-/// permet, en direct sinon.
-///
-/// Une fonction **libre**, et ce n'est pas un choix de style : l'atelier emprunte quatre
-/// champs du moteur à la fois, dont trois en écriture, et le compilateur autorise des
-/// emprunts disjoints sur des champs distincts, jamais à travers `&mut self`. Le rendu se
-/// prête en pièces — plusieurs méthodes ont déjà dû descendre ici pour cette seule raison.
-fn poser_les_photos(
-    atelier: grille::Atelier<'_>,
-    pixmap: &mut PixmapMut,
-    (store, pass): (&Store, ViewPass<'_>),
-    (cadrage, couverture): (Cadrage, &grille::Couverture),
-) {
-    let mut atelier = atelier;
-    grille::poser_les_images(&mut atelier, pixmap, store, pass, cadrage, couverture);
-    crate::perf::stage("images");
 }
 
 /// Ce que la scene a coute, elle seule, en microsecondes.

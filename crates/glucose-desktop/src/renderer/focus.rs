@@ -27,6 +27,11 @@ impl FocusDuRendu {
         self.courant.as_ref().map(|(_, m)| m)
     }
 
+    /// La membrane focalisée, s'il y en a une.
+    pub fn membrane(&self) -> Option<&str> {
+        self.courant.as_ref().map(|((_, m, _), _)| m.as_str())
+    }
+
     /// Retire des rangs visibles ce que le focus cache. Hors focus, ne touche à rien.
     pub fn filtrer(&self, rangs: &mut Vec<u32>) {
         if let Some(m) = self.masque() {

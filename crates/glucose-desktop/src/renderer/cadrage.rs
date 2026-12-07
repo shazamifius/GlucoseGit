@@ -300,6 +300,9 @@ impl Renderer {
         let mut rangs = self.visibles_du_present(store, rect, MARGE_DU_CULLING);
         // En focus, seules la membrane et son contenu se dessinent (MEMB-2).
         self.focus.filtrer(&mut rangs);
+        // Le contenu des minimisées se dessine dans leurs vues, pas dans celle-ci (fiche 278).
+        self.reduites.sous_vues = self.decouper_les_reduites(store, &vp, (rect, MARGE_DU_CULLING));
+        self.reduites.retirer_le_reduit(&mut rangs);
         self.noeuds_visibles = rangs.len();
         crate::perf::stage("cull");
         if self.garder_le_cadrage {
@@ -316,7 +319,7 @@ impl Renderer {
     /// Le suivi joint ce que le geste a touché, et relit les rangs de l'index au présent.
     /// Quand le geste a fait ce qu'aucun rang d'avant ne relit — un retrait —, l'index se
     /// remet d'accord ici, comme la fin du geste l'aurait fait.
-    fn visibles_du_present(
+    pub(super) fn visibles_du_present(
         &mut self,
         store: &Store,
         (x0, y0, x1, y1): (f64, f64, f64, f64),

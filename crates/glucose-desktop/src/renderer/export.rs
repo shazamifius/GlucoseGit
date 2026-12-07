@@ -75,7 +75,7 @@ impl Renderer {
             contournement: Some(super::arrow::Contournement::de(
                 &itineraires,
                 &self.suivi_du_geste,
-                None,
+                (None, self.reduites.carte()),
             )),
             header_h: 0.0,
             densite,

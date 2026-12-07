@@ -85,6 +85,23 @@ impl Recolte {
     }
 }
 
+impl super::Confie {
+    /// **Ajoute ce qu'une autre vue récolte** — photos et cartes d'une membrane minimisée (fiche
+    /// 278) — par-dessus ce qui est déjà confié, chaque suite de formes recalée sur sa tranche.
+    pub(in crate::renderer) fn absorber(&mut self, photos: Recolte, cartes: Recolte) {
+        for (recolte, posees) in [(photos, &mut self.photos), (cartes, &mut self.cartes)] {
+            let mut formes = recolte.formes;
+            for suite in &mut formes.suites {
+                suite.avant += posees.len();
+            }
+            posees.extend(recolte.posees);
+            self.formes.etendre(formes);
+            self.composants.extend(recolte.composants);
+            self.a_preparer.extend(recolte.a_preparer);
+        }
+    }
+}
+
 impl Recolte {
     /// **La récolte des photos, puis celle des cartes, confiées à la carte** : les poses de
     /// chacune dans sa tranche, et tout le reste mis bout à bout, dans l'ordre du modèle.
@@ -136,6 +153,19 @@ pub(in crate::renderer) fn poses_des_photos(
 ) -> Recolte {
     // Le cran de cette image d'abord, sur la vue qu'elle montre (ETAGES-3).
     carte.juger(magasin, store, (vp, rangs));
+    recolter_les_photos((regime, kit), (magasin, carte), (vp, rangs, store))
+}
+
+/// Les photos de ces rangs dans cette vue, au cran déjà jugé — celui de la scène, pour les
+/// photos d'une membrane minimisée (fiche 278).
+pub(in crate::renderer) fn recolter_les_photos(
+    (regime, kit): (&Regime, PaintKit<'_>),
+    (magasin, carte): (
+        &mut crate::renderer::magasin::Magasin,
+        &mut cran::EtatDeLaCarte,
+    ),
+    (vp, rangs, store): (&Viewport, &[u32], &Store),
+) -> Recolte {
     let mut photos = Recolte::default();
     let Some(board) = store.active_board() else {
         return photos;

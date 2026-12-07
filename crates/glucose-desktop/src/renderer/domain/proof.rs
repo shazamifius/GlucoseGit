@@ -376,7 +376,7 @@ fn capture_scene_pass(typo: &Typography, dir: &std::path::Path) {
     crate::renderer::scene::membranes::draw_membranes(
         (kit, &mut view),
         (&store, None),
-        pass,
+        (pass, &[]),
         |_| {},
     );
 

@@ -299,15 +299,26 @@ pub(in crate::renderer) fn formes_des_membranes(
     pass: ViewPass<'_>,
     taille: (u32, u32),
 ) -> Regions {
+    let mut regions = Regions::default();
+    ajouter_les_formes_des_membranes(&mut regions, (store, theme), pass, taille);
+    regions
+}
+
+/// Les formes des membranes de cette passe, posées par-dessus celles déjà là — celles d'une
+/// membrane minimisée par-dessus celles de la scène (fiche 278).
+pub(in crate::renderer) fn ajouter_les_formes_des_membranes(
+    regions: &mut Regions,
+    (store, theme): (&Store, &Theme),
+    pass: ViewPass<'_>,
+    taille: (u32, u32),
+) {
     let ecran = (taille.0 as f32, taille.1 as f32);
     let c = theme.bg_canvas;
     let canevas = [c.red(), c.green(), c.blue()];
-    let mut regions = Regions::default();
     pour_chaque_membrane((store, None), pass, ecran, |m| {
         let (sol, frontiere) = m.champs(canevas);
         regions.poser(sol, frontiere, ecran);
     });
-    regions
 }
 
 /// **Des champs de membrane en SVG** (P5, fiche 69) : leurs remplissages, puis leur trait. Les
@@ -385,15 +396,26 @@ fn ornements_en_svg(kit: PaintKit<'_>, svg: &mut crate::renderer::svg::Svg, m: &
 pub(in crate::renderer) fn draw_membranes(
     (kit, pixmap): (PaintKit<'_>, &mut PixmapMut),
     (store, saisie): (&Store, Option<&TextEditSession>),
-    pass: ViewPass<'_>,
+    (pass, sous_vues): (ViewPass<'_>, &[crate::renderer::reduites::SousVue]),
     entre: impl FnOnce(&mut PixmapMut),
 ) -> bool {
     let (l, h) = (pixmap.width(), pixmap.height());
-    let regions = formes_des_membranes((store, kit.theme), pass, (l, h));
+    // Les membranes des minimisées (fiche 278) dans les mêmes régions : tous les sols, puis la
+    // grille, puis toutes les frontières — l'ordre que la carte graphique suit.
+    let passes = std::iter::once(pass)
+        .chain((sous_vues.iter()).map(|sv| crate::renderer::reduites::passe_de(pass, sv)));
+    let mut regions = Regions::default();
+    let passes: Vec<ViewPass<'_>> = passes.collect();
+    for p in &passes {
+        ajouter_les_formes_des_membranes(&mut regions, (store, kit.theme), *p, (l, h));
+    }
     let mut encre = peindre(pixmap, regions.sol());
     entre(pixmap);
     encre |= peindre(pixmap, regions.frontieres());
-    draw_membrane_ornaments(kit, pixmap, (store, saisie), (pass, false)) || encre
+    for p in passes {
+        encre |= draw_membrane_ornaments(kit, pixmap, (store, saisie), (p, false));
+    }
+    encre
 }
 
 /// Peint des champs de membrane, dans l'ordre. Rend vrai si l'un d'eux a posé de l'encre.

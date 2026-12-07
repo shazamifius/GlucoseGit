@@ -3182,3 +3182,85 @@ fn test_opacite_216_une_image_transparente_ne_cache_pas_ce_qui_est_dessous() {
         );
     }
 }
+
+/// Une minimisée de 300 × 300 en (100, 200), qui porte une membrane rouge de 1 200 × 1 200, un
+/// texte, une flèche et une photo — `k` = 1/4 : tout tient dans sa boîte (fiche 278, tranche 3).
+fn document_minimise() -> glucose_core::store::Store {
+    use glucose_core::types::{Annotation, MembraneMode, Viewport};
+    let mut store = glucose_core::store::Store::new("Projet");
+    let board = store.project.active_board_id.clone();
+    let vue = Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: 1.0,
+    };
+    store.set_viewport(&board, vue);
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 300.0, 300.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    let mut rouge = Annotation::membrane("rouge", 100.0, 200.0, 1200.0, 1200.0);
+    if let Annotation::Membrane { color, .. } = &mut rouge {
+        *color = Some("#ff0000".into());
+    }
+    rouge.set_membrane_id(Some("m".into()));
+    let mut texte = Annotation::text("t", 300.0, 400.0, "Dans la minimisée");
+    if let Annotation::Text { width, height, .. } = &mut texte {
+        (*width, *height) = (Some(400.0), Some(120.0));
+    }
+    texte.set_membrane_id(Some("rouge".into()));
+    let mut fleche = Annotation::arrow("f", 0.0, 0.0, 1.0, 1.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut fleche
+    {
+        (*source_id, *target_id) = (Some("t".into()), Some("rouge".into()));
+    }
+    for a in [m, rouge, texte, fleche] {
+        store.add_annotation(&board, a);
+    }
+    // Une photo sans octets, en chemin : un cadre sur les deux voies.
+    let mut photo = glucose_core::types::BoardImage::new("photo", 900.0, 900.0, 400.0, 300.0);
+    photo.membrane_id = Some("rouge".into());
+    if let Some(b) = store.active_board_mut() {
+        b.images.push(photo);
+    }
+    store.clear_selection();
+    store
+}
+
+/// **MODE-3 : une minimisée se voit pareil sur les deux voies, et rien de son contenu ne reste
+/// à sa place vraie.** La rouge, le texte et la flèche passent par les sous-vues des deux côtés :
+/// une récolte oubliée sur la carte laisserait un trou que la comparaison voit ; un contenu resté
+/// à sa place vraie teinterait le dehors de rouge.
+#[test]
+fn mode_3_une_minimisee_se_voit_pareil_sur_les_deux_voies() {
+    let taille = (1200, 900);
+    let store = document_minimise();
+    let Some(carte) = par_la_carte(taille, &store) else {
+        eprintln!("aucune carte utilisable : epreuve sautee");
+        return;
+    };
+    let processeur = par_le_processeur(taille, &store);
+    let rougeur = |p: &Pixmap, x, y| {
+        let [r, g, _, _] = pixel(p, x, y);
+        i32::from(r) - i32::from(g)
+    };
+    for p in [&processeur, &carte] {
+        assert!(rougeur(p, 150, 450) > 10, "la rouge est dans la boîte");
+        assert!(rougeur(p, 800, 800).abs() <= 2, "le dehors est nu");
+    }
+    let pire = banc_gpu::pire_ecart(&processeur, &carte);
+    assert!(
+        pire <= ECART_ADMIS,
+        "les deux voies divergent de {pire} niveaux"
+    );
+    let larges = banc_gpu::canaux_hors_tolerance(&processeur, &carte, ECART_COURANT);
+    let canaux = processeur.data().len();
+    assert!(
+        larges * 1000 <= canaux * PART_MAX_POUR_MILLE,
+        "l'ecart depasse {ECART_COURANT} sur {larges} canaux sur {canaux}"
+    );
+}

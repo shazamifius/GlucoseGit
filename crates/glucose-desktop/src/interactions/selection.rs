@@ -140,9 +140,35 @@ impl GlucoseApp {
         };
         let input = self.entree_du_clic(board, (wx, wy), Some(&noeuds));
         let mut candidats = collect_candidates_indexed(&input, &self.renderer.spatial_hash);
+        // Ce qu'une minimisée porte ne s'attrape pas à sa place vraie, mais là où elle le dessine.
+        let reduites = &self.renderer.reduites;
+        candidats.retain(|c| reduites.de(&c.id).is_none());
+        let mut dedans = Vec::new();
+        for (i, r) in reduites
+            .carte()
+            .map_or(&[][..], |c| &c.reductions)
+            .iter()
+            .enumerate()
+        {
+            let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+                contournement: noeuds.contournement.map(|c| c.dans_le_cadre(i as u32)),
+                ..noeuds
+            };
+            let mut input = self.entree_du_clic(board, r.depuis_le_monde((wx, wy)), Some(&noeuds));
+            input.scale *= r.echelle;
+            let mut ici = collect_candidates_indexed(&input, &self.renderer.spatial_hash);
+            ici.retain(|c| {
+                reduites
+                    .carte()
+                    .is_some_and(|k| k.par_id.get(&c.id) == Some(&(i as u32)))
+            });
+            // La plus profonde d'abord : elle est dessinée par-dessus celles qui la portent.
+            dedans.splice(0..0, ici);
+        }
+        dedans.extend(candidats);
         // En focus, ce qu'on ne voit pas ne s'attrape pas (MEMB-2).
-        candidats.retain(|c| self.renderer.focus.laisse_voir(&c.id));
-        candidats
+        dedans.retain(|c| self.renderer.focus.laisse_voir(&c.id));
+        dedans
     }
 }
 

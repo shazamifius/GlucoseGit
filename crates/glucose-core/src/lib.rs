@@ -36,6 +36,7 @@ pub mod layout;
 pub mod lentille;
 pub mod membrane_focus;
 pub mod membrane_forme;
+pub mod membrane_reduite;
 pub mod membrane_space;
 pub mod membrane_stretch;
 pub mod membrane_titre;
