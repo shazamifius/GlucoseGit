@@ -73,6 +73,9 @@ pub struct Glisser {
     pub depot: Option<String>,
     /// **Un glisser qui règle l'opacité des images** plutôt que leur place (fiche 216).
     pub opacite: Option<crate::interactions::opacite_image::SessionOpacite>,
+    /// **L'échelle de la membrane minimisée** où se dessine tout ce qu'on glisse (fiche 278) : un
+    /// pas de la souris y vaut `1 / échelle` dans son contenu, pour que le nœud la suive.
+    pub reduction: Option<f64>,
 }
 
 impl GlucoseApp {
@@ -81,6 +84,7 @@ impl GlucoseApp {
         self.is_dragging_item = true;
         self.glisser.depart = (wx, wy);
         self.glisser.applique = (0.0, 0.0);
+        self.glisser.reduction = self.echelle_de_la_selection();
         self.store.begin_live_edit();
 
         // Préparer la boîte englobante, et ce que l'aimant ne regarde pas (SNAP-1). Ce qui bouge
@@ -109,14 +113,32 @@ impl GlucoseApp {
         }
     }
 
+    /// L'échelle de la minimisée qui porte tout ce qu'on choisit, s'il y en a une seule.
+    fn echelle_de_la_selection(&self) -> Option<f64> {
+        let reduites = &self.renderer.reduites;
+        let store = &self.store;
+        let mut ids = (store.selected_image_ids.iter()).chain(&store.selected_annotation_ids);
+        let premiere = reduites.de(ids.next()?)?;
+        let la_meme = |id: &String| {
+            reduites
+                .de(id)
+                .is_some_and(|r| r.membrane == premiere.membrane)
+        };
+        (ids.all(la_meme) && store.selected_folder_ids.is_empty()).then_some(premiere.echelle)
+    }
+
     /// Déplace les éléments sélectionnés avec magnétisme en évitant toute dérive de curseur.
     pub fn handle_item_drag_move(&mut self, screen_x: f64, screen_y: f64) {
         let active_bid = self.store.project.active_board_id.clone();
         let vp = self.store.viewport();
         let (wx, wy) = screen_to_world(screen_x, screen_y, &vp);
+        let k = self.glisser.reduction.unwrap_or(1.0);
         let (raw_dx, raw_dy) = au_pixel_entier(
-            (wx - self.glisser.depart.0, wy - self.glisser.depart.1),
-            vp.scale,
+            (
+                (wx - self.glisser.depart.0) / k,
+                (wy - self.glisser.depart.1) / k,
+            ),
+            vp.scale * k,
         );
 
         // `Maj` tenu : sur un seul axe, celui où la main va le plus (fiche 228).
@@ -128,7 +150,8 @@ impl GlucoseApp {
         let mut target_dx = raw_dx;
         let mut target_dy = raw_dy;
 
-        if self.ui.smart_align {
+        // L'aimant regarde les voisines du monde : rien à aligner dans une minimisée.
+        if self.ui.smart_align && self.glisser.reduction.is_none() {
             if let Some(base) = self.glisser.base.map(|b| b.boite) {
                 let proposed = AlignRect {
                     left: base.left + raw_dx,
@@ -219,10 +242,15 @@ impl GlucoseApp {
     ///   de part en part, et ils apparaissent et disparaissent d'un pas a l'autre. Leur zone
     ///   est l'ecran ;
     /// * **la base du geste est inconnue** : sans elle, on ne sait pas d'ou la selection
-    ///   vient. Le doute vaut `Tout`, c'est la regle de surete.
+    ///   vient. Le doute vaut `Tout`, c'est la regle de surete ;
+    /// * **la selection est dans une minimisee** : elle se dessine a son echelle, ailleurs que
+    ///   sa boite vraie (fiche 278).
     fn salir_le_deplacement(&self, cumul: (f64, f64), pas: (f64, f64)) {
         // L'encre, et non la boîte : le grand titre d'une membrane bouge avec elle (TITRE-1).
-        let Some(base) = self.glisser.base.map(|b| b.encre) else {
+        // Dans une minimisée, ce qui bouge se dessine ailleurs que sa boîte vraie, et son titre
+        // garde sa taille d'écran (fiche 278) : on ne sait pas où, le doute vaut `Tout`.
+        let base = self.glisser.base.map(|b| b.encre);
+        let Some(base) = base.filter(|_| self.glisser.reduction.is_none()) else {
             self.mark_dirty();
             return;
         };

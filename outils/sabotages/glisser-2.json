@@ -21,8 +21,8 @@
  {
   "nom": "GLISSER-2 — l'arrondi oublié au glisser",
   "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "        let (raw_dx, raw_dy) = au_pixel_entier(\n            (wx - self.glisser.depart.0, wy - self.glisser.depart.1),\n            vp.scale,\n        );",
-  "apres": "        let _ = au_pixel_entier((0.0, 0.0), vp.scale);\n        let (raw_dx, raw_dy) = (wx - self.glisser.depart.0, wy - self.glisser.depart.1);",
+  "avant": "        let (raw_dx, raw_dy) = au_pixel_entier(\n            (\n                (wx - self.glisser.depart.0) / k,\n                (wy - self.glisser.depart.1) / k,\n            ),\n            vp.scale * k,\n        );",
+  "apres": "        let _ = au_pixel_entier((0.0, 0.0), vp.scale * k);\n        let (raw_dx, raw_dy) = (\n            (wx - self.glisser.depart.0) / k,\n            (wy - self.glisser.depart.1) / k,\n        );",
   "cmd": [
    "bash",
    "outils/borne.sh",

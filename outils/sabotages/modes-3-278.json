@@ -343,5 +343,85 @@
    "--",
    "mode_3"
   ]
+ },
+ {
+  "nom": "MODE-3 : le glisser dans une minimisée ignore son échelle",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        let k = self.glisser.reduction.unwrap_or(1.0);",
+  "apres": "        let k = 1.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la sélection ne dit pas l'échelle de sa minimisée",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        let premiere = reduites.de(ids.next()?)?;",
+  "apres": "        let premiere = reduites.de(ids.next()?).filter(|_| false)?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : l'aimant aligne une minimisée sur le monde",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        if self.ui.smart_align && self.glisser.reduction.is_none() {",
+  "apres": "        if self.ui.smart_align {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : un pas dans une minimisée ne salit que la boîte vraie",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        let Some(base) = base.filter(|_| self.glisser.reduction.is_none()) else {",
+  "apres": "        let Some(base) = base else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
  }
 ]
