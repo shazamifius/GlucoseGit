@@ -318,3 +318,50 @@ fn les_photos_se_copient_et_la_carte_les_cite() {
         "une vidéo gardée à côté n'est pas copiée : {c}"
     );
 }
+
+fn domaine(id: &str, nom: &str) -> crate::types::Domain {
+    crate::types::Domain {
+        id: id.into(),
+        name: nom.into(),
+        color: "#000000".into(),
+        icon: String::new(),
+        defini_a: 0,
+    }
+}
+
+fn porter(a: &mut Annotation, domaine: &str, poids: f64) {
+    a.domains_mut().push(crate::types::DomainAssignment {
+        domain_id: domaine.into(),
+        weight: poids,
+    });
+}
+
+/// **Les domaines se gardent** (NASA, fiche 276) : en tête du `.md`, les étiquettes qu'Obsidian
+/// lit (sans espace) et chaque nom exact avec son poids ; celui de la membrane est hérité (DOM-6) ;
+/// un texte sans domaine, ou de poids nul, reste sans en-tête.
+#[test]
+fn les_domaines_d_un_texte_se_lisent_en_tete_de_son_md() {
+    let mut p = projet(vec![
+        Annotation::text("t1", 0.0, 0.0, "Le serpent"),
+        bulle("m1", "Bulle"),
+        Annotation::text("t2", 0.0, 0.0, "Sans domaine"),
+    ]);
+    p.domains = vec![domaine("d1", "Python \"serpent\""), domaine("d2", "1984")];
+    let t = &mut p.boards[0];
+    t.annotations[0] = dans(t.annotations[0].clone(), "m1");
+    porter(&mut t.annotations[0], "d1", 0.5);
+    porter(&mut t.annotations[1], "d2", 1.0);
+    porter(&mut t.annotations[2], "d1", 0.0);
+    let f = arbre(&p);
+    let texte = |nom: &str| {
+        let x = f.iter().find(|x| x.chemin.last().is_some_and(|n| n == nom));
+        x.and_then(|x| x.contenu.texte()).expect(nom).to_string()
+    };
+    assert_eq!(
+        texte("Le serpent.md"),
+        "---\ntags:\n  - \"Python-serpent\"\n  - \"domaine-1984\"\ndomaines:\n  - nom: \
+         \"Python \\\"serpent\\\"\"\n    poids: 0.5\n  - nom: \"1984\"\n    poids: 1\n    \
+         herite: true\n---\n\nLe serpent\n"
+    );
+    assert_eq!(texte("Sans domaine.md"), "Sans domaine\n");
+}

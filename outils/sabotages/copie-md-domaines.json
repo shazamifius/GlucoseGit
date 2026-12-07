@@ -1,0 +1,135 @@
+[
+ {
+  "nom": "domaines : l'en-tête n'est pas écrit",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": "let mut contenu = self.en_tetes.get(a.id()).cloned().unwrap_or_default();",
+  "apres": "let mut contenu = String::new();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "domaines : la membrane ne les donne plus (DOM-6)",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": "let herites = d.herites.iter().map(|h| (&h.domaine, true));",
+  "apres": "let herites = d.herites.iter().take(0).map(|h| (&h.domaine, true));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "domaines : un poids nul compte",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": ".filter(|(p, _)| p.poids > 0.0)",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "domaines : l'héritage n'est pas dit",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": "if *herite {",
+  "apres": "if false && *herite {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "domaines : une espace reste dans l'étiquette",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": "let refuse = c.is_whitespace()",
+  "apres": "let refuse = false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "domaines : une étiquette de chiffres seuls",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": "return format!(\"domaine-{net}\").trim_end_matches('-').to_string();",
+  "apres": "return net;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "domaines : un guillemet n'est pas échappé",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": "'\"' => o.push_str(\"\\\\\\\"\"),",
+  "apres": "'\"' => o.push('\"'),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ }
+]

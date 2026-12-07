@@ -164,6 +164,8 @@ struct Tableau<'a> {
     noms: HashMap<String, Vec<String>>,
     pris: HashMap<Vec<String>, Pris>,
     places: HashMap<String, Vec<String>>,
+    /// L'en-tête des domaines de chaque texte qui en a ([`domaines`]).
+    en_tetes: HashMap<String, String>,
 }
 
 impl Tableau<'_> {
@@ -202,7 +204,8 @@ impl Tableau<'_> {
                 continue;
             }
             let chemin = self.placer(a.id(), a.membrane_id(), &titre_du_texte(texte), ".md");
-            let mut contenu = texte.trim_end().to_string();
+            let mut contenu = self.en_tetes.get(a.id()).cloned().unwrap_or_default();
+            contenu.push_str(texte.trim_end());
             contenu.push('\n');
             sortie.push(Fichier {
                 chemin,
@@ -281,6 +284,7 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
             noms: HashMap::new(),
             pris: HashMap::new(),
             places: HashMap::new(),
+            en_tetes: domaines::en_tetes(b, &projet.domains),
         };
         t.textes(&mut sortie);
         t.photos(&mut sortie);
@@ -299,9 +303,11 @@ ton document Glucose : un dossier par tableau, un dossier par membrane, un fichi
 post-it. Dans chaque dossier de tableau, un fichier `.canvas` (le format ouvert JSON Canvas, \
 jsoncanvas.org : Obsidian l'ouvre) garde sa carte : la place de chaque texte, ses membranes et ses \
 flèches. Glucose récrit le tout à chaque enregistrement ; il ne relit jamais ce que tu y changes ici \
-(modifie plutôt dans Glucose). Les photos y sont, à côté des textes de leur membrane.\n";
+(modifie plutôt dans Glucose). Les photos y sont, à côté des textes de leur membrane. En tête d'un texte, ses domaines (les \
+sujets qui traversent les membranes) : `tags` pour Obsidian, `domaines` avec leur poids.\n";
 
 mod canvas;
+mod domaines;
 
 #[cfg(test)]
 #[path = "copie_md_tests.rs"]
