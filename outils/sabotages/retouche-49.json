@@ -124,8 +124,8 @@
   {
     "nom": "🐞 49 relu — le nom d'un dossier n'est pas lu par quoi de neuf",
     "fichier": "crates/glucose-core/src/store/journal/effets.rs",
-    "avant": "|d| Some(d.name.clone()))",
-    "apres": "|_| None)",
+    "avant": "|d| Some(d.name.clone()),",
+    "apres": "|_| None,",
     "cmd": [
       "bash",
       "outils/borne.sh",
