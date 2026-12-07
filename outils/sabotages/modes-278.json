@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "MODE-1 : une membrane redevient classique",
+  "fichier": "crates/glucose-core/src/store/modes.rs",
+  "avant": "        if !can_switch_mode(de, vers) {",
+  "apres": "        if false && !can_switch_mode(de, vers) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_1"
+  ]
+ },
+ {
+  "nom": "MODE-1 : changer le mode n'est pas un geste",
+  "fichier": "crates/glucose-core/src/store/modes.rs",
+  "avant": "        self.record_as_one_gesture(vec![Edit::Annotation {",
+  "apres": "        let _ = (vec![Edit::Annotation {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_1"
+  ]
+ },
+ {
+  "nom": "MODE-1 : le mode ne change pas",
+  "fichier": "crates/glucose-core/src/store/modes.rs",
+  "avant": "            *mode = vers;",
+  "apres": "            let _ = (mode, vers);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_1"
+  ]
+ }
+]
