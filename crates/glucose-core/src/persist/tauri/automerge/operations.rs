@@ -275,3 +275,6 @@ fn compteur(c: Option<i64>) -> Result<u64, CoreError> {
     c.and_then(|c| u64::try_from(c).ok())
         .ok_or_else(|| illisible("un compteur d'opération absent ou négatif"))
 }
+
+#[cfg(test)]
+mod singe_tests;
