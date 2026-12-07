@@ -25,7 +25,7 @@ pub(super) fn pas(corps: f32) -> f32 {
 pub(super) fn dessiner(pixmap: &mut PixmapMut, rails: &[Rail], rangee: &Rangee, corps: f32) {
     let (x, y, _, h) = *rangee;
     let pas = pas(corps);
-    let epais = (corps / 8.0).round().max(2.0);
+    let epais = (corps / 6.0).round().max(2.0);
     let milieu = y + h / 2.0;
     for (k, r) in rails.iter().enumerate() {
         let (rouge, vert, bleu) = r.couleur;
