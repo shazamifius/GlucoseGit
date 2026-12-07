@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "🐞 49 : le retrait oublie ses mains",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "                p.retire = Some(empreinte(&t.textes[0]));",
+  "apres": "                let _ = p;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mcp_auteur"
+  ]
+ },
+ {
+  "nom": "🐞 49 : revenir repart de zéro",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            if !t.avant && mots == empreinte(&t.textes[1]) {\n                continue;\n            }",
+  "apres": "            let _ = mots;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mcp_auteur"
+  ]
+ },
+ {
+  "nom": "🐞 49 : d'autres mots gardent les mains",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            if !t.avant && mots == empreinte(&t.textes[1]) {",
+  "apres": "            if !t.avant {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mcp_auteur"
+  ]
+ },
+ {
+  "nom": "🐞 49 : le retour ajoute qui refait",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "            if !t.avant && mots == empreinte(&t.textes[1]) {\n                continue;\n            }\n            *p = Provenance::default();",
+  "apres": "            if !t.avant && mots == empreinte(&t.textes[1]) {\n                p.par.clear();\n            }\n            *p = Provenance::default();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mcp_auteur"
+  ]
+ }
+]

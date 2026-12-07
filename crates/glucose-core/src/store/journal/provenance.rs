@@ -1,7 +1,9 @@
 //! **Qui a écrit quoi, et quand** (MCP-AUTEUR, fiche 181 ; `relais-rep-mcp`, point 8 : *« qui a
 //! écrit quoi : l'auteur et la date de chaque nœud »*). Pour chaque nœud, les mains qui l'ont
 //! écrit — posé, ou changé son texte —, la première d'abord, et l'instant de la dernière fois.
-//! Le déplacer, l'agrandir, le colorer n'est pas l'écrire.
+//! Le déplacer, l'agrandir, le colorer n'est pas l'écrire ; le défaire puis le refaire non plus
+//! (le reste du 🐞 49 : le 07/12 à 16 h 44, un `Ctrl+Z` puis un `Ctrl+Maj+Z` avaient rendu
+//! « humain » seul auteur d'une question que le chef venait de poser).
 //!
 //! Relue dans l'histoire à l'ouverture, puis suivie à chaque geste écrit au disque, à l'instant
 //! que l'histoire lui donne : la date qu'une IA lit est celle de la Time Machine. Le noyau n'a pas
@@ -22,13 +24,26 @@ pub struct Provenance {
     pub par: Vec<String>,
     /// La dernière fois qu'on l'a écrit, en millisecondes depuis 1970.
     pub le: i64,
+    /// **Retiré** : l'empreinte des mots qu'il avait. S'il revient avec ces mots-là — défait puis
+    /// refait, un retrait annulé, un geste rejoué par le partage —, ce sont toujours les mains
+    /// d'avant qui les ont écrits ; avec d'autres, c'est un autre nœud sous le même nom.
+    pub retire: Option<u64>,
+}
+
+/// L'empreinte de ce que dit un nœud, pour reconnaître ses mots au retour — sans les garder.
+fn empreinte(mots: &Option<String>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    mots.hash(&mut h);
+    h.finish()
 }
 
 /// Par tableau, puis par identifiant de nœud.
 pub type Provenances = HashMap<String, HashMap<String, Provenance>>;
 
 /// **Ce qu'un geste écrit** : un nœud posé, ou dont le texte change, est écrit par `qui` à
-/// `instant`. Retiré, il n'a plus de provenance : reposé, il repart de qui le pose, et un
+/// `instant`. Retiré, il garde ses mains sous l'empreinte de ses mots : revenu avec les mêmes, il
+/// les retrouve — revenir n'est pas écrire ; avec d'autres, il repart de qui le pose, et un
 /// identifiant repris plus tard ne porte pas les mains d'un autre nœud.
 pub fn suivre_l_ecriture(
     provenances: &mut Provenances,
@@ -41,8 +56,9 @@ pub fn suivre_l_ecriture(
             continue;
         };
         if !t.apres {
-            if let Some(tableau) = provenances.get_mut(&t.board) {
-                tableau.remove(&t.id);
+            let tableau = provenances.get_mut(&t.board);
+            if let Some(p) = tableau.and_then(|b| b.get_mut(&t.id)) {
+                p.retire = Some(empreinte(&t.textes[0]));
             }
             continue;
         }
@@ -52,6 +68,12 @@ pub fn suivre_l_ecriture(
         let p = (provenances.entry(t.board).or_default())
             .entry(t.id)
             .or_default();
+        if let Some(mots) = p.retire.take() {
+            if !t.avant && mots == empreinte(&t.textes[1]) {
+                continue;
+            }
+            *p = Provenance::default();
+        }
         if !p.par.iter().any(|m| m == qui) {
             p.par.push(qui.to_string());
         }
