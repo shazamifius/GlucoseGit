@@ -1,6 +1,7 @@
 """Écrit la liste des composants (SBOM, SPDX 2.3) d'une publication de Glucose Rust.
 
 Usage : python outils/publication/sbom.py <Cargo.lock> <version> <commit> <date ISO 8601> <sortie>
+                                         [<arbre Gradle de l'APK>]
 
 Trois sources, toutes dans le commit publié (fiche 276) :
 * le Cargo.lock : chaque paquet verrouillé, sa version, son empreinte quand crates.io la donne. Il
@@ -8,9 +9,11 @@ Trois sources, toutes dans le commit publié (fiche 276) :
 * les fichiers d'autrui embarqués dans les binaires (polices, modèles, le shader de Slug), chacun
   avec sa licence et son empreinte SHA-256 : `EMBARQUES`. Chaque `LICENSE-*.txt` des crates doit y
   être cité — un fichier tiers ajouté sans y entrer arrête la publication ;
-* les bibliothèques Java que l'APK déclare (`android/app/build.gradle.kts`). **Pas celles qu'elles
-  tirent à leur tour** : sans verrou Gradle (il faut le SDK d'Android pour l'écrire), la liste ne
-  les connaît pas, et le dit (`comment`).
+* les bibliothèques Java de l'APK. À la publication, **l'arbre résolu** que Gradle donne de l'APK
+  construit (`gradle :app:dependencies --configuration releaseRuntimeClasspath`, écrit par la tâche
+  Android, qui seule a le SDK) : chaque bibliothèque, celles qu'elles tirent à leur tour comprises,
+  à la version que Gradle a retenue. Sans lui (ici, sans le SDK), celles que l'APK déclare
+  (`android/app/build.gradle.kts`), et la liste le dit (`comment`).
 """
 import glob
 import hashlib
@@ -88,13 +91,66 @@ def embarques(racine):
     return entrees
 
 
-def java(racine):
+def declarees(racine):
     """Les bibliothèques que l'APK déclare (`implementation("groupe:nom:version")`)."""
     chemin = os.path.join(racine, "android", "app", "build.gradle.kts")
     with open(chemin, encoding="utf-8") as f:
-        declarees = re.findall(r'^\s*implementation\("([^":]+):([^":]+):([^"]+)"\)', f.read(), re.M)
-    if not declarees:
+        liste = re.findall(r'^\s*implementation\("([^":]+):([^":]+):([^"]+)"\)', f.read(), re.M)
+    if not liste:
         sys.exit(f"{chemin} : aucune bibliothèque déclarée — la forme a changé ?")
+    return liste
+
+
+def arbre_gradle(texte):
+    """Chaque bibliothèque de l'arbre de `gradle dependencies`, à la version retenue (après « -> »),
+    une seule fois. Une contrainte (`(c)`), ce qui n'a pas été résolu (`(n)`) et un module du projet
+    n'en sont pas."""
+    vues = []
+    for ligne in texte.splitlines():
+        branche = re.match(r"[| ]*[+\\]--- (.+)$", ligne)
+        if not branche:
+            continue
+        reste = branche.group(1).strip()
+        marque = re.search(r" \(([*cn])\)$", reste)
+        if marque:
+            if marque.group(1) in "cn":
+                continue
+            reste = reste[: marque.start()]
+        demandee, _, retenue = reste.partition(" -> ")
+        if demandee.startswith("project "):
+            continue
+        morceaux = demandee.split(":")
+        if ":" in retenue:
+            morceaux = retenue.split(":")
+        elif retenue:
+            morceaux = morceaux[:2] + [retenue]
+        if len(morceaux) != 3 or not all(morceaux):
+            sys.exit(f"l'arbre de Gradle : une ligne illisible — « {ligne} »")
+        if tuple(morceaux) not in vues:
+            vues.append(tuple(morceaux))
+    return vues
+
+
+def java(racine, arbre=None):
+    """Les bibliothèques Java de l'APK : l'arbre résolu s'il est donné — chaque déclarée doit y être,
+    sinon il n'est pas celui de cet APK —, sinon les déclarées seules, dites partielles."""
+    a_soi = declarees(racine)
+    if arbre is None:
+        liste, partielle = a_soi, True
+    else:
+        with open(arbre, encoding="utf-8") as f:
+            liste, partielle = arbre_gradle(f.read()), False
+        noms = {(g, n) for g, n, _ in liste}
+        absentes = [f"{g}:{n}" for g, n, _ in a_soi if (g, n) not in noms]
+        if absentes:
+            sys.exit(f"{arbre} : l'arbre de Gradle ne contient pas {', '.join(absentes)} — pas cet APK ?")
+    directes = {(g, n) for g, n, _ in a_soi}
+    def comment(g, n):
+        if partielle:
+            return "Déclarée par l'APK ; ce qu'elle tire à son tour n'est pas listé (sans l'arbre de Gradle)."
+        if (g, n) in directes:
+            return "Déclarée par l'APK (arbre résolu de Gradle, releaseRuntimeClasspath)."
+        return "Tirée par une bibliothèque de l'APK (arbre résolu de Gradle, releaseRuntimeClasspath)."
     return [{
         "SPDXID": ident(f"maven-{g}-{n}-{v}"),
         "name": f"{g}:{n}",
@@ -103,8 +159,8 @@ def java(racine):
         "filesAnalyzed": False,
         "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl",
                           "referenceLocator": f"pkg:maven/{g}/{n}@{v}"}],
-        "comment": "Déclarée par l'APK ; ce qu'elle tire à son tour n'est pas listé (pas de verrou Gradle).",
-    } for g, n, v in declarees]
+        "comment": comment(g, n),
+    } for g, n, v in liste]
 
 
 def paquet(p, publiee):
@@ -131,13 +187,14 @@ def paquet(p, publiee):
 
 
 def main():
-    if len(sys.argv) != 6:
+    if len(sys.argv) not in (6, 7):
         sys.exit(__doc__)
-    verrou, version, commit, date, sortie = sys.argv[1:]
+    verrou, version, commit, date, sortie = sys.argv[1:6]
+    arbre = sys.argv[6] if len(sys.argv) == 7 else None
     with open(verrou, "rb") as f:
         paquets = [paquet(p, version) for p in tomllib.load(f)["package"]]
     racine = os.path.dirname(os.path.abspath(verrou))
-    paquets += embarques(racine) + java(racine)
+    paquets += embarques(racine) + java(racine, arbre)
     ids = [p["SPDXID"] for p in paquets]
     if len(ids) != len(set(ids)):
         sys.exit("deux composants portent le même identifiant SPDX")

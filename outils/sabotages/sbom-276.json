@@ -75,5 +75,104 @@
    "-c",
    "cd outils/publication && python3 -m unittest test_sbom"
   ]
+ },
+ {
+  "nom": "SBOM : la version demandée au lieu de la retenue",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "        elif retenue:\n            morceaux = morceaux[:2] + [retenue]",
+  "apres": "        elif False:\n            morceaux = morceaux[:2] + [retenue]",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : une contrainte (c) devient une bibliothèque",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "            if marque.group(1) in \"cn\":",
+  "apres": "            if marque.group(1) in \"n\":",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : un arbre d'un autre APK passe",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "        if absentes:",
+  "apres": "        if False:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : une bibliothèque compte plusieurs fois",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "        if tuple(morceaux) not in vues:",
+  "apres": "        if True:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : les tirées se disent déclarées",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "        if (g, n) in directes:",
+  "apres": "        if (g, n) not in directes:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : la substitution d'une bibliothèque oubliée",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "        if \":\" in retenue:\n            morceaux = retenue.split(\":\")",
+  "apres": "        if False:\n            morceaux = retenue.split(\":\")",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : la publication oublie l'arbre",
+  "fichier": "outils/publication/sbom.py",
+  "avant": "    arbre = sys.argv[6] if len(sys.argv) == 7 else None",
+  "apres": "    arbre = None",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : la publication ne passe pas l'arbre au SBOM",
+  "fichier": ".github/workflows/publier.yml",
+  "avant": "_sbom.spdx.json\" \\\n            \"$RUNNER_TEMP/publie/dependances-android.txt\"\n",
+  "apres": "_sbom.spdx.json\"\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
+ },
+ {
+  "nom": "SBOM : la tâche Android ne transmet pas l'arbre",
+  "fichier": ".github/workflows/publier.yml",
+  "avant": "            ${{ runner.temp }}/publie/dependances-android.txt\n          if-no-files-found",
+  "apres": "          if-no-files-found",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_sbom"
+  ]
  }
 ]
