@@ -587,6 +587,7 @@ class Veilleur(unittest.TestCase):
         self.assertIn("RELAIS_COMPTE=a", lance)
         self.assertIn("RELAIS_POSTE=guichet", lance)
         self.assertNotIn("RELAIS=1", lance)  # ses crochets la traitent comme une session à part
+        self.assertEqual(lance[lance.index("env") + 1:lance.index("env") + 3], ("-u", "RELAIS"))
         self.assertIn(r.GUICHET_TEXTE, lance[-1])
 
     def test_poste_2_l_autre_compte_plein_ou_refuse_l_atelier_les_recoit(self):

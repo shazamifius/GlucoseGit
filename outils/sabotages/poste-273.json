@@ -64,10 +64,10 @@
     ]
   },
   {
-    "nom": "POSTE-1 — le chef lancé avec RELAIS=1 (ses crochets d'atelier)",
+    "nom": "POSTE-1 — le chef hérite RELAIS=1 du serveur tmux",
     "fichier": "outils/relais/relais.py",
-    "avant": "[\"RELAIS_POSTE=guichet\", f\"RELAIS_COMPTE={compte}\",",
-    "apres": "[\"RELAIS=1\", \"RELAIS_POSTE=guichet\", f\"RELAIS_COMPTE={compte}\",",
+    "avant": "[\"-u\", \"RELAIS\", \"RELAIS_POSTE=guichet\",",
+    "apres": "[\"RELAIS_POSTE=guichet\",",
     "cmd": [
       "python3",
       "-m",

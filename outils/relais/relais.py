@@ -712,7 +712,8 @@ def au_guichet(paroles, depuis, atelier, maintenant):
     if compte is None:
         return False
     invite = f"{depart(compte, paroles, None, (), False, False, depuis)}\n\n{GUICHET_TEXTE}"
-    fait = commande(GUICHET, compte, ["RELAIS_POSTE=guichet", f"RELAIS_COMPTE={compte}",
+    # `-u RELAIS` : le serveur tmux peut tenir RELAIS=1 de qui l'a démarré ; le chef ne doit pas l'hériter.
+    fait = commande(GUICHET, compte, ["-u", "RELAIS", "RELAIS_POSTE=guichet", f"RELAIS_COMPTE={compte}",
                                       "ENABLE_CLAUDEAI_MCP_SERVERS=false"], essai_du_modele(maintenant), invite)
     if fait.returncode != 0:
         journal(f"tmux refuse le poste du chef : {str(fait.stderr or '').strip()[:200]}")
