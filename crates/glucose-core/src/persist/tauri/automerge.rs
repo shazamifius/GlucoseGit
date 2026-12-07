@@ -239,3 +239,123 @@ fn lire_delta(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreErro
     let colonnes = Colonnes::decouper(&table, donnees, false)?;
     operations::lire(&colonnes, &Forme::Delta { start_op }, &rangs)
 }
+
+#[cfg(test)]
+mod singe_tests {
+    use super::*;
+
+    /// Un morceau de document vide, bien formé : aucun auteur, aucune tête, aucune colonne.
+    fn morceau_vide() -> Vec<u8> {
+        let mut couvert = vec![MORCEAU_DOCUMENT];
+        let contenu = [0u8, 0, 0, 0];
+        ecrire_uleb(&mut couvert, contenu.len() as u64);
+        couvert.extend_from_slice(&contenu);
+        let mut m = MAGIE.to_vec();
+        m.extend_from_slice(&crate::hash::sha256(&couvert)[..4]);
+        m.extend_from_slice(&couvert);
+        m
+    }
+
+    #[test]
+    fn test_les_auteurs_se_numerotent_a_leur_premiere_apparition() {
+        let mut a = Auteurs::default();
+        assert_eq!(a.inscrire(b"b"), 0);
+        assert_eq!(a.inscrire(b"a"), 1);
+        assert_eq!(a.inscrire(b"b"), 0, "le même auteur garde son rang");
+        assert_eq!(a.inscrire(b"c"), 2);
+        // L'ordre des octets : a < b < c.
+        assert_eq!(a.ordre(), [1, 0, 2]);
+        assert!(Auteurs::default().ordre().is_empty());
+    }
+
+    #[test]
+    fn test_un_entier_se_ecrit_par_groupes_de_sept_bits() {
+        let ecrit = |v: u64| {
+            let mut o = Vec::new();
+            ecrire_uleb(&mut o, v);
+            o
+        };
+        assert_eq!(ecrit(0), [0x00]);
+        assert_eq!(ecrit(127), [0x7f]);
+        assert_eq!(ecrit(128), [0x80, 0x01]);
+        assert_eq!(ecrit(300), [0xac, 0x02]);
+        assert_eq!(
+            ecrit(u64::MAX),
+            [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01]
+        );
+        // Et la lecture le rend.
+        for v in [0u64, 1, 127, 128, 300, 16_384, u32::MAX as u64] {
+            let o = ecrit(v);
+            assert_eq!(Curseur::new(&o).uleb().expect("un entier"), v);
+        }
+    }
+
+    #[test]
+    fn test_la_somme_de_controle_se_verifie() {
+        let couvert = b"un morceau";
+        let somme = crate::hash::sha256(couvert);
+        assert!(verifier(&somme[..4], couvert).is_ok());
+        assert!(verifier(&somme[1..5], couvert).is_err());
+        assert!(verifier(&somme[..4], b"un morceau abime").is_err());
+    }
+
+    #[test]
+    fn test_un_fichier_lu_dit_ce_qu_il_ignore_a_la_fin() {
+        let m = morceau_vide();
+        let lu = lire(&m).expect("un morceau sain");
+        assert_eq!(lu.fin_ignoree, 0);
+        // Deux morceaux : tout se lit.
+        let deux = [m.clone(), m.clone()].concat();
+        assert_eq!(lire(&deux).expect("deux morceaux").fin_ignoree, 0);
+        // Un ajout interrompu après un morceau sain : ce qui précède est lu, la fin est dite.
+        let mut coupe = m.clone();
+        coupe.extend_from_slice(&m[..m.len() - 3]);
+        assert_eq!(
+            lire(&coupe).expect("le premier est sain").fin_ignoree,
+            m.len() - 3
+        );
+        let mut bruit = m.clone();
+        bruit.extend_from_slice(&[1, 2, 3]);
+        assert_eq!(lire(&bruit).expect("le premier est sain").fin_ignoree, 3);
+    }
+
+    #[test]
+    fn test_un_premier_morceau_abime_fait_echouer() {
+        assert!(lire(&[]).is_err(), "aucun morceau");
+        assert!(lire(&[1, 2, 3]).is_err());
+        let mut m = morceau_vide();
+        let dernier = m.len() - 1;
+        m[dernier] ^= 1;
+        assert!(lire(&m).is_err(), "somme fausse");
+        // Neuf octets au plus : pas même un en-tête.
+        assert!(lire_morceau(&MAGIE, &mut Auteurs::default()).is_err());
+        let mut huit = MAGIE.to_vec();
+        huit.extend_from_slice(&[0, 0, 0, 0, 0]);
+        assert!(lire_morceau(&huit, &mut Auteurs::default()).is_err());
+        // Une nature inconnue.
+        let mut inconnue = morceau_vide();
+        inconnue[8] = 99;
+        assert!(lire_morceau(&inconnue, &mut Auteurs::default()).is_err());
+        // Une signature fausse, à un octet près.
+        let mut faux = morceau_vide();
+        faux[3] ^= 1;
+        assert!(lire_morceau(&faux, &mut Auteurs::default()).is_err());
+    }
+
+    #[test]
+    fn test_l_erreur_dit_ce_qui_ne_va_pas() {
+        let dit = |r: Result<Lu, CoreError>| format!("{:?}", r.err().expect("une erreur"));
+        assert!(dit(lire(&[1, 2, 3])).contains("signature"));
+        assert!(dit(lire(&[])).contains("aucun morceau"));
+        // Neuf octets pile, de bonne signature : le morceau est entamé, sa longueur manque.
+        let mut neuf = MAGIE.to_vec();
+        neuf.extend_from_slice(&[0, 0, 0, 0, MORCEAU_DOCUMENT]);
+        let e = format!(
+            "{:?}",
+            lire_morceau(&neuf, &mut Auteurs::default())
+                .err()
+                .expect("une erreur")
+        );
+        assert!(!e.contains("signature"), "{e}");
+    }
+}
