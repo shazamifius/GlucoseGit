@@ -189,7 +189,7 @@
   {
     "nom": "B1 — le bonjour ne s'écrit pas dans la lettre",
     "fichier": "crates/glucose-core/src/salle/lettre.rs",
-    "avant": "                w.flag(*bonjour);\n",
+    "avant": "w.flag(*bonjour);",
     "apres": "",
     "cmd": [
       "cargo",
