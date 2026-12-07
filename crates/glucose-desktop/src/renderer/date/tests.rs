@@ -160,3 +160,30 @@ fn test_estompe_1_la_pastille_s_estompe_avec_son_noeud() {
     assert!(pale > 0, "encore là");
     assert!(pale * 2 < plein, "pâlie : {pale} contre {plein}");
 }
+
+/// **La boîte d'un nœud ne se cherche que s'il est daté** (🐞 50, fiche 280) : chaque nœud
+/// visible la cherchait par son nom, en parcourant le tableau — 3 000 textes à l'écran, neuf
+/// millions de comparaisons et 7,4 ms par image, sur les deux voies.
+#[test]
+fn bug_50_seuls_les_noeuds_dates_cherchent_leur_boite() {
+    let mut store = scene(true, 1.0);
+    let board = store.project.active_board_id.clone();
+    for i in 0..40 {
+        let (x, y) = (f64::from(i % 8) * 60.0, 150.0 + f64::from(i / 8) * 40.0);
+        store.add_annotation(&board, Annotation::text(format!("t{i}"), x, y, "sans date"));
+    }
+    let store = crate::bench::ouvert(store);
+    crate::perf::frame_begin();
+    render_frame(
+        &mut Renderer::new(),
+        &mut UiState::new(),
+        &store,
+        ECRAN.0,
+        ECRAN.1,
+    );
+    assert_eq!(
+        crate::perf::valeur_du_compteur("dates_boites"),
+        Some(1.0),
+        "un seul texte est daté : une seule boîte cherchée"
+    );
+}

@@ -18,44 +18,46 @@ use glucose_core::smart_align::SnapGuides;
 use glucose_core::types::Viewport;
 use tiny_skia::{Paint, PathBuilder, PixmapMut, Rect, Stroke, Transform};
 
-pub(super) fn draw_guides(
+/// **Les traits des guides de l'aimant** (SNAP-1) : un rectangle d'un pixel par guide, calé
+/// sur la grille, d'un bord de la vue à l'autre — une liste, la même pour les deux voies
+/// (🐞 50, fiche 280).
+///
+/// Ils se traçaient en trait d'un pixel posé à une fraction de pixel, dans la couche du
+/// dessus. Sur la voie de la carte graphique, un guide vertical touchait alors **toutes** les
+/// lignes de cette couche : effacées, relevées et envoyées sur le bus à chaque image du
+/// glisser — 2,75 ms pour un trait qui ne bougeait pas. Comme le cadre de la minimap
+/// (CHROME-1), ce qui traverse l'écran doit être un **nombre**, pas une image : la carte pose
+/// ces rectangles après la couche du dessus, le processeur remplit les mêmes au même rang.
+pub(super) fn traits_des_guides(
     theme: &Theme,
-    pixmap: &mut PixmapMut,
     guides: &SnapGuides,
     vp: &Viewport,
-    size: (u32, u32),
+    (largeur, hauteur): (u32, u32),
     header_h: f32,
-) {
-    let mut paint = Paint::default();
-    paint.set_color(theme.snap_guide);
-    let stroke = Stroke {
-        width: 1.0,
-        ..Default::default()
-    };
-    let (w, h) = size;
-
-    for &gx in guides.x.iter().flatten() {
-        let (sx, _) = world_to_screen(gx, 0.0, vp);
-        let mut pb = PathBuilder::new();
-        pb.move_to(sx as f32, header_h);
-        pb.line_to(sx as f32, h as f32);
-        if let Some(path) = pb.finish() {
-            pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+) -> Vec<super::zone::Rectangle> {
+    let (largeur, hauteur) = (largeur as f32, hauteur as f32);
+    // Le pixel qu'un trait d'un pixel centré ici couvrirait le plus.
+    let pixel = |centre: f64| (centre as f32 - 0.5).round();
+    let haut = header_h.round();
+    let verticaux = guides.x.iter().flatten().filter_map(|&gx| {
+        let x = pixel(world_to_screen(gx, 0.0, vp).0);
+        Rect::from_ltrb(x, haut, x + 1.0, hauteur)
+    });
+    let horizontaux = guides.y.iter().flatten().filter_map(|&gy| {
+        let sy = world_to_screen(0.0, gy, vp).1;
+        if sy < f64::from(header_h) {
+            return None;
         }
-    }
-
-    for &gy in guides.y.iter().flatten() {
-        let (_, sy) = world_to_screen(0.0, gy, vp);
-        if sy < header_h as f64 {
-            continue;
-        }
-        let mut pb = PathBuilder::new();
-        pb.move_to(0.0, sy as f32);
-        pb.line_to(w as f32, sy as f32);
-        if let Some(path) = pb.finish() {
-            pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
-        }
-    }
+        let y = pixel(sy);
+        Rect::from_ltrb(0.0, y, largeur, y + 1.0)
+    });
+    verticaux
+        .chain(horizontaux)
+        .map(|rect| super::zone::Rectangle {
+            rect,
+            couleur: theme.snap_guide,
+        })
+        .collect()
 }
 
 /// **L'élément à naître** sous un outil de création armé (PLACEMENT-1) : sa boîte, là où un

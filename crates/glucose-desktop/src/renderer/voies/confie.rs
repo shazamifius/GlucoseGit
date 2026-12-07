@@ -78,6 +78,10 @@ pub struct Confie {
     /// bandes, là où elle partait entière dès qu'une membrane était visible — quinze mébioctets
     /// effacés et envoyés à chaque image.
     pub bandes_du_dessous: crate::present::bandes::Bandes,
+    /// **Les guides de l'aimant** (SNAP-1, fiche 280) : des rectangles d'un pixel, que la carte
+    /// pose juste après la couche du dessus — un trait qui traverse l'écran n'y touche plus
+    /// toutes les lignes.
+    pub guides: Vec<crate::renderer::zone::Rectangle>,
     /// Le liseré du passé, quand la Time Machine en montre un : la carte le pose par-dessus
     /// tout.
     pub lisere: Option<crate::present::lisere_gpu::Lisere>,

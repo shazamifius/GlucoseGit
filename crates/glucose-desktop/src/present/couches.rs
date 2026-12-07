@@ -357,6 +357,8 @@ pub struct Temps<'a> {
     pub zones: &'a super::zones_gpu::Zones,
     /// Le rectangle de la vue sur la minimap (CHROME-1), entre le fond de la minimap et le rail.
     pub cadre: &'a super::zones_gpu::Zones,
+    /// Les guides de l'aimant, juste après la couche du dessus (fiche 280).
+    pub guides: &'a super::zones_gpu::Zones,
     pub membranes: &'a super::membranes_gpu::Membranes,
     pub fleches: &'a super::fleches_gpu::FlechesGpu,
     pub lisere: &'a super::lisere_gpu::LisereGpu,
@@ -481,6 +483,9 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
     // poignées qui sont dans la couche du dessus (FLECHE-2).
     temps.fleches.poser(&mut passe);
     temps.couches.poser_le_dessus(&mut passe);
+    // Les guides de l'aimant, par-dessus toute la scène et sous la chrome : le rang où le
+    // processeur les remplit (fiche 280).
+    temps.guides.poser(&mut passe);
     // La chrome, après tout ce que la couche du dessus porte — la bande, le fil, le fond de la
     // minimap, puis le rectangle de la vue, puis le rail (CHROME-1) —, et les panneaux après
     // elle, comme la voie processeur les compose (PANNEAUX-1).

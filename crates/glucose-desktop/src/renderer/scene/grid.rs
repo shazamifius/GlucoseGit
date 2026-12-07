@@ -266,6 +266,26 @@ mod terminaison {
 mod tests {
     use super::grid_dot;
 
+    /// **Un point dont le centre sort du cadre y dépose encore son bord** (🐞 50) : écarté au
+    /// centre, il manquait à moitié au bord d'une région repeinte. Gardé ici, sans région : la
+    /// place des bords d'une région dépend de la fenêtre des épreuves (fiche 280).
+    #[test]
+    fn test_bug_50_un_point_dont_le_centre_sort_du_cadre_y_depose_son_bord() {
+        let (w, h) = (40_u32, 40_u32);
+        let scale = 2.0;
+        let pas = super::grid_step(scale);
+        // Le point du monde (pas, pas) tombe à 0,6 pixel à droite du cadre, à mi-hauteur.
+        let vp = glucose_core::types::Viewport {
+            x: f64::from(w) + 0.6 - pas * scale,
+            y: 20.0 - pas * scale,
+            scale,
+        };
+        let mut pixmap = tiny_skia::Pixmap::new(w, h).expect("un pixmap");
+        super::draw_grid(&mut pixmap.as_mut(), &vp, w, h, 0.0);
+        let bord = pixmap.pixel(w - 1, 20).expect("dans le cadre");
+        assert!(bord.alpha() > 0, "le bord du point manque au bord du cadre");
+    }
+
     /// Fiche 06 § 3 — rayon `clamp(1.2 × s, 0.5, 2.5)`, opacité `clamp(0.3 × s, 0.08, 0.45)`,
     /// extinction sous 0,07. Pure, donc tenue sans un seul pixel.
     #[test]

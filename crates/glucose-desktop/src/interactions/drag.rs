@@ -271,8 +271,8 @@ impl GlucoseApp {
     }
 
     /// **Le trait de chaque guide**, d'un bord de la fenêtre à l'autre, sur deux pixels
-    /// d'écran : le trait d'un pixel, posé à une fraction de pixel, en touche deux
-    /// (`renderer::scene::draw_guides`).
+    /// d'écran : le pixel du trait (`renderer::scene::traits_des_guides`) tombe à moins d'un
+    /// pixel de sa place vraie, d'un côté ou de l'autre.
     fn salir_les_guides(&self, guides: &SnapGuides) {
         let vp = self.store.viewport();
         let (l, h) = self.taille_de_la_fenetre();

@@ -307,14 +307,15 @@ struct Chrome<'a> {
 
 /// Ce qu'une passe peut dessiner **au-delà** du rectangle d'un nœud, en pixels.
 ///
-/// C'est la portée du flou des halos, seule passe qui déborde vraiment : `bench_zone` a
-/// mesuré que l'écart entre un rendu par région et un rendu complet s'éteint entre seize
-/// et quarante-huit pixels à l'échelle 1, ce qui est exactement cette valeur.
+/// C'est le débord des lueurs, seule passe qui déborde vraiment : leur dilatation, puis la
+/// portée mesurée de leur flou, pour la plus large d'entre elles (une carte désignée). Elle
+/// ne se choisit donc pas : elle se lit sur le modèle de halo et suit le zoom, comme le halo.
 ///
-/// Elle ne se choisit donc pas : elle se lit sur le modèle de halo et suit le zoom, comme
-/// le halo lui-même. Le double couvre le flou de part et d'autre de la bordure.
+/// Elle valait « deux dilatations », 60 unités, quand la lueur d'un texte en couvre plus de
+/// cent : glisser un texte laissait la queue de son flou d'avant hors de la région (fiche 280,
+/// vu au pilote, et `test_bug_50_la_lueur_d_un_texte_glisse_s_efface_jusqu_au_bout`).
 fn debord_des_passes(echelle: f64) -> f32 {
-    (crate::renderer::halo::HALO_SPREAD as f64 * echelle * 2.0) as f32
+    crate::renderer::halo::debord_maximal(echelle as f32)
 }
 
 /// **Peint les deux couches du processeur**, celles qui entourent les photos, et dit ce que

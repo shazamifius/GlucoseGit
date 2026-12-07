@@ -520,8 +520,23 @@ pub(crate) fn portee_du_flou(sigma: f32, alpha: u8) -> f32 {
 /// dilatation, puis la portée de son flou. Au-delà, elle ne change plus un pixel — la marge
 /// d'un export (EXPORT-PNG-1).
 pub(crate) fn debord_au_repos(echelle: f32) -> f32 {
-    let eclat = Eclat::REPOS;
-    eclat.etalement() * echelle + portee_du_flou(eclat.sigma() * echelle, eclat.alpha(1.0))
+    Eclat::REPOS.debord(echelle)
+}
+
+/// **Jusqu'où une lueur, quelle qu'elle soit, déborde de sa carte**, en pixels, à cette échelle :
+/// la plus large des deux, au repos ou désignée. C'est la marge d'une région repeinte (🐞 50,
+/// fiche 280) : elle valait deux dilatations, et la queue du flou passait au-delà.
+pub(crate) fn debord_maximal(echelle: f32) -> f32 {
+    Eclat::REPOS
+        .debord(echelle)
+        .max(Eclat::DESIGNEE.debord(echelle))
+}
+
+impl Eclat {
+    /// Sa dilatation, puis la portée de son flou à pleine sûreté, en pixels à cette échelle.
+    fn debord(self, echelle: f32) -> f32 {
+        self.etalement() * echelle + portee_du_flou(self.sigma() * echelle, self.alpha(1.0))
+    }
 }
 
 /// Passe de rendu des lueurs d'ambiance (L1 : ne parcourt que les cartes visibles). Chaque

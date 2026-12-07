@@ -1,0 +1,147 @@
+[
+ {
+  "nom": "🐞 50 (fiche 280) : la boîte se cherche avant de savoir si le nœud est daté",
+  "fichier": "crates/glucose-desktop/src/renderer/date.rs",
+  "avant": "        let Some(date) = ann.temporal_anchor() else {\n            continue;\n        };\n        let presence",
+  "apres": "        let b = boite(ann);\n        let Some(date) = ann.temporal_anchor() else {\n            continue;\n        };\n        let _ = b;\n        let presence",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_seuls"
+  ]
+ },
+ {
+  "nom": "fiche 280 : la carte ne pose pas les guides",
+  "fichier": "crates/glucose-desktop/src/present/couches.rs",
+  "avant": "    temps.guides.poser(&mut passe);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "guides_280"
+  ]
+ },
+ {
+  "nom": "fiche 280 : la carte ne prépare pas les guides",
+  "fichier": "crates/glucose-desktop/src/present/passes.rs",
+  "avant": "        self.guides\n            .preparer(peripherique, file, ecran, &confie.guides);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "guides_280"
+  ]
+ },
+ {
+  "nom": "fiche 280 : le processeur ne remplit pas les guides",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "        super::zone::remplir(pixmap, &guides);",
+  "apres": "        let _ = guides;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "guides_280"
+  ]
+ },
+ {
+  "nom": "fiche 280 : les guides ne sont pas confiés à la carte",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "        confie.guides = guides_a_poser(&self.theme, (ui, overlay), &vue, taille, header_h);",
+  "apres": "        let _ = vue;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "guides_280"
+  ]
+ },
+ {
+  "nom": "fiche 280 : les guides se dessinent encore dans la couche du dessus",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "    if cadrage.couche.porte_les_photos() {\n        let guides = guides_a_poser",
+  "apres": "    if cadrage.couche.porte_le_dessus() {\n        let guides = guides_a_poser",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "guides_280"
+  ]
+ },
+ {
+  "nom": "fiche 280 : la marge des régions redevient deux dilatations",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "    crate::renderer::halo::debord_maximal(echelle as f32)",
+  "apres": "    (crate::renderer::halo::HALO_SPREAD as f64 * echelle * 2.0) as f32",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_la_lueur"
+  ]
+ }
+]

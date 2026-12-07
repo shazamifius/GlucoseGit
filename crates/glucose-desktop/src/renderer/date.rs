@@ -21,7 +21,7 @@ use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle};
-use glucose_core::arrow::emprise;
+use glucose_core::arrow::{encre_vue, node_rect_indexe};
 use glucose_core::geometry::Rect;
 use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
@@ -52,21 +52,27 @@ pub(super) fn dessiner_les_dates(
     };
     let visibles = Visibles::nouvelles(pass.visibles, board);
     let vue = (&pass.vp, pass.echelle(), ecran);
+    // **La date d'abord, la boîte ensuite, et celle du nœud qu'on tient** (🐞 50). Chercher le
+    // nœud par son nom (`emprise`) parcourait le tableau pour chaque nœud visible, daté ou non :
+    // 3 000 textes à l'écran, neuf millions de comparaisons et 7,4 ms par image, sur les deux
+    // voies. Les bouts d'une flèche datée se retrouvent par l'index, en temps constant.
+    // Le compte des boîtes cherchées (`dates_boites`) le garde : il vaut le nombre de nœuds
+    // datés, jamais celui des nœuds visibles.
+    let bouts = |n: &str| node_rect_indexe(board, pass.index, n);
+    let mut cherchees = 0.0_f64;
+    let mut boite = |ann| {
+        cherchees += 1.0;
+        encre_vue(ann, bouts)
+    };
     // La pastille s'estompe avec son nœud quand une lentille l'écarte (ESTOMPE-1, LENTILLE-1).
     for ann in visibles.annotations() {
-        if let (Some(date), Some(boite)) = (ann.temporal_anchor(), emprise(board, ann.id())) {
-            dessiner_la_date(
-                surface,
-                theme,
-                vue,
-                boite,
-                (
-                    date,
-                    super::estompe::de_l_annotation(store, (board, Some(pass.index)), ann),
-                ),
-            );
-        }
+        let Some(date) = ann.temporal_anchor() else {
+            continue;
+        };
+        let presence = super::estompe::de_l_annotation(store, (board, Some(pass.index)), ann);
+        dessiner_la_date(surface, theme, vue, boite(ann), (date, presence));
     }
+    crate::perf::compteur("dates_boites", cherchees);
     for img in visibles.images() {
         if let Some(date) = &img.temporal_anchor {
             let presence = store.presence(img.regard());

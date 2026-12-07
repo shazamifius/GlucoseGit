@@ -3264,3 +3264,71 @@ fn mode_3_une_minimisee_se_voit_pareil_sur_les_deux_voies() {
         "l'ecart depasse {ECART_COURANT} sur {larges} canaux sur {canaux}"
     );
 }
+
+/// **Les guides de l'aimant sont un nombre, pas une image** (🐞 50, fiche 280) : la carte les
+/// pose après la couche du dessus, le processeur remplit les mêmes au même rang, et la couche
+/// du dessus n'en porte rien — un guide vertical y touchait toutes les lignes, effacées,
+/// relevées et envoyées sur le bus à chaque image du glisser.
+#[test]
+fn guides_280_un_guide_ne_touche_pas_la_couche_du_dessus() {
+    let taille = synth::WITNESS_SIZE;
+    let store = synth::witness();
+    let vp = store.viewport();
+    // Un guide vertical et un horizontal, tombés à une fraction de pixel.
+    let (sx, sy) = (
+        f64::from(taille.0) / 2.0 + 0.3,
+        f64::from(taille.1) * 2.0 / 3.0 + 0.7,
+    );
+    let guides = glucose_core::smart_align::SnapGuides {
+        x: Some(vec![(sx - vp.x) / vp.scale]),
+        y: Some(vec![(sy - vp.y) / vp.scale]),
+    };
+    let rien = glucose_core::smart_align::SnapGuides::default();
+    let dessus_avec = |g| {
+        let mut dessous = Pixmap::new(taille.0, taille.1).expect("un pixmap");
+        let mut dessus = Pixmap::new(taille.0, taille.1).expect("un pixmap");
+        let confie = Renderer::new().rendre_les_couches(
+            &mut dessous.as_mut(),
+            &mut dessus.as_mut(),
+            &store,
+            (&mut UiState::new(), Pointer { x: 0.0, y: 0.0 }),
+            SceneOverlay::sans_rien(g),
+            Regard::immobile(),
+        );
+        (dessus, confie.guides.len())
+    };
+    let (avec, confies) = dessus_avec(&guides);
+    assert_eq!(confies, 2, "les deux guides sont confiés à la carte");
+    assert!(
+        avec.data() == dessus_avec(&rien).0.data(),
+        "un guide a écrit dans la couche du dessus"
+    );
+
+    let sans = par_le_processeur(taille, &store);
+    let Some((processeur, carte)) =
+        deux_voies_sous(taille, &store, SceneOverlay::sans_rien(&guides))
+    else {
+        eprintln!("aucune carte utilisable : epreuve sautee");
+        return;
+    };
+    // Le pixel de chaque trait, loin de leur croisement.
+    let (px, py) = ((sx - 0.5).round() as u32, (sy - 0.5).round() as u32);
+    for (x, y) in [(px, taille.1 / 3), (taille.0 / 4, py)] {
+        let lire = |p: &Pixmap| p.pixel(x, y).expect("dans l'image");
+        assert_ne!(
+            lire(&processeur),
+            lire(&sans),
+            "le processeur pose le guide en ({x}, {y})"
+        );
+        let (a, b) = (lire(&processeur), lire(&carte));
+        let ecart = [
+            a.red().abs_diff(b.red()),
+            a.green().abs_diff(b.green()),
+            a.blue().abs_diff(b.blue()),
+        ];
+        assert!(
+            ecart.iter().all(|e| *e <= ECART_COURANT),
+            "la carte pose le guide comme le processeur en ({x}, {y}) : {ecart:?}"
+        );
+    }
+}

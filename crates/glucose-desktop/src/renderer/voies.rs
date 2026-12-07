@@ -156,8 +156,14 @@ pub(super) fn dessiner_sur_les_photos(
     super::lecture::voiler(kit, pixmap, store, (ui, pass));
     crate::perf::stage("ornements");
     let taille = (pixmap.width(), pixmap.height());
-    dessiner_les_reperes_du_geste(kit.theme, pixmap, (ui, overlay), pass, taille);
+    dessiner_les_reperes_du_geste(kit.theme, pixmap, overlay, pass);
     dessiner_ce_qui_vient_d_ailleurs(kit, pixmap, overlay, (&pass.vp, ui.scale_factor));
+    // Les guides de l'aimant, en dernier : sur la voie graphique, la carte les pose juste après
+    // cette couche (`Confie::guides`) ; ici, le processeur remplit les mêmes au même rang.
+    if cadrage.couche.porte_les_photos() {
+        let guides = guides_a_poser(kit.theme, (ui, overlay), &pass.vp, taille, pass.header_h);
+        super::zone::remplir(pixmap, &guides);
+    }
     // **Une marque ici, et c'est la cinquieme du genre.** Sans elle, tout ce qui suit
     // `ornements` -- les guides, la boite de selection, les marqueurs de telechargement, puis
     // le debut de l'interface -- se facturait a `bande`, qui a monte a 14,95, 32,28 et
@@ -229,6 +235,21 @@ fn dessiner_le_monde_sur_les_photos(
     }
 }
 
+/// **Les guides de l'aimant à poser**, s'il est armé : des rectangles d'un pixel
+/// ([`scene::traits_des_guides`]), que le processeur remplit et que la carte pose.
+pub(super) fn guides_a_poser(
+    theme: &super::Theme,
+    (ui, overlay): (&UiState, SceneOverlay<'_>),
+    vp: &Viewport,
+    taille: (u32, u32),
+    header_h: f32,
+) -> Vec<super::zone::Rectangle> {
+    if !ui.smart_align {
+        return Vec::new();
+    }
+    scene::traits_des_guides(theme, overlay.guides, vp, taille, header_h)
+}
+
 /// **Ce qui vient d'ailleurs**, au-dessus de tout, à sa place dans le monde : les images qui
 /// arrivent d'un dépôt web (comme un toast, mais là où elles se poseront), puis les curseurs des
 /// autres participants d'un canevas partagé (fiche 117).
@@ -251,21 +272,11 @@ fn dessiner_ce_qui_vient_d_ailleurs(
 fn dessiner_les_reperes_du_geste(
     theme: &super::Theme,
     pixmap: &mut PixmapMut,
-    (ui, overlay): (&UiState, SceneOverlay<'_>),
+    overlay: SceneOverlay<'_>,
     pass: ViewPass<'_>,
-    taille: (u32, u32),
 ) {
-    // 7. Guides d'alignement intelligents (SNAP-1)
-    if ui.smart_align {
-        scene::draw_guides(
-            theme,
-            pixmap,
-            overlay.guides,
-            &pass.vp,
-            taille,
-            pass.header_h,
-        );
-    }
+    // 7. Les guides de l'aimant ne sont plus ici : ils passent au-dessus de toute la scène,
+    // sur les deux voies (`guides_a_poser`).
 
     // 7 bis. L'élément à naître sous un outil de création armé (PLACEMENT-1).
     if let Some(fantome) = overlay.fantome {
@@ -425,6 +436,8 @@ impl Renderer {
             ..plein
         };
         self.rendre_la_region(dessus, store, ui, overlay, header_h, sur);
+        let vue = store.viewport();
+        confie.guides = guides_a_poser(&self.theme, (ui, overlay), &vue, taille, header_h);
         self.garder_le_cadrage = false;
         self.cadrage_de_l_image = None;
         noter_le_cout_de_la_scene(debut);

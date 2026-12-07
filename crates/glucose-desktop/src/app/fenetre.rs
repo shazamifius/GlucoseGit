@@ -18,7 +18,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowAttributes;
 
 /// La taille d'une fenêtre qui naît, en unités logiques.
-const TAILLE_INITIALE: (f64, f64) = (1440.0, 900.0);
+pub(crate) const TAILLE_INITIALE: (f64, f64) = (1440.0, 900.0);
 
 /// **L'icône de Glucose** — celle de Glucose Tauri —, dans la barre de titre et la barre des
 /// tâches. Sans elle, ses utilisateurs basculés retrouveraient une fenêtre à l'icône vierge.

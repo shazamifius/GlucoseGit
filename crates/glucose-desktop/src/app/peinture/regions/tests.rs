@@ -5,7 +5,14 @@ use crate::app::GlucoseApp;
 use crate::salissure::Salissure;
 use glucose_core::types::{Annotation, Viewport};
 
-const TAILLE: (u32, u32) = (800, 600);
+/// La fenêtre que l'application croit avoir sans écran — celle où les guides se salissent.
+/// Une fenêtre de bureau : la marge des régions est la portée vraie des lueurs (fiche 280),
+/// plus de cent pixels à l'échelle 1 — sur 800 × 600, les zones d'un seul pas passaient la
+/// moitié de la fenêtre, et la règle d'aire choisissait, à raison, l'image complète.
+const TAILLE: (u32, u32) = (
+    crate::app::fenetre::TAILLE_INITIALE.0 as u32,
+    crate::app::fenetre::TAILLE_INITIALE.1 as u32,
+);
 
 /// Une membrane choisie en `(x, y)` ; la vue sans décalage ni zoom, l'aimant coupé, et pas de
 /// message d'accueil — il s'efface avec le temps, et deux images ne se ressembleraient plus.
@@ -94,8 +101,8 @@ fn glisser_et_comparer(
 fn test_bug_50_un_noeud_glisse_sous_la_minimap_ne_l_efface_pas() {
     // Sous la minimap, ancrée au coin bas-droit (`ui::minimap::emprise`) : la région de la
     // scène la recouvre, la chrome doit s'y reposer.
-    let app = application((420.0, 380.0));
-    let ecart = glisser_et_comparer(app, (450.0, 400.0), (640.0, 520.0));
+    let app = application((1060.0, 680.0));
+    let ecart = glisser_et_comparer(app, (1090.0, 700.0), (1280.0, 820.0));
     assert_eq!(
         ecart, None,
         "par régions ≠ complète (premier pixel, nombre)"
@@ -184,6 +191,28 @@ fn test_bug_50_un_morceau_de_chrome_qui_disparait_efface_sa_place() {
     // Plus rien de choisi : la barre d'action et la barre de couleur s'en vont. Leur place
     // d'avant doit se repeindre, sinon elles restent à l'écran.
     let ecart = changer_la_chrome_pendant_le_geste(|app| app.store.clear_selection());
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+/// **La lueur d'un texte glissé s'efface jusqu'au bout de son flou** (fiche 280) : la marge des
+/// régions valait deux dilatations, et la queue du flou passait au-delà — vu au pilote, un
+/// rectangle net dans le halo, là où la région d'un guide la recoupait. Les épreuves d'avant
+/// glissaient une membrane, qui n'a pas de lueur.
+#[test]
+fn test_bug_50_la_lueur_d_un_texte_glisse_s_efface_jusqu_au_bout() {
+    let mut app = application((100.0, 120.0));
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    app.store
+        .add_annotation(&board, Annotation::text("t", 200.0, 200.0, "une lueur"));
+    app.store.clear_selection();
+    app.store.select_annotation("t".into(), false);
+    let ecart = glisser_et_comparer(app, (210.0, 210.0), (330.0, 300.0));
     assert_eq!(
         ecart, None,
         "par régions ≠ complète (premier pixel, nombre)"

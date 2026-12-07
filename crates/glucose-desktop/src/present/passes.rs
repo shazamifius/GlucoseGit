@@ -26,6 +26,9 @@ pub struct Passes {
     /// Le rectangle de la vue sur la minimap, en filets (CHROME-1) : les mêmes rectangles unis
     /// que les zones, posés à un autre rang.
     cadre: zones_gpu::Zones,
+    /// Les guides de l'aimant (fiche 280) : les mêmes rectangles unis, juste après la couche
+    /// du dessus.
+    guides: zones_gpu::Zones,
     membranes: membranes_gpu::Membranes,
     fleches: fleches_gpu::FlechesGpu,
     lisere: lisere_gpu::LisereGpu,
@@ -40,6 +43,7 @@ impl Passes {
             lueurs: lueurs_gpu::Lueurs::nouvelles(peripherique, format),
             zones: zones_gpu::Zones::nouvelles(peripherique, format),
             cadre: zones_gpu::Zones::nouvelles(peripherique, format),
+            guides: zones_gpu::Zones::nouvelles(peripherique, format),
             membranes: membranes_gpu::Membranes::nouvelles(peripherique, format),
             fleches: fleches_gpu::FlechesGpu::nouvelles(peripherique, format),
             lisere: lisere_gpu::LisereGpu::nouveau(peripherique, format),
@@ -61,6 +65,8 @@ impl Passes {
             .preparer(peripherique, file, ecran, &confie.zones);
         self.cadre
             .preparer(peripherique, file, ecran, confie.chrome.cadre());
+        self.guides
+            .preparer(peripherique, file, ecran, &confie.guides);
         let regions = &confie.membranes;
         self.membranes.preparer(
             peripherique,
@@ -91,6 +97,7 @@ impl Passes {
             lueurs: &self.lueurs,
             zones: &self.zones,
             cadre: &self.cadre,
+            guides: &self.guides,
             membranes: &self.membranes,
             fleches: &self.fleches,
             lisere: &self.lisere,
