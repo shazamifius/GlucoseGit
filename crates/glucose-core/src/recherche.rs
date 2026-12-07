@@ -383,6 +383,21 @@ pub fn chercher(project: &Project, requete: &str) -> Vec<Trouve> {
     Index::du(project).chercher(requete)
 }
 
+/// **Ce qu'une membrane dit d'elle-même pour un rail** (fiche 270) : sa couleur propre et son titre
+/// (sa première phrase, en Markdown encore).
+pub fn la_membrane(project: &Project, tableau: &str, id: &str) -> (Option<String>, Option<String>) {
+    let Some(a) = (project.boards.iter().find(|b| b.id == tableau))
+        .and_then(|b| b.annotations.iter().find(|a| a.id() == id))
+    else {
+        return (None, None);
+    };
+    let titre = match a {
+        Annotation::Membrane { text: Some(t), .. } => premiere_phrase(t).map(str::to_string),
+        _ => None,
+    };
+    (a.couleur_propre().map(str::to_string), titre)
+}
+
 /// **La phrase qui montre ce résultat** : celle où paraît le premier mot cherché, sinon la première.
 pub fn passage_du(project: &Project, t: &Trouve, requete: &str) -> String {
     let Some(tableau) = project.boards.iter().find(|b| b.id == t.tableau) else {
