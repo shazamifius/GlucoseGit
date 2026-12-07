@@ -112,12 +112,17 @@ pub(crate) fn draw_grid(pixmap: &mut PixmapMut, vp: &Viewport, w: u32, h: u32, h
     let end_y = (max_wy / step).ceil() * step;
 
     let tampons = DotStamps::new(dot_radius, dot_alpha);
+    // Un point dont le centre sort du cadre y dépose encore son bord : écarté au centre, il
+    // manquait à moitié au bord d'une région repeinte, là où le rendu complet le dessinait
+    // (🐞 50). On l'écarte quand son masque entier est dehors. La bande, elle, le couvre.
+    let portee = tampons.side as f64;
+    let (w_f, h_f) = (w as f64, h as f64);
     let mut gx = start_x;
     while gx <= end_x {
         let mut gy = start_y;
         while gy <= end_y {
             let (sx, sy) = world_to_screen(gx, gy, vp);
-            if sy >= header_h as f64 && sx >= 0.0 && sx <= w as f64 && sy <= h as f64 {
+            if sy >= header_h as f64 && sx >= -portee && sx <= w_f + portee && sy <= h_f + portee {
                 tampons.stamp(pixmap, sx as f32, sy as f32);
             }
             gy += step;

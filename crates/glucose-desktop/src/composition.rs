@@ -41,8 +41,33 @@ use tiny_skia::{Pixmap, PixmapMut};
 pub fn poser(
     dest: &mut PixmapMut<'_>,
     tampon: &Pixmap,
+    origine: (f32, f32),
+    melange: Melange,
+) -> bool {
+    let (dw, dh) = (dest.width() as f32, dest.height() as f32);
+    poser_dans(
+        dest,
+        tampon,
+        origine,
+        melange,
+        Boite::nouvelle(0.0, 0.0, dw, dh),
+    )
+}
+
+/// **Recopie un rectangle** de `source` — une image de la taille de `dest` — à la même place
+/// dans `dest`, et rien autour : la repeinte par régions y rend ce qu'elle a refait (🐞 50).
+pub fn recopier(dest: &mut PixmapMut<'_>, source: &Pixmap, (x, y, l, h): (f32, f32, f32, f32)) {
+    let boite = Boite::nouvelle(x, y, l, h);
+    poser_dans(dest, source, (0.0, 0.0), Melange::Remplacer, boite);
+}
+
+/// [`poser`], sans rien écrire hors de `boite` (en pixels de `dest`).
+fn poser_dans(
+    dest: &mut PixmapMut<'_>,
+    tampon: &Pixmap,
     (x, y): (f32, f32),
     melange: Melange,
+    boite: Boite,
 ) -> bool {
     let (dw, dh) = (dest.width(), dest.height());
     let (sw, sh) = (tampon.width(), tampon.height());
@@ -63,14 +88,7 @@ pub fn poser(
         largeur: sw as f32,
         hauteur: sh as f32,
     };
-    reporter(
-        &mut vue,
-        &src,
-        pose,
-        Boite::nouvelle(0.0, 0.0, dw as f32, dh as f32),
-        melange,
-        Filtre::Lisse,
-    );
+    reporter(&mut vue, &src, pose, boite, melange, Filtre::Lisse);
     true
 }
 

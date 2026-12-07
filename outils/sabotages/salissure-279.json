@@ -1,0 +1,242 @@
+[
+ {
+  "nom": "🐞 50 : la bande et la minimap ne se reposent pas sur les régions",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "    crate::ui::render_ui(&mut vue, store, chrome.ui, typo, theme, chrome.pointer);",
+  "apres": "    let _ = (typo, theme);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : panneaux et décision ne se reposent pas sur les régions",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "    poser_la_chrome(&mut vue, renderer, store, chrome);",
+  "apres": "    let _ = chrome;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : un morceau de chrome qui change ne salit pas sa place",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "            crate::salissure::fondues(regions.into_iter().chain(changees.map(|(_, r)| *r)));",
+  "apres": "            crate::salissure::fondues(regions.into_iter().chain(changees.map(|(_, r)| *r).take(0)));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : un morceau de chrome qui disparaît ne salit pas sa place d'avant",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "        let parties = avant.iter().filter(|m| !neuve.contains(m));",
+  "apres": "        let parties = avant.iter().filter(|_| false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : ce qui attend une décision n'entre pas dans la sonde",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "            poses.extend(decision.map(|a| (a.cle, a.pose)));",
+  "apres": "            let _ = decision;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : le liseré du passé laisse passer les régions",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "        if self.dock_manager.temps.regarde.is_some() {",
+  "apres": "        if false && self.dock_manager.temps.regarde.is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : les guides de maintenant ne salissent rien",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "            self.salir_les_guides(&self.active_guides);",
+  "apres": "            let _ = &self.active_guides;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : les zones ne fondent jamais",
+  "fichier": "crates/glucose-desktop/src/salissure.rs",
+  "avant": "        .position(|&z| aire(englobant(z, zone)) <= aire(z) + aire(zone))",
+  "apres": "        .position(|&z| aire(englobant(z, zone)) < 0.0 * aire(z) + aire(zone) - aire(zone))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salissure"
+  ]
+ },
+ {
+  "nom": "🐞 50 : tout fond, même l'éloigné",
+  "fichier": "crates/glucose-desktop/src/salissure.rs",
+  "avant": "        .position(|&z| aire(englobant(z, zone)) <= aire(z) + aire(zone))",
+  "apres": "        .position(|&z| aire(englobant(z, zone)) >= 0.0 * aire(z))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salissure"
+  ]
+ },
+ {
+  "nom": "🐞 50 : des régions trop grandes ne retombent plus sur le rendu complet",
+  "fichier": "crates/glucose-desktop/src/salissure.rs",
+  "avant": "        (aire * 2 < fenetre).then_some(regions)",
+  "apres": "        (aire * 0 < fenetre).then_some(regions)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salissure"
+  ]
+ },
+ {
+  "nom": "🐞 50 : la grille écarte un point dès que son centre sort du cadre",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
+  "avant": "    let portee = tampons.side as f64;",
+  "apres": "    let portee = 0.0 * tampons.side as f64;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "🐞 50 : les régions d'écran ne fondent pas",
+  "fichier": "crates/glucose-desktop/src/salissure.rs",
+  "avant": "        fondre(&mut rects, rect);",
+  "apres": "        rects.push(rect);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "salissure"
+  ]
+ }
+]

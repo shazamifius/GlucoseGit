@@ -6,8 +6,8 @@
 //! trois chemins s'ouvrent :
 //!
 //! * **rien** -- l'image precedente est encore exacte, on se contente de la representer ;
-//! * **une region** -- seule une zone a change, et elle ne touche pas la chrome : on redessine
-//!   cette zone seule, dans une image a sa taille, puis on la reporte ;
+//! * **des regions** -- seules quelques zones ont change : on redessine la scene dans chacune,
+//!   on y repose la chrome, puis on les reporte (`regions`, 🐞 50) ;
 //! * **tout** -- le cas par defaut, celui d'hier, et celui de tout ce qu'on ne sait pas encore
 //!   localiser.
 //!
@@ -16,15 +16,12 @@
 //! d'image perime a l'ecran, et c'est le pire defaut possible -- il se voit, et on ne sait pas
 //! d'ou il vient.
 //!
-//! # Pourquoi la chrome force le rendu complet
+//! # La scene et la chrome ne se salissent pas dans le meme repere
 //!
-//! La scene suit la vue : la decaler de `-x0` deplace l'origine de l'ecran d'autant, et aucune
-//! passe n'a besoin de le savoir. La chrome, elle, se place sur la taille de la fenetre -- un
-//! bandeau en haut, une minimap en bas. Elle ne sait pas se rendre decalee, donc une zone sale
-//! qui la touche retombe sur le chemin complet.
-//!
-//! C'est aussi pourquoi les deux ont ete separees : elles ne se salissent pas dans le meme
-//! repere -- la scene en coordonnees monde, la chrome en coordonnees ecran.
+//! La scene suit la vue : la salissure la decrit en coordonnees monde. La chrome se place sur
+//! la taille de la fenetre -- un bandeau en haut, une minimap en bas : elle se sonde morceau
+//! par morceau, en coordonnees ecran, et se repose entiere sur chaque region
+//! (`regions`).
 
 use super::GlucoseApp;
 use crate::dock::{render_docks, DockCache, DockManager, DockPass};
@@ -33,7 +30,7 @@ use crate::renderer::Renderer;
 use crate::ui::UiState;
 use glucose_core::smart_align::SnapGuides;
 use glucose_core::store::Store;
-use tiny_skia::Pixmap;
+use tiny_skia::{Pixmap, PixmapMut};
 
 impl GlucoseApp {
     /// **La carte pose-t-elle les photos ?** -- la question dont dependent trois decisions de
@@ -59,16 +56,16 @@ impl GlucoseApp {
         }
     }
 
-    /// La region d'ecran a repeindre, ou `None` quand il faut tout refaire.
+    /// Les regions d'ecran a repeindre, ou `None` quand il faut tout refaire.
     ///
-    /// Quatre raisons de tout refaire, et chacune est une impossibilite, pas une prudence :
+    /// Trois raisons de tout refaire, et chacune est une impossibilite, pas une prudence :
     ///
     /// * la salissure ne sait pas se localiser -- le cas par defaut ;
-    /// * la zone touche la **chrome**, qui se place sur la taille de la fenetre et ne sait
-    ///   donc pas se rendre decalee ;
     /// * la scene se rend **plus petite** : une region se declare en coordonnees d'ecran
     ///   plein, et ces coordonnees ne designent plus rien dans le tampon reduit ;
-    /// * **la carte pose les photos** -- et c'est la raison la moins evidente des quatre.
+    /// * **la carte pose les photos** -- et c'est la raison la moins evidente des trois.
+    ///
+    /// La chrome n'en est plus une (🐞 50) : chaque region la repose, comme le rendu complet.
     ///
     /// # Le defaut que la derniere garde repare, et pourquoi il ne s'etait jamais vu
     ///
@@ -83,15 +80,13 @@ impl GlucoseApp {
     /// le jour ou l'etape 1 du plan 18 aboutirait -- c'est-a-dire le jour ou l'on croirait
     /// avoir gagne. C'est exactement la forme que prend « deplacer une fonctionnalite emporte
     /// ce qui l'entoure ».
-    fn region_a_repeindre(
+    fn regions_a_repeindre(
         &self,
         sale: crate::salissure::Salissure,
         vp: glucose_core::types::Viewport,
         fenetre: (u32, u32),
-        header_h: f32,
-    ) -> Option<crate::salissure::Region> {
-        sale.region(&vp, fenetre, debord_des_passes(vp.scale))
-            .filter(|r| !r.touche_le_haut(header_h))
+    ) -> Option<Vec<crate::salissure::Region>> {
+        sale.regions(&vp, fenetre, debord_des_passes(vp.scale))
             .filter(|_| !self.resolution.reduite())
             .filter(|_| !self.la_carte_pose_les_photos())
     }
@@ -191,7 +186,10 @@ impl GlucoseApp {
         };
         let regard = self.regard();
         let mut reduit = self.tampons.reduit.take();
-        let (header_h, vp) = (self.ui.header_height(), self.store.viewport());
+        let vp = self.store.viewport();
+        let regions = self
+            .regions_a_repeindre(sale, vp, fenetre)
+            .and_then(|r| self.avec_la_chrome_changee(r, fenetre));
         let dessus = self.ce_qui_se_pose_dessus();
         let overlay = SceneOverlay {
             // Le rectangle que la main trace sous la grille armée se dessine comme lui (TRACE-1).
@@ -204,51 +202,49 @@ impl GlucoseApp {
         // Lu AVANT d'emprunter l'interface : un emprunt disjoint ne se prouve qu'a travers
         // des champs, jamais a travers une methode.
         let par_la_carte = self.la_carte_pose_les_photos();
-        match self.region_a_repeindre(sale, vp, fenetre, header_h) {
-            Some(r) => repeindre_la_region(
+        if regions.is_none() {
+            crate::perf::compteur("img_region", f64::from(fenetre.0) * f64::from(fenetre.1));
+            self.ui.retenir_la_main_des_liens(&overlay);
+        }
+        let echelle = self.ui.scale_factor;
+        let scene = self.resolution.scene_reduite(reduit.as_mut());
+        let chrome = Chrome {
+            ui: &mut self.ui,
+            dock_manager: &self.dock_manager,
+            dock_cache: &self.dock_cache,
+            pointer,
+            echelle,
+        };
+        match regions {
+            Some(regions) => regions::repeindre(
+                (&mut pixmap, &mut self.tampons.brouillon),
+                &regions,
+                (&mut self.renderer, &self.store),
+                chrome,
+                (overlay, regard),
+            ),
+            // **La voie graphique, quand la presentation sait poser les photos.**
+            //
+            // On ne reduit alors PAS : la carte filtre en bilineaire sans rien payer,
+            // donc abimer l'image n'achete plus rien. C'est tout le but de l'etape 1.
+            None if par_la_carte => {
+                self.confie = peindre_par_la_carte(
+                    (&mut pixmap, &mut self.tampons),
+                    &mut self.renderer,
+                    (&self.store, &self.confie),
+                    chrome,
+                    (overlay, regard),
+                );
+            }
+            None => peindre_tout(
                 &mut pixmap,
-                r,
+                scene,
                 &mut self.renderer,
-                (&self.store, &self.ui),
+                &self.store,
+                chrome,
                 overlay,
                 regard,
             ),
-            None => {
-                crate::perf::compteur("img_region", f64::from(fenetre.0) * f64::from(fenetre.1));
-                self.ui.retenir_la_main_des_liens(&overlay);
-                let echelle = self.ui.scale_factor;
-                let scene = self.resolution.scene_reduite(reduit.as_mut());
-                let chrome = Chrome {
-                    ui: &mut self.ui,
-                    dock_manager: &self.dock_manager,
-                    dock_cache: &self.dock_cache,
-                    pointer,
-                    echelle,
-                };
-                // **La voie graphique, quand la presentation sait poser les photos.**
-                //
-                // On ne reduit alors PAS : la carte filtre en bilineaire sans rien payer,
-                // donc abimer l'image n'achete plus rien. C'est tout le but de l'etape 1.
-                if par_la_carte {
-                    self.confie = peindre_par_la_carte(
-                        (&mut pixmap, &mut self.tampons),
-                        &mut self.renderer,
-                        (&self.store, &self.confie),
-                        chrome,
-                        (overlay, regard),
-                    );
-                } else {
-                    peindre_tout(
-                        &mut pixmap,
-                        scene,
-                        &mut self.renderer,
-                        &self.store,
-                        chrome,
-                        overlay,
-                        regard,
-                    );
-                }
-            }
         }
         if !par_la_carte {
             self.dessous_entierement_sali(pixmap.height());
@@ -319,53 +315,6 @@ struct Chrome<'a> {
 /// le halo lui-même. Le double couvre le flou de part et d'autre de la bordure.
 fn debord_des_passes(echelle: f64) -> f32 {
     (crate::renderer::halo::HALO_SPREAD as f64 * echelle * 2.0) as f32
-}
-
-/// Redessine **une région** de la scène, et la reporte dans le tampon (A.1).
-///
-/// La scène se rend dans une image à la taille de la région, la vue décalée d'autant, puis
-/// le résultat se recopie en place. `bench_zone` mesure que ces pixels sont identiques au
-/// bit près à ceux d'un rendu complet.
-///
-/// La chrome n'y figure pas, et c'est l'appelant qui s'en assure : elle se place en
-/// coordonnées écran et ne sait pas se rendre décalée. Une région qui la toucherait
-/// retombe sur le rendu complet.
-fn repeindre_la_region(
-    pixmap: &mut Pixmap,
-    region: crate::salissure::Region,
-    renderer: &mut Renderer,
-    (store, ui): (&Store, &UiState),
-    overlay: SceneOverlay<'_>,
-    regard: crate::renderer::Regard,
-) {
-    // La region se mesure ici, vide ou non : c'est elle qui dit a la chronique combien
-    // l'image a evite de repeindre.
-    crate::perf::compteur("img_region", region.aire() as f64);
-    if region.est_vide() {
-        return;
-    }
-    let Some(mut morceau) = Pixmap::new(region.largeur, region.hauteur) else {
-        return;
-    };
-    let origine = (region.x as f32, region.y as f32);
-    let cadrage = crate::renderer::Cadrage::region(origine).sous_le_regard(regard);
-    renderer.rendre_la_region(
-        &mut morceau.as_mut(),
-        store,
-        ui,
-        overlay,
-        ui.header_height() - origine.1,
-        cadrage,
-    );
-    // `Remplacer` et non `Composer` : on ÉCRASE les pixels périmés. Composer redoublerait
-    // tout ce qui n'est pas opaque, et l'erreur serait invisible sur un fond sombre.
-    crate::composition::poser(
-        &mut pixmap.as_mut(),
-        &morceau,
-        (region.x as f32, region.y as f32),
-        glucose_core::report::Melange::Remplacer,
-    );
-    crate::perf::stage("region");
 }
 
 /// **Peint les deux couches du processeur**, celles qui entourent les photos, et dit ce que
@@ -543,8 +492,26 @@ fn peindre_tout(
     overlay: SceneOverlay<'_>,
     regard: crate::renderer::Regard,
 ) {
-    let (width, height) = (pixmap.width(), pixmap.height());
     let mut vue = pixmap.as_mut();
+    let (ui, pointer) = (&mut *chrome.ui, chrome.pointer);
+    match scene {
+        Some(reduite) => renderer.rendre_reduit(&mut vue, reduite, store, ui, overlay, pointer),
+        None => renderer.render(&mut vue, store, ui, overlay, pointer, regard),
+    }
+
+    poser_la_chrome(&mut vue, renderer, store, chrome);
+}
+
+/// **Ce qui se pose par-dessus la scène et sa bande**, en coordonnées d'écran : les panneaux,
+/// ce qui attend une décision, le liseré du passé. Le rendu complet et la repeinte par régions
+/// l'appellent tous deux : une chose posée ici ne peut manquer à aucun des deux (🐞 50 — la
+/// repeinte par régions effaçait la minimap sous un nœud glissé).
+fn poser_la_chrome(
+    vue: &mut PixmapMut,
+    renderer: &mut Renderer,
+    store: &Store,
+    chrome: Chrome<'_>,
+) {
     let Chrome {
         ui,
         dock_manager,
@@ -552,30 +519,24 @@ fn peindre_tout(
         pointer,
         echelle,
     } = chrome;
-
-    match scene {
-        Some(reduite) => renderer.rendre_reduit(&mut vue, reduite, store, ui, overlay, pointer),
-        None => renderer.render(&mut vue, store, ui, overlay, pointer, regard),
-    }
-
     let ecran = ScreenFrame {
-        width: width as f32,
-        height: height as f32,
+        width: vue.width() as f32,
+        height: vue.height() as f32,
         header_h: ui.header_height(),
         scale: echelle,
     };
     // Le mode référence et la lecture n'ont pas de panneaux (fiche 51 § 5, fiche 67).
     if !ui.sans_interface() {
         let pass = passe_des_panneaux(renderer, ecran, pointer, dock_cache);
-        render_docks(&mut vue, dock_manager, store, &pass);
+        render_docks(vue, dock_manager, store, &pass);
     }
     crate::perf::stage("docks");
     // Ce qui attend une décision passe par-dessus les panneaux (DECISION-1).
-    renderer.poser_ce_qui_attend_une_decision(&mut vue, store, ui, pointer);
+    renderer.poser_ce_qui_attend_une_decision(vue, store, ui, pointer);
     // Le liseré du passé : sur cette voie, c'est le processeur qui le peint.
     if dock_manager.temps.regarde.is_some() {
         let pass = passe_des_panneaux(renderer, ecran, pointer, dock_cache);
-        crate::dock::lisere_du_passe(&mut vue, &pass, crate::theme::clamp_ui_scale(echelle));
+        crate::dock::lisere_du_passe(vue, &pass, crate::theme::clamp_ui_scale(echelle));
     }
     crate::perf::stage("docks");
 }
@@ -597,6 +558,7 @@ fn passe_des_panneaux<'a>(
     }
 }
 
+mod regions;
 #[cfg(test)]
 mod tests;
 

@@ -150,13 +150,10 @@ fn points(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         return rien;
     }
     let centre = round((p - r.vue.yz) / pas) * pas + r.vue.yz;
-    // Le socle ne pose un point que si son CENTRE tombe dans le cadre, bandeau exclu : un
-    // point dont le centre est au-dessus du bandeau ne deborde pas dessous.
-    let dedans = centre.y >= r.point.w
-        && centre.x >= 0.0
-        && centre.x <= r.ecran.x
-        && centre.y <= r.ecran.y;
-    if (!dedans) {
+    // Un point dont le centre est au-dessus du bandeau ne deborde pas dessous. Un point dont
+    // le centre sort de l'ecran y pose encore son bord, comme sur le processeur (bug 50 : ecarte
+    // au centre, il manquait a moitie au bord d'une region repeinte).
+    if (centre.y < r.point.w) {
         return rien;
     }
     // La couverture analytique du processeur : la distance signee au bord du disque.

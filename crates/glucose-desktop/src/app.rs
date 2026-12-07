@@ -301,8 +301,9 @@ pub struct GlucoseApp {
     ///
     /// Dans une `Cell` pour que [`GlucoseApp::mark_dirty`] reste en `&self` : soixante-deux
     /// appelants la prennent ainsi, et leur imposer `&mut` pour noter une salissure aurait
-    /// remonté l'emprunt à travers tout l'arbre des gestes. `Salissure` est `Copy`, donc la
-    /// cellule ne coûte rien.
+    /// remonté l'emprunt à travers tout l'arbre des gestes. La salissure tient une liste de
+    /// zones (🐞 50) : on la sort de la cellule pour l'allonger (`replace`), jamais par `take`,
+    /// qui y laisserait `Tout`, son défaut.
     ///
     /// Elle naît à « tout », et non à « rien » : la première image doit se dessiner entièrement.
     salissure: std::cell::Cell<crate::salissure::Salissure>,
@@ -339,6 +340,14 @@ pub struct Tampons {
     /// Ce qui attend une décision, quand un panneau est ouvert : la carte le pose après lui
     /// (DECISION-1).
     pub decision: decision::Decision,
+    /// L'image où la repeinte par régions refait la scène et pose la chrome par-dessus, avant
+    /// d'en recopier les seules régions (🐞 50, `peinture::regions`).
+    pub brouillon: Option<Pixmap>,
+    /// Chaque morceau de chrome à la dernière sonde : sa clé, neuve quand il change, et sa
+    /// place (`peinture::regions`).
+    pub chrome_posee: Vec<(crate::present::scene_gpu::Cle, crate::salissure::Region)>,
+    /// Ce qui attend une décision, peint à part pour la sonde : sa clé suit ses pixels.
+    pub decision_sondee: decision::Decision,
 }
 
 impl Tampons {
@@ -539,7 +548,8 @@ impl GlucoseApp {
     /// déclarations indifférent, et donc ce mécanisme sûr à adopter progressivement.
     pub fn salir(&self, zone: glucose_core::geometry::Rect) {
         self.noter_l_echeance(std::time::Instant::now());
-        self.salissure.set(self.salissure.get().avec(zone));
+        let sale = self.salissure.replace(crate::salissure::Salissure::Rien);
+        self.salissure.set(sale.avec(zone));
         if let Some(window) = &self.window {
             window.request_redraw();
         }

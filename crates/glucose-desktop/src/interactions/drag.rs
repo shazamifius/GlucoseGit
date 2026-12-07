@@ -149,6 +149,7 @@ impl GlucoseApp {
         let (raw_dx, raw_dy) = axe.map_or((raw_dx, raw_dy), |a| a.garder((raw_dx, raw_dy)));
         let mut target_dx = raw_dx;
         let mut target_dy = raw_dy;
+        let anciens_guides = std::mem::take(&mut self.active_guides);
 
         // L'aimant regarde les voisines du monde : rien à aligner dans une minimisée.
         if self.ui.smart_align && self.glisser.reduction.is_none() {
@@ -168,8 +169,6 @@ impl GlucoseApp {
                 target_dy += snap.dy;
                 self.active_guides = snap.guides;
             }
-        } else {
-            self.active_guides = SnapGuides::default();
         }
 
         // L'aimant ne ramène pas sur l'axe qu'on a quitté.
@@ -185,6 +184,10 @@ impl GlucoseApp {
         self.store
             .glisser_la_selection(&active_bid, (target_dx, target_dy));
         self.salir_le_deplacement((target_dx, target_dy), (step_dx, step_dy));
+        if anciens_guides != self.active_guides {
+            self.salir_les_guides(&anciens_guides);
+            self.salir_les_guides(&self.active_guides);
+        }
         let depot = self.dossier_sous(screen_x, screen_y);
         if depot != self.glisser.depot {
             self.glisser.depot = depot;
@@ -236,15 +239,17 @@ impl GlucoseApp {
     /// repeindre l'ecran entier a chaque mouvement de la main et repeindre la carte qu'on
     /// tient.
     ///
-    /// # Les deux cas ou l'on ne sait pas, et ou l'on redessine tout
+    /// # Les cas ou l'on ne sait pas, et ou l'on redessine tout
     ///
-    /// * **des guides d'alignement sont actifs** : ce sont des traits qui traversent l'ecran
-    ///   de part en part, et ils apparaissent et disparaissent d'un pas a l'autre. Leur zone
-    ///   est l'ecran ;
     /// * **la base du geste est inconnue** : sans elle, on ne sait pas d'ou la selection
     ///   vient. Le doute vaut `Tout`, c'est la regle de surete ;
     /// * **la selection est dans une minimisee** : elle se dessine a son echelle, ailleurs que
     ///   sa boite vraie (fiche 278).
+    ///
+    /// Les guides de l'aimant salissaient tout, eux aussi, parce qu'un trait qui traverse
+    /// l'ecran, reuni au noeud glisse, donnait un englobant de tout l'ecran — 39 ms par image
+    /// sur 3 000 textes (🐞 50). Ils salissent maintenant leur trait seul
+    /// ([`GlucoseApp::salir_les_guides`]), une zone a part.
     fn salir_le_deplacement(&self, cumul: (f64, f64), pas: (f64, f64)) {
         // L'encre, et non la boîte : le grand titre d'une membrane bouge avec elle (TITRE-1).
         // Dans une minimisée, ce qui bouge se dessine ailleurs que sa boîte vraie, et son titre
@@ -254,10 +259,6 @@ impl GlucoseApp {
             self.mark_dirty();
             return;
         };
-        if self.active_guides.x.is_some() || self.active_guides.y.is_some() {
-            self.mark_dirty();
-            return;
-        }
         let rect = |dx: f64, dy: f64| Rect {
             left: base.left + dx,
             top: base.top + dy,
@@ -267,6 +268,33 @@ impl GlucoseApp {
         // La ou la selection etait avant ce pas, et la ou elle est maintenant.
         self.salir(rect(cumul.0 - pas.0, cumul.1 - pas.1));
         self.salir(rect(cumul.0, cumul.1));
+    }
+
+    /// **Le trait de chaque guide**, d'un bord de la fenêtre à l'autre, sur deux pixels
+    /// d'écran : le trait d'un pixel, posé à une fraction de pixel, en touche deux
+    /// (`renderer::scene::draw_guides`).
+    fn salir_les_guides(&self, guides: &SnapGuides) {
+        let vp = self.store.viewport();
+        let (l, h) = self.taille_de_la_fenetre();
+        let (l, h) = (f64::from(l) / vp.scale, f64::from(h) / vp.scale);
+        let (gauche, haut) = (-vp.x / vp.scale, -vp.y / vp.scale);
+        let trait_ = 2.0 / vp.scale;
+        for &x in guides.x.iter().flatten() {
+            self.salir(Rect {
+                left: x - trait_ / 2.0,
+                top: haut,
+                width: trait_,
+                height: h,
+            });
+        }
+        for &y in guides.y.iter().flatten() {
+            self.salir(Rect {
+                left: gauche,
+                top: y - trait_ / 2.0,
+                width: l,
+                height: trait_,
+            });
+        }
     }
 
     /// **Le glisser s'abandonne** : les nœuds reviennent à leur place, et l'annulation n'en

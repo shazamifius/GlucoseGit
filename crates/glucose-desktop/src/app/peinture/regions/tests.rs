@@ -1,0 +1,191 @@
+//! **La repeinte par régions donne l'image du rendu complet** (🐞 50) — chrome comprise : un
+//! nœud glissé sous la minimap ne l'efface plus.
+
+use crate::app::GlucoseApp;
+use crate::salissure::Salissure;
+use glucose_core::types::{Annotation, Viewport};
+
+const TAILLE: (u32, u32) = (800, 600);
+
+/// Une membrane choisie en `(x, y)` ; la vue sans décalage ni zoom, l'aimant coupé, et pas de
+/// message d'accueil — il s'efface avec le temps, et deux images ne se ressembleraient plus.
+fn application((x, y): (f64, f64)) -> GlucoseApp {
+    let mut app = GlucoseApp::new();
+    app.ui.smart_align = false;
+    app.ui.current_toast = None;
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+        b.viewport = Viewport {
+            x: 0.0,
+            y: 0.0,
+            scale: 1.0,
+        };
+    }
+    app.store
+        .add_annotation(&board, Annotation::membrane("m", x, y, 120.0, 70.0));
+    app.store.clear_selection();
+    app.store.select_annotation("m".into(), false);
+    app
+}
+
+/// Le premier pixel où deux images diffèrent, et combien diffèrent.
+fn ecart(a: &[u8], b: &[u8]) -> Option<((u32, u32), usize)> {
+    let differents: Vec<usize> = (0..a.len() / 4)
+        .filter(|i| a[i * 4..i * 4 + 4] != b[i * 4..i * 4 + 4])
+        .collect();
+    let premier = *differents.first()?;
+    let (x, y) = (premier as u32 % TAILLE.0, premier as u32 / TAILLE.0);
+    Some(((x, y), differents.len()))
+}
+
+/// Un pas du glisser vers `a` (en pixels, la vue est l'identité), peint par régions : les
+/// pixels de l'image.
+fn un_pas(app: &mut GlucoseApp, a: (f64, f64)) -> Vec<u8> {
+    app.handle_item_drag_move(a.0, a.1);
+    // Ce que la peinture décidera, sonde de la chrome comprise — sans rien en retenir.
+    let sale = app.salissure.replace(Salissure::Rien);
+    let garde = app.tampons.chrome_posee.clone();
+    let regions = app
+        .regions_a_repeindre(sale.clone(), app.store.viewport(), TAILLE)
+        .and_then(|r| app.avec_la_chrome_changee(r, TAILLE));
+    assert!(
+        regions.is_some(),
+        "le pas doit se repeindre par régions : {sale:?}"
+    );
+    app.tampons.chrome_posee = garde;
+    app.salissure.set(sale);
+    app.peindre_ce_qui_a_change(TAILLE, false);
+    app.pixmap.as_ref().expect("une image").data().to_vec()
+}
+
+/// Le même état, peint en entier : l'écart avec l'image peinte par régions.
+fn comparer(app: &mut GlucoseApp, par_regions: &[u8]) -> Option<((u32, u32), usize)> {
+    app.mark_dirty();
+    app.peindre_ce_qui_a_change(TAILLE, false);
+    let complete = app.pixmap.as_ref().expect("une image");
+    if let Ok(d) = std::env::var("REGIONS_PNG") {
+        let _ = complete.save_png(format!("{d}/complete.png"));
+        let taille = tiny_skia::IntSize::from_wh(TAILLE.0, TAILLE.1).expect("une taille");
+        let p = tiny_skia::Pixmap::from_vec(par_regions.to_vec(), taille).expect("une image");
+        let _ = p.save_png(format!("{d}/regions.png"));
+    }
+    ecart(par_regions, complete.data())
+}
+
+/// Glisse la membrane de `de` à `a` en un pas, peint par régions, puis compare.
+fn glisser_et_comparer(
+    mut app: GlucoseApp,
+    de: (f64, f64),
+    a: (f64, f64),
+) -> Option<((u32, u32), usize)> {
+    app.une_image_sans_fenetre(TAILLE);
+    app.init_item_drag(de.0, de.1);
+    // Un premier pas : la sonde de la chrome n'a encore rien retenu, toute la chrome y est
+    // neuve, et ce pas-là se repeint en entier.
+    app.handle_item_drag_move(de.0 + 1.0, de.1 + 1.0);
+    app.une_image_sans_fenetre(TAILLE);
+    let _ = app.avec_la_chrome_changee(Vec::new(), TAILLE);
+    let par_regions = un_pas(&mut app, a);
+    comparer(&mut app, &par_regions)
+}
+
+#[test]
+fn test_bug_50_un_noeud_glisse_sous_la_minimap_ne_l_efface_pas() {
+    // Sous la minimap, ancrée au coin bas-droit (`ui::minimap::emprise`) : la région de la
+    // scène la recouvre, la chrome doit s'y reposer.
+    let app = application((420.0, 380.0));
+    let ecart = glisser_et_comparer(app, (450.0, 400.0), (640.0, 520.0));
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+/// Une première image, un premier pas (la sonde retient la chrome), puis `changer` — que rien
+/// ne salit —, et un second pas loin de la minimap : l'écart avec le rendu complet.
+fn changer_la_chrome_pendant_le_geste(
+    changer: impl FnOnce(&mut GlucoseApp),
+) -> Option<((u32, u32), usize)> {
+    let mut app = application((100.0, 120.0));
+    app.une_image_sans_fenetre(TAILLE);
+    app.init_item_drag(130.0, 140.0);
+    let _ = app.avec_la_chrome_changee(Vec::new(), TAILLE);
+    let _ = un_pas(&mut app, (140.0, 145.0));
+    changer(&mut app);
+    let par_regions = un_pas(&mut app, (150.0, 150.0));
+    comparer(&mut app, &par_regions)
+}
+
+#[test]
+fn test_bug_50_un_morceau_de_chrome_qui_change_se_repeint_entier() {
+    // La minimap montre le document : un nœud posé loin de la vue la change, loin de la région
+    // du glisser. La sonde de la chrome doit voir sa clé neuve.
+    let ecart = changer_la_chrome_pendant_le_geste(|app| {
+        let board = app.store.project.active_board_id.clone();
+        let loin = Annotation::membrane("loin", 3000.0, 2000.0, 400.0, 300.0);
+        app.store.add_annotation(&board, loin);
+        app.store.clear_selection();
+        app.store.select_annotation("m".into(), false);
+    });
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+#[test]
+fn test_bug_50_un_morceau_de_chrome_qui_bouge_efface_sa_place_d_avant() {
+    // La minimap s'accroche au coin que le système laisse : la marge de droite la déplace,
+    // sans la redessiner. Sa place d'avant doit se repeindre, sinon elle y reste en double.
+    let ecart = changer_la_chrome_pendant_le_geste(|app| app.ui.marges.droite = 60.0);
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+#[test]
+fn test_bug_50_le_trait_d_un_guide_se_repeint_d_un_bord_a_l_autre() {
+    // Une voisine à x = 400 : glissée de 297 px, la membrane s'y aimante, et le guide traverse
+    // l'écran de la bande au bas — loin de la région du nœud. Le trait seul est sale.
+    let mut app = application((100.0, 120.0));
+    app.ui.smart_align = true;
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::membrane("n", 400.0, 300.0, 120.0, 70.0));
+    app.store.clear_selection();
+    app.store.select_annotation("m".into(), false);
+    let ecart = glisser_et_comparer(app, (130.0, 140.0), (427.0, 150.0));
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+#[test]
+fn test_bug_50_le_lisere_du_passe_refuse_les_regions() {
+    // La sonde ne voit pas le liseré : tant qu'il se montre, tout se repeint.
+    let mut app = application((100.0, 120.0));
+    app.dock_manager.temps.regarde = Some(0);
+    let region = crate::salissure::Region {
+        x: 10,
+        y: 10,
+        largeur: 10,
+        hauteur: 10,
+    };
+    assert_eq!(app.avec_la_chrome_changee(vec![region], TAILLE), None);
+    app.dock_manager.temps.regarde = None;
+    assert!(app.avec_la_chrome_changee(vec![region], TAILLE).is_some());
+}
+
+#[test]
+fn test_bug_50_un_morceau_de_chrome_qui_disparait_efface_sa_place() {
+    // Plus rien de choisi : la barre d'action et la barre de couleur s'en vont. Leur place
+    // d'avant doit se repeindre, sinon elles restent à l'écran.
+    let ecart = changer_la_chrome_pendant_le_geste(|app| app.store.clear_selection());
+    assert_eq!(
+        ecart, None,
+        "par régions ≠ complète (premier pixel, nombre)"
+    );
+}

@@ -332,7 +332,7 @@
  {
   "nom": "La main montrée n'est jamais retenue",
   "fichier": "crates/glucose-desktop/src/app/peinture.rs",
-  "avant": "                self.ui.retenir_la_main_des_liens(&overlay);\n",
+  "avant": "            self.ui.retenir_la_main_des_liens(&overlay);\n",
   "apres": "",
   "cmd": [
    "cargo",

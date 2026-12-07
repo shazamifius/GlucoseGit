@@ -1,0 +1,188 @@
+//! **Repeindre des régions, chrome comprise** (A.1 ; 🐞 50, fiche 279).
+//!
+//! La scène suit la vue : la rendre décalée de `-x0` dans une image à la taille d'une région
+//! donne, au bit près, les pixels d'un rendu complet (`bench_zone`). La chrome, elle, se place
+//! sur la taille de la fenêtre — la bande, la minimap, le rail, les panneaux — et ne sait pas se
+//! rendre décalée.
+//!
+//! Longtemps, une région qui touchait la bande retombait sur le rendu complet, et une région
+//! qui passait sous la minimap ou un panneau **l'effaçait** : la scène neuve s'y posait sans
+//! rien par-dessus (vu au pilote, voie processeur : un nœud glissé sous la minimap y laisse une
+//! traînée noire jusqu'au lâcher).
+//!
+//! Désormais chaque région se peint dans un **brouillon** à la taille de la fenêtre : la scène
+//! dans les régions, puis la chrome entière par-dessus — les mêmes fonctions que le rendu
+//! complet —, puis les seules régions se recopient dans l'image. Hors des régions, le brouillon
+//! porte n'importe quoi, et rien ne s'en recopie. La chrome ne coûte que ses tampons, posés
+//! (0,2 ms pour la bande, 1 ms pour les panneaux en médiane) : elle ne fait pas perdre ce
+//! qu'une région épargne.
+//!
+//! # La chrome qui change
+//!
+//! La chrome dépend aussi du document : la minimap montre les nœuds, un panneau leurs
+//! propriétés. Un nœud glissé change la minimap **hors** des régions de la scène. Avant de
+//! peindre, on sonde donc la chrome comme la voie graphique la confie à la carte
+//! (`ChromeConfiee`, `confier_les_docks`) : chaque morceau tenu à jour, sa clé — neuve quand il
+//! se refait — et sa place. La place d'un morceau dont la clé a changé depuis la sonde d'avant,
+//! ou qui a disparu, devient une région de plus. Rien ne se compose pendant la sonde.
+//!
+//! Ce qui attend une décision n'a pas de cache : la sonde le peint à part (`Decision`, dont la
+//! clé suit les pixels). Le liseré du passé, lui, refuse les régions tant qu'il se montre.
+
+use super::{passe_des_panneaux, poser_la_chrome, Chrome};
+use crate::app::GlucoseApp;
+use crate::params::{SceneOverlay, ScreenFrame};
+use crate::present::scene_gpu::Cle;
+use crate::present::scene_gpu::Pose;
+use crate::renderer::{Cadrage, Regard, Renderer};
+use crate::salissure::Region;
+use crate::ui::chrome::ChromeConfiee;
+use crate::ui::UiState;
+use glucose_core::report::Melange;
+use glucose_core::store::Store;
+use tiny_skia::Pixmap;
+
+impl GlucoseApp {
+    /// **Les régions, plus la place de chaque morceau de chrome qui a changé** depuis la sonde
+    /// d'avant — ou `None`, s'il faut tout repeindre : quand le tout dépasse la moitié de la
+    /// fenêtre, comme pour la scène (`Salissure::regions`).
+    pub(super) fn avec_la_chrome_changee(
+        &mut self,
+        regions: Vec<Region>,
+        fenetre: (u32, u32),
+    ) -> Option<Vec<Region>> {
+        let sonde = self.sonder_la_chrome(fenetre)?;
+        let avant = std::mem::replace(&mut self.tampons.chrome_posee, sonde);
+        let neuve = &self.tampons.chrome_posee;
+        let parties = avant.iter().filter(|m| !neuve.contains(m));
+        let changees = neuve.iter().filter(|m| !avant.contains(m)).chain(parties);
+        let toutes =
+            crate::salissure::fondues(regions.into_iter().chain(changees.map(|(_, r)| *r)));
+        let aire: u64 = toutes.iter().map(|r| r.aire()).sum();
+        (aire * 2 < u64::from(fenetre.0) * u64::from(fenetre.1)).then_some(toutes)
+    }
+
+    /// Chaque morceau de la chrome, tenu à jour, avec sa clé et sa place à l'écran.
+    fn sonder_la_chrome(&mut self, (l, h): (u32, u32)) -> Option<Vec<(Cle, Region)>> {
+        let pointer = self.pointeur();
+        let kit = (&self.renderer.typo_ecran, &self.renderer.theme);
+        let ecran = ((l as f32, h as f32), pointer);
+        let confiee = ChromeConfiee::de(&self.store, &mut self.ui, kit, ecran);
+        let morceaux = confiee.sous_le_cadre().iter().chain(confiee.sur_le_cadre());
+        let mut poses: Vec<(Cle, Pose)> = morceaux.map(|a| (a.cle.clone(), a.pose)).collect();
+        // Le mode référence et la lecture n'ont pas de panneaux (fiche 51 § 5, fiche 67).
+        if !self.ui.sans_interface() {
+            // Un panneau que son tampon refuse s'y dessine, comme sur la voie graphique : le
+            // brouillon le recevra encore par-dessus la scène.
+            let brouillon = accorde(&mut self.tampons.brouillon, (l, h))?;
+            let ecran = ScreenFrame {
+                width: l as f32,
+                height: h as f32,
+                header_h: self.ui.header_height(),
+                scale: self.ui.scale_factor,
+            };
+            let pass = passe_des_panneaux(&self.renderer, ecran, pointer, &self.dock_cache);
+            let (dock, store) = (&self.dock_manager, &self.store);
+            let panneaux =
+                crate::dock::confier_les_docks(&mut brouillon.as_mut(), dock, store, &pass);
+            poses.extend(panneaux.into_iter().map(|a| (a.cle, a.pose)));
+        }
+        // Ce qui attend une décision n'a pas de cache : il se peint à part, et sa clé suit ses
+        // pixels (DECISION-1). Le liseré du passé ne suit que la Time Machine, qui salit tout :
+        // la sonde ne le voit pas, et refuse donc les régions tant qu'il se montre.
+        if self.dock_manager.temps.regarde.is_some() {
+            return None;
+        }
+        if self.ui.attend_une_decision(&self.store) {
+            let (renderer, store, ui) = (&mut self.renderer, &self.store, &self.ui);
+            let decision = self.tampons.decision_sondee.peindre((l, h), |vue| {
+                renderer.poser_ce_qui_attend_une_decision(vue, store, ui, pointer);
+            });
+            poses.extend(decision.map(|a| (a.cle, a.pose)));
+        }
+        let place = |p: Pose| Region::couvrant((p.x, p.y, p.largeur, p.hauteur), (l, h));
+        Some(
+            poses
+                .into_iter()
+                .filter_map(|(c, p)| Some((c, place(p)?)))
+                .collect(),
+        )
+    }
+}
+
+/// Le brouillon, à la taille de la fenêtre.
+fn accorde(brouillon: &mut Option<Pixmap>, (l, h): (u32, u32)) -> Option<&mut Pixmap> {
+    if !brouillon
+        .as_ref()
+        .is_some_and(|b| b.width() == l && b.height() == h)
+    {
+        *brouillon = Pixmap::new(l, h);
+    }
+    brouillon.as_mut()
+}
+
+/// Repeint ces régions de `pixmap`, et rien d'autre ; `brouillon` se garde d'une image à
+/// l'autre, à la taille de la fenêtre.
+pub(super) fn repeindre(
+    (pixmap, brouillon): (&mut Pixmap, &mut Option<Pixmap>),
+    regions: &[Region],
+    (renderer, store): (&mut Renderer, &Store),
+    chrome: Chrome<'_>,
+    (overlay, regard): (SceneOverlay<'_>, Regard),
+) {
+    // Les régions se mesurent ici, vides ou non : elles disent à la chronique combien l'image
+    // a évité de repeindre.
+    let aire: u64 = regions.iter().map(|r| r.aire()).sum();
+    crate::perf::compteur("img_region", aire as f64);
+    if regions.is_empty() {
+        return;
+    }
+    // La taille est celle d'une image qui existe : le brouillon ne peut pas manquer.
+    let Some(brouillon) = accorde(brouillon, (pixmap.width(), pixmap.height())) else {
+        return;
+    };
+    for &region in regions {
+        scene_de_la_region(
+            brouillon,
+            region,
+            (renderer, store, chrome.ui),
+            (overlay, regard),
+        );
+    }
+    let mut vue = brouillon.as_mut();
+    let (typo, theme) = (&renderer.typo_ecran, &renderer.theme);
+    crate::ui::render_ui(&mut vue, store, chrome.ui, typo, theme, chrome.pointer);
+    poser_la_chrome(&mut vue, renderer, store, chrome);
+    for r in regions {
+        let rect = (r.x as f32, r.y as f32, r.largeur as f32, r.hauteur as f32);
+        crate::composition::recopier(&mut pixmap.as_mut(), brouillon, rect);
+    }
+    crate::perf::stage("region");
+}
+
+/// La scène d'une région, rendue dans une image à sa taille puis posée à sa place dans le
+/// brouillon. `Remplacer` et non `Composer` : on ÉCRASE les pixels périmés — composer
+/// redoublerait tout ce qui n'est pas opaque.
+fn scene_de_la_region(
+    brouillon: &mut Pixmap,
+    region: Region,
+    (renderer, store, ui): (&mut Renderer, &Store, &UiState),
+    (overlay, regard): (SceneOverlay<'_>, Regard),
+) {
+    let Some(mut morceau) = Pixmap::new(region.largeur, region.hauteur) else {
+        return;
+    };
+    let origine = (region.x as f32, region.y as f32);
+    let cadrage = Cadrage::region(origine).sous_le_regard(regard);
+    let header_h = ui.header_height() - origine.1;
+    renderer.rendre_la_region(&mut morceau.as_mut(), store, ui, overlay, header_h, cadrage);
+    crate::composition::poser(
+        &mut brouillon.as_mut(),
+        &morceau,
+        origine,
+        Melange::Remplacer,
+    );
+}
+
+#[cfg(test)]
+mod tests;

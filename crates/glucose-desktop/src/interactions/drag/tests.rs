@@ -515,7 +515,11 @@ fn test_titre_1_glisser_une_grande_membrane_redessine_son_titre() {
     app.handle_item_drag_move(sx + 10.0 * vp.scale, sy);
     let haut_du_titre = -glucose_core::membrane_titre::elevation(3200.0, 2400.0);
     match app.prendre_la_salissure() {
-        Salissure::Zone(r) => assert!(r.top <= haut_du_titre + 1e-9, "le titre reste sale : {r:?}"),
+        // Les deux places du pas se recouvrent : une seule zone (🐞 50).
+        Salissure::Zones(z) => assert!(
+            z.len() == 1 && z[0].top <= haut_du_titre + 1e-9,
+            "le titre reste sale : {z:?}"
+        ),
         autre => panic!("une zone attendue : {autre:?}"),
     }
 }
