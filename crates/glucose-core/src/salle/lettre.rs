@@ -23,6 +23,7 @@ const DEMANDE: u8 = 5;
 const SELECTION: u8 = 6;
 const VIDEO_DEMANDE: u8 = 7;
 const VIDEO_MORCEAU: u8 = 8;
+const ECRIT: u8 = 9;
 
 /// **Ce que dit la lettre.**
 #[derive(Debug, Clone, PartialEq)]
@@ -79,6 +80,15 @@ pub enum Corps {
         ids: Vec<String>,
         en_tout: usize,
         age: u64,
+    },
+    /// **L'écrit d'une IA sur un geste** (fiche 269 ; son « go » du 30/11,
+    /// `relais-rep-tm-ecrits-go-3011`) : le nom du geste dans la salle (`<marque>-<compteur>`, celui
+    /// de sa lettre) et ce qu'elle en écrit. Gardée et numérotée comme un geste : celui qui entre
+    /// plus tard la reçoit après lui. Une version qui ne la connaît pas la dit illisible, sans
+    /// rien perdre d'autre.
+    Ecrit {
+        geste: String,
+        texte: String,
     },
 }
 
@@ -149,51 +159,7 @@ impl Lettre {
                 )))
             }
         };
-        let corps = match r.u8()? {
-            BASE => {
-                let reste = r.take(r.remaining())?;
-                Corps::Base(Box::new(decode_document_v(reste, schema)?))
-            }
-            GESTE => Corps::Geste(lire_partage(&mut r, schema)?),
-            CURSEUR => Corps::Curseur {
-                tableau: r.text()?,
-                x: r.f64()?,
-                y: r.f64()?,
-            },
-            OBJET => Corps::Objet {
-                cle: r.text()?,
-                octets: r.blob()?,
-            },
-            DEMANDE => {
-                let bonjour = r.flag()?;
-                Corps::Demande {
-                    bonjour,
-                    cles: r.seq(|r| r.text())?,
-                }
-            }
-            VIDEO_DEMANDE => Corps::VideoDemande {
-                cle: r.text()?,
-                depuis: r.uvarint()?,
-            },
-            VIDEO_MORCEAU => Corps::VideoMorceau {
-                cle: r.text()?,
-                debut: r.uvarint()?,
-                total: r.uvarint()?,
-                octets: r.blob()?,
-                empreinte: if r.flag()? { Some(r.digest()?) } else { None },
-            },
-            SELECTION => Corps::Selection {
-                tableau: r.text()?,
-                ids: r.seq(|r| r.text())?,
-                en_tout: r.count()?,
-                age: r.uvarint()?,
-            },
-            s => {
-                return Err(CoreError::DeserializationError(format!(
-                    "une lettre inconnue ({s})"
-                )))
-            }
-        };
+        let corps = lire_corps(&mut r, schema)?;
         r.finish()?;
         Ok(Self {
             marque,
@@ -234,6 +200,59 @@ impl Lettre {
             },
         }
     }
+}
+
+/// **Relit ce que dit la lettre** : son code, puis ses champs, au schéma de son expéditeur.
+fn lire_corps(r: &mut Reader<'_>, schema: u16) -> CoreResult<Corps> {
+    Ok(match r.u8()? {
+        BASE => {
+            let reste = r.take(r.remaining())?;
+            Corps::Base(Box::new(decode_document_v(reste, schema)?))
+        }
+        GESTE => Corps::Geste(lire_partage(r, schema)?),
+        CURSEUR => Corps::Curseur {
+            tableau: r.text()?,
+            x: r.f64()?,
+            y: r.f64()?,
+        },
+        OBJET => Corps::Objet {
+            cle: r.text()?,
+            octets: r.blob()?,
+        },
+        DEMANDE => {
+            let bonjour = r.flag()?;
+            Corps::Demande {
+                bonjour,
+                cles: r.seq(|r| r.text())?,
+            }
+        }
+        VIDEO_DEMANDE => Corps::VideoDemande {
+            cle: r.text()?,
+            depuis: r.uvarint()?,
+        },
+        VIDEO_MORCEAU => Corps::VideoMorceau {
+            cle: r.text()?,
+            debut: r.uvarint()?,
+            total: r.uvarint()?,
+            octets: r.blob()?,
+            empreinte: if r.flag()? { Some(r.digest()?) } else { None },
+        },
+        SELECTION => Corps::Selection {
+            tableau: r.text()?,
+            ids: r.seq(|r| r.text())?,
+            en_tout: r.count()?,
+            age: r.uvarint()?,
+        },
+        ECRIT => Corps::Ecrit {
+            geste: r.text()?,
+            texte: r.text()?,
+        },
+        s => {
+            return Err(CoreError::DeserializationError(format!(
+                "une lettre inconnue ({s})"
+            )))
+        }
+    })
 }
 
 /// **Écrit ce que dit la lettre** : son code, puis ses champs.
@@ -296,6 +315,11 @@ fn ecrire_corps(w: &mut Writer, corps: &Corps) {
             w.seq(ids, |w, id| w.text(id));
             w.count(*en_tout);
             w.uvarint(*age);
+        }
+        Corps::Ecrit { geste, texte } => {
+            w.u8(ECRIT);
+            w.text(geste);
+            w.text(texte);
         }
     }
 }

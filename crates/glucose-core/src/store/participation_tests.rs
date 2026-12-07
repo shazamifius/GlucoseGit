@@ -44,7 +44,7 @@ impl Salle {
             };
             let geste = match &s.envoi {
                 Envoi::Geste(g) => g.clone(),
-                Envoi::Base(_) => GestePartage::default(),
+                Envoi::Base(_) | Envoi::Ecrit { .. } => GestePartage::default(),
             };
             qui.recevoir(Arrivee {
                 n: *n,
@@ -57,7 +57,7 @@ impl Salle {
     }
 
     /// **Un participant entre** : la base (la première lettre), puis tout ce qui a suivi.
-    fn rejoindre(&self, marque: &str, ecrivain: bool) -> Store {
+    pub(super) fn rejoindre(&self, marque: &str, ecrivain: bool) -> Store {
         let (n, s) = &self.lettres[0];
         let Envoi::Base(p) = &s.envoi else {
             panic!("la base d'abord");
@@ -450,7 +450,7 @@ fn b1_un_geste_qui_pose_une_photo_la_nomme() {
         .iter()
         .map(|s| match &s.envoi {
             Envoi::Geste(g) => g.images_posees().iter().map(|i| i.id.clone()).collect(),
-            Envoi::Base(_) => Vec::new(),
+            Envoi::Base(_) | Envoi::Ecrit { .. } => Vec::new(),
         })
         .collect();
     assert!(
@@ -511,7 +511,7 @@ fn revenir(salle: &Salle, alice: &mut Store, retenu: Option<u64>) -> Option<Vec<
     let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
         .filter_map(|(n, s)| match &s.envoi {
             Envoi::Geste(g) => Some((*n, g.clone())),
-            Envoi::Base(_) => None,
+            Envoi::Base(_) | Envoi::Ecrit { .. } => None,
         })
         .collect();
     let n = salle.lettres.len() as u64;

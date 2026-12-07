@@ -36,6 +36,8 @@
 //! geste. Un écrit s'attache à un geste par son rang ([`Ecriture::noter`]) : la Time Machine
 //! devient le socle de l'IA de Glucose (sa parole du 12/11/2026).
 
+mod noms;
+
 use super::objets::{Objets, Source};
 use super::scribe::{chemin_de_saisie, Depart, Octets, Ordre, Scribe};
 use glucose_core::miroir_disque::{images_hors_du_disque, reste_dehors, tableaux_du_disque};
@@ -78,6 +80,8 @@ pub struct Ecriture {
     /// appel ; elle se prolonge des seules entrées écrites depuis. Elle meurt avec l'écriture :
     /// un autre fichier, une autre écriture.
     histoire: Option<Arc<Ouvert>>,
+    /// Le nom de chaque geste partagé écrit pendant ce lancement, et son rang (fiche 269).
+    noms: noms::Noms,
 }
 
 impl Ecriture {
@@ -175,6 +179,7 @@ impl Ecriture {
             gestes: 0,
             dernier_jalon: None,
             histoire: None,
+            noms: noms::Noms::default(),
         }
     }
 
@@ -219,7 +224,10 @@ impl Ecriture {
         let premier = self.gestes;
         let disque = tableaux_du_disque(projet);
         for Ecrit {
-            transaction, main, ..
+            transaction,
+            main,
+            nom,
+            ..
         } in ecrits
         {
             for (board, img) in transaction.images_posees_et_ou() {
@@ -236,6 +244,9 @@ impl Ecriture {
             });
             self.depuis += contenu.len() as u64;
             self.derniers.insert(auteur, self.gestes);
+            if let Some(nom) = nom {
+                self.noms.retenir(nom, self.gestes);
+            }
             self.gestes += 1;
             self.envoyer(nature::GESTE, contenu);
         }

@@ -16,11 +16,12 @@ use crate::types::Project;
 
 impl Journal {
     /// **Ce qui part aux autres** depuis la dernière fois : chaque geste de ce Glucose, dans
-    /// l'ordre, nommé dans l'état qui le suivait, avec sa main. Chacun n'est nommé qu'une fois.
+    /// l'ordre, nommé dans l'état qui le suivait, avec sa main et sa place dans la file
+    /// ([`Journal::nommer_dans_la_salle`]). Chacun n'est nommé qu'une fois.
     pub(crate) fn nommer_ce_qui_part(
         &mut self,
         projet: &mut Project,
-    ) -> Vec<(GestePartage, Main, Option<u64>)> {
+    ) -> Vec<(usize, GestePartage, Main, Option<u64>)> {
         let deplace = |e: &super::Ecrit| {
             e.part
                 && e.transaction
@@ -36,6 +37,7 @@ impl Journal {
             if e.part {
                 e.part = false;
                 noms.push((
+                    j,
                     e.transaction.a_partager(projet),
                     e.main.clone(),
                     e.etiquette,
@@ -53,5 +55,13 @@ impl Journal {
         }
         noms.reverse();
         noms
+    }
+
+    /// **Le nom que la salle donne au geste de la file à cette place** (fiche 269) : celui de sa
+    /// lettre, que l'écriture retient pour l'écrit d'une IA sur ce geste.
+    pub(crate) fn nommer_dans_la_salle(&mut self, place: usize, nom: String) {
+        if let Some(e) = self.ecrits.get_mut(place) {
+            e.nom = Some(nom);
+        }
     }
 }

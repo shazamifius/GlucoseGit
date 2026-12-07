@@ -124,7 +124,8 @@ impl GlucoseApp {
             | Corps::Objet { .. }
             | Corps::Demande { .. }
             | Corps::VideoDemande { .. }
-            | Corps::VideoMorceau { .. } => {}
+            | Corps::VideoMorceau { .. }
+            | Corps::Ecrit { .. } => {}
         }
     }
 

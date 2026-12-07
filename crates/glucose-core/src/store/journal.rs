@@ -326,7 +326,7 @@ impl Journal {
     }
 
     /// La file d'un geste appliqué : la transaction, la main qui l'a fait, et s'il part.
-    fn publier(&mut self, transaction: Transaction, main: Main, part: bool) {
+    fn publier(&mut self, transaction: Transaction, main: Main, part: bool, nom: Option<String>) {
         let repris = suivre_les_mains(&mut self.des_agents, &transaction, main.est_un_agent());
         // Seul l'humain de ce Glucose rectifie son IA (RECTIF-1) : un participant corrige la sienne.
         let repris = if main == Main::Humain {
@@ -340,14 +340,20 @@ impl Journal {
             repris,
             part,
             etiquette: None,
+            nom,
         });
     }
 
     /// **Publie un geste appliqué hors de la pile** (CLIENT-1) : reçu d'un autre participant, ou un
     /// pas d'annulation partagé. Il s'écrit sur le disque sous sa main ; il ne part pas.
-    pub(crate) fn publier_tel(&mut self, transaction: Transaction, main: Main) {
+    pub(crate) fn publier_tel(
+        &mut self,
+        transaction: Transaction,
+        main: Main,
+        nom: Option<String>,
+    ) {
         if !transaction.is_empty() {
-            self.publier(transaction, main, false);
+            self.publier(transaction, main, false, nom);
         }
     }
 
@@ -463,11 +469,11 @@ impl Journal {
     fn commit(&mut self, tx: Transaction) {
         if self.partage {
             // Partagé : le geste part, nommé par la participation ; la pile est la sienne.
-            self.publier(tx, self.main.clone(), true);
+            self.publier(tx, self.main.clone(), true, None);
             self.etiqueter_le_dernier_ecrit();
             return;
         }
-        self.publier(tx.clone(), self.main.clone(), false);
+        self.publier(tx.clone(), self.main.clone(), false, None);
         self.empiler(tx);
     }
 
@@ -511,7 +517,7 @@ impl Journal {
         }
         to.push(tx.clone());
         self.oublier_le_sommet();
-        self.publier(tx, self.main.clone(), false);
+        self.publier(tx, self.main.clone(), false, None);
         true
     }
 }

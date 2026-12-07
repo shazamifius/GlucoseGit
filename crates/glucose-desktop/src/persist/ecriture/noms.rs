@@ -1,0 +1,60 @@
+//! **Le nom de chaque geste dans la salle** (fiche 269) : l'écrit d'une IA désigne son geste par
+//! le rang qu'il a dans *ce* fichier ; sur un canevas partagé, chaque Glucose a ses propres rangs.
+//! Ce qui voyage est donc le nom de la lettre qui a porté le geste (`<marque>-<compteur>`), le
+//! même chez tous. L'écriture retient, pour les gestes qu'elle écrit pendant ce lancement, le nom
+//! et le rang l'un de l'autre. Rien ne s'en écrit au disque : un geste d'un autre lancement n'a
+//! plus de nom, et l'écrit qu'on attache à lui reste ici.
+//!
+//! Un écrit qui arrive peut précéder l'écriture de son geste (arrivé avec lui, il attend qu'il
+//! s'applique) : il attend ici. Quand tout ce que la salle a donné s'est écrit et que son geste
+//! n'a toujours pas de rang, ce geste précède notre entrée — il est dans la base reçue, sans
+//! nom : l'écrit n'a rien où s'attacher, et s'oublie.
+
+use glucose_core::store::journal::Main;
+use std::collections::HashMap;
+
+/// Les deux sens : du nom au rang (un écrit qui arrive), du rang au nom (un écrit qui part).
+#[derive(Debug, Default)]
+pub(super) struct Noms {
+    rangs: HashMap<String, usize>,
+    noms: HashMap<usize, String>,
+    /// Les écrits arrivés dont le geste ne s'est pas encore écrit ici : sa main, son nom, le texte.
+    en_route: Vec<(Main, String, String)>,
+}
+
+impl Noms {
+    pub(super) fn retenir(&mut self, nom: String, rang: usize) {
+        self.noms.insert(rang, nom.clone());
+        self.rangs.insert(nom, rang);
+    }
+}
+
+impl super::Ecriture {
+    /// **Le nom dans la salle du geste de ce rang**, s'il en a un.
+    pub fn nom_du_geste(&self, rang: usize) -> Option<&str> {
+        self.noms.noms.get(&rang).map(String::as_str)
+    }
+
+    /// **L'écrit d'une IA d'un autre Glucose est arrivé** : il s'attache à son geste dès que ce
+    /// geste s'est écrit ici ([`Self::poser_les_ecrits_venus`]).
+    pub fn ecrit_venu(&mut self, main: Main, geste: String, texte: String) {
+        self.noms.en_route.push((main, geste, texte));
+    }
+
+    /// **Attache les écrits venus à leur geste**, signés de leur main. `tout_est_ecrit` : ce que la
+    /// salle a donné s'est écrit ici — un écrit encore sans geste n'en aura jamais. Rend combien
+    /// se sont attachés.
+    pub fn poser_les_ecrits_venus(&mut self, tout_est_ecrit: bool, instant: i64) -> usize {
+        let mut poses = 0;
+        for (main, geste, texte) in std::mem::take(&mut self.noms.en_route) {
+            match self.noms.rangs.get(&geste).copied() {
+                Some(rang) => {
+                    poses += usize::from(self.noter(&main, (Some(rang), &texte), instant).is_ok())
+                }
+                None if tout_est_ecrit => {}
+                None => self.noms.en_route.push((main, geste, texte)),
+            }
+        }
+        poses
+    }
+}

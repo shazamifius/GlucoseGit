@@ -10,6 +10,7 @@ mod acces;
 pub mod api;
 mod appareils;
 mod changer;
+mod ecrits;
 pub mod identite;
 mod limiter;
 pub mod nommer;
@@ -439,6 +440,9 @@ impl GlucoseApp {
     /// **Une lettre entière** : la base qu'on attendait, un geste, ou le retour de sa propre base.
     fn une_lettre(&mut self, n: u64, id: String, lettre: Lettre) {
         let main = lettre.main_chez_moi();
+        if let Corps::Ecrit { geste, texte } = lettre.corps {
+            return self.un_ecrit_venu(&lettre.marque, main, geste, texte);
+        }
         self.retenir_qui_pose(&main, &lettre.corps);
         let Some(entree) = self.lancement.agents.partage.as_ref().map(|cp| cp.entree) else {
             return;
@@ -457,7 +461,8 @@ impl GlucoseApp {
                 | Corps::Objet { .. }
                 | Corps::Demande { .. }
                 | Corps::VideoDemande { .. }
-                | Corps::VideoMorceau { .. },
+                | Corps::VideoMorceau { .. }
+                | Corps::Ecrit { .. },
             ) => {}
         }
     }
@@ -519,6 +524,7 @@ impl GlucoseApp {
                     }
                     Corps::Geste(g)
                 }
+                Envoi::Ecrit { geste, texte } => Corps::Ecrit { geste, texte },
             };
             let lettre = Lettre {
                 marque: cp.marque.clone(),

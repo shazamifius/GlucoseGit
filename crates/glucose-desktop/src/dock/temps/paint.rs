@@ -211,7 +211,17 @@ fn abscisse(r: WidgetRect, n: usize, point: usize) -> f32 {
     r.x + r.w * point as f32 / n as f32
 }
 
-/// Un trait par geste, les jalons en ambre, et le curseur.
+/// **Les gestes qui portent un écrit**, par leur point sur la réglette (l'état qui suit le geste),
+/// une fois chacun : vivant si l'un de ses écrits n'est pas retiré.
+pub(super) fn ecrits_sur_la_reglette(ui: &TempsUi) -> Vec<(usize, bool)> {
+    let mut marques = std::collections::BTreeMap::<usize, bool>::new();
+    for e in &ui.ecrits {
+        *marques.entry(e.geste + 1).or_default() |= !e.retire;
+    }
+    marques.into_iter().collect()
+}
+
+/// Un trait par geste, les jalons en ambre, les gestes qui portent un écrit, et le curseur.
 fn reglette(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) {
     let theme = brush.theme;
     brush.fill(pixmap, r, brush.px(4.0), theme.bg_hover);
@@ -244,6 +254,19 @@ fn reglette(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) 
             theme.text_muted
         };
         brush.fill(pixmap, WidgetRect::new(x - 1.0, haut, 2.0, h), 0.0, couleur);
+    }
+    // Les gestes qui portent un écrit (fiche 269) — d'une IA, le sien, venu d'un autre Glucose :
+    // un point en tête de leur trait, éteint quand tous leurs écrits sont retirés.
+    let c = brush.px(4.0);
+    for (point, vivant) in ecrits_sur_la_reglette(ui) {
+        let x = abscisse(r, n, point.min(n));
+        let couleur = if vivant {
+            theme.text_primary
+        } else {
+            theme.text_muted
+        };
+        let tete = WidgetRect::new(x - c / 2.0, r.y + brush.px(1.0), c, c);
+        brush.fill(pixmap, tete, c / 2.0, couleur);
     }
     let couleur = if ui.regarde.is_some() {
         theme.temps.ambre

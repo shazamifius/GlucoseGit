@@ -113,6 +113,14 @@ fn lettre_une_lettre_se_relit_et_signe_chez_l_autre() {
             Main::Agent("Claude (claude.ai)".into()),
             Corps::Geste(un_geste()),
         ),
+        // L'écrit d'une IA sur un geste, par son nom dans la salle (fiche 269).
+        (
+            Main::Agent("proteo".into()),
+            Corps::Ecrit {
+                geste: "a1ce-2".into(),
+                texte: "pourquoi ce geste compte : é, ∑, 🐞".into(),
+            },
+        ),
         (
             Main::Humain,
             Corps::Curseur {

@@ -152,8 +152,8 @@
   {
     "nom": "CLIENT-1 — un geste partagé ne part pas",
     "fichier": "crates/glucose-core/src/store/journal.rs",
-    "avant": "            self.publier(tx, self.main.clone(), true);",
-    "apres": "            self.publier(tx, self.main.clone(), false);",
+    "avant": "            self.publier(tx, self.main.clone(), true, None);",
+    "apres": "            self.publier(tx, self.main.clone(), false, None);",
     "cmd": [
       "cargo",
       "test",

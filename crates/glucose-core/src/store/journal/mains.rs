@@ -80,4 +80,8 @@ pub struct Ecrit {
     pub repris: Vec<String>,
     /// L'étiquette de la saisie dont il est un pas (FONDRE-145) : la pile partagée les fond.
     pub etiquette: Option<u64>,
+    /// **Son nom dans la salle** (fiche 269) : celui de la lettre qui l'a porté, parti d'ici ou
+    /// arrivé d'un autre — ce que l'écrit d'une IA sur ce geste nomme pour voyager avec lui.
+    /// `None` hors d'un canevas partagé.
+    pub nom: Option<String>,
 }

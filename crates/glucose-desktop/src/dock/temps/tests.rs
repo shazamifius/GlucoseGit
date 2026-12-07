@@ -241,3 +241,53 @@ fn main_1_le_geste_regarde_dit_qui_l_a_fait_et_ses_ecrits() {
     let deux = layout_temps_panel(cadre(), &u).liste_y;
     assert_eq!(deux - une, LIGNE_DU_DETAIL, "la liste descend d'une ligne");
 }
+
+/// **Fiche 269 — chaque geste qui porte un écrit a sa marque sur la réglette** : un point en tête
+/// du trait qui suit ce geste, une fois quel que soit le nombre d'écrits, éteint quand tous sont
+/// retirés ; ailleurs, rien ne change.
+#[test]
+fn ecrits_269_un_ecrit_se_voit_sur_la_reglette() {
+    use crate::dock::paint::Brush;
+    let (typo, theme) = (
+        crate::typography::Typography::new(),
+        crate::theme::Theme::dark(),
+    );
+    let rendre = |ui: &TempsUi| {
+        let mut pixmap = tiny_skia::Pixmap::new(1440, 900).expect("pixmap");
+        pixmap.fill(theme.bg_canvas);
+        let brush = Brush::nouveau((&typo, &theme), 1.0, clic(-1.0, -1.0), (0.0, 0.0));
+        paint::render_temps_panel(&mut pixmap.as_mut(), &brush, cadre(), ui);
+        pixmap
+    };
+    let r = layout_temps_panel(cadre(), &ui(10, &[])).reglette;
+    let pixel = |p: &tiny_skia::Pixmap, point: usize| {
+        let x = (r.x + r.w * point as f32 / 10.0) as u32;
+        p.pixel(x, (r.y + 3.0) as u32).expect("dans l'image")
+    };
+    let nu = rendre(&ui(10, &[]));
+    let mut avec = ui(10, &[]);
+    avec.ecrits = vec![ecrit(4, "pourquoi"), ecrit(4, "et encore")];
+    assert_eq!(paint::ecrits_sur_la_reglette(&avec), vec![(5, true)]);
+    let marque = rendre(&avec);
+    assert_ne!(
+        pixel(&marque, 5),
+        pixel(&nu, 5),
+        "le geste 5 porte sa marque"
+    );
+    assert_eq!(pixel(&marque, 3), pixel(&nu, 3), "le geste 3 n'en a pas");
+    avec.ecrits[0].retire = true;
+    assert_eq!(
+        paint::ecrits_sur_la_reglette(&avec),
+        vec![(5, true)],
+        "un écrit vit encore"
+    );
+    avec.ecrits[1].retire = true;
+    assert_eq!(paint::ecrits_sur_la_reglette(&avec), vec![(5, false)]);
+    let eteinte = rendre(&avec);
+    assert_ne!(
+        pixel(&eteinte, 5),
+        pixel(&marque, 5),
+        "tous retirés : éteinte"
+    );
+    assert_ne!(pixel(&eteinte, 5), pixel(&nu, 5), "mais toujours là");
+}

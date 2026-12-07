@@ -40,6 +40,11 @@ use std::collections::{HashMap, VecDeque};
 pub enum Envoi {
     Base(Box<Project>),
     Geste(GestePartage),
+    /// **L'écrit d'une IA sur un geste** (fiche 269) : le nom du geste dans la salle, et le texte.
+    Ecrit {
+        geste: String,
+        texte: String,
+    },
 }
 
 /// **Une lettre à envoyer** : son nom (`<marque>-<compteur>`), sa main, et ce qu'elle porte.
@@ -119,15 +124,26 @@ impl Participation {
         format!("{}-{}", self.marque, self.compteur)
     }
 
-    /// Un geste fait ici part : en attente jusqu'à son retour, puis à la salle.
-    fn envoyer(&mut self, main: Main, geste: GestePartage) {
+    /// Un geste fait ici part : en attente jusqu'à son retour, puis à la salle. Rend son nom.
+    fn envoyer(&mut self, main: Main, geste: GestePartage) -> String {
         let id = self.nouvel_id();
         self.en_attente.push_back((id.clone(), Some(geste.clone())));
         self.sortants.push(Sortant {
-            id,
+            id: id.clone(),
             main,
             envoi: Envoi::Geste(geste),
         });
+        id
+    }
+
+    /// **L'écrit d'une IA part avec le geste qu'il commente** ([`Store::partager_un_ecrit`]) — d'une
+    /// participation mise de côté aussi, pendant qu'on regarde le passé ; jamais d'un lecteur.
+    pub fn partager_un_ecrit(&mut self, main: Main, geste: String, texte: String) {
+        if self.ecrivain {
+            let id = self.nouvel_id();
+            let envoi = Envoi::Ecrit { geste, texte };
+            self.sortants.push(Sortant { id, main, envoi });
+        }
     }
 
     /// Combien de mes gestes attendent leur numéro.
@@ -241,7 +257,7 @@ impl Store {
             return;
         };
         let mut refuses = 0;
-        for (geste, main, etiquette) in journal.nommer_ce_qui_part(project) {
+        for (place, geste, main, etiquette) in journal.nommer_ce_qui_part(project) {
             if geste.editions.is_empty() {
                 continue;
             }
@@ -249,12 +265,12 @@ impl Store {
                 // Un filet : le journal refuse déjà ce qu'un lecteur ferait (LECTEUR-1) ; ce qui
                 // y échapperait ne part pas, et se défait aussitôt.
                 let defait = geste.inverse().appliquer(project).realisee;
-                journal.publier_tel(defait, Main::Humain);
+                journal.publier_tel(defait, Main::Humain, None);
                 refuses += 1;
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            p.envoyer(main, geste);
+            journal.nommer_dans_la_salle(place, p.envoyer(main, geste));
         }
         if refuses > 0 {
             p.defaits_au_lecteur += refuses;
@@ -269,6 +285,22 @@ impl Store {
             .as_mut()
             .map(|p| std::mem::take(&mut p.sortants))
             .unwrap_or_default()
+    }
+
+    /// **L'écrit d'une IA part avec le geste qu'il commente** (fiche 269), nommé par sa lettre ;
+    /// rien hors d'un canevas partagé, ni pour un lecteur (il n'écrit pas dans la salle).
+    pub fn partager_un_ecrit(&mut self, main: Main, geste: String, texte: String) {
+        if let Some(p) = self.partage.as_mut() {
+            p.partager_un_ecrit(main, geste, texte);
+        }
+    }
+
+    /// **Des gestes arrivés attendent encore d'être appliqués** : un écrit venu après eux attend
+    /// qu'ils s'écrivent ici.
+    pub fn des_arrivees_attendent(&self) -> bool {
+        self.partage
+            .as_ref()
+            .is_some_and(|p| !p.arrivees.is_empty())
     }
 
     /// **Un geste est arrivé** de la salle : il attend [`Store::appliquer_les_arrivees`].
@@ -310,7 +342,7 @@ impl Store {
             let (tx, r) = rebaser(project, &p.en_attente, &mut p.realises, &a.geste);
             rencontres.extend(r);
             retires.edits.extend(tx.edits.iter().cloned());
-            journal.publier_tel(tx, a.main);
+            journal.publier_tel(tx, a.main, Some(a.id));
             change = true;
         }
         super::undo::oublier_les_retires(self, &retires);
@@ -358,8 +390,8 @@ impl Store {
         } else {
             p.defaire.push(retour);
         }
-        journal.publier_tel(realisee.clone(), Main::Humain);
-        p.envoyer(Main::Humain, fait);
+        let nom = p.envoyer(Main::Humain, fait);
+        journal.publier_tel(realisee.clone(), Main::Humain, Some(nom));
         super::undo::oublier_les_retires(self, &realisee);
         self.settle_navigation();
         self.bump_version();
@@ -385,3 +417,7 @@ mod singe_tests;
 #[cfg(test)]
 #[path = "participation_gardes_tests.rs"]
 mod gardes;
+
+#[cfg(test)]
+#[path = "participation_noms_tests.rs"]
+mod noms;

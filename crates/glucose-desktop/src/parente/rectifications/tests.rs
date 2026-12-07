@@ -366,6 +366,7 @@ fn rectif_2_ce_que_pousse_une_saisie_ne_s_ecrit_pas() {
         part: false,
         repris: Vec::new(),
         etiquette: Some(7),
+        nom: None,
     };
     let agents: std::collections::HashSet<String> = ["a".to_string()].into();
     assert!(

@@ -1,0 +1,189 @@
+[
+ {
+  "nom": "ECRITS-269 — mon geste partagé n'est pas nommé",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            journal.nommer_dans_la_salle(place, p.envoyer(main, geste));\n",
+  "apres": "            p.envoyer(main, geste);\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --lib -- ecrits_269 lettre_"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — un geste reçu n'est pas nommé",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            journal.publier_tel(tx, a.main, Some(a.id));\n",
+  "apres": "            journal.publier_tel(tx, a.main, None);\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --lib -- ecrits_269 lettre_"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — un pas d'annulation partagé n'est pas nommé",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "        journal.publier_tel(realisee.clone(), Main::Humain, Some(nom));\n",
+  "apres": "        journal.publier_tel(realisee.clone(), Main::Humain, None);\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --lib -- ecrits_269 lettre_"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — un lecteur écrit dans la salle",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "        if self.ecrivain {\n            let id = self.nouvel_id();\n",
+  "apres": "        if true {\n            let id = self.nouvel_id();\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --lib -- ecrits_269 lettre_"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — des arrivées qui attendent ne se disent pas",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            .is_some_and(|p| !p.arrivees.is_empty())\n",
+  "apres": "            .is_some_and(|p| p.arrivees.is_empty() && false)\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --lib -- ecrits_269 lettre_"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — le texte de l'écrit ne s'écrit pas dans la lettre",
+  "fichier": "crates/glucose-core/src/salle/lettre.rs",
+  "avant": "            w.u8(ECRIT);\n            w.text(geste);\n            w.text(texte);\n",
+  "apres": "            w.u8(ECRIT);\n            w.text(geste);\n            w.text(geste);\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --lib -- ecrits_269 lettre_"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — l'écrit ne part pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecrits.rs",
+  "avant": "                p.partager_un_ecrit(main, nom, texte.to_string());\n",
+  "apres": "                let _ = (p, main, nom);\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — dans le passé, l'écrit cherche la participation au présent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "            Some(v) => v.partage.as_mut(),\n",
+  "apres": "            Some(_) => self.store.partage.as_mut(),\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — le mien, revenu, s'attache deux fois",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecrits.rs",
+  "avant": "        if partage.is_none_or(|cp| cp.marque == marque) {\n",
+  "apres": "        if partage.is_none() {\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — un écrit sans geste attend pour toujours",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/noms.rs",
+  "avant": "                None if tout_est_ecrit => {}\n",
+  "apres": "                None if false => {}\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — pendant qu'on revient, ce qui est donné passe pour tout écrit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecrits.rs",
+  "avant": "        let tout_est_ecrit = dedans && !self.store.des_arrivees_attendent();\n",
+  "apres": "        let tout_est_ecrit = !self.store.des_arrivees_attendent();\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — l'écriture ne retient pas le nom du geste",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "                self.noms.retenir(nom, self.gestes);\n",
+  "apres": "                let _ = nom;\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — l'écrit qui arrive n'est pas relevé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "            return self.un_ecrit_venu(&lettre.marque, main, geste, texte);\n",
+  "apres": "            return;\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — la marque ne se dessine pas",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "        brush.fill(pixmap, tete, c / 2.0, couleur);\n",
+  "apres": "        let _ = (tete, couleur);\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — un écrit retiré garde sa marque vive",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "        *marques.entry(e.geste + 1).or_default() |= !e.retire;\n",
+  "apres": "        *marques.entry(e.geste + 1).or_default() |= true;\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — la marque éteinte a la couleur de la vive",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "            theme.text_primary\n        } else {\n            theme.text_muted\n        };\n        let tete",
+  "apres": "            theme.text_primary\n        } else {\n            theme.text_primary\n        };\n        let tete",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ },
+ {
+  "nom": "ECRITS-269 — la marque se pose sur le geste d'avant",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "        *marques.entry(e.geste + 1).or_default()",
+  "apres": "        *marques.entry(e.geste).or_default()",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib -- ecrits_269"
+  ]
+ }
+]

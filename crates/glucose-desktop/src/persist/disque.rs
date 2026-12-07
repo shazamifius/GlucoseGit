@@ -145,6 +145,7 @@ impl GlucoseApp {
         if !transactions.is_empty() {
             self.ecrire_les_gestes(transactions);
         }
+        self.poser_les_ecrits_venus();
         // Après les gestes : une saisie qui vient de se valider s'écrit avant que son texte
         // en cours ne s'oublie.
         self.garder_la_saisie();

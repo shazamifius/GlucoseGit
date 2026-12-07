@@ -28,14 +28,9 @@ impl GlucoseApp {
             Some(g) => return Err(format!("« {g} » n'est pas le rang d'un geste")),
             None => None,
         };
-        self.consigner();
-        let main = self.store.journal.main.clone();
-        let ecriture = self
-            .disque
-            .ecriture
-            .as_mut()
-            .ok_or("ce document n'a pas encore d'histoire : aucun geste n'y a été fait")?;
-        let rang = ecriture.noter(&main, (geste, texte), crate::persist::now_millis())?;
+        let rang = self
+            .noter_un_geste(geste, texte)
+            .ok_or("ce document n'a pas encore d'histoire : aucun geste n'y a été fait")??;
         Ok(Json::objet([("geste", Json::Nombre(rang as f64))]))
     }
 

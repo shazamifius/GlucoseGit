@@ -208,6 +208,15 @@ impl GlucoseApp {
     }
 
     /// Revient au présent : l'état et le journal mis de côté, la caméra d'où l'on regardait.
+    /// **La participation au canevas partagé, où qu'elle soit** : dans le magasin au présent, mise
+    /// de côté pendant qu'on regarde le passé (fiche 269 : un écrit noté là part au retour).
+    pub(crate) fn la_participation(&mut self) -> Option<&mut glucose_core::store::Participation> {
+        match self.disque.voyage.as_mut() {
+            Some(v) => v.partage.as_mut(),
+            None => self.store.partage.as_mut(),
+        }
+    }
+
     pub fn revenir_au_present(&mut self) {
         let Some(voyage) = self.disque.voyage.take() else {
             return;
@@ -316,11 +325,7 @@ impl GlucoseApp {
     /// **Sa note sur ce geste**, signée de sa main : les IA la relisent dans l'histoire
     /// (`glucose_histoire`), comme il relit les leurs ; il la retire comme les leurs.
     fn noter_le_geste(&mut self, geste: usize, texte: &str) -> String {
-        self.consigner();
-        let main = self.store.journal.main.clone();
-        match (self.disque.ecriture.as_mut())
-            .map(|e| e.noter(&main, (Some(geste), texte), now_millis()))
-        {
+        match self.noter_un_geste(Some(geste), texte) {
             Some(Ok(_)) => "Note posée sur ce geste".to_string(),
             Some(Err(e)) => format!("La note n'a pas pu se poser : {e}"),
             None => "La note n'a pas pu se poser : aucun fichier".to_string(),
