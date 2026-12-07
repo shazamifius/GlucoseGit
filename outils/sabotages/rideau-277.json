@@ -118,5 +118,25 @@
    "--",
    "rideau_1"
   ]
+ },
+ {
+  "nom": "RIDEAU-1 : la membrane collée emporte ses rideaux",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "                curtains.retain(|c| c.board_id.is_none());",
+  "apres": "                let _ = curtains;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_1"
+  ]
  }
 ]

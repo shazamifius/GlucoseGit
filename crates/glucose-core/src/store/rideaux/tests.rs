@@ -97,3 +97,36 @@ fn rideau_1_le_rideau_se_relit() {
     assert!(lu.membrane_du_rideau(&rideau).is_some());
     assert!(!onglets(&lu).contains(&rideau));
 }
+
+/// **Une membrane collée n'emporte pas ses rideaux** : leur tableau reste sous la membrane
+/// d'origine, jamais sous deux (comme un dossier, qu'un lot n'apporte pas).
+#[test]
+fn rideau_1_une_membrane_collee_n_emporte_pas_ses_rideaux() {
+    let (mut store, tableau) = avec_une_membrane();
+    store
+        .creer_un_rideau("m", moi(), 7)
+        .expect("la membrane existe");
+    store.select_annotation("m".to_string(), false);
+    let lot = store
+        .extraire_la_selection(&tableau)
+        .expect("la membrane part dans le lot");
+    let poses = store.coller_un_lot(
+        &tableau,
+        lot,
+        (900.0, 900.0),
+        super::super::lot::Provenance::CeDocument,
+    );
+    let copie = (poses.iter())
+        .find(|id| {
+            store.project.boards.iter().any(|b| {
+                b.annotation(id)
+                    .is_some_and(|a| matches!(a, Annotation::Membrane { .. }))
+            })
+        })
+        .expect("la copie de la membrane est posée");
+    assert!(
+        store.rideaux_de(copie).is_empty(),
+        "la copie n'a pas de rideau"
+    );
+    assert_eq!(store.rideaux_de("m").len(), 1, "l'original garde le sien");
+}

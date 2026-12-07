@@ -112,6 +112,13 @@ impl Store {
         // Un lot ne porte que des nœuds : un dossier y mènerait à un tableau qu'il n'apporte pas.
         contenu.folders.clear();
         contenu.panels.clear();
+        // Ni le rideau d'une membrane (fiche 277) : son tableau reste où il est, et une copie le
+        // mettrait sous deux membranes. Le rideau de notes seules (Tauri) voyage avec elle.
+        for a in &mut contenu.annotations {
+            if let Annotation::Membrane { curtains, .. } = a {
+                curtains.retain(|c| c.board_id.is_none());
+            }
+        }
         let mut edits = Vec::new();
         let mut r = Renommage::default();
         if provenance == Provenance::CeDocument {
