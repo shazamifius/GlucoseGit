@@ -24,7 +24,7 @@
 //! point donnent le même résultat, quel que soit le nombre d'événements entre les deux.
 
 use crate::geometry::Rect;
-use crate::resize::{resize_rect, Handle, ResizeRule, MIN_IMAGE_SIDE};
+use crate::resize::{depuis_le_centre, resize_rect, Handle, ResizeRule, MIN_IMAGE_SIDE};
 
 /// **Autour de quoi** une sélection se transforme — le point de pivot de Blender.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -106,23 +106,45 @@ pub fn transformer(pose: Pose, t: Transformation, origine: Origine) -> Pose {
 /// étirer un groupe déformerait chaque nœud différemment selon sa place. Le groupe ne descend
 /// pas sous la taille minimale d'une image.
 pub fn echelle_du_coin(depart: Rect, coin: Handle, delta: (f64, f64)) -> Transformation {
-    let regle = ResizeRule {
-        min_width: MIN_IMAGE_SIDE,
-        min_height: MIN_IMAGE_SIDE,
-        keep_aspect: true,
-    };
-    let tiree = resize_rect(depart, coin, delta, regle);
-    let facteur = if depart.width > 0.0 {
-        tiree.width / depart.width
-    } else {
-        1.0
-    };
+    let tiree = resize_rect(depart, coin, delta, REGLE_DU_GROUPE);
     let (cx, cy) = coin.position_on(depart);
     let ancre = (
         2.0 * depart.left + depart.width - cx,
         2.0 * depart.top + depart.height - cy,
     );
-    Transformation::Echelle { facteur, ancre }
+    Transformation::Echelle {
+        facteur: facteur_de(depart, tiree),
+        ancre,
+    }
+}
+
+/// **La même mise à l'échelle, autour du centre du groupe** (RESIZE-4, `depuis_le_centre`) :
+/// le coin d'en face vient en miroir du coin tiré.
+pub fn echelle_du_centre(depart: Rect, coin: Handle, delta: (f64, f64)) -> Transformation {
+    let tiree = resize_rect(depart, coin, delta, REGLE_DU_GROUPE);
+    let tiree = depuis_le_centre(depart, coin, tiree, REGLE_DU_GROUPE);
+    Transformation::Echelle {
+        facteur: facteur_de(depart, tiree),
+        ancre: (
+            depart.left + depart.width / 2.0,
+            depart.top + depart.height / 2.0,
+        ),
+    }
+}
+
+/// Un groupe se tire comme une image : rapport gardé, jamais sous sa taille minimale.
+const REGLE_DU_GROUPE: ResizeRule = ResizeRule {
+    min_width: MIN_IMAGE_SIDE,
+    min_height: MIN_IMAGE_SIDE,
+    keep_aspect: true,
+};
+
+fn facteur_de(depart: Rect, tiree: Rect) -> f64 {
+    if depart.width > 0.0 {
+        tiree.width / depart.width
+    } else {
+        1.0
+    }
 }
 
 /// **La rotation qu'un coin du groupe demande**, autour du centre du groupe : l'angle que le

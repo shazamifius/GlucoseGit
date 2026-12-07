@@ -307,6 +307,57 @@ fn place_from_anchor(
     AlignRect::new(left, top, width, height)
 }
 
+/// **RESIZE-4 — depuis le centre** (sa note du 27/11, `text-n3rk-2536`, « comme dans
+/// Adobe ») : le bord d'en face suit le bord tiré en miroir, et le nœud grandit autour de son
+/// centre de départ.
+///
+/// La loi ne calcule rien d'elle-même : elle **reflète** une boîte déjà tirée par l'ancre
+/// (`tiree` : [`resize_rect`], puis l'aimant s'il agit). Le bord tiré reste donc exactement où
+/// la main — ou le guide de l'aimant — l'a mis, et l'autre vient à la même distance du centre.
+/// Un axe que la poignée ne touche pas garde l'étendue de `tiree`, recentrée : la hauteur d'un
+/// texte qui reflue grandit des deux côtés. Un coin à rapport tenu reste sur sa diagonale, car
+/// les deux demi-côtés d'un point de la diagonale ont le rapport de départ ; le minimum se
+/// rattrape par le même facteur sur les deux côtés, jamais l'un sans l'autre (RESIZE-2, RESIZE-3).
+pub fn depuis_le_centre(
+    start: AlignRect,
+    handle: Handle,
+    tiree: AlignRect,
+    rule: ResizeRule,
+) -> AlignRect {
+    let (cx, cy) = (
+        start.left + start.width / 2.0,
+        start.top + start.height / 2.0,
+    );
+    let largeur = if handle.moves_left() {
+        2.0 * (cx - tiree.left)
+    } else if handle.moves_right() {
+        2.0 * (tiree.left + tiree.width - cx)
+    } else {
+        tiree.width
+    };
+    let hauteur = if handle.moves_top() {
+        2.0 * (cy - tiree.top)
+    } else if handle.moves_bottom() {
+        2.0 * (tiree.top + tiree.height - cy)
+    } else {
+        tiree.height
+    };
+    let (largeur, hauteur) =
+        if rule.keep_aspect && handle.is_corner() && start.width > 0.0 && start.height > 0.0 {
+            let facteur = (largeur / start.width)
+                .max(rule.min_width / start.width)
+                .max(rule.min_height / start.height)
+                .max(0.0);
+            (start.width * facteur, start.height * facteur)
+        } else {
+            (
+                largeur.max(rule.min_width.max(0.0)),
+                hauteur.max(rule.min_height.max(0.0)),
+            )
+        };
+    AlignRect::new(cx - largeur / 2.0, cy - hauteur / 2.0, largeur, hauteur)
+}
+
 // ── Magnétisme ──────────────────────────────────────────────────────────────
 
 /// Le rectangle magnétisé d'un geste, et les guides à dessiner.

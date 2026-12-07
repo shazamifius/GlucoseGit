@@ -24,7 +24,7 @@ use crate::app::GlucoseApp;
 use crate::canvas::screen_to_world;
 use crate::renderer::card::text_card_fit_height;
 use glucose_core::hit_priority::{handle_cursor, PickCandidate, PickKind, PickOwner};
-use glucose_core::resize::{resize_rect, snap_resized_rect, Handle, ResizeRule};
+use glucose_core::resize::{depuis_le_centre, resize_rect, snap_resized_rect, Handle, ResizeRule};
 use glucose_core::smart_align::{AlignRect, SnapGuides};
 use glucose_core::types::Annotation;
 use std::collections::HashSet;
@@ -33,6 +33,8 @@ use winit::window::CursorIcon;
 pub(crate) use ajuster::ajuster_les_cartes;
 
 mod ajuster;
+#[cfg(test)]
+mod centre_tests;
 #[cfg(test)]
 mod groupe_tests;
 #[cfg(test)]
@@ -273,7 +275,7 @@ impl GlucoseApp {
         pointeur: (f64, f64),
         delta: (f64, f64),
     ) {
-        use glucose_core::groupe::{echelle_du_coin, rotation_du_coin};
+        use glucose_core::groupe::{echelle_du_centre, echelle_du_coin, rotation_du_coin};
         let t = match session.geste {
             Geste::Tourner => rotation_du_coin(
                 session.start,
@@ -281,6 +283,9 @@ impl GlucoseApp {
                 pointeur,
                 self.modifiers.shift_key(),
             ),
+            _ if self.modifiers.control_key() => {
+                echelle_du_centre(session.start, session.handle, delta)
+            }
             _ => echelle_du_coin(session.start, session.handle, delta),
         };
         let board = self.store.project.active_board_id.clone();
@@ -399,9 +404,17 @@ impl GlucoseApp {
         //
         // Le plancher dépend de la largeur atteinte, puisqu'un texte reflue : il se calcule
         // donc sur une première passe, celle qui dit où la largeur arrive.
+        // RESIZE-4 : `Ctrl` tenu, le bord d'en face suit en miroir (sa note `text-n3rk-2536`) ;
+        // lu à chaque mouvement, comme `Maj`, il se prend et se lâche en cours de geste.
+        let au_centre = self.modifiers.control_key();
+        let centre = |rect: AlignRect, rule: ResizeRule| match au_centre {
+            true => depuis_le_centre(session.start, session.handle, rect, rule),
+            false => rect,
+        };
         let rule = match &session.target {
             ResizeTarget::TextCard { id } => {
                 let essai = resize_rect(session.start, session.handle, delta, rule);
+                let essai = centre(essai, rule);
                 ResizeRule {
                     min_height: self.fitted_height_of(id, essai.width),
                     ..rule
@@ -432,6 +445,9 @@ impl GlucoseApp {
                 rect.height = rect.height.max(self.fitted_height_of(id, rect.width));
             }
         }
+        // Depuis le centre, le reflet se pose en dernier : la règle porte déjà le plancher du
+        // texte à la largeur reflétée, et il le recentre — la hauteur gagnée se partage.
+        rect = centre(rect, rule);
         if rotation != 0.0 {
             rect = recenter_rotated(session.start, rect, rotation);
         }

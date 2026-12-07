@@ -1,0 +1,134 @@
+[
+ {
+  "nom": "RESIZE-4 — le bord gauche tiré n'est pas suivi",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "        2.0 * (cx - tiree.left)\n",
+  "apres": "        tiree.width\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le bord droit tiré n'est pas suivi",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "        2.0 * (tiree.left + tiree.width - cx)\n",
+  "apres": "        tiree.width\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le bord haut tiré n'est pas suivi",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "        2.0 * (cy - tiree.top)\n",
+  "apres": "        tiree.height\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le bord bas tiré n'est pas suivi",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "        2.0 * (tiree.top + tiree.height - cy)\n",
+  "apres": "        tiree.height\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — l'axe non tiré oublie le reflux du texte",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "    } else {\n        tiree.height\n    };",
+  "apres": "    } else {\n        start.height\n    };",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le coin d'une image passe sous son minimum",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "                .max(rule.min_width / start.width)\n                .max(rule.min_height / start.height)\n                .max(0.0);\n            (start.width * facteur",
+  "apres": "                .max(0.0);\n            (start.width * facteur",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — un côté passe sous son minimum",
+  "fichier": "crates/glucose-core/src/resize.rs",
+  "avant": "                largeur.max(rule.min_width.max(0.0)),",
+  "apres": "                largeur,",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le groupe garde l'ancre au coin",
+  "fichier": "crates/glucose-core/src/groupe.rs",
+  "avant": "            depart.left + depart.width / 2.0,\n            depart.top + depart.height / 2.0,\n        ),\n    }",
+  "apres": "            depart.left,\n            depart.top,\n        ),\n    }",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test resize_centre_suite"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — Ctrl n'est pas lu",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "let au_centre = self.modifiers.control_key();",
+  "apres": "let au_centre = false;",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib resize::centre_tests"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — Ctrl n'est pas lu pour un groupe",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "_ if self.modifiers.control_key() =>",
+  "apres": "_ if false =>",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib resize::centre_tests"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le plancher du texte se mesure à la largeur de l'ancre",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "                let essai = centre(essai, rule);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib resize::centre_tests"
+  ]
+ },
+ {
+  "nom": "RESIZE-4 — le reflet n'est jamais posé",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "        rect = centre(rect, rule);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "-c",
+   "timeout 1700 bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib resize::centre_tests"
+  ]
+ }
+]

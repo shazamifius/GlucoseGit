@@ -98,7 +98,7 @@ pub(crate) fn text_card(id: &str, x: f64, y: f64, width: f64, text: &str) -> Ann
     }
 }
 
-fn ann_box(app: &GlucoseApp, id: &str) -> AlignRect {
+pub(super) fn ann_box(app: &GlucoseApp, id: &str) -> AlignRect {
     let ann = app
         .store
         .active_board()
