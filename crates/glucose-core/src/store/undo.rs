@@ -337,8 +337,13 @@ impl Store {
             .iter()
             .any(|b| b.id == self.project.active_board_id);
         if !active_exists {
-            if let Some(first) = self.project.boards.first() {
-                self.project.active_board_id = first.id.clone();
+            // Le tableau d'où l'on était entré, le plus proche qui existe encore — celui de la
+            // membrane d'un rideau tout juste annulé (RIDEAU-2), le parent d'un dossier ; sinon
+            // le premier.
+            let existe = |id: &&String| self.project.boards.iter().any(|b| &b.id == *id);
+            let parent = self.folder_stack.iter().rev().map(|(p, _)| p).find(existe);
+            if let Some(id) = parent.or(self.project.boards.first().map(|b| &b.id)) {
+                self.project.active_board_id = id.clone();
             }
         }
         self.folder_stack = build_folder_stack(&self.project.boards, &self.project.active_board_id);

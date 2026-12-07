@@ -166,3 +166,17 @@ fn rideau_2_le_fil_d_ariane_suit_le_rideau() {
     assert_eq!(store.active_board_id(), tableau);
     assert_eq!(store.folder_path(), ["P"]);
 }
+
+/// **Un `Ctrl+Z` dans un rideau tout juste créé ramène au tableau de sa membrane**, pas au premier
+/// du document (RIDEAU-2).
+#[test]
+fn rideau_2_annuler_dans_le_rideau_ramene_a_sa_membrane() {
+    let mut store = Store::new("P");
+    let autre = store.add_board("autre");
+    store.add_annotation(&autre, Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0));
+    let rideau = store.creer_un_rideau("m", moi(), 7).expect("la membrane");
+    store.set_active_board_id(&rideau);
+    assert!(store.undo());
+    assert!(!existe(&store, &rideau), "le rideau est annulé");
+    assert_eq!(store.active_board_id(), autre, "le tableau de sa membrane");
+}

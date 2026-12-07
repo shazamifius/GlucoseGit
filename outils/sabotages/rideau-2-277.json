@@ -298,5 +298,25 @@
    "--",
    "rideau_2"
   ]
+ },
+ {
+  "nom": "RIDEAU-2 : annuler dans un rideau tombe sur le premier tableau",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "            if let Some(id) = parent.or(self.project.boards.first().map(|b| &b.id)) {",
+  "apres": "            if let Some(id) = parent.and(None).or(self.project.boards.first().map(|b| &b.id)) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
  }
 ]
