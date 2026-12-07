@@ -80,5 +80,65 @@
       "-c",
       "cd outils/relais && python3 -m unittest test_relais"
     ]
+  },
+  {
+    "nom": "🐞 49 relu — l'opérateur d'un post-it n'est pas lu",
+    "fichier": "crates/glucose-core/src/store/journal/en_mots.rs",
+    "avant": "operator.map(|o| format!(\"opérateur : {}\", o.id())),",
+    "apres": "None,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "note_1"
+    ]
+  },
+  {
+    "nom": "🐞 49 relu — ce qu'une flèche relie n'est pas lu",
+    "fichier": "crates/glucose-core/src/store/journal/en_mots.rs",
+    "avant": "[text.clone(), long_text.clone(), relation, relie]",
+    "apres": "[text.clone(), long_text.clone(), relation, None]",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "note_1"
+    ]
+  },
+  {
+    "nom": "🐞 49 relu — le nom d'un dossier n'est pas lu par quoi de neuf",
+    "fichier": "crates/glucose-core/src/store/journal/effets.rs",
+    "avant": "|d| Some(d.name.clone()))",
+    "apres": "|_| None)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "une_photo_et_un_dossier"
+    ]
   }
 ]

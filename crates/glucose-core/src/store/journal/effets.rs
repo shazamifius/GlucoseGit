@@ -45,9 +45,12 @@ fn effet(edit: &Edit) -> Effet {
             |a| (sorte(a), a.id().to_string()),
             super::en_mots::ses_mots,
         ),
-        Edit::Folder { board, slot } => {
-            toucher(board, slot, |d| ("dossier", d.id.clone()), |_| None)
-        }
+        Edit::Folder { board, slot } => toucher(
+            board,
+            slot,
+            |d| ("dossier", d.id.clone()),
+            |d| Some(d.name.clone()),
+        ),
         _ => None,
     };
     match touche {
@@ -169,5 +172,7 @@ mod tests_photo_dossier {
         });
         assert_eq!((dossier.sorte, dossier.id.as_str()), ("dossier", "f"));
         assert!(dossier.avant && !dossier.apres);
+        // Ses mots sont son nom : renommé, « quoi de neuf » le dit changé, comme l'histoire.
+        assert_eq!(dossier.textes, [Some("F".to_string()), None]);
     }
 }

@@ -223,7 +223,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
     (
         "glucose_quoi_de_neuf",
         "Ce qui a changé dans le document depuis ton dernier geste — ou depuis le rang « depuis » \
-         (le « jusqu_a » de ta lecture d'avant) : chaque nœud une fois, posé, changé ou retiré, par \
+         (le « jusqu_a » de ta lecture d'avant) : chaque nœud une fois, posé, changé (ses mots), retouché \
+         (déplacé, agrandi, recoloré, sans un mot de plus) ou retiré, par \
          qui (« humain », un autre appareil, « agent » et son nom), quand, sur quel tableau, dans \
          quelle membrane, avec sa première phrase — et, pour un texte changé, « changements » : \
          chaque ligne changée, ce qu'elle disait (avant) et ce qu'elle dit (apres), sans relire le \

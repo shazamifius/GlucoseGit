@@ -43,19 +43,41 @@ fn la_case<T>(
     }
 }
 
-/// **Les mots d'une annotation** : ce qu'une main y a écrit — le texte d'un texte ou d'un post-it,
-/// le titre d'une membrane, l'étiquette et le texte long d'une flèche.
+/// **Les mots d'une annotation** : ce qu'une main y a dit — le texte d'un texte, le titre d'une
+/// membrane, le texte d'un post-it et l'opérateur qu'il est devenu (ET → MAIS) ; d'une flèche, son
+/// étiquette, son texte long, sa relation et ce qu'elle relie (relecture du 🐞 49 : rebranchée ou
+/// devenue « contredit », elle dit autre chose). Le reste — place, taille, couleur, domaines — se
+/// retouche.
 pub(super) fn ses_mots(a: &Annotation) -> Option<String> {
-    match a {
+    let lignes: Vec<String> = match a {
         Annotation::Arrow {
-            text, long_text, ..
-        } => (text.is_some() || long_text.is_some()).then(|| {
-            [text, long_text]
-                .map(|t| t.as_deref().unwrap_or_default())
-                .join("\n")
-        }),
-        _ => a.own_text(),
-    }
+            text,
+            long_text,
+            predicate,
+            source_id,
+            target_id,
+            ..
+        } => {
+            let relie = (source_id.is_some() || target_id.is_some()).then(|| {
+                let bout = |b: &Option<_>| b.as_ref().map_or("?".to_string(), ToString::to_string);
+                format!("{} → {}", bout(source_id), bout(target_id))
+            });
+            let relation = predicate.map(|p| format!("« {} »", p.label()));
+            [text.clone(), long_text.clone(), relation, relie]
+                .into_iter()
+                .flatten()
+                .collect()
+        }
+        Annotation::Sticky { text, operator, .. } => [
+            Some(text.clone()),
+            operator.map(|o| format!("opérateur : {}", o.id())),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
+        _ => return a.own_text(),
+    };
+    (!lignes.is_empty()).then(|| lignes.join("\n"))
 }
 
 /// La sorte d'une annotation, avec son article.
@@ -153,12 +175,23 @@ mod tests {
         }
         let mut tiree = nommee.clone();
         tiree.translate(5.0, 5.0);
+        let mut rebranchee = tiree.clone();
+        if let Annotation::Arrow { target_id, .. } = &mut rebranchee {
+            *target_id = Some("a-12".into());
+        }
+        let et = Annotation::sticky("p-1", 0.0, 0.0, "");
+        let mut mais = et.clone();
+        if let Annotation::Sticky { operator, .. } = &mut mais {
+            *operator = Some(crate::types::StickyOperator::But);
+        }
         let geste = Transaction {
             edits: vec![
                 case(Some(&bulle), Some(&agrandie)),
                 case(Some(&texte), Some(&range)),
                 case(Some(&fleche), Some(&nommee)),
                 case(Some(&nommee), Some(&tiree)),
+                case(Some(&tiree), Some(&rebranchee)),
+                case(Some(&et), Some(&mais)),
             ],
         };
         assert_eq!(
@@ -167,7 +200,9 @@ mod tests {
                 "retouche la membrane « m-1 »",
                 "retouche le texte « a-12 »",
                 "change la flèche « f-3 »",
-                "retouche la flèche « f-3 »"
+                "retouche la flèche « f-3 »",
+                "change la flèche « f-3 »",
+                "change le post-it « p-1 »"
             ]
         );
     }

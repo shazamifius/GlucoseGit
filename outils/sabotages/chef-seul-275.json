@@ -1,0 +1,79 @@
+[
+  {
+    "nom": "CHEF-SEUL — sans le chef, ses notes partent avec l'atelier (attendre)",
+    "fichier": "outils/relais/relais.py",
+    "avant": "if memoire.get(\"paroles\") and au_guichet(memoire[\"paroles\"], memoire.get(\"paroles_depuis\"),",
+    "apres": "if False and au_guichet(memoire[\"paroles\"], memoire.get(\"paroles_depuis\"),",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "CHEF-SEUL — l'atelier vivant ne les donne plus au chef (entendre)",
+    "fichier": "outils/relais/relais.py",
+    "avant": "if au_guichet(memoire[\"paroles\"], memoire.get(\"paroles_depuis\"), atelier, maintenant or time.time()):",
+    "apres": "if False:",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "CHEF-SEUL — l'autre compte plein, aucun chef (le compte de l'atelier oublié)",
+    "fichier": "outils/relais/relais.py",
+    "avant": "return choisir(atelier or \"a\", maintenant, notes=True)[0]",
+    "apres": "return None",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "CHEF-SEUL — sans compte pour le chef, l'atelier les reçoit (l'ancienne règle)",
+    "fichier": "outils/relais/relais.py",
+    "avant": "maintenant or time.time()):\n            memoire[\"paroles\"] = []\n",
+    "apres": "maintenant or time.time()):\n            memoire[\"paroles\"] = []\n        else:\n            taper(raison_entendre(memoire[\"paroles\"], memoire.get(\"paroles_depuis\")))\n        if memoire[\"paroles\"]:\n",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "CHEF-SEUL — relais-au-chef tapé à chaque tour",
+    "fichier": "outils/relais/relais.py",
+    "avant": "        memoire[\"au_chef\"] = n[\"empreinte\"]",
+    "apres": "        pass",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "CHEF-SEUL — l'atelier ne sait pas qu'il ne lui écrit pas",
+    "fichier": "outils/relais/relais.py",
+    "avant": "+ f\"\\n\\n{ATELIER}\"",
+    "apres": "+ \"\"",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  },
+  {
+    "nom": "CHEF-SEUL — le mot de l'atelier tapé comme une note de lui",
+    "fichier": "outils/relais/relais.py",
+    "avant": "message = raison_au_chef(mot) if mot else raison_entendre(paroles, depuis)",
+    "apres": "message = raison_entendre(paroles, depuis)",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils/relais && python3 -m unittest test_relais"
+    ]
+  }
+]

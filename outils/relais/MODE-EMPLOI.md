@@ -30,12 +30,19 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
    donné à la session qui travaille ou à la suivante (dans son premier message), **une fois qu'il a
    fini d'écrire** (un tour du veilleur sans geste de sa main : `loi.il_ecrit`). Un collage — un geste
    qui pose plusieurs nœuds, comme un rangement dans son archive — n'en est pas une (fiche 166).
-   **Elle lui répond dans son Glucose avant toute autre tâche.** **Le poste du chef** (fiche 273, sa note
-   `text-cnab-3324`) : pendant que l'atelier **travaille** (aucune `laissee`), ses notes vont à une seconde
-   session tmux, `relais-chef`, sur **l'autre compte** s'il peut travailler (`compte_du_guichet`) — sinon
-   à l'atelier, comme avant. Lancée sans `RELAIS=1` (`RELAIS_POSTE=guichet`) : ses crochets ne la relancent
-   pas, et `geste` lui refuse tout geste qui écrit dans le dépôt. Elle répond, tient le plan et la carte ;
-   ce qu'elle écrit dans `relais-a-l-atelier` est tapé une fois dans l'atelier ; endormie 50 minutes, fermée.
+   **Seul le poste du chef lui écrit** (sa règle du 07/12, `text-ruf2-3199` : « les sessions de code
+   lisent juste et parlent au chef, qui lui peut écrire » ; fiche 275). Ses notes vont **toujours** à une
+   session tmux à part, `relais-chef` (fiche 273) : tapées s'il vit, sinon il naît avec elles — sur
+   l'autre compte que l'atelier s'il peut travailler, sinon sur celui que `choisir` prend pour ses notes
+   (`compte_du_guichet`), le même que l'atelier s'il le faut ; sans aucun, elles attendent. **Jamais un
+   atelier** : une session lancée pour ses notes est le chef ; l'atelier part ou reste en veille selon le
+   plan seul. Le chef est lancé sans `RELAIS=1` (`RELAIS_POSTE=guichet`) : ses crochets ne le relancent
+   pas, et `geste` lui refuse tout geste qui écrit dans le dépôt. Il répond, pose les questions dans ❓,
+   tient le plan et la carte ; ce qu'il écrit dans `relais-a-l-atelier` est tapé une fois dans l'atelier.
+   **L'atelier ne lui écrit pas** (ni réponse, ni ❓, ni plan, ni 🐞) : il écrit `relais-passation` et
+   `relais-au-chef`, tapé une fois au chef (lancé s'il dort ; `porter_au_chef`). Endormi 50 minutes, le
+   chef est fermé. **Aucune épreuve ne parle au vrai tmux** (`test_relais` le remplace à l'import : le
+   07/12, des épreuves ont tapé au vrai chef).
 4. **Les jauges** (la barre d'état, `relais.py jauges`) : chaque session neuve part sur le compte **dont la
    semaine se remet à zéro le plus tôt** (`echeance`, 07/12 : ce qu'une semaine ne dépense pas à sa remise est
    perdu) ; jamais de changement en pleine session (relire le socle coûte). Un compte à 90 % sur 5 h ou à 97 % sur la semaine (sa réponse du 25/11)

@@ -113,9 +113,9 @@ def ecrit_le_depot(outil, donne, ici, depot):
 
 
 REGLES = (
-    "Tu es une session du RELAIS de Glucose : personne ne lit ce terminal en direct. Une question "
-    "pour lui s'écrit dans son Glucose (tableau=main, dans sa bulle ❓ relais-questions), un texte par "
-    "question, et tu passes à une autre tâche du plan : ne t'arrête jamais pour attendre. "
+    "Tu es une session du RELAIS de Glucose : personne ne lit ce terminal en direct. Seul le poste du "
+    "chef lui écrit (sa règle du 07/12, text-ruf2-3199) ; l'atelier lit son Glucose et parle au chef "
+    "par le nœud relais-au-chef. Ne t'arrête jamais pour attendre une réponse. "
     "N'écris jamais dans le nœud relais-consigne : c'est le sien. Jamais de publication de version. "
     "Aucune commande de plus de 30 minutes. Les jetons sont sa priorité (24/11) : personne ne lit tes "
     "messages, n'y écris aucun compte rendu (une ligne au plus quand Claude Code en demande une) — ce "
@@ -562,16 +562,30 @@ def raison_entendre(paroles, depuis=None):
 # **Le poste du chef** (fiche 273, sa note `text-cnab-3324`) : une seconde session, sur l'autre compte,
 # reçoit ses notes pendant que l'atelier code ; elle ne touche jamais le dépôt.
 GUICHET_TEXTE = (
-    "**Tu es le poste du chef** (fiche 273) : pendant qu'une autre session (l'atelier) code, tu reçois "
-    "ses notes. Réponds-lui dans son Glucose ; tiens `relais-plan` et sa carte (ménage, consignes "
-    "précises pour l'atelier : quoi, où, l'épreuve qui prouvera). **Tu ne touches jamais au dépôt** "
-    "(son crochet le refuse) et tu ne prends aucune étape du plan qui demande du code. Ce qui doit "
-    "atteindre l'atelier tout de suite (un arrêt, un changement de cap) s'écrit dans le nœud "
-    "`relais-a-l-atelier` (récris-le en entier : le relais le lui tape). Puis arrête-toi : sa note "
-    "suivante te relance. Pas de passation : `relais-passation` est à l'atelier.")
+    "**Tu es le poste du chef** (fiche 273) : **toi seul lui écris** (sa règle du 07/12, "
+    "`text-ruf2-3199` : « les sessions de code lisent juste et parlent au chef, qui lui peut écrire »). "
+    "Tu reçois ses notes, et les mots de l'atelier (la session qui code) écrits dans `relais-au-chef`. "
+    "Réponds-lui dans son Glucose ; ses questions vont dans ❓ (`relais-questions`, un texte par "
+    "question) ; tiens `relais-plan` et sa carte (ménage, consignes précises pour l'atelier : quoi, où, "
+    "l'épreuve qui prouvera). **Tu ne touches jamais au dépôt** (son crochet le refuse) et tu ne prends "
+    "aucune étape du plan qui demande du code. Ce qui doit atteindre l'atelier tout de suite (un arrêt, "
+    "un changement de cap) s'écrit dans le nœud `relais-a-l-atelier` (récris-le en entier : le relais "
+    "le lui tape). Puis arrête-toi : sa note suivante te relance. Pas de passation : "
+    "`relais-passation` est à l'atelier.")
+ATELIER = (
+    "**Tu es l'atelier** : tu codes, tu lis son Glucose, **tu ne lui écris pas** (sa règle du 07/12, "
+    "`text-ruf2-3199`) — ni réponse, ni question dans ❓, ni `relais-plan`, ni 🐞 : seul le poste du chef "
+    "lui écrit. Ce qu'il doit savoir, une question pour lui, un 🐞 trouvé, ce que le plan doit changer : "
+    "écris-le dans le nœud `relais-au-chef` (récris-le en entier ; le relais le tape au chef, qu'il "
+    "lance s'il dort). Tu n'écris dans son Glucose que `relais-passation` et `relais-au-chef`.")
 REFUS_AU_GUICHET = (
     "Le poste du chef ne touche pas au dépôt (fiche 273) : ce que l'atelier doit faire s'écrit dans "
     "relais-plan, et ce qui doit l'atteindre tout de suite dans le nœud relais-a-l-atelier.")
+
+
+def raison_au_chef(texte):
+    return (f"[Relais] L'atelier t'écrit (nœud relais-au-chef) : « {texte.strip()} ». Ce qui est pour lui, "
+            "écris-le dans son Glucose ; ce qui change le plan, dans relais-plan.")
 
 
 def raison_a_l_atelier(texte):

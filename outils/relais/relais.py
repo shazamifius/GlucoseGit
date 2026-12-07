@@ -42,7 +42,8 @@ from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
                  refus_en_mots,
-                 ses_fleches, ses_paroles, signee, GUICHET_TEXTE, REFUS_AU_GUICHET, raison_a_l_atelier)
+                 ses_fleches, ses_paroles, signee, GUICHET_TEXTE, REFUS_AU_GUICHET, raison_a_l_atelier,
+                 ATELIER, raison_au_chef)
 from loi import (FERMEE_ENDORMIE, FERMEE_FIGEE, MODE_EMPLOI, POURQUOI, RAISON_PASSATION,  # noqa: E402,F401  (épreuves)
                  REPOS, SEUIL_JETONS, URGENT, lire_ids)
 from machine import (DEPOT, MAISON, claude_binaire, dernier_signe, ecrire_json, jeton_github,  # noqa: E402
@@ -652,7 +653,8 @@ def lancer(compte, paroles=(), texte=None, designes=(), depuis=None, chef=False)
     # le mode auto s'est figé deux fois sur une permission ; ses réglages ont déjà
     # skipDangerousModePermissionPrompt, sinon Claude Code poserait sa question au démarrage (fiche 134).
     fait = commande(nom_tmux(compte), compte, reglages, [*essai, "--ide"],
-                    depart(compte, paroles, texte, designes, garde, orpheline, depuis) + (f"\n\n{CHEF}" if chef else ""))
+                    depart(compte, paroles, texte, designes, garde, orpheline, depuis) + f"\n\n{ATELIER}"
+                    + (f"\n\n{CHEF}" if chef else ""))
     if fait.returncode != 0:
         journal(f"tmux refuse la session : {fait.stderr.strip()[:200]}")
         return False
@@ -686,6 +688,7 @@ def commande(nom, compte, reglages, options, invite):
 # poste, sur l'autre compte, les reçoit ; il ne touche jamais le dépôt (`geste_ecrit`).
 GUICHET = "relais-chef"
 A_L_ATELIER = "relais-a-l-atelier"
+AU_CHEF = "relais-au-chef"
 
 
 def guichet_vit():
@@ -693,32 +696,39 @@ def guichet_vit():
 
 
 def compte_du_guichet(atelier, maintenant):
-    """L'autre compte, s'il peut travailler : connecté, sous ses seuils, pas refusé ; sinon None."""
-    c = autre(atelier)
-    if c == atelier or not connecte(c) or plein(c, maintenant)[0] or refuse_jusqu_a(c, maintenant):
-        return None
-    return c
+    """Le compte qui porte le chef : l'autre que l'atelier s'il peut travailler (connecté, sous ses
+    seuils, pas refusé) ; sinon celui que le relais prendrait pour ses notes (`choisir`), le même que
+    l'atelier s'il le faut — lui répondre passe avant tout ; None si aucun."""
+    c = autre(atelier) if atelier else None
+    if c and c != atelier and connecte(c) and not plein(c, maintenant)[0] and not refuse_jusqu_a(c, maintenant):
+        return c
+    return choisir(atelier or "a", maintenant, notes=True)[0]
 
 
-def au_guichet(paroles, depuis, atelier, maintenant):
-    """Ses notes au poste du chef — tapées s'il vit, sinon il naît avec elles. False : l'atelier les
-    reçoit, comme avant (l'autre compte plein, refusé, ou tmux qui refuse)."""
+def au_guichet(paroles, depuis, atelier, maintenant, mot=None):
+    """Ses notes — ou le mot de l'atelier (`mot`, `relais-au-chef`) — au poste du chef : tapés s'il
+    vit, sinon il naît avec eux. **Seul le chef lui écrit** (sa règle du 07/12, `text-ruf2-3199` :
+    « les sessions de code lisent juste et parlent au chef ») : False, ils attendent — aucun compte ne
+    peut le porter, ou tmux refuse ; jamais l'atelier ne les reçoit."""
+    message = raison_au_chef(mot) if mot else raison_entendre(paroles, depuis)
     if guichet_vit():
-        tmux("send-keys", "-t", GUICHET, "-l", raison_entendre(paroles, depuis))
+        tmux("send-keys", "-t", GUICHET, "-l", message)
         tmux("send-keys", "-t", GUICHET, "Enter")
-        journal("ses notes tapées au poste du chef")
+        journal("le mot de l'atelier tapé au poste du chef" if mot else "ses notes tapées au poste du chef")
         return True
-    compte = compte_du_guichet(atelier, maintenant) if atelier else None
+    compte = compte_du_guichet(atelier, maintenant)
     if compte is None:
         return False
     invite = f"{depart(compte, paroles, None, (), False, False, depuis)}\n\n{GUICHET_TEXTE}"
+    invite += f"\n\n{message}" if mot else ""
     # `-u RELAIS` : le serveur tmux peut tenir RELAIS=1 de qui l'a démarré ; le chef ne doit pas l'hériter.
     fait = commande(GUICHET, compte, ["-u", "RELAIS", "RELAIS_POSTE=guichet", f"RELAIS_COMPTE={compte}",
                                       "ENABLE_CLAUDEAI_MCP_SERVERS=false"], essai_du_modele(maintenant), invite)
     if fait.returncode != 0:
         journal(f"tmux refuse le poste du chef : {str(fait.stderr or '').strip()[:200]}")
         return False
-    journal(f"poste du chef lancé sur le compte {compte}, avec {len(paroles)} nœud(s) qu'il a écrits")
+    pour = "le mot de l'atelier" if mot else f"{len(paroles)} nœud(s) qu'il a écrits"
+    journal(f"poste du chef lancé sur le compte {compte}, avec {pour}")
     return True
 
 
@@ -753,6 +763,16 @@ def porter_a_l_atelier(memoire):
     taper(raison_a_l_atelier(n.get("texte", "")))
     memoire["a_l_atelier"] = n["empreinte"]
     journal("le mot du chef tapé dans l'atelier")
+
+
+def porter_au_chef(memoire, atelier, maintenant):
+    """Ce que l'atelier écrit dans `relais-au-chef` est tapé une fois au chef — lancé s'il dort ;
+    sans compte pour lui, le mot attend le tour suivant."""
+    n = noeud(AU_CHEF)
+    if not n or not n.get("empreinte") or n["empreinte"] == memoire.get("au_chef"):
+        return
+    if au_guichet((), None, atelier, maintenant, mot=n.get("texte", "")):
+        memoire["au_chef"] = n["empreinte"]
 
 
 def essai_du_modele(maintenant):
@@ -967,13 +987,12 @@ def sa_reponse(memoire, histoire, maintenant):
 def entendre(memoire, histoire, atelier=None, maintenant=None):
     """Ce qu'il écrit pendant qu'une session travaille lui est tapé **une fois qu'il a fini
     d'écrire** — un tour du veilleur sans un geste de lui —, en un seul message : au poste du chef
-    s'il peut le prendre (fiche 273), sinon à l'atelier."""
+    au poste du chef (fiche 273 ; sa règle du 07/12 : seul le chef lui écrit) ; sans compte pour
+    lui, elles attendent le tour suivant, jamais l'atelier."""
     if memoire.get("paroles") and not il_ecrit(histoire):
-        paroles, depuis = memoire.pop("paroles"), memoire.pop("paroles_depuis", None)
-        if au_guichet(paroles, depuis, atelier, maintenant or time.time()):
-            return
-        taper(raison_entendre(paroles, depuis))
-        journal("ses notes tapées dans la session")
+        if au_guichet(memoire["paroles"], memoire.get("paroles_depuis"), atelier, maintenant or time.time()):
+            memoire["paroles"] = []
+            memoire.pop("paroles_depuis", None)
 
 
 def relancer(session, texte, ok, pause, sien=None):
@@ -1047,12 +1066,18 @@ def attendre(memoire, ok, pause, humaine_la, maintenant, ecrit=False):
     if pause:
         return "en pause (première ligne de la consigne)"
     if ecrit and memoire.get("paroles"):
-        return "tu écris : une session partira quand tu auras fini (une minute sans geste de toi)"
+        return "tu écris : le chef te lira quand tu auras fini (une minute sans geste de toi)"
+    # **Ses notes vont au chef, jamais à un atelier** (sa règle du 07/12, `text-ruf2-3199`) ; l'atelier,
+    # lui, part ou reste en veille selon le plan seul — que le chef récrit s'il le faut.
+    if memoire.get("paroles") and au_guichet(memoire["paroles"], memoire.get("paroles_depuis"),
+                                             memoire.get("compte"), maintenant):
+        memoire["paroles"] = []
+        memoire.pop("paroles_depuis", None)
     if "veille" in memoire and not memoire.get("paroles"):
         if (noeud(PLAN) or {}).get("empreinte", "") == memoire["veille"]:
             return VEILLE
     memoire.pop("veille", None)
-    compte, libre_a = choisir(memoire.get("compte", "a"), maintenant, bool(memoire.get("paroles")))
+    compte, libre_a = choisir(memoire.get("compte", "a"), maintenant)
     if not compte:
         refuses = [f"compte {c} {refus_en_mots(refus()[c])}" for c in COMPTES
                    if connecte(c) and refuse_jusqu_a(c, maintenant)]
@@ -1064,14 +1089,12 @@ def attendre(memoire, ok, pause, humaine_la, maintenant, ecrit=False):
                     f"Glucose, une session te répondra — le travail reprend vers "
                     f"{heure(libre_a) if libre_a else '?'}")
         return "les comptes sont à leur limite : reprise vers " + (heure(libre_a) if libre_a else "?")
-    if not lancer(compte, memoire.get("paroles", []), memoire.get("textes", {}).get(TEXTE_DEPART),
-                  importants(), depuis=memoire.get("paroles_depuis"),
+    if not lancer(compte, [], memoire.get("textes", {}).get(TEXTE_DEPART), importants(), depuis=None,
                   **({"chef": True} if memoire.get("chef") else {})):
         return "une session du relais vit déjà : jamais une seconde"
-    memoire["compte"], memoire["paroles"] = compte, []
+    memoire["compte"] = compte
     if (lire_json(ETAT / "session.json", {})).get("chef"):
         memoire.pop("chef", None)
-    memoire.pop("paroles_depuis", None)
     return f"session lancée sur le compte {compte}"
 
 
@@ -1103,8 +1126,7 @@ def un_tour():
         surveiller(memoire, histoire, maintenant,
                    refus_de(session) is not None or "laissee" in session)
         if not humaine_la and not session.get("passation_demandee"):
-            # Au poste du chef seulement si l'atelier est au travail : arrêté, il n'a rien à perdre.
-            entendre(memoire, histoire, None if "laissee" in session else session.get("compte"), maintenant)
+            entendre(memoire, histoire, session.get("compte"), maintenant)
             porter_a_l_atelier(memoire)
             relancer(session, n.get("texte", ""), ok, pause, memoire["textes"].get(TEXTE_RELANCE))
         dit = dire_session(session, memoire, maintenant, refus_de(session))
@@ -1112,6 +1134,7 @@ def un_tour():
         if memoire.get("bloque_signale"):  # la session figée est close : l'alerte n'a plus d'objet
             lever_l_alerte(memoire, maintenant)
         dit = attendre(memoire, ok, pause, humaine_la, maintenant, il_ecrit(histoire))
+    porter_au_chef(memoire, session.get("compte") or memoire.get("compte"), maintenant)
     chef = tenir_le_guichet(memoire, maintenant)
     if chef:
         dit = f"{dit} · 🧭 poste du chef : {chef}"
