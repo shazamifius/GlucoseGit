@@ -30,7 +30,12 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
    donné à la session qui travaille ou à la suivante (dans son premier message), **une fois qu'il a
    fini d'écrire** (un tour du veilleur sans geste de sa main : `loi.il_ecrit`). Un collage — un geste
    qui pose plusieurs nœuds, comme un rangement dans son archive — n'en est pas une (fiche 166).
-   **Elle lui répond dans son Glucose avant toute autre tâche.**
+   **Elle lui répond dans son Glucose avant toute autre tâche.** **Le poste du chef** (fiche 273, sa note
+   `text-cnab-3324`) : pendant que l'atelier **travaille** (aucune `laissee`), ses notes vont à une seconde
+   session tmux, `relais-chef`, sur **l'autre compte** s'il peut travailler (`compte_du_guichet`) — sinon
+   à l'atelier, comme avant. Lancée sans `RELAIS=1` (`RELAIS_POSTE=guichet`) : ses crochets ne la relancent
+   pas, et `geste` lui refuse tout geste qui écrit dans le dépôt. Elle répond, tient le plan et la carte ;
+   ce qu'elle écrit dans `relais-a-l-atelier` est tapé une fois dans l'atelier ; endormie 50 minutes, fermée.
 4. **Les jauges** (la barre d'état, `relais.py jauges`) : chaque session neuve part sur le compte **dont la
    semaine se remet à zéro le plus tôt** (`echeance`, 07/12 : ce qu'une semaine ne dépense pas à sa remise est
    perdu) ; jamais de changement en pleine session (relire le socle coûte). Un compte à 90 % sur 5 h ou à 97 % sur la semaine (sa réponse du 25/11)

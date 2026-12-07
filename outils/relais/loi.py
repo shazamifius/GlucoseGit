@@ -552,6 +552,26 @@ def raison_entendre(paroles, depuis=None):
             "quelque chose ou te répond, réponds-lui dans son Glucose maintenant, puis reprends ton travail.")
 
 
+# **Le poste du chef** (fiche 273, sa note `text-cnab-3324`) : une seconde session, sur l'autre compte,
+# reçoit ses notes pendant que l'atelier code ; elle ne touche jamais le dépôt.
+GUICHET_TEXTE = (
+    "**Tu es le poste du chef** (fiche 273) : pendant qu'une autre session (l'atelier) code, tu reçois "
+    "ses notes. Réponds-lui dans son Glucose ; tiens `relais-plan` et sa carte (ménage, consignes "
+    "précises pour l'atelier : quoi, où, l'épreuve qui prouvera). **Tu ne touches jamais au dépôt** "
+    "(son crochet le refuse) et tu ne prends aucune étape du plan qui demande du code. Ce qui doit "
+    "atteindre l'atelier tout de suite (un arrêt, un changement de cap) s'écrit dans le nœud "
+    "`relais-a-l-atelier` (récris-le en entier : le relais le lui tape). Puis arrête-toi : sa note "
+    "suivante te relance. Pas de passation : `relais-passation` est à l'atelier.")
+REFUS_AU_GUICHET = (
+    "Le poste du chef ne touche pas au dépôt (fiche 273) : ce que l'atelier doit faire s'écrit dans "
+    "relais-plan, et ce qui doit l'atteindre tout de suite dans le nœud relais-a-l-atelier.")
+
+
+def raison_a_l_atelier(texte):
+    return (f"[Relais] Le poste du chef t'écrit (nœud relais-a-l-atelier) : « {texte.strip()} ». Si c'est "
+            "un arrêt ou un changement de cap, il passe avant ta tâche en cours.")
+
+
 AVERTIR = (
     "[Relais] Une session du relais travaille sur ce dépôt. Parler, lire, chercher, écrire dans son "
     "Glucose ne la dérangent pas. **Ton premier geste qui écrit dans le dépôt prend la main** : il sera "

@@ -386,8 +386,8 @@
   {
     "nom": "SES-NOTES — tapées à chaque tour",
     "fichier": "outils/relais/relais.py",
-    "avant": "taper(raison_entendre(memoire.pop(\"paroles\"), memoire.pop(\"paroles_depuis\", None)))",
-    "apres": "taper(raison_entendre(memoire.get(\"paroles\"), memoire.get(\"paroles_depuis\")))",
+    "avant": "paroles, depuis = memoire.pop(\"paroles\"), memoire.pop(\"paroles_depuis\", None)",
+    "apres": "paroles, depuis = memoire.get(\"paroles\"), memoire.get(\"paroles_depuis\")",
     "cmd": [
       "python3",
       "-m",
@@ -452,7 +452,16 @@
     "fichier": "outils/relais/relais.py",
     "avant": "    if session.get(\"passation_demandee\"):\n        return None\n    if humaine_la:",
     "apres": "    if humaine_la:",
-    "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/relais", "-p", "test_relais.py"]
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
   },
   {
     "nom": "JUSQU-AU-MUR — un compte au seuil dort même quand personne d'autre ne peut",

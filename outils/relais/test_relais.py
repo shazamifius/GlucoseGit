@@ -310,7 +310,7 @@ class Veilleur(unittest.TestCase):
                             ("ecran", lambda: "l'écran"), ("session_tmux", lambda: "relais-b"),
                             ("connecte", lambda c: True), ("tmux", self.tmux), ("lancer", self.lancer),
                             ("taper", self.taper), ("battre", mock.Mock()), ("surveiller", mock.Mock()),
-                            ("journal", mock.Mock())):
+                            ("journal", mock.Mock()), ("guichet_vit", lambda: False)):
             self.retouches.append(mock.patch.object(r, nom, valeur))
         # Jamais le vrai serveur d'Anthropic dans une épreuve : muet, la jauge gardée reste (fiche 182).
         self.retouches.append(mock.patch.object(r.serveur, "demander", return_value=(None, "épreuve")))
@@ -546,6 +546,7 @@ class Veilleur(unittest.TestCase):
         self.assertEqual((memoire["vu"], memoire["paroles"]), (5, []))
 
     def test_ses_notes_sont_tapees_une_fois_quand_il_a_fini_d_ecrire(self):
+        self.jauge("a", 95, 10)  # l'autre compte plein : pas de poste du chef, l'atelier les reçoit
         r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "depuis": self.maintenant - 60})
         r.ecrire_json(r.ETAT / "veilleur.json", {"consigne_signee": "e", "compte": "b", "vu": 0})
         with self.histoire({"rang": 0, "auteur": "humain", "fait": ["change le texte « note-2 »"]}, total=1):
@@ -555,6 +556,93 @@ class Veilleur(unittest.TestCase):
             r.un_tour()
             r.un_tour()
         self.taper.assert_called_once_with(r.raison_entendre(["note-2"], 0))
+
+    # ── Le poste du chef (fiche 273) ──
+
+    def guichet(self, vit=False):
+        """Le poste du chef vit ou non ; tmux accepte toujours une session neuve."""
+        self.tmux.side_effect = lambda *a: mock.Mock(returncode=0, stdout="", stderr="")
+        retouche = mock.patch.object(r, "guichet_vit", lambda: vit)
+        retouche.start()
+        self.retouches.append(retouche)
+
+    def notes_tapees(self):
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "depuis": self.maintenant - 60})
+        r.ecrire_json(r.ETAT / "veilleur.json", {"consigne_signee": "e", "compte": "b", "vu": 0})
+        with self.histoire({"rang": 0, "auteur": "humain", "fait": ["change le texte « note-2 »"]}, total=1):
+            r.un_tour()
+        with self.histoire(total=1):
+            r.un_tour()
+
+    def lances(self):
+        return [c.args for c in self.tmux.call_args_list if c.args[0] == "new-session"]
+
+    def test_poste_1_ses_notes_vont_au_chef_sur_l_autre_compte_pas_a_l_atelier(self):
+        self.jauge("a", 10, 10)
+        self.guichet()
+        self.notes_tapees()
+        self.taper.assert_not_called()
+        (lance,) = self.lances()
+        self.assertEqual(lance[lance.index("-s") + 1], r.GUICHET)
+        self.assertIn("RELAIS_COMPTE=a", lance)
+        self.assertIn("RELAIS_POSTE=guichet", lance)
+        self.assertNotIn("RELAIS=1", lance)  # ses crochets la traitent comme une session à part
+        self.assertIn(r.GUICHET_TEXTE, lance[-1])
+
+    def test_poste_2_l_autre_compte_plein_ou_refuse_l_atelier_les_recoit(self):
+        for plein in (True, False):
+            with self.subTest(plein=plein):
+                self.taper.reset_mock()
+                self.tmux.reset_mock()
+                self.jauge("a", 95 if plein else 10, 10)
+                r.ecrire_json(r.ETAT / "refus.json", {} if plein else {"a": {"jusqu_a": self.maintenant + 600}})
+                self.guichet()
+                self.notes_tapees()
+                self.taper.assert_called_once_with(r.raison_entendre(["note-2"], 0))
+                self.assertEqual(self.lances(), [])
+
+    def test_poste_3_le_chef_vivant_recoit_ses_notes_sans_seconde_session(self):
+        self.jauge("a", 10, 10)
+        self.guichet(vit=True)
+        self.notes_tapees()
+        self.taper.assert_not_called()
+        self.assertEqual(self.lances(), [])
+        self.tmux.assert_any_call("send-keys", "-t", r.GUICHET, "-l", r.raison_entendre(["note-2"], 0))
+
+    def test_poste_5_ce_que_le_chef_ecrit_a_l_atelier_y_est_tape_une_fois(self):
+        noeuds = {r.CONSIGNE: {"id": r.CONSIGNE, "empreinte": "e", "texte": "continue"},
+                  r.A_L_ATELIER: {"id": r.A_L_ATELIER, "empreinte": "x1", "texte": "Arrête de coder."}}
+        with mock.patch.object(r, "noeud", lambda ident: noeuds.get(ident)):
+            r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "depuis": self.maintenant - 60})
+            r.un_tour()
+            r.un_tour()
+            self.taper.assert_called_once_with(r.raison_a_l_atelier("Arrête de coder."))
+            noeuds[r.A_L_ATELIER] = {"id": r.A_L_ATELIER, "empreinte": "x2", "texte": "Reprends."}
+            r.un_tour()
+        self.assertEqual(self.taper.call_args.args[0], r.raison_a_l_atelier("Reprends."))
+        self.assertEqual(self.taper.call_count, 2)
+
+    def test_poste_6_le_chef_endormi_est_ferme_l_atelier_non(self):
+        self.guichet(vit=True)
+        r.ecrire_json(r.ETAT / "session.json", {"compte": "b", "depuis": self.maintenant - 60})
+        memoire = r.lire_json(r.ETAT / "veilleur.json", {})
+        memoire["guichet"] = {"ecran": r.empreinte_d_ecran(""), "depuis": self.maintenant - r.ENDORMIE - 1}
+        r.ecrire_json(r.ETAT / "veilleur.json", memoire)
+        r.un_tour()
+        self.tmux.assert_any_call("kill-session", "-t", r.GUICHET)
+        self.assertNotIn(mock.call("kill-session", "-t", "relais-b"), self.tmux.call_args_list)
+
+    def test_poste_7_sans_atelier_une_seule_session_comme_avant(self):
+        self.jauge("a", 10, 10)
+        self.guichet()
+        r.ecrire_json(r.ETAT / "veilleur.json", {"consigne_signee": "e", "compte": "a", "vu": 3})
+        notes = [{"rang": 3, "auteur": "Aigle Émeraude", "fait": ["pose le texte « note-1 »"]}]
+        with self.histoire(*notes, total=4), mock.patch.object(r, "ecran", lambda: None), \
+                mock.patch.object(r, "session_tmux", lambda: None):
+            r.un_tour()
+            r.un_tour()
+        self.lancer.assert_called_once()
+        self.assertEqual(self.lances(), [])
 
     # ── Le plafond des relances de Claude Code ──
 
@@ -618,7 +706,7 @@ class Veilleur(unittest.TestCase):
         contraire (« au travail, un écran immobile est figé, pas endormi ») : elle gardait le défaut.
         Un écran immobile depuis 50 minutes ne travaille plus : close, et une neuve repart."""
         self.endormir(None, r.ENDORMIE - 60)
-        self.tmux.assert_not_called()
+        self.assertNotIn(mock.call("kill-session", "-t", "relais-b"), self.tmux.call_args_list)
         self.endormir(None, r.ENDORMIE)
         self.tmux.assert_any_call("kill-session", "-t", "relais-b")
         self.lancer.assert_called_once_with("b", ["text-1"], None, [], depuis=None)
@@ -1203,6 +1291,25 @@ class Parole(unittest.TestCase):
             stdin.read.return_value = entree
             r.geste_ecrit()
         return dire, r.lire_json(r.ETAT / "baux.json", {})
+
+    def test_poste_4_le_chef_ne_touche_jamais_le_depot(self):
+        """Fiche 273 : son crochet refuse au poste du chef tout geste qui écrit dans le dépôt, sans
+        prendre la main (l'atelier continue) ; il lui laisse son Glucose et les lectures."""
+        with mock.patch.dict("os.environ", {"RELAIS_POSTE": "guichet"}), \
+                mock.patch.object(r, "session_tmux", lambda: "relais-b"):
+            for outil, donne in (("Edit", {"file_path": str(self.depot / "crates" / "a.rs")}),
+                                 ("Bash", {"command": "git commit -m x"})):
+                with self.subTest(outil=outil):
+                    dire, baux = self.agir(outil, donne)
+                    self.assertIn('"deny"', dire.call_args.args[0])
+                    self.assertEqual(baux, {}, "l'atelier garde la main")
+            for outil, donne in (("Bash", {"command": "glucose lire niveau=plan"}),
+                                 ("Read", {"file_path": str(self.depot / "crates" / "a.rs")})):
+                with self.subTest(outil=outil):
+                    dire, baux = self.agir(outil, donne)
+                    dire.assert_not_called()
+            dire, _ = self.parler(self.depot / "crates")
+            dire.assert_not_called()  # pas d'avertissement « une session du relais vit » à chaque phrase
 
     def test_lui_parler_ne_prend_pas_la_main(self):
         """PAROLE-2 : le 04/12, deux sessions du relais tuées par une simple conversation."""

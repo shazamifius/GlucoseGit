@@ -1,0 +1,178 @@
+[
+  {
+    "nom": "POSTE-1 — ses notes restent à l'atelier",
+    "fichier": "outils/relais/relais.py",
+    "avant": "        if au_guichet(paroles, depuis, atelier, maintenant or time.time()):\n            return",
+    "apres": "        if False:\n            return",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-2 — l'autre compte pris plein",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if c == atelier or not connecte(c) or plein(c, maintenant)[0] or refuse_jusqu_a(c, maintenant):",
+    "apres": "    if c == atelier or not connecte(c) or refuse_jusqu_a(c, maintenant):",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-2 — l'autre compte pris refusé",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if c == atelier or not connecte(c) or plein(c, maintenant)[0] or refuse_jusqu_a(c, maintenant):",
+    "apres": "    if c == atelier or not connecte(c) or plein(c, maintenant)[0]:",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-3 — un second poste lancé quand il vit",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if guichet_vit():\n        tmux(\"send-keys\", \"-t\", GUICHET, \"-l\"",
+    "apres": "    if False:\n        tmux(\"send-keys\", \"-t\", GUICHET, \"-l\"",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-1 — le chef lancé avec RELAIS=1 (ses crochets d'atelier)",
+    "fichier": "outils/relais/relais.py",
+    "avant": "[\"RELAIS_POSTE=guichet\", f\"RELAIS_COMPTE={compte}\",",
+    "apres": "[\"RELAIS=1\", \"RELAIS_POSTE=guichet\", f\"RELAIS_COMPTE={compte}\",",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-4 — le chef écrit dans le dépôt",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if os.environ.get(\"RELAIS_POSTE\") == \"guichet\":  # le poste du chef : jamais le dépôt (fiche 273)\n        refuser(REFUS_AU_GUICHET)\n        return 0",
+    "apres": "    if False:\n        refuser(REFUS_AU_GUICHET)\n        return 0",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-4 — le chef averti à chaque phrase",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if os.environ.get(\"RELAIS_POSTE\") == \"guichet\":  # le poste du chef sait qu'un atelier vit\n        return 0",
+    "apres": "    if False:\n        return 0",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-5 — le mot du chef retapé à chaque tour",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if not n or not n.get(\"empreinte\") or n[\"empreinte\"] == memoire.get(\"a_l_atelier\"):",
+    "apres": "    if not n or not n.get(\"empreinte\"):",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-5 — le mot du chef jamais porté",
+    "fichier": "outils/relais/relais.py",
+    "avant": "            porter_a_l_atelier(memoire)\n",
+    "apres": "",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-6 — le chef endormi jamais fermé",
+    "fichier": "outils/relais/relais.py",
+    "avant": "    if maintenant - g.get(\"depuis\", maintenant) > ENDORMIE:",
+    "apres": "    if False:",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  },
+  {
+    "nom": "POSTE-7 — le chef lancé sans atelier au travail",
+    "fichier": "outils/relais/relais.py",
+    "avant": "entendre(memoire, histoire, None if \"laissee\" in session else session.get(\"compte\"), maintenant)",
+    "apres": "entendre(memoire, histoire, session.get(\"compte\"), maintenant)",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils/relais",
+      "-p",
+      "test_relais.py"
+    ]
+  }
+]
