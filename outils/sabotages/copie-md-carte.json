@@ -1,0 +1,116 @@
+[
+ {
+  "nom": "carte: flèche vers l'absent",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "if !montres.contains(de.as_str()) || !montres.contains(vers.as_str()) {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "carte: guillemet non échappé",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "'\"' => sortie.push_str(\"\\\\\\\"\"),",
+  "apres": "'\"' => sortie.push('\"'),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "carte: miroir sans original",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "mirror_of.as_deref().unwrap_or(a.id())",
+  "apres": "a.id()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "carte: groupe sans titre",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "let _ = write!(n, \",\\\"label\\\":{}\", chaine(titre));",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "carte: positions tronquées",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "r.top.round() as i64,",
+  "apres": "r.top as i64,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "carte: jamais écrite",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": "format!(\"{racine}.canvas\")",
+  "apres": "format!(\"{racine}.json\")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ }
+]

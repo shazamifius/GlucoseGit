@@ -3,8 +3,108 @@
 use super::{arbre, nom_sur, Fichier};
 use crate::types::{Annotation, Project};
 
+/// Les fichiers `.md` (la carte `.canvas` de chaque tableau a ses propres épreuves).
 fn chemins(f: &[Fichier]) -> Vec<String> {
-    f.iter().map(|x| x.chemin.join("/")).collect()
+    let md = f
+        .iter()
+        .filter(|x| !x.chemin.last().is_some_and(|n| n.ends_with(".canvas")));
+    md.map(|x| x.chemin.join("/")).collect()
+}
+
+/// La carte du premier tableau.
+fn carte(p: &Project) -> String {
+    let f = arbre(p);
+    let c = f
+        .iter()
+        .find(|x| x.chemin.last().is_some_and(|n| n.ends_with(".canvas")));
+    c.expect("la carte du tableau").contenu.clone()
+}
+
+fn fleche(id: &str, de: &str, vers: &str, texte: Option<&str>) -> Annotation {
+    let mut f = Annotation::arrow(id, 0.0, 0.0, 1.0, 1.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        text,
+        ..
+    } = &mut f
+    {
+        *source_id = Some(de.into());
+        *target_id = Some(vers.into());
+        *text = texte.map(str::to_string);
+    }
+    f
+}
+
+/// **Le sens se garde** (07/12) : la carte `Idées/Idées.canvas` renvoie chaque texte à son `.md`
+/// (le chemin même de la copie), la membrane est un groupe titré, la flèche une arête qui dit son mot.
+#[test]
+fn la_carte_garde_les_places_les_membranes_et_les_fleches() {
+    let p = projet(vec![
+        bulle("m", "Les bogues"),
+        dans(
+            Annotation::text("t1", 10.4, 20.6, "# Un bogue\ndétail"),
+            "m",
+        ),
+        Annotation::text("t2", -5.0, 0.0, "Sa cause"),
+        fleche("f", "t1", "t2", Some("parce que")),
+    ]);
+    let f = arbre(&p);
+    let canvas = f
+        .iter()
+        .find(|x| x.chemin.join("/") == "Idées/Idées.canvas");
+    let c = &canvas
+        .expect("la carte, dans le dossier du tableau")
+        .contenu;
+    assert!(chemins(&f).contains(&"Idées/Les bogues/Un bogue.md".to_string()));
+    assert!(
+        c.contains("\"id\":\"t1\",\"type\":\"file\",\"x\":10,\"y\":21"),
+        "{c}"
+    );
+    assert!(
+        c.contains("\"file\":\"Idées/Les bogues/Un bogue.md\""),
+        "{c}"
+    );
+    assert!(
+        c.contains("\"type\":\"group\"") && c.contains("\"label\":\"Les bogues\""),
+        "{c}"
+    );
+    assert!(
+        c.contains("{\"id\":\"f\",\"fromNode\":\"t1\",\"toNode\":\"t2\",\"label\":\"parce que\"}"),
+        "{c}"
+    );
+    assert!(c.starts_with("{\"nodes\":[") && c.trim_end().ends_with("]}"));
+}
+
+/// Une flèche vers ce que la copie n'a pas (un texte vide, une image) se tait ; un miroir renvoie
+/// au fichier de son original ; guillemets et retours à la ligne s'échappent.
+#[test]
+fn la_carte_tait_ce_qu_elle_n_a_pas_et_echappe_ses_chaines() {
+    let mut miroir = Annotation::text("t3", 50.0, 0.0, "Note \"citée\"");
+    if let Annotation::Text { mirror_of, .. } = &mut miroir {
+        *mirror_of = Some("t2".into());
+    }
+    let p = projet(vec![
+        Annotation::text("t1", 0.0, 0.0, "  "),
+        Annotation::text("t2", 0.0, 0.0, "Note \"citée\""),
+        miroir,
+        fleche("f1", "t1", "t2", None),
+        fleche("f2", "t2", "image-absente", None),
+        fleche("f3", "t2", "t3", Some("ligne 1\nligne \"2\"")),
+    ]);
+    let c = carte(&p);
+    assert!(
+        !c.contains("\"t1\""),
+        "un texte vide n'a ni fichier ni nœud : {c}"
+    );
+    assert!(!c.contains("\"f1\"") && !c.contains("\"f2\""), "{c}");
+    assert!(c.contains("\"id\":\"t3\",\"type\":\"file\""), "{c}");
+    assert_eq!(
+        c.matches("\"file\":\"Idées/Note -citée-.md\"").count(),
+        2,
+        "{c}"
+    );
+    assert!(c.contains("\"label\":\"ligne 1\\nligne \\\"2\\\"\""), "{c}");
 }
 
 fn projet(annotations: Vec<Annotation>) -> Project {
@@ -128,8 +228,10 @@ fn des_milliers_de_textes_de_meme_titre_ne_se_comptent_pas_en_quadratique() {
     let debut = std::time::Instant::now();
     let f = arbre(&p);
     let duree = debut.elapsed();
-    let noms: std::collections::HashSet<String> =
-        chemins(&f).iter().map(|c| c.to_lowercase()).collect();
+    let noms: std::collections::HashSet<String> = f
+        .iter()
+        .map(|x| x.chemin.join("/").to_lowercase())
+        .collect();
     assert_eq!(
         noms.len(),
         f.len(),

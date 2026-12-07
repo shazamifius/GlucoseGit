@@ -6,6 +6,11 @@
 //!
 //! Les images ne sont pas copiées (elles pèsent, et vivent déjà comme fichiers). Un nœud qui n'est
 //! que le miroir d'un autre n'est pas copié deux fois.
+//!
+//! **Le sens ne tient pas dans les fichiers seuls** (07/12) : les flèches et la place de chaque
+//! nœud se perdaient. Chaque tableau a donc aussi sa carte, `<tableau>.canvas`, au format ouvert
+//! JSON Canvas 1.0 ([`canvas`]) : ses textes y renvoient à leurs `.md`, ses membranes y sont des
+//! groupes titrés, ses flèches des arêtes.
 
 use crate::types::{Annotation, Board, Project};
 use std::collections::HashSet;
@@ -145,6 +150,7 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
         let mut noms = std::collections::HashMap::new();
         let mut pris: std::collections::HashMap<Vec<String>, Pris> =
             std::collections::HashMap::new();
+        let mut places = std::collections::HashMap::new();
         for a in &b.annotations {
             let (texte, mirroir) = match a {
                 Annotation::Text {
@@ -168,19 +174,30 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
             dossiers.push(fichier);
             let mut contenu = texte.trim_end().to_string();
             contenu.push('\n');
+            places.insert(a.id().to_string(), dossiers.clone());
             sortie.push(Fichier {
                 chemin: dossiers,
                 contenu,
             });
         }
+        let titres = b.annotations.iter().map(|a| (a.id(), titre_de_membrane(a)));
+        let titres: std::collections::HashMap<&str, String> = titres.collect();
+        sortie.push(Fichier {
+            chemin: vec![racine.clone(), format!("{racine}.canvas")],
+            contenu: canvas::du_tableau(b, &places, &titres),
+        });
     }
     sortie
 }
 
 const LISEZ_MOI: &str = "# Copie de secours de Glucose\n\nCe dossier est une copie en Markdown de \
 ton document Glucose : un dossier par tableau, un dossier par membrane, un fichier par texte ou \
-post-it. Glucose le récrit à chaque enregistrement ; il ne relit jamais ce que tu y changes ici \
-(modifie plutôt dans Glucose). Les images et les flèches ne sont pas copiées.\n";
+post-it. Dans chaque dossier de tableau, un fichier `.canvas` (le format ouvert JSON Canvas, \
+jsoncanvas.org : Obsidian l'ouvre) garde sa carte : la place de chaque texte, ses membranes et ses \
+flèches. Glucose récrit le tout à chaque enregistrement ; il ne relit jamais ce que tu y changes ici \
+(modifie plutôt dans Glucose). Les images ne sont pas copiées.\n";
+
+mod canvas;
 
 #[cfg(test)]
 #[path = "copie_md_tests.rs"]

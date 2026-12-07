@@ -2,7 +2,7 @@
   {
     "nom": "ENDORMIE — réveillée quand même (le veilleur ne la ferme pas)",
     "fichier": "outils/relais/relais.py",
-    "avant": "    if fermee:\n        fermer(session, fermee)\n        return False\n",
+    "avant": "    if fermee:\n        fermer(session, fermee)\n        veiller_sans_travail(session, memoire)\n        return False\n",
     "apres": "    if fermee:\n        pass\n",
     "cmd": [
       "python3",
