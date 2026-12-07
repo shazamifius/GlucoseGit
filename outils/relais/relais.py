@@ -4,7 +4,7 @@
 Sa demande du 22/11/2026 : Claude travaille en autonomie ; une question s'écrit dans Glucose et
 Claude passe à autre chose ; quand un compte arrive à sa limite, la passation s'écrit dans Glucose
 et l'autre compte reprend. La bibliothèque standard seulement ; la loi sans effet de bord est dans
-`loi.py`, le mode d'emploi dans `MODE-EMPLOI.md`.
+`loi.py`, le mode d'emploi dans `docs/RELAIS.md` (privé).
 
   relais.py jauges       la barre d'état de Claude Code : garde les deux jauges du compte
   relais.py fin-de-tour  le crochet « Stop » : continuer selon SA consigne, ou écrire la passation

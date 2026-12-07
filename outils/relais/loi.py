@@ -7,7 +7,7 @@ import re
 import time
 from pathlib import Path
 
-MODE_EMPLOI = "outils/relais/MODE-EMPLOI.md"
+MODE_EMPLOI = "docs/RELAIS.md"
 CONSIGNE, PASSATION, BATTEMENT, BLOQUE = (
     "relais-consigne", "relais-passation", "relais-battement", "relais-bloque")
 # Sa réponse à une session figée s'écrit **dans l'alerte même**, sous cette ligne : le nœud à part
