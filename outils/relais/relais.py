@@ -38,7 +38,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent))
 from loi import (AVERTIR, BATTEMENT, BLOQUE, CONSIGNE, ENDORMIE, FERMEE_REFUSEE,  # noqa: E402
                  FERMEES_SANS_PASSATION, INVITE_REPONSE, MAIN_DU_RELAIS, REFUS_DE_LA_MAIN, ecrit_le_depot, PASSATION, REGLES, RESERVE, SILENCE,
-                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, a_sec, plan_a_sec, derniere_phrase, tour_a_vide,
+                 TEXTE_DEPART, TEXTE_PASSATION, TEXTE_RELANCE, TEXTES, CHEF, EFFORT_CHEF, PLAN, VEILLE, a_sec, ecrit_a_sec, plan_a_sec, derniere_phrase, tour_a_vide,
                  contexte_plein, decider, delai_essai, depart, dernier_geste, dire_session, en_pause, endormie, heure,
                  humaine, meme_etat, il_ecrit, raison_continuer, raison_entendre, raison_passation, raison_reessayer,
                  refus_en_mots,
@@ -486,7 +486,7 @@ def fin_de_tour():
     session["dernier_mot"] = derniere_phrase((entree or {}).get("last_assistant_message"))
     session["a_sec"] = action == "laisser" and a_sec(session, pourquoi, en_fond, plan)
     session["arrets"] = [t for t in session.get("arrets", []) if maintenant - t < 120] + [maintenant]
-    vide = tour_a_vide(fin_de_conversation((entree or {}).get("transcript_path")))
+    vide = tour_a_vide(fin_de_conversation((entree or {}).get("transcript_path")), DEPOT.resolve())
     session["vides"] = [t for t in session.get("vides", []) if maintenant - t < 120] + ([maintenant] if vide else [])
     if action == "passation":
         demander_passation(session, maintenant, motif or pourquoi or "limite")
@@ -769,6 +769,7 @@ def tenir(session, memoire, humaine_la, maintenant):
     fermee = endormie(session, immobile_depuis, maintenant)
     if fermee:
         fermer(session, fermee)
+        veiller_sans_travail(session, memoire)
         return False
     if not reessayer(session, memoire, maintenant):
         return False
@@ -913,6 +914,18 @@ def battre(memoire, compte, dit, maintenant):
     memoire.update(battu=maintenant, battement=corps)
 
 
+def veiller_sans_travail(session, memoire):
+    """**Le chef de projet n'a rien trouvé** : endormi au repos, le plan toujours écrit à sec. Une
+    session neuve relirait tout pour conclure de même, puis enverrait un chef de projet qui conclurait
+    de même — deux relectures du socle par heure, pour rien (le 07/12, sa proposition ③,
+    `prop-03-veille`). Le relais veille sans session : sa note, ou le plan qui change, le réveille
+    (`attendre`). Garde l'empreinte du plan."""
+    plan = noeud(PLAN) or {}
+    if session.get("chef") and session.get("laissee") == REPOS and ecrit_a_sec(plan.get("texte")):
+        memoire["veille"] = plan.get("empreinte") or ""
+        journal("le chef de projet n'a rien trouvé : en veille jusqu'à sa note ou un plan neuf")
+
+
 def attendre(memoire, ok, pause, humaine_la, maintenant, ecrit=False):
     """Aucune session du relais ne vit : en lancer une, ou dire pourquoi pas — ses notes, une fois
     qu'il a fini de les écrire (`ecrit` : un geste de sa main dans ce tour, `il_ecrit`)."""
@@ -926,6 +939,10 @@ def attendre(memoire, ok, pause, humaine_la, maintenant, ecrit=False):
         return "en pause (première ligne de la consigne)"
     if ecrit and memoire.get("paroles"):
         return "tu écris : une session partira quand tu auras fini (une minute sans geste de toi)"
+    if "veille" in memoire and not memoire.get("paroles"):
+        if (noeud(PLAN) or {}).get("empreinte", "") == memoire["veille"]:
+            return VEILLE
+    memoire.pop("veille", None)
     compte, libre_a = choisir(memoire.get("compte", "a"), maintenant, bool(memoire.get("paroles")))
     if not compte:
         refuses = [f"compte {c} {refus_en_mots(refus()[c])}" for c in COMPTES

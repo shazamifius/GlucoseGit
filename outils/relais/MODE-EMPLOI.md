@@ -45,13 +45,17 @@ l'autre, et bat son cœur dans le nœud ❤️ `relais-battement` (membrane « �
    fiche 147 § 5) : relire ~40 % de la jauge, écrire ~36 %, ajouter ~24 % ; le seuil reste.
 5. **La relance** : le crochet « Stop » (`relais.py fin-de-tour`) relance une fois ; la suivante est
    tapée par le veilleur — Claude Code coupe au 8ᵉ blocage de suite (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`).
-   **Jamais « à vide »** (sa parole du 03/12) : trois arrêts en deux minutes, la session reçoit la
+   **Jamais « à vide »** (sa parole du 03/12) : trois arrêts **vides** en deux minutes (`loi.tour_a_vide` : aucun geste qui écrive dans le dépôt ou
+   dans son Glucose — regarder `quoi_de_neuf` n'est pas travailler, le 07/12), la session reçoit la
    **réserve** (`loi.RESERVE` : le plan d'abord, ce qu'il gèle le reste ; ses 🐞, sa carte à refaire, la
    revue du code), une fois par conversation ; elle s'arrête encore : **elle se repose** (`loi.REPOS`, sa
    réponse du 04/12), sans rien coûter, jusqu'à la fin de sa tâche en fond, une note de lui ou le veilleur
    (ENDORMIE). **Au repos sans tâche de fond, la réserve donnée** — ou « 🧭 PLAN À SEC » en première
    ligne de `relais-plan` — : la passation, puis une session **chef de projet** (Opus, effort haut,
    `loi.CHEF`) qui récrit le plan ; jamais un chef après un chef, ni après une session pour ses notes.
+   **Le chef bredouille** (endormi au repos, le plan toujours à sec) : le relais **veille sans session**
+   (`loi.VEILLE`, `veiller_sans_travail`, sa proposition ③ du 07/12) — sa note, ou le plan qui change,
+   le réveille. Le gras ne compte pas : « 🧭 **PLAN À SEC** » se lit (`loi.ecrit_a_sec`).
    Une demande neuve (tâche finie, note tapée) la sort du repos (`reveiller`). Avant, elle était fermée pour une neuve (« vide ») : quinze sessions de trois minutes les
    03 et 04/12, dont une qui attendait sa compilation.
    **Jamais réveillée endormie** (sa note du 25/11) : une session dont l'écran n'a pas bougé depuis

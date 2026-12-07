@@ -62,10 +62,10 @@ class Decider(unittest.TestCase):
         """07/12 : une session qui avance par tours de vingt secondes n'est pas vide."""
         self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", False, True, False, 200), ("continuer", ""))
 
-    def test_un_tour_est_vide_sans_appel_d_outil_depuis_son_message(self):
+    def test_un_tour_est_vide_sans_geste_qui_ecrit_depuis_son_message(self):
         def l(type_, *blocs, texte=None):
             return json.dumps({"type": type_, "message": {"content": texte if texte is not None else list(blocs)}})
-        outil, resultat, mot = {"type": "tool_use"}, {"type": "tool_result"}, {"type": "text", "text": "x"}
+        outil, resultat, mot = {"type": "tool_use", "name": "mcp__glucose__glucose_ecrire", "input": {}}, {"type": "tool_result"}, {"type": "text", "text": "x"}
         travail = [l("user", texte="Bonjour"), l("assistant", mot), l("assistant", outil), l("user", resultat),
                    l("assistant", mot)]
         self.assertFalse(r.tour_a_vide(travail))
@@ -73,6 +73,28 @@ class Decider(unittest.TestCase):
         self.assertFalse(r.tour_a_vide(travail + [l("user", mot), l("assistant", outil)]))
         self.assertTrue(r.tour_a_vide([]), "illisible : vide, comme avant")
         self.assertTrue(r.tour_a_vide(["{pas du json", l("assistant", outil)]), "sans début de tour")
+
+    def test_regarder_n_est_pas_travailler(self):
+        """Le soir du 07/12 : `quoi_de_neuf`, « rien de neuf », vingt-huit relances en vingt-huit minutes."""
+        depot = Path("/depot")
+
+        def tour(*outils, cwd="/depot"):
+            lignes = [json.dumps({"type": "user", "message": {"content": "[Relais] continue"}})]
+            return lignes + [json.dumps({"type": "assistant", "cwd": cwd, "message": {"content": [
+                {"type": "tool_use", "name": n, "input": i}]}}) for n, i in outils]
+        regarder = ("mcp__glucose__glucose_quoi_de_neuf", {})
+        self.assertTrue(r.tour_a_vide(tour(regarder), depot))
+        self.assertTrue(r.tour_a_vide(tour(regarder, ("mcp__glucose__glucose_lire", {"ids": ["x"]}),
+                                           ("Read", {"file_path": "/depot/a"}),
+                                           ("Bash", {"command": "glucose lire ids=x | head"}),
+                                           ("Bash", {"command": "grep -rn ' glucose ecrire' ."})), depot))
+        for geste in (("mcp__glucose__glucose_repondre", {"a": "x", "texte": "t"}),
+                      ("mcp__glucose__glucose_ecrire", {"id": "relais-plan", "texte": "t"}),
+                      ("Bash", {"command": "cd /tmp && glucose poser-texte texte=t"}),
+                      ("Edit", {"file_path": "/depot/a.py"}),
+                      ("Bash", {"command": "git commit -F m.txt"})):
+            self.assertFalse(r.tour_a_vide(tour(regarder, geste), depot), geste)
+        self.assertTrue(r.tour_a_vide(tour(("Edit", {"file_path": "/ailleurs/a.py"})), depot), "hors du dépôt")
 
     def test_la_pause_arrete_toujours_meme_apres_trois_arrets(self):
         self.assertEqual(r.decider({"arrets": [100, 150, 190]}, "x", True, True, False, 200), ("laisser", "pause"))
@@ -427,7 +449,8 @@ class Veilleur(unittest.TestCase):
         conversation = r.ETAT / "conversation.jsonl"
         conversation.write_text("\n".join(json.dumps(l) for l in [
             {"type": "user", "message": {"content": "Ne t'arrête pas"}},
-            {"type": "assistant", "message": {"content": [{"type": "tool_use"}]}},
+            {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit",
+                                                            "input": {"file_path": str(r.DEPOT / "a.py")}}]}},
             {"type": "assistant", "message": {"content": [{"type": "text", "text": "fait"}]}}]))
         entree = json.dumps({"transcript_path": str(conversation)})
         for _ in range(4):
@@ -1336,6 +1359,46 @@ class ASec(unittest.TestCase):
         self.assertFalse(r.a_sec({"reserve": 1}, "relancer", False, "plan"))
         self.assertFalse(r.a_sec({"reserve": 1, "chef": True}, r.REPOS, False, "plan"), "pas de chef sans fin")
         self.assertFalse(r.a_sec({"reserve": 1, "notes": True}, r.REPOS, False, "plan"))
+
+    def test_le_plan_a_sec_se_lit_en_gras(self):
+        """07/12, 14 h 58 : « 🧭 **PLAN À SEC** » ne se lisait pas, et la session tournait encore."""
+        self.assertTrue(r.ecrit_a_sec("🧭 **PLAN À SEC** (07/12) : tout est fait"))
+        self.assertTrue(r.ecrit_a_sec("\n🧭 PLAN À SEC"))
+        self.assertFalse(r.ecrit_a_sec("**Plan** : 🧭 PLAN À SEC plus loin"))
+        self.assertFalse(r.ecrit_a_sec(None))
+        self.assertTrue(r.a_sec({}, r.REPOS, False, "🧭 **PLAN À SEC**"))
+
+    def veille(self, session, plan, paroles=(), empreinte="e"):
+        """Le veilleur devant une session close endormie, puis devant personne : rend ce qu'il dit, et
+        s'il a lancé une session."""
+        memoire, lancees = {"paroles": list(paroles)}, []
+        noeud = lambda i: {"texte": plan, "empreinte": empreinte} if i == r.PLAN else None  # noqa: E731
+        with mock.patch.object(r, "noeud", noeud), mock.patch.object(r, "journal"), \
+                mock.patch.object(r, "choisir", lambda *a: ("a", None)), \
+                mock.patch.object(r, "lancer", lambda *a, **k: lancees.append(a) or True), \
+                mock.patch.object(r, "importants", lambda: []), \
+                mock.patch.object(r, "lire_json", lambda *a: {}):
+            r.veiller_sans_travail(session, memoire)
+            dit = r.attendre(memoire, True, False, None, time.time())
+        return dit, lancees
+
+    def test_le_chef_bredouille_laisse_le_relais_en_veille(self):
+        """Sa proposition ③ du 07/12 : ni session neuve, ni chef de projet, tant qu'il n'a rien écrit."""
+        chef = {"chef": True, "laissee": r.REPOS}
+        self.assertEqual(self.veille(chef, "🧭 **PLAN À SEC**"), (r.VEILLE, []))
+        self.assertEqual(len(self.veille(chef, "🧭 PLAN À SEC", paroles=[{"id": "n"}])[1]), 1, "sa note le réveille")
+        self.assertEqual(len(self.veille({"laissee": r.REPOS}, "🧭 PLAN À SEC")[1]), 1, "pas un chef : on lance")
+        self.assertEqual(len(self.veille(chef, "plan : trois chantiers")[1]), 1, "le plan n'est plus à sec")
+        self.assertEqual(len(self.veille({"chef": True, "laissee": "relancer"}, "🧭 PLAN À SEC")[1]), 1)
+
+    def test_le_plan_qui_change_reveille_la_veille(self):
+        memoire = {"veille": "ancienne", "paroles": []}
+        with mock.patch.object(r, "noeud", lambda i: {"empreinte": "neuve"}), \
+                mock.patch.object(r, "choisir", lambda *a: ("a", None)), \
+                mock.patch.object(r, "lancer", lambda *a, **k: True), mock.patch.object(r, "importants", lambda: []), \
+                mock.patch.object(r, "lire_json", lambda *a: {}):
+            self.assertNotEqual(r.attendre(memoire, True, False, None, time.time()), r.VEILLE)
+        self.assertNotIn("veille", memoire)
 
     def test_la_fin_de_tour_marque_a_sec_seulement_sans_travail(self):
         """La réserve donnée, un seul arrêt la renvoie encore au travail ; le plan écrit à sec, non."""

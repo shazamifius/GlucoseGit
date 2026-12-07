@@ -5,6 +5,7 @@ Code ; `relais.py` porte les effets (extrait de lui le 23/11, qui passait ses si
 import json
 import re
 import time
+from pathlib import Path
 
 MODE_EMPLOI = "outils/relais/MODE-EMPLOI.md"
 CONSIGNE, PASSATION, BATTEMENT, BLOQUE = (
@@ -41,6 +42,8 @@ FERMEE_ENDORMIE = "endormie depuis plus de 50 minutes"
 REPOS = "au repos"
 PLAN = "relais-plan"
 PLAN_A_SEC = "🧭 PLAN À SEC"
+VEILLE = ("en veille : le plan est à sec et le chef de projet n'y a rien trouvé — une note de toi, "
+          "ou le plan qui change, me réveille")
 FERMEE_FIGEE = "figée depuis plus de 50 minutes"
 FERMEE_REFUSEE = "refusée par Anthropic"
 FERMEES_SANS_PASSATION = (FERMEE_ENDORMIE, FERMEE_FIGEE, FERMEE_REFUSEE)
@@ -203,24 +206,52 @@ CHEF = ("**Tu pars en chef de projet** : la session d'avant n'avait plus rien à
 EFFORT_CHEF = ["--model", "opus", "--effort", "high"]
 
 
-def tour_a_vide(lignes):
+# Ce qui, dans Glucose, ne fait que regarder : toute autre commande y pose un geste.
+LECTURES_GLUCOSE = ("lire", "quoi_de_neuf", "chercher", "domaines", "histoire", "voir", "verifier", "aide")
+
+
+def ecrit_quelque_chose(outil, donne, ici, depot):
+    """**Ce geste d'une session change-t-il le monde ?** Le dépôt (`ecrit_le_depot` : un fichier, un
+    commit, une compilation) ou son Glucose (une commande qui n'est pas une lecture, par l'outil
+    `mcp__glucose__…` ou la commande `glucose`)."""
+    if ecrit_le_depot(outil, donne, ici, depot):
+        return True
+    if (outil or "").startswith("mcp__glucose__"):
+        return outil.removeprefix("mcp__glucose__glucose_") not in LECTURES_GLUCOSE
+    if outil != "Bash":
+        return False
+    commande = re.sub(r"'[^']*'|\"[^\"]*\"", "''", donne.get("command") or "")
+    return any(v.replace("-", "_") not in LECTURES_GLUCOSE
+               for v in re.findall(r"(?:^|[\s;&|(])glucose\s+([a-z][a-z-]*)", commande))
+
+
+def tour_a_vide(lignes, depot=Path("/nulle-part")):
     """**Ce tour n'a rien fait** : depuis le dernier message qui lui a été donné (le sien, celui du
-    crochet ou du veilleur), aucun appel d'outil. `lignes` : la fin de la conversation, une entrée
-    JSON par ligne, comme Claude Code l'écrit. Illisible ou sans début de tour : vide, comme avant."""
-    outils = None
+    crochet ou du veilleur), aucun geste qui écrive (`ecrit_quelque_chose`) — regarder n'est pas
+    travailler. Le 07/12 de 14 h 48 à 15 h 16, une session sans travail appelait `quoi_de_neuf` à
+    chaque relance, répondait « rien de neuf », et ce seul appel la faisait passer pour active :
+    vingt-huit relances en vingt-huit minutes, chacune relisant le socle. `lignes` : la fin de la
+    conversation, une entrée JSON par ligne, comme Claude Code l'écrit (chacune dit son dossier,
+    `cwd`). Illisible ou sans début de tour : vide, comme avant."""
+    ecrit = None
     for ligne in lignes:
         try:
             d = json.loads(ligne)
         except ValueError:
             continue
-        contenu = (d.get("message") or {}).get("content") if isinstance(d, dict) else None
+        if not isinstance(d, dict):
+            continue
+        contenu = (d.get("message") or {}).get("content")
         if d.get("type") == "user" and (isinstance(contenu, str) or any(
                 isinstance(b, dict) and b.get("type") == "text" for b in contenu or [])):
-            outils = False
-        elif d.get("type") == "assistant" and outils is not None and any(
-                isinstance(b, dict) and b.get("type") == "tool_use" for b in contenu or []):
-            outils = True
-    return not outils
+            ecrit = False
+        elif d.get("type") == "assistant" and ecrit is not None and not isinstance(contenu, str):
+            ici = Path(d.get("cwd") or "/")
+            ecrit = ecrit or any(
+                isinstance(b, dict) and b.get("type") == "tool_use"
+                and ecrit_quelque_chose(b.get("name"), b.get("input") or {}, ici, depot)
+                for b in contenu or [])
+    return not ecrit
 
 
 def derniere_phrase(message):
@@ -390,7 +421,8 @@ def decider(session, consigne_texte, pause, a_signee, relayer, maintenant, ecrit
     # **Seuls comptent les tours vides** (`tour_a_vide`, 07/12) : une session qui travaille par tours
     # de vingt secondes, chacun clos d'un mot, s'arrêtait trois fois en deux minutes en avançant —
     # prise pour vide, elle cédait la place à un chef de projet qui ne trouvait rien à changer, et le
-    # travail recommençait de zéro (sa note du 07/12 : « les sessions tournent en boucle »).
+    # travail recommençait de zéro (sa note du 07/12 : « les sessions tournent en boucle »). Et un tour
+    # qui n'a fait que regarder (`quoi_de_neuf`, puis « rien de neuf ») est vide (le soir du 07/12).
     if len(vides) >= 3:
         return ("laisser", REPOS) if session.get("reserve") else ("continuer", "réserve")
     return ("laisser", "relancer") if suite else ("continuer", "")
@@ -410,7 +442,13 @@ def endormie(session, immobile_depuis, maintenant):
 def plan_a_sec(session, plan):
     """Son plan écrit à sec (première ligne), pour une session de travail : jamais un chef de projet
     (il en relancerait un autre, sans fin), ni une session lancée pour ses notes."""
-    return plan.startswith(PLAN_A_SEC) and not (session.get("chef") or session.get("notes"))
+    return ecrit_a_sec(plan) and not (session.get("chef") or session.get("notes"))
+
+
+def ecrit_a_sec(plan):
+    """Sa première ligne dit « 🧭 PLAN À SEC », en gras ou non : le 07/12 à 14 h 58, une session
+    l'écrivit « 🧭 **PLAN À SEC** », et le relais, qui attendait les mots nus, continua de la relancer."""
+    return re.sub(r"[*_]", "", (plan or "").lstrip()).startswith(PLAN_A_SEC)
 
 
 def a_sec(session, pourquoi, en_fond, plan):
