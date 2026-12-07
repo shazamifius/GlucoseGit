@@ -10,7 +10,7 @@
 
 use super::Etat;
 use crate::app::GlucoseApp;
-use crate::ui::question::Precision;
+use crate::ui::question::{Precision, Rail, Reponse};
 use glucose_core::recherche::{eclats, passage_du, Genre, Index, Trouve};
 use glucose_core::store::agents::Sorte;
 use glucose_core::text::plain_text;
@@ -45,6 +45,56 @@ impl GlucoseApp {
         }
     }
 
+    /// **Les rails de la page** (fiche 270) : pour chaque rangée montrée, ses membranes, avec la
+    /// couleur de chacune ; un rail commence là où la rangée d'avant n'est pas dans la même
+    /// membrane, et finit là où celle d'après n'y est plus.
+    pub(super) fn poser_les_rails(
+        &self,
+        trouves: &[Trouve],
+        debut: usize,
+        precisions: &mut [(Reponse, Precision)],
+    ) {
+        let t = self.renderer.theme.text_muted;
+        let repli = |c: f32| (c * 255.0).round() as u8;
+        let repli = (repli(t.red()), repli(t.green()), repli(t.blue()));
+        let couleur = |tableau: &str, id: &str| {
+            let propre = self.store.board(tableau).and_then(|b| {
+                b.annotations
+                    .iter()
+                    .find(|a| a.id() == id)
+                    .and_then(|a| a.couleur_propre())
+            });
+            propre
+                .and_then(crate::renderer::parse_hex_rgb)
+                .unwrap_or(repli)
+        };
+        let meme = |a: Option<&Trouve>, b: &Trouve, k: usize| {
+            a.is_some_and(|a| a.tableau == b.tableau && a.membranes.get(k) == b.membranes.get(k))
+        };
+        for (reponse, precision) in precisions.iter_mut() {
+            let Reponse::Choix(i) = reponse else { continue };
+            let Some(t) = trouves.get(*i) else { continue };
+            // Hors de la page, le voisin n'est pas montré : le rail s'arrête à son bord.
+            let avant = i
+                .checked_sub(1)
+                .filter(|j| *j >= debut)
+                .map(|j| &trouves[j]);
+            let apres = trouves
+                .get(*i + 1)
+                .filter(|_| *i + 1 < debut + crate::persist::documents::MONTRES);
+            precision.rails = t
+                .membranes
+                .iter()
+                .enumerate()
+                .map(|(k, m)| Rail {
+                    couleur: couleur(&t.tableau, m),
+                    commence: !meme(avant, t, k),
+                    finit: !meme(apres, t, k),
+                })
+                .collect();
+        }
+    }
+
     /// **Une rangée de la recherche** : la phrase trouvée telle qu'on la lit (sans les signes du
     /// Markdown), et sa précision — ce qu'est le nœud, son onglet quand le document
     /// en a plusieurs, et où les mots cherchés s'y lisent (fiche 196).
@@ -63,6 +113,7 @@ impl GlucoseApp {
             texte,
             introuvable: false,
             eclats,
+            rails: Vec::new(),
         };
         (phrase, precision)
     }

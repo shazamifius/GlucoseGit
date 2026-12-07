@@ -174,6 +174,7 @@ fn une_phrase_introuvable_est_vide() {
         id: None,
         genre: Genre::Tableau,
         debuts: 0,
+        membranes: Vec::new(),
     };
     assert_eq!(passage_du(&s.project, &perdu, "eau"), "");
 }
@@ -263,4 +264,54 @@ fn le_genre_se_dit() {
 #[test]
 fn les_phrases_se_coupent_aussi_sur_un_blanc_large() {
     assert_eq!(phrases("A.\u{3000}B"), ["A.", "B"]);
+}
+
+/// **Les rails** (fiche 270) : chaque résultat connaît ses membranes, de la plus lointaine à la plus
+/// proche (une membrane trouvée s'y compte) ; les résultats d'une même membrane se suivent, celle du
+/// meilleur résultat d'abord.
+#[test]
+fn rails_1_les_resultats_se_rangent_en_arbre() {
+    let mut s = Store::new("P");
+    let b = s.project.active_board_id.clone();
+    let mut grande = Annotation::membrane("grande", 0.0, 0.0, 100.0, 100.0);
+    let mut petite = Annotation::membrane("petite", 0.0, 0.0, 10.0, 10.0);
+    if let Annotation::Membrane { text, .. } = &mut grande {
+        *text = Some("grande".into());
+    }
+    if let Annotation::Membrane { membrane_id, .. } = &mut petite {
+        *membrane_id = Some("grande".into());
+    }
+    let mut dedans = Annotation::text("dedans", 0.0, 0.0, "le chat");
+    if let Annotation::Text { membrane_id, .. } = &mut dedans {
+        *membrane_id = Some("petite".into());
+    }
+    let mut frere = Annotation::text("frere", 0.0, 0.0, "le chat aussi");
+    if let Annotation::Text { membrane_id, .. } = &mut frere {
+        *membrane_id = Some("grande".into());
+    }
+    s.add_annotation(&b, Annotation::text("seul", 0.0, 0.0, "un chat"));
+    s.add_annotation(&b, grande);
+    s.add_annotation(&b, petite);
+    s.add_annotation(&b, dedans);
+    s.add_annotation(&b, Annotation::text("apres", 0.0, 0.0, "un chat"));
+    s.add_annotation(&b, frere);
+    let t = chercher(&s.project, "chat");
+    let chaines: Vec<(String, Vec<String>)> = t
+        .iter()
+        .map(|t| (t.id.clone().unwrap(), t.membranes.clone()))
+        .collect();
+    let de = |id: &str| chaines.iter().find(|c| c.0 == id).unwrap().1.clone();
+    assert_eq!(de("seul"), Vec::<String>::new());
+    assert_eq!(de("dedans"), ["grande", "petite"]);
+    assert_eq!(de("frere"), ["grande"]);
+    // « seul » est au rang 0 : il passe avant la grande membrane, dont les deux résultats se suivent.
+    let ordre: Vec<&str> = chaines.iter().map(|c| c.0.as_str()).collect();
+    assert_eq!(ordre.first(), Some(&"seul"));
+    let i = |id: &str| ordre.iter().position(|x| *x == id).unwrap();
+    assert!(i("seul") < i("frere") && i("seul") < i("dedans"));
+    assert_eq!(i("frere").abs_diff(i("dedans")), 1, "{ordre:?}");
+    assert!(
+        i("apres") > i("frere") && i("apres") > i("dedans"),
+        "{ordre:?}"
+    );
 }

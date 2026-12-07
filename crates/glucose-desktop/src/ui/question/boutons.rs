@@ -20,6 +20,9 @@ pub struct Precision {
     /// **Ce qu'on cherchait, dans le nom** (fiche 196) : ses tranches, en octets ; elles s'écrivent
     /// en clair sur le reste du nom, plus discret. Vide : le nom s'écrit d'une seule encre.
     pub eclats: Vec<(usize, usize)>,
+    /// **Les membranes du résultat**, de la plus lointaine à la plus proche (fiche 270) : un rail
+    /// chacune, à gauche du nom.
+    pub rails: Vec<super::rails::Rail>,
 }
 
 /// **Dessine les réponses.**
@@ -90,6 +93,11 @@ fn rangee_precisee(
     (libelle, precision): (&str, &Precision),
     ecrire: &dyn Fn(&mut PixmapMut, &str, f32, Encre),
 ) {
+    // Les rails prennent la gauche de la rangée ; le nom commence après eux.
+    let decal = super::rails::pas(corps) * precision.rails.len() as f32;
+    super::rails::dessiner(pixmap, &precision.rails, rangee, corps);
+    let decalee = (rangee.0 + decal, rangee.1, rangee.2 - decal, rangee.3);
+    let rangee = &decalee;
     let interieur = rangee.2 - 2.0 * marge;
     let avance = |c| typo.advance(c, corps, Face::Regular);
     let (libelle, eclats) = rapprochee(libelle, &precision.eclats, interieur, avance);

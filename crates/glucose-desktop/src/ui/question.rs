@@ -36,8 +36,10 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod boutons;
 pub mod pastilles;
+mod rails;
 
 pub use boutons::Precision;
+pub use rails::Rail;
 
 /// L'écart minimal entre la carte et le bord de l'écran.
 const MARGE_ECRAN: f32 = 16.0;

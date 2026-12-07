@@ -87,6 +87,7 @@ fn en_pixels(n: f64) -> Precision {
         texte,
         introuvable: false,
         eclats: Vec::new(),
+        rails: Vec::new(),
     }
 }
 

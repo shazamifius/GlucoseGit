@@ -39,6 +39,7 @@ fn en_pixels((largeur, hauteur): (u32, u32)) -> Precision {
         texte: format!("{largeur} × {hauteur} pixels"),
         introuvable: false,
         eclats: Vec::new(),
+        rails: Vec::new(),
     }
 }
 

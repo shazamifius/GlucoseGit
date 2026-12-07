@@ -27,6 +27,7 @@
 
 use crate::store::agents::Sorte;
 use crate::types::{Annotation, BoardImage, Project};
+use std::collections::HashMap;
 
 /// **La forme d'un texte qu'on compare** pour chercher (PLI-1).
 pub fn pli(texte: &str) -> String {
@@ -172,6 +173,9 @@ pub struct Trouve {
     pub genre: Genre,
     /// Combien des mots cherchés commencent un mot du texte : plus il y en a, mieux il répond.
     pub debuts: usize,
+    /// Les membranes qui le contiennent, de la plus lointaine à la plus proche ; une membrane
+    /// trouvée s'y compte elle-même (les rails de Ctrl+F, fiche 270).
+    pub membranes: Vec<String>,
 }
 
 /// Les mots d'une recherche, pliés.
@@ -235,6 +239,7 @@ struct Entree {
     id: Option<String>,
     genre: Genre,
     plie: String,
+    membranes: Vec<String>,
 }
 
 /// **L'index d'un document** : chaque texte qu'on peut chercher, plié une fois (PLI-1). Il se refait
@@ -254,6 +259,36 @@ impl Index {
         let mut index = Index::default();
         for (rang, tableau) in project.boards.iter().enumerate() {
             index.tableaux.push(tableau.id.clone());
+            // Qui contient qui, fait une fois par tableau (grouper::membrane_de coûte O(n) l'appel).
+            let parent: HashMap<&str, &str> = tableau
+                .images
+                .iter()
+                .filter_map(|i| Some((i.id.as_str(), i.membrane_id.as_deref()?)))
+                .chain(
+                    tableau
+                        .annotations
+                        .iter()
+                        .filter_map(|a| Some((a.id(), a.membrane_id()?))),
+                )
+                .collect();
+            let chaine = |id: Option<&str>, genre: Genre| -> Vec<String> {
+                let Some(id) = id else { return Vec::new() };
+                let mut v = Vec::new();
+                if genre == Genre::Noeud(Sorte::Membrane) {
+                    v.push(id.to_string());
+                }
+                let mut cur = id;
+                // Un cycle (document abîmé) s'arrête à la taille du tableau.
+                while let Some(m) = parent.get(cur).copied() {
+                    if v.len() > parent.len() {
+                        break;
+                    }
+                    v.push(m.to_string());
+                    cur = m;
+                }
+                v.reverse();
+                v
+            };
             let mut garder = |id: Option<&str>, genre, texte: &str| {
                 if !texte.trim().is_empty() {
                     index.entrees.push(Entree {
@@ -261,6 +296,7 @@ impl Index {
                         id: id.map(str::to_string),
                         genre,
                         plie: pli(texte),
+                        membranes: chaine(id, genre),
                     });
                 }
             };
@@ -300,13 +336,45 @@ impl Index {
                     id: e.id.clone(),
                     genre: e.genre,
                     debuts,
+                    membranes: e.membranes.clone(),
                 })
             })
             .collect();
         // Un tri stable : à égalité, l'ordre du document.
         trouves.sort_by_key(|t| std::cmp::Reverse(t.debuts));
-        trouves
+        regrouper_par_membrane(trouves)
     }
+}
+
+/// **Un arbre** : la membrane du meilleur résultat d'abord, ses résultats ensemble, puis la suivante.
+/// Clé de chaque résultat : le rang du meilleur de chaque membrane de sa chaîne, puis son propre rang.
+fn regrouper_par_membrane(trouves: Vec<Trouve>) -> Vec<Trouve> {
+    let mut meilleur: HashMap<(&str, &str), usize> = HashMap::new();
+    for (rang, t) in trouves.iter().enumerate() {
+        for m in &t.membranes {
+            meilleur
+                .entry((t.tableau.as_str(), m.as_str()))
+                .or_insert(rang);
+        }
+    }
+    let mut cles: Vec<(Vec<usize>, usize)> = trouves
+        .iter()
+        .enumerate()
+        .map(|(rang, t)| {
+            let mut c: Vec<usize> = t
+                .membranes
+                .iter()
+                .map(|m| meilleur[&(t.tableau.as_str(), m.as_str())])
+                .collect();
+            c.push(rang);
+            (c, rang)
+        })
+        .collect();
+    cles.sort();
+    let mut pris: Vec<Option<Trouve>> = trouves.into_iter().map(Some).collect();
+    cles.into_iter()
+        .filter_map(|(_, rang)| pris[rang].take())
+        .collect()
 }
 
 /// **Chercher dans tout le document**, une fois : l'index se fait et se jette. Ce qu'on cherche

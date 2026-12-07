@@ -274,6 +274,9 @@ impl GlucoseApp {
                 false => ("Parcourir ce PC…".into(), ouvrir::PARCOURIR),
             });
         }
+        if etat.but == But::Chercher {
+            self.poser_les_rails(&etat.trouves, etat.debut, &mut precisions);
+        }
         (rangees, focus, precisions)
     }
 

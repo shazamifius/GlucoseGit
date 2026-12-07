@@ -194,6 +194,7 @@ fn liste() -> Question {
                     texte,
                     introuvable,
                     eclats: Vec::new(),
+                    rails: Vec::new(),
                 },
             )
         })
