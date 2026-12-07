@@ -199,10 +199,13 @@ def ses_notes(paroles, depuis=None):
     return lire_ids(paroles)
 
 
-CHEF = ("**Tu pars en chef de projet** : la session d'avant n'avait plus rien à faire. Relis la carte "
-        "(ses notes, ses 🐞, le dépôt), récris relais-plan avec au moins trois chantiers qui ne "
-        "l'attendent pas, ôte sa ligne « PLAN À SEC », écris la passation et rends la main aux sessions "
-        "de travail.")
+CHEF = ("**Tu pars en chef de projet** : la session d'avant n'avait plus rien à faire. Relis d'abord "
+        "chaque flèche de son bloc URGENT (`glucose lire tableau=main ids=text-f5fn-345 fleches=true`) "
+        "et ce qu'elle désigne : une étape qu'il a écrite et qui n'a reçu qu'une réponse « reçue » n'est "
+        "pas faite (le 07/12, ses étapes 5 et 6 s'étaient perdues ainsi et le plan fut cru à sec). Puis "
+        "ses notes, ses 🐞, le dépôt ; récris relais-plan avec au moins trois chantiers qui ne "
+        "l'attendent pas, chacun citant la note d'où il vient, ôte sa ligne « PLAN À SEC », écris la "
+        "passation et rends la main aux sessions de travail.")
 EFFORT_CHEF = ["--model", "opus", "--effort", "high"]
 
 
