@@ -153,7 +153,9 @@ mod tests {
         assert_eq!(membrane_mode_tag(MembraneMode::Classic), 0);
         assert_eq!(membrane_mode_tag(MembraneMode::Stretched), 2);
         assert_eq!(visibility_tag(CurtainVisibility::Private), 0);
+        assert_eq!(visibility_tag(CurtainVisibility::Shared), 1);
         assert_eq!(editable_tag(CurtainEditable::Owner), 0);
+        assert_eq!(editable_tag(CurtainEditable::Everyone), 1);
         assert_eq!(sort_mode_tag(FolderSortMode::NameAsc), 0);
         assert_eq!(sort_mode_tag(FolderSortMode::ModifiedAsc), 6);
     }
