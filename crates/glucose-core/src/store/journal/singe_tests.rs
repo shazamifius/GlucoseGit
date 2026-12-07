@@ -96,3 +96,30 @@ fn test_abandonner_un_geste_ouvert_le_defait_et_garde_l_histoire() {
     assert!(j.cancel(&mut p));
     assert!(!j.can_undo(), "l'histoire n'est plus sûre : elle est vidée");
 }
+
+#[test]
+fn test_un_preset_s_applique_au_projet_et_se_retire_de_meme() {
+    use crate::types::Preset;
+    let mut p = Project::new("p");
+    let n = p.presets.len();
+    let preset = Preset {
+        id: "sing".into(),
+        name: "singe".into(),
+        description: String::new(),
+        slots: Vec::new(),
+        is_builtin: false,
+        created_at: 0,
+    };
+    let pose = Edit::Preset {
+        slot: Slot::inserted(n, preset.clone()),
+    };
+    assert!(pose.apply(&mut p));
+    assert_eq!(p.presets.len(), n + 1);
+    assert_eq!(p.presets[n], preset);
+    let retire = Edit::Preset {
+        slot: Slot::removed(n, preset),
+    };
+    assert!(retire.apply(&mut p));
+    assert_eq!(p.presets.len(), n);
+    assert!(!retire.apply(&mut p), "il n'y est plus");
+}
