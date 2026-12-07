@@ -367,3 +367,64 @@ fn test_la_verification_attrape_une_incoherence() {
     a.y.push(Fx::ZERO); // tableau désaligné
     assert!(a.check().unwrap_err().contains("tableau y"));
 }
+
+/// Le singe : une arène sait si elle est vide, ce qu'elle détient (l'indice du bout n'est pas à
+/// elle), et se réserve d'avance ses sept colonnes.
+#[test]
+fn le_singe_une_arene_vide_ou_non_detient_ses_emplacements_et_se_reserve_d_avance() {
+    let mut a = Arena::new();
+    assert!(a.is_empty());
+    assert!(!a.holds(NodeId::from_index(0)));
+    let n = a.spawn(Kind::Text, boite(0, 0, 10, 10), NodeId::NONE);
+    assert!(!a.is_empty());
+    assert_eq!(a.len(), 1);
+    assert!(a.holds(n));
+    assert!(
+        !a.holds(NodeId::from_index(1)),
+        "le premier emplacement libre n'est pas à elle"
+    );
+    assert!(!a.holds(NodeId::NONE));
+    // Un nœud supprimé garde sa place : l'arène détient toujours l'emplacement.
+    a.kill(n);
+    assert!(a.is_empty());
+    assert!(a.holds(n));
+    // Réservée d'avance : aucune colonne ne se réalloue avant `n` nœuds.
+    let r = Arena::with_capacity(100);
+    assert!(r.x.capacity() >= 100 && r.y.capacity() >= 100);
+    assert!(r.w.capacity() >= 100 && r.h.capacity() >= 100);
+    assert!(r.kind.capacity() >= 100 && r.flags.capacity() >= 100);
+    assert!(r.parent.capacity() >= 100);
+    assert!(r.is_empty());
+}
+
+/// Le singe : un déplacement agit sur les deux axes, et une flèche exactement droite ou exactement
+/// horizontale ne prend ni le bord droit ni le bord bas pour source.
+#[test]
+fn le_singe_un_deplacement_a_deux_axes_et_une_fleche_alignee_garde_ses_bords() {
+    let (mut a, t, _, _) = trois();
+    let avant = a.box_of(t).unwrap();
+    assert!(a.translate(t, px(30), px(70)));
+    let apres = a.box_of(t).unwrap();
+    assert_eq!((apres.x, apres.y), (avant.x + px(30), avant.y + px(70)));
+    assert_eq!((apres.w, apres.h), (avant.w, avant.h));
+    let f = a.spawn(Kind::Arrow, boite(0, 0, 1, 1), NodeId::NONE);
+    let drap = |a: &Arena| {
+        let g = a.flags_of(f).unwrap();
+        (
+            g.has(Flags::ARROW_FROM_RIGHT),
+            g.has(Flags::ARROW_FROM_BOTTOM),
+        )
+    };
+    assert!(a.set_arrow(f, px(10), px(10), px(10), px(10)));
+    assert_eq!(drap(&a), (false, false), "un point");
+    assert!(a.set_arrow(f, px(10), px(0), px(10), px(50)));
+    assert_eq!(drap(&a), (false, false), "verticale vers le bas");
+    assert!(a.set_arrow(f, px(0), px(10), px(50), px(10)));
+    assert_eq!(drap(&a), (false, false), "horizontale vers la droite");
+    assert!(a.set_arrow(f, px(50), px(40), px(0), px(0)));
+    assert_eq!(drap(&a), (true, true), "de la droite et du bas");
+    assert!(a.set_arrow(f, px(50), px(0), px(0), px(0)));
+    assert_eq!(drap(&a), (true, false));
+    assert!(a.set_arrow(f, px(0), px(40), px(0), px(0)));
+    assert_eq!(drap(&a), (false, true));
+}
