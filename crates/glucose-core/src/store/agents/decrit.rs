@@ -196,3 +196,7 @@ fn decrire_un_dossier(f: &crate::types::CanvasFolder) -> Decrit {
         date: None,
     }
 }
+
+#[cfg(test)]
+#[path = "decrit_tests.rs"]
+mod tests;
