@@ -115,66 +115,7 @@ impl Lettre {
                 // Un participant ne renvoie jamais un geste reçu : seule sa main ou ses agents parlent.
                 Main::Humain | Main::Participant { .. } => w.u8(0),
             }
-            match &self.corps {
-                Corps::Base(p) => {
-                    w.u8(BASE);
-                    crate::persist::ecrire_le_document(w, p);
-                }
-                Corps::Geste(g) => {
-                    w.u8(GESTE);
-                    ecrire_partage(w, g);
-                }
-                Corps::Curseur { tableau, x, y } => {
-                    w.u8(CURSEUR);
-                    w.text(tableau);
-                    w.f64(*x);
-                    w.f64(*y);
-                }
-                Corps::Objet { cle, octets } => {
-                    w.u8(OBJET);
-                    w.text(cle);
-                    w.blob(octets);
-                }
-                Corps::Demande { cles, bonjour } => {
-                    w.u8(DEMANDE);
-                    w.flag(*bonjour);
-                    w.seq(cles, |w, c| w.text(c));
-                }
-                Corps::VideoDemande { cle, depuis } => {
-                    w.u8(VIDEO_DEMANDE);
-                    w.text(cle);
-                    w.uvarint(*depuis);
-                }
-                Corps::VideoMorceau {
-                    cle,
-                    debut,
-                    total,
-                    octets,
-                    empreinte,
-                } => {
-                    w.u8(VIDEO_MORCEAU);
-                    w.text(cle);
-                    w.uvarint(*debut);
-                    w.uvarint(*total);
-                    w.blob(octets);
-                    w.flag(empreinte.is_some());
-                    if let Some(e) = empreinte {
-                        w.raw(e);
-                    }
-                }
-                Corps::Selection {
-                    tableau,
-                    ids,
-                    en_tout,
-                    age,
-                } => {
-                    w.u8(SELECTION);
-                    w.text(tableau);
-                    w.seq(ids, |w, id| w.text(id));
-                    w.count(*en_tout);
-                    w.uvarint(*age);
-                }
-            }
+            ecrire_corps(w, &self.corps);
         })
         .1
     }
@@ -291,6 +232,70 @@ impl Lettre {
                 marque: self.marque.clone(),
                 nom: self.nom.clone(),
             },
+        }
+    }
+}
+
+/// **Écrit ce que dit la lettre** : son code, puis ses champs.
+fn ecrire_corps(w: &mut Writer, corps: &Corps) {
+    match corps {
+        Corps::Base(p) => {
+            w.u8(BASE);
+            crate::persist::ecrire_le_document(w, p);
+        }
+        Corps::Geste(g) => {
+            w.u8(GESTE);
+            ecrire_partage(w, g);
+        }
+        Corps::Curseur { tableau, x, y } => {
+            w.u8(CURSEUR);
+            w.text(tableau);
+            w.f64(*x);
+            w.f64(*y);
+        }
+        Corps::Objet { cle, octets } => {
+            w.u8(OBJET);
+            w.text(cle);
+            w.blob(octets);
+        }
+        Corps::Demande { cles, bonjour } => {
+            w.u8(DEMANDE);
+            w.flag(*bonjour);
+            w.seq(cles, |w, c| w.text(c));
+        }
+        Corps::VideoDemande { cle, depuis } => {
+            w.u8(VIDEO_DEMANDE);
+            w.text(cle);
+            w.uvarint(*depuis);
+        }
+        Corps::VideoMorceau {
+            cle,
+            debut,
+            total,
+            octets,
+            empreinte,
+        } => {
+            w.u8(VIDEO_MORCEAU);
+            w.text(cle);
+            w.uvarint(*debut);
+            w.uvarint(*total);
+            w.blob(octets);
+            w.flag(empreinte.is_some());
+            if let Some(e) = empreinte {
+                w.raw(e);
+            }
+        }
+        Corps::Selection {
+            tableau,
+            ids,
+            en_tout,
+            age,
+        } => {
+            w.u8(SELECTION);
+            w.text(tableau);
+            w.seq(ids, |w, id| w.text(id));
+            w.count(*en_tout);
+            w.uvarint(*age);
         }
     }
 }
