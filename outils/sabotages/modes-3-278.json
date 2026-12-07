@@ -423,5 +423,125 @@
    "--",
    "mode_3"
   ]
+ },
+ {
+  "nom": "MODE-3 : le clic dans un texte réduit vise sa place vraie",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/geometry.rs",
+  "avant": "        let (wx, wy) = (self.renderer.reduites).sous(id, screen_to_world(screen.0, screen.1, &vp));",
+  "apres": "        let (wx, wy) = screen_to_world(screen.0, screen.1, &vp);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : l'appui dans le texte réduit qu'on écrit vise sa place vraie",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "        let (wx, wy) = self.renderer.reduites.sous(&s.ann_id, point);",
+  "apres": "        let (wx, wy) = point;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la poignée réduite part de la main non convertie",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "            pointer_start: vers_le_contenu(reduction.as_ref(), (wx, wy)),",
+  "apres": "            pointer_start: (wx, wy),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la poignée réduite ne convertit pas la main",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "            session.reduction.as_ref(),\n            screen_to_world(screen_x, screen_y, &vp),",
+  "apres": "            None,\n            screen_to_world(screen_x, screen_y, &vp),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le titre réduit se cherche à sa place vraie",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+  "avant": "        let lieu = self.renderer.reduites.montree(",
+  "apres": "        let lieu = crate::renderer::reduites::ReduitesDuRendu::default().montree(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la ligne réduite qu'on écrit se cherche à sa place vraie",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+  "avant": "        let ligne = self.renderer.reduites.montree(",
+  "apres": "        let ligne = crate::renderer::reduites::ReduitesDuRendu::default().montree(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
  }
 ]

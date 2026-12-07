@@ -39,11 +39,15 @@ impl GlucoseApp {
             return;
         };
         let largeur = mise.lines.first().map_or(0.0, |ligne| ligne.largeur);
-        let lieu = Rect::new(
-            boite.origin.0 + f64::from(boite.marge.0),
-            boite.origin.1 + f64::from(boite.marge.1),
-            f64::from(largeur),
-            f64::from(corps.line_height),
+        // Là où le titre se voit : dans une minimisée, à son échelle (fiche 278).
+        let lieu = self.renderer.reduites.montree(
+            id,
+            Rect::new(
+                boite.origin.0 + f64::from(boite.marge.0),
+                boite.origin.1 + f64::from(boite.marge.1),
+                f64::from(largeur),
+                f64::from(corps.line_height),
+            ),
         );
         let (l, h) = self.taille_de_la_fenetre();
         let canevas = (
@@ -95,14 +99,24 @@ impl GlucoseApp {
             )
         });
         let hauteur = f64::from(corps.line_height);
+        // Le curseur et sa ligne, là où ils se voient : dans une minimisée, à son échelle (fiche 278).
+        let ligne = self.renderer.reduites.montree(
+            &session.ann_id,
+            Rect::new(
+                boite.origin.0 + f64::from(boite.marge.0 + x_du_curseur),
+                boite.origin.1 + f64::from(boite.marge.1) + rang as f64 * hauteur,
+                0.0,
+                hauteur,
+            ),
+        );
         let Some(board) = self.store.active_board() else {
             return;
         };
         let (mut vue, id) = (board.viewport, board.id.clone());
         let s = vue.scale;
-        let haut = (boite.origin.1 + f64::from(boite.marge.1) + rang as f64 * hauteur) * s + vue.y;
-        let x = (boite.origin.0 + f64::from(boite.marge.0 + x_du_curseur)) * s + vue.x;
-        let air = hauteur * s;
+        let haut = ligne.top * s + vue.y;
+        let x = ligne.left * s + vue.x;
+        let air = ligne.height * s;
         let plafond = f64::from(self.ui.header_height());
         let (droite, plancher) = self.ce_qui_se_voit();
         let dy = rapprocher((haut, haut + air), (plafond, f64::from(plancher)));

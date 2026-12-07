@@ -136,7 +136,8 @@ impl GlucoseApp {
         let boite = self.card_box(id, text)?;
         let (layout, corps) = self.card_layout_of(id, text, mode)?;
         let vp = self.store.active_board().map(|b| b.viewport)?;
-        let (wx, wy) = screen_to_world(screen.0, screen.1, &vp);
+        // Dans une minimisée, le texte se dessine ailleurs : le point vrai sous la main (fiche 278).
+        let (wx, wy) = (self.renderer.reduites).sous(id, screen_to_world(screen.0, screen.1, &vp));
         if boite.plancher.is_some_and(|bord| wy > bord) {
             return None;
         }

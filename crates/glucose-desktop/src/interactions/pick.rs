@@ -204,7 +204,12 @@ impl GlucoseApp {
     /// (rang 20 contre 40) prenaient l'appui avant lui : le glisser redimensionnait, ou validait la
     /// saisie et emportait la flèche. Dans la boîte que le texte montre, rien ne passe devant lui ;
     /// ses poignées se prennent par leur moitié du dehors (tldraw les cache pendant l'écriture).
-    pub(crate) fn dans_le_texte_ecrit(&self, (wx, wy): (f64, f64)) -> bool {
+    pub(crate) fn dans_le_texte_ecrit(&self, point: (f64, f64)) -> bool {
+        let Some(s) = self.editing_session.as_ref() else {
+            return false;
+        };
+        // Sa boîte est vraie ; dans une minimisée, la main vise là où il se dessine (fiche 278).
+        let (wx, wy) = self.renderer.reduites.sous(&s.ann_id, point);
         self.boite_du_texte_ecrit()
             .is_some_and(|b| b.contains_point(glucose_core::geometry::Point::new(wx, wy)))
     }

@@ -74,6 +74,23 @@ impl ReduitesDuRendu {
         self.carte.as_ref()?.de(id)
     }
 
+    /// **Le point vrai que la main vise dans ce nœud** : sous `p` du monde dessiné, le point de son
+    /// contenu, s'il est dans une minimisée — `p` lui-même sinon. La seule conversion des gestes qui
+    /// le touchent (écrire, ses poignées) : ils raisonnent ensuite à sa place vraie.
+    pub fn sous(&self, id: &str, p: (f64, f64)) -> (f64, f64) {
+        self.de(id).map_or(p, |r| r.depuis_le_monde(p))
+    }
+
+    /// **Où se voit, dans le monde, la boîte `r` de ce nœud** : à l'échelle de sa minimisée, s'il
+    /// est dans une — `r` elle-même sinon. L'inverse de [`Self::sous`].
+    pub fn montree(
+        &self,
+        id: &str,
+        r: glucose_core::geometry::Rect,
+    ) -> glucose_core::geometry::Rect {
+        self.de(id).map_or(r, |x| x.boite_vers_le_monde(r))
+    }
+
     /// Retire de la vue de la scène ce qu'une minimisée porte.
     pub fn retirer_le_reduit(&self, rangs: &mut Vec<u32>) {
         if let Some(c) = &self.carte {

@@ -233,3 +233,99 @@ fn mode_3_un_noeud_reduit_suit_la_souris() {
         "elle reste dans la minimisée"
     );
 }
+
+/// `app_minimisee`, plus un texte « Un » de 240 × 60 et une membrane « basse » dans la minimisée,
+/// tous deux sous le bas de l'écran (900) à leur place vraie, mais vus dans la minimisée : le texte
+/// en (200, 375), 60 × 15 ; la basse en (150, 380).
+fn app_avec_un_texte_reduit() -> crate::app::GlucoseApp {
+    let mut app = app_minimisee();
+    app.ui.current_toast = None;
+    let board = app.store.project.active_board_id.clone();
+    let mut t = Annotation::text("t", 500.0, 900.0, "Un");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(240.0), Some(60.0));
+    }
+    let mut basse = Annotation::membrane("basse", 200.0, 920.0, 200.0, 60.0);
+    for a in [&mut t, &mut basse] {
+        a.set_membrane_id(Some("m".into()));
+    }
+    app.store.add_annotation(&board, t);
+    app.store.add_annotation(&board, basse);
+    app.store.clear_selection();
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    app
+}
+
+/// **Écrire dans un texte réduit** : la main vise ses lettres là où elles se voient, et la vue ne
+/// part pas chercher sa place vraie — ni pour sa ligne, ni pour le titre d'une membrane réduite.
+#[test]
+fn mode_3_ecrire_dans_un_texte_reduit() {
+    let mut app = app_avec_un_texte_reduit();
+    let vue = app.store.viewport();
+    app.start_text_edit("basse".into(), "Basse".into());
+    assert_eq!(app.vol.cible(), None, "le titre réduit se voit déjà");
+    app.commit_editing();
+    app.start_text_edit("t".into(), "Un".into());
+    let b = app.store.active_board().expect("un tableau");
+    let boite = b
+        .annotation("t")
+        .and_then(Annotation::rect)
+        .expect("sa boîte");
+    app.renderer.boite_vivante = Some(("t".into(), boite));
+    assert!(app.dans_le_texte_ecrit((210.0, 380.0)), "là où il se voit");
+    assert!(
+        !app.dans_le_texte_ecrit((510.0, 910.0)),
+        "pas à sa place vraie"
+    );
+    assert_eq!(
+        app.offset_under((201.0, 380.0)),
+        Some(0),
+        "sa première lettre"
+    );
+    assert_eq!(
+        app.offset_under((259.0, 380.0)),
+        Some(2),
+        "après sa dernière"
+    );
+    app.apply_text_command(
+        crate::interactions::text_edit::keys::Command::Insert("s".into()),
+        false,
+    );
+    assert_eq!(
+        app.store.viewport(),
+        vue,
+        "la ligne écrite se voit : la vue ne bouge pas"
+    );
+}
+
+/// **La poignée d'un nœud réduit suit la main** : tirée de 20 pixels d'écran, la petite grandit de
+/// 80 dans son contenu (k = 1/4).
+#[test]
+fn mode_3_la_poignee_d_un_noeud_reduit_suit_la_souris() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    app.store.clear_selection();
+    app.store.select_annotation("petite".into(), false);
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    // Son coin bas droit se voit en (250, 350).
+    app.handle_cursor_moved(PhysicalPosition::new(250.0, 350.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    assert!(app.resize_session.is_some(), "la poignée est prise");
+    app.handle_cursor_moved(PhysicalPosition::new(260.0, 350.0));
+    app.handle_cursor_moved(PhysicalPosition::new(270.0, 350.0));
+    app.handle_mouse_up(MouseButton::Left);
+    let b = app.store.active_board().expect("un tableau");
+    let petite = b
+        .annotation("petite")
+        .and_then(Annotation::rect)
+        .expect("la petite");
+    assert_eq!(
+        (petite.left, petite.top, petite.width),
+        (500.0, 600.0, 280.0),
+        "20 px d'écran, 80 dans la minimisée"
+    );
+}

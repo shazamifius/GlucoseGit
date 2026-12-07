@@ -106,6 +106,9 @@ pub struct ResizeSession {
     pub geste: Geste,
     /// Le recadrage de l'image au départ du geste, quand le geste recadre.
     pub crop_start: glucose_core::types::Recadrage,
+    /// La minimisée qui porte le nœud (fiche 278) : la main s'y lit en points vrais, sa poignée
+    /// la suit. Un groupe n'en a pas : son cadre est à la place vraie.
+    pub reduction: Option<glucose_core::membrane_reduite::Reduction>,
 }
 
 /// Ce qu'une poignée tirée fait au nœud.
@@ -170,14 +173,16 @@ impl GlucoseApp {
             .map(|img| img.crop)
             .unwrap_or_default();
 
+        let reduction = self.renderer.reduites.de(target.id()).cloned();
         self.resize_session = Some(ResizeSession {
+            pointer_start: vers_le_contenu(reduction.as_ref(), (wx, wy)),
             target,
             handle,
             start,
-            pointer_start: (wx, wy),
             moved: false,
             geste,
             crop_start,
+            reduction,
         });
         true
     }
@@ -233,7 +238,10 @@ impl GlucoseApp {
             return;
         };
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(screen_x, screen_y, &vp);
+        let (wx, wy) = vers_le_contenu(
+            session.reduction.as_ref(),
+            screen_to_world(screen_x, screen_y, &vp),
+        );
         let delta = (wx - session.pointer_start.0, wy - session.pointer_start.1);
         if delta.0 == 0.0 && delta.1 == 0.0 {
             return;
@@ -544,6 +552,14 @@ impl GlucoseApp {
             .filter(|c| c.kind == PickKind::Handle)?;
         candidate.corner.as_deref().and_then(Handle::parse)
     }
+}
+
+/// Le point vrai sous `p` du monde dessiné, dans la minimisée qui porte le nœud tiré (fiche 278).
+fn vers_le_contenu(
+    r: Option<&glucose_core::membrane_reduite::Reduction>,
+    p: (f64, f64),
+) -> (f64, f64) {
+    r.map_or(p, |r| r.depuis_le_monde(p))
 }
 
 fn rotate((x, y): (f64, f64), angle: f64) -> (f64, f64) {
