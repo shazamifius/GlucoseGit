@@ -122,8 +122,8 @@
  {
   "nom": "RIDEAU-2 : revenir ne rentre pas dans la membrane",
   "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
-  "avant": "        self.store.set_active_board_id(&porteur);\n        self.entrer_dans(&membrane);",
-  "apres": "        self.store.set_active_board_id(&porteur);\n        let _ = membrane;",
+  "avant": "        self.entrer_dans(&membrane);\n        true",
+  "apres": "        let _ = membrane;\n        true",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -204,6 +204,86 @@
   "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
   "avant": "        self.sortir_de_la_membrane();\n        self.store.set_active_board_id(tableau);",
   "apres": "        self.store.set_active_board_id(tableau);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : la pile des portes ignore les rideaux",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "            parent_map.insert(rideau.to_string(), (b.id.clone(), membrane.to_string()));",
+  "apres": "            let _ = (rideau, membrane);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : le fil ne dit pas à qui est le rideau",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "Some(c) if !titre.is_empty() => format!(\"rideau de {} · {titre}\", c.owner_name),",
+  "apres": "Some(_) if !titre.is_empty() => titre.to_string(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : le fil d'Ariane ne ramène pas au focus",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "        if depth + 1 == self.store.folder_stack.len() && self.revenir_a_la_membrane() {",
+  "apres": "        if false && self.revenir_a_la_membrane() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_2"
+  ]
+ },
+ {
+  "nom": "RIDEAU-2 : le retour ne glisse pas",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "        self.decaler_la_vue(-largeur);\n",
+  "apres": "        let _ = largeur;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

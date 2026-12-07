@@ -50,27 +50,35 @@ impl GlucoseApp {
             return false;
         };
         self.store.set_active_board_id(&porteur);
+        // Le rideau part vers la droite : la membrane revient depuis la gauche.
+        let largeur = f64::from(self.taille_de_la_fenetre().0);
+        self.decaler_la_vue(-largeur);
         self.entrer_dans(&membrane);
         true
     }
 
-    /// Le glissement : la vue part décalée de `decalage` pixels et vole jusqu'à la sienne ; rien
-    /// quand le système demande de réduire les animations.
+    /// Le glissement : la vue part décalée de `decalage` pixels et vole jusqu'à la sienne.
     fn glisser(&mut self, decalage: f64) {
+        if let Some(cible) = self.decaler_la_vue(decalage) {
+            self.vol.voler_vers(cible);
+        }
+    }
+
+    /// Décale la vue du tableau actif de `decalage` pixels, et rend celle d'où elle partait — le
+    /// vol y revient ; rien quand le système demande de réduire les animations.
+    fn decaler_la_vue(&mut self, decalage: f64) -> Option<Viewport> {
         self.mark_dirty();
         if crate::plateforme::mouvement::reduit() {
-            return;
+            return None;
         }
-        let Some(b) = self.store.active_board() else {
-            return;
-        };
+        let b = self.store.active_board()?;
         let (id, cible) = (b.id.clone(), b.viewport);
         let depart = Viewport {
             x: cible.x + decalage,
             ..cible
         };
         self.store.set_viewport(&id, depart);
-        self.vol.voler_vers(cible);
+        Some(cible)
     }
 }
 

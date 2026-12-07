@@ -27,6 +27,10 @@ impl GlucoseApp {
         ) else {
             return false;
         };
+        // D'un rideau au tableau de sa membrane : en focus sur elle, comme sa languette (RIDEAU-2).
+        if depth + 1 == self.store.folder_stack.len() && self.revenir_a_la_membrane() {
+            return true;
+        }
         fly_out_to_depth(
             &mut self.store,
             &mut self.animator,

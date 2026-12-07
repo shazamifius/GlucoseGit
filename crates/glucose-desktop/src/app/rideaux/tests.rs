@@ -81,6 +81,12 @@ fn rideau_2_creer_ouvrir_et_revenir_par_les_languettes() {
 
     cliquer(&mut app, &Geste::Revenir);
     assert_eq!(app.store.project.active_board_id, porteur);
+    let vue = app.store.active_board().expect("le porteur").viewport;
+    let cible = app.vol.cible().expect("le retour vole");
+    assert!(
+        cible.x - vue.x > largeur / 2.0,
+        "la membrane revient depuis la gauche : {vue:?} vers {cible:?}"
+    );
     assert_eq!(
         app.focus.membrane(),
         Some("M"),
@@ -114,4 +120,33 @@ fn rideau_2_creer_ouvrir_et_revenir_par_les_languettes() {
     assert_eq!(app.focus.membrane(), None, "puis Échap sort du focus");
     app.suivre_le_focus(ECRAN);
     assert!(gestes(&app).is_empty(), "hors du focus, aucune languette");
+}
+
+/// **Dans un rideau, le fil d'Ariane le dit** — et un clic sur le tableau de sa membrane y ramène
+/// en focus sur elle, comme la languette.
+#[test]
+fn rideau_2_le_fil_d_ariane_ramene_au_focus() {
+    let (mut app, porteur) = en_focus_sur_m();
+    app.creer_un_rideau();
+    app.suivre_le_focus(ECRAN);
+    assert_eq!(app.store.folder_path().len(), 2, "le fil montre le rideau");
+    let ecran = app.screen_frame(ECRAN.0 as f32, ECRAN.1 as f32);
+    let typo = &app.renderer.typography;
+    let segments =
+        crate::ui::breadcrumb::layout_breadcrumb(&app.store, typo, ecran.header_h, ecran.scale);
+    let (x, y, w, h) = segments[0].rect;
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
+        f64::from(x + w / 2.0),
+        f64::from(y + h / 2.0),
+    ));
+    app.handle_mouse_down(winit::event::MouseButton::Left, ecran.width, ecran.height);
+    app.handle_mouse_up(winit::event::MouseButton::Left);
+    assert_eq!(
+        (
+            app.store.project.active_board_id.as_str(),
+            app.focus.membrane()
+        ),
+        (porteur.as_str(), Some("M")),
+        "revenu en focus sur sa membrane"
+    );
 }

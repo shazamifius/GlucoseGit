@@ -135,3 +135,34 @@ fn rideau_1_une_membrane_collee_n_emporte_pas_ses_rideaux() {
     );
     assert_eq!(store.rideaux_de("m").len(), 1, "l'original garde le sien");
 }
+
+/// **Un rideau s'ouvre de sa membrane comme un dossier de son tableau** (RIDEAU-2) : dedans, le
+/// fil dit « P › rideau de Mary · Idées », l'onglet allumé est celui de sa membrane, et le « où »
+/// d'un agent le dit aussi ; remonter d'un cran ramène au tableau de la membrane.
+#[test]
+fn rideau_2_le_fil_d_ariane_suit_le_rideau() {
+    let (mut store, tableau) = avec_une_membrane();
+    if let Some(Annotation::Membrane { text, .. }) = store
+        .project
+        .boards
+        .iter_mut()
+        .find(|b| b.id == tableau)
+        .and_then(|b| b.annotations.iter_mut().find(|a| a.id() == "m"))
+    {
+        *text = Some("Idées".into());
+    }
+    let rideau = store.creer_un_rideau("m", moi(), 7).expect("la membrane");
+    store.set_active_board_id(&rideau);
+    assert_eq!(store.folder_path(), ["P", "rideau de Mary · Idées"]);
+    assert_eq!(store.racine_de(&rideau), tableau, "l'onglet de sa membrane");
+    let allume: Vec<_> = store.onglets().filter(|o| o.2).map(|o| o.0).collect();
+    assert_eq!(allume, [tableau.as_str()]);
+    let onglet = store.board(&tableau).expect("le tableau").name.clone();
+    assert_eq!(
+        store.chemin_du_tableau(&rideau),
+        [onglet.as_str(), "rideau de Mary · Idées"]
+    );
+    assert!(store.exit_to_depth(0));
+    assert_eq!(store.active_board_id(), tableau);
+    assert_eq!(store.folder_path(), ["P"]);
+}

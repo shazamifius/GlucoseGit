@@ -25,6 +25,45 @@ pub(super) fn rideaux_du_tableau(tableau: &Board) -> impl Iterator<Item = &str> 
         .filter_map(|c| c.board_id.as_deref())
 }
 
+/// **Les portes des rideaux de ce tableau** : chaque tableau de rideau, et la membrane qui l'ouvre
+/// — ce que la pile des portes suit, comme les dossiers (RIDEAU-2).
+pub(super) fn portes_des_rideaux(tableau: &Board) -> impl Iterator<Item = (&str, &str)> {
+    tableau.annotations.iter().flat_map(|a| match a {
+        Annotation::Membrane { id, curtains, .. } => (curtains.iter())
+            .filter_map(|c| Some((c.board_id.as_deref()?, id.as_str())))
+            .collect::<Vec<_>>(),
+        _ => Vec::new(),
+    })
+}
+
+/// **Le nom de la porte `porte` du tableau `parent`**, qui ouvre `enfant` : celui d'un dossier ;
+/// pour une membrane, le propriétaire du rideau puis son titre (« rideau de Mary · Groupe ») — sans
+/// lui, le fil dirait le nom de la membrane, comme si l'on était dans son focus ; lui d'abord, que
+/// la troncature du fil ne mange pas. `"?"` si la
+/// porte a disparu : un chemin à trou serait pire qu'un chemin incertain.
+pub(super) fn nom_de_la_porte(boards: &[Board], parent: &str, porte: &str, enfant: &str) -> String {
+    let Some(b) = boards.iter().find(|b| b.id == parent) else {
+        return "?".into();
+    };
+    if let Some(f) = b.folders.iter().find(|f| f.id == porte) {
+        return f.name.clone();
+    }
+    match b.annotation(porte) {
+        Some(Annotation::Membrane { text, curtains, .. }) => {
+            let titre = text.as_deref().unwrap_or_default();
+            let rideau = curtains
+                .iter()
+                .find(|c| c.board_id.as_deref() == Some(enfant));
+            match rideau {
+                Some(c) if !titre.is_empty() => format!("rideau de {} · {titre}", c.owner_name),
+                Some(c) => format!("rideau de {}", c.owner_name),
+                None => "?".into(),
+            }
+        }
+        _ => "?".into(),
+    }
+}
+
 impl Store {
     /// **Les rideaux de cette membrane** qui ont un tableau, dans leur ordre ; ceux sans tableau
     /// (des notes de Tauri) n'y sont pas.

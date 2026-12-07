@@ -7,12 +7,18 @@ use super::Store;
 use crate::error::{CoreError, CoreResult};
 use crate::types::{Annotation, Board, FolderTreeNode, Viewport};
 
-/// Reconstruit la pile de dossiers UI menant au board actif.
+/// Reconstruit la pile des portes menant au board actif : les dossiers traversés, et la membrane
+/// dont il est un rideau — un rideau s'ouvre de sa membrane comme un dossier de son tableau
+/// (RIDEAU-2, fiche 277) : le fil d'Ariane, l'onglet allumé, `Ctrl+F` et le « où » d'un agent le
+/// suivent sans le savoir.
 pub fn build_folder_stack(boards: &[Board], active_board_id: &str) -> Vec<(String, String)> {
     let mut parent_map = std::collections::HashMap::new();
     for b in boards {
         for f in &b.folders {
             parent_map.insert(f.child_board_id.clone(), (b.id.clone(), f.id.clone()));
+        }
+        for (rideau, membrane) in super::rideaux::portes_des_rideaux(b) {
+            parent_map.insert(rideau.to_string(), (b.id.clone(), membrane.to_string()));
         }
     }
     let mut stack = Vec::new();
@@ -196,19 +202,15 @@ impl Store {
     /// dossier dont le nom a disparu du tableau parent devient `"?"` plutôt que de faire
     /// disparaître le segment : un chemin à trou serait pire qu'un chemin incertain.
     pub fn folder_path(&self) -> Vec<String> {
-        let mut chemin = vec![self.project.name.clone()];
-        for (parent_board_id, folder_id) in &self.folder_stack {
-            let nom = self
-                .project
-                .boards
-                .iter()
-                .find(|b| &b.id == parent_board_id)
-                .and_then(|b| b.folders.iter().find(|f| &f.id == folder_id))
-                .map(|f| f.name.clone())
-                .unwrap_or_else(|| "?".to_string());
-            chemin.push(nom);
-        }
-        chemin
+        let boards = &self.project.boards;
+        let pile = &self.folder_stack;
+        let enfants = (pile.iter().skip(1).map(|(p, _)| p.as_str()))
+            .chain(std::iter::once(self.project.active_board_id.as_str()));
+        std::iter::once(self.project.name.clone())
+            .chain(pile.iter().zip(enfants).map(|((parent, porte), enfant)| {
+                super::rideaux::nom_de_la_porte(boards, parent, porte, enfant)
+            }))
+            .collect()
     }
 
     /// Remonte jusqu'à la profondeur `depth` : 0 est la racine, 1 le premier dossier.
