@@ -102,8 +102,12 @@ pub struct Board {
 }
 
 /// **Une membrane entoure ce rectangle** : il est tracé dans son vide (MEMB-SEL-1).
-fn entoure(a: &Annotation, lasso: crate::geometry::Rect) -> bool {
-    matches!(a, Annotation::Membrane { .. }) && a.rect().is_some_and(|r| r.contains_rect(lasso))
+fn entoure(
+    a: &Annotation,
+    vue: Option<crate::geometry::Rect>,
+    lasso: crate::geometry::Rect,
+) -> bool {
+    matches!(a, Annotation::Membrane { .. }) && vue.is_some_and(|r| r.contains_rect(lasso))
 }
 
 impl Board {
@@ -151,25 +155,38 @@ impl Board {
     /// sa note du 22/11) qu'il croise, et que `voir` laisse voir — **sauf la membrane dans laquelle
     /// il est tracé tout entier** (MEMB-SEL-1) : tracé dans son vide, il vise ce qu'elle porte. Une seule question au noyau,
     /// sans ouvrir ses listes (le cliquet du couplage, règle S de la fiche 12 § 3).
-    pub fn pris_par(&self, lasso: crate::geometry::Rect, voir: impl Fn(&str) -> bool) -> Pris {
-        // Une flèche se prend là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1).
+    ///
+    /// Chaque nœud se prend **là où il se voit** : le contenu d'une membrane minimisée, à son
+    /// échelle (`reduites`, fiche 278) — une flèche qui en sort, pas encore (sa place vraie).
+    pub fn pris_par(
+        &self,
+        lasso: crate::geometry::Rect,
+        voir: impl Fn(&str) -> bool,
+        reduites: Option<&crate::membrane_reduite::CarteDesReductions>,
+    ) -> Pris {
+        let vue = |id: &str, r: crate::geometry::Rect| {
+            (reduites.and_then(|c| c.de(id))).map_or(r, |x| x.boite_vers_le_monde(r))
+        };
+        // Une flèche se prend là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1) ;
+        // dans une minimisée, son tracé entier se voit à son échelle, comme tout nœud.
         let boites = crate::arrow::boites_du_tableau(self);
         let boite = |id: &str| boites.get(id).copied();
+        let encre = |a: &Annotation| vue(a.id(), crate::arrow::encre_vue(a, boite));
         Pris {
             images: (self.images.iter())
-                .filter(|i| lasso.overlaps(i.rect()) && voir(&i.id))
+                .filter(|i| lasso.overlaps(vue(&i.id, i.rect())) && voir(&i.id))
                 .map(|i| i.id.clone())
                 .collect(),
             annotations: (self.annotations.iter())
                 .filter(|a| {
-                    lasso.overlaps(crate::arrow::encre_vue(a, boite))
-                        && !entoure(a, lasso)
+                    lasso.overlaps(encre(a))
+                        && !entoure(a, a.rect().map(|r| vue(a.id(), r)), lasso)
                         && voir(a.id())
                 })
                 .map(|a| a.id().to_string())
                 .collect(),
             dossiers: (self.folders.iter())
-                .filter(|f| lasso.overlaps(f.rect()) && voir(&f.id))
+                .filter(|f| lasso.overlaps(vue(&f.id, f.rect())) && voir(&f.id))
                 .map(|f| f.id.clone())
                 .collect(),
         }

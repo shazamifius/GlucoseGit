@@ -49,7 +49,8 @@ impl GlucoseApp {
             return;
         };
         let focus = &self.renderer.focus;
-        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id));
+        let reduites = self.renderer.reduites.carte();
+        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites);
 
         if !self.modifiers.shift_key() {
             self.store.clear_selection();

@@ -47,7 +47,7 @@
  {
   "nom": "MEMB-SEL-1 — le rectangle prend la membrane dans laquelle il est tracé",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "                        && !entoure(a, lasso)\n",
+  "avant": "                        && !entoure(a, a.rect().map(|r| vue(a.id(), r)), lasso)\n",
   "apres": "",
   "cmd": [
    "cargo",

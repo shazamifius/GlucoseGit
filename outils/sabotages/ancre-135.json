@@ -77,8 +77,8 @@
  {
   "nom": "ANCRE-1 — la sélection élastique prend la copie",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "lasso.overlaps(crate::arrow::encre_vue(a, boite))",
-  "apres": "lasso.overlaps(a.encre())",
+  "avant": "vue(a.id(), crate::arrow::encre_vue(a, boite))",
+  "apres": "vue(a.id(), a.encre())",
   "cmd": [
    "cargo",
    "test",

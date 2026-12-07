@@ -329,3 +329,59 @@ fn mode_3_la_poignee_d_un_noeud_reduit_suit_la_souris() {
         "20 px d'écran, 80 dans la minimisée"
     );
 }
+
+/// **Le rectangle prend ce qu'il voit** : tracé dans le vide de la minimisée autour de la petite
+/// (vue en (200, 300), 50 × 50), il la prend, avec la flèche qui en part vers « u » — et ni la
+/// grande ni la minimisée, qui l'entourent là où elles se voient. À leur place vraie, rien.
+#[test]
+fn mode_3_le_rectangle_prend_ce_qu_il_voit() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    let board = app.store.project.active_board_id.clone();
+    // « u » en (800, 680) vrai, vu en (275, 320) ; la flèche, vue de (250, 325) à (275, 325).
+    let mut u = Annotation::text("u", 800.0, 680.0, "U");
+    if let Annotation::Text { width, height, .. } = &mut u {
+        (*width, *height) = (Some(60.0), Some(40.0));
+    }
+    let mut f = Annotation::arrow("f", 700.0, 700.0, 800.0, 700.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some("petite".into()), Some("u".into()));
+    }
+    for mut a in [u, f] {
+        a.set_membrane_id(Some("m".into()));
+        app.store.add_annotation(&board, a);
+    }
+    app.store.clear_selection();
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    // Loin du bord de la petite, qui la prendrait d'un geste.
+    app.handle_cursor_moved(PhysicalPosition::new(150.0, 250.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    app.handle_cursor_moved(PhysicalPosition::new(225.0, 325.0));
+    app.handle_cursor_moved(PhysicalPosition::new(260.0, 360.0));
+    app.handle_mouse_up(MouseButton::Left);
+    let mut pris: Vec<&str> = (app.store.selected_annotation_ids.iter())
+        .map(String::as_str)
+        .collect();
+    pris.sort_unstable();
+    assert_eq!(pris, ["f", "petite"]);
+    // Tracé dans le vide de la petite, là où elle se voit : elle l'entoure, il ne la prend pas.
+    app.store.clear_selection();
+    app.handle_cursor_moved(PhysicalPosition::new(219.0, 319.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    app.handle_cursor_moved(PhysicalPosition::new(225.0, 325.0));
+    app.handle_cursor_moved(PhysicalPosition::new(231.0, 331.0));
+    app.handle_mouse_up(MouseButton::Left);
+    assert!(
+        app.store.selected_annotation_ids.is_empty(),
+        "la petite entoure ce rectangle : {:?}",
+        app.store.selected_annotation_ids
+    );
+}

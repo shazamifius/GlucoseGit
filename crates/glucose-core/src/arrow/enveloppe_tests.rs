@@ -172,7 +172,7 @@ fn test_ancre_1_une_fleche_qui_vise_un_dossier_se_trouve_sur_son_trait() {
         la_fleche(&store, "f").bounds().overlaps(la_ou_etait_b),
         "la scène exerce le cas : la copie est restée là où était B"
     );
-    let pris = b.pris_par(la_ou_etait_b, |_| true);
+    let pris = b.pris_par(la_ou_etait_b, |_| true, None);
     assert!(
         !pris.annotations.iter().any(|a| a == "f"),
         "le rectangle tracé là où était B ne prend pas la flèche"

@@ -309,8 +309,8 @@
  {
   "nom": "TITRE-1 le rectangle de sélection ignore le titre",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "lasso.overlaps(crate::arrow::encre_vue(a, boite))",
-  "apres": "lasso.overlaps(a.bounds())",
+  "avant": "vue(a.id(), crate::arrow::encre_vue(a, boite))",
+  "apres": "vue(a.id(), a.bounds())",
   "cmd": [
    "cargo",
    "test",

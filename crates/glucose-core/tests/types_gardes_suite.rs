@@ -99,15 +99,15 @@ fn test_un_tableau_rend_chaque_noeud_par_son_identifiant_et_ce_qu_un_rectangle_p
     let fleches: Vec<&str> = b.fleches().map(|a| a.id()).collect();
     assert_eq!(fleches, ["f"]);
     // Tracé dans le vide de la membrane : elle n'est pas prise, ce qu'elle porte l'est.
-    let pris = b.pris_par(Rect::new(5.0, 5.0, 100.0, 100.0), |_| true);
+    let pris = b.pris_par(Rect::new(5.0, 5.0, 100.0, 100.0), |_| true, None);
     assert_eq!(pris.images, ["i"]);
     assert_eq!(pris.annotations, ["t"]);
     assert_eq!(pris.dossiers, ["d"]);
     // Tracé en débordant d'elle, il la prend aussi.
-    let pris = b.pris_par(Rect::new(-50.0, -50.0, 150.0, 150.0), |_| true);
+    let pris = b.pris_par(Rect::new(-50.0, -50.0, 150.0, 150.0), |_| true, None);
     assert_eq!(pris.annotations, ["m", "t"]);
     // Un texte qui entoure le rectangle reste pris : seul le vide d'une membrane s'y soustrait.
-    let pris = b.pris_par(Rect::new(52.0, 52.0, 2.0, 2.0), |id| id != "d");
+    let pris = b.pris_par(Rect::new(52.0, 52.0, 2.0, 2.0), |id| id != "d", None);
     assert_eq!(pris.annotations, ["t"]);
     assert!(pris.dossiers.is_empty());
 }

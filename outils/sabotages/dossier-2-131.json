@@ -17,7 +17,7 @@
  {
   "nom": "DOSSIER-2 — le rectangle ne regarde pas où sont les dossiers",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": ".filter(|f| lasso.overlaps(f.rect()) && voir(&f.id))",
+  "avant": ".filter(|f| lasso.overlaps(vue(&f.id, f.rect())) && voir(&f.id))",
   "apres": ".filter(|_| false)",
   "cmd": [
    "cargo",

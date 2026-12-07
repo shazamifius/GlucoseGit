@@ -543,5 +543,85 @@
    "--",
    "mode_3"
   ]
+ },
+ {
+  "nom": "MODE-3 : le rectangle prend à la place vraie",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "            (reduites.and_then(|c| c.de(id))).map_or(r, |x| x.boite_vers_le_monde(r))",
+  "apres": "            (reduites.and_then(|c| c.de(id))).map_or(r, |_| r)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le rectangle oublie le tracé vu d'une flèche réduite",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "        let encre = |a: &Annotation| vue(a.id(), crate::arrow::encre_vue(a, boite));",
+  "apres": "        let encre = |a: &Annotation| match a {\n            Annotation::Arrow { .. } => crate::arrow::encre_vue(a, boite),\n            _ => vue(a.id(), a.encre()),\n        };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : une membrane réduite entoure à sa place vraie",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "                        && !entoure(a, a.rect().map(|r| vue(a.id(), r)), lasso)",
+  "apres": "                        && !entoure(a, a.rect(), lasso)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : la sélection élastique ignore les minimisées",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites);",
+  "apres": "        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites.filter(|_| false));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
  }
 ]
