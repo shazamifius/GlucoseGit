@@ -1,0 +1,116 @@
+[
+ {
+  "nom": "photos: la vidéo à côté copiée",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": ".filter(|_| !img.video.a_cote)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "photos: jpeg sans jpg",
+  "fichier": "crates/glucose-core/src/copie_md.rs",
+  "avant": "\"jpeg\" => \"jpg\",",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "photos: la carte ne les cite pas",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "montres.insert(img.id.as_str());",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "photos: relue à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "if photos.get(nom) == Some(cle) && chemin.is_file() {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "photos: en attente, l'ancienne retirée",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "None if !chemin.is_file() => continue,",
+  "apres": "None => continue,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_md"
+  ]
+ },
+ {
+  "nom": "photos: sa clé oubliée",
+  "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
+  "avant": "photos.insert(nom.to_string(), cle.clone());",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "copie_md"
+  ]
+ }
+]

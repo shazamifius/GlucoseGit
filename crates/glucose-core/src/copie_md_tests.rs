@@ -1,6 +1,6 @@
 //! La copie de secours en `.md` : ce que le noyau dit qu'on écrira.
 
-use super::{arbre, nom_sur, Fichier};
+use super::{arbre, nom_sur, Contenu, Fichier};
 use crate::types::{Annotation, Project};
 
 /// Les fichiers `.md` (la carte `.canvas` de chaque tableau a ses propres épreuves).
@@ -17,7 +17,8 @@ fn carte(p: &Project) -> String {
     let c = f
         .iter()
         .find(|x| x.chemin.last().is_some_and(|n| n.ends_with(".canvas")));
-    c.expect("la carte du tableau").contenu.clone()
+    let c = c.expect("la carte du tableau");
+    c.contenu.texte().expect("un texte").to_string()
 }
 
 fn fleche(id: &str, de: &str, vers: &str, texte: Option<&str>) -> Annotation {
@@ -53,9 +54,11 @@ fn la_carte_garde_les_places_les_membranes_et_les_fleches() {
     let canvas = f
         .iter()
         .find(|x| x.chemin.join("/") == "Idées/Idées.canvas");
-    let c = &canvas
+    let c = canvas
         .expect("la carte, dans le dossier du tableau")
-        .contenu;
+        .contenu
+        .texte()
+        .expect("un texte");
     assert!(chemins(&f).contains(&"Idées/Les bogues/Un bogue.md".to_string()));
     assert!(
         c.contains("\"id\":\"t1\",\"type\":\"file\",\"x\":10,\"y\":21"),
@@ -168,7 +171,7 @@ fn un_texte_devient_un_fichier_du_tableau_et_une_membrane_un_dossier() {
             "Idées/Bulle/Dans la bulle (2).md"
         ]
     );
-    assert_eq!(f[1].contenu, "# Un bogue\nle détail\n");
+    assert_eq!(f[1].contenu.texte(), Some("# Un bogue\nle détail\n"));
 }
 
 #[test]
@@ -240,5 +243,78 @@ fn des_milliers_de_textes_de_meme_titre_ne_se_comptent_pas_en_quadratique() {
     assert!(
         duree < std::time::Duration::from_secs(5),
         "20 000 noms en {duree:?} : la recherche d'un nom libre est redevenue quadratique"
+    );
+}
+
+fn photo(
+    id: &str,
+    src: &str,
+    mime: Option<&str>,
+    membrane: Option<&str>,
+) -> crate::types::BoardImage {
+    let mut i = crate::types::BoardImage::new(id, 100.0, 50.0, 40.0, 20.0);
+    i.src = Some(src.into());
+    i.membrane_id = membrane.map(str::to_string);
+    i.asset = mime.map(|m| crate::types::AssetRef::Embed {
+        sha256: "e".into(),
+        mime: m.into(),
+        size_bytes: None,
+    });
+    i
+}
+
+/// **Les photos se copient** (07/12 : une photo collée ne vivait que dans le `.glucose`) : dans le
+/// dossier de leur membrane, sous le nom de leur fichier, ou « photo » et l'extension de leur type ;
+/// la carte les cite, et une flèche vers une photo y devient une arête.
+#[test]
+fn les_photos_se_copient_et_la_carte_les_cite() {
+    let mut p = projet(vec![
+        bulle("m", "Refs"),
+        Annotation::text("t", 0.0, 0.0, "Note"),
+        fleche("f", "t", "i1", None),
+    ]);
+    p.boards[0].images = vec![
+        photo("i1", "/home/x/Vacances.JPG", None, Some("m")),
+        photo("i2", "collee:abc", Some("image/jpeg"), None),
+        photo("i3", "collee:def", Some("image/svg+xml"), None),
+        photo("i4", "collee:ghi", None, None),
+        photo("i5", "collee:jkl", Some("image/jpeg"), None),
+    ];
+    let mut cote = photo("v", "/home/x/film.mp4", None, None);
+    cote.video.a_cote = true;
+    p.boards[0].images.push(cote);
+    let f = arbre(&p);
+    let photos: Vec<(String, &Contenu)> = f
+        .iter()
+        .filter(|x| matches!(x.contenu, Contenu::Photo { .. }))
+        .map(|x| (x.chemin.join("/"), &x.contenu))
+        .collect();
+    let chemins: Vec<&str> = photos.iter().map(|(c, _)| c.as_str()).collect();
+    assert_eq!(
+        chemins,
+        [
+            "Idées/Refs/Vacances.jpg",
+            "Idées/photo.jpg",
+            "Idées/photo.svg",
+            "Idées/photo.png",
+            "Idées/photo (2).jpg"
+        ]
+    );
+    assert_eq!(
+        photos[1].1,
+        &Contenu::Photo {
+            cle: "collee:abc".into()
+        }
+    );
+    let c = carte(&p);
+    assert!(
+        c.contains("\"id\":\"i1\",\"type\":\"file\",\"x\":80,\"y\":40"),
+        "{c}"
+    );
+    assert!(c.contains("\"file\":\"Idées/Refs/Vacances.jpg\""), "{c}");
+    assert!(c.contains("\"fromNode\":\"t\",\"toNode\":\"i1\""), "{c}");
+    assert!(
+        !c.contains("\"v\""),
+        "une vidéo gardée à côté n'est pas copiée : {c}"
     );
 }

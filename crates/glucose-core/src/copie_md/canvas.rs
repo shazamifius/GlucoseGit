@@ -8,11 +8,13 @@
 //!   de son original — un nœud, plusieurs places ;
 //! * une membrane : un nœud `group`, son titre en `label`, sa couleur propre ;
 //! * une flèche entre deux de ces nœuds : une arête, son texte en `label` ; à double sens, une
-//!   pointe à chaque bout. Une flèche vers ce que la copie n'a pas (une image, un point libre) se tait.
+//!   pointe à chaque bout. Une flèche vers ce que la copie n'a pas (un point libre) se tait ;
+//! * une photo copiée : un nœud `file` vers son fichier (un coffre Obsidian l'affiche).
 //!
 //! La spécification veut des entiers pour les positions : on arrondit. Un groupe n'y contient ses
 //! nœuds que par la géométrie — c'est déjà vrai d'une membrane de Glucose à l'œil.
 
+use crate::geometry::Rect;
 use crate::types::{Annotation, Board};
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -40,15 +42,18 @@ fn chaine(s: &str) -> String {
 
 /// Les champs communs d'un nœud : identifiant, sorte, boîte en entiers.
 fn noeud(a: &Annotation, sorte: &str) -> Option<String> {
-    let r = a.rect()?;
-    Some(format!(
+    Some(boite(a.id(), sorte, a.rect()?))
+}
+
+fn boite(id: &str, sorte: &str, r: Rect) -> String {
+    format!(
         "{{\"id\":{},\"type\":\"{sorte}\",\"x\":{},\"y\":{},\"width\":{},\"height\":{}",
-        chaine(a.id()),
+        chaine(id),
         r.left.round() as i64,
         r.top.round() as i64,
         r.width.round().max(1.0) as i64,
         r.height.round().max(1.0) as i64,
-    ))
+    )
 }
 
 /// Le `.md` d'un texte : le sien, ou celui de l'original dont il est le miroir.
@@ -123,7 +128,7 @@ fn l_arete(a: &Annotation, montres: &std::collections::HashSet<&str>) -> Option<
     Some(e + "}")
 }
 
-/// **La carte d'un tableau** : ses groupes d'abord (dessous), puis ses textes, puis ses flèches.
+/// **La carte d'un tableau** : ses groupes d'abord (dessous), puis ses textes, ses photos, ses flèches.
 /// `places` : le `.md` de chaque texte copié ; `titres` : le titre de chaque membrane.
 pub fn du_tableau(
     b: &Board,
@@ -144,6 +149,13 @@ pub fn du_tableau(
         if let Some(n) = le_noeud(a, places, titres) {
             montres.insert(a.id());
             noeuds.push(n);
+        }
+    }
+    for img in &b.images {
+        if let Some(chemin) = places.get(&img.id) {
+            let n = boite(&img.id, "file", img.rect());
+            noeuds.push(format!("{n},\"file\":{}}}", chaine(&chemin.join("/"))));
+            montres.insert(img.id.as_str());
         }
     }
     let aretes: Vec<String> = b

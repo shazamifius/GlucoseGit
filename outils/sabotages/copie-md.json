@@ -2,8 +2,8 @@
  {
   "nom": "COPIE-MD — un dossier qui n'est pas à elle est écrasé",
   "fichier": "crates/glucose-desktop/src/app/copie_md/ecrire.rs",
-  "avant": "        if !vide {",
-  "apres": "        if false && !vide {",
+  "avant": "    if vide {",
+  "apres": "    if true {",
   "cmd": [
    "cargo",
    "test",

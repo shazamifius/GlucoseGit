@@ -4,22 +4,40 @@
 //! noyau ne lit ni n'écrit aucun disque, il dit quels fichiers existeraient. L'application les écrit
 //! (sens unique : Glucose écrit, ne relit jamais).
 //!
-//! Les images ne sont pas copiées (elles pèsent, et vivent déjà comme fichiers). Un nœud qui n'est
-//! que le miroir d'un autre n'est pas copié deux fois.
+//! Les photos sont copiées aussi (07/12) : une photo collée ne vit que dans le `.glucose`. Un nœud
+//! qui n'est que le miroir d'un autre n'est pas copié deux fois.
 //!
 //! **Le sens ne tient pas dans les fichiers seuls** (07/12) : les flèches et la place de chaque
 //! nœud se perdaient. Chaque tableau a donc aussi sa carte, `<tableau>.canvas`, au format ouvert
 //! JSON Canvas 1.0 ([`canvas`]) : ses textes y renvoient à leurs `.md`, ses membranes y sont des
 //! groupes titrés, ses flèches des arêtes.
 
-use crate::types::{Annotation, Board, Project};
-use std::collections::HashSet;
+use crate::types::{Annotation, AssetRef, Board, BoardImage, Project};
+use std::collections::{HashMap, HashSet};
 
-/// **Un fichier de la copie** : son chemin (dossiers puis nom, avec `.md`), son contenu.
+/// **Un fichier de la copie** : son chemin (dossiers puis nom, avec son extension), son contenu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fichier {
     pub chemin: Vec<String>,
-    pub contenu: String,
+    pub contenu: Contenu,
+}
+
+/// Ce qu'un fichier de la copie porte : un texte, que le noyau écrit, ou une photo, dont seule
+/// l'application lit les octets (par sa clé, dans le registre des objets du document).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Contenu {
+    Texte(String),
+    Photo { cle: String },
+}
+
+impl Contenu {
+    /// Le texte, s'il en est un.
+    pub fn texte(&self) -> Option<&str> {
+        match self {
+            Self::Texte(t) => Some(t),
+            Self::Photo { .. } => None,
+        }
+    }
 }
 
 /// La longueur maximale d'un nom, en lettres : bien sous la borne des systèmes de fichiers.
@@ -138,20 +156,39 @@ fn chemin_de_membrane(
     chemin
 }
 
-/// **Tous les fichiers de la copie** d'un document, dans l'ordre de ses tableaux.
-pub fn arbre(projet: &Project) -> Vec<Fichier> {
-    let mut sortie = vec![Fichier {
-        chemin: vec!["LISEZ-MOI.md".into()],
-        contenu: LISEZ_MOI.into(),
-    }];
-    let mut tableaux = Pris::default();
-    for b in &projet.boards {
-        let racine = nom_libre(&mut tableaux, &nom_sur(&b.name), "");
-        let mut noms = std::collections::HashMap::new();
-        let mut pris: std::collections::HashMap<Vec<String>, Pris> =
-            std::collections::HashMap::new();
-        let mut places = std::collections::HashMap::new();
-        for a in &b.annotations {
+/// **Un tableau qu'on copie** : sa racine, les noms déjà pris dans chacun de ses dossiers, le chemin
+/// de chaque membrane, et le fichier de chaque nœud copié (que la carte cite).
+struct Tableau<'a> {
+    b: &'a Board,
+    racine: String,
+    noms: HashMap<String, Vec<String>>,
+    pris: HashMap<Vec<String>, Pris>,
+    places: HashMap<String, Vec<String>>,
+}
+
+impl Tableau<'_> {
+    /// Le chemin d'un fichier neuf, dans le dossier de sa membrane, d'un nom libre.
+    fn placer(
+        &mut self,
+        id: &str,
+        membrane: Option<&str>,
+        nom: &str,
+        extension: &str,
+    ) -> Vec<String> {
+        let mut dossiers = vec![self.racine.clone()];
+        if let Some(m) = membrane {
+            let c = chemin_de_membrane(self.b, m, &mut self.noms, &mut self.pris, &mut Vec::new());
+            dossiers.extend(c);
+        }
+        let freres = self.pris.entry(dossiers.clone()).or_default();
+        dossiers.push(nom_libre(freres, &nom_sur(nom), extension));
+        self.places.insert(id.to_string(), dossiers.clone());
+        dossiers
+    }
+
+    /// Les textes et post-it qui disent quelque chose, sauf les miroirs (leur original suffit).
+    fn textes(&mut self, sortie: &mut Vec<Fichier>) {
+        for a in &self.b.annotations {
             let (texte, mirroir) = match a {
                 Annotation::Text {
                     text, mirror_of, ..
@@ -164,27 +201,94 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
             if mirroir || texte.trim().is_empty() {
                 continue;
             }
-            let mut dossiers = vec![racine.clone()];
-            if let Some(m) = a.membrane_id() {
-                let c = chemin_de_membrane(b, m, &mut noms, &mut pris, &mut Vec::new());
-                dossiers.extend(c);
-            }
-            let freres = pris.entry(dossiers.clone()).or_default();
-            let fichier = nom_libre(freres, &nom_sur(&titre_du_texte(texte)), ".md");
-            dossiers.push(fichier);
+            let chemin = self.placer(a.id(), a.membrane_id(), &titre_du_texte(texte), ".md");
             let mut contenu = texte.trim_end().to_string();
             contenu.push('\n');
-            places.insert(a.id().to_string(), dossiers.clone());
             sortie.push(Fichier {
-                chemin: dossiers,
-                contenu,
+                chemin,
+                contenu: Contenu::Texte(contenu),
             });
         }
+    }
+
+    /// **Les photos** (et les vidéos gardées dans le document) : une photo collée ne vit que dans le
+    /// `.glucose` — sans elle, la copie de secours la perdait (07/12). Une vidéo gardée à côté
+    /// reste un fichier à lui, déjà sur son disque.
+    fn photos(&mut self, sortie: &mut Vec<Fichier>) {
+        for img in &self.b.images {
+            let Some(cle) = img.src.as_deref().filter(|_| !img.video.a_cote) else {
+                continue;
+            };
+            let (nom, extension) = nom_de_photo(img);
+            let chemin = self.placer(&img.id, img.membrane_id.as_deref(), &nom, &extension);
+            sortie.push(Fichier {
+                chemin,
+                contenu: Contenu::Photo {
+                    cle: cle.to_string(),
+                },
+            });
+        }
+    }
+}
+
+/// Le nom d'une photo et son extension (avec le point) : ceux du fichier d'où elle vient, sinon
+/// « photo » et l'extension de son type (`image/png` → `.png`, `image/jpeg` → `.jpg`).
+fn nom_de_photo(img: &BoardImage) -> (String, String) {
+    if let Some((nom, ext)) = img.nom().and_then(|n| n.rsplit_once('.')) {
+        if !nom.is_empty() && !ext.is_empty() {
+            return (nom.to_string(), format!(".{}", nom_sur(ext).to_lowercase()));
+        }
+    }
+    let mime = match &img.asset {
+        Some(AssetRef::Embed { mime, .. }) => mime.as_str(),
+        _ => "",
+    };
+    let sorte = mime
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+        .split('+')
+        .next()
+        .unwrap_or("");
+    let ext = match sorte {
+        "jpeg" => "jpg",
+        "" => {
+            if img.is_video {
+                "mp4"
+            } else {
+                "png"
+            }
+        }
+        s => s,
+    };
+    let nom = img
+        .nom()
+        .unwrap_or(if img.is_video { "video" } else { "photo" });
+    (nom.to_string(), format!(".{}", nom_sur(ext).to_lowercase()))
+}
+
+/// **Tous les fichiers de la copie** d'un document, dans l'ordre de ses tableaux.
+pub fn arbre(projet: &Project) -> Vec<Fichier> {
+    let mut sortie = vec![Fichier {
+        chemin: vec!["LISEZ-MOI.md".into()],
+        contenu: Contenu::Texte(LISEZ_MOI.into()),
+    }];
+    let mut tableaux = Pris::default();
+    for b in &projet.boards {
+        let mut t = Tableau {
+            b,
+            racine: nom_libre(&mut tableaux, &nom_sur(&b.name), ""),
+            noms: HashMap::new(),
+            pris: HashMap::new(),
+            places: HashMap::new(),
+        };
+        t.textes(&mut sortie);
+        t.photos(&mut sortie);
         let titres = b.annotations.iter().map(|a| (a.id(), titre_de_membrane(a)));
-        let titres: std::collections::HashMap<&str, String> = titres.collect();
+        let titres: HashMap<&str, String> = titres.collect();
         sortie.push(Fichier {
-            chemin: vec![racine.clone(), format!("{racine}.canvas")],
-            contenu: canvas::du_tableau(b, &places, &titres),
+            chemin: vec![t.racine.clone(), format!("{}.canvas", t.racine)],
+            contenu: Contenu::Texte(canvas::du_tableau(b, &t.places, &titres)),
         });
     }
     sortie
@@ -195,7 +299,7 @@ ton document Glucose : un dossier par tableau, un dossier par membrane, un fichi
 post-it. Dans chaque dossier de tableau, un fichier `.canvas` (le format ouvert JSON Canvas, \
 jsoncanvas.org : Obsidian l'ouvre) garde sa carte : la place de chaque texte, ses membranes et ses \
 flèches. Glucose récrit le tout à chaque enregistrement ; il ne relit jamais ce que tu y changes ici \
-(modifie plutôt dans Glucose). Les images ne sont pas copiées.\n";
+(modifie plutôt dans Glucose). Les photos y sont, à côté des textes de leur membrane.\n";
 
 mod canvas;
 

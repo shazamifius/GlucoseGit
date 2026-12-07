@@ -189,9 +189,11 @@ impl GlucoseApp {
             return;
         }
         let fichiers = glucose_core::copie_md::arbre(&self.store.project);
+        let objets = self.disque.objets.clone();
         let (envoyer, recevoir) = channel();
         std::thread::spawn(move || {
-            let _ = envoyer.send(ecrire::ecrire(&dossier, &fichiers));
+            let lire = |cle: &str| objets.lire(cle);
+            let _ = envoyer.send(ecrire::ecrire(&dossier, &fichiers, &lire));
         });
         let c = &mut self.lancement.copie_md;
         c.en_route = Some(recevoir);

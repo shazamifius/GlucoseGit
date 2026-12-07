@@ -97,8 +97,8 @@
  {
   "nom": "carte: jamais écrite",
   "fichier": "crates/glucose-core/src/copie_md.rs",
-  "avant": "format!(\"{racine}.canvas\")",
-  "apres": "format!(\"{racine}.json\")",
+  "avant": "format!(\"{}.canvas\", t.racine)",
+  "apres": "format!(\"{}.json\", t.racine)",
   "cmd": [
    "bash",
    "outils/borne.sh",
