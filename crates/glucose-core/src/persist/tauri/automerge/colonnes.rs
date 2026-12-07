@@ -309,3 +309,215 @@ impl<'a> Valeurs<'a> {
         })
     }
 }
+
+#[cfg(test)]
+mod singe_tests {
+    use super::*;
+
+    macro_rules! tout {
+        ($plages:expr, $combien:expr) => {{
+            let mut p = $plages;
+            (0..$combien)
+                .map(|_| p.suivante().expect("une valeur"))
+                .collect::<Vec<_>>()
+        }};
+    }
+
+    /// Une plage littérale de `n` valeurs : « −n », puis chacune.
+    fn litteral(valeurs: &[u64]) -> Vec<u8> {
+        let mut o = vec![(-(valeurs.len() as i64)) as u8 & 0x7f];
+        for v in valeurs {
+            assert!(*v < 128);
+            o.push(*v as u8);
+        }
+        o
+    }
+
+    #[test]
+    fn test_le_curseur_avance_et_dit_ou_il_en_est() {
+        let mut c = Curseur::new(&[1, 2, 3]);
+        assert!(!c.fini());
+        assert_eq!(c.position(), 0);
+        assert_eq!(c.octet().unwrap(), 1);
+        assert_eq!(c.position(), 1);
+        assert_eq!(c.prendre(2).unwrap(), [2, 3]);
+        assert_eq!(c.position(), 3);
+        assert!(c.fini());
+        assert!(c.octet().is_err());
+        assert!(c.prendre(1).is_err());
+        assert_eq!(c.prendre(0).unwrap(), &[] as &[u8]);
+        assert!(Curseur::new(&[1]).prendre(u64::MAX).is_err());
+        assert!(Curseur::new(&[1]).prendre(2).is_err());
+    }
+
+    #[test]
+    fn test_un_entier_non_signe_se_lit_et_se_borne_a_64_bits() {
+        let lit = |o: &[u8]| Curseur::new(o).uleb();
+        assert_eq!(lit(&[0]).unwrap(), 0);
+        assert_eq!(lit(&[0x7f]).unwrap(), 127);
+        assert_eq!(lit(&[0x80, 0x01]).unwrap(), 128);
+        assert_eq!(lit(&[0xac, 0x02]).unwrap(), 300);
+        let max = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01];
+        assert_eq!(lit(&max).unwrap(), u64::MAX);
+        let trop = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02];
+        assert!(lit(&trop).is_err(), "le dernier octet déborde");
+        let onze = [0xff; 11];
+        assert!(lit(&onze).is_err());
+        assert!(lit(&[0x80]).is_err(), "coupé");
+    }
+
+    #[test]
+    fn test_un_entier_signe_s_etend_par_son_signe() {
+        let lit = |o: &[u8]| Curseur::new(o).leb();
+        assert_eq!(lit(&[0]).unwrap(), 0);
+        assert_eq!(lit(&[0x3f]).unwrap(), 63);
+        assert_eq!(lit(&[0x40]).unwrap(), -64);
+        assert_eq!(lit(&[0x7f]).unwrap(), -1);
+        assert_eq!(lit(&[0xc0, 0x00]).unwrap(), 64);
+        assert_eq!(lit(&[0xbf, 0x7f]).unwrap(), -65);
+        let min = [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x7f];
+        assert_eq!(lit(&min).unwrap(), i64::MIN);
+        assert!(lit(&[0xff; 11]).is_err());
+    }
+
+    #[test]
+    fn test_une_chaine_prefixee_par_sa_longueur() {
+        assert_eq!(
+            Curseur::new(&[3, b'a', b'b', b'c']).chaine().unwrap(),
+            "abc"
+        );
+        assert_eq!(Curseur::new(&[0]).chaine().unwrap(), "");
+        assert_eq!(Curseur::new(&[1, 0xff]).chaine().unwrap(), "\u{fffd}");
+        assert!(Curseur::new(&[5, b'a']).chaine().is_err());
+    }
+
+    #[test]
+    fn test_les_plages_repetent_comptent_et_litteralisent() {
+        // 2 fois 5 ; 2 nuls ; les littéraux 8 et 9 ; 0 nul puis 3 fois 4.
+        let mut o = vec![2, 5, 0, 2];
+        o.extend(litteral(&[8, 9]));
+        o.extend([0, 0, 3, 4]);
+        assert_eq!(
+            tout!(entiers(&o), 12),
+            [
+                Some(5),
+                Some(5),
+                None,
+                None,
+                Some(8),
+                Some(9),
+                Some(4),
+                Some(4),
+                Some(4),
+                None,
+                None,
+                None
+            ]
+        );
+        assert_eq!(entiers(&o).compter().unwrap(), 2 + 2 + 2 + 0 + 3);
+        assert_eq!(entiers(&[]).compter().unwrap(), 0);
+        assert_eq!(tout!(entiers(&[]), 3), [None, None, None]);
+        assert!(entiers(&[3]).suivante().is_err(), "la valeur manque");
+        assert!(entiers(&[0x7e, 1]).compter().is_err(), "un littéral coupé");
+        // Une plage qui annonce 2^63 nuls ne se déplie pas : elle se compte.
+        let enorme = [
+            0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01,
+        ];
+        assert_eq!(entiers(&enorme).compter().unwrap(), 1u64 << 63);
+        let deux = [enorme.as_slice(), enorme.as_slice()].concat();
+        assert!(entiers(&deux).compter().is_err(), "la somme déborde");
+    }
+
+    #[test]
+    fn test_les_chaines_en_plages() {
+        let mut o = vec![2, 1, b'x'];
+        o.extend([0x7e, 2, b'a', b'b', 1, b'c']);
+        assert_eq!(
+            tout!(chaines(&o), 5),
+            [
+                Some("x".to_string()),
+                Some("x".to_string()),
+                Some("ab".to_string()),
+                Some("c".to_string()),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn test_les_deltas_se_cumulent_et_un_nul_ne_bouge_pas() {
+        let mut d = Deltas::new(&[2, 5, 0, 1, 0x7e, 1, 0x7d]);
+        let lu: Vec<_> = (0..6).map(|_| d.suivante().unwrap()).collect();
+        // 5, 10, nul, puis les littéraux +1, −3 : 11, 8.
+        assert_eq!(lu, [Some(5), Some(10), None, Some(11), Some(8), None]);
+    }
+
+    #[test]
+    fn test_les_booleens_alternent_en_commencant_par_faux() {
+        let mut b = Booleens::new(&[2, 3, 1]);
+        let lu: Vec<bool> = (0..8).map(|_| b.suivante().unwrap()).collect();
+        assert_eq!(lu, [false, false, true, true, true, false, false, false]);
+        let mut zero = Booleens::new(&[0, 2]);
+        let lu: Vec<bool> = (0..3).map(|_| zero.suivante().unwrap()).collect();
+        assert_eq!(lu, [true, true, false]);
+        assert!(!Booleens::new(&[]).suivante().unwrap());
+    }
+
+    #[test]
+    fn test_chaque_sorte_de_valeur_se_lit() {
+        // (type, octets) : la métadonnée est longueur << 4 | type.
+        let valeurs: [(u8, &[u8]); 11] = [
+            (0, &[]),
+            (1, &[]),
+            (2, &[]),
+            (3, &[0xac, 0x02]),
+            (4, &[0x7b]),
+            (5, &1.5f64.to_le_bytes()),
+            (6, b"hi"),
+            (7, &[1, 2]),
+            (8, &[0x09]),
+            (9, &[0x7b]),
+            (12, &[]),
+        ];
+        let mut meta = vec![(-(valeurs.len() as i64)) as u8 & 0x7f];
+        let mut brut = Vec::new();
+        for (t, o) in valeurs {
+            let m = ((o.len() as u64) << 4) | u64::from(t);
+            // La métadonnée est un uleb.
+            let mut v = m;
+            loop {
+                let octet = (v & 0x7f) as u8;
+                v >>= 7;
+                if v == 0 {
+                    meta.push(octet);
+                    break;
+                }
+                meta.push(octet | 0x80);
+            }
+            brut.extend_from_slice(o);
+        }
+        let mut v = Valeurs::new(&meta, &brut);
+        let lu: Vec<Primitive> = (0..12).map(|_| v.suivante().unwrap()).collect();
+        assert_eq!(
+            lu,
+            [
+                Primitive::Nul,
+                Primitive::Booleen(false),
+                Primitive::Booleen(true),
+                Primitive::Entier(300),
+                Primitive::Entier(-5),
+                Primitive::Flottant(1.5),
+                Primitive::Texte("hi".into()),
+                Primitive::Octets(vec![1, 2]),
+                Primitive::Compteur(9),
+                Primitive::Entier(-5),
+                Primitive::Inconnu,
+                Primitive::Nul, // la colonne est épuisée
+            ]
+        );
+        // Un flottant qui ne fait pas huit octets, et des octets qui manquent.
+        let faux = Valeurs::new(&[0x35], &[1, 2, 3]).suivante();
+        assert!(faux.is_err());
+        assert!(Valeurs::new(&[1, 0x46], &[1]).suivante().is_err());
+    }
+}
