@@ -311,3 +311,6 @@ fn blocs_de(noeuds: &[Annotation], feuille: impl Fn(&str, f64, f64) -> Bloc) -> 
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod singe_tests;
