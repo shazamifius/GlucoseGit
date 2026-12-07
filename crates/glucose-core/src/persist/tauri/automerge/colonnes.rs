@@ -414,7 +414,7 @@ mod singe_tests {
                 None
             ]
         );
-        assert_eq!(entiers(&o).compter().unwrap(), 2 + 2 + 2 + 0 + 3);
+        assert_eq!(entiers(&o).compter().unwrap(), 9);
         assert_eq!(entiers(&[]).compter().unwrap(), 0);
         assert_eq!(tout!(entiers(&[]), 3), [None, None, None]);
         assert!(entiers(&[3]).suivante().is_err(), "la valeur manque");

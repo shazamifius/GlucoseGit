@@ -344,7 +344,7 @@ mod singe_tests {
 
     #[test]
     fn test_l_erreur_dit_ce_qui_ne_va_pas() {
-        let dit = |r: Result<Lu, CoreError>| format!("{:?}", r.err().expect("une erreur"));
+        let dit = |r: Result<Lu, CoreError>| format!("{:?}", r.expect_err("une erreur"));
         assert!(dit(lire(&[1, 2, 3])).contains("signature"));
         assert!(dit(lire(&[])).contains("aucun morceau"));
         // Neuf octets pile, de bonne signature : le morceau est entamé, sa longueur manque.
@@ -352,9 +352,7 @@ mod singe_tests {
         neuf.extend_from_slice(&[0, 0, 0, 0, MORCEAU_DOCUMENT]);
         let e = format!(
             "{:?}",
-            lire_morceau(&neuf, &mut Auteurs::default())
-                .err()
-                .expect("une erreur")
+            lire_morceau(&neuf, &mut Auteurs::default()).expect_err("une erreur")
         );
         assert!(!e.contains("signature"), "{e}");
     }

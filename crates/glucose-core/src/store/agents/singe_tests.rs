@@ -88,7 +88,7 @@ fn test_le_titre_d_une_membrane_prend_son_ecart_et_sa_marge() {
         TITRE_DE_MEMBRANE,
         super::super::zones::ECART + super::super::zones::MARGE
     );
-    assert!(TITRE_DE_MEMBRANE > ECART);
+    const { assert!(TITRE_DE_MEMBRANE > ECART) };
 }
 
 /// Le texte d'une flèche posée sur une flèche déjà là passe par la porte qui écrit (ses ancres

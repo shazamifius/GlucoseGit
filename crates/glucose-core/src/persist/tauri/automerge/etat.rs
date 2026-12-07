@@ -321,3 +321,6 @@ impl Etat {
             .fold(0, i64::saturating_add)
     }
 }
+
+#[cfg(test)]
+mod singe_tests;
