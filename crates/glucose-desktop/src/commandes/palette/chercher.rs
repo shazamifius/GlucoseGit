@@ -98,8 +98,25 @@ impl GlucoseApp {
                     couleur: couleur(&t.tableau, m),
                     commence: !meme(avant, t, k),
                     finit: !meme(apres, t, k),
+                    vide: false,
                 })
                 .collect();
+        }
+        // Toutes les rangées réservent la même largeur : les noms s'alignent d'une rangée à l'autre.
+        let profondeur = (precisions.iter())
+            .map(|p| p.1.rails.len())
+            .max()
+            .unwrap_or(0);
+        for (_, precision) in precisions.iter_mut() {
+            precision.rails.resize(
+                profondeur,
+                Rail {
+                    couleur: repli,
+                    commence: false,
+                    finit: false,
+                    vide: true,
+                },
+            );
         }
     }
 

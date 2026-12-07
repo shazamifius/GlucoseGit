@@ -14,6 +14,8 @@ pub struct Rail {
     pub commence: bool,
     /// Elle finit à cette rangée (le trait s'arrête au milieu).
     pub finit: bool,
+    /// Une colonne laissée vide, pour que les noms de la page s'alignent.
+    pub vide: bool,
 }
 
 /// La largeur d'une colonne de rails : un peu plus que le corps du texte.
@@ -28,6 +30,9 @@ pub(super) fn dessiner(pixmap: &mut PixmapMut, rails: &[Rail], rangee: &Rangee, 
     let epais = (corps / 6.0).round().max(2.0);
     let milieu = y + h / 2.0;
     for (k, r) in rails.iter().enumerate() {
+        if r.vide {
+            continue;
+        }
         let (rouge, vert, bleu) = r.couleur;
         let couleur = Color::from_rgba8(rouge, vert, bleu, 255);
         let centre = x + pas * (k as f32 + 0.5);
@@ -68,12 +73,20 @@ mod tests {
             couleur: (200, 160, 0),
             commence,
             finit,
+            vide: false,
         };
         let col = |k: u32| (pas * (k as f32 + 0.5)) as u32;
         let mut p = Pixmap::new(300, 120).unwrap();
         dessiner(
             &mut p.as_mut(),
-            &[rail(false, false), rail(true, true)],
+            &[
+                rail(false, false),
+                rail(true, true),
+                Rail {
+                    vide: true,
+                    ..rail(false, false)
+                },
+            ],
             &rangee,
             corps,
         );
@@ -82,7 +95,7 @@ mod tests {
         // Colonne 1 : commence et finit au milieu — vide en haut et en bas, plein au milieu (le point).
         assert!(!plein(&p, col(1), 41) && !plein(&p, col(1), 78));
         assert!(plein(&p, col(1), 60));
-        // Rien au-delà des deux colonnes.
+        // La troisième colonne est vide : elle prend sa place, sans rien dessiner.
         assert!(!plein(&p, col(2), 60));
     }
 }
