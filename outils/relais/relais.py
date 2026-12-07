@@ -547,12 +547,25 @@ def repli(notes):
     return BORD if notes else {"five_hour": SEUILS["five_hour"], "seven_day": BORD["seven_day"]}
 
 
+def echeance(compte, maintenant):
+    """L'heure où sa semaine se remet à zéro ; inconnue ou déjà passée (la suivante n'est pas encore
+    lue) : la plus lointaine."""
+    _, remise = charge(compte, maintenant).get("seven_day", (0.0, 0.0))
+    return remise if remise > maintenant else float("inf")
+
+
 def choisir(courant, maintenant, notes=False):
-    """Le compte qui travaille : le courant s'il est sous ses seuils, sinon un autre ; faute de
+    """Le compte qui travaille : celui dont la semaine finit le plus tôt (`echeance`), s'il est sous
+    ses seuils, sinon un autre ; faute de
     mieux, un compte sous son repli (`repli`), **sauf la fin d'une semaine** (`gardee`), qui ne sert
     qu'à répondre à ses notes (`notes`). Aucun : (None, l'heure où le premier se libère ou se rend au
     travail)."""
-    ordre = [courant] + [c for c in COMPTES if c != courant]
+    # **D'abord la semaine qui finit le plus tôt** (le 07/12, sa note `text-cnab-3313` : « des jetons en
+    # PLUS qui ne sont pas utilisés ») : ce qu'une semaine n'a pas dépensé à sa remise est perdu ; ce
+    # que l'autre garde attend. Dépenser d'abord ce qui expire d'abord ne perd rien tant qu'on peut.
+    # Le 07/12 à 15 h 25, b à 79 % se remettait à zéro à 16 h, a à 44 % le 09/12 : le relais gardait a,
+    # le courant, et laissait perdre 21 % de la semaine de b. À égalité, le courant reste.
+    ordre = sorted([courant] + [c for c in COMPTES if c != courant], key=lambda c: echeance(c, maintenant))
     murs = []
     for seuils in (SEUILS, repli(notes)):
         murs = []

@@ -193,6 +193,20 @@ class Jauges(unittest.TestCase):
         self.poser("a", 100, 10, 5000)
         self.assertEqual(r.choisir("a", 1000), (None, 3000))
 
+    def test_d_abord_la_semaine_qui_finit_le_plus_tot(self):
+        """Le 07/12 à 15 h 25 : b à 79 % se remettait à 16 h, a à 44 % le 09/12 — le relais gardait a, et
+        21 % de la semaine de b se perdaient (sa note text-cnab-3313 : des jetons « en plus » qui dorment)."""
+        self.poser("a", 52, 44, 40 * 3600)
+        self.poser("b", 13, 79, 3600)
+        self.assertEqual(r.choisir("a", 1000), ("b", None))
+        self.poser("b", 13, 97, 3600)
+        self.assertEqual(r.choisir("a", 1000), ("a", None), "au seuil, l'autre")
+        self.poser("b", 13, 10, 40 * 3600)
+        self.assertEqual(r.choisir("b", 1000), ("b", None), "à égalité, le courant reste")
+        self.poser("a", 13, 10, 500)  # sa remise passée : la suivante n'est pas lue, la plus lointaine
+        self.assertEqual(r.choisir("b", 2000), ("b", None))
+        self.assertEqual(r.choisir("a", 2000), ("b", None))
+
     def test_faute_de_mieux_le_travail_attend_la_remise_ses_notes_vont_jusqu_au_bord(self):
         """Fiche 167 : le 24/11 à 19 h 37, b poussé jusqu'au mur faute d'autre compte, coupé en plein
         travail — il a dû l'arrêter lui-même. Ce qu'une fenêtre ne dépense pas reste à la semaine."""
