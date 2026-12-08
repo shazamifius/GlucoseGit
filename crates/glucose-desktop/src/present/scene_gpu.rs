@@ -104,9 +104,14 @@ pub struct SceneGpu {
     /// **Ce que coûte la fin de l'image** après la cascade — poser, envoyer, présenter —, selon
     /// le nombre de textures qu'elle a faites (QUEUE-1, fiche 110).
     queue: cascade::Droite,
-    /// L'instant où la dernière cascade a fini, et combien de textures elle a faites : la fin
-    /// de l'image se mesure de là ([`SceneGpu::noter_la_fin_de_l_image`]).
-    fin_de_cascade: Option<(std::time::Instant, u64)>,
+    /// L'instant où la dernière cascade a fini, combien de textures elle a faites, et l'instant
+    /// où elle a promis que l'image finirait : la fin de l'image se mesure de là
+    /// ([`SceneGpu::noter_la_fin_de_l_image`]).
+    fin_de_cascade: Option<(std::time::Instant, u64, Option<std::time::Instant>)>,
+    /// **De combien la fin réelle de l'image a dépassé la promesse de la cascade**, en
+    /// microsecondes (fiche 282) : son centile de la charte est la marge que la cascade se
+    /// garde, apprise et non choisie.
+    ecart: crate::chronique::histogramme::Histogramme,
     /// **La dernière cascade a-t-elle reporté quelque chose ?** (NETTETE-1) Ce qui attend
     /// demande l'image suivante, même quand plus rien ne bouge.
     inachevee: bool,
@@ -190,6 +195,7 @@ impl SceneGpu {
             debit: cascade::Droite::default(),
             queue: cascade::Droite::default(),
             fin_de_cascade: None,
+            ecart: crate::chronique::histogramme::Histogramme::nouveau(),
             inachevee: false,
             lot: None,
             ecran_vu: (0.0, 0.0),

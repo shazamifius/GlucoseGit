@@ -197,8 +197,12 @@ impl Cadence {
     ///
     /// Ce qui n'y tient pas attend l'image suivante, ancien palier posé (CASCADE-2) ; « au
     /// moins une par image » fait finir la scène même quand ceci rend zéro.
+    ///
+    /// **Sans [`MARGE`]** : la cascade apprend la sienne — l'erreur de ses promesses au centile
+    /// de la charte (`scene_gpu::cascade::marge_apprise`, fiche 282). Les 300 µs fixes, plus la
+    /// prévision par la moyenne, laissaient 1 à 3 % des images du zoom à 10,1–10,7 ms.
     pub fn tranche_de_la_cascade(rendu: Duration) -> Duration {
-        BUDGET_TOTAL.saturating_sub(rendu + MARGE)
+        BUDGET_TOTAL.saturating_sub(rendu)
     }
 
     /// Ce qui reste de la période après une image qui a coûté `rendu`, s'il reste quelque

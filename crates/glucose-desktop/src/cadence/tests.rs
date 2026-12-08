@@ -121,7 +121,7 @@ fn la_cascade_s_arrete_au_plancher_de_la_charte_meme_sur_un_ecran_lent() {
     let soixante = Cadence::depuis_millihertz(60_000);
     let rendu = Duration::from_millis(4);
     let cascade = Cadence::tranche_de_la_cascade(rendu);
-    assert_eq!(cascade, BUDGET_TOTAL - rendu - MARGE);
+    assert_eq!(cascade, BUDGET_TOTAL - rendu);
     assert!(
         soixante.tranche_de_fond(rendu) > cascade,
         "l'atelier garde la période : {:?} contre {cascade:?}",

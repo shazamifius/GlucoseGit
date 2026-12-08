@@ -1246,13 +1246,129 @@ fn test_queue_1_la_cascade_compte_la_fin_de_l_image() {
     // attendre, s'apprend nulle.
     let mut attendue = faire(false);
     let cinq_ms_plus_tot = std::time::Instant::now() - ms(5);
-    attendue.fin_de_cascade = Some((cinq_ms_plus_tot, 3));
+    attendue.fin_de_cascade = Some((cinq_ms_plus_tot, 3, None));
     attendue.noter_la_fin_de_l_image(ms(3_600_000));
     assert_eq!(
         attendue.queue.prevoir(3),
         Some(std::time::Duration::ZERO),
         "l'attente de l'écran retirée"
     );
+}
+
+/// **La cascade promet, l'image apprend** (fiche 282) : une texture acceptée laisse la promesse de
+/// la fin de l'image ; l'image finie plus tard que promis note son retard, et la marge de la
+/// cascade le voit. Sans promesse, ou sans apprentissage, la marge resterait nulle — la moyenne
+/// seule.
+#[test]
+fn test_la_cascade_promet_et_l_image_apprend_son_retard() {
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ouvrir();
+    let demande = APoser {
+        repli: None,
+        cle: "seule".into(),
+        identite: "seule".into(),
+        pose: Pose {
+            net: false,
+            gris: false,
+            x: 0.0,
+            y: 0.0,
+            largeur: 4.0,
+            hauteur: 4.0,
+            opacite: 1.0,
+            angle: 0.0,
+            fenetre: Pose::TOUT,
+            bornes: Pose::PARTOUT,
+        },
+    };
+    scene.assurer(
+        &peripherique,
+        &mut envoi,
+        (&[demande], &[], std::time::Duration::from_millis(10)),
+        &|_| Some(Pixels::Rendues(photo(4, [9, 9, 9, 255]))),
+    );
+    assert!(
+        scene.fin_de_cascade.as_ref().is_some_and(|f| f.2.is_some()),
+        "une texture acceptée laisse sa promesse"
+    );
+    assert_eq!(
+        super::cascade::marge_apprise(&scene.ecart),
+        std::time::Duration::ZERO
+    );
+    // Rien n'est encore appris : la promesse est le début de la cascade. L'image finit 3 ms après.
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    scene.noter_la_fin_de_l_image(std::time::Duration::ZERO);
+    assert_eq!(scene.ecart.compte(), 1, "le retard de l'image s'apprend");
+    assert!(
+        super::cascade::marge_apprise(&scene.ecart) >= std::time::Duration::from_millis(3),
+        "la marge voit le retard : {:?}",
+        super::cascade::marge_apprise(&scene.ecart)
+    );
+}
+
+/// **La marge apprise entre dans la décision** (fiche 282) : une machine dont les images ont fini
+/// une seconde et demie après la promesse la garde ; une texture d'une microseconde n'entre
+/// plus dans une part d'une seconde. **La preuve à l'envers** : sans rien d'appris, la même scène les
+/// fait toutes deux. En secondes, comme QUEUE-1 : le bruit de la machine n'y pèse rien.
+#[test]
+fn test_la_marge_apprise_reporte_ce_qui_ne_tiendrait_pas() {
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let faire = |retard_appris: bool| {
+        let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+        let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+        for _ in 0..3 {
+            scene.debit.noter(16, std::time::Duration::from_micros(1));
+        }
+        if retard_appris {
+            for _ in 0..5 {
+                super::cascade::apprendre(
+                    &mut scene.ecart,
+                    std::time::Duration::from_millis(1_500),
+                );
+            }
+        }
+        scene.ouvrir();
+        let a_poser = |cle: &str| APoser {
+            repli: None,
+            cle: cle.into(),
+            identite: cle.into(),
+            pose: Pose {
+                net: false,
+                gris: false,
+                x: 0.0,
+                y: 0.0,
+                largeur: 4.0,
+                hauteur: 4.0,
+                opacite: 1.0,
+                angle: 0.0,
+                fenetre: Pose::TOUT,
+                bornes: Pose::PARTOUT,
+            },
+        };
+        scene.assurer(
+            &peripherique,
+            &mut envoi,
+            (
+                &[a_poser("premiere"), a_poser("seconde")],
+                &[],
+                std::time::Duration::from_secs(1),
+            ),
+            &|_| Some(Pixels::Rendues(photo(4, [9, 9, 9, 255]))),
+        );
+        scene.connait(&"seconde".into(), &"seconde".into())
+    };
+    assert!(
+        !faire(true),
+        "une seconde et demie de retard appris : la seconde attend"
+    );
+    assert!(faire(false), "rien d'appris : elle tient");
 }
 
 /// **CASCADE-4 — une texture a un prix fixe** (fiche 109) : sur une machine où chaque texture

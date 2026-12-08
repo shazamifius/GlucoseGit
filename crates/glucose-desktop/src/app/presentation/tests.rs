@@ -114,3 +114,68 @@ fn test_paru_1_chaque_image_confiee_est_demandee_au_compositeur() {
     let t = app.chronique.rapport();
     assert!(t.contains("2 image(s) confiee(s) : 2 montree(s)"), "{t}");
 }
+
+/// Une présentation qui pose les photos, et note la part que l'image lui confie pour la cascade.
+struct Espion(std::sync::Arc<std::sync::Mutex<Vec<std::time::Duration>>>);
+
+impl crate::present::Presenter for Espion {
+    fn resize(
+        &mut self,
+        _: std::num::NonZeroU32,
+        _: std::num::NonZeroU32,
+    ) -> crate::error::DesktopResult<()> {
+        Ok(())
+    }
+    fn present(
+        &mut self,
+        _: &tiny_skia::Pixmap,
+    ) -> crate::error::DesktopResult<crate::present::Issue> {
+        Ok(crate::present::Issue::Presentee)
+    }
+    fn pose_les_photos(&self) -> bool {
+        true
+    }
+    fn presenter_en_couches(
+        &mut self,
+        _: &tiny_skia::Pixmap,
+        (_, budget): (&crate::renderer::Confie, std::time::Duration),
+        _: &crate::present::scene_gpu::Source<'_>,
+        _: &tiny_skia::Pixmap,
+    ) -> crate::error::DesktopResult<crate::present::Issue> {
+        self.0.lock().unwrap().push(budget);
+        Ok(crate::present::Issue::Presentee)
+    }
+    fn nom(&self) -> &'static str {
+        "espion"
+    }
+}
+
+/// **La part de la cascade vient de la charte, jamais de la période de l'écran** (fiche 282, la
+/// décision du chef : A ; sa demande du 08/12 : par le vrai chemin). Un écran à 60 Hz, une image
+/// dont le rendu a déjà pris 4 ms : la période laisserait 12,4 ms à la cascade, la charte n'en
+/// laisse que ce qui sépare l'image des 10 ms. L'image passe par `presenter_et_noter_le_rythme`,
+/// celui qui confie la part à la carte graphique.
+#[test]
+fn test_la_part_de_la_cascade_vient_de_la_charte_et_pas_de_l_ecran() {
+    let budgets = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let mut app = GlucoseApp::new();
+    app.pixmap = tiny_skia::Pixmap::new(8, 8);
+    app.tampons.dessus = tiny_skia::Pixmap::new(8, 8);
+    app.cadence = crate::cadence::Cadence::depuis_millihertz(60_000);
+    app.presenter = Some(Box::new(Espion(budgets.clone())));
+    let rendu = std::time::Duration::from_millis(4);
+    let debut = std::time::Instant::now() - rendu;
+    app.presenter_et_noter_le_rythme(debut, None);
+    let confiees = budgets.lock().unwrap().clone();
+    assert_eq!(confiees.len(), 1, "l'image passe par la cascade");
+    assert!(
+        rendu + confiees[0] <= crate::cadence::BUDGET_TOTAL,
+        "le rendu et la cascade tiennent dans la charte : {:?} + {:?}",
+        rendu,
+        confiees[0]
+    );
+    assert!(
+        app.cadence.tranche_de_fond(rendu) + rendu > crate::cadence::BUDGET_TOTAL,
+        "à 60 Hz, la période laisserait plus : l'épreuve départage bien les deux"
+    );
+}

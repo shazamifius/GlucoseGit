@@ -6,6 +6,7 @@
 //! change — là-bas la mémoire de la carte, ici le temps qu'on lui donne.
 
 use super::{SceneGpu, Source};
+use crate::chronique::histogramme::Histogramme;
 use crate::renderer::voies::APoser;
 use std::time::{Duration, Instant};
 
@@ -31,6 +32,7 @@ impl SceneGpu {
             reportees: 0.0,
             surface: 0.0,
             rendu: Duration::ZERO,
+            promesse: None,
         };
         // Les replis — le niveau tenu d'une photo dont le voulu ne l'est pas (ETAGES-1), et la
         // texture de ce que la carte dessine en formes (fiche 73) —, une fois chacun.
@@ -126,7 +128,7 @@ impl SceneGpu {
     /// **La cascade se ferme** : l'instant d'où la fin de l'image se mesure (QUEUE-1), et ce
     /// qu'elle a fait, pour la mesure.
     fn clore(&mut self, tranche: &Tranche) {
-        self.fin_de_cascade = Some((Instant::now(), tranche.faites as u64));
+        self.fin_de_cascade = Some((Instant::now(), tranche.faites as u64, tranche.promesse));
         // Ce que la fin de cette image devrait coûter : nul tant que la présentation ne l'a
         // jamais apprise — c'est la mesure réelle qui dit qu'elle l'apprend.
         let fin_prevue = self.queue.prevoir(tranche.faites as u64);
@@ -151,9 +153,15 @@ impl SceneGpu {
     /// bouge, sur les images qui ne font aucune texture) tordait la droite, qui prévoyait quatre
     /// millisecondes de fin pour une texture et zéro pour deux cent quatre-vingts (fiche 110).
     pub fn noter_la_fin_de_l_image(&mut self, attente: Duration) {
-        if let Some((fin, faites)) = self.fin_de_cascade.take() {
+        if let Some((fin, faites, promesse)) = self.fin_de_cascade.take() {
             self.queue
                 .noter(faites, fin.elapsed().saturating_sub(attente));
+            // L'image a fini là, l'attente de l'écran retirée : ce qu'elle a dépassé de la
+            // promesse s'apprend — une image finie plus tôt apprend un retard nul (fiche 282).
+            let reelle = Instant::now().checked_sub(attente);
+            if let (Some(promesse), Some(reelle)) = (promesse, reelle) {
+                apprendre(&mut self.ecart, reelle.saturating_duration_since(promesse));
+            }
         }
     }
 
@@ -198,10 +206,17 @@ impl SceneGpu {
         // se compléter, même quand chaque image dépasse déjà le plancher et que le budget est
         // nul — la même raison qui fait que `tranche_de_fond` ne rend jamais zéro à l'atelier
         // de décodage.
-        if tranche.faites > 0.0 && tranche.debut.elapsed() + prevu + fin >= tranche.budget {
+        //
+        // **Et sa marge s'apprend** (fiche 282) : la fin et la texture se prévoient par des
+        // moyennes, qui se trompent par défaut une fois sur deux. La marge est l'erreur que ces
+        // promesses ont laissée au centile de la charte, sur cette machine.
+        let ecoule = tranche.debut.elapsed();
+        let marge = marge_apprise(&self.ecart);
+        if tranche.faites > 0.0 && deborderait(ecoule + prevu + fin + marge, tranche.budget) {
             tranche.reportees += 1.0;
             return;
         }
+        tranche.promesse = Some(tranche.debut + ecoule + prevu + fin);
         let debut = Instant::now();
         if let Some(pixels) = source(&t.cle) {
             tranche.rendu += debut.elapsed();
@@ -314,4 +329,35 @@ struct Tranche {
     /// Le temps passé à **obtenir** les pixels — rendre un composant au processeur, ou lire
     /// une photo déjà décodée —, à part de leur téléversement.
     rendu: Duration,
+    /// **L'instant où la cascade a promis que l'image finirait** : à la dernière texture
+    /// acceptée, sa fin prévue et celle de l'image. Rien si elle n'en a accepté aucune.
+    promesse: Option<Instant>,
 }
+
+/// **La marge que la cascade se garde** : le retard de ses promesses au centile de la charte
+/// (une image sur cent a le droit de rater, [`crate::cadence::PART_TOLEREE`]). Nulle tant que
+/// rien n'est appris.
+///
+/// La distribution est celle de la chronique (`Histogramme`, mémoire fixe, cumulée comme la
+/// droite) : son centile est majoré d'au plus 19 % et ne dépasse jamais le pire vu — le sens
+/// prudent pour une marge, et un seul mécanisme de distribution dans Glucose.
+pub(super) fn marge_apprise(ecart: &Histogramme) -> Duration {
+    if ecart.compte() == 0 {
+        return Duration::ZERO;
+    }
+    Duration::from_micros(u64::from(ecart.centile(1.0 - crate::cadence::PART_TOLEREE)))
+}
+
+/// Note le retard d'une image sur la promesse de sa cascade, en microsecondes.
+pub(super) fn apprendre(ecart: &mut Histogramme, retard: Duration) {
+    ecart.ajouter(u32::try_from(retard.as_micros()).unwrap_or(u32::MAX));
+}
+
+/// **La texture suivante ferait-elle dépasser la part ?** `prevue` : l'instant où l'image finirait
+/// avec elle, marge comprise, compté depuis le début de la cascade.
+pub(super) fn deborderait(prevue: Duration, part: Duration) -> bool {
+    prevue >= part
+}
+
+#[cfg(test)]
+mod tests;
