@@ -69,19 +69,34 @@ pub(super) fn arrondi_positif(x: f32) -> usize {
     tronque + usize::from(x - tronque as f32 >= 0.5)
 }
 
-/// La teinte d'une lueur, ses quatre canaux `[r, g, b, 255]` chacun dans seize bits d'un mot : la
-/// forme sous laquelle [`peindre_la_rangee`] la compose, un pixel par mot ou quatre par registre.
-#[derive(Clone, Copy)]
-pub(super) struct Teinte(u64);
+/// Les pixels d'une rangée qu'on traite ensemble : de quoi remplir les registres, assez peu pour
+/// rester dans la pile.
+const MORCEAU: usize = 64;
+
+/// Les pixels que [`composer_a_plat`] compose ensemble : quatre registres de huit canaux. Son
+/// tampon se remet à zéro à chaque appel — pour les quelques pixels qu'SSE2 lui laisse, 512 octets
+/// à effacer coûtaient un quart du banc des lueurs.
+const PAQUET: usize = 16;
+
+/// La teinte d'une lueur, ses quatre canaux `[r, g, b, 255]` répétés sur un paquet de pixels : le
+/// canal de chaque octet, que [`composer_a_plat`] lit en même temps que l'octet.
+pub(super) struct Teinte([u16; 4 * PAQUET]);
 
 impl Teinte {
     pub(super) fn de((r, g, b): (u8, u8, u8)) -> Self {
-        Self(u64::from(r) | u64::from(g) << 16 | u64::from(b) << 32 | 255 << 48)
+        let canaux = [r, g, b, 255].map(u16::from);
+        Self(std::array::from_fn(|j| canaux[j % 4]))
+    }
+
+    /// Les quatre canaux, chacun dans seize bits d'un mot : la forme que lit SSE2.
+    #[cfg(target_arch = "x86_64")]
+    fn en_mot(&self) -> u64 {
+        self.0[..4]
+            .iter()
+            .rev()
+            .fold(0, |mot, &c| mot << 16 | u64::from(c))
     }
 }
-
-/// Seize bits par canal : un octet, et la place pour son produit par un niveau.
-const PAR_CANAL: u64 = 0x00FF_00FF_00FF_00FF;
 
 /// `2²³` : ajouté à un flottant positif plus petit que lui, il en efface la partie fractionnaire —
 /// arrondie au plus proche —, et l'entier se lit dans les bits de poids faible de la somme.
@@ -118,13 +133,13 @@ pub(super) fn niveau(x: f32, plafond: f32) -> u16 {
 /// et la chercher coûtait plus que de peindre (2 ns par pixel). Ici rien ne dépend du pixel voisin
 /// ni ne saute : les niveaux d'un morceau de rangée se calculent quatre par quatre, puis se
 /// composent quatre pixels par registre SSE2 — la cible de base d'un x86-64, donc sur toute
-/// machine de ce genre —, ou un pixel par mot de 64 bits ailleurs. Un niveau nul compose à
+/// machine de ce genre —, ou à plat ailleurs, que le compilateur vectorise. Un niveau nul compose à
 /// l'identique (`(255·d + 128 + …) / 256` rend `d`) : aucun test.
 pub(super) fn peindre_la_rangee(
     ligne: &mut [[u8; 4]],
     poids: f32,
     colonnes: &[f32],
-    pinceau: (Teinte, u8),
+    pinceau: (&Teinte, u8),
 ) {
     peindre(ligne, poids, [colonnes], pinceau);
 }
@@ -136,7 +151,7 @@ pub(super) fn peindre_la_frange(
     ligne: &mut [[u8; 4]],
     poids: f32,
     (colonnes, restes): (&[f32], &[f32]),
-    pinceau: (Teinte, u8),
+    pinceau: (&Teinte, u8),
 ) {
     peindre(ligne, poids, [colonnes, restes], pinceau);
 }
@@ -147,9 +162,8 @@ fn peindre<const K: usize>(
     ligne: &mut [[u8; 4]],
     poids: f32,
     facteurs: [&[f32]; K],
-    (teinte, plafond): (Teinte, u8),
+    (teinte, plafond): (&Teinte, u8),
 ) {
-    const MORCEAU: usize = 64;
     let plafond = f32::from(plafond);
     let mut niveaux = [0u16; MORCEAU];
     for (i, pixels) in ligne.chunks_mut(MORCEAU).enumerate() {
@@ -162,8 +176,12 @@ fn peindre<const K: usize>(
     }
 }
 
-/// Compose chaque pixel à son niveau : par registres SSE2 sur un x86-64, par mots ailleurs.
-fn composer(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: Teinte) {
+/// Compose chaque pixel à son niveau : par registres SSE2 sur un x86-64, à plat ailleurs.
+///
+/// Toujours incorporée à son appelant : appelée pour chaque morceau de rangée et de frange, elle
+/// coûtait 13 % des lueurs au pilote en restant une fonction à part (fiche 283).
+#[inline(always)]
+fn composer(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: &Teinte) {
     #[cfg(target_arch = "x86_64")]
     // SAFETY : SSE2 fait partie de l'architecture x86-64 elle-même — toute machine qui exécute ce
     // code l'a. La fonction ne touche la mémoire que par des tranches.
@@ -171,39 +189,51 @@ fn composer(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: Teinte) {
         composer_en_sse2(pixels, niveaux, teinte);
     }
     #[cfg(not(target_arch = "x86_64"))]
-    composer_en_mots(pixels, niveaux, teinte);
+    composer_a_plat(pixels, niveaux, teinte);
 }
 
-/// **Un pixel par mot de 64 bits** : ses quatre canaux étalés sur seize bits chacun, composés
-/// ensemble — la voie de toute machine, et la référence de [`composer_en_sse2`].
-///
-/// `c × n + d × (255 − n)` vaut au plus `255 × 255 = 65 025` par canal, et la division par 255 qui
-/// suit (`+ 128`, puis `+ x / 256`) au plus 65 407 : aucun canal ne déborde sur son voisin.
-pub(super) fn composer_en_mots(pixels: &mut [[u8; 4]], niveaux: &[u16], Teinte(teinte): Teinte) {
-    for (pixel, &n) in pixels.iter_mut().zip(niveaux) {
-        let d = u64::from(u32::from_le_bytes(*pixel));
-        let d = (d | d << 16) & 0x0000_FFFF_0000_FFFF;
-        let d = (d | d << 8) & PAR_CANAL;
-        let n = u64::from(n);
-        let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0080;
-        let c = ((biaise + ((biaise >> 8) & PAR_CANAL)) >> 8) & PAR_CANAL;
-        let c = (c | c >> 8) & 0x0000_FFFF_0000_FFFF;
-        *pixel = ((c | c >> 16) as u32).to_le_bytes();
+/// **La loi d'un canal**, en seize bits : `(d × reste + cn + 128) / 255` arrondi au plus proche,
+/// où `cn` est le canal de la teinte déjà multiplié par le niveau et `reste` vaut `255 − niveau`.
+/// `c × n + d × (255 − n)` vaut au plus `255 × 255 = 65 025`, et la division par 255 qui suit
+/// (`+ 128`, puis `+ x / 256`) au plus 65 407 : tout tient en seize bits.
+#[inline(always)]
+fn melanger(d: u8, cn: u16, reste: u16) -> u8 {
+    let biaise = u16::from(d) * reste + cn + 128;
+    ((biaise + (biaise >> 8)) >> 8) as u8
+}
+
+/// **À plat, octet par octet** : le niveau de chaque pixel répété sur ses quatre octets, puis une
+/// seule boucle sur trois suites de même longueur — les octets, leurs niveaux, le canal de la
+/// teinte qui est le leur. Rien qui dépende du voisin ni ne saute : le compilateur en fait des
+/// registres entiers sur toute machine (NEON sur un Mac ou un téléphone, `mul`/`mla` sur huit
+/// canaux de seize bits). La voie de toute machine hors x86-64, et la référence de
+/// [`composer_en_sse2`] (fiche 283).
+#[cfg(any(test, not(target_arch = "x86_64")))]
+pub(super) fn composer_a_plat(pixels: &mut [[u8; 4]], niveaux: &[u16], Teinte(motif): &Teinte) {
+    let mut par_octet = [[0u16; 4]; PAQUET];
+    for (pixels, niveaux) in pixels.chunks_mut(PAQUET).zip(niveaux.chunks(PAQUET)) {
+        for (e, &n) in par_octet.iter_mut().zip(niveaux) {
+            *e = [n; 4];
+        }
+        let octets = pixels.as_flattened_mut();
+        for ((octet, &n), &c) in octets.iter_mut().zip(par_octet.as_flattened()).zip(motif) {
+            *octet = melanger(*octet, c * n, 255 - n);
+        }
     }
 }
 
-/// **Quatre pixels par registre SSE2** : la même loi que [`composer_en_mots`], canal pour canal.
-/// Ce qui ne remplit pas un registre passe par les mots.
+/// **Quatre pixels par registre SSE2** : la même loi que [`composer_a_plat`], canal pour canal.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "sse2")]
-pub(super) fn composer_en_sse2(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: Teinte) {
+#[inline]
+pub(super) fn composer_en_sse2(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: &Teinte) {
     use std::arch::x86_64::{
         __m128i, _mm_add_epi16, _mm_cvtsi128_si64, _mm_cvtsi64_si128, _mm_mullo_epi16,
         _mm_packus_epi16, _mm_set1_epi16, _mm_set1_epi64x, _mm_set_epi64x, _mm_setzero_si128,
         _mm_srli_epi16, _mm_sub_epi16, _mm_unpackhi_epi32, _mm_unpackhi_epi64, _mm_unpackhi_epi8,
         _mm_unpacklo_epi16, _mm_unpacklo_epi32, _mm_unpacklo_epi8,
     };
-    let source = _mm_set1_epi64x(teinte.0 as i64);
+    let source = _mm_set1_epi64x(teinte.en_mot() as i64);
     let (blanc, biais, zero) = (
         _mm_set1_epi16(255),
         _mm_set1_epi16(128),
@@ -214,9 +244,7 @@ pub(super) fn composer_en_sse2(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: 
         let x = _mm_add_epi16(_mm_add_epi16(reste, _mm_mullo_epi16(source, n)), biais);
         _mm_srli_epi16(_mm_add_epi16(x, _mm_srli_epi16(x, 8)), 8)
     };
-    let (quatres, reste) = pixels.as_chunks_mut::<4>();
-    let (niveaux4, niveaux_du_reste) = niveaux.split_at(4 * quatres.len());
-    for (q, n) in quatres.iter_mut().zip(niveaux4.as_chunks::<4>().0) {
+    let quatre = |q: &mut [[u8; 4]; 4], n: &[u16; 4]| {
         let mut octets = [0u8; 16];
         octets.copy_from_slice(q.as_flattened());
         let octets = u128::from_le_bytes(octets);
@@ -235,6 +263,16 @@ pub(super) fn composer_en_sse2(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: 
         let hi = _mm_cvtsi128_si64(_mm_unpackhi_epi64(r, r)) as u64;
         let r = u128::from(hi) << 64 | u128::from(lo);
         q.as_flattened_mut().copy_from_slice(&r.to_le_bytes());
+    };
+    let (quatres, reste) = pixels.as_chunks_mut::<4>();
+    let (niveaux4, niveaux_du_reste) = niveaux.split_at(4 * quatres.len());
+    for (q, n) in quatres.iter_mut().zip(niveaux4.as_chunks::<4>().0) {
+        quatre(q, n);
     }
-    composer_en_mots(reste, niveaux_du_reste, teinte);
+    // Ce qui ne remplit pas un registre : la loi canal par canal.
+    for (pixel, &n) in reste.iter_mut().zip(niveaux_du_reste) {
+        for (octet, &c) in pixel.iter_mut().zip(&teinte.0[..4]) {
+            *octet = melanger(*octet, c * n, 255 - n);
+        }
+    }
 }

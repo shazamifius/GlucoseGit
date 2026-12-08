@@ -177,7 +177,7 @@ impl LueurPrete {
     /// Les pixels `[a, b)` de la ligne, hors de la carte (fiche 283).
     fn rangee(&self, ligne: &mut [[u8; 4]], poids: f32, (a, b): (usize, usize)) {
         if a < b {
-            let pinceau = (self.teinte, self.alpha);
+            let pinceau = (&self.teinte, self.alpha);
             peindre_la_rangee(&mut ligne[a..b], poids, &self.columns[a..b], pinceau);
         }
     }
@@ -195,7 +195,7 @@ impl LueurPrete {
     ) {
         const MORCEAU: usize = 64;
         let mut restes = [0.0f32; MORCEAU];
-        let pinceau = (self.teinte, self.alpha);
+        let pinceau = (&self.teinte, self.alpha);
         let mut debut = a;
         while debut < b.min(ligne.len()) {
             let fin = (debut + MORCEAU).min(b).min(ligne.len());

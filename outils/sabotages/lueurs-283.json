@@ -47,10 +47,10 @@
   ]
  },
  {
-  "nom": "Les mots arrondissent par defaut",
+  "nom": "La loi d'un canal arrondit par defaut",
   "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
-  "avant": "let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0080;",
-  "apres": "let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0000;",
+  "avant": "let biaise = u16::from(d) * reste + cn + 128;",
+  "apres": "let biaise = u16::from(d) * reste + cn + 127;",
   "cmd": [
    "cargo",
    "test",
@@ -62,10 +62,40 @@
   ]
  },
  {
-  "nom": "Les mots rangent mal un canal",
+  "nom": "A plat donne a chaque octet le niveau du pixel suivant",
   "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
-  "avant": "        let d = (d | d << 8) & PAR_CANAL;",
-  "apres": "        let d = (d | d << 8) & 0x00FF_00FF_00FF_0000;",
+  "avant": "for (e, &n) in par_octet.iter_mut().zip(niveaux) {",
+  "apres": "for (e, &n) in par_octet.iter_mut().zip(niveaux.iter().skip(1)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::test_une_rangee_peinte"
+  ]
+ },
+ {
+  "nom": "A plat lit la teinte decalee d'un canal",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": ".zip(par_octet.as_flattened()).zip(motif) {",
+  "apres": ".zip(par_octet.as_flattened()).zip(&motif[1..]) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::test_une_rangee_peinte"
+  ]
+ },
+ {
+  "nom": "A plat oublie ce qui depasse un morceau",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "for (pixels, niveaux) in pixels.chunks_mut(PAQUET).zip(niveaux.chunks(PAQUET)) {",
+  "apres": "for (pixels, niveaux) in pixels.chunks_mut(PAQUET).zip(niveaux.chunks(PAQUET)).take(1) {",
   "cmd": [
    "cargo",
    "test",
@@ -109,8 +139,8 @@
  {
   "nom": "SSE2 oublie les pixels qui ne remplissent pas un registre",
   "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
-  "avant": "    composer_en_mots(reste, niveaux_du_reste, teinte);\n}",
-  "apres": "    let _ = (reste, niveaux_du_reste);\n}",
+  "avant": "for (octet, &c) in pixel.iter_mut().zip(&teinte.0[..4]) {",
+  "apres": "for (octet, &c) in pixel.iter_mut().zip(&teinte.0[..0]) {",
   "cmd": [
    "cargo",
    "test",
@@ -124,8 +154,8 @@
  {
   "nom": "La rangee d'une lueur prend un niveau de moins",
   "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
-  "avant": "let pinceau = (self.teinte, self.alpha);\n            peindre_la_rangee",
-  "apres": "let pinceau = (self.teinte, self.alpha.saturating_sub(1));\n            peindre_la_rangee",
+  "avant": "let pinceau = (&self.teinte, self.alpha);\n            peindre_la_rangee",
+  "apres": "let pinceau = (&self.teinte, self.alpha.saturating_sub(1));\n            peindre_la_rangee",
   "cmd": [
    "cargo",
    "test",
@@ -139,8 +169,8 @@
  {
   "nom": "La frange prend un niveau de moins",
   "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
-  "avant": "let pinceau = (self.teinte, self.alpha);\n        let mut debut",
-  "apres": "let pinceau = (self.teinte, self.alpha.saturating_sub(1));\n        let mut debut",
+  "avant": "let pinceau = (&self.teinte, self.alpha);\n        let mut debut",
+  "apres": "let pinceau = (&self.teinte, self.alpha.saturating_sub(1));\n        let mut debut",
   "cmd": [
    "cargo",
    "test",
@@ -209,6 +239,21 @@
    "--lib",
    "--",
    "renderer::halo::tests::test_la_frange_multiplie_la_colonne_puis_le_reste"
+  ]
+ },
+ {
+  "nom": "La loi d'un canal divise mal par 255 (vu seulement sur toute la plage)",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "    ((biaise + (biaise >> 8)) >> 8) as u8\n}",
+  "apres": "    ((biaise + (biaise >> 9)) >> 8) as u8\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::la_composition_d_un_niveau_est_la_loi_sur_toute_sa_plage"
   ]
  }
 ]

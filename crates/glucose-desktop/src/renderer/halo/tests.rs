@@ -481,25 +481,43 @@ fn test_halo_pass_stays_within_budget_for_a_dense_board() {
 
 /// **La composition d'un niveau de lueur est la loi, à la lettre, sur toute sa plage** (fiche
 /// 283) : chaque opacité, chaque teinte, chaque fond — `(c × a + d × (255 − a)) / 255` arrondi au
-/// plus proche, écrit en trente-deux bits. La voie gardée calcule en seize bits pour que le
-/// compilateur la fasse sur plusieurs canaux à la fois ; un débordement ou un arrondi oublié
-/// ne s'y cacherait derrière aucun cas choisi.
+/// plus proche, écrit en trente-deux bits. Les voies calculent en seize bits pour que le
+/// compilateur les fasse sur plusieurs canaux à la fois ; un débordement ou un arrondi oublié
+/// ne s'y cacherait derrière aucun cas choisi. Trois voies : `blend_pixel` (un pixel), à plat, et
+/// SSE2 sur un x86-64 — chaque fond une rangée de 256 pixels, qui remplit les registres.
 #[test]
 fn la_composition_d_un_niveau_est_la_loi_sur_toute_sa_plage() {
+    use super::pixels::{composer_a_plat, Teinte};
+    let fonds: Vec<[u8; 4]> = (0..=255u8).map(|d| [d, d, 255 - d, d]).collect();
     for alpha in 0..=255u8 {
         let inv = 255 - u32::from(alpha);
+        let niveaux = [u16::from(alpha); 256];
         for c in 0..=255u8 {
             let source = super::LevelSource::new((c, 255 - c, c / 2), alpha);
             let teinte = [u32::from(c), u32::from(255 - c), u32::from(c / 2), 255];
-            for d in 0..=255u8 {
-                let fond = [d, d, 255 - d, d];
-                let canal = |k: usize| {
-                    super::div255(teinte[k] * u32::from(alpha) + u32::from(fond[k]) * inv) as u8
-                };
-                let attendu = [canal(0), canal(1), canal(2), canal(3)];
-                let mut seul = fond;
+            let attendus: Vec<[u8; 4]> = fonds
+                .iter()
+                .map(|fond| {
+                    std::array::from_fn(|k| {
+                        super::div255(teinte[k] * u32::from(alpha) + u32::from(fond[k]) * inv) as u8
+                    })
+                })
+                .collect();
+            for (fond, attendu) in fonds.iter().zip(&attendus) {
+                let mut seul = *fond;
                 super::blend_pixel(&mut seul, source);
-                assert_eq!(seul, attendu, "un pixel seul : alpha {alpha}, teinte {c}");
+                assert_eq!(&seul, attendu, "un pixel seul : alpha {alpha}, teinte {c}");
+            }
+            let pinceau = Teinte::de((c, 255 - c, c / 2));
+            let mut a_plat = fonds.clone();
+            composer_a_plat(&mut a_plat, &niveaux, &pinceau);
+            assert_eq!(a_plat, attendus, "à plat : alpha {alpha}, teinte {c}");
+            #[cfg(target_arch = "x86_64")]
+            {
+                let mut en_sse2 = fonds.clone();
+                // SAFETY : SSE2 fait partie de l'architecture x86-64.
+                unsafe { super::pixels::composer_en_sse2(&mut en_sse2, &niveaux, &pinceau) };
+                assert_eq!(en_sse2, attendus, "en SSE2 : alpha {alpha}, teinte {c}");
             }
         }
     }
@@ -578,7 +596,7 @@ fn banc_ou_va_le_temps_de_la_lueur() {
 /// **Une rangée peinte est la loi, pixel par pixel, au bit près** (fiche 283) : à chaque pixel,
 /// le niveau `arrondi_positif(poids × colonne)` borné à l'alpha, composé par [`blend_pixel`] —
 /// la loi écrite à la lettre, un calcul et un mélange par pixel. Les deux voies de la composition
-/// (registres SSE2, mots de 64 bits) se comparent chacune à elle ; des rangées de toutes les
+/// (registres SSE2, à plat) se comparent chacune à elle ; des rangées de toutes les
 /// longueurs de 1 à 9 éprouvent les pixels qui ne remplissent pas un registre, et les poids
 /// tombent de part et d'autre des demi-niveaux.
 #[test]
@@ -605,24 +623,24 @@ fn test_une_rangee_peinte_est_la_loi_pixel_par_pixel() {
                 }
             }
             let mut rangee: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
-            let pinceau = (super::pixels::Teinte::de(teinte), HALO_ALPHA);
+            let pinceau = (&super::pixels::Teinte::de(teinte), HALO_ALPHA);
             super::pixels::peindre_la_rangee(&mut rangee, poids, colonnes, pinceau);
             assert_eq!(
                 rangee, attendu,
                 "longueur {longueur}, poids {poids} : la rangée"
             );
-            let mut en_mots: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
+            let mut a_plat: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
             let t = super::pixels::Teinte::de(teinte);
-            super::pixels::composer_en_mots(&mut en_mots, &niveaux, t);
+            super::pixels::composer_a_plat(&mut a_plat, &niveaux, &t);
             assert_eq!(
-                en_mots, attendu,
-                "longueur {longueur}, poids {poids} : en mots"
+                a_plat, attendu,
+                "longueur {longueur}, poids {poids} : à plat"
             );
             #[cfg(target_arch = "x86_64")]
             {
                 let mut en_sse2: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
                 // SAFETY : SSE2 fait partie de l'architecture x86-64.
-                unsafe { super::pixels::composer_en_sse2(&mut en_sse2, &niveaux, t) };
+                unsafe { super::pixels::composer_en_sse2(&mut en_sse2, &niveaux, &t) };
                 assert_eq!(
                     en_sse2, attendu,
                     "longueur {longueur}, poids {poids} : en SSE2"
@@ -867,7 +885,7 @@ fn test_la_frange_multiplie_la_colonne_puis_le_reste() {
     let teinte = (220, 120, 180);
     let fond = [12, 40, 70, 255];
     let mut frange = vec![fond; attendus.len()];
-    let pinceau = (super::pixels::Teinte::de(teinte), HALO_ALPHA);
+    let pinceau = (&super::pixels::Teinte::de(teinte), HALO_ALPHA);
     super::pixels::peindre_la_frange(&mut frange, poids, (&colonnes, &restes), pinceau);
     for (i, (&k, &obtenu)) in attendus.iter().zip(&frange).enumerate() {
         let mut pixel = fond;
