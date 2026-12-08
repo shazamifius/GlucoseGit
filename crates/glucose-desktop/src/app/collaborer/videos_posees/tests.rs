@@ -81,3 +81,30 @@ fn l_empreinte_d_une_video_posee_est_celle_de_son_contenu() {
         Some(glucose_core::hash::sha256(&contenu))
     );
 }
+
+/// **🐞 55 : deux inscriptions en même temps ne se perdent pas.** Huit fils inscrivent chacun
+/// quarante vidéos dans le même registre : toutes y sont. (Lire puis réécrire laissait la dernière
+/// écriture effacer les autres — l'épreuve des vidéos posées à côté tombait au hasard.)
+#[test]
+fn test_55_des_inscriptions_simultanees_ne_se_perdent_pas() {
+    let registre = std::env::temp_dir()
+        .join("glucose-tests-registre-55")
+        .join(super::FICHIER);
+    let _ = std::fs::remove_dir_all(registre.parent().unwrap());
+    std::thread::scope(|s| {
+        for fil in 0..8 {
+            let registre = &registre;
+            s.spawn(move || {
+                for i in 0..40 {
+                    super::retenir(registre, &format!("/films/{fil}-{i}.mp4")).expect("inscrite");
+                }
+            });
+        }
+    });
+    for fil in 0..8 {
+        for i in 0..40 {
+            let v = format!("/films/{fil}-{i}.mp4");
+            assert!(super::est_posee(&registre, &v), "perdue : {v}");
+        }
+    }
+}

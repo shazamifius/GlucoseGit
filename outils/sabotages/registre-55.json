@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "REGISTRE-55 — l'inscription écrase le registre au lieu de s'y ajouter",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/videos_posees.rs",
+  "avant": ".append(true)",
+  "apres": ".write(true).truncate(true)",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_55"]
+ }
+]

@@ -23,20 +23,32 @@ pub const FICHIER: &str = "videos-posees.txt";
 
 /// **Inscrit cette vidéo** : la main d'ici l'a posée à côté. Un chemin qui tiendrait sur deux
 /// lignes ne s'inscrit pas — le registre est une ligne par chemin.
+///
+/// **Une seule écriture, en fin de fichier** (🐞 55) : lire le registre, y ajouter, puis le
+/// réécrire perdait la ligne de qui écrivait en même temps (deux fenêtres, et toutes les épreuves,
+/// qui partagent un même registre hors lancement) : la seconde écrasait la première. Ajouter d'un
+/// coup ne se marche pas dessus. Une ligne qu'une coupure aurait laissée à moitié se referme avant.
 pub fn retenir(registre: &Path, video: &str) -> std::io::Result<()> {
+    use std::io::Write;
     if video.is_empty() || video.contains(['\n', '\r']) || est_posee(registre, video) {
         return Ok(());
     }
     if let Some(dossier) = registre.parent() {
         std::fs::create_dir_all(dossier)?;
     }
-    let mut texte = std::fs::read_to_string(registre).unwrap_or_default();
-    if !texte.is_empty() && !texte.ends_with('\n') {
-        texte.push('\n');
+    let mut fichier = std::fs::OpenOptions::new()
+        .create(true)
+        .read(true)
+        .append(true)
+        .open(registre)?;
+    let longueur = fichier.metadata()?.len();
+    let mut dernier = [b'\n'];
+    if longueur > 0 {
+        fichier.seek(SeekFrom::Start(longueur - 1))?;
+        fichier.read_exact(&mut dernier)?;
     }
-    texte.push_str(video);
-    texte.push('\n');
-    crate::persist::atomic::ecrire_d_un_bloc(registre, texte.as_bytes())
+    let ouverture = if dernier == *b"\n" { "" } else { "\n" };
+    fichier.write_all(format!("{ouverture}{video}\n").as_bytes())
 }
 
 /// Cette vidéo est-elle inscrite ? Le chemin doit être exactement celui qu'on a inscrit.
