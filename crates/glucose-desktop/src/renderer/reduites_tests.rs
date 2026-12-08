@@ -237,7 +237,7 @@ fn mode_3_un_noeud_reduit_suit_la_souris() {
 /// `app_minimisee`, plus un texte « Un » de 240 × 60 et une membrane « basse » dans la minimisée,
 /// tous deux sous le bas de l'écran (900) à leur place vraie, mais vus dans la minimisée : le texte
 /// en (200, 375), 60 × 15 ; la basse en (150, 380).
-fn app_avec_un_texte_reduit() -> crate::app::GlucoseApp {
+pub(crate) fn app_avec_un_texte_reduit() -> crate::app::GlucoseApp {
     let mut app = app_minimisee();
     app.ui.current_toast = None;
     let board = app.store.project.active_board_id.clone();

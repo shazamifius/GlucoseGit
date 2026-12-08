@@ -366,3 +366,171 @@ fn test_bug_50_tirer_un_coude() {
     app.finish_bend();
     juste(&mut app, "le coude lâché");
 }
+
+/// Un tableau à défiler : des textes à lueur aux bords, sous la bande, sous la minimap, et une vue
+/// dont la place n'est pas entière — la phase sous le pixel doit survivre au décalage.
+fn un_tableau_a_defiler() -> GlucoseApp {
+    let mut app = un_texte_a_lueur();
+    let board = app.store.project.active_board_id.clone();
+    let places = [
+        (5.0, 30.0),
+        (1380.0, 500.0),
+        (700.0, 870.0),
+        (1300.0, 820.0),
+        (40.0, 700.0),
+    ];
+    for (i, (x, y)) in places.into_iter().enumerate() {
+        let t = Annotation::text(format!("t{i}"), x, y, "une lueur au bord");
+        app.store.add_annotation(&board, t);
+    }
+    if let Some(b) = app.store.active_board_mut() {
+        b.viewport = Viewport {
+            x: 0.37,
+            y: 0.61,
+            scale: 1.0,
+        };
+    }
+    pret_a_defiler(&mut app);
+    app
+}
+
+/// L'image du repos, comme l'application la peint : la caméra y note la vue du repos, dont les
+/// composants se posent pendant le geste (REPOS-4).
+fn pret_a_defiler(app: &mut GlucoseApp) {
+    app.bouger_la_camera(TAILLE.0, TAILLE.1);
+    au_repos(app);
+}
+
+/// La main fait glisser la vue de `d` pixels, comme le bouton du milieu : l'image se décale, et
+/// seule sa bande découverte se repeint — au pixel près du rendu complet.
+fn defiler(app: &mut GlucoseApp, d: (f64, f64)) {
+    app.handle_pan_move(d.0, d.1);
+    app.bouger_la_camera(TAILLE.0, TAILLE.1);
+    juste(app, &format!("défiler de {d:?}"));
+}
+
+/// **🐞 53 — défiler décale l'image d'avant** : chaque sens, les deux à la fois, une fraction de
+/// pixel (la souris la retient), un grand pas ; la bande, la minimap et les panneaux restent
+/// fixes à l'écran, un texte déborde à droite tout du long.
+///
+/// Le rendu complet n'est exact qu'à un sous-échantillon près d'une translation entière à
+/// l'autre, et une région qui coupe une courbe la rastérise autrement que lui (fiche 282 :
+/// tiny-skia coupe aux extrêmes les courbes d'une forme qui déborde du tampon). Ces pas-ci ne
+/// tombent sur aucun des deux ; l'épreuve suivante prouve le mécanisme pour tout pas, et celle
+/// d'après, que l'image d'arrêt est le rendu complet.
+#[test]
+fn test_bug_53_defiler_decale_l_image_au_pixel_pres() {
+    let mut app = un_tableau_a_defiler();
+    for d in [
+        (7.0, 0.0),
+        (0.0, -5.0),
+        (-12.0, 9.0),
+        (3.4, 2.6),
+        (0.0, 40.0),
+    ] {
+        defiler(&mut app, d);
+    }
+}
+
+/// **Une minimisée défile avec le monde** : ce qu'elle montre glisse avec l'image d'avant.
+#[test]
+fn test_bug_53_defiler_sur_une_minimisee() {
+    let mut app = crate::renderer::reduites::tests::app_avec_un_texte_reduit();
+    pret_a_defiler(&mut app);
+    for d in [(6.0, -4.0), (-15.0, 11.0)] {
+        defiler(&mut app, d);
+    }
+}
+
+/// **Pour tout pas, hors des régions repeintes, l'image est exactement l'image d'avant décalée**,
+/// et chaque pixel que le décalage découvre est dans une région — sans tolérance, même là où le
+/// rendu complet change d'un sous-échantillon (une forme qui passe le bord, une courbe).
+#[test]
+fn test_bug_53_hors_des_regions_l_image_d_avant_glisse_exactement() {
+    let mut app = un_tableau_a_defiler();
+    for (dx, dy) in [(25_i32, -35_i32), (-60, -45), (40, 30)] {
+        let avant = app.pixmap.as_ref().expect("une image").data().to_vec();
+        app.handle_pan_move(f64::from(dx), f64::from(dy));
+        app.bouger_la_camera(TAILLE.0, TAILLE.1);
+        app.peindre_ce_qui_a_change(TAILLE, false);
+        let decidees = super::DECIDEES.with(|d| d.borrow_mut().take());
+        let regions = decidees
+            .flatten()
+            .expect("défiler doit se repeindre par régions");
+        let image = app.pixmap.as_ref().expect("une image").data().to_vec();
+        let dans = |x: i32, y: i32| {
+            let dedans = |r: &crate::salissure::Region| {
+                let (rx, ry) = (r.x as i32, r.y as i32);
+                (rx..rx + r.largeur as i32).contains(&x) && (ry..ry + r.hauteur as i32).contains(&y)
+            };
+            regions.iter().any(dedans)
+        };
+        let (l, h) = (TAILLE.0 as i32, TAILLE.1 as i32);
+        for y in 0..h {
+            for x in 0..l {
+                if dans(x, y) {
+                    continue;
+                }
+                let (sx, sy) = (x - dx, y - dy);
+                assert!(
+                    (0..l).contains(&sx) && (0..h).contains(&sy),
+                    "({x}, {y}) est découvert par ({dx}, {dy}) et hors des régions"
+                );
+                let (i, j) = (((y * l + x) * 4) as usize, ((sy * l + sx) * 4) as usize);
+                assert_eq!(
+                    image[i..i + 4],
+                    avant[j..j + 4],
+                    "({x}, {y}) ≠ l'image d'avant décalée"
+                );
+            }
+        }
+        au_repos(&mut app);
+    }
+}
+
+/// **L'image d'arrêt ne repeint rien, et reste le rendu complet** : le geste fini, le regard
+/// redevient immobile ; les composants se posaient déjà comme au repos, la sonde ne trouve rien
+/// (fiche 282 — à la souris, chaque pas finit ainsi, et tout repeindre doublait le prix du geste).
+#[test]
+fn test_bug_53_l_image_d_arret_ne_repeint_rien() {
+    let mut app = un_tableau_a_defiler();
+    for (dx, dy) in [(7.0, 0.0), (0.0, -5.0), (-12.0, 9.0)] {
+        app.handle_pan_move(dx, dy);
+        app.bouger_la_camera(TAILLE.0, TAILLE.1);
+        let _ = peindre_par_regions(&mut app, "défiler");
+    }
+    let _ = app.prochain_reveil();
+    app.bouger_la_camera(TAILLE.0, TAILLE.1);
+    let arret = peindre_par_regions(&mut app, "l'arrêt");
+    assert_eq!(
+        comparer(&mut app, &arret),
+        None,
+        "l'arrêt ≠ le rendu complet"
+    );
+}
+
+/// **Ce qui n'est pas un décalage repeint tout** : une vue qui glisse d'une fraction de pixel (la
+/// phase de chaque nœud change), et une vue qui glisse pendant qu'autre chose du cadre change.
+#[test]
+fn test_bug_53_ce_qui_n_est_pas_un_decalage_repeint_tout() {
+    let mut app = un_tableau_a_defiler();
+    let image = |app: &mut GlucoseApp| {
+        app.peindre_ce_qui_a_change(TAILLE, false);
+        super::DECIDEES.with(|d| d.borrow_mut().take())
+    };
+    app.store.pan(3.5, 0.0);
+    app.sonder();
+    assert_eq!(image(&mut app), Some(None), "une fraction de pixel");
+    pret_a_defiler(&mut app);
+    app.handle_pan_move(7.0, 0.0);
+    app.bouger_la_camera(TAILLE.0, TAILLE.1);
+    // Un domaine colore ce qui le porte : il est du cadre, et ne touche pas la chrome.
+    app.store.project.domains.push(glucose_core::types::Domain {
+        id: "eau@1".into(),
+        name: "eau".into(),
+        color: "#3366ff".into(),
+        icon: "E".into(),
+        defini_a: 1,
+    });
+    assert_eq!(image(&mut app), Some(None), "la vue et un domaine");
+}

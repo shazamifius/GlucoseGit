@@ -1,0 +1,262 @@
+[
+ {
+  "nom": "fiche 282 : l'image d'avant ne glisse pas",
+  "fichier": "crates/glucose-desktop/src/app/peinture/decalage.rs",
+  "avant": "    decaler(pixmap, d);\n",
+  "apres": "    let _ = &pixmap;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : l'image glisse des lignes seulement",
+  "fichier": "crates/glucose-desktop/src/app/peinture/decalage.rs",
+  "avant": "let pas = (dy as isize * largeur + dx as isize) * 4;",
+  "apres": "let pas = (dy as isize * largeur) * 4;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la chrome emportée par le décalage ne se repeint pas",
+  "fichier": "crates/glucose-desktop/src/app/peinture/decalage.rs",
+  "avant": "    toutes.into_iter().chain(decalees).collect()",
+  "apres": "    let _ = decalees;\n    toutes",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la chrome ne se repeint pas là où elle est",
+  "fichier": "crates/glucose-desktop/src/app/peinture/decalage.rs",
+  "avant": "changees.into_iter().chain(places).collect();",
+  "apres": "changees.into_iter().chain(places.take(0)).collect();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la bande verticale découverte du mauvais côté",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "let (x0, x1) = if dx > 0.0 { (0.0, dx) } else { (l + dx, l) };",
+  "apres": "let (x0, x1) = if dx < 0.0 { (0.0, -dx) } else { (l - dx, l) };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la bande horizontale découverte n'est pas salie",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "    if dy != 0.0 {",
+  "apres": "    if dy != 0.0 && false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : une fraction de pixel passe pour un décalage",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "Some(d.round()).filter(|r| (d - r).abs() < ARRONDI)",
+  "apres": "Some(d.round())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : le reste du cadre n'est pas comparé",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "let seule_la_vue = self.autour == avant.autour;",
+  "apres": "let seule_la_vue = self.autour == avant.autour || true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la pose en mouvement sans vue du repos passe pour celle du repos",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "!r.en_mouvement || r.repos.is_some_and(translation)",
+  "apres": "!r.en_mouvement || r.repos.is_some_and(translation) || true",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : une image dégradée sert une image fine",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "pose && !(avant.degradation_permise && !neuf.degradation_permise)",
+  "apres": "pose",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : le pavé ne déplace plus par pixels entiers",
+  "fichier": "crates/glucose-desktop/src/interactions/elan.rs",
+  "avant": "        self.reste.octaves -= montre.octaves;\n        self.au_pixel(montre)",
+  "apres": "        self.reste.octaves -= montre.octaves;\n        montre.existe().then_some(montre)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53"
+  ]
+ },
+ {
+  "nom": "fiche 282 : l'image d'arrêt repeint tout",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": "            self.sonder();\n            return Some(self.animation_interval_ms());\n        }\n        if self.presenter",
+  "apres": "            self.tout_repeindre();\n            return Some(self.animation_interval_ms());\n        }\n        if self.presenter",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_53_l_image_d_arret"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la dernière image d'un geste n'appelle plus rien",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": "        if arret_a_montrer {",
+  "apres": "        if arret_a_montrer && false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nettete_1"
+  ]
+ }
+]

@@ -203,6 +203,7 @@ impl GlucoseApp {
         let vue = crate::sonde::scene::Vue::de((&self.store, &self.ui, &overlay), fenetre, regard);
         let sondes = (&mut self.tampons.scene_sondee, &mut self.renderer);
         let sale = regions::sonder_la_scene(sale, sondes, vue, par_la_carte);
+        let chrome = decalage::glisser(&mut self.tampons, &mut pixmap, chrome, fenetre);
         let regions = self.regions_de_l_image(sale, chrome, fenetre);
         let pointer = self.pointeur();
         if regions.is_none() {
@@ -562,6 +563,7 @@ fn passe_des_panneaux<'a>(
     }
 }
 
+mod decalage;
 mod regions;
 #[cfg(test)]
 mod tests;

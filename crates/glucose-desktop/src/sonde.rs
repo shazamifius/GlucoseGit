@@ -64,6 +64,12 @@ impl<K: Eq + Hash, C, P: Copy + PartialEq> Liste<K, C, P> {
         self.elements.clear();
     }
 
+    /// **La place de chaque élément de la dernière image** — ce que le décalage de la vue
+    /// emporte avec ses pixels (🐞 53).
+    pub fn places(&self) -> impl Iterator<Item = P> + '_ {
+        self.elements.values().map(|e| e.place)
+    }
+
     /// Une image commence : chaque élément qu'elle montre va se noter.
     pub fn commencer(&mut self) {
         self.tour += 1;

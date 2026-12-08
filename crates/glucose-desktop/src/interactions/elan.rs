@@ -374,23 +374,11 @@ impl Elan {
         // dixième de pixel demandé à la souris est un dixième de pixel dû, et l'ignorer ferait
         // dériver la vue sous le curseur au fil d'un glisser lent.
         if self.voie == Voie::Souris {
-            let mut montre = Mouvement {
+            let montre = Mouvement {
                 ancre: self.ancre,
                 ..std::mem::take(&mut self.reste)
             };
-            let du = (
-                montre.pan.0 + self.sous_le_pixel.0,
-                montre.pan.1 + self.sous_le_pixel.1,
-            );
-            // Seule une translation pure garde la phase des nœuds : un pas qui zoome la change de
-            // toute façon, et la similitude du pavé (pan et zoom mêlés) doit rester exacte.
-            montre.pan = if montre.octaves == 0.0 {
-                (du.0.round(), du.1.round())
-            } else {
-                du
-            };
-            self.sous_le_pixel = (du.0 - montre.pan.0, du.1 - montre.pan.1);
-            return montre.existe().then_some(montre);
+            return self.au_pixel(montre);
         }
         let dt = pas.as_secs_f64();
         self.constater_le_lacher(maintenant);
@@ -415,6 +403,24 @@ impl Elan {
         self.reste.pan.0 -= montre.pan.0;
         self.reste.pan.1 -= montre.pan.1;
         self.reste.octaves -= montre.octaves;
+        self.au_pixel(montre)
+    }
+
+    /// **Le pas montré, en pixels entiers quand il ne fait que déplacer** — la souris comme le
+    /// pavé (🐞 53). Seule une translation pure garde la phase des nœuds, et seule elle laisse
+    /// l'image d'avant valoir encore, décalée ; un pas qui zoome la change de toute façon, et la
+    /// similitude du pavé (pan et zoom mêlés) doit rester exacte. Le reste attend le pas suivant.
+    fn au_pixel(&mut self, mut montre: Mouvement) -> Option<Mouvement> {
+        let du = (
+            montre.pan.0 + self.sous_le_pixel.0,
+            montre.pan.1 + self.sous_le_pixel.1,
+        );
+        montre.pan = if montre.octaves == 0.0 {
+            (du.0.round(), du.1.round())
+        } else {
+            du
+        };
+        self.sous_le_pixel = (du.0 - montre.pan.0, du.1 - montre.pan.1);
         montre.existe().then_some(montre)
     }
 

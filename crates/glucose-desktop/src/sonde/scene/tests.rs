@@ -86,8 +86,10 @@ fn le_cadre_qui_change_repeint_tout() {
     let mut app = application();
     let mut sonde = sonde_au_repos(&mut app);
     let board = app.store.project.active_board_id.clone();
+    // Une fraction de pixel : la phase de chaque nœud change (des pixels entiers se décalent, fiche
+    // 282).
     let vp = Viewport {
-        x: 40.0,
+        x: 40.5,
         y: 0.0,
         scale: 1.0,
     };

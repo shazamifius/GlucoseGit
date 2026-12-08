@@ -169,4 +169,4 @@ impl super::Renderer {
 
 #[cfg(test)]
 #[path = "reduites_tests.rs"]
-mod tests;
+pub(crate) mod tests;

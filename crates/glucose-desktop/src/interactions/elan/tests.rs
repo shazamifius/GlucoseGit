@@ -474,3 +474,29 @@ fn le_rythme_de_livraison_ne_change_pas_ce_qui_est_montre() {
         "cinq evenements montrent {peu:.3} px, vingt en montrent {beaucoup:.3} —          pour le meme deplacement sur la meme duree"
     );
 }
+
+/// **Le pavé aussi déplace la vue par pixels entiers** (🐞 53) — la conduite et la glissade : une
+/// translation entière laisse l'image d'avant valoir encore, décalée, et chaque nœud garder sa
+/// phase. Un pas qui zoome reste exact (la similitude du pincement). Et la glissade finit : la
+/// fraction qui attend n'est pas un mouvement.
+#[test]
+fn bug_53_le_pave_deplace_par_pixels_entiers_et_s_arrete() {
+    let mut elan = Elan::default();
+    let debut = Instant::now();
+    let image = Duration::from_nanos(4_166_667);
+    let mut entiers = 0;
+    for n in 1..=2_000u32 {
+        let t = debut + image * n;
+        if n <= 40 {
+            elan.pousser_pan(1.37, -0.83, t);
+        }
+        if let Some(m) = elan.avancer(t, image, 3000.0) {
+            assert_eq!(m.octaves, 0.0);
+            assert_eq!(m.pan.0, m.pan.0.round(), "un pas entier : {}", m.pan.0);
+            assert_eq!(m.pan.1, m.pan.1.round(), "un pas entier : {}", m.pan.1);
+            entiers += 1;
+        }
+    }
+    assert!(entiers > 40, "le pavé a montré {entiers} pas");
+    assert!(!elan.en_cours(), "la glissade doit finir");
+}

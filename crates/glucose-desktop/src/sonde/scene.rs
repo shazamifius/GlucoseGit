@@ -41,8 +41,13 @@ use glucose_core::types::{
 #[derive(Default)]
 pub struct SondeDeLaScene {
     cadre: Option<Cadre>,
+    /// Le regard sous lequel l'image d'avant s'est peinte.
+    regard: Regard,
     noeuds: Liste<String, (Copie, Etat), Rect>,
     dessus: Liste<Morceau, (), Rect>,
+    /// La vue n'a fait que glisser de pixels entiers depuis l'image d'avant (🐞 53) : la peinture
+    /// décale l'image d'avant avant de repeindre ses régions.
+    decale: Option<(i32, i32)>,
 }
 
 /// Une couleur sRGB, en octets — celle de l'avis de l'IA.
@@ -73,15 +78,20 @@ impl<'a> Vue<'a> {
     }
 }
 
-/// **Ce qui change la place ou l'allure de tout.**
+/// **Ce qui change la place ou l'allure de tout** : la vue, et ce qui l'entoure. Le regard se
+/// compare à part — deux regards qui posent les composants pareil se valent (🐞 53).
 #[derive(Clone, PartialEq)]
 struct Cadre {
-    tableau: String,
     vue: Viewport,
+    autour: Autour,
+}
+
+#[derive(Clone, PartialEq)]
+struct Autour {
+    tableau: String,
     fenetre: (u32, u32),
     bande: u32,
     theme: crate::theme::Theme,
-    regard: Regard,
     focus: Option<String>,
     /// Chaque minimisée visible : son rang, son échelle, son décalage.
     reduites: Vec<(u32, u64, (u64, u64))>,
@@ -203,8 +213,15 @@ impl SondeDeLaScene {
     /// qu'elle montre, la sonde ne l'a pas vu. La prochaine comparaison dira `Tout`.
     pub fn oublier(&mut self) {
         self.cadre = None;
+        self.decale = None;
         self.noeuds.oublier();
         self.dessus.oublier();
+    }
+
+    /// **De combien de pixels l'image d'avant doit glisser** avant qu'on repeigne ses régions —
+    /// pris une fois, comme la peinture le prend.
+    pub fn prendre_le_decalage(&mut self) -> Option<(i32, i32)> {
+        self.decale.take()
     }
 
     /// **Ce qui a changé depuis la dernière image** — et la sonde retient celle-ci.
@@ -218,8 +235,24 @@ impl SondeDeLaScene {
             renderer.visibles_de_l_image(vue.store, vue.fenetre, header_h, vue.regard);
         let cadre = Cadre::de(&vue, board, renderer, &sous_vues);
         let mut sale = Sale::nouvelle(vue.fenetre, cadre.vue.scale);
-        let neuf = self.cadre.as_ref() != Some(&cadre) || self.noeuds.est_vide();
-        if neuf {
+        let vide = self.noeuds.est_vide();
+        // Le regard change au premier pas d'un geste, et à son arrêt : s'il pose les composants
+        // pareil, l'image d'avant vaut encore (🐞 53).
+        let pose = (self.cadre.as_ref()).is_some_and(|avant| {
+            decalage::meme_pose((self.regard, avant.vue), (vue.regard, cadre.vue))
+        });
+        self.regard = vue.regard;
+        self.decale = (self.cadre.as_ref())
+            .and_then(|avant| cadre.decalage_depuis(avant))
+            .filter(|_| pose && !vide);
+        if let Some(d) = self.decale {
+            // La vue n'a fait que glisser : l'image d'avant, décalée, vaut encore ; seule la bande
+            // qu'elle découvre est à peindre (🐞 53).
+            for bande in decalage::bandes_decouvertes(d, vue.fenetre, &cadre.vue) {
+                sale.salir(bande);
+            }
+            self.cadre = Some(cadre);
+        } else if self.cadre.as_ref() != Some(&cadre) || !pose || vide {
             // Rien à qui se comparer, ou tout a bougé : on retient l'image, et tout se repeint.
             sale.salissure = Salissure::Tout;
             self.cadre = Some(cadre);
@@ -268,13 +301,11 @@ impl Cadre {
                 )
             })
             .collect();
-        Self {
+        let autour = Autour {
             tableau: board.id.clone(),
-            vue: vue.store.viewport(),
             fenetre: vue.fenetre,
             bande: vue.ui.header_height().to_bits(),
             theme: renderer.theme.clone(),
-            regard: vue.regard,
             focus: renderer.focus.membrane().map(str::to_owned),
             reduites,
             lecture: vue.ui.lecture.is_some(),
@@ -288,6 +319,10 @@ impl Cadre {
                 board.storyboards.clone(),
             ),
             domaines: vue.store.project.domains.clone(),
+        };
+        Self {
+            vue: vue.store.viewport(),
+            autour,
         }
     }
 }
@@ -555,5 +590,6 @@ fn traits_des_guides(
     verticaux.chain(horizontaux).collect()
 }
 
+mod decalage;
 #[cfg(test)]
 mod tests;

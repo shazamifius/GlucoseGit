@@ -308,9 +308,17 @@ impl GlucoseApp {
     fn attente_de_la_nettete(&mut self) -> Option<u64> {
         let arret_a_montrer = self.elan.bouge() && !self.elan.en_cours();
         let finesse_a_rendre = self.resolution.reduite() && !self.la_vue_bouge();
-        if arret_a_montrer || finesse_a_rendre {
+        if finesse_a_rendre {
             // La scène réduite redevient fine : rien ne change à la sonde, tout se refait (fiche 281).
             self.tout_repeindre();
+            return Some(self.animation_interval_ms());
+        }
+        if arret_a_montrer {
+            // Le regard redevient immobile : la sonde dit si l'image change — rien, quand les
+            // composants se posaient déjà comme au repos (🐞 53, fiche 282). À la souris, chaque
+            // pas finit ainsi : tout repeindre doublait le prix du geste. Une scène réduite se
+            // refait entière à l'image d'après, par la finesse qui remonte.
+            self.sonder();
             return Some(self.animation_interval_ms());
         }
         if self.presenter.as_ref().is_some_and(|p| p.scene_inachevee()) {

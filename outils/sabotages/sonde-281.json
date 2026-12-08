@@ -83,8 +83,8 @@
  {
   "nom": "fiche 281 : le cadre changé ne repeint pas tout",
   "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
-  "avant": "let neuf = self.cadre.as_ref() != Some(&cadre) || self.noeuds.est_vide();",
-  "apres": "let neuf = self.noeuds.est_vide();",
+  "avant": "} else if self.cadre.as_ref() != Some(&cadre) || !pose || vide {",
+  "apres": "} else if vide {",
   "cmd": [
    "bash",
    "outils/borne.sh",
