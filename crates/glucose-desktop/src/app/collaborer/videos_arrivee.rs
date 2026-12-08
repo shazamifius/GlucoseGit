@@ -89,7 +89,8 @@ impl GlucoseApp {
                     true,
                     &String::from("Vidéo arrivée : elle est dans le document"),
                 );
-                self.mark_dirty();
+                // Une vidéo arrive : ses pixels changent, pas sa donnée (fiche 281).
+                self.tout_repeindre();
             }
         }
     }

@@ -113,7 +113,7 @@ impl GlucoseApp {
         self.charger_la_disposition();
         self.dire_les_fautes_du_preset();
         self.retenir_le_preset(message);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Retient le preset choisi** dans `preset.txt`, et le dit.
@@ -165,7 +165,7 @@ impl GlucoseApp {
             }
             Err(raison) => self.demander_le_nom_du_preset(nom, Some(raison)),
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **L'interface d'aujourd'hui comme preset** : chaque couche dit ce qui diffère de Glucose —

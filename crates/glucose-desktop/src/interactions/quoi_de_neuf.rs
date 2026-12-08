@@ -37,7 +37,7 @@ impl GlucoseApp {
             Err(raison) => format!("Quoi de neuf : {raison}"),
         };
         self.ui.show_toast(phrase);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Choisit et cadre ce qui est neuf sur ce tableau ; rend la phrase qui le dit.

@@ -175,7 +175,7 @@ impl GlucoseApp {
                 dans.as_deref(),
             )
         });
-        self.mark_dirty();
+        self.sonder();
         pose.inspect_err(|r| crate::dire!("[page] refusée : {r}"))
             .is_ok()
     }

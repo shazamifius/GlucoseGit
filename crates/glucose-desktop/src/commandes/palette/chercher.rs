@@ -166,7 +166,7 @@ impl GlucoseApp {
             return;
         }
         // L'onglet a pu changer, la sélection va changer : l'image suivante les montre.
-        self.mark_dirty();
+        self.sonder();
         let Some(id) = &t.id else {
             return;
         };

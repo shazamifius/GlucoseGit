@@ -167,3 +167,15 @@ fn test_une_seule_teinte_ne_se_coupe_pas() {
     assert_eq!(ordonner(&[px(255, 0, 0)], Tri::Teinte), vec![0]);
     assert_eq!(ordonner(&[], Tri::Teinte), Vec::<usize>::new());
 }
+
+/// **La distance de deux couleurs** est celle d'Oklab : du noir au blanc, toute la clarté (1) ;
+/// d'une couleur à elle-même, rien ; et dans les deux sens, la même.
+#[test]
+fn la_distance_est_celle_d_oklab() {
+    use super::distance;
+    assert!((distance((0, 0, 0), (255, 255, 255)) - 1.0).abs() < 1e-3);
+    assert_eq!(distance((12, 200, 90), (12, 200, 90)), 0.0);
+    let (a, b) = ((200, 150, 60), (190, 160, 64));
+    assert_eq!(distance(a, b), distance(b, a));
+    assert!(distance(a, b) > 0.0);
+}

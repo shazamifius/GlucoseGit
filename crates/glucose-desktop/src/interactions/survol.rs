@@ -27,11 +27,11 @@ impl GlucoseApp {
             .map(|c| c.id.clone());
         if fleche != self.ui.fleche_survolee {
             self.ui.fleche_survolee = fleche;
-            self.mark_dirty();
+            self.sonder();
         }
         self.ui.noeud_survole = candidat.map(|c| c.id);
         if self.la_main_change_un_lien() {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -109,7 +109,7 @@ impl GlucoseApp {
         };
         if pressenti != self.ui.noeud_pressenti {
             self.ui.noeud_pressenti = pressenti;
-            self.mark_dirty();
+            self.sonder();
         }
     }
 

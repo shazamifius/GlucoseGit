@@ -149,7 +149,7 @@ impl GlucoseApp {
             }
         };
         self.ui.show_toast(message);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Les places nouvelles** : celles de la disposition, ou, « Par slot preset », celles de

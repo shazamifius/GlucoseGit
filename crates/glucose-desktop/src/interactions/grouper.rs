@@ -14,7 +14,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         let groupe = self.store.grouper_dans_une_membrane();
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
         groupe.is_some()
     }
 }

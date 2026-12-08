@@ -114,7 +114,7 @@ impl GlucoseApp {
             self.executer(commande);
         }
         crate::dire!("[Glucose] scénario : {geste} en {:?}", debut.elapsed());
-        self.mark_dirty();
+        self.sonder();
         false
     }
 }

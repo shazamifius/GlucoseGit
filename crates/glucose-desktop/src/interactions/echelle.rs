@@ -92,7 +92,7 @@ impl GlucoseApp {
     pub(crate) fn poser_l_echelle(&mut self) {
         self.ui.scale_factor =
             self.scale_factor as f32 * f32::from(self.ui.echelle_choisie) / 100.0;
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Change l'échelle de l'interface d'un cran**, ou la remet à 100 % — et la retient.

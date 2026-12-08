@@ -168,7 +168,7 @@ impl GlucoseApp {
             self.garder_devant(reference);
         }
         // La bande part ou revient : toute la vue change de cadre.
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Le mode de la fenêtre à la fin de la session précédente** — ou le mode référence que
@@ -341,7 +341,7 @@ impl GlucoseApp {
                 }
             }
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -366,7 +366,7 @@ impl GlucoseApp {
             return false;
         }
         self.fenetre_de_reference.pincement.octaves += octaves;
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -389,7 +389,7 @@ impl GlucoseApp {
             maintenant,
         ) {
             // L'image suivante réessaiera : la demande reste due.
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         self.fenetre_de_reference.pincement.octaves = 0.0;

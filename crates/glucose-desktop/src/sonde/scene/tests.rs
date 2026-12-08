@@ -94,6 +94,15 @@ fn le_cadre_qui_change_repeint_tout() {
     app.store.set_viewport(&board, vp);
     assert_eq!(sonder(&mut app, &mut sonde), Salissure::Tout);
     assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
+    // Un domaine recoloré teinte tout ce qui le porte : le cadre change.
+    app.store.project.domains.push(glucose_core::types::Domain {
+        id: "d".into(),
+        name: "eau".into(),
+        color: "#3080ff".into(),
+        icon: String::new(),
+        defini_a: 0,
+    });
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Tout, "un domaine");
 }
 
 #[test]
@@ -192,4 +201,127 @@ fn titre_1_une_membrane_qui_bouge_salit_son_titre() {
         z.iter().any(|z| z.top <= haut_du_titre + 1e-9),
         "le titre est sali : {z:?}"
     );
+}
+
+/// **LIEN-4 — la souris qui s'approche d'un lien le rallume** (fiche 281) : douze liens à l'écran
+/// pâlissent ; la main près du premier, seul lui se repeint.
+#[test]
+fn lien_4_la_souris_qui_s_approche_salit_le_lien() {
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    for i in 0..12 {
+        let y = 60.0 + 60.0 * f64::from(i);
+        let (a, b, f) = (format!("a{i}"), format!("b{i}"), format!("f{i}"));
+        app.store
+            .add_annotation(&board, Annotation::text(a.as_str(), 100.0, y, "un"));
+        app.store
+            .add_annotation(&board, Annotation::text(b.as_str(), 1000.0, y, "deux"));
+        let mut fleche = Annotation::arrow(f.as_str(), 340.0, y + 20.0, 1000.0, y + 20.0);
+        if let Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        } = &mut fleche
+        {
+            (*source_id, *target_id) = (Some(a), Some(b));
+        }
+        app.store.add_annotation(&board, fleche);
+    }
+    let guides = app.active_guides.clone();
+    let mut sonde = SondeDeLaScene::default();
+    let mut avec = |app: &mut GlucoseApp, souris| {
+        let overlay = SceneOverlay {
+            souris,
+            ..SceneOverlay::sans_rien(&guides)
+        };
+        let vue = Vue::de((&app.store, &app.ui, &overlay), FENETRE, Regard::immobile());
+        sonde.comparer(&mut app.renderer, vue)
+    };
+    let loin = Some((1400.0, 880.0));
+    let _ = avec(&mut app, loin);
+    assert_eq!(avec(&mut app, loin), Salissure::Rien, "rien n'a changé");
+    // La proximité se mesure aux nœuds que le lien relie : la main au bord du premier.
+    let z = zones(avec(&mut app, Some((350.0, 75.0))));
+    assert!(
+        couvre(&z, (660.0, 80.0)),
+        "le lien que la main approche : {z:?}"
+    );
+    assert!(
+        !couvre(&z, (660.0, 740.0)),
+        "un lien loin de la main : {z:?}"
+    );
+}
+
+/// **Ce qui vient d'ailleurs** (fiche 281) : le curseur d'un participant et une image qui arrive
+/// salissent leur place quand ils paraissent, bougent ou s'en vont — sans que personne le déclare.
+#[test]
+fn le_curseur_d_un_participant_et_une_arrivee_salissent_leur_place() {
+    use crate::params::{Arrivage, CurseurDuPair};
+    let mut app = application();
+    let mut sonde = sonde_au_repos(&mut app);
+    let guides = app.active_guides.clone();
+    let curseur = |x| CurseurDuPair {
+        monde: (x, 600.0),
+        couleur: [200, 40, 40],
+        nom: "Mary".into(),
+    };
+    let arrivage = Arrivage {
+        numero: 1,
+        monde: (300.0, 700.0),
+        hote: "exemple.org".into(),
+    };
+    let mut avec = |app: &mut GlucoseApp, curseurs: &[CurseurDuPair], arrivages: &[Arrivage]| {
+        let overlay = SceneOverlay {
+            curseurs,
+            arrivages,
+            ..SceneOverlay::sans_rien(&guides)
+        };
+        let vue = Vue::de((&app.store, &app.ui, &overlay), FENETRE, Regard::immobile());
+        sonde.comparer(&mut app.renderer, vue)
+    };
+    let z = zones(avec(
+        &mut app,
+        &[curseur(700.0)],
+        std::slice::from_ref(&arrivage),
+    ));
+    assert!(couvre(&z, (705.0, 605.0)), "le curseur paraît : {z:?}");
+    assert!(couvre(&z, (300.0, 700.0)), "l'image qui arrive : {z:?}");
+    let z = zones(avec(&mut app, &[curseur(760.0)], &[]));
+    assert!(couvre(&z, (705.0, 605.0)), "sa place d'avant : {z:?}");
+    assert!(couvre(&z, (765.0, 605.0)), "sa place nouvelle : {z:?}");
+    assert!(couvre(&z, (300.0, 700.0)), "l'arrivée finie : {z:?}");
+}
+
+/// L'avis de l'IA sur le texte `a` : une teinte, et cette sûreté.
+fn avis_sur_a(app: &mut GlucoseApp, surete: f32) {
+    let avis = [(
+        "a".to_string(),
+        crate::parente::AvisDUnNoeud {
+            famille: Some(0),
+            teinte: Some(1.0),
+            surete,
+            parent: None,
+        },
+    )]
+    .into_iter()
+    .collect();
+    app.renderer.sens_des_textes.poser(&avis);
+}
+
+/// **Un avis recalculé qui dérive d'un cheveu ne salit rien** (fiche 281) : la sonde compare la
+/// lueur comme le halo la peint, en niveaux d'écran ; une sûreté qui change l'opacité, si.
+#[test]
+fn bug_50_un_avis_qui_derive_d_un_cheveu_ne_salit_rien() {
+    let mut app = application();
+    avis_sur_a(&mut app, 0.8);
+    let mut sonde = sonde_au_repos(&mut app);
+    avis_sur_a(&mut app, 0.8 + 1e-5);
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien, "un cheveu");
+    avis_sur_a(&mut app, 0.3);
+    let z = zones(sonder(&mut app, &mut sonde));
+    assert!(couvre(&z, (105.0, 305.0)), "une lueur qui pâlit : {z:?}");
+    assert!(!couvre(&z, (905.0, 305.0)), "l'autre texte : {z:?}");
 }

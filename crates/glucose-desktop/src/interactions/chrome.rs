@@ -68,7 +68,7 @@ impl GlucoseApp {
         };
         self.ui.context_menu_at = Some((x, y));
         self.ui.menu_au_doigt = false;
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Deux touchers rapprochés sur le vide ouvrent le menu** (fiche 56) : la main n'a pas
@@ -77,7 +77,7 @@ impl GlucoseApp {
         self.ui.onglets.menu = None;
         self.ui.context_menu_at = Some((self.mouse_pos.0 as f32, self.mouse_pos.1 as f32));
         self.ui.menu_au_doigt = true;
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Le menu contextuel prend le clic gauche avant toute autre couche : tant qu'il est
@@ -99,7 +99,7 @@ impl GlucoseApp {
             self.ui.menu_au_doigt,
         );
         self.ui.context_menu_at = None;
-        self.mark_dirty();
+        self.sonder();
         let Some(menu) = menu else {
             return false;
         };
@@ -132,7 +132,7 @@ impl GlucoseApp {
             (MenuAction::RetirerLeCoude, _) => self.retirer_le_coude_vise(),
             _ => {}
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// La barre d'action contextuelle, en bas de l'écran (fiche 10 § 3).
@@ -169,7 +169,7 @@ impl GlucoseApp {
     /// pour toutes les sélections suivantes, et n'entre pas dans le document.
     pub(crate) fn basculer_l_origine_du_groupe(&mut self) {
         self.ui.origine_du_groupe = self.ui.origine_du_groupe.autre();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La barre d'options des flèches sélectionnées** (FLECHE-3), au-dessus de la barre
@@ -211,7 +211,7 @@ impl GlucoseApp {
             self.store.begin_live_edit();
             self.store.regler_les_fleches(&board, &fleches, reglage);
             self.store.end_live_edit();
-            self.mark_dirty();
+            self.sonder();
         }
         true
     }
@@ -231,7 +231,7 @@ impl GlucoseApp {
             return;
         };
         self.start_text_edit(id, texte);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// La barre d'outils, les onglets et la minimap.

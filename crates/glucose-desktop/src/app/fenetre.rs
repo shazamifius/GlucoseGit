@@ -325,7 +325,7 @@ impl GlucoseApp {
         window.set_cursor(winit::window::CursorIcon::Grab);
         self.window = Some(window);
         self.presenter = Some(presenter);
-        self.mark_dirty();
+        self.sonder();
         Ok(())
     }
 }

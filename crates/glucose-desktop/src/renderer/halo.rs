@@ -153,7 +153,7 @@ impl Eclat {
 /// **L'alpha d'une lueur montrée** : celui que son éclat et sa sûreté lui donnent, estompé avec son
 /// nœud quand la frise chronologique l'écarte (ESTOMPE-1) — une seule loi, que les deux voies
 /// appellent ([`draw_halos`], `voies::lueurs_a_poser`).
-pub(super) fn alpha_montre(eclat: Eclat, surete: f32, presence: f32) -> u8 {
+pub(crate) fn alpha_montre(eclat: Eclat, surete: f32, presence: f32) -> u8 {
     (f32::from(eclat.alpha(surete)) * presence).round() as u8
 }
 

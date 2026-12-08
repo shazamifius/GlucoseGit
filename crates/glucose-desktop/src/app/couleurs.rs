@@ -30,7 +30,7 @@ impl GlucoseApp {
     /// (`renderer/scene/image.rs`).
     pub(crate) fn appliquer_le_theme(&mut self) {
         self.charger_le_theme();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Le thème que ses couches composent** — Glucose, son preset (PRESET-2 : ses fautes se

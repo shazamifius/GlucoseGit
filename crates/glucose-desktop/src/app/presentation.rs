@@ -114,7 +114,7 @@ impl GlucoseApp {
             Ok(Issue::Perdue) => {
                 crate::perf::compteur("images_perdues", 1.0);
                 self.chronique.ecran.rien_n_est_parti();
-                self.mark_dirty();
+                self.sonder();
             }
             Err(e) => {
                 crate::dire_erreur!(

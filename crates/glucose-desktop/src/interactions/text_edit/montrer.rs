@@ -58,7 +58,7 @@ impl GlucoseApp {
         let vue = self.store.viewport();
         if let Some(cible) = vue_qui_montre(lieu, vue, canevas) {
             self.vol.voler_vers(cible);
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }
@@ -125,7 +125,7 @@ impl GlucoseApp {
             vue.x += dx;
             vue.y += dy;
             self.store.set_viewport(&id, vue);
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }

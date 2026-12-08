@@ -169,7 +169,7 @@ impl GlucoseApp {
         );
         if survol != self.ui.survol {
             self.ui.survol = survol;
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -387,7 +387,7 @@ impl GlucoseApp {
                 if let Some(dismissed) = self.lacher_le_tiroir() {
                     self.ui
                         .show_toast(format!("Panneau {} fermé", dismissed.title()));
-                    self.mark_dirty();
+                    self.sonder();
                     return;
                 }
                 if !self.boutons.droit_ou_milieu {

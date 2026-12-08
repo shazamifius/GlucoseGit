@@ -65,7 +65,7 @@ impl GlucoseApp {
             // visible, et la boucle de réveil prendra le relais à la demi-seconde.
             curseur_visible: true,
         });
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Valide et persiste le texte édité dans le store.

@@ -145,7 +145,7 @@ impl GlucoseApp {
             TouchPhase::Moved => self.bouger_un_doigt(t.id, ici),
             TouchPhase::Ended | TouchPhase::Cancelled => self.lever_un_doigt(t.id),
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     fn poser_un_doigt(&mut self, id: u64, ici: (f64, f64)) {

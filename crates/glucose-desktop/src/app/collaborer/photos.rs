@@ -340,7 +340,8 @@ impl GlucoseApp {
             .poser(&cle, Source::Memoire(Arc::new(octets)));
         self.sceller_ce_qui_attend();
         self.renderer.magasin.octets_arrives(&cle);
-        self.mark_dirty();
+        // Une photo arrive : ses pixels changent, pas sa donnée (fiche 281).
+        self.tout_repeindre();
     }
 }
 

@@ -82,7 +82,7 @@ impl GlucoseApp {
                 (image.width, image.height) = taille;
             }
         });
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

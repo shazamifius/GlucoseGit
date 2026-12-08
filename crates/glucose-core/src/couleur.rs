@@ -81,6 +81,14 @@ pub fn oklab([r, g, b]: [f64; 3]) -> [f64; 3] {
     ]
 }
 
+/// **La distance de deux couleurs**, en Oklab (ΔE OK, celle de CSS Color 4) : sous
+/// [`DIFFERENCE_A_PEINE_VISIBLE`], l'œil ne les distingue pas.
+pub fn distance(a: Rgb, b: Rgb) -> f64 {
+    let lab = |(r, g, b): Rgb| oklab([r, g, b].map(|c| f64::from(c) / 255.0));
+    let (a, b) = (lab(a), lab(b));
+    (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt()
+}
+
 impl Oklch {
     /// **La couleur d'un pixel prémultiplié** — ce que la pyramide d'une image garde. `None`
     /// pour un pixel entièrement transparent : il n'a pas de couleur.

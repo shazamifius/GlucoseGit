@@ -130,7 +130,7 @@ impl GlucoseApp {
         for lien in liens_choisis(&self.store) {
             self.relancer_le_lien(lien, Voulu::Image);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce lien repart chercher ce qui le remplacera**, son marqueur posé à son coin.
@@ -161,7 +161,7 @@ impl GlucoseApp {
             recherche,
             (relances.envoi.clone(), reveil),
         );
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La livraison d'une relance**, si ce numéro en est une : le lien laisse sa place à
@@ -212,7 +212,7 @@ impl GlucoseApp {
             self.store.cancel_live_edit();
             self.dire_le_depot("L'image venue ne se lit pas : le lien reste".to_string());
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

@@ -108,7 +108,7 @@ impl GlucoseApp {
             monde,
             hote,
         });
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Pose ce qu'un dépôt du système vient d'apporter.**
@@ -148,7 +148,7 @@ impl GlucoseApp {
         if let Some(lot) = &recolte.lot {
             let board = self.store.project.active_board_id.clone();
             self.coller_ces_octets(&board, origine, lot.clone());
-            self.mark_dirty();
+            self.sonder();
             return Vec::new();
         }
         // **Lâchés sur la barre d'onglets, les documents s'ajoutent** dans des onglets neufs
@@ -165,7 +165,7 @@ impl GlucoseApp {
             .en_apercu(recolte.apercu)
             .avec_des_illisibles(recolte.illisibles);
         let posees = self.deposer_le_lot(lot, origine, recolte.echec.as_deref());
-        self.mark_dirty();
+        self.sonder();
         posees
     }
 

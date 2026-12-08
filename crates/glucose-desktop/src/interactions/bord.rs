@@ -119,7 +119,7 @@ impl GlucoseApp {
             let (mx, my) = screen_to_world(x1, y1, &avant);
             let (nx, ny) = world_to_screen(mx, my, &self.store.viewport());
             self.selection_box = Some((nx, ny, x, y));
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }

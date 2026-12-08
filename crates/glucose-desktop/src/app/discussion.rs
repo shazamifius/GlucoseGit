@@ -108,7 +108,7 @@ impl GlucoseApp {
                 }
             }
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **À chaque tour de la boucle** : ce que le fil a rapporté, puis les lignes recoupées si le
@@ -180,7 +180,7 @@ impl GlucoseApp {
         self.dock_manager
             .defilement
             .insert(TabId::Discussion, f32::MAX);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Une touche pendant qu'on écrit à l'IA.** Rend `true` si elle est consommée.
@@ -196,7 +196,7 @@ impl GlucoseApp {
             // copier, coller (CHAMP-QUESTION-1).
             _ => return self.frapper_le_champ(OuEcrire::Discussion, key, texte),
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

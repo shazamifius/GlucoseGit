@@ -68,7 +68,7 @@ fn un_pas(app: &mut GlucoseApp, a: (f64, f64)) -> Vec<u8> {
 
 /// Le même état, peint en entier : l'écart avec l'image peinte par régions.
 fn comparer(app: &mut GlucoseApp, par_regions: &[u8]) -> Option<((u32, u32), usize)> {
-    app.mark_dirty();
+    app.tout_repeindre();
     app.peindre_ce_qui_a_change(TAILLE, false);
     let complete = app.pixmap.as_ref().expect("une image");
     if let Ok(d) = std::env::var("REGIONS_PNG") {
@@ -296,4 +296,73 @@ fn test_bug_50_glisser_un_texte_a_lueur_de_l_appui_au_relachement() {
     juste(&mut app, "un pas");
     relacher(&mut app);
     juste(&mut app, "le relâchement");
+}
+
+#[test]
+fn test_bug_50_une_lettre_tapee_ne_repeint_que_son_texte() {
+    // Taper dans un texte à lueur (fiche 281) : la lettre, le texte qui grandit, sa lueur —
+    // par régions, au pixel près ; puis effacer.
+    use crate::interactions::text_edit::keys::Command;
+    use glucose_core::text::selection::{Direction, Motion};
+    let mut app = un_texte_a_lueur();
+    app.start_text_edit("t".into(), "une lueur".into());
+    app.une_image_sans_fenetre(TAILLE);
+    let _ = super::DECIDEES.with(|d| d.borrow_mut().take());
+    app.apply_text_command(Command::Insert(" qui grandit".into()), false);
+    juste(&mut app, "une lettre");
+    app.apply_text_command(Command::Delete(Motion::Char, Direction::Backward), false);
+    juste(&mut app, "une lettre effacée");
+}
+
+/// L'image entière, au repos : ce qu'elle a décidé s'oublie — la suivante se juge seule.
+fn au_repos(app: &mut GlucoseApp) {
+    app.une_image_sans_fenetre(TAILLE);
+    let _ = super::DECIDEES.with(|d| d.borrow_mut().take());
+}
+
+#[test]
+fn test_bug_50_colorer_un_texte_a_lueur() {
+    // Un geste du clic qui ne change que le document (fiche 281) : la couleur, sa lueur.
+    let mut app = un_texte_a_lueur();
+    app.store.select_annotation("t".into(), false);
+    au_repos(&mut app);
+    assert!(app.colorer_la_selection(Some(2)), "le texte se colore");
+    juste(&mut app, "la couleur");
+}
+
+#[test]
+fn test_bug_50_tirer_un_coude() {
+    // Un coude tiré sur une flèche entre deux textes à lueur, puis lâché (fiche 281).
+    let mut app = un_texte_a_lueur();
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, Annotation::text("u", 800.0, 300.0, "l'autre"));
+    let mut f = Annotation::arrow("f", 400.0, 320.0, 800.0, 320.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        (*source_id, *target_id) = (Some("t".into()), Some("u".into()));
+    }
+    app.store.add_annotation(&board, f);
+    app.store.select_annotation("f".into(), false);
+    au_repos(&mut app);
+    // Le milieu de la flèche, là où elle se dessine : sa poignée.
+    let (mx, my) = {
+        let b = app.store.active_board().expect("un tableau");
+        let f = b.annotation("f").expect("la flèche");
+        let e = glucose_core::arrow::encre_vue(f, app.renderer.noeuds_du_rendu(b));
+        (e.left + e.width / 2.0, e.top + e.height / 2.0)
+    };
+    assert!(
+        app.begin_arrow_bend(mx, my),
+        "le coude naît en ({mx}, {my})"
+    );
+    juste(&mut app, "le coude qui naît");
+    app.update_bend(mx, my + 100.0);
+    juste(&mut app, "le coude tiré");
+    app.finish_bend();
+    juste(&mut app, "le coude lâché");
 }

@@ -209,7 +209,7 @@ impl GlucoseApp {
         // Un menu ouvert est ce qu'on annule en premier : c'est le geste le plus récent, et
         // celui qui attend une décision.
         if self.ui.context_menu_at.take().is_some() {
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         // La fenêtre des liens, ouverte par un geste choisi (LIEN-3, fiche 102).
@@ -237,7 +237,7 @@ impl GlucoseApp {
         if self.ui.active_tool != ActiveTool::Select {
             self.ui.active_tool = ActiveTool::Select;
             self.update_cursor();
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         // Sans toast : la boîte reprend sa taille de départ sous les yeux de celui qui
@@ -266,7 +266,7 @@ impl GlucoseApp {
         // mégarde au retour.
         self.store.clear_selection();
         self.update_cursor();
-        self.mark_dirty();
+        self.sonder();
     }
     /// Les chiffres posent le **prédicat sémantique** des flèches sélectionnées (PRED-1).
     ///
@@ -302,7 +302,7 @@ impl GlucoseApp {
         // **Sans toast** : le sigle apparaît, change de couleur ou disparaît sous les yeux de
         // celui qui vient d'appuyer. Un message qui décrit ce que l'œil enregistre est du
         // bruit — la même règle que pour `Échap` et pour l'ordre d'empilement.
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -311,24 +311,24 @@ impl GlucoseApp {
     pub(crate) fn annuler(&mut self) {
         if self.editing_session.is_some() {
             self.apply_text_command(super::text_edit::keys::Command::Undo, false);
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         let done = self.store.undo();
         self.toast_if(done, "Annuler");
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Rétablit** ce que l'annulation a défait — `Ctrl+Y`, ou trois doigts touchés.
     pub(crate) fn retablir(&mut self) {
         if self.editing_session.is_some() {
             self.apply_text_command(super::text_edit::keys::Command::Redo, false);
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         let done = self.store.redo();
         self.toast_if(done, "Rétablir");
-        self.mark_dirty();
+        self.sonder();
     }
 
     pub(crate) fn toast_if(&mut self, happened: bool, message: &str) {
@@ -355,7 +355,7 @@ impl GlucoseApp {
         self.store.move_selected(&board, dx * pas, dy * pas);
         self.store.rattacher_la_selection(&board);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Aligne, distribue ou normalise la sélection** (ALIGNER, DISTRIBUER et NORMALISER, fiches
@@ -371,7 +371,7 @@ impl GlucoseApp {
             _ => 0,
         };
         if bouges > 0 {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -382,7 +382,7 @@ impl GlucoseApp {
     pub(crate) fn restack(&mut self, mv: StackMove) {
         let board = self.store.project.active_board_id.clone();
         if self.store.move_selection_in_stack(&board, mv) > 0 {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -396,14 +396,14 @@ impl GlucoseApp {
     pub(crate) fn duplicate_selection(&mut self) {
         let board = self.store.project.active_board_id.clone();
         self.store.duplicate_selected(&board);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Supprime la sélection entière.
     ///
     /// Un geste, un endroit : la touche `Suppr` et le bouton de la barre d'action appellent
     /// la même fonction. Deux chemins vers un même geste finissent toujours par diverger —
-    /// l'un oublie le toast, l'autre le `mark_dirty`.
+    /// l'un oublie le toast, l'autre le `sonder`.
     ///
     /// **Elle se tait** : les nœuds disparaissent, et c'est tout ce qu'un « Supprimé » disait —
     /// comme un collage, qui se voit et se tait (fiche 51 § 2). Sa place est allée à `Ctrl+N`,
@@ -415,7 +415,7 @@ impl GlucoseApp {
         }
         let board = self.store.project.active_board_id.clone();
         self.store.delete_selected(&board);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Bascule le verrou des images sélectionnées (fiche 08 § 1.3).
@@ -433,7 +433,7 @@ impl GlucoseApp {
         } else {
             "Images déverrouillées"
         });
-        self.mark_dirty();
+        self.sonder();
     }
 
     pub(crate) fn select_all(&mut self) {

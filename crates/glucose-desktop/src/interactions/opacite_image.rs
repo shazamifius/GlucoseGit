@@ -74,7 +74,7 @@ impl GlucoseApp {
         if let Some(session) = self.glisser.opacite.as_mut() {
             session.departs = departs;
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Le lâcher : le geste se referme sur un seul `Ctrl+Z`, ou sur rien s'il n'a pas bougé.
@@ -95,7 +95,7 @@ impl GlucoseApp {
             return false;
         }
         self.store.cancel_live_edit();
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

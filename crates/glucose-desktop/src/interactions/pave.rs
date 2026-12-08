@@ -202,7 +202,7 @@ impl GlucoseApp {
         }
         if let Some(mouvement) = self.toucher.attente.take() {
             self.appliquer_le_pave(mouvement);
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -229,7 +229,7 @@ impl GlucoseApp {
             let centre = self.ancre_du_zoom();
             self.toucher
                 .attendre(Mouvement::pincement(echelle, centre, (0.0, 0.0)));
-            self.mark_dirty();
+            self.sonder();
         }
     }
 

@@ -233,7 +233,7 @@ impl GlucoseApp {
             && (self.place_image_file(board, path, (wx, wy)).is_ok()
                 || self.poser_une_video(board, path, (wx, wy)))
         {
-            self.mark_dirty();
+            self.sonder();
             return;
         }
 
@@ -274,7 +274,7 @@ impl GlucoseApp {
         );
         // Sans message : la carte apparaît sous le curseur, et cela se regarde.
         self.store.add_annotation(board, ann);
-        self.mark_dirty();
+        self.sonder();
     }
 }
 
@@ -330,7 +330,7 @@ impl GlucoseApp {
     /// et cela se regarde — comme un vol réussi se tait.
     fn poser_une_image_collee(&mut self, board: &str, img: BoardImage) {
         self.store.add_image(board, img);
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

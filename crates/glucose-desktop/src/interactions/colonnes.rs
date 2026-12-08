@@ -27,7 +27,7 @@ impl GlucoseApp {
             self.store.disposer_en_colonnes(&board, m, proportion);
         }
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

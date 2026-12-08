@@ -82,7 +82,7 @@ impl GlucoseApp {
         if (cx..=cx + cw).contains(&px) && (cy..=cy + ch).contains(&py) {
             self.store.retirer_la_zone(&board, &id);
             self.ui.zones.choisie = None;
-            self.mark_dirty();
+            self.sonder();
             return true;
         }
         let point = self.sous_le_curseur();
@@ -119,7 +119,7 @@ impl GlucoseApp {
             .cloned();
         let Some(zone) = zone else {
             if self.ui.zones.choisie.take().is_some() {
-                self.mark_dirty();
+                self.sonder();
             }
             return false;
         };
@@ -138,7 +138,7 @@ impl GlucoseApp {
             depart: boite(zone),
             pointeur,
         });
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La zone tenue suit la main** : déplacée par son bandeau, tirée par un coin jusqu'à sa
@@ -161,7 +161,7 @@ impl GlucoseApp {
         let board = self.store.project.active_board_id.clone();
         self.store
             .placer_la_zone(&board, &tenue.zone, (r.left, r.top, r.width, r.height));
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -179,7 +179,7 @@ impl GlucoseApp {
         };
         let board = self.store.project.active_board_id.clone();
         self.store.retirer_la_zone(&board, &id);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

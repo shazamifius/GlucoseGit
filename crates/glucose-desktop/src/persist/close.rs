@@ -145,7 +145,7 @@ impl GlucoseApp {
             (true, Apres::Quitter) => self.ui.fermer_la_fenetre = true,
             (true, Apres::Installer(installeur)) => self.relancer_pour_installer(&installeur),
             (false, Apres::Installer(_)) => self.reporter_la_mise_a_jour(),
-            (false, Apres::Quitter) => self.mark_dirty(),
+            (false, Apres::Quitter) => self.sonder(),
         }
     }
 

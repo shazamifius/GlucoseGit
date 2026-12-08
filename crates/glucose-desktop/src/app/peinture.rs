@@ -122,7 +122,8 @@ impl GlucoseApp {
         if self.pixmap.is_none() {
             self.pixmap = Pixmap::new(largeur, hauteur);
         }
-        self.mark_dirty();
+        // Une image entière, par définition.
+        self.tout_repeindre();
         self.poursuivre_les_attentes();
         self.peindre_ce_qui_a_change((largeur, hauteur), false);
     }

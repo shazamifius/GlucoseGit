@@ -194,7 +194,7 @@
  {
   "nom": "la grille armee ne redemande pas d'image",
   "fichier": "crates/glucose-desktop/src/interactions/storyboard.rs",
-  "avant": "        if self.ui.placement.storyboard.is_some() {\n            self.mark_dirty();\n        }",
+  "avant": "        if self.ui.placement.storyboard.is_some() {\n            self.sonder();\n        }",
   "apres": "        if self.ui.placement.storyboard.is_some() {}",
   "cmd": [
    "cargo",
@@ -419,7 +419,7 @@
    "dock"
   ]
  },
-  {
+ {
   "nom": "les champs du panneau ecrasent ce qu'on regle",
   "fichier": "crates/glucose-desktop/src/dock/storyboard.rs",
   "avant": "        if grille == self.vue {\n            return;\n        }\n",

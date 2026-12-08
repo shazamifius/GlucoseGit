@@ -4,11 +4,16 @@
 use super::GlucoseApp;
 
 impl GlucoseApp {
-    /// Ce que la prochaine image devra redessiner, pris comme la peinture le prend : une
-    /// épreuve y lit si un geste a demandé une image, sans avoir à en peindre une.
+    /// **Ce que la prochaine image peut repeindre, au plus**, pris comme la peinture le prend :
+    /// une épreuve y lit si un geste a demandé une image, sans avoir à en peindre une. Une sonde
+    /// demandée (fiche 281) peut aller jusqu'à tout : elle se lit `Tout`.
     #[cfg(test)]
     pub(crate) fn prendre_la_salissure(&self) -> crate::salissure::Salissure {
-        self.salissure.replace(crate::salissure::Salissure::Rien)
+        let sale = self.salissure.replace(crate::salissure::Salissure::Rien);
+        if self.sonde_demandee.take() {
+            return crate::salissure::Salissure::Tout;
+        }
+        sale
     }
 
     /// **Une image est-elle demandée, à repeindre ?** Sans rien prendre — le singe y lit si
@@ -27,22 +32,24 @@ impl GlucoseApp {
         self.sonde_demandee.take()
     }
 
-    /// Marque **toute** la vue comme sale et planifie un rafraîchissement (R-15).
-    ///
-    /// C'est la déclaration de celui qui ne sait pas ce qu'il a changé, et elle reste juste :
-    /// redessiner l'écran entier coûte ce qu'il coûtait hier. Un geste qui sait désigner sa
-    /// zone appelle [`GlucoseApp::salir`] et paie beaucoup moins.
-    pub fn mark_dirty(&self) {
+    /// **Repeint tout l'écran** — la déclaration de ce que la sonde ne peut pas voir (fiche 281) :
+    /// ce que la scène tire de ses caches, sans que le document, la vue ou l'interface changent —
+    /// une photo décodée, l'image suivante d'une vidéo ou d'un GIF, un tracé de flèche rattrapé,
+    /// la netteté qui revient, ce que dessine un module. Tout le reste demande
+    /// [`GlucoseApp::sonder`] — l'avis de l'IA compris : la sonde lit la lueur de chaque nœud.
+    pub fn tout_repeindre(&self) {
         self.salissure.set(crate::salissure::Salissure::Tout);
         self.demander_une_image();
     }
 
     /// **Demande une image, et que la sonde dise ce qui a changé** (🐞 50, fiche 281).
     ///
-    /// La déclaration d'un geste qui peut tout changer sans savoir quoi — l'appui et le
-    /// relâchement de la souris passent par une quarantaine de gestionnaires. Avant, il salissait
-    /// tout l'écran (26 ms sur 3 000 textes, voie processeur) ; la sonde compare ce que la scène
-    /// et la chrome montrent à l'image d'avant, et ne repeint que ce qui diffère.
+    /// **La déclaration de tout geste qui change quelque chose** : le document, la sélection, la
+    /// vue, l'interface. Il ne dit pas quoi — la sonde compare ce que la scène et la chrome
+    /// montrent à l'image d'avant, et ne repeint que ce qui diffère ; un changement du cadre (la
+    /// vue, la fenêtre, le thème…) repeint tout. Avant, chaque gestionnaire salissait tout
+    /// l'écran (`mark_dirty`, 26 ms sur 3 000 textes, voie processeur), ou devinait sa zone et
+    /// l'oubliait un jour (🐞 51, 52).
     pub fn sonder(&self) {
         self.sonde_demandee.set(true);
         self.demander_une_image();
@@ -50,7 +57,7 @@ impl GlucoseApp {
 
     /// **Demande une image sans rien salir** (NETTETE-1) : ce qui est peint reste juste, seule
     /// la présentation a du travail à finir — des textures que la carte a reportées. La
-    /// demande compte pour la raison qui la fait, comme celle d'un `mark_dirty`.
+    /// demande compte pour la raison qui la fait, comme celle d'un `sonder`.
     pub(crate) fn demander_une_image(&self) {
         self.provenance.noter_une_demande();
         self.noter_l_echeance(std::time::Instant::now());

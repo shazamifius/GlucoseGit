@@ -105,7 +105,7 @@ impl GlucoseApp {
             Commande::Palette => self.ouvrir_la_palette(But::Lancer),
             OublierLesAgents | Collaborer | CopieMd | MisesAJour | Reglages => self.acces(commande),
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -139,7 +139,7 @@ impl GlucoseApp {
             Commande::Arbre => self.basculer_l_arbre(),
             _ => {}
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 

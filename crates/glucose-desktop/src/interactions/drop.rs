@@ -283,7 +283,7 @@ impl GlucoseApp {
         if !message.is_empty() {
             self.dire_le_depot(message);
         }
-        self.mark_dirty();
+        self.sonder();
         posees
     }
 

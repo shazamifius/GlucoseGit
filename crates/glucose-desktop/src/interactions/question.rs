@@ -29,7 +29,7 @@ impl GlucoseApp {
         if let Some((_, remplacee)) = self.ui.question.replace((question, suite)) {
             self.laisser(remplacee);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La question prend tout ce qui la touche** tant qu'elle est posée : ce qui est
@@ -55,7 +55,7 @@ impl GlucoseApp {
             p.choisie = i;
             self.la_couleur_a_change();
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -77,7 +77,7 @@ impl GlucoseApp {
         if reponse_sous(&placee, pointer.x, pointer.y) == Some(pressee) {
             self.repondre_a_la_question(Some(pressee));
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -132,7 +132,7 @@ impl GlucoseApp {
             }
             _ => {}
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -154,7 +154,7 @@ impl GlucoseApp {
         };
         p.avancer(pas);
         self.la_couleur_a_change();
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -176,7 +176,7 @@ impl GlucoseApp {
             self.ui.question = None;
             self.gerer_un_document(chemin);
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -256,7 +256,7 @@ impl GlucoseApp {
             Suite::EcrireLaCase { board, case, texte } => {
                 if let (true, Some(ecrit)) = (oui, champ) {
                     self.store.ecrire_dans_la_case(&board, &case, texte, &ecrit);
-                    self.mark_dirty();
+                    self.sonder();
                 }
             }
             Suite::FlecheEnDouble {

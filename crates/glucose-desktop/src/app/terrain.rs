@@ -581,7 +581,7 @@ mod tests {
         app.chronique.entracte.ouvrir(il_y_a_vingt_secondes);
         app.noter_l_echeance(il_y_a_vingt_secondes + Duration::from_millis(1));
         // Une seconde demande, plus tard, ne raccourcit pas le gel : l'oeil attend la premiere.
-        app.mark_dirty();
+        app.sonder();
         app.noter_le_gel_en_cours();
 
         let gel = app

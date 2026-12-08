@@ -42,7 +42,7 @@ impl GlucoseApp {
                 self.vol.voler_vers(cible);
             }
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Le zoom changerait-il la vue ?** Au bout de l'échelle de la molette, ou déjà à 100 %, il

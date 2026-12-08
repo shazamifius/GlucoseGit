@@ -33,7 +33,7 @@ impl GlucoseApp {
         if let Some(id) = voisine {
             self.ecrire_la_case(&id, texte);
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -157,7 +157,7 @@ impl GlucoseApp {
             }
             _ => return,
         }
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

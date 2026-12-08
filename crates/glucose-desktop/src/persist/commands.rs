@@ -130,7 +130,7 @@ impl GlucoseApp {
             self.lire_l_histoire();
         }
         self.sync_window_title();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Enregistrer ne réécrit plus rien** (HISTOIRE-1). Le document s'écrit déjà, geste
@@ -222,7 +222,7 @@ impl GlucoseApp {
             Err(err) => err.to_string(),
         };
         self.sync_window_title();
-        self.mark_dirty();
+        self.sonder();
         message
     }
 

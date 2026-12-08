@@ -122,7 +122,7 @@ impl crate::app::GlucoseApp {
         self.retirer_les_copies_scellees();
         if let Some((_, Suite::Palette(etat))) = &self.ui.question {
             if etat.but == But::Ouvrir && etat.fouillee != self.disque.fouille.version() {
-                self.mark_dirty();
+                self.sonder();
             }
         }
     }

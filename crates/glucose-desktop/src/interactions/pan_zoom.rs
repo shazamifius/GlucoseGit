@@ -259,7 +259,7 @@ impl GlucoseApp {
             }
             Geste::Pan(dx, dy) => self.elan.pousser_pan(dx, dy, maintenant),
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce qui prend la molette avant le canevas** : la palette sous le voile d'une question,
@@ -349,7 +349,7 @@ impl GlucoseApp {
                 self.elan.placer_pan(dx, dy);
             }
         }
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

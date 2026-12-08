@@ -115,7 +115,7 @@ impl GlucoseApp {
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.etat_affiche = nouveau;
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Collaborer › IA** : la porte MCP du nuage et l'API publique, chacune ouvrant sa fenêtre

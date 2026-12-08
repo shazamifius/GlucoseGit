@@ -57,9 +57,7 @@ pub(super) fn dessiner_les_curseurs(
             pixmap.stroke_path(&fleche, &sombre, &trait_, Transform::identity(), None);
         }
         let corps = 12.0 * s;
-        let (tw, _) = kit.typography.measure_text(&c.nom, corps, Face::Regular);
-        let (w, h) = (tw + 14.0 * s, 20.0 * s);
-        let (px, py) = (x + 10.0 * s, y + 20.0 * s);
+        let (px, py, w, h) = pilule_du_nom(kit.typography, c, (x, y), s);
         if let Some(pilule) = crate::ui::toast::pilule(px, py, w, h, h / 2.0) {
             pixmap.fill_path(
                 &pilule,
@@ -81,6 +79,38 @@ pub(super) fn dessiner_les_curseurs(
             },
         );
     }
+}
+
+/// La pilule du nom, à l'écran (x, y, largeur, hauteur), pour un curseur dont la pointe est en
+/// `(x, y)`.
+fn pilule_du_nom(
+    typographie: &crate::typography::Typography,
+    c: &CurseurDuPair,
+    (x, y): (f32, f32),
+    s: f32,
+) -> (f32, f32, f32, f32) {
+    let (tw, _) = typographie.measure_text(&c.nom, 12.0 * s, Face::Regular);
+    (x + 10.0 * s, y + 20.0 * s, tw + 14.0 * s, 20.0 * s)
+}
+
+/// **Ce que couvre le curseur d'un participant** à l'écran (x, y, largeur, hauteur) : sa flèche
+/// et son nom — la sonde de la scène (fiche 281) le lit ici.
+pub(crate) fn emprise(
+    typographie: &crate::typography::Typography,
+    c: &CurseurDuPair,
+    (vp, echelle_ui): (&Viewport, f32),
+) -> (f32, f32, f32, f32) {
+    let s = crate::theme::clamp_ui_scale(echelle_ui);
+    let (sx, sy) = world_to_screen(c.monde.0, c.monde.1, vp);
+    let (x, y) = (sx as f32, sy as f32);
+    let (px, py, w, h) = pilule_du_nom(typographie, c, (x, y), s);
+    let droite = (x + 13.0 * s).max(px + w);
+    (
+        x - 2.0 * s,
+        y - 2.0 * s,
+        droite - x + 4.0 * s,
+        py + h - y + 4.0 * s,
+    )
 }
 
 fn fleche(x: f32, y: f32, s: f32) -> Option<tiny_skia::Path> {

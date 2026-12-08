@@ -87,15 +87,18 @@ impl GlucoseApp {
         (magasin.tournees_neuves, magasin.mesurees_neuves) = (false, false);
         self.attentes.redresse_pour.clone_from(&self.store.identite);
         if redresses + mesurees > 0 {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
-    /// **L'avis de l'IA**, s'il est neuf, passe au rendu ; toute l'image se refait — chaque halo,
-    /// chaque ornement de texte peut avoir changé de couleur.
+    /// **L'avis de l'IA**, s'il est neuf, passe au rendu ; la sonde trouve chaque halo, chaque
+    /// ornement de texte, chaque bout de flèche qui a changé de couleur (fiche 281).
     fn suivre_la_parente(&mut self) {
         if self.renderer.sens_des_textes.suivre(&self.store) {
-            self.mark_dirty();
+            // La sonde lit la lueur de chaque nœud et la teinte des bouts de chaque flèche : seul ce
+            // dont la couleur change se repeint (fiche 281) — l'avis se refait à chaque changement
+            // du document, et repeignait tout l'écran à chaque lettre.
+            self.sonder();
         }
     }
 }

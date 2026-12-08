@@ -300,7 +300,7 @@ pub struct GlucoseApp {
     echelle_precedente: f64,
     /// Ce qui a changé depuis la dernière image, et doit donc être redessiné (A.1).
     ///
-    /// Dans une `Cell` pour que [`GlucoseApp::mark_dirty`] reste en `&self` : soixante-deux
+    /// Dans une `Cell` pour que [`GlucoseApp::sonder`] reste en `&self` : soixante-deux
     /// appelants la prennent ainsi, et leur imposer `&mut` pour noter une salissure aurait
     /// remonté l'emprunt à travers tout l'arbre des gestes. La salissure tient une liste de
     /// zones (🐞 50) : on la sort de la cellule pour l'allonger (`replace`), jamais par `take`,
@@ -316,7 +316,7 @@ pub struct GlucoseApp {
     /// mesure depuis lui, et non depuis l'image précédente : entre les deux, l'application
     /// n'avait peut-être rien à montrer, et ce repos n'est pas un gel.
     ///
-    /// En `Cell` pour la même raison que la salissure : `mark_dirty` ne prend que `&self`.
+    /// En `Cell` pour la même raison que la salissure : `sonder` ne prend que `&self`.
     image_due: std::cell::Cell<Option<std::time::Instant>>,
     /// **Un geste a demandé qu'on regarde ce qui a changé** (fiche 281) : la prochaine image
     /// compare la scène et la chrome à celles d'avant, même si rien n'a été déclaré sale.

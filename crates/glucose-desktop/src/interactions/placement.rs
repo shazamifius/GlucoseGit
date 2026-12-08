@@ -123,7 +123,7 @@ impl GlucoseApp {
                 .is_some_and(|f| f.guides.x.is_some() || f.guides.y.is_some())
         };
         if guides(&fantome) || guides(&self.ui.placement.fantome) {
-            self.mark_dirty();
+            self.sonder();
         } else {
             for f in [&fantome, &self.ui.placement.fantome].into_iter().flatten() {
                 self.salir(f.rect);

@@ -180,5 +180,225 @@
    "--",
    "mode_3_le_curseur"
   ]
+ },
+ {
+  "nom": "fiche 281 : la sonde ne voit pas l'opacité d'un lien près de la main (LIEN-4)",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            opacite: self.opacite(n, passe, lumiere),",
+  "apres": "            opacite: self.opacite(n, passe, lumiere).filter(|_| false),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lien_4_la_souris_qui"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la sonde ne voit pas les curseurs des participants",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            noter(Morceau::Curseur(c.nom.clone(), c.couleur), place);",
+  "apres": "            let _ = (place, &c.nom);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_curseur_d_un_participant"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la sonde ne voit pas les images qui arrivent",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            noter(Morceau::Arrivage(a.numero), au_monde(pilule));",
+  "apres": "            let _ = (pilule, a.numero);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_curseur_d_un_participant"
+  ]
+ },
+ {
+  "nom": "fiche 281 : un domaine recoloré ne change pas le cadre",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            domaines: vue.store.project.domains.clone(),",
+  "apres": "            domaines: Vec::new(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_cadre_qui_change"
+  ]
+ },
+ {
+  "nom": "fiche 281 : une lettre tapée ne demande pas la sonde",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "        // — une lettre repeignait tout l'écran.\n        self.sonder();\n",
+  "apres": "        // — une lettre repeignait tout l'écran.\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_lettre"
+  ]
+ },
+ {
+  "nom": "fiche 281 : une couleur posée ne demande pas la sonde",
+  "fichier": "crates/glucose-desktop/src/interactions/couleurs.rs",
+  "avant": "        self.store.end_live_edit();\n        self.sonder();\n",
+  "apres": "        self.store.end_live_edit();\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_colorer"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la sonde compare la sûreté brute, pas l'opacité peinte",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "crate::renderer::halo::alpha_montre(eclat, surete, presence),",
+  "apres": "(surete.to_bits() as u8) ^ crate::renderer::halo::alpha_montre(eclat, surete, presence),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_un_avis_qui_derive"
+  ]
+ },
+ {
+  "nom": "fiche 281 : un avis recalculé pose ses couleurs telles quelles",
+  "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+  "avant": "&& distance(avant, couleur) < DIFFERENCE_A_PEINE_VISIBLE =>",
+  "apres": "&& distance(avant, couleur) < 0.0 =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_derive"
+  ]
+ },
+ {
+  "nom": "fiche 281 : le gris d'un texte seul se retient à la place d'une famille",
+  "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+  "avant": "if seul(avant) == seul(couleur)",
+  "apres": "if seul(avant) == seul(avant)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_derive"
+  ]
+ },
+ {
+  "nom": "fiche 281 : toute couleur se retient, même visiblement changée",
+  "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+  "avant": "&& distance(avant, couleur) < DIFFERENCE_A_PEINE_VISIBLE =>",
+  "apres": "&& distance(avant, couleur) < 10.0 =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_derive"
+  ]
+ },
+ {
+  "nom": "fiche 281 : un coude tiré ne demande pas la sonde",
+  "fichier": "crates/glucose-desktop/src/interactions/arrow_edit.rs",
+  "avant": "            .move_arrow_bend(&board, &session.arrow_id, session.bend, (wx, wy));\n        self.sonder();",
+  "apres": "            .move_arrow_bend(&board, &session.arrow_id, session.bend, (wx, wy));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_tirer_un_coude"
+  ]
  }
 ]

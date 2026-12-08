@@ -57,7 +57,7 @@ impl GlucoseApp {
         };
         self.ui.onglets.tenu = None;
         self.ui.onglets.renomme = Some((id.to_string(), TextEntry::new(nom)));
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Une touche pendant qu'un onglet se renomme. Rend `true` si elle est consommée.
@@ -80,7 +80,7 @@ impl GlucoseApp {
                 }
             }
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -99,7 +99,7 @@ impl GlucoseApp {
         if !nom.is_empty() && actuel.is_some_and(|a| a != nom) {
             self.store.rename_board(&id, nom);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **L'onglet tenu suit la souris** : au-delà d'un tremblement, il glisse. Rend `true`
@@ -114,7 +114,7 @@ impl GlucoseApp {
         if !tenu.glisse && bouge > tremblement {
             tenu.glisse = true;
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -130,7 +130,7 @@ impl GlucoseApp {
             let sur = cible(&onglets, x, y);
             self.ranger_l_onglet_sur(&tenu.id, sur);
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -177,7 +177,7 @@ impl GlucoseApp {
             Err(e) => e.to_string(),
         };
         self.ui.show_toast(message);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Un board de plus, nommé d'après le nombre d'onglets — comme Glucose Tauri.
@@ -188,7 +188,7 @@ impl GlucoseApp {
         let name = format!("Board {}", self.store.onglets().count() + 1);
         let id = self.store.add_board(name);
         self.store.set_active_board_id(id);
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

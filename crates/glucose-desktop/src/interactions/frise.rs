@@ -85,7 +85,7 @@ impl GlucoseApp {
             self.ui.frise = Some(Frise { vue, tenue: None });
             self.store.set_temporal_filter(Some(vue));
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// La frise posée, si elle est ouverte et l'interface montrée.
@@ -122,7 +122,7 @@ impl GlucoseApp {
             }
             Some(Endroit::Ailleurs) => {}
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -153,7 +153,7 @@ impl GlucoseApp {
         };
         if self.store.temporal_filter != Some(neuve) {
             self.store.set_temporal_filter(Some(neuve));
-            self.mark_dirty();
+            self.sonder();
         }
         true
     }
@@ -163,7 +163,7 @@ impl GlucoseApp {
         match &mut self.ui.frise {
             Some(r) if r.tenue.is_some() => {
                 r.tenue = None;
-                self.mark_dirty();
+                self.sonder();
                 true
             }
             _ => false,
@@ -204,7 +204,7 @@ impl GlucoseApp {
         };
         let vue = vue_apres(r.vue, p.piste, x, geste);
         self.ui.frise = Some(Frise { vue, ..r });
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

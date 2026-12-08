@@ -32,7 +32,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.poser_l_operateur(&board, &ids, voulu);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

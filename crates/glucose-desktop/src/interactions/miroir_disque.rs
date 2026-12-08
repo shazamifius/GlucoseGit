@@ -279,7 +279,7 @@ impl GlucoseApp {
             maintenant(),
         );
         if let Some(premiere) = fait {
-            self.mark_dirty();
+            self.sonder();
             self.oublier_les_pixels(&a_oublier);
             if premiere {
                 self.poser_la_premiere_vue(&miroir.tableau);

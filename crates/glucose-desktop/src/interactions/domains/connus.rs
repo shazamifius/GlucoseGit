@@ -69,7 +69,7 @@ impl GlucoseApp {
             self.disque.recenseur.vu = Some((ici, self.store.version));
             self.dock_manager.domains.connus = self.domaines_connus();
             if arrive {
-                self.mark_dirty();
+                self.sonder();
             }
         }
         self.aller_a_la_destination();
@@ -281,7 +281,7 @@ impl GlucoseApp {
         if self.store.project.active_board_id != ligne.tableau {
             self.store.set_active_board_id(&ligne.tableau);
         }
-        self.mark_dirty();
+        self.sonder();
         self.voler_vers_le_noeud(&ligne.noeud);
     }
 
@@ -316,7 +316,7 @@ impl GlucoseApp {
         } else {
             premier
         };
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

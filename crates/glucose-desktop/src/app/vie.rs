@@ -64,7 +64,7 @@ impl GlucoseApp {
                 Err(e) => crate::dire_erreur!("[Glucose] vie : aucune presentation possible : {e}"),
             }
         }
-        self.mark_dirty();
+        self.sonder();
         crate::dire!(
             "[Glucose] vie : au premier plan, la surface revenue en {} ms",
             debut.elapsed().as_millis()
@@ -87,7 +87,7 @@ impl GlucoseApp {
         let reduit = crate::plateforme::mouvement::reduit();
         if self.renderer.magasin.mouvement_reduit() != reduit {
             self.renderer.magasin.reduire_le_mouvement(reduit);
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -115,7 +115,7 @@ impl GlucoseApp {
             marges.clavier
         );
         self.ui.marges = marges;
-        self.mark_dirty();
+        self.sonder();
         self.garder_la_ligne_en_vue();
     }
 }

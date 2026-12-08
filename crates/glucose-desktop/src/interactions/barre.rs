@@ -35,7 +35,7 @@ impl GlucoseApp {
             let _ = crate::persist::atomic::write_atomic(&souvenir, b"1");
         }
         // La bande gagne ou perd la place des trois boutons : toute la chrome change.
-        self.mark_dirty();
+        self.sonder();
     }
 
     fn souvenir_de_la_barre(&self) -> std::path::PathBuf {

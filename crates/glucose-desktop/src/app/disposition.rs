@@ -55,7 +55,7 @@ impl GlucoseApp {
     pub(crate) fn remettre_les_tiroirs(&mut self) {
         self.dock_manager.disposer(self.disposition_du_preset());
         self.ecrire_la_disposition(Some("Les tiroirs sont à leur place".into()));
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

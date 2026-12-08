@@ -76,7 +76,7 @@ impl GlucoseApp {
             }
             autre => self.modifier_le_champ(ou, |c| appliquer(c, autre, etendre)),
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 

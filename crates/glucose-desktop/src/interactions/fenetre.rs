@@ -102,7 +102,7 @@ impl GlucoseApp {
         if !self.store.montrer_les_liens(&id) {
             return false;
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -148,7 +148,7 @@ impl GlucoseApp {
         };
         self.store.fermer_la_fenetre_des_liens();
         self.voler_vers_le_noeud(&original);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -158,7 +158,7 @@ impl GlucoseApp {
         if !self.store.fermer_la_fenetre_des_liens() {
             return false;
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -191,7 +191,7 @@ impl GlucoseApp {
         };
         if self.modifiers.shift_key() {
             self.store.montrer_les_liens(&vise);
-            self.mark_dirty();
+            self.sonder();
             return true;
         }
         self.aller_depuis_la_fenetre(&vise)

@@ -80,8 +80,8 @@ impl Fleche {
         };
         let morceaux = noyau::morceaux_with(ann, noeuds)?;
         let teintes = sens.degrade(
-            couleur_d_un_bout(sens, (board, pass), source_id.as_deref()),
-            couleur_d_un_bout(sens, (board, pass), target_id.as_deref()),
+            couleur_d_un_bout(sens, (board, pass.index), source_id.as_deref()),
+            couleur_d_un_bout(sens, (board, pass.index), target_id.as_deref()),
         );
         Some(Self {
             morceaux,
@@ -216,12 +216,14 @@ fn unite((r, g, b): Rgb) -> [f32; 3] {
 /// **La couleur d'un bout de flèche** : la lueur du texte qu'il touche — sa famille de sens, ou la
 /// couleur qu'on lui a choisie (PARENTE-2) —, le gris neutre de ce dont on ne sait pas le sens :
 /// une photo, un post-it, un bout dans le vide. Chez Tauri, une teinte de bruit, *« temporaire »*.
-fn couleur_d_un_bout(
+/// Le nœud se trouve par l'index, jamais en parcourant le tableau (fiche 280) ; la sonde de la
+/// scène lit la même (fiche 281).
+pub(crate) fn couleur_d_un_bout(
     sens: &super::sens::SensDesTextes,
-    (board, pass): (&Board, ViewPass<'_>),
+    (board, index): (&Board, &glucose_core::quadtree::SpatialHash),
     noeud: Option<&str>,
 ) -> Rgb {
-    let touche = noeud.and_then(|id| match noeud_au_rang(board, pass.index.rang_de(id)?)? {
+    let touche = noeud.and_then(|id| match noeud_au_rang(board, index.rang_de(id)?)? {
         Noeud::Annotation(a) if a.id() == id => Some(a),
         _ => None,
     });

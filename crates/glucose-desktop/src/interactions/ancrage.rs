@@ -67,7 +67,7 @@ impl GlucoseApp {
             defilement: 0.0,
         });
         self.voler_vers_la_carte_de_l_etape();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Les ancres gardées d'un côté, remises aux positions du texte d'aujourd'hui : ce qu'on
@@ -136,7 +136,7 @@ impl GlucoseApp {
                 if let Some(a) = self.ui.ancrage.as_mut() {
                     a.glisse = Some((o, o, ajoute));
                 }
-                self.mark_dirty();
+                self.sonder();
             }
         }
         true
@@ -188,7 +188,7 @@ impl GlucoseApp {
         if let Some(a) = self.ui.ancrage.as_mut() {
             a.defilement = (a.defilement + points).clamp(0.0, max);
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -201,7 +201,7 @@ impl GlucoseApp {
             if let Some((_, fin, _)) = self.ui.ancrage.as_mut().and_then(|a| a.glisse.as_mut()) {
                 *fin = o;
             }
-            self.mark_dirty();
+            self.sonder();
         }
         true
     }
@@ -249,7 +249,7 @@ impl GlucoseApp {
                 vec![ancre]
             };
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -279,7 +279,7 @@ impl GlucoseApp {
             ActionDAncrage::Terminer => self.terminer_l_ancrage(),
             ActionDAncrage::Annuler => self.ui.ancrage = None,
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Écrit les deux côtés, en un seul geste** — qu'un `Ctrl+Z` défait d'un coup.

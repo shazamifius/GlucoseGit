@@ -76,7 +76,7 @@ impl GlucoseApp {
         }
         self.ui.placement.storyboard = Some(grille);
         self.ui.placement.cible = cible;
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce que demande le panneau du storyboard** (STORYBOARD-1).
@@ -125,7 +125,7 @@ impl GlucoseApp {
                 }
             }
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Passe au storyboard voisin** dans le panneau (‹ ›), en tournant : il devient le
@@ -178,7 +178,7 @@ impl GlucoseApp {
     /// 13/10 : « l'outil storyboard ne fonctionne pas au survol »).
     pub(crate) fn suivre_la_grille_armee(&mut self) {
         if self.ui.placement.storyboard.is_some() {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -195,7 +195,7 @@ impl GlucoseApp {
         if let Some((ne, _)) = self.store.storyboard_de_la_selection(&board, grille, coin) {
             self.ui.storyboard.choisie = None;
             self.ui.storyboard.courant = Some(ne);
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -204,7 +204,7 @@ impl GlucoseApp {
         if self.ui.placement.storyboard.take().is_none() {
             return false;
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -270,7 +270,7 @@ impl GlucoseApp {
             .store
             .inserer_une_case(&board, &sb, rang + usize::from(apres));
         self.ui.storyboard.choisie = neuve;
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -308,7 +308,7 @@ impl GlucoseApp {
             point: Some(coin),
             decalage: (coin.0 - main.0, coin.1 - main.1),
         });
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -328,7 +328,7 @@ impl GlucoseApp {
         });
         let Some((case, texte)) = sous_la_main else {
             if self.ui.storyboard.choisie.take().is_some() {
-                self.mark_dirty();
+                self.sonder();
             }
             return false;
         };
@@ -353,7 +353,7 @@ impl GlucoseApp {
             pointeur: point,
             suite,
         });
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -369,7 +369,7 @@ impl GlucoseApp {
         let case = (tenue.case.as_str(), tenue.depart);
         self.store
             .glisser_la_case(&board, case, &tenue.portees, total);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -409,7 +409,7 @@ impl GlucoseApp {
                 .deplacer_la_case(&board, tenue_par, rang, tenue.suite.origine);
         }
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Retire la case choisie** — sa croix, ou la touche Suppr. Rend vrai s'il y en avait une.
@@ -419,7 +419,7 @@ impl GlucoseApp {
         };
         let board = self.store.project.active_board_id.clone();
         self.store.retirer_la_case(&board, &id);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

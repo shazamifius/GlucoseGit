@@ -11,14 +11,14 @@ impl GlucoseApp {
     pub(crate) fn basculer_l_arbre(&mut self) {
         self.dock_manager.toggle_tab(TabId::Arbre);
         self.suivre_l_arbre();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **À chaque tour de la boucle** : la liste relue quand le document a changé — et seulement
     /// tiroir ouvert, pour que l'arbre ne coûte rien à qui ne le regarde pas.
     pub(crate) fn suivre_l_arbre(&mut self) {
         if self.dock_manager.is_open(TabId::Arbre) && self.dock_manager.arbre.lire(&self.store) {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -28,7 +28,7 @@ impl GlucoseApp {
             ArbreIntent::Voir(ligne) => ligne,
             ArbreIntent::Plier(id) => {
                 self.dock_manager.arbre.basculer(&id);
-                self.mark_dirty();
+                self.sonder();
                 return;
             }
         };
@@ -40,6 +40,6 @@ impl GlucoseApp {
             }
         }
         self.cadrer(true);
-        self.mark_dirty();
+        self.sonder();
     }
 }

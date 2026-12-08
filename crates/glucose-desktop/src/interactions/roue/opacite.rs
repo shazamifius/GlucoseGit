@@ -53,7 +53,7 @@ impl GlucoseApp {
         if let Some(opacite) = opacite {
             self.store.opacifier_la_selection(opacite);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

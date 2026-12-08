@@ -67,7 +67,7 @@ impl GlucoseApp {
     /// Décale la vue du tableau actif de `decalage` pixels, et rend celle d'où elle partait — le
     /// vol y revient ; rien quand le système demande de réduire les animations.
     fn decaler_la_vue(&mut self, decalage: f64) -> Option<Viewport> {
-        self.mark_dirty();
+        self.sonder();
         if crate::plateforme::mouvement::reduit() {
             return None;
         }

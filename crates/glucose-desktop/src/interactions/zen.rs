@@ -11,7 +11,7 @@ impl GlucoseApp {
         self.ui.zen = !self.ui.zen;
         self.ui.context_menu_at = None;
         // La bande part ou revient : toute la vue change de cadre.
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **L'indicateur « ZEN · Maj+F11 », cliqué** : le mode se referme, et le clic s'arrête là.

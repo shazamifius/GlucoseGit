@@ -44,8 +44,8 @@
  {
   "nom": "GESTE-19 — le clic n'ouvre pas la saisie",
   "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
-  "avant": "        self.start_text_edit(id, texte);\n        self.mark_dirty();",
-  "apres": "        let _ = (id, texte);\n        self.mark_dirty();",
+  "avant": "        self.start_text_edit(id, texte);\n        self.sonder();",
+  "apres": "        let _ = (id, texte);\n        self.sonder();",
   "cmd": [
    "bash",
    "outils/borne.sh",

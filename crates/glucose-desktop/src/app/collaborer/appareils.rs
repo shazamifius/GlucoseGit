@@ -261,7 +261,7 @@ impl GlucoseApp {
         cp.qui_entre.liste = Some(liste);
         if matches!(&self.ui.question, Some((q, _)) if q.titre == TITRE) {
             self.montrer_qui_est_entre();
-            self.mark_dirty();
+            self.sonder();
         }
     }
 

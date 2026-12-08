@@ -117,7 +117,7 @@ impl GlucoseApp {
         });
         let (w, h) = self.taille_de_la_fenetre();
         self.cadrer_la_lecture(w as u32, h as u32);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La fin de la lecture** : la vue d'avant revient, et l'interface.
@@ -126,7 +126,7 @@ impl GlucoseApp {
             return;
         };
         self.store.set_viewport(&lecture.board, lecture.vue_d_avant);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Pendant une lecture, ce qu'on demande à la caméra se perd** (fiche 68) — l'élan qu'on
@@ -160,7 +160,7 @@ impl GlucoseApp {
         };
         let (w, h) = self.taille_de_la_fenetre();
         self.cadrer_la_lecture(w as u32, h as u32);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La caméra de la lecture**, à chaque image : la case montrée remplit ce que l'écran
@@ -242,7 +242,7 @@ impl GlucoseApp {
         let maintenant = self.now_ms();
         if let Some(lecture) = self.ui.lecture.as_mut() {
             lecture.temps = lecture.temps.basculer(maintenant);
-            self.mark_dirty();
+            self.sonder();
         }
     }
 

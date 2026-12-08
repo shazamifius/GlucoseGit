@@ -85,7 +85,7 @@ impl GlucoseApp {
         q.choix = choix(&texte, datee);
         q.focus = 0;
         *ecrit = texte;
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La réponse** : la date écrite (« Dater », Entrée), une ère proposée, ou la retirer. Une
@@ -117,7 +117,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.ancrer_dans_le_temps(&board, &ids, date.as_ref());
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

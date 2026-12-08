@@ -197,7 +197,7 @@ impl GlucoseApp {
                 champ.selection = selection_de(&lu.texte, lu.selection);
                 champ.texte = lu.texte.clone();
             }
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         let Some(session) = self.editing_session.as_mut() else {
@@ -220,7 +220,7 @@ impl GlucoseApp {
             session.selection = selection_de(&session.buffer, lu.selection);
             session.goal_x = None;
         }
-        self.mark_dirty();
+        self.sonder();
         self.garder_la_ligne_en_vue();
     }
 }

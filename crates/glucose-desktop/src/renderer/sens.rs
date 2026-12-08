@@ -26,7 +26,7 @@
 
 use crate::parente::Avis;
 use glucose_core::arrow::aspect::Teintes;
-use glucose_core::couleur::Oklch;
+use glucose_core::couleur::{distance, Oklch, DIFFERENCE_A_PEINE_VISIBLE};
 use glucose_core::types::Annotation;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -87,9 +87,17 @@ impl SensDesTextes {
 
     /// **Pose ce que l'IA vient de dire** : chaque teinte sur le cercle de la clarté du bleu de
     /// Tauri, tournée pour que la famille du premier texte prenne sa teinte.
+    ///
+    /// **Une couleur que l'œil ne distinguerait pas de celle qu'il voit ne change pas** : chaque
+    /// avis recalculé fait dériver d'un cheveu la teinte et la vivacité de toutes les familles (le
+    /// cercle a pour origine le document, qu'un texte écrit déplace) ; posée telle quelle, cette
+    /// dérive repeignait mille halos pour quelques centaines de pixels (fiche 281). Sous la
+    /// [`DIFFERENCE_A_PEINE_VISIBLE`], le texte garde la couleur montrée ; la dérive qui s'accumule
+    /// au-delà se montre d'un coup.
     pub(crate) fn poser(&mut self, avis: &Avis) {
         let bleu = Oklch::des_octets(super::scene::membranes::BLEU_DE_TAURI);
         let vivacite = Oklch::cercle_des_teintes(bleu.l);
+        let montre = std::mem::take(&mut self.par_texte);
         self.par_texte = avis
             .iter()
             .map(|(id, a)| {
@@ -101,6 +109,18 @@ impl SensDesTextes {
                     }
                     .octets()
                 });
+                // Le gris d'un texte seul se reconnaît exactement (PIPETTE-3) : il ne se retient
+                // jamais à la place d'une famille, ni une famille à sa place.
+                let seul = |c: Rgb| c == self.gris;
+                let couleur = match montre.get(id) {
+                    Some(&(avant, _))
+                        if seul(avant) == seul(couleur)
+                            && distance(avant, couleur) < DIFFERENCE_A_PEINE_VISIBLE =>
+                    {
+                        avant
+                    }
+                    _ => couleur,
+                };
                 (id.clone(), (couleur, a.surete))
             })
             .collect();

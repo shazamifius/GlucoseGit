@@ -272,8 +272,8 @@
  {
   "nom": "PRESET-2 — un cache vidé redonne un nom déjà donné à la carte",
   "fichier": "crates/glucose-desktop/src/app/couleurs.rs",
-  "avant": "        self.charger_le_theme();\n        self.mark_dirty();\n",
-  "apres": "        self.charger_le_theme();\n        self.ui.rail_cache = None;\n        self.mark_dirty();\n",
+  "avant": "        self.charger_le_theme();\n        self.sonder();\n",
+  "apres": "        self.charger_le_theme();\n        self.ui.rail_cache = None;\n        self.sonder();\n",
   "cmd": [
    "cargo",
    "test",

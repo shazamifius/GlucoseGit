@@ -255,7 +255,7 @@ impl GlucoseApp {
                 *target_id = cible.node.clone();
             }
         });
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Ferme le geste de création : une seule entrée d'annulation pour tout le tracé.
@@ -281,7 +281,7 @@ impl GlucoseApp {
         if !self.demander_si_en_double(&board, &session.id) {
             self.store.end_live_edit();
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// La membrane prend ce qu'elle entoure (MEMB-9, la loi du dépôt) : la pose et l'adoption

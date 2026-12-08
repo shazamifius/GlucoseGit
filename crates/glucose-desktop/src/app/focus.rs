@@ -93,7 +93,7 @@ impl GlucoseApp {
             FocusAction::Stay(etat) => self.focus.etat = etat,
             FocusAction::Exit(etat) => {
                 self.focus.etat = etat;
-                self.mark_dirty();
+                self.sonder();
             }
             FocusAction::Enter { state, fit, .. } => {
                 self.focus.etat = state;
@@ -101,7 +101,7 @@ impl GlucoseApp {
                     y: fit.y + bandeau,
                     ..fit
                 });
-                self.mark_dirty();
+                self.sonder();
             }
         }
     }

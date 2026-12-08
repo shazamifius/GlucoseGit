@@ -57,7 +57,7 @@ impl GlucoseApp {
         if *self.dock_manager.disposition() != avant {
             self.ecrire_la_disposition(None);
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -97,7 +97,7 @@ impl GlucoseApp {
         };
         let neuf = (f64::from(b.defile) + points).clamp(0.0, f64::from(cache)) as f32;
         self.dock_manager.defilement.insert(b.tab, neuf);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 

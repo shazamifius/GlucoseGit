@@ -399,7 +399,7 @@ fn mode_3_le_curseur_d_un_texte_reduit_se_repeint_ou_il_se_voit() {
     app.sonder();
     app.peindre_ce_qui_a_change(ECRAN, false);
     let par_regions = app.pixmap.as_ref().expect("une image").data().to_vec();
-    app.mark_dirty();
+    app.tout_repeindre();
     app.peindre_ce_qui_a_change(ECRAN, false);
     let complete = app.pixmap.as_ref().expect("une image").data();
     let ecarts = par_regions

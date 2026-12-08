@@ -66,7 +66,7 @@ impl GlucoseApp {
         });
         // Toucher le texte qu'on écrit ressort le clavier, que le geste retour a pu rentrer.
         self.lancement.clavier.redemander();
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -85,7 +85,7 @@ impl GlucoseApp {
         if suivante != session.selection {
             session.selection = suivante;
             session.blink_timer = std::time::Instant::now();
-            self.mark_dirty();
+            self.sonder();
         }
         true
     }

@@ -168,7 +168,7 @@ impl GlucoseApp {
             }
             *suite = Suite::Palette(etat);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **La réponse de la palette** : la commande de ce rang, parmi celles que ce filtre trouve.

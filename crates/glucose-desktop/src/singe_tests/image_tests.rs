@@ -40,7 +40,7 @@ pub(super) fn l_image_par_regions_trompe(app: &mut GlucoseApp) -> Option<String>
     // Le message passager s'estompe avec l'horloge : entre les deux images, il a changé sans
     // qu'aucun geste ne le touche. Il se retire des deux — la règle juge les gestes, pas le temps.
     if app.ui.current_toast.take().is_some() {
-        app.mark_dirty();
+        app.tout_repeindre();
         app.peindre_ce_qui_a_change(TAILLE, false);
         return None;
     }
@@ -53,11 +53,11 @@ pub(super) fn l_image_par_regions_trompe(app: &mut GlucoseApp) -> Option<String>
     // deux peintures, sans geste. La règle juge les gestes : elle attend le repos.
     let _ = app.prochain_reveil();
     if app.une_image_est_demandee() {
-        app.mark_dirty();
+        app.tout_repeindre();
         app.peindre_ce_qui_a_change(TAILLE, false);
         return None;
     }
-    app.mark_dirty();
+    app.tout_repeindre();
     app.peindre_ce_qui_a_change(TAILLE, false);
     let complete = app.pixmap.as_ref()?;
     if let Some(d) = std::env::var_os("GLUCOSE_SINGE_PNG") {

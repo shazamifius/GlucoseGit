@@ -40,7 +40,7 @@ impl GlucoseApp {
     ) {
         if let (Reponse::Oui, Some(nom)) = (reponse, nom) {
             if self.store.renommer_le_dossier(board, id, &nom) {
-                self.mark_dirty();
+                self.sonder();
             }
         }
     }

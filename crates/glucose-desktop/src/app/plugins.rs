@@ -157,7 +157,8 @@ impl GlucoseApp {
         }
         let message = format!("Plugin « {} » installé et choisi", paquet.preset.nom);
         self.prendre_le_preset(paquet.preset, message);
-        self.mark_dirty();
+        // Un module dessine ce qu'il veut : la sonde ne le voit pas (fiche 281).
+        self.tout_repeindre();
     }
 }
 
@@ -242,7 +243,7 @@ impl GlucoseApp {
             true => self.prendre_le_preset(crate::presets::Preset::de_glucose(), message),
             false => self.ui.ajouter_au_toast(message),
         }
-        self.mark_dirty();
+        self.tout_repeindre();
     }
 
     fn dire_la_mise_a_jour_refusee(&mut self, refus: String) {
@@ -284,7 +285,7 @@ impl GlucoseApp {
             true => self.prendre_le_preset(paquet.preset, message),
             false => self.ui.ajouter_au_toast(message),
         }
-        self.mark_dirty();
+        self.tout_repeindre();
     }
 }
 

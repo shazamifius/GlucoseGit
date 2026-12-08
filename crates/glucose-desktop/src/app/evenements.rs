@@ -199,7 +199,7 @@ impl GlucoseApp {
                 }
                 // Le clavier du téléphone vient de sortir, peut-être (CLAVIER-3).
                 self.garder_la_ligne_en_vue();
-                self.mark_dirty();
+                self.sonder();
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;

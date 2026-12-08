@@ -24,7 +24,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.colorer_la_selection(couleur);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
         true
     }
 

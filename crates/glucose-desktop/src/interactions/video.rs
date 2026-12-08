@@ -112,7 +112,7 @@ impl GlucoseApp {
                 .collect();
             self.depot.a_retirer.extend(recues);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **RECUE-1 — une copie reçue que plus rien ne désigne se retire** (fiche 172 § 8). Une
@@ -266,7 +266,8 @@ impl GlucoseApp {
             Some(Touche::Son) => drop(magasin.basculer_le_son(&src)),
             None => return false,
         }
-        self.mark_dirty();
+        // Lancer ou couper une vidéo change ce que le magasin montre, pas le document (fiche 281).
+        self.tout_repeindre();
         true
     }
 }

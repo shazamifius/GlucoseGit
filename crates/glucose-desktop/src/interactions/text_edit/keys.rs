@@ -162,7 +162,7 @@ impl GlucoseApp {
         // on laisse la touche descendre.
         if sort_de_la_saisie(&self.modifiers, key) {
             self.commit_editing();
-            self.mark_dirty();
+            self.sonder();
             return false;
         }
         let mods = self.modifiers;
@@ -194,7 +194,7 @@ impl GlucoseApp {
             }
             Command::Commit => {
                 self.commit_editing();
-                self.mark_dirty();
+                self.sonder();
                 return;
             }
             Command::Copy | Command::Cut => self.copy_selected_text(command == Command::Cut),
@@ -408,7 +408,9 @@ impl GlucoseApp {
         }
         // Le document grandit avec ce qu'on écrit, ses voisins s'écartent (POUSSER-145).
         self.suivre_la_hauteur();
-        self.mark_dirty();
+        // Le texte écrit, ses voisins poussés, la vue qui suit : la sonde les trouve (fiche 281)
+        // — une lettre repeignait tout l'écran.
+        self.sonder();
         // Ce qu'on écrit reste à l'écran (SUIVRE-1).
         self.garder_la_ligne_en_vue();
     }
@@ -488,7 +490,7 @@ impl crate::app::GlucoseApp {
         // garder ferait sauter la ligne suivante a une abscisse qui n'a plus de sens.
         session.goal_x = None;
         self.suivre_la_hauteur();
-        self.mark_dirty();
+        self.sonder();
         self.garder_la_ligne_en_vue();
     }
 }

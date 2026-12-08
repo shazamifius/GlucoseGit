@@ -56,7 +56,7 @@ impl GlucoseApp {
             DomainIntent::Aller(rang) => self.aller_a_la_place(rang),
             DomainIntent::Regarder(id) => self.regarder_le_domaine(&id),
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Regarde ce domaine, ou ne le regarde plus** (DOMAINE-1) : une lentille, comme la frise —
@@ -275,7 +275,7 @@ impl GlucoseApp {
         }
         let consumed = self.edit_domain_name(key);
         if consumed {
-            self.mark_dirty();
+            self.sonder();
         }
         consumed
     }

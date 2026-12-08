@@ -126,7 +126,7 @@ impl GlucoseApp {
             dit
         };
         self.dire_la_reprise(&[dit]);
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

@@ -93,7 +93,7 @@ impl GlucoseApp {
                 });
             }
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -122,7 +122,7 @@ impl GlucoseApp {
         } else {
             self.place_with_tool(trace.depart.0, trace.depart.1);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce que le relâchement poserait sous la grille armée** : la disposition du clic, ou
@@ -159,7 +159,7 @@ impl GlucoseApp {
             return false;
         }
         self.ui.placement.fantome = None;
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

@@ -115,7 +115,7 @@ impl GlucoseApp {
             _ => Err(format!("Glucose n'a pas d'outil « {nom} »")),
         };
         // Ce qu'un agent pose apparaît à l'image suivante, sans attendre un geste de la main.
-        self.mark_dirty();
+        self.sonder();
         issue
     }
 

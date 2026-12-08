@@ -144,7 +144,7 @@ pub struct Provenance {
     arrive: u16,
     /// Combien d'événements la main a envoyés depuis le début de la session.
     evenements_de_la_main: u64,
-    /// Combien de fois une image a été demandée — les passages par `mark_dirty`. Une raison
+    /// Combien de fois une image a été demandée — les passages par `demander_une_image`. Une raison
     /// interrogée pendant que ce nombre bouge est une raison qui a demandé l'image.
     demandes: std::cell::Cell<u64>,
 }
@@ -239,7 +239,7 @@ impl GlucoseApp {
     /// donc pour chaque image que l'élan dessinait pendant ce temps, et la chronique annonçait
     /// « message à l'écran : 56,9 % » là où il n'en demandait presque aucune — la fiche 31 en
     /// a tiré une conclusion que rien n'établissait. Une raison compte désormais si elle a
-    /// franchi la seule porte par où l'on demande une image, `mark_dirty`, pendant qu'on
+    /// franchi la seule porte par où l'on demande une image, `demander_une_image`, pendant qu'on
     /// l'interrogeait.
     pub(crate) fn prochain_reveil(&mut self) -> Option<u64> {
         type Attente = fn(&mut GlucoseApp) -> Option<u64>;
@@ -287,7 +287,7 @@ impl GlucoseApp {
         if self.vitesse_au_bord(self.taille_de_la_fenetre()) == (0.0, 0.0) {
             return None;
         }
-        self.mark_dirty();
+        self.sonder();
         Some(self.animation_interval_ms())
     }
 
@@ -309,7 +309,8 @@ impl GlucoseApp {
         let arret_a_montrer = self.elan.bouge() && !self.elan.en_cours();
         let finesse_a_rendre = self.resolution.reduite() && !self.la_vue_bouge();
         if arret_a_montrer || finesse_a_rendre {
-            self.mark_dirty();
+            // La scène réduite redevient fine : rien ne change à la sonde, tout se refait (fiche 281).
+            self.tout_repeindre();
             return Some(self.animation_interval_ms());
         }
         if self.presenter.as_ref().is_some_and(|p| p.scene_inachevee()) {
@@ -327,7 +328,7 @@ impl GlucoseApp {
         if self.attentes.aucune() && !self.redressement_en_attente() {
             return None;
         }
-        self.mark_dirty();
+        self.sonder();
         Some(self.animation_interval_ms())
     }
 
@@ -371,11 +372,11 @@ impl GlucoseApp {
         match self.ui.current_toast.as_ref()?.repaint_need() {
             ToastRepaint::Gone => {
                 self.ui.current_toast = None;
-                self.mark_dirty();
+                self.sonder();
                 None
             }
             ToastRepaint::Redraw => {
-                self.mark_dirty();
+                self.sonder();
                 Some(self.animation_interval_ms())
             }
             // Le plateau : l'opacité ne bouge plus, donc rien à redessiner — mais il faudra
@@ -387,7 +388,7 @@ impl GlucoseApp {
     /// Le vol de la caméra avance d'une image, et dit quand la suivante est due.
     fn attente_de_l_animation(&mut self) -> Option<u64> {
         let reste_ms = self.animator.tick(&mut self.store)?;
-        self.mark_dirty();
+        self.sonder();
         Some(reste_ms.max(1).min(self.animation_interval_ms()))
     }
 
@@ -399,7 +400,7 @@ impl GlucoseApp {
         if !self.vivacites.en_cours(self.now_ms() as f64) {
             return None;
         }
-        self.mark_dirty();
+        self.sonder();
         Some(self.animation_interval_ms())
     }
 
@@ -409,7 +410,7 @@ impl GlucoseApp {
         if !self.toucher.pave.as_ref().is_some_and(|p| p.en_geste()) {
             return None;
         }
-        self.mark_dirty();
+        self.sonder();
         Some(self.animation_interval_ms())
     }
 
@@ -422,7 +423,7 @@ impl GlucoseApp {
         if !self.elan.en_cours() {
             return None;
         }
-        self.mark_dirty();
+        self.sonder();
         Some(self.animation_interval_ms())
     }
 
@@ -434,7 +435,7 @@ impl GlucoseApp {
         if !self.vol.en_cours() {
             return None;
         }
-        self.mark_dirty();
+        self.sonder();
         Some(self.animation_interval_ms())
     }
 
@@ -447,7 +448,8 @@ impl GlucoseApp {
         let heure = self.renderer.magasin.prochaine_toile()?;
         let reste = heure.saturating_duration_since(std::time::Instant::now());
         if reste.is_zero() {
-            self.mark_dirty();
+            // L'image suivante d'un GIF : la sonde ne la voit pas (fiche 281).
+            self.tout_repeindre();
         }
         Some(u64::try_from(reste.as_millis()).unwrap_or(u64::MAX))
     }
@@ -461,7 +463,8 @@ impl GlucoseApp {
         if self.renderer.magasin.en_travail() == 0 {
             return None;
         }
-        self.mark_dirty();
+        // Une photo décodée change ses pixels, pas sa donnée : la sonde ne la voit pas (fiche 281).
+        self.tout_repeindre();
         Some(self.animation_interval_ms())
     }
 
@@ -503,7 +506,8 @@ impl GlucoseApp {
             self.renderer.rattraper_les_itineraires(&self.store)
         };
         if image_due == Some(true) {
-            self.mark_dirty();
+            // Un tracé rattrapé peut changer de forme dans la même boîte : la sonde ne le voit pas (fiche 281).
+            self.tout_repeindre();
         }
         image_due
     }
@@ -514,7 +518,7 @@ impl GlucoseApp {
             return None;
         }
         if self.dock_manager.tick_pomodoro() {
-            self.mark_dirty();
+            self.sonder();
         }
         let elapsed_ms = self.dock_manager.pomodoro.last_tick.elapsed().as_millis();
         Some(1000_u128.saturating_sub(elapsed_ms).max(1) as u64)

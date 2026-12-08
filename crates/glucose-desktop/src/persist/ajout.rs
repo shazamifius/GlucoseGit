@@ -58,7 +58,7 @@ impl GlucoseApp {
             Err(e) => format!("« {nom} » n'a pas pu s'ajouter : {e}"),
         };
         self.ui.show_toast(message);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Lit le présent d'un document — de Glucose Rust ou de Glucose Tauri — et place ses

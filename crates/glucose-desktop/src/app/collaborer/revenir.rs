@@ -142,7 +142,7 @@ impl GlucoseApp {
             cp.entree = Entree::Dedans;
             cp.remplit = true;
         }
-        self.mark_dirty();
+        self.sonder();
         crate::dire!("[Glucose] canevas partagé : salle vide, le canevas d'ici la remplit");
     }
 
@@ -177,7 +177,7 @@ impl GlucoseApp {
         let commun = self.reconnaitre_la_salle(&retour.connue, &retour.trouvee);
         let retenu = commun.then_some(retour.retenu);
         let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);
-        self.mark_dirty();
+        self.sonder();
         let Some(conflits) = rendu else {
             self.lancement.agents.partage = None;
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();

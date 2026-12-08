@@ -58,7 +58,7 @@ impl GlucoseApp {
         if reponse != Reponse::Oui {
             self.store.clear_selection();
             self.store.select_annotation(ancienne, false);
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         let centre = |id: &str| {
@@ -82,7 +82,7 @@ impl GlucoseApp {
         self.store.add_annotation(&board, fleche);
         self.store.clear_selection();
         self.store.select_annotation(id, false);
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

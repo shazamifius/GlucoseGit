@@ -68,7 +68,7 @@ impl GlucoseApp {
             self.vol.poser();
             self.fermer_le_pas_de_la_camera();
             self.store.set_viewport(&la.tableau, la.vue);
-            self.mark_dirty();
+            self.sonder();
             return true;
         }
     }

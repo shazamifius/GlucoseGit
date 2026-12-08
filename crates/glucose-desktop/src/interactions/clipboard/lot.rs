@@ -176,7 +176,7 @@ impl GlucoseApp {
                 "[Glucose] le glisser vers une autre fenetre n'a pas pu partir : {e}"
             );
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// `Ctrl+V` : pose le lot du presse-papiers, s'il en porte un. Rend `false` sinon, et le
@@ -273,7 +273,7 @@ impl GlucoseApp {
             self.store.set_selected_annotation_ids(annotations);
             self.store.delete_selected(&board);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     fn finir_le_collage(&mut self, fichier: Option<GlucoseFile>) {
@@ -290,7 +290,7 @@ impl GlucoseApp {
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
         self.store
             .coller_un_lot(&collage.board, lot, collage.centre, provenance);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Ce lot est-il le dernier que cette fenêtre a copié, depuis ce même document ?

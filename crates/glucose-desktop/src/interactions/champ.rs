@@ -38,7 +38,7 @@ impl GlucoseApp {
         if self.champ_sous_le_pointeur(screen) != Some(tape) {
             self.dock_manager.valider_le_champ();
             self.pousser_les_durees();
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -88,7 +88,7 @@ impl GlucoseApp {
             self.dock_manager
                 .tenir_le_champ(champ, frame, (pointer.x, jeu));
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -96,7 +96,7 @@ impl GlucoseApp {
     pub(crate) fn glisser_le_champ(&mut self, x: f32) -> bool {
         let tenu = self.dock_manager.glisser_le_champ(x);
         if tenu {
-            self.mark_dirty();
+            self.sonder();
         }
         tenu
     }
@@ -107,7 +107,7 @@ impl GlucoseApp {
         if tenu {
             self.pousser_les_durees();
             self.update_cursor();
-            self.mark_dirty();
+            self.sonder();
         }
         tenu
     }
@@ -117,7 +117,7 @@ impl GlucoseApp {
         let pris = self.dock_manager.frapper_le_champ(key);
         if pris {
             self.pousser_les_durees();
-            self.mark_dirty();
+            self.sonder();
         }
         pris
     }

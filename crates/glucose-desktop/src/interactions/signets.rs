@@ -56,7 +56,7 @@ impl GlucoseApp {
             return Some(format!("Signet {cle} vide -- Ctrl+{cle} le pose ici"));
         };
         self.vol.voler_vers(vue);
-        self.mark_dirty();
+        self.sonder();
         None
     }
 

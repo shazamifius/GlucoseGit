@@ -325,7 +325,7 @@ impl crate::app::GlucoseApp {
         };
         self.vol
             .voler_vers(cadrage_du_contenu(contenu, ecran, bandeau));
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Cadre la vue sur la sélection** — la touche `F` (fiche 53 § 8) —, ou sur tout le
@@ -341,7 +341,7 @@ impl crate::app::GlucoseApp {
         };
         self.vol
             .voler_vers(cadrage_du_contenu(choisi, ecran, bandeau));
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Vole jusqu'à ce nœud du tableau actif, à sa taille de lecture** ([`vue_sur`] de son
@@ -362,7 +362,7 @@ impl crate::app::GlucoseApp {
         };
         let bandeau = f64::from(self.ui.header_height());
         self.vol.voler_vers(vue_sur(boite, ecran, bandeau));
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -382,7 +382,7 @@ impl crate::app::GlucoseApp {
             x: ecran.width / 2.0 - monde.0 * scale,
             y: bandeau + utile / 2.0 - monde.1 * scale,
         });
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

@@ -59,7 +59,7 @@ impl GlucoseApp {
         };
         if e.poser_les_ecrits_venus(tout_est_ecrit, crate::persist::now_millis()) > 0 {
             self.lire_l_histoire();
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }

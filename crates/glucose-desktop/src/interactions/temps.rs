@@ -49,7 +49,7 @@ impl GlucoseApp {
             self.lire_l_histoire();
             self.dock_manager.toggle_tab(TabId::Temps);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Ce que le panneau demande.
@@ -73,7 +73,7 @@ impl GlucoseApp {
             TempsIntent::Retirer(i) => self.retirer_l_ecrit(i),
             TempsIntent::Liste(ecrits) => self.dock_manager.temps.liste_des_ecrits = ecrits,
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Retire l'écrit `i` de ce que les IA relisent, ou l'y remet** (RETRAIT-1, fiche 153) :
@@ -119,7 +119,7 @@ impl GlucoseApp {
             return;
         };
         self.aller_au_point(k);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Relit l'histoire du fichier : ce que la réglette et les jalons montrent. Rien, tant
@@ -232,7 +232,7 @@ impl GlucoseApp {
         self.store.journal.prendre_les_ecrits();
         self.store.bump_version();
         self.dock_manager.temps.regarde = None;
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Une IA travaille au présent** (fiche 230 § 4) : pendant qu'on regarde le passé, ce
@@ -300,7 +300,7 @@ impl GlucoseApp {
                 }
             }
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -365,7 +365,7 @@ impl GlucoseApp {
             Key::Named(NamedKey::ArrowRight) => self.voir_le_geste(k + 1),
             _ => return false,
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 }

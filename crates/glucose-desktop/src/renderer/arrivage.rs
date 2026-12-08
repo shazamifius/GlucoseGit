@@ -33,11 +33,7 @@ pub(super) fn dessiner_les_arrivages(
 ) {
     let s = crate::theme::clamp_ui_scale(echelle_ui);
     for arrivage in arrivages {
-        let texte = legende(&arrivage.hote);
-        let (tw, _) = kit.typography.measure_text(&texte, 13.0 * s, Face::Regular);
-        let (w, h) = (tw + 40.0 * s, 36.0 * s);
-        let (cx, cy) = world_to_screen(arrivage.monde.0, arrivage.monde.1, vp);
-        let (x, y) = (cx as f32 - w / 2.0, cy as f32 - h / 2.0);
+        let (texte, (x, y, w, h)) = marqueur(kit.typography, arrivage, (vp, echelle_ui));
         if let Some(pilule) = crate::ui::toast::pilule(x, y, w, h, h / 2.0) {
             let mut fond = Paint::default();
             fond.set_color(kit.theme.toast_bg);
@@ -68,6 +64,21 @@ pub(super) fn dessiner_les_arrivages(
             },
         );
     }
+}
+
+/// **Le marqueur d'une arrivée** : ce qu'il dit, et sa pilule à l'écran (x, y, largeur, hauteur)
+/// — le dessin et la sonde de la scène (fiche 281) le lisent ici.
+pub(crate) fn marqueur(
+    typographie: &crate::typography::Typography,
+    arrivage: &Arrivage,
+    (vp, echelle_ui): (&Viewport, f32),
+) -> (String, (f32, f32, f32, f32)) {
+    let s = crate::theme::clamp_ui_scale(echelle_ui);
+    let texte = legende(&arrivage.hote);
+    let (tw, _) = typographie.measure_text(&texte, 13.0 * s, Face::Regular);
+    let (w, h) = (tw + 40.0 * s, 36.0 * s);
+    let (cx, cy) = world_to_screen(arrivage.monde.0, arrivage.monde.1, vp);
+    (texte, (cx as f32 - w / 2.0, cy as f32 - h / 2.0, w, h))
 }
 
 /// Ce que le marqueur dit : d'où l'image vient, s'il le sait.

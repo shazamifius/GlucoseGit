@@ -36,7 +36,7 @@ impl GlucoseApp {
             return false;
         };
         self.ouvrir_et_le_dire(&url);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 

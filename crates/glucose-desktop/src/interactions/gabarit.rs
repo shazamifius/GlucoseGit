@@ -19,7 +19,7 @@ impl GlucoseApp {
     /// **Arme ce gabarit** : il suivra le curseur jusqu'au clic qui le pose.
     fn armer_le_gabarit(&mut self, id: String) {
         self.ui.placement.gabarit = Some(id);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce que demande le panneau des Presets** : armer un gabarit — le panneau se ferme, comme
@@ -33,7 +33,7 @@ impl GlucoseApp {
             GabaritIntent::Retirer => {
                 let board = self.store.project.active_board_id.clone();
                 self.store.retirer_le_gabarit(&board);
-                self.mark_dirty();
+                self.sonder();
             }
         }
     }
@@ -68,7 +68,7 @@ impl GlucoseApp {
         let board = self.store.project.active_board_id.clone();
         self.store.poser_les_zones(&board, zones);
         self.ui.placement.gabarit = None;
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -77,14 +77,14 @@ impl GlucoseApp {
         if self.ui.placement.gabarit.take().is_none() {
             return false;
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
     /// Le curseur bouge : le fantôme du gabarit armé le suit.
     pub(crate) fn suivre_le_gabarit(&mut self) {
         if self.ui.placement.gabarit.is_some() {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }

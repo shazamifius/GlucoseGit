@@ -116,7 +116,7 @@ impl GlucoseApp {
             ids.len() - changees - sans_pixels,
             sans_pixels,
         ));
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Écrit ce que la détection a trouvé sur cette image**, en pixels de l'original.
@@ -219,7 +219,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.retourner_les_images(&board, &images, sens);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Les images choisies montrées ainsi, ou non** (fiches 214, 215), d'un seul geste
@@ -230,7 +230,7 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.basculer_l_affichage(&board, &images, affichage);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Remet les images choisies à leur origine** (fiche 213), d'un seul geste annulable — le
@@ -241,6 +241,6 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.remettre_les_images(&board, &images, remise);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 }

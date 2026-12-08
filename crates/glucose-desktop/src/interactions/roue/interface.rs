@@ -42,7 +42,7 @@ impl GlucoseApp {
             alpha: u8.alpha(),
         });
         self.ui.roue = Some(roue);
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce que la roue montre, sur l'interface** : le thème que sa couche composerait avec
@@ -51,7 +51,7 @@ impl GlucoseApp {
         if let Some((theme, _)) = self.ui.roue.as_ref().and_then(couche_de_la_roue) {
             self.renderer.theme = self.theme_sur(&theme).0;
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Entrée, sur l'interface** : sa couche s'écrit, avec la ligne de cette couleur.

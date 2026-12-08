@@ -66,7 +66,7 @@ impl GlucoseApp {
             Demande::Exporter => self.exporter_vers(premier),
             Demande::Planches => self.exporter_les_planches_vers(premier),
         }
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

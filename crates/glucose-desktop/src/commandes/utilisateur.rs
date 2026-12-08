@@ -203,7 +203,7 @@ impl GlucoseApp {
             message.push_str(&format!(" — à la place de {}", noms.join(", ")));
         }
         self.ecrire_les_raccourcis(message);
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -229,7 +229,7 @@ impl GlucoseApp {
             let message = format!("« {} » : {dits}, comme Glucose", commande.nom());
             self.ecrire_les_raccourcis(message);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **« Rétablir tous les raccourcis de Glucose » demande d'abord** : ses raccourcis seront
@@ -254,7 +254,7 @@ impl GlucoseApp {
         self.ui.clavier = self.clavier_du_preset(Couche::nommee(COUCHE));
         self.disque.raccourcis_proteges = None;
         self.ecrire_les_raccourcis("Les raccourcis de Glucose sont rétablis".into());
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

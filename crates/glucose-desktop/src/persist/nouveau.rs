@@ -94,7 +94,7 @@ impl GlucoseApp {
         self.saved_version = self.store.version;
         self.suivre_le_document();
         self.sync_window_title();
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

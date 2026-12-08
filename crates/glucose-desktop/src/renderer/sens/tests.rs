@@ -153,3 +153,51 @@ fn le_rendu_oublie_les_degrades_d_une_image_a_l_autre() {
     image(&mut renderer, &vide);
     assert_eq!(renderer.sens_des_textes.degrades_retenus(), 0);
 }
+
+/// **🐞 50 — un avis recalculé ne change que les couleurs qu'on verrait changer** : chaque avis
+/// fait dériver d'un cheveu les familles (fiche 281) ; sous la différence à peine visible, le
+/// texte garde la couleur montrée — sans quoi la sonde repeignait mille halos pour rien. Au-delà,
+/// la couleur neuve passe ; et le gris d'un texte seul ne se retient jamais à la place d'une
+/// famille, ni l'inverse.
+#[test]
+fn bug_50_une_derive_invisible_de_l_avis_ne_change_aucune_couleur() {
+    use glucose_core::couleur::{distance, DIFFERENCE_A_PEINE_VISIBLE};
+    let mut sens = SensDesTextes::default();
+    let texte = |id: &str| Annotation::text(id, 0.0, 0.0, "x");
+    sens.poser(&avis(&[
+        ("a", Some(1.0), 0.9),
+        ("b", Some(3.0), 0.9),
+        ("c", Some(5.0), 0.02),
+    ]));
+    let montre = |sens: &SensDesTextes, id: &str| sens.lueur(&texte(id)).0;
+    let (a, b, c) = (montre(&sens, "a"), montre(&sens, "b"), montre(&sens, "c"));
+    // « a » dérive d'un cheveu, « b » tourne d'un quart de cercle, « c » devient seul.
+    sens.poser(&avis(&[
+        ("a", Some(1.01), 0.89),
+        ("b", Some(4.5), 0.9),
+        ("c", None, 0.02),
+    ]));
+    let neuve = {
+        let mut seul_a = SensDesTextes::default();
+        seul_a.poser(&avis(&[("a", Some(1.01), 0.89)]));
+        montre(&seul_a, "a")
+    };
+    assert_ne!(
+        neuve, a,
+        "la dérive change les octets : l'épreuve garde quelque chose"
+    );
+    assert!(distance(neuve, a) < DIFFERENCE_A_PEINE_VISIBLE);
+    assert_eq!(
+        montre(&sens, "a"),
+        a,
+        "une dérive invisible garde la couleur montrée"
+    );
+    assert_eq!(sens.lueur(&texte("a")).1, 0.89, "la sûreté, elle, passe");
+    assert_ne!(montre(&sens, "b"), b, "un changement visible se montre");
+    assert_eq!(
+        montre(&sens, "c"),
+        sans_couleur(),
+        "un texte seul prend le gris exact"
+    );
+    assert!(distance(c, sans_couleur()) < DIFFERENCE_A_PEINE_VISIBLE);
+}

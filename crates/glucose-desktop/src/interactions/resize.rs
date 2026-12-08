@@ -250,7 +250,7 @@ impl GlucoseApp {
         let session = session.clone();
         if let ResizeTarget::Groupe { departs } = &session.target {
             self.transformer_le_groupe(&session, departs, (wx, wy), delta);
-            self.mark_dirty();
+            self.sonder();
             return;
         }
         match session.geste {
@@ -270,7 +270,7 @@ impl GlucoseApp {
                 self.active_guides = guides;
             }
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Ce que le pointeur demande au groupe** — sa mise à l'échelle par un coin, ou sa rotation
@@ -533,7 +533,7 @@ impl GlucoseApp {
         }
         self.store.cancel_live_edit();
         self.active_guides = SnapGuides::default();
-        self.mark_dirty();
+        self.sonder();
         true
     }
 

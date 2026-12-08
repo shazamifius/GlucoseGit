@@ -212,7 +212,7 @@ impl GlucoseApp {
                 .update_image(&d.board, &fait.id, |img| img.src = Some(cle));
         }
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 }
 

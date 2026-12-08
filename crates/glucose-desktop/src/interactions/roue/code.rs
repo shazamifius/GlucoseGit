@@ -27,7 +27,7 @@ impl GlucoseApp {
             roue.pipette = false;
             roue.vise = None;
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// La pipette s'arme, ou se désarme.
@@ -37,7 +37,7 @@ impl GlucoseApp {
             roue.vise = None;
             roue.code = None;
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Une touche pour le champ du code**, s'il est ouvert. Rend `false` s'il ne l'est pas.
@@ -71,7 +71,7 @@ impl GlucoseApp {
         if let Some(octets) = tape {
             self.poser_la_couleur(octets);
         }
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -86,7 +86,7 @@ impl GlucoseApp {
         if let Some(octets) = self.couleur_du_noeud_sous(wx, wy) {
             self.poser_la_couleur(octets);
         }
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **PIPETTE-2 — ce qu'elle prendrait, sous la souris** (sa note du 23/11 : *« pour que ce soit
@@ -114,7 +114,7 @@ impl GlucoseApp {
             change
         });
         if change {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 

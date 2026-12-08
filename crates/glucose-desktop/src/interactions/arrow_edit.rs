@@ -154,7 +154,7 @@ impl GlucoseApp {
                 self.store.figer_arrow_route(&board, &arrow_id, &detour);
                 self.store.remove_arrow_bend(&board, &arrow_id, index);
                 self.store.end_live_edit();
-                self.mark_dirty();
+                self.sonder();
                 return true;
             }
             // Une étape de détour ne se fige qu'au premier mouvement.
@@ -174,7 +174,7 @@ impl GlucoseApp {
             a_figer,
             bout,
         });
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -194,7 +194,7 @@ impl GlucoseApp {
             .figer_arrow_route(&board, &session.arrow_id, &a_figer);
         self.store
             .move_arrow_bend(&board, &session.arrow_id, session.bend, (wx, wy));
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Le bout tenu suit la main** et s'accroche à ce qu'il approche, par la loi même qui
@@ -208,7 +208,7 @@ impl GlucoseApp {
         let cible = self.snap_for_arrow((wx, wy), &exclure);
         self.store
             .rebrancher_la_fleche(&board, fleche, bout, (cible.node.as_deref(), cible.point));
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Le coude sous la souris**, sur une flèche choisie : celui qu'un clic droit vise
@@ -240,7 +240,7 @@ impl GlucoseApp {
         self.store
             .remove_arrow_bend(&board, &coude.fleche, coude.rang);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// **Redresse les flèches choisies**, d'un seul geste annulable : tous leurs coudes partent.
@@ -255,14 +255,14 @@ impl GlucoseApp {
         self.store.begin_live_edit();
         self.store.redresser_les_fleches(&board, &fleches);
         self.store.end_live_edit();
-        self.mark_dirty();
+        self.sonder();
     }
 
     /// Referme le geste du coude sur une seule entrée d'annulation.
     pub fn finish_bend(&mut self) {
         if self.bend_session.take().is_some() {
             self.store.end_live_edit();
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }

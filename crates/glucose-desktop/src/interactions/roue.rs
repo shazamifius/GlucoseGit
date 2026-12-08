@@ -123,7 +123,7 @@ impl GlucoseApp {
             self.ui.scale_factor,
             opacite,
         ));
-        self.mark_dirty();
+        self.sonder();
         true
     }
 
@@ -360,7 +360,7 @@ impl GlucoseApp {
                 Some(_) => self.valider_l_interface(&roue),
                 None => self.store.end_live_edit(),
             }
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -373,7 +373,7 @@ impl GlucoseApp {
                     self.store.cancel_live_edit();
                 }
             }
-            self.mark_dirty();
+            self.sonder();
         }
     }
 }

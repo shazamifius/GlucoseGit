@@ -33,7 +33,9 @@ use crate::ui::UiState;
 use glucose_core::geometry::Rect;
 use glucose_core::quadtree::Noeud;
 use glucose_core::store::Store;
-use glucose_core::types::{Annotation, Board, BoardImage, CanvasFolder, Viewport};
+use glucose_core::types::{
+    Annotation, Board, BoardImage, BoardZone, CanvasFolder, Storyboard, StoryboardPanel, Viewport,
+};
 
 /// **Ce que la scène a montré à la dernière image**, que la suivante compare.
 #[derive(Default)]
@@ -42,6 +44,9 @@ pub struct SondeDeLaScene {
     noeuds: Liste<String, (Copie, Etat), Rect>,
     dessus: Liste<Morceau, (), Rect>,
 }
+
+/// Une couleur sRGB, en octets — celle de l'avis de l'IA.
+type Rgb = (u8, u8, u8);
 
 /// Ce que la sonde lit à cette image.
 pub struct Vue<'a> {
@@ -82,6 +87,10 @@ struct Cadre {
     reduites: Vec<(u32, u64, (u64, u64))>,
     lecture: bool,
     choisies: (Option<String>, Option<String>),
+    /// Ce que le tableau dessine hors de ses nœuds — ses zones, ses planches — et les domaines,
+    /// dont la teinte colore ce qui les porte : rares à changer, ils repeignent tout.
+    dessins: (Vec<BoardZone>, Vec<StoryboardPanel>, Vec<Storyboard>),
+    domaines: Vec<glucose_core::types::Domain>,
 }
 
 /// La donnée d'un nœud, telle que le document la tient.
@@ -118,6 +127,17 @@ struct Etat {
     rang: u32,
     choisi: bool,
     survole: bool,
+    /// L'opacité d'un lien — la souris le rapproche, le nombre de liens montrés le pâlit
+    /// (LIEN-4) —, en niveaux d'écran : deux opacités à moins d'un 255ᵉ ne changent aucun pixel
+    /// (`UN_NIVEAU`, fiche 103 ; sans quoi chaque frémissement de la souris salirait mille liens).
+    opacite: Option<u8>,
+    /// La lueur que l'IA donne à un nœud — sa couleur, et l'opacité que sa sûreté lui donne, en
+    /// niveaux d'écran, comme le halo la peint (`halo::alpha_montre`) — et, d'une flèche, la
+    /// teinte de ses deux bouts : un avis neuf de l'IA ne repeint que ce dont un pixel change.
+    /// La sûreté brute dérive d'un cheveu à chaque avis recalculé (fiche 281) : comparée telle
+    /// quelle, une couleur posée salissait la moitié de l'écran pour 608 pixels changés.
+    lueur: Option<(Rgb, u8)>,
+    bouts: Option<(Rgb, Rgb)>,
     /// Le texte qu'on écrit dans ce nœud : ce qu'il porte, sa sélection, son curseur montré.
     ecrit: Option<(String, glucose_core::text::Selection, bool)>,
     lumiere: bool,
@@ -138,6 +158,10 @@ enum Morceau {
     Gabarit(usize),
     Depot,
     Groupe,
+    /// Une image qui arrive d'un dépôt web, par son numéro.
+    Arrivage(u64),
+    /// Le curseur d'un autre participant : son nom et sa couleur.
+    Curseur(String, [u8; 3]),
 }
 
 /// **Ce qui s'est sali** : des zones du monde, jusqu'à ce que leur aire passe la moitié de la
@@ -211,8 +235,11 @@ impl SondeDeLaScene {
                 .iter()
                 .map(|s| (s.rangs.as_slice(), s.decalage, s.echelle));
             for (rangs, decalage, echelle) in std::iter::once(principale).chain(reduites) {
+                // Combien de liens cette passe montre : leur présence en dépend (LIEN-4).
+                let liens = crate::renderer::arrow::presence::liens_a_l_ecran(rangs, board);
                 for &rang in rangs {
-                    lecteur.noter(&mut self.noeuds, rang, (decalage, echelle), &mut sale);
+                    let passe = (decalage, echelle, liens);
+                    lecteur.noter(&mut self.noeuds, rang, passe, &mut sale);
                 }
             }
             self.noeuds.finir(&mut |z| sale.salir(z));
@@ -255,6 +282,12 @@ impl Cadre {
                 vue.ui.zones.choisie.clone(),
                 vue.ui.storyboard.choisie.clone(),
             ),
+            dessins: (
+                board.zones.clone(),
+                board.panels.clone(),
+                board.storyboards.clone(),
+            ),
+            domaines: vue.store.project.domains.clone(),
         }
     }
 }
@@ -267,6 +300,13 @@ struct Lecteur<'a> {
     noeuds: crate::renderer::arrow::NoeudsDuRendu<'a>,
     vivante: Option<&'a (String, Rect)>,
     fenetre: (u32, u32),
+    /// Pour mesurer ce qui garde sa taille d'écran (les arrivées, les curseurs) : la typographie
+    /// et l'échelle de l'interface.
+    ecran: (&'a crate::typography::Typography, f32),
+    /// Ce que l'IA dit de chaque lien : sa sûreté pèse sur sa présence (LIEN-4).
+    sens: &'a crate::renderer::sens::SensDesTextes,
+    /// La densité du tampon, comme le rendu la prend (`UiState::scale`).
+    densite: f32,
 }
 
 impl<'a> Lecteur<'a> {
@@ -278,6 +318,9 @@ impl<'a> Lecteur<'a> {
             noeuds: renderer.noeuds_du_rendu(board),
             vivante: renderer.boite_vivante.as_ref(),
             fenetre: vue.fenetre,
+            ecran: (&renderer.typography, vue.ui.scale_factor),
+            sens: &renderer.sens_des_textes,
+            densite: vue.ui.scale(),
         }
     }
 
@@ -286,7 +329,7 @@ impl<'a> Lecteur<'a> {
         &self,
         liste: &mut Liste<String, (Copie, Etat), Rect>,
         rang: u32,
-        ((dx, dy), k): ((f64, f64), f64),
+        ((dx, dy), k, liens): ((f64, f64), f64, usize),
         sale: &mut Sale,
     ) {
         let Some(n) = glucose_core::quadtree::noeud_au_rang(self.board, rang) else {
@@ -299,7 +342,7 @@ impl<'a> Lecteur<'a> {
             width: k * encre.width,
             height: k * encre.height,
         };
-        let etat = self.etat(n, rang);
+        let etat = self.etat(n, rang, (k, liens));
         let meme = |(copie, avant): &(Copie, Etat)| *avant == etat && copie.est(n);
         let neuf = || (n.id().to_owned(), (Copie::de(n), etat.clone()));
         liste.noter(n.id(), place, (meme, neuf), &mut |z| sale.salir(z));
@@ -319,16 +362,21 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    fn etat(&self, n: Noeud<'_>, rang: u32) -> Etat {
+    fn etat(&self, n: Noeud<'_>, rang: u32, passe: (f64, usize)) -> Etat {
         let (store, o) = (self.store, self.overlay);
         let id = n.id();
         let choisi = store.selected_annotation_ids.contains(id)
             || store.selected_image_ids.contains(id)
             || store.selected_folder_ids.contains(id);
         let (lumiere, presence) = match n {
+            // Ce que le dessin lit : une flèche suit les lentilles de ses deux bouts.
             Noeud::Annotation(a) => (
                 crate::renderer::arrow::en_lumiere(store, o.survole, a),
-                store.presence(a.regard()),
+                crate::renderer::estompe::de_l_annotation(
+                    store,
+                    (self.board, self.noeuds.index),
+                    a,
+                ),
             ),
             Noeud::Image(i) => (false, store.presence_d_une_image(i)),
             Noeud::Dossier(_) => (false, 1.0),
@@ -337,6 +385,20 @@ impl<'a> Lecteur<'a> {
         Etat {
             rang,
             choisi,
+            opacite: self.opacite(n, passe, lumiere),
+            lueur: match n {
+                Noeud::Annotation(a) => {
+                    let (rgb, surete) = self.sens.lueur(a);
+                    let eclat = crate::renderer::halo::Eclat::de(a, o.designees);
+                    let presence = store.presence(a.regard());
+                    Some((
+                        rgb,
+                        crate::renderer::halo::alpha_montre(eclat, surete, presence),
+                    ))
+                }
+                _ => None,
+            },
+            bouts: self.bouts(n),
             survole: o.survole == Some(id),
             ecrit: o
                 .editing
@@ -348,6 +410,41 @@ impl<'a> Lecteur<'a> {
             badge: valeur(o.badges),
             eclaire: empreinte_des_eclairages(o.eclairages, id),
         }
+    }
+
+    /// **La teinte des deux bouts d'une flèche**, comme le dessin la lit (par l'index).
+    fn bouts(&self, n: Noeud<'_>) -> Option<(Rgb, Rgb)> {
+        let Noeud::Annotation(Annotation::Arrow {
+            source_id,
+            target_id,
+            ..
+        }) = n
+        else {
+            return None;
+        };
+        let index = self.noeuds.index?;
+        let bout = |id: &Option<String>| {
+            crate::renderer::arrow::couleur_d_un_bout(self.sens, (self.board, index), id.as_deref())
+        };
+        Some((bout(source_id), bout(target_id)))
+    }
+
+    /// **L'opacité d'un lien selon la main** (LIEN-4) : la souris qui s'approche le rallume — les
+    /// mêmes fonctions que le dessin, à l'échelle de la passe (`k` dans une minimisée).
+    fn opacite(&self, n: Noeud<'_>, (k, liens): (f64, usize), lumiere: bool) -> Option<u8> {
+        let Noeud::Annotation(a @ Annotation::Arrow { .. }) = n else {
+            return None;
+        };
+        let densite = self.densite;
+        let zoom = self.store.viewport().scale * k;
+        let lecture = crate::renderer::scale::WorldScale::new(zoom, densite).lecture();
+        let surete = self.sens.surete_d_un_lien(a);
+        let souris = self.overlay.souris;
+        let regle = (liens, lecture, surete);
+        use crate::renderer::arrow::presence::{opacite, presence_qui_compte};
+        let presence = presence_qui_compte(a, self.noeuds, souris, regle);
+        let niveaux = opacite(lumiere, presence, lecture) * 255.0;
+        Some(niveaux.round().clamp(0.0, 255.0) as u8)
     }
 
     /// Ce qui se pose sur la scène, chaque morceau à sa place.
@@ -381,6 +478,20 @@ impl<'a> Lecteur<'a> {
         let tableau = self.board.id.as_str();
         if let Some(groupe) = self.store.emprise_du_groupe(tableau) {
             noter(Morceau::Groupe, groupe);
+        }
+        let (typo, echelle) = self.ecran;
+        let au_monde = |(x, y, l, h): (f32, f32, f32, f32)| {
+            let (gauche, haut) = crate::canvas::screen_to_world(f64::from(x), f64::from(y), &vp);
+            let (l, h) = (f64::from(l) / vp.scale, f64::from(h) / vp.scale);
+            Rect::new(gauche, haut, l, h)
+        };
+        for a in o.arrivages {
+            let (_, pilule) = crate::renderer::arrivage::marqueur(typo, a, (&vp, echelle));
+            noter(Morceau::Arrivage(a.numero), au_monde(pilule));
+        }
+        for c in o.curseurs {
+            let place = au_monde(crate::renderer::curseurs::emprise(typo, c, (&vp, echelle)));
+            noter(Morceau::Curseur(c.nom.clone(), c.couleur), place);
         }
     }
 }

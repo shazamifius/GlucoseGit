@@ -344,7 +344,7 @@ impl GlucoseApp {
             self.dire_ce_qui_arrive_au_canevas(phrase);
         }
         if self.store.version != version {
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -368,7 +368,7 @@ impl GlucoseApp {
             });
         if temoin != self.ui.synchro {
             self.ui.synchro = temoin;
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
@@ -407,7 +407,7 @@ impl GlucoseApp {
                     "Un autre appareil a une version de Glucose plus récente : ce qu'il écrit \
                      n'est pas lisible ici. Mets Glucose à jour sur cet appareil.",
                 );
-                self.mark_dirty();
+                self.sonder();
             }
         }
     }
@@ -417,7 +417,7 @@ impl GlucoseApp {
     /// à aucun canevas — un code coupé, ou un partage pas encore fini. On le dit là où l'on a agi ; on
     /// continue d'attendre, la base peut encore venir.
     fn salle_a_jour(&mut self, n: u64) {
-        self.mark_dirty();
+        self.sonder();
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
@@ -493,7 +493,7 @@ impl GlucoseApp {
             .and_then(|cp| cp.pairs.get_mut(&lettre.marque))
         {
             p.curseur = Some((tableau, x, y));
-            self.mark_dirty();
+            self.sonder();
         }
     }
 
