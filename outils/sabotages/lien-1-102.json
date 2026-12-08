@@ -227,7 +227,7 @@
  {
   "nom": "La souris ne suit plus le survol",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            self.suivre_le_survol();\n",
+  "avant": "        self.suivre_le_survol();\n",
   "apres": "\n",
   "cmd": [
    "cargo",

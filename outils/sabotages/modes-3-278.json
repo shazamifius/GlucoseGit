@@ -405,10 +405,10 @@
   ]
  },
  {
-  "nom": "MODE-3 : un pas dans une minimisée ne salit que la boîte vraie",
-  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "        let Some(base) = base.filter(|_| self.glisser.reduction.is_none()) else {",
-  "apres": "        let Some(base) = base else {",
+  "nom": "MODE-3 / fiche 281 : la sonde prend la place vraie d'un nœud réduit, pas celle où il se voit",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "        let encre = self.encre(n);\n        let place = Rect {",
+  "apres": "        let encre = self.encre(n);\n        let ((dx, dy), k) = ((0.0 * dx, 0.0 * dy), k / k);\n        let place = Rect {",
   "cmd": [
    "bash",
    "outils/borne.sh",

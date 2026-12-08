@@ -79,6 +79,9 @@ pub struct Itineraires {
     /// **Les flèches parallèles du tableau, rangées** (fiche 149 § 2) : une fois par version,
     /// oubliées avec les chemins.
     paralleles: RefCell<Option<glucose_core::arrow::Paralleles>>,
+    /// **On lit sans chercher** (fiche 281) : la sonde de la scène demande où passe chaque
+    /// flèche, avant l'image ; elle doit lire ce que le dessin lirait, sans prendre sa tranche.
+    sans_chercher: Cell<bool>,
 }
 
 impl Itineraires {
@@ -178,6 +181,14 @@ impl Itineraires {
         }
     }
 
+    /// **Lit les tracés sans en chercher aucun**, le temps de `lire` (fiche 281).
+    pub(crate) fn sans_chercher<R>(&self, lire: impl FnOnce() -> R) -> R {
+        let avant = self.sans_chercher.replace(true);
+        let lu = lire();
+        self.sans_chercher.set(avant);
+        lu
+    }
+
     /// Combien d'itinéraires ont été cherchés depuis la création.
     pub fn recherches(&self) -> u64 {
         self.recherches.get()
@@ -188,6 +199,15 @@ impl Itineraires {
         if let Some(lus) = self.lecture.borrow_mut().as_mut() {
             lus.push(rang);
         }
+    }
+
+    /// **Le chemin d'avant, ou droit** : ce qui se montre d'une flèche qu'on ne cherche pas.
+    /// Un coude qu'on glisse se montre sous la main, jamais à sa place d'avant : un chemin
+    /// d'autres coudes cède à ses coudes, tout droit entre eux.
+    fn chemin_d_avant(&self, cle: &Itineraire<'_>) -> Vec<Point> {
+        (self.table.borrow().get(cle.fleche))
+            .filter(|e| e.coudes == cle.coudes)
+            .map_or_else(|| cle.coudes.to_vec(), |e| e.etapes.clone())
     }
 
     /// L'itinéraire retenu pour cette clé, ou celui que `calcul` trouve — alors retenu, avec ce
@@ -203,17 +223,17 @@ impl Itineraires {
                 return entree.etapes.clone();
             }
         }
+        // La sonde lit : le chemin d'avant, ou droit — ni recherche, ni dette.
+        if self.sans_chercher.get() {
+            return self.chemin_d_avant(cle);
+        }
         // Plus de temps dans cette image : le chemin d'avant, ou droit, et une dette.
         if self.plus_de_temps() {
             let mut dettes = self.dettes.borrow_mut();
             if !dettes.iter().any(|d| d == cle.fleche) {
                 dettes.push(cle.fleche.to_string());
             }
-            // Un coude qu'on glisse se montre sous la main, jamais à sa place d'avant : un
-            // chemin d'autres coudes cède à ses coudes, tout droit entre eux.
-            return (self.table.borrow().get(cle.fleche))
-                .filter(|e| e.coudes == cle.coudes)
-                .map_or_else(|| cle.coudes.to_vec(), |e| e.etapes.clone());
+            return self.chemin_d_avant(cle);
         }
         self.une_faite.set(true);
         *self.lecture.borrow_mut() = Some(Vec::new());

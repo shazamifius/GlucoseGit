@@ -43,23 +43,68 @@ use glucose_core::store::Store;
 use tiny_skia::Pixmap;
 
 impl GlucoseApp {
-    /// **Les régions, plus la place de chaque morceau de chrome qui a changé** depuis la sonde
-    /// d'avant — ou `None`, s'il faut tout repeindre : quand le tout dépasse la moitié de la
-    /// fenêtre, comme pour la scène (`Salissure::regions`).
+    /// **Ce qui a changé dans la chrome** depuis l'image d'avant, sur la voie processeur. La carte
+    /// graphique ne sonde pas : ce qu'elle montre, la sonde ne l'a pas vu, et l'oublie.
+    pub(super) fn chrome_sondee(
+        &mut self,
+        par_la_carte: bool,
+        fenetre: (u32, u32),
+    ) -> Option<Vec<crate::salissure::Region>> {
+        if par_la_carte {
+            self.tampons.chrome_posee.oublier();
+            return None;
+        }
+        self.chrome_changee(fenetre)
+    }
+
+    /// **Les régions où repeindre cette image** — la scène et la chrome réunies —, ou `None` :
+    /// l'image entière.
+    pub(super) fn regions_de_l_image(
+        &self,
+        sale: crate::salissure::Salissure,
+        chrome: Option<Vec<crate::salissure::Region>>,
+        fenetre: (u32, u32),
+    ) -> Option<Vec<crate::salissure::Region>> {
+        let regions = self
+            .regions_a_repeindre(sale, self.store.viewport(), fenetre)
+            .zip(chrome)
+            .and_then(|(scene, chrome)| reunir(scene, chrome, fenetre));
+        #[cfg(test)]
+        DECIDEES.with(|d| *d.borrow_mut() = Some(regions.clone()));
+        regions
+    }
+
+    /// **Les régions, plus la place de chaque morceau de chrome qui a changé** depuis l'image
+    /// d'avant — ou `None`, s'il faut tout repeindre.
+    #[cfg(test)]
     pub(super) fn avec_la_chrome_changee(
         &mut self,
         regions: Vec<Region>,
         fenetre: (u32, u32),
     ) -> Option<Vec<Region>> {
-        let sonde = self.sonder_la_chrome(fenetre)?;
-        let avant = std::mem::replace(&mut self.tampons.chrome_posee, sonde);
-        let neuve = &self.tampons.chrome_posee;
-        let parties = avant.iter().filter(|m| !neuve.contains(m));
-        let changees = neuve.iter().filter(|m| !avant.contains(m)).chain(parties);
-        let toutes =
-            crate::salissure::fondues(regions.into_iter().chain(changees.map(|(_, r)| *r)));
-        let aire: u64 = toutes.iter().map(|r| r.aire()).sum();
-        (aire * 2 < u64::from(fenetre.0) * u64::from(fenetre.1)).then_some(toutes)
+        let chrome = self.chrome_changee(fenetre)?;
+        reunir(regions, chrome, fenetre)
+    }
+
+    /// **La place de chaque morceau de chrome qui a changé** depuis l'image d'avant, par la même
+    /// liste que la scène (`sonde::Liste`, fiche 281) — `None` quand la sonde ne sait pas le
+    /// dire (le liseré du passé) : elle oublie alors ce qu'elle a vu, et l'image suivante aussi
+    /// se peindra en entier.
+    pub(super) fn chrome_changee(&mut self, fenetre: (u32, u32)) -> Option<Vec<Region>> {
+        let Some(sonde) = self.sonder_la_chrome(fenetre) else {
+            self.tampons.chrome_posee.oublier();
+            return None;
+        };
+        let liste = &mut self.tampons.chrome_posee;
+        let mut changees = Vec::new();
+        liste.commencer();
+        for (cle, region) in sonde {
+            let k = (cle, region);
+            let rien = (|_: &()| true, || (k.clone(), ()));
+            liste.noter(&k, region, rien, &mut |r| changees.push(r));
+        }
+        liste.finir(&mut |r| changees.push(r));
+        Some(changees)
     }
 
     /// Chaque morceau de la chrome, tenu à jour, avec sa clé et sa place à l'écran.
@@ -108,6 +153,26 @@ impl GlucoseApp {
                 .collect(),
         )
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Ce que la dernière image a décidé : ses régions, ou `None` pour tout — ce que les
+    /// épreuves exigent, pour ne pas prouver par une image complète ce qu'elles disent des régions.
+    pub(crate) static DECIDEES: std::cell::RefCell<Option<Option<Vec<Region>>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// **Les régions de la scène et celles de la chrome**, fondues — ou `None` quand le tout dépasse
+/// la moitié de la fenêtre, comme pour la scène (`Salissure::regions`).
+pub(super) fn reunir(
+    scene: Vec<Region>,
+    chrome: Vec<Region>,
+    fenetre: (u32, u32),
+) -> Option<Vec<Region>> {
+    let toutes = crate::salissure::fondues(scene.into_iter().chain(chrome));
+    let aire: u64 = toutes.iter().map(|r| r.aire()).sum();
+    (aire * 2 < u64::from(fenetre.0) * u64::from(fenetre.1)).then_some(toutes)
 }
 
 /// Le brouillon, à la taille de la fenêtre.
@@ -186,3 +251,26 @@ fn scene_de_la_region(
 
 #[cfg(test)]
 mod tests;
+
+/// **Ce que la sonde de la scène ajoute à ce qui est sale** (fiche 281). La carte graphique ne
+/// sonde pas : chaque image s'y peint entière, et ce qu'elle montre, la sonde l'oublie.
+pub(super) fn sonder_la_scene(
+    sale: crate::salissure::Salissure,
+    (sonde, renderer): (
+        &mut crate::sonde::scene::SondeDeLaScene,
+        &mut crate::renderer::Renderer,
+    ),
+    vue: crate::sonde::scene::Vue<'_>,
+    par_la_carte: bool,
+) -> crate::salissure::Salissure {
+    let sale = if par_la_carte {
+        sonde.oublier();
+        sale
+    } else {
+        sale.union(sonde.comparer(renderer, vue))
+    };
+    // Le poste des deux sondes (et de ce qui prépare l'image) : son prix doit rester loin
+    // d'une repeinte (fiche 281).
+    crate::perf::stage("sonde");
+    sale
+}

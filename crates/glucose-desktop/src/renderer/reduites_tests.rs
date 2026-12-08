@@ -184,7 +184,7 @@ fn mode_3_le_clic_vise_le_contenu_la_ou_il_est_dessine() {
 }
 
 /// **Un nœud d'une minimisée suit la souris** : glissé de 20 pixels d'écran, il se déplace de
-/// 80 dans son contenu (k = 1/4), redessine tout l'écran à chaque pas — et reste dans la minimisée.
+/// 80 dans son contenu (k = 1/4), demande la sonde à chaque pas — et reste dans la minimisée.
 #[test]
 fn mode_3_un_noeud_reduit_suit_la_souris() {
     use winit::dpi::PhysicalPosition;
@@ -211,12 +211,12 @@ fn mode_3_un_noeud_reduit_suit_la_souris() {
     app.last_click = None;
     app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
     app.handle_cursor_moved(PhysicalPosition::new(235.0, 325.0));
-    let _ = app.prendre_la_salissure();
+    let _ = app.prendre_la_demande_de_sonde();
     app.handle_cursor_moved(PhysicalPosition::new(245.0, 325.0));
-    // Elle se dessine ailleurs que sa boîte vraie : un pas redessine tout, sinon sa trace reste.
-    assert_eq!(
-        app.prendre_la_salissure(),
-        crate::salissure::Salissure::Tout,
+    // Elle se dessine ailleurs que sa boîte vraie : la sonde la lit là où la minimisée la montre
+    // (fiche 281 ; l'image par régions est prouvée par `regions::tests`).
+    assert!(
+        app.prendre_la_demande_de_sonde(),
         "un pas dans une minimisée"
     );
     app.handle_mouse_up(MouseButton::Left);
@@ -384,4 +384,28 @@ fn mode_3_le_rectangle_prend_ce_qu_il_voit() {
         "la petite entoure ce rectangle : {:?}",
         app.store.selected_annotation_ids
     );
+}
+
+/// **Le curseur qui clignote dans un texte réduit se repeint là où il se voit** (fiche 281) : la
+/// sonde compare le texte écrit avec son nœud, à la place où la minimisée le montre — pas à sa
+/// place vraie, sous le bas de l'écran.
+#[test]
+fn mode_3_le_curseur_d_un_texte_reduit_se_repeint_ou_il_se_voit() {
+    let mut app = app_avec_un_texte_reduit();
+    app.start_text_edit("t".into(), "Un".into());
+    app.une_image_sans_fenetre(ECRAN);
+    let session = app.editing_session.as_mut().expect("une écriture");
+    session.curseur_visible = !session.curseur_visible;
+    app.sonder();
+    app.peindre_ce_qui_a_change(ECRAN, false);
+    let par_regions = app.pixmap.as_ref().expect("une image").data().to_vec();
+    app.mark_dirty();
+    app.peindre_ce_qui_a_change(ECRAN, false);
+    let complete = app.pixmap.as_ref().expect("une image").data();
+    let ecarts = par_regions
+        .iter()
+        .zip(complete)
+        .filter(|(a, b)| a != b)
+        .count();
+    assert_eq!(ecarts, 0, "par la sonde ≠ complète (octets)");
 }

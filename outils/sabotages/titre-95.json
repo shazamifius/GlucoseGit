@@ -242,19 +242,35 @@
   ]
  },
  {
-    "nom": "TITRE-1 un titre se cache de loin",
-    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
-    "avant": ".filter(|l| self.saisie.is_some() || porte_un_titre(Some(l)))?;",
-    "apres": ".filter(|l| self.scale.draws_detail() && porte_un_titre(Some(l)))?;",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "titre"]
-  },
+  "nom": "TITRE-1 un titre se cache de loin",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+  "avant": ".filter(|l| self.saisie.is_some() || porte_un_titre(Some(l)))?;",
+  "apres": ".filter(|l| self.scale.draws_detail() && porte_un_titre(Some(l)))?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre"
+  ]
+ },
  {
-    "nom": "TITRE-1 le corps ne suit pas la loi",
-    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
-    "avant": "titre::mesures_du_monde(kit.typography, label, taille),",
-    "apres": "titre::mesures_du_monde(kit.typography, label, (taille.0, 200.0)),",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "titre"]
-  },
+  "nom": "TITRE-1 le corps ne suit pas la loi",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+  "avant": "titre::mesures_du_monde(kit.typography, label, taille),",
+  "apres": "titre::mesures_du_monde(kit.typography, label, (taille.0, 200.0)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre"
+  ]
+ },
  {
   "nom": "TITRE-1 un titre déborde de sa membrane",
   "fichier": "crates/glucose-desktop/src/renderer/composants/titre.rs",
@@ -273,20 +289,23 @@
   ]
  },
  {
-  "nom": "TITRE-1 glisser ne salit que la boîte",
-  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "            let mut encre = emport.encre(board);",
-  "apres": "            let mut encre = union_rect(&rects);",
+  "nom": "TITRE-1 / fiche 281 : la sonde place une membrane à sa boîte, sans son titre",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            Noeud::Annotation(a) => glucose_core::arrow::encre_vue(a, self.noeuds),",
+  "apres": "            Noeud::Annotation(a) => a.rect().unwrap_or_else(|| glucose_core::arrow::encre_vue(a, self.noeuds)),",
   "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-desktop",
    "--lib",
    "--",
-   "titre_1",
-   "titre_2",
-   "chantier_2"
+   "titre_1"
   ]
  },
  {

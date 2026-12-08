@@ -8,10 +8,11 @@ pub mod collaborer;
 pub mod copie_md;
 mod couleurs;
 mod decision;
+mod demandes;
 mod discussion;
 mod disposition;
 mod evenements;
-mod fenetre;
+pub(crate) mod fenetre;
 mod fin;
 pub mod focus;
 pub mod lancement;
@@ -317,6 +318,9 @@ pub struct GlucoseApp {
     ///
     /// En `Cell` pour la même raison que la salissure : `mark_dirty` ne prend que `&self`.
     image_due: std::cell::Cell<Option<std::time::Instant>>,
+    /// **Un geste a demandé qu'on regarde ce qui a changé** (fiche 281) : la prochaine image
+    /// compare la scène et la chrome à celles d'avant, même si rien n'a été déclaré sale.
+    sonde_demandee: std::cell::Cell<bool>,
 }
 
 /// `new` ne prend aucun argument : `Default` est donc exactement le même constructeur.
@@ -343,9 +347,15 @@ pub struct Tampons {
     /// L'image où la repeinte par régions refait la scène et pose la chrome par-dessus, avant
     /// d'en recopier les seules régions (🐞 50, `peinture::regions`).
     pub brouillon: Option<Pixmap>,
-    /// Chaque morceau de chrome à la dernière sonde : sa clé, neuve quand il change, et sa
-    /// place (`peinture::regions`).
-    pub chrome_posee: Vec<(crate::present::scene_gpu::Cle, crate::salissure::Region)>,
+    /// Chaque morceau de chrome à la dernière image : sa clé, neuve quand il change, et sa
+    /// place (`peinture::regions`) — la même liste que celle de la scène (fiche 281).
+    pub chrome_posee: crate::sonde::Liste<
+        (crate::present::scene_gpu::Cle, crate::salissure::Region),
+        (),
+        crate::salissure::Region,
+    >,
+    /// Ce que la scène a montré à la dernière image (fiche 281).
+    pub scene_sondee: crate::sonde::scene::SondeDeLaScene,
     /// Ce qui attend une décision, peint à part pour la sonde : sa clé suit ses pixels.
     pub decision_sondee: decision::Decision,
 }
@@ -442,6 +452,7 @@ impl GlucoseApp {
             echelle_precedente: 1.0,
             salissure: std::cell::Cell::new(crate::salissure::Salissure::Tout),
             image_due: std::cell::Cell::new(None),
+            sonde_demandee: std::cell::Cell::new(false),
         };
         app.habiter(&accueil::dossier_hors_lancement());
         app
@@ -511,57 +522,6 @@ impl GlucoseApp {
             let dormi = crate::plateforme::veille::depuis(endormi);
             self.clore_l_image(frame_started, dormi, (width, height));
         }
-    }
-
-    /// Ce que la prochaine image devra redessiner, pris comme la peinture le prend : une
-    /// épreuve y lit si un geste a demandé une image, sans avoir à en peindre une.
-    #[cfg(test)]
-    pub(crate) fn prendre_la_salissure(&self) -> crate::salissure::Salissure {
-        self.salissure.replace(crate::salissure::Salissure::Rien)
-    }
-
-    /// Marque **toute** la vue comme sale et planifie un rafraîchissement (R-15).
-    ///
-    /// C'est la déclaration de celui qui ne sait pas ce qu'il a changé, et elle reste juste :
-    /// redessiner l'écran entier coûte ce qu'il coûtait hier. Un geste qui sait désigner sa
-    /// zone appelle [`GlucoseApp::salir`] et paie beaucoup moins.
-    pub fn mark_dirty(&self) {
-        self.salissure.set(crate::salissure::Salissure::Tout);
-        self.demander_une_image();
-    }
-
-    /// **Demande une image sans rien salir** (NETTETE-1) : ce qui est peint reste juste, seule
-    /// la présentation a du travail à finir — des textures que la carte a reportées. La
-    /// demande compte pour la raison qui la fait, comme celle d'un `mark_dirty`.
-    pub(crate) fn demander_une_image(&self) {
-        self.provenance.noter_une_demande();
-        self.noter_l_echeance(std::time::Instant::now());
-        if let Some(window) = &self.window {
-            window.request_redraw();
-        }
-    }
-
-    /// Marque cette zone du **monde** comme sale, et elle seule (A.1).
-    ///
-    /// Une zone précise ne peut jamais réduire une salissure déjà posée : si `Tout` a été
-    /// demandé par ailleurs pendant la même image, il l'emporte. C'est ce qui rend l'ordre des
-    /// déclarations indifférent, et donc ce mécanisme sûr à adopter progressivement.
-    pub fn salir(&self, zone: glucose_core::geometry::Rect) {
-        self.noter_l_echeance(std::time::Instant::now());
-        let sale = self.salissure.replace(crate::salissure::Salissure::Rien);
-        self.salissure.set(sale.avec(zone));
-        if let Some(window) = &self.window {
-            window.request_redraw();
-        }
-    }
-
-    /// **Une image est due à cet instant** (GEL-1) : la plus ancienne échéance l'emporte.
-    ///
-    /// La plus ancienne, parce que c'est elle que l'œil attend depuis le plus longtemps : une
-    /// seconde demande pendant qu'une première attend encore ne raccourcit pas le gel.
-    pub(crate) fn noter_l_echeance(&self, a: std::time::Instant) {
-        let plus_tot = self.image_due.get().map_or(a, |deja| deja.min(a));
-        self.image_due.set(Some(plus_tot));
     }
 
     /// **Le gel en cours au moment de fermer** — ce qu'aucune image suivante ne mesurera.

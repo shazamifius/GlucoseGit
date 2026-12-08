@@ -263,9 +263,9 @@ impl GlucoseApp {
         let (picked, cycle) =
             advance_on_release(&candidates, self.pick_cycle.as_ref(), self.now_ms());
         self.pick_cycle = cycle;
+        // Le relâchement qui l'appelle demande la sonde : elle repeint ce que le choix change.
         if let Some(next) = picked {
             self.select_node(&next);
-            self.mark_dirty();
         }
     }
 
@@ -406,7 +406,7 @@ impl GlucoseApp {
             self.store.clear_selection();
             self.store.select_annotation(id, false);
         }
-        self.mark_dirty();
+        // Le relâchement qui l'appelle demande la sonde : elle repeint ce que le choix change.
     }
 }
 

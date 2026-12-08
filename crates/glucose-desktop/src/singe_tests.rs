@@ -17,6 +17,7 @@ mod coherence_tests;
 mod difference_tests;
 mod fenetre_tests;
 mod gestes_tests;
+mod image_tests;
 mod membranes_tests;
 mod reduire_tests;
 mod trace_tests;
@@ -81,6 +82,7 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
     let mut depart = Some(contenu(&app.store.project));
     let mut identite = app.store.identite.clone();
     let geste_en_cours = std::env::var_os("GLUCOSE_SINGE_GESTE");
+    let image = image_tests::demandee();
     for (rang, g) in gestes.iter().enumerate() {
         if let Some(fichier) = &geste_en_cours {
             let _ = std::fs::write(fichier, format!("{rang} {g:?}"));
@@ -90,6 +92,19 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
         }
         if let Some(detail) = incoherence(&app.store.project) {
             return Some(chute(Some(rang), "le document cohérent", detail));
+        }
+        if image {
+            let trompe = catch_unwind(AssertUnwindSafe(|| {
+                image_tests::l_image_par_regions_trompe(&mut app)
+            }));
+            match trompe {
+                Err(e) => return Some(chute(Some(rang), "jamais de plantage", message(&e))),
+                Ok(Some(detail)) => {
+                    let regle = "l'image par régions est l'image complète";
+                    return Some(chute(Some(rang), regle, detail));
+                }
+                Ok(None) => {}
+            }
         }
         // Un geste qui remplace le document ET y défait quelque chose d'un coup (le clic qui
         // répond à la question de Ctrl+N tombe aussi sur le canevas : graine 38864) ne laisse
@@ -303,6 +318,26 @@ fn singe_partie_des_graines_fixes() {
     std::panic::set_hook(Box::new(|_| {}));
     for graine in 0..6 {
         if let Err(rapport) = partie(graine, 300) {
+            let _ = std::panic::take_hook();
+            panic!("{rapport}");
+        }
+    }
+}
+
+/// **La règle de l'image** (fiche 281) : quelques graines, l'image vérifiée après chaque geste.
+#[test]
+fn singe_281_l_image_par_regions_est_l_image_complete() {
+    let env = [("GLUCOSE_SINGE_IMAGE", "1".to_string())];
+    dans_une_maison_a_part("singe_tests::singe_281_partie_en_images", &env);
+}
+
+#[test]
+#[ignore = "jouée par singe_281_l_image_par_regions_est_l_image_complete, dans une maison à part"]
+fn singe_281_partie_en_images() {
+    garder_la_maison();
+    std::panic::set_hook(Box::new(|_| {}));
+    for graine in 0..4 {
+        if let Err(rapport) = partie(graine, 150) {
             let _ = std::panic::take_hook();
             panic!("{rapport}");
         }

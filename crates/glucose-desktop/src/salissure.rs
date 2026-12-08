@@ -141,7 +141,7 @@ fn a_l_ecran(zone: Rect, vp: &Viewport, fenetre: (u32, u32), marge: f64) -> Opti
 }
 
 /// Une région de la fenêtre, en pixels entiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Region {
     pub x: u32,
     pub y: u32,

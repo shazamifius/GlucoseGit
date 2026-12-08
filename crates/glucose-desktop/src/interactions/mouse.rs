@@ -64,6 +64,12 @@ impl GlucoseApp {
         let prev_pos = self.mouse_pos;
         self.mouse_pos = (position.x, position.y);
         self.curseur_vu = true;
+        // Une question ou un menu ouverts allument la réponse sous la main : la sonde de la
+        // chrome dit si elle a changé, et ne repeint qu'elle (fiche 281). Rien ne le demandait
+        // quand un bouton était tenu — le singe l'a trouvé : la réponse restait éteinte.
+        if self.ui.question.is_some() || self.ui.context_menu_at.is_some() {
+            self.sonder();
+        }
         let dx = position.x - prev_pos.0;
         let dy = position.y - prev_pos.1;
 
@@ -124,20 +130,26 @@ impl GlucoseApp {
             self.handle_item_drag_move(position.x, position.y);
         } else if self.selection_box.is_some() {
             self.update_selection_box(position.x, position.y);
-            self.mark_dirty();
+            self.sonder();
         } else {
-            let bande = f64::from(self.ui.header_height());
-            if position.y < bande || prev_pos.1 < bande {
-                self.suivre_le_survol_de_la_bande();
-            }
-            self.suivre_le_survol();
-            self.suivre_le_noeud_pressenti();
-            self.suivre_le_fantome();
-            self.suivre_le_gabarit();
-            self.suivre_la_grille_armee();
+            self.suivre_la_main_libre(position.y, prev_pos.1);
         }
 
         self.update_cursor();
+    }
+
+    /// La main bouge sans rien tenir : ce qu'elle survole, ce qu'elle annonce (`y` et `y_avant`,
+    /// en pixels : la bande ne se suit que si la main y est, ou en sort).
+    fn suivre_la_main_libre(&mut self, y: f64, y_avant: f64) {
+        let bande = f64::from(self.ui.header_height());
+        if y < bande || y_avant < bande {
+            self.suivre_le_survol_de_la_bande();
+        }
+        self.suivre_le_survol();
+        self.suivre_le_noeud_pressenti();
+        self.suivre_le_fantome();
+        self.suivre_le_gabarit();
+        self.suivre_la_grille_armee();
     }
 
     /// **La bande ne se redessine que quand le survol change** : d'un bouton à un autre, d'un
@@ -290,7 +302,10 @@ impl GlucoseApp {
             _ => return,
         }
         self.update_cursor();
-        self.mark_dirty();
+        // Ce que l'appui a changé — une sélection, une poignée, un panneau, un tracé qui commence
+        // —, la sonde le trouve en comparant l'image à la précédente (fiche 281) : il salissait
+        // tout l'écran, quoi qu'il change.
+        self.sonder();
     }
 
     /// Le clic gauche descend les couches ; la première qui le prend l'arrête.
@@ -407,7 +422,8 @@ impl GlucoseApp {
             _ => return,
         }
         self.update_cursor();
-        self.mark_dirty();
+        // Comme l'appui : la sonde trouve ce que le relâchement a changé (fiche 281).
+        self.sonder();
     }
 }
 

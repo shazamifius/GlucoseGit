@@ -359,7 +359,9 @@ impl GlucoseApp {
         session.curseur_visible = phase;
         if phase != self.last_blink_phase {
             self.last_blink_phase = phase;
-            self.mark_dirty();
+            // La sonde trouve le texte écrit, là où il se voit (fiche 281) : un clignotement
+            // repeignait tout l'écran, deux fois par seconde.
+            self.sonder();
         }
         Some((500 - (elapsed % 500)).max(1) as u64)
     }

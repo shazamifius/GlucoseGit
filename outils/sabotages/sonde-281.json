@@ -1,0 +1,184 @@
+[
+ {
+  "nom": "fiche 281 : le texte écrit ne compte pas dans l'état du nœud",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": ".map(|e| (e.buffer.clone(), e.selection, e.curseur_visible)),",
+  "apres": ".map(|e| (e.buffer.clone(), e.selection, e.curseur_visible)).filter(|_| false),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3_le_curseur"
+  ]
+ },
+ {
+  "nom": "fiche 281 : un nœud choisi garde son état d'avant",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            choisi,\n",
+  "apres": "            choisi: choisi && false,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choisir_un_texte",
+   "bug_50_l_appui"
+  ]
+ },
+ {
+  "nom": "fiche 281 : une flèche dont un bout est choisi ne s'allume pas pour la sonde",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            lumiere,\n",
+  "apres": "            lumiere: lumiere && false,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choisir_un_texte"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la donnée du nœud n'est pas comparée",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "*avant == etat && copie.est(n);",
+  "apres": "*avant == etat && (copie.est(n) || true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "un_texte_change"
+  ]
+ },
+ {
+  "nom": "fiche 281 : le cadre changé ne repeint pas tout",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "let neuf = self.cadre.as_ref() != Some(&cadre) || self.noeuds.est_vide();",
+  "apres": "let neuf = self.noeuds.est_vide();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_cadre_qui_change"
+  ]
+ },
+ {
+  "nom": "fiche 281 : ce qui se pose dessus n'est pas sondé",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            lecteur.noter_le_dessus(&mut self.dessus, &mut sale);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_rectangle_elastique"
+  ]
+ },
+ {
+  "nom": "fiche 281 : ce qui disparaît ne salit pas sa place d'avant",
+  "fichier": "crates/glucose-desktop/src/sonde.rs",
+  "avant": "            if !vu {\n                sale(e.place);\n",
+  "apres": "            if !vu {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_qui_disparait",
+   "un_texte_retire"
+  ]
+ },
+ {
+  "nom": "fiche 281 : ce qui bouge ne salit pas son ancienne place",
+  "fichier": "crates/glucose-desktop/src/sonde.rs",
+  "avant": "                    sale(e.place);\n                    sale(place);\n",
+  "apres": "                    sale(place);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ce_qui_bouge"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la demande de sonde, sans salissure, ne peint rien",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "(sonder || !sale.est_propre()).then_some(sale)",
+  "apres": "(!sale.est_propre()).then_some(sale)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3_le_curseur"
+  ]
+ }
+]

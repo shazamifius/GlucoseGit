@@ -65,7 +65,7 @@ pub fn clamp_ui_scale(scale: f32) -> f32 {
     scale.clamp(MIN_UI_SCALE, MAX_UI_SCALE)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
     // ── Surfaces (fiche 06 § 2.1) ──────────────────────────────────────────
     /// `canvas-bg` — la feuille de papier noire.

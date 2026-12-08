@@ -158,7 +158,7 @@ export const NOMS = {
     "composants", "cull", "docks", "effacer", "encoder", "etages", "fleches", "folders", "grid",
     "grille", "halos", "hues", "images", "index", "lueurs", "membranes", "minimap",
     "occlusion", "ornements", "poses", "present", "reclamer", "recolte", "region", "releve",
-    "relever", "reperes", "report", "soumettre", "teintes", "tempo", "textures", "tuile", "ui",
+    "relever", "reperes", "report", "sonde", "soumettre", "teintes", "tempo", "textures", "tuile", "ui",
     "vignettes", "zones",
   ],
   // Le moteur et le genre d'une carte, tels que `wgpu` les distingue.

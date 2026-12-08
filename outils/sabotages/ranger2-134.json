@@ -17,7 +17,7 @@
  {
   "nom": "RANGER-2 — le dossier visé n'est jamais retenu pendant le glisser",
   "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "            self.glisser.depot = depot;\n",
+  "avant": "        self.glisser.depot = self.dossier_sous(screen_x, screen_y);\n",
   "apres": "",
   "cmd": [
    "cargo",

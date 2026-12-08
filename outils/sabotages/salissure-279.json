@@ -42,8 +42,8 @@
  {
   "nom": "🐞 50 : un morceau de chrome qui change ne salit pas sa place",
   "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
-  "avant": "            crate::salissure::fondues(regions.into_iter().chain(changees.map(|(_, r)| *r)));",
-  "apres": "            crate::salissure::fondues(regions.into_iter().chain(changees.map(|(_, r)| *r).take(0)));",
+  "avant": "            liste.noter(&k, region, rien, &mut |r| changees.push(r));",
+  "apres": "            liste.noter(&k, region, rien, &mut |_| {});",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -62,8 +62,8 @@
  {
   "nom": "🐞 50 : un morceau de chrome qui disparaît ne salit pas sa place d'avant",
   "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
-  "avant": "        let parties = avant.iter().filter(|m| !neuve.contains(m));",
-  "apres": "        let parties = avant.iter().filter(|_| false);",
+  "avant": "        liste.finir(&mut |r| changees.push(r));",
+  "apres": "        liste.finir(&mut |_| {});",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -120,10 +120,10 @@
   ]
  },
  {
-  "nom": "🐞 50 : les guides de maintenant ne salissent rien",
-  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "            self.salir_les_guides(&self.active_guides);",
-  "apres": "            let _ = &self.active_guides;",
+  "nom": "🐞 50 / fiche 281 : la sonde ne voit pas les guides de l'aimant",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            noter(trait_.0.morceau(i), trait_.1);",
+  "apres": "            let _ = (i, trait_);",
   "cmd": [
    "bash",
    "outils/borne.sh",

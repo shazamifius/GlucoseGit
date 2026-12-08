@@ -343,6 +343,35 @@ impl Renderer {
         rangs
     }
 
+    /// **Ce que l'image entière montre** (fiche 281) : ses rangs visibles et ses minimisées, tels
+    /// que le rendu complet les cadre — la sonde de la scène les lit avant de peindre.
+    pub(crate) fn visibles_de_l_image(
+        &mut self,
+        store: &Store,
+        fenetre: (u32, u32),
+        header_h: f32,
+        regard: Regard,
+    ) -> (Vec<u32>, Vec<super::reduites::SousVue>) {
+        let cadrage = Cadrage::plein().sous_le_regard(regard);
+        let (_, rangs, _) = self.cadrer(store, fenetre, header_h, cadrage);
+        (rangs, self.reduites.sous_vues.clone())
+    }
+
+    /// **Le tableau tel que le dessin le lit** : son index, ses polices, les itinéraires des
+    /// flèches — ce qu'une flèche demande pour dire où passe son tracé.
+    pub(crate) fn noeuds_du_rendu<'a>(
+        &'a self,
+        board: &'a Board,
+    ) -> super::arrow::NoeudsDuRendu<'a> {
+        super::arrow::NoeudsDuRendu {
+            board,
+            index: Some(&self.spatial_hash),
+            typographie: &self.typography,
+            math: &self.math,
+            contournement: Some(self.contournement()),
+        }
+    }
+
     /// **Les rangs de ce qui touche cette zone du monde, dans le document tel qu'il est** —
     /// geste en cours compris (GESTE-1) —, triés dans l'ordre du tableau. Pour ce qu'une
     /// interaction cherche autour de la souris sans reparcourir le tableau (SNAP-3) : ce que

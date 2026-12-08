@@ -2,7 +2,6 @@
 //! nœud glissé sous la minimap ne l'efface plus.
 
 use crate::app::GlucoseApp;
-use crate::salissure::Salissure;
 use glucose_core::types::{Annotation, Viewport};
 
 /// La fenêtre que l'application croit avoir sans écran — celle où les guides se salissent.
@@ -46,24 +45,25 @@ fn ecart(a: &[u8], b: &[u8]) -> Option<((u32, u32), usize)> {
     Some(((x, y), differents.len()))
 }
 
+/// Peint l'image que les gestes ont laissée, comme l'application — salissure et sonde —, en
+/// exigeant des régions : une image complète prouverait n'importe quoi. Ses pixels.
+fn peindre_par_regions(app: &mut GlucoseApp, quoi: &str) -> Vec<u8> {
+    app.peindre_ce_qui_a_change(TAILLE, false);
+    let decidees = super::DECIDEES.with(|d| d.borrow_mut().take());
+    // Des régions — aucune, si rien n'a changé à l'écran : un relâchement qui ne change rien
+    // ne repeint rien.
+    assert!(
+        matches!(decidees, Some(Some(_))),
+        "{quoi} doit se repeindre par régions : {decidees:?}"
+    );
+    app.pixmap.as_ref().expect("une image").data().to_vec()
+}
+
 /// Un pas du glisser vers `a` (en pixels, la vue est l'identité), peint par régions : les
 /// pixels de l'image.
 fn un_pas(app: &mut GlucoseApp, a: (f64, f64)) -> Vec<u8> {
     app.handle_item_drag_move(a.0, a.1);
-    // Ce que la peinture décidera, sonde de la chrome comprise — sans rien en retenir.
-    let sale = app.salissure.replace(Salissure::Rien);
-    let garde = app.tampons.chrome_posee.clone();
-    let regions = app
-        .regions_a_repeindre(sale.clone(), app.store.viewport(), TAILLE)
-        .and_then(|r| app.avec_la_chrome_changee(r, TAILLE));
-    assert!(
-        regions.is_some(),
-        "le pas doit se repeindre par régions : {sale:?}"
-    );
-    app.tampons.chrome_posee = garde;
-    app.salissure.set(sale);
-    app.peindre_ce_qui_a_change(TAILLE, false);
-    app.pixmap.as_ref().expect("une image").data().to_vec()
+    peindre_par_regions(app, "le pas")
 }
 
 /// Le même état, peint en entier : l'écart avec l'image peinte par régions.
@@ -92,7 +92,6 @@ fn glisser_et_comparer(
     // neuve, et ce pas-là se repeint en entier.
     app.handle_item_drag_move(de.0 + 1.0, de.1 + 1.0);
     app.une_image_sans_fenetre(TAILLE);
-    let _ = app.avec_la_chrome_changee(Vec::new(), TAILLE);
     let par_regions = un_pas(&mut app, a);
     comparer(&mut app, &par_regions)
 }
@@ -117,7 +116,6 @@ fn changer_la_chrome_pendant_le_geste(
     let mut app = application((100.0, 120.0));
     app.une_image_sans_fenetre(TAILLE);
     app.init_item_drag(130.0, 140.0);
-    let _ = app.avec_la_chrome_changee(Vec::new(), TAILLE);
     let _ = un_pas(&mut app, (140.0, 145.0));
     changer(&mut app);
     let par_regions = un_pas(&mut app, (150.0, 150.0));
@@ -217,4 +215,85 @@ fn test_bug_50_la_lueur_d_un_texte_glisse_s_efface_jusqu_au_bout() {
         ecart, None,
         "par régions ≠ complète (premier pixel, nombre)"
     );
+}
+
+/// **Un texte à lueur**, rien de choisi, l'aimant actif — le cas du banc (fiche 281) : l'angle
+/// mort des épreuves de la fiche 279 était un nœud sans lueur.
+fn un_texte_a_lueur() -> GlucoseApp {
+    let mut app = application((100.0, 120.0));
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    let t = Annotation::text("t", 300.0, 300.0, "une lueur");
+    app.store.add_annotation(&board, t);
+    app.store.clear_selection();
+    app.ui.smart_align = true;
+    app
+}
+
+/// La main se pose en `(x, y)` (la vue est l'identité), et l'image s'y accorde, entière.
+fn la_main_en(app: &mut GlucoseApp, (x, y): (f64, f64)) {
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(x, y));
+    app.une_image_sans_fenetre(TAILLE);
+    let _ = super::DECIDEES.with(|d| d.borrow_mut().take());
+}
+
+fn appuyer(app: &mut GlucoseApp) {
+    let (l, h) = (TAILLE.0 as f32, TAILLE.1 as f32);
+    app.handle_mouse_down(winit::event::MouseButton::Left, l, h);
+}
+
+fn relacher(app: &mut GlucoseApp) {
+    app.handle_mouse_up(winit::event::MouseButton::Left);
+}
+
+/// L'image peinte par régions est-elle celle du rendu complet ?
+fn juste(app: &mut GlucoseApp, quoi: &str) {
+    let par_regions = peindre_par_regions(app, quoi);
+    let ecart = comparer(app, &par_regions);
+    assert_eq!(
+        ecart, None,
+        "{quoi} : par régions ≠ complète (premier pixel, nombre)"
+    );
+}
+
+#[test]
+fn test_bug_50_l_appui_et_le_relachement_qui_choisissent_un_texte() {
+    // L'appui choisit le texte (sa lueur, son cadre, ses poignées, la barre d'action) ; le
+    // relâchement finit le geste. Chacun repeint ce qu'il change, et rien de l'écran entier.
+    let mut app = un_texte_a_lueur();
+    la_main_en(&mut app, (320.0, 310.0));
+    appuyer(&mut app);
+    juste(&mut app, "l'appui");
+    relacher(&mut app);
+    juste(&mut app, "le relâchement");
+}
+
+#[test]
+fn test_bug_50_un_clic_dans_le_vide_retire_la_selection() {
+    // Le texte choisi, un clic loin de lui : sa lueur et ses ornements s'en vont, la barre
+    // d'action aussi — l'appui et le relâchement peints ensemble, comme une image qui les suit.
+    let mut app = un_texte_a_lueur();
+    app.store.select_annotation("t".into(), false);
+    la_main_en(&mut app, (900.0, 600.0));
+    appuyer(&mut app);
+    relacher(&mut app);
+    juste(&mut app, "le clic dans le vide");
+}
+
+#[test]
+fn test_bug_50_glisser_un_texte_a_lueur_de_l_appui_au_relachement() {
+    // Le geste entier du banc : l'appui, le premier pas, un pas, le relâchement — chacun par
+    // régions, chacun juste au pixel.
+    let mut app = un_texte_a_lueur();
+    la_main_en(&mut app, (320.0, 310.0));
+    appuyer(&mut app);
+    juste(&mut app, "l'appui");
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(335.0, 318.0));
+    juste(&mut app, "le premier pas");
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(360.0, 330.0));
+    juste(&mut app, "un pas");
+    relacher(&mut app);
+    juste(&mut app, "le relâchement");
 }

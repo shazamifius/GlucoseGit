@@ -103,13 +103,15 @@ impl GlucoseApp {
     /// ete EVITEE. Un compteur de plus pour le meme fait n'aurait servi qu'a diverger.
     fn ce_quil_faut_repeindre(&mut self, tampon_neuf: bool) -> Option<crate::salissure::Salissure> {
         let sale = self.salissure.replace(crate::salissure::Salissure::Rien);
-        // Un tampon neuf ne contient rien : il n'y a aucune image precedente a menager.
-        let sale = if tampon_neuf {
+        let sonder = self.sonde_demandee.take();
+        // Un tampon neuf ne contient rien : il n'y a aucune image precedente a menager. Et la
+        // carte graphique ne sonde pas : elle refuse les regions, chaque image s'y peint entiere.
+        let sale = if tampon_neuf || (sonder && self.la_carte_pose_les_photos()) {
             crate::salissure::Salissure::Tout
         } else {
             sale
         };
-        (!sale.est_propre()).then_some(sale)
+        (sonder || !sale.est_propre()).then_some(sale)
     }
 
     /// **Une image de l'application, sans fenêtre** : ce que `redraw` peint, par la voie
@@ -173,23 +175,22 @@ impl GlucoseApp {
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
     }
 
-    pub(super) fn peindre_ce_qui_a_change(&mut self, fenetre: (u32, u32), tampon_neuf: bool) {
+    pub(crate) fn peindre_ce_qui_a_change(&mut self, fenetre: (u32, u32), tampon_neuf: bool) {
         self.suivre_avant_l_image();
         // La salissure est **consommee** : ce qui est redessine maintenant cesse d'etre sale,
         // et une nouvelle demande arrivee pendant le rendu appartient a l'image suivante.
         let Some(sale) = self.ce_quil_faut_repeindre(tampon_neuf) else {
             return;
         };
-
         let Some(mut pixmap) = self.pixmap.take() else {
             return;
         };
         let regard = self.regard();
         let mut reduit = self.tampons.reduit.take();
-        let vp = self.store.viewport();
-        let regions = self
-            .regions_a_repeindre(sale, vp, fenetre)
-            .and_then(|r| self.avec_la_chrome_changee(r, fenetre));
+        // Lu AVANT d'emprunter l'interface : un emprunt disjoint ne se prouve qu'a travers
+        // des champs, jamais a travers une methode.
+        let par_la_carte = self.la_carte_pose_les_photos();
+        let chrome = self.chrome_sondee(par_la_carte, fenetre);
         let dessus = self.ce_qui_se_pose_dessus();
         let overlay = SceneOverlay {
             // Le rectangle que la main trace sous la grille armée se dessine comme lui (TRACE-1).
@@ -198,10 +199,11 @@ impl GlucoseApp {
             arrivages: &self.depot.en_chemin,
             ..dessus.scene(&self.active_guides)
         };
+        let vue = crate::sonde::scene::Vue::de((&self.store, &self.ui, &overlay), fenetre, regard);
+        let sondes = (&mut self.tampons.scene_sondee, &mut self.renderer);
+        let sale = regions::sonder_la_scene(sale, sondes, vue, par_la_carte);
+        let regions = self.regions_de_l_image(sale, chrome, fenetre);
         let pointer = self.pointeur();
-        // Lu AVANT d'emprunter l'interface : un emprunt disjoint ne se prouve qu'a travers
-        // des champs, jamais a travers une methode.
-        let par_la_carte = self.la_carte_pose_les_photos();
         if regions.is_none() {
             crate::perf::compteur("img_region", f64::from(fenetre.0) * f64::from(fenetre.1));
             self.ui.retenir_la_main_des_liens(&overlay);
