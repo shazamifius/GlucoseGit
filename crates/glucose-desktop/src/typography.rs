@@ -59,7 +59,7 @@ pub(crate) mod coverage;
 mod detoure;
 mod ecran;
 mod encre;
-pub use encre::{forme_grise, peindre_exact, LETTRE_LISIBLE};
+pub use encre::{forme_grise, peindre_exact, Trace, LETTRE_LISIBLE};
 pub mod glyph;
 pub(crate) mod trace;
 

@@ -61,11 +61,16 @@ pub(super) fn draw_card_papier(
     layout: &CardLayout,
     card: &TextCard,
 ) {
-    let forme = forme_de_la_carte(at, (layout.width, layout.height), layout.radius);
-    let papier = Membrane::plein(forme, voile_de_la_carte(card), 1.0);
+    let papier = papier_de_la_carte(at, layout, card);
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
     let (pixels, _) = pixmap.data_mut().as_chunks_mut::<4>();
     glucose_core::membrane_forme::peindre(&papier, pixels, largeur, hauteur);
+}
+
+/// **Le papier de la carte, prêt à se peindre** : sa forme à l'écran, pleine de sa couleur.
+pub(super) fn papier_de_la_carte(at: (f32, f32), layout: &CardLayout, card: &TextCard) -> Membrane {
+    let forme = forme_de_la_carte(at, (layout.width, layout.height), layout.radius);
+    Membrane::plein(forme, voile_de_la_carte(card), 1.0)
 }
 
 /// **La couleur du papier**, de 0 à 1 par canal, opaque. Le canevas la peint, le dessin vectoriel

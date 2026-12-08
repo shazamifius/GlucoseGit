@@ -17,7 +17,9 @@
 //! L'export SVG, qui s'agrandit sans perte, n'a pas de pixels : il garde ses lettres.
 
 use super::{Face, TextStyle, Typography};
-use glucose_core::membrane_forme::{peindre, peindre_un_rectangle, Arrondi, Membrane};
+use glucose_core::membrane_forme::{
+    peindre_la_bande, peindre_un_rectangle_dans_la_bande, Arrondi, Membrane,
+};
 use tiny_skia::{Color, PixmapMut};
 
 /// **Le corps, en pixels, sous lequel une lettre ne se lit plus** : moins que l'épaisseur d'un
@@ -139,19 +141,51 @@ pub fn forme_grise(
 
 /// **Peint une forme pleine vue de loin.** Un rectangle droit — le gris d'une ligne, un filet, une
 /// plaque — à la **couverture exacte** de chaque pixel, à toute épaisseur
-/// ([`peindre_un_rectangle`]) : un filet d'un dixième de pixel y garde un dixième de son encre, là
-/// où la grille des pixels (SCALE-3, nette de près) le ramènerait à un pixel entier, dix fois trop,
-/// et la loi des membranes à trois fois en moyenne (fiche 97). Un disque (la puce) par la loi des
-/// membranes (MEMB-FORME-1), juste dès qu'il fait un pixel.
-pub fn peindre_exact(pixmap: &mut PixmapMut, (forme, c): (Arrondi, Color)) {
-    let (l, h) = (pixmap.width(), pixmap.height());
+/// (`membrane_forme::peindre_un_rectangle`) : un filet d'un dixième de pixel y garde un dixième
+/// de son encre, là où la grille des pixels (SCALE-3, nette de près) le ramènerait à un pixel
+/// entier, dix fois trop, et la loi des membranes à trois fois en moyenne (fiche 97). Un disque
+/// (la puce) par la loi des membranes (MEMB-FORME-1), juste dès qu'il fait un pixel.
+pub fn peindre_exact(pixmap: &mut PixmapMut, forme: (Arrondi, Color)) {
+    let l = pixmap.width();
     let (pixels, _) = pixmap.data_mut().as_chunks_mut::<4>();
-    let teinte = [c.red(), c.green(), c.blue()];
-    if forme.rayon <= 0.0 {
-        let boite = (forme.gauche, forme.haut, forme.droite, forme.bas);
-        peindre_un_rectangle(boite, (teinte, c.alpha()), pixels, (l, h));
-    } else {
-        peindre(&Membrane::plein(forme, teinte, c.alpha()), pixels, l, h);
+    Trace::de(forme).peindre_la_bande(pixels, (l, 0));
+}
+
+/// **Une forme maison prête à se peindre**, dans l'image entière ou dans une bande : ce que
+/// [`peindre_exact`] pose, et le papier d'un nœud. Chaque pixel s'y calcule à sa place dans
+/// l'image entière, si bien qu'une liste de traces peinte en bandes, dans son ordre, donne
+/// l'image peinte d'un bloc au bit près (fiche 283).
+pub enum Trace {
+    /// Un rectangle droit, à la couverture exacte (`membrane_forme::peindre_un_rectangle`).
+    Rectangle((f32, f32, f32, f32), [f32; 3], f32),
+    /// Une forme par la loi des membranes (MEMB-FORME-1).
+    Membrane(Membrane),
+}
+
+impl Trace {
+    /// La trace d'une forme pleine vue de loin : un rectangle droit, ou un disque.
+    pub fn de((forme, c): (Arrondi, Color)) -> Self {
+        let teinte = [c.red(), c.green(), c.blue()];
+        if forme.rayon <= 0.0 {
+            let boite = (forme.gauche, forme.haut, forme.droite, forme.bas);
+            Self::Rectangle(boite, teinte, c.alpha())
+        } else {
+            Self::Membrane(Membrane::plein(forme, teinte, c.alpha()))
+        }
+    }
+
+    /// Peint la trace dans les lignes `premiere` et suivantes de l'image, `largeur` pixels
+    /// chacune, que `bande` porte.
+    pub fn peindre_la_bande(&self, bande: &mut [[u8; 4]], (largeur, premiere): (u32, u32)) {
+        match self {
+            Self::Rectangle(boite, teinte, alpha) => {
+                let bande_de = (largeur, premiere);
+                peindre_un_rectangle_dans_la_bande(*boite, (*teinte, *alpha), bande, bande_de);
+            }
+            Self::Membrane(m) => {
+                peindre_la_bande(m, bande, largeur, premiere);
+            }
+        }
     }
 }
 

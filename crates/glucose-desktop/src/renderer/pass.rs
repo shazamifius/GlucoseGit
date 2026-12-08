@@ -136,6 +136,8 @@ pub(super) fn draw_annotations(
     // poignee, un cadre de selection -- n'est donc jamais cachee par une carte voisine, ce
     // qui est aussi la seule facon de pouvoir l'attraper.
     if !cartes_par_la_carte {
+        // Vus de loin, les nœuds se notent et se peignent en bandes (fiche 283).
+        let mut de_loin = super::card::de_loin::DeLoin::default();
         for ann in Visibles::nouvelles(pass.visibles, board).annotations() {
             let editing = editing_session.filter(|s| s.ann_id.as_str() == ann.id());
             if editing.is_none() {
@@ -143,10 +145,14 @@ pub(super) fn draw_annotations(
                 if let Some(carte) = carte_de(kit.sens, (ann, store), autour, None) {
                     // ESTOMPE-1 : en groupe, comme la texture que la carte graphique pose.
                     let presence = store.presence(ann.regard());
-                    super::card::draw_card_contenu_a(&ctx, pixmap, carte, presence);
+                    if let Some(carte) = de_loin.noter(&ctx, carte, presence) {
+                        de_loin.peindre(pixmap);
+                        super::card::draw_card_contenu_a(&ctx, pixmap, carte, presence);
+                    }
                 }
             }
         }
+        de_loin.peindre(pixmap);
     }
 
     let entieres = dessiner_ce_qui_passe_au_dessus(

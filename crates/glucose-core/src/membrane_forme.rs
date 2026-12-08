@@ -49,7 +49,9 @@
 mod peindre;
 mod regions;
 
-pub use peindre::{peindre, peindre_un_rectangle};
+pub use peindre::{
+    peindre, peindre_la_bande, peindre_un_rectangle, peindre_un_rectangle_dans_la_bande,
+};
 pub use regions::Regions;
 
 use std::f32::consts::FRAC_PI_2;

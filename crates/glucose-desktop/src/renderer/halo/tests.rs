@@ -749,29 +749,35 @@ fn test_les_bandes_ne_changent_aucun_pixel_d_une_lueur() {
         ),
     ];
 
-    let peindre = |fils: usize| -> Vec<u8> {
+    let halos: Vec<_> = lueurs
+        .iter()
+        .map(|&(halo, rgb)| (halo, rgb, HALO_ALPHA))
+        .collect();
+    let peindre = |preparation: usize, fils: usize| -> Vec<u8> {
         let mut pixmap = Pixmap::new(largeur, hauteur).expect("l'ecran");
         pixmap.fill(background());
         // Le chemin de production, exactement : ce sont `LueurPrete` et `peindre_en` qui
         // portent le decalage, donc c'est eux qu'il faut eprouver -- une boucle ecrite dans
-        // le test prouverait que le test sait decaler, pas que le rendu sait.
-        let pretes: Vec<LueurPrete> = lueurs
-            .iter()
-            .filter_map(|(halo, rgb)| {
-                LueurPrete::nouvelle(*halo, *rgb, HALO_ALPHA, largeur as i32, hauteur as i32)
-            })
-            .collect();
+        // le test prouverait que le test sait decaler, pas que le rendu sait. La preparation
+        // se partage aussi : l'ordre ou les lueurs se composent doit en sortir intact.
+        let pretes = preparer_en(preparation, &halos, (largeur as i32, hauteur as i32));
         peindre_en(fils, &mut pixmap.as_mut(), &pretes);
         pixmap.data().to_vec()
     };
 
-    let temoin = peindre(1);
+    let temoin = peindre(1, 1);
     // Des nombres premiers entre eux avec la hauteur : les frontieres ne retombent jamais
     // deux fois au meme endroit.
     for fils in [2, 3, 5, 7, 16, 64] {
-        let vu = peindre(fils);
+        let vu = peindre(1, fils);
         let ecarts = temoin.iter().zip(&vu).filter(|(a, b)| a != b).count();
         assert_eq!(ecarts, 0, "{fils} bandes changent {ecarts} octets");
+        let vu = peindre(fils, fils);
+        let ecarts = temoin.iter().zip(&vu).filter(|(a, b)| a != b).count();
+        assert_eq!(
+            ecarts, 0,
+            "{fils} fils de preparation changent {ecarts} octets"
+        );
     }
 }
 
@@ -1267,15 +1273,15 @@ fn test_l_arrondi_d_un_niveau_est_celui_de_round() {
 
 /// **Les lueurs de deux mille nœuds vus de loin** (fiche 283) : la scène du pilote au zoom 0,125 —
 /// des nœuds de 25 × 6 pixels tous les 40 × 27, leur lueur étalée et floutée de 3,75 pixels, à
-/// l'opacité de leur sûreté (38 à 76), découpée par leur papier. Un fil : ce que coûte la loi,
-/// pas le partage. Un repère, pas une preuve.
+/// l'opacité de leur sûreté (38 à 76), découpée par leur papier. Un fil, préparation comprise
+/// (ce que l'image paie) : ce que coûte la loi, pas le partage. Un repère, pas une preuve.
 #[test]
 #[ignore = "mesure un temps : sensible à la charge de la machine"]
 fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
     use glucose_core::membrane_forme::Arrondi;
     let (l, h) = (1920_i32, 1080_i32);
-    let pretes: Vec<bandes::LueurPrete> = (0..2000)
-        .filter_map(|i| {
+    let halos: Vec<(HaloBox, (u8, u8, u8), u8)> = (0..2000)
+        .map(|i| {
             let (x, y) = ((i % 48) as f32 * 40.0 + 0.37, (i / 48) as f32 * 27.0 + 0.61);
             let carte = Arrondi::nouveau(x, y, 25.3, 6.2, 4.0);
             let halo = HaloBox {
@@ -1287,17 +1293,21 @@ fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
                 carte: Some(carte),
             };
             let teinte = [(220, 120, 180), (96, 165, 250), (120, 220, 140)][i % 3];
-            bandes::LueurPrete::nouvelle(halo, teinte, 38 + (i % 39) as u8, l, h)
+            (halo, teinte, 38 + (i % 39) as u8)
         })
         .collect();
     let mut pixmap = Pixmap::new(l as u32, h as u32).expect("un écran");
     pixmap.fill(background());
     let empreinte_de_depart = pixmap.data().to_vec();
+    // Ce que l'image paie : la préparation (les profils de colonnes, dans la mémoire de la
+    // réserve), la peinture, puis la mémoire rendue.
     let par_tour = (0..5)
         .map(|_| {
             pixmap.data_mut().copy_from_slice(&empreinte_de_depart);
             let debut = std::time::Instant::now();
+            let pretes = bandes::preparer_en(1, &halos, (l, h));
             bandes::peindre_en(1, &mut pixmap.as_mut(), &pretes);
+            bandes::rendre_les_pretes(pretes);
             debut.elapsed()
         })
         .min()
@@ -1309,9 +1319,11 @@ fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
         .filter(|(a, b)| a != b)
         .count();
     let somme: u64 = pixmap.data().iter().map(|&o| u64::from(o)).sum();
+    let pretes = bandes::preparer_en(1, &halos, (l, h));
     let parcourus: usize = pretes.iter().map(bandes::LueurPrete::aire).sum();
+    bandes::rendre_les_pretes(pretes);
     println!(
-        "  lueurs de 2 000 petits nœuds, un fil : {:.3} ms ; {parcourus} pixels parcourus, {touches} touchés ; empreinte {somme}",
+        "  lueurs de 2 000 petits nœuds, un fil, préparation comprise : {:.3} ms ; {parcourus} pixels parcourus, {touches} touchés ; empreinte {somme}",
         par_tour.as_secs_f64() * 1e3
     );
 }

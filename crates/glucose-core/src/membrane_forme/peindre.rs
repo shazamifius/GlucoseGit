@@ -31,23 +31,47 @@ const ZONES: usize = 8;
 /// L'image est en RGBA prémultiplié, `largeur × hauteur` pixels ; une taille qui ment ne
 /// dessine rien.
 pub fn peindre(m: &Membrane, image: &mut [Pixel], largeur: u32, hauteur: u32) -> bool {
-    let (l, h) = (largeur as usize, hauteur as usize);
-    if l == 0 || image.len() != l * h {
+    image.len() == largeur as usize * hauteur as usize && peindre_la_bande(m, image, largeur, 0)
+}
+
+/// **Compose la membrane dans une bande de l'image** : ses lignes `premiere` et suivantes, autant
+/// que `bande` en contient — `largeur` pixels chacune.
+///
+/// Chaque ligne se calcule à sa hauteur dans l'image entière, jamais dans la bande : les mêmes
+/// nombres, donc les mêmes pixels au bit près, quelle que soit la découpe (fiche 283). Une forme
+/// qu'on déplacerait dans le repère de la bande s'arrondirait autrement — la couture du 🐞 54.
+pub fn peindre_la_bande(m: &Membrane, bande: &mut [Pixel], largeur: u32, premiere: u32) -> bool {
+    let Some((l, (debut, fin))) = lignes_de_la_bande(bande, largeur, premiere) else {
         return false;
-    }
+    };
     let enveloppe = m.enveloppe();
-    let premiere = enveloppe.haut.floor().max(0.0);
-    let derniere = enveloppe.bas.ceil().min(hauteur as f32);
+    let haut = enveloppe.haut.floor().max(debut as f32);
+    let bas = enveloppe.bas.ceil().min(fin as f32);
     // Une enveloppe `NaN` n'est ni avant ni après : elle ne dessine rien.
-    if premiere.partial_cmp(&derniere) != Some(std::cmp::Ordering::Less) {
+    if haut.partial_cmp(&bas) != Some(std::cmp::Ordering::Less) {
         return false;
     }
     let mut encre = false;
-    for y in premiere as usize..derniere as usize {
-        let ligne = &mut image[y * l..(y + 1) * l];
+    for y in haut as usize..bas as usize {
+        let ligne = &mut bande[(y - debut) * l..(y - debut + 1) * l];
         encre |= peindre_la_ligne(m, ligne, y as f32 + 0.5);
     }
     encre
+}
+
+/// La largeur d'une bande et les lignes de l'image qu'elle porte, `[debut, fin)` ; rien pour une
+/// bande vide ou qui n'est pas faite de lignes entières.
+fn lignes_de_la_bande(
+    bande: &[Pixel],
+    largeur: u32,
+    premiere: u32,
+) -> Option<(usize, (usize, usize))> {
+    let l = largeur as usize;
+    if l == 0 || bande.is_empty() || !bande.len().is_multiple_of(l) {
+        return None;
+    }
+    let debut = premiere as usize;
+    Some((l, (debut, debut + bande.len() / l)))
 }
 
 /// **Compose un rectangle droit plein, à la couverture exacte de chaque pixel** : la part du
@@ -58,29 +82,47 @@ pub fn peindre(m: &Membrane, image: &mut [Pixel], largeur: u32, hauteur: u32) ->
 /// filets, les plaques. `(gauche, haut, droite, bas)` en pixels ; une boîte vide ou non finie ne
 /// dessine rien. Rend vrai s'il a posé de l'encre.
 pub fn peindre_un_rectangle(
-    (gauche, haut, droite, bas): (f32, f32, f32, f32),
+    boite: (f32, f32, f32, f32),
     (teinte, alpha): ([f32; 3], f32),
     image: &mut [Pixel],
     (largeur, hauteur): (u32, u32),
 ) -> bool {
-    let (l, h) = (largeur as usize, hauteur as usize);
+    image.len() == largeur as usize * hauteur as usize
+        && peindre_un_rectangle_dans_la_bande(boite, (teinte, alpha), image, (largeur, 0))
+}
+
+/// **Le même rectangle, dans une bande de l'image** : ses lignes `premiere` et suivantes, chacune
+/// à sa hauteur dans l'image entière (voir [`peindre_la_bande`]).
+pub fn peindre_un_rectangle_dans_la_bande(
+    (gauche, haut, droite, bas): (f32, f32, f32, f32),
+    (teinte, alpha): ([f32; 3], f32),
+    bande: &mut [Pixel],
+    (largeur, premiere): (u32, u32),
+) -> bool {
     let boite = [gauche, haut, droite, bas];
     if !(alpha > 0.0 && gauche < droite && haut < bas && boite.iter().all(|v| v.is_finite())) {
         return false;
     }
-    if l == 0 || image.len() != l * h {
+    let Some((l, (debut, fin))) = lignes_de_la_bande(bande, largeur, premiere) else {
         return false;
-    }
+    };
     // Le recouvrement de `[p, p + 1]` et de `[a, b]` : exact, et nul hors de la boîte.
     let recouvrement =
         |p: usize, (a, b): (f32, f32)| ((p as f32 + 1.0).min(b) - (p as f32).max(a)).max(0.0);
-    let pixels =
-        |a: f32, b: f32, n: usize| (a.floor().max(0.0) as usize, (b.ceil() as usize).min(n));
-    let ((x0, x1), (y0, y1)) = (pixels(gauche, droite, l), pixels(haut, bas, h));
+    let pixels = |a: f32, b: f32, (n0, n1): (usize, usize)| {
+        (
+            a.floor().max(n0 as f32) as usize,
+            (b.ceil() as usize).min(n1),
+        )
+    };
+    let ((x0, x1), (y0, y1)) = (
+        pixels(gauche, droite, (0, l)),
+        pixels(haut, bas, (debut, fin)),
+    );
     let mut encre = false;
     for y in y0..y1 {
         let cy = recouvrement(y, (haut, bas));
-        let ligne = &mut image[y * l..(y + 1) * l];
+        let ligne = &mut bande[(y - debut) * l..(y - debut + 1) * l];
         // L'intérieur de la ligne a une seule couverture : un seul mélange.
         let plein = Melange::de(teinte, alpha * cy);
         for (x, pixel) in ligne.iter_mut().enumerate().take(x1).skip(x0) {

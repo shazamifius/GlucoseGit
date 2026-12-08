@@ -59,8 +59,8 @@ impl LueurPrete {
         halo: HaloBox,
         rgb: (u8, u8, u8),
         alpha: u8,
-        largeur: i32,
-        hauteur: i32,
+        (largeur, hauteur): (i32, i32),
+        reserve: &mut Vec<Vec<f32>>,
     ) -> Option<Self> {
         if alpha == 0
             || !halo.left.is_finite()
@@ -81,9 +81,10 @@ impl LueurPrete {
         }
         // Le profil horizontal ne dépend que de la colonne : il se calcule une fois pour
         // toutes les lignes, et la boucle chaude n'y fait plus qu'une lecture.
-        let columns: Vec<f32> = (x0..x1)
-            .map(|x| profile.band(x as f32 + 0.5, halo.left, halo.right))
-            .collect();
+        // Dans une mémoire déjà là, quand la réserve en a (voir [`preparer_en`]).
+        let mut columns = reserve.pop().unwrap_or_default();
+        columns.clear();
+        columns.extend((x0..x1).map(|x| profile.band(x as f32 + 0.5, halo.left, halo.right)));
         Some(Self {
             boite: halo,
             profile,
@@ -238,16 +239,24 @@ impl LueurPrete {
 /// Rien ne se partage, donc rien ne se synchronise, et le compilateur le vérifie lui-même.
 pub(super) fn peindre_en_bandes(pixmap: &mut PixmapMut, halos: &[(HaloBox, (u8, u8, u8), u8)]) {
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
-    // Le préambule une fois, pas une fois par bande (voir [`LueurPrete`]).
-    let pretes: Vec<LueurPrete> = halos
-        .iter()
-        .filter_map(|(halo, rgb, alpha)| {
-            LueurPrete::nouvelle(*halo, *rgb, *alpha, largeur as i32, hauteur as i32)
-        })
-        .collect();
+    // Le préambule une fois, pas une fois par bande (voir [`LueurPrete`]) — mais partagé entre
+    // les fils, lui aussi.
+    let fils = crate::renderer::fils::bandes_utiles(u32::try_from(halos.len()).unwrap_or(u32::MAX));
+    let pretes = preparer_en(fils, halos, (largeur as i32, hauteur as i32));
     if pretes.is_empty() {
         return;
     }
+    peindre_les_pretes(pixmap, &pretes, hauteur);
+    rendre_les_pretes(pretes);
+}
+
+/// Rend à la réserve la mémoire de lueurs peintes (voir [`RESERVE`]).
+pub(super) fn rendre_les_pretes(pretes: Vec<LueurPrete>) {
+    rendre(pretes.into_iter().map(|p| p.columns));
+}
+
+/// Peint des lueurs prêtes en bandes, autant que de fils utiles sur les lignes qu'elles touchent.
+fn peindre_les_pretes(pixmap: &mut PixmapMut, pretes: &[LueurPrete], hauteur: u32) {
     // L'etendue verticale que les lueurs touchent, toutes ensemble : c'est CELA qui se
     // partage, et non leur nombre.
     let lignes = pretes
@@ -258,7 +267,76 @@ pub(super) fn peindre_en_bandes(pixmap: &mut PixmapMut, halos: &[(HaloBox, (u8, 
         });
     let touchees = u32::try_from(lignes.1 - lignes.0).unwrap_or(0);
     let fils = crate::renderer::fils::bandes_utiles(touchees.min(hauteur));
-    peindre_en(fils, pixmap, &pretes);
+    peindre_en(fils, pixmap, pretes);
+}
+
+/// **La mémoire où les lueurs calculent leurs colonnes**, gardée d'une image à l'autre.
+///
+/// Chaque lueur allouait son profil de colonnes à chaque image — 3 000 allocations au zoom
+/// arrière. HALO-3 interdit de garder un *résultat* d'une image à l'autre, pas la *mémoire* où
+/// on le calcule (le chef, 08/12 09 h 13) : chaque profil se recalcule entier, dans un tampon
+/// rendu à la réserve une fois l'image peinte. Un verrou par fil de préparation et un par image,
+/// jamais un par lueur. La réserve garde au plus autant de tampons que d'une image ayant eu le
+/// plus de lueurs, chacun au plus de la largeur de l'écran.
+static RESERVE: std::sync::Mutex<Vec<Vec<f32>>> = std::sync::Mutex::new(Vec::new());
+
+/// Prend jusqu'à `n` tampons à la réserve.
+fn prendre(n: usize) -> Vec<Vec<f32>> {
+    let mut reserve = RESERVE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let garde = reserve.len().saturating_sub(n);
+    reserve.split_off(garde)
+}
+
+/// Rend des tampons à la réserve.
+fn rendre(tampons: impl Iterator<Item = Vec<f32>>) {
+    let mut reserve = RESERVE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    reserve.extend(tampons);
+}
+
+/// **Prépare les lueurs, partagées entre `fils` fils**, dans leur ordre — celui où elles se
+/// composent.
+///
+/// # Pourquoi en parallèle
+///
+/// Le profil de chaque colonne d'une lueur (deux fonctions d'erreur) et son allocation se
+/// faisaient en série sur le fil principal, avant que la peinture ne se partage : au zoom
+/// arrière à deux cœurs, 3 000 petits nœuds, c'était ~38 % du temps des lueurs (fiche 283), que le
+/// banc des lueurs ne chronomètre pas. Chaque lueur se prépare seule, sans rien partager : des
+/// tranches contiguës de la liste, rassemblées dans l'ordre.
+pub(super) fn preparer_en(
+    fils: usize,
+    halos: &[(HaloBox, (u8, u8, u8), u8)],
+    (largeur, hauteur): (i32, i32),
+) -> Vec<LueurPrete> {
+    let preparer = move |part: &[(HaloBox, (u8, u8, u8), u8)]| {
+        let mut lot = prendre(part.len());
+        let pretes: Vec<LueurPrete> = part
+            .iter()
+            .filter_map(|(halo, rgb, alpha)| {
+                LueurPrete::nouvelle(*halo, *rgb, *alpha, (largeur, hauteur), &mut lot)
+            })
+            .collect();
+        rendre(lot.into_iter());
+        pretes
+    };
+    if fils <= 1 || halos.len() < 2 {
+        return preparer(halos);
+    }
+    let par_fil = halos.len().div_ceil(fils);
+    std::thread::scope(|portee| {
+        let parts: Vec<_> = halos
+            .chunks(par_fil)
+            .map(|part| portee.spawn(move || preparer(part)))
+            .collect();
+        parts
+            .into_iter()
+            .flat_map(|part| part.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    })
 }
 
 /// La même peinture, en un nombre de bandes **imposé**.

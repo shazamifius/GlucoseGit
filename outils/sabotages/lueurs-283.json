@@ -255,5 +255,35 @@
    "--",
    "renderer::halo::tests::la_composition_d_un_niveau_est_la_loi_sur_toute_sa_plage"
   ]
+ },
+ {
+  "nom": "La preparation rassemble les lueurs a rebours",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
+  "avant": "        parts\n            .into_iter()\n",
+  "apres": "        parts\n            .into_iter()\n            .rev()\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::test_les_bandes_ne_changent_aucun_pixel_d_une_lueur"
+  ]
+ },
+ {
+  "nom": "La preparation perd la derniere tranche",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
+  "avant": "            .chunks(par_fil)\n",
+  "apres": "            .chunks(par_fil)\n            .take(fils - 1)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::test_les_bandes_ne_changent_aucun_pixel_d_une_lueur"
+  ]
  }
 ]

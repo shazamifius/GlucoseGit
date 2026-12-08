@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "La frontière d'une bande décalée d'une ligne",
+  "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
+  "avant": "            let premiere = (rang * par_bande / largeur as usize) as u32;",
+  "apres": "            let premiere = (rang * par_bande / largeur as usize) as u32 + (rang > 0) as u32;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "Une bande peint ses traces à rebours",
+  "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
+  "avant": "                for trace in traces {\n                    trace.peindre_la_bande(bande, (largeur, premiere));",
+  "apres": "                for trace in traces.iter().rev() {\n                    trace.peindre_la_bande(bande, (largeur, premiere));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "La membrane se calcule dans le repère de la bande",
+  "fichier": "crates/glucose-core/src/membrane_forme/peindre.rs",
+  "avant": "        encre |= peindre_la_ligne(m, ligne, y as f32 + 0.5);",
+  "apres": "        encre |= peindre_la_ligne(m, ligne, (y - debut) as f32 + 0.5);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "Le rectangle oublie la dernière ligne de la bande",
+  "fichier": "crates/glucose-core/src/membrane_forme/peindre.rs",
+  "avant": "            (b.ceil() as usize).min(n1),",
+  "apres": "            (b.ceil() as usize).min(n1.saturating_sub(1).max(n0)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "La membrane oublie la première ligne de la bande",
+  "fichier": "crates/glucose-core/src/membrane_forme/peindre.rs",
+  "avant": "    let haut = enveloppe.haut.floor().max(debut as f32);",
+  "apres": "    let haut = enveloppe.haut.floor().max(debut as f32 + 1.0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "Le papier d'un nœud vu de loin n'est pas noté",
+  "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
+  "avant": "        self.traces.push(Trace::Membrane(papier));",
+  "apres": "        let _ = papier;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_un_noeud_note_de_loin_est_le_noeud_dessine"
+  ]
+ },
+ {
+  "nom": "Le gris d'un nœud vu de loin n'est pas noté",
+  "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
+  "avant": "            self.traces.push(Trace::de(forme));",
+  "apres": "            let _ = forme;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_un_noeud_note_de_loin_est_le_noeud_dessine"
+  ]
+ },
+ {
+  "nom": "Un nœud de près se note",
+  "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
+  "avant": "        let maison = presence >= 1.0 && !ctx.scale.draws_detail() && card.eclaires.is_none();",
+  "apres": "        let maison = presence >= 1.0 && card.eclaires.is_none();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_un_noeud_note_de_loin_est_le_noeud_dessine"
+  ]
+ }
+]

@@ -67,6 +67,7 @@ use crate::canvas::world_to_screen;
 use crate::renderer::math::MathRenderer;
 use crate::typography::Typography;
 
+pub(in crate::renderer) mod de_loin;
 mod dessus;
 pub(crate) mod gris;
 mod habit;
