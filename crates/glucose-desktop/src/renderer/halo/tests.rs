@@ -467,10 +467,10 @@ fn test_halo_pass_stays_within_budget_for_a_dense_board() {
     // Frame de chauffe ; chaque texte sûr, pour que chaque lueur se peigne.
     let trousse = Trousse::sure_de(&store);
     let kit = trousse.kit();
-    draw_halos(&mut pixmap.as_mut(), (&store, kit), (pass, &[], None));
+    draw_halos(&mut pixmap.as_mut(), (&store, kit), (pass, &[], None), None);
 
     let started = std::time::Instant::now();
-    draw_halos(&mut pixmap.as_mut(), (&store, kit), (pass, &[], None));
+    draw_halos(&mut pixmap.as_mut(), (&store, kit), (pass, &[], None), None);
     let elapsed = started.elapsed().as_millis();
 
     assert!(
@@ -759,7 +759,7 @@ fn test_les_bandes_ne_changent_aucun_pixel_d_une_lueur() {
         // Le chemin de production, exactement : ce sont `LueurPrete` et `peindre_en` qui
         // portent le decalage, donc c'est eux qu'il faut eprouver -- une boucle ecrite dans
         // le test prouverait que le test sait decaler, pas que le rendu sait.
-        let pretes = preparer(halos, (largeur as i32, hauteur as i32));
+        let pretes = preparer(halos, (0, 0, largeur as i32, hauteur as i32));
         // Trois fils prennent les bandes à mesure : plus de bandes que de fils, souvent.
         peindre_en((fils, 3), &mut pixmap.as_mut(), &pretes);
         pixmap.data().to_vec()
@@ -768,7 +768,7 @@ fn test_les_bandes_ne_changent_aucun_pixel_d_une_lueur() {
     let d_un_bloc = |halos: &[_]| -> Vec<u8> {
         let mut pixmap = Pixmap::new(largeur, hauteur).expect("l'ecran");
         pixmap.fill(background());
-        for prete in preparer(halos, (largeur as i32, hauteur as i32)) {
+        for prete in preparer(halos, (0, 0, largeur as i32, hauteur as i32)) {
             prete.peindre(&mut pixmap.as_mut(), 0);
         }
         pixmap.data().to_vec()
@@ -1025,7 +1025,12 @@ fn lueurs_des_deux_voies(
     let mut pixmap = Pixmap::new(1440, 900).expect("pixmap");
     pixmap.fill(background());
     let kit = trousse.kit();
-    draw_halos(&mut pixmap.as_mut(), (store, kit), (pass, &[], edition));
+    draw_halos(
+        &mut pixmap.as_mut(),
+        (store, kit),
+        (pass, &[], edition),
+        None,
+    );
     let posees =
         crate::renderer::voies::lueurs_a_poser((store, kit), (pass, &[], edition), (1440.0, 900.0));
     let bords = posees
@@ -1312,7 +1317,7 @@ fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
         .map(|_| {
             pixmap.data_mut().copy_from_slice(&empreinte_de_depart);
             let debut = std::time::Instant::now();
-            let pretes = bandes::preparer(&halos, (l, h));
+            let pretes = bandes::preparer(&halos, (0, 0, l, h));
             bandes::peindre_en((1, 1), &mut pixmap.as_mut(), &pretes);
             bandes::rendre_les_pretes(pretes);
             debut.elapsed()
@@ -1326,7 +1331,7 @@ fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
         .filter(|(a, b)| a != b)
         .count();
     let somme: u64 = pixmap.data().iter().map(|&o| u64::from(o)).sum();
-    let pretes = bandes::preparer(&halos, (l, h));
+    let pretes = bandes::preparer(&halos, (0, 0, l, h));
     let parcourus: usize = pretes.iter().map(bandes::LueurPrete::aire).sum();
     bandes::rendre_les_pretes(pretes);
     println!(

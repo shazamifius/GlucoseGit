@@ -113,8 +113,11 @@ impl Couche {
 /// appliquer dans le mauvais ordre.
 #[derive(Debug, Clone, Copy)]
 pub struct Cadrage {
-    /// L'origine de l'ecran, pour un rendu par region (A.1).
-    pub origine: (f32, f32),
+    /// **La zone repeinte**, `(x0, y0, x1, y1)` en pixels du tampon, pour un rendu par région
+    /// (A.1) — ou `None` : le tampon entier. Le tampon reste celui de la fenêtre, à l'origine
+    /// (0, 0) : la région se peint avec les nombres et le découpeur du rendu complet, au bit
+    /// près (🐞 54). Seul ce qui la touche se cadre ; ce qui se peint hors d'elle ne compte pas.
+    pub zone: Option<(f32, f32, f32, f32)>,
     /// De combien la scene est rendue plus petite que la fenetre (voir [`crate::resolution`]).
     pub reduction: f64,
     /// La vue a employer, quand ce n'est pas celle du document.
@@ -147,7 +150,7 @@ impl Cadrage {
     /// La fenetre entiere, a sa taille reelle.
     pub fn plein() -> Self {
         Self {
-            origine: (0.0, 0.0),
+            zone: None,
             reduction: 1.0,
             vue: None,
             degradation_permise: false,
@@ -160,7 +163,7 @@ impl Cadrage {
     /// La fenetre entiere, rendue `f` fois plus petite.
     pub fn reduit(f: u32) -> Self {
         Self {
-            origine: (0.0, 0.0),
+            zone: None,
             reduction: f64::from(f.max(1)),
             vue: None,
             // Une scene deja rendue plus petite l'est parce que l'oeil le tolerait : c'est le
@@ -172,10 +175,10 @@ impl Cadrage {
         }
     }
 
-    /// Une region de la fenetre, a sa taille reelle.
-    pub fn region(origine: (f32, f32)) -> Self {
+    /// Une region de la fenetre, `(x0, y0, x1, y1)` en pixels, a sa taille reelle.
+    pub fn region(zone: (f32, f32, f32, f32)) -> Self {
         Self {
-            origine,
+            zone: Some(zone),
             reduction: 1.0,
             vue: None,
             degradation_permise: false,
@@ -193,7 +196,7 @@ impl Cadrage {
     pub fn tuile(niveau: i32, origine_monde: (f64, f64)) -> Self {
         let echelle = glucose_core::tuile::Adresse::echelle(niveau);
         Self {
-            origine: (0.0, 0.0),
+            zone: None,
             reduction: 1.0,
             vue: Some(glucose_core::types::Viewport {
                 scale: echelle,
@@ -257,7 +260,8 @@ impl Renderer {
     ///   translation par `f`. Rien d'autre n'a besoin de le savoir : le culling se resserre
     ///   tout seul, et le niveau de detail suit, ce qui est exactement ce qu'on attend d'une
     ///   image plus petite ;
-    /// * l'**origine** -- decaler la vue de `-origine` deplace l'origine de l'ecran d'autant.
+    /// * la **zone** -- une region repeinte ne change pas la vue : elle ne resserre que le
+    ///   culling, a son rectangle (🐞 54).
     ///
     /// L'index spatial se remet d'accord ici, et non chez l'appelant. Il l'etait dans
     /// `render`, si bien qu'un appelant de `rendre_la_scene` -- un banc, un temoin --
@@ -281,16 +285,18 @@ impl Renderer {
         if cadrage.vue.is_none() {
             let f = cadrage.reduction.max(1.0);
             vp.scale /= f;
-            vp.x = vp.x / f - f64::from(cadrage.origine.0);
-            vp.y = vp.y / f - f64::from(cadrage.origine.1);
+            vp.x /= f;
+            vp.y /= f;
             densite /= f as f32;
         }
-        // Le haut de ce qui se voit : sous la bande — ou le haut du tampon, pour une région dont
-        // la bande est au-dessus (`header_h` y est négatif : la région commence plus bas). Sans
-        // ce plancher, une région en bas de l'écran cullait toute la hauteur jusqu'à la bande :
-        // 380 nœuds pour une trentaine qu'elle voit (🐞 50).
-        let (min_wx, min_wy) = screen_to_world(0.0, f64::from(header_h.max(0.0)), &vp);
-        let (max_wx, max_wy) = screen_to_world(width as f64, height as f64, &vp);
+        // Ce qui se voit : la zone, ou le tampon entier — sous la bande. Une région en bas de
+        // l'écran cullait autrefois toute la hauteur jusqu'à la bande : 380 nœuds pour une
+        // trentaine qu'elle voit (🐞 50).
+        let (x0, y0, x1, y1) = cadrage
+            .zone
+            .unwrap_or((0.0, 0.0, width as f32, height as f32));
+        let (min_wx, min_wy) = screen_to_world(f64::from(x0), f64::from(y0.max(header_h)), &vp);
+        let (max_wx, max_wy) = screen_to_world(f64::from(x1), f64::from(y1), &vp);
         let rect = (min_wx, min_wy, max_wx, max_wy);
         // **Une seule requête par image** (PHOTO-1) : le dessous, le confié et le dessus regardent
         // la même vue du même document, et la refaisaient chacun.
@@ -441,9 +447,8 @@ mod tests_densite {
             store.add_annotation(&board, texte);
         }
         let mut renderer = Renderer::new();
-        let origine = (0.0, 900.0);
-        let header_h = 40.0 - origine.1;
-        let (_, rangs, _) = renderer.cadrer(&store, (50, 50), header_h, Cadrage::region(origine));
+        let zone = Cadrage::region((0.0, 900.0, 50.0, 950.0));
+        let (_, rangs, _) = renderer.cadrer(&store, (1440, 1000), 40.0, zone);
         let b = store.active_board().expect("un tableau");
         let ids: Vec<String> = rangs
             .iter()

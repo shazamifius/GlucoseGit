@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "Le rejet oublie le debord",
+  "fichier": "crates/glucose-desktop/src/renderer/pass.rs",
+  "avant": "        let d = self.debord;",
+  "apres": "        let d = 0.0 * self.debord;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "Le debord oublie la poignee",
+  "fichier": "crates/glucose-desktop/src/renderer/pass.rs",
+  "avant": "    halo.max(poignee)\n",
+  "apres": "    halo.max(poignee * 0.0)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "Le debord oublie le halo",
+  "fichier": "crates/glucose-desktop/src/renderer/pass.rs",
+  "avant": "    let halo = scale.world(super::scene::membranes::DEBORD_DU_HALO);",
+  "apres": "    let halo = 0.0 * scale.world(super::scene::membranes::DEBORD_DU_HALO);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "Le fond de la zone perd sa derniere colonne",
+  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
+  "avant": "    let (x0, x1) = (borne(x0, largeur), borne(x1, largeur));",
+  "apres": "    let (x0, x1) = (borne(x0, largeur), borne(x1 - 1.0, largeur));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "Les lueurs de la zone perdent leur derniere colonne",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
+  "avant": "                borne(x1, largeur),",
+  "apres": "                borne(x1 - 1.0, largeur),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "La grille de la zone oublie les points a cheval sur son bord droit",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
+  "avant": "sx <= x1 + portee &&",
+  "apres": "sx <= x1 &&",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ },
+ {
+  "nom": "Une region n'est plus mise de cote",
+  "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
+  "avant": "        if i < avant.len() {",
+  "apres": "        if false && i < avant.len() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_bug_54",
+   "bug_50"
+  ]
+ }
+]

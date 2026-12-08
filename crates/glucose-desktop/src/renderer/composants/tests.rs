@@ -180,11 +180,11 @@ Et un lien.";
         theme: kit.theme,
         vp,
         scale: WorldScale::new(vp.scale, densite),
-        clip: Clip {
-            width: taille.0 as f32,
-            height: taille.1 as f32,
-            top: 0.0,
-        },
+        clip: Clip::nouveau(
+            (taille.0 as f32, taille.1 as f32),
+            0.0,
+            WorldScale::new(vp.scale, densite),
+        ),
         poignees: true,
     };
     crate::renderer::card::draw_text_card(&ctx, &mut en_place.as_mut(), carte());
@@ -366,11 +366,11 @@ fn deux_voies_en_saisie(corps: &str, tete: usize) -> DeuxVoies {
         theme: kit.theme,
         vp,
         scale: WorldScale::new(vp.scale, 1.0),
-        clip: Clip {
-            width: taille.0 as f32,
-            height: taille.1 as f32,
-            top: 0.0,
-        },
+        clip: Clip::nouveau(
+            (taille.0 as f32, taille.1 as f32),
+            0.0,
+            WorldScale::new(vp.scale, 1.0),
+        ),
         poignees: true,
     };
     let en_place_avec = |saisie| {

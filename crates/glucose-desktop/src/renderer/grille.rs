@@ -167,9 +167,31 @@ pub(super) fn poser_le_fond(
     if recouvert {
         return false;
     }
-    pixmap.fill(fond.theme.bg_canvas);
+    match cadrage.zone {
+        None => pixmap.fill(fond.theme.bg_canvas),
+        Some(zone) => remplir_la_zone(pixmap, zone, fond.theme.bg_canvas),
+    }
     crate::perf::stage("clear");
     true
+}
+
+/// Le fond d'une région seule : les mêmes octets que `fill`, dans la zone, et rien au-delà —
+/// le tampon a la taille de la fenêtre, et la remplir entière coûtait un demi-milliseconde
+/// par région (🐞 54).
+fn remplir_la_zone(
+    pixmap: &mut PixmapMut,
+    (x0, y0, x1, y1): (f32, f32, f32, f32),
+    couleur: tiny_skia::Color,
+) {
+    let (largeur, hauteur) = (pixmap.width() as usize, pixmap.height() as usize);
+    let borne = |v: f32, max: usize| (v.max(0.0) as usize).min(max);
+    let (x0, x1) = (borne(x0, largeur), borne(x1, largeur));
+    let (y0, y1) = (borne(y0, hauteur), borne(y1, hauteur));
+    let octet = couleur.premultiply().to_color_u8();
+    let pixels = pixmap.pixels_mut();
+    for y in y0..y1 {
+        pixels[y * largeur + x0..y * largeur + x1].fill(octet);
+    }
 }
 
 /// Ce que l'écran porte en tuiles, **relevé une fois par image**.

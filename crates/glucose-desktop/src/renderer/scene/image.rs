@@ -65,11 +65,8 @@ pub(in crate::renderer) fn draw_images(
     } = kit;
     let degradation_permise = passe.degradation_permise;
     let mut complet = true;
-    let clip = Clip {
-        width: pixmap.width() as f32,
-        height: pixmap.height() as f32,
-        top: pass.header_h,
-    };
+    let taille = (pixmap.width() as f32, pixmap.height() as f32);
+    let clip = Clip::nouveau(taille, pass.header_h, pass.echelle());
 
     // Combien d'images sont réellement posées, et quelle surface d'écran elles couvrent au
     // total. Le rapport des deux à la surface de la fenêtre dit tout de suite si le coût vient

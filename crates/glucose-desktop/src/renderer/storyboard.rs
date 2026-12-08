@@ -64,11 +64,7 @@ fn visibles<'a>(
         return Vec::new();
     };
     let scale = pass.echelle();
-    let clip = Clip {
-        width: largeur,
-        height: hauteur,
-        top: pass.header_h,
-    };
+    let clip = Clip::nouveau((largeur, hauteur), pass.header_h, scale);
     store
         .toutes_les_cases(&board.id)
         .iter()

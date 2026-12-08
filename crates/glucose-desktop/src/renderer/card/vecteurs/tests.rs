@@ -135,11 +135,7 @@ fn test_ligne_1_ne_change_jamais_le_releve() {
             theme: kit.theme,
             vp,
             scale: WorldScale::new(echelle, 1.0),
-            clip: Clip {
-                width: ecran.0,
-                height: ecran.1,
-                top: 0.0,
-            },
+            clip: Clip::nouveau(ecran, 0.0, WorldScale::new(echelle, 1.0)),
             poignees: true,
         };
         let carte = || TextCard {
@@ -241,11 +237,7 @@ fn test_liste_1_vecteur_la_puce_d_un_enfant_est_un_retrait_plus_loin() {
             scale: 1.0,
         },
         scale: WorldScale::new(1.0, 1.0),
-        clip: Clip {
-            width: 800.0,
-            height: 600.0,
-            top: 0.0,
-        },
+        clip: Clip::nouveau((800.0, 600.0), 0.0, WorldScale::new(1.0, 1.0)),
         poignees: true,
     };
     let puces = |texte: &str| {
@@ -308,11 +300,7 @@ fn test_table_4_vecteur_le_filet_passe_entre_deux_rangees() {
             scale: 1.0,
         },
         scale: WorldScale::new(1.0, 1.0),
-        clip: Clip {
-            width: 800.0,
-            height: 600.0,
-            top: 0.0,
-        },
+        clip: Clip::nouveau((800.0, 600.0), 0.0, WorldScale::new(1.0, 1.0)),
         poignees: true,
     };
     let filets = |texte: &str| {

@@ -541,8 +541,8 @@ const UN_SOUS_ECHANTILLON: u8 = 16;
 
 /// Le plus de pixels qu'un pas a changés, mesuré sur les pas de l'épreuve suivante (fiche 282 :
 /// 1, 2, 2 pixels d'un niveau) — des contours dont les points, calculés en `f32` à leur place
-/// absolue, changent de bits de poids faible. Une région qui coupe une courbe en change bien plus
-/// (23 pixels, 12 niveaux) : c'est le 🐞 54, pas le décalage.
+/// absolue, changent de bits de poids faible. Une région qui coupait une courbe en changeait bien
+/// plus (23 pixels, 12 niveaux) : c'était le 🐞 54, réglé depuis — pas le décalage.
 const PIXELS_DE_CONTOUR_MESURES: usize = 2;
 
 /// Les pixels où deux images diffèrent : `(x, y, écart le plus grand sur un canal)`.

@@ -1,18 +1,18 @@
 //! **Repeindre des régions, chrome comprise** (A.1 ; 🐞 50, fiche 279).
 //!
-//! La scène suit la vue : la rendre décalée de `-x0` dans une image à la taille d'une région
-//! donne, au bit près, les pixels d'un rendu complet (`bench_zone`). La chrome, elle, se place
-//! sur la taille de la fenêtre — la bande, la minimap, le rail, les panneaux — et ne sait pas se
-//! rendre décalée.
+//! Une région se peint dans le **brouillon à la taille de la fenêtre**, à son origine : les
+//! nombres et le découpeur du rendu complet, donc ses pixels au bit près (🐞 54). Rendue décalée
+//! dans une image à sa taille, une courbe que son bord coupait s'anticrénelait autrement. Le
+//! cadrage la borne à sa zone : seul ce qui la touche se cadre, et le fond, la grille et les
+//! lueurs ne se peignent que dans la zone.
 //!
 //! Longtemps, une région qui touchait la bande retombait sur le rendu complet, et une région
 //! qui passait sous la minimap ou un panneau **l'effaçait** : la scène neuve s'y posait sans
 //! rien par-dessus (vu au pilote, voie processeur : un nœud glissé sous la minimap y laisse une
 //! traînée noire jusqu'au lâcher).
 //!
-//! Désormais chaque région se peint dans un **brouillon** à la taille de la fenêtre : la scène
-//! dans les régions, puis la chrome entière par-dessus — les mêmes fonctions que le rendu
-//! complet —, puis les seules régions se recopient dans l'image. Hors des régions, le brouillon
+//! Désormais le brouillon porte la scène dans les régions, puis la chrome entière par-dessus —
+//! les mêmes fonctions que le rendu complet —, puis les seules régions se recopient dans l'image. Hors des régions, le brouillon
 //! porte n'importe quoi, et rien ne s'en recopie. La chrome ne coûte que ses tampons, posés
 //! (0,2 ms pour la bande, 1 ms pour les panneaux en médiane) : elle ne fait pas perdre ce
 //! qu'une région épargne.
@@ -38,7 +38,6 @@ use crate::renderer::{Cadrage, Regard, Renderer};
 use crate::salissure::Region;
 use crate::ui::chrome::ChromeConfiee;
 use crate::ui::UiState;
-use glucose_core::report::Melange;
 use glucose_core::store::Store;
 use tiny_skia::Pixmap;
 
@@ -206,49 +205,64 @@ pub(super) fn repeindre(
     let Some(brouillon) = accorde(brouillon, (pixmap.width(), pixmap.height())) else {
         return;
     };
-    for &region in regions {
-        scene_de_la_region(
-            brouillon,
-            region,
-            (renderer, store, chrome.ui),
-            (overlay, regard),
-        );
+    let rect = |r: &Region| (r.x as f32, r.y as f32, r.largeur as f32, r.hauteur as f32);
+    // Chaque région se peint, puis se met de côté dans l'image aussitôt : ce qu'une suivante
+    // peint hors d'elle tombe sur le brouillon, et pourrait la recouvrir. La dernière, aucune ne
+    // la suit — et une région seule, le cas d'un glisser ou d'une frappe, ne se recopie pas.
+    let (avant, _) = regions.split_at(regions.len() - 1);
+    for (i, region) in regions.iter().enumerate() {
+        let ui = &*chrome.ui;
+        scene_de_la_region(brouillon, *region, (renderer, store, ui), (overlay, regard));
+        if i < avant.len() {
+            crate::composition::recopier(&mut pixmap.as_mut(), brouillon, rect(region));
+        }
+    }
+    // Celles qu'on a mises de côté reviennent au brouillon, sous la chrome.
+    for r in avant {
+        crate::composition::recopier(&mut brouillon.as_mut(), pixmap, rect(r));
     }
     let mut vue = brouillon.as_mut();
     let (typo, theme) = (&renderer.typo_ecran, &renderer.theme);
     crate::ui::render_ui(&mut vue, store, chrome.ui, typo, theme, chrome.pointer);
     poser_la_chrome(&mut vue, renderer, store, chrome);
     for r in regions {
-        let rect = (r.x as f32, r.y as f32, r.largeur as f32, r.hauteur as f32);
-        crate::composition::recopier(&mut pixmap.as_mut(), brouillon, rect);
+        crate::composition::recopier(&mut pixmap.as_mut(), brouillon, rect(r));
     }
     crate::perf::stage("region");
 }
 
-/// La scène d'une région, rendue dans une image à sa taille puis posée à sa place dans le
-/// brouillon. `Remplacer` et non `Composer` : on ÉCRASE les pixels périmés — composer
-/// redoublerait tout ce qui n'est pas opaque.
+/// La scène d'une région, rendue **dans le brouillon entier**, à l'origine de la fenêtre : les
+/// mêmes nombres et le même découpeur que le rendu complet (🐞 54). Rendue dans une image à sa
+/// taille, une courbe coupée par le bord de la région s'y anticrénelait autrement (tiny-skia
+/// découpe ce qui dépasse du tampon, et sa subdivision change) — jusqu'à 12 niveaux sur les
+/// contours. Le cadrage borne le travail à la zone : seul ce qui la touche se peint.
 fn scene_de_la_region(
     brouillon: &mut Pixmap,
     region: Region,
     (renderer, store, ui): (&mut Renderer, &Store, &UiState),
     (overlay, regard): (SceneOverlay<'_>, Regard),
 ) {
-    let Some(mut morceau) = Pixmap::new(region.largeur, region.hauteur) else {
-        return;
-    };
-    let origine = (region.x as f32, region.y as f32);
-    let cadrage = Cadrage::region(origine).sous_le_regard(regard);
-    let header_h = ui.header_height() - origine.1;
-    renderer.rendre_la_region(&mut morceau.as_mut(), store, ui, overlay, header_h, cadrage);
-    crate::composition::poser(
+    let (x0, y0) = (region.x as f32, region.y as f32);
+    let zone = (
+        x0,
+        y0,
+        x0 + region.largeur as f32,
+        y0 + region.hauteur as f32,
+    );
+    let cadrage = Cadrage::region(zone).sous_le_regard(regard);
+    let header_h = ui.header_height();
+    renderer.rendre_la_region(
         &mut brouillon.as_mut(),
-        &morceau,
-        origine,
-        Melange::Remplacer,
+        store,
+        ui,
+        overlay,
+        header_h,
+        cadrage,
     );
 }
 
+#[cfg(test)]
+mod couture_tests;
 #[cfg(test)]
 mod tests;
 

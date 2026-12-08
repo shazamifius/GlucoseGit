@@ -35,11 +35,11 @@ pub(in crate::renderer) fn annotations_en_svg(
         theme: kit.theme,
         vp: pass.vp,
         scale: pass.echelle(),
-        clip: Clip {
-            width: taille.0 as f32,
-            height: taille.1 as f32,
-            top: pass.header_h,
-        },
+        clip: Clip::nouveau(
+            (taille.0 as f32, taille.1 as f32),
+            pass.header_h,
+            pass.echelle(),
+        ),
         poignees: false,
     };
     let papier = crate::renderer::card::papier(kit.theme);

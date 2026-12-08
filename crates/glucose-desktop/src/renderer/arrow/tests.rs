@@ -44,11 +44,11 @@ fn rendu(points: &[(f64, f64)], zoom: f64, selectionnee: bool, double_sens: bool
         theme: &theme,
         vp,
         scale: WorldScale::new(zoom, 1.0),
-        clip: Clip {
-            width: TAILLE.0 as f32,
-            height: TAILLE.1 as f32,
-            top: 0.0,
-        },
+        clip: Clip::nouveau(
+            (TAILLE.0 as f32, TAILLE.1 as f32),
+            0.0,
+            WorldScale::new(zoom, 1.0),
+        ),
         poignees: true,
     };
     let trace = morceaux(points, false);

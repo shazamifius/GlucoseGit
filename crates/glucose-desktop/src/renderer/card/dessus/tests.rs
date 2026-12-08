@@ -45,11 +45,11 @@ fn rendu(corps: &str, tete: usize, vue: Vue, curseur_visible: bool) -> Pixmap {
             y: 0.0,
         },
         scale: WorldScale::new(vue.zoom, 1.0),
-        clip: Clip {
-            width: ECRAN.0 as f32,
-            height: ECRAN.1 as f32,
-            top: 0.0,
-        },
+        clip: Clip::nouveau(
+            (ECRAN.0 as f32, ECRAN.1 as f32),
+            0.0,
+            WorldScale::new(vue.zoom, 1.0),
+        ),
         poignees: true,
     };
     let saisie = TextEditSession {
@@ -321,11 +321,11 @@ fn carte_de_taille(selectionnee: bool, taille: (f32, f32)) -> Pixmap {
             y: 40.0,
         },
         scale: WorldScale::new(1.0, 1.0),
-        clip: Clip {
-            width: ECRAN.0 as f32,
-            height: ECRAN.1 as f32,
-            top: 0.0,
-        },
+        clip: Clip::nouveau(
+            (ECRAN.0 as f32, ECRAN.1 as f32),
+            0.0,
+            WorldScale::new(1.0, 1.0),
+        ),
         poignees: true,
     };
     let mut pixmap = Pixmap::new(ECRAN.0, ECRAN.1).expect("pixmap");

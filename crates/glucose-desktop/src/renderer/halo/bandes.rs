@@ -55,12 +55,13 @@ pub(super) struct LueurPrete {
 }
 
 impl LueurPrete {
-    /// `None` si la lueur ne peut rien écrire — invisible, dégénérée, ou hors de l'écran.
+    /// `None` si la lueur ne peut rien écrire — invisible, dégénérée, ou hors des `bornes`
+    /// `(x0, y0, x1, y1)` : le tampon, ou la seule région qu'on repeint (🐞 54).
     pub(super) fn nouvelle(
         halo: HaloBox,
         rgb: (u8, u8, u8),
         alpha: u8,
-        (largeur, hauteur): (i32, i32),
+        (gauche, haut, droite, bas): (i32, i32, i32, i32),
         reserve: &mut Vec<Vec<f32>>,
     ) -> Option<Self> {
         if alpha == 0
@@ -73,10 +74,10 @@ impl LueurPrete {
         }
         let profile = EdgeProfile::new(halo.sigma);
         let reach = profile.reach(alpha);
-        let x0 = first_pixel_at_or_after(halo.left - reach, largeur);
-        let x1 = first_pixel_at_or_after(halo.right + reach, largeur);
-        let y0 = first_pixel_at_or_after(halo.top - reach, hauteur);
-        let y1 = first_pixel_at_or_after(halo.bottom + reach, hauteur);
+        let x0 = first_pixel_at_or_after(halo.left - reach, droite).max(gauche);
+        let x1 = first_pixel_at_or_after(halo.right + reach, droite).max(gauche);
+        let y0 = first_pixel_at_or_after(halo.top - reach, bas).max(haut);
+        let y1 = first_pixel_at_or_after(halo.bottom + reach, bas).max(haut);
         if x1 <= x0 || y1 <= y0 {
             return None;
         }
@@ -238,10 +239,26 @@ impl LueurPrete {
 /// donne, il suffit de lui présenter la bande et de descendre la boîte d'autant.
 ///
 /// Rien ne se partage, donc rien ne se synchronise, et le compilateur le vérifie lui-même.
-pub(super) fn peindre_en_bandes(pixmap: &mut PixmapMut, halos: &[(HaloBox, (u8, u8, u8), u8)]) {
+pub(super) fn peindre_en_bandes(
+    pixmap: &mut PixmapMut,
+    halos: &[(HaloBox, (u8, u8, u8), u8)],
+    zone: Option<(f32, f32, f32, f32)>,
+) {
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
+    let bornes = zone.map_or(
+        (0, 0, largeur as i32, hauteur as i32),
+        |(x0, y0, x1, y1)| {
+            let borne = |v: f32, max: u32| (v.max(0.0) as i32).min(max as i32);
+            (
+                borne(x0, largeur),
+                borne(y0, hauteur),
+                borne(x1, largeur),
+                borne(y1, hauteur),
+            )
+        },
+    );
     // Le préambule une fois, pas une fois par bande (voir [`LueurPrete`]).
-    let pretes = preparer(halos, (largeur as i32, hauteur as i32));
+    let pretes = preparer(halos, bornes);
     if pretes.is_empty() {
         return;
     }
@@ -311,13 +328,13 @@ fn rendre(tampons: impl Iterator<Item = Vec<f32>>) {
 /// lueurs : retirée (le chef, 08/12 10 h 33). Le banc des lueurs la chronomètre.
 pub(super) fn preparer(
     halos: &[(HaloBox, (u8, u8, u8), u8)],
-    (largeur, hauteur): (i32, i32),
+    bornes: (i32, i32, i32, i32),
 ) -> Vec<LueurPrete> {
     let mut lot = prendre(halos.len());
     let pretes = halos
         .iter()
         .filter_map(|(halo, rgb, alpha)| {
-            LueurPrete::nouvelle(*halo, *rgb, *alpha, (largeur, hauteur), &mut lot)
+            LueurPrete::nouvelle(*halo, *rgb, *alpha, bornes, &mut lot)
         })
         .collect();
     rendre(lot.into_iter());

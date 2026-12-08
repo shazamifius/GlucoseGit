@@ -33,13 +33,59 @@ pub(crate) struct Clip {
     pub width: f32,
     pub height: f32,
     pub top: f32,
+    /// Ce qu'un nœud peint hors de sa boîte ([`debord_des_ornements`]), en pixels.
+    debord: f32,
 }
 
 impl Clip {
-    /// La boîte écran `(x, y, w, h)` est-elle entièrement hors champ ou trop petite ?
-    pub(super) fn rejects(self, x: f32, y: f32, w: f32, h: f32) -> bool {
-        x + w < 0.0 || x > self.width || y + h < self.top || y > self.height || (w < 3.0 && h < 3.0)
+    /// Le bord d'une image `(width, height)`, sous la bande qui descend jusqu'à `top`, à cette
+    /// échelle.
+    pub(crate) fn nouveau((width, height): (f32, f32), top: f32, scale: WorldScale) -> Self {
+        Self {
+            width,
+            height,
+            top,
+            debord: debord_des_ornements(scale),
+        }
     }
+
+    /// Le même bord, sur une autre image : le débord reste, l'échelle n'a pas changé.
+    pub(super) fn recadre(self, (width, height): (f32, f32), top: f32) -> Self {
+        Self {
+            width,
+            height,
+            top,
+            ..self
+        }
+    }
+
+    /// La boîte écran `(x, y, w, h)` est-elle trop loin pour que rien de ce que son nœud peint
+    /// n'entre dans le champ, ou trop petite ?
+    ///
+    /// **Ce qui déborde de la boîte compte** (🐞 54) : une région repeinte se rend dans une image
+    /// à sa taille, et une membrane dont la boîte sortait de la région y perdait son halo — le
+    /// rendu complet le peignait, la région non ; au bord de l'écran, le halo s'éteignait d'un
+    /// coup quand le corps sortait.
+    pub(super) fn rejects(self, x: f32, y: f32, w: f32, h: f32) -> bool {
+        let d = self.debord;
+        x + w + d < 0.0
+            || x - d > self.width
+            || y + h + d < self.top
+            || y - d > self.height
+            || (w < 3.0 && h < 3.0)
+    }
+}
+
+/// **Ce qu'un nœud peint hors de sa boîte**, dans les passes que [`Clip`] garde, en pixels : le
+/// plus large halo d'une membrane, et une poignée à cheval sur un coin — son liseré compris, et
+/// le pixel que sa pose sur la grille peut ajouter. Les lueurs des textes ont leur propre portée
+/// (`halo_geometry`). Une région repeinte se gonfle d'au moins autant (`debord_des_passes`) :
+/// ce qu'un nœud qui change peint hors de sa boîte s'y repeint.
+pub(crate) fn debord_des_ornements(scale: WorldScale) -> f32 {
+    let halo = scale.world(super::scene::membranes::DEBORD_DU_HALO);
+    let cote = glucose_core::hit_priority::pick_consts::HANDLE_SIDE_PX as f32;
+    let poignee = (scale.screen(cote + super::handles::HANDLE_OUTLINE) / 2.0).ceil() + 1.0;
+    halo.max(poignee)
 }
 
 /// Ce qui ne change pas d'une annotation à l'autre pendant une frame.
@@ -116,11 +162,11 @@ pub(super) fn draw_annotations(
         theme: kit.theme,
         vp: pass.vp,
         scale: pass.echelle(),
-        clip: Clip {
-            width: pixmap.width() as f32,
-            height: pixmap.height() as f32,
-            top: pass.header_h,
-        },
+        clip: Clip::nouveau(
+            (pixmap.width() as f32, pixmap.height() as f32),
+            pass.header_h,
+            pass.echelle(),
+        ),
         poignees: store.emprise_du_groupe(&board.id).is_none(),
     };
     // Le papier de chaque texte : le gris sombre et neutre des blocs (PAPIER-1).

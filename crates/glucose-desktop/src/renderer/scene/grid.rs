@@ -82,7 +82,12 @@ pub(crate) const fn grid_grey() -> u8 {
 
 // ── Grille ──────────────────────────────────────────────────────────────────
 
-pub(crate) fn draw_grid(pixmap: &mut PixmapMut, vp: &Viewport, w: u32, h: u32, header_h: f32) {
+pub(crate) fn draw_grid(
+    pixmap: &mut PixmapMut,
+    vp: &Viewport,
+    (w, h, header_h): (u32, u32, f32),
+    zone: Option<(f32, f32, f32, f32)>,
+) {
     // Une échelle nulle, négative ou NaN rendait la boucle d'adaptation du pas
     // infinie : on la borne inconditionnellement. Et sous l'échelle d'extinction, il n'y a
     // rien à dessiner.
@@ -116,13 +121,18 @@ pub(crate) fn draw_grid(pixmap: &mut PixmapMut, vp: &Viewport, w: u32, h: u32, h
     // manquait à moitié au bord d'une région repeinte, là où le rendu complet le dessinait
     // (🐞 50). On l'écarte quand son masque entier est dehors. La bande, elle, le couvre.
     let portee = tampons.side as f64;
-    let (w_f, h_f) = (w as f64, h as f64);
+    // Une région repeinte ne pose que les points qui la touchent ; la boucle, elle, reste celle
+    // de l'écran entier : ses positions s'accumulent, et en partir ailleurs changerait leurs
+    // bits (🐞 54).
+    let (x0, y0, x1, y1) = zone.unwrap_or((0.0, 0.0, w as f32, h as f32));
+    let (x0, y0, x1, y1) = (f64::from(x0), f64::from(y0), f64::from(x1), f64::from(y1));
     let mut gx = start_x;
     while gx <= end_x {
         let mut gy = start_y;
         while gy <= end_y {
             let (sx, sy) = world_to_screen(gx, gy, vp);
-            if sy >= header_h as f64 && sx >= -portee && sx <= w_f + portee && sy <= h_f + portee {
+            let dedans = sx >= x0 - portee && sx <= x1 + portee && sy >= y0 - portee;
+            if sy >= header_h as f64 && dedans && sy <= y1 + portee {
                 tampons.stamp(pixmap, sx as f32, sy as f32);
             }
             gy += step;
@@ -253,7 +263,7 @@ mod terminaison {
             };
             let started = std::time::Instant::now();
             let mut view = pixmap.as_mut();
-            draw_grid(&mut view, &vp, 320, 240, 40.0);
+            draw_grid(&mut view, &vp, (320, 240, 40.0), None);
             assert!(
                 started.elapsed().as_millis() < 500,
                 "draw_grid ne se termine pas pour scale={bad_scale}"
@@ -281,7 +291,7 @@ mod tests {
             scale,
         };
         let mut pixmap = tiny_skia::Pixmap::new(w, h).expect("un pixmap");
-        super::draw_grid(&mut pixmap.as_mut(), &vp, w, h, 0.0);
+        super::draw_grid(&mut pixmap.as_mut(), &vp, (w, h, 0.0), None);
         let bord = pixmap.pixel(w - 1, 20).expect("dans le cadre");
         assert!(bord.alpha() > 0, "le bord du point manque au bord du cadre");
     }

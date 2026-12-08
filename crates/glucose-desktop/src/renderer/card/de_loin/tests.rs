@@ -103,11 +103,11 @@ fn test_un_noeud_note_de_loin_est_le_noeud_dessine() {
             scale: zoom,
         },
         scale: WorldScale::new(zoom, 1.0),
-        clip: Clip {
-            width: L as f32 * 4.0,
-            height: H as f32 * 4.0,
-            top: 0.0,
-        },
+        clip: Clip::nouveau(
+            (L as f32 * 4.0, H as f32 * 4.0),
+            0.0,
+            WorldScale::new(zoom, 1.0),
+        ),
         poignees: true,
     };
     let carte = |origin, fond| TextCard {

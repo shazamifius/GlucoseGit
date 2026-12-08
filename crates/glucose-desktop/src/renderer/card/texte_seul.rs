@@ -27,11 +27,11 @@ pub(crate) fn peindre_le_texte_seul(
         theme: kit.theme,
         vp,
         scale: WorldScale::new(vp.scale, densite),
-        clip: crate::renderer::pass::Clip {
-            width: pixmap.width() as f32,
-            height: pixmap.height() as f32,
-            top: 0.0,
-        },
+        clip: crate::renderer::pass::Clip::nouveau(
+            (pixmap.width() as f32, pixmap.height() as f32),
+            0.0,
+            WorldScale::new(vp.scale, densite),
+        ),
         poignees: true,
     };
     let card = TextCard {

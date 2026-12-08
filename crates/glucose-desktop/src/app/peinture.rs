@@ -86,7 +86,8 @@ impl GlucoseApp {
         vp: glucose_core::types::Viewport,
         fenetre: (u32, u32),
     ) -> Option<Vec<crate::salissure::Region>> {
-        sale.regions(&vp, fenetre, debord_des_passes(vp.scale))
+        let echelle = crate::renderer::scale::WorldScale::new(vp.scale, self.ui.scale());
+        sale.regions(&vp, fenetre, debord_des_passes(echelle))
             .filter(|_| !self.resolution.reduite())
             .filter(|_| !self.la_carte_pose_les_photos())
     }
@@ -311,15 +312,17 @@ struct Chrome<'a> {
 
 /// Ce qu'une passe peut dessiner **au-delà** du rectangle d'un nœud, en pixels.
 ///
-/// C'est le débord des lueurs, seule passe qui déborde vraiment : leur dilatation, puis la
-/// portée mesurée de leur flou, pour la plus large d'entre elles (une carte désignée). Elle
-/// ne se choisit donc pas : elle se lit sur le modèle de halo et suit le zoom, comme le halo.
+/// Le plus large des deux débords : celui des lueurs — leur dilatation, puis la portée mesurée de
+/// leur flou, pour la plus large d'entre elles (une carte désignée) —, et celui des ornements
+/// (`debord_des_ornements` : le halo d'une membrane, une poignée en pixels d'écran, qui de très
+/// loin dépasse la lueur). Il ne se choisit donc pas : il se lit sur ce que les passes peignent.
 ///
-/// Elle valait « deux dilatations », 60 unités, quand la lueur d'un texte en couvre plus de
+/// Il valait « deux dilatations », 60 unités, quand la lueur d'un texte en couvre plus de
 /// cent : glisser un texte laissait la queue de son flou d'avant hors de la région (fiche 280,
 /// vu au pilote, et `test_bug_50_la_lueur_d_un_texte_glisse_s_efface_jusqu_au_bout`).
-fn debord_des_passes(echelle: f64) -> f32 {
-    crate::renderer::halo::debord_maximal(echelle as f32)
+fn debord_des_passes(echelle: crate::renderer::scale::WorldScale) -> f32 {
+    let lueurs = crate::renderer::halo::debord_maximal(echelle.world(1.0));
+    lueurs.max(crate::renderer::pass::debord_des_ornements(echelle))
 }
 
 /// **Peint les deux couches du processeur**, celles qui entourent les photos, et dit ce que

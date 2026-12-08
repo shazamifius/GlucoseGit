@@ -49,7 +49,7 @@ fn par_le_processeur(taille: (u32, u32), vp: &Viewport) -> Pixmap {
     p.fill(tiny_skia::Color::from_rgba8(
         CANVAS.0, CANVAS.1, CANVAS.2, 255,
     ));
-    grid::draw_grid(&mut p.as_mut(), vp, taille.0, taille.1, HEADER);
+    grid::draw_grid(&mut p.as_mut(), vp, (taille.0, taille.1, HEADER), None);
     p
 }
 

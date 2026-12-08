@@ -164,11 +164,8 @@ pub(super) fn draw_folders(
     store: &Store,
     pass: ViewPass<'_>,
 ) -> bool {
-    let clip = Clip {
-        width: pixmap.width() as f32,
-        height: pixmap.height() as f32,
-        top: pass.header_h,
-    };
+    let taille = (pixmap.width() as f32, pixmap.height() as f32);
+    let clip = Clip::nouveau(taille, pass.header_h, pass.echelle());
     let mut encre = false;
     let groupe = store
         .active_board()
@@ -195,11 +192,8 @@ pub(super) fn dossiers_en_svg(
     (store, pass): (&Store, ViewPass<'_>),
     taille: (u32, u32),
 ) {
-    let clip = Clip {
-        width: taille.0 as f32,
-        height: taille.1 as f32,
-        top: pass.header_h,
-    };
+    let taille = (taille.0 as f32, taille.1 as f32);
+    let clip = Clip::nouveau(taille, pass.header_h, pass.echelle());
     let mut vecteurs = Vecteurs {
         svg,
         typographie: kit.typography,

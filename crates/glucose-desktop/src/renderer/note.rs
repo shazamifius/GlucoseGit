@@ -509,11 +509,7 @@ mod tests {
                 y: 40.0,
             },
             scale: WorldScale::new(zoom, 1.0),
-            clip: Clip {
-                width: 300.0,
-                height: 300.0,
-                top: 0.0,
-            },
+            clip: Clip::nouveau((300.0, 300.0), 0.0, WorldScale::new(zoom, 1.0)),
             poignees: true,
         };
         let note = Annotation::sticky("n", 0.0, 0.0, "");
@@ -557,11 +553,11 @@ mod tests {
                 y: 0.0,
             },
             scale: WorldScale::new(1.0, 1.0),
-            clip: crate::renderer::pass::Clip {
-                width: 300.0,
-                height: 200.0,
-                top: 0.0,
-            },
+            clip: crate::renderer::pass::Clip::nouveau(
+                (300.0, 200.0),
+                0.0,
+                WorldScale::new(1.0, 1.0),
+            ),
             poignees: false,
         };
         let texte = "le chat dort";

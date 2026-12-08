@@ -349,11 +349,10 @@ pub(super) fn draw_card_contenu_a(
                 y: ctx.vp.y - f64::from(oy),
                 scale: ctx.vp.scale,
             },
-            clip: super::pass::Clip {
-                width: p.width() as f32,
-                height: p.height() as f32,
-                top: (ctx.clip.top - oy).max(0.0),
-            },
+            clip: ctx.clip.recadre(
+                (p.width() as f32, p.height() as f32),
+                (ctx.clip.top - oy).max(0.0),
+            ),
             ..*ctx
         };
         dessiner_le_contenu(&decale, p, (at.0 - ox, at.1 - oy), &layout, &text, &card);

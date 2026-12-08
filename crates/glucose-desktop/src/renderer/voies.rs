@@ -68,7 +68,8 @@ pub(super) fn dessiner_sous_les_photos(
         // La carte graphique pose les mêmes listes dans le même ordre.
         let entre = |p: &mut PixmapMut| {
             if fond_visible && cadrage.reperes {
-                scene::grid::draw_grid(p, &pass.vp, p.width(), p.height(), header_h);
+                let ecran = (p.width(), p.height(), header_h);
+                scene::grid::draw_grid(p, &pass.vp, ecran, cadrage.zone);
             }
             crate::perf::stage("grid");
             let ecran = (p.width() as f32, p.height() as f32);
@@ -186,6 +187,7 @@ fn dessiner_le_monde_sur_les_photos(
             pixmap,
             (store, kit),
             (pass, overlay.designees, overlay.editing),
+            cadrage.zone,
         );
         crate::perf::stage("halos");
     }

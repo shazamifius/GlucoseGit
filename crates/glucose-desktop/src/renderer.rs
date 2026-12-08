@@ -29,6 +29,8 @@ pub mod composants;
 pub(crate) mod curseur;
 pub mod curseurs;
 mod date;
+#[cfg(test)]
+mod debord_tests;
 mod decision;
 pub mod domain;
 pub(crate) mod estompe;

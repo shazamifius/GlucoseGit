@@ -45,6 +45,12 @@ use tiny_skia::{Color, PixmapMut};
 const MEMBRANE_RADIUS: f32 = 60.0;
 /// Débords des deux couches de halo d'une membrane, en unités monde.
 const MEMBRANE_GLOW: [(f32, u8); 2] = [(20.0, 8), (10.0, 14)];
+/// Le plus large débord de ses halos, en unités monde : ce qu'elle peint hors de sa boîte (🐞 54).
+pub(in crate::renderer) const DEBORD_DU_HALO: f32 = if MEMBRANE_GLOW[0].0 > MEMBRANE_GLOW[1].0 {
+    MEMBRANE_GLOW[0].0
+} else {
+    MEMBRANE_GLOW[1].0
+};
 /// Épaisseur du cadre d'une membrane, en unités monde.
 const MEMBRANE_BORDER: f32 = 2.0;
 /// Longueur d'un tiret du pointillé, en unités monde.
@@ -152,11 +158,7 @@ fn membranes_visibles<'a>(
     };
     let en_groupe = store.emprise_du_groupe(&board.id).is_some();
     let scale = pass.echelle();
-    let clip = Clip {
-        width: taille.0,
-        height: taille.1,
-        top: pass.header_h,
-    };
+    let clip = Clip::nouveau(taille, pass.header_h, scale);
     // La plus grande d'abord, la plus petite par-dessus (REGION-1) : la loi des cartes, que
     // l'ordre du modèle ne donne pas — une fille peut y précéder sa mère. À surface égale, l'ordre
     // du modèle.

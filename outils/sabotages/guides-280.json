@@ -127,8 +127,8 @@
  {
   "nom": "fiche 280 : la marge des régions redevient deux dilatations",
   "fichier": "crates/glucose-desktop/src/app/peinture.rs",
-  "avant": "    crate::renderer::halo::debord_maximal(echelle as f32)",
-  "apres": "    (crate::renderer::halo::HALO_SPREAD as f64 * echelle * 2.0) as f32",
+  "avant": "    let lueurs = crate::renderer::halo::debord_maximal(echelle.world(1.0));",
+  "apres": "    let lueurs = crate::renderer::halo::HALO_SPREAD * echelle.world(1.0) * 2.0;",
   "cmd": [
    "bash",
    "outils/borne.sh",

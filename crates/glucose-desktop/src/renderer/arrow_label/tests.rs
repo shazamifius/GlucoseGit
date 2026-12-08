@@ -66,11 +66,7 @@ fn rendu_a(arrow: &Annotation, editing: Option<&TextEditSession>, zoom: f64) -> 
         theme: &theme,
         vp,
         scale: WorldScale::new(vp.scale, 1.0),
-        clip: Clip {
-            width: 800.0,
-            height: 600.0,
-            top: 0.0,
-        },
+        clip: Clip::nouveau((800.0, 600.0), 0.0, WorldScale::new(vp.scale, 1.0)),
         poignees: true,
     };
     let milieu = glucose_core::arrow::label_anchor_in(arrow, &board).expect("un milieu");

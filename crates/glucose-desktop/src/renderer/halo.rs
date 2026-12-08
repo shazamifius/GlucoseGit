@@ -302,7 +302,8 @@ fn first_pixel_at_or_after(position: f32, limit: i32) -> i32 {
 /// d'aspect, et le passage qu'une fleche survolee fait briller (FLECHE-4).
 pub(crate) fn draw_halo(dst: &mut PixmapMut, halo: HaloBox, rgb: (u8, u8, u8), alpha: u8) {
     let (largeur, hauteur) = (dst.width() as i32, dst.height() as i32);
-    if let Some(prete) = LueurPrete::nouvelle(halo, rgb, alpha, (largeur, hauteur), &mut Vec::new())
+    if let Some(prete) =
+        LueurPrete::nouvelle(halo, rgb, alpha, (0, 0, largeur, hauteur), &mut Vec::new())
     {
         prete.peindre(dst, 0);
     }
@@ -407,6 +408,7 @@ pub fn draw_halos(
     pixmap: &mut PixmapMut,
     (store, kit): (&Store, PaintKit<'_>),
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
+    zone: Option<(f32, f32, f32, f32)>,
 ) {
     let ViewPass {
         visibles, header_h, ..
@@ -441,7 +443,7 @@ pub fn draw_halos(
         };
         a_peindre.push((halo, rgb, alpha));
     }
-    peindre_en_bandes(pixmap, &a_peindre);
+    peindre_en_bandes(pixmap, &a_peindre, zone);
 }
 
 mod bandes;

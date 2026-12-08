@@ -157,11 +157,7 @@ fn gris_1_le_dessin_vectoriel_suit_son_support() {
             scale: zoom,
         },
         scale: WorldScale::new(zoom, 1.0),
-        clip: Clip {
-            width: ecran.0,
-            height: ecran.1,
-            top: 0.0,
-        },
+        clip: Clip::nouveau((ecran.0, ecran.1), 0.0, WorldScale::new(zoom, 1.0)),
         poignees: true,
     };
     let carte = |corps| TextCard {
@@ -222,11 +218,7 @@ fn table_4_de_loin_le_filet_des_rangees_est_une_forme() {
             scale: echelle,
         },
         scale: WorldScale::new(echelle, 1.0),
-        clip: Clip {
-            width: 800.0,
-            height: 600.0,
-            top: 0.0,
-        },
+        clip: Clip::nouveau((800.0, 600.0), 0.0, WorldScale::new(echelle, 1.0)),
         poignees: true,
     };
     assert!(!ctx.scale.draws_detail(), "l'épreuve regarde de loin");

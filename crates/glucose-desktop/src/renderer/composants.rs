@@ -240,11 +240,11 @@ impl Regime {
                 vue_des_textures.scale
             },
             en_mouvement,
-            clip: Clip {
-                width: ecran.0 as f32,
-                height: ecran.1 as f32,
-                top: header_h,
-            },
+            clip: Clip::nouveau(
+                (ecran.0 as f32, ecran.1 as f32),
+                header_h,
+                WorldScale::new(vue.scale, densite),
+            ),
             ecran,
             theme: 0,
         }
@@ -541,11 +541,11 @@ impl Composant {
                     theme: kit.theme,
                     vp,
                     scale: WorldScale::new(self.echelle, self.densite),
-                    clip: Clip {
-                        width: self.pixels.0 as f32,
-                        height: self.pixels.1 as f32,
-                        top: 0.0,
-                    },
+                    clip: Clip::nouveau(
+                        (self.pixels.0 as f32, self.pixels.1 as f32),
+                        0.0,
+                        WorldScale::new(self.echelle, self.densite),
+                    ),
                     poignees: true,
                 };
                 if let Some(carte) = self.contenu.carte() {
