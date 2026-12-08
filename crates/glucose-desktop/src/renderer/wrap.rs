@@ -46,22 +46,15 @@ pub(crate) fn wrap_avec_atomes(
             continue;
         }
         // Une ligne qui n'a encore rien de visible garde ce qui vient : la couper là poserait
-        // une ligne vide au-dessus d'un mot trop large.
-        let overflows = width + w > max_width && i > line_start && width > 0.0;
+        // une ligne vide au-dessus d'un mot trop large. **Une espace ne déborde jamais** : elle
+        // pend au bord, comme en typographie (🐞 58) — c'est la lettre qui la suit qui passe à la
+        // ligne, à cette espace-là ; tapée en fin de texte, elle ne fait pas de ligne neuve.
+        let overflows = ch != ' ' && width + w > max_width && i > line_start && width > 0.0;
         if !overflows {
             if ch == ' ' {
                 last_space = Some(i);
             }
             width += w;
-            continue;
-        }
-
-        if ch == ' ' {
-            // L'espace débordant devient la coupe : il n'est ni dessiné ni compté.
-            lines.push((line_start, i));
-            line_start = i + 1;
-            width = 0.0;
-            last_space = None;
             continue;
         }
 
@@ -195,5 +188,16 @@ mod tests {
     fn test_wrap_1_the_overflowing_space_becomes_the_cut() {
         // « abcd » remplit la ligne ; l'espace qui suit déborde et sert de coupe.
         assert_eq!(pieces("abcd efgh", 40.0), vec!["abcd", "efgh"]);
+    }
+
+    /// **🐞 58 : une espace de fin pend au bord, elle ne fait pas de ligne neuve.** « un mot »
+    /// tient juste dans sa largeur : taper l'espace d'après ne coupe rien ; la lettre qui la suit
+    /// passe, elle, à la ligne.
+    #[test]
+    fn test_58_une_espace_de_fin_ne_fait_pas_de_ligne() {
+        let texte = "un mot ";
+        assert_eq!(wrap_paragraph(texte, 60.0, mono), vec![(0, texte.len())]);
+        let suite = "un mot x";
+        assert_eq!(wrap_paragraph(suite, 60.0, mono), vec![(0, 6), (7, 8)]);
     }
 }

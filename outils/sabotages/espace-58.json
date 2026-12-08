@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "ESPACE-58 — une espace qui déborde fait de nouveau une ligne",
+  "fichier": "crates/glucose-desktop/src/renderer/wrap.rs",
+  "avant": "let overflows = ch != ' ' && width",
+  "apres": "let overflows = width",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_58"]
+ }
+]

@@ -163,3 +163,67 @@ fn test_pousser_145_le_document_a_la_hauteur_que_le_dessin_montre() {
     );
     assert!(boite(&app, "t").height > lue, "le cas n'est pas exercé");
 }
+
+/// **🐞 58 : l'espace tapé après un mot ne fait pas aller à la ligne.** Un texte libre, vide,
+/// qu'on remplit : « un mot », puis un espace — sa boîte ne bouge pas d'un pixel.
+#[test]
+fn test_58_un_espace_apres_un_mot_ne_change_pas_la_boite() {
+    let mut app = app();
+    crate::persist::disque::tests::noter(&mut app, "t", "");
+    app.start_text_edit("t".into(), String::new());
+    taper(&mut app, "un mot");
+    let avant = boite(&app, "t");
+    taper(&mut app, " ");
+    assert_eq!(boite(&app, "t"), avant, "l'espace n'a pas fait de ligne");
+}
+
+/// **🐞 57 : écrire ne fait pas trembler.** Lettre après lettre, aucun bord du texte — ni d'un voisin
+/// qu'il pousse — ne recule : la gauche et le haut restent, la droite et le bas ne font que croître.
+#[test]
+fn test_57_aucun_bord_ne_recule_en_ecrivant() {
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    crate::persist::disque::tests::noter(&mut app, "t", "");
+    let b = boite(&app, "t");
+    (app.store).add_annotation(
+        &board,
+        text_card("a_droite", b.right() + ECART, b.top, 240.0, "voisin"),
+    );
+    (app.store).add_annotation(
+        &board,
+        text_card("dessous", b.left, b.bottom() + ECART, 240.0, "voisin"),
+    );
+    app.start_text_edit("t".into(), String::new());
+    // La première lettre remplace la place d'écrire (la largeur d'un texte vide) : on mesure après.
+    taper(&mut app, "u");
+    let (mut t, mut d, mut s) = (
+        boite(&app, "t"),
+        boite(&app, "a_droite"),
+        boite(&app, "dessous"),
+    );
+    for lettre in "ne phrase assez longue pour passer à la ligne, \net une autre".chars() {
+        taper(&mut app, &lettre.to_string());
+        let (t2, d2, s2) = (
+            boite(&app, "t"),
+            boite(&app, "a_droite"),
+            boite(&app, "dessous"),
+        );
+        assert!(
+            t2.left == t.left && t2.top == t.top,
+            "le coin bouge à « {lettre} » : {t:?} → {t2:?}"
+        );
+        assert!(
+            t2.right() >= t.right() && t2.bottom() >= t.bottom(),
+            "un bord recule à « {lettre} » : {t:?} → {t2:?}"
+        );
+        assert!(
+            d2.left >= d.left && d2.top >= d.top,
+            "le voisin de droite recule à « {lettre} » : {d:?} → {d2:?}"
+        );
+        assert!(
+            s2.left >= s.left && s2.top >= s.top,
+            "le voisin du dessous recule à « {lettre} » : {s:?} → {s2:?}"
+        );
+        (t, d, s) = (t2, d2, s2);
+    }
+}
