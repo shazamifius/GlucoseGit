@@ -448,8 +448,7 @@ mod pixels;
 pub(super) mod svg;
 
 #[cfg(test)]
-use pixels::div255;
-use pixels::{arrondi_positif, blend_pixel, LevelSource};
+use pixels::{arrondi_positif, blend_pixel, div255, LevelSource};
 
 #[cfg(test)]
 use bandes::peindre_en;

@@ -23,8 +23,8 @@
 //! Ce qu'il faudrait pour aller plus loin, et qui reste a faire : des bandes plus fines que
 //! le nombre de fils, distribuees a mesure qu'un fil se libere.
 
-use super::pixels::{peindre_la_rangee, Teinte};
-use super::{blend_pixel, first_pixel_at_or_after, EdgeProfile, HaloBox, LevelSource};
+use super::pixels::{peindre_la_frange, peindre_la_rangee, Teinte};
+use super::{first_pixel_at_or_after, EdgeProfile, HaloBox};
 use glucose_core::membrane_forme::{couverture_d_un_plein, Arrondi};
 use tiny_skia::PixmapMut;
 
@@ -48,9 +48,8 @@ pub(super) struct LueurPrete {
     /// Les bornes en pixels d'écran, avant tout découpage.
     ecran: (i32, i32, i32, i32),
     columns: Vec<f32>,
-    levels: Vec<LevelSource>,
     alpha: u8,
-    /// La teinte prête pour la rangée ; `levels` la porte à chaque niveau, pour la frange.
+    /// La teinte prête pour la rangée et la frange.
     teinte: Teinte,
 }
 
@@ -90,8 +89,6 @@ impl LueurPrete {
             profile,
             ecran: (x0, y0, x1, y1),
             columns,
-            // La lueur ne prend que `alpha` niveaux distincts : ils se précalculent tous.
-            levels: (0..=alpha).map(|a| LevelSource::new(rgb, a)).collect(),
             alpha,
             teinte: Teinte::de(rgb),
         })
@@ -185,8 +182,10 @@ impl LueurPrete {
         }
     }
 
-    /// Les pixels `[a, b)` au bord de la carte, un par un : la lueur y vaut ce qu'elle vaut
-    /// partout, multipliée par ce que la carte laisse du pixel.
+    /// Les pixels `[a, b)` au bord de la carte : la lueur y vaut ce qu'elle vaut partout,
+    /// multipliée par ce que la carte laisse du pixel. Ce reste se calcule pour un morceau de
+    /// frange, puis le morceau se peint comme une rangée — les niveaux quatre par quatre, la
+    /// composition par registres —, et non plus pixel par pixel (fiche 283).
     fn frange(
         &self,
         ligne: &mut [[u8; 4]],
@@ -194,14 +193,20 @@ impl LueurPrete {
         (carte, y): (&Arrondi, f32),
         (a, b): (usize, usize),
     ) {
-        let dernier = self.levels.len() - 1;
-        for j in a..b.min(ligne.len()) {
-            let x = (self.ecran.0 + j as i32) as f32 + 0.5;
-            let reste = 1.0 - couverture_d_un_plein(carte.distance(x, y));
-            let k = super::arrondi_positif(poids * self.columns[j] * reste).min(dernier);
-            if k > 0 {
-                blend_pixel(&mut ligne[j], self.levels[k]);
+        const MORCEAU: usize = 64;
+        let mut restes = [0.0f32; MORCEAU];
+        let pinceau = (self.teinte, self.alpha);
+        let mut debut = a;
+        while debut < b.min(ligne.len()) {
+            let fin = (debut + MORCEAU).min(b).min(ligne.len());
+            let restes = &mut restes[..fin - debut];
+            for (j, reste) in (debut..fin).zip(restes.iter_mut()) {
+                let x = (self.ecran.0 + j as i32) as f32 + 0.5;
+                *reste = 1.0 - couverture_d_un_plein(carte.distance(x, y));
             }
+            let facteurs = (&self.columns[debut..fin], &*restes);
+            peindre_la_frange(&mut ligne[debut..fin], poids, facteurs, pinceau);
+            debut = fin;
         }
     }
 }

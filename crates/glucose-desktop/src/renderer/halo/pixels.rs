@@ -18,8 +18,9 @@ pub(super) fn div255(value: u32) -> u32 {
 
 /// Terme source d'un niveau d'opacité : la couleur de la lueur déjà multipliée par lui.
 ///
-/// La lueur ne prend que [`super::HALO_ALPHA`] niveaux distincts une fois écrite sur huit bits,
-/// donc tous se précalculent en une fois, et la boucle chaude se réduit à une indexation.
+/// **La loi à la lettre, pour les épreuves** : la peinture n'en sert plus depuis que la frange se
+/// peint comme la rangée (fiche 283) ; les épreuves opposent [`blend_pixel`] à ce qu'elle fait.
+#[cfg(test)]
 #[derive(Clone, Copy)]
 pub(super) struct LevelSource {
     /// Chaque canal de la teinte multiplié par `alpha` (l'alpha par 255) : au plus `255 × 255`.
@@ -28,6 +29,7 @@ pub(super) struct LevelSource {
     reste: u16,
 }
 
+#[cfg(test)]
 impl LevelSource {
     pub(super) fn new((r, g, b): (u8, u8, u8), alpha: u8) -> Self {
         let poids = u16::from(alpha);
@@ -38,12 +40,12 @@ impl LevelSource {
     }
 }
 
-/// Compose une couleur d'opacité constante sur un pixel (boucle chaude de la lueur).
+/// Compose une couleur d'opacité constante sur un pixel : la loi à la lettre, un pixel à la fois.
 ///
 /// La composition « source-over » prémultipliée s'écrit `(c * a + d * (255 - a)) / 255`
 /// pour chaque canal. L'écrire ainsi — plutôt qu'en prémultipliant d'abord la source —
 /// n'arrondit **qu'une fois**, comme le fait le pipeline flottant de tiny-skia.
-#[inline]
+#[cfg(test)]
 pub(super) fn blend_pixel(pixel: &mut [u8; 4], source: LevelSource) {
     for (octet, c) in pixel.iter_mut().zip(source.canaux) {
         // `c x a + d x (255 - a)` vaut au plus `255 x 255 = 65 025`, et la division par 255 qui
@@ -59,7 +61,9 @@ pub(super) fn blend_pixel(pixel: &mut [u8; 4], source: LevelSource) {
 /// d'instruction sur un x86-64 sans SSE4.1 (la cible de base, qui n'exclut aucune machine),
 /// et la boucle chaude l'appelait à chaque pixel. La troncature en a une ; le reste
 /// `x − tronqué` est exact pour `0 ≤ x < 2²³`, donc la comparaison à `½` aussi. Un `x`
-/// négatif rend 0, comme `round` converti en `usize`.
+/// négatif rend 0, comme `round` converti en `usize`. **La loi à la lettre** : la peinture prend
+/// [`niveau`], qui la rend au bit près sans conversion ; les épreuves l'y opposent.
+#[cfg(test)]
 pub(super) fn arrondi_positif(x: f32) -> usize {
     let tronque = x as usize;
     tronque + usize::from(x - tronque as f32 >= 0.5)
@@ -120,16 +124,41 @@ pub(super) fn peindre_la_rangee(
     ligne: &mut [[u8; 4]],
     poids: f32,
     colonnes: &[f32],
+    pinceau: (Teinte, u8),
+) {
+    peindre(ligne, poids, [colonnes], pinceau);
+}
+
+/// **Peint la frange d'une lueur** (LUEUR-1) : comme [`peindre_la_rangee`], le niveau de chaque
+/// pixel multiplié encore par `reste`, ce que la carte laisse de lui — `(poids × colonne) × reste`,
+/// dans cet ordre, la loi de la frange au bit près.
+pub(super) fn peindre_la_frange(
+    ligne: &mut [[u8; 4]],
+    poids: f32,
+    (colonnes, restes): (&[f32], &[f32]),
+    pinceau: (Teinte, u8),
+) {
+    peindre(ligne, poids, [colonnes, restes], pinceau);
+}
+
+/// Le niveau de chaque pixel est `poids`, multiplié tour à tour par chacun de ses `facteurs` :
+/// la rangée en a un (la colonne), la frange deux (la colonne, puis ce que la carte laisse).
+fn peindre<const K: usize>(
+    ligne: &mut [[u8; 4]],
+    poids: f32,
+    facteurs: [&[f32]; K],
     (teinte, plafond): (Teinte, u8),
 ) {
     const MORCEAU: usize = 64;
     let plafond = f32::from(plafond);
     let mut niveaux = [0u16; MORCEAU];
-    for (pixels, colonnes) in ligne.chunks_mut(MORCEAU).zip(colonnes.chunks(MORCEAU)) {
-        for (n, &colonne) in niveaux.iter_mut().zip(colonnes) {
-            *n = niveau(poids * colonne, plafond);
+    for (i, pixels) in ligne.chunks_mut(MORCEAU).enumerate() {
+        let facteurs = facteurs.map(|f| &f[i * MORCEAU..][..pixels.len()]);
+        let niveaux = &mut niveaux[..pixels.len()];
+        for (j, n) in niveaux.iter_mut().enumerate() {
+            *n = niveau(facteurs.iter().fold(poids, |p, f| p * f[j]), plafond);
         }
-        composer(pixels, &niveaux[..pixels.len()], teinte);
+        composer(pixels, niveaux, teinte);
     }
 }
 

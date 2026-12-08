@@ -759,10 +759,11 @@ fn test_les_bandes_ne_changent_aucun_pixel_d_une_lueur() {
 
 /// **La découpe par segments et frange rend exactement la loi pixel par pixel** (LUEUR-1).
 ///
-/// Le peintre ne calcule pixel par pixel que la frange d'un pixel au bord de la carte, saute
-/// son intérieur, et garde ses segments de niveau constant partout ailleurs. La référence
-/// ci-dessous calcule chaque pixel : `arrondi(poids × colonne × (1 − couverture))`, composé
-/// par la même source. L'égalité est stricte.
+/// Le peintre ne mesure la carte qu'à sa frange, d'un pixel au bord, saute son intérieur, et
+/// peint le reste par rangées (fiche 283). La référence ci-dessous calcule chaque pixel :
+/// `arrondi(poids × colonne × (1 − couverture))`, composé par la même source. L'égalité est
+/// stricte. Découpée, une lueur nette (σ = 8) atteint son plafond jusque dans la frange : la
+/// borne du niveau y est éprouvée aussi.
 #[test]
 fn test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres() {
     use glucose_core::membrane_forme::{couverture_d_un_plein, Arrondi};
@@ -780,14 +781,14 @@ fn test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres() {
     {
         // Sans carte aussi, et plus nette (une lueur libre) : son plateau atteint l'alpha, que la
         // découpe cache.
-        for decoupee in [true, false] {
+        for (decoupee, sigma) in [(true, 30.0), (true, 8.0), (false, 8.0)] {
             let carte = Arrondi::nouveau(x, y, 200.0, 70.0, r);
             let halo = HaloBox {
                 left: x - 30.0,
                 top: y - 30.0,
                 right: x + 230.0,
                 bottom: y + 100.0,
-                sigma: if decoupee { 30.0 } else { 8.0 },
+                sigma,
                 carte: decoupee.then_some(carte),
             };
             let rgb = (200, 120, 60);
@@ -829,9 +830,49 @@ fn test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres() {
                 .count();
             assert_eq!(
                 differents, 0,
-                "carte en ({x}, {y}), rayon {r}, découpée : {decoupee}"
+                "carte en ({x}, {y}), rayon {r}, découpée : {decoupee}, σ = {sigma}"
             );
         }
+    }
+}
+
+/// **La frange multiplie la colonne, puis le reste** (fiche 283) : `(poids × colonne) × reste`,
+/// dans cet ordre, comme la loi. En flottants, l'ordre compte : une suite fixe de tirages cherche
+/// des pixels où un autre ordre changerait le niveau, exige d'en trouver, et les peint en une
+/// frange — plus de quatre, pour passer aussi par les registres.
+#[test]
+fn test_la_frange_multiplie_la_colonne_puis_le_reste() {
+    let mut graine = 0x2545_f491_u32;
+    let mut tirer = || {
+        graine = graine.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (graine >> 8) as f32 / (1u32 << 24) as f32
+    };
+    let (mut colonnes, mut restes, mut attendus) = (Vec::new(), Vec::new(), Vec::new());
+    let poids = 91.37;
+    for _ in 0..20_000_000 {
+        let (colonne, reste) = (tirer(), tirer());
+        let loi = arrondi_positif(poids * colonne * reste);
+        if loi != arrondi_positif(poids * (colonne * reste))
+            || loi != arrondi_positif(poids * reste * colonne)
+        {
+            colonnes.push(colonne);
+            restes.push(reste);
+            attendus.push(loi.min(usize::from(HALO_ALPHA)));
+        }
+        if attendus.len() == 5 {
+            break;
+        }
+    }
+    assert_eq!(attendus.len(), 5, "des pixels où l'ordre compte");
+    let teinte = (220, 120, 180);
+    let fond = [12, 40, 70, 255];
+    let mut frange = vec![fond; attendus.len()];
+    let pinceau = (super::pixels::Teinte::de(teinte), HALO_ALPHA);
+    super::pixels::peindre_la_frange(&mut frange, poids, (&colonnes, &restes), pinceau);
+    for (i, (&k, &obtenu)) in attendus.iter().zip(&frange).enumerate() {
+        let mut pixel = fond;
+        blend_pixel(&mut pixel, LevelSource::new(teinte, k as u8));
+        assert_eq!(obtenu, pixel, "pixel {i}, niveau {k}");
     }
 }
 

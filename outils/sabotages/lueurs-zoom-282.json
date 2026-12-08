@@ -28,20 +28,5 @@
    "--",
    "renderer::halo::tests::test_l_arrondi_d_un_niveau_est_celui_de_round"
   ]
- },
- {
-  "nom": "La frange arrondit a la troncature",
-  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
-  "avant": "let k = super::arrondi_positif(poids * self.columns[j] * reste).min(dernier);",
-  "apres": "let k = ((poids * self.columns[j] * reste) as usize).min(dernier);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "renderer::halo::tests::test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres"
-  ]
  }
 ]
