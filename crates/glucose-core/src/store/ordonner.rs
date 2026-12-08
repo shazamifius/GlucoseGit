@@ -15,6 +15,7 @@
 use super::agents::Maison;
 use super::choix::Choix;
 use super::membranes::{est_une_membrane, Emport};
+use super::zones::ECART;
 use super::Store;
 use crate::geometry::Rect;
 use crate::types::Annotation;
@@ -118,6 +119,15 @@ impl Store {
             }
         }
         let combien = translations.len();
+        for (id, delta) in self.pousses_par_le_bloc(board_id, ids, &places, &boites) {
+            let emport = self.board(board_id).map(|b| match id {
+                Pousse::Image(i) => Emport::de(b, &[i], &[]),
+                Pousse::Noeud(a) => Emport::de(b, &[], &[a]),
+            });
+            let t = emport
+                .and_then(|e| self.translation_de(board_id, &e, &Choix::default(), (0.0, delta)));
+            translations.extend(t);
+        }
         self.begin_live_edit();
         for t in translations {
             if t.apply(&mut self.project) {
@@ -126,6 +136,72 @@ impl Store {
         }
         self.end_live_edit();
         combien
+    }
+
+    /// **La poussée** (🐞 59) : tout nœud non choisi, de la même membrane, que le bloc rangé
+    /// recouvre descend sous lui (+ `ECART`) ; ce qu'il recouvre à son tour descend aussi, en
+    /// cascade. Rend, pour chacun, de combien il descend.
+    fn pousses_par_le_bloc(
+        &self,
+        board_id: &str,
+        ids: &[String],
+        places: &[(String, f64, f64)],
+        avant: &[(String, Rect)],
+    ) -> Vec<(Pousse, f64)> {
+        let Some(board) = self.board(board_id) else {
+            return Vec::new();
+        };
+        let Some(bloc) = (places.iter())
+            .filter_map(|(id, x, y)| {
+                let r = avant.iter().find(|b| &b.0 == id)?.1;
+                Some(Rect::new(*x, *y, r.width, r.height))
+            })
+            .reduce(|a, b| a.union(b))
+        else {
+            return Vec::new();
+        };
+        let parent = (board.annotations.iter())
+            .find(|a| a.id() == ids[0])
+            .and_then(|a| a.membrane_id());
+        let emportes = Emport::de(board, &[], ids);
+        let mut candidats: Vec<(Pousse, Rect)> = Vec::new();
+        for a in board
+            .annotations
+            .iter()
+            .filter(|a| a.membrane_id() == parent)
+        {
+            if let (false, Some(r)) = (emportes.contient(a.id()), a.rect()) {
+                candidats.push((Pousse::Noeud(a.id().to_string()), r));
+            }
+        }
+        for i in board
+            .images
+            .iter()
+            .filter(|i| i.membrane_id.as_deref() == parent)
+        {
+            if !emportes.contient(&i.id) {
+                candidats.push((Pousse::Image(i.id.clone()), i.rect()));
+            }
+        }
+        candidats.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
+        let mut obstacles = vec![bloc];
+        let mut pousses = Vec::new();
+        for (qui, r) in candidats {
+            let Some(o) = obstacles
+                .iter()
+                .filter(|o| o.overlaps(r))
+                .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
+            else {
+                continue;
+            };
+            let delta = o.bottom() + ECART - r.top;
+            obstacles.push(Rect {
+                top: r.top + delta,
+                ..r
+            });
+            pousses.push((qui, delta));
+        }
+        pousses
     }
 
     /// Le vecteur qui porte le bloc à sa place libre, et sa membrane : `Some(Some(m))` une même
@@ -159,6 +235,12 @@ impl Store {
         let premiere = membranes.next()?;
         membranes.all(|m| m == premiere).then_some(premiere)
     }
+}
+
+/// Un nœud que la poussée fait descendre : une image, ou une annotation.
+enum Pousse {
+    Image(String),
+    Noeud(String),
 }
 
 /// La boîte de toutes ces places, chacune ancrée en son centre.

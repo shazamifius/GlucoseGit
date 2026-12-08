@@ -42,7 +42,7 @@ pub fn retenir(registre: &Path, video: &str) -> std::io::Result<()> {
         .append(true)
         .open(registre)?;
     let longueur = fichier.metadata()?.len();
-    let mut dernier = [b'\n'];
+    let mut dernier = *b"\n";
     if longueur > 0 {
         fichier.seek(SeekFrom::Start(longueur - 1))?;
         fichier.read_exact(&mut dernier)?;

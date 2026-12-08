@@ -264,3 +264,38 @@ fn ordonner_ne_range_pas_a_part_une_membrane_emportee() {
     s.selected_annotation_ids = vec!["grande".into(), "petite".into()].into();
     assert_eq!(s.membranes_a_ranger(&b), vec!["grande".to_string()]);
 }
+
+/// **🐞 59, la poussée** : un nœud non choisi que le bloc rangé recouvre descend sous lui, et ce
+/// qu'il recouvre à son tour descend aussi ; un seul `Ctrl+Z` remet tout.
+#[test]
+fn ordonner_pousse_ce_que_le_bloc_recouvre() {
+    let mut s = Store::new("poussee");
+    let b = s.project.active_board_id.clone();
+    for m in [
+        Annotation::membrane("m1", 0.0, 0.0, 200.0, 100.0),
+        Annotation::membrane("m2", 500.0, 300.0, 200.0, 100.0),
+        Annotation::membrane("m3", 50.0, 900.0, 100.0, 100.0),
+    ] {
+        s.add_annotation(&b, m);
+    }
+    s.add_annotation(&b, Annotation::text("gene", 30.0, 130.0, "sur la place"));
+    s.add_annotation(&b, Annotation::text("bas", 30.0, 240.0, "juste dessous"));
+    s.journal.clear();
+    s.selected_annotation_ids = vec!["m1".into(), "m2".into(), "m3".into()].into();
+    let (gene0, bas0) = (boite(&s, &b, "gene"), boite(&s, &b, "bas"));
+    let ids = s.membranes_a_ranger(&b);
+    s.ranger_les_membranes(&b, &ids, 20.0, 2);
+    let (gene, bas) = (boite(&s, &b, "gene"), boite(&s, &b, "bas"));
+    for m in ["m1", "m2", "m3"] {
+        let r = boite(&s, &b, m);
+        assert!(!r.overlaps(gene), "{m} {r:?} recouvre gene {gene:?}");
+        assert!(!r.overlaps(bas), "{m} {r:?} recouvre bas {bas:?}");
+    }
+    assert!(!gene.overlaps(bas), "la cascade : {gene:?} {bas:?}");
+    assert!(gene.top > gene0.top, "gene est descendu");
+    assert_eq!(gene.left, gene0.left, "descendu tout droit");
+    assert!(s.undo());
+    assert_eq!(boite(&s, &b, "gene"), gene0);
+    assert_eq!(boite(&s, &b, "bas"), bas0);
+    assert!(!s.undo(), "une seule entrée");
+}

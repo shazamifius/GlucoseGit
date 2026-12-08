@@ -79,5 +79,35 @@
    "ordonner_range",
    "ordonner_ne_range"
   ]
+ },
+ {
+  "nom": "ORDONNER-59 — la poussée ne descend plus rien",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "translations.extend(t);",
+  "apres": "let _ = t;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner_pousse"
+  ]
+ },
+ {
+  "nom": "ORDONNER-59 — la poussée oublie l'écart",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "o.bottom() + ECART - r.top",
+  "apres": "o.bottom() - r.top",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "ordonner_pousse"
+  ]
  }
 ]
