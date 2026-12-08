@@ -319,7 +319,12 @@ impl Membrane {
                 transparence *= 1.0 - alpha * couverture_d_un_plein(forme.distance(x, y));
             }
         }
-        transparence *= 1.0 - self.bord.alpha * self.couverture_du_bord(x, y);
+        // Un bord absent ne compte pas, comme une couche absente (fiche 283) : `1 − 0 × c` vaut 1,
+        // au bit près. Le papier d'un nœud est un plein sans bord, et sa distance — une racine
+        // carrée — se calculait pour rien à chaque pixel de son contour.
+        if self.bord.alpha > 0.0 {
+            transparence *= 1.0 - self.bord.alpha * self.couverture_du_bord(x, y);
+        }
         1.0 - transparence
     }
 

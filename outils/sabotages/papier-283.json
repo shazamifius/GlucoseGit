@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "La loi saute un bord faible, pas seulement absent",
+  "fichier": "crates/glucose-core/src/membrane_forme.rs",
+  "avant": "        if self.bord.alpha > 0.0 {",
+  "apres": "        if self.bord.alpha > 0.01 {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "test_les_segments_rendent_exactement_la_loi_en_chaque_pixel"]
+ },
+ {
+  "nom": "La peinture oublie les zones d'un bord faible",
+  "fichier": "crates/glucose-core/src/membrane_forme/peindre.rs",
+  "avant": "    if m.bord.alpha > 0.0 {",
+  "apres": "    if m.bord.alpha > 0.01 {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "test_les_segments_rendent_exactement_la_loi_en_chaque_pixel"]
+ },
+ {
+  "nom": "La peinture oublie toujours les zones du bord",
+  "fichier": "crates/glucose-core/src/membrane_forme/peindre.rs",
+  "avant": "    if m.bord.alpha > 0.0 {",
+  "apres": "    if m.bord.alpha > 2.0 {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "test_les_segments_rendent_exactement_la_loi_en_chaque_pixel"]
+ }
+]

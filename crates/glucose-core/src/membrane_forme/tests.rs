@@ -263,11 +263,23 @@ fn image(l: u32, h: u32) -> Vec<Pixel> {
         .collect()
 }
 
+/// La loi écrite à la lettre : chaque couche compte, même absente — le produit des transparences,
+/// sans rien sauter. `Membrane::alpha` saute ce qui ne compte pas (fiche 283) ; il doit rendre
+/// la même chose au bit près.
+fn loi_a_la_lettre(m: &Membrane, x: f32, y: f32) -> f32 {
+    let mut transparence = 1.0;
+    for (forme, alpha) in &m.remplissages {
+        transparence *= 1.0 - alpha * couverture_d_un_plein(forme.distance(x, y));
+    }
+    transparence *= 1.0 - m.bord.alpha * m.couverture_du_bord(x, y);
+    1.0 - transparence
+}
+
 /// La référence : la loi évaluée en **chaque** pixel, composée comme l'instrument compose.
 fn reference(m: &Membrane, image: &mut [Pixel], l: u32) {
     for (i, pixel) in image.iter_mut().enumerate() {
         let (x, y) = ((i as u32 % l) as f32 + 0.5, (i as u32 / l) as f32 + 0.5);
-        let a = m.alpha(x, y);
+        let a = loi_a_la_lettre(m, x, y);
         if a > 0.0 {
             peindre::Melange::de(m.teinte, a).poser(pixel);
         }
@@ -302,6 +314,24 @@ fn test_les_segments_rendent_exactement_la_loi_en_chaque_pixel() {
         (
             "de tres loin, selectionnee",
             membrane(30.0, 25.0, 300.0, 200.0, 0.02, true),
+        ),
+        (
+            "le papier d'un petit nœud, vu de loin",
+            Membrane::plein(
+                Arrondi::nouveau(40.37, 30.61, 25.3, 6.2, 4.0),
+                [0.1, 0.1, 0.12],
+                1.0,
+            ),
+        ),
+        (
+            "un bord presque absent",
+            Membrane {
+                bord: Bord {
+                    alpha: 1.0 / 255.0,
+                    ..sans_halos.bord
+                },
+                ..sans_halos
+            },
         ),
         ("sans rayon", {
             let mut m = membrane(50.0, 50.0, 150.0, 90.0, 1.0, false);
@@ -453,4 +483,43 @@ fn rectangle_vide_ou_non_fini() {
     ] {
         assert_eq!(encre_d_un_rectangle(boite), (0.0, 0), "{boite:?}");
     }
+}
+
+/// **Le papier de deux mille nœuds vus de loin** (fiche 283) : des pleins de 25 × 6 pixels aux
+/// coins de 3, posés à des abscisses non entières sur un écran de 2560 × 1440 — le zoom arrière
+/// au pilote, où ce papier prenait 18 % du processeur. Un repère, pas une preuve.
+#[test]
+#[ignore = "mesure un temps : sensible à la charge de la machine"]
+fn banc_le_papier_de_deux_mille_petits_noeuds() {
+    let (l, h) = (2560_u32, 1440_u32);
+    let pleins: Vec<Membrane> = (0..2000)
+        .map(|i| {
+            let (x, y) = ((i % 80) as f32 * 31.7 + 0.37, (i / 80) as f32 * 55.3 + 0.61);
+            Membrane::plein(
+                Arrondi::nouveau(x, y, 25.3, 6.2, 4.0),
+                [0.1, 0.1, 0.12],
+                1.0,
+            )
+        })
+        .collect();
+    let mut ecran = image(l, h);
+    // Le meilleur de cinq séries : le plus proche de ce que coûte le calcul, hors de la charge.
+    const TOURS: u32 = 20;
+    let par_tour = (0..5)
+        .map(|_| {
+            let debut = std::time::Instant::now();
+            for _ in 0..TOURS {
+                for m in &pleins {
+                    peindre(m, &mut ecran, l, h);
+                }
+            }
+            debut.elapsed() / TOURS
+        })
+        .min()
+        .unwrap_or_default();
+    println!(
+        "  papier de 2 000 petits nœuds : {:.3} ms, {:.0} ns par nœud",
+        par_tour.as_secs_f64() * 1e3,
+        par_tour.as_secs_f64() * 1e9 / 2000.0
+    );
 }

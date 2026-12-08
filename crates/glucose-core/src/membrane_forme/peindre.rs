@@ -168,8 +168,11 @@ fn peindre_la_ligne(m: &Membrane, ligne: &mut [Pixel], y: f32) -> bool {
             releve.relever(forme, (0.5, true), y);
         }
     }
-    let marge = m.bord.demi_largeur + 0.5;
-    releve.relever(&m.bord.forme, (marge, m.bord.pointille.is_none()), y);
+    // Un bord absent n'a pas de zone : sa couverture ne change rien à la loi (fiche 283).
+    if m.bord.alpha > 0.0 {
+        let marge = m.bord.demi_largeur + 0.5;
+        releve.relever(&m.bord.forme, (marge, m.bord.pointille.is_none()), y);
+    }
     let Some((x0, x1)) = releve.etendue else {
         return false;
     };
