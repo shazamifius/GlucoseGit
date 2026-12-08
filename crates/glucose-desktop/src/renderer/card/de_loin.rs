@@ -55,34 +55,45 @@ impl DeLoin {
         if self.traces.is_empty() {
             return;
         }
-        let fils = crate::renderer::fils::bandes_utiles(pixmap.height());
-        peindre_en(fils, pixmap, &self.traces);
+        let (haut, bas) = lignes_touchees(&self.traces, pixmap.height());
+        let touchees = u32::try_from(bas - haut).unwrap_or(0);
+        let decoupe = crate::renderer::fils::decoupe(touchees);
+        peindre_en(decoupe, pixmap, &self.traces);
         self.traces.clear();
     }
 }
 
-/// Peint `traces`, dans leur ordre, en `bandes` bandes horizontales — chacune sur son fil.
-pub(super) fn peindre_en(bandes: usize, pixmap: &mut PixmapMut, traces: &[Trace]) {
+/// Les lignes de l'écran que les traces touchent, toutes ensemble : c'est cela qui se partage.
+fn lignes_touchees(traces: &[Trace], hauteur: u32) -> (usize, usize) {
+    let (haut, bas) = traces
+        .iter()
+        .map(Trace::lignes)
+        .fold((f32::MAX, f32::MIN), |(h, b), (th, tb)| {
+            (h.min(th), b.max(tb))
+        });
+    // `as usize` borne d'elle-même un négatif ou un `NaN` à zéro.
+    let borne = |y: f32| (y as usize).min(hauteur as usize);
+    (borne(haut.floor()), borne(bas.ceil()))
+}
+
+/// Peint `traces`, dans leur ordre, en `bandes` bandes taillées dans les lignes qu'elles
+/// touchent, prises à mesure par au plus `fils` fils.
+pub(super) fn peindre_en((bandes, fils): (usize, usize), pixmap: &mut PixmapMut, traces: &[Trace]) {
     let largeur = pixmap.width();
+    let lignes = lignes_touchees(traces, pixmap.height());
     let (pixels, _) = pixmap.data_mut().as_chunks_mut::<4>();
-    let lignes = pixels.len() / (largeur as usize).max(1);
-    let par_bande = lignes.div_ceil(bandes.max(1)).max(1) * largeur as usize;
-    if bandes <= 1 || par_bande == 0 {
-        for trace in traces {
-            trace.peindre_la_bande(pixels, (largeur, 0));
-        }
-        return;
-    }
-    std::thread::scope(|portee| {
-        for (rang, bande) in pixels.chunks_mut(par_bande).enumerate() {
-            let premiere = (rang * par_bande / largeur as usize) as u32;
-            portee.spawn(move || {
-                for trace in traces {
-                    trace.peindre_la_bande(bande, (largeur, premiere));
-                }
-            });
-        }
-    });
+    let decoupe = (bandes, fils);
+    crate::renderer::fils::par_bandes(
+        pixels,
+        largeur as usize,
+        lignes,
+        decoupe,
+        |bande, premiere| {
+            for trace in traces {
+                trace.peindre_la_bande(bande, (largeur, premiere as u32));
+            }
+        },
+    );
 }
 
 #[cfg(test)]

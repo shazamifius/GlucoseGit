@@ -20,8 +20,9 @@
 //! **trois bandes sur seize font tout le travail**. Un decoupage horizontal ne partage que ce
 //! qui est reparti verticalement.
 //!
-//! Ce qu'il faudrait pour aller plus loin, et qui reste a faire : des bandes plus fines que
-//! le nombre de fils, distribuees a mesure qu'un fil se libere.
+//! D'où la découpe fine (fiche 283, [`crate::renderer::fils::par_bandes`]) : les bandes se
+//! taillent dans les seules lignes que les lueurs touchent, plus nombreuses que les fils, et
+//! le premier fil libre prend la suivante.
 
 use super::pixels::{peindre_la_frange, peindre_la_rangee, Teinte};
 use super::{first_pixel_at_or_after, EdgeProfile, HaloBox};
@@ -255,19 +256,25 @@ pub(super) fn rendre_les_pretes(pretes: Vec<LueurPrete>) {
     rendre(pretes.into_iter().map(|p| p.columns));
 }
 
-/// Peint des lueurs prêtes en bandes, autant que de fils utiles sur les lignes qu'elles touchent.
+/// Peint des lueurs prêtes en bandes taillées dans les lignes qu'elles touchent
+/// ([`crate::renderer::fils::decoupe`]).
 fn peindre_les_pretes(pixmap: &mut PixmapMut, pretes: &[LueurPrete], hauteur: u32) {
-    // L'etendue verticale que les lueurs touchent, toutes ensemble : c'est CELA qui se
-    // partage, et non leur nombre.
-    let lignes = pretes
+    let (haut, bas) = lignes_touchees(pretes, hauteur);
+    let touchees = u32::try_from(bas - haut).unwrap_or(0);
+    peindre_en(crate::renderer::fils::decoupe(touchees), pixmap, pretes);
+}
+
+/// L'étendue verticale que les lueurs touchent, toutes ensemble, dans l'écran : c'est CELA qui
+/// se partage, et non leur nombre.
+fn lignes_touchees(pretes: &[LueurPrete], hauteur: u32) -> (usize, usize) {
+    let (haut, bas) = pretes
         .iter()
-        .map(|p| p.lignes())
+        .map(LueurPrete::lignes)
         .fold((i32::MAX, i32::MIN), |(h, b), (ph, pb)| {
             (h.min(ph), b.max(pb))
         });
-    let touchees = u32::try_from(lignes.1 - lignes.0).unwrap_or(0);
-    let fils = crate::renderer::fils::bandes_utiles(touchees.min(hauteur));
-    peindre_en(fils, pixmap, pretes);
+    let borne = |y: i32| (y.max(0) as usize).min(hauteur as usize);
+    (borne(haut), borne(bas))
 }
 
 /// **La mémoire où les lueurs calculent leurs colonnes**, gardée d'une image à l'autre.
@@ -339,7 +346,7 @@ pub(super) fn preparer_en(
     })
 }
 
-/// La même peinture, en un nombre de bandes **imposé**.
+/// La même peinture, en un nombre de bandes et de fils **imposé**.
 ///
 /// # Pourquoi ce paramètre existe, alors que personne ne le choisit en production
 ///
@@ -347,29 +354,28 @@ pub(super) fn preparer_en(
 /// près. Ici les voies sont « un fil » et « seize », et rien ne le prouverait si le nombre de
 /// bandes venait toujours de la machine — un test dirait seize sur l'une, deux sur l'autre,
 /// un sur l'intégration continue.
-pub(super) fn peindre_en(fils: usize, pixmap: &mut PixmapMut, pretes: &[LueurPrete]) {
+pub(super) fn peindre_en(
+    (bandes, fils): (usize, usize),
+    pixmap: &mut PixmapMut,
+    pretes: &[LueurPrete],
+) {
     let (largeur, hauteur) = (pixmap.width(), pixmap.height());
-    if fils <= 1 {
-        for prete in pretes {
-            prete.peindre(pixmap, 0);
-        }
-        return;
-    }
+    let lignes = lignes_touchees(pretes, hauteur);
     let par_ligne = largeur as usize * 4;
-    let par_bande = (hauteur as usize).div_ceil(fils) * par_ligne;
-    std::thread::scope(|portee| {
-        let mut haut = 0i32;
-        for bande in pixmap.data_mut().chunks_mut(par_bande) {
+    let decoupe = (bandes, fils);
+    crate::renderer::fils::par_bandes(
+        pixmap.data_mut(),
+        par_ligne,
+        lignes,
+        decoupe,
+        |bande, premiere| {
             let h = (bande.len() / par_ligne) as u32;
-            portee.spawn(move || {
-                let Some(mut vue) = PixmapMut::from_bytes(bande, largeur, h) else {
-                    return;
-                };
-                for prete in pretes {
-                    prete.peindre(&mut vue, haut);
-                }
-            });
-            haut += h as i32;
-        }
-    });
+            let Some(mut vue) = PixmapMut::from_bytes(bande, largeur, h) else {
+                return;
+            };
+            for prete in pretes {
+                prete.peindre(&mut vue, premiere as i32);
+            }
+        },
+    );
 }

@@ -174,6 +174,17 @@ impl Trace {
         }
     }
 
+    /// Ses ordonnées d'écran, du haut au bas de ce qu'elle peut toucher.
+    pub fn lignes(&self) -> (f32, f32) {
+        match self {
+            Self::Rectangle((_, haut, _, bas), ..) => (*haut, *bas),
+            Self::Membrane(m) => {
+                let e = m.enveloppe();
+                (e.haut, e.bas)
+            }
+        }
+    }
+
     /// Peint la trace dans les lignes `premiere` et suivantes de l'image, `largeur` pixels
     /// chacune, que `bande` porte.
     pub fn peindre_la_bande(&self, bande: &mut [[u8; 4]], (largeur, premiere): (u32, u32)) {

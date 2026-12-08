@@ -64,9 +64,11 @@ fn test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc() {
     let attendue = d_un_bloc();
     assert_ne!(attendue.data(), fond().data(), "les traces peignent");
     let traces = traces();
-    for bandes in 1..=9 {
+    // Une bande par fil, puis plus de bandes que de fils, prises à mesure.
+    for decoupe in (1..=9).map(|b| (b, b)).chain([(7, 2), (9, 3)]) {
+        let bandes = decoupe.0;
         let mut p = fond();
-        peindre_en(bandes, &mut p.as_mut(), &traces);
+        peindre_en(decoupe, &mut p.as_mut(), &traces);
         assert!(
             p.data() == attendue.data(),
             "{bandes} bandes : l'image diffère"

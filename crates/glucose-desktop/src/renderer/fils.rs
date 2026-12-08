@@ -3,10 +3,11 @@
 //!
 //! # Pourquoi ce module existe
 //!
-//! Deux passes se découpent aujourd'hui en bandes horizontales : la composition des tuiles et
-//! les lueurs. Elles ne partagent pas leur boucle — l'une écrit des pixels prémultipliés par
-//! quatre octets, l'autre passe par `PixmapMut` — mais elles posent exactement la même
-//! question, et une réponse écrite deux fois finit toujours par diverger.
+//! Trois passes se découpent en bandes horizontales : la composition des tuiles, les lueurs et
+//! le papier des nœuds vus de loin. Elles ne partagent pas leur peinture — l'une écrit des
+//! pixels prémultipliés par quatre octets, une autre passe par `PixmapMut` — mais elles posent
+//! exactement la même question, et une réponse écrite deux fois finit toujours par diverger.
+//! Les deux dernières partagent aussi la découpe ([`par_bandes`]).
 
 /// Deux bornes, et la seconde est la seule qui dise quelque chose.
 ///
@@ -35,6 +36,64 @@ pub(super) fn bandes_utiles(lignes_de_travail: u32) -> usize {
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get)
     });
     fils.min(lignes_de_travail as usize).max(1)
+}
+
+/// **Combien de bandes pour un fil** : une passe se découpe en plus de bandes que de fils, prises à
+/// mesure par le premier fil libre (le chef, 08/12 09 h 13). Une bande par fil faisait attendre
+/// l'image sur la plus chargée — les nœuds n'occupent souvent qu'une part de l'écran (fiche 283)
+/// — ou sur le fil que l'ordonnanceur a mis de côté.
+const BANDES_PAR_FIL: usize = 4;
+
+/// **La découpe d'une passe** qui touche `lignes` lignes : (bandes, fils).
+pub(super) fn decoupe(lignes: u32) -> (usize, usize) {
+    let fils = bandes_utiles(lignes);
+    let bandes = if fils <= 1 { 1 } else { fils * BANDES_PAR_FIL };
+    (bandes.min(lignes.max(1) as usize), fils)
+}
+
+/// **Peint les lignes `[haut, bas)` en `bandes` bandes égales, prises à mesure par au plus `fils`
+/// fils** — le fil appelant en est un, plutôt que d'attendre les autres.
+///
+/// `pixels` est l'image entière, `par_ligne` éléments par ligne ; `peindre` reçoit chaque bande et
+/// le rang de sa première ligne dans l'image. Les bandes sont disjointes : rien ne se partage,
+/// rien ne se synchronise que la file des bandes, un verrou par bande.
+pub(super) fn par_bandes<T: Send>(
+    pixels: &mut [T],
+    par_ligne: usize,
+    (haut, bas): (usize, usize),
+    (bandes, fils): (usize, usize),
+    peindre: impl Fn(&mut [T], usize) + Sync,
+) {
+    let lignes = pixels.len() / par_ligne.max(1);
+    let (haut, bas) = (haut.min(lignes), bas.min(lignes));
+    if bas <= haut || par_ligne == 0 {
+        return;
+    }
+    let par_bande = (bas - haut).div_ceil(bandes.max(1));
+    let zone = &mut pixels[haut * par_ligne..bas * par_ligne];
+    let taches = zone.chunks_mut(par_bande * par_ligne).enumerate();
+    let taches = taches.map(|(rang, bande)| (bande, haut + rang * par_bande));
+    if fils <= 1 || bandes <= 1 {
+        taches.for_each(|(bande, premiere)| peindre(bande, premiere));
+        return;
+    }
+    let file = std::sync::Mutex::new(taches);
+    let travailler = || loop {
+        let tache = file
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .next();
+        let Some((bande, premiere)) = tache else {
+            return;
+        };
+        peindre(bande, premiere);
+    };
+    std::thread::scope(|portee| {
+        for _ in 1..fils.min(bandes) {
+            portee.spawn(travailler);
+        }
+        travailler();
+    });
 }
 
 #[cfg(test)]

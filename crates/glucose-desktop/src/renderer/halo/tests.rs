@@ -753,31 +753,45 @@ fn test_les_bandes_ne_changent_aucun_pixel_d_une_lueur() {
         .iter()
         .map(|&(halo, rgb)| (halo, rgb, HALO_ALPHA))
         .collect();
-    let peindre = |preparation: usize, fils: usize| -> Vec<u8> {
+    let peindre = |halos: &[_], preparation: usize, fils: usize| -> Vec<u8> {
         let mut pixmap = Pixmap::new(largeur, hauteur).expect("l'ecran");
         pixmap.fill(background());
         // Le chemin de production, exactement : ce sont `LueurPrete` et `peindre_en` qui
         // portent le decalage, donc c'est eux qu'il faut eprouver -- une boucle ecrite dans
         // le test prouverait que le test sait decaler, pas que le rendu sait. La preparation
         // se partage aussi : l'ordre ou les lueurs se composent doit en sortir intact.
-        let pretes = preparer_en(preparation, &halos, (largeur as i32, hauteur as i32));
-        peindre_en(fils, &mut pixmap.as_mut(), &pretes);
+        let pretes = preparer_en(preparation, halos, (largeur as i32, hauteur as i32));
+        // Trois fils prennent les bandes à mesure : plus de bandes que de fils, souvent.
+        peindre_en((fils, 3), &mut pixmap.as_mut(), &pretes);
+        pixmap.data().to_vec()
+    };
+    // Le témoin : chaque lueur peinte sur l'écran entier, sans bande ni découpe.
+    let d_un_bloc = |halos: &[_]| -> Vec<u8> {
+        let mut pixmap = Pixmap::new(largeur, hauteur).expect("l'ecran");
+        pixmap.fill(background());
+        for prete in preparer_en(1, halos, (largeur as i32, hauteur as i32)) {
+            prete.peindre(&mut pixmap.as_mut(), 0);
+        }
         pixmap.data().to_vec()
     };
 
-    let temoin = peindre(1, 1);
-    // Des nombres premiers entre eux avec la hauteur : les frontieres ne retombent jamais
-    // deux fois au meme endroit.
-    for fils in [2, 3, 5, 7, 16, 64] {
-        let vu = peindre(1, fils);
-        let ecarts = temoin.iter().zip(&vu).filter(|(a, b)| a != b).count();
-        assert_eq!(ecarts, 0, "{fils} bandes changent {ecarts} octets");
-        let vu = peindre(fils, fils);
-        let ecarts = temoin.iter().zip(&vu).filter(|(a, b)| a != b).count();
-        assert_eq!(
-            ecarts, 0,
-            "{fils} fils de preparation changent {ecarts} octets"
-        );
+    // Toutes les lueurs, puis la seule du milieu : les lignes qu'elle touche ne commencent ni ne
+    // finissent au bord de l'écran, et les bandes s'y taillent.
+    for halos in [&halos[..], &halos[1..2]] {
+        let temoin = d_un_bloc(halos);
+        // Des nombres premiers entre eux avec la hauteur : les frontieres ne retombent jamais
+        // deux fois au meme endroit.
+        for fils in [1, 2, 3, 5, 7, 16, 64] {
+            let vu = peindre(halos, 1, fils);
+            let ecarts = temoin.iter().zip(&vu).filter(|(a, b)| a != b).count();
+            assert_eq!(ecarts, 0, "{fils} bandes changent {ecarts} octets");
+            let vu = peindre(halos, fils, fils);
+            let ecarts = temoin.iter().zip(&vu).filter(|(a, b)| a != b).count();
+            assert_eq!(
+                ecarts, 0,
+                "{fils} fils de preparation changent {ecarts} octets"
+            );
+        }
     }
 }
 
@@ -1306,7 +1320,7 @@ fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
             pixmap.data_mut().copy_from_slice(&empreinte_de_depart);
             let debut = std::time::Instant::now();
             let pretes = bandes::preparer_en(1, &halos, (l, h));
-            bandes::peindre_en(1, &mut pixmap.as_mut(), &pretes);
+            bandes::peindre_en((1, 1), &mut pixmap.as_mut(), &pretes);
             bandes::rendre_les_pretes(pretes);
             debut.elapsed()
         })

@@ -1,9 +1,9 @@
 [
  {
   "nom": "La frontière d'une bande décalée d'une ligne",
-  "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
-  "avant": "            let premiere = (rang * par_bande / largeur as usize) as u32;",
-  "apres": "            let premiere = (rang * par_bande / largeur as usize) as u32 + (rang > 0) as u32;",
+  "fichier": "crates/glucose-desktop/src/renderer/fils.rs",
+  "avant": "    let taches = taches.map(|(rang, bande)| (bande, haut + rang * par_bande));",
+  "apres": "    let taches = taches.map(|(rang, bande)| (bande, haut + rang * par_bande + usize::from(rang > 0)));",
   "cmd": [
    "cargo",
    "test",
@@ -17,8 +17,8 @@
  {
   "nom": "Une bande peint ses traces à rebours",
   "fichier": "crates/glucose-desktop/src/renderer/card/de_loin.rs",
-  "avant": "                for trace in traces {\n                    trace.peindre_la_bande(bande, (largeur, premiere));",
-  "apres": "                for trace in traces.iter().rev() {\n                    trace.peindre_la_bande(bande, (largeur, premiere));",
+  "avant": "            for trace in traces {\n                trace.peindre_la_bande(bande, (largeur, premiere as u32));",
+  "apres": "            for trace in traces.iter().rev() {\n                trace.peindre_la_bande(bande, (largeur, premiere as u32));",
   "cmd": [
    "cargo",
    "test",
@@ -117,6 +117,66 @@
    "--lib",
    "--",
    "renderer::card::de_loin::tests::test_un_noeud_note_de_loin_est_le_noeud_dessine"
+  ]
+ },
+ {
+  "nom": "La découpe fine oublie où commence la zone (papier)",
+  "fichier": "crates/glucose-desktop/src/renderer/fils.rs",
+  "avant": "    let taches = taches.map(|(rang, bande)| (bande, haut + rang * par_bande));",
+  "apres": "    let taches = taches.map(|(rang, bande)| (bande, rang * par_bande));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "La découpe fine oublie où commence la zone (lueurs)",
+  "fichier": "crates/glucose-desktop/src/renderer/fils.rs",
+  "avant": "    let taches = taches.map(|(rang, bande)| (bande, haut + rang * par_bande));",
+  "apres": "    let taches = taches.map(|(rang, bande)| (bande, rang * par_bande));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::test_les_bandes_ne_changent_aucun_pixel_d_une_lueur"
+  ]
+ },
+ {
+  "nom": "La file des bandes en perd une",
+  "fichier": "crates/glucose-desktop/src/renderer/fils.rs",
+  "avant": "    let file = std::sync::Mutex::new(taches);",
+  "apres": "    let file = std::sync::Mutex::new(taches.skip(1));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::card::de_loin::tests::test_les_noeuds_vus_de_loin_en_bandes_sont_l_image_d_un_bloc"
+  ]
+ },
+ {
+  "nom": "Les lueurs oublient leur dernière ligne touchée",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
+  "avant": "    (borne(haut), borne(bas))",
+  "apres": "    (borne(haut), borne(bas - 1))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "renderer::halo::tests::test_les_bandes_ne_changent_aucun_pixel_d_une_lueur"
   ]
  }
 ]
