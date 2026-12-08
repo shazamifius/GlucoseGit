@@ -13,8 +13,11 @@
 //! image appartient à celle qui la contient (MEMB-1).
 
 use super::agents::Maison;
+use super::choix::Choix;
+use super::membranes::{est_une_membrane, Emport};
 use super::Store;
 use crate::geometry::Rect;
+use crate::types::Annotation;
 
 /// Une place nouvelle : l'image, son centre, sa taille.
 pub type Place = (String, f64, f64, f64, f64);
@@ -49,6 +52,80 @@ impl Store {
             _ => {}
         }
         self.end_live_edit();
+    }
+
+    /// **Les membranes qu'« Ordonner » range** : celles de la sélection, sans celles qu'une autre
+    /// membrane sélectionnée emporte déjà avec elle.
+    pub fn membranes_a_ranger(&self, board_id: &str) -> Vec<String> {
+        let Some(board) = self.board(board_id) else {
+            return Vec::new();
+        };
+        let choisies: Vec<&Annotation> = (board.annotations.iter())
+            .filter(|a| {
+                est_une_membrane(a) && self.selected_annotation_ids.iter().any(|s| s == a.id())
+            })
+            .collect();
+        let emportee = |a: &Annotation| {
+            let mut parent = a.membrane_id();
+            for _ in 0..board.annotations.len() {
+                let Some(p) = parent else { return false };
+                if choisies.iter().any(|c| c.id() == p) {
+                    return true;
+                }
+                parent =
+                    (board.annotations.iter().find(|x| x.id() == p)).and_then(|x| x.membrane_id());
+            }
+            false
+        };
+        (choisies.iter().filter(|a| !emportee(a)))
+            .map(|a| a.id().to_string())
+            .collect()
+    }
+
+    /// **Range ces membranes entre elles** (🐞 59) : chacune garde sa taille, son contenu la suit —
+    /// et les bouts des flèches qui s'y accrochent —, en un seul geste annulable. Rend combien
+    /// de membranes ont changé de place.
+    pub fn ranger_les_membranes(
+        &mut self,
+        board_id: &str,
+        ids: &[String],
+        ecart: f64,
+        colonnes: usize,
+    ) -> usize {
+        let Some(board) = self.board(board_id) else {
+            return 0;
+        };
+        let boites: Vec<(String, Rect)> = (ids.iter())
+            .filter_map(|id| {
+                let a = board.annotations.iter().find(|a| a.id() == id)?;
+                Some((id.clone(), a.rect()?))
+            })
+            .collect();
+        let places = crate::layout::ranger_les_boites(&boites, ecart, colonnes);
+        let mut translations = Vec::new();
+        for ((id, x, y), (_, r)) in places
+            .iter()
+            .map(|p| (p, boites.iter().find(|b| b.0 == p.0)))
+            .filter_map(|(p, b)| Some((p, b?)))
+        {
+            let delta = (x - r.left, y - r.top);
+            if delta == (0.0, 0.0) {
+                continue;
+            }
+            let emport = Emport::de(board, &[], std::slice::from_ref(id));
+            if let Some(t) = self.translation_de(board_id, &emport, &Choix::default(), delta) {
+                translations.push(t);
+            }
+        }
+        let combien = translations.len();
+        self.begin_live_edit();
+        for t in translations {
+            if t.apply(&mut self.project) {
+                self.record_as_one_gesture(vec![t]);
+            }
+        }
+        self.end_live_edit();
+        combien
     }
 
     /// Le vecteur qui porte le bloc à sa place libre, et sa membrane : `Some(Some(m))` une même

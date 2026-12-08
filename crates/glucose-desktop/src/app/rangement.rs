@@ -47,12 +47,20 @@ impl GlucoseApp {
     /// tout, ce qui serait pire, et c'est le geste qu'on attend d'un rangement global.
     pub fn apply_dock_layout(&mut self, state: &OrganizeState) {
         let board_id = self.store.project.active_board_id.clone();
-        if self
-            .store
-            .active_board()
-            .is_some_and(|b| b.images.is_empty())
-        {
-            self.ui.show_toast("Aucune image sur le canvas");
+        // Des membranes choisies, et aucune image : on range les membranes (🐞 59). Sans rien à
+        // ranger, on le dit : un seul toast, pour l'un et l'autre.
+        let membranes = match self.store.selected_image_ids.is_empty() {
+            true => self.store.membranes_a_ranger(&board_id),
+            false => Vec::new(),
+        };
+        let sans_image = (self.store.active_board()).is_some_and(|b| b.images.is_empty());
+        if !membranes.is_empty() || sans_image {
+            let message = match membranes.is_empty() {
+                true => "Aucune image sur le canvas".to_string(),
+                false => self.ranger_des_membranes(&board_id, &membranes, state),
+            };
+            self.ui.show_toast(message);
+            self.sonder();
             return;
         }
         // **Le Store dit ce qu'il faut ranger**, parce que « une selection vide veut dire tout
@@ -70,6 +78,34 @@ impl GlucoseApp {
             lues: HashMap::new(),
         });
         self.poursuivre_les_attentes();
+    }
+
+    /// **Range des membranes entre elles** : chacune garde sa taille et son contenu, en un seul geste
+    /// annulable — et le dit, y compris quand il ne peut pas (jamais un bouton muet, 🐞 59).
+    fn ranger_des_membranes(
+        &mut self,
+        board_id: &str,
+        ids: &[String],
+        state: &OrganizeState,
+    ) -> String {
+        if state.layout.par_zone() {
+            "Les membranes ne se rangent pas « par slot preset » : choisis une autre disposition"
+                .to_string()
+        } else if ids.len() < 2 {
+            "Une seule membrane choisie : il en faut au moins deux pour les ranger entre elles"
+                .to_string()
+        } else {
+            match self
+                .store
+                .ranger_les_membranes(board_id, ids, state.gap, state.cols)
+            {
+                0 => format!("{} membrane(s) : déjà rangées", ids.len()),
+                n => format!(
+                    "{} : {n} membrane(s) rangée(s), chacune avec son contenu",
+                    state.layout.title()
+                ),
+            }
+        }
     }
 
     /// **Applique le rangement en attente dès que toutes ses couleurs sont lues** — appelée à

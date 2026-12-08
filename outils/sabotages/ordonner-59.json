@@ -1,0 +1,83 @@
+[
+ {
+  "nom": "ORDONNER-59 — des membranes choisies ne sont plus rangées",
+  "fichier": "crates/glucose-desktop/src/app/rangement.rs",
+  "avant": "true => self.store.membranes_a_ranger(&board_id),",
+  "apres": "true => Vec::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_59"
+  ]
+ },
+ {
+  "nom": "ORDONNER-59 — une seule membrane se tait de nouveau",
+  "fichier": "crates/glucose-desktop/src/app/rangement.rs",
+  "avant": "} else if ids.len() < 2 {",
+  "apres": "} else if ids.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_59"
+  ]
+ },
+ {
+  "nom": "ORDONNER-59 — les membranes se recouvrent (la largeur oubliée)",
+  "fichier": "crates/glucose-core/src/layout/boites.rs",
+  "avant": "x += r.width + ecart;",
+  "apres": "x += ecart;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "boites",
+   "ordonner_range",
+   "ordonner_ne_range"
+  ]
+ },
+ {
+  "nom": "ORDONNER-59 — le contenu ne suit plus sa membrane",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "let emport = Emport::de(board, &[], std::slice::from_ref(id));",
+  "apres": "let emport = Emport { images: Default::default(), annotations: std::iter::once(id.clone()).collect() };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "boites",
+   "ordonner_range",
+   "ordonner_ne_range"
+  ]
+ },
+ {
+  "nom": "ORDONNER-59 — une membrane emportée se range à part",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "if choisies.iter().any(|c| c.id() == p) {",
+  "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "boites",
+   "ordonner_range",
+   "ordonner_ne_range"
+  ]
+ }
+]

@@ -202,3 +202,65 @@ fn la_membrane_grandit_en_hauteur_et_les_membranes_melees_se_deposent() {
         "déposée dans celle qui la couvre"
     );
 }
+
+/// **🐞 59 : « Ordonner » range des membranes** : chacune garde sa taille et son contenu la suit, un
+/// seul `Ctrl+Z` remet tout.
+#[test]
+fn ordonner_range_des_membranes_avec_leur_contenu() {
+    let mut s = Store::new("membranes");
+    let b = s.project.active_board_id.clone();
+    for m in [
+        Annotation::membrane("m1", 0.0, 0.0, 200.0, 100.0),
+        Annotation::membrane("m2", 500.0, 300.0, 200.0, 100.0),
+        Annotation::membrane("m3", 50.0, 600.0, 100.0, 100.0),
+    ] {
+        s.add_annotation(&b, m);
+    }
+    s.add_annotation(&b, Annotation::text("t1", 20.0, 20.0, "dans m1"));
+    s.add_annotation(&b, Annotation::text("t2", 520.0, 320.0, "dans m2"));
+    s.journal.clear();
+    s.selected_annotation_ids = vec!["m1".into(), "m2".into(), "m3".into()].into();
+    let dedans = |s: &Store, t: &str, m: &str| {
+        let (rt, rm) = (boite(s, &b, t), boite(s, &b, m));
+        (rt.left - rm.left, rt.top - rm.top)
+    };
+    let avant = (dedans(&s, "t1", "m1"), dedans(&s, "t2", "m2"));
+    let ids = s.membranes_a_ranger(&b);
+    assert_eq!(ids.len(), 3);
+    let taille = (boite(&s, &b, "m2").width, boite(&s, &b, "m2").height);
+    assert_eq!(
+        s.ranger_les_membranes(&b, &ids, 20.0, 2),
+        2,
+        "deux ont bougé"
+    );
+    let (m1, m2, m3) = (
+        boite(&s, &b, "m1"),
+        boite(&s, &b, "m2"),
+        boite(&s, &b, "m3"),
+    );
+    assert!(
+        !m1.overlaps(m2) && !m1.overlaps(m3) && !m2.overlaps(m3),
+        "{m1:?} {m2:?} {m3:?}"
+    );
+    assert_eq!((m2.width, m2.height), taille, "la taille reste");
+    assert_eq!(
+        avant,
+        (dedans(&s, "t1", "m1"), dedans(&s, "t2", "m2")),
+        "le contenu a suivi"
+    );
+    assert!(s.undo());
+    assert_eq!(boite(&s, &b, "m2").left, 500.0);
+    assert_eq!(boite(&s, &b, "t2").left, 520.0, "le contenu revient aussi");
+    assert!(!s.undo(), "une seule entrée");
+}
+
+/// Une membrane qu'une autre membrane choisie emporte déjà ne se range pas à part.
+#[test]
+fn ordonner_ne_range_pas_a_part_une_membrane_emportee() {
+    let mut s = Store::new("imbriquees");
+    let b = s.project.active_board_id.clone();
+    s.add_annotation(&b, Annotation::membrane("grande", 0.0, 0.0, 400.0, 300.0));
+    s.add_annotation(&b, Annotation::membrane("petite", 20.0, 20.0, 100.0, 100.0));
+    s.selected_annotation_ids = vec!["grande".into(), "petite".into()].into();
+    assert_eq!(s.membranes_a_ranger(&b), vec!["grande".to_string()]);
+}

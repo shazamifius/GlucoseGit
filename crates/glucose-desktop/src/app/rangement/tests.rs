@@ -342,3 +342,50 @@ fn test_ordonner_3_le_rangement_ne_recouvre_pas_un_texte() {
         assert!(!i.overlaps(t), "{id} {i:?} sur le texte {t:?}");
     }
 }
+
+/// **🐞 59 : « Ordonner » sur des membranes les range, chacune avec son contenu**, d'un seul geste ; et
+/// sur une seule, il le dit au lieu de se taire.
+#[test]
+fn test_59_ordonner_range_des_membranes_et_le_dit() {
+    use glucose_core::types::Annotation;
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    for (id, x, y) in [("m1", 0.0, 0.0), ("m2", 900.0, 500.0), ("m3", 40.0, 900.0)] {
+        app.store
+            .add_annotation(&board, Annotation::membrane(id, x, y, 200.0, 100.0));
+    }
+    app.store
+        .add_annotation(&board, Annotation::text("t", 920.0, 520.0, "dans m2"));
+    app.store.journal.clear();
+    let gauche = |app: &GlucoseApp, id: &str| app.store.boite_d_un_noeud(&board, id).unwrap().left;
+    let ecart = gauche(&app, "t") - gauche(&app, "m2");
+    app.store.selected_annotation_ids = vec!["m1".to_string(), "m2".into(), "m3".into()].into();
+    app.apply_dock_layout(&en_une_rangee(SortType::None, 0));
+    let toast = app
+        .ui
+        .current_toast
+        .as_ref()
+        .expect("il le dit")
+        .message
+        .clone();
+    assert!(toast.contains("membrane(s) rangée(s)"), "{toast}");
+    assert_ne!(gauche(&app, "m2"), 900.0, "m2 a bougé");
+    assert_eq!(
+        gauche(&app, "t") - gauche(&app, "m2"),
+        ecart,
+        "son contenu l'a suivie"
+    );
+    assert!(app.store.undo());
+    assert_eq!(gauche(&app, "m2"), 900.0);
+    assert!(!app.store.undo(), "un seul geste");
+    app.store.selected_annotation_ids = vec!["m1".to_string()].into();
+    app.apply_dock_layout(&en_une_rangee(SortType::None, 0));
+    let toast = app
+        .ui
+        .current_toast
+        .as_ref()
+        .expect("il le dit")
+        .message
+        .clone();
+    assert!(toast.contains("au moins deux"), "{toast}");
+}

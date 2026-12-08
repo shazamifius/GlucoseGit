@@ -5,9 +5,11 @@
 
 use crate::types::BoardImage;
 
+mod boites;
 pub mod colonnes;
 mod ordre;
 mod zones;
+pub use boites::ranger_les_boites;
 use ordre::trier;
 pub use zones::ranger_dans_les_zones;
 
