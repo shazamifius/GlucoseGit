@@ -392,8 +392,8 @@
  {
   "nom": "Un texte seul n'est pas gris",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "                let couleur = a.teinte.map_or(self.gris, |t| {",
-  "apres": "                let couleur = a.teinte.map_or((0, 0, 0), |t| {",
+  "avant": "ecrire(&mut self.par_texte, id, (self.gris, a.surete));",
+  "apres": "ecrire(&mut self.par_texte, id, ((0, 0, 0), a.surete));",
   "cmd": [
    "cargo",
    "test",
@@ -409,8 +409,8 @@
  {
   "nom": "La famille d'origine ne prend pas le bleu",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "                        h: (t + bleu.h).rem_euclid(std::f64::consts::TAU),",
-  "apres": "                        h: t.rem_euclid(std::f64::consts::TAU),",
+  "avant": "                h: (t + bleu.h).rem_euclid(std::f64::consts::TAU),",
+  "apres": "                h: t.rem_euclid(std::f64::consts::TAU),",
   "cmd": [
    "cargo",
    "test",
@@ -426,8 +426,8 @@
  {
   "nom": "La clarté n'est pas celle du gris neutre",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "                        l: bleu.l,",
-  "apres": "                        l: 0.6,",
+  "avant": "                l: bleu.l,",
+  "apres": "                l: 0.6,",
   "cmd": [
    "cargo",
    "test",
@@ -513,8 +513,8 @@
  {
   "nom": "La vivacité ne suit pas la sûreté",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "                        c: vivacite * f64::from(a.surete.clamp(0.0, 1.0)),",
-  "apres": "                        c: vivacite,",
+  "avant": "                c: vivacite * f64::from(a.surete.clamp(0.0, 1.0)),",
+  "apres": "                c: vivacite,",
   "cmd": [
    "cargo",
    "test",

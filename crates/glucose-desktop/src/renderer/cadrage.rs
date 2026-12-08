@@ -285,7 +285,11 @@ impl Renderer {
             vp.y = vp.y / f - f64::from(cadrage.origine.1);
             densite /= f as f32;
         }
-        let (min_wx, min_wy) = screen_to_world(0.0, header_h as f64, &vp);
+        // Le haut de ce qui se voit : sous la bande — ou le haut du tampon, pour une région dont
+        // la bande est au-dessus (`header_h` y est négatif : la région commence plus bas). Sans
+        // ce plancher, une région en bas de l'écran cullait toute la hauteur jusqu'à la bande :
+        // 380 nœuds pour une trentaine qu'elle voit (🐞 50).
+        let (min_wx, min_wy) = screen_to_world(0.0, f64::from(header_h.max(0.0)), &vp);
         let (max_wx, max_wy) = screen_to_world(width as f64, height as f64, &vp);
         let rect = (min_wx, min_wy, max_wx, max_wy);
         // **Une seule requête par image** (PHOTO-1) : le dessous, le confié et le dessus regardent
@@ -339,6 +343,15 @@ impl Renderer {
             self.itineraires.perimer();
             rangs = self.spatial_hash.query_rect_ranks(x0, y0, x1, y1, marge);
         }
+        // La grille rend ses cellules entières : une petite région n'en voit qu'une part (🐞 50).
+        let vivante = self.boite_vivante.as_ref().map(|(id, r)| (id.as_str(), r));
+        glucose_core::quadtree::garder_ce_qui_touche(
+            board,
+            (x0, y0, x1, y1),
+            marge,
+            vivante,
+            &mut rangs,
+        );
         self.suivre_les_itineraires(store, board);
         rangs
     }
@@ -410,6 +423,43 @@ impl Renderer {
 #[cfg(test)]
 mod tests_densite {
     use super::*;
+
+    /// **🐞 50 — une petite région ne cadre que ce qui la touche** : une région de 50 pixels, bas
+    /// dans l'écran, sous une colonne de textes. La grille rendait ses cellules entières (mille
+    /// unités), et le haut du cadre remontait jusqu'à la bande — la région cadrait la colonne.
+    #[test]
+    fn bug_50_une_petite_region_ne_cadre_que_ce_qui_la_touche() {
+        let mut store = Store::new("region");
+        let board = store.project.active_board_id.clone();
+        for k in 0..21 {
+            let texte = glucose_core::types::Annotation::text(
+                format!("t{k}"),
+                0.0,
+                f64::from(k) * 100.0,
+                "t",
+            );
+            store.add_annotation(&board, texte);
+        }
+        let mut renderer = Renderer::new();
+        let origine = (0.0, 900.0);
+        let header_h = 40.0 - origine.1;
+        let (_, rangs, _) = renderer.cadrer(&store, (50, 50), header_h, Cadrage::region(origine));
+        let b = store.active_board().expect("un tableau");
+        let ids: Vec<String> = rangs
+            .iter()
+            .filter_map(|&r| glucose_core::quadtree::noeud_au_rang(b, r).map(|n| n.id().to_owned()))
+            .collect();
+        assert!(
+            ids.iter().any(|i| i == "t9"),
+            "le texte sous la région se cadre : {ids:?}"
+        );
+        // La région et sa marge (200 unités) : de 700 à 1150, moins la hauteur d'un texte.
+        assert!(
+            ids.len() <= 7,
+            "la région cadre {} textes : {ids:?}",
+            ids.len()
+        );
+    }
 
     /// **DPI-1 — la densité suit la réduction comme le zoom** : une scène rendue deux fois
     /// plus petite porte des poignées deux fois plus petites, que l'agrandissement rend à leur

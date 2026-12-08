@@ -255,3 +255,48 @@ fn query_ids_va_du_coin_au_coin_plus_la_taille() {
     let vu = sh.query_ids(450.0, 450.0, 100.0, 100.0, 0.0);
     assert!(vu.contains("pres") && vu.len() == 1, "{vu:?}");
 }
+
+/// **🐞 50 — ce qui touche vraiment le rectangle** : la grille rend ses cellules entières ; le
+/// filtre garde ce dont la boîte, élargie de la marge, touche le rectangle — une flèche accrochée
+/// toujours (sa boîte dépend de ses nœuds), le texte qu'on écrit par sa boîte vivante aussi.
+#[test]
+fn bug_50_garder_ce_qui_touche() {
+    use crate::geometry::Rect;
+    use crate::types::{Annotation, Board};
+    let mut board = Board::new("b", "b");
+    board
+        .annotations
+        .push(Annotation::text("pres", 0.0, 0.0, "x"));
+    board
+        .annotations
+        .push(Annotation::text("loin", 900.0, 900.0, "x"));
+    board
+        .annotations
+        .push(Annotation::text("vivant", 0.0, 500.0, "x"));
+    let mut fleche = Annotation::arrow("f", 900.0, 900.0, 950.0, 950.0);
+    if let Annotation::Arrow { source_id, .. } = &mut fleche {
+        *source_id = Some("loin".into());
+    }
+    board.annotations.push(fleche);
+    let mut rangs: Vec<u32> = (0..4).collect();
+    let grandie = Rect::new(0.0, 0.0, 240.0, 430.0);
+    super::garder_ce_qui_touche(
+        &board,
+        (0.0, 0.0, 100.0, 100.0),
+        10.0,
+        Some(("vivant", &grandie)),
+        &mut rangs,
+    );
+    assert_eq!(
+        rangs,
+        vec![0, 2, 3],
+        "le proche, le vivant par sa boîte vivante, la flèche accrochée"
+    );
+    let mut rangs: Vec<u32> = (0..4).collect();
+    super::garder_ce_qui_touche(&board, (0.0, 0.0, 100.0, 100.0), 10.0, None, &mut rangs);
+    assert_eq!(
+        rangs,
+        vec![0, 3],
+        "sans boîte vivante, le texte loin dessous ne touche pas"
+    );
+}

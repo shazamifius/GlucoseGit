@@ -324,8 +324,8 @@
  {
   "nom": "fiche 281 : un avis recalculé pose ses couleurs telles quelles",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "&& distance(avant, couleur) < DIFFERENCE_A_PEINE_VISIBLE =>",
-  "apres": "&& distance(avant, couleur) < 0.0 =>",
+  "avant": "avant.distance(voulue) < DIFFERENCE_A_PEINE_VISIBLE",
+  "apres": "avant.distance(voulue) < 0.0",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -344,8 +344,8 @@
  {
   "nom": "fiche 281 : le gris d'un texte seul se retient à la place d'une famille",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "if seul(avant) == seul(couleur)",
-  "apres": "if seul(avant) == seul(avant)",
+  "avant": "self.demandees.remove(id);\n                ecrire(&mut self.par_texte, id, (self.gris, a.surete));",
+  "apres": "if !self.demandees.contains_key(id) {\n                ecrire(&mut self.par_texte, id, (self.gris, a.surete));\n                }",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -364,8 +364,8 @@
  {
   "nom": "fiche 281 : toute couleur se retient, même visiblement changée",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "&& distance(avant, couleur) < DIFFERENCE_A_PEINE_VISIBLE =>",
-  "apres": "&& distance(avant, couleur) < 10.0 =>",
+  "avant": "avant.distance(voulue) < DIFFERENCE_A_PEINE_VISIBLE",
+  "apres": "avant.distance(voulue) < 10.0",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -399,6 +399,126 @@
    "--lib",
    "--",
    "bug_50_tirer_un_coude"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la sûreté ne se retient pas avec sa couleur",
+  "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+  "avant": "                    tenue\n                }",
+  "apres": "                    (tenue.0, a.surete)\n                }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_derive"
+  ]
+ },
+ {
+  "nom": "fiche 281 : l'opacité de la lueur suit la sûreté plus fort que sa couleur",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "pub const HALO_ALPHA: u8 = 76;",
+  "apres": "pub const HALO_ALPHA: u8 = 255;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_l_opacite"
+  ]
+ },
+ {
+  "nom": "fiche 281 : le haut du cadre d'une région remonte jusqu'à la bande",
+  "fichier": "crates/glucose-desktop/src/renderer/cadrage.rs",
+  "avant": "screen_to_world(0.0, f64::from(header_h.max(0.0)), &vp)",
+  "apres": "screen_to_world(0.0, f64::from(header_h), &vp)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_petite_region"
+  ]
+ },
+ {
+  "nom": "fiche 281 : la région reçoit les cellules entières de la grille",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "    rangs.retain(|&rang| match noeud_au_rang(board, rang) {",
+  "apres": "    rangs.retain(|&rang| true || match noeud_au_rang(board, rang) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_50_une_petite_region"
+  ]
+ },
+ {
+  "nom": "fiche 281 : une flèche accrochée se juge par sa boîte de naissance",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "accrochee(a)\n                || touche(",
+  "apres": "false\n                || touche(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_50_garder"
+  ]
+ },
+ {
+  "nom": "fiche 281 : le texte qu'on écrit se juge sans sa boîte vivante",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "|| vive.is_some_and(",
+  "apres": "|| false && vive.is_some_and(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_50_garder"
   ]
  }
 ]

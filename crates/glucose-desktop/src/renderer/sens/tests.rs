@@ -161,21 +161,24 @@ fn le_rendu_oublie_les_degrades_d_une_image_a_l_autre() {
 /// famille, ni l'inverse.
 #[test]
 fn bug_50_une_derive_invisible_de_l_avis_ne_change_aucune_couleur() {
-    use glucose_core::couleur::{distance, DIFFERENCE_A_PEINE_VISIBLE};
+    use glucose_core::couleur::DIFFERENCE_A_PEINE_VISIBLE;
+    let distance = |a, b| Oklch::des_octets(a).distance(Oklch::des_octets(b));
     let mut sens = SensDesTextes::default();
     let texte = |id: &str| Annotation::text(id, 0.0, 0.0, "x");
     sens.poser(&avis(&[
         ("a", Some(1.0), 0.9),
         ("b", Some(3.0), 0.9),
         ("c", Some(5.0), 0.02),
+        ("d", Some(2.0), 0.9),
     ]));
     let montre = |sens: &SensDesTextes, id: &str| sens.lueur(&texte(id)).0;
     let (a, b, c) = (montre(&sens, "a"), montre(&sens, "b"), montre(&sens, "c"));
-    // « a » dérive d'un cheveu, « b » tourne d'un quart de cercle, « c » devient seul.
+    // « a » dérive d'un cheveu, « b » tourne d'un quart de cercle, « c » devient seul, « d » pâlit.
     sens.poser(&avis(&[
         ("a", Some(1.01), 0.89),
         ("b", Some(4.5), 0.9),
         ("c", None, 0.02),
+        ("d", Some(2.0), 0.2),
     ]));
     let neuve = {
         let mut seul_a = SensDesTextes::default();
@@ -192,7 +195,11 @@ fn bug_50_une_derive_invisible_de_l_avis_ne_change_aucune_couleur() {
         a,
         "une dérive invisible garde la couleur montrée"
     );
-    assert_eq!(sens.lueur(&texte("a")).1, 0.89, "la sûreté, elle, passe");
+    assert_eq!(
+        sens.lueur(&texte("a")).1,
+        0.9,
+        "une sûreté qui dérive d'un cheveu garde l'opacité montrée"
+    );
     assert_ne!(montre(&sens, "b"), b, "un changement visible se montre");
     assert_eq!(
         montre(&sens, "c"),
@@ -200,4 +207,51 @@ fn bug_50_une_derive_invisible_de_l_avis_ne_change_aucune_couleur() {
         "un texte seul prend le gris exact"
     );
     assert!(distance(c, sans_couleur()) < DIFFERENCE_A_PEINE_VISIBLE);
+    assert_eq!(
+        sens.lueur(&texte("d")).1,
+        0.2,
+        "une sûreté qui change franchement passe"
+    );
+}
+
+/// **🐞 50 — la sûreté se retient avec sa couleur, et c'est sans perte** : sur le fond le plus
+/// sombre comme le plus clair, et pour toute teinte, l'opacité de la lueur au plus fort de son
+/// repos bouge moins, à sûreté égale, que sa couleur (la vivacité de la famille). Une sûreté
+/// dont la couleur reste sous la différence à peine visible y laisse donc l'opacité aussi.
+#[test]
+fn bug_50_l_opacite_bouge_moins_que_la_couleur() {
+    use crate::renderer::halo::Eclat;
+    let bleu = Oklch::des_octets(BLEU_DE_TAURI);
+    let cercle = Oklch::cercle_des_teintes(bleu.l);
+    let lab = |c: [f64; 3]| {
+        let l = glucose_core::couleur::oklab(c);
+        Oklch {
+            l: l[0],
+            c: l[1].hypot(l[2]),
+            h: l[2].atan2(l[1]),
+        }
+    };
+    for fond in [[0.0; 3], [1.0; 3]] {
+        for k in 0..12 {
+            let h = TAU * f64::from(k) / 12.0;
+            let (s0, s1) = (0.5_f32, 0.6_f32);
+            let couleur = |s: f32| Oklch {
+                l: bleu.l,
+                c: cercle * f64::from(s),
+                h,
+            };
+            let rgb = couleur(s0).octets();
+            let vue = |s: f32| {
+                let a = f64::from(Eclat::REPOS.alpha(s)) / 255.0;
+                let c = [rgb.0, rgb.1, rgb.2].map(|v| f64::from(v) / 255.0);
+                lab([0, 1, 2].map(|i| fond[i] + (c[i] - fond[i]) * a))
+            };
+            let par_la_couleur = couleur(s0).distance(couleur(s1));
+            let par_l_opacite = vue(s0).distance(vue(s1));
+            assert!(
+                par_l_opacite < par_la_couleur,
+                "fond {fond:?}, teinte {h:.2} : l'opacité bouge de {par_l_opacite:.4}, la couleur de {par_la_couleur:.4}"
+            );
+        }
+    }
 }

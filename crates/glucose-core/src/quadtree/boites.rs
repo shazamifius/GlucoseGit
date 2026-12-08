@@ -109,3 +109,33 @@ impl SpatialHash {
             && &*self.names[noeud as usize] == id
     }
 }
+
+/// **Ne garde que ce qui touche vraiment le rectangle** (🐞 50, fiche 281) : la grille rend tout
+/// ce que portent les cellules qu'il touche — mille unités de côté —, et une région repeinte de
+/// 65 × 42 pixels, vue de loin, recevait ainsi cinq cents nœuds pour une trentaine qu'elle voit.
+/// Chaque nœud se juge par la boîte même que l'index lui donne, élargie de la même marge : c'est
+/// la réponse d'une grille infiniment fine. Une flèche accrochée reste candidate — sa boîte
+/// dépend de ses nœuds, et l'index la recale ([`SpatialHash::recaler_les_fleches`]). Le texte
+/// qu'on écrit (`vivante`) se juge aussi par sa boîte vivante, qui grandit avant le document.
+pub fn garder_ce_qui_touche(
+    board: &Board,
+    (x0, y0, x1, y1): (f64, f64, f64, f64),
+    marge: f64,
+    vivante: Option<(&str, &Rect)>,
+    rangs: &mut Vec<u32>,
+) {
+    let touche = |(a, b, c, d): (f64, f64, f64, f64)| {
+        c >= x0 - marge && a <= x1 + marge && d >= y0 - marge && b <= y1 + marge
+    };
+    rangs.retain(|&rang| match noeud_au_rang(board, rang) {
+        Some(super::Noeud::Image(i)) => touche(SpatialHash::image_bbox(i)),
+        Some(super::Noeud::Annotation(a)) => {
+            let vive = vivante.filter(|(id, _)| *id == a.id());
+            accrochee(a)
+                || touche(SpatialHash::annotation_bbox(a))
+                || vive.is_some_and(|(_, r)| touche((r.left, r.top, r.right(), r.bottom())))
+        }
+        Some(super::Noeud::Dossier(f)) => touche(SpatialHash::folder_bbox(f)),
+        None => true,
+    });
+}

@@ -26,7 +26,7 @@
 
 use crate::parente::Avis;
 use glucose_core::arrow::aspect::Teintes;
-use glucose_core::couleur::{distance, Oklch, DIFFERENCE_A_PEINE_VISIBLE};
+use glucose_core::couleur::{Oklch, DIFFERENCE_A_PEINE_VISIBLE};
 use glucose_core::types::Annotation;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -38,6 +38,9 @@ type Rgb = (u8, u8, u8);
 /// — et le fil qui les calcule, comme le magasin tient ceux qui décodent les images.
 pub struct SensDesTextes {
     par_texte: HashMap<String, (Rgb, f32)>,
+    /// La couleur que l'IA demandait quand celle que montre chaque texte d'une famille a été
+    /// posée : c'est à elle qu'un avis neuf se compare ([`SensDesTextes::poser`]).
+    demandees: HashMap<String, Oklch>,
     /// Le gris d'un texte seul, ou que l'IA n'a pas encore lu.
     gris: Rgb,
     /// Ce que l'IA dit des textes, et le fil qui le calcule (PARENTE-2).
@@ -56,6 +59,7 @@ impl Default for SensDesTextes {
     fn default() -> Self {
         Self {
             par_texte: HashMap::new(),
+            demandees: HashMap::new(),
             gris: super::scene::membranes::sans_couleur(),
             parente: Default::default(),
             avis: None,
@@ -96,34 +100,44 @@ impl SensDesTextes {
     /// au-delà se montre d'un coup.
     pub(crate) fn poser(&mut self, avis: &Avis) {
         let bleu = Oklch::des_octets(super::scene::membranes::BLEU_DE_TAURI);
-        let vivacite = Oklch::cercle_des_teintes(bleu.l);
-        let montre = std::mem::take(&mut self.par_texte);
-        self.par_texte = avis
-            .iter()
-            .map(|(id, a)| {
-                let couleur = a.teinte.map_or(self.gris, |t| {
-                    Oklch {
-                        l: bleu.l,
-                        c: vivacite * f64::from(a.surete.clamp(0.0, 1.0)),
-                        h: (t + bleu.h).rem_euclid(std::f64::consts::TAU),
-                    }
-                    .octets()
-                });
-                // Le gris d'un texte seul se reconnaît exactement (PIPETTE-3) : il ne se retient
-                // jamais à la place d'une famille, ni une famille à sa place.
-                let seul = |c: Rgb| c == self.gris;
-                let couleur = match montre.get(id) {
-                    Some(&(avant, _))
-                        if seul(avant) == seul(couleur)
-                            && distance(avant, couleur) < DIFFERENCE_A_PEINE_VISIBLE =>
-                    {
-                        avant
-                    }
-                    _ => couleur,
-                };
-                (id.clone(), (couleur, a.surete))
-            })
-            .collect();
+        // Le cercle ne dépend que de la clarté d'une constante : il se cherche une fois (1,9 ms).
+        static VIVACITE: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+        let vivacite = *VIVACITE.get_or_init(|| Oklch::cercle_des_teintes(bleu.l));
+        // En place : un avis neuf parle des mêmes textes, presque toujours (1,1 ms à tout recopier).
+        self.par_texte.retain(|id, _| avis.contains_key(id));
+        self.demandees.retain(|id, _| avis.contains_key(id));
+        for (id, a) in avis {
+            // Un texte seul prend le gris, exactement (PIPETTE-3 le reconnaît) : il ne se
+            // retient jamais à la place d'une famille, ni une famille à sa place.
+            let Some(t) = a.teinte else {
+                self.demandees.remove(id);
+                ecrire(&mut self.par_texte, id, (self.gris, a.surete));
+                continue;
+            };
+            let voulue = Oklch {
+                l: bleu.l,
+                c: vivacite * f64::from(a.surete.clamp(0.0, 1.0)),
+                h: (t + bleu.h).rem_euclid(std::f64::consts::TAU),
+            };
+            // La comparaison se fait avant la conversion vers l'écran : seule une couleur qu'on
+            // verrait changer la paie.
+            // La sûreté fait aussi l'opacité de la lueur : elle se retient avec la couleur. Une
+            // sûreté dont la couleur ne change pas visiblement ne change pas visiblement l'opacité
+            // non plus — la vivacité y est plus sensible, sur tout fond (épreuve
+            // `bug_50_l_opacite_bouge_moins_que_la_couleur`) ; sans quoi 31 halos sur 32 se
+            // repeignaient pour un niveau d'opacité.
+            let avant = self.demandees.get(id).zip(self.par_texte.get(id));
+            let (couleur, surete) = match avant {
+                Some((avant, &tenue)) if avant.distance(voulue) < DIFFERENCE_A_PEINE_VISIBLE => {
+                    tenue
+                }
+                _ => {
+                    ecrire(&mut self.demandees, id, voulue);
+                    (voulue.octets(), a.surete)
+                }
+            };
+            ecrire(&mut self.par_texte, id, (couleur, surete));
+        }
     }
 
     /// **La lueur d'un texte** : sa couleur, et la sûreté qu'elle porte — pleine pour la couleur
@@ -245,6 +259,16 @@ impl SensDesTextes {
 }
 
 /// La couleur qu'on a choisie pour un texte, s'il en porte une : elle passe devant celle de l'IA.
+/// Écrit la valeur d'un texte, sans recopier son nom s'il est déjà là.
+fn ecrire<V>(table: &mut HashMap<String, V>, id: &str, valeur: V) {
+    match table.get_mut(id) {
+        Some(v) => *v = valeur,
+        None => {
+            table.insert(id.to_owned(), valeur);
+        }
+    }
+}
+
 fn choisie(ann: &Annotation) -> Option<Rgb> {
     match ann {
         Annotation::Text { color: Some(c), .. } => super::parse_hex_rgb(c),

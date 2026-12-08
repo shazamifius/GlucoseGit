@@ -169,13 +169,19 @@ fn test_une_seule_teinte_ne_se_coupe_pas() {
 }
 
 /// **La distance de deux couleurs** est celle d'Oklab : du noir au blanc, toute la clarté (1) ;
-/// d'une couleur à elle-même, rien ; et dans les deux sens, la même.
+/// d'une couleur à elle-même, rien ; et dans les deux sens, la même — de teinte comme d'octets.
 #[test]
 fn la_distance_est_celle_d_oklab() {
-    use super::distance;
-    assert!((distance((0, 0, 0), (255, 255, 255)) - 1.0).abs() < 1e-3);
-    assert_eq!(distance((12, 200, 90), (12, 200, 90)), 0.0);
-    let (a, b) = ((200, 150, 60), (190, 160, 64));
-    assert_eq!(distance(a, b), distance(b, a));
-    assert!(distance(a, b) > 0.0);
+    let o = Oklch::des_octets;
+    assert!((o((0, 0, 0)).distance(o((255, 255, 255))) - 1.0).abs() < 1e-3);
+    assert_eq!(o((12, 200, 90)).distance(o((12, 200, 90))), 0.0);
+    let (a, b) = (o((200, 150, 60)), o((190, 160, 64)));
+    assert!((a.distance(b) - b.distance(a)).abs() < 1e-15);
+    let lab = |c: (u8, u8, u8)| oklab([c.0, c.1, c.2].map(|v| f64::from(v) / 255.0));
+    let (la, lb) = (lab((200, 150, 60)), lab((190, 160, 64)));
+    let attendue = (0..3).map(|k| (la[k] - lb[k]).powi(2)).sum::<f64>().sqrt();
+    assert!(
+        (a.distance(b) - attendue).abs() < 1e-9,
+        "la distance des teintes est celle d'Oklab"
+    );
 }

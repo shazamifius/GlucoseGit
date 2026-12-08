@@ -585,6 +585,7 @@ mod boites;
 mod geste;
 mod grandes;
 mod visibles;
+pub use boites::garder_ce_qui_touche;
 pub use geste::SuiviDuGeste;
 pub use visibles::{noeud_au_rang, noeud_par_id, tous_les_rangs, Noeud, Visibles};
 
