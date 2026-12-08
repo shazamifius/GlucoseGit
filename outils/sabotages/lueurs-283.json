@@ -1,0 +1,65 @@
+[
+ {
+  "nom": "Le niveau oublie l'egalite qui monte (au pair)",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "(au_pair + u32::from(x - (y - DEUX_23) == 0.5)) as u16",
+  "apres": "au_pair as u16",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_le_niveau_sans_conversion", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "Le niveau n'est plus borne par le plafond",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "    let x = if x > plafond { plafond } else { x };",
+  "apres": "    let x = if x > plafond + 1.0 { plafond + 1.0 } else { x };",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_le_niveau_sans_conversion", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "Un niveau negatif n'est plus ramene a zero",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "    let x = if x >= 0.0 { x } else { 0.0 };",
+  "apres": "    let x = if x >= -0.75 { x.max(-0.0) } else { -0.75 };",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_le_niveau_sans_conversion"]
+ },
+ {
+  "nom": "Les mots arrondissent par defaut",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0080;",
+  "apres": "let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0000;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "Les mots rangent mal un canal",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "        let d = (d | d << 8) & PAR_CANAL;",
+  "apres": "        let d = (d | d << 8) & 0x00FF_00FF_00FF_0000;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "SSE2 arrondit par defaut",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "        _mm_set1_epi16(128),",
+  "apres": "        _mm_set1_epi16(127),",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "SSE2 donne aux deux premiers pixels les niveaux des deux derniers",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "let bas = composer(_mm_unpacklo_epi8(d, zero), _mm_unpacklo_epi32(n, n));",
+  "apres": "let bas = composer(_mm_unpacklo_epi8(d, zero), _mm_unpackhi_epi32(n, n));",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "SSE2 oublie les pixels qui ne remplissent pas un registre",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "    composer_en_mots(reste, niveaux_du_reste, teinte);\n}",
+  "apres": "    let _ = (reste, niveaux_du_reste);\n}",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_une_rangee_peinte"]
+ },
+ {
+  "nom": "La rangee d'une lueur prend un niveau de moins",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
+  "avant": "let pinceau = (self.teinte, self.alpha);",
+  "apres": "let pinceau = (self.teinte, self.alpha.saturating_sub(1));",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres"]
+ }
+]

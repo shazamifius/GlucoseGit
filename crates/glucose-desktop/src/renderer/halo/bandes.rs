@@ -23,10 +23,8 @@
 //! Ce qu'il faudrait pour aller plus loin, et qui reste a faire : des bandes plus fines que
 //! le nombre de fils, distribuees a mesure qu'un fil se libere.
 
-use super::{
-    blend_pixel, first_pixel_at_or_after, index_du_sommet, peindre_par_segments, EdgeProfile,
-    HaloBox, LevelSource, Sens,
-};
+use super::pixels::{peindre_la_rangee, Teinte};
+use super::{blend_pixel, first_pixel_at_or_after, EdgeProfile, HaloBox, LevelSource};
 use glucose_core::membrane_forme::{couverture_d_un_plein, Arrondi};
 use tiny_skia::PixmapMut;
 
@@ -51,8 +49,9 @@ pub(super) struct LueurPrete {
     ecran: (i32, i32, i32, i32),
     columns: Vec<f32>,
     levels: Vec<LevelSource>,
-    sommet: usize,
     alpha: u8,
+    /// La teinte prête pour la rangée ; `levels` la porte à chaque niveau, pour la frange.
+    teinte: Teinte,
 }
 
 impl LueurPrete {
@@ -86,9 +85,6 @@ impl LueurPrete {
         let columns: Vec<f32> = (x0..x1)
             .map(|x| profile.band(x as f32 + 0.5, halo.left, halo.right))
             .collect();
-        // Le profil horizontal est unimodal : il monte, plafonne, puis redescend. Son SOMMET
-        // coupe la ligne en deux morceaux monotones, ce qui est tout ce dont la suite a besoin.
-        let sommet = index_du_sommet(&columns);
         Some(Self {
             boite: halo,
             profile,
@@ -96,9 +92,16 @@ impl LueurPrete {
             columns,
             // La lueur ne prend que `alpha` niveaux distincts : ils se précalculent tous.
             levels: (0..=alpha).map(|a| LevelSource::new(rgb, a)).collect(),
-            sommet,
             alpha,
+            teinte: Teinte::de(rgb),
         })
+    }
+
+    /// Les pixels de son rectangle d'écran : ce que sa peinture parcourt, au plus.
+    #[cfg(test)]
+    pub(super) fn aire(&self) -> usize {
+        let (x0, y0, x1, y1) = self.ecran;
+        ((x1 - x0) * (y1 - y0)) as usize
     }
 
     /// Les ordonnées d'écran que cette lueur touche, bornes comprises.
@@ -132,14 +135,14 @@ impl LueurPrete {
             let debut = y as usize * largeur + x0 as usize;
             let ligne = &mut pixels[debut..debut + (x1 - x0) as usize];
             let Some(carte) = self.boite.carte else {
-                self.segments(ligne, row_weight, (0, ligne.len()));
+                self.rangee(ligne, row_weight, (0, ligne.len()));
                 continue;
             };
             let (touche, plein) = self.decoupe(&carte, ecran_y, ligne.len());
-            self.segments(ligne, row_weight, (0, touche.0));
+            self.rangee(ligne, row_weight, (0, touche.0));
             self.frange(ligne, row_weight, (&carte, ecran_y), (touche.0, plein.0));
             self.frange(ligne, row_weight, (&carte, ecran_y), (plein.1, touche.1));
-            self.segments(ligne, row_weight, (touche.1, ligne.len()));
+            self.rangee(ligne, row_weight, (touche.1, ligne.len()));
         }
     }
 
@@ -174,27 +177,12 @@ impl LueurPrete {
         (touche, plein)
     }
 
-    /// Les pixels `[a, b)` de la ligne, par segments de niveau constant : chaque moitié du
-    /// profil est monotone, et la frontière est son sommet.
-    fn segments(&self, ligne: &mut [[u8; 4]], poids: f32, (a, b): (usize, usize)) {
-        if a >= b {
-            return;
+    /// Les pixels `[a, b)` de la ligne, hors de la carte (fiche 283).
+    fn rangee(&self, ligne: &mut [[u8; 4]], poids: f32, (a, b): (usize, usize)) {
+        if a < b {
+            let pinceau = (self.teinte, self.alpha);
+            peindre_la_rangee(&mut ligne[a..b], poids, &self.columns[a..b], pinceau);
         }
-        let sommet = self.sommet.clamp(a, b);
-        peindre_par_segments(
-            &mut ligne[a..sommet],
-            poids,
-            &self.columns[a..sommet],
-            &self.levels,
-            Sens::Montant,
-        );
-        peindre_par_segments(
-            &mut ligne[sommet..b],
-            poids,
-            &self.columns[sommet..b],
-            &self.levels,
-            Sens::Descendant,
-        );
     }
 
     /// Les pixels `[a, b)` au bord de la carte, un par un : la lueur y vaut ce qu'elle vaut

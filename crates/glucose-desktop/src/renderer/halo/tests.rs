@@ -479,52 +479,28 @@ fn test_halo_pass_stays_within_budget_for_a_dense_board() {
     );
 }
 
-/// **Les deux voies rendent les memes bits.** La division par 255 sur deux canaux a la fois
-/// doit valoir exactement celle qu'on ecrivait canal par canal, sur toute la plage que la
-/// composition peut produire -- `c x a + d x (255 - a)` ne depasse jamais `255 x 255`.
-///
-/// Le champ bas se balaie en entier ; le champ haut prend les valeurs ou un report d'un champ
-/// sur l'autre se verrait. Les croiser tous les deux couterait quatre milliards de cas pour la
-/// meme garantie, puisque les deux champs subissent le meme traitement.
+/// **La composition d'un niveau de lueur est la loi, à la lettre, sur toute sa plage** (fiche
+/// 283) : chaque opacité, chaque teinte, chaque fond — `(c × a + d × (255 − a)) / 255` arrondi au
+/// plus proche, écrit en trente-deux bits. La voie gardée calcule en seize bits pour que le
+/// compilateur la fasse sur plusieurs canaux à la fois ; un débordement ou un arrondi oublié
+/// ne s'y cacherait derrière aucun cas choisi.
 #[test]
-fn la_division_par_255_sur_deux_canaux_vaut_celle_sur_un() {
-    for bas in 0..=65_025u32 {
-        for haut in [0u32, 1, 127, 128, 254, 255, 32_640, 65_025] {
-            let attendu = super::div255(bas) | (super::div255(haut) << 16);
-            let obtenu = super::div255_swar(bas | (haut << 16));
-            assert_eq!(
-                obtenu, attendu,
-                "bas {bas} et haut {haut} : {obtenu:#010x} au lieu de {attendu:#010x}"
-            );
-        }
-    }
-}
-
-/// La composition d'un niveau de lueur, canal par canal, doit valoir ce que le mot entier
-/// produit -- sinon une teinte deriverait sans que rien ne le dise.
-#[test]
-fn la_composition_swar_vaut_la_composition_canal_par_canal() {
-    for alpha in [0u8, 1, 17, 64, 128, 200, 255] {
-        let source = super::LevelSource::new((200, 40, 120), alpha);
-        for fond in [
-            [0u8, 0, 0, 0],
-            [255, 255, 255, 255],
-            [10, 200, 90, 255],
-            [7, 7, 7, 9],
-        ] {
-            let mut obtenu = fond;
-            super::blend_pixel(&mut obtenu, source);
-
-            let inv = 255 - u32::from(alpha);
-            let canal = |c: usize, s: u32| super::div255(s + u32::from(fond[c]) * inv) as u8;
-            let poids = u32::from(alpha);
-            let attendu = [
-                canal(0, 200 * poids),
-                canal(1, 40 * poids),
-                canal(2, 120 * poids),
-                canal(3, 255 * poids),
-            ];
-            assert_eq!(obtenu, attendu, "alpha {alpha} sur {fond:?}");
+fn la_composition_d_un_niveau_est_la_loi_sur_toute_sa_plage() {
+    for alpha in 0..=255u8 {
+        let inv = 255 - u32::from(alpha);
+        for c in 0..=255u8 {
+            let source = super::LevelSource::new((c, 255 - c, c / 2), alpha);
+            let teinte = [u32::from(c), u32::from(255 - c), u32::from(c / 2), 255];
+            for d in 0..=255u8 {
+                let fond = [d, d, 255 - d, d];
+                let canal = |k: usize| {
+                    super::div255(teinte[k] * u32::from(alpha) + u32::from(fond[k]) * inv) as u8
+                };
+                let attendu = [canal(0), canal(1), canal(2), canal(3)];
+                let mut seul = fond;
+                super::blend_pixel(&mut seul, source);
+                assert_eq!(seul, attendu, "un pixel seul : alpha {alpha}, teinte {c}");
+            }
         }
     }
 }
@@ -599,53 +575,108 @@ fn banc_ou_va_le_temps_de_la_lueur() {
     );
 }
 
-/// **Les segments donnent exactement les memes pixels que le calcul par pixel.**
-///
-/// C'est la garantie qui autorise le remplacement : la dichotomie ne s'appuie sur la monotonie
-/// du profil que pour trouver des frontieres, jamais pour approcher une valeur. Le test compare
-/// une ligne entiere, sur les deux cotes du sommet et pour des poids qui tombent de part et
-/// d'autre des demi-niveaux.
+/// **Une rangée peinte est la loi, pixel par pixel, au bit près** (fiche 283) : à chaque pixel,
+/// le niveau `arrondi_positif(poids × colonne)` borné à l'alpha, composé par [`blend_pixel`] —
+/// la loi écrite à la lettre, un calcul et un mélange par pixel. Les deux voies de la composition
+/// (registres SSE2, mots de 64 bits) se comparent chacune à elle ; des rangées de toutes les
+/// longueurs de 1 à 9 éprouvent les pixels qui ne remplissent pas un registre, et les poids
+/// tombent de part et d'autre des demi-niveaux.
 #[test]
-fn les_segments_rendent_les_memes_pixels_que_le_calcul_par_pixel() {
+fn test_une_rangee_peinte_est_la_loi_pixel_par_pixel() {
     let profil = EdgeProfile::new(120.0);
     let colonnes: Vec<f32> = (0..1400)
         .map(|x| profil.band(x as f32 + 0.5, 400.0, 1000.0))
         .collect();
+    let teinte = (220, 120, 180);
     let levels: Vec<LevelSource> = (0..=HALO_ALPHA)
-        .map(|a| LevelSource::new((220, 120, 180), a))
+        .map(|a| LevelSource::new(teinte, a))
         .collect();
-    let sommet = index_du_sommet(&colonnes);
-    let dernier = levels.len() - 1;
-
-    for poids in [0.6f32, 1.4, 7.5, 19.0, 37.4, f32::from(HALO_ALPHA)] {
-        let fond = [13u8, 14, 18, 255];
-
-        // La voie de reference : un calcul et un melange par pixel.
-        let mut attendu = vec![fond; colonnes.len()];
-        for (pixel, colonne) in attendu.iter_mut().zip(&colonnes) {
-            let k = ((poids * colonne).round() as usize).min(dernier);
-            if k > 0 {
-                blend_pixel(pixel, levels[k]);
+    let fond = |i: usize| [(i * 7) as u8, (i * 3 + 1) as u8, (i * 5 + 2) as u8, 255];
+    for longueur in [1, 2, 3, 4, 5, 6, 7, 8, 9, 63, 64, 65, 1400] {
+        for poids in [0.6f32, 1.4, 7.5, 19.0, 37.4, f32::from(HALO_ALPHA), 300.0] {
+            let colonnes = &colonnes[(1400 - longueur) / 2..][..longueur];
+            let mut attendu: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
+            let mut niveaux = Vec::new();
+            for (pixel, colonne) in attendu.iter_mut().zip(colonnes) {
+                let k = arrondi_positif(poids * colonne).min(levels.len() - 1);
+                niveaux.push(k as u16);
+                if k > 0 {
+                    blend_pixel(pixel, levels[k]);
+                }
+            }
+            let mut rangee: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
+            let pinceau = (super::pixels::Teinte::de(teinte), HALO_ALPHA);
+            super::pixels::peindre_la_rangee(&mut rangee, poids, colonnes, pinceau);
+            assert_eq!(
+                rangee, attendu,
+                "longueur {longueur}, poids {poids} : la rangée"
+            );
+            let mut en_mots: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
+            let t = super::pixels::Teinte::de(teinte);
+            super::pixels::composer_en_mots(&mut en_mots, &niveaux, t);
+            assert_eq!(
+                en_mots, attendu,
+                "longueur {longueur}, poids {poids} : en mots"
+            );
+            #[cfg(target_arch = "x86_64")]
+            {
+                let mut en_sse2: Vec<[u8; 4]> = (0..longueur).map(fond).collect();
+                // SAFETY : SSE2 fait partie de l'architecture x86-64.
+                unsafe { super::pixels::composer_en_sse2(&mut en_sse2, &niveaux, t) };
+                assert_eq!(
+                    en_sse2, attendu,
+                    "longueur {longueur}, poids {poids} : en SSE2"
+                );
             }
         }
+    }
+}
 
-        let mut obtenu = vec![fond; colonnes.len()];
-        let (gauche, droite) = obtenu.split_at_mut(sommet);
-        peindre_par_segments(gauche, poids, &colonnes[..sommet], &levels, Sens::Montant);
-        peindre_par_segments(
-            droite,
-            poids,
-            &colonnes[sommet..],
-            &levels,
-            Sens::Descendant,
-        );
-
-        let ecart = obtenu
-            .iter()
-            .zip(&attendu)
-            .position(|(o, a)| o != a)
-            .map(|i| (i, obtenu[i], attendu[i]));
-        assert!(ecart.is_none(), "poids {poids} : ecart au pixel {ecart:?}");
+/// **Le niveau sans conversion est celui de la loi** (fiche 283) : `niveau(x, plafond)` rend
+/// `arrondi_positif(x).min(plafond)` — vérifié une fois sur chaque flottant de `[0, 256)` ; ici,
+/// les deux mille flottants de part et d'autre de chaque entier et de chaque demi-entier (là où
+/// une égalité se joue), un flottant sur 9 973 ailleurs, et ce qui n'est pas dans la plage.
+#[test]
+fn test_le_niveau_sans_conversion_est_celui_de_la_loi() {
+    use super::pixels::niveau;
+    let verifier = |x: f32| {
+        for plafond in [38u8, 76, 102, 255] {
+            let attendu = arrondi_positif(x).min(usize::from(plafond)) as u16;
+            assert_eq!(
+                niveau(x, f32::from(plafond)),
+                attendu,
+                "x = {x:e} ({:#x}), plafond {plafond}",
+                x.to_bits()
+            );
+        }
+    };
+    for k in 0..=256u32 {
+        for centre in [k as f32, k as f32 + 0.5] {
+            let b = centre.to_bits();
+            for bits in b.saturating_sub(1000)..b + 1000 {
+                verifier(f32::from_bits(bits));
+            }
+        }
+    }
+    for bits in (0..0x4380_0000u32).step_by(9973) {
+        verifier(f32::from_bits(bits));
+    }
+    for x in [
+        -0.0f32,
+        -0.4,
+        -1.0,
+        -1e30,
+        f32::NEG_INFINITY,
+        f32::NAN,
+        300.0,
+        1e6,
+    ] {
+        verifier(x);
+    }
+    // Au-delà de 2⁶⁴, `arrondi_positif` déborde (il rendait 0 sur une machine optimisée) : aucun
+    // niveau n'y vit — un poids ne passe pas l'alpha, un profil pas 1. Le niveau, lui, s'y borne.
+    for x in [1e30f32, f32::INFINITY] {
+        assert_eq!(super::pixels::niveau(x, 76.0), 76, "x = {x:e}");
     }
 }
 
@@ -747,49 +778,60 @@ fn test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres() {
     .into_iter()
     .chain(balayage)
     {
-        let carte = Arrondi::nouveau(x, y, 200.0, 70.0, r);
-        let halo = HaloBox {
-            left: x - 30.0,
-            top: y - 30.0,
-            right: x + 230.0,
-            bottom: y + 100.0,
-            sigma: 30.0,
-            carte: Some(carte),
-        };
-        let rgb = (200, 120, 60);
-        let mut obtenu = tiny_skia::Pixmap::new(l, h).expect("pixmap");
-        obtenu.fill(tiny_skia::Color::BLACK);
-        draw_halo(&mut obtenu.as_mut(), halo, rgb, HALO_ALPHA);
+        // Sans carte aussi, et plus nette (une lueur libre) : son plateau atteint l'alpha, que la
+        // découpe cache.
+        for decoupee in [true, false] {
+            let carte = Arrondi::nouveau(x, y, 200.0, 70.0, r);
+            let halo = HaloBox {
+                left: x - 30.0,
+                top: y - 30.0,
+                right: x + 230.0,
+                bottom: y + 100.0,
+                sigma: if decoupee { 30.0 } else { 8.0 },
+                carte: decoupee.then_some(carte),
+            };
+            let rgb = (200, 120, 60);
+            let mut obtenu = tiny_skia::Pixmap::new(l, h).expect("pixmap");
+            obtenu.fill(tiny_skia::Color::BLACK);
+            draw_halo(&mut obtenu.as_mut(), halo, rgb, HALO_ALPHA);
 
-        let mut attendu = tiny_skia::Pixmap::new(l, h).expect("pixmap");
-        attendu.fill(tiny_skia::Color::BLACK);
-        let profil = EdgeProfile::new(halo.sigma);
-        let niveaux: Vec<LevelSource> =
-            (0..=HALO_ALPHA).map(|a| LevelSource::new(rgb, a)).collect();
-        let (pixels, _) = attendu.data_mut().as_chunks_mut::<4>();
-        for py in 0..h {
-            let cy = py as f32 + 0.5;
-            let poids = profil.band(cy, halo.top, halo.bottom) * f32::from(HALO_ALPHA);
-            if poids < 0.5 {
-                continue;
-            }
-            for px in 0..l {
-                let cx = px as f32 + 0.5;
-                let colonne = profil.band(cx, halo.left, halo.right);
-                let reste = 1.0 - couverture_d_un_plein(carte.distance(cx, cy));
-                let k = ((poids * colonne * reste).round() as usize).min(niveaux.len() - 1);
-                if k > 0 {
-                    blend_pixel(&mut pixels[(py * l + px) as usize], niveaux[k]);
+            let mut attendu = tiny_skia::Pixmap::new(l, h).expect("pixmap");
+            attendu.fill(tiny_skia::Color::BLACK);
+            let profil = EdgeProfile::new(halo.sigma);
+            let niveaux: Vec<LevelSource> =
+                (0..=HALO_ALPHA).map(|a| LevelSource::new(rgb, a)).collect();
+            let (pixels, _) = attendu.data_mut().as_chunks_mut::<4>();
+            for py in 0..h {
+                let cy = py as f32 + 0.5;
+                let poids = profil.band(cy, halo.top, halo.bottom) * f32::from(HALO_ALPHA);
+                if poids < 0.5 {
+                    continue;
+                }
+                for px in 0..l {
+                    let cx = px as f32 + 0.5;
+                    let colonne = profil.band(cx, halo.left, halo.right);
+                    let reste = if decoupee {
+                        1.0 - couverture_d_un_plein(carte.distance(cx, cy))
+                    } else {
+                        1.0
+                    };
+                    let k = ((poids * colonne * reste).round() as usize).min(niveaux.len() - 1);
+                    if k > 0 {
+                        blend_pixel(&mut pixels[(py * l + px) as usize], niveaux[k]);
+                    }
                 }
             }
+            let differents = obtenu
+                .data()
+                .iter()
+                .zip(attendu.data())
+                .filter(|(a, b)| a != b)
+                .count();
+            assert_eq!(
+                differents, 0,
+                "carte en ({x}, {y}), rayon {r}, découpée : {decoupee}"
+            );
         }
-        let differents = obtenu
-            .data()
-            .iter()
-            .zip(attendu.data())
-            .filter(|(a, b)| a != b)
-            .count();
-        assert_eq!(differents, 0, "carte en ({x}, {y}), rayon {r}");
     }
 }
 
@@ -1162,4 +1204,55 @@ fn test_l_arrondi_d_un_niveau_est_celui_de_round() {
     for x in essais {
         assert_eq!(arrondi_positif(x), attendu(x), "x = {x:e}");
     }
+}
+
+/// **Les lueurs de deux mille nœuds vus de loin** (fiche 283) : la scène du pilote au zoom 0,125 —
+/// des nœuds de 25 × 6 pixels tous les 40 × 27, leur lueur étalée et floutée de 3,75 pixels, à
+/// l'opacité de leur sûreté (38 à 76), découpée par leur papier. Un fil : ce que coûte la loi,
+/// pas le partage. Un repère, pas une preuve.
+#[test]
+#[ignore = "mesure un temps : sensible à la charge de la machine"]
+fn banc_les_lueurs_de_deux_mille_petits_noeuds() {
+    use glucose_core::membrane_forme::Arrondi;
+    let (l, h) = (1920_i32, 1080_i32);
+    let pretes: Vec<bandes::LueurPrete> = (0..2000)
+        .filter_map(|i| {
+            let (x, y) = ((i % 48) as f32 * 40.0 + 0.37, (i / 48) as f32 * 27.0 + 0.61);
+            let carte = Arrondi::nouveau(x, y, 25.3, 6.2, 4.0);
+            let halo = HaloBox {
+                left: x - 3.75,
+                top: y - 3.75,
+                right: x + 29.05,
+                bottom: y + 9.95,
+                sigma: 3.75,
+                carte: Some(carte),
+            };
+            let teinte = [(220, 120, 180), (96, 165, 250), (120, 220, 140)][i % 3];
+            bandes::LueurPrete::nouvelle(halo, teinte, 38 + (i % 39) as u8, l, h)
+        })
+        .collect();
+    let mut pixmap = Pixmap::new(l as u32, h as u32).expect("un écran");
+    pixmap.fill(background());
+    let empreinte_de_depart = pixmap.data().to_vec();
+    let par_tour = (0..5)
+        .map(|_| {
+            pixmap.data_mut().copy_from_slice(&empreinte_de_depart);
+            let debut = std::time::Instant::now();
+            bandes::peindre_en(1, &mut pixmap.as_mut(), &pretes);
+            debut.elapsed()
+        })
+        .min()
+        .unwrap_or_default();
+    let touches = pixmap
+        .data()
+        .chunks(4)
+        .zip(empreinte_de_depart.chunks(4))
+        .filter(|(a, b)| a != b)
+        .count();
+    let somme: u64 = pixmap.data().iter().map(|&o| u64::from(o)).sum();
+    let parcourus: usize = pretes.iter().map(bandes::LueurPrete::aire).sum();
+    println!(
+        "  lueurs de 2 000 petits nœuds, un fil : {:.3} ms ; {parcourus} pixels parcourus, {touches} touchés ; empreinte {somme}",
+        par_tour.as_secs_f64() * 1e3
+    );
 }

@@ -1,16 +1,15 @@
-//! **La boucle chaude d'une lueur** : composer un niveau sur un pixel, arrondir un niveau,
-//! peindre une demi-ligne par segments de niveau constant. Tout ce qui touche un pixel un à
-//! un, et rien d'autre — séparé de [`super`] le jour où l'arrondi est sorti de la boucle
-//! (fiche 282 : 13 ns par pixel, puis 2,2).
+//! **La boucle chaude d'une lueur** : arrondir un niveau, composer une rangée. Tout ce qui
+//! touche un pixel un à un, et rien d'autre — séparé de [`super`] le jour où l'arrondi est sorti
+//! de la boucle (fiche 282 : 13 ns par pixel, puis 2,2 ; fiche 283 : la rangée sans segments,
+//! sur plusieurs pixels à la fois).
 
 /// Divise par 255 avec arrondi au plus proche, sans division entière.
 ///
 /// Exact pour tout produit de deux octets : c'est l'identité `(x + 128 + (x + 128) / 256) / 256`
 /// qu'utilisent les compositeurs 8 bits pour rester au niveau près de `x / 255.0`.
 ///
-/// **Ne sert plus qu'a prouver [`div255_swar`]**, qui fait la meme chose sur deux canaux a la
-/// fois. C'est la garantie du projet : deux voies d'une meme operation rendent les memes bits,
-/// et celle qu'on garde est celle qui se lit.
+/// **Ne sert plus qu'à prouver [`blend_pixel`]**, qui l'écrit en seize bits : la loi à la lettre,
+/// en trente-deux, contre la voie qu'on garde.
 #[cfg(test)]
 pub(super) fn div255(value: u32) -> u32 {
     let biased = value + 128;
@@ -23,39 +22,20 @@ pub(super) fn div255(value: u32) -> u32 {
 /// donc tous se précalculent en une fois, et la boucle chaude se réduit à une indexation.
 #[derive(Clone, Copy)]
 pub(super) struct LevelSource {
-    /// Canaux 0 et 2, chacun multiplie par `alpha`, loges dans deux champs de seize bits.
-    paires: u32,
-    /// Canaux 1 et 3, de meme.
-    impaires: u32,
+    /// Chaque canal de la teinte multiplié par `alpha` (l'alpha par 255) : au plus `255 × 255`.
+    canaux: [u16; 4],
     /// `255 - alpha`, le poids qui reste à la destination.
-    inv_alpha: u32,
+    reste: u16,
 }
 
 impl LevelSource {
     pub(super) fn new((r, g, b): (u8, u8, u8), alpha: u8) -> Self {
-        let poids = u32::from(alpha);
+        let poids = u16::from(alpha);
         Self {
-            // Les canaux 0 et 2 dans un champ, les canaux 1 et 3 dans l'autre : chacun
-            // occupe seize bits, ce qui laisse exactement la place au produit d'un octet par
-            // un poids de huit bits.
-            paires: (u32::from(r) * poids) | ((u32::from(b) * poids) << 16),
-            impaires: (u32::from(g) * poids) | ((255 * poids) << 16),
-            inv_alpha: 255 - poids,
+            canaux: [r, g, b, 255].map(|c| u16::from(c) * poids),
+            reste: 255 - poids,
         }
     }
-}
-
-/// Un canal sur deux, chacun loge dans seize bits.
-const UN_CANAL_SUR_DEUX: u32 = 0x00FF_00FF;
-
-/// Divise par 255 avec arrondi au plus proche, **deux canaux a la fois**.
-///
-/// La meme identite que [`div255`], appliquee aux deux champs d'un mot. Le decalage ferait
-/// deborder le canal haut sur le bas, d'ou le masque : sans lui, le vert emprunterait a
-/// l'alpha, ce qui ne se verrait qu'aux teintes extremes.
-pub(super) fn div255_swar(x: u32) -> u32 {
-    let biaise = x + 0x0080_0080;
-    ((biaise + ((biaise >> 8) & UN_CANAL_SUR_DEUX)) >> 8) & UN_CANAL_SUR_DEUX
 }
 
 /// Compose une couleur d'opacité constante sur un pixel (boucle chaude de la lueur).
@@ -63,37 +43,16 @@ pub(super) fn div255_swar(x: u32) -> u32 {
 /// La composition « source-over » prémultipliée s'écrit `(c * a + d * (255 - a)) / 255`
 /// pour chaque canal. L'écrire ainsi — plutôt qu'en prémultipliant d'abord la source —
 /// n'arrondit **qu'une fois**, comme le fait le pipeline flottant de tiny-skia.
+#[inline]
 pub(super) fn blend_pixel(pixel: &mut [u8; 4], source: LevelSource) {
-    let d = u32::from_ne_bytes(*pixel);
-    let inv = source.inv_alpha;
-    // `c x a + d x (255 - a)` vaut au plus `255 x 255 = 65 025` : chaque canal reste donc
-    // dans ses seize bits, et les deux ne peuvent pas deborder l'un sur l'autre. C'est ce qui
-    // permet de traiter quatre canaux en deux multiplications au lieu de huit -- sans une
-    // seule instruction qui depende de la machine, donc aussi vite sur un telephone de 2013.
-    let paires = div255_swar((d & UN_CANAL_SUR_DEUX) * inv + source.paires);
-    let impaires = div255_swar(((d >> 8) & UN_CANAL_SUR_DEUX) * inv + source.impaires);
-    // `r`, `g` et `b` restent ≤ `a` : la source est valide (canal ≤ 255) et la destination
-    // l'est aussi (canal ≤ alpha). Le premultiplie reste donc valide sans avoir a le verifier.
-    *pixel = (paires | (impaires << 8)).to_ne_bytes();
-}
-
-/// De quel cote de la lueur on se trouve, donc dans quel sens son niveau varie.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Sens {
-    Montant,
-    Descendant,
-}
-
-/// L'indice du maximum du profil : la frontiere entre sa montee et sa descente.
-///
-/// Sur le plateau, toutes les valeurs se valent et n'importe laquelle convient -- les deux
-/// moities restent monotones au sens large, ce qui suffit a la recherche par dichotomie.
-pub(super) fn index_du_sommet(colonnes: &[f32]) -> usize {
-    colonnes
-        .iter()
-        .enumerate()
-        .max_by(|(_, a), (_, b)| a.total_cmp(b))
-        .map_or(0, |(i, _)| i)
+    for (octet, c) in pixel.iter_mut().zip(source.canaux) {
+        // `c x a + d x (255 - a)` vaut au plus `255 x 255 = 65 025`, et la division par 255 qui
+        // suit (`x + 128`, puis `+ (x + 128) / 256`) au plus 65 407 : tout tient en seize bits.
+        let biaise = u16::from(*octet) * source.reste + c + 128;
+        // `r`, `g` et `b` restent ≤ `a` : la source est valide (canal ≤ 255) et la destination
+        // l'est aussi (canal ≤ alpha). Le prémultiplié reste donc valide sans avoir à le vérifier.
+        *octet = ((biaise + (biaise >> 8)) >> 8) as u8;
+    }
 }
 
 /// **`x.round()` pour un niveau de lueur**, sans appel de bibliothèque : `round` n'a pas
@@ -106,69 +65,147 @@ pub(super) fn arrondi_positif(x: f32) -> usize {
     tronque + usize::from(x - tronque as f32 >= 0.5)
 }
 
-/// Peint une moitie de ligne **par segments de niveau constant**.
+/// La teinte d'une lueur, ses quatre canaux `[r, g, b, 255]` chacun dans seize bits d'un mot : la
+/// forme sous laquelle [`peindre_la_rangee`] la compose, un pixel par mot ou quatre par registre.
+#[derive(Clone, Copy)]
+pub(super) struct Teinte(u64);
+
+impl Teinte {
+    pub(super) fn de((r, g, b): (u8, u8, u8)) -> Self {
+        Self(u64::from(r) | u64::from(g) << 16 | u64::from(b) << 32 | 255 << 48)
+    }
+}
+
+/// Seize bits par canal : un octet, et la place pour son produit par un niveau.
+const PAR_CANAL: u64 = 0x00FF_00FF_00FF_00FF;
+
+/// `2²³` : ajouté à un flottant positif plus petit que lui, il en efface la partie fractionnaire —
+/// arrondie au plus proche —, et l'entier se lit dans les bits de poids faible de la somme.
+const DEUX_23: f32 = 8_388_608.0;
+
+/// **`arrondi_positif(x).min(plafond)`, au bit près, sans conversion ni appel** (fiche 283).
 ///
-/// # Pourquoi des segments, et non un calcul par pixel
+/// Borné d'abord : l'arrondi d'un entier est lui-même, donc borner avant ou après rend le même
+/// nombre ; et des comparaisons qui rendent 0 pour un `NaN`, comme `arrondi_positif`. Puis
+/// `x + 2²³` (exact pour `0 ≤ x ≤ 255`, arrondi au plus proche, une égalité au pair) : ses bits de
+/// poids faible sont l'entier. La loi, elle, va au-dessus sur une égalité : `x − arrondi = ½` le
+/// rattrape, et cette différence est exacte. Vérifié une fois sur chaque flottant de `[0, 256)`
+/// (fiche 283), et par `test_le_niveau_sans_conversion_est_celui_de_la_loi`.
 ///
-/// `niveau(x) = arrondi(poids x profil(x))` ne prend que `alpha + 1` valeurs distinctes, et le
-/// profil est monotone de chaque cote du sommet. Les pixels de meme niveau sont donc
-/// **contigus**, et chercher leurs frontieres par dichotomie coute quelques centaines
-/// d'evaluations par ligne la ou le calcul direct en demandait plusieurs milliers.
+/// Rien ici ne saute ni ne convertit : le compilateur en fait quatre à la fois en SSE2, ce que
+/// `x as usize` (une conversion saturante) lui interdisait.
+#[inline]
+pub(super) fn niveau(x: f32, plafond: f32) -> u16 {
+    let x = if x > plafond { plafond } else { x };
+    let x = if x >= 0.0 { x } else { 0.0 };
+    let y = x + DEUX_23;
+    let au_pair = y.to_bits() - DEUX_23.to_bits();
+    (au_pair + u32::from(x - (y - DEUX_23) == 0.5)) as u16
+}
+
+/// **Peint une rangée de lueur** : à chaque pixel, le niveau `arrondi(poids × colonne)` borné à
+/// `plafond`, composé de la teinte — `(c × n + d × (255 − n)) / 255` par canal, arrondi au plus
+/// proche (fiche 283).
 ///
-/// La mesure le reclamait sans ambiguite : sur un ecran de 2560 x 1440, le melange coutait
-/// 3,5 ms quand le seul calcul du niveau en coutait 12,7. Le remede n'etait pas d'ecrire moins
-/// de pixels, mais d'en calculer moins -- et j'avais commence par l'autre.
+/// # Pourquoi plus de segments
 ///
-/// Le resultat est le meme, pixel pour pixel : chacun recoit le niveau de sa colonne, obtenu
-/// une fois pour tout son segment au lieu d'etre recalcule.
-///
-/// # Pourquoi la frontiere se cherche pas a pas, et plus par dichotomie (fiche 282)
-///
-/// Ce qui coutait, c'etait l'**arrondi**, pas la multiplication : sans SSE4.1, `round` est un
-/// appel de bibliotheque. La dichotomie en faisait une dizaine par segment, et une petite lueur
-/// (zoom arriere : 2 000 cartes de 60 pixels) a des segments d'un ou deux pixels — elle payait
-/// plusieurs arrondis par pixel : 13 ns par pixel peint, 25 ms par image au pilote. Un niveau
-/// se lit une fois par segment ; sa fin, en comparant le produit au seuil `k ± ½`, qui dit la
-/// meme chose que l'arrondi sans le calculer. Pas a pas plutot que par dichotomie : une
-/// comparaison coute moins que le melange du pixel qu'elle precede. 2,2 ns par pixel sur la
-/// meme scene, 0,8 sur de grandes lueurs (le melange seul).
-pub(super) fn peindre_par_segments(
+/// La fiche 282 cherchait les suites de pixels de même niveau, pour n'arrondir qu'une fois par
+/// suite. Vue de loin, une lueur change de niveau à chaque pixel : chaque suite n'en faisait qu'un,
+/// et la chercher coûtait plus que de peindre (2 ns par pixel). Ici rien ne dépend du pixel voisin
+/// ni ne saute : les niveaux d'un morceau de rangée se calculent quatre par quatre, puis se
+/// composent quatre pixels par registre SSE2 — la cible de base d'un x86-64, donc sur toute
+/// machine de ce genre —, ou un pixel par mot de 64 bits ailleurs. Un niveau nul compose à
+/// l'identique (`(255·d + 128 + …) / 256` rend `d`) : aucun test.
+pub(super) fn peindre_la_rangee(
     ligne: &mut [[u8; 4]],
     poids: f32,
     colonnes: &[f32],
-    levels: &[LevelSource],
-    sens: Sens,
+    (teinte, plafond): (Teinte, u8),
 ) {
-    let dernier = levels.len() - 1;
-    let niveau = |c: f32| arrondi_positif(poids * c).min(dernier);
-    let n = ligne.len();
-    let mut i = 0;
-    while i < n {
-        let k = niveau(colonnes[i]);
-        // La frontière du segment : le premier pixel dont le niveau sort de `k`, du côté où le
-        // profil va. `round(x) ≤ k` vaut exactement `x < k + ½` (et `≥ k`, `x ≥ k − ½`) : le
-        // même produit comparé à un seuil exact, sans un arrondi par pixel.
-        let mut j = i + 1;
-        match sens {
-            Sens::Montant if k < dernier => {
-                let seuil = k as f32 + 0.5;
-                while j < n && poids * colonnes[j] < seuil {
-                    j += 1;
-                }
-            }
-            Sens::Descendant if k > 0 => {
-                let seuil = k as f32 - 0.5;
-                while j < n && poids * colonnes[j] >= seuil {
-                    j += 1;
-                }
-            }
-            _ => j = n,
+    const MORCEAU: usize = 64;
+    let plafond = f32::from(plafond);
+    let mut niveaux = [0u16; MORCEAU];
+    for (pixels, colonnes) in ligne.chunks_mut(MORCEAU).zip(colonnes.chunks(MORCEAU)) {
+        for (n, &colonne) in niveaux.iter_mut().zip(colonnes) {
+            *n = niveau(poids * colonne, plafond);
         }
-        if k > 0 {
-            for pixel in &mut ligne[i..j] {
-                blend_pixel(pixel, levels[k]);
-            }
-        }
-        i = j;
+        composer(pixels, &niveaux[..pixels.len()], teinte);
     }
+}
+
+/// Compose chaque pixel à son niveau : par registres SSE2 sur un x86-64, par mots ailleurs.
+fn composer(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: Teinte) {
+    #[cfg(target_arch = "x86_64")]
+    // SAFETY : SSE2 fait partie de l'architecture x86-64 elle-même — toute machine qui exécute ce
+    // code l'a. La fonction ne touche la mémoire que par des tranches.
+    unsafe {
+        composer_en_sse2(pixels, niveaux, teinte);
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    composer_en_mots(pixels, niveaux, teinte);
+}
+
+/// **Un pixel par mot de 64 bits** : ses quatre canaux étalés sur seize bits chacun, composés
+/// ensemble — la voie de toute machine, et la référence de [`composer_en_sse2`].
+///
+/// `c × n + d × (255 − n)` vaut au plus `255 × 255 = 65 025` par canal, et la division par 255 qui
+/// suit (`+ 128`, puis `+ x / 256`) au plus 65 407 : aucun canal ne déborde sur son voisin.
+pub(super) fn composer_en_mots(pixels: &mut [[u8; 4]], niveaux: &[u16], Teinte(teinte): Teinte) {
+    for (pixel, &n) in pixels.iter_mut().zip(niveaux) {
+        let d = u64::from(u32::from_le_bytes(*pixel));
+        let d = (d | d << 16) & 0x0000_FFFF_0000_FFFF;
+        let d = (d | d << 8) & PAR_CANAL;
+        let n = u64::from(n);
+        let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0080;
+        let c = ((biaise + ((biaise >> 8) & PAR_CANAL)) >> 8) & PAR_CANAL;
+        let c = (c | c >> 8) & 0x0000_FFFF_0000_FFFF;
+        *pixel = ((c | c >> 16) as u32).to_le_bytes();
+    }
+}
+
+/// **Quatre pixels par registre SSE2** : la même loi que [`composer_en_mots`], canal pour canal.
+/// Ce qui ne remplit pas un registre passe par les mots.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "sse2")]
+pub(super) fn composer_en_sse2(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: Teinte) {
+    use std::arch::x86_64::{
+        __m128i, _mm_add_epi16, _mm_cvtsi128_si64, _mm_cvtsi64_si128, _mm_mullo_epi16,
+        _mm_packus_epi16, _mm_set1_epi16, _mm_set1_epi64x, _mm_set_epi64x, _mm_setzero_si128,
+        _mm_srli_epi16, _mm_sub_epi16, _mm_unpackhi_epi32, _mm_unpackhi_epi64, _mm_unpackhi_epi8,
+        _mm_unpacklo_epi16, _mm_unpacklo_epi32, _mm_unpacklo_epi8,
+    };
+    let source = _mm_set1_epi64x(teinte.0 as i64);
+    let (blanc, biais, zero) = (
+        _mm_set1_epi16(255),
+        _mm_set1_epi16(128),
+        _mm_setzero_si128(),
+    );
+    let composer = |d: __m128i, n: __m128i| {
+        let reste = _mm_mullo_epi16(d, _mm_sub_epi16(blanc, n));
+        let x = _mm_add_epi16(_mm_add_epi16(reste, _mm_mullo_epi16(source, n)), biais);
+        _mm_srli_epi16(_mm_add_epi16(x, _mm_srli_epi16(x, 8)), 8)
+    };
+    let (quatres, reste) = pixels.as_chunks_mut::<4>();
+    let (niveaux4, niveaux_du_reste) = niveaux.split_at(4 * quatres.len());
+    for (q, n) in quatres.iter_mut().zip(niveaux4.as_chunks::<4>().0) {
+        let mut octets = [0u8; 16];
+        octets.copy_from_slice(q.as_flattened());
+        let octets = u128::from_le_bytes(octets);
+        let d = _mm_set_epi64x((octets >> 64) as i64, octets as i64);
+        // `[n0, n1, n2, n3]`, puis chaque niveau sur les quatre canaux de son pixel.
+        let n = n
+            .iter()
+            .rev()
+            .fold(0u64, |mot, &k| mot << 16 | u64::from(k));
+        let n = _mm_cvtsi64_si128(n as i64);
+        let n = _mm_unpacklo_epi16(n, n);
+        let bas = composer(_mm_unpacklo_epi8(d, zero), _mm_unpacklo_epi32(n, n));
+        let haut = composer(_mm_unpackhi_epi8(d, zero), _mm_unpackhi_epi32(n, n));
+        let r = _mm_packus_epi16(bas, haut);
+        let lo = _mm_cvtsi128_si64(r) as u64;
+        let hi = _mm_cvtsi128_si64(_mm_unpackhi_epi64(r, r)) as u64;
+        let r = u128::from(hi) << 64 | u128::from(lo);
+        q.as_flattened_mut().copy_from_slice(&r.to_le_bytes());
+    }
+    composer_en_mots(reste, niveaux_du_reste, teinte);
 }
