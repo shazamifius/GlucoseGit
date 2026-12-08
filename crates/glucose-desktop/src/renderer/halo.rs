@@ -452,7 +452,7 @@ pub(super) mod svg;
 use pixels::{arrondi_positif, blend_pixel, div255, LevelSource};
 
 #[cfg(test)]
-use bandes::{peindre_en, preparer_en};
+use bandes::{peindre_en, preparer};
 use bandes::{peindre_en_bandes, LueurPrete};
 
 #[cfg(test)]
