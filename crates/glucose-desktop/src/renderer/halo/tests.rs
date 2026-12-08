@@ -1138,3 +1138,28 @@ fn parente_2_l_opacite_dit_la_surete_sur_les_deux_voies() {
         "la lueur suit la sûreté : {e0} < {e_moitie} < {e1}"
     );
 }
+
+/// **`arrondi_positif` rend exactement `round`** (fiche 282, les lueurs du zoom) : la boucle
+/// chaude n'appelle plus `round`, et rien ne doit changer d'un niveau. Les valeurs piégées sont
+/// celles qui encadrent chaque demi-entier, à quelques ulps près — `0,49999997 + 0,5` vaut `1`
+/// en flottant, et c'est là qu'un arrondi « ajouter ½ puis tronquer » se trompe.
+#[test]
+fn test_l_arrondi_d_un_niveau_est_celui_de_round() {
+    let attendu = |x: f32| x.round().max(0.0) as usize;
+    let mut essais = vec![-3.0, -0.5, -0.49, -0.0, 0.0, f32::NAN, 1.0e6, 0.499_999_97];
+    for k in 0..=300u32 {
+        let demi = k as f32 + 0.5;
+        let mut bas = demi;
+        let mut haut = demi;
+        for _ in 0..16 {
+            bas = f32::from_bits(bas.to_bits() - 1);
+            haut = f32::from_bits(haut.to_bits() + 1);
+            essais.extend([bas, haut]);
+        }
+        essais.extend([demi, k as f32]);
+    }
+    essais.extend((0..200_000).map(|i| i as f32 * 0.000_401));
+    for x in essais {
+        assert_eq!(arrondi_positif(x), attendu(x), "x = {x:e}");
+    }
+}

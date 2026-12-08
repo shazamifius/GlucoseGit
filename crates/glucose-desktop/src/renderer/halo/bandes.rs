@@ -210,7 +210,7 @@ impl LueurPrete {
         for j in a..b.min(ligne.len()) {
             let x = (self.ecran.0 + j as i32) as f32 + 0.5;
             let reste = 1.0 - couverture_d_un_plein(carte.distance(x, y));
-            let k = ((poids * self.columns[j] * reste).round() as usize).min(dernier);
+            let k = super::arrondi_positif(poids * self.columns[j] * reste).min(dernier);
             if k > 0 {
                 blend_pixel(&mut ligne[j], self.levels[k]);
             }

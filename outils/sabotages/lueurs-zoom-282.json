@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "L'arrondi d'un niveau monte un demi pile vers le bas",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "usize::from(x - tronque as f32 >= 0.5)",
+  "apres": "usize::from(x - tronque as f32 > 0.5)",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_l_arrondi_d_un_niveau_est_celui_de_round"]
+ },
+ {
+  "nom": "L'arrondi d'un niveau ajoute un demi puis tronque",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "    let tronque = x as usize;\n    tronque + usize::from(x - tronque as f32 >= 0.5)",
+  "apres": "    (x + 0.5) as usize",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_l_arrondi_d_un_niveau_est_celui_de_round"]
+ },
+ {
+  "nom": "Le segment montant s'arrete trop tard",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "let seuil = k as f32 + 0.5;",
+  "apres": "let seuil = k as f32 + 0.75;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres"]
+ },
+ {
+  "nom": "Le segment descendant s'arrete trop tard",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/pixels.rs",
+  "avant": "let seuil = k as f32 - 0.5;",
+  "apres": "let seuil = k as f32 - 0.75;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres"]
+ },
+ {
+  "nom": "La frange arrondit a la troncature",
+  "fichier": "crates/glucose-desktop/src/renderer/halo/bandes.rs",
+  "avant": "let k = super::arrondi_positif(poids * self.columns[j] * reste).min(dernier);",
+  "apres": "let k = ((poids * self.columns[j] * reste) as usize).min(dernier);",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "renderer::halo::tests::test_lueur_1_la_decoupe_rend_la_loi_au_bit_pres"]
+ }
+]
