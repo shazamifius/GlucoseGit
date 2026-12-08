@@ -313,19 +313,36 @@ impl Membrane {
     /// Le produit des transparences de ses couches, dans l'ordre : c'est ce que donnent quatre
     /// compositions successives d'une même teinte, en une seule.
     pub fn alpha(&self, x: f32, y: f32) -> f32 {
-        let mut transparence = 1.0;
+        let mut un = [0.0];
+        self.alphas(x, y, &mut un);
+        un[0]
+    }
+
+    /// **La loi sur une suite de pixels** `x0, x0 + 1, …` de la ligne `y` — [`Self::alpha`] en est
+    /// le cas d'un seul. Chaque couche passe sur tous les pixels, puis la suivante : en chaque pixel,
+    /// les mêmes opérations dans le même ordre, mais une boucle par couche, que le compilateur fait
+    /// sur plusieurs pixels à la fois (fiche 283 : le papier d'un petit nœud, −31 %).
+    ///
+    /// Un bord absent ne compte pas, comme une couche absente : `1 − 0 × c` vaut 1, au bit près. Le
+    /// papier d'un nœud est un plein sans bord, et sa distance — une racine carrée — se calculait
+    /// pour rien à chaque pixel de son contour.
+    pub fn alphas(&self, x0: f32, y: f32, sortie: &mut [f32]) {
+        sortie.fill(1.0);
         for (forme, alpha) in &self.remplissages {
             if *alpha > 0.0 {
-                transparence *= 1.0 - alpha * couverture_d_un_plein(forme.distance(x, y));
+                for (i, t) in sortie.iter_mut().enumerate() {
+                    *t *= 1.0 - alpha * couverture_d_un_plein(forme.distance(x0 + i as f32, y));
+                }
             }
         }
-        // Un bord absent ne compte pas, comme une couche absente (fiche 283) : `1 − 0 × c` vaut 1,
-        // au bit près. Le papier d'un nœud est un plein sans bord, et sa distance — une racine
-        // carrée — se calculait pour rien à chaque pixel de son contour.
         if self.bord.alpha > 0.0 {
-            transparence *= 1.0 - self.bord.alpha * self.couverture_du_bord(x, y);
+            for (i, t) in sortie.iter_mut().enumerate() {
+                *t *= 1.0 - self.bord.alpha * self.couverture_du_bord(x0 + i as f32, y);
+            }
         }
-        1.0 - transparence
+        for t in sortie.iter_mut() {
+            *t = 1.0 - *t;
+        }
     }
 
     /// La part du pixel que le trait couvre.

@@ -208,13 +208,21 @@ fn segment_constant(m: &Membrane, ligne: &mut [Pixel], (a, b): (i64, i64), y: f3
 
 /// Un segment de bord : la loi s'évalue en chaque pixel.
 fn pixel_par_pixel(m: &Membrane, ligne: &mut [Pixel], (a, b): (i64, i64), y: f32) -> bool {
+    // Une zone de bord fait quelques pixels : elle se calcule par paquets, dans la pile.
+    const PAQUET: usize = 32;
     let mut encre = false;
-    for x in a.max(0)..b {
-        let alpha = m.alpha(x as f32 + 0.5, y);
-        if alpha > 0.0 {
-            Melange::de(m.teinte, alpha).poser(&mut ligne[x as usize]);
-            encre = true;
+    let mut x0 = a.max(0);
+    while x0 < b {
+        let n = ((b - x0) as usize).min(PAQUET);
+        let mut alphas = [0.0f32; PAQUET];
+        m.alphas(x0 as f32 + 0.5, y, &mut alphas[..n]);
+        for (i, &alpha) in alphas[..n].iter().enumerate() {
+            if alpha > 0.0 {
+                Melange::de(m.teinte, alpha).poser(&mut ligne[x0 as usize + i]);
+                encre = true;
+            }
         }
+        x0 += n as i64;
     }
     encre
 }
