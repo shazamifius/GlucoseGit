@@ -559,6 +559,91 @@ fn test_cascade_les_perimes_passent_chacun_a_son_tour() {
     );
 }
 
+/// **Un cran de molette : ce qui se voit le plus se refait d'abord** (fiche 282, sa demande du
+/// 08/12). Trois cartes, faites à des images différentes — l'histoire —, deviennent fausses au
+/// même cran ; un budget nul n'en refait qu'une par image. L'ordre d'avant (« faite le plus
+/// tôt ») servait la petite carte du coin, faite la première ; le nouveau sert la plus grande
+/// part d'écran, puis, à part égale, la plus proche du centre.
+#[test]
+fn test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus() {
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ecran_vu = (1000.0, 800.0);
+    let pose = |x: f32, y: f32, cote: f32| Pose {
+        net: false,
+        gris: false,
+        x,
+        y,
+        largeur: cote,
+        hauteur: cote,
+        opacite: 1.0,
+        angle: 0.0,
+        fenetre: Pose::TOUT,
+        bornes: Pose::PARTOUT,
+    };
+    // Faites dans cet ordre, une par image : le coin, le bord, le centre.
+    let cartes = [
+        ("coin", pose(0.0, 0.0, 40.0)),
+        ("bord", pose(10.0, 380.0, 200.0)),
+        ("centre", pose(400.0, 300.0, 200.0)),
+    ];
+    let demandes = |palier: u32| -> Vec<APoser> {
+        cartes
+            .iter()
+            .map(|(id, pose)| APoser {
+                repli: None,
+                cle: format!("{id}@{palier}").as_str().into(),
+                identite: (*id).into(),
+                pose: *pose,
+            })
+            .collect()
+    };
+    for (id, _) in cartes {
+        scene.ouvrir();
+        scene.televerser(
+            &peripherique,
+            &mut envoi,
+            (&Cle::from(id), &Cle::from(format!("{id}@0").as_str())),
+            photo(4, [1, 2, 3, 255]).as_ref(),
+        );
+    }
+    // Une image au repos : les trois sont justes à l'écran.
+    scene.ouvrir();
+    scene.assurer(
+        &peripherique,
+        &mut envoi,
+        (&demandes(0), &[], std::time::Duration::ZERO),
+        &|_| None,
+    );
+    let mut servies = Vec::new();
+    for _ in 0..3 {
+        scene.ouvrir();
+        let demandees = demandes(1);
+        scene.assurer(
+            &peripherique,
+            &mut envoi,
+            (&demandees, &[], std::time::Duration::ZERO),
+            &|_| Some(Pixels::Rendues(photo(4, [9, 9, 9, 255]))),
+        );
+        let neuves: Vec<&str> = cartes
+            .iter()
+            .map(|(id, _)| *id)
+            .filter(|id| scene.connait(&(*id).into(), &format!("{id}@1").as_str().into()))
+            .filter(|id| !servies.contains(id))
+            .collect();
+        servies.extend(neuves);
+    }
+    assert_eq!(
+        servies,
+        ["centre", "bord", "coin"],
+        "la plus grande part d'écran d'abord, le centre départage, l'histoire ne compte pas"
+    );
+}
+
 /// **La chronique sait ce que le rendu des textures a pris**, à part de leur envoi.
 ///
 /// Pendant qu'il écrit, sa chronique donne 11,6 ms de `textures` par image, et le banc 2,2 ms

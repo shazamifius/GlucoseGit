@@ -296,8 +296,8 @@
   {
     "nom": "PHOTO-1 la cascade oublie ce qui est en retard",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-    "avant": ".filter(|t| !self.connait(&t.identite, &t.cle))",
-    "apres": ".filter(|_| false)",
+    "avant": "                _ => en_retard.push(t),",
+    "apres": "                _ => {}",
     "cmd": [
       "cargo",
       "test",

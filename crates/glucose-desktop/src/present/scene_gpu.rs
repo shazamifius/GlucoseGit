@@ -112,6 +112,10 @@ pub struct SceneGpu {
     inachevee: bool,
     /// **Les poses que le tampon garde** (LOT-1) : les premières, écrites par une image complète.
     lot: Option<lot::LotTenu>,
+    /// La taille de l'écran à la dernière pose, en pixels : la cascade fait d'abord ce qui s'y
+    /// voit le plus (fiche 282). Celle de l'image d'avant — un redimensionnement décale l'ordre
+    /// d'une image, rien d'autre ; nulle avant la première, et l'ordre reste celui du dessin.
+    ecran_vu: (f32, f32),
 }
 
 struct Televersee {
@@ -127,9 +131,10 @@ struct Televersee {
     cle: Cle,
     /// La dernière image où cette photo a été posée.
     vue: u64,
-    /// L'image où cette texture a été faite : parmi les périmées, la plus ancienne se refait
-    /// d'abord ([`SceneGpu::assurer`]).
-    faite: u64,
+    /// **La dernière image où cette texture montrait ce qu'on lui demandait** : faite, ou
+    /// trouvée à jour par la cascade. Parmi les périmées, la plus longtemps fausse se refait
+    /// d'abord ([`SceneGpu::assurer`], fiche 282).
+    juste: u64,
     /// Ce qu'elle occupe sur la carte, en octets.
     octets: u64,
     /// Une photo, et non une carte de texte : ses pixels ont été prêtés par le magasin
@@ -187,6 +192,7 @@ impl SceneGpu {
             fin_de_cascade: None,
             inachevee: false,
             lot: None,
+            ecran_vu: (0.0, 0.0),
         }
     }
 
@@ -258,7 +264,7 @@ impl SceneGpu {
                 cellule: None,
                 cle: cle.clone(),
                 vue: image,
-                faite: image,
+                juste: image,
                 octets: u64::from(l) * u64::from(h) * 4,
                 photo: false,
             },
@@ -410,6 +416,7 @@ impl SceneGpu {
             file.write_buffer(&self.poses, (du_lot * OCTETS_POSE) as u64, &octets);
         }
         self.ecrire_l_ecran(file, ecran, en_place);
+        self.ecran_vu = ecran;
         retenues
     }
 

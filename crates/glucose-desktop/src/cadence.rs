@@ -181,6 +181,26 @@ impl Cadence {
         dans_la_periode.max(sous_le_plancher)
     }
 
+    /// **Ce que la cascade de la carte graphique a le droit de prendre** sur une image qui a
+    /// déjà coûté `rendu` : ce qui la sépare du plancher de la charte, et rien de plus — sa fin
+    /// comprise, que la cascade prévoit (QUEUE-1, fiche 110).
+    ///
+    /// # Pourquoi pas [`Self::tranche_de_fond`], qui la servait jusqu'au 08/12 (fiche 282)
+    ///
+    /// L'atelier de décodage a besoin de la période entière : ne pas faire ses vignettes garde
+    /// quarante fois le prix d'une image, et ce travail-là ne se voit pas. La cascade, elle,
+    /// travaille **dans l'image** : chaque milliseconde qu'elle prend en plus est une
+    /// milliseconde de l'image. À 60 Hz, la période laissait 16,7 ms moins le rendu, et chaque
+    /// cran de molette finissait à 15 ou 16 ms — aucun battement raté sur cet écran, mais la
+    /// charte dit 10, et la doc de [`Self::tranche_de_fond`] le disait déjà : la borne vient
+    /// d'elle, ni de l'écran ni du retard. La décision est la sienne (le chef, 08/12 : « A »).
+    ///
+    /// Ce qui n'y tient pas attend l'image suivante, ancien palier posé (CASCADE-2) ; « au
+    /// moins une par image » fait finir la scène même quand ceci rend zéro.
+    pub fn tranche_de_la_cascade(rendu: Duration) -> Duration {
+        BUDGET_TOTAL.saturating_sub(rendu + MARGE)
+    }
+
     /// Ce qui reste de la période après une image qui a coûté `rendu`, s'il reste quelque
     /// chose.
     ///

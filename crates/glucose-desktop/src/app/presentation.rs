@@ -15,6 +15,7 @@
 //! [`crate::present::Issue`] qui sépare les deux, et c'est ici qu'on en tient compte.
 
 use super::GlucoseApp;
+use crate::cadence::Cadence;
 
 impl GlucoseApp {
     /// Attend l'instant que le tempo fixe pour cette image, en faisant avancer le travail de
@@ -154,8 +155,8 @@ impl GlucoseApp {
                     let (renderer, confie, panneaux) =
                         (&self.renderer, &self.confie, &self.dock_cache);
                     let decision = &self.tampons.decision;
-                    // **Ce qui reste de la période de l'écran — ou du plancher de la charte,
-                    // s'il laisse plus** (`Cadence::tranche_de_fond`), et c'est tout le budget
+                    // **Ce qui sépare l'image du plancher de la charte**
+                    // (`Cadence::tranche_de_la_cascade`, fiche 282), et c'est tout le budget
                     // que le rendu des textures manquantes a le droit de prendre, **la fin de
                     // l'image comprise** : la cascade la prévoit (QUEUE-1, fiche 110).
                     //
@@ -163,7 +164,7 @@ impl GlucoseApp {
                     // rentre pas attend l'image suivante, en gardant son ancien palier posé
                     // (CASCADE-2). Sur une image déjà en retard, la cascade en fait une seule :
                     // on ne creuse pas un trou en le remplissant.
-                    let budget = self.cadence.tranche_de_fond(debut_du_rendu.elapsed());
+                    let budget = Cadence::tranche_de_la_cascade(debut_du_rendu.elapsed());
                     // Ce que la carte ne connait pas encore : une photo vient du magasin,
                     // un composant -- carte de texte, photo en chemin -- se rend a la
                     // demande, une fois, puis plus jamais tant que son empreinte ne change

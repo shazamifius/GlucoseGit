@@ -112,3 +112,24 @@ fn un_ecran_lent_offre_son_temps_mort_entier() {
         "16,7 ms de periode moins 2 ms de rendu : {tranche:?}"
     );
 }
+
+/// **La cascade s'arrête au plancher de la charte, quel que soit l'écran** (fiche 282, la
+/// décision du chef : « A »). À 60 Hz, la période laisse à l'atelier bien plus que la charte ;
+/// la cascade, qui travaille dans l'image, n'a que ce qui sépare l'image des dix millisecondes.
+#[test]
+fn la_cascade_s_arrete_au_plancher_de_la_charte_meme_sur_un_ecran_lent() {
+    let soixante = Cadence::depuis_millihertz(60_000);
+    let rendu = Duration::from_millis(4);
+    let cascade = Cadence::tranche_de_la_cascade(rendu);
+    assert_eq!(cascade, BUDGET_TOTAL - rendu - MARGE);
+    assert!(
+        soixante.tranche_de_fond(rendu) > cascade,
+        "l'atelier garde la période : {:?} contre {cascade:?}",
+        soixante.tranche_de_fond(rendu)
+    );
+    assert_eq!(
+        Cadence::tranche_de_la_cascade(BUDGET_TOTAL),
+        Duration::ZERO,
+        "une image qui a mangé le plancher ne laisse rien — « au moins une » fait le reste"
+    );
+}

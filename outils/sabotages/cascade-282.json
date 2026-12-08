@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "La cascade oublie ce qui se voit le plus",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "                .then_with(|| ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran))\n",
+  "apres": "\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"]
+ },
+ {
+  "nom": "La plus petite part d'ecran d'abord",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "part_b.total_cmp(&part_a).then(loin_a.total_cmp(&loin_b))",
+  "apres": "part_a.total_cmp(&part_b).then(loin_a.total_cmp(&loin_b))",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"]
+ },
+ {
+  "nom": "Le plus loin du centre d'abord",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "part_b.total_cmp(&part_a).then(loin_a.total_cmp(&loin_b))",
+  "apres": "part_b.total_cmp(&part_a).then(loin_b.total_cmp(&loin_a))",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"]
+ },
+ {
+  "nom": "Une texture a jour n'est pas notee juste",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "Some(gardee) if gardee.cle == t.cle => gardee.juste = image,",
+  "apres": "Some(gardee) if gardee.cle == t.cle => {}",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"]
+ },
+ {
+  "nom": "Ce qui se voit le plus passe avant le plus longtemps faux",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "            juste(a)\n                .cmp(&juste(b))\n                .then_with(|| ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran))",
+  "apres": "            let _ = juste;\n            ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran)",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_cascade_les_perimes_passent_chacun_a_son_tour"]
+ },
+ {
+  "nom": "La cascade reprend la periode de l'ecran",
+  "fichier": "crates/glucose-desktop/src/cadence.rs",
+  "avant": "        BUDGET_TOTAL.saturating_sub(rendu + MARGE)\n    }\n\n    /// Ce qui reste",
+  "apres": "        Cadence::depuis_millihertz(60_000).tranche_de_fond(rendu)\n    }\n\n    /// Ce qui reste",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "la_cascade_s_arrete_au_plancher_de_la_charte"]
+ }
+]

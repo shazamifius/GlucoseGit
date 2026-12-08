@@ -86,23 +86,40 @@ impl SceneGpu {
         self.clore(&tranche);
     }
 
-    /// **Ce qui est en retard, le plus ancien d'abord.**
+    /// **Ce qui est en retard : le plus longtemps faux d'abord, puis ce qui se voit le plus.**
     ///
     /// **Ce qui est à jour ne se regarde qu'une fois** (PHOTO-1) : à huit mille photos à
     /// l'écran, tout est à jour presque toujours, et le second tour revoyait chacune pour rien.
+    /// Ce regard note qu'elle est juste à cette image.
     ///
-    /// **Parmi les périmés, le plus ancien d'abord** (VIDEO-ANDROID-1, fiche 172). Dans l'ordre
-    /// du dessin, deux vidéos — ou deux GIF — dont la texture vieillit à chaque image, sur une
-    /// machine où le budget ne laisse que « au moins une » : la première prenait la place à
-    /// chaque image, et l'autre restait figée. Vu au téléphone virtuel : la vidéo du dessous
-    /// jouait, celle du dessus ne bougeait plus pendant trois secondes. Le plus ancien
-    /// d'abord, chacune passe à son tour. L'absent n'a pas de date : il passe devant.
-    fn en_retard<'a>(&self, a_poser: &'a [APoser]) -> Vec<&'a APoser> {
-        let mut en_retard: Vec<&APoser> = a_poser
-            .iter()
-            .filter(|t| !self.connait(&t.identite, &t.cle))
-            .collect();
-        en_retard.sort_by_key(|t| self.photos.get(&t.identite).map(|p| p.faite));
+    /// **Le plus longtemps faux d'abord** (VIDEO-ANDROID-1, fiche 172). Dans l'ordre du dessin,
+    /// deux vidéos — ou deux GIF — dont la texture vieillit à chaque image, sur une machine où le
+    /// budget ne laisse que « au moins une » : la première prenait la place à chaque image, et
+    /// l'autre restait figée. Fausse depuis plus longtemps, chacune passe à son tour. L'absent
+    /// n'a jamais été juste : il passe devant.
+    ///
+    /// **Faux depuis quand, et non fait quand** (fiche 282). La version d'avant triait sur
+    /// l'image où la texture avait été faite : vrai pour deux vidéos, mais un cran de molette
+    /// rend tout faux au même instant, et l'ordre suivait alors l'histoire — qui avait été fait
+    /// au chargement, qui après une frappe. Faux depuis le même cran, tout est à égalité, et
+    /// l'égalité se départage par **ce qui se voit le plus** : la plus grande part à l'écran,
+    /// puis la plus proche du centre (sa demande du 08/12) — là où l'œil est.
+    fn en_retard<'a>(&mut self, a_poser: &'a [APoser]) -> Vec<&'a APoser> {
+        let image = self.image;
+        let mut en_retard: Vec<&APoser> = Vec::new();
+        for t in a_poser {
+            match self.photos.get_mut(&t.identite) {
+                Some(gardee) if gardee.cle == t.cle => gardee.juste = image,
+                _ => en_retard.push(t),
+            }
+        }
+        let juste = |t: &APoser| self.photos.get(&t.identite).map(|p| p.juste);
+        let ecran = self.ecran_vu;
+        en_retard.sort_by(|a, b| {
+            juste(a)
+                .cmp(&juste(b))
+                .then_with(|| ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran))
+        });
         en_retard
     }
 
@@ -203,6 +220,33 @@ impl SceneGpu {
             tranche.faites += 1.0;
         }
     }
+}
+
+/// **Lequel de deux se voit le plus** : la plus grande part à l'écran, puis le centre le plus
+/// proche de celui de l'écran. Aucun poids entre les deux : le second ne départage que
+/// l'égalité du premier — des cartes de même taille, toutes entières à l'écran. Un écran
+/// inconnu (nul) ne départage rien : l'ordre du dessin reste.
+fn ce_qui_se_voit_le_plus(
+    a: &super::Pose,
+    b: &super::Pose,
+    (largeur, hauteur): (f32, f32),
+) -> std::cmp::Ordering {
+    if largeur <= 0.0 || hauteur <= 0.0 {
+        return std::cmp::Ordering::Equal;
+    }
+    let a_l_ecran = |p: &super::Pose| {
+        let vu = |debut: f32, long: f32, ecran: f32| {
+            ((debut + long).min(ecran) - debut.max(0.0)).max(0.0)
+        };
+        let part = vu(p.x, p.largeur, largeur) * vu(p.y, p.hauteur, hauteur);
+        let (dx, dy) = (
+            p.x + p.largeur / 2.0 - largeur / 2.0,
+            p.y + p.hauteur / 2.0 - hauteur / 2.0,
+        );
+        (part, dx * dx + dy * dy)
+    };
+    let ((part_a, loin_a), (part_b, loin_b)) = (a_l_ecran(a), a_l_ecran(b));
+    part_b.total_cmp(&part_a).then(loin_a.total_cmp(&loin_b))
 }
 
 /// **Une durée qui suit une grandeur, apprise sur cette machine** : un prix fixe, plus un prix par
