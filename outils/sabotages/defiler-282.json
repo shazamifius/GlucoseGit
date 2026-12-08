@@ -258,5 +258,85 @@
    "--",
    "nettete_1"
   ]
+ },
+ {
+  "nom": "fiche 282 : l'image glisse d'un pixel de trop (borne du sous-échantillon)",
+  "fichier": "crates/glucose-desktop/src/app/peinture/decalage.rs",
+  "avant": "let pas = (dy as isize * largeur + dx as isize) * 4;",
+  "apres": "let pas = (dy as isize * largeur + dx as isize + 1) * 4;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "l_image_decalee_ne_differe"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la bande verticale oubliée (borne du sous-échantillon)",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "    if dx != 0.0 {",
+  "apres": "    if dx != 0.0 && false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "l_image_decalee_ne_differe"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la bande horizontale oubliée (borne du sous-échantillon)",
+  "fichier": "crates/glucose-desktop/src/sonde/scene/decalage.rs",
+  "avant": "    if dy != 0.0 {",
+  "apres": "    if dy != 0.0 && false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "l_image_decalee_ne_differe"
+  ]
+ },
+ {
+  "nom": "fiche 282 : la chrome emportée oubliée (borne du sous-échantillon)",
+  "fichier": "crates/glucose-desktop/src/app/peinture/decalage.rs",
+  "avant": "    toutes.into_iter().chain(decalees).collect()",
+  "apres": "    let _ = decalees;\n    toutes",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "l_image_decalee_ne_differe"
+  ]
  }
 ]

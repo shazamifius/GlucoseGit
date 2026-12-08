@@ -534,3 +534,69 @@ fn test_bug_53_ce_qui_n_est_pas_un_decalage_repeint_tout() {
     });
     assert_eq!(image(&mut app), Some(None), "la vue et un domaine");
 }
+
+/// Un sous-échantillon d'antialiasing de tiny-skia, en niveaux sur 255 : il rastérise sur
+/// `1 << SUPERSAMPLE_SHIFT` = 4 sous-lignes de 4 sous-colonnes (`scan/path_aa.rs`), 256 / 16.
+const UN_SOUS_ECHANTILLON: u8 = 16;
+
+/// Le plus de pixels qu'un pas a changés, mesuré sur les pas de l'épreuve suivante (fiche 282 :
+/// 1, 2, 2 pixels d'un niveau) — des contours dont les points, calculés en `f32` à leur place
+/// absolue, changent de bits de poids faible. Une région qui coupe une courbe en change bien plus
+/// (23 pixels, 12 niveaux) : c'est le 🐞 54, pas le décalage.
+const PIXELS_DE_CONTOUR_MESURES: usize = 2;
+
+/// Les pixels où deux images diffèrent : `(x, y, écart le plus grand sur un canal)`.
+fn ecarts(a: &[u8], b: &[u8]) -> Vec<(u32, u32, u8)> {
+    (0..a.len() / 4)
+        .filter_map(|i| {
+            let d = (0..4).map(|c| a[i * 4 + c].abs_diff(b[i * 4 + c])).max()?;
+            let (x, y) = (i as u32 % TAILLE.0, i as u32 / TAILLE.0);
+            (d > 0).then_some((x, y, d))
+        })
+        .collect()
+}
+
+/// Un pixel de contour : un de ses quatre voisins diffère de lui, dans le rendu complet.
+fn de_contour(image: &[u8], (x, y): (u32, u32)) -> bool {
+    let px = |x: u32, y: u32| &image[((y * TAILLE.0 + x) * 4) as usize..][..4];
+    let ici = px(x, y);
+    let voisins = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        .into_iter()
+        .filter_map(|(dx, dy)| {
+            let (vx, vy) = (x as i64 + dx, y as i64 + dy);
+            let dedans =
+                (0..i64::from(TAILLE.0)).contains(&vx) && (0..i64::from(TAILLE.1)).contains(&vy);
+            dedans.then(|| px(vx as u32, vy as u32))
+        });
+    voisins.into_iter().any(|v| v != ici)
+}
+
+/// **L'image décalée ne diffère du rendu complet que sur des pixels de contour, d'au plus un
+/// sous-échantillon, et sur au plus les pixels mesurés** — sur des pas où le rendu complet
+/// lui-même change (fiche 282). Une bande oubliée, un nœud décalé d'un pixel la font tomber.
+#[test]
+fn test_bug_53_l_image_decalee_ne_differe_que_d_un_sous_echantillon_sur_les_contours() {
+    let mut app = un_tableau_a_defiler();
+    for (dx, dy) in [(25.0, -35.0), (10.0, -20.0), (-7.0, 12.0)] {
+        app.handle_pan_move(dx, dy);
+        app.bouger_la_camera(TAILLE.0, TAILLE.1);
+        let decalee = peindre_par_regions(&mut app, "défiler");
+        app.tout_repeindre();
+        app.peindre_ce_qui_a_change(TAILLE, false);
+        let complete = app.pixmap.as_ref().expect("une image").data().to_vec();
+        let e = ecarts(&decalee, &complete);
+        let pire = e.iter().map(|&(_, _, d)| d).max().unwrap_or(0);
+        assert!(pire <= UN_SOUS_ECHANTILLON, "({dx}, {dy}) : {pire} niveaux");
+        assert!(
+            e.len() <= PIXELS_DE_CONTOUR_MESURES,
+            "({dx}, {dy}) : {} pixels",
+            e.len()
+        );
+        for &(x, y, _) in &e {
+            assert!(
+                de_contour(&complete, (x, y)),
+                "({x}, {y}) n'est pas un contour"
+            );
+        }
+    }
+}
