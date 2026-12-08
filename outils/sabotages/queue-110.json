@@ -2,8 +2,8 @@
  {
   "nom": "QUEUE-1 : la fin de l'image hors du budget",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "deborderait(ecoule + prevu + fin + marge, tranche.budget)",
-  "apres": "deborderait(ecoule + prevu + 0 * fin + marge, tranche.budget)",
+  "avant": "let promesse = ecoule + prevu + fin;",
+  "apres": "let promesse = ecoule + prevu + 0 * fin;",
   "cmd": [
    "cargo",
    "test",
@@ -53,7 +53,7 @@
  {
   "nom": "QUEUE-1 : la fin prévue pour les textures déjà faites, sans celle qu'on lance",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": ".prevoir(tranche.faites as u64 + 1)",
+  "avant": ".prevoir(faites + 1)",
   "apres": ".prevoir(0)",
   "cmd": [
    "cargo",

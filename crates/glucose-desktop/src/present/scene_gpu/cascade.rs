@@ -184,39 +184,18 @@ impl SceneGpu {
         // mesuré, la règle d'avant.
         let surface =
             (f64::from(t.pose.largeur.max(1.0)) * f64::from(t.pose.hauteur.max(1.0))) as u64;
-        let prevu = self.debit.prevoir(surface).unwrap_or_default();
-        // **QUEUE-1 : l'image ne finit pas avec la cascade** (fiche 110). Après elle viennent
-        // les poses, l'envoi à la carte et la présentation — de 1 à 4 ms sur sa carte de
-        // Wikipédia, d'autant plus que la cascade a fait de textures. Le budget est ce qui
-        // reste de la période : la fin de l'image y tient aussi, ou l'écran saute un battement
-        // et la netteté d'un cran de molette arrive une image plus tard (fiche 109 § 2).
-        let fin = self
-            .queue
-            .prevoir(tranche.faites as u64 + 1)
-            .unwrap_or_default();
-        // **Le budget vaut pour les deux tours**, et la première version se trompait ici.
-        // Elle n'en exemptait que l'urgent, au motif qu'un trou est pire qu'un flou — vrai
-        // pour une carte isolée, faux pour quatre cent quatre-vingts. Le terrain a tranché :
-        // les douze images les plus lentes de la session du 21/09 au soir sont toutes des
-        // dézooms et des vols de caméra, où toutes les cartes entrent à l'écran ensemble, et
-        // `textures` y coûte jusqu'à 57,6 ms. Geler une image d'un vingtième de seconde se
-        // voit bien plus que deux cents cartes qui paraissent une image plus tard.
-        //
-        // **Au moins une par image, toujours.** C'est ce qui garantit qu'une scène finit par
-        // se compléter, même quand chaque image dépasse déjà le plancher et que le budget est
-        // nul — la même raison qui fait que `tranche_de_fond` ne rend jamais zéro à l'atelier
-        // de décodage.
-        //
-        // **Et sa marge s'apprend** (fiche 282) : la fin et la texture se prévoient par des
-        // moyennes, qui se trompent par défaut une fois sur deux. La marge est l'erreur que ces
-        // promesses ont laissée au centile de la charte, sur cette machine.
-        let ecoule = tranche.debut.elapsed();
-        let marge = marge_apprise(&self.ecart);
-        if tranche.faites > 0.0 && deborderait(ecoule + prevu + fin + marge, tranche.budget) {
+        let appris = (&self.debit, &self.queue, &self.ecart);
+        let moment = (
+            surface,
+            tranche.faites as u64,
+            tranche.debut.elapsed(),
+            tranche.budget,
+        );
+        let Some(promesse) = prendre_la_suivante(appris, moment) else {
             tranche.reportees += 1.0;
             return;
-        }
-        tranche.promesse = Some(tranche.debut + ecoule + prevu + fin);
+        };
+        tranche.promesse = Some(tranche.debut + promesse);
         let debut = Instant::now();
         if let Some(pixels) = source(&t.cle) {
             tranche.rendu += debut.elapsed();
@@ -353,10 +332,53 @@ pub(super) fn apprendre(ecart: &mut Histogramme, retard: Duration) {
     ecart.ajouter(u32::try_from(retard.as_micros()).unwrap_or(u32::MAX));
 }
 
-/// **La texture suivante ferait-elle dépasser la part ?** `prevue` : l'instant où l'image finirait
-/// avec elle, marge comprise, compté depuis le début de la cascade.
-pub(super) fn deborderait(prevue: Duration, part: Duration) -> bool {
-    prevue >= part
+/// **Prendre la texture suivante, ou la reporter** — la décision de la cascade, seule, sans carte
+/// graphique : la vraie cascade l'appelle, et l'épreuve des vingt mille images aussi (fiche 282,
+/// sa demande : une simulation qui recopie la boucle garde la copie, pas la cascade).
+///
+/// `appris` : ce qu'une texture coûte par pixel (CASCADE-3), ce que coûte la fin de l'image
+/// (QUEUE-1), le retard des promesses passées (la marge). `moment` : la surface de la texture,
+/// combien la cascade en a déjà fait, le temps écoulé depuis qu'elle a commencé, et sa part.
+/// Rend **la promesse** — l'instant, compté depuis le début de la cascade, où l'image finira avec
+/// elle — ou rien, si elle ne tient pas.
+pub(super) fn prendre_la_suivante(
+    (debit, queue, ecart): (&Droite, &Droite, &Histogramme),
+    (surface, faites, ecoule, part): (u64, u64, Duration, Duration),
+) -> Option<Duration> {
+    // **CASCADE-3 : on prévoit avant d'entamer.** Vérifier qu'il reste du temps ne suffit
+    // pas : une carte de texte grande comme l'écran, commencée avec une milliseconde de
+    // marge, en prend quinze — l'image de zoom de 35 ms du 24/09, dont 28 en textures.
+    // Ce qu'elle coûtera se lit sur ce qu'ont coûté les précédentes, par pixel posé : la
+    // seule grandeur connue avant de la rendre. Rien n'est choisi, et tant que rien n'est
+    // mesuré, la règle d'avant.
+    let prevu = debit.prevoir(surface).unwrap_or_default();
+    // **QUEUE-1 : l'image ne finit pas avec la cascade** (fiche 110). Après elle viennent
+    // les poses, l'envoi à la carte et la présentation — de 1 à 4 ms sur sa carte de
+    // Wikipédia, d'autant plus que la cascade a fait de textures. La fin de l'image tient
+    // dans la part aussi, ou l'écran saute un battement et la netteté d'un cran de molette
+    // arrive une image plus tard (fiche 109 § 2).
+    let fin = queue.prevoir(faites + 1).unwrap_or_default();
+    let promesse = ecoule + prevu + fin;
+    // **Le budget vaut pour les deux tours**, et la première version se trompait ici.
+    // Elle n'en exemptait que l'urgent, au motif qu'un trou est pire qu'un flou — vrai
+    // pour une carte isolée, faux pour quatre cent quatre-vingts. Le terrain a tranché :
+    // les douze images les plus lentes de la session du 21/09 au soir sont toutes des
+    // dézooms et des vols de caméra, où toutes les cartes entrent à l'écran ensemble, et
+    // `textures` y coûte jusqu'à 57,6 ms. Geler une image d'un vingtième de seconde se
+    // voit bien plus que deux cents cartes qui paraissent une image plus tard.
+    //
+    // **Au moins une par image, toujours.** C'est ce qui garantit qu'une scène finit par
+    // se compléter, même quand chaque image dépasse déjà le plancher et que le budget est
+    // nul — la même raison qui fait que `tranche_de_fond` ne rend jamais zéro à l'atelier
+    // de décodage.
+    //
+    // **Et sa marge s'apprend** (fiche 282) : la fin et la texture se prévoient par des
+    // moyennes, qui se trompent par défaut une fois sur deux. La marge est le retard que les
+    // promesses ont laissé au centile de la charte, sur cette machine.
+    if faites > 0 && promesse + marge_apprise(ecart) >= part {
+        return None;
+    }
+    Some(promesse)
 }
 
 #[cfg(test)]

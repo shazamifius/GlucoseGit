@@ -1,6 +1,6 @@
 //! La cascade sans carte graphique : ses décisions, sur des durées simulées.
 
-use super::{apprendre, deborderait, marge_apprise, Droite};
+use super::{apprendre, prendre_la_suivante, Droite};
 use crate::cadence::{Cadence, BUDGET_TOTAL, PART_TOLEREE};
 use crate::chronique::histogramme::Histogramme;
 use std::time::Duration;
@@ -24,7 +24,8 @@ fn us(x: f64) -> Duration {
 
 /// Combien d'images, sur `n`, dépassent la charte : chacune a un rendu de 3 à 6 ms, puis la
 /// cascade décide comme la vraie — la droite des textures, celle de la fin, la marge apprise —
-/// sur des textures dont le coût réel est bruité, et une fin d'image à la queue lourde.
+/// (`prendre_la_suivante`, la décision même de la cascade) sur des textures dont le coût réel est
+/// bruité, et une fin d'image à la queue lourde.
 fn images_qui_depassent(n: usize) -> usize {
     let mut h = Hasard(0x9e37_79b9_7f4a_7c15);
     let (mut debit, mut queue) = (Droite::default(), Droite::default());
@@ -33,16 +34,14 @@ fn images_qui_depassent(n: usize) -> usize {
     for _ in 0..n {
         let rendu = us(3_000.0 + 3_000.0 * h.u());
         let part = Cadence::tranche_de_la_cascade(rendu);
-        let marge = marge_apprise(&ecart);
         let (mut ecoule, mut faites, mut promesse) = (Duration::ZERO, 0u64, None);
         while faites < 400 {
             let surface = 2_000 + (6_000.0 * h.u()) as u64;
-            let prevu = debit.prevoir(surface).unwrap_or_default();
-            let fin = queue.prevoir(faites + 1).unwrap_or_default();
-            if faites > 0 && deborderait(ecoule + prevu + fin + marge, part) {
-                break;
+            let appris = (&debit, &queue, &ecart);
+            match prendre_la_suivante(appris, (surface, faites, ecoule, part)) {
+                Some(p) => promesse = Some(p),
+                None => break,
             }
-            promesse = Some(ecoule + prevu + fin);
             let cout = us((8.0 + surface as f64 * 0.003) * (0.7 + 0.6 * h.u()));
             debit.noter(surface, cout);
             ecoule += cout;

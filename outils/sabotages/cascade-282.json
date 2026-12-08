@@ -122,8 +122,8 @@
  {
   "nom": "La cascade ne promet rien",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "        tranche.promesse = Some(tranche.debut + ecoule + prevu + fin);",
-  "apres": "        tranche.promesse = None;",
+  "avant": "        tranche.promesse = Some(tranche.debut + promesse);",
+  "apres": "        let _ = promesse;\n        tranche.promesse = None;",
   "cmd": [
    "cargo",
    "test",
@@ -152,8 +152,8 @@
  {
   "nom": "La marge n'entre pas dans la decision",
   "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "deborderait(ecoule + prevu + fin + marge, tranche.budget)",
-  "apres": "deborderait(ecoule + prevu + fin + marge * 0, tranche.budget)",
+  "avant": "if faites > 0 && promesse + marge_apprise(ecart) >= part {",
+  "apres": "if faites > 0 && promesse >= part {",
   "cmd": [
    "cargo",
    "test",
@@ -161,7 +161,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "test_la_marge_apprise_reporte_ce_qui_ne_tiendrait_pas"
+   "la_marge_apprise"
   ]
  },
  {
