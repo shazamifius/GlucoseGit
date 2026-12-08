@@ -480,13 +480,11 @@ fn test_un_document_ecrit_ailleurs_ne_s_ouvre_pas_ici() {
     voisine.save_to(tenu.clone());
     let avant = app.store.project.clone();
     app.open_from(tenu);
-    if cfg!(windows) {
-        assert_eq!(app.store.project, avant, "elle garde son document");
-        assert_eq!(app.project_path.as_deref(), Some(chemin.as_path()));
-        assert_eq!(app.dock_manager.temps.gestes.len(), 3, "et sa réglette");
-        let toast = app.ui.current_toast.as_ref().expect("elle le dit");
-        assert!(toast.message.contains("autre fenêtre"), "{}", toast.message);
-    }
+    assert_eq!(app.store.project, avant, "elle garde son document");
+    assert_eq!(app.project_path.as_deref(), Some(chemin.as_path()));
+    assert_eq!(app.dock_manager.temps.gestes.len(), 3, "et sa réglette");
+    let toast = app.ui.current_toast.as_ref().expect("elle le dit");
+    assert!(toast.message.contains("autre fenêtre"), "{}", toast.message);
     drop(voisine);
 }
 

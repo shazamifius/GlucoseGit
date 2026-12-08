@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "VERROU-56 — le 5 se traduit même si personne ne tient le fichier",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "Some(ACCES_REFUSE) => tenu(),",
+  "apres": "Some(ACCES_REFUSE) => true,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "l_acces_refuse_dit_qui_tient"]
+ },
+ {
+  "nom": "VERROU-56 — le 5 ne se traduit jamais, même si un autre tient le fichier",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "Some(ACCES_REFUSE) => tenu(),",
+  "apres": "Some(ACCES_REFUSE) => false,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "l_acces_refuse_dit_qui_tient"]
+ },
+ {
+  "nom": "VERROU-56 — le partage refusé (32) ne se traduit plus",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "Some(PARTAGE_REFUSE) => true,",
+  "apres": "Some(PARTAGE_REFUSE) => false,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "l_acces_refuse_dit_qui_tient"]
+ }
+]

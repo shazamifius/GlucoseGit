@@ -34,7 +34,8 @@ pub fn ouvrir_seul(o: &mut OpenOptions, chemin: &Path) -> Result<File, String> {
 }
 
 /// Un autre Glucose écrit-il dans ce fichier ? Sous Windows, s'ouvrir sans aucun partage
-/// échoue tant qu'un autre le tient.
+/// échoue tant qu'un autre le tient — **d'une violation de partage (32)** : un fichier absent
+/// ou des droits qui manquent n'y ressemblent pas, et `dire` s'appuie sur cette réponse.
 #[cfg(windows)]
 pub fn tenu_ailleurs(chemin: &Path) -> bool {
     use std::os::windows::fs::OpenOptionsExt;
@@ -42,7 +43,7 @@ pub fn tenu_ailleurs(chemin: &Path) -> bool {
         .read(true)
         .share_mode(0)
         .open(chemin)
-        .is_err()
+        .is_err_and(|e| e.raw_os_error() == Some(32))
 }
 
 /// Un autre Glucose écrit-il dans ce fichier ? Ailleurs qu'à Windows, son verrou le dit.
@@ -70,13 +71,30 @@ pub fn meme_fichier(a: &Path, b: &Path) -> bool {
 }
 
 /// Ce qu'un fichier qui ne s'ouvre pas en écriture veut dire, dans les mots de l'utilisateur.
+///
+/// Sous Windows, un document qu'une autre fenêtre tient se dit de deux façons : le partage
+/// refusé (32) à l'ouverture, l'accès refusé (5) au remplacement d'un fichier qu'elle tient
+/// ouvert. Le 5 sort aussi d'un vrai refus de droits : il ne se traduit donc qu'après avoir
+/// **demandé** si un autre Glucose tient le fichier (🐞 56).
 pub fn dire(chemin: &Path, e: &std::io::Error) -> String {
-    /// `ERROR_SHARING_VIOLATION` : un autre le tient déjà.
-    const PARTAGE_REFUSE: i32 = 32;
-    if cfg!(windows) && e.raw_os_error() == Some(PARTAGE_REFUSE) {
+    if cfg!(windows) && est_un_fichier_tenu(e.raw_os_error(), || tenu_ailleurs(chemin)) {
         return deja_tenu(chemin);
     }
     format!("{} : {e}", chemin.display())
+}
+
+/// Ce code d'erreur de Windows dit-il qu'un autre tient le fichier ? Le 32 toujours ; le 5
+/// seulement si `tenu` — qu'on ne demande qu'alors — le confirme.
+fn est_un_fichier_tenu(code: Option<i32>, tenu: impl FnOnce() -> bool) -> bool {
+    /// `ERROR_ACCESS_DENIED` : un droit manque, ou un autre tient le fichier ouvert.
+    const ACCES_REFUSE: i32 = 5;
+    /// `ERROR_SHARING_VIOLATION` : un autre le tient déjà.
+    const PARTAGE_REFUSE: i32 = 32;
+    match code {
+        Some(PARTAGE_REFUSE) => true,
+        Some(ACCES_REFUSE) => tenu(),
+        _ => false,
+    }
 }
 
 pub fn deja_tenu(chemin: &Path) -> String {
@@ -84,4 +102,22 @@ pub fn deja_tenu(chemin: &Path) -> String {
         "{} est déjà ouvert en écriture ailleurs — dans une autre fenêtre de Glucose ?",
         chemin.display()
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **Le 5 se traduit seulement si un autre tient le fichier** ; le 32, toujours.
+    #[test]
+    fn test_l_acces_refuse_dit_qui_tient_le_fichier_seulement_si_un_autre_le_tient() {
+        assert!(est_un_fichier_tenu(Some(5), || true));
+        assert!(
+            !est_un_fichier_tenu(Some(5), || false),
+            "un vrai refus de droits"
+        );
+        assert!(est_un_fichier_tenu(Some(32), || false));
+        assert!(!est_un_fichier_tenu(Some(2), || true));
+        assert!(!est_un_fichier_tenu(None, || true));
+    }
 }
