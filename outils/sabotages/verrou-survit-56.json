@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "VERROU-56 — le verrou ne se prend plus : un deuxième Glucose passe après des enregistrements",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "if let Err(std::fs::TryLockError::WouldBlock) = f.try_lock() {",
+  "apres": "if false && matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_verrou_survit"
+  ]
+ }
+]

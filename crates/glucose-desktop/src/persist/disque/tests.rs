@@ -668,3 +668,35 @@ fn test_le_meme_fichier_par_un_autre_chemin_est_refuse() {
         assert!(b.disque.ecriture.is_none() || b.project_path.is_none());
     }
 }
+
+/// **Piste du chef (🐞 56) : le verrou survit aux enregistrements.** A enregistre plusieurs fois
+/// (Ctrl+S, l'écriture de chaque image) : B ne peut toujours pas prendre le document. Après un
+/// « Enregistrer sous » de A, l'ancien fichier est rendu et le nouveau est pris.
+#[test]
+fn test_le_verrou_survit_aux_enregistrements_et_suit_l_enregistrer_sous() {
+    let (mut a, mut b, tenu) = deux_fenetres("p56-survit");
+    let d = tenu.parent().unwrap().to_path_buf();
+    for i in 1..=3 {
+        noter(&mut a, &format!("m{i}"), "encore");
+        image_suivante(&mut a);
+        a.save_to(tenu.clone());
+    }
+    b.open_from(tenu.clone());
+    assert!(
+        refus_dit(&b),
+        "après trois enregistrements : {:?}",
+        b.ui.current_toast.as_ref().map(|t| &t.message)
+    );
+    assert!(b.project_path.is_none(), "B ne le tient pas");
+    let ailleurs = d.join("ailleurs.glucose");
+    a.save_to(ailleurs.clone());
+    let mut c = application(&d.join("c"));
+    c.open_from(ailleurs);
+    assert!(refus_dit(&c), "le nouveau fichier est pris");
+    b.open_from(tenu.clone());
+    assert_eq!(
+        b.project_path.as_deref(),
+        Some(tenu.as_path()),
+        "l'ancien est rendu"
+    );
+}
