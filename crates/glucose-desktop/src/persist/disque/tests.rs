@@ -579,3 +579,92 @@ fn test_la_reglette_tenue_suit_le_curseur() {
         "relâchée, elle ne suit plus"
     );
 }
+
+/// **Les pistes du 🐞 56 : aucune porte ne mène à deux fenêtres sur un même document.** Une
+/// autre fenêtre (`a`) écrit `tenu.glucose` ; `b` essaie de le prendre par chacune des portes.
+/// Le fichier n'est jamais touché, et `b` dit pourquoi.
+fn deux_fenetres(nom: &str) -> (GlucoseApp, GlucoseApp, PathBuf) {
+    let d = dossier(nom);
+    let tenu = d.join("tenu.glucose");
+    let mut a = application(&d.join("a"));
+    noter(&mut a, "n0", "écrit par a");
+    a.save_to(tenu.clone());
+    assert!(a.disque.ecriture.is_some(), "a tient le document");
+    let b = application(&d.join("b"));
+    (a, b, tenu)
+}
+
+fn refus_dit(b: &GlucoseApp) -> bool {
+    b.ui.current_toast
+        .as_ref()
+        .is_some_and(|t| t.message.contains("autre fenêtre"))
+}
+
+#[test]
+fn test_un_travail_neuf_enregistre_sous_le_nom_d_un_document_tenu_est_refuse() {
+    let (_a, mut b, tenu) = deux_fenetres("p56-neuf-sous-le-nom");
+    let avant = std::fs::read(&tenu).unwrap();
+    noter(&mut b, "n1", "écrit par b");
+    b.save_to(tenu.clone());
+    assert!(
+        refus_dit(&b),
+        "{:?}",
+        b.ui.current_toast.as_ref().map(|t| &t.message)
+    );
+    assert_ne!(
+        b.project_path.as_deref(),
+        Some(tenu.as_path()),
+        "b ne le tient pas"
+    );
+    assert_eq!(
+        std::fs::read(&tenu).unwrap(),
+        avant,
+        "le fichier n'a pas bougé"
+    );
+}
+
+#[test]
+fn test_un_document_enregistre_sous_le_nom_d_un_document_tenu_est_refuse() {
+    let (_a, mut b, tenu) = deux_fenetres("p56-autre-sous-le-nom");
+    let d = tenu.parent().unwrap().to_path_buf();
+    b.save_to(d.join("sien.glucose"));
+    noter(&mut b, "n1", "écrit par b");
+    let avant = std::fs::read(&tenu).unwrap();
+    b.save_to(tenu.clone());
+    assert!(
+        refus_dit(&b),
+        "{:?}",
+        b.ui.current_toast.as_ref().map(|t| &t.message)
+    );
+    assert_eq!(
+        b.project_path.as_deref(),
+        Some(d.join("sien.glucose").as_path())
+    );
+    assert_eq!(
+        std::fs::read(&tenu).unwrap(),
+        avant,
+        "le fichier n'a pas bougé"
+    );
+}
+
+#[test]
+fn test_le_meme_fichier_par_un_autre_chemin_est_refuse() {
+    let (_a, mut b, tenu) = deux_fenetres("p56-autre-chemin");
+    let d = tenu.parent().unwrap();
+    std::fs::create_dir_all(d.join("x")).unwrap();
+    let detour = d.join("x").join("..").join("tenu.glucose");
+    b.open_from(detour);
+    assert!(
+        refus_dit(&b),
+        "par ./x/../ : {:?}",
+        b.ui.current_toast.as_ref().map(|t| &t.message)
+    );
+    #[cfg(unix)]
+    {
+        let lien = d.join("lien.glucose");
+        std::os::unix::fs::symlink(&tenu, &lien).unwrap();
+        b.open_from(lien);
+        assert!(refus_dit(&b), "par un lien symbolique");
+        assert!(b.disque.ecriture.is_none() || b.project_path.is_none());
+    }
+}
