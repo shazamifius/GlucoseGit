@@ -4,9 +4,7 @@
 //! alterné, macos-15). Ici, des écritures de la même loi côte à côte, **exactes au bit** (l'épreuve
 //! les compare), et un banc qui les mesure sur la machine où il tourne.
 
-use super::pixels::{composer_a_plat, Teinte};
-
-const PAR_CANAL: u64 = 0x00FF_00FF_00FF_00FF;
+use super::pixels::{composer_a_plat, composer_en_mots, Teinte};
 
 /// Le mélange d'un canal : la loi de [`composer_a_plat`].
 #[inline(always)]
@@ -15,19 +13,9 @@ fn melanger(d: u8, cn: u16, reste: u16) -> u8 {
     ((biaise + (biaise >> 8)) >> 8) as u8
 }
 
-/// V0 — l'ancienne : un pixel par mot de 64 bits (ce que la boucle plate a remplacé).
+/// V0 — l'ancienne, devenue la voie de production hors x86-64.
 fn en_mots(pixels: &mut [[u8; 4]], niveaux: &[u16], rgb: (u8, u8, u8)) {
-    let t = u64::from(rgb.0) | u64::from(rgb.1) << 16 | u64::from(rgb.2) << 32 | 255 << 48;
-    for (pixel, &n) in pixels.iter_mut().zip(niveaux) {
-        let d = u64::from(u32::from_le_bytes(*pixel));
-        let d = (d | d << 16) & 0x0000_FFFF_0000_FFFF;
-        let d = (d | d << 8) & PAR_CANAL;
-        let n = u64::from(n);
-        let biaise = d * (255 - n) + t * n + 0x0080_0080_0080_0080;
-        let c = ((biaise + ((biaise >> 8) & PAR_CANAL)) >> 8) & PAR_CANAL;
-        let c = (c | c >> 8) & 0x0000_FFFF_0000_FFFF;
-        *pixel = ((c | c >> 16) as u32).to_le_bytes();
-    }
+    composer_en_mots(pixels, niveaux, &Teinte::de(rgb));
 }
 
 /// V2 — pixel par pixel, quatre canaux d'un tableau : la boucle intérieure est de longueur fixe.

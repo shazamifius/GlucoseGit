@@ -88,8 +88,7 @@ impl Teinte {
         Self(std::array::from_fn(|j| canaux[j % 4]))
     }
 
-    /// Les quatre canaux, chacun dans seize bits d'un mot : la forme que lit SSE2.
-    #[cfg(target_arch = "x86_64")]
+    /// Les quatre canaux, chacun dans seize bits d'un mot : la forme que lisent SSE2 et les mots.
     fn en_mot(&self) -> u64 {
         self.0[..4]
             .iter()
@@ -189,26 +188,56 @@ fn composer(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: &Teinte) {
         composer_en_sse2(pixels, niveaux, teinte);
     }
     #[cfg(not(target_arch = "x86_64"))]
-    composer_a_plat(pixels, niveaux, teinte);
+    composer_en_mots(pixels, niveaux, teinte);
+}
+
+/// **Un pixel par mot de 64 bits** : ses quatre canaux étalés sur seize bits chacun, composés
+/// ensemble — la voie de toute machine hors x86-64 (Mac à puce Apple, téléphone), et une référence
+/// de [`composer_en_sse2`].
+///
+/// **Pourquoi pas la boucle plate** (🐞 62, fiche 291) : f5fe9a93 l'avait remplacée par
+/// [`composer_a_plat`], « que le compilateur vectorise » ; mesurée sur le Mac à puce, le Linux ARM,
+/// le Mac Intel et le Linux x64 de GitHub, elle ne l'est pas — 8,4 à 9,1 ns par pixel contre 1,9
+/// pour les mots (Mac à puce), 4 à 5 fois plus lent partout — et la lueur plein écran y passait de
+/// 18 à 49 ms. Deux autres écritures sans branche (un tableau de quatre canaux par pixel) font
+/// 4,3 à 4,6 ns : aucune ne bat les mots. Le banc : `variantes_tests`.
+///
+/// `c × n + d × (255 − n)` vaut au plus `255 × 255 = 65 025` par canal, et la division par 255 qui
+/// suit (`+ 128`, puis `+ x / 256`) au plus 65 407 : aucun canal ne déborde sur son voisin.
+#[cfg(any(test, not(target_arch = "x86_64")))]
+pub(super) fn composer_en_mots(pixels: &mut [[u8; 4]], niveaux: &[u16], teinte: &Teinte) {
+    const PAR_CANAL: u64 = 0x00FF_00FF_00FF_00FF;
+    let teinte = teinte.en_mot();
+    for (pixel, &n) in pixels.iter_mut().zip(niveaux) {
+        let d = u64::from(u32::from_le_bytes(*pixel));
+        let d = (d | d << 16) & 0x0000_FFFF_0000_FFFF;
+        let d = (d | d << 8) & PAR_CANAL;
+        let n = u64::from(n);
+        let biaise = d * (255 - n) + teinte * n + 0x0080_0080_0080_0080;
+        let c = ((biaise + ((biaise >> 8) & PAR_CANAL)) >> 8) & PAR_CANAL;
+        let c = (c | c >> 8) & 0x0000_FFFF_0000_FFFF;
+        *pixel = ((c | c >> 16) as u32).to_le_bytes();
+    }
 }
 
 /// **La loi d'un canal**, en seize bits : `(d × reste + cn + 128) / 255` arrondi au plus proche,
 /// où `cn` est le canal de la teinte déjà multiplié par le niveau et `reste` vaut `255 − niveau`.
 /// `c × n + d × (255 − n)` vaut au plus `255 × 255 = 65 025`, et la division par 255 qui suit
 /// (`+ 128`, puis `+ x / 256`) au plus 65 407 : tout tient en seize bits.
+#[cfg(any(test, target_arch = "x86_64"))]
 #[inline(always)]
 fn melanger(d: u8, cn: u16, reste: u16) -> u8 {
     let biaise = u16::from(d) * reste + cn + 128;
     ((biaise + (biaise >> 8)) >> 8) as u8
 }
 
-/// **À plat, octet par octet** : le niveau de chaque pixel répété sur ses quatre octets, puis une
+/// **À plat, octet par octet — la référence lente, plus la voie d'aucune machine** (🐞 62) : le niveau de chaque pixel répété sur ses quatre octets, puis une
 /// seule boucle sur trois suites de même longueur — les octets, leurs niveaux, le canal de la
 /// teinte qui est le leur. Rien qui dépende du voisin ni ne saute : le compilateur en fait des
 /// registres entiers sur toute machine (NEON sur un Mac ou un téléphone, `mul`/`mla` sur huit
-/// canaux de seize bits). La voie de toute machine hors x86-64, et la référence de
-/// [`composer_en_sse2`] (fiche 283).
-#[cfg(any(test, not(target_arch = "x86_64")))]
+/// canaux de seize bits) — ce que le compilateur ne fait pas : voir [`composer_en_mots`]. Reste la
+/// référence de [`composer_en_sse2`] (fiche 283).
+#[cfg(test)]
 pub(super) fn composer_a_plat(pixels: &mut [[u8; 4]], niveaux: &[u16], Teinte(motif): &Teinte) {
     let mut par_octet = [[0u16; 4]; PAQUET];
     for (pixels, niveaux) in pixels.chunks_mut(PAQUET).zip(niveaux.chunks(PAQUET)) {
