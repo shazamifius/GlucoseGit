@@ -330,12 +330,17 @@ impl Store {
     /// mutation, ce qui n'est pas un gain. Le calcul paresseux est exact et n'invente rien.
     pub fn content_bounds(&self, board_id: &str) -> Option<crate::geometry::Rect> {
         let mut cache = self.bornes.borrow_mut();
-        if !cache.repond_pour(self.version, board_id) {
-            cache.parcours += 1;
-            cache.repere = Some((self.version, board_id.to_string()));
-            cache.valeur = self.calculer_les_bornes(board_id);
+        if cache.version != self.version {
+            cache.version = self.version;
+            cache.valeurs.clear();
         }
-        cache.valeur
+        if let Some((_, v)) = cache.valeurs.iter().find(|(id, _)| id == board_id) {
+            return *v;
+        }
+        cache.parcours += 1;
+        let valeur = self.calculer_les_bornes(board_id);
+        cache.valeurs.push((board_id.to_string(), valeur));
+        valeur
     }
 
     /// Le nombre de parcours réels du document faits par [`Self::content_bounds`].
@@ -427,23 +432,20 @@ impl Store {
     }
 }
 
-/// La dernière réponse de [`Store::content_bounds`], et le repère qui la rend valable.
+/// Les réponses de [`Store::content_bounds`] pour la version courante du document, **une par
+/// tableau interrogé** : deux rendus (la scène, la bande des rideaux) interrogent deux tableaux
+/// à chaque image, et une réponse unique se serait écrasée à chaque fois.
 ///
 /// Voir l'invariant BORNES-1 sur [`Store::content_bounds`].
 #[derive(Debug, Clone, Default)]
 pub(super) struct BornesDuContenu {
-    /// `(version du document, tableau interrogé)`. `None` tant que rien n'a été demandé.
-    repere: Option<(u64, String)>,
-    valeur: Option<crate::geometry::Rect>,
+    /// La version du document pour laquelle `valeurs` vaut ; elle se vide quand elle change.
+    version: u64,
+    valeurs: Vec<(String, Option<crate::geometry::Rect>)>,
     /// Compte les parcours réels : ce qui rend la garde testable au lieu de supposée.
     parcours: usize,
 }
 
-impl BornesDuContenu {
-    fn repond_pour(&self, version: u64, board_id: &str) -> bool {
-        matches!(&self.repere, Some((v, id)) if *v == version && id == board_id)
-    }
-}
 #[cfg(test)]
 mod bornes_minimisee_tests;
 #[cfg(test)]

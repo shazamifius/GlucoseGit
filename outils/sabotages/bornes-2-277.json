@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "BORNES-2 : une seule réponse gardée, la seconde chasse la première",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "        cache.valeurs.push((board_id.to_string(), valeur));",
+  "apres": "        cache.valeurs.clear();\n        cache.valeurs.push((board_id.to_string(), valeur));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bornes"
+  ]
+ }
+]

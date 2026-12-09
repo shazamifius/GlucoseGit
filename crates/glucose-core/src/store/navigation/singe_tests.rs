@@ -214,3 +214,20 @@ fn test_les_bornes_ne_se_recalculent_que_si_le_document_bouge() {
     assert_ne!(s.content_bounds(&b), premier);
     assert_eq!(s.parcours_des_bornes(), 2);
 }
+
+/// **Deux tableaux interrogés tour à tour** (la scène et la bande des rideaux, à chaque image) ne
+/// se chassent pas : chacun garde sa réponse tant que le document ne bouge pas.
+#[test]
+fn test_les_bornes_de_deux_tableaux_ne_s_ecrasent_pas() {
+    let mut s = Store::new("Projet");
+    let a = s.project.active_board_id.clone();
+    s.add_image(&a, BoardImage::new("i", 0.0, 0.0, 10.0, 10.0));
+    let b = s.add_board("Autre");
+    s.add_image(&b, BoardImage::new("j", 5.0, 5.0, 10.0, 10.0));
+    let (ra, rb) = (s.content_bounds(&a), s.content_bounds(&b));
+    let parcours = s.parcours_des_bornes();
+    for _ in 0..3 {
+        assert_eq!((s.content_bounds(&a), s.content_bounds(&b)), (ra, rb));
+    }
+    assert_eq!(s.parcours_des_bornes(), parcours, "chacun garde sa réponse");
+}
