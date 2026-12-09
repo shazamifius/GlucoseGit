@@ -54,6 +54,7 @@ fn encre(store: &Store) -> (Pixmap, usize) {
     let pass = ViewPass {
         vp,
         visibles: &rangs,
+        vues: &[],
         index: &index,
         contournement: None,
         header_h: 0.0,

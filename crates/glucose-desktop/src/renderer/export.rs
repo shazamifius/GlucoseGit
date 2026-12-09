@@ -71,6 +71,7 @@ impl Renderer {
         let pass = crate::params::ViewPass {
             vp,
             visibles: &rangs,
+            vues: &[],
             index: &self.spatial_hash,
             contournement: Some(super::arrow::Contournement::de(
                 &itineraires,

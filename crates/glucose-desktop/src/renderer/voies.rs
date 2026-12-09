@@ -470,6 +470,7 @@ impl Renderer {
         let pass = ViewPass {
             vp,
             visibles: &rangs,
+            vues: &[],
             index: &self.spatial_hash,
             contournement: Some(Contournement::de(
                 &self.itineraires,

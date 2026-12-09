@@ -304,6 +304,7 @@ fn test_dpi_1_la_carte_recoit_des_fleches_a_la_densite_de_l_ecran() {
             scale: 1.5,
         },
         visibles: &rangs,
+        vues: &[],
         index: &index,
         contournement: None,
         header_h: 0.0,

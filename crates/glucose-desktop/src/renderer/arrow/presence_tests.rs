@@ -98,6 +98,7 @@ fn ames(app: &GlucoseApp, souris: Option<(f64, f64)>) -> Vec<(String, f32)> {
     let pass = crate::params::ViewPass {
         vp: board.viewport,
         visibles: &rangs,
+        vues: &[],
         index: &app.renderer.spatial_hash,
         contournement: None,
         header_h: 0.0,

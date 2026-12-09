@@ -44,6 +44,7 @@ fn passe<'a>(rangs: &'a [u32], index: &'a glucose_core::quadtree::SpatialHash) -
     ViewPass {
         vp: vue(),
         visibles: rangs,
+        vues: &[],
         index,
         contournement: None,
         header_h: 0.0,

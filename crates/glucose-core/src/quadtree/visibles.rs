@@ -28,6 +28,10 @@
 pub struct Visibles<'a> {
     rangs: &'a [u32],
     board: &'a crate::types::Board,
+    /// Les annotations qu'on voit **ailleurs que dans le document** (🐞 57, fiche 292) : un nœud
+    /// poussé glisse jusqu'à sa place — l'indice dans `board.annotations`, trié, et l'annotation
+    /// telle qu'elle se voit. Vide, presque toujours.
+    vues: &'a [(u32, crate::types::Annotation)],
 }
 
 impl<'a> Visibles<'a> {
@@ -36,7 +40,17 @@ impl<'a> Visibles<'a> {
     /// Le tableau doit être **celui-là même** que le dernier [`super::SpatialHash::index_board`] a
     /// parcouru : ce sont ses longueurs qui situent les frontières entre les tranches.
     pub fn nouvelles(rangs: &'a [u32], board: &'a crate::types::Board) -> Self {
-        Self { rangs, board }
+        Self {
+            rangs,
+            board,
+            vues: &[],
+        }
+    }
+
+    /// **Les mêmes nœuds, dont certaines annotations se voient à une autre place** : la seule
+    /// lecture du tableau qui connaît la place vue (🐞 57). `vues` est trié par indice.
+    pub fn avec(self, vues: &'a [(u32, crate::types::Annotation)]) -> Self {
+        Self { vues, ..self }
     }
 
     /// **Les rangs des images visibles** : les premiers, puisque les images viennent d'abord dans
@@ -57,8 +71,14 @@ impl<'a> Visibles<'a> {
     pub fn annotations(self) -> impl Iterator<Item = &'a crate::types::Annotation> {
         let board = self.board;
         let debut = board.images.len();
+        let vues = self.vues;
         self.tranche(debut, debut + board.annotations.len())
-            .map(move |i| &board.annotations[i])
+            .map(
+                move |i| match vues.binary_search_by_key(&(i as u32), |v| v.0) {
+                    Ok(k) => &vues[k].1,
+                    Err(_) => &board.annotations[i],
+                },
+            )
     }
 
     /// Les dossiers visibles, dans l'ordre du tableau.

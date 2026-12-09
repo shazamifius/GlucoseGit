@@ -165,6 +165,7 @@ fn textes_de_loin(store: &Store, ecrire: Ecrire) -> (bool, bool) {
             scale: LOIN,
         },
         visibles: &rangs,
+        vues: &[],
         index: &index,
         contournement: None,
         header_h: 0.0,

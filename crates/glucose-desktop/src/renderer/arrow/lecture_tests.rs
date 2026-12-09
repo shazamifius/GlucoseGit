@@ -160,6 +160,7 @@ fn ame_pour_la_carte(app: &GlucoseApp, survole: Option<&str>) -> f32 {
     let pass = crate::params::ViewPass {
         vp: board.viewport,
         visibles: &rangs,
+        vues: &[],
         index: &app.renderer.spatial_hash,
         contournement: None,
         header_h: 0.0,

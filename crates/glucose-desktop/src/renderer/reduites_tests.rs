@@ -73,6 +73,7 @@ fn mode_3_le_cadrage_prete_sa_vue_a_la_minimisee() {
     let scene = crate::params::ViewPass {
         vp: sv[0].vp,
         visibles: &[],
+        vues: &[],
         index: &renderer.spatial_hash,
         contournement: Some(renderer.contournement()),
         header_h: 0.0,

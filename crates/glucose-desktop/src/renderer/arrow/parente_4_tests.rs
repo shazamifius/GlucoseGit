@@ -88,6 +88,7 @@ fn ames(app: &GlucoseApp, sens: &SensDesTextes, souris: Option<(f64, f64)>) -> V
     let pass = crate::params::ViewPass {
         vp: board.viewport,
         visibles: &rangs,
+        vues: &[],
         index: &app.renderer.spatial_hash,
         contournement: None,
         header_h: 0.0,

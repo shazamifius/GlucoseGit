@@ -31,6 +31,7 @@ impl Renderer {
             let scene = ViewPass {
                 vp: sv.vp,
                 visibles: &[],
+                vues: &[],
                 index: &self.spatial_hash,
                 contournement: Some(Contournement::de(
                     &self.itineraires,

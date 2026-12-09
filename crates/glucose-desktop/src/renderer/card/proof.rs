@@ -66,6 +66,7 @@ fn render_proof(typo: &Typography, text: &str, scale: f64) -> Pixmap {
             scale,
         },
         visibles: &rangs,
+        vues: &[],
         index: &index,
         contournement: None,
         header_h: 0.0,

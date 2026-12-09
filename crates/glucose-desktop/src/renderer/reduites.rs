@@ -104,6 +104,7 @@ pub fn passe_de<'a>(pass: ViewPass<'a>, sv: &'a SousVue) -> ViewPass<'a> {
     ViewPass {
         vp: sv.vp,
         visibles: &sv.rangs,
+        vues: &[],
         // Ses flèches lisent leurs bouts depuis son contenu.
         contournement: pass.contournement.map(|c| c.dans_le_cadre(sv.cadre)),
         ..pass

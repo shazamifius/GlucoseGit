@@ -320,6 +320,7 @@ fn rendu_de(texte: &str, edition: Option<&crate::renderer::TextEditSession>) -> 
                 scale: 1.4,
             },
             visibles: &rangs,
+            vues: &[],
             index: &index,
             contournement: None,
             header_h: 0.0,

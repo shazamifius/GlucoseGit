@@ -459,6 +459,7 @@ fn test_halo_pass_stays_within_budget_for_a_dense_board() {
     let pass = ViewPass {
         vp,
         visibles: &rangs,
+        vues: &[],
         index: &index,
         contournement: None,
         header_h: 40.0,
@@ -1017,6 +1018,7 @@ fn lueurs_des_deux_voies(
             scale: 1.5,
         },
         visibles: &rangs,
+        vues: &[],
         index: &index,
         contournement: None,
         header_h: 0.0,

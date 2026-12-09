@@ -482,6 +482,7 @@ fn rendre_une_tuile(atelier: &mut Atelier<'_>, adresse: Adresse) -> Option<(Pixm
     let pass = ViewPass {
         vp,
         visibles: &rangs,
+        vues: &[],
         index: atelier.index,
         // Une tuile ne porte que des photos : aucune flèche ne s'y cherche de chemin.
         contournement: None,
