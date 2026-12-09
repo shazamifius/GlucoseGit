@@ -140,7 +140,11 @@ fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, R
     // si le nœud est dessous. Le rang dans `voisins` départage les hauts égaux (le tri reste stable).
     let cle = |t: f64| {
         let b = t.to_bits();
-        if b >> 63 == 1 { !b } else { b | 1 << 63 }
+        if b >> 63 == 1 {
+            !b
+        } else {
+            b | 1 << 63
+        }
     };
     let mut ordre: Vec<(u64, usize)> = (voisins.iter().enumerate())
         .filter(|(_, v)| v.1.top >= cadre.bottom())
