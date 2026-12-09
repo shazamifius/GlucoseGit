@@ -51,7 +51,7 @@ impl super::Renderer {
     pub fn regler_le_focus(&mut self, store: &Store, membrane: Option<&str>) {
         let cle = membrane.map(|m| {
             (
-                store.project.active_board_id.clone(),
+                self.cible(store).map_or_else(String::new, |b| b.id.clone()),
                 m.to_string(),
                 store.version,
             )

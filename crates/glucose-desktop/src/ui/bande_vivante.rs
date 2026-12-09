@@ -89,6 +89,10 @@ pub fn peindre(ui: &mut UiState, store: &Store, theme: &Theme, ecran: (f32, f32)
         .unwrap_or_else(|| Box::new(Renderer::new()));
     rendu.tableau_cible = Some(tableau);
     rendu.theme = theme.clone();
+    // Seule la membrane, entière : ce qui l'entoure est sous le masque du focus (celui de la
+    // scène, pas un rognage de plus). Le fond du thème vient d'être remis : le focus se refait.
+    rendu.focus = Default::default();
+    rendu.regler_le_focus(store, membrane.as_deref());
     let complet = rendu.rendre_la_bande(&mut tampon.as_mut(), store, ui, vue);
     let bv = &mut ui.bande_vivante;
     bv.rendu = Some(rendu);

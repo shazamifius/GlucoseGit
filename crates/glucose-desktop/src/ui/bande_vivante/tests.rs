@@ -83,3 +83,24 @@ fn bande_vivante_1_dans_un_rideau_elle_montre_la_membrane() {
     peindre(&mut ui, &store, &Theme::dark(), ECRAN);
     assert!(ui.bande_vivante.pixmap.as_deref().is_some_and(de_l_encre));
 }
+
+/// **BANDE-VIVANTE-2 — la membrane seule, entière** : dans un rideau, ce qui l'entoure (un
+/// voisin que le cadre couperait au bord) est sous le masque du focus ; ce qu'elle contient se voit.
+#[test]
+fn bande_vivante_2_les_voisins_de_la_membrane_sont_sous_le_masque() {
+    let (mut store, tableau, rideau) = monde();
+    store.add_annotation(&tableau, Annotation::text("voisin", 700.0, 100.0, "À côté"));
+    store.set_active_board_id(&rideau);
+    let mut ui = UiState::default();
+    decider(&mut ui, &store, None);
+    peindre(&mut ui, &store, &Theme::dark(), ECRAN);
+    let rendu = ui.bande_vivante.rendu.as_ref().expect("le second rendu");
+    assert!(
+        rendu.focus.laisse_voir("t"),
+        "le contenu de la membrane se voit"
+    );
+    assert!(
+        !rendu.focus.laisse_voir("voisin"),
+        "un voisin est sous le masque"
+    );
+}
