@@ -13,7 +13,7 @@ use crate::error::{DesktopError, DesktopResult};
 use glucose_core::persist::histoire::{self, Genre};
 use glucose_core::persist::FILE_EXTENSION;
 use glucose_core::types::Project;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 // ── Dialogues ───────────────────────────────────────────────────────────────
@@ -231,9 +231,10 @@ impl GlucoseApp {
             path: path.display().to_string(),
             reason: e.to_string(),
         };
-        let mut f = std::fs::File::open(path).map_err(ouvrir_err)?;
         let mut tete = [0u8; 16];
-        let lus = f.read(&mut tete).map_err(ouvrir_err)?;
+        let lus = std::fs::File::open(path)
+            .and_then(|mut f| f.read(&mut tete))
+            .map_err(ouvrir_err)?;
         if glucose_core::persist::tauri::reconnaitre(&tete[..lus]).is_some() {
             let octets = std::fs::read(path).map_err(ouvrir_err)?;
             return self.importer_de_tauri(path, &octets).map(Ouverture::Tauri);
@@ -256,7 +257,10 @@ impl GlucoseApp {
                 ),
             });
         }
-        f.seek(SeekFrom::Start(0)).map_err(ouvrir_err)?;
+        // Relu à part : sous Windows, une poignée de lecture que celle-ci garderait ouverte
+        // pendant la question « un autre l'écrit-il ? » ferait répondre oui pour tout fichier
+        // en lecture seule — c'était elle qui le tenait.
+        let f = std::fs::File::open(path).map_err(ouvrir_err)?;
         let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
         let adoption = self.adopter_un_ouvert(&ouvert, path.to_path_buf());
         Ok(Ouverture::Glucose(OpenReport {
