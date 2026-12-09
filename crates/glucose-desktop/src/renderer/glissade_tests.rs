@@ -180,3 +180,51 @@ fn les_itineraires_suivent_la_glissade() {
         );
     }
 }
+
+/// **Aucun site de peinture ne passe `vues: &[]`** (🐞 57) : la voie de la carte graphique le
+/// faisait, et au pilote le voisin sautait — aucune épreuve du rendu par le processeur ne
+/// pouvait le voir. Seuls ceux-ci le peuvent : des lecteurs qui n'affichent rien d'animé (la
+/// main, l'export, les épreuves de preuve, les tuiles de photos, les minimisées — fiche 278).
+#[test]
+fn seuls_les_lecteurs_sans_image_passent_des_vues_vides() {
+    const ADMIS: [&str; 12] = [
+        "interactions/selection.rs",
+        "interactions/arrow_edit.rs",
+        "interactions/survol.rs",
+        "renderer/reduites.rs",
+        "renderer/cadrage.rs",
+        "renderer/export.rs",
+        "renderer/grille.rs",
+        "renderer/domain/proof.rs",
+        "renderer/arrow/itineraires.rs",
+        "renderer/card/proof.rs",
+        "renderer/voies/minimisees.rs",
+        "renderer/arrow/noeuds.rs",
+    ];
+    let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut piles = vec![racine.clone()];
+    let mut hors_liste = Vec::new();
+    while let Some(d) = piles.pop() {
+        for e in std::fs::read_dir(d).unwrap().flatten() {
+            let p = e.path();
+            let nom = p.to_string_lossy().to_string();
+            if p.is_dir() {
+                piles.push(p);
+            } else if nom.ends_with(".rs") && !nom.contains("test") {
+                let source = std::fs::read_to_string(&p).unwrap();
+                let relatif = p
+                    .strip_prefix(&racine)
+                    .unwrap()
+                    .to_string_lossy()
+                    .to_string();
+                if source.contains(concat!("vues: ", "&[]")) && !ADMIS.contains(&relatif.as_str()) {
+                    hors_liste.push(relatif);
+                }
+            }
+        }
+    }
+    assert!(
+        hors_liste.is_empty(),
+        "des vues vides dans la peinture : {hors_liste:?}"
+    );
+}

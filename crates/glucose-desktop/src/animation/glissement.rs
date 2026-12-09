@@ -21,6 +21,21 @@ use std::collections::HashMap;
 
 const DUREE_MS: f64 = timing::MEMBRANE_TWEEN_MS as f64;
 
+/// **L'horloge figée des essais** (`GLUCOSE_HORLOGE_GLISSADE=<ms>`) : toute glissade se voit
+/// comme `<ms>` après son départ, et n'avance plus — de quoi la prendre en capture au pilote, où
+/// une image met plus de 200 ms. Lue une fois, seulement si la variable existe ; une épreuve
+/// tombe si elle est posée dans l'environnement des épreuves, une autre si une ligne d'ailleurs
+/// la lit.
+pub(crate) fn horloge_figee() -> Option<f64> {
+    static FIGEE: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
+    *FIGEE.get_or_init(|| {
+        std::env::var("GLUCOSE_HORLOGE_GLISSADE")
+            .ok()
+            .and_then(|v| v.parse::<f64>().ok())
+            .filter(|f| *f >= 0.0)
+    })
+}
+
 /// Un nœud en glissade : d'où son décalage part, et depuis quand.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Glissade {
@@ -29,13 +44,18 @@ struct Glissade {
 }
 
 impl Glissade {
+    /// Le temps écoulé depuis le départ, ou celui de l'horloge figée.
+    fn ecoule(&self, ms: f64) -> f64 {
+        horloge_figee().unwrap_or(ms - self.debut_ms)
+    }
+
     fn decalage(&self, ms: f64) -> (f64, f64) {
-        let reste = 1.0 - Curve::EaseOutCubic.at((ms - self.debut_ms) / DUREE_MS);
+        let reste = 1.0 - Curve::EaseOutCubic.at(self.ecoule(ms) / DUREE_MS);
         (self.depart.0 * reste, self.depart.1 * reste)
     }
 
     fn finie(&self, ms: f64) -> bool {
-        ms - self.debut_ms >= DUREE_MS
+        self.ecoule(ms) >= DUREE_MS
     }
 }
 
@@ -198,5 +218,37 @@ mod tests {
         g.declarer("a", (0.0, 0.0), (0.0, 10.0), 0.0);
         g.declarer("a", (0.0, 10.0), (0.0, 0.0), 0.0);
         assert!(g.est_vide(), "revenu à sa place avant d'avoir bougé");
+    }
+
+    /// **L'horloge figée n'est jamais posée hors des essais** : posée dans l'environnement des
+    /// épreuves, toutes les glissades y seraient arrêtées.
+    #[test]
+    fn glissement_horloge_figee_absente_des_epreuves() {
+        assert_eq!(horloge_figee(), None, "GLUCOSE_HORLOGE_GLISSADE est posée");
+    }
+
+    /// Et seul ce fichier la lit : une autre ligne qui la lirait figerait les glissades
+    /// d'ailleurs.
+    #[test]
+    fn glissement_horloge_figee_n_est_lue_que_la() {
+        let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut lue = Vec::new();
+        let mut piles = vec![racine];
+        while let Some(d) = piles.pop() {
+            for e in std::fs::read_dir(d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    piles.push(p);
+                } else if p.extension().is_some_and(|x| x == "rs")
+                    && std::fs::read_to_string(&p)
+                        .unwrap()
+                        .contains(concat!("GLUCOSE_HORLOGE", "_GLISSADE"))
+                {
+                    lue.push(p);
+                }
+            }
+        }
+        assert_eq!(lue.len(), 1, "lue ailleurs : {lue:?}");
+        assert!(lue[0].ends_with("animation/glissement.rs"));
     }
 }

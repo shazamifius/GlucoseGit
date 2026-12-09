@@ -150,5 +150,24 @@
    "--lib",
    "pousser_57"
   ]
+ },
+ {
+  "nom": "la voie de la carte graphique passe des vues vides (le voisin saute)",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "vues: &vues,",
+  "apres": "vues: &[],",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "seuls_les_lecteurs"
+  ]
  }
 ]

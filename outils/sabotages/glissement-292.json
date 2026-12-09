@@ -59,8 +59,8 @@
  {
   "nom": "la glissade ne rejoint jamais tout à fait la place",
   "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
-  "avant": "let reste = 1.0 - Curve::EaseOutCubic.at((ms - self.debut_ms) / DUREE_MS);",
-  "apres": "let reste = 1.0 - 0.99 * Curve::EaseOutCubic.at((ms - self.debut_ms) / DUREE_MS);",
+  "avant": "let reste = 1.0 - Curve::EaseOutCubic.at(self.ecoule(ms) / DUREE_MS);",
+  "apres": "let reste = 1.0 - 0.99 * Curve::EaseOutCubic.at(self.ecoule(ms) / DUREE_MS);",
   "cmd": [
    "bash",
    "outils/borne.sh",
