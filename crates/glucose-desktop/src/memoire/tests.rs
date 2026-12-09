@@ -50,12 +50,22 @@ fn test_relire_la_memoire_est_assez_bon_marche_pour_chaque_image() {
     // Une lecture de chauffe : la première touche le fichier virtuel ou charge le symbole.
     let _ = Memoire::du_systeme();
 
-    let tours = 1000;
-    let depart = std::time::Instant::now();
-    for _ in 0..tours {
-        std::hint::black_box(Memoire::du_systeme());
-    }
-    let par_lecture = depart.elapsed() / tours;
+    // **Le meilleur de cinquante lots, pas la moyenne de mille lectures** (🐞 61) : la machine
+    // chargée n'ajoute jamais que du retard — un lot que l'ordonnanceur n'a pas interrompu donne
+    // le vrai coût du travail (un `pread`, aucune allocation), quelle que soit la charge ; une
+    // moyenne, elle, compte les interruptions des autres et tombait au hasard sous la suite
+    // entière. La borne n'a pas bougé : elle dit toujours « plus d'un centième d'image ».
+    let (lots, par_lot) = (50u32, 100u32);
+    let par_lecture = (0..lots)
+        .map(|_| {
+            let depart = std::time::Instant::now();
+            for _ in 0..par_lot {
+                std::hint::black_box(Memoire::du_systeme());
+            }
+            depart.elapsed() / par_lot
+        })
+        .min()
+        .expect("des lots");
 
     println!("[memoire] une lecture coûte {par_lecture:?}");
     // Le budget d'une image à 400 fps est de 2,5 ms. Une lecture qui prend plus d'un centième
