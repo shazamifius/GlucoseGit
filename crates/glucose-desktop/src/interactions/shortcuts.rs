@@ -246,7 +246,16 @@ impl GlucoseApp {
         if self.annuler_l_opacite() {
             return;
         }
-        self.cancel_resize();
+        // Un redimensionnement en cours s'annule avant tout ; puis, rien d'autre à renoncer,
+        // Échap lâche ce qui est choisi (CHOIX-2, fiche 294 ; 🐞 64) : la sélection se défait
+        // au clavier, et `Ctrl+Z` la rend.
+        if self.cancel_resize() {
+            return;
+        }
+        if self.store.compte_de_la_selection() > 0 {
+            self.store.clear_selection();
+            self.sonder();
+        }
     }
 
     /// `Espace` bascule sur l'outil Pan — et y reste.
@@ -314,6 +323,11 @@ impl GlucoseApp {
             self.sonder();
             return;
         }
+        // Le geste le plus récent est-il un choix ? Alors `Ctrl+Z` rend la sélection d'avant (CHOIX-2).
+        if self.store.annuler_un_choix() {
+            self.sonder();
+            return;
+        }
         let done = self.store.undo();
         // Ce qu'on défait se pose d'un coup, jamais en glissant (🐞 57).
         self.renderer.glissements.poser_tout();
@@ -325,6 +339,10 @@ impl GlucoseApp {
     pub(crate) fn retablir(&mut self) {
         if self.editing_session.is_some() {
             self.apply_text_command(super::text_edit::keys::Command::Redo, false);
+            self.sonder();
+            return;
+        }
+        if self.store.refaire_un_choix() {
             self.sonder();
             return;
         }
@@ -555,5 +573,7 @@ fn touche_de_fonction(n: &NamedKey) -> Option<Touche> {
     Some(Touche::Nommee(Nommee::F(rang as u8 + 1)))
 }
 
+#[cfg(test)]
+mod choix_tests;
 #[cfg(test)]
 mod tests;

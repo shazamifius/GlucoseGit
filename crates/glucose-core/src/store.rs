@@ -51,6 +51,7 @@ mod folders;
 mod glisser;
 mod groupe;
 mod grouper;
+mod histoire_des_choix;
 mod ids;
 pub(crate) use ids::numeric_suffix;
 mod images;
@@ -159,6 +160,9 @@ pub struct Store {
     /// Le glisser en cours, s'il y en a un : ce qu'il emporte et d'où chaque chose part
     /// (GLISSER-1).
     glisser: Option<glisser::Glisser>,
+
+    /// Les pas de la sélection, pour `Ctrl+Z` (CHOIX-2, fiche 294) : hors du document et du journal.
+    histoire_des_choix: histoire_des_choix::HistoireDesChoix,
 }
 
 impl Store {
@@ -181,6 +185,7 @@ impl Store {
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),
             glisser: None,
+            histoire_des_choix: histoire_des_choix::HistoireDesChoix::default(),
             histoire_de_la_vue: retour::HistoireDeLaVue::default(),
             fenetre_des_liens: None,
         }

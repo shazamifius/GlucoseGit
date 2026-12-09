@@ -137,6 +137,10 @@ impl ApplicationHandler for GlucoseApp {
         let entree = std::time::Instant::now();
         self.chronique.entracte.imputer(entree, Poste::Main);
         self.aiguiller(event);
+        // Le pas de sélection se note une fois l'événement fini et la main levée (CHOIX-2).
+        let main_posee =
+            self.boutons.gauche || self.boutons.droit_ou_milieu || self.toucher.doigts.nombre() > 0;
+        self.store.noter_les_choix(main_posee);
         self.chronique
             .entracte
             .imputer(std::time::Instant::now(), Poste::Systeme);

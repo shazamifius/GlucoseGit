@@ -1,0 +1,135 @@
+[
+ {
+  "nom": "🐞 64 : la main posée ne note rien (un rectangle = un pas)",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "if main_posee || self.in_live_edit() {",
+  "apres": "if self.in_live_edit() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "🐞 64 : un geste du document efface la pile",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "        if version != self.version {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "🐞 64 : un pas n'est rendu que si le document n'a pas bougé",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "Some((_, v)) if *v == self.version => {}",
+  "apres": "Some(_) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "🐞 64 : un nouveau choix efface ce qu'on pouvait refaire",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "            h.refaire.clear();\n        }\n        h.vu",
+  "apres": "        }\n        h.vu",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "🐞 64 : Échap lâche la sélection",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        if self.store.compte_de_la_selection() > 0 {\n            self.store.clear_selection();",
+  "apres": "        if false {\n            self.store.clear_selection();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "choix_tests"
+  ]
+ },
+ {
+  "nom": "🐞 64 : Ctrl+Z rend la sélection d'avant",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        if self.store.annuler_un_choix() {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "choix_tests"
+  ]
+ },
+ {
+  "nom": "🐞 64 : Ctrl+Y rend la sélection défaite",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        if self.store.refaire_un_choix() {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "choix_tests"
+  ]
+ }
+]
