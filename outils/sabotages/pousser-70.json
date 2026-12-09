@@ -1,0 +1,9 @@
+[
+  {
+    "nom": "POUSSER-70 — les origines d'un voisin deplace par une autre main sont gardees",
+    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "avant": "origines.retain(|o| o.0 == id || !deplaces.contains(o.0.as_str()));",
+    "apres": "let _ = &deplaces;",
+    "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "store::pousser"]
+  }
+]

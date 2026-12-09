@@ -505,3 +505,28 @@ fn test_pousser_par_le_journal_deplace_sans_figer_la_taille_et_fait_grandir_la_m
         .and_then(Annotation::rect);
     assert_eq!(m, Some(Rect::new(0.0, 0.0, 440.0, 120.0)), "plus large");
 }
+
+/// **Une autre main bouge un voisin pendant que la poussée le tient** (🐞 70) : le voisin est déjà
+/// poussé (ses origines sont gardées) ; un agent, un participant ou un `Ctrl+Z` le met ailleurs ;
+/// l'image suivante ne doit pas l'écraser de ce que la loi lui donnait depuis son ancienne origine.
+#[test]
+fn test_pousser_70_un_voisin_bouge_par_une_autre_main_pendant_la_poussee_reste_la() {
+    let mut store = Store::new("essai");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, texte("t", (0.0, 0.0, 200.0, 100.0), None));
+    store.add_annotation(&board, texte("dessous", (0.0, 130.0, 200.0, 60.0), None));
+    let haut = |s: &Store| {
+        let b = s.active_board().expect("le tableau");
+        bas_de(&b.annotations, "dessous") - 60.0
+    };
+    let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 200.0, 100.0))];
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 150.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    assert_eq!(haut(&store), 180.0, "poussé");
+    store.set_annotation_rect(&board, "dessous", Rect::new(0.0, 500.0, 200.0, 60.0));
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 160.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    store.end_live_edit();
+    assert_eq!(haut(&store), 500.0, "là où l'autre main l'a mis");
+}

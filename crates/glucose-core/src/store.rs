@@ -169,6 +169,9 @@ pub struct Store {
 
     /// Les pas de la sélection, pour `Ctrl+Z` (CHOIX-2, fiche 294) : hors du document et du journal.
     histoire_des_choix: histoire_des_choix::HistoireDesChoix,
+
+    /// Ce que la poussée du geste ouvert a écrit à sa dernière image (🐞 70) : hors du document.
+    poussee_ecrite: pousser::Ecrit,
 }
 
 impl Store {
@@ -192,6 +195,7 @@ impl Store {
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),
             glisser: None,
+            poussee_ecrite: pousser::Ecrit::default(),
             histoire_des_choix: histoire_des_choix::HistoireDesChoix::default(),
             histoire_de_la_vue: retour::HistoireDeLaVue::default(),
             fenetre_des_liens: None,

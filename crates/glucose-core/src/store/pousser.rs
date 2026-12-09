@@ -21,6 +21,15 @@ use super::Store;
 use crate::geometry::Rect;
 use crate::types::{Annotation, Board};
 
+/// **Ce que la poussée a écrit à sa dernière image** (🐞 70) : le geste ouvert (son numéro dans le
+/// journal), le tableau, et la boîte écrite de chaque nœud poussé.
+#[derive(Debug, Clone, Default)]
+pub struct Ecrit {
+    geste: Option<u64>,
+    board: String,
+    rects: std::collections::HashMap<String, Rect>,
+}
+
 /// **Ce que la loi de la fiche 145 lit d'un nœud** : son nom, sa boîte, sa membrane — un nœud, ou un
 /// nœud vu à sa place d'origine ([`AOrigine`]), jamais une copie du tableau (une annotation pèse
 /// ~512 octets : la cloner pour lire sa boîte coûterait, sur un grand tableau, à chaque saisie).
@@ -350,6 +359,7 @@ impl Store {
         origines: &mut Vec<(String, Rect)>,
         id: &str,
     ) {
+        self.oublier_les_deplaces(board_id, origines, id);
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return;
         };
@@ -389,7 +399,47 @@ impl Store {
                 origines.push((qui, c));
             }
         }
+        self.poussee_ecrite = Ecrit {
+            geste: self.journal.en_cours().map(|(n, _)| n),
+            board: board_id.to_string(),
+            rects: touches.iter().cloned().collect(),
+        };
         self.ecrire_les_poussees(board_id, touches);
+    }
+
+    /// **Un voisin que quelqu'un d'autre a déplacé n'est plus à la loi de ce geste** (🐞 70) : ses
+    /// origines gardées l'auraient ramené d'où la loi le pousse, effaçant le déplacement d'un agent,
+    /// d'un participant ou d'un `Ctrl+Z`. Ce que la dernière image a écrit est retenu ; ce qui n'a
+    /// plus cette boîte a été touché ailleurs : son origine est oubliée, sa place d'aujourd'hui
+    /// devient son départ. Rien ne se compare hors de ce geste (le numéro du geste fait foi).
+    fn oublier_les_deplaces(&self, board_id: &str, origines: &mut Vec<(String, Rect)>, id: &str) {
+        let ecrit = &self.poussee_ecrite;
+        let Some((geste, _)) = self.journal.en_cours() else {
+            return;
+        };
+        if ecrit.geste != Some(geste) || ecrit.board != board_id || origines.len() < 2 {
+            return;
+        }
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return;
+        };
+        let deplaces: std::collections::HashSet<&str> = (b.annotations.iter())
+            .filter_map(|a| Some((a.id(), a.rect()?)))
+            .filter(|(nom, r)| {
+                ecrit.rects.get(*nom).is_some_and(|w| {
+                    [
+                        r.left - w.left,
+                        r.top - w.top,
+                        r.width - w.width,
+                        r.height - w.height,
+                    ]
+                    .iter()
+                    .any(|d| d.abs() > 1e-6)
+                })
+            })
+            .map(|(nom, _)| nom)
+            .collect();
+        origines.retain(|o| o.0 == id || !deplaces.contains(o.0.as_str()));
     }
 
     /// **Écrire ce que la loi a poussé**, en peu de gestes : les nœuds qui vont du même pas
