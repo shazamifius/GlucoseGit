@@ -121,7 +121,7 @@ impl GlucoseApp {
                 ..rect
             };
             self.store.set_annotation_rect(&board, ann_id, neuve);
-            (self.store).pousser_en_ecrivant(&board, origines, ann_id);
+            self.pousser_en_glissant(&board, origines, ann_id);
         }
     }
 
@@ -162,8 +162,25 @@ impl GlucoseApp {
         self.store.set_annotation_rect(&board, ann_id, neuve);
         // Plus large, il écarte ce qu'il atteint, comme en écrivant (fiche 198).
         let mut origines = vec![(ann_id.to_string(), rect)];
-        (self.store).pousser_en_ecrivant(&board, &mut origines, ann_id);
+        self.pousser_en_glissant(&board, &mut origines, ann_id);
         self.store.end_live_edit();
+    }
+
+    /// **Pousse ce que le texte écrit pousse, et le fait glisser** (🐞 57, fiche 292) : la photo
+    /// des places avant, celle d'après — ce qui a bougé, voisins et contenus emportés compris, se
+    /// voit encore où on le voyait, puis glisse. Le document, lui, a déjà sa place vraie.
+    fn pousser_en_glissant(&mut self, board: &str, origines: &mut Vec<(String, Rect)>, id: &str) {
+        let avant = self.store.places_des_annotations(board);
+        (self.store).pousser_en_ecrivant(board, origines, id);
+        let ms = self.horloge_ms();
+        let mut glisse = false;
+        for (qui, de, vers) in self.store.deplaces_depuis(board, &avant) {
+            self.renderer.glissements.declarer(&qui, de, vers, ms);
+            glisse = true;
+        }
+        if glisse {
+            self.sonder();
+        }
     }
 
     /// La boîte d'un nœud du tableau ouvert, telle qu'elle est maintenant.

@@ -102,7 +102,7 @@
  {
   "nom": "198 — le double-clic qui libère ne pousse pas",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-  "avant": "        (self.store).pousser_en_ecrivant(&board, &mut origines, ann_id);\n        self.store.end_live_edit();",
+  "avant": "        self.pousser_en_glissant(&board, &mut origines, ann_id);\n        self.store.end_live_edit();",
   "apres": "        let _ = &mut origines;\n        self.store.end_live_edit();",
   "cmd": [
    "bash",

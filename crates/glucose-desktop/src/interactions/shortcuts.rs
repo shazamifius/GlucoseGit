@@ -315,6 +315,8 @@ impl GlucoseApp {
             return;
         }
         let done = self.store.undo();
+        // Ce qu'on défait se pose d'un coup, jamais en glissant (🐞 57).
+        self.renderer.glissements.poser_tout();
         self.toast_if(done, "Annuler");
         self.sonder();
     }
@@ -327,6 +329,7 @@ impl GlucoseApp {
             return;
         }
         let done = self.store.redo();
+        self.renderer.glissements.poser_tout();
         self.toast_if(done, "Rétablir");
         self.sonder();
     }

@@ -227,3 +227,30 @@ fn test_57_aucun_bord_ne_recule_en_ecrivant() {
         (t, d, s) = (t2, d2, s2);
     }
 }
+
+/// **🐞 57 — ce que la saisie pousse glisse** : le voisin a sa place vraie tout de suite, et se
+/// voit encore plus haut, où il était ; rien ne glisse tant qu'on n'a rien poussé.
+#[test]
+fn test_pousser_57_le_voisin_pousse_glisse() {
+    let mut app = en_saisie();
+    assert!(app.renderer.glissements.est_vide(), "rien n'a été poussé");
+    let avant = boite(&app, "dessous").top;
+    taper(&mut app, "\nune deuxième ligne");
+    let apres = boite(&app, "dessous").top;
+    assert!(apres > avant, "sa place vraie est déjà la neuve");
+    let (dx, dy) = app
+        .renderer
+        .glissements
+        .decalage("dessous", app.horloge_ms());
+    assert_eq!(dx, 0.0);
+    assert!(
+        dy < -1.0 && dy > avant - apres - 1e-6,
+        "il se voit encore plus haut : {dy} pour une poussée de {}",
+        apres - avant
+    );
+    assert_eq!(
+        app.renderer.glissements.decalage("t", app.horloge_ms()),
+        (0.0, 0.0),
+        "le texte qu'on écrit ne glisse pas : il grandit"
+    );
+}
