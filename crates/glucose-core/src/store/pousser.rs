@@ -129,6 +129,12 @@ fn transposee(r: Rect) -> Rect {
 /// `ECART` —, et pousse à son tour, par haut croissant : l'ordre est gardé. Rend la boîte neuve de
 /// chaque voisin qui descend.
 fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, Rect)> {
+    // Un pousseur dont le bas n'avance pas ne pousse rien : le haut qu'il donne à un voisin
+    // (`bas + min(ECART, écart)`) ne dépasse jamais le haut de ce voisin. Pousser sur un seul axe ne
+    // coûte donc que le balayage de cet axe.
+    if neuve.bottom() <= cadre.bottom() {
+        return Vec::new();
+    }
     let mut dessous = voisins.to_vec();
     dessous.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
     // Chaque pousseur : sa boîte de départ, et sa boîte neuve — rangés par colonnes (leur étendue
@@ -356,9 +362,15 @@ impl Store {
         let poussees: Vec<(String, Option<Rect>)> = (faits.iter())
             .map(|f| (depart[f.0].id().to_string(), depart[f.0].rect()))
             .collect();
-        origines.retain(|o| o.0 == id || poussees.iter().any(|p| p.0 == o.0));
+        {
+            let en_poussees: std::collections::HashSet<&str> =
+                poussees.iter().map(|p| p.0.as_str()).collect();
+            origines.retain(|o| o.0 == id || en_poussees.contains(o.0.as_str()));
+        }
+        let mut presents: std::collections::HashSet<String> =
+            origines.iter().map(|o| o.0.clone()).collect();
         for (qui, cadre) in poussees {
-            if let Some(c) = cadre.filter(|_| !origines.iter().any(|o| o.0 == qui)) {
+            if let Some(c) = cadre.filter(|_| presents.insert(qui.clone())) {
                 origines.push((qui, c));
             }
         }

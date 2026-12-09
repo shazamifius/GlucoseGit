@@ -180,7 +180,7 @@
   {
     "nom": "POUSSER-145 — ce qui revient n'est pas oublié",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "origines.retain(|o| o.0 == id || poussees.iter().any(|p| p.0 == o.0));",
+    "avant": "origines.retain(|o| o.0 == id || en_poussees.contains(o.0.as_str()));",
     "apres": "origines.retain(|_| true);",
     "cmd": [
       "bash",
