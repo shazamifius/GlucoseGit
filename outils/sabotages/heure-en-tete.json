@@ -1,0 +1,24 @@
+[
+ {
+  "nom": "l'heure en tête : le message tapé la porte",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        texte = avec_l_heure(texte)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.HeureEnTete"
+  ]
+ },
+ {
+  "nom": "l'heure en tête : « [Relais] » la porte",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        return f\"[Relais · {h}, heure lue]{texte[len('[Relais]'):]}\"",
+  "apres": "        return texte",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.HeureEnTete"
+  ]
+ }
+]
