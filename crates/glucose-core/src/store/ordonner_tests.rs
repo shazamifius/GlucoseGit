@@ -299,3 +299,43 @@ fn ordonner_pousse_ce_que_le_bloc_recouvre() {
     assert_eq!(boite(&s, &b, "bas"), bas0);
     assert!(!s.undo(), "une seule entrée");
 }
+
+/// **🐞 59, la poussée prend une membrane entière** : une membrane non choisie que le bloc
+/// recouvre descend avec ce qu'elle contient, d'un même pas — le contenu reste dans sa membrane.
+#[test]
+fn ordonner_pousse_une_membrane_non_choisie_avec_son_contenu() {
+    let mut s = Store::new("poussee-membrane");
+    let b = s.project.active_board_id.clone();
+    for m in [
+        Annotation::membrane("m1", 0.0, 0.0, 200.0, 100.0),
+        Annotation::membrane("m2", 500.0, 300.0, 200.0, 100.0),
+        Annotation::membrane("m3", 50.0, 900.0, 100.0, 100.0),
+        Annotation::membrane("autre", 30.0, 130.0, 150.0, 90.0),
+    ] {
+        s.add_annotation(&b, m);
+    }
+    s.add_annotation(&b, Annotation::text("dedans", 45.0, 160.0, "dans autre"));
+    s.journal.clear();
+    s.selected_annotation_ids = vec!["m1".into(), "m2".into(), "m3".into()].into();
+    let (autre0, dedans0) = (boite(&s, &b, "autre"), boite(&s, &b, "dedans"));
+    let ids = s.membranes_a_ranger(&b);
+    assert!(
+        !ids.contains(&"autre".to_string()),
+        "elle n'est pas choisie"
+    );
+    s.ranger_les_membranes(&b, &ids, 20.0, 2);
+    let (autre, dedans) = (boite(&s, &b, "autre"), boite(&s, &b, "dedans"));
+    for m in ["m1", "m2", "m3"] {
+        assert!(
+            !boite(&s, &b, m).overlaps(autre),
+            "{m} recouvre encore autre"
+        );
+    }
+    let (da, dd) = (autre.top - autre0.top, dedans.top - dedans0.top);
+    assert!(da > 0.0, "autre est descendue");
+    assert_eq!(da, dd, "son contenu l'a suivie d'un même pas");
+    assert_eq!(dedans.left - autre.left, dedans0.left - autre0.left);
+    assert!(s.undo());
+    assert_eq!(boite(&s, &b, "autre"), autre0);
+    assert_eq!(boite(&s, &b, "dedans"), dedans0);
+}
