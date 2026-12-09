@@ -10,7 +10,7 @@
 //! Le clic lit la même carte, pour viser ce qu'il voit.
 
 use crate::params::ViewPass;
-use glucose_core::membrane_reduite::{carte_des_reductions, CarteDesReductions, Reduction};
+use glucose_core::membrane_reduite::{carte_des_reductions_figee, CarteDesReductions, Reduction};
 use glucose_core::store::Store;
 use glucose_core::types::Viewport;
 
@@ -37,7 +37,7 @@ impl SousVue {
 #[derive(Debug, Default)]
 pub struct ReduitesDuRendu {
     /// (tableau, membrane focalisée, version du document).
-    cle: Option<(String, Option<String>, u64)>,
+    cle: Option<(String, Option<String>, u64, bool)>,
     carte: Option<CarteDesReductions>,
     /// Les sous-vues de l'image en cours, du dernier cadrage.
     pub sous_vues: Vec<SousVue>,
@@ -52,18 +52,22 @@ impl ReduitesDuRendu {
         focus: Option<&str>,
     ) {
         let tableau = board.map_or("", |b| b.id.as_str());
-        let a_jour = self
-            .cle
-            .as_ref()
-            .is_some_and(|(t, f, v)| t == tableau && f.as_deref() == focus && *v == store.version);
+        let a_jour = self.cle.as_ref().is_some_and(|(t, f, v, g)| {
+            t == tableau
+                && f.as_deref() == focus
+                && *v == store.version
+                && *g == store.k_fige.is_some()
+        });
         if a_jour {
             return;
         }
-        self.carte = board.and_then(|b| carte_des_reductions(b, focus));
+        self.carte =
+            board.and_then(|b| carte_des_reductions_figee(b, focus, store.k_fige.as_ref()));
         self.cle = Some((
             tableau.to_string(),
             focus.map(str::to_string),
             store.version,
+            store.k_fige.is_some(),
         ));
     }
 

@@ -75,6 +75,9 @@ pub struct Glisser {
     /// **L'échelle de la membrane minimisée** où se dessine tout ce qu'on glisse (fiche 278) : un
     /// pas de la souris y vaut `1 / échelle` dans son contenu, pour que le nœud la suive.
     pub reduction: Option<f64>,
+    /// Le glisser a déjà changé la sélection de membrane : son déplacement se compte depuis là, mais
+    /// le geste a bien eu lieu (le lâcher doit finir son travail).
+    pub deplace: bool,
 }
 
 impl GlucoseApp {
@@ -85,8 +88,17 @@ impl GlucoseApp {
         self.glisser.applique = (0.0, 0.0);
         self.glisser.reduction = self.echelle_de_la_selection();
         self.store.begin_live_edit();
+        // Un nœud tenu est en transit : le contenu des minimisées garde son échelle sous la main.
+        let tableau = self.store.project.active_board_id.clone();
+        self.store.figer_les_echelles(&tableau);
 
-        // Préparer la boîte englobante, et ce que l'aimant ne regarde pas (SNAP-1). Ce qui bouge
+        self.preparer_la_base_du_glisser();
+    }
+
+    /// La boîte englobante de ce qu'on glisse, et ce que l'aimant ne regarde pas (SNAP-1) — à l'appui,
+    /// et de nouveau quand le dépôt en transit change d'échelle.
+    fn preparer_la_base_du_glisser(&mut self) {
+        // Ce que l'aimant ne regarde pas (SNAP-1). Ce qui bouge
         // est ce que la sélection emporte — le contenu de ses membranes compris (MEMB-1) : il se
         // redessine avec elle, et une membrane ne s'aimante pas sur ses propres membres.
         let emport = self
@@ -110,16 +122,43 @@ impl GlucoseApp {
 
     /// L'échelle de la minimisée qui porte tout ce qu'on choisit, s'il y en a une seule.
     fn echelle_de_la_selection(&self) -> Option<f64> {
-        let reduites = &self.renderer.reduites;
+        self.echelle_commune(self.renderer.reduites.carte())
+    }
+
+    /// La même, lue dans une carte neuve (échelles figées) : le rendu n'a pas encore vu le dépôt.
+    fn echelle_en_transit(&self) -> Option<f64> {
+        let board = self.store.active_board()?;
+        let carte = glucose_core::membrane_reduite::carte_des_reductions_figee(
+            board,
+            self.renderer.focus.membrane(),
+            self.store.k_fige.as_ref(),
+        );
+        self.echelle_commune(carte.as_ref())
+    }
+
+    fn echelle_commune(
+        &self,
+        carte: Option<&glucose_core::membrane_reduite::CarteDesReductions>,
+    ) -> Option<f64> {
         let store = &self.store;
         let mut ids = (store.selected_image_ids.iter()).chain(&store.selected_annotation_ids);
-        let premiere = reduites.de(ids.next()?)?;
+        let premiere = carte?.de(ids.next()?)?;
         let la_meme = |id: &String| {
-            reduites
-                .de(id)
+            carte
+                .and_then(|c| c.de(id))
                 .is_some_and(|r| r.membrane == premiere.membrane)
         };
         (ids.all(la_meme) && store.selected_folder_ids.is_empty()).then_some(premiere.echelle)
+    }
+
+    /// **Un nœud tenu change de membrane sous la main** (fiche 278) : le dépôt a posé son
+    /// appartenance et sa place (centre vu gardé) ; le geste repart de la main, à l'échelle de sa
+    /// nouvelle membrane — la réduite en y entrant, la vraie en en sortant.
+    fn reprendre_le_glisser(&mut self, (wx, wy): (f64, f64)) {
+        self.glisser.depart = (wx, wy);
+        self.glisser.applique = (0.0, 0.0);
+        self.glisser.reduction = self.echelle_en_transit();
+        self.preparer_la_base_du_glisser();
     }
 
     /// Déplace les éléments sélectionnés avec magnétisme en évitant toute dérive de curseur.
@@ -176,6 +215,12 @@ impl GlucoseApp {
         // s'écrira en une seule translation, que le fichier rejoue au bit près (GLISSER-1).
         self.store
             .glisser_la_selection(&active_bid, (target_dx, target_dy));
+        self.glisser.deplace = true;
+        // Le dépôt suit la main : dedans, le nœud prend la taille réduite ; il franchit la boîte,
+        // il reprend sa taille vraie. Le contenu ne bouge pas (échelles figées).
+        if self.store.k_fige.is_some() && self.store.rattacher_la_selection_dit(&active_bid) {
+            self.reprendre_le_glisser((wx, wy));
+        }
         self.glisser.depot = self.dossier_sous(screen_x, screen_y);
         // Ce qui a bougé — la sélection, ses flèches, les guides, le dossier où lâcher —, la
         // sonde le trouve en comparant l'image à la précédente (fiche 281).
@@ -225,6 +270,7 @@ impl GlucoseApp {
             return;
         }
         self.is_dragging_item = false;
+        self.store.degeler_les_echelles();
         self.store.cancel_live_edit();
         self.glisser = Glisser::default();
         self.active_guides = SnapGuides::default();
@@ -237,9 +283,11 @@ impl GlucoseApp {
             self.is_dragging_item = false;
             // Le dépôt : ce qu'on lâche change peut-être de membrane (MEMB-1) — dans le même
             // geste que le déplacement, qu'un seul `Ctrl+Z` défait.
-            if self.glisser.applique != (0.0, 0.0) {
+            if self.glisser.applique != (0.0, 0.0) || self.glisser.deplace {
                 let board = self.store.project.active_board_id.clone();
                 self.store.rattacher_la_selection(&board);
+                // Le nœud lâché compte de nouveau dans l'étendue : les échelles se recalculent.
+                self.store.degeler_les_echelles();
                 // Une image lâchée dans une case du storyboard s'y ajuste — dans le même geste,
                 // après les pas du glisser : défaire rend l'ajustement, puis le déplacement.
                 let images = self.store.selected_image_ids.to_vec();
@@ -248,6 +296,7 @@ impl GlucoseApp {
                     self.ranger_la_selection(&board, &dossier);
                 }
             }
+            self.store.degeler_les_echelles();
             self.store.end_live_edit();
             self.glisser = Glisser::default();
             self.active_guides = SnapGuides::default();

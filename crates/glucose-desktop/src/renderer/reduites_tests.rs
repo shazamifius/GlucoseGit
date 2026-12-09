@@ -507,3 +507,109 @@ fn mode_3_un_noeud_libre_lache_sur_une_minimisee_ne_saute_pas() {
         "son centre vu reste sous la main : {centre:?}"
     );
 }
+
+/// Un glisser de « petite » (vue en (225, 325), 50 × 50 dans la minimisée) : la main la saisit, et
+/// passe par `chemin` sans lâcher. Rend l'application, la main encore appuyée.
+fn tenir_la_petite(
+    chemin: &[(f64, f64)],
+) -> (crate::app::GlucoseApp, glucose_core::types::Project) {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    app.store.clear_selection();
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    // Un premier clic la choisit ; choisie, elle se glisse par son vide (MEMB-SEL-1).
+    app.handle_cursor_moved(PhysicalPosition::new(225.0, 325.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    app.handle_mouse_up(MouseButton::Left);
+    app.last_click = None;
+    let avant = app.store.project.clone();
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    for &(x, y) in chemin {
+        app.handle_cursor_moved(PhysicalPosition::new(x, y));
+    }
+    (app, avant)
+}
+
+fn la_petite(app: &crate::app::GlucoseApp) -> (Option<String>, glucose_core::geometry::Rect) {
+    let b = app.store.active_board().expect("un tableau");
+    let p = b.annotation("petite").expect("la petite");
+    (
+        p.membrane_id().map(str::to_string),
+        p.rect().expect("une boîte"),
+    )
+}
+
+/// L'échelle de « grande » telle que le rendu la dessinerait : celle de sa sous-vue.
+fn echelle_de_la_grande(app: &mut crate::app::GlucoseApp) -> f64 {
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    app.renderer.reduites.de("grande").expect("réduite").echelle
+}
+
+/// **Sortir d'une minimisée en glissant** (fiche 278, règle du chef du 09/12) : un nœud tenu est en
+/// transit. Tiré à 600 pixels, il franchit la boîte, reprend sa taille vraie sous la main, et le
+/// contenu resté dedans n'a pas bougé — pendant le glisser comme après. Un `Ctrl+Z` le rend dedans.
+#[test]
+fn mode_3_un_noeud_tenu_sort_de_la_minimisee_et_reprend_sa_taille() {
+    use winit::event::MouseButton;
+    let (mut app, avant) = tenir_la_petite(&[(235.0, 325.0), (245.0, 325.0)]);
+    let k0 = echelle_de_la_grande(&mut app);
+    assert!((k0 - 0.25).abs() < 1e-9);
+    // Un peu plus loin dans la boîte : toujours membre, toujours réduite.
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(260.0, 325.0));
+    assert_eq!(la_petite(&app).0.as_deref(), Some("m"));
+    // Elle franchit la boîte (qui s'arrête à x = 300) : libre, sa taille vraie, sous la main.
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(500.0, 325.0));
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(850.0, 325.0));
+    let (membrane, boite) = la_petite(&app);
+    assert_eq!(membrane, None, "sortie de la minimisée, mains pleines");
+    assert_eq!(
+        (boite.width, boite.height),
+        (200.0, 200.0),
+        "sa taille vraie"
+    );
+    let centre = (
+        boite.left + boite.width / 2.0,
+        boite.top + boite.height / 2.0,
+    );
+    assert!(
+        (centre.0 - 850.0).abs() <= 4.0 && (centre.1 - 325.0).abs() <= 4.0,
+        "sous la main : {centre:?}"
+    );
+    assert!(
+        (echelle_de_la_grande(&mut app) - k0).abs() < 1e-9,
+        "le contenu ne bouge pas sous la main"
+    );
+    app.handle_mouse_up(MouseButton::Left);
+    assert_eq!(la_petite(&app).0, None);
+    assert!(app.store.undo(), "un seul Ctrl+Z");
+    assert!(app.store.project == avant, "il la rend dedans, à sa place");
+}
+
+/// **Entrer puis ressortir sans lâcher ne change rien** : la main revient où elle a pris, le nœud
+/// retrouve son appartenance et (à un pixel d'écran près) sa place.
+#[test]
+fn mode_3_entrer_puis_ressortir_sans_lacher_ne_change_rien() {
+    use winit::event::MouseButton;
+    let (mut app, avant) = tenir_la_petite(&[(235.0, 325.0), (245.0, 325.0)]);
+    for x in [500.0, 800.0, 500.0, 250.0, 225.0] {
+        app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(x, 325.0));
+    }
+    app.handle_mouse_up(MouseButton::Left);
+    let (membrane, boite) = la_petite(&app);
+    assert_eq!(membrane.as_deref(), Some("m"), "rentrée");
+    assert_eq!(
+        (boite.width, boite.height),
+        (200.0, 200.0),
+        "taille vraie intacte"
+    );
+    assert!(
+        (boite.left - 500.0).abs() <= 8.0 && (boite.top - 600.0).abs() <= 8.0,
+        "même place, à l'arrondi du pixel près : {boite:?}"
+    );
+    assert!(app.store.undo());
+    assert!(app.store.project == avant, "un seul Ctrl+Z rend tout");
+}

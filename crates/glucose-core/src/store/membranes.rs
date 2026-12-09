@@ -24,8 +24,8 @@ use super::journal::{Edit, Slot};
 use super::Store;
 use crate::geometry::Rect;
 use crate::membrane_space::{
-    items_of_board, reconcile_membership, resolve_items, translations_au_depot, MembershipChange,
-    ResolveOptions,
+    items_of_board, reconcile_membership, resolve_items, resolve_items_figes,
+    translations_au_depot, MembershipChange, ResolveOptions,
 };
 use crate::types::{Annotation, Board};
 use std::collections::{HashMap, HashSet};
@@ -207,9 +207,9 @@ impl Store {
     }
 
     /// **Ces nœuds déposés là où ils sont** (MEMB-1) : chacun dans la membrane où il tombe.
-    pub(crate) fn deposer_la(&mut self, board_id: &str, deposes: Vec<String>) {
+    pub(crate) fn deposer_la(&mut self, board_id: &str, deposes: Vec<String>) -> bool {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
-            return;
+            return false;
         };
         let sans_membrane = !b.annotations.iter().any(est_une_membrane);
         let sans_appartenance = b
@@ -219,10 +219,10 @@ impl Store {
             .chain(b.annotations.iter().map(Annotation::membrane_id))
             .all(|m| m.is_none());
         if deposes.is_empty() || (sans_membrane && sans_appartenance) {
-            return;
+            return false;
         }
         let items = items_of_board(b);
-        let vus = resolve_items(&items, ResolveOptions::default());
+        let vus = resolve_items_figes(&items, ResolveOptions::default(), self.k_fige.as_ref());
         let mut changements = reconcile_membership(&items, &vus, &deposes);
         // L'ordre des écritures ne doit rien au hasard d'un ensemble : le journal, et
         // l'histoire qui le rejoue, restent les mêmes d'une exécution à l'autre.
@@ -230,6 +230,38 @@ impl Store {
         // Un nœud qui change d'échelle garde son centre vu (fiche 278) : sa place vraie suit.
         let deplacements = translations_au_depot(&items, &vus, &changements);
         self.poser_les_appartenances_et_places(board_id, &changements, &deplacements);
+        !changements.is_empty()
+    }
+
+    /// **Fige les échelles** des minimisées là où elles sont : le contenu ne bouge plus sous la main
+    /// tant qu'un nœud est en transit (`k_fige`, levé par [`Store::degeler_les_echelles`]).
+    pub fn figer_les_echelles(&mut self, board_id: &str) {
+        self.k_fige = self
+            .project
+            .boards
+            .iter()
+            .find(|b| b.id == board_id)
+            .map(|b| {
+                let items = items_of_board(b);
+                resolve_items(&items, ResolveOptions::default())
+                    .into_iter()
+                    .filter_map(|(id, r)| Some((id, r.content_scale?)))
+                    .collect()
+            });
+    }
+
+    /// Le dépôt, rendu en clair : `true` si un nœud de la sélection a changé de membrane.
+    pub fn rattacher_la_selection_dit(&mut self, board_id: &str) -> bool {
+        let deposes: Vec<String> = (self.selected_image_ids.iter())
+            .chain(&self.selected_annotation_ids)
+            .cloned()
+            .collect();
+        self.deposer_la(board_id, deposes)
+    }
+
+    /// Les échelles se recalculent de nouveau, avec le nœud lâché dans leur étendue.
+    pub fn degeler_les_echelles(&mut self) {
+        self.k_fige = None;
     }
 
     /// Écrit ces appartenances, par le journal. Aucune flèche ne bouge : seule l'appartenance

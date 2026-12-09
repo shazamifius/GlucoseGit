@@ -367,8 +367,8 @@
  {
   "nom": "MODE-3 : la sélection ne dit pas l'échelle de sa minimisée",
   "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "        let premiere = reduites.de(ids.next()?)?;",
-  "apres": "        let premiere = reduites.de(ids.next()?).filter(|_| false)?;",
+  "avant": "        let premiere = carte?.de(ids.next()?)?;",
+  "apres": "        let premiere = carte?.de(ids.next()?).filter(|_| false)?;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -609,6 +609,46 @@
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
   "avant": "        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites);",
   "apres": "        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites.filter(|_| false));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le contenu d'une minimisée bouge sous la main d'un nœud tenu",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        self.store.figer_les_echelles(&tableau);",
+  "apres": "        let _ = &tableau;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : le nœud tenu ne change plus de membrane sous la main",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        if self.store.k_fige.is_some() && self.store.rattacher_la_selection_dit(&active_bid) {",
+  "apres": "        if false && self.store.rattacher_la_selection_dit(&active_bid) {",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -154,21 +154,56 @@ pub struct ResolveOptions<'a> {
 }
 
 pub fn resolve_items(items: &[SpaceItem], opts: ResolveOptions) -> HashMap<String, ResolvedItem> {
+    resolve_items_figes(items, opts, None)
+}
+
+/// Comme [`resolve_items`], mais les échelles propres que `k_fige` nomme (par membrane) ne se
+/// recalculent pas : le contenu d'une minimisée reste ce qu'il était pendant qu'on glisse un nœud
+/// (fiche 278 : un nœud tenu est en transit, il n'appartient à aucune étendue).
+pub fn resolve_items_figes(
+    items: &[SpaceItem],
+    opts: ResolveOptions,
+    k_fige: Option<&HashMap<String, f64>>,
+) -> HashMap<String, ResolvedItem> {
     let members = parent_map(items);
     let children = children_by_membrane(items, &members);
+    let marche = Marche {
+        members: &members,
+        children: &children,
+        focus_id: opts.focused_membrane_id,
+        k_fige,
+    };
     let mut out = HashMap::new();
-    let focus_id = opts.focused_membrane_id;
+    for it in items {
+        if !members.contains_key(&it.id) {
+            marche.pas(it, (it.x, it.y), 1.0, false, &mut out);
+        }
+    }
+    // Orphelins éventuels
+    for it in items {
+        if !out.contains_key(&it.id) {
+            marche.pas(it, (it.x, it.y), 1.0, false, &mut out);
+        }
+    }
+    out
+}
 
-    #[allow(clippy::too_many_arguments)]
-    fn walk(
+/// Ce que la descente des membranes lit : qui contient qui, le focus, les échelles figées.
+struct Marche<'a> {
+    members: &'a HashMap<String, String>,
+    children: &'a HashMap<String, Vec<&'a SpaceItem>>,
+    focus_id: Option<&'a str>,
+    k_fige: Option<&'a HashMap<String, f64>>,
+}
+
+impl Marche<'_> {
+    /// Résout `item`, posé en `(ox, oy)` à l'échelle `s`, puis ce qu'il contient.
+    fn pas(
+        &self,
         item: &SpaceItem,
-        ox: f64,
-        oy: f64,
+        (ox, oy): (f64, f64),
         s: f64,
         in_focus: bool,
-        members: &HashMap<String, String>,
-        children: &HashMap<String, Vec<&SpaceItem>>,
-        focus_id: Option<&str>,
         out: &mut HashMap<String, ResolvedItem>,
     ) {
         let mut resolved = ResolvedItem {
@@ -178,66 +213,38 @@ pub fn resolve_items(items: &[SpaceItem], opts: ResolveOptions) -> HashMap<Strin
             width: item.width * s,
             height: item.height * s,
             scale: s,
-            membrane_id: members.get(&item.id).cloned(),
+            membrane_id: self.members.get(&item.id).cloned(),
             content_scale: None,
         };
-
-        if item.kind == SpaceItemKind::Membrane {
-            let kids = children.get(&item.id).map(|v| v.as_slice()).unwrap_or(&[]);
-            let focus_here = in_focus || focus_id == Some(&item.id);
-            let (ext_w, ext_h) = content_extent(item.rect(), kids);
-            let k = if focus_here {
-                1.0
-            } else {
-                content_scale(
-                    item.mode.unwrap_or(MembraneMode::Classic),
-                    item.rect(),
-                    ext_w,
-                    ext_h,
-                )
-            };
-            resolved.content_scale = Some(k);
-
+        if item.kind != SpaceItemKind::Membrane {
             out.insert(item.id.clone(), resolved);
-
-            let child_scale = s * k;
-            for kid in kids {
-                walk(
-                    kid,
-                    ox + (kid.x - item.x) * child_scale,
-                    oy + (kid.y - item.y) * child_scale,
-                    child_scale,
-                    focus_here,
-                    members,
-                    children,
-                    focus_id,
-                    out,
-                );
-            }
+            return;
+        }
+        let kids = self
+            .children
+            .get(&item.id)
+            .map_or(&[][..], |v| v.as_slice());
+        let focus_here = in_focus || self.focus_id == Some(&item.id);
+        let k = if focus_here {
+            1.0
+        } else if let Some(k) = self.k_fige.and_then(|f| f.get(&item.id)) {
+            *k
         } else {
-            out.insert(item.id.clone(), resolved);
-        }
-    }
-
-    for it in items {
-        if members.contains_key(&it.id) {
-            continue;
-        }
-        walk(
-            it, it.x, it.y, 1.0, false, &members, &children, focus_id, &mut out,
-        );
-    }
-
-    // Orphelins éventuels
-    for it in items {
-        if !out.contains_key(&it.id) {
-            walk(
-                it, it.x, it.y, 1.0, false, &members, &children, focus_id, &mut out,
+            let (ext_w, ext_h) = content_extent(item.rect(), kids);
+            let mode = item.mode.unwrap_or(MembraneMode::Classic);
+            content_scale(mode, item.rect(), ext_w, ext_h)
+        };
+        resolved.content_scale = Some(k);
+        out.insert(item.id.clone(), resolved);
+        let child_scale = s * k;
+        for kid in kids {
+            let place = (
+                ox + (kid.x - item.x) * child_scale,
+                oy + (kid.y - item.y) * child_scale,
             );
+            self.pas(kid, place, child_scale, focus_here, out);
         }
     }
-
-    out
 }
 
 /// CHEMIN RAPIDE : une membrane réduit-elle quoi que ce soit sur ce board ?

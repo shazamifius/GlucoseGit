@@ -784,11 +784,6 @@ const FONCTIONS_LONGUES_ADMISES: &[(&str, &str, usize)] = &[
         "project_board",
         215,
     ),
-    (
-        "crates/glucose-core/src/membrane_space.rs",
-        "resolve_items",
-        86,
-    ),
 ];
 
 /// Les fichiers de production plus longs que [`FICHIER_MAX`], admis tels quels.

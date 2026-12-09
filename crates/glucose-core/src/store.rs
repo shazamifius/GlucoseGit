@@ -111,6 +111,10 @@ pub struct Store {
     /// annotations — un seul dossier, qui effaçait le reste, laissait le rectangle de sélection les
     /// oublier.
     pub selected_folder_ids: choix::Choix,
+    /// **Les échelles figées pendant un glisser** (fiche 278) : un nœud tenu est en transit, il
+    /// n'appartient à aucune étendue ; le contenu des minimisées garde son échelle sous la main.
+    /// Posé à l'appui, levé au lâcher (qui les recalcule d'un coup).
+    pub k_fige: Option<std::collections::HashMap<String, f64>>,
     pub folder_stack: Vec<(String, String)>,
     /// **La plage que la frise chronologique garde** (ESTOMPE-1, fiche 114) : une lentille sur ce
     /// qu'on regarde, jamais dans le document ni dans le journal — comme la caméra.
@@ -174,6 +178,7 @@ impl Store {
             selected_image_ids: choix::Choix::default(),
             selected_annotation_ids: choix::Choix::default(),
             selected_folder_ids: choix::Choix::default(),
+            k_fige: None,
             folder_stack: Vec::new(),
             temporal_filter: None,
             domaine_regarde: None,

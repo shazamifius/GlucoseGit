@@ -110,6 +110,16 @@ struct Membrane<'a> {
 /// **La carte des réductions**, ou `None` quand rien n'est réduit — le chemin du tableau sans
 /// minimisée, qui ne coûte qu'un passage sur ses annotations.
 pub fn carte_des_reductions(board: &Board, focus: Option<&str>) -> Option<CarteDesReductions> {
+    carte_des_reductions_figee(board, focus, None)
+}
+
+/// La carte, avec les échelles propres que `k_fige` nomme prises telles quelles (un nœud en transit
+/// n'appartient à aucune étendue : le contenu ne bouge pas sous la main).
+pub fn carte_des_reductions_figee(
+    board: &Board,
+    focus: Option<&str>,
+    k_fige: Option<&HashMap<String, f64>>,
+) -> Option<CarteDesReductions> {
     let minimisee = |a: &Annotation| matches!(a, Annotation::Membrane { mode, .. } if *mode == MembraneMode::Minimized);
     if !board.annotations.iter().any(minimisee) {
         return None;
@@ -119,7 +129,7 @@ pub fn carte_des_reductions(board: &Board, focus: Option<&str>) -> Option<CarteD
         .map(|(k, m)| (m.id, k))
         .collect();
     let actives = les_actives(&membranes, focus.and_then(|f| rang.get(f).copied()));
-    let echelles = les_echelles(board, &membranes, &rang, &actives);
+    let echelles = les_echelles(board, &membranes, &rang, &actives, k_fige);
     let (reductions, de_contenu) = composer(&membranes, &actives, &echelles);
     if reductions.is_empty() {
         return None;
@@ -234,6 +244,7 @@ fn les_echelles(
     membranes: &[Membrane<'_>],
     rang: &HashMap<&str, usize>,
     actives: &[bool],
+    k_fige: Option<&HashMap<String, f64>>,
 ) -> Vec<f64> {
     let mut etendue = vec![(0.0f64, 0.0f64); membranes.len()];
     let images = (board.images.iter()).map(|i| (i.rect(), i.membrane_id.as_deref()));
@@ -250,7 +261,10 @@ fn les_echelles(
         }
     }
     (membranes.iter().zip(&etendue))
-        .map(|(m, &(w, h))| content_scale(MembraneMode::Minimized, m.boite, w, h))
+        .map(|(m, &(w, h))| {
+            (k_fige.and_then(|f| f.get(m.id)).copied())
+                .unwrap_or_else(|| content_scale(MembraneMode::Minimized, m.boite, w, h))
+        })
         .collect()
 }
 
