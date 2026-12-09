@@ -25,6 +25,10 @@ pub struct SousVue {
     pub echelle: f64,
     /// Son rang dans la carte des réductions.
     pub cadre: u32,
+    /// **Tant que son échelle s'anime** : l'écran composé de la réduction **d'où elle part**. Ses
+    /// textures sont celles du repos, la carte graphique les pose plus petites ou plus grandes
+    /// (REPOS-4) ; la mise en page nette ne se refait qu'au dernier pas.
+    pub repos: Option<Viewport>,
 }
 
 impl SousVue {
@@ -73,6 +77,8 @@ pub struct ReduitesDuRendu {
     k_vrai: HashMap<String, f64>,
     /// Les échelles qui s'animent encore.
     echelles: HashMap<String, EchelleAnimee>,
+    /// La réduction (décalage, échelle composée) que chacune montrait au départ de son animation.
+    departs: HashMap<String, ((f64, f64), f64)>,
     /// Une animation courait à la dernière question : si elle a fini depuis, une image reste due.
     courait: std::cell::Cell<bool>,
 }
@@ -144,12 +150,23 @@ impl ReduitesDuRendu {
             })
             .unwrap_or_default();
         let en_geste = store.journal.en_cours().is_some();
+        let anciennes = self.carte.take();
+        let anciennes = anciennes.as_ref();
         let (autre_tableau, ms) = (self.cle.as_ref().is_none_or(|c| c.0 != tableau), ms);
         for (id, &k) in &neuves {
             let avant = self.k_vrai.get(id).copied();
             let change = avant.is_some_and(|a| (a - k).abs() > 1e-9);
             match (change, ms, en_geste || autre_tableau) {
                 (true, Some(ms), false) => {
+                    // Le départ ne change pas si l'animation est interrompue : ses textures sont
+                    // déjà faites ; sinon, ce que la carte d'avant montrait.
+                    if !self.echelles.contains_key(id) {
+                        if let Some(r) =
+                            anciennes.and_then(|c| c.reductions.iter().find(|r| &r.membrane == id))
+                        {
+                            self.departs.insert(id.clone(), (r.decalage, r.echelle));
+                        }
+                    }
                     let depart = self
                         .echelles
                         .get(id)
@@ -165,12 +182,14 @@ impl ReduitesDuRendu {
                 }
                 (true, _, _) => {
                     self.echelles.remove(id);
+                    self.departs.remove(id);
                 }
                 _ => {}
             }
         }
         if autre_tableau {
             self.echelles.clear();
+            self.departs.clear();
         }
         self.k_vrai = neuves;
     }
@@ -185,7 +204,17 @@ impl ReduitesDuRendu {
             self.cle = None;
         }
         self.echelles.retain(|_, e| !e.finie(ms));
+        let en_cours = &self.echelles;
+        self.departs.retain(|id, _| en_cours.contains_key(id));
         self.courait.replace(court) || court
+    }
+
+    /// La réduction que cette membrane montrait au départ de son animation, **tant qu'elle
+    /// s'anime** à l'heure `ms` : ses textures sont celles-là.
+    fn depart_de(&self, id: &str, ms: Option<f64>) -> Option<((f64, f64), f64)> {
+        let ms = ms?;
+        self.echelles.get(id).filter(|e| !e.finie(ms))?;
+        self.departs.get(id).copied()
     }
 
     /// Oublie la carte : le prochain cadrage la refait. Un dépôt écrit en plein glisser ne fait pas
@@ -340,7 +369,10 @@ impl super::Renderer {
             let porte = |&rg: &u32| carte.par_rang.get(rg as usize).copied().flatten();
             rangs.retain(|rg| porte(rg) == Some(i as u32));
             if !rangs.is_empty() {
+                let repos = (self.reduites.depart_de(&r.membrane, self.horloge_ms))
+                    .map(|(decalage, echelle)| composee(vp, decalage, echelle));
                 sous_vues.push(SousVue {
+                    repos,
                     vp: composee(vp, r.decalage, r.echelle),
                     rangs,
                     decalage: r.decalage,

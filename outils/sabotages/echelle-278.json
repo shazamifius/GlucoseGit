@@ -58,5 +58,45 @@
    "--",
    "echelle_"
   ]
+ },
+ {
+  "nom": "ECHELLE : la sous-vue ne tient plus les textures du repos pendant l'animation (la mise en page se refait à chaque pas)",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/minimisees.rs",
+  "avant": "    match sv.repos {",
+  "apres": "    match sv.repos.filter(|_| false) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_"
+  ]
+ },
+ {
+  "nom": "ECHELLE : le départ de l'animation n'est jamais rendu (pas de repos)",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "        let ms = ms?;\n        self.echelles.get(id)",
+  "apres": "        let ms = ms.filter(|_| false)?;\n        self.echelles.get(id)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_"
+  ]
  }
 ]

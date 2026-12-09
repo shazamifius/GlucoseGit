@@ -117,3 +117,67 @@ fn echelle_4_sans_horloge_tout_se_pose_d_un_coup() {
         "export, épreuves : la vraie place"
     );
 }
+
+/// Les clés des textures des cartes de texte que la carte graphique devra tenir à cette heure.
+fn cles_des_cartes(r: &mut crate::renderer::Renderer, store: &Store, ms: f64) -> Vec<String> {
+    use crate::params::{Pointer, SceneOverlay};
+    r.horloge_ms = Some(ms);
+    let guides = glucose_core::smart_align::SnapGuides::default();
+    let mut ui = crate::ui::UiState::new();
+    let (mut dessous, mut dessus) = (
+        tiny_skia::Pixmap::new(1440, 900).expect("un dessous"),
+        tiny_skia::Pixmap::new(1440, 900).expect("un dessus"),
+    );
+    let confie = r.rendre_les_couches(
+        &mut dessous.as_mut(),
+        &mut dessus.as_mut(),
+        store,
+        (&mut ui, Pointer { x: -1.0, y: -1.0 }),
+        SceneOverlay::sans_rien(&guides),
+        crate::renderer::Regard::immobile(),
+    );
+    r.reduites.demande_une_image(ms);
+    let mut cles: Vec<String> = confie
+        .cartes
+        .iter()
+        .map(|c| format!("{:?}", c.cle))
+        .collect();
+    cles.sort();
+    cles
+}
+
+#[test]
+fn echelle_5_pendant_l_animation_les_textes_gardent_leurs_textures() {
+    let mut store = document();
+    let board = store.project.active_board_id.clone();
+    for i in 0..3 {
+        let mut t = Annotation::text(
+            format!("t{i}"),
+            150.0 + 60.0 * f64::from(i),
+            250.0,
+            "Un texte",
+        );
+        t.set_membrane_id(Some("m".into()));
+        store.add_annotation(&board, t);
+    }
+    let mut r = crate::renderer::Renderer::new();
+    let repos = cles_des_cartes(&mut r, &store, 1000.0);
+    assert_eq!(repos.len(), 3, "trois cartes de texte : {repos:?}");
+    // Une demi-octave au plus : les textures du repos servent encore (REPOS-4).
+    elargir(&mut store, 240.0);
+    for ms in [2000.0, 2060.0, 2120.0, 2180.0] {
+        assert_eq!(
+            cles_des_cartes(&mut r, &store, ms),
+            repos,
+            "à {ms} : l'échelle s'anime, la mise en page du texte ne se refait pas"
+        );
+    }
+    // L'image qui voit l'animation finie en demande une de plus : c'est celle-là, la nette.
+    cles_des_cartes(&mut r, &store, 2400.0);
+    let fin = cles_des_cartes(&mut r, &store, 2410.0);
+    assert_ne!(
+        fin, repos,
+        "au dernier pas, la mise en page nette se refait, une fois"
+    );
+    assert_eq!(cles_des_cartes(&mut r, &store, 2420.0), fin);
+}

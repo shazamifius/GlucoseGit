@@ -8,6 +8,7 @@ use crate::params::{SceneOverlay, ViewPass};
 use crate::renderer::arrow::{Contournement, Main};
 use crate::renderer::cadrage::Regard;
 use crate::renderer::composants::Regime;
+use crate::renderer::reduites::SousVue;
 use crate::renderer::{scene, PaintKit};
 use glucose_core::store::Store;
 
@@ -66,10 +67,7 @@ impl Renderer {
                 super::super::arrow::fleches_a_poser(&self.sens_des_textes, fleches, typo, ecran);
             confie.fleches.extend(fleches);
             // Le repos d'un mouvement se compose de la même réduction : ses textures servent encore.
-            let regard = Regard {
-                repos: regard.repos.map(|r| sv.composer(&r)),
-                ..regard
-            };
+            let regard = regard_de_la_sous_vue(sv, regard);
             let regime = Regime::de((sv.vp, densite), regard, taille, header_h)
                 .avec_le_theme(kit.theme.empreinte());
             let photos = super::recolte::recolter_les_photos(
@@ -92,5 +90,21 @@ impl Renderer {
             confie.confier_les_titres(titres);
         }
         self.reduites.sous_vues = sous_vues;
+    }
+}
+
+/// **Le regard d'une sous-vue** : le repos du mouvement composé de sa réduction ; et tant que son
+/// échelle s'anime, ses textures restent celles de son départ (le mouvement est l'animation).
+fn regard_de_la_sous_vue(sv: &SousVue, regard: Regard) -> Regard {
+    match sv.repos {
+        Some(repos) => Regard {
+            en_mouvement: true,
+            repos: Some(repos),
+            ..regard
+        },
+        None => Regard {
+            repos: regard.repos.map(|r| sv.composer(&r)),
+            ..regard
+        },
     }
 }
