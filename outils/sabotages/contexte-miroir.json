@@ -1,0 +1,134 @@
+[
+ {
+  "nom": "miroir du contexte : la main d'un agent est ignorée",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "if not piece[\"modifiable\"] or not signe:",
+  "apres": "if not piece[\"modifiable\"]:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : un nœud vidé ne casse rien",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "if noeud is None or not (noeud.get(\"texte\") or \"\").strip():",
+  "apres": "if noeud is None:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : deux côtés changés : le fichier gagne",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "return \"conflit\" if empreinte(noeud[\"texte\"]) != vu else \"poser\"",
+  "apres": "return \"ecrire\"",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : une source dans le code ne se change pas de sa main",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "if not piece[\"modifiable\"] or not signe:",
+  "apres": "if not signe:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : la taille compte ses jetons",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "math.ceil(len(texte) / CARACTERES_PAR_JETON)",
+  "apres": "len(texte)",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : sa main arrive au fichier",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "    return \"ecrire\"\n\n\ndef sommaire",
+  "apres": "    return \"poser\"\n\n\ndef sommaire",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : le lancement le reflète",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    refleter_le_contexte()\n    maintenant = time.time()",
+  "apres": "    maintenant = time.time()",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py",
+   "-k",
+   "reflete_le_contexte"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : sa panne retient le lancement",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    except Exception as e:  # noqa: BLE001 — jamais un lancement retenu par son miroir",
+  "apres": "    except ZeroDivisionError as e:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py",
+   "-k",
+   "une_panne_de_glucose"
+  ]
+ }
+]

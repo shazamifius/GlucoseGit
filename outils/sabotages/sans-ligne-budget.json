@@ -1,0 +1,20 @@
+[
+ {
+  "nom": "ligne de budget : choisir attend le compte sous sa ligne",
+  "fichier": "outils/relais/relais.py",
+  "avant": "            if not au_seuil and rendue is None:\n                return compte, None",
+  "apres": "            if not au_seuil and rendue is None and not (not notes and charge(compte, maintenant).get('seven_day', (0, 0))[0] > 27):\n                return compte, None",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py",
+   "-k",
+   "sans_ligne_de_budget"
+  ]
+ }
+]
