@@ -123,8 +123,10 @@ fn bande_vivante_3_le_second_rendu_lit_les_photos_comme_la_scene() {
         .atelier
         .brancher_les_objets(std::sync::Arc::clone(&disque.objets));
     let mut ui = UiState::default();
-    ui.bande_vivante
-        .partager(scene.magasin.atelier.a_partager());
+    ui.bande_vivante.partager(
+        scene.magasin.atelier.a_partager(),
+        scene.polices_a_partager(),
+    );
     decider(&mut ui, &store, None);
     peindre(&mut ui, &store, &Theme::dark(), ECRAN);
     let rendu = ui.bande_vivante.rendu.as_ref().expect("le second rendu");
@@ -132,5 +134,37 @@ fn bande_vivante_3_le_second_rendu_lit_les_photos_comme_la_scene() {
     assert!(
         std::sync::Arc::ptr_eq(&objets, &disque.objets),
         "mêmes objets que la scène"
+    );
+}
+
+/// **BANDE-VIVANTE-5 — le second rendu ne relit pas les polices** : à sa première image, lire
+/// les polices coûtait 46 ms d'un coup (mesuré au pilote, `Typography::new` + `MathRenderer::new`).
+/// Il prend celles de la scène : mêmes polices, mêmes fontes des formules.
+#[test]
+fn bande_vivante_5_le_second_rendu_partage_les_polices_de_la_scene() {
+    let (mut store, _tableau, rideau) = monde();
+    store.set_active_board_id(&rideau);
+    let scene = Renderer::new();
+    let mut ui = UiState::default();
+    ui.bande_vivante.partager(
+        scene.magasin.atelier.a_partager(),
+        scene.polices_a_partager(),
+    );
+    decider(&mut ui, &store, None);
+    peindre(&mut ui, &store, &Theme::dark(), ECRAN);
+    let rendu = ui.bande_vivante.rendu.as_ref().expect("le second rendu");
+    assert!(
+        rendu
+            .typography
+            .polices_a_partager()
+            .sont_les_memes(&scene.typography.polices_a_partager()),
+        "mêmes polices de texte"
+    );
+    assert!(
+        std::rc::Rc::ptr_eq(
+            &rendu.math.fontes_a_partager(),
+            &scene.math.fontes_a_partager()
+        ),
+        "mêmes fontes de formules"
     );
 }

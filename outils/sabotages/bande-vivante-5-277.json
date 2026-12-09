@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "BANDE-VIVANTE-5 : le second rendu relit les polices (46 ms à sa première image)",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "Some(p) => Renderer::avec_les_polices(p),",
+  "apres": "Some(_) => Renderer::new(),",
+  "cmd": ["bash","outils/borne.sh","nix","develop","-c","cargo","test","-p","glucose-desktop","--lib","--","bande_vivante_5"]
+ }
+]

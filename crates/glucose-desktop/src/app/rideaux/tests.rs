@@ -185,3 +185,23 @@ fn rideau_3_plus_se_defait_d_un_seul_ctrl_z_se_refait_et_se_relit() {
     lu.load_project(relu);
     assert_eq!(lu.rideaux_de("M").len(), 1, "relancé : le rideau est là");
 }
+
+/// **BANDE-VIVANTE-6 — la bande reçoit les polices de la scène par le vrai chemin de l'image** :
+/// la chrome se pose par deux chemins (processeur, carte graphique) ; le prêt doit partir d'un
+/// point qu'ils ont en commun. Mesuré : le second rendu relisait les polices (46 ms) parce que
+/// le prêt n'était posé que sur l'un d'eux.
+#[test]
+fn bande_vivante_6_la_scene_prete_ses_polices_a_chaque_image() {
+    let (mut app, _porteur) = en_focus_sur_m();
+    cliquer(&mut app, &Geste::Creer);
+    assert!(
+        app.ui.bande_vivante.polices_pretees().is_none(),
+        "rien avant une image"
+    );
+    app.peindre_ce_qui_a_change(ECRAN, true);
+    let pretees = app.ui.bande_vivante.polices_pretees().expect("prêtées");
+    assert!(
+        pretees.sont_les_memes(&app.renderer.polices_a_partager()),
+        "ce sont celles de la scène"
+    );
+}

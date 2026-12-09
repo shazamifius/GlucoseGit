@@ -186,6 +186,18 @@ impl Typography {
         Self::de(self.polices.clone(), true)
     }
 
+    /// **Les polices parsées, à prêter** à une autre typographie du monde (la bande des rideaux,
+    /// fiche 277) : un `Rc`, rien de copié.
+    pub fn polices_a_partager(&self) -> super::PolicesPartagees {
+        super::PolicesPartagees(self.polices.clone())
+    }
+
+    /// **Une typographie du monde sur les polices d'une autre** : ses caches sont à elle, les
+    /// polices — 27 à 45 ms de lecture — ne se relisent pas.
+    pub fn avec_les_polices(polices: super::PolicesPartagees) -> Self {
+        Self::de(polices.0, false)
+    }
+
     /// **Le maître d'une lettre posée sur l'écran** (GRILLE-1), gardé dans le cache sous sa clé à
     /// lui : étiré pour que la hauteur d'x de son visage tombe sur la grille — une lettre que le
     /// repli des emojis dessine est une image, que rien n'étire.

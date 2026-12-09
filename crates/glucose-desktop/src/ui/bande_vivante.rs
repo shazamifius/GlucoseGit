@@ -6,7 +6,7 @@
 use super::rideaux::{bande, Boite, LANGUETTE, LISERE};
 use super::UiState;
 use crate::renderer::atelier::Partage;
-use crate::renderer::Renderer;
+use crate::renderer::{PolicesDuRendu, Renderer};
 use crate::theme::Theme;
 use glucose_core::membrane_focus::{fit_viewport, ScreenSize};
 use glucose_core::store::Store;
@@ -24,13 +24,22 @@ pub struct BandeVivante {
     /// Où le second rendu lit les octets des photos : ceux de la scène (fiche 277, bande
     /// vivante) — sans eux, une photo de l'autre espace restait un cadre « Image […] ».
     partage: Partage,
+    /// Les polices de la scène : le second rendu ne les relit pas (46 ms à sa première image).
+    polices: Option<PolicesDuRendu>,
 }
 
 impl BandeVivante {
     /// Le rendu de la scène prête à la bande ses objets et ses aperçus (appelée à chaque image
     /// par ce qui pose la chrome : deux `Arc` clonés).
-    pub fn partager(&mut self, partage: Partage) {
+    /// Les polices que la scène a prêtées à la bande (pour les épreuves).
+    #[cfg(test)]
+    pub(crate) fn polices_pretees(&self) -> Option<&PolicesDuRendu> {
+        self.polices.as_ref()
+    }
+
+    pub fn partager(&mut self, partage: Partage, polices: PolicesDuRendu) {
         self.partage = partage;
+        self.polices = Some(polices);
     }
 
     fn retirer(&mut self) {
@@ -92,11 +101,12 @@ pub fn peindre(ui: &mut UiState, store: &Store, theme: &Theme, ecran: (f32, f32)
     };
     let vue = cadre(store, &tableau, membrane.as_deref())
         .map_or_else(Default::default, |r| fit_viewport(r, ecran_vue, 0.04));
-    let mut rendu = ui
-        .bande_vivante
-        .rendu
-        .take()
-        .unwrap_or_else(|| Box::new(Renderer::new()));
+    let mut rendu = ui.bande_vivante.rendu.take().unwrap_or_else(|| {
+        Box::new(match ui.bande_vivante.polices.clone() {
+            Some(p) => Renderer::avec_les_polices(p),
+            None => Renderer::new(),
+        })
+    });
     rendu.tableau_cible = Some(tableau);
     rendu
         .magasin

@@ -40,6 +40,8 @@ pub mod export;
 mod fenetre_d_ancrage;
 mod fils;
 pub mod focus;
+mod polices;
+pub use polices::PolicesDuRendu;
 pub mod folder;
 pub(crate) mod gif;
 mod glissade;
@@ -234,13 +236,16 @@ pub use cadrage::{Cadrage, Couche, Regard, SceneReduite};
 
 impl Renderer {
     pub fn new() -> Self {
-        let typography = Typography::new();
+        Self::assembler(Typography::new(), math::MathRenderer::new())
+    }
+
+    fn assembler(typography: Typography, math: math::MathRenderer) -> Self {
         Self {
             theme: Theme::dark(),
             magasin: magasin::Magasin::nouveau(),
             typo_ecran: typography.posee_sur_l_ecran(),
             typography,
-            math: math::MathRenderer::new(),
+            math,
             mises_en_page: Default::default(),
             sens_des_textes: Default::default(),
             noeuds_visibles: 0,

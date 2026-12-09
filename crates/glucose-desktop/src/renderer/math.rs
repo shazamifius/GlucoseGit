@@ -138,8 +138,11 @@ fn nom_de_fonte(family: Family, style: Style) -> String {
 /// à porter une référence mutable de plus, uniquement pour une mémoire. Le `RefCell` garde cette
 /// mémoire là où elle est, sans rien imposer au-dessus. C'est exactement la situation pour
 /// laquelle il existe, et le rendu est mono-thread.
+/// Les fontes parsées de KaTeX, prêtées d'un rendu à l'autre (la bande des rideaux, fiche 277).
+pub type FontesMath = std::rc::Rc<HashMap<&'static str, fontdue::Font>>;
+
 pub struct MathRenderer {
-    fonts: HashMap<&'static str, fontdue::Font>,
+    fonts: FontesMath,
     /// Les contours des mêmes fontes, dans l'ordre de [`FONTS`] : une grande lettre se trace
     /// (GRAND-1, fiche 72).
     contours: crate::typography::trace::Contours,
@@ -163,6 +166,16 @@ impl MathRenderer {
                     .map(|f| (*nom, f))
             })
             .collect();
+        Self::avec_les_fontes(std::rc::Rc::new(fonts))
+    }
+
+    /// **Les fontes à prêter** à un autre rendu : un `Rc`, rien de copié.
+    pub fn fontes_a_partager(&self) -> FontesMath {
+        std::rc::Rc::clone(&self.fonts)
+    }
+
+    /// Un rendu des formules sur des fontes déjà lues : sa mémoire est à lui.
+    pub fn avec_les_fontes(fonts: FontesMath) -> Self {
         let octets: Vec<&'static [u8]> = FONTS.iter().map(|(_, o)| *o).collect();
         Self {
             fonts,

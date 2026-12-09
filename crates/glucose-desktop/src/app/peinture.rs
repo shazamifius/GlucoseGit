@@ -177,6 +177,14 @@ impl GlucoseApp {
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
         // L'heure de cette image, la même pour la sonde et pour la peinture (🐞 57).
         self.renderer.horloge_ms = Some(self.horloge_ms());
+        // La bande des rideaux dessine avec son propre rendu : elle lui prête les polices et
+        // les octets des photos de la scène (fiche 277). Ici, et pas dans la chrome : le
+        // processeur et la carte graphique posent la chrome par deux chemins ; celui-ci est
+        // commun, et passe avant eux.
+        self.ui.bande_vivante.partager(
+            self.renderer.magasin.atelier.a_partager(),
+            self.renderer.polices_a_partager(),
+        );
     }
 
     /// **L'heure, en millisecondes depuis le lancement** : ce que les glissades comptent.
@@ -534,8 +542,6 @@ fn poser_la_chrome(
         pointer,
         echelle,
     } = chrome;
-    ui.bande_vivante
-        .partager(renderer.magasin.atelier.a_partager());
     let ecran = ScreenFrame {
         width: vue.width() as f32,
         height: vue.height() as f32,

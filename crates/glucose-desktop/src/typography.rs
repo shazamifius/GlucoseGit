@@ -204,6 +204,17 @@ struct Polices {
     hauteurs_d_x: [Option<f32>; 5],
 }
 
+/// Les polices parsées d'une typographie, prêtées à une autre (voir `Typography::polices_a_partager`).
+#[derive(Clone)]
+pub struct PolicesPartagees(Rc<Polices>);
+
+impl PolicesPartagees {
+    /// Ce sont les mêmes polices, pas deux lectures du même fichier.
+    pub fn sont_les_memes(&self, autres: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &autres.0)
+    }
+}
+
 pub struct Typography {
     polices: Rc<Polices>,
     /// **Posée sur l'écran** (GRILLE-1, `typography/ecran.rs`) : la typographie de l'interface,
