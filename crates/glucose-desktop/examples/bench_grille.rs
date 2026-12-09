@@ -325,7 +325,7 @@ fn main() {
         cache.ouvrir();
         let (niveau, adresses) = tuiles::a_l_ecran(vue, (ECRAN.0 as f32, ECRAN.1 as f32));
         for adresse in adresses {
-            let empreinte = tuiles::ce_que_porte(&store, adresse, &rangs);
+            let empreinte = tuiles::ce_que_porte((&store, store.active_board()), adresse, &rangs);
             if cache.deja_peinte(empreinte).is_none() {
                 let peinte = rendre_une_tuile(&mut renderer, &store, &ui, adresse, 0);
                 cache.ranger(empreinte, peinte);

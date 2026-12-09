@@ -231,8 +231,12 @@ pub fn a_l_ecran(vue: Viewport, ecran: (f32, f32)) -> (i32, impl Iterator<Item =
 /// Les coordonnées sont **relatives au coin de la tuile et en pixels de son niveau** — c'est
 /// cette soustraction, et elle seule, qui fait que deux régions identiques du canevas
 /// partagent leur rendu.
-pub fn ce_que_porte(store: &Store, adresse: Adresse, rangs: &[u32]) -> Empreinte {
-    let Some(board) = store.active_board() else {
+pub fn ce_que_porte(
+    (store, board): (&Store, Option<&glucose_core::types::Board>),
+    adresse: Adresse,
+    rangs: &[u32],
+) -> Empreinte {
+    let Some(board) = board else {
         return Empreinte::vide();
     };
     let echelle = Adresse::echelle(adresse.niveau);

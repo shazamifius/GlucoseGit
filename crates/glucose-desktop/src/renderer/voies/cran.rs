@@ -75,11 +75,11 @@ pub(super) fn largeur_source(img: &BoardImage, vp: &Viewport) -> f64 {
 /// chacune que le magasin tient, le niveau qui couvre sa largeur divisée par `2^cran`.
 pub(super) fn demande_des_photos(
     magasin: &Magasin,
-    store: &Store,
+    board: Option<&glucose_core::types::Board>,
     (vp, rangs, plafond): (&Viewport, &[u32], Option<u32>),
     cran: u32,
 ) -> u64 {
-    let Some(board) = store.active_board() else {
+    let Some(board) = board else {
         return 0;
     };
     let diviseur = 2f64.powi(cran as i32);
@@ -104,7 +104,7 @@ impl EtatDeLaCarte {
     pub(super) fn juger(
         &mut self,
         magasin: &Magasin,
-        store: &Store,
+        board: Option<&glucose_core::types::Board>,
         (vp, rangs): (&Viewport, &[u32]),
     ) {
         let plafond = self.plafond_des_textures;
@@ -113,7 +113,7 @@ impl EtatDeLaCarte {
             None => Some(0),
             Some(part) => cran_qui_tient(part, |c| {
                 d_avant = if c == 0 { u64::MAX } else { tenue };
-                tenue = demande_des_photos(magasin, store, (vp, rangs, plafond), c);
+                tenue = demande_des_photos(magasin, board, (vp, rangs, plafond), c);
                 tenue
             }),
         };
@@ -130,7 +130,8 @@ impl Renderer {
     /// quand la carte peut reprendre les photos.
     pub fn rejuger_la_carte(&mut self, store: &Store, taille: (u32, u32), header_h: f32) {
         let (vp, rangs, _) = self.cadrer(store, taille, header_h, Cadrage::plein());
-        self.carte.juger(&self.magasin, store, (&vp, &rangs));
+        self.carte
+            .juger(&self.magasin, store.active_board(), (&vp, &rangs));
     }
 }
 
@@ -187,7 +188,7 @@ mod tests {
             Entree::pour_test(Pyramide::nouvelle(pixmap)),
         );
         let vp = Viewport::default();
-        let demande = |c| demande_des_photos(&magasin, &store, (&vp, &[0], None), c);
+        let demande = |c| demande_des_photos(&magasin, store.active_board(), (&vp, &[0], None), c);
         assert_eq!(demande(0), 64 * 64 * 4, "soixante pixels : le niveau de 64");
         assert_eq!(demande(1), 32 * 32 * 4, "un cran : le niveau de 32");
         assert_eq!(demande(2), 16 * 16 * 4);
@@ -210,7 +211,7 @@ mod tests {
             Entree::pour_test(Pyramide::nouvelle(pixmap)),
         );
         let vp = Viewport::default();
-        let demande = demande_des_photos(&magasin, &store, (&vp, &[0], None), 0);
+        let demande = demande_des_photos(&magasin, store.active_board(), (&vp, &[0], None), 0);
         assert_eq!(
             demande,
             64 * 64 * 4,
@@ -235,7 +236,8 @@ mod tests {
             Entree::pour_test(Pyramide::nouvelle(pixmap)),
         );
         let vp = Viewport::default();
-        let demande = |plafond| demande_des_photos(&magasin, &store, (&vp, &[0], plafond), 0);
+        let demande =
+            |plafond| demande_des_photos(&magasin, store.active_board(), (&vp, &[0], plafond), 0);
         assert_eq!(demande(None), 64 * 64 * 4);
         assert_eq!(demande(Some(32)), 32 * 32 * 4);
     }

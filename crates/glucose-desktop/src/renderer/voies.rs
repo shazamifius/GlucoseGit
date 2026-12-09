@@ -369,15 +369,20 @@ fn photos_de_l_image(
         &mut super::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
-    (store, vp, rangs): (&Store, &Viewport, &[u32]),
+    (store, vp, rangs, board): (
+        &Store,
+        &Viewport,
+        &[u32],
+        Option<&glucose_core::types::Board>,
+    ),
 ) -> (Recolte, Option<LotEnPlace>, Option<u64>) {
     // Sans lot quand une minimisée prête sa vue : le lot tient les photos d'une seule vue.
     let Some(lot) = lot else {
-        let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store));
+        let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store, board));
         return (photos, None, None);
     };
     // Les photos seules : une carte de texte qui entre à l'écran ne change rien à leurs poses.
-    let rangs_des_photos = store.active_board().map_or(&rangs[..0], |board| {
+    let rangs_des_photos = board.map_or(&rangs[..0], |board| {
         Visibles::nouvelles(rangs, board).rangs_des_images()
     });
     let changements = magasin.changements();
@@ -386,7 +391,7 @@ fn photos_de_l_image(
         magasin.reconduire();
         return (Recolte::default(), Some(en_place), None);
     }
-    let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store));
+    let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store, board));
     let lot_propose = photos.composants.is_empty().then(|| {
         let a_retenir = (changements, photos.echelles, photos.posees.len());
         lot.proposer(store, vue, a_retenir, carte)
@@ -512,7 +517,7 @@ impl Renderer {
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
             (lot, &mut self.magasin, &mut self.carte),
-            (store, &vp, &rangs),
+            (store, &vp, &rangs, pass.board),
         );
         let de_texte =
             composants_de_texte((&regime, overlay.eclairages), kit, (store, pass, edition));

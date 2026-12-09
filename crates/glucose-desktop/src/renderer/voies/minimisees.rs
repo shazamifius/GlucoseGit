@@ -75,7 +75,7 @@ impl Renderer {
             let photos = super::recolte::recolter_les_photos(
                 (&regime, kit),
                 (&mut self.magasin, &mut self.carte),
-                (&sv.vp, &sv.rangs, store),
+                (&sv.vp, &sv.rangs, store, pass.board),
             );
             let cartes = super::recolte::composants_de_texte(
                 (&regime, overlay.eclairages),

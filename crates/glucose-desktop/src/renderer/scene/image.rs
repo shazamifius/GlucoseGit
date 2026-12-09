@@ -56,7 +56,7 @@ pub(in crate::renderer) fn draw_images(
     pass: ViewPass<'_>,
     passe: PasseImages,
 ) -> bool {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return true;
     };
     let PaintKit {

@@ -92,7 +92,7 @@ impl Renderer {
         };
         let mut svg = super::svg::Svg::new();
         sous_les_photos_en_svg(kit, &mut svg, (store, pass), taille);
-        super::scene::image::svg::images_en_svg(store, pass, &mut svg, octets);
+        super::scene::image::svg::images_en_svg(pass, &mut svg, octets);
         // Ce qui passe sur les photos (`dessiner_sur_les_photos`) : les lueurs, toutes avant les
         // cartes (LUEUR-3) ; les annotations ; leurs dates ; puis les ornements des photos,
         // au-dessus de tout.
@@ -144,7 +144,7 @@ fn la_reduite_en_svg(
     octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<Vec<u8>>,
 ) {
     le_dessous_en_svg(kit, svg, (store, pass), taille);
-    super::scene::image::svg::images_en_svg(store, pass, svg, octets);
+    super::scene::image::svg::images_en_svg(pass, svg, octets);
     super::halo::svg::lueurs_en_svg((store, pass, kit), taille, svg);
     super::pass::svg::annotations_en_svg((kit, store, pass), taille, svg);
 }

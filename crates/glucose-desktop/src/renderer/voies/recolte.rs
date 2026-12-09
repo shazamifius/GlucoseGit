@@ -16,6 +16,7 @@ use crate::renderer::composants::{Composant, Pieces, Regime};
 use crate::renderer::PaintKit;
 use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
+use glucose_core::types::Board;
 use glucose_core::types::Viewport;
 
 /// **Ce qu'une tranche récolte** : ce qui se pose, ce qui se dessine en formes, ce qui se
@@ -149,11 +150,11 @@ pub(in crate::renderer) fn poses_des_photos(
         &mut crate::renderer::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
-    (vp, rangs, store): (&Viewport, &[u32], &Store),
+    (vp, rangs, store, board): (&Viewport, &[u32], &Store, Option<&Board>),
 ) -> Recolte {
     // Le cran de cette image d'abord, sur la vue qu'elle montre (ETAGES-3).
-    carte.juger(magasin, store, (vp, rangs));
-    recolter_les_photos((regime, kit), (magasin, carte), (vp, rangs, store))
+    carte.juger(magasin, board, (vp, rangs));
+    recolter_les_photos((regime, kit), (magasin, carte), (vp, rangs, store, board))
 }
 
 /// Les photos de ces rangs dans cette vue, au cran déjà jugé — celui de la scène, pour les
@@ -164,10 +165,10 @@ pub(in crate::renderer) fn recolter_les_photos(
         &mut crate::renderer::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
-    (vp, rangs, store): (&Viewport, &[u32], &Store),
+    (vp, rangs, store, board): (&Viewport, &[u32], &Store, Option<&Board>),
 ) -> Recolte {
     let mut photos = Recolte::default();
-    let Some(board) = store.active_board() else {
+    let Some(board) = board else {
         return photos;
     };
     let mut en_chemin = 0.0f64;
@@ -239,7 +240,7 @@ pub(in crate::renderer) fn composants_de_texte(
     ),
 ) -> Recolte {
     let mut recolte = Recolte::default();
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return recolte;
     };
     // Ce qu'on edite passe au-dessus des autres cartes : on le met de cote et on l'ajoute

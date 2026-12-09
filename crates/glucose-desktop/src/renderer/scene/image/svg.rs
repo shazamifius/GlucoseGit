@@ -57,12 +57,11 @@ fn pose_en_svg(img: &BoardImage, (cx, cy): (f32, f32)) -> String {
 
 /// **Écrit chaque image visible** ; `octets` rend ceux d'une image, s'ils se lisent.
 pub(in crate::renderer) fn images_en_svg(
-    store: &Store,
     pass: ViewPass<'_>,
     svg: &mut Svg,
     octets: &mut dyn FnMut(&BoardImage) -> Option<Vec<u8>>,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     for img in pass.visibles_de(board).images() {
@@ -130,10 +129,10 @@ pub(in crate::renderer) fn reglettes_des_images_en_svg(
         &crate::typography::Typography,
         &crate::renderer::domain::DomainTints,
     ),
-    (store, pass): (&Store, ViewPass<'_>),
+    (_, pass): (&Store, ViewPass<'_>),
     svg: &mut Svg,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let mut vecteurs = crate::renderer::surface::Vecteurs { svg, typographie };

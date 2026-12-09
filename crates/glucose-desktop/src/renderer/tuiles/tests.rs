@@ -93,7 +93,7 @@ fn tout_le_vide_du_document_ne_coute_qu_une_tuile() {
     t.ouvrir();
 
     for (x, y) in [(0, 0), (12, 7), (-400, 900), (1_000_000, -1_000_000)] {
-        let e = ce_que_porte(&store, adresse(x, y), &[]);
+        let e = ce_que_porte((&store, store.active_board()), adresse(x, y), &[]);
         assert_eq!(e, Empreinte::vide(), "la case ({x}, {y}) est vide");
         if t.deja_peinte(e).is_none() {
             t.ranger(e, carre(COTE));
@@ -117,12 +117,12 @@ fn une_photo_hors_de_la_tuile_ne_compte_pas() {
 
     let rangs = [0u32];
     assert_eq!(
-        ce_que_porte(&store, adresse(0, 0), &rangs),
+        ce_que_porte((&store, store.active_board()), adresse(0, 0), &rangs),
         Empreinte::vide(),
         "la case (0,0) ne montre rien de cette photo"
     );
     assert_ne!(
-        ce_que_porte(&store, adresse(2, 2), &rangs),
+        ce_que_porte((&store, store.active_board()), adresse(2, 2), &rangs),
         Empreinte::vide(),
         "la case (2,2) la montre"
     );
@@ -152,8 +152,8 @@ fn un_motif_pose_deux_fois_ne_se_peint_qu_une_fois() {
     }
 
     let rangs: Vec<u32> = (0..4).collect();
-    let ici = ce_que_porte(&store, adresse(0, 0), &rangs);
-    let ailleurs = ce_que_porte(&store, adresse(5, 3), &rangs);
+    let ici = ce_que_porte((&store, store.active_board()), adresse(0, 0), &rangs);
+    let ailleurs = ce_que_porte((&store, store.active_board()), adresse(5, 3), &rangs);
     assert_ne!(ici, Empreinte::vide());
     assert_eq!(
         ici, ailleurs,
@@ -181,20 +181,20 @@ fn deplacer_une_photo_perime_sa_tuile_et_pas_les_autres() {
     store.add_image(&board, img);
 
     let rangs = [0u32];
-    let avant = ce_que_porte(&store, adresse(0, 0), &rangs);
-    let voisine_avant = ce_que_porte(&store, adresse(1, 0), &rangs);
+    let avant = ce_que_porte((&store, store.active_board()), adresse(0, 0), &rangs);
+    let voisine_avant = ce_que_porte((&store, store.active_board()), adresse(1, 0), &rangs);
 
     // On la bouge d'un pixel, sans quitter sa case.
     if let Some(b) = store.project.boards.iter_mut().find(|b| b.id == board) {
         b.images[0].x += 1.0;
     }
     assert_ne!(
-        ce_que_porte(&store, adresse(0, 0), &rangs),
+        ce_que_porte((&store, store.active_board()), adresse(0, 0), &rangs),
         avant,
         "sa case doit se perimer"
     );
     assert_eq!(
-        ce_que_porte(&store, adresse(1, 0), &rangs),
+        ce_que_porte((&store, store.active_board()), adresse(1, 0), &rangs),
         voisine_avant,
         "et la case voisine, non"
     );

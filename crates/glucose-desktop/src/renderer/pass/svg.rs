@@ -23,7 +23,7 @@ pub(in crate::renderer) fn annotations_en_svg(
     taille: (u32, u32),
     svg: &mut Svg,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let ctx = Pass {

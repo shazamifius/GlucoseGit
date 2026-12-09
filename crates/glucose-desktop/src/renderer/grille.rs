@@ -267,7 +267,7 @@ pub(super) fn relever(
     releve.niveau = niveau;
     let mut tout = true;
     for adresse in adresses {
-        let empreinte = ce_que_porte(store, adresse, pass.visibles);
+        let empreinte = ce_que_porte((store, pass.board), adresse, pass.visibles);
         // Opaque, et sur la tuile ENTIÈRE : une photo qui ne remplit pas sa tuile laisse
         // voir le fond autour d'elle.
         tout &= tuiles

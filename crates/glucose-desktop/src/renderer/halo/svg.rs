@@ -20,11 +20,11 @@ use glucose_core::store::Store;
 
 /// **Écrit la lueur de chaque carte visible.**
 pub(in crate::renderer) fn lueurs_en_svg(
-    (store, pass, kit): (&Store, ViewPass<'_>, crate::renderer::PaintKit<'_>),
+    (_, pass, kit): (&Store, ViewPass<'_>, crate::renderer::PaintKit<'_>),
     taille: (u32, u32),
     svg: &mut Svg,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let ecran = (taille.0 as f32, taille.1 as f32, pass.header_h);
