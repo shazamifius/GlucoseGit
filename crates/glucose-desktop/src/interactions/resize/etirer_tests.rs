@@ -148,3 +148,21 @@ fn etirer_3_un_contenu_lache_a_moitie_dehors_etire_et_pousse() {
     assert_eq!(boite(&app, "E"), e0, "…la boîte");
     assert_eq!(boite(&app, "v1"), v0, "…et le voisin");
 }
+
+/// **Revenir exactement au point d'appui rend la boîte de départ** : le dernier pas, de delta nul,
+/// s'écrit comme les autres (il restait au pas d'avant).
+#[test]
+fn etirer_6_le_retour_exact_au_point_d_appui_rend_la_boite_de_depart() {
+    let mut app = tableau_etire();
+    let e0 = boite(&app, "E");
+    press_handle(&mut app, e0, Handle::Right);
+    drag_by(&mut app, 100.0, 0.0, 10);
+    assert_ne!(boite(&app, "E"), e0);
+    drag_by(&mut app, -100.0, 0.0, 10);
+    assert_eq!(
+        boite(&app, "E"),
+        e0,
+        "la boîte de départ, pas le pas d'avant"
+    );
+    release(&mut app);
+}

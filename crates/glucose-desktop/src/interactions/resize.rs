@@ -248,7 +248,9 @@ impl GlucoseApp {
             screen_to_world(screen_x, screen_y, &vp),
         );
         let delta = (wx - session.pointer_start.0, wy - session.pointer_start.1);
-        if delta.0 == 0.0 && delta.1 == 0.0 {
+        // Un mouvement nul n'écrit rien — sauf au retour exact au point d'appui, qui doit rendre la
+        // boîte de départ (sinon elle reste au pas d'avant).
+        if delta.0 == 0.0 && delta.1 == 0.0 && !session.moved {
             return;
         }
         session.moved = true;
