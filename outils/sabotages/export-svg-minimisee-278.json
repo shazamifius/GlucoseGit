@@ -1,0 +1,40 @@
+[
+ {
+  "nom": "fiche 278 : l'export SVG pose le contenu d'une minimisée (ses sous-vues)",
+  "fichier": "crates/glucose-desktop/src/renderer/export.rs",
+  "avant": "        for sv in &self.reduites.sous_vues {",
+  "apres": "        for sv in &self.reduites.sous_vues[..0] {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mode_3_l_export_svg"
+  ]
+ },
+ {
+  "nom": "fiche 278 : l'export SVG pose le dessous (les membranes) d'une minimisée",
+  "fichier": "crates/glucose-desktop/src/renderer/export.rs",
+  "avant": "    le_dessous_en_svg(kit, svg, (store, pass), taille);\n    super::scene::image",
+  "apres": "    super::scene::image",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mode_3_l_export_svg"
+  ]
+ }
+]

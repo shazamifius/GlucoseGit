@@ -97,6 +97,13 @@ impl Renderer {
         // au-dessus de tout.
         super::halo::svg::lueurs_en_svg((store, pass, kit), taille, &mut svg);
         super::pass::svg::annotations_en_svg((kit, store, pass), taille, &mut svg);
+        // **Le contenu des minimisées** (fiche 278) : la scène l'a retiré de ses rangs, chaque
+        // sous-vue le porte, à l'échelle réduite — comme au canevas (`voies`). Sans cela, l'export
+        // montrait la boîte d'une minimisée vide.
+        for sv in &self.reduites.sous_vues {
+            let pass = super::reduites::passe_de(pass, sv);
+            la_reduite_en_svg((kit, &mut svg), (store, pass), taille, octets);
+        }
         // La date des nœuds, au-dessus de ce qu'elle date (DATE-1) : le même tracé qu'au canevas.
         let mut vecteurs = super::surface::Vecteurs {
             svg: &mut svg,
@@ -124,6 +131,33 @@ fn sous_les_photos_en_svg(
     let (fond, _) = super::svg::couleur(kit.theme.bg_canvas);
     let ecran = (taille.0 as f32, taille.1 as f32);
     svg.rectangle((0.0, 0.0, ecran.0, ecran.1), 0.0, (&fond, 1.0));
+    le_dessous_en_svg(kit, svg, (store, pass), taille);
+}
+
+/// **Une minimisée dans sa vue**, en SVG : son dessous (sans fond), ses photos, ses lueurs et ses
+/// annotations — comme la scène, par-dessus elle.
+fn la_reduite_en_svg(
+    (kit, svg): (super::PaintKit<'_>, &mut super::svg::Svg),
+    (store, pass): (&Store, crate::params::ViewPass<'_>),
+    taille: (u32, u32),
+    octets: &mut dyn FnMut(&glucose_core::types::BoardImage) -> Option<Vec<u8>>,
+) {
+    le_dessous_en_svg(kit, svg, (store, pass), taille);
+    super::scene::image::svg::images_en_svg(store, pass, svg, octets);
+    super::halo::svg::lueurs_en_svg((store, pass, kit), taille, svg);
+    super::pass::svg::annotations_en_svg((kit, store, pass), taille, svg);
+}
+
+/// **Le dessous d'une passe**, sans le fond : le sol et les frontières des régions, le premier rang,
+/// les ornements, les textes des zones et des cases, les dossiers. Posée pour la scène, puis pour
+/// chaque minimisée dans sa vue (fiche 278) : le fond, lui, ne se pose qu'une fois.
+fn le_dessous_en_svg(
+    kit: super::PaintKit<'_>,
+    svg: &mut super::svg::Svg,
+    (store, pass): (&Store, crate::params::ViewPass<'_>),
+    taille: (u32, u32),
+) {
+    let ecran = (taille.0 as f32, taille.1 as f32);
     let mut vecteurs = super::surface::Vecteurs {
         svg,
         typographie: kit.typography,

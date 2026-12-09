@@ -411,3 +411,23 @@ fn mode_3_le_curseur_d_un_texte_reduit_se_repeint_ou_il_se_voit() {
         .count();
     assert_eq!(ecarts, 0, "par la sonde ≠ complète (octets)");
 }
+
+/// **L'export SVG montre le contenu d'une minimisée** (fiche 278, point 4) : la scène l'a retiré
+/// de ses rangs, la sous-vue le porte — l'export doit la poser aussi, à l'échelle réduite.
+#[test]
+fn mode_3_l_export_svg_montre_le_contenu_d_une_minimisee() {
+    let compte = |mode| {
+        let store = document(mode);
+        let vue = store.viewport();
+        let svg =
+            Renderer::new().rendre_en_svg((&store, &mut UiState::new()), vue, ECRAN, &mut |_| None);
+        svg.matches("ff0000").count()
+    };
+    let ouverte = compte(MembraneMode::default());
+    let minimisee = compte(MembraneMode::Minimized);
+    assert!(
+        ouverte > 0,
+        "la rouge est dessinée dans une membrane ouverte"
+    );
+    assert!(minimisee > 0, "la rouge se voit aussi dans la minimisée");
+}
