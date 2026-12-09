@@ -135,8 +135,19 @@ fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, R
     if neuve.bottom() <= cadre.bottom() {
         return Vec::new();
     }
-    let mut dessous = voisins.to_vec();
-    dessous.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
+    // Seul ce qui est entièrement sous le bas de départ peut descendre : un pousseur (le nôtre,
+    // ou un voisin poussé, lui-même sous ce bas) ne donne à un nœud qu'un haut plus bas que le sien
+    // si le nœud est dessous. Le rang dans `voisins` départage les hauts égaux (le tri reste stable).
+    let cle = |t: f64| {
+        let b = t.to_bits();
+        if b >> 63 == 1 { !b } else { b | 1 << 63 }
+    };
+    let mut ordre: Vec<(u64, usize)> = (voisins.iter().enumerate())
+        .filter(|(_, v)| v.1.top >= cadre.bottom())
+        .map(|(i, v)| (cle(v.1.top), i))
+        .collect();
+    ordre.sort_unstable();
+    let dessous = ordre.into_iter().map(|(_, i)| voisins[i]);
     // Chaque pousseur : sa boîte de départ, et sa boîte neuve — rangés par colonnes (leur étendue
     // en x), pour que chaque voisin ne relise que les pousseurs de ses colonnes, pas tous : un mur
     // de 6 000 cartes poussées était quadratique (🐞 69, fiche 299).
