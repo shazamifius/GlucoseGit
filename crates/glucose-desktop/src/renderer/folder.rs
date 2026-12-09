@@ -43,7 +43,6 @@ use crate::renderer::svg::Svg;
 use crate::renderer::{parse_hex_color, push_rounded_rect, PaintKit};
 use crate::typography::{Face, TextStyle};
 use glucose_core::hit_priority::pick_consts;
-use glucose_core::quadtree::Visibles;
 use glucose_core::resize::Handle;
 use glucose_core::store::Store;
 use glucose_core::types::{CanvasFolder, OPACITE_DE_NAISSANCE};
@@ -137,7 +136,7 @@ fn visibles<'a>(
     let board = store.active_board();
     let dossiers = board
         .into_iter()
-        .flat_map(move |b| Visibles::nouvelles(pass.visibles, b).dossiers());
+        .flat_map(move |b| pass.visibles_de(b).dossiers());
     dossiers.filter_map(move |f| {
         let layout = Layout::new(f, scale);
         let (wx, wy) = world_to_screen(f.x, f.y, &pass.vp);

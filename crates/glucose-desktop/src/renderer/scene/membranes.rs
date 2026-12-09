@@ -35,7 +35,6 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle};
 use glucose_core::membrane_forme::{Arrondi, Membrane, Regions};
 use glucose_core::membrane_titre::porte_un_titre;
-use glucose_core::quadtree::Visibles;
 use glucose_core::resize::Handle;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
@@ -162,7 +161,8 @@ fn membranes_visibles<'a>(
     // La plus grande d'abord, la plus petite par-dessus (REGION-1) : la loi des cartes, que
     // l'ordre du modèle ne donne pas — une fille peut y précéder sa mère. À surface égale, l'ordre
     // du modèle.
-    let mut membranes: Vec<(&Annotation, f64)> = Visibles::nouvelles(pass.visibles, board)
+    let mut membranes: Vec<(&Annotation, f64)> = pass
+        .visibles_de(board)
         .annotations()
         .filter_map(|ann| match ann {
             Annotation::Membrane { width, height, .. } => Some((ann, width * height)),

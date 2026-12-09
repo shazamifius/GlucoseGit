@@ -28,16 +28,14 @@ impl Renderer {
         let edition = overlay.editing;
         for sv in &sous_vues {
             // La passe de la scène, prêtée à cette sous-vue : sa vue, ses rangs, son cadre.
+            let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
+            let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
             let scene = ViewPass {
                 vp: sv.vp,
                 visibles: &[],
                 vues: &[],
                 index: &self.spatial_hash,
-                contournement: Some(Contournement::de(
-                    &self.itineraires,
-                    &self.suivi_du_geste,
-                    (self.boite_vivante.as_ref(), self.reduites.carte()),
-                )),
+                contournement: Some(contour),
                 header_h,
                 densite,
             };

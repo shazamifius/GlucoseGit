@@ -468,16 +468,14 @@ impl Renderer {
         let height = pixmap.height();
         self.densite = ui.scale();
         let (vp, rangs, densite) = self.cadrer(store, (width, height), header_h, cadrage);
+        let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
+        let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
         let pass = ViewPass {
             vp,
             visibles: &rangs,
             vues: &[],
             index: &self.spatial_hash,
-            contournement: Some(Contournement::de(
-                &self.itineraires,
-                &self.suivi_du_geste,
-                (self.boite_vivante.as_ref(), self.reduites.carte()),
-            )),
+            contournement: Some(contour),
             header_h,
             densite,
         };

@@ -104,7 +104,7 @@ fn ames(app: &GlucoseApp, souris: Option<(f64, f64)>) -> Vec<(String, f32)> {
         header_h: 0.0,
         densite: 1.0,
     };
-    let fleches: Vec<String> = Visibles::nouvelles(&rangs, board)
+    let fleches: Vec<String> = glucose_core::quadtree::Visibles::nouvelles(&rangs, board)
         .annotations()
         .filter(|a| matches!(a, Annotation::Arrow { .. }))
         .map(|a| a.id().to_string())

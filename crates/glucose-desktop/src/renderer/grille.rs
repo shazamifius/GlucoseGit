@@ -52,7 +52,7 @@ use crate::canvas::{screen_to_world, world_to_screen};
 use crate::params::ViewPass;
 use glucose_core::cout::Cout;
 use glucose_core::occlusion::Boite;
-use glucose_core::quadtree::{SpatialHash, Visibles};
+use glucose_core::quadtree::SpatialHash;
 use glucose_core::report::Filtre;
 use glucose_core::store::Store;
 use glucose_core::tuile::{Adresse, Empreinte};
@@ -534,7 +534,8 @@ pub(super) fn dessiner_les_ornements(
     let Some(board) = store.active_board() else {
         return;
     };
-    let images: Vec<_> = Visibles::nouvelles(pass.visibles, board)
+    let images: Vec<_> = pass
+        .visibles_de(board)
         .images()
         .map(|img| {
             let (wx, wy) =
@@ -554,9 +555,9 @@ pub(super) fn dessiner_les_ornements(
 /// quatre cents.
 fn noter_ce_que_l_ecran_a_recu(pixmap: &PixmapMut, store: &Store, pass: ViewPass<'_>, pixels: u64) {
     let fenetre = f64::from(pixmap.width()) * f64::from(pixmap.height());
-    let posees = store.active_board().map_or(0, |b| {
-        Visibles::nouvelles(pass.visibles, b).images().count()
-    });
+    let posees = store
+        .active_board()
+        .map_or(0, |b| pass.visibles_de(b).images().count());
     crate::perf::compteur("img_n", posees as f64);
     crate::perf::compteur("img_ecrans", pixels as f64 / fenetre.max(1.0));
     crate::perf::compteur("img_par_vignette", 0.0);
@@ -577,7 +578,7 @@ fn retenir_ce_qui_est_a_l_ecran(atelier: &mut Atelier<'_>, store: &Store, pass: 
     let Some(board) = store.active_board() else {
         return;
     };
-    for img in Visibles::nouvelles(pass.visibles, board).images() {
+    for img in pass.visibles_de(board).images() {
         atelier.magasin.reclamer_le_noeud(img);
     }
 }

@@ -94,7 +94,7 @@ fn ames(app: &GlucoseApp, sens: &SensDesTextes, souris: Option<(f64, f64)>) -> V
         header_h: 0.0,
         densite: 1.0,
     };
-    let liens: Vec<String> = Visibles::nouvelles(&rangs, board)
+    let liens: Vec<String> = glucose_core::quadtree::Visibles::nouvelles(&rangs, board)
         .annotations()
         .filter(|a| matches!(a, Annotation::Arrow { .. }))
         .map(|a| a.id().to_string())
@@ -235,7 +235,7 @@ fn test_parente_4_la_souris_ne_redessine_pas_pour_un_lien_d_habitude() {
         },
     ];
     let change = |sens: &SensDesTextes| {
-        let liens = Visibles::nouvelles(&rangs, board).annotations();
+        let liens = glucose_core::quadtree::Visibles::nouvelles(&rangs, board).annotations();
         la_main_change_un_lien((&app.store, sens), liens, noeuds, mains, (n, lecture))
     };
     let ids: Vec<String> = (0..40).map(|k| format!("f{k}")).collect();

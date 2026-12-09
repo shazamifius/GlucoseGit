@@ -16,7 +16,6 @@
 use super::{halo_geometry, portee_du_flou, Eclat};
 use crate::params::ViewPass;
 use crate::renderer::svg::{hex, Svg};
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 
 /// **Écrit la lueur de chaque carte visible.**
@@ -29,7 +28,7 @@ pub(in crate::renderer) fn lueurs_en_svg(
         return;
     };
     let ecran = (taille.0 as f32, taille.1 as f32, pass.header_h);
-    for ann in Visibles::nouvelles(pass.visibles, board).annotations() {
+    for ann in pass.visibles_de(board).annotations() {
         // Un export n'a rien de désigné : la même loi rend chaque lueur au repos.
         let eclat = Eclat::de(ann, &[]);
         // La boîte que la carte montre, comme au canevas (fiche 100) ; un export n'édite rien.

@@ -10,7 +10,6 @@
 use super::prevision::boite_ecran;
 use crate::params::ViewPass;
 use crate::renderer::svg::{base64, n, Svg};
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use glucose_core::types::BoardImage;
 
@@ -66,7 +65,7 @@ pub(in crate::renderer) fn images_en_svg(
     let Some(board) = store.active_board() else {
         return;
     };
-    for img in Visibles::nouvelles(pass.visibles, board).images() {
+    for img in pass.visibles_de(board).images() {
         let ecran = boite_ecran(img, &pass);
         let (x, y, l, h) = ecran;
         let tourne = pose_en_svg(img, (x + l / 2.0, y + h / 2.0));
@@ -138,7 +137,7 @@ pub(in crate::renderer) fn reglettes_des_images_en_svg(
         return;
     };
     let mut vecteurs = crate::renderer::surface::Vecteurs { svg, typographie };
-    for img in Visibles::nouvelles(pass.visibles, board).images() {
+    for img in pass.visibles_de(board).images() {
         let (x, y, _, _) = boite_ecran(img, &pass);
         let coin = (x, y);
         crate::renderer::domain::reglette(&mut vecteurs, tints, pass.echelle(), coin, &img.domains);

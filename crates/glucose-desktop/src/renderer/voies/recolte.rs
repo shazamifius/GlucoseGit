@@ -245,7 +245,7 @@ pub(in crate::renderer) fn composants_de_texte(
     // Ce qu'on edite passe au-dessus des autres cartes : on le met de cote et on l'ajoute
     // apres, plutot que de trier une liste dont l'ordre est deja celui du modele.
     let mut en_saisie = None;
-    for ann in Visibles::nouvelles(pass.visibles, board).annotations() {
+    for ann in pass.visibles_de(board).annotations() {
         let glucose_core::types::Annotation::Text { x, y, text, .. } = ann else {
             continue;
         };

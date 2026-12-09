@@ -215,9 +215,12 @@ impl<'a> ViewPass<'a> {
     /// **Les nœuds visibles de ce tableau, tels qu'ils se voient** : les rangs retenus, et les
     /// annotations en glissade à leur place vue.
     pub fn visibles_de<'b>(
-        &'b self,
+        &self,
         board: &'b glucose_core::types::Board,
-    ) -> glucose_core::quadtree::Visibles<'b> {
+    ) -> glucose_core::quadtree::Visibles<'b>
+    where
+        'a: 'b,
+    {
         glucose_core::quadtree::Visibles::nouvelles(self.visibles, board).avec(self.vues)
     }
 }

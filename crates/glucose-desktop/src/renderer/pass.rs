@@ -14,7 +14,6 @@ use crate::theme::Theme;
 use crate::typography::Typography;
 use glucose_core::arrow;
 use glucose_core::couleur::Rgb;
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board, DomainAssignment, Viewport};
 use tiny_skia::PixmapMut;
@@ -184,7 +183,7 @@ pub(super) fn draw_annotations(
     if !cartes_par_la_carte {
         // Vus de loin, les nœuds se notent et se peignent en bandes (fiche 283).
         let mut de_loin = super::card::de_loin::DeLoin::default();
-        for ann in Visibles::nouvelles(pass.visibles, board).annotations() {
+        for ann in pass.visibles_de(board).annotations() {
             let editing = editing_session.filter(|s| s.ann_id.as_str() == ann.id());
             if editing.is_none() {
                 let autour = (papier, survols.eclairages);
@@ -233,7 +232,7 @@ fn dessiner_ce_qui_passe_au_dessus(
 ) -> f64 {
     let mut entieres = 0.0_f64;
     let liens = super::arrow::presence::liens_a_l_ecran(pass.visibles, board);
-    for ann in Visibles::nouvelles(pass.visibles, board).annotations() {
+    for ann in pass.visibles_de(board).annotations() {
         let selected = store.selected_annotation_ids.contains(ann.id());
         let editing = editing_session.filter(|s| s.ann_id.as_str() == ann.id());
         match ann {

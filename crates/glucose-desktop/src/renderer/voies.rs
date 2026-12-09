@@ -339,7 +339,7 @@ pub(super) fn lueurs_a_poser(
         return Vec::new();
     };
     let mut lueurs = Vec::new();
-    for ann in Visibles::nouvelles(pass.visibles, board).annotations() {
+    for ann in pass.visibles_de(board).annotations() {
         let eclat = halo::Eclat::de(ann, designees);
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);

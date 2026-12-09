@@ -9,7 +9,6 @@
 use crate::params::ViewPass;
 use crate::renderer::magasin::Magasin;
 use crate::typography::{Face, TextStyle, Typography};
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use tiny_skia::{Color, Paint, Pixmap, PixmapMut, PixmapPaint, Rect, Transform};
 
@@ -27,7 +26,7 @@ pub(crate) fn poser(
     let Some(board) = store.active_board() else {
         return;
     };
-    let images = Visibles::nouvelles(pass.visibles, board).images();
+    let images = pass.visibles_de(board).images();
     for img in images.filter(|i| i.is_video) {
         let Some(texte) = magasin.legende_de_l_affiche(img) else {
             continue;

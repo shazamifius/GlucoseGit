@@ -9,7 +9,6 @@
 use crate::canvas::{screen_to_world, world_to_screen};
 use crate::params::ViewPass;
 use crate::renderer::magasin::Magasin;
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use glucose_core::types::{BoardImage, Viewport};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, PixmapMut, Stroke, Transform};
@@ -97,7 +96,7 @@ pub(crate) fn poser(
     let Some(board) = store.active_board() else {
         return;
     };
-    let images = Visibles::nouvelles(pass.visibles, board).images();
+    let images = pass.visibles_de(board).images();
     // Une vidéo en échec — introuvable, illisible — ne joue pas : son ▶ mentirait (ABSENT-1).
     let jouable = |i: &&BoardImage| (i.src.as_deref()).is_some_and(|s| !magasin.echecs.contains(s));
     for img in images.filter(|i| i.is_video).filter(jouable) {

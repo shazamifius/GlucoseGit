@@ -23,7 +23,6 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle};
 use glucose_core::arrow::{encre_vue, node_rect_indexe};
 use glucose_core::geometry::Rect;
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use glucose_core::timeline::format_anchor;
 use glucose_core::types::{TemporalAnchor, Viewport};
@@ -50,7 +49,7 @@ pub(super) fn dessiner_les_dates(
     let Some(board) = store.active_board() else {
         return;
     };
-    let visibles = Visibles::nouvelles(pass.visibles, board);
+    let visibles = pass.visibles_de(board);
     let vue = (&pass.vp, pass.echelle(), ecran);
     // **La date d'abord, la boîte ensuite, et celle du nœud qu'on tient** (🐞 50). Chercher le
     // nœud par son nom (`emprise`) parcourait le tableau pour chaque nœud visible, daté ou non :

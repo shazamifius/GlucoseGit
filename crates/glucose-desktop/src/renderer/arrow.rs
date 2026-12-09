@@ -34,7 +34,7 @@ use glucose_core::arrow::aspect::{self, Rgb, Teintes};
 use glucose_core::arrow::champ::{self, Champ, Disque};
 use glucose_core::arrow::trace::{self, Morceau};
 use glucose_core::arrow::{self as noyau};
-use glucose_core::quadtree::{noeud_au_rang, Noeud, Visibles};
+use glucose_core::quadtree::{noeud_au_rang, Noeud};
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Board, Viewport};
 use tiny_skia::PixmapMut;
@@ -302,7 +302,7 @@ pub(super) fn fleches_a_poser(
     };
     let echelle = pass.echelle();
     let n = presence::liens_a_l_ecran(pass.visibles, board);
-    Visibles::nouvelles(pass.visibles, board)
+    pass.visibles_de(board)
         .annotations()
         .filter(|a| matches!(a, Annotation::Arrow { .. }))
         .filter_map(|ann| {

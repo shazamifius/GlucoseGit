@@ -12,7 +12,6 @@ use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use glucose_core::cout::{finesse_pour, Cout, Finesse};
 use glucose_core::occlusion::{self, Calque};
-use glucose_core::quadtree::Visibles;
 use glucose_core::report;
 use glucose_core::store::Store;
 pub(in crate::renderer) use ornement::draw_image_ornaments;
@@ -97,7 +96,7 @@ pub(in crate::renderer) fn draw_images(
     // monter ici, et s'il montait, ce compteur le dirait.
     let vignettes_avant = magasin.vignettes.faites();
     let visibles: Vec<&glucose_core::types::BoardImage> =
-        Visibles::nouvelles(pass.visibles, board).images().collect();
+        pass.visibles_de(board).images().collect();
     let calques: Vec<Calque> = visibles
         .iter()
         .map(|img| calque_de(img, &pass, magasin, store.presence_d_une_image(img)))

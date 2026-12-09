@@ -14,7 +14,6 @@ use crate::renderer::surface::Vecteurs;
 use crate::renderer::svg::Svg;
 use crate::renderer::PaintKit;
 use glucose_core::arrow;
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 
@@ -43,7 +42,7 @@ pub(in crate::renderer) fn annotations_en_svg(
         poignees: false,
     };
     let papier = crate::renderer::card::papier(kit.theme);
-    let visibles = || Visibles::nouvelles(pass.visibles, board).annotations();
+    let visibles = || pass.visibles_de(board).annotations();
     for ann in visibles() {
         if let Some(carte) = carte_de(kit.sens, (ann, store), (papier, &[]), None) {
             carte_en_vecteurs(&ctx, carte, svg);
