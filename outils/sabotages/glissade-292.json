@@ -21,8 +21,8 @@
  {
   "nom": "aucune place vue n'est fournie",
   "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
-  "avant": "(dx != 0.0 || dy != 0.0)",
-  "apres": "(dx != dx)",
+  "avant": "if dx == 0.0 && dy == 0.0 {",
+  "apres": "if dx == dx {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -78,8 +78,27 @@
  {
   "nom": "la place vue d'une carte hors écran ne glisse pas (sa flèche reste)",
   "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
-  "avant": "vue.translate(dx, dy);",
-  "apres": "if ann.rect().is_some_and(|r| r.top > -1000.0) { vue.translate(dx, dy); }",
+  "avant": "vue.translate(dx, dy);\n                Some((i, vue))",
+  "apres": "if ann.rect().is_some_and(|r| r.top > -1000.0) { vue.translate(dx, dy); }\n                Some((i, vue))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "glissade"
+  ]
+ },
+ {
+  "nom": "les itinéraires ne sont pas refaits pendant la glissade",
+  "fichier": "crates/glucose-desktop/src/renderer/cadrage.rs",
+  "avant": "if !self.glissements.est_vide() {",
+  "apres": "if false {",
   "cmd": [
    "bash",
    "outils/borne.sh",

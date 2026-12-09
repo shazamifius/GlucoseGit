@@ -149,6 +149,19 @@ pub fn noeud_au_rang(board: &crate::types::Board, rang: u32) -> Option<Noeud<'_>
     board.folders.get(r).map(Noeud::Dossier)
 }
 
+/// **L'annotation `id` si c'est bien elle qu'on trouve à ce rang**, avec son indice dans les
+/// annotations du tableau (la clé de [`noeud_vu`]) : un rang d'un index en retard ne fait pas
+/// viser le mauvais nœud.
+pub fn annotation_au_rang<'a>(
+    board: &'a crate::types::Board,
+    rang: u32,
+    id: &str,
+) -> Option<(u32, &'a crate::types::Annotation)> {
+    let i = (rang as usize).checked_sub(board.images.len())?;
+    let ann = board.annotations.get(i).filter(|a| a.id() == id)?;
+    Some((i as u32, ann))
+}
+
 /// **Le nœud présenté à ce rang, tel qu'il se voit** : [`noeud_au_rang`], sauf une annotation
 /// dont la place vue (`vues`, triée par indice d'annotation) n'est pas la vraie (🐞 57). Avec
 /// [`Visibles::avec`], c'est le seul endroit où un rang se traduit en place vue.

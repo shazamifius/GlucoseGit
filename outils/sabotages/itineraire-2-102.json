@@ -113,7 +113,7 @@
  {
   "nom": "Un geste périme tout, touché ou non",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
-  "avant": "            if entree.frais && entree.touchee(&touches) {\n",
+  "avant": "            if entree.frais && entree.touchee(touches) {\n",
   "apres": "            if entree.frais {\n",
   "cmd": [
    "cargo",

@@ -430,6 +430,11 @@ impl Renderer {
                     .map(|r| (r, noeud_au_rang(board, r).and_then(super::arrow::obstacle)))
                     .collect()
             });
+        // Une glissade ne change aucune version : les chemins des nœuds qu'elle déplace se refont.
+        if !self.glissements.est_vide() {
+            self.itineraires
+                .oublier_les_touches(&self.touches_de_la_glissade(store));
+        }
     }
 }
 

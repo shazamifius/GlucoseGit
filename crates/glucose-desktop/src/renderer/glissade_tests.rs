@@ -145,3 +145,38 @@ fn la_fleche_suit_une_carte_qui_glisse_hors_de_l_ecran() {
         );
     }
 }
+
+/// Le document, avec une carte `mur` en `(mx, my)` en travers du chemin de la flèche : son
+/// itinéraire la contourne.
+fn document_au_mur(mx: f64, my: f64) -> Store {
+    let mut store = document(40.0, 40.0);
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(
+        &board,
+        Annotation::text("mur", mx, my, "un mur\nbien large\net haut"),
+    );
+    store
+}
+
+/// **Les itinéraires retenus ne servent pas l'image d'un autre instant** : la flèche contourne
+/// une carte qui glisse — elle ne touche à aucun bout de la flèche, seul l'itinéraire retenu la
+/// connaît. À chaque image, le chemin d'un document où la carte est vraiment là.
+#[test]
+fn les_itineraires_suivent_la_glissade() {
+    let (de, vers) = ((60.0, 60.0), (160.0, 170.0));
+    let mut renderer = Renderer::new();
+    renderer.glissements.declarer("mur", de, vers, 0.0);
+    for ms in [0.0, 60.0, 130.0, 200.0, 400.0] {
+        renderer.horloge_ms = Some(ms);
+        let (dx, dy) = renderer.glissements.decalage("mur", ms);
+        let vue = rendre(&mut renderer, &document_au_mur(vers.0, vers.1));
+        let attendu = rendre(
+            &mut Renderer::new(),
+            &document_au_mur(vers.0 + dx, vers.1 + dy),
+        );
+        assert!(
+            vue.data() == attendu.data(),
+            "à {ms} ms, le chemin de la flèche n'est pas celui du document vraiment déplacé"
+        );
+    }
+}

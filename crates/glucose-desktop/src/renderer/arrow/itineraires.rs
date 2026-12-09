@@ -173,9 +173,14 @@ impl Itineraires {
         if n == numero && e == ecrits {
             return;
         }
-        let touches = touches();
+        self.oublier_les_touches(&touches());
+    }
+
+    /// **N'oublie que les itinéraires que ces nœuds concernent**, `(rang, boîte d'obstacle)` :
+    /// un geste qui les a touchés, une glissade qui les déplace (🐞 57).
+    pub fn oublier_les_touches(&self, touches: &[(u32, Option<Rect>)]) {
         for entree in self.table.borrow_mut().values_mut() {
-            if entree.frais && entree.touchee(&touches) {
+            if entree.frais && entree.touchee(touches) {
                 entree.frais = false;
             }
         }

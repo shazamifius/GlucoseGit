@@ -32,15 +32,38 @@ impl Renderer {
                 if dx == 0.0 && dy == 0.0 {
                     return None;
                 }
-                let i =
-                    (self.spatial_hash.rang_de(id)? as usize).checked_sub(board.images.len())?;
-                let ann = board.annotations.get(i).filter(|a| a.id() == id)?;
+                let rang = self.spatial_hash.rang_de(id)?;
+                let (i, ann) = glucose_core::quadtree::annotation_au_rang(board, rang, id)?;
                 let mut vue = ann.clone();
                 vue.translate(dx, dy);
-                Some((i as u32, vue))
+                Some((i, vue))
             })
             .collect();
         vues.sort_by_key(|v| v.0);
         vues
+    }
+
+    /// **Les nœuds que la glissade déplace, pour les itinéraires des flèches** : `(rang, boîte
+    /// d'obstacle à la place vue)`, ceux qui finissent d'arriver compris — leur dernière place
+    /// vue est la vraie, et les chemins calculés pour l'image d'avant sont à refaire.
+    pub(super) fn touches_de_la_glissade(
+        &self,
+        store: &glucose_core::store::Store,
+    ) -> Vec<(u32, Option<glucose_core::geometry::Rect>)> {
+        let (Some(ms), Some(board)) = (self.horloge_ms, store.active_board()) else {
+            return Vec::new();
+        };
+        self.glissements
+            .ids()
+            .filter_map(|id| {
+                let rang = self.spatial_hash.rang_de(id)?;
+                let (_, ann) = glucose_core::quadtree::annotation_au_rang(board, rang, id)?;
+                let (dx, dy) = self.glissements.decalage(id, ms);
+                let mut vue = ann.clone();
+                vue.translate(dx, dy);
+                let boite = super::arrow::obstacle(glucose_core::quadtree::Noeud::Annotation(&vue));
+                Some((rang, boite))
+            })
+            .collect()
     }
 }
