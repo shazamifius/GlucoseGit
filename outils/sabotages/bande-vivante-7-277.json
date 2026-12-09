@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "BANDE-VIVANTE-7 : la scène ne prête plus ses objets, l'image collée reste un cadre (🐞 68)",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "        self.ui.bande_vivante.partager(",
+  "apres": "        let _ = (",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bande_vivante_7"
+  ]
+ }
+]

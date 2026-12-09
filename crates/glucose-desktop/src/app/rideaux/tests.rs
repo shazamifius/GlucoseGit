@@ -205,3 +205,43 @@ fn bande_vivante_6_la_scene_prete_ses_polices_a_chaque_image() {
         "ce sont celles de la scène"
     );
 }
+
+/// **BANDE-VIVANTE-7 — 🐞 68 : une image collée dans un rideau se lit dans la bande.** Le collage
+/// promet ses octets aux objets du document dès le geste ; le second rendu, qui lit les mêmes
+/// objets (le prêt part de l'image, voir BANDE-VIVANTE-6), la décode comme la scène. Sans ce
+/// prêt, la bande gardait pour toujours un cadre « Image [img-paste-…] ».
+#[test]
+fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
+    let (mut app, _porteur) = en_focus_sur_m();
+    cliquer(&mut app, &Geste::Creer);
+    let rideau = app.store.project.active_board_id.clone();
+    let pixels = crate::interactions::presse_papiers::Pixels {
+        width: 8,
+        height: 8,
+        bytes: vec![200; 8 * 8 * 4],
+    };
+    app.coller_image(&rideau, &pixels, (10.0, 10.0));
+    let src = app
+        .store
+        .board(&rideau)
+        .and_then(|b| b.images.first())
+        .and_then(|i| i.src.clone())
+        .expect("l'image collée");
+    assert!(app.revenir_a_la_membrane());
+    app.suivre_le_focus(ECRAN);
+    app.peindre_ce_qui_a_change(ECRAN, true);
+    let theme = crate::theme::Theme::dark();
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    let debut = std::time::Instant::now();
+    let mut lue = false;
+    while !lue && debut.elapsed() < std::time::Duration::from_secs(5) {
+        crate::ui::bande_vivante::peindre(&mut app.ui, &app.store, &theme, ecran);
+        lue = app
+            .ui
+            .bande_vivante
+            .rendu_mut()
+            .is_some_and(|r| r.magasin.pyramide(&src).is_some());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(lue, "la bande a décodé l'image collée");
+}

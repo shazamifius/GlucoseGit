@@ -37,6 +37,12 @@ impl BandeVivante {
         self.polices.as_ref()
     }
 
+    /// Le second rendu, pour les épreuves.
+    #[cfg(test)]
+    pub(crate) fn rendu_mut(&mut self) -> Option<&mut Renderer> {
+        self.rendu.as_deref_mut()
+    }
+
     pub fn partager(&mut self, partage: Partage, polices: PolicesDuRendu) {
         self.partage = partage;
         self.polices = Some(polices);
