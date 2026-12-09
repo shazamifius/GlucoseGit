@@ -108,3 +108,29 @@ fn bande_vivante_2_les_voisins_de_la_membrane_sont_sous_le_masque() {
         "un voisin est sous le masque"
     );
 }
+
+/// **BANDE-VIVANTE-3 — une photo de l'autre espace se lit** : le second rendu lit les octets
+/// là où la scène les lit (mêmes objets), sinon la photo restait un cadre « Image […] ».
+#[test]
+fn bande_vivante_3_le_second_rendu_lit_les_photos_comme_la_scene() {
+    let (store, _tableau, rideau) = monde();
+    let mut store = store;
+    store.set_active_board_id(&rideau);
+    let disque = crate::persist::disque::Disque::nouveau(store.project.clone());
+    let mut scene = Renderer::new();
+    scene
+        .magasin
+        .atelier
+        .brancher_les_objets(std::sync::Arc::clone(&disque.objets));
+    let mut ui = UiState::default();
+    ui.bande_vivante
+        .partager(scene.magasin.atelier.a_partager());
+    decider(&mut ui, &store, None);
+    peindre(&mut ui, &store, &Theme::dark(), ECRAN);
+    let rendu = ui.bande_vivante.rendu.as_ref().expect("le second rendu");
+    let objets = rendu.magasin.atelier.objets().expect("des objets");
+    assert!(
+        std::sync::Arc::ptr_eq(&objets, &disque.objets),
+        "mêmes objets que la scène"
+    );
+}

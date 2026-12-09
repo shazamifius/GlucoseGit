@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "BANDE-VIVANTE-4 : le second rendu ne lit plus les photos comme la scène",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "        .partager_avec(ui.bande_vivante.partage.clone());",
+  "apres": "        .partager_avec(Default::default());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bande_vivante_3"
+  ]
+ }
+]

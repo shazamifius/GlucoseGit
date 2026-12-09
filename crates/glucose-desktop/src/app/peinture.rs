@@ -534,6 +534,8 @@ fn poser_la_chrome(
         pointer,
         echelle,
     } = chrome;
+    ui.bande_vivante
+        .partager(renderer.magasin.atelier.a_partager());
     let ecran = ScreenFrame {
         width: vue.width() as f32,
         height: vue.height() as f32,

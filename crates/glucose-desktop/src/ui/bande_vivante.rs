@@ -5,6 +5,7 @@
 
 use super::rideaux::{bande, Boite, LANGUETTE, LISERE};
 use super::UiState;
+use crate::renderer::atelier::Partage;
 use crate::renderer::Renderer;
 use crate::theme::Theme;
 use glucose_core::membrane_focus::{fit_viewport, ScreenSize};
@@ -20,9 +21,18 @@ pub struct BandeVivante {
     cle: Option<Cle>,
     dessins: u64,
     origine: (f32, f32),
+    /// Où le second rendu lit les octets des photos : ceux de la scène (fiche 277, bande
+    /// vivante) — sans eux, une photo de l'autre espace restait un cadre « Image […] ».
+    partage: Partage,
 }
 
 impl BandeVivante {
+    /// Le rendu de la scène prête à la bande ses objets et ses aperçus (appelée à chaque image
+    /// par ce qui pose la chrome : deux `Arc` clonés).
+    pub fn partager(&mut self, partage: Partage) {
+        self.partage = partage;
+    }
+
     fn retirer(&mut self) {
         self.rendu = None;
         self.pixmap = None;
@@ -88,6 +98,10 @@ pub fn peindre(ui: &mut UiState, store: &Store, theme: &Theme, ecran: (f32, f32)
         .take()
         .unwrap_or_else(|| Box::new(Renderer::new()));
     rendu.tableau_cible = Some(tableau);
+    rendu
+        .magasin
+        .atelier
+        .partager_avec(ui.bande_vivante.partage.clone());
     rendu.theme = theme.clone();
     // Seule la membrane, entière : ce qui l'entoure est sous le masque du focus (celui de la
     // scène, pas un rognage de plus). Le fond du thème vient d'être remis : le focus se refait.
