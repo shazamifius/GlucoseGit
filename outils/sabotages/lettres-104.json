@@ -129,7 +129,7 @@
   },
   {
     "nom": "Le rendu ne commence pas d'image pour les lettres",
-    "fichier": "crates/glucose-desktop/src/renderer.rs",
+    "fichier": "crates/glucose-desktop/src/renderer/cible.rs",
     "avant": "        self.typography.nouvelle_image();\n",
     "apres": "",
     "cmd": [

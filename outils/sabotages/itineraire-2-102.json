@@ -128,7 +128,7 @@
  },
  {
   "nom": "La tranche ne s'ouvre pas à chaque image",
-  "fichier": "crates/glucose-desktop/src/renderer.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/cible.rs",
   "avant": "        self.itineraires.ouvrir_la_tranche();\n",
   "apres": "",
   "cmd": [

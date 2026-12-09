@@ -121,7 +121,7 @@
  },
  {
   "nom": "memoire : le rendu ne commence jamais d'image",
-  "fichier": "crates/glucose-desktop/src/renderer.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/cible.rs",
   "avant": "        self.mises_en_page.nouvelle_image();\n",
   "apres": "",
   "cmd": [
