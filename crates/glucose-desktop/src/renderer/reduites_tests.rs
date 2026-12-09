@@ -734,3 +734,83 @@ fn mode_3_une_selection_en_transit_suit_la_main() {
         "la main dedans : tous dedans"
     );
 }
+
+/// Une minimisée 400 × 400 en (100, 200) dont le contenu « grande » (1 600 × 1 600) la remplit
+/// exactement : leurs coins bas droits se confondent, `k` = 1/4. La vue est à l'échelle `zoom`.
+fn app_coin_commun(zoom: f64, avec_textes: bool) -> crate::app::GlucoseApp {
+    let mut app = crate::app::GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.images.clear();
+        b.annotations.clear();
+    }
+    let vue = Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: zoom,
+    };
+    app.store.set_viewport(&board, vue);
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 400.0, 400.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    let mut grande = Annotation::membrane("grande", 100.0, 200.0, 1600.0, 1600.0);
+    grande.set_membrane_id(Some("m".into()));
+    app.store.add_annotation(&board, m);
+    app.store.add_annotation(&board, grande);
+    if avec_textes {
+        for i in 0..20 {
+            let (x, y) = (
+                120.0 + 70.0 * f64::from(i % 5),
+                220.0 + 70.0 * f64::from(i / 5),
+            );
+            let mut t = Annotation::text(format!("t{i}"), x, y, "Texte");
+            t.set_membrane_id(Some("grande".into()));
+            app.store.add_annotation(&board, t);
+        }
+    }
+    app.store.clear_selection();
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    app
+}
+
+fn boite_de(app: &crate::app::GlucoseApp, id: &str) -> glucose_core::geometry::Rect {
+    (app.store.active_board())
+        .and_then(|b| b.annotation(id))
+        .and_then(Annotation::rect)
+        .expect("une boîte")
+}
+
+/// **Ce qu'on voit au moment du lâcher est ce qui reste** (le chef, 09/12) : la boîte d'une minimisée
+/// tirée par sa poignée est la même juste avant et juste après le lâcher, à toute échelle de vue,
+/// avec ou sans contenu ; et un Ctrl+Z rend celle du départ.
+#[test]
+fn mode_3_la_boite_au_lacher_est_celle_qu_on_tenait() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    for (zoom, textes) in [(1.0, false), (1.0, true), (2.2, false), (2.2, true)] {
+        let mut app = app_coin_commun(zoom, textes);
+        app.store.select_annotation("m".into(), false);
+        let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+        let (cx, cy) = (500.0 * zoom, 600.0 * zoom);
+        let depart = boite_de(&app, "m");
+        app.handle_cursor_moved(PhysicalPosition::new(cx, cy));
+        app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+        assert!(
+            app.resize_session.is_some(),
+            "la poignée est prise (zoom {zoom})"
+        );
+        app.handle_cursor_moved(PhysicalPosition::new(cx + 50.0, cy + 20.0));
+        app.handle_cursor_moved(PhysicalPosition::new(cx + 103.0, cy + 47.0));
+        let tenue = boite_de(&app, "m");
+        assert!(
+            tenue.width > depart.width,
+            "elle s'est élargie (zoom {zoom})"
+        );
+        app.handle_mouse_up(MouseButton::Left);
+        assert_eq!(boite_de(&app, "m"), tenue, "zoom {zoom}, textes {textes}");
+        assert!(app.store.undo());
+        assert_eq!(boite_de(&app, "m"), depart, "un Ctrl+Z rend le départ");
+    }
+}
