@@ -365,7 +365,7 @@ pub fn passe_de<'a>(pass: ViewPass<'a>, sv: &'a SousVue) -> ViewPass<'a> {
     ViewPass {
         vp: sv.vp,
         visibles: &sv.rangs,
-        vues: &[],
+        // Ses `vues` sont celles de la scène (`..pass`) : un nœud poussé glisse aussi là-dedans.
         // Ses flèches lisent leurs bouts depuis son contenu.
         contournement: pass
             .contournement

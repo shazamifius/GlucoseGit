@@ -187,18 +187,16 @@ fn les_itineraires_suivent_la_glissade() {
 /// main, l'export, les épreuves de preuve, les tuiles de photos, les minimisées — fiche 278).
 #[test]
 fn seuls_les_lecteurs_sans_image_passent_des_vues_vides() {
-    const ADMIS: [&str; 12] = [
+    const ADMIS: [&str; 10] = [
         "interactions/selection.rs",
         "interactions/arrow_edit.rs",
         "interactions/survol.rs",
-        "renderer/reduites.rs",
         "renderer/cadrage.rs",
         "renderer/export.rs",
         "renderer/grille.rs",
         "renderer/domain/proof.rs",
         "renderer/arrow/itineraires.rs",
         "renderer/card/proof.rs",
-        "renderer/voies/minimisees.rs",
         "renderer/arrow/noeuds.rs",
     ];
     let racine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");

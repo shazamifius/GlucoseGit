@@ -829,3 +829,40 @@ fn mode_3_l_objet_tenu_qui_franchit_la_boite_lance_son_entree() {
         "sortie : l'entrée court"
     );
 }
+
+/// **Ce qu'on attrape au bord d'une minimisée pleine ne dépend pas du zoom** (L4, ordre du chef du
+/// 09/12) : « grande » remplit exactement `m` ; le clic à 1 pixel dehors, sur le bord et à 1 pixel
+/// dedans prend les mêmes nœuds à l'échelle 1 et à 2,07 (celle du pilote).
+#[test]
+fn mode_3_le_bord_pris_ne_depend_pas_du_zoom() {
+    let au_zoom = |s: f64| {
+        let mut app = app_minimisee();
+        let board = app.store.project.active_board_id.clone();
+        let vue = Viewport {
+            x: 0.0,
+            y: 0.0,
+            scale: s,
+        };
+        app.store.set_viewport(&board, vue);
+        app.renderer
+            .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+        // Le bord gauche de `m` est en x = 100 ; quatre clics à pas d'écran égaux.
+        [-1.0, 0.0, 1.0, 3.0].map(|px| {
+            app.pick_candidates_at(100.0 + px / s, 300.0)
+                .into_iter()
+                .map(|c| c.id)
+                .collect::<Vec<_>>()
+        })
+    };
+    eprintln!(
+        "zoom 1 : {:?}\nzoom 2,07 : {:?}",
+        au_zoom(1.0),
+        au_zoom(2.07)
+    );
+    let (a, b) = (au_zoom(1.0), au_zoom(2.07));
+    assert_eq!(a, b);
+    // Le bord est à `m` ; « grande » reste attrapable dans son corps.
+    for pile in a {
+        assert_eq!(pile.first().map(String::as_str), Some("m"), "{pile:?}");
+    }
+}

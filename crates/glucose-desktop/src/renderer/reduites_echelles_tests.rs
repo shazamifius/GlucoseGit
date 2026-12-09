@@ -272,3 +272,29 @@ fn echelle_6_l_objet_tenu_prend_la_bonne_taille_en_douceur() {
         "arrivé : {arrivee} contre {fin}"
     );
 }
+
+/// **Un nœud poussé glisse aussi dans une minimisée** (fiche 278, étirer = pousser ; fiche 292) :
+/// le texte `t` de `m`, déclaré en glissade de 120 unités vers la droite, se dessine d'abord là où
+/// il était, puis glisse jusqu'à sa place vraie en 200 ms ; son échelle ne bouge pas.
+#[test]
+fn echelle_7_un_noeud_pousse_glisse_dans_la_minimisee() {
+    let mut store = document();
+    let board = store.project.active_board_id.clone();
+    let mut t = Annotation::text("t", 300.0, 400.0, "Un texte");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(200.0), Some(60.0));
+    }
+    t.set_membrane_id(Some("m".into()));
+    store.add_annotation(&board, t);
+    let mut r = crate::renderer::Renderer::new();
+    r.glissements
+        .declarer("t", (180.0, 400.0), (300.0, 400.0), 1000.0);
+    let (_, l0, c0, _) = carte_de_t(&mut r, &store, 1000.0);
+    let (_, _, c1, _) = carte_de_t(&mut r, &store, 1100.0);
+    let (_, l2, c2, _) = carte_de_t(&mut r, &store, 1300.0);
+    assert!(
+        c0 < c1 - 1.0 && c1 < c2 - 1.0,
+        "le centre avance de l'ancienne place à la vraie : {c0} {c1} {c2}"
+    );
+    assert!((l0 - l2).abs() < 0.5, "la taille ne bouge pas : {l0} {l2}");
+}

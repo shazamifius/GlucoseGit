@@ -27,6 +27,7 @@ impl Renderer {
         let sous_vues = std::mem::take(&mut self.reduites.sous_vues);
         let ecran = (taille.0 as f32, taille.1 as f32);
         let edition = overlay.editing;
+        let vues = self.vues_en_glissade(store);
         for sv in &sous_vues {
             // La passe de la scène, prêtée à cette sous-vue : sa vue, ses rangs, son cadre.
             let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
@@ -35,7 +36,7 @@ impl Renderer {
                 board: self.cible(store),
                 vp: sv.vp,
                 visibles: &[],
-                vues: &[],
+                vues: &vues,
                 index: &self.spatial_hash,
                 contournement: Some(contour),
                 header_h,

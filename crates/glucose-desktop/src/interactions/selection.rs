@@ -172,6 +172,17 @@ impl GlucoseApp {
                     .carte()
                     .is_some_and(|k| k.par_id.get(&c.id) == Some(&(i as u32)))
             });
+            // **Le bord d'une minimisée est à elle** (L4, ordre du chef du 09/12) : un contenu qui la
+            // remplit exactement dessine son bord sur le sien, et le clic y prend la minimisée.
+            ici.retain(|c| {
+                let boite = board.annotation(&c.id);
+                let remplit = boite.and_then(|a| a.rect()).is_some_and(|b| {
+                    let (v, m) = (r.boite_vers_le_monde(b), r.boite);
+                    (v.left - m.left).abs() + (v.top - m.top).abs() < 0.5
+                        && (v.width - m.width).abs() + (v.height - m.height).abs() < 0.5
+                });
+                !(remplit && c.kind == glucose_core::hit_priority::PickKind::MembraneEdge)
+            });
             // La plus profonde d'abord : elle est dessinée par-dessus celles qui la portent.
             dedans.splice(0..0, ici);
         }
