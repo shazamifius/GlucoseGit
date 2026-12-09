@@ -302,10 +302,7 @@
   ]
  },
  {
-  "nom": "fiche 281 : la sonde compare la sûreté brute, pas l'opacité peinte",
-  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
-  "avant": "crate::renderer::halo::alpha_montre(eclat, surete, presence),",
-  "apres": "(surete.to_bits() as u8) ^ crate::renderer::halo::alpha_montre(eclat, surete, presence),",
+  "nom": "fiche 281 : la sonde compare la sûreté brute, pas l'opacité peinte (avec la garde de `poser`, qui la couvre : deux gardes ensemble, fiche 100)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -319,6 +316,18 @@
    "--lib",
    "--",
    "bug_50_un_avis_qui_derive"
+  ],
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+    "avant": "crate::renderer::halo::alpha_montre(eclat, surete, presence),",
+    "apres": "crate::renderer::halo::alpha_montre(eclat, surete, presence).wrapping_add((surete * 1.0e7) as u32 as u8),"
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+    "avant": "avant.distance(voulue) < DIFFERENCE_A_PEINE_VISIBLE",
+    "apres": "avant.distance(voulue) < 0.0"
+   }
   ]
  },
  {
