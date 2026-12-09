@@ -107,3 +107,36 @@ fn normaliser_la_hauteur_par_la_palette() {
     assert_eq!(taille(&app, "a"), (500.0, 300.0, 100.0), "un seul geste");
     assert_eq!(taille(&app, "b"), (500.0, 100.0, 400.0));
 }
+
+/// **🐞 59 — Ordonner glisse** : aligner déplace « a » de 180 vers la gauche ; sa place vraie est
+/// tout de suite la neuve, il se voit encore à droite, puis glisse. « b », qui ne bouge pas, ne
+/// glisse pas ; un `Ctrl+Z` pose tout d'un coup.
+#[test]
+fn ordonner_59_ce_qui_est_aligne_glisse() {
+    let mut app = GlucoseApp::new();
+    app.ui.current_toast = None;
+    let tableau = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    app.store.add_annotation(&tableau, texte("a", 300.0, 10.0));
+    app.store.add_annotation(&tableau, texte("b", 120.0, 90.0));
+    app.store.select_annotation("a".into(), true);
+    app.store.select_annotation("b".into(), true);
+    assert!(app.renderer.glissements.est_vide());
+    assert!(app.executer(Commande::Aligner(Sens::Gauche)));
+    assert_eq!(x_de(&app, "a"), 120.0, "sa place vraie est la neuve");
+    let ms = app.horloge_ms();
+    let (dx, dy) = app.renderer.glissements.decalage("a", ms);
+    assert!(
+        dx > 1.0 && dx <= 180.0 + 1e-6,
+        "il se voit encore à droite : {dx}"
+    );
+    assert_eq!(dy, 0.0);
+    assert_eq!(app.renderer.glissements.decalage("b", ms), (0.0, 0.0));
+    assert!(app.executer(Commande::Annuler));
+    assert!(
+        app.renderer.glissements.est_vide(),
+        "Ctrl+Z pose tout d'un coup"
+    );
+}

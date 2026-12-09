@@ -170,17 +170,9 @@ impl GlucoseApp {
     /// des places avant, celle d'après — ce qui a bougé, voisins et contenus emportés compris, se
     /// voit encore où on le voyait, puis glisse. Le document, lui, a déjà sa place vraie.
     fn pousser_en_glissant(&mut self, board: &str, origines: &mut Vec<(String, Rect)>, id: &str) {
-        let avant = self.store.places_des_annotations(board);
-        (self.store).pousser_en_ecrivant(board, origines, id);
-        let ms = self.horloge_ms();
-        let mut glisse = false;
-        for (qui, de, vers) in self.store.deplaces_depuis(board, &avant) {
-            self.renderer.glissements.declarer(&qui, de, vers, ms);
-            glisse = true;
-        }
-        if glisse {
-            self.sonder();
-        }
+        self.en_glissant(board, |app| {
+            (app.store).pousser_en_ecrivant(board, origines, id);
+        });
     }
 
     /// La boîte d'un nœud du tableau ouvert, telle qu'elle est maintenant.

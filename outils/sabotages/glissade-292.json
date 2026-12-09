@@ -134,7 +134,7 @@
  },
  {
   "nom": "la saisie ne déclare aucune glissade (le voisin saute)",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "fichier": "crates/glucose-desktop/src/interactions/glisse.rs",
   "avant": "self.renderer.glissements.declarer(&qui, de, vers, ms);",
   "apres": "let _ = (&qui, de, vers, ms);",
   "cmd": [
@@ -168,6 +168,25 @@
    "glucose-desktop",
    "--lib",
    "seuls_les_lecteurs"
+  ]
+ },
+ {
+  "nom": "Ordonner ne déclare aucune glissade (les nœuds sautent)",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "let bouges = self.en_glissant(&board.clone(), |app| match commande {",
+  "apres": "let bouges = self.en_glissant(\"\", |app| match commande {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "ordonner_59"
   ]
  }
 ]

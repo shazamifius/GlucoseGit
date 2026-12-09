@@ -30,6 +30,7 @@ pub mod fenetre;
 pub mod fleche_en_double;
 pub mod frise;
 pub mod gabarit;
+mod glisse;
 pub mod grouper;
 pub mod lecture;
 pub mod links;

@@ -122,7 +122,7 @@
  {
   "nom": "NORMALISER — la palette ne fait rien",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "Commande::Normaliser(mesure) => self.store.normaliser_la_selection(&board, mesure),",
+  "avant": "Commande::Normaliser(mesure) => app.store.normaliser_la_selection(&board, mesure),",
   "apres": "Commande::Normaliser(_) => 0,",
   "cmd": [
    "cargo",

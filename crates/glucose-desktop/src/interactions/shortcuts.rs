@@ -367,12 +367,13 @@ impl GlucoseApp {
     pub(crate) fn ordonner(&mut self, commande: Commande) {
         let board = self.store.project.active_board_id.clone();
         let ecart = self.dock_manager.organize.gap;
-        let bouges = match commande {
-            Commande::Aligner(sens) => self.store.aligner_la_selection(&board, sens.bord()),
-            Commande::Distribuer(r) => self.store.distribuer_la_selection(&board, r, ecart),
-            Commande::Normaliser(mesure) => self.store.normaliser_la_selection(&board, mesure),
+        // Ce que le geste déplace glisse : la main n'a rien tiré, elle a demandé (🐞 59).
+        let bouges = self.en_glissant(&board.clone(), |app| match commande {
+            Commande::Aligner(sens) => app.store.aligner_la_selection(&board, sens.bord()),
+            Commande::Distribuer(r) => app.store.distribuer_la_selection(&board, r, ecart),
+            Commande::Normaliser(mesure) => app.store.normaliser_la_selection(&board, mesure),
             _ => 0,
-        };
+        });
         if bouges > 0 {
             self.sonder();
         }
