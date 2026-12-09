@@ -24,6 +24,7 @@
 
 pub mod ajout;
 pub mod atomic;
+pub mod attention;
 pub mod choix;
 pub mod close;
 pub mod commands;

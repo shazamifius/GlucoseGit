@@ -488,6 +488,34 @@ fn test_un_document_ecrit_ailleurs_ne_s_ouvre_pas_ici() {
     drop(voisine);
 }
 
+/// **Ouvrir un document tenu ailleurs frappe à la porte de la fenêtre qui le tient** (🐞 56,
+/// fiche 289) : celle-là le voit et le dit, au lieu de laisser croire qu'il ne s'est rien passé.
+#[test]
+fn test_ouvrir_un_document_tenu_ailleurs_previent_la_fenetre_qui_le_tient() {
+    let (mut app, chemin, _) = trois_gestes("frappe-a-la-porte");
+    let d = chemin.parent().unwrap().to_path_buf();
+    let tenu = d.join("tenu-frappe.glucose");
+    let mut voisine = application(&d);
+    voisine.save_to(tenu.clone());
+    voisine.ui.current_toast = None;
+    voisine.suivre_l_attention();
+    assert!(voisine.ui.current_toast.is_none(), "personne n'a frappé");
+    app.open_from(tenu);
+    let debut = std::time::Instant::now();
+    while voisine.ui.current_toast.is_none() && debut.elapsed() < std::time::Duration::from_secs(10)
+    {
+        voisine.suivre_l_attention();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let toast = voisine
+        .ui
+        .current_toast
+        .as_ref()
+        .expect("la fenêtre qui tient le document le dit");
+    assert!(toast.message.contains("autre fenêtre"), "{}", toast.message);
+    drop(voisine);
+}
+
 /// Rouvrir **le document de sa propre fenêtre** n'est pas l'ouvrir ailleurs : c'est son propre
 /// scribe qui tient le fichier, et il cède la place.
 #[test]

@@ -90,6 +90,8 @@ pub struct Disque {
     pub videos_posees: PathBuf,
     /// **Où arrivent les vidéos qu'on fait venir d'un autre appareil** (fiche 239).
     pub videos_recues: PathBuf,
+    /// **Qui frappe à la porte de ce document** (🐞 56, fiche 289) : le guet des autres fenêtres.
+    pub attention: crate::persist::attention::Attention,
     /// Ce que les autres fichiers disent de leurs domaines, lu sans y écrire (fiche 88).
     pub recenseur: crate::recensement::Recenseur,
     /// **Les documents jamais ouverts de ce PC**, cherchés quand on demande la liste (RECENTS-1).
@@ -127,6 +129,9 @@ impl Disque {
             videos_posees: crate::app::accueil::dossier_hors_lancement()
                 .join(crate::app::collaborer::videos_posees::FICHIER),
             videos_recues: crate::app::accueil::dossier_hors_lancement().join("videos-recues"),
+            attention: crate::persist::attention::Attention::nouveau(
+                crate::app::accueil::dossier_hors_lancement().join("attention"),
+            ),
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
         }
