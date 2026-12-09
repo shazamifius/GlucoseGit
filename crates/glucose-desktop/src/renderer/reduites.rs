@@ -13,6 +13,7 @@ use crate::params::ViewPass;
 use glucose_core::membrane_reduite::{carte_des_reductions_figee, CarteDesReductions, Reduction};
 use glucose_core::store::Store;
 use glucose_core::types::Viewport;
+use std::collections::HashMap;
 
 /// Une vue prêtée par une minimisée : l'écran, composé de son échelle, et ce qu'elle porte.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,23 +34,58 @@ impl SousVue {
     }
 }
 
+/// **L'échelle d'une minimisée qui change, vue en train de changer** (fiche 278 : « l'échelle
+/// s'anime doucement, 200 ms ») : elle part de ce qu'on voyait et rejoint la vraie sur l'amorti
+/// universel, comme une glissade. Jamais dans le document.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct EchelleAnimee {
+    depart: f64,
+    vers: f64,
+    debut_ms: f64,
+}
+
+impl EchelleAnimee {
+    fn ecoule(&self, ms: f64) -> f64 {
+        crate::animation::glissement::horloge_figee().unwrap_or(ms - self.debut_ms)
+    }
+    fn duree() -> f64 {
+        glucose_core::anim::timing::MEMBRANE_TWEEN_MS as f64
+    }
+    fn valeur(&self, ms: f64) -> f64 {
+        let t = glucose_core::anim::Curve::EaseOutCubic.at(self.ecoule(ms) / Self::duree());
+        self.depart + (self.vers - self.depart) * t
+    }
+    fn finie(&self, ms: f64) -> bool {
+        self.ecoule(ms) >= Self::duree()
+    }
+}
+
 /// La carte des réductions telle que le rendu la tient, et l'état qui l'a produite.
 #[derive(Debug, Default)]
 pub struct ReduitesDuRendu {
-    /// (tableau, membrane focalisée, version du document).
+    /// (tableau, membrane focalisée, version du document, échelles figées ?).
     cle: Option<(String, Option<String>, u64, bool)>,
     carte: Option<CarteDesReductions>,
     /// Les sous-vues de l'image en cours, du dernier cadrage.
     pub sous_vues: Vec<SousVue>,
+    /// L'échelle propre **vraie** de chaque minimisée, à la dernière carte : ce qui a changé depuis
+    /// s'anime.
+    k_vrai: HashMap<String, f64>,
+    /// Les échelles qui s'animent encore.
+    echelles: HashMap<String, EchelleAnimee>,
+    /// Une animation courait à la dernière question : si elle a fini depuis, une image reste due.
+    courait: std::cell::Cell<bool>,
 }
 
 impl ReduitesDuRendu {
     /// La carte de l'état présent, recalculée seulement si le tableau, le focus ou le document
-    /// ont changé.
+    /// ont changé — et à chaque image tant qu'une échelle s'anime (`ms` : l'heure, `None` hors de
+    /// l'application : tout se pose d'un coup).
     pub fn regler(
         &mut self,
         (store, board): (&Store, Option<&glucose_core::types::Board>),
         focus: Option<&str>,
+        ms: Option<f64>,
     ) {
         let tableau = board.map_or("", |b| b.id.as_str());
         let a_jour = self.cle.as_ref().is_some_and(|(t, f, v, g)| {
@@ -58,17 +94,98 @@ impl ReduitesDuRendu {
                 && *v == store.version
                 && *g == store.k_fige.is_some()
         });
-        if a_jour {
+        let anime = ms.is_some_and(|ms| self.echelles.values().any(|e| !e.finie(ms)));
+        if a_jour && !anime {
             return;
         }
-        self.carte =
-            board.and_then(|b| carte_des_reductions_figee(b, focus, store.k_fige.as_ref()));
-        self.cle = Some((
-            tableau.to_string(),
-            focus.map(str::to_string),
-            store.version,
-            store.k_fige.is_some(),
-        ));
+        if !a_jour {
+            let vraie =
+                board.and_then(|b| carte_des_reductions_figee(b, focus, store.k_fige.as_ref()));
+            self.annoncer_les_changements(store, vraie.as_ref(), ms, tableau);
+            self.carte = vraie;
+            self.cle = Some((
+                tableau.to_string(),
+                focus.map(str::to_string),
+                store.version,
+                store.k_fige.is_some(),
+            ));
+        }
+        // Tant qu'une échelle s'anime, la carte se refait avec sa valeur du moment.
+        let Some(ms) = ms.filter(|_| !self.echelles.is_empty()) else {
+            return;
+        };
+        let vues: HashMap<String, f64> = (self.echelles.iter())
+            .filter(|(_, e)| !e.finie(ms))
+            .map(|(id, e)| (id.clone(), e.valeur(ms)))
+            .collect();
+        if !vues.is_empty() {
+            if let Some(b) = board {
+                self.carte = carte_des_reductions_figee(b, focus, Some(&vues));
+            }
+        }
+    }
+
+    /// Compare les échelles de la nouvelle carte à celles d'avant : ce qui change **hors d'un geste
+    /// en cours** s'anime depuis ce qu'on voyait ; en plein geste (une poignée tirée), l'échelle suit
+    /// la main sans retard.
+    fn annoncer_les_changements(
+        &mut self,
+        store: &Store,
+        vraie: Option<&CarteDesReductions>,
+        ms: Option<f64>,
+        tableau: &str,
+    ) {
+        let neuves: HashMap<String, f64> = vraie
+            .map(|c| {
+                c.reductions
+                    .iter()
+                    .map(|r| (r.membrane.clone(), r.k))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let en_geste = store.journal.en_cours().is_some();
+        let (autre_tableau, ms) = (self.cle.as_ref().is_none_or(|c| c.0 != tableau), ms);
+        for (id, &k) in &neuves {
+            let avant = self.k_vrai.get(id).copied();
+            let change = avant.is_some_and(|a| (a - k).abs() > 1e-9);
+            match (change, ms, en_geste || autre_tableau) {
+                (true, Some(ms), false) => {
+                    let depart = self
+                        .echelles
+                        .get(id)
+                        .map_or(avant.unwrap_or(k), |e| e.valeur(ms));
+                    self.echelles.insert(
+                        id.clone(),
+                        EchelleAnimee {
+                            depart,
+                            vers: k,
+                            debut_ms: ms,
+                        },
+                    );
+                }
+                (true, _, _) => {
+                    self.echelles.remove(id);
+                }
+                _ => {}
+            }
+        }
+        if autre_tableau {
+            self.echelles.clear();
+        }
+        self.k_vrai = neuves;
+    }
+
+    /// **Le réveil des échelles qui s'animent** : vrai tant qu'elles courent, et une fois de plus
+    /// quand elles finissent (l'image où chaque échelle est la vraie). Les finies s'oublient.
+    pub fn demande_une_image(&mut self, ms: f64) -> bool {
+        let court = self.echelles.values().any(|e| !e.finie(ms));
+        let finies = self.echelles.values().any(|e| e.finie(ms));
+        if finies {
+            // La carte à jour de ce qui est fini : la prochaine image la refait.
+            self.cle = None;
+        }
+        self.echelles.retain(|_, e| !e.finie(ms));
+        self.courait.replace(court) || court
     }
 
     /// Oublie la carte : le prochain cadrage la refait. Un dépôt écrit en plein glisser ne fait pas
@@ -195,8 +312,11 @@ impl super::Renderer {
         vp: &Viewport,
         (rect, marge): ((f64, f64, f64, f64), f64),
     ) -> Vec<SousVue> {
-        self.reduites
-            .regler((store, self.cible(store)), self.focus.membrane());
+        self.reduites.regler(
+            (store, self.cible(store)),
+            self.focus.membrane(),
+            self.horloge_ms,
+        );
         let Some(carte) = self.reduites.carte.take() else {
             return Vec::new();
         };
@@ -237,3 +357,7 @@ impl super::Renderer {
 #[cfg(test)]
 #[path = "reduites_tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "reduites_echelles_tests.rs"]
+mod echelles_tests;

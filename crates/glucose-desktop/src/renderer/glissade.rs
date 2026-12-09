@@ -80,6 +80,8 @@ impl Renderer {
     ) -> bool {
         let avant: Vec<String> = self.glissements.ids().map(str::to_owned).collect();
         let demande = self.glissements.demande_une_image(ms);
+        // Les échelles des minimisées qui s'animent se réveillent au même tour (fiche 278).
+        let echelles = self.reduites.demande_une_image(ms);
         let arrivees: Vec<&str> = (avant.iter().map(String::as_str))
             .filter(|id| self.glissements.decalage(id, ms) == (0.0, 0.0))
             .collect();
@@ -87,6 +89,6 @@ impl Renderer {
             let touches = self.touches_de(store, arrivees.into_iter());
             self.itineraires.oublier_les_touches(&touches);
         }
-        demande
+        demande || echelles
     }
 }

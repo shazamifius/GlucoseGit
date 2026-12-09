@@ -439,7 +439,7 @@ fn un_vol_vers_un_noeud_reduit_vise_sa_boite_dessinee() {
     app.store.add_annotation(&tableau, t);
     app.renderer
         .reduites
-        .regler((&app.store, app.store.active_board()), None);
+        .regler((&app.store, app.store.active_board()), None, None);
     assert!(app.voler_vers_le_noeud("t"));
     let cible = app.vol.cible().expect("un vol est parti");
     let (l, h) = app.taille_de_la_fenetre();

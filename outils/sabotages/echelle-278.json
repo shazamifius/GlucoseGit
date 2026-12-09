@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "ECHELLE : sous la main, l'échelle s'anime et retarde",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "        let en_geste = store.journal.en_cours().is_some();",
+  "apres": "        let en_geste = false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_"
+  ]
+ },
+ {
+  "nom": "ECHELLE : un changement hors geste ne s'anime pas",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "                (true, Some(ms), false) => {",
+  "apres": "                (true, Some(ms), false) if ms < 0.0 => {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_"
+  ]
+ },
+ {
+  "nom": "ECHELLE : une animation interrompue repart de l'ancienne échelle",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "                        .map_or(avant.unwrap_or(k), |e| e.valeur(ms));",
+  "apres": "                        .map_or(avant.unwrap_or(k), |_| avant.unwrap_or(k));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_"
+  ]
+ }
+]
