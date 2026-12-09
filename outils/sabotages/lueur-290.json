@@ -1,0 +1,1 @@
+[{"nom":"la fin de transition ne demande plus d'image","fichier":"crates/glucose-desktop/src/animation/designation.rs","avant":"self.courait.replace(court) || court","apres":"court","cmd":["bash","outils/borne.sh","nix","develop","-c","cargo","test","-p","glucose-desktop","--lib","test_lueur_2_la_fin_de_la_transition"]}]

@@ -1,0 +1,1 @@
+[{"nom":"les mots arrondissent mal (biais 128 -> 127)","fichier":"crates/glucose-desktop/src/renderer/halo/pixels.rs","avant":"+ 0x0080_0080_0080_0080;\n        let c","apres":"+ 0x007F_007F_007F_007F;\n        let c","cmd":["bash","outils/borne.sh","nix","develop","-c","cargo","test","-p","glucose-desktop","--lib","variantes_1_toutes"]}]
