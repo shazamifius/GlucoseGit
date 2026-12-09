@@ -1,0 +1,46 @@
+[
+ {
+  "nom": "🐞 66 : « porté » seulement si l'écran le montre",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        if taper.dernier[:40] in (ecran() or \"\"):",
+  "apres": "        if True:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.TapeEtVu"
+  ]
+ },
+ {
+  "nom": "🐞 66 : un nouvel essai",
+  "fichier": "outils/relais/relais.py",
+  "avant": "def tape_et_vu(texte, essais=2, attente=2.0):",
+  "apres": "def tape_et_vu(texte, essais=1, attente=2.0):",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.TapeEtVu"
+  ]
+ },
+ {
+  "nom": "🐞 66 : le mot du chef n'est marqué porté que s'il est vu",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if tape_et_vu(raison_a_l_atelier(n.get(\"texte\", \"\"))):\n        memoire[\"a_l_atelier\"]",
+  "apres": "    tape_et_vu(raison_a_l_atelier(n.get(\"texte\", \"\")))\n    if True:\n        memoire[\"a_l_atelier\"]",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.TapeEtVu"
+  ]
+ },
+ {
+  "nom": "🐞 66 : jamais retapé sans fin",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if n_essais >= 2:\n        memoire[\"a_l_atelier\"]",
+  "apres": "    if False:\n        memoire[\"a_l_atelier\"]",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.TapeEtVu"
+  ]
+ }
+]
