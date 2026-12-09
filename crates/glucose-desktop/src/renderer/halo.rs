@@ -459,3 +459,5 @@ use bandes::{peindre_en_bandes, LueurPrete};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod variantes_tests;

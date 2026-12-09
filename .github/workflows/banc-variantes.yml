@@ -1,0 +1,33 @@
+# Les écritures de `composer` côte à côte, sur chaque puce (🐞 62, fiche 291) :
+# `gh workflow run banc-variantes`. Le banc est `renderer::halo::variantes_tests`.
+name: banc-variantes
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  banc:
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, nom: Mac à puce Apple }
+          - { os: macos-15-intel, nom: Mac Intel }
+          - { os: ubuntu-24.04-arm, nom: Linux ARM }
+          - { os: ubuntu-latest, nom: Linux x64 }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Dépendances système (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+      - name: Le banc (trois passages)
+        run: |
+          cargo test -p glucose-desktop --lib renderer::halo::variantes_tests -- --include-ignored --nocapture --test-threads=1 2>&1 | grep -E "ns par pixel|test result|panicked|diffère" > banc.txt || true
+          for i in 1 2; do cargo test -p glucose-desktop --lib banc_variantes_de_composer -- --ignored --nocapture 2>&1 | grep "ns par pixel" >> banc.txt || true; done
+          cat banc.txt | tee "$GITHUB_STEP_SUMMARY"
