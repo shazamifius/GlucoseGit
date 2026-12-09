@@ -343,7 +343,31 @@ fn place_dans_la_carte(
     )
 }
 
-/// Les photos et les annotations : des marques de quelques pixels, écrites sans chemin.
+/// Mélange opaque de `fond` vers `encre` : `t` = 0 rend le fond, 1 l'encre.
+fn melange(fond: Color, encre: Color, t: f32) -> Color {
+    let m = |a: f32, b: f32| a + (b - a) * t;
+    Color::from_rgba(
+        m(fond.red(), encre.red()),
+        m(fond.green(), encre.green()),
+        m(fond.blue(), encre.blue()),
+        1.0,
+    )
+    .unwrap_or(fond)
+}
+
+/// **Ce que la minimap montre du contenu** (🐞 67, fiche 297) : elle sert à se déplacer, donc à
+/// reconnaître ses régions.
+///
+/// Diagnostic sur le tableau du chef : les membranes se peignaient en un gris opaque (le même
+/// que les photos), et les textes, un gris plus sombre (`text_muted`), par-dessus — ou
+/// dessous, selon l'ordre du document. Sur un tableau étalé sur 14 000 unités, une grande
+/// membrane devenait un aplat gris où les textes, de deux pixels, disparaissaient ; ses couleurs
+/// n'étaient jamais lues.
+///
+/// Maintenant : les membranes d'abord, **les grandes avant les petites** (une imbriquée reste
+/// visible), en teinte de leur couleur fondue dans le fond, avec un filet de leur couleur ;
+/// puis les photos ; puis chaque texte et chaque note, en marque claire d'au moins trois
+/// pixels, par-dessus tout. Une marque par nœud : jamais un nœud qui disparaît.
 fn dessine_le_contenu(
     pixmap: &mut PixmapMut,
     board: &glucose_core::types::Board,
@@ -351,23 +375,57 @@ fn dessine_le_contenu(
     mb: &MinimapBounds,
     (pad, s): (f32, f32),
 ) {
+    let fond = theme.minimap_bg;
+    let mut membranes: Vec<(&Annotation, glucose_core::geometry::Rect)> = board
+        .annotations
+        .iter()
+        .filter(|a| matches!(a, Annotation::Membrane { .. }))
+        .filter_map(|a| Some((a, a.rect()?)))
+        .collect();
+    membranes.sort_by(|a, b| {
+        (b.1.width * b.1.height)
+            .partial_cmp(&(a.1.width * a.1.height))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    for (ann, boite) in membranes {
+        let Annotation::Membrane { color, .. } = ann else {
+            continue;
+        };
+        let (r, g, b) =
+            crate::renderer::parse_hex_color(color.as_deref().unwrap_or(""), 136, 136, 136);
+        let encre = Color::from_rgba8(r, g, b, 255);
+        let (x, y, w, h) = place_dans_la_carte(mb, boite, pad, 4.0 * s);
+        remplir_net(pixmap, x, y, w, h, melange(fond, encre, 0.30));
+        let epaisseur = s.round().max(1.0);
+        let filet = melange(fond, encre, 0.85);
+        remplir_net(pixmap, x, y, w, epaisseur, filet);
+        remplir_net(pixmap, x, y + h - epaisseur, w, epaisseur, filet);
+        remplir_net(pixmap, x, y, epaisseur, h, filet);
+        remplir_net(pixmap, x + w - epaisseur, y, epaisseur, h, filet);
+    }
     for img in &board.images {
         let (x, y, w, h) = place_dans_la_carte(mb, img.rect(), pad, 2.0 * s);
         remplir_net(pixmap, x, y, w, h, theme.minimap_element);
     }
-    // Une flèche n'a pas de boîte et ne se dessine pas ici ; les autres nœuds ont la leur,
-    // taille de naissance comprise, et un plancher de quelques pixels pour rester visibles.
-    // Une membrane est du contenu, mais sa couleur propre n'est pas lue ici : dans la
-    // minimap elle se dessine comme les autres nœuds, en gris.
+    // Une flèche n'a pas de boîte et ne se dessine pas ici ; les textes et les notes ont la
+    // leur, taille de naissance comprise, et un plancher de trois pixels pour rester visibles.
     for ann in &board.annotations {
+        let (Annotation::Text { .. } | Annotation::Sticky { .. }) = ann else {
+            continue;
+        };
         let Some(boite) = ann.rect() else {
             continue;
         };
-        let (couleur, plancher) = match ann {
-            Annotation::Membrane { .. } => (theme.minimap_element, 4.0 * s),
-            _ => (theme.text_muted, 2.0 * s),
+        let couleur = match ann {
+            Annotation::Sticky {
+                bg_color: Some(c), ..
+            } => {
+                let (r, g, b) = crate::renderer::parse_hex_color(c, 230, 230, 230);
+                Color::from_rgba8(r, g, b, 255)
+            }
+            _ => theme.text_primary,
         };
-        let (x, y, w, h) = place_dans_la_carte(mb, boite, pad, plancher);
+        let (x, y, w, h) = place_dans_la_carte(mb, boite, pad, 3.0 * s);
         remplir_net(pixmap, x, y, w, h, couleur);
     }
 }
@@ -511,3 +569,6 @@ pub fn point_minimap(
     let rel_y = ((y - mb.mm_y - pad) / (mb.mm_h - 2.0 * pad).max(1.0)).clamp(0.0, 1.0) as f64;
     Some((mb.min_x + rel_x * mb.span_x, mb.min_y + rel_y * mb.span_y))
 }
+
+#[cfg(test)]
+mod tests;
