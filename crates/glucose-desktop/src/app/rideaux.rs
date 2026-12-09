@@ -45,9 +45,14 @@ impl GlucoseApp {
         let Some(membrane) = self.focus.membrane().map(str::to_string) else {
             return;
         };
+        // Le mode et la croissance d'une étirée : un seul geste, un seul `Ctrl+Z`.
+        self.store.begin_live_edit();
         if self.store.changer_le_mode(&membrane, vers).is_ok() {
+            let board = self.store.project.active_board_id.clone();
+            self.etirer_la_membrane(&board, &membrane);
             self.sonder();
         }
+        self.store.end_live_edit();
     }
 
     /// **Revient du rideau à sa membrane**, en focus — la languette, ou `Échap`. Rend vrai si

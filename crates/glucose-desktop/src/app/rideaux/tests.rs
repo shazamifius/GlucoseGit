@@ -278,3 +278,47 @@ fn rideau_mode_1_la_languette_change_le_mode_et_s_annule() {
         "deux Ctrl+Z, le mode d'avant"
     );
 }
+
+/// **Étirer, c'est pousser** (fiche 278, Mary) : le clic sur « étirer » d'une membrane dont un
+/// contenu dépasse la fait grandir pour le contenir ; le voisin qu'elle rencontre s'écarte et
+/// glisse ; un seul `Ctrl+Z` rend le mode, la boîte et la place du voisin.
+#[test]
+fn rideau_mode_3_etirer_pousse_le_voisin_et_s_annule_d_un_coup() {
+    let (mut app, b) = en_focus_sur_m();
+    let mut dedans = Annotation::text("dedans", 500.0, 400.0, "Un contenu qui dépasse");
+    if let Annotation::Text { width, height, .. } = &mut dedans {
+        (*width, *height) = (Some(700.0), Some(100.0));
+    }
+    dedans.set_membrane_id(Some("M".into()));
+    let mut voisin = Annotation::text("voisin", 1050.0, 50.0, "Voisin");
+    if let Annotation::Text { width, height, .. } = &mut voisin {
+        (*width, *height) = (Some(100.0), Some(50.0));
+    }
+    app.store.add_annotation(&b, dedans);
+    app.store.add_annotation(&b, voisin);
+    app.renderer.sync_spatial_index(&app.store);
+    let boite = |app: &GlucoseApp, id: &str| {
+        app.store
+            .project
+            .annotation(&b, id)
+            .and_then(Annotation::rect)
+            .expect("une boîte")
+    };
+    let (m0, v0) = (boite(&app, "M"), boite(&app, "voisin"));
+    cliquer(&mut app, &Geste::Mode(MembraneMode::Stretched));
+    let (m1, v1) = (boite(&app, "M"), boite(&app, "voisin"));
+    assert_eq!(app.store.mode_de("M"), Some(MembraneMode::Stretched));
+    assert!(m1.right() >= 1200.0, "elle contient son contenu : {m1:?}");
+    assert!(
+        v1.left >= m1.right(),
+        "le voisin est poussé hors d'elle : {m1:?} {v1:?}"
+    );
+    assert!(
+        app.renderer.glissements.ids().any(|i| i == "voisin"),
+        "le voisin glisse"
+    );
+    assert!(app.store.undo());
+    assert_eq!(app.store.mode_de("M"), Some(MembraneMode::Classic));
+    assert_eq!(boite(&app, "M"), m0, "un seul Ctrl+Z rend la boîte");
+    assert_eq!(boite(&app, "voisin"), v0, "…et la place du voisin");
+}

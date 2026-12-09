@@ -135,11 +135,14 @@ fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, R
             .filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)
             .map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))
             .fold(c.top, f64::max);
-        let descendu = Rect { top: haut, ..c };
+        // Un nœud qui n'a pas bougé ne pousse rien (sa boîte neuve est la sienne : le plus bas que
+        // `haut` atteigne est le haut de `c`) : seuls ceux qui descendent deviennent pousseurs, et
+        // la passe reste linéaire pour qui ne pousse que quelques voisins (fiche 278).
         if haut > c.top {
+            let descendu = Rect { top: haut, ..c };
             pousses.push((rang, descendu));
+            pousseurs.push((c, descendu));
         }
-        pousseurs.push((c, descendu));
     }
     pousses
 }

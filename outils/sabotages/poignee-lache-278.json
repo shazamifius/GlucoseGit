@@ -2,8 +2,8 @@
  {
   "nom": "POIGNEE : le lâcher défait la boîte tenue",
   "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "        if session.moved {\n            self.store.end_live_edit();",
-  "apres": "        if session.moved && false {\n            self.store.end_live_edit();",
+  "avant": "        if session.moved {\n            self.etirer_au_relachement(&session.target);\n            self.store.end_live_edit();",
+  "apres": "        if session.moved && false {\n            self.etirer_au_relachement(&session.target);\n            self.store.end_live_edit();",
   "cmd": [
    "bash",
    "outils/borne.sh",

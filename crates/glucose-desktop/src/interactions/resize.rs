@@ -36,6 +36,8 @@ mod ajuster;
 #[cfg(test)]
 mod centre_tests;
 #[cfg(test)]
+mod etirer_tests;
+#[cfg(test)]
 mod groupe_tests;
 #[cfg(test)]
 mod libre_tests;
@@ -109,6 +111,8 @@ pub struct ResizeSession {
     /// La minimisée qui porte le nœud (fiche 278) : la main s'y lit en points vrais, sa poignée
     /// la suit. Un groupe n'en a pas : son cadre est à la place vraie.
     pub reduction: Option<glucose_core::membrane_reduite::Reduction>,
+    /// Ce qu'une étirée tirée a poussé, depuis sa place d'origine (fiche 278).
+    pub pousses: Vec<(String, AlignRect)>,
 }
 
 /// Ce qu'une poignée tirée fait au nœud.
@@ -183,6 +187,7 @@ impl GlucoseApp {
             geste,
             crop_start,
             reduction,
+            pousses: Vec::new(),
         });
         true
     }
@@ -268,6 +273,7 @@ impl GlucoseApp {
                     }
                 }
                 self.active_guides = guides;
+                self.etirer_pendant_le_tirage(&session.target, session.start);
             }
         }
         self.sonder();
@@ -519,6 +525,7 @@ impl GlucoseApp {
             return;
         };
         if session.moved {
+            self.etirer_au_relachement(&session.target);
             self.store.end_live_edit();
         } else {
             self.store.cancel_live_edit();

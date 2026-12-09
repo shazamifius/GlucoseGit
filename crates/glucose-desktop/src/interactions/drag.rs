@@ -308,6 +308,12 @@ impl GlucoseApp {
                 } else {
                     self.store.rattacher_la_selection(&board);
                 }
+                // Une étirée où il tombe grandit pour le contenir et pousse (fiche 278).
+                let laches: Vec<String> = (self.store.selected_image_ids.iter())
+                    .chain(&self.store.selected_annotation_ids)
+                    .cloned()
+                    .collect();
+                self.etirer_autour_de(&board, &laches, &mut Vec::new());
                 // Le nœud lâché compte de nouveau dans l'étendue : les échelles se recalculent.
                 self.store.degeler_les_echelles();
                 // Une image lâchée dans une case du storyboard s'y ajuste — dans le même geste,
