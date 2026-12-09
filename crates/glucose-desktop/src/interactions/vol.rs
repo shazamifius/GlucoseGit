@@ -355,6 +355,9 @@ impl crate::app::GlucoseApp {
         else {
             return false;
         };
+        // Un nœud d'une minimisée se voit dans sa boîte, à l'échelle réduite (fiche 278) : c'est
+        // là que l'œil le cherche — voler à sa place vraie, à 1 600, emmenait dans le vide.
+        let boite = self.renderer.reduites.montree(id, boite);
         let (l, h) = self.taille_de_la_fenetre();
         let ecran = ScreenSize {
             width: f64::from(l),

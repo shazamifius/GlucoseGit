@@ -420,3 +420,34 @@ fn partir_ailleurs_en_plein_vol_ne_fait_pas_sauter_la_vue() {
         ecart_max_en_pixels(courante, suivante, ECRAN)
     );
 }
+
+/// **Voler vers un nœud d'une minimisée, c'est voler là où il se voit** (fiche 278) : un texte vrai à
+/// (1 500, 1 500) dans une minimisée de 100 × 100 en (100, 100) se dessine dans sa boîte ; la vue
+/// visée centre cette boîte, pas le vide à 1 500.
+#[test]
+fn un_vol_vers_un_noeud_reduit_vise_sa_boite_dessinee() {
+    use glucose_core::types::{Annotation, MembraneMode};
+    let mut app = crate::app::GlucoseApp::new();
+    let tableau = app.store.project.active_board_id.clone();
+    let mut m = Annotation::membrane("m", 100.0, 100.0, 100.0, 100.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    app.store.add_annotation(&tableau, m);
+    let mut t = Annotation::text("t", 1500.0, 1500.0, "loin");
+    t.set_membrane_id(Some("m".into()));
+    app.store.add_annotation(&tableau, t);
+    app.renderer.reduites.regler(&app.store, None);
+    assert!(app.voler_vers_le_noeud("t"));
+    let cible = app.vol.cible().expect("un vol est parti");
+    let (l, h) = app.taille_de_la_fenetre();
+    // Le centre de l'écran vise le monde : (écran/2 − x) / échelle, dans la boîte de la minimisée.
+    let centre = (
+        (f64::from(l) / 2.0 - cible.x) / cible.scale,
+        (f64::from(h) / 2.0 - cible.y) / cible.scale,
+    );
+    assert!(
+        centre.0 < 300.0 && centre.1 < 400.0,
+        "la vue vise la boîte dessinée, pas la place vraie (1 500) : {centre:?}"
+    );
+}

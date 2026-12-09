@@ -1,0 +1,35 @@
+[
+ {
+  "nom": "🐞 65 : le crochet relit avant d'écrire",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    frais = lire_json(ETAT / \"session.json\", {})\n    if frais.get",
+  "apres": "    frais = dict(session)\n    if frais.get",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.SessionDuCrochet"
+  ]
+ },
+ {
+  "nom": "🐞 65 : un crochet remplacé n'écrit plus",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if frais.get(\"depuis\") != session.get(\"depuis\") or frais.get(\"compte\") != session.get(\"compte\"):\n        return False",
+  "apres": "    if False:\n        return False",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.SessionDuCrochet"
+  ]
+ },
+ {
+  "nom": "🐞 65 : un nom provisoire par écrivain",
+  "fichier": "outils/relais/machine.py",
+  "avant": "chemin.with_name(f\"{chemin.name}.{os.getpid()}.tmp\")",
+  "apres": "chemin.with_suffix(\".tmp\")",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais.SessionDuCrochet"
+  ]
+ }
+]

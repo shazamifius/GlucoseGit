@@ -17,5 +17,24 @@
    "--lib",
    "bornes_minimisee"
   ]
+ },
+ {
+  "nom": "Ctrl+F : le vol vise la boîte dessinée d'un nœud réduit",
+  "fichier": "crates/glucose-desktop/src/interactions/vol.rs",
+  "avant": "        let boite = self.renderer.reduites.montree(id, boite);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_vol_vers_un_noeud_reduit"
+  ]
  }
 ]

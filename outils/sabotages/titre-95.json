@@ -66,8 +66,8 @@
  {
   "nom": "TITRE-1 tout cadrer oublie le titre",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "            .chain(board.annotations.iter().map(encre))",
-  "apres": "            .chain(board.annotations.iter().map(|a| a.bounds()))",
+  "avant": "                    .map(|(_, a)| encre(a)),",
+  "apres": "                    .map(|(_, a)| a.bounds()),",
   "cmd": [
    "cargo",
    "test",
