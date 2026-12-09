@@ -148,3 +148,43 @@ fn rideau_bande_nomme_l_autre_espace() {
     let r = ui.rideaux.as_ref().expect("dans le rideau");
     assert_eq!(r.autre.as_ref().map(|a| a.0.as_str()), Some("Chimie"));
 }
+
+/// **Une languette de mode dit son état à sa forme** (ordre du chef du 09/12) : le mode présent a
+/// son signe plein, l'autre un contour — le nombre de pixels d'encre de sa languette change dès
+/// que le mode change, et le signe éteint redevient creux.
+#[test]
+fn rideau_mode_2_la_languette_dit_son_etat_a_sa_forme() {
+    use glucose_core::types::MembraneMode::{Classic, Minimized, Stretched};
+    let (typo, theme) = (Typography::new(), Theme::dark());
+    let encre = |mode| {
+        let mut ui = ui_avec(Rideaux::d_une_membrane(Vec::new(), mode));
+        tenir(&mut ui, &typo, &theme, ECRAN);
+        let p = places(&ui, ECRAN);
+        let cache = ui.rideaux_cache.as_ref().expect("dessiné");
+        let (ox, oy) = cache.origine;
+        let pixels = |b: Boite| {
+            let mut n = 0;
+            for y in (b.1 - oy) as u32..(b.1 - oy + b.3) as u32 {
+                for x in (b.0 - ox) as u32..(b.0 - ox + b.2) as u32 {
+                    let c = cache.pixmap.pixel(x, y).expect("dans le tampon");
+                    n += usize::from(c.red() > 200 && c.green() > 200 && c.blue() > 200);
+                }
+            }
+            n
+        };
+        // Languettes : « + » (0), minimiser (1), étirer (2).
+        (pixels(p[1]), pixels(p[2]))
+    };
+    let (mini_eteinte, etire_eteinte) = (encre(Classic).0, encre(Classic).1);
+    let (mini_allumee, etire_ici) = encre(Minimized);
+    let (_, etire_allumee) = encre(Stretched);
+    assert!(
+        mini_allumee > mini_eteinte + 10,
+        "minimiser plein quand allumée"
+    );
+    assert!(
+        etire_allumee > etire_eteinte + 10,
+        "étirer plein quand allumée"
+    );
+    assert_eq!(etire_ici, etire_eteinte, "l'autre reste creux");
+}

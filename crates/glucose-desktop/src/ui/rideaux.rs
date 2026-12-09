@@ -404,7 +404,7 @@ fn dessiner(
         fill_crisp(tampon, r, theme.border_subtle);
     }
     if let Geste::Mode(mode) = geste {
-        signe_du_mode(tampon, (x, y, w, h), (*mode, theme), s);
+        signe_du_mode(tampon, (x, y, w, h), (*mode, enfoncee, theme), s);
         return;
     }
     if let Some(r) = Rect::from_xywh(x, y, s.max(1.0), h) {
@@ -434,7 +434,7 @@ fn dessiner(
 fn signe_du_mode(
     tampon: &mut PixmapMut,
     (x, y, w, h): Boite,
-    (mode, theme): (MembraneMode, &Theme),
+    (mode, allumee, theme): (MembraneMode, bool, &Theme),
     s: f32,
 ) {
     let (cx, cy) = (x + w / 2.0, y + h / 2.0);
@@ -451,12 +451,24 @@ fn signe_du_mode(
             }
         }
     };
-    match mode {
-        MembraneMode::Minimized => {
-            cadre(tampon, (16.0 * s, 16.0 * s));
-            cadre(tampon, (6.0 * s, 6.0 * s));
+    // **L'état se dit à la forme** (ordre du chef, 09/12) : le mode présent a son signe plein ;
+    // l'autre n'est qu'un contour. La couleur du fond n'est qu'un renfort.
+    let plein = |tampon: &mut PixmapMut, (lw, lh): (f32, f32)| {
+        if let Some(r) = Rect::from_xywh(cx - lw / 2.0, cy - lh / 2.0, lw, lh) {
+            fill_crisp(tampon, r, theme.text_primary);
         }
-        _ => cadre(tampon, (20.0 * s, 8.0 * s)),
+    };
+    let (dedans, dehors) = match mode {
+        MembraneMode::Minimized => ((10.0 * s, 10.0 * s), Some((18.0 * s, 18.0 * s))),
+        _ => ((20.0 * s, 8.0 * s), None),
+    };
+    if let Some(grande) = dehors {
+        cadre(tampon, grande);
+    }
+    if allumee {
+        plein(tampon, dedans);
+    } else {
+        cadre(tampon, dedans);
     }
 }
 
