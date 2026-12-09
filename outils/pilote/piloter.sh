@@ -120,7 +120,8 @@ maj-tenir) (wtype_ -M shift -s "$2" -m shift &) ; sleep 0.5 ;;
 ctrl-tenir) (wtype_ -M ctrl -s "$2" -m ctrl &) ; sleep 0.5 ;;
 double) ordre 'aller %s %s\npresser\nrelacher\npresser\nrelacher\n' "$2" "$3" ;;
 droit) ordre 'aller %s %s\ndroit\n' "$2" "$3" ;;
-aller) ordre 'aller %s %s\n' "$2" "$3" ;;
+# Deux mouvements : le premier ordre après le démarrage n'arrive pas à Glucose (le curseur reste où il était, et la molette zoome vers lui) — vu le 09/12, fiche 299.
+aller) ordre 'aller %s %s\n' "$(($2 + 1))" "$3"; sleep 0.3; ordre 'aller %s %s\n' "$2" "$3" ;;
 presser) ordre 'presser\n' ;;
 relacher) ordre 'relacher\n' ;;
 milieu-presser) ordre 'milieu-presser\n' ;;
