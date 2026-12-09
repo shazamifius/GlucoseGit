@@ -32,6 +32,12 @@ impl GlucoseApp {
     /// Le temps d'attente n'est pas perdu : l'atelier y avance (CASCADE-1), et c'est la que
     /// l'arbre de possibilites preparera les tuiles de la trajectoire (fiche 18, etape 3).
     pub(super) fn attendre_l_heure_de_soumettre(&mut self) {
+        // La caméra à chaque image de la trace : le pilote vise un nœud par son identifiant
+        // (`piloter.sh viser`), écran = monde × échelle + (x, y).
+        let vue = self.store.viewport();
+        crate::perf::compteur("vue_x", vue.x);
+        crate::perf::compteur("vue_y", vue.y);
+        crate::perf::compteur("vue_echelle", vue.scale);
         // Le tempo ne regle que ce qui BOUGE : c'est la seule situation ou un intervalle
         // irregulier se voit. Ailleurs -- un decodage, un curseur qui clignote -- attendre
         // ferait tourner le processeur a vide pour une regularite que personne ne regarde.

@@ -5,6 +5,9 @@
 //! cents quand le repli des tuiles (DE-PRES-1) y est entré. La coupure tombe là où la question
 //! change — là-bas la mémoire de la carte, ici le temps qu'on lui donne.
 
+mod file;
+
+use self::file::{ce_qui_se_voit, File, Rang};
 use super::{SceneGpu, Source};
 use crate::chronique::histogramme::Histogramme;
 use crate::renderer::voies::APoser;
@@ -54,10 +57,21 @@ impl SceneGpu {
         // Mais ils sont toujours demandés tant qu'ils peuvent servir — les réserver à ce qui
         // manque les laissait sans jamais de temps, puisque ce qui manque passe avant eux.
         //
-        let en_retard = self.en_retard(a_poser);
+        let mut file = self.en_retard(a_poser);
         for urgent in [true, false] {
-            for t in &en_retard {
-                self.rendre_si_besoin((peripherique, envoi), (t, urgent), source, &mut tranche);
+            let tas = if urgent {
+                &mut file.absents
+            } else {
+                &mut file.perimes
+            };
+            while let Some(std::cmp::Reverse(rang)) = tas.pop() {
+                let t = rang.t;
+                if !self.rendre_si_besoin((peripherique, envoi), (t, urgent), source, &mut tranche)
+                {
+                    // Le premier refus ferme le tour : le reste se compte, il ne se regarde pas.
+                    tranche.reportees += tas.len() as f64;
+                    break;
+                }
             }
             for repli in &replis {
                 if tranche.debut.elapsed() < tranche.budget {
@@ -106,23 +120,34 @@ impl SceneGpu {
     /// au chargement, qui après une frappe. Faux depuis le même cran, tout est à égalité, et
     /// l'égalité se départage par **ce qui se voit le plus** : la plus grande part à l'écran,
     /// puis la plus proche du centre (sa demande du 08/12) — là où l'œil est.
-    fn en_retard<'a>(&mut self, a_poser: &'a [APoser]) -> Vec<&'a APoser> {
+    fn en_retard<'a>(&mut self, a_poser: &'a [APoser]) -> File<'a> {
         let image = self.image;
-        let mut en_retard: Vec<&APoser> = Vec::new();
-        for t in a_poser {
-            match self.photos.get_mut(&t.identite) {
-                Some(gardee) if gardee.cle == t.cle => gardee.juste = image,
-                _ => en_retard.push(t),
+        let ecran = self.ecran_vu;
+        let (mut absents, mut perimes) = (Vec::new(), Vec::new());
+        for (ordre, t) in a_poser.iter().enumerate() {
+            let juste = match self.photos.get_mut(&t.identite) {
+                Some(gardee) if gardee.cle == t.cle => {
+                    gardee.juste = image;
+                    continue;
+                }
+                Some(gardee) => Some(gardee.juste),
+                None => None,
+            };
+            let (part, loin) = ce_qui_se_voit(&t.pose, ecran);
+            let rang = Rang {
+                juste,
+                part,
+                loin,
+                ordre,
+                t,
+            };
+            if juste.is_some() {
+                perimes.push(rang);
+            } else {
+                absents.push(rang);
             }
         }
-        let juste = |t: &APoser| self.photos.get(&t.identite).map(|p| p.juste);
-        let ecran = self.ecran_vu;
-        en_retard.sort_by(|a, b| {
-            juste(a)
-                .cmp(&juste(b))
-                .then_with(|| ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran))
-        });
-        en_retard
+        File::bati(absents, perimes)
     }
 
     /// **La cascade se ferme** : l'instant d'où la fin de l'image se mesure (QUEUE-1), et ce
@@ -172,9 +197,9 @@ impl SceneGpu {
         (t, urgent): (&APoser, bool),
         source: &Source<'_>,
         tranche: &mut Tranche,
-    ) {
+    ) -> bool {
         if self.connait(&t.identite, &t.cle) || self.detient(&t.identite) == urgent {
-            return;
+            return true;
         }
         // **CASCADE-3 : on prévoit avant d'entamer.** Vérifier qu'il reste du temps ne suffit
         // pas : une carte de texte grande comme l'écran, commencée avec une milliseconde de
@@ -193,7 +218,7 @@ impl SceneGpu {
         );
         let Some(promesse) = prendre_la_suivante(appris, moment) else {
             tranche.reportees += 1.0;
-            return;
+            return false;
         };
         tranche.promesse = Some(tranche.debut + promesse);
         let debut = Instant::now();
@@ -213,34 +238,8 @@ impl SceneGpu {
             self.debit.noter(surface, debut.elapsed());
             tranche.faites += 1.0;
         }
+        true
     }
-}
-
-/// **Lequel de deux se voit le plus** : la plus grande part à l'écran, puis le centre le plus
-/// proche de celui de l'écran. Aucun poids entre les deux : le second ne départage que
-/// l'égalité du premier — des cartes de même taille, toutes entières à l'écran. Un écran
-/// inconnu (nul) ne départage rien : l'ordre du dessin reste.
-fn ce_qui_se_voit_le_plus(
-    a: &super::Pose,
-    b: &super::Pose,
-    (largeur, hauteur): (f32, f32),
-) -> std::cmp::Ordering {
-    if largeur <= 0.0 || hauteur <= 0.0 {
-        return std::cmp::Ordering::Equal;
-    }
-    let a_l_ecran = |p: &super::Pose| {
-        let vu = |debut: f32, long: f32, ecran: f32| {
-            ((debut + long).min(ecran) - debut.max(0.0)).max(0.0)
-        };
-        let part = vu(p.x, p.largeur, largeur) * vu(p.y, p.hauteur, hauteur);
-        let (dx, dy) = (
-            p.x + p.largeur / 2.0 - largeur / 2.0,
-            p.y + p.hauteur / 2.0 - hauteur / 2.0,
-        );
-        (part, dx * dx + dy * dy)
-    };
-    let ((part_a, loin_a), (part_b, loin_b)) = (a_l_ecran(a), a_l_ecran(b));
-    part_b.total_cmp(&part_a).then(loin_a.total_cmp(&loin_b))
 }
 
 /// **Une durée qui suit une grandeur, apprise sur cette machine** : un prix fixe, plus un prix par

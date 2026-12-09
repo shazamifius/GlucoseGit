@@ -2236,3 +2236,61 @@ fn test_atlas_1_une_tranche_ne_dessine_que_ses_poses() {
     );
     assert_eq!(pixel(&seconde, cote, 40, 8), [0, 200, 0, 255]);
 }
+
+/// **Une file de 25 000 en retard ne coûte pas 25 000 regards** (🐞 71, fiche 300). Un budget nul :
+/// la cascade en fait une, s'arrête au premier refus, et compte le reste sans le regarder. Avant,
+/// chaque image triait toute la file (11 à 15 ms) puis rappelait la décision 25 000 fois (3 ms) ;
+/// la médiane de neuf images tient maintenant sous six millisecondes (une marge pour une machine
+/// qui calcule d'autre chose), et la file n'est jamais finie d'un coup.
+#[test]
+fn test_cascade_une_file_de_vingt_cinq_mille_ne_coute_pas_vingt_cinq_mille_regards() {
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ecran_vu = (1920.0, 1080.0);
+    let demandes: Vec<APoser> = (0..25_000)
+        .map(|i| APoser {
+            repli: None,
+            cle: format!("n{i}@0").as_str().into(),
+            identite: format!("n{i}").as_str().into(),
+            pose: Pose {
+                net: false,
+                gris: false,
+                x: (i % 200) as f32 * 9.0,
+                y: (i / 200) as f32 * 8.0,
+                largeur: 8.0,
+                hauteur: 6.0,
+                opacite: 1.0,
+                angle: 0.0,
+                fenetre: Pose::TOUT,
+                bornes: Pose::PARTOUT,
+            },
+        })
+        .collect();
+    let mut durees = Vec::new();
+    for _ in 0..9 {
+        scene.ouvrir();
+        let debut = std::time::Instant::now();
+        scene.assurer(
+            &peripherique,
+            &mut envoi,
+            (&demandes, &[], std::time::Duration::ZERO),
+            &|_| Some(Pixels::Rendues(photo(4, [9, 9, 9, 255]))),
+        );
+        durees.push(debut.elapsed());
+    }
+    assert!(
+        scene.inachevee(),
+        "vingt-cinq mille ne se font pas en neuf images"
+    );
+    durees.sort();
+    eprintln!("MEDIANE {:?}", durees[4]);
+    assert!(
+        durees[4] < std::time::Duration::from_millis(6),
+        "une image de la cascade a pris {:?} (médiane)",
+        durees[4]
+    );
+}

@@ -7,6 +7,7 @@
 #   bash outils/pilote/piloter.sh demarrer <maison> <sortie> [VAR=valeur…]
 #        (le document : le dernier brouillon de <maison>/state/glucose/brouillons ; jamais le sien)
 #   bash outils/pilote/piloter.sh clic|maj-clic|double|droit|aller <x> <y>
+#   bash outils/pilote/piloter.sh viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre>   (le coin d'une boîte du monde, par la caméra de la trace : GLUCOSE_PERF=1)
 #   bash outils/pilote/piloter.sh maj-tenir|ctrl-tenir <ms>   (Maj ou Ctrl tenu, en fond, pour les ordres qui suivent)
 #   bash outils/pilote/piloter.sh presser|relacher|milieu-presser|milieu-relacher|droit-presser|droit-relacher
 #   bash outils/pilote/piloter.sh glisser <x0> <y0> <x1> <y1> <ms> <hz>   (le déplacement au clic molette)
@@ -69,6 +70,7 @@ demarrer)
   maison=$2; sortie=$3; shift 3
   mkdir -p "$etat" "$sortie" "$maison/state/glucose"
   sortie=$(cd "$sortie" && pwd)
+  echo "$sortie" > "$etat/sortie"
   sway=$(outil sway)/bin; py=$(python_wl)/bin/python3
   echo "$(outil wtype)/bin/wtype" > "$etat/wtype"
   accord="$maison/state/glucose/telemetrie.txt"
@@ -121,6 +123,9 @@ ctrl-tenir) (wtype_ -M ctrl -s "$2" -m ctrl &) ; sleep 0.5 ;;
 double) ordre 'aller %s %s\npresser\nrelacher\npresser\nrelacher\n' "$2" "$3" ;;
 droit) ordre 'aller %s %s\ndroit\n' "$2" "$3" ;;
 # Deux mouvements : le premier ordre après le démarrage n'arrive pas à Glucose (le curseur reste où il était, et la molette zoome vers lui) — vu le 09/12, fiche 299.
+viser) # viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre> : le coin d'une boîte du monde (GLUCOSE_PERF=1)
+  p=$(python3 "$ici/viser.py" "$(cat "$etat/sortie")/sortie.txt" "$2" "$3" "$4" "$5" "$6") || exit 1
+  echo "$p"; "$0" aller $p ;;
 aller) ordre 'aller %s %s\n' "$(($2 + 1))" "$3"; sleep 0.3; ordre 'aller %s %s\n' "$2" "$3" ;;
 presser) ordre 'presser\n' ;;
 relacher) ordre 'relacher\n' ;;
