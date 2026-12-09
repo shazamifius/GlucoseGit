@@ -4,6 +4,29 @@
   "fichier": "crates/glucose-desktop/src/app/collaborer/videos_posees.rs",
   "avant": ".append(true)",
   "apres": ".write(true).truncate(true)",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_55"]
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_55"
+  ]
+ },
+ {
+  "nom": "REGISTRE-55 — l'ancienne écriture : lire, ajouter, réécrire tout",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/videos_posees.rs",
+  "avant": "fichier.write_all(format!(\"{ouverture}{video}\\n\").as_bytes())",
+  "apres": "{ let mut t = std::fs::read_to_string(registre).unwrap_or_default(); t.push_str(&format!(\"{ouverture}{video}\\n\")); std::fs::write(registre, t) }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_55"
+  ]
  }
 ]
