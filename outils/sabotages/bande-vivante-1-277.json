@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "BANDE-VIVANTE-1 : le tampon ne se garde plus",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "    if ui.bande_vivante.cle.as_ref() == Some(&cle) {",
+  "apres": "    if false && ui.bande_vivante.cle.as_ref() == Some(&cle) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bande_vivante_1"
+  ]
+ },
+ {
+  "nom": "BANDE-VIVANTE-1 : la version du document n'entre plus dans la clé",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "        store.version,\n        taille,",
+  "apres": "        0,\n        taille,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bande_vivante_1"
+  ]
+ },
+ {
+  "nom": "BANDE-VIVANTE-1 : sans bande, le second rendu survit",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "    let Some((z, (tableau, membrane))) = cible else {\n        ui.bande_vivante.retirer();",
+  "apres": "    let Some((z, (tableau, membrane))) = cible else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bande_vivante_1"
+  ]
+ }
+]

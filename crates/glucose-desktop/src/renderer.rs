@@ -23,6 +23,7 @@ mod arrondi;
 pub mod arrow;
 pub mod arrow_label;
 pub mod atelier;
+mod bande;
 pub mod cadrage;
 pub mod card;
 mod cible;
@@ -324,23 +325,7 @@ impl Renderer {
         // la bande dépend du rail. Décidé dans l'interface, il arrivait une image trop tard — la
         // première image plaçait le canevas sous une barre qui n'existait plus à la seconde.
         crate::ui::rail::decider(ui, &self.typography, store, ecran.0 as f32);
-        // Ce que les fils de fond ont fini entre deux images entre dans les caches ici, et
-        // nulle part ailleurs : le rendu voit ensuite un cache qui ne bouge pas sous ses
-        // pieds. Une récolte est une remise d'accord comme les trois autres, et c'est bien
-        // ici qu'elle appartient.
-        self.magasin.recolter();
-        self.magasin
-            .regler_la_vue_d_ensemble((store, self.cible(store)), ecran);
-        // Ce que l'image d'avant n'a pas mis en page, ni écrit, s'oublie (P8 bis, fiche 104).
-        self.mises_en_page.nouvelle_image();
-        self.typography.nouvelle_image();
-        self.sens_des_textes.nouvelle_image();
-        crate::perf::stage("recolte");
-        self.domain_tints.refresh(store, &self.theme);
-        crate::perf::stage("teintes");
-        self.itineraires.ouvrir_la_tranche();
-        self.sync_spatial_index(store);
-        crate::perf::stage("index");
+        self.remettre_d_accord(store, ecran);
     }
 
     pub fn render(

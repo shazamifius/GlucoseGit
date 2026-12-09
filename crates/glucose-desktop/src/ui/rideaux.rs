@@ -16,9 +16,9 @@ use glucose_core::store::Store;
 use tiny_skia::{Color, Pixmap, PixmapMut, Rect};
 
 /// Une languette : sa largeur, sa hauteur, l'écart entre deux (points d'interface).
-const LANGUETTE: (f32, f32, f32) = (28.0, 96.0, 8.0);
+pub(super) const LANGUETTE: (f32, f32, f32) = (28.0, 96.0, 8.0);
 /// Le liseré à la couleur du propriétaire, du côté de l'écran.
-const LISERE: f32 = 3.0;
+pub(super) const LISERE: f32 = 3.0;
 /// La taille du signe dans la languette.
 const SIGNE: f32 = 16.0;
 

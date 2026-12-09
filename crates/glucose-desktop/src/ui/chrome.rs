@@ -134,6 +134,9 @@ pub fn parcourir(
     if let Some(m) = super::rideaux::morceau(ui) {
         recevoir(m);
     }
+    if let Some(m) = super::bande_vivante::morceau(ui) {
+        recevoir(m);
+    }
     crate::perf::stage("minimap");
 }
 

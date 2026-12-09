@@ -11,6 +11,7 @@ pub const TOPBAR_HEIGHT: f32 = 44.0;
 pub mod action_bar;
 pub mod ancrage;
 pub mod bande;
+pub mod bande_vivante;
 pub mod bas;
 pub mod boutons;
 pub mod breadcrumb;
@@ -263,6 +264,8 @@ pub struct UiState {
     /// Les languettes des rideaux, quand l'application en montre (RIDEAU-2).
     pub rideaux: Option<rideaux::Rideaux>,
     pub rideaux_cache: Option<rideaux::RideauxCache>,
+    /// L'autre espace, vivant, dans la bande (fiche 277, chantier B).
+    pub bande_vivante: bande_vivante::BandeVivante,
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
     pub bande_tenue: bool,
     rideaux_vus: Option<rideaux::Vu>,
@@ -349,6 +352,7 @@ impl UiState {
             rail_cache: None,
             rideaux: None,
             rideaux_cache: None,
+            bande_vivante: Default::default(),
             bande_tenue: false,
             rideaux_vus: None,
             marges: Default::default(),
