@@ -176,6 +176,10 @@ impl GlucoseApp {
             dedans.splice(0..0, ici);
         }
         dedans.extend(candidats);
+        // Une poignée prime sur tout (PICK-1) : celle d'une minimisée aussi, même quand un nœud de
+        // son contenu se dessine sur le même coin (vu à l'essai : le clic tombait sur le bord de ce
+        // nœud, la minimisée ne s'étirait pas). Tri stable : l'ordre du reste ne change pas.
+        dedans.sort_by_key(|c| c.kind != glucose_core::hit_priority::PickKind::Handle);
         // Les coins d'un groupe qui porte un nœud réduit : dessinés sans prise, donc sans clic.
         if self.emprise_du_groupe().is_none() {
             dedans.retain(|c| c.owner != glucose_core::hit_priority::PickOwner::Groupe);

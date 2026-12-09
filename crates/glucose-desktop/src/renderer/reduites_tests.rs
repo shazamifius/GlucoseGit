@@ -619,3 +619,50 @@ fn mode_3_entrer_puis_ressortir_sans_lacher_ne_change_rien() {
     assert!(app.store.undo());
     assert!(app.store.project == avant, "un seul Ctrl+Z rend tout");
 }
+
+/// **La poignée d'une minimisée s'attrape même quand un nœud de son contenu se dessine sur son
+/// coin** : tirer le coin bas droit de 100 pixels élargit la boîte, et `k` suit — il dézoome d'abord
+/// (la valeur la plus courte : `min(largeur, hauteur) / étendue`), jusqu'à 1, puis la boîte seule
+/// s'étire (fiche 278, « les poignées dézooment avant d'étirer »).
+#[test]
+fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    app.store.clear_selection();
+    app.store.select_annotation("m".into(), false);
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    let echelle = |app: &mut crate::app::GlucoseApp| {
+        app.renderer
+            .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+        app.renderer.reduites.de("grande").expect("réduite").k
+    };
+    assert!((echelle(&mut app) - 0.25).abs() < 1e-9);
+    // Son coin bas droit se voit en (300, 400), là où « grande » dessine aussi le sien.
+    app.handle_cursor_moved(PhysicalPosition::new(300.0, 400.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    assert!(
+        app.resize_session.is_some(),
+        "la poignée de la minimisée est prise"
+    );
+    app.handle_cursor_moved(PhysicalPosition::new(350.0, 450.0));
+    app.handle_cursor_moved(PhysicalPosition::new(400.0, 500.0));
+    app.handle_mouse_up(MouseButton::Left);
+    let m = app
+        .store
+        .active_board()
+        .and_then(|b| b.annotation("m"))
+        .and_then(Annotation::rect)
+        .expect("m");
+    assert_eq!(
+        (m.width, m.height),
+        (300.0, 300.0),
+        "la boîte s'est élargie"
+    );
+    assert!(
+        (echelle(&mut app) - 0.375).abs() < 1e-9,
+        "300 / 800 : le contenu dézoome"
+    );
+}

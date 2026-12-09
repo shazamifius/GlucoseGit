@@ -683,5 +683,25 @@
    "--",
    "mode_3"
   ]
+ },
+ {
+  "nom": "MODE-3 : la poignée d'une minimisée passe après le nœud dessiné sur son coin",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "        dedans.sort_by_key(|c| c.kind != glucose_core::hit_priority::PickKind::Handle);",
+  "apres": "        let _ = 0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
  }
 ]
