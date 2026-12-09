@@ -130,5 +130,21 @@
    "-k",
    "une_panne_de_glucose"
   ]
+ },
+ {
+  "nom": "miroir du contexte : sa section ne change que sa section",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "    if not piece.get(\"section\"):",
+  "apres": "    if True:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
  }
 ]
