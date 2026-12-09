@@ -107,12 +107,16 @@ pub fn peindre(ui: &mut UiState, store: &Store, theme: &Theme, ecran: (f32, f32)
     };
     let vue = cadre(store, &tableau, membrane.as_deref())
         .map_or_else(Default::default, |r| fit_viewport(r, ecran_vue, 0.04));
+    // Des marques à elle : sans elles, le temps passé ici (la création du second rendu, 46 ms
+    // avant le partage des polices) tombait dans le poste `recolte` du rendu qui suit.
+    crate::perf::stage("bande_avant");
     let mut rendu = ui.bande_vivante.rendu.take().unwrap_or_else(|| {
         Box::new(match ui.bande_vivante.polices.clone() {
             Some(p) => Renderer::avec_les_polices(p),
             None => Renderer::new(),
         })
     });
+    crate::perf::stage("bande_rendu_pris");
     rendu.tableau_cible = Some(tableau);
     rendu
         .magasin
@@ -123,7 +127,9 @@ pub fn peindre(ui: &mut UiState, store: &Store, theme: &Theme, ecran: (f32, f32)
     // scène, pas un rognage de plus). Le fond du thème vient d'être remis : le focus se refait.
     rendu.focus = Default::default();
     rendu.regler_le_focus(store, membrane.as_deref());
+    crate::perf::stage("bande_focus");
     let complet = rendu.rendre_la_bande(&mut tampon.as_mut(), store, ui, vue);
+    crate::perf::stage("bande_peinte");
     let bv = &mut ui.bande_vivante;
     bv.rendu = Some(rendu);
     bv.pixmap = Some(std::rc::Rc::new(tampon));
