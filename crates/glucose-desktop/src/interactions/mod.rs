@@ -83,3 +83,5 @@ mod aligner_tests;
 mod arbre_tests;
 #[cfg(test)]
 mod image_voisine_tests;
+#[cfg(test)]
+mod lecteurs_minimisee_tests;

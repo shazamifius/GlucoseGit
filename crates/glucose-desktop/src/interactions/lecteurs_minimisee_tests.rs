@@ -1,0 +1,92 @@
+//! **Les lecteurs de la place vraie** (fiche 299, point 2 du chef du 09/12) : un texte dont la place
+//! vraie est loin (1 500, 1 500), dans une minimisée de 100 × 100 en (100, 100) — chaque lecteur
+//! dit ce qu'il rend, et la liste est figée ici. Un lecteur nouveau qui lirait la place vraie sans
+//! la conversion fait tomber la ligne qui le nomme.
+
+use crate::app::GlucoseApp;
+use glucose_core::geometry::Rect;
+use glucose_core::types::{Annotation, MembraneMode};
+
+const BOITE_M: (f64, f64, f64, f64) = (100.0, 100.0, 100.0, 100.0);
+
+fn minimisee_et_deux_textes() -> GlucoseApp {
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    let mut m = Annotation::membrane("m", BOITE_M.0, BOITE_M.1, BOITE_M.2, BOITE_M.3);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    app.store.add_annotation(&b, m);
+    for (id, x, y) in [("t", 400.0, 400.0), ("u", 700.0, 600.0)] {
+        let mut t = Annotation::text(id, x, y, "loin");
+        t.set_membrane_id(Some("m".into()));
+        app.store.add_annotation(&b, t);
+    }
+    app.renderer
+        .reduites
+        .regler((&app.store, app.store.active_board()), None, None);
+    app
+}
+
+fn dans_la_boite_de_m(r: Rect) -> bool {
+    let m = Rect::new(BOITE_M.0, BOITE_M.1, BOITE_M.2, BOITE_M.3);
+    r.left >= m.left - 1e-6
+        && r.top >= m.top - 1e-6
+        && r.right() <= m.right() + 1e-6
+        && r.bottom() <= m.bottom() + 1e-6
+}
+
+#[test]
+fn lecteurs_1_chacun_dit_ou_se_voit_un_noeud_reduit() {
+    let mut app = minimisee_et_deux_textes();
+    let vraie = app
+        .store
+        .active_board()
+        .unwrap()
+        .annotations
+        .iter()
+        .find(|a| a.id() == "t")
+        .and_then(Annotation::rect)
+        .expect("t a une boîte");
+    assert!(vraie.left > 250.0, "la place vraie reste loin : {vraie:?}");
+
+    // (1) La boîte dessinée, l'unique définition, et (2) Ctrl+F / l'écriture (`montree`).
+    let carte = app.renderer.reduites.carte();
+    let dessinee = crate::renderer::reduites::boite_dessinee(carte, "t", vraie);
+    assert!(
+        dans_la_boite_de_m(dessinee),
+        "boite_dessinee : {dessinee:?}"
+    );
+    let montree = app.renderer.reduites.montree("t", vraie);
+    assert!(dans_la_boite_de_m(montree), "montree : {montree:?}");
+    assert_eq!(montree, dessinee, "montree = boite_dessinee");
+
+    // (3) La sélection au rectangle prend là où il se voit : dans la boîte, oui ; à la place vraie, non.
+    let board = app.store.active_board().unwrap();
+    let pris = board.pris_par(dessinee, |_| true, carte);
+    assert!(
+        pris.annotations.iter().any(|i| i == "t"),
+        "le lasso sur sa boîte dessinée la prend"
+    );
+    let loin = Rect::new(vraie.left, vraie.top, vraie.width, vraie.height);
+    let pris = board.pris_par(loin, |_| true, carte);
+    assert!(
+        !pris.annotations.iter().any(|i| i == "t"),
+        "le lasso sur sa place vraie ne la prend pas"
+    );
+
+    // (4) Le cadre du groupe : l'emprise des boîtes dessinées, jamais celle des places vraies.
+    app.store.select_annotation("t".into(), false);
+    app.store.select_annotation("u".into(), true);
+    let (cadre, _) = crate::renderer::reduites::emprise_du_groupe_dessinee(&app.store, carte)
+        .expect("deux nœuds choisis");
+    assert!(dans_la_boite_de_m(cadre), "le cadre du groupe : {cadre:?}");
+
+    // (5) Les bornes du contenu (cadrer tout) comptent la boîte de la minimisée (BORNES-3).
+    let b = app.store.project.active_board_id.clone();
+    let bornes = app.store.content_bounds(&b).expect("une membrane");
+    assert!(
+        bornes.right() < 400.0 && bornes.bottom() < 400.0,
+        "bornes : {bornes:?}"
+    );
+}
