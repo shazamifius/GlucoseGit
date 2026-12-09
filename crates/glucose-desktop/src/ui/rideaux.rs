@@ -41,6 +41,10 @@ pub enum Geste {
 pub struct Rideaux {
     /// Chaque languette, de haut en bas : son geste et la couleur de son propriétaire.
     pub languettes: Vec<(Geste, Couleur)>,
+    /// La part de la fenêtre que prend la bande (le « 1/10e » de Mary) ; 0 : celle des languettes.
+    pub part: f32,
+    /// La membrane dont la bande règle la part (la sienne en focus, celle du rideau dedans).
+    pub membrane: Option<String>,
 }
 
 impl Rideaux {
@@ -50,14 +54,30 @@ impl Rideaux {
             .map(|(tableau, c)| (Geste::Ouvrir(tableau), c))
             .collect();
         languettes.push((Geste::Creer, None));
-        Self { languettes }
+        Self {
+            languettes,
+            ..Self::default()
+        }
     }
 
     /// Dans un rideau : le retour à sa membrane.
     pub fn d_un_rideau() -> Self {
         Self {
             languettes: vec![(Geste::Revenir, None)],
+            ..Self::default()
         }
+    }
+
+    /// Y a-t-il un autre espace à montrer ? Sans rideau (le seul « + »), pas de bande.
+    pub fn a_un_autre_espace(&self) -> bool {
+        self.languettes.iter().any(|(g, _)| *g != Geste::Creer)
+    }
+
+    /// Avec la part que la membrane a retenue.
+    pub fn avec_la_part(mut self, membrane: &str, part: f64) -> Self {
+        self.part = part as f32;
+        self.membrane = Some(membrane.to_string());
+        self
     }
 }
 
@@ -72,13 +92,19 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     if ui.rideaux_vus.as_ref() == Some(&vu) {
         return;
     }
-    let montre = match (vu.0.as_deref(), membrane) {
-        (Some(t), _) if store.membrane_du_rideau(t).is_some() => Some(Rideaux::d_un_rideau()),
-        (_, Some(m)) => Some(Rideaux::d_une_membrane(
-            (store.rideaux_de(m).iter())
-                .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
-                .collect(),
-        )),
+    let dans_un_rideau = vu.0.as_deref().and_then(|t| store.membrane_du_rideau(t));
+    let montre = match (dans_un_rideau, membrane) {
+        (Some((_, m)), _) => {
+            Some(Rideaux::d_un_rideau().avec_la_part(m, store.part_des_rideaux(m)))
+        }
+        (_, Some(m)) => Some(
+            Rideaux::d_une_membrane(
+                (store.rideaux_de(m).iter())
+                    .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
+                    .collect(),
+            )
+            .avec_la_part(m, store.part_des_rideaux(m)),
+        ),
         _ => None,
     };
     ui.rideaux_vus = Some(vu);
@@ -104,11 +130,39 @@ pub fn places(ui: &UiState, (largeur, hauteur): (f32, f32)) -> Vec<Boite> {
         .collect()
 }
 
+/// **La bande** : pleine hauteur sous l'en-tête, au bord droit, large de la part de la fenêtre
+/// (au moins une languette).
+pub fn bande(ui: &UiState, (largeur, hauteur): (f32, f32)) -> Option<Boite> {
+    let r = ui.rideaux.as_ref().filter(|r| r.a_un_autre_espace())?;
+    let w = (r.part * largeur).max(LANGUETTE.0 * ui.scale());
+    let haut = ui.header_height();
+    Some((largeur - w, haut, w, (hauteur - haut).max(1.0)))
+}
+
+/// **Le bord intérieur de la bande**, que la main attrape pour la tirer : une poignée étroite,
+/// sur toute sa hauteur.
+pub fn bord(ui: &UiState, ecran: (f32, f32)) -> Option<Boite> {
+    let (x, y, _, h) = bande(ui, ecran)?;
+    let moitie = 4.0 * ui.scale();
+    Some((x - moitie, y, 2.0 * moitie, h))
+}
+
+/// **La part que dit le curseur** en `x` : la fenêtre à sa droite, bornée comme le noyau.
+pub fn part_au_curseur(x: f32, largeur: f32) -> f32 {
+    use glucose_core::store::{PART_MAX, PART_MIN};
+    ((largeur - x) / largeur.max(1.0)).clamp(PART_MIN as f32, PART_MAX as f32)
+}
+
+fn dans(&(bx, by, bw, bh): &Boite, (x, y): (f32, f32)) -> bool {
+    x >= bx && x < bx + bw && y >= by && y < by + bh
+}
+
 /// **Un clic sur une languette** : `None` s'il n'y est pas — le clic continue sa descente.
 pub fn clic((x, y): (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAction> {
     let r = ui.rideaux.as_ref()?;
-    let i = (places(ui, ecran).iter())
-        .position(|&(bx, by, bw, bh)| x >= bx && x < bx + bw && y >= by && y < by + bh)?;
+    let Some(i) = (places(ui, ecran).iter()).position(|b| dans(b, (x, y))) else {
+        return clic_dans_la_bande((x, y), ecran, ui);
+    };
     Some(match &r.languettes[i].0 {
         Geste::Ouvrir(tableau) => UiAction::OuvrirLeRideau(tableau.clone()),
         Geste::Creer => UiAction::CreerUnRideau,
@@ -116,8 +170,24 @@ pub fn clic((x, y): (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAct
     })
 }
 
+/// **Hors des languettes** : le bord se prend pour le tirer ; la bande, d'un clic, fait glisser
+/// l'écran vers le premier autre espace (le rideau, ou la membrane).
+fn clic_dans_la_bande(p: (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAction> {
+    if bord(ui, ecran).is_some_and(|b| dans(&b, p)) {
+        return Some(UiAction::PrendreLaBande);
+    }
+    if !bande(ui, ecran).is_some_and(|b| dans(&b, p)) {
+        return None;
+    }
+    match &ui.rideaux.as_ref()?.languettes.first()?.0 {
+        Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(t.clone())),
+        Geste::Revenir => Some(UiAction::RevenirALaMembrane),
+        Geste::Creer => None,
+    }
+}
+
 /// Ce dont le dessin dépend : les languettes, leurs places, l'échelle et le thème.
-type Cle = (Rideaux, Vec<[u32; 4]>, u32, u64);
+type Cle = (Rideaux, Vec<[u32; 4]>, u32, u64, [u32; 4]);
 
 /// Les languettes déjà dessinées, et ce qui l'a décidé.
 pub struct RideauxCache {
@@ -134,7 +204,11 @@ pub(super) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, ecran: (
         return;
     };
     let boites = places(ui, ecran);
-    let (Some(&premiere), Some(&derniere)) = (boites.first(), boites.last()) else {
+    // Sans autre espace, la colonne des languettes seule ; sinon, toute la bande.
+    let Some(zone) = bande(ui, ecran).or_else(|| {
+        let (a, b) = (boites.first()?, boites.last()?);
+        Some((a.0, a.1, a.2, b.1 + b.3 - a.1))
+    }) else {
         return;
     };
     let s = ui.scale();
@@ -146,18 +220,23 @@ pub(super) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, ecran: (
             .collect(),
         s.to_bits(),
         theme.empreinte(),
+        [zone.0, zone.1, zone.2, zone.3].map(f32::to_bits),
     );
     if ui.rideaux_cache.as_ref().is_some_and(|c| c.cle == cle) {
         return;
     }
-    let origine = (premiere.0, premiere.1);
-    let taille = (
-        premiere.2.ceil() as u32,
-        (derniere.1 + derniere.3 - origine.1).ceil() as u32,
-    );
-    let Some(mut tampon) = Pixmap::new(taille.0.max(1), taille.1.max(1)) else {
+    let origine = (zone.0, zone.1);
+    let Some(mut tampon) =
+        Pixmap::new((zone.2.ceil() as u32).max(1), (zone.3.ceil() as u32).max(1))
+    else {
         return;
     };
+    if let Some(r) = Rect::from_xywh(0.0, 0.0, zone.2, zone.3) {
+        fill_crisp(&mut tampon.as_mut(), r, theme.bg_header);
+    }
+    if let Some(r) = Rect::from_xywh(0.0, 0.0, s.max(1.0), zone.3) {
+        fill_crisp(&mut tampon.as_mut(), r, theme.border_subtle);
+    }
     for ((geste, couleur), b) in r.languettes.iter().zip(&boites) {
         let boite = (b.0 - origine.0, b.1 - origine.1, b.2, b.3);
         dessiner(

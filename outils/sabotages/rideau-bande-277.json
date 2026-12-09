@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "RIDEAU-bande : la part n'est pas bornée",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "        let part = part.clamp(PART_MIN, PART_MAX);\n        let Some((porteur",
+  "apres": "        let Some((porteur",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_part"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : un rideau neuf n'hérite pas",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "        rideau.collapsed_ratio = self\n            .rideaux_de(membrane)\n            .first()\n            .and_then(|c| c.collapsed_ratio);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_part"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : un seul rideau reçoit la part",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "            for c in curtains.iter_mut() {",
+  "apres": "            for c in curtains.iter_mut().take(1) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_part"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : le bord ne se prend pas",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        return Some(UiAction::PrendreLaBande);",
+  "apres": "        return None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_bande"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : le corps ne glisse pas",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(t.clone())),",
+  "apres": "        Geste::Ouvrir(t) => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_bande"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : la part du curseur n'est pas bornée",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": ".clamp(PART_MIN as f32, PART_MAX as f32)",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_bande"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : sans rideau, une bande quand même",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": ".filter(|r| r.a_un_autre_espace())?",
+  "apres": "?",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_sans"
+  ]
+ }
+]

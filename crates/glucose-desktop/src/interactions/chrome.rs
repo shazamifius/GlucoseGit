@@ -277,6 +277,7 @@ impl GlucoseApp {
             UiAction::SelectBoard(id) => self.cliquer_un_onglet(id),
             UiAction::OuvrirLeRideau(tableau) => self.ouvrir_le_rideau(&tableau),
             UiAction::CreerUnRideau => self.creer_un_rideau(),
+            UiAction::PrendreLaBande => self.ui.bande_tenue = true,
             UiAction::RevenirALaMembrane => {
                 self.revenir_a_la_membrane();
             }

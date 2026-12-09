@@ -78,6 +78,7 @@ mod resize;
 pub mod retour;
 mod revenir;
 mod rideaux;
+pub use rideaux::{PART_MAX, PART_MIN};
 mod selection;
 pub mod storyboard;
 mod textes;

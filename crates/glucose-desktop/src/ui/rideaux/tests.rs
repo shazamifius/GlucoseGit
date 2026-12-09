@@ -51,3 +51,52 @@ fn rideau_2_les_languettes_au_bord_droit_repondent_au_clic() {
         "sans rideaux, rien"
     );
 }
+
+/// **La bande** a la largeur de sa part, au bord droit ; son bord intérieur se prend pour la
+/// tirer, son corps fait glisser vers le premier autre espace ; le curseur dit la part, bornée.
+#[test]
+fn rideau_bande_largeur_de_la_part_bord_a_tirer_corps_qui_glisse() {
+    let mut r = Rideaux::d_une_membrane(vec![("tableau-r".into(), None)]);
+    r.part = 0.25;
+    let ui = ui_avec(r);
+    let (x, y, w, h) = bande(&ui, ECRAN).expect("la bande");
+    assert!(
+        (w - 400.0).abs() < 0.01 && (x + w - ECRAN.0).abs() < 0.01,
+        "1/4, au bord droit"
+    );
+    assert!(h > 0.0 && y >= ui.header_height());
+    let milieu = y + h / 2.0;
+    assert_eq!(
+        clic((x, milieu), ECRAN, &ui),
+        Some(UiAction::PrendreLaBande)
+    );
+    assert_eq!(
+        clic((x + 60.0, y + 1.0), ECRAN, &ui),
+        Some(UiAction::OuvrirLeRideau("tableau-r".into())),
+        "le corps de la bande"
+    );
+    assert_eq!(
+        clic((x - 50.0, milieu), ECRAN, &ui),
+        None,
+        "hors de la bande"
+    );
+    assert!((part_au_curseur(1200.0, 1600.0) - 0.25).abs() < 1e-6);
+    assert_eq!(part_au_curseur(0.0, 1600.0), 0.5, "bornée à 1/2");
+    assert_eq!(part_au_curseur(1600.0, 1600.0), 0.05, "bornée à 1/20");
+}
+
+/// **Sans rideau, pas de bande** : le seul « + » ; ni bord à tirer, ni corps qui crée un rideau
+/// par mégarde.
+#[test]
+fn rideau_sans_rideau_pas_de_bande() {
+    let mut r = Rideaux::d_une_membrane(vec![]);
+    r.part = 0.25;
+    let ui = ui_avec(r);
+    assert_eq!(bande(&ui, ECRAN), None);
+    assert_eq!(bord(&ui, ECRAN), None);
+    assert_eq!(
+        clic((800.0, 400.0), ECRAN, &ui),
+        None,
+        "hors du « + », le clic descend"
+    );
+}

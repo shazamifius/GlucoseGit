@@ -212,6 +212,11 @@ impl GlucoseApp {
             self.suivre_la_minimap(position);
             return true;
         }
+        // Le bord de la bande des rideaux tenu : la part suit la main (fiche 277).
+        if self.ui.bande_tenue {
+            self.suivre_la_bande(position.x as f32);
+            return true;
+        }
         // Un onglet tenu : il glisse vers sa nouvelle place (BOARDS-1).
         if self.suivre_l_onglet_tenu() {
             return true;
@@ -381,6 +386,7 @@ impl GlucoseApp {
                     return;
                 }
                 self.minimap_tenue = false;
+                self.relacher_la_bande();
                 // Un appui dans la fenêtre des liens, relâché sans bouger, y mène (LIEN-3).
                 self.relacher_dans_la_fenetre();
                 self.dock_manager.temps.glisse = false;

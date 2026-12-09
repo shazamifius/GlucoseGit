@@ -57,6 +57,29 @@ impl GlucoseApp {
         true
     }
 
+    /// **Tire le bord de la bande** : la part suit la main, à l'écran seulement — le noyau ne la
+    /// reçoit qu'au relâchement, que le geste soit un seul `Ctrl+Z`.
+    pub(crate) fn suivre_la_bande(&mut self, x: f32) {
+        let largeur = self.taille_de_la_fenetre().0;
+        if let Some(r) = self.ui.rideaux.as_mut() {
+            r.part = crate::ui::rideaux::part_au_curseur(x, largeur);
+        }
+    }
+
+    /// **Lâche la bande** : la part tenue entre au noyau, en un geste. `true` si elle était tenue.
+    pub(crate) fn relacher_la_bande(&mut self) -> bool {
+        if !std::mem::take(&mut self.ui.bande_tenue) {
+            return false;
+        }
+        if let Some((membrane, part)) =
+            (self.ui.rideaux.as_ref()).and_then(|r| Some((r.membrane.clone()?, r.part)))
+        {
+            self.store
+                .regler_la_part_des_rideaux(&membrane, f64::from(part));
+        }
+        true
+    }
+
     /// Le glissement : la vue part décalée de `decalage` pixels et vole jusqu'à la sienne.
     fn glisser(&mut self, decalage: f64) {
         if let Some(cible) = self.decaler_la_vue(decalage) {

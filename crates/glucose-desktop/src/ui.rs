@@ -152,6 +152,8 @@ pub enum UiAction {
     OuvrirLeRideau(String),
     CreerUnRideau,
     RevenirALaMembrane,
+    /// Le bord intérieur de la bande des rideaux, pris pour la tirer (la main le tient).
+    PrendreLaBande,
     /// La croix d'un onglet : le supprimer (BOARDS-1).
     CloseBoard(String),
     AddBoard,
@@ -261,6 +263,8 @@ pub struct UiState {
     /// Les languettes des rideaux, quand l'application en montre (RIDEAU-2).
     pub rideaux: Option<rideaux::Rideaux>,
     pub rideaux_cache: Option<rideaux::RideauxCache>,
+    /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
+    pub bande_tenue: bool,
     rideaux_vus: Option<rideaux::Vu>,
     /// Ce que le système réserve au bord de l'écran, et le clavier (BORD-1, fiche 57).
     pub marges: crate::plateforme::marges::Marges,
@@ -345,6 +349,7 @@ impl UiState {
             rail_cache: None,
             rideaux: None,
             rideaux_cache: None,
+            bande_tenue: false,
             rideaux_vus: None,
             marges: Default::default(),
         }
