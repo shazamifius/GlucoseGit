@@ -13,6 +13,11 @@ use crate::curtain_model::{create_curtain, CurtainOwner};
 use crate::error::{CoreError, CoreResult};
 use crate::types::{Annotation, Board, MembraneCurtain};
 
+/// La part des rideaux quand la membrane n'en a pas fixé (1/10), et ses bornes (1/20, 1/2).
+pub const PART_PAR_DEFAUT: f64 = 0.1;
+pub const PART_MIN: f64 = 0.05;
+pub const PART_MAX: f64 = 0.5;
+
 /// Les tableaux des rideaux des membranes de ce tableau : ce qu'on atteint par elles (BOARDS-1).
 pub(super) fn rideaux_du_tableau(tableau: &Board) -> impl Iterator<Item = &str> {
     tableau
@@ -81,6 +86,49 @@ impl Store {
             .collect()
     }
 
+    /// **La part de l'écran que prennent les rideaux de cette membrane** (le « 1/10e » de Mary) :
+    /// celle de son premier rideau, 1/10 si aucun ne l'a fixée ; toujours dans [`PART_MIN`, `PART_MAX`].
+    pub fn part_des_rideaux(&self, membrane: &str) -> f64 {
+        let part = (self.rideaux_de(membrane).first())
+            .and_then(|c| c.collapsed_ratio)
+            .unwrap_or(PART_PAR_DEFAUT);
+        part.clamp(PART_MIN, PART_MAX)
+    }
+
+    /// **Règle la part des rideaux** de cette membrane (bornée à [`PART_MIN`, `PART_MAX`]), pour
+    /// tous ses rideaux, en un geste : un `Ctrl+Z` la rend. `false` si rien ne change (la même part,
+    /// ou aucun rideau pour la porter).
+    pub fn regler_la_part_des_rideaux(&mut self, membrane: &str, part: f64) -> bool {
+        if !part.is_finite() {
+            return false;
+        }
+        let part = part.clamp(PART_MIN, PART_MAX);
+        let Some((porteur, i)) = (self.project.boards.iter()).find_map(|b| {
+            let i = b.annotations.iter().position(|a| a.id() == membrane)?;
+            matches!(b.annotations[i], Annotation::Membrane { .. }).then(|| (b.id.clone(), i))
+        }) else {
+            return false;
+        };
+        if self.rideaux_de(membrane).is_empty() || self.part_des_rideaux(membrane) == part {
+            return false;
+        }
+        let Some(b) = self.project.boards.iter_mut().find(|b| b.id == porteur) else {
+            return false;
+        };
+        let avant = b.annotations[i].clone();
+        if let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] {
+            for c in curtains.iter_mut() {
+                c.collapsed_ratio = Some(part);
+            }
+        }
+        let edit = Edit::Annotation {
+            board: porteur,
+            slot: Slot::changed(i, avant, b.annotations[i].clone()),
+        };
+        self.record_as_one_gesture(vec![edit]);
+        true
+    }
+
     /// **La membrane dont ce tableau est un rideau** : le tableau qui la porte, et elle.
     pub fn membrane_du_rideau(&self, tableau: &str) -> Option<(&str, &str)> {
         self.project.boards.iter().find_map(|b| {
@@ -114,6 +162,10 @@ impl Store {
             .ok_or_else(|| CoreError::AnnotationNotFound(membrane.to_string()))?;
         let (rideau_id, tableau_id) = (self.generate_id("curtain"), self.generate_id("board"));
         let mut rideau = create_curtain(rideau_id, proprietaire, instant);
+        rideau.collapsed_ratio = self
+            .rideaux_de(membrane)
+            .first()
+            .and_then(|c| c.collapsed_ratio);
         rideau.board_id = Some(tableau_id.clone());
         let tableau = Board::new(&tableau_id, "Rideau");
         let at = self.project.boards.len();

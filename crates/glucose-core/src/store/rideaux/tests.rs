@@ -180,3 +180,38 @@ fn rideau_2_annuler_dans_le_rideau_ramene_a_sa_membrane() {
     assert!(!existe(&store, &rideau), "le rideau est annulé");
     assert_eq!(store.active_board_id(), autre, "le tableau de sa membrane");
 }
+
+/// **La part des rideaux** : 1/10 au départ, bornée, un seul `Ctrl+Z` pour tous les rideaux ;
+/// un rideau neuf la reprend ; sans rideau, rien ne change.
+#[test]
+fn rideau_part_reglable_bornee_annulable_et_heritee() {
+    let (mut store, _) = avec_une_membrane();
+    assert!(
+        !store.regler_la_part_des_rideaux("m", 0.3),
+        "sans rideau, rien"
+    );
+    store.creer_un_rideau("m", moi(), 1).unwrap();
+    store.creer_un_rideau("m", moi(), 2).unwrap();
+    assert_eq!(store.part_des_rideaux("m"), 0.1);
+    assert!(store.regler_la_part_des_rideaux("m", 0.3));
+    assert!(store
+        .rideaux_de("m")
+        .iter()
+        .all(|c| c.collapsed_ratio == Some(0.3)));
+    assert!(
+        !store.regler_la_part_des_rideaux("m", 0.3),
+        "même part : rien"
+    );
+    assert!(store.regler_la_part_des_rideaux("m", 0.9));
+    assert_eq!(store.part_des_rideaux("m"), 0.5, "bornée à 1/2");
+    assert!(store.regler_la_part_des_rideaux("m", 0.0));
+    assert_eq!(store.part_des_rideaux("m"), 0.05, "bornée à 1/20");
+    store.creer_un_rideau("m", moi(), 3).unwrap();
+    assert!(store
+        .rideaux_de("m")
+        .iter()
+        .all(|c| c.collapsed_ratio == Some(0.05)));
+    store.undo();
+    store.undo();
+    assert_eq!(store.part_des_rideaux("m"), 0.5, "un Ctrl+Z, un geste");
+}
