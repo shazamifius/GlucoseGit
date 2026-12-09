@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "ENTREE : l'objet tenu saute à la taille d'arrivée",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "        let f = de + (vers - de) * t;",
+  "apres": "        let f = vers + 0.0 * t * de;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_6"
+  ]
+ },
+ {
+  "nom": "ENTREE : l'objet tenu est dessiné deux fois (sa sous-vue et celle de la minimisée)",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "            sv.rangs.retain(|r| !rangs.contains(r));",
+  "apres": "            sv.rangs.retain(|_| true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_6"
+  ]
+ },
+ {
+  "nom": "ENTREE : sans le repos, la mise en page se refait à chaque image",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "            repos: Some(composee(vp, en(de), de)),",
+  "apres": "            repos: None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "echelle_6"
+  ]
+ },
+ {
+  "nom": "ENTREE : franchir la boîte ne lance pas l'entrée",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "(de - vers).abs() > 1e-9",
+  "apres": "(de - vers).abs() > 1e9",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3_l_objet_tenu"
+  ]
+ }
+]

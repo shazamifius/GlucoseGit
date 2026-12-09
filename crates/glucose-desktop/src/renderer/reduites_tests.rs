@@ -814,3 +814,18 @@ fn mode_3_la_boite_au_lacher_est_celle_qu_on_tenait() {
         assert_eq!(boite_de(&app, "m"), depart, "un Ctrl+Z rend le départ");
     }
 }
+
+/// **Franchir la boîte lance l'entrée animée** (Mary) : tenu dans la minimisée, rien ; la main en
+/// sort, l'objet prend en douceur sa taille vraie.
+#[test]
+fn mode_3_l_objet_tenu_qui_franchit_la_boite_lance_son_entree() {
+    use winit::dpi::PhysicalPosition;
+    let (mut app, _) = tenir_la_petite(&[(226.0, 325.0)]);
+    app.renderer.horloge_ms = Some(1000.0);
+    assert!(!app.renderer.reduites.entree_en_cours(), "encore dedans");
+    app.handle_cursor_moved(PhysicalPosition::new(500.0, 325.0));
+    assert!(
+        app.renderer.reduites.entree_en_cours(),
+        "sortie : l'entrée court"
+    );
+}

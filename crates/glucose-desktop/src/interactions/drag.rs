@@ -160,7 +160,18 @@ impl GlucoseApp {
         self.glisser.depart = (wx, wy);
         self.glisser.applique = (0.0, 0.0);
         self.renderer.reduites.invalider();
+        let de = self.glisser.reduction.unwrap_or(1.0);
         self.glisser.reduction = self.echelle_en_transit();
+        // L'objet tenu prend la taille de son nouvel espace en douceur, sous la main.
+        let vers = self.glisser.reduction.unwrap_or(1.0);
+        if let (true, Some(ms)) = ((de - vers).abs() > 1e-9, self.renderer.horloge_ms) {
+            let s = &self.store;
+            let ids = (s.selected_image_ids.iter())
+                .chain(&s.selected_annotation_ids)
+                .cloned()
+                .collect();
+            self.renderer.reduites.lancer_l_entree(ids, de, ms);
+        }
         self.preparer_la_base_du_glisser();
     }
 

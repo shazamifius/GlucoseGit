@@ -181,3 +181,94 @@ fn echelle_5_pendant_l_animation_les_textes_gardent_leurs_textures() {
     );
     assert_eq!(cles_des_cartes(&mut r, &store, 2420.0), fin);
 }
+
+/// La largeur à l'écran de la carte de texte `t`, et son centre, à cette heure ; et combien de
+/// textures la portent (une : jamais dessinée deux fois).
+fn carte_de_t(
+    r: &mut crate::renderer::Renderer,
+    store: &Store,
+    ms: f64,
+) -> (usize, f32, f32, String) {
+    use crate::params::{Pointer, SceneOverlay};
+    r.horloge_ms = Some(ms);
+    let guides = glucose_core::smart_align::SnapGuides::default();
+    let mut ui = crate::ui::UiState::new();
+    let mut dessous = tiny_skia::Pixmap::new(1440, 900).expect("un dessous");
+    let mut dessus = tiny_skia::Pixmap::new(1440, 900).expect("un dessus");
+    let confie = r.rendre_les_couches(
+        &mut dessous.as_mut(),
+        &mut dessus.as_mut(),
+        store,
+        (&mut ui, Pointer { x: -1.0, y: -1.0 }),
+        SceneOverlay::sans_rien(&guides),
+        crate::renderer::Regard::immobile(),
+    );
+    r.reduites.demande_une_image(ms);
+    let ses: Vec<_> = (confie.cartes.iter())
+        .filter(|c| format!("{:?}", c.cle).contains("carte:t:"))
+        .collect();
+    let p = ses.first().map(|c| c.pose);
+    (
+        ses.len(),
+        p.map_or(0.0, |p| p.largeur),
+        p.map_or(0.0, |p| p.x + p.largeur / 2.0),
+        ses.first()
+            .map(|c| format!("{:?}", c.cle))
+            .unwrap_or_default(),
+    )
+}
+
+/// **L'entrée animée** (fiche 278, Mary : « l'objet prend la bonne taille en douceur ») : un objet
+/// tenu qui entre dans une minimisée passe de sa taille vraie à la taille réduite en 200 ms, son
+/// centre ne bouge pas, et il n'est dessiné qu'une fois.
+#[test]
+fn echelle_6_l_objet_tenu_prend_la_bonne_taille_en_douceur() {
+    let mut store = document();
+    let board = store.project.active_board_id.clone();
+    let mut t = Annotation::text("t", 300.0, 400.0, "Un texte");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(200.0), Some(60.0));
+    }
+    t.set_membrane_id(Some("m".into()));
+    store.add_annotation(&board, t);
+    let mut r = crate::renderer::Renderer::new();
+    let (n, fin, centre, cle_fin) = carte_de_t(&mut r, &store, 900.0);
+    assert_eq!(n, 1);
+    r.reduites.lancer_l_entree(vec!["t".into()], 1.0, 1000.0);
+    let (n0, debut, c0, cle0) = carte_de_t(&mut r, &store, 1000.0);
+    let (n1, milieu, c1, cle1) = carte_de_t(&mut r, &store, 1100.0);
+    assert_eq!((n0, n1), (1, 1), "dessiné une seule fois");
+    // Deux octaves de variation : la mise en page change par paliers (une par octave au plus),
+    // jamais à chaque image — l'objet tenu seul, et non la minimisée entière.
+    let mut cles = vec![cle0, cle1];
+    for ms in [
+        1020.0, 1040.0, 1060.0, 1080.0, 1120.0, 1140.0, 1160.0, 1180.0,
+    ] {
+        cles.push(carte_de_t(&mut r, &store, ms).3);
+    }
+    cles.sort();
+    cles.dedup();
+    assert!(
+        cles.len() <= 3,
+        "des textures par palier, pas par image : {cles:?}"
+    );
+    assert!(
+        debut / fin > 3.0 && debut / fin < 4.2,
+        "au départ, sa taille vraie : {debut} contre {fin}"
+    );
+    assert!(
+        milieu < debut - 1.0 && milieu > fin + 1.0,
+        "en route : {milieu}"
+    );
+    assert!(
+        (c0 - centre).abs() < 1.0 && (c1 - centre).abs() < 1.0,
+        "son centre ne bouge pas"
+    );
+    let (n2, arrivee, _, cle2) = carte_de_t(&mut r, &store, 1300.0);
+    assert_eq!(cle2, cle_fin, "arrivé : la vraie mise en page");
+    assert_eq!(n2, 1);
+    assert!(
+        (arrivee - fin).abs() < 0.5,
+        "arrivé : {arrivee} contre {fin}"
+    );
+}

@@ -23,8 +23,8 @@ pub struct SousVue {
     /// La réduction qui la prête : ce qu'elle porte en `p` se voit en `decalage + echelle · p`.
     pub decalage: (f64, f64),
     pub echelle: f64,
-    /// Son rang dans la carte des réductions.
-    pub cadre: u32,
+    /// Son rang dans la carte des réductions : `None` pour une vue qui n'est pas dans une minimisée.
+    pub cadre: Option<u32>,
     /// **Tant que son échelle s'anime** : l'écran composé de la réduction **d'où elle part**. Ses
     /// textures sont celles du repos, la carte graphique les pose plus petites ou plus grandes
     /// (REPOS-4) ; la mise en page nette ne se refait qu'au dernier pas.
@@ -46,6 +46,18 @@ struct EchelleAnimee {
     depart: f64,
     vers: f64,
     debut_ms: f64,
+}
+
+/// Le passage d'un objet tenu d'un espace à l'autre : il part de l'échelle `de` (celle de l'espace
+/// qu'il quitte, vue de l'écran) et rejoint celle de l'espace où il est, autour de son centre.
+#[derive(Debug, Clone)]
+struct Entree {
+    ids: Vec<String>,
+    de: f64,
+    /// L'avancée de 0 à 1, sur le même amorti que les échelles.
+    marche: EchelleAnimee,
+    /// L'échelle montrée à la dernière image : une entrée interrompue repart de là.
+    vue: f64,
 }
 
 impl EchelleAnimee {
@@ -77,6 +89,11 @@ pub struct ReduitesDuRendu {
     k_vrai: HashMap<String, f64>,
     /// Les échelles qui s'animent encore.
     echelles: HashMap<String, EchelleAnimee>,
+    /// **Ce qu'on tient entre deux espaces** (fiche 278, l'entrée animée de Mary) : l'objet prend la
+    /// taille de son nouvel espace en 200 ms, sous la main.
+    entree: Option<Entree>,
+    /// Les rangs de ce que l'entrée dessine elle-même : ni le monde ni la minimisée ne le dessinent.
+    rangs_entree: Vec<u32>,
     /// La réduction (décalage, échelle composée) que chacune montrait au départ de son animation.
     departs: HashMap<String, ((f64, f64), f64)>,
     /// Une animation courait à la dernière question : si elle a fini depuis, une image reste due.
@@ -197,8 +214,13 @@ impl ReduitesDuRendu {
     /// **Le réveil des échelles qui s'animent** : vrai tant qu'elles courent, et une fois de plus
     /// quand elles finissent (l'image où chaque échelle est la vraie). Les finies s'oublient.
     pub fn demande_une_image(&mut self, ms: f64) -> bool {
-        let court = self.echelles.values().any(|e| !e.finie(ms));
-        let finies = self.echelles.values().any(|e| e.finie(ms));
+        let entree_finie = self.entree.as_ref().is_some_and(|e| e.marche.finie(ms));
+        if entree_finie {
+            self.entree = None;
+            self.rangs_entree.clear();
+        }
+        let court = (self.echelles.values().any(|e| !e.finie(ms))) || self.entree.is_some();
+        let finies = entree_finie || self.echelles.values().any(|e| e.finie(ms));
         if finies {
             // La carte à jour de ce qui est fini : la prochaine image la refait.
             self.cle = None;
@@ -215,6 +237,34 @@ impl ReduitesDuRendu {
         let ms = ms?;
         self.echelles.get(id).filter(|e| !e.finie(ms))?;
         self.departs.get(id).copied()
+    }
+
+    /// **Un objet tenu change d'espace** : il glisse de l'échelle `de` à celle de son nouvel espace.
+    /// Une entrée interrompue repart de ce qu'on voyait.
+    pub fn lancer_l_entree(&mut self, ids: Vec<String>, de: f64, ms: f64) {
+        let de = self.entree.as_ref().map_or(de, |e| e.vue);
+        let marche = EchelleAnimee {
+            depart: 0.0,
+            vers: 1.0,
+            debut_ms: ms,
+        };
+        self.entree = Some(Entree {
+            ids,
+            de,
+            marche,
+            vue: de,
+        });
+    }
+
+    /// Un objet tenu est-il en train de prendre la taille de son nouvel espace ?
+    #[cfg(test)]
+    pub(crate) fn entree_en_cours(&self) -> bool {
+        self.entree.is_some()
+    }
+
+    /// Retire de la vue du monde ce que l'entrée dessine elle-même.
+    pub fn retirer_l_entree(&self, rangs: &mut Vec<u32>) {
+        rangs.retain(|r| !self.rangs_entree.contains(r));
     }
 
     /// Oublie la carte : le prochain cadrage la refait. Un dépôt écrit en plein glisser ne fait pas
@@ -317,7 +367,9 @@ pub fn passe_de<'a>(pass: ViewPass<'a>, sv: &'a SousVue) -> ViewPass<'a> {
         visibles: &sv.rangs,
         vues: &[],
         // Ses flèches lisent leurs bouts depuis son contenu.
-        contournement: pass.contournement.map(|c| c.dans_le_cadre(sv.cadre)),
+        contournement: pass
+            .contournement
+            .map(|c| sv.cadre.map_or(c, |cadre| c.dans_le_cadre(cadre))),
         ..pass
     }
 }
@@ -377,12 +429,77 @@ impl super::Renderer {
                     rangs,
                     decalage: r.decalage,
                     echelle: r.echelle,
-                    cadre: i as u32,
+                    cadre: Some(i as u32),
                 });
             }
         }
+        self.ajouter_l_entree(store, vp, &carte, &mut sous_vues);
         self.reduites.carte = Some(carte);
         sous_vues
+    }
+
+    /// **La sous-vue de l'objet tenu qui change d'espace** : lui seul, à l'échelle du moment, son
+    /// centre là où l'espace où il est le montre. Ses textures sont celles de son départ (REPOS-4) :
+    /// la mise en page ne se refait qu'au dernier pas.
+    fn ajouter_l_entree(
+        &mut self,
+        store: &Store,
+        vp: &Viewport,
+        carte: &CarteDesReductions,
+        sous_vues: &mut Vec<SousVue>,
+    ) {
+        self.reduites.rangs_entree.clear();
+        let (Some(ms), Some(board)) = (self.horloge_ms, self.cible(store)) else {
+            return;
+        };
+        let Some(e) = self
+            .reduites
+            .entree
+            .as_ref()
+            .filter(|e| !e.marche.finie(ms))
+        else {
+            return;
+        };
+        let (de, t) = (e.de, e.marche.valeur(ms));
+        let boites: Vec<glucose_core::geometry::Rect> = (e.ids.iter())
+            .filter_map(|id| glucose_core::arrow::node_rect(board, id))
+            .collect();
+        let rangs: Vec<u32> = (e.ids.iter())
+            .filter_map(|id| self.spatial_hash.rang_de(id))
+            .collect();
+        let reduction = e.ids.first().and_then(|id| carte.de(id)).cloned();
+        let Some(union) =
+            glucose_core::smart_align::union_rect(&boites).filter(|_| !rangs.is_empty())
+        else {
+            return;
+        };
+        let vers = reduction.as_ref().map_or(1.0, |r| r.echelle);
+        let f = de + (vers - de) * t;
+        let c = (
+            union.left + union.width / 2.0,
+            union.top + union.height / 2.0,
+        );
+        let vu = reduction.as_ref().map_or(c, |r| r.vers_le_monde(c));
+        let en = |f: f64| (vu.0 - f * c.0, vu.1 - f * c.1);
+        for sv in sous_vues.iter_mut() {
+            sv.rangs.retain(|r| !rangs.contains(r));
+        }
+        sous_vues.retain(|sv| !sv.rangs.is_empty());
+        let cadre = rangs
+            .first()
+            .and_then(|&r| carte.par_rang.get(r as usize).copied().flatten());
+        sous_vues.push(SousVue {
+            vp: composee(vp, en(f), f),
+            decalage: en(f),
+            echelle: f,
+            cadre,
+            repos: Some(composee(vp, en(de), de)),
+            rangs: rangs.clone(),
+        });
+        if let Some(e) = self.reduites.entree.as_mut() {
+            e.vue = f;
+        }
+        self.reduites.rangs_entree = rangs;
     }
 }
 

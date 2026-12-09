@@ -307,7 +307,7 @@
  {
   "nom": "MODE-3 : une sous-vue lit ses flèches depuis le monde",
   "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
-  "avant": "        contournement: pass.contournement.map(|c| c.dans_le_cadre(sv.cadre)),",
+  "avant": "        contournement: pass\n            .contournement\n            .map(|c| sv.cadre.map_or(c, |cadre| c.dans_le_cadre(cadre))),",
   "apres": "        contournement: pass.contournement,",
   "cmd": [
    "bash",

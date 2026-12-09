@@ -318,6 +318,7 @@ impl Renderer {
         // Le contenu des minimisées se dessine dans leurs vues, pas dans celle-ci (fiche 278).
         self.reduites.sous_vues = self.decouper_les_reduites(store, &vp, (rect, MARGE_DU_CULLING));
         self.reduites.retirer_le_reduit(&mut rangs);
+        self.reduites.retirer_l_entree(&mut rangs);
         self.noeuds_visibles = rangs.len();
         crate::perf::stage("cull");
         if self.garder_le_cadrage {

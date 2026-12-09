@@ -15,7 +15,7 @@ impl Cadre {
             .iter()
             .map(|s| {
                 (
-                    s.cadre,
+                    s.cadre.unwrap_or(u32::MAX),
                     s.echelle.to_bits(),
                     (s.decalage.0.to_bits(), s.decalage.1.to_bits()),
                 )
