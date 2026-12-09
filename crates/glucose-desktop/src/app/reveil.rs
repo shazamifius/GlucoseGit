@@ -405,11 +405,13 @@ impl GlucoseApp {
     fn attente_de_la_designation(&mut self) -> Option<u64> {
         self.suivre_la_designation();
         self.suivre_les_badges();
-        if !self.vivacites.en_cours(self.now_ms() as f64) {
+        let ms = self.now_ms() as f64;
+        let court = self.vivacites.en_cours(ms);
+        if !self.vivacites.demande_une_image(ms) {
             return None;
         }
         self.sonder();
-        Some(self.animation_interval_ms())
+        court.then(|| self.animation_interval_ms())
     }
 
     /// **Un geste du pavé est en cours** (fiche 53) : la boucle repasse à chaque image pour faire

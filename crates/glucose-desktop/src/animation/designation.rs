@@ -96,12 +96,25 @@ impl Designation {
 pub struct Vivacites {
     pub cartes: Designation,
     pub badges: Designation,
+    /// La transition courait au dernier réveil : si elle a fini depuis, il reste une image à
+    /// peindre — celle où chaque lueur est posée, que la dernière image du glissement n'est pas.
+    courait: std::cell::Cell<bool>,
 }
 
 impl Vivacites {
     /// Une transition court-elle encore, de l'un ou de l'autre ?
     pub fn en_cours(&self, ms: f64) -> bool {
         self.cartes.en_cours(ms) || self.badges.en_cours(ms)
+    }
+
+    /// **Le réveil de la transition** : vrai tant qu'elle court, **et une fois de plus quand elle
+    /// vient de finir** — la dernière image peinte pendant le glissement a la vivacité d'un
+    /// instant avant la fin (0,99…), jamais la posée ; sans cette image, la lueur restait à un
+    /// cheveu de sa vivacité tant qu'un autre geste ne repeignait pas (CI du 09/12, le singe,
+    /// quand l'image arrive plus de 200 ms après le geste).
+    pub fn demande_une_image(&self, ms: f64) -> bool {
+        let court = self.en_cours(ms);
+        self.courait.replace(court) || court
     }
 }
 
@@ -150,6 +163,21 @@ mod tests {
             d.cartes.is_empty(),
             "oubliée : la table ne grandit pas de chaque carte jamais survolée"
         );
+    }
+
+    /// **La transition demande une image de plus quand elle vient de finir** : la dernière image
+    /// peinte pendant le glissement n'a pas la vivacité posée (CI du 09/12, le singe).
+    #[test]
+    fn test_lueur_2_la_fin_de_la_transition_demande_son_image() {
+        let mut v = Vivacites::default();
+        assert!(!v.demande_une_image(0.0), "rien ne glisse : rien à peindre");
+        v.cartes.suivre(&["a".into()], 1_000.0);
+        assert!(v.demande_une_image(1_150.0), "elle court");
+        assert!(
+            v.demande_une_image(1_500.0),
+            "finie depuis : l'image où tout est posé"
+        );
+        assert!(!v.demande_une_image(1_510.0), "une seule, puis le repos");
     }
 
     /// Suivre deux fois le même ensemble ne redémarre rien : la souris qui bouge sur la carte
