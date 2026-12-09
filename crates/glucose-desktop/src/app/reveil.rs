@@ -245,7 +245,7 @@ impl GlucoseApp {
         type Attente = fn(&mut GlucoseApp) -> Option<u64>;
         // Chaque raison et ce qui dit ce qu'elle attend, ensemble : deux listes accordées par
         // leur seul ordre finissent par ne plus l'être.
-        let attentes: [(Raison, Attente); 18] = [
+        let attentes: [(Raison, Attente); 19] = [
             (Raison::Curseur, Self::attente_du_curseur),
             (Raison::Toast, Self::attente_du_toast),
             (Raison::Animation, Self::attente_de_l_animation),
@@ -254,6 +254,7 @@ impl GlucoseApp {
             (Raison::Animation, Self::attente_des_gifs),
             (Raison::Elan, Self::attente_de_l_elan),
             (Raison::Vol, Self::attente_du_vol),
+            (Raison::Animation, Self::attente_des_glissades),
             (Raison::Decodage, Self::attente_du_decodage),
             (Raison::Chantier, Self::attente_du_chantier),
             (Raison::Pomodoro, Self::attente_du_pomodoro),
@@ -431,6 +432,17 @@ impl GlucoseApp {
     /// qu'un écran peut montrer. Rien n'a été choisi pour l'arrêter.
     fn attente_de_l_elan(&mut self) -> Option<u64> {
         if !self.elan.en_cours() {
+            return None;
+        }
+        self.sonder();
+        Some(self.animation_interval_ms())
+    }
+
+    /// **Des nœuds glissent à leur place** (🐞 57, fiche 292) : une image à chaque tour tant
+    /// qu'ils courent, et une de plus quand ils ont fini — celle où tout est à sa place vraie.
+    fn attente_des_glissades(&mut self) -> Option<u64> {
+        let ms = self.horloge_ms();
+        if !self.renderer.demande_une_image_de_glissade(&self.store, ms) {
             return None;
         }
         self.sonder();

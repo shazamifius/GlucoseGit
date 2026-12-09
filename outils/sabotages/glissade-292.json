@@ -112,5 +112,24 @@
    "--lib",
    "glissade"
   ]
+ },
+ {
+  "nom": "la sonde lit la place vraie (la glissade ne salit rien)",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "glucose_core::quadtree::noeud_vu(self.board, self.noeuds.vues, rang)",
+  "apres": "glucose_core::quadtree::noeud_au_rang(self.board, rang)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "une_glissade_salit"
+  ]
  }
 ]

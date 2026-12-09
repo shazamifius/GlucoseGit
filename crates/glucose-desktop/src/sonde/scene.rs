@@ -258,10 +258,13 @@ impl SondeDeLaScene {
             self.cadre = Some(cadre);
         }
         let renderer: &Renderer = renderer;
+        // Ce qui glisse se voit ailleurs que dans le document : la sonde le lit où il se voit,
+        // et salit ainsi la place d'avant et celle d'après, exactement (🐞 57).
+        let vues = renderer.vues_en_glissade(vue.store);
         // La sonde lit les tracés que le dessin lira, sans chercher d'itinéraire : chercher est le
         // travail de l'image, dans sa tranche (ITINERAIRE-2).
         renderer.itineraires.sans_chercher(|| {
-            let lecteur = Lecteur::de(&vue, board, renderer);
+            let lecteur = Lecteur::de(&vue, board, (renderer, &vues));
             self.noeuds.commencer();
             let principale = (rangs.as_slice(), (0.0, 0.0), 1.0);
             let reduites = sous_vues
@@ -345,12 +348,19 @@ struct Lecteur<'a> {
 }
 
 impl<'a> Lecteur<'a> {
-    fn de(vue: &Vue<'a>, board: &'a Board, renderer: &'a Renderer) -> Self {
+    fn de(
+        vue: &Vue<'a>,
+        board: &'a Board,
+        (renderer, vues): (&'a Renderer, &'a [(u32, Annotation)]),
+    ) -> Self {
         Self {
             store: vue.store,
             board,
             overlay: vue.overlay,
-            noeuds: renderer.noeuds_du_rendu(board),
+            noeuds: crate::renderer::arrow::NoeudsDuRendu {
+                vues,
+                ..renderer.noeuds_du_rendu(board)
+            },
             vivante: renderer.boite_vivante.as_ref(),
             fenetre: vue.fenetre,
             ecran: (&renderer.typography, vue.ui.scale_factor),
@@ -367,7 +377,7 @@ impl<'a> Lecteur<'a> {
         ((dx, dy), k, liens): ((f64, f64), f64, usize),
         sale: &mut Sale,
     ) {
-        let Some(n) = glucose_core::quadtree::noeud_au_rang(self.board, rang) else {
+        let Some(n) = glucose_core::quadtree::noeud_vu(self.board, self.noeuds.vues, rang) else {
             return;
         };
         let encre = self.encre(n);

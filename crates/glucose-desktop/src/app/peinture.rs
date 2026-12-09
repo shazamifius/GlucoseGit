@@ -175,6 +175,13 @@ impl GlucoseApp {
         self.suivre_la_date();
         self.renderer
             .poser_la_boite_vivante(&self.store, self.editing_session.as_ref());
+        // L'heure de cette image, la même pour la sonde et pour la peinture (🐞 57).
+        self.renderer.horloge_ms = Some(self.horloge_ms());
+    }
+
+    /// **L'heure, en millisecondes depuis le lancement** : ce que les glissades comptent.
+    pub(crate) fn horloge_ms(&self) -> f64 {
+        self.click_epoch.elapsed().as_secs_f64() * 1000.0
     }
 
     pub(crate) fn peindre_ce_qui_a_change(&mut self, fenetre: (u32, u32), tampon_neuf: bool) {

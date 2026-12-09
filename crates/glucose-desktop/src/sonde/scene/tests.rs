@@ -327,3 +327,38 @@ fn bug_50_un_avis_qui_derive_d_un_cheveu_ne_salit_rien() {
     assert!(couvre(&z, (105.0, 305.0)), "une lueur qui pâlit : {z:?}");
     assert!(!couvre(&z, (905.0, 305.0)), "l'autre texte : {z:?}");
 }
+
+/// **🐞 57 — la sonde voit un nœud où il se voit, pas où il est** : à chaque image d'une glissade,
+/// la place d'avant et celle d'après sont sales ; l'image d'arrivée salit encore la dernière place
+/// vue, que le document ne dit pas.
+#[test]
+fn une_glissade_salit_la_place_vue_d_avant_et_d_apres() {
+    let mut app = application();
+    let mut sonde = sonde_au_repos(&mut app);
+    // « a » est vraiment en (100, 300) ; il se voyait en (100, 100).
+    app.renderer
+        .glissements
+        .declarer("a", (100.0, 100.0), (100.0, 300.0), 0.0);
+    app.renderer.horloge_ms = Some(0.0);
+    let au_depart = zones(sonder(&mut app, &mut sonde));
+    assert!(
+        couvre(&au_depart, (110.0, 110.0)),
+        "sa place vue, au départ"
+    );
+    assert!(
+        couvre(&au_depart, (110.0, 310.0)),
+        "sa place vraie, d'avant"
+    );
+    // Mi-course, puis l'arrivée : la place vue d'avant se salit chaque fois.
+    app.renderer.horloge_ms = Some(100.0);
+    let milieu = zones(sonder(&mut app, &mut sonde));
+    assert!(couvre(&milieu, (110.0, 110.0)), "la place vue d'avant");
+    app.renderer.glissements.demande_une_image(1000.0);
+    app.renderer.horloge_ms = Some(1000.0);
+    let arrivee = zones(sonder(&mut app, &mut sonde));
+    assert!(
+        couvre(&arrivee, (110.0, 310.0)),
+        "sa place vraie, d'arrivée"
+    );
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
+}
