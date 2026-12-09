@@ -1,0 +1,24 @@
+[
+ {
+  "nom": "🐞 63 : la dernière fenêtre travaille jusqu'au bord",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if 0 < remise - maintenant <= FENETRE:",
+  "apres": "    if False:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "🐞 63 : le bord ne vaut que dans la dernière fenêtre",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if 0 < remise - maintenant <= FENETRE:",
+  "apres": "    if remise > 0:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ }
+]
