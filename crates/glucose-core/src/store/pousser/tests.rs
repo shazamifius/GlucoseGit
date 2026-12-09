@@ -530,3 +530,98 @@ fn test_pousser_70_un_voisin_bouge_par_une_autre_main_pendant_la_poussee_reste_l
     store.end_live_edit();
     assert_eq!(haut(&store), 500.0, "là où l'autre main l'a mis");
 }
+
+/// Le décor des épreuves du 🐞 70 : `t` s'allonge à 150, `dessous` (130, haut 60) est poussé à 180.
+/// Rend le tableau, le journal ouvert, et les origines gardées.
+fn decor_70() -> (Store, String, Vec<(String, Rect)>) {
+    let mut store = Store::new("essai");
+    let board = store.project.active_board_id.clone();
+    store.add_annotation(&board, texte("t", (0.0, 0.0, 200.0, 100.0), None));
+    store.add_annotation(&board, texte("dessous", (0.0, 130.0, 200.0, 60.0), None));
+    let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 200.0, 100.0))];
+    store.begin_live_edit();
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 150.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    (store, board, origines)
+}
+
+fn boite_de(store: &Store, id: &str) -> Option<Rect> {
+    let b = store.active_board()?;
+    b.annotations.iter().find(|a| a.id() == id)?.rect()
+}
+
+/// (i) L'autre main **retire** un poussé : rien ne le ressuscite ; elle en **ajoute** un sous le
+/// bord : la loi le pousse comme n'importe quel voisin.
+#[test]
+fn test_pousser_70_retirer_ou_ajouter_pendant_la_poussee() {
+    let (mut store, board, mut origines) = decor_70();
+    store.remove_annotations(&board, &["dessous"]);
+    store.add_annotation(&board, texte("neuf", (0.0, 160.0, 200.0, 40.0), None));
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 170.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    assert!(
+        boite_de(&store, "dessous").is_none(),
+        "retiré, il reste retiré"
+    );
+    assert_eq!(
+        boite_de(&store, "neuf").map(|r| r.top),
+        Some(200.0),
+        "ajouté, il est poussé"
+    );
+}
+
+/// (ii) L'autre main ne change que la **taille** d'un poussé : la taille reste ; le haut reste celui
+/// de la loi.
+#[test]
+fn test_pousser_70_la_taille_changee_par_une_autre_main_reste() {
+    let (mut store, board, mut origines) = decor_70();
+    let r = boite_de(&store, "dessous").expect("poussé");
+    store.set_annotation_rect(&board, "dessous", Rect { height: 90.0, ..r });
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 160.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    let r = boite_de(&store, "dessous").expect("poussé");
+    assert_eq!(r.height, 90.0, "la taille de l'autre main");
+    assert_eq!(r.top, 190.0, "la loi, depuis la place d'aujourd'hui");
+}
+
+/// (iii) L'autre main pose un poussé **exactement** où la dernière image l'avait écrit : le signal
+/// ne voit rien — et c'est juste, il n'y a rien à voir : le nœud est où la loi le veut, et reste
+/// lié à son origine (le bord qui recule le lui rend).
+#[test]
+fn test_pousser_70_poser_exactement_la_place_ecrite_ne_se_voit_pas() {
+    let (mut store, board, mut origines) = decor_70();
+    let r = boite_de(&store, "dessous").expect("poussé");
+    store.set_annotation_rect(&board, "dessous", r);
+    store.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 100.0));
+    store.pousser_en_ecrivant(&board, &mut origines, "t");
+    assert_eq!(boite_de(&store, "dessous").map(|r| r.top), Some(130.0));
+}
+
+/// **Au bit près** (🐞 70) : un voisin déplacé par une autre main au milieu du geste donne, à
+/// l'image suivante, les mêmes boîtes qu'un geste neuf commencé après ce déplacement.
+#[test]
+fn test_pousser_70_le_geste_continue_egale_le_geste_commence_apres() {
+    let (mut a, board, mut origines) = decor_70();
+    let ailleurs = Rect::new(0.0, 300.0, 200.0, 60.0);
+    a.set_annotation_rect(&board, "dessous", ailleurs);
+    a.set_annotation_rect(&board, "t", Rect::new(0.0, 0.0, 200.0, 190.0));
+    a.pousser_en_ecrivant(&board, &mut origines, "t");
+    let mut b = Store::new("essai");
+    let board_b = b.project.active_board_id.clone();
+    b.add_annotation(&board_b, texte("t", (0.0, 0.0, 200.0, 100.0), None));
+    b.add_annotation(&board_b, texte("dessous", (0.0, 300.0, 200.0, 60.0), None));
+    let mut origines_b = vec![("t".to_string(), Rect::new(0.0, 0.0, 200.0, 100.0))];
+    b.begin_live_edit();
+    b.set_annotation_rect(&board_b, "t", Rect::new(0.0, 0.0, 200.0, 190.0));
+    b.pousser_en_ecrivant(&board_b, &mut origines_b, "t");
+    for id in ["t", "dessous"] {
+        let (x, y) = (boite_de(&a, id).expect("a"), boite_de(&b, id).expect("b"));
+        let bits = |r: Rect| [r.left, r.top, r.width, r.height].map(f64::to_bits);
+        assert_eq!(bits(x), bits(y), "{id}");
+    }
+    assert_eq!(
+        boite_de(&a, "dessous").map(|r| r.top),
+        Some(300.0),
+        "là où l autre main l a mis"
+    );
+}
