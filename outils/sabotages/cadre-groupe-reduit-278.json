@@ -1,0 +1,59 @@
+[
+ {
+  "nom": "fiche 278 : le cadre du groupe englobe les boîtes dessinées, pas les places vraies",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "        .map(|(id, r)| boite_dessinee(carte, id, *r))",
+  "apres": "        .map(|(_, r)| *r)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mode_3_le_cadre"
+  ]
+ },
+ {
+  "nom": "fiche 278 : un groupe qui porte un nœud réduit n'a pas de coins à attraper",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "    glucose_core::smart_align::union_rect(&boites).map(|cadre| (cadre, false))",
+  "apres": "    glucose_core::smart_align::union_rect(&boites).map(|cadre| (cadre, true))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mode_3_le_cadre"
+  ]
+ },
+ {
+  "nom": "fiche 278 : la boîte dessinée unique suit la réduction",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "        .map_or(r, |x| x.boite_vers_le_monde(r))\n}",
+  "apres": "        .map_or(r, |_| r)\n}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mode_3_"
+  ]
+ }
+]

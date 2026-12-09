@@ -196,7 +196,9 @@ pub(super) fn dessiner_le_cadre_du_groupe(
     store: &glucose_core::store::Store,
     pass: crate::params::ViewPass<'_>,
 ) {
-    let Some(groupe) = store.emprise_du_groupe(&store.project.active_board_id) else {
+    let carte = pass.contournement.and_then(|c| c.bouts).map(|b| b.carte);
+    let Some((groupe, s_attrape)) = super::reduites::emprise_du_groupe_dessinee(store, carte)
+    else {
         return;
     };
     let (x0, y0) = crate::canvas::world_to_screen(groupe.left, groupe.top, &pass.vp);
@@ -225,13 +227,16 @@ pub(super) fn dessiner_le_cadre_du_groupe(
             None,
         );
     }
-    draw_resize_handles(
-        pixmap,
-        theme,
-        scale,
-        ecran,
-        &glucose_core::hit_priority::POIGNEES_DU_GROUPE,
-    );
+    // Un groupe qui porte un nœud réduit se voit entouré, mais ne s'attrape pas par ses coins.
+    if s_attrape {
+        draw_resize_handles(
+            pixmap,
+            theme,
+            scale,
+            ecran,
+            &glucose_core::hit_priority::POIGNEES_DU_GROUPE,
+        );
+    }
 }
 
 #[cfg(test)]

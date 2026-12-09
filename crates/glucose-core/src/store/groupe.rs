@@ -138,6 +138,26 @@ impl Store {
         garde.valeur
     }
 
+    /// **Les boîtes vraies de ce que le cadre du groupe englobe** — chaque nœud sélectionné qui se
+    /// transforme (une image verrouillée n'en fait pas partie), avec son identifiant. Le bureau en
+    /// refait le cadre à la boîte que l'œil voit quand un nœud est dans une minimisée : le noyau ne
+    /// sait rien du rendu, il donne les boîtes.
+    pub fn boites_du_groupe(&self, board_id: &str) -> Vec<(String, Rect)> {
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return Vec::new();
+        };
+        let images = (b.images.iter())
+            .filter(|i| !i.locked && self.selected_image_ids.contains(&i.id))
+            .map(|i| (i.id.clone(), i.bounds()));
+        let annotations = (b.annotations.iter())
+            .filter(|a| self.selected_annotation_ids.iter().any(|s| s == a.id()))
+            .map(|a| (a.id().to_string(), a.bounds()));
+        let dossiers = (b.folders.iter())
+            .filter(|f| self.selected_folder_ids.contains(&f.id))
+            .map(|f| (f.id.clone(), f.rect()));
+        images.chain(annotations).chain(dossiers).collect()
+    }
+
     /// **La pose de départ de tout ce que la sélection transforme** — à relever à l'appui.
     pub fn depart_de_la_selection(&self, board_id: &str) -> Vec<Depart> {
         let emport = self.ce_qu_emporte_la_selection(board_id);

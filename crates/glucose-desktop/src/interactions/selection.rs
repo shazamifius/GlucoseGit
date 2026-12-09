@@ -113,9 +113,17 @@ impl GlucoseApp {
 
     /// **Le cadre du groupe** quand la sélection compte deux nœuds ou plus — la même boîte que
     /// l'arbitre de clic lit pour ses poignées (fiche 53 § 10).
+    ///
+    /// **Rien quand un nœud réduit en fait partie** : son cadre se dessine à la boîte que l'œil
+    /// voit ([`crate::renderer::reduites::emprise_du_groupe_dessinee`]), mais ses poignées vivent à
+    /// la place vraie — un coin qu'aucune souris n'atteindrait. Le clic et le dessin lisent donc
+    /// la même réponse (loi L4).
     pub(crate) fn emprise_du_groupe(&self) -> Option<glucose_core::smart_align::AlignRect> {
-        self.store
-            .emprise_du_groupe(&self.store.project.active_board_id)
+        let (cadre, s_attrape) = crate::renderer::reduites::emprise_du_groupe_dessinee(
+            &self.store,
+            self.renderer.reduites.carte(),
+        )?;
+        s_attrape.then_some(cadre)
     }
 
     /// Résout l'élément sous le clic à l'aide de hit_priority.
@@ -168,6 +176,10 @@ impl GlucoseApp {
             dedans.splice(0..0, ici);
         }
         dedans.extend(candidats);
+        // Les coins d'un groupe qui porte un nœud réduit : dessinés sans prise, donc sans clic.
+        if self.emprise_du_groupe().is_none() {
+            dedans.retain(|c| c.owner != glucose_core::hit_priority::PickOwner::Groupe);
+        }
         // En focus, ce qu'on ne voit pas ne s'attrape pas (MEMB-2).
         dedans.retain(|c| self.renderer.focus.laisse_voir(&c.id));
         dedans

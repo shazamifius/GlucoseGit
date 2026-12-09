@@ -431,3 +431,39 @@ fn mode_3_l_export_svg_montre_le_contenu_d_une_minimisee() {
     );
     assert!(minimisee > 0, "la rouge se voit aussi dans la minimisée");
 }
+
+/// **Le cadre d'un groupe englobe les boîtes dessinées** (fiche 278, décision du 09/12) : la petite
+/// membrane réduite se voit en (200, 300, 50 × 50), sa voisine du monde en (600, 100, 100 × 100) —
+/// le cadre est l'union de ces deux boîtes, pas celle de leurs places vraies, et sans coins à
+/// attraper (ils vivraient à la place vraie : un coin dessiné que nulle souris n'atteint).
+#[test]
+fn mode_3_le_cadre_du_groupe_englobe_les_boites_dessinees() {
+    let mut app = app_minimisee();
+    let board = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &board,
+        Annotation::membrane("dehors", 600.0, 100.0, 100.0, 100.0),
+    );
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    app.store.select_annotation("petite".into(), false);
+    app.store.select_annotation("dehors".into(), true);
+    let carte = app.renderer.reduites.carte();
+    let (cadre, s_attrape) =
+        crate::renderer::reduites::emprise_du_groupe_dessinee(&app.store, carte)
+            .expect("deux nœuds : un groupe");
+    let dessine = glucose_core::geometry::Rect::new(200.0, 100.0, 500.0, 250.0);
+    assert_eq!(cadre, dessine, "l'union des boîtes dessinées");
+    assert!(!s_attrape, "un nœud réduit : un cadre sans coins");
+    assert!(
+        app.emprise_du_groupe().is_none(),
+        "le clic lit la même réponse"
+    );
+    // Sans nœud réduit, rien ne change : le cadre du noyau, avec ses coins.
+    app.store.select_annotation("dehors".into(), false);
+    app.store.select_annotation("m".into(), true);
+    let carte = app.renderer.reduites.carte();
+    let (_, s_attrape) = crate::renderer::reduites::emprise_du_groupe_dessinee(&app.store, carte)
+        .expect("deux nœuds");
+    assert!(s_attrape, "deux nœuds du monde : le cadre ordinaire");
+}

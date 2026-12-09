@@ -88,7 +88,7 @@ impl ReduitesDuRendu {
         id: &str,
         r: glucose_core::geometry::Rect,
     ) -> glucose_core::geometry::Rect {
-        self.de(id).map_or(r, |x| x.boite_vers_le_monde(r))
+        boite_dessinee(self.carte(), id, r)
     }
 
     /// Retire de la vue de la scène ce qu'une minimisée porte.
@@ -97,6 +97,59 @@ impl ReduitesDuRendu {
             rangs.retain(|&r| c.par_rang.get(r as usize).copied().flatten().is_none());
         }
     }
+}
+
+/// **La boîte dessinée d'un nœud — l'unique définition** (décision du chef, 09/12, fiche 278) : là
+/// où l'œil la voit, à l'échelle de sa minimisée s'il est dans une, sa boîte vraie sinon. Ctrl+F,
+/// l'écriture, le cadre du groupe et tous les lecteurs de la liste de la fiche 278 passent par
+/// elle : ni copie, ni formule refaite ailleurs.
+pub fn boite_dessinee(
+    carte: Option<&CarteDesReductions>,
+    id: &str,
+    r: glucose_core::geometry::Rect,
+) -> glucose_core::geometry::Rect {
+    carte
+        .and_then(|c| c.de(id))
+        .map_or(r, |x| x.boite_vers_le_monde(r))
+}
+
+/// **Le cadre du groupe, tel qu'on le voit** : l'emprise des boîtes dessinées de la sélection
+/// (deux nœuds ou plus), `None` sinon. Sans nœud réduit, c'est le cadre du noyau, qui ne sait rien
+/// du rendu ; avec un, le bureau le refait **par `boite_dessinee`** — un mélange englobe les
+/// boîtes que l'œil voit. Le second rend si ce cadre s'attrape : seulement quand rien n'y est réduit
+/// (ses poignées vivent à la place vraie, un coin dessiné qu'aucune souris n'atteindrait serait
+/// un mensonge — loi L4).
+pub fn emprise_du_groupe_dessinee(
+    store: &Store,
+    carte: Option<&CarteDesReductions>,
+) -> Option<(glucose_core::geometry::Rect, bool)> {
+    let board = store.active_board()?;
+    // Le cas de presque tous les gestes — aucune minimisée, ou rien de réduit dans la sélection — ne
+    // parcourt pas le tableau : le cadre du noyau, gardé d'une image à l'autre, répond.
+    let touche = carte.is_some_and(|c| {
+        !c.par_id.is_empty()
+            && [
+                &store.selected_image_ids,
+                &store.selected_annotation_ids,
+                &store.selected_folder_ids,
+            ]
+            .iter()
+            .any(|choix| choix.iter().any(|id| c.par_id.contains_key(id.as_str())))
+    });
+    if !touche {
+        return store
+            .emprise_du_groupe(&board.id)
+            .map(|cadre| (cadre, true));
+    }
+    let noeuds = store.boites_du_groupe(&board.id);
+    let boites: Vec<_> = noeuds
+        .iter()
+        .map(|(id, r)| boite_dessinee(carte, id, *r))
+        .collect();
+    if boites.len() < 2 {
+        return None;
+    }
+    glucose_core::smart_align::union_rect(&boites).map(|cadre| (cadre, false))
 }
 
 /// La passe d'une sous-vue : celle de la scène, avec sa vue et ses rangs.
