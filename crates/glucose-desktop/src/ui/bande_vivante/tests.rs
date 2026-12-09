@@ -67,6 +67,10 @@ fn bande_vivante_1_l_autre_espace_se_dessine_et_se_garde() {
     ui.rideaux = None;
     peindre(&mut ui, &store, &theme, ECRAN);
     assert!(ui.bande_vivante.pixmap.is_none(), "sans bande, rien ne vit");
+    assert!(
+        ui.bande_vivante.rendu.is_none(),
+        "sans bande, le second rendu est relâché (sa mémoire aussi)"
+    );
 }
 
 /// **Dans un rideau**, la bande montre la membrane du tableau qui la porte.

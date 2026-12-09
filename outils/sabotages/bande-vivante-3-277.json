@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "BANDE-VIVANTE-3 : sans bande, le second rendu n'est plus relâché",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "        self.rendu = None;\n        self.pixmap = None;",
+  "apres": "        self.pixmap = None;",
+  "cmd": ["bash","outils/borne.sh","nix","develop","-c","cargo","test","-p","glucose-desktop","--lib","--","bande_vivante_1_l_autre"]
+ }
+]
