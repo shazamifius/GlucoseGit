@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "299 (🐞 69) — chaque mouvement pousse, sans regroupement",
+    "fichier": "crates/glucose-desktop/src/interactions/coalescence.rs",
+    "avant": "        if tient_un_resize {",
+    "apres": "        if false && tient_un_resize {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "etirer_"
+    ]
+  },
+  {
+    "nom": "299 (🐞 69) — le lâcher ne lit pas le dernier mouvement",
+    "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+    "avant": "        self.vider_le_mouvement();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "etirer_"
+    ]
+  },
+  {
+    "nom": "299 (🐞 69) — le mouvement retenu se perd",
+    "fichier": "crates/glucose-desktop/src/interactions/coalescence.rs",
+    "avant": "        if let Some((x, y)) = self.boutons.mouvement_en_attente.take() {",
+    "apres": "        if let Some((x, y)) = self.boutons.mouvement_en_attente.take().filter(|_| false) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "etirer_"
+    ]
+  }
+]

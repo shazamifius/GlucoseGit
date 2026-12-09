@@ -30,6 +30,10 @@ impl GlucoseApp {
     /// en intention et rien d'autre ; melanger la naissance d'une fenetre et le relachement
     /// d'un bouton dans un seul `match` est ce qui l'a fait passer les quatre-vingts lignes.
     pub(super) fn evenement_de_la_main(&mut self, event: &WindowEvent) -> bool {
+        // Tout autre geste (un clic, une touche, la molette) trouve la main là où elle est.
+        if !matches!(event, WindowEvent::CursorMoved { .. }) {
+            self.vider_le_mouvement();
+        }
         match event {
             WindowEvent::ModifiersChanged(mods) => self.modifiers = mods.state(),
             // **Le focus n'etait ecoute nulle part** (REVEIL-1). Le clic qui ramene Glucose au
@@ -56,7 +60,7 @@ impl GlucoseApp {
                 // GLUCOSE_PERF : le temps de CHAQUE mouvement, geste compris (la poussée, l'écriture) —
                 // le dessin d'une image ne dit pas ce que coûte la main (🐞 69, fiche 299).
                 let debut = std::time::Instant::now();
-                self.handle_cursor_moved(*position);
+                self.mouvement_de_la_main(*position);
                 crate::perf::event("souris", debut);
             }
             WindowEvent::MouseWheel { delta, .. } => self.handle_mouse_wheel(*delta),

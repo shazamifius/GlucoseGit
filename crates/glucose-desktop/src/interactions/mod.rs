@@ -13,6 +13,7 @@ pub mod champ;
 pub mod chrome;
 mod clic_droit;
 pub mod clipboard;
+mod coalescence;
 pub mod colonnes;
 pub mod couleurs;
 pub mod cursor;

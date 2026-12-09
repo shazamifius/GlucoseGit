@@ -34,6 +34,10 @@ pub struct Boutons {
     /// différence entre déplacer la vue et demander le menu contextuel est que le curseur a
     /// bougé, ou non.
     pub droit_appuye_a: Option<(f64, f64)>,
+    /// **Le dernier mouvement de la main, pas encore lu** (🐞 69, fiche 299) : pendant un
+    /// redimensionnement, les mouvements d'une image se regroupent en un — le travail suit la
+    /// cadence de l'écran, pas celle de la souris.
+    pub mouvement_en_attente: Option<(f64, f64)>,
 }
 
 /// Ce que disent les boutons dont la fonction n'existe pas encore. Un bouton qui annonce ce
@@ -362,6 +366,8 @@ impl GlucoseApp {
 
     /// Relâchement d'un bouton de souris : le geste en cours se termine.
     pub fn handle_mouse_up(&mut self, button: MouseButton) {
+        // La main est là où elle s'est arrêtée : le dernier mouvement regroupé se lit avant de lâcher.
+        self.vider_le_mouvement();
         match button {
             MouseButton::Right | MouseButton::Middle => {
                 self.boutons.droit_ou_milieu = false;

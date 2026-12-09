@@ -459,6 +459,8 @@ impl GlucoseApp {
     }
 
     pub fn redraw(&mut self) {
+        // Les mouvements de la main regroupés depuis la dernière image se lisent ici, une fois.
+        self.vider_le_mouvement();
         // Ce que le dernier événement a changé dans le document s'écrit (JRN-5) — avant le
         // titre, qu'un document enregistré au fil de l'eau ne marque plus « modifié ».
         self.consigner();

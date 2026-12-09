@@ -166,3 +166,109 @@ fn etirer_6_le_retour_exact_au_point_d_appui_rend_la_boite_de_depart() {
     );
     release(&mut app);
 }
+
+/// Deux tableaux identiques, la poignée prise de part et d'autre ; `a` reçoit 200 mouvements de la
+/// main jusqu'à 150 unités, `b` un seul mouvement vers la même position.
+fn deux_tableaux_la_poignee_prise() -> (GlucoseApp, GlucoseApp, (f64, f64)) {
+    let (mut a, mut b) = (tableau_etire(), tableau_etire());
+    let e0 = boite(&a, "E");
+    press_handle(&mut a, e0, Handle::Right);
+    press_handle(&mut b, e0, Handle::Right);
+    let vp = a.store.viewport();
+    let (x0, y0) = a.mouse_pos;
+    for i in 1..=200 {
+        let t = f64::from(i) / 200.0;
+        a.mouvement_de_la_main(winit::dpi::PhysicalPosition::new(
+            x0 + 150.0 * t * vp.scale,
+            y0,
+        ));
+    }
+    (a, b, (x0 + 150.0 * vp.scale, y0))
+}
+
+/// **Une seule poussée par image** (🐞 69) : deux cents mouvements de la main entre deux images ne
+/// poussent rien tant que l'image ne vient pas ; à l'image, le résultat est, au bit près, celui d'un
+/// seul mouvement vers la dernière position.
+#[test]
+fn etirer_7_les_mouvements_d_une_image_ne_poussent_qu_une_fois() {
+    let (mut a, mut b, (x, y)) = deux_tableaux_la_poignee_prise();
+    let e0 = boite(&b, "E");
+    assert_eq!(boite(&a, "E"), e0, "rien n'est poussé avant l'image");
+    b.handle_cursor_moved(winit::dpi::PhysicalPosition::new(x, y));
+    a.vider_le_mouvement();
+    for id in ["E", "v1", "v2"] {
+        assert_eq!(
+            boite(&a, id),
+            boite(&b, id),
+            "{id} : comme un seul mouvement"
+        );
+    }
+    assert!(
+        boite(&a, "v1").left >= boite(&a, "E").right(),
+        "et la poussée a eu lieu"
+    );
+}
+
+/// **Au lâcher, la main est là où elle s'est arrêtée** : le dernier mouvement regroupé s'applique
+/// avant de clore le geste (le piège de `etirer_6`), et un seul `Ctrl+Z` rend tout.
+#[test]
+fn etirer_8_le_lacher_lit_le_dernier_mouvement_regroupe() {
+    let (mut a, mut b, (x, y)) = deux_tableaux_la_poignee_prise();
+    let (e0, v10) = (boite(&b, "E"), boite(&b, "v1"));
+    b.handle_cursor_moved(winit::dpi::PhysicalPosition::new(x, y));
+    release(&mut b);
+    release(&mut a);
+    for id in ["E", "v1", "v2"] {
+        assert_eq!(
+            boite(&a, id),
+            boite(&b, id),
+            "{id} : au lâcher, comme un seul mouvement"
+        );
+    }
+    assert!(app_annule(&mut a), "un seul Ctrl+Z");
+    assert_eq!((boite(&a, "E"), boite(&a, "v1")), (e0, v10));
+}
+
+fn app_annule(app: &mut GlucoseApp) -> bool {
+    app.store.undo()
+}
+
+/// **Le document dense du pilote** (🐞 69) : une étirée « E » avec un contenu, un mur de 6 000 cartes
+/// contre son bord, 20 000 au loin. Non gardé : il écrit le fichier `GLUCOSE_DENSE_SORTIE` ;
+/// `GLUCOSE_DENSE_SORTIE=/chemin cargo test … fabrique_le_document_dense -- --ignored`. Le pilote
+/// l'enregistre en place : toujours le rejouer sur une copie.
+#[test]
+#[ignore = "fabrique un document pour le pilote"]
+fn fabrique_le_document_dense() {
+    let Some(sortie) = std::env::var_os("GLUCOSE_DENSE_SORTIE") else {
+        return;
+    };
+    let mut app = app();
+    let b = app.store.project.active_board_id.clone();
+    let mut e = Annotation::membrane("E", -100.0, -100.0, 200.0, 200.0);
+    if let Annotation::Membrane { mode, .. } = &mut e {
+        *mode = MembraneMode::Stretched;
+    }
+    let mut dedans = carte("dedans", (-80.0, -80.0), (100.0, 50.0));
+    dedans.set_membrane_id(Some("E".into()));
+    let mut toutes = vec![e, dedans];
+    for i in 0..6000 {
+        let (x, y) = (
+            140.0 + f64::from(i % 100) * 70.0,
+            -100.0 + f64::from(i / 100) * 50.0,
+        );
+        toutes.push(carte(&format!("m{i}"), (x, y), (60.0, 40.0)));
+    }
+    for i in 0..20_000 {
+        let (x, y) = (
+            f64::from(i % 200) * 80.0,
+            5000.0 + f64::from(i / 200) * 60.0,
+        );
+        toutes.push(carte(&format!("loin{i}"), (x, y), (60.0, 40.0)));
+    }
+    for a in toutes {
+        app.store.add_annotation(&b, a);
+    }
+    app.consigner();
+    app.save_to(std::path::PathBuf::from(sortie));
+}
