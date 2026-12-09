@@ -468,3 +468,42 @@ fn mode_3_le_cadre_du_groupe_englobe_les_boites_dessinees() {
         .expect("deux nœuds");
     assert!(s_attrape, "deux nœuds du monde : le cadre ordinaire");
 }
+
+/// **Lâcher un nœud libre sur une minimisée : il reste sous la main** (fiche 278, tranche 1). Un
+/// texte du monde glissé à la souris jusque dans la minimisée y entre, garde sa taille vraie, et
+/// son centre vu est celui du lâcher — il ne saute pas.
+#[test]
+fn mode_3_un_noeud_libre_lache_sur_une_minimisee_ne_saute_pas() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    let board = app.store.project.active_board_id.clone();
+    let mut libre = Annotation::text("libre", 800.0, 100.0, "Libre");
+    if let Annotation::Text { width, height, .. } = &mut libre {
+        (*width, *height) = (Some(100.0), Some(30.0));
+    }
+    app.store.add_annotation(&board, libre);
+    app.store.clear_selection();
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    // Saisi par son centre (850, 115), lâché en (150, 250), dans la minimisée mais hors de la petite.
+    app.handle_cursor_moved(PhysicalPosition::new(850.0, 115.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    app.handle_cursor_moved(PhysicalPosition::new(500.0, 200.0));
+    app.handle_cursor_moved(PhysicalPosition::new(150.0, 250.0));
+    app.handle_mouse_up(MouseButton::Left);
+    let b = app.store.active_board().expect("un tableau");
+    let libre = b.annotation("libre").expect("le texte");
+    assert_eq!(libre.membrane_id(), Some("m"), "rangé dans la minimisée");
+    let r = libre.rect().expect("une boîte");
+    assert_eq!((r.width, r.height), (100.0, 30.0), "sa taille vraie");
+    let items = glucose_core::membrane_space::items_of_board(b);
+    let vus = glucose_core::membrane_space::resolve_items(&items, Default::default());
+    let v = &vus["libre"];
+    let centre = (v.x + v.width / 2.0, v.y + v.height / 2.0);
+    assert!(
+        (centre.0 - 150.0).abs() < 1.0 && (centre.1 - 250.0).abs() < 1.0,
+        "son centre vu reste sous la main : {centre:?}"
+    );
+}
