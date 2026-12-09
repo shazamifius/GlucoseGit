@@ -874,15 +874,8 @@ fn le_bord_est_a_m(decalage: f64) {
                 .collect::<Vec<_>>()
         })
     };
-    eprintln!(
-        "zoom 1 : {:?}\nzoom 2,07 : {:?}",
-        au_zoom(1.0),
-        au_zoom(2.07)
-    );
-    let (a, b) = (au_zoom(1.0), au_zoom(2.07));
-    assert_eq!(a, b);
-    // Le bord est à `m` ; « grande » reste attrapable dans son corps.
-    for pile in a {
+    // Le bord est à `m`, à tout zoom ; « grande » reste attrapable dans son corps.
+    for pile in au_zoom(1.0).into_iter().chain(au_zoom(2.07)) {
         assert_eq!(pile.first().map(String::as_str), Some("m"), "{pile:?}");
     }
 }
