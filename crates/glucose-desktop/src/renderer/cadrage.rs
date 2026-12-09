@@ -341,7 +341,7 @@ impl Renderer {
         marge: f64,
     ) -> Vec<u32> {
         let mut rangs = self.spatial_hash.query_rect_ranks(x0, y0, x1, y1, marge);
-        let Some(board) = store.active_board() else {
+        let Some(board) = self.cible(store) else {
             return rangs;
         };
         let geste = store.journal.en_cours();

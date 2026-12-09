@@ -46,8 +46,12 @@ pub struct ReduitesDuRendu {
 impl ReduitesDuRendu {
     /// La carte de l'état présent, recalculée seulement si le tableau, le focus ou le document
     /// ont changé.
-    pub fn regler(&mut self, store: &Store, focus: Option<&str>) {
-        let tableau = store.project.active_board_id.as_str();
+    pub fn regler(
+        &mut self,
+        (store, board): (&Store, Option<&glucose_core::types::Board>),
+        focus: Option<&str>,
+    ) {
+        let tableau = board.map_or("", |b| b.id.as_str());
         let a_jour = self
             .cle
             .as_ref()
@@ -55,9 +59,7 @@ impl ReduitesDuRendu {
         if a_jour {
             return;
         }
-        self.carte = store
-            .active_board()
-            .and_then(|b| carte_des_reductions(b, focus));
+        self.carte = board.and_then(|b| carte_des_reductions(b, focus));
         self.cle = Some((
             tableau.to_string(),
             focus.map(str::to_string),
@@ -183,7 +185,8 @@ impl super::Renderer {
         vp: &Viewport,
         (rect, marge): ((f64, f64, f64, f64), f64),
     ) -> Vec<SousVue> {
-        self.reduites.regler(store, self.focus.membrane());
+        self.reduites
+            .regler((store, self.cible(store)), self.focus.membrane());
         let Some(carte) = self.reduites.carte.take() else {
             return Vec::new();
         };

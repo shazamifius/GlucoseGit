@@ -25,6 +25,7 @@ pub mod arrow_label;
 pub mod atelier;
 pub mod cadrage;
 pub mod card;
+mod cible;
 pub mod composants;
 pub(crate) mod curseur;
 pub mod curseurs;
@@ -198,6 +199,7 @@ pub struct Renderer {
     /// fois (fiche 05 § 4.3).
     couverture: grille::Couverture,
     pub spatial_hash: SpatialHash,
+    pub tableau_cible: Option<String>, // si ce n'est pas l'actif : `cible.rs`, fiche 277
     pub spatial_version: u64,
     /// Les itinéraires des flèches pour cette version du document (FLECHE-5) : oubliés quand
     /// l'index se resynchronise, parce qu'ils dépendent exactement de ce qu'il range.
@@ -252,6 +254,7 @@ impl Renderer {
             tuiles: tuiles::Tuiles::nouveau(),
             couverture: grille::Couverture::default(),
             spatial_hash: SpatialHash::new(1000.0),
+            tableau_cible: None,
             spatial_version: 0,
             itineraires: arrow::Itineraires::default(),
             active_board_id: String::new(),
@@ -264,7 +267,6 @@ impl Renderer {
         }
     }
 
-    /// Rendu complet de la scène Glucose et de son interface
     /// Met l'index spatial à jour si le document a changé depuis la dernière fois.
     ///
     /// Appelée par le rendu **et par le picking**. Le clic en dépendait autrefois par effet de
@@ -274,7 +276,7 @@ impl Renderer {
     ///
     /// Ne coûte rien quand rien n'a changé : la comparaison de version précède le balayage.
     pub fn sync_spatial_index(&mut self, store: &Store) {
-        let Some(board) = store.active_board() else {
+        let Some(board) = self.cible(store) else {
             return;
         };
         if self.spatial_version != store.version || self.active_board_id != board.id {
@@ -327,7 +329,8 @@ impl Renderer {
         // pieds. Une récolte est une remise d'accord comme les trois autres, et c'est bien
         // ici qu'elle appartient.
         self.magasin.recolter();
-        self.magasin.regler_la_vue_d_ensemble(store, ecran);
+        self.magasin
+            .regler_la_vue_d_ensemble((store, self.cible(store)), ecran);
         // Ce que l'image d'avant n'a pas mis en page, ni écrit, s'oublie (P8 bis, fiche 104).
         self.mises_en_page.nouvelle_image();
         self.typography.nouvelle_image();
@@ -486,7 +489,7 @@ impl Renderer {
         let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
         let vues = self.vues_en_glissade(store);
         let pass = ViewPass {
-            board: store.active_board(),
+            board: self.cible(store),
             vp,
             visibles: &rangs,
             vues: &vues,

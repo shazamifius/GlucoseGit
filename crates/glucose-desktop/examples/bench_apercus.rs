@@ -53,7 +53,7 @@ fn main() {
         let tout_la = loop {
             magasin.ouvrir();
             magasin.recolter();
-            magasin.regler_la_vue_d_ensemble(&store, ECRAN);
+            magasin.regler_la_vue_d_ensemble((&store, store.active_board()), ECRAN);
             let la = images
                 .iter()
                 .filter(|(src, largeur)| magasin.reclamer(src, *largeur))

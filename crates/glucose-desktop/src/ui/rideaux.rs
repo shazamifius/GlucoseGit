@@ -48,6 +48,9 @@ pub struct Rideaux {
     /// **L'autre espace**, que la bande nomme : son titre et la couleur qui le porte (le rideau
     /// de Mary, ou la membrane quand on est dans un rideau).
     pub autre: Option<(String, Couleur)>,
+    /// Le tableau de l'autre espace, et la membrane qu'on y cadre (dans un rideau : la membrane
+    /// du tableau qui la porte) : ce que la bande dessine, vivant.
+    pub tableau: Option<(String, Option<String>)>,
 }
 
 impl Rideaux {
@@ -74,6 +77,12 @@ impl Rideaux {
     /// Y a-t-il un autre espace à montrer ? Sans rideau (le seul « + »), pas de bande.
     pub fn a_un_autre_espace(&self) -> bool {
         self.languettes.iter().any(|(g, _)| *g != Geste::Creer)
+    }
+
+    /// Avec le tableau de l'autre espace.
+    pub fn avec_le_tableau(mut self, tableau: Option<(String, Option<String>)>) -> Self {
+        self.tableau = tableau;
+        self
     }
 
     /// Avec le nom et la couleur de l'autre espace.
@@ -103,10 +112,11 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     }
     let dans_un_rideau = vu.0.as_deref().and_then(|t| store.membrane_du_rideau(t));
     let montre = match (dans_un_rideau, membrane) {
-        (Some((_, m)), _) => Some(
+        (Some((porteur, m)), _) => Some(
             Rideaux::d_un_rideau()
                 .avec_la_part(m, store.part_des_rideaux(m))
-                .avec_l_autre(la_membrane_nommee(store, m)),
+                .avec_l_autre(la_membrane_nommee(store, m))
+                .avec_le_tableau(Some((porteur.to_string(), Some(m.to_string())))),
         ),
         (_, Some(m)) => Some(
             Rideaux::d_une_membrane(
@@ -115,7 +125,12 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
                     .collect(),
             )
             .avec_la_part(m, store.part_des_rideaux(m))
-            .avec_l_autre(le_rideau_nomme(store, m)),
+            .avec_l_autre(le_rideau_nomme(store, m))
+            .avec_le_tableau(
+                (store.rideaux_de(m).first())
+                    .and_then(|c| c.board_id.clone())
+                    .map(|t| (t, None)),
+            ),
         ),
         _ => None,
     };

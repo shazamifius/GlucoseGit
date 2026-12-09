@@ -437,7 +437,9 @@ fn un_vol_vers_un_noeud_reduit_vise_sa_boite_dessinee() {
     let mut t = Annotation::text("t", 1500.0, 1500.0, "loin");
     t.set_membrane_id(Some("m".into()));
     app.store.add_annotation(&tableau, t);
-    app.renderer.reduites.regler(&app.store, None);
+    app.renderer
+        .reduites
+        .regler((&app.store, app.store.active_board()), None);
     assert!(app.voler_vers_le_noeud("t"));
     let cible = app.vol.cible().expect("un vol est parti");
     let (l, h) = app.taille_de_la_fenetre();

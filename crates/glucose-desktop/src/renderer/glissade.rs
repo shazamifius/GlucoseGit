@@ -18,10 +18,7 @@ impl Renderer {
         let Some(ms) = self.horloge_ms else {
             return Vec::new();
         };
-        let Some(board) = store
-            .active_board()
-            .filter(|_| !self.glissements.est_vide())
-        else {
+        let Some(board) = self.cible(store).filter(|_| !self.glissements.est_vide()) else {
             return Vec::new();
         };
         let mut vues: Vec<(u32, Annotation)> = self
@@ -58,7 +55,7 @@ impl Renderer {
         store: &glucose_core::store::Store,
         ids: impl Iterator<Item = &'a str>,
     ) -> Vec<(u32, Option<glucose_core::geometry::Rect>)> {
-        let (Some(ms), Some(board)) = (self.horloge_ms, store.active_board()) else {
+        let (Some(ms), Some(board)) = (self.horloge_ms, self.cible(store)) else {
             return Vec::new();
         };
         ids.filter_map(|id| {

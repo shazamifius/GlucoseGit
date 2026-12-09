@@ -59,8 +59,7 @@ impl super::Renderer {
         if cle.as_ref() == self.focus.courant.as_ref().map(|(c, _)| c) {
             return;
         }
-        let masque =
-            membrane.and_then(|m| store.active_board().and_then(|b| masque_du_focus(b, m)));
+        let masque = membrane.and_then(|m| self.cible(store).and_then(|b| masque_du_focus(b, m)));
         self.focus.courant = cle.zip(masque);
         let base = *self.focus.fond_de_base.get_or_insert(self.theme.bg_canvas);
         self.theme.bg_canvas = match self.focus.masque() {

@@ -246,9 +246,12 @@ impl Magasin {
     ///
     /// Les bornes du contenu sont gardées tant que le document ne bouge pas (BORNES-1) : les
     /// relire à chaque image ne reparcourt rien. Zéro quand il n'y a rien à cadrer.
-    pub fn regler_la_vue_d_ensemble(&mut self, store: &Store, (largeur, hauteur): (u32, u32)) {
-        self.echelle_ensemble = store
-            .active_board()
+    pub fn regler_la_vue_d_ensemble(
+        &mut self,
+        (store, board): (&Store, Option<&glucose_core::types::Board>),
+        (largeur, hauteur): (u32, u32),
+    ) {
+        self.echelle_ensemble = board
             .and_then(|b| store.content_bounds(&b.id))
             .filter(|r| r.width > 0.0 && r.height > 0.0)
             .map_or(0.0, |r| {

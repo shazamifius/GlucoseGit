@@ -475,7 +475,7 @@ impl Renderer {
         // La carte graphique peint ce qui glisse là où on le voit, comme la voie processeur.
         let vues = self.vues_en_glissade(store);
         let pass = ViewPass {
-            board: store.active_board(),
+            board: self.cible(store),
             vp,
             visibles: &rangs,
             vues: &vues,

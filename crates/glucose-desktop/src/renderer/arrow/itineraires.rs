@@ -285,7 +285,7 @@ impl crate::renderer::Renderer {
         if !self.itineraires.en_retard() {
             return None;
         }
-        let board = store.active_board()?;
+        let board = self.cible(store)?;
         if self.spatial_version != store.version || self.active_board_id != board.id {
             self.itineraires.prendre_les_dettes();
             return Some(true);

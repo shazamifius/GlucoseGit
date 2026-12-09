@@ -82,8 +82,8 @@
  {
   "nom": "RIDEAU-2 : dans un rideau, pas de retour",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "        (Some((_, m)), _) => Some(",
-  "apres": "        (Some((_, m)), _) if false => Some(",
+  "avant": "        (Some((porteur, m)), _) => Some(",
+  "apres": "        (Some((porteur, m)), _) if false => Some(",
   "cmd": [
    "bash",
    "outils/borne.sh",
