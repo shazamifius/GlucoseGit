@@ -666,3 +666,71 @@ fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
         "300 / 800 : le contenu dézoome"
     );
 }
+
+/// **La sélection est un seul objet en transit : le curseur décide** (règle du chef, 09/12). Deux
+/// nœuds de la minimisée glissés ensemble sortent ensemble quand la main franchit la boîte, d'un
+/// bloc (leur écart vrai est gardé, leurs tailles sont les vraies), et rentrent ensemble — jamais
+/// un dedans et un dehors.
+#[test]
+fn mode_3_une_selection_en_transit_suit_la_main() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    let board = app.store.project.active_board_id.clone();
+    let mut sœur = Annotation::text("soeur", 300.0, 400.0, "Sœur");
+    if let Annotation::Text { width, height, .. } = &mut sœur {
+        (*width, *height) = (Some(100.0), Some(30.0));
+    }
+    sœur.set_membrane_id(Some("m".into()));
+    app.store.add_annotation(&board, sœur);
+    app.store.clear_selection();
+    app.store.select_annotation("petite".into(), false);
+    app.store.select_annotation("soeur".into(), true);
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    let etat = |app: &crate::app::GlucoseApp| {
+        let b = app.store.active_board().expect("un tableau");
+        ["petite", "soeur"].map(|id| {
+            let a = b.annotation(id).expect("nœud");
+            (
+                a.membrane_id().map(str::to_string),
+                a.rect().expect("boîte"),
+            )
+        })
+    };
+    let avant = etat(&app);
+    assert_eq!(avant[0].0.as_deref(), Some("m"));
+    // « petite » se voit en (200..250, 300..350) : on la saisit par son vide, on sort la main.
+    app.last_click = None;
+    app.handle_cursor_moved(PhysicalPosition::new(225.0, 325.0));
+    app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
+    assert!(app.is_dragging_item, "le groupe est saisi");
+    app.handle_cursor_moved(PhysicalPosition::new(235.0, 325.0));
+    app.handle_cursor_moved(PhysicalPosition::new(700.0, 600.0));
+    let dehors = etat(&app);
+    assert_eq!(
+        (dehors[0].0.clone(), dehors[1].0.clone()),
+        (None, None),
+        "tous dehors"
+    );
+    assert_eq!(dehors[0].1.width, 200.0, "tailles vraies");
+    // D'un bloc : l'écart vrai entre eux n'a pas changé.
+    let ecart = |e: &[(Option<String>, glucose_core::geometry::Rect); 2]| {
+        (e[1].1.left - e[0].1.left, e[1].1.top - e[0].1.top)
+    };
+    let (e0, e1) = (ecart(&avant), ecart(&dehors));
+    assert!(
+        (e0.0 - e1.0).abs() < 1e-6 && (e0.1 - e1.1).abs() < 1e-6,
+        "{e0:?} {e1:?}"
+    );
+    // La main revient dedans : tous dedans.
+    app.handle_cursor_moved(PhysicalPosition::new(200.0, 300.0));
+    app.handle_mouse_up(MouseButton::Left);
+    let apres = etat(&app);
+    assert_eq!(
+        (apres[0].0.as_deref(), apres[1].0.as_deref()),
+        (Some("m"), Some("m")),
+        "la main dedans : tous dedans"
+    );
+}

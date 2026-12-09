@@ -5,7 +5,7 @@ use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::{HashMap, HashSet};
 
 mod depot;
-pub use depot::translations_au_depot;
+pub use depot::{changements_sous_le_point, translations_au_depot};
 
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
 pub const STRETCH_PADDING: f64 = 32.0;
@@ -322,7 +322,7 @@ pub fn reconcile_membership(
 }
 
 /// `candidat` est-il `racine`, ou sous elle, d'après ces parents ?
-fn descend_de(parents: &HashMap<String, String>, candidat: &str, racine: &str) -> bool {
+pub(crate) fn descend_de(parents: &HashMap<String, String>, candidat: &str, racine: &str) -> bool {
     let (mut vus, mut ici) = (HashSet::new(), Some(candidat));
     while let Some(c) = ici.filter(|c| vus.insert(*c)) {
         if c == racine {

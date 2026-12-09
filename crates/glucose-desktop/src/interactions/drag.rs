@@ -78,6 +78,8 @@ pub struct Glisser {
     /// Le glisser a déjà changé la sélection de membrane : son déplacement se compte depuis là, mais
     /// le geste a bien eu lieu (le lâcher doit finir son travail).
     pub deplace: bool,
+    /// Où est la main, en unités monde : c'est elle qui décide de la membrane du dépôt.
+    pub main: (f64, f64),
 }
 
 impl GlucoseApp {
@@ -217,9 +219,12 @@ impl GlucoseApp {
         self.store
             .glisser_la_selection(&active_bid, (target_dx, target_dy));
         self.glisser.deplace = true;
+        self.glisser.main = (wx, wy);
         // Le dépôt suit la main : dedans, le nœud prend la taille réduite ; il franchit la boîte,
         // il reprend sa taille vraie. Le contenu ne bouge pas (échelles figées).
-        if self.store.k_fige.is_some() && self.store.rattacher_la_selection_dit(&active_bid) {
+        if self.store.k_fige.is_some()
+            && self.store.deposer_la_selection_sous(&active_bid, (wx, wy))
+        {
             self.reprendre_le_glisser((wx, wy));
         }
         self.glisser.depot = self.dossier_sous(screen_x, screen_y);
@@ -286,7 +291,12 @@ impl GlucoseApp {
             // geste que le déplacement, qu'un seul `Ctrl+Z` défait.
             if self.glisser.applique != (0.0, 0.0) || self.glisser.deplace {
                 let board = self.store.project.active_board_id.clone();
-                self.store.rattacher_la_selection(&board);
+                if self.store.k_fige.is_some() {
+                    self.store
+                        .deposer_la_selection_sous(&board, self.glisser.main);
+                } else {
+                    self.store.rattacher_la_selection(&board);
+                }
                 // Le nœud lâché compte de nouveau dans l'étendue : les échelles se recalculent.
                 self.store.degeler_les_echelles();
                 // Une image lâchée dans une case du storyboard s'y ajuste — dans le même geste,

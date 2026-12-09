@@ -647,8 +647,8 @@
  {
   "nom": "MODE-3 : le nœud tenu ne change plus de membrane sous la main",
   "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "        if self.store.k_fige.is_some() && self.store.rattacher_la_selection_dit(&active_bid) {",
-  "apres": "        if false && self.store.rattacher_la_selection_dit(&active_bid) {",
+  "avant": "        if self.store.k_fige.is_some()\n            && self.store.deposer_la_selection_sous(&active_bid, (wx, wy))\n        {",
+  "apres": "        if false\n            && self.store.deposer_la_selection_sous(&active_bid, (wx, wy))\n        {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -689,6 +689,26 @@
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
   "avant": "        dedans.sort_by_key(|c| c.kind != glucose_core::hit_priority::PickKind::Handle);",
   "apres": "        let _ = 0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
+ },
+ {
+  "nom": "MODE-3 : un groupe qui change d'espace ne garde plus ses écarts vrais",
+  "fichier": "crates/glucose-core/src/membrane_space/depot.rs",
+  "avant": "    let cle = |c: &MembershipChange| (parents.get(&c.id).cloned(), c.membrane_id.clone());",
+  "apres": "    let cle = |c: &MembershipChange| (Some(c.id.clone()), c.membrane_id.clone());",
   "cmd": [
    "bash",
    "outils/borne.sh",

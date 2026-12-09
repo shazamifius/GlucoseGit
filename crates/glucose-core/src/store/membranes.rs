@@ -24,8 +24,8 @@ use super::journal::{Edit, Slot};
 use super::Store;
 use crate::geometry::Rect;
 use crate::membrane_space::{
-    items_of_board, reconcile_membership, resolve_items, resolve_items_figes,
-    translations_au_depot, MembershipChange, ResolveOptions,
+    changements_sous_le_point, items_of_board, reconcile_membership, resolve_items,
+    resolve_items_figes, translations_au_depot, MembershipChange, ResolveOptions,
 };
 use crate::types::{Annotation, Board};
 use std::collections::{HashMap, HashSet};
@@ -250,13 +250,24 @@ impl Store {
             });
     }
 
-    /// Le dépôt, rendu en clair : `true` si un nœud de la sélection a changé de membrane.
-    pub fn rattacher_la_selection_dit(&mut self, board_id: &str) -> bool {
-        let deposes: Vec<String> = (self.selected_image_ids.iter())
+    /// **Le dépôt de la sélection, décidé par le curseur** : toute la sélection entre dans la
+    /// membrane qui contient `point` (vu), ou devient libre — un seul objet en transit, jamais
+    /// deux destins. `true` si l'un d'eux a changé de membrane.
+    pub fn deposer_la_selection_sous(&mut self, board_id: &str, point: (f64, f64)) -> bool {
+        let tenus: Vec<String> = (self.selected_image_ids.iter())
             .chain(&self.selected_annotation_ids)
             .cloned()
             .collect();
-        self.deposer_la(board_id, deposes)
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return false;
+        };
+        let items = items_of_board(b);
+        let vus = resolve_items_figes(&items, ResolveOptions::default(), self.k_fige.as_ref());
+        let mut changements = changements_sous_le_point(&items, &vus, &tenus, point);
+        changements.sort_by(|a, b| a.id.cmp(&b.id));
+        let deplacements = translations_au_depot(&items, &vus, &changements);
+        self.poser_les_appartenances_et_places(board_id, &changements, &deplacements);
+        !changements.is_empty()
     }
 
     /// Les échelles se recalculent de nouveau, avec le nœud lâché dans leur étendue.
