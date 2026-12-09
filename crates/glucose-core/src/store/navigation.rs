@@ -387,13 +387,33 @@ impl Store {
         // copie partie au loin faisait cadrer, et exporter, un grand vide.
         let boites = crate::arrow::boites_du_tableau(board);
         let encre = |a: &Annotation| crate::arrow::encre_vue(a, |n: &str| boites.get(n).copied());
+        // **Ce qu'une minimisée porte se voit dans sa boîte** (fiche 278, BORNES-3) : sa place vraie
+        // n'est pas où l'œil le trouve. Cadrer tout, la minicarte et l'export lisaient ce contenu
+        // à 1 600 alors qu'il se dessine dans une boîte de 400. La membrane, elle, compte par la
+        // sienne. (Sans focus : un tableau regardé de l'intérieur d'une minimisée n'en réduit rien.)
+        let carte = crate::membrane_reduite::carte_des_reductions(board, None);
+        let vu = |rang: usize| {
+            carte
+                .as_ref()
+                .is_none_or(|c| c.par_rang.get(rang).copied().flatten().is_none())
+        };
+        let n_images = board.images.len();
         board
             .images
             .iter()
-            .map(|img| img.rect())
+            .enumerate()
+            .filter(|(k, _)| vu(*k))
+            .map(|(_, img)| img.rect())
             .chain(board.folders.iter().map(|f| f.rect()))
             // Le titre d'une membrane compris (TITRE-1) : cadrer tout, et l'exporter, montre son nom.
-            .chain(board.annotations.iter().map(encre))
+            .chain(
+                board
+                    .annotations
+                    .iter()
+                    .enumerate()
+                    .filter(|(k, _)| vu(n_images + *k))
+                    .map(|(_, a)| encre(a)),
+            )
             // BORNES-2 (fiche 70) : les zones d'un gabarit et les cases d'un storyboard sont du
             // contenu — un tableau qui ne porte qu'un storyboard se cadre, et s'exporte entier.
             .chain(board.zones.iter().map(|z| z.rect()))
@@ -424,5 +444,7 @@ impl BornesDuContenu {
         matches!(&self.repere, Some((v, id)) if *v == version && id == board_id)
     }
 }
+#[cfg(test)]
+mod bornes_minimisee_tests;
 #[cfg(test)]
 mod singe_tests;

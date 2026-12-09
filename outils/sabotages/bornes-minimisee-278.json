@@ -1,0 +1,21 @@
+[
+ {
+  "nom": "BORNES-3 : le contenu d'une minimisée ne tire pas les bornes",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "                .is_none_or(|c| c.par_rang.get(rang).copied().flatten().is_none())",
+  "apres": "                .is_none_or(|_| true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bornes_minimisee"
+  ]
+ }
+]
