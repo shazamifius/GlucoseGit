@@ -146,5 +146,89 @@
    "-p",
    "test_contexte.py"
   ]
+ },
+ {
+  "nom": "miroir du contexte : VISION et MÉTHODE vont à la demande",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "return MEMBRANE_DEMANDE if ident.startswith(A_LA_DEMANDE) else MEMBRANE_DEPART",
+  "apres": "return MEMBRANE_DEPART",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : les instructions ne comptent pas la vision lue à la demande",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "if not p[\"id\"].startswith(A_LA_DEMANDE))\n    return max",
+  "apres": "if True)\n    return max",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : les instructions ne descendent jamais sous zéro",
+  "fichier": "outils/relais/contexte.py",
+  "avant": "return max(0, premier_appel - nos)",
+  "apres": "return premier_appel - nos",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_contexte.py"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : un nœud hors membrane y entre",
+  "fichier": "outils/relais/relais.py",
+  "avant": "            if p[\"id\"] in mal_ranges:",
+  "apres": "            if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py",
+   "-k",
+   "MiroirDuContexte"
+  ]
+ },
+ {
+  "nom": "miroir du contexte : le chevauchement se range",
+  "fichier": "outils/relais/relais.py",
+  "avant": "if not (glucose(\"verifier\", f\"tableau={onglet}\") or {}).get(\"propre\", True):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/relais",
+   "-p",
+   "test_relais.py",
+   "-k",
+   "MiroirDuContexte"
+  ]
  }
 ]
