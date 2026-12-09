@@ -40,6 +40,9 @@ mod fils;
 pub mod focus;
 pub mod folder;
 pub(crate) mod gif;
+mod glissade;
+#[cfg(test)]
+mod glissade_tests;
 pub mod grille;
 pub mod halo;
 pub mod handles;
@@ -164,6 +167,12 @@ pub struct Renderer {
     pub noeuds_visibles: usize,
     /// Combien de requêtes spatiales ont été faites : une par image sur la voie graphique (PHOTO-1).
     pub requetes_spatiales: u64,
+    /// **Les nœuds poussés qui glissent encore** (🐞 57, fiche 292) : l'écart entre leur place vue
+    /// et leur place vraie. Jamais dans le document.
+    pub glissements: crate::animation::glissement::Glissements,
+    /// L'heure des glissades, posée par l'application à chaque image ; `None` (export, épreuves) :
+    /// tout se voit à sa place vraie.
+    pub horloge_ms: Option<f64>,
     /// Le lot que le rendu a proposé à la carte (LOT-1).
     lot: voies::Lot,
     /// **Ce que l'image en cours a déjà cadré** : la zone du monde et ses rangs, gardés le temps
@@ -233,6 +242,8 @@ impl Renderer {
             sens_des_textes: Default::default(),
             noeuds_visibles: 0,
             requetes_spatiales: 0,
+            glissements: Default::default(),
+            horloge_ms: None,
             lot: voies::Lot::default(),
             cadrage_de_l_image: None,
             garder_le_cadrage: false,
@@ -470,10 +481,11 @@ impl Renderer {
         let (vp, rangs, densite) = self.cadrer(store, (width, height), header_h, cadrage);
         let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
         let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
+        let vues = self.vues_en_glissade(store, &rangs);
         let pass = ViewPass {
             vp,
             visibles: &rangs,
-            vues: &[],
+            vues: &vues,
             index: &self.spatial_hash,
             contournement: Some(contour),
             header_h,

@@ -81,6 +81,15 @@ impl<'a> Visibles<'a> {
             )
     }
 
+    /// Les annotations visibles **avec leur indice dans le tableau** — la clé de `vues` —, à leur
+    /// vraie place : de quoi bâtir les places vues sans lire le tableau ailleurs.
+    pub fn annotations_indexees(self) -> impl Iterator<Item = (u32, &'a crate::types::Annotation)> {
+        let board = self.board;
+        let debut = board.images.len();
+        self.tranche(debut, debut + board.annotations.len())
+            .map(move |i| (i as u32, &board.annotations[i]))
+    }
+
     /// Les dossiers visibles, dans l'ordre du tableau.
     pub fn dossiers(self) -> impl Iterator<Item = &'a crate::types::CanvasFolder> {
         let board = self.board;

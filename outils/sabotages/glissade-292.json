@@ -1,0 +1,59 @@
+[
+ {
+  "nom": "la lueur lit la place vraie (la carte glisse, son halo reste)",
+  "fichier": "crates/glucose-desktop/src/renderer/halo.rs",
+  "avant": "pass.visibles_de(board).annotations()",
+  "apres": "glucose_core::quadtree::Visibles::nouvelles(pass.visibles, board).annotations()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "glissade"
+  ]
+ },
+ {
+  "nom": "aucune place vue n'est fournie",
+  "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
+  "avant": "(dx != 0.0 || dy != 0.0)",
+  "apres": "(dx != dx)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "glissade"
+  ]
+ },
+ {
+  "nom": "la glissade ne court pas : place vraie d'emblée",
+  "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
+  "avant": "let Some(ms) = self.horloge_ms else {",
+  "apres": "let Some(ms) = self.horloge_ms.map(|m| m + 1e9) else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "glissade"
+  ]
+ }
+]

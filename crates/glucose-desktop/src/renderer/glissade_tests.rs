@@ -1,0 +1,98 @@
+//! **Un nœud poussé se voit à sa place vue, et le rendu est celui d'un document où il est
+//! vraiment déplacé** (🐞 57, fiche 292) : au pixel près, au départ, à mi-course et à l'arrivée.
+
+use super::{Cadrage, Renderer};
+use glucose_core::store::Store;
+use glucose_core::types::{Annotation, Viewport};
+use tiny_skia::Pixmap;
+
+const ECRAN: (u32, u32) = (480, 360);
+
+/// Un texte et une membrane, le texte à `(x, y)`.
+fn document(x: f64, y: f64) -> Store {
+    let mut store = Store::new("Glissade");
+    let board = store.project.active_board_id.clone();
+    if let Some(b) = store.active_board_mut() {
+        b.annotations.clear();
+        b.viewport = Viewport {
+            x: 0.0,
+            y: 0.0,
+            scale: 1.0,
+        };
+    }
+    store.add_annotation(&board, Annotation::text("t", x, y, "glisse"));
+    store.add_annotation(&board, Annotation::text("fixe", 300.0, 250.0, "reste"));
+    store.clear_selection();
+    store
+}
+
+fn rendre(renderer: &mut Renderer, store: &Store) -> Pixmap {
+    let mut pixmap = Pixmap::new(ECRAN.0, ECRAN.1).expect("une image");
+    let mut ui = crate::ui::UiState::new();
+    ui.current_toast = None;
+    let guides: &'static glucose_core::smart_align::SnapGuides =
+        Box::leak(Box::new(glucose_core::smart_align::SnapGuides::default()));
+    let overlay = crate::params::SceneOverlay::sans_rien(guides);
+    renderer.magasin.ouvrir();
+    renderer.rendre_la_region(
+        &mut pixmap.as_mut(),
+        store,
+        &ui,
+        overlay,
+        0.0,
+        Cadrage::region((0.0, 0.0, ECRAN.0 as f32, ECRAN.1 as f32)),
+    );
+    renderer.magasin.fermer();
+    pixmap
+}
+
+/// Le texte est vraiment en `vrai`, il se voyait en `de` à l'instant 0 : l'image à `ms`.
+fn vu(vrai: (f64, f64), de: (f64, f64), ms: f64) -> Pixmap {
+    let mut renderer = Renderer::new();
+    renderer.glissements.declarer("t", de, vrai, 0.0);
+    renderer.horloge_ms = Some(ms);
+    rendre(&mut renderer, &document(vrai.0, vrai.1))
+}
+
+/// L'image d'un document où le texte est vraiment là, sans aucune glissade.
+fn reel(x: f64, y: f64) -> Pixmap {
+    rendre(&mut Renderer::new(), &document(x, y))
+}
+
+#[test]
+fn au_depart_le_noeud_se_voit_ou_il_etait() {
+    let (de, vers) = ((40.0, 40.0), (40.0, 160.0));
+    assert!(
+        vu(vers, de, 0.0).data() == reel(de.0, de.1).data(),
+        "au départ le nœud doit se voir à son ancienne place, pixel pour pixel"
+    );
+    assert!(
+        vu(vers, de, 0.0).data() != reel(vers.0, vers.1).data(),
+        "l'épreuve est aveugle : la place vue ne diffère pas de la vraie"
+    );
+}
+
+#[test]
+fn a_l_arrivee_le_noeud_se_voit_a_sa_place_vraie() {
+    let (de, vers) = ((40.0, 40.0), (40.0, 160.0));
+    assert!(vu(vers, de, 200.0).data() == reel(vers.0, vers.1).data());
+    assert!(vu(vers, de, 5000.0).data() == reel(vers.0, vers.1).data());
+}
+
+#[test]
+fn a_mi_course_il_se_voit_entre_les_deux() {
+    let (de, vers) = ((40.0, 40.0), (40.0, 160.0));
+    let milieu = vu(vers, de, 80.0);
+    assert!(milieu.data() != reel(de.0, de.1).data());
+    assert!(milieu.data() != reel(vers.0, vers.1).data());
+}
+
+#[test]
+fn sans_horloge_tout_se_voit_a_sa_place_vraie() {
+    let mut renderer = Renderer::new();
+    renderer
+        .glissements
+        .declarer("t", (40.0, 40.0), (40.0, 160.0), 0.0);
+    let image = rendre(&mut renderer, &document(40.0, 160.0));
+    assert!(image.data() == reel(40.0, 160.0).data());
+}

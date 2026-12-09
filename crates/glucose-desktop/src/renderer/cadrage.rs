@@ -307,7 +307,12 @@ impl Renderer {
         }
         self.requetes_spatiales += 1;
         // La marge du culling : ce qui déborde de sa boîte — un trait, une lueur — se voit encore.
-        let mut rangs = self.visibles_du_present(store, rect, MARGE_DU_CULLING);
+        // Un nœud qui glisse se voit loin de sa place vraie, la seule que l'index connaît : la
+        // requête s'élargit de l'écart le plus grand, pour n'en perdre aucun (🐞 57).
+        let debord = self
+            .horloge_ms
+            .map_or(0.0, |ms| self.glissements.debord(ms));
+        let mut rangs = self.visibles_du_present(store, rect, MARGE_DU_CULLING + debord);
         // En focus, seules la membrane et son contenu se dessinent (MEMB-2).
         self.focus.filtrer(&mut rangs);
         // Le contenu des minimisées se dessine dans leurs vues, pas dans celle-ci (fiche 278).

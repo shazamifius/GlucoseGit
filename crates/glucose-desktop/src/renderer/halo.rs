@@ -70,7 +70,6 @@ use crate::params::ViewPass;
 
 use super::{PaintKit, TextEditSession};
 use glucose_core::geometry::Rect;
-use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, Viewport};
 use tiny_skia::PixmapMut;
@@ -410,9 +409,7 @@ pub fn draw_halos(
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
     zone: Option<(f32, f32, f32, f32)>,
 ) {
-    let ViewPass {
-        visibles, header_h, ..
-    } = pass;
+    let header_h = pass.header_h;
     let vp = &pass.vp;
     let Some(board) = store.active_board() else {
         return;
@@ -428,7 +425,7 @@ pub fn draw_halos(
     // **Deux temps** : chaque lueur lit sa couleur et sa sûreté, déjà décidées par l'IA
     // (PARENTE-2) ; puis seize fils peuvent les peindre ensemble.
     let mut a_peindre: Vec<(HaloBox, (u8, u8, u8), u8)> = Vec::new();
-    for ann in Visibles::nouvelles(visibles, board).annotations() {
+    for ann in pass.visibles_de(board).annotations() {
         let eclat = Eclat::de(ann, designees);
         let ecran = (screen_w, screen_h, header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
