@@ -71,6 +71,12 @@ impl ReduitesDuRendu {
         ));
     }
 
+    /// Oublie la carte : le prochain cadrage la refait. Un dépôt écrit en plein glisser ne fait pas
+    /// avancer la version du document (le geste n'est pas clos) ; la clé ne le verrait pas.
+    pub fn invalider(&mut self) {
+        self.cle = None;
+    }
+
     pub fn carte(&self) -> Option<&CarteDesReductions> {
         self.carte.as_ref()
     }

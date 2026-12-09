@@ -583,6 +583,12 @@ fn mode_3_un_noeud_tenu_sort_de_la_minimisee_et_reprend_sa_taille() {
         (echelle_de_la_grande(&mut app) - k0).abs() < 1e-9,
         "le contenu ne bouge pas sous la main"
     );
+    // Et le rendu la voit sortie : sa carte n'est pas celle d'avant le dépôt (vu au pilote : le
+    // geste n'est pas clos, la version du document n'a pas bougé).
+    assert!(
+        app.renderer.reduites.de("petite").is_none(),
+        "le rendu dessine encore la petite réduite"
+    );
     app.handle_mouse_up(MouseButton::Left);
     assert_eq!(la_petite(&app).0, None);
     assert!(app.store.undo(), "un seul Ctrl+Z");

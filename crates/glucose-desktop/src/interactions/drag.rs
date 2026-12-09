@@ -157,6 +157,7 @@ impl GlucoseApp {
     fn reprendre_le_glisser(&mut self, (wx, wy): (f64, f64)) {
         self.glisser.depart = (wx, wy);
         self.glisser.applique = (0.0, 0.0);
+        self.renderer.reduites.invalider();
         self.glisser.reduction = self.echelle_en_transit();
         self.preparer_la_base_du_glisser();
     }

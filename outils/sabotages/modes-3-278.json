@@ -663,5 +663,25 @@
    "--",
    "mode_3"
   ]
+ },
+ {
+  "nom": "MODE-3 : le rendu garde la carte d'avant le dépôt en plein glisser",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        self.renderer.reduites.invalider();",
+  "apres": "        let _ = 0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
  }
 ]
