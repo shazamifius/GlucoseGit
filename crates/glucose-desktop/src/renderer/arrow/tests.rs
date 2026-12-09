@@ -298,6 +298,7 @@ fn test_dpi_1_la_carte_recoit_des_fleches_a_la_densite_de_l_ecran() {
     // À la taille réelle de l'écran à 150 % : plus loin, le lien rétrécirait avec le monde
     // (LIEN-1, fiche 102).
     let pass = crate::params::ViewPass {
+        board: store.active_board(),
         vp: Viewport {
             x: 200.0,
             y: 150.0,

@@ -433,9 +433,9 @@ pub(super) fn eclairer(
     sens: &super::sens::SensDesTextes,
     (typographie, math, memoire): (&Typography, &MathRenderer, &MisesEnPage),
     pixmap: &mut PixmapMut,
-    (store, eclairages, pass): (&Store, &[Eclairage], ViewPass<'_>),
+    (_, eclairages, pass): (&Store, &[Eclairage], ViewPass<'_>),
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     for eclairage in eclairages {

@@ -457,6 +457,7 @@ fn test_halo_pass_stays_within_budget_for_a_dense_board() {
     let mut index = glucose_core::quadtree::SpatialHash::new(1000.0);
     index.index_board(board);
     let pass = ViewPass {
+        board: store.active_board(),
         vp,
         visibles: &rangs,
         vues: &[],
@@ -1012,6 +1013,7 @@ fn lueurs_des_deux_voies(
     let mut index = glucose_core::quadtree::SpatialHash::new(1000.0);
     index.index_board(board);
     let pass = ViewPass {
+        board: store.active_board(),
         vp: Viewport {
             x: 400.0,
             y: 150.0,

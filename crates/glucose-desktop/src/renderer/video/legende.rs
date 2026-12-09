@@ -19,11 +19,11 @@ const MARGE: f32 = 6.0;
 /// **Pose la légende des affiches visibles.**
 pub(crate) fn poser(
     pixmap: &mut PixmapMut,
-    (store, pass): (&Store, ViewPass<'_>),
+    (_, pass): (&Store, ViewPass<'_>),
     magasin: &Magasin,
     typo: &Typography,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let images = pass.visibles_de(board).images();

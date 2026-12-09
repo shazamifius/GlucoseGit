@@ -182,6 +182,9 @@ pub struct Arrivage {
 #[derive(Clone, Copy)]
 pub struct ViewPass<'a> {
     pub vp: Viewport,
+    /// **Le tableau que cette passe dessine** (fiche 277, chantier B) : les rangs ci-dessous sont
+    /// les siens. Une passe le lit ici, jamais par un « tableau actif » global.
+    pub board: Option<&'a glucose_core::types::Board>,
     /// Ce que la requête spatiale a retenu, par tranches — rien d'autre ne se dessine.
     ///
     /// Une passe y va droit, au lieu de filtrer le document entier. Le coût cesse alors de

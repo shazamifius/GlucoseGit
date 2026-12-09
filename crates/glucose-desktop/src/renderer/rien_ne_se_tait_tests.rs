@@ -159,6 +159,7 @@ fn textes_de_loin(store: &Store, ecrire: Ecrire) -> (bool, bool) {
     let mut index = glucose_core::quadtree::SpatialHash::new(1000.0);
     index.index_board(board);
     let pass = crate::params::ViewPass {
+        board: store.active_board(),
         vp: Viewport {
             x: 0.0,
             y: 0.0,

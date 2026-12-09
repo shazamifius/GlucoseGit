@@ -150,7 +150,7 @@ pub(super) fn draw_annotations(
     (editing_session, cartes_par_la_carte, survols): (Option<&TextEditSession>, bool, Survols<'_>),
     pass: ViewPass<'_>,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let ctx = Pass {

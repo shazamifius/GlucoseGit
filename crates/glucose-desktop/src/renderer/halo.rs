@@ -411,7 +411,7 @@ pub fn draw_halos(
 ) {
     let header_h = pass.header_h;
     let vp = &pass.vp;
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
 

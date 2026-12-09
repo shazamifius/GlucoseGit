@@ -88,12 +88,8 @@ pub(crate) fn touche(
 }
 
 /// **Pose les commandes des vidéos visibles.**
-pub(crate) fn poser(
-    pixmap: &mut PixmapMut,
-    (store, pass): (&Store, ViewPass<'_>),
-    magasin: &Magasin,
-) {
-    let Some(board) = store.active_board() else {
+pub(crate) fn poser(pixmap: &mut PixmapMut, (_, pass): (&Store, ViewPass<'_>), magasin: &Magasin) {
+    let Some(board) = pass.board else {
         return;
     };
     let images = pass.visibles_de(board).images();

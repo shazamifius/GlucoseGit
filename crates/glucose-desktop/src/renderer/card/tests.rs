@@ -314,6 +314,7 @@ fn rendu_de(texte: &str, edition: Option<&crate::renderer::TextEditSession>) -> 
         &store,
         (edition, false, crate::renderer::pass::Survols::default()),
         ViewPass {
+            board: store.active_board(),
             vp: Viewport {
                 x: 30.0,
                 y: 30.0,

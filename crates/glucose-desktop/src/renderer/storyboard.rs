@@ -60,7 +60,7 @@ fn visibles<'a>(
     pass: ViewPass<'_>,
     (largeur, hauteur): (f32, f32),
 ) -> Vec<Visible<'a>> {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return Vec::new();
     };
     let scale = pass.echelle();
@@ -413,7 +413,7 @@ fn dessiner_la_poignee(
     (store, pass): (&Store, ViewPass<'_>),
     choisie: &str,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let Some(sb) = store.storyboard_de_la_case(&board.id, choisie) else {

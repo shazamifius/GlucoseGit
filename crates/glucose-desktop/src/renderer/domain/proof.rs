@@ -89,6 +89,7 @@ fn render(typo: &Typography, store: &Store, zoom: f64) -> Pixmap {
         index.index_board(b);
     }
     let pass = ViewPass {
+        board: store.active_board(),
         vp: Viewport {
             x: ORIGIN.0,
             y: ORIGIN.1,
@@ -354,6 +355,7 @@ fn capture_scene_pass(typo: &Typography, dir: &std::path::Path) {
         index.index_board(b);
     }
     let pass = ViewPass {
+        board: store.active_board(),
         vp: Viewport {
             x: 40.0,
             y: 120.0,

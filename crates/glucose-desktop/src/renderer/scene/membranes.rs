@@ -152,7 +152,7 @@ fn membranes_visibles<'a>(
     taille: (f32, f32),
 ) -> Vec<MembraneVue<'a>> {
     let mut vues = Vec::new();
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return vues;
     };
     let en_groupe = store.emprise_du_groupe(&board.id).is_some();

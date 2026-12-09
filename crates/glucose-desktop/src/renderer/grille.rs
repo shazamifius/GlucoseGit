@@ -330,7 +330,7 @@ pub(super) fn poser_les_images(
         crate::perf::compteur("tuiles_reprises", 0.0);
         return;
     }
-    let (peintes, reprises) = poser_par_la_grille(atelier, pixmap, store, pass, releve);
+    let (peintes, reprises) = poser_par_la_grille(atelier, pixmap, pass, releve);
     crate::perf::compteur("tuiles_peintes", peintes as f64);
     crate::perf::compteur("tuiles_reprises", reprises as f64);
 }
@@ -364,7 +364,6 @@ pub(super) fn poser_les_images_des_reduites(
 fn poser_par_la_grille(
     atelier: &mut Atelier<'_>,
     pixmap: &mut PixmapMut,
-    store: &Store,
     pass: ViewPass<'_>,
     releve: &Couverture,
 ) -> (u64, u64) {
@@ -388,7 +387,7 @@ fn poser_par_la_grille(
     // machine lente se fera entendre -- par ce qu'elle MESURE, pas par un materiel suppose.
     let filtre = Filtre::Lisse;
 
-    retenir_ce_qui_est_a_l_ecran(atelier, store, pass);
+    retenir_ce_qui_est_a_l_ecran(atelier, pass);
 
     let (peintes_avant, reprises_avant) = (atelier.tuiles.peintes(), atelier.tuiles.reprises());
     atelier.tuiles.ouvrir();
@@ -425,7 +424,7 @@ fn poser_par_la_grille(
     // annotations, sur les deux voies (ORNEMENTS-1). Les laisser ici aussi les composait deux
     // fois -- un trait de selection a 197 au lieu de 137, et c'est l'epreuve des deux voies
     // qui l'a vu.
-    noter_ce_que_l_ecran_a_recu(pixmap, store, pass, pixels);
+    noter_ce_que_l_ecran_a_recu(pixmap, pass, pixels);
     (
         atelier.tuiles.peintes() - peintes_avant,
         atelier.tuiles.reprises() - reprises_avant,
@@ -480,6 +479,7 @@ fn rendre_une_tuile(atelier: &mut Atelier<'_>, adresse: Adresse) -> Option<(Pixm
         .index
         .query_rect_ranks(min_wx, min_wy, max_wx, max_wy, 200.0);
     let pass = ViewPass {
+        board: store.active_board(),
         vp,
         visibles: &rangs,
         vues: &[],
@@ -531,7 +531,7 @@ pub(super) fn dessiner_les_ornements(
     store: &Store,
     pass: ViewPass<'_>,
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let images: Vec<_> = pass
@@ -553,10 +553,10 @@ pub(super) fn dessiner_les_ornements(
 /// Chaque tuile rendue passe par la passe directe, qui déclare ses propres compteurs : sans
 /// cette reprise, la trace dirait que l'image a posé deux photos alors que l'écran en montre
 /// quatre cents.
-fn noter_ce_que_l_ecran_a_recu(pixmap: &PixmapMut, store: &Store, pass: ViewPass<'_>, pixels: u64) {
+fn noter_ce_que_l_ecran_a_recu(pixmap: &PixmapMut, pass: ViewPass<'_>, pixels: u64) {
     let fenetre = f64::from(pixmap.width()) * f64::from(pixmap.height());
-    let posees = store
-        .active_board()
+    let posees = pass
+        .board
         .map_or(0, |b| pass.visibles_de(b).images().count());
     crate::perf::compteur("img_n", posees as f64);
     crate::perf::compteur("img_ecrans", pixels as f64 / fenetre.max(1.0));
@@ -574,8 +574,8 @@ mod tests;
 /// **Ce qui est à l'écran reste hors d'atteinte de l'éviction**, même quand aucune photo n'est
 /// posée par la passe directe : sans cela, le magasin rendrait à la machine des images qu'il
 /// faudrait redécoder à la première tuile invalidée.
-fn retenir_ce_qui_est_a_l_ecran(atelier: &mut Atelier<'_>, store: &Store, pass: ViewPass<'_>) {
-    let Some(board) = store.active_board() else {
+fn retenir_ce_qui_est_a_l_ecran(atelier: &mut Atelier<'_>, pass: ViewPass<'_>) {
+    let Some(board) = pass.board else {
         return;
     };
     for img in pass.visibles_de(board).images() {

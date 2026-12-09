@@ -487,6 +487,7 @@ impl Renderer {
         let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
         let vues = self.vues_en_glissade(store);
         let pass = ViewPass {
+            board: store.active_board(),
             vp,
             visibles: &rangs,
             vues: &vues,

@@ -71,6 +71,7 @@ fn mode_3_le_cadrage_prete_sa_vue_a_la_minimisee() {
     assert!((sv[0].vp.scale - 0.25).abs() < 1e-12);
     // Ses flèches lisent leurs bouts depuis son contenu, pas depuis le monde.
     let scene = crate::params::ViewPass {
+        board: store.active_board(),
         vp: sv[0].vp,
         visibles: &[],
         vues: &[],

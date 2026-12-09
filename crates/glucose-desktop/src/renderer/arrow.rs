@@ -290,7 +290,7 @@ pub(super) fn fleches_a_poser(
     (typographie, math): (&Typography, &MathRenderer),
     ecran: (f32, f32),
 ) -> Vec<Champ> {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return Vec::new();
     };
     let noeuds = NoeudsDuRendu {

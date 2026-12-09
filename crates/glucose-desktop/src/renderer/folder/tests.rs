@@ -52,6 +52,7 @@ fn encre(store: &Store) -> (Pixmap, usize) {
         index.index_board(b);
     }
     let pass = ViewPass {
+        board: store.active_board(),
         vp,
         visibles: &rangs,
         vues: &[],

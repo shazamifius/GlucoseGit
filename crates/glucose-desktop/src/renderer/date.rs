@@ -46,7 +46,7 @@ pub(super) fn dessiner_les_dates(
     (store, pass): (&Store, ViewPass<'_>),
     ecran: (f32, f32),
 ) {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return;
     };
     let visibles = pass.visibles_de(board);

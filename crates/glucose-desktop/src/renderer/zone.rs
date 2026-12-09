@@ -71,12 +71,8 @@ pub struct Rectangle {
 pub(crate) type Boite = (f32, f32, f32, f32);
 
 /// Les zones du tableau actif qui tombent dans l'écran, avec leur boîte à l'écran.
-fn visibles<'a>(
-    store: &'a Store,
-    pass: ViewPass<'_>,
-    (largeur, hauteur): (f32, f32),
-) -> Vec<(&'a BoardZone, Boite)> {
-    let Some(board) = store.active_board() else {
+fn visibles<'a>(pass: ViewPass<'a>, (largeur, hauteur): (f32, f32)) -> Vec<(&'a BoardZone, Boite)> {
+    let Some(board) = pass.board else {
         return Vec::new();
     };
     let scale = pass.echelle();
@@ -102,7 +98,7 @@ fn visibles<'a>(
 pub(crate) fn rectangles(store: &Store, pass: ViewPass<'_>, ecran: (f32, f32)) -> Vec<Rectangle> {
     let scale = pass.echelle();
     let mut liste = Vec::new();
-    for (zone, boite) in visibles(store, pass, ecran) {
+    for (zone, boite) in visibles(pass, ecran) {
         let couleur = ce_que_montre(zone, &store.project).couleur;
         let un = |l: f32| scale.world(l);
         let mut poser = |(x, y, w, h): (f32, f32, f32, f32), c: Color| {
@@ -157,7 +153,7 @@ pub(super) fn textes(
     ecran: (f32, f32),
 ) -> bool {
     let scale = pass.echelle();
-    let zones = visibles(store, pass, ecran);
+    let zones = visibles(pass, ecran);
     for (zone, boite) in &zones {
         ecrire(p, *boite, &ce_que_montre(zone, &store.project), scale);
     }
@@ -257,14 +253,14 @@ pub(crate) fn croix((x, y, w, _): Boite, densite: f32) -> Boite {
 pub(super) fn orner_la_zone_choisie(
     pixmap: &mut PixmapMut,
     theme: &crate::theme::Theme,
-    (store, pass): (&Store, ViewPass<'_>),
+    (_, pass): (&Store, ViewPass<'_>),
     choisie: Option<&str>,
 ) {
     let Some(id) = choisie else {
         return;
     };
     let ecran = (pixmap.width() as f32, pixmap.height() as f32);
-    let Some((_, b)) = visibles(store, pass, ecran)
+    let Some((_, b)) = visibles(pass, ecran)
         .into_iter()
         .find(|(z, _)| z.slot_id == id)
     else {

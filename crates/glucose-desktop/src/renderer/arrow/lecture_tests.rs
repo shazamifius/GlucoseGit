@@ -158,6 +158,7 @@ fn ame_pour_la_carte(app: &GlucoseApp, survole: Option<&str>) -> f32 {
     let board = app.store.active_board().expect("un tableau");
     let rangs = glucose_core::quadtree::tous_les_rangs(board);
     let pass = crate::params::ViewPass {
+        board: Some(board),
         vp: board.viewport,
         visibles: &rangs,
         vues: &[],

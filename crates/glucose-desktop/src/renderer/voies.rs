@@ -335,7 +335,7 @@ pub(super) fn lueurs_a_poser(
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
     ecran: (f32, f32),
 ) -> Vec<crate::present::lueurs_gpu::Lueur> {
-    let Some(board) = store.active_board() else {
+    let Some(board) = pass.board else {
         return Vec::new();
     };
     let mut lueurs = Vec::new();
@@ -470,6 +470,7 @@ impl Renderer {
         // La carte graphique peint ce qui glisse là où on le voit, comme la voie processeur.
         let vues = self.vues_en_glissade(store);
         let pass = ViewPass {
+            board: store.active_board(),
             vp,
             visibles: &rangs,
             vues: &vues,

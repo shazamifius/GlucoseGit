@@ -42,6 +42,7 @@ fn magasin_avec(src: &str, opaque: bool) -> Magasin {
 
 fn passe<'a>(rangs: &'a [u32], index: &'a glucose_core::quadtree::SpatialHash) -> ViewPass<'a> {
     ViewPass {
+        board: None,
         vp: vue(),
         visibles: rangs,
         vues: &[],

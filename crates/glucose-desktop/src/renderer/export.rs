@@ -69,6 +69,7 @@ impl Renderer {
         // (ITINERAIRE-2).
         let itineraires = super::arrow::Itineraires::default();
         let pass = crate::params::ViewPass {
+            board: store.active_board(),
             vp,
             visibles: &rangs,
             vues: &[],

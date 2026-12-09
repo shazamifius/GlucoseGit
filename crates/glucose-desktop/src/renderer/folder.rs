@@ -133,7 +133,7 @@ fn visibles<'a>(
     clip: Clip,
 ) -> impl Iterator<Item = (&'a CanvasFolder, (f32, f32), Layout, Etat)> + 'a {
     let scale = pass.echelle();
-    let board = store.active_board();
+    let board = pass.board;
     let dossiers = board
         .into_iter()
         .flat_map(move |b| pass.visibles_de(b).dossiers());
@@ -166,9 +166,7 @@ pub(super) fn draw_folders(
     let taille = (pixmap.width() as f32, pixmap.height() as f32);
     let clip = Clip::nouveau(taille, pass.header_h, pass.echelle());
     let mut encre = false;
-    let groupe = store
-        .active_board()
-        .and_then(|b| store.emprise_du_groupe(&b.id));
+    let groupe = pass.board.and_then(|b| store.emprise_du_groupe(&b.id));
     for (f, at, layout, etat) in visibles(store, pass, clip) {
         encre = true;
         let mut pixels = Pixels {

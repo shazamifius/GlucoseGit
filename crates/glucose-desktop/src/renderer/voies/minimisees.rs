@@ -31,6 +31,7 @@ impl Renderer {
             let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
             let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
             let scene = ViewPass {
+                board: store.active_board(),
                 vp: sv.vp,
                 visibles: &[],
                 vues: &[],

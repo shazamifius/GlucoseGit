@@ -60,6 +60,7 @@ fn render_proof(typo: &Typography, text: &str, scale: f64) -> Pixmap {
         index.index_board(b);
     }
     let pass = ViewPass {
+        board: store.active_board(),
         vp: Viewport {
             x: PROOF_ORIGIN,
             y: PROOF_ORIGIN,
