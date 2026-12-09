@@ -1,0 +1,39 @@
+# Le banc des lueurs de deux commits, en alternance sur la même machine (fiche 291).
+# Lancé à la main : `gh workflow run banc-lueurs -f avant=<commit> -f apres=<commit>`.
+# Les bancs `renderer::halo` sont ignorés de la suite (ils mesurent un temps) ; ici ils se jouent,
+# A puis B puis A2 (le binaire de A, copié) en tournant l'ordre : le résultat dit B contre A et le bruit.
+name: banc-lueurs
+on:
+  workflow_dispatch:
+    inputs:
+      avant: { description: "Commit de référence (A)", required: true, default: 65b9d551 }
+      apres: { description: "Commit à juger (B)", required: true, default: 51b60b6b }
+      tours: { description: "Nombre de tours", required: true, default: "40" }
+permissions:
+  contents: read
+jobs:
+  banc:
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, nom: Mac à puce Apple }
+          - { os: macos-15-intel, nom: Mac Intel }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Le banc
+        env:
+          AVANT: ${{ inputs.avant }}
+          APRES: ${{ inputs.apres }}
+          TOURS: ${{ inputs.tours }}
+        run: python3 outils/banc_alterne.py "$AVANT" "$APRES" "$TOURS" | tee "$RUNNER_TEMP/banc.txt"
+      - name: Le résultat, en résumé
+        run: cp "$RUNNER_TEMP/banc.txt" "$GITHUB_STEP_SUMMARY"
