@@ -15,12 +15,12 @@ fn ui_avec(r: Rideaux) -> UiState {
 /// geste, à côté d'elles le clic continue sa descente.
 #[test]
 fn rideau_2_les_languettes_au_bord_droit_repondent_au_clic() {
-    let ui = ui_avec(Rideaux::d_une_membrane(vec![(
-        "tableau-r".into(),
-        Some((255, 0, 0)),
-    )]));
+    let ui = ui_avec(Rideaux::d_une_membrane(
+        vec![("tableau-r".into(), Some((255, 0, 0)))],
+        glucose_core::types::MembraneMode::Classic,
+    ));
     let p = places(&ui, ECRAN);
-    assert_eq!(p.len(), 2, "le rideau, puis « + »");
+    assert_eq!(p.len(), 4, "le rideau, « + », puis minimiser et étirer");
     assert!(
         p.iter().all(|b| (b.0 + b.2 - ECRAN.0).abs() < 0.01),
         "collées au bord droit"
@@ -37,6 +37,18 @@ fn rideau_2_les_languettes_au_bord_droit_repondent_au_clic() {
     assert_eq!(
         clic(centre(p[1]), ECRAN, &ui),
         Some(UiAction::CreerUnRideau)
+    );
+    assert_eq!(
+        clic(centre(p[2]), ECRAN, &ui),
+        Some(UiAction::ChangerLeMode(
+            glucose_core::types::MembraneMode::Minimized
+        ))
+    );
+    assert_eq!(
+        clic(centre(p[3]), ECRAN, &ui),
+        Some(UiAction::ChangerLeMode(
+            glucose_core::types::MembraneMode::Stretched
+        ))
     );
     assert_eq!(clic((p[0].0 - 5.0, p[0].1 + 5.0), ECRAN, &ui), None);
     let retour = ui_avec(Rideaux::d_un_rideau());
@@ -56,7 +68,10 @@ fn rideau_2_les_languettes_au_bord_droit_repondent_au_clic() {
 /// tirer, son corps fait glisser vers le premier autre espace ; le curseur dit la part, bornée.
 #[test]
 fn rideau_bande_largeur_de_la_part_bord_a_tirer_corps_qui_glisse() {
-    let mut r = Rideaux::d_une_membrane(vec![("tableau-r".into(), None)]);
+    let mut r = Rideaux::d_une_membrane(
+        vec![("tableau-r".into(), None)],
+        glucose_core::types::MembraneMode::Classic,
+    );
     r.part = 0.25;
     let ui = ui_avec(r);
     let (x, y, w, h) = bande(&ui, ECRAN).expect("la bande");
@@ -89,7 +104,7 @@ fn rideau_bande_largeur_de_la_part_bord_a_tirer_corps_qui_glisse() {
 /// par mégarde.
 #[test]
 fn rideau_sans_rideau_pas_de_bande() {
-    let mut r = Rideaux::d_une_membrane(vec![]);
+    let mut r = Rideaux::d_une_membrane(vec![], glucose_core::types::MembraneMode::Classic);
     r.part = 0.25;
     let ui = ui_avec(r);
     assert_eq!(bande(&ui, ECRAN), None);

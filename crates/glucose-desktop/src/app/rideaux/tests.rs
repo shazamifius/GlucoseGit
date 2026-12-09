@@ -2,7 +2,7 @@
 
 use crate::app::GlucoseApp;
 use crate::ui::rideaux::{places, Geste, Rideaux};
-use glucose_core::types::Annotation;
+use glucose_core::types::{Annotation, MembraneMode};
 
 const ECRAN: (u32, u32) = (1440, 900);
 
@@ -54,8 +54,12 @@ fn rideau_2_creer_ouvrir_et_revenir_par_les_languettes() {
     assert_eq!(app.focus.membrane(), Some("M"));
     assert_eq!(
         gestes(&app),
-        vec![Geste::Creer],
-        "sans rideau, seulement « + »"
+        vec![
+            Geste::Creer,
+            Geste::Mode(MembraneMode::Minimized),
+            Geste::Mode(MembraneMode::Stretched)
+        ],
+        "sans rideau, « + » et les deux modes"
     );
 
     cliquer(&mut app, &Geste::Creer);
@@ -94,7 +98,12 @@ fn rideau_2_creer_ouvrir_et_revenir_par_les_languettes() {
     );
     assert_eq!(
         gestes(&app),
-        vec![Geste::Ouvrir(rideau.clone()), Geste::Creer]
+        vec![
+            Geste::Ouvrir(rideau.clone()),
+            Geste::Creer,
+            Geste::Mode(MembraneMode::Minimized),
+            Geste::Mode(MembraneMode::Stretched)
+        ]
     );
     assert!(
         !app.revenir_a_la_membrane(),
@@ -244,4 +253,28 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     assert!(lue, "la bande a décodé l'image collée");
+}
+
+/// **Un clic sur la languette d'un mode change le mode de la membrane du focus, et `Ctrl+Z` le
+/// rend** (fiche 278, Mary) ; la languette enfoncée suit le mode.
+#[test]
+fn rideau_mode_1_la_languette_change_le_mode_et_s_annule() {
+    let (mut app, _porteur) = en_focus_sur_m();
+    let avant = app.store.mode_de("M");
+    cliquer(&mut app, &Geste::Mode(MembraneMode::Minimized));
+    assert_eq!(app.store.mode_de("M"), Some(MembraneMode::Minimized));
+    assert_eq!(
+        app.ui.rideaux.as_ref().and_then(|r| r.mode),
+        Some(MembraneMode::Minimized),
+        "la languette enfoncée suit"
+    );
+    cliquer(&mut app, &Geste::Mode(MembraneMode::Stretched));
+    assert_eq!(app.store.mode_de("M"), Some(MembraneMode::Stretched));
+    assert!(app.store.undo());
+    assert!(app.store.undo());
+    assert_eq!(
+        app.store.mode_de("M"),
+        avant,
+        "deux Ctrl+Z, le mode d'avant"
+    );
 }

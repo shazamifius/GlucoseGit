@@ -153,6 +153,8 @@ pub enum UiAction {
     OuvrirLeRideau(String),
     CreerUnRideau,
     RevenirALaMembrane,
+    /// Le mode de la membrane du focus : minimisée ou étirée (fiche 278).
+    ChangerLeMode(glucose_core::types::MembraneMode),
     /// Le bord intérieur de la bande des rideaux, pris pour la tirer (la main le tient).
     PrendreLaBande,
     /// La croix d'un onglet : le supprimer (BOARDS-1).

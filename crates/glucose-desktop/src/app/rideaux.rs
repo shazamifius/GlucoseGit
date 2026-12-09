@@ -39,6 +39,17 @@ impl GlucoseApp {
         }
     }
 
+    /// **Change le mode de la membrane du focus** (fiche 278, Mary) : minimisée ou étirée, en un
+    /// geste annulable ; le noyau refuse de redevenir classique.
+    pub(crate) fn changer_le_mode_du_focus(&mut self, vers: glucose_core::types::MembraneMode) {
+        let Some(membrane) = self.focus.membrane().map(str::to_string) else {
+            return;
+        };
+        if self.store.changer_le_mode(&membrane, vers).is_ok() {
+            self.sonder();
+        }
+    }
+
     /// **Revient du rideau à sa membrane**, en focus — la languette, ou `Échap`. Rend vrai si
     /// l'on était dans un rideau.
     pub(crate) fn revenir_a_la_membrane(&mut self) -> bool {

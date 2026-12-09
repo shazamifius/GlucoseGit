@@ -13,6 +13,7 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::report::Melange;
 use glucose_core::store::Store;
+use glucose_core::types::MembraneMode;
 use tiny_skia::{Color, Pixmap, PixmapMut, Rect};
 
 /// Une languette : sa largeur, sa hauteur, l'écart entre deux (points d'interface).
@@ -34,6 +35,9 @@ pub enum Geste {
     Creer,
     /// Revenir du rideau à sa membrane.
     Revenir,
+    /// **Le mode de la membrane du focus** (fiche 278, Mary) : minimisée ou étirée. L'enfoncée est
+    /// celle du mode présent ; on passe de l'une à l'autre, jamais vers classique.
+    Mode(MembraneMode),
 }
 
 /// **Ce qui se montre**, décidé par l'application à chaque changement de focus ou de tableau.
@@ -48,6 +52,8 @@ pub struct Rideaux {
     /// **L'autre espace**, que la bande nomme : son titre et la couleur qui le porte (le rideau
     /// de Mary, ou la membrane quand on est dans un rideau).
     pub autre: Option<(String, Couleur)>,
+    /// Le mode de la membrane du focus, quand les languettes en portent les boutons.
+    pub mode: Option<MembraneMode>,
     /// Le tableau de l'autre espace, et la membrane qu'on y cadre (dans un rideau : la membrane
     /// du tableau qui la porte) : ce que la bande dessine, vivant.
     pub tableau: Option<(String, Option<String>)>,
@@ -55,13 +61,17 @@ pub struct Rideaux {
 
 impl Rideaux {
     /// En focus sur une membrane : ses rideaux, puis « + ».
-    pub fn d_une_membrane(rideaux: Vec<(String, Couleur)>) -> Self {
+    pub fn d_une_membrane(rideaux: Vec<(String, Couleur)>, mode: MembraneMode) -> Self {
         let mut languettes: Vec<_> = (rideaux.into_iter())
             .map(|(tableau, c)| (Geste::Ouvrir(tableau), c))
             .collect();
         languettes.push((Geste::Creer, None));
+        // Dans la famille du « + » : le mode de la membrane.
+        languettes.push((Geste::Mode(MembraneMode::Minimized), None));
+        languettes.push((Geste::Mode(MembraneMode::Stretched), None));
         Self {
             languettes,
+            mode: Some(mode),
             ..Self::default()
         }
     }
@@ -76,7 +86,9 @@ impl Rideaux {
 
     /// Y a-t-il un autre espace à montrer ? Sans rideau (le seul « + »), pas de bande.
     pub fn a_un_autre_espace(&self) -> bool {
-        self.languettes.iter().any(|(g, _)| *g != Geste::Creer)
+        self.languettes
+            .iter()
+            .any(|(g, _)| !matches!(g, Geste::Creer | Geste::Mode(_)))
     }
 
     /// Avec le tableau de l'autre espace.
@@ -123,6 +135,7 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
                 (store.rideaux_de(m).iter())
                     .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
                     .collect(),
+                store.mode_de(m).unwrap_or_default(),
             )
             .avec_la_part(m, store.part_des_rideaux(m))
             .avec_l_autre(le_rideau_nomme(store, m))
@@ -235,6 +248,7 @@ pub fn clic((x, y): (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAct
         Geste::Ouvrir(tableau) => UiAction::OuvrirLeRideau(tableau.clone()),
         Geste::Creer => UiAction::CreerUnRideau,
         Geste::Revenir => UiAction::RevenirALaMembrane,
+        Geste::Mode(mode) => UiAction::ChangerLeMode(*mode),
     })
 }
 
@@ -250,7 +264,7 @@ fn clic_dans_la_bande(p: (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<
     match &ui.rideaux.as_ref()?.languettes.first()?.0 {
         Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(t.clone())),
         Geste::Revenir => Some(UiAction::RevenirALaMembrane),
-        Geste::Creer => None,
+        Geste::Creer | Geste::Mode(_) => None,
     }
 }
 
@@ -315,10 +329,11 @@ pub(super) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, ecran: (
     }
     for ((geste, couleur), b) in r.languettes.iter().zip(&boites) {
         let boite = (b.0 - origine.0, b.1 - origine.1, b.2, b.3);
+        let enfoncee = matches!(geste, Geste::Mode(m) if Some(*m) == r.mode);
         dessiner(
             &mut tampon.as_mut(),
             boite,
-            (geste, *couleur),
+            (geste, *couleur, enfoncee),
             (typo, theme),
             s,
         );
@@ -378,12 +393,19 @@ fn nommer_l_autre(
 fn dessiner(
     tampon: &mut PixmapMut,
     (x, y, w, h): Boite,
-    (geste, couleur): (&Geste, Couleur),
+    (geste, couleur, enfoncee): (&Geste, Couleur, bool),
     (typo, theme): (&Typography, &Theme),
     s: f32,
 ) {
     if let Some(r) = Rect::from_xywh(x, y, w, h) {
         fill_crisp(tampon, r, theme.bg_header);
+    }
+    if let (true, Some(r)) = (enfoncee, Rect::from_xywh(x, y, w, h)) {
+        fill_crisp(tampon, r, theme.border_subtle);
+    }
+    if let Geste::Mode(mode) = geste {
+        signe_du_mode(tampon, (x, y, w, h), (*mode, theme), s);
+        return;
     }
     if let Some(r) = Rect::from_xywh(x, y, s.max(1.0), h) {
         fill_crisp(tampon, r, theme.border_subtle);
@@ -395,6 +417,7 @@ fn dessiner(
         Geste::Ouvrir(_) => "‹",
         Geste::Creer => "+",
         Geste::Revenir => "›",
+        Geste::Mode(_) => return,
     };
     let style = TextStyle {
         size: SIGNE * s,
@@ -403,6 +426,38 @@ fn dessiner(
     };
     let (lw, lh) = typo.measure_text(signe, style.size, style.face);
     typo.draw_text(tampon, signe, x + (w - lw) / 2.0, y + (h - lh) / 2.0, style);
+}
+
+/// **Le signe d'un mode**, dessiné (aucune police ne le porte) : « minimiser » est une petite boîte
+/// dans une grande — le contenu rapetisse dans la sienne ; « étirer » est une boîte large — elle
+/// s'étire pour contenir.
+fn signe_du_mode(
+    tampon: &mut PixmapMut,
+    (x, y, w, h): Boite,
+    (mode, theme): (MembraneMode, &Theme),
+    s: f32,
+) {
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    let filet = (1.5 * s).max(1.0);
+    let cadre = |tampon: &mut PixmapMut, (lw, lh): (f32, f32)| {
+        for (rx, ry, rw, rh) in [
+            (cx - lw / 2.0, cy - lh / 2.0, lw, filet),
+            (cx - lw / 2.0, cy + lh / 2.0 - filet, lw, filet),
+            (cx - lw / 2.0, cy - lh / 2.0, filet, lh),
+            (cx + lw / 2.0 - filet, cy - lh / 2.0, filet, lh),
+        ] {
+            if let Some(r) = Rect::from_xywh(rx, ry, rw, rh) {
+                fill_crisp(tampon, r, theme.text_primary);
+            }
+        }
+    };
+    match mode {
+        MembraneMode::Minimized => {
+            cadre(tampon, (16.0 * s, 16.0 * s));
+            cadre(tampon, (6.0 * s, 6.0 * s));
+        }
+        _ => cadre(tampon, (20.0 * s, 8.0 * s)),
+    }
 }
 
 #[cfg(test)]
