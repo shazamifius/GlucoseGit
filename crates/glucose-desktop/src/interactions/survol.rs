@@ -75,6 +75,7 @@ impl GlucoseApp {
         let lecture =
             crate::renderer::scale::WorldScale::new(vp.scale, self.densite() as f32).lecture();
         let noeuds = NoeudsDuRendu {
+            vues: &[],
             board,
             index: Some(&self.renderer.spatial_hash),
             typographie: &self.renderer.typography,
@@ -142,6 +143,7 @@ impl GlucoseApp {
         let (wx, wy) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
         let rayon = f64::from(BADGE_RAYON);
         let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+            vues: &[],
             board,
             index: Some(&self.renderer.spatial_hash),
             typographie: &self.renderer.typography,

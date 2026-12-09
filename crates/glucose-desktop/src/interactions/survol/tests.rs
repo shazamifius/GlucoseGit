@@ -55,6 +55,7 @@ fn sur_la_fleche(app: &GlucoseApp) -> (f64, f64) {
         .find(|a| a.id() == "f")
         .expect("la flèche");
     let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+        vues: &[],
         board,
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

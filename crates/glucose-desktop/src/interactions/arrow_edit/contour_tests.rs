@@ -56,6 +56,7 @@ pub(super) fn application() -> GlucoseApp {
 
 pub(super) fn noeuds(app: &GlucoseApp) -> NoeudsDuRendu<'_> {
     NoeudsDuRendu {
+        vues: &[],
         board: app.store.active_board().expect("un tableau"),
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

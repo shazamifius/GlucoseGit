@@ -41,6 +41,7 @@ fn application(hauteur_visee: f64) -> GlucoseApp {
 
 fn noeuds(app: &GlucoseApp) -> super::NoeudsDuRendu<'_> {
     super::NoeudsDuRendu {
+        vues: &[],
         board: app.store.active_board().expect("un tableau"),
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

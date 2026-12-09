@@ -283,6 +283,7 @@ fn test_lien_4_la_plus_forte_des_deux() {
         .find(|a| a.id() == "libre")
         .expect("la flèche");
     let noeuds = NoeudsDuRendu {
+        vues: &[],
         board: b,
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,
@@ -395,6 +396,7 @@ fn test_lien_4_la_souris_rapproche_des_blocs_pas_des_membranes() {
         .find(|a| a.id() == "l")
         .expect("le lien");
     let noeuds = NoeudsDuRendu {
+        vues: &[],
         board: b,
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

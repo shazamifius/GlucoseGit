@@ -372,6 +372,8 @@ fn draw_arrow_node(
         typographie: ctx.typography,
         math: ctx.math,
         contournement: pass.contournement,
+
+        vues: pass.vues,
     };
     let lecture = pass.echelle().lecture();
     let surete = sens.surete_d_un_lien(ann);

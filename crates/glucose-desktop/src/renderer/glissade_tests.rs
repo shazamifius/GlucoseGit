@@ -22,6 +22,17 @@ fn document(x: f64, y: f64) -> Store {
     }
     store.add_annotation(&board, Annotation::text("t", x, y, "glisse"));
     store.add_annotation(&board, Annotation::text("fixe", 300.0, 250.0, "reste"));
+    let mut lien = Annotation::arrow("f", x + 100.0, y + 25.0, 300.0, 275.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut lien
+    {
+        *source_id = Some("t".to_string());
+        *target_id = Some("fixe".to_string());
+    }
+    store.add_annotation(&board, lien);
     store.clear_selection();
     store
 }
@@ -95,4 +106,23 @@ fn sans_horloge_tout_se_voit_a_sa_place_vraie() {
         .declarer("t", (40.0, 40.0), (40.0, 160.0), 0.0);
     let image = rendre(&mut renderer, &document(40.0, 160.0));
     assert!(image.data() == reel(40.0, 160.0).data());
+}
+
+/// **Le même renderer enchaîne les images, comme l'application** : ses caches (itinéraires des
+/// flèches, tuiles, cadrage) ne doivent jamais resservir l'image d'un instant à un autre.
+#[test]
+fn un_seul_renderer_suit_la_glissade_fleche_comprise() {
+    let (de, vers) = ((40.0, 40.0), (40.0, 160.0));
+    let mut renderer = Renderer::new();
+    renderer.glissements.declarer("t", de, vers, 0.0);
+    for ms in [0.0, 80.0, 120.0, 200.0, 400.0] {
+        renderer.horloge_ms = Some(ms);
+        let (dx, dy) = renderer.glissements.decalage("t", ms);
+        let vue = rendre(&mut renderer, &document(vers.0, vers.1));
+        let attendu = reel(vers.0 + dx, vers.1 + dy);
+        assert!(
+            vue.data() == attendu.data(),
+            "à {ms} ms, l'image diffère de celle d'un document vraiment déplacé (décalage {dx}, {dy})"
+        );
+    }
 }

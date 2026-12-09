@@ -216,6 +216,7 @@ fn test_parente_4_la_souris_ne_redessine_pas_pour_un_lien_d_habitude() {
     let board = app.store.active_board().expect("un tableau");
     let rangs = glucose_core::quadtree::tous_les_rangs(board);
     let noeuds = NoeudsDuRendu {
+        vues: &[],
         board,
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

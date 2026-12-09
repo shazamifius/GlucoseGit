@@ -111,6 +111,7 @@ impl GlucoseApp {
         let scale = self.zoom_logique();
         // Les poignées se cherchent sur le tracé que le dessin pose (FLECHE-4).
         let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+            vues: &[],
             board,
             index: Some(&self.renderer.spatial_hash),
             typographie: &self.renderer.typography,

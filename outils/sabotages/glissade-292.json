@@ -55,5 +55,24 @@
    "--lib",
    "glissade"
   ]
+ },
+ {
+  "nom": "une flèche lit le bout de son nœud à la place vraie",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": ".and_then(|r| noeud_vu(self.board, self.vues, r))\n                .filter(|n| n.id() == id)\n                .and_then(|n| n.rect())",
+  "apres": ".and_then(|r| glucose_core::quadtree::noeud_au_rang(self.board, r))\n                .filter(|n| n.id() == id)\n                .and_then(|n| n.rect())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "glissade"
+  ]
  }
 ]

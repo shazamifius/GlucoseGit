@@ -53,6 +53,7 @@ fn sur_la_fleche(app: &GlucoseApp, t: f64) -> (f64, f64) {
     let board = app.store.active_board().expect("un tableau");
     let ann = board.annotations.iter().find(|a| a.id() == "f").expect("f");
     let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+        vues: &[],
         board,
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

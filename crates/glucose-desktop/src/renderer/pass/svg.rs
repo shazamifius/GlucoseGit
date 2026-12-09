@@ -54,6 +54,8 @@ pub(in crate::renderer) fn annotations_en_svg(
         typographie: kit.typography,
         math: kit.math,
         contournement: pass.contournement,
+
+        vues: pass.vues,
     };
     // La réglette d'un nœud, juste après lui, comme au canevas.
     let reglette = |svg: &mut Svg, (x, y): (f64, f64), ann: &Annotation| {

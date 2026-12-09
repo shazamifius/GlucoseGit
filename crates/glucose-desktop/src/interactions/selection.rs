@@ -133,6 +133,7 @@ impl GlucoseApp {
         };
         // Une flèche ancrée à un passage se vise là où le dessin la pose (FLECHE-4).
         let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+            vues: &[],
             board,
             index: Some(&self.renderer.spatial_hash),
             typographie: &self.renderer.typography,

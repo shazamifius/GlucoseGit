@@ -170,6 +170,7 @@ fn mode_3_le_clic_vise_le_contenu_la_ou_il_est_dessine() {
     // Une flèche qui en sort part de là où elle se voit.
     use glucose_core::arrow::Noeuds;
     let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+        vues: &[],
         board: app.store.active_board().expect("un tableau"),
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,

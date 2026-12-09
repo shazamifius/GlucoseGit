@@ -393,6 +393,8 @@ impl Renderer {
             typographie: &self.typography,
             math: &self.math,
             contournement: Some(self.contournement()),
+
+            vues: &[],
         }
     }
 

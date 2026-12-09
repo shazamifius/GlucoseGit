@@ -110,6 +110,7 @@ fn test_double_d_autres_bouts_ne_demandent_rien() {
 fn milieu(app: &GlucoseApp, id: &str) -> (f64, f64) {
     let board = app.store.active_board().expect("un tableau");
     let noeuds = crate::renderer::arrow::NoeudsDuRendu {
+        vues: &[],
         board,
         index: None,
         typographie: &app.renderer.typography,

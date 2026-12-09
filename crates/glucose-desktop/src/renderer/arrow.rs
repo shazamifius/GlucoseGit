@@ -299,6 +299,8 @@ pub(super) fn fleches_a_poser(
         typographie,
         math,
         contournement: pass.contournement,
+
+        vues: pass.vues,
     };
     let echelle = pass.echelle();
     let n = presence::liens_a_l_ecran(pass.visibles, board);

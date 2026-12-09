@@ -295,6 +295,8 @@ impl crate::renderer::Renderer {
                 &self.suivi_du_geste,
                 (self.boite_vivante.as_ref(), self.reduites.carte()),
             )),
+
+            vues: &[],
         };
         for id in self.itineraires.prendre_les_dettes() {
             let fleche = self

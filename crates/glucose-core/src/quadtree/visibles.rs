@@ -149,6 +149,22 @@ pub fn noeud_au_rang(board: &crate::types::Board, rang: u32) -> Option<Noeud<'_>
     board.folders.get(r).map(Noeud::Dossier)
 }
 
+/// **Le nœud présenté à ce rang, tel qu'il se voit** : [`noeud_au_rang`], sauf une annotation
+/// dont la place vue (`vues`, triée par indice d'annotation) n'est pas la vraie (🐞 57). Avec
+/// [`Visibles::avec`], c'est le seul endroit où un rang se traduit en place vue.
+pub fn noeud_vu<'a>(
+    board: &'a crate::types::Board,
+    vues: &'a [(u32, crate::types::Annotation)],
+    rang: u32,
+) -> Option<Noeud<'a>> {
+    if let Some(i) = (rang as usize).checked_sub(board.images.len()) {
+        if let Ok(k) = vues.binary_search_by_key(&(i as u32), |v| v.0) {
+            return Some(Noeud::Annotation(&vues[k].1));
+        }
+    }
+    noeud_au_rang(board, rang)
+}
+
 /// **Le nœud `id` du tableau, de quelque sorte qu'il soit** — une image, une annotation, un
 /// dossier —, en parcourant le tableau. Avec l'index, [`noeud_au_rang`] le trouve en temps
 /// constant ; ceci est la porte de ceux qui n'en ont pas, et de l'index en retard.

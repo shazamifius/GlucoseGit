@@ -11,12 +11,10 @@ use crate::renderer::card::{card_text_layout, text_box, TEXT_ORIGIN};
 use crate::renderer::math::MathRenderer;
 use crate::renderer::richtext::{TextLayout, TextMode};
 use crate::typography::Typography;
-use glucose_core::arrow::{
-    barre_le_chemin, node_rect, node_rect_indexe, obstacle, Itineraire, Noeuds,
-};
+use glucose_core::arrow::{barre_le_chemin, node_rect, obstacle, Itineraire, Noeuds};
 use glucose_core::geometry::Rect;
 use glucose_core::membrane_reduite::CarteDesReductions;
-use glucose_core::quadtree::{noeud_au_rang, noeud_par_id, Noeud, SpatialHash, SuiviDuGeste};
+use glucose_core::quadtree::{noeud_par_id, noeud_vu, Noeud, SpatialHash, SuiviDuGeste};
 use glucose_core::text_anchors::resolve_anchors;
 use glucose_core::types::{Annotation, Board, TextAnchor};
 
@@ -100,6 +98,9 @@ pub(crate) struct NoeudsDuRendu<'a> {
     /// De quoi retenir les itinéraires et voir le geste en cours ; sans, chaque lecture d'un
     /// tracé cherche le sien dans l'index tel qu'il est.
     pub contournement: Option<Contournement<'a>>,
+    /// Les annotations qui se voient ailleurs que dans le document (glissade, 🐞 57) : leurs
+    /// extrémités et leurs obstacles se lisent à la place vue. Vide : tout est à sa place vraie.
+    pub vues: &'a [(u32, Annotation)],
 }
 
 impl NoeudsDuRendu<'_> {
@@ -113,7 +114,7 @@ impl NoeudsDuRendu<'_> {
     fn annotation(&self, id: &str) -> Option<&Annotation> {
         let par_l_index = self
             .index
-            .and_then(|i| noeud_au_rang(self.board, i.rang_de(id)?))
+            .and_then(|i| noeud_vu(self.board, self.vues, i.rang_de(id)?))
             .and_then(|n| match n {
                 Noeud::Annotation(a) if a.id() == id => Some(a),
                 _ => None,
@@ -127,7 +128,7 @@ impl NoeudsDuRendu<'_> {
     pub(crate) fn bloc(&self, id: &str) -> Option<Rect> {
         let par_l_index = self
             .index
-            .and_then(|i| noeud_au_rang(self.board, i.rang_de(id)?))
+            .and_then(|i| noeud_vu(self.board, self.vues, i.rang_de(id)?))
             .filter(|n| n.id() == id);
         obstacle(par_l_index.or_else(|| noeud_par_id(self.board, id))?)
     }
@@ -158,7 +159,12 @@ impl Noeuds for NoeudsDuRendu<'_> {
 
     fn boite(&self, id: &str) -> Option<Rect> {
         let boite = self.vivante(id).or_else(|| match self.index {
-            Some(index) => node_rect_indexe(self.board, index, id),
+            Some(index) => index
+                .rang_de(id)
+                .and_then(|r| noeud_vu(self.board, self.vues, r))
+                .filter(|n| n.id() == id)
+                .and_then(|n| n.rect())
+                .or_else(|| node_rect(self.board, id)),
             None => node_rect(self.board, id),
         })?;
         Some(match self.contournement.and_then(|c| c.bouts) {
@@ -223,7 +229,7 @@ impl Noeuds for NoeudsDuRendu<'_> {
                 .is_some_and(|v| v.carte.par_rang.get(rang as usize).copied().flatten() != v.cadre)
         };
         for rang in rangs.into_iter().filter(|&r| !ailleurs(r)) {
-            let Some(noeud) = noeud_au_rang(self.board, rang) else {
+            let Some(noeud) = noeud_vu(self.board, self.vues, rang) else {
                 continue;
             };
             if let Some(boite) = barre_le_chemin(noeud).filter(dans_la_zone) {

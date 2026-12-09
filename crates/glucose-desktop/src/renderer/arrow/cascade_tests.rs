@@ -59,6 +59,7 @@ fn chemin(app: &GlucoseApp, id: &str) -> Vec<(f64, f64)> {
         .find(|a| a.id() == id)
         .expect("la flèche");
     let noeuds = super::NoeudsDuRendu {
+        vues: &[],
         board,
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,
