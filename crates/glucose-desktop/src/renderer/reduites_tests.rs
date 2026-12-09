@@ -835,8 +835,28 @@ fn mode_3_l_objet_tenu_qui_franchit_la_boite_lance_son_entree() {
 /// dedans prend les mêmes nœuds à l'échelle 1 et à 2,07 (celle du pilote).
 #[test]
 fn mode_3_le_bord_pris_ne_depend_pas_du_zoom() {
+    // Le contenu remplit exactement, ou à 4 puis 20 unités (1 et 5 de la boîte vue, k = 1/4) du bord.
+    for decalage in [0.0, 4.0, 20.0] {
+        le_bord_est_a_m(decalage);
+    }
+}
+
+fn le_bord_est_a_m(decalage: f64) {
     let au_zoom = |s: f64| {
         let mut app = app_minimisee();
+        if decalage > 0.0 {
+            let board = app.store.project.active_board_id.clone();
+            app.store.remove_annotations(&board, &["grande"]);
+            let mut g = Annotation::membrane(
+                "grande",
+                100.0 + decalage,
+                200.0 + decalage,
+                800.0 - decalage,
+                800.0 - decalage,
+            );
+            g.set_membrane_id(Some("m".into()));
+            app.store.add_annotation(&board, g);
+        }
         let board = app.store.project.active_board_id.clone();
         let vue = Viewport {
             x: 0.0,

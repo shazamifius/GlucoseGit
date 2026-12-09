@@ -172,21 +172,33 @@ impl GlucoseApp {
                     .carte()
                     .is_some_and(|k| k.par_id.get(&c.id) == Some(&(i as u32)))
             });
-            // **Le bord d'une minimisée est à elle** (L4, ordre du chef du 09/12) : un contenu qui la
-            // remplit exactement dessine son bord sur le sien, et le clic y prend la minimisée.
-            ici.retain(|c| {
-                let boite = board.annotation(&c.id);
-                let remplit = boite.and_then(|a| a.rect()).is_some_and(|b| {
-                    let (v, m) = (r.boite_vers_le_monde(b), r.boite);
-                    (v.left - m.left).abs() + (v.top - m.top).abs() < 0.5
-                        && (v.width - m.width).abs() + (v.height - m.height).abs() < 0.5
-                });
-                !(remplit && c.kind == glucose_core::hit_priority::PickKind::MembraneEdge)
-            });
             // La plus profonde d'abord : elle est dessinée par-dessus celles qui la portent.
             dedans.splice(0..0, ici);
         }
         dedans.extend(candidats);
+        // **Dans la bande de son bord, une minimisée passe avant son propre contenu** (L4, règle du
+        // chef du 09/12), où que soit ce contenu : ce qui est dessiné au bord est ce qu'on attrape.
+        for (i, r) in reduites
+            .carte()
+            .map_or(&[][..], |c| &c.reductions)
+            .iter()
+            .enumerate()
+        {
+            let son_bord = dedans.iter().position(|c| {
+                c.id == r.membrane && c.kind == glucose_core::hit_priority::PickKind::MembraneEdge
+            });
+            let son_contenu = dedans.iter().position(|c| {
+                reduites
+                    .carte()
+                    .is_some_and(|k| k.par_id.get(&c.id) == Some(&(i as u32)))
+            });
+            if let (Some(bord), Some(contenu)) = (son_bord, son_contenu) {
+                if bord > contenu {
+                    let bord = dedans.remove(bord);
+                    dedans.insert(contenu, bord);
+                }
+            }
+        }
         // Une poignée prime sur tout (PICK-1) : celle d'une minimisée aussi, même quand un nœud de
         // son contenu se dessine sur le même coin (vu à l'essai : le clic tombait sur le bord de ce
         // nœud, la minimisée ne s'étirait pas). Tri stable : l'ordre du reste ne change pas.
