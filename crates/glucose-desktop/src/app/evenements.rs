@@ -53,7 +53,11 @@ impl GlucoseApp {
             WindowEvent::CursorMoved { position, .. } => {
                 // La souris a bouge : le prochain clic est voulu, pas une formalite.
                 self.clic_de_reveil = false;
+                // GLUCOSE_PERF : le temps de CHAQUE mouvement, geste compris (la poussée, l'écriture) —
+                // le dessin d'une image ne dit pas ce que coûte la main (🐞 69, fiche 299).
+                let debut = std::time::Instant::now();
                 self.handle_cursor_moved(*position);
+                crate::perf::event("souris", debut);
             }
             WindowEvent::MouseWheel { delta, .. } => self.handle_mouse_wheel(*delta),
             // Le pincement de macOS et d'iOS ; sous Wayland, il arrive par le pavé natif (fiche 93).

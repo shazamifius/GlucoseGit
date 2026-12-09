@@ -67,9 +67,13 @@ fn a_l_origine<'a>(
     annotations: &'a [Annotation],
     origines: &[(String, Rect)],
 ) -> Vec<AOrigine<'a>> {
+    // Une table : `origines` compte autant d'entrées que de nœuds poussés (6 000 à la poignée d'une
+    // étirée contre un mur), la chercher pour chaque nœud du tableau serait quadratique (🐞 69).
+    let table: std::collections::HashMap<&str, Rect> =
+        origines.iter().map(|o| (o.0.as_str(), o.1)).collect();
     (annotations.iter())
         .map(|noeud| {
-            let origine = origines.iter().find(|o| o.0 == noeud.id()).map(|o| o.1);
+            let origine = table.get(noeud.id()).copied();
             AOrigine {
                 noeud,
                 cadre: origine.or_else(|| noeud.rect()),
@@ -127,24 +131,85 @@ fn transposee(r: Rect) -> Rect {
 fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, Rect)> {
     let mut dessous = voisins.to_vec();
     dessous.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
-    // Chaque pousseur : sa boîte de départ, et sa boîte neuve.
-    let mut pousseurs: Vec<(Rect, Rect)> = vec![(cadre, neuve)];
+    // Chaque pousseur : sa boîte de départ, et sa boîte neuve — rangés par colonnes (leur étendue
+    // en x), pour que chaque voisin ne relise que les pousseurs de ses colonnes, pas tous : un mur
+    // de 6 000 cartes poussées était quadratique (🐞 69, fiche 299).
+    let mut pousseurs = Pousseurs::new(voisins);
+    pousseurs.ajouter(cadre, neuve);
     let mut pousses = Vec::new();
     for (rang, c) in dessous {
-        let haut = (pousseurs.iter())
-            .filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)
-            .map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))
-            .fold(c.top, f64::max);
+        let haut = pousseurs.haut_pour(c);
         // Un nœud qui n'a pas bougé ne pousse rien (sa boîte neuve est la sienne : le plus bas que
         // `haut` atteigne est le haut de `c`) : seuls ceux qui descendent deviennent pousseurs, et
         // la passe reste linéaire pour qui ne pousse que quelques voisins (fiche 278).
         if haut > c.top {
             let descendu = Rect { top: haut, ..c };
             pousses.push((rang, descendu));
-            pousseurs.push((c, descendu));
+            pousseurs.ajouter(c, descendu);
         }
     }
     pousses
+}
+
+/// **Les pousseurs d'un balayage, rangés par colonnes** : la largeur d'une colonne est la largeur
+/// moyenne des voisins (elle vient des données, aucune constante) ; une boîte qui couvre plus de
+/// huit colonnes vit à part et se lit toujours.
+struct Pousseurs {
+    colonne: f64,
+    par_colonne: std::collections::HashMap<i64, Vec<(Rect, Rect)>>,
+    grands: Vec<(Rect, Rect)>,
+}
+
+impl Pousseurs {
+    fn new(voisins: &[(usize, Rect)]) -> Self {
+        let somme: f64 = voisins.iter().map(|v| v.1.width).sum();
+        let colonne = (somme / voisins.len().max(1) as f64).max(1.0);
+        Self {
+            colonne,
+            par_colonne: std::collections::HashMap::new(),
+            grands: Vec::new(),
+        }
+    }
+
+    /// Les colonnes que couvre l'étendue en x de `r`.
+    fn colonnes(&self, r: Rect) -> std::ops::RangeInclusive<i64> {
+        let c = |x: f64| (x / self.colonne).floor() as i64;
+        c(r.left)..=c(r.right())
+    }
+
+    fn ajouter(&mut self, depart: Rect, neuve: Rect) {
+        let cols = self.colonnes(neuve);
+        if cols.end() - cols.start() > 8 {
+            self.grands.push((depart, neuve));
+            return;
+        }
+        for c in cols {
+            self.par_colonne.entry(c).or_default().push((depart, neuve));
+        }
+    }
+
+    /// Le haut que les pousseurs de ses colonnes donnent à `c` (le sien, s'ils ne l'atteignent pas).
+    fn haut_pour(&self, c: Rect) -> f64 {
+        let cols = self.colonnes(c);
+        let dans_la_largeur = cols.end() - cols.start() <= 8;
+        let lus: Box<dyn Iterator<Item = &(Rect, Rect)>> = if dans_la_largeur {
+            Box::new(
+                cols.filter_map(|k| self.par_colonne.get(&k))
+                    .flatten()
+                    .chain(self.grands.iter()),
+            )
+        } else {
+            Box::new(
+                self.par_colonne
+                    .values()
+                    .flatten()
+                    .chain(self.grands.iter()),
+            )
+        };
+        lus.filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)
+            .map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))
+            .fold(c.top, f64::max)
+    }
 }
 
 /// **Les voisins que pousse le nœud `id` pendant qu'on l'écrit** (fiche 145 ; sa réponse sur
@@ -245,6 +310,9 @@ pub fn pousser_dans_le_tableau(board: &mut Board, id: &str, bas: f64) {
     }
 }
 
+/// Les nœuds qui vont du même pas : la clé de ce pas (ses bits), le pas, leurs identifiants.
+type Groupe = ((u64, u64), (f64, f64), Vec<String>);
+
 /// Un nœud qui a changé de place : son identifiant, sa place d'avant, sa place d'après.
 pub type Deplace = (String, (f64, f64), (f64, f64));
 
@@ -274,13 +342,14 @@ impl Store {
         };
         let depart = a_l_origine(&b.annotations, origines);
         let faits = pousser_en_ecrivant(&depart, id, neuve);
-        let voulu =
-            |rang: usize, cadre: Rect| faits.iter().find(|f| f.0 == rang).map_or(cadre, |f| f.1);
+        let par_rang: std::collections::HashMap<usize, Rect> =
+            faits.iter().rev().copied().collect();
+        let anciens: std::collections::HashSet<&str> =
+            origines.iter().map(|o| o.0.as_str()).collect();
+        let voulu = |rang: usize, cadre: Rect| par_rang.get(&rang).copied().unwrap_or(cadre);
         let touches: Vec<(String, Rect)> = (depart.iter().enumerate())
             .filter(|(_, a)| a.id() != id)
-            .filter(|(r, a)| {
-                faits.iter().any(|f| f.0 == *r) || origines.iter().any(|o| o.0 == a.id())
-            })
+            .filter(|(r, a)| par_rang.contains_key(r) || anciens.contains(a.id()))
             .filter_map(|(r, a)| Some((a.id().to_string(), voulu(r, a.rect()?))))
             .collect();
         // Ce qui revient à son origine est oublié ; ce que la loi touche la première fois, retenu.
@@ -293,28 +362,85 @@ impl Store {
                 origines.push((qui, c));
             }
         }
+        self.ecrire_les_poussees(board_id, touches);
+    }
+
+    /// **Écrire ce que la loi a poussé**, en peu de gestes : les nœuds qui vont du même pas
+    /// (`dx`, `dy`) se translatent ensemble — un mur de 6 000 cartes poussées de 12 n'est qu'une
+    /// translation, pas 6 000 qui relisent chacune le tableau (🐞 69, fiche 299). Les membranes
+    /// (qui emportent leur contenu, et changent parfois de taille) gardent le chemin d'un nœud à
+    /// la fois, relu à chaque pas.
+    fn ecrire_les_poussees(&mut self, board_id: &str, touches: Vec<(String, Rect)>) {
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return;
+        };
+        let actuels: std::collections::HashMap<&str, (Rect, bool)> = (b.annotations.iter())
+            .filter_map(|a| {
+                Some((
+                    a.id(),
+                    (a.rect()?, matches!(a, Annotation::Membrane { .. })),
+                ))
+            })
+            .collect();
+        let mut groupes: Vec<Groupe> = Vec::new();
+        let mut a_part: Vec<(String, Rect)> = Vec::new();
+        let mut tailles: Vec<(String, Rect)> = Vec::new();
         for (qui, cible) in touches {
+            let Some(&(actuel, membrane)) = actuels.get(qui.as_str()) else {
+                continue;
+            };
+            if membrane {
+                a_part.push((qui, cible));
+                continue;
+            }
+            let delta = (cible.left - actuel.left, cible.top - actuel.top);
+            if delta.0 != 0.0 || delta.1 != 0.0 {
+                let cle = (delta.0.to_bits(), delta.1.to_bits());
+                match groupes.iter_mut().find(|g| g.0 == cle) {
+                    Some(g) => g.2.push(qui.clone()),
+                    None => groupes.push((cle, delta, vec![qui.clone()])),
+                }
+            }
+            if (cible.width - actuel.width).abs() > 1e-9
+                || (cible.height - actuel.height).abs() > 1e-9
+            {
+                tailles.push((qui, cible));
+            }
+        }
+        for (qui, cible) in tailles {
+            self.set_annotation_rect(board_id, &qui, cible);
+        }
+        for (_, delta, ids) in groupes {
+            self.translater_ensemble(board_id, &ids, delta);
+        }
+        for (qui, cible) in a_part {
             let Some(actuel) = (self.project.boards.iter().find(|b| b.id == board_id))
                 .and_then(|b| b.annotations.iter().find(|a| a.id() == qui))
                 .and_then(Annotation::rect)
             else {
                 continue;
             };
-            let (dx, dy) = (cible.left - actuel.left, cible.top - actuel.top);
-            if dx != 0.0 || dy != 0.0 {
-                let emport = (self.project.boards.iter().find(|b| b.id == board_id))
-                    .map(|b| super::membranes::Emport::de(b, &[], std::slice::from_ref(&qui)));
-                let t = emport.and_then(|e| {
-                    self.translation_de(board_id, &e, &super::choix::Choix::default(), (dx, dy))
-                });
-                if let Some(t) = t.filter(|t| t.apply(&mut self.project)) {
-                    self.record_as_one_gesture(vec![t]);
-                }
+            let delta = (cible.left - actuel.left, cible.top - actuel.top);
+            if delta.0 != 0.0 || delta.1 != 0.0 {
+                self.translater_ensemble(board_id, std::slice::from_ref(&qui), delta);
             }
-            let taille = (cible.width - actuel.width, cible.height - actuel.height);
-            if taille.0.abs() > 1e-9 || taille.1.abs() > 1e-9 {
+            if (cible.width - actuel.width).abs() > 1e-9
+                || (cible.height - actuel.height).abs() > 1e-9
+            {
                 self.set_annotation_rect(board_id, &qui, cible);
             }
+        }
+    }
+
+    /// Une translation de ces nœuds (et de ce qu'ils emportent), un seul pas dans le geste ouvert.
+    fn translater_ensemble(&mut self, board_id: &str, ids: &[String], delta: (f64, f64)) {
+        let emport = (self.project.boards.iter().find(|b| b.id == board_id))
+            .map(|b| super::membranes::Emport::de(b, &[], ids));
+        let t = emport.and_then(|e| {
+            self.translation_de(board_id, &e, &super::choix::Choix::default(), delta)
+        });
+        if let Some(t) = t.filter(|t| t.apply(&mut self.project)) {
+            self.record_as_one_gesture(vec![t]);
         }
     }
 

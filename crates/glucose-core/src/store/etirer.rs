@@ -215,4 +215,45 @@ mod tests {
             "plus qu'une image : {meilleure:?}"
         );
     }
+
+    /// **La poignée d'une étirée tient dans une image même quand elle pousse six mille voisins**
+    /// (🐞 69, fiche 299) : au pilote, chaque mouvement de souris coûtait ~157 ms (la poussée
+    /// relisait `origines` pour chaque nœud du tableau : quadratique). Une étirée, un mur de 6 000
+    /// cartes contre son bord, 20 000 au loin ; la poignée avance de 6 par pas, 20 pas ; la médiane tient dans une image.
+    #[test]
+    fn etirer_7_la_poignee_pousse_six_mille_voisins_dans_une_image() {
+        let (mut store, b) = tableau(0, 20_000);
+        let mut murs = Vec::new();
+        for i in 0..6000 {
+            let (x, y) = (210.0 + f64::from(i % 100) * 70.0, f64::from(i / 100) * 50.0);
+            murs.push(carte(&format!("m{i}"), x, y, 60.0, 40.0));
+        }
+        store
+            .active_board_mut()
+            .expect("tableau")
+            .annotations
+            .extend(murs);
+        let mut origines: Vec<(String, Rect)> = vec![("E".to_string(), boite(&store, &b, "E"))];
+        let mut durees = Vec::new();
+        for pas in 1..=20 {
+            let e = boite(&store, &b, "E");
+            store.set_annotation_rect(
+                &b,
+                "E",
+                Rect::new(e.left, e.top, 200.0 + 6.0 * f64::from(pas), e.height),
+            );
+            let depart = std::time::Instant::now();
+            store.pousser_en_ecrivant(&b, &mut origines, "E");
+            durees.push(depart.elapsed());
+        }
+        assert!(boite(&store, &b, "m0").left >= boite(&store, &b, "E").right());
+        // La médiane des vingt pas : sur une machine chargée (les épreuves tournent ensemble), un pas
+        // seul dit surtout qui d'autre calcule.
+        durees.sort();
+        let mediane = durees[durees.len() / 2];
+        assert!(
+            mediane.as_millis() < 10,
+            "un pas de poignée a pris {mediane:?} (médiane)"
+        );
+    }
 }

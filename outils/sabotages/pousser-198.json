@@ -82,8 +82,8 @@
  {
   "nom": "198 — le journal ne déplace qu'en hauteur",
   "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "if dx != 0.0 || dy != 0.0 {",
-  "apres": "if dy != 0.0 {",
+  "avant": "if delta.0 != 0.0 || delta.1 != 0.0 {\n                let cle",
+  "apres": "if delta.1 != 0.0 {\n                let cle",
   "cmd": [
    "bash",
    "outils/borne.sh",

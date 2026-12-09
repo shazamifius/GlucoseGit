@@ -2,8 +2,8 @@
   {
     "nom": "POUSSER-145 — le poussé ne pousse pas à son tour",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "pousseurs.push((c, descendu));",
-    "apres": "pousseurs.push((c, c));",
+    "avant": "pousseurs.ajouter(c, descendu);",
+    "apres": "pousseurs.ajouter(c, c);",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -123,8 +123,8 @@
   {
     "nom": "POUSSER-145 — ce qu'elle a poussé ne revient pas",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "faits.iter().any(|f| f.0 == *r) || origines.iter().any(|o| o.0 == a.id())",
-    "apres": "faits.iter().any(|f| f.0 == *r)",
+    "avant": "par_rang.contains_key(r) || anciens.contains(a.id())",
+    "apres": "par_rang.contains_key(r)",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -142,8 +142,8 @@
   {
     "nom": "POUSSER-145 — le journal ne déplace rien",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "let (dx, dy) = (cible.left - actuel.left, cible.top - actuel.top);",
-    "apres": "let (dx, dy) = (0.0, 0.0);",
+    "avant": "let delta = (cible.left - actuel.left, cible.top - actuel.top);\n            if delta.0 != 0.0 || delta.1 != 0.0 {\n                let cle",
+    "apres": "let delta = (0.0_f64, 0.0_f64);\n            if delta.0 != 0.0 || delta.1 != 0.0 {\n                let cle",
     "cmd": [
       "bash",
       "outils/borne.sh",
