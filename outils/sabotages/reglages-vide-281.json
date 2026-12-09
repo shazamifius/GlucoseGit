@@ -1,0 +1,1 @@
+[{"nom":"fiche 281 : un dossier de réglages vide n'écrit nulle part","fichier":"crates/glucose-desktop/src/mise_a_jour/cycle.rs","avant":"if reglages.as_os_str().is_empty() {","apres":"if false {","cmd":["bash","outils/borne.sh","nix","develop","-c","cargo","test","-p","glucose-desktop","--lib","--","couper_sans_dossier"]}]

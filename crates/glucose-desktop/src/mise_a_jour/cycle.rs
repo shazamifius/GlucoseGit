@@ -62,7 +62,13 @@ pub fn retenue_coupee(reglages: &Path) -> bool {
 }
 
 /// Retient son choix.
+///
+/// **Un dossier de réglages vide n'écrit nulle part** (🐞 281 : une application d'épreuve, dont le
+/// dossier n'est pas posé, laissait `sans-mise-a-jour` dans le dossier courant — celui du crate).
 pub fn retenir_coupure(reglages: &Path, couper: bool) -> std::io::Result<()> {
+    if reglages.as_os_str().is_empty() {
+        return Err(std::io::Error::other("aucun dossier de réglages"));
+    }
     let chemin = reglages.join(COUPEES);
     if couper {
         std::fs::create_dir_all(reglages)?;

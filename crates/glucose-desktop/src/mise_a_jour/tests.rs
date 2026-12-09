@@ -240,3 +240,12 @@ fn l_interrupteur_coupe_la_veille_sauf_vide_ou_zero() {
     assert!(cycle::coupee_par(Some(OsStr::new("1"))));
     assert!(cycle::coupee_par(Some(OsStr::new("oui"))));
 }
+
+/// **Un dossier de réglages vide n'écrit nulle part** : une application d'épreuve (le singe, qui
+/// répond au hasard aux questions) laissait `sans-mise-a-jour` dans le dossier courant.
+#[test]
+fn couper_sans_dossier_de_reglages_n_ecrit_rien() {
+    let ici = std::path::Path::new("");
+    assert!(cycle::retenir_coupure(ici, true).is_err());
+    assert!(!std::path::Path::new("sans-mise-a-jour").exists());
+}
