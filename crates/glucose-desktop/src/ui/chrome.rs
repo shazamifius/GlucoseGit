@@ -130,6 +130,7 @@ pub fn parcourir(
     if let Some(m) = rail::morceau(ui) {
         recevoir(m);
     }
+    super::bande_vivante::peindre(ui, store, theme, taille);
     super::rideaux::tenir(ui, typo, theme, taille);
     if let Some(m) = super::rideaux::morceau(ui) {
         recevoir(m);

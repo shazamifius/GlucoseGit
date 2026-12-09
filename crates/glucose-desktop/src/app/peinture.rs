@@ -534,12 +534,6 @@ fn poser_la_chrome(
         pointer,
         echelle,
     } = chrome;
-    crate::ui::bande_vivante::peindre(
-        ui,
-        store,
-        &renderer.theme,
-        (vue.width() as f32, vue.height() as f32),
-    );
     let ecran = ScreenFrame {
         width: vue.width() as f32,
         height: vue.height() as f32,
