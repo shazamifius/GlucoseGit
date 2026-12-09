@@ -1,0 +1,116 @@
+[
+ {
+  "nom": "le décalage part du mauvais côté (le nœud saute)",
+  "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
+  "avant": "let depart = (cx + de.0 - vers.0, cy + de.1 - vers.1);",
+  "apres": "let depart = (cx + vers.0 - de.0, cy + vers.1 - de.1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "animation::glissement"
+  ]
+ },
+ {
+  "nom": "une glissade interrompue oublie ce qui reste (saut)",
+  "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
+  "avant": "let depart = (cx + de.0 - vers.0, cy + de.1 - vers.1);",
+  "apres": "let depart = (de.0 - vers.0, de.1 - vers.1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "animation::glissement"
+  ]
+ },
+ {
+  "nom": "la fin ne demande plus son image",
+  "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
+  "avant": "self.courait.replace(court) || court",
+  "apres": "court",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "animation::glissement"
+  ]
+ },
+ {
+  "nom": "la glissade ne rejoint jamais tout à fait la place",
+  "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
+  "avant": "let reste = 1.0 - Curve::EaseOutCubic.at((ms - self.debut_ms) / DUREE_MS);",
+  "apres": "let reste = 1.0 - 0.99 * Curve::EaseOutCubic.at((ms - self.debut_ms) / DUREE_MS);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "animation::glissement"
+  ]
+ },
+ {
+  "nom": "le débord oublie les décalages négatifs",
+  "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
+  "avant": "x.abs().max(y.abs())",
+  "apres": "x.max(y)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "animation::glissement"
+  ]
+ },
+ {
+  "nom": "les glissades finies ne s'oublient pas",
+  "fichier": "crates/glucose-desktop/src/animation/glissement.rs",
+  "avant": "self.glissades.retain(|_, g| !g.finie(ms));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "animation::glissement"
+  ]
+ }
+]
