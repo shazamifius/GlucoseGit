@@ -4,6 +4,9 @@ use crate::geometry::Rect;
 use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::{HashMap, HashSet};
 
+mod depot;
+pub use depot::translations_au_depot;
+
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
 pub const STRETCH_PADDING: f64 = 32.0;
 

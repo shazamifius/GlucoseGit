@@ -24,7 +24,8 @@ use super::journal::{Edit, Slot};
 use super::Store;
 use crate::geometry::Rect;
 use crate::membrane_space::{
-    items_of_board, reconcile_membership, resolve_items, MembershipChange, ResolveOptions,
+    items_of_board, reconcile_membership, resolve_items, translations_au_depot, MembershipChange,
+    ResolveOptions,
 };
 use crate::types::{Annotation, Board};
 use std::collections::{HashMap, HashSet};
@@ -226,7 +227,9 @@ impl Store {
         // L'ordre des écritures ne doit rien au hasard d'un ensemble : le journal, et
         // l'histoire qui le rejoue, restent les mêmes d'une exécution à l'autre.
         changements.sort_by(|a, b| a.id.cmp(&b.id));
-        self.poser_les_appartenances(board_id, &changements);
+        // Un nœud qui change d'échelle garde son centre vu (fiche 278) : sa place vraie suit.
+        let deplacements = translations_au_depot(&items, &vus, &changements);
+        self.poser_les_appartenances_et_places(board_id, &changements, &deplacements);
     }
 
     /// Écrit ces appartenances, par le journal. Aucune flèche ne bouge : seule l'appartenance
@@ -235,6 +238,17 @@ impl Store {
         &mut self,
         board_id: &str,
         changements: &[MembershipChange],
+    ) {
+        self.poser_les_appartenances_et_places(board_id, changements, &[]);
+    }
+
+    /// Les mêmes appartenances, et ces places vraies décalées `(id, dx, dy)` — **un seul geste**,
+    /// donc un seul `Ctrl+Z` qui rend l'appartenance et la place.
+    pub(super) fn poser_les_appartenances_et_places(
+        &mut self,
+        board_id: &str,
+        changements: &[MembershipChange],
+        deplacements: &[(String, f64, f64)],
     ) {
         let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
             return;
@@ -251,6 +265,24 @@ impl Store {
             } else if let Some(i) = b.annotations.iter().position(|a| a.id() == c.id) {
                 let avant = b.annotations[i].clone();
                 b.annotations[i].set_membrane_id(c.membrane_id.clone());
+                edits.push(Edit::Annotation {
+                    board: board_id.to_string(),
+                    slot: Slot::changed(i, avant, b.annotations[i].clone()),
+                });
+            }
+        }
+        for (id, dx, dy) in deplacements {
+            if let Some(i) = b.images.iter().position(|x| &x.id == id) {
+                let avant = b.images[i].clone();
+                b.images[i].x += dx;
+                b.images[i].y += dy;
+                edits.push(Edit::Image {
+                    board: board_id.to_string(),
+                    slot: Slot::changed(i, avant, b.images[i].clone()),
+                });
+            } else if let Some(i) = b.annotations.iter().position(|a| a.id() == id) {
+                let avant = b.annotations[i].clone();
+                b.annotations[i].translate(*dx, *dy);
                 edits.push(Edit::Annotation {
                     board: board_id.to_string(),
                     slot: Slot::changed(i, avant, b.annotations[i].clone()),

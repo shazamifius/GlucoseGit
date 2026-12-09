@@ -157,7 +157,7 @@ export const NOMS = {
     "acquerir", "agrandir", "annotations", "ariane", "atelier", "bande", "blit", "clear",
     "composants", "cull", "docks", "effacer", "encoder", "etages", "fleches", "folders", "grid",
     "grille", "halos", "hues", "images", "index", "lueurs", "membranes", "minimap",
-    "occlusion", "ornements", "poses", "present", "reclamer", "recolte", "region", "releve",
+    "occlusion", "ornements", "poses", "present", "reclamer", "recolte", "bande_avant", "bande_focus", "bande_peinte", "bande_rendu_pris", "region", "releve",
     "relever", "reperes", "report", "sonde", "soumettre", "teintes", "tempo", "textures", "tuile", "ui",
     "vignettes", "zones",
   ],
