@@ -150,3 +150,38 @@ fn rideau_2_le_fil_d_ariane_ramene_au_focus() {
         "revenu en focus sur sa membrane"
     );
 }
+
+/// **« + » se défait d'un seul `Ctrl+Z`** — le rideau ET son tableau —, se refait, et le document
+/// relu le porte (fiche 277, « reste à prouver » du 09/12). Par le vrai clic et les vraies
+/// commandes d'annuler et de rétablir.
+#[test]
+fn rideau_3_plus_se_defait_d_un_seul_ctrl_z_se_refait_et_se_relit() {
+    let (mut app, porteur) = en_focus_sur_m();
+    cliquer(&mut app, &Geste::Creer);
+    let rideau = app.store.project.active_board_id.clone();
+    assert_ne!(rideau, porteur);
+
+    app.annuler();
+    assert!(
+        app.store.rideaux_de("M").is_empty(),
+        "un seul Ctrl+Z retire le rideau de sa membrane"
+    );
+    assert!(
+        app.store.membrane_du_rideau(&rideau).is_none(),
+        "…et son tableau"
+    );
+    assert_eq!(
+        app.store.project.active_board_id, porteur,
+        "on retombe sur le tableau de la membrane"
+    );
+
+    app.retablir();
+    assert_eq!(app.store.rideaux_de("M").len(), 1, "refait : le rideau");
+    assert!(app.store.membrane_du_rideau(&rideau).is_some());
+
+    let (schema, octets) = glucose_core::persist::encode_document_au_plus_petit(&app.store.project);
+    let relu = glucose_core::persist::decode_document_v(&octets, schema).expect("se relit");
+    let mut lu = glucose_core::store::Store::new("Q");
+    lu.load_project(relu);
+    assert_eq!(lu.rideaux_de("M").len(), 1, "relancé : le rideau est là");
+}
