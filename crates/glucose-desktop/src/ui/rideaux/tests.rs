@@ -100,3 +100,36 @@ fn rideau_sans_rideau_pas_de_bande() {
         "hors du « + », le clic descend"
     );
 }
+
+/// **La bande nomme l'autre espace** : en focus, « rideau de Mary » à sa couleur ; dans le rideau,
+/// le titre de la membrane.
+#[test]
+fn rideau_bande_nomme_l_autre_espace() {
+    use glucose_core::curtain_model::CurtainOwner;
+    use glucose_core::types::Annotation;
+    let mut store = Store::new("P");
+    let tableau = store.project.active_board_id.clone();
+    let mut m = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+    if let Annotation::Membrane { text, .. } = &mut m {
+        *text = Some("Chimie".into());
+    }
+    store.add_annotation(&tableau, m);
+    let moi = CurtainOwner {
+        id: "mary".into(),
+        name: "Mary".into(),
+        color: "#ff0d4b".into(),
+    };
+    let rideau = store.creer_un_rideau("m", moi, 7).expect("la membrane");
+    store.set_active_board_id(&tableau);
+    let mut ui = UiState::default();
+    decider(&mut ui, &store, Some("m"));
+    let r = ui.rideaux.as_ref().expect("la bande");
+    assert_eq!(
+        r.autre,
+        Some(("rideau de Mary".into(), Some((255, 13, 75))))
+    );
+    store.set_active_board_id(&rideau);
+    decider(&mut ui, &store, None);
+    let r = ui.rideaux.as_ref().expect("dans le rideau");
+    assert_eq!(r.autre.as_ref().map(|a| a.0.as_str()), Some("Chimie"));
+}

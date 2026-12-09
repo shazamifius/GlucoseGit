@@ -479,8 +479,7 @@ impl Renderer {
         header_h: f32,
         cadrage: Cadrage,
     ) -> bool {
-        let width = pixmap.width();
-        let height = pixmap.height();
+        let (width, height) = (pixmap.width(), pixmap.height());
         self.densite = ui.scale();
         let (vp, rangs, densite) = self.cadrer(store, (width, height), header_h, cadrage);
         let boites = (self.boite_vivante.as_ref(), self.reduites.carte());

@@ -138,5 +138,65 @@
    "--",
    "rideau_sans"
   ]
+ },
+ {
+  "nom": "RIDEAU-bande : le rideau n'est pas nommé",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        format!(\"rideau de {}\", c.owner_name),",
+  "apres": "        String::new(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_bande_nomme"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : la membrane perd son titre",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "            text.clone()\n                .filter(|t| !t.is_empty())\n                .unwrap_or_else(|| \"Membrane\".into()),",
+  "apres": "            \"Membrane\".into(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_bande_nomme"
+  ]
+ },
+ {
+  "nom": "RIDEAU-bande : le rideau perd sa couleur",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        parse_hex_rgb(&c.owner_color),\n    ))",
+  "apres": "        None,\n    ))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_bande_nomme"
+  ]
  }
 ]

@@ -47,8 +47,8 @@
  {
   "nom": "GRIS-2 le nom d'une zone se tait de loin",
   "fichier": "crates/glucose-desktop/src/renderer/zone.rs",
-  "avant": "    let scale = pass.echelle();\n    let zones = visibles(store, pass, ecran);",
-  "apres": "    let scale = pass.echelle();\n    if !scale.draws_detail() {\n        return false;\n    }\n    let zones = visibles(store, pass, ecran);",
+  "avant": "    let scale = pass.echelle();\n    let zones = visibles(pass, ecran);",
+  "apres": "    let scale = pass.echelle();\n    if !scale.draws_detail() {\n        return false;\n    }\n    let zones = visibles(pass, ecran);",
   "cmd": [
    "cargo",
    "test",
@@ -168,12 +168,20 @@
   ]
  },
  {
-    "nom": "GRIS-2 la lueur d'une membrane disparaît",
-    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes/champs.rs",
-    "avant": "(forme, f32::from(alpha) / 255.0 * self.presence)",
-    "apres": "(forme, f32::from(alpha) / 255.0 * 0.0)",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "gris_2_de_loin_la_lueur"]
-  },
+  "nom": "GRIS-2 la lueur d'une membrane disparaît",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes/champs.rs",
+  "avant": "(forme, f32::from(alpha) / 255.0 * self.presence)",
+  "apres": "(forme, f32::from(alpha) / 255.0 * 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gris_2_de_loin_la_lueur"
+  ]
+ },
  {
   "nom": "GRIS-2 le SVG perd ses lettres de loin",
   "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",

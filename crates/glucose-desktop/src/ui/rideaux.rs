@@ -45,6 +45,9 @@ pub struct Rideaux {
     pub part: f32,
     /// La membrane dont la bande règle la part (la sienne en focus, celle du rideau dedans).
     pub membrane: Option<String>,
+    /// **L'autre espace**, que la bande nomme : son titre et la couleur qui le porte (le rideau
+    /// de Mary, ou la membrane quand on est dans un rideau).
+    pub autre: Option<(String, Couleur)>,
 }
 
 impl Rideaux {
@@ -73,6 +76,12 @@ impl Rideaux {
         self.languettes.iter().any(|(g, _)| *g != Geste::Creer)
     }
 
+    /// Avec le nom et la couleur de l'autre espace.
+    pub fn avec_l_autre(mut self, autre: Option<(String, Couleur)>) -> Self {
+        self.autre = autre;
+        self
+    }
+
     /// Avec la part que la membrane a retenue.
     pub fn avec_la_part(mut self, membrane: &str, part: f64) -> Self {
         self.part = part as f32;
@@ -94,21 +103,65 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     }
     let dans_un_rideau = vu.0.as_deref().and_then(|t| store.membrane_du_rideau(t));
     let montre = match (dans_un_rideau, membrane) {
-        (Some((_, m)), _) => {
-            Some(Rideaux::d_un_rideau().avec_la_part(m, store.part_des_rideaux(m)))
-        }
+        (Some((_, m)), _) => Some(
+            Rideaux::d_un_rideau()
+                .avec_la_part(m, store.part_des_rideaux(m))
+                .avec_l_autre(la_membrane_nommee(store, m)),
+        ),
         (_, Some(m)) => Some(
             Rideaux::d_une_membrane(
                 (store.rideaux_de(m).iter())
                     .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
                     .collect(),
             )
-            .avec_la_part(m, store.part_des_rideaux(m)),
+            .avec_la_part(m, store.part_des_rideaux(m))
+            .avec_l_autre(le_rideau_nomme(store, m)),
         ),
         _ => None,
     };
     ui.rideaux_vus = Some(vu);
     ui.rideaux = montre;
+}
+
+/// **Le rideau que la bande nomme** : « rideau de Mary », à la couleur de son propriétaire.
+fn le_rideau_nomme(store: &Store, membrane: &str) -> Option<(String, Couleur)> {
+    let c = *store.rideaux_de(membrane).first()?;
+    Some((
+        format!("rideau de {}", c.owner_name),
+        parse_hex_rgb(&c.owner_color),
+    ))
+}
+
+/// **La membrane que la bande nomme** quand on est dans son rideau : son titre, sa couleur.
+fn la_membrane_nommee(store: &Store, membrane: &str) -> Option<(String, Couleur)> {
+    use glucose_core::types::Annotation;
+    let porteur = store.membrane_du_rideau(&store.active_board()?.id)?.0;
+    match store.project.annotation(porteur, membrane)? {
+        Annotation::Membrane { text, color, .. } => Some((
+            text.clone()
+                .filter(|t| !t.is_empty())
+                .unwrap_or_else(|| "Membrane".into()),
+            color.as_deref().and_then(parse_hex_rgb),
+        )),
+        _ => None,
+    }
+}
+
+/// Le titre qui tient dans `largeur` : coupé, il finit par « … ».
+fn tronquer(typo: &Typography, titre: &str, largeur: f32, style: TextStyle) -> String {
+    let mut t: Vec<char> = titre.chars().collect();
+    while !t.is_empty()
+        && typo
+            .measure_text(&t.iter().collect::<String>(), style.size, style.face)
+            .0
+            > largeur
+    {
+        t.pop();
+        if let Some(d) = t.last_mut() {
+            *d = '…';
+        }
+    }
+    t.into_iter().collect()
 }
 
 pub type Boite = (f32, f32, f32, f32);
@@ -237,6 +290,14 @@ pub(super) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, ecran: (
     if let Some(r) = Rect::from_xywh(0.0, 0.0, s.max(1.0), zone.3) {
         fill_crisp(&mut tampon.as_mut(), r, theme.border_subtle);
     }
+    if let Some((nom, couleur)) = r.autre.as_ref().filter(|_| bande(ui, ecran).is_some()) {
+        nommer_l_autre(
+            &mut tampon.as_mut(),
+            (nom, *couleur),
+            (typo, theme),
+            (zone.2, s),
+        );
+    }
     for ((geste, couleur), b) in r.languettes.iter().zip(&boites) {
         let boite = (b.0 - origine.0, b.1 - origine.1, b.2, b.3);
         dessiner(
@@ -267,6 +328,34 @@ pub(super) fn morceau(ui: &UiState) -> Option<super::chrome::Morceau<'_>> {
         origine: cache.origine,
         melange: Melange::Composer,
     })
+}
+
+/// **Le nom de l'autre espace**, en haut de la bande, après un liseré à sa couleur sur toute la
+/// hauteur de son bord intérieur.
+fn nommer_l_autre(
+    tampon: &mut PixmapMut,
+    (nom, couleur): (&str, Couleur),
+    (typo, theme): (&Typography, &Theme),
+    (largeur, s): (f32, f32),
+) {
+    let hauteur = tampon.height() as f32;
+    if let (Some((cr, cg, cb)), Some(r)) = (couleur, Rect::from_xywh(0.0, 0.0, LISERE * s, hauteur))
+    {
+        fill_crisp(tampon, r, Color::from_rgba8(cr, cg, cb, 255));
+    }
+    let style = TextStyle {
+        size: 13.0 * s,
+        color: theme.text_primary,
+        face: Face::Regular,
+    };
+    let marge = (LISERE + 8.0) * s;
+    let titre = tronquer(
+        typo,
+        nom,
+        (largeur - marge - LANGUETTE.0 * s).max(0.0),
+        style,
+    );
+    typo.draw_text(tampon, &titre, marge, 12.0 * s, style);
 }
 
 /// Une languette : le fond de la bande, un filet, le liseré du propriétaire côté écran, et son
