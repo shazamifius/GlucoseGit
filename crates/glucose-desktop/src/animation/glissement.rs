@@ -100,6 +100,11 @@ impl Glissements {
             .fold(0.0, f64::max)
     }
 
+    /// Les identifiants de ceux qui glissent (ou viennent de finir, tant qu'on ne les a pas oubliés).
+    pub fn ids(&self) -> impl Iterator<Item = &str> {
+        self.glissades.keys().map(String::as_str)
+    }
+
     /// Tout se pose d'un coup : un autre tableau, un document qu'on ouvre, un Ctrl+Z.
     pub fn poser_tout(&mut self) {
         self.glissades.clear();

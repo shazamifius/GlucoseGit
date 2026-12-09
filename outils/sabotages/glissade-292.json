@@ -74,5 +74,24 @@
    "--lib",
    "glissade"
   ]
+ },
+ {
+  "nom": "la place vue d'une carte hors écran ne glisse pas (sa flèche reste)",
+  "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
+  "avant": "vue.translate(dx, dy);",
+  "apres": "if ann.rect().is_some_and(|r| r.top > -1000.0) { vue.translate(dx, dy); }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "glissade"
+  ]
  }
 ]

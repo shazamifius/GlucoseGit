@@ -481,7 +481,7 @@ impl Renderer {
         let (vp, rangs, densite) = self.cadrer(store, (width, height), header_h, cadrage);
         let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
         let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
-        let vues = self.vues_en_glissade(store, &rangs);
+        let vues = self.vues_en_glissade(store);
         let pass = ViewPass {
             vp,
             visibles: &rangs,

@@ -6,13 +6,14 @@ use super::Renderer;
 use glucose_core::types::Annotation;
 
 impl Renderer {
-    /// **Les annotations visibles qui glissent**, copiées à leur place vue, triées par indice dans les annotations du tableau (et non par rang).
-    /// Vide — sans rien parcourir — quand rien ne glisse ou quand l'horloge n'est pas posée
+    /// **Les annotations qui glissent**, copiées à leur place vue, triées par indice dans les
+    /// annotations du tableau (et non par rang). On part de ceux qui glissent, non de ce qui se
+    /// voit : une flèche visible peut viser une carte qui glisse hors de l'écran, et lit sa place
+    /// vue. Vide — sans rien parcourir — quand rien ne glisse ou quand l'horloge n'est pas posée
     /// (export, épreuves : tout se voit alors à sa place vraie).
     pub(super) fn vues_en_glissade(
         &self,
         store: &glucose_core::store::Store,
-        rangs: &[u32],
     ) -> Vec<(u32, Annotation)> {
         let Some(ms) = self.horloge_ms else {
             return Vec::new();
@@ -23,16 +24,23 @@ impl Renderer {
         else {
             return Vec::new();
         };
-        glucose_core::quadtree::Visibles::nouvelles(rangs, board)
-            .annotations_indexees()
-            .filter_map(|(i, ann)| {
-                let (dx, dy) = self.glissements.decalage(ann.id(), ms);
-                (dx != 0.0 || dy != 0.0).then(|| {
-                    let mut vue = ann.clone();
-                    vue.translate(dx, dy);
-                    (i, vue)
-                })
+        let mut vues: Vec<(u32, Annotation)> = self
+            .glissements
+            .ids()
+            .filter_map(|id| {
+                let (dx, dy) = self.glissements.decalage(id, ms);
+                if dx == 0.0 && dy == 0.0 {
+                    return None;
+                }
+                let i =
+                    (self.spatial_hash.rang_de(id)? as usize).checked_sub(board.images.len())?;
+                let ann = board.annotations.get(i).filter(|a| a.id() == id)?;
+                let mut vue = ann.clone();
+                vue.translate(dx, dy);
+                Some((i as u32, vue))
             })
-            .collect()
+            .collect();
+        vues.sort_by_key(|v| v.0);
+        vues
     }
 }

@@ -126,3 +126,22 @@ fn un_seul_renderer_suit_la_glissade_fleche_comprise() {
         );
     }
 }
+
+/// **Une carte hors écran qui glisse, sa flèche visible** : la flèche lit la place vue de son
+/// bout, même quand la carte n'est pas parmi ce qui se voit.
+#[test]
+fn la_fleche_suit_une_carte_qui_glisse_hors_de_l_ecran() {
+    let (de, vers) = ((40.0, -1900.0), (40.0, -2400.0));
+    let mut renderer = Renderer::new();
+    renderer.glissements.declarer("t", de, vers, 0.0);
+    for ms in [0.0, 100.0, 200.0] {
+        renderer.horloge_ms = Some(ms);
+        let (dx, dy) = renderer.glissements.decalage("t", ms);
+        let vue = rendre(&mut renderer, &document(vers.0, vers.1));
+        let attendu = reel(vers.0 + dx, vers.1 + dy);
+        assert!(
+            vue.data() == attendu.data(),
+            "à {ms} ms, la flèche ne suit pas la carte hors écran"
+        );
+    }
+}
