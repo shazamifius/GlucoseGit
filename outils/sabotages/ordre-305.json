@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "305 — l'ordre du monde redevient celui des tuiles (plus de tri par rang du tableau)",
+  "fichier": "crates/glucose-desktop/src/present/monde_gpu.rs",
+  "avant": "    ordre.sort_unstable();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_l_ordre"
+  ]
+ },
+ {
+  "nom": "305 — la clé d'une lueur n'est plus le rang de son nœud",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/releve.rs",
+  "avant": "            cles_l.push(rang as u32);",
+  "apres": "            cles_l.push(0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_l_ordre"
+  ]
+ },
+ {
+  "nom": "305 — la clé d'une forme n'est plus le rang de son nœud",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde/releve.rs",
+  "avant": "        cles_p.resize(releve.primitives.len(), rang as u32);",
+  "apres": "        cles_p.resize(releve.primitives.len(), 0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_l_ordre"
+  ]
+ },
+ {
+  "nom": "305 — les formes du monde ignorent l'ordre (le nuanceur lit l'instance)",
+  "fichier": "crates/glucose-desktop/src/present/formes_gpu/formes.wgsl",
+  "avant": "return sommet(v, ordre[i]);",
+  "apres": "return sommet(v, i);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_le_monde"
+  ]
+ },
+ {
+  "nom": "305 — les lueurs du monde ignorent l'ordre (le nuanceur lit l'instance)",
+  "fichier": "crates/glucose-desktop/src/present/lueurs_gpu.rs",
+  "avant": "return sommet(v, ordre[i]);",
+  "apres": "return sommet(v, i);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_les_lueurs"
+  ]
+ }
+]

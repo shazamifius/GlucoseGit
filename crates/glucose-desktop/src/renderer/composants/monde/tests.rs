@@ -3,6 +3,9 @@
 //! (origine × échelle + vue)`. Sans la carte graphique : les nombres seuls.
 
 use super::*;
+use crate::present::formes_gpu::Genre;
+use crate::renderer::card::vecteurs::carte_en_gris;
+use crate::renderer::vectoriel::Releve;
 use crate::renderer::Renderer;
 use glucose_core::types::{Annotation, Viewport};
 
@@ -111,7 +114,7 @@ fn test_53_la_tuile_a_l_echelle_est_le_releve_a_l_ecran() {
     }
 }
 
-/// Un tableau de trois nœuds de texte, un par cellule de mille unités, et un pense-bête.
+/// Un tableau de trois noeuds_vus de texte, un par cellule de mille unités, et un pense-bête.
 fn le_tableau() -> glucose_core::store::Store {
     let mut store = glucose_core::store::Store::new("monde");
     let b = store.project.active_board_id.clone();
@@ -203,7 +206,7 @@ fn test_53_les_tuiles_se_batissent_sous_budget_et_le_retard_se_dessine_a_l_ancie
 
 /// **Une tuile périmée n'est pas posée** (🐞 53, fiche 304) : un nœud neuf dans deux cellules, un
 /// budget nul — une seule tuile se relève, l'autre garde ses formes d'avant, et **ne se pose pas**
-/// (ses nœuds se dessinent à l'ancienne) : l'image montrerait sinon un tableau qui n'est plus le sien.
+/// (ses noeuds_vus se dessinent à l'ancienne) : l'image montrerait sinon un tableau qui n'est plus le sien.
 #[test]
 fn test_53_une_tuile_perimee_n_est_pas_posee() {
     use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
@@ -260,4 +263,95 @@ fn test_53_une_tuile_perimee_n_est_pas_posee() {
         2,
         "la tuile périmée ne se pose pas"
     );
+}
+
+/// **L'ordre de dessin du monde est celui du tableau** (🐞 53, fiche 305) : trois noeuds_vus dont le
+/// premier du tableau est dans la dernière cellule — l'ordre des tuiles est donc l'inverse de celui
+/// du tableau —, et un quatrième dans la cellule du milieu, posé après : formes et lueurs, une fois
+/// fusionnées d'une tuile à l'autre, se suivent nœud par nœud dans l'ordre du tableau.
+#[test]
+fn test_305_l_ordre_de_dessin_du_monde_est_celui_du_tableau() {
+    use crate::present::monde_gpu::fusionner;
+    use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
+    let mut store = glucose_core::store::Store::new("ordre");
+    let b = store.project.active_board_id.clone();
+    for (id, x) in [
+        ("n0", 2100.0),
+        ("n1", 100.0),
+        ("n2", 1100.0),
+        ("n3", 1500.0),
+    ] {
+        store.add_annotation(&b, Annotation::text(id, x, 0.0, id));
+    }
+    let renderer = Renderer::new();
+    let vp = Viewport {
+        scale: 0.1,
+        x: 0.0,
+        y: 0.0,
+    };
+    let regime = Regime::de(
+        (vp, 1.0),
+        crate::renderer::Regard::immobile(),
+        (1920, 600),
+        0.0,
+    );
+    let board = store.active_board().expect("un tableau");
+    let mut index = SpatialHash::new(1000.0);
+    index.index_board(board);
+    let rangs = tous_les_rangs(board);
+    let pass = crate::params::ViewPass {
+        board: Some(board),
+        vp,
+        visibles: &rangs,
+        vues: &[],
+        index: &index,
+        contournement: None,
+        header_h: 0.0,
+        densite: 1.0,
+    };
+    let mut pavage = Pavage::default();
+    pavage.avancer(
+        (renderer.kit(), &store, pass),
+        (&[], &[], None),
+        (Duration::from_secs(60), ecran_du_monde(&regime)),
+    );
+    let (formes, lueurs) = pavage.a_poser(&regime);
+    assert_eq!(formes.tuiles.len(), 3, "trois cellules, trois tuiles");
+    // Les tuiles se suivent dans l'ordre de leurs cellules : n1, (n2, n3), n0 — pas celui du tableau.
+    let ordre_des_tuiles: Vec<u32> = formes.tuiles.iter().map(|t| t.cles[0]).collect();
+    assert_eq!(
+        ordre_des_tuiles,
+        [1, 2, 0],
+        "l'ordre des tuiles n'est pas celui du tableau"
+    );
+    fn fusion<T>(tuiles: &[crate::present::monde_gpu::Tuile<T>]) -> Vec<u32> {
+        let mut cles = Vec::new();
+        let mut plages = Vec::new();
+        for t in tuiles {
+            let debut = cles.len() as u32;
+            cles.extend(t.cles.iter());
+            plages.push(debut..cles.len() as u32);
+        }
+        fusionner(&plages, &cles)
+            .into_iter()
+            .map(|e| cles[e as usize])
+            .collect()
+    }
+    for (nom, fusionnees) in [
+        ("formes", fusion(&formes.tuiles)),
+        ("lueurs", fusion(&lueurs.tuiles)),
+    ] {
+        assert!(!fusionnees.is_empty(), "{nom} : rien à dessiner");
+        assert!(
+            fusionnees.windows(2).all(|w| w[0] <= w[1]),
+            "{nom} : l'ordre du tableau n'est pas tenu : {fusionnees:?}"
+        );
+        let mut noeuds_vus = fusionnees.clone();
+        noeuds_vus.dedup();
+        assert_eq!(
+            noeuds_vus,
+            [0, 1, 2, 3],
+            "{nom} : chaque nœud, une fois, dans l'ordre"
+        );
+    }
 }

@@ -20,14 +20,11 @@
 use super::contenu::{Contenu, Passages};
 use super::Regime;
 use crate::params::{Eclairage, ViewPass};
-use crate::present::formes_gpu::{Genre, Monde as MondeDesFormes, Primitive};
+use crate::present::formes_gpu::{Monde as MondeDesFormes, Primitive};
 use crate::present::lueurs_gpu::{Lueur, Monde as MondeDesLueurs};
 use crate::present::monde_gpu::{Tuile as TuileGpu, Vue};
-use crate::renderer::card::vecteurs::carte_en_gris;
-use crate::renderer::halo;
 use crate::renderer::pass::{Clip, Pass};
 use crate::renderer::scale::WorldScale;
-use crate::renderer::vectoriel::Releve;
 use crate::renderer::{PaintKit, TextEditSession};
 use glucose_core::store::Store;
 use glucose_core::timeline::TemporalFilter;
@@ -69,6 +66,9 @@ struct Tuile {
     version: u64,
     primitives: Arc<Vec<Primitive>>,
     lueurs: Arc<Vec<Lueur>>,
+    /// Le rang, dans le tableau, du nœud de chaque forme et de chaque lueur.
+    cles_p: Arc<Vec<u32>>,
+    cles_l: Arc<Vec<u32>>,
 }
 
 /// Les tuiles du monde, d'une image à l'autre.
@@ -179,8 +179,8 @@ impl Pavage {
         let mut faits = 0;
         for &i in &ordre {
             let c = &chantier.cellules[i];
-            let noeuds: Vec<&Annotation> = (c.rangs.iter())
-                .map(|&r| board.annotation_de_rang(r))
+            let noeuds: Vec<(usize, &Annotation)> = (c.rangs.iter())
+                .map(|&r| (r, board.annotation_de_rang(r)))
                 .collect();
             self.relever_la_tuile((c.cellule, c.cle), &noeuds, &lecture);
             self.perimees.remove(&c.cellule);
@@ -257,16 +257,21 @@ impl Pavage {
             echelle: vp.scale,
             decalage: (vp.x, vp.y),
         };
-        fn tuile<T>(t: &Tuile, elements: &Arc<Vec<T>>) -> TuileGpu<T> {
+        fn tuile<T>(t: &Tuile, (elements, cles): (&Arc<Vec<T>>, &Arc<Vec<u32>>)) -> TuileGpu<T> {
             TuileGpu {
                 rang: t.rang,
                 origine: t.origine,
                 version: t.version,
                 elements: Arc::clone(elements),
+                cles: Arc::clone(cles),
             }
         }
-        let formes = (visibles.iter()).map(|t| tuile(t, &t.primitives)).collect();
-        let lueurs = (visibles.iter()).map(|t| tuile(t, &t.lueurs)).collect();
+        let formes = (visibles.iter())
+            .map(|t| tuile(t, (&t.primitives, &t.cles_p)))
+            .collect();
+        let lueurs = (visibles.iter())
+            .map(|t| tuile(t, (&t.lueurs, &t.cles_l)))
+            .collect();
         (
             MondeDesFormes {
                 vue,
@@ -283,7 +288,7 @@ impl Pavage {
     fn relever_la_tuile(
         &mut self,
         (cellule, cle): ((i32, i32), u64),
-        noeuds: &[&Annotation],
+        noeuds: &[(usize, &Annotation)],
         lecture: &Lecture<'_>,
     ) {
         self.versions += 1;
@@ -300,17 +305,19 @@ impl Pavage {
             f64::from(cellule.0) * CELLULE,
             f64::from(cellule.1) * CELLULE,
         );
-        let (primitives, lueurs, boite) = relever(noeuds, origine, lecture);
+        let gris = releve::relever(noeuds, origine, lecture);
         self.tuiles.insert(
             cellule,
             Tuile {
                 rang,
                 cle,
                 origine,
-                boite,
+                boite: gris.boite,
                 version: self.versions,
-                primitives: Arc::new(primitives),
-                lueurs: Arc::new(lueurs),
+                primitives: Arc::new(gris.primitives),
+                lueurs: Arc::new(gris.lueurs),
+                cles_p: Arc::new(gris.cles_p),
+                cles_l: Arc::new(gris.cles_l),
             },
         );
     }
@@ -488,90 +495,6 @@ fn passe_locale<'a>(kit: PaintKit<'a>, origine: (f64, f64)) -> Pass<'a> {
     }
 }
 
-/// **Le gris et la lueur de ces nœuds, en unités du monde relatives à `origine`**, et où ils
-/// touchent le monde.
-fn relever(
-    noeuds: &[&Annotation],
-    origine: (f64, f64),
-    lecture: &Lecture<'_>,
-) -> (Vec<Primitive>, Vec<Lueur>, [f64; 4]) {
-    let ctx = passe_locale(lecture.kit, origine);
-    let (vp, echelle) = (ctx.vp, ctx.scale);
-    let mut releve = Releve::nouveau((SANS_BORNE, SANS_BORNE));
-    let mut lueurs = Vec::with_capacity(noeuds.len());
-    for ann in noeuds {
-        let Some((contenu, presence)) = contenu_de(ann, lecture) else {
-            continue;
-        };
-        let Some(carte) = contenu.carte() else {
-            continue;
-        };
-        let avant = releve.primitives.len();
-        carte_en_gris(&ctx, carte, &mut releve);
-        if presence < 1.0 {
-            for p in &mut releve.primitives[avant..] {
-                p.couleur = p.couleur.map(|v| v * presence);
-            }
-        }
-        lueurs.extend(sa_lueur(ann, presence, (&vp, echelle), lecture));
-    }
-    let boite = boite_des_formes(&releve.primitives, &lueurs, origine);
-    (releve.primitives, lueurs, boite)
-}
-
-/// **La lueur de ce nœud**, en unités du monde : celle que `lueurs_a_poser` pose à l'écran, à
-/// l'échelle 1 et sans rogner. Sa portée est celle d'un flou continu : à l'écran, la carte y ajoute
-/// deux pixels — le quad n'est qu'une borne, la loi est analytique.
-fn sa_lueur(
-    ann: &Annotation,
-    presence: f32,
-    (vp, echelle): (&Viewport, WorldScale),
-    lecture: &Lecture<'_>,
-) -> Option<Lueur> {
-    let mesure = (
-        lecture.kit.typography,
-        lecture.kit.math,
-        lecture.kit.mises_en_page,
-    );
-    let montree = crate::renderer::card::boite_montree(mesure, ann, None)?;
-    let eclat = halo::Eclat::de(ann, lecture.designees);
-    let (teinte, surete) = lecture.kit.sens.lueur(ann);
-    let alpha = halo::alpha_montre(eclat, surete, presence);
-    let cadre = (SANS_BORNE, SANS_BORNE, -SANS_BORNE);
-    let boite = halo::halo_geometry(montree, (vp, echelle), cadre, eclat)?;
-    let mut lueur = Lueur::de(boite, teinte, alpha);
-    // Le flou continu : la portée d'un sigma de 64, ramenée à celui-ci (un peu large, jamais courte).
-    const REFERENCE: f32 = 64.0;
-    lueur.portee = halo::portee_du_flou(REFERENCE, alpha) / REFERENCE * lueur.sigma * 1.02;
-    Some(lueur)
-}
-
-/// Où ces formes et ces lueurs touchent le monde : gauche, haut, droite, bas.
-fn boite_des_formes(primitives: &[Primitive], lueurs: &[Lueur], origine: (f64, f64)) -> [f64; 4] {
-    let mut boite = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
-    let mut etendre = |g: f32, h: f32, d: f32, b: f32, marge: f32| {
-        boite[0] = boite[0].min(origine.0 + f64::from(g - marge));
-        boite[1] = boite[1].min(origine.1 + f64::from(h - marge));
-        boite[2] = boite[2].max(origine.0 + f64::from(d + marge));
-        boite[3] = boite[3].max(origine.1 + f64::from(b + marge));
-    };
-    for p in primitives {
-        if let Genre::Arrondi { forme, demi } = &p.genre {
-            etendre(
-                forme.gauche,
-                forme.haut,
-                forme.droite,
-                forme.bas,
-                demi + 1.0,
-            );
-        }
-    }
-    for l in lueurs {
-        etendre(l.gauche, l.haut, l.droite, l.bas, l.portee + 2.0);
-    }
-    boite
-}
-
 impl Regime {
     /// **Cette image est-elle au gris ?** Sous le seuil de détail (SCALE-2), un nœud de texte n'est
     /// que le gris de ses lignes : c'est le régime où les tuiles du monde le portent.
@@ -580,5 +503,6 @@ impl Regime {
     }
 }
 
+mod releve;
 #[cfg(test)]
 mod tests;

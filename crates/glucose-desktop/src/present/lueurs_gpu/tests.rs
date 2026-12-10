@@ -311,3 +311,67 @@ fn test_lueur_1_la_carte_ne_recoit_pas_sa_propre_lueur() {
         );
     }
 }
+
+/// Ce que la carte rend du **monde** : une lueur par tuile, `(rang de la tuile, rang du nœud, lueur)`.
+fn par_le_monde(taille: (u32, u32), tuiles: &[(u32, u32, Lueur)]) -> Option<Pixmap> {
+    use crate::present::monde_gpu::{Monde, Tuile, Vue};
+    use std::sync::Arc;
+    let (peripherique, file) = banc_gpu::carte()?;
+    let mut passe_lueurs = Lueurs::nouvelles(&peripherique, banc_gpu::FORMAT);
+    let monde = Monde {
+        vue: Vue {
+            echelle: 1.0,
+            decalage: (0.0, 0.0),
+        },
+        tuiles: (tuiles.iter())
+            .map(|(rang, noeud, lueur)| Tuile {
+                rang: *rang,
+                origine: (0.0, 0.0),
+                version: 1,
+                elements: Arc::new(vec![*lueur]),
+                cles: Arc::new(vec![*noeud]),
+            })
+            .collect(),
+    };
+    let ecran = (taille.0 as f32, taille.1 as f32);
+    passe_lueurs.preparer(&peripherique, &file, ecran, &[]);
+    passe_lueurs.preparer_le_monde((&peripherique, &file), ecran, &monde);
+    let cible = banc_gpu::cible(&peripherique, taille);
+    let vue = cible.create_view(&Default::default());
+    let mut encodeur = peripherique.create_command_encoder(&Default::default());
+    banc_gpu::passe(&mut encodeur, &vue, wgpu::Color::BLACK, |p| {
+        passe_lueurs.poser_le_monde(p);
+    });
+    file.submit(Some(encodeur.finish()));
+    banc_gpu::relire(&peripherique, &file, &cible, taille)
+}
+
+/// **Les lueurs du monde se composent dans l'ordre du tableau, quel que soit l'ordre des tuiles**
+/// (fiche 305) : deux lueurs de couleurs différentes qui se recouvrent, dans deux tuiles, la
+/// première tuile portant le nœud le plus tardif. Le résultat est celui du chemin de l'écran, les
+/// lueurs dans l'ordre du tableau ; l'ordre inverse donne une autre image.
+#[test]
+fn test_305_les_lueurs_du_monde_suivent_l_ordre_du_tableau() {
+    let taille = (512u32, 320u32);
+    let a = (boite(80.0, 90.0), (250u8, 96u8, 96u8));
+    let b = (boite(150.0, 130.0), (96u8, 250u8, 165u8));
+    let (la, lb) = (lueur(a.0, a.1), lueur(b.0, b.1));
+    // Le tableau : a (nœud 0), puis b (nœud 1) ; les tuiles : b en premier.
+    let (Some(monde), Some(ecran), Some(inverse)) = (
+        par_le_monde(taille, &[(0, 1, lb), (1, 0, la)]),
+        par_la_carte(taille, &[la, lb]),
+        par_la_carte(taille, &[lb, la]),
+    ) else {
+        banc_gpu::sans_carte();
+        return;
+    };
+    let pire = banc_gpu::pire_ecart(&monde, &ecran);
+    assert!(
+        pire <= ECART_ADMIS,
+        "les lueurs du monde ne suivent pas l'ordre du tableau : {pire} niveaux"
+    );
+    assert!(
+        banc_gpu::pire_ecart(&ecran, &inverse) > ECART_ADMIS,
+        "les deux ordres donnent la même image : l'épreuve est aveugle"
+    );
+}

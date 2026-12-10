@@ -56,8 +56,21 @@ struct Sortie {
     @location(0) @interpolate(flat) rang: u32,
 };
 
+// L'ordre de dessin du monde (fiche 305) : l'emplacement de la primitive que chaque instance pose,
+// rangé par le rang du nœud dans le tableau. Les formes de l'écran ne le lisent pas.
+@group(0) @binding(5) var<storage, read> ordre: array<u32>;
+
 @vertex
 fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie {
+    return sommet(v, i);
+}
+
+@vertex
+fn vs_monde(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie {
+    return sommet(v, ordre[i]);
+}
+
+fn sommet(v: u32, i: u32) -> Sortie {
     let coins = array<vec2<f32>, 6>(
         vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
         vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),

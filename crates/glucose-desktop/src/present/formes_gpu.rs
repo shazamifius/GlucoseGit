@@ -147,6 +147,8 @@ const NUANCEUR: &str = concat!(
 /// La passe des formes : un quad par primitive, un nuanceur, l'atlas des formes.
 pub struct FormesGpu {
     pipeline: wgpu::RenderPipeline,
+    /// Le même nuanceur, dans l'ordre du tableau : ce que pose le monde (fiche 305).
+    pipeline_monde: wgpu::RenderPipeline,
     disposition: wgpu::BindGroupLayout,
     liaison: wgpu::BindGroup,
     primitives: Tampon,
@@ -164,7 +166,13 @@ pub struct FormesGpu {
 impl FormesGpu {
     pub fn nouvelles(peripherique: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
         let disposition = disposition(peripherique);
-        let pipeline = pipeline(peripherique, format, &disposition);
+        let pipeline_monde = pipeline(
+            peripherique,
+            format,
+            &disposition,
+            ("vs_monde", "formes: monde"),
+        );
+        let pipeline = pipeline(peripherique, format, &disposition, ("vs", "formes"));
         let primitives = Tampon::nouveau(peripherique, "formes: primitives", 0);
         let courbes = Tampon::nouveau(peripherique, "formes: courbes", 0);
         let bandes = Tampon::nouveau(peripherique, "formes: bandes", 0);
@@ -179,10 +187,11 @@ impl FormesGpu {
             peripherique,
             &disposition,
             [&primitives, &courbes, &bandes],
-            (&ecran, &monde.table.tampon),
+            (&ecran, &monde.table.tampon, &monde.table.tampon),
         );
         Self {
             pipeline,
+            pipeline_monde,
             disposition,
             liaison,
             primitives,
@@ -272,7 +281,8 @@ impl FormesGpu {
         }
         if refaite {
             let tampons = [&self.primitives, &self.courbes, &self.bandes];
-            let ecran = (&self.ecran, &self.monde.table.tampon);
+            let table = &self.monde.table.tampon;
+            let ecran = (&self.ecran, table, table);
             self.liaison = liaison(peripherique, &self.disposition, tampons, ecran);
             self.monde.a_refaire = true;
         }
@@ -333,6 +343,7 @@ fn disposition(peripherique: &wgpu::Device) -> wgpu::BindGroupLayout {
             entree(2, wgpu::ShaderStages::FRAGMENT, lecture),
             entree(3, wgpu::ShaderStages::FRAGMENT, lecture),
             entree(4, wgpu::ShaderStages::VERTEX_FRAGMENT, lecture),
+            entree(5, wgpu::ShaderStages::VERTEX, lecture),
         ],
     })
 }
@@ -341,6 +352,7 @@ fn pipeline(
     peripherique: &wgpu::Device,
     format: wgpu::TextureFormat,
     disposition: &wgpu::BindGroupLayout,
+    (entree, nom): (&str, &str),
 ) -> wgpu::RenderPipeline {
     let module = peripherique.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("formes"),
@@ -352,11 +364,11 @@ fn pipeline(
         immediate_size: 0,
     });
     peripherique.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some("formes"),
+        label: Some(nom),
         layout: Some(&agencement),
         vertex: wgpu::VertexState {
             module: &module,
-            entry_point: Some("vs"),
+            entry_point: Some(entree),
             buffers: &[],
             compilation_options: Default::default(),
         },
@@ -384,7 +396,7 @@ fn liaison(
     peripherique: &wgpu::Device,
     disposition: &wgpu::BindGroupLayout,
     [primitives, courbes, bandes]: [&Tampon; 3],
-    (ecran, tuiles): (&wgpu::Buffer, &Tampon),
+    (ecran, tuiles, ordre): (&wgpu::Buffer, &Tampon, &Tampon),
 ) -> wgpu::BindGroup {
     let tampons = [
         &primitives.tampon,
@@ -392,6 +404,7 @@ fn liaison(
         &courbes.tampon,
         &bandes.tampon,
         &tuiles.tampon,
+        &ordre.tampon,
     ];
     let entrees: Vec<wgpu::BindGroupEntry<'_>> = (0u32..)
         .zip(tampons)

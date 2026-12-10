@@ -50,27 +50,39 @@ impl FormesGpu {
     pub fn preparer_le_monde(&mut self, cible: (&wgpu::Device, &wgpu::Queue), monde: &Monde) {
         let visibles = monde.visibles();
         let g = &mut self.monde;
-        let mut refait = g.reserve.preparer(cible, &visibles, |i, dans| {
-            let t = &monde.tuiles[i];
-            let mut n = 0;
-            for p in t.elements.iter() {
-                // Une tuile du monde ne porte que des arrondis : les courbes passent par l'atlas
-                // de l'écran, et n'ont pas de tuile.
-                if let super::Genre::Arrondi { forme, demi } = &p.genre {
-                    let mut champs = [[0u32; 4]; 9];
-                    champs[6][3] = t.rang + 1;
-                    champs_d_un_arrondi(&mut champs, (forme, *demi));
-                    octets_de(champs, p, dans);
-                    n += 1;
+        let mut refait = g.reserve.preparer(
+            cible,
+            &visibles,
+            |i, dans| {
+                let t = &monde.tuiles[i];
+                let mut n = 0;
+                for p in t.elements.iter() {
+                    // Une tuile du monde ne porte que des arrondis : les courbes passent par l'atlas
+                    // de l'écran, et n'ont pas de tuile.
+                    if let super::Genre::Arrondi { forme, demi } = &p.genre {
+                        let mut champs = [[0u32; 4]; 9];
+                        champs[6][3] = t.rang + 1;
+                        champs_d_un_arrondi(&mut champs, (forme, *demi));
+                        octets_de(champs, p, dans);
+                        n += 1;
+                    }
                 }
-            }
-            n
-        });
+                n
+            },
+            |i| {
+                let t = &monde.tuiles[i];
+                (t.elements.iter().zip(t.cles.iter()))
+                    .filter(|(p, _)| matches!(p.genre, super::Genre::Arrondi { .. }))
+                    .map(|(_, c)| *c)
+                    .collect()
+            },
+        );
         let table = g.table.ecrire(cible, monde.vue, monde.origines());
         if table {
             // La liaison de l'écran lit aussi cette table.
             let tampons = [&self.primitives, &self.courbes, &self.bandes];
-            let ecran = (&self.ecran, &self.monde.table.tampon);
+            let table = &self.monde.table.tampon;
+            let ecran = (&self.ecran, table, table);
             self.liaison = liaison(cible.0, &self.disposition, tampons, ecran);
         }
         refait |= table;
@@ -80,7 +92,7 @@ impl FormesGpu {
                 cible.0,
                 &self.disposition,
                 [&g.reserve.tampon, &self.courbes, &self.bandes],
-                (&self.ecran, &g.table.tampon),
+                (&self.ecran, &g.table.tampon, &g.reserve.ordre),
             ));
             g.a_refaire = false;
         }
@@ -92,15 +104,13 @@ impl FormesGpu {
         let Some(liaison) = g.liaison.as_ref() else {
             return;
         };
-        let mut plages = g.reserve.plages().peekable();
-        if plages.peek().is_none() {
+        let n = g.reserve.a_dessiner();
+        if n == 0 {
             return;
         }
-        passe.set_pipeline(&self.pipeline);
+        passe.set_pipeline(&self.pipeline_monde);
         passe.set_bind_group(0, liaison, &[]);
-        for instances in plages {
-            passe.draw(0..6, instances);
-        }
+        passe.draw(0..6, 0..n);
     }
 }
 

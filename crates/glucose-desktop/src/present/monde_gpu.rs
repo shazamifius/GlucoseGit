@@ -26,6 +26,9 @@ pub struct Tuile<T> {
     pub origine: (f64, f64),
     pub version: u64,
     pub elements: Arc<Vec<T>>,
+    /// Le rang, dans le tableau, du nœud de chaque élément (même longueur) : l'ordre de dessin
+    /// du monde est celui du tableau, d'une tuile à l'autre (fiche 305).
+    pub cles: Arc<Vec<u32>>,
 }
 
 /// **Le monde à poser à cette image** : la vue, et les tuiles qui touchent l'écran.
@@ -120,6 +123,12 @@ pub(crate) struct Reserve {
     a_poser: Vec<Range<u32>>,
     /// Combien de tuiles ont été écrites sur la carte depuis le début : ce qu'un défilement ne fait pas.
     ecrites: u64,
+    /// Le rang, dans le tableau, du nœud de chaque emplacement du tampon.
+    cles: Vec<u32>,
+    /// L'ordre de dessin, sur la carte ; refait seulement quand les tuiles posées changent.
+    pub(crate) ordre: Tampon,
+    posees: u32,
+    signature: Option<Vec<(u32, u64)>>,
 }
 
 /// **Une tuile visible** : son rang stable, sa version, combien d'éléments elle porte.
@@ -128,6 +137,19 @@ pub(crate) struct Visible {
     pub rang: u32,
     pub version: u64,
     pub n: usize,
+}
+
+/// **L'ordre de dessin du monde** : les emplacements de la réserve, rangés par le rang de leur
+/// nœud dans le tableau — d'une tuile à l'autre comme dans une tuile (le tri est stable : les
+/// éléments d'un nœud gardent leur ordre). `plages` : les emplacements de chaque tuile visible ;
+/// `cles` : le rang du nœud de chaque emplacement.
+pub(crate) fn fusionner(plages: &[Range<u32>], cles: &[u32]) -> Vec<u32> {
+    let mut ordre: Vec<u64> = (plages.iter())
+        .flat_map(|r| r.clone())
+        .map(|e| (u64::from(cles[e as usize]) << 32) | u64::from(e))
+        .collect();
+    ordre.sort_unstable();
+    ordre.into_iter().map(|v| v as u32).collect()
 }
 
 impl Reserve {
@@ -139,6 +161,10 @@ impl Reserve {
             utilises: 0,
             ecrites: 0,
             a_poser: Vec::new(),
+            cles: Vec::new(),
+            ordre: Tampon::nouveau(peripherique, "monde: ordre", 0),
+            posees: 0,
+            signature: None,
         }
     }
 
@@ -151,6 +177,7 @@ impl Reserve {
         (peripherique, file): (&wgpu::Device, &wgpu::Queue),
         tuiles: &[Visible],
         mut ecrire: impl FnMut(usize, &mut Vec<u8>) -> u32,
+        cles: impl Fn(usize) -> Vec<u32>,
     ) -> bool {
         let besoin: u64 = tuiles.iter().map(|t| t.n as u64).sum();
         let refait = self.tampon.tenir(peripherique, besoin * self.octets);
@@ -185,16 +212,49 @@ impl Reserve {
             self.ecrites += 1;
             self.connus.insert(t.rang, (t.version, debut..debut + n));
             self.utilises += n;
+            let c = cles(i);
+            debug_assert_eq!(c.len() as u32, n, "une clé par élément écrit");
+            let fin = (debut + n) as usize;
+            if self.cles.len() < fin {
+                self.cles.resize(fin, 0);
+            }
+            self.cles[debut as usize..fin].copy_from_slice(&c);
         }
         self.a_poser = (tuiles.iter())
             .map(|t| self.connus[&t.rang].1.clone())
             .collect();
+        let ordre_refait = self.ordonner(peripherique, file, tuiles);
+        refait || ordre_refait
+    }
+
+    /// Refait l'ordre de dessin si les tuiles posées ne sont plus les mêmes (ou ne sont plus
+    /// aux mêmes emplacements) ; rend `true` si le tampon de l'ordre a été refait.
+    fn ordonner(
+        &mut self,
+        peripherique: &wgpu::Device,
+        file: &wgpu::Queue,
+        tuiles: &[Visible],
+    ) -> bool {
+        let signature: Vec<(u32, u64)> = (tuiles.iter().zip(&self.a_poser))
+            .map(|(t, r)| (t.rang, (u64::from(r.start) << 20) ^ t.version))
+            .collect();
+        if self.signature.as_ref() == Some(&signature) {
+            return false;
+        }
+        self.signature = Some(signature);
+        let ordre = fusionner(&self.a_poser, &self.cles);
+        self.posees = ordre.len() as u32;
+        let refait = self.ordre.tenir(peripherique, ordre.len() as u64 * 4);
+        if !ordre.is_empty() {
+            let octets: Vec<u8> = ordre.iter().flat_map(|v| v.to_le_bytes()).collect();
+            file.write_buffer(&self.ordre.tampon, 0, &octets);
+        }
         refait
     }
 
-    /// Les éléments à poser : une plage par tuile visible, non vide.
-    pub(crate) fn plages(&self) -> impl Iterator<Item = Range<u32>> + '_ {
-        self.a_poser.iter().filter(|r| !r.is_empty()).cloned()
+    /// Combien d'éléments le monde pose, dans l'ordre du tableau.
+    pub(crate) fn a_dessiner(&self) -> u32 {
+        self.posees
     }
 
     #[cfg(test)]

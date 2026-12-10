@@ -44,11 +44,14 @@ fn la_tuile(rang: u32, origine: (f64, f64), version: u64) -> Tuile {
             [0.3, 0.8, 0.8, 0.7],
         ),
     ];
+    // Un nœud par tuile, dans l'ordre des tuiles : l'ordre du tableau.
+    let cles = Arc::new(vec![rang; primitives.len()]);
     Tuile {
         rang,
         origine,
         version,
         elements: Arc::new(primitives),
+        cles,
     }
 }
 
@@ -222,5 +225,76 @@ fn test_un_defilement_n_ecrit_pas_les_formes() {
         f.monde.reserve.etat().1[&0].0,
         8,
         "une tuile changée n'a pas été réécrite"
+    );
+}
+
+/// Une tuile d'une seule barre, au même endroit que sa voisine, et le rang de son nœud.
+fn la_barre(rang: u32, noeud: u32, couleur: [f32; 4]) -> Tuile {
+    Tuile {
+        rang,
+        origine: (0.0, 0.0),
+        version: 1,
+        elements: Arc::new(vec![barre(
+            Arrondi::nouveau(40.0, 40.0, 120.0, 80.0, 0.0),
+            couleur,
+        )]),
+        cles: Arc::new(vec![noeud]),
+    }
+}
+
+/// **L'ordre de dessin est celui du tableau, quel que soit l'ordre des tuiles** (fiche 305) : deux
+/// barres translucides qui se recouvrent, dans deux tuiles ; la première tuile porte le nœud le
+/// plus tardif. La carte rend ce que le chemin de l'écran rend, les mêmes barres dans l'ordre du
+/// tableau — et l'ordre inverse donne une autre image (l'épreuve n'est pas aveugle).
+#[test]
+fn test_305_le_monde_se_dessine_dans_l_ordre_du_tableau() {
+    let (vert, rouge) = ([0.0, 0.5, 0.0, 0.5], [0.5, 0.0, 0.0, 0.5]);
+    // Le tableau : vert d'abord (nœud 0), rouge ensuite (nœud 1) ; les tuiles : rouge en premier.
+    let m = monde(
+        1.0,
+        (0.0, 0.0),
+        vec![la_barre(0, 1, rouge), la_barre(1, 0, vert)],
+    );
+    let a_l_envers = monde(
+        1.0,
+        (0.0, 0.0),
+        vec![la_barre(0, 0, rouge), la_barre(1, 1, vert)],
+    );
+    let ordonnees = |couleurs: [[f32; 4]; 2]| {
+        let primitives: Vec<Primitive> = couleurs
+            .iter()
+            .map(|c| barre(Arrondi::nouveau(40.0, 40.0, 120.0, 80.0, 0.0), *c))
+            .collect();
+        Formes {
+            primitives,
+            suites: vec![Suite {
+                tranche: Tranche::Cartes,
+                avant: 0,
+                primitives: 0..2,
+                tient_la_place: false,
+            }],
+        }
+    };
+    let (vert_puis_rouge, rouge_puis_vert) = (ordonnees([vert, rouge]), ordonnees([rouge, vert]));
+    let (Some(a), Some(b), Some(c), Some(d)) = (
+        rendre(&[(None, Some(&m))]),
+        rendre(&[(Some(&vert_puis_rouge), None)]),
+        rendre(&[(None, Some(&a_l_envers))]),
+        rendre(&[(Some(&rouge_puis_vert), None)]),
+    ) else {
+        banc_gpu::sans_carte();
+        return;
+    };
+    assert!(
+        banc_gpu::pire_ecart(&a, &b) <= 1,
+        "le monde n'est pas dans l'ordre du tableau"
+    );
+    assert!(
+        banc_gpu::pire_ecart(&c, &d) <= 1,
+        "l'ordre inverse se tient aussi"
+    );
+    assert!(
+        banc_gpu::pire_ecart(&a, &c) > 10,
+        "les deux ordres donnent la même image : l'épreuve est aveugle"
     );
 }

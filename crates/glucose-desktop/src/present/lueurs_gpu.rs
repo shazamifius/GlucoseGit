@@ -183,8 +183,21 @@ struct Sortie {
 
 // Le quad d'une lueur : sa boite dilatee, etendue de la PORTEE du flou de chaque cote.
 // Au-dela, la lueur ne peut plus changer un pixel -- c'est HALO-2, et le socle l'a mesure.
+// L'ordre de dessin du monde (fiche 305) : la lueur que chaque instance pose, rangée par le rang
+// du nœud dans le tableau. Les lueurs de l'écran ne le lisent pas.
+@group(0) @binding(3) var<storage, read> ordre: array<u32>;
+
 @vertex
 fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie {
+    return sommet(v, i);
+}
+
+@vertex
+fn vs_monde(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie {
+    return sommet(v, ordre[i]);
+}
+
+fn sommet(v: u32, i: u32) -> Sortie {
     let coins = array<vec2<f32>, 6>(
         vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
         vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
@@ -252,6 +265,8 @@ fn fs(e: Sortie) -> @location(0) vec4<f32> {
 /// La passe des lueurs : un quad par carte, un nuanceur, aucun tampon de sommets.
 pub struct Lueurs {
     pipeline: wgpu::RenderPipeline,
+    /// Le même nuanceur, dans l'ordre du tableau : ce que pose le monde (fiche 305).
+    pipeline_monde: wgpu::RenderPipeline,
     disposition: wgpu::BindGroupLayout,
     liaison: wgpu::BindGroup,
     tampon: wgpu::Buffer,
@@ -273,7 +288,8 @@ const LUEURS_AU_DEPART: usize = 256;
 impl Lueurs {
     pub fn nouvelles(peripherique: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
         let disposition = Self::disposition(peripherique);
-        let pipeline = Self::pipeline(peripherique, format, &disposition);
+        let pipeline = Self::pipeline(peripherique, format, &disposition, "vs");
+        let pipeline_monde = Self::pipeline(peripherique, format, &disposition, "vs_monde");
         let tampon = Self::tampon(peripherique, LUEURS_AU_DEPART);
         let ecran = peripherique.create_buffer(&wgpu::BufferDescriptor {
             label: Some("lueurs: ecran"),
@@ -282,9 +298,15 @@ impl Lueurs {
             mapped_at_creation: false,
         });
         let table = Table::nouvelle(peripherique, "lueurs: tuiles");
-        let liaison = Self::liaison(peripherique, &disposition, &tampon, (&ecran, &table));
+        let liaison = Self::liaison(
+            peripherique,
+            &disposition,
+            &tampon,
+            (&ecran, &table, &table.tampon.tampon),
+        );
         Self {
             pipeline,
+            pipeline_monde,
             disposition,
             liaison,
             tampon,
@@ -331,6 +353,16 @@ impl Lueurs {
                     },
                     count: None,
                 },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
             ],
         })
     }
@@ -339,6 +371,7 @@ impl Lueurs {
         peripherique: &wgpu::Device,
         format: wgpu::TextureFormat,
         disposition: &wgpu::BindGroupLayout,
+        entree: &str,
     ) -> wgpu::RenderPipeline {
         let module = peripherique.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("lueurs"),
@@ -354,7 +387,7 @@ impl Lueurs {
             layout: Some(&agencement),
             vertex: wgpu::VertexState {
                 module: &module,
-                entry_point: Some("vs"),
+                entry_point: Some(entree),
                 buffers: &[],
                 compilation_options: Default::default(),
             },
@@ -392,7 +425,7 @@ impl Lueurs {
         peripherique: &wgpu::Device,
         disposition: &wgpu::BindGroupLayout,
         tampon: &wgpu::Buffer,
-        (ecran, table): (&wgpu::Buffer, &Table),
+        (ecran, table, ordre): (&wgpu::Buffer, &Table, &wgpu::Buffer),
     ) -> wgpu::BindGroup {
         peripherique.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("lueurs"),
@@ -409,6 +442,10 @@ impl Lueurs {
                 wgpu::BindGroupEntry {
                     binding: 2,
                     resource: table.tampon.tampon.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: ordre.as_entire_binding(),
                 },
             ],
         })
@@ -436,7 +473,7 @@ impl Lueurs {
                 peripherique,
                 &self.disposition,
                 &self.tampon,
-                (&self.ecran, &self.table),
+                (&self.ecran, &self.table, &self.table.tampon.tampon),
             );
         }
         let mut octets = Vec::with_capacity(lueurs.len() * OCTETS_LUEUR);
@@ -460,13 +497,18 @@ impl Lueurs {
         monde: &Monde,
     ) {
         let (peripherique, file) = cible;
-        let refait = self.reserve.preparer(cible, &monde.visibles(), |i, dans| {
-            let t = &monde.tuiles[i];
-            for lueur in t.elements.iter() {
-                lueur.ecrire(dans, t.rang + 1);
-            }
-            t.elements.len() as u32
-        });
+        let refait = self.reserve.preparer(
+            cible,
+            &monde.visibles(),
+            |i, dans| {
+                let t = &monde.tuiles[i];
+                for lueur in t.elements.iter() {
+                    lueur.ecrire(dans, t.rang + 1);
+                }
+                t.elements.len() as u32
+            },
+            |i| monde.tuiles[i].cles.to_vec(),
+        );
         let table = self.table.ecrire(cible, monde.vue, monde.origines());
         if table {
             // La liaison de l'écran lit aussi la table.
@@ -474,7 +516,7 @@ impl Lueurs {
                 peripherique,
                 &self.disposition,
                 &self.tampon,
-                (&self.ecran, &self.table),
+                (&self.ecran, &self.table, &self.table.tampon.tampon),
             );
         }
         if refait || table || self.liaison_monde.is_none() {
@@ -482,7 +524,7 @@ impl Lueurs {
                 peripherique,
                 &self.disposition,
                 &self.reserve.tampon.tampon,
-                (&self.ecran, &self.table),
+                (&self.ecran, &self.table, &self.reserve.ordre.tampon),
             ));
         }
         let mut cadre = Vec::with_capacity(16);
@@ -497,15 +539,13 @@ impl Lueurs {
         let Some(liaison) = self.liaison_monde.as_ref() else {
             return;
         };
-        let mut plages = self.reserve.plages().peekable();
-        if plages.peek().is_none() {
+        let n = self.reserve.a_dessiner();
+        if n == 0 {
             return;
         }
-        passe.set_pipeline(&self.pipeline);
+        passe.set_pipeline(&self.pipeline_monde);
         passe.set_bind_group(0, liaison, &[]);
-        for lueurs in plages {
-            passe.draw(0..6, lueurs);
-        }
+        passe.draw(0..6, 0..n);
     }
 
     /// **Pose dans la passe en cours** les lueurs que [`Lueurs::preparer`] a reçues.
