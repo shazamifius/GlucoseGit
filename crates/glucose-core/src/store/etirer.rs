@@ -3,7 +3,9 @@
 //! **pousse ce qu'elle rencontre** par la loi de la fiche 145 ([`Store::pousser_en_ecrivant`]) :
 //! ses voisins s'écartent, la membrane qui la contient grandit à son tour. Rien n'est avalé,
 //! rien ne se chevauche, et défaire (un seul `Ctrl+Z`, dans le geste ouvert de l'appelant) rend
-//! tout. Elle ne rétrécit jamais d'elle-même.
+//! tout. Elle ne rétrécit jamais d'elle-même, et **bute sur une photo verrouillée** (le mur du
+//! 🐞 78) : arrêtée, elle le dit ([`Store::etirees_arretees`]) et reprend quand le mur la laisse
+//! passer, dans un geste à part (`store/arret.rs`).
 //!
 //! Une fonction, appelée à chaque changement d'étendue : le passage au mode étiré, le dépôt d'un
 //! nœud dedans, la boîte tirée à la poignée.
@@ -76,6 +78,12 @@ impl Store {
         else {
             return false;
         };
+        // **Elle bute au mur** (l'avertissement de Mary, le chef, 10/12) : par la loi de la poignée
+        // (🐞 78), jamais par-dessus une photo verrouillée — `murs_d_une_etiree` dit laquelle.
+        let voulue = self.borner_au_mur(board_id, origines, membrane, voulue);
+        if voulue == avant {
+            return false;
+        }
         if !origines.iter().any(|o| o.0 == membrane) {
             origines.push((membrane.to_string(), avant));
         }

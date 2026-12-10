@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "ARRET : l'étirée ne bute pas au mur",
+  "fichier": "crates/glucose-core/src/store/etirer.rs",
+  "avant": "        let voulue = self.borner_au_mur(board_id, origines, membrane, voulue);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ },
+ {
+  "nom": "ARRET : son propre contenu est un mur",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": " && a.membrane_id() != Some(id))",
+  "apres": ")",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ },
+ {
+  "nom": "ARRET : la reprise ne vient jamais",
+  "fichier": "crates/glucose-core/src/store/arret.rs",
+  "avant": "        self.reprendre_les_etirees(&avant);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ },
+ {
+  "nom": "ARRET : la loi d'état (toute étirée libre et trop courte reprend)",
+  "fichier": "crates/glucose-core/src/store/arret.rs",
+  "avant": "        let liberees: Vec<(String, String)> = (avant.iter())",
+  "apres": "        let toutes: Vec<(String, String)> = (self.project.boards.iter())\n            .flat_map(|b| (self.etirees_trop_courtes(&b.id).into_iter()).map(|m| (b.id.clone(), m)))\n            .collect();\n        let _ = avant;\n        let liberees: Vec<(String, String)> = (toutes.iter())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ },
+ {
+  "nom": "ARRET : l'avertissement ne nomme pas le mur",
+  "fichier": "crates/glucose-core/src/store/arret.rs",
+  "avant": "                (!murs.is_empty()).then_some(Arret { membrane, murs })",
+  "apres": "                (!murs.is_empty()).then_some(Arret { membrane, murs: Vec::new() })",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ }
+]

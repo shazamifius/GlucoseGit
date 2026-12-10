@@ -107,6 +107,7 @@ impl Store {
     /// l'objet. Tous les sites décrivant désormais ce qu'ils changent, le filet n'a plus
     /// d'objet et l'ouverture est en temps constant.
     pub fn begin_live_edit(&mut self) {
+        self.retenir_les_arretees();
         self.journal.begin();
     }
 
@@ -117,7 +118,7 @@ impl Store {
         // Les pas d'un glisser deviennent une seule translation, du départ à l'arrivée.
         self.clore_le_glisser();
         if self.journal.end() {
-            self.bump_version();
+            self.geste_ecrit();
         }
     }
 
@@ -127,7 +128,7 @@ impl Store {
     pub fn end_live_edit_etiquete(&mut self, etiquette: u64) {
         self.clore_le_glisser();
         if self.journal.end_etiquete(etiquette) {
-            self.bump_version();
+            self.geste_ecrit();
         }
     }
 
@@ -168,8 +169,11 @@ impl Store {
         if self.refuser_au_lecteur(std::slice::from_ref(&edit)) {
             return;
         }
+        if !self.journal.is_open() {
+            self.retenir_les_arretees();
+        }
         if self.journal.record(edit) {
-            self.bump_version();
+            self.geste_ecrit();
         }
     }
 
@@ -184,13 +188,14 @@ impl Store {
         }
         let already_open = self.journal.is_open();
         if !already_open {
+            self.retenir_les_arretees();
             self.journal.begin();
         }
         for edit in edits {
             self.journal.record(edit);
         }
         if !already_open && self.journal.end() {
-            self.bump_version();
+            self.geste_ecrit();
         }
     }
 
@@ -316,6 +321,8 @@ impl Store {
         }
         self.settle_navigation();
         self.bump_version();
+        // Défaire une reprise laisse l'étirée comme on l'a voulue : elle n'est plus arrêtée.
+        self.retenir_les_arretees();
         true
     }
 

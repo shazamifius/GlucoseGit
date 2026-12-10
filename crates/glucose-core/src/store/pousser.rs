@@ -544,7 +544,7 @@ impl Store {
 mod colonnes;
 use colonnes::Pousseurs;
 mod mur;
-pub use mur::jusqu_au_mur;
+pub use mur::{jusqu_au_mur, murs_qui_arretent};
 #[cfg(test)]
 mod photos;
 #[cfg(test)]

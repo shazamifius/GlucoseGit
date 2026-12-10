@@ -441,11 +441,12 @@ impl Store {
     pub fn delete_selected(&mut self, board_id: &str) {
         let ouvert = self.journal.is_open();
         if !ouvert {
+            self.retenir_les_arretees();
             self.journal.begin();
         }
         self.supprimer_la_selection(board_id);
         if !ouvert && self.journal.end() {
-            self.bump_version();
+            self.geste_ecrit();
         }
     }
 

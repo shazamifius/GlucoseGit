@@ -38,6 +38,8 @@ pub mod agents;
 mod aligner;
 mod annotations;
 pub mod arbre;
+mod arret;
+pub use arret::Arret;
 mod boards;
 mod bouts;
 mod catalog;
@@ -172,6 +174,10 @@ pub struct Store {
 
     /// Ce que la poussée du geste ouvert a écrit à sa dernière image (🐞 70) : hors du document.
     poussee_ecrite: pousser::Ecrit,
+
+    /// **Les étirées arrêtées par un mur, à cette version** (fiche 314) : `(tableau, membrane)`.
+    /// La reprise naît du passage de « arrêtée » à « libre » ([`arret`]), pas d'un état.
+    arretees: Option<(u64, Vec<(String, String)>)>,
 }
 
 impl Store {
@@ -196,6 +202,7 @@ impl Store {
             groupe: std::cell::RefCell::default(),
             glisser: None,
             poussee_ecrite: pousser::Ecrit::default(),
+            arretees: None,
             histoire_des_choix: histoire_des_choix::HistoireDesChoix::default(),
             histoire_de_la_vue: retour::HistoireDeLaVue::default(),
             fenetre_des_liens: None,

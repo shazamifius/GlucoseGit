@@ -11,6 +11,63 @@ pub(super) fn se_recouvrent(a: Rect, b: Rect) -> bool {
     a.left < b.right() && b.left < a.right() && a.top < b.bottom() && b.top < a.bottom()
 }
 
+/// La boîte de départ du nœud `id` et les murs du tableau (leur rang, leur boîte) — `None` s'il n'y
+/// a pas de mur, ou pas de nœud : rien à payer sans photo verrouillée.
+fn les_murs<B: Boite>(depart: &[B], id: &str) -> Option<(Rect, Vec<(usize, Rect)>)> {
+    let murs: Vec<(usize, Rect)> = (depart.iter().enumerate())
+        // Une photo verrouillée de son propre contenu n'arrête pas une membrane qui grandit vers elle.
+        .filter(|(_, a)| a.mur() && a.id() != id && a.membrane_id() != Some(id))
+        .filter_map(|(rang, a)| Some((rang, a.rect()?)))
+        .collect();
+    let cadre = (depart.iter().find(|a| a.id() == id)).and_then(Boite::rect)?;
+    (!murs.is_empty()).then_some((cadre, murs))
+}
+
+/// **Les murs que la boîte `r` du nœud `id` recouvrirait**, elle ou ce qu'elle pousse
+/// ([`pousser_en_ecrivant`]) : leurs rangs dans `depart`. Une seule loi : contre un mur, on s'arrête
+/// à l'écart habituel entre deux nœuds poussés — le mur compte `ECART` de plus de chaque côté pour
+/// ce qui arrive ; ce qui le recouvrait déjà (le vrai mur) n'est pas gelé.
+fn murs_sous<B: Boite>(
+    depart: &[B],
+    id: &str,
+    (cadre, murs): (Rect, &[(usize, Rect)]),
+    r: Rect,
+) -> Vec<usize> {
+    let gros = |m: &Rect| Rect {
+        left: m.left - ECART,
+        top: m.top - ECART,
+        width: m.width + 2.0 * ECART,
+        height: m.height + 2.0 * ECART,
+    };
+    let mut sous: Vec<usize> = Vec::new();
+    let mut voir = |avant: Option<Rect>, apres: Rect| {
+        for (rang, m) in murs {
+            let neuf =
+                se_recouvrent(apres, gros(m)) && !avant.is_some_and(|a| se_recouvrent(a, *m));
+            if neuf && !sous.contains(rang) {
+                sous.push(*rang);
+            }
+        }
+    };
+    voir(Some(cadre), r);
+    for (rang, n) in pousser_en_ecrivant(depart, id, r) {
+        voir(depart[rang].rect(), n);
+    }
+    sous
+}
+
+/// **Les murs qui arrêtent `neuve`** (l'avertissement de Mary, le chef, 10/12) : les photos
+/// verrouillées que la boîte `neuve` du nœud `id`, ou ce qu'elle pousse, recouvrirait — leurs
+/// identifiants ; vide si rien ne l'arrête.
+pub fn murs_qui_arretent<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<String> {
+    let Some((cadre, murs)) = les_murs(depart, id) else {
+        return Vec::new();
+    };
+    (murs_sous(depart, id, (cadre, &murs), neuve).into_iter())
+        .map(|rang| depart[rang].id().to_string())
+        .collect()
+}
+
 /// **La poignée bute sur le mur** (🐞 78, la règle du chef du 10/12) : une photo verrouillée ne bouge
 /// jamais, et **une chaîne de poussée qui l'atteint s'arrête** — rien ne finit sous un mur. Rend la
 /// plus grande boîte, de `cadre` (la boîte de départ du nœud `id`) vers `neuve`, dont la poussée
@@ -20,35 +77,10 @@ pub(super) fn se_recouvrent(a: Rect, b: Rect) -> bool {
 /// boîte voulue touche un mur (rien à payer sans photo verrouillée). L'écriture ne passe pas par
 /// ici : une lettre ne se refuse pas, le texte qui grandit contre un mur le recouvre.
 pub fn jusqu_au_mur<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Rect {
-    let murs: Vec<Rect> = (depart.iter())
-        .filter(|a| a.mur() && a.id() != id)
-        .filter_map(Boite::rect)
-        .collect();
-    let Some(cadre) = (depart.iter().find(|a| a.id() == id)).and_then(Boite::rect) else {
+    let Some((cadre, murs)) = les_murs(depart, id) else {
         return neuve;
     };
-    if murs.is_empty() {
-        return neuve;
-    }
-    // Une seule loi : contre un mur, on s'arrête à l'écart habituel entre deux nœuds poussés — le
-    // mur compte `ECART` de plus de chaque côté pour ce qui arrive ; ce qui le recouvrait déjà
-    // (le vrai mur) n'est pas gelé.
-    let gros = |m: &Rect| Rect {
-        left: m.left - ECART,
-        top: m.top - ECART,
-        width: m.width + 2.0 * ECART,
-        height: m.height + 2.0 * ECART,
-    };
-    let sur_un_mur = |avant: Option<Rect>, apres: Rect| {
-        (murs.iter())
-            .any(|m| se_recouvrent(apres, gros(m)) && !avant.is_some_and(|a| se_recouvrent(a, *m)))
-    };
-    let bute = |r: Rect| {
-        sur_un_mur(Some(cadre), r)
-            || pousser_en_ecrivant(depart, id, r)
-                .into_iter()
-                .any(|(rang, n)| sur_un_mur(depart[rang].rect(), n))
-    };
+    let bute = |r: Rect| !murs_sous(depart, id, (cadre, &murs), r).is_empty();
     if !bute(neuve) {
         return neuve;
     }
@@ -88,5 +120,20 @@ impl Store {
             return neuve;
         }
         jusqu_au_mur(&a_l_origine(b, origines), id, neuve)
+    }
+
+    /// **Les murs qui arrêtent l'étirée `membrane`** (l'avertissement de Mary) : les photos
+    /// verrouillées que sa boîte voulue ([`Store::boite_d_une_etiree`]), ou ce qu'elle pousserait,
+    /// recouvrirait. Vide si elle contient son contenu, ou si rien ne l'arrête.
+    pub fn murs_d_une_etiree(&self, board_id: &str, membrane: &str) -> Vec<String> {
+        let Some(voulue) = self.boite_d_une_etiree(board_id, membrane) else {
+            return Vec::new();
+        };
+        let Some(b) = (self.project.boards.iter().find(|b| b.id == board_id))
+            .filter(|b| b.images.iter().any(|i| i.locked))
+        else {
+            return Vec::new();
+        };
+        murs_qui_arretent(&a_l_origine(b, &[]), membrane, voulue)
     }
 }
