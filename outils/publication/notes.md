@@ -1,17 +1,14 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.9**
+**Ce qui change depuis la 2.0.4-beta.11**
 
-* **Le rideau** : une membrane s'ouvre comme un dossier, en plein cadre, avec sa languette ; Ctrl+Z dans un rideau tout neuf ramène au tableau de sa membrane.
-* **Membranes minimisées et étirées** : une membrane garde sa taille et son contenu ; on y sélectionne, on y glisse, on y écrit.
-* **« Ordonner » range aussi des membranes** : chacune garde sa taille, son contenu la suit, ce qu'elles recouvraient descend dessous ; un seul Ctrl+Z défait tout.
-* **Une espace tapée en fin de texte** ne fait plus sauter à la ligne.
-* **Un document déjà ouvert dans une autre fenêtre** : la fenêtre qui l'a clignote et le dit, l'autre ne l'ouvre pas ; un enregistrement refusé le dit en mots simples.
-* **Plus rapide** : glisser sur un gros tableau, défiler et zoomer ; le clic juste après une frappe ne traîne plus.
-* **Le double-clic dans le vide d'une membrane** y fait entrer ; une IA peut créer un dossier en rangeant.
-* **Copie de secours en `.md`** : les photos aussi, et chaque tableau garde sa carte au format ouvert JSON Canvas.
-* **La sécurité** : la liste des composants (SBOM) couvre aussi les bibliothèques de l'APK et les fichiers embarqués (polices).
+* **Étirer, c'est pousser** : tirer la poignée d'un texte, d'une photo ou d'une membrane écarte ce qu'elle rencontre, de proche en proche, sans que rien ne se chevauche ; un seul Ctrl+Z rend tout. Une photo verrouillée est un mur : la poignée s'arrête à l'écart habituel, et rien de ce qu'elle pousse ne finit dessous.
+* **Les membranes minimisées** : deux languettes (minimiser, étirer) disent leur état par leur forme ; un nœud lâché dans une minimisée garde sa taille vraie ; les flèches, la recherche et la minicarte suivent la place réduite.
+* **Les rideaux, vivants** : l'autre espace se dessine pour de vrai dans la bande, et la part de la bande survit à une relance.
+* **Les agents** : « quelqu'un attend » a son signe à part sur Collaborer ; « Plus tard » se tait dix minutes par agent ; la porte répond tout de suite quand l'agent n'est pas encore autorisé.
+* **Plus rapide** : tirer une poignée contre six mille voisins coûtait 157 ms par mouvement, quelques millisecondes maintenant ; les tuiles se bâtissent sous un budget par image, à toute échelle ; une longue file de photos en retard ne ralentit plus l'image.
+* **La sécurité** : une bibliothèque de lecture de JSON mise à jour (une pile qui pouvait déborder sur un JSON profondément imbriqué).
 
 **Vous venez de la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8 : mettez à jour toutes vos machines, téléphone compris. Après ce changement, un élément retiré sur une machine peut revenir d'une autre, et un élément différent des deux côtés est gardé en double.
 
-**Encore connu** : dans un canevas partagé, une photo dont personne de connecté n'a les octets reste grise jusqu'au retour de quelqu'un qui les a ; la Time Machine d'un appareil qui a rejoint un canevas ne montre que les gestes faits depuis qu'il l'a rejoint ; une famille d'émojis (👨‍👩‍👧) s'affiche en personnes côte à côte ; sur les très grandes cartes, le zoom a encore des à-coups ; en tapant vite entre des nœuds voisins, une lettre peut faire sauter ses voisins d’un cran.
+**Encore connu** : dans un canevas partagé, une photo dont personne de connecté n'a les octets reste grise jusqu'au retour de quelqu'un qui les a ; la Time Machine d'un appareil qui a rejoint un canevas ne montre que les gestes faits depuis qu'il l'a rejoint ; une famille d'émojis (👨‍👩‍👧) s'affiche en personnes côte à côte ; sur les très grandes cartes, le zoom a encore des à-coups ; en tapant vite entre des nœuds voisins, une lettre peut faire sauter ses voisins d’un cran ; une photo poussée saute à sa place au lieu de glisser ; une photo tournée n'est pas encore bornée par un mur, et un texte qu'on écrit contre un mur le recouvre.
