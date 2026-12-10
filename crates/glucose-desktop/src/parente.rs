@@ -158,8 +158,8 @@ struct Calcul {
     /// Le sens de chaque texte déjà lu, par son texte : il ne se relit pas tant qu'il ne change
     /// pas. Ce qu'une demande ne porte plus s'oublie.
     sens: HashMap<String, Option<Vec<f32>>>,
-    /// Les lettres de chaque texte déjà lu (fiche 320), gardées de même : elles ne dépendent que de
-    /// lui.
+    /// Les lettres brutes de chaque texte déjà lu (fiches 320 et 321), gardées de même : elles ne
+    /// dépendent que de lui ; leur poids se lit sur le document à chaque calcul.
     lettres: HashMap<String, lettres::Creux>,
     /// La mémoire a-t-elle déjà manqué ? La chronique ne le dit qu'une fois.
     a_manque: bool,
@@ -167,7 +167,7 @@ struct Calcul {
 
 impl Calcul {
     fn calculer(&mut self, textes: Textes, liens: Liens) -> Avis {
-        let (Some(modele), Some(idf)) = (sens::embarque(), lettres::Idf::embarque()) else {
+        let Some(modele) = sens::embarque() else {
             return Avis::new();
         };
         let mut gardes = HashMap::with_capacity(textes.len());
@@ -186,7 +186,7 @@ impl Calcul {
             if let Some(v) = lire(&texte) {
                 let c: lettres::Creux = (lettres_gardees.get(&texte).cloned())
                     .or_else(|| self.lettres.remove(&texte))
-                    .unwrap_or_else(|| lettres::lettres(&texte, idf));
+                    .unwrap_or_else(|| lettres::comptes(&texte));
                 lettres_gardees.insert(texte, c.clone());
                 ids.push(id);
                 vecteurs.push(v);
@@ -201,8 +201,9 @@ impl Calcul {
         if !self.la_memoire_suffit(vecteurs.len()) {
             return Avis::new();
         }
-        // La loi d'aujourd'hui, sur le mélange du sens et des lettres (le chef, 10/12 23 h 59).
-        let melange = lettres::ressemblances(&vecteurs, &creux);
+        // La loi d'aujourd'hui, sur le mélange du sens et des lettres pesées par le document (le chef,
+        // 10/12 23 h 59 et 11/12 0 h 22).
+        let melange = lettres::ressemblances(&vecteurs, &lettres::peser(&creux));
         let mut parente = familles::parente_selon(&vecteurs, melange, None);
         parente.orienter(0.0);
         let fleches = liens.juger((&ids, &vecteurs), |nom| {

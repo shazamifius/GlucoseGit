@@ -358,11 +358,12 @@ fn parente_4_chaque_fleche_entre_deux_textes_recoit_un_avis() {
     );
 }
 
-/// **Écrire ailleurs ne change pas les lettres d'un texte** (le chef, 10/12 23 h 59 ; fiche 320) :
-/// le vecteur de ses lettres ne dépend que de lui — pas d'un IDF lu sur le document —, au bit près ;
-/// c'est la base d'une teinte stable. Deux calculs neufs, sans rien de gardé de l'un à l'autre.
+/// **Le calcul ne garde que ce qui ne dépend que du texte** (le chef, 11/12 0 h 22 ; fiche 321) :
+/// les lettres brutes de chaque texte, au bit près ; leur poids, qui se lit sur le document, se
+/// refait à chaque calcul. Un calcul qui a déjà vu une partie du document rend, au bit près, l'avis
+/// d'un calcul neuf.
 #[test]
-fn lettres_1_ajouter_un_texte_ne_change_pas_les_lettres_d_un_autre() {
+fn lettres_1_le_calcul_ne_garde_que_les_lettres_brutes() {
     let tous: Vec<&str> = MUSIQUE.iter().chain(&EAU).chain(&SEULS).copied().collect();
     let textes = |n: usize| -> Vec<(String, String)> {
         tous[..n]
@@ -371,25 +372,23 @@ fn lettres_1_ajouter_un_texte_ne_change_pas_les_lettres_d_un_autre() {
             .map(|(k, t)| (format!("t{k}"), t.to_string()))
             .collect()
     };
-    let lettres_de = |n: usize| {
-        let mut calcul = Calcul::default();
-        let _ = calcul.calculer(textes(n), Default::default());
-        calcul.lettres
-    };
-    let (avant, apres) = (lettres_de(4), lettres_de(tous.len()));
-    assert_eq!(avant.len(), 4);
+    let mut reutilise = Calcul::default();
+    let _ = reutilise.calculer(textes(4), Default::default());
+    let avant = reutilise.lettres.clone();
+    let vu = reutilise.calculer(textes(tous.len()), Default::default());
+    let neuf = Calcul::default().calculer(textes(tous.len()), Default::default());
     for (texte, v) in &avant {
-        let w = &apres[texte];
-        assert_eq!(v.len(), w.len());
-        assert!(v
-            .iter()
-            .zip(w)
-            .all(|(a, b)| a.0 == b.0 && a.1.to_bits() == b.1.to_bits()));
+        assert_eq!(*v, glucose_core::sens::lettres::comptes(texte));
+        assert_eq!(reutilise.lettres[texte], *v);
+    }
+    for (id, a) in &neuf {
+        assert_eq!(vu[id].surete.to_bits(), a.surete.to_bits(), "{id}");
+        assert_eq!(vu[id].famille, a.famille, "{id}");
     }
 }
 
 /// **Glucose calcule la loi du banc** (fiche 320) : l'avis de chaque texte est, au bit près, celui
-/// que `parente_selon` tire du mélange du sens et des lettres — ce que le banc mesure.
+/// que `parente_selon` tire du mélange du sens et des lettres pesées par le document.
 #[test]
 fn lettres_1_la_parente_de_glucose_est_celle_du_melange() {
     use glucose_core::sens::{self, familles, lettres};
@@ -399,12 +398,11 @@ fn lettres_1_la_parente_de_glucose_est_celle_du_melange() {
         .collect();
     let avis = Calcul::default().calculer(textes, Default::default());
     let modele = sens::embarque().expect("le modèle se lit");
-    let idf = lettres::Idf::embarque().expect("la table se lit");
     let vecteurs: Vec<Vec<f32>> = tous
         .iter()
         .map(|t| modele.plonger(t).expect("lu"))
         .collect();
-    let l: Vec<lettres::Creux> = tous.iter().map(|t| lettres::lettres(t, idf)).collect();
+    let l = lettres::peser(&tous.iter().map(|t| lettres::comptes(t)).collect::<Vec<_>>());
     let attendu = familles::parente_selon(&vecteurs, lettres::ressemblances(&vecteurs, &l), None);
     for k in 0..tous.len() {
         let a = &avis[&format!("t{k}")];

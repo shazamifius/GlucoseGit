@@ -497,17 +497,3 @@ fn test_les_lois_poids_des_ngrammes_sans_idf_ou_fixe() {
     let doc = peser(&deux, Poids::Document);
     assert!(cosinus(&doc[0], &doc[1]) < cosinus(&sans[0], &sans[1]));
 }
-
-/// **La table de l'IDF embarquée** (fiche 320) : refaite du corpus de référence du banc (563
-/// paragraphes de Wikipédia, `outils/sens/banc_tirer.py`). `bash outils/sens/banc.sh` la refait ;
-/// une table qui change se voit dans `git status`.
-#[test]
-#[ignore = "le banc : bash outils/sens/banc.sh"]
-fn lettres_idf_se_refait() {
-    use glucose_core::sens::lettres::Idf;
-    let corpus = reference().expect("docs/banc-ia/reference-wikipedia.tsv");
-    let textes: Vec<&str> = corpus.textes.iter().map(String::as_str).collect();
-    let table = Idf::de(&textes).en_octets();
-    let chemin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("donnees/lettres-idf.bin");
-    std::fs::write(chemin, table).expect("la table s'écrit");
-}

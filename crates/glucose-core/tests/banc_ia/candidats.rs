@@ -98,18 +98,24 @@ pub fn lignes(p: &Plonge, modele: &Sens, fichier: &str) -> Vec<String> {
             Ressemblances::par(n, |i, j| 0.5 * (embarque(i, j) + lettres(i, j))),
         ),
     ];
-    // Ce que Glucose calcule (fiche 320) : le noyau même, `sens::lettres` et son IDF embarqué.
-    let idf = lettres::Idf::embarque().expect("la table de l'IDF se lit");
+    // Ce que Glucose calcule (fiches 320 et 321) : le noyau même, `sens::lettres`, l'IDF du document.
+    let siennes_de = || {
+        lettres::peser(
+            &textes
+                .iter()
+                .map(|t| lettres::comptes(t))
+                .collect::<Vec<_>>(),
+        )
+    };
     let debut = Instant::now();
-    let siennes: Vec<lettres::Creux> = textes.iter().map(|t| lettres::lettres(t, idf)).collect();
+    let siennes = siennes_de();
     let ms_noyau = debut.elapsed().as_secs_f64() * 1000.0;
     // Le temps de la parenté entière (lire, comparer chaque paire, la loi), avant et après.
     let parente_entiere = |avec_lettres: bool| {
         let debut = Instant::now();
         let vecteurs: Vec<Vec<f32>> = textes.iter().filter_map(|t| modele.plonger(t)).collect();
         let s = if avec_lettres {
-            let l: Vec<lettres::Creux> = textes.iter().map(|t| lettres::lettres(t, idf)).collect();
-            lettres::ressemblances(&vecteurs, &l)
+            lettres::ressemblances(&vecteurs, &siennes_de())
         } else {
             Ressemblances::de(&vecteurs)
         };
@@ -124,8 +130,8 @@ pub fn lignes(p: &Plonge, modele: &Sens, fichier: &str) -> Vec<String> {
     );
     out.push(ligne(
         p,
-        "**Glucose : embarqué + lettres, IDF fixe (le noyau)**",
-        "15 Mo + 0,43 Mo",
+        "**Glucose : embarqué + lettres, IDF du document (le noyau)**",
+        "15 Mo",
         Some(ms_embarque + ms_noyau),
         lettres::ressemblances(&p.sens, &siennes),
     ));

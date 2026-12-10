@@ -1,9 +1,9 @@
 [
  {
-  "nom": "LETTRES-320 : l'IDF du document rétabli (le vecteur d'un texte dépend des autres)",
+  "nom": "LETTRES-321 : le calcul garde des lettres déjà pesées",
   "fichier": "crates/glucose-desktop/src/parente.rs",
-  "avant": "        let (Some(modele), Some(idf)) = (sens::embarque(), lettres::Idf::embarque()) else {",
-  "apres": "        let du_document = lettres::Idf::de(&textes.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>());\n        let (Some(modele), Some(idf)) = (sens::embarque(), Some(&du_document)) else {",
+  "avant": ".unwrap_or_else(|| lettres::comptes(&texte));",
+  "apres": ".unwrap_or_else(|| lettres::peser(&[lettres::comptes(&texte)]).remove(0));",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -20,9 +20,9 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : Glucose oublie les lettres",
+  "nom": "LETTRES-321 : Glucose oublie les lettres",
   "fichier": "crates/glucose-desktop/src/parente.rs",
-  "avant": "        let melange = lettres::ressemblances(&vecteurs, &creux);",
+  "avant": "        let melange = lettres::ressemblances(&vecteurs, &lettres::peser(&creux));",
   "apres": "        let melange = familles::Ressemblances::de(&vecteurs);\n        let _ = &creux;",
   "cmd": [
    "bash",
@@ -40,7 +40,27 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : l'empreinte FNV change de graine",
+  "nom": "LETTRES-321 : le poids lu sur un seul texte",
+  "fichier": "crates/glucose-desktop/src/parente.rs",
+  "avant": "lettres::ressemblances(&vecteurs, &lettres::peser(&creux))",
+  "apres": "lettres::ressemblances(&vecteurs, &creux.iter().map(|c| lettres::peser(std::slice::from_ref(c)).remove(0)).collect::<Vec<_>>())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-321 : l'empreinte FNV change de graine",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
   "avant": "0x811c_9dc5u32",
   "apres": "0x811c_9dc6u32",
@@ -60,10 +80,10 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : aucun IDF",
+  "nom": "LETTRES-321 : aucun IDF",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
-  "avant": "        ((1.0 + self.textes as f32) / (1.0 + f32::from(df))).ln() + 1.0",
-  "apres": "        ((1.0 + self.textes as f32) / (1.0 + f32::from(df))).ln() * 0.0 + 1.0",
+  "avant": "        ((1.0 + n) / (1.0 + d as f32)).ln() + 1.0",
+  "apres": "        ((1.0 + n) / (1.0 + d as f32)).ln() * 0.0 + 1.0",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -80,10 +100,10 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : les comptes non adoucis",
+  "nom": "LETTRES-321 : les comptes non adoucis",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
-  "avant": "*tf = (1.0 + tf.ln()) * idf.poids(*h)",
-  "apres": "*tf = *tf * idf.poids(*h)",
+  "avant": "*tf = 1.0 + tf.ln()",
+  "apres": "*tf = tf.sqrt() + 0.0 * tf.ln()",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -100,10 +120,10 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : le vecteur non normé",
+  "nom": "LETTRES-321 : le vecteur non normé",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
-  "avant": "        .for_each(|(_, x)| *x /= norme.max(f32::MIN_POSITIVE));",
-  "apres": "        .for_each(|(_, x)| *x /= norme.min(1.0).max(1.0));",
+  "avant": "                .for_each(|(_, x)| *x /= norme.max(f32::MIN_POSITIVE));",
+  "apres": "                .for_each(|(_, x)| *x /= norme.min(1.0).max(1.0));",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -120,7 +140,7 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : sans la frontière du début",
+  "nom": "LETTRES-321 : sans la frontière du début",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
   "avant": "    propre.push(' ');\n    for mot",
   "apres": "    for mot",
@@ -140,7 +160,7 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : sans les bouts de 5 lettres",
+  "nom": "LETTRES-321 : sans les bouts de 5 lettres",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
   "avant": "(3..=5)",
   "apres": "(3..=4)",
@@ -160,30 +180,10 @@
   ]
  },
  {
-  "nom": "LETTRES-320 : le mélange sans les lettres",
+  "nom": "LETTRES-321 : le mélange sans les lettres",
   "fichier": "crates/glucose-core/src/sens/lettres.rs",
   "avant": "0.5 * (super::ressemblance(&sens[i], &sens[j]) + cosinus(&lettres[i], &lettres[j]))",
   "apres": "super::ressemblance(&sens[i], &sens[j]) + 0.0 * cosinus(&lettres[i], &lettres[j])",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "lettres_1"
-  ]
- },
- {
-  "nom": "LETTRES-320 : la table mal rangée se lit",
-  "fichier": "crates/glucose-core/src/sens/lettres.rs",
-  "avant": ".all(|w| w[0].0 < w[1].0)",
-  "apres": ".all(|w| w[0].0 != w[1].0 || true)",
   "cmd": [
    "bash",
    "outils/borne.sh",

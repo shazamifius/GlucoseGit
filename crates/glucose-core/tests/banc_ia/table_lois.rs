@@ -11,7 +11,7 @@ use glucose_core::sens::ressemblance;
 use std::time::Instant;
 
 /// Les ressemblances du mélange, pour un poids des n-grammes.
-fn melange(p: &Plonge, poids: Poids) -> Ressemblances {
+pub fn melange(p: &Plonge, poids: Poids) -> Ressemblances {
     let textes: Vec<&str> = p.rangs.iter().map(|&r| p.jeu.textes[r].as_str()).collect();
     let creux = peser(&textes, poids);
     Ressemblances::par(p.sens.len(), |i, j| {
