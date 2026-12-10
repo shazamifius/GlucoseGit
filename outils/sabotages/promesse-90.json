@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "PROMESSE-90 : une promesse pas encore tenue redevient un échec retenu pour toujours (🐞 90)",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
+  "avant": "if !self.arrives.remove(&src) && !promise {",
+  "apres": "if !self.arrives.remove(&src) && !promise && false || !self.arrives.remove(&src) {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_90"]
+ }
+]

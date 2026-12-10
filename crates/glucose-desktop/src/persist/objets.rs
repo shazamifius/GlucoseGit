@@ -104,6 +104,11 @@ impl Promesse {
         }
     }
 
+    /// Est-elle encore attendue — ni tenue, ni abandonnée ?
+    pub fn attendue(&self) -> bool {
+        self.etat.lock().is_ok_and(|e| matches!(*e, Etat::Attendue))
+    }
+
     /// Attend les octets. `None` si la promesse a été abandonnée.
     pub fn attendre(&self) -> Option<Arc<Vec<u8>>> {
         let mut etat = self.etat.lock().ok()?;
@@ -197,6 +202,12 @@ impl Objets {
 
     pub fn source(&self, cle: &str) -> Option<Source> {
         self.table.read().ok()?.get(cle).cloned()
+    }
+
+    /// **Ses octets sont promis, pas encore tenus** (🐞 90) : celui qui les lit maintenant ne les
+    /// trouve pas, et ce n'est pas un échec — il les trouvera dans un instant.
+    pub fn promesse_attendue(&self, cle: &str) -> bool {
+        matches!(self.source(cle), Some(Source::Promise(p)) if p.attendue())
     }
 
     /// Vrai si les octets de cette clé sont dans le document.

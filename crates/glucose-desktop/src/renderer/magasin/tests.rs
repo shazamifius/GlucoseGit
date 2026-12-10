@@ -363,3 +363,38 @@ fn nette_une_pyramide_remplacee_oublie_ses_vignettes() {
         "la pyramide neuve oublie la vignette de l'ancienne"
     );
 }
+
+/// **🐞 90 — des octets promis, pas encore tenus, ne sont pas un échec.** Une image collée n'est
+/// tenue que par l'atelier de l'écran ; la bande, qui a le sien, peut la demander avant. Elle ne
+/// doit pas garder un cadre pour toujours : la promesse tenue, la réclamation suivante la décode.
+#[test]
+fn test_90_une_promesse_pas_encore_tenue_n_est_pas_un_echec() {
+    use crate::persist::objets::{Objets, Promesse, Source};
+    let src = format!("collee:test-90-{}", std::process::id());
+    let objets = Objets::nouveau();
+    let (promesse, parole) = Promesse::nouvelle();
+    objets.poser(&src, Source::Promise(promesse));
+    let mut magasin = Magasin::nouveau();
+    magasin.atelier.brancher_les_objets(objets);
+    // Demandée avant que la promesse soit tenue : le décodage échoue, sans que ce soit retenu.
+    assert!(magasin.pyramide(&src).is_none());
+    magasin.attendre_le_chantier();
+    assert!(
+        !magasin.echecs.contains(&src),
+        "une promesse attendue n'est pas un échec"
+    );
+    // Tenue, elle se décode à la réclamation suivante.
+    let mut brute = image::RgbaImage::new(8, 8);
+    brute
+        .pixels_mut()
+        .for_each(|p| *p = image::Rgba([200, 90, 40, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    brute
+        .write_to(&mut png, image::ImageFormat::Png)
+        .expect("png");
+    parole.tenir(png.into_inner());
+    assert!(
+        attendre(&mut magasin, &src),
+        "la promesse tenue, l'image se décode"
+    );
+}
