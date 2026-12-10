@@ -422,7 +422,7 @@ fn poser_une_tranche(
             retenues.avant(rang)..retenues.avant(jusqu_a),
         );
         // Des barres qui tiennent la place d'une texture se taisent quand la carte la pose.
-        if !(suite.tient_la_place && retenues.tient(rangs.start + suite.avant - 1)) {
+        if !suite.se_tait(rangs.start, retenues) {
             temps.formes.poser(passe, k);
         }
         rang = jusqu_a;

@@ -2310,3 +2310,25 @@ fn les_retenues_disent_si_un_rang_est_pose() {
     };
     assert!(lot.tient(0) && lot.tient(1) && !lot.tient(2));
 }
+
+/// 🐞 71 : une suite qui tient la place d'une texture se tait quand la carte la pose, et parle quand
+/// elle manque ; une suite ordinaire ne se tait jamais.
+#[test]
+fn une_suite_qui_tient_la_place_se_tait_quand_la_texture_est_posee() {
+    use crate::present::formes_gpu::{Suite, Tranche};
+    let suite = |tient_la_place| Suite {
+        tranche: Tranche::Cartes,
+        avant: 2,
+        primitives: 0..1,
+        tient_la_place,
+    };
+    // La tranche commence au rang 4 : la texture de la suite est au rang 5.
+    let posee = Retenues {
+        rangs: vec![5],
+        ..Retenues::default()
+    };
+    let absente = Retenues::default();
+    assert!(suite(true).se_tait(4, &posee));
+    assert!(!suite(true).se_tait(4, &absente));
+    assert!(!suite(false).se_tait(4, &posee));
+}

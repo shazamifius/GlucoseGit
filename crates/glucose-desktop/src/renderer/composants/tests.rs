@@ -832,3 +832,50 @@ fn theme_2_le_theme_est_dans_la_cle() {
     assert_eq!(cle(1), cle(1));
     assert_ne!(cle(1), cle(2));
 }
+
+/// Ce qu'une carte de texte devient à cette échelle : (a une texture, a des formes).
+fn pieces_de_la_carte(echelle: f64) -> (bool, bool) {
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let vp = Viewport {
+        scale: echelle,
+        x: 0.0,
+        y: 0.0,
+    };
+    let regime = Regime::de((vp, 1.0), Regard::immobile(), (1920, 1080), 0.0);
+    let p = regime
+        .carte(
+            kit,
+            "c",
+            (10.0, 10.0, 240.0, 60.0),
+            ("Un texte.", (96, 165, 250)),
+            (None, None),
+        )
+        .expect("une carte visible");
+    (p.posee.is_some(), !p.formes.is_empty())
+}
+
+/// 🐞 71 : sous le seuil de détail, des barres seules ; dans le palier juste au-dessus, la texture
+/// ET les barres qui tiennent sa place ; plus haut, la texture seule.
+#[test]
+fn test_71_les_barres_tiennent_la_place_de_la_texture_au_franchissement() {
+    let seuil = (1..400)
+        .map(|i| f64::from(i) / 400.0)
+        .find(|&s| WorldScale::new(s, 1.0).draws_detail())
+        .expect("un seuil");
+    assert_eq!(
+        pieces_de_la_carte(seuil * 0.9),
+        (false, true),
+        "un gris : des barres seules"
+    );
+    assert_eq!(
+        pieces_de_la_carte(seuil * 1.3),
+        (true, true),
+        "au franchissement : les deux"
+    );
+    assert_eq!(
+        pieces_de_la_carte(seuil * 2.5),
+        (true, false),
+        "assez haut : la texture seule"
+    );
+}

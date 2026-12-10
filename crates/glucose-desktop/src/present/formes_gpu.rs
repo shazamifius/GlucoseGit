@@ -81,6 +81,14 @@ pub enum Tranche {
     Cartes,
 }
 
+impl Suite {
+    /// **Cette suite se tait-elle ?** Si elle tient la place d'une texture, dès que la carte pose
+    /// cette texture (au rang `avant - 1` de sa tranche, qui commence à `debut`) — et jamais sinon.
+    pub fn se_tait(&self, debut: usize, retenues: &super::scene_gpu::Retenues) -> bool {
+        self.tient_la_place && retenues.tient(debut + self.avant - 1)
+    }
+}
+
 impl Formes {
     /// Ajoute ces formes au bout de celles-ci.
     pub fn etendre(&mut self, autres: Formes) {
