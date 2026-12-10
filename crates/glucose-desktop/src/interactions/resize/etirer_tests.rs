@@ -319,3 +319,56 @@ fn banc_dense_la_poignee_de_e_pousse_le_mur() {
         );
     }
 }
+
+/// **Toute boîte qui grandit pousse** (🐞 77, 10/12) : un TEXTE dont on tire la poignée droite sur
+/// dix-huit voisins (trois rangées de six, serrées) les pousse tous — aucun ne finit dans sa boîte
+/// (ce que Glucose refuse partout ailleurs), chacun glisse devant le bord, reculer les ramène, et un
+/// seul `Ctrl+Z` rend tout. Sabotage attendu : ne pas pousser un nœud qui n'est pas une étirée
+/// (l'ancien `else`) laisse les voisins dans la boîte du texte — l'épreuve tombe.
+#[test]
+fn etirer_9_un_texte_etire_pousse_dix_huit_voisins_et_un_ctrl_z_rend_tout() {
+    let mut app = app();
+    let b = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&b, carte("T", (0.0, 0.0), (60.0, 180.0)));
+    let mut ids = Vec::new();
+    for (rang, y) in [0.0, 60.0, 120.0].into_iter().enumerate() {
+        for k in 0..6 {
+            let id = format!("v{rang}-{k}");
+            let x = 70.0 + 70.0 * f64::from(k);
+            app.store
+                .add_annotation(&b, carte(&id, (x, y), (60.0, 50.0)));
+            ids.push(id);
+        }
+    }
+    app.renderer.sync_spatial_index(&app.store);
+    app.store.select_annotation("T".into(), false);
+    render(&mut app);
+    let (t0, avant): (Rect, Vec<Rect>) = (
+        boite(&app, "T"),
+        ids.iter().map(|i| boite(&app, i)).collect(),
+    );
+    press_handle(&mut app, t0, Handle::Right);
+    assert!(app.resize_session.is_some(), "la poignée est prise");
+    drag_by(&mut app, 200.0, 0.0, 10);
+    let t = boite(&app, "T");
+    assert!(
+        t.right() > avant[0].left,
+        "le texte a atteint ses voisins : {t:?}"
+    );
+    for (id, b0) in ids.iter().zip(&avant) {
+        let v = boite(&app, id);
+        assert!(
+            v.left >= t.right(),
+            "{id} est poussé devant le bord : {t:?} {v:?}"
+        );
+        assert!(v.left > b0.left, "{id} a bougé");
+    }
+    assert!(app.renderer.glissements.ids().any(|i| i == "v0-0"));
+    release(&mut app);
+    assert!(app.store.undo());
+    assert_eq!(boite(&app, "T"), t0, "un seul Ctrl+Z : le texte");
+    for (id, b0) in ids.iter().zip(&avant) {
+        assert_eq!(boite(&app, id), *b0, "…et {id}");
+    }
+}

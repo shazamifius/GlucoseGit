@@ -28,21 +28,24 @@ impl GlucoseApp {
     }
 
     /// **Pendant qu'on tire une poignée** : une étirée dont on tire la boîte pousse ses voisins
-    /// pas à pas (la loi de départ, sans dérive : la reculer les ramène) ; un nœud qu'on tire dans
-    /// une étirée l'étire, et elle pousse à son tour.
+    /// pas à pas (la loi de départ, sans dérive : la reculer les ramène) — **et tout nœud dont on tire la
+    /// poignée en fait autant** (🐞 77) ; un nœud qu'on tire dans une étirée l'étire, et elle pousse à son tour.
     pub(crate) fn etirer_pendant_le_tirage(&mut self, cible: &ResizeTarget, depart: Rect) {
         let (board, id) = (self.store.project.active_board_id.clone(), cible.id());
         let mut origines = (self.resize_session.as_mut())
             .map(|s| std::mem::take(&mut s.pousses))
             .unwrap_or_default();
-        if self.store.mode_de(id) == Some(MembraneMode::Stretched) {
-            if !origines.iter().any(|o| o.0 == id) {
-                origines.push((id.to_string(), depart));
-            }
-            self.en_glissant(&board, |app| {
-                app.store.pousser_en_ecrivant(&board, &mut origines, id);
-            });
-        } else {
+        // **Toute boîte qui grandit pousse** (🐞 77, le chef, 10/12 ; sa règle du 08/12 appliquée à tous) :
+        // un texte, une note, une membrane — étirée ou non — dont on tire la poignée pousse ses voisins
+        // par la même loi que l'écriture et que l'étirée, pas à pas, sans dérive (la reculer les ramène).
+        if !origines.iter().any(|o| o.0 == id) {
+            origines.push((id.to_string(), depart));
+        }
+        self.en_glissant(&board, |app| {
+            app.store.pousser_en_ecrivant(&board, &mut origines, id);
+        });
+        // Un nœud qu'on tire dans une étirée l'étire, et elle pousse à son tour.
+        if self.store.mode_de(id) != Some(MembraneMode::Stretched) {
             self.etirer_autour_de(&board, &[id.to_string()], &mut origines);
         }
         if let Some(session) = self.resize_session.as_mut() {
