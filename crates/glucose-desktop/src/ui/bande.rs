@@ -203,7 +203,7 @@ pub(super) fn tenir_la_bande(
         echelle: ui.scale_factor.to_bits(),
         outil: ui.active_tool,
         smart_align: ui.smart_align,
-        porte: ui.porte_ouverte,
+        porte: ui.porte_ouverte || ui.agent_attend,
         synchro: ui.synchro,
         images,
         tableaux: super::onglets::empreinte(&onglets, &ui.onglets),

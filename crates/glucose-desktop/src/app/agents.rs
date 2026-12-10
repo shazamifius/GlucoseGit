@@ -159,7 +159,7 @@ const ATTENTE_DE_L_ACCORD: &str =
 
 /// Ce que lit l'agent dont l'utilisateur a remis la réponse à plus tard.
 const REMIS_A_PLUS_TARD: &str =
-    "l'utilisateur a remis sa réponse à plus tard ; ne réessaie pas avant dix minutes";
+    "remis à plus tard par l'utilisateur ; il répondra depuis Glucose. Ne réessaie pas en boucle";
 
 /// Une autre question tient l'écran : celle de cet agent viendra après (on ne chasse jamais la sienne).
 const ATTENTE_D_UNE_AUTRE_QUESTION: &str =
@@ -435,6 +435,17 @@ impl GlucoseApp {
         agents.oublier();
         agents.toujours.oublier(&identite);
         self.ui.agent_attend = false;
+    }
+
+    /// Les agents remis à plus tard, dits en une phrase ; rien s'il n'en attend aucun.
+    pub(crate) fn qui_attend_ta_reponse(&self) -> Option<String> {
+        let v = &self.lancement.agents.en_attente;
+        (!v.is_empty()).then(|| {
+            v.iter()
+                .map(|c| format!("« {c} »"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
     }
 
     /// **Sa réponse à « Les agents »** : retirer les accords, ou répondre à un agent remis à plus tard.

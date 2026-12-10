@@ -167,11 +167,15 @@ impl GlucoseApp {
     /// Les programmes de cette machine qui ont son accord, en une phrase.
     fn les_programmes(&self) -> String {
         let accord = self.qui_a_ton_accord();
-        if accord.is_empty() {
+        let mut dit = if accord.is_empty() {
             "aucun n'a ton accord.".to_string()
         } else {
             format!("ont ton accord : {}.", accord.join(", "))
+        };
+        if let Some(attente) = self.qui_attend_ta_reponse() {
+            dit.push_str(&format!(" {attente} attend ta réponse."));
         }
+        dit
     }
 
     /// Le canevas partagé : le lien, son nom, qui est là, les photos qui attendent, ce que son
