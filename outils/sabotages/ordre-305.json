@@ -118,5 +118,25 @@
    "--",
    "test_305_les_lueurs"
   ]
+ },
+ {
+  "nom": "305 — le contenu d'une minimisée a sa tuile (posé en double)",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "if !volants.contains(ann.id()) && !reduit {",
+  "apres": "if !volants.contains(ann.id()) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_le_contenu"
+  ]
  }
 ]

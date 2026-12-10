@@ -1126,7 +1126,42 @@ fn rendus_de_l_application(
         overlay,
         crate::renderer::Regard::immobile(),
     );
-    (image, confie.lueurs)
+    // Les lueurs que la voie graphique pose : celles des nœuds hors de leur tuile, et celles des tuiles
+    // du monde, ramenées à l'écran (`écran = local × échelle + origine × échelle + vue`). La portée
+    // d'une tuile est un peu large (une borne, jamais courte) : elle ne se compare pas.
+    let monde = &confie.monde_lueurs;
+    let k = monde.vue.echelle as f32;
+    let mut lueurs = confie.lueurs;
+    for t in &monde.tuiles {
+        let dx = (t.origine.0 * monde.vue.echelle + monde.vue.decalage.0) as f32;
+        let dy = (t.origine.1 * monde.vue.echelle + monde.vue.decalage.1) as f32;
+        for l in t.elements.iter() {
+            lueurs.push(crate::present::lueurs_gpu::Lueur {
+                gauche: l.gauche * k + dx,
+                haut: l.haut * k + dy,
+                droite: l.droite * k + dx,
+                bas: l.bas * k + dy,
+                sigma: l.sigma * k,
+                // Une boîte vide ne découpe rien : elle reste telle.
+                carte: if l.carte[2] < l.carte[0] {
+                    l.carte
+                } else {
+                    [
+                        l.carte[0] * k + dx,
+                        l.carte[1] * k + dy,
+                        l.carte[2] * k + dx,
+                        l.carte[3] * k + dy,
+                    ]
+                },
+                rayon: l.rayon * k,
+                ..*l
+            });
+        }
+    }
+    for l in &mut lueurs {
+        l.portee = 0.0;
+    }
+    (image, lueurs)
 }
 
 /// **La même chose par les entrées du rendu**, celles que Glucose emploie à chaque image : une

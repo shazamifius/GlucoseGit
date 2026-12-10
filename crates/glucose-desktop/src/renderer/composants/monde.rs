@@ -236,10 +236,10 @@ impl Pavage {
         lecture: Reglages<'_>,
     ) -> (MondeDesFormes, MondeDesLueurs, Option<Retard>) {
         self.avancer(vue, lecture, (PRECHAUFFAGE, ecran_du_monde(regime)));
-        if !gris {
-            return (Default::default(), Default::default(), None);
-        }
         let (formes, lueurs) = self.a_poser(regime);
+        // Les lueurs vivent dans les tuiles à toute échelle (leur géométrie est homogène à
+        // l'échelle) ; les formes, seulement au gris : au-dessus, chaque texte a sa texture.
+        let formes = if gris { formes } else { Default::default() };
         (formes, lueurs, Some(self.perimees.clone()))
     }
 
@@ -352,11 +352,14 @@ impl Chantier {
     fn ouvrir(board: &Board, repere: Repere, lecture: &Lecture<'_>) -> Self {
         let volants: HashSet<&str> = repere.volants.iter().map(String::as_str).collect();
         let mut par_cellule: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
+        // Le contenu d'une minimisée se dessine par ses sous-vues, à son échelle : jamais à sa place vraie.
+        let reduites = glucose_core::membrane_reduite::carte_des_reductions(board, None);
         for (rang, ann) in board.annotations_avec_rang() {
             let Some(cellule) = cellule_de(ann) else {
                 continue;
             };
-            if !volants.contains(ann.id()) {
+            let reduit = reduites.as_ref().is_some_and(|c| c.de(ann.id()).is_some());
+            if !volants.contains(ann.id()) && !reduit {
                 par_cellule.entry(cellule).or_default().push(rang);
             }
         }

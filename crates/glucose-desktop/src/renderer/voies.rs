@@ -340,7 +340,7 @@ pub(super) fn lueurs_a_poser(
         return Vec::new();
     };
     let mut lueurs = Vec::new();
-    // Au gris, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
+    // À toute échelle, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
     // du document — un nœud en glissade, un nœud qu'on édite.
     for ann in recolte::a_dessiner(board, pass, (edition, retard)) {
         let eclat = halo::Eclat::de(ann, designees);
@@ -562,7 +562,7 @@ impl Renderer {
             (&regime, overlay.eclairages),
             kit,
             (store, pass, edition),
-            retard.as_ref(),
+            retard.as_ref().filter(|_| gris),
         );
         let titres =
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);

@@ -355,3 +355,143 @@ fn test_305_l_ordre_de_dessin_du_monde_est_celui_du_tableau() {
         );
     }
 }
+
+/// **La lueur de la tuile est celle de l'ancien chemin, à toute échelle** (fiche 305) : `écran =
+/// local × échelle + (origine × échelle + vue)`, de 0,1 à 8 — même boîte, même flou, même teinte, même
+/// opacité ; la portée de la tuile, un peu large, ne rogne jamais celle de l'ancien chemin.
+#[test]
+fn test_305_la_lueur_de_la_tuile_est_celle_de_l_ancien_chemin_a_toute_echelle() {
+    use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
+    let mut store = glucose_core::store::Store::new("lueur");
+    let b = store.project.active_board_id.clone();
+    store.add_annotation(&b, Annotation::text("t", 3217.0, 2411.0, TEXTE));
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    for e in [0.1f64, 0.36, 1.0, 2.0, 8.0] {
+        // La vue met le nœud à (300, 200) de l'écran.
+        let vp = Viewport {
+            scale: e,
+            x: 300.0 - 3217.0 * e,
+            y: 200.0 - 2411.0 * e,
+        };
+        let regime = Regime::de(
+            (vp, 1.0),
+            crate::renderer::Regard::immobile(),
+            (1920, 600),
+            0.0,
+        );
+        let board = store.active_board().expect("un tableau");
+        let mut index = SpatialHash::new(1000.0);
+        index.index_board(board);
+        let rangs = tous_les_rangs(board);
+        let pass = crate::params::ViewPass {
+            board: Some(board),
+            vp,
+            visibles: &rangs,
+            vues: &[],
+            index: &index,
+            contournement: None,
+            header_h: 0.0,
+            densite: 1.0,
+        };
+        let mut pavage = Pavage::default();
+        pavage.avancer(
+            (kit, &store, pass),
+            (&[], &[], None),
+            (Duration::from_secs(60), ecran_du_monde(&regime)),
+        );
+        let (_, monde) = pavage.a_poser(&regime);
+        let t = &monde.tuiles[0];
+        let tuile = t.elements[0];
+        let attendu = crate::renderer::voies::lueurs_a_poser(
+            (&store, kit),
+            (pass, &[], None),
+            ((1920.0, 600.0), None),
+        );
+        assert_eq!(attendu.len(), 1, "échelle {e} : une lueur à l'ancienne");
+        let a = attendu[0];
+        let (dx, dy) = (
+            (t.origine.0 * e + vp.x) as f32,
+            (t.origine.1 * e + vp.y) as f32,
+        );
+        let k = e as f32;
+        let pres = |nom: &str, vu: f32, voulu: f32| {
+            assert!(
+                (vu - voulu).abs() <= 0.02 + voulu.abs() * 1e-4,
+                "échelle {e} : {nom} {vu} contre {voulu}"
+            );
+        };
+        pres("gauche", tuile.gauche * k + dx, a.gauche);
+        pres("haut", tuile.haut * k + dy, a.haut);
+        pres("droite", tuile.droite * k + dx, a.droite);
+        pres("bas", tuile.bas * k + dy, a.bas);
+        pres("sigma", tuile.sigma * k, a.sigma);
+        pres("alpha", tuile.alpha, a.alpha);
+        pres("rouge", tuile.rouge, a.rouge);
+        assert!(
+            tuile.portee * k >= a.portee - 0.5,
+            "échelle {e} : la portée rogne"
+        );
+    }
+}
+
+/// **Le contenu d'une minimisée n'a pas de tuile** (fiche 305) : il se dessine par les sous-vues de
+/// la minimisée, à son échelle — une tuile le poserait aussi à sa place vraie, en double.
+#[test]
+fn test_305_le_contenu_d_une_minimisee_n_a_pas_de_tuile() {
+    use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
+    use glucose_core::types::MembraneMode;
+    let mut store = glucose_core::store::Store::new("minimisee");
+    let b = store.project.active_board_id.clone();
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 300.0, 300.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    let mut dedans = Annotation::membrane("dedans", 100.0, 200.0, 1200.0, 1200.0);
+    dedans.set_membrane_id(Some("m".into()));
+    let mut texte = Annotation::text("t", 300.0, 400.0, "Dans la minimisée");
+    texte.set_membrane_id(Some("dedans".into()));
+    for a in [
+        m,
+        dedans,
+        texte,
+        Annotation::text("libre", 5000.0, 400.0, "libre"),
+    ] {
+        store.add_annotation(&b, a);
+    }
+    let renderer = Renderer::new();
+    let vp = Viewport {
+        scale: 0.5,
+        x: 0.0,
+        y: 0.0,
+    };
+    let regime = Regime::de(
+        (vp, 1.0),
+        crate::renderer::Regard::immobile(),
+        (1920, 600),
+        0.0,
+    );
+    let board = store.active_board().expect("un tableau");
+    let mut index = SpatialHash::new(1000.0);
+    index.index_board(board);
+    let rangs = tous_les_rangs(board);
+    let pass = crate::params::ViewPass {
+        board: Some(board),
+        vp,
+        visibles: &rangs,
+        vues: &[],
+        index: &index,
+        contournement: None,
+        header_h: 0.0,
+        densite: 1.0,
+    };
+    let mut pavage = Pavage::default();
+    pavage.avancer(
+        (renderer.kit(), &store, pass),
+        (&[], &[], None),
+        (Duration::from_secs(60), ecran_du_monde(&regime)),
+    );
+    assert_eq!(pavage.tuiles.len(), 1, "seul le texte libre a sa tuile");
+    assert!(pavage.tuiles.contains_key(&(5, 0)));
+    let _ = regime;
+}
