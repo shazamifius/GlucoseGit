@@ -107,6 +107,10 @@ fn bande_vivante_2_les_voisins_de_la_membrane_sont_sous_le_masque() {
         !rendu.focus.laisse_voir("voisin"),
         "un voisin est sous le masque"
     );
+    // 🐞 87 : la scène dessine le dehors du focus, la bande, non — « la membrane seule ».
+    let mut rangs: Vec<u32> = (0..10).collect();
+    rendu.focus.filtrer(&mut rangs);
+    assert!(rangs.len() < 10, "la bande cache le dehors au dessin");
 }
 
 /// **BANDE-VIVANTE-3 — une photo de l'autre espace se lit** : le second rendu lit les octets

@@ -167,10 +167,11 @@ fn pixel_du_rendu(app: &mut GlucoseApp, (wx, wy): (f64, f64)) -> [u8; 4] {
     [d[i], d[i + 1], d[i + 2], d[i + 3]]
 }
 
-/// **Ce que le focus cache ne se dessine pas** : une image posée juste hors de la membrane,
-/// dans le champ, se voit hors focus ; en focus, à sa place, il n'y a que le fond teinté.
+/// **🐞 87 — ce que le focus met dehors se dessine encore, et ne s'attrape pas** (le chef,
+/// 10/12 : « retrouver les membranes visibles ») : une image posée juste hors de la membrane se voit
+/// hors focus comme en focus ; mais la main ne la prend pas.
 #[test]
-fn test_ce_que_le_focus_cache_ne_se_dessine_pas() {
+fn test_ce_que_le_focus_met_dehors_se_dessine_et_ne_s_attrape_pas() {
     let mut app = app();
     let b = app.store.project.active_board_id.clone();
     app.store
@@ -191,11 +192,14 @@ fn test_ce_que_le_focus_cache_ne_se_dessine_pas() {
     regarder_m(&mut app, 1.2);
     let teinte = app.renderer.theme.bg_canvas.to_color_u8();
     let en_focus = pixel_du_rendu(&mut app, (1040.0, 300.0));
-    assert_eq!(
+    assert_ne!(
         &en_focus[..3],
         &[teinte.red(), teinte.green(), teinte.blue()][..],
-        "en focus, le fond teinté"
+        "en focus, l'image du dehors se voit encore"
     );
+    let zone = (1030.0, 290.0, 1090.0, 350.0);
+    let rangs = app.renderer.rangs_du_present(&app.store, zone);
+    assert!(rangs.is_empty(), "mais la main ne la prend pas : {rangs:?}");
 }
 
 /// La sortie se décide **à chaque image où la vue a bougé**, sans qu'aucun geste n'ait à la

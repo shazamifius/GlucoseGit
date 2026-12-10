@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "FOCUS-87 : le dehors du focus se recache au dessin (🐞 87, les membranes disparaissent)",
+  "fichier": "crates/glucose-desktop/src/renderer/focus.rs",
+  "avant": "        if self.cacher_le_dehors {",
+  "apres": "        if true {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_87", "test_ce_que_le_focus_met_dehors"]
+ },
+ {
+  "nom": "FOCUS-87 : la main attrape ce que le focus met dehors (🐞 87)",
+  "fichier": "crates/glucose-desktop/src/renderer/cadrage.rs",
+  "avant": "        self.focus.filtrer_pour_la_main(&mut rangs);",
+  "apres": "        self.focus.filtrer(&mut rangs);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_ce_que_le_focus_met_dehors"]
+ },
+ {
+  "nom": "FOCUS-87 : la bande vivante ne montre plus la membrane seule (🐞 87)",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "    rendu.focus.cacher_le_dehors = true;\n",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bande_vivante_2"]
+ }
+]

@@ -338,7 +338,6 @@ fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue(
     app.revenir_a_la_membrane();
     app.suivre_le_focus(ECRAN);
     let (largeur, _) = app.taille_de_la_fenetre();
-    let largeur = largeur as f32;
     app.ui.bande_tenue = true;
     let mut vues = Vec::new();
     // De quelques pixels en quelques pixels, de 1/20 à 1/2 de la fenêtre.

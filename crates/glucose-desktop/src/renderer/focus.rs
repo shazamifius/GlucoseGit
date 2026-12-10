@@ -20,6 +20,10 @@ pub struct FocusDuRendu {
     courant: Option<((String, String, u64), MasqueFocus)>,
     /// Le fond du thème, gardé pendant que le focus le teinte.
     fond_de_base: Option<Color>,
+    /// **Le dehors se cache-t-il au dessin ?** (🐞 87, le chef, 10/12 : « retrouver les membranes
+    /// visibles ») Non pour la scène : les membranes et les textes du dehors se dessinent, et ne
+    /// s'attrapent pas. Oui pour la bande vivante, qui montre « la membrane seule ».
+    pub cacher_le_dehors: bool,
 }
 
 impl FocusDuRendu {
@@ -32,8 +36,17 @@ impl FocusDuRendu {
         self.courant.as_ref().map(|((_, m, _), _)| m.as_str())
     }
 
-    /// Retire des rangs visibles ce que le focus cache. Hors focus, ne touche à rien.
+    /// Retire des rangs **à dessiner** ce que le focus cache — seulement si le dehors se cache au
+    /// dessin ([`Self::cacher_le_dehors`]). Hors focus, ne touche à rien.
     pub fn filtrer(&self, rangs: &mut Vec<u32>) {
+        if self.cacher_le_dehors {
+            self.filtrer_pour_la_main(rangs);
+        }
+    }
+
+    /// Retire des rangs **à attraper** ce que le focus met dehors : on ne prend jamais ce qui
+    /// n'est pas dans la membrane focalisée, qu'il se dessine ou non.
+    pub fn filtrer_pour_la_main(&self, rangs: &mut Vec<u32>) {
         if let Some(m) = self.masque() {
             rangs.retain(|&r| m.permis.get(r as usize).copied().unwrap_or(false));
         }
@@ -108,6 +121,57 @@ mod tests {
             teinte(base, "pas une couleur"),
             base,
             "une couleur illisible laisse le fond"
+        );
+    }
+
+    /// **🐞 87 — en focus, le dehors se dessine, et ne s'attrape pas** (le chef, 10/12 : les
+    /// textes du dehors se voyaient, les membranes non — « retrouver les membranes visibles ») ;
+    /// la bande vivante, elle, garde « la membrane seule ».
+    #[test]
+    fn test_87_en_focus_le_dehors_se_dessine_et_ne_s_attrape_pas() {
+        use glucose_core::types::{Annotation, Viewport};
+        let mut store = Store::new("P");
+        let t = store.project.active_board_id.clone();
+        store.add_annotation(&t, Annotation::membrane("A", 0.0, 0.0, 400.0, 300.0));
+        store.add_annotation(&t, Annotation::membrane("B", 600.0, 0.0, 400.0, 300.0));
+        store.add_annotation(&t, Annotation::text("tA", 40.0, 60.0, "dans A"));
+        store.add_annotation(&t, Annotation::text("tB", 640.0, 60.0, "dans B"));
+        store.add_annotation(&t, Annotation::text("tC", 200.0, 380.0, "libre dehors"));
+        let rendre = |cacher: bool| {
+            let mut rendu = crate::renderer::Renderer::new();
+            rendu.tableau_cible = Some(t.clone());
+            rendu.focus.cacher_le_dehors = cacher;
+            rendu.regler_le_focus(&store, Some("A"));
+            let mut pm = tiny_skia::Pixmap::new(1000, 450).unwrap();
+            let ui = crate::ui::UiState::default();
+            let vue = Viewport {
+                x: 0.0,
+                y: 0.0,
+                scale: 1.0,
+            };
+            rendu.rendre_la_bande(&mut pm.as_mut(), &store, &ui, vue);
+            let fond = pm.pixel(990, 440).unwrap();
+            let encre = move |x0: u32, y0: u32, x1: u32, y1: u32| {
+                (y0..y1).any(|y| (x0..x1).any(|x| pm.pixel(x, y).unwrap() != fond))
+            };
+            (
+                encre(10, 10, 390, 290),
+                encre(610, 10, 990, 290),
+                encre(200, 380, 440, 430),
+                rendu,
+            )
+        };
+        let (a, b, c, rendu) = rendre(false);
+        assert!(a, "la membrane focalisée se dessine");
+        assert!(b, "la membrane du dehors se dessine, comme les textes");
+        assert!(c, "le texte du dehors se dessine");
+        let mut rangs: Vec<u32> = (0..5).collect();
+        rendu.focus.filtrer_pour_la_main(&mut rangs);
+        assert_eq!(rangs.len(), 2, "mais la main n'attrape que A et son texte");
+        let (a, b, c, _) = rendre(true);
+        assert!(
+            (a, b, c) == (true, false, false),
+            "la bande garde la membrane seule"
         );
     }
 }

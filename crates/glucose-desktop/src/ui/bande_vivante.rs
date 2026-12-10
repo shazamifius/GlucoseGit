@@ -126,6 +126,7 @@ pub fn peindre(ui: &mut UiState, store: &Store, theme: &Theme, ecran: (f32, f32)
     // Seule la membrane, entière : ce qui l'entoure est sous le masque du focus (celui de la
     // scène, pas un rognage de plus). Le fond du thème vient d'être remis : le focus se refait.
     rendu.focus = Default::default();
+    rendu.focus.cacher_le_dehors = true;
     rendu.regler_le_focus(store, membrane.as_deref());
     crate::perf::stage("bande_focus");
     let complet = rendu.rendre_la_bande(&mut tampon.as_mut(), store, ui, vue);

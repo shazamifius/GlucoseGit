@@ -411,7 +411,7 @@ impl Renderer {
         self.sync_spatial_index(store);
         // Aucune marge : ce qui touche la zone, et rien d'autre — la zone dit tout.
         let mut rangs = self.visibles_du_present(store, (x0, y0, x1, y1), 0.0);
-        self.focus.filtrer(&mut rangs);
+        self.focus.filtrer_pour_la_main(&mut rangs);
         rangs.sort_unstable();
         rangs.dedup();
         rangs
