@@ -233,17 +233,9 @@ fn app_annule(app: &mut GlucoseApp) -> bool {
     app.store.undo()
 }
 
-/// **Le document dense du pilote** (🐞 69) : une étirée « E » avec un contenu, un mur de 6 000 cartes
-/// contre son bord, 20 000 au loin. Non gardé : il écrit le fichier `GLUCOSE_DENSE_SORTIE` ;
-/// `GLUCOSE_DENSE_SORTIE=/chemin cargo test … fabrique_le_document_dense -- --ignored`. Le pilote
-/// l'enregistre en place : toujours le rejouer sur une copie.
-#[test]
-#[ignore = "fabrique un document pour le pilote"]
-fn fabrique_le_document_dense() {
-    let Some(sortie) = std::env::var_os("GLUCOSE_DENSE_SORTIE") else {
-        return;
-    };
-    let mut app = app();
+/// Remplit le tableau actif du **document dense** (🐞 69) : une étirée « E » avec un contenu, un
+/// mur de 6 000 cartes contre son bord, 20 000 au loin.
+fn remplir_le_dense(app: &mut GlucoseApp) {
     let b = app.store.project.active_board_id.clone();
     let mut e = Annotation::membrane("E", -100.0, -100.0, 200.0, 200.0);
     if let Annotation::Membrane { mode, .. } = &mut e {
@@ -269,6 +261,61 @@ fn fabrique_le_document_dense() {
     for a in toutes {
         app.store.add_annotation(&b, a);
     }
+}
+
+/// **Le document dense du pilote** : non gardé, il écrit le fichier `GLUCOSE_DENSE_SORTIE` ;
+/// `GLUCOSE_DENSE_SORTIE=/chemin cargo test … fabrique_le_document_dense -- --ignored`. Le pilote
+/// l'enregistre en place : toujours le rejouer sur une copie.
+#[test]
+#[ignore = "fabrique un document pour le pilote"]
+fn fabrique_le_document_dense() {
+    let Some(sortie) = std::env::var_os("GLUCOSE_DENSE_SORTIE") else {
+        return;
+    };
+    let mut app = app();
+    remplir_le_dense(&mut app);
     app.consigner();
     app.save_to(std::path::PathBuf::from(sortie));
+}
+
+/// **Le banc de la poignée de E dans le dense** (fiche 299 point 1) : la poignée droite de E tirée sur
+/// 600 unités en 300 mouvements, chacun poussant les 6 000 cartes du mur ; le temps de chaque
+/// poussée (`vider_le_mouvement`) et de chaque image. Sans caméra ni pilote : rien à rater. Non
+/// gardé (un temps dépend de la machine) : `bash outils/borne.sh nix develop -c cargo test --release
+/// -p glucose-desktop --lib banc_dense -- --ignored --nocapture`.
+#[test]
+#[ignore = "mesure un temps : sensible à la charge de la machine"]
+fn banc_dense_la_poignee_de_e_pousse_le_mur() {
+    let mut app = app();
+    remplir_le_dense(&mut app);
+    app.renderer.sync_spatial_index(&app.store);
+    app.store.select_annotation("E".into(), false);
+    render(&mut app);
+    let e0 = boite(&app, "E");
+    press_handle(&mut app, e0, Handle::Right);
+    assert!(app.resize_session.is_some(), "la poignée est prise");
+    let vp = app.store.viewport();
+    let (x0, y0) = app.mouse_pos;
+    let (mut pousse, mut image) = (Vec::new(), Vec::new());
+    for i in 1..=300 {
+        let x = x0 + 600.0 * (f64::from(i) / 300.0) * vp.scale;
+        let t = std::time::Instant::now();
+        app.mouvement_de_la_main(winit::dpi::PhysicalPosition::new(x, y0));
+        app.vider_le_mouvement();
+        pousse.push(t.elapsed().as_secs_f64() * 1e3);
+        let t = std::time::Instant::now();
+        render(&mut app);
+        image.push(t.elapsed().as_secs_f64() * 1e3);
+    }
+    release(&mut app);
+    assert!(boite(&app, "E").right() > e0.right() + 500.0, "E a grandi");
+    for (nom, mut v) in [("poussée", pousse), ("image", image)] {
+        v.sort_by(f64::total_cmp);
+        println!(
+            "banc dense — {nom} : médiane {:.2} ms, p99 {:.2} ms, max {:.2} ms",
+            v[v.len() / 2],
+            v[v.len() * 99 / 100],
+            v[v.len() - 1]
+        );
+    }
 }
