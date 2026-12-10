@@ -184,6 +184,18 @@ fn rideau_2_annuler_dans_le_rideau_ramene_a_sa_membrane() {
 /// **La part des rideaux** : 1/10 au départ, bornée, un seul `Ctrl+Z` pour tous les rideaux ;
 /// un rideau neuf la reprend ; sans rideau, rien ne change.
 #[test]
+fn rideau_part_de_la_bande_survit_a_une_relance() {
+    let (mut store, _) = avec_une_membrane();
+    store.creer_un_rideau("m", moi(), 1).unwrap();
+    assert!(store.regler_la_part_des_rideaux("m", 0.2));
+    let (schema, octets) = crate::persist::encode_document_au_plus_petit(&store.project);
+    let relu = crate::persist::decode_document_v(&octets, schema).expect("se relit");
+    let mut lu = Store::new("Q");
+    lu.load_project(relu);
+    assert_eq!(lu.part_des_rideaux("m"), 0.2, "relancé : la part retenue");
+}
+
+#[test]
 fn rideau_part_reglable_bornee_annulable_et_heritee() {
     let (mut store, _) = avec_une_membrane();
     assert!(

@@ -198,5 +198,20 @@
    "--",
    "rideau_bande_nomme"
   ]
+ },
+ {
+  "nom": "RIDEAU-RELANCE la part de la bande ne survit pas à l'enregistrement",
+  "fichier": "crates/glucose-core/src/persist/annotation.rs",
+  "avant": "    w.opt_f64(*collapsed_ratio);",
+  "apres": "    w.opt_f64(None);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau"
+  ]
  }
 ]
