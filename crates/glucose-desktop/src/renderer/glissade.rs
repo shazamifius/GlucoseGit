@@ -45,11 +45,13 @@ impl Renderer {
         store: &glucose_core::store::Store,
         visibles: Option<&[u32]>,
     ) -> Vec<(u32, Vu)> {
+        // La minimisée du focus se voit à son cadre vu de l'intérieur : une place vue comme une autre.
+        let cadre = self.cadre_du_focus(store);
         let Some(ms) = self.horloge_ms else {
-            return Vec::new();
+            return cadre.into_iter().collect();
         };
         let Some(board) = self.cible(store).filter(|_| !self.glissements.est_vide()) else {
-            return Vec::new();
+            return cadre.into_iter().collect();
         };
         // Les extrémités des flèches qu'on voit : une flèche visible peut viser une carte qui glisse
         // hors de l'écran, et lit sa place vue.
@@ -86,8 +88,29 @@ impl Renderer {
                 Some((rang, decale(board, rang, id, (dx, dy))?))
             })
             .collect();
+        vues.extend(cadre.filter(|(rang, _)| !vues.iter().any(|v| v.0 == *rang)));
         vues.sort_by_key(|v| v.0);
         vues
+    }
+
+    /// **La minimisée du focus, à son cadre vu de l'intérieur** (le chef, 10/12, sur la note de
+    /// Mary : « en mode focus on s'apercevra de rien ») : une copie dont la boîte est sa boîte
+    /// dessinée (`membrane_reduite::boite_dessinee`) — même coin, à l'échelle 1. Son contenu, montré
+    /// à l'échelle 1, tient dedans ; le document garde la boîte.
+    fn cadre_du_focus(&self, store: &glucose_core::store::Store) -> Option<(u32, Vu)> {
+        let carte = self.reduites.carte()?;
+        let (id, _) = carte.cadre_du_focus.as_ref()?;
+        let board = self.cible(store)?;
+        let rang = self.spatial_hash.rang_de(id)?;
+        let Noeud::Annotation(ann) = noeud_au_rang(board, rang).filter(|n| n.id() == id)? else {
+            return None;
+        };
+        let cadre = glucose_core::membrane_reduite::boite_dessinee(Some(carte), id, ann.rect()?);
+        let mut vue = ann.clone();
+        if let Annotation::Membrane { width, height, .. } = &mut vue {
+            (*width, *height) = (cadre.width, cadre.height);
+        }
+        Some((rang, Vu::Annotation(vue)))
     }
 
     /// **Les nœuds que la glissade déplace, pour les itinéraires des flèches** : `(rang, boîte

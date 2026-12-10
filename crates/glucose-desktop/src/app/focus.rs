@@ -17,6 +17,9 @@ use glucose_core::membrane_focus::{
 };
 use glucose_core::types::Viewport;
 
+/// Ce qui fait une carte du focus : le tableau, la version du document, la membrane focalisée.
+type CleDeLaCarte = (String, u64, Option<String>);
+
 /// Le mode Focus : son état, et ce qui a servi à le décider la dernière fois.
 #[derive(Debug, Default)]
 pub struct Focus {
@@ -26,7 +29,7 @@ pub struct Focus {
     vu: Option<(String, Viewport, u64, (u32, u32))>,
     /// Les membranes du tableau telles que la décision les lit, pour un état du document :
     /// pendant un zoom, seule la vue change, et la décision ne parcourt que les membranes.
-    carte: Option<((String, u64), CarteDesMembranes)>,
+    carte: Option<(CleDeLaCarte, CarteDesMembranes)>,
 }
 
 impl Focus {
@@ -69,10 +72,12 @@ impl GlucoseApp {
             y: tableau.viewport.y - bandeau,
             ..tableau.viewport
         };
-        let cle = (tableau.id.clone(), self.store.version);
+        // Le focus fait partie de la clé : la minimisée du focus se lit à son cadre vu de l'intérieur.
+        let focale = self.focus.membrane().map(str::to_string);
+        let cle = (tableau.id.clone(), self.store.version, focale);
         let carte = match self.focus.carte.take() {
             Some((c, carte)) if c == cle => carte,
-            _ => CarteDesMembranes::du_tableau(tableau),
+            _ => carte_vue_du_focus(tableau, cle.2.as_deref()),
         };
         let action = decider(
             &carte,
@@ -120,7 +125,9 @@ impl GlucoseApp {
         let Some(tableau) = self.store.active_board() else {
             return;
         };
-        let carte = CarteDesMembranes::du_tableau(tableau);
+        // Les boîtes telles qu'on les verra une fois dedans : une minimisée, à son cadre vu de
+        // l'intérieur (le chef, 10/12) — la loi de la boîte dessinée, pas un cas de la caméra.
+        let carte = carte_vue_du_focus(tableau, Some(id));
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let bandeau = f64::from(self.ui.header_height());
         let ecran = ScreenSize {
@@ -145,6 +152,16 @@ impl GlucoseApp {
         self.renderer.regler_le_focus(&self.store, None);
         true
     }
+}
+
+/// **Les membranes du tableau telles que le focus sur `focale` les montre** : chacune à sa boîte
+/// dessinée (`membrane_reduite::boite_dessinee`), sous la carte des réductions de ce focus.
+fn carte_vue_du_focus(
+    tableau: &glucose_core::types::Board,
+    focale: Option<&str>,
+) -> CarteDesMembranes {
+    let reduites = glucose_core::membrane_reduite::carte_des_reductions(tableau, focale);
+    CarteDesMembranes::du_tableau_vu(tableau, reduites.as_ref())
 }
 
 #[cfg(test)]

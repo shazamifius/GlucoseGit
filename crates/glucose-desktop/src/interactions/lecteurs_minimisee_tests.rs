@@ -207,3 +207,68 @@ fn lecteurs_5_cadrer_la_selection_vole_vers_le_reduit_la_ou_il_se_voit() {
         "F vise la boîte de la minimisée {BOITE_M:?}, pas la place vraie : centre {centre:?}"
     );
 }
+
+/// **En focus, une minimisée se montre comme si elle ne l'était pas** (le chef, 10/12, sur la note
+/// de Mary : « en mode focus on s'apercevra de rien ») : son cadre dessiné est sa boîte vue de
+/// l'intérieur, son contenu à l'échelle 1 tient dedans — rien ne déborde — et la caméra le cadre.
+#[test]
+fn lecteurs_6_en_focus_le_contenu_d_une_minimisee_tient_dans_son_cadre() {
+    let mut app = minimisee_et_deux_textes();
+    app.renderer.sync_spatial_index(&app.store);
+    app.entrer_dans("m");
+    assert_eq!(app.focus.membrane(), Some("m"), "le focus est pris");
+    // Ce que `cadrer` fait à chaque image, avant les places vues : la carte suit le focus.
+    app.renderer
+        .reduites
+        .regler((&app.store, app.store.active_board()), Some("m"), None);
+    let cadre = app
+        .renderer
+        .vues_en_glissade(&app.store, None)
+        .into_iter()
+        .find_map(|(_, v)| match v {
+            glucose_core::quadtree::Vu::Annotation(a) if a.id() == "m" => a.rect(),
+            _ => None,
+        })
+        .expect("la minimisée du focus se dessine à son cadre");
+    let board = app.store.active_board().unwrap();
+    for id in ["t", "u"] {
+        let vraie = board.annotation(id).and_then(Annotation::rect).unwrap();
+        let vue = app.renderer.reduites.montree(id, vraie);
+        assert_eq!(vue, vraie, "{id} : en focus, à l'échelle 1");
+        assert!(
+            vue.left >= cadre.left
+                && vue.top >= cadre.top
+                && vue.right() <= cadre.right()
+                && vue.bottom() <= cadre.bottom(),
+            "{id} {vue:?} déborde du cadre {cadre:?}"
+        );
+    }
+    assert_eq!(
+        (cadre.left, cadre.top),
+        (BOITE_M.0, BOITE_M.1),
+        "même coin que la boîte gardée"
+    );
+    // La caméra cadre ce cadre : son centre est au centre de l'écran utile.
+    let cible = app.vol.cible().expect("le focus a fait voler la vue");
+    let (l, h) = app.taille_de_la_fenetre();
+    let bandeau = f64::from(app.ui.header_height());
+    let centre = (
+        (f64::from(l) / 2.0 - cible.x) / cible.scale,
+        (bandeau + (f64::from(h) - bandeau) / 2.0 - cible.y) / cible.scale,
+    );
+    let milieu = (
+        cadre.left + cadre.width / 2.0,
+        cadre.top + cadre.height / 2.0,
+    );
+    assert!(
+        (centre.0 - milieu.0).abs() < 1.0 && (centre.1 - milieu.1).abs() < 1.0,
+        "la caméra vise le cadre {milieu:?}, pas la boîte : {centre:?}"
+    );
+    // Son bord et ses poignées vivent à sa boîte, qu'on ne voit plus : rien ne s'y attrape (L4).
+    app.store.select_annotation("m".into(), false);
+    let coin = (BOITE_M.0 + BOITE_M.2, BOITE_M.1 + BOITE_M.3);
+    assert!(
+        !app.begin_resize_at(coin.0, coin.1),
+        "le coin de la boîte gardée ne s'attrape pas en focus"
+    );
+}

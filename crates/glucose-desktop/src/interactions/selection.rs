@@ -207,8 +207,10 @@ impl GlucoseApp {
         if self.emprise_du_groupe().is_none() {
             dedans.retain(|c| c.owner != glucose_core::hit_priority::PickOwner::Groupe);
         }
-        // En focus, ce qu'on ne voit pas ne s'attrape pas (MEMB-2).
-        dedans.retain(|c| self.renderer.focus.laisse_voir(&c.id));
+        // En focus, ce qu'on ne voit pas ne s'attrape pas (MEMB-2) ; la minimisée du focus non plus :
+        // elle se montre à son cadre vu de l'intérieur, son bord et ses poignées vivent à sa boîte (L4).
+        let du_focus = (reduites.carte()).and_then(|c| c.cadre_du_focus.as_ref().map(|f| &f.0));
+        dedans.retain(|c| self.renderer.focus.laisse_voir(&c.id) && du_focus != Some(&c.id));
         dedans
     }
 }

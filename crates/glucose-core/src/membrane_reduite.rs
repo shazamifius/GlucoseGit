@@ -74,6 +74,10 @@ pub struct CarteDesReductions {
     pub par_rang: Vec<Option<u32>>,
     /// Les mêmes, par identifiant (les seuls nœuds réduits).
     pub par_id: HashMap<String, u32>,
+    /// **La minimisée du focus et l'échelle `k` qu'elle a hors du focus** (le chef, 10/12, sur la
+    /// note de Mary : « en mode focus on s'apercevra de rien ») : vue de l'intérieur, elle se
+    /// montre comme si elle ne l'était pas — son cadre est sa boîte ramenée à l'échelle 1.
+    pub cadre_du_focus: Option<(String, f64)>,
 }
 
 impl CarteDesReductions {
@@ -101,10 +105,19 @@ impl CarteDesReductions {
 /// où l'œil la voit, à l'échelle de sa minimisée s'il est dans une, sa boîte vraie sinon. Le lasso
 /// (`Board::pris_par`), cadrer la sélection (`Store::selection_bounds_dessinee`), Ctrl+F, l'écriture
 /// et le cadre du groupe passent par elle : ni copie, ni formule refaite ailleurs (fiche 299).
+///
+/// **La minimisée du focus** se dessine à son cadre vu de l'intérieur : sa réduction
+/// `p ↦ o + k·(p − o)` défaite sur sa propre boîte — même coin, `k` fois plus grande. Ce que son
+/// contenu occupait dans la boîte, il l'occupe dans ce cadre à l'échelle 1 : rien ne déborde, rien
+/// ne change à l'œil, et la caméra du focus le cadre par cette même loi.
 pub fn boite_dessinee(carte: Option<&CarteDesReductions>, id: &str, r: Rect) -> Rect {
-    carte
-        .and_then(|c| c.de(id))
-        .map_or(r, |x| x.boite_vers_le_monde(r))
+    let Some(c) = carte else {
+        return r;
+    };
+    if let Some((_, k)) = c.cadre_du_focus.as_ref().filter(|(m, _)| m == id) {
+        return Rect::new(r.left, r.top, r.width / k, r.height / k);
+    }
+    c.de(id).map_or(r, |x| x.boite_vers_le_monde(r))
 }
 
 /// Une membrane du tableau, telle que la carte la lit.
@@ -138,10 +151,12 @@ pub fn carte_des_reductions_figee(
     let rang: HashMap<&str, usize> = (membranes.iter().enumerate())
         .map(|(k, m)| (m.id, k))
         .collect();
-    let actives = les_actives(&membranes, focus.and_then(|f| rang.get(f).copied()));
+    let focale = focus.and_then(|f| rang.get(f).copied());
+    let actives = les_actives(&membranes, focale);
     let echelles = les_echelles(board, &membranes, &rang, &actives, k_fige);
+    let cadre_du_focus = le_cadre_du_focus(board, (&membranes, &rang), focale, k_fige);
     let (reductions, de_contenu) = composer(&membranes, &actives, &echelles);
-    if reductions.is_empty() {
+    if reductions.is_empty() && cadre_du_focus.is_none() {
         return None;
     }
     // Une appartenance qui mène à une boucle ne compte pas (la règle du focus, MEMB-2) ; une
@@ -194,7 +209,21 @@ pub fn carte_des_reductions_figee(
         reductions,
         par_rang,
         par_id,
+        cadre_du_focus,
     })
+}
+
+/// **La minimisée du focus et l'échelle qu'elle aurait**, ses ancêtres seuls levés (fiche 313).
+fn le_cadre_du_focus(
+    board: &Board,
+    (membranes, rang): (&[Membrane<'_>], &HashMap<&str, usize>),
+    focale: Option<usize>,
+    k_fige: Option<&HashMap<String, f64>>,
+) -> Option<(String, f64)> {
+    let f = focale.filter(|&f| membranes[f].mode == MembraneMode::Minimized)?;
+    let sans_elle = les_actives(membranes, membranes[f].parent);
+    let k = les_echelles(board, membranes, rang, &sans_elle, k_fige)[f];
+    Some((membranes[f].id.to_string(), k))
 }
 
 /// Les membranes, et la parente de chacune — une chaîne qui boucle n'en a aucune.

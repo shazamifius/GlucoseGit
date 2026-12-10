@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "FOCUS-MIN : la boîte dessinée de la minimisée du focus reste sa boîte",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
+  "avant": "        return Rect::new(r.left, r.top, r.width / k, r.height / k);",
+  "apres": "        let _ = k;\n        return r;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_6"
+  ]
+ },
+ {
+  "nom": "FOCUS-MIN : la caméra lit la boîte gardée",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "let carte = carte_vue_du_focus(tableau, Some(id));",
+  "apres": "let carte = carte_vue_du_focus(tableau, None);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_6"
+  ]
+ },
+ {
+  "nom": "FOCUS-MIN : le cadre n'est pas une place vue",
+  "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
+  "avant": "let cadre = self.cadre_du_focus(store);",
+  "apres": "let cadre: Option<(u32, Vu)> = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_6"
+  ]
+ },
+ {
+  "nom": "FOCUS-MIN : le coin de la boîte gardée s'attrape en focus",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "self.renderer.focus.laisse_voir(&c.id) && du_focus != Some(&c.id)",
+  "apres": "self.renderer.focus.laisse_voir(&c.id) && du_focus.is_some_and(|_| true) | true",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_6"
+  ]
+ }
+]

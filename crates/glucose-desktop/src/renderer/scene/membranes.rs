@@ -196,6 +196,11 @@ fn membranes_visibles<'a>(
             continue;
         }
         let saisie = saisie.filter(|s| s.ann_id == *id);
+        // **Un cadre dessiné à une autre taille que sa boîte n'a pas de poignée** (L4) : la minimisée
+        // du focus se montre à son cadre vu de l'intérieur ; ses poignées seraient prises ailleurs.
+        let a_sa_taille = !pass.vues.iter().any(|(_, v)| v.id() == id)
+            || (board.annotation(id).and_then(Annotation::rect))
+                .is_some_and(|r| r.width == *width && r.height == *height);
         vues.push(MembraneVue {
             id,
             text: saisie.map_or(text.as_deref(), |s| Some(s.buffer.as_str())),
@@ -209,7 +214,7 @@ fn membranes_visibles<'a>(
             teinte: champs::teinte_de_membrane(color.as_deref()),
             presence: store.presence(ann.regard()),
             selectionnee: store.selected_annotation_ids.contains(id),
-            poignees: !en_groupe,
+            poignees: !en_groupe && a_sa_taille,
             scale,
         });
     }

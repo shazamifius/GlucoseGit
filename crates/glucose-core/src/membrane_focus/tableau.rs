@@ -29,6 +29,16 @@ pub struct CarteDesMembranes {
 
 impl CarteDesMembranes {
     pub fn du_tableau(board: &crate::types::Board) -> Self {
+        Self::du_tableau_vu(board, None)
+    }
+
+    /// **La carte, chaque membrane à sa boîte dessinée** sous `reduites` (celle du focus) : la
+    /// minimisée du focus à son cadre vu de l'intérieur — la caméra la cadre ainsi, par la loi
+    /// de [`crate::membrane_reduite::boite_dessinee`], sans cas à part.
+    pub fn du_tableau_vu(
+        board: &crate::types::Board,
+        reduites: Option<&crate::membrane_reduite::CarteDesReductions>,
+    ) -> Self {
         let mut membranes: Vec<MembraneVue> = Vec::new();
         let mut rang: HashMap<&str, usize> = HashMap::new();
         for a in &board.annotations {
@@ -36,7 +46,7 @@ impl CarteDesMembranes {
                 rang.insert(a.id(), membranes.len());
                 membranes.push(MembraneVue {
                     id: a.id().to_string(),
-                    cadre: r,
+                    cadre: crate::membrane_reduite::boite_dessinee(reduites, a.id(), r),
                 });
             }
         }
@@ -50,6 +60,7 @@ impl CarteDesMembranes {
             let Some(&k) = parent.filter(|p| *p != soi).and_then(|p| rang.get(p)) else {
                 return;
             };
+            let r = crate::membrane_reduite::boite_dessinee(reduites, soi, r);
             let m = membranes[k].cadre;
             etendue[k].0 = etendue[k].0.max(r.right() - m.left);
             etendue[k].1 = etendue[k].1.max(r.bottom() - m.top);

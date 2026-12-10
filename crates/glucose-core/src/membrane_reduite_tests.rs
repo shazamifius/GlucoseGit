@@ -119,7 +119,16 @@ fn mode_3_une_fleche_suit_ses_deux_bouts() {
 #[test]
 fn mode_3_en_focus_on_ne_s_apercoit_de_rien() {
     let b = une_minimisee();
-    assert_eq!(carte_des_reductions(&b, Some("m")), None, "la focalisée");
+    // La focalisée ne réduit rien ; la carte ne garde que son cadre vu de l'intérieur (fiche 313).
+    let focalisee = carte_des_reductions(&b, Some("m")).expect("le cadre du focus");
+    assert!(
+        focalisee.reductions.is_empty() && focalisee.par_id.is_empty(),
+        "la focalisée"
+    );
+    assert!(focalisee
+        .cadre_du_focus
+        .as_ref()
+        .is_some_and(|(m, _)| m == "m"));
     assert_eq!(
         carte_des_reductions(&b, Some("a")),
         None,
