@@ -2,8 +2,8 @@
  {
   "nom": "BANC-318 : le voisin ambigu compté faux",
   "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
-  "avant": "        } else if !joints {",
-  "apres": "        } else if true {",
+  "avant": "        } else if !joints {\n            comptes += 1;",
+  "apres": "        } else if true {\n            comptes += 1;",
   "cmd": [
    "bash",
    "outils/borne.sh",

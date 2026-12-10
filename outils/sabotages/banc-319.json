@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "BANC-319 : un enfant d'un seul texte fait une famille",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": "let deux = f.taille[g] >= 2 && f.taille[d] >= 2;",
+  "apres": "let deux = f.taille[g] >= 1 && f.taille[d] >= 1;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : la stabilité ne compte pas les textes qui partent",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": "                c.stabilite[famille] += (lambda - c.naissance[famille]) * f.taille[e] as f64;",
+  "apres": "                c.stabilite[famille] += 0.0 * lambda * f.taille[e] as f64;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : l'excès de masse garde toujours les filles",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": "let valeur = if !a_des_filles[k] || c.stabilite[k] >= des_filles[k] {",
+  "apres": "let valeur = if !a_des_filles[k] {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : la plus jeune élue gagne sur sa lignée",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": "            if choisie[k] {\n                garde = Some(k);",
+  "apres": "            if choisie[k] && garde.is_none() {\n                garde = Some(k);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : la sûreté vaut 1 partout dans une famille",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": "(c.quitte[i].1 / lambda_max[k]).min(1.0) as f32",
+  "apres": "(c.quitte[i].1 / c.quitte[i].1).min(1.0) as f32",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : les voisins mutuels sans réciprocité",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": ".filter(|&j| proche[j] == Some(i) && i < j)",
+  "apres": ".filter(|&j| i < j || proche[j] != Some(i))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : Jarvis-Patrick sans la moitié des voisins",
+  "fichier": "crates/glucose-core/tests/banc_ia/lois.rs",
+  "avant": "&& 2 * c >= k {",
+  "apres": "&& c >= 0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : l'AUC compte l'égalité gagnée",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "            std::cmp::Ordering::Equal => 0.5,",
+  "apres": "            std::cmp::Ordering::Equal => 1.0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : l'AUC compte le voisin ambigu faux",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "        } else if !joints {\n            fausses.push(surete[i]);",
+  "apres": "        } else {\n            fausses.push(surete[i]);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ },
+ {
+  "nom": "BANC-319 : l'IDF fixe ignoré",
+  "fichier": "crates/glucose-core/tests/banc_ia/ngrammes.rs",
+  "avant": "        Poids::Fixe(idf) => Some(idf),",
+  "apres": "        Poids::Fixe(_) => None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_lois"
+  ]
+ }
+]

@@ -30,37 +30,67 @@ fn ngrammes(texte: &str) -> Vec<String> {
         .collect()
 }
 
-/// **Le TF-IDF des n-grammes** d'un document : `(1 + ln tf) × (ln((1 + N) / (1 + df)) + 1)`, la
-/// forme lissée d'usage (scikit-learn, `sublinear_tf`), puis ramené à la longueur 1.
-pub fn tfidf(textes: &[&str]) -> Vec<Creux> {
+/// **L'IDF** d'un corpus : `ln((1 + N) / (1 + df)) + 1`, la forme lissée d'usage (scikit-learn) ;
+/// un n-gramme que le corpus n'a pas vu prend le poids le plus fort.
+pub struct Idf {
+    n: f32,
+    df: HashMap<String, u32>,
+}
+
+impl Idf {
+    pub fn de(textes: &[&str]) -> Self {
+        let mut df = HashMap::new();
+        for t in textes {
+            let mut vus: Vec<String> = ngrammes(t);
+            vus.sort_unstable();
+            vus.dedup();
+            vus.into_iter().for_each(|g| *df.entry(g).or_insert(0) += 1);
+        }
+        Idf {
+            n: textes.len() as f32,
+            df,
+        }
+    }
+
+    fn poids(&self, g: &str) -> f32 {
+        ((1.0 + self.n) / (1.0 + *self.df.get(g).unwrap_or(&0) as f32)).ln() + 1.0
+    }
+}
+
+/// **Le poids des n-grammes** (le chef, 10/12 22 h 17) : l'IDF lu sur le document (qu'un texte
+/// ajouté change), aucun IDF, ou un IDF fixe, lu une fois sur un corpus varié et embarqué.
+pub enum Poids<'a> {
+    Document,
+    Sans,
+    Fixe(&'a Idf),
+}
+
+/// **Les n-grammes pesés** : `(1 + ln tf)` (les comptes adoucis, `sublinear_tf`), fois l'IDF choisi,
+/// puis ramenés à la longueur 1.
+pub fn peser(textes: &[&str], poids: Poids) -> Vec<Creux> {
+    let du_document;
+    let idf = match poids {
+        Poids::Document => {
+            du_document = Idf::de(textes);
+            Some(&du_document)
+        }
+        Poids::Sans => None,
+        Poids::Fixe(idf) => Some(idf),
+    };
     let mut rangs: HashMap<String, u32> = HashMap::new();
-    let comptes: Vec<HashMap<u32, u32>> = textes
+    textes
         .iter()
         .map(|t| {
-            let mut c = HashMap::new();
-            for g in ngrammes(t) {
-                let suivant = rangs.len() as u32;
-                *c.entry(*rangs.entry(g).or_insert(suivant)).or_insert(0) += 1;
-            }
-            c
-        })
-        .collect();
-    let mut df: HashMap<u32, u32> = HashMap::new();
-    comptes
-        .iter()
-        .flat_map(|c| c.keys())
-        .for_each(|&g| *df.entry(g).or_insert(0) += 1);
-    let n = textes.len() as f32;
-    comptes
-        .into_iter()
-        .map(|c| {
+            let mut c: HashMap<String, u32> = HashMap::new();
+            ngrammes(t)
+                .into_iter()
+                .for_each(|g| *c.entry(g).or_insert(0) += 1);
             let mut v: Creux = c
                 .into_iter()
                 .map(|(g, tf)| {
-                    (
-                        g,
-                        (1.0 + (tf as f32).ln()) * (((1.0 + n) / (1.0 + df[&g] as f32)).ln() + 1.0),
-                    )
+                    let w = (1.0 + (tf as f32).ln()) * idf.map_or(1.0, |i| i.poids(&g));
+                    let suivant = rangs.len() as u32;
+                    (*rangs.entry(g).or_insert(suivant), w)
                 })
                 .collect();
             v.sort_unstable_by_key(|&(g, _)| g);
@@ -70,6 +100,11 @@ pub fn tfidf(textes: &[&str]) -> Vec<Creux> {
             v
         })
         .collect()
+}
+
+/// Le TF-IDF lu sur le document lui-même (fiche 318).
+pub fn tfidf(textes: &[&str]) -> Vec<Creux> {
+    peser(textes, Poids::Document)
 }
 
 /// Le cosinus de deux vecteurs creux de longueur 1.

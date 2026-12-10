@@ -2,5 +2,7 @@
 
 pub mod candidats;
 pub mod jeux;
+pub mod lois;
 pub mod mesures;
 pub mod ngrammes;
+pub mod table_lois;

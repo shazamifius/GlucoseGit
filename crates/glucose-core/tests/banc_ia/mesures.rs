@@ -203,3 +203,40 @@ pub fn plus_proche_juste(
     }
     (comptes > 0).then(|| f64::from(justes) / f64::from(comptes))
 }
+
+/// **L'AUC d'une sûreté** contre « le plus proche voisin est juste » (🐞 95 : une sûreté qui dit
+/// quelque chose) : la chance qu'un texte au voisin juste soit plus sûr qu'un texte au voisin faux,
+/// une égalité comptant ½ (Mann-Whitney). 0,5 : la sûreté ne dit rien ; 1 : elle trie parfaitement.
+/// Les voisins ambigus sont écartés ; elle manque s'il n'y a pas des deux.
+pub fn auc_surete(
+    groupes: &[usize],
+    aussi: &[Vec<usize>],
+    voisin: &[Option<usize>],
+    surete: &[f32],
+) -> Option<f64> {
+    let (mut justes, mut fausses) = (Vec::new(), Vec::new());
+    for (i, v) in voisin.iter().enumerate() {
+        let Some(j) = *v else { continue };
+        let joints = aussi[i].contains(&groupes[j])
+            || aussi[j].contains(&groupes[i])
+            || aussi[i].iter().any(|g| aussi[j].contains(g));
+        if groupes[i] == groupes[j] {
+            justes.push(surete[i]);
+        } else if !joints {
+            fausses.push(surete[i]);
+        }
+    }
+    if justes.is_empty() || fausses.is_empty() {
+        return None;
+    }
+    let gagne: f64 = justes
+        .iter()
+        .flat_map(|a| fausses.iter().map(move |b| (a, b)))
+        .map(|(a, b)| match a.total_cmp(b) {
+            std::cmp::Ordering::Greater => 1.0,
+            std::cmp::Ordering::Equal => 0.5,
+            std::cmp::Ordering::Less => 0.0,
+        })
+        .sum();
+    Some(gagne / (justes.len() * fausses.len()) as f64)
+}

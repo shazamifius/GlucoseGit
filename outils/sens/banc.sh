@@ -8,6 +8,8 @@ racine="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$racine"
 timeout 1500 python3 -I outils/sens/banc_tirer.py
 python3 -I outils/sens/banc_vision.py
+# Ses membranes (fiche 319) : lues par sa porte, si son Glucose est ouvert ; sinon le jeu d'avant reste.
+timeout 120 python3 -I outils/sens/banc_membranes.py || echo "ses membranes : son Glucose ne répond pas"
 cache="$HOME/.cache/glucose-banc"
 source_modele="https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1/resolve/main/0_StaticEmbedding"
 mkdir -p "$cache/0_StaticEmbedding"

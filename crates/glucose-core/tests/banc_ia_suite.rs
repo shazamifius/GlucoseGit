@@ -38,7 +38,7 @@ mod banc_ia;
 
 use banc_ia::jeux::{jeu_public, reference, ses_notes, Jeu};
 use banc_ia::mesures::{k_moyennes, plus_proche_juste, precision_rappel, rand_ajuste, v_measure};
-use banc_ia::ngrammes::{cosinus, tfidf};
+use banc_ia::ngrammes::{cosinus, peser, tfidf, Idf, Poids};
 use glucose_core::sens::familles::{self, Hasard, Parente, Ressemblances};
 use glucose_core::sens::{self, ressemblance, Sens};
 use std::time::Instant;
@@ -240,12 +240,30 @@ fn autres_modeles() -> Vec<(String, Sens<'static>)> {
         .collect()
 }
 
+/// **Les lois de rang** (fiche 319), en tête des résultats : le tableau des lois sur le mélange
+/// retenu, puis le poids des n-grammes.
+fn section_des_lois(modele: &Sens, jeux: &[Jeu], fixe: &Idf) -> String {
+    let mut lois = String::from("# Le banc de l'IA interne (fiches 317, 318 et 319)\n\n## Les lois de parenté, sur le mélange embarqué + lettres (fiche 319)\n\n| loi | jeu | familles | sans famille | précision des paires | rappel des paires | Rand ajusté | AUC de la sûreté | sûreté non nulle | temps |\n|---|---|---|---|---|---|---|---|---|---|\n");
+    let mut poids = String::from("\n## Le poids des n-grammes (fiche 319) : plus proche voisin juste, et Rand ajusté de chaque loi de rang\n\n| jeu | IDF | lettres seules | mélange | (a) | FINCH 1 | FINCH 2 | (b) | (c) |\n|---|---|---|---|---|---|---|---|---|\n");
+    for jeu in jeux {
+        let p = plonger(modele, jeu);
+        for l in banc_ia::table_lois::lignes_des_lois(&p) {
+            lois += &(l + "\n");
+        }
+        for l in banc_ia::table_lois::lignes_des_poids(&p, fixe) {
+            poids += &(l + "\n");
+        }
+    }
+    lois + &poids
+}
+
 #[test]
 #[ignore = "le banc : bash outils/sens/banc.sh"]
 fn banc_ia() {
     let modele = sens::embarque().expect("le modèle embarqué se lit");
     let corpus =
         reference().expect("docs/banc-ia/reference-wikipedia.tsv : outils/sens/banc_tirer.py");
+    let fixe = Idf::de(&corpus.textes.iter().map(String::as_str).collect::<Vec<_>>());
     let corpus = plonger(modele, &corpus);
     let references = [false, true]
         .map(|par_phrases| Hasard::de(&mut ressemblances(&corpus, par_phrases).paires()));
@@ -254,11 +272,13 @@ fn banc_ia() {
         jeu_public("HAL", "hal.tsv"),
         jeu_public("ses citations de VISION", "vision.tsv"),
         ses_notes(),
+        jeu_public("ses membranes", "membranes-a-lui.tsv"),
     ]
     .into_iter()
     .flatten()
     .collect();
-    let mut sortie = String::from("# Le banc de l'IA interne (fiches 317 et 318)\n\n## Les candidats (la loi d'aujourd'hui sur leurs ressemblances)\n\n| candidat | jeu | taille sur le disque | temps pour 1 000 textes | plus proche voisin juste | sans famille | précision des paires | rappel des paires | Rand ajusté |\n|---|---|---|---|---|---|---|---|---|\n");
+    let mut sortie = section_des_lois(modele, &jeux, &fixe);
+    sortie += "\n## Les candidats (la loi d'aujourd'hui sur leurs ressemblances)\n\n| candidat | jeu | taille sur le disque | temps pour 1 000 textes | plus proche voisin juste | sans famille | précision des paires | rappel des paires | Rand ajusté |\n|---|---|---|---|---|---|---|---|---|\n";
     let mut voies =
         String::from("\n## Annexe : les voies de la loi, sur le modèle embarqué (fiche 317)\n\n");
     voies += "| jeu | voie | textes | familles | sans famille | précision des paires | rappel des paires | V-measure | Rand ajusté | sûreté non nulle (médiane) | temps |\n|---|---|---|---|---|---|---|---|---|---|---|\n";
@@ -373,4 +393,107 @@ fn test_les_mesures_du_banc_tiennent_sur_des_partitions_connues() {
         phrases("Un. Deux ? 3.5 €\nTrois"),
         ["Un.", "Deux ?", "3.5 €", "Trois"]
     );
+}
+
+#[test]
+fn test_les_lois_de_rang_retrouvent_deux_nuages_et_leur_surete_trie() {
+    use banc_ia::lois::{finch, hdbscan, voisins_mutuels, voisins_partages};
+    use banc_ia::mesures::auc_surete;
+    // Deux nuages de trois textes, bien séparés ; à l'intérieur, 0–1 et 3–4 sont les plus serrés.
+    let nuage = |i: usize| i / 3;
+    let s = Ressemblances::par(6, |i, j| {
+        if nuage(i) == nuage(j) {
+            0.9 - 0.05 * (i.abs_diff(j) as f32) - 0.01 * (i % 3 + j % 3) as f32
+        } else {
+            0.1 + 0.001 * (i + j) as f32
+        }
+    });
+    let deux = [Some(0), Some(0), Some(0), Some(1), Some(1), Some(1)];
+    assert_eq!(hdbscan(&s, 6).famille, deux);
+    assert_eq!(finch(&s, 6, 1).famille, deux);
+    assert_eq!(voisins_partages(&s, 6).famille, deux);
+    // Les voisins mutuels ne font que des paires : 2 et 5 restent seuls.
+    assert_eq!(
+        voisins_mutuels(&s, 6).famille,
+        [Some(0), Some(0), None, Some(1), Some(1), None]
+    );
+    // La sûreté d'HDBSCAN : 1 au cœur de chaque nuage, moins au bord.
+    let h = hdbscan(&s, 6).surete;
+    assert_eq!((h[0], h[3]), (1.0, 1.0));
+    assert!(h[2] < 1.0 && h[2] > 0.0, "{h:?}");
+    // Un texte loin de tout reste sans famille, et sa sûreté est nulle.
+    let s = Ressemblances::par(5, |i, j| {
+        if i.max(j) == 4 {
+            0.0
+        } else {
+            0.9 - 0.01 * (i + j) as f32
+        }
+    });
+    let h = hdbscan(&s, 5);
+    assert_eq!(h.famille[4], None);
+    assert_eq!(h.surete[4], 0.0);
+    // L'excès de masse : deux paires proches l'une de l'autre font UNE famille (la mère est plus
+    // stable que ses deux filles réunies) ; deux paires serrées et loin l'une de l'autre en font deux.
+    let paires = |dedans: f32, entre: f32| {
+        Ressemblances::par(7, move |i, j| {
+            let groupe = |k: usize| if k < 4 { k / 2 } else { 2 };
+            1.0 - match (groupe(i), groupe(j)) {
+                (a, b) if a == b => dedans + 0.001 * (i + j) as f32,
+                (2, _) | (_, 2) => 0.9,
+                _ => entre,
+            }
+        })
+    };
+    let une = [
+        Some(0),
+        Some(0),
+        Some(0),
+        Some(0),
+        Some(1),
+        Some(1),
+        Some(1),
+    ];
+    assert_eq!(hdbscan(&paires(0.10, 0.12), 7).famille, une);
+    let trois = [
+        Some(0),
+        Some(0),
+        Some(1),
+        Some(1),
+        Some(2),
+        Some(2),
+        Some(2),
+    ];
+    assert_eq!(hdbscan(&paires(0.01, 0.5), 7).famille, trois);
+    // L'AUC : les voisins justes plus sûrs que les faux trient parfaitement ; une égalité vaut ½ ;
+    // un voisin ambigu est écarté.
+    let groupes = [0, 0, 1, 1];
+    let sans = vec![Vec::new(); 4];
+    let voisin = [Some(1), Some(0), Some(0), Some(2)];
+    assert_eq!(
+        auc_surete(&groupes, &sans, &voisin, &[0.9, 0.8, 0.1, 0.7]),
+        Some(1.0)
+    );
+    assert_eq!(
+        auc_surete(&groupes, &sans, &voisin, &[0.5, 0.5, 0.5, 0.5]),
+        Some(0.5)
+    );
+    let aussi = vec![vec![], vec![], vec![0], vec![]];
+    assert_eq!(
+        auc_surete(&groupes, &aussi, &voisin, &[0.9, 0.8, 0.1, 0.7]),
+        None
+    );
+}
+
+#[test]
+fn test_les_lois_poids_des_ngrammes_sans_idf_ou_fixe() {
+    // Le poids des n-grammes : un IDF fixe qui a vu « le » partout l'efface, et deux textes qui ne
+    // partagent que lui se ressemblent moins que sans IDF.
+    let fixe = Idf::de(&["le chat", "le chien", "le rat", "le loup"]);
+    let deux = ["le chat", "le loup"];
+    let sans = peser(&deux, Poids::Sans);
+    let avec = peser(&deux, Poids::Fixe(&fixe));
+    assert!(cosinus(&avec[0], &avec[1]) < cosinus(&sans[0], &sans[1]) - 0.05);
+    // Le document seul, sur deux textes, donne au « le » commun le poids le plus faible aussi.
+    let doc = peser(&deux, Poids::Document);
+    assert!(cosinus(&doc[0], &doc[1]) < cosinus(&sans[0], &sans[1]));
 }
