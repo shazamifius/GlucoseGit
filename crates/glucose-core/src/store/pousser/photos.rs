@@ -99,12 +99,12 @@ fn tableau_du_mur() -> (Store, String) {
     let b = s.project.active_board_id.clone();
     s.add_annotation(&b, texte("t", (0.0, 0.0, 100.0, 50.0)));
     s.add_annotation(&b, texte("n", (0.0, 60.0, 100.0, 30.0)));
-    s.add_image(&b, photo("p", (0.0, 100.0, 100.0, 60.0), true));
+    s.add_image(&b, photo("p", (0.0, 200.0, 100.0, 60.0), true));
     (s, b)
 }
 
 fn mur() -> Rect {
-    Rect::new(0.0, 100.0, 100.0, 60.0)
+    Rect::new(0.0, 200.0, 100.0, 60.0)
 }
 
 fn poussee(s: &Store, b: &str, neuve: Rect) -> Vec<(usize, Rect)> {
@@ -132,9 +132,13 @@ fn test_78_une_poignee_tiree_vers_un_mur_s_arrete_a_son_bord() {
     let voulue = Rect::new(0.0, 0.0, 100.0, 300.0);
     let r = borne(&s, &b, voulue);
     assert!(r.height > 50.0, "elle n'a pas bougé : {r:?}");
-    assert!(r.bottom() <= 100.0 + 1e-3, "elle a franchi le mur : {r:?}");
+    // Au même écart du mur qu'entre deux nœuds poussés (ECART), ni plus près ni plus loin.
     assert!(
-        r.bottom() >= 100.0 - 0.1,
+        r.bottom() <= 100.0 - ECART + 1e-3,
+        "elle est trop près du mur : {r:?}"
+    );
+    assert!(
+        r.bottom() >= 100.0 - ECART - 0.1,
         "elle s'arrête loin du mur : {r:?}"
     );
     assert!(!se_recouvrent(r, mur()));
@@ -148,7 +152,7 @@ fn test_78_une_poignee_tiree_vers_un_mur_s_arrete_a_son_bord() {
 #[test]
 fn test_78_un_voisin_pousse_contre_un_mur_arrete_la_poignee() {
     let (s, b) = tableau_du_mur();
-    let voulue = Rect::new(0.0, 0.0, 100.0, 90.0);
+    let voulue = Rect::new(0.0, 0.0, 100.0, 200.0);
     // Témoin : sans borne, le voisin (30 de haut) descend sur le mur.
     assert!(
         poussee(&s, &b, voulue)
@@ -157,7 +161,11 @@ fn test_78_un_voisin_pousse_contre_un_mur_arrete_la_poignee() {
         "le cas n'est pas exercé"
     );
     let r = borne(&s, &b, voulue);
-    assert!(r.height > 50.0 && r.height < 90.0, "{r:?}");
+    assert!(r.height > 50.0 && r.height < 200.0, "{r:?}");
+    // Le voisin poussé s'arrête, lui aussi, à l'écart habituel du mur.
+    for (_, n) in poussee(&s, &b, r) {
+        assert!(n.bottom() <= 200.0 - ECART + 1e-3, "{n:?} trop près du mur");
+    }
     for (_, n) in poussee(&s, &b, r) {
         assert!(!se_recouvrent(n, mur()), "{n:?} sur le mur");
     }

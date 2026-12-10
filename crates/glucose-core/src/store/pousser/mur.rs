@@ -3,6 +3,7 @@
 
 use super::{a_l_origine, pousser_en_ecrivant, Boite};
 use crate::geometry::Rect;
+use crate::store::zones::ECART;
 use crate::store::Store;
 
 /// Deux boîtes se recouvrent-elles d'une surface (se toucher par un bord ne compte pas) ?
@@ -29,9 +30,18 @@ pub fn jusqu_au_mur<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Rect {
     if murs.is_empty() {
         return neuve;
     }
+    // Une seule loi : contre un mur, on s'arrête à l'écart habituel entre deux nœuds poussés — le
+    // mur compte `ECART` de plus de chaque côté pour ce qui arrive ; ce qui le recouvrait déjà
+    // (le vrai mur) n'est pas gelé.
+    let gros = |m: &Rect| Rect {
+        left: m.left - ECART,
+        top: m.top - ECART,
+        width: m.width + 2.0 * ECART,
+        height: m.height + 2.0 * ECART,
+    };
     let sur_un_mur = |avant: Option<Rect>, apres: Rect| {
         (murs.iter())
-            .any(|m| se_recouvrent(apres, *m) && !avant.is_some_and(|a| se_recouvrent(a, *m)))
+            .any(|m| se_recouvrent(apres, gros(m)) && !avant.is_some_and(|a| se_recouvrent(a, *m)))
     };
     let bute = |r: Rect| {
         sur_un_mur(Some(cadre), r)

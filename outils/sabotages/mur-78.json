@@ -93,5 +93,24 @@
       "--lib",
       "store::pousser::photos"
     ]
+  },
+  {
+    "nom": "78 — le mur n'a plus son écart (la poignée le touche)",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "top: m.top - ECART,",
+    "apres": "top: m.top - 0.0 * ECART,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::pousser::photos"
+    ]
   }
 ]
