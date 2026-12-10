@@ -78,3 +78,83 @@ fn familles_des_agents() {
     println!("{sortie}");
     std::fs::write(dossier().join("agents.md"), sortie).expect("s'écrit");
 }
+
+/// Le portrait d'une main : longueur médiane, ressemblance médiane à son plus proche voisin, la part
+/// qui passe le seuil du sûr, et la part dont le plus proche voisin est de l'autre main.
+fn portrait(
+    main: &str,
+    qui: &[usize],
+    agent: &[bool],
+    mots: &[usize],
+    s: &Ressemblances,
+    seuil: f64,
+) -> String {
+    let n = agent.len();
+    let mediane = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v.get(v.len() / 2).copied().unwrap_or(0.0)
+    };
+    let meilleur = |i: usize| {
+        (0..n)
+            .filter(|&j| j != i)
+            .map(|j| (f64::from(s.de_paire(i, j)), j))
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .expect("au moins deux textes")
+    };
+    let au_dessus = qui.iter().filter(|&&i| meilleur(i).0 >= seuil).count();
+    let ailleurs = qui
+        .iter()
+        .filter(|&&i| agent[meilleur(i).1] != agent[i])
+        .count();
+    format!(
+        "| {main} | {} | {:.0} | {:.3} | {au_dessus} | {ailleurs} |",
+        qui.len(),
+        mediane(qui.iter().map(|&i| mots[i] as f64).collect()),
+        mediane(qui.iter().map(|&i| meilleur(i).0).collect()),
+    )
+}
+
+/// **Pourquoi ses textes restent seuls** (le 🐞 96 proposé ; fiche 322) : sur son tableau, le seuil
+/// du sûr (lu sur tout le document) contre le plus proche voisin de ses textes et de ceux des agents ;
+/// puis la loi sur ses textes seuls, sans ceux des agents.
+#[test]
+#[ignore = "le banc : bash outils/sens/banc.sh"]
+fn pourquoi_ses_textes_sont_seuls() {
+    use super::jeux::{dossier, jeu_public};
+    use glucose_core::sens::familles::Hasard;
+    let modele = glucose_core::sens::embarque().expect("le modèle se lit");
+    let jeu = jeu_public("textes de son tableau", "textes-du-tableau.tsv").expect("le jeu se lit");
+    let mains: Vec<bool> = std::fs::read_to_string(dossier().join("textes-du-tableau.tsv"))
+        .expect("se lit")
+        .lines()
+        .filter_map(|l| l.split_once('\t'))
+        .map(|(m, _)| m == "agent")
+        .collect();
+    let p = crate::plonger(modele, &jeu);
+    let agent: Vec<bool> = p.rangs.iter().map(|&r| mains[r]).collect();
+    let mots: Vec<usize> = (p.rangs.iter())
+        .map(|&r| jeu.textes[r].split_whitespace().count())
+        .collect();
+    let (siens, leurs): (Vec<usize>, Vec<usize>) = (0..agent.len()).partition(|&i| !agent[i]);
+    let mut sortie = String::from("# Pourquoi ses textes restent seuls (fiche 322)\n\n| ressemblance | main | textes | mots (médiane) | plus proche voisin (médiane) | au-dessus du seuil | voisin de l'autre main |\n|---|---|---|---|---|---|---|\n");
+    for (nom, s) in [
+        ("modèle seul", Ressemblances::de(&p.sens)),
+        ("mélange, IDF du document", melange(&p, Poids::Document)),
+    ] {
+        let h = Hasard::de(&mut s.paires()).expect("des paires");
+        let seuil = h.mediane + 2.0 * h.ecart;
+        sortie += &format!("| {nom} (seuil du sûr {seuil:.3}) | | | | | | |\n");
+        sortie += &(portrait("lui", &siens, &agent, &mots, &s, seuil) + "\n");
+        sortie += &(portrait("agents", &leurs, &agent, &mots, &s, seuil) + "\n");
+    }
+    // La loi sur ses textes seuls : le seuil lu sur eux.
+    let sens: Vec<Vec<f32>> = siens.iter().map(|&i| p.sens[i].clone()).collect();
+    let parente = familles::parente_selon(&sens, Ressemblances::de(&sens), None);
+    let en = parente.famille.iter().flatten().count();
+    sortie += &format!(
+        "\nSur ses {} textes seuls (modèle seul, le seuil lu sur eux) : {en} en famille.\n",
+        sens.len()
+    );
+    println!("{sortie}");
+    std::fs::write(dossier().join("seuls.md"), sortie).expect("s'écrit");
+}
