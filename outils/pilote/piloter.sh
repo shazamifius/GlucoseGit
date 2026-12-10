@@ -16,6 +16,7 @@
 #   que le script continue — attendre sa durée avant l'ordre suivant (un « relacher » trop tôt
 #   lâche au milieu du geste).
 #   bash outils/pilote/piloter.sh taper <texte> | touche <nom> | ctrl <t> | alt <t> | maj <t> | altmaj <t> | ctrlmaj <t>
+#   bash outils/pilote/piloter.sh porte <verbe glucose> <arguments>   (écrire dans le Glucose du PILOTE, jamais le sien : refuse toute prise hors /tmp/gp.*)
 #   bash outils/pilote/piloter.sh capture <f.png> | arreter
 #   bash outils/pilote/piloter.sh presse-lire | presse-ecrire <texte> | presse-image <f.png> | presse-fichiers <chemin>
 #        (le presse-papiers de son compositeur ; `presse-fichiers` : un fichier ou un dossier copié,
@@ -142,6 +143,27 @@ alt) wtype_ -s 300 -M alt -k "$2" -m alt ;;
 maj) wtype_ -s 300 -M shift -k "$2" -m shift ;;
 altmaj) wtype_ -s 300 -M alt -M shift -k "$2" -m shift -m alt ;;
 ctrlmaj) wtype_ -s 300 -M ctrl -M shift -k "$2" -m shift -m ctrl ;;
+# **La seule main d'écriture d'une session de code, et seulement sur le Glucose du pilote** (sa
+# décision du 10/12, 01 h 14 ; 🐞 70). `porte <verbe glucose> <arguments>` lance `glucose` avec la prise
+# de ce pilote, et refuse net si la prise résolue (`realpath`, liens et `..` suivis) n'est pas un
+# dossier sous /tmp/gp.* — ou si c'est celle de son vrai Glucose (/run/user/…). La garde du crochet
+# (`loi.py`) ne change pas : `piloter.sh porte deplacer` ne contient pas « glucose deplacer ».
+porte)
+  shift
+  [ $# -ge 1 ] || { echo "porte : un verbe glucose est attendu" >&2; exit 2; }
+  prise_voulue=$(compo 2>/dev/null) || { echo "porte : aucun pilote démarré" >&2; exit 1; }
+  prise_reelle=$(realpath -e -- "$prise_voulue" 2>/dev/null) ||
+    { echo "porte : la prise du pilote ($prise_voulue) n'existe pas" >&2; exit 1; }
+  case "$prise_reelle" in
+  /run/user/* | /run/user)
+    echo "porte : refusé — $prise_reelle est la prise de ton Glucose, pas celle du pilote" >&2; exit 1 ;;
+  /tmp/gp.*/* | /tmp/gp.*/)
+    echo "porte : refusé — $prise_reelle n'est pas un dossier de prise du pilote" >&2; exit 1 ;;
+  /tmp/gp.*) ;;
+  *) echo "porte : refusé — $prise_reelle n'est pas sous /tmp/gp.*" >&2; exit 1 ;;
+  esac
+  [ -d "$prise_reelle" ] || { echo "porte : refusé — $prise_reelle n'est pas un dossier" >&2; exit 1; }
+  env XDG_RUNTIME_DIR="$prise_reelle" glucose "$@" ;;
 capture) wl grim "$2" ;;
 presse-lire) wl timeout 5 "$(outil wl-clipboard)/bin/wl-paste" --no-newline ;;
 presse-ecrire) printf '%s' "$2" | wl "$(outil wl-clipboard)/bin/wl-copy" ;;
