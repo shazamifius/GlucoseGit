@@ -21,7 +21,7 @@
   {
     "nom": "POUSSER-145 — tous les niveaux poussés",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": ".filter(|(_, a)| a.id() != id && a.membrane_id() == niveau)",
+    "avant": ".filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())",
     "apres": ".filter(|(_, a)| a.id() != id)",
     "cmd": [
       "bash",
@@ -218,8 +218,8 @@
   {
     "nom": "POUSSER-145 — le départ lu au présent",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "                cadre: origine.or_else(|| noeud.rect()),",
-    "apres": "                cadre: noeud.rect().or(origine),",
+    "avant": "            cadre: table.get(id).copied().or(rect),",
+    "apres": "            cadre: rect.or(table.get(id).copied()),",
     "cmd": [
       "bash",
       "outils/borne.sh",

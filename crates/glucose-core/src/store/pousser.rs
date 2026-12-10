@@ -37,6 +37,11 @@ pub trait Boite {
     fn id(&self) -> &str;
     fn rect(&self) -> Option<Rect>;
     fn membrane_id(&self) -> Option<&str>;
+    /// **Un mur** (🐞 78) : un nœud que la loi ne bouge jamais — une photo verrouillée. Il ne se
+    /// pousse pas, et ne laisse donc rien passer par lui : ce qui est dessous ne descend pas.
+    fn mur(&self) -> bool {
+        false
+    }
 }
 
 impl Boite for Annotation {
@@ -55,38 +60,51 @@ impl Boite for Annotation {
 /// l'écriture l'a touché la première fois ; sa boîte d'aujourd'hui s'il n'a pas été touché — il est
 /// alors à sa place de départ, ou là où une autre main l'a mis.
 pub struct AOrigine<'a> {
-    noeud: &'a Annotation,
+    id: &'a str,
+    membrane: Option<&'a str>,
     cadre: Option<Rect>,
+    mur: bool,
 }
 
 impl Boite for AOrigine<'_> {
     fn id(&self) -> &str {
-        self.noeud.id()
+        self.id
     }
     fn rect(&self) -> Option<Rect> {
         self.cadre
     }
     fn membrane_id(&self) -> Option<&str> {
-        self.noeud.membrane_id()
+        self.membrane
+    }
+    fn mur(&self) -> bool {
+        self.mur
     }
 }
 
 /// Le tableau vu à son départ : chaque nœud touché ramené à son origine.
-fn a_l_origine<'a>(
-    annotations: &'a [Annotation],
-    origines: &[(String, Rect)],
-) -> Vec<AOrigine<'a>> {
+fn a_l_origine<'a>(board: &'a Board, origines: &[(String, Rect)]) -> Vec<AOrigine<'a>> {
     // Une table : `origines` compte autant d'entrées que de nœuds poussés (6 000 à la poignée d'une
     // étirée contre un mur), la chercher pour chaque nœud du tableau serait quadratique (🐞 69).
     let table: std::collections::HashMap<&str, Rect> =
         origines.iter().map(|o| (o.0.as_str(), o.1)).collect();
-    (annotations.iter())
-        .map(|noeud| {
-            let origine = table.get(noeud.id()).copied();
-            AOrigine {
-                noeud,
-                cadre: origine.or_else(|| noeud.rect()),
-            }
+    // Les annotations d'abord, puis les photos (🐞 78) : un rang au-delà des annotations est une photo.
+    let annotations =
+        (board.annotations.iter()).map(|n| (n.id(), n.membrane_id(), n.rect(), false));
+    let photos = (board.images.iter()).map(|i| {
+        (
+            i.id.as_str(),
+            i.membrane_id.as_deref(),
+            Some(i.bounds()),
+            i.locked,
+        )
+    });
+    annotations
+        .chain(photos)
+        .map(|(id, membrane, rect, mur)| AOrigine {
+            id,
+            membrane,
+            cadre: table.get(id).copied().or(rect),
+            mur,
         })
         .collect()
 }
@@ -258,7 +276,7 @@ pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(us
         return Vec::new();
     };
     let voisins: Vec<(usize, Rect)> = (depart.iter().enumerate())
-        .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau)
+        .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())
         .filter_map(|(rang, a)| Some((rang, a.rect()?)))
         .collect();
     let large = Rect {
@@ -363,15 +381,13 @@ impl Store {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return;
         };
-        let Some(neuve) = b
-            .annotations
-            .iter()
-            .find(|a| a.id() == id)
+        let Some(neuve) = (b.annotations.iter().find(|a| a.id() == id))
             .and_then(Annotation::rect)
+            .or_else(|| (b.images.iter().find(|i| i.id == id)).map(|i| i.bounds()))
         else {
             return;
         };
-        let depart = a_l_origine(&b.annotations, origines);
+        let depart = a_l_origine(b, origines);
         let faits = pousser_en_ecrivant(&depart, id, neuve);
         let par_rang: std::collections::HashMap<usize, Rect> =
             faits.iter().rev().copied().collect();
@@ -425,6 +441,7 @@ impl Store {
         };
         let deplaces: std::collections::HashSet<&str> = (b.annotations.iter())
             .filter_map(|a| Some((a.id(), a.rect()?)))
+            .chain(b.images.iter().map(|i| (i.id.as_str(), i.bounds())))
             .filter(|(nom, r)| {
                 ecrit.rects.get(*nom).is_some_and(|w| {
                     [
@@ -458,6 +475,11 @@ impl Store {
                     (a.rect()?, matches!(a, Annotation::Membrane { .. })),
                 ))
             })
+            .chain(
+                b.images
+                    .iter()
+                    .map(|i| (i.id.as_str(), (i.bounds(), false))),
+            )
             .collect();
         let mut groupes: Vec<Groupe> = Vec::new();
         let mut a_part: Vec<(String, Rect)> = Vec::new();
@@ -511,8 +533,15 @@ impl Store {
 
     /// Une translation de ces nœuds (et de ce qu'ils emportent), un seul pas dans le geste ouvert.
     fn translater_ensemble(&mut self, board_id: &str, ids: &[String], delta: (f64, f64)) {
-        let emport = (self.project.boards.iter().find(|b| b.id == board_id))
-            .map(|b| super::membranes::Emport::de(b, &[], ids));
+        // Les photos (🐞 78) et les annotations se disent à part : une photo verrouillée ne bouge pas
+        // (`translation_de` la saute).
+        let emport = (self.project.boards.iter().find(|b| b.id == board_id)).map(|b| {
+            let (photos, autres): (Vec<String>, Vec<String>) = ids
+                .iter()
+                .cloned()
+                .partition(|i| b.images.iter().any(|p| &p.id == i));
+            super::membranes::Emport::de(b, &photos, &autres)
+        });
         let t = emport.and_then(|e| {
             self.translation_de(board_id, &e, &super::choix::Choix::default(), delta)
         });
@@ -552,5 +581,7 @@ impl Store {
     }
 }
 
+#[cfg(test)]
+mod photos;
 #[cfg(test)]
 mod tests;
