@@ -109,3 +109,32 @@ fn fabrique_l_etiree_arretee() {
     app.consigner();
     app.save_to(std::path::PathBuf::from(sortie));
 }
+
+/// **Au jaune d'emphase, jamais en fond** (`docs/style.md`, le chef, 10/12 19 h 44) : l'anneau et le
+/// bord de l'étiquette prennent le jeton `accent_primary` du thème ; le fond de l'étiquette, non.
+#[test]
+fn arret_ecran_3_la_couleur_est_le_jeton_de_l_accent() {
+    let app = app_arretee();
+    let theme = crate::theme::Theme::default();
+    let typo = &app.renderer.typography;
+    let (lw, hw) = app.taille_de_la_fenetre();
+    let mut pixmap = tiny_skia::Pixmap::new(lw as u32, hw as u32).expect("pixmap");
+    super::dessiner(&mut pixmap.as_mut(), &app.store, &app.ui, (typo, &theme));
+    let poses = super::placer(&app.store, &app.ui, typo);
+    let couleur = |x: f32, y: f32| {
+        let p = pixmap.pixel(x as u32, y as u32).expect("dans l'image");
+        (p.red(), p.green(), p.blue())
+    };
+    let jeton = theme.accent_primary.to_color_u8();
+    let jaune = (jeton.red(), jeton.green(), jeton.blue());
+    let (ax, ay, al, _) = poses[0].anneaux[0];
+    assert_eq!(couleur(ax + al / 2.0, ay), jaune, "l'anneau");
+    let (x, y, l, h) = poses[0].etiquette;
+    // Le bord est posé sur la grille : son pixel est celui où tombe le bord arrondi.
+    assert_eq!(
+        couleur(x + l / 2.0, y + 0.5),
+        jaune,
+        "le bord de l'étiquette"
+    );
+    assert_ne!(couleur(x + 3.0, y + h / 2.0), jaune, "jamais en fond");
+}

@@ -1,5 +1,5 @@
 //! **L'avertissement de Mary** (fiche 314, le chef, 10/12) : une étirée arrêtée par une photo
-//! verrouillée le dit. Un anneau rouge entoure **la photo qui l'arrête** (Mary veut savoir laquelle),
+//! verrouillée le dit. Un anneau jaune entoure **la photo qui l'arrête** (Mary veut savoir laquelle),
 //! et une étiquette, sous le coin bas droit de l'étirée, le dit en mots ; un clic sur l'étiquette
 //! vole jusqu'à la photo. Quand le mur la laisse passer, l'étirée finit de grandir et l'avertissement
 //! tombe : il n'est que la lecture de `Store::etirees_arretees`, gardée par version du document.
@@ -119,12 +119,14 @@ pub fn clic(p: (f32, f32), store: &Store, ui: &UiState, typo: &Typography) -> Op
         .map(|a| a.mur)
 }
 
-/// **Dessine les avertissements** : l'anneau rouge de chaque mur, l'étiquette sous son étirée.
+/// **Dessine les avertissements** : l'anneau de chaque mur, l'étiquette sous son étirée — au jaune
+/// d'emphase, l'unique accent (`docs/style.md` : « alerte douce »), jamais en fond : l'étiquette est
+/// une surface de la chrome, bordée et écrite en jaune (le chef, 10/12 19 h 44).
 pub fn dessiner(pixmap: &mut PixmapMut, store: &Store, ui: &UiState, kit: (&Typography, &Theme)) {
     let (typo, theme) = kit;
     let s = ui.scale();
-    let mut rouge = Paint::default();
-    rouge.set_color(theme.danger);
+    let mut jaune = Paint::default();
+    jaune.set_color(theme.accent_primary);
     let trait_ = Stroke {
         width: TRAIT * s,
         ..Default::default()
@@ -133,16 +135,21 @@ pub fn dessiner(pixmap: &mut PixmapMut, store: &Store, ui: &UiState, kit: (&Typo
         for &(x, y, l, h) in &a.anneaux {
             if let Some(r) = tiny_skia::Rect::from_xywh(x, y, l, h) {
                 let chemin = PathBuilder::from_rect(r);
-                pixmap.stroke_path(&chemin, &rouge, &trait_, Transform::identity(), None);
+                pixmap.stroke_path(&chemin, &jaune, &trait_, Transform::identity(), None);
             }
         }
         let (x, y, l, h) = a.etiquette;
         if let Some(r) = tiny_skia::Rect::from_xywh(x, y, l, h) {
-            crate::renderer::scale::fill_crisp(pixmap, r, theme.danger);
+            // Le bord, net sur la grille des pixels : le jaune entier, puis le fond un trait dedans.
+            crate::renderer::scale::fill_crisp(pixmap, r, theme.accent_primary);
+            if let Some(dedans) = tiny_skia::Rect::from_xywh(x + s, y + s, l - 2.0 * s, h - 2.0 * s)
+            {
+                crate::renderer::scale::fill_crisp(pixmap, dedans, theme.bg_panel);
+            }
         }
         let style = TextStyle {
             size: CORPS * s,
-            color: theme.text_primary,
+            color: theme.accent_primary,
             face: Face::Bold,
         };
         let texte = (x + REMBOURRAGE * s, y + REMBOURRAGE * s / 2.0);

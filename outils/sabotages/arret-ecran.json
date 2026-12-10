@@ -98,5 +98,65 @@
    "--",
    "arret_ecran"
   ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : l'anneau en rouge, pas au jeton",
+  "fichier": "crates/glucose-desktop/src/ui/arret.rs",
+  "avant": "    jaune.set_color(theme.accent_primary);",
+  "apres": "    jaune.set_color(theme.danger);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : le bord de l'étiquette en rouge",
+  "fichier": "crates/glucose-desktop/src/ui/arret.rs",
+  "avant": "            crate::renderer::scale::fill_crisp(pixmap, r, theme.accent_primary);",
+  "apres": "            crate::renderer::scale::fill_crisp(pixmap, r, theme.danger);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : le jaune en fond",
+  "fichier": "crates/glucose-desktop/src/ui/arret.rs",
+  "avant": "                crate::renderer::scale::fill_crisp(pixmap, dedans, theme.bg_panel);",
+  "apres": "                crate::renderer::scale::fill_crisp(pixmap, dedans, theme.accent_primary);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
  }
 ]
