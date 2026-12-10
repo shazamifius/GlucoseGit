@@ -52,7 +52,7 @@ impl Renderer {
                 sens: &self.sens_des_textes,
             };
             let lecture = (pass, overlay.designees, edition);
-            let lueurs = lueurs_a_poser((store, kit), lecture, (ecran, false));
+            let lueurs = lueurs_a_poser((store, kit), lecture, (ecran, None));
             confie.lueurs.extend(lueurs);
             let theme = (store, &self.theme);
             scene::membranes::ajouter_les_formes_des_membranes(
@@ -81,7 +81,7 @@ impl Renderer {
                 (&regime, overlay.eclairages),
                 kit,
                 (store, pass, edition),
-                false,
+                None,
             );
             confie.absorber(photos, cartes);
             let titres = scene::membranes::titres_par_la_carte(

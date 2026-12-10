@@ -12,7 +12,7 @@ use super::APoser;
 use crate::params::ViewPass;
 use crate::present::formes_gpu::{Formes, Suite, Tranche};
 use crate::present::scene_gpu::{Cle, Pose};
-use crate::renderer::composants::{Composant, Pieces, Regime};
+use crate::renderer::composants::{cellule_de, Composant, Pieces, Regime, Retard};
 use crate::renderer::PaintKit;
 use glucose_core::quadtree::Visibles;
 use glucose_core::store::Store;
@@ -53,19 +53,29 @@ fn estomper(pieces: &mut Pieces, presence: f32) {
 }
 
 /// **Les nœuds qu'une boucle de cette image parcourt** : ceux que l'écran voit — ou, quand les
-/// tuiles du monde portent déjà le gris et les lueurs (fiche 301), seulement ceux qui ne sont pas à
-/// leur place du document : un nœud en glissade, un nœud qu'on édite. Non pas les vingt-six mille
-/// qu'une image voit.
+/// tuiles du monde portent le gris et les lueurs (fiche 301), seulement ceux qui ne sont pas à leur
+/// place du document (un nœud en glissade, un nœud qu'on édite) et ceux dont la tuile n'est pas encore
+/// prête (`retard`), et ceux qui n'ont pas de tuile (un pense-bête). Les tuiles prêtes ne se reparcourent pas.
 pub(in crate::renderer) fn a_dessiner<'a>(
     board: &'a Board,
     pass: ViewPass<'a>,
-    (edition, volants_seuls): (Option<&crate::renderer::TextEditSession>, bool),
+    (edition, retard): (
+        Option<&crate::renderer::TextEditSession>,
+        Option<&'a Retard>,
+    ),
 ) -> Box<dyn Iterator<Item = &'a glucose_core::types::Annotation> + 'a> {
-    if !volants_seuls {
+    let Some(retard) = retard else {
         return Box::new(pass.visibles_de(board).annotations());
-    }
+    };
     let saisi = edition.and_then(|e| board.annotation(&e.ann_id));
-    Box::new(pass.vues.iter().map(|(_, a)| a).chain(saisi))
+    let volants = pass.vues.iter().map(|(_, a)| a).chain(saisi);
+    // Un volant n'est dans aucune tuile : il vient déjà par `volants`, une seule fois.
+    let hors_tuile = move |a: &glucose_core::types::Annotation| {
+        pass.vues.iter().any(|(_, v)| v.id() == a.id()) || saisi.is_some_and(|s| s.id() == a.id())
+    };
+    let en_retard = (pass.visibles_de(board).annotations())
+        .filter(move |a| cellule_de(a).is_none_or(|c| retard.contains(&c)) && !hors_tuile(a));
+    Box::new(volants.chain(en_retard))
 }
 
 impl Recolte {
@@ -256,7 +266,7 @@ pub(in crate::renderer) fn composants_de_texte(
         ViewPass<'_>,
         Option<&crate::renderer::TextEditSession>,
     ),
-    volants_seuls: bool,
+    retard: Option<&Retard>,
 ) -> Recolte {
     let mut recolte = Recolte::default();
     let Some(board) = pass.board else {
@@ -265,7 +275,7 @@ pub(in crate::renderer) fn composants_de_texte(
     // Ce qu'on edite passe au-dessus des autres cartes : on le met de cote et on l'ajoute
     // apres, plutot que de trier une liste dont l'ordre est deja celui du modele.
     let mut en_saisie = None;
-    let annotations = a_dessiner(board, pass, (edition, volants_seuls));
+    let annotations = a_dessiner(board, pass, (edition, retard));
     for ann in annotations {
         let glucose_core::types::Annotation::Text { x, y, text, .. } = ann else {
             continue;

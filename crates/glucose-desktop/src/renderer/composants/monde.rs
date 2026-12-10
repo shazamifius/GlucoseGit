@@ -80,6 +80,8 @@ pub(in crate::renderer) struct Pavage {
     libres: Vec<u32>,
     prochain: u32,
     versions: u64,
+    /// Les cellules dont la tuile attend d'être relevée : absente, ou relevée pour d'autres nœuds.
+    perimees: Retard,
 }
 
 /// Ce que le monde lit hors du document : les passages qui brillent, les lueurs désignées, la saisie.
@@ -101,25 +103,39 @@ struct Lecture<'a> {
 /// fait en plusieurs images au-dessus du seuil de détail (le préchauffage), d'un coup au-dessous.
 struct Chantier {
     repere: Repere,
-    /// Chaque cellule, et les rangs (dans le tableau) de ses nœuds de texte.
-    cellules: Vec<((i32, i32), Vec<usize>)>,
-    suivant: usize,
+    /// Chaque cellule, les rangs (dans le tableau) de ses nœuds de texte, et ce qu'ils montrent.
+    cellules: Vec<Cellule>,
+    /// Les cellules dont la tuile n'est pas à jour (indices de `cellules`) : celles-là se relèvent.
+    a_faire: Vec<usize>,
 }
 
-/// **Ce qu'une image donne au préchauffage** : le quart de la période d'une image à cent images par
-/// seconde (la charte) — dix millisecondes, le quart. Aucune image n'en pâtit, et une tuile prête
-/// d'avance n'a plus de raison de bloquer le passage du seuil.
+struct Cellule {
+    cellule: (i32, i32),
+    rangs: Vec<usize>,
+    /// Ce que ses nœuds montrent : la tuile ne se relève que si elle change.
+    cle: u64,
+}
+
+/// **Les cellules dont la tuile n'est pas à jour** : leurs nœuds se dessinent, cette image, par
+/// l'ancien chemin — à leur place vue — et non par la tuile (qui n'est pas posée).
+pub(in crate::renderer) type Retard = HashSet<(i32, i32)>;
+
+/// **Ce qu'une image donne aux tuiles** : le quart de la période d'une image à cent images par
+/// seconde (la charte) — dix millisecondes, le quart. À toute échelle : un tableau qui change ou qui
+/// s'ouvre se retaille en quelques images, et le zoom le plus rapide ne rencontre plus de tuile à froid.
 pub(in crate::renderer) const PRECHAUFFAGE: Duration = Duration::from_micros(2_500);
 
 impl Pavage {
-    /// **Tient les tuiles à jour** : relance la reconstruction si le repère a changé, et l'avance —
-    /// d'un coup si `budget` est `None` (sous le seuil, où l'image en a besoin), dans ce temps sinon
-    /// (au-dessus, où on prépare).
+    /// **Tient les tuiles à jour, sous un budget de temps par image** : ce que le document dit de
+    /// nouveau se résume d'abord (une clé par cellule : peu coûteux), puis les tuiles périmées se
+    /// relèvent — celles que l'écran touche d'abord —, au moins une par image, et plus tant que
+    /// `budget` n'est pas écoulé. Ce qui n'est pas prêt se dessine par l'ancien chemin
+    /// ([`Pavage::pour_l_image`]) : aucune image ne paie la reconstruction entière.
     pub(in crate::renderer) fn avancer(
         &mut self,
         (kit, store, pass): (PaintKit<'_>, &Store, ViewPass<'_>),
         (eclairages, designees, edition): Reglages<'_>,
-        budget: Option<Duration>,
+        (budget, ecran): (Duration, [f64; 4]),
     ) {
         let Some(board) = pass.board else {
             return;
@@ -129,32 +145,52 @@ impl Pavage {
         if !en_cours && self.repere.as_ref() == Some(&repere) {
             return;
         }
-        let mut chantier = match self.chantier.take().filter(|_| en_cours) {
-            Some(c) => c,
-            None => Chantier::ouvrir(board, repere),
-        };
         let lecture = Lecture {
             kit,
             store,
             eclairages,
             designees,
         };
+        let mut chantier = match self.chantier.take().filter(|_| en_cours) {
+            Some(c) => c,
+            None => self.ouvrir(board, repere, &lecture),
+        };
+        // Ce que l'écran touche se relève d'abord (le tri est stable : l'ordre des cellules reste).
+        let touchee = |i: &usize| {
+            let (cx, cy) = chantier.cellules[*i].cellule;
+            let (x, y) = (f64::from(cx) * CELLULE, f64::from(cy) * CELLULE);
+            !touche([x, y, x + CELLULE, y + CELLULE], ecran)
+        };
+        let mut ordre = std::mem::take(&mut chantier.a_faire);
+        ordre.sort_by_key(touchee);
         let debut = Instant::now();
-        while let Some((cellule, rangs)) = chantier.cellules.get(chantier.suivant) {
-            let noeuds: Vec<&Annotation> =
-                rangs.iter().map(|&r| board.annotation_de_rang(r)).collect();
-            self.relever_la_tuile(*cellule, &noeuds, &lecture);
-            chantier.suivant += 1;
-            if budget.is_some_and(|b| debut.elapsed() >= b) {
+        let mut faits = 0;
+        for &i in &ordre {
+            let c = &chantier.cellules[i];
+            let noeuds: Vec<&Annotation> = (c.rangs.iter())
+                .map(|&r| board.annotation_de_rang(r))
+                .collect();
+            self.relever_la_tuile((c.cellule, c.cle), &noeuds, &lecture);
+            self.perimees.remove(&c.cellule);
+            faits += 1;
+            if debut.elapsed() >= budget {
                 break;
             }
         }
-        if chantier.suivant < chantier.cellules.len() {
+        ordre.drain(..faits);
+        chantier.a_faire = ordre;
+        if chantier.a_faire.is_empty() {
+            self.repere = Some(chantier.repere);
+        } else {
             self.chantier = Some(chantier);
-            return;
         }
-        // Fini : les tuiles qui n'ont plus de nœud s'en vont.
-        let gardees: HashSet<(i32, i32)> = chantier.cellules.iter().map(|(c, _)| *c).collect();
+    }
+
+    /// **Ouvre une reconstruction** : les cellules du tableau avec leur clé, les tuiles qui n'ont
+    /// plus de nœud s'en vont, et celles dont la clé a changé deviennent périmées.
+    fn ouvrir(&mut self, board: &Board, repere: Repere, lecture: &Lecture<'_>) -> Chantier {
+        let mut chantier = Chantier::ouvrir(board, repere, lecture);
+        let gardees: HashSet<(i32, i32)> = chantier.cellules.iter().map(|c| c.cellule).collect();
         let partis: Vec<(i32, i32)> = (self.tuiles.keys())
             .filter(|c| !gardees.contains(*c))
             .copied()
@@ -164,43 +200,43 @@ impl Pavage {
                 self.libres.push(t.rang);
             }
         }
-        self.repere = Some(chantier.repere);
+        chantier.a_faire = (0..chantier.cellules.len())
+            .filter(|&i| {
+                let c = &chantier.cellules[i];
+                self.tuiles.get(&c.cellule).is_none_or(|t| t.cle != c.cle)
+            })
+            .collect();
+        self.perimees = (chantier.a_faire.iter())
+            .map(|&i| chantier.cellules[i].cellule)
+            .collect();
+        chantier
     }
 
-    /// **Le monde de cette image** : sous le seuil, les tuiles se tiennent à jour d'un coup, et se
-    /// posent ; juste au-dessus, elles se préparent dans le temps qui reste, pour que le seuil ne
-    /// bloque pas.
+    /// **Le monde de cette image** : les tuiles se tiennent à jour sous un budget de temps — à
+    /// toute échelle, aucun seuil : le zoom le plus rapide trouve ce qui a eu le temps d'être prêt, et
+    /// le reste (`Retard`) se dessine par l'ancien chemin. Au-dessus du seuil de détail, rien ne se
+    /// pose (`None`).
     pub(in crate::renderer) fn pour_l_image(
         &mut self,
         (regime, gris): (&Regime, bool),
         vue: (PaintKit<'_>, &Store, ViewPass<'_>),
         lecture: Reglages<'_>,
-    ) -> (MondeDesFormes, MondeDesLueurs) {
-        if gris {
-            self.avancer(vue, lecture, None);
-            return self.a_poser(regime);
+    ) -> (MondeDesFormes, MondeDesLueurs, Option<Retard>) {
+        self.avancer(vue, lecture, (PRECHAUFFAGE, ecran_du_monde(regime)));
+        if !gris {
+            return (Default::default(), Default::default(), None);
         }
-        if regime.est_au_franchissement() {
-            self.avancer(vue, lecture, Some(PRECHAUFFAGE));
-        }
-        Default::default()
+        let (formes, lueurs) = self.a_poser(regime);
+        (formes, lueurs, Some(self.perimees.clone()))
     }
 
     /// **Le monde de cette image** : les tuiles qui touchent l'écran — leurs formes et leurs lueurs.
     pub(in crate::renderer) fn a_poser(&self, regime: &Regime) -> (MondeDesFormes, MondeDesLueurs) {
         let vp = regime.vue;
-        let (largeur, hauteur) = (regime.ecran.0 as f64, regime.ecran.1 as f64);
-        // L'écran, dans le monde : ce que les tuiles ont à toucher pour se poser.
-        // Élargi de quatre pixels : le flou d'une lueur et le demi-pixel d'une forme dépassent.
-        let marge = 4.0 / vp.scale;
-        let ecran = [
-            -vp.x / vp.scale - marge,
-            -vp.y / vp.scale - marge,
-            (largeur - vp.x) / vp.scale + marge,
-            (hauteur - vp.y) / vp.scale + marge,
-        ];
-        let mut visibles: Vec<&Tuile> = (self.tuiles.values())
-            .filter(|t| touche(t.boite, ecran))
+        let ecran = ecran_du_monde(regime);
+        let mut visibles: Vec<&Tuile> = (self.tuiles.iter())
+            .filter(|(c, t)| !self.perimees.contains(*c) && touche(t.boite, ecran))
+            .map(|(_, t)| t)
             .collect();
         // Un ordre qui ne dépend pas de la table de hachage : l'image est la même d'une fois sur l'autre.
         visibles.sort_by_key(|t| t.rang);
@@ -230,17 +266,13 @@ impl Pavage {
         )
     }
 
-    /// Relève la tuile de cette cellule — si ses nœuds ont changé depuis la dernière fois.
+    /// Relève la tuile de cette cellule, pour ce que ses nœuds montrent (`cle`).
     fn relever_la_tuile(
         &mut self,
-        cellule: (i32, i32),
+        (cellule, cle): ((i32, i32), u64),
         noeuds: &[&Annotation],
         lecture: &Lecture<'_>,
     ) {
-        let cle = cle_de_la_tuile(noeuds, lecture);
-        if self.tuiles.get(&cellule).is_some_and(|t| t.cle == cle) {
-            return;
-        }
         self.versions += 1;
         let rang = self.tuiles.get(&cellule).map_or_else(
             || {
@@ -271,30 +303,62 @@ impl Pavage {
     }
 }
 
+/// La cellule du coin d'un nœud de texte : celle de sa tuile. Les autres n'ont pas de tuile.
+pub(in crate::renderer) fn cellule_de(ann: &Annotation) -> Option<(i32, i32)> {
+    let Annotation::Text { x, y, .. } = ann else {
+        return None;
+    };
+    ann.size()?;
+    Some(((x / CELLULE).floor() as i32, (y / CELLULE).floor() as i32))
+}
+
+/// L'écran, dans le monde : ce que les tuiles ont à toucher pour se poser. Élargi de quatre pixels :
+/// le flou d'une lueur et le demi-pixel d'une forme dépassent.
+fn ecran_du_monde(regime: &Regime) -> [f64; 4] {
+    let vp = regime.vue;
+    let (largeur, hauteur) = (f64::from(regime.ecran.0), f64::from(regime.ecran.1));
+    let marge = 4.0 / vp.scale;
+    [
+        -vp.x / vp.scale - marge,
+        -vp.y / vp.scale - marge,
+        (largeur - vp.x) / vp.scale + marge,
+        (hauteur - vp.y) / vp.scale + marge,
+    ]
+}
+
 impl Chantier {
-    /// Les nœuds de texte du tableau, dans la cellule de leur coin ; ceux qui ne sont pas à leur
-    /// place du document n'y sont pas.
-    fn ouvrir(board: &Board, repere: Repere) -> Self {
+    /// Les nœuds de texte du tableau, dans la cellule de leur coin, avec leur clé ; ceux qui ne
+    /// sont pas à leur place du document n'y sont pas. `a_faire` se remplit à l'ouverture.
+    fn ouvrir(board: &Board, repere: Repere, lecture: &Lecture<'_>) -> Self {
         let volants: HashSet<&str> = repere.volants.iter().map(String::as_str).collect();
-        let mut cellules: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
+        let mut par_cellule: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
         for (rang, ann) in board.annotations_avec_rang() {
-            let Annotation::Text { x, y, .. } = ann else {
+            let Some(cellule) = cellule_de(ann) else {
                 continue;
             };
-            if ann.size().is_none() || volants.contains(ann.id()) {
-                continue;
+            if !volants.contains(ann.id()) {
+                par_cellule.entry(cellule).or_default().push(rang);
             }
-            let cellule = ((x / CELLULE).floor() as i32, (y / CELLULE).floor() as i32);
-            cellules.entry(cellule).or_default().push(rang);
         }
-        let mut cellules: Vec<_> = cellules.into_iter().collect();
+        let mut cellules: Vec<Cellule> = (par_cellule.into_iter())
+            .map(|(cellule, rangs)| {
+                let noeuds: Vec<&Annotation> =
+                    rangs.iter().map(|&r| board.annotation_de_rang(r)).collect();
+                let cle = cle_de_la_tuile(&noeuds, lecture);
+                Cellule {
+                    cellule,
+                    rangs,
+                    cle,
+                }
+            })
+            .collect();
         // Un ordre qui ne dépend pas de la table de hachage : les rangs des tuiles sont les mêmes
         // d'une fois sur l'autre.
-        cellules.sort_by_key(|(c, _)| *c);
+        cellules.sort_by_key(|c| c.cellule);
         Self {
             repere,
             cellules,
-            suivant: 0,
+            a_faire: Vec::new(),
         }
     }
 }
@@ -496,12 +560,6 @@ fn boite_des_formes(primitives: &[Primitive], lueurs: &[Lueur], origine: (f64, f
 }
 
 impl Regime {
-    /// **Cette image est-elle juste au-dessus du seuil ?** Les textures y viennent d'être demandées
-    /// (🐞 71) : les tuiles du gris se préparent.
-    pub(in crate::renderer) fn est_au_franchissement(&self) -> bool {
-        !WorldScale::new(self.vue.scale * 0.5, self.densite).draws_detail()
-    }
-
     /// **Cette image est-elle au gris ?** Sous le seuil de détail (SCALE-2), un nœud de texte n'est
     /// que le gris de ses lignes : c'est le régime où les tuiles du monde le portent.
     pub(in crate::renderer) fn est_au_gris(&self) -> bool {

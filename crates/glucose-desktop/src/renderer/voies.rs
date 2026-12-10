@@ -27,8 +27,9 @@ mod confie;
 pub mod cran;
 mod lot;
 mod minimisees;
-mod recolte;
+pub(in crate::renderer) mod recolte;
 mod tenue;
+use super::composants::Retard;
 pub use confie::{APoser, Confie};
 pub use lot::{Lot, LotEnPlace, Similitude};
 use recolte::{composants_de_texte, poses_des_photos, Recolte};
@@ -333,7 +334,7 @@ pub(super) fn fond_a_peindre(
 pub(super) fn lueurs_a_poser(
     (store, kit): (&Store, PaintKit<'_>),
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
-    (ecran, volants_seuls): ((f32, f32), bool),
+    (ecran, retard): ((f32, f32), Option<&Retard>),
 ) -> Vec<crate::present::lueurs_gpu::Lueur> {
     let Some(board) = pass.board else {
         return Vec::new();
@@ -341,7 +342,7 @@ pub(super) fn lueurs_a_poser(
     let mut lueurs = Vec::new();
     // Au gris, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
     // du document — un nœud en glissade, un nœud qu'on édite.
-    for ann in recolte::a_dessiner(board, pass, (edition, volants_seuls)) {
+    for ann in recolte::a_dessiner(board, pass, (edition, retard)) {
         let eclat = halo::Eclat::de(ann, designees);
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
@@ -464,14 +465,14 @@ impl Renderer {
     fn la_scene(
         &self,
         (store, kit, pass): (&Store, PaintKit<'_>, ViewPass<'_>),
-        (overlay, gris): (&SceneOverlay<'_>, bool),
+        (overlay, retard): (&SceneOverlay<'_>, Option<&Retard>),
         (taille, ecran): ((u32, u32), (f32, f32)),
     ) -> Confie {
         let edition = overlay.editing;
         let lueurs = lueurs_a_poser(
             (store, kit),
             (pass, overlay.designees, edition),
-            (ecran, gris),
+            (ecran, retard),
         );
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
@@ -539,24 +540,28 @@ impl Renderer {
             .avec_le_theme(kit.theme.empreinte());
         // **Sous le seuil de détail, le gris et les lueurs des nœuds vivent dans les tuiles du monde**
         // (fiche 301) : les boucles ne gardent que ce qui n'est pas à sa place du document
-        // (glissade, saisie).
+        // (glissade, saisie) et ce dont la tuile n'est pas encore prête (`retard`).
         let gris = regime.est_au_gris();
-        let mut confie = self.la_scene((store, kit, pass), (&overlay, gris), (taille, ecran));
+        let lecture = (overlay.eclairages, overlay.designees, edition);
+        let (monde, monde_lueurs, retard) =
+            self.pavage
+                .pour_l_image((&regime, gris), (kit, store, pass), lecture);
+        let mut confie = self.la_scene(
+            (store, kit, pass),
+            (&overlay, retard.as_ref()),
+            (taille, ecran),
+        );
         let lot = self.reduites.sous_vues.is_empty().then_some(&mut self.lot);
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
             (lot, &mut self.magasin, &mut self.carte),
             (store, &vp, &rangs, pass.board),
         );
-        let lecture = (overlay.eclairages, overlay.designees, edition);
-        let (monde, monde_lueurs) =
-            self.pavage
-                .pour_l_image((&regime, gris), (kit, store, pass), lecture);
         let de_texte = composants_de_texte(
             (&regime, overlay.eclairages),
             kit,
             (store, pass, edition),
-            gris,
+            retard.as_ref(),
         );
         let titres =
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);

@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "53 — les tuiles ne se bâtissent plus visibles d'abord",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "ordre.sort_by_key(touchee);",
+  "apres": "let _ = &touchee;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_53_les_tuiles_se_batissent"
+  ]
+ },
+ {
+  "nom": "53 — une tuile relevée reste périmée",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "            self.perimees.remove(&c.cellule);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_53_les_tuiles_se_batissent"
+  ]
+ },
+ {
+  "nom": "53 — le pense-bête (sans tuile) n'est plus dessiné à l'ancienne",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/recolte.rs",
+  "avant": "cellule_de(a).is_none_or(|c| retard.contains(&c))",
+  "apres": "cellule_de(a).is_some_and(|c| retard.contains(&c))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_53_les_tuiles_se_batissent"
+  ]
+ }
+]

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::renderer::Renderer;
-use glucose_core::types::Viewport;
+use glucose_core::types::{Annotation, Viewport};
 
 const TEXTE: &str = "Un texte assez long pour courir sur plusieurs lignes, dont une **grasse**, \
 et un second paragraphe.\n\n- une puce\n- une autre puce\n\nFin.";
@@ -109,4 +109,94 @@ fn test_53_la_tuile_a_l_echelle_est_le_releve_a_l_ecran() {
             assert_eq!(cl, ca, "à {e}, forme {i} : la couleur");
         }
     }
+}
+
+/// Un tableau de trois nœuds de texte, un par cellule de mille unités, et un pense-bête.
+fn le_tableau() -> glucose_core::store::Store {
+    let mut store = glucose_core::store::Store::new("monde");
+    let b = store.project.active_board_id.clone();
+    for (id, x) in [("a", 0.0), ("b", 1500.0), ("c", 3000.0)] {
+        store.add_annotation(&b, Annotation::text(id, x, 0.0, id));
+    }
+    store.add_annotation(&b, Annotation::sticky("p", 3100.0, 400.0, "p"));
+    store
+}
+
+/// **Les tuiles se bâtissent sous un budget, les visibles d'abord ; ce qui n'est pas prêt se
+/// dessine par l'ancien chemin** (🐞 53, fiche 304) : budget nul = une tuile par image ; l'image
+/// n'attend jamais la reconstruction entière ; un nœud n'est jamais dessiné deux fois (tuile et
+/// ancien chemin) ni zéro fois, et un pense-bête, qui n'a pas de tuile, l'est toujours.
+#[test]
+fn test_53_les_tuiles_se_batissent_sous_budget_et_le_retard_se_dessine_a_l_ancienne() {
+    use crate::renderer::voies::recolte::a_dessiner;
+    use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
+    let store = le_tableau();
+    let board = store.active_board().expect("un tableau");
+    let mut index = SpatialHash::new(1000.0);
+    index.index_board(board);
+    let rangs = tous_les_rangs(board);
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    // L'écran ne voit que la cellule de « c » (x = 3000) : de 2900 à 4800.
+    let vp = Viewport {
+        scale: 0.1,
+        x: -290.0,
+        y: 0.0,
+    };
+    let regime = Regime::de(
+        (vp, 1.0),
+        crate::renderer::Regard::immobile(),
+        (190, 600),
+        0.0,
+    );
+    let pass = crate::params::ViewPass {
+        board: Some(board),
+        vp,
+        visibles: &rangs,
+        vues: &[],
+        index: &index,
+        contournement: None,
+        header_h: 0.0,
+        densite: 1.0,
+    };
+    let ecran = ecran_du_monde(&regime);
+    let mut pavage = Pavage::default();
+    let a_l_ancienne = |p: &Pavage| {
+        let retard = Some(p.perimees.clone());
+        let mut v: Vec<String> = a_dessiner(board, pass, (None, retard.as_ref()))
+            .map(|a| a.id().to_string())
+            .collect();
+        v.sort();
+        v
+    };
+    let avancer = |p: &mut Pavage| {
+        p.avancer(
+            (kit, &store, pass),
+            (&[], &[], None),
+            (Duration::ZERO, ecran),
+        );
+    };
+    // Première image : une seule tuile, celle que l'écran touche.
+    avancer(&mut pavage);
+    assert_eq!(
+        pavage.tuiles.len(),
+        1,
+        "un budget nul bâtit une tuile par image"
+    );
+    assert!(
+        pavage.tuiles.contains_key(&(3, 0)),
+        "la tuile visible d'abord"
+    );
+    assert_eq!(pavage.a_poser(&regime).0.tuiles.len(), 1);
+    assert_eq!(
+        a_l_ancienne(&pavage),
+        ["a", "b", "p"],
+        "le retard et le pense-bête"
+    );
+    // Deux images de plus : tout est prêt, seul le pense-bête (sans tuile) reste à l'ancienne.
+    avancer(&mut pavage);
+    avancer(&mut pavage);
+    assert_eq!(pavage.tuiles.len(), 3);
+    assert!(pavage.perimees.is_empty());
+    assert_eq!(a_l_ancienne(&pavage), ["p"]);
 }
