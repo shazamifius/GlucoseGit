@@ -38,7 +38,7 @@ fn grouper_1_deux_textes_entrent_dans_une_membrane_neuve() {
     );
     // Et la loi elle-même, sans elle : la place d'un titre au-dessus, un écart autour.
     let (cadre, ecart) = (boite(&store, &g), crate::store::agents::ECART);
-    assert!(cadre.top <= contenu.top - crate::store::agents::TITRE_DE_MEMBRANE);
+    assert!(cadre.top <= contenu.top - crate::membrane_space::MARGE_DE_MEMBRANE);
     assert!(cadre.left <= contenu.left - ecart);
     assert!(cadre.left + cadre.width >= contenu.left + contenu.width + ecart);
     assert!(cadre.top + cadre.height >= contenu.top + contenu.height + ecart);

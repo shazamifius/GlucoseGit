@@ -42,7 +42,7 @@
  {
   "nom": "ARRET : la reprise ne vient jamais",
   "fichier": "crates/glucose-core/src/store/arret.rs",
-  "avant": "        self.reprendre_les_etirees(&avant);\n",
+  "avant": "        self.reprendre_les_arretees(&avant);\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -63,7 +63,7 @@
   "nom": "ARRET : la loi d'état (toute étirée libre et trop courte reprend)",
   "fichier": "crates/glucose-core/src/store/arret.rs",
   "avant": "        let liberees: Vec<(String, String)> = (avant.iter())",
-  "apres": "        let toutes: Vec<(String, String)> = (self.project.boards.iter())\n            .flat_map(|b| (self.etirees_trop_courtes(&b.id).into_iter()).map(|m| (b.id.clone(), m)))\n            .collect();\n        let _ = avant;\n        let liberees: Vec<(String, String)> = (toutes.iter())",
+  "apres": "        let toutes: Vec<(String, String)> = (self.project.boards.iter())\n            .flat_map(|b| (self.membranes_trop_courtes(&b.id).into_iter()).map(|m| (b.id.clone(), m)))\n            .collect();\n        let _ = avant;\n        let liberees: Vec<(String, String)> = (toutes.iter())",
   "cmd": [
    "bash",
    "outils/borne.sh",

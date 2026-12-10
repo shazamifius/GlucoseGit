@@ -2,11 +2,16 @@
 
 use super::*;
 use crate::store::zones::ECART;
-use crate::types::BoardImage;
+use crate::types::{BoardImage, MembraneMode};
 
 /// Une étirée « E » de 200 × 200 à l'origine, un texte dedans, et une photo verrouillée « mur »
 /// dont le bord gauche est en x = 400.
 fn serre() -> (Store, String) {
+    serre_en(MembraneMode::Stretched)
+}
+
+/// La même serre, « E » dans ce mode.
+fn serre_en(le_mode: MembraneMode) -> (Store, String) {
     let mut s = Store::new("Serre");
     let b = s.project.active_board_id.clone();
     if let Some(board) = s.active_board_mut() {
@@ -15,7 +20,7 @@ fn serre() -> (Store, String) {
     }
     let mut e = Annotation::membrane("E", 0.0, 0.0, 200.0, 200.0);
     if let Annotation::Membrane { mode, .. } = &mut e {
-        *mode = MembraneMode::Stretched;
+        *mode = le_mode;
     }
     let mut t = Annotation::text("dedans", 20.0, 20.0, "t");
     if let Annotation::Text { width, height, .. } = &mut t {
@@ -58,7 +63,7 @@ fn deverrouiller(s: &mut Store, b: &str) {
 }
 
 /// **L'étirée bute au mur et dit lequel** : elle grandit jusqu'à l'écart habituel du mur, jamais
-/// par-dessus, et `etirees_arretees` nomme la photo qui l'arrête.
+/// par-dessus, et `membranes_arretees` nomme la photo qui l'arrête.
 #[test]
 fn arret_1_l_etiree_bute_au_mur_et_dit_lequel() {
     let (mut s, b) = serre();
@@ -71,7 +76,7 @@ fn arret_1_l_etiree_bute_au_mur_et_dit_lequel() {
     );
     assert_eq!(boite(&s, &b, "mur").left, 400.0, "le mur n'a pas bougé");
     assert_eq!(
-        s.etirees_arretees(&b),
+        s.membranes_arretees(&b),
         vec![Arret {
             membrane: "E".into(),
             murs: vec!["mur".into()],
@@ -89,10 +94,10 @@ fn arret_2_liberee_elle_finit_de_grandir_dans_un_geste_a_part() {
     deverrouiller(&mut s, &b);
     let e = boite(&s, &b, "E");
     assert!(
-        e.right() >= 700.0 + STRETCH_PADDING - 1e-6,
+        e.right() >= 700.0 + MARGE_DE_MEMBRANE - 1e-6,
         "elle contient : {e:?}"
     );
-    assert!(s.etirees_arretees(&b).is_empty(), "l'avertissement tombe");
+    assert!(s.membranes_arretees(&b).is_empty(), "l'avertissement tombe");
     assert!(s.undo());
     assert_eq!(
         boite(&s, &b, "E"),
@@ -121,7 +126,7 @@ fn arret_3_un_ctrl_z_de_la_reprise_tient_au_geste_suivant() {
     let arretee = boite(&s, &b, "E");
     deverrouiller(&mut s, &b);
     assert!(s.undo());
-    assert!(s.etirees_arretees(&b).is_empty(), "plus de mur à montrer");
+    assert!(s.membranes_arretees(&b).is_empty(), "plus de mur à montrer");
     s.add_annotation(&b, Annotation::text("ailleurs", 3000.0, 3000.0, "a"));
     assert_eq!(
         boite(&s, &b, "E"),
@@ -141,6 +146,37 @@ fn arret_4_son_propre_contenu_n_est_pas_un_mur() {
     s.begin_live_edit();
     s.etirer_pour_contenir(&b, "E", &mut origines);
     s.end_live_edit();
-    assert!(boite(&s, &b, "E").right() >= 500.0 + STRETCH_PADDING - 1e-6);
-    assert!(s.etirees_arretees(&b).is_empty());
+    assert!(boite(&s, &b, "E").right() >= 500.0 + MARGE_DE_MEMBRANE - 1e-6);
+    assert!(s.membranes_arretees(&b).is_empty());
+}
+
+/// **Même loi, même avertissement** (fiche 315, le chef 10/12 20 h 08) : une classique qui grandit
+/// pour contenir ce qu'on y tire bute au même mur et le dit ; libérée, elle finit de grandir. Une
+/// minimisée ne grandit pas : rien à dire.
+#[test]
+fn arret_5_la_classique_bute_au_mur_et_le_dit_comme_l_etiree() {
+    let (mut s, b) = serre_en(MembraneMode::Classic);
+    tirer_le_texte_loin(&mut s, &b);
+    let e = boite(&s, &b, "E");
+    assert!(
+        e.width > 200.0 && e.right() <= 400.0 - ECART + 1e-6,
+        "{e:?}"
+    );
+    assert_eq!(
+        s.membranes_arretees(&b),
+        vec![Arret {
+            membrane: "E".into(),
+            murs: vec!["mur".into()],
+        }]
+    );
+    deverrouiller(&mut s, &b);
+    assert!(s.membranes_arretees(&b).is_empty(), "libérée");
+    assert!(
+        boite(&s, &b, "E").right() >= 700.0 + MARGE_DE_MEMBRANE,
+        "elle a fini de grandir"
+    );
+
+    let (mut s, b) = serre_en(MembraneMode::Minimized);
+    tirer_le_texte_loin(&mut s, &b);
+    assert!(s.membranes_arretees(&b).is_empty());
 }

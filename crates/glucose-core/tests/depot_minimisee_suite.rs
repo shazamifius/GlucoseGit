@@ -3,7 +3,7 @@
 //! vraie change, dans le même geste que l'appartenance.
 
 use glucose_core::membrane_space::{
-    items_of_board, resolve_items, ResolveOptions, STRETCH_PADDING,
+    items_of_board, resolve_items, ResolveOptions, MARGE_DE_MEMBRANE,
 };
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage, MembraneMode};
@@ -33,7 +33,7 @@ fn monde() -> (Store, String) {
     }) = board.annotations.iter_mut().find(|a| a.id() == "m")
     {
         // Son point fixe (le coin intérieur) à l'origine : elle recule d'une marge, en compte deux.
-        let p = STRETCH_PADDING;
+        let p = MARGE_DE_MEMBRANE;
         (*mode, *x, *y) = (MembraneMode::Minimized, -p, -p);
         (*width, *height) = (400.0 + 2.0 * p, 400.0 + 2.0 * p);
     }

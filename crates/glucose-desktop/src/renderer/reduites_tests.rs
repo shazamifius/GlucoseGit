@@ -11,7 +11,7 @@ use tiny_skia::Pixmap;
 const ECRAN: (u32, u32) = (1440, 900);
 /// La marge de la membrane : une minimisée recule d'une marge et en compte deux de plus que sa
 /// place utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin (le chef, 10/12).
-const P: f64 = glucose_core::membrane_space::STRETCH_PADDING;
+const P: f64 = glucose_core::membrane_space::MARGE_DE_MEMBRANE;
 
 /// Une minimisée de 200 × 200 en (100, 200), qui porte une membrane rouge de 800 × 800 à son
 /// coin : `k` = 1/4, la rouge la remplit exactement.

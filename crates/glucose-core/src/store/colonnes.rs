@@ -42,8 +42,9 @@ impl Store {
             return 0;
         }
         let marges = Marges {
-            ecart: super::agents::ECART,
-            titre: super::agents::TITRE_DE_MEMBRANE,
+            // La marge de membrane, une seule (fiche 315) : aux bords comme entre deux blocs.
+            ecart: crate::membrane_space::MARGE_DE_MEMBRANE,
+            titre: crate::membrane_space::MARGE_DE_MEMBRANE,
         };
         let boites = disposer(&bloc, proportion, marges);
         let n = boites.len() - 1;

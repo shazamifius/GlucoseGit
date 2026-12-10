@@ -24,7 +24,7 @@
  {
   "nom": "TEXT-FIT-2 — sans l'écart du cadre",
   "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "        let voulu = bas + ECART;",
+  "avant": "        let voulu = bas + MARGE_DE_MEMBRANE;",
   "apres": "        let voulu = bas;",
   "cmd": [
    "env",
@@ -88,12 +88,20 @@
   ]
  },
  {
-    "nom": "TEXT-FIT-2 — par le journal, la hauteur oublie le haut",
-    "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "*height = bas - *y;",
-    "apres": "*height = bas;",
-    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "text_fit_2"]
-  },
+  "nom": "TEXT-FIT-2 — par le journal, la hauteur oublie le haut",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "*height = bas - *y;",
+  "apres": "*height = bas;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "text_fit_2"
+  ]
+ },
  {
   "nom": "TEXT-FIT-2 — un cycle s'arrête trop tôt",
   "fichier": "crates/glucose-core/src/store/pousser.rs",
@@ -139,12 +147,20 @@
   ]
  },
  {
-    "nom": "TEXT-FIT-2 et POUSSER-145 — la saisie ne pousse pas",
-    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-    "avant": "            self.pousser_en_glissant(&board, origines, ann_id);",
-    "apres": "            let _ = origines;",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "pouss"]
-  },
+  "nom": "TEXT-FIT-2 et POUSSER-145 — la saisie ne pousse pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "            self.pousser_en_glissant(&board, origines, ann_id);",
+  "apres": "            let _ = origines;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "pouss"
+  ]
+ },
  {
   "nom": "ACCES-1 — un menu qui tient juste passe à deux colonnes",
   "fichier": "crates/glucose-desktop/src/ui/context_menu/colonnes.rs",

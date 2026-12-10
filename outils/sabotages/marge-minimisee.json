@@ -2,7 +2,7 @@
  {
   "nom": "MARGE : réduire autour du coin, pas du coin intérieur (gauche et haut)",
   "fichier": "crates/glucose-core/src/membrane_space.rs",
-  "avant": "    (boite.left + STRETCH_PADDING, boite.top + STRETCH_PADDING)",
+  "avant": "    (boite.left + m, boite.top + m)",
   "apres": "    (boite.left, boite.top)",
   "cmd": [
    "bash",
@@ -62,7 +62,7 @@
  {
   "nom": "MARGE : le dépôt défait la réduction autour du coin",
   "fichier": "crates/glucose-core/src/membrane_space/depot.rs",
-  "avant": "    let (pm, s) = (super::STRETCH_PADDING, rm.scale);",
+  "avant": "    let (pm, s) = (super::MARGE_DE_MEMBRANE, rm.scale);",
   "apres": "    let (pm, s) = (0.0, rm.scale);",
   "cmd": [
    "bash",

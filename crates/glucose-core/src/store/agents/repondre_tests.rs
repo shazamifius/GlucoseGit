@@ -165,7 +165,7 @@ fn mcp_repondre_a_gauche_glisse_derriere_son_voisin() {
 /// au-dessus — hors de la réponse elle-même. Avec `enveloppe`, « a » est dans une membrane « p »,
 /// et la voisine de droite est hors de « p », dans la seule marge que « p » prendrait en grandissant.
 fn entre_ses_voisines(enveloppe: bool) -> (Store, String, Rect, Rect) {
-    use super::super::TITRE_DE_MEMBRANE as TITRE;
+    use crate::membrane_space::MARGE_DE_MEMBRANE as TITRE;
     let mut store = Store::new("repondre");
     let board = store.project.active_board_id.clone();
     store.add_annotation(

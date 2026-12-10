@@ -22,8 +22,8 @@
  {
   "nom": "CADRE-92 : rien ne glisse à gauche",
   "fichier": "crates/glucose-core/src/store/cadre.rs",
-  "avant": "        let dx = (cadre.left + gauche - boite.left).max(0.0);",
-  "apres": "        let dx = 0.0_f64.max(gauche - gauche);",
+  "avant": "            left: r.left.max(cadre.left + marge),",
+  "apres": "            left: r.left.max(cadre.left),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -42,8 +42,8 @@
  {
   "nom": "CADRE-92 : rien ne glisse en haut",
   "fichier": "crates/glucose-core/src/store/cadre.rs",
-  "avant": "        let dy = (cadre.top + haut - boite.top).max(0.0);",
-  "apres": "        let dy = 0.0_f64.max(haut - haut);",
+  "avant": "            top: r.top.max(cadre.top + marge),",
+  "apres": "            top: r.top.max(cadre.top),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -60,10 +60,10 @@
   ]
  },
  {
-  "nom": "CADRE-92 : la classique sans titre",
+  "nom": "CADRE-92 : la classique sans marge",
   "fichier": "crates/glucose-core/src/store/cadre.rs",
-  "avant": "        MembraneMode::Classic => Some((ECART, TITRE_DE_MEMBRANE, ECART, ECART)),",
-  "apres": "        MembraneMode::Classic => Some((ECART, ECART, ECART, ECART)),",
+  "avant": "    (mode != MembraneMode::Minimized).then_some(MARGE_DE_MEMBRANE)",
+  "apres": "    (mode == MembraneMode::Stretched).then_some(MARGE_DE_MEMBRANE)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -80,10 +80,10 @@
   ]
  },
  {
-  "nom": "CADRE-92 : l'étirée à la marge de la classique",
+  "nom": "CADRE-92 : la minimisée a une marge",
   "fichier": "crates/glucose-core/src/store/cadre.rs",
-  "avant": "            STRETCH_PADDING,\n            STRETCH_PADDING,\n            STRETCH_PADDING,\n            STRETCH_PADDING,\n",
-  "apres": "            ECART,\n            TITRE_DE_MEMBRANE,\n            ECART,\n            ECART,\n",
+  "avant": "    (mode != MembraneMode::Minimized).then_some(MARGE_DE_MEMBRANE)",
+  "apres": "    Some(MARGE_DE_MEMBRANE).filter(|_| mode == mode)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -142,8 +142,8 @@
  {
   "nom": "CADRE-92 : la marge de droite oubliée",
   "fichier": "crates/glucose-core/src/store/etirer.rs",
-  "avant": "            width: rect.width.max(droite + marge_droite),",
-  "apres": "            width: rect.width.max(droite + marge_droite * 0.0),",
+  "avant": "            width: rect.width.max(droite + marge),",
+  "apres": "            width: rect.width.max(droite),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -157,6 +157,126 @@
    "--lib",
    "--",
    "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-315 : la porte ne glisse pas dans la marge",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "    let voulue = dans.map_or(voulue, |m| s.dans_la_marge(board, m, voulue));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_315"
+  ]
+ },
+ {
+  "nom": "CADRE-315 : la place libre ignore la marge de sa membrane",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "                places.extend([fin + MARGE_DE_MEMBRANE, debut - MARGE_DE_MEMBRANE - taille]);",
+  "apres": "                let _ = (fin, debut);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "place_libre"
+  ]
+ },
+ {
+  "nom": "CADRE-315 : dans sa membrane, contre le trait",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "                places.extend([debut + MARGE_DE_MEMBRANE, fin - MARGE_DE_MEMBRANE - taille]);",
+  "apres": "                places.extend([debut, fin - taille]);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "place_libre_a_cheval"
+  ]
+ },
+ {
+  "nom": "CADRE-315 : seule l'étirée compte comme arrêtée",
+  "fichier": "crates/glucose-core/src/store/arret.rs",
+  "avant": ".filter(|a| matches!(a, Annotation::Membrane { mode, .. } if marge_du_cadre(*mode).is_some()))",
+  "apres": ".filter(|a| matches!(a, Annotation::Membrane { mode, .. } if marge_du_cadre(*mode).is_some() && *mode == crate::types::MembraneMode::Stretched))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ },
+ {
+  "nom": "CADRE-315 : les murs d'une classique ne se cherchent pas",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": "        let Some(voulue) = self.boite_qui_contient(board_id, membrane) else {",
+  "apres": "        let Some(voulue) = self.boite_d_une_etiree(board_id, membrane) else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
+  ]
+ },
+ {
+  "nom": "CADRE-315 : la classique libérée ne reprend pas",
+  "fichier": "crates/glucose-core/src/store/arret.rs",
+  "avant": "            fait |= self.contenir(&board, &membrane, &mut Vec::new());",
+  "apres": "            fait |= self.etirer_pour_contenir(&board, &membrane, &mut Vec::new());",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "arret_"
   ]
  }
 ]

@@ -45,7 +45,10 @@ fn cadre_1_la_classique_garde_l_ecart_et_le_titre() {
         &["T"],
     );
     assert!(store.cadrer_la_selection(&b));
-    assert_eq!(coin(&store, &b, "T"), (ECART, TITRE_DE_MEMBRANE));
+    assert_eq!(
+        coin(&store, &b, "T"),
+        (MARGE_DE_MEMBRANE, MARGE_DE_MEMBRANE)
+    );
     assert!(store.undo());
     assert_eq!(coin(&store, &b, "T"), (4.0, 6.0));
 }
@@ -59,7 +62,10 @@ fn cadre_2_l_etiree_sa_marge_la_minimisee_aucune() {
         &["T"],
     );
     assert!(store.cadrer_la_selection(&b));
-    assert_eq!(coin(&store, &b, "T"), (STRETCH_PADDING, STRETCH_PADDING));
+    assert_eq!(
+        coin(&store, &b, "T"),
+        (MARGE_DE_MEMBRANE, MARGE_DE_MEMBRANE)
+    );
     let (mut store, b) = monde(
         MembraneMode::Minimized,
         vec![carte("T", 4.0, 6.0, Some("M"))],
@@ -80,8 +86,11 @@ fn cadre_3_un_seul_vecteur_pour_toute_la_selection() {
     ];
     let (mut store, b) = monde(MembraneMode::Classic, noeuds, &["A", "B"]);
     assert!(store.cadrer_la_selection(&b));
-    assert_eq!(coin(&store, &b, "A"), (ECART, 100.0));
-    assert_eq!(coin(&store, &b, "B"), (200.0 + ECART - 4.0, 50.0));
+    assert_eq!(coin(&store, &b, "A"), (MARGE_DE_MEMBRANE, 100.0));
+    assert_eq!(
+        coin(&store, &b, "B"),
+        (200.0 + MARGE_DE_MEMBRANE - 4.0, 50.0)
+    );
 
     let noeuds = vec![
         carte("A", 4.0, 100.0, Some("M")),
@@ -117,7 +126,10 @@ fn cadre_4_la_classique_grandit_a_droite_et_en_bas_et_pousse() {
     assert!(store.etirer_autour(&b, &["T".to_string()], &mut Vec::new()));
     let m = (store.project.annotation(&b, "M").and_then(Annotation::rect)).expect("M");
     assert_eq!((m.left, m.top), (0.0, 0.0));
-    assert_eq!((m.right(), m.bottom()), (450.0 + ECART, 320.0 + ECART));
+    assert_eq!(
+        (m.right(), m.bottom()),
+        (450.0 + MARGE_DE_MEMBRANE, 320.0 + MARGE_DE_MEMBRANE)
+    );
     assert!(coin(&store, &b, "V").0 >= m.right(), "le voisin est poussé");
     assert!(
         !store.contenir(&b, "M", &mut Vec::new()),

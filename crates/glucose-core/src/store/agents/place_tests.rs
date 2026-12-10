@@ -89,9 +89,19 @@ fn place_libre_sa_membrane_ne_grandit_pas_sur_un_voisin() {
     let m = Annotation::membrane("m", 0.0, 0.0, 500.0, 500.0);
     let (store, board) = un_tableau(vec![m, Annotation::text("v", 700.0, 0.0, "un voisin")]);
     // Le cadre grandi va jusqu'au bord droit de la place, plus l'écart.
-    let tient = Rect::new(450.0, 100.0, 700.0 - ECART - 450.0 - 1.0, 100.0);
+    let tient = Rect::new(
+        450.0,
+        100.0,
+        700.0 - crate::membrane_space::MARGE_DE_MEMBRANE - 450.0 - 1.0,
+        100.0,
+    );
     assert!(place(&store, &board, tient, Maison::Dite("m")).libre);
-    let deborde = Rect::new(450.0, 100.0, 700.0 - ECART - 450.0 + 1.0, 100.0);
+    let deborde = Rect::new(
+        450.0,
+        100.0,
+        700.0 - crate::membrane_space::MARGE_DE_MEMBRANE - 450.0 + 1.0,
+        100.0,
+    );
     let p = place(&store, &board, deborde, Maison::Dite("m"));
     assert_eq!((p.x, p.y, p.libre), (449.0, 100.0, true));
 }
@@ -139,4 +149,16 @@ fn place_libre_en_biais_plutot_qu_au_bout_d_une_ligne() {
     let p = place(&store, &board, voulue, Maison::Dite("m"));
     let attendue = (900.0 - ECART - 240.0, 900.0 - ECART - 100.0, true);
     assert_eq!((p.x, p.y, p.libre), attendue);
+}
+
+/// **À cheval sur le bord, plus près du dedans : il entre, à la marge** (fiche 315) — jamais contre
+/// le trait, la même loi que la main qui lâche.
+#[test]
+fn place_libre_a_cheval_plus_pres_du_dedans_il_entre_a_la_marge() {
+    let m = Annotation::membrane("m", 0.0, 0.0, 1000.0, 1000.0);
+    let (store, board) = un_tableau(vec![m]);
+    let a_cheval = Rect::new(-50.0, 100.0, 240.0, 100.0);
+    let p = place(&store, &board, a_cheval, Maison::OuIlTombe);
+    let marge = crate::membrane_space::MARGE_DE_MEMBRANE;
+    assert_eq!((p.x, p.y, p.libre), (marge, 100.0, true));
 }

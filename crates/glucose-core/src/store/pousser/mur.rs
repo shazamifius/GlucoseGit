@@ -122,11 +122,11 @@ impl Store {
         jusqu_au_mur(&a_l_origine(b, origines), id, neuve)
     }
 
-    /// **Les murs qui arrêtent l'étirée `membrane`** (l'avertissement de Mary) : les photos
-    /// verrouillées que sa boîte voulue ([`Store::boite_d_une_etiree`]), ou ce qu'elle pousserait,
+    /// **Les murs qui arrêtent la membrane `membrane`** (l'avertissement de Mary ; étirée ou
+    /// classique, fiche 315) : les photos verrouillées que sa boîte voulue, ou ce qu'elle pousserait,
     /// recouvrirait. Vide si elle contient son contenu, ou si rien ne l'arrête.
-    pub fn murs_d_une_etiree(&self, board_id: &str, membrane: &str) -> Vec<String> {
-        let Some(voulue) = self.boite_d_une_etiree(board_id, membrane) else {
+    pub fn murs_d_une_membrane(&self, board_id: &str, membrane: &str) -> Vec<String> {
+        let Some(voulue) = self.boite_qui_contient(board_id, membrane) else {
             return Vec::new();
         };
         let Some(b) = (self.project.boards.iter().find(|b| b.id == board_id))

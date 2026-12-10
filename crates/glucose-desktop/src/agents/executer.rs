@@ -487,8 +487,12 @@ fn placer(
         }
         (None, None) => s.place_pour_un_agent(board, dans)?,
     };
+    // Dedans, la même loi que la main (fiche 315) : à gauche et en haut, le nœud glisse dans la
+    // marge de la membrane ; elle ne grandit que vers la droite et le bas.
+    let voulue = Rect::new(x, y, l, h);
+    let voulue = dans.map_or(voulue, |m| s.dans_la_marge(board, m, voulue));
     let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
-    s.place_libre(board, Rect::new(x, y, l, h), maison, bougent)
+    s.place_libre(board, voulue, maison, bougent)
 }
 
 fn pose(id: &str, boite: Rect) -> Json {

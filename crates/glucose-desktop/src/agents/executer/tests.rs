@@ -2,6 +2,7 @@
 
 mod agent_8;
 mod auteur;
+mod cadre_315;
 mod couleur_2;
 mod courte;
 mod date_1;

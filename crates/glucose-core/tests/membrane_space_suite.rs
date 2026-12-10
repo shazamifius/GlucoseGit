@@ -4,7 +4,7 @@ use glucose_core::geometry::Rect;
 use glucose_core::membrane_space::{
     can_switch_mode, contained_in, content_extent, content_scale, has_scaling, items_of_board,
     origin_of, overlaps, parent_map, project_board, reconcile_membership, resolve_items, scale_of,
-    ResolveOptions, SpaceItem, SpaceItemKind, MIN_CONTENT_SCALE, STRETCH_PADDING,
+    ResolveOptions, SpaceItem, SpaceItemKind, MARGE_DE_MEMBRANE, MIN_CONTENT_SCALE,
 };
 use glucose_core::membrane_stretch::stretch_plan;
 use glucose_core::types::{Annotation, Board, BoardImage, MembraneMode, Point2D};
@@ -12,7 +12,7 @@ use glucose_core::types::{Annotation, Board, BoardImage, MembraneMode, Point2D};
 /// La marge d'une minimisée : elle réduit son contenu autour de son coin intérieur, dans sa boîte
 /// moins sa marge des quatre côtés (le chef, 10/12) — les boîtes des épreuves reculent d'une marge
 /// et en comptent deux de plus : leur point fixe tombe sur l'ancien coin, les nombres restent.
-const PAD: f64 = STRETCH_PADDING;
+const PAD: f64 = MARGE_DE_MEMBRANE;
 
 fn approx_eq(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-5
@@ -353,7 +353,7 @@ fn test_stretched_mode_plan() {
     let plan = stretch_plan(&m, &[&dedans], &[]);
     assert!(approx_eq(
         plan.desired.width,
-        300.0 + glucose_core::membrane_space::STRETCH_PADDING
+        300.0 + glucose_core::membrane_space::MARGE_DE_MEMBRANE
     ));
     assert_eq!(plan.allowed, plan.desired);
     assert!(!plan.blocked);

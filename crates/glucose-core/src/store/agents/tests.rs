@@ -1,4 +1,5 @@
 use super::*;
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::text_anchors::resolve_text_sel;
 
 /// **Un carnet, pas un par appel** : le même nom rend le même onglet ; le créer est un geste
@@ -320,7 +321,7 @@ fn le_prochain_noeud_se_pose_sous_le_contenu_de_sa_membrane_qui_grandit() {
         .expect("une place");
     assert_eq!(
         (x, y),
-        (1000.0 + ECART, TITRE_DE_MEMBRANE),
+        (1000.0 + MARGE_DE_MEMBRANE, MARGE_DE_MEMBRANE),
         "vide : en haut à gauche"
     );
     let boite = Rect::new(x, y, 300.0, 500.0);
@@ -667,7 +668,13 @@ fn agent_4_une_mise_a_jour_fait_reculer_la_place_enregistree_de_l_ancre() {
 fn memb_7_une_membrane_qui_grandit_fait_grandir_la_sienne() {
     let (mut store, board) = son_tableau();
     let m = |id: &str, n: f64, l: f64, h: f64| {
-        Annotation::membrane(id, 1000.0 + n * ECART, n * TITRE_DE_MEMBRANE, l, h)
+        Annotation::membrane(
+            id,
+            1000.0 + n * MARGE_DE_MEMBRANE,
+            n * MARGE_DE_MEMBRANE,
+            l,
+            h,
+        )
     };
     poser(&mut store, &board, m("grande", 0.0, 600.0, 400.0)).expect("posée");
     poser(&mut store, &board, m("moyenne", 1.0, 500.0, 300.0)).expect("posée");

@@ -1,15 +1,16 @@
-//! **L'étirée arrêtée par un mur** (l'avertissement de Mary, le chef, 10/12 ; fiche 314). Une étirée
-//! grandit pour contenir son contenu, mais **bute sur une photo verrouillée** comme la poignée
-//! (🐞 78) : elle ne passe jamais par-dessus. Arrêtée, elle le dit — et dit **quel** mur
-//! ([`Store::etirees_arretees`]) ; l'écran l'entoure. Quand plus rien ne l'arrête (la photo
+//! **La membrane arrêtée par un mur** (l'avertissement de Mary, le chef, 10/12 ; fiches 314 et 315 :
+//! l'étirée, puis toute membrane qui grandit). Une membrane grandit pour contenir son contenu, mais
+//! **bute sur une photo verrouillée** comme la poignée (🐞 78) : elle ne passe jamais par-dessus. Arrêtée, elle le dit — et dit **quel** mur
+//! ([`Store::membranes_arretees`]) ; l'écran l'entoure. Quand plus rien ne l'arrête (la photo
 //! déverrouillée, déplacée, effacée, ou le voisin qui gênait), elle **finit de grandir, dans un geste
 //! à part** ([`Store::geste_ecrit`]) : un Ctrl+Z du déverrouillage ne défait pas, sans que
 //! personne ne comprenne pourquoi, l'étirement qui l'a suivi.
 
+use super::cadre::marge_du_cadre;
 use super::Store;
 use crate::geometry::Rect;
-use crate::membrane_space::STRETCH_PADDING;
-use crate::types::{Annotation, MembraneMode};
+use crate::membrane_space::MARGE_DE_MEMBRANE;
+use crate::types::Annotation;
 use std::collections::HashMap;
 
 /// Une étirée qui ne contient pas son contenu, et les photos verrouillées qui l'en empêchent.
@@ -20,38 +21,32 @@ pub struct Arret {
 }
 
 impl Store {
-    /// **Les étirées du tableau plus petites que leur contenu**, en un seul passage sur ses nœuds
-    /// (la même mesure que [`Store::boite_d_une_etiree`], pour toutes à la fois).
-    fn etirees_trop_courtes(&self, board_id: &str) -> Vec<String> {
+    /// **Les membranes du tableau plus petites que leur contenu et sa marge**, en un seul passage
+    /// sur ses nœuds (la même mesure que `boite_qui_contient`, pour toutes à la fois).
+    fn membranes_trop_courtes(&self, board_id: &str) -> Vec<String> {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return Vec::new();
         };
-        let mut etirees: HashMap<&str, (Rect, f64, f64)> = (b.annotations.iter())
-            .filter(|a| {
-                matches!(
-                    a,
-                    Annotation::Membrane {
-                        mode: MembraneMode::Stretched,
-                        ..
-                    }
-                )
-            })
+        // Toute membrane qui grandit pour contenir (fiche 315) : celles qui ont une marge.
+        let mut membranes: HashMap<&str, (Rect, f64, f64)> = (b.annotations.iter())
+            .filter(|a| matches!(a, Annotation::Membrane { mode, .. } if marge_du_cadre(*mode).is_some()))
             .filter_map(|a| Some((a.id(), (a.rect()?, f64::MIN, f64::MIN))))
             .collect();
-        if etirees.is_empty() {
+        if membranes.is_empty() {
             return Vec::new();
         }
         let annotations =
             (b.annotations.iter()).filter_map(|a| Some((a.membrane_id()?, a.rect()?)));
         let images = (b.images.iter()).filter_map(|i| Some((i.membrane_id.as_deref()?, i.rect())));
         for (m, r) in annotations.chain(images) {
-            if let Some((_, droite, bas)) = etirees.get_mut(m) {
+            if let Some((_, droite, bas)) = membranes.get_mut(m) {
                 (*droite, *bas) = (droite.max(r.right()), bas.max(r.bottom()));
             }
         }
-        let mut trop_courtes: Vec<String> = (etirees.into_iter())
+        let mut trop_courtes: Vec<String> = (membranes.into_iter())
             .filter(|(_, (boite, droite, bas))| {
-                boite.right() < droite + STRETCH_PADDING || boite.bottom() < bas + STRETCH_PADDING
+                boite.right() < droite + MARGE_DE_MEMBRANE
+                    || boite.bottom() < bas + MARGE_DE_MEMBRANE
             })
             .map(|(id, _)| id.to_string())
             .collect();
@@ -59,12 +54,13 @@ impl Store {
         trop_courtes
     }
 
-    /// **Les étirées arrêtées par un mur**, et lequel (l'avertissement de Mary) : ce que l'écran
-    /// entoure. Vide sur un tableau sans étirée trop courte.
-    pub fn etirees_arretees(&self, board_id: &str) -> Vec<Arret> {
-        (self.etirees_trop_courtes(board_id).into_iter())
+    /// **Les membranes arrêtées par un mur**, et lequel (l'avertissement de Mary) : l'étirée comme
+    /// la classique (fiche 315, le chef 10/12 20 h 08 : même loi, même avertissement) ; ce que
+    /// l'écran entoure. Vide sur un tableau sans membrane trop courte.
+    pub fn membranes_arretees(&self, board_id: &str) -> Vec<Arret> {
+        (self.membranes_trop_courtes(board_id).into_iter())
             .filter_map(|membrane| {
-                let murs = self.murs_d_une_etiree(board_id, &membrane);
+                let murs = self.murs_d_une_membrane(board_id, &membrane);
                 (!murs.is_empty()).then_some(Arret { membrane, murs })
             })
             .collect()
@@ -74,7 +70,7 @@ impl Store {
     fn toutes_les_arretees(&self) -> Vec<(String, String)> {
         (self.project.boards.iter())
             .flat_map(|b| {
-                (self.etirees_arretees(&b.id).into_iter()).map(|a| (b.id.clone(), a.membrane))
+                (self.membranes_arretees(&b.id).into_iter()).map(|a| (b.id.clone(), a.membrane))
             })
             .collect()
     }
@@ -97,10 +93,10 @@ impl Store {
     /// **Un événement, pas un état** (le chef, 18 h 57) : seule une étirée arrêtée avant le geste
     /// (`avant`) et libre après reprend — une croissance défaite par Ctrl+Z ne revient pas au geste
     /// suivant. Libre tout entière, jamais par bouts. Rend vrai si une boîte a changé.
-    fn reprendre_les_etirees(&mut self, avant: &[(String, String)]) -> bool {
+    fn reprendre_les_arretees(&mut self, avant: &[(String, String)]) -> bool {
         let liberees: Vec<(String, String)> = (avant.iter())
-            .filter(|(b, m)| self.boite_d_une_etiree(b, m).is_some())
-            .filter(|(b, m)| self.murs_d_une_etiree(b, m).is_empty())
+            .filter(|(b, m)| self.boite_qui_contient(b, m).is_some())
+            .filter(|(b, m)| self.murs_d_une_membrane(b, m).is_empty())
             .cloned()
             .collect();
         if liberees.is_empty() || self.journal.is_open() {
@@ -109,7 +105,7 @@ impl Store {
         self.journal.begin();
         let mut fait = false;
         for (board, membrane) in liberees {
-            fait |= self.etirer_pour_contenir(&board, &membrane, &mut Vec::new());
+            fait |= self.contenir(&board, &membrane, &mut Vec::new());
         }
         if self.journal.end() {
             self.bump_version();
@@ -122,7 +118,7 @@ impl Store {
     pub(super) fn geste_ecrit(&mut self) {
         let avant = self.arretees.take().map(|(_, a)| a).unwrap_or_default();
         self.bump_version();
-        self.reprendre_les_etirees(&avant);
+        self.reprendre_les_arretees(&avant);
         self.retenir_les_arretees();
     }
 }

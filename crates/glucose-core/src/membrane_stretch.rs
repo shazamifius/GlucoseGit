@@ -1,7 +1,7 @@
 //! MEMB-4 — Le mode étiré, à l'échelle d'un board (géométrie PURE, 0 dépendance).
 
 use crate::geometry::Rect;
-use crate::membrane_space::{content_extent, parent_map, SpaceItem, STRETCH_PADDING};
+use crate::membrane_space::{content_extent, parent_map, SpaceItem, MARGE_DE_MEMBRANE};
 use crate::types::MembraneMode;
 use std::collections::{HashMap, HashSet};
 
@@ -20,7 +20,7 @@ pub fn stretch_plan(
 ) -> StretchPlan {
     let m_rect = membrane.rect();
     let (ext_w, ext_h) = content_extent(m_rect, children);
-    let pad = STRETCH_PADDING;
+    let pad = MARGE_DE_MEMBRANE;
     let desired = Rect::new(
         membrane.x,
         membrane.y,
@@ -188,8 +188,8 @@ mod tests {
 
         let plan = stretch_plan(&m, &[&kid], &[]);
         assert!(!plan.blocked);
-        assert!(plan.allowed.width >= 170.0 + STRETCH_PADDING);
-        assert!(plan.allowed.height >= 170.0 + STRETCH_PADDING);
+        assert!(plan.allowed.width >= 170.0 + MARGE_DE_MEMBRANE);
+        assert!(plan.allowed.height >= 170.0 + MARGE_DE_MEMBRANE);
     }
 
     #[test]

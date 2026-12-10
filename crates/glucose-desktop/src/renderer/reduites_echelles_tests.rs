@@ -9,7 +9,7 @@ use glucose_core::types::{Annotation, MembraneMode};
 
 /// La marge de la membrane : sa boîte recule d'une marge et en compte deux de plus que sa place
 /// utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin (le chef, 10/12).
-const P: f64 = glucose_core::membrane_space::STRETCH_PADDING;
+const P: f64 = glucose_core::membrane_space::MARGE_DE_MEMBRANE;
 
 /// Une minimisée de 200 × 200 utiles (plus sa marge) dont le contenu va jusqu'à 800 : `k` = 1/4.
 fn document() -> Store {

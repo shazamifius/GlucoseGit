@@ -59,9 +59,8 @@ use crate::types::{Annotation, ArrowPredicate, BoardImage, TextAnchor, TextSelec
 /// pour qu'un tableau rempli par un agent se lise comme un tableau rangé par Glucose.
 pub(super) const ECART: f64 = super::zones::ECART;
 
-/// La place que le titre d'une membrane occupe au-dessus de son contenu : la bande de ses
-/// zones, plus son écart.
-pub(super) const TITRE_DE_MEMBRANE: f64 = super::zones::ECART + super::zones::MARGE;
+// La marge d'une membrane, une seule pour tous ses lecteurs (fiche 315).
+use crate::membrane_space::MARGE_DE_MEMBRANE as MARGE;
 
 /// La sorte d'un nœud, dans les mots qu'un agent lit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -434,7 +433,8 @@ impl Store {
             .reduce(|a, b| a.union(b));
         Ok(match contenu {
             Some(c) => (c.left, c.bottom() + ECART),
-            None => (cadre.left + ECART, cadre.top + TITRE_DE_MEMBRANE),
+            // La marge de la membrane, une seule (fiche 315) : le titre se dessine au-dessus.
+            None => (cadre.left + MARGE, cadre.top + MARGE),
         })
     }
 

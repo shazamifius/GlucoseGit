@@ -188,7 +188,11 @@ fn la_membrane_grandit_en_hauteur_et_les_membranes_melees_se_deposent() {
     let t = mur("mur", -5000.0, -20.0, 10000.0, 240.0);
     let (mut s, b) = un_tableau(vec![m, t], Some("m"));
     s.poser_le_rangement(&b, &en_ligne(), true);
-    assert_eq!(boite(&s, &b, "m"), Rect::new(-50.0, -50.0, 490.0, 530.0));
+    let marge = crate::membrane_space::MARGE_DE_MEMBRANE;
+    assert_eq!(
+        boite(&s, &b, "m"),
+        Rect::new(-50.0, -50.0, 460.0 + marge, 500.0 + marge)
+    );
     let m = Annotation::membrane("m", -50.0, -50.0, 800.0, 400.0);
     let (mut s, b) = un_tableau(vec![m], None);
     s.update_image(&b, "a", |i| i.membrane_id = Some("m".into()));

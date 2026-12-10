@@ -46,7 +46,7 @@ fn test_text_fit_2_un_texte_qui_grandit_pousse_le_bas_de_sa_membrane() {
     assert!(450.0 > avant.bottom(), "le cas n'est pas exercé");
     pousser(&mut a, "t", 450.0);
     let apres = a[0].rect().expect("le cadre");
-    assert_eq!(apres.bottom(), 450.0 + ECART);
+    assert_eq!(apres.bottom(), 450.0 + MARGE_DE_MEMBRANE);
     assert_eq!(
         (apres.left, apres.top, apres.width),
         (avant.left, avant.top, avant.width),
@@ -62,9 +62,9 @@ fn test_text_fit_2_ce_qui_tient_encore_ne_pousse_rien() {
         membrane("m", (0.0, 0.0, 500.0, 400.0), None),
         texte("t", (30.0, 42.0, 440.0, 300.0), Some("m")),
     ];
-    assert!(membranes_poussees(&a, "t", 400.0 - ECART).is_empty());
+    assert!(membranes_poussees(&a, "t", 400.0 - MARGE_DE_MEMBRANE).is_empty());
     assert_eq!(
-        membranes_poussees(&a, "t", 400.0 - ECART + 1.0),
+        membranes_poussees(&a, "t", 400.0 - MARGE_DE_MEMBRANE + 1.0),
         vec![(0, 400.0 + 1.0)]
     );
 }
@@ -80,8 +80,8 @@ fn test_text_fit_2_la_membrane_qui_contient_suit_a_son_tour() {
         texte("t", (50.0, 100.0, 400.0, 300.0), Some("m")),
     ];
     pousser(&mut a, "t", 480.0);
-    assert_eq!(bas_de(&a, "m"), 480.0 + ECART);
-    assert_eq!(bas_de(&a, "p"), 480.0 + 2.0 * ECART);
+    assert_eq!(bas_de(&a, "m"), 480.0 + MARGE_DE_MEMBRANE);
+    assert_eq!(bas_de(&a, "p"), 480.0 + 2.0 * MARGE_DE_MEMBRANE);
     assert_eq!(bas_de(&a, "grand-mere"), 1900.0, "elle contenait déjà");
 }
 
@@ -130,7 +130,7 @@ fn test_text_fit_2_par_le_journal_un_seul_ctrl_z_defait_les_deux() {
     let mut origines = vec![("t".to_string(), Rect::new(30.0, 42.0, 440.0, 300.0))];
     store.pousser_en_ecrivant(&board, &mut origines, "t");
     store.end_live_edit();
-    assert_eq!(lire(&store, "m"), 642.0 + ECART);
+    assert_eq!(lire(&store, "m"), 642.0 + MARGE_DE_MEMBRANE);
     assert!(store.undo());
     assert_eq!(lire(&store, "m"), 400.0);
     assert_eq!(lire(&store, "t"), 342.0);
@@ -211,8 +211,8 @@ fn test_pousser_pendant_l_ecriture_la_membrane_grandit_et_pousse_les_siens() {
         faits,
         vec![
             (2, Rect::new(10.0, 180.0, 200.0, 60.0)),
-            (0, Rect::new(0.0, 0.0, 300.0, 270.0)),
-            (3, Rect::new(0.0, 300.0, 300.0, 50.0))
+            (0, Rect::new(0.0, 0.0, 300.0, 240.0 + MARGE_DE_MEMBRANE)),
+            (3, Rect::new(0.0, 270.0 + MARGE_DE_MEMBRANE, 300.0, 50.0))
         ]
     );
     assert!(
@@ -311,8 +311,8 @@ fn test_pousser_198_la_membrane_grandit_a_droite_et_pousse_les_siens() {
     assert_eq!(
         faits,
         vec![
-            (0, Rect::new(0.0, 0.0, 440.0, 120.0)),
-            (2, Rect::new(460.0, 0.0, 100.0, 50.0))
+            (0, Rect::new(0.0, 0.0, 410.0 + MARGE_DE_MEMBRANE, 120.0)),
+            (2, Rect::new(430.0 + MARGE_DE_MEMBRANE, 0.0, 100.0, 50.0))
         ]
     );
 }
@@ -373,13 +373,19 @@ fn test_pousser_la_membrane_grandit_seulement_du_cote_qui_avance() {
     let faits = pousser_en_ecrivant(&a, "t", Rect::new(130.0, 42.0, 600.0, 300.0));
     assert_eq!(
         faits,
-        vec![(1, Rect::new(m.left, m.top, 730.0 + ECART - m.left, 400.0))]
+        vec![(
+            1,
+            Rect::new(m.left, m.top, 730.0 + MARGE_DE_MEMBRANE - m.left, 400.0)
+        )]
     );
     // Il descend seulement : sa droite, à 630, dépassait déjà la membrane (600) sans avancer.
     let faits = pousser_en_ecrivant(&a, "t", Rect::new(130.0, 42.0, 500.0, 360.0));
     assert_eq!(
         faits,
-        vec![(1, Rect::new(m.left, m.top, 500.0, 402.0 + ECART))]
+        vec![(
+            1,
+            Rect::new(m.left, m.top, 500.0, 402.0 + MARGE_DE_MEMBRANE)
+        )]
     );
     // Il s'élargit seulement : son bas, à 500, dépassait déjà (400) sans avancer.
     let b = [
@@ -390,7 +396,10 @@ fn test_pousser_la_membrane_grandit_seulement_du_cote_qui_avance() {
     let faits = pousser_en_ecrivant(&b, "t", Rect::new(130.0, 200.0, 500.0, 300.0));
     assert_eq!(
         faits,
-        vec![(1, Rect::new(m.left, m.top, 630.0 + ECART - m.left, 400.0))]
+        vec![(
+            1,
+            Rect::new(m.left, m.top, 630.0 + MARGE_DE_MEMBRANE - m.left, 400.0)
+        )]
     );
 }
 
@@ -408,7 +417,7 @@ fn test_pousser_dans_le_tableau_descend_la_membrane() {
         .find(|b| b.id == board)
         .expect("le tableau");
     pousser_dans_le_tableau(b, "t", 450.0);
-    assert_eq!(bas_de(&b.annotations, "m"), 450.0 + ECART);
+    assert_eq!(bas_de(&b.annotations, "m"), 450.0 + MARGE_DE_MEMBRANE);
 }
 
 /// **Ce qui n'est plus poussé est oublié des origines** : deux voisins en cascade ; resserré, le
@@ -485,7 +494,7 @@ fn test_pousser_par_le_journal_deplace_sans_figer_la_taille_et_fait_grandir_la_m
         .and_then(Annotation::rect);
     assert_eq!(
         m,
-        Some(Rect::new(0.0, 0.0, 300.0, 270.0)),
+        Some(Rect::new(0.0, 0.0, 300.0, 240.0 + MARGE_DE_MEMBRANE)),
         "la membrane a grandi"
     );
 
@@ -503,7 +512,11 @@ fn test_pousser_par_le_journal_deplace_sans_figer_la_taille_et_fait_grandir_la_m
         .project
         .annotation(&board, "m")
         .and_then(Annotation::rect);
-    assert_eq!(m, Some(Rect::new(0.0, 0.0, 440.0, 120.0)), "plus large");
+    assert_eq!(
+        m,
+        Some(Rect::new(0.0, 0.0, 410.0 + MARGE_DE_MEMBRANE, 120.0)),
+        "plus large"
+    );
 }
 
 /// **Une autre main bouge un voisin pendant que la poussée le tient** (🐞 70) : le voisin est déjà

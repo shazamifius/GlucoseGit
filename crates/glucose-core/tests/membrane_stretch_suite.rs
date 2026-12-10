@@ -1,10 +1,10 @@
 //! Tests portés fidèlement de src/canvas/membraneStretch.test.ts
 
-use glucose_core::membrane_space::{SpaceItem, SpaceItemKind, STRETCH_PADDING};
+use glucose_core::membrane_space::{SpaceItem, SpaceItemKind, MARGE_DE_MEMBRANE};
 use glucose_core::membrane_stretch::plan_board_stretch;
 use glucose_core::types::MembraneMode;
 
-const PAD: f64 = STRETCH_PADDING;
+const PAD: f64 = MARGE_DE_MEMBRANE;
 
 fn approx_eq(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-5
@@ -291,5 +291,5 @@ fn test_plan_board_stretch_cycle_does_not_infinite_loop() {
 /// Fiche 08 § 7.1 — le mode étiré englobe son contenu « plus une marge d'air de 32 px ».
 #[test]
 fn test_the_stretch_padding_is_thirty_two_pixels() {
-    assert_eq!(glucose_core::membrane_space::STRETCH_PADDING, 32.0);
+    assert_eq!(glucose_core::membrane_space::MARGE_DE_MEMBRANE, 32.0);
 }

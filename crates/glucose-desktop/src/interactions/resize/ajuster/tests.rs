@@ -4,7 +4,7 @@ use super::super::tests::{app, text_card};
 use crate::app::GlucoseApp;
 use crate::renderer::card::text_card_fit_height;
 use glucose_core::geometry::Rect;
-use glucose_core::store::zones::ECART;
+use glucose_core::membrane_space::MARGE_DE_MEMBRANE;
 use glucose_core::types::Annotation;
 
 fn boite(app: &GlucoseApp, id: &str) -> Rect {
@@ -46,11 +46,11 @@ fn test_text_fit_2_a_l_ouverture_un_texte_grandi_pousse_sa_membrane() {
     // Le cas est exercé quand le texte neuf sort de la membrane d'avant, qui le contenait à l'écart
     // du cadre près — ni plus, ni moins (fiche 125 : un « + 100 » choisi l'avait rendue fausse partout).
     assert!(
-        neuve > d_avant + ECART,
-        "le cas n'est pas exercé : le texte neuf ({neuve}) tient encore dans la membrane d'avant ({d_avant} + {ECART})"
+        neuve > d_avant + MARGE_DE_MEMBRANE,
+        "le cas n'est pas exercé : le texte neuf ({neuve}) tient encore dans la membrane d'avant ({d_avant} + {MARGE_DE_MEMBRANE})"
     );
     let haut = 42.0;
-    let membrane = Annotation::membrane("m", 0.0, 0.0, 960.0, haut + d_avant + ECART);
+    let membrane = Annotation::membrane("m", 0.0, 0.0, 960.0, haut + d_avant + MARGE_DE_MEMBRANE);
     app.store.add_annotation(&board, membrane);
     let carte = de_hauteur(text_card("t", 30.0, haut, 900.0, &texte), d_avant);
     app.store.add_annotation(&board, carte);
@@ -74,7 +74,7 @@ fn test_text_fit_2_a_l_ouverture_un_texte_grandi_pousse_sa_membrane() {
         "l'ancienne loi laissait le texte sortir de sa membrane"
     );
     assert!(
-        (m.bottom() - (t.bottom() + ECART)).abs() < 1e-6,
+        (m.bottom() - (t.bottom() + MARGE_DE_MEMBRANE)).abs() < 1e-6,
         "{m:?} pour {t:?}"
     );
     assert_eq!(
@@ -102,7 +102,7 @@ fn test_text_fit_2_une_saisie_pousse_sa_membrane_et_un_ctrl_z_la_rend() {
     app.fit_text_card_height("t");
     let (cadre, ligne) = (boite(&app, "m"), boite(&app, "t"));
     assert!(
-        ligne.bottom() + ECART <= cadre.bottom(),
+        ligne.bottom() + MARGE_DE_MEMBRANE <= cadre.bottom(),
         "le texte y tient d'abord"
     );
     let entrees = app.store.undo_depth();
@@ -116,7 +116,7 @@ fn test_text_fit_2_une_saisie_pousse_sa_membrane_et_un_ctrl_z_la_rend() {
     let (m, t) = (boite(&app, "m"), boite(&app, "t"));
     assert!(t.bottom() > cadre.bottom(), "le cas n'est pas exercé");
     assert!(
-        (m.bottom() - (t.bottom() + ECART)).abs() < 1e-6,
+        (m.bottom() - (t.bottom() + MARGE_DE_MEMBRANE)).abs() < 1e-6,
         "{m:?} pour {t:?}"
     );
     assert_eq!(app.store.undo_depth(), entrees + 1, "une saisie = un geste");

@@ -2,7 +2,7 @@
 //! verrouillée le dit. Un anneau jaune entoure **la photo qui l'arrête** (Mary veut savoir laquelle),
 //! et une étiquette, sous le coin bas droit de l'étirée, le dit en mots ; un clic sur l'étiquette
 //! vole jusqu'à la photo. Quand le mur la laisse passer, l'étirée finit de grandir et l'avertissement
-//! tombe : il n'est que la lecture de `Store::etirees_arretees`, gardée par version du document.
+//! tombe : il n'est que la lecture de `Store::membranes_arretees`, gardée par version du document.
 //!
 //! La mise en page est une fonction pure ([`placer`]) : le dessin et la main lisent la même (L4).
 
@@ -58,7 +58,7 @@ pub fn tenir(store: &Store, ui: &mut UiState) {
         return;
     }
     let boite = |id: &str| store.boite_d_un_noeud(tableau, id).ok();
-    let arrets = (store.etirees_arretees(tableau).into_iter())
+    let arrets = (store.membranes_arretees(tableau).into_iter())
         .filter_map(|a| {
             let murs = (a.murs.iter()).filter_map(|m| Some((m.clone(), boite(m)?)));
             Some((boite(&a.membrane)?, murs.collect()))

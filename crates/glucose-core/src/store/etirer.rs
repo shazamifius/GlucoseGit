@@ -1,10 +1,10 @@
 //! **Étirer, c'est pousser** (fiche 278, Mary ; tranché le 08/12) : une membrane étirée grandit pour
-//! contenir son contenu — le bas et la droite de ce qu'elle porte, plus `STRETCH_PADDING` — et
+//! contenir son contenu — le bas et la droite de ce qu'elle porte, plus `MARGE_DE_MEMBRANE` — et
 //! **pousse ce qu'elle rencontre** par la loi de la fiche 145 ([`Store::pousser_en_ecrivant`]) :
 //! ses voisins s'écartent, la membrane qui la contient grandit à son tour. Rien n'est avalé,
 //! rien ne se chevauche, et défaire (un seul `Ctrl+Z`, dans le geste ouvert de l'appelant) rend
 //! tout. Elle ne rétrécit jamais d'elle-même, et **bute sur une photo verrouillée** (le mur du
-//! 🐞 78) : arrêtée, elle le dit ([`Store::etirees_arretees`]) et reprend quand le mur la laisse
+//! 🐞 78) : arrêtée, elle le dit ([`Store::membranes_arretees`]) et reprend quand le mur la laisse
 //! passer, dans un geste à part (`store/arret.rs`).
 //!
 //! Une fonction, appelée à chaque changement d'étendue : le passage au mode étiré, le dépôt d'un
@@ -33,7 +33,7 @@ impl Store {
     /// à droite et en bas (la loi du cadre, `store/cadre.rs`) : la sienne, ou plus grande. `None`
     /// pour une minimisée, ou si elle contient déjà tout.
     pub(super) fn boite_qui_contient(&self, board_id: &str, membrane: &str) -> Option<Rect> {
-        let (rect, (_, _, marge_droite, marge_bas)) = self.cadre_et_marge(board_id, membrane)?;
+        let (rect, marge) = self.cadre_et_marge(board_id, membrane)?;
         let b = self.project.boards.iter().find(|b| b.id == board_id)?;
         // Un seul passage, sans copie : ce que la membrane porte, directement (pas de `SpaceItem`
         // par nœud — sur un grand tableau, ces copies coûtaient plus que la poussée).
@@ -60,8 +60,8 @@ impl Store {
             compter(i.rect());
         }
         let voulue = Rect {
-            width: rect.width.max(droite + marge_droite),
-            height: rect.height.max(bas + marge_bas),
+            width: rect.width.max(droite + marge),
+            height: rect.height.max(bas + marge),
             ..rect
         };
         (porte && voulue != rect).then_some(voulue)
@@ -112,7 +112,7 @@ impl Store {
             return false;
         };
         // **Elle bute au mur** (l'avertissement de Mary, le chef, 10/12) : par la loi de la poignée
-        // (🐞 78), jamais par-dessus une photo verrouillée — `murs_d_une_etiree` dit laquelle.
+        // (🐞 78), jamais par-dessus une photo verrouillée — `murs_d_une_membrane` dit laquelle.
         let voulue = self.borner_au_mur(board_id, origines, membrane, voulue);
         if voulue == avant {
             return false;
@@ -169,7 +169,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::membrane_space::STRETCH_PADDING;
+    use crate::membrane_space::MARGE_DE_MEMBRANE;
     use crate::types::Annotation;
 
     fn carte(id: &str, x: f64, y: f64, w: f64, h: f64) -> Annotation {
@@ -224,7 +224,7 @@ mod tests {
         let (mut store, b) = tableau(300, 0);
         assert!(store.etirer_pour_contenir(&b, "E", &mut Vec::new()));
         let mut gauche = boite(&store, &b, "E");
-        assert!(gauche.right() >= 720.0 + STRETCH_PADDING, "{gauche:?}");
+        assert!(gauche.right() >= 720.0 + MARGE_DE_MEMBRANE, "{gauche:?}");
         for i in 0..300 {
             let v = boite(&store, &b, &format!("v{i}"));
             assert!(

@@ -222,8 +222,8 @@
  {
   "nom": "PLACE-1 — poser où il demande",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "    s.place_libre(board, Rect::new(x, y, l, h), maison, bougent)",
-  "apres": "    let _ = (maison, bougent);\n    Ok(Place { x, y, libre: true })",
+  "avant": "    s.place_libre(board, voulue, maison, bougent)",
+  "apres": "    let _ = (maison, bougent);\n    Ok(Place {\n        x: voulue.left,\n        y: voulue.top,\n        libre: true,\n    })",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -1,7 +1,7 @@
 //! COLONNES-1 dans le document : l'arbre gardé, chacun dans sa membrane, un seul geste.
 
-use super::super::agents::{ECART, TITRE_DE_MEMBRANE};
 use crate::geometry::Rect;
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::store::Store;
 use crate::types::Annotation;
 
@@ -100,10 +100,10 @@ fn colonnes_1_disposer_un_article_dans_le_document() {
         let parent = membrane_de(&store, &board, id).expect("une membrane");
         let (p, r) = (boite(&store, &board, &parent), boite(&store, &board, id));
         assert!(
-            p.left + ECART <= r.left + 1e-9
-                && p.top + TITRE_DE_MEMBRANE <= r.top + 1e-9
-                && r.right() <= p.right() - ECART + 1e-9
-                && r.bottom() <= p.bottom() - ECART + 1e-9,
+            p.left + MARGE_DE_MEMBRANE <= r.left + 1e-9
+                && p.top + MARGE_DE_MEMBRANE <= r.top + 1e-9
+                && r.right() <= p.right() - MARGE_DE_MEMBRANE + 1e-9
+                && r.bottom() <= p.bottom() - MARGE_DE_MEMBRANE + 1e-9,
             "{id} dans {parent}, sous son titre : {r:?} dans {p:?}"
         );
     }
@@ -177,8 +177,8 @@ fn titre_1_disposer_ne_laisse_aucun_nom_couvrir_son_voisin() {
     enfants.sort_by(|a, b| a.left.total_cmp(&b.left).then(a.top.total_cmp(&b.top)));
     for (k, r) in enfants.iter().enumerate() {
         let dessus = match k.checked_sub(1).map(|j| enfants[j]) {
-            Some(a) if a.left == r.left => a.bottom() + ECART,
-            _ => parent.top + TITRE_DE_MEMBRANE,
+            Some(a) if a.left == r.left => a.bottom() + MARGE_DE_MEMBRANE,
+            _ => parent.top + MARGE_DE_MEMBRANE,
         };
         if *r == section {
             let haut_du_titre = r.top - elevation(r.width, r.height) + ELEVATION;

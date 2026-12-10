@@ -12,6 +12,7 @@
 
 use super::{Refus, Sorte, ECART};
 use crate::geometry::Rect;
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::store::membranes::Emport;
 use crate::store::Store;
 use crate::types::Annotation;
@@ -152,7 +153,8 @@ impl Terrain {
     }
 
     /// Sur un axe, où un côté de `taille` peut s'appuyer : `depart`, juste avant ou juste après
-    /// chaque obstacle, et à ras du bord dans une membrane qui l'accueillerait ; du plus proche
+    /// chaque obstacle (à l'écart d'un nœud, ou à la marge de sa membrane qui grandit), et à la
+    /// marge du bord dans une membrane qui l'accueillerait ; du plus proche
     /// de `depart` au plus lointain.
     fn appuis(
         &self,
@@ -164,8 +166,13 @@ impl Terrain {
         for o in &self.obstacles {
             let (debut, fin) = bords(o);
             places.extend([fin + ECART, debut - ECART - taille]);
+            // Sa membrane grandit jusqu'à la marge (fiche 315) : elle s'arrête au ras de l'obstacle.
+            if !self.chaine.is_empty() {
+                places.extend([fin + MARGE_DE_MEMBRANE, debut - MARGE_DE_MEMBRANE - taille]);
+            }
+            // Dans la membrane qui l'accueille, à sa marge, jamais contre son trait.
             if o.membrane && self.accueille {
-                places.extend([debut, fin - taille]);
+                places.extend([debut + MARGE_DE_MEMBRANE, fin - MARGE_DE_MEMBRANE - taille]);
             }
         }
         places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));
@@ -274,7 +281,7 @@ impl Store {
 
     /// **Un cadre jamais plus serré que son contenu** (fiche 184 § 6, fiche 185 § 4) : la boîte
     /// `voulue` pour la membrane `membrane`, agrandie de ce qu'il faut pour contenir chacun de ses
-    /// nœuds selon la loi du cadre (`cadre_autour` : l'écart sur les côtés, le titre au-dessus).
+    /// nœuds selon la loi du cadre (`cadre_autour` : la marge de membrane, des quatre côtés).
     /// Le 27/11, un cadre posé à la main avec 15 d'écart au lieu de 30 a fait grandir la bulle sur
     /// ses voisines à la pose suivante : un cadre trop serré se paie plus tard.
     pub fn cadre_tenu(&self, board_id: &str, membrane: &str, voulue: Rect) -> Result<Rect, Refus> {

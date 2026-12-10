@@ -13,7 +13,7 @@ use std::collections::HashMap;
 /// réduction défaite autour du point fixe (`Marche::pas`) ; `None` à une échelle nulle.
 fn vrai_dans(m: &SpaceItem, rm: &ResolvedItem, vu: (f64, f64)) -> Option<(f64, f64)> {
     let k = rm.scale * rm.content_scale.unwrap_or(1.0);
-    let (pm, s) = (super::STRETCH_PADDING, rm.scale);
+    let (pm, s) = (super::MARGE_DE_MEMBRANE, rm.scale);
     (k > 0.0).then(|| {
         (
             m.x + pm + (vu.0 - rm.x - pm * s) / k,

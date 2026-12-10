@@ -8,7 +8,7 @@ mod depot;
 pub use depot::{changements_sous_le_point, translations_au_depot};
 
 pub const MIN_CONTENT_SCALE: f64 = 0.08;
-pub const STRETCH_PADDING: f64 = 32.0;
+pub const MARGE_DE_MEMBRANE: f64 = 32.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpaceItemKind {
@@ -110,7 +110,8 @@ pub fn children_by_membrane<'a>(
 /// 18 h 37). Elle réduit son contenu autour de lui, `p ↦ P + k·(p − P)` : un nœud à la marge du
 /// bord ou plus loin y reste, réduit ou non — à gauche et en haut comme à droite et en bas.
 pub fn point_fixe(boite: Rect) -> (f64, f64) {
-    (boite.left + STRETCH_PADDING, boite.top + STRETCH_PADDING)
+    let m = MARGE_DE_MEMBRANE;
+    (boite.left + m, boite.top + m)
 }
 
 /// Étendue nécessaire pour afficher le contenu à taille naturelle depuis l'origine de la membrane.
@@ -124,7 +125,7 @@ pub fn content_extent(membrane_rect: Rect, children: &[&SpaceItem]) -> (f64, f64
     (w.max(0.0), h.max(0.0))
 }
 
-/// **Échelle du contenu d'une minimisée** (la marge de l'étirée, [`STRETCH_PADDING`] ; le chef, 10/12) :
+/// **Échelle du contenu d'une minimisée** (la marge de membrane, [`MARGE_DE_MEMBRANE`] ; le chef, 10/12) :
 /// `k = min(1, (L − 2m)/(éX − m), (H − 2m)/(éY − m))`, l'étendue `é` comptée depuis le coin
 /// ([`content_extent`]). Réduit autour du point fixe ([`point_fixe`]), le contenu tient dans la boîte
 /// moins sa marge des quatre côtés ; en focus (la boîte `1/k` fois plus grande), elle grandit d'autant.
@@ -132,7 +133,7 @@ pub fn content_scale(mode: MembraneMode, box_rect: Rect, extent_w: f64, extent_h
     if mode != MembraneMode::Minimized {
         return 1.0;
     }
-    let m = STRETCH_PADDING;
+    let m = MARGE_DE_MEMBRANE;
     let (depuis_x, depuis_y) = (extent_w - m, extent_h - m);
     if depuis_x <= 0.0 || depuis_y <= 0.0 {
         return 1.0;
@@ -249,7 +250,7 @@ impl Marche<'_> {
         out.insert(item.id.clone(), resolved);
         let child_scale = s * k;
         // Autour du point fixe (le coin intérieur) : vrai en `item.x + marge`, vu en `ox + marge·s`.
-        let m = STRETCH_PADDING;
+        let m = MARGE_DE_MEMBRANE;
         for kid in kids {
             let place = (
                 ox + m * s + (kid.x - item.x - m) * child_scale,
@@ -511,7 +512,7 @@ pub fn project_board(board: &Board, resolved: Option<&HashMap<String, ResolvedIt
                     {
                         let k = r_m.scale * r_m.content_scale.unwrap_or(1.0);
                         if (k - 1.0).abs() >= 1e-9 {
-                            let (m, s) = (STRETCH_PADDING, r_m.scale); // le point fixe
+                            let (m, s) = (MARGE_DE_MEMBRANE, r_m.scale); // le point fixe
                             let px = |coord: f64| r_m.x + m * s + (coord - nat_x - m) * k;
                             let py = |coord: f64| r_m.y + m * s + (coord - nat_y - m) * k;
                             let new_waypoints = waypoints
@@ -665,7 +666,7 @@ mod tests {
     #[test]
     fn test_content_scale_deduction() {
         // Le point fixe en (0, 0) : la boîte recule d'une marge et en compte deux de plus.
-        let p = STRETCH_PADDING;
+        let p = MARGE_DE_MEMBRANE;
         let m_box = Rect::new(-p, -p, 200.0 + 2.0 * p, 100.0 + 2.0 * p);
         // Contenu s'étend jusqu'à 400x200
         let k = content_scale(MembraneMode::Minimized, m_box, 400.0 + p, 200.0 + p);

@@ -25,15 +25,16 @@ use crate::membrane_space::MembershipChange;
 use crate::types::{Annotation, Board};
 
 impl Store {
-    /// **Le cadre d'une membrane qui contient `boite`** : un écart de chaque côté et dessous, la
-    /// place d'un titre au-dessus. La loi de MEMB-7 et de GROUPER-1.
+    /// **Le cadre d'une membrane qui contient `boite`** : la marge de membrane, une seule, des
+    /// quatre côtés (fiche 315 ; le titre se dessine au-dessus du cadre). La loi de MEMB-7 et de
+    /// GROUPER-1.
     pub(super) fn cadre_autour(boite: Rect) -> Rect {
-        let (ecart, titre) = (super::agents::ECART, super::agents::TITRE_DE_MEMBRANE);
+        let m = crate::membrane_space::MARGE_DE_MEMBRANE;
         Rect::new(
-            boite.left - ecart,
-            boite.top - titre,
-            boite.width + 2.0 * ecart,
-            boite.height + titre + ecart,
+            boite.left - m,
+            boite.top - m,
+            boite.width + 2.0 * m,
+            boite.height + 2.0 * m,
         )
     }
 

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::geometry::Rect;
-use crate::membrane_space::STRETCH_PADDING as P;
+use crate::membrane_space::MARGE_DE_MEMBRANE as P;
 use crate::types::{Annotation, Board, MembraneMode};
 
 fn membrane(id: &str, (x, y, w, h): (f64, f64, f64, f64), dans: Option<&str>) -> Annotation {

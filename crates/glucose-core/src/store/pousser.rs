@@ -19,6 +19,7 @@
 use super::zones::ECART;
 use super::Store;
 use crate::geometry::Rect;
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::types::{Annotation, Board};
 
 /// **Ce que la poussée a écrit à sa dernière image** (🐞 70) : le geste ouvert (son numéro dans le
@@ -133,7 +134,7 @@ fn membranes_poussees(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(us
         let Some(cadre) = annotations[rang].rect() else {
             break;
         };
-        let voulu = bas + ECART;
+        let voulu = bas + MARGE_DE_MEMBRANE;
         if voulu <= cadre.bottom() {
             break;
         }
@@ -265,10 +266,10 @@ pub fn pousser_en_ecrivant<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec
         let (mut droite, mut bas) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
         for (avant, apres) in avances {
             if apres.right() > avant.right() {
-                droite = droite.max(apres.right() + ECART);
+                droite = droite.max(apres.right() + MARGE_DE_MEMBRANE);
             }
             if apres.bottom() > avant.bottom() {
-                bas = bas.max(apres.bottom() + ECART);
+                bas = bas.max(apres.bottom() + MARGE_DE_MEMBRANE);
             }
         }
         faits.extend(pousses);

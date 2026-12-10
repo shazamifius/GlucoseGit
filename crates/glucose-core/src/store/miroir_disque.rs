@@ -268,8 +268,8 @@ pub fn disposer_le_niveau(mut niveau: Niveau, proportion: f64) -> Niveau {
     } else {
         1.0
     };
-    // Les marges d'une membrane sans titre : l'écart de Glucose partout.
-    let ecart = super::zones::ECART;
+    // La marge de membrane, une seule (fiche 315) : aux bords comme entre deux blocs.
+    let ecart = crate::membrane_space::MARGE_DE_MEMBRANE;
     let places: HashMap<String, Rect> = disposer(
         &racine,
         proportion,

@@ -543,7 +543,7 @@ fn test_cadre_1_lachee_contre_le_bord_elle_garde_la_marge() {
     assert_eq!(membre_de(&app, "I1").as_deref(), Some("M"));
     assert_eq!(
         image_x(&app, "I1") - 100.0,
-        600.0 + 30.0,
+        600.0 + glucose_core::membrane_space::MARGE_DE_MEMBRANE,
         "la marge du cadre"
     );
     assert!(app.store.undo());

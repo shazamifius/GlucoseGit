@@ -82,15 +82,6 @@ fn test_ecrire_dans_une_photo_ou_dans_rien_se_refuse_en_disant_pourquoi() {
     );
 }
 
-#[test]
-fn test_le_titre_d_une_membrane_prend_son_ecart_et_sa_marge() {
-    assert_eq!(
-        TITRE_DE_MEMBRANE,
-        super::super::zones::ECART + super::super::zones::MARGE
-    );
-    const { assert!(TITRE_DE_MEMBRANE > ECART) };
-}
-
 /// Le texte d'une flèche posée sur une flèche déjà là passe par la porte qui écrit (ses ancres
 /// suivent) : l'entrée d'annulation en garde la trace.
 #[test]

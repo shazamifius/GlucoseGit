@@ -22,7 +22,7 @@
  {
   "nom": "ARRET-ÉCRAN : l'avertissement n'est pas relu",
   "fichier": "crates/glucose-desktop/src/ui/arret.rs",
-  "avant": "    let arrets = (store.etirees_arretees(tableau).into_iter())",
+  "avant": "    let arrets = (store.membranes_arretees(tableau).into_iter())",
   "apres": "    let arrets = (Vec::<glucose_core::store::Arret>::new().into_iter())",
   "cmd": [
    "bash",
