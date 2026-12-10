@@ -125,7 +125,7 @@ droit) ordre 'aller %s %s\ndroit\n' "$2" "$3" ;;
 # Deux mouvements : le premier ordre après le démarrage n'arrive pas à Glucose (le curseur reste où il était, et la molette zoome vers lui) — vu le 09/12, fiche 299.
 viser) # viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre> : le coin d'une boîte du monde (GLUCOSE_PERF=1)
   p=$(python3 "$ici/viser.py" "$(cat "$etat/sortie")/sortie.txt" "$2" "$3" "$4" "$5" "$6") || exit 1
-  echo "$p"; "$0" aller $p ;;
+  echo "$p"; bash "$0" aller $p ;;
 aller) ordre 'aller %s %s\n' "$(($2 + 1))" "$3"; sleep 0.3; ordre 'aller %s %s\n' "$2" "$3" ;;
 presser) ordre 'presser\n' ;;
 relacher) ordre 'relacher\n' ;;
