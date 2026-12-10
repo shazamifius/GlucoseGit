@@ -9,7 +9,7 @@ use super::contenu::Contenu;
 use super::{Composant, Regime};
 use crate::canvas::world_to_screen;
 use crate::present::formes_gpu::Primitive;
-use crate::renderer::card::vecteurs::carte_en_vecteurs;
+use crate::renderer::card::vecteurs::{carte_en_gris, carte_en_vecteurs};
 use crate::renderer::pass::Pass;
 use crate::renderer::scale::WorldScale;
 use crate::renderer::scene::image::ornement::cadre_manquant_en_vecteurs;
@@ -19,6 +19,15 @@ use crate::renderer::PaintKit;
 impl Composant {
     /// **Les formes de ce composant**, à l'échelle de la vue, sans ce qui ne touche pas l'écran.
     pub(super) fn en_formes(&self, kit: PaintKit<'_>, regime: &Regime) -> Vec<Primitive> {
+        self.releve_en_formes(kit, regime, false)
+    }
+
+    /// **Son gris** : les barres de ses lignes, jamais ses lettres, quelle que soit l'échelle.
+    pub(super) fn en_gris(&self, kit: PaintKit<'_>, regime: &Regime) -> Vec<Primitive> {
+        self.releve_en_formes(kit, regime, true)
+    }
+
+    fn releve_en_formes(&self, kit: PaintKit<'_>, regime: &Regime, gris: bool) -> Vec<Primitive> {
         let ecran = (regime.ecran.0 as f32, regime.ecran.1 as f32);
         let mut releve = Releve::nouveau(ecran);
         match self.contenu.as_ref() {
@@ -35,7 +44,11 @@ impl Composant {
                     poignees: true,
                 };
                 if let Some(carte) = self.contenu.carte() {
-                    carte_en_vecteurs(&ctx, carte, &mut releve);
+                    if gris {
+                        carte_en_gris(&ctx, carte, &mut releve);
+                    } else {
+                        carte_en_vecteurs(&ctx, carte, &mut releve);
+                    }
                 }
             }
             Contenu::PhotoEnChemin {
@@ -82,7 +95,7 @@ pub(super) fn au_franchissement(
     (kit, regime): (PaintKit<'_>, &Regime),
 ) -> Vec<Primitive> {
     if est_au_franchissement(contenu, regime) {
-        entier.en_formes(kit, regime)
+        entier.en_gris(kit, regime)
     } else {
         Vec::new()
     }

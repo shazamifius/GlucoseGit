@@ -879,3 +879,57 @@ fn test_71_les_barres_tiennent_la_place_de_la_texture_au_franchissement() {
         "assez haut : la texture seule"
     );
 }
+
+/// 🐞 71 : dans le palier au-dessus du seuil, un nœud sans texture émet **son gris**, pas ses
+/// lettres : l'épreuve compte la nature des formes, sur un texte de soixante lettres.
+#[test]
+fn test_71_le_palier_emet_le_gris_et_jamais_les_lettres() {
+    use crate::present::formes_gpu::Genre;
+    let courbes = |formes: &[crate::present::formes_gpu::Primitive]| {
+        formes
+            .iter()
+            .filter(|p| matches!(p.genre, Genre::Courbes { .. }))
+            .count()
+    };
+    let seuil = (1..400)
+        .map(|i| f64::from(i) / 400.0)
+        .find(|&s| WorldScale::new(s, 1.0).draws_detail())
+        .expect("un seuil");
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let vp = Viewport {
+        scale: seuil * 1.3,
+        x: 0.0,
+        y: 0.0,
+    };
+    let regime = Regime::de((vp, 1.0), Regard::immobile(), (1920, 1080), 0.0);
+    let texte = "Soixante lettres au moins, pour que chaque lettre se compte bien ici.";
+    let p = regime
+        .carte(
+            kit,
+            "c",
+            (10.0, 10.0, 240.0, 60.0),
+            (texte, (96, 165, 250)),
+            (None, None),
+        )
+        .expect("une carte visible");
+    // Le témoin : ce que ses formes de détail seraient — une courbe par lettre.
+    let lettres = courbes(
+        &p.posee
+            .as_ref()
+            .expect("sa texture")
+            .en_formes(kit, &regime),
+    );
+    assert!(
+        lettres >= 40,
+        "le témoin doit compter ses lettres : {lettres}"
+    );
+    // Ce que le palier émet : le gris, aucune courbe de glyphe.
+    assert!(!p.formes.is_empty(), "le palier doit tenir la place");
+    assert_eq!(courbes(&p.formes), 0, "des lettres au lieu du gris");
+    assert!(
+        p.formes.len() < 20,
+        "le gris tient en quelques formes ({}), pas une par lettre",
+        p.formes.len()
+    );
+}

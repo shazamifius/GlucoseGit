@@ -24,6 +24,18 @@ use tiny_skia::Color;
 /// lettres ; au-dessous, sur la carte graphique, le gris de ses lignes et ce qui n'est pas une
 /// lettre (GRIS-1, fiche 95), les mêmes formes que le canevas. Le SVG garde ses lettres.
 pub(in crate::renderer) fn carte_en_vecteurs<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V) {
+    let gris = !ctx.scale.draws_detail() && v.a_des_pixels();
+    carte_en_formes(ctx, card, v, gris);
+}
+
+/// **Cette carte en son gris, quelle que soit l'échelle** : la brume et les barres de ses lignes,
+/// jamais ses lettres. Ce que la carte pose en attendant la texture d'un nœud qui vient de passer
+/// le seuil de détail (🐞 71) : quelques formes par nœud, pas une courbe par lettre.
+pub(in crate::renderer) fn carte_en_gris<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V) {
+    carte_en_formes(ctx, card, v, true);
+}
+
+fn carte_en_formes<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V, gris: bool) {
     let Some((text, layout, at)) = poser(ctx, &card) else {
         return;
     };
@@ -34,10 +46,10 @@ pub(in crate::renderer) fn carte_en_vecteurs<V: Vectoriel>(ctx: &Pass, card: Tex
     v.rectangle(boite, layout.radius, voile);
     passages_en_vecteurs(ctx, v, &text, &card);
     // Le SVG, qui n'a pas de pixels, garde ses lettres à toute distance (fiche 96).
-    if ctx.scale.draws_detail() || !v.a_des_pixels() {
-        corps_en_vecteurs(ctx, v, at, &layout, &text, &card);
-    } else {
+    if gris {
         super::gris::gris_en_vecteurs(ctx, v, at, (&layout, &text, &card));
+    } else {
+        corps_en_vecteurs(ctx, v, at, &layout, &text, &card);
     }
 }
 
