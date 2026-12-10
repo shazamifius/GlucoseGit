@@ -559,7 +559,7 @@ fn test_69_sept_tuiles_perimees_une_seule_se_releve_sous_un_budget_epuise() {
     for k in 0..7 {
         store.add_annotation(
             &b,
-            Annotation::text(&format!("t{k}"), f64::from(k) * 5000.0, 0.0, "a"),
+            Annotation::text(format!("t{k}"), f64::from(k) * 5000.0, 0.0, "a"),
         );
     }
     let renderer = Renderer::new();
