@@ -148,7 +148,9 @@ demarrer)
   echo $! > "$etat/pointeur.pid"
   for _ in $(seq 100); do [ -p "$etat/pointeur" ] && break; sleep 0.1; done
   # Le cadrage attend que sway ait posé la fenêtre à sa taille : sinon la scène est décalée.
-  printf '3 tout-cadrer\n1200 quitter\n' > "$etat/scenario.txt"
+  # `PILOTE_SCENARIO` : un autre scénario (\n pour les sauts de ligne) — `3 voler <x> <y> <échelle>` amène la
+  # caméra où l'on veut (vue.x, vue.y : l'écran = monde × échelle + vue), sans panoramique à la main (10/12).
+  printf "${PILOTE_SCENARIO:-3 tout-cadrer\\n1200 quitter\\n}" > "$etat/scenario.txt"
   exe=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
   # **`GLUCOSE_EXE=<binaire>` passé en argument compte aussi** (10/12) : il n'était lu que dans l'environnement
   # du script, et les essais « deux binaires en alternance » lançaient toujours le même (fiche 304).

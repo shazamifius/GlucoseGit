@@ -241,16 +241,20 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
     app.peindre_ce_qui_a_change(ECRAN, true);
     let theme = crate::theme::Theme::dark();
     let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
-    let debut = std::time::Instant::now();
+    // **On attend le chantier, pas l'horloge** (🐞, course 48542507198 : cinq secondes de mur ne
+    // suffisaient pas à une machine de GitHub chargée) : chaque tour peint, puis attend que le
+    // décodage en route soit rentré (`attendre_le_chantier`, borné par son garde-fou contre un fil
+    // perdu) ; quelques tours suffisent, comptés, jamais mesurés.
     let mut lue = false;
-    while !lue && debut.elapsed() < std::time::Duration::from_secs(5) {
+    for _ in 0..20 {
         crate::ui::bande_vivante::peindre(&mut app.ui, &app.store, &theme, ecran);
-        lue = app
-            .ui
-            .bande_vivante
-            .rendu_mut()
-            .is_some_and(|r| r.magasin.pyramide(&src).is_some());
-        std::thread::sleep(std::time::Duration::from_millis(20));
+        if let Some(rendu) = app.ui.bande_vivante.rendu_mut() {
+            rendu.magasin.attendre_le_chantier();
+            lue = rendu.magasin.pyramide(&src).is_some();
+        }
+        if lue {
+            break;
+        }
     }
     assert!(lue, "la bande a décodé l'image collée");
 }
