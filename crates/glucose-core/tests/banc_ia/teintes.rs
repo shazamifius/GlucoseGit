@@ -124,11 +124,20 @@ fn centres(p: &crate::Plonge) -> Vec<(usize, Vec<f64>)> {
         .collect()
 }
 
-/// La ligne d'un jeu sous un plan.
-fn ligne(nom_plan: &str, p: &crate::Plonge, plan: &Plan) -> String {
+/// **L'égalisation** : chaque angle remplacé par son rang parmi les angles des textes du corpus
+/// (fixes eux aussi) — le cercle du corpus, étalé.
+fn egaliser(corpus: &[f64], a: f64) -> f64 {
+    let rang = corpus.partition_point(|&x| x < a);
+    std::f64::consts::TAU * rang as f64 / corpus.len() as f64
+}
+
+/// La ligne d'un jeu sous un plan (égalisé sur ces angles du corpus, rangés, s'il y en a).
+fn ligne(nom_plan: &str, p: &crate::Plonge, plan: &Plan, egal: Option<&[f64]>) -> String {
     let c = centres(p);
     let lus: Vec<(f64, f64)> = c.iter().map(|(_, centre)| angle(plan, centre)).collect();
-    let angles: Vec<f64> = lus.iter().map(|l| l.0).collect();
+    let angles: Vec<f64> = (lus.iter())
+        .map(|l| egal.map_or(l.0, |e| egaliser(e, l.0)))
+        .collect();
     let mut parts: Vec<f64> = lus.iter().map(|l| l.1).collect();
     parts.sort_by(f64::total_cmp);
     let (arc, petit, median, r) = etalement(&angles);
@@ -181,13 +190,20 @@ fn teintes_stables() {
     sortie += "\n| plan | jeu | familles | arc qui les contient | plus petit écart | écart médian | R | part du centre dans le plan (médiane) |\n|---|---|---|---|---|---|---|---|\n";
     for jeu in &jeux {
         let p = crate::plonger(modele, jeu);
-        for (nom, plan) in &plans {
-            sortie += &(ligne(nom, &p, plan) + "\n");
+        for (k, (nom, plan)) in plans.iter().enumerate() {
+            sortie += &(ligne(nom, &p, plan, None) + "\n");
+            let corpus = if k == 0 { &wiki.sens } else { &tous };
+            let mut e: Vec<f64> = corpus
+                .iter()
+                .map(|v| angle(plan, &v.iter().map(|&x| f64::from(x)).collect::<Vec<_>>()).0)
+                .collect();
+            e.sort_by(f64::total_cmp);
+            sortie += &(ligne(&format!("{nom}, égalisé"), &p, plan, Some(&e)) + "\n");
         }
         // Le plan du jeu lui-même (non fixe : il change quand on écrit) — ce qu'un plan à deux
         // dimensions peut faire au mieux.
         let propre = plan_de(&p.sens);
-        sortie += &(ligne("le sien (non fixe)", &p, &propre) + "\n");
+        sortie += &(ligne("le sien (non fixe)", &p, &propre, None) + "\n");
     }
     println!("{sortie}");
     std::fs::write(super::jeux::dossier().join("teintes.md"), sortie).expect("s'écrit");
