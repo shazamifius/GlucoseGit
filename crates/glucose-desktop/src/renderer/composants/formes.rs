@@ -59,3 +59,9 @@ impl Composant {
         releve.primitives
     }
 }
+
+/// **Un nœud de texte sous le seuil de détail n'est que des barres grises** (SCALE-2, GRIS-1) : la
+/// carte graphique les dessine en formes, sans texture ni passage par la file (🐞 71).
+pub(super) fn est_un_gris(contenu: &Contenu, regime: &Regime) -> bool {
+    contenu.carte().is_some() && !WorldScale::new(regime.vue.scale, regime.densite).draws_detail()
+}

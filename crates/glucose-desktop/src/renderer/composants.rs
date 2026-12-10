@@ -298,7 +298,8 @@ impl Regime {
             (phase, pose),
             mesure(self.echelle),
         );
-        if entier.tient_dans(self.ecran) {
+        let gris = formes::est_un_gris(&contenu, self);
+        if entier.tient_dans(self.ecran) && !gris {
             return Pieces {
                 posee: Some(entier),
                 ..Pieces::default()
@@ -307,7 +308,11 @@ impl Regime {
         Pieces {
             posee: None,
             formes: entier.en_formes(kit, self),
-            a_preparer: self.repli(&entier, self.sur_l_ecran(coin), mesure),
+            a_preparer: if gris {
+                None
+            } else {
+                self.repli(&entier, self.sur_l_ecran(coin), mesure)
+            },
         }
     }
 
