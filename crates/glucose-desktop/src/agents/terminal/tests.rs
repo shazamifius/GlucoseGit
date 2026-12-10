@@ -256,7 +256,17 @@ fn terminal_2_une_commande_passe_par_la_porte_et_l_accord() {
         Some((_, Question::Agent(client))) => assert_eq!(client, CLIENT),
         autre => panic!("la question d'accord : {autre:?}"),
     }
+    // 🐞 74 : le premier appel n'attend pas la question — il lit tout de suite pourquoi.
+    let attente = pose
+        .join()
+        .expect("le fil")
+        .expect_err("sans accord, refusé tout de suite");
+    assert!(attente.contains("doit autoriser cet agent"), "{attente}");
     repondre(&mut app, Reponse::Oui);
+    let pose = lancer(
+        "glucose_poser_texte",
+        r#"{"id":"vu","texte":"La vapeur monte."}"#,
+    );
     attendre(&mut app, &pose);
     let rendu = pose.join().expect("le fil").expect("posé");
     assert_eq!(rendu.get("id").and_then(Json::as_str), Some("vu"));

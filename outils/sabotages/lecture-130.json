@@ -18,7 +18,7 @@
   "nom": "LECTURE-1 — la file entière attend derrière la première demande qui attend (comme avant)",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
   "avant": "                Some(true) => {}\n",
-  "apres": "                Some(true) => return Prochaine::Rien { a_demander },\n",
+  "apres": "                Some(true) => return Prochaine::Rien,\n",
   "cmd": [
    "cargo",
    "test",
@@ -30,10 +30,10 @@
   ]
  },
  {
-  "nom": "LECTURE-1 — la question d'un agent retient toute la file (comme avant)",
+  "nom": "LECTURE-1 — un agent sans accord retient toute la file (comme avant : sans réponse, sans question)",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "                    a_demander.get_or_insert_with(|| d.appel.client.clone());\n",
-  "apres": "                    return Prochaine::Rien { a_demander: Some(d.appel.client.clone()) };\n",
+  "avant": "                None => return Prochaine::SansAccord(i),\n",
+  "apres": "                None => return Prochaine::Rien,\n",
   "cmd": [
    "cargo",
    "test",
@@ -77,8 +77,8 @@
  {
   "nom": "AGENTS-1 — personne ne pose la question",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "                    a_demander.get_or_insert_with(|| d.appel.client.clone());\n",
-  "apres": "                    let _ = &a_demander;\n",
+  "avant": "                None => return Prochaine::SansAccord(i),\n",
+  "apres": "                None => {}\n",
   "cmd": [
    "cargo",
    "test",

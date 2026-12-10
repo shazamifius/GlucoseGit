@@ -52,7 +52,7 @@ fn existe(app: &GlucoseApp, id: &str) -> bool {
 }
 
 #[test]
-fn agents_1_le_premier_appel_attend_sa_reponse_puis_passe() {
+fn agents_1_le_premier_appel_lit_tout_de_suite_pourquoi_puis_le_suivant_passe() {
     let (mut app, boite) = app_et_boite();
     let reponse = appeler(
         &boite,
@@ -66,10 +66,23 @@ fn agents_1_le_premier_appel_attend_sa_reponse_puis_passe() {
     };
     assert_eq!(client, "proteo");
     assert!(question.texte.contains("« proteo »"));
-    assert!(reponse.try_recv().is_err(), "l'appel attend");
+    // 🐞 74 : l'appel ne reste pas suspendu à la question — il lit tout de suite pourquoi.
+    let ligne = reponse.try_recv().expect("répondu tout de suite");
+    assert!(
+        en_erreur(&ligne) && ligne.contains("doit autoriser cet agent"),
+        "{ligne}"
+    );
+    assert!(ligne.contains("la question est à son écran"), "{ligne}");
     assert!(!existe(&app, "a"), "rien n'est écrit avant sa réponse");
 
     repondre(&mut app, Reponse::Oui);
+    let reponse = appeler(
+        &boite,
+        "proteo",
+        "glucose_poser_texte",
+        r#"{"id":"a","texte":"x"}"#,
+    );
+    app.suivre_les_agents();
     assert!(!en_erreur(&reponse.try_recv().expect("répondu")));
     assert!(existe(&app, "a"));
     // L'accord vaut pour la suite : aucune question de plus.
@@ -122,7 +135,11 @@ fn agents_1_sa_question_n_est_jamais_chassee() {
     let reponse = appeler(&boite, "proteo", "glucose_lire", "{}");
     app.suivre_les_agents();
     assert!(matches!(&app.ui.question, Some((_, Suite::Telemetrie))));
-    assert!(reponse.try_recv().is_err());
+    let ligne = reponse.try_recv().expect("répondu tout de suite");
+    assert!(
+        en_erreur(&ligne) && ligne.contains("une autre question est ouverte"),
+        "{ligne}"
+    );
 }
 
 #[test]
@@ -167,7 +184,9 @@ fn retirer_l_accord_reposera_la_question_au_prochain_appel() {
         matches!(&app.ui.question, Some((_, Suite::Agent(_)))),
         "on lui redemande"
     );
-    assert!(suivante.try_recv().is_err());
+    assert!(en_erreur(
+        &suivante.try_recv().expect("répondu tout de suite")
+    ));
 }
 
 #[test]
@@ -190,6 +209,7 @@ fn main_1_apres_un_agent_la_main_revient_a_l_humain() {
     use glucose_core::types::Annotation;
     let (mut app, boite) = app_et_boite();
     app.store.journal.prendre_les_ecrits_signes();
+    autoriser(&mut app, &boite, "proteo");
     let reponse = appeler(
         &boite,
         "proteo",
@@ -197,7 +217,6 @@ fn main_1_apres_un_agent_la_main_revient_a_l_humain() {
         r#"{"id":"a","texte":"x"}"#,
     );
     app.suivre_les_agents();
-    repondre(&mut app, Reponse::Oui);
     assert!(!en_erreur(&reponse.try_recv().expect("répondu")));
     assert_eq!(
         app.store.journal.main,
@@ -328,7 +347,10 @@ fn lecture_1_la_question_d_un_agent_ne_retient_pas_les_autres() {
         matches!(&app.ui.question, Some((_, Suite::Agent(c))) if c == "intrus"),
         "on demande pour l'intrus"
     );
-    assert!(intrus.try_recv().is_err(), "l'intrus attend sa réponse");
+    assert!(
+        en_erreur(&intrus.try_recv().expect("répondu tout de suite")),
+        "l'intrus lit qu'il doit être autorisé"
+    );
     assert!(!en_erreur(
         &proteo.try_recv().expect("proteo ne l'attend pas")
     ));
@@ -409,7 +431,9 @@ fn agents_toujours_vaut_pour_tout_agent_de_la_machine_et_survit_au_relancement()
     let (document, fichier) = document_et_toujours("relance");
     let (mut app, boite) = lancer(&document, &fichier);
     let premiere = toujours(&mut app, &boite, "le terminal");
-    assert!(!en_erreur(&premiere.try_recv().expect("répondu")));
+    assert!(en_erreur(
+        &premiere.try_recv().expect("répondu tout de suite")
+    ));
     let autre = appeler(
         &boite,
         "claude-code",
@@ -446,7 +470,9 @@ fn agents_toujours_autoriser_seul_ne_survit_pas_au_relancement() {
     let attente = appeler(&boite, "le terminal", "glucose_lire", "{}");
     relance.suivre_les_agents();
     assert!(matches!(&relance.ui.question, Some((_, Suite::Agent(_)))));
-    assert!(attente.try_recv().is_err());
+    assert!(en_erreur(
+        &attente.try_recv().expect("répondu tout de suite")
+    ));
 }
 
 /// **Dans ce document seulement** : un autre document ouvert, la question revient.
@@ -461,7 +487,9 @@ fn agents_toujours_ne_vaut_que_pour_ce_document() {
     let attente = appeler(&boite, "le terminal", "glucose_lire", "{}");
     app.suivre_les_agents();
     assert!(matches!(&app.ui.question, Some((_, Suite::Agent(_)))));
-    assert!(attente.try_recv().is_err());
+    assert!(en_erreur(
+        &attente.try_recv().expect("répondu tout de suite")
+    ));
 }
 
 /// Un document jamais enregistré n'a pas d'identité qui survive : le choix ne s'offre pas (il
@@ -529,6 +557,7 @@ fn agents_toujours_pas_retenu_sur_le_disque_se_dit() {
 fn lecteur_1_l_ia_d_un_lecteur_n_ecrit_pas_et_le_sait() {
     let (mut app, boite) = app_et_boite();
     assert!(app.store.rejoindre("c9", false, 0));
+    autoriser(&mut app, &boite, "proteo");
     let ecrire = appeler(
         &boite,
         "proteo",
@@ -536,7 +565,6 @@ fn lecteur_1_l_ia_d_un_lecteur_n_ecrit_pas_et_le_sait() {
         r#"{"id":"a","texte":"x"}"#,
     );
     app.suivre_les_agents();
-    repondre(&mut app, Reponse::Oui);
     let ligne = ecrire.try_recv().expect("répondu");
     assert!(
         en_erreur(&ligne) && ligne.contains("lecture seule"),

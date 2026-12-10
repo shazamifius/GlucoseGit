@@ -157,9 +157,15 @@ fn mcp_voir_un_agent_voit_la_photo_par_la_porte() {
         });
         recue
     };
+    let premiere = demander(&boite, r#"{"id":"capture"}"#);
+    app.suivre_les_agents();
+    assert!(premiere
+        .try_recv()
+        .expect("répondu tout de suite")
+        .contains("doit autoriser"));
+    repondre(&mut app, Reponse::Oui);
     let recue = demander(&boite, r#"{"id":"capture"}"#);
     app.suivre_les_agents();
-    repondre(&mut app, Reponse::Oui);
     let ligne = recue
         .recv_timeout(Duration::from_secs(60))
         .expect("le fil répond");

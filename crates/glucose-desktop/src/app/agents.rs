@@ -101,7 +101,6 @@ impl Agents {
     /// le document a l'accord durable — tout programme de la machine y passe, quel que soit le
     /// nom qu'il se donne (AGENTS-TOUJOURS).
     fn prochaine(&self, geste_ouvert: bool, toujours: bool) -> Prochaine {
-        let mut a_demander = None;
         for (i, d) in self.attente.iter().enumerate() {
             // Une IA du nuage a déjà son accord : la clé que Glucose lui a donnée après son clic
             // (PUBLIQUE-1, fiche 116).
@@ -116,12 +115,10 @@ impl Agents {
                     return Prochaine::Servir(i)
                 }
                 Some(true) => {}
-                None => {
-                    a_demander.get_or_insert_with(|| d.appel.client.clone());
-                }
+                None => return Prochaine::SansAccord(i),
             }
         }
-        Prochaine::Rien { a_demander }
+        Prochaine::Rien
     }
 }
 
@@ -131,8 +128,12 @@ enum Prochaine {
     Servir(usize),
     /// La refuser : l'utilisateur a refusé son agent.
     Refuser(usize),
-    /// Rien ne peut passer ; le premier agent sans réponse de l'utilisateur, s'il y en a un.
-    Rien { a_demander: Option<String> },
+    /// **L'utilisateur n'a pas encore répondu pour cet agent** (🐞 74) : la question se pose, et
+    /// l'appel reçoit tout de suite sa réponse — il ne reste pas suspendu à une question qu'aucun
+    /// regard ne voit peut-être (le pilote sans écran, le 10/12).
+    SansAccord(usize),
+    /// Rien ne peut passer.
+    Rien,
 }
 
 /// Pourquoi l'IA d'un lecteur n'écrit pas.
@@ -143,6 +144,17 @@ const LECTURE_SEULE: &str =
 const SANS_ACCORD: &str =
     "l'administrateur de ce canevas partagé n'a pas encore autorisé d'IA sur \
      cet appareil ; la demande lui est envoyée, réessaie après son accord";
+
+/// **Ce que l'agent lit tant que l'utilisateur n'a pas répondu** (🐞 74) : tout de suite, en clair —
+/// la spécification de MCP range une erreur que le modèle peut comprendre et réessayer dans le résultat
+/// de l'outil (`isError`), non dans une erreur de protocole.
+const ATTENTE_DE_L_ACCORD: &str =
+    "l'utilisateur doit autoriser cet agent ; la question est à son écran — réessaie après sa réponse";
+
+/// Une autre question tient l'écran : celle de cet agent viendra après (on ne chasse jamais la sienne).
+const ATTENTE_D_UNE_AUTRE_QUESTION: &str =
+    "l'utilisateur doit autoriser cet agent ; une autre question est ouverte à son écran, la tienne \
+     viendra après — réessaie un peu plus tard";
 
 /// Le titre de la question d'accord.
 const TITRE: &str = "Un agent veut travailler ici";
@@ -239,13 +251,28 @@ impl GlucoseApp {
                         refuser(d, &client, "l'utilisateur ne l'a pas autorisé");
                     }
                 }
-                Prochaine::Rien { a_demander } => {
-                    if let Some(client) = a_demander.filter(|_| self.ui.question.is_none()) {
+                Prochaine::SansAccord(i) => {
+                    let Some(d) = self.lancement.agents.attente.remove(i) else {
+                        continue;
+                    };
+                    let client = d.appel.client.clone();
+                    // Elle se pose dès qu'aucune autre ne l'est ; on ne chasse jamais la sienne.
+                    if self.ui.question.is_none() {
                         let durable = agents_durable(self);
-                        self.demander(question(&client, durable), Suite::Agent(client));
+                        self.demander(question(&client, durable), Suite::Agent(client.clone()));
                     }
-                    return;
+                    let la_sienne = matches!(&self.ui.question, Some((_, Suite::Agent(_))));
+                    refuser(
+                        d,
+                        &client,
+                        if la_sienne {
+                            ATTENTE_DE_L_ACCORD
+                        } else {
+                            ATTENTE_D_UNE_AUTRE_QUESTION
+                        },
+                    );
                 }
+                Prochaine::Rien => return,
             }
         }
     }

@@ -227,8 +227,8 @@
  {
   "nom": "AGENTS-1 la question chasse la sienne",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "a_demander.filter(|_| self.ui.question.is_none())",
-  "apres": "a_demander",
+  "avant": "                    if self.ui.question.is_none() {\n                        let durable = agents_durable(self);",
+  "apres": "                    if true {\n                        let durable = agents_durable(self);",
   "cmd": [
    "cargo",
    "test",
