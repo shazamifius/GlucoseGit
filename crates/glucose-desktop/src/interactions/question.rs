@@ -208,7 +208,7 @@ impl GlucoseApp {
             Suite::NouveauDocument if oui => self.laisser_puis(Ensuite::Vierge),
             Suite::Telemetrie => self.repondre_a_la_telemetrie(oui),
             Suite::Agent(client) => self.repondre_a_l_agent(client, reponse),
-            Suite::OublierLesAgents if oui => self.oublier_les_agents(),
+            Suite::OublierLesAgents => self.repondre_aux_agents(reponse),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
@@ -276,10 +276,7 @@ impl GlucoseApp {
             } => {
                 self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
             }
-            Suite::NouveauDocument
-            | Suite::MiseAJour(_)
-            | Suite::RetablirLesRaccourcis
-            | Suite::OublierLesAgents => {}
+            Suite::NouveauDocument | Suite::MiseAJour(_) | Suite::RetablirLesRaccourcis => {}
         }
     }
 }

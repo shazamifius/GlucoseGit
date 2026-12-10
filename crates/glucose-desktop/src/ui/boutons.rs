@@ -322,7 +322,12 @@ fn poser_la_barre(
     groupe_des_outils(&mut regle, ui);
     groupe_des_images(&mut regle);
     groupe_des_panneaux(&mut regle, ui);
-    let (img_badge, tient) = groupe_de_droite(&mut regle, width, board_img_count, ui.porte_ouverte);
+    let (img_badge, tient) = groupe_de_droite(
+        &mut regle,
+        width,
+        board_img_count,
+        ui.porte_ouverte || ui.agent_attend,
+    );
     let barre = TopbarLayout {
         buttons: regle.boutons,
         separators: regle.separateurs,

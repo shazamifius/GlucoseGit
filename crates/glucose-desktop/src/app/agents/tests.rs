@@ -117,28 +117,37 @@ fn agents_1_refuser_vaut_pour_toute_la_session() {
 }
 
 #[test]
-fn agents_1_plus_tard_se_tait_dix_minutes_puis_redemande() {
+fn agents_1_plus_tard_se_tait_sans_delai_et_se_repond_depuis_le_menu() {
     let (mut app, boite) = app_et_boite();
     let premiere = appeler(&boite, "proteo", "glucose_lire", "{}");
     app.suivre_les_agents();
     repondre(&mut app, Reponse::Annuler);
     assert!(en_erreur(&premiere.try_recv().expect("répondu")));
-    // 🐞 74 : une IA qui réessaie en boucle ne rouvre pas la question à chaque essai.
-    for _ in 0..5 {
+    assert!(app.ui.agent_attend, "la marque : Collaborer s'allume");
+    // 🐞 74 : cent appels, aucune question, jamais — aucun délai ne la rouvre.
+    for _ in 0..100 {
         let essai = appeler(&boite, "proteo", "glucose_lire", "{}");
         app.suivre_les_agents();
-        assert!(
-            app.ui.question.is_none(),
-            "rien ne s'affiche pendant son « plus tard »"
-        );
+        assert!(app.ui.question.is_none(), "rien ne s'affiche");
         let ligne = essai.try_recv().expect("répondu tout de suite");
         assert!(en_erreur(&ligne) && ligne.contains("plus tard"), "{ligne}");
     }
-    // Le délai passé, la question revient au prochain appel.
-    app.lancement.agents.plus_tard_d_epreuve = Some(std::time::Duration::ZERO);
-    let _seconde = appeler(&boite, "proteo", "glucose_lire", "{}");
+    // Il répond depuis « Les agents » : l'appel suivant passe.
+    app.demander_a_oublier_les_agents();
+    let Some((question, Suite::OublierLesAgents)) = &app.ui.question else {
+        panic!("le menu des agents");
+    };
+    assert!(question.texte.contains("« proteo »"));
+    assert!(question
+        .choix
+        .iter()
+        .any(|(t, _)| t == "Autoriser « proteo »"));
+    repondre(&mut app, Reponse::Choix(0));
+    assert!(!app.ui.agent_attend, "plus personne n'attend");
+    let suivante = appeler(&boite, "proteo", "glucose_lire", "{}");
     app.suivre_les_agents();
-    assert!(matches!(&app.ui.question, Some((_, Suite::Agent(_)))));
+    assert!(app.ui.question.is_none());
+    assert!(!en_erreur(&suivante.try_recv().expect("servi")));
 }
 
 #[test]

@@ -68,32 +68,18 @@ pub struct Agents {
     /// **Le relais** de la porte publique : celui de Glucose, ou un autre — un relais local, dans
     /// les épreuves.
     pub(crate) relais: Option<String>,
-    /// **« Plus tard », par agent** (🐞 74, essai au pilote du 10/12) : l'heure où l'utilisateur a remis
-    /// sa réponse. Une IA qui réessaie en boucle rouvrait la question à chaque essai ; tant que
-    /// [`PLUS_TARD`] n'est pas passé, elle lit un refus et rien ne s'affiche.
-    reportes: HashMap<String, std::time::Instant>,
-    #[cfg(test)]
-    pub(crate) plus_tard_d_epreuve: Option<std::time::Duration>,
+    /// **« Plus tard »** (🐞 74, ordre du chef du 10/12) : les agents dont l'utilisateur a remis la
+    /// réponse. Ils lisent « remis à plus tard » sans qu'aucune question s'ouvre, jusqu'à ce qu'il
+    /// réponde depuis « Les agents » (Collaborer) ; Collaborer s'allume tant qu'un agent attend.
+    /// Oublié à la fermeture, comme les accords : la connexion de l'agent meurt avec Glucose.
+    en_attente: Vec<String>,
 }
 
-/// Combien de temps « Plus tard » se tait : une IA qui réessaie toutes les secondes ne laisse pas à
-/// l'utilisateur, loin de son écran, cinquante questions à son retour.
-const PLUS_TARD: std::time::Duration = std::time::Duration::from_secs(600);
-
 impl Agents {
-    /// Combien de temps « Plus tard » se tait (une épreuve le raccourcit).
-    fn plus_tard(&self) -> std::time::Duration {
-        #[cfg(test)]
-        if let Some(d) = self.plus_tard_d_epreuve {
-            return d;
-        }
-        PLUS_TARD
-    }
-
     /// **Retire l'accord de chacun** : leur prochaine demande reposera la question.
     pub(crate) fn oublier(&mut self) {
         self.accords.clear();
-        self.reportes.clear();
+        self.en_attente.clear();
     }
 
     /// Les agents qui travaillent avec son accord, par ordre de nom.
@@ -281,11 +267,7 @@ impl GlucoseApp {
                     };
                     let client = d.appel.client.clone();
                     let agents = &self.lancement.agents;
-                    if agents
-                        .reportes
-                        .get(&client)
-                        .is_some_and(|t| t.elapsed() < agents.plus_tard())
-                    {
+                    if agents.en_attente.contains(&client) {
                         refuser(d, &client, REMIS_A_PLUS_TARD);
                         continue;
                     }
@@ -363,8 +345,8 @@ impl GlucoseApp {
     }
 
     /// **Sa réponse** : oui ou non vaut jusqu'à la fermeture ; « Toujours, dans ce document »
-    /// vaut pour tout agent de la machine, ici, d'un lancement à l'autre ; « Plus tard » refuse ce
-    /// seul appel, et la question reviendra au suivant.
+    /// vaut pour tout agent de la machine, ici, d'un lancement à l'autre ; « Plus tard » range l'agent :
+    /// ses appels lisent un refus clair, sans question, jusqu'à sa réponse depuis « Les agents ».
     pub(crate) fn repondre_a_l_agent(&mut self, client: String, reponse: Reponse) {
         match reponse {
             Reponse::Oui => {
@@ -378,10 +360,11 @@ impl GlucoseApp {
                 self.lancement.agents.accords.insert(client, false);
             }
             _ => {
-                self.lancement
-                    .agents
-                    .reportes
-                    .insert(client.clone(), std::time::Instant::now());
+                let attente = &mut self.lancement.agents.en_attente;
+                if !attente.contains(&client) {
+                    attente.push(client.clone());
+                }
+                self.ui.agent_attend = true;
                 self.refuser_le_premier(&client, REMIS_A_PLUS_TARD)
             }
         }
@@ -391,7 +374,8 @@ impl GlucoseApp {
     /// **« Retirer l'accord des agents… »** : la question dit qui l'a, et le retire sur sa parole.
     pub(crate) fn demander_a_oublier_les_agents(&mut self) {
         let noms = self.qui_a_ton_accord();
-        let (texte, choix) = if noms.is_empty() {
+        let attente = self.lancement.agents.en_attente.clone();
+        let (mut texte, mut choix) = if noms.is_empty() {
             (
                 "Aucun agent ne travaille dans Glucose avec ton accord.".to_string(),
                 vec![("Fermer".into(), Reponse::Annuler)],
@@ -408,6 +392,17 @@ impl GlucoseApp {
                 ],
             )
         };
+        if !attente.is_empty() {
+            let dits: Vec<String> = attente.iter().map(|c| format!("« {c} »")).collect();
+            texte.push_str(&format!("\n\nAttendent ta réponse : {}.", dits.join(", ")));
+            for (i, c) in attente.iter().enumerate() {
+                choix.insert(2 * i, (format!("Autoriser « {c} »"), Reponse::Choix(2 * i)));
+                choix.insert(
+                    2 * i + 1,
+                    (format!("Refuser « {c} »"), Reponse::Choix(2 * i + 1)),
+                );
+            }
+        }
         let question = Question {
             titre: "Les agents".into(),
             texte,
@@ -439,6 +434,28 @@ impl GlucoseApp {
         let agents = &mut self.lancement.agents;
         agents.oublier();
         agents.toujours.oublier(&identite);
+        self.ui.agent_attend = false;
+    }
+
+    /// **Sa réponse à « Les agents »** : retirer les accords, ou répondre à un agent remis à plus tard.
+    pub(crate) fn repondre_aux_agents(&mut self, reponse: Reponse) {
+        match reponse {
+            Reponse::Oui => self.oublier_les_agents(),
+            Reponse::Choix(n) => self.repondre_a_l_agent_en_attente(n),
+            _ => {}
+        }
+    }
+
+    /// **Sa réponse depuis « Les agents »** à un agent remis à plus tard : `choix` pair autorise le
+    /// n-ième, impair le refuse. Rien ne se rouvre tout seul ; son prochain appel est servi ou refusé.
+    pub(crate) fn repondre_a_l_agent_en_attente(&mut self, choix: usize) {
+        let agents = &mut self.lancement.agents;
+        if choix / 2 < agents.en_attente.len() {
+            let client = agents.en_attente.remove(choix / 2);
+            agents.accords.insert(client, choix.is_multiple_of(2));
+        }
+        self.ui.agent_attend = !self.lancement.agents.en_attente.is_empty();
+        self.suivre_les_agents();
     }
 
     /// Refuse **la première demande de cet agent** — pas la première de la file : un autre agent

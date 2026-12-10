@@ -539,8 +539,8 @@
  {
   "nom": "AGENTS-1 « plus tard » ne se tait pas (une IA qui réessaie rouvre la question à chaque essai)",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "is_some_and(|t| t.elapsed() < agents.plus_tard())",
-  "apres": "is_some_and(|_| false)",
+  "avant": "if agents.en_attente.contains(&client) {",
+  "apres": "if false && agents.en_attente.contains(&client) {",
   "cmd": [
    "cargo",
    "test",
