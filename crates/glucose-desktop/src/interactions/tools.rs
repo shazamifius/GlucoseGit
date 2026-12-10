@@ -220,7 +220,7 @@ impl GlucoseApp {
         };
         // La boîte même que le parcours du tableau lisait : une photo par sa boîte droite.
         // Une membrane se vise par sa frontière (ARROW-4, fiche 130).
-        let candidats = rangs.into_iter().filter_map(|k| {
+        let boite_du_rang = |k: u32| {
             use glucose_core::arrow::Visee;
             use glucose_core::quadtree::Noeud;
             match glucose_core::quadtree::noeud_au_rang(board, k)? {
@@ -228,7 +228,35 @@ impl GlucoseApp {
                 Noeud::Annotation(a) => Some((a.id(), a.rect()?, Visee::de(a))),
                 Noeud::Dossier(f) => Some((f.id.as_str(), f.rect(), Visee::Boite)),
             }
-        });
+        };
+        // Ce qu'une minimisée porte se vise là où elle le dessine (fiche 299, décision du chef du
+        // 10/12) : jamais à sa place vraie, que l'œil ne voit pas.
+        let mut en_clair = rangs;
+        self.renderer.reduites.retirer_le_reduit(&mut en_clair);
+        let mut candidats: Vec<_> = en_clair.into_iter().filter_map(boite_du_rang).collect();
+        let reductions =
+            (self.renderer.reduites.carte()).map_or_else(Vec::new, |c| c.reductions.clone());
+        let par_reduction: Vec<Vec<u32>> = reductions
+            .iter()
+            .map(|r| {
+                let (x0, y0) = r.depuis_le_monde((zone.0, zone.1));
+                let (x1, y1) = r.depuis_le_monde((zone.2, zone.3));
+                self.renderer
+                    .rangs_du_present(&self.store, (x0, y0, x1, y1))
+            })
+            .collect();
+        for (i, (r, rangs)) in reductions.iter().zip(par_reduction).enumerate() {
+            for k in rangs {
+                let porte = (self.renderer.reduites.carte())
+                    .and_then(|c| c.par_rang.get(k as usize).copied().flatten());
+                if porte != Some(i as u32) {
+                    continue;
+                }
+                if let Some((id, rect, visee)) = boite_du_rang(k) {
+                    candidats.push((id, r.boite_vers_le_monde(rect), visee));
+                }
+            }
+        }
         glucose_core::arrow::snap_parmi(candidats, point, exclude)
     }
 

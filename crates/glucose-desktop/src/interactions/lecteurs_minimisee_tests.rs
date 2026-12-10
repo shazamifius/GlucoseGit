@@ -90,3 +90,32 @@ fn lecteurs_1_chacun_dit_ou_se_voit_un_noeud_reduit() {
         "bornes : {bornes:?}"
     );
 }
+
+/// **L'accroche d'une flèche** (fiche 299, décision du chef du 10/12) : le bout qu'on tire s'accroche
+/// à un nœud réduit là où il est dessiné — jamais à sa place vraie, que l'œil ne voit pas.
+#[test]
+fn lecteurs_2_l_accroche_d_une_fleche_vise_le_reduit_la_ou_il_se_voit() {
+    let mut app = minimisee_et_deux_textes();
+    let vraie = (app.store.active_board().unwrap().annotations.iter())
+        .find(|a| a.id() == "t")
+        .and_then(Annotation::rect)
+        .expect("t a une boîte");
+    let dessinee = app.renderer.reduites.montree("t", vraie);
+    let centre = (
+        dessinee.left + dessinee.width / 2.0,
+        dessinee.top + dessinee.height / 2.0,
+    );
+    let ici = app.snap_for_arrow(centre, &[]);
+    assert_eq!(
+        ici.node.as_deref(),
+        Some("t"),
+        "au centre où il se voit : {ici:?}"
+    );
+    // À sa place vraie, plus rien : le nœud n'y est pas dessiné.
+    let la_bas = (
+        vraie.left + vraie.width / 2.0,
+        vraie.top + vraie.height / 2.0,
+    );
+    let ailleurs = app.snap_for_arrow(la_bas, &[]);
+    assert_eq!(ailleurs.node, None, "à sa place vraie : {ailleurs:?}");
+}
