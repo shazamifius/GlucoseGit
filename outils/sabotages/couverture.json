@@ -1,0 +1,13 @@
+[
+ {
+  "nom": "COUVERTURE — une épreuve ordinaire cassée fait échouer la mesure (le chef, 10/12 : aucun --ignore-run-fail)",
+  "fichier": "crates/glucose-core/src/store/pousser/tests.rs",
+  "avant": "lectures <= 1_000_000,",
+  "apres": "lectures <= 1,",
+  "cmd": [
+   "bash",
+   "-c",
+   "COUVERTURE_SORTIE=/tmp/couverture-sabotage.txt bash outils/couverture.sh glucose-core store::pousser::tests::test_pousser_299"
+  ]
+ }
+]
