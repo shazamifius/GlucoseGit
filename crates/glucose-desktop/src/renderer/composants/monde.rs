@@ -146,6 +146,10 @@ impl Pavage {
         (budget, ecran): (Duration, [f64; 4]),
     ) {
         self.cette_image = (false, 0);
+        // **Un seul budget pour tout le travail des tuiles de l'image** (🐞 69, 10/12) : le chronomètre part
+        // ici, avant le résumé des clés (`ouvrir`, 2,9 ms sur 26 000 nœuds) — qui s'ajoutait au budget des
+        // relevés, hors de lui, et faisait les images de 11 ms quand le tableau change.
+        let debut = Instant::now();
         let Some(board) = pass.board else {
             return;
         };
@@ -175,7 +179,6 @@ impl Pavage {
         };
         let mut ordre = std::mem::take(&mut chantier.a_faire);
         ordre.sort_by_key(touchee);
-        let debut = Instant::now();
         let mut faits = 0;
         for &i in &ordre {
             let c = &chantier.cellules[i];

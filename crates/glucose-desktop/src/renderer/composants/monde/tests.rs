@@ -545,3 +545,65 @@ fn test_69_seuls_les_volants_qui_se_voient_se_dessinent_a_part() {
         "le volant visible et le pense-bête, rien d'autre"
     );
 }
+
+/// **Sept tuiles périmées dans la même image : une seule se relève, sous un budget épuisé** (🐞 69,
+/// 10/12) : le relevé d'une tuile ne s'ajoute jamais à un budget déjà dépensé (le résumé des clés
+/// comprend le sien : le chronomètre part au début de `avancer`). Budget nul : exactement une tuile
+/// relevée dans l'image, six restent en retard ; elles se relèvent une à une aux images suivantes.
+/// Sabotage attendu : retirer le `break` du relevé (budget ignoré) en relève sept d'un coup.
+#[test]
+fn test_69_sept_tuiles_perimees_une_seule_se_releve_sous_un_budget_epuise() {
+    use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
+    let mut store = glucose_core::store::Store::new("Sept");
+    let b = store.project.active_board_id.clone();
+    for k in 0..7 {
+        store.add_annotation(
+            &b,
+            Annotation::text(&format!("t{k}"), f64::from(k) * 5000.0, 0.0, "a"),
+        );
+    }
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let vp = Viewport {
+        scale: 0.01,
+        x: 0.0,
+        y: 0.0,
+    };
+    let regime = Regime::de(
+        (vp, 1.0),
+        crate::renderer::Regard::immobile(),
+        (1920, 600),
+        0.0,
+    );
+    let ecran = ecran_du_monde(&regime);
+    let mut pavage = Pavage::default();
+    let avancer = |store: &glucose_core::store::Store, budget: Duration, p: &mut Pavage| {
+        let board = store.active_board().expect("un tableau");
+        let mut index = SpatialHash::new(1000.0);
+        index.index_board(board);
+        let rangs = tous_les_rangs(board);
+        let pass = crate::params::ViewPass {
+            board: Some(board),
+            vp,
+            visibles: &rangs,
+            vues: &[],
+            index: &index,
+            contournement: None,
+            header_h: 0.0,
+            densite: 1.0,
+        };
+        p.avancer((kit, store, pass), (&[], &[], None), (budget, ecran));
+    };
+    avancer(&store, Duration::from_secs(60), &mut pavage);
+    assert_eq!(pavage.tuiles.len(), 7, "sept tuiles prêtes");
+    // Les sept textes changent : sept tuiles périmées d'un coup.
+    for k in 0..7 {
+        store.ecrire_le_texte(&b, &format!("t{k}"), "b");
+    }
+    avancer(&store, Duration::ZERO, &mut pavage);
+    assert_eq!(
+        pavage.cette_image.1, 1,
+        "une seule tuile relevée dans l'image"
+    );
+    assert_eq!(pavage.perimees.len(), 6, "six restent en retard");
+}
