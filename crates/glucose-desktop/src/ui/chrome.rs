@@ -90,6 +90,7 @@ pub fn parcourir(
     (taille, pointer): ((f32, f32), Pointer),
     mut recevoir: impl FnMut(Morceau<'_>),
 ) {
+    super::arret::tenir(store, ui);
     // Un message expiré s'en va avant de décider quoi que ce soit.
     if ui.current_toast.as_ref().is_some_and(|t| t.is_expired()) {
         ui.current_toast = None;

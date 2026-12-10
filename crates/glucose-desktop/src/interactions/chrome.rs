@@ -279,6 +279,9 @@ impl GlucoseApp {
             UiAction::MontrerLeRideau(tableau) => {
                 crate::ui::rideaux::choisir(&mut self.ui, tableau)
             }
+            UiAction::VolerVersLeMur(mur) => {
+                self.voler_vers_le_noeud(&mur);
+            }
             UiAction::CreerUnRideau => self.creer_un_rideau(),
             UiAction::ChangerLeMode(mode) => self.changer_le_mode_du_focus(mode),
             UiAction::PrendreLaBande => self.ui.bande_tenue = true,

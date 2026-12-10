@@ -10,6 +10,7 @@ use tiny_skia::PixmapMut;
 pub const TOPBAR_HEIGHT: f32 = 44.0;
 pub mod action_bar;
 pub mod ancrage;
+pub mod arret;
 pub mod bande;
 pub mod bande_vivante;
 pub mod bas;
@@ -153,6 +154,8 @@ pub enum UiAction {
     OuvrirLeRideau(String),
     /// Un onglet de la bande : montrer ce rideau dans la bande, sans quitter le focus (🐞 88).
     MontrerLeRideau(String),
+    /// L'étiquette d'une étirée arrêtée : voler jusqu'à la photo qui l'arrête (fiche 314).
+    VolerVersLeMur(String),
     CreerUnRideau,
     RevenirALaMembrane,
     /// Le mode de la membrane du focus : minimisée ou étirée (fiche 278).
@@ -277,6 +280,8 @@ pub struct UiState {
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
     pub bande_tenue: bool,
     rideaux_vus: Option<rideaux::Vu>,
+    /// Les étirées arrêtées par un mur, lues une fois par version (l'avertissement de Mary).
+    pub arrets: Option<arret::Vus>,
     /// Le rideau que la bande montre, par membrane, quand un onglet l'a choisi (🐞 88) : un regard.
     pub rideaux_choisis: std::collections::HashMap<String, String>,
     /// Ce que le système réserve au bord de l'écran, et le clavier (BORD-1, fiche 57).
@@ -367,6 +372,7 @@ impl UiState {
             bande_vivante: Default::default(),
             bande_tenue: false,
             rideaux_vus: None,
+            arrets: None,
             rideaux_choisis: Default::default(),
             marges: Default::default(),
         }
@@ -520,6 +526,9 @@ pub fn handle_ui_click(
     let s = ui.scale();
     if let Some(action) = rideaux::clic((x, y), (screen_w, screen_h), ui) {
         return Some(action);
+    }
+    if let Some(mur) = arret::clic((x, y), store, ui, typo) {
+        return Some(UiAction::VolerVersLeMur(mur));
     }
     if let Some(action) = rail::clic((x, y), (screen_w, screen_h), ui, typo) {
         return action;

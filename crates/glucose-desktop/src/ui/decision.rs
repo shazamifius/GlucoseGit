@@ -37,6 +37,7 @@ impl UiState {
             || self.context_menu_at.is_some()
             || self.question.is_some()
             || self.roue.is_some()
+            || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit)
     }
 }
 
@@ -110,6 +111,7 @@ pub fn poser_les_reponses_attendues(
 ) {
     let (w, h) = (pixmap.width() as f32, pixmap.height() as f32);
     let visible = ui.ecran_visible((w, h));
+    super::arret::dessiner(pixmap, store, ui, (typo, theme));
     if let Some(ref t) = ui.current_toast {
         let bas = toast::bas_du_toast(store, typo, (visible, ui.scale_factor));
         toast::render_toast(pixmap, t, typo, theme, w, bas, ui.scale_factor);

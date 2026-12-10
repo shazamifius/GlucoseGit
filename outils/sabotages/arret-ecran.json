@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "ARRET-ÉCRAN : le clic de l'étiquette ne vole pas",
+  "fichier": "crates/glucose-desktop/src/ui.rs",
+  "avant": "        return Some(UiAction::VolerVersLeMur(mur));",
+  "apres": "        let _ = mur;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : l'avertissement n'est pas relu",
+  "fichier": "crates/glucose-desktop/src/ui/arret.rs",
+  "avant": "    let arrets = (store.etirees_arretees(tableau).into_iter())",
+  "apres": "    let arrets = (Vec::<glucose_core::store::Arret>::new().into_iter())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : la version gardée n'est pas relue (l'avertissement ne tombe pas)",
+  "fichier": "crates/glucose-desktop/src/ui/arret.rs",
+  "avant": "        .is_some_and(|v| v.version == store.version && &v.tableau == tableau)",
+  "apres": "        .is_some_and(|v| &v.tableau == tableau)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : l'anneau n'entoure pas le mur",
+  "fichier": "crates/glucose-desktop/src/ui/arret.rs",
+  "avant": "                        (mx - a, my - a, mw + 2.0 * a, mh + 2.0 * a)",
+  "apres": "                        (mx + a, my + a, mw - 2.0 * a, mh - 2.0 * a)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ },
+ {
+  "nom": "ARRET-ÉCRAN : le calque des décisions ne se peint pas pour lui",
+  "fichier": "crates/glucose-desktop/src/ui/decision.rs",
+  "avant": "            || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit)\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arret_ecran"
+  ]
+ }
+]
