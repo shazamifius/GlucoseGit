@@ -106,6 +106,9 @@ demarrer)
   # Le cadrage attend que sway ait posé la fenêtre à sa taille : sinon la scène est décalée.
   printf '3 tout-cadrer\n1200 quitter\n' > "$etat/scenario.txt"
   exe=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
+  # **`GLUCOSE_EXE=<binaire>` passé en argument compte aussi** (10/12) : il n'était lu que dans l'environnement
+  # du script, et les essais « deux binaires en alternance » lançaient toujours le même (fiche 304).
+  for a in "$@"; do case $a in GLUCOSE_EXE=*) exe=${a#GLUCOSE_EXE=} ;; esac; done
   (cd "$racine" && nix develop "$racine" --no-write-lock-file -c env -u DISPLAY -u NIRI_SOCKET \
     HOME="$maison" XDG_RUNTIME_DIR="$c" WAYLAND_DISPLAY="$(prise)" XDG_DATA_HOME="$maison/data" \
     XDG_STATE_HOME="$maison/state" XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" \
