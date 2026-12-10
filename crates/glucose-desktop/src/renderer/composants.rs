@@ -300,13 +300,7 @@ impl Regime {
         );
         let gris = formes::est_un_gris(&contenu, self);
         if entier.tient_dans(self.ecran) && !gris {
-            // **Au franchissement, les barres tiennent la place** de la texture que la carte n'a pas
-            // encore : la passe les saute dès qu'elle la détient (🐞 71).
-            let formes = if formes::est_au_franchissement(&contenu, self) {
-                entier.en_formes(kit, self)
-            } else {
-                Vec::new()
-            };
+            let formes = formes::au_franchissement(&entier, &contenu, (kit, self));
             return Pieces {
                 posee: Some(entier),
                 formes,

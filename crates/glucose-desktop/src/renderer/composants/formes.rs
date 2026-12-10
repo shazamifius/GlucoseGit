@@ -73,3 +73,17 @@ pub(super) fn est_au_franchissement(contenu: &Contenu, regime: &Regime) -> bool 
     contenu.carte().is_some()
         && !WorldScale::new(regime.vue.scale * 0.5, regime.densite).draws_detail()
 }
+
+/// **Au franchissement, les barres tiennent la place** de la texture que la carte n'a pas encore :
+/// la passe les saute dès qu'elle la détient (🐞 71). Rien ailleurs.
+pub(super) fn au_franchissement(
+    entier: &Composant,
+    contenu: &Contenu,
+    (kit, regime): (PaintKit<'_>, &Regime),
+) -> Vec<Primitive> {
+    if est_au_franchissement(contenu, regime) {
+        entier.en_formes(kit, regime)
+    } else {
+        Vec::new()
+    }
+}
