@@ -37,7 +37,7 @@ impl GlucoseApp {
         let vue = self.store.viewport();
         crate::perf::compteur("vue_x", vue.x);
         crate::perf::compteur("vue_y", vue.y);
-        crate::perf::compteur("vue_echelle", vue.scale);
+        crate::perf::compteur("vue_echelle_ppm", vue.scale * 1e6);
         // Le tempo ne regle que ce qui BOUGE : c'est la seule situation ou un intervalle
         // irregulier se voit. Ailleurs -- un decodage, un curseur qui clignote -- attendre
         // ferait tourner le processeur a vide pour une regularite que personne ne regarde.
