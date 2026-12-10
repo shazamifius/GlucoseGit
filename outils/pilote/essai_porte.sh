@@ -22,5 +22,14 @@ essai "un chemin qui y mène par .. est refusé" "$bon/../../run/user/$(id -u)" 
 essai "un lien qui y mène est refusé" "$t/lien" refus
 essai "un dossier hors /tmp/gp.* est refusé" "$HOME" refus
 essai "la vraie prise du pilote passe" "$bon" ok
+# 🐞 73 : une prise sans réponse (un Glucose qui attend une question, une prise morte) échoue en clair
+# après le délai, au lieu d'attendre sans fin.
+printf '#!/bin/sh\nsleep 30\n' > "$t/bin/glucose"
+echo "$bon" > "$t/etat/compo"; rm -f "$t/etat/porte_autorisee"
+debut=$(date +%s)
+sortie=$(PORTE_DELAI=2 PORTE_AUTORISE_APRES=60 PATH="$t/bin:$PATH" PILOTE_ETAT="$t/etat" bash "$ici/piloter.sh" porte lire 2>&1); code=$?
+duree=$(( $(date +%s) - debut ))
+if [ $code -eq 124 ] && [ $duree -le 6 ] && printf '%s' "$sortie" | grep -q "aucune réponse en 2 s"; then echo "ok   une prise sans réponse échoue en clair après le délai"
+else echo "ÉCHEC prise sans réponse (code $code, ${duree} s) : $sortie"; echec=1; fi
 rm -rf "$t" "$bon"
 exit $echec

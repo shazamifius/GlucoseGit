@@ -71,6 +71,7 @@ case "${1:-}" in
 demarrer)
   maison=$2; sortie=$3; shift 3
   mkdir -p "$etat" "$sortie" "$maison/state/glucose"
+  rm -f "$etat/porte_autorisee"
   sortie=$(cd "$sortie" && pwd)
   echo "$sortie" > "$etat/sortie"
   sway=$(outil sway)/bin; py=$(python_wl)/bin/python3
@@ -182,7 +183,21 @@ porte)
   *) echo "porte : refusé — $prise_reelle n'est pas sous /tmp/gp.*" >&2; exit 1 ;;
   esac
   [ -d "$prise_reelle" ] || { echo "porte : refusé — $prise_reelle n'est pas un dossier" >&2; exit 1; }
-  env XDG_RUNTIME_DIR="$prise_reelle" glucose "$@" ;;
+  # 🐞 73 (10/12) : un Glucose neuf demande « Un agent veut travailler ici » (Autoriser / Refuser) à son
+  # premier appel d'outil, et l'appel attend la réponse : sur l'écran sans personne, il attendait sans fin.
+  # Le pilote autorise SON agent, une fois (Entrée : « Autoriser » est le bouton choisi) ; « Autoriser »
+  # vaut jusqu'à la fermeture du Glucose du pilote. Et jamais d'attente sans fin : un délai, un échec en clair.
+  if [ ! -e "$etat/porte_autorisee" ]; then
+    : > "$etat/porte_autorisee"
+    (sleep "${PORTE_AUTORISE_APRES:-3}"; bash "$0" touche Return) >/dev/null 2>&1 </dev/null &
+  fi
+  delai=${PORTE_DELAI:-30}
+  env XDG_RUNTIME_DIR="$prise_reelle" timeout "$delai" glucose "$@"; code=$?
+  if [ $code -eq 124 ]; then
+    rm -f "$etat/porte_autorisee"
+    echo "porte : aucune réponse en ${delai} s — Glucose attend peut-être une réponse à une question (capture : piloter.sh capture <f.png>), ou la prise ($prise_reelle) est morte" >&2
+  fi
+  exit $code ;;
 capture) wl grim "$2" ;;
 presse-lire) wl timeout 5 "$(outil wl-clipboard)/bin/wl-paste" --no-newline ;;
 presse-ecrire) printf '%s' "$2" | wl "$(outil wl-clipboard)/bin/wl-copy" ;;
@@ -194,7 +209,7 @@ arreter)
   kill "$(cat "$etat/pointeur.pid")" 2>/dev/null
   [ -e "$etat/niri.pid" ] && kill "$(cat "$etat/niri.pid")" 2>/dev/null
   kill "$(cat "$etat/sway.pid")" 2>/dev/null
-  rm -f "$etat/niri.pid" "$etat/prise"
+  rm -f "$etat/niri.pid" "$etat/prise" "$etat/porte_autorisee"
   sleep 1
   rm -rf "$c" ;;
 *) echo "usage : voir l'en-tête"; exit 2 ;;
