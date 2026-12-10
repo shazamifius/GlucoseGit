@@ -241,20 +241,22 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
     app.peindre_ce_qui_a_change(ECRAN, true);
     let theme = crate::theme::Theme::dark();
     let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
-    // **On attend le chantier, pas l'horloge** (🐞, course 48542507198 : cinq secondes de mur ne
-    // suffisaient pas à une machine de GitHub chargée) : chaque tour peint, puis attend que le
-    // décodage en route soit rentré (`attendre_le_chantier`, borné par son garde-fou contre un fil
-    // perdu) ; quelques tours suffisent, comptés, jamais mesurés.
+    // **On attend la fin du décodage, pas une durée** (🐞, courses 48542507198 et 48549529392, Linux x64
+    // seul) : chaque tour peint (c'est lui qui demande le décodage), attend le chantier rentré, et
+    // regarde. Un décodage pas encore parti (le fil ne s'est pas encore réveillé sur une machine
+    // chargée) ne se voit pas « en route » : le premier correctif, qui comptait vingt tours, les
+    // brûlait en une microseconde. Il n'y a donc **plus de nombre de tours** : seul un garde-fou
+    // contre un fil perdu (60 s, comme `attendre_le_chantier`) borne la boucle ; la fin normale est
+    // la lecture de la pyramide, quelques millisecondes.
+    let debut = std::time::Instant::now();
     let mut lue = false;
-    for _ in 0..20 {
+    while !lue && debut.elapsed() < std::time::Duration::from_secs(60) {
         crate::ui::bande_vivante::peindre(&mut app.ui, &app.store, &theme, ecran);
         if let Some(rendu) = app.ui.bande_vivante.rendu_mut() {
             rendu.magasin.attendre_le_chantier();
             lue = rendu.magasin.pyramide(&src).is_some();
         }
-        if lue {
-            break;
-        }
+        std::thread::yield_now();
     }
     assert!(lue, "la bande a décodé l'image collée");
 }
