@@ -222,7 +222,10 @@ fn des_documents_et_des_gestes_abimes_ne_font_jamais_paniquer() {
 #[test]
 fn des_fichiers_glucose_entiers_abimes_ne_font_jamais_paniquer() {
     let fichier = include_bytes!("persist_fixture/riche-v5.glucose");
-    assert!(persist::decode(fichier).is_ok(), "témoin : le fichier intact se lit");
+    assert!(
+        persist::decode(fichier).is_ok(),
+        "témoin : le fichier intact se lit"
+    );
     let mut h = Hasard(0x9E37_79B9_7F4A_7C15);
     for _ in 0..4_000 {
         let o = abimer(&mut h, fichier.to_vec());

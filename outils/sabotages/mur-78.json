@@ -1,0 +1,97 @@
+[
+  {
+    "nom": "MUR-78 — la poignée ne bute jamais",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    if !bute(neuve) {",
+    "apres": "    if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::pousser::photos"
+    ]
+  },
+  {
+    "nom": "MUR-78 — le nœud tiré peut entrer dans le mur",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "        sur_un_mur(Some(cadre), r)\n            || ",
+    "apres": "        ",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::pousser::photos"
+    ]
+  },
+  {
+    "nom": "MUR-78 — un voisin poussé peut entrer dans le mur",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": ".any(|(rang, n)| sur_un_mur(depart[rang].rect(), n))",
+    "apres": ".any(|_| false)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::pousser::photos"
+    ]
+  },
+  {
+    "nom": "MUR-78 — la dichotomie s'arrête au mur, pas avant",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "            mur = milieu;",
+    "apres": "            libre = milieu;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::pousser::photos"
+    ]
+  },
+  {
+    "nom": "MUR-78 — ce qui chevauche déjà est gelé",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "&& !avant.is_some_and(|a| se_recouvrent(a, *m))",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "store::pousser::photos"
+    ]
+  }
+]

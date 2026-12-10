@@ -581,6 +581,8 @@ impl Store {
     }
 }
 
+mod mur;
+pub use mur::jusqu_au_mur;
 #[cfg(test)]
 mod photos;
 #[cfg(test)]

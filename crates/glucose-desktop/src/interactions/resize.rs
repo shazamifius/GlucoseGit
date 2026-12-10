@@ -266,6 +266,7 @@ impl GlucoseApp {
             Geste::Redimensionner => {
                 let rule = self.rule_of(&session.target);
                 let (rect, guides) = self.resized_box(&session, rule, delta);
+                let rect = self.borner_au_mur(&session.target, rect);
                 self.write_resized_box(&session.target, rect);
                 // TEXT-FIT-3 : un texte dont on tire la largeur la garde (fiche 197).
                 if let ResizeTarget::TextCard { id } = &session.target {

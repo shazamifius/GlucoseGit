@@ -53,6 +53,26 @@ impl GlucoseApp {
         }
     }
 
+    /// **La poignée bute sur un mur** (🐞 78, sa règle du 10/12) : la boîte que la main demande est
+    /// ramenée à la plus grande qui ne met, sous une photo verrouillée, ni le nœud tiré ni ce qu'il
+    /// pousse. Une photo tournée n'est pas bornée (sa boîte tournée n'est pas la tirée).
+    pub(crate) fn borner_au_mur(&self, cible: &ResizeTarget, rect: Rect) -> Rect {
+        if matches!(
+            cible,
+            ResizeTarget::Image { rotation, .. } if *rotation != 0.0
+        ) || matches!(
+            cible,
+            ResizeTarget::Folder { .. } | ResizeTarget::Groupe { .. }
+        ) {
+            return rect;
+        }
+        let origines: &[(String, Rect)] = (self.resize_session.as_ref())
+            .map(|s| s.pousses.as_slice())
+            .unwrap_or_default();
+        let board = &self.store.project.active_board_id;
+        self.store.borner_au_mur(board, origines, cible.id(), rect)
+    }
+
     /// **Au lâcher** : une étirée ne reste pas plus petite que son contenu — dans le même geste.
     pub(crate) fn etirer_au_relachement(&mut self, cible: &ResizeTarget) {
         let board = self.store.project.active_board_id.clone();
