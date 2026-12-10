@@ -7,6 +7,8 @@ use std::path::PathBuf;
 /// (une ambiguïté dite par le chef ; vide pour les jeux publics).
 pub struct Jeu {
     pub nom: String,
+    /// Le nom de son fichier, sans `.tsv` : celui des vecteurs des candidats hors du noyau.
+    pub fichier: String,
     pub textes: Vec<String>,
     pub groupes: Vec<usize>,
     pub aussi: Vec<Vec<usize>>,
@@ -44,6 +46,7 @@ pub fn jeu_public(nom: &str, fichier: &str) -> Option<Jeu> {
     let aussi = vec![Vec::new(); textes.len()];
     Some(Jeu {
         nom: nom.to_string(),
+        fichier: fichier.trim_end_matches(".tsv").to_string(),
         textes,
         groupes,
         aussi,
@@ -119,6 +122,7 @@ pub fn ses_notes() -> Option<Jeu> {
         .collect();
     Some(Jeu {
         nom: "ses notes".to_string(),
+        fichier: "notes-a-lui".to_string(),
         textes,
         groupes,
         aussi,

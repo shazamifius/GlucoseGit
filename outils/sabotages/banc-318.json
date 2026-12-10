@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "BANC-318 : le voisin ambigu compté faux",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "        } else if !joints {",
+  "apres": "        } else if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-318 : le voisin juste jamais compté",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "            justes += 1;\n            comptes += 1;",
+  "apres": "            comptes += 1;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-318 : les n-grammes sans les bouts de 3",
+  "fichier": "crates/glucose-core/tests/banc_ia/ngrammes.rs",
+  "avant": "    (3..=5)",
+  "apres": "    (6..=7)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-318 : le TF-IDF non normé",
+  "fichier": "crates/glucose-core/tests/banc_ia/ngrammes.rs",
+  "avant": "                .for_each(|(_, x)| *x /= norme.max(f32::MIN_POSITIVE));",
+  "apres": "                .for_each(|(_, x)| *x /= norme.max(f32::MIN_POSITIVE) / 2.0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-318 : le cosinus creux saute les égaux",
+  "fichier": "crates/glucose-core/tests/banc_ia/ngrammes.rs",
+  "avant": "                s += a[i].1 * b[j].1;",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ }
+]

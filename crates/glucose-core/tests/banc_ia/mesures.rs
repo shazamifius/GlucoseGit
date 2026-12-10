@@ -179,3 +179,27 @@ pub fn rand_ajuste(groupes: &[usize], grappes: &[usize]) -> f64 {
         (indice - attendu) / (plafond - attendu)
     }
 }
+
+/// **Le plus proche voisin juste** : la part des textes dont le plus proche parent est du même
+/// groupe — ce que le modèle vaut sans aucun seuil. Une paire ambiguë (deux groupes que joint
+/// seulement un « va aussi avec ») n'est comptée ni juste ni fausse.
+pub fn plus_proche_juste(
+    groupes: &[usize],
+    aussi: &[Vec<usize>],
+    parent: &[Option<usize>],
+) -> Option<f64> {
+    let (mut justes, mut comptes) = (0u32, 0u32);
+    for (i, p) in parent.iter().enumerate() {
+        let Some(j) = *p else { continue };
+        let joints = aussi[i].contains(&groupes[j])
+            || aussi[j].contains(&groupes[i])
+            || aussi[i].iter().any(|g| aussi[j].contains(g));
+        if groupes[i] == groupes[j] {
+            justes += 1;
+            comptes += 1;
+        } else if !joints {
+            comptes += 1;
+        }
+    }
+    (comptes > 0).then(|| f64::from(justes) / f64::from(comptes))
+}

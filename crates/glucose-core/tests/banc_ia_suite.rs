@@ -37,7 +37,8 @@
 mod banc_ia;
 
 use banc_ia::jeux::{jeu_public, reference, ses_notes, Jeu};
-use banc_ia::mesures::{k_moyennes, precision_rappel, rand_ajuste, v_measure};
+use banc_ia::mesures::{k_moyennes, plus_proche_juste, precision_rappel, rand_ajuste, v_measure};
+use banc_ia::ngrammes::{cosinus, tfidf};
 use glucose_core::sens::familles::{self, Hasard, Parente, Ressemblances};
 use glucose_core::sens::{self, ressemblance, Sens};
 use std::time::Instant;
@@ -251,20 +252,26 @@ fn banc_ia() {
     let jeux: Vec<Jeu> = [
         jeu_public("AlloProf", "alloprof.tsv"),
         jeu_public("HAL", "hal.tsv"),
+        jeu_public("ses citations de VISION", "vision.tsv"),
         ses_notes(),
     ]
     .into_iter()
     .flatten()
     .collect();
-    let mut sortie = String::from("# Le banc de l'IA interne (fiche 317)\n\n");
-    sortie += "| jeu | voie | textes | familles | sans famille | précision des paires | rappel des paires | V-measure | Rand ajusté | sûreté non nulle (médiane) | temps |\n|---|---|---|---|---|---|---|---|---|---|---|\n";
+    let mut sortie = String::from("# Le banc de l'IA interne (fiches 317 et 318)\n\n## Les candidats (la loi d'aujourd'hui sur leurs ressemblances)\n\n| candidat | jeu | taille sur le disque | temps pour 1 000 textes | plus proche voisin juste | sans famille | précision des paires | rappel des paires | Rand ajusté |\n|---|---|---|---|---|---|---|---|---|\n");
+    let mut voies =
+        String::from("\n## Annexe : les voies de la loi, sur le modèle embarqué (fiche 317)\n\n");
+    voies += "| jeu | voie | textes | familles | sans famille | précision des paires | rappel des paires | V-measure | Rand ajusté | sûreté non nulle (médiane) | temps |\n|---|---|---|---|---|---|---|---|---|---|---|\n";
     let mut modeles = String::from(
-        "\n## Les modèles\n\n| modèle | jeu | V-measure des k-moyennes | leur Rand ajusté | hasard du document (médiane, écart) | A : précision / rappel / Rand | C : précision / rappel / Rand |\n|---|---|---|---|---|---|---|\n",
+        "\n## Annexe : le même modèle à plus de dimensions (fiche 317)\n\n| modèle | jeu | V-measure des k-moyennes | leur Rand ajusté | hasard du document (médiane, écart) | A : précision / rappel / Rand | C : précision / rappel / Rand |\n|---|---|---|---|---|---|---|\n",
     );
     for jeu in &jeux {
         let p = plonger(modele, jeu);
-        for l in mesurer(&p, &references) {
+        for l in banc_ia::candidats::lignes(&p, modele, &jeu.fichier) {
             sortie += &(l + "\n");
+        }
+        for l in mesurer(&p, &references) {
+            voies += &(l + "\n");
         }
         modeles += &modele_seul("embarqué, 128 dimensions", &p);
     }
@@ -273,6 +280,7 @@ fn banc_ia() {
             modeles += &modele_seul(nom, &plonger(autre, jeu));
         }
     }
+    sortie += &voies;
     sortie += &modeles;
     for (nom, h) in ["entier", "phrase à phrase"].iter().zip(&references) {
         if let Some(h) = h {
@@ -347,6 +355,19 @@ fn test_les_mesures_du_banc_tiennent_sur_des_partitions_connues() {
             .iter()
             .all(|c| d2(v, &centres[g]) <= d2(v, c) + 1e-6));
     }
+    // Le plus proche voisin : 0 → 1 juste, 2 → 0 faux, 3 → 2 ambigu (3 va aussi avec le groupe 1).
+    let aussi = vec![vec![], vec![], vec![], vec![1]];
+    let parent = [Some(1), None, Some(0), Some(2)];
+    assert_eq!(plus_proche_juste(&[0, 0, 1, 2], &aussi, &parent), Some(0.5));
+    // Les n-grammes : un texte est à 1 de lui-même, une faute phonétique garde une parenté, deux
+    // textes sans lettre commune n'en ont aucune.
+    let v = tfidf(&["les membranes", "les membrane", "xyz"]);
+    assert!((cosinus(&v[0], &v[0]) - 1.0).abs() < 1e-5);
+    assert!(cosinus(&v[0], &v[1]) > 0.5);
+    assert_eq!(cosinus(&v[0], &v[2]), 0.0);
+    // Un mot court garde ses bouts de trois lettres : « chat » et « chats » se ressemblent.
+    let v = tfidf(&["chat", "chats"]);
+    assert!(cosinus(&v[0], &v[1]) > 0.3);
     // Les phrases : coupées après la ponctuation suivie d'un blanc, et à chaque ligne.
     assert_eq!(
         phrases("Un. Deux ? 3.5 €\nTrois"),

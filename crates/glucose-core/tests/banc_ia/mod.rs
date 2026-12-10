@@ -1,4 +1,6 @@
-//! Les pièces du banc de l'IA interne (fiche 317) : ses jeux, et ses mesures.
+//! Les pièces du banc de l'IA interne (fiches 317 et 318) : ses jeux, ses mesures, ses candidats.
 
+pub mod candidats;
 pub mod jeux;
 pub mod mesures;
+pub mod ngrammes;
