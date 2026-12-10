@@ -17,7 +17,7 @@
 #   lâche au milieu du geste).
 #   bash outils/pilote/piloter.sh taper <texte> | touche <nom> | ctrl <t> | alt <t> | maj <t> | altmaj <t> | ctrlmaj <t>
 #   bash outils/pilote/piloter.sh porte <verbe glucose> <arguments>   (écrire dans le Glucose du PILOTE, jamais le sien : refuse toute prise hors /tmp/gp.*)
-#   bash outils/pilote/piloter.sh capture <f.png> | arreter
+#   bash outils/pilote/piloter.sh capture <f.png> | filmer <f.mkv> <secondes> | arreter
 #   bash outils/pilote/piloter.sh differents <sortieA> <sortieB>   (refuse une comparaison dont les deux essais ont lancé le même binaire)
 #   bash outils/pilote/piloter.sh presse-lire | presse-ecrire <texte> | presse-image <f.png> | presse-fichiers <chemin>
 #        (le presse-papiers de son compositeur ; `presse-fichiers` : un fichier ou un dossier copié,
@@ -238,6 +238,10 @@ porte)
   fi
   exit $code ;;
 capture) wl grim "$2" ;;
+# `filmer <f.mkv> <secondes>` : l'écran du pilote filmé (wf-recorder), en fond — chaque image que le
+# compositeur reçoit, là où `capture` n'en prend qu'une par appel (🐞 83, un tremblement d'une image).
+# `ffmpeg -i f.mkv -vf crop=… img%03d.png` les sépare ensuite.
+filmer) (wl timeout -s INT "$3" "$(outil wf-recorder)/bin/wf-recorder" -y -c ffv1 -f "$2" > "$2.txt" 2>&1 &) ;;
 presse-lire) wl timeout 5 "$(outil wl-clipboard)/bin/wl-paste" --no-newline ;;
 presse-ecrire) printf '%s' "$2" | wl "$(outil wl-clipboard)/bin/wl-copy" ;;
 presse-image) wl "$(outil wl-clipboard)/bin/wl-copy" --type image/png < "$2" ;;
