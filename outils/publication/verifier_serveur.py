@@ -8,6 +8,7 @@ de toute façon** : les lignes neuves, puis une ligne que personne ne connaît. 
 base, et sa réponse dit où il s'est arrêté : à la dernière ligne, il connaît les précédentes.
 """
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -22,6 +23,26 @@ LIGNES_NEUVES = [
     '{"type":"charge","instant_ms":1,"machine_pct":1,"processus_pct":1,"fil_pct":1,'
     '"coeurs":1,"noeuds":1,"visibles":1}',
 ]
+RACINE = __import__("pathlib").Path(__file__).resolve().parents[2]
+
+
+def marques_du_code(racine=RACINE):
+    """Les noms de poste que Glucose écrit, **lus dans le code qui les écrit** (`perf::stage("…")`), pas
+    dans une liste tenue à la main : le 10/12, les marques `bande_*` sont passées à travers une liste
+    oubliée (le serveur déployé les aurait refusées, et avec elles toute session lente)."""
+    noms = set()
+    for source in (racine / "crates" / "glucose-desktop" / "src").rglob("*.rs"):
+        noms.update(re.findall(r'perf::stage\("([a-z_0-9]+)"\)', source.read_text(encoding="utf-8")))
+    return sorted(noms)
+
+
+def lignes_des_marques(racine=RACINE):
+    return [
+        '{"type":"poste","instant_ms":1,"geste":"deplacer la vue","nom":"%s","median_us":1,"p99_us":1}' % nom
+        for nom in marques_du_code(racine)
+    ]
+
+
 INCONNUE = '{"type":"la_garde_de_la_publication"}'
 
 
@@ -51,8 +72,8 @@ def demander(adresse, lignes):
         return e.code, e.read().decode()
 
 
-def principal():
-    lignes = [DEBUT, *LIGNES_NEUVES, INCONNUE]
+def principal(racine=RACINE):
+    lignes = [DEBUT, *LIGNES_NEUVES, *lignes_des_marques(racine), INCONNUE]
     adresse = sys.argv[1] if len(sys.argv) > 1 else ADRESSE
     statut, corps = demander(adresse, lignes)
     try:

@@ -1,0 +1,24 @@
+[
+ {
+  "nom": "SERVEUR — les marques ne se lisent plus dans le code (liste vide : une marque neuve passe à travers)",
+  "fichier": "outils/publication/verifier_serveur.py",
+  "avant": "    return sorted(noms)",
+  "apres": "    return sorted(noms)[:0]",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_verifier_serveur"
+  ]
+ },
+ {
+  "nom": "SERVEUR — les lignes des marques ne partent plus au serveur",
+  "fichier": "outils/publication/verifier_serveur.py",
+  "avant": "*lignes_des_marques(racine), INCONNUE]",
+  "apres": "INCONNUE]",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/publication && python3 -m unittest test_verifier_serveur"
+  ]
+ }
+]
