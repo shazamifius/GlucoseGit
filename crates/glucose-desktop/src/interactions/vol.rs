@@ -335,7 +335,9 @@ impl crate::app::GlucoseApp {
     /// même marge : seule la boîte change.
     pub fn cadrer_sur_la_selection(&mut self, ecran: ScreenSize, bandeau: f64) {
         let tableau = self.store.project.active_board_id.clone();
-        let Some(choisi) = self.store.selection_bounds(&tableau) else {
+        // Là où l'œil voit la sélection : un nœud d'une minimisée, dans sa boîte (🐞 91).
+        let carte = self.renderer.reduites.carte();
+        let Some(choisi) = self.store.selection_bounds_dessinee(&tableau, carte) else {
             self.cadrer_sur_le_contenu(ecran, bandeau);
             return;
         };

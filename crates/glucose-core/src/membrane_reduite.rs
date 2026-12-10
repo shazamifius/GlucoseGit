@@ -97,6 +97,16 @@ impl CarteDesReductions {
     }
 }
 
+/// **La boîte dessinée d'un nœud — l'unique définition** (décision du chef, 09/12, fiche 278) : là
+/// où l'œil la voit, à l'échelle de sa minimisée s'il est dans une, sa boîte vraie sinon. Le lasso
+/// (`Board::pris_par`), cadrer la sélection (`Store::selection_bounds_dessinee`), Ctrl+F, l'écriture
+/// et le cadre du groupe passent par elle : ni copie, ni formule refaite ailleurs (fiche 299).
+pub fn boite_dessinee(carte: Option<&CarteDesReductions>, id: &str, r: Rect) -> Rect {
+    carte
+        .and_then(|c| c.de(id))
+        .map_or(r, |x| x.boite_vers_le_monde(r))
+}
+
 /// Une membrane du tableau, telle que la carte la lit.
 struct Membrane<'a> {
     id: &'a str,

@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "CADRER-91 : F lit la place vraie (la carte de l'écran oubliée)",
+  "fichier": "crates/glucose-desktop/src/interactions/vol.rs",
+  "avant": "self.store.selection_bounds_dessinee(&tableau, carte)",
+  "apres": "self.store.selection_bounds_dessinee(&tableau, None.or(carte.filter(|_| false)))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_"
+  ]
+ },
+ {
+  "nom": "CADRER-91 : l'emprise choisie ne convertit pas",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "let vue = |id: &str, r| crate::membrane_reduite::boite_dessinee(reduites, id, r);",
+  "apres": "let vue = |_: &str, r| { let _ = reduites; r };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_"
+  ]
+ }
+]

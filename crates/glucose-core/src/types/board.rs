@@ -175,7 +175,7 @@ impl Board {
         reduites: Option<&crate::membrane_reduite::CarteDesReductions>,
     ) -> Pris {
         let vue = |id: &str, r: crate::geometry::Rect| {
-            (reduites.and_then(|c| c.de(id))).map_or(r, |x| x.boite_vers_le_monde(r))
+            crate::membrane_reduite::boite_dessinee(reduites, id, r)
         };
         // Une flèche se prend là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1) ;
         // dans une minimisée, son tracé entier se voit à son échelle, comme tout nœud.

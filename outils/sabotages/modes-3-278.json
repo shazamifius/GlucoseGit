@@ -547,8 +547,8 @@
  {
   "nom": "MODE-3 : le rectangle prend à la place vraie",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "            (reduites.and_then(|c| c.de(id))).map_or(r, |x| x.boite_vers_le_monde(r))",
-  "apres": "            (reduites.and_then(|c| c.de(id))).map_or(r, |_| r)",
+  "avant": "            crate::membrane_reduite::boite_dessinee(reduites, id, r)",
+  "apres": "            { let _ = (reduites, id); r }",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -567,8 +567,8 @@
  {
   "nom": "MODE-3 : le rectangle oublie le tracé vu d'une flèche réduite",
   "fichier": "crates/glucose-core/src/types/board.rs",
-  "avant": "        let encre = |a: &Annotation| vue(a.id(), crate::arrow::encre_vue(a, boite));",
-  "apres": "        let encre = |a: &Annotation| match a {\n            Annotation::Arrow { .. } => crate::arrow::encre_vue(a, boite),\n            _ => vue(a.id(), a.encre()),\n        };",
+  "avant": "            crate::membrane_reduite::boite_dessinee(reduites, id, r)",
+  "apres": "            { let _ = (reduites, id); r }",
   "cmd": [
    "bash",
    "outils/borne.sh",

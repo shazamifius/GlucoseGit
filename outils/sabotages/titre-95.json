@@ -82,8 +82,8 @@
  {
   "nom": "TITRE-1 F oublie le titre",
   "fichier": "crates/glucose-core/src/store/navigation.rs",
-  "avant": "                    .map(|a| {\n                        crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n))\n                    }),",
-  "apres": "                    .map(|a| a.bounds()),",
+  "avant": "                        let encre =\n                            crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n));",
+  "apres": "                        let encre = a.bounds();",
   "cmd": [
    "cargo",
    "test",

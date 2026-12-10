@@ -182,3 +182,28 @@ fn lecteurs_4_un_dossier_n_est_jamais_reduit_donc_le_depot_se_lit_a_sa_place_vra
         "un dossier n'est jamais réduit"
     );
 }
+
+/// **Cadrer la sélection** (la touche `F`, fiche 299) : un nœud choisi dans une minimisée se cadre
+/// là où il se voit, dans la boîte de la minimisée — jamais à sa place vraie, où l'œil ne trouve
+/// que du vide.
+#[test]
+fn lecteurs_5_cadrer_la_selection_vole_vers_le_reduit_la_ou_il_se_voit() {
+    let mut app = minimisee_et_deux_textes();
+    app.store.select_annotation("t".into(), false);
+    let ecran = glucose_core::membrane_focus::ScreenSize {
+        width: 1440.0,
+        height: 900.0,
+    };
+    app.cadrer_sur_la_selection(ecran, 0.0);
+    let cible = app.vol.cible().expect("un vol est parti");
+    let centre = (
+        (ecran.width / 2.0 - cible.x) / cible.scale,
+        (ecran.height / 2.0 - cible.y) / cible.scale,
+    );
+    let dedans = (BOITE_M.0..=BOITE_M.0 + BOITE_M.2).contains(&centre.0)
+        && (BOITE_M.1..=BOITE_M.1 + BOITE_M.3).contains(&centre.1);
+    assert!(
+        dedans,
+        "F vise la boîte de la minimisée {BOITE_M:?}, pas la place vraie : centre {centre:?}"
+    );
+}

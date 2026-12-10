@@ -359,19 +359,32 @@ impl Store {
     /// Chaque nœud compte par la même boîte que dans [`Self::content_bounds`] : cadrer une
     /// sélection qui contient tout revient exactement à cadrer tout.
     pub fn selection_bounds(&self, board_id: &str) -> Option<crate::geometry::Rect> {
+        self.selection_bounds_dessinee(board_id, None)
+    }
+
+    /// **L'emprise de ce qui est choisi, là où l'œil le voit** : chaque nœud par sa boîte dessinée
+    /// (`membrane_reduite::boite_dessinee`) sous la carte `reduites` — celle que l'écran montre,
+    /// focus compris. La touche `F` la cadre : un nœud choisi dans une minimisée se cadre dans sa
+    /// boîte, plus à sa place vraie où l'on ne trouvait que du vide (🐞 91, fiche 299).
+    pub fn selection_bounds_dessinee(
+        &self,
+        board_id: &str,
+        reduites: Option<&crate::membrane_reduite::CarteDesReductions>,
+    ) -> Option<crate::geometry::Rect> {
         let board = self.project.boards.iter().find(|b| b.id == board_id)?;
         let choisi = |ids: &[String], id: &str| ids.iter().any(|s| s == id);
+        let vue = |id: &str, r| crate::membrane_reduite::boite_dessinee(reduites, id, r);
         board
             .images
             .iter()
             .filter(|i| choisi(&self.selected_image_ids, &i.id))
-            .map(|i| i.rect())
+            .map(|i| vue(&i.id, i.rect()))
             .chain(
                 board
                     .folders
                     .iter()
                     .filter(|f| self.selected_folder_ids.contains(&f.id))
-                    .map(|f| f.rect()),
+                    .map(|f| vue(&f.id, f.rect())),
             )
             .chain(
                 board
@@ -380,7 +393,9 @@ impl Store {
                     .filter(|a| choisi(&self.selected_annotation_ids, a.id()))
                     // Une flèche se cadre là où elle se dessine (ANCRE-1).
                     .map(|a| {
-                        crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n))
+                        let encre =
+                            crate::arrow::encre_vue(a, |n: &str| crate::arrow::node_rect(board, n));
+                        vue(a.id(), encre)
                     }),
             )
             .reduce(|acc, r| acc.union(r))

@@ -307,19 +307,9 @@ impl ReduitesDuRendu {
     }
 }
 
-/// **La boîte dessinée d'un nœud — l'unique définition** (décision du chef, 09/12, fiche 278) : là
-/// où l'œil la voit, à l'échelle de sa minimisée s'il est dans une, sa boîte vraie sinon. Ctrl+F,
-/// l'écriture, le cadre du groupe et tous les lecteurs de la liste de la fiche 278 passent par
-/// elle : ni copie, ni formule refaite ailleurs.
-pub fn boite_dessinee(
-    carte: Option<&CarteDesReductions>,
-    id: &str,
-    r: glucose_core::geometry::Rect,
-) -> glucose_core::geometry::Rect {
-    carte
-        .and_then(|c| c.de(id))
-        .map_or(r, |x| x.boite_vers_le_monde(r))
-}
+/// **La boîte dessinée d'un nœud — l'unique définition**, qui vit dans le noyau : le lasso et
+/// cadrer la sélection la partagent avec le rendu (fiche 299).
+pub use glucose_core::membrane_reduite::boite_dessinee;
 
 /// **Le cadre du groupe, tel qu'on le voit** : l'emprise des boîtes dessinées de la sélection
 /// (deux nœuds ou plus), `None` sinon. Sans nœud réduit, c'est le cadre du noyau, qui ne sait rien

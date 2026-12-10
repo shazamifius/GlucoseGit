@@ -39,7 +39,7 @@
  },
  {
   "nom": "fiche 278 : la boîte dessinée unique suit la réduction",
-  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "fichier": "crates/glucose-core/src/membrane_reduite.rs",
   "avant": "        .map_or(r, |x| x.boite_vers_le_monde(r))\n}",
   "apres": "        .map_or(r, |_| r)\n}",
   "cmd": [
