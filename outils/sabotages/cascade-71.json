@@ -4,13 +4,37 @@
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
     "avant": "                    tranche.reportees += tas.len() as f64;\n                    break;",
     "apres": "                    tranche.reportees += tas.len() as f64;\n                    while let Some(std::cmp::Reverse(r)) = tas.pop() {\n                        let _ = self.rendre_si_besoin((peripherique, envoi), (r.t, urgent), source, &mut tranche);\n                    }\n                    break;",
-    "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "vingt_cinq_mille"]
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "vingt_cinq_mille"
+    ]
   },
   {
     "nom": "CASCADE 71 — le tas redevient un tri avec deux recherches par comparaison",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
-    "avant": "        let tas = |v: Vec<Rang<'a>>| BinaryHeap::from(v.into_iter().map(Reverse).collect::<Vec<_>>());",
-    "apres": "        let tas = |mut v: Vec<Rang<'a>>| {\n            v.sort_by(|a, b| {\n                let _ = (a.t.identite.clone(), b.t.identite.clone());\n                for _ in 0..40 {\n                    std::hint::black_box(a.t.identite.clone());\n                }\n                a.cmp(b)\n            });\n            BinaryHeap::from(v.into_iter().map(Reverse).collect::<Vec<_>>())\n        };",
-    "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "vingt_cinq_mille"]
+    "avant": "        let tas =\n            |v: Vec<Rang<'a>>| BinaryHeap::from(v.into_iter().map(Reverse).collect::<Vec<_>>());",
+    "apres": "        let tas = |mut v: Vec<Rang<'a>>| {\n            v.sort_by(|a, b| {\n                std::hint::black_box(format!(\"{:?}{:?}\", a.t.identite, b.t.identite));\n                a.cmp(b)\n            });\n            BinaryHeap::from(v.into_iter().map(Reverse).collect::<Vec<_>>())\n        };",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "vingt_cinq_mille"
+    ]
   }
 ]

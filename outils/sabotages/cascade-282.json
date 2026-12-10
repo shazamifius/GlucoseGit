@@ -1,182 +1,182 @@
 [
- {
-  "nom": "La cascade oublie ce qui se voit le plus",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "                .then_with(|| ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran))\n",
-  "apres": "\n",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
-  ]
- },
- {
-  "nom": "La plus petite part d'ecran d'abord",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "part_b.total_cmp(&part_a).then(loin_a.total_cmp(&loin_b))",
-  "apres": "part_a.total_cmp(&part_b).then(loin_a.total_cmp(&loin_b))",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
-  ]
- },
- {
-  "nom": "Le plus loin du centre d'abord",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "part_b.total_cmp(&part_a).then(loin_a.total_cmp(&loin_b))",
-  "apres": "part_b.total_cmp(&part_a).then(loin_b.total_cmp(&loin_a))",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
-  ]
- },
- {
-  "nom": "Une texture a jour n'est pas notee juste",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "Some(gardee) if gardee.cle == t.cle => gardee.juste = image,",
-  "apres": "Some(gardee) if gardee.cle == t.cle => {}",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
-  ]
- },
- {
-  "nom": "Ce qui se voit le plus passe avant le plus longtemps faux",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "            juste(a)\n                .cmp(&juste(b))\n                .then_with(|| ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran))",
-  "apres": "            let _ = juste;\n            ce_qui_se_voit_le_plus(&a.pose, &b.pose, ecran)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_cascade_les_perimes_passent_chacun_a_son_tour"
-  ]
- },
- {
-  "nom": "La cascade reprend la periode de l'ecran",
-  "fichier": "crates/glucose-desktop/src/cadence.rs",
-  "avant": "        BUDGET_TOTAL.saturating_sub(rendu)\n    }\n\n    /// Ce qui reste",
-  "apres": "        Cadence::depuis_millihertz(60_000).tranche_de_fond(rendu)\n    }\n\n    /// Ce qui reste",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "la_cascade_s_arrete_au_plancher_de_la_charte"
-  ]
- },
- {
-  "nom": "L'image confie a la cascade la periode de l'ecran",
-  "fichier": "crates/glucose-desktop/src/app/presentation.rs",
-  "avant": "let budget = Cadence::tranche_de_la_cascade(debut_du_rendu.elapsed());",
-  "apres": "let budget = self.cadence.tranche_de_fond(debut_du_rendu.elapsed());",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_la_part_de_la_cascade_vient_de_la_charte_et_pas_de_l_ecran"
-  ]
- },
- {
-  "nom": "La moyenne seule : aucune marge apprise",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "    if ecart.compte() == 0 {\n        return Duration::ZERO;\n    }",
-  "apres": "    if ecart.compte() < u64::MAX {\n        return Duration::ZERO;\n    }",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
-  ]
- },
- {
-  "nom": "La cascade ne promet rien",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "        tranche.promesse = Some(tranche.debut + promesse);",
-  "apres": "        let _ = promesse;\n        tranche.promesse = None;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_la_cascade_promet_et_l_image_apprend_son_retard"
-  ]
- },
- {
-  "nom": "L'image n'apprend pas son retard",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "                apprendre(&mut self.ecart, reelle.saturating_duration_since(promesse));",
-  "apres": "                let _ = (promesse, reelle);",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_la_cascade_promet_et_l_image_apprend_son_retard"
-  ]
- },
- {
-  "nom": "La marge n'entre pas dans la decision",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "if faites > 0 && promesse + marge_apprise(ecart) >= part {",
-  "apres": "if faites > 0 && promesse >= part {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "la_marge_apprise"
-  ]
- },
- {
-  "nom": "La marge apprise est la mediane",
-  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
-  "avant": "ecart.centile(1.0 - crate::cadence::PART_TOLEREE)",
-  "apres": "ecart.centile(0.5)",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
-  ]
- }
+  {
+    "nom": "La cascade oublie ce qui se voit le plus",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
+    "avant": "            .then_with(|| autre.part.total_cmp(&self.part))\n            .then_with(|| self.loin.total_cmp(&autre.loin))\n",
+    "apres": "\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
+    ]
+  },
+  {
+    "nom": "La plus petite part d'ecran d'abord",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
+    "avant": ".then_with(|| autre.part.total_cmp(&self.part))",
+    "apres": ".then_with(|| self.part.total_cmp(&autre.part))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
+    ]
+  },
+  {
+    "nom": "Le plus loin du centre d'abord",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
+    "avant": ".then_with(|| self.loin.total_cmp(&autre.loin))",
+    "apres": ".then_with(|| autre.loin.total_cmp(&self.loin))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
+    ]
+  },
+  {
+    "nom": "Une texture a jour n'est pas notee juste",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "gardee.juste = image;\n                    continue;",
+    "apres": "continue;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus"
+    ]
+  },
+  {
+    "nom": "Ce qui se voit le plus passe avant le plus longtemps faux",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
+    "avant": "(self.juste.cmp(&autre.juste))\n            .then_with(|| autre.part.total_cmp(&self.part))",
+    "apres": "(autre.part.total_cmp(&self.part))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_cascade_les_perimes_passent_chacun_a_son_tour"
+    ]
+  },
+  {
+    "nom": "La cascade reprend la periode de l'ecran",
+    "fichier": "crates/glucose-desktop/src/cadence.rs",
+    "avant": "        BUDGET_TOTAL.saturating_sub(rendu)\n    }\n\n    /// Ce qui reste",
+    "apres": "        Cadence::depuis_millihertz(60_000).tranche_de_fond(rendu)\n    }\n\n    /// Ce qui reste",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "la_cascade_s_arrete_au_plancher_de_la_charte"
+    ]
+  },
+  {
+    "nom": "L'image confie a la cascade la periode de l'ecran",
+    "fichier": "crates/glucose-desktop/src/app/presentation.rs",
+    "avant": "let budget = Cadence::tranche_de_la_cascade(debut_du_rendu.elapsed());",
+    "apres": "let budget = self.cadence.tranche_de_fond(debut_du_rendu.elapsed());",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_la_part_de_la_cascade_vient_de_la_charte_et_pas_de_l_ecran"
+    ]
+  },
+  {
+    "nom": "La moyenne seule : aucune marge apprise",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "    if ecart.compte() == 0 {\n        return Duration::ZERO;\n    }",
+    "apres": "    if ecart.compte() < u64::MAX {\n        return Duration::ZERO;\n    }",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
+    ]
+  },
+  {
+    "nom": "La cascade ne promet rien",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "        tranche.promesse = Some(tranche.debut + promesse);",
+    "apres": "        let _ = promesse;\n        tranche.promesse = None;",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_la_cascade_promet_et_l_image_apprend_son_retard"
+    ]
+  },
+  {
+    "nom": "L'image n'apprend pas son retard",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "                apprendre(&mut self.ecart, reelle.saturating_duration_since(promesse));",
+    "apres": "                let _ = (promesse, reelle);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_la_cascade_promet_et_l_image_apprend_son_retard"
+    ]
+  },
+  {
+    "nom": "La marge n'entre pas dans la decision",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "if faites > 0 && promesse + marge_apprise(ecart) >= part {",
+    "apres": "if faites > 0 && promesse >= part {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "la_marge_apprise"
+    ]
+  },
+  {
+    "nom": "La marge apprise est la mediane",
+    "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+    "avant": "ecart.centile(1.0 - crate::cadence::PART_TOLEREE)",
+    "apres": "ecart.centile(0.5)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_la_marge_apprise_tient_la_charte_une_image_sur_cent"
+    ]
+  }
 ]
