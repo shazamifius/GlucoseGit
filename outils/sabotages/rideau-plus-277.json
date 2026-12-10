@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "RIDEAU-277 : le Ctrl+Z du « + » ne rend pas le focus",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        self.rendre_le_focus_quitte(rideau);\n",
+  "apres": "        let _ = rideau;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_3"
+  ]
+ },
+ {
+  "nom": "RIDEAU-277 : le repli va au premier tableau, pas à celui de la membrane",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "            let parent = self.folder_stack.iter().rev().map(|(p, _)| p).find(existe);",
+  "apres": "            let parent = self.folder_stack.iter().rev().map(|(p, _)| p).find(existe).filter(|_| false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_3"
+  ]
+ },
+ {
+  "nom": "RIDEAU-277 : le « + » en deux gestes",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "        self.record_as_one_gesture(edits);\n        Ok(tableau_id)",
+  "apres": "        for e in edits {\n            self.record_as_one_gesture(vec![e]);\n        }\n        Ok(tableau_id)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_3"
+  ]
+ },
+ {
+  "nom": "RIDEAU-277 : le Ctrl+Y du « + » ne rouvre pas le rideau",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        self.rouvrir_le_rideau_rendu(&rideaux);\n",
+  "apres": "        let _ = rideaux;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_3"
+  ]
+ }
+]

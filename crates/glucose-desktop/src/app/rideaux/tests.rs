@@ -195,6 +195,41 @@ fn rideau_3_plus_se_defait_d_un_seul_ctrl_z_se_refait_et_se_relit() {
     assert_eq!(lu.rideaux_de("M").len(), 1, "relancé : le rideau est là");
 }
 
+/// **Le Ctrl+Z du « + » ramène au focus de la membrane, même sur un second onglet** : le repli
+/// « le premier tableau » ne doit pas passer pour le bon retour (`rideau_3` y était aveugle : sa
+/// membrane était sur le premier) ; et l'on retrouve le focus d'où l'on avait créé le rideau.
+#[test]
+fn rideau_3_le_ctrl_z_ramene_au_tableau_de_la_membrane_meme_sur_un_second_onglet() {
+    let mut app = GlucoseApp::new();
+    let second = app.store.add_board("Second");
+    app.store.set_active_board_id(&second);
+    app.store
+        .add_annotation(&second, Annotation::membrane("M", 0.0, 0.0, 1000.0, 600.0));
+    app.renderer.sync_spatial_index(&app.store);
+    app.entrer_dans("M");
+    app.suivre_le_focus(ECRAN);
+    assert_ne!(app.store.project.boards[0].id, second);
+    cliquer(&mut app, &Geste::Creer);
+    let rideau = app.store.project.active_board_id.clone();
+    assert_ne!(rideau, second, "dans le rideau");
+    app.annuler();
+    assert_eq!(
+        app.store.project.active_board_id, second,
+        "sur l'onglet de M"
+    );
+    assert_eq!(
+        app.focus.membrane(),
+        Some("M"),
+        "dans le focus de M, comme avant le « + »"
+    );
+    app.retablir();
+    assert_eq!(
+        app.store.project.active_board_id, rideau,
+        "Ctrl+Y : de retour dans le rideau"
+    );
+    assert_eq!(app.focus.membrane(), None);
+}
+
 /// **BANDE-VIVANTE-6 — la bande reçoit les polices de la scène par le vrai chemin de l'image** :
 /// la chrome se pose par deux chemins (processeur, carte graphique) ; le prêt doit partir d'un
 /// point qu'ils ont en commun. Mesuré : le second rendu relisait les polices (46 ms) parce que

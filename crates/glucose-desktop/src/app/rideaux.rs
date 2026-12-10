@@ -39,6 +39,43 @@ impl GlucoseApp {
         }
     }
 
+    /// Le rideau qu'on regarde, s'il en est un : `(tableau de sa membrane, sa membrane)`.
+    pub(crate) fn rideau_regarde(&self) -> Option<(String, String)> {
+        let actif = &self.store.project.active_board_id;
+        (self.store.membrane_du_rideau(actif)).map(|(p, m)| (p.to_string(), m.to_string()))
+    }
+
+    /// **Un `Ctrl+Z` qui fait quitter le rideau rend le focus de sa membrane** — son « + » défait :
+    /// on revient là où on l'avait créé, pas sur le tableau entier (fiche 277).
+    pub(crate) fn rendre_le_focus_quitte(&mut self, avant: Option<(String, String)>) {
+        let Some((porteur, membrane)) = avant else {
+            return;
+        };
+        if self.store.project.active_board_id == porteur {
+            self.entrer_dans(&membrane);
+        }
+    }
+
+    /// Les tableaux des rideaux de la membrane du focus.
+    pub(crate) fn rideaux_du_focus(&self) -> Vec<String> {
+        let Some(m) = self.focus.membrane() else {
+            return Vec::new();
+        };
+        (self.store.rideaux_de(m).iter())
+            .filter_map(|c| c.board_id.clone())
+            .collect()
+    }
+
+    /// **Un `Ctrl+Y` qui rend un rideau de la membrane du focus l'ouvre**, comme son « + » l'avait
+    /// ouvert : le miroir de [`Self::rendre_le_focus_quitte`], d'un coup, sans glisser.
+    pub(crate) fn rouvrir_le_rideau_rendu(&mut self, avant: &[String]) {
+        let Some(rendu) = (self.rideaux_du_focus().into_iter()).find(|t| !avant.contains(t)) else {
+            return;
+        };
+        self.sortir_de_la_membrane();
+        self.store.set_active_board_id(&rendu);
+    }
+
     /// **Change le mode de la membrane du focus** (fiche 278, Mary) : minimisée ou étirée, en un
     /// geste annulable ; le noyau refuse de redevenir classique.
     pub(crate) fn changer_le_mode_du_focus(&mut self, vers: glucose_core::types::MembraneMode) {
