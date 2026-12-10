@@ -68,13 +68,25 @@ pub(in crate::renderer) fn a_dessiner<'a>(
         return Box::new(pass.visibles_de(board).annotations());
     };
     let saisi = edition.and_then(|e| board.annotation(&e.ann_id));
-    let volants = pass.vues.iter().map(|(_, a)| a).chain(saisi);
+    // **Un seul parcours de ce que l'écran voit** (🐞 69, 10/12) : un volant se reconnaît à sa marque
+    // (`annotations_marquees`), jamais en parcourant `pass.vues` — poussées, des milliers de cartes
+    // glissent, dont quelques dizaines se voient, et la boucle des lueurs en parcourait quatre mille
+    // à chaque image (6 ms) pour n'en poser que trente.
+    let visibles = pass.visibles_de(board);
+    let volants = visibles
+        .annotations_marquees()
+        .filter(|(_, volant)| *volant)
+        .map(|(a, _)| a)
+        .chain(saisi);
     // Un volant n'est dans aucune tuile : il vient déjà par `volants`, une seule fois.
-    let hors_tuile = move |a: &glucose_core::types::Annotation| {
-        pass.vues.iter().any(|(_, v)| v.id() == a.id()) || saisi.is_some_and(|s| s.id() == a.id())
-    };
-    let en_retard = (pass.visibles_de(board).annotations())
-        .filter(move |a| cellule_de(a).is_none_or(|c| retard.contains(&c)) && !hors_tuile(a));
+    let en_retard = visibles
+        .annotations_marquees()
+        .filter(move |(a, volant)| {
+            !volant
+                && cellule_de(a).is_none_or(|c| retard.contains(&c))
+                && !saisi.is_some_and(|s| s.id() == a.id())
+        })
+        .map(|(a, _)| a);
     Box::new(volants.chain(en_retard))
 }
 

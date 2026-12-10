@@ -495,3 +495,53 @@ fn test_305_le_contenu_d_une_minimisee_n_a_pas_de_tuile() {
     assert!(pavage.tuiles.contains_key(&(5, 0)));
     let _ = regime;
 }
+
+/// **Les nœuds en glissade qui se voient, et eux seuls, se dessinent à part** (🐞 69, 10/12) : poussée,
+/// la poignée d'une étirée mettait quatre mille cartes en glissade, et la boucle des lueurs les
+/// parcourait toutes à chaque image (6 ms) pour en poser trente. Ici trois glissent, une seule se voit :
+/// `a_dessiner` ne rend que celle-là (et le pense-bête, sans tuile). Sabotage attendu : lire `pass.vues`
+/// en entier (l'ancien `volants`) rend aussi « a » et « b » — l'épreuve tombe.
+#[test]
+fn test_69_seuls_les_volants_qui_se_voient_se_dessinent_a_part() {
+    use crate::renderer::voies::recolte::a_dessiner;
+    use glucose_core::quadtree::SpatialHash;
+    let store = le_tableau();
+    let board = store.active_board().expect("un tableau");
+    let mut index = SpatialHash::new(1000.0);
+    index.index_board(board);
+    let renderer = Renderer::new();
+    let _ = renderer.kit();
+    let vp = Viewport {
+        scale: 0.1,
+        x: -290.0,
+        y: 0.0,
+    };
+    // Les rangs que l'écran voit : « c » (2) et le pense-bête (3). « a » (0) et « b » (1) glissent hors champ.
+    let rangs = [2_u32, 3];
+    let vue = |i: usize| {
+        let mut v = board.annotations[i].clone();
+        v.translate(5.0, 0.0);
+        (i as u32, v)
+    };
+    let vues = [vue(0), vue(1), vue(2)];
+    let pass = crate::params::ViewPass {
+        board: Some(board),
+        vp,
+        visibles: &rangs,
+        vues: &vues,
+        index: &index,
+        contournement: None,
+        header_h: 0.0,
+        densite: 1.0,
+    };
+    let retard = std::collections::HashSet::new();
+    let mut ids: Vec<String> = a_dessiner(board, pass, (None, Some(&retard)))
+        .map(|a| a.id().to_string())
+        .collect();
+    ids.sort();
+    assert_eq!(
+        ids,
+        ["c", "p"],
+        "le volant visible et le pense-bête, rien d'autre"
+    );
+}

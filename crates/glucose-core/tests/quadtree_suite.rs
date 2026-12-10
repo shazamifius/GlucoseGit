@@ -544,3 +544,34 @@ fn test_un_reordonnancement_complet_reste_juste() {
     assert_eq!(images, vec!["img-2", "img-1", "img-0"]);
     assert_eq!(annotations, vec!["txt-1", "txt-0"]);
 }
+
+/// 🐞 69 (10/12) : un volant se reconnaît à sa marque, sans parcourir les vues. Quatre mille
+/// cartes glissent, deux se voient : `annotations_marquees` n'en rend que deux, marquées, et les
+/// autres visibles ne le sont pas.
+#[test]
+fn test_les_annotations_marquees_ne_parcourent_que_les_visibles() {
+    use glucose_core::types::Annotation;
+    let board = board_a_trois_tranches();
+    let mut sh = SpatialHash::new(1000.0);
+    sh.index_board(&board);
+    let rangs = sh.query_rect_ranks(-10_000.0, -10_000.0, 10_000.0, 10_000.0, 0.0);
+    let n = board.annotations.len() as u32;
+    // Seule l'annotation 0 glisse, plus quatre mille indices qui ne sont pas visibles.
+    let mut vue: Annotation = board.annotations[0].clone();
+    vue.translate(5.0, 0.0);
+    let mut vues: Vec<(u32, Annotation)> = vec![(0, vue)];
+    vues.extend((n..n + 4000).map(|i| (i, board.annotations[0].clone())));
+    let v = glucose_core::quadtree::Visibles::nouvelles(&rangs, &board).avec(&vues);
+    let marquees: Vec<(&str, bool)> = v.annotations_marquees().map(|(a, m)| (a.id(), m)).collect();
+    assert_eq!(
+        marquees.len(),
+        board.annotations.len(),
+        "autant que de visibles"
+    );
+    assert_eq!(
+        marquees.iter().filter(|(_, m)| *m).count(),
+        1,
+        "un seul volant visible"
+    );
+    assert!(marquees[0].1 && !marquees[1].1);
+}

@@ -81,6 +81,25 @@ impl<'a> Visibles<'a> {
             )
     }
 
+    /// **Les annotations visibles, chacune marquée « se voit ailleurs »** (🐞 69, 10/12) : `true` si
+    /// elle vient de `vues` (un nœud qui glisse), `false` si elle est à sa place du document. Une
+    /// recherche dichotomique par nœud visible, jamais un parcours de `vues` : poussées, des
+    /// milliers de cartes glissent, dont quelques dizaines seulement se voient.
+    pub fn annotations_marquees(
+        self,
+    ) -> impl Iterator<Item = (&'a crate::types::Annotation, bool)> {
+        let board = self.board;
+        let debut = board.images.len();
+        let vues = self.vues;
+        self.tranche(debut, debut + board.annotations.len())
+            .map(
+                move |i| match vues.binary_search_by_key(&(i as u32), |v| v.0) {
+                    Ok(k) => (&vues[k].1, true),
+                    Err(_) => (&board.annotations[i], false),
+                },
+            )
+    }
+
     /// Les annotations visibles **avec leur indice dans le tableau** — la clé de `vues` —, à leur
     /// vraie place : de quoi bâtir les places vues sans lire le tableau ailleurs.
     pub fn annotations_indexees(self) -> impl Iterator<Item = (u32, &'a crate::types::Annotation)> {
