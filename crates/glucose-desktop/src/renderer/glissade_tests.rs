@@ -214,7 +214,7 @@ fn seuls_les_lecteurs_sans_image_passent_des_vues_vides() {
                     .strip_prefix(&racine)
                     .unwrap()
                     .to_string_lossy()
-                    .to_string();
+                    .replace('\\', "/");
                 if source.contains(concat!("vues: ", "&[]")) && !ADMIS.contains(&relatif.as_str()) {
                     hors_liste.push(relatif);
                 }

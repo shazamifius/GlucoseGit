@@ -99,6 +99,9 @@ jobs:
           cargo test --workspace --no-fail-fast ${{ runner.os == 'Windows' && '-- --skip renderer::video:: --skip renderer::atelier::tests::video_1' || '' }}
         env:
           GLUCOSE_EXIGER_UNE_CARTE: "1"
+          # Le budget d'une image (10 ms) est celui de la machine qui développe ; les machines de la CI,
+          # plus lentes et partagées, en prennent 12 à 24 (le 10/12) : les épreuves de durée le multiplient.
+          GLUCOSE_FACTEUR_BUDGET: "4"
 
       - name: Les vidéos de Windows, une par une
         if: ${{ !cancelled() && runner.os == 'Windows' }}

@@ -166,6 +166,19 @@ mod tests {
         (store, b)
     }
 
+    /// **Le budget d'une image, en millisecondes, sur cette machine** : 10 (100 images par seconde) sur
+    /// la machine qui développe ; `GLUCOSE_FACTEUR_BUDGET` le multiplie là où la machine est plus
+    /// lente et partagée (les machines de la CI : 12 à 24 ms pour ce qui en prend 4 ici, le 10/12). Le
+    /// budget qui compte est celui du pilote ; ceci garde la forme (un relevé quadratique, une écriture par
+    /// nœud) sans faire dépendre l'épreuve de la machine qui la lit.
+    fn budget_ms() -> u128 {
+        let facteur: u128 = std::env::var("GLUCOSE_FACTEUR_BUDGET")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1);
+        10 * facteur.max(1)
+    }
+
     fn boite(store: &Store, b: &str, id: &str) -> Rect {
         store
             .project
@@ -211,7 +224,7 @@ mod tests {
             .min()
             .expect("cinq mesures");
         assert!(
-            meilleure.as_millis() < 10,
+            meilleure.as_millis() < budget_ms(),
             "plus qu'une image : {meilleure:?}"
         );
     }
@@ -252,7 +265,7 @@ mod tests {
         durees.sort();
         let mediane = durees[durees.len() / 2];
         assert!(
-            mediane.as_millis() < 10,
+            mediane.as_millis() < budget_ms(),
             "un pas de poignée a pris {mediane:?} (médiane)"
         );
     }
