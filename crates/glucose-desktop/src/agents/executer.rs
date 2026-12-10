@@ -190,7 +190,7 @@ impl GlucoseApp {
             .store
             .geste_d_agent(|s| {
                 let taille = (largeur, hauteur);
-                let p = placer(s, board, (demandee, avant), taille, dans, &[&id])?;
+                let p = placer(s, board, (demandee, avant), taille, (dans, false), &[&id])?;
                 let (x, y) = (p.x, p.y);
                 let boite = Rect::new(x, y, largeur, hauteur);
                 if let Some(m) = dans {
@@ -230,6 +230,7 @@ impl GlucoseApp {
             .or(avant.map(|b| b.height))
             .unwrap_or(defaut_h);
         let titre = a.texte("titre").map(str::to_string);
+        let titree = glucose_core::membrane_titre::porte_un_titre(titre.as_deref());
         let (dans, demandee) = (a.texte("dans"), demandee(a));
         let (boite, libre) = self
             .store
@@ -243,7 +244,7 @@ impl GlucoseApp {
                         board,
                         (demandee, avant),
                         (largeur, hauteur),
-                        dans,
+                        (dans, titree),
                         &[&id],
                     )?,
                 };
@@ -409,7 +410,7 @@ impl GlucoseApp {
                     board,
                     (demandee, avant),
                     mise.taille(),
-                    dans,
+                    (dans, false),
                     &[&id, &legende],
                 )?;
                 let boite =
@@ -473,7 +474,7 @@ fn placer(
     board: &str,
     (demandee, avant): (Option<(f64, f64)>, Option<Rect>),
     (l, h): (f64, f64),
-    dans: Option<&str>,
+    (dans, titree): (Option<&str>, bool),
     bougent: &[&str],
 ) -> Result<Place, Refus> {
     let (x, y) = match (demandee, avant) {
@@ -488,9 +489,11 @@ fn placer(
         (None, None) => s.place_pour_un_agent(board, dans)?,
     };
     // Dedans, la même loi que la main (fiche 315) : à gauche et en haut, le nœud glisse dans la
-    // marge de la membrane ; elle ne grandit que vers la droite et le bas.
-    let voulue = Rect::new(x, y, l, h);
-    let voulue = dans.map_or(voulue, |m| s.dans_la_marge(board, m, voulue));
+    // marge de la membrane — ce que l'œil en voit, titre compris (🐞 93) ; elle ne grandit que
+    // vers la droite et le bas.
+    let vue = glucose_core::membrane_titre::vue(Rect::new(x, y, l, h), titree);
+    let (dx, dy) = dans.map_or((0.0, 0.0), |m| s.dans_la_marge(board, m, vue));
+    let voulue = Rect::new(x + dx, y + dy, l, h);
     let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
     s.place_libre(board, voulue, maison, bougent)
 }

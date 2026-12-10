@@ -41,3 +41,37 @@ fn cadre_315_la_porte_glisse_dans_la_marge_sans_elargir_a_gauche() {
         "ni à gauche ni en haut"
     );
 }
+
+/// **🐞 93 — par la porte, le titre d'une membrane rangée dans une autre tient dans la marge** :
+/// un grand titre (sa membrane est grande) posé contre le haut de sa mère glisse jusqu'à ce que le
+/// haut de son titre soit à la marge, et la mère ne grandit pas vers le haut.
+#[test]
+fn cadre_93_la_porte_garde_la_marge_jusqu_au_haut_du_titre() {
+    let mut app = GlucoseApp::new();
+    appeler(
+        &mut app,
+        "glucose_poser_membrane",
+        r#"{"id":"mere","titre":"Mère","x":0,"y":0,"largeur":4000,"hauteur":3000}"#,
+    );
+    let avant = boite(&app, "mere");
+    appeler(
+        &mut app,
+        "glucose_poser_membrane",
+        r#"{"id":"fille","titre":"Un grand titre","dans":"mere","x":4,"y":6,"largeur":1600,"hauteur":1200}"#,
+    );
+    let b = board(&app);
+    let fille = app.store.project.annotation(&b, "fille").expect("fille");
+    let haut = glucose_core::membrane_titre::elevation(1600.0, 1200.0);
+    assert!(haut > MARGE_DE_MEMBRANE, "un titre plus haut que la marge");
+    assert_eq!(
+        fille.encre().top,
+        avant.top + MARGE_DE_MEMBRANE,
+        "le haut du titre"
+    );
+    assert_eq!(fille.bounds().top, avant.top + MARGE_DE_MEMBRANE + haut);
+    assert_eq!(
+        boite(&app, "mere").top,
+        avant.top,
+        "la mère ne grandit pas en haut"
+    );
+}

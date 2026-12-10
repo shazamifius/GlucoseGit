@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "CADRE-93 : la main mesure la marge sur le trait seul",
+  "fichier": "crates/glucose-core/src/store/grouper.rs",
+  "avant": "    a.rect().map(|_| a.encre())",
+  "apres": "    a.rect()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_93"
+  ]
+ },
+ {
+  "nom": "CADRE-93 : la porte oublie le titre de ce qu'elle pose",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "membrane_titre::vue(Rect::new(x, y, l, h), titree);",
+  "apres": "membrane_titre::vue(Rect::new(x, y, l, h), false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_93"
+  ]
+ },
+ {
+  "nom": "CADRE-93 : la boîte vue sans son titre",
+  "fichier": "crates/glucose-core/src/membrane_titre.rs",
+  "avant": "    if !titree {\n        return boite;",
+  "apres": "    if !titree || true {\n        return boite;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_93"
+  ]
+ },
+ {
+  "nom": "CADRE-93 : la marge comptée deux fois quand il n'y a pas de titre",
+  "fichier": "crates/glucose-core/src/membrane_titre.rs",
+  "avant": "    if !titree {\n        return boite;",
+  "apres": "    if false && !titree {\n        return boite;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_93"
+  ]
+ }
+]

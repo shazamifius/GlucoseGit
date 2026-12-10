@@ -136,3 +136,48 @@ fn cadre_4_la_classique_grandit_a_droite_et_en_bas_et_pousse() {
         "elle contient déjà tout"
     );
 }
+
+/// **🐞 93 — la marge se mesure sur ce que l'œil voit** : une membrane titrée, grande (son titre
+/// grandit avec sa surface), lâchée contre le haut de sa mère, glisse jusqu'à ce que le haut de son
+/// **titre** soit à la marge — pas seulement son trait.
+#[test]
+fn cadre_93_le_titre_d_une_fille_tient_dans_la_marge() {
+    let mut fille = Annotation::membrane("F", 4.0, 6.0, 300.0, 200.0);
+    fille.set_membrane_id(Some("M".to_string()));
+    if let Annotation::Membrane { text, .. } = &mut fille {
+        *text = Some("Un grand titre".to_string());
+    }
+    let (mut store, b) = monde(MembraneMode::Classic, vec![fille], &["F"]);
+    if let Some(Annotation::Membrane { width, height, .. }) =
+        (store.active_board_mut()).and_then(|bd| bd.annotations.iter_mut().find(|a| a.id() == "M"))
+    {
+        (*width, *height) = (2000.0, 1500.0);
+    }
+    let haut = crate::membrane_titre::elevation(300.0, 200.0);
+    assert!(store.cadrer_la_selection(&b));
+    assert_eq!(
+        coin(&store, &b, "F"),
+        (MARGE_DE_MEMBRANE, MARGE_DE_MEMBRANE + haut),
+        "le haut du titre à la marge"
+    );
+    let encre = (store.project.annotation(&b, "F").map(Annotation::encre)).expect("F");
+    assert_eq!(encre.top, MARGE_DE_MEMBRANE);
+}
+
+/// **Sans titre, la marge reste sur le trait** : rien ne s'ajoute pour une membrane qui n'en a pas.
+#[test]
+fn cadre_93_sans_titre_la_marge_reste_sur_le_trait() {
+    let mut fille = Annotation::membrane("F", 4.0, 6.0, 300.0, 200.0);
+    fille.set_membrane_id(Some("M".to_string()));
+    let (mut store, b) = monde(MembraneMode::Classic, vec![fille], &["F"]);
+    if let Some(Annotation::Membrane { width, height, .. }) =
+        (store.active_board_mut()).and_then(|bd| bd.annotations.iter_mut().find(|a| a.id() == "M"))
+    {
+        (*width, *height) = (2000.0, 1500.0);
+    }
+    assert!(store.cadrer_la_selection(&b));
+    assert_eq!(
+        coin(&store, &b, "F"),
+        (MARGE_DE_MEMBRANE, MARGE_DE_MEMBRANE)
+    );
+}

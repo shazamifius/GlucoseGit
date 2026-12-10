@@ -40,17 +40,17 @@ impl Store {
         Some((a.rect()?, marge_du_cadre(*mode)?))
     }
 
-    /// **La boîte `r` glissée dans la marge de `membrane`**, à gauche et en haut, jamais ailleurs :
-    /// `r` elle-même si la membrane n'a pas de marge (minimisée, absente).
-    pub fn dans_la_marge(&self, board_id: &str, membrane: &str, r: Rect) -> Rect {
+    /// **Le vecteur qui met la boîte `vue` dans la marge de `membrane`**, à gauche et en haut,
+    /// jamais ailleurs : nul si la membrane n'a pas de marge (minimisée, absente). `vue` est ce que
+    /// l'œil voit de ce qu'on pose — sa boîte et son titre ([`crate::membrane_titre::vue`], 🐞 93).
+    pub fn dans_la_marge(&self, board_id: &str, membrane: &str, vue: Rect) -> (f64, f64) {
         let Some((cadre, marge)) = self.cadre_et_marge(board_id, membrane) else {
-            return r;
+            return (0.0, 0.0);
         };
-        Rect {
-            left: r.left.max(cadre.left + marge),
-            top: r.top.max(cadre.top + marge),
-            ..r
-        }
+        (
+            (cadre.left + marge - vue.left).max(0.0),
+            (cadre.top + marge - vue.top).max(0.0),
+        )
     }
 
     /// **La sélection lâchée glisse dans la marge de sa membrane**, à gauche et en haut (🐞 92) : le
@@ -77,8 +77,7 @@ impl Store {
         let Some(boite) = boite_du_groupe(b, &racines) else {
             return false;
         };
-        let dedans = self.dans_la_marge(board_id, &m, boite);
-        let (dx, dy) = (dedans.left - boite.left, dedans.top - boite.top);
+        let (dx, dy) = self.dans_la_marge(board_id, &m, boite);
         if dx == 0.0 && dy == 0.0 {
             return false;
         }

@@ -94,18 +94,26 @@ pub fn bande(boite: Rect) -> Rect {
     Rect::new(boite.left, boite.top - e, boite.width, e)
 }
 
+/// **Ce que l'œil voit d'une boîte** (🐞 93, le chef 10/12 20 h 37) : la boîte, et la bande de son
+/// titre au-dessus si elle en porte un. La loi du cadre se mesure sur elle : le titre d'une membrane
+/// rangée dans une autre tient dans la marge de sa mère, comme son trait.
+pub fn vue(boite: Rect, titree: bool) -> Rect {
+    if !titree {
+        return boite;
+    }
+    let t = bande(boite);
+    Rect::new(boite.left, t.top, boite.width, boite.height + t.height)
+}
+
 impl Annotation {
     /// **Tout ce qui a de l'encre** : la boîte englobante ([`Annotation::bounds`]), et, pour une
-    /// membrane titrée, la bande de son titre au-dessus de son bord (TITRE-1).
+    /// membrane titrée, la bande de son titre au-dessus de son bord (TITRE-1) — [`vue`].
     pub fn encre(&self) -> Rect {
-        let b = self.bounds();
-        match self {
-            Annotation::Membrane { text, .. } if porte_un_titre(text.as_deref()) => {
-                let t = bande(b);
-                Rect::new(b.left, t.top, b.width, b.height + t.height)
-            }
-            _ => b,
-        }
+        let titree = match self {
+            Annotation::Membrane { text, .. } => porte_un_titre(text.as_deref()),
+            _ => false,
+        };
+        vue(self.bounds(), titree)
     }
 }
 

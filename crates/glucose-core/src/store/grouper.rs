@@ -169,16 +169,14 @@ pub(super) fn boite_du_groupe(board: &Board, racines: &[String]) -> Option<Rect>
         .reduce(|a, b| a.union(b))
 }
 
-/// La boîte d'un nœud de ce tableau — une flèche n'en a pas.
+/// **Ce que l'œil voit d'un nœud de ce tableau** — sa boîte, et le titre d'une membrane (🐞 93) :
+/// la loi du cadre se mesure sur elle. Une flèche n'en a pas.
 fn boite_de(board: &Board, id: &str) -> Option<Rect> {
     if let Some(i) = board.images.iter().find(|i| i.id == id) {
         return Some(i.rect());
     }
-    board
-        .annotations
-        .iter()
-        .find(|a| a.id() == id)
-        .and_then(Annotation::rect)
+    let a = board.annotations.iter().find(|a| a.id() == id)?;
+    a.rect().map(|_| a.encre())
 }
 
 #[cfg(test)]

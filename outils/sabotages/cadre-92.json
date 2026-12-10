@@ -22,8 +22,8 @@
  {
   "nom": "CADRE-92 : rien ne glisse à gauche",
   "fichier": "crates/glucose-core/src/store/cadre.rs",
-  "avant": "            left: r.left.max(cadre.left + marge),",
-  "apres": "            left: r.left.max(cadre.left),",
+  "avant": "            (cadre.left + marge - vue.left).max(0.0),",
+  "apres": "            (cadre.left - vue.left).max(0.0),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -42,8 +42,8 @@
  {
   "nom": "CADRE-92 : rien ne glisse en haut",
   "fichier": "crates/glucose-core/src/store/cadre.rs",
-  "avant": "            top: r.top.max(cadre.top + marge),",
-  "apres": "            top: r.top.max(cadre.top),",
+  "avant": "            (cadre.top + marge - vue.top).max(0.0),",
+  "apres": "            (cadre.top - vue.top).max(0.0),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -162,8 +162,8 @@
  {
   "nom": "CADRE-315 : la porte ne glisse pas dans la marge",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "    let voulue = dans.map_or(voulue, |m| s.dans_la_marge(board, m, voulue));\n",
-  "apres": "",
+  "avant": "    let (dx, dy) = dans.map_or((0.0, 0.0), |m| s.dans_la_marge(board, m, vue));\n",
+  "apres": "    let (dx, dy) = (0.0, 0.0);\n    let _ = vue;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
