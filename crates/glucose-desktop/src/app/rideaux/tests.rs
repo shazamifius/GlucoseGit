@@ -375,3 +375,31 @@ fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue(
         "la taille lâchée est retenue : {retenue} contre {lachee}"
     );
 }
+
+/// **🐞 85 — la bulle paraît sans attendre un autre geste** : la souris qui arrive sur une
+/// languette, ou qui la quitte, demande une image sondée ; celle qui bouge sur la même, ou
+/// ailleurs, n'en demande pas.
+#[test]
+fn rideau_85_entrer_sur_une_languette_demande_une_image() {
+    let (mut app, _) = en_focus_sur_m();
+    let (x, y, w, h) = places(&app.ui, (ECRAN.0 as f32, ECRAN.1 as f32))[0];
+    let aller = |app: &mut GlucoseApp, px: f32, py: f32| {
+        app.sonde_demandee.set(false);
+        app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
+            f64::from(px),
+            f64::from(py),
+        ));
+        app.sonde_demandee.get()
+    };
+    assert!(!aller(&mut app, 20.0, 20.0), "ailleurs, rien");
+    assert!(!aller(&mut app, 30.0, 20.0), "ailleurs encore, rien");
+    assert!(
+        aller(&mut app, x + w / 2.0, y + h / 2.0),
+        "sur la languette"
+    );
+    assert!(
+        !aller(&mut app, x + w / 2.0 + 1.0, y + h / 2.0),
+        "sur la même"
+    );
+    assert!(aller(&mut app, 20.0, 20.0), "elle la quitte");
+}

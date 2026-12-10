@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "RIDEAU-85 : la bulle n'est jamais tenue dans l'image (🐞 85)",
+  "fichier": "crates/glucose-desktop/src/ui/chrome.rs",
+  "avant": "    super::rideaux::infobulle::tenir(ui, typo, theme, (taille, pointer));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_85"
+  ]
+ },
+ {
+  "nom": "RIDEAU-85 : minimiser ne dit plus son effet (🐞 85)",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/infobulle.rs",
+  "avant": "            \"le contenu rapetisse, la membrane garde sa taille\",",
+  "apres": "            \"Minimiser\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_85"
+  ]
+ },
+ {
+  "nom": "RIDEAU-85 : la bulle reste quand le pointeur s'en va (🐞 85)",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/infobulle.rs",
+  "avant": "    let Some(i) = survolee(ui, ecran, pointer) else {\n        ui.infobulle_cache = None;",
+  "apres": "    let Some(i) = survolee(ui, ecran, pointer) else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_85"
+  ]
+ },
+ {
+  "nom": "RIDEAU-85 : la souris sur une languette ne demande pas d'image, la bulle attend un autre geste (🐞 85)",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "        self.survoler_les_languettes(prev_pos);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_85"
+  ]
+ }
+]

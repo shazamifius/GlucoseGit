@@ -119,6 +119,22 @@ impl GlucoseApp {
         self.store.set_viewport(&id, depart);
         Some(cible)
     }
+
+    /// **La languette sous la main a changé** (🐞 85) : sa bulle paraît, ou s'en va. Rien d'autre
+    /// ne demande d'image quand la souris bouge seule ; la sonde ne repeint que la bulle.
+    pub(crate) fn survoler_les_languettes(&self, avant: (f64, f64)) {
+        let ecran = self.taille_de_la_fenetre();
+        let sous = |(x, y): (f64, f64)| {
+            let p = crate::params::Pointer {
+                x: x as f32,
+                y: y as f32,
+            };
+            crate::ui::rideaux::infobulle::survolee(&self.ui, ecran, p)
+        };
+        if sous(avant) != sous(self.mouse_pos) {
+            self.sonder();
+        }
+    }
 }
 
 #[cfg(test)]

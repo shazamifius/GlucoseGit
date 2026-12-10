@@ -138,6 +138,11 @@ pub fn parcourir(
     if let Some(m) = super::bande_vivante::morceau(ui) {
         recevoir(m);
     }
+    // La bulle d'une languette survolée, par-dessus tout (🐞 85).
+    super::rideaux::infobulle::tenir(ui, typo, theme, (taille, pointer));
+    if let Some(m) = super::rideaux::infobulle::morceau(ui) {
+        recevoir(m);
+    }
     crate::perf::stage("minimap");
 }
 

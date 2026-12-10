@@ -74,6 +74,7 @@ impl GlucoseApp {
         if self.ui.question.is_some() || self.ui.context_menu_at.is_some() {
             self.sonder();
         }
+        self.survoler_les_languettes(prev_pos);
         let dx = position.x - prev_pos.0;
         let dy = position.y - prev_pos.1;
 

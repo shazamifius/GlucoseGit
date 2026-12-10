@@ -188,3 +188,72 @@ fn rideau_mode_2_la_languette_dit_son_etat_a_sa_forme() {
     );
     assert_eq!(etire_ici, etire_eteinte, "l'autre reste creux");
 }
+
+/// **🐞 85 — chaque languette dit son nom et son effet au survol** : une bulle à sa gauche, dont
+/// la phrase dit ce que le geste fait ; pointeur ailleurs, plus de bulle.
+#[test]
+fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
+    use crate::params::Pointer;
+    let mut ui = ui_avec(Rideaux::d_une_membrane(
+        vec![("tableau-r".into(), Some((255, 0, 0)))],
+        glucose_core::types::MembraneMode::Classic,
+    ));
+    let typo = Typography::new();
+    let theme = Theme::dark();
+    let p = places(&ui, ECRAN);
+    // Chaque languette dit quelque chose de différent, et la phrase n'est pas le nom.
+    let dits: Vec<_> = ui
+        .rideaux
+        .as_ref()
+        .unwrap()
+        .languettes
+        .iter()
+        .map(|(g, _)| infobulle::dire(g))
+        .collect();
+    for (nom, phrase) in &dits {
+        assert!(
+            !nom.is_empty() && phrase.len() > nom.len(),
+            "{nom} : {phrase}"
+        );
+    }
+    let noms: std::collections::HashSet<_> = dits.iter().map(|d| d.0).collect();
+    assert_eq!(noms.len(), dits.len(), "quatre languettes, quatre noms");
+    assert_eq!(dits[2].0, "Minimiser");
+    assert!(dits[2].1.contains("rapetisse"), "{}", dits[2].1);
+    assert_eq!(dits[3].0, "Étirer");
+    // Sur « minimiser » : une bulle, à sa gauche. Ailleurs : aucune.
+    let sur = Pointer {
+        x: p[2].0 + p[2].2 / 2.0,
+        y: p[2].1 + p[2].3 / 2.0,
+    };
+    infobulle::tenir(&mut ui, &typo, &theme, (ECRAN, sur));
+    let c = ui.infobulle_cache.as_ref().expect("la bulle de minimiser");
+    let m = infobulle::morceau(&ui).expect("un morceau à poser");
+    let crate::ui::chrome::Morceau::Tampon {
+        origine, pixmap, ..
+    } = m
+    else {
+        panic!("un tampon");
+    };
+    assert!(
+        origine.0 + pixmap.width() as f32 <= p[2].0,
+        "à gauche de la languette"
+    );
+    assert!(c.dessins == 1);
+    // Et l'image entière la tient elle-même, et la pose par-dessus tout le reste de la chrome.
+    ui.infobulle_cache = None;
+    let mut noms = Vec::new();
+    let store = glucose_core::store::Store::new("Projet");
+    crate::ui::chrome::parcourir(&store, &mut ui, (&typo, &theme), (ECRAN, sur), |m| {
+        if let crate::ui::chrome::Morceau::Tampon { nom, .. } = m {
+            noms.push(nom);
+        }
+    });
+    assert_eq!(noms.last(), Some(&"infobulle-rideaux"), "{noms:?}");
+    let ailleurs = Pointer { x: 10.0, y: 10.0 };
+    infobulle::tenir(&mut ui, &typo, &theme, (ECRAN, ailleurs));
+    assert!(
+        ui.infobulle_cache.is_none(),
+        "pointeur ailleurs : plus de bulle"
+    );
+}

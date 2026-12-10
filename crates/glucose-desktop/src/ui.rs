@@ -268,6 +268,8 @@ pub struct UiState {
     /// Les languettes des rideaux, quand l'application en montre (RIDEAU-2).
     pub rideaux: Option<rideaux::Rideaux>,
     pub rideaux_cache: Option<rideaux::RideauxCache>,
+    /// La bulle de la languette survolée (🐞 85).
+    pub infobulle_cache: Option<rideaux::infobulle::InfobulleCache>,
     /// L'autre espace, vivant, dans la bande (fiche 277, chantier B).
     pub bande_vivante: bande_vivante::BandeVivante,
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
@@ -357,6 +359,7 @@ impl UiState {
             rail_cache: None,
             rideaux: None,
             rideaux_cache: None,
+            infobulle_cache: None,
             bande_vivante: Default::default(),
             bande_tenue: false,
             rideaux_vus: None,

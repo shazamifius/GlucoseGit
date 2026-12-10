@@ -485,5 +485,7 @@ fn signe_du_mode(
     }
 }
 
+pub mod infobulle;
+
 #[cfg(test)]
 mod tests;
