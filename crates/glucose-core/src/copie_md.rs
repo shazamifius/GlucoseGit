@@ -93,6 +93,8 @@ fn titre_du_texte(texte: &str) -> String {
 struct Pris {
     noms: HashSet<String>,
     dernier: std::collections::HashMap<String, usize>,
+    /// Les numéros essayés, tous noms confondus : le travail de la recherche, compté (pas chronométré).
+    essais: u64,
 }
 
 /// Un nom libre parmi ceux déjà pris (sans tenir compte des majuscules : un disque de Windows ou
@@ -105,6 +107,7 @@ fn nom_libre(pris: &mut Pris, nom: &str, extension: &str) -> String {
     let mut n = pris.dernier.get(&cle).copied().unwrap_or(1);
     loop {
         n += 1;
+        pris.essais += 1;
         let essai = format!("{nom} ({n}){extension}");
         if pris.noms.insert(essai.to_lowercase()) {
             pris.dernier.insert(cle, n);

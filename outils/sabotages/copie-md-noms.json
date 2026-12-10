@@ -1,0 +1,21 @@
+[
+  {
+    "nom": "COPIE-MD — le dernier numéro essayé n'est plus gardé (recherche quadratique)",
+    "fichier": "crates/glucose-core/src/copie_md.rs",
+    "avant": "            pris.dernier.insert(cle, n);\n",
+    "apres": "            let _ = cle;\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "la_recherche_d_un_nom_libre"
+    ]
+  }
+]

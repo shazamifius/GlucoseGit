@@ -135,8 +135,24 @@ fn test_load_project_recale_next_id_au_dessus_des_ids_existants() {
 
 /// R-22 — la génération est O(1). L'implémentation d'origine appelait `id_exists` (scan
 /// complet du projet) pour CHAQUE identifiant : ce test prenait alors plusieurs minutes.
+///
+/// Le travail, compté : chaque appel avance le compteur d'**un** (jamais de sondage ni de saut) ; la
+/// durée seule (5 s, marge ~100×) est le banc `banc_generation_didentifiants`, lancé ici avant une
+/// publication. Un compteur ne voit pas le scan caché derrière un `id_exists` : c'est le banc qui le voit.
 #[test]
-fn test_generation_didentifiants_reste_lineaire() {
+fn test_generation_didentifiants_avance_d_un_par_appel() {
+    let mut store = Store::new("P");
+    let depart = store.next_id;
+    for i in 1..=10_000u64 {
+        let id = store.generate_id("img");
+        assert!(id.ends_with(&(depart + i).to_string()), "{id}");
+    }
+    assert_eq!(store.next_id, depart + 10_000);
+}
+
+#[test]
+#[ignore = "banc de durée : se lance ici avant une publication (`-- --ignored`), jamais dans la suite"]
+fn banc_generation_didentifiants() {
     let mut store = Store::new("P");
     for i in 0..10_000 {
         let id = store.generate_id("img");

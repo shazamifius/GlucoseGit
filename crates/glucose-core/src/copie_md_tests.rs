@@ -1,6 +1,6 @@
 //! La copie de secours en `.md` : ce que le noyau dit qu'on écrira.
 
-use super::{arbre, nom_sur, Contenu, Fichier};
+use super::{arbre, nom_libre, nom_sur, Contenu, Fichier, Pris};
 use crate::types::{Annotation, Project};
 
 /// Les fichiers `.md` (la carte `.canvas` de chaque tableau a ses propres épreuves).
@@ -228,9 +228,7 @@ fn des_milliers_de_textes_de_meme_titre_ne_se_comptent_pas_en_quadratique() {
         .collect();
     a.push(Annotation::text("vrai", 0.0, 0.0, "Note (2)"));
     let p = projet(a);
-    let debut = std::time::Instant::now();
     let f = arbre(&p);
-    let duree = debut.elapsed();
     let noms: std::collections::HashSet<String> = f
         .iter()
         .map(|x| x.chemin.join("/").to_lowercase())
@@ -240,9 +238,23 @@ fn des_milliers_de_textes_de_meme_titre_ne_se_comptent_pas_en_quadratique() {
         f.len(),
         "deux fichiers ne portent jamais le même nom"
     );
+}
+
+/// **La recherche d'un nom libre se compte** : 20 000 textes de même titre demandent, en tout, moins
+/// de deux essais chacun (un numéro de plus à chaque fois, grâce au dernier essayé) — pas les
+/// 200 millions (n²/2) d'une recherche qui repart de « (2) ». Un nombre, le même sur toutes les machines.
+#[test]
+fn la_recherche_d_un_nom_libre_se_compte_en_lineaire() {
+    let mut pris = Pris::default();
+    let n = 20_000u64;
+    for _ in 0..n {
+        nom_libre(&mut pris, "Note", ".md");
+    }
+    assert_eq!(pris.noms.len() as u64, n);
     assert!(
-        duree < std::time::Duration::from_secs(5),
-        "20 000 noms en {duree:?} : la recherche d'un nom libre est redevenue quadratique"
+        pris.essais <= 2 * n,
+        "{} essais pour {n} noms : la recherche est redevenue quadratique",
+        pris.essais
     );
 }
 
