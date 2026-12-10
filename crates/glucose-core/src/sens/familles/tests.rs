@@ -1,7 +1,7 @@
 //! Les épreuves de PARENTE-1 : des documents plantés — des familles connues, noyées dans des textes
 //! du hasard —, et les outils de la loi un par un.
 
-use super::{efron, erfc, jacobi, parente, Hasard, Parente};
+use super::{efron, erfc, jacobi, parente, parente_selon, Hasard, Parente, Ressemblances};
 use std::f64::consts::TAU;
 
 /// **Un hasard qui se rejoue** : un générateur congruentiel (Knuth, MMIX), et des tirages presque
@@ -327,4 +327,41 @@ fn parente_1_trop_peu() {
         vec![None],
         "trop peu pour juger : pas de parent"
     );
+}
+
+/// **Le banc essaie d'autres lois sans changer Glucose** (fiche 317) : sans hasard donné, la parenté
+/// est celle d'aujourd'hui, à l'identique ; un hasard donné remplace celui du document — très large,
+/// il ne laisse aucune famille ni aucune sûreté ; et des ressemblances données remplacent les
+/// cosinus.
+#[test]
+fn parente_selon_lit_le_hasard_et_les_ressemblances_donnes() {
+    let d = 40;
+    let mut t = Tirages(11);
+    let centre = axes(d, &[(0, 1.0)]);
+    let mut sens: Vec<Vec<f32>> = (0..5).map(|_| t.membre(&centre, 0.03)).collect();
+    sens.extend((0..40).map(|_| t.sens(d)));
+    let aujourd_hui = parente(&sens);
+    assert!(aujourd_hui.famille[..5].iter().all(|f| f.is_some()));
+    assert_eq!(
+        parente_selon(&sens, Ressemblances::de(&sens), None),
+        aujourd_hui
+    );
+    let large = Hasard {
+        mediane: 0.9,
+        ecart: 0.2,
+    };
+    let sous_le_large = parente_selon(&sens, Ressemblances::de(&sens), Some(large));
+    assert!(sous_le_large.famille.iter().all(|f| f.is_none()));
+    assert!(sous_le_large.surete.iter().all(|&s| s == 0.0));
+    // Des ressemblances qui ne réunissent que les textes 7 et 8.
+    let donnees = Ressemblances::par(sens.len(), |i, j| if (i, j) == (7, 8) { 0.9 } else { 0.0 });
+    let etroit = Hasard {
+        mediane: 0.0,
+        ecart: 0.1,
+    };
+    let selon = parente_selon(&sens, donnees, Some(etroit));
+    let reunis: Vec<usize> = (0..sens.len())
+        .filter(|&i| selon.famille[i].is_some())
+        .collect();
+    assert_eq!(reunis, [7, 8]);
 }

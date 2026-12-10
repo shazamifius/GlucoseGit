@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "BANC-317 : parente_selon ignore le hasard donné",
+  "fichier": "crates/glucose-core/src/sens/familles.rs",
+  "avant": "let hasard = hasard.or_else(|| Hasard::de(&mut s.paires()));",
+  "apres": "let hasard = Hasard::de(&mut s.paires()).or(hasard);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "parente_selon"
+  ]
+ },
+ {
+  "nom": "BANC-317 : parente lit un hasard fixe au lieu du document",
+  "fichier": "crates/glucose-core/src/sens/familles.rs",
+  "avant": "    parente_selon(sens, Ressemblances::de(sens), None)\n}",
+  "apres": "    parente_selon(sens, Ressemblances::de(sens), Some(Hasard { mediane: 0.0, ecart: 0.5 }))\n}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "parente_selon"
+  ]
+ },
+ {
+  "nom": "BANC-317 : Ressemblances::par n'écrit pas ce que f donne",
+  "fichier": "crates/glucose-core/src/sens/familles.rs",
+  "avant": "                let r = f(i, j);",
+  "apres": "                let r = f(i, j) * 0.1;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "parente_selon"
+  ]
+ },
+ {
+  "nom": "BANC-317 : la précision compte les ambiguës fausses",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "part(justes, reunies - ambigues)",
+  "apres": "part(justes, reunies)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-317 : le rappel compte toutes les paires",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "justes as f64 / attendues.max(1) as f64",
+  "apres": "justes as f64 / ((groupes.len() * (groupes.len() - 1) / 2) as f64)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-317 : la V-measure sans la complétude",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "2.0 * homogeneite * completude / (homogeneite + completude)",
+  "apres": "homogeneite",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-317 : les k-moyennes ne bougent pas leurs centres",
+  "fichier": "crates/glucose-core/tests/banc_ia/mesures.rs",
+  "avant": "                *centre = somme.into_iter().map(|s| s / nombre as f32).collect();",
+  "apres": "                let _ = somme;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ },
+ {
+  "nom": "BANC-317 : les phrases ne se coupent pas à la ligne",
+  "fichier": "crates/glucose-core/tests/banc_ia_suite.rs",
+  "avant": "if c == '\\n' || (fin && c.is_whitespace())",
+  "apres": "if fin && c.is_whitespace()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "banc_ia_suite",
+   "--",
+   "test_les_mesures"
+  ]
+ }
+]

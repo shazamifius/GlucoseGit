@@ -1,0 +1,181 @@
+//! **Les mesures du banc** : la V-measure, la précision et le rappel des paires, les k-moyennes.
+
+use glucose_core::hasard::Hasard;
+use std::collections::HashMap;
+
+fn entropie<'a>(comptes: impl Iterator<Item = &'a usize>, n: f64) -> f64 {
+    comptes
+        .filter(|&&c| c > 0)
+        .map(|&c| {
+            let p = c as f64 / n;
+            -p * p.ln()
+        })
+        .sum()
+}
+
+/// **La V-measure** (Rosenberg et Hirschberg, 2007) : la moyenne harmonique de l'homogénéité (une
+/// grappe ne tient qu'un groupe) et de la complétude (un groupe tient dans une grappe).
+pub fn v_measure(groupes: &[usize], grappes: &[usize]) -> f64 {
+    let n = groupes.len() as f64;
+    let mut table: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut par_groupe: HashMap<usize, usize> = HashMap::new();
+    let mut par_grappe: HashMap<usize, usize> = HashMap::new();
+    for (&g, &k) in groupes.iter().zip(grappes) {
+        *table.entry((g, k)).or_insert(0) += 1;
+        *par_groupe.entry(g).or_insert(0) += 1;
+        *par_grappe.entry(k).or_insert(0) += 1;
+    }
+    let (h_g, h_k) = (
+        entropie(par_groupe.values(), n),
+        entropie(par_grappe.values(), n),
+    );
+    let mut h_g_sachant_k = 0.0;
+    let mut h_k_sachant_g = 0.0;
+    for (&(g, k), &c) in &table {
+        let p = c as f64 / n;
+        h_g_sachant_k -= p * (c as f64 / par_grappe[&k] as f64).ln();
+        h_k_sachant_g -= p * (c as f64 / par_groupe[&g] as f64).ln();
+    }
+    let homogeneite = if h_g == 0.0 {
+        1.0
+    } else {
+        1.0 - h_g_sachant_k / h_g
+    };
+    let completude = if h_k == 0.0 {
+        1.0
+    } else {
+        1.0 - h_k_sachant_g / h_k
+    };
+    if homogeneite + completude == 0.0 {
+        0.0
+    } else {
+        2.0 * homogeneite * completude / (homogeneite + completude)
+    }
+}
+
+/// **Précision et rappel des paires** : les paires qu'une famille réunit (un texte sans famille n'en
+/// réunit aucune), contre celles d'un même groupe. Rend la précision sans les paires ambiguës (deux
+/// groupes différents, que joint seulement un « va aussi avec »), la précision qui les compte
+/// fausses, et le rappel. La précision manque quand aucune famille n'existe.
+pub fn precision_rappel(
+    groupes: &[usize],
+    aussi: &[Vec<usize>],
+    famille: &[Option<usize>],
+) -> (Option<f64>, Option<f64>, f64) {
+    let mut membres: HashMap<usize, Vec<usize>> = HashMap::new();
+    let mut par_groupe: HashMap<usize, u64> = HashMap::new();
+    for (i, f) in famille.iter().enumerate() {
+        *par_groupe.entry(groupes[i]).or_insert(0) += 1;
+        if let Some(f) = f {
+            membres.entry(*f).or_default().push(i);
+        }
+    }
+    let joints = |i: usize, j: usize| {
+        let de = |t: usize| std::iter::once(groupes[t]).chain(aussi[t].iter().copied());
+        de(i).any(|g| de(j).any(|h| g == h))
+    };
+    let (mut justes, mut ambigues, mut reunies) = (0u64, 0u64, 0u64);
+    for m in membres.values() {
+        for (a, &i) in m.iter().enumerate() {
+            for &j in &m[a + 1..] {
+                reunies += 1;
+                if groupes[i] == groupes[j] {
+                    justes += 1;
+                } else if joints(i, j) {
+                    ambigues += 1;
+                }
+            }
+        }
+    }
+    let attendues: u64 = par_groupe
+        .values()
+        .map(|&c| c * c.saturating_sub(1) / 2)
+        .sum();
+    let part = |a: u64, b: u64| (b > 0).then(|| a as f64 / b as f64);
+    (
+        part(justes, reunies - ambigues),
+        part(justes, reunies),
+        justes as f64 / attendues.max(1) as f64,
+    )
+}
+
+fn distance2(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum()
+}
+
+fn plus_proche(v: &[f32], centres: &[Vec<f32>]) -> (usize, f32) {
+    centres
+        .iter()
+        .enumerate()
+        .map(|(c, centre)| (c, distance2(v, centre)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .unwrap_or((0, 0.0))
+}
+
+/// Le départ de k-means++ : chaque centre tiré avec une chance qui croît comme le carré de sa
+/// distance aux centres déjà pris.
+fn departs(sens: &[Vec<f32>], k: usize, hasard: &mut Hasard) -> Vec<Vec<f32>> {
+    let mut centres = vec![sens[hasard.sous(sens.len())].clone()];
+    while centres.len() < k {
+        let poids: Vec<f64> = sens
+            .iter()
+            .map(|v| plus_proche(v, &centres).1 as f64)
+            .collect();
+        let mut tir = hasard.reel() * poids.iter().sum::<f64>();
+        let choisi = poids.iter().position(|&p| {
+            tir -= p;
+            tir <= 0.0
+        });
+        centres.push(sens[choisi.unwrap_or(sens.len() - 1)].clone());
+    }
+    centres
+}
+
+/// **Les k-moyennes** (Lloyd, départ k-means++), d'une graine : la grappe de chaque texte.
+pub fn k_moyennes(sens: &[Vec<f32>], k: usize, graine: u64) -> Vec<usize> {
+    let mut centres = departs(sens, k, &mut Hasard::de(graine));
+    let mut grappes = vec![usize::MAX; sens.len()];
+    for _ in 0..300 {
+        let neuves: Vec<usize> = sens.iter().map(|v| plus_proche(v, &centres).0).collect();
+        if neuves == grappes {
+            break;
+        }
+        grappes = neuves;
+        let mut sommes = vec![(vec![0.0f32; sens[0].len()], 0usize); k];
+        for (v, &g) in sens.iter().zip(&grappes) {
+            sommes[g].1 += 1;
+            sommes[g].0.iter_mut().zip(v).for_each(|(s, x)| *s += x);
+        }
+        for (centre, (somme, nombre)) in centres.iter_mut().zip(sommes) {
+            if nombre > 0 {
+                *centre = somme.into_iter().map(|s| s / nombre as f32).collect();
+            }
+        }
+    }
+    grappes
+}
+
+/// **L'indice de Rand ajusté** (Hubert et Arabie, 1985) : l'accord des paires, corrigé de ce que
+/// le hasard donnerait — 0 pour une partition au hasard ou pour « chacun seul », 1 pour l'identique.
+/// La V-measure, elle, récompense les petites grappes : « chacun seul » y vaut déjà beaucoup.
+pub fn rand_ajuste(groupes: &[usize], grappes: &[usize]) -> f64 {
+    let paires = |c: usize| (c * c.saturating_sub(1) / 2) as f64;
+    let mut table: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut par_groupe: HashMap<usize, usize> = HashMap::new();
+    let mut par_grappe: HashMap<usize, usize> = HashMap::new();
+    for (&g, &k) in groupes.iter().zip(grappes) {
+        *table.entry((g, k)).or_insert(0) += 1;
+        *par_groupe.entry(g).or_insert(0) += 1;
+        *par_grappe.entry(k).or_insert(0) += 1;
+    }
+    let indice: f64 = table.values().map(|&c| paires(c)).sum();
+    let a: f64 = par_groupe.values().map(|&c| paires(c)).sum();
+    let b: f64 = par_grappe.values().map(|&c| paires(c)).sum();
+    let attendu = a * b / paires(groupes.len()).max(1.0);
+    let plafond = 0.5 * (a + b);
+    if plafond == attendu {
+        0.0
+    } else {
+        (indice - attendu) / (plafond - attendu)
+    }
+}

@@ -86,13 +86,17 @@ const MAD_VERS_ECART_TYPE: f64 = 1.482_602_218_505_602;
 
 /// **La parenté d'un document**, depuis le sens de chacun de ses textes (de longueur 1).
 pub fn parente(sens: &[Vec<f32>]) -> Parente {
-    let n = sens.len();
-    let s = Ressemblances::de(sens);
-    let mut paires: Vec<f32> = (0..n)
-        .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
-        .map(|(i, j)| s.de_paire(i, j))
-        .collect();
-    let Some(hasard) = Hasard::de(&mut paires) else {
+    parente_selon(sens, Ressemblances::de(sens), None)
+}
+
+/// **La parenté selon une loi donnée** (le banc, fiche 317) : les ressemblances de chaque paire de
+/// textes, et le hasard auquel les comparer — celui du document lui-même s'il n'est pas donné, ce
+/// que fait [`parente`]. Le banc y essaie d'autres voies (un hasard de référence, la ressemblance
+/// phrase à phrase) sans que Glucose change. `sens` ne sert qu'aux teintes.
+pub fn parente_selon(sens: &[Vec<f32>], s: Ressemblances, hasard: Option<Hasard>) -> Parente {
+    let n = s.n;
+    let hasard = hasard.or_else(|| Hasard::de(&mut s.paires()));
+    let Some(hasard) = hasard.filter(|_| n >= 2) else {
         return Parente {
             famille: vec![None; n],
             teintes: Vec::new(),
@@ -100,7 +104,6 @@ pub fn parente(sens: &[Vec<f32>]) -> Parente {
             parent: vec![None; n],
         };
     };
-    drop(paires);
     let parent: Vec<Option<usize>> = (0..n)
         .map(|i| {
             (0..n)
@@ -154,14 +157,16 @@ impl Parente {
 /// **Le hasard d'un document** : la loi des ressemblances de deux de ses textes pris au hasard,
 /// supposée normale, lue par sa médiane et son écart absolu médian.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct Hasard {
-    pub(super) mediane: f64,
-    pub(super) ecart: f64,
+pub struct Hasard {
+    /// La ressemblance médiane de deux textes sans rapport.
+    pub mediane: f64,
+    /// Son écart-type, estimé par l'écart absolu médian.
+    pub ecart: f64,
 }
 
 impl Hasard {
     /// Le hasard de ces ressemblances (leur ordre est perdu) ; rien sans aucune paire.
-    pub(super) fn de(paires: &mut [f32]) -> Option<Self> {
+    pub fn de(paires: &mut [f32]) -> Option<Self> {
         let mediane = la_mediane(paires)?;
         for p in paires.iter_mut() {
             *p = (f64::from(*p) - mediane).abs() as f32;
@@ -286,18 +291,33 @@ pub(super) fn erfc(x: f64) -> f64 {
 }
 
 /// La matrice des ressemblances, pleine.
-struct Ressemblances {
+/// **Les ressemblances de chaque paire de textes** d'un document, en table pleine.
+pub struct Ressemblances {
     n: usize,
     m: Vec<f32>,
 }
 
 impl Ressemblances {
-    fn de(sens: &[Vec<f32>]) -> Self {
-        let n = sens.len();
+    /// Le cosinus de chaque paire de ces sens.
+    pub fn de(sens: &[Vec<f32>]) -> Self {
+        Self::par(sens.len(), |i, j| super::ressemblance(&sens[i], &sens[j]))
+    }
+
+    /// La ressemblance de chaque paire, une fois, dans l'ordre des `(i, j)` avec `i < j`.
+    pub fn paires(&self) -> Vec<f32> {
+        let n = self.n;
+        (0..n)
+            .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
+            .map(|(i, j)| self.de_paire(i, j))
+            .collect()
+    }
+
+    /// Les ressemblances que donne `f` à chaque paire de `n` textes (`f(i, j)` pour `i < j`).
+    pub fn par(n: usize, f: impl Fn(usize, usize) -> f32) -> Self {
         let mut m = vec![0.0; n * n];
         for i in 0..n {
             for j in i + 1..n {
-                let r = super::ressemblance(&sens[i], &sens[j]);
+                let r = f(i, j);
                 m[i * n + j] = r;
                 m[j * n + i] = r;
             }
@@ -305,7 +325,8 @@ impl Ressemblances {
         Self { n, m }
     }
 
-    fn de_paire(&self, i: usize, j: usize) -> f32 {
+    /// La ressemblance des textes `i` et `j`.
+    pub fn de_paire(&self, i: usize, j: usize) -> f32 {
         self.m[i * self.n + j]
     }
 }
