@@ -35,6 +35,10 @@ for f in model.onnx tokenizer.json; do
 done
 timeout 1200 nix-shell -p "python3.withPackages(p:[p.numpy p.safetensors p.tokenizers p.onnxruntime])" \
   --run "python3 -I outils/sens/banc_vecteurs.py"
+# La table de l'IDF que Glucose embarque (fiche 320), refaite du corpus de référence ; si elle change,
+# git status le montre, et la mesure qui suit la lit déjà.
+timeout 1200 bash outils/borne.sh nix develop -c cargo test -p glucose-core --test banc_ia_suite -- \
+  --ignored --exact lettres_idf_se_refait
 BANC_MODELES="$(IFS=:; echo "${modeles[*]}")" SORTIE_BRUTE=1 timeout 1800 bash outils/borne.sh \
-  nix develop -c cargo test -p glucose-core --test banc_ia_suite -- --ignored --nocapture banc_ia
+  nix develop -c cargo test -p glucose-core --test banc_ia_suite -- --ignored --nocapture --exact banc_ia
 echo "Les chiffres : $racine/docs/banc-ia/resultats.md"

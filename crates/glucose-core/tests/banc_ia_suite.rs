@@ -244,7 +244,7 @@ fn autres_modeles() -> Vec<(String, Sens<'static>)> {
 /// retenu, puis le poids des n-grammes.
 fn section_des_lois(modele: &Sens, jeux: &[Jeu], fixe: &Idf) -> String {
     let mut lois = String::from("# Le banc de l'IA interne (fiches 317, 318 et 319)\n\n## Les lois de parenté, sur le mélange embarqué + lettres (fiche 319)\n\n| loi | jeu | familles | sans famille | précision des paires | rappel des paires | Rand ajusté | AUC de la sûreté | sûreté non nulle | temps |\n|---|---|---|---|---|---|---|---|---|---|\n");
-    let mut poids = String::from("\n## Le poids des n-grammes (fiche 319) : plus proche voisin juste, et Rand ajusté de chaque loi de rang\n\n| jeu | IDF | lettres seules | mélange | (a) | FINCH 1 | FINCH 2 | (b) | (c) |\n|---|---|---|---|---|---|---|---|---|\n");
+    let mut poids = String::from("\n## Le poids des n-grammes (fiche 319) : plus proche voisin juste, et Rand ajusté de chaque loi de rang\n\n| jeu | IDF | lettres seules | mélange | aujourd'hui | (a) | FINCH 1 | FINCH 2 | (b) | (c) |\n|---|---|---|---|---|---|---|---|---|---|\n");
     for jeu in jeux {
         let p = plonger(modele, jeu);
         for l in banc_ia::table_lois::lignes_des_lois(&p) {
@@ -496,4 +496,18 @@ fn test_les_lois_poids_des_ngrammes_sans_idf_ou_fixe() {
     // Le document seul, sur deux textes, donne au « le » commun le poids le plus faible aussi.
     let doc = peser(&deux, Poids::Document);
     assert!(cosinus(&doc[0], &doc[1]) < cosinus(&sans[0], &sans[1]));
+}
+
+/// **La table de l'IDF embarquée** (fiche 320) : refaite du corpus de référence du banc (563
+/// paragraphes de Wikipédia, `outils/sens/banc_tirer.py`). `bash outils/sens/banc.sh` la refait ;
+/// une table qui change se voit dans `git status`.
+#[test]
+#[ignore = "le banc : bash outils/sens/banc.sh"]
+fn lettres_idf_se_refait() {
+    use glucose_core::sens::lettres::Idf;
+    let corpus = reference().expect("docs/banc-ia/reference-wikipedia.tsv");
+    let textes: Vec<&str> = corpus.textes.iter().map(String::as_str).collect();
+    let table = Idf::de(&textes).en_octets();
+    let chemin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("donnees/lettres-idf.bin");
+    std::fs::write(chemin, table).expect("la table s'écrit");
 }

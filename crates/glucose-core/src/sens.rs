@@ -30,6 +30,7 @@
 
 mod decoupeur;
 pub mod familles;
+pub mod lettres;
 pub mod liens;
 mod pourquoi;
 mod unicode;

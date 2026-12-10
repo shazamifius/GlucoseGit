@@ -1,7 +1,7 @@
 //! Les épreuves de PARENTE-2 : ce que l'IA dit des textes, par le vrai chemin — l'application, son
 //! image, et le fil qui réveille la boucle.
 
-use super::{besoin, suffit, Parente};
+use super::{besoin, suffit, Calcul, Parente};
 use crate::app::GlucoseApp;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
@@ -356,4 +356,59 @@ fn parente_4_chaque_fleche_entre_deux_textes_recoit_un_avis() {
         (None, None),
         "une flèche que l'humain tire, ou qu'il a reprise, n'est pas jugée"
     );
+}
+
+/// **Écrire ailleurs ne change pas les lettres d'un texte** (le chef, 10/12 23 h 59 ; fiche 320) :
+/// le vecteur de ses lettres ne dépend que de lui — pas d'un IDF lu sur le document —, au bit près ;
+/// c'est la base d'une teinte stable. Deux calculs neufs, sans rien de gardé de l'un à l'autre.
+#[test]
+fn lettres_1_ajouter_un_texte_ne_change_pas_les_lettres_d_un_autre() {
+    let tous: Vec<&str> = MUSIQUE.iter().chain(&EAU).chain(&SEULS).copied().collect();
+    let textes = |n: usize| -> Vec<(String, String)> {
+        tous[..n]
+            .iter()
+            .enumerate()
+            .map(|(k, t)| (format!("t{k}"), t.to_string()))
+            .collect()
+    };
+    let lettres_de = |n: usize| {
+        let mut calcul = Calcul::default();
+        let _ = calcul.calculer(textes(n), Default::default());
+        calcul.lettres
+    };
+    let (avant, apres) = (lettres_de(4), lettres_de(tous.len()));
+    assert_eq!(avant.len(), 4);
+    for (texte, v) in &avant {
+        let w = &apres[texte];
+        assert_eq!(v.len(), w.len());
+        assert!(v
+            .iter()
+            .zip(w)
+            .all(|(a, b)| a.0 == b.0 && a.1.to_bits() == b.1.to_bits()));
+    }
+}
+
+/// **Glucose calcule la loi du banc** (fiche 320) : l'avis de chaque texte est, au bit près, celui
+/// que `parente_selon` tire du mélange du sens et des lettres — ce que le banc mesure.
+#[test]
+fn lettres_1_la_parente_de_glucose_est_celle_du_melange() {
+    use glucose_core::sens::{self, familles, lettres};
+    let tous: Vec<&str> = MUSIQUE.iter().chain(&EAU).chain(&SEULS).copied().collect();
+    let textes: Vec<(String, String)> = (tous.iter().enumerate())
+        .map(|(k, t)| (format!("t{k}"), t.to_string()))
+        .collect();
+    let avis = Calcul::default().calculer(textes, Default::default());
+    let modele = sens::embarque().expect("le modèle se lit");
+    let idf = lettres::Idf::embarque().expect("la table se lit");
+    let vecteurs: Vec<Vec<f32>> = tous
+        .iter()
+        .map(|t| modele.plonger(t).expect("lu"))
+        .collect();
+    let l: Vec<lettres::Creux> = tous.iter().map(|t| lettres::lettres(t, idf)).collect();
+    let attendu = familles::parente_selon(&vecteurs, lettres::ressemblances(&vecteurs, &l), None);
+    for k in 0..tous.len() {
+        let a = &avis[&format!("t{k}")];
+        assert_eq!(a.surete.to_bits(), attendu.surete[k].to_bits(), "t{k}");
+        assert_eq!(a.famille, attendu.famille[k], "t{k}");
+    }
 }

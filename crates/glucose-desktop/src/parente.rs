@@ -28,7 +28,7 @@
 //! **Sans fil** (une épreuve, un banc), le calcul se fait sur place, avant l'image : déterministe.
 
 use crate::plateforme::Reveil;
-use glucose_core::sens::{self, familles};
+use glucose_core::sens::{self, familles, lettres};
 use glucose_core::store::Store;
 use liens::Liens;
 use std::collections::HashMap;
@@ -158,16 +158,20 @@ struct Calcul {
     /// Le sens de chaque texte déjà lu, par son texte : il ne se relit pas tant qu'il ne change
     /// pas. Ce qu'une demande ne porte plus s'oublie.
     sens: HashMap<String, Option<Vec<f32>>>,
+    /// Les lettres de chaque texte déjà lu (fiche 320), gardées de même : elles ne dépendent que de
+    /// lui.
+    lettres: HashMap<String, lettres::Creux>,
     /// La mémoire a-t-elle déjà manqué ? La chronique ne le dit qu'une fois.
     a_manque: bool,
 }
 
 impl Calcul {
     fn calculer(&mut self, textes: Textes, liens: Liens) -> Avis {
-        let Some(modele) = sens::embarque() else {
+        let (Some(modele), Some(idf)) = (sens::embarque(), lettres::Idf::embarque()) else {
             return Avis::new();
         };
         let mut gardes = HashMap::with_capacity(textes.len());
+        let mut lettres_gardees = HashMap::with_capacity(textes.len());
         let mut lire = |texte: &str| {
             let lu = gardes
                 .get(texte)
@@ -177,21 +181,29 @@ impl Calcul {
             gardes.insert(texte.to_string(), lu.clone());
             lu
         };
-        let (mut ids, mut vecteurs) = (Vec::new(), Vec::new());
+        let (mut ids, mut vecteurs, mut creux) = (Vec::new(), Vec::new(), Vec::new());
         for (id, texte) in textes {
             if let Some(v) = lire(&texte) {
+                let c: lettres::Creux = (lettres_gardees.get(&texte).cloned())
+                    .or_else(|| self.lettres.remove(&texte))
+                    .unwrap_or_else(|| lettres::lettres(&texte, idf));
+                lettres_gardees.insert(texte, c.clone());
                 ids.push(id);
                 vecteurs.push(v);
+                creux.push(c);
             }
         }
         for nom in liens.noms() {
             lire(nom);
         }
         self.sens = gardes;
+        self.lettres = lettres_gardees;
         if !self.la_memoire_suffit(vecteurs.len()) {
             return Avis::new();
         }
-        let mut parente = familles::parente(&vecteurs);
+        // La loi d'aujourd'hui, sur le mélange du sens et des lettres (le chef, 10/12 23 h 59).
+        let melange = lettres::ressemblances(&vecteurs, &creux);
+        let mut parente = familles::parente_selon(&vecteurs, melange, None);
         parente.orienter(0.0);
         let fleches = liens.juger((&ids, &vecteurs), |nom| {
             self.sens.get(nom).cloned().flatten()

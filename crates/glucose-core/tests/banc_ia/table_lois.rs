@@ -120,7 +120,7 @@ pub fn lignes_des_poids(p: &Plonge, fixe: &Idf) -> Vec<String> {
         .map(|((nom, w), seules)| {
             let s = melange(p, w);
             let voisin = plus_proches(&s, n);
-            let rands: Vec<String> = LOIS[1..]
+            let rands: Vec<String> = LOIS
                 .iter()
                 .map(|loi| {
                     let l = (loi.1)(p, &s);

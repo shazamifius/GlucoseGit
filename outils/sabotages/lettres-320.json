@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "LETTRES-320 : l'IDF du document rétabli (le vecteur d'un texte dépend des autres)",
+  "fichier": "crates/glucose-desktop/src/parente.rs",
+  "avant": "        let (Some(modele), Some(idf)) = (sens::embarque(), lettres::Idf::embarque()) else {",
+  "apres": "        let du_document = lettres::Idf::de(&textes.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>());\n        let (Some(modele), Some(idf)) = (sens::embarque(), Some(&du_document)) else {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : Glucose oublie les lettres",
+  "fichier": "crates/glucose-desktop/src/parente.rs",
+  "avant": "        let melange = lettres::ressemblances(&vecteurs, &creux);",
+  "apres": "        let melange = familles::Ressemblances::de(&vecteurs);\n        let _ = &creux;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : l'empreinte FNV change de graine",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "0x811c_9dc5u32",
+  "apres": "0x811c_9dc6u32",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : aucun IDF",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "        ((1.0 + self.textes as f32) / (1.0 + f32::from(df))).ln() + 1.0",
+  "apres": "        ((1.0 + self.textes as f32) / (1.0 + f32::from(df))).ln() * 0.0 + 1.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : les comptes non adoucis",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "*tf = (1.0 + tf.ln()) * idf.poids(*h)",
+  "apres": "*tf = *tf * idf.poids(*h)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : le vecteur non normé",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "        .for_each(|(_, x)| *x /= norme.max(f32::MIN_POSITIVE));",
+  "apres": "        .for_each(|(_, x)| *x /= norme.min(1.0).max(1.0));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : sans la frontière du début",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "    propre.push(' ');\n    for mot",
+  "apres": "    for mot",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : sans les bouts de 5 lettres",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "(3..=5)",
+  "apres": "(3..=4)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : le mélange sans les lettres",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": "0.5 * (super::ressemblance(&sens[i], &sens[j]) + cosinus(&lettres[i], &lettres[j]))",
+  "apres": "super::ressemblance(&sens[i], &sens[j]) + 0.0 * cosinus(&lettres[i], &lettres[j])",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ },
+ {
+  "nom": "LETTRES-320 : la table mal rangée se lit",
+  "fichier": "crates/glucose-core/src/sens/lettres.rs",
+  "avant": ".all(|w| w[0].0 < w[1].0)",
+  "apres": ".all(|w| w[0].0 != w[1].0 || true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "lettres_1"
+  ]
+ }
+]

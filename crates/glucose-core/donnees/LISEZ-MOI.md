@@ -20,6 +20,18 @@
 * **La référence des épreuves** (`src/sens/tests/reference.txt`) : `outils/sens/reference.py`.
   **Les tables Unicode du découpeur** (`src/sens/unicode.rs`) : `outils/sens/tables.py`.
 
+# La table des lettres
+
+`lettres-idf.bin` (~430 Ko) dit, pour chaque bout de 3 à 5 lettres, dans combien de textes d'un corpus
+varié il paraît : l'IDF fixe des lettres d'un texte (`src/sens/lettres.rs`, fiches 318 à 320). Elle
+ne garde que des nombres — l'empreinte FNV-1a de chaque bout et son compte —, aucun texte.
+
+* **Le corpus** : le premier paragraphe de 563 articles de Wikipédia en français (sur 600 tirés à pas
+  fixe dans le jeu `wikimedia/wikipedia`, version `20231101.fr`, Hugging Face ; textes sous CC BY-SA),
+  tiré par `outils/sens/banc_tirer.py` dans le dépôt privé du banc.
+* **La refaire** : `bash outils/sens/banc.sh` (l'épreuve ignorée `lettres_idf_se_refait`).
+* **Son empreinte** (SHA-256) : `6d8ecfc30381fbd9584cefbea525f8be3bca17b720891417057baae095ef464e`
+
 # Le modèle du détourage
 
 `detourage-u2netp.bin` est le modèle que le geste « Détourer » emploie (DETOURER-1, fiche 121 ; la

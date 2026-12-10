@@ -6,7 +6,7 @@ use super::mesures::{plus_proche_juste, precision_rappel, rand_ajuste};
 use super::ngrammes::{cosinus, tfidf};
 use crate::Plonge;
 use glucose_core::sens::familles::{self, Parente, Ressemblances};
-use glucose_core::sens::{ressemblance, Sens};
+use glucose_core::sens::{lettres, ressemblance, Sens};
 use std::time::Instant;
 
 /// Les vecteurs qu'un candidat hors du noyau a écrits (`outils/sens/banc_vecteurs.py`) pour ce jeu,
@@ -98,6 +98,37 @@ pub fn lignes(p: &Plonge, modele: &Sens, fichier: &str) -> Vec<String> {
             Ressemblances::par(n, |i, j| 0.5 * (embarque(i, j) + lettres(i, j))),
         ),
     ];
+    // Ce que Glucose calcule (fiche 320) : le noyau même, `sens::lettres` et son IDF embarqué.
+    let idf = lettres::Idf::embarque().expect("la table de l'IDF se lit");
+    let debut = Instant::now();
+    let siennes: Vec<lettres::Creux> = textes.iter().map(|t| lettres::lettres(t, idf)).collect();
+    let ms_noyau = debut.elapsed().as_secs_f64() * 1000.0;
+    // Le temps de la parenté entière (lire, comparer chaque paire, la loi), avant et après.
+    let parente_entiere = |avec_lettres: bool| {
+        let debut = Instant::now();
+        let vecteurs: Vec<Vec<f32>> = textes.iter().filter_map(|t| modele.plonger(t)).collect();
+        let s = if avec_lettres {
+            let l: Vec<lettres::Creux> = textes.iter().map(|t| lettres::lettres(t, idf)).collect();
+            lettres::ressemblances(&vecteurs, &l)
+        } else {
+            Ressemblances::de(&vecteurs)
+        };
+        let _ = familles::parente_selon(&vecteurs, s, None);
+        debut.elapsed().as_secs_f64()
+    };
+    println!(
+        "parenté entière, {} : {n} textes, {:.2} s avant, {:.2} s avec les lettres",
+        p.jeu.nom,
+        parente_entiere(false),
+        parente_entiere(true)
+    );
+    out.push(ligne(
+        p,
+        "**Glucose : embarqué + lettres, IDF fixe (le noyau)**",
+        "15 Mo + 0,43 Mo",
+        Some(ms_embarque + ms_noyau),
+        lettres::ressemblances(&p.sens, &siennes),
+    ));
     if let Some((v, ms)) = vecteurs("potion", fichier, p) {
         let potion = |i: usize, j: usize| ressemblance(&v[i], &v[j]);
         out.push(ligne(
