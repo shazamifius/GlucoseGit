@@ -121,6 +121,16 @@ impl Board {
         self.annotations.iter().find(|a| a.id() == id)
     }
 
+    /// Le nœud de ce rang dans l'ordre du tableau (l'ordre de dessin).
+    pub fn annotation_de_rang(&self, rang: usize) -> &Annotation {
+        &self.annotations[rang]
+    }
+
+    /// Les nœuds de ce tableau avec leur rang, dans l'ordre du tableau.
+    pub fn annotations_avec_rang(&self) -> impl Iterator<Item = (usize, &Annotation)> {
+        self.annotations.iter().enumerate()
+    }
+
     pub fn dossier(&self, id: &str) -> Option<&CanvasFolder> {
         self.folders.iter().find(|f| f.id == id)
     }

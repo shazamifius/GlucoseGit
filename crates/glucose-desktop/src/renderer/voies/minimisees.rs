@@ -51,11 +51,8 @@ impl Renderer {
                 theme: &self.theme,
                 sens: &self.sens_des_textes,
             };
-            let lueurs = lueurs_a_poser(
-                (store, kit),
-                (pass, overlay.designees, edition),
-                (ecran, false),
-            );
+            let lecture = (pass, overlay.designees, edition);
+            let lueurs = lueurs_a_poser((store, kit), lecture, (ecran, false));
             confie.lueurs.extend(lueurs);
             let theme = (store, &self.theme);
             scene::membranes::ajouter_les_formes_des_membranes(

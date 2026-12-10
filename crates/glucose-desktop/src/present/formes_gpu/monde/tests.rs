@@ -191,6 +191,7 @@ fn test_un_defilement_n_ecrit_pas_les_formes() {
         &monde(0.3, (10.0, 10.0), vec![tuile.clone()]),
     );
     let reference = f.monde.reserve.etat();
+    let ecrites = f.monde.reserve.ecrites();
     for k in 1..20 {
         let d = f64::from(k) * 1.7;
         f.preparer_le_monde(
@@ -201,6 +202,11 @@ fn test_un_defilement_n_ecrit_pas_les_formes() {
             f.monde.reserve.etat(),
             reference,
             "un défilement a écrit des formes"
+        );
+        assert_eq!(
+            f.monde.reserve.ecrites(),
+            ecrites,
+            "un défilement a récrit une tuile sur la carte"
         );
     }
     // Une version nouvelle les réécrit.

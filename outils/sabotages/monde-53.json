@@ -1,0 +1,122 @@
+[
+  {
+    "nom": "53 — le repère de la tuile oublie son origine",
+    "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+    "avant": "x: -origine.0,",
+    "apres": "x: -origine.0 + 1.0,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_53_la_tuile"
+    ]
+  },
+  {
+    "nom": "53 — la table n'applique pas l'échelle à l'origine",
+    "fichier": "crates/glucose-desktop/src/present/monde_gpu.rs",
+    "avant": "origine.0 * vue.echelle + vue.decalage.0",
+    "apres": "origine.0 + vue.decalage.0",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "formes_gpu::monde"
+    ]
+  },
+  {
+    "nom": "53 — le nuanceur oublie le décalage de la tuile",
+    "fichier": "crates/glucose-desktop/src/present/formes_gpu/formes.wgsl",
+    "avant": "p.m.xy * t.x + t.yz, p.m.zw * t.x + t.yz",
+    "apres": "p.m.xy * t.x, p.m.zw * t.x",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "formes_gpu::monde"
+    ]
+  },
+  {
+    "nom": "53 — le rayon ne suit pas l'échelle",
+    "fichier": "crates/glucose-desktop/src/present/formes_gpu/formes.wgsl",
+    "avant": "vec4<f32>(p.t.x * t.x, p.t.y * t.x, p.t.z, p.t.w)",
+    "apres": "vec4<f32>(p.t.x, p.t.y * t.x, p.t.z, p.t.w)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "formes_gpu::monde"
+    ]
+  },
+  {
+    "nom": "53 — la réserve ne relit jamais une tuile changée",
+    "fichier": "crates/glucose-desktop/src/present/monde_gpu.rs",
+    "avant": "connus.get(&t.rang).map(|c| c.0) != Some(t.version)",
+    "apres": "connus.get(&t.rang).is_none()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "formes_gpu::monde"
+    ]
+  },
+  {
+    "nom": "53 — la réserve récrit tout à chaque image",
+    "fichier": "crates/glucose-desktop/src/present/monde_gpu.rs",
+    "avant": "connus.get(&t.rang).map(|c| c.0) != Some(t.version)",
+    "apres": "true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "formes_gpu::monde"
+    ]
+  }
+]

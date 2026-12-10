@@ -64,7 +64,7 @@ pub(in crate::renderer) fn a_dessiner<'a>(
     if !volants_seuls {
         return Box::new(pass.visibles_de(board).annotations());
     }
-    let saisi = edition.and_then(|e| board.annotations.iter().find(|a| a.id() == e.ann_id));
+    let saisi = edition.and_then(|e| board.annotation(&e.ann_id));
     Box::new(pass.vues.iter().map(|(_, a)| a).chain(saisi))
 }
 

@@ -141,7 +141,8 @@ impl Pavage {
         };
         let debut = Instant::now();
         while let Some((cellule, rangs)) = chantier.cellules.get(chantier.suivant) {
-            let noeuds: Vec<&Annotation> = rangs.iter().map(|&r| &board.annotations[r]).collect();
+            let noeuds: Vec<&Annotation> =
+                rangs.iter().map(|&r| board.annotation_de_rang(r)).collect();
             self.relever_la_tuile(*cellule, &noeuds, &lecture);
             chantier.suivant += 1;
             if budget.is_some_and(|b| debut.elapsed() >= b) {
@@ -164,6 +165,25 @@ impl Pavage {
             }
         }
         self.repere = Some(chantier.repere);
+    }
+
+    /// **Le monde de cette image** : sous le seuil, les tuiles se tiennent à jour d'un coup, et se
+    /// posent ; juste au-dessus, elles se préparent dans le temps qui reste, pour que le seuil ne
+    /// bloque pas.
+    pub(in crate::renderer) fn pour_l_image(
+        &mut self,
+        (regime, gris): (&Regime, bool),
+        vue: (PaintKit<'_>, &Store, ViewPass<'_>),
+        lecture: Reglages<'_>,
+    ) -> (MondeDesFormes, MondeDesLueurs) {
+        if gris {
+            self.avancer(vue, lecture, None);
+            return self.a_poser(regime);
+        }
+        if regime.est_au_franchissement() {
+            self.avancer(vue, lecture, Some(PRECHAUFFAGE));
+        }
+        Default::default()
     }
 
     /// **Le monde de cette image** : les tuiles qui touchent l'écran — leurs formes et leurs lueurs.
@@ -257,7 +277,7 @@ impl Chantier {
     fn ouvrir(board: &Board, repere: Repere) -> Self {
         let volants: HashSet<&str> = repere.volants.iter().map(String::as_str).collect();
         let mut cellules: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
-        for (rang, ann) in board.annotations.iter().enumerate() {
+        for (rang, ann) in board.annotations_avec_rang() {
             let Annotation::Text { x, y, .. } = ann else {
                 continue;
             };
@@ -279,15 +299,18 @@ impl Chantier {
     }
 }
 
+/// Ce que le repère lit de l'image : les nœuds en vol, les éclairages, les passages désignés, la saisie.
+type DeLImage<'a> = (
+    ViewPass<'a>,
+    &'a [Eclairage],
+    &'a [(String, f32)],
+    Option<&'a TextEditSession>,
+);
+
 fn repere_de(
     board: &Board,
     (store, kit): (&Store, PaintKit<'_>),
-    (pass, eclairages, designees, edition): (
-        ViewPass<'_>,
-        &[Eclairage],
-        &[(String, f32)],
-        Option<&TextEditSession>,
-    ),
+    (pass, eclairages, designees, edition): DeLImage<'_>,
 ) -> Repere {
     let mut volants: Vec<String> = pass.vues.iter().map(|(_, a)| a.id().to_string()).collect();
     volants.extend(edition.map(|e| e.ann_id.clone()));
@@ -367,6 +390,27 @@ fn vivacite_de(ann: &Annotation, designees: &[(String, f32)]) -> f32 {
         .map_or(0.0, |(_, v)| v.clamp(0.0, 1.0))
 }
 
+/// **La passe des tuiles** : l'échelle 1, la vue calée sur l'origine de la tuile (le local), rien
+/// qui rogne. C'est elle qui fait de `écran = local × échelle + décalage` une égalité.
+fn passe_locale<'a>(kit: PaintKit<'a>, origine: (f64, f64)) -> Pass<'a> {
+    let echelle = WorldScale::new(1.0, 1.0);
+    Pass {
+        typography: kit.typography,
+        math: kit.math,
+        mises_en_page: kit.mises_en_page,
+        tints: kit.tints,
+        theme: kit.theme,
+        vp: Viewport {
+            x: -origine.0,
+            y: -origine.1,
+            scale: 1.0,
+        },
+        scale: echelle,
+        clip: Clip::nouveau((SANS_BORNE, SANS_BORNE), -SANS_BORNE, echelle),
+        poignees: false,
+    }
+}
+
 /// **Le gris et la lueur de ces nœuds, en unités du monde relatives à `origine`**, et où ils
 /// touchent le monde.
 fn relever(
@@ -374,23 +418,8 @@ fn relever(
     origine: (f64, f64),
     lecture: &Lecture<'_>,
 ) -> (Vec<Primitive>, Vec<Lueur>, [f64; 4]) {
-    let vp = Viewport {
-        x: -origine.0,
-        y: -origine.1,
-        scale: 1.0,
-    };
-    let echelle = WorldScale::new(1.0, 1.0);
-    let ctx = Pass {
-        typography: lecture.kit.typography,
-        math: lecture.kit.math,
-        mises_en_page: lecture.kit.mises_en_page,
-        tints: lecture.kit.tints,
-        theme: lecture.kit.theme,
-        vp,
-        scale: echelle,
-        clip: Clip::nouveau((SANS_BORNE, SANS_BORNE), -SANS_BORNE, echelle),
-        poignees: false,
-    };
+    let ctx = passe_locale(lecture.kit, origine);
+    let (vp, echelle) = (ctx.vp, ctx.scale);
     let mut releve = Releve::nouveau((SANS_BORNE, SANS_BORNE));
     let mut lueurs = Vec::with_capacity(noeuds.len());
     for ann in noeuds {
@@ -479,3 +508,6 @@ impl Regime {
         !WorldScale::new(self.vue.scale, self.densite).draws_detail()
     }
 }
+
+#[cfg(test)]
+mod tests;

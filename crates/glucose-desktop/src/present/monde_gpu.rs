@@ -118,6 +118,8 @@ pub(crate) struct Reserve {
     utilises: u32,
     /// Les éléments à poser à cette image : une plage par tuile visible.
     a_poser: Vec<Range<u32>>,
+    /// Combien de tuiles ont été écrites sur la carte depuis le début : ce qu'un défilement ne fait pas.
+    ecrites: u64,
 }
 
 /// **Une tuile visible** : son rang stable, sa version, combien d'éléments elle porte.
@@ -135,6 +137,7 @@ impl Reserve {
             octets,
             connus: HashMap::new(),
             utilises: 0,
+            ecrites: 0,
             a_poser: Vec::new(),
         }
     }
@@ -179,6 +182,7 @@ impl Reserve {
                 let ou = u64::from(debut) * self.octets;
                 file.write_buffer(&self.tampon.tampon, ou, &dans);
             }
+            self.ecrites += 1;
             self.connus.insert(t.rang, (t.version, debut..debut + n));
             self.utilises += n;
         }
@@ -191,6 +195,11 @@ impl Reserve {
     /// Les éléments à poser : une plage par tuile visible, non vide.
     pub(crate) fn plages(&self) -> impl Iterator<Item = Range<u32>> + '_ {
         self.a_poser.iter().filter(|r| !r.is_empty()).cloned()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn ecrites(&self) -> u64 {
+        self.ecrites
     }
 
     #[cfg(test)]

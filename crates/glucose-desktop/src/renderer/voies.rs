@@ -459,6 +459,40 @@ impl Renderer {
         confie
     }
 
+    /// **La scène de cette image** : les lueurs, les membranes, les zones du premier rang et les
+    /// flèches — ce que le monde en tuiles ne porte pas.
+    fn la_scene(
+        &self,
+        (store, kit, pass): (&Store, PaintKit<'_>, ViewPass<'_>),
+        (overlay, gris): (&SceneOverlay<'_>, bool),
+        (taille, ecran): ((u32, u32), (f32, f32)),
+    ) -> Confie {
+        let edition = overlay.editing;
+        let lueurs = lueurs_a_poser(
+            (store, kit),
+            (pass, overlay.designees, edition),
+            (ecran, gris),
+        );
+        crate::perf::stage("lueurs");
+        let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
+        let zones = premier_rang((store, kit), pass, ecran);
+        crate::perf::stage("membranes");
+        let fleches = super::arrow::fleches_a_poser(
+            &self.sens_des_textes,
+            (store, pass, super::arrow::Main::de(overlay)),
+            (&self.typography, &self.math),
+            ecran,
+        );
+        crate::perf::stage("fleches");
+        Confie {
+            lueurs,
+            zones,
+            membranes,
+            fleches,
+            ..Confie::default()
+        }
+    }
+
     /// **Tout ce que la carte a besoin de savoir** pour cette image : le fond, les lueurs,
     /// les photos, les composants.
     ///
@@ -507,41 +541,17 @@ impl Renderer {
         // (fiche 301) : les boucles ne gardent que ce qui n'est pas à sa place du document
         // (glissade, saisie).
         let gris = regime.est_au_gris();
-        let lueurs = lueurs_a_poser(
-            (store, kit),
-            (pass, overlay.designees, edition),
-            (ecran, gris),
-        );
-        crate::perf::stage("lueurs");
-        let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
-        let zones = premier_rang((store, kit), pass, ecran);
-        crate::perf::stage("membranes");
-        let fleches = super::arrow::fleches_a_poser(
-            &self.sens_des_textes,
-            (store, pass, super::arrow::Main::de(&overlay)),
-            (&self.typography, &self.math),
-            ecran,
-        );
-        crate::perf::stage("fleches");
+        let mut confie = self.la_scene((store, kit, pass), (&overlay, gris), (taille, ecran));
         let lot = self.reduites.sous_vues.is_empty().then_some(&mut self.lot);
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
             (lot, &mut self.magasin, &mut self.carte),
             (store, &vp, &rangs, pass.board),
         );
-        // Sous le seuil, les tuiles se tiennent à jour d'un coup, et se posent ; juste au-dessus,
-        // elles se préparent dans le temps qui reste, pour que le seuil ne bloque pas.
         let lecture = (overlay.eclairages, overlay.designees, edition);
-        let (monde, monde_lueurs) = if gris {
-            self.pavage.avancer((kit, store, pass), lecture, None);
-            self.pavage.a_poser(&regime)
-        } else {
-            if regime.est_au_franchissement() {
-                let budget = Some(super::composants::PRECHAUFFAGE);
-                self.pavage.avancer((kit, store, pass), lecture, budget);
-            }
-            Default::default()
-        };
+        let (monde, monde_lueurs) =
+            self.pavage
+                .pour_l_image((&regime, gris), (kit, store, pass), lecture);
         let de_texte = composants_de_texte(
             (&regime, overlay.eclairages),
             kit,
@@ -551,19 +561,11 @@ impl Renderer {
         let titres =
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);
         crate::perf::stage("composants");
-        let confie = Confie {
-            fond: Some(fond_a_peindre(&self.theme, &vp, header_h)),
-            lueurs,
-            zones,
-            membranes,
-            fleches,
-            lot,
-            lot_propose,
-            dessous_porte_quelque_chose: true,
-            // Les panneaux, le releve des bandes et le lisere appartiennent a la peinture : la
-            // chrome se dessine APRES le renderer, donc rien de juste ne peut en etre dit ici.
-            ..Confie::default()
-        };
+        confie.fond = Some(fond_a_peindre(&self.theme, &vp, header_h));
+        (confie.lot, confie.lot_propose) = (lot, lot_propose);
+        // Les panneaux, le releve des bandes et le lisere appartiennent a la peinture : la chrome
+        // se dessine APRES le renderer, donc rien de juste ne peut en etre dit ici.
+        confie.dessous_porte_quelque_chose = true;
         let mut confie = des_photos.puis_les_cartes(de_texte, confie);
         confie.monde = monde;
         confie.monde_lueurs = monde_lueurs;

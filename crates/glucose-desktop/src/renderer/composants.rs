@@ -98,7 +98,7 @@ use tiny_skia::Pixmap;
 mod contenu;
 mod formes;
 mod monde;
-pub(in crate::renderer) use monde::{Pavage, PRECHAUFFAGE};
+pub(in crate::renderer) use monde::Pavage;
 mod passage;
 pub(crate) mod titre;
 
