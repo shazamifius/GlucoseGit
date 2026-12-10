@@ -144,12 +144,33 @@ pub(crate) struct Visible {
 /// éléments d'un nœud gardent leur ordre). `plages` : les emplacements de chaque tuile visible ;
 /// `cles` : le rang du nœud de chaque emplacement.
 pub(crate) fn fusionner(plages: &[Range<u32>], cles: &[u32]) -> Vec<u32> {
-    let mut ordre: Vec<u64> = (plages.iter())
-        .flat_map(|r| r.clone())
-        .map(|e| (u64::from(cles[e as usize]) << 32) | u64::from(e))
-        .collect();
-    ordre.sort_unstable();
-    ordre.into_iter().map(|v| v as u32).collect()
+    let emplacements = || plages.iter().flat_map(|r| r.clone());
+    let n = emplacements().count();
+    let plus_grande = emplacements().map(|e| cles[e as usize]).max().unwrap_or(0) as usize;
+    if plus_grande > 4 * n + 4096 {
+        // Des rangs très épars : un tri.
+        let mut ordre: Vec<u64> = emplacements()
+            .map(|e| (u64::from(cles[e as usize]) << 32) | u64::from(e))
+            .collect();
+        ordre.sort_unstable();
+        return ordre.into_iter().map(|v| v as u32).collect();
+    }
+    // Les rangs sont denses : un tri par dénombrement, stable — sans comparer (un glissé refait
+    // cet ordre à chaque image).
+    let mut debuts = vec![0u32; plus_grande + 2];
+    for e in emplacements() {
+        debuts[cles[e as usize] as usize + 1] += 1;
+    }
+    for i in 1..debuts.len() {
+        debuts[i] += debuts[i - 1];
+    }
+    let mut ordre = vec![0u32; n];
+    for e in emplacements() {
+        let place = &mut debuts[cles[e as usize] as usize];
+        ordre[*place as usize] = e;
+        *place += 1;
+    }
+    ordre
 }
 
 impl Reserve {
@@ -304,5 +325,40 @@ impl Table {
             file.write_buffer(&self.tampon.tampon, 0, &octets);
         }
         refaite
+    }
+}
+
+#[cfg(test)]
+mod tests_de_l_ordre {
+    use super::fusionner;
+
+    /// Des tuiles dont les nœuds se mêlent : l'ordre est celui des rangs, stable, comme un tri
+    /// par rang puis par emplacement — dense (dénombrement) comme épars (tri).
+    #[test]
+    fn test_305_la_fusion_est_le_tri_par_rang_puis_emplacement() {
+        let mut graine = 12345u64;
+        let mut tirer = |m: u32| {
+            graine = graine
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((graine >> 33) as u32) % m
+        };
+        for ecart in [1u32, 50_000] {
+            let (mut cles, mut plages) = (Vec::new(), Vec::new());
+            for _ in 0..40 {
+                let debut = cles.len() as u32;
+                let mut rang = tirer(50) * ecart;
+                for _ in 0..tirer(300) {
+                    cles.push(rang);
+                    if tirer(3) == 0 {
+                        rang += tirer(40) * ecart;
+                    }
+                }
+                plages.push(debut..cles.len() as u32);
+            }
+            let mut attendu: Vec<u32> = plages.iter().flat_map(|r| r.clone()).collect();
+            attendu.sort_by_key(|&e| (cles[e as usize], e));
+            assert_eq!(fusionner(&plages, &cles), attendu, "écart {ecart}");
+        }
     }
 }

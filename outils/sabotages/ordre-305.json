@@ -1,8 +1,8 @@
 [
  {
-  "nom": "305 — l'ordre du monde redevient celui des tuiles (plus de tri par rang du tableau)",
+  "nom": "305 — la fusion ne place plus les éléments d'un même rang à la suite",
   "fichier": "crates/glucose-desktop/src/present/monde_gpu.rs",
-  "avant": "    ordre.sort_unstable();\n",
+  "avant": "        *place += 1;\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -16,7 +16,27 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "test_305_l_ordre"
+   "test_305_la_fusion"
+  ]
+ },
+ {
+  "nom": "305 — la fusion ne trie plus par rang (les rangs épars)",
+  "fichier": "crates/glucose-desktop/src/present/monde_gpu.rs",
+  "avant": "        ordre.sort_unstable();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_la_fusion"
   ]
  },
  {
