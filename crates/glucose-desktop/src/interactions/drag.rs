@@ -308,7 +308,9 @@ impl GlucoseApp {
                 } else {
                     self.store.rattacher_la_selection(&board);
                 }
-                // Une étirée où il tombe grandit pour le contenir et pousse (fiche 278).
+                // Ce qu'on lâche contre le bord gauche ou haut d'une membrane glisse dans sa marge ;
+                // à droite et en bas, elle grandit pour le contenir et pousse (fiches 278, 315).
+                self.store.cadrer_la_selection(&board);
                 let laches: Vec<String> = (self.store.selected_image_ids.iter())
                     .chain(&self.store.selected_annotation_ids)
                     .cloned()

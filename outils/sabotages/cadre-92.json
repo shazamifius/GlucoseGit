@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "CADRE-92 : le lâcher ne cadre pas",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "                self.store.cadrer_la_selection(&board);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : rien ne glisse à gauche",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "        let dx = (cadre.left + gauche - boite.left).max(0.0);",
+  "apres": "        let dx = 0.0_f64.max(gauche - gauche);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : rien ne glisse en haut",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "        let dy = (cadre.top + haut - boite.top).max(0.0);",
+  "apres": "        let dy = 0.0_f64.max(haut - haut);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : la classique sans titre",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "        MembraneMode::Classic => Some((ECART, TITRE_DE_MEMBRANE, ECART, ECART)),",
+  "apres": "        MembraneMode::Classic => Some((ECART, ECART, ECART, ECART)),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : l'étirée à la marge de la classique",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "            STRETCH_PADDING,\n            STRETCH_PADDING,\n            STRETCH_PADDING,\n            STRETCH_PADDING,\n",
+  "apres": "            ECART,\n            TITRE_DE_MEMBRANE,\n            ECART,\n            ECART,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : deux destins glissent",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "        if autres.iter().any(|r| membrane_de(b, r) != Some(m.as_str())) {",
+  "apres": "        if autres.iter().any(|r| membrane_de(b, r).is_some() && membrane_de(b, r) != Some(m.as_str())) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : la classique ne grandit pas",
+  "fichier": "crates/glucose-core/src/store/etirer.rs",
+  "avant": "            fait |= self.contenir(board_id, &m, origines);",
+  "apres": "            fait |= self.etirer_pour_contenir(board_id, &m, origines);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ },
+ {
+  "nom": "CADRE-92 : la marge de droite oubliée",
+  "fichier": "crates/glucose-core/src/store/etirer.rs",
+  "avant": "            width: rect.width.max(droite + marge_droite),",
+  "apres": "            width: rect.width.max(droite + marge_droite * 0.0),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "cadre_"
+  ]
+ }
+]

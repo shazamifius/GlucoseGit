@@ -12,7 +12,6 @@
 
 use super::Store;
 use crate::geometry::Rect;
-use crate::membrane_space::STRETCH_PADDING;
 use crate::types::{Annotation, MembraneMode};
 
 impl Store {
@@ -27,7 +26,15 @@ impl Store {
         else {
             return None;
         };
-        let rect = b.annotation(membrane)?.rect()?;
+        self.boite_qui_contient(board_id, membrane)
+    }
+
+    /// **La boîte qu'une membrane doit avoir pour contenir son contenu**, avec la marge de son mode
+    /// à droite et en bas (la loi du cadre, `store/cadre.rs`) : la sienne, ou plus grande. `None`
+    /// pour une minimisée, ou si elle contient déjà tout.
+    pub(super) fn boite_qui_contient(&self, board_id: &str, membrane: &str) -> Option<Rect> {
+        let (rect, (_, _, marge_droite, marge_bas)) = self.cadre_et_marge(board_id, membrane)?;
+        let b = self.project.boards.iter().find(|b| b.id == board_id)?;
         // Un seul passage, sans copie : ce que la membrane porte, directement (pas de `SpaceItem`
         // par nœud — sur un grand tableau, ces copies coûtaient plus que la poussée).
         let (mut droite, mut bas, mut porte) = (0.0_f64, 0.0_f64, false);
@@ -53,8 +60,8 @@ impl Store {
             compter(i.rect());
         }
         let voulue = Rect {
-            width: rect.width.max(droite + STRETCH_PADDING),
-            height: rect.height.max(bas + STRETCH_PADDING),
+            width: rect.width.max(droite + marge_droite),
+            height: rect.height.max(bas + marge_bas),
             ..rect
         };
         (porte && voulue != rect).then_some(voulue)
@@ -72,6 +79,32 @@ impl Store {
         let Some(voulue) = self.boite_d_une_etiree(board_id, membrane) else {
             return false;
         };
+        self.grandir_jusqu_a(board_id, membrane, voulue, origines)
+    }
+
+    /// **Une membrane qui reçoit grandit pour contenir son contenu et pousse** (🐞 92) : l'étirée par
+    /// sa loi, la classique jusqu'à la marge du cadre, à droite et en bas. Rend vrai si la boîte a
+    /// changé.
+    pub fn contenir(
+        &mut self,
+        board_id: &str,
+        membrane: &str,
+        origines: &mut Vec<(String, Rect)>,
+    ) -> bool {
+        let Some(voulue) = self.boite_qui_contient(board_id, membrane) else {
+            return false;
+        };
+        self.grandir_jusqu_a(board_id, membrane, voulue, origines)
+    }
+
+    /// La membrane prend la boîte `voulue`, bornée au mur, et pousse ce qu'elle rencontre.
+    fn grandir_jusqu_a(
+        &mut self,
+        board_id: &str,
+        membrane: &str,
+        voulue: Rect,
+        origines: &mut Vec<(String, Rect)>,
+    ) -> bool {
         let Some(avant) = (self.project.boards.iter().find(|b| b.id == board_id))
             .and_then(|b| b.annotation(membrane))
             .and_then(Annotation::rect)
@@ -92,8 +125,8 @@ impl Store {
         true
     }
 
-    /// **Les étirées où ces boites viennent d'arriver ou de grandir** : chacune se met à la taille de
-    /// son contenu, en commençant par la plus profonde (ses parents suivent par la loi, puis sont
+    /// **Les membranes où ces boites viennent d'arriver ou de grandir** : chacune se met à la taille de
+    /// son contenu — l'étirée par sa loi, la classique jusqu'à la marge du cadre (🐞 92) —, en commençant par la plus profonde (ses parents suivent par la loi, puis sont
     /// revus). Rend vrai si une boîte a changé.
     pub fn etirer_autour(
         &mut self,
@@ -119,7 +152,7 @@ impl Store {
         let mut i = 0;
         while i < a_voir.len() {
             let m = a_voir[i].clone();
-            fait |= self.etirer_pour_contenir(board_id, &m, origines);
+            fait |= self.contenir(board_id, &m, origines);
             let mere = (self.project.boards.iter().find(|b| b.id == board_id))
                 .and_then(|b| b.annotation(&m))
                 .and_then(|a| a.membrane_id())
@@ -136,6 +169,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::membrane_space::STRETCH_PADDING;
     use crate::types::Annotation;
 
     fn carte(id: &str, x: f64, y: f64, w: f64, h: f64) -> Annotation {

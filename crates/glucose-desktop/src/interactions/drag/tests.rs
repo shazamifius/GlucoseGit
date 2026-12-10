@@ -523,3 +523,30 @@ fn test_glisser_2_une_main_fractionnaire_avance_de_pixels_entiers() {
     );
     app.finish_item_drag();
 }
+
+/// **🐞 92, par la souris** (fiche 315) : une image lâchée contre le bord gauche d'une membrane
+/// classique glisse jusqu'à la marge du cadre ; un seul `Ctrl+Z` rend la place et la liberté.
+#[test]
+fn test_cadre_1_lachee_contre_le_bord_elle_garde_la_marge() {
+    let mut app = app();
+    app.ui.smart_align = false;
+    let board = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &board,
+        glucose_core::types::Annotation::membrane("M", 600.0, -200.0, 520.0, 400.0),
+    );
+    with_image(&mut app, "I1", 0.0, 0.0);
+    press_on(&mut app, "I1");
+    // Son centre à 705 : son bord gauche, à 605, presque sur le trait de la membrane.
+    drag_by(&mut app, 705.0, 10);
+    release(&mut app);
+    assert_eq!(membre_de(&app, "I1").as_deref(), Some("M"));
+    assert_eq!(
+        image_x(&app, "I1") - 100.0,
+        600.0 + 30.0,
+        "la marge du cadre"
+    );
+    assert!(app.store.undo());
+    assert_eq!(image_x(&app, "I1"), 0.0);
+    assert_eq!(membre_de(&app, "I1"), None, "un Ctrl+Z rend tout");
+}

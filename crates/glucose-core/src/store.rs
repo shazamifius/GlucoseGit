@@ -75,6 +75,7 @@ mod retrouver;
 pub mod videos;
 pub use ordonner::Place as PlaceRangee;
 pub use ranger::Rangement;
+mod cadre;
 mod etirer;
 mod modes;
 mod resize;

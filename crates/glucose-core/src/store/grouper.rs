@@ -114,7 +114,7 @@ impl Store {
 }
 
 /// La membrane d'un nœud de ce tableau, s'il en a une.
-fn membrane_de<'a>(board: &'a Board, id: &str) -> Option<&'a str> {
+pub(super) fn membrane_de<'a>(board: &'a Board, id: &str) -> Option<&'a str> {
     if let Some(i) = board.images.iter().find(|i| i.id == id) {
         return i.membrane_id.as_deref();
     }
@@ -138,7 +138,7 @@ fn ancetres<'a>(board: &'a Board, id: &str) -> Vec<&'a str> {
 }
 
 /// **Les racines de la sélection** : ce qui est choisi sans qu'une de ses membranes le soit.
-fn racines(board: &Board, choisis: &[String]) -> Vec<String> {
+pub(super) fn racines(board: &Board, choisis: &[String]) -> Vec<String> {
     choisis
         .iter()
         .filter(|id| {
@@ -161,7 +161,7 @@ fn ancetre_commun(board: &Board, racines: &[String]) -> Option<String> {
 
 /// **La boîte de ces racines** : l'union de celles qui en ont une, ou rien si aucune n'en a (une
 /// flèche seule, un dossier, rien) — la loi qui dit si un groupe se fait (APPLIQUE-1).
-fn boite_du_groupe(board: &Board, racines: &[String]) -> Option<Rect> {
+pub(super) fn boite_du_groupe(board: &Board, racines: &[String]) -> Option<Rect> {
     racines
         .iter()
         .filter_map(|id| boite_de(board, id))

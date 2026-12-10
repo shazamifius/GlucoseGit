@@ -8,8 +8,8 @@ use glucose_core::geometry::Rect;
 use glucose_core::types::MembraneMode;
 
 impl GlucoseApp {
-    /// Les étirées où ces nœuds viennent d'arriver ou de grandir se mettent à la taille de leur
-    /// contenu ; ce qu'elles rencontrent glisse. Rend vrai si une boîte a changé.
+    /// Les membranes où ces nœuds viennent d'arriver ou de grandir se mettent à la taille de leur
+    /// contenu, avec la marge de leur mode (fiche 315) ; ce qu'elles rencontrent glisse. Rend vrai si une boîte a changé.
     pub(crate) fn etirer_autour_de(
         &mut self,
         board: &str,
