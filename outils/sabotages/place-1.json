@@ -2,8 +2,8 @@
  {
   "nom": "PLACE-1 — toute membrane qui le contient l'accueille",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "!(o.membrane && self.accueille && o.boite.contains_rect(r))",
-  "apres": "!(o.membrane && o.boite.contains_rect(r))",
+  "avant": "!(o.membrane && self.accueille && o.cadre.contains_rect(r))",
+  "apres": "!(o.membrane && o.cadre.contains_rect(r))",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -222,8 +222,8 @@
  {
   "nom": "PLACE-1 — poser où il demande",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "    s.place_libre(board, voulue, maison, bougent)",
-  "apres": "    let _ = (maison, bougent);\n    Ok(Place {\n        x: voulue.left,\n        y: voulue.top,\n        libre: true,\n    })",
+  "avant": "    let p = s.place_libre(board, vue, maison, bougent)?;\n",
+  "apres": "    let _ = (maison, bougent);\n    let p = Place {\n        x: vue.left,\n        y: vue.top,\n        libre: true,\n    };\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -282,8 +282,8 @@
  {
   "nom": "PLACE-1 — le cadre agrandi sans le dire",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "let libre = p.libre && (ici.x, ici.y) == (boite.left, boite.top);",
-  "apres": "let libre = p.libre || (ici.x, ici.y) == (boite.left, boite.top);",
+  "avant": "let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);",
+  "apres": "let libre = p.libre || (ici.x, ici.y) == (vue.left, vue.top);",
   "cmd": [
    "bash",
    "outils/borne.sh",

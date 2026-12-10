@@ -252,8 +252,9 @@ impl GlucoseApp {
                 // grandit sur un voisin, l'IA le sait.
                 let boite = s.cadre_tenu(board, &id, Rect::new(p.x, p.y, largeur, hauteur))?;
                 let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
-                let ici = s.place_libre(board, boite, maison, &[&id])?;
-                let libre = p.libre && (ici.x, ici.y) == (boite.left, boite.top);
+                let vue = glucose_core::membrane_titre::vue(boite, titree);
+                let ici = s.place_libre(board, vue, maison, &[&id])?;
+                let libre = p.libre && (ici.x, ici.y) == (vue.left, vue.top);
                 if let Some(m) = dans {
                     s.agrandir_la_membrane_pour(board, m, boite)?;
                 }
@@ -477,6 +478,9 @@ fn placer(
     (dans, titree): (Option<&str>, bool),
     bougent: &[&str],
 ) -> Result<Place, Refus> {
+    // Sa boîte vue (🐞 93, 94) : la place se cherche sur ce que l'œil verra, titre compris ; le
+    // coin rendu est celui de sa boîte, `titre` plus bas.
+    let titre = glucose_core::membrane_titre::vue(Rect::new(0.0, 0.0, l, h), titree).height - h;
     let (x, y) = match (demandee, avant) {
         (Some(p), _) => p,
         (None, Some(b)) => {
@@ -486,16 +490,25 @@ fn placer(
                 libre: true,
             })
         }
-        (None, None) => s.place_pour_un_agent(board, dans)?,
+        (None, None) => {
+            let (x, y) = s.place_pour_un_agent(board, dans)?;
+            (x, y + titre)
+        }
     };
     // Dedans, la même loi que la main (fiche 315) : à gauche et en haut, le nœud glisse dans la
     // marge de la membrane — ce que l'œil en voit, titre compris (🐞 93) ; elle ne grandit que
     // vers la droite et le bas.
-    let vue = glucose_core::membrane_titre::vue(Rect::new(x, y, l, h), titree);
-    let (dx, dy) = dans.map_or((0.0, 0.0), |m| s.dans_la_marge(board, m, vue));
-    let voulue = Rect::new(x + dx, y + dy, l, h);
+    let (dx, dy) = dans.map_or((0.0, 0.0), |m| {
+        let vue = glucose_core::membrane_titre::vue(Rect::new(x, y, l, h), titree);
+        s.dans_la_marge(board, m, vue)
+    });
+    let vue = Rect::new(x + dx, y + dy - titre, l, h + titre);
     let maison = dans.map_or(Maison::OuIlTombe, Maison::Dite);
-    s.place_libre(board, voulue, maison, bougent)
+    let p = s.place_libre(board, vue, maison, bougent)?;
+    Ok(Place {
+        y: p.y + titre,
+        ..p
+    })
 }
 
 fn pose(id: &str, boite: Rect) -> Json {

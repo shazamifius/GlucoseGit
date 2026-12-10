@@ -63,10 +63,12 @@ impl Voie {
     }
 }
 
-/// Un nœud qui peut gêner : sa boîte, et s'il est une membrane.
+/// Un nœud qui peut gêner : ce que l'œil en voit (sa boîte, et le titre d'une membrane : 🐞 94),
+/// son cadre (le trait d'une membrane, qui seul accueille), et s'il est une membrane.
 #[derive(Debug, Clone, Copy)]
 struct Obstacle {
     boite: Rect,
+    cadre: Rect,
     membrane: bool,
 }
 
@@ -82,7 +84,7 @@ struct Terrain {
 impl Terrain {
     /// `o` gêne-t-il `r` ? Tout ce qu'il chevauche ; une membrane, sauf celle qui l'accueille.
     fn gene(&self, o: &Obstacle, r: Rect) -> bool {
-        o.boite.overlaps(r) && !(o.membrane && self.accueille && o.boite.contains_rect(r))
+        o.boite.overlaps(r) && !(o.membrane && self.accueille && o.cadre.contains_rect(r))
     }
 
     /// Glisse `r` dans la direction `voie` au-delà de chaque obstacle qu'il chevauche : il n'y
@@ -172,6 +174,10 @@ impl Terrain {
             }
             // Dans la membrane qui l'accueille, à sa marge, jamais contre son trait.
             if o.membrane && self.accueille {
+                let (debut, fin) = bords(&Obstacle {
+                    boite: o.cadre,
+                    ..*o
+                });
                 places.extend([debut + MARGE_DE_MEMBRANE, fin - MARGE_DE_MEMBRANE - taille]);
             }
         }
@@ -259,7 +265,8 @@ impl Store {
             .filter(|d| d.sorte != Sorte::Fleche && !emportes.contient(&d.id))
             .filter(|d| !chaine.iter().any(|(id, _)| *id == d.id))
             .map(|d| Obstacle {
-                boite: d.boite,
+                boite: d.vue(),
+                cadre: d.boite,
                 membrane: d.sorte == Sorte::Membrane,
             })
             .collect();
@@ -281,13 +288,14 @@ impl Store {
 
     /// **Un cadre jamais plus serré que son contenu** (fiche 184 § 6, fiche 185 § 4) : la boîte
     /// `voulue` pour la membrane `membrane`, agrandie de ce qu'il faut pour contenir chacun de ses
-    /// nœuds selon la loi du cadre (`cadre_autour` : la marge de membrane, des quatre côtés).
+    /// nœuds selon la loi du cadre (`cadre_autour` : la marge de membrane, des quatre côtés),
+    /// mesurée sur ce que l'œil en voit, titres compris (🐞 94).
     /// Le 27/11, un cadre posé à la main avec 15 d'écart au lieu de 30 a fait grandir la bulle sur
     /// ses voisines à la pose suivante : un cadre trop serré se paie plus tard.
     pub fn cadre_tenu(&self, board_id: &str, membrane: &str, voulue: Rect) -> Result<Rect, Refus> {
         let contenu = (self.decrire_pour_un_agent(board_id)?.into_iter())
             .filter(|d| d.sorte != Sorte::Fleche && d.membrane.as_deref() == Some(membrane))
-            .map(|d| d.boite)
+            .map(|d| d.vue())
             .reduce(|a, b| a.union(b));
         Ok(contenu.map_or(voulue, |c| voulue.union(Store::cadre_autour(c))))
     }

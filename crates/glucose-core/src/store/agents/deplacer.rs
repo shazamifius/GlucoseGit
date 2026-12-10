@@ -10,6 +10,7 @@ use super::place::{Maison, Place};
 use super::Refus;
 use crate::geometry::Rect;
 use crate::store::Store;
+use crate::types::Annotation;
 
 impl Store {
     /// **Déplace un nœud comme la main le déplace** (DEPLACER-1, fiche 139) : le coin haut gauche
@@ -47,8 +48,17 @@ impl Store {
         };
         // **Là où il demande, si c'est libre ; sinon la place libre la plus proche** (PLACE-1) :
         // ni sur un voisin, ni à cheval sur une membrane. Ce qu'une membrane emporte ne gêne pas.
-        let voulue = Rect::new(x, y, boite.width, boite.height);
+        // Sur ce que l'œil en voit (🐞 94) : le titre d'une membrane compte, `titre` au-dessus.
+        let encre = (self.project.annotation(board_id, id))
+            .filter(|a| matches!(a, Annotation::Membrane { .. }))
+            .map(Annotation::encre);
+        let titre = encre.map_or(0.0, |e| boite.top - e.top);
+        let voulue = Rect::new(x, y - titre, boite.width, boite.height + titre);
         let place = self.place_libre(board_id, voulue, Maison::OuIlTombe, &[id])?;
+        let place = Place {
+            y: place.y + titre,
+            ..place
+        };
         self.move_selected(board_id, place.x - boite.left, place.y - boite.top);
         self.rattacher_la_selection(board_id);
         Ok(place)

@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "CADRE-94 : un obstacle sans son titre",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "                boite: d.vue(),",
+  "apres": "                boite: d.boite,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ },
+ {
+  "nom": "CADRE-94 : accueilli par la boîte vue, pas par le trait",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "o.cadre.contains_rect(r))",
+  "apres": "o.boite.contains_rect(r))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ },
+ {
+  "nom": "CADRE-94 : le cadre tenu sans les titres",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "            .filter(|d| d.sorte != Sorte::Fleche && d.membrane.as_deref() == Some(membrane))\n            .map(|d| d.vue())",
+  "apres": "            .filter(|d| d.sorte != Sorte::Fleche && d.membrane.as_deref() == Some(membrane))\n            .map(|d| d.boite)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ },
+ {
+  "nom": "CADRE-94 : à droite de tout, sur les traits",
+  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "avant": "                .filter(|d| d.sorte != Sorte::Fleche)\n                .map(|d| d.vue())",
+  "apres": "                .filter(|d| d.sorte != Sorte::Fleche)\n                .map(|d| d.boite)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ },
+ {
+  "nom": "CADRE-94 : sous le contenu, le coin de la boîte vue pris pour celui du trait",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "            (x, y + titre)\n",
+  "apres": "            (x, y)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ },
+ {
+  "nom": "CADRE-94 : la place libre cherchée sur le trait seul",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "    let vue = Rect::new(x + dx, y + dy - titre, l, h + titre);",
+  "apres": "    let vue = Rect::new(x + dx, y + dy, l, h);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ },
+ {
+  "nom": "CADRE-94 : déplacer oublie le titre",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "        let titre = encre.map_or(0.0, |e| boite.top - e.top);",
+  "apres": "        let titre = encre.map_or(0.0, |e| boite.top - e.top) * 0.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "cadre_9"
+  ]
+ }
+]

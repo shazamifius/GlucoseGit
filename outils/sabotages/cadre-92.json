@@ -162,8 +162,8 @@
  {
   "nom": "CADRE-315 : la porte ne glisse pas dans la marge",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "    let (dx, dy) = dans.map_or((0.0, 0.0), |m| s.dans_la_marge(board, m, vue));\n",
-  "apres": "    let (dx, dy) = (0.0, 0.0);\n    let _ = vue;\n",
+  "avant": "    let (dx, dy) = dans.map_or((0.0, 0.0), |m| {\n        let vue = glucose_core::membrane_titre::vue(Rect::new(x, y, l, h), titree);\n        s.dans_la_marge(board, m, vue)\n    });\n",
+  "apres": "    let (dx, dy) = (0.0, 0.0);\n    let _ = titree;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

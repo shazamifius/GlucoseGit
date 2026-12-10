@@ -410,7 +410,8 @@ impl Store {
 
     /// **Où poser le prochain nœud** : sous le contenu de la membrane `dans`, ou à droite de
     /// tout le tableau — pour qu'un agent qui ne dit pas où poser n'empile jamais un nœud sur
-    /// un autre.
+    /// un autre. Mesurée sur ce que l'œil voit (🐞 94) : c'est le coin de la **boîte vue** du
+    /// nœud à poser, titre compris, qu'elle rend.
     pub fn place_pour_un_agent(
         &self,
         board_id: &str,
@@ -421,7 +422,7 @@ impl Store {
             let tout = decrits
                 .iter()
                 .filter(|d| d.sorte != Sorte::Fleche)
-                .map(|d| d.boite)
+                .map(|d| d.vue())
                 .reduce(|a, b| a.union(b));
             return Ok(tout.map_or((0.0, 0.0), |b| (b.right() + ECART, b.top)));
         };

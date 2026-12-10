@@ -56,6 +56,15 @@ pub struct Herite {
 }
 
 impl Decrit {
+    /// **Ce que l'œil en voit** (🐞 94) : sa boîte, et le titre d'une membrane
+    /// ([`crate::membrane_titre::vue`]). La place libre, la pose « sous le contenu » et le cadre
+    /// tenu se mesurent sur elle ; ce qu'on dit d'un nœud à une IA reste sa boîte.
+    pub fn vue(&self) -> Rect {
+        let titree = self.sorte == Sorte::Membrane
+            && crate::membrane_titre::porte_un_titre(self.texte.as_deref());
+        crate::membrane_titre::vue(self.boite, titree)
+    }
+
     /// **Son poids dans ce domaine**, et la membrane qui le donne s'il en hérite — ou rien s'il n'y
     /// appartient pas.
     pub fn poids_dans(&self, domaine: &str) -> Option<(f64, Option<&str>)> {
