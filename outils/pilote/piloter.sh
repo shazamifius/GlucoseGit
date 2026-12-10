@@ -65,6 +65,27 @@ ordre() {
   timeout 5 bash -c 'printf "%s\n" "$1" > "$2"' _ "$texte" "$etat/pointeur" ||
     echo "le pointeur ne répond plus ($texte)" >&2
 }
+# **Les processus d'un pilote** (10/12, ordre du chef : cinq binaires restés vivants après `arreter` avaient
+# faussé une mesure) : ceux dont l'environnement porte `XDG_RUNTIME_DIR=<le dossier /tmp/gp.* du pilote>` —
+# sway, le pointeur, Glucose, ses enveloppes. Jamais le Glucose du chef : son XDG_RUNTIME_DIR est /run/user/….
+vivants_de() { # vivants_de <dossier /tmp/gp.*> : un pid par ligne
+  case "$1" in /tmp/gp.*) ;; *) return 0 ;; esac
+  local d p
+  for d in /proc/[0-9]*; do
+    p=${d#/proc/}; [ "$p" = "$$" ] && continue
+    { tr '\0' '\n' < "$d/environ" | grep -qx "XDG_RUNTIME_DIR=$1" && echo "$p"; } 2>/dev/null
+  done
+}
+# Les tuer : SIGTERM, jusqu'à 5 s d'attente, puis SIGKILL, puis la vérification qu'aucun ne vit (sinon, code 1).
+tuer_vivants() { # tuer_vivants <dossier>
+  local pids; pids=$(vivants_de "$1" | tr '\n' ' ')
+  [ -n "$pids" ] || return 0
+  kill $pids 2>/dev/null
+  for _ in $(seq 25); do [ -z "$(vivants_de "$1")" ] && return 0; sleep 0.2; done
+  kill -9 $(vivants_de "$1" | tr '\n' ' ') 2>/dev/null; sleep 0.5
+  [ -z "$(vivants_de "$1")" ] || { echo "arreter : des processus du pilote vivent encore : $(vivants_de "$1" | tr '\n' ' ')" >&2; return 1; }
+}
+
 wtype_() { wl "$(cat "$etat/wtype")" "$@"; }
 
 case "${1:-}" in
@@ -87,6 +108,10 @@ consentir)
   realpath -- "$doc" > "$dossier/agents-toujours.txt" ;;
 demarrer)
   maison=$2; sortie=$3; shift 3
+  # Un pilote d'avant qui vit encore : refusé (on n'en empile pas ; `arreter` d'abord).
+  if [ -s "$etat/compo" ] && [ -n "$(vivants_de "$(cat "$etat/compo")")" ]; then
+    echo "demarrer : un pilote vit encore ($(cat "$etat/compo")) — piloter.sh arreter d'abord" >&2; exit 1
+  fi
   mkdir -p "$etat" "$sortie" "$maison/state/glucose"
   sortie=$(cd "$sortie" && pwd)
   echo "$sortie" > "$etat/sortie"
@@ -222,7 +247,7 @@ arreter)
   [ -e "$etat/niri.pid" ] && kill "$(cat "$etat/niri.pid")" 2>/dev/null
   kill "$(cat "$etat/sway.pid")" 2>/dev/null
   rm -f "$etat/niri.pid" "$etat/prise"
-  sleep 1
+  tuer_vivants "$c" || exit 1
   rm -rf "$c" ;;
 *) echo "usage : voir l'en-tête"; exit 2 ;;
 esac
