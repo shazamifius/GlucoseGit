@@ -117,12 +117,25 @@ fn agents_1_refuser_vaut_pour_toute_la_session() {
 }
 
 #[test]
-fn agents_1_plus_tard_refuse_cet_appel_et_redemande_au_suivant() {
+fn agents_1_plus_tard_se_tait_dix_minutes_puis_redemande() {
     let (mut app, boite) = app_et_boite();
     let premiere = appeler(&boite, "proteo", "glucose_lire", "{}");
     app.suivre_les_agents();
     repondre(&mut app, Reponse::Annuler);
     assert!(en_erreur(&premiere.try_recv().expect("répondu")));
+    // 🐞 74 : une IA qui réessaie en boucle ne rouvre pas la question à chaque essai.
+    for _ in 0..5 {
+        let essai = appeler(&boite, "proteo", "glucose_lire", "{}");
+        app.suivre_les_agents();
+        assert!(
+            app.ui.question.is_none(),
+            "rien ne s'affiche pendant son « plus tard »"
+        );
+        let ligne = essai.try_recv().expect("répondu tout de suite");
+        assert!(en_erreur(&ligne) && ligne.contains("plus tard"), "{ligne}");
+    }
+    // Le délai passé, la question revient au prochain appel.
+    app.lancement.agents.plus_tard_d_epreuve = Some(std::time::Duration::ZERO);
     let _seconde = appeler(&boite, "proteo", "glucose_lire", "{}");
     app.suivre_les_agents();
     assert!(matches!(&app.ui.question, Some((_, Suite::Agent(_)))));

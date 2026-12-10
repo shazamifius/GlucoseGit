@@ -68,12 +68,32 @@ pub struct Agents {
     /// **Le relais** de la porte publique : celui de Glucose, ou un autre — un relais local, dans
     /// les épreuves.
     pub(crate) relais: Option<String>,
+    /// **« Plus tard », par agent** (🐞 74, essai au pilote du 10/12) : l'heure où l'utilisateur a remis
+    /// sa réponse. Une IA qui réessaie en boucle rouvrait la question à chaque essai ; tant que
+    /// [`PLUS_TARD`] n'est pas passé, elle lit un refus et rien ne s'affiche.
+    reportes: HashMap<String, std::time::Instant>,
+    #[cfg(test)]
+    pub(crate) plus_tard_d_epreuve: Option<std::time::Duration>,
 }
 
+/// Combien de temps « Plus tard » se tait : une IA qui réessaie toutes les secondes ne laisse pas à
+/// l'utilisateur, loin de son écran, cinquante questions à son retour.
+const PLUS_TARD: std::time::Duration = std::time::Duration::from_secs(600);
+
 impl Agents {
+    /// Combien de temps « Plus tard » se tait (une épreuve le raccourcit).
+    fn plus_tard(&self) -> std::time::Duration {
+        #[cfg(test)]
+        if let Some(d) = self.plus_tard_d_epreuve {
+            return d;
+        }
+        PLUS_TARD
+    }
+
     /// **Retire l'accord de chacun** : leur prochaine demande reposera la question.
     pub(crate) fn oublier(&mut self) {
         self.accords.clear();
+        self.reportes.clear();
     }
 
     /// Les agents qui travaillent avec son accord, par ordre de nom.
@@ -150,6 +170,10 @@ const SANS_ACCORD: &str =
 /// de l'outil (`isError`), non dans une erreur de protocole.
 const ATTENTE_DE_L_ACCORD: &str =
     "l'utilisateur doit autoriser cet agent ; la question est à son écran — réessaie après sa réponse";
+
+/// Ce que lit l'agent dont l'utilisateur a remis la réponse à plus tard.
+const REMIS_A_PLUS_TARD: &str =
+    "l'utilisateur a remis sa réponse à plus tard ; ne réessaie pas avant dix minutes";
 
 /// Une autre question tient l'écran : celle de cet agent viendra après (on ne chasse jamais la sienne).
 const ATTENTE_D_UNE_AUTRE_QUESTION: &str =
@@ -256,6 +280,15 @@ impl GlucoseApp {
                         continue;
                     };
                     let client = d.appel.client.clone();
+                    let agents = &self.lancement.agents;
+                    if agents
+                        .reportes
+                        .get(&client)
+                        .is_some_and(|t| t.elapsed() < agents.plus_tard())
+                    {
+                        refuser(d, &client, REMIS_A_PLUS_TARD);
+                        continue;
+                    }
                     // Elle se pose dès qu'aucune autre ne l'est ; on ne chasse jamais la sienne.
                     if self.ui.question.is_none() {
                         let durable = agents_durable(self);
@@ -344,7 +377,13 @@ impl GlucoseApp {
             Reponse::Non => {
                 self.lancement.agents.accords.insert(client, false);
             }
-            _ => self.refuser_le_premier(&client, "l'utilisateur a remis sa réponse à plus tard"),
+            _ => {
+                self.lancement
+                    .agents
+                    .reportes
+                    .insert(client.clone(), std::time::Instant::now());
+                self.refuser_le_premier(&client, REMIS_A_PLUS_TARD)
+            }
         }
         self.suivre_les_agents();
     }
