@@ -18,6 +18,7 @@
 #   bash outils/pilote/piloter.sh taper <texte> | touche <nom> | ctrl <t> | alt <t> | maj <t> | altmaj <t> | ctrlmaj <t>
 #   bash outils/pilote/piloter.sh porte <verbe glucose> <arguments>   (écrire dans le Glucose du PILOTE, jamais le sien : refuse toute prise hors /tmp/gp.*)
 #   bash outils/pilote/piloter.sh capture <f.png> | arreter
+#   bash outils/pilote/piloter.sh differents <sortieA> <sortieB>   (refuse une comparaison dont les deux essais ont lancé le même binaire)
 #   bash outils/pilote/piloter.sh presse-lire | presse-ecrire <texte> | presse-image <f.png> | presse-fichiers <chemin>
 #        (le presse-papiers de son compositeur ; `presse-fichiers` : un fichier ou un dossier copié,
 #        comme dans un gestionnaire de fichiers — `Ctrl+V` le pose comme un dépôt)
@@ -115,7 +116,22 @@ demarrer)
     GLUCOSE_MISE_A_JOUR=non GLUCOSE_SCENARIO="$etat/scenario.txt" "$@" "$exe" \
     > "$sortie/sortie.txt" 2>&1; echo "CODE $?" >> "$sortie/sortie.txt") &
   echo $! > "$etat/glucose.pid"
+  # **L'empreinte du binaire qui tourne vraiment** (sha256 de /proc/<pid>/exe, le processus lancé, pas
+  # l'argument reçu) : `differents` s'en sert pour refuser un essai « deux binaires » qui n'en lance qu'un
+  # (le 10/12, GLUCOSE_EXE était ignoré et chaque comparaison jouait le même binaire deux fois).
+  rm -f "$sortie/binaire.sha256"
+  (for _ in $(seq 300); do
+     pid=$(pgrep -n -f -- "^$exe( |\$)")
+     [ -n "$pid" ] && [ -r "/proc/$pid/exe" ] && { sha256sum < "/proc/$pid/exe" | cut -d' ' -f1 > "$sortie/binaire.sha256.tmp" && mv "$sortie/binaire.sha256.tmp" "$sortie/binaire.sha256"; break; }
+     sleep 0.2
+   done) &
   ;;
+# `differents <sortieA> <sortieB>` : les deux essais ont-ils lancé deux binaires différents ? Sinon, le dit et sort en 1.
+differents)
+  a=$2/binaire.sha256; b=$3/binaire.sha256
+  if [ ! -s "$a" ] || [ ! -s "$b" ]; then echo "differents : une empreinte manque ($a, $b) — l'essai n'a pas lancé de binaire" >&2; exit 1; fi
+  if [ "$(cat "$a")" = "$(cat "$b")" ]; then echo "differents : les deux essais ont lancé LE MÊME binaire ($(cut -c1-12 "$a")) — la comparaison ne prouve rien" >&2; exit 1; fi
+  echo "differents : $(cut -c1-12 "$a") et $(cut -c1-12 "$b")" ;;
 clic) ordre 'aller %s %s\npresser\nrelacher\n' "$2" "$3" ;;
 # Maj tenu par le clavier virtuel le temps du clic du pointeur : le compositeur donne au client
 # les modificateurs du dernier clavier, donc le clic arrive avec Maj (sa note text-kpll-375).

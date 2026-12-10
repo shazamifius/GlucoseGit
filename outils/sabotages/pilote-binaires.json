@@ -1,0 +1,14 @@
+[
+ {
+  "nom": "pilote — GLUCOSE_EXE en argument de nouveau ignoré (le défaut du 10/12)",
+  "fichier": "outils/pilote/piloter.sh",
+  "avant": "  for a in \"$@\"; do case $a in GLUCOSE_EXE=*) exe=${a#GLUCOSE_EXE=} ;; esac; done\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/pilote/essai_binaires.sh",
+   "/tmp/claude-1000/s/441833336141/scratchpad/exe_pre70",
+   "/tmp/claude-1000/s/514996178323/scratchpad/exe_cur"
+  ]
+ }
+]
