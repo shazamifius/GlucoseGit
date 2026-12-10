@@ -546,6 +546,7 @@ impl Renderer {
         let (monde, monde_lueurs, retard) =
             self.pavage
                 .pour_l_image((&regime, gris), (kit, store, pass), lecture);
+        self.pavage.compter_l_image();
         let mut confie = self.la_scene(
             (store, kit, pass),
             (&overlay, retard.as_ref()),

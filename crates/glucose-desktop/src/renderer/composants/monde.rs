@@ -82,6 +82,8 @@ pub(in crate::renderer) struct Pavage {
     versions: u64,
     /// Les cellules dont la tuile attend d'être relevée : absente, ou relevée pour d'autres nœuds.
     perimees: Retard,
+    /// Cette image : a-t-on résumé tout le tableau, et combien de tuiles a-t-on relevées (la mesure).
+    pub(in crate::renderer) cette_image: (bool, u32),
 }
 
 /// Ce que le monde lit hors du document : les passages qui brillent, les lueurs désignées, la saisie.
@@ -126,6 +128,12 @@ pub(in crate::renderer) type Retard = HashSet<(i32, i32)>;
 pub(in crate::renderer) const PRECHAUFFAGE: Duration = Duration::from_micros(2_500);
 
 impl Pavage {
+    /// Les deux compteurs de l'image : le résumé des clés s'est-il ouvert, combien de tuiles relevées.
+    pub(in crate::renderer) fn compter_l_image(&self) {
+        crate::perf::compteur("monde_ouvert", f64::from(u8::from(self.cette_image.0)));
+        crate::perf::compteur("monde_relevees", f64::from(self.cette_image.1));
+    }
+
     /// **Tient les tuiles à jour, sous un budget de temps par image** : ce que le document dit de
     /// nouveau se résume d'abord (une clé par cellule : peu coûteux), puis les tuiles périmées se
     /// relèvent — celles que l'écran touche d'abord —, au moins une par image, et plus tant que
@@ -137,6 +145,7 @@ impl Pavage {
         (eclairages, designees, edition): Reglages<'_>,
         (budget, ecran): (Duration, [f64; 4]),
     ) {
+        self.cette_image = (false, 0);
         let Some(board) = pass.board else {
             return;
         };
@@ -153,7 +162,10 @@ impl Pavage {
         };
         let mut chantier = match self.chantier.take().filter(|_| en_cours) {
             Some(c) => c,
-            None => self.ouvrir(board, repere, &lecture),
+            None => {
+                self.cette_image.0 = true;
+                self.ouvrir(board, repere, &lecture)
+            }
         };
         // Ce que l'écran touche se relève d'abord (le tri est stable : l'ordre des cellules reste).
         let touchee = |i: &usize| {
@@ -173,6 +185,7 @@ impl Pavage {
             self.relever_la_tuile((c.cellule, c.cle), &noeuds, &lecture);
             self.perimees.remove(&c.cellule);
             faits += 1;
+            self.cette_image.1 += 1;
             if debut.elapsed() >= budget {
                 break;
             }

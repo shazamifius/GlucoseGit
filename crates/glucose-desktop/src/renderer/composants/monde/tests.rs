@@ -200,3 +200,64 @@ fn test_53_les_tuiles_se_batissent_sous_budget_et_le_retard_se_dessine_a_l_ancie
     assert!(pavage.perimees.is_empty());
     assert_eq!(a_l_ancienne(&pavage), ["p"]);
 }
+
+/// **Une tuile périmée n'est pas posée** (🐞 53, fiche 304) : un nœud neuf dans deux cellules, un
+/// budget nul — une seule tuile se relève, l'autre garde ses formes d'avant, et **ne se pose pas**
+/// (ses nœuds se dessinent à l'ancienne) : l'image montrerait sinon un tableau qui n'est plus le sien.
+#[test]
+fn test_53_une_tuile_perimee_n_est_pas_posee() {
+    use glucose_core::quadtree::{tous_les_rangs, SpatialHash};
+    let mut store = le_tableau();
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    // L'écran voit tout le tableau (de 0 à 19 200 unités).
+    let vp = Viewport {
+        scale: 0.1,
+        x: 0.0,
+        y: 0.0,
+    };
+    let regime = Regime::de(
+        (vp, 1.0),
+        crate::renderer::Regard::immobile(),
+        (1920, 600),
+        0.0,
+    );
+    let ecran = ecran_du_monde(&regime);
+    let mut pavage = Pavage::default();
+    let avancer = |store: &glucose_core::store::Store, budget: Duration, p: &mut Pavage| {
+        let board = store.active_board().expect("un tableau");
+        let mut index = SpatialHash::new(1000.0);
+        index.index_board(board);
+        let rangs = tous_les_rangs(board);
+        let pass = crate::params::ViewPass {
+            board: Some(board),
+            vp,
+            visibles: &rangs,
+            vues: &[],
+            index: &index,
+            contournement: None,
+            header_h: 0.0,
+            densite: 1.0,
+        };
+        p.avancer((kit, store, pass), (&[], &[], None), (budget, ecran));
+    };
+    avancer(&store, Duration::from_secs(60), &mut pavage);
+    assert_eq!(pavage.tuiles.len(), 3);
+    assert_eq!(
+        pavage.a_poser(&regime).0.tuiles.len(),
+        3,
+        "tout est prêt : tout se pose"
+    );
+    // Deux cellules changent ; une seule se relève (budget nul : une tuile par image).
+    let b = store.project.active_board_id.clone();
+    store.add_annotation(&b, Annotation::text("d", 100.0, 0.0, "d"));
+    store.add_annotation(&b, Annotation::text("e", 1600.0, 0.0, "e"));
+    avancer(&store, Duration::ZERO, &mut pavage);
+    assert_eq!(pavage.perimees.len(), 1, "une tuile reste à relever");
+    assert_eq!(pavage.tuiles.len(), 3, "sa tuile d'avant existe encore");
+    assert_eq!(
+        pavage.a_poser(&regime).0.tuiles.len(),
+        2,
+        "la tuile périmée ne se pose pas"
+    );
+}

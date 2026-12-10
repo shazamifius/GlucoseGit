@@ -58,5 +58,25 @@
    "--",
    "test_53_les_tuiles_se_batissent"
   ]
+ },
+ {
+  "nom": "53 — une tuile périmée est posée quand même",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "!self.perimees.contains(*c) && touche(t.boite, ecran)",
+  "apres": "touche(t.boite, ecran)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_53_une_tuile_perimee"
+  ]
  }
 ]
