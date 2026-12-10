@@ -509,6 +509,11 @@ impl Retenues {
         self.len() == 0
     }
 
+    /// **La carte pose-t-elle la texture demandée à ce rang ?**
+    pub fn tient(&self, rang: usize) -> bool {
+        rang < self.du_lot || self.rangs.binary_search(&rang).is_ok()
+    }
+
     /// **Combien des retenues viennent des `n` premières demandées** : là où la pose se coupe.
     ///
     /// Les rangs croissent avec la liste demandée, donc une dichotomie suffit.

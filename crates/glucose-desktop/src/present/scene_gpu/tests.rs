@@ -2293,3 +2293,20 @@ fn test_cascade_une_file_de_vingt_cinq_mille_ne_coute_pas_vingt_cinq_mille_regar
         durees[0]
     );
 }
+
+/// 🐞 71 : des barres qui tiennent la place d'une texture se taisent quand la carte la pose —
+/// et seulement alors : `tient` dit si le rang demandé est posé.
+#[test]
+fn les_retenues_disent_si_un_rang_est_pose() {
+    let r = Retenues {
+        rangs: vec![1, 3],
+        du_lot: 0,
+        ..Retenues::default()
+    };
+    assert!(!r.tient(0) && r.tient(1) && !r.tient(2) && r.tient(3) && !r.tient(4));
+    let lot = Retenues {
+        du_lot: 2,
+        ..Retenues::default()
+    };
+    assert!(lot.tient(0) && lot.tient(1) && !lot.tient(2));
+}

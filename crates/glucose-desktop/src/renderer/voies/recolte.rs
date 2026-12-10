@@ -56,6 +56,7 @@ impl Recolte {
     /// **Range les pièces d'un composant** dans cette tranche : sa texture à son rang, ou ses
     /// formes juste avant la texture qui le suivra ; et ce qui sait se rendre.
     fn ranger(&mut self, pieces: Pieces, tranche: Tranche) {
+        let tient_la_place = pieces.posee.is_some();
         if let Some(c) = pieces.posee {
             self.posees.push(APoser {
                 cle: (&c.cle).into(),
@@ -72,6 +73,7 @@ impl Recolte {
                 tranche,
                 avant: self.posees.len(),
                 primitives: debut..self.formes.primitives.len(),
+                tient_la_place,
             });
         }
         if let Some(c) = pieces.a_preparer {

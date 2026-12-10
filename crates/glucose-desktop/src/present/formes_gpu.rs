@@ -68,6 +68,9 @@ pub struct Suite {
     pub tranche: Tranche,
     pub avant: usize,
     pub primitives: std::ops::Range<usize>,
+    /// **Elle tient la place de la texture qui la précède** (🐞 71) : la passe la saute dès que la
+    /// carte pose cette texture, au rang `avant - 1` de la tranche.
+    pub tient_la_place: bool,
 }
 
 /// **Les deux tranches où une suite se pose** : parmi les photos (une photo en chemin), ou parmi

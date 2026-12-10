@@ -118,6 +118,7 @@ fn formes(primitives: Vec<Primitive>) -> Formes {
             tranche: Tranche::Cartes,
             avant: 0,
             primitives: 0..n,
+            tient_la_place: false,
         }],
     }
 }

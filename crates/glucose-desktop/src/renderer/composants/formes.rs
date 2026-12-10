@@ -65,3 +65,11 @@ impl Composant {
 pub(super) fn est_un_gris(contenu: &Contenu, regime: &Regime) -> bool {
     contenu.carte().is_some() && !WorldScale::new(regime.vue.scale, regime.densite).draws_detail()
 }
+
+/// **Un nœud de texte dans le palier juste au-dessus du seuil de détail** : sa texture vient d'être
+/// demandée, la carte ne la détient peut-être pas encore (🐞 71). Un palier, parce que les textures
+/// en mouvement se rendent par paliers dyadiques : plus haut, elles ont eu le temps de se faire.
+pub(super) fn est_au_franchissement(contenu: &Contenu, regime: &Regime) -> bool {
+    contenu.carte().is_some()
+        && !WorldScale::new(regime.vue.scale * 0.5, regime.densite).draws_detail()
+}
