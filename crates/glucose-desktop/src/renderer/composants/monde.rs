@@ -402,7 +402,7 @@ fn repere_de(
     (store, kit): (&Store, PaintKit<'_>),
     (pass, eclairages, designees, edition): DeLImage<'_>,
 ) -> Repere {
-    let mut volants: Vec<String> = pass.vues.iter().map(|(_, a)| a.id().to_string()).collect();
+    let mut volants: Vec<String> = pass.vues.iter().map(|(_, v)| v.id().to_string()).collect();
     volants.extend(edition.map(|e| e.ann_id.clone()));
     volants.sort();
     volants.dedup();

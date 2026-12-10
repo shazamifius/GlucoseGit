@@ -100,7 +100,7 @@ pub(crate) struct NoeudsDuRendu<'a> {
     pub contournement: Option<Contournement<'a>>,
     /// Les annotations qui se voient ailleurs que dans le document (glissade, 🐞 57) : leurs
     /// extrémités et leurs obstacles se lisent à la place vue. Vide : tout est à sa place vraie.
-    pub vues: &'a [(u32, Annotation)],
+    pub vues: &'a [(u32, glucose_core::quadtree::Vu)],
 }
 
 impl NoeudsDuRendu<'_> {

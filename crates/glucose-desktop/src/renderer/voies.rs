@@ -31,6 +31,7 @@ pub(in crate::renderer) mod recolte;
 mod tenue;
 use super::composants::Retard;
 pub use confie::{APoser, Confie};
+use glucose_core::quadtree::Vu;
 pub use lot::{Lot, LotEnPlace, Similitude};
 use recolte::{composants_de_texte, poses_des_photos, Recolte};
 
@@ -372,16 +373,20 @@ fn photos_de_l_image(
         &mut super::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
-    (store, vp, rangs, board): (
+    (store, vp, (rangs, vues), board): (
         &Store,
         &Viewport,
-        &[u32],
+        recolte::Vus<'_>,
         Option<&glucose_core::types::Board>,
     ),
 ) -> (Recolte, Option<LotEnPlace>, Option<u64>) {
     // Sans lot quand une minimisée prête sa vue : le lot tient les photos d'une seule vue.
     let Some(lot) = lot else {
-        let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store, board));
+        let photos = poses_des_photos(
+            (regime, kit),
+            (magasin, carte),
+            (vp, (rangs, vues), store, board),
+        );
         return (photos, None, None);
     };
     // Les photos seules : une carte de texte qui entre à l'écran ne change rien à leurs poses.
@@ -394,7 +399,11 @@ fn photos_de_l_image(
         magasin.reconduire();
         return (Recolte::default(), Some(en_place), None);
     }
-    let photos = poses_des_photos((regime, kit), (magasin, carte), (vp, rangs, store, board));
+    let photos = poses_des_photos(
+        (regime, kit),
+        (magasin, carte),
+        (vp, (rangs, vues), store, board),
+    );
     let lot_propose = photos.composants.is_empty().then(|| {
         let a_retenir = (changements, photos.echelles, photos.posees.len());
         lot.proposer(store, vue, a_retenir, carte)
@@ -545,11 +554,13 @@ impl Renderer {
             (&overlay, retard.as_ref()),
             (taille, ecran),
         );
-        let lot = self.reduites.sous_vues.is_empty().then_some(&mut self.lot);
+        // Une photo qui glisse change de place sans que le document change : pas de lot (🐞 80).
+        let glisse = pass.vues.iter().any(|(_, v)| matches!(v, Vu::Image(_)));
+        let lot = (self.reduites.sous_vues.is_empty() && !glisse).then_some(&mut self.lot);
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
             (lot, &mut self.magasin, &mut self.carte),
-            (store, &vp, &rangs, pass.board),
+            (store, &vp, (&rangs, pass.vues), pass.board),
         );
         let de_texte = composants_de_texte(
             (&regime, overlay.eclairages),

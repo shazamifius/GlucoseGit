@@ -63,6 +63,8 @@ pub mod folder;
 pub(crate) mod gif;
 mod glissade;
 #[cfg(test)]
+mod glissade_photos_tests;
+#[cfg(test)]
 mod glissade_tests;
 pub mod grille;
 pub mod halo;

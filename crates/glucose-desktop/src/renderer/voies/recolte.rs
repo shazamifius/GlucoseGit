@@ -183,6 +183,10 @@ impl Recolte {
 ///
 /// L'angle est celui du modele, en **radians** : le multiplier par pi sur cent quatre-vingts
 /// posait droite une photo penchee de pi sur huit, et aucune epreuve ne le voyait parce que
+/// Les rangs que l'écran retient, et les nœuds qui s'y voient ailleurs que dans le document
+/// (🐞 80 : une photo poussée glisse).
+pub(in crate::renderer) type Vus<'a> = (&'a [u32], &'a [(u32, glucose_core::quadtree::Vu)]);
+
 /// la photo penchee du temoin est en chemin.
 pub(in crate::renderer) fn poses_des_photos(
     (regime, kit): (&Regime, PaintKit<'_>),
@@ -190,11 +194,15 @@ pub(in crate::renderer) fn poses_des_photos(
         &mut crate::renderer::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
-    (vp, rangs, store, board): (&Viewport, &[u32], &Store, Option<&Board>),
+    (vp, (rangs, vues), store, board): (&Viewport, Vus<'_>, &Store, Option<&Board>),
 ) -> Recolte {
     // Le cran de cette image d'abord, sur la vue qu'elle montre (ETAGES-3).
     carte.juger(magasin, board, (vp, rangs));
-    recolter_les_photos((regime, kit), (magasin, carte), (vp, rangs, store, board))
+    recolter_les_photos(
+        (regime, kit),
+        (magasin, carte),
+        (vp, (rangs, vues), store, board),
+    )
 }
 
 /// Les photos de ces rangs dans cette vue, au cran déjà jugé — celui de la scène, pour les
@@ -205,14 +213,14 @@ pub(in crate::renderer) fn recolter_les_photos(
         &mut crate::renderer::magasin::Magasin,
         &mut cran::EtatDeLaCarte,
     ),
-    (vp, rangs, store, board): (&Viewport, &[u32], &Store, Option<&Board>),
+    (vp, (rangs, vues), store, board): (&Viewport, Vus<'_>, &Store, Option<&Board>),
 ) -> Recolte {
     let mut photos = Recolte::default();
     let Some(board) = board else {
         return photos;
     };
     let mut en_chemin = 0.0f64;
-    for img in Visibles::nouvelles(rangs, board).images() {
+    for img in Visibles::nouvelles(rangs, board).avec(vues).images() {
         // ESTOMPE-1 : la photo se pose à la présence que les lentilles lui laissent, fois son
         // opacité (fiche 216).
         let presence = store.presence_d_une_image(img);

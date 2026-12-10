@@ -78,8 +78,8 @@
  {
   "nom": "la place vue d'une carte hors écran ne glisse pas (sa flèche reste)",
   "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
-  "avant": "vue.translate(dx, dy);\n                Some((i, vue))",
-  "apres": "if ann.rect().is_some_and(|r| r.top > -1000.0) { vue.translate(dx, dy); }\n                Some((i, vue))",
+  "avant": "vue.translate(dx, dy);\n            Some(Vu::Annotation(vue))",
+  "apres": "if ann.rect().is_some_and(|r| r.top > -1000.0) { vue.translate(dx, dy); }\n            Some(Vu::Annotation(vue))",
   "cmd": [
    "bash",
    "outils/borne.sh",

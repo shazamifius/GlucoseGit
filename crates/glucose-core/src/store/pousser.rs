@@ -500,34 +500,44 @@ impl Store {
         }
     }
 
-    /// **La photo des places** : le coin haut-gauche de chaque annotation du tableau, dans l'ordre
-    /// du tableau (`None` pour ce qui n'a pas de boîte). Prise avant un geste qui déplace des
-    /// nœuds, elle dit ensuite ce qui a bougé ([`Store::deplaces_depuis`]) — de quoi les faire
-    /// glisser (🐞 57, fiche 292) sans qu'aucun écrivain n'ait à dire ce qu'il a poussé.
-    pub fn places_des_annotations(&self, board_id: &str) -> Vec<Option<(f64, f64)>> {
-        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
-            return Vec::new();
-        };
-        let place = |a: &Annotation| a.rect().map(|r| (r.left, r.top));
-        b.annotations.iter().map(place).collect()
+    /// **La photo des places** : le coin haut-gauche de chaque photo puis de chaque annotation du
+    /// tableau, dans l'ordre de ses rangs (`None` pour ce qui n'a pas de boîte). Prise avant un
+    /// geste qui déplace des nœuds, elle dit ensuite ce qui a bougé ([`Store::deplaces_depuis`]) —
+    /// de quoi les faire glisser (🐞 57 ; les photos, 🐞 80 ; fiche 292) sans qu'aucun écrivain
+    /// n'ait à dire ce qu'il a poussé.
+    pub fn places_des_noeuds(&self, board_id: &str) -> Vec<Option<(f64, f64)>> {
+        self.coins_des_noeuds(board_id)
+            .map(|coins| coins.map(|(_, place)| place).collect())
+            .unwrap_or_default()
     }
 
     /// **Ce qui a changé de place depuis cette photo** : `(id, ancienne place, nouvelle place)`.
     /// Rien si le tableau a changé de forme (un nœud posé ou retiré entre-temps).
     pub fn deplaces_depuis(&self, board_id: &str, avant: &[Option<(f64, f64)>]) -> Vec<Deplace> {
-        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+        let Some(coins) = self.coins_des_noeuds(board_id) else {
             return Vec::new();
         };
-        if b.annotations.len() != avant.len() {
+        let coins: Vec<_> = coins.collect();
+        if coins.len() != avant.len() {
             return Vec::new();
         }
-        (b.annotations.iter().zip(avant))
-            .filter_map(|(a, de)| {
-                let r = a.rect()?;
-                let (de, vers) = ((*de)?, (r.left, r.top));
-                (de != vers).then(|| (a.id().to_string(), de, vers))
+        (coins.into_iter().zip(avant))
+            .filter_map(|((id, vers), de)| {
+                let (de, vers) = ((*de)?, vers?);
+                (de != vers).then(|| (id.to_string(), de, vers))
             })
             .collect()
+    }
+
+    /// Chaque photo puis chaque annotation du tableau, et son coin haut-gauche.
+    fn coins_des_noeuds(
+        &self,
+        board_id: &str,
+    ) -> Option<impl Iterator<Item = (&str, Option<(f64, f64)>)>> {
+        let b = self.project.boards.iter().find(|b| b.id == board_id)?;
+        let photos = b.images.iter().map(|i| (i.id.as_str(), Some((i.x, i.y))));
+        let notes = (b.annotations.iter()).map(|a| (a.id(), a.rect().map(|r| (r.left, r.top))));
+        Some(photos.chain(notes))
     }
 }
 

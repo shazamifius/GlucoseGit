@@ -550,6 +550,7 @@ fn test_un_reordonnancement_complet_reste_juste() {
 /// autres visibles ne le sont pas.
 #[test]
 fn test_les_annotations_marquees_ne_parcourent_que_les_visibles() {
+    use glucose_core::quadtree::Vu;
     use glucose_core::types::Annotation;
     let board = board_a_trois_tranches();
     let mut sh = SpatialHash::new(1000.0);
@@ -559,8 +560,10 @@ fn test_les_annotations_marquees_ne_parcourent_que_les_visibles() {
     // Seule l'annotation 0 glisse, plus quatre mille indices qui ne sont pas visibles.
     let mut vue: Annotation = board.annotations[0].clone();
     vue.translate(5.0, 0.0);
-    let mut vues: Vec<(u32, Annotation)> = vec![(0, vue)];
-    vues.extend((n..n + 4000).map(|i| (i, board.annotations[0].clone())));
+    // Les vues sont rangées par rang : les images d'abord.
+    let m = board.images.len() as u32;
+    let mut vues: Vec<(u32, Vu)> = vec![(m, Vu::Annotation(vue))];
+    vues.extend((m + n..m + n + 4000).map(|i| (i, Vu::Annotation(board.annotations[0].clone()))));
     let v = glucose_core::quadtree::Visibles::nouvelles(&rangs, &board).avec(&vues);
     let marquees: Vec<(&str, bool)> = v.annotations_marquees().map(|(a, m)| (a.id(), m)).collect();
     assert_eq!(

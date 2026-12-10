@@ -1,13 +1,36 @@
-//! **Les nœuds poussés se voient à leur place vue** (🐞 57, fiche 292) : pour chaque image, la
-//! liste des annotations dont la place vue n'est pas la vraie, que [`ViewPass::vues`] donne à
-//! toute la peinture. Le document n'est jamais touché : on copie l'annotation, on la décale.
+//! **Les nœuds poussés se voient à leur place vue** (🐞 57, fiche 292 ; les photos, 🐞 80) : pour
+//! chaque image, la liste des nœuds dont la place vue n'est pas la vraie, que [`ViewPass::vues`]
+//! donne à toute la peinture. Le document n'est jamais touché : on copie le nœud, on le décale.
 
 use super::Renderer;
+use glucose_core::quadtree::{noeud_au_rang, Noeud, Vu};
 use glucose_core::types::Annotation;
 
+/// **Le nœud `id` s'il est bien à ce rang, copié et décalé** : un rang d'un index en retard ne fait
+/// pas glisser le mauvais nœud. Un dossier ne glisse pas.
+fn decale(
+    board: &glucose_core::types::Board,
+    rang: u32,
+    id: &str,
+    (dx, dy): (f64, f64),
+) -> Option<Vu> {
+    match noeud_au_rang(board, rang).filter(|n| n.id() == id)? {
+        Noeud::Image(img) => {
+            let mut vue = img.clone();
+            (vue.x, vue.y) = (vue.x + dx, vue.y + dy);
+            Some(Vu::Image(vue))
+        }
+        Noeud::Annotation(ann) => {
+            let mut vue = ann.clone();
+            vue.translate(dx, dy);
+            Some(Vu::Annotation(vue))
+        }
+        Noeud::Dossier(_) => None,
+    }
+}
+
 impl Renderer {
-    /// **Les annotations qui glissent**, copiées à leur place vue, triées par indice dans les
-    /// annotations du tableau (et non par rang). On part de ceux qui glissent, non de ce qui se
+    /// **Les nœuds qui glissent**, copiés à leur place vue, triés par rang. On part de ceux qui glissent, non de ce qui se
     /// voit : une flèche visible peut viser une carte qui glisse hors de l'écran, et lit sa place
     /// vue. Vide — sans rien parcourir — quand rien ne glisse ou quand l'horloge n'est pas posée
     /// (export, épreuves : tout se voit alors à sa place vraie).
@@ -21,7 +44,7 @@ impl Renderer {
         &self,
         store: &glucose_core::store::Store,
         visibles: Option<&[u32]>,
-    ) -> Vec<(u32, Annotation)> {
+    ) -> Vec<(u32, Vu)> {
         let Some(ms) = self.horloge_ms else {
             return Vec::new();
         };
@@ -47,7 +70,7 @@ impl Renderer {
                     .collect()
             })
             .unwrap_or_default();
-        let mut vues: Vec<(u32, Annotation)> = self
+        let mut vues: Vec<(u32, Vu)> = self
             .glissements
             .ids()
             .filter_map(|id| {
@@ -60,10 +83,7 @@ impl Renderer {
                 {
                     return None;
                 }
-                let (i, ann) = glucose_core::quadtree::annotation_au_rang(board, rang, id)?;
-                let mut vue = ann.clone();
-                vue.translate(dx, dy);
-                Some((i, vue))
+                Some((rang, decale(board, rang, id, (dx, dy))?))
             })
             .collect();
         vues.sort_by_key(|v| v.0);
@@ -90,11 +110,8 @@ impl Renderer {
         };
         ids.filter_map(|id| {
             let rang = self.spatial_hash.rang_de(id)?;
-            let (_, ann) = glucose_core::quadtree::annotation_au_rang(board, rang, id)?;
-            let (dx, dy) = self.glissements.decalage(id, ms);
-            let mut vue = ann.clone();
-            vue.translate(dx, dy);
-            let boite = super::arrow::obstacle(glucose_core::quadtree::Noeud::Annotation(&vue));
+            let vue = decale(board, rang, id, self.glissements.decalage(id, ms))?;
+            let boite = super::arrow::obstacle(vue.noeud());
             Some((rang, boite))
         })
         .collect()

@@ -521,7 +521,8 @@ fn test_69_seuls_les_volants_qui_se_voient_se_dessinent_a_part() {
     let vue = |i: usize| {
         let mut v = board.annotations[i].clone();
         v.translate(5.0, 0.0);
-        (i as u32, v)
+        let rang = board.images.len() + i;
+        (rang as u32, glucose_core::quadtree::Vu::Annotation(v))
     };
     let vues = [vue(0), vue(1), vue(2)];
     let pass = crate::params::ViewPass {

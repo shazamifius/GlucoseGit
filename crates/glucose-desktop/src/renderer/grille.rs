@@ -312,8 +312,10 @@ pub(super) fn poser_les_images(
     cadrage: Cadrage,
     releve: &Couverture,
 ) {
+    // Une tuile ne connaît que le document : une photo qui glisse se pose en direct (🐞 80).
+    let glisse = (pass.vues.iter()).any(|(_, v)| matches!(v, glucose_core::quadtree::Vu::Image(_)));
     let regime = Regime::pour(cadrage, pass.vp);
-    if regime == Regime::Direct {
+    if regime == Regime::Direct || glisse {
         draw_images(
             atelier.magasin,
             atelier.cout,

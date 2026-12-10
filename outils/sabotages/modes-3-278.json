@@ -225,8 +225,8 @@
  {
   "nom": "MODE-3 : la carte oublie les photos des minimisées",
   "fichier": "crates/glucose-desktop/src/renderer/voies/minimisees.rs",
-  "avant": "                (&sv.vp, &sv.rangs, store, pass.board),",
-  "apres": "                (&sv.vp, &[], store, pass.board),",
+  "avant": "                (&sv.vp, (&sv.rangs, &vues), store, pass.board),",
+  "apres": "                (&sv.vp, (&[], &vues), store, pass.board),",
   "cmd": [
    "bash",
    "outils/borne.sh",

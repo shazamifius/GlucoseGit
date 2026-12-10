@@ -308,7 +308,7 @@ impl<'a> Lecteur<'a> {
     fn de(
         vue: &Vue<'a>,
         board: &'a Board,
-        (renderer, vues): (&'a Renderer, &'a [(u32, Annotation)]),
+        (renderer, vues): (&'a Renderer, &'a [(u32, glucose_core::quadtree::Vu)]),
     ) -> Self {
         Self {
             store: vue.store,

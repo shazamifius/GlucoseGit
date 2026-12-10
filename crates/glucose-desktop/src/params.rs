@@ -193,10 +193,10 @@ pub struct ViewPass<'a> {
     /// l'inverse du culling : parcourir tout le tableau pour demander de chaque nœud s'il
     /// était dedans.
     pub visibles: &'a [u32],
-    /// **Les annotations qui se voient ailleurs que dans le document** (🐞 57, fiche 292) : un nœud
+    /// **Les nœuds qui se voient ailleurs que dans le document** (🐞 57 et 80, fiche 292) : un nœud
     /// poussé glisse jusqu'à sa place vraie. Vide, presque toujours ; les passes lisent les nœuds
     /// par [`ViewPass::visibles_de`], qui le sait, et jamais par `Visibles::nouvelles` seul.
-    pub vues: &'a [(u32, glucose_core::types::Annotation)],
+    pub vues: &'a [(u32, glucose_core::quadtree::Vu)],
     /// L'index spatial d'où sortent ces rangs, synchronisé sur le tableau actif.
     ///
     /// Le culling n'en a pas besoin — il a déjà sa réponse — mais le calcul d'une teinte, si :

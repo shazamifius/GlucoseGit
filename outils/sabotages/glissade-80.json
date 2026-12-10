@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "GLISSADE-80 : le lot tient une photo qui glisse (il la repose à sa place finale)",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "&& !glisse).then_some(&mut self.lot);",
+  "apres": "&& !false).then_some(&mut self.lot);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_80_"
+  ]
+ },
+ {
+  "nom": "GLISSADE-80 : les tuiles du monde posent la photo qui glisse (elles ignorent la place vue)",
+  "fichier": "crates/glucose-desktop/src/renderer/grille.rs",
+  "avant": "if regime == Regime::Direct || glisse {",
+  "apres": "if regime == Regime::Direct {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_80_"
+  ]
+ },
+ {
+  "nom": "GLISSADE-80 : le noyau oublie la place vue d'une photo",
+  "fichier": "crates/glucose-core/src/quadtree/visibles.rs",
+  "avant": "                Some(Vu::Image(vue)) => vue,",
+  "apres": "                Some(Vu::Image(_)) => &board.images[i],",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_80_"
+  ]
+ },
+ {
+  "nom": "GLISSADE-80 : le lot reste muet quand la glissade est coupée (Ctrl+Z)",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "let glisse = pass.vues.iter().any(|(_, v)| matches!(v, Vu::Image(_)));",
+  "apres": "let glisse = true;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_80_"
+  ]
+ }
+]

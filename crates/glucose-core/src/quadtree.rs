@@ -588,7 +588,7 @@ mod visibles;
 pub use boites::garder_ce_qui_touche;
 pub use geste::SuiviDuGeste;
 pub use visibles::{
-    annotation_au_rang, noeud_au_rang, noeud_par_id, noeud_vu, tous_les_rangs, Noeud, Visibles,
+    annotation_au_rang, noeud_au_rang, noeud_par_id, noeud_vu, tous_les_rangs, Noeud, Visibles, Vu,
 };
 
 #[cfg(test)]

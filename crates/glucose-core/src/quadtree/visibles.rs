@@ -28,10 +28,40 @@
 pub struct Visibles<'a> {
     rangs: &'a [u32],
     board: &'a crate::types::Board,
-    /// Les annotations qu'on voit **ailleurs que dans le document** (🐞 57, fiche 292) : un nœud
-    /// poussé glisse jusqu'à sa place — l'indice dans `board.annotations`, trié, et l'annotation
-    /// telle qu'elle se voit. Vide, presque toujours.
-    vues: &'a [(u32, crate::types::Annotation)],
+    /// Les nœuds qu'on voit **ailleurs que dans le document** (🐞 57 et 80, fiche 292) : un nœud
+    /// poussé glisse jusqu'à sa place — son rang, trié, et le nœud tel qu'il se voit. Vide,
+    /// presque toujours.
+    vues: &'a [(u32, Vu)],
+}
+
+/// **Un nœud tel qu'il se voit ailleurs que dans le document** (🐞 57, une annotation ; 🐞 80, une
+/// photo) : une copie, déplacée. Le document n'est jamais touché.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Vu {
+    Image(crate::types::BoardImage),
+    Annotation(crate::types::Annotation),
+}
+
+impl Vu {
+    pub fn noeud(&self) -> Noeud<'_> {
+        match self {
+            Self::Image(i) => Noeud::Image(i),
+            Self::Annotation(a) => Noeud::Annotation(a),
+        }
+    }
+
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Image(i) => &i.id,
+            Self::Annotation(a) => a.id(),
+        }
+    }
+}
+
+/// Le nœud vu à ce rang, s'il est dans `vues` (trié par rang).
+fn vu_au_rang(vues: &[(u32, Vu)], rang: usize) -> Option<&Vu> {
+    let k = vues.binary_search_by_key(&(rang as u32), |v| v.0).ok()?;
+    Some(&vues[k].1)
 }
 
 impl<'a> Visibles<'a> {
@@ -48,8 +78,8 @@ impl<'a> Visibles<'a> {
     }
 
     /// **Les mêmes nœuds, dont certaines annotations se voient à une autre place** : la seule
-    /// lecture du tableau qui connaît la place vue (🐞 57). `vues` est trié par indice.
-    pub fn avec(self, vues: &'a [(u32, crate::types::Annotation)]) -> Self {
+    /// lecture du tableau qui connaît la place vue (🐞 57). `vues` est trié par rang.
+    pub fn avec(self, vues: &'a [(u32, Vu)]) -> Self {
         Self { vues, ..self }
     }
 
@@ -62,9 +92,12 @@ impl<'a> Visibles<'a> {
 
     /// Les images visibles, dans l'ordre du tableau.
     pub fn images(self) -> impl Iterator<Item = &'a crate::types::BoardImage> {
-        let board = self.board;
+        let (board, vues) = (self.board, self.vues);
         self.tranche(0, board.images.len())
-            .map(move |i| &board.images[i])
+            .map(move |i| match vu_au_rang(vues, i) {
+                Some(Vu::Image(vue)) => vue,
+                _ => &board.images[i],
+            })
     }
 
     /// Les annotations visibles, dans l'ordre du tableau.
@@ -73,12 +106,10 @@ impl<'a> Visibles<'a> {
         let debut = board.images.len();
         let vues = self.vues;
         self.tranche(debut, debut + board.annotations.len())
-            .map(
-                move |i| match vues.binary_search_by_key(&(i as u32), |v| v.0) {
-                    Ok(k) => &vues[k].1,
-                    Err(_) => &board.annotations[i],
-                },
-            )
+            .map(move |i| match vu_au_rang(vues, debut + i) {
+                Some(Vu::Annotation(vue)) => vue,
+                _ => &board.annotations[i],
+            })
     }
 
     /// **Les annotations visibles, chacune marquée « se voit ailleurs »** (🐞 69, 10/12) : `true` si
@@ -92,15 +123,13 @@ impl<'a> Visibles<'a> {
         let debut = board.images.len();
         let vues = self.vues;
         self.tranche(debut, debut + board.annotations.len())
-            .map(
-                move |i| match vues.binary_search_by_key(&(i as u32), |v| v.0) {
-                    Ok(k) => (&vues[k].1, true),
-                    Err(_) => (&board.annotations[i], false),
-                },
-            )
+            .map(move |i| match vu_au_rang(vues, debut + i) {
+                Some(Vu::Annotation(vue)) => (vue, true),
+                _ => (&board.annotations[i], false),
+            })
     }
 
-    /// Les annotations visibles **avec leur indice dans le tableau** — la clé de `vues` —, à leur
+    /// Les annotations visibles **avec leur indice dans le tableau**, à leur
     /// vraie place : de quoi bâtir les places vues sans lire le tableau ailleurs.
     pub fn annotations_indexees(self) -> impl Iterator<Item = (u32, &'a crate::types::Annotation)> {
         let board = self.board;
@@ -169,7 +198,7 @@ pub fn noeud_au_rang(board: &crate::types::Board, rang: u32) -> Option<Noeud<'_>
 }
 
 /// **L'annotation `id` si c'est bien elle qu'on trouve à ce rang**, avec son indice dans les
-/// annotations du tableau (la clé de [`noeud_vu`]) : un rang d'un index en retard ne fait pas
+/// annotations du tableau : un rang d'un index en retard ne fait pas
 /// viser le mauvais nœud.
 pub fn annotation_au_rang<'a>(
     board: &'a crate::types::Board,
@@ -181,20 +210,18 @@ pub fn annotation_au_rang<'a>(
     Some((i as u32, ann))
 }
 
-/// **Le nœud présenté à ce rang, tel qu'il se voit** : [`noeud_au_rang`], sauf une annotation
-/// dont la place vue (`vues`, triée par indice d'annotation) n'est pas la vraie (🐞 57). Avec
+/// **Le nœud présenté à ce rang, tel qu'il se voit** : [`noeud_au_rang`], sauf un nœud
+/// dont la place vue (`vues`, triée par rang) n'est pas la vraie (🐞 57 ; une photo, 🐞 80). Avec
 /// [`Visibles::avec`], c'est le seul endroit où un rang se traduit en place vue.
 pub fn noeud_vu<'a>(
     board: &'a crate::types::Board,
-    vues: &'a [(u32, crate::types::Annotation)],
+    vues: &'a [(u32, Vu)],
     rang: u32,
 ) -> Option<Noeud<'a>> {
-    if let Some(i) = (rang as usize).checked_sub(board.images.len()) {
-        if let Ok(k) = vues.binary_search_by_key(&(i as u32), |v| v.0) {
-            return Some(Noeud::Annotation(&vues[k].1));
-        }
+    match vu_au_rang(vues, rang as usize) {
+        Some(vu) => Some(vu.noeud()),
+        None => noeud_au_rang(board, rang),
     }
-    noeud_au_rang(board, rang)
 }
 
 /// **Le nœud `id` du tableau, de quelque sorte qu'il soit** — une image, une annotation, un
