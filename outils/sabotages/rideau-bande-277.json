@@ -82,8 +82,8 @@
  {
   "nom": "RIDEAU-bande : le corps ne glisse pas",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "        Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(t.clone())),",
-  "apres": "        Geste::Ouvrir(t) => None,",
+  "avant": "        Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(\n            (r.tableau.as_ref()).map_or_else(|| t.clone(), |(montre, _)| montre.clone()),\n        )),",
+  "apres": "        Geste::Ouvrir(_) => None,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -142,8 +142,8 @@
  {
   "nom": "RIDEAU-bande : le rideau n'est pas nommé",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "        format!(\"rideau de {}\", c.owner_name),",
-  "apres": "        String::new(),",
+  "avant": "let nom = format!(\"rideau de {}\", c.owner_name);",
+  "apres": "let nom = String::new();",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -182,8 +182,8 @@
  {
   "nom": "RIDEAU-bande : le rideau perd sa couleur",
   "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
-  "avant": "        parse_hex_rgb(&c.owner_color),\n    ))",
-  "apres": "        None,\n    ))",
+  "avant": "(nom, parse_hex_rgb(&c.owner_color))",
+  "apres": "(nom, None)",
   "cmd": [
    "bash",
    "outils/borne.sh",

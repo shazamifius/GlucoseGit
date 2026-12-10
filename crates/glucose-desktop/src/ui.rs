@@ -151,6 +151,8 @@ pub enum UiAction {
     SelectBoard(String),
     /// Les languettes des rideaux (RIDEAU-2, fiche 277) : ouvrir ce tableau, en créer un, revenir.
     OuvrirLeRideau(String),
+    /// Un onglet de la bande : montrer ce rideau dans la bande, sans quitter le focus (🐞 88).
+    MontrerLeRideau(String),
     CreerUnRideau,
     RevenirALaMembrane,
     /// Le mode de la membrane du focus : minimisée ou étirée (fiche 278).
@@ -275,6 +277,8 @@ pub struct UiState {
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
     pub bande_tenue: bool,
     rideaux_vus: Option<rideaux::Vu>,
+    /// Le rideau que la bande montre, par membrane, quand un onglet l'a choisi (🐞 88) : un regard.
+    pub rideaux_choisis: std::collections::HashMap<String, String>,
     /// Ce que le système réserve au bord de l'écran, et le clavier (BORD-1, fiche 57).
     pub marges: crate::plateforme::marges::Marges,
 }
@@ -363,6 +367,7 @@ impl UiState {
             bande_vivante: Default::default(),
             bande_tenue: false,
             rideaux_vus: None,
+            rideaux_choisis: Default::default(),
             marges: Default::default(),
         }
     }

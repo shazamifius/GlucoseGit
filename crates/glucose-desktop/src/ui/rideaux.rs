@@ -57,6 +57,8 @@ pub struct Rideaux {
     /// Le tableau de l'autre espace, et la membrane qu'on y cadre (dans un rideau : la membrane
     /// du tableau qui la porte) : ce que la bande dessine, vivant.
     pub tableau: Option<(String, Option<String>)>,
+    /// **Un onglet par rideau** en haut de la bande, quand la membrane en a plusieurs (🐞 88).
+    pub onglets: Vec<onglets::Onglet>,
 }
 
 impl Rideaux {
@@ -130,21 +132,11 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
                 .avec_l_autre(la_membrane_nommee(store, m))
                 .avec_le_tableau(Some((porteur.to_string(), Some(m.to_string())))),
         ),
-        (_, Some(m)) => Some(
-            Rideaux::d_une_membrane(
-                (store.rideaux_de(m).iter())
-                    .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
-                    .collect(),
-                store.mode_de(m).unwrap_or_default(),
-            )
-            .avec_la_part(m, store.part_des_rideaux(m))
-            .avec_l_autre(le_rideau_nomme(store, m))
-            .avec_le_tableau(
-                (store.rideaux_de(m).first())
-                    .and_then(|c| c.board_id.clone())
-                    .map(|t| (t, None)),
-            ),
-        ),
+        (_, Some(m)) => Some(d_une_membrane(
+            store,
+            m,
+            ui.rideaux_choisis.get(m).map(String::as_str),
+        )),
         _ => None,
     };
     ui.rideaux_vus = Some(vu);
@@ -164,13 +156,44 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
     }
 }
 
-/// **Le rideau que la bande nomme** : « rideau de Mary », à la couleur de son propriétaire.
-fn le_rideau_nomme(store: &Store, membrane: &str) -> Option<(String, Couleur)> {
-    let c = *store.rideaux_de(membrane).first()?;
-    Some((
-        format!("rideau de {}", c.owner_name),
-        parse_hex_rgb(&c.owner_color),
-    ))
+/// **En focus sur la membrane `m`** : ses languettes, et dans la bande le rideau choisi par un
+/// onglet (🐞 88) — le premier si aucun ne l'a été, ou si le choisi a disparu.
+fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
+    let rideaux = store.rideaux_de(m);
+    let montre = (rideaux.iter())
+        .find(|c| choisi.is_some() && c.board_id.as_deref() == choisi)
+        .or(rideaux.first());
+    let tableaux = (rideaux.iter())
+        .filter_map(|c| Some((c.board_id.clone()?, parse_hex_rgb(&c.owner_color))))
+        .collect();
+    let onglets = onglets::nommer(
+        (rideaux.iter())
+            .filter_map(|c| {
+                let couleur = parse_hex_rgb(&c.owner_color);
+                Some((c.board_id.clone()?, c.owner_name.clone(), couleur))
+            })
+            .collect(),
+    );
+    Rideaux {
+        onglets,
+        ..Rideaux::d_une_membrane(tableaux, store.mode_de(m).unwrap_or_default())
+            .avec_la_part(m, store.part_des_rideaux(m))
+            .avec_l_autre(montre.map(|c| {
+                let nom = format!("rideau de {}", c.owner_name);
+                (nom, parse_hex_rgb(&c.owner_color))
+            }))
+            .avec_le_tableau(montre.and_then(|c| c.board_id.clone()).map(|t| (t, None)))
+    }
+}
+
+/// **Montre ce rideau dans la bande** (un clic sur son onglet, 🐞 88) : retenu pour la membrane de
+/// la bande, et les languettes redécidées à l'image suivante.
+pub fn choisir(ui: &mut UiState, tableau: String) {
+    let Some(membrane) = ui.rideaux.as_ref().and_then(|r| r.membrane.clone()) else {
+        return;
+    };
+    ui.rideaux_choisis.insert(membrane, tableau);
+    ui.rideaux_vus = None;
 }
 
 /// **La membrane que la bande nomme** quand on est dans son rideau : son titre, sa couleur.
@@ -265,8 +288,9 @@ pub fn clic((x, y): (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAct
     })
 }
 
-/// **Hors des languettes** : le bord se prend pour le tirer ; la bande, d'un clic, fait glisser
-/// l'écran vers le premier autre espace (le rideau, ou la membrane).
+/// **Hors des languettes** : le bord se prend pour le tirer ; un onglet montre son rideau (🐞 88) ;
+/// la bande, d'un clic, fait glisser l'écran vers l'autre espace qu'elle montre (le rideau, ou la
+/// membrane).
 fn clic_dans_la_bande(p: (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<UiAction> {
     if bord(ui, ecran).is_some_and(|b| dans(&b, p)) {
         return Some(UiAction::PrendreLaBande);
@@ -274,8 +298,14 @@ fn clic_dans_la_bande(p: (f32, f32), ecran: (f32, f32), ui: &UiState) -> Option<
     if !bande(ui, ecran).is_some_and(|b| dans(&b, p)) {
         return None;
     }
-    match &ui.rideaux.as_ref()?.languettes.first()?.0 {
-        Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(t.clone())),
+    if let Some(tableau) = onglets::sous(p, ecran, ui) {
+        return Some(UiAction::MontrerLeRideau(tableau));
+    }
+    let r = ui.rideaux.as_ref()?;
+    match &r.languettes.first()?.0 {
+        Geste::Ouvrir(t) => Some(UiAction::OuvrirLeRideau(
+            (r.tableau.as_ref()).map_or_else(|| t.clone(), |(montre, _)| montre.clone()),
+        )),
         Geste::Revenir => Some(UiAction::RevenirALaMembrane),
         Geste::Creer | Geste::Mode(_) => None,
     }
@@ -333,12 +363,14 @@ pub(super) fn tenir(ui: &mut UiState, typo: &Typography, theme: &Theme, ecran: (
         fill_crisp(&mut tampon.as_mut(), r, theme.border_subtle);
     }
     if let Some((nom, couleur)) = r.autre.as_ref().filter(|_| bande(ui, ecran).is_some()) {
+        let nom = (r.onglets.len() < 2).then_some(nom.as_str());
         nommer_l_autre(
             &mut tampon.as_mut(),
             (nom, *couleur),
             (typo, theme),
             (zone.2, s),
         );
+        onglets::dessiner(&mut tampon.as_mut(), (ui, ecran, origine), (typo, theme));
     }
     for ((geste, couleur), b) in r.languettes.iter().zip(&boites) {
         let boite = (b.0 - origine.0, b.1 - origine.1, b.2, b.3);
@@ -374,10 +406,10 @@ pub(super) fn morceau(ui: &UiState) -> Option<super::chrome::Morceau<'_>> {
 }
 
 /// **Le nom de l'autre espace**, en haut de la bande, après un liseré à sa couleur sur toute la
-/// hauteur de son bord intérieur.
+/// hauteur de son bord intérieur ; le liseré seul quand les onglets le nomment (`nom` vide).
 fn nommer_l_autre(
     tampon: &mut PixmapMut,
-    (nom, couleur): (&str, Couleur),
+    (nom, couleur): (Option<&str>, Couleur),
     (typo, theme): (&Typography, &Theme),
     (largeur, s): (f32, f32),
 ) {
@@ -386,6 +418,9 @@ fn nommer_l_autre(
     {
         fill_crisp(tampon, r, Color::from_rgba8(cr, cg, cb, 255));
     }
+    let Some(nom) = nom else {
+        return;
+    };
     let style = TextStyle {
         size: 13.0 * s,
         color: theme.text_primary,
@@ -523,6 +558,7 @@ fn signe_du_mode(
 }
 
 pub mod infobulle;
+pub mod onglets;
 
 #[cfg(test)]
 mod tests;

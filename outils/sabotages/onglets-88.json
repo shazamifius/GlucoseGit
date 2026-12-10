@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "ONGLETS-88 : un clic sur un onglet ne choisit rien",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "if let Some(tableau) = onglets::sous(p, ecran, ui) {",
+  "apres": "if let Some(tableau) = None::<String> {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_88"
+  ]
+ },
+ {
+  "nom": "ONGLETS-88 : la bande oublie le rideau choisi",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "ui.rideaux_choisis.get(m).map(String::as_str),",
+  "apres": "None,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_88"
+  ]
+ },
+ {
+  "nom": "ONGLETS-88 : le choix n'est jamais redécidé",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "ui.rideaux_choisis.insert(membrane, tableau);\n    ui.rideaux_vus = None;",
+  "apres": "ui.rideaux_choisis.insert(membrane, tableau);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_88"
+  ]
+ },
+ {
+  "nom": "ONGLETS-88 : la bande ouvre toujours le premier rideau",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "(r.tableau.as_ref()).map_or_else(|| t.clone(), |(montre, _)| montre.clone()),",
+  "apres": "t.clone(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_88"
+  ]
+ },
+ {
+  "nom": "ONGLETS-88 : l'autre espace recouvre les onglets",
+  "fichier": "crates/glucose-desktop/src/ui/bande_vivante.rs",
+  "avant": "super::rideaux::onglets::en_tete(ui.rideaux.as_ref()?, s)",
+  "apres": "30.0 * s",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_88"
+  ]
+ },
+ {
+  "nom": "ONGLETS-88 : deux rideaux du même nom ne se distinguent plus",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/onglets.rs",
+  "avant": "n => format!(\"{nom} · {n}\"),",
+  "apres": "_ => nom.clone(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_88"
+  ]
+ }
+]

@@ -403,3 +403,80 @@ fn rideau_85_entrer_sur_une_languette_demande_une_image() {
     );
     assert!(aller(&mut app, 20.0, 20.0), "elle la quitte");
 }
+
+/// 🐞 88 : **deux rideaux, deux onglets en haut de la bande ; un clic sur le second le montre dans
+/// la bande sans quitter le focus ; un clic ailleurs dans la bande ouvre celui qu'elle montre.**
+#[test]
+fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
+    use crate::ui::rideaux::onglets;
+    use glucose_core::curtain_model::CurtainOwner;
+    let (mut app, porteur) = en_focus_sur_m();
+    let rideau = |app: &mut GlucoseApp, nom: &str, couleur: &str| {
+        let qui = CurtainOwner {
+            id: nom.into(),
+            name: nom.into(),
+            color: couleur.into(),
+        };
+        (app.store.creer_un_rideau("M", qui, 0)).expect("un rideau")
+    };
+    let (mary, paul) = (
+        rideau(&mut app, "Mary", "#e04030"),
+        rideau(&mut app, "Paul", "#3050e0"),
+    );
+    app.suivre_le_focus(ECRAN);
+    let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
+    let montre = |app: &GlucoseApp| app.ui.rideaux.as_ref().and_then(|r| r.tableau.clone());
+    let r = app.ui.rideaux.clone().expect("la bande");
+    let noms: Vec<_> = r.onglets.iter().map(|o| o.1.as_str()).collect();
+    assert_eq!(noms, ["Mary", "Paul"], "un onglet par rideau, à son nom");
+    assert_eq!(
+        montre(&app),
+        Some((mary.clone(), None)),
+        "le premier d'abord"
+    );
+    let clic = |app: &mut GlucoseApp, (x, y): (f32, f32)| {
+        app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(
+            f64::from(x),
+            f64::from(y),
+        ));
+        app.handle_mouse_down(winit::event::MouseButton::Left, ecran.0, ecran.1);
+        app.handle_mouse_up(winit::event::MouseButton::Left);
+        app.suivre_le_focus(ECRAN);
+    };
+    let (x, y, w, h) = onglets::places(&app.ui, ecran)[1];
+    clic(&mut app, (x + w / 2.0, y + h / 2.0));
+    assert_eq!(
+        montre(&app),
+        Some((paul.clone(), None)),
+        "l'onglet montre Paul"
+    );
+    assert_eq!(
+        app.ui
+            .rideaux
+            .as_ref()
+            .and_then(|r| r.autre.clone())
+            .map(|a| a.0),
+        Some("rideau de Paul".into())
+    );
+    assert_eq!(app.store.project.active_board_id, porteur, "sans quitter");
+    assert_eq!(app.focus.membrane(), Some("M"));
+    let (zx, zy, zw, zh) = crate::ui::bande_vivante::zone(&app.ui, ecran).expect("la zone");
+    assert!(zy >= y + h, "l'autre espace commence sous les onglets");
+    clic(&mut app, (zx + zw / 2.0, zy + zh / 2.0));
+    assert_eq!(
+        app.store.project.active_board_id, paul,
+        "la bande ouvre le rideau qu'elle montre"
+    );
+}
+
+/// 🐞 88 : deux rideaux du même propriétaire ont deux onglets qu'on distingue.
+#[test]
+fn rideau_88_deux_rideaux_du_meme_nom_se_distinguent() {
+    let r = |t: &str, n: &str| (t.to_string(), n.to_string(), None);
+    let noms: Vec<_> =
+        crate::ui::rideaux::onglets::nommer(vec![r("a", "Mary"), r("b", "Paul"), r("c", "Mary")])
+            .into_iter()
+            .map(|o| o.1)
+            .collect();
+    assert_eq!(noms, ["Mary", "Paul", "Mary · 2"]);
+}

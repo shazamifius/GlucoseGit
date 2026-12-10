@@ -60,7 +60,10 @@ impl BandeVivante {
 pub fn zone(ui: &UiState, ecran: (f32, f32)) -> Option<Boite> {
     let (x, y, w, h) = bande(ui, ecran)?;
     let s = ui.scale();
-    let (dx, dy) = (LISERE * s, 30.0 * s);
+    let (dx, dy) = (
+        LISERE * s,
+        super::rideaux::onglets::en_tete(ui.rideaux.as_ref()?, s),
+    );
     let largeur = w - dx - LANGUETTE.0 * s;
     (largeur >= 8.0 && h > dy + 8.0).then_some((x + dx, y + dy, largeur, h - dy))
 }
