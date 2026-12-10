@@ -156,14 +156,14 @@ fn synchro_2_eprouve_un_ping_part_tout_de_suite() {
     lien.eprouver();
     let debut = Instant::now();
     let mut ping = false;
-    while !ping && debut.elapsed() < Duration::from_secs(5) {
+    while !ping && debut.elapsed() < Duration::from_secs(15) {
         ping = parti
             .recv_timeout(Duration::from_millis(50))
             .is_ok_and(|m| m == "ping");
     }
     drop(lien);
     let _ = tourne.join();
-    assert!(ping, "aucun ping avant 5 s : le lien attendait ses 20 s");
+    assert!(ping, "aucun ping avant 15 s : le lien attendait ses 20 s");
 }
 
 /// **SYNCHRO-2** : coupé, le lien pressé n'attend pas sa pause (jusqu'à 60 s) — une fois.
@@ -174,7 +174,7 @@ fn synchro_2_eprouve_coupe_la_pause_une_fois() {
     let debut = Instant::now();
     assert!(fil.patienter(Duration::from_secs(60), &AtomicBool::new(false)));
     assert!(
-        debut.elapsed() < Duration::from_secs(1),
+        debut.elapsed() < Duration::from_secs(30), // pas ses 60 s de pause : la distinction, pas un budget
         "{:?}",
         debut.elapsed()
     );

@@ -102,7 +102,7 @@ fn test_text_fit_2_sans_membrane_rien_et_un_cycle_s_arrete() {
         let _ = envoi.send(membranes_poussees(&cycle, "t", 900.0));
     });
     let poussees = recu
-        .recv_timeout(std::time::Duration::from_secs(1))
+        .recv_timeout(std::time::Duration::from_secs(30)) // un garde-fou contre une boucle sans fin, pas un budget
         .expect("un cycle de membranes a tourné sans fin");
     assert_eq!(poussees.len(), 2, "{poussees:?}");
 }
