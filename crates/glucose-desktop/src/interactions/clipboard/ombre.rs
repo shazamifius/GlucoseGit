@@ -24,6 +24,8 @@ impl GlucoseApp {
     /// **Où la main tient les nœuds**, en unités du monde depuis leur coin — lu pendant qu'ils
     /// sont encore sous elle, avant qu'ils ne reviennent à leur place.
     pub(super) fn prise_des_noeuds(&self, board: &str, ecran: (f64, f64)) -> Option<(f64, f64)> {
+        // La place vraie, voulu (fiche 299) : un nœud tenu qui sort d'une minimisée reprend sa
+        // taille et sa place vraie sous la main (`mode_3_un_noeud_tenu_sort_…`) ; l'ombre naît là.
         let region = self.store.selection_bounds(board)?;
         let vue = self.store.viewport();
         let (x, y) = crate::canvas::screen_to_world(ecran.0, ecran.1, &vue);
@@ -38,6 +40,7 @@ impl GlucoseApp {
         prise: (f64, f64),
         facteur: f64,
     ) -> Option<Ombre> {
+        // La place vraie, voulu : la même que `prise_des_noeuds` (fiche 299).
         let region = self.store.selection_bounds(board)?;
         let densite = crate::plateforme::densite_de_l_ombre(facteur);
         // Un point de l'ombre, un point de l'écran : la taille où on les voit.

@@ -187,6 +187,8 @@ impl GlucoseApp {
     /// panneau règle, et devient le courant (fiche 68). Un geste.
     pub(crate) fn storyboard_de_la_selection(&mut self) {
         let board = self.store.project.active_board_id.clone();
+        // La place vraie, voulu (fiche 299) : le storyboard range dans le monde, hors de toute
+        // minimisée ; né à la boîte dessinée d'un nœud réduit, il chevaucherait la minimisée.
         let Some(bornes) = self.store.selection_bounds(&board) else {
             return;
         };
