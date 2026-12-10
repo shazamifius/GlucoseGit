@@ -215,3 +215,18 @@ fn des_documents_et_des_gestes_abimes_ne_font_jamais_paniquer() {
         let _ = persist::histoire::lire_instantane(&o);
     }
 }
+
+/// **Le fichier `.glucose` entier, abîmé** (C(3), 10/12) : le conteneur, sa table de sections et
+/// l'histoire, pas seulement la charge utile — c'est ce qu'ouvre un fichier reçu d'un inconnu.
+/// Le lecteur rend une erreur ou un document ; il ne panique jamais, et ne tourne pas sans fin.
+#[test]
+fn des_fichiers_glucose_entiers_abimes_ne_font_jamais_paniquer() {
+    let fichier = include_bytes!("persist_fixture/riche-v5.glucose");
+    assert!(persist::decode(fichier).is_ok(), "témoin : le fichier intact se lit");
+    let mut h = Hasard(0x9E37_79B9_7F4A_7C15);
+    for _ in 0..4_000 {
+        let o = abimer(&mut h, fichier.to_vec());
+        let _ = persist::decode(&o);
+        let _ = persist::asset_section_count(&o);
+    }
+}
