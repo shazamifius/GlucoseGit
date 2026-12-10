@@ -156,11 +156,22 @@ fn transposee(r: Rect) -> Rect {
 /// `ECART` —, et pousse à son tour, par haut croissant : l'ordre est gardé. Rend la boîte neuve de
 /// chaque voisin qui descend.
 fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, Rect)> {
+    balayer_compte(voisins, cadre, neuve).0
+}
+
+/// **Le balayage, et son travail compté** : le nombre de pousseurs que chaque voisin a relus, au
+/// total. Un nombre, pas une durée — le même sur toutes les machines : c'est lui qui dit qu'un
+/// mur de 6 000 cartes se pousse sans que chacune relise tous les pousseurs (🐞 69, fiche 299).
+fn balayer_compte(
+    voisins: &[(usize, Rect)],
+    cadre: Rect,
+    neuve: Rect,
+) -> (Vec<(usize, Rect)>, u64) {
     // Un pousseur dont le bas n'avance pas ne pousse rien : le haut qu'il donne à un voisin
     // (`bas + min(ECART, écart)`) ne dépasse jamais le haut de ce voisin. Pousser sur un seul axe ne
     // coûte donc que le balayage de cet axe.
     if neuve.bottom() <= cadre.bottom() {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
     // Seul ce qui est entièrement sous le bas de départ peut descendre : un pousseur (le nôtre,
     // ou un voisin poussé, lui-même sous ce bas) ne donne à un nœud qu'un haut plus bas que le sien
@@ -196,7 +207,7 @@ fn balayer(voisins: &[(usize, Rect)], cadre: Rect, neuve: Rect) -> Vec<(usize, R
             pousseurs.ajouter(c, descendu);
         }
     }
-    pousses
+    (pousses, pousseurs.lectures.get())
 }
 
 /// **Les pousseurs d'un balayage, rangés par colonnes** : la largeur d'une colonne est la largeur
@@ -206,6 +217,8 @@ struct Pousseurs {
     colonne: f64,
     par_colonne: std::collections::HashMap<i64, Vec<(Rect, Rect)>>,
     grands: Vec<(Rect, Rect)>,
+    /// Les pousseurs relus, tous voisins confondus : le travail du balayage.
+    lectures: std::cell::Cell<u64>,
 }
 
 impl Pousseurs {
@@ -216,6 +229,7 @@ impl Pousseurs {
             colonne,
             par_colonne: std::collections::HashMap::new(),
             grands: Vec::new(),
+            lectures: std::cell::Cell::new(0),
         }
     }
 
@@ -254,7 +268,9 @@ impl Pousseurs {
                     .chain(self.grands.iter()),
             )
         };
-        lus.filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)
+        let compte = &self.lectures;
+        lus.inspect(|_| compte.set(compte.get() + 1))
+            .filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)
             .map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))
             .fold(c.top, f64::max)
     }

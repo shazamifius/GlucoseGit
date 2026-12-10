@@ -166,19 +166,6 @@ mod tests {
         (store, b)
     }
 
-    /// **Le budget d'une image, en millisecondes, sur cette machine** : 10 (100 images par seconde) sur
-    /// la machine qui développe ; `GLUCOSE_FACTEUR_BUDGET` le multiplie là où la machine est plus
-    /// lente et partagée (les machines de la CI : 12 à 24 ms pour ce qui en prend 4 ici, le 10/12). Le
-    /// budget qui compte est celui du pilote ; ceci garde la forme (un relevé quadratique, une écriture par
-    /// nœud) sans faire dépendre l'épreuve de la machine qui la lit.
-    fn budget_ms() -> u128 {
-        let facteur: u128 = std::env::var("GLUCOSE_FACTEUR_BUDGET")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(1);
-        10 * facteur.max(1)
-    }
-
     fn boite(store: &Store, b: &str, id: &str) -> Rect {
         store
             .project
@@ -209,6 +196,7 @@ mod tests {
     /// **La poussée d'un dépôt reste sous le budget d'une image** (100 par seconde : 10 ms) : une
     /// étirée qui pousse cinq voisins, dans un tableau de 20 000 nœuds.
     #[test]
+    #[ignore = "banc de durée : se lance ici avant une publication (`-- --ignored`), jamais dans la suite"]
     fn etirer_5_la_poussee_tient_dans_une_image_sur_un_grand_tableau() {
         // La meilleure de cinq : sur une machine chargée (les épreuves tournent ensemble), une
         // mesure seule dit surtout qui d'autre calcule.
@@ -224,7 +212,7 @@ mod tests {
             .min()
             .expect("cinq mesures");
         assert!(
-            meilleure.as_millis() < budget_ms(),
+            meilleure.as_millis() < 10,
             "plus qu'une image : {meilleure:?}"
         );
     }
@@ -234,6 +222,7 @@ mod tests {
     /// relisait `origines` pour chaque nœud du tableau : quadratique). Une étirée, un mur de 6 000
     /// cartes contre son bord, 20 000 au loin ; la poignée avance de 6 par pas, 20 pas ; la médiane tient dans une image.
     #[test]
+    #[ignore = "banc de durée : se lance ici avant une publication (`-- --ignored`), jamais dans la suite"]
     fn etirer_7_la_poignee_pousse_six_mille_voisins_dans_une_image() {
         let (mut store, b) = tableau(0, 20_000);
         let mut murs = Vec::new();
@@ -265,8 +254,40 @@ mod tests {
         durees.sort();
         let mediane = durees[durees.len() / 2];
         assert!(
-            mediane.as_millis() < budget_ms(),
+            mediane.as_millis() < 10,
             "un pas de poignée a pris {mediane:?} (médiane)"
+        );
+    }
+
+    /// **Le travail de la poignée, compté, pas chronométré** (🐞 69, fiche 299) : un mur de 6 000
+    /// cartes poussé par une étirée s'écrit **un groupe à la fois**, pas un nœud à la fois — le geste
+    /// ouvert ne porte que quelques éditions, quelle que soit la machine qui lit l'épreuve. Un
+    /// sabotage qui écrit chaque nœud seul fait monter ce nombre à 6 000.
+    #[test]
+    fn etirer_8_la_poussee_de_six_mille_voisins_s_ecrit_en_quelques_editions() {
+        let (mut store, b) = tableau(0, 20_000);
+        let murs: Vec<_> = (0..6000)
+            .map(|i| {
+                let (x, y) = (210.0 + f64::from(i % 100) * 70.0, f64::from(i / 100) * 50.0);
+                carte(&format!("m{i}"), x, y, 60.0, 40.0)
+            })
+            .collect();
+        store
+            .active_board_mut()
+            .expect("tableau")
+            .annotations
+            .extend(murs);
+        let mut origines: Vec<(String, Rect)> = vec![("E".to_string(), boite(&store, &b, "E"))];
+        store.journal.begin();
+        let e = boite(&store, &b, "E");
+        store.set_annotation_rect(&b, "E", Rect::new(e.left, e.top, 206.0, e.height));
+        store.pousser_en_ecrivant(&b, &mut origines, "E");
+        let (_, editions) = store.journal.en_cours().expect("geste ouvert");
+        assert!(boite(&store, &b, "m0").left >= boite(&store, &b, "E").right());
+        assert!(
+            editions.len() <= 4,
+            "{} éditions pour un pas de poignée",
+            editions.len()
         );
     }
 }

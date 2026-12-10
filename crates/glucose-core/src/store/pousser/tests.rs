@@ -625,3 +625,25 @@ fn test_pousser_70_le_geste_continue_egale_le_geste_commence_apres() {
         "là où l autre main l a mis"
     );
 }
+
+/// **Le travail du balayage, compté, pas chronométré** (🐞 69, fiche 299) : six mille cartes en
+/// 100 colonnes, poussées par un cadre qui les couvre ; chaque voisin ne relit que les pousseurs de
+/// ses colonnes — ~660 000 mesurés (60 lignes par colonne), pas les 18 millions (6 000² / 2) d'un
+/// balayage qui relit tout. Un nombre, le même sur toutes les machines.
+#[test]
+fn test_pousser_299_six_mille_voisins_ne_relisent_pas_tous_les_pousseurs() {
+    let voisins: Vec<(usize, Rect)> = (0..6000)
+        .map(|i| {
+            let (x, y) = (f64::from(i % 100) * 70.0, 10.0 + f64::from(i / 100) * 50.0);
+            (i as usize, Rect::new(x, y, 60.0, 40.0))
+        })
+        .collect();
+    let cadre = Rect::new(0.0, -100.0, 7000.0, 100.0);
+    let neuve = Rect::new(0.0, -100.0, 7000.0, 160.0);
+    let (poussees, lectures) = balayer_compte(&voisins, cadre, neuve);
+    assert_eq!(poussees.len(), 6000, "tout le mur descend");
+    assert!(
+        lectures <= 1_000_000,
+        "{lectures} pousseurs relus pour 6 000 voisins : le balayage relit trop"
+    );
+}

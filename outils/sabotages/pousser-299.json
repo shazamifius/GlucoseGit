@@ -15,7 +15,7 @@
       "-p",
       "glucose-core",
       "--lib",
-      "etirer_7"
+      "etirer_8"
     ]
   },
   {
@@ -34,7 +34,7 @@
       "-p",
       "glucose-core",
       "--lib",
-      "etirer_7"
+      "test_pousser_299"
     ]
   }
 ]
