@@ -78,5 +78,25 @@
    "--",
    "rideau_85"
   ]
+ },
+ {
+  "nom": "RIDEAU-85 : « + » repris à la police, mince et gris (🐞 85)",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "    if *geste == Geste::Creer {\n        croix(tampon, (x, y, w, h), theme, s);\n        return;\n    }\n    let signe = match geste {\n        Geste::Ouvrir(_) => \"‹\",\n        Geste::Creer => return,",
+  "apres": "    let signe = match geste {\n        Geste::Ouvrir(_) => \"‹\",\n        Geste::Creer => \"+\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_mode_2"
+  ]
  }
 ]

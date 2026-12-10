@@ -426,9 +426,13 @@ fn dessiner(
     if let (Some((cr, cg, cb)), Some(r)) = (couleur, Rect::from_xywh(x, y, LISERE * s, h)) {
         fill_crisp(tampon, r, Color::from_rgba8(cr, cg, cb, 255));
     }
+    if *geste == Geste::Creer {
+        croix(tampon, (x, y, w, h), theme, s);
+        return;
+    }
     let signe = match geste {
         Geste::Ouvrir(_) => "‹",
-        Geste::Creer => "+",
+        Geste::Creer => return,
         Geste::Revenir => "›",
         Geste::Mode(_) => return,
     };
@@ -441,9 +445,25 @@ fn dessiner(
     typo.draw_text(tampon, signe, x + (w - lw) / 2.0, y + (h - lh) / 2.0, style);
 }
 
-/// **Le signe d'un mode**, dessiné (aucune police ne le porte) : « minimiser » est une petite boîte
-/// dans une grande — le contenu rapetisse dans la sienne ; « étirer » est une boîte large — elle
-/// s'étire pour contenir.
+/// **« + », tracé** (🐞 85) : à la police, il sortait mince et gris à côté des signes des modes ;
+/// tracé, il a leur trait et leur blanc.
+fn croix(tampon: &mut PixmapMut, (x, y, w, h): Boite, theme: &Theme, s: f32) {
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    let (bras, filet) = (12.0 * s, (1.5 * s).max(1.0));
+    for (rx, ry, rw, rh) in [
+        (cx - bras / 2.0, cy - filet / 2.0, bras, filet),
+        (cx - filet / 2.0, cy - bras / 2.0, filet, bras),
+    ] {
+        if let Some(r) = Rect::from_xywh(rx, ry, rw, rh) {
+            fill_crisp(tampon, r, theme.text_primary);
+        }
+    }
+}
+
+/// **Le signe d'un mode**, dessiné (aucune police ne le porte), d'un seul trait (🐞 85) :
+/// « minimiser » est une petite boîte dans un cadre qui garde sa taille — le contenu rapetisse
+/// dans le sien ; « étirer » est une boîte entre quatre coins tirés vers le dehors — elle grandit
+/// pour contenir, le signe connu de « s'agrandir ».
 fn signe_du_mode(
     tampon: &mut PixmapMut,
     (x, y, w, h): Boite,
@@ -471,13 +491,30 @@ fn signe_du_mode(
             fill_crisp(tampon, r, theme.text_primary);
         }
     };
-    let (dedans, dehors) = match mode {
-        MembraneMode::Minimized => ((10.0 * s, 10.0 * s), Some((18.0 * s, 18.0 * s))),
-        _ => ((20.0 * s, 8.0 * s), None),
+    // Les quatre coins d'un carré de côté `c`, chacun deux bras de longueur `b`.
+    let coins = |tampon: &mut PixmapMut, c: f32, b: f32| {
+        for (sx, sy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+            let (px, py) = (cx + sx * c / 2.0, cy + sy * c / 2.0);
+            let gauche = if sx < 0.0 { px } else { px - b };
+            let haut = if sy < 0.0 { py } else { py - b };
+            let (fx, fy) = (
+                if sx < 0.0 { px } else { px - filet },
+                if sy < 0.0 { py } else { py - filet },
+            );
+            for (rx, ry, rw, rh) in [(gauche, fy, b, filet), (fx, haut, filet, b)] {
+                if let Some(r) = Rect::from_xywh(rx, ry, rw, rh) {
+                    fill_crisp(tampon, r, theme.text_primary);
+                }
+            }
+        }
     };
-    if let Some(grande) = dehors {
-        cadre(tampon, grande);
-    }
+    let dedans = if mode == MembraneMode::Minimized {
+        cadre(tampon, (20.0 * s, 20.0 * s));
+        (10.0 * s, 10.0 * s)
+    } else {
+        coins(tampon, 22.0 * s, 6.0 * s);
+        (12.0 * s, 12.0 * s)
+    };
     if allumee {
         plein(tampon, dedans);
     } else {

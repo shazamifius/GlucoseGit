@@ -173,6 +173,7 @@ fn rideau_mode_2_la_languette_dit_son_etat_a_sa_forme() {
             n
         };
         // Languettes : « + » (0), minimiser (1), étirer (2).
+        assert!(pixels(p[0]) >= 30, "« + » tracé, du même blanc (🐞 85)");
         (pixels(p[1]), pixels(p[2]))
     };
     let (mini_eteinte, etire_eteinte) = (encre(Classic).0, encre(Classic).1);
