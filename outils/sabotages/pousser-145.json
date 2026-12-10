@@ -39,7 +39,7 @@
   },
   {
     "nom": "POUSSER-145 — l'écart d'origine oublié",
-    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "fichier": "crates/glucose-core/src/store/pousser/colonnes.rs",
     "avant": ".map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))",
     "apres": ".map(|(_, n)| n.bottom() + ECART)",
     "cmd": [
@@ -58,7 +58,7 @@
   },
   {
     "nom": "POUSSER-145 — ce qui est à côté poussé aussi",
-    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "fichier": "crates/glucose-core/src/store/pousser/colonnes.rs",
     "avant": ".filter(|(p, n)| n.left < c.right() && c.left < n.right() && p.bottom() <= c.top)",
     "apres": ".filter(|(p, _)| p.bottom() <= c.top)",
     "cmd": [
@@ -77,7 +77,7 @@
   },
   {
     "nom": "POUSSER-145 — ce qui chevauchait déjà poussé",
-    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "fichier": "crates/glucose-core/src/store/pousser/colonnes.rs",
     "avant": "&& p.bottom() <= c.top)",
     "apres": ")",
     "cmd": [
@@ -99,7 +99,15 @@
     "fichier": "crates/glucose-core/src/store/pousser.rs",
     "avant": ".filter_map(|&(r, n)| Some((depart[r].rect()?, n)))",
     "apres": ".filter_map(|_| None::<(Rect, Rect)>)",
-    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "pousser"]
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "pousser"
+    ]
   },
   {
     "nom": "POUSSER-145 — la membrane ne pousse pas les siens",

@@ -20,7 +20,7 @@
   },
   {
     "nom": "299 (🐞 69) — les pousseurs ne sont plus rangés par colonnes",
-    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "fichier": "crates/glucose-core/src/store/pousser/colonnes.rs",
     "avant": "if cols.end() - cols.start() > 8 {",
     "apres": "if cols.end() - cols.start() > -1 {",
     "cmd": [

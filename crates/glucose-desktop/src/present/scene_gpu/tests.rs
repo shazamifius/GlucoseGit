@@ -2240,10 +2240,65 @@ fn test_atlas_1_une_tranche_ne_dessine_que_ses_poses() {
 /// **Une file de 25 000 en retard ne coûte pas 25 000 regards** (🐞 71, fiche 300). Un budget nul :
 /// la cascade en fait une, s'arrête au premier refus, et compte le reste sans le regarder. Avant,
 /// chaque image triait toute la file (11 à 15 ms) puis rappelait la décision 25 000 fois (3 ms) ;
+/// le nombre de regards d'une image se compte, il ne se chronomètre pas (le banc `banc_cascade_*` garde la durée), et la file n'est jamais finie d'un coup.
+#[test]
+fn test_cascade_une_file_de_vingt_cinq_mille_ne_coute_pas_vingt_cinq_mille_regards() {
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ecran_vu = (1920.0, 1080.0);
+    let demandes: Vec<APoser> = (0..25_000)
+        .map(|i| APoser {
+            repli: None,
+            cle: format!("n{i}@0").as_str().into(),
+            identite: format!("n{i}").as_str().into(),
+            pose: Pose {
+                net: false,
+                gris: false,
+                x: (i % 200) as f32 * 9.0,
+                y: (i / 200) as f32 * 8.0,
+                largeur: 8.0,
+                hauteur: 6.0,
+                opacite: 1.0,
+                angle: 0.0,
+                fenetre: Pose::TOUT,
+                bornes: Pose::PARTOUT,
+            },
+        })
+        .collect();
+    for _ in 0..9 {
+        scene.ouvrir();
+        scene.assurer(
+            &peripherique,
+            &mut envoi,
+            (&demandes, &[], std::time::Duration::ZERO),
+            &|_| Some(Pixels::Rendues(photo(4, [9, 9, 9, 255]))),
+        );
+    }
+    assert!(
+        scene.inachevee(),
+        "vingt-cinq mille ne se font pas en neuf images"
+    );
+    // Un budget nul : une texture refusée ferme le tour, le reste se compte sans se regarder. Neuf
+    // images, quelques regards chacune — jamais les 25 000 de la file.
+    assert!(
+        scene.regards() <= 20,
+        "la dernière image a regardé {} textures",
+        scene.regards()
+    );
+}
+
+/// **Le banc de durée de la cascade** (🐞 71, fiche 300) : une file de 25 000 en retard. Un budget nul :
+/// la cascade en fait une, s'arrête au premier refus, et compte le reste sans le regarder. Avant,
+/// chaque image triait toute la file (11 à 15 ms) puis rappelait la décision 25 000 fois (3 ms) ;
 /// la plus rapide de neuf images (la médiane suit la charge de la machine) tient maintenant sous trois millisecondes (0,55 ms mesuré) (une marge pour une machine
 /// qui calcule d'autre chose), et la file n'est jamais finie d'un coup.
 #[test]
-fn test_cascade_une_file_de_vingt_cinq_mille_ne_coute_pas_vingt_cinq_mille_regards() {
+#[ignore = "banc de durée : se lance ici avant une publication (`-- --ignored`), jamais dans la suite"]
+fn banc_cascade_une_file_de_vingt_cinq_mille_tient_sous_trois_millisecondes() {
     let Some((peripherique, file)) = carte() else {
         eprintln!("aucune carte graphique : test saute");
         return;

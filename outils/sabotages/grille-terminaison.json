@@ -1,0 +1,40 @@
+[
+  {
+    "nom": "GRILLE — une boucle qui ne finit plus (coupée par un plafond de 3 millions de visites)",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
+    "avant": "    while gx <= end_x {\n        let mut gy = start_y;",
+    "apres": "    while gx <= end_x + 1e12 && visites < 3_000_000 {\n        let mut gy = start_y;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "draw_grid"
+    ]
+  },
+  {
+    "nom": "GRILLE — un pas cinquante fois trop fin (la grille visite trop de points)",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
+    "avant": "    let step = grid_step(vp.scale);\n\n    let start_x",
+    "apres": "    let step = grid_step(vp.scale) / 50.0;\n\n    let start_x",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "draw_grid"
+    ]
+  }
+]

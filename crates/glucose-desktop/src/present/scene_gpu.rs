@@ -115,6 +115,8 @@ pub struct SceneGpu {
     /// **La dernière cascade a-t-elle reporté quelque chose ?** (NETTETE-1) Ce qui attend
     /// demande l'image suivante, même quand plus rien ne bouge.
     inachevee: bool,
+    /// Les textures que la dernière cascade a regardées (son travail, compté).
+    regards: u64,
     /// **Les poses que le tampon garde** (LOT-1) : les premières, écrites par une image complète.
     lot: Option<lot::LotTenu>,
     /// La taille de l'écran à la dernière pose, en pixels : la cascade fait d'abord ce qui s'y
@@ -197,6 +199,7 @@ impl SceneGpu {
             fin_de_cascade: None,
             ecart: crate::chronique::histogramme::Histogramme::nouveau(),
             inachevee: false,
+            regards: 0,
             lot: None,
             ecran_vu: (0.0, 0.0),
         }

@@ -19,7 +19,7 @@
     ]
   },
   {
-    "nom": "CASCADE 71 — le tas redevient un tri avec deux recherches par comparaison",
+    "nom": "CASCADE 71 — le tas redevient un tri avec deux recherches par comparaison [ne tombe que sur le banc `#[ignore]` : ce sabotage ne change pas le nombre de regards, seulement le temps du tri — un compteur ne peut pas le voir ; le banc se lance ici avant une publication]",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
     "avant": "        let tas =\n            |v: Vec<Rang<'a>>| BinaryHeap::from(v.into_iter().map(Reverse).collect::<Vec<_>>());",
     "apres": "        let tas = |mut v: Vec<Rang<'a>>| {\n            v.sort_by(|a, b| {\n                std::hint::black_box(format!(\"{:?}{:?}\", a.t.identite, b.t.identite));\n                a.cmp(b)\n            });\n            BinaryHeap::from(v.into_iter().map(Reverse).collect::<Vec<_>>())\n        };",
@@ -34,7 +34,9 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "vingt_cinq_mille"
+      "vingt_cinq_mille",
+      "--",
+      "--include-ignored"
     ]
   }
 ]

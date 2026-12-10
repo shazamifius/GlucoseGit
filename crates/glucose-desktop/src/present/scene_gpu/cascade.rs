@@ -36,16 +36,11 @@ impl SceneGpu {
             surface: 0.0,
             rendu: Duration::ZERO,
             promesse: None,
+            regards: 0,
         };
         // Les replis — le niveau tenu d'une photo dont le voulu ne l'est pas (ETAGES-1), et la
         // texture de ce que la carte dessine en formes (fiche 73) —, une fois chacun.
-        let mut vus = std::collections::HashSet::new();
-        let replis: Vec<&APoser> = a_poser
-            .iter()
-            .filter_map(|t| t.repli.as_deref())
-            .chain(a_preparer)
-            .filter(|r| vus.insert(&r.cle))
-            .collect();
+        let replis = replis_a_rendre(a_poser, a_preparer);
         // **Deux tours, et leur ordre EST la priorité.** Au premier, ce que la carte n'a pas
         // du tout : sans texture, un composant ne se dessine pas, et un trou se voit plus
         // qu'un flou. Au second, ce qu'elle détient mais qui a vieilli. L'urgent mange donc
@@ -91,6 +86,7 @@ impl SceneGpu {
         // compter garderait éveillée, sans fin, une machine dont chaque image dépasse déjà le
         // plancher — le téléphone.
         self.inachevee = tranche.reportees > 0.0;
+        self.regards = tranche.regards;
         // Ce qui se prépare se garde, comme ce qui se pose : oublié à la fin de chaque image où
         // il ne sert pas, il ne serait jamais là quand il sert.
         let image = self.image;
@@ -167,6 +163,12 @@ impl SceneGpu {
         crate::perf::compteur("textures_reportees", tranche.reportees);
     }
 
+    /// **Combien de textures la dernière cascade a regardées** : son travail, compté (🐞 71).
+    #[cfg(test)]
+    pub fn regards(&self) -> u64 {
+        self.regards
+    }
+
     /// **La dernière cascade a-t-elle reporté du contenu ?** (NETTETE-1)
     pub fn inachevee(&self) -> bool {
         self.inachevee
@@ -198,6 +200,7 @@ impl SceneGpu {
         source: &Source<'_>,
         tranche: &mut Tranche,
     ) -> bool {
+        tranche.regards += 1;
         if self.connait(&t.identite, &t.cle) || self.detient(&t.identite) == urgent {
             return true;
         }
@@ -298,6 +301,17 @@ impl Droite {
 }
 
 /// Ce qu'un appel à [`SceneGpu::assurer`] a le droit de dépenser, et ce qu'il a fait.
+/// Les replis à rendre, chacun une seule fois : ceux des photos à poser, puis ceux à préparer.
+fn replis_a_rendre<'a>(a_poser: &'a [APoser], a_preparer: &'a [APoser]) -> Vec<&'a APoser> {
+    let mut vus = std::collections::HashSet::new();
+    a_poser
+        .iter()
+        .filter_map(|t| t.repli.as_deref())
+        .chain(a_preparer)
+        .filter(|r| vus.insert(&r.cle))
+        .collect()
+}
+
 struct Tranche {
     debut: Instant,
     budget: Duration,
@@ -310,6 +324,9 @@ struct Tranche {
     /// **L'instant où la cascade a promis que l'image finirait** : à la dernière texture
     /// acceptée, sa fin prévue et celle de l'image. Rien si elle n'en a accepté aucune.
     promesse: Option<Instant>,
+    /// **Le travail de la cascade, compté** : combien de fois elle a regardé une texture (un nombre,
+    /// le même sur toutes les machines — 🐞 71 : une file de 25 000 ne coûte pas 25 000 regards).
+    regards: u64,
 }
 
 /// **La marge que la cascade se garde** : le retard de ses promesses au centile de la charte
