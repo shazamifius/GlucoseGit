@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "RIDEAU-86 : un changement du document en plein tirage remet la part du noyau, la bande saute (🐞 86)",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "        if r.membrane == membrane {\n            r.part = part;\n        }",
+  "apres": "        if r.membrane == membrane && false {\n            r.part = part;\n        }",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "rideau_86"]
+ }
+]

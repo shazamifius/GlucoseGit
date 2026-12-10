@@ -148,7 +148,19 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
         _ => None,
     };
     ui.rideaux_vus = Some(vu);
+    // **La main tient la bande** (🐞 86) : un changement du document en cours de tirage ne rend
+    // pas la part du noyau — la bande sautait en arrière par paliers. La part tirée reste, et le
+    // noyau ne la reçoit qu'au relâchement.
+    let tiree = (ui.bande_tenue)
+        .then(|| ui.rideaux.as_ref())
+        .flatten()
+        .map(|r| (r.membrane.clone(), r.part));
     ui.rideaux = montre;
+    if let (Some((membrane, part)), Some(r)) = (tiree, ui.rideaux.as_mut()) {
+        if r.membrane == membrane {
+            r.part = part;
+        }
+    }
 }
 
 /// **Le rideau que la bande nomme** : « rideau de Mary », à la couleur de son propriétaire.

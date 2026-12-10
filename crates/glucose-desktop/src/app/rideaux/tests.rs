@@ -328,3 +328,51 @@ fn rideau_mode_3_etirer_pousse_le_voisin_et_s_annule_d_un_coup() {
     assert_eq!(boite(&app, "M"), m0, "un seul Ctrl+Z rend la boîte");
     assert_eq!(boite(&app, "voisin"), v0, "…et la place du voisin");
 }
+
+/// **🐞 86 — le bord de la bande suit la main au pixel près** (le chef, 10/12 : « elle saute par
+/// paliers, 1/4, 1/10 »), entre 1/20 et 1/2 ; la taille lâchée est retenue, exactement.
+#[test]
+fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue() {
+    let (mut app, _) = en_focus_sur_m();
+    app.creer_un_rideau();
+    app.revenir_a_la_membrane();
+    app.suivre_le_focus(ECRAN);
+    let (largeur, _) = app.taille_de_la_fenetre();
+    let largeur = largeur as f32;
+    app.ui.bande_tenue = true;
+    let mut vues = Vec::new();
+    // De quelques pixels en quelques pixels, de 1/20 à 1/2 de la fenêtre.
+    for pas in 0..40 {
+        let x = largeur * 0.5 + 3.0 * pas as f32;
+        app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(f64::from(x), 300.0));
+        // Le document change pendant qu'on tire (un autre appareil, une écriture) : la bande tenue
+        // ne revient pas à la part du noyau.
+        if pas % 7 == 3 {
+            let b = app.store.project.active_board_id.clone();
+            app.store.add_annotation(
+                &b,
+                Annotation::membrane(format!("v{pas}"), 0.0, 0.0, 9.0, 9.0),
+            );
+        }
+        app.suivre_le_focus(ECRAN);
+        let part = app.ui.rideaux.as_ref().expect("la bande").part;
+        let voulue = ((largeur - x) / largeur).clamp(0.05, 0.5);
+        assert!(
+            (part - voulue).abs() < 1e-6,
+            "pas {pas} : la part {part} doit suivre la main ({voulue})"
+        );
+        vues.push(part);
+    }
+    assert!(
+        vues.windows(2).all(|w| w[1] < w[0]),
+        "chaque pixel de plus se voit : {vues:?}"
+    );
+    let lachee = *vues.last().unwrap();
+    assert!(app.relacher_la_bande());
+    app.suivre_le_focus(ECRAN);
+    let retenue = app.ui.rideaux.as_ref().expect("la bande").part;
+    assert!(
+        (retenue - lachee).abs() < 1e-6,
+        "la taille lâchée est retenue : {retenue} contre {lachee}"
+    );
+}
