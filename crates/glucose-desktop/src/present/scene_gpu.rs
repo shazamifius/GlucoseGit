@@ -380,6 +380,7 @@ impl SceneGpu {
         let mut retenues = self.retenues_du_lot(en_place);
         let image = self.image;
         let mut perimees = 0.0_f64;
+        let mut trous = 0.0_f64;
         let mut a_jour = 0;
         for (rang, t) in photos.iter().enumerate() {
             // **Le repli se garde tant que sa photo peut en avoir besoin** (ETAGES-1). Il ne se
@@ -402,6 +403,7 @@ impl SceneGpu {
                 _ => t,
             };
             let Some(televersee) = self.photos.get_mut(&posee.identite) else {
+                trous += 1.0; // ni texture ni repli : rien ne se pose à sa place (🐞 84)
                 continue;
             };
             if televersee.cle != t.cle {
@@ -421,6 +423,7 @@ impl SceneGpu {
             }
         }
         crate::perf::compteur("textures_perimees", perimees);
+        crate::perf::compteur("textures_trous", trous);
         if !octets.is_empty() {
             file.write_buffer(&self.poses, (du_lot * OCTETS_POSE) as u64, &octets);
         }
