@@ -31,6 +31,25 @@ struct Ecran { taille: vec2<f32>, _r: vec2<f32> };
 @group(0) @binding(1) var<uniform> ecran: Ecran;
 @group(0) @binding(2) var<storage, read> courbes: array<vec4<f32>>;
 @group(0) @binding(3) var<storage, read> bandes: array<u32>;
+// Le monde dans un tampon qui dure (fiche 301) : pour chaque tuile, (echelle, dx, dy) — le passage
+// de ses formes, en unites locales a son origine, a l'ecran. Calcule en f64 par le processeur,
+// a chaque image : la camera est ici un uniforme, et non cuite dans chaque forme.
+@group(0) @binding(4) var<storage, read> tuiles: array<vec4<f32>>;
+
+// **La primitive, a l'ecran.** Une primitive du monde (`n.w` > 0 : le rang de sa tuile, plus un)
+// n'est qu'un arrondi, en unites locales ; ses bords, son rayon et son trait passent a l'ecran
+// par l'echelle et le decalage de sa tuile, et rien ne la rogne que l'ecran lui-meme. Les autres
+// (`n.w` = 0) sont deja a l'ecran : rien ne change pour elles.
+fn a_l_ecran(p0: Primitive) -> Primitive {
+    var p = p0;
+    if p.n.w != 0u {
+        let t = tuiles[p.n.w - 1u];
+        p.m = vec4<f32>(p.m.xy * t.x + t.yz, p.m.zw * t.x + t.yz);
+        p.t = vec4<f32>(p.t.x * t.x, p.t.y * t.x, p.t.z, p.t.w);
+        p.rogne = vec4<f32>(-3.0e38, -3.0e38, 3.0e38, 3.0e38);
+    }
+    return p;
+}
 
 struct Sortie {
     @builtin(position) position: vec4<f32>,
@@ -43,7 +62,7 @@ fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie 
         vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
         vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
     );
-    let p = primitives[i];
+    let p = a_l_ecran(primitives[i]);
     var s: Sortie;
     s.rang = i;
     var ecrit: vec2<f32>;
@@ -200,7 +219,7 @@ fn dans_la_rogne(r: vec4<f32>, p: vec2<f32>) -> f32 {
 
 @fragment
 fn fs(e: Sortie) -> @location(0) vec4<f32> {
-    let p = primitives[e.rang];
+    let p = a_l_ecran(primitives[e.rang]);
     var c = 0.0;
     if p.n.x == 0u {
         let d = distance(p.m, p.t.x, e.position.xy);

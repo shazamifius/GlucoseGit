@@ -52,6 +52,22 @@ fn estomper(pieces: &mut Pieces, presence: f32) {
     }
 }
 
+/// **Les nœuds qu'une boucle de cette image parcourt** : ceux que l'écran voit — ou, quand les
+/// tuiles du monde portent déjà le gris et les lueurs (fiche 301), seulement ceux qui ne sont pas à
+/// leur place du document : un nœud en glissade, un nœud qu'on édite. Non pas les vingt-six mille
+/// qu'une image voit.
+pub(in crate::renderer) fn a_dessiner<'a>(
+    board: &'a Board,
+    pass: ViewPass<'a>,
+    (edition, volants_seuls): (Option<&crate::renderer::TextEditSession>, bool),
+) -> Box<dyn Iterator<Item = &'a glucose_core::types::Annotation> + 'a> {
+    if !volants_seuls {
+        return Box::new(pass.visibles_de(board).annotations());
+    }
+    let saisi = edition.and_then(|e| board.annotations.iter().find(|a| a.id() == e.ann_id));
+    Box::new(pass.vues.iter().map(|(_, a)| a).chain(saisi))
+}
+
 impl Recolte {
     /// **Range les pièces d'un composant** dans cette tranche : sa texture à son rang, ou ses
     /// formes juste avant la texture qui le suivra ; et ce qui sait se rendre.
@@ -240,6 +256,7 @@ pub(in crate::renderer) fn composants_de_texte(
         ViewPass<'_>,
         Option<&crate::renderer::TextEditSession>,
     ),
+    volants_seuls: bool,
 ) -> Recolte {
     let mut recolte = Recolte::default();
     let Some(board) = pass.board else {
@@ -248,7 +265,8 @@ pub(in crate::renderer) fn composants_de_texte(
     // Ce qu'on edite passe au-dessus des autres cartes : on le met de cote et on l'ajoute
     // apres, plutot que de trier une liste dont l'ordre est deja celui du modele.
     let mut en_saisie = None;
-    for ann in pass.visibles_de(board).annotations() {
+    let annotations = a_dessiner(board, pass, (edition, volants_seuls));
+    for ann in annotations {
         let glucose_core::types::Annotation::Text { x, y, text, .. } = ann else {
             continue;
         };

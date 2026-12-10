@@ -60,6 +60,11 @@ pub struct Confie {
     /// **Ce que la carte dessine en formes** (fiche 73) : ce qui est plus grand que l'écran, une
     /// suite par composant, à son rang parmi les textures.
     pub formes: crate::present::formes_gpu::Formes,
+    /// **Le monde dans un tampon qui dure** (fiche 301) : le gris des nœuds de texte, par tuiles,
+    /// que la carte garde d'une image à l'autre ; elle les pose avant les cartes de texte.
+    pub monde: crate::present::formes_gpu::Monde,
+    /// Les lueurs de ces mêmes tuiles : elles se posent avant toutes les cartes (LUEUR-3).
+    pub monde_lueurs: crate::present::lueurs_gpu::Monde,
     /// **Ce qui se prépare dans le temps qui reste, sans se poser** : la texture de chaque
     /// composant dessiné en formes, prête pour l'instant où, dézoomé, il retient dans l'écran.
     pub a_preparer: Vec<APoser>,

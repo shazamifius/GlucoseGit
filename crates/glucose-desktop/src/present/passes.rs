@@ -79,6 +79,10 @@ impl Passes {
         self.lisere.preparer(file, ecran, confie.lisere);
         self.formes
             .preparer((peripherique, file), ecran, &confie.formes);
+        self.formes
+            .preparer_le_monde((peripherique, file), &confie.monde);
+        self.lueurs
+            .preparer_le_monde((peripherique, file), ecran, &confie.monde_lueurs);
     }
 
     /// **Les cinq temps de cette image**, avec les photos et les couches du processeur, et les

@@ -49,6 +49,12 @@
 //! matériel qui sait l'évaluer par million. L'écart mesuré entre les deux voies est celui de
 //! la table discrète du processeur, et un test le borne.
 
+/// Les tuiles du monde que posent les lueurs : leurs bords en unités locales à l'origine de la
+/// tuile (fiche 301).
+pub type Monde = super::monde_gpu::Monde<Lueur>;
+
+use super::monde_gpu::{Reserve, Table};
+
 /// Où une lueur se pose, et de quelle couleur.
 ///
 /// Les longueurs sont en **pixels d'écran**, comme la [`crate::renderer::halo::HaloBox`] dont
@@ -109,7 +115,8 @@ impl Lueur {
         }
     }
 
-    fn ecrire(&self, dans: &mut Vec<u8>) {
+    /// Écrit la lueur ; `tuile` est le rang de sa tuile, plus un (0 : elle est déjà à l'écran).
+    fn ecrire(&self, dans: &mut Vec<u8>, tuile: u32) {
         for v in [
             self.gauche,
             self.haut,
@@ -122,7 +129,7 @@ impl Lueur {
             self.rouge,
             self.vert,
             self.bleu,
-            0.0,
+            tuile as f32,
             self.carte[0],
             self.carte[1],
             self.carte[2],
@@ -149,6 +156,25 @@ struct Ecran { taille: vec2<f32>, _r: vec2<f32> };
 
 @group(0) @binding(0) var<storage, read> lueurs: array<Lueur>;
 @group(0) @binding(1) var<uniform> ecran: Ecran;
+// Le monde dans un tampon qui dure (fiche 301) : pour chaque tuile, (echelle, dx, dy).
+@group(0) @binding(2) var<storage, read> tuiles: array<vec4<f32>>;
+
+// **La lueur, a l'ecran.** Une lueur du monde (`couleur.w` > 0 : le rang de sa tuile, plus un) est
+// en unites locales a l'origine de sa tuile : ses bords, son flou, sa carte et son rayon passent a
+// l'ecran par l'echelle et le decalage de la tuile. Sa portee — la marge du quad — est celle d'un
+// flou continu, a un demi-pixel pres : le quad n'est qu'une borne, la loi est analytique.
+fn a_l_ecran(l0: Lueur) -> Lueur {
+    var l = l0;
+    let rang = u32(l.couleur.w);
+    if rang != 0u {
+        let t = tuiles[rang - 1u];
+        let d = vec4<f32>(t.yz, t.yz);
+        l.boite = l.boite * t.x + d;
+        l.carte = l.carte * t.x + d;
+        l.reglage = vec4<f32>(l.reglage.x * t.x, l.reglage.y, l.reglage.z * t.x + 2.0, l.reglage.w * t.x);
+    }
+    return l;
+}
 
 struct Sortie {
     @builtin(position) position: vec4<f32>,
@@ -163,7 +189,7 @@ fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Sortie 
         vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0),
         vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 1.0),
     );
-    let l = lueurs[i];
+    let l = a_l_ecran(lueurs[i]);
     let p = l.reglage.z;
     let e = mix(
         vec2<f32>(l.boite.x - p, l.boite.y - p),
@@ -205,7 +231,7 @@ fn phi(t: f32, inv: f32) -> f32 {
 
 @fragment
 fn fs(e: Sortie) -> @location(0) vec4<f32> {
-    let l = lueurs[e.rang];
+    let l = a_l_ecran(lueurs[e.rang]);
     // 1 / (sigma * racine de deux). Le plancher evite la division par zero d'une carte
     // vue de tres loin ; a cette valeur, phi est deja la marche d'un bord net, ce qui est
     // exactement ce que le processeur produit avec un noyau d'un seul echantillon.
@@ -234,6 +260,11 @@ pub struct Lueurs {
     capacite: usize,
     /// Combien [`Lueurs::preparer`] en a retenues pour cette image.
     posees: usize,
+    /// **Le monde dans un tampon qui dure** (fiche 301) : les lueurs des tuiles, écrites une
+    /// fois, et la table qui les porte à l'écran.
+    reserve: Reserve,
+    table: Table,
+    liaison_monde: Option<wgpu::BindGroup>,
 }
 
 /// Combien de lueurs le tampon porte au départ — il grandit si l'écran en demande plus.
@@ -250,13 +281,17 @@ impl Lueurs {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let liaison = Self::liaison(peripherique, &disposition, &tampon, &ecran);
+        let table = Table::nouvelle(peripherique, "lueurs: tuiles");
+        let liaison = Self::liaison(peripherique, &disposition, &tampon, (&ecran, &table));
         Self {
             pipeline,
             disposition,
             liaison,
             tampon,
             ecran,
+            reserve: Reserve::nouvelle(peripherique, "lueurs: monde", OCTETS_LUEUR as u64),
+            table,
+            liaison_monde: None,
             capacite: LUEURS_AU_DEPART,
             posees: 0,
         }
@@ -281,6 +316,16 @@ impl Lueurs {
                     visibility: wgpu::ShaderStages::VERTEX,
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
                         has_dynamic_offset: false,
                         min_binding_size: None,
                     },
@@ -347,7 +392,7 @@ impl Lueurs {
         peripherique: &wgpu::Device,
         disposition: &wgpu::BindGroupLayout,
         tampon: &wgpu::Buffer,
-        ecran: &wgpu::Buffer,
+        (ecran, table): (&wgpu::Buffer, &Table),
     ) -> wgpu::BindGroup {
         peripherique.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("lueurs"),
@@ -360,6 +405,10 @@ impl Lueurs {
                 wgpu::BindGroupEntry {
                     binding: 1,
                     resource: ecran.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: table.tampon.tampon.as_entire_binding(),
                 },
             ],
         })
@@ -383,12 +432,16 @@ impl Lueurs {
             // cesse de grandir en quelques images. Aucun nombre n'a eu a etre choisi.
             self.capacite = lueurs.len().next_power_of_two();
             self.tampon = Self::tampon(peripherique, self.capacite);
-            self.liaison =
-                Self::liaison(peripherique, &self.disposition, &self.tampon, &self.ecran);
+            self.liaison = Self::liaison(
+                peripherique,
+                &self.disposition,
+                &self.tampon,
+                (&self.ecran, &self.table),
+            );
         }
         let mut octets = Vec::with_capacity(lueurs.len() * OCTETS_LUEUR);
         for lueur in lueurs {
-            lueur.ecrire(&mut octets);
+            lueur.ecrire(&mut octets, 0);
         }
         file.write_buffer(&self.tampon, 0, &octets);
         let mut cadre = Vec::with_capacity(16);
@@ -396,6 +449,63 @@ impl Lueurs {
             cadre.extend_from_slice(&v.to_le_bytes());
         }
         file.write_buffer(&self.ecran, 0, &cadre);
+    }
+
+    /// **Écrit le monde de cette image** (fiche 301) : les lueurs que la carte ne connaît pas, et la
+    /// table des tuiles. À appeler après [`Lueurs::preparer`], avant d'ouvrir la passe.
+    pub fn preparer_le_monde(
+        &mut self,
+        cible: (&wgpu::Device, &wgpu::Queue),
+        ecran: (f32, f32),
+        monde: &Monde,
+    ) {
+        let (peripherique, file) = cible;
+        let refait = self.reserve.preparer(cible, &monde.visibles(), |i, dans| {
+            let t = &monde.tuiles[i];
+            for lueur in t.elements.iter() {
+                lueur.ecrire(dans, t.rang + 1);
+            }
+            t.elements.len() as u32
+        });
+        let table = self.table.ecrire(cible, monde.vue, monde.origines());
+        if table {
+            // La liaison de l'écran lit aussi la table.
+            self.liaison = Self::liaison(
+                peripherique,
+                &self.disposition,
+                &self.tampon,
+                (&self.ecran, &self.table),
+            );
+        }
+        if refait || table || self.liaison_monde.is_none() {
+            self.liaison_monde = Some(Self::liaison(
+                peripherique,
+                &self.disposition,
+                &self.reserve.tampon.tampon,
+                (&self.ecran, &self.table),
+            ));
+        }
+        let mut cadre = Vec::with_capacity(16);
+        for v in [ecran.0, ecran.1, 0.0, 0.0] {
+            cadre.extend_from_slice(&v.to_le_bytes());
+        }
+        file.write_buffer(&self.ecran, 0, &cadre);
+    }
+
+    /// **Pose le monde** dans la passe en cours : une plage de lueurs par tuile visible.
+    pub fn poser_le_monde(&self, passe: &mut wgpu::RenderPass<'_>) {
+        let Some(liaison) = self.liaison_monde.as_ref() else {
+            return;
+        };
+        let mut plages = self.reserve.plages().peekable();
+        if plages.peek().is_none() {
+            return;
+        }
+        passe.set_pipeline(&self.pipeline);
+        passe.set_bind_group(0, liaison, &[]);
+        for lueurs in plages {
+            passe.draw(0..6, lueurs);
+        }
     }
 
     /// **Pose dans la passe en cours** les lueurs que [`Lueurs::preparer`] a reçues.

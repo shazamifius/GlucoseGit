@@ -202,6 +202,8 @@ pub struct Renderer {
     /// fois (fiche 05 § 4.3).
     couverture: grille::Couverture,
     pub spatial_hash: SpatialHash,
+    /// **Le gris du monde, par tuiles** (🐞 53, fiche 301) : relevé une fois, la caméra en uniforme.
+    pavage: composants::Pavage,
     pub tableau_cible: Option<String>, // si ce n'est pas l'actif : `cible.rs`, fiche 277
     pub spatial_version: u64,
     /// Les itinéraires des flèches pour cette version du document (FLECHE-5) : oubliés quand
@@ -260,6 +262,7 @@ impl Renderer {
             tuiles: tuiles::Tuiles::nouveau(),
             couverture: grille::Couverture::default(),
             spatial_hash: SpatialHash::new(1000.0),
+            pavage: composants::Pavage::default(),
             tableau_cible: None,
             spatial_version: 0,
             itineraires: arrow::Itineraires::default(),

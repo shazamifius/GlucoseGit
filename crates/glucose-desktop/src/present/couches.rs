@@ -411,6 +411,10 @@ fn poser_une_tranche(
 ) {
     let retenues = temps.retenues;
     let mut rang = rangs.start;
+    // Le monde, en tampon qui dure : le gris des nœuds, sous ce que les cartes posent (fiche 301).
+    if tranche == Tranche::Cartes {
+        temps.formes.poser_le_monde(passe);
+    }
     for (k, suite) in temps.suites.iter().enumerate() {
         if suite.tranche != tranche {
             continue;
@@ -477,6 +481,7 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
     let cartes = retenues.avant(temps.sous_le_dessus);
     poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));
     temps.lueurs.poser(&mut passe);
+    temps.lueurs.poser_le_monde(&mut passe);
     poser_une_tranche(
         &mut passe,
         &temps,

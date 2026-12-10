@@ -333,13 +333,15 @@ pub(super) fn fond_a_peindre(
 pub(super) fn lueurs_a_poser(
     (store, kit): (&Store, PaintKit<'_>),
     (pass, designees, edition): (ViewPass<'_>, &[(String, f32)], Option<&TextEditSession>),
-    ecran: (f32, f32),
+    (ecran, volants_seuls): ((f32, f32), bool),
 ) -> Vec<crate::present::lueurs_gpu::Lueur> {
     let Some(board) = pass.board else {
         return Vec::new();
     };
     let mut lueurs = Vec::new();
-    for ann in pass.visibles_de(board).annotations() {
+    // Au gris, les tuiles du monde portent les lueurs : il ne reste que ce qui n'est pas à sa place
+    // du document — un nœud en glissade, un nœud qu'on édite.
+    for ann in recolte::a_dessiner(board, pass, (edition, volants_seuls)) {
         let eclat = halo::Eclat::de(ann, designees);
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
@@ -497,7 +499,19 @@ impl Renderer {
             theme: &self.theme,
             sens: &self.sens_des_textes,
         };
-        let lueurs = lueurs_a_poser((store, kit), (pass, overlay.designees, edition), ecran);
+        // Le regime des composants -- echelle de rendu, phase -- se decide une fois pour
+        // tous : deux composants voisins se rendent au meme palier.
+        let regime = super::composants::Regime::de((vp, densite), regard, taille, header_h)
+            .avec_le_theme(kit.theme.empreinte());
+        // **Sous le seuil de détail, le gris et les lueurs des nœuds vivent dans les tuiles du monde**
+        // (fiche 301) : les boucles ne gardent que ce qui n'est pas à sa place du document
+        // (glissade, saisie).
+        let gris = regime.est_au_gris();
+        let lueurs = lueurs_a_poser(
+            (store, kit),
+            (pass, overlay.designees, edition),
+            (ecran, gris),
+        );
         crate::perf::stage("lueurs");
         let membranes = scene::membranes::formes_des_membranes((store, &self.theme), pass, taille);
         let zones = premier_rang((store, kit), pass, ecran);
@@ -509,18 +523,31 @@ impl Renderer {
             ecran,
         );
         crate::perf::stage("fleches");
-        // Le regime des composants -- echelle de rendu, phase -- se decide une fois pour
-        // tous : deux composants voisins se rendent au meme palier.
-        let regime = super::composants::Regime::de((vp, densite), regard, taille, header_h)
-            .avec_le_theme(kit.theme.empreinte());
         let lot = self.reduites.sous_vues.is_empty().then_some(&mut self.lot);
         let (des_photos, lot, lot_propose) = photos_de_l_image(
             (&regime, kit),
             (lot, &mut self.magasin, &mut self.carte),
             (store, &vp, &rangs, pass.board),
         );
-        let de_texte =
-            composants_de_texte((&regime, overlay.eclairages), kit, (store, pass, edition));
+        // Sous le seuil, les tuiles se tiennent à jour d'un coup, et se posent ; juste au-dessus,
+        // elles se préparent dans le temps qui reste, pour que le seuil ne bloque pas.
+        let lecture = (overlay.eclairages, overlay.designees, edition);
+        let (monde, monde_lueurs) = if gris {
+            self.pavage.avancer((kit, store, pass), lecture, None);
+            self.pavage.a_poser(&regime)
+        } else {
+            if regime.est_au_franchissement() {
+                let budget = Some(super::composants::PRECHAUFFAGE);
+                self.pavage.avancer((kit, store, pass), lecture, budget);
+            }
+            Default::default()
+        };
+        let de_texte = composants_de_texte(
+            (&regime, overlay.eclairages),
+            kit,
+            (store, pass, edition),
+            gris,
+        );
         let titres =
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);
         crate::perf::stage("composants");
@@ -538,6 +565,8 @@ impl Renderer {
             ..Confie::default()
         };
         let mut confie = des_photos.puis_les_cartes(de_texte, confie);
+        confie.monde = monde;
+        confie.monde_lueurs = monde_lueurs;
         confie.confier_les_titres(titres);
         let vue = (taille, header_h, densite);
         self.confier_les_minimisees(&mut confie, store, vue, (overlay, regard));

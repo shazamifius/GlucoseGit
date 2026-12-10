@@ -172,6 +172,13 @@ fn preparer_la_scene(
     crate::perf::compteur("cartes_posees", confie.cartes.len() as f64);
     crate::perf::compteur("composants", confie.composants.len() as f64);
     crate::perf::compteur("formes", confie.formes.primitives.len() as f64);
+    // Le monde dans un tampon qui dure (fiche 301) : combien de tuiles, de formes et de lueurs.
+    crate::perf::compteur("monde_tuiles", confie.monde.tuiles.len() as f64);
+    crate::perf::compteur("monde_formes", confie.monde.nombre_d_elements() as f64);
+    crate::perf::compteur(
+        "monde_lueurs",
+        confie.monde_lueurs.nombre_d_elements() as f64,
+    );
     retenues
 }
 

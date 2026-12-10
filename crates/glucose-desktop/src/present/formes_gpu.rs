@@ -24,8 +24,11 @@
 //! texte, le texte sous son trait. Aucune passe ne s'intercale au milieu d'un nœud.
 
 pub mod atlas;
+pub mod monde;
 pub use atlas::Source;
+pub use monde::Monde;
 
+use super::monde_gpu::Tampon;
 use atlas::Atlas;
 use glucose_core::membrane_forme::Arrondi;
 
@@ -117,46 +120,29 @@ pub fn inverse([a, b, c, d, _, _]: [f32; 6]) -> [f32; 4] {
     [d / det, -b / det, -c / det, a / det]
 }
 
+/// Les champs d'un arrondi, dans l'ordre du nuanceur.
+fn champs_d_un_arrondi(champs: &mut [[u32; 4]; 9], (forme, demi): (&Arrondi, f32)) {
+    let f = |v: [f32; 4]| v.map(f32::to_bits);
+    champs[0] = f([forme.gauche, forme.haut, forme.droite, forme.bas]);
+    champs[1] = f([forme.rayon, demi, 0.0, 0.0]);
+    champs[7] = [1, 1, 0, 0];
+}
+
+/// Écrit les champs d'une primitive, avec sa couleur et ce qui la rogne.
+fn octets_de(mut champs: [[u32; 4]; 9], p: &Primitive, dans: &mut Vec<u8>) {
+    let f = |v: [f32; 4]| v.map(f32::to_bits);
+    champs[4] = f(p.couleur);
+    champs[5] = f(p.rogne);
+    for v in champs.iter().flatten() {
+        dans.extend_from_slice(&v.to_le_bytes());
+    }
+}
+
 /// La loi des rectangles arrondis, commune aux membranes, puis les formes.
 const NUANCEUR: &str = concat!(
     include_str!("arrondi.wgsl"),
     include_str!("formes_gpu/formes.wgsl")
 );
-
-/// Un tampon de lecture pour les nuanceurs, qui grandit par doublements.
-struct Tampon {
-    tampon: wgpu::Buffer,
-    /// Combien d'octets il porte.
-    capacite: u64,
-    nom: &'static str,
-}
-
-impl Tampon {
-    fn nouveau(peripherique: &wgpu::Device, nom: &'static str, octets: u64) -> Self {
-        // Une liaison de stockage n'accepte pas un tampon vide.
-        let capacite = octets.max(16).next_power_of_two();
-        let tampon = peripherique.create_buffer(&wgpu::BufferDescriptor {
-            label: Some(nom),
-            size: capacite,
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        Self {
-            tampon,
-            capacite,
-            nom,
-        }
-    }
-
-    /// Assez grand pour `octets` ? Sinon refait, et le dit : tout est alors à renvoyer.
-    fn tenir(&mut self, peripherique: &wgpu::Device, octets: u64) -> bool {
-        if octets <= self.capacite {
-            return false;
-        }
-        *self = Self::nouveau(peripherique, self.nom, octets);
-        true
-    }
-}
 
 /// La passe des formes : un quad par primitive, un nuanceur, l'atlas des formes.
 pub struct FormesGpu {
@@ -170,6 +156,9 @@ pub struct FormesGpu {
     atlas: Atlas,
     /// Pour chaque suite de l'image, les instances écrites dans le tampon.
     posees: Vec<std::ops::Range<u32>>,
+    /// **Le monde dans un tampon qui dure** (fiche 301) : ses formes en unités locales, écrites
+    /// une fois, et la caméra en uniforme.
+    monde: monde::MondeGpu,
 }
 
 impl FormesGpu {
@@ -185,11 +174,12 @@ impl FormesGpu {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        let monde = monde::MondeGpu::nouveau(peripherique);
         let liaison = liaison(
             peripherique,
             &disposition,
             [&primitives, &courbes, &bandes],
-            &ecran,
+            (&ecran, &monde.table.tampon),
         );
         Self {
             pipeline,
@@ -201,6 +191,7 @@ impl FormesGpu {
             ecran,
             atlas: Atlas::default(),
             posees: Vec::new(),
+            monde,
         }
     }
 
@@ -221,7 +212,7 @@ impl FormesGpu {
         for suite in &formes.suites {
             let debut = ecrites;
             for p in &formes.primitives[suite.primitives.clone()] {
-                if self.ecrire(p, &mut octets) {
+                if self.ecrire(p, &mut octets, 0) {
                     ecrites += 1;
                 }
             }
@@ -237,15 +228,13 @@ impl FormesGpu {
 
     /// Écrit une primitive dans l'ordre des champs du nuanceur ; `false` si elle ne dessine rien
     /// (un glyphe sans contour).
-    fn ecrire(&mut self, p: &Primitive, dans: &mut Vec<u8>) -> bool {
+    fn ecrire(&mut self, p: &Primitive, dans: &mut Vec<u8>, tuile: u32) -> bool {
         let mut champs = [[0u32; 4]; 9];
+        // Le rang de sa tuile, plus un, pour une forme du monde ; zéro : elle est déjà à l'écran.
+        champs[6][3] = tuile;
         let f = |v: [f32; 4]| v.map(f32::to_bits);
         match &p.genre {
-            Genre::Arrondi { forme, demi } => {
-                champs[0] = f([forme.gauche, forme.haut, forme.droite, forme.bas]);
-                champs[1] = f([forme.rayon, *demi, 0.0, 0.0]);
-                champs[7] = [1, 1, 0, 0];
-            }
+            Genre::Arrondi { forme, demi } => champs_d_un_arrondi(&mut champs, (forme, *demi)),
             Genre::Courbes { source, matrice: m } => {
                 let Some(r) = self.atlas.ranger(source) else {
                     return false;
@@ -254,16 +243,12 @@ impl FormesGpu {
                 champs[1] = f([m[4], m[5], 0.0, 0.0]);
                 champs[2] = f(r.boite);
                 champs[3] = f(r.transformation);
-                champs[6] = [1, r.courbes, r.bandes, 0];
+                champs[6] = [1, r.courbes, r.bandes, tuile];
                 champs[7] = [r.nombre_de_bandes[0], r.nombre_de_bandes[1], 0, 0];
                 champs[8] = f(inverse(*m));
             }
         }
-        champs[4] = f(p.couleur);
-        champs[5] = f(p.rogne);
-        for v in champs.iter().flatten() {
-            dans.extend_from_slice(&v.to_le_bytes());
-        }
+        octets_de(champs, p, dans);
         true
     }
 
@@ -287,7 +272,9 @@ impl FormesGpu {
         }
         if refaite {
             let tampons = [&self.primitives, &self.courbes, &self.bandes];
-            self.liaison = liaison(peripherique, &self.disposition, tampons, &self.ecran);
+            let ecran = (&self.ecran, &self.monde.table.tampon);
+            self.liaison = liaison(peripherique, &self.disposition, tampons, ecran);
+            self.monde.a_refaire = true;
         }
         let (c, b) = atlas.envoyees;
         if c < atlas.courbes.len() {
@@ -345,6 +332,7 @@ fn disposition(peripherique: &wgpu::Device) -> wgpu::BindGroupLayout {
             ),
             entree(2, wgpu::ShaderStages::FRAGMENT, lecture),
             entree(3, wgpu::ShaderStages::FRAGMENT, lecture),
+            entree(4, wgpu::ShaderStages::VERTEX_FRAGMENT, lecture),
         ],
     })
 }
@@ -396,9 +384,15 @@ fn liaison(
     peripherique: &wgpu::Device,
     disposition: &wgpu::BindGroupLayout,
     [primitives, courbes, bandes]: [&Tampon; 3],
-    ecran: &wgpu::Buffer,
+    (ecran, tuiles): (&wgpu::Buffer, &Tampon),
 ) -> wgpu::BindGroup {
-    let tampons = [&primitives.tampon, ecran, &courbes.tampon, &bandes.tampon];
+    let tampons = [
+        &primitives.tampon,
+        ecran,
+        &courbes.tampon,
+        &bandes.tampon,
+        &tuiles.tampon,
+    ];
     let entrees: Vec<wgpu::BindGroupEntry<'_>> = (0u32..)
         .zip(tampons)
         .map(|(binding, tampon)| wgpu::BindGroupEntry {

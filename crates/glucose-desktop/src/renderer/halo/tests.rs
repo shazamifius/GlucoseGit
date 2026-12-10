@@ -1035,8 +1035,11 @@ fn lueurs_des_deux_voies(
         (pass, &[], edition),
         None,
     );
-    let posees =
-        crate::renderer::voies::lueurs_a_poser((store, kit), (pass, &[], edition), (1440.0, 900.0));
+    let posees = crate::renderer::voies::lueurs_a_poser(
+        (store, kit),
+        (pass, &[], edition),
+        ((1440.0, 900.0), false),
+    );
     let bords = posees
         .iter()
         .map(|l| [l.gauche, l.haut, l.droite, l.bas])
