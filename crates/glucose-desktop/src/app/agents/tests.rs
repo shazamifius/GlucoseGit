@@ -123,7 +123,7 @@ fn agents_1_plus_tard_se_tait_sans_delai_et_se_repond_depuis_le_menu() {
     app.suivre_les_agents();
     repondre(&mut app, Reponse::Annuler);
     assert!(en_erreur(&premiere.try_recv().expect("répondu")));
-    assert!(app.ui.agent_attend, "la marque : Collaborer s'allume");
+    assert_eq!(app.ui.agent_attend, 1, "la marque : un agent attend");
     // 🐞 74 : cent appels, aucune question, jamais — aucun délai ne la rouvre.
     for _ in 0..100 {
         let essai = appeler(&boite, "proteo", "glucose_lire", "{}");
@@ -143,11 +143,38 @@ fn agents_1_plus_tard_se_tait_sans_delai_et_se_repond_depuis_le_menu() {
         .iter()
         .any(|(t, _)| t == "Autoriser « proteo »"));
     repondre(&mut app, Reponse::Choix(0));
-    assert!(!app.ui.agent_attend, "plus personne n'attend");
+    assert_eq!(app.ui.agent_attend, 0, "plus personne n'attend");
     let suivante = appeler(&boite, "proteo", "glucose_lire", "{}");
     app.suivre_les_agents();
     assert!(app.ui.question.is_none());
     assert!(!en_erreur(&suivante.try_recv().expect("servi")));
+}
+
+#[test]
+fn agents_1_plus_tard_puis_refuser_depuis_le_menu_ne_pose_aucune_question() {
+    let (mut app, boite) = app_et_boite();
+    let premiere = appeler(&boite, "proteo", "glucose_lire", "{}");
+    app.suivre_les_agents();
+    repondre(&mut app, Reponse::Annuler);
+    assert!(en_erreur(&premiere.try_recv().expect("répondu")));
+    app.demander_a_oublier_les_agents();
+    let Some((question, Suite::OublierLesAgents)) = &app.ui.question else {
+        panic!("le menu des agents");
+    };
+    assert!(question
+        .choix
+        .iter()
+        .any(|(t, _)| t == "Refuser « proteo »"));
+    repondre(&mut app, Reponse::Choix(1));
+    assert_eq!(app.ui.agent_attend, 0, "plus personne n'attend");
+    let suivante = appeler(&boite, "proteo", "glucose_lire", "{}");
+    app.suivre_les_agents();
+    assert!(app.ui.question.is_none(), "aucune question");
+    let ligne = suivante.try_recv().expect("répondu tout de suite");
+    assert!(
+        en_erreur(&ligne) && ligne.contains("ne l'a pas autorisé"),
+        "{ligne}"
+    );
 }
 
 #[test]

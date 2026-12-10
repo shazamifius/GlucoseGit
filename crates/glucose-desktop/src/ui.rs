@@ -258,8 +258,8 @@ pub struct UiState {
     pub zen: bool,
     /// **La porte aux IA publiques est ouverte** (fiche 116) : « Collaborer » s'allume.
     pub porte_ouverte: bool,
-    /// **Un agent attend sa réponse** (« Plus tard ») : « Collaborer » s'allume aussi.
-    pub agent_attend: bool,
+    /// **Combien d'agents attendent sa réponse** (« Plus tard ») : un petit nombre sur « Collaborer », à part de la porte ouverte (qui l'allume).
+    pub agent_attend: usize,
     /// **Le témoin du partage** (SYNCHRO-1) : rien hors d'un canevas partagé.
     pub synchro: Option<Synchro>,
     /// La barre sur le côté, quand elle ne tient plus en haut (fiche 55), et son dessin gardé.
@@ -351,7 +351,7 @@ impl UiState {
             fenetre: fenetre::ModeDeFenetre::Normale,
             zen: false,
             porte_ouverte: false,
-            agent_attend: false,
+            agent_attend: 0,
             synchro: None,
             rail: rail::Rail::default(),
             rail_cache: None,

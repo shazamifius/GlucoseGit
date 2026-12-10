@@ -49,6 +49,8 @@ pub struct TopbarButtonDef {
     pub is_tool: bool,
     /// Ce qu'il ferait est refusé ici ([`eteint`]).
     pub eteint: bool,
+    /// Le petit nombre posé sur le bouton : combien de demandes attendent (0 : rien).
+    pub attend: usize,
 }
 
 impl TopbarButtonDef {
@@ -169,6 +171,7 @@ impl<'a> Regle<'a> {
             active: actif,
             is_tool: true,
             eteint,
+            attend: 0,
         });
         self.x += cote + 2.0 * self.s;
     }
@@ -207,6 +210,7 @@ impl<'a> Regle<'a> {
             active: actif,
             is_tool: false,
             eteint,
+            attend: 0,
         });
         self.x += largeur + ecart * self.s;
     }
@@ -326,7 +330,8 @@ fn poser_la_barre(
         &mut regle,
         width,
         board_img_count,
-        ui.porte_ouverte || ui.agent_attend,
+        ui.porte_ouverte,
+        ui.agent_attend,
     );
     let barre = TopbarLayout {
         buttons: regle.boutons,
@@ -414,6 +419,7 @@ fn groupe_de_droite(
     width: f32,
     board_img_count: usize,
     porte_ouverte: bool,
+    attend: usize,
 ) -> (Option<(f32, String)>, bool) {
     let fin_de_gauche = regle.x;
     let s = regle.s;
@@ -459,6 +465,9 @@ fn groupe_de_droite(
         porte_ouverte,
         5.0,
     );
+    if let Some(b) = regle.boutons.last_mut() {
+        b.attend = attend;
+    }
     regle.separateur(1.0, 7.0);
     regle.poser(UiAction::ExportMenu, IconType::Export, export, false, 5.0);
     regle.separateur(1.0, 7.0);
@@ -471,4 +480,4 @@ fn groupe_de_droite(
 }
 
 mod dessin;
-pub use dessin::{draw_action_button, draw_tool_button};
+pub use dessin::{draw_action_button, draw_pastille, draw_tool_button};

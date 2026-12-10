@@ -37,7 +37,9 @@
 //! Aucun bouton n'est jamais caché derrière un défilement : sur son Redmi 9, debout comme
 //! couché, les noms tiennent.
 
-use super::boutons::{draw_tool_button, effet_du_bouton, les_boutons, TopbarButtonDef};
+use super::boutons::{
+    draw_pastille, draw_tool_button, effet_du_bouton, les_boutons, TopbarButtonDef,
+};
 use super::{UiAction, UiState};
 use crate::params::ScaledRect;
 use crate::renderer::scale::fill_crisp;
@@ -215,7 +217,7 @@ pub fn clic(
 /// la largeur change dès qu'ils paraissent ou s'en vont (le sabotage l'a montré).
 /// Le thème aussi (THEME-2, fiche 221) : ses couleurs changées le refont d'elles-mêmes.
 type CleDuRail = (
-    Vec<(u32, u32, bool, crate::icons::IconType)>,
+    Vec<(u32, u32, bool, crate::icons::IconType, usize)>,
     Boite,
     u32,
     u64,
@@ -242,7 +244,7 @@ pub(super) fn tenir_le_rail(ui: &mut UiState, typo: &Typography, theme: &Theme, 
     let cle = (
         rail.boutons
             .iter()
-            .map(|b| (b.x.to_bits(), b.y.to_bits(), b.active, b.icon))
+            .map(|b| (b.x.to_bits(), b.y.to_bits(), b.active, b.icon, b.attend))
             .collect(),
         rail.languette,
         s.to_bits(),
@@ -336,6 +338,7 @@ fn dessiner(
         };
         let etat = b.etat(false);
         draw_tool_button(tampon, theme, rect, b.icon, etat);
+        draw_pastille(tampon, typo, theme, rect, b.attend);
         let style = TextStyle {
             size: NOM * s,
             color: if b.eteint {

@@ -364,7 +364,7 @@ impl GlucoseApp {
                 if !attente.contains(&client) {
                     attente.push(client.clone());
                 }
-                self.ui.agent_attend = true;
+                self.ui.agent_attend = self.lancement.agents.en_attente.len();
                 self.refuser_le_premier(&client, REMIS_A_PLUS_TARD)
             }
         }
@@ -434,7 +434,7 @@ impl GlucoseApp {
         let agents = &mut self.lancement.agents;
         agents.oublier();
         agents.toujours.oublier(&identite);
-        self.ui.agent_attend = false;
+        self.ui.agent_attend = 0;
     }
 
     /// Les agents remis à plus tard, dits en une phrase ; rien s'il n'en attend aucun.
@@ -465,7 +465,7 @@ impl GlucoseApp {
             let client = agents.en_attente.remove(choix / 2);
             agents.accords.insert(client, choix.is_multiple_of(2));
         }
-        self.ui.agent_attend = !self.lancement.agents.en_attente.is_empty();
+        self.ui.agent_attend = self.lancement.agents.en_attente.len();
         self.suivre_les_agents();
     }
 

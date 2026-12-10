@@ -227,3 +227,42 @@ pub fn draw_action_button(
         },
     );
 }
+
+/// **Le petit nombre d'un bouton** : combien de demandes attendent sa réponse (« Plus tard »,
+/// fiche 306). Un carré plein au coin haut droit, le chiffre en creux ; rien à zéro. Il ne dit
+/// jamais « allumé » : c'est une demande, pas un état.
+pub fn draw_pastille(
+    pixmap: &mut PixmapMut,
+    typo: &Typography,
+    theme: &Theme,
+    rect: ScaledRect,
+    n: usize,
+) {
+    if n == 0 {
+        return;
+    }
+    let ScaledRect { x, y, w, scale, .. } = rect;
+    let cote = (14.0 * scale).round();
+    let texte = if n > 9 {
+        "9+".to_string()
+    } else {
+        n.to_string()
+    };
+    let gauche = (x + w - cote + 2.0 * scale).round();
+    let haut = (y - 2.0 * scale).round();
+    if let Some(r) = tiny_skia::Rect::from_xywh(gauche, haut, cote, cote) {
+        crate::renderer::scale::fill_crisp(pixmap, r, theme.text_primary);
+    }
+    let (tw, _) = typo.measure_text(&texte, 10.0 * scale, Face::Bold);
+    typo.draw_text(
+        pixmap,
+        &texte,
+        gauche + (cote - tw) / 2.0,
+        haut + 1.0 * scale,
+        TextStyle {
+            size: 10.0 * scale,
+            color: theme.bg_header,
+            face: Face::Bold,
+        },
+    );
+}

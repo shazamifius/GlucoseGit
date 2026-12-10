@@ -222,6 +222,11 @@ fn test_ce_qui_change_l_aspect_redessine_la_bande() {
     store.project.active_board_id = store.project.boards[1].id.clone();
     change(&mut ui, &store, "changer de tableau actif");
 
+    ui.agent_attend = 1;
+    change(&mut ui, &store, "un agent attend sa réponse (306)");
+    ui.agent_attend = 0;
+    change(&mut ui, &store, "plus aucun agent n'attend");
+
     ui.synchro = Some(crate::ui::Synchro::Reliee);
     change(&mut ui, &store, "un canevas partagé (SYNCHRO-1)");
     ui.synchro = Some(crate::ui::Synchro::Coupee(0));

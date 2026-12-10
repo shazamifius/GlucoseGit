@@ -550,5 +550,53 @@
    "--",
    "agents"
   ]
+ },
+ {
+  "nom": "AGENTS-1 la bande n'a pas dans sa clé « un agent attend » (la marque ne se repeint pas)",
+  "fichier": "crates/glucose-desktop/src/ui/bande.rs",
+  "avant": "        attend: ui.agent_attend,",
+  "apres": "        attend: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "agents",
+   "bande"
+  ]
+ },
+ {
+  "nom": "AGENTS-1 le petit nombre n'est pas dessiné sur Collaborer",
+  "fichier": "crates/glucose-desktop/src/ui/bande.rs",
+  "avant": "        super::boutons::draw_pastille(pixmap, typo, theme, box_of(btn, s), btn.attend);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "agents",
+   "bande"
+  ]
+ },
+ {
+  "nom": "AGENTS-1 Refuser depuis le menu autorise",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "agents.accords.insert(client, choix.is_multiple_of(2));",
+  "apres": "agents.accords.insert(client, true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "agents",
+   "bande"
+  ]
  }
 ]
