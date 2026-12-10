@@ -6,7 +6,7 @@ name: Sécurité
 on:
   push:
     branches: [main]
-    paths: ["Cargo.lock", ".github/workflows/securite.yml"]
+    paths: ["Cargo.lock", "deny.toml", ".github/workflows/securite.yml"]
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
@@ -23,3 +23,7 @@ jobs:
         run: |
           cargo install cargo-audit --locked
           cargo audit
+      - name: cargo deny (licences, sources, failles ; deny.toml)
+        run: |
+          cargo install cargo-deny --locked
+          cargo deny check

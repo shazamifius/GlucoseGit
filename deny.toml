@@ -1,0 +1,33 @@
+# cargo-deny (étape 3 A, 10/12) : ce que le Cargo.lock ne doit jamais contenir — une licence qu'on
+# n'a pas choisie, une source qui n'est pas le registre, une faille connue. Lancé par la tâche
+# Sécurité (`.github/workflows/securite.yml`).
+
+[graph]
+all-features = true
+
+[advisories]
+# Les avertissements « non maintenu » (ttf-parser, zbus_names, zvariant…) n'ont pas de correctif :
+# ils se disent, ils ne font pas tomber la tâche. Une faille, si.
+unmaintained = "workspace"
+yanked = "deny"
+ignore = [
+  "RUSTSEC-2026-0192", # ttf-parser : non maintenu, aucun correctif (fontdue, winit)
+]
+
+[licenses]
+# Les licences permissives seules. Une dépendance qui n'en offre aucune (copyleft seul) fait tomber
+# la tâche : il faut alors une décision écrite dans docs/carnet/decisions/.
+allow = [
+  "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+  "Zlib", "Unicode-3.0", "Unlicense", "0BSD", "BSL-1.0", "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

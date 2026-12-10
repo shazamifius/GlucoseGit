@@ -5,6 +5,7 @@ name = "glucose-desktop"
 # lui-même, ou Glucose Tauri. « -dev » : ce n'est pas une version publiée.
 version = "2.0.4-dev"
 edition = "2021"
+license = "MIT"
 description = "Glucose Desktop Application — PureRef-style Native Rust Desktop Client"
 
 [dependencies]

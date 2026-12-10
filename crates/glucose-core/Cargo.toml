@@ -2,6 +2,7 @@
 name = "glucose-core"
 version = "1.0.0"
 edition = "2021"
+license = "MIT"
 description = "Glucose Core Engine — Moteur géométrique, algorithmique et modèle de données pur (0 dépendance)"
 
 [dependencies]
