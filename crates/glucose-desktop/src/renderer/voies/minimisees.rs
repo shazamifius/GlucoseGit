@@ -9,7 +9,7 @@ use crate::renderer::arrow::{Contournement, Main};
 use crate::renderer::cadrage::Regard;
 use crate::renderer::composants::Regime;
 use crate::renderer::reduites::SousVue;
-use crate::renderer::{scene, PaintKit};
+use crate::renderer::scene;
 use glucose_core::store::Store;
 
 impl Renderer {
@@ -43,14 +43,7 @@ impl Renderer {
                 densite,
             };
             let pass = crate::renderer::reduites::passe_de(scene, sv);
-            let kit = PaintKit {
-                typography: &self.typography,
-                math: &self.math,
-                mises_en_page: &self.mises_en_page,
-                tints: &self.domain_tints,
-                theme: &self.theme,
-                sens: &self.sens_des_textes,
-            };
+            let kit = kit_par_champs!(self);
             let lecture = (pass, overlay.designees, edition);
             let lueurs = lueurs_a_poser((store, kit), lecture, (ecran, None));
             confie.lueurs.extend(lueurs);
@@ -81,7 +74,7 @@ impl Renderer {
                 (&regime, overlay.eclairages),
                 kit,
                 (store, pass, edition),
-                None,
+                (None, self.carte.noms_poses.as_ref()),
             );
             confie.absorber(photos, cartes);
             let titres = scene::membranes::titres_par_la_carte(

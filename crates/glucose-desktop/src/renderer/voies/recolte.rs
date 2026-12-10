@@ -278,7 +278,7 @@ pub(in crate::renderer) fn composants_de_texte(
         ViewPass<'_>,
         Option<&crate::renderer::TextEditSession>,
     ),
-    retard: Option<&Retard>,
+    (retard, noms_poses): (Option<&Retard>, Option<&std::collections::HashSet<u64>>),
 ) -> Recolte {
     let mut recolte = Recolte::default();
     let Some(board) = pass.board else {
@@ -312,6 +312,7 @@ pub(in crate::renderer) fn composants_de_texte(
         ) else {
             continue;
         };
+        regime.tenir_la_place(&mut pieces, kit, noms_poses);
         estomper(&mut pieces, store.presence(ann.regard()));
         if saisie.is_some() {
             en_saisie = Some(pieces);

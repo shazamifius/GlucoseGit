@@ -47,6 +47,9 @@ pub struct EtatDeLaCarte {
     /// **Le lot que la carte tient** (LOT-1), dit par la présentation avant chaque image, comme la
     /// part et le plafond ; `None` sans carte, et dans tout banc qui ne le demande pas.
     pub lot_de_la_carte: Option<u64>,
+    /// **Les noms que la carte a posés à l'image d'avant** (🐞 84), dits par la présentation ;
+    /// `None` sans carte : rien ne tient alors la place d'une texture, il n'en manque jamais.
+    pub noms_poses: Option<std::collections::HashSet<u64>>,
     /// **La part où ce cran reste le bon** : il tient dans le premier nombre, et le cran d'avant
     /// ne tiendrait pas dans moins que le second (LOT-1).
     pub part_valable: (u64, u64),

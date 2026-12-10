@@ -414,6 +414,9 @@ fn poser_une_tranche(
     // Le monde, en tampon qui dure : le gris des nœuds, sous ce que les cartes posent (fiche 301).
     if tranche == Tranche::Cartes {
         temps.formes.poser_le_monde(passe);
+        let rien =
+            super::formes_gpu::textes_sans_rien(temps.suites, rangs.clone(), |r| retenues.tient(r));
+        crate::perf::compteur("textes_sans_rien", rien as f64);
     }
     for (k, suite) in temps.suites.iter().enumerate() {
         if suite.tranche != tranche {

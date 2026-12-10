@@ -526,14 +526,7 @@ impl Renderer {
             densite,
         };
         let ecran = (taille.0 as f32, taille.1 as f32);
-        let kit = PaintKit {
-            typography: &self.typography,
-            math: &self.math,
-            mises_en_page: &self.mises_en_page,
-            tints: &self.domain_tints,
-            theme: &self.theme,
-            sens: &self.sens_des_textes,
-        };
+        let kit = kit_par_champs!(self);
         // Le regime des composants -- echelle de rendu, phase -- se decide une fois pour
         // tous : deux composants voisins se rendent au meme palier.
         let regime = super::composants::Regime::de((vp, densite), regard, taille, header_h)
@@ -562,7 +555,10 @@ impl Renderer {
             (&regime, overlay.eclairages),
             kit,
             (store, pass, edition),
-            retard.as_ref().filter(|_| gris),
+            (
+                retard.as_ref().filter(|_| gris),
+                self.carte.noms_poses.as_ref(),
+            ),
         );
         let titres =
             scene::membranes::titres_par_la_carte((kit, &regime), (store, edition), pass, taille);

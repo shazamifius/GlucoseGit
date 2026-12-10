@@ -302,10 +302,8 @@ impl Regime {
         );
         let gris = formes::est_un_gris(&contenu, self);
         if entier.tient_dans(self.ecran) && !gris {
-            let formes = formes::au_franchissement(&entier, &contenu, (kit, self));
             return Pieces {
                 posee: Some(entier),
-                formes,
                 ..Pieces::default()
             };
         }

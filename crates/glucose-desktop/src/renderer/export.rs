@@ -82,14 +82,7 @@ impl Renderer {
             header_h: 0.0,
             densite,
         };
-        let kit = super::PaintKit {
-            typography: &self.typography,
-            math: &self.math,
-            mises_en_page: &self.mises_en_page,
-            tints: &self.domain_tints,
-            theme: &self.theme,
-            sens: &self.sens_des_textes,
-        };
+        let kit = kit_par_champs!(self);
         let mut svg = super::svg::Svg::new();
         sous_les_photos_en_svg(kit, &mut svg, (store, pass), taille);
         super::scene::image::svg::images_en_svg(pass, &mut svg, octets);

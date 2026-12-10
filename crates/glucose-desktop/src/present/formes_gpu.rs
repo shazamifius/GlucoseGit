@@ -92,6 +92,22 @@ impl Suite {
     }
 }
 
+/// **Combien de textes cette image laisse sans rien** (🐞 84) : ni leur texture posée, ni des
+/// barres qui tiennent sa place. `rangs` : ceux de la tranche des cartes ; `posee` : la carte
+/// pose-t-elle la texture de ce rang. Ce que l'épreuve et la trace exigent à zéro.
+pub fn textes_sans_rien(
+    suites: &[Suite],
+    rangs: std::ops::Range<usize>,
+    posee: impl Fn(usize) -> bool,
+) -> usize {
+    let tenus: std::collections::HashSet<usize> = suites
+        .iter()
+        .filter(|s| s.tranche == Tranche::Cartes && s.tient_la_place && s.avant > 0)
+        .map(|s| rangs.start + s.avant - 1)
+        .collect();
+    rangs.filter(|&r| !posee(r) && !tenus.contains(&r)).count()
+}
+
 impl Formes {
     /// Ajoute ces formes au bout de celles-ci.
     pub fn etendre(&mut self, autres: Formes) {

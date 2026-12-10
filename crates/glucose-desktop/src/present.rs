@@ -176,6 +176,12 @@ pub trait Presenter {
         None
     }
 
+    /// **Les noms que la carte a posés à la dernière image**, par leur empreinte (🐞 84) : un texte
+    /// qui n'y est pas n'a pas sa texture, et ses barres tiennent sa place. Rien sans carte.
+    fn noms_poses(&self) -> Option<std::collections::HashSet<u64>> {
+        None
+    }
+
     fn plafond_des_textures(&self) -> Option<u32> {
         None
     }

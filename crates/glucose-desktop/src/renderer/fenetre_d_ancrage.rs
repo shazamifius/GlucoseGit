@@ -4,7 +4,7 @@
 //! carte, et seul le moteur de rendu a sous la main ce qu'il faut — les formules, et la teinte
 //! de la carte, qui dépend de ses voisines.
 
-use super::{PaintKit, Renderer};
+use super::Renderer;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use tiny_skia::PixmapMut;
@@ -39,14 +39,7 @@ impl Renderer {
             ecran,
             ui.scale_factor,
         );
-        let kit = PaintKit {
-            typography: &self.typography,
-            math: &self.math,
-            mises_en_page: &self.mises_en_page,
-            tints: &self.domain_tints,
-            theme: &self.theme,
-            sens: &self.sens_des_textes,
-        };
+        let kit = kit_par_champs!(self);
         crate::ui::ancrage::dessiner(pixmap, (&fenetre, ancrage), (&texte, teinte), kit);
     }
 }

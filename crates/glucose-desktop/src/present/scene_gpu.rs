@@ -39,7 +39,7 @@ mod lot;
 mod memoire;
 mod pose;
 pub use atlas::octets_d_une_texture;
-pub use cle::Cle;
+pub use cle::{empreinte_du_nom, Cle};
 pub use pose::Pose;
 use pose::OCTETS_POSE;
 
@@ -93,6 +93,9 @@ pub struct SceneGpu {
     photos: std::collections::HashMap<Cle, Televersee, glucose_core::rapide::Rapide>,
     /// Les pages qui rangent les petites textures (ATLAS-1).
     atlas: atlas::Atlas,
+    /// **Les noms posés à la dernière image**, par leur empreinte (🐞 84) : le rendu y lit, à
+    /// l'image suivante, quels textes la carte n'a pas, et pose leurs barres à leur place.
+    pub(crate) posees: std::collections::HashSet<u64>,
     /// `GLUCOSE_SANS_ATLAS` : un instrument, comme `GLUCOSE_CARTE`, pour comparer les deux chemins
     /// dans les mêmes conditions.
     sans_atlas: bool,
@@ -191,6 +194,7 @@ impl SceneGpu {
             capacite: POSES_AU_DEPART,
             photos: std::collections::HashMap::default(),
             image: 0,
+            posees: Default::default(),
             en_cache: 0,
             atlas: atlas::Atlas::default(),
             sans_atlas: std::env::var_os("GLUCOSE_SANS_ATLAS").is_some(),
@@ -381,31 +385,17 @@ impl SceneGpu {
         let image = self.image;
         let mut perimees = 0.0_f64;
         let mut trous = 0.0_f64;
+        self.posees.clear();
         let mut a_jour = 0;
         for (rang, t) in photos.iter().enumerate() {
-            // **Le repli se garde tant que sa photo peut en avoir besoin** (ETAGES-1). Il ne se
-            // pose qu'à la place d'une photo absente ; oublié à la fin de chaque image où elle
-            // est là, il manquerait au premier zoom, qui change son niveau.
-            if let Some(gardee) = t
-                .repli
-                .as_deref()
-                .and_then(|r| self.photos.get_mut(&r.identite))
-            {
-                gardee.vue = image;
-            }
-            // **On pose ce que la carte détient pour cette identité**, à jour ou non. Une
-            // texture périmée est l'ancien palier : elle se pose à la place demandée, donc
-            // au bon endroit et à la bonne taille, et la carte la filtre. C'est un demi-pixel
-            // d'adoucissement pendant une image ou deux, contre une image qui gèle. À défaut,
-            // son repli : un peu flou, jamais un trou.
-            let posee = match t.repli.as_deref() {
-                Some(repli) if !self.photos.contains_key(&t.identite) => repli,
-                _ => t,
-            };
+            let posee = self.a_poser(t);
             let Some(televersee) = self.photos.get_mut(&posee.identite) else {
                 trous += 1.0; // ni texture ni repli : rien ne se pose à sa place (🐞 84)
                 continue;
             };
+            if let Some(nom) = t.identite.nom() {
+                self.posees.insert(cle::empreinte_du_nom(nom));
+            }
             if televersee.cle != t.cle {
                 perimees += 1.0;
             } else {
@@ -430,6 +420,30 @@ impl SceneGpu {
         self.ecrire_l_ecran(file, ecran, en_place);
         self.ecran_vu = ecran;
         retenues
+    }
+
+    /// **Ce qui se pose pour cette demande.**
+    ///
+    /// **Le repli se garde tant que sa photo peut en avoir besoin** (ETAGES-1). Il ne se pose qu'à
+    /// la place d'une photo absente ; oublié à la fin de chaque image où elle est là, il manquerait
+    /// au premier zoom, qui change son niveau.
+    ///
+    /// **On pose ce que la carte détient pour cette identité**, à jour ou non. Une texture périmée
+    /// est l'ancien palier : elle se pose à la place demandée, donc au bon endroit et à la bonne
+    /// taille, et la carte la filtre. C'est un demi-pixel d'adoucissement pendant une image ou
+    /// deux, contre une image qui gèle. À défaut, son repli : un peu flou, jamais un trou.
+    fn a_poser<'a>(&mut self, t: &'a APoser) -> &'a APoser {
+        if let Some(gardee) = t
+            .repli
+            .as_deref()
+            .and_then(|r| self.photos.get_mut(&r.identite))
+        {
+            gardee.vue = self.image;
+        }
+        match t.repli.as_deref() {
+            Some(repli) if !self.photos.contains_key(&t.identite) => repli,
+            _ => t,
+        }
     }
 
     /// **Pose dans la passe en cours** une tranche de ce que [`SceneGpu::preparer`] a retenu.

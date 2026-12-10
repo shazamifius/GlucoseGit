@@ -833,8 +833,9 @@ fn theme_2_le_theme_est_dans_la_cle() {
     assert_ne!(cle(1), cle(2));
 }
 
-/// Ce qu'une carte de texte devient à cette échelle : (a une texture, a des formes).
-fn pieces_de_la_carte(echelle: f64) -> (bool, bool) {
+/// Ce qu'une carte de texte devient à cette échelle : (a une texture, a des formes), sans
+/// carte (`None`) ou devant une carte qui l'a posée, ou non, à l'image d'avant (🐞 84).
+fn pieces_de_la_carte(echelle: f64, posee: Option<bool>) -> (bool, bool) {
     let renderer = Renderer::new();
     let kit = renderer.kit();
     let vp = Viewport {
@@ -843,7 +844,7 @@ fn pieces_de_la_carte(echelle: f64) -> (bool, bool) {
         y: 0.0,
     };
     let regime = Regime::de((vp, 1.0), Regard::immobile(), (1920, 1080), 0.0);
-    let p = regime
+    let mut p = regime
         .carte(
             kit,
             "c",
@@ -852,11 +853,19 @@ fn pieces_de_la_carte(echelle: f64) -> (bool, bool) {
             (None, None),
         )
         .expect("une carte visible");
+    let nom = p
+        .posee
+        .as_ref()
+        .map(|c| crate::present::scene_gpu::empreinte_du_nom(&c.identite));
+    let poses: Option<std::collections::HashSet<u64>> =
+        posee.map(|oui| nom.filter(|_| oui).into_iter().collect());
+    regime.tenir_la_place(&mut p, kit, poses.as_ref());
     (p.posee.is_some(), !p.formes.is_empty())
 }
 
-/// 🐞 71 : sous le seuil de détail, des barres seules ; dans le palier juste au-dessus, la texture
-/// ET les barres qui tiennent sa place ; plus haut, la texture seule.
+/// 🐞 71, récrit au 🐞 84 : sous le seuil de détail, des barres seules ; au-dessus, la texture,
+/// et ses barres **à tout zoom** tant que la carte ne l'a pas posée — jamais quand elle l'a posée,
+/// jamais sans carte.
 #[test]
 fn test_71_les_barres_tiennent_la_place_de_la_texture_au_franchissement() {
     let seuil = (1..400)
@@ -864,23 +873,30 @@ fn test_71_les_barres_tiennent_la_place_de_la_texture_au_franchissement() {
         .find(|&s| WorldScale::new(s, 1.0).draws_detail())
         .expect("un seuil");
     assert_eq!(
-        pieces_de_la_carte(seuil * 0.9),
+        pieces_de_la_carte(seuil * 0.9, Some(false)),
         (false, true),
-        "un gris : des barres seules"
+        "un gris"
     );
-    assert_eq!(
-        pieces_de_la_carte(seuil * 1.3),
-        (true, true),
-        "au franchissement : les deux"
-    );
-    assert_eq!(
-        pieces_de_la_carte(seuil * 2.5),
-        (true, false),
-        "assez haut : la texture seule"
-    );
+    for k in [1.3, 2.5, 8.0] {
+        assert_eq!(
+            pieces_de_la_carte(seuil * k, Some(false)),
+            (true, true),
+            "×{k} : pas encore posée, les barres tiennent sa place"
+        );
+        assert_eq!(
+            pieces_de_la_carte(seuil * k, Some(true)),
+            (true, false),
+            "×{k} : posée, la texture seule"
+        );
+        assert_eq!(
+            pieces_de_la_carte(seuil * k, None),
+            (true, false),
+            "×{k} : sans carte, rien ne manque"
+        );
+    }
 }
 
-/// 🐞 71 : dans le palier au-dessus du seuil, un nœud sans texture émet **son gris**, pas ses
+/// 🐞 71 : au-dessus du seuil, un nœud sans texture émet **son gris**, pas ses
 /// lettres : l'épreuve compte la nature des formes, sur un texte de soixante lettres.
 #[test]
 fn test_71_le_palier_emet_le_gris_et_jamais_les_lettres() {
@@ -904,7 +920,7 @@ fn test_71_le_palier_emet_le_gris_et_jamais_les_lettres() {
     };
     let regime = Regime::de((vp, 1.0), Regard::immobile(), (1920, 1080), 0.0);
     let texte = "Soixante lettres au moins, pour que chaque lettre se compte bien ici.";
-    let p = regime
+    let mut p = regime
         .carte(
             kit,
             "c",
@@ -913,6 +929,7 @@ fn test_71_le_palier_emet_le_gris_et_jamais_les_lettres() {
             (None, None),
         )
         .expect("une carte visible");
+    regime.tenir_la_place(&mut p, kit, Some(&std::collections::HashSet::new()));
     // Le témoin : ce que ses formes de détail seraient — une courbe par lettre.
     let lettres = courbes(
         &p.posee

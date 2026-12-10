@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "BARRES-84 : la bande 0,2–0,4 revient (le 🐞 71 : des barres seulement au palier juste au-dessus du seuil)",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/formes.rs",
+  "avant": "        if pieces.formes.is_empty() && entier.contenu.carte().is_some() && !poses.contains(&nom) {",
+  "apres": "        if pieces.formes.is_empty() && entier.contenu.carte().is_some() && !poses.contains(&nom) && !WorldScale::new(self.vue.scale * 0.5, self.densite).draws_detail() {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_84_aucun_texte"]
+ },
+ {
+  "nom": "BARRES-84 : les barres se posent même quand la carte a posé la texture (le gris sous chaque texte)",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/formes.rs",
+  "avant": "&& !poses.contains(&nom) {",
+  "apres": "&& (poses.len() < usize::MAX || !poses.contains(&nom)) {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_71_les_barres"]
+ }
+]

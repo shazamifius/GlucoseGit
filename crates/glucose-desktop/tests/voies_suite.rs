@@ -102,8 +102,28 @@ fn les_deux_couches(
     les_deux_couches_en_editant(taille, store, None)
 }
 
+/// La même chose devant une carte graphique qui **n'a rien posé à l'image d'avant** (🐞 84) :
+/// chaque texte y attend sa texture, et ses barres tiennent sa place.
+fn les_deux_couches_rien_de_pose(
+    taille: (u32, u32),
+    store: &glucose_core::store::Store,
+) -> (Renderer, Pixmap, Pixmap, Confie) {
+    let mut renderer = Renderer::new();
+    renderer.carte.noms_poses = Some(Default::default());
+    rendre_les_deux_couches(renderer, taille, store, None)
+}
+
 /// La meme chose, avec une saisie en cours sur l'une des cartes.
 fn les_deux_couches_en_editant(
+    taille: (u32, u32),
+    store: &glucose_core::store::Store,
+    editing: Option<&glucose_desktop::renderer::TextEditSession>,
+) -> (Renderer, Pixmap, Pixmap, Confie) {
+    rendre_les_deux_couches(Renderer::new(), taille, store, editing)
+}
+
+fn rendre_les_deux_couches(
+    mut renderer: Renderer,
     taille: (u32, u32),
     store: &glucose_core::store::Store,
     editing: Option<&glucose_desktop::renderer::TextEditSession>,
@@ -112,7 +132,6 @@ fn les_deux_couches_en_editant(
     let mut dessus = Pixmap::new(taille.0, taille.1).expect("un pixmap");
     dessous.fill(tiny_skia::Color::TRANSPARENT);
     dessus.fill(tiny_skia::Color::TRANSPARENT);
-    let mut renderer = Renderer::new();
     let mut ui = UiState::new();
     let guides = glucose_core::smart_align::SnapGuides::default();
     let confie = renderer.rendre_les_couches(
@@ -3402,13 +3421,13 @@ fn pixels_changes_dans(
 /// boîte de nœud porte pourtant de l'encre** (ses barres, qui tiennent la place) ; **et dès que la
 /// texture est posée, les barres se taisent** (l'image est celle de la texture seule).
 ///
-/// L'échelle 0,25 : juste au-dessus du seuil de détail (0,2), dans le palier où les barres
-/// accompagnent la texture.
+/// L'échelle 0,25 : juste au-dessus du seuil de détail (0,2) ; depuis le 🐞 84, les barres
+/// accompagnent à tout zoom la texture que la carte n'a pas posée à l'image d'avant.
 #[test]
 fn test_71_au_franchissement_chaque_boite_porte_de_l_encre_et_les_barres_se_taisent() {
     let taille = (800u32, 600u32);
     let store = document_trois_cartes(0.25);
-    let (renderer, dessous, dessus, confie) = les_deux_couches(taille, &store);
+    let (renderer, dessous, dessus, confie) = les_deux_couches_rien_de_pose(taille, &store);
     let Some((peripherique, file)) = banc_gpu::carte() else {
         eprintln!("aucune carte utilisable : epreuve sautee");
         return;

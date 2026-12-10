@@ -46,6 +46,15 @@ impl Cle {
     }
 }
 
+/// **L'empreinte d'un nom** (🐞 84) : ce que la carte a posé se dit au rendu par elle, sans copier un
+/// seul nom d'une image à l'autre.
+pub fn empreinte_du_nom(nom: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    nom.hash(&mut h);
+    h.finish()
+}
+
 impl From<&str> for Cle {
     fn from(nom: &str) -> Self {
         Self::Nom(nom.to_string())

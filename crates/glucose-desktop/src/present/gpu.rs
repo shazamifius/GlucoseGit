@@ -490,6 +490,10 @@ impl Presenter for GpuPresenter {
         self.scene.lot_en_place()
     }
 
+    fn noms_poses(&self) -> Option<std::collections::HashSet<u64>> {
+        Some(self.scene.posees.clone())
+    }
+
     fn plafond_des_textures(&self) -> Option<u32> {
         Some(self.device.limits().max_texture_dimension_2d)
     }

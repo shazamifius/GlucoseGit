@@ -79,24 +79,31 @@ pub(super) fn est_un_gris(contenu: &Contenu, regime: &Regime) -> bool {
     contenu.carte().is_some() && !WorldScale::new(regime.vue.scale, regime.densite).draws_detail()
 }
 
-/// **Un nœud de texte dans le palier juste au-dessus du seuil de détail** : sa texture vient d'être
-/// demandée, la carte ne la détient peut-être pas encore (🐞 71). Un palier, parce que les textures
-/// en mouvement se rendent par paliers dyadiques : plus haut, elles ont eu le temps de se faire.
-pub(super) fn est_au_franchissement(contenu: &Contenu, regime: &Regime) -> bool {
-    contenu.carte().is_some()
-        && !WorldScale::new(regime.vue.scale * 0.5, regime.densite).draws_detail()
-}
-
-/// **Au franchissement, les barres tiennent la place** de la texture que la carte n'a pas encore :
-/// la passe les saute dès qu'elle la détient (🐞 71). Rien ailleurs.
-pub(super) fn au_franchissement(
-    entier: &Composant,
-    contenu: &Contenu,
-    (kit, regime): (PaintKit<'_>, &Regime),
-) -> Vec<Primitive> {
-    if est_au_franchissement(contenu, regime) {
-        entier.en_gris(kit, regime)
-    } else {
-        Vec::new()
+impl Regime {
+    /// **Les barres d'un texte tiennent la place de la texture que la carte n'a pas posée à
+    /// l'image d'avant** (🐞 84), à tout zoom : elles se taisent dès qu'elle la pose
+    /// (`Suite::se_tait`). Le 🐞 71 ne les posait qu'au palier juste au-dessus du seuil, en
+    /// supposant que plus haut la texture avait eu le temps de se faire : au pilote, sur son
+    /// document, des textes manquaient une à sept images de suite. `noms_poses` : `None` sans
+    /// carte, où rien ne manque jamais.
+    pub(in crate::renderer) fn tenir_la_place(
+        &self,
+        pieces: &mut super::Pieces,
+        kit: PaintKit<'_>,
+        noms_poses: Option<&std::collections::HashSet<u64>>,
+    ) {
+        let Some(poses) = noms_poses else {
+            return;
+        };
+        let Some(entier) = pieces.posee.as_ref() else {
+            return;
+        };
+        let nom = crate::present::scene_gpu::empreinte_du_nom(&entier.identite);
+        if pieces.formes.is_empty() && entier.contenu.carte().is_some() && !poses.contains(&nom) {
+            pieces.formes = entier.en_gris(kit, self);
+        }
     }
 }
+
+#[cfg(test)]
+mod tests;

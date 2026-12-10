@@ -17,6 +17,23 @@
 //! | [`handles`] | les poignées de redimensionnement, là où le test de clic les cherche |
 //! | [`wrap`] | le découpage d'un paragraphe en lignes (WRAP-1) |
 
+/// **Le nécessaire de peinture du rendu, par ses champs** : `self.kit()` emprunterait tout le
+/// rendu, et les passes qui suivent en empruntent d'autres champs en écriture — un emprunt
+/// disjoint ne se prouve qu'à travers des champs. Une seule écriture, pour les six lieux qui en
+/// ont besoin.
+macro_rules! kit_par_champs {
+    ($rendu:expr) => {
+        $crate::renderer::PaintKit {
+            typography: &$rendu.typography,
+            math: &$rendu.math,
+            mises_en_page: &$rendu.mises_en_page,
+            tints: &$rendu.domain_tints,
+            theme: &$rendu.theme,
+            sens: &$rendu.sens_des_textes,
+        }
+    };
+}
+
 pub mod apercu;
 pub mod arrivage;
 mod arrondi;
@@ -454,14 +471,7 @@ impl Renderer {
     /// Publique parce que la voie graphique rend une carte **hors contexte** — à la demande,
     /// quand sa texture manque — et n'a alors que le moteur sous la main.
     pub fn kit(&self) -> PaintKit<'_> {
-        PaintKit {
-            typography: &self.typography,
-            math: &self.math,
-            mises_en_page: &self.mises_en_page,
-            tints: &self.domain_tints,
-            theme: &self.theme,
-            sens: &self.sens_des_textes,
-        }
+        kit_par_champs!(self)
     }
 
     /// Rend **vrai** si cette couche a reçu de l'encre — la seule question dont dépend le
@@ -491,16 +501,7 @@ impl Renderer {
             header_h,
             densite,
         };
-        // Par champs et non par `self.kit()` : les passes qui suivent empruntent d'autres
-        // champs en ecriture, et un emprunt disjoint ne se prouve qu'a travers des champs.
-        let kit = PaintKit {
-            typography: &self.typography,
-            math: &self.math,
-            mises_en_page: &self.mises_en_page,
-            tints: &self.domain_tints,
-            theme: &self.theme,
-            sens: &self.sens_des_textes,
-        };
+        let kit = kit_par_champs!(self);
 
         let mut encre = false;
         if cadrage.couche.porte_le_dessous() {
