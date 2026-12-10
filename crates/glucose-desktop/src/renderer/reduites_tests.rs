@@ -9,7 +9,8 @@ use glucose_core::types::{Annotation, MembraneMode, Viewport};
 use tiny_skia::Pixmap;
 
 const ECRAN: (u32, u32) = (1440, 900);
-/// La marge de la membrane : une minimisée la compte en plus de sa place utile (le chef, 10/12).
+/// La marge de la membrane : une minimisée recule d'une marge et en compte deux de plus que sa
+/// place utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin (le chef, 10/12).
 const P: f64 = glucose_core::membrane_space::STRETCH_PADDING;
 
 /// Une minimisée de 200 × 200 en (100, 200), qui porte une membrane rouge de 800 × 800 à son
@@ -23,7 +24,7 @@ fn document(mode: MembraneMode) -> Store {
         scale: 1.0,
     };
     store.set_viewport(&board, vue);
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0 + P, 200.0 + P);
+    let mut m = Annotation::membrane("m", 100.0 - P, 200.0 - P, 200.0 + 2.0 * P, 200.0 + 2.0 * P);
     if let Annotation::Membrane { mode: le_sien, .. } = &mut m {
         *le_sien = mode;
     }
@@ -134,7 +135,7 @@ fn app_minimisee() -> crate::app::GlucoseApp {
         scale: 1.0,
     };
     app.store.set_viewport(&board, vue);
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0 + P, 200.0 + P);
+    let mut m = Annotation::membrane("m", 100.0 - P, 200.0 - P, 200.0 + 2.0 * P, 200.0 + 2.0 * P);
     if let Annotation::Membrane { mode, .. } = &mut m {
         *mode = MembraneMode::Minimized;
     }
@@ -666,7 +667,7 @@ fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
         .expect("m");
     assert_eq!(
         (m.width, m.height),
-        (300.0 + P, 300.0 + P),
+        (300.0 + 2.0 * P, 300.0 + 2.0 * P),
         "la boîte s'est élargie"
     );
     assert!(
@@ -758,7 +759,7 @@ fn app_coin_commun(zoom: f64, avec_textes: bool) -> crate::app::GlucoseApp {
         scale: zoom,
     };
     app.store.set_viewport(&board, vue);
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 400.0 + P, 400.0 + P);
+    let mut m = Annotation::membrane("m", 100.0 - P, 200.0 - P, 400.0 + 2.0 * P, 400.0 + 2.0 * P);
     if let Annotation::Membrane { mode, .. } = &mut m {
         *mode = MembraneMode::Minimized;
     }
@@ -874,9 +875,9 @@ fn le_bord_est_a_m(decalage: f64) {
         app.store.set_viewport(&board, vue);
         app.renderer
             .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
-        // Le bord gauche de `m` est en x = 100 ; quatre clics à pas d'écran égaux.
+        // Le bord gauche de `m` est en x = 100 − P ; quatre clics à pas d'écran égaux.
         [-1.0, 0.0, 1.0, 3.0].map(|px| {
-            app.pick_candidates_at(100.0 + px / s, 300.0)
+            app.pick_candidates_at(100.0 - P + px / s, 300.0)
                 .into_iter()
                 .map(|c| c.id)
                 .collect::<Vec<_>>()

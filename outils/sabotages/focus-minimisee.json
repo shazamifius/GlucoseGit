@@ -2,8 +2,8 @@
  {
   "nom": "FOCUS-MIN : la boîte dessinée de la minimisée du focus reste sa boîte",
   "fichier": "crates/glucose-core/src/membrane_reduite.rs",
-  "avant": "        return Rect::new(r.left, r.top, r.width / k, r.height / k);",
-  "apres": "        let _ = k;\n        return r;",
+  "avant": "        return Rect::new(\n            px + (r.left - px) / k,\n            py + (r.top - py) / k,\n            r.width / k,\n            r.height / k,\n        );",
+  "apres": "        let _ = (k, px, py);\n        return r;",
   "cmd": [
    "bash",
    "outils/borne.sh",

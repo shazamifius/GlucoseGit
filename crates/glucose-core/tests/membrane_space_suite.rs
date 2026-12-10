@@ -9,8 +9,9 @@ use glucose_core::membrane_space::{
 use glucose_core::membrane_stretch::stretch_plan;
 use glucose_core::types::{Annotation, Board, BoardImage, MembraneMode, Point2D};
 
-/// La marge d'une membrane : une minimisée réduit son contenu dans sa boîte moins elle (le chef,
-/// 10/12) — les boîtes des épreuves la comptent en plus de la place utile.
+/// La marge d'une minimisée : elle réduit son contenu autour de son coin intérieur, dans sa boîte
+/// moins sa marge des quatre côtés (le chef, 10/12) — les boîtes des épreuves reculent d'une marge
+/// et en comptent deux de plus : leur point fixe tombe sur l'ancien coin, les nombres restent.
 const PAD: f64 = STRETCH_PADDING;
 
 fn approx_eq(a: f64, b: f64) -> bool {
@@ -71,10 +72,10 @@ fn eff(
 fn test_membership_invariant_reduced_content_not_lost() {
     let m = memb(
         "M",
-        0.0,
-        0.0,
-        100.0 + PAD,
-        100.0 + PAD,
+        -PAD,
+        -PAD,
+        100.0 + 2.0 * PAD,
+        100.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -161,10 +162,10 @@ fn test_content_scale_single_and_both_axes() {
     let contenu = box_item("I", 0.0, 0.0, 800.0, 600.0, Some("M"));
     let m = memb(
         "M",
-        0.0,
-        0.0,
-        400.0 + PAD,
-        300.0 + PAD,
+        -PAD,
+        -PAD,
+        400.0 + 2.0 * PAD,
+        300.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -181,10 +182,10 @@ fn test_content_scale_single_and_both_axes() {
     // Étirer un seul axe ne fait pas regrossir le contenu (min des deux)
     let large = memb(
         "M",
-        0.0,
-        0.0,
-        800.0 + PAD,
-        300.0 + PAD,
+        -PAD,
+        -PAD,
+        800.0 + 2.0 * PAD,
+        300.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -201,10 +202,10 @@ fn test_content_scale_single_and_both_axes() {
     // Étirer le second axe libère la croissance
     let carre = memb(
         "M",
-        0.0,
-        0.0,
-        800.0 + PAD,
-        600.0 + PAD,
+        -PAD,
+        -PAD,
+        800.0 + 2.0 * PAD,
+        600.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -255,10 +256,10 @@ fn test_content_scale_single_and_both_axes() {
 fn test_focus_mode() {
     let m = memb(
         "M",
-        0.0,
-        0.0,
-        400.0 + PAD,
-        300.0 + PAD,
+        -PAD,
+        -PAD,
+        400.0 + 2.0 * PAD,
+        300.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -304,14 +305,14 @@ fn test_focus_mode() {
 #[test]
 fn test_nested_membranes_compose_scale() {
     // L'intérieure se réduit de moitié (2000 dans 1000), l'extérieure aussi (sa boîte dans 500).
-    let o = (1000.0 + PAD) / 2.0 + PAD;
-    let outer = memb("O", 0.0, 0.0, o, o, MembraneMode::Minimized, None);
+    let o = (1000.0 + PAD) / 2.0 + 2.0 * PAD;
+    let outer = memb("O", -PAD, -PAD, o, o, MembraneMode::Minimized, None);
     let inner = memb(
         "IN",
-        0.0,
-        0.0,
-        1000.0 + PAD,
-        1000.0 + PAD,
+        -PAD,
+        -PAD,
+        1000.0 + 2.0 * PAD,
+        1000.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         Some("O"),
     );
@@ -322,13 +323,13 @@ fn test_nested_membranes_compose_scale() {
     assert!(approx_eq(eff(&items, "L", None).scale, 0.25));
     assert!(approx_eq(eff(&items, "L", None).width, 500.0));
 
-    // Ancré sur le coin haut-gauche
+    // Ancré sur le coin intérieur (le coin plus la marge) : ce qui y est posé ne bouge pas.
     let m = memb(
         "M",
-        100.0,
-        100.0,
-        200.0,
-        200.0,
+        100.0 - PAD,
+        100.0 - PAD,
+        200.0 + 2.0 * PAD,
+        200.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -518,10 +519,10 @@ fn test_project_board_and_scaling() {
     img_mini.membrane_id = Some("M".into());
     let m_mini = Annotation::Membrane {
         id: "M".into(),
-        x: 0.0,
-        y: 0.0,
-        width: 200.0 + PAD,
-        height: 200.0 + PAD,
+        x: -PAD,
+        y: -PAD,
+        width: 200.0 + 2.0 * PAD,
+        height: 200.0 + 2.0 * PAD,
         color: None,
         text: None,
         mode: MembraneMode::Minimized,
@@ -567,10 +568,10 @@ fn test_project_arrow_in_membrane() {
 
     let m = Annotation::Membrane {
         id: "M".into(),
-        x: 0.0,
-        y: 0.0,
-        width: 200.0 + PAD,
-        height: 200.0 + PAD,
+        x: -PAD,
+        y: -PAD,
+        width: 200.0 + 2.0 * PAD,
+        height: 200.0 + 2.0 * PAD,
         color: None,
         text: None,
         mode: MembraneMode::Minimized,
@@ -649,14 +650,14 @@ fn test_project_arrow_in_membrane() {
 #[test]
 fn test_the_deduced_scale_is_capped_at_one_and_floored_at_eight_percent() {
     assert_eq!(MIN_CONTENT_SCALE, 0.08);
-    let m = glucose_core::geometry::Rect::new(0.0, 0.0, 400.0 + PAD, 300.0 + PAD);
+    let m = glucose_core::geometry::Rect::new(-PAD, -PAD, 400.0 + 2.0 * PAD, 300.0 + 2.0 * PAD);
     assert_eq!(
         content_scale(MembraneMode::Minimized, m, 200.0, 100.0),
         1.0,
         "plafond"
     );
     assert_eq!(
-        content_scale(MembraneMode::Minimized, m, 800.0, 600.0),
+        content_scale(MembraneMode::Minimized, m, 800.0 + PAD, 600.0 + PAD),
         0.5,
         "min des deux axes"
     );
@@ -768,10 +769,10 @@ fn test_reconcile_la_plus_petite_surface_et_la_premiere_a_egalite() {
 fn test_resolve_place_l_enfant_a_l_echelle_de_la_membrane() {
     let m = memb(
         "M",
-        0.0,
-        0.0,
-        100.0 + PAD,
-        50.0 + PAD,
+        -PAD,
+        -PAD,
+        100.0 + 2.0 * PAD,
+        50.0 + 2.0 * PAD,
         MembraneMode::Minimized,
         None,
     );
@@ -861,12 +862,20 @@ fn test_project_board_ne_touche_que_ce_qui_est_reduit() {
 #[test]
 fn test_project_une_fleche_suit_l_origine_de_sa_membrane() {
     let mut board = Board::default();
-    board
-        .annotations
-        .push(reduite("M", 100.0, 100.0, 200.0 + PAD, 200.0 + PAD));
-    board
-        .annotations
-        .push(reduite("M2", 1000.0, 100.0, 200.0 + PAD, 200.0 + PAD));
+    board.annotations.push(reduite(
+        "M",
+        100.0 - PAD,
+        100.0 - PAD,
+        200.0 + 2.0 * PAD,
+        200.0 + 2.0 * PAD,
+    ));
+    board.annotations.push(reduite(
+        "M2",
+        1000.0 - PAD,
+        100.0 - PAD,
+        200.0 + 2.0 * PAD,
+        200.0 + 2.0 * PAD,
+    ));
     for (id, cx, cy, m) in [
         ("A", 200.0, 200.0, "M"),
         ("B", 450.0, 450.0, "M"),

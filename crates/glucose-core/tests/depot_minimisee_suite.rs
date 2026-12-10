@@ -8,7 +8,7 @@ use glucose_core::membrane_space::{
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage, MembraneMode};
 
-/// Une minimisée de 400×400 utiles (plus sa marge) à l'origine dont le contenu va jusqu'à 1 600
+/// Une minimisée de 400×400 utiles (plus sa marge tout autour), son point fixe à l'origine, dont le contenu va jusqu'à 1 600
 /// (k = 1/4), et une
 /// photo libre au loin.
 fn monde() -> (Store, String) {
@@ -25,16 +25,17 @@ fn monde() -> (Store, String) {
     let board = s.active_board_mut().expect("tableau");
     if let Some(Annotation::Membrane {
         mode,
+        x,
+        y,
         width,
         height,
         ..
     }) = board.annotations.iter_mut().find(|a| a.id() == "m")
     {
-        (*mode, *width, *height) = (
-            MembraneMode::Minimized,
-            400.0 + STRETCH_PADDING,
-            400.0 + STRETCH_PADDING,
-        );
+        // Son point fixe (le coin intérieur) à l'origine : elle recule d'une marge, en compte deux.
+        let p = STRETCH_PADDING;
+        (*mode, *x, *y) = (MembraneMode::Minimized, -p, -p);
+        (*width, *height) = (400.0 + 2.0 * p, 400.0 + 2.0 * p);
     }
     (s, b)
 }

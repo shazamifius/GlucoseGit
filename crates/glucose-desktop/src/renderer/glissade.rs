@@ -107,7 +107,16 @@ impl Renderer {
         };
         let cadre = glucose_core::membrane_reduite::boite_dessinee(Some(carte), id, ann.rect()?);
         let mut vue = ann.clone();
-        if let Annotation::Membrane { width, height, .. } = &mut vue {
+        // Le cadre grandit autour du point fixe (le coin intérieur) : son coin bouge aussi.
+        if let Annotation::Membrane {
+            x,
+            y,
+            width,
+            height,
+            ..
+        } = &mut vue
+        {
+            (*x, *y) = (cadre.left, cadre.top);
             (*width, *height) = (cadre.width, cadre.height);
         }
         Some((rang, Vu::Annotation(vue)))

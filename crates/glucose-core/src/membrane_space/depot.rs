@@ -9,6 +9,19 @@
 use super::{descend_de, parent_map, MembershipChange, ResolvedItem, SpaceItem, SpaceItemKind};
 use std::collections::HashMap;
 
+/// **La place vraie, dans la membrane `m` (résolue en `rm`), du point qui s'y voit en `vu`** : sa
+/// réduction défaite autour du point fixe (`Marche::pas`) ; `None` à une échelle nulle.
+fn vrai_dans(m: &SpaceItem, rm: &ResolvedItem, vu: (f64, f64)) -> Option<(f64, f64)> {
+    let k = rm.scale * rm.content_scale.unwrap_or(1.0);
+    let (pm, s) = (super::STRETCH_PADDING, rm.scale);
+    (k > 0.0).then(|| {
+        (
+            m.x + pm + (vu.0 - rm.x - pm * s) / k,
+            m.y + pm + (vu.1 - rm.y - pm * s) / k,
+        )
+    })
+}
+
 /// Ce que chaque nœud doit se voir ajouter à sa place vraie, `(id, dx, dy)`, pour que ceux qui
 /// changent de membrane gardent leur centre vu — **et leurs descendants avec eux**, d'une même
 /// translation (leurs places vraies sont toutes dans le même espace). Rien pour un nœud qui ne
@@ -49,11 +62,10 @@ pub fn translations_au_depot(
                 let (Some(m), Some(rm)) = (par_id.get(p), vus.get(p)) else {
                     continue;
                 };
-                let k = rm.scale * rm.content_scale.unwrap_or(1.0);
-                if k <= 0.0 {
+                let Some(neuf) = vrai_dans(m, rm, vu) else {
                     continue;
-                }
-                (m.x + (vu.0 - rm.x) / k, m.y + (vu.1 - rm.y) / k)
+                };
+                neuf
             }
         };
         let vrai = centre(vrai);

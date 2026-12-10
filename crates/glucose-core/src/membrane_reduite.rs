@@ -3,7 +3,7 @@
 //!
 //! Les coordonnées vraies ne bougent jamais : chaque nœud reste où il est dans le document. Une
 //! membrane minimisée prête seulement à son contenu une **vue composée** — l'échelle `k` de
-//! [`content_scale`] autour de son coin haut-gauche, l'axe le plus court (MEMB-1). Le rendu
+//! [`content_scale`] autour de son coin intérieur (le coin plus la marge), l'axe le plus court (MEMB-1). Le rendu
 //! dessine ce contenu avec cette vue, et le clic la défait : polices, traits et images suivent
 //! sans le savoir, comme ils suivent déjà le zoom.
 //!
@@ -15,7 +15,7 @@
 //! partie de ce qu'on regarde.
 
 use crate::geometry::Rect;
-use crate::membrane_space::content_scale;
+use crate::membrane_space::{content_scale, point_fixe};
 use crate::types::{Annotation, Board, MembraneMode};
 use std::collections::HashMap;
 
@@ -107,7 +107,8 @@ impl CarteDesReductions {
 /// et le cadre du groupe passent par elle : ni copie, ni formule refaite ailleurs (fiche 299).
 ///
 /// **La minimisée du focus** se dessine à son cadre vu de l'intérieur : sa réduction
-/// `p ↦ o + k·(p − o)` défaite sur sa propre boîte — même coin, `k` fois plus grande. Ce que son
+/// `p ↦ o + k·(p − o)` autour de son coin intérieur `o`, défaite sur sa propre boîte — `k` fois plus
+/// grande, autour du même point fixe. Ce que son
 /// contenu occupait dans la boîte, il l'occupe dans ce cadre à l'échelle 1 : rien ne déborde, rien
 /// ne change à l'œil, et la caméra du focus le cadre par cette même loi.
 pub fn boite_dessinee(carte: Option<&CarteDesReductions>, id: &str, r: Rect) -> Rect {
@@ -115,7 +116,13 @@ pub fn boite_dessinee(carte: Option<&CarteDesReductions>, id: &str, r: Rect) -> 
         return r;
     };
     if let Some((_, k)) = c.cadre_du_focus.as_ref().filter(|(m, _)| m == id) {
-        return Rect::new(r.left, r.top, r.width / k, r.height / k);
+        let (px, py) = point_fixe(r);
+        return Rect::new(
+            px + (r.left - px) / k,
+            py + (r.top - py) / k,
+            r.width / k,
+            r.height / k,
+        );
     }
     c.de(id).map_or(r, |x| x.boite_vers_le_monde(r))
 }
@@ -344,10 +351,10 @@ fn composer(
     )
 }
 
-/// La réduction d'une minimisée : `k` autour de son coin, puis celle qui la porte.
+/// La réduction d'une minimisée : `k` autour de son coin intérieur, puis celle qui la porte.
 fn reduire(m: &Membrane<'_>, k: f64, englobante: Option<u32>, faites: &[Reduction]) -> Reduction {
-    let (ox, oy) = (m.boite.left, m.boite.top);
-    // Chez elle : p ↦ o + k·(p − o) = o·(1 − k) + k·p.
+    let (ox, oy) = point_fixe(m.boite);
+    // Chez elle, autour de son coin intérieur : p ↦ o + k·(p − o) = o·(1 − k) + k·p.
     let local = (ox * (1.0 - k), oy * (1.0 - k));
     let (echelle, decalage, boite) = match englobante.map(|e| &faites[e as usize]) {
         Some(e) => {

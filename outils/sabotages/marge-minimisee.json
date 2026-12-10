@@ -1,9 +1,9 @@
 [
  {
-  "nom": "MARGE : la largeur réduite sans sa marge",
+  "nom": "MARGE : réduire autour du coin, pas du coin intérieur (gauche et haut)",
   "fichier": "crates/glucose-core/src/membrane_space.rs",
-  "avant": "    let fit = ((box_rect.width - STRETCH_PADDING) / extent_w)",
-  "apres": "    let fit = ((box_rect.width) / extent_w)",
+  "avant": "    (boite.left + STRETCH_PADDING, boite.top + STRETCH_PADDING)",
+  "apres": "    (boite.left, boite.top)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -20,10 +20,10 @@
   ]
  },
  {
-  "nom": "MARGE : la hauteur réduite sans sa marge",
+  "nom": "MARGE : la largeur réduite sans sa marge (droite)",
   "fichier": "crates/glucose-core/src/membrane_space.rs",
-  "avant": "        .min((box_rect.height - STRETCH_PADDING) / extent_h);",
-  "apres": "        .min((box_rect.height) / extent_h);",
+  "avant": "((box_rect.width - 2.0 * m) / depuis_x)",
+  "apres": "((box_rect.width - m) / depuis_x)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -37,6 +37,65 @@
    "--lib",
    "--",
    "mode_3_le_contenu_garde_la_marge"
+  ]
+ },
+ {
+  "nom": "MARGE : la hauteur réduite sans sa marge (bas)",
+  "fichier": "crates/glucose-core/src/membrane_space.rs",
+  "avant": "((box_rect.height - 2.0 * m) / depuis_y)",
+  "apres": "((box_rect.height - m) / depuis_y)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3_le_contenu_garde_la_marge"
+  ]
+ },
+ {
+  "nom": "MARGE : le dépôt défait la réduction autour du coin",
+  "fichier": "crates/glucose-core/src/membrane_space/depot.rs",
+  "avant": "    let (pm, s) = (super::STRETCH_PADDING, rm.scale);",
+  "apres": "    let (pm, s) = (0.0, rm.scale);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "depot_minimisee_suite"
+  ]
+ },
+ {
+  "nom": "MARGE : le cadre du focus garde le coin de la boîte",
+  "fichier": "crates/glucose-desktop/src/renderer/glissade.rs",
+  "avant": "            (*x, *y) = (cadre.left, cadre.top);",
+  "apres": "            let _ = (x, y);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lecteurs_6"
   ]
  }
 ]

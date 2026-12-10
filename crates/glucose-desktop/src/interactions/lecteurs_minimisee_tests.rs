@@ -243,10 +243,16 @@ fn lecteurs_6_en_focus_le_contenu_d_une_minimisee_tient_dans_son_cadre() {
             "{id} {vue:?} déborde du cadre {cadre:?}"
         );
     }
-    assert_eq!(
-        (cadre.left, cadre.top),
-        (BOITE_M.0, BOITE_M.1),
-        "même coin que la boîte gardée"
+    // Le cadre est la boîte gardée, la réduction défaite autour du même point fixe : réduit
+    // autour de lui, son coin retombe sur celui de la boîte.
+    let (px, py) = glucose_core::membrane_space::point_fixe(Rect::new(
+        BOITE_M.0, BOITE_M.1, BOITE_M.2, BOITE_M.3,
+    ));
+    let k = BOITE_M.2 / cadre.width;
+    let coin = (px + k * (cadre.left - px), py + k * (cadre.top - py));
+    assert!(
+        (coin.0 - BOITE_M.0).abs() < 1e-9 && (coin.1 - BOITE_M.1).abs() < 1e-9,
+        "le point fixe de la boîte gardée : {coin:?}"
     );
     // La caméra cadre ce cadre : son centre est au centre de l'écran utile.
     let cible = app.vol.cible().expect("le focus a fait voler la vue");
