@@ -11,9 +11,16 @@ impl Renderer {
     /// voit : une flèche visible peut viser une carte qui glisse hors de l'écran, et lit sa place
     /// vue. Vide — sans rien parcourir — quand rien ne glisse ou quand l'horloge n'est pas posée
     /// (export, épreuves : tout se voit alors à sa place vraie).
+    ///
+    /// **Le travail de l'image se compte en ce qui se voit, jamais en ce qui bouge** (🐞 69, 10/12) :
+    /// avec `visibles` (les rangs que l'écran retient), on ne copie que les glissants dont le rang
+    /// est retenu (la requête s'élargit déjà de la plus grande glissade) et ceux qu'une flèche
+    /// visible vise ; poussées par la poignée d'une étirée, quatre mille cartes glissaient et la
+    /// copie seule coûtait 2 ms par image. `None` : toutes (la sonde, les sous-vues des minimisées).
     pub(crate) fn vues_en_glissade(
         &self,
         store: &glucose_core::store::Store,
+        visibles: Option<&[u32]>,
     ) -> Vec<(u32, Annotation)> {
         let Some(ms) = self.horloge_ms else {
             return Vec::new();
@@ -21,6 +28,25 @@ impl Renderer {
         let Some(board) = self.cible(store).filter(|_| !self.glissements.est_vide()) else {
             return Vec::new();
         };
+        // Les extrémités des flèches qu'on voit : une flèche visible peut viser une carte qui glisse
+        // hors de l'écran, et lit sa place vue.
+        let visees: std::collections::HashSet<&str> = visibles
+            .map(|rangs| {
+                glucose_core::quadtree::Visibles::nouvelles(rangs, board)
+                    .annotations()
+                    .filter_map(|a| match a {
+                        Annotation::Arrow {
+                            source_id,
+                            target_id,
+                            ..
+                        } => Some([source_id.as_deref(), target_id.as_deref()]),
+                        _ => None,
+                    })
+                    .flatten()
+                    .flatten()
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut vues: Vec<(u32, Annotation)> = self
             .glissements
             .ids()
@@ -30,6 +56,10 @@ impl Renderer {
                     return None;
                 }
                 let rang = self.spatial_hash.rang_de(id)?;
+                if visibles.is_some_and(|r| r.binary_search(&rang).is_err() && !visees.contains(id))
+                {
+                    return None;
+                }
                 let (i, ann) = glucose_core::quadtree::annotation_au_rang(board, rang, id)?;
                 let mut vue = ann.clone();
                 vue.translate(dx, dy);

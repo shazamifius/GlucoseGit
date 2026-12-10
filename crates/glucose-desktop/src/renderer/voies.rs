@@ -510,7 +510,7 @@ impl Renderer {
         let edition = overlay.editing;
         let (vp, rangs, densite) = self.cadrer(store, taille, header_h, cadrage);
         // La carte graphique peint ce qui glisse là où on le voit, comme la voie processeur.
-        let vues = self.vues_en_glissade(store);
+        let vues = self.vues_en_glissade(store, Some(&rangs));
         let pass = ViewPass {
             board: self.cible(store),
             vp,

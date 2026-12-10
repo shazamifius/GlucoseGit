@@ -260,7 +260,7 @@ impl SondeDeLaScene {
         let renderer: &Renderer = renderer;
         // Ce qui glisse se voit ailleurs que dans le document : la sonde le lit où il se voit,
         // et salit ainsi la place d'avant et celle d'après, exactement (🐞 57).
-        let vues = renderer.vues_en_glissade(vue.store);
+        let vues = renderer.vues_en_glissade(vue.store, None);
         // La sonde lit les tracés que le dessin lira, sans chercher d'itinéraire : chercher est le
         // travail de l'image, dans sa tranche (ITINERAIRE-2).
         renderer.itineraires.sans_chercher(|| {

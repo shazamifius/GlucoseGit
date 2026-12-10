@@ -226,3 +226,38 @@ fn seuls_les_lecteurs_sans_image_passent_des_vues_vides() {
         "des vues vides dans la peinture : {hors_liste:?}"
     );
 }
+
+/// **Le travail de l'image se compte en ce qui se voit, jamais en ce qui bouge** (🐞 69, 10/12) : avec
+/// les rangs que l'écran retient, `vues_en_glissade` ne copie que les glissants retenus et ceux qu'une
+/// flèche visible vise. Deux nœuds glissent ; seul « fixe » (rang 1) est retenu : « t » n'est pas copié ;
+/// retenir la flèche (rang 2, qui vise « t ») le fait revenir. Sabotage attendu : ignorer `visibles`
+/// copie les deux dans le premier cas — l'épreuve tombe.
+#[test]
+fn les_vues_ne_copient_que_ce_qui_se_voit_et_ce_que_vise_une_fleche_visible() {
+    let store = document(40.0, 40.0);
+    let mut renderer = Renderer::new();
+    renderer.sync_spatial_index(&store);
+    renderer
+        .glissements
+        .declarer("t", (0.0, 0.0), (40.0, 40.0), 0.0);
+    renderer
+        .glissements
+        .declarer("fixe", (260.0, 210.0), (300.0, 250.0), 0.0);
+    renderer.horloge_ms = Some(10.0);
+    let ids = |rangs: Option<&[u32]>| -> Vec<String> {
+        renderer
+            .vues_en_glissade(&store, rangs)
+            .iter()
+            .map(|(_, a)| a.id().to_string())
+            .collect()
+    };
+    assert_eq!(ids(None).len(), 2, "sans filtre : tous les glissants");
+    assert_eq!(ids(Some(&[1])), ["fixe"], "seul « fixe » se voit");
+    let mut avec_la_fleche = ids(Some(&[1, 2]));
+    avec_la_fleche.sort();
+    assert_eq!(
+        avec_la_fleche,
+        ["fixe", "t"],
+        "la flèche visible vise « t »"
+    );
+}
