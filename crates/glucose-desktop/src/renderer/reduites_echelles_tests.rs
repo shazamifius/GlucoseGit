@@ -7,11 +7,14 @@ use super::ReduitesDuRendu;
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, MembraneMode};
 
-/// Une minimisée de 200 × 200 dont le contenu va jusqu'à 800 : `k` = 1/4.
+/// La marge de la membrane : sa boîte la compte en plus de la place utile (le chef, 10/12).
+const P: f64 = glucose_core::membrane_space::STRETCH_PADDING;
+
+/// Une minimisée de 200 × 200 utiles (plus sa marge) dont le contenu va jusqu'à 800 : `k` = 1/4.
 fn document() -> Store {
     let mut store = Store::new("Projet");
     let board = store.project.active_board_id.clone();
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0, 200.0);
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0 + P, 200.0 + P);
     if let Annotation::Membrane { mode, .. } = &mut m {
         *mode = MembraneMode::Minimized;
     }
@@ -22,13 +25,13 @@ fn document() -> Store {
     store
 }
 
-/// La boîte de `m` passe à `cote` × `cote` : l'échelle vraie devient `cote / 800`.
+/// La boîte utile de `m` passe à `cote` × `cote` : l'échelle vraie devient `cote / 800`.
 fn elargir(store: &mut Store, cote: f64) {
     if let Some(Annotation::Membrane { width, height, .. }) = store
         .active_board_mut()
         .and_then(|b| b.annotations.iter_mut().find(|a| a.id() == "m"))
     {
-        (*width, *height) = (cote, cote);
+        (*width, *height) = (cote + P, cote + P);
     }
     store.version += 1;
 }

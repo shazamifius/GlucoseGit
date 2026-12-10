@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "MARGE : la largeur réduite sans sa marge",
+  "fichier": "crates/glucose-core/src/membrane_space.rs",
+  "avant": "    let fit = ((box_rect.width - STRETCH_PADDING) / extent_w)",
+  "apres": "    let fit = ((box_rect.width) / extent_w)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3_le_contenu_garde_la_marge"
+  ]
+ },
+ {
+  "nom": "MARGE : la hauteur réduite sans sa marge",
+  "fichier": "crates/glucose-core/src/membrane_space.rs",
+  "avant": "        .min((box_rect.height - STRETCH_PADDING) / extent_h);",
+  "apres": "        .min((box_rect.height) / extent_h);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "mode_3_le_contenu_garde_la_marge"
+  ]
+ }
+]

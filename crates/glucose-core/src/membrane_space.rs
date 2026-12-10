@@ -118,7 +118,12 @@ pub fn content_extent(membrane_rect: Rect, children: &[&SpaceItem]) -> (f64, f64
 }
 
 /// Échelle du contenu d'une membrane :
-/// k = min(1, min(largeur/étendueX, hauteur/étendueY))
+/// k = min(1, (largeur − marge)/étendueX, (hauteur − marge)/étendueY).
+///
+/// **La marge est celle de l'étirée** ([`STRETCH_PADDING`]) : une membrane ne laisse jamais son
+/// contenu toucher son bord (le chef, 10/12 18 h 19). Réduit, le contenu tient dans la boîte moins
+/// cette marge ; vu en focus (sa boîte `1/k` fois plus grande), la marge grandit d'autant — jamais
+/// plus près du bord qu'une membrane classique.
 pub fn content_scale(mode: MembraneMode, box_rect: Rect, extent_w: f64, extent_h: f64) -> f64 {
     if mode != MembraneMode::Minimized {
         return 1.0;
@@ -126,7 +131,8 @@ pub fn content_scale(mode: MembraneMode, box_rect: Rect, extent_w: f64, extent_h
     if extent_w <= 0.0 || extent_h <= 0.0 {
         return 1.0;
     }
-    let fit = (box_rect.width / extent_w).min(box_rect.height / extent_h);
+    let fit = ((box_rect.width - STRETCH_PADDING) / extent_w)
+        .min((box_rect.height - STRETCH_PADDING) / extent_h);
     clamp(fit, MIN_CONTENT_SCALE, 1.0)
 }
 
@@ -650,7 +656,7 @@ mod tests {
 
     #[test]
     fn test_content_scale_deduction() {
-        let m_box = Rect::new(0.0, 0.0, 200.0, 100.0);
+        let m_box = Rect::new(0.0, 0.0, 200.0 + STRETCH_PADDING, 100.0 + STRETCH_PADDING);
         // Contenu s'étend jusqu'à 400x200
         let k = content_scale(MembraneMode::Minimized, m_box, 400.0, 200.0);
         // min(200/400, 100/200) = 0.5

@@ -4,10 +4,14 @@ use glucose_core::geometry::Rect;
 use glucose_core::membrane_space::{
     can_switch_mode, contained_in, content_extent, content_scale, has_scaling, items_of_board,
     origin_of, overlaps, parent_map, project_board, reconcile_membership, resolve_items, scale_of,
-    ResolveOptions, SpaceItem, SpaceItemKind, MIN_CONTENT_SCALE,
+    ResolveOptions, SpaceItem, SpaceItemKind, MIN_CONTENT_SCALE, STRETCH_PADDING,
 };
 use glucose_core::membrane_stretch::stretch_plan;
 use glucose_core::types::{Annotation, Board, BoardImage, MembraneMode, Point2D};
+
+/// La marge d'une membrane : une minimisée réduit son contenu dans sa boîte moins elle (le chef,
+/// 10/12) — les boîtes des épreuves la comptent en plus de la place utile.
+const PAD: f64 = STRETCH_PADDING;
 
 fn approx_eq(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-5
@@ -65,7 +69,15 @@ fn eff(
 
 #[test]
 fn test_membership_invariant_reduced_content_not_lost() {
-    let m = memb("M", 0.0, 0.0, 100.0, 100.0, MembraneMode::Minimized, None);
+    let m = memb(
+        "M",
+        0.0,
+        0.0,
+        100.0 + PAD,
+        100.0 + PAD,
+        MembraneMode::Minimized,
+        None,
+    );
     let i = box_item("I", 0.0, 0.0, 1000.0, 1000.0, Some("M"));
     let items = [m, i];
     let pmap = parent_map(&items);
@@ -147,7 +159,15 @@ fn test_contained_in_center_inside() {
 #[test]
 fn test_content_scale_single_and_both_axes() {
     let contenu = box_item("I", 0.0, 0.0, 800.0, 600.0, Some("M"));
-    let m = memb("M", 0.0, 0.0, 400.0, 300.0, MembraneMode::Minimized, None);
+    let m = memb(
+        "M",
+        0.0,
+        0.0,
+        400.0 + PAD,
+        300.0 + PAD,
+        MembraneMode::Minimized,
+        None,
+    );
     let (ext_w, ext_h) = content_extent(m.rect(), &[&contenu]);
     assert!(approx_eq(
         content_scale(MembraneMode::Minimized, m.rect(), ext_w, ext_h),
@@ -159,7 +179,15 @@ fn test_content_scale_single_and_both_axes() {
     ));
 
     // Étirer un seul axe ne fait pas regrossir le contenu (min des deux)
-    let large = memb("M", 0.0, 0.0, 800.0, 300.0, MembraneMode::Minimized, None);
+    let large = memb(
+        "M",
+        0.0,
+        0.0,
+        800.0 + PAD,
+        300.0 + PAD,
+        MembraneMode::Minimized,
+        None,
+    );
     let (ext_lw, ext_lh) = content_extent(large.rect(), &[&contenu]);
     assert!(approx_eq(
         content_scale(MembraneMode::Minimized, large.rect(), ext_lw, ext_lh),
@@ -171,7 +199,15 @@ fn test_content_scale_single_and_both_axes() {
     ));
 
     // Étirer le second axe libère la croissance
-    let carre = memb("M", 0.0, 0.0, 800.0, 600.0, MembraneMode::Minimized, None);
+    let carre = memb(
+        "M",
+        0.0,
+        0.0,
+        800.0 + PAD,
+        600.0 + PAD,
+        MembraneMode::Minimized,
+        None,
+    );
     let (ext_cw, ext_ch) = content_extent(carre.rect(), &[&contenu]);
     assert!(approx_eq(
         content_scale(MembraneMode::Minimized, carre.rect(), ext_cw, ext_ch),
@@ -217,7 +253,15 @@ fn test_content_scale_single_and_both_axes() {
 
 #[test]
 fn test_focus_mode() {
-    let m = memb("M", 0.0, 0.0, 400.0, 300.0, MembraneMode::Minimized, None);
+    let m = memb(
+        "M",
+        0.0,
+        0.0,
+        400.0 + PAD,
+        300.0 + PAD,
+        MembraneMode::Minimized,
+        None,
+    );
     let i = box_item("I", 0.0, 0.0, 800.0, 600.0, Some("M"));
     let items = [m.clone(), i.clone()];
 
@@ -259,13 +303,15 @@ fn test_focus_mode() {
 
 #[test]
 fn test_nested_membranes_compose_scale() {
-    let outer = memb("O", 0.0, 0.0, 500.0, 500.0, MembraneMode::Minimized, None);
+    // L'intérieure se réduit de moitié (2000 dans 1000), l'extérieure aussi (sa boîte dans 500).
+    let o = (1000.0 + PAD) / 2.0 + PAD;
+    let outer = memb("O", 0.0, 0.0, o, o, MembraneMode::Minimized, None);
     let inner = memb(
         "IN",
         0.0,
         0.0,
-        1000.0,
-        1000.0,
+        1000.0 + PAD,
+        1000.0 + PAD,
         MembraneMode::Minimized,
         Some("O"),
     );
@@ -474,8 +520,8 @@ fn test_project_board_and_scaling() {
         id: "M".into(),
         x: 0.0,
         y: 0.0,
-        width: 200.0,
-        height: 200.0,
+        width: 200.0 + PAD,
+        height: 200.0 + PAD,
         color: None,
         text: None,
         mode: MembraneMode::Minimized,
@@ -523,8 +569,8 @@ fn test_project_arrow_in_membrane() {
         id: "M".into(),
         x: 0.0,
         y: 0.0,
-        width: 200.0,
-        height: 200.0,
+        width: 200.0 + PAD,
+        height: 200.0 + PAD,
         color: None,
         text: None,
         mode: MembraneMode::Minimized,
@@ -603,7 +649,7 @@ fn test_project_arrow_in_membrane() {
 #[test]
 fn test_the_deduced_scale_is_capped_at_one_and_floored_at_eight_percent() {
     assert_eq!(MIN_CONTENT_SCALE, 0.08);
-    let m = glucose_core::geometry::Rect::new(0.0, 0.0, 400.0, 300.0);
+    let m = glucose_core::geometry::Rect::new(0.0, 0.0, 400.0 + PAD, 300.0 + PAD);
     assert_eq!(
         content_scale(MembraneMode::Minimized, m, 200.0, 100.0),
         1.0,
@@ -720,7 +766,15 @@ fn test_reconcile_la_plus_petite_surface_et_la_premiere_a_egalite() {
 /// membrane, au quart, est à (50, 25).
 #[test]
 fn test_resolve_place_l_enfant_a_l_echelle_de_la_membrane() {
-    let m = memb("M", 0.0, 0.0, 100.0, 50.0, MembraneMode::Minimized, None);
+    let m = memb(
+        "M",
+        0.0,
+        0.0,
+        100.0 + PAD,
+        50.0 + PAD,
+        MembraneMode::Minimized,
+        None,
+    );
     let c = box_item("C", 200.0, 100.0, 100.0, 100.0, Some("M"));
     let r = resolve_items(&[m, c], ResolveOptions::default());
     let c = &r["C"];
@@ -809,10 +863,10 @@ fn test_project_une_fleche_suit_l_origine_de_sa_membrane() {
     let mut board = Board::default();
     board
         .annotations
-        .push(reduite("M", 100.0, 100.0, 200.0, 200.0));
+        .push(reduite("M", 100.0, 100.0, 200.0 + PAD, 200.0 + PAD));
     board
         .annotations
-        .push(reduite("M2", 1000.0, 100.0, 200.0, 200.0));
+        .push(reduite("M2", 1000.0, 100.0, 200.0 + PAD, 200.0 + PAD));
     for (id, cx, cy, m) in [
         ("A", 200.0, 200.0, "M"),
         ("B", 450.0, 450.0, "M"),

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::geometry::Rect;
+use crate::membrane_space::STRETCH_PADDING as P;
 use crate::types::{Annotation, Board, MembraneMode};
 
 fn membrane(id: &str, (x, y, w, h): (f64, f64, f64, f64), dans: Option<&str>) -> Annotation {
@@ -45,11 +46,11 @@ fn tableau(annotations: Vec<Annotation>) -> Board {
     }
 }
 
-/// Une minimisée de 100 × 100 en (100, 100), dont le contenu s'étend sur 400 × 200 : `k` = 1/4,
-/// l'axe le plus court.
+/// Une minimisée de 100 × 100 utiles (plus sa marge) en (100, 100), dont le contenu s'étend sur
+/// 400 × 200 : `k` = 1/4, l'axe le plus court.
 fn une_minimisee() -> Board {
     tableau(vec![
-        minimisee("m", (100.0, 100.0, 100.0, 100.0), None),
+        minimisee("m", (100.0, 100.0, 100.0 + P, 100.0 + P), None),
         membrane("a", (100.0, 100.0, 400.0, 200.0), Some("m")),
         membrane("b", (300.0, 100.0, 100.0, 100.0), Some("m")),
         membrane("dehors", (900.0, 900.0, 50.0, 50.0), None),
@@ -87,8 +88,8 @@ fn mode_3_le_contenu_rapetisse_autour_du_coin_de_la_membrane() {
 #[test]
 fn mode_3_les_minimisees_imbriquees_composent_leurs_echelles() {
     let b = tableau(vec![
-        minimisee("m", (0.0, 0.0, 100.0, 100.0), None),
-        minimisee("n", (0.0, 0.0, 200.0, 200.0), Some("m")),
+        minimisee("m", (0.0, 0.0, 100.0 + P, 100.0 + P), None),
+        minimisee("n", (0.0, 0.0, 200.0 + P, 200.0 + P), Some("m")),
         membrane("x", (0.0, 0.0, 400.0, 400.0), Some("n")),
         membrane("y", (200.0, 200.0, 200.0, 200.0), Some("m")),
     ]);
@@ -103,7 +104,8 @@ fn mode_3_les_minimisees_imbriquees_composent_leurs_echelles() {
     assert_eq!(n.vers_le_monde((400.0, 400.0)), (50.0, 50.0));
     assert_eq!(n.englobante, Some(0));
     // n se voit au quart de sa taille, dans m.
-    assert_eq!(n.boite, Rect::new(0.0, 0.0, 50.0, 50.0));
+    let quart = (200.0 + P) / 4.0;
+    assert_eq!(n.boite, Rect::new(0.0, 0.0, quart, quart));
 }
 
 #[test]
@@ -170,4 +172,39 @@ fn mode_3_une_boite_se_voit_depuis_chaque_cadre() {
         carte.vue_depuis(Some(0), "dehors", dehors),
         Rect::new(3300.0, 3300.0, 200.0, 200.0)
     );
+}
+
+/// Chaque nœud de `contenu`, dessiné, reste à la marge au moins du bord droit et du bas de `boite`
+/// (hors du focus), puis du cadre de la minimisée `m` vu de l'intérieur (en focus).
+fn garde_la_marge(b: &Board, boite: Rect, contenu: &[(&str, Rect)]) {
+    let loin = |cadre: Rect, r: Rect| (cadre.right() - r.right()).min(cadre.bottom() - r.bottom());
+    let hors = carte_des_reductions(b, None).expect("une réduction");
+    let focus = carte_des_reductions(b, Some("m")).expect("le cadre du focus");
+    let cadre = boite_dessinee(Some(&focus), "m", boite);
+    for &(id, r) in contenu {
+        let vu = boite_dessinee(Some(&hors), id, r);
+        assert!(loin(boite, vu) >= P - 1e-9, "hors du focus, {id} : {vu:?}");
+        let vu = boite_dessinee(Some(&focus), id, r);
+        assert!(
+            loin(cadre, vu) >= P - 1e-9,
+            "en focus, {id} : {vu:?} dans {cadre:?}"
+        );
+    }
+}
+
+/// **La marge d'une membrane tient, minimisée ou non** (le chef, 10/12 18 h 19 : « une membrane
+/// classique ne laisse jamais son contenu toucher son bord ») — que la largeur décide de
+/// l'échelle, ou la hauteur.
+#[test]
+fn mode_3_le_contenu_garde_la_marge_dans_et_hors_du_focus() {
+    let large = Rect::new(100.0, 100.0, 400.0, 200.0);
+    let petit = Rect::new(300.0, 100.0, 100.0, 100.0);
+    let boite = Rect::new(100.0, 100.0, 100.0 + P, 100.0 + P);
+    garde_la_marge(&une_minimisee(), boite, &[("a", large), ("b", petit)]);
+    let haute = tableau(vec![
+        minimisee("m", (0.0, 0.0, 100.0 + P, 100.0 + P), None),
+        membrane("a", (0.0, 0.0, 200.0, 400.0), Some("m")),
+    ]);
+    let boite = Rect::new(0.0, 0.0, 100.0 + P, 100.0 + P);
+    garde_la_marge(&haute, boite, &[("a", Rect::new(0.0, 0.0, 200.0, 400.0))]);
 }

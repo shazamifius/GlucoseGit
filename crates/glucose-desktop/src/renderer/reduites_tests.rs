@@ -9,6 +9,8 @@ use glucose_core::types::{Annotation, MembraneMode, Viewport};
 use tiny_skia::Pixmap;
 
 const ECRAN: (u32, u32) = (1440, 900);
+/// La marge de la membrane : une minimisée la compte en plus de sa place utile (le chef, 10/12).
+const P: f64 = glucose_core::membrane_space::STRETCH_PADDING;
 
 /// Une minimisée de 200 × 200 en (100, 200), qui porte une membrane rouge de 800 × 800 à son
 /// coin : `k` = 1/4, la rouge la remplit exactement.
@@ -21,7 +23,7 @@ fn document(mode: MembraneMode) -> Store {
         scale: 1.0,
     };
     store.set_viewport(&board, vue);
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0, 200.0);
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0 + P, 200.0 + P);
     if let Annotation::Membrane { mode: le_sien, .. } = &mut m {
         *le_sien = mode;
     }
@@ -116,8 +118,9 @@ fn mode_3_le_contenu_d_une_minimisee_tient_dans_sa_boite() {
     );
 }
 
-/// La minimisée du clic : 200 × 200 en (100, 200), son contenu jusqu'en (900, 1000) — k = 1/4. La
-/// petite, en (500, 600) vraie, se voit en (200, 300), 50 × 50.
+/// La minimisée du clic : 200 × 200 utiles (plus sa marge) en (100, 200), son contenu « grande »
+/// jusqu'en (900, 1000) — k = 1/4. La petite, dans la grande, en (500, 600) vraie, se voit en
+/// (200, 300), 50 × 50. La marge écarte la grande du bord : là où on lâche, c'est elle qu'on voit.
 fn app_minimisee() -> crate::app::GlucoseApp {
     let mut app = crate::app::GlucoseApp::new();
     let board = app.store.project.active_board_id.clone();
@@ -131,14 +134,14 @@ fn app_minimisee() -> crate::app::GlucoseApp {
         scale: 1.0,
     };
     app.store.set_viewport(&board, vue);
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0, 200.0);
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 200.0 + P, 200.0 + P);
     if let Annotation::Membrane { mode, .. } = &mut m {
         *mode = MembraneMode::Minimized;
     }
     let mut grande = Annotation::membrane("grande", 100.0, 200.0, 800.0, 800.0);
     grande.set_membrane_id(Some("m".into()));
     let mut petite = Annotation::membrane("petite", 500.0, 600.0, 200.0, 200.0);
-    petite.set_membrane_id(Some("m".into()));
+    petite.set_membrane_id(Some("grande".into()));
     for a in [m, grande, petite] {
         app.store.add_annotation(&board, a);
     }
@@ -232,7 +235,7 @@ fn mode_3_un_noeud_reduit_suit_la_souris() {
     );
     assert_eq!(
         petite.membrane_id(),
-        Some("m"),
+        Some("grande"),
         "elle reste dans la minimisée"
     );
 }
@@ -495,7 +498,11 @@ fn mode_3_un_noeud_libre_lache_sur_une_minimisee_ne_saute_pas() {
     app.handle_mouse_up(MouseButton::Left);
     let b = app.store.active_board().expect("un tableau");
     let libre = b.annotation("libre").expect("le texte");
-    assert_eq!(libre.membrane_id(), Some("m"), "rangé dans la minimisée");
+    assert_eq!(
+        libre.membrane_id(),
+        Some("grande"),
+        "rangé dans la minimisée, dans la grande qui s'y voit"
+    );
     let r = libre.rect().expect("une boîte");
     assert_eq!((r.width, r.height), (100.0, 30.0), "sa taille vraie");
     let items = glucose_core::membrane_space::items_of_board(b);
@@ -560,10 +567,11 @@ fn mode_3_un_noeud_tenu_sort_de_la_minimisee_et_reprend_sa_taille() {
     assert!((k0 - 0.25).abs() < 1e-9);
     // Un peu plus loin dans la boîte : toujours membre, toujours réduite.
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(260.0, 325.0));
-    assert_eq!(la_petite(&app).0.as_deref(), Some("m"));
-    // Elle franchit la boîte (qui s'arrête à x = 300) : libre, sa taille vraie, sous la main.
-    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(500.0, 325.0));
-    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(850.0, 325.0));
+    assert_eq!(la_petite(&app).0.as_deref(), Some("grande"));
+    // Elle franchit la boîte (qui s'arrête à x = 300 + P) : libre, sa taille vraie, sous la main —
+    // à y = 350, son bas (450) loin de celui de la boîte (432), que l'aimant prendrait.
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(500.0, 350.0));
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(850.0, 350.0));
     let (membrane, boite) = la_petite(&app);
     assert_eq!(membrane, None, "sortie de la minimisée, mains pleines");
     assert_eq!(
@@ -576,7 +584,7 @@ fn mode_3_un_noeud_tenu_sort_de_la_minimisee_et_reprend_sa_taille() {
         boite.top + boite.height / 2.0,
     );
     assert!(
-        (centre.0 - 850.0).abs() <= 4.0 && (centre.1 - 325.0).abs() <= 4.0,
+        (centre.0 - 850.0).abs() <= 4.0 && (centre.1 - 350.0).abs() <= 4.0,
         "sous la main : {centre:?}"
     );
     assert!(
@@ -606,7 +614,7 @@ fn mode_3_entrer_puis_ressortir_sans_lacher_ne_change_rien() {
     }
     app.handle_mouse_up(MouseButton::Left);
     let (membrane, boite) = la_petite(&app);
-    assert_eq!(membrane.as_deref(), Some("m"), "rentrée");
+    assert_eq!(membrane.as_deref(), Some("grande"), "rentrée");
     assert_eq!(
         (boite.width, boite.height),
         (200.0, 200.0),
@@ -620,9 +628,9 @@ fn mode_3_entrer_puis_ressortir_sans_lacher_ne_change_rien() {
     assert!(app.store.project == avant, "un seul Ctrl+Z rend tout");
 }
 
-/// **La poignée d'une minimisée s'attrape même quand un nœud de son contenu se dessine sur son
-/// coin** : tirer le coin bas droit de 100 pixels élargit la boîte, et `k` suit — il dézoome d'abord
-/// (la valeur la plus courte : `min(largeur, hauteur) / étendue`), jusqu'à 1, puis la boîte seule
+/// **La poignée d'une minimisée s'attrape à son coin, la marge au-delà de son contenu** : tirer le
+/// coin bas droit de 100 pixels élargit la boîte, et `k` suit — il dézoome d'abord (la valeur la
+/// plus courte : `min(largeur, hauteur) − marge, / étendue`), jusqu'à 1, puis la boîte seule
 /// s'étire (fiche 278, « les poignées dézooment avant d'étirer »).
 #[test]
 fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
@@ -640,15 +648,15 @@ fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
         app.renderer.reduites.de("grande").expect("réduite").k
     };
     assert!((echelle(&mut app) - 0.25).abs() < 1e-9);
-    // Son coin bas droit se voit en (300, 400), là où « grande » dessine aussi le sien.
-    app.handle_cursor_moved(PhysicalPosition::new(300.0, 400.0));
+    // Son coin bas droit se voit en (300 + P, 400 + P), la marge au-delà du coin de « grande ».
+    app.handle_cursor_moved(PhysicalPosition::new(300.0 + P, 400.0 + P));
     app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);
     assert!(
         app.resize_session.is_some(),
         "la poignée de la minimisée est prise"
     );
-    app.handle_cursor_moved(PhysicalPosition::new(350.0, 450.0));
-    app.handle_cursor_moved(PhysicalPosition::new(400.0, 500.0));
+    app.handle_cursor_moved(PhysicalPosition::new(350.0 + P, 450.0 + P));
+    app.handle_cursor_moved(PhysicalPosition::new(400.0 + P, 500.0 + P));
     app.handle_mouse_up(MouseButton::Left);
     let m = app
         .store
@@ -658,7 +666,7 @@ fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
         .expect("m");
     assert_eq!(
         (m.width, m.height),
-        (300.0, 300.0),
+        (300.0 + P, 300.0 + P),
         "la boîte s'est élargie"
     );
     assert!(
@@ -681,7 +689,7 @@ fn mode_3_une_selection_en_transit_suit_la_main() {
     if let Annotation::Text { width, height, .. } = &mut sœur {
         (*width, *height) = (Some(100.0), Some(30.0));
     }
-    sœur.set_membrane_id(Some("m".into()));
+    sœur.set_membrane_id(Some("grande".into()));
     app.store.add_annotation(&board, sœur);
     app.store.clear_selection();
     app.store.select_annotation("petite".into(), false);
@@ -700,7 +708,7 @@ fn mode_3_une_selection_en_transit_suit_la_main() {
         })
     };
     let avant = etat(&app);
-    assert_eq!(avant[0].0.as_deref(), Some("m"));
+    assert_eq!(avant[0].0.as_deref(), Some("grande"));
     // « petite » se voit en (200..250, 300..350) : on la saisit par son vide, on sort la main.
     app.last_click = None;
     app.handle_cursor_moved(PhysicalPosition::new(225.0, 325.0));
@@ -730,13 +738,13 @@ fn mode_3_une_selection_en_transit_suit_la_main() {
     let apres = etat(&app);
     assert_eq!(
         (apres[0].0.as_deref(), apres[1].0.as_deref()),
-        (Some("m"), Some("m")),
+        (Some("grande"), Some("grande")),
         "la main dedans : tous dedans"
     );
 }
 
-/// Une minimisée 400 × 400 en (100, 200) dont le contenu « grande » (1 600 × 1 600) la remplit
-/// exactement : leurs coins bas droits se confondent, `k` = 1/4. La vue est à l'échelle `zoom`.
+/// Une minimisée 400 × 400 utiles (plus sa marge) en (100, 200) dont le contenu « grande »
+/// (1 600 × 1 600) la remplit jusqu'à la marge, `k` = 1/4. La vue est à l'échelle `zoom`.
 fn app_coin_commun(zoom: f64, avec_textes: bool) -> crate::app::GlucoseApp {
     let mut app = crate::app::GlucoseApp::new();
     let board = app.store.project.active_board_id.clone();
@@ -750,7 +758,7 @@ fn app_coin_commun(zoom: f64, avec_textes: bool) -> crate::app::GlucoseApp {
         scale: zoom,
     };
     app.store.set_viewport(&board, vue);
-    let mut m = Annotation::membrane("m", 100.0, 200.0, 400.0, 400.0);
+    let mut m = Annotation::membrane("m", 100.0, 200.0, 400.0 + P, 400.0 + P);
     if let Annotation::Membrane { mode, .. } = &mut m {
         *mode = MembraneMode::Minimized;
     }
@@ -793,7 +801,7 @@ fn mode_3_la_boite_au_lacher_est_celle_qu_on_tenait() {
         let mut app = app_coin_commun(zoom, textes);
         app.store.select_annotation("m".into(), false);
         let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
-        let (cx, cy) = (500.0 * zoom, 600.0 * zoom);
+        let (cx, cy) = ((500.0 + P) * zoom, (600.0 + P) * zoom);
         let depart = boite_de(&app, "m");
         app.handle_cursor_moved(PhysicalPosition::new(cx, cy));
         app.handle_mouse_down(MouseButton::Left, ecran.0, ecran.1);

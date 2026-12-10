@@ -2,11 +2,14 @@
 //! membrane minimisée (ou qui en sort) garde sa TAILLE vraie et son CENTRE VU ; seule sa place
 //! vraie change, dans le même geste que l'appartenance.
 
-use glucose_core::membrane_space::{items_of_board, resolve_items, ResolveOptions};
+use glucose_core::membrane_space::{
+    items_of_board, resolve_items, ResolveOptions, STRETCH_PADDING,
+};
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, BoardImage, MembraneMode};
 
-/// Une minimisée de 400×400 à l'origine dont le contenu va jusqu'à 1 600 (k = 1/4), et une
+/// Une minimisée de 400×400 utiles (plus sa marge) à l'origine dont le contenu va jusqu'à 1 600
+/// (k = 1/4), et une
 /// photo libre au loin.
 fn monde() -> (Store, String) {
     let mut s = Store::new("depot");
@@ -27,7 +30,11 @@ fn monde() -> (Store, String) {
         ..
     }) = board.annotations.iter_mut().find(|a| a.id() == "m")
     {
-        (*mode, *width, *height) = (MembraneMode::Minimized, 400.0, 400.0);
+        (*mode, *width, *height) = (
+            MembraneMode::Minimized,
+            400.0 + STRETCH_PADDING,
+            400.0 + STRETCH_PADDING,
+        );
     }
     (s, b)
 }
@@ -117,7 +124,8 @@ fn test_la_sortie_d_une_minimisee_garde_le_centre_vu() {
     s.clear_selection();
     s.select_image("coin".to_string(), false);
     s.begin_live_edit();
-    s.move_selected(&b, 5000.0, 0.0);
+    // Assez loin pour que son centre vu sorte de la boîte, même au plancher de l'échelle (0,08).
+    s.move_selected(&b, 6000.0, 0.0);
     // Le centre vu au moment du lâcher : le nœud compte encore dans le contenu.
     let (avant, _) = vu(&s, &b, "coin");
     s.rattacher_la_selection(&b);
