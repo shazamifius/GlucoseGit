@@ -376,11 +376,15 @@ fn dessine_le_contenu(
     (pad, s): (f32, f32),
 ) {
     let fond = theme.minimap_bg;
+    // **La place dessinée** (fiche 299, décision du chef du 10/12) : ce qu'une minimisée réduit se voit
+    // dans sa boîte, pas à sa place vraie — la carte montre ce que l'œil voit.
+    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, None);
+    let vue = |id: &str, r| crate::renderer::reduites::boite_dessinee(carte.as_ref(), id, r);
     let mut membranes: Vec<(&Annotation, glucose_core::geometry::Rect)> = board
         .annotations
         .iter()
         .filter(|a| matches!(a, Annotation::Membrane { .. }))
-        .filter_map(|a| Some((a, a.rect()?)))
+        .filter_map(|a| Some((a, vue(a.id(), a.rect()?))))
         .collect();
     membranes.sort_by(|a, b| {
         (b.1.width * b.1.height)
@@ -404,7 +408,7 @@ fn dessine_le_contenu(
         remplir_net(pixmap, x + w - epaisseur, y, epaisseur, h, filet);
     }
     for img in &board.images {
-        let (x, y, w, h) = place_dans_la_carte(mb, img.rect(), pad, 2.0 * s);
+        let (x, y, w, h) = place_dans_la_carte(mb, vue(&img.id, img.rect()), pad, 2.0 * s);
         remplir_net(pixmap, x, y, w, h, theme.minimap_element);
     }
     // Une flèche n'a pas de boîte et ne se dessine pas ici ; les textes et les notes ont la
@@ -413,7 +417,7 @@ fn dessine_le_contenu(
         let (Annotation::Text { .. } | Annotation::Sticky { .. }) = ann else {
             continue;
         };
-        let Some(boite) = ann.rect() else {
+        let Some(boite) = ann.rect().map(|r| vue(ann.id(), r)) else {
             continue;
         };
         let couleur = match ann {
@@ -443,8 +447,10 @@ fn dessine_les_dossiers(
         dash: tiny_skia::StrokeDash::new(vec![2.0 * s, 2.0 * s], 0.0),
         ..Default::default()
     };
+    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, None);
     for f in &board.folders {
         let boite = glucose_core::geometry::Rect::new(f.x, f.y, f.width, f.height);
+        let boite = crate::renderer::reduites::boite_dessinee(carte.as_ref(), &f.id, boite);
         let (fx, fy, fw, fh) = place_dans_la_carte(mb, boite, pad, 4.0 * s);
         let (r, g, b) = crate::renderer::parse_hex_color(f.teinte(), 136, 136, 136);
         let mut folder_paint = Paint {

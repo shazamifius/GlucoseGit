@@ -58,7 +58,7 @@ impl GlucoseApp {
     }
 
     /// Vole vers le bout de cette flèche le plus loin de `depuis` (un point du monde).
-    fn suivre_le_lien(&mut self, fleche: &str, depuis: (f64, f64)) -> bool {
+    pub(crate) fn suivre_le_lien(&mut self, fleche: &str, depuis: (f64, f64)) -> bool {
         let Some(board) = self.store.active_board() else {
             return false;
         };
@@ -80,7 +80,11 @@ impl GlucoseApp {
         let bout = [source_id, target_id]
             .into_iter()
             .flatten()
-            .filter_map(|id| Some((id.clone(), glucose_core::arrow::emprise(board, id)?)))
+            .filter_map(|id| {
+                // Là où le bout se voit : un nœud réduit n'est pas à sa place vraie (fiche 299).
+                let boite = glucose_core::arrow::emprise(board, id)?;
+                Some((id.clone(), self.renderer.reduites.montree(id, boite)))
+            })
             .max_by(|a, b| loin(&a.1).total_cmp(&loin(&b.1)))
             .map(|(id, _)| id);
         let vise = bout.unwrap_or_else(|| fleche.to_string());

@@ -119,3 +119,66 @@ fn lecteurs_2_l_accroche_d_une_fleche_vise_le_reduit_la_ou_il_se_voit() {
     let ailleurs = app.snap_for_arrow(la_bas, &[]);
     assert_eq!(ailleurs.node, None, "à sa place vraie : {ailleurs:?}");
 }
+
+/// **Suivre le lien** (fiche 299) : le bout le plus loin se juge là où les nœuds se voient. Le texte
+/// réduit « t » se voit tout près de `depuis` (sa boîte dessinée) mais sa place vraie en est loin : le
+/// bout le plus loin est le texte libre « z », et le vol part vers lui — pas vers « t ».
+#[test]
+fn lecteurs_3_suivre_un_lien_juge_les_bouts_a_leur_place_dessinee() {
+    let mut app = minimisee_et_deux_textes();
+    let b = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&b, Annotation::text("z", 450.0, 150.0, "libre"));
+    let mut fleche = Annotation::arrow("f", 0.0, 0.0, 1.0, 1.0);
+    if let Annotation::Arrow {
+        source_id,
+        target_id,
+        ..
+    } = &mut fleche
+    {
+        *source_id = Some("t".into());
+        *target_id = Some("z".into());
+    }
+    app.store.add_annotation(&b, fleche);
+    app.renderer
+        .reduites
+        .regler((&app.store, app.store.active_board()), None, None);
+    let vraie = (app.store.active_board().unwrap().annotations.iter())
+        .find(|a| a.id() == "t")
+        .and_then(Annotation::rect)
+        .expect("boîte");
+    let vue = app.renderer.reduites.montree("t", vraie);
+    let depuis = (vue.left + vue.width / 2.0, vue.top + vue.height / 2.0);
+    assert!(app.suivre_le_lien("f", depuis));
+    let cible = app.vol.cible().expect("un vol est parti");
+    let (l, h) = app.taille_de_la_fenetre();
+    let centre = (
+        (f64::from(l) / 2.0 - cible.x) / cible.scale,
+        (f64::from(h) / 2.0 - cible.y) / cible.scale,
+    );
+    // « z » est à (450, 150) ; « t » se voit dans (100..200) : le vol vise « z ».
+    assert!(
+        centre.0 > 300.0,
+        "le vol vise le texte libre, pas le nœud réduit : {centre:?}"
+    );
+}
+
+/// **Le dépôt dans un dossier** (fiche 299, « non » à prouver) : un dossier n'appartient à aucune
+/// membrane (`carte_des_reductions`), donc jamais réduit — même posé sur la boîte d'une minimisée, il
+/// se voit à sa place vraie, et la boîte du dépôt (`boite_du_depot`, qui lit cette place) est juste.
+/// Si un dossier devenait réductible, cette ligne tombe et le dépôt doit passer par `montree`.
+#[test]
+fn lecteurs_4_un_dossier_n_est_jamais_reduit_donc_le_depot_se_lit_a_sa_place_vraie() {
+    let mut app = minimisee_et_deux_textes();
+    let b = app.store.project.active_board_id.clone();
+    let mut d = glucose_core::types::CanvasFolder::new("d", "archive", "");
+    (d.x, d.y) = (120.0, 120.0); // posé dans la boîte de la minimisée
+    app.store.create_folder(&b, d);
+    app.renderer
+        .reduites
+        .regler((&app.store, app.store.active_board()), None, None);
+    assert!(
+        app.renderer.reduites.de("d").is_none(),
+        "un dossier n'est jamais réduit"
+    );
+}

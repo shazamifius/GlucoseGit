@@ -80,3 +80,43 @@ fn minimap_1_n_noeuds_donnent_n_marques_et_la_membrane_sa_couleur() {
         (p.red(), p.green(), p.blue())
     );
 }
+
+/// **Fiche 299 (décision du chef du 10/12) : la carte suit la place réduite** — un texte d'une minimisée
+/// y laisse sa marque là où l'œil le voit, dans la boîte de sa membrane, pas à sa place vraie.
+#[test]
+fn minimap_2_un_noeud_reduit_laisse_sa_marque_dans_sa_minimisee() {
+    use glucose_core::types::MembraneMode;
+    let mut store = Store::new("test");
+    let board = store.project.boards.first_mut().expect("tableau");
+    let mut m = Annotation::membrane("m", 100.0, 100.0, 400.0, 400.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    board.annotations.push(m);
+    let mut t = Annotation::text("t", 3_000.0, 3_000.0, "loin");
+    t.set_membrane_id(Some("m".into()));
+    board.annotations.push(t);
+    let theme = Theme::dark();
+    let (pixmap, mb) = dessinee(&store, &theme);
+    let board = store.active_board().expect("tableau");
+    let vraie = board
+        .annotations
+        .iter()
+        .find(|a| a.id() == "t")
+        .and_then(Annotation::rect)
+        .expect("boîte");
+    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, None);
+    let vue = crate::renderer::reduites::boite_dessinee(carte.as_ref(), "t", vraie);
+    assert!(vue.right() < 600.0, "dessiné dans sa minimisée : {vue:?}");
+    let (x, y, w, h) = place_dans_la_carte(&mb, vue, 6.0, 3.0);
+    let p = pixmap
+        .pixel((x + w / 2.0) as u32, (y + h / 2.0) as u32)
+        .expect("dans le pixmap");
+    assert!(
+        [p.red(), p.green(), p.blue()]
+            .iter()
+            .all(|c| c.abs_diff(0xe6) <= 2),
+        "sa marque claire là où il se voit : {:?}",
+        (p.red(), p.green(), p.blue())
+    );
+}
