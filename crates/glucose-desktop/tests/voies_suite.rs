@@ -3332,3 +3332,130 @@ fn guides_280_un_guide_ne_touche_pas_la_couche_du_dessus() {
         );
     }
 }
+
+// ── 🐞 71 : le franchissement du seuil de détail, sans trou ─────────────────────────────────
+
+/// Trois cartes de texte vues à `echelle`, côte à côte : leurs boîtes à l'écran sont
+/// `(x * echelle, 40, 240 * echelle, 60 * echelle)`.
+fn document_trois_cartes(echelle: f64) -> glucose_core::store::Store {
+    let mut store = glucose_core::store::Store::new("Franchissement");
+    let board = store.project.active_board_id.clone();
+    if let Some(b) = store.active_board_mut() {
+        b.annotations.clear();
+        b.viewport = glucose_core::types::Viewport {
+            x: 0.0,
+            y: 0.0,
+            scale: echelle,
+        };
+    }
+    for (i, x) in [200.0, 600.0, 1000.0].into_iter().enumerate() {
+        store.add_annotation(
+            &board,
+            glucose_core::types::Annotation::Text {
+                id: format!("fr-{i}"),
+                x,
+                y: 160.0,
+                width: Some(240.0),
+                height: Some(60.0),
+                text: "Un texte assez long pour faire des barres, accents compris : éàçù.".into(),
+                font_size: Some(14.0),
+                color: None,
+                cursor_pos: None,
+                source_file: None,
+                membrane_id: None,
+                domains: Vec::new(),
+                mirror_of: None,
+                temporal_anchor: None,
+                libre: false,
+            },
+        );
+    }
+    store.clear_selection();
+    store
+}
+
+/// Combien de pixels de cette boîte diffèrent de plus de `seuil` niveaux entre deux images : ce
+/// que les barres ajoutent à la carte nue (son papier, sa bordure, sa lueur).
+fn pixels_changes_dans(
+    a: &Pixmap,
+    b: &Pixmap,
+    (x, y, l, h): (u32, u32, u32, u32),
+    seuil: u8,
+) -> usize {
+    let au = |p: &Pixmap, x: u32, y: u32| {
+        let i = (y * p.width() + x) as usize * 4;
+        [p.data()[i], p.data()[i + 1], p.data()[i + 2]]
+    };
+    let mut n = 0;
+    for yy in y + 2..y + h - 2 {
+        for xx in x + 2..x + l - 2 {
+            let (p, q) = (au(a, xx, yy), au(b, xx, yy));
+            if (0..3).any(|c| p[c].abs_diff(q[c]) > seuil) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+/// **🐞 71 — au franchissement du seuil de détail, la carte n'a encore aucune texture : chaque
+/// boîte de nœud porte pourtant de l'encre** (ses barres, qui tiennent la place) ; **et dès que la
+/// texture est posée, les barres se taisent** (l'image est celle de la texture seule).
+///
+/// L'échelle 0,25 : juste au-dessus du seuil de détail (0,2), dans le palier où les barres
+/// accompagnent la texture.
+#[test]
+fn test_71_au_franchissement_chaque_boite_porte_de_l_encre_et_les_barres_se_taisent() {
+    let taille = (800u32, 600u32);
+    let store = document_trois_cartes(0.25);
+    let (renderer, dessous, dessus, confie) = les_deux_couches(taille, &store);
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        eprintln!("aucune carte utilisable : epreuve sautee");
+        return;
+    };
+    assert!(
+        !confie.formes.suites.is_empty() && confie.formes.suites.iter().all(|s| s.tient_la_place),
+        "chaque carte devrait porter des barres qui tiennent la place de sa texture"
+    );
+    let composer = |confie: &Confie, avec_textures: bool| {
+        banc_gpu::composer_les_cinq_temps(
+            (&peripherique, &file),
+            taille,
+            confie,
+            (&dessous, &dessus),
+            &|cle| {
+                if avec_textures {
+                    confie.pixels(&renderer, cle)
+                } else {
+                    None
+                }
+            },
+        )
+        .expect("la composition en cinq temps")
+    };
+
+    // Zéro texture : des barres, dans chacune des trois boîtes — ce que la même scène sans aucune
+    // forme n'a pas.
+    let sans = composer(&confie, false);
+    let mut nu = confie.clone();
+    nu.formes.suites.clear();
+    let carte_nue = composer(&nu, false);
+    for x in [200u32, 600, 1000] {
+        let boite = (x / 4, 40, 60, 15);
+        assert!(
+            pixels_changes_dans(&sans, &carte_nue, boite, 8) >= 20,
+            "la boîte {boite:?} est vide : un trou au franchissement"
+        );
+    }
+
+    // La texture posée : les barres se taisent — l'image est celle qu'on a sans aucune forme.
+    let avec = composer(&confie, true);
+    let mut sans_formes = confie.clone();
+    sans_formes.formes.suites.clear();
+    let texture_seule = composer(&sans_formes, true);
+    assert_eq!(
+        banc_gpu::pire_ecart(&avec, &texture_seule),
+        0,
+        "des barres se dessinent encore par-dessus la texture posée"
+    );
+}
