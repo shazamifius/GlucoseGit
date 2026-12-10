@@ -145,6 +145,49 @@ impl Store {
         })
     }
 
+    /// **Remet à jour le propriétaire de ses rideaux** quand il change de nom ou de couleur (🐞 82) :
+    /// chaque rideau garde une copie du nom et de la couleur de celui qui l'a créé, que la bande
+    /// lit (« rideau de … ») ; sans cela, elle montrait pour toujours l'ancien. Tous les rideaux
+    /// d'`ancien_id`, de tous les tableaux, en un seul geste qu'un `Ctrl+Z` défait ; rend combien
+    /// ont changé (0 : rien n'est fait, rien n'est enregistré).
+    pub fn changer_le_proprietaire(&mut self, ancien_id: &str, nouveau: &CurtainOwner) -> usize {
+        let mut edits = Vec::new();
+        let mut changes = 0;
+        for b in &mut self.project.boards {
+            for i in 0..b.annotations.len() {
+                let Annotation::Membrane { curtains, .. } = &b.annotations[i] else {
+                    continue;
+                };
+                let a_changer = |c: &crate::types::MembraneCurtain| {
+                    c.owner_id == ancien_id
+                        && (c.owner_id != nouveau.id
+                            || c.owner_name != nouveau.name
+                            || c.owner_color != nouveau.color)
+                };
+                if !curtains.iter().any(a_changer) {
+                    continue;
+                }
+                let avant = b.annotations[i].clone();
+                if let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] {
+                    for c in curtains.iter_mut().filter(|c| c.owner_id == ancien_id) {
+                        c.owner_id.clone_from(&nouveau.id);
+                        c.owner_name.clone_from(&nouveau.name);
+                        c.owner_color.clone_from(&nouveau.color);
+                        changes += 1;
+                    }
+                }
+                edits.push(Edit::Annotation {
+                    board: b.id.clone(),
+                    slot: Slot::changed(i, avant, b.annotations[i].clone()),
+                });
+            }
+        }
+        if !edits.is_empty() {
+            self.record_as_one_gesture(edits);
+        }
+        changes
+    }
+
     /// **Crée un rideau à cette membrane**, à `proprietaire`, avec son tableau neuf, en un geste
     /// qu'un `Ctrl+Z` retire en entier ; rend l'identifiant du tableau. Privé, et seul son
     /// propriétaire l'écrit (les défauts de Tauri, `create_curtain`).

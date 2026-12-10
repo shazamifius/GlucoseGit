@@ -171,3 +171,41 @@ fn identite_2_dans_un_partage_la_couleur_prise_se_dit_et_le_nom_part() {
     let cp = app.lancement.agents.partage.as_ref().expect("le partage");
     assert_eq!((cp.nom.as_str(), cp.couleur), ("Shaza", 2));
 }
+
+/// **🐞 82 — changer son nom et sa couleur met à jour la bande de ses rideaux** : le rideau garde
+/// une copie du nom et de la couleur de son propriétaire, que la bande lit (« rideau de … ») ; le
+/// changement les remet, et la bande décide de nouveau (« rideau de UWU », sa nouvelle couleur).
+#[test]
+fn identite_82_changer_de_nom_met_la_bande_de_ses_rideaux_a_jour() {
+    let d = Dossier::nouveau("identite-82-rideau");
+    let mut app = app_dans(&d);
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &tableau,
+        glucose_core::types::Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0),
+    );
+    // Sa première identité, choisie : Rose (la pastille 0).
+    Identite {
+        nom: "Rose".into(),
+        couleur: 0,
+        choisie: true,
+    }
+    .garder(&app.disque.identite);
+    app.renderer.sync_spatial_index(&app.store);
+    app.entrer_dans("m");
+    app.creer_un_rideau();
+    // Dans son rideau : la bande nomme sa membrane. On revient pour lire « rideau de Rose ».
+    app.revenir_a_la_membrane();
+    crate::ui::rideaux::decider(&mut app.ui, &app.store, Some("m"));
+    let nom_de_la_bande = |app: &GlucoseApp| app.ui.rideaux.as_ref()?.autre.clone();
+    let (titre, couleur_avant) = nom_de_la_bande(&app).expect("la bande nomme le rideau");
+    assert_eq!(titre, "rideau de Rose");
+    app.repondre_a_collaborer(super::super::NOMMER);
+    toucher_la_pastille(&mut app, 4);
+    ecrire_le_nom(&mut app, "UWU");
+    repondre(&mut app, Reponse::Oui);
+    crate::ui::rideaux::decider(&mut app.ui, &app.store, Some("m"));
+    let (titre, couleur) = nom_de_la_bande(&app).expect("la bande nomme le rideau");
+    assert_eq!(titre, "rideau de UWU", "le nouveau nom, pas l'ancien");
+    assert_ne!(couleur, couleur_avant, "la nouvelle couleur");
+}

@@ -227,3 +227,54 @@ fn rideau_part_reglable_bornee_annulable_et_heritee() {
     store.undo();
     assert_eq!(store.part_des_rideaux("m"), 0.5, "un Ctrl+Z, un geste");
 }
+
+/// **🐞 82 — changer de nom ou de couleur met à jour ses rideaux** : tous, dans tous les
+/// tableaux, ceux des autres intacts ; un seul geste que `Ctrl+Z` défait ; rien à changer, rien
+/// d'enregistré.
+#[test]
+fn rideau_82_changer_de_nom_et_de_couleur_met_ses_rideaux_a_jour() {
+    let (mut store, _) = avec_une_membrane();
+    store.creer_un_rideau("m", moi(), 1).unwrap();
+    store.creer_un_rideau("m", moi(), 2).unwrap();
+    let autre = CurtainOwner {
+        id: "luc".into(),
+        name: "Luc".into(),
+        color: "#0000ff".into(),
+    };
+    store.creer_un_rideau("m", autre, 3).unwrap();
+    let nouveau = CurtainOwner {
+        id: "UWU".into(),
+        name: "UWU".into(),
+        color: "#00ff00".into(),
+    };
+    assert_eq!(store.changer_le_proprietaire("mary", &nouveau), 2);
+    let lus: Vec<_> = store
+        .rideaux_de("m")
+        .iter()
+        .map(|c| (c.owner_name.clone(), c.owner_color.clone()))
+        .collect();
+    assert_eq!(lus[0], ("UWU".into(), "#00ff00".into()));
+    assert_eq!(lus[1], ("UWU".into(), "#00ff00".into()));
+    assert_eq!(
+        lus[2],
+        ("Luc".into(), "#0000ff".into()),
+        "celui de Luc reste"
+    );
+    assert_eq!(
+        store.changer_le_proprietaire("mary", &nouveau),
+        0,
+        "plus personne sous l'ancien nom"
+    );
+    assert_eq!(
+        store.changer_le_proprietaire("UWU", &nouveau),
+        0,
+        "rien ne change"
+    );
+    store.undo();
+    assert!(
+        store.rideaux_de("m")[..2]
+            .iter()
+            .all(|c| c.owner_name == "Mary" && c.owner_color == "#ff0d4b"),
+        "un Ctrl+Z rend les deux d'un coup"
+    );
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "IDENTITE-82 : changer de nom ne touche plus ses rideaux, la bande dit l'ancien (🐞 82)",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/nommer.rs",
+  "avant": "        self.store\n            .changer_le_proprietaire(&avant.nom, &proprietaire);",
+  "apres": "        let _ = (&avant.nom, &proprietaire);",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "identite_82"]
+ },
+ {
+  "nom": "RIDEAU-82 : le noyau ne change plus la couleur du propriétaire (🐞 82)",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "                        c.owner_color.clone_from(&nouveau.color);\n",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "--", "rideau_82"]
+ }
+]

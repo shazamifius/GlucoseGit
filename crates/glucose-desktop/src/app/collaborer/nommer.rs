@@ -128,6 +128,15 @@ impl GlucoseApp {
             choisie: true,
         };
         moi.garder(&self.disque.identite);
+        // 🐞 82 : ses rideaux gardent une copie de son nom et de sa couleur, que la bande lit.
+        let [r, g, bl] = COULEURS[moi.couleur % COULEURS.len()];
+        let proprietaire = glucose_core::curtain_model::CurtainOwner {
+            id: moi.nom.clone(),
+            name: moi.nom.clone(),
+            color: format!("#{r:02x}{g:02x}{bl:02x}"),
+        };
+        self.store
+            .changer_le_proprietaire(&avant.nom, &proprietaire);
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.nom.clone_from(&moi.nom);
             cp.couleur = moi.couleur as u8;
