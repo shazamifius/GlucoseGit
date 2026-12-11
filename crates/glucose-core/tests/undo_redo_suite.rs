@@ -816,22 +816,6 @@ fn test_regression_bug_texte_creer_frapper_commit_egal_1_entree() {
     assert_eq!(store.active_board().unwrap().annotations.len(), 0);
 }
 
-#[test]
-fn test_sync_annotation_size_ne_cree_aucune_entree_undo() {
-    let mut store = Store::new("test");
-    store.add_annotation("main", mk_text("t1", ""));
-    let base = store.undo_depth();
-
-    store.sync_annotation_size("main", "t1", 250.0, 180.0);
-    store.sync_annotation_size("main", "t1", 260.0, 200.0);
-    assert_eq!(store.undo_depth(), base); // 0 entrée ajoutée
-    assert_eq!(store.redo_depth(), 0);
-
-    if let Annotation::Text { width, .. } = &store.active_board().unwrap().annotations[0] {
-        assert_eq!(*width, Some(260.0));
-    }
-}
-
 // ════════════════════════════════════════════════════════════════════
 // E. FICHE 09 § 2 — ce que la spécification exige, verrouillé chiffre par chiffre.
 // ════════════════════════════════════════════════════════════════════

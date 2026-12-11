@@ -20,39 +20,6 @@ pub enum Reglage {
 use std::collections::HashSet;
 
 impl Store {
-    pub fn sync_annotation_size(&mut self, board_id: &str, ann_id: &str, width: f64, height: f64) {
-        let Some(b) = self.project.boards.iter_mut().find(|b| b.id == board_id) else {
-            return;
-        };
-        let Some(ann) = b.annotations.iter_mut().find(|a| a.id() == ann_id) else {
-            return;
-        };
-        match ann {
-            Annotation::Text {
-                width: w,
-                height: h,
-                ..
-            }
-            | Annotation::Sticky {
-                width: w,
-                height: h,
-                ..
-            } => {
-                *w = Some(width);
-                *h = Some(height);
-            }
-            Annotation::Membrane {
-                width: w,
-                height: h,
-                ..
-            } => {
-                *w = width;
-                *h = height;
-            }
-            Annotation::Arrow { .. } => {}
-        }
-    }
-
     /// **Site migre vers le journal.**
     /// Le fichier vers lequel une **tuile** mène, s'il y en a une sous cet identifiant.
     ///
