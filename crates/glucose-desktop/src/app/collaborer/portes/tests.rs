@@ -47,6 +47,7 @@ fn partager(app: &mut GlucoseApp, code: Code, gens: &[&str]) {
             couleur: 0,
             curseur: None,
             regard: None,
+            lecture: Default::default(),
             vu: Instant::now(),
         };
         cp.pairs.insert(format!("p{i}"), pair);

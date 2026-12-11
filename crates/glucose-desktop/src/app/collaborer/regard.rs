@@ -104,6 +104,10 @@ impl GlucoseApp {
             },
         };
         let lettre = lettre.tenir_dans_un_curseur();
+        // Jusqu'où je lis, juste avant : qui reçoit ma sélection sans elle sait que je suis une
+        // version d'avant (🐞 99, fiche 329).
+        cp.lien
+            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));
         cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));
     }
 

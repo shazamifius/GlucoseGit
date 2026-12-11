@@ -12,6 +12,7 @@ mod appareils;
 mod changer;
 mod ecrits;
 pub mod identite;
+mod lecture;
 mod limiter;
 pub mod nommer;
 mod origine;
@@ -84,6 +85,8 @@ pub struct Pair {
     /// Ce qu'il a choisi en dernier (REGARD-1).
     pub regard: Option<regard::Regard>,
     pub vu: Instant,
+    /// Ce qu'il sait lire, et si on l'a prévenu qu'il ne voit pas ce qu'on pose (🐞 99).
+    pub lecture: lecture::Lecture,
 }
 
 /// **Le canevas partagé de ce Glucose.**
@@ -338,6 +341,7 @@ impl GlucoseApp {
         let version = self.store.version;
         let croises = !self.store.appliquer_les_arrivees().is_empty();
         let defaits = self.faire_partir();
+        self.dire_qui_ne_lit_pas();
         self.demander_ce_qui_manque();
         self.tenir_la_borne();
         if let Some(phrase) = ce_qui_n_a_pas_tenu(croises, defaits) {
@@ -462,7 +466,8 @@ impl GlucoseApp {
                 | Corps::Demande { .. }
                 | Corps::VideoDemande { .. }
                 | Corps::VideoMorceau { .. }
-                | Corps::Ecrit { .. },
+                | Corps::Ecrit { .. }
+                | Corps::Lecture { .. },
             ) => {}
         }
     }
@@ -533,10 +538,7 @@ impl GlucoseApp {
                 main: s.main,
                 corps,
             };
-            cp.lien.envoyer(Ordre::Lettre {
-                id: s.id,
-                clair: lettre.ecrire(),
-            });
+            lecture::envoyer(cp, s.id, &lettre);
         }
         if let Some((tableau, x, y)) = curseur {
             let lettre = Lettre {

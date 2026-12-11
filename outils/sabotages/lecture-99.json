@@ -1,0 +1,197 @@
+[
+ {
+  "nom": "LECTEUR-99 l'annonce n'est pas crue",
+  "fichier": "crates/glucose-core/src/salle/lecteur.rs",
+  "avant": "(Corps::Lecture { jusqu_au_schema }, _) => Lecteur::JusquA(*jusqu_au_schema),",
+  "apres": "(Corps::Lecture { .. }, _) => Lecteur::JusquA(LES_BETAS_7_A_12_LISENT),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "tests_lecteur"
+  ]
+ },
+ {
+  "nom": "LECTEUR-99 la sélection ne trahit rien",
+  "fichier": "crates/glucose-core/src/salle/lecteur.rs",
+  "avant": "                Lecteur::JusquA(LES_BETAS_7_A_12_LISENT)\n            }",
+  "apres": "                self\n            }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "tests_lecteur"
+  ]
+ },
+ {
+  "nom": "LECTEUR-99 l'inconnu se dit sûr",
+  "fichier": "crates/glucose-core/src/salle/lecteur.rs",
+  "avant": "Lecteur::AuMoins(n) => (schema <= n).then_some(true),",
+  "apres": "Lecteur::AuMoins(n) => Some(schema <= n),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "tests_lecteur"
+  ]
+ },
+ {
+  "nom": "LECTEUR-99 la sélection efface l'annonce",
+  "fichier": "crates/glucose-core/src/salle/lecteur.rs",
+  "avant": "(Corps::Selection { .. }, Lecteur::AuMoins(_)) => {",
+  "apres": "(Corps::Selection { .. }, _) => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "tests_lecteur"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 les lettres n'apprennent rien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+  "avant": "        pair.lecture.lecteur = pair.lecture.lecteur.apprendre(&lettre.corps);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 rien n'est regardé à l'envoi",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/lecture.rs",
+  "avant": "            marquer_qui_ne_lit_pas(&mut cp.pairs, schema);\n",
+  "apres": "            let _ = schema;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 un parti est encore dit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/lecture.rs",
+  "avant": "    for p in pairs.values_mut().filter(|p| p.vu.elapsed() < SILENCE) {",
+  "apres": "    for p in pairs.values_mut() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 dit à chaque geste",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/lecture.rs",
+  "avant": "        if p.lecture.prevenu != Prevenu::Non {\n            continue;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 dit pendant la frappe",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/lecture.rs",
+  "avant": "        if self.editing_session.is_some() {\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 jamais dit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "        self.dire_qui_ne_lit_pas();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 mon annonce ne part pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
+  "avant": "        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 mon annonce part après",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
+  "avant": "        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n        cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));\n",
+  "apres": "        cp.lien.envoyer(Ordre::Curseur(lettre.ecrire()));\n        cp.lien\n            .envoyer(Ordre::Curseur(super::lecture::mon_annonce(cp).ecrire()));\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ },
+ {
+  "nom": "LECTURE-99 le sûr se dit peut-être",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/lecture.rs",
+  "avant": "            Some(false) => p.lecture.prevenu = Prevenu::ADire(true),",
+  "apres": "            Some(false) => p.lecture.prevenu = Prevenu::ADire(false),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ }
+]

@@ -11,6 +11,7 @@ fn pair(nom: &str, couleur: u8, curseur: Option<(&str, f64, f64)>) -> Pair {
         couleur,
         curseur: curseur.map(|(t, x, y)| (t.to_string(), x, y)),
         regard: None,
+        lecture: Default::default(),
         vu: Instant::now(),
     }
 }
@@ -145,6 +146,7 @@ fn la_fenetre_collaborer_ouverte_suit_l_etat_du_partage() {
                 couleur: 0,
                 curseur: None,
                 regard: None,
+                lecture: Default::default(),
                 vu: Instant::now(),
             },
         );

@@ -10,6 +10,7 @@
 //! les siens — vit dans `store::participation`.
 
 pub mod code;
+pub mod lecteur;
 pub mod lettre;
 pub mod morceaux;
 
@@ -19,5 +20,7 @@ mod tests;
 mod tests_attente;
 #[cfg(test)]
 mod tests_code;
+#[cfg(test)]
+mod tests_lecteur;
 #[cfg(test)]
 mod tests_lettre;

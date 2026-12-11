@@ -24,6 +24,7 @@ const SELECTION: u8 = 6;
 const VIDEO_DEMANDE: u8 = 7;
 const VIDEO_MORCEAU: u8 = 8;
 const ECRIT: u8 = 9;
+const LECTURE: u8 = 10;
 
 /// **Ce que dit la lettre.**
 #[derive(Debug, Clone, PartialEq)]
@@ -89,6 +90,13 @@ pub enum Corps {
     Ecrit {
         geste: String,
         texte: String,
+    },
+    /// **Jusqu'où il lit** (🐞 99, fiche 329) : le plus haut schéma de lettre que sa version sait
+    /// relire. Elle part comme un curseur, juste avant chaque sélection : qui la reçoit sait ce
+    /// qu'il peut lui écrire sans qu'elle saute en silence ce qu'il pose. Une version qui ne la
+    /// connaît pas la jette (la beta.6) ou la dit illisible dans son journal, sans rien perdre.
+    Lecture {
+        jusqu_au_schema: u16,
     },
 }
 
@@ -247,6 +255,9 @@ fn lire_corps(r: &mut Reader<'_>, schema: u16) -> CoreResult<Corps> {
             geste: r.text()?,
             texte: r.text()?,
         },
+        LECTURE => Corps::Lecture {
+            jusqu_au_schema: r.u16()?,
+        },
         s => {
             return Err(CoreError::DeserializationError(format!(
                 "une lettre inconnue ({s})"
@@ -320,6 +331,10 @@ fn ecrire_corps(w: &mut Writer, corps: &Corps) {
             w.u8(ECRIT);
             w.text(geste);
             w.text(texte);
+        }
+        Corps::Lecture { jusqu_au_schema } => {
+            w.u8(LECTURE);
+            w.u16(*jusqu_au_schema);
         }
     }
 }

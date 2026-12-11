@@ -36,7 +36,9 @@ impl GlucoseApp {
             curseur: None,
             regard: None,
             vu: Instant::now(),
+            lecture: Default::default(),
         });
+        pair.lecture.lecteur = pair.lecture.lecteur.apprendre(&lettre.corps);
         pair.nom.clone_from(&lettre.nom);
         pair.couleur = lettre.couleur;
         pair.vu = Instant::now();
