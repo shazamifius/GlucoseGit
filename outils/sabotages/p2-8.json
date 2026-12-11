@@ -107,8 +107,8 @@
  {
   "nom": "un geste v4 lu avec son rang",
   "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
-  "avant": "    if version >= crate::persist::SEQUENCES_DEPUIS {\n        return lire_case(r, lire);",
-  "apres": "    if version >= 4 {\n        return lire_case(r, lire);",
+  "avant": "    if version >= crate::persist::SEQUENCES_DEPUIS {\n        return lire_case(r, version, lire);",
+  "apres": "    if version >= 4 {\n        return lire_case(r, version, lire);",
   "cmd": [
    "cargo",
    "test",

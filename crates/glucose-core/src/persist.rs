@@ -102,7 +102,11 @@ use manifest::{AssetEntry, Manifest};
 ///
 /// **Passée à 15 le 29/11/2026** : une image dit son opacité (fiche 216) — 15 pour le seul
 /// document qui en a une moins qu'opaque.
-pub const DOCUMENT_VERSION: u16 = 15;
+///
+/// **Passée à 16 le 11/12/2026** : dans l'histoire du fichier, l'après d'une case peut s'écrire
+/// comme ce qui change depuis son avant (fiche 325) — 16 pour le seul geste qui y gagne ; la
+/// salle ne l'écrit jamais.
+pub const DOCUMENT_VERSION: u16 = 16;
 
 /// Le schéma depuis lequel une image porte son recadrage (RECADRAGE-1).
 ///
@@ -136,6 +140,8 @@ pub const PIXELS_NETS_DEPUIS: u16 = 13;
 pub const GRIS_DEPUIS: u16 = 14;
 /// Le schéma depuis lequel une image dit son opacité (fiche 216).
 pub const OPACITE_DEPUIS: u16 = 15;
+/// Le schéma depuis lequel l'après d'une case du fichier peut s'écrire en différence (fiche 325).
+pub const APRES_EN_DIFFERENCE_DEPUIS: u16 = 16;
 /// **Le plus ancien schéma qu'on écrit encore** : celui de la beta.6. Chaque champ venu après ne
 /// le fait dépasser qu'à un document qui s'en sert — un Glucose plus ancien ne refuse que ce
 /// qu'il ne saurait pas dire.

@@ -26,6 +26,7 @@ use super::super::document::{
 };
 use super::super::image::{read_image, write_image};
 use super::super::tags::unknown;
+use super::difference;
 use crate::error::CoreResult;
 use crate::store::journal::partage::{Deplacement, EditionPartagee, GestePartage};
 use crate::store::journal::{Bouts, Edit, Slot, Transaction, Whole};
@@ -61,7 +62,9 @@ pub struct Geste {
 pub fn ecrire(w: &mut Writer, geste: &Geste) {
     w.i64(geste.instant);
     w.u64(geste.auteur);
-    w.seq(&geste.transaction.edits, ecrire_edition);
+    w.seq(&geste.transaction.edits, |ww, e| {
+        ecrire_edition(ww, e, Pour::Fichier)
+    });
 }
 
 /// Relit un geste écrit au schéma de document `version`.
@@ -75,27 +78,35 @@ pub fn lire(r: &mut Reader<'_>, version: u16) -> CoreResult<Geste> {
     })
 }
 
-fn ecrire_edition(w: &mut Writer, edit: &Edit) {
+/// **Où part un geste** : l'histoire du fichier, où l'après d'une case peut s'écrire en
+/// différence ; ou la salle, qui garde la forme entière, lue par toutes les versions (fiche 325).
+#[derive(Clone, Copy, PartialEq)]
+enum Pour {
+    Fichier,
+    Salle,
+}
+
+fn ecrire_edition(w: &mut Writer, edit: &Edit, pour: Pour) {
     match edit {
         Edit::Image { board, slot } => {
             w.u8(IMAGE);
             w.text(board);
-            ecrire_case(w, slot, write_image);
+            ecrire_case(w, slot, write_image, pour);
         }
         Edit::Annotation { board, slot } => {
             w.u8(ANNOTATION);
             w.text(board);
-            ecrire_case(w, slot, write_annotation);
+            ecrire_case(w, slot, write_annotation, pour);
         }
         Edit::Folder { board, slot } => {
             w.u8(DOSSIER);
             w.text(board);
-            ecrire_case(w, slot, write_folder);
+            ecrire_case(w, slot, write_folder, pour);
         }
         Edit::Panel { board, slot } => {
             w.u8(PANNEAU);
             w.text(board);
-            ecrire_case(w, slot, write_panel);
+            ecrire_case(w, slot, write_panel, pour);
         }
         Edit::Zones { board, whole } => {
             w.u8(ZONES);
@@ -111,20 +122,20 @@ fn ecrire_edition(w: &mut Writer, edit: &Edit) {
         Edit::Storyboard { board, slot } => {
             w.u8(STORYBOARD);
             w.text(board);
-            ecrire_case(w, slot, write_storyboard);
+            ecrire_case(w, slot, write_storyboard, pour);
         }
         Edit::Translation { .. } => ecrire_translation(w, edit),
         Edit::Board { slot } => {
             w.u8(TABLEAU);
-            ecrire_case(w, slot, write_board);
+            ecrire_case(w, slot, write_board, pour);
         }
         Edit::Domain { slot } => {
             w.u8(DOMAINE);
-            ecrire_case(w, slot, write_domain);
+            ecrire_case(w, slot, write_domain, pour);
         }
         Edit::Preset { slot } => {
             w.u8(PRESET);
-            ecrire_case(w, slot, write_preset);
+            ecrire_case(w, slot, write_preset, pour);
         }
         Edit::ProjectName { whole } => {
             w.u8(NOM_DU_PROJET);
@@ -172,19 +183,19 @@ fn lire_edition(r: &mut Reader<'_>, version: u16) -> CoreResult<Edit> {
     Ok(match r.u8()? {
         IMAGE => Edit::Image {
             board: r.text()?,
-            slot: lire_case(r, |rr| read_image(rr, version))?,
+            slot: lire_case(r, version, |rr| read_image(rr, version))?,
         },
         ANNOTATION => Edit::Annotation {
             board: r.text()?,
-            slot: lire_case(r, |rr| read_annotation(rr, version))?,
+            slot: lire_case(r, version, |rr| read_annotation(rr, version))?,
         },
         DOSSIER => Edit::Folder {
             board: r.text()?,
-            slot: lire_case(r, read_folder)?,
+            slot: lire_case(r, version, read_folder)?,
         },
         PANNEAU => Edit::Panel {
             board: r.text()?,
-            slot: lire_case(r, |rr| read_panel(rr, version))?,
+            slot: lire_case(r, version, |rr| read_panel(rr, version))?,
         },
         ZONES => Edit::Zones {
             board: r.text()?,
@@ -200,13 +211,13 @@ fn lire_edition(r: &mut Reader<'_>, version: u16) -> CoreResult<Edit> {
         },
         TRANSLATION => lire_translation(r)?,
         TABLEAU => Edit::Board {
-            slot: lire_case(r, |rr| read_board(rr, version))?,
+            slot: lire_case(r, version, |rr| read_board(rr, version))?,
         },
         DOMAINE => Edit::Domain {
-            slot: lire_case(r, read_domain)?,
+            slot: lire_case(r, version, read_domain)?,
         },
         PRESET => Edit::Preset {
-            slot: lire_case(r, read_preset)?,
+            slot: lire_case(r, version, read_preset)?,
         },
         NOM_DU_PROJET => Edit::ProjectName {
             whole: lire_textes(r)?,
@@ -251,11 +262,24 @@ fn lire_translation(r: &mut Reader<'_>) -> CoreResult<Edit> {
     })
 }
 
-/// Une case : son rang, puis son avant et son après, chacun présent ou non.
-fn ecrire_case<T>(w: &mut Writer, slot: &Slot<T>, ecrire: fn(&mut Writer, &T)) {
+/// Une case : son rang, puis son avant et son après, chacun présent ou non. Dans le fichier,
+/// l'après d'une case qui a les deux se dit sur les octets de l'avant (fiche 325).
+fn ecrire_case<T>(w: &mut Writer, slot: &Slot<T>, ecrire: fn(&mut Writer, &T), pour: Pour) {
     w.uvarint(slot.index as u64);
-    w.opt(slot.before.as_deref(), ecrire);
-    w.opt(slot.after.as_deref(), ecrire);
+    let (Pour::Fichier, Some(avant), Some(apres)) =
+        (pour, slot.before.as_deref(), slot.after.as_deref())
+    else {
+        w.opt(slot.before.as_deref(), ecrire);
+        w.opt(slot.after.as_deref(), ecrire);
+        return;
+    };
+    w.u8(1);
+    let debut = w.octets().len();
+    ecrire(w, avant);
+    let marque = w.octets().len();
+    w.u8(1);
+    ecrire(w, apres);
+    difference::raccourcir_l_apres(w, debut..marque, marque);
 }
 
 /// **Un storyboard au journal** : une case de la liste du tableau. Aux schémas 3 et 4, un
@@ -264,7 +288,7 @@ fn ecrire_case<T>(w: &mut Writer, slot: &Slot<T>, ecrire: fn(&mut Writer, &T)) {
 fn lire_le_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<Slot<Storyboard>> {
     let lire = |rr: &mut Reader<'_>| read_storyboard(rr, version);
     if version >= crate::persist::SEQUENCES_DEPUIS {
-        return lire_case(r, lire);
+        return lire_case(r, version, lire);
     }
     Ok(Slot {
         index: 0,
@@ -275,13 +299,18 @@ fn lire_le_storyboard(r: &mut Reader<'_>, version: u16) -> CoreResult<Slot<Story
 
 fn lire_case<T>(
     r: &mut Reader<'_>,
+    version: u16,
     lire: impl Fn(&mut Reader<'_>) -> CoreResult<T>,
 ) -> CoreResult<Slot<T>> {
     let index = usize::try_from(r.uvarint()?).map_err(|_| unknown("rang d'une case", 0xff))?;
+    // L'avant, sans son marqueur : ce sur quoi l'après se dit, s'il s'écrit en différence.
+    let debut = r.position() + 1;
+    let before = r.opt(&lire)?.map(Box::new);
+    let avant = r.lus_depuis(debut);
     Ok(Slot {
         index,
-        before: r.opt(&lire)?.map(Box::new),
-        after: r.opt(&lire)?.map(Box::new),
+        before,
+        after: difference::lire_l_apres(r, avant, version, &lire)?.map(Box::new),
     })
 }
 
@@ -312,7 +341,7 @@ pub fn ecrire_partage(w: &mut Writer, geste: &GestePartage) {
     w.seq(&geste.editions, |ww, e| match e {
         EditionPartagee::Telle(edit) => {
             ww.u8(PARTAGE_TELLE);
-            ecrire_edition(ww, edit);
+            ecrire_edition(ww, edit, Pour::Salle);
         }
         EditionPartagee::Deplacement(d) => {
             ww.u8(PARTAGE_DEPLACEMENT);

@@ -105,6 +105,16 @@ impl Writer {
         self.buf
     }
 
+    /// Ce qui est déjà écrit.
+    pub fn octets(&self) -> &[u8] {
+        &self.buf
+    }
+
+    /// Oublie ce qui est écrit au-delà de `longueur` octets.
+    pub fn tronquer(&mut self, longueur: usize) {
+        self.buf.truncate(longueur);
+    }
+
     pub fn u8(&mut self, v: u8) {
         self.buf.push(v);
     }
@@ -214,6 +224,16 @@ impl<'a> Reader<'a> {
 
     pub fn remaining(&self) -> usize {
         self.data.len() - self.pos
+    }
+
+    /// Où en est la lecture.
+    pub fn position(&self) -> usize {
+        self.pos
+    }
+
+    /// Les octets déjà lus depuis `depuis` (une position rendue par [`Self::position`]).
+    pub fn lus_depuis(&self, depuis: usize) -> &'a [u8] {
+        &self.data[depuis.min(self.pos)..self.pos]
     }
 
     /// Consomme `n` octets. C'est l'UNIQUE point d'accès aux données : tout dépassement est

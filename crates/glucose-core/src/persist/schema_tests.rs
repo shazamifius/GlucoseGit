@@ -196,11 +196,9 @@ fn planche_205_seules_des_planches_sombres_font_monter_au_schema_10() {
         transaction: Transaction {
             edits: vec![Edit::Storyboard {
                 board: "main".into(),
-                slot: Slot::changed(
-                    0,
-                    Storyboard::neuf("sb", Grille::default()),
-                    p.boards[0].storyboards[0].clone(),
-                ),
+                // Posé, sans avant : un changement se dirait en différence, au schéma 16
+                // (fiche 325), et cacherait celui de la planche.
+                slot: Slot::inserted(0, p.boards[0].storyboards[0].clone()),
             }],
         },
     };

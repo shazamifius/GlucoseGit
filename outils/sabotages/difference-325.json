@@ -1,0 +1,128 @@
+[
+ {
+  "nom": "DIFFERENCE-325 le fichier n'écrit jamais en différence",
+  "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
+  "avant": "        (pour, slot.before.as_deref(), slot.after.as_deref())",
+  "apres": "        (Pour::Salle, slot.before.as_deref(), slot.after.as_deref())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 la salle écrit en différence",
+  "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
+  "avant": "            ecrire_edition(ww, edit, Pour::Salle);",
+  "apres": "            ecrire_edition(ww, edit, Pour::Fichier);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 l'avant relu avec son marqueur",
+  "fichier": "crates/glucose-core/src/persist/histoire/geste.rs",
+  "avant": "    let debut = r.position() + 1;",
+  "apres": "    let debut = r.position();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 la différence n'exige pas son schéma",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "            w.exiger(APRES_EN_DIFFERENCE_DEPUIS);",
+  "apres": "            w.exiger(0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 le marqueur de la différence lu à tout schéma",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "        EN_DIFFERENCE if version >= APRES_EN_DIFFERENCE_DEPUIS => {",
+  "apres": "        EN_DIFFERENCE if version > 0 => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 la différence la plus longue est prise",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "    if difference.len() >= apres.len() {",
+  "apres": "    if difference.len() >= apres.len() + 1_000_000 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 au premier passage, seule la borne compte",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "        if gagne(false) || gagne(true) {",
+  "apres": "        if gagne(false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 la copie ne recule pas jusqu'au début du morceau",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "        let (p, debut, n) = (p - recul, i - recul, recul + FENETRE + avance);",
+  "apres": "        let (p, debut, n) = (p, i, FENETRE + avance + 0 * recul);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ },
+ {
+  "nom": "DIFFERENCE-325 sans chercher, le milieu est perdu",
+  "fichier": "crates/glucose-core/src/persist/histoire/difference.rs",
+  "avant": "        ecrire_du_neuf(&mut w, &apres[milieu]);",
+  "apres": "        let _ = milieu;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "difference"
+  ]
+ }
+]

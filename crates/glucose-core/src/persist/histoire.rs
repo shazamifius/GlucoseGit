@@ -39,6 +39,7 @@
 //! ouvrir un document de 180 Mo ne hache pas 180 Mo. Les octets se vérifient contre elle
 //! quand on les lit.
 
+mod difference;
 pub mod geste;
 pub mod ouvrir;
 pub mod saisie;
