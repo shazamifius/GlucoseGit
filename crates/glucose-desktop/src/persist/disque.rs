@@ -446,6 +446,7 @@ impl GlucoseApp {
         match reprise {
             Ok((e, saisie)) => {
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
+                let repare = e.repare().map(std::path::Path::to_path_buf);
                 self.disque.ecriture = Some(e);
                 self.sceller_ce_qui_attend();
                 let texte_rendu = saisie.is_some_and(|s| self.rendre_la_saisie(s));
@@ -455,6 +456,7 @@ impl GlucoseApp {
                     refus: None,
                     texte_rendu,
                     mise_de_cote,
+                    repare,
                 }
             }
             Err(err) => {
@@ -470,6 +472,7 @@ impl GlucoseApp {
                     refus: Some(err),
                     texte_rendu: false,
                     mise_de_cote: None,
+                    repare: None,
                 }
             }
         }
@@ -512,11 +515,16 @@ pub(crate) struct Adoption {
     pub texte_rendu: bool,
     /// Où la fin ignorée du fichier a été mise de côté avant d'être recouverte (FIN-1).
     pub mise_de_cote: Option<PathBuf>,
+    /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes (fiche 330).
+    pub repare: Option<PathBuf>,
 }
 
 #[cfg(test)]
 #[path = "disque/coller_tests.rs"]
 pub(crate) mod coller_tests;
+#[cfg(test)]
+#[path = "disque/en_tete_330_tests.rs"]
+mod en_tete_330_tests;
 #[cfg(test)]
 #[path = "disque/fil_326_tests.rs"]
 mod fil_326_tests;

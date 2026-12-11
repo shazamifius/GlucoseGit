@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "EN-TETE-330 réparer sans ranger la copie",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "    let Ok(copie) = ranger_une_copie(fichier, document, brouillons) else {\n        return Ok(None);\n    };\n",
+  "apres": "    let copie = brouillons.to_path_buf();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ },
+ {
+  "nom": "EN-TETE-330 l'en-tête ne se récrit pas",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "fichier.write_all(&e.octets)?;",
+  "apres": "let _ = (&e.octets, fichier.flush());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ },
+ {
+  "nom": "EN-TETE-330 un en-tête faux se récrit",
+  "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
+  "avant": "fichier.write_all(&e.octets)?;",
+  "apres": "fichier.write_all(&e.octets[..8])?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ },
+ {
+  "nom": "EN-TETE-330 le geste sauté se récrit",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    if let Enjambee::Entiere(n, _, longueur, Chaine(apres)) = lue {",
+  "apres": "    if let Enjambee::Entiere(n, _, longueur, Chaine(apres)) | Enjambee::Abimee(n, longueur, Chaine(apres)) = lue {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ },
+ {
+  "nom": "EN-TETE-330 l'en-tête n'est pas noté",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "                    enjamber::noter_l_en_tete(o, pos, &enjambee);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ },
+ {
+  "nom": "EN-TETE-330 un fichier tenu ailleurs s'ouvre pour écrire",
+  "fichier": "crates/glucose-desktop/src/persist/verrou.rs",
+  "avant": "    if let Err(std::fs::TryLockError::WouldBlock) = f.try_lock() {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ },
+ {
+  "nom": "EN-TETE-330 la réparation ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "    if let Some(copie) = &report.repare {",
+  "apres": "    if let Some(copie) = None::<&PathBuf> {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "en_tete_330_tests"
+  ]
+ }
+]

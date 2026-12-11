@@ -70,6 +70,57 @@ pub fn ranger(fichier: &Path, brouillons: &Path) -> std::io::Result<PathBuf> {
     Ok(chemin)
 }
 
+/// **Répare les en-têtes retrouvés entiers** (fiche 330), sous le verrou du scribe, avant sa
+/// première écriture : le fichier abîmé se range d'abord ici, entier, poussé sur le disque ;
+/// alors seulement ses seize octets justes se récrivent à leur place, et rien d'autre. Rend où
+/// l'original est rangé. Une copie qui échoue ne répare rien : le fichier reste tel quel, il se
+/// relit comme avant (l'enjambement le retrouve), et se réparera à une prochaine ouverture.
+pub fn refaire_les_en_tetes(
+    fichier: &mut File,
+    document: &Path,
+    en_tetes: &[glucose_core::persist::histoire::EnTeteRefait],
+    brouillons: &Path,
+) -> std::io::Result<Option<PathBuf>> {
+    use std::io::Write;
+    if en_tetes.is_empty() {
+        return Ok(None);
+    }
+    let Ok(copie) = ranger_une_copie(fichier, document, brouillons) else {
+        return Ok(None);
+    };
+    for e in en_tetes {
+        fichier.seek(SeekFrom::Start(e.place))?;
+        fichier.write_all(&e.octets)?;
+    }
+    fichier.sync_data()?;
+    Ok(Some(copie))
+}
+
+/// Le fichier entier, copié ici sous un nom neuf qui se rouvre comme un document.
+fn ranger_une_copie(
+    fichier: &mut File,
+    document: &Path,
+    brouillons: &Path,
+) -> std::io::Result<PathBuf> {
+    let dossier = brouillons.join(DOSSIER);
+    std::fs::create_dir_all(&dossier)?;
+    let nom = document
+        .file_stem()
+        .map_or_else(|| "document".into(), |n| n.to_string_lossy());
+    let chemin = dossier.join(format!("{nom}-abime-{}.glucose", super::now_millis()));
+    let mut copie = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&chemin)?;
+    let taille = fichier.metadata()?.len();
+    let fait = copier(fichier, (0, taille), &mut copie);
+    if fait.is_err() {
+        drop(copie);
+        let _ = std::fs::remove_file(&chemin);
+    }
+    fait.map(|()| chemin)
+}
+
 /// Copie `debut..fin`, en entier, jusqu'au disque. Un fichier plus court que promis — qu'un
 /// autre programme aurait tronqué entre-temps, ce qu'aucun verrou n'empêche hors de Windows —
 /// est une erreur : mettre de côté la moitié d'une fin, puis tronquer, en perdrait l'autre.

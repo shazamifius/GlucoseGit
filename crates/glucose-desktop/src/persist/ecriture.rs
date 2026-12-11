@@ -112,6 +112,7 @@ impl Ecriture {
             saisies: saisies.to_path_buf(),
             depuis: ouvert.octets_depuis_l_instantane,
             taille: ouvert.taille_de_l_instantane,
+            en_tetes: ouvert.en_tetes_refaits.clone(),
         };
         let fichier = chemin_de_saisie(saisies, &chemin);
         let lue = match std::fs::read(&fichier)
@@ -494,6 +495,11 @@ impl Ecriture {
     /// Où la fin ignorée du fichier a été mise de côté à l'ouverture (FIN-1).
     pub fn mise_de_cote(&self) -> Option<&Path> {
         self.scribe.mise_de_cote()
+    }
+
+    /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes (fiche 330).
+    pub fn repare(&self) -> Option<&Path> {
+        self.scribe.repare()
     }
 
     /// Oublie ce document : attend le scribe, puis efface le brouillon s'il en est un — et

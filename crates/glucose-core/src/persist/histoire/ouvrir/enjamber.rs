@@ -20,10 +20,26 @@
 //! Une entrée sans suivante qui la vérifie reste une fin déchirée, mise de côté comme avant.
 
 use super::super::{nature, suivante, Chaine, ENTETE};
-use super::{entree_suivante, io, ARejouer, Abimee, Ouvert, Repere, Tranche};
+use super::{entree_suivante, io, ARejouer, Ouvert, Repere, Tranche};
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
 use std::io::{Read, Seek, SeekFrom};
+
+/// Une entrée abîmée, enjambée : où elle est, et le geste en échec qui la tient (aucun pour
+/// une entrée qui ne change pas l'état — une image, une vue, un écrit).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Abimee {
+    pub tranche: Tranche,
+    pub geste: Option<usize>,
+}
+
+/// **Un en-tête retrouvé entier** (fiche 330) : où il commence dans le fichier, et ses seize
+/// octets justes — ceux que l'écrivain avait écrits. Les récrire là répare le fichier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EnTeteRefait {
+    pub place: u64,
+    pub octets: [u8; ENTETE],
+}
 
 /// Ce que l'enjambement rend de l'entrée qui ne suivait pas la chaîne.
 #[derive(Debug, PartialEq, Eq)]
@@ -181,6 +197,19 @@ fn la_suivante_suit<R: Read + Seek>(
     somme: [u8; 8],
 ) -> CoreResult<bool> {
     Ok(entree_suivante(r, taille, pos, &mut Chaine(somme))?.is_some())
+}
+
+/// **Note l'en-tête d'une entrée retrouvée entière** (fiche 330) : ses seize octets justes —
+/// nature, réservés nuls, longueur, somme —, ceux que l'écrivain avait écrits. Une entrée
+/// abîmée dans son contenu n'en note aucun : sa bonne valeur n'est pas connue.
+pub(super) fn noter_l_en_tete(o: &mut Ouvert, place: u64, lue: &Enjambee) {
+    if let Enjambee::Entiere(n, _, longueur, Chaine(apres)) = lue {
+        let mut octets = [0u8; ENTETE];
+        octets[0] = *n;
+        octets[4..8].copy_from_slice(&longueur.to_le_bytes());
+        octets[8..16].copy_from_slice(apres);
+        o.en_tetes_refaits.push(EnTeteRefait { place, octets });
+    }
 }
 
 /// **Range une entrée abîmée** (fiche 328) : un geste — ou une entrée dont la nature n'est pas

@@ -283,6 +283,7 @@ impl GlucoseApp {
             repaired: adoption.repares,
             fin_ignoree: ouvert.fin_ignoree,
             mise_de_cote: adoption.mise_de_cote,
+            repare: adoption.repare,
             abime: self.disque.abime,
             refus: adoption.refus,
             texte_rendu: adoption.texte_rendu,
@@ -305,6 +306,8 @@ struct OpenReport {
     fin_ignoree: u64,
     /// Où ces octets ont été mis de côté avant que l'écriture ne les recouvre (FIN-1).
     mise_de_cote: Option<PathBuf>,
+    /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes (fiche 330).
+    repare: Option<PathBuf>,
     /// Ce que l'histoire avait d'abîmé (fiche 328).
     abime: Abime,
     /// Pourquoi le fichier ne s'écrit pas sur place, s'il ne s'écrit pas : les changements
@@ -376,7 +379,20 @@ fn ouvert_sans_refus(project: &Project, report: &OpenReport) -> String {
     if report.texte_rendu {
         msg.push_str(", le texte que tu tapais quand Glucose s'est arrêté est revenu : continue");
     }
+    if let Some(copie) = &report.repare {
+        msg.push_str(&format!(". {}", dire_la_reparation(copie)));
+    }
     msg
+}
+
+/// **Un en-tête abîmé, réparé** (fiche 330), en français simple : dit une fois — rouvert, le
+/// fichier est intact et ne dit plus rien.
+pub(super) fn dire_la_reparation(copie: &Path) -> String {
+    format!(
+        "Un endroit abîmé de son histoire a été réparé : rien n'est perdu. Le fichier d'avant la \
+         réparation est gardé dans {}",
+        copie.display()
+    )
 }
 
 /// **Ce qu'une ouverture dit d'un fichier abîmé ou qui ne s'écrit pas sur place** (🐞 100 ;

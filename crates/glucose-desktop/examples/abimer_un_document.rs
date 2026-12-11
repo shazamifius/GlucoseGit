@@ -8,7 +8,9 @@
 //! Les sortes :
 //! - `geste` : un geste de plus, bien chaîné, qui ne se rejoue pas (un tableau qui n'existe pas) ;
 //! - `milieu` : un octet changé dans le contenu du premier geste (sa chaîne ne se vérifie plus) ;
-//! - `fin` : la dernière entrée coupée en son milieu (une écriture déchirée par un plantage).
+//! - `fin` : la dernière entrée coupée en son milieu (une écriture déchirée par un plantage) ;
+//! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
+//!   entier, réparé sur place à l'ouverture (fiche 330).
 //!
 //! Puis il relit la copie et dit ce que Glucose en rend, face à la source (fiche 328).
 
@@ -19,7 +21,7 @@ use glucose_core::types::Annotation;
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [source, destination, sorte] = &a[..] else {
-        eprintln!("usage : abimer_un_document <source> <destination> geste|milieu|fin");
+        eprintln!("usage : abimer_un_document <source> <destination> geste|milieu|fin|entete");
         std::process::exit(2);
     };
     let mut octets = std::fs::read(source).expect("la source se lit");
@@ -51,6 +53,11 @@ fn main() {
             let i = usize::try_from(t.offset + t.longueur / 2).expect("place");
             octets[i] ^= 0x5a;
         }
+        "entete" => {
+            let t = o.gestes.first().expect("au moins un geste").tranche;
+            let i = usize::try_from(t.offset).expect("place") - histoire::ENTETE + 4;
+            octets[i] ^= 0x5a;
+        }
         "fin" => {
             let t = o.gestes.last().expect("au moins un geste").tranche;
             octets.truncate(usize::try_from(t.offset + t.longueur / 2).expect("place"));
@@ -67,12 +74,14 @@ fn main() {
         .expect("la copie s'ouvre");
     println!(
         "relue : {} gestes sur {}, {} entrée(s) abîmée(s) enjambée(s), rejeu arrêté au geste {:?}, \
-         {} octets mis de côté ; même état final que la source : {}",
+         {} octets mis de côté, {} en-tête(s) retrouvé(s) entier(s) ; même état final que la \
+         source : {}",
         copie.gestes.len(),
         o.gestes.len(),
         copie.abimees.len(),
         copie.geste_en_echec,
         copie.fin_ignoree,
+        copie.en_tetes_refaits.len(),
         copie.projet == o.projet
     );
 }

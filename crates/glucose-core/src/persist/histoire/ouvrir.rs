@@ -44,14 +44,6 @@ pub struct Repere {
     pub auteur: u64,
 }
 
-/// Une entrée abîmée, enjambée : où elle est, et le geste en échec qui la tient (aucun pour
-/// une entrée qui ne change pas l'état — une image, une vue, un écrit).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Abimee {
-    pub tranche: Tranche,
-    pub geste: Option<usize>,
-}
-
 /// Un instantané de l'histoire : après combien de gestes, et où.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Instantane {
@@ -111,6 +103,9 @@ pub struct Ouvert {
     /// en échec qui les tient dans la réglette — un geste, ou une entrée dont la nature n'est
     /// pas sûre. Vide pour un fichier intact.
     pub abimees: Vec<Abimee>,
+    /// **Les en-têtes abîmés retrouvés entiers** (fiche 330) : l'octet abîmé n'était pas dans le
+    /// contenu, la bonne valeur est connue. Vide pour un fichier intact.
+    pub en_tetes_refaits: Vec<EnTeteRefait>,
     /// Le document de la base, et son schéma : le point de départ du temps.
     pub base: Tranche,
     pub version_de_la_base: u16,
@@ -158,6 +153,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         octets_depuis_l_instantane: 0,
         geste_en_echec: None,
         abimees: Vec::new(),
+        en_tetes_refaits: Vec::new(),
     };
     lire_jusqu_au_bout(r, &mut ouvert)?;
     Ok(ouvert)
@@ -333,7 +329,10 @@ fn lire_la_queue<R: Read + Seek>(
         let lue = match entree_suivante(r, taille, pos, &mut o.chaine)? {
             Some((n, contenu, longueur)) => Enjambee::Entiere(n, contenu, longueur, o.chaine),
             None => match enjamber::enjamber(r, taille, pos, o.chaine)? {
-                Some(enjambee) => enjambee,
+                Some(enjambee) => {
+                    enjamber::noter_l_en_tete(o, pos, &enjambee);
+                    enjambee
+                }
                 None => break,
             },
         };
@@ -597,6 +596,7 @@ pub fn retour_au_geste<R: Read + Seek>(
 }
 
 mod enjamber;
+pub use enjamber::{Abimee, EnTeteRefait};
 
 #[cfg(test)]
 mod enjamber_tests;

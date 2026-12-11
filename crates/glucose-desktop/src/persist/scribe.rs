@@ -98,6 +98,8 @@ pub struct Depart {
     /// Octets de gestes écrits depuis le dernier instantané, et taille de celui-ci.
     pub depuis: u64,
     pub taille: u64,
+    /// Les en-têtes abîmés retrouvés entiers, à récrire avant toute écriture (fiche 330).
+    pub en_tetes: Vec<glucose_core::persist::histoire::EnTeteRefait>,
 }
 
 impl Depart {
@@ -122,6 +124,7 @@ impl Depart {
             saisies,
             depuis: 0,
             taille,
+            en_tetes: Vec::new(),
         })
     }
 }
@@ -134,6 +137,8 @@ pub struct Scribe {
     erreur: Arc<Mutex<Option<String>>>,
     /// Où la fin ignorée du fichier a été mise de côté avant d'être recouverte (FIN-1).
     mise_de_cote: Option<PathBuf>,
+    /// Où le fichier abîmé a été rangé avant que ses en-têtes soient réparés (fiche 330).
+    repare: Option<PathBuf>,
     /// Levé quand les gestes écrits depuis le dernier instantané pèsent autant que lui.
     instantane_du: Arc<AtomicBool>,
 }
@@ -150,6 +155,7 @@ impl Scribe {
         let instantane_du = Arc::new(AtomicBool::new(depart.depuis >= depart.taille));
         let mut plume = Plume::ouvrir(depart, Arc::clone(&instantane_du))?;
         let mise_de_cote = plume.mise_de_cote.take();
+        let repare = plume.repare.take();
         objets.porter(Some(plume.chemin.clone()));
         let (vers, recu) = channel();
         let erreur = Arc::new(Mutex::new(None));
@@ -163,6 +169,7 @@ impl Scribe {
             fil: Some(fil),
             erreur,
             mise_de_cote,
+            repare,
             instantane_du,
         })
     }
@@ -175,6 +182,11 @@ impl Scribe {
     /// Où la fin ignorée du fichier a été mise de côté à l'ouverture, s'il en avait une.
     pub fn mise_de_cote(&self) -> Option<&Path> {
         self.mise_de_cote.as_deref()
+    }
+
+    /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes, s'il en avait.
+    pub fn repare(&self) -> Option<&Path> {
+        self.repare.as_deref()
     }
 
     pub fn envoyer(&self, ordre: Ordre) {
@@ -257,6 +269,8 @@ struct Plume {
     saisie: Option<(Chaine, Saisie)>,
     /// Où la fin ignorée a été mise de côté à l'ouverture — rendu par [`Scribe::commencer`].
     mise_de_cote: Option<PathBuf>,
+    /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes — rendu de même.
+    repare: Option<PathBuf>,
     poids: poids::Poids,
 }
 
@@ -337,6 +351,14 @@ impl Plume {
             }
             None => verrou::ouvrir_seul(&mut OpenOptions::new(), &depart.chemin)?,
         };
+        // Réparé d'abord : la copie rangée garde le fichier entier, fin comprise (fiche 330).
+        let repare = super::recuperation::refaire_les_en_tetes(
+            &mut fichier,
+            &depart.chemin,
+            &depart.en_tetes,
+            &depart.saisies,
+        )
+        .map_err(|e| format!("son en-tête abîmé n'a pas pu être réparé ({e})"))?;
         let mise_de_cote = recouvrir_la_fin(&mut fichier, &depart)?;
         Ok(Self {
             a_relever: depart.version < glucose_core::persist::container::CONTAINER_VERSION,
@@ -351,6 +373,7 @@ impl Plume {
             saisies: depart.saisies,
             saisie: None,
             mise_de_cote,
+            repare,
             poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
         })
     }

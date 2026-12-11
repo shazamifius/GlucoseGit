@@ -223,6 +223,9 @@ impl GlucoseApp {
                 adoption.mise_de_cote.as_deref(),
             )));
         }
+        if let Some(copie) = &adoption.repare {
+            message.push_str(&format!(" {}.", super::commands::dire_la_reparation(copie)));
+        }
         Ok(message)
     }
 }
