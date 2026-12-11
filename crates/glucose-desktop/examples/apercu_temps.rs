@@ -68,6 +68,7 @@ fn temps(regarde: Option<usize>, nom: Option<&str>) -> TempsUi {
             ecrit(30, "La frise se lit de gauche à droite.", false),
         ],
         liste_des_ecrits: false,
+        decalage: 0,
     }
 }
 

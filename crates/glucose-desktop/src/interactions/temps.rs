@@ -71,7 +71,10 @@ impl GlucoseApp {
                 self.dock_manager.temps.nom = Some(TextEntry::default());
             }
             TempsIntent::Retirer(i) => self.retirer_l_ecrit(i),
-            TempsIntent::Liste(ecrits) => self.dock_manager.temps.liste_des_ecrits = ecrits,
+            TempsIntent::Liste(ecrits) => {
+                self.dock_manager.temps.liste_des_ecrits = ecrits;
+                self.dock_manager.temps.decalage = 0;
+            }
             TempsIntent::Alleger => self.alleger_le_fichier(),
         }
         self.sonder();
@@ -130,6 +133,7 @@ impl GlucoseApp {
         let t = &mut self.dock_manager.temps;
         t.gestes.clear();
         t.jalons.clear();
+        t.decalage = 0;
         let o = self.disque.ecriture.as_mut()?.histoire()?;
         let t = &mut self.dock_manager.temps;
         t.gestes = o.gestes.iter().map(|g| g.instant).collect();
@@ -352,6 +356,30 @@ impl GlucoseApp {
         }
     }
 
+    /// **🐞 108 — la molette sur la Time Machine fait défiler sa liste** d'une ligne par cran :
+    /// son pied, « + Marquer un jalon », reste à l'écran sous elle, comme « + Nouveau domaine »
+    /// sous les domaines (DOM-UI-2). Une liste montrée entière la laisse passer (TIROIR-6). Rend
+    /// vrai si elle l'a prise.
+    pub(crate) fn molette_sur_la_machine(&mut self, dy: f64) -> bool {
+        let (largeur, hauteur) = self.taille_de_la_fenetre();
+        let ecran = self.screen_frame(largeur, hauteur);
+        let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
+        let pointeur = crate::params::Pointer { x, y };
+        let sous = crate::dock::panneau_sous(&self.dock_manager, &self.store, ecran, pointeur);
+        let Some((TabId::Temps, cadre)) = sous else {
+            return false;
+        };
+        let t = &mut self.dock_manager.temps;
+        let layout = crate::dock::temps::layout_temps_panel(cadre, t);
+        if layout.cachees == 0 {
+            return false;
+        }
+        let montrees = t.longueur_de_la_liste() - layout.cachees;
+        t.defiler_la_liste(montrees, dy < 0.0);
+        self.sonder();
+        true
+    }
+
     /// Les touches de la Time Machine quand elle montre le passé : `Échap` revient au présent,
     /// `←` et `→` avancent geste par geste. Rend `true` si la touche est consommée.
     pub fn touche_du_temps(&mut self, key: &Key) -> bool {
@@ -370,3 +398,6 @@ impl GlucoseApp {
         true
     }
 }
+
+#[cfg(test)]
+mod tests;

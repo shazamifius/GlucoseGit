@@ -128,6 +128,12 @@ fn liste(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
         let at = (r.x + brush.px(4.0), layout.liste_y);
         brush.text(pixmap, texte, at, 9.5, couleur, Face::Bold);
     }
+    if layout.cachees > 0 {
+        // Ce que la liste cache se dit, et la molette le montre (🐞 108).
+        let at = (ecrits_.x + ecrits_.w + brush.px(4.0), layout.liste_y);
+        let plus = format!("{} de plus", layout.cachees);
+        brush.text(pixmap, &plus, at, 9.5, theme.text_muted, Face::Regular);
+    }
     if ui.liste_des_ecrits {
         ecrits(pixmap, brush, layout, ui);
     } else {

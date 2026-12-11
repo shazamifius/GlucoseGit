@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "JALON-108 la Time Machine défile au pixel, son pied sous tous ses jalons",
+  "fichier": "crates/glucose-desktop/src/dock/rangement.rs",
+  "avant": "const SE_MONTRENT_SEULS: [TabId; 2] = [TabId::Domains, TabId::Temps];",
+  "apres": "const SE_MONTRENT_SEULS: [TabId; 2] = [TabId::Domains, TabId::Domains];",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_108"]
+ },
+ {
+  "nom": "JALON-108 la liste ne suit pas le décalage",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "        .skip(premier)\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_108"]
+ },
+ {
+  "nom": "JALON-108 la molette descend sans borne",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "            (premier + 1).min(dernier)",
+  "apres": "            premier + 1",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_108"]
+ },
+ {
+  "nom": "JALON-108 le caché ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/dock/temps.rs",
+  "avant": "        cachees: n - n.min(place),",
+  "apres": "        cachees: 0,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_108"]
+ },
+ {
+  "nom": "JALON-108 une liste entière garde la molette",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        if layout.cachees == 0 {\n            return false;\n        }\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_108"]
+ }
+]

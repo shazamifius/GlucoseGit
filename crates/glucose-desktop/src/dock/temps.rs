@@ -72,6 +72,9 @@ pub struct TempsUi {
     pub ecrits: Vec<EcritVu>,
     /// **La liste montre les écrits des IA** au lieu des jalons (RETRAIT-1) : tous, d'un coup.
     pub liste_des_ecrits: bool,
+    /// **Les lignes de la liste cachées au-dessus**, les plus récentes (🐞 108) : la molette la
+    /// fait défiler d'une ligne par cran, et le pied reste à l'écran sous elle.
+    pub decalage: usize,
 }
 
 impl TempsUi {
@@ -123,6 +126,27 @@ impl TempsUi {
     pub fn ecrits_du_geste(&self) -> impl Iterator<Item = usize> + '_ {
         let rang = self.regarde.filter(|&k| k > 0).map(|k| k - 1);
         (0..self.ecrits.len()).filter(move |&i| Some(self.ecrits[i].geste) == rang)
+    }
+
+    /// Le nombre de lignes de la liste montrée : les jalons, ou les écrits.
+    pub fn longueur_de_la_liste(&self) -> usize {
+        if self.liste_des_ecrits {
+            self.ecrits.len()
+        } else {
+            self.jalons.len()
+        }
+    }
+
+    /// **La molette sur la liste** (🐞 108), quand `montrees` lignes en tiennent à l'écran : vers
+    /// les plus anciennes, ou vers les plus récentes — d'une ligne, bornée à ce qui reste caché.
+    pub fn defiler_la_liste(&mut self, montrees: usize, vers_les_anciennes: bool) {
+        let dernier = self.longueur_de_la_liste().saturating_sub(montrees);
+        let premier = self.decalage.min(dernier);
+        self.decalage = if vers_les_anciennes {
+            (premier + 1).min(dernier)
+        } else {
+            premier.saturating_sub(1)
+        };
     }
 
     /// Des gestes viennent de s'écrire : la réglette s'allonge sans relire le fichier.
@@ -180,6 +204,8 @@ pub struct TempsLayout {
     pub pied: WidgetRect,
     /// « Alléger », sur la ligne du titre (fiche 331).
     pub alleger: WidgetRect,
+    /// Les lignes de la liste qui ne tiennent pas à l'écran, au-dessus et au-dessous (🐞 108).
+    pub cachees: usize,
     /// La hauteur que la liste n'emploie pas, une fois tous ses jalons posés (ou la ligne qui
     /// dit qu'il n'y en a aucun) : ce que le panneau rend à l'écran (TIROIR-2).
     pub reste: f32,
@@ -223,13 +249,10 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
     let premiere = liste_y + 18.0 * s;
     let libre = pied.y - 8.0 * s - premiere;
     let place = ((libre + ECART * s) / (LIGNE * s)).max(0.0) as usize;
-    let n = if ui.liste_des_ecrits {
-        ui.ecrits.len()
-    } else {
-        ui.jalons.len()
-    };
+    let n = ui.longueur_de_la_liste();
     let reste = libre - n.max(1) as f32 * LIGNE * s;
-    let rangees = rangees(n, place, (px + marge, premiere, interieur), s);
+    let premier = ui.decalage.min(n.saturating_sub(place));
+    let rangees = rangees(n, (premier, place), (px + marge, premiere, interieur), s);
     let (lignes, ecrits) = if ui.liste_des_ecrits {
         (Vec::new(), rangees)
     } else {
@@ -262,6 +285,7 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         onglets,
         pied,
         alleger,
+        cachees: n - n.min(place),
         reste,
     }
 }
@@ -280,16 +304,18 @@ fn ligne_du_titre(droite: f32, py: f32, s: f32) -> (WidgetRect, WidgetRect) {
     (badge, alleger)
 }
 
-/// Les lignes d'une liste — jalons ou écrits — les plus récents d'abord, `place` au plus : la
-/// ligne, son bouton à droite, et le rang de ce qu'elle montre.
+/// Les lignes d'une liste — jalons ou écrits — les plus récents d'abord, `place` au plus, à
+/// partir du rang `premier` (🐞 108) : la ligne, son bouton à droite, et le rang de ce qu'elle
+/// montre.
 fn rangees(
     n: usize,
-    place: usize,
+    (premier, place): (usize, usize),
     (x, premiere, largeur): (f32, f32, f32),
     s: f32,
 ) -> Vec<(WidgetRect, WidgetRect, usize)> {
     (0..n)
         .rev()
+        .skip(premier)
         .take(place)
         .enumerate()
         .map(|(i, rang)| {

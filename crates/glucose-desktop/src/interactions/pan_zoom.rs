@@ -309,6 +309,10 @@ impl GlucoseApp {
         if self.molette_sur_les_domaines(deltas(delta).1) {
             return true;
         }
+        // Sur la Time Machine, elle fait défiler ses jalons, son pied à l'écran (🐞 108).
+        if self.molette_sur_la_machine(deltas(delta).1) {
+            return true;
+        }
         false
     }
 

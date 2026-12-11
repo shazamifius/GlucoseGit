@@ -20,9 +20,12 @@ use glucose_core::store::Store;
 
 /// **Les panneaux qui savent se montrer dans un cadre court** : Domaines cache ses dernières
 /// rangées et les fait défiler d'une par cran, « + Nouveau domaine » toujours visible (DOM-UI-2,
-/// fiche 88) — mieux qu'un défilement au pixel. Rangé et partagé comme les autres, il reçoit son
-/// cadre visible, et la molette lui revient ; les autres, qui débordaient, défilent (TIROIR-6).
-const SE_MONTRENT_SEULS: [TabId; 1] = [TabId::Domains];
+/// fiche 88) — mieux qu'un défilement au pixel. La Time Machine aussi : ses jalons les plus
+/// anciens se cachent et défilent d'une ligne par cran, « + Marquer un jalon » toujours visible —
+/// défilée au pixel, son pied restait sous tous ses jalons, hors de l'écran (🐞 108). Rangé et
+/// partagé comme les autres, chacun reçoit son cadre visible, et la molette lui revient ; les
+/// autres, qui débordaient, défilent (TIROIR-6).
+const SE_MONTRENT_SEULS: [TabId; 2] = [TabId::Domains, TabId::Temps];
 
 /// **La place de chaque tiroir ouvert** (TIROIR-4 et 5) : de chaque côté, collés au bord sous la
 /// bande, empilés dans l'ordre où on les a ouverts ; une colonne a la largeur de son tiroir le
