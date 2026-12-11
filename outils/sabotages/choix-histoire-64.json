@@ -97,8 +97,8 @@
  {
   "nom": "🐞 64 : Ctrl+Z rend la sélection d'avant",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "        if self.store.annuler_un_choix() {",
-  "apres": "        if false {",
+  "avant": "        if self.store.annuler_un_choix() || self.defaire_la_reparation() {",
+  "apres": "        if false || self.defaire_la_reparation() {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -116,8 +116,8 @@
  {
   "nom": "🐞 64 : Ctrl+Y rend la sélection défaite",
   "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "        if self.store.refaire_un_choix() {",
-  "apres": "        if false {",
+  "avant": "        if self.store.refaire_un_choix() || self.refaire_la_reparation() {",
+  "apres": "        if false || self.refaire_la_reparation() {",
   "cmd": [
    "bash",
    "outils/borne.sh",

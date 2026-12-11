@@ -39,6 +39,7 @@
 //! devient le socle de l'IA de Glucose (sa parole du 12/11/2026).
 
 mod noms;
+mod reparer;
 mod retenue;
 
 use super::objets::{Objets, Source};
@@ -98,7 +99,7 @@ impl Ecriture {
         ouvert: &Ouvert,
         chemin: PathBuf,
         objets: &Arc<Objets>,
-        saisies: &Path,
+        (saisies, reparer_seul): (&Path, bool),
     ) -> Result<(Self, Option<Saisie>), String> {
         let depart = Depart {
             chemin: chemin.clone(),
@@ -113,6 +114,7 @@ impl Ecriture {
             depuis: ouvert.octets_depuis_l_instantane,
             taille: ouvert.taille_de_l_instantane,
             en_tetes: ouvert.en_tetes_refaits.clone(),
+            reparer_seul,
         };
         let fichier = chemin_de_saisie(saisies, &chemin);
         let lue = match std::fs::read(&fichier)

@@ -48,6 +48,7 @@ impl Journal {
         self.done.push(tx);
         if self.done.len() > self.max_depth {
             self.done.remove(0);
+            self.oublies += 1;
         }
         self.undone.clear();
     }

@@ -33,11 +33,15 @@
 //! Le fichier du document s'ouvre pour y écrire **seul** ([`super::verrou`]).
 
 mod alleger;
+mod depart;
 mod octets;
 mod poids;
+mod reparer;
 
 pub use alleger::Allege;
+pub use depart::Depart;
 pub use octets::Octets;
+pub use reparer::{EnPlace, Reparation};
 
 use super::objets::{Objets, Source};
 use super::verrou;
@@ -55,12 +59,18 @@ use std::thread::JoinHandle;
 /// Ce qu'on demande au scribe.
 pub enum Ordre {
     /// Une entrée déjà encodée : vue, jalon, instantané, note.
-    Entree { nature: u8, contenu: Vec<u8> },
+    Entree {
+        nature: u8,
+        contenu: Vec<u8>,
+    },
     /// Un geste, que le scribe encode : sa différence ne se calcule jamais sur le fil qui
     /// dessine (fiche 326).
     Geste(Geste),
     /// Mettre les octets d'une image dans le document, sous cette clé.
-    Sceller { cle: String, octets: Octets },
+    Sceller {
+        cle: String,
+        octets: Octets,
+    },
     /// Répondre quand tout ce qui précède est sur le disque.
     Synchroniser(Sender<Result<(), String>>),
     /// Continuer dans un autre fichier, copie exacte de celui-ci (« Enregistrer sous »).
@@ -72,6 +82,9 @@ pub enum Ordre {
     },
     /// Récrire le fichier à côté, comparer, le remplacer (fiche 331).
     Alleger(Sender<Result<Allege, String>>),
+    /// Réparer les en-têtes qui attendent sa réponse (fiche 334) ; remettre des octets réparés.
+    Reparer(Sender<Result<Reparation, String>>),
+    Recrire(EnPlace),
     /// Garder ce texte en cours de frappe, ou l'oublier (`None`). Le document qu'il porte est
     /// posé par le scribe, qui sait où il écrit.
     Saisie(Option<Saisie>),
@@ -79,58 +92,6 @@ pub enum Ordre {
     /// coup sûr une course contre lui (DOCUMENTS-2).
     #[cfg(test)]
     Retenir(std::sync::mpsc::Receiver<()>),
-}
-
-/// Où commence l'écriture.
-pub struct Depart {
-    pub chemin: PathBuf,
-    /// La base à écrire d'abord, si le fichier n'existe pas encore.
-    pub base: Option<Vec<u8>>,
-    /// Où s'écrit la prochaine entrée, et la chaîne à y reprendre.
-    pub fin: u64,
-    pub chaine: Chaine,
-    /// La version lue dans l'en-tête : une base v2 passe à 3 avant sa première entrée.
-    pub version: u16,
-    /// Le schéma que l'en-tête dit déjà (🐞 97) : 0 avant la v4.
-    pub schema_dit: u16,
-    /// Les octets déjà dans le fichier, par empreinte.
-    pub objets: HashMap<[u8; 32], Tranche>,
-    /// La chaîne après le dernier geste : là où une saisie s'accroche.
-    pub dernier_geste: Chaine,
-    /// Le dossier où vivent les saisies : celui des brouillons.
-    pub saisies: PathBuf,
-    /// Octets de gestes écrits depuis le dernier instantané, et taille de celui-ci.
-    pub depuis: u64,
-    pub taille: u64,
-    /// Les en-têtes abîmés retrouvés entiers, à récrire avant toute écriture (fiche 330).
-    pub en_tetes: Vec<glucose_core::persist::histoire::EnTeteRefait>,
-}
-
-impl Depart {
-    /// Un fichier neuf, qui commencera par cette base.
-    /// `taille` : celle de son document, l'instantané que la base porte.
-    pub fn neuf(
-        chemin: PathBuf,
-        base: Vec<u8>,
-        saisies: PathBuf,
-        taille: u64,
-    ) -> Result<Self, String> {
-        let chaine = Chaine::de_la_base(&base).map_err(|e| e.to_string())?;
-        Ok(Self {
-            chemin,
-            fin: base.len() as u64,
-            chaine,
-            version: glucose_core::persist::container::CONTAINER_VERSION,
-            schema_dit: 0,
-            objets: HashMap::new(),
-            base: Some(base),
-            dernier_geste: chaine,
-            saisies,
-            depuis: 0,
-            taille,
-            en_tetes: Vec::new(),
-        })
-    }
 }
 
 /// La poignée du fil d'écriture. Le lâcher attend que tout soit écrit et synchronisé.
@@ -143,6 +104,8 @@ pub struct Scribe {
     mise_de_cote: Option<PathBuf>,
     /// Où le fichier abîmé a été rangé avant que ses en-têtes soient réparés (fiche 330).
     repare: Option<PathBuf>,
+    /// Combien d'en-têtes attendaient sa réponse à l'ouverture (fiche 334).
+    a_reparer: usize,
     /// Levé quand les gestes écrits depuis le dernier instantané pèsent autant que lui.
     instantane_du: Arc<AtomicBool>,
 }
@@ -160,6 +123,7 @@ impl Scribe {
         let mut plume = Plume::ouvrir(depart, Arc::clone(&instantane_du))?;
         let mise_de_cote = plume.mise_de_cote.take();
         let repare = plume.repare.take();
+        let a_reparer = plume.a_reparer.len();
         objets.porter(Some(plume.chemin.clone()));
         let (vers, recu) = channel();
         let erreur = Arc::new(Mutex::new(None));
@@ -174,6 +138,7 @@ impl Scribe {
             erreur,
             mise_de_cote,
             repare,
+            a_reparer,
             instantane_du,
         })
     }
@@ -191,6 +156,18 @@ impl Scribe {
     /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes, s'il en avait.
     pub fn repare(&self) -> Option<&Path> {
         self.repare.as_deref()
+    }
+
+    /// Combien d'en-têtes abîmés attendaient sa réponse à l'ouverture (fiche 334).
+    pub fn a_reparer(&self) -> usize {
+        self.a_reparer
+    }
+
+    /// **Réparer, maintenant qu'il a dit oui** (fiche 334), sans l'attendre.
+    pub fn reparer(&self) -> Receiver<Result<Reparation, String>> {
+        let (reponse, attente) = channel();
+        self.envoyer(Ordre::Reparer(reponse));
+        attente
     }
 
     pub fn envoyer(&self, ordre: Ordre) {
@@ -283,6 +260,8 @@ struct Plume {
     mise_de_cote: Option<PathBuf>,
     /// Où le fichier abîmé a été rangé avant la réparation de ses en-têtes — rendu de même.
     repare: Option<PathBuf>,
+    /// Les en-têtes qui attendent sa réponse pour être réparés (fiche 334).
+    a_reparer: Vec<glucose_core::persist::histoire::EnTeteRefait>,
     poids: poids::Poids,
 }
 
@@ -363,11 +342,16 @@ impl Plume {
             }
             None => verrou::ouvrir_seul(&mut OpenOptions::new(), &depart.chemin)?,
         };
-        // Réparé d'abord : la copie rangée garde le fichier entier, fin comprise (fiche 330).
+        // Réparé d'abord : la copie rangée garde le fichier entier, fin comprise (fiche 330) —
+        // sauf s'il faut d'abord sa réponse (fiche 334) : ils attendent.
+        let (seuls, a_reparer) = match depart.reparer_seul {
+            true => (depart.en_tetes.as_slice(), Vec::new()),
+            false => (&[][..], depart.en_tetes.clone()),
+        };
         let repare = super::recuperation::refaire_les_en_tetes(
             &mut fichier,
             &depart.chemin,
-            &depart.en_tetes,
+            seuls,
             &depart.saisies,
         )
         .map_err(|e| format!("son en-tête abîmé n'a pas pu être réparé ({e})"))?;
@@ -386,6 +370,7 @@ impl Plume {
             saisie: None,
             mise_de_cote,
             repare,
+            a_reparer,
             poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
         })
     }
@@ -403,6 +388,11 @@ impl Plume {
                 let _ = reponse.send(self.alleger(objets));
                 Ok(())
             }
+            Ordre::Reparer(reponse) => {
+                let _ = reponse.send(self.reparer());
+                Ok(())
+            }
+            Ordre::Recrire(octets) => self.recrire(&octets),
             Ordre::Saisie(s) => {
                 tour.saisie = Some(s.map(|s| (self.dernier_geste, s)));
                 Ok(())

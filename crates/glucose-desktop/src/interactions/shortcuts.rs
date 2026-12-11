@@ -324,7 +324,7 @@ impl GlucoseApp {
             return;
         }
         // Le geste le plus récent est-il un choix ? Alors `Ctrl+Z` rend la sélection d'avant (CHOIX-2).
-        if self.store.annuler_un_choix() {
+        if self.store.annuler_un_choix() || self.defaire_la_reparation() {
             self.sonder();
             return;
         }
@@ -344,7 +344,7 @@ impl GlucoseApp {
             self.sonder();
             return;
         }
-        if self.store.refaire_un_choix() {
+        if self.store.refaire_un_choix() || self.refaire_la_reparation() {
             self.sonder();
             return;
         }

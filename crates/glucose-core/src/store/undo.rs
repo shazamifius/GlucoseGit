@@ -84,6 +84,14 @@ impl Store {
             .map_or_else(|| self.journal.depth(), |(d, _)| d)
     }
 
+    /// **Le rang du sommet de la pile d'annulation** (fiche 334) : ce qui s'est fait hors de la
+    /// pile — réparer le fichier — s'y place à ce rang, et `Ctrl+Z` le défait quand il y revient,
+    /// même quand la pile, pleine, garde la même profondeur.
+    pub fn rang_d_annulation(&self) -> u64 {
+        self.profondeurs_partagees()
+            .map_or_else(|| self.journal.rang(), |(d, _)| d as u64)
+    }
+
     /// Nombre de gestes rétablissables.
     pub fn redo_depth(&self) -> usize {
         self.profondeurs_partagees()

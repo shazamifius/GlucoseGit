@@ -394,6 +394,43 @@ fn test_une_pile_pleine_ne_pese_pas_la_taille_du_document() {
     );
 }
 
+/// **Le rang du sommet monte encore quand la pile est pleine** (fiche 334) : la profondeur, elle,
+/// reste à [`UNDO_DEPTH`]. Ce qui se place hors de la pile (la réparation d'un fichier) s'y
+/// retrouve par son rang : `Ctrl+Z` puis le geste suivant n'y ramènent pas un autre geste.
+#[test]
+fn test_334_le_rang_monte_quand_la_pile_est_pleine() {
+    let mut p = project_with(1);
+    let mut j = Journal::new(UNDO_DEPTH);
+    let mut pousser = |j: &mut Journal| {
+        let before = p.boards[0].images[0].clone();
+        let mut after = before.clone();
+        after.x += 1.0;
+        let slot = Slot::changed(0, before, after);
+        do_edit(
+            j,
+            &mut p,
+            Edit::Image {
+                board: BOARD.to_string(),
+                slot,
+            },
+        );
+    };
+    for _ in 0..UNDO_DEPTH {
+        pousser(&mut j);
+    }
+    let plein = j.rang();
+    assert_eq!(plein, UNDO_DEPTH as u64);
+    pousser(&mut j);
+    assert_eq!(j.depth(), UNDO_DEPTH, "la profondeur ne bouge plus");
+    assert_eq!(j.rang(), plein + 1, "le rang, si");
+    j.clear();
+    assert_eq!(
+        j.rang(),
+        plein + 1,
+        "vider la pile ne ramène pas un rang passé"
+    );
+}
+
 // ── Une édition qui ne change rien n'est pas une édition ─────────────────────────────
 
 /// Valider un texte sans l'avoir modifié, ou un geste revenu à son point de départ, ne doit

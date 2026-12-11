@@ -51,6 +51,9 @@ impl GlucoseApp {
                 self.dock_manager.organize.gap,
             ),
             Commande::Annuler | Commande::Retablir if self.editing_session.is_some() => true,
+            // Une réparation du fichier se défait par `Ctrl+Z`, hors de la pile (fiche 334).
+            Commande::Annuler if self.la_reparation_se_remet(true) => true,
+            Commande::Retablir if self.la_reparation_se_remet(false) => true,
             _ => s_applique(&self.store, &self.ui, commande),
         }
     }

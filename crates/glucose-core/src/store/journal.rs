@@ -255,6 +255,10 @@ pub struct Journal {
     /// qu'un geste écrit (GESTE-1) sait ainsi qu'un autre l'a remplacé, même s'il ne l'a pas
     /// vu se fermer.
     ouverts: u64,
+    /// **Les gestes sortis de la pile par le bas** — la borne [`UNDO_DEPTH`] ou `clear` : avec la
+    /// profondeur, ils font le [`rang`](Self::rang) du sommet, qui ne se répète pas quand la
+    /// pile est pleine (fiche 334).
+    oublies: u64,
     /// **Un canevas partagé** (CLIENT-1) : les gestes partent, la pile reste vide.
     partage: bool,
     /// Les étiquettes de la pile (FONDRE-145, `pas.rs`).
@@ -273,6 +277,7 @@ impl Journal {
             provenances: Provenances::new(),
             max_depth,
             ouverts: 0,
+            oublies: 0,
             partage: false,
             etiquettes: pas::Etiquettes::default(),
         }
@@ -292,6 +297,13 @@ impl Journal {
 
     pub fn redo_depth(&self) -> usize {
         self.undone.len()
+    }
+
+    /// **Le rang du sommet de la pile**, compté depuis le premier geste : un geste le monte,
+    /// `Ctrl+Z` le descend, `Ctrl+Y` le remonte. À la différence de [`depth`](Self::depth), un
+    /// geste le monte encore quand la pile est pleine (fiche 334).
+    pub fn rang(&self) -> u64 {
+        self.oublies + self.done.len() as u64
     }
 
     /// Poids total du journal, en octets de modèle. Borné par la somme des gestes, jamais par
@@ -370,6 +382,7 @@ impl Journal {
     ///
     /// La file de sortie, elle, reste : ce qu'elle porte **a été** appliqué, et doit s'écrire.
     pub fn clear(&mut self) {
+        self.oublies += self.done.len() as u64;
         self.done.clear();
         self.undone.clear();
         self.open = None;

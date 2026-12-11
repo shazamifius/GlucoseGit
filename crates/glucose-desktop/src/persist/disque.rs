@@ -69,6 +69,8 @@ pub struct Disque {
     pub voyage: Option<crate::interactions::temps::Voyage>,
     /// **L'allègement en cours** (fiche 331) : la réponse du scribe, lue à chaque tour de la boucle.
     pub allegement: Option<super::alleger::EnCours>,
+    /// **La réparation qui demande** (fiche 334) : celle en cours, puis celle faite, que `Ctrl+Z` défait.
+    pub reparation: super::reparer::Reparations,
     /// Où naissent les brouillons, où se gardent les textes en cours de frappe et le souvenir
     /// du dernier document.
     ///
@@ -140,6 +142,7 @@ impl Disque {
             a_sceller: Vec::new(),
             voyage: None,
             allegement: None,
+            reparation: Default::default(),
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
             partages: PathBuf::new(),
@@ -436,16 +439,7 @@ impl GlucoseApp {
         let lieu = chemin.clone();
         self.disque.intouchable = None;
         self.disque.abime = Abime::de(ouvert);
-        // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas
-        // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
-        // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
-        // relire. Le fichier reste tel quel ; ce qu'on change part dans un brouillon.
-        let reprise = match ouvert.geste_en_echec {
-            Some(rang) => Err(format!(
-                "rien ne s'écrit après son geste n° {rang}, qui ne se rejoue pas"
-            )),
-            None => Ecriture::reprendre(ouvert, chemin, &self.disque.objets, &saisies),
-        };
+        let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
             Ok((e, saisie)) => {
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
@@ -454,6 +448,7 @@ impl GlucoseApp {
                 self.sceller_ce_qui_attend();
                 let texte_rendu = saisie.is_some_and(|s| self.rendre_la_saisie(s));
                 self.suivre_le_document();
+                self.proposer_la_reparation();
                 Adoption {
                     repares,
                     refus: None,
@@ -477,6 +472,29 @@ impl GlucoseApp {
                     mise_de_cote: None,
                     repare: None,
                 }
+            }
+        }
+    }
+
+    /// **L'écriture du document qu'on adopte** reprend là où son histoire s'arrête.
+    fn reprendre_l_ecriture(
+        &self,
+        ouvert: &histoire::Ouvert,
+        chemin: PathBuf,
+        saisies: &Path,
+    ) -> Result<(Ecriture, Option<histoire::Saisie>), String> {
+        // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas
+        // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
+        // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
+        // relire. Le fichier reste tel quel ; ce qu'on change part dans un brouillon.
+        match ouvert.geste_en_echec {
+            Some(rang) => Err(format!(
+                "rien ne s'écrit après son geste n° {rang}, qui ne se rejoue pas"
+            )),
+            None => {
+                // Réparer sans demander : seulement s'il l'a choisi (fiche 334).
+                let seul = super::reparer::sans_demander(&self.lancement.reglages);
+                Ecriture::reprendre(ouvert, chemin, &self.disque.objets, (saisies, seul))
             }
         }
     }
@@ -557,6 +575,9 @@ mod note_204_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
+#[cfg(test)]
+#[path = "disque/reparer_334_tests.rs"]
+mod reparer_334_tests;
 #[cfg(test)]
 #[path = "disque/saute_328_tests.rs"]
 mod saute_328_tests;

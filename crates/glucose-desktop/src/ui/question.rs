@@ -35,8 +35,11 @@ use glucose_core::text::Selection;
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
 mod boutons;
+mod clavier;
 pub mod pastilles;
 mod rails;
+pub mod retenue;
+pub use clavier::{deplacer_le_focus, echappatoire, evidence_retenue, reponse_en_evidence};
 
 pub use boutons::Precision;
 pub use rails::Rail;
@@ -107,6 +110,8 @@ pub enum Suite {
     MisesAJour,
     /// La fenêtre « Réglages… ».
     Reglages,
+    /// **Réparer un fichier abîmé ?** (fiche 334)
+    Reparer,
     /// **Rejoindre un canevas** par le code écrit dans le champ (REJOINDRE-1).
     Rejoindre,
     /// **Son nom et sa couleur** dans un canevas partagé (Q19, IDENTITE-2) : le champ et les
@@ -223,28 +228,8 @@ pub struct Question {
     /// **Ce que certaines réponses disent de plus**, à droite de leur nom (RECENTS-1) : le dossier
     /// et l'âge d'un document, en rouge s'il est introuvable.
     pub precisions: Vec<(Reponse, Precision)>,
-}
-
-/// **La réponse qu'Échap donne** : « Annuler », s'il est parmi les choix (POPUP-1). Sans lui, la
-/// question se retire sans réponse.
-pub fn echappatoire(q: &Question) -> Option<Reponse> {
-    q.choix
-        .iter()
-        .map(|(_, r)| *r)
-        .find(|r| *r == Reponse::Annuler)
-}
-
-/// **La réponse en évidence avance de `pas`**, et revient au début après la dernière.
-pub fn deplacer_le_focus(q: &mut Question, pas: isize) {
-    let n = q.choix.len() as isize;
-    if n > 0 {
-        q.focus = (q.focus as isize + pas).rem_euclid(n) as usize;
-    }
-}
-
-/// La réponse en évidence, si la question en a.
-pub fn reponse_en_evidence(q: &Question) -> Option<Reponse> {
-    q.choix.get(q.focus).map(|(_, r)| *r)
+    /// **Une réponse retenue** (fiche 334) : grise, puis rouge après son compte ; muette avant.
+    pub retenue: Option<retenue::Retenue>,
 }
 
 /// Un rectangle de l'écran : gauche, haut, largeur, hauteur.
@@ -269,6 +254,8 @@ pub struct Placee {
     pub focus: usize,
     /// Ce que certaines réponses disent de plus (RECENTS-1).
     pub precisions: Vec<(Reponse, Precision)>,
+    /// La réponse retenue, et la part écoulée de son compte (fiche 334).
+    pub retenue: Option<(Reponse, f32)>,
     /// Les corps du titre et du texte, et le bord gauche du texte.
     pub corps: (f32, f32),
     pub gauche: f32,
@@ -349,6 +336,7 @@ pub fn placer(q: &Question, typo: &Typography, (w, h): (f32, f32), scale: f32) -
         pastilles,
         focus: q.focus,
         precisions: q.precisions.clone(),
+        retenue: q.retenue.as_ref().map(retenue::Retenue::maintenant),
         corps: (corps_titre, corps_texte),
         gauche: x + PAD * s,
     }
@@ -394,7 +382,7 @@ pub fn reponse_sous(p: &Placee, px: f32, py: f32) -> Option<Reponse> {
     p.boutons
         .iter()
         .find(|(r, _, _)| dans(*r, px, py))
-        .map(|(_, _, reponse)| *reponse)
+        .and_then(|(_, _, reponse)| retenue::libre(p.retenue, *reponse))
 }
 
 /// Ce point tombe-t-il dans le champ ?

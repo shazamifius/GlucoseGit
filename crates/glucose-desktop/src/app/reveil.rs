@@ -245,9 +245,10 @@ impl GlucoseApp {
         type Attente = fn(&mut GlucoseApp) -> Option<u64>;
         // Chaque raison et ce qui dit ce qu'elle attend, ensemble : deux listes accordées par
         // leur seul ordre finissent par ne plus l'être.
-        let attentes: [(Raison, Attente); 19] = [
+        let attentes: [(Raison, Attente); 20] = [
             (Raison::Curseur, Self::attente_du_curseur),
             (Raison::Toast, Self::attente_du_toast),
+            (Raison::Animation, Self::attente_de_la_retenue),
             (Raison::Animation, Self::attente_de_l_animation),
             (Raison::Animation, Self::attente_de_la_designation),
             (Raison::Animation, Self::attente_de_la_lecture),
@@ -377,6 +378,20 @@ impl GlucoseApp {
     }
 
     /// Le toast sait lui-même s'il doit se redessiner, attendre, ou disparaître.
+    /// **Une réponse retenue compte ses secondes** (fiche 334) : sa barre avance à chaque image
+    /// jusqu'à ce qu'elle soit rouge ; puis plus rien à redessiner.
+    fn attente_de_la_retenue(&mut self) -> Option<u64> {
+        let retenue = self.ui.question.as_mut()?.0.retenue.as_mut()?;
+        let (_, ecoule) = retenue.maintenant();
+        if retenue.rouge_demandee {
+            return None;
+        }
+        // Une image demandée après la fin du compte se dessine rouge : la dernière.
+        retenue.rouge_demandee = ecoule >= 1.0;
+        self.sonder();
+        Some(self.animation_interval_ms())
+    }
+
     fn attente_du_toast(&mut self) -> Option<u64> {
         match self.ui.current_toast.as_ref()?.repaint_need() {
             // Son horloge part à sa première image (🐞 100) : la demander suffit. En arrière-plan

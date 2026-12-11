@@ -70,14 +70,45 @@ pub(super) fn dessiner(
         } else {
             theme.text_secondary
         };
-        let (lw, _) = typo.measure_text(libelle, p.corps.1, Face::Regular);
+        let retenue = p.retenue.filter(|(r, _)| r == reponse).map(|(_, e)| e);
+        let (libelle, encre) = match retenue {
+            Some(e) => retenue_dessinee(pixmap, (*rangee, libelle), theme, (e, s)),
+            None => (libelle.clone(), encre),
+        };
+        let (lw, _) = typo.measure_text(&libelle, p.corps.1, Face::Regular);
         ecrire(
             pixmap,
-            libelle,
+            &libelle,
             rangee.0 + (rangee.2 - lw) / 2.0,
             (encre, Face::Regular),
         );
     }
+}
+
+/// **La réponse retenue** (fiche 334) : pendant son compte, grise, ce qui reste à côté de son
+/// nom, et une barre qui se remplit au pied de sa rangée ; le compte fini, rouge et cernée de rouge.
+fn retenue_dessinee(
+    pixmap: &mut PixmapMut,
+    (rangee, libelle): (Rangee, &str),
+    theme: &Theme,
+    (ecoule, s): (f32, f32),
+) -> (String, Color) {
+    if ecoule >= 1.0 {
+        cerner(pixmap, rangee, (3.0 * s).round(), theme.alert);
+        return (libelle.to_string(), theme.alert);
+    }
+    let epaisseur = (2.0 * s).max(1.0);
+    let barre = (
+        rangee.0,
+        rangee.1 + rangee.3 - epaisseur,
+        rangee.2 * ecoule,
+        epaisseur,
+    );
+    if barre.2 > 0.0 {
+        remplir(pixmap, barre, 0.0, theme.text_muted, None);
+    }
+    let reste = super::retenue::secondes_restantes(ecoule);
+    (format!("{libelle} · {reste}"), theme.text_muted)
 }
 
 /// L'encre et la graisse d'un morceau de texte.

@@ -42,6 +42,7 @@ impl GlucoseApp {
         // Au repos, la boucle ne tourne qu'aux événements : un fil attend le scribe et la
         // réveille, comme l'export en image (EXPORT-PNG-1).
         let scribe = e.alleger();
+        self.disque.reparation.oublier();
         let (envoi, reponse) = std::sync::mpsc::channel();
         let reveil = self.lancement.reveil.clone();
         std::thread::spawn(move || {

@@ -3,15 +3,25 @@
 //! verrou du scribe — seulement si le fichier s'écrit sur place. Un seul message.
 
 use super::futur_tests::{ajouter, document};
-use super::tests::{dossier, rouvrir};
+use super::tests::{application, dossier};
 use super::Abime;
 use glucose_core::persist::histoire::{self, nature, ENTETE};
 use std::path::{Path, PathBuf};
 
+/// **Rouvrir, « réparer seul » choisi** (fiche 334) : la réparation de la fiche 330, sans la
+/// question qui la précède désormais.
+fn rouvrir(d: &Path, chemin: &Path) -> crate::app::GlucoseApp {
+    let mut app = application(d);
+    app.lancement.reglages = d.join("reglages");
+    crate::persist::reparer::retenir_sans_demander(&app.lancement.reglages, true).unwrap();
+    app.open_from(chemin.to_path_buf());
+    app
+}
+
 /// Un document intact : un geste, puis un jalon qui le confirme (une entrée sans suivante qu'on ne
 /// peut pas vérifier serait une fin déchirée). Rend son chemin, ses octets, et la place de
 /// l'en-tête de son premier geste.
-fn intact(nom: &str) -> (PathBuf, PathBuf, Vec<u8>, usize) {
+pub(super) fn intact(nom: &str) -> (PathBuf, PathBuf, Vec<u8>, usize) {
     let d = dossier(nom);
     let chemin = document(&d);
     let jalon = histoire::Jalon {
@@ -27,7 +37,7 @@ fn intact(nom: &str) -> (PathBuf, PathBuf, Vec<u8>, usize) {
     (d, chemin, octets, place)
 }
 
-fn ranges(d: &Path) -> Vec<Vec<u8>> {
+pub(super) fn ranges(d: &Path) -> Vec<Vec<u8>> {
     let dossier = d.join("brouillons").join("recuperation");
     let Ok(lus) = std::fs::read_dir(dossier) else {
         return Vec::new();
@@ -37,7 +47,7 @@ fn ranges(d: &Path) -> Vec<Vec<u8>> {
         .collect()
 }
 
-fn message(app: &crate::app::GlucoseApp) -> String {
+pub(super) fn message(app: &crate::app::GlucoseApp) -> String {
     app.ui
         .current_toast
         .as_ref()

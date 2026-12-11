@@ -7,6 +7,7 @@ use crate::ui::question::{Question, Reponse, Suite};
 
 const MISES_A_JOUR: Reponse = Reponse::Choix(0);
 const COPIE: Reponse = Reponse::Choix(1);
+const REDEMANDER: Reponse = Reponse::Choix(2);
 
 impl GlucoseApp {
     /// La fenêtre : une ligne d'état par réglage, un bouton pour chacun.
@@ -23,14 +24,24 @@ impl GlucoseApp {
             ),
             None => "Copie de secours en .md : éteinte.".to_string(),
         };
+        // Réparer un fichier abîmé (fiche 334) : le bouton n'est là que s'il a quelque chose à faire.
+        let seul = crate::persist::reparer::sans_demander(&self.lancement.reglages);
+        let reparer = match seul {
+            true => "Fichier abîmé : Glucose le répare sans demander (l'original est gardé).",
+            false => "Fichier abîmé : Glucose demande avant de le réparer.",
+        };
+        let mut choix = vec![
+            ("Mises à jour…".to_string(), MISES_A_JOUR),
+            ("Copie de secours en .md…".to_string(), COPIE),
+        ];
+        if seul {
+            choix.push(("Redemander avant de réparer".to_string(), REDEMANDER));
+        }
+        choix.push(("Fermer".to_string(), Reponse::Annuler));
         let question = Question {
             titre: "Réglages".into(),
-            texte: format!("{maj}\n{copie}"),
-            choix: vec![
-                ("Mises à jour…".to_string(), MISES_A_JOUR),
-                ("Copie de secours en .md…".to_string(), COPIE),
-                ("Fermer".to_string(), Reponse::Annuler),
-            ],
+            texte: format!("{maj}\n{copie}\n{reparer}"),
+            choix,
             ..Default::default()
         };
         self.demander(question, Suite::Reglages);
@@ -41,6 +52,16 @@ impl GlucoseApp {
         match reponse {
             MISES_A_JOUR => self.montrer_les_mises_a_jour(None),
             COPIE => self.montrer_la_copie_md(None),
+            // La fenêtre revient : sa ligne dit le choix retenu (pas de message de plus).
+            REDEMANDER => {
+                let reglages = self.lancement.reglages.clone();
+                match crate::persist::reparer::retenir_sans_demander(&reglages, false) {
+                    Ok(()) => self.montrer_les_reglages(),
+                    Err(e) => self
+                        .ui
+                        .show_alerte(format!("Ton choix n'a pas pu être retenu : {e}")),
+                }
+            }
             _ => {}
         }
     }

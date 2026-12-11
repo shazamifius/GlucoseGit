@@ -1,0 +1,227 @@
+[
+ {
+  "nom": "REPARER-334 réparé sans demander",
+  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "avant": "match depart.reparer_seul {",
+  "apres": "match true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 le réglage n'est jamais lu",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "!reglages.as_os_str().is_empty() && reglages.join(SANS_DEMANDER).exists()",
+  "apres": "false && reglages.join(SANS_DEMANDER).exists()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 la question ne vient pas",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "        if n == 0 {",
+  "apres": "        if n == 0 || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Non répare aussi",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "            Reponse::Oui => self.reparer_le_fichier(),",
+  "apres": "            Reponse::Oui | Reponse::Non => self.reparer_le_fichier(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Ctrl+Z passe devant le geste d'après",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "faite.is_some_and(|f| f.defaite != defaire && f.profondeur == rang)",
+  "apres": "faite.is_some_and(|f| f.defaite != defaire && rang == rang)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Ctrl+Z remet les octets réparés",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "            r.avant.clone()",
+  "apres": "            r.apres.clone()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Ctrl+Z ne défait pas la réparation",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "if self.store.annuler_un_choix() || self.defaire_la_reparation() {",
+  "apres": "if self.store.annuler_un_choix() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Ctrl+Y ne la refait pas",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "if self.store.refaire_un_choix() || self.refaire_la_reparation() {",
+  "apres": "if self.store.refaire_un_choix() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 la retenue répond tout de suite",
+  "fichier": "crates/glucose-desktop/src/ui/question/retenue.rs",
+  "avant": "if r == reponse && ecoule < 1.0 => None",
+  "apres": "if r == reponse && ecoule < 0.0 => None",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 le clic passe la retenue",
+  "fichier": "crates/glucose-desktop/src/ui/question.rs",
+  "avant": ".and_then(|(_, _, reponse)| retenue::libre(p.retenue, *reponse))",
+  "apres": ".map(|(_, _, reponse)| *reponse)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Entrée passe la retenue",
+  "fichier": "crates/glucose-desktop/src/interactions/question.rs",
+  "avant": "if !evidence_retenue(question) {",
+  "apres": "if !evidence_retenue(question) || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 Réglages ne fait pas revenir la question",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "retenir_sans_demander(&reglages, false)",
+  "apres": "retenir_sans_demander(&reglages, true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "RANG-334 la pile pleine garde le même rang",
+  "fichier": "crates/glucose-core/src/store/journal/pas.rs",
+  "avant": "            self.oublies += 1;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 la commande Ctrl+Z ne voit pas la réparation",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "            Commande::Annuler if self.la_reparation_se_remet(true) => true,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ },
+ {
+  "nom": "REPARER-334 la commande Ctrl+Y ne voit pas la réparation",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "            Commande::Retablir if self.la_reparation_se_remet(false) => true,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "334"
+  ]
+ }
+]

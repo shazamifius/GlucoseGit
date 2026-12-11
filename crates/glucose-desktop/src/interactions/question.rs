@@ -16,8 +16,8 @@ use crate::app::GlucoseApp;
 use crate::params::{Pointer, ScreenFrame};
 use crate::persist::close::Ensuite;
 use crate::ui::question::{
-    champ_sous, deplacer_le_focus, echappatoire, pastilles, placer, reponse_en_evidence,
-    reponse_sous, Question, Reponse, Suite,
+    champ_sous, deplacer_le_focus, echappatoire, evidence_retenue, pastilles, placer,
+    reponse_en_evidence, reponse_sous, Question, Reponse, Suite,
 };
 use winit::keyboard::{Key, NamedKey};
 
@@ -123,8 +123,10 @@ impl GlucoseApp {
                 deplacer_le_focus(question, -1);
             }
             Key::Named(NamedKey::Enter) => {
-                let reponse = reponse_en_evidence(question);
-                self.repondre_a_la_question(reponse);
+                if !evidence_retenue(question) {
+                    let reponse = reponse_en_evidence(question);
+                    self.repondre_a_la_question(reponse);
+                }
             }
             Key::Named(NamedKey::Escape | NamedKey::BrowserBack) => {
                 let reponse = echappatoire(question);
@@ -213,6 +215,7 @@ impl GlucoseApp {
             Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
             Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
             Suite::Reglages => self.repondre_aux_reglages(reponse),
+            Suite::Reparer => self.repondre_a_la_reparation(reponse),
             Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),
