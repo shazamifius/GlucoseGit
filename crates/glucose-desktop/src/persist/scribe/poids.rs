@@ -23,6 +23,11 @@ impl Poids {
         Self { depuis, taille, du }
     }
 
+    /// Le fichier a été récrit (fiche 331) : le compte repart de ce que sa relecture dit.
+    pub(super) fn reprendre(&mut self, depuis: u64, taille: u64) {
+        (self.depuis, self.taille) = (depuis, taille);
+    }
+
     /// Une entrée de cette nature et de ce poids vient de s'écrire.
     pub(super) fn compter(&mut self, quoi: u8, octets: usize) {
         let octets = octets as u64;

@@ -23,6 +23,7 @@
 //! | `Ctrl+E` | Exporte le tableau courant ; l'extension choisie decide du format |
 
 pub mod ajout;
+mod alleger;
 pub mod atomic;
 pub mod attention;
 pub mod choix;

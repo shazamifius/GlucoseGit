@@ -291,3 +291,22 @@ fn ecrits_269_un_ecrit_se_voit_sur_la_reglette() {
     );
     assert_ne!(pixel(&eteinte, 5), pixel(&nu, 5), "mais toujours là");
 }
+
+/// **« Alléger » est toujours à l'écran** (fiche 331) : sur la ligne du titre, à gauche du badge,
+/// sans le toucher — en direct comme en aperçu, avec cent jalons ; un clic le demande.
+#[test]
+fn test_331_alleger_sur_la_ligne_du_titre() {
+    let jalons: Vec<usize> = (0..100).collect();
+    for regarde in [None, Some(3)] {
+        let mut u = ui(200, &jalons);
+        u.regarde = regarde;
+        let l = layout_temps_panel(cadre(), &u);
+        let (a, b) = (l.alleger, l.badge);
+        assert!(a.x + a.w < b.x, "à gauche du badge, sans le toucher");
+        assert!(a.y + a.h < l.reglette.y, "au-dessus de la réglette");
+        assert_eq!(
+            click_temps_panel(&u, &l, clic(a.x + 2.0, a.y + 2.0)),
+            Some(TempsIntent::Alleger)
+        );
+    }
+}

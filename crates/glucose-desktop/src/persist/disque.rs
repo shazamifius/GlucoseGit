@@ -67,6 +67,8 @@ pub struct Disque {
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
     /// Le passé qu'on regarde dans la Time Machine, et ce qu'on a mis de côté pour revenir.
     pub voyage: Option<crate::interactions::temps::Voyage>,
+    /// **L'allègement en cours** (fiche 331) : la réponse du scribe, lue à chaque tour de la boucle.
+    pub allegement: Option<super::alleger::EnCours>,
     /// Où naissent les brouillons, où se gardent les textes en cours de frappe et le souvenir
     /// du dernier document.
     ///
@@ -137,6 +139,7 @@ impl Disque {
             abime: Abime::Intact,
             a_sceller: Vec::new(),
             voyage: None,
+            allegement: None,
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
             partages: PathBuf::new(),
@@ -519,6 +522,9 @@ pub(crate) struct Adoption {
     pub repare: Option<PathBuf>,
 }
 
+#[cfg(test)]
+#[path = "disque/alleger_331_tests.rs"]
+mod alleger_331_tests;
 #[cfg(test)]
 #[path = "disque/coller_tests.rs"]
 pub(crate) mod coller_tests;

@@ -276,6 +276,8 @@ impl GlucoseApp {
         self.relever_les_depots();
         // Où en est l'export en image, qui a réveillé la boucle (EXPORT-PNG-1).
         self.suivre_l_export();
+        // L'allègement du fichier, dont le fil a réveillé la boucle (fiche 331).
+        self.suivre_l_allegement();
         // Un détourage dont le fil a rendu une image (DETOURER-1).
         self.poursuivre_le_detourage();
         // Un brouillon qu'un autre Glucose tenait au lancement s'est libéré (LIBERE-1).

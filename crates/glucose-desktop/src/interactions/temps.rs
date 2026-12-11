@@ -72,6 +72,7 @@ impl GlucoseApp {
             }
             TempsIntent::Retirer(i) => self.retirer_l_ecrit(i),
             TempsIntent::Liste(ecrits) => self.dock_manager.temps.liste_des_ecrits = ecrits,
+            TempsIntent::Alleger => self.alleger_le_fichier(),
         }
         self.sonder();
     }

@@ -202,17 +202,17 @@ struct Section {
     payload: Vec<u8>,
 }
 
-struct Base {
+pub(super) struct Base {
     version: u16,
-    schema: u16,
+    pub(super) schema: u16,
     manifeste: Section,
     document: Section,
     objets: HashMap<[u8; 32], Tranche>,
-    fin: u64,
-    graine: Chaine,
+    pub(super) fin: u64,
+    pub(super) graine: Chaine,
 }
 
-fn lire_la_base<R: Read + Seek>(r: &mut R, taille: u64) -> CoreResult<Base> {
+pub(super) fn lire_la_base<R: Read + Seek>(r: &mut R, taille: u64) -> CoreResult<Base> {
     let mut entete = [0u8; HEADER_LEN];
     r.seek(SeekFrom::Start(0)).map_err(io)?;
     r.read_exact(&mut entete)
@@ -361,7 +361,7 @@ fn lire_la_queue<R: Read + Seek>(
 
 /// L'entrée qui commence à `pos`, si elle suit la chaîne. Rend sa nature, son contenu (sauf
 /// pour un objet, dont seule l'empreinte est lue) et sa longueur.
-fn entree_suivante<R: Read + Seek>(
+pub(super) fn entree_suivante<R: Read + Seek>(
     r: &mut R,
     taille: u64,
     pos: u64,
@@ -540,7 +540,7 @@ fn rejouer(o: &mut Ouvert, a_rejouer: Vec<ARejouer>) {
 
 // ── Le retour dans le temps ─────────────────────────────────────────────────
 
-fn lire_la_tranche<R: Read + Seek>(r: &mut R, t: Tranche) -> CoreResult<Vec<u8>> {
+pub(super) fn lire_la_tranche<R: Read + Seek>(r: &mut R, t: Tranche) -> CoreResult<Vec<u8>> {
     let mut contenu =
         vec![0u8; usize::try_from(t.longueur).map_err(|_| super::tronque("une entrée"))?];
     r.seek(SeekFrom::Start(t.offset)).map_err(io)?;

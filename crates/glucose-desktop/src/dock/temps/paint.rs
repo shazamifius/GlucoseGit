@@ -47,6 +47,13 @@ pub fn render_temps_panel(pixmap: &mut PixmapMut, brush: &Brush, frame: ScaledRe
     detail(pixmap, brush, &layout, ui);
     liste(pixmap, brush, &layout, ui);
     pied(pixmap, brush, layout.pied, ui);
+    brush.button(
+        pixmap,
+        layout.alleger,
+        "Alléger",
+        9.5,
+        ButtonLook::default(),
+    );
 }
 
 /// **Le geste regardé** (MAIN-1, NOTE-1) : qui l'a fait, puis ses écrits, une ligne chacun, sous

@@ -30,7 +30,7 @@ fn failed(path: &Path, reason: impl std::fmt::Display) -> DesktopError {
 
 /// Nom du fichier temporaire : voisin de la destination, caché, et unique par processus et par
 /// instant, pour que deux enregistrements concurrents ne se marchent pas dessus.
-fn temp_sibling(path: &Path) -> PathBuf {
+pub(super) fn temp_sibling(path: &Path) -> PathBuf {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -114,6 +114,14 @@ pub fn renommer_sans_ecraser(source: &Path, path: &Path) -> std::io::Result<()> 
         ));
     }
     std::fs::rename(source, path)?;
+    sync_parent(path)
+}
+
+/// **Le voisin, déjà écrit et poussé sur le disque, prend la place de `path`** (l'allègement,
+/// fiche 331) : celui qui l'a écrit l'a aussi relu et comparé ; il ne reste qu'à renommer, puis
+/// à pousser l'entrée du dossier.
+pub(super) fn remplacer_par_le_voisin(voisin: &Path, path: &Path) -> std::io::Result<()> {
+    std::fs::rename(voisin, path)?;
     sync_parent(path)
 }
 

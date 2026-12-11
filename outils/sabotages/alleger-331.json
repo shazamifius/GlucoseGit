@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "RECRIRE-331 la comparaison accepte tout",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "    if egal {\n        Ok(())",
+  "apres": "    if egal || true {\n        Ok(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 les points de la Time Machine ne se comparent pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "    comparer_les_entrees(ancien, neuf)?;\n    comparer_les_points(ancien, &a, neuf, &n)",
+  "apres": "    comparer_les_entrees(ancien, neuf);\n    let _ = comparer_les_points::<A, B>;\n    Ok(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 un fichier abîmé se récrit",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "    if abime {\n        return Err(",
+  "apres": "    if abime && false {\n        return Err(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 un ancien instantané disparaît toujours",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "        if ancien == rejoue {\n            return Ok(());",
+  "apres": "        if ancien == rejoue || true {\n            return Ok(());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 la caméra garde tout l'instantané",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "        if ancien == rejoue {\n            copiste.ecrire(nature::VUE",
+  "apres": "        if ancien == rejoue && false {\n            copiste.ecrire(nature::VUE",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 les vues ne se rejouent pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "                    vue::lire(&mut Reader::new(&lue.contenu))?.poser(&mut self.projet);",
+  "apres": "                    vue::lire(&mut Reader::new(&lue.contenu))?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 aucun instantané neuf",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "                if self.depuis >= self.taille {",
+  "apres": "                if self.depuis >= self.taille && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "RECRIRE-331 l'en-tête ne dit pas le schéma",
+  "fichier": "crates/glucose-core/src/persist/histoire/recrire.rs",
+  "avant": "    let octets = if schema_dit > 0 || c.schema > SCHEMA_ECRIT_AU_MOINS {",
+  "apres": "    let octets = if schema_dit > 0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "recrire"
+  ]
+ },
+ {
+  "nom": "ALLEGER-331 remplacer sans comparer",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+  "avant": "        histoire::comparer(\n            &mut BufReader::new(File::open(&self.chemin).map_err(|e| e.to_string())?),\n            &mut BufReader::new(File::open(voisin).map_err(dire)?),\n        )\n        .map_err(|e| e.to_string())?;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "alleger_331"
+  ]
+ },
+ {
+  "nom": "ALLEGER-331 l'original n'est pas rangé",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+  "avant": "        let copie = super::super::recuperation::ranger_une_copie(\n            &mut self.fichier,\n            &self.chemin,\n            &self.saisies,\n            \"avant-allegement\",\n        )\n",
+  "apres": "        let copie = Ok::<PathBuf, std::io::Error>(self.chemin.clone())\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "alleger_331"
+  ]
+ },
+ {
+  "nom": "ALLEGER-331 les images restent à l'ancienne place",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+  "avant": "        objets.replacer(self.chemin.clone(), &o.objets);",
+  "apres": "        objets.porter(Some(self.chemin.clone()));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "alleger_331"
+  ]
+ },
+ {
+  "nom": "ALLEGER-331 la fin n'est pas reprise",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+  "avant": "        self.fin = o.fin;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "alleger_331"
+  ]
+ },
+ {
+  "nom": "ALLEGER-331 un fichier intouchable s'allège",
+  "fichier": "crates/glucose-desktop/src/persist/alleger.rs",
+  "avant": "        if self.disque.intouchable.is_some() {",
+  "apres": "        if self.disque.intouchable.is_some() && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "alleger_331"
+  ]
+ },
+ {
+  "nom": "ALLEGER-331 un fichier déjà léger se remplace quand même",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
+  "avant": "        if recrit.apres >= recrit.avant {",
+  "apres": "        if recrit.apres >= recrit.avant && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "331"
+  ]
+ }
+]

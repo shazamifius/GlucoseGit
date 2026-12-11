@@ -455,6 +455,14 @@ impl Ecriture {
         self.scribe.synchroniser()
     }
 
+    /// **Alléger le fichier** (fiche 331), sans l'attendre. L'histoire relue s'oublie : la
+    /// prochaine lecture attend le scribe, puis relit le fichier neuf.
+    pub fn alleger(&mut self) -> std::sync::mpsc::Receiver<Result<super::scribe::Allege, String>> {
+        self.liberer();
+        self.histoire = None;
+        self.scribe.alleger()
+    }
+
     /// **L'histoire du fichier, tout ce que le scribe a écrit compris** (fiche 183) : celle déjà
     /// relue, prolongée de ce qui s'est écrit depuis — ou relue entière la première fois, et
     /// quand la prolonger échoue ou bute sur une fin qui ne suit pas la chaîne (ce qu'une

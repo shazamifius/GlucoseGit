@@ -42,12 +42,14 @@
 mod difference;
 pub mod geste;
 pub mod ouvrir;
+pub mod recrire;
 pub mod saisie;
 pub mod vue;
 
 pub use difference::calculees_sur_ce_fil as differences_calculees_sur_ce_fil;
 pub use geste::Geste;
 pub use ouvrir::{etat_au_geste, ouvrir, prolonger, retour_au_geste, Abimee, EnTeteRefait, Ouvert};
+pub use recrire::{comparer, recrire, Recrit};
 pub use saisie::Saisie;
 pub use vue::Vue;
 

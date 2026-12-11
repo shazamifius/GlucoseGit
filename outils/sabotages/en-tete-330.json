@@ -2,7 +2,7 @@
  {
   "nom": "EN-TETE-330 réparer sans ranger la copie",
   "fichier": "crates/glucose-desktop/src/persist/recuperation.rs",
-  "avant": "    let Ok(copie) = ranger_une_copie(fichier, document, brouillons) else {\n        return Ok(None);\n    };\n",
+  "avant": "    let Ok(copie) = ranger_une_copie(fichier, document, brouillons, \"abime\") else {\n        return Ok(None);\n    };\n",
   "apres": "    let copie = brouillons.to_path_buf();\n",
   "cmd": [
    "cargo",

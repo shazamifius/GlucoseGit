@@ -32,9 +32,11 @@
 //!
 //! Le fichier du document s'ouvre pour y écrire **seul** ([`super::verrou`]).
 
+mod alleger;
 mod octets;
 mod poids;
 
+pub use alleger::Allege;
 pub use octets::Octets;
 
 use super::objets::{Objets, Source};
@@ -68,6 +70,8 @@ pub enum Ordre {
         oublier: bool,
         reponse: Sender<Result<(), String>>,
     },
+    /// Récrire le fichier à côté, comparer, le remplacer (fiche 331).
+    Alleger(Sender<Result<Allege, String>>),
     /// Garder ce texte en cours de frappe, ou l'oublier (`None`). Le document qu'il porte est
     /// posé par le scribe, qui sait où il écrit.
     Saisie(Option<Saisie>),
@@ -222,6 +226,14 @@ impl Scribe {
         attente
             .recv()
             .map_err(|_| "le fil d'écriture s'est arrêté".to_string())?
+    }
+
+    /// **Alléger le fichier** (fiche 331), sans l'attendre : la réponse viendra par là. Les
+    /// gestes confiés d'ici là s'écriront dans le fichier neuf.
+    pub fn alleger(&self) -> Receiver<Result<Allege, String>> {
+        let (reponse, attente) = channel();
+        self.envoyer(Ordre::Alleger(reponse));
+        attente
     }
 
     /// **Les épreuves seules** : le scribe s'arrête ici jusqu'à ce que le rendu parte.
@@ -385,6 +397,10 @@ impl Plume {
             Ordre::Sceller { cle, octets } => self.sceller(&cle, octets, objets),
             Ordre::Synchroniser(r) => {
                 tour.attentes.push(r);
+                Ok(())
+            }
+            Ordre::Alleger(reponse) => {
+                let _ = reponse.send(self.alleger(objets));
                 Ok(())
             }
             Ordre::Saisie(s) => {

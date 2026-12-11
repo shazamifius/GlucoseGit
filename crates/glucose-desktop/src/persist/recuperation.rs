@@ -85,7 +85,7 @@ pub fn refaire_les_en_tetes(
     if en_tetes.is_empty() {
         return Ok(None);
     }
-    let Ok(copie) = ranger_une_copie(fichier, document, brouillons) else {
+    let Ok(copie) = ranger_une_copie(fichier, document, brouillons, "abime") else {
         return Ok(None);
     };
     for e in en_tetes {
@@ -96,18 +96,20 @@ pub fn refaire_les_en_tetes(
     Ok(Some(copie))
 }
 
-/// Le fichier entier, copié ici sous un nom neuf qui se rouvre comme un document.
-fn ranger_une_copie(
+/// Le fichier entier, copié ici sous un nom neuf qui se rouvre comme un document : son nom, ce
+/// qui lui arrive (`abime`, `avant-allegement`), l'instant.
+pub(super) fn ranger_une_copie(
     fichier: &mut File,
     document: &Path,
     brouillons: &Path,
+    pourquoi: &str,
 ) -> std::io::Result<PathBuf> {
     let dossier = brouillons.join(DOSSIER);
     std::fs::create_dir_all(&dossier)?;
     let nom = document
         .file_stem()
         .map_or_else(|| "document".into(), |n| n.to_string_lossy());
-    let chemin = dossier.join(format!("{nom}-abime-{}.glucose", super::now_millis()));
+    let chemin = dossier.join(format!("{nom}-{pourquoi}-{}.glucose", super::now_millis()));
     let mut copie = OpenOptions::new()
         .write(true)
         .create_new(true)

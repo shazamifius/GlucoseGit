@@ -154,6 +154,8 @@ pub enum TempsIntent {
     Retirer(usize),
     /// Montrer les écrits des IA (`true`) ou les jalons.
     Liste(bool),
+    /// **Alléger le fichier** : le récrire au format d'aujourd'hui, sans rien perdre (fiche 331).
+    Alleger,
 }
 
 /// La géométrie du panneau — la seule, lue par le dessin et par le clic.
@@ -176,6 +178,8 @@ pub struct TempsLayout {
     pub onglets: (WidgetRect, WidgetRect),
     /// « + Marquer un jalon », ou le champ du nom.
     pub pied: WidgetRect,
+    /// « Alléger », sur la ligne du titre (fiche 331).
+    pub alleger: WidgetRect,
     /// La hauteur que la liste n'emploie pas, une fois tous ses jalons posés (ou la ligne qui
     /// dit qu'il n'y en a aucun) : ce que le panneau rend à l'écran (TIROIR-2).
     pub reste: f32,
@@ -189,6 +193,8 @@ const ECART: f32 = 6.0;
 pub const LIGNE_DU_DETAIL: f32 = 16.0;
 /// La largeur de « Retirer » au bout d'une ligne du détail.
 pub const RETRAIT: f32 = 64.0;
+/// La largeur de « Alléger », sur la ligne du titre.
+const ALLEGER: f32 = 64.0;
 
 pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
     let s = crate::theme::clamp_ui_scale(frame.scale);
@@ -244,13 +250,9 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         onglet(px + marge - 4.0 * s, 62.0),
         onglet(px + marge + 62.0 * s, 132.0),
     );
+    let (badge, alleger) = ligne_du_titre(px + pw - marge, py, s);
     TempsLayout {
-        badge: WidgetRect::new(
-            px + pw - marge - 72.0 * s,
-            py + 22.0 * s,
-            72.0 * s,
-            16.0 * s,
-        ),
+        badge,
         reglette,
         boutons,
         liste_y,
@@ -259,8 +261,23 @@ pub fn layout_temps_panel(frame: ScaledRect, ui: &TempsUi) -> TempsLayout {
         retraits,
         onglets,
         pied,
+        alleger,
         reste,
     }
+}
+
+/// **La ligne du titre**, à droite (`droite`, le bord intérieur) : le badge « EN DIRECT », et
+/// « Alléger » à sa gauche — toujours à l'écran, quel que soit le nombre de jalons ; le pied,
+/// lui, vient après eux tous.
+fn ligne_du_titre(droite: f32, py: f32, s: f32) -> (WidgetRect, WidgetRect) {
+    let badge = WidgetRect::new(droite - 72.0 * s, py + 22.0 * s, 72.0 * s, 16.0 * s);
+    let alleger = WidgetRect::new(
+        badge.x - (ALLEGER + 8.0) * s,
+        py + 19.0 * s,
+        ALLEGER * s,
+        22.0 * s,
+    );
+    (badge, alleger)
 }
 
 /// Les lignes d'une liste — jalons ou écrits — les plus récents d'abord, `place` au plus : la
@@ -317,6 +334,9 @@ pub fn click_temps_panel(
     pointer: Pointer,
 ) -> Option<TempsIntent> {
     let (x, y) = (pointer.x, pointer.y);
+    if layout.alleger.contains(x, y) {
+        return Some(TempsIntent::Alleger);
+    }
     if layout.reglette.contains(x, y) {
         return Some(TempsIntent::Reglette(point_sous(
             layout.reglette,

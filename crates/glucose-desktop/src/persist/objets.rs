@@ -190,6 +190,31 @@ impl Objets {
         }
     }
 
+    /// **Le document a été récrit à côté puis a pris sa place** (fiche 331) : ses images ont
+    /// changé de place dans le fichier. Chaque tranche prend la sienne, et se lit désormais dans
+    /// `document` — sous le même verrou, pour qu'aucune ne se lise à l'ancienne place du neuf.
+    pub fn replacer(
+        &self,
+        document: PathBuf,
+        tranches: &HashMap<[u8; 32], glucose_core::persist::histoire::ouvrir::Tranche>,
+    ) {
+        if let Ok(mut t) = self.table.write() {
+            for s in t.values_mut() {
+                if let Source::Tranche {
+                    empreinte,
+                    offset,
+                    longueur,
+                } = s
+                {
+                    if let Some(n) = tranches.get(empreinte) {
+                        (*offset, *longueur) = (n.offset, n.longueur);
+                    }
+                }
+            }
+            self.porter(Some(document));
+        }
+    }
+
     pub fn document(&self) -> Option<PathBuf> {
         self.document.read().ok().and_then(|d| d.clone())
     }

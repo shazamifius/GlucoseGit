@@ -100,7 +100,10 @@ consentir)
   "$vrai"|"$vrai"/*|"$HOME/.local/state/glucose"|"$HOME/.local/state/glucose"/*)
     echo "consentir : refusé — $dossier est le dossier de Glucose de l'utilisateur" >&2; exit 1 ;;
   esac
-  doc=$(ls -t "$dossier"/brouillons/*.glucose 2>/dev/null | head -1)
+  # Le document qu'il rouvrira : celui que nomme `dernier-document.txt` s'il existe (une copie
+  # d'un document nommé, hors des brouillons), sinon le dernier brouillon.
+  doc=$(cat "$dossier/brouillons/dernier-document.txt" 2>/dev/null)
+  [ -f "$doc" ] || doc=$(ls -t "$dossier"/brouillons/*.glucose 2>/dev/null | head -1)
   if [ -z "$doc" ]; then
     echo "consentir : aucun brouillon dans $dossier/brouillons — sans document, l'accord ne se retient pas (la porte échouera au délai)" >&2; exit 0
   fi
