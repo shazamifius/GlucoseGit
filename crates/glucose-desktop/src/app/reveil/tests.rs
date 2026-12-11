@@ -97,7 +97,9 @@ fn test_un_message_endormi_ne_demande_pas_les_images_des_autres() {
     let mut app = GlucoseApp::new();
     app.ui.show_toast("Un message au repos");
     if let Some(toast) = app.ui.current_toast.as_mut() {
-        toast.created_at = std::time::Instant::now() - std::time::Duration::from_millis(1000);
+        toast.montre_depuis.set(Some(
+            std::time::Instant::now() - std::time::Duration::from_millis(1000),
+        ));
     }
     let _ = app.prochain_reveil();
     // Une image que la main demande, pendant que le message dort.
@@ -110,6 +112,31 @@ fn test_un_message_endormi_ne_demande_pas_les_images_des_autres() {
         "le message dormait : l'image est a la main, pas a lui"
     );
     assert_eq!(images_de(&app, Raison::Main), 1);
+}
+
+/// **🐞 100 : un message pas encore vu demande son image, une fois, sans compter de réveil** —
+/// son horloge part à cette image ; une boucle réveillée à chaque image pour un message qu'aucune
+/// ne dessine (en arrière-plan) tournerait pour rien.
+#[test]
+fn test_100_un_message_pas_encore_vu_demande_une_image_sans_reveil() {
+    let mut app = GlucoseApp::new();
+    app.ui.show_toast("Le document ne s'écrit pas sur place");
+    let avant = app.provenance.demandes();
+    assert_eq!(
+        app.attente_du_toast(),
+        None,
+        "aucun réveil : l'image demandée suffit"
+    );
+    assert_ne!(app.provenance.demandes(), avant, "son image est demandée");
+    let toast = app
+        .ui
+        .current_toast
+        .as_ref()
+        .expect("il attend, il n'est pas passé");
+    assert!(
+        toast.montre_depuis.get().is_none(),
+        "son horloge n'est pas partie"
+    );
 }
 
 const ECRAN: (u32, u32) = (800, 600);

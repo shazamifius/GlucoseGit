@@ -379,6 +379,14 @@ impl GlucoseApp {
     /// Le toast sait lui-même s'il doit se redessiner, attendre, ou disparaître.
     fn attente_du_toast(&mut self) -> Option<u64> {
         match self.ui.current_toast.as_ref()?.repaint_need() {
+            // Son horloge part à sa première image (🐞 100) : la demander suffit. En arrière-plan
+            // (VIE-1), il attend le retour, qui repeint tout — sans réveiller personne.
+            ToastRepaint::Attend => {
+                if !self.en_arriere_plan() {
+                    self.sonder();
+                }
+                None
+            }
             ToastRepaint::Gone => {
                 self.ui.current_toast = None;
                 self.sonder();

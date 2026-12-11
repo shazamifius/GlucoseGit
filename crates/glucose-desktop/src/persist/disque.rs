@@ -33,6 +33,14 @@ pub struct Disque {
     /// L'état de départ d'un document qui n'a encore aucun fichier : la base qu'écrira son
     /// brouillon, ou son premier enregistrement.
     pub depart: Option<Project>,
+    /// **Le fichier ouvert qui ne s'écrit pas sur place** (🐞 100, fiche 327) : un geste ne s'y
+    /// rejoue pas, il est en lecture seule, ou une autre fenêtre le tient. Ce qu'on y change part
+    /// dans un brouillon ; enregistrer ne le recouvre jamais — on lui donne un autre nom.
+    pub intouchable: Option<PathBuf>,
+    /// Vrai quand il ne s'écrit pas parce qu'un de ses gestes ne se rejoue pas : un brouillon
+    /// ainsi abîmé se range dès que son remplaçant naît, au lieu d'en faire naître un à chaque
+    /// lancement.
+    pub abime: bool,
     /// Des octets d'images à sceller dès qu'un fichier existera — les images en base64 d'un
     /// vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
@@ -104,6 +112,8 @@ impl Disque {
             objets: Objets::nouveau(),
             ecriture: None,
             depart: Some(depart),
+            intouchable: None,
+            abime: false,
             a_sceller: Vec::new(),
             voyage: None,
             brouillons: PathBuf::new(),
@@ -268,6 +278,9 @@ impl GlucoseApp {
             Ok(e) => {
                 self.disque.ecriture = Some(e);
                 self.sceller_ce_qui_attend();
+                if brouillon {
+                    self.ranger_le_brouillon_abime();
+                }
                 Ok(())
             }
             Err(err) => {
@@ -396,6 +409,8 @@ impl GlucoseApp {
         self.disque.depart = None;
         self.disque.a_sceller.clear();
         let saisies = self.disque.brouillons.clone();
+        let lieu = chemin.clone();
+        self.disque.intouchable = None;
         // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas
         // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
         // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
@@ -426,6 +441,8 @@ impl GlucoseApp {
                 // dans un brouillon, qui commence à l'état lu. Le fichier, lui, n'est pas
                 // touché.
                 self.disque.depart = Some(self.store.project.clone());
+                self.disque.intouchable = Some(lieu);
+                self.disque.abime = ouvert.geste_en_echec.is_some();
                 self.suivre_le_document();
                 Adoption {
                     repares,
@@ -494,6 +511,9 @@ mod histoire_tests;
 #[cfg(test)]
 #[path = "disque/ia_au_present_tests.rs"]
 mod ia_au_present_tests;
+#[cfg(test)]
+#[path = "disque/intouchable_100_tests.rs"]
+mod intouchable_100_tests;
 #[cfg(test)]
 mod lot_tests;
 #[cfg(test)]

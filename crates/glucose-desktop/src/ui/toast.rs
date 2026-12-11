@@ -7,12 +7,16 @@
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::Store;
+use std::cell::Cell;
 use std::time::{Duration, Instant};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
 pub struct Toast {
     pub message: String,
-    pub created_at: Instant,
+    /// **Son horloge part à sa première image, pas à sa naissance** (🐞 100) : un message né
+    /// pendant que la fenêtre s'ouvre — un document de 105 Mo se lit avant qu'elle se montre —
+    /// s'effaçait avant d'avoir été vu. Vide tant qu'aucune image ne l'a dessiné.
+    pub montre_depuis: Cell<Option<Instant>>,
     pub duration: Duration,
 }
 
@@ -29,7 +33,7 @@ impl Toast {
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
-            created_at: Instant::now(),
+            montre_depuis: Cell::new(None),
             duration: Duration::from_millis(Self::DURATION_MS),
         }
     }
@@ -41,17 +45,32 @@ impl Toast {
         let lettres = message.chars().count() as u64;
         Self {
             message,
-            created_at: Instant::now(),
+            montre_depuis: Cell::new(None),
             duration: Duration::from_millis(Self::DURATION_MS + lettres * Self::LECTURE_MS),
         }
     }
 
+    /// Une image le dessine : son horloge part, si elle n'est pas déjà partie.
+    pub fn montrer(&self) {
+        if self.montre_depuis.get().is_none() {
+            self.montre_depuis.set(Some(Instant::now()));
+        }
+    }
+
+    /// Le temps passé à l'écran : rien tant qu'aucune image ne l'a dessiné.
+    fn vu_depuis(&self) -> Option<Duration> {
+        self.montre_depuis.get().map(|t| t.elapsed())
+    }
+
     pub fn is_expired(&self) -> bool {
-        self.created_at.elapsed() >= self.duration
+        self.vu_depuis().is_some_and(|d| d >= self.duration)
     }
 
     pub fn alpha(&self) -> f32 {
-        let elapsed = self.created_at.elapsed().as_millis() as f32;
+        let Some(vu) = self.vu_depuis() else {
+            return 0.0; // aucune image ne l'a encore dessiné
+        };
+        let elapsed = vu.as_millis() as f32;
         let total = self.duration.as_millis() as f32;
         if elapsed > total - Self::FADE_OUT_MS {
             ((total - elapsed) / Self::FADE_OUT_MS).clamp(0.0, 1.0)
@@ -67,7 +86,10 @@ impl Toast {
         if self.is_expired() {
             return ToastRepaint::Gone;
         }
-        let elapsed = self.created_at.elapsed().as_millis() as f32;
+        let Some(vu) = self.vu_depuis() else {
+            return ToastRepaint::Attend;
+        };
+        let elapsed = vu.as_millis() as f32;
         let total = self.duration.as_millis() as f32;
         let fade_out_at = total - Self::FADE_OUT_MS;
         if elapsed < Self::FADE_IN_MS || elapsed >= fade_out_at {
@@ -81,6 +103,8 @@ impl Toast {
 /// Voir [`Toast::repaint_need`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastRepaint {
+    /// Aucune image ne l'a encore dessiné : une seule image à demander, sans réveil à compter.
+    Attend,
     Redraw,
     Sleep(u64),
     Gone,
@@ -177,6 +201,7 @@ pub fn render_toast(
     bas: f32,
     scale: f32,
 ) {
+    toast.montrer();
     let alpha = toast.alpha();
     if alpha <= 0.01 {
         return;
@@ -266,3 +291,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod horloge_tests;

@@ -828,11 +828,11 @@ mod tests {
 
     #[test]
     fn test_toast_alpha_phases_and_plateau() {
-        let mut toast = Toast::new("Test Toast");
+        let toast = Toast::new("Test Toast");
         let base_instant = Instant::now();
 
         // 1. Début du fondu entrant (0 ms)
-        toast.created_at = base_instant;
+        toast.montre_depuis.set(Some(base_instant));
         assert_eq!(toast.alpha(), 0.0);
 
         // Fiche 07 § 1 : 2 400 ms de vie, 180 ms d'apparition.
@@ -840,43 +840,61 @@ mod tests {
         assert_eq!(Toast::FADE_IN_MS, 180.0);
 
         // 2. Mi-course du fondu entrant (90 ms / 180 ms)
-        toast.created_at = base_instant - Duration::from_millis(90);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(90)));
         assert!((toast.alpha() - 0.5).abs() < 0.05);
 
         // 3. Fin du fondu entrant (180 ms)
-        toast.created_at = base_instant - Duration::from_millis(180);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(180)));
         assert_eq!(toast.alpha(), 1.0);
 
         // 4. Plateau statique où aucun repaint n'est requis (1000 ms) : le toast demande
         // à dormir exactement jusqu'au début du fondu sortant.
-        toast.created_at = base_instant - Duration::from_millis(1000);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(1000)));
         assert_eq!(toast.alpha(), 1.0);
         assert_eq!(toast.repaint_need(), ToastRepaint::Sleep(1000));
-        toast.created_at = base_instant - Duration::from_millis(90);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(90)));
         assert_eq!(
             toast.repaint_need(),
             ToastRepaint::Redraw,
             "en plein fondu entrant"
         );
-        toast.created_at = base_instant - Duration::from_millis(2200);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(2200)));
         assert_eq!(
             toast.repaint_need(),
             ToastRepaint::Redraw,
             "en plein fondu sortant"
         );
-        toast.created_at = base_instant - Duration::from_millis(2400);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(2400)));
         assert_eq!(toast.repaint_need(), ToastRepaint::Gone);
 
         // 5. Début du fondu sortant (2000 ms = 2400 - 400)
-        toast.created_at = base_instant - Duration::from_millis(2000);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(2000)));
         assert_eq!(toast.alpha(), 1.0);
 
         // 6. Mi-course du fondu sortant (2200 ms = 2400 - 200)
-        toast.created_at = base_instant - Duration::from_millis(2200);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(2200)));
         assert!((toast.alpha() - 0.5).abs() < 0.05);
 
         // 7. Expiration (>= 2400 ms)
-        toast.created_at = base_instant - Duration::from_millis(2400);
+        toast
+            .montre_depuis
+            .set(Some(base_instant - Duration::from_millis(2400)));
         assert_eq!(toast.alpha(), 0.0);
         assert!(toast.is_expired());
     }

@@ -114,11 +114,47 @@ impl GlucoseApp {
         self.dire_la_reprise(&dit);
     }
 
+    /// **🐞 100 : un brouillon abîmé se range dès que son remplaçant est né.** Il garde son
+    /// histoire entière, rangée parmi ce qui a été mis de côté — jamais effacé —, et ne se rouvre
+    /// plus à chaque lancement pour en faire naître un autre. Un document nommé reste où il est.
+    pub(crate) fn ranger_le_brouillon_abime(&mut self) {
+        let Some(abime) = self
+            .disque
+            .intouchable
+            .clone()
+            .filter(|_| self.disque.abime)
+        else {
+            return;
+        };
+        if abime.parent() != Some(self.disque.brouillons.as_path()) {
+            return;
+        }
+        let dit = match super::recuperation::ranger(&abime, &self.disque.brouillons) {
+            Ok(range) => {
+                self.disque.abime = false;
+                format!(
+                    "Le brouillon abîmé est rangé, son histoire entière, dans {}",
+                    range.display()
+                )
+            }
+            Err(e) => format!(
+                "Le brouillon abîmé n'a pas pu se ranger ({e}) : il se rouvrira au prochain lancement"
+            ),
+        };
+        // Une adresse se lit : le temps de ses lettres, ajoutée à ce qui est dit déjà.
+        match self.ui.current_toast.is_some() {
+            true => self.ui.ajouter_au_toast(dit),
+            false => self.ui.show_toast_a_lire(dit),
+        }
+    }
+
     /// **Ce que la reprise dit**, d'un seul compte rendu — au lancement, et quand un brouillon
     /// tenu se libère (LIBERE-1).
     pub(super) fn dire_la_reprise(&mut self, dit: &[String]) {
         if !dit.is_empty() {
-            self.ui.show_toast(dit.join(" · "));
+            // Un compte rendu se lit : le temps de ses lettres (MOTEUR-1) ; son horloge ne part
+            // qu'à sa première image, la fenêtre ouverte (🐞 100, ui/toast.rs).
+            self.ui.show_toast_a_lire(dit.join(" · "));
         }
     }
 
@@ -179,7 +215,15 @@ impl GlucoseApp {
                 adoption.mise_de_cote.as_deref(),
             ));
         }
-        Ok(message + " — Ctrl+S pour lui donner un nom")
+        // 🐞 100 : un brouillon qui ne s'écrit pas sur place le dit, comme un document nommé.
+        message.push_str(&super::commands::dire_le_refus(
+            adoption.refus.as_deref(),
+            ouvert.geste_en_echec.is_some(),
+        ));
+        if adoption.refus.is_none() {
+            message.push_str(" — Ctrl+S pour lui donner un nom");
+        }
+        Ok(message)
     }
 }
 

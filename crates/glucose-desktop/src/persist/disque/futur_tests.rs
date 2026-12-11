@@ -16,7 +16,7 @@ use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
 
 /// Un texte au schéma le plus ancien (sa largeur est la sienne), ou libre (schéma 9).
-fn poser(app: &mut crate::app::GlucoseApp, id: &str, libre_ici: bool) {
+pub(super) fn poser(app: &mut crate::app::GlucoseApp, id: &str, libre_ici: bool) {
     let b = app.store.project.active_board_id.clone();
     let mut t = Annotation::text(id, 0.0, 0.0, "un texte");
     if let Annotation::Text { libre, .. } = &mut t {
@@ -32,7 +32,7 @@ fn entete(chemin: &Path) -> [u8; 4] {
 }
 
 /// Un document enregistré et fermé, d'un geste au schéma le plus ancien.
-fn document(d: &Path) -> PathBuf {
+pub(super) fn document(d: &Path) -> PathBuf {
     let chemin = d.join("futur.glucose");
     let mut app = application(d);
     app.save_to(chemin.clone());
@@ -42,7 +42,7 @@ fn document(d: &Path) -> PathBuf {
 }
 
 /// Ajoute une entrée à la suite de l'histoire, chaînée comme le scribe l'aurait fait.
-fn ajouter(chemin: &Path, nature: u8, contenu: &[u8]) {
+pub(super) fn ajouter(chemin: &Path, nature: u8, contenu: &[u8]) {
     let mut o = histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap();
     let mut octets = std::fs::read(chemin).unwrap();
     octets.truncate(usize::try_from(o.fin).unwrap());

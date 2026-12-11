@@ -85,7 +85,9 @@ impl GlucoseApp {
     /// **Enregistre, puis ce qui suit** : tout de suite s'il a un chemin ; sinon, le sélecteur
     /// demande où, et la suite attend son choix (DIAL-2).
     pub(crate) fn enregistrer_puis(&mut self, puis: super::close::Puis) {
-        match self.project_path.clone() {
+        // Un document qui ne s'écrit pas sur place n'a pas de chemin où enregistrer (🐞 100).
+        let sur_place = self.project_path.clone();
+        match sur_place.filter(|p| self.disque.intouchable.as_ref() != Some(p)) {
             Some(path) => {
                 self.save_to(path);
                 self.apres_l_enregistrement(puis);
@@ -146,6 +148,13 @@ impl GlucoseApp {
             path: path.display().to_string(),
             reason,
         };
+        if self.disque.intouchable.as_deref() == Some(path) {
+            // 🐞 100 : le brouillon copié par-dessus recouvrait ce que le fichier gardait après
+            // le geste qui ne se rejoue pas.
+            return Err(echec(
+                "il ne s'écrit pas sur place : enregistre-le sous un autre nom".to_string(),
+            ));
+        }
         let instant = now_millis();
         match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
             Some(true) => {}
@@ -203,7 +212,8 @@ impl GlucoseApp {
     /// Le chemin est connu : lire, adopter le document ou dire pourquoi ça a échoué.
     pub fn open_from(&mut self, path: PathBuf) {
         let message = self.ouvrir_et_dire(path);
-        self.ui.show_toast(message);
+        // Ce qu'une ouverture dit de ses données se lit en entier (🐞 100).
+        self.ui.show_toast_a_lire(message);
     }
 
     /// Ouvre, et **rend** ce que l'ouverture a à dire sans le dire : le lancement l'ajoute à
@@ -325,20 +335,30 @@ fn open_message(project: &Project, report: &OpenReport) -> String {
             report.mise_de_cote.as_deref(),
         ));
     }
-    if let Some(r) = &report.refus {
-        msg.push_str(&format!(
-            ", non modifiable sur place ({r}) : tes changements iront dans un brouillon"
-        ));
-    }
-    if report.geste_en_echec {
-        msg.push_str(
-            ", un geste de l'histoire n'a pas pu se rejouer : ouvert dans le dernier état sûr",
-        );
-    }
+    msg.push_str(&dire_le_refus(
+        report.refus.as_deref(),
+        report.geste_en_echec,
+    ));
     if report.texte_rendu {
         msg.push_str(", le texte que tu tapais quand Glucose s'est arrêté est revenu : continue");
     }
     msg
+}
+
+/// **Ce qu'une ouverture dit d'un fichier qui ne s'écrit pas sur place** — un document nommé
+/// comme un brouillon rouvert au lancement (🐞 100) : pourquoi, où vont les changements, et la
+/// sortie.
+pub(super) fn dire_le_refus(refus: Option<&str>, geste_en_echec: bool) -> String {
+    let pourquoi = match (refus, geste_en_echec) {
+        (_, true) => {
+            "un geste de son histoire ne se rejoue pas : ouvert dans le dernier état sûr, \
+                      non modifiable sur place"
+                .to_string()
+        }
+        (Some(r), false) => format!("non modifiable sur place ({r})"),
+        (None, false) => return String::new(),
+    };
+    format!(", {pourquoi} ; tes changements iront dans un brouillon, que Ctrl+S enregistre sous un autre nom")
 }
 
 /// Ce qu'une ouverture dit d'une fin ignorée : sa taille, et où elle a été mise de côté —

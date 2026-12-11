@@ -61,7 +61,9 @@ fn test_chaque_element_qui_dessine_attend_une_decision() {
     // son dessin, et un message de 2,4 s y était déjà en train de s'effacer.
     let mut ui = UiState::new();
     let mut message = toast::Toast::new("Enregistré");
-    message.created_at = std::time::Instant::now() - std::time::Duration::from_millis(1000);
+    message.montre_depuis.set(Some(
+        std::time::Instant::now() - std::time::Duration::from_millis(1000),
+    ));
     message.duration = std::time::Duration::from_secs(3600);
     ui.current_toast = Some(message);
     cas.push(("un message", base.clone(), ui));

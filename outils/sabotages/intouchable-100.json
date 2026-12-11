@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "INTOUCHABLE-100 Ctrl+S garde son chemin",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "        match sur_place.filter(|p| self.disque.intouchable.as_ref() != Some(p)) {",
+  "apres": "        match sur_place {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 enregistrer sur place n'est pas refusé",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "        if self.disque.intouchable.as_deref() == Some(path) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 le refus n'est pas retenu",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "                self.disque.intouchable = Some(lieu);\n",
+  "apres": "                let _ = lieu;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 le brouillon abîmé ne se range pas",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "                if brouillon {\n                    self.ranger_le_brouillon_abime();\n                }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 l'abîmé n'est pas reconnu",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "                self.disque.abime = ouvert.geste_en_echec.is_some();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 la reprise ne se lit pas",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "            self.ui.show_toast_a_lire(dit.join(\" · \"));",
+  "apres": "            self.ui.show_toast(dit.join(\" · \"));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 l'ouverture ne se lit pas",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "        self.ui.show_toast_a_lire(message);",
+  "apres": "        self.ui.show_toast(message);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 le brouillon ne dit pas pourquoi",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "        message.push_str(&super::commands::dire_le_refus(",
+  "apres": "        let _ = (super::commands::dire_le_refus(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 l'image ne fait pas partir l'horloge",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "    toast.montrer();\n    let alpha = toast.alpha();",
+  "apres": "    let alpha = toast.alpha();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un_message"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 l'horloge part à la naissance",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "            montre_depuis: Cell::new(None),\n            duration: Duration::from_millis(Self::DURATION_MS),",
+  "apres": "            montre_depuis: Cell::new(Some(Instant::now())),\n            duration: Duration::from_millis(Self::DURATION_MS),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un_message"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 le message pas vu ne demande pas son image",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": "                if !self.en_arriere_plan() {\n                    self.sonder();\n                }",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un_message"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 l'adresse du rangé passe en 2,4 s",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "            false => self.ui.show_toast_a_lire(dit),",
+  "apres": "            false => self.ui.show_toast(dit),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un_message"
+  ]
+ }
+]
