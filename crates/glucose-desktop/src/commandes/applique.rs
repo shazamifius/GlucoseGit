@@ -217,8 +217,9 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
 /// **Ce que le document décide**, pour les commandes qui ne regardent pas le choix.
 fn selon_le_document(store: &Store, commande: Commande) -> bool {
     match commande {
-        C::Annuler => store.can_undo(),
-        C::Retablir => store.can_redo(),
+        // Un choix se défait aussi : il n'est pas dans la pile du document (CHOIX-2, 🐞 105).
+        C::Annuler => store.can_undo() || store.peut_passer_par_les_choix(true),
+        C::Retablir => store.can_redo() || store.peut_passer_par_les_choix(false),
         C::VuePrecedente => store.histoire_de_la_vue.peut_reculer(),
         C::VueSuivante => store.histoire_de_la_vue.peut_avancer(),
         C::ImageSuivante => store

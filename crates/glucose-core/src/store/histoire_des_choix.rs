@@ -92,12 +92,20 @@ impl Store {
         self.passer_par_les_choix(false)
     }
 
-    fn passer_par_les_choix(&mut self, en_arriere: bool) -> bool {
+    /// **Un choix à défaire (`en_arriere`) ou à refaire ?** Ce que la commande regarde avant
+    /// d'agir (APPLIQUE-1) : la pile du document peut être vide — après une ouverture, elle
+    /// l'est — et `Ctrl+Z` doit encore rendre la sélection d'avant (🐞 105).
+    pub fn peut_passer_par_les_choix(&self, en_arriere: bool) -> bool {
+        let h = &self.histoire_des_choix;
         // La version doit être celle de la dernière main levée : sinon un geste du document est
         // passé depuis, et c'est lui le plus récent.
-        match &self.histoire_des_choix.vu {
-            Some((_, v)) if *v == self.version => {}
-            _ => return false,
+        let a_jour = matches!(&h.vu, Some((_, v)) if *v == self.version);
+        a_jour && !(if en_arriere { &h.pile } else { &h.refaire }).is_empty()
+    }
+
+    fn passer_par_les_choix(&mut self, en_arriere: bool) -> bool {
+        if !self.peut_passer_par_les_choix(en_arriere) {
+            return false;
         }
         let h = &mut self.histoire_des_choix;
         let Some(cible) = (if en_arriere {

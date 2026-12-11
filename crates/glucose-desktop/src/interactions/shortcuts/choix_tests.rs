@@ -30,6 +30,22 @@ fn ctrl(app: &mut GlucoseApp, lettre: &str) {
     app.handle_shortcut_input(&Key::Character(SmolStr::new(lettre)), ElementState::Pressed);
 }
 
+/// **🐞 105 : après une ouverture, la pile du document est vide** — et `Ctrl+Z` doit encore rendre
+/// la sélection d'avant : la commande ne regardait que la pile, et ne s'appliquait pas.
+#[test]
+fn ctrl_z_rend_la_selection_meme_quand_la_pile_du_document_est_vide() {
+    let mut app = app();
+    app.store.journal.clear();
+    app.store.noter_les_choix(false);
+    choisir(&mut app, "i0");
+    choisir(&mut app, "i1");
+    assert!(!app.store.can_undo(), "rien à défaire dans le document");
+    ctrl(&mut app, "z");
+    assert_eq!(app.store.selected_image_ids.to_vec(), ["i0"]);
+    ctrl(&mut app, "y");
+    assert_eq!(app.store.selected_image_ids.to_vec(), ["i1"]);
+}
+
 #[test]
 fn echap_lache_la_selection_et_ctrl_z_la_rend() {
     let mut app = app();

@@ -257,7 +257,7 @@ impl GlucoseApp {
         // **Un appui long n'est pas un clic** : le relâchement ne réduit pas une sélection
         // multiple au nœud touché (SEL-MULTI-1) — le menu s'ouvre sur toute la sélection,
         // comme le clic droit au bureau.
-        self.reduire_a_la_relache = None;
+        self.au_relache = None;
         // Dans la fenêtre des liens, l'appui long choisit la copie touchée : le menu y mène, et
         // le relâchement n'y va pas (LIEN-3).
         self.choisir_dans_la_fenetre();

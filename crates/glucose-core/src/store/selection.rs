@@ -40,7 +40,16 @@ impl Store {
         if !multi {
             self.clear_selection();
         }
-        self.selected_folder_ids.push(id);
+        if !self.selected_folder_ids.contains(&id) {
+            self.selected_folder_ids.push(id);
+        }
+    }
+
+    /// **Ce nœud sort de la sélection** (🐞 105) ; le reste y demeure.
+    pub fn deselect(&mut self, id: &str) {
+        self.selected_image_ids.retain(|i| i != id);
+        self.selected_annotation_ids.retain(|i| i != id);
+        self.selected_folder_ids.retain(|i| i != id);
     }
 
     /// **Combien de nœuds la sélection compte**, dossier compris. Le menu, la barre d'action

@@ -174,7 +174,10 @@ pub struct GlucoseApp {
     ///
     /// Les deux gestes commencent par la meme pression et ne se distinguent qu'a la fin :
     /// **c'est donc le relachement qui tranche**, et rien d'autre ne le peut.
-    pub reduire_a_la_relache: Option<String>,
+    ///
+    /// `Maj`+clic sur un membre l'en retire (🐞 105) : tranché de même au relâchement, car
+    /// `Maj`+glisser déplace toujours toute la sélection.
+    pub au_relache: Option<crate::interactions::pick::AuRelache>,
 
     /// Ce que seul le vrai lancement donne : le réveil de la boucle, la veille des mises à jour.
     pub lancement: lancement::Lancement,
@@ -410,7 +413,7 @@ impl GlucoseApp {
             dock_cache: DockCache::new(),
             arbitre: None,
             souvenir_de_la_carte: std::path::PathBuf::new(),
-            reduire_a_la_relache: None,
+            au_relache: None,
             lancement: Default::default(),
             historique_du_texte: Default::default(),
             poussee: Default::default(),

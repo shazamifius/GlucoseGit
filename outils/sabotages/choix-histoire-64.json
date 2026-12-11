@@ -40,8 +40,8 @@
  {
   "nom": "🐞 64 : un pas n'est rendu que si le document n'a pas bougé",
   "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
-  "avant": "Some((_, v)) if *v == self.version => {}",
-  "apres": "Some(_) => {}",
+  "avant": "let a_jour = matches!(&h.vu, Some((_, v)) if *v == self.version);",
+  "apres": "let a_jour = matches!(&h.vu, Some(_));",
   "cmd": [
    "bash",
    "outils/borne.sh",

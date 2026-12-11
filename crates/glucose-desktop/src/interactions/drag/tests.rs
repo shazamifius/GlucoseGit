@@ -550,3 +550,30 @@ fn test_cadre_1_lachee_contre_le_bord_elle_garde_la_marge() {
     assert_eq!(image_x(&app, "I1"), 0.0);
     assert_eq!(membre_de(&app, "I1"), None, "un Ctrl+Z rend tout");
 }
+
+/// **🐞 105 : `Maj`+clic sur un membre l'en retire** (sa note `text-ap8d-3352` ; comme Figma) —
+/// tranché au relâchement : `Maj`+glisser déplace toujours toute la sélection, qui reste entière.
+#[test]
+fn test_105_maj_clic_retire_un_membre_et_maj_glisser_deplace_le_tout() {
+    let mut app = app_avec_trois_images_selectionnees();
+    app.modifiers = winit::keyboard::ModifiersState::SHIFT;
+    press_on(&mut app, "b");
+    release(&mut app);
+    assert_eq!(app.store.selected_image_ids.to_vec(), ["a", "c"]);
+
+    let mut app = app_avec_trois_images_selectionnees();
+    app.modifiers = winit::keyboard::ModifiersState::SHIFT;
+    let avant = image_x(&app, "a");
+    press_on(&mut app, "b");
+    drag_by(&mut app, 120.0, 6);
+    release(&mut app);
+    assert_eq!(
+        app.store.selected_image_ids.len(),
+        3,
+        "glisser ne retire rien"
+    );
+    assert!(
+        (image_x(&app, "a") - avant - 120.0).abs() < 1.0,
+        "le tout a suivi"
+    );
+}

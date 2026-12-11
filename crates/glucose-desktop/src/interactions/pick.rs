@@ -24,6 +24,15 @@ pub(crate) const DOUBLE_CLICK_SLOP_PX: f64 = 8.0;
 /// clics sur un même nœud. Aucun identifiant de nœud n'est vide.
 const LE_VIDE: &str = "";
 
+/// **Ce que le relâchement fera de la sélection**, si rien n'a bougé (SEL-MULTI-1, 🐞 105).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuRelache {
+    /// Un clic simple sur un membre : la sélection se ramène à lui.
+    Reduire(String),
+    /// `Maj`+clic sur un membre : il en sort.
+    Retirer(String),
+}
+
 impl GlucoseApp {
     /// **La densité de l'écran** : combien de pixels physiques font un pixel logique (DPI-1).
     pub(crate) fn densite(&self) -> f64 {
@@ -361,12 +370,17 @@ impl GlucoseApp {
         // membre de la selection doit toujours ramener la selection a lui seul, sinon on ne
         // pourrait plus en sortir sans passer par le vide. Les deux gestes commencent par la
         // meme pression et ne se distinguent qu'a la fin, donc c'est le relachement qui
-        // tranche (voir `reduire_la_selection_si_demandee`).
-        if !additive && self.est_deja_selectionne(top) {
-            self.reduire_a_la_relache = Some(top.id.clone());
+        // tranche (voir `trancher_la_selection_au_relache`). `Maj` sur un membre : il en sortira
+        // au relâchement (🐞 105, comme Figma) — `Maj`+glisser déplace toujours le tout.
+        if self.est_deja_selectionne(top) {
+            let id = top.id.clone();
+            self.au_relache = Some(match additive {
+                true => AuRelache::Retirer(id),
+                false => AuRelache::Reduire(id),
+            });
             return;
         }
-        self.reduire_a_la_relache = None;
+        self.au_relache = None;
         match top.owner {
             PickOwner::Image => self.store.select_image(top.id.clone(), additive),
             PickOwner::Annotation | PickOwner::Membrane | PickOwner::Arrow => {
@@ -390,14 +404,17 @@ impl GlucoseApp {
         }
     }
 
-    /// **Ramene la selection au seul element presse**, quand le geste n'etait qu'un clic.
+    /// **Quand le geste n'était qu'un clic sur un membre de la sélection** : la ramène à lui
+    /// seul, ou l'en retire (`Maj`, 🐞 105).
     ///
     /// Appelee au relachement, et seulement si rien n'a bouge : un glissement garde la
     /// selection entiere, un clic la reduit. Le cycle de profondeur a deja eu sa chance juste
     /// avant, et s'il a designe un autre noeud il a efface cette demande en le selectionnant.
-    pub(crate) fn reduire_la_selection_si_demandee(&mut self) {
-        let Some(id) = self.reduire_a_la_relache.take() else {
-            return;
+    pub(crate) fn trancher_la_selection_au_relache(&mut self) {
+        let id = match self.au_relache.take() {
+            None => return,
+            Some(AuRelache::Retirer(id)) => return self.store.deselect(&id),
+            Some(AuRelache::Reduire(id)) => id,
         };
         if self.store.selected_image_ids.contains(&id) {
             self.store.clear_selection();
