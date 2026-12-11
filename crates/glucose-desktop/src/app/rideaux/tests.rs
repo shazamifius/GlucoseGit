@@ -364,7 +364,7 @@ fn rideau_mode_3_etirer_pousse_le_voisin_et_s_annule_d_un_coup() {
     assert_eq!(boite(&app, "voisin"), v0, "…et la place du voisin");
 }
 
-/// **🐞 86 — le bord de la bande suit la main au pixel près** (le chef, 10/12 : « elle saute par
+/// **🐞 86 et 109 — le bord de la bande suit la main au pixel près, et se voit à chaque pas** (le chef, 10/12 : « elle saute par
 /// paliers, 1/4, 1/10 »), entre 1/20 et 1/2 ; la taille lâchée est retenue, exactement.
 #[test]
 fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue() {
@@ -378,7 +378,13 @@ fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue(
     // De quelques pixels en quelques pixels, de 1/20 à 1/2 de la fenêtre.
     for pas in 0..40 {
         let x = largeur * 0.5 + 3.0 * pas as f32;
+        app.prendre_la_demande_de_sonde();
         app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(f64::from(x), 300.0));
+        // 🐞 109 : chaque pas demande son image — sans elle, la bande ne se voyait qu'au relâché.
+        assert!(
+            app.prendre_la_demande_de_sonde(),
+            "pas {pas} : la bande tirée demande une image"
+        );
         // Le document change pendant qu'on tire (un autre appareil, une écriture) : la bande tenue
         // ne revient pas à la part du noyau.
         if pas % 7 == 3 {

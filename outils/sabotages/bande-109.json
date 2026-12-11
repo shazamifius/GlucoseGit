@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "BANDE-109 le pas tiré ne demande pas d'image",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "            r.part = part;\n            self.sonder();",
+  "apres": "            r.part = part;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "rideau_86"]
+ },
+ {
+  "nom": "BANDE-109 la part ne suit plus la main",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "            r.part = part;\n            self.sonder();",
+  "apres": "            self.sonder();",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "rideau_86"]
+ }
+]

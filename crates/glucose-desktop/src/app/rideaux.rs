@@ -111,11 +111,18 @@ impl GlucoseApp {
     }
 
     /// **Tire le bord de la bande** : la part suit la main, à l'écran seulement — le noyau ne la
-    /// reçoit qu'au relâchement, que le geste soit un seul `Ctrl+Z`.
+    /// reçoit qu'au relâchement, que le geste soit un seul `Ctrl+Z`. Chaque pas demande son image
+    /// (🐞 109) : sans elle, rien ne se repeignait avant le relâchement, et la bande sautait d'un
+    /// coup à la place lâchée.
     pub(crate) fn suivre_la_bande(&mut self, x: f32) {
         let largeur = self.taille_de_la_fenetre().0;
-        if let Some(r) = self.ui.rideaux.as_mut() {
-            r.part = crate::ui::rideaux::part_au_curseur(x, largeur);
+        let part = crate::ui::rideaux::part_au_curseur(x, largeur);
+        let Some(r) = self.ui.rideaux.as_mut() else {
+            return;
+        };
+        if r.part != part {
+            r.part = part;
+            self.sonder();
         }
     }
 
