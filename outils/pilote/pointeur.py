@@ -108,6 +108,21 @@ def jouer(mots):
             pointeur.frame()
             display.flush()
             time.sleep(ecart)
+    elif mots[0] == "pave":
+        # Le pavé tactile (🐞 111) : `n` petits défilements de `pixels` chacun, au doigt, sans
+        # cran — ce que libinput donne d'un glisser à deux doigts —, puis la fin du geste.
+        pixels, n = float(mots[1]), int(mots[2])
+        ecart = float(mots[3]) / 1000 if len(mots) > 3 else 0.016
+        for _ in range(n):
+            pointeur.axis_source(1)  # le doigt
+            pointeur.axis(t(), 0, pixels)
+            pointeur.frame()
+            display.flush()
+            time.sleep(ecart)
+        pointeur.axis_source(1)
+        pointeur.axis_stop(t(), 0)
+        pointeur.frame()
+        display.flush()
     elif mots[0] == "droit-presser":
         bouton(BTN_DROIT, 1)
     elif mots[0] == "droit-relacher":

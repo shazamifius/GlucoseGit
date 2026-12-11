@@ -360,7 +360,7 @@ impl GlucoseApp {
     /// son pied, « + Marquer un jalon », reste à l'écran sous elle, comme « + Nouveau domaine »
     /// sous les domaines (DOM-UI-2). Une liste montrée entière la laisse passer (TIROIR-6). Rend
     /// vrai si elle l'a prise.
-    pub(crate) fn molette_sur_la_machine(&mut self, dy: f64) -> bool {
+    pub(crate) fn molette_sur_la_machine(&mut self, delta: winit::event::MouseScrollDelta) -> bool {
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let ecran = self.screen_frame(largeur, hauteur);
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
@@ -375,7 +375,9 @@ impl GlucoseApp {
             return false;
         }
         let montrees = t.longueur_de_la_liste() - layout.cachees;
-        t.defiler_la_liste(montrees, dy < 0.0);
+        let pas = crate::dock::temps::LIGNE * crate::theme::clamp_ui_scale(cadre.scale);
+        let rangees = t.molette.rangees(delta, pas);
+        t.defiler_la_liste(montrees, rangees);
         self.sonder();
         true
     }

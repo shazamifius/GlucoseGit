@@ -224,8 +224,8 @@ pub struct UiState {
     /// **La question posée** (QUESTION-1, POPUP-1), et ce que sa réponse déclenchera.
     pub question: Option<(question::Question, question::Suite)>,
     /// **Ce que la molette a parcouru sur la palette sans faire une rangée** : le pavé avance
-    /// par fractions, le geste suivant les complète (fiche 72).
-    pub reste_de_la_molette: f32,
+    /// par fractions, le geste suivant les complète (fiche 72 ; la loi partagée, 🐞 111).
+    pub molette_de_la_palette: crate::dock::molette::Molette,
     /// **La dernière recherche** et le résultat où l'on est allé : `F3` va au suivant (fiche 89).
     pub derniere_recherche: Option<(String, usize)>,
     /// **L'index de la recherche**, et le document et la version qu'il plie : il se refait quand le
@@ -347,7 +347,7 @@ impl UiState {
             context_menu_at: None,
             menu_au_doigt: false,
             question: None,
-            reste_de_la_molette: 0.0,
+            molette_de_la_palette: Default::default(),
             derniere_recherche: None,
             index_de_recherche: None,
             documents_ranges: cfg!(target_os = "android"),

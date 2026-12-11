@@ -12,6 +12,7 @@
 #   bash outils/pilote/piloter.sh presser|relacher|milieu-presser|milieu-relacher|droit-presser|droit-relacher
 #   bash outils/pilote/piloter.sh glisser <x0> <y0> <x1> <y1> <ms> <hz>   (le déplacement au clic molette)
 #   bash outils/pilote/piloter.sh molette <crans> [<ms>]   (négatif : on zoome ; positif : on dézoome)
+#   bash outils/pilote/piloter.sh pave <pixels> <n> [<ms>]   (le pavé tactile : n petits défilements au doigt, sans cran)
 #   « glisser » et « molette » rendent la main tout de suite : le pointeur joue le geste pendant
 #   que le script continue — attendre sa durée avant l'ordre suivant (un « relacher » trop tôt
 #   lâche au milieu du geste).
@@ -206,6 +207,7 @@ droit-relacher) ordre 'droit-relacher\n' ;;
 milieu-relacher) ordre 'milieu-relacher\n' ;;
 glisser) ordre 'glisser %s %s %s %s %s %s\n' "$2" "$3" "$4" "$5" "$6" "$7" ;;
 molette) ordre 'molette %s %s\n' "$2" "${3:-80}" ;;
+pave) ordre 'pave %s %s %s\n' "$2" "$3" "${4:-16}" ;;
 taper) wtype_ -s 300 -d 40 -- "$2" ;;
 touche) wtype_ -s 300 -k "$2" ;;
 ctrl) wtype_ -s 300 -M ctrl -k "$2" -m ctrl ;;

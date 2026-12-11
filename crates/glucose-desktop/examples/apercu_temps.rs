@@ -69,6 +69,7 @@ fn temps(regarde: Option<usize>, nom: Option<&str>) -> TempsUi {
         ],
         liste_des_ecrits: false,
         decalage: 0,
+        molette: Default::default(),
     }
 }
 

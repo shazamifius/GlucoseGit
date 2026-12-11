@@ -75,6 +75,8 @@ pub struct TempsUi {
     /// **Les lignes de la liste cachées au-dessus**, les plus récentes (🐞 108) : la molette la
     /// fait défiler d'une ligne par cran, et le pied reste à l'écran sous elle.
     pub decalage: usize,
+    /// Ce que la molette a parcouru sur la liste sans faire une ligne (🐞 111).
+    pub molette: super::molette::Molette,
 }
 
 impl TempsUi {
@@ -137,16 +139,13 @@ impl TempsUi {
         }
     }
 
-    /// **La molette sur la liste** (🐞 108), quand `montrees` lignes en tiennent à l'écran : vers
-    /// les plus anciennes, ou vers les plus récentes — d'une ligne, bornée à ce qui reste caché.
-    pub fn defiler_la_liste(&mut self, montrees: usize, vers_les_anciennes: bool) {
+    /// **La molette sur la liste** (🐞 108), quand `montrees` lignes en tiennent à l'écran :
+    /// `rangees` vers les plus anciennes (négatif : vers les plus récentes), bornée à ce qui
+    /// reste caché.
+    pub fn defiler_la_liste(&mut self, montrees: usize, rangees: isize) {
         let dernier = self.longueur_de_la_liste().saturating_sub(montrees);
-        let premier = self.decalage.min(dernier);
-        self.decalage = if vers_les_anciennes {
-            (premier + 1).min(dernier)
-        } else {
-            premier.saturating_sub(1)
-        };
+        let premier = self.decalage.min(dernier) as isize;
+        self.decalage = (premier + rangees).clamp(0, dernier as isize) as usize;
     }
 
     /// Des gestes viennent de s'écrire : la réglette s'allonge sans relire le fichier.
@@ -212,7 +211,7 @@ pub struct TempsLayout {
 }
 
 /// Hauteur d'une ligne de jalon, en unités de la fiche — son écart compris.
-const LIGNE: f32 = 38.0;
+pub const LIGNE: f32 = 38.0;
 /// L'écart sous une ligne de jalon, dans [`LIGNE`].
 const ECART: f32 = 6.0;
 /// Hauteur d'une ligne du détail du geste regardé.

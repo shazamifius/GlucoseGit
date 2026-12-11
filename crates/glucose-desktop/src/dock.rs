@@ -35,6 +35,7 @@ pub mod clic;
 pub mod discussion;
 pub mod disposition;
 pub mod domains;
+pub mod molette;
 pub mod organize;
 pub mod paint;
 pub mod plugins;

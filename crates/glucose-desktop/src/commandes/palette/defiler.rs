@@ -68,17 +68,17 @@ impl GlucoseApp {
         self.poser_la_palette(etat);
     }
 
-    /// **La molette sur la palette** : une rangée par cran ; le pavé, une rangée par hauteur de
-    /// rangée parcourue — le reste attend le geste suivant. Rend `false` sans palette.
-    pub(crate) fn molette_sur_la_palette(&mut self, rangees: f32) -> bool {
+    /// **La molette sur la palette**, par la loi des listes (🐞 111) : une rangée par cran ; le
+    /// pavé, une rangée par hauteur de rangée parcourue — le reste attend le geste suivant. Rend
+    /// `false` sans palette.
+    pub(crate) fn molette_sur_la_palette(&mut self, delta: winit::event::MouseScrollDelta) -> bool {
         if self.etat_de_la_palette().is_none() {
             return false;
         }
-        let tout = self.ui.reste_de_la_molette + rangees;
-        let entier = tout.trunc();
-        self.ui.reste_de_la_molette = tout - entier;
-        if entier != 0.0 {
-            self.defiler_la_palette(entier as isize);
+        let pas = crate::theme::CIBLE_DU_DOIGT * self.densite() as f32;
+        let rangees = self.ui.molette_de_la_palette.rangees(delta, pas);
+        if rangees != 0 {
+            self.defiler_la_palette(rangees);
         }
         true
     }

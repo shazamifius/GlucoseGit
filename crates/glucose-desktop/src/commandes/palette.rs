@@ -109,7 +109,7 @@ impl GlucoseApp {
             clavier_au_toucher: au_doigt,
             ..Default::default()
         };
-        self.ui.reste_de_la_molette = 0.0;
+        self.ui.molette_de_la_palette = Default::default();
         self.demander(question, Suite::Palette(etat));
     }
 

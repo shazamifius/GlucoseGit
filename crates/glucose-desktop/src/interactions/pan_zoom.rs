@@ -272,13 +272,7 @@ impl GlucoseApp {
         if self.ui.question.is_some() {
             // Sauf la palette, qui défile (fiche 72) : une rangée par cran de molette, ou par
             // hauteur de rangée que le pavé parcourt.
-            let (_, dy, ligne) = deltas(delta);
-            let rangees = if ligne {
-                -dy
-            } else {
-                -dy / (f64::from(crate::theme::CIBLE_DU_DOIGT) * self.densite())
-            };
-            self.molette_sur_la_palette(rangees as f32);
+            self.molette_sur_la_palette(delta);
             return true;
         }
         // La fenêtre de l'éditeur du texte lié prend la molette : elle fait défiler son texte,
@@ -306,11 +300,11 @@ impl GlucoseApp {
             return true;
         }
         // Sur le panneau Domaines, la molette fait défiler ses rangées (fiche 88).
-        if self.molette_sur_les_domaines(deltas(delta).1) {
+        if self.molette_sur_les_domaines(delta) {
             return true;
         }
         // Sur la Time Machine, elle fait défiler ses jalons, son pied à l'écran (🐞 108).
-        if self.molette_sur_la_machine(deltas(delta).1) {
+        if self.molette_sur_la_machine(delta) {
             return true;
         }
         false

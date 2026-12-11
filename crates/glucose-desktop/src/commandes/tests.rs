@@ -466,3 +466,23 @@ fn test_gris_215_alt_g_bascule_les_images_choisies() {
     app.store.set_selected_image_ids(Vec::new());
     assert!(!app.s_applique(Commande::Affichage(glucose_core::types::Affichage::Gris)));
 }
+
+/// **🐞 111 — la loi des listes, sur la palette** : treize quarts de rangée au pavé, chacun trop
+/// petit pour en faire une, en font trois, ni plus ni moins ; le quart qui reste attend, et un
+/// cran de molette fait toujours une rangée.
+#[test]
+fn bug_111_la_palette_au_pave_fait_la_somme() {
+    use crate::dock::molette::{cran, pave};
+    let mut app = palette_ouverte();
+    let quart = f64::from(crate::theme::CIBLE_DU_DOIGT) * app.densite() / 4.0;
+    for _ in 0..13 {
+        app.handle_mouse_wheel(pave(-quart));
+    }
+    assert_eq!(
+        rangees(&app)[0].0,
+        "↑  3 plus haut",
+        "treize quarts : trois"
+    );
+    app.handle_mouse_wheel(cran(-1.0));
+    assert_eq!(rangees(&app)[0].0, "↑  4 plus haut", "un cran : une");
+}

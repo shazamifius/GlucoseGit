@@ -47,7 +47,10 @@ fn bug_108_le_pied_reste_a_l_ecran_et_la_molette_montre_les_anciens() {
     assert_eq!(l.cachees, JALONS - montrees, "ce qui est caché se dit");
     assert_eq!(l.lignes[0].2, JALONS - 1, "le plus récent d'abord");
     for _ in 0..JALONS {
-        assert!(app.molette_sur_la_machine(-1.0), "la molette est à elle");
+        assert!(
+            app.molette_sur_la_machine(crate::dock::molette::cran(-1.0)),
+            "la molette est à elle"
+        );
     }
     assert_eq!(
         app.dock_manager.temps.decalage,
@@ -58,7 +61,7 @@ fn bug_108_le_pied_reste_a_l_ecran_et_la_molette_montre_les_anciens() {
     assert_eq!(l.lignes.last().map(|r| r.2), Some(0), "le premier se voit");
     assert_eq!(l.lignes.len(), montrees, "autant de lignes, plus bas");
     assert!(l.pied.y + l.pied.h <= hauteur, "le pied, toujours");
-    app.molette_sur_la_machine(1.0);
+    app.molette_sur_la_machine(crate::dock::molette::cran(1.0));
     let l = layout_temps_panel(cadre, &app.dock_manager.temps);
     assert_eq!(
         l.lignes.last().map(|r| r.2),
@@ -66,7 +69,7 @@ fn bug_108_le_pied_reste_a_l_ecran_et_la_molette_montre_les_anciens() {
         "un cran remonte d'un"
     );
     for _ in 0..JALONS {
-        app.molette_sur_la_machine(1.0);
+        app.molette_sur_la_machine(crate::dock::molette::cran(1.0));
     }
     let l = layout_temps_panel(cadre, &app.dock_manager.temps);
     assert_eq!(l.lignes[0].2, JALONS - 1, "borné au plus récent");
@@ -77,6 +80,23 @@ fn bug_108_le_pied_reste_a_l_ecran_et_la_molette_montre_les_anciens() {
 #[test]
 fn bug_108_une_liste_entiere_laisse_passer_la_molette() {
     let (mut app, _) = machine_aux_jalons(2);
-    assert!(!app.molette_sur_la_machine(-1.0));
+    assert!(!app.molette_sur_la_machine(crate::dock::molette::cran(-1.0)));
     assert_eq!(app.dock_manager.temps.decalage, 0);
+}
+
+/// **🐞 111 — la loi des listes, sur la Time Machine** : treize quarts de ligne au pavé, chacun
+/// trop petit pour en faire une, en font trois, ni plus ni moins ; un cran de molette fait
+/// toujours une ligne.
+#[test]
+fn bug_111_les_jalons_au_pave_font_la_somme() {
+    use crate::dock::molette::{cran, pave};
+    let (mut app, cadre) = machine_aux_jalons(60);
+    let s = crate::theme::clamp_ui_scale(cadre.scale);
+    let quart = f64::from(crate::dock::temps::LIGNE * s) / 4.0;
+    for _ in 0..13 {
+        assert!(app.molette_sur_la_machine(pave(-quart)));
+    }
+    assert_eq!(app.dock_manager.temps.decalage, 3, "treize quarts : trois");
+    app.molette_sur_la_machine(cran(-1.0));
+    assert_eq!(app.dock_manager.temps.decalage, 4, "un cran : une");
 }

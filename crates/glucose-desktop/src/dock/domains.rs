@@ -206,6 +206,8 @@ pub struct DomainsUi {
     pub ou: Option<Ou>,
     /// La première rangée montrée : la molette fait défiler.
     pub decalage: usize,
+    /// Ce que la molette a parcouru sans faire une rangée (🐞 111).
+    pub molette: super::molette::Molette,
 }
 
 impl DomainsUi {
@@ -296,6 +298,9 @@ pub struct DomainsPanelLayout {
     pub add_button: WidgetRect,
     /// Rangées qui ne tiennent pas dans la hauteur du panneau : la molette les amène.
     pub hidden: usize,
+    /// La hauteur d'une rangée montrée, son écart compris : ce que le pavé parcourt pour en
+    /// faire passer une (🐞 111).
+    pub pas: f32,
     /// Les rangées de la liste « où ? », quand elle est ouverte : `.0` est le rang de la première.
     pub ou: Option<(usize, Vec<WidgetRect>)>,
     /// La hauteur que la liste n'emploie pas, toutes ses rangées posées (ou ce qu'elle dit quand
@@ -402,6 +407,7 @@ pub fn layout_domains_panel(
         rows,
         add_button,
         hidden: total - shown,
+        pas: pitch,
         ou: None,
         reste: libre - employe,
     }
@@ -430,6 +436,7 @@ fn la_liste_ou(
         rows: Vec::new(),
         add_button,
         hidden: n - montres,
+        pas: pitch,
         ou: Some((premier, lignes)),
         reste: libre - n as f32 * pitch,
     }

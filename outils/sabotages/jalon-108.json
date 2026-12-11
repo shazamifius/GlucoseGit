@@ -16,8 +16,8 @@
  {
   "nom": "JALON-108 la molette descend sans borne",
   "fichier": "crates/glucose-desktop/src/dock/temps.rs",
-  "avant": "            (premier + 1).min(dernier)",
-  "apres": "            premier + 1",
+  "avant": "        self.decalage = (premier + rangees).clamp(0, dernier as isize) as usize;",
+  "apres": "        self.decalage = (premier + rangees).max(0) as usize;",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_108"]
  },
  {

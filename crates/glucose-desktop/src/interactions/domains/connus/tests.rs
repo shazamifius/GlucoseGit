@@ -528,7 +528,7 @@ fn une_destination_qui_n_arrive_pas_s_oublie() {
 fn la_molette_fait_defiler_les_rangees() {
     let mut app = app_au_panneau();
     assert!(
-        !app.molette_sur_les_domaines(-1.0),
+        !app.molette_sur_les_domaines(crate::dock::molette::cran(-1.0)),
         "le pointeur n'y est pas"
     );
     // Plus de rangées que l'écran n'en laisse montrer : le panneau a la hauteur de ce qu'il
@@ -551,7 +551,7 @@ fn la_molette_fait_defiler_les_rangees() {
     assert!(montrees < RANGEES, "il faut défiler : {montrees} montrées");
     let caches = RANGEES - montrees;
     for _ in 0..30 {
-        assert!(app.molette_sur_les_domaines(-1.0));
+        assert!(app.molette_sur_les_domaines(crate::dock::molette::cran(-1.0)));
     }
     assert_eq!(
         app.dock_manager.domains.decalage, caches,
@@ -563,19 +563,19 @@ fn la_molette_fait_defiler_les_rangees() {
         Some(RANGEES - 1),
         "la dernière se voit"
     );
-    app.molette_sur_les_domaines(1.0);
+    app.molette_sur_les_domaines(crate::dock::molette::cran(1.0));
     assert_eq!(
         app.dock_manager.domains.decalage,
         caches - 1,
         "un cran remonte d'une"
     );
     for _ in 0..30 {
-        app.molette_sur_les_domaines(1.0);
+        app.molette_sur_les_domaines(crate::dock::molette::cran(1.0));
     }
     assert_eq!(app.dock_manager.domains.decalage, 0, "borné en haut");
     app.dock_manager.tout_fermer();
     assert!(
-        !app.molette_sur_les_domaines(-1.0),
+        !app.molette_sur_les_domaines(crate::dock::molette::cran(-1.0)),
         "panneau fermé : le canevas la reprend"
     );
 }
@@ -644,4 +644,40 @@ fn le_sigle_tire_du_nom_suit_le_nom() {
         choisi,
         "choisi : il reste"
     );
+}
+
+/// **🐞 111 — la loi des listes, sur Domaines** : treize quarts de rangée au pavé, chacun trop
+/// petit pour en faire une, en font trois, ni plus ni moins ; un cran de molette fait toujours une
+/// rangée.
+#[test]
+fn bug_111_les_domaines_au_pave_font_la_somme() {
+    use crate::dock::molette::{cran, pave};
+    let mut app = app_au_panneau();
+    for k in 0..40_i64 {
+        let (_, s) = un_autre_document(&format!("D{k}"), k, "x");
+        recense(&mut app, &format!("/{k}"), &s);
+    }
+    let (l, h) = app.taille_de_la_fenetre();
+    let ecran = app.screen_frame(l, h);
+    let (_, cadre) = crate::dock::cadres_ouverts(&app.dock_manager, &app.store, ecran)
+        .into_iter()
+        .find(|(t, _)| *t == TabId::Domains)
+        .expect("ouvert");
+    app.mouse_pos = (f64::from(cadre.x + 5.0), f64::from(cadre.y + 5.0));
+    let layout = layout_domains_panel(cadre, &app.store, &app.dock_manager.domains);
+    assert!(
+        layout.hidden > 4,
+        "il faut défiler : {} cachées",
+        layout.hidden
+    );
+    let quart = f64::from(layout.pas) / 4.0;
+    for _ in 0..13 {
+        assert!(app.molette_sur_les_domaines(pave(-quart)));
+    }
+    assert_eq!(
+        app.dock_manager.domains.decalage, 3,
+        "treize quarts : trois"
+    );
+    app.molette_sur_les_domaines(cran(-1.0));
+    assert_eq!(app.dock_manager.domains.decalage, 4, "un cran : une");
 }

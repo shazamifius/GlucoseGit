@@ -247,9 +247,9 @@
  },
  {
   "nom": "les fractions du pave perdues",
-  "fichier": "crates/glucose-desktop/src/commandes/palette/defiler.rs",
-  "avant": "        self.ui.reste_de_la_molette = tout - entier;",
-  "apres": "        self.ui.reste_de_la_molette = 0.0;",
+  "fichier": "crates/glucose-desktop/src/dock/molette.rs",
+  "avant": "        self.reste = tout - entier;",
+  "apres": "        self.reste = 0.0;",
   "cmd": [
    "cargo",
    "test",
@@ -265,8 +265,8 @@
  {
   "nom": "la molette jamais a la palette",
   "fichier": "crates/glucose-desktop/src/interactions/pan_zoom.rs",
-  "avant": "            self.molette_sur_la_palette(rangees as f32);",
-  "apres": "            let _ = rangees;",
+  "avant": "            self.molette_sur_la_palette(delta);",
+  "apres": "            let _ = delta;",
   "cmd": [
    "cargo",
    "test",

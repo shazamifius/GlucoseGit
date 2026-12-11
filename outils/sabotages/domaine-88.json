@@ -349,8 +349,8 @@
   {
     "nom": "DOM-UI-4 la molette ne s'arrête pas",
     "fichier": "crates/glucose-desktop/src/interactions/domains/connus.rs",
-    "avant": "        } else if en_dessous > 0 {",
-    "apres": "        } else if true {",
+    "avant": "        ui.decalage = (premier as isize + rangees).clamp(0, dernier) as usize;",
+    "apres": "        ui.decalage = (premier as isize + rangees).max(0) as usize;",
     "cmd": [
       "cargo",
       "test",

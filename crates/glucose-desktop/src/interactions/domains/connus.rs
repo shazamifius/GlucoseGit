@@ -288,7 +288,10 @@ impl GlucoseApp {
     /// **La molette sur le panneau Domaines** fait défiler ses rangées, d'une par cran. Rend vrai si
     /// elle l'a prise. Elle s'arrête quand la dernière rangée est montrée : la mise en page dit ce qui
     /// reste caché, et c'est la seule loi (DOM-UI-2).
-    pub(crate) fn molette_sur_les_domaines(&mut self, dy: f64) -> bool {
+    pub(crate) fn molette_sur_les_domaines(
+        &mut self,
+        delta: winit::event::MouseScrollDelta,
+    ) -> bool {
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let ecran = self.screen_frame(largeur, hauteur);
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
@@ -308,14 +311,12 @@ impl GlucoseApp {
         };
         // Ce qui est montré commence à `premier` ; ce qui reste caché en dessous, c'est `hidden`
         // moins ce qui est caché au-dessus.
-        let en_dessous = layout.hidden.saturating_sub(premier);
-        self.dock_manager.domains.decalage = if dy > 0.0 {
-            premier.saturating_sub(1)
-        } else if en_dessous > 0 {
-            premier + 1
-        } else {
-            premier
-        };
+        // Le dernier premier possible montre la dernière rangée : `hidden` moins ce qui est
+        // caché au-dessus, plus lui. La loi des listes dit de combien avancer (🐞 111).
+        let ui = &mut self.dock_manager.domains;
+        let rangees = ui.molette.rangees(delta, layout.pas);
+        let dernier = layout.hidden as isize;
+        ui.decalage = (premier as isize + rangees).clamp(0, dernier) as usize;
         self.sonder();
         true
     }

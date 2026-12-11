@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "MOLETTE-111 le pavé compte un événement pour une rangée",
+  "fichier": "crates/glucose-desktop/src/dock/molette.rs",
+  "avant": "MouseScrollDelta::PixelDelta(p) if pas > 0.0 => -p.y / f64::from(pas),",
+  "apres": "MouseScrollDelta::PixelDelta(p) if pas > 0.0 => -p.y.signum(),",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_111"]
+ },
+ {
+  "nom": "MOLETTE-111 le reste ne se garde pas",
+  "fichier": "crates/glucose-desktop/src/dock/molette.rs",
+  "avant": "        self.reste = tout - entier;",
+  "apres": "        self.reste = 0.0;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_111"]
+ },
+ {
+  "nom": "MOLETTE-111 un cran ne fait plus une rangée",
+  "fichier": "crates/glucose-desktop/src/dock/molette.rs",
+  "avant": "MouseScrollDelta::LineDelta(_, y) => -f64::from(y),",
+  "apres": "MouseScrollDelta::LineDelta(_, y) => -f64::from(y) / 2.0,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_111"]
+ }
+]
