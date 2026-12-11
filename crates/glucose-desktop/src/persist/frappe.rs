@@ -160,3 +160,5 @@ pub(super) fn ce_qu_attend_une_saisie(fichier: &Path, brouillons: &Path) -> Atte
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod un_geste_tests;

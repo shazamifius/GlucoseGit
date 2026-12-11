@@ -167,6 +167,15 @@ impl GlucoseApp {
         if !transactions.is_empty() {
             self.ecrire_les_gestes(transactions);
         }
+        if let Some(e) = self.disque.ecriture.as_mut() {
+            e.instantane_s_il_est_du(&self.store.project, self.store.in_live_edit());
+            // La réglette de la Time Machine s'allonge sans relire le fichier, des gestes
+            // vraiment écrits : les pas d'une saisie n'en font qu'un (fiche 326).
+            let ecrits = e.prendre_les_gestes_ecrits();
+            if ecrits > 0 {
+                self.dock_manager.temps.noter(ecrits, now_millis());
+            }
+        }
         self.poser_les_ecrits_venus();
         // Après les gestes : une saisie qui vient de se valider s'écrit avant que son texte
         // en cours ne s'oublie.
@@ -192,7 +201,6 @@ impl GlucoseApp {
         let Some(ecriture) = self.disque.ecriture.as_mut() else {
             return;
         };
-        let nombre = transactions.len();
         // Qui a écrit quoi (MCP-AUTEUR), à l'instant même que l'histoire donne à ces gestes.
         for e in &transactions {
             let qui = Auteur::d_une_main(&e.main).and_then(|a| a.en_mots());
@@ -204,18 +212,16 @@ impl GlucoseApp {
                 instant,
             );
         }
-        let premier = ecriture.consigner(
+        let rangs = ecriture.consigner(
             transactions,
             &self.store.project,
             &self.disque.objets,
             instant,
-            self.store.in_live_edit(),
+            self.editing_session.is_some(),
         );
         for r in rectifications {
-            ecriture.rectifier(Some(premier + r.geste), (&r.sujets, &r.texte), instant);
+            ecriture.rectifier(Some(rangs[r.geste]), (&r.sujets, &r.texte), instant);
         }
-        // La réglette de la Time Machine s'allonge sans relire le fichier.
-        self.dock_manager.temps.noter(nombre, instant);
         if !ecriture.brouillon {
             // Un document qui a un nom vient d'être enregistré : c'est l'enregistrement
             // continu de Glucose Tauri, au coût du geste (INVARIANT SAVE-2 inchangé).
@@ -473,6 +479,9 @@ pub(crate) struct Adoption {
 #[cfg(test)]
 #[path = "disque/coller_tests.rs"]
 pub(crate) mod coller_tests;
+#[cfg(test)]
+#[path = "disque/fil_326_tests.rs"]
+mod fil_326_tests;
 #[cfg(test)]
 #[path = "disque/fin_tests.rs"]
 mod fin_tests;

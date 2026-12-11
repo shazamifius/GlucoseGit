@@ -350,8 +350,8 @@
  {
   "nom": "RECTIF-1 : chaque rectification au premier geste de la file",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "ecriture.rectifier(Some(premier + r.geste), (&r.sujets, &r.texte), instant);",
-  "apres": "ecriture.rectifier(Some(premier), (&r.sujets, &r.texte), instant);",
+  "avant": "ecriture.rectifier(Some(rangs[r.geste]), (&r.sujets, &r.texte), instant);",
+  "apres": "ecriture.rectifier(Some(rangs[0]), (&r.sujets, &r.texte), instant);",
   "cmd": [
    "cargo",
    "test",
@@ -364,9 +364,9 @@
  },
  {
   "nom": "RECTIF-1 : la file comptée depuis zéro",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
-  "avant": "let premier = self.gestes;",
-  "apres": "let premier = 0;",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        let rang = self.gestes;\n        match",
+  "apres": "        let rang = 0;\n        match",
   "cmd": [
    "cargo",
    "test",

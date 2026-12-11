@@ -1,0 +1,192 @@
+//! **Une saisie, un seul geste dans le fichier** (fiche 326 ; les deux épreuves du chef, 11/12
+//! 6 h 06), par la vraie application. Un arrêt brutal est une application qu'on lâche sans la
+//! fermer : ce qui a été confié au scribe est sur le disque, rien d'autre.
+
+use crate::app::GlucoseApp;
+use crate::interactions::text_edit::keys::Command;
+use crate::persist::disque::tests::{application, dossier, image_suivante, noter, rouvrir};
+use glucose_core::geometry::Rect;
+use glucose_core::persist::histoire;
+use glucose_core::types::Annotation;
+use std::path::Path;
+
+fn gestes(chemin: &Path) -> usize {
+    let o = histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap();
+    o.gestes.len()
+}
+
+fn note(app: &GlucoseApp) -> (String, Rect) {
+    let p = &app.store.project;
+    let a = p
+        .annotation(&p.active_board_id, "neuve")
+        .expect("le nœud neuf est là");
+    (
+        a.own_text().unwrap_or_default(),
+        a.rect().expect("une boîte"),
+    )
+}
+
+/// Un document nommé, un nœud neuf écrit, ouvert en édition, puis `lignes` lignes tapées, une
+/// image après chacune — comme on tape. Rend aussi combien de gestes le fichier avait avant la
+/// saisie.
+fn taper_une_note(d: &Path, lignes: usize) -> (GlucoseApp, usize) {
+    let mut app = application(d);
+    app.save_to(d.join("note.glucose"));
+    noter(&mut app, "neuve", "titre");
+    image_suivante(&mut app);
+    let avant = gestes(&d.join("note.glucose"));
+    app.start_text_edit("neuve".into(), "titre".into());
+    for i in 1..=lignes {
+        let ligne = format!("\nligne {i}");
+        app.apply_text_command(Command::Insert(ligne), false);
+        image_suivante(&mut app);
+    }
+    (app, avant)
+}
+
+fn texte_tape(lignes: usize) -> String {
+    let mut t = "titre".to_string();
+    for i in 1..=lignes {
+        t.push_str(&format!("\nligne {i}"));
+    }
+    t
+}
+
+/// Une note tapée en 105 lignes laisse un seul geste dans le fichier, avec le même texte ; la
+/// réglette de la Time Machine compte ce qui est écrit.
+#[test]
+fn une_note_tapee_en_105_lignes_laisse_un_seul_geste() {
+    let d = dossier("saisie-un-geste");
+    let chemin = d.join("note.glucose");
+    let (mut app, avant) = taper_une_note(&d, 105);
+    app.commit_editing();
+    image_suivante(&mut app);
+    assert_eq!(
+        gestes(&chemin),
+        avant + 1,
+        "un seul geste pour toute la saisie"
+    );
+    assert_eq!(
+        app.dock_manager.temps.gestes.len(),
+        gestes(&chemin),
+        "la réglette"
+    );
+    let ecrite = note(&app);
+    assert_eq!(ecrite.0, texte_tape(105));
+    assert!(app.fermer_le_document());
+    drop(app);
+    assert_eq!(note(&rouvrir(&d, &chemin)), ecrite, "relue à l'identique");
+}
+
+/// Glucose tué au milieu d'une saisie : à la réouverture, le nœud neuf et le texte tapé jusqu'au
+/// dernier pas sont là — et, validé, il a la place que la saisie sans arrêt lui aurait donnée.
+#[test]
+fn tue_au_milieu_d_une_saisie_le_noeud_et_le_texte_reviennent() {
+    let d = dossier("saisie-un-geste-arret");
+    let (app, _) = taper_une_note(&d, 12);
+    drop(app);
+    let mut relance = application(&d);
+    relance.retrouver_le_travail(None);
+    let session = relance
+        .editing_session
+        .as_ref()
+        .expect("la note est en édition");
+    assert_eq!(session.ann_id, "neuve");
+    assert_eq!(session.buffer, texte_tape(12));
+    relance.commit_editing();
+    image_suivante(&mut relance);
+
+    let temoin_d = dossier("saisie-un-geste-temoin");
+    let (mut temoin, _) = taper_une_note(&temoin_d, 12);
+    temoin.commit_editing();
+    image_suivante(&mut temoin);
+    assert_eq!(
+        note(&relance),
+        note(&temoin),
+        "le même texte, la même place"
+    );
+}
+
+/// Deux saisies dans la même image — valider une note, en ouvrir une autre, y taper — restent
+/// deux gestes : seuls les pas d'une même saisie se fondent.
+#[test]
+fn deux_saisies_font_deux_gestes() {
+    let d = dossier("saisie-un-geste-deux");
+    let chemin = d.join("note.glucose");
+    let (mut app, _) = taper_une_note(&d, 3);
+    noter(&mut app, "autre", "autre");
+    image_suivante(&mut app);
+    let avant = gestes(&chemin);
+    app.apply_text_command(Command::Insert("\nencore\nune".into()), false);
+    app.commit_editing();
+    app.start_text_edit("autre".into(), "autre".into());
+    app.apply_text_command(Command::Insert("\nlà\naussi".into()), false);
+    image_suivante(&mut app);
+    app.commit_editing();
+    image_suivante(&mut app);
+    assert_eq!(gestes(&chemin), avant + 2);
+}
+
+/// Une note et son voisin dessous, la note ouverte, six lignes tapées, puis un instantané au
+/// milieu de la saisie.
+fn instantane_en_tapant(d: &Path) -> GlucoseApp {
+    let mut app = application(d);
+    app.save_to(d.join("note.glucose"));
+    let b = app.store.project.active_board_id.clone();
+    let carte = crate::interactions::resize::tests::text_card;
+    app.store
+        .add_annotation(&b, carte("neuve", 30.0, 40.0, 240.0, "titre"));
+    app.fit_text_card_height("neuve");
+    let bas = note(&app).1.bottom();
+    app.store
+        .add_annotation(&b, carte("dessous", 30.0, bas + 10.0, 240.0, "voisin"));
+    image_suivante(&mut app);
+    app.start_text_edit("neuve".into(), "titre".into());
+    for i in 1..=6 {
+        let ligne = format!("\nligne {i}");
+        app.apply_text_command(Command::Insert(ligne), false);
+        image_suivante(&mut app);
+    }
+    let projet = app.store.project.clone();
+    app.disque
+        .ecriture
+        .as_mut()
+        .expect("écrit")
+        .instantane(&projet);
+    image_suivante(&mut app);
+    app
+}
+
+fn voisin(app: &GlucoseApp) -> Option<f64> {
+    let p = &app.store.project;
+    p.annotation(&p.active_board_id, "dessous")
+        .and_then(Annotation::rect)
+        .map(|r| r.top)
+}
+
+/// Un instantané au milieu d'une saisie s'écrit après ses pas, qu'il contient déjà : sinon le
+/// rejeu les appliquerait deux fois — le voisin qu'elle écarte descendrait deux fois.
+#[test]
+fn un_instantane_au_milieu_d_une_saisie_suit_ses_pas() {
+    let d = dossier("saisie-un-geste-instantane");
+    let mut app = instantane_en_tapant(&d);
+    app.commit_editing();
+    image_suivante(&mut app);
+    let ecarte = voisin(&app);
+    assert!(app.fermer_le_document());
+    drop(app);
+    let relu = rouvrir(&d, &d.join("note.glucose"));
+    assert_eq!(voisin(&relu), ecarte, "le voisin écarté une fois");
+}
+
+/// Après cet instantané, la saisie, raccrochée après les pas écrits, survit encore à un arrêt.
+#[test]
+fn un_instantane_au_milieu_d_une_saisie_la_garde() {
+    let d = dossier("saisie-un-geste-instantane-arret");
+    let app = instantane_en_tapant(&d);
+    drop(app);
+    let mut relance = application(&d);
+    relance.retrouver_le_travail(None);
+    let session = (relance.editing_session.as_ref()).expect("la note est en édition");
+    assert_eq!(session.buffer, texte_tape(6));
+}

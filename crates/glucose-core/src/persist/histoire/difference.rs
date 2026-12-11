@@ -46,11 +46,23 @@ const ABSENT: u8 = 0;
 const ENTIER: u8 = 1;
 const EN_DIFFERENCE: u8 = 2;
 
+thread_local! {
+    static CALCULEES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// **Combien de cases ce fil a mises en différence** (fiche 326) : le travail d'une image se
+/// compte en ce qui se voit, et écrire le fichier ne se voit pas — le fil qui dessine n'en
+/// calcule aucune, ce que son épreuve compte.
+pub fn calculees_sur_ce_fil() -> u64 {
+    CALCULEES.with(std::cell::Cell::get)
+}
+
 /// **L'après vient de s'écrire entier** dans `w`, son marqueur `1` à l'octet `marque`, derrière
 /// l'avant (la plage `avant` de `w`) : il se récrit en différence si c'est plus court. Sous le
 /// schéma qui la dit, il reste entier, et le geste exige ce schéma. Tout se fait dans le tampon
 /// même : une case ne coûte qu'une allocation de plus, celle de sa différence.
 pub(super) fn raccourcir_l_apres(w: &mut Writer, avant: std::ops::Range<usize>, marque: usize) {
+    CALCULEES.with(|n| n.set(n.get() + 1));
     let octets = w.octets();
     let (avant, apres) = (&octets[avant], &octets[marque + 1..]);
     if w.schema() < APRES_EN_DIFFERENCE_DEPUIS {

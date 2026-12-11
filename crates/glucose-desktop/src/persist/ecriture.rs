@@ -14,6 +14,8 @@
 //! quand les gestes écrits depuis **pèsent autant que lui** : rejouer ne coûte alors jamais
 //! plus que relire un instantané, et l'histoire ne grossit que d'un facteur borné. C'est la
 //! règle qu'Automerge applique à ses morceaux incrémentaux ; aucun nombre n'est choisi.
+//! Ce poids, le scribe le tient ([`super::scribe`]) : c'est lui qui encode chaque geste, et le fil
+//! qui dessine ne calcule rien de ce qui s'écrit (fiche 326).
 //!
 //! # Les images à sceller
 //!
@@ -37,11 +39,12 @@
 //! devient le socle de l'IA de Glucose (sa parole du 12/11/2026).
 
 mod noms;
+mod retenue;
 
 use super::objets::{Objets, Source};
 use super::scribe::{chemin_de_saisie, Depart, Octets, Ordre, Scribe};
 use glucose_core::miroir_disque::{images_hors_du_disque, reste_dehors, tableaux_du_disque};
-use glucose_core::persist::histoire::{self, nature, Genre, Geste, Jalon, Ouvert, Saisie, Vue};
+use glucose_core::persist::histoire::{self, nature, Genre, Jalon, Ouvert, Saisie, Vue};
 use glucose_core::persist::histoire::{Auteur, Note, NoteVisee, Retrait};
 use glucose_core::store::journal::{Ecrit, Main};
 use glucose_core::text::Selection;
@@ -58,9 +61,6 @@ pub struct Ecriture {
     /// Vrai pour un document qui n'a pas encore de nom : son fichier est un brouillon, dans le
     /// dossier de l'application, et « Enregistrer » lui en donnera un.
     pub brouillon: bool,
-    /// Octets de gestes écrits depuis le dernier instantané, et taille de celui-ci.
-    depuis: u64,
-    taille: u64,
     /// Qui écrit : un identifiant par lancement — l'humain (MAIN-1).
     auteur: u64,
     /// Les auteurs que ce fichier déclare déjà (MAIN-1).
@@ -82,6 +82,10 @@ pub struct Ecriture {
     histoire: Option<Arc<Ouvert>>,
     /// Le nom de chaque geste partagé écrit pendant ce lancement, et son rang (fiche 269).
     noms: noms::Noms,
+    /// Les pas d'une saisie, pas encore écrits (fiche 326).
+    retenue: Option<retenue::Retenue>,
+    /// Les gestes écrits que la réglette de la Time Machine ne compte pas encore.
+    a_noter: usize,
 }
 
 impl Ecriture {
@@ -106,6 +110,8 @@ impl Ecriture {
             objets: ouvert.objets.iter().map(|(e, t)| (*e, *t)).collect(),
             dernier_geste: ouvert.dernier_geste,
             saisies: saisies.to_path_buf(),
+            depuis: ouvert.octets_depuis_l_instantane,
+            taille: ouvert.taille_de_l_instantane,
         };
         let fichier = chemin_de_saisie(saisies, &chemin);
         let lue = match std::fs::read(&fichier)
@@ -124,8 +130,6 @@ impl Ecriture {
             Scribe::commencer(depart, Arc::clone(objets))?,
             chemin,
             false,
-            ouvert.octets_depuis_l_instantane,
-            ouvert.taille_de_l_instantane,
         );
         e.gestes = ouvert.gestes.len();
         e.dernier_jalon = ouvert.jalons.last().map(|(apres, _)| *apres);
@@ -155,23 +159,19 @@ impl Ecriture {
         let base =
             glucose_core::persist::encode(depart, &glucose_core::types::AssetStore::new(), instant);
         let taille = glucose_core::persist::encode_document(depart).len() as u64;
-        let d = Depart::neuf(chemin.clone(), base, saisies.to_path_buf())?;
+        let d = Depart::neuf(chemin.clone(), base, saisies.to_path_buf(), taille)?;
         Ok(Self::avec(
             Scribe::commencer(d, Arc::clone(objets))?,
             chemin,
             brouillon,
-            0,
-            taille,
         ))
     }
 
-    fn avec(scribe: Scribe, chemin: PathBuf, brouillon: bool, depuis: u64, taille: u64) -> Self {
+    fn avec(scribe: Scribe, chemin: PathBuf, brouillon: bool) -> Self {
         Self {
             scribe,
             chemin,
             brouillon,
-            depuis,
-            taille,
             auteur: auteur_de_ce_lancement(),
             declares: HashSet::new(),
             derniers: HashMap::new(),
@@ -181,6 +181,8 @@ impl Ecriture {
             dernier_jalon: None,
             histoire: None,
             noms: noms::Noms::default(),
+            retenue: None,
+            a_noter: 0,
         }
     }
 
@@ -211,59 +213,49 @@ impl Ecriture {
         self.scribe.envoyer(Ordre::Saisie(self.saisie.clone()));
     }
 
-    /// Écrit les transactions appliquées depuis la dernière fois, scelle les images qui
-    /// entrent, et pose un instantané quand l'histoire le demande. Rend le rang du premier geste
-    /// écrit : la file suit, un rang après l'autre.
+    /// Confie au scribe les transactions appliquées depuis la dernière fois, et scelle les
+    /// images qui entrent. Les pas d'une saisie sont retenus tant qu'elle dure (`en_saisie`) :
+    /// ils s'écriront en un geste ([`retenue`]). Rend le rang du geste qui portera chacune.
     pub fn consigner(
         &mut self,
         ecrits: Vec<Ecrit>,
         projet: &Project,
         objets: &Objets,
         instant: i64,
-        geste_ouvert: bool,
-    ) -> usize {
-        let premier = self.gestes;
+        en_saisie: bool,
+    ) -> Vec<usize> {
         let disque = tableaux_du_disque(projet);
-        for Ecrit {
-            transaction,
-            main,
-            nom,
-            ..
-        } in ecrits
-        {
-            for (board, img) in transaction.images_posees_et_ou() {
+        let mut rangs = Vec::with_capacity(ecrits.len());
+        for ecrit in ecrits {
+            for (board, img) in ecrit.transaction.images_posees_et_ou() {
                 if !reste_dehors(&disque, board, img) {
                     self.sceller(img, objets);
                 }
                 self.sceller_l_affiche(img, objets);
             }
-            let auteur = self.signer(&main);
-            let contenu = histoire::contenu_geste(&Geste {
-                instant,
-                auteur,
-                transaction,
-            });
-            self.depuis += contenu.len() as u64;
-            self.derniers.insert(auteur, self.gestes);
-            if let Some(nom) = nom {
-                self.noms.retenir(nom, self.gestes);
-            }
-            self.gestes += 1;
-            self.envoyer(nature::GESTE, contenu);
+            rangs.push(self.confier(ecrit, instant));
         }
-        // Un geste encore ouvert a déjà changé `projet` sans être écrit : l'instantané le
-        // compterait deux fois au rejeu (la graine 7548). Il attend la fin du geste.
-        if self.depuis >= self.taille && !geste_ouvert {
+        if !en_saisie {
+            self.liberer();
+        }
+        rangs
+    }
+
+    /// **Pose l'instantané que le scribe dit dû** — à chaque image : le scribe pèse les gestes
+    /// sur son fil, et le dit après coup (fiche 326). Un geste encore ouvert a déjà changé
+    /// `projet` sans être écrit : l'instantané le compterait deux fois au rejeu (la graine
+    /// 7548). Il attend la fin du geste — le drapeau reste levé jusque-là.
+    pub fn instantane_s_il_est_du(&mut self, projet: &Project, geste_ouvert: bool) {
+        if !geste_ouvert && self.scribe.instantane_du() {
             self.instantane(projet);
         }
-        premier
     }
 
     /// Pose un instantané de l'état courant, tout de suite.
     pub fn instantane(&mut self, projet: &Project) {
+        // Il contient déjà ce que les pas retenus ont changé : ils s'écrivent avant lui.
+        self.liberer();
         let contenu = histoire::contenu_instantane(projet);
-        self.taille = contenu.len() as u64;
-        self.depuis = 0;
         self.envoyer(nature::INSTANTANE, contenu);
     }
 
@@ -346,6 +338,9 @@ impl Ecriture {
         let Some(rang) = geste.or(self.gestes.checked_sub(1)) else {
             return;
         };
+        if !self.retenir_la_note(rang, (sujets, texte)) {
+            return;
+        }
         let ia = Auteur::de_glucose();
         if self.declares.insert(ia.id) {
             self.envoyer(nature::AUTEUR, histoire::contenu_auteur(&ia));
@@ -427,6 +422,7 @@ impl Ecriture {
         libelle: &str,
         instant: i64,
     ) -> Result<(), String> {
+        self.liberer();
         if genre == Genre::Enregistrement && self.dernier_jalon == Some(self.gestes) {
             return self.scribe.synchroniser();
         }
@@ -463,6 +459,7 @@ impl Ecriture {
     /// quand la prolonger échoue ou bute sur une fin qui ne suit pas la chaîne (ce qu'une
     /// écriture qui ne fait qu'ajouter ne laisse jamais).
     pub fn histoire(&mut self) -> Option<Arc<Ouvert>> {
+        self.liberer();
         self.synchroniser().ok()?;
         let fichier = std::fs::File::open(&self.chemin).ok()?;
         let mut r = std::io::BufReader::new(fichier);

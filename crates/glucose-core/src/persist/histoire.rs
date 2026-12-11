@@ -45,6 +45,7 @@ pub mod ouvrir;
 pub mod saisie;
 pub mod vue;
 
+pub use difference::calculees_sur_ce_fil as differences_calculees_sur_ce_fil;
 pub use geste::Geste;
 pub use ouvrir::{etat_au_geste, ouvrir, prolonger, retour_au_geste, Ouvert};
 pub use saisie::Saisie;

@@ -474,6 +474,7 @@ impl Journal {
             return;
         }
         self.publier(tx.clone(), self.main.clone(), false, None);
+        self.etiqueter_le_dernier_ecrit();
         self.empiler(tx);
     }
 

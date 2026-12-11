@@ -58,9 +58,9 @@
  },
  {
   "nom": "L'agent signé comme l'humain",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
-  "avant": "            let auteur = self.signer(&main);\n",
-  "apres": "            let auteur = self.signer(&Main::Humain);\n            let _ = main;\n",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        let auteur = self.signer(main);\n",
+  "apres": "        let auteur = self.signer(&Main::Humain);\n        let _ = main;\n",
   "cmd": [
    "cargo",
    "test",
@@ -75,9 +75,9 @@
  },
  {
   "nom": "L'écrit sur le geste suivant",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
-  "avant": "            self.derniers.insert(auteur, self.gestes);\n",
-  "apres": "            self.derniers.insert(auteur, self.gestes + 1);\n",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        self.derniers.insert(auteur, self.gestes);\n",
+  "apres": "        self.derniers.insert(auteur, self.gestes + 1);\n",
   "cmd": [
    "cargo",
    "test",
@@ -108,12 +108,20 @@
   ]
  },
  {
-    "nom": "Les écrits de tous les gestes",
-    "fichier": "crates/glucose-desktop/src/agents/executer/temps.rs",
-    "avant": ".filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))",
-    "apres": ".filter(|n| !o.retires.contains(&n.visee()))",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "main_1"]
-  },
+  "nom": "Les écrits de tous les gestes",
+  "fichier": "crates/glucose-desktop/src/agents/executer/temps.rs",
+  "avant": ".filter(|n| n.geste == rang as u64 && !o.retires.contains(&n.visee()))",
+  "apres": ".filter(|n| !o.retires.contains(&n.visee()))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "main_1"
+  ]
+ },
  {
   "nom": "Le geste regardé lu au mauvais rang",
   "fichier": "crates/glucose-desktop/src/dock/temps.rs",

@@ -7,8 +7,9 @@
 //! d'annulation**. Un geste resté ouvert toute la saisie aurait refusé les agents des minutes durant
 //! (`Refus::GesteEnCours`) : chaque pas se ferme donc, et la pile les fond ensuite, par leur
 //! étiquette — aucun délai, aucune constante. Si un autre geste s'intercale (un agent), la saisie en
-//! fait deux, dans l'ordre vrai. **Ce qui est publié ne change pas** : l'histoire et les pairs
-//! reçoivent chaque pas.
+//! fait deux, dans l'ordre vrai. Chaque pas est publié avec son étiquette : les pairs reçoivent
+//! chaque pas, et le fichier les fond lui aussi en un geste (fiche 326,
+//! [`Transaction::fondre_le_pas`]).
 
 use super::{Edit, Journal, Transaction};
 
@@ -35,8 +36,7 @@ impl Journal {
         let meme = etiquette.is_some() && etiquette == self.etiquettes.sommet;
         // Défaire efface l'étiquette du sommet (`oublier_le_sommet`) : rien de défait n'est refondu.
         if let Some(sommet) = self.done.last_mut().filter(|_| meme) {
-            sommet.edits.extend(tx.edits);
-            sommet.fondre_les_pas();
+            sommet.fondre_le_pas(tx);
             // Une saisie revenue à son point de départ ne laisse rien à défaire.
             if sommet.is_empty() {
                 self.done.pop();
@@ -52,11 +52,11 @@ impl Journal {
         self.undone.clear();
     }
 
-    /// Un canevas partagé n'empile pas ici : l'étiquette suit le geste publié jusqu'à sa pile
-    /// (`Participation::empiler`).
+    /// L'étiquette suit le geste publié : jusqu'à la pile de la participation sur un canevas
+    /// partagé (`Participation::empiler`), jusqu'au fichier partout (fiche 326).
     pub(super) fn etiqueter_le_dernier_ecrit(&mut self) {
         if let Some(ecrit) = self.ecrits.last_mut() {
-            ecrit.etiquette = self.etiquettes.prochaine.take();
+            ecrit.etiquette = self.etiquettes.prochaine;
         }
     }
 
@@ -87,3 +87,12 @@ impl Journal {
 #[cfg(test)]
 #[path = "pas_tests.rs"]
 mod tests;
+
+impl Transaction {
+    /// **Fond un pas de plus d'une même saisie** dans ce geste (FONDRE-145) : la pile
+    /// d'annulation, et le fichier depuis la fiche 326.
+    pub fn fondre_le_pas(&mut self, pas: Transaction) {
+        self.edits.extend(pas.edits);
+        self.fondre_les_pas();
+    }
+}

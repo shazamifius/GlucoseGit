@@ -154,8 +154,8 @@
  {
   "nom": "FONDRE-145 — la pile fond comme le fichier",
   "fichier": "crates/glucose-core/src/store/journal/pas.rs",
-  "avant": "sommet.fondre_les_pas();",
-  "apres": "sommet.fondre();",
+  "avant": "        self.fondre_les_pas();\n    }\n}",
+  "apres": "        self.fondre();\n    }\n}",
   "cmd": [
    "bash",
    "outils/borne.sh",

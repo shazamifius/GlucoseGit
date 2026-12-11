@@ -32,38 +32,31 @@
 //!
 //! Le fichier du document s'ouvre pour y écrire **seul** ([`super::verrou`]).
 
+mod octets;
+mod poids;
+
+pub use octets::Octets;
+
 use super::objets::{Objets, Source};
 use super::verrou;
 use glucose_core::hash::sha256;
-use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche, Chaine, Saisie};
+use glucose_core::persist::histoire::{self, nature, ouvrir::Tranche, Chaine, Geste, Saisie};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-/// D'où viennent les octets d'une image à sceller.
-pub enum Octets {
-    Chemin(PathBuf),
-    Memoire(Arc<Vec<u8>>),
-    /// Des octets qu'on attend **ici**, à leur place dans la file : ce qui suit — le geste qui
-    /// pose l'image — ne s'écrit qu'après eux (COLLER-3).
-    Promis(Arc<super::objets::Promesse>),
-    /// Une tranche d'un autre document, vérifiée par son empreinte (BOARDS-2).
-    Tranche {
-        fichier: PathBuf,
-        empreinte: [u8; 32],
-        offset: u64,
-        longueur: u64,
-    },
-}
-
 /// Ce qu'on demande au scribe.
 pub enum Ordre {
-    /// Une entrée déjà encodée : geste, vue, jalon, instantané.
+    /// Une entrée déjà encodée : vue, jalon, instantané, note.
     Entree { nature: u8, contenu: Vec<u8> },
+    /// Un geste, que le scribe encode : sa différence ne se calcule jamais sur le fil qui
+    /// dessine (fiche 326).
+    Geste(Geste),
     /// Mettre les octets d'une image dans le document, sous cette clé.
     Sceller { cle: String, octets: Octets },
     /// Répondre quand tout ce qui précède est sur le disque.
@@ -102,11 +95,20 @@ pub struct Depart {
     pub dernier_geste: Chaine,
     /// Le dossier où vivent les saisies : celui des brouillons.
     pub saisies: PathBuf,
+    /// Octets de gestes écrits depuis le dernier instantané, et taille de celui-ci.
+    pub depuis: u64,
+    pub taille: u64,
 }
 
 impl Depart {
     /// Un fichier neuf, qui commencera par cette base.
-    pub fn neuf(chemin: PathBuf, base: Vec<u8>, saisies: PathBuf) -> Result<Self, String> {
+    /// `taille` : celle de son document, l'instantané que la base porte.
+    pub fn neuf(
+        chemin: PathBuf,
+        base: Vec<u8>,
+        saisies: PathBuf,
+        taille: u64,
+    ) -> Result<Self, String> {
         let chaine = Chaine::de_la_base(&base).map_err(|e| e.to_string())?;
         Ok(Self {
             chemin,
@@ -118,6 +120,8 @@ impl Depart {
             base: Some(base),
             dernier_geste: chaine,
             saisies,
+            depuis: 0,
+            taille,
         })
     }
 }
@@ -130,6 +134,8 @@ pub struct Scribe {
     erreur: Arc<Mutex<Option<String>>>,
     /// Où la fin ignorée du fichier a été mise de côté avant d'être recouverte (FIN-1).
     mise_de_cote: Option<PathBuf>,
+    /// Levé quand les gestes écrits depuis le dernier instantané pèsent autant que lui.
+    instantane_du: Arc<AtomicBool>,
 }
 
 impl Scribe {
@@ -141,7 +147,8 @@ impl Scribe {
     /// fichier suivant. La base d'un document neuf ne pèse que son document (quelques
     /// kilo-octets) : l'écrire ici ne coûte rien de visible.
     pub fn commencer(depart: Depart, objets: Arc<Objets>) -> Result<Self, String> {
-        let mut plume = Plume::ouvrir(depart)?;
+        let instantane_du = Arc::new(AtomicBool::new(depart.depuis >= depart.taille));
+        let mut plume = Plume::ouvrir(depart, Arc::clone(&instantane_du))?;
         let mise_de_cote = plume.mise_de_cote.take();
         objets.porter(Some(plume.chemin.clone()));
         let (vers, recu) = channel();
@@ -156,7 +163,13 @@ impl Scribe {
             fil: Some(fil),
             erreur,
             mise_de_cote,
+            instantane_du,
         })
+    }
+
+    /// **Un instantané est-il dû ?** Le prendre baisse le drapeau : qui le prend le pose.
+    pub fn instantane_du(&self) -> bool {
+        self.instantane_du.swap(false, Ordering::Acquire)
     }
 
     /// Où la fin ignorée du fichier a été mise de côté à l'ouverture, s'il en avait une.
@@ -244,6 +257,7 @@ struct Plume {
     saisie: Option<(Chaine, Saisie)>,
     /// Où la fin ignorée a été mise de côté à l'ouverture — rendu par [`Scribe::commencer`].
     mise_de_cote: Option<PathBuf>,
+    poids: poids::Poids,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -301,7 +315,7 @@ fn signaler(erreur: &Mutex<Option<String>>, e: &str) {
 }
 
 impl Plume {
-    fn ouvrir(depart: Depart) -> Result<Self, String> {
+    fn ouvrir(depart: Depart, instantane_du: Arc<AtomicBool>) -> Result<Self, String> {
         let dire = |e: std::io::Error| verrou::dire(&depart.chemin, &e);
         let mut fichier = match &depart.base {
             Some(base) => {
@@ -337,20 +351,14 @@ impl Plume {
             saisies: depart.saisies,
             saisie: None,
             mise_de_cote,
+            poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
         })
     }
 
     fn traiter(&mut self, ordre: Ordre, objets: &Objets, tour: &mut Tour) -> Result<(), String> {
         match ordre {
-            Ordre::Entree { nature, contenu } => {
-                self.dire_le_schema(histoire::schema_de_l_entree(nature, &contenu))?;
-                let e = self.chaine.encadrer(nature, &contenu);
-                self.ajouter(&[&e])?;
-                if nature == nature::GESTE {
-                    self.dernier_geste = self.chaine;
-                }
-                Ok(())
-            }
+            Ordre::Entree { nature, contenu } => self.entree(nature, &contenu),
+            Ordre::Geste(g) => self.entree(nature::GESTE, &histoire::contenu_geste(&g)),
             Ordre::Sceller { cle, octets } => self.sceller(&cle, octets, objets),
             Ordre::Synchroniser(r) => {
                 tour.attentes.push(r);
@@ -375,6 +383,17 @@ impl Plume {
                 Ok(())
             }
         }
+    }
+
+    fn entree(&mut self, nature: u8, contenu: &[u8]) -> Result<(), String> {
+        self.dire_le_schema(histoire::schema_de_l_entree(nature, contenu))?;
+        let e = self.chaine.encadrer(nature, contenu);
+        self.ajouter(&[&e])?;
+        if nature == nature::GESTE {
+            self.dernier_geste = self.chaine;
+        }
+        self.poids.compter(nature, contenu.len());
+        Ok(())
     }
 
     /// **🐞 97 : avant une entrée qu'une version encore en usage ne saurait pas lire**, l'en-tête
@@ -416,7 +435,7 @@ impl Plume {
     }
 
     fn sceller(&mut self, cle: &str, octets: Octets, objets: &Objets) -> Result<(), String> {
-        let octets = lire_les_octets(cle, octets)?;
+        let octets = octets::lire_les_octets(cle, octets)?;
         // Zéro octet n'est jamais une image : sceller le vide, c'est perdre l'image sans le
         // dire (COLLER-2). L'erreur se dit, et l'image reste à sceller.
         if octets.is_empty() {
@@ -513,37 +532,6 @@ impl Plume {
         self.saisie = Some((point, saisie));
         Ok(())
     }
-}
-
-/// Les octets d'une image à sceller, d'où qu'ils viennent. Une promesse s'attend **ici** : le
-/// scribe ne passe à la suite de sa file — le geste qui pose l'image — qu'une fois ses octets
-/// tenus (COLLER-3).
-fn lire_les_octets(cle: &str, octets: Octets) -> Result<Arc<Vec<u8>>, String> {
-    Ok(match octets {
-        Octets::Memoire(o) => o,
-        Octets::Promis(p) => p
-            .attendre()
-            .ok_or_else(|| format!("image non incorporée, {cle} : son encodage n'a pas abouti"))?,
-        Octets::Chemin(p) => Arc::new(
-            std::fs::read(&p)
-                .map_err(|e| format!("image non incorporée, {} : {e}", p.display()))?,
-        ),
-        Octets::Tranche {
-            fichier,
-            empreinte,
-            offset,
-            longueur,
-        } => Arc::new(
-            super::objets::lire_une_tranche(&fichier, &empreinte, offset, longueur).ok_or_else(
-                || {
-                    format!(
-                        "image non incorporée : sa tranche de {} est illisible ou abîmée",
-                        fichier.display()
-                    )
-                },
-            )?,
-        ),
-    })
 }
 
 /// **Recouvre ce qui ne suit pas la chaîne** — une fin déchirée par un plantage, ou toute une

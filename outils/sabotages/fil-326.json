@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "FIL-326 le fil de l'écran encode le geste",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        self.scribe.envoyer(Ordre::Geste(Geste {",
+  "apres": "        let _ = glucose_core::persist::histoire::contenu_geste(&Geste {\n            instant,\n            auteur,\n            transaction: transaction.clone(),\n        });\n        self.scribe.envoyer(Ordre::Geste(Geste {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fil_326"
+  ]
+ },
+ {
+  "nom": "FIL-326 aucun instantané n'est jamais dû",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/poids.rs",
+  "avant": "                self.du.store(true, Ordering::Release);",
+  "apres": "                self.du.store(false, Ordering::Release);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fil_326"
+  ]
+ },
+ {
+  "nom": "FIL-326 l'instantané redemandé à chaque image",
+  "fichier": "crates/glucose-desktop/src/persist/scribe/poids.rs",
+  "avant": "                self.depuis = 0;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "fil_326"
+  ]
+ }
+]

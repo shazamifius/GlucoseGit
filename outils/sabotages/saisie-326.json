@@ -1,0 +1,86 @@
+[
+ {
+  "nom": "SAISIE-326 chaque pas s'écrit tout de suite",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "        if !en_saisie {\n            self.liberer();\n        }",
+  "apres": "        self.liberer();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_geste_tests"
+  ]
+ },
+ {
+  "nom": "SAISIE-326 les pas d'une autre saisie se fondent",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        let meme = |r: &Retenue| Some(r.etiquette) == etiquette && r.main == main;",
+  "apres": "        let meme = |r: &Retenue| etiquette.is_some() && r.main == main;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_geste_tests"
+  ]
+ },
+ {
+  "nom": "SAISIE-326 la saisie n'est pas raccrochée",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        if self.saisie.is_some() {\n            self.scribe.envoyer(Ordre::Saisie(self.saisie.clone()));\n        }",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_geste_tests"
+  ]
+ },
+ {
+  "nom": "SAISIE-326 l'instantané avant les pas retenus",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "        // Il contient déjà ce que les pas retenus ont changé : ils s'écrivent avant lui.\n        self.liberer();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_geste_tests"
+  ]
+ },
+ {
+  "nom": "SAISIE-326 la réglette compte les pas",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        let rang = self.gestes;\n        match (self.retenue.as_mut(), etiquette) {",
+  "apres": "        let rang = self.gestes;\n        self.a_noter += usize::from(self.retenue.is_some());\n        match (self.retenue.as_mut(), etiquette) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_geste_tests"
+  ]
+ },
+ {
+  "nom": "SAISIE-326 l'étiquette ne suit pas l'écrit",
+  "fichier": "crates/glucose-core/src/store/journal.rs",
+  "avant": "        self.publier(tx.clone(), self.main.clone(), false, None);\n        self.etiqueter_le_dernier_ecrit();",
+  "apres": "        self.publier(tx.clone(), self.main.clone(), false, None);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "un_geste_tests"
+  ]
+ }
+]
