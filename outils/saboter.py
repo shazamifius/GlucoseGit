@@ -42,7 +42,7 @@ PLANTAGE_DE_RUSTC = "the compiler unexpectedly panicked"
 
 
 def bornee(cmd):
-    """**Toute compilation passe par la borne** (CLAUDE.md, « Les commandes ») : 1 991 entrées de
+    """**Toute compilation passe par la borne** (docs/COMMANDES.md) : 1 991 entrées de
     `outils/sabotages/` disent encore `cargo …` nu, d'avant la règle — un `cargo test` nu a figé sa
     machine deux heures et demie le 12/11. La borne se met ici, là où la commande se joue, plutôt
     que dans chaque entrée : une seule place, et aucune entrée future ne peut l'oublier (fiche 217)."""
