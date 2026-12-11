@@ -122,8 +122,8 @@
  {
   "nom": "305 — le contenu d'une minimisée a sa tuile (posé en double)",
   "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
-  "avant": "if !volants.contains(ann.id()) && !reduit {",
-  "apres": "if !volants.contains(ann.id()) {",
+  "avant": "if !volants.contains(ann.id()) && !en_geste(rang) && !reduit {",
+  "apres": "if !volants.contains(ann.id()) && !en_geste(rang) {",
   "cmd": [
    "bash",
    "outils/borne.sh",

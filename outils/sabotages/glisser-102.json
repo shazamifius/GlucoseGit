@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "GLISSER-102 la tuile garde ce que le geste touche",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "if !volants.contains(ann.id()) && !en_geste(rang) && !reduit {",
+  "apres": "if !volants.contains(ann.id()) && !reduit {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_102_"
+  ]
+ },
+ {
+  "nom": "GLISSER-102 les boucles ne dessinent pas ce que le geste touche",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/recolte.rs",
+  "avant": "(a, volant || en_geste.binary_search(&i).is_ok())",
+  "apres": "(a, volant || (en_geste.binary_search(&i).is_ok() && false))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_102_"
+  ]
+ },
+ {
+  "nom": "GLISSER-102 le rendu ne dit pas le geste",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "let lecture = (overlay.eclairages, overlay.designees, edition, en_geste);",
+  "apres": "let lecture = (overlay.eclairages, overlay.designees, edition, { let _ = en_geste; &[][..] });",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_102_"
+  ]
+ },
+ {
+  "nom": "GLISSER-102 le noyau ne rend pas les annotations touchées",
+  "fichier": "crates/glucose-core/src/quadtree/geste.rs",
+  "avant": "        &self.touches[ANNOTATIONS]\n    }",
+  "apres": "        let _ = ANNOTATIONS;\n        &[]\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_102_"
+  ]
+ }
+]

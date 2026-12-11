@@ -165,7 +165,7 @@ fn test_53_les_tuiles_se_batissent_sous_budget_et_le_retard_se_dessine_a_l_ancie
     let ecran = ecran_du_monde(&regime);
     let mut pavage = Pavage::default();
     let a_l_ancienne = |p: &Pavage| {
-        let retard = Some(p.perimees.clone());
+        let retard = Some(Retard::des_cellules(p.perimees.clone()));
         let mut v: Vec<String> = a_dessiner(board, pass, (None, retard.as_ref()))
             .map(|a| a.id().to_string())
             .collect();
@@ -175,7 +175,7 @@ fn test_53_les_tuiles_se_batissent_sous_budget_et_le_retard_se_dessine_a_l_ancie
     let avancer = |p: &mut Pavage| {
         p.avancer(
             (kit, &store, pass),
-            (&[], &[], None),
+            (&[], &[], None, &[]),
             (Duration::ZERO, ecran),
         );
     };
@@ -242,7 +242,7 @@ fn test_53_une_tuile_perimee_n_est_pas_posee() {
             header_h: 0.0,
             densite: 1.0,
         };
-        p.avancer((kit, store, pass), (&[], &[], None), (budget, ecran));
+        p.avancer((kit, store, pass), (&[], &[], None, &[]), (budget, ecran));
     };
     avancer(&store, Duration::from_secs(60), &mut pavage);
     assert_eq!(pavage.tuiles.len(), 3);
@@ -312,7 +312,7 @@ fn test_305_l_ordre_de_dessin_du_monde_est_celui_du_tableau() {
     let mut pavage = Pavage::default();
     pavage.avancer(
         (renderer.kit(), &store, pass),
-        (&[], &[], None),
+        (&[], &[], None, &[]),
         (Duration::from_secs(60), ecran_du_monde(&regime)),
     );
     let (formes, lueurs) = pavage.a_poser(&regime);
@@ -397,7 +397,7 @@ fn test_305_la_lueur_de_la_tuile_est_celle_de_l_ancien_chemin_a_toute_echelle() 
         let mut pavage = Pavage::default();
         pavage.avancer(
             (kit, &store, pass),
-            (&[], &[], None),
+            (&[], &[], None, &[]),
             (Duration::from_secs(60), ecran_du_monde(&regime)),
         );
         let (_, monde) = pavage.a_poser(&regime);
@@ -488,7 +488,7 @@ fn test_305_le_contenu_d_une_minimisee_n_a_pas_de_tuile() {
     let mut pavage = Pavage::default();
     pavage.avancer(
         (renderer.kit(), &store, pass),
-        (&[], &[], None),
+        (&[], &[], None, &[]),
         (Duration::from_secs(60), ecran_du_monde(&regime)),
     );
     assert_eq!(pavage.tuiles.len(), 1, "seul le texte libre a sa tuile");
@@ -535,7 +535,7 @@ fn test_69_seuls_les_volants_qui_se_voient_se_dessinent_a_part() {
         header_h: 0.0,
         densite: 1.0,
     };
-    let retard = std::collections::HashSet::new();
+    let retard = Retard::default();
     let mut ids: Vec<String> = a_dessiner(board, pass, (None, Some(&retard)))
         .map(|a| a.id().to_string())
         .collect();
@@ -593,7 +593,7 @@ fn test_69_sept_tuiles_perimees_une_seule_se_releve_sous_un_budget_epuise() {
             header_h: 0.0,
             densite: 1.0,
         };
-        p.avancer((kit, store, pass), (&[], &[], None), (budget, ecran));
+        p.avancer((kit, store, pass), (&[], &[], None, &[]), (budget, ecran));
     };
     avancer(&store, Duration::from_secs(60), &mut pavage);
     assert_eq!(pavage.tuiles.len(), 7, "sept tuiles prêtes");

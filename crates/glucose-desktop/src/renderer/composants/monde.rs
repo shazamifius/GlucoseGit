@@ -53,6 +53,9 @@ struct Repere {
     designees: Vec<(String, f32)>,
     /// Les nœuds qui se voient ailleurs que dans le document : glissade, saisie.
     volants: Vec<String>,
+    /// Les annotations que le geste en cours a touchées (🐞 102) : la version du document n'avance
+    /// qu'à sa fin, et la tuile gardait la lueur d'un texte qu'on glisse à sa place de départ.
+    en_geste: Vec<u32>,
 }
 
 /// Une tuile : le gris de ses nœuds, en unités du monde relatives à son origine.
@@ -81,16 +84,18 @@ pub(in crate::renderer) struct Pavage {
     prochain: u32,
     versions: u64,
     /// Les cellules dont la tuile attend d'être relevée : absente, ou relevée pour d'autres nœuds.
-    perimees: Retard,
+    perimees: HashSet<(i32, i32)>,
     /// Cette image : a-t-on résumé tout le tableau, et combien de tuiles a-t-on relevées (la mesure).
     pub(in crate::renderer) cette_image: (bool, u32),
 }
 
-/// Ce que le monde lit hors du document : les passages qui brillent, les lueurs désignées, la saisie.
+/// Ce que le monde lit hors du document : les passages qui brillent, les lueurs désignées, la saisie,
+/// les annotations que le geste en cours a touchées.
 pub(in crate::renderer) type Reglages<'a> = (
     &'a [Eclairage],
     &'a [(String, f32)],
     Option<&'a TextEditSession>,
+    &'a [u32],
 );
 
 /// Ce que le gris d'un nœud lit, hors de lui : tout le reste d'une image à l'autre.
@@ -118,9 +123,26 @@ struct Cellule {
     cle: u64,
 }
 
-/// **Les cellules dont la tuile n'est pas à jour** : leurs nœuds se dessinent, cette image, par
-/// l'ancien chemin — à leur place vue — et non par la tuile (qui n'est pas posée).
-pub(in crate::renderer) type Retard = HashSet<(i32, i32)>;
+/// **Ce que les tuiles ne portent pas à cette image** : les cellules dont la tuile n'est pas à
+/// jour, et les annotations que le geste en cours a touchées (🐞 102). Les unes et les autres se
+/// dessinent par l'ancien chemin — à leur place vue — et non par la tuile.
+#[derive(Debug, Clone, Default)]
+pub(in crate::renderer) struct Retard {
+    pub cellules: HashSet<(i32, i32)>,
+    /// Triées : les indices au présent (`SuiviDuGeste::annotations_touchees`).
+    pub en_geste: Vec<u32>,
+}
+
+#[cfg(test)]
+impl Retard {
+    /// Seulement des cellules pas encore prêtes : hors geste.
+    pub fn des_cellules(cellules: HashSet<(i32, i32)>) -> Self {
+        Self {
+            cellules,
+            en_geste: Vec::new(),
+        }
+    }
+}
 
 /// **Ce qu'une image donne aux tuiles** : le quart de la période d'une image à cent images par
 /// seconde (la charte) — dix millisecondes, le quart. À toute échelle : un tableau qui change ou qui
@@ -142,7 +164,7 @@ impl Pavage {
     pub(in crate::renderer) fn avancer(
         &mut self,
         (kit, store, pass): (PaintKit<'_>, &Store, ViewPass<'_>),
-        (eclairages, designees, edition): Reglages<'_>,
+        (eclairages, designees, edition, en_geste): Reglages<'_>,
         (budget, ecran): (Duration, [f64; 4]),
     ) {
         self.cette_image = (false, 0);
@@ -153,7 +175,12 @@ impl Pavage {
         let Some(board) = pass.board else {
             return;
         };
-        let repere = repere_de(board, (store, kit), (pass, eclairages, designees, edition));
+        let repere = repere_de(
+            board,
+            (store, kit),
+            (pass, eclairages, designees, edition),
+            en_geste,
+        );
         let en_cours = self.chantier.as_ref().is_some_and(|c| c.repere == repere);
         if !en_cours && self.repere.as_ref() == Some(&repere) {
             return;
@@ -243,7 +270,11 @@ impl Pavage {
         // Les lueurs vivent dans les tuiles à toute échelle (leur géométrie est homogène à
         // l'échelle) ; les formes, seulement au gris : au-dessus, chaque texte a sa texture.
         let formes = if gris { formes } else { Default::default() };
-        (formes, lueurs, Some(self.perimees.clone()))
+        let retard = Retard {
+            cellules: self.perimees.clone(),
+            en_geste: lecture.3.to_vec(),
+        };
+        (formes, lueurs, Some(retard))
     }
 
     /// **Le monde de cette image** : les tuiles qui touchent l'écran — leurs formes et leurs lueurs.
@@ -354,6 +385,7 @@ impl Chantier {
     /// sont pas à leur place du document n'y sont pas. `a_faire` se remplit à l'ouverture.
     fn ouvrir(board: &Board, repere: Repere, lecture: &Lecture<'_>) -> Self {
         let volants: HashSet<&str> = repere.volants.iter().map(String::as_str).collect();
+        let en_geste = |rang: usize| repere.en_geste.binary_search(&(rang as u32)).is_ok();
         let mut par_cellule: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
         // Le contenu d'une minimisée se dessine par ses sous-vues, à son échelle : jamais à sa place vraie.
         let reduites = glucose_core::membrane_reduite::carte_des_reductions(board, None);
@@ -362,7 +394,7 @@ impl Chantier {
                 continue;
             };
             let reduit = reduites.as_ref().is_some_and(|c| c.de(ann.id()).is_some());
-            if !volants.contains(ann.id()) && !reduit {
+            if !volants.contains(ann.id()) && !en_geste(rang) && !reduit {
                 par_cellule.entry(cellule).or_default().push(rang);
             }
         }
@@ -401,6 +433,7 @@ fn repere_de(
     board: &Board,
     (store, kit): (&Store, PaintKit<'_>),
     (pass, eclairages, designees, edition): DeLImage<'_>,
+    en_geste: &[u32],
 ) -> Repere {
     let mut volants: Vec<String> = pass.vues.iter().map(|(_, v)| v.id().to_string()).collect();
     volants.extend(edition.map(|e| e.ann_id.clone()));
@@ -415,6 +448,7 @@ fn repere_de(
         eclairages: eclairages.to_vec(),
         designees: designees.to_vec(),
         volants,
+        en_geste: en_geste.to_vec(),
     }
 }
 

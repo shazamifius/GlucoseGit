@@ -73,17 +73,22 @@ pub(in crate::renderer) fn a_dessiner<'a>(
     // glissent, dont quelques dizaines se voient, et la boucle des lueurs en parcourait quatre mille
     // à chaque image (6 ms) pour n'en poser que trente.
     let visibles = pass.visibles_de(board);
-    let volants = visibles
-        .annotations_marquees()
+    // Ce que le geste en cours a touché n'est pas dans les tuiles (🐞 102) : un volant comme un autre.
+    let en_geste = &retard.en_geste;
+    let marquees = move || {
+        (visibles.annotations_marquees())
+            .zip(visibles.annotations_indexees())
+            .map(|((a, volant), (i, _))| (a, volant || en_geste.binary_search(&i).is_ok()))
+    };
+    let volants = marquees()
         .filter(|(_, volant)| *volant)
         .map(|(a, _)| a)
         .chain(saisi);
     // Un volant n'est dans aucune tuile : il vient déjà par `volants`, une seule fois.
-    let en_retard = visibles
-        .annotations_marquees()
+    let en_retard = marquees()
         .filter(move |(a, volant)| {
             !volant
-                && cellule_de(a).is_none_or(|c| retard.contains(&c))
+                && cellule_de(a).is_none_or(|c| retard.cellules.contains(&c))
                 && !saisi.is_some_and(|s| s.id() == a.id())
         })
         .map(|(a, _)| a);

@@ -42,8 +42,8 @@
  {
   "nom": "53 — le pense-bête (sans tuile) n'est plus dessiné à l'ancienne",
   "fichier": "crates/glucose-desktop/src/renderer/voies/recolte.rs",
-  "avant": "cellule_de(a).is_none_or(|c| retard.contains(&c))",
-  "apres": "cellule_de(a).is_some_and(|c| retard.contains(&c))",
+  "avant": "cellule_de(a).is_none_or(|c| retard.cellules.contains(&c))",
+  "apres": "cellule_de(a).is_some_and(|c| retard.cellules.contains(&c))",
   "cmd": [
    "bash",
    "outils/borne.sh",

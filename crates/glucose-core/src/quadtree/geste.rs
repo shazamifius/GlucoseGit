@@ -123,6 +123,16 @@ impl SuiviDuGeste {
         (self.numero, self.lues, longueurs)
     }
 
+    /// **Les annotations que le geste en cours a touchées**, par leur indice au présent, triées —
+    /// rien hors geste. Elles ne sont à leur place du document publié qu'à sa fin : ce qui ne se
+    /// refait qu'à la fin d'un geste (les tuiles du monde, 🐞 102) les laisse aux boucles.
+    pub fn annotations_touchees(&self) -> &[u32] {
+        if self.numero == 0 {
+            return &[];
+        }
+        &self.touches[ANNOTATIONS]
+    }
+
     /// **Les rangs, au présent, de ce que le geste en cours a touché** — rien hors geste. Une
     /// flèche qui contourne s'en sert pour savoir si son itinéraire tient encore (FLECHE-5).
     pub fn touches_au_present(&self, board: &Board) -> Vec<u32> {

@@ -1096,7 +1096,7 @@ fn test_la_lueur_suit_la_carte_qu_on_ecrit_sur_les_deux_voies() {
 /// Ce que les deux entrées du rendu font de l'application telle qu'elle est — sa saisie en
 /// cours comprise : l'image du processeur ([`crate::renderer::Renderer::render`]) et les lueurs
 /// que la voie graphique confie ([`crate::renderer::Renderer::rendre_les_couches`]).
-fn rendus_de_l_application(
+pub(super) fn rendus_de_l_application(
     app: &mut crate::app::GlucoseApp,
 ) -> (Pixmap, Vec<crate::present::lueurs_gpu::Lueur>) {
     let (l, h) = (1200, 800);
