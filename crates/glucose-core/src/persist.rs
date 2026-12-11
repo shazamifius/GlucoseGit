@@ -40,6 +40,7 @@
 pub mod bytes;
 pub mod container;
 pub mod histoire;
+pub mod inflate;
 pub mod manifest;
 pub mod tauri;
 

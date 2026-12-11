@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "INFLATE-340 la table des longueurs décalée d'un cran",
+  "fichier": "crates/glucose-core/src/persist/inflate.rs",
+  "avant": "    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,",
+  "apres": "    4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "inflate_miniz", "--", "trois_mille"]
+ },
+ {
+  "nom": "INFLATE-340 les bits de plus des distances décalés d'un cran",
+  "fichier": "crates/glucose-core/src/persist/inflate.rs",
+  "avant": "    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,",
+  "apres": "    0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "inflate_miniz", "--", "trois_mille"]
+ },
+ {
+  "nom": "INFLATE-340 un code des distances vide refusé",
+  "fichier": "crates/glucose-core/src/persist/inflate.rs",
+  "avant": "        self.compte[2..].iter().all(|&c| c == 0)",
+  "apres": "        self.compte[1..].iter().map(|&c| usize::from(c)).sum::<usize>() == 1",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "inflate"]
+ },
+ {
+  "nom": "INFLATE-340 la sortie sans limite",
+  "fichier": "crates/glucose-core/src/persist/inflate.rs",
+  "avant": "        if self.sortie.len().saturating_add(n) > self.limite {",
+  "apres": "        if false {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "inflate"]
+ },
+ {
+  "nom": "INFLATE-340 le complément d'un bloc stocké pas vérifié",
+  "fichier": "crates/glucose-core/src/persist/inflate.rs",
+  "avant": "        if longueur != !complement & 0xffff {",
+  "apres": "        if false {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "inflate"]
+ }
+]
