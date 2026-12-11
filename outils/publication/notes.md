@@ -15,7 +15,7 @@
 * **Plus rapide** : tirer une poignée contre six mille voisins coûtait 157 ms par mouvement, quelques millisecondes maintenant ; les tuiles se bâtissent sous un budget par image, à toute échelle ; une longue file de photos en retard ne ralentit plus l'image.
 * **La sécurité** : une bibliothèque de lecture de JSON mise à jour (une pile qui pouvait déborder sur un JSON profondément imbriqué).
 
-**Mettez à jour toutes vos machines, téléphone compris** : un document où cette version a écrit ne s'ouvre plus dans une version plus ancienne.
+**Mettez à jour toutes vos machines, téléphone compris** : un document où cette version a écrit ne s'ouvre plus dans une version plus ancienne. Dans un canevas partagé, un appareil pas à jour ne voit pas les textes neufs : mettez-le à jour.
 
 **Vous venez de la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8 : mettez à jour toutes vos machines, téléphone compris. Après ce changement, un élément retiré sur une machine peut revenir d'une autre, et un élément différent des deux côtés est gardé en double.
 
