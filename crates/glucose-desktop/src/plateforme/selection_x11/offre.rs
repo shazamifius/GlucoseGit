@@ -6,7 +6,7 @@ use super::super::selection_unix::{
     FICHIERS_GNOME, LISTE_D_URI, LOT, PNG, TEXTE, TEXTE_UTF8, UTF8_STRING,
 };
 use super::Atomes;
-use crate::interactions::clipboard::{Formes, Pour};
+use crate::plateforme::selection::{Formes, Pour};
 use x11rb::protocol::xproto::Atom;
 
 pub(super) use super::super::selection_unix::Rendu;

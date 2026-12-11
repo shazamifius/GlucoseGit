@@ -4,7 +4,7 @@
 use super::{vue_sur_la_case, Temps};
 use crate::app::GlucoseApp;
 use crate::canvas::world_to_screen;
-use crate::interactions::pave::Mouvement;
+use crate::plateforme::pave::Mouvement;
 use glucose_core::store::storyboard::Grille;
 use glucose_core::types::Viewport;
 use winit::dpi::PhysicalPosition;

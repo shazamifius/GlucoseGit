@@ -77,11 +77,11 @@ pub fn part_d_ici() -> bool {
 /// fenêtre doit avoir été peinte juste avant (voir l'en-tête).
 pub fn glisser(
     fenetre: *mut core::ffi::c_void,
-    formes: crate::interactions::clipboard::Formes,
+    formes: crate::plateforme::selection::Formes,
     ombre: Option<super::Ombre>,
 ) -> Result<bool, String> {
     use super::selection_windows::Selection;
-    use crate::interactions::clipboard::Pour;
+    use crate::plateforme::selection::Pour;
     let objet: IDataObject = Selection::nouvelle(formes, Pour::Glisser)?.into();
     if let Some(Err(e)) = ombre.map(|o| poser_l_ombre(&objet, &o)) {
         // Une ombre en moins n'empêche pas de glisser : le curseur le dit encore.

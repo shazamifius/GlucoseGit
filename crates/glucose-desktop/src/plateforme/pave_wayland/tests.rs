@@ -1,7 +1,7 @@
 //! Le pincement de Wayland, pas à pas — sans compositeur.
 
 use super::Pincement;
-use crate::interactions::pave::Mouvement;
+use crate::plateforme::pave::Mouvement;
 
 fn appliquer(m: &Mouvement, (x, y): (f64, f64)) -> (f64, f64) {
     (m.echelle * x + m.decalage.0, m.echelle * y + m.decalage.1)

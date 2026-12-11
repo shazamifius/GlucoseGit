@@ -28,8 +28,8 @@
 
 mod plusieurs;
 
-use super::pave::{Mouvement, Pave};
 use crate::app::GlucoseApp;
+use crate::plateforme::pave::{Mouvement, Pave};
 use winit::event::{MouseButton, Touch, TouchPhase};
 
 /// Les entrées au doigt : le pavé de précision, et les doigts posés sur l'écran.

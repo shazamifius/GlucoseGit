@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::persist::disque::tests::{application, dossier};
+use crate::plateforme::selection::ImagePosee;
 
 /// Un PNG de quatre sur trois, de cette teinte : deux teintes, deux images différentes.
 fn png(teinte: u8) -> Vec<u8> {
@@ -107,8 +108,8 @@ fn formes_de(texte: bool, image_seule: bool, fichiers: usize) -> Formes {
 /// ferait deux pièces jointes) ; sinon les fichiers dès une image — le glisser compris.
 #[test]
 fn test_les_formes_qui_partent_suivent_une_seule_regle() {
-    use Forme::{Fichiers, Image, Lot, Texte};
-    use Pour::{Glisser, PressePapiers};
+    use crate::plateforme::selection::Forme::{Fichiers, Image, Lot, Texte};
+    use crate::plateforme::selection::Pour::{Glisser, PressePapiers};
     assert_eq!(
         formes_de(true, true, 1).offertes(PressePapiers),
         [Lot, Texte, Image]

@@ -10,11 +10,11 @@ use crate::app::GlucoseApp;
 use glucose_core::persist::histoire;
 
 /// Des pixels comme le presse-papiers les donne : huit sur six, chacun différent.
-fn pixels() -> crate::interactions::presse_papiers::Pixels {
+fn pixels() -> crate::plateforme::selection::Pixels {
     let rgba: Vec<u8> = (0..8u32 * 6)
         .flat_map(|i| [(i * 5) as u8, (i * 3) as u8, 200, 255])
         .collect();
-    crate::interactions::presse_papiers::Pixels {
+    crate::plateforme::selection::Pixels {
         width: 8,
         height: 6,
         bytes: rgba,

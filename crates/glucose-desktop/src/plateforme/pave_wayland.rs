@@ -25,7 +25,7 @@
 //! `winit` en dit.
 
 use super::Reveil;
-use crate::interactions::pave::{Mouvement, Pave};
+use crate::plateforme::pave::{Mouvement, Pave};
 use std::sync::{Arc, Mutex, PoisonError};
 use wayland_client::globals::{registry_queue_init, GlobalListContents};
 use wayland_client::protocol::{wl_pointer, wl_registry, wl_seat};

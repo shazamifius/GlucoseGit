@@ -11,9 +11,8 @@ mod formes;
 mod lot;
 mod menu_image;
 mod ombre;
-pub use formes::{Fichier, Forme, Formes, Pour};
+use crate::plateforme::selection::{Fichier, Formes};
 pub use lot::Echanges;
-pub use menu_image::ImagePosee;
 
 /// Extensions proposées par le dialogue d'import — celui du bureau : le téléphone a son
 /// sélecteur de photos (fiche 56). Le filtre seulement : c'est le décodeur qui dit ce qui est une
@@ -297,7 +296,7 @@ impl GlucoseApp {
     pub(crate) fn coller_image(
         &mut self,
         board: &str,
-        img_data: &crate::interactions::presse_papiers::Pixels,
+        img_data: &crate::plateforme::selection::Pixels,
         (wx, wy): (f64, f64),
     ) {
         let (w, h) = (img_data.width, img_data.height);

@@ -10,6 +10,7 @@
 //! **Sous Android**, `arboard` ne sait rien faire : celui du système passe par la porte que Java
 //! branche au lancement (fiche 171) ; sans elle, celui de Glucose seul (fiche 54).
 
+use crate::plateforme::selection::Pixels;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -48,15 +49,6 @@ thread_local! {
 #[cfg(test)]
 pub(crate) fn oublier_le_sien() {
     A_SOI.with(|c| *c.borrow_mut() = Contenu::default());
-}
-
-/// **Des pixels RGBA**, rangée après rangée — ce que le presse-papiers donne d'une image. Un
-/// type à Glucose : celui d'`arboard` n'existe pas là où `arboard` ne compile pas (Android).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pixels {
-    pub width: usize,
-    pub height: usize,
-    pub bytes: Vec<u8>,
 }
 
 /// Un presse-papiers ouvert : celui du système passe par sa porte
@@ -128,7 +120,7 @@ impl Acces {
     /// collage relit.
     pub fn ecrire_la_selection(
         &mut self,
-        formes: crate::interactions::clipboard::Formes,
+        formes: crate::plateforme::selection::Formes,
     ) -> Result<(), String> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::ecrire_la_selection(formes),

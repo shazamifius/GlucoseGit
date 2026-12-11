@@ -21,16 +21,8 @@
 //! par la seule porte qui pose un fichier à la place d'un autre (cliquet 11).
 
 use crate::app::GlucoseApp;
+use crate::plateforme::selection::ImagePosee;
 use std::path::Path;
-
-/// Ce que le presse-papiers reçoit d'une image : un PNG, et ses pixels.
-pub struct ImagePosee {
-    pub png: Vec<u8>,
-    pub largeur: u32,
-    pub hauteur: u32,
-    /// Rangée par rangée, du haut vers le bas, quatre octets par pixel.
-    pub rgba: Vec<u8>,
-}
 
 /// **Prépare une image pour le presse-papiers.** Lourd — un décodage, parfois un encodage — :
 /// jamais sur le fil qui dessine.

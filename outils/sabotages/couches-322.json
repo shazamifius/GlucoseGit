@@ -1,0 +1,72 @@
+[
+ {
+  "nom": "COUCHES-322 plateforme remonte aux gestes par super::super",
+  "fichier": "crates/glucose-desktop/src/plateforme/copies.rs",
+  "avant": "use super::selection::{Fichier, Pour};",
+  "apres": "use super::selection::{Fichier, Pour};\nuse super::super::interactions as _;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 la racine de plateforme nomme les gestes dans un groupe crate::{…}",
+  "fichier": "crates/glucose-desktop/src/plateforme.rs",
+  "avant": "pub mod pave;",
+  "apres": "pub mod pave;\nuse crate::{interactions as _};",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 un fichier de plateforme nomme les gestes par crate::",
+  "fichier": "crates/glucose-desktop/src/plateforme/pave_wayland.rs",
+  "avant": "use crate::plateforme::pave::{Mouvement, Pave};",
+  "apres": "use crate::interactions::pave as _;\nuse crate::plateforme::pave::{Mouvement, Pave};",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 le lecteur oublie les chemins par super",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "    out.extend(references(texte, &remonter));\n",
+  "apres": "    let _ = &remonter;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 le lecteur compte les commentaires",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "    let mut out = references(texte, \"crate\");",
+  "apres": "    let mut out = references(&texte.replace(\"//\", \"\"), \"crate\");",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ }
+]

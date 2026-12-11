@@ -259,7 +259,7 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
     let (mut app, _porteur) = en_focus_sur_m();
     cliquer(&mut app, &Geste::Creer);
     let rideau = app.store.project.active_board_id.clone();
-    let pixels = crate::interactions::presse_papiers::Pixels {
+    let pixels = crate::plateforme::selection::Pixels {
         width: 8,
         height: 8,
         bytes: vec![200; 8 * 8 * 4],

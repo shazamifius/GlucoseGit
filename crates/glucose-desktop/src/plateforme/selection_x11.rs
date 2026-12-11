@@ -15,7 +15,7 @@
 //! # Ce qui est servi, et comment
 //!
 //! * les cibles de [`offre`] : le lot, le texte, l'image seule **ou** les fichiers — la règle
-//!   de [`crate::interactions::clipboard::Formes::offertes`], la même que sous Windows ;
+//!   de [`crate::plateforme::selection::Formes::offertes`], la même que sous Windows ;
 //! * `TARGETS`, `TIMESTAMP`, `MULTIPLE` (que le gestionnaire de GNOME emploie pour tout prendre
 //!   d'un coup), et `INCR` dès qu'une forme dépasse la plus grande requête que le serveur
 //!   accepte — sans autre seuil que celui-là ([`service`]) ;
@@ -47,7 +47,7 @@ mod service;
 #[cfg(test)]
 mod tests;
 
-use crate::interactions::clipboard::Formes;
+use crate::plateforme::selection::Formes;
 use service::Serveur;
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;

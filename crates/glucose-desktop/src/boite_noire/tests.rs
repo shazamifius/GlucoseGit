@@ -266,7 +266,7 @@ fn test_chaque_ligne_est_du_json() {
 fn test_un_signe_du_pave_s_ecrit_a_son_heure() {
     let d = Dossier::nouveau("pave");
     let (b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
-    b.signe_du_pave(crate::interactions::pave::Signe {
+    b.signe_du_pave(crate::plateforme::pave::Signe {
         quand: b.depart + std::time::Duration::from_millis(5_000),
         quoi: "statut_suspendu",
         valeur: 3,
@@ -340,7 +340,7 @@ fn test_le_serveur_connait_chaque_nom_que_la_boite_noire_ecrit() {
         .iter()
         .chain(&gestes)
         .chain(&fins)
-        .chain(&crate::interactions::pave::NOMS_DES_SIGNES)
+        .chain(&crate::plateforme::pave::NOMS_DES_SIGNES)
         .chain(&moteurs)
         .chain(&genres)
         .chain(&raisons)

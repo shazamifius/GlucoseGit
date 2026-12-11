@@ -46,7 +46,7 @@
  },
  {
   "nom": "PINCE-1 la similitude oublie son centre",
-  "fichier": "crates/glucose-desktop/src/interactions/pave.rs",
+  "fichier": "crates/glucose-desktop/src/plateforme/pave.rs",
   "avant": "            decalage: (k * centre.0 + glissement.0, k * centre.1 + glissement.1),",
   "apres": "            decalage: (glissement.0 + 0.0 * k * centre.0, glissement.1),",
   "cmd": [

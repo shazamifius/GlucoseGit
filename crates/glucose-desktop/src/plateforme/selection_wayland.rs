@@ -50,8 +50,8 @@ mod tuyau;
 
 use super::moisson::Depot;
 use super::selection_unix::{Offre, Rendu, LISTE_D_URI, LOT, PNG, TEXTES};
-use crate::interactions::clipboard::{Formes, Pour};
-use crate::interactions::presse_papiers::Pixels;
+use crate::plateforme::selection::Pixels;
+use crate::plateforme::selection::{Formes, Pour};
 use etat::Etat;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};

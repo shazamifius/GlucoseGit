@@ -29,7 +29,7 @@
 //! Tout le COM est ici. Rien de ce qui décide n'y est : la lecture de la transformation est
 //! [`Lecteur`], pure.
 
-use crate::interactions::pave::{Lecteur, Mouvement, Pave, Signe, IDENTITE};
+use crate::plateforme::pave::{Lecteur, Mouvement, Pave, Signe, IDENTITE};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;

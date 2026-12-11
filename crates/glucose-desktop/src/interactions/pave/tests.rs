@@ -3,8 +3,10 @@
 //! source factice jouant le système.
 
 use super::*;
+use crate::plateforme::pave::{Lecteur, Pave, Signe, IDENTITE};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Instant;
 
 /// Une suite de transformations telles que le système les donne, lue d'un bout à l'autre.
 fn lire_tout(transformations: &[(f32, f32, f32)]) -> Vec<Mouvement> {

@@ -49,10 +49,12 @@ pub mod nvidia;
 pub mod offre;
 pub mod partage;
 pub mod partager;
+pub mod pave;
 pub mod place;
 pub mod presse_papiers;
 pub mod priorite;
 pub mod rapatrier;
+pub mod selection;
 pub mod sortie;
 pub mod sources;
 pub mod telechargements;
@@ -211,7 +213,7 @@ pub struct Ombre {
 /// `ombre` : les nœuds emportés, dessinés sous la main (Q10, fiches 155 et 156).
 pub fn glisser_la_selection(
     fenetre: &winit::window::Window,
-    formes: crate::interactions::clipboard::Formes,
+    formes: crate::plateforme::selection::Formes,
     ombre: Option<Ombre>,
 ) -> Result<bool, String> {
     #[cfg(windows)]
@@ -363,7 +365,7 @@ pub fn souris_simulee_pour_les_doigts(fenetre: &winit::window::Window) -> bool {
 #[cfg(windows)]
 pub fn installer_le_pave(
     fenetre: &std::sync::Arc<winit::window::Window>,
-) -> Option<Box<dyn crate::interactions::pave::Pave>> {
+) -> Option<Box<dyn crate::plateforme::pave::Pave>> {
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     let RawWindowHandle::Win32(w) = fenetre.window_handle().ok()?.as_raw() else {
         return None;
@@ -381,7 +383,7 @@ pub fn installer_le_pave(
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub fn installer_le_pave(
     fenetre: &std::sync::Arc<winit::window::Window>,
-) -> Option<Box<dyn crate::interactions::pave::Pave>> {
+) -> Option<Box<dyn crate::plateforme::pave::Pave>> {
     use winit::raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
     let poignee = fenetre.display_handle().ok()?.as_raw();
     let RawDisplayHandle::Wayland(w) = poignee else {
@@ -405,7 +407,7 @@ pub fn installer_le_pave(
 #[cfg(any(target_os = "macos", target_os = "android"))]
 pub fn installer_le_pave(
     _fenetre: &std::sync::Arc<winit::window::Window>,
-) -> Option<Box<dyn crate::interactions::pave::Pave>> {
+) -> Option<Box<dyn crate::plateforme::pave::Pave>> {
     None
 }
 

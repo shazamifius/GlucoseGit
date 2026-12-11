@@ -15,7 +15,7 @@
 //! façon** : le presse-papiers ne portait plus que la nouvelle. Un glisser n'efface pas ce qu'un
 //! collage lira encore. Ce que la fermeture laisse, le nettoyage du système le reprend.
 
-use super::super::interactions::clipboard::{Fichier, Pour};
+use super::selection::{Fichier, Pour};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

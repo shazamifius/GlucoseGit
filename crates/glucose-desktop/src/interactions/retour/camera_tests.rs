@@ -281,13 +281,13 @@ fn test_retour_2_deux_doigts_poses_tiennent_le_pas() {
 
 /// Le pavé joué : un geste en cours ou non, et ce qu'il rendra à l'image suivante.
 #[derive(Clone, Default)]
-struct PaveJoue(std::rc::Rc<std::cell::RefCell<(bool, Vec<crate::interactions::pave::Mouvement>)>>);
+struct PaveJoue(std::rc::Rc<std::cell::RefCell<(bool, Vec<crate::plateforme::pave::Mouvement>)>>);
 
-impl crate::interactions::pave::Pave for PaveJoue {
+impl crate::plateforme::pave::Pave for PaveJoue {
     fn en_geste(&self) -> bool {
         self.0.borrow().0
     }
-    fn avancer(&mut self) -> Vec<crate::interactions::pave::Mouvement> {
+    fn avancer(&mut self) -> Vec<crate::plateforme::pave::Mouvement> {
         std::mem::take(&mut self.0.borrow_mut().1)
     }
 }
@@ -296,7 +296,7 @@ impl crate::interactions::pave::Pave for PaveJoue {
 /// double-clic, gardent le pas ouvert ; levés, un geste plus tard en ouvre un autre.
 #[test]
 fn test_retour_2_le_pave_en_geste_tient_le_pas() {
-    use crate::interactions::pave::Mouvement;
+    use crate::plateforme::pave::Mouvement;
     let mut app = app();
     let pave = PaveJoue::default();
     app.toucher.pave = Some(Box::new(pave.clone()));

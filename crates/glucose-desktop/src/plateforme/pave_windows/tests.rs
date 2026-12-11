@@ -207,7 +207,7 @@ fn test_deux_fins_de_geste_de_suite_ne_font_qu_un_geste() {
 /// porterait un autre nom.
 #[test]
 fn test_chaque_signe_a_un_nom_connu() {
-    use crate::interactions::pave::NOMS_DES_SIGNES;
+    use crate::plateforme::pave::NOMS_DES_SIGNES;
     for code in -1..=7 {
         let nom = nom_du_statut(DIRECTMANIPULATION_STATUS(code));
         assert!(NOMS_DES_SIGNES.contains(&nom), "{nom}");

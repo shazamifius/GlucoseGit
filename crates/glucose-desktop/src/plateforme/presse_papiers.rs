@@ -28,7 +28,7 @@ const FORMAT: &str = "Glucose.Lot";
 
 /// **Confie la sélection au presse-papiers du système**, sous toutes les formes qu'il sait
 /// porter (COPIER-1, fiche 59).
-pub fn ecrire_la_selection(formes: crate::interactions::clipboard::Formes) -> Result<(), String> {
+pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Result<(), String> {
     imp::ecrire_la_selection(formes)
 }
 
@@ -62,7 +62,7 @@ pub fn lire_le_texte() -> Result<String, String> {
 }
 
 /// L'image que porte le presse-papiers du système, en pixels.
-pub fn lire_l_image() -> Result<crate::interactions::presse_papiers::Pixels, String> {
+pub fn lire_l_image() -> Result<crate::plateforme::selection::Pixels, String> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_l_image();
@@ -70,7 +70,7 @@ pub fn lire_l_image() -> Result<crate::interactions::presse_papiers::Pixels, Str
     #[cfg(not(target_os = "android"))]
     return arboard::Clipboard::new()
         .and_then(|mut c| c.get_image())
-        .map(|i| crate::interactions::presse_papiers::Pixels {
+        .map(|i| crate::plateforme::selection::Pixels {
             width: i.width,
             height: i.height,
             bytes: i.bytes.into_owned(),
@@ -257,9 +257,7 @@ mod imp {
         }
     }
 
-    pub fn ecrire_la_selection(
-        formes: crate::interactions::clipboard::Formes,
-    ) -> Result<(), String> {
+    pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Result<(), String> {
         super::super::selection_windows::confier_au_presse_papiers(formes)
     }
 
@@ -302,9 +300,7 @@ mod imp {
 mod imp {
     use super::super::{selection_wayland as wayland, selection_x11 as x11};
 
-    pub fn ecrire_la_selection(
-        formes: crate::interactions::clipboard::Formes,
-    ) -> Result<(), String> {
+    pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Result<(), String> {
         if wayland::actif() {
             return wayland::confier(formes);
         }
@@ -326,9 +322,7 @@ mod imp {
 
     /// `arboard` ne pose qu'une forme à la fois : le lot, dans du HTML, avec le texte de repli.
     /// Les images attendent `NSPasteboard` à plusieurs types (COPIER-1, fiche 61).
-    pub fn ecrire_la_selection(
-        formes: crate::interactions::clipboard::Formes,
-    ) -> Result<(), String> {
+    pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Result<(), String> {
         let texte = formes.texte.as_deref();
         let html = super::html::envelopper(ATTRIBUT, texte.unwrap_or(""), &formes.lot);
         arboard::Clipboard::new()

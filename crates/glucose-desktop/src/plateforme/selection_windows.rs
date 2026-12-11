@@ -26,7 +26,7 @@
 
 use super::copies::EnFichiers;
 use super::depot_windows::Bloc;
-use crate::interactions::clipboard::{Forme, Formes, Pour};
+use crate::plateforme::selection::{Forme, Formes, Pour};
 use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 use std::os::windows::ffi::OsStrExt;

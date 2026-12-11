@@ -1,7 +1,7 @@
 //! Le presse-papiers d'Android, éprouvé sur le PC par une porte à la main (fiche 171).
 
 use super::*;
-use crate::interactions::clipboard::ImagePosee;
+use crate::plateforme::selection::ImagePosee;
 use std::sync::Mutex;
 
 /// Ce qu'on a écrit : l'étiquette, le texte, l'image.

@@ -13,8 +13,8 @@
 //!   fil, posées au point du geste ; sinon le texte.
 
 use super::LotALire;
-use crate::interactions::clipboard::Formes;
 use crate::plateforme::partage::{self, Partage};
+use crate::plateforme::selection::Formes;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

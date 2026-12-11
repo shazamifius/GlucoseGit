@@ -1324,3 +1324,80 @@ fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
         "deux fois, jamais, fichier parti, absent : {perdus:#?}"
     );
 }
+
+// ── Cliquet 15 : le bas ne nomme jamais le haut ─────────────────────────────────
+
+/// **Les liens « à rebours » que l'audit de l'architecture a coupés** (11/12/2026, fiche 322) :
+/// `(bas, haut)` — aucun fichier de production du module `bas` ne nomme le module `haut`. Un
+/// module du bas (le système, le disque, le dessin) qui va chercher quelque chose en haut (les
+/// gestes, l'application) refermait la grande boucle de 25 modules sur 44 : un greffon ne sort
+/// pas d'une boucle. Chaque pas de la fiche 322 qui coupe un lien l'ajoute ici ; on n'en retire
+/// jamais.
+const LIENS_COUPES: &[(&str, &str)] = &[("plateforme", "interactions")];
+
+/// Les modules de premier niveau qu'un fichier nomme : par `crate::…`, `crate::{…}`, et par
+/// autant de `super::` qu'il en faut pour remonter de ce fichier à la racine du crate (ce que
+/// faisait `plateforme/copies.rs`, par `super::super::interactions`). Les commentaires et les
+/// chaînes ne comptent pas ([`references`]).
+fn modules_nommes(chemin: &Path, texte: &str) -> BTreeSet<String> {
+    let profondeur = chemin
+        .strip_prefix(src_desktop())
+        .map(|r| r.components().count())
+        .unwrap_or(1);
+    let remonter = vec!["super"; profondeur].join("::");
+    let mut out = references(texte, "crate");
+    out.extend(references(texte, &remonter));
+    out
+}
+
+#[test]
+fn test_le_lecteur_des_modules_nommes_voit_chaque_chemin_vers_la_racine() {
+    let chemin = src_desktop().join("plateforme").join("copies.rs");
+    let texte = "use super::super::interactions::clipboard::Pour;\n\
+                 use crate::{app::GlucoseApp, renderer};\n\
+                 use super::selection::Formes;\n\
+                 // crate::dock::rien\n\
+                 const S: &str = \"crate::ui::rien\";\n";
+    let vus = modules_nommes(&chemin, texte);
+    for attendu in ["interactions", "app", "renderer"] {
+        assert!(
+            vus.contains(attendu),
+            "« {attendu} » est nommé, et pas vu : {vus:?}"
+        );
+    }
+    for fantome in ["selection", "dock", "ui"] {
+        assert!(
+            !vus.contains(fantome),
+            "« {fantome} » n'est pas un module nommé : {vus:?}"
+        );
+    }
+}
+
+#[test]
+fn test_cliquet_15_le_bas_ne_nomme_jamais_le_haut() {
+    let mut fautes = Vec::new();
+    for (bas, haut) in LIENS_COUPES {
+        let mut fichiers = sources(&src_desktop().join(bas));
+        let racine = src_desktop().join(format!("{bas}.rs"));
+        if let Ok(texte) = fs::read_to_string(&racine) {
+            fichiers.push(Source {
+                chemin: racine,
+                texte: sans_les_tests(&texte),
+            });
+        }
+        assert!(
+            !fichiers.is_empty(),
+            "le module « {bas} » n'a aucun fichier"
+        );
+        for s in &fichiers {
+            if modules_nommes(&s.chemin, &s.texte).contains(*haut) {
+                fautes.push(format!("{} nomme « {haut} »", court(&s.chemin)));
+            }
+        }
+    }
+    assert!(
+        fautes.is_empty(),
+        "un module du bas nomme un module du haut — déplacer ce qu'il emprunte dans le bas, ou \
+         dans un module neutre (fiche 322) : {fautes:#?}"
+    );
+}

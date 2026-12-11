@@ -4,7 +4,7 @@
 
 use super::super::copies::dossier_des_copies;
 use super::*;
-use crate::interactions::clipboard::{Fichier, ImagePosee};
+use crate::plateforme::selection::{Fichier, ImagePosee};
 use std::sync::Arc;
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};

@@ -17,8 +17,8 @@
 //! types eux-mêmes : chacun traduit les noms d'ici ([`Offre::nouvelle`] reçoit la traduction), et
 //! aucun ne peut offrir une forme que l'autre ne connaîtrait pas.
 
-use crate::interactions::clipboard::{Forme, Formes, Pour};
 use crate::plateforme::copies::EnFichiers;
+use crate::plateforme::selection::{Forme, Formes, Pour};
 use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::os::unix::ffi::OsStrExt;
