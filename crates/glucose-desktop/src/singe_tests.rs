@@ -76,7 +76,7 @@ fn jouer(gestes: &[Geste]) -> Option<Chute> {
     // celui de toute la suite, que d'autres épreuves — la Time Machine — lisent en même temps
     // (la CI du 02/12 : « la partie ne finit plus dans le passé », trois systèmes sur quatre).
     if std::env::var_os("GLUCOSE_SINGE_MAISON").is_some() {
-        let _ = std::fs::remove_dir_all(crate::app::accueil::dossier_hors_lancement());
+        let _ = std::fs::remove_dir_all(crate::chemins::dossier_hors_lancement());
     }
     let mut app = GlucoseApp::new();
     let mut depart = Some(contenu(&app.store.project));

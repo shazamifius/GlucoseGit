@@ -392,9 +392,10 @@ impl GlucoseApp {
             }
             Err(recu) => recu,
         };
-        let dossier = self.depot.telechargements.clone().unwrap_or_else(|| {
-            crate::app::accueil::dossier_hors_lancement().join("telechargements")
-        });
+        let dossier =
+            self.depot.telechargements.clone().unwrap_or_else(|| {
+                crate::chemins::dossier_hors_lancement().join("telechargements")
+            });
         match crate::plateforme::telechargements::poser_dans(&dossier, &recu) {
             Some(chemin) => self.place_dropped(board, &chemin, ou),
             None => false,

@@ -2,7 +2,7 @@
  {
   "nom": "35 — la copie reçue ne s'efface jamais",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "            crate::app::collaborer::videos_venues::effacer_la_copie_scellee(videos_recues, cle);\n",
+  "avant": "            let _ = std::fs::remove_file(\n                videos_recues.join(crate::chemins::nom_d_une_video_recue(cle)),\n            );\n",
   "apres": "",
   "cmd": [
    "bash",

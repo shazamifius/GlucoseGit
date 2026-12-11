@@ -3,7 +3,7 @@
 //! la source de la clé de la vidéo : « Mettre dans le document » la scelle alors comme n'importe
 //! quelle vidéo d'ici.
 
-use super::videos_venues::{nom_de, Suite, Venue};
+use super::videos_venues::{Suite, Venue};
 use crate::app::GlucoseApp;
 use crate::persist::objets::Source;
 
@@ -18,8 +18,12 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return false;
         };
-        let (venue, noeuds) = (cp.photos.venues.entry(cle.clone()))
-            .or_insert_with(|| (Venue::commencer(&dossier, &nom_de(&cle)), Vec::new()));
+        let (venue, noeuds) = (cp.photos.venues.entry(cle.clone())).or_insert_with(|| {
+            (
+                Venue::commencer(&dossier, &crate::chemins::nom_d_une_video_recue(&cle)),
+                Vec::new(),
+            )
+        });
         // Chaque nœud avec son tableau : la même vidéo se demande depuis deux onglets.
         let noeud = (board.to_string(), id.to_string());
         if !noeuds.contains(&noeud) {

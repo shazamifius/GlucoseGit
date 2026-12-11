@@ -66,7 +66,7 @@ impl GlucoseApp {
     /// Fait d'un document vierge le document courant. Séparée de la question pour se
     /// vérifier sans dialogue.
     pub(crate) fn adopter_un_document_vierge(&mut self) {
-        let vierge = glucose_core::types::Project::new(crate::app::accueil::NOM_D_UN_DOCUMENT_NEUF);
+        let vierge = glucose_core::types::Project::new(crate::chemins::NOM_D_UN_DOCUMENT_NEUF);
         self.adopter_ce_projet(vierge);
     }
 

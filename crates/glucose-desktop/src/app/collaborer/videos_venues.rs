@@ -38,23 +38,6 @@ pub(crate) fn empreinte_du_fichier(chemin: &Path) -> Option<[u8; 32]> {
     }
 }
 
-/// Un nom de fichier stable pour une clé (un chemin d'un autre appareil) : FNV-1a, qui ne change
-/// jamais d'une exécution à l'autre — la reprise en dépend.
-pub(crate) fn nom_de(cle: &str) -> String {
-    let h = cle.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    });
-    format!("{h:016x}.video")
-}
-
-/// **Les copies reçues devenues inutiles s'effacent à la réouverture** (🐞 35) : la clé que le
-/// document lu porte n'a plus besoin de sa copie à côté. Jamais pendant la séance : le décodeur
-/// et le lecteur ouvrent la copie à leur heure, et l'effacer sous eux rendait la vidéo
-/// introuvable jusqu'à la relance. Le nom vient de la clé : seul un fichier de ce dossier part.
-pub(crate) fn effacer_la_copie_scellee(dossier: &Path, cle: &str) {
-    let _ = std::fs::remove_file(dossier.join(nom_de(cle)));
-}
-
 /// **Ce qu'un morceau a fait.**
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Suite {

@@ -6,7 +6,7 @@
 use std::path::Path;
 
 /// Le fichier, dans le dossier de Glucose.
-pub const FICHIER: &str = "identite.txt";
+pub const FICHIER: &str = crate::chemins::IDENTITE;
 
 /// La palette de Tauri : ciel, émeraude, orange, violet, rose, ambre, turquoise, indigo, rouge,
 /// citron.

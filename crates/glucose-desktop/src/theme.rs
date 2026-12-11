@@ -15,7 +15,7 @@ pub const PAPIER: &str = include_str!("../assets/themes/papier.txt");
 
 /// **Le thème de l'utilisateur**, dans le dossier de l'application : une couche posée sur celle
 /// de Glucose, au format même de `assets/themes/glucose.txt`, qui ne dit que ce qu'elle change.
-pub const FICHIER: &str = "theme.txt";
+pub const FICHIER: &str = crate::chemins::THEME;
 
 /// Échelle d'interface minimale acceptée.
 pub const MIN_UI_SCALE: f32 = 0.5;

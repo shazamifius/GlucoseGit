@@ -68,5 +68,75 @@
    "--test",
    "cliquets_suite"
   ]
+ },
+ {
+  "nom": "COUCHES-322 persist nomme app::collaborer par crate::",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "use crate::app::GlucoseApp;",
+  "apres": "use crate::app::collaborer::videos_venues::Venue as _;\nuse crate::app::GlucoseApp;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 persist nomme app::collaborer dans un groupe crate::{…}",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "use crate::app::GlucoseApp;",
+  "apres": "use crate::app::GlucoseApp;\nuse crate::{app::collaborer as _};",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 persist remonte à app par super::super",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "use crate::app::GlucoseApp;",
+  "apres": "use crate::app::GlucoseApp;\nuse super::super::app::collaborer as _;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 le lecteur des noms prend un chemin d'ailleurs pour app",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "        if colle || chemin_d_ailleurs {",
+  "apres": "        if colle && chemin_d_ailleurs {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
+ },
+ {
+  "nom": "COUCHES-322 le lecteur des noms oublie les groupes app::{…}",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "                out.extend(groupe[..fin].split(',').map(ident));",
+  "apres": "                out.extend(groupe[..fin].split(',').take(0).map(ident));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite"
+  ]
  }
 ]

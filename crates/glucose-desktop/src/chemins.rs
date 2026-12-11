@@ -1,0 +1,60 @@
+//! **Où Glucose écrit ce qui dure** (fiche 322, pas 3) : le dossier d'une application qui n'est pas
+//! le vrai lancement, et le nom de chaque fichier et de chaque dossier que le disque
+//! ([`crate::persist::disque::Disque::habiter`]) y tient. Un module de base : il ne nomme aucun autre
+//! module de Glucose. Le disque le lit sans remonter à l'application, et chaque module qui lit son
+//! fichier (le thème, les presets, la disposition, les raccourcis, la porte publique, le canevas
+//! partagé) prend son nom ici : il n'est écrit qu'une fois.
+
+use std::path::PathBuf;
+
+/// **Le dossier d'une application qui n'est pas le vrai lancement** : un dossier temporaire
+/// qui n'appartient à personne. `main.rs` seul ouvre l'application sur celui de l'utilisateur
+/// ([`crate::app::GlucoseApp::habiter`]).
+pub fn dossier_hors_lancement() -> PathBuf {
+    std::env::temp_dir().join("glucose-hors-lancement")
+}
+
+/// Le nom d'un document qui n'a pas encore de fichier : celui du lancement, et celui de `Ctrl+N`.
+pub const NOM_D_UN_DOCUMENT_NEUF: &str = "Glucose Native";
+
+/// Les brouillons, et les textes en cours de frappe.
+pub const BROUILLONS: &str = "brouillons";
+/// Les documents du téléphone (DOCUMENTS-1) : là où un travail sans nom se range d'office.
+pub const DOCUMENTS: &str = "documents";
+/// Le seul dossier que la feuille de partage offre (PARTAGE-2) : `fichiers_partages.xml` le nomme
+/// sous Android, et rien d'autre de ce dossier n'est atteignable.
+pub const PARTAGES: &str = "partages";
+/// Ses raccourcis, posés sur ceux de Glucose (P4, fiche 74).
+pub const RACCOURCIS: &str = "raccourcis.txt";
+/// Son thème, posé sur celui de Glucose (THEME-1, fiche 218).
+pub const THEME: &str = "theme.txt";
+/// Sa disposition des tiroirs (DISPOSITION-1, fiche 219).
+pub const DISPOSITION: &str = "disposition.txt";
+/// Le fichier qui nomme le preset choisi (PRESET-2).
+pub const PRESET: &str = "preset.txt";
+/// Le dossier de ses presets : un sous-dossier par preset.
+pub const PRESETS: &str = "presets";
+/// La porte aux IA publiques (fiche 116) : son secret, si elle est ouverte, qui l'a.
+pub const PORTE_PUBLIQUE: &str = "porte-publique.json";
+/// Son nom et sa couleur dans un canevas partagé (fiche 117).
+pub const IDENTITE: &str = "identite.txt";
+/// Les canevas partagés retenus d'un lancement à l'autre (PARTAGE-SURVIT, fiche 131).
+pub const CANEVAS: &str = "canevas-partages.json";
+/// Ce que chaque dossier miroir a vu (DISQUE-2, fiche 164 § 9) : un fichier par miroir.
+pub const MIROIRS: &str = "miroirs";
+/// Les vidéos que cet appareil a posées à côté (fiche 239).
+pub const VIDEOS_POSEES: &str = "videos-posees.txt";
+/// Où arrivent les vidéos d'un autre appareil (fiche 239), chacune nommée par
+/// [`nom_d_une_video_recue`].
+pub const VIDEOS_RECUES: &str = "videos-recues";
+/// Qui frappe à la porte de ce document (🐞 56, fiche 289) : le guet des autres fenêtres.
+pub const ATTENTION: &str = "attention";
+
+/// **Le nom de fichier d'une vidéo reçue**, pour une clé (un chemin d'un autre appareil) :
+/// FNV-1a, qui ne change jamais d'une exécution à l'autre — la reprise en dépend.
+pub fn nom_d_une_video_recue(cle: &str) -> String {
+    let h = cle.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{h:016x}.video")
+}

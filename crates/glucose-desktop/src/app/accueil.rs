@@ -5,8 +5,7 @@
 
 use super::{text_card, Renderer, Store, WELCOME_TEXT};
 
-/// Le nom d'un document qui n'a pas encore de fichier : celui du lancement, et celui de `Ctrl+N`.
-pub(crate) const NOM_D_UN_DOCUMENT_NEUF: &str = "Glucose Native";
+use crate::chemins::NOM_D_UN_DOCUMENT_NEUF;
 
 /// Le document qu'on trouve au lancement : une carte d'accueil, et rien à défaire.
 ///
@@ -60,12 +59,6 @@ pub(super) fn brancher_le_disque(
     disque
 }
 
-/// **Le dossier d'une application qui n'est pas le vrai lancement** : un dossier temporaire
-/// qui n'appartient à personne.
-pub fn dossier_hors_lancement() -> std::path::PathBuf {
-    std::env::temp_dir().join("glucose-hors-lancement")
-}
-
 impl super::GlucoseApp {
     /// **ACCUEIL-2 — le nœud de bienvenue se voit au premier lancement.** Il naît à l'origine,
     /// et l'origine tombait sous la barre : on lisait sa fin, jamais son titre. Le retrait suit
@@ -93,35 +86,19 @@ impl super::GlucoseApp {
     /// application écrit de durable dérive d'un seul chemin : `new` l'ouvre sur un dossier
     /// temporaire, `main.rs` seul sur celui de l'utilisateur.
     pub fn habiter(&mut self, dossier: &std::path::Path) {
-        self.disque.brouillons = dossier.join("brouillons");
-        self.disque.documents = dossier.join("documents");
-        // Le seul dossier que la feuille de partage offre (PARTAGE-2) : `fichiers_partages.xml`
-        // le nomme sous Android, et rien d'autre de ce dossier n'est atteignable.
-        self.disque.partages = dossier.join("partages");
+        // Le disque pose tous ses chemins d'un seul dossier (fiche 322, pas 3).
+        self.disque.habiter(dossier);
         // Une image vue une fois s'ouvrira ensuite déjà montrée (ETAGES-4).
         self.renderer
             .magasin
             .brancher_les_apercus(dossier.join("apercus"));
         self.souvenir_de_la_carte = dossier.join(crate::present::souvenir::FICHIER);
-        // Ses raccourcis, posés sur ceux de Glucose (P4, fiche 74).
-        self.disque.raccourcis = dossier.join(crate::commandes::utilisateur::FICHIER);
-        // Son preset, sous ses couches (PRESET-2) : lu avant elles.
-        self.disque.preset = dossier.join(crate::presets::FICHIER);
-        self.disque.presets = dossier.join(crate::presets::DOSSIER);
+        // Ses couches, relues de son dossier : son preset (PRESET-2) sous ses raccourcis (P4,
+        // fiche 74), son thème (THEME-1, fiche 218), sa disposition des tiroirs (DISPOSITION-1,
+        // fiche 219). Chacune ne lit que son propre fichier.
         self.charger_le_preset();
-        self.disque.porte_publique = dossier.join(crate::agents::publique::accords::FICHIER);
-        self.disque.identite = dossier.join(crate::app::collaborer::identite::FICHIER);
-        self.disque.canevas = dossier.join(crate::app::collaborer::reprise::FICHIER);
-        self.disque.miroirs = dossier.join("miroirs");
-        self.disque.videos_posees = dossier.join(crate::app::collaborer::videos_posees::FICHIER);
-        self.disque.videos_recues = dossier.join("videos-recues");
-        self.disque.attention.dossier = dossier.join("attention");
         self.charger_les_raccourcis();
-        // Son thème, posé sur celui de Glucose (THEME-1, fiche 218).
-        self.disque.theme = dossier.join(crate::theme::FICHIER);
         self.charger_le_theme();
-        // Sa disposition des tiroirs (DISPOSITION-1, fiche 219).
-        self.disque.disposition = dossier.join(crate::dock::disposition::FICHIER);
         self.charger_la_disposition();
     }
 }

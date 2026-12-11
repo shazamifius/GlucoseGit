@@ -1328,12 +1328,16 @@ fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
 // ── Cliquet 15 : le bas ne nomme jamais le haut ─────────────────────────────────
 
 /// **Les liens « à rebours » que l'audit de l'architecture a coupés** (11/12/2026, fiche 322) :
-/// `(bas, haut)` — aucun fichier de production du module `bas` ne nomme le module `haut`. Un
+/// `(bas, haut, sauf)` — aucun fichier de production du module `bas` ne nomme le module `haut`,
+/// sinon pour les noms de `sauf` : ceux qu'un pas suivant retirera (`GlucoseApp`, au pas 2). Un
 /// module du bas (le système, le disque, le dessin) qui va chercher quelque chose en haut (les
 /// gestes, l'application) refermait la grande boucle de 25 modules sur 44 : un greffon ne sort
 /// pas d'une boucle. Chaque pas de la fiche 322 qui coupe un lien l'ajoute ici ; on n'en retire
-/// jamais.
-const LIENS_COUPES: &[(&str, &str)] = &[("plateforme", "interactions")];
+/// jamais, et `sauf` ne fait que rétrécir.
+const LIENS_COUPES: &[(&str, &str, &[&str])] = &[
+    ("plateforme", "interactions", &[]),
+    ("persist", "app", &["GlucoseApp"]),
+];
 
 /// Les modules de premier niveau qu'un fichier nomme : par `crate::…`, `crate::{…}`, et par
 /// autant de `super::` qu'il en faut pour remonter de ce fichier à la racine du crate (ce que
@@ -1348,6 +1352,73 @@ fn modules_nommes(chemin: &Path, texte: &str) -> BTreeSet<String> {
     let mut out = references(texte, "crate");
     out.extend(references(texte, &remonter));
     out
+}
+
+/// Ce qu'un fichier nomme **sous** le module `haut` : chaque `haut::nom` du code, qu'il vienne
+/// de `crate::`, de `super::`, d'un groupe `crate::{haut::nom}` ou d'un `use crate::haut;` suivi
+/// de `haut::nom`, et chaque nom d'un groupe `haut::{a, b}`. Un `autre::haut::nom` (un module du
+/// même nom ailleurs) ne compte pas.
+fn noms_sous(texte: &str, haut: &str) -> BTreeSet<String> {
+    let code = code_seul(texte);
+    let motif = format!("{haut}::");
+    let mut out = BTreeSet::new();
+    let ident = |s: &str| -> String {
+        s.trim()
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect()
+    };
+    for (i, _) in code.match_indices(&motif) {
+        let avant = &code[..i];
+        let colle = avant.ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        let chemin_d_ailleurs =
+            avant.ends_with("::") && !avant.ends_with("crate::") && !avant.ends_with("super::");
+        if colle || chemin_d_ailleurs {
+            continue;
+        }
+        let apres = &code[i + motif.len()..];
+        match apres.strip_prefix('{') {
+            Some(groupe) => {
+                let fin = groupe.find('}').unwrap_or(groupe.len());
+                out.extend(groupe[..fin].split(',').map(ident));
+            }
+            None => {
+                out.insert(ident(apres));
+            }
+        }
+    }
+    out.retain(|n| !n.is_empty());
+    out
+}
+
+#[test]
+fn test_le_lecteur_des_noms_sous_un_module_voit_chaque_forme() {
+    let texte = "use crate::app::GlucoseApp;\n\
+                 use super::super::app::accueil::x;\n\
+                 use crate::{app::collaborer, ui};\n\
+                 use crate::app::{Tampons, lancement::Lancement};\n\
+                 fn f() { app::presets::y(); crate::renderer::app::z(); }\n\
+                 // crate::app::commentaire\n";
+    let vus = noms_sous(texte, "app");
+    for attendu in [
+        "GlucoseApp",
+        "accueil",
+        "collaborer",
+        "Tampons",
+        "lancement",
+        "presets",
+    ] {
+        assert!(
+            vus.contains(attendu),
+            "« {attendu} » est nommé, et pas vu : {vus:?}"
+        );
+    }
+    for fantome in ["z", "commentaire", "ui"] {
+        assert!(
+            !vus.contains(fantome),
+            "« {fantome} » n'est pas sous app : {vus:?}"
+        );
+    }
 }
 
 #[test]
@@ -1376,7 +1447,7 @@ fn test_le_lecteur_des_modules_nommes_voit_chaque_chemin_vers_la_racine() {
 #[test]
 fn test_cliquet_15_le_bas_ne_nomme_jamais_le_haut() {
     let mut fautes = Vec::new();
-    for (bas, haut) in LIENS_COUPES {
+    for (bas, haut, sauf) in LIENS_COUPES {
         let mut fichiers = sources(&src_desktop().join(bas));
         let racine = src_desktop().join(format!("{bas}.rs"));
         if let Ok(texte) = fs::read_to_string(&racine) {
@@ -1390,8 +1461,14 @@ fn test_cliquet_15_le_bas_ne_nomme_jamais_le_haut() {
             "le module « {bas} » n'a aucun fichier"
         );
         for s in &fichiers {
-            if modules_nommes(&s.chemin, &s.texte).contains(*haut) {
-                fautes.push(format!("{} nomme « {haut} »", court(&s.chemin)));
+            let mut noms = noms_sous(&s.texte, haut);
+            // `use crate::haut;` seul, ou `super::super::haut` sans rien après : le module entier.
+            if noms.is_empty() && modules_nommes(&s.chemin, &s.texte).contains(*haut) {
+                noms.insert("*".to_string());
+            }
+            noms.retain(|n| !sauf.contains(&n.as_str()));
+            if !noms.is_empty() {
+                fautes.push(format!("{} nomme {haut}::{noms:?}", court(&s.chemin)));
             }
         }
     }

@@ -19,7 +19,7 @@ use super::{Cote, DockManager, TabId};
 use crate::theme::Faute;
 
 /// Le nom du fichier de l'utilisateur, dans le dossier de l'application.
-pub const FICHIER: &str = "disposition.txt";
+pub const FICHIER: &str = crate::chemins::DISPOSITION;
 
 /// La couche de Glucose : chaque tiroir du côté de son bouton (TIROIR-4).
 const DE_GLUCOSE: &str = include_str!("../../assets/disposition/glucose.txt");

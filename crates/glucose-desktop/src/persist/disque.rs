@@ -21,7 +21,7 @@ use crate::app::GlucoseApp;
 use glucose_core::persist::histoire::{self, Auteur};
 use glucose_core::store::journal::{suivre_l_ecriture, HUMAIN};
 use glucose_core::types::Project;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// L'état « disque » du document ouvert.
@@ -100,41 +100,58 @@ pub struct Disque {
 
 impl Disque {
     pub fn nouveau(depart: Project) -> Self {
-        Self {
+        let mut disque = Self {
             objets: Objets::nouveau(),
             ecriture: None,
             depart: Some(depart),
             a_sceller: Vec::new(),
             voyage: None,
-            brouillons: crate::app::accueil::dossier_hors_lancement().join("brouillons"),
-            documents: crate::app::accueil::dossier_hors_lancement().join("documents"),
-            partages: crate::app::accueil::dossier_hors_lancement().join("partages"),
-            raccourcis: crate::app::accueil::dossier_hors_lancement()
-                .join(crate::commandes::utilisateur::FICHIER),
+            brouillons: PathBuf::new(),
+            documents: PathBuf::new(),
+            partages: PathBuf::new(),
+            raccourcis: PathBuf::new(),
             raccourcis_proteges: None,
-            theme: crate::app::accueil::dossier_hors_lancement().join(crate::theme::FICHIER),
-            disposition: crate::app::accueil::dossier_hors_lancement()
-                .join(crate::dock::disposition::FICHIER),
+            theme: PathBuf::new(),
+            disposition: PathBuf::new(),
             disposition_protegee: None,
-            preset: crate::app::accueil::dossier_hors_lancement().join(crate::presets::FICHIER),
-            presets: crate::app::accueil::dossier_hors_lancement().join(crate::presets::DOSSIER),
+            preset: PathBuf::new(),
+            presets: PathBuf::new(),
             preset_choisi: crate::presets::Preset::de_glucose(),
-            porte_publique: crate::app::accueil::dossier_hors_lancement()
-                .join(crate::agents::publique::accords::FICHIER),
-            identite: crate::app::accueil::dossier_hors_lancement()
-                .join(crate::app::collaborer::identite::FICHIER),
-            canevas: crate::app::accueil::dossier_hors_lancement()
-                .join(crate::app::collaborer::reprise::FICHIER),
-            miroirs: crate::app::accueil::dossier_hors_lancement().join("miroirs"),
-            videos_posees: crate::app::accueil::dossier_hors_lancement()
-                .join(crate::app::collaborer::videos_posees::FICHIER),
-            videos_recues: crate::app::accueil::dossier_hors_lancement().join("videos-recues"),
-            attention: crate::persist::attention::Attention::nouveau(
-                crate::app::accueil::dossier_hors_lancement().join("attention"),
-            ),
+            porte_publique: PathBuf::new(),
+            identite: PathBuf::new(),
+            canevas: PathBuf::new(),
+            miroirs: PathBuf::new(),
+            videos_posees: PathBuf::new(),
+            videos_recues: PathBuf::new(),
+            attention: crate::persist::attention::Attention::nouveau(PathBuf::new()),
             recenseur: crate::recensement::Recenseur::default(),
             fouille: Default::default(),
-        }
+        };
+        disque.habiter(&crate::chemins::dossier_hors_lancement());
+        disque
+    }
+
+    /// **Chaque chemin du disque, d'un seul dossier** (fiche 322, pas 3) : le dossier temporaire
+    /// pour toute application qui n'est pas le vrai lancement ([`Disque::nouveau`]), celui de
+    /// l'utilisateur pour le vrai ([`GlucoseApp::habiter`], qui relit ensuite ses couches). Les
+    /// noms viennent de [`crate::chemins`] : le disque ne remonte pas à l'application.
+    pub fn habiter(&mut self, dossier: &Path) {
+        use crate::chemins as c;
+        self.brouillons = dossier.join(c::BROUILLONS);
+        self.documents = dossier.join(c::DOCUMENTS);
+        self.partages = dossier.join(c::PARTAGES);
+        self.raccourcis = dossier.join(c::RACCOURCIS);
+        self.theme = dossier.join(c::THEME);
+        self.disposition = dossier.join(c::DISPOSITION);
+        self.preset = dossier.join(c::PRESET);
+        self.presets = dossier.join(c::PRESETS);
+        self.porte_publique = dossier.join(c::PORTE_PUBLIQUE);
+        self.identite = dossier.join(c::IDENTITE);
+        self.canevas = dossier.join(c::CANEVAS);
+        self.miroirs = dossier.join(c::MIROIRS);
+        self.videos_posees = dossier.join(c::VIDEOS_POSEES);
+        self.videos_recues = dossier.join(c::VIDEOS_RECUES);
+        self.attention.dossier = dossier.join(c::ATTENTION);
     }
 }
 
@@ -426,7 +443,12 @@ fn porter_les_liens(objets: &Objets, ouvert: &histoire::Ouvert, videos_recues: &
                     longueur: t.longueur,
                 },
             );
-            crate::app::collaborer::videos_venues::effacer_la_copie_scellee(videos_recues, cle);
+            // La copie qu'une vidéo reçue avait laissée à côté (🐞 35) : la clé que le document porte
+            // n'en a plus besoin. Jamais pendant la séance : le décodeur et le lecteur l'ouvrent à
+            // leur heure. Le nom vient de la clé : seul un fichier de ce dossier part.
+            let _ = std::fs::remove_file(
+                videos_recues.join(crate::chemins::nom_d_une_video_recue(cle)),
+            );
         }
     }
 }

@@ -141,7 +141,7 @@ fn test_la_copie_recue_s_efface_a_la_reouverture_pas_pendant_la_seance() {
     let cle = "C:/chez-alice/film.mp4";
     let recue = Venue::commencer(
         &app.disque.videos_recues,
-        &crate::app::collaborer::videos_venues::nom_de(cle),
+        &crate::chemins::nom_d_une_video_recue(cle),
     )
     .entier;
     std::fs::create_dir_all(&app.disque.videos_recues).unwrap();

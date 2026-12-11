@@ -11,7 +11,7 @@ use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::{hex_of, sha256};
 
 /// Le nom du fichier, dans le dossier de l'application.
-pub const FICHIER: &str = "porte-publique.json";
+pub const FICHIER: &str = crate::chemins::PORTE_PUBLIQUE;
 
 /// **Ce qu'une IA peut faire par ta porte** — ton choix, dans Glucose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

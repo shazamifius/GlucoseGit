@@ -454,7 +454,7 @@ impl GlucoseApp {
             image_due: std::cell::Cell::new(None),
             sonde_demandee: std::cell::Cell::new(false),
         };
-        app.habiter(&accueil::dossier_hors_lancement());
+        app.habiter(&crate::chemins::dossier_hors_lancement());
         app
     }
 

@@ -33,7 +33,7 @@ use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 /// Le fichier, dans le dossier de Glucose.
-pub const FICHIER: &str = "canevas-partages.json";
+pub const FICHIER: &str = crate::chemins::CANEVAS;
 
 /// **Ce que Glucose retient d'un document partagé.**
 #[derive(Debug, Clone, PartialEq, Eq)]

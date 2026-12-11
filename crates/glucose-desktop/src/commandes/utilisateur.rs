@@ -26,7 +26,7 @@ use glucose_core::raccourcis::{Accord, Clavier, Couche};
 use winit::keyboard::{Key, NamedKey};
 
 /// Le nom du fichier, dans le dossier de l'application.
-pub const FICHIER: &str = "raccourcis.txt";
+pub const FICHIER: &str = crate::chemins::RACCOURCIS;
 
 /// Le nom de la couche de l'utilisateur.
 pub const COUCHE: &str = "utilisateur";

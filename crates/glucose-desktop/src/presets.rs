@@ -18,10 +18,10 @@
 use std::path::{Path, PathBuf};
 
 /// Le fichier qui nomme le preset choisi, dans le dossier de l'application.
-pub const FICHIER: &str = "preset.txt";
+pub const FICHIER: &str = crate::chemins::PRESET;
 
 /// Le dossier des presets de l'utilisateur, dans celui de l'application.
-pub const DOSSIER: &str = "presets";
+pub const DOSSIER: &str = crate::chemins::PRESETS;
 
 /// Le nom du preset sans couche : l'interface de Glucose.
 pub const GLUCOSE: &str = "Glucose";

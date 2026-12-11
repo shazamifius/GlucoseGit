@@ -49,6 +49,7 @@ pub mod bench;
 pub mod boite_noire;
 pub mod cadence;
 pub mod canvas;
+pub mod chemins;
 pub mod chronique;
 pub mod commandes;
 pub mod composition;

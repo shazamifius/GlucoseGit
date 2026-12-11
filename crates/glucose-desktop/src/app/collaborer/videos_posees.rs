@@ -19,7 +19,7 @@ use std::path::Path;
 pub const MORCEAU_VIDEO: u64 = 8 * 1024 * 1024;
 
 /// Le nom du fichier du registre, dans le dossier d'état de ce poste.
-pub const FICHIER: &str = "videos-posees.txt";
+pub const FICHIER: &str = crate::chemins::VIDEOS_POSEES;
 
 /// **Inscrit cette vidéo** : la main d'ici l'a posée à côté. Un chemin qui tiendrait sur deux
 /// lignes ne s'inscrit pas — le registre est une ligne par chemin.
