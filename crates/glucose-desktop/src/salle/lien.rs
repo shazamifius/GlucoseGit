@@ -371,36 +371,47 @@ impl Fil {
 
     /// **Les ordres de la boucle** : chaque lettre scellée, gardée jusqu'à son retour — envoyée tout
     /// de suite si la salle est à jour, sinon à son « à jour ».
+    ///
+    /// **Une lettre se garde avant de partir, et une panne n'arrête que l'envoi** (🐞 83, fiche 337) :
+    /// la connexion qui tombait au milieu d'un lot jetait la lettre qu'on envoyait et tout ce qui la
+    /// suivait. Le magasin, lui, les attendait encore : la première perdue restait pour toujours en
+    /// tête de ses gestes en attente, et plus aucun de ses gestes revenus ne se reconnaissait.
     fn faire_partir(&mut self, canal: &mut dyn Canal, a_jour: bool) -> Result<(), String> {
         let ordres: Vec<Ordre> = self.ordres.try_iter().collect();
+        let mut panne: Option<String> = None;
         for ordre in ordres {
-            match ordre {
+            let envoi = match ordre {
                 Ordre::Lettre { id, clair } => {
                     let parts = self.sceller(&id, &clair)?;
-                    if a_jour {
-                        for (l, o) in &parts {
-                            canal.envoyer(&geste(l, o))?;
-                        }
-                    }
                     self.envoyes.push_back((id, parts));
+                    let gardee = self.envoyes.back().map_or(&[][..], |(_, p)| &p[..]);
+                    a_jour.then(|| gardee.iter().map(|(l, o)| geste(l, o)).collect())
                 }
-                Ordre::Curseur(clair) if a_jour => {
-                    let o = morceaux::sceller_curseur(
-                        &self.cle,
-                        &self.salle,
-                        &clair,
-                        hasard::octets()?,
-                    );
-                    canal.envoyer(&message(vec![
-                        ("t", Json::texte("curseur")),
-                        ("o", Json::texte(o)),
-                    ]))?;
+                Ordre::Curseur(clair) => a_jour
+                    .then(|| {
+                        let o = morceaux::sceller_curseur(
+                            &self.cle,
+                            &self.salle,
+                            &clair,
+                            hasard::octets()?,
+                        );
+                        Ok::<_, String>(vec![message(vec![
+                            ("t", Json::texte("curseur")),
+                            ("o", Json::texte(o)),
+                        ])])
+                    })
+                    .transpose()?,
+                Ordre::Admin(texte) => Some(vec![texte]),
+            };
+            // Après une panne, le reste du lot se garde sans partir : les lettres repartiront au
+            // prochain « à jour », le curseur et l'ordre de l'administrateur se redisent.
+            for texte in envoi.into_iter().flatten() {
+                if panne.is_none() {
+                    panne = canal.envoyer(&texte).err();
                 }
-                Ordre::Curseur(_) => {}
-                Ordre::Admin(texte) => canal.envoyer(&texte)?,
             }
         }
-        Ok(())
+        panne.map_or(Ok(()), Err)
     }
 
     /// **Ce qui part à chaque tour** : les lettres et le curseur d'abord, puis une seule chose qui

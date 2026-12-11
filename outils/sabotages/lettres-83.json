@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "LETTRES-83 la lettre part avant d'être gardée (l'ancien ordre)",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "                    self.envoyes.push_back((id, parts));\n                    let gardee = self.envoyes.back().map_or(&[][..], |(_, p)| &p[..]);\n                    a_jour.then(|| gardee.iter().map(|(l, o)| geste(l, o)).collect())",
+  "apres": "                    if a_jour {\n                        for (l, o) in &parts {\n                            canal.envoyer(&geste(l, o))?;\n                        }\n                    }\n                    self.envoyes.push_back((id, parts));\n                    None",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_83"]
+ },
+ {
+  "nom": "LETTRES-83 la panne arrête le lot",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "                if panne.is_none() {\n                    panne = canal.envoyer(&texte).err();\n                }",
+  "apres": "                canal.envoyer(&texte)?;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_83"]
+ },
+ {
+  "nom": "LETTRES-83 la panne se tait",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "        panne.map_or(Ok(()), Err)\n    }",
+  "apres": "        let _ = panne;\n        Ok(())\n    }",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_83"]
+ }
+]

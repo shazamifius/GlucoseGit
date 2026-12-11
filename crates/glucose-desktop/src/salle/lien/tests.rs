@@ -256,3 +256,40 @@ fn fermer_255_l_ordre_pose_avant_de_quitter_part() {
     fil.servir(Box::new(Espion(envoi)), &arret);
     assert!(recu.try_iter().any(|m| m.contains("fermer")));
 }
+
+/// Un canal qui tombe : chaque envoi échoue, comme une connexion que le relais vient de fermer.
+struct Tombe;
+
+impl Canal for Tombe {
+    fn envoyer(&mut self, _: &str) -> Result<(), String> {
+        Err("le relais a fermé la connexion".into())
+    }
+
+    fn recevoir(&mut self, _: Duration) -> Result<Option<String>, String> {
+        Err("le relais a fermé la connexion".into())
+    }
+}
+
+/// **🐞 83 — une connexion qui tombe pendant l'envoi ne perd aucune lettre** (fiche 337). La panne
+/// se dit, mais la lettre qui partait et tout le lot qui la suit — un curseur entre les deux — sont
+/// gardés, et repartent dans l'ordre à l'« à jour » de la connexion suivante. Avant, `?` rendait la
+/// panne avant de garder la lettre, et le reste du lot tombait avec elle : le magasin attendait
+/// leur retour pour toujours.
+#[test]
+fn bug_83_une_connexion_qui_tombe_pendant_l_envoi_ne_perd_aucune_lettre() {
+    let (lien, mut fil) = un_fil();
+    for id in ["g1", "g2"] {
+        lien.envoyer(Ordre::Lettre {
+            id: id.into(),
+            clair: vec![9],
+        });
+        lien.envoyer(Ordre::Curseur(vec![1]));
+    }
+    assert!(fil.un_tour(&mut Tombe, true).is_err(), "la panne se dit");
+    let gardees: Vec<&str> = fil.envoyes.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(gardees, ["g1", "g2"], "aucune lettre perdue");
+    let mut note = Note::default();
+    let a_jour = Json::lire(r#"{"t":"a_jour"}"#).expect("du JSON");
+    fil.arrive_a_jour(&a_jour, &mut note).expect("relié");
+    assert_eq!(note.sortes(), ["geste", "geste"], "elles repartent");
+}
