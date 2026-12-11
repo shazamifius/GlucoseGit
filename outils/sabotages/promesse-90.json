@@ -1,9 +1,42 @@
 [
  {
-  "nom": "PROMESSE-90 : une promesse pas encore tenue redevient un échec retenu pour toujours (🐞 90)",
+  "nom": "PROMESSE-98 : l'ouvrier lit la promesse sans l'attendre (🐞 90, 🐞 98)",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
+  "avant": "o.attendre_sa_promesse(&src);",
+  "apres": "let _ = o;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_98"
+  ]
+ },
+ {
+  "nom": "PROMESSE-98 : un décodage sans rien ne devient jamais un échec",
   "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-  "avant": "if !self.arrives.remove(&src) && !promise {",
-  "apres": "if !self.arrives.remove(&src) && !promise && false || !self.arrives.remove(&src) {",
-  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "--", "test_90"]
+  "avant": "                    if !self.arrives.remove(&src) {\n                        self.echoue(src);",
+  "apres": "                    if !self.arrives.remove(&src) && false {\n                        self.echoue(src);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_98"
+  ]
  }
 ]

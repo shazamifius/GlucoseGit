@@ -15,38 +15,7 @@ pub(super) fn ouvrier(commandes: &Commandes, retour: &Sender<Fait>, partis: &Par
     crate::plateforme::priorite::ceder_au_fil_qui_dessine();
     while let Some(travail) = attendre(commandes) {
         let fait = match travail {
-            Travail::Decoder(src, apercus, objets) => {
-                // Le temps que ce fichier a coûté est ce que sa reconstruction coûterait :
-                // c'est exactement son utilité dans un cache, et elle se mesure ici plutôt
-                // que de s'estimer ailleurs (ADAPT-1). Un aperçu coûte peu : l'image qui en
-                // naît se rend la première si la mémoire manque, et c'est juste.
-                //
-                // Un aperçu n'est permis qu'à la première demande (`apercus`), jamais à un
-                // redécodage : celui du disque, sinon la vignette d'une photo d'iPhone (HEIC-3).
-                let debut = Instant::now();
-                let empreinte = objets.as_deref().and_then(|o| o.empreinte(&src));
-                let permis = apercus.is_some();
-                // Une vidéo (VIDEO-1) : son image fixe est sa première image, que son aperçu
-                // garde ensuite comme celui d'une photo.
-                let video = est_une_video(&src, objets.as_deref());
-                let porte = admission::de_la_machine();
-                let pyramide = apercus
-                    .and_then(|d| apercu::lire(&apercu::chemin(&d, &src, empreinte)?))
-                    .or_else(|| permis.then(|| par_sa_vignette(&src, objets.as_deref()))?)
-                    .and_then(Pyramide::depuis_apercu)
-                    .or_else(|| match video {
-                        true => par_son_image_fixe(&src, objets.as_deref(), porte),
-                        false => decoder(&src, objets.as_deref(), porte),
-                    });
-                let sorte = if video {
-                    Sorte::Video
-                } else if est_anime(&src, objets.as_deref()) {
-                    Sorte::Animee
-                } else {
-                    Sorte::Fixe
-                };
-                Fait::Decodee((src, pyramide, debut.elapsed(), sorte))
-            }
+            Travail::Decoder(src, apercus, objets) => decoder_la_demande(src, apercus, objets),
             Travail::Adopter(src, rgba, (l, h), parole) => {
                 let debut = Instant::now();
                 // Encodé en mémoire et **promis** : le scribe l'attend, aucun fichier ne passe
@@ -100,6 +69,52 @@ fn attendre(commandes: &Commandes) -> Option<Travail> {
         }
         files = commandes.reveil.wait(files).ok()?;
     }
+}
+
+/// **Une demande de décodage** : l'aperçu s'il est permis, sinon l'image entière.
+fn decoder_la_demande(
+    src: String,
+    apercus: Option<std::sync::Arc<std::path::Path>>,
+    objets: Option<std::sync::Arc<crate::persist::objets::Objets>>,
+) -> Fait {
+    // Le temps que ce fichier a coûté est ce que sa reconstruction coûterait :
+    // c'est exactement son utilité dans un cache, et elle se mesure ici plutôt
+    // que de s'estimer ailleurs (ADAPT-1). Un aperçu coûte peu : l'image qui en
+    // naît se rend la première si la mémoire manque, et c'est juste.
+    //
+    // Un aperçu n'est permis qu'à la première demande (`apercus`), jamais à un
+    // redécodage : celui du disque, sinon la vignette d'une photo d'iPhone (HEIC-3).
+    // 🐞 98 : des octets promis (une image collée, que l'atelier de l'écran encode)
+    // s'attendent ici, sur le fil de l'ouvrier. La bande, qui a son atelier, les lisait
+    // avant qu'ils soient tenus, et une image ratée ne se redemande pas. Aucun
+    // interblocage : chaque atelier a ses ouvriers, et aucun ne décode ce qu'il est
+    // encore à tenir (`en_cours`) ; abandonnée, la promesse rend la main.
+    if let Some(o) = objets.as_deref() {
+        o.attendre_sa_promesse(&src);
+    }
+    let debut = Instant::now();
+    let empreinte = objets.as_deref().and_then(|o| o.empreinte(&src));
+    let permis = apercus.is_some();
+    // Une vidéo (VIDEO-1) : son image fixe est sa première image, que son aperçu
+    // garde ensuite comme celui d'une photo.
+    let video = est_une_video(&src, objets.as_deref());
+    let porte = admission::de_la_machine();
+    let pyramide = apercus
+        .and_then(|d| apercu::lire(&apercu::chemin(&d, &src, empreinte)?))
+        .or_else(|| permis.then(|| par_sa_vignette(&src, objets.as_deref()))?)
+        .and_then(Pyramide::depuis_apercu)
+        .or_else(|| match video {
+            true => par_son_image_fixe(&src, objets.as_deref(), porte),
+            false => decoder(&src, objets.as_deref(), porte),
+        });
+    let sorte = if video {
+        Sorte::Video
+    } else if est_anime(&src, objets.as_deref()) {
+        Sorte::Animee
+    } else {
+        Sorte::Fixe
+    };
+    Fait::Decodee((src, pyramide, debut.elapsed(), sorte))
 }
 
 /// Lit une image et la rend prête à poser : décodée, prémultipliée, et réduite.

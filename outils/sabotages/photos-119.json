@@ -137,8 +137,8 @@
  {
   "nom": "B1 — un échec d'avant les octets condamne la photo (grise pour toujours)",
   "fichier": "crates/glucose-desktop/src/renderer/magasin/recolte.rs",
-  "avant": "                    if !self.arrives.remove(&src) && !promise {\n                        self.echoue(src);\n                    }",
-  "apres": "                    let _ = promise;\n                    self.echoue(src);",
+  "avant": "                    if !self.arrives.remove(&src) {\n                        self.echoue(src);\n                    }",
+  "apres": "                    self.echoue(src);",
   "cmd": [
    "cargo",
    "test",

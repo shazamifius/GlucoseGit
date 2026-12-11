@@ -35,15 +35,9 @@ impl Magasin {
                 // constatent de la même façon, et aucun ne se redemande.
                 Fait::Decodee((src, None, ..)) => {
                     self.changements += 1;
-                    // 🐞 90 : des octets promis, pas encore tenus (une image collée, que
-                    // l'atelier de l'écran garde encore à tenir) ne sont pas un échec : la
-                    // réclamation suivante les trouvera. Sans cela, la bande qui demandait
-                    // la première gardait un cadre pour toujours.
-                    let promise = self
-                        .atelier
-                        .objets()
-                        .is_some_and(|o| o.promesse_attendue(&src));
-                    if !self.arrives.remove(&src) && !promise {
+                    // Des octets promis ont été attendus par l'ouvrier (🐞 90, 🐞 98) : sans
+                    // rien, la promesse a été abandonnée.
+                    if !self.arrives.remove(&src) {
                         self.echoue(src);
                     }
                 }

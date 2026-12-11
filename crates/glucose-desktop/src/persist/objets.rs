@@ -204,10 +204,14 @@ impl Objets {
         self.table.read().ok()?.get(cle).cloned()
     }
 
-    /// **Ses octets sont promis, pas encore tenus** (🐞 90) : celui qui les lit maintenant ne les
-    /// trouve pas, et ce n'est pas un échec — il les trouvera dans un instant.
-    pub fn promesse_attendue(&self, cle: &str) -> bool {
-        matches!(self.source(cle), Some(Source::Promise(p)) if p.attendue())
+    /// **Attend que la promesse de cette clé soit tenue ou abandonnée**, s'il y en a une (🐞 90,
+    /// 🐞 98) — sur le fil d'un ouvrier, jamais celui de l'écran. Regarder l'état de la promesse
+    /// à la récolte venait trop tard : tenue entre la lecture et la récolte, l'image passait pour
+    /// illisible, et pour toujours.
+    pub fn attendre_sa_promesse(&self, cle: &str) {
+        if let Some(Source::Promise(p)) = self.source(cle) {
+            let _ = p.attendre();
+        }
     }
 
     /// Vrai si les octets de cette clé sont dans le document.
@@ -244,8 +248,8 @@ impl Objets {
             }) => lire_une_tranche(&fichier, &empreinte, offset, longueur),
             Some(Source::Fichier(chemin)) => std::fs::read(chemin).ok(),
             Some(Source::Memoire(octets)) => Some(octets.as_ref().clone()),
-            // Jamais d'attente ici : l'atelier, qui lit, est aussi celui qui tient la promesse.
-            // Avant qu'elle soit tenue, personne ne redemande l'image — elle est en chantier.
+            // Jamais d'attente ici : un ouvrier qui décode l'a déjà attendue
+            // (`attendre_sa_promesse`) ; les autres lecteurs ne se bloquent pas.
             Some(Source::Promise(p)) => p.deja().map(|o| o.as_ref().clone()),
             None => std::fs::read(cle).ok(),
         }

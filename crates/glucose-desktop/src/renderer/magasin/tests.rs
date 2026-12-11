@@ -364,26 +364,25 @@ fn nette_une_pyramide_remplacee_oublie_ses_vignettes() {
     );
 }
 
-/// **🐞 90 — des octets promis, pas encore tenus, ne sont pas un échec.** Une image collée n'est
-/// tenue que par l'atelier de l'écran ; la bande, qui a le sien, peut la demander avant. Elle ne
-/// doit pas garder un cadre pour toujours : la promesse tenue, la réclamation suivante la décode.
+/// **🐞 90, 🐞 98 — des octets promis, pas encore tenus, ne sont pas un échec.** Une image collée
+/// n'est tenue que par l'atelier de l'écran ; la bande, qui a le sien, peut la demander avant.
+/// Le 🐞 90 regardait la promesse à la récolte : tenue entre la lecture et la récolte (une
+/// machine chargée, la CI Linux), l'image restait un cadre pour toujours. L'ouvrier l'attend.
 #[test]
-fn test_90_une_promesse_pas_encore_tenue_n_est_pas_un_echec() {
+fn test_98_une_promesse_tenue_pendant_la_lecture_se_decode() {
     use crate::persist::objets::{Objets, Promesse, Source};
-    let src = format!("collee:test-90-{}", std::process::id());
+    let src = format!("collee:test-98-{}", std::process::id());
     let objets = Objets::nouveau();
     let (promesse, parole) = Promesse::nouvelle();
     objets.poser(&src, Source::Promise(promesse));
     let mut magasin = Magasin::nouveau();
     magasin.atelier.brancher_les_objets(objets);
-    // Demandée avant que la promesse soit tenue : le décodage échoue, sans que ce soit retenu.
-    assert!(magasin.pyramide(&src).is_none());
-    magasin.attendre_le_chantier();
     assert!(
-        !magasin.echecs.contains(&src),
-        "une promesse attendue n'est pas un échec"
+        magasin.pyramide(&src).is_none(),
+        "demandée avant d'être tenue"
     );
-    // Tenue, elle se décode à la réclamation suivante.
+    // Tenue pendant que l'ouvrier la lit — la course de la CI, rendue sûre : il l'a prise.
+    std::thread::sleep(std::time::Duration::from_millis(100));
     let mut brute = image::RgbaImage::new(8, 8);
     brute
         .pixels_mut()
@@ -393,8 +392,32 @@ fn test_90_une_promesse_pas_encore_tenue_n_est_pas_un_echec() {
         .write_to(&mut png, image::ImageFormat::Png)
         .expect("png");
     parole.tenir(png.into_inner());
+    magasin.attendre_le_chantier();
+    assert!(!magasin.echecs.contains(&src), "pas un échec");
     assert!(
-        attendre(&mut magasin, &src),
-        "la promesse tenue, l'image se décode"
+        magasin.pyramide(&src).is_some(),
+        "décodée dès la première demande"
     );
+}
+
+/// **Une promesse abandonnée** (l'encodage refusé) rend la main à l'ouvrier qui l'attendait :
+/// l'image est un échec, et rien n'attend pour rien.
+#[test]
+fn test_98_une_promesse_abandonnee_rend_la_main() {
+    use crate::persist::objets::{Objets, Promesse, Source};
+    let src = format!("collee:test-98-abandon-{}", std::process::id());
+    let objets = Objets::nouveau();
+    let (promesse, parole) = Promesse::nouvelle();
+    objets.poser(&src, Source::Promise(promesse));
+    let mut magasin = Magasin::nouveau();
+    magasin.atelier.brancher_les_objets(objets);
+    assert!(magasin.pyramide(&src).is_none());
+    drop(parole);
+    let debut = std::time::Instant::now();
+    magasin.attendre_le_chantier();
+    assert!(
+        debut.elapsed() < std::time::Duration::from_secs(10),
+        "rendue tout de suite"
+    );
+    assert!(magasin.echecs.contains(&src), "un échec, retenu");
 }

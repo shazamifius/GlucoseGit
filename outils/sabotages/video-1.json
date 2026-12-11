@@ -2,8 +2,8 @@
  {
   "nom": "VIDEO-1 — une vidéo rendue par l'atelier comme une photo",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
-  "avant": "                let sorte = if video {\n",
-  "apres": "                let sorte = if video && false {\n",
+  "avant": "let sorte = if video {",
+  "apres": "let sorte = if video && false {",
   "cmd": [
    "bash",
    "outils/borne.sh",
