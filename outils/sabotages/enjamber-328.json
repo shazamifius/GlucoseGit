@@ -1,0 +1,257 @@
+[
+ {
+  "nom": "ENJAMBER-328 la nature ne se retrouve pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "natures.into_iter().find(|&n| refaite(n) == Some(ecrite))",
+  "apres": "natures.into_iter().find(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 la somme ne se recalcule pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "        if la_suivante_suit(r, taille, suite, recalculee)? {\n",
+  "apres": "        if false && la_suivante_suit(r, taille, suite, recalculee)? {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 la longueur ne se cherche pas",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    for autre in a_un_octet_pres(longueur) {",
+  "apres": "    for autre in a_un_octet_pres(longueur).take(0) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 une autre longueur se croit sans sa somme",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    Ok((refaite == Some(ecrite)).then(|| entiere(e[0], contenu, longueur, ecrite)))",
+  "apres": "    Ok(Some(entiere(e[0], contenu, longueur, ecrite)))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le contenu abîmé s'enjambe sans sa suivante",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    if la_suivante_suit(r, taille, suite, ecrite)? {\n",
+  "apres": "    if true || la_suivante_suit(r, taille, suite, ecrite)? {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 rien ne s'enjambe",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "            None => match enjamber::enjamber(r, taille, pos, o.chaine)? {",
+  "apres": "            None => match None {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le geste abîmé se saute au rejeu",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "        a_rejouer.push(ARejouer::Abime(o.gestes.len() - 1));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le rejeu passe le geste abîmé",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "                o.geste_en_echec = Some(rang);\n                return;\n            }\n            ARejouer::Geste",
+  "apres": "            }\n            ARejouer::Geste",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le passé traverse l'abîmé",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    if o.abimees.iter().any(|a| a.geste == Some(rang)) {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 l'abîmée n'est pas notée",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/enjamber.rs",
+  "avant": "    o.abimees.push(Abimee { tranche, geste });",
+  "apres": "    let _ = geste;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--",
+   "enjamber_tests",
+   "test_un_octet_altere",
+   "test_une_histoire_ne_se_relit"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 prolonger enjambe un fichier remplacé",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "    if o.abimees.len() > abimees {",
+  "apres": "    if false && o.abimees.len() > abimees {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saute_328",
+   "test_328",
+   "histoire_tests",
+   "fin_tests",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le sauté ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "            None if !o.abimees.is_empty() => Abime::Saute,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saute_328",
+   "test_328",
+   "histoire_tests",
+   "fin_tests",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le sauté n'est pas une alerte",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "alerte = report.abime != Abime::Intact || report.refus.is_some();",
+  "apres": "alerte = report.refus.is_some();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saute_328",
+   "test_328",
+   "histoire_tests",
+   "fin_tests",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le compte des non montrés",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "            format!(\"« {nom} » est abîmé. {AVANT} : {} {SORTIE}\", pas_montres(n))",
+  "apres": "            format!(\"« {nom} » est abîmé. {AVANT} : {} {SORTIE}\", pas_montres(n + 1))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saute_328",
+   "test_328",
+   "histoire_tests",
+   "fin_tests",
+   "intouchable_100"
+  ]
+ },
+ {
+  "nom": "ENJAMBER-328 le compte part du mauvais rang",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "            Some(rang) => Abime::Arrete(o.gestes.len() - rang),",
+  "apres": "            Some(rang) => Abime::Arrete(o.gestes.len() - rang - 1),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "saute_328",
+   "test_328",
+   "histoire_tests",
+   "fin_tests",
+   "intouchable_100"
+  ]
+ }
+]

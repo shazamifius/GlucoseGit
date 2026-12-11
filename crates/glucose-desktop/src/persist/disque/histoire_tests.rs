@@ -48,7 +48,7 @@ fn test_histoire_ouverte_suit_chaque_geste() {
 }
 
 /// **Ce qui est déjà lu ne se relit pas** : un octet abîmé dans le premier geste, après la
-/// lecture, ne la change pas — une relecture entière s'y arrêterait.
+/// lecture, ne la change pas — une relecture entière y arrêterait son rejeu (fiche 328).
 /// Windows tient lui-même le fichier ouvert sans partage : personne d'autre ne l'abîme ni ne le
 /// remplace, et l'épreuve, qui joue cet autre acteur, ne peut pas s'y jouer (Wine, 01/12 : code 32).
 #[cfg(not(windows))]
@@ -68,7 +68,11 @@ fn test_histoire_ouverte_ne_relit_pas_ce_qu_elle_a_lu() {
         .expect("le geste est là");
     f.write_all(&[0xA5]).expect("l'octet s'écrit");
     drop(f);
-    assert!(relue(&chemin).gestes.len() < n, "relu entier, il s'arrête");
+    assert_eq!(
+        relue(&chemin).geste_en_echec,
+        Some(0),
+        "relu entier, son rejeu s'arrête"
+    );
     noter(&mut app, "apres", "écrite après l'octet abîmé");
     let o = app.lire_l_histoire().expect("l'histoire se relit");
     assert_eq!(o.gestes.len(), n + 1, "prolongée, rien de relu");

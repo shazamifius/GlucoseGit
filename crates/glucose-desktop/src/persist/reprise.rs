@@ -30,6 +30,7 @@ mod liberes;
 
 pub use liberes::Liberes;
 
+use super::disque::Abime;
 use super::frappe::Attente;
 use super::verrou::tenu_ailleurs;
 use crate::app::GlucoseApp;
@@ -111,9 +112,9 @@ impl GlucoseApp {
                 range.display()
             ));
         }
-        // Au lancement, rien n'était ouvert : le document rouvert ne s'écrit pas sur place, et
-        // c'est une alerte sur ses données (🐞 100).
-        let alerte = self.disque.intouchable.is_some();
+        // Au lancement, rien n'était ouvert : le document rouvert ne s'écrit pas sur place, ou
+        // il était abîmé — c'est une alerte sur ses données (🐞 100 ; fiche 328).
+        let alerte = self.disque.intouchable.is_some() || self.disque.abime != Abime::Intact;
         self.dire_la_reprise(&dit, alerte);
     }
 
@@ -125,7 +126,7 @@ impl GlucoseApp {
             .disque
             .intouchable
             .clone()
-            .filter(|_| self.disque.abime)
+            .filter(|_| matches!(self.disque.abime, Abime::Arrete(_)))
         else {
             return;
         };
@@ -134,7 +135,7 @@ impl GlucoseApp {
         }
         let dit = match super::recuperation::ranger(&abime, &self.disque.brouillons) {
             Ok(range) => {
-                self.disque.abime = false;
+                self.disque.abime = Abime::Intact;
                 format!(
                     "Ton travail abîmé est gardé entier, rien n'est effacé : {}",
                     range.display()
@@ -207,7 +208,7 @@ impl GlucoseApp {
         self.saved_version = self.store.version.wrapping_sub(1);
         // 🐞 100 : un brouillon qui ne s'écrit pas sur place le dit, comme un document nommé.
         let refus = adoption.refus.as_deref();
-        let alerte = super::commands::dire_le_refus(refus, ouvert.geste_en_echec.is_some(), None);
+        let alerte = super::commands::dire_le_refus(refus, self.disque.abime, None);
         let mut message = alerte.unwrap_or_else(|| {
             let texte = if adoption.texte_rendu {
                 ", avec le texte que tu tapais"

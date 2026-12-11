@@ -23,6 +23,7 @@ use crate::hash::sha256;
 use crate::persist::bytes::Reader;
 use crate::store::journal::{suivre_l_ecriture, suivre_les_mains, Provenances, HUMAIN};
 use crate::types::Project;
+use enjamber::Enjambee;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
 
@@ -41,6 +42,14 @@ pub struct Repere {
     pub tranche: Tranche,
     pub instant: i64,
     pub auteur: u64,
+}
+
+/// Une entrée abîmée, enjambée : où elle est, et le geste en échec qui la tient (aucun pour
+/// une entrée qui ne change pas l'état — une image, une vue, un écrit).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Abimee {
+    pub tranche: Tranche,
+    pub geste: Option<usize>,
 }
 
 /// Un instantané de l'histoire : après combien de gestes, et où.
@@ -98,6 +107,10 @@ pub struct Ouvert {
     pub taille_de_l_instantane: u64,
     /// Le rang du geste qui n'a pas pu se rejouer, s'il y en a un.
     pub geste_en_echec: Option<usize>,
+    /// **Les entrées abîmées qu'on a enjambées** (fiche 328) : leur place, et le rang du geste
+    /// en échec qui les tient dans la réglette — un geste, ou une entrée dont la nature n'est
+    /// pas sûre. Vide pour un fichier intact.
+    pub abimees: Vec<Abimee>,
     /// Le document de la base, et son schéma : le point de départ du temps.
     pub base: Tranche,
     pub version_de_la_base: u16,
@@ -144,17 +157,33 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         schema_de_l_entete: base.schema,
         octets_depuis_l_instantane: 0,
         geste_en_echec: None,
+        abimees: Vec::new(),
     };
-    prolonger(r, &mut ouvert)?;
+    lire_jusqu_au_bout(r, &mut ouvert)?;
     Ok(ouvert)
 }
 
 /// **Prolonge une histoire ouverte** des seules entrées écrites depuis (fiche 183) : ce que
 /// [`ouvrir`] rendrait du fichier d'aujourd'hui, sans relire ce qui précède `o.fin` — sur son
 /// document, ~115 ms pour tout rouvrir, presque rien pour deux gestes neufs. Le fichier ne
-/// fait que grandir derrière sa chaîne ; s'il a raccourci, ce n'est plus celui qu'on a lu, et
-/// l'erreur le dit. Une erreur laisse `o` à moitié prolongé : le jeter, et rouvrir.
+/// fait que grandir derrière sa chaîne ; s'il a raccourci, ou s'il faudrait enjamber une
+/// entrée qui ne la suit pas, ce n'est plus celui qu'on a lu, et l'erreur le dit. Une erreur laisse `o` à moitié prolongé : le jeter, et rouvrir.
 pub fn prolonger<R: Read + Seek>(r: &mut R, o: &mut Ouvert) -> CoreResult<()> {
+    let abimees = o.abimees.len();
+    lire_jusqu_au_bout(r, o)?;
+    // Une écriture qui ne fait qu'ajouter suit la chaîne : enjamber ici, c'est que le fichier
+    // n'est plus celui qu'on a lu (remplacé, abîmé derrière nous). La relecture entière, elle,
+    // enjambe au bon endroit (fiche 328).
+    if o.abimees.len() > abimees {
+        return Err(CoreError::DeserializationError(
+            "l'histoire ne suit plus ce qui a été lu : à relire entière".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// Lit et rejoue tout ce qui suit `o.fin`, en enjambant ce qui est abîmé.
+fn lire_jusqu_au_bout<R: Read + Seek>(r: &mut R, o: &mut Ouvert) -> CoreResult<()> {
     let taille = r.seek(SeekFrom::End(0)).map_err(io)?;
     if taille < o.fin {
         return Err(super::tronque("l'histoire déjà lue"));
@@ -287,6 +316,8 @@ fn lire_section<R: Read + Seek>(r: &mut R, s: &Section) -> CoreResult<Vec<u8>> {
 enum ARejouer {
     Geste(usize, Vec<u8>),
     Vue(Vue),
+    /// Un geste abîmé : le rejeu s'y arrête, comme devant un geste qui ne se rejoue pas.
+    Abime(usize),
 }
 
 /// Suit la chaîne jusqu'à sa fin. Rend ce qu'il faudra rejouer depuis le dernier instantané.
@@ -298,14 +329,31 @@ fn lire_la_queue<R: Read + Seek>(
     let mut a_rejouer = Vec::new();
     let mut pos = o.fin;
     r.seek(SeekFrom::Start(pos)).map_err(io)?;
-    while let Some((nature, contenu, longueur)) = entree_suivante(r, taille, pos, &mut o.chaine)? {
-        let debut = pos + ENTETE as u64;
-        let tranche = Tranche {
-            offset: debut,
-            longueur: longueur as u64,
+    loop {
+        let lue = match entree_suivante(r, taille, pos, &mut o.chaine)? {
+            Some((n, contenu, longueur)) => Enjambee::Entiere(n, contenu, longueur, o.chaine),
+            None => match enjamber::enjamber(r, taille, pos, o.chaine)? {
+                Some(enjambee) => enjambee,
+                None => break,
+            },
         };
-        ranger(o, &mut a_rejouer, nature, contenu, tranche)?;
-        pos = debut + longueur as u64;
+        let debut = pos + ENTETE as u64;
+        let tranche = |longueur: u32| Tranche {
+            offset: debut,
+            longueur: u64::from(longueur),
+        };
+        pos = match lue {
+            Enjambee::Entiere(n, contenu, longueur, apres) => {
+                o.chaine = apres;
+                ranger(o, &mut a_rejouer, n, contenu, tranche(longueur))?;
+                debut + u64::from(longueur)
+            }
+            Enjambee::Abimee(dite, longueur, apres) => {
+                o.chaine = apres;
+                enjamber::ranger_l_abimee(o, &mut a_rejouer, dite, tranche(longueur));
+                debut + u64::from(longueur)
+            }
+        };
     }
     o.fin_ignoree = taille - pos;
     o.fin = pos;
@@ -474,6 +522,10 @@ fn rejouer(o: &mut Ouvert, a_rejouer: Vec<ARejouer>) {
     for entree in a_rejouer {
         match entree {
             ARejouer::Vue(v) => v.poser(&mut o.projet),
+            ARejouer::Abime(rang) => {
+                o.geste_en_echec = Some(rang);
+                return;
+            }
             ARejouer::Geste(rang, contenu) => {
                 let applique = lire_geste(&contenu)
                     .map(|g| g.transaction.apply(&mut o.projet))
@@ -513,7 +565,8 @@ pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreRes
             0,
         ),
     };
-    for repere in &o.gestes[premier..k] {
+    for (rang, repere) in o.gestes.iter().enumerate().take(k).skip(premier) {
+        enjamber::abime(o, rang)?;
         let g = lire_geste(&lire_la_tranche(r, repere.tranche)?)?;
         if !g.transaction.apply(&mut projet) {
             return Err(CoreError::DeserializationError(
@@ -535,12 +588,17 @@ pub fn retour_au_geste<R: Read + Seek>(
     k: usize,
 ) -> CoreResult<crate::store::journal::Transaction> {
     let mut retour = crate::store::journal::Transaction::default();
-    for repere in o.gestes.iter().skip(k).rev() {
+    for (rang, repere) in o.gestes.iter().enumerate().skip(k).rev() {
+        enjamber::abime(o, rang)?;
         let g = lire_geste(&lire_la_tranche(r, repere.tranche)?)?;
         retour.edits.extend(g.transaction.inverse().edits);
     }
     Ok(retour)
 }
 
+mod enjamber;
+
+#[cfg(test)]
+mod enjamber_tests;
 #[cfg(test)]
 mod tests;

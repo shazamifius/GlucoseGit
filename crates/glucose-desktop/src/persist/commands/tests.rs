@@ -196,7 +196,7 @@ fn test_save_and_open_messages_stay_honest() {
         repaired: 0,
         fin_ignoree: 0,
         mise_de_cote: None,
-        geste_en_echec: false,
+        abime: Abime::Intact,
         refus: None,
         texte_rendu: false,
     };
@@ -215,7 +215,7 @@ fn test_save_and_open_messages_stay_honest() {
             repaired: 4,
             fin_ignoree: 12,
             mise_de_cote: Some(PathBuf::from("C:/cote/abime-81-7.fin")),
-            geste_en_echec: true,
+            abime: Abime::Arrete(3),
             refus: Some("lecture seule".into()),
             texte_rendu: true,
         },
@@ -225,6 +225,42 @@ fn test_save_and_open_messages_stay_honest() {
     assert!(abime.contains("mise de côté dans"), "{abime}");
     assert!(abime.contains("abime-81-7.fin"), "{abime}");
     assert!(abime.contains("juste avant l'endroit abîmé"), "{abime}");
+    assert!(
+        abime.contains("les 3 derniers changements ne sont pas montrés"),
+        "{abime}"
+    );
     assert!(abime.contains("nouveau fichier"), "{abime}");
     assert!(abime.contains("tapais"), "{abime}");
+}
+
+/// **Ce que dit chaque abîme** (fiche 328 ; le chef, 11/12 7 h 58 : en français simple, et
+/// combien de changements ne sont pas montrés). Un fichier intact et inscriptible ne dit rien ;
+/// un endroit sauté le dit sans demander de nouveau fichier ; un rejeu arrêté compte ce qu'il ne
+/// montre pas.
+#[test]
+fn test_328_chaque_abime_se_dit() {
+    assert_eq!(dire_le_refus(None, Abime::Intact, Some("Doc")), None);
+    let saute = dire_le_refus(None, Abime::Saute, Some("Doc")).expect("il parle");
+    assert!(saute.contains("« Doc » est abîmé à un endroit"), "{saute}");
+    assert!(saute.contains("tout ce qui le suit"), "{saute}");
+    assert!(
+        !saute.contains("nouveau fichier"),
+        "il s'écrit sur place : {saute}"
+    );
+    let brouillon = dire_le_refus(None, Abime::Saute, None).expect("il parle");
+    assert!(
+        brouillon.contains("Ton travail non enregistré est revenu"),
+        "{brouillon}"
+    );
+    let un = dire_le_refus(None, Abime::Arrete(1), Some("Doc")).expect("il parle");
+    assert!(
+        un.contains("le dernier changement n'est pas montré"),
+        "{un}"
+    );
+    assert!(un.contains("nouveau fichier"), "{un}");
+    let tenu = dire_le_refus(Some("lecture seule"), Abime::Saute, Some("Doc")).expect("il parle");
+    assert!(
+        tenu.contains("lecture seule") && tenu.contains("tout ce qui le suit"),
+        "{tenu}"
+    );
 }

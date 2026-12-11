@@ -74,8 +74,8 @@
  {
   "nom": "INTOUCHABLE-100 l'abîmé n'est pas reconnu",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "                self.disque.abime = ouvert.geste_en_echec.is_some();\n",
-  "apres": "",
+  "avant": "        self.disque.abime = Abime::de(ouvert);\n",
+  "apres": "        self.disque.abime = Abime::Intact;\n",
   "cmd": [
    "cargo",
    "test",
@@ -128,8 +128,8 @@
  {
   "nom": "INTOUCHABLE-100 le brouillon ne dit pas pourquoi",
   "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-  "avant": "        let alerte = super::commands::dire_le_refus(refus, ouvert.geste_en_echec.is_some(), None);",
-  "apres": "        let alerte = super::commands::dire_le_refus(refus, false, None);",
+  "avant": "super::commands::dire_le_refus(refus, self.disque.abime, None)",
+  "apres": "super::commands::dire_le_refus(refus, Abime::Intact, None)",
   "cmd": [
    "cargo",
    "test",

@@ -5,6 +5,7 @@
 //! savoir de `GlucoseApp`. Ici on ne fait que l'orchestrer et remonter chaque échec par un
 //! toast (standard § 6.4) : un enregistrement raté doit se voir.
 
+use super::disque::Abime;
 use super::import::message_d_import;
 use super::objets::Source;
 use super::{human_size, now_millis, SaveReport, APP_TITLE, DIRTY_MARK, UNTITLED};
@@ -230,7 +231,7 @@ impl GlucoseApp {
                 self.store.identite = path.display().to_string();
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
-                alerte = report.geste_en_echec || report.refus.is_some();
+                alerte = report.abime != Abime::Intact || report.refus.is_some();
                 open_message(&self.store.project, &report)
             }
             Ok(Ouverture::Tauri(importe)) => message_d_import(&self.store.project.name, &importe),
@@ -282,7 +283,7 @@ impl GlucoseApp {
             repaired: adoption.repares,
             fin_ignoree: ouvert.fin_ignoree,
             mise_de_cote: adoption.mise_de_cote,
-            geste_en_echec: ouvert.geste_en_echec.is_some(),
+            abime: self.disque.abime,
             refus: adoption.refus,
             texte_rendu: adoption.texte_rendu,
         }))
@@ -304,9 +305,8 @@ struct OpenReport {
     fin_ignoree: u64,
     /// Où ces octets ont été mis de côté avant que l'écriture ne les recouvre (FIN-1).
     mise_de_cote: Option<PathBuf>,
-    /// Un geste de l'histoire n'a pas pu se rejouer : le document est ouvert dans le dernier
-    /// état cohérent.
-    geste_en_echec: bool,
+    /// Ce que l'histoire avait d'abîmé (fiche 328).
+    abime: Abime,
     /// Pourquoi le fichier ne s'écrit pas sur place, s'il ne s'écrit pas : les changements
     /// iront dans un brouillon.
     refus: Option<String>,
@@ -327,7 +327,7 @@ fn save_message(report: &SaveReport, label: &str) -> String {
 
 fn open_message(project: &Project, report: &OpenReport) -> String {
     let refus = report.refus.as_deref();
-    let Some(mut msg) = dire_le_refus(refus, report.geste_en_echec, Some(&project.name)) else {
+    let Some(mut msg) = dire_le_refus(refus, report.abime, Some(&project.name)) else {
         return ouvert_sans_refus(project, report);
     };
     if report.fin_ignoree > 0 {
@@ -379,30 +379,61 @@ fn ouvert_sans_refus(project: &Project, report: &OpenReport) -> String {
     msg
 }
 
-/// **Ce qu'une ouverture dit d'un fichier qui ne s'écrit pas sur place** (🐞 100), en français
-/// simple (le chef, 11/12 7 h 58 : il ne code pas) — un document nommé (`nom`) comme son
-/// travail non enregistré rouvert au lancement (`None`) : ce qui s'est passé, que rien n'a
-/// changé, et la sortie. `None` : le fichier s'écrit sur place, rien à dire.
-pub(super) fn dire_le_refus(refus: Option<&str>, abime: bool, nom: Option<&str>) -> Option<String> {
+/// **Ce qu'une ouverture dit d'un fichier abîmé ou qui ne s'écrit pas sur place** (🐞 100 ;
+/// fiche 328), en français simple (le chef, 11/12 7 h 58 : il ne code pas) — un document nommé
+/// (`nom`) comme son travail non enregistré rouvert au lancement (`None`) : ce qui s'est passé,
+/// combien de changements ne sont pas montrés, que rien n'a changé, et la sortie. `None` : un
+/// fichier intact qui s'écrit sur place, rien à dire.
+pub(super) fn dire_le_refus(
+    refus: Option<&str>,
+    abime: Abime,
+    nom: Option<&str>,
+) -> Option<String> {
     const SORTIE: &str = "Ctrl+S enregistrera ton travail dans un nouveau fichier.";
     const AVANT: &str = "Glucose l'a ouvert tel qu'il était juste avant l'endroit abîmé, sans \
-                         rien y changer.";
+                         rien y changer";
+    const SAUTE: &str = "Glucose l'a sauté et a ouvert tout ce qui le suit.";
+    let saute = if abime == Abime::Saute {
+        format!(" Un endroit de son histoire est abîmé : {SAUTE}")
+    } else {
+        String::new()
+    };
     let dit = match (abime, refus, nom) {
-        (true, _, Some(nom)) => format!("« {nom} » est abîmé. {AVANT} {SORTIE}"),
-        (true, _, None) => {
-            format!("Ton travail non enregistré est revenu, mais une partie est abîmée. {AVANT} {SORTIE}")
+        (Abime::Arrete(n), _, Some(nom)) => {
+            format!("« {nom} » est abîmé. {AVANT} : {} {SORTIE}", pas_montres(n))
         }
-        (false, Some(r), Some(nom)) => format!(
-            "Glucose ne peut pas écrire dans « {nom} » ({r}). Il l'a ouvert sans rien y changer. \
-             {SORTIE}"
+        (Abime::Arrete(n), _, None) => format!(
+            "Ton travail non enregistré est revenu, mais une partie est abîmée. {AVANT} : {} \
+             {SORTIE}",
+            pas_montres(n)
         ),
-        (false, Some(r), None) => format!(
+        (_, Some(r), Some(nom)) => format!(
+            "Glucose ne peut pas écrire dans « {nom} » ({r}). Il l'a ouvert sans rien y changer.\
+             {saute} {SORTIE}"
+        ),
+        (_, Some(r), None) => format!(
             "Ton travail non enregistré est revenu, mais Glucose ne peut pas écrire dans son \
-             fichier ({r}). {SORTIE}"
+             fichier ({r}).{saute} {SORTIE}"
         ),
-        (false, None, _) => return None,
+        (Abime::Saute, None, Some(nom)) => format!("« {nom} » est abîmé à un endroit : {SAUTE}"),
+        (Abime::Saute, None, None) => format!(
+            "Ton travail non enregistré est revenu, mais un endroit de son fichier est abîmé : \
+             {SAUTE} Ctrl+S pour lui donner un nom."
+        ),
+        (Abime::Intact, None, _) => return None,
     };
     Some(dit)
+}
+
+/// Combien de changements l'ouverture ne montre pas — le geste où le rejeu s'arrête et ceux
+/// qui le suivent —, et qu'ils restent dans le fichier.
+fn pas_montres(n: usize) -> String {
+    match n {
+        1 => "le dernier changement n'est pas montré ; il reste dans le fichier.".to_string(),
+        n => format!(
+            "les {n} derniers changements ne sont pas montrés ; ils restent dans le fichier."
+        ),
+    }
 }
 
 /// Ce qu'une ouverture dit d'une fin ignorée : sa taille, et où elle a été mise de côté —

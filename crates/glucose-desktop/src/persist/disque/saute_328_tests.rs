@@ -1,0 +1,78 @@
+//! **Un endroit abîmé, sauté** (le chef, 11/12 7 h 58 ; fiche 328) : un octet changé dans le
+//! contenu d'un geste, suivi d'un instantané, et le document s'ouvre entier — il le dit au jaune,
+//! et continue de s'écrire sur place : rien n'y est perdu.
+
+use super::futur_tests::{ajouter, document, poser};
+use super::tests::{dossier, rouvrir};
+use super::Abime;
+use glucose_core::persist::histoire::{self, nature};
+use std::path::Path;
+
+fn relu(chemin: &Path) -> histoire::Ouvert {
+    histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap()
+}
+
+#[test]
+fn test_328_un_geste_abime_puis_un_instantane_s_ouvre_entier_et_le_dit() {
+    let d = dossier("saute-328");
+    let chemin = document(&d);
+    let o = relu(&chemin);
+    let t = o.gestes.last().expect("un geste").tranche;
+    ajouter(
+        &chemin,
+        nature::INSTANTANE,
+        &histoire::contenu_instantane(&o.projet),
+    );
+    let mut octets = std::fs::read(&chemin).unwrap();
+    octets[usize::try_from(t.offset + t.longueur / 2).unwrap()] ^= 0x5a;
+    std::fs::write(&chemin, &octets).unwrap();
+    let abime = relu(&chemin);
+    assert_eq!(abime.projet, o.projet, "le même état que la copie intacte");
+    assert_eq!((abime.abimees.len(), abime.geste_en_echec), (1, None));
+
+    let mut autre = rouvrir(&d, &chemin);
+    let toast = autre.ui.current_toast.as_ref().expect("l'ouverture parle");
+    assert!(
+        toast.message.contains("abîmé à un endroit"),
+        "{}",
+        toast.message
+    );
+    assert!(toast.alerte, "un message sur ses données, au jaune");
+    assert_eq!(autre.disque.abime, Abime::Saute);
+    assert!(autre.disque.intouchable.is_none(), "il s'écrit sur place");
+    poser(&mut autre, "apres", false);
+    assert!(autre.fermer_le_document());
+    drop(autre);
+    assert!(std::fs::read(&chemin).unwrap().len() > octets.len());
+    let b = &relu(&chemin).projet.boards[0];
+    assert!(
+        b.annotations.iter().any(|a| a.id() == "apres"),
+        "écrit sur place"
+    );
+}
+
+/// Sans instantané derrière lui, le rejeu s'arrête au geste abîmé : le message compte ce geste
+/// et tous ceux qui le suivent, qui restent dans le fichier.
+#[test]
+fn test_328_sans_instantane_le_compte_des_changements_non_montres() {
+    let d = dossier("arrete-328");
+    let chemin = document(&d);
+    let o = relu(&chemin);
+    let t = o.gestes[0].tranche;
+    let mut octets = std::fs::read(&chemin).unwrap();
+    octets[usize::try_from(t.offset + t.longueur / 2).unwrap()] ^= 0x5a;
+    // Une entrée après lui le confirme : sans elle, ce serait une fin déchirée.
+    std::fs::write(&chemin, &octets).unwrap();
+    let jalon = histoire::Jalon {
+        instant: 0,
+        genre: histoire::Genre::Enregistrement,
+        libelle: String::new(),
+    };
+    ajouter(&chemin, nature::JALON, &histoire::contenu_jalon(&jalon));
+    let autre = rouvrir(&d, &chemin);
+    assert_eq!(autre.disque.abime, Abime::Arrete(o.gestes.len()));
+    assert!(
+        autre.disque.intouchable.is_some(),
+        "rien ne s'écrit après lui"
+    );
+}

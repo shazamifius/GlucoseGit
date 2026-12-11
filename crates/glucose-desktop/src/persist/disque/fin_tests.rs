@@ -1,15 +1,16 @@
 //! **Rien ne se recouvre sans avoir été mis de côté** (FIN-1).
 //!
-//! Une entrée abîmée au milieu de l'histoire rend « ignoré » tout ce qui la suit ; l'écriture
-//! le recouvrait. Ces épreuves passent par la vraie application : enregistrer, écrire,
+//! Une entrée que rien ne confirme — une fin déchirée, ou deux octets abîmés dans une longueur,
+//! le repli de la fiche 328 — rend « ignoré » tout ce qui la suit ; l'écriture le recouvrait. Ces épreuves passent par la vraie application : enregistrer, écrire,
 //! abîmer le fichier sur le disque, le rouvrir.
 
 use super::tests::{application, dossier, image_suivante, noter, rouvrir};
 use glucose_core::persist::histoire;
 use std::path::{Path, PathBuf};
 
-/// Un document de trois gestes, fermé ; un octet change au milieu du deuxième. Rend le
-/// chemin, les octets abîmés, et l'endroit où la chaîne se rompt.
+/// Un document de trois gestes, fermé ; deux octets changent dans la longueur du deuxième —
+/// rien ne la retrouve (fiche 328 : seulement à un octet près). Rend le chemin, les octets
+/// abîmés, et l'endroit où la chaîne se rompt.
 fn document_abime(d: &Path) -> (PathBuf, Vec<u8>, u64) {
     let chemin = d.join("abime.glucose");
     let mut app = application(d);
@@ -24,10 +25,13 @@ fn document_abime(d: &Path) -> (PathBuf, Vec<u8>, u64) {
     assert_eq!(o.gestes.len(), 3);
     let t = o.gestes[1].tranche;
     let mut octets = std::fs::read(&chemin).unwrap();
-    octets[usize::try_from(t.offset + t.longueur / 2).unwrap()] ^= 0x5a;
+    let entete = t.offset - histoire::ENTETE as u64;
+    for i in [4, 5] {
+        octets[usize::try_from(entete + i).unwrap()] ^= 0x5a;
+    }
     std::fs::write(&chemin, &octets).unwrap();
-    // La chaîne se rompt à l'en-tête de ce geste : son contenu ne suit plus sa somme.
-    (chemin, octets, t.offset - histoire::ENTETE as u64)
+    // La chaîne se rompt à l'en-tête de ce geste : sa longueur ne se retrouve pas.
+    (chemin, octets, entete)
 }
 
 /// **Tout ce qui suit l'entrée abîmée est mis de côté**, puis recouvert par la suite de

@@ -9,6 +9,8 @@
 //! - `geste` : un geste de plus, bien chaîné, qui ne se rejoue pas (un tableau qui n'existe pas) ;
 //! - `milieu` : un octet changé dans le contenu du premier geste (sa chaîne ne se vérifie plus) ;
 //! - `fin` : la dernière entrée coupée en son milieu (une écriture déchirée par un plantage).
+//!
+//! Puis il relit la copie et dit ce que Glucose en rend, face à la source (fiche 328).
 
 use glucose_core::persist::histoire::{self, nature, Geste};
 use glucose_core::store::journal::{Edit, Slot, Transaction};
@@ -60,4 +62,17 @@ fn main() {
     }
     std::fs::write(destination, &octets).expect("la copie s'écrit");
     println!("{destination} : {} octets ({sorte})", octets.len());
+    // Ce que Glucose en relit, face à la source (fiche 328 : le même état final ?).
+    let copie = histoire::ouvrir(&mut std::fs::File::open(destination).expect("la copie"))
+        .expect("la copie s'ouvre");
+    println!(
+        "relue : {} gestes sur {}, {} entrée(s) abîmée(s) enjambée(s), rejeu arrêté au geste {:?}, \
+         {} octets mis de côté ; même état final que la source : {}",
+        copie.gestes.len(),
+        o.gestes.len(),
+        copie.abimees.len(),
+        copie.geste_en_echec,
+        copie.fin_ignoree,
+        copie.projet == o.projet
+    );
 }

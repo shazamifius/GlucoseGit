@@ -250,8 +250,9 @@ fn test_une_fin_dechiree_est_ignoree_et_ce_qui_precede_se_relit() {
     }
 }
 
-/// Un octet altéré au milieu de l'histoire arrête la lecture **là** : la chaîne ne suit plus,
-/// et rien d'après n'est cru.
+/// Un octet altéré dans le contenu d'un geste arrête le **rejeu** là : l'état d'avant lui. Ce
+/// qui le suit, que sa suivante confirme, est lu — jamais rejoué à moitié (fiche 328 : avant,
+/// la lecture elle-même s'arrêtait, et toute la suite partait de côté).
 #[test]
 fn test_un_octet_altere_arrete_la_chaine_a_son_entree() {
     let mut store = Store::new("x");
@@ -268,11 +269,19 @@ fn test_un_octet_altere_arrete_la_chaine_a_son_entree() {
     abime[apres_un.0 + 20] ^= 0x40;
     let o = histoire::ouvrir(&mut std::io::Cursor::new(&abime)).unwrap();
     assert_eq!(o.projet, apres_un.1);
-    assert_eq!(o.fin, apres_un.0 as u64);
+    assert_eq!(
+        o.geste_en_echec,
+        Some(1),
+        "le rejeu s'arrête au geste abîmé"
+    );
+    assert_eq!(o.gestes.len(), 3, "ce qui le suit est lu");
+    assert_eq!((o.fin, o.fin_ignoree), (abime.len() as u64, 0));
 }
 
 /// Une histoire écrite derrière une autre base ne se relit pas derrière celle-ci : la graine
-/// de la chaîne est la table de la base.
+/// de la chaîne est la table de la base. Sa première entrée, qui ne suit pas, est vue comme
+/// abîmée (rien ne distingue un contenu abîmé d'un contenu étranger, fiche 328) : le rejeu
+/// s'y arrête, l'état reste celui de la base, et le fichier ne s'écrit plus sur place.
 #[test]
 fn test_une_histoire_ne_se_relit_que_derriere_sa_propre_base() {
     let mut store = Store::new("x");
@@ -291,7 +300,9 @@ fn test_une_histoire_ne_se_relit_que_derriere_sa_propre_base() {
         o.projet.boards[0].images.is_empty(),
         "la queue d'une autre base n'est pas crue"
     );
-    assert_eq!(o.fin, base_seule);
+    assert_eq!(o.geste_en_echec, Some(0));
+    assert_eq!(o.abimees.len(), 1);
+    assert!(o.abimees[0].tranche.offset > base_seule);
 }
 
 /// Un instantané évite de tout rejouer, et les gestes qui le suivent s'appliquent dessus.

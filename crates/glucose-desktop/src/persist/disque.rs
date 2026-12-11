@@ -24,6 +24,27 @@ use glucose_core::types::Project;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+/// **Ce qu'une ouverture a trouvé d'abîmé dans l'histoire** (🐞 100 ; fiche 328).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Abime {
+    Intact,
+    /// Des entrées abîmées sautées, et un instantané après elles : tout ce qui les suit est là.
+    Saute,
+    /// Le rejeu s'est arrêté à un geste — abîmé, ou qui ne se rejoue pas : ce geste et ceux qui
+    /// le suivent, au nombre de…, ne sont pas montrés. Ils restent dans le fichier.
+    Arrete(usize),
+}
+
+impl Abime {
+    pub fn de(o: &histoire::Ouvert) -> Self {
+        match o.geste_en_echec {
+            Some(rang) => Abime::Arrete(o.gestes.len() - rang),
+            None if !o.abimees.is_empty() => Abime::Saute,
+            None => Abime::Intact,
+        }
+    }
+}
+
 /// L'état « disque » du document ouvert.
 pub struct Disque {
     /// Où sont les octets de chaque image — partagé avec l'atelier et le scribe.
@@ -37,10 +58,10 @@ pub struct Disque {
     /// rejoue pas, il est en lecture seule, ou une autre fenêtre le tient. Ce qu'on y change part
     /// dans un brouillon ; enregistrer ne le recouvre jamais — on lui donne un autre nom.
     pub intouchable: Option<PathBuf>,
-    /// Vrai quand il ne s'écrit pas parce qu'un de ses gestes ne se rejoue pas : un brouillon
-    /// ainsi abîmé se range dès que son remplaçant naît, au lieu d'en faire naître un à chaque
-    /// lancement.
-    pub abime: bool,
+    /// Ce que son ouverture a trouvé d'abîmé. Arrêté à un geste, il ne s'écrit pas : un
+    /// brouillon ainsi abîmé se range dès que son remplaçant naît, au lieu d'en faire naître un
+    /// à chaque lancement.
+    pub abime: Abime,
     /// Des octets d'images à sceller dès qu'un fichier existera — les images en base64 d'un
     /// vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
@@ -113,7 +134,7 @@ impl Disque {
             ecriture: None,
             depart: Some(depart),
             intouchable: None,
-            abime: false,
+            abime: Abime::Intact,
             a_sceller: Vec::new(),
             voyage: None,
             brouillons: PathBuf::new(),
@@ -411,6 +432,7 @@ impl GlucoseApp {
         let saisies = self.disque.brouillons.clone();
         let lieu = chemin.clone();
         self.disque.intouchable = None;
+        self.disque.abime = Abime::de(ouvert);
         // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas
         // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
         // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
@@ -442,7 +464,6 @@ impl GlucoseApp {
                 // touché.
                 self.disque.depart = Some(self.store.project.clone());
                 self.disque.intouchable = Some(lieu);
-                self.disque.abime = ouvert.geste_en_echec.is_some();
                 self.suivre_le_document();
                 Adoption {
                     repares,
@@ -522,6 +543,9 @@ mod note_204_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;
+#[cfg(test)]
+#[path = "disque/saute_328_tests.rs"]
+mod saute_328_tests;
 #[cfg(test)]
 #[path = "disque/sauver_tests.rs"]
 mod sauver_tests;
