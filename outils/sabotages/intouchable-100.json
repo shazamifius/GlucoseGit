@@ -10,7 +10,11 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -24,7 +28,11 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -38,7 +46,11 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -52,7 +64,11 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -66,13 +82,17 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
   "nom": "INTOUCHABLE-100 la reprise ne se lit pas",
   "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-  "avant": "            self.ui.show_toast_a_lire(dit.join(\" · \"));",
+  "avant": "            self.ui.show_alerte(dit.join(\" · \"));",
   "apres": "            self.ui.show_toast(dit.join(\" · \"));",
   "cmd": [
    "cargo",
@@ -80,35 +100,47 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
   "nom": "INTOUCHABLE-100 l'ouverture ne se lit pas",
   "fichier": "crates/glucose-desktop/src/persist/commands.rs",
-  "avant": "        self.ui.show_toast_a_lire(message);",
-  "apres": "        self.ui.show_toast(message);",
+  "avant": "            (message, true) => self.ui.show_alerte(message),",
+  "apres": "            (message, true) => self.ui.show_toast(message),",
   "cmd": [
    "cargo",
    "test",
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
   "nom": "INTOUCHABLE-100 le brouillon ne dit pas pourquoi",
   "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-  "avant": "        message.push_str(&super::commands::dire_le_refus(",
-  "apres": "        let _ = (super::commands::dire_le_refus(",
+  "avant": "        let alerte = super::commands::dire_le_refus(refus, ouvert.geste_en_echec.is_some(), None);",
+  "apres": "        let alerte = super::commands::dire_le_refus(refus, false, None);",
   "cmd": [
    "cargo",
    "test",
    "-p",
    "glucose-desktop",
    "--lib",
-   "intouchable_100"
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -125,14 +157,15 @@
    "--",
    "intouchable_100",
    "horloge_tests",
-   "test_100_un_message"
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
   "nom": "INTOUCHABLE-100 l'horloge part à la naissance",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "            montre_depuis: Cell::new(None),\n            duration: Duration::from_millis(Self::DURATION_MS),",
-  "apres": "            montre_depuis: Cell::new(Some(Instant::now())),\n            duration: Duration::from_millis(Self::DURATION_MS),",
+  "avant": "            montre_depuis: Cell::new(None),\n            vie: Vie::Passe(",
+  "apres": "            montre_depuis: Cell::new(Some(Instant::now())),\n            vie: Vie::Passe(",
   "cmd": [
    "cargo",
    "test",
@@ -142,7 +175,8 @@
    "--",
    "intouchable_100",
    "horloge_tests",
-   "test_100_un_message"
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -159,7 +193,8 @@
    "--",
    "intouchable_100",
    "horloge_tests",
-   "test_100_un_message"
+   "test_100_un",
+   "test_moteur_1"
   ]
  },
  {
@@ -176,7 +211,152 @@
    "--",
    "intouchable_100",
    "horloge_tests",
-   "test_100_un_message"
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "INTOUCHABLE-100 l'abîmé ne dit rien",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "Ton travail non enregistré est revenu, mais une partie est abîmée. {AVANT}",
+  "apres": "Ton travail non enregistré est revenu. {AVANT}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 à lire a encore une minuterie",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "            Vie::JusquAuGeste => false,\n",
+  "apres": "            Vie::JusquAuGeste => self.vu_depuis().is_some_and(|d| d.as_secs() > 2),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 un geste ne le ferme pas",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        self.current_toast = None;\n        Some(dessus)",
+  "apres": "        Some(dessus)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 l'appui sur lui n'est pas reconnu",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "(gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)",
+  "apres": "false && (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 l'appui n'est pas branché",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "            .un_geste(appui, &self.store, &self.renderer.typography)\n",
+  "apres": "            .un_geste(None, &self.store, &self.renderer.typography)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 l'alerte n'est pas jaune",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        true => (theme.accent_primary, theme.accent_primary),",
+  "apres": "        true => (theme.toast_border, theme.toast_text),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 le jamais vu tombe au geste",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "        self.vie == Vie::JusquAuGeste && self.montre_depuis.get().is_some()",
+  "apres": "        self.vie == Vie::JusquAuGeste",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
+  ]
+ },
+ {
+  "nom": "MESSAGE-100 l'appui sur lui va plus loin",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "            if dessus {\n                return;\n            }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "intouchable_100",
+   "horloge_tests",
+   "test_100_un",
+   "test_moteur_1"
   ]
  }
 ]

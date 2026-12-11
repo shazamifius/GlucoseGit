@@ -470,7 +470,12 @@ impl UiState {
     pub fn ajouter_au_toast(&mut self, msg: impl Into<String>) {
         let msg = msg.into();
         match self.current_toast.take() {
-            Some(la) => self.show_toast_a_lire(format!("{} ; {msg}", la.message)),
+            Some(la) => {
+                self.current_toast = Some(Toast {
+                    alerte: la.alerte,
+                    ..Toast::a_lire(format!("{} ; {msg}", la.message))
+                })
+            }
             None => self.show_toast(msg),
         }
     }

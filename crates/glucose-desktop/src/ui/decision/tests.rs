@@ -56,15 +56,14 @@ fn test_chaque_element_qui_dessine_attend_une_decision() {
     choisi.select_annotation("c".into(), false);
     cas.push(("une sélection", choisi, UiState::new()));
 
-    // Un message neuf naît transparent (son fondu d'entrée) : on le prend sur son plateau. Et
-    // sa vie est longue : sous la charge de la suite entière, plusieurs secondes passent avant
-    // son dessin, et un message de 2,4 s y était déjà en train de s'effacer.
+    // Un message neuf naît transparent (son fondu d'entrée) : on le prend sur son plateau, à
+    // lire — il reste jusqu'au geste, quelle que soit la charge de la suite entière.
     let mut ui = UiState::new();
     let mut message = toast::Toast::new("Enregistré");
     message.montre_depuis.set(Some(
         std::time::Instant::now() - std::time::Duration::from_millis(1000),
     ));
-    message.duration = std::time::Duration::from_secs(3600);
+    message.vie = toast::Vie::JusquAuGeste;
     ui.current_toast = Some(message);
     cas.push(("un message", base.clone(), ui));
 

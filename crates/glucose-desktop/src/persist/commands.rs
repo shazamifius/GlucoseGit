@@ -211,14 +211,18 @@ impl GlucoseApp {
 
     /// Le chemin est connu : lire, adopter le document ou dire pourquoi ça a échoué.
     pub fn open_from(&mut self, path: PathBuf) {
-        let message = self.ouvrir_et_dire(path);
-        // Ce qu'une ouverture dit de ses données se lit en entier (🐞 100).
-        self.ui.show_toast_a_lire(message);
+        match self.ouvrir_et_dire(path) {
+            // Ce qu'une ouverture dit de ses données reste, au jaune (🐞 100 ; le chef, 7 h 58).
+            (message, true) => self.ui.show_alerte(message),
+            (message, false) => self.ui.show_toast_a_lire(message),
+        }
     }
 
     /// Ouvre, et **rend** ce que l'ouverture a à dire sans le dire : le lancement l'ajoute à
-    /// son propre compte rendu — un geste, un compte rendu.
-    pub(crate) fn ouvrir_et_dire(&mut self, path: PathBuf) -> String {
+    /// son propre compte rendu — un geste, un compte rendu. Vrai : c'est une alerte sur ses
+    /// données — le document ouvert ne s'écrit pas sur place.
+    pub(crate) fn ouvrir_et_dire(&mut self, path: PathBuf) -> (String, bool) {
+        let mut alerte = false;
         let message = match self.try_open(&path) {
             Ok(Ouverture::Glucose(report)) => {
                 self.retenir_le_document(&path);
@@ -226,6 +230,7 @@ impl GlucoseApp {
                 self.store.identite = path.display().to_string();
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
+                alerte = report.geste_en_echec || report.refus.is_some();
                 open_message(&self.store.project, &report)
             }
             Ok(Ouverture::Tauri(importe)) => message_d_import(&self.store.project.name, &importe),
@@ -233,7 +238,7 @@ impl GlucoseApp {
         };
         self.sync_window_title();
         self.sonder();
-        message
+        (message, alerte)
     }
 
     fn try_open(&mut self, path: &Path) -> DesktopResult<Ouverture> {
@@ -321,6 +326,39 @@ fn save_message(report: &SaveReport, label: &str) -> String {
 }
 
 fn open_message(project: &Project, report: &OpenReport) -> String {
+    let refus = report.refus.as_deref();
+    let Some(mut msg) = dire_le_refus(refus, report.geste_en_echec, Some(&project.name)) else {
+        return ouvert_sans_refus(project, report);
+    };
+    if report.fin_ignoree > 0 {
+        msg.push_str(&en_phrase(&dire_la_fin(
+            report.fin_ignoree,
+            report.mise_de_cote.as_deref(),
+        )));
+    }
+    if report.repaired > 0 {
+        msg.push_str(&format!(
+            " {} nœud(s) réparé(s) : domaine disparu ou pondération aberrante.",
+            report.repaired
+        ));
+    }
+    if report.texte_rendu {
+        msg.push_str(" Le texte que tu tapais quand Glucose s'est arrêté est revenu.");
+    }
+    msg
+}
+
+/// Un fragment (« , la fin … ») devenu sa propre phrase.
+pub(super) fn en_phrase(fragment: &str) -> String {
+    let f = fragment.trim_start_matches(", ");
+    let mut lettres = f.chars();
+    lettres.next().map_or_else(String::new, |p| {
+        format!(" {}{}.", p.to_uppercase(), lettres.as_str())
+    })
+}
+
+/// Ce que dit une ouverture ordinaire.
+fn ouvert_sans_refus(project: &Project, report: &OpenReport) -> String {
     let boards = project.boards.len();
     let mut msg = format!("« {} » ouvert — {boards} tableau(x)", project.name);
     if report.repaired > 0 {
@@ -335,30 +373,36 @@ fn open_message(project: &Project, report: &OpenReport) -> String {
             report.mise_de_cote.as_deref(),
         ));
     }
-    msg.push_str(&dire_le_refus(
-        report.refus.as_deref(),
-        report.geste_en_echec,
-    ));
     if report.texte_rendu {
         msg.push_str(", le texte que tu tapais quand Glucose s'est arrêté est revenu : continue");
     }
     msg
 }
 
-/// **Ce qu'une ouverture dit d'un fichier qui ne s'écrit pas sur place** — un document nommé
-/// comme un brouillon rouvert au lancement (🐞 100) : pourquoi, où vont les changements, et la
-/// sortie.
-pub(super) fn dire_le_refus(refus: Option<&str>, geste_en_echec: bool) -> String {
-    let pourquoi = match (refus, geste_en_echec) {
-        (_, true) => {
-            "un geste de son histoire ne se rejoue pas : ouvert dans le dernier état sûr, \
-                      non modifiable sur place"
-                .to_string()
+/// **Ce qu'une ouverture dit d'un fichier qui ne s'écrit pas sur place** (🐞 100), en français
+/// simple (le chef, 11/12 7 h 58 : il ne code pas) — un document nommé (`nom`) comme son
+/// travail non enregistré rouvert au lancement (`None`) : ce qui s'est passé, que rien n'a
+/// changé, et la sortie. `None` : le fichier s'écrit sur place, rien à dire.
+pub(super) fn dire_le_refus(refus: Option<&str>, abime: bool, nom: Option<&str>) -> Option<String> {
+    const SORTIE: &str = "Ctrl+S enregistrera ton travail dans un nouveau fichier.";
+    const AVANT: &str = "Glucose l'a ouvert tel qu'il était juste avant l'endroit abîmé, sans \
+                         rien y changer.";
+    let dit = match (abime, refus, nom) {
+        (true, _, Some(nom)) => format!("« {nom} » est abîmé. {AVANT} {SORTIE}"),
+        (true, _, None) => {
+            format!("Ton travail non enregistré est revenu, mais une partie est abîmée. {AVANT} {SORTIE}")
         }
-        (Some(r), false) => format!("non modifiable sur place ({r})"),
-        (None, false) => return String::new(),
+        (false, Some(r), Some(nom)) => format!(
+            "Glucose ne peut pas écrire dans « {nom} » ({r}). Il l'a ouvert sans rien y changer. \
+             {SORTIE}"
+        ),
+        (false, Some(r), None) => format!(
+            "Ton travail non enregistré est revenu, mais Glucose ne peut pas écrire dans son \
+             fichier ({r}). {SORTIE}"
+        ),
+        (false, None, _) => return None,
     };
-    format!(", {pourquoi} ; tes changements iront dans un brouillon, que Ctrl+S enregistre sous un autre nom")
+    Some(dit)
 }
 
 /// Ce qu'une ouverture dit d'une fin ignorée : sa taille, et où elle a été mise de côté —

@@ -73,16 +73,36 @@ impl GlucoseApp {
                     self.modifiers =
                         modificateurs_suivis(self.modifiers, &event.physical_key, event.state);
                 }
+                if event.state == ElementState::Pressed && !event.repeat {
+                    self.un_geste_lit_le_message();
+                }
                 self.handle_key(event);
             }
             // Jamais deux fois : là où le système simule encore leur souris, elle suffit (fiche 212).
-            WindowEvent::Touch(doigt) if !self.toucher.souris_simulee => self.toucher(doigt),
+            WindowEvent::Touch(doigt) if !self.toucher.souris_simulee => {
+                if doigt.phase == winit::event::TouchPhase::Started {
+                    self.un_geste_lit_le_message();
+                }
+                self.toucher(doigt);
+            }
             // Un evenement par fichier : on accumule, et `about_to_wait` pose le lot.
             WindowEvent::DroppedFile(chemin) => self.depot.fichiers.push(chemin.clone()),
             _ => return false,
         }
         self.provenance.noter_la_main();
         true
+    }
+
+    /// Une touche, un doigt : le message à lire, déjà vu, tombe — avant ce que le geste fait,
+    /// qui peut en dire un autre.
+    fn un_geste_lit_le_message(&mut self) {
+        if self
+            .ui
+            .un_geste(None, &self.store, &self.renderer.typography)
+            .is_some()
+        {
+            self.sonder();
+        }
     }
 
     /// Un appui ou un relachement, une fois la garde du reveil passee (REVEIL-1).

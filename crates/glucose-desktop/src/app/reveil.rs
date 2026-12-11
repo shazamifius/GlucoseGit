@@ -387,6 +387,8 @@ impl GlucoseApp {
                 }
                 None
             }
+            // Il reste jusqu'au geste : rien à redessiner, aucun réveil.
+            ToastRepaint::Tient => None,
             ToastRepaint::Gone => {
                 self.ui.current_toast = None;
                 self.sonder();

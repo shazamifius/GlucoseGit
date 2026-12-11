@@ -9,7 +9,6 @@ use glucose_core::persist::histoire::{self, geste::Geste, nature};
 use glucose_core::store::journal::{Edit, Slot, Transaction};
 use glucose_core::types::Annotation;
 use std::path::Path;
-use std::time::Duration;
 
 /// Un geste qui ne se rejoue pas (il retire un nœud jamais posé), puis du travail après lui.
 fn abimer(chemin: &Path) {
@@ -44,12 +43,10 @@ fn empreinte(chemin: &Path) -> [u8; 32] {
     sha256(&std::fs::read(chemin).unwrap())
 }
 
-fn a_lire(app: &crate::app::GlucoseApp) -> Duration {
-    app.ui
-        .current_toast
-        .as_ref()
-        .expect("l'ouverture parle")
-        .duration
+/// Le message reste jusqu'au geste (aucune minuterie), et dit s'il est au jaune d'alerte.
+fn reste(app: &crate::app::GlucoseApp) -> (bool, bool) {
+    let t = app.ui.current_toast.as_ref().expect("l'ouverture parle");
+    (t.vie == crate::ui::toast::Vie::JusquAuGeste, t.alerte)
 }
 
 /// Ctrl+S après un rejeu incomplet ne change pas un octet de l'original : il demande un nom, et
@@ -61,7 +58,11 @@ fn ctrl_s_ne_recouvre_pas_un_document_qui_ne_se_rejoue_pas() {
     abimer(&chemin);
     let avant = empreinte(&chemin);
     let mut app = rouvrir(&d, &chemin);
-    assert!(a_lire(&app) > Duration::from_secs(3), "le message se lit");
+    assert_eq!(
+        reste(&app),
+        (true, true),
+        "il reste, au jaune : ce sont ses données"
+    );
     poser(&mut app, "fait-apres", false);
     let nomme = d.join("nomme.glucose");
     crate::dialogue::epreuve::choisir(Some(vec![nomme.clone()]));
@@ -125,19 +126,30 @@ fn un_brouillon_abime_rouvert_deux_fois() {
     for tour in 0..2 {
         let mut app = application(&d);
         app.retrouver_le_travail(None);
-        assert!(a_lire(&app) > Duration::from_secs(3), "le message se lit");
+        // Le premier tour rouvre l'abîmé, au jaune ; le second, le brouillon sain qui l'a remplacé.
+        assert_eq!(
+            reste(&app),
+            (true, tour == 0),
+            "il reste, au jaune : ce sont ses données"
+        );
         let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
         if tour == 0 {
             let dit = dit.unwrap_or_default();
-            assert!(dit.contains("ne se rejoue pas"), "il dit pourquoi : {dit}");
+            assert!(
+                dit.contains("une partie est abîmée"),
+                "il dit pourquoi, simplement : {dit}"
+            );
         }
         app.ui.current_toast = None; // lu : ce qui suit se dit seul
         poser(&mut app, &format!("tour-{tour}"), false);
         image_suivante(&mut app);
         if tour == 0 {
             let dit = app.ui.current_toast.as_ref().map(|t| t.message.clone());
-            assert!(dit.unwrap_or_default().contains("est rangé"), "il dit où");
-            assert!(a_lire(&app) > Duration::from_secs(3), "son adresse se lit");
+            assert!(
+                dit.unwrap_or_default().contains("gardé entier"),
+                "il dit où"
+            );
+            assert!(reste(&app).0, "son adresse se lit : elle reste");
         }
         assert!(app.fermer_le_document());
     }

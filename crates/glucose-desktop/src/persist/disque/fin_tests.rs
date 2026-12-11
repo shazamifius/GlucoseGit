@@ -78,7 +78,11 @@ fn test_une_fin_qu_on_ne_peut_pas_mettre_de_cote_n_est_pas_touchee() {
         "{}",
         toast.message
     );
-    assert!(toast.message.contains("brouillon"), "{}", toast.message);
+    assert!(
+        toast.message.contains("nouveau fichier"),
+        "{}",
+        toast.message
+    );
     noter(&mut autre, "ailleurs", "écrit dans un brouillon");
     image_suivante(&mut autre);
     drop(autre);

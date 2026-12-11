@@ -111,7 +111,10 @@ impl GlucoseApp {
                 range.display()
             ));
         }
-        self.dire_la_reprise(&dit);
+        // Au lancement, rien n'était ouvert : le document rouvert ne s'écrit pas sur place, et
+        // c'est une alerte sur ses données (🐞 100).
+        let alerte = self.disque.intouchable.is_some();
+        self.dire_la_reprise(&dit, alerte);
     }
 
     /// **🐞 100 : un brouillon abîmé se range dès que son remplaçant est né.** Il garde son
@@ -133,12 +136,12 @@ impl GlucoseApp {
             Ok(range) => {
                 self.disque.abime = false;
                 format!(
-                    "Le brouillon abîmé est rangé, son histoire entière, dans {}",
+                    "Ton travail abîmé est gardé entier, rien n'est effacé : {}",
                     range.display()
                 )
             }
             Err(e) => format!(
-                "Le brouillon abîmé n'a pas pu se ranger ({e}) : il se rouvrira au prochain lancement"
+                "Ton travail abîmé n'a pas pu être rangé ({e}) : il se rouvrira au prochain lancement"
             ),
         };
         // Une adresse se lit : le temps de ses lettres, ajoutée à ce qui est dit déjà.
@@ -150,8 +153,10 @@ impl GlucoseApp {
 
     /// **Ce que la reprise dit**, d'un seul compte rendu — au lancement, et quand un brouillon
     /// tenu se libère (LIBERE-1).
-    pub(super) fn dire_la_reprise(&mut self, dit: &[String]) {
-        if !dit.is_empty() {
+    pub(super) fn dire_la_reprise(&mut self, dit: &[String], alerte: bool) {
+        if alerte {
+            self.ui.show_alerte(dit.join(" · "));
+        } else if !dit.is_empty() {
             // Un compte rendu se lit : le temps de ses lettres (MOTEUR-1) ; son horloge ne part
             // qu'à sa première image, la fenêtre ouverte (🐞 100, ui/toast.rs).
             self.ui.show_toast_a_lire(dit.join(" · "));
@@ -167,7 +172,7 @@ impl GlucoseApp {
         match premier {
             None => (Vec::new(), "rien", None),
             Some(Interrompu::Document(chemin)) => {
-                let dit = self.ouvrir_et_dire(chemin.clone());
+                let (dit, _) = self.ouvrir_et_dire(chemin.clone());
                 let ouvert = self.project_path.as_deref() == Some(chemin.as_path());
                 let rouvert = if ouvert { "document" } else { "echec" };
                 (vec![dit], rouvert, Some(chemin))
@@ -200,28 +205,22 @@ impl GlucoseApp {
         self.project_path = None;
         // Du travail sans nom : le document est « modifié » jusqu'à ce qu'il en ait un.
         self.saved_version = self.store.version.wrapping_sub(1);
-        let mut message = format!(
-            "Travail non enregistré retrouvé ({} geste(s){})",
-            ouvert.gestes.len(),
-            if adoption.texte_rendu {
-                ", et le texte que tu tapais"
+        // 🐞 100 : un brouillon qui ne s'écrit pas sur place le dit, comme un document nommé.
+        let refus = adoption.refus.as_deref();
+        let alerte = super::commands::dire_le_refus(refus, ouvert.geste_en_echec.is_some(), None);
+        let mut message = alerte.unwrap_or_else(|| {
+            let texte = if adoption.texte_rendu {
+                ", avec le texte que tu tapais"
             } else {
                 ""
-            }
-        );
+            };
+            format!("Ton travail non enregistré est revenu{texte}. Ctrl+S pour lui donner un nom.")
+        });
         if ouvert.fin_ignoree > 0 {
-            message.push_str(&super::commands::dire_la_fin(
+            message.push_str(&super::commands::en_phrase(&super::commands::dire_la_fin(
                 ouvert.fin_ignoree,
                 adoption.mise_de_cote.as_deref(),
-            ));
-        }
-        // 🐞 100 : un brouillon qui ne s'écrit pas sur place le dit, comme un document nommé.
-        message.push_str(&super::commands::dire_le_refus(
-            adoption.refus.as_deref(),
-            ouvert.geste_en_echec.is_some(),
-        ));
-        if adoption.refus.is_none() {
-            message.push_str(" — Ctrl+S pour lui donner un nom");
+            )));
         }
         Ok(message)
     }

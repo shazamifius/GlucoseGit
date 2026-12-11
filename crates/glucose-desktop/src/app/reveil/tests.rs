@@ -139,6 +139,54 @@ fn test_100_un_message_pas_encore_vu_demande_une_image_sans_reveil() {
     );
 }
 
+/// **Un appui de la main lit le message à lire** (le chef, 11/12 7 h 58) : il tombe au premier
+/// appui, sans minuterie.
+#[test]
+fn test_100_un_appui_lit_le_message() {
+    let mut app = GlucoseApp::new();
+    app.ui.show_alerte("Ce fichier est abîmé.");
+    if let Some(t) = app.ui.current_toast.as_ref() {
+        t.montrer();
+    }
+    app.mouse_pos = (5.0, 400.0);
+    app.handle_mouse_down(winit::event::MouseButton::Left, 800.0, 600.0);
+    assert!(app.ui.current_toast.is_none(), "lu au premier appui");
+}
+
+/// **Un appui sur le message le ferme, et ne va pas plus loin** : sous lui, le vide ne commence
+/// aucune sélection ; le même appui sans message en commence une (le témoin : le geste mesuré
+/// existe bien à cet endroit).
+#[test]
+fn test_100_un_appui_sur_le_message_s_arrete_a_lui() {
+    let ecran = (800.0, 600.0);
+    let mut app = au_calme();
+    app.ui.show_alerte("Ce fichier est abîmé.");
+    let t = app.ui.current_toast.as_ref().expect("il est là");
+    t.montrer();
+    let bas = crate::ui::toast::bas_du_toast(
+        &app.store,
+        &app.renderer.typography,
+        (app.ui.ecran_visible(ecran), app.ui.scale_factor),
+    );
+    let ((x, y, l, h), _) = crate::ui::toast::placer_le_toast(
+        &t.message,
+        &app.renderer.typography,
+        (ecran.0, bas),
+        app.ui.scale_factor,
+    );
+    let centre = (f64::from(x + l / 2.0), f64::from(y + h / 2.0));
+    app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(centre.0, centre.1));
+    app.handle_mouse_down(winit::event::MouseButton::Left, ecran.0, ecran.1);
+    assert!(app.ui.current_toast.is_none(), "l'appui sur lui le ferme");
+    assert!(app.selection_box.is_none(), "l'appui s'arrête au message");
+    app.handle_mouse_up(winit::event::MouseButton::Left);
+    app.handle_mouse_down(winit::event::MouseButton::Left, ecran.0, ecran.1);
+    assert!(
+        app.selection_box.is_some(),
+        "témoin : sans message, le même appui commence une sélection"
+    );
+}
+
 const ECRAN: (u32, u32) = (800, 600);
 
 /// Une application neuve, sans le message d'accueil qui s'efface et demande ses images.

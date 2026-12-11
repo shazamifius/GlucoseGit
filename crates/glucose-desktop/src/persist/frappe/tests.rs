@@ -197,7 +197,11 @@ fn test_un_fichier_en_lecture_seule_tape_dans_un_brouillon() {
     std::fs::set_permissions(&chemin, lecture_seule).unwrap();
 
     let mut seconde = rouvrir(&d, &chemin);
-    assert!(toast(&seconde).contains("brouillon"), "{}", toast(&seconde));
+    assert!(
+        toast(&seconde).contains("nouveau fichier"),
+        "{}",
+        toast(&seconde)
+    );
     seconde.start_text_edit("c1".into(), "avant".into());
     image_suivante(&mut seconde);
     assert!(

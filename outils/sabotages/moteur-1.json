@@ -154,10 +154,10 @@
   ]
  },
  {
-  "nom": "MOTEUR-1 le message n'a pas le temps de se lire",
+  "nom": "MOTEUR-1 le message à lire part sur une minuterie",
   "fichier": "crates/glucose-desktop/src/ui/toast.rs",
-  "avant": "            duration: Duration::from_millis(Self::DURATION_MS + lettres * Self::LECTURE_MS),\n",
-  "apres": "            duration: Duration::from_millis(Self::DURATION_MS + lettres * 0),\n",
+  "avant": "            Vie::JusquAuGeste => false,\n",
+  "apres": "            Vie::JusquAuGeste => self.vu_depuis().is_some_and(|d| d.as_millis() > 2400),\n",
   "cmd": [
    "cargo",
    "test",

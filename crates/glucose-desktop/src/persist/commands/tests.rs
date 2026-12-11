@@ -224,7 +224,7 @@ fn test_save_and_open_messages_stay_honest() {
     assert!(abime.contains("interrompu (12 o)"), "{abime}");
     assert!(abime.contains("mise de côté dans"), "{abime}");
     assert!(abime.contains("abime-81-7.fin"), "{abime}");
-    assert!(abime.contains("dernier état sûr"), "{abime}");
-    assert!(abime.contains("brouillon"), "{abime}");
+    assert!(abime.contains("juste avant l'endroit abîmé"), "{abime}");
+    assert!(abime.contains("nouveau fichier"), "{abime}");
     assert!(abime.contains("tapais"), "{abime}");
 }

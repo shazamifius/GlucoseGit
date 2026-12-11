@@ -17,14 +17,26 @@ pub struct Toast {
     /// pendant que la fenêtre s'ouvre — un document de 105 Mo se lit avant qu'elle se montre —
     /// s'effaçait avant d'avoir été vu. Vide tant qu'aucune image ne l'a dessiné.
     pub montre_depuis: Cell<Option<Instant>>,
-    pub duration: Duration,
+    pub vie: Vie,
+    /// **Un message sur ses données** (le chef, 11/12 7 h 58) : bordé et écrit au jaune d'alerte,
+    /// comme l'avertissement de Mary (`docs/style.md`, l'accent « alerte douce »).
+    pub alerte: bool,
+}
+
+/// **Combien de temps un message reste.**
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Vie {
+    /// Ce qui vient d'avoir lieu passe, le temps d'un coup d'œil (fiche 07 § 1).
+    Passe(Duration),
+    /// **Ce qui demande d'être lu reste jusqu'au geste suivant** : un clic, une touche, un doigt
+    /// (le chef, 11/12 7 h 58 : « un message sur ses données ne part pas sur une minuterie »).
+    /// Le temps de lire ses lettres (MOTEUR-1) était encore une durée devinée : il disparaît.
+    JusquAuGeste,
 }
 
 impl Toast {
     /// Temps de vie à l'écran (fiche 07 § 1, `TOAST_DURATION`).
     pub const DURATION_MS: u64 = 2400;
-    /// Le temps de lire une lettre : une lecture courante, mille lettres par minute.
-    pub const LECTURE_MS: u64 = 60;
     /// Apparition (fiche 07 § 1, `TOAST_ANIM_IN`).
     pub const FADE_IN_MS: f32 = 180.0;
     /// Disparition. La référence retire son toast d'un coup ; un fondu est une extension.
@@ -34,19 +46,24 @@ impl Toast {
         Self {
             message: message.into(),
             montre_depuis: Cell::new(None),
-            duration: Duration::from_millis(Self::DURATION_MS),
+            vie: Vie::Passe(Duration::from_millis(Self::DURATION_MS)),
+            alerte: false,
         }
     }
 
-    /// **Un message qui demande d'être lu** (MOTEUR-1) : le temps d'un toast, plus celui de lire
-    /// ses lettres. Une explication coupée pendant qu'on la lit n'a rien expliqué.
+    /// **Un message qui demande d'être lu** (MOTEUR-1) : il reste jusqu'au geste suivant.
     pub fn a_lire(message: impl Into<String>) -> Self {
-        let message = message.into();
-        let lettres = message.chars().count() as u64;
         Self {
-            message,
-            montre_depuis: Cell::new(None),
-            duration: Duration::from_millis(Self::DURATION_MS + lettres * Self::LECTURE_MS),
+            vie: Vie::JusquAuGeste,
+            ..Self::new(message)
+        }
+    }
+
+    /// **Un message sur ses données** : à lire, et au jaune d'alerte.
+    pub fn alerte(message: impl Into<String>) -> Self {
+        Self {
+            alerte: true,
+            ..Self::a_lire(message)
         }
     }
 
@@ -63,7 +80,16 @@ impl Toast {
     }
 
     pub fn is_expired(&self) -> bool {
-        self.vu_depuis().is_some_and(|d| d >= self.duration)
+        match self.vie {
+            Vie::Passe(duree) => self.vu_depuis().is_some_and(|d| d >= duree),
+            Vie::JusquAuGeste => false,
+        }
+    }
+
+    /// **Un geste de la main l'a-t-il lu ?** Un message qui reste jusqu'au geste, et qu'une
+    /// image a déjà montré : jamais celui qu'aucun œil n'a pu voir.
+    pub fn tombe_au_geste(&self) -> bool {
+        self.vie == Vie::JusquAuGeste && self.montre_depuis.get().is_some()
     }
 
     pub fn alpha(&self) -> f32 {
@@ -71,7 +97,10 @@ impl Toast {
             return 0.0; // aucune image ne l'a encore dessiné
         };
         let elapsed = vu.as_millis() as f32;
-        let total = self.duration.as_millis() as f32;
+        let Vie::Passe(duree) = self.vie else {
+            return (elapsed / Self::FADE_IN_MS).clamp(0.0, 1.0);
+        };
+        let total = duree.as_millis() as f32;
         if elapsed > total - Self::FADE_OUT_MS {
             ((total - elapsed) / Self::FADE_OUT_MS).clamp(0.0, 1.0)
         } else {
@@ -90,7 +119,13 @@ impl Toast {
             return ToastRepaint::Attend;
         };
         let elapsed = vu.as_millis() as f32;
-        let total = self.duration.as_millis() as f32;
+        let Vie::Passe(duree) = self.vie else {
+            return match elapsed < Self::FADE_IN_MS {
+                true => ToastRepaint::Redraw,
+                false => ToastRepaint::Tient,
+            };
+        };
+        let total = duree.as_millis() as f32;
         let fade_out_at = total - Self::FADE_OUT_MS;
         if elapsed < Self::FADE_IN_MS || elapsed >= fade_out_at {
             ToastRepaint::Redraw
@@ -100,11 +135,43 @@ impl Toast {
     }
 }
 
+impl super::UiState {
+    /// **Un message sur ses données** (le chef, 11/12 7 h 58) : il reste jusqu'au geste, au
+    /// jaune d'alerte.
+    pub fn show_alerte(&mut self, msg: impl Into<String>) {
+        self.current_toast = Some(Toast::alerte(msg));
+    }
+
+    /// **Un geste de la main** — un appui, une touche, un doigt : le message qui l'attendait,
+    /// déjà vu, tombe. `appui` dit où la main appuie, et la taille de l'écran : rend
+    /// `Some(true)` si elle appuie sur lui — elle le ferme, et ne va pas plus loin ;
+    /// `Some(false)` s'il tombe ; `None` s'il n'y avait rien à lire.
+    pub fn un_geste(
+        &mut self,
+        appui: Option<((f32, f32), (f32, f32))>,
+        store: &Store,
+        typo: &Typography,
+    ) -> Option<bool> {
+        let t = self.current_toast.as_ref().filter(|t| t.tombe_au_geste())?;
+        let dessus = appui.is_some_and(|((x, y), ecran)| {
+            let visible = self.ecran_visible(ecran);
+            let bas = bas_du_toast(store, typo, (visible, self.scale_factor));
+            let ((gauche, haut, l, h), _) =
+                placer_le_toast(&t.message, typo, (ecran.0, bas), self.scale_factor);
+            (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)
+        });
+        self.current_toast = None;
+        Some(dessus)
+    }
+}
+
 /// Voir [`Toast::repaint_need`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastRepaint {
     /// Aucune image ne l'a encore dessiné : une seule image à demander, sans réveil à compter.
     Attend,
+    /// Il reste jusqu'au geste : rien à redessiner, rien à attendre.
+    Tient,
     Redraw,
     Sleep(u64),
     Gone,
@@ -210,6 +277,11 @@ pub fn render_toast(
     let ((toast_x, toast_y, toast_w, toast_h), lignes) =
         placer_le_toast(&toast.message, typo, (w, bas), scale);
 
+    // L'alerte : bordée et écrite au jaune, sur le fond de la chrome (l'avertissement de Mary).
+    let (bord, encre) = match toast.alerte {
+        true => (theme.accent_primary, theme.accent_primary),
+        false => (theme.toast_border, theme.toast_text),
+    };
     if let Some(path) = pilule(toast_x, toast_y, toast_w, toast_h, 18.0 * s) {
         let mut bg_paint = Paint::default();
         bg_paint.set_color(fondue(theme.toast_bg, alpha));
@@ -221,7 +293,7 @@ pub fn render_toast(
             None,
         );
         let mut border_paint = Paint::default();
-        border_paint.set_color(fondue(theme.toast_border, alpha));
+        border_paint.set_color(fondue(bord, alpha));
         let stroke = Stroke {
             width: 1.0 * s,
             ..Default::default()
@@ -237,7 +309,7 @@ pub fn render_toast(
             *haut,
             TextStyle {
                 size: 13.0 * s,
-                color: fondue(theme.toast_text, alpha),
+                color: fondue(encre, alpha),
                 face: Face::Regular,
             },
         );
@@ -251,16 +323,21 @@ mod tests {
     /// **Au bureau, une ligne, comme toujours** ; **au téléphone, le message se coupe** et
     /// chaque ligne tient dans l'écran, marges comprises (fiche 56).
     #[test]
-    fn test_moteur_1_un_message_a_lire_dure_le_temps_de_ses_lettres() {
-        let ordinaire = Toast::new("x").duration;
-        let court = Toast::a_lire("x").duration;
-        let long = Toast::a_lire("x".repeat(100)).duration;
-        assert!(court >= ordinaire, "jamais moins qu'un toast");
-        assert_eq!(
-            long - court,
-            std::time::Duration::from_millis(99 * Toast::LECTURE_MS),
-            "chaque lettre compte, et les lettres, pas les octets"
+    fn test_moteur_1_un_message_a_lire_reste_jusqu_au_geste() {
+        let t = Toast::a_lire("x".repeat(400));
+        t.montre_depuis
+            .set(Some(Instant::now() - Duration::from_secs(3600)));
+        assert!(
+            !t.is_expired(),
+            "une heure à l'écran, et toujours là : aucune minuterie"
         );
+        assert_eq!(t.repaint_need(), ToastRepaint::Tient, "rien à redessiner");
+        assert!(t.tombe_au_geste(), "vu : le geste suivant le lit");
+        assert!(
+            !Toast::new("x").tombe_au_geste(),
+            "ce qui passe ne tombe pas au geste"
+        );
+        assert!(Toast::alerte("x").alerte && !Toast::a_lire("x").alerte);
     }
 
     #[test]

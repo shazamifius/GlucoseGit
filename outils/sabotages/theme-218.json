@@ -130,8 +130,8 @@
  {
   "nom": "218 — un message efface l'autre",
   "fichier": "crates/glucose-desktop/src/ui.rs",
-  "avant": "Some(la) => self.show_toast_a_lire(format!(\"{} ; {msg}\", la.message)),",
-  "apres": "Some(_) => self.show_toast_a_lire(msg),",
+  "avant": "..Toast::a_lire(format!(\"{} ; {msg}\", la.message))",
+  "apres": "..Toast::a_lire(msg)",
   "cmd": [
    "cargo",
    "test",

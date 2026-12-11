@@ -125,7 +125,7 @@ impl GlucoseApp {
             self.noter_la_reprise(rouvert, trouve, Some(chemin));
             dit
         };
-        self.dire_la_reprise(&[dit]);
+        self.dire_la_reprise(&[dit], false);
         self.sonder();
     }
 }

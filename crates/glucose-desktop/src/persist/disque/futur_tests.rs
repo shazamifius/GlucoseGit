@@ -153,11 +153,15 @@ fn test_rien_ne_s_ecrit_apres_un_rejeu_incomplet() {
     let mut autre = rouvrir(&d, &chemin);
     let toast = autre.ui.current_toast.as_ref().expect("l'ouverture parle");
     assert!(
-        toast.message.contains("dernier état sûr"),
+        toast.message.contains("juste avant l'endroit abîmé"),
         "{}",
         toast.message
     );
-    assert!(toast.message.contains("brouillon"), "{}", toast.message);
+    assert!(
+        toast.message.contains("dans un nouveau fichier"),
+        "{}",
+        toast.message
+    );
     poser(&mut autre, "apres", false);
     let _ = autre.fermer_le_document();
     drop(autre);
