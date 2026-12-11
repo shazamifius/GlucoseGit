@@ -258,3 +258,52 @@ fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
         "pointeur ailleurs : plus de bulle"
     );
 }
+
+/// **🐞 104 : la bulle n'est plus « écrasée »** (le chef, 11/12) : le nom et la phrase, lus dans
+/// les pixels de la bulle, sont deux bandes d'encre. Mesuré le 11/12 : avant, 6 pixels d'air et
+/// un nom de 12 pixels d'encre (corps 13), une phrase de 13 (corps 12) ; après, 10, 13 et 14.
+#[test]
+fn rideau_104_la_bulle_a_de_l_air_entre_ses_lignes() {
+    use crate::params::Pointer;
+    let mut ui = ui_avec(Rideaux::d_une_membrane(
+        vec![("tableau-r".into(), Some((255, 0, 0)))],
+        glucose_core::types::MembraneMode::Classic,
+    ));
+    let (typo, theme) = (Typography::new(), Theme::dark());
+    let p = places(&ui, ECRAN);
+    let sur = Pointer {
+        x: p[2].0 + p[2].2 / 2.0,
+        y: p[2].1 + p[2].3 / 2.0,
+    };
+    infobulle::tenir(&mut ui, &typo, &theme, (ECRAN, sur));
+    let bulle = &ui.infobulle_cache.as_ref().expect("la bulle").pixmap;
+    let fond = bulle.pixel(bulle.width() / 2, 2).unwrap();
+    // Les rangées qui portent de l'encre, bord exclu.
+    let encre: Vec<bool> = (2..bulle.height() - 2)
+        .map(|y| (4..bulle.width() - 4).any(|x| bulle.pixel(x, y) != Some(fond)))
+        .collect();
+    let mut bandes: Vec<(usize, usize)> = Vec::new();
+    for (y, &e) in encre.iter().enumerate() {
+        match (e, bandes.last_mut()) {
+            (true, Some(b)) if b.1 + 1 == y => b.1 = y,
+            (true, _) => bandes.push((y, y)),
+            _ => {}
+        }
+    }
+    assert_eq!(bandes.len(), 2, "le nom, puis la phrase : {bandes:?}");
+    let air = bandes[1].0 - bandes[0].1 - 1;
+    assert!(
+        air >= 9,
+        "de l'air entre les lignes : {air} pixels ({bandes:?})"
+    );
+    let nom = bandes[0].1 - bandes[0].0 + 1;
+    assert!(
+        nom >= 13,
+        "le nom, au corps 14 : {nom} pixels d'encre ({bandes:?})"
+    );
+    let phrase = bandes[1].1 - bandes[1].0 + 1;
+    assert!(
+        phrase >= 14,
+        "la phrase, au corps 13 : {phrase} pixels ({bandes:?})"
+    );
+}

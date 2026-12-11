@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "BULLE-104 l'air d'avant entre les lignes",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/infobulle.rs",
+  "avant": "const ENTRE: f32 = 6.0;",
+  "apres": "const ENTRE: f32 = 2.5;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_104"
+  ]
+ },
+ {
+  "nom": "BULLE-104 le nom au corps d'avant",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/infobulle.rs",
+  "avant": "const NOM: f32 = 14.0;",
+  "apres": "const NOM: f32 = 13.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_104"
+  ]
+ },
+ {
+  "nom": "BULLE-104 la phrase au corps d'avant",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux/infobulle.rs",
+  "avant": "const PHRASE: f32 = 13.0;",
+  "apres": "const PHRASE: f32 = 12.0;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "rideau_104"
+  ]
+ }
+]

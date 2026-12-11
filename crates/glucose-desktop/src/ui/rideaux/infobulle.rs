@@ -11,10 +11,13 @@ use glucose_core::report::Melange;
 use glucose_core::types::MembraneMode;
 use tiny_skia::{Pixmap, Rect};
 
-/// Le corps du nom et celui de la phrase, la marge et l'écart à la languette (points d'interface).
-const NOM: f32 = 13.0;
-const PHRASE: f32 = 12.0;
+/// Le corps du nom et celui de la phrase, la marge, l'air entre les deux lignes et l'écart à la
+/// languette (points d'interface). 14 et 13, de l'air entre les lignes : le chef, 11/12 (🐞 104,
+/// « écrasée »).
+const NOM: f32 = 14.0;
+const PHRASE: f32 = 13.0;
 const MARGE: f32 = 10.0;
+const ENTRE: f32 = 6.0;
 const ECART: f32 = 8.0;
 
 /// **Le nom d'un geste, et ce qu'il fait** — en toutes lettres, sans jargon.
@@ -86,7 +89,9 @@ pub(in crate::ui) fn tenir(
     let (lw_nom, h_nom) = typo.measure_text(nom, NOM * s, Face::Bold);
     let (lw_phrase, h_phrase) = typo.measure_text(phrase, PHRASE * s, Face::Regular);
     let largeur = lw_nom.max(lw_phrase) + 2.0 * MARGE * s;
-    let hauteur = h_nom + h_phrase + 3.0 * MARGE * s / 2.0;
+    // Autant de marge en haut qu'en bas ; entre les deux lignes, leur air.
+    let haut = MARGE * s * 0.75;
+    let hauteur = h_nom + ENTRE * s + h_phrase + 2.0 * haut;
     let Some(mut tampon) = Pixmap::new(largeur.ceil() as u32, hauteur.ceil() as u32) else {
         return;
     };
@@ -111,14 +116,14 @@ pub(in crate::ui) fn tenir(
         &mut tampon.as_mut(),
         nom,
         MARGE * s,
-        MARGE * s * 0.75,
+        haut,
         style(NOM, Face::Bold),
     );
     typo.draw_text(
         &mut tampon.as_mut(),
         phrase,
         MARGE * s,
-        MARGE * s * 0.75 + h_nom + MARGE * s * 0.25,
+        haut + h_nom + ENTRE * s,
         style(PHRASE, Face::Regular),
     );
     // À gauche de la languette, centrée sur elle, sans sortir de l'écran.
