@@ -119,6 +119,7 @@ demarrer)
   mkdir -p "$etat" "$sortie" "$maison/state/glucose"
   sortie=$(cd "$sortie" && pwd)
   echo "$sortie" > "$etat/sortie"
+  realpath -m -- "$maison" > "$etat/maison"
   sway=$(outil sway)/bin; py=$(python_wl)/bin/python3
   echo "$(outil wtype)/bin/wtype" > "$etat/wtype"
   bash "$0" consentir "$maison"
@@ -240,7 +241,20 @@ porte)
   # est écrit au démarrage dans SON dossier maison (`consentir`, la voie prévue : agents-toujours.txt) ;
   # et jamais d'attente sans fin : un délai, un échec en clair.
   delai=${PORTE_DELAI:-30}
-  env XDG_RUNTIME_DIR="$prise_reelle" timeout "$delai" glucose "$@"; code=$?
+  # 🐞 112 (11/12) : `glucose` qui ne trouve personne sur la prise lance Glucose — avec SON dossier
+  # (HOME n'était pas celui du pilote) : un appel trop tôt après `demarrer` a ouvert un second
+  # Glucose dans le compositeur du pilote, qui a laissé un brouillon dans son dossier, et la relance
+  # suivante de son Glucose a rouvert ce brouillon à la place de son document. La porte prend
+  # désormais la maison du pilote entière : même lancé, ce Glucose-là vit chez le pilote.
+  maison=$(cat "$etat/maison" 2>/dev/null) || { echo "porte : la maison du pilote est inconnue (redémarrer le pilote)" >&2; exit 1; }
+  case "$maison" in "$HOME" | "$HOME/.local"* | "") echo "porte : refusé — la maison du pilote est la tienne" >&2; exit 1 ;; esac
+  # Le programme lui-même, pas la commande `glucose` : elle cherche le dépôt sous HOME. Ses
+  # bibliothèques, comme elle les prend (le profil du dépôt).
+  bibs=$(nix develop "$HOME/.local/share/glucose-depot/environnement" -c printenv LD_LIBRARY_PATH 2>/dev/null)
+  env HOME="$maison" XDG_DATA_HOME="$maison/data" XDG_STATE_HOME="$maison/state" \
+    XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" LD_LIBRARY_PATH="$bibs" \
+    XDG_RUNTIME_DIR="$prise_reelle" WAYLAND_DISPLAY="$(prise)" \
+    timeout "$delai" "${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}" "$@"; code=$?
   if [ $code -eq 124 ]; then
     echo "porte : aucune réponse en ${delai} s — Glucose attend peut-être une réponse à une question (capture : piloter.sh capture <f.png>), ou la prise ($prise_reelle) est morte" >&2
   fi
