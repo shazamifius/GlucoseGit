@@ -50,6 +50,57 @@ pub const MAGIC: [u8; 8] = *b"GLUCOSE\x1a";
 pub const CONTAINER_VERSION: u16 = 3;
 /// Plus ancienne version de conteneur que cette build sait lire.
 pub const MIN_READABLE_VERSION: u16 = 2;
+/// **4 depuis le 11/12/2026 : l'en-tête dit le plus haut schéma de document jamais écrit dans le
+/// fichier** (🐞 97, fiche 324), en ses octets 10..12 — les « fanions », nuls jusque-là.
+///
+/// Chaque entrée de l'histoire s'écrit au plus petit schéma qui la dit (`au_plus_petit_schema`) ;
+/// une version qui ne connaissait pas celui d'un geste le rejouait jusqu'à lui, s'arrêtait, puis
+/// écrivait un instantané de cet état ancien : le travail plus récent était recouvert sans un mot.
+/// Toute version d'avant refuse un en-tête v4 (« mets Glucose à jour ») avant de rejouer quoi que
+/// ce soit ; une version d'aujourd'hui refuse un schéma qu'elle ne connaît pas. Le fichier ne
+/// passe à 4 qu'à sa première entrée qu'une version encore en usage ne saurait pas lire (au-delà
+/// de `SCHEMA_ECRIT_AU_MOINS`) : les autres restent ouverts à toutes.
+pub const ENTETE_QUI_DIT_SON_SCHEMA: u16 = 4;
+
+/// Les octets 8..12 d'un en-tête qui dit ce schéma.
+pub fn entete_du_schema(schema: u16) -> [u8; 4] {
+    let [a, b] = ENTETE_QUI_DIT_SON_SCHEMA.to_le_bytes();
+    let [c, d] = schema.to_le_bytes();
+    [a, b, c, d]
+}
+
+/// **La version et le schéma que dit un en-tête** (ses octets 8..12), refusés si cette build ne
+/// les lit pas : le schéma vaut 0 avant la v4.
+pub fn version_et_schema(octets: [u8; 4]) -> CoreResult<(u16, u16)> {
+    let version = u16::from_le_bytes([octets[0], octets[1]]);
+    let mot = u16::from_le_bytes([octets[2], octets[3]]);
+    if version > ENTETE_QUI_DIT_SON_SCHEMA {
+        return Err(CoreError::DeserializationError(format!(
+            "projet écrit au format .glucose v{version}, cette version de Glucose lit jusqu'à \
+             la v{ENTETE_QUI_DIT_SON_SCHEMA} — mets Glucose à jour pour l'ouvrir"
+        )));
+    }
+    if version < MIN_READABLE_VERSION {
+        return Err(CoreError::DeserializationError(format!(
+            "projet écrit au format .glucose v{version}, antérieur au format binaire v{MIN_READABLE_VERSION} — \
+             l'importeur des projets v1 (TypeScript) n'est pas encore livré, garde ce fichier tel quel"
+        )));
+    }
+    if version < ENTETE_QUI_DIT_SON_SCHEMA && mot != 0 {
+        return Err(CoreError::DeserializationError(format!(
+            "fanions d'en-tête inconnus ({mot:#06x}) : ce projet utilise une extension du \
+             format que cette version ignore — mets Glucose à jour"
+        )));
+    }
+    if mot > super::DOCUMENT_VERSION {
+        return Err(CoreError::DeserializationError(format!(
+            "ce projet a été écrit par une version plus récente de Glucose (schéma v{mot}, \
+             celle-ci lit jusqu'au v{}) — mets Glucose à jour pour l'ouvrir",
+            super::DOCUMENT_VERSION
+        )));
+    }
+    Ok((version, mot))
+}
 
 pub const HEADER_LEN: usize = 16;
 pub const ENTRY_LEN: usize = 56;
@@ -133,27 +184,7 @@ fn read_header(bytes: &[u8]) -> CoreResult<usize> {
         ));
     }
 
-    let version = u16::from_le_bytes([bytes[8], bytes[9]]);
-    if version > CONTAINER_VERSION {
-        return Err(CoreError::DeserializationError(format!(
-            "projet écrit au format .glucose v{version}, cette version de Glucose lit jusqu'à \
-             la v{CONTAINER_VERSION} — mets Glucose à jour pour l'ouvrir"
-        )));
-    }
-    if version < MIN_READABLE_VERSION {
-        return Err(CoreError::DeserializationError(format!(
-            "projet écrit au format .glucose v{version}, antérieur au format binaire v{MIN_READABLE_VERSION} — \
-             l'importeur des projets v1 (TypeScript) n'est pas encore livré, garde ce fichier tel quel"
-        )));
-    }
-
-    let flags = u16::from_le_bytes([bytes[10], bytes[11]]);
-    if flags != 0 {
-        return Err(CoreError::DeserializationError(format!(
-            "fanions d'en-tête inconnus ({flags:#06x}) : ce projet utilise une extension du \
-             format que cette version ignore — mets Glucose à jour"
-        )));
-    }
+    version_et_schema([bytes[8], bytes[9], bytes[10], bytes[11]])?;
 
     let count = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]);
     usize::try_from(count).map_err(|_| {

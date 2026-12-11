@@ -390,13 +390,18 @@ impl GlucoseApp {
         self.disque.depart = None;
         self.disque.a_sceller.clear();
         let saisies = self.disque.brouillons.clone();
-        match Ecriture::reprendre(ouvert, chemin, &self.disque.objets, &saisies) {
-            Ok((mut e, saisie)) => {
-                if ouvert.geste_en_echec.is_some() {
-                    // Un geste qui ne se rejoue pas : un instantané de l'état lu fera repartir
-                    // l'histoire d'ici, et le geste fautif ne sera plus jamais rejoué.
-                    e.instantane(&self.store.project);
-                }
+        // 🐞 97 : jamais d'écriture après un rejeu incomplet. Un geste qui ne se rejoue pas
+        // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
+        // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
+        // relire. Le fichier reste tel quel ; ce qu'on change part dans un brouillon.
+        let reprise = match ouvert.geste_en_echec {
+            Some(rang) => Err(format!(
+                "rien ne s'écrit après son geste n° {rang}, qui ne se rejoue pas"
+            )),
+            None => Ecriture::reprendre(ouvert, chemin, &self.disque.objets, &saisies),
+        };
+        match reprise {
+            Ok((e, saisie)) => {
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
                 self.disque.ecriture = Some(e);
                 self.sceller_ce_qui_attend();
@@ -471,6 +476,9 @@ pub(crate) mod coller_tests;
 #[cfg(test)]
 #[path = "disque/fin_tests.rs"]
 mod fin_tests;
+#[cfg(test)]
+#[path = "disque/futur_tests.rs"]
+mod futur_tests;
 #[cfg(test)]
 #[path = "disque/histoire_tests.rs"]
 mod histoire_tests;

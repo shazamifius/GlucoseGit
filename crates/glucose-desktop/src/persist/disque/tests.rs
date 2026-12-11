@@ -237,10 +237,23 @@ fn test_un_fichier_v2_s_ouvre_recoit_l_histoire_et_passe_en_v3() {
 
     let mut app = application(&d);
     app.open_from(chemin.clone());
-    noter(&mut app, "b", "écrit après");
+    // Un texte au schéma le plus ancien : un texte libre monterait l'en-tête en v4 (🐞 97).
+    let b = app.store.project.active_board_id.clone();
+    let mut apres = crate::interactions::tools::text_card(
+        &app.renderer.typography,
+        &app.renderer.math,
+        "b",
+        10.0,
+        20.0,
+        "écrit après",
+    );
+    if let Annotation::Text { libre, .. } = &mut apres {
+        *libre = false;
+    }
+    app.store.add_annotation(&b, apres);
     image_suivante(&mut app);
     let relu = std::fs::read(&chemin).unwrap();
-    assert_eq!(u16::from_le_bytes([relu[8], relu[9]]), 3);
+    assert_eq!(relu[8..12], [3, 0, 0, 0], "relevé en v3, sans schéma dit");
     // Une seule fenêtre écrit un document : celle-ci le ferme avant qu'une autre le rouvre.
     assert!(app.fermer_le_document());
     assert_eq!(rouvrir(&d, &chemin).store.project, app.store.project);

@@ -314,6 +314,15 @@ pub enum Genre {
 
 // ── Les contenus ────────────────────────────────────────────────────────────
 
+/// **Le schéma de document d'une entrée**, pour celles qui en portent un (un geste, un
+/// instantané : leurs deux premiers octets) — ce que l'en-tête doit dire avant qu'elle s'écrive
+/// (🐞 97).
+pub fn schema_de_l_entree(nature: u8, contenu: &[u8]) -> Option<u16> {
+    let porte = nature == nature::GESTE || nature == nature::INSTANTANE;
+    let deux = contenu.get(0..2).filter(|_| porte)?;
+    Some(u16::from_le_bytes([deux[0], deux[1]]))
+}
+
 /// Un geste, préfixé du schéma de document auquel ses éléments sont écrits.
 pub fn contenu_geste(g: &Geste) -> Vec<u8> {
     super::au_plus_petit_schema(|w| {

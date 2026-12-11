@@ -102,6 +102,7 @@ impl Ecriture {
             fin: ouvert.fin,
             chaine: ouvert.chaine,
             version: ouvert.version_du_conteneur,
+            schema_dit: ouvert.schema_de_l_entete,
             objets: ouvert.objets.iter().map(|(e, t)| (*e, *t)).collect(),
             dernier_geste: ouvert.dernier_geste,
             saisies: saisies.to_path_buf(),

@@ -1,0 +1,72 @@
+[
+ {
+  "nom": "FUTUR-97 le scribe ne monte jamais l'en-tête",
+  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "avant": "schema.filter(|&s| s > au_moins && s > self.schema_dit)",
+  "apres": "schema.filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "futur_tests"
+  ]
+ },
+ {
+  "nom": "FUTUR-97 le scribe monte l'en-tête même au schéma le plus ancien",
+  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "avant": "schema.filter(|&s| s > au_moins && s > self.schema_dit)",
+  "apres": "schema.filter(|&s| s >= au_moins && s > self.schema_dit)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "futur_tests"
+  ]
+ },
+ {
+  "nom": "FUTUR-97 un en-tête du futur est cru",
+  "fichier": "crates/glucose-core/src/persist/container.rs",
+  "avant": "    if mot > super::DOCUMENT_VERSION {",
+  "apres": "    if mot > super::DOCUMENT_VERSION + 1 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "futur_tests"
+  ]
+ },
+ {
+  "nom": "FUTUR-97 un geste du futur n'arrête pas l'ouverture",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir.rs",
+  "avant": "        super::super::check_document_version(schema)?;",
+  "apres": "        let _ = super::super::check_document_version(schema);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "futur_tests"
+  ]
+ },
+ {
+  "nom": "FUTUR-97 un rejeu incomplet laisse écrire",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "match ouvert.geste_en_echec {",
+  "apres": "match ouvert.geste_en_echec.filter(|_| false) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "futur_tests"
+  ]
+ }
+]

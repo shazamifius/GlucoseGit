@@ -94,6 +94,8 @@ pub struct Depart {
     pub chaine: Chaine,
     /// La version lue dans l'en-tête : une base v2 passe à 3 avant sa première entrée.
     pub version: u16,
+    /// Le schéma que l'en-tête dit déjà (🐞 97) : 0 avant la v4.
+    pub schema_dit: u16,
     /// Les octets déjà dans le fichier, par empreinte.
     pub objets: HashMap<[u8; 32], Tranche>,
     /// La chaîne après le dernier geste : là où une saisie s'accroche.
@@ -111,6 +113,7 @@ impl Depart {
             fin: base.len() as u64,
             chaine,
             version: glucose_core::persist::container::CONTAINER_VERSION,
+            schema_dit: 0,
             objets: HashMap::new(),
             base: Some(base),
             dernier_geste: chaine,
@@ -231,6 +234,8 @@ struct Plume {
     /// entrée, pour qu'une build plus ancienne refuse le fichier au lieu d'en montrer une
     /// base périmée.
     a_relever: bool,
+    /// Le plus haut schéma que l'en-tête dit écrit dans le fichier (🐞 97).
+    schema_dit: u16,
     objets: HashMap<[u8; 32], Tranche>,
     dernier_geste: Chaine,
     saisies: PathBuf,
@@ -321,6 +326,7 @@ impl Plume {
         let mise_de_cote = recouvrir_la_fin(&mut fichier, &depart)?;
         Ok(Self {
             a_relever: depart.version < glucose_core::persist::container::CONTAINER_VERSION,
+            schema_dit: depart.schema_dit,
             fichier_de_saisie: chemin_de_saisie(&depart.saisies, &depart.chemin),
             chemin: depart.chemin,
             fichier,
@@ -337,6 +343,7 @@ impl Plume {
     fn traiter(&mut self, ordre: Ordre, objets: &Objets, tour: &mut Tour) -> Result<(), String> {
         match ordre {
             Ordre::Entree { nature, contenu } => {
+                self.dire_le_schema(histoire::schema_de_l_entree(nature, &contenu))?;
                 let e = self.chaine.encadrer(nature, &contenu);
                 self.ajouter(&[&e])?;
                 if nature == nature::GESTE {
@@ -368,6 +375,26 @@ impl Plume {
                 Ok(())
             }
         }
+    }
+
+    /// **🐞 97 : avant une entrée qu'une version encore en usage ne saurait pas lire**, l'en-tête
+    /// dit son schéma, et le dit sur le disque avant qu'elle s'y écrive : toute version d'avant
+    /// refuse alors le fichier au lieu d'en rejouer une partie et d'écrire cet état ancien comme
+    /// le présent. Un arrêt entre les deux laisse un en-tête qui en dit trop : un refus de plus,
+    /// jamais une perte.
+    fn dire_le_schema(&mut self, schema: Option<u16>) -> Result<(), String> {
+        let au_moins = glucose_core::persist::SCHEMA_ECRIT_AU_MOINS;
+        let Some(schema) = schema.filter(|&s| s > au_moins && s > self.schema_dit) else {
+            return Ok(());
+        };
+        let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
+        let octets = glucose_core::persist::container::entete_du_schema(schema);
+        self.fichier.seek(SeekFrom::Start(8)).map_err(dire)?;
+        self.fichier.write_all(&octets).map_err(dire)?;
+        self.fichier.sync_data().map_err(dire)?;
+        self.schema_dit = schema;
+        self.a_relever = false;
+        Ok(())
     }
 
     /// Ajoute ces morceaux à la suite du fichier.

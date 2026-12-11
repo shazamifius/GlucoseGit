@@ -13,8 +13,7 @@
 //! dernier état cohérent, et [`Ouvert::geste_en_echec`] le dit.
 
 use super::super::container::{
-    CONTAINER_VERSION, ENTRY_LEN, HEADER_LEN, KIND_ASSET, KIND_DOCUMENT, KIND_MANIFEST, MAGIC,
-    MIN_READABLE_VERSION,
+    version_et_schema, ENTRY_LEN, HEADER_LEN, KIND_ASSET, KIND_DOCUMENT, KIND_MANIFEST, MAGIC,
 };
 use super::super::manifest::{self, Manifest};
 use super::{lire_auteur, lire_geste, lire_instantane, lire_jalon, lire_lien, lire_note};
@@ -91,6 +90,8 @@ pub struct Ouvert {
     pub fin_ignoree: u64,
     /// La version de conteneur lue dans l'en-tête : 2 tant que rien n'a été ajouté.
     pub version_du_conteneur: u16,
+    /// Le plus haut schéma que l'en-tête dit écrit dans le fichier (🐞 97) : 0 avant la v4.
+    pub schema_de_l_entete: u16,
     /// Octets de gestes écrits depuis le dernier instantané, et taille de celui-ci : de quoi
     /// décider quand en écrire un autre.
     pub octets_depuis_l_instantane: u64,
@@ -140,6 +141,7 @@ pub fn ouvrir<R: Read + Seek>(r: &mut R) -> CoreResult<Ouvert> {
         dernier_geste: base.graine,
         fin_ignoree: 0,
         version_du_conteneur: base.version,
+        schema_de_l_entete: base.schema,
         octets_depuis_l_instantane: 0,
         geste_en_echec: None,
     };
@@ -177,6 +179,7 @@ struct Section {
 
 struct Base {
     version: u16,
+    schema: u16,
     manifeste: Section,
     document: Section,
     objets: HashMap<[u8; 32], Tranche>,
@@ -189,7 +192,7 @@ fn lire_la_base<R: Read + Seek>(r: &mut R, taille: u64) -> CoreResult<Base> {
     r.seek(SeekFrom::Start(0)).map_err(io)?;
     r.read_exact(&mut entete)
         .map_err(|_| super::tronque("l'en-tête"))?;
-    let version = verifier_l_entete(&entete)?;
+    let (version, schema) = verifier_l_entete(&entete)?;
     let n = u32::from_le_bytes([entete[12], entete[13], entete[14], entete[15]]) as u64;
     let longueur_table = n
         .checked_mul(ENTRY_LEN as u64)
@@ -237,6 +240,7 @@ fn lire_la_base<R: Read + Seek>(r: &mut R, taille: u64) -> CoreResult<Base> {
         .collect();
     let mut base = Base {
         version,
+        schema,
         manifeste: prendre(KIND_MANIFEST, "le manifeste")?,
         document: prendre(KIND_DOCUMENT, "le document")?,
         objets,
@@ -247,9 +251,9 @@ fn lire_la_base<R: Read + Seek>(r: &mut R, taille: u64) -> CoreResult<Base> {
     Ok(base)
 }
 
-/// Les seize premiers octets : la signature, les fanions, et une version que cette build sait
-/// lire. Rend la version.
-fn verifier_l_entete(entete: &[u8; HEADER_LEN]) -> CoreResult<u16> {
+/// Les seize premiers octets : la signature, puis une version et un schéma que cette build sait
+/// lire (🐞 97). Rend les deux.
+fn verifier_l_entete(entete: &[u8; HEADER_LEN]) -> CoreResult<(u16, u16)> {
     if entete[0..8] != MAGIC {
         return Err(CoreError::DeserializationError(
             "ce fichier n'est pas un projet Glucose : sa signature ne correspond pas — \
@@ -257,21 +261,7 @@ fn verifier_l_entete(entete: &[u8; HEADER_LEN]) -> CoreResult<u16> {
                 .to_string(),
         ));
     }
-    if entete[10..12] != [0, 0] {
-        return Err(CoreError::DeserializationError(
-            "fanions d'en-tête inconnus : ce projet utilise une extension du format que cette \
-             version ignore — mets Glucose à jour"
-                .to_string(),
-        ));
-    }
-    let version = u16::from_le_bytes([entete[8], entete[9]]);
-    if !(MIN_READABLE_VERSION..=CONTAINER_VERSION).contains(&version) {
-        return Err(CoreError::DeserializationError(format!(
-            "projet écrit au format .glucose v{version}, cette version de Glucose lit de la \
-             v{MIN_READABLE_VERSION} à la v{CONTAINER_VERSION} — mets Glucose à jour pour l'ouvrir"
-        )));
-    }
-    Ok(version)
+    version_et_schema([entete[8], entete[9], entete[10], entete[11]])
 }
 
 /// Le contenu d'une section, vérifié contre son empreinte.
@@ -368,7 +358,12 @@ fn ranger_un_geste(
     a_rejouer: &mut Vec<ARejouer>,
     contenu: Vec<u8>,
     tranche: Tranche,
-) {
+) -> CoreResult<()> {
+    // 🐞 97 : un geste d'un schéma que cette build ne connaît pas arrête l'ouverture, avant tout
+    // rejeu — jamais un état à moitié rejoué, qu'on écrirait ensuite comme le présent.
+    if let Some(schema) = super::schema_de_l_entree(nature::GESTE, &contenu) {
+        super::super::check_document_version(schema)?;
+    }
     // Le schéma (deux octets), puis l'instant et l'auteur : de quoi dater et signer le
     // geste sans le relire.
     let mot = |de: usize| {
@@ -399,6 +394,7 @@ fn ranger_un_geste(
     o.dernier_geste = o.chaine;
     o.octets_depuis_l_instantane += tranche.longueur;
     a_rejouer.push(ARejouer::Geste(o.gestes.len() - 1, contenu));
+    Ok(())
 }
 
 /// Range une entrée lue et vérifiée.
@@ -421,7 +417,7 @@ fn ranger(
                 },
             );
         }
-        nature::GESTE => ranger_un_geste(o, a_rejouer, contenu, tranche),
+        nature::GESTE => ranger_un_geste(o, a_rejouer, contenu, tranche)?,
         nature::INSTANTANE => {
             o.instantanes.push(Instantane {
                 apres: o.gestes.len(),
