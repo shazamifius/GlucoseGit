@@ -401,9 +401,7 @@ impl GlucoseApp {
             Nouvelle::Appareils(liste) => self.recevoir_les_appareils(liste),
             Nouvelle::Salle(mot) => self.la_salle_dit(mot),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
-            Nouvelle::Refus(pourquoi) => {
-                crate::dire_erreur!("[Glucose] la salle refuse : {pourquoi}")
-            }
+            Nouvelle::Refus(pourquoi) => self.la_salle_refuse(&pourquoi),
             Nouvelle::Illisible(e) => crate::dire_erreur!("[Glucose] canevas partagé : {e}"),
             // BETA6-2 : un appareil plus neuf a écrit ce que celui-ci ne sait pas lire. Le dire,
             // jamais se taire : sans cela, un texte posé ailleurs « disparaît » sans un mot.

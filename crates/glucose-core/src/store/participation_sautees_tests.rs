@@ -58,10 +58,10 @@ fn bug_83_une_lettre_sautee_repart_et_la_file_se_vide() {
     assert_eq!(alice.prendre_les_sautees(), (0, 0), "rien de plus à dire");
 }
 
-/// **Sautée deux fois, elle est perdue, et se dit** : la file se vide quand même, et le canevas
-/// d'ici redevient celui de la salle — celui de Bob.
+/// **Sautée deux fois sans refus, c'est une panne : rien ne se perd** (le chef, 11/12 20 h 49).
+/// Le geste reste ici, et l'état d'ici repart sous un nom neuf : il arrive chez Bob.
 #[test]
-fn bug_83_une_lettre_sautee_deux_fois_est_perdue_et_se_dit() {
+fn bug_83_une_lettre_sautee_deux_fois_reste_ici_et_arrive_ailleurs() {
     let (salle, mut alice, mut bob) = trois_gestes_dont_un_saute();
     salle.livrer(&mut alice);
     assert_eq!(alice.prendre_les_sautees(), (1, 0));
@@ -71,13 +71,81 @@ fn bug_83_une_lettre_sautee_deux_fois_est_perdue_et_se_dit() {
     let mut salle = salle;
     alice.update_image(T, "a", |i| i.x = 40.0);
     salle.poster(&mut alice);
-    assert!(salle.livrer(&mut alice).is_empty());
+    assert!(salle.livrer(&mut alice).is_empty(), "aucun « deux gestes »");
+    assert_eq!(x_de(&alice, "b"), Some(20.0), "son geste reste ici");
+    assert_eq!(alice.prendre_les_sautees(), (1, 0), "il repart");
+    alice.partager_les_gestes();
+    let neufs = alice.prendre_les_sortants();
+    let noms: Vec<&str> = neufs.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(
-        alice.prendre_les_sautees(),
-        (0, 1),
-        "elle est perdue, et se dit"
+        noms,
+        ["a7-6"],
+        "sous un nom neuf, pas celui de la sautée (a7-3)"
     );
+    for s in neufs {
+        let n = salle.lettres.len() as u64 + 1;
+        salle.lettres.push((n, s));
+    }
+    salle.livrer(&mut alice);
     assert_eq!(attente(&alice), 0, "la file s'est vidée");
     salle.livrer(&mut bob);
+    assert_eq!(x_de(&bob, "b"), Some(20.0), "il est arrivé chez Bob");
+    assert_eq!(
+        alice.project.boards, bob.project.boards,
+        "les deux canevas sont les mêmes"
+    );
+}
+
+/// **Un refus de la salle défait ici** : « ce code ne fait que lire » vaut pour toutes les lettres
+/// qui attendent. Ce Glucose devient lecteur ; ses gestes en attente se défont et se comptent pour
+/// le dire ; le canevas redevient celui de la salle.
+#[test]
+fn bug_83_un_refus_de_la_salle_defait_ici() {
+    let (salle, mut alice, mut bob) = depart();
+    alice.update_image(T, "b", |i| i.x = 20.0);
+    alice.partager_les_gestes();
+    assert_eq!(attente(&alice), 1);
+    alice.la_salle_refuse_d_ecrire();
+    assert_eq!(x_de(&alice, "b"), Some(1.0), "défait ici");
+    assert_eq!(attente(&alice), 0, "plus rien n'attend");
+    let p = alice.partage.as_ref().expect("partagé");
+    assert_eq!(
+        (p.ecrivain, p.defaits_au_lecteur),
+        (false, 1),
+        "lecteur, et ça se dit"
+    );
+    salle.livrer(&mut bob);
     assert_eq!(alice.project.boards, bob.project.boards, "comme la salle");
+}
+
+/// **La renvoyée passe après ce qui est déjà parti, chez tous** : la sautée et un geste plus
+/// récent touchent la même photo. La salle aura la renvoyée en dernier ; le canevas d'ici rejoue
+/// cet ordre-là, pour finir comme celui de Bob — la limite dite (fiche 337) : une fois, la valeur
+/// plus ancienne revient, partout pareil.
+#[test]
+fn bug_83_la_renvoyee_passe_apres_chez_tous() {
+    let (mut salle, mut alice, mut bob) = depart();
+    for x in [10.0, 30.0] {
+        alice.update_image(T, "b", |i| i.x = x);
+        alice.partager_les_gestes();
+    }
+    let mut sortants = alice.prendre_les_sortants();
+    sortants.remove(0);
+    for s in sortants {
+        let n = salle.lettres.len() as u64 + 1;
+        salle.lettres.push((n, s));
+    }
+    salle.livrer(&mut alice);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    assert_eq!(
+        x_de(&bob, "b"),
+        Some(10.0),
+        "la salle a la renvoyée en dernier"
+    );
+    assert_eq!(
+        alice.project.boards, bob.project.boards,
+        "et le canevas d'ici aussi"
+    );
 }

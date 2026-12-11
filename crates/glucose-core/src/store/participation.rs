@@ -89,10 +89,11 @@ pub struct Participation {
     arrivees: VecDeque<Arrivee>,
     /// Les gestes d'un lecteur, défaits aussitôt depuis la dernière lecture : ce qu'on lui dit.
     pub defaits_au_lecteur: usize,
-    /// Mes lettres que la salle a sautées, renvoyées une fois (🐞 83) : sautée encore, elle est
-    /// perdue.
+    /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
+    /// l'état d'ici repart sous un nom neuf.
     renvoyees: HashSet<String>,
-    /// Ce qu'il reste à dire : mes lettres sautées renvoyées, puis perdues.
+    /// Ce qu'il reste à dire : mes lettres sautées qui repartent, puis celles que rien ne refait
+    /// (la base).
     sautees_a_dire: (usize, usize),
 }
 
@@ -157,7 +158,8 @@ impl Participation {
     /// connexion les porte dans l'ordre où elles partent. Elles ne reviendront plus d'elles-mêmes :
     /// les attendre en tête verrouillait la file jusqu'à la fermeture. Chacune repart une fois,
     /// sous son nom, derrière ce qui est déjà parti (la salle ne dédoublonne pas, et n'en a aucune) ;
-    /// sautée encore, elle est perdue, et se dit. Le canevas d'ici rejoue alors l'ordre que la salle
+    /// sautée encore, l'état d'ici repart, sous un nom neuf : rien ne se perd, ni ici ni ailleurs
+    /// (le chef, 11/12 20 h 49). Le canevas d'ici rejoue alors l'ordre que la salle
     /// donnera à tous : le mien revenu, la suite déjà partie, puis les renvoyées. Rend ce qui a
     /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
     fn reprendre_les_sautees(
@@ -172,21 +174,27 @@ impl Participation {
             self.renvoyees.remove(&id);
         }
         for (id, main, geste) in sautees {
-            match geste.filter(|_| self.renvoyees.insert(id.clone())) {
-                Some(g) => {
-                    self.sortants.push(Sortant {
-                        id: id.clone(),
-                        main: main.clone(),
-                        envoi: Envoi::Geste(g.clone()),
-                    });
-                    self.en_attente.push_back((id, main, Some(g)));
-                    self.sautees_a_dire.0 += 1;
-                }
-                None => {
+            let Some(g) = geste else {
+                self.sautees_a_dire.1 += 1; // La base : rien d'ici ne la refait.
+                continue;
+            };
+            // Sautée une fois : elle repart sous son nom. Sautée encore, sans refus (un refus
+            // fait de ce Glucose un lecteur : `la_salle_refuse_d_ecrire`), c'est une panne :
+            // l'état d'ici reste, et repart comme un geste neuf, sous un nom neuf.
+            let (id, g) = match self.renvoyees.insert(id.clone()) {
+                true => (id, g),
+                false => {
                     self.renvoyees.remove(&id);
-                    self.sautees_a_dire.1 += 1;
+                    (self.nouvel_id(), etat_present_de(&g, projet))
                 }
-            }
+            };
+            self.sortants.push(Sortant {
+                id: id.clone(),
+                main: main.clone(),
+                envoi: Envoi::Geste(g.clone()),
+            });
+            self.en_attente.push_back((id, main, Some(g)));
+            self.sautees_a_dire.0 += 1;
         }
         let file = (&poses, &self.en_attente);
         let (tx, _entre_mes_gestes) = rebaser(projet, file, &mut self.realises, revenu);
@@ -199,6 +207,15 @@ impl Participation {
     pub fn en_attente(&self) -> usize {
         self.en_attente.len()
     }
+}
+
+/// **L'état présent de ce que ce geste touche, en geste** (🐞 83, fiche 337) : ce qui, appliqué là
+/// où il n'a jamais été, y pose ce qu'on voit ici. Défait sur une copie, le geste rend ce qu'il
+/// avait changé ; l'inverse de ce défait part de là où le geste n'était pas, et arrive ici.
+fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePartage {
+    let mut copie = projet.clone();
+    let defait = geste.inverse().appliquer_sans_balai(&mut copie).realisee;
+    defait.a_partager(&copie).inverse()
 }
 
 /// Une lettre en attente : son nom, sa main, et son geste d'origine (absent s'il n'a rien fait).
@@ -412,6 +429,38 @@ impl Store {
             self.bump_version();
         }
         rencontres
+    }
+
+    /// **La salle refuse que j'écrive** (🐞 83, fiche 337) : « ce code ne fait que lire ». Elle ne
+    /// nomme pas la lettre, mais ce refus vaut pour toutes : aucune de celles qui attendent ne
+    /// sera numérotée. Ce Glucose devient lecteur — ses gestes en attente se défont ici, et se
+    /// disent comme ceux d'un lecteur ; les suivants se défont aussitôt (LECTEUR-1).
+    pub fn la_salle_refuse_d_ecrire(&mut self) {
+        let Store {
+            partage: Some(p),
+            journal,
+            project,
+            ..
+        } = self
+        else {
+            return;
+        };
+        p.ecrivain = false;
+        let mut defait = Transaction::default();
+        for (id, _, g) in std::mem::take(&mut p.en_attente).iter().rev() {
+            let Some(g) = g else { continue };
+            let pose = p.realises.remove(id).unwrap_or_else(|| g.clone());
+            defait
+                .edits
+                .extend(pose.inverse().appliquer(project).realisee.edits);
+            p.defaits_au_lecteur += 1;
+        }
+        p.renvoyees.clear();
+        if !defait.edits.is_empty() {
+            journal.publier_tel(defait, Main::Humain, None);
+            self.settle_navigation();
+            self.bump_version();
+        }
     }
 
     /// **Ce qu'il reste à dire des lettres que la salle a sautées** (🐞 83) : combien sont

@@ -17,23 +17,8 @@
  {
   "nom": "SAUTEES-83 la sautée ne repart pas",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "                    self.sortants.push(Sortant {\n                        id: id.clone(),\n                        main: main.clone(),",
-  "apres": "                    drop(Sortant {\n                        id: id.clone(),\n                        main: main.clone(),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "bug_83"
-  ]
- },
- {
-  "nom": "SAUTEES-83 renvoyée sans fin, jamais perdue",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            match geste.filter(|_| self.renvoyees.insert(id.clone())) {",
-  "apres": "            match geste.filter(|_| self.renvoyees.insert(id.clone()) || true) {",
+  "avant": "            self.sortants.push(Sortant {\n                id: id.clone(),\n                main: main.clone(),",
+  "apres": "            drop(Sortant {\n                id: id.clone(),\n                main: main.clone(),",
   "cmd": [
    "cargo",
    "test",
@@ -69,6 +54,66 @@
    "test",
    "-p",
    "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_83"
+  ]
+ },
+ {
+  "nom": "SAUTEES-83 la perte se défait ici (le geste disparaît sous ses yeux)",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "                    self.renvoyees.remove(&id);\n                    (self.nouvel_id(), etat_present_de(&g, projet))",
+  "apres": "                    self.renvoyees.remove(&id);\n                    continue",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_83"
+  ]
+ },
+ {
+  "nom": "SAUTEES-83 la perte repart sous son vieux nom, sans fin",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            let (id, g) = match self.renvoyees.insert(id.clone()) {",
+  "apres": "            let (id, g) = match self.renvoyees.insert(id.clone()) || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_83"
+  ]
+ },
+ {
+  "nom": "SAUTEES-83 le refus ne défait rien",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            defait\n                .edits\n                .extend(pose.inverse().appliquer(project).realisee.edits);",
+  "apres": "            let _ = pose;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_83"
+  ]
+ },
+ {
+  "nom": "SAUTEES-83 le refus ne fait pas un lecteur",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "        p.ecrivain = false;\n        let mut defait",
+  "apres": "        let mut defait",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
    "--lib",
    "--",
    "bug_83"
