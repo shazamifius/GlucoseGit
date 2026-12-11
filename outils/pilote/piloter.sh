@@ -145,6 +145,9 @@ demarrer)
     echo $! > "$etat/niri.pid"
     for _ in $(seq 150); do [ -S "$c/wayland-2" ] && break; sleep 0.1; done
     echo wayland-2 > "$etat/prise"
+    # **La prise de niri, pour Glucose** (🐞 106, 11/12) : sans elle, `niri msg` ne trouve pas ce niri, et le
+    # mode référence n'y peut rien essayer. Celle de sa vraie session reste retirée : jamais la sienne.
+    for _ in $(seq 50); do niri_prise=$(ls "$c"/niri.wayland-2.*.sock 2>/dev/null | head -1); [ -n "$niri_prise" ] && break; sleep 0.1; done
   fi
   rm -f "$etat/pointeur"
   wl env PILOTE_ECRAN="$ecran" "$py" "$ici/pointeur.py" "$etat/pointeur" > "$sortie/pointeur.txt" 2>&1 &
@@ -159,7 +162,7 @@ demarrer)
   # du script, et les essais « deux binaires en alternance » lançaient toujours le même (fiche 304).
   for a in "$@"; do case $a in GLUCOSE_EXE=*) exe=${a#GLUCOSE_EXE=} ;; esac; done
   (cd "$racine" && nix develop "$racine" --no-write-lock-file -c env -u DISPLAY -u NIRI_SOCKET \
-    HOME="$maison" XDG_RUNTIME_DIR="$c" WAYLAND_DISPLAY="$(prise)" XDG_DATA_HOME="$maison/data" \
+    ${niri_prise:+NIRI_SOCKET="$niri_prise"} HOME="$maison" XDG_RUNTIME_DIR="$c" WAYLAND_DISPLAY="$(prise)" XDG_DATA_HOME="$maison/data" \
     XDG_STATE_HOME="$maison/state" XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" \
     GLUCOSE_MISE_A_JOUR=non GLUCOSE_SCENARIO="$etat/scenario.txt" "$@" "$exe" \
     > "$sortie/sortie.txt" 2>&1; echo "CODE $?" >> "$sortie/sortie.txt") &
