@@ -587,8 +587,10 @@ impl Fil {
             Err(e) => self.dire(Nouvelle::Illisible(e)),
             Ok(None) => {}
             Ok(Some((id, clair))) => {
-                if self.envoyes.front().is_some_and(|(e, _)| *e == id) {
-                    self.envoyes.pop_front();
+                // Revenue, reconnue par son nom (🐞 83, fiche 337) : celles d'avant, la salle ne
+                // les a pas reçues ; le magasin les renvoie lui-même, le fil ne les garde plus.
+                if let Some(i) = self.envoyes.iter().position(|(e, _)| *e == id) {
+                    self.envoyes.drain(..=i);
                 }
                 match Lettre::lire(&clair) {
                     Ok(lettre) => self.dire(Nouvelle::Lettre {

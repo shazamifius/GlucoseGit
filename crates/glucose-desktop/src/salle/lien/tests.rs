@@ -293,3 +293,41 @@ fn bug_83_une_connexion_qui_tombe_pendant_l_envoi_ne_perd_aucune_lettre() {
     fil.arrive_a_jour(&a_jour, &mut note).expect("relié");
     assert_eq!(note.sortes(), ["geste", "geste"], "elles repartent");
 }
+
+/// **🐞 83 — une lettre revenue se reconnaît par son nom, pas par sa place** (fiche 337) : la salle
+/// numérote `g2` sans avoir reçu `g1`. Le fil ne garde plus ni l'une ni l'autre — `g1`, le magasin
+/// la renvoie lui-même ; gardée en tête, elle bloquait chaque retour et repartait à chaque reprise.
+#[test]
+fn bug_83_une_lettre_revenue_se_reconnait_par_son_nom() {
+    let (lien, mut fil) = un_fil();
+    let lettre = glucose_core::salle::lettre::Lettre {
+        marque: "a11".into(),
+        nom: "Alice".into(),
+        couleur: 0,
+        main: glucose_core::store::journal::Main::Humain,
+        corps: glucose_core::salle::lettre::Corps::Demande {
+            cles: Vec::new(),
+            bonjour: false,
+        },
+    };
+    for id in ["g1", "g2", "g3"] {
+        lien.envoyer(Ordre::Lettre {
+            id: id.into(),
+            clair: lettre.ecrire(),
+        });
+    }
+    let mut note = Note::default();
+    fil.un_tour(&mut note, false).expect("gardées");
+    let (mut a_jour, parts) = (true, fil.envoyes[1].1.clone());
+    for (l, o) in parts {
+        let m = message(vec![
+            ("t", Json::texte("geste")),
+            ("n", Json::from(1.0)),
+            ("l", Json::texte(l)),
+            ("o", Json::texte(o)),
+        ]);
+        fil.recevoir(&m, &mut note, &mut a_jour).expect("reçue");
+    }
+    let gardees: Vec<&str> = fil.envoyes.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(gardees, ["g3"], "g2 revenue, g1 sautée : seule g3 attend");
+}

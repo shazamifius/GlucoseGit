@@ -2,8 +2,8 @@
   {
     "nom": "CLIENT-1 — un geste reçu ne rejoue pas l'ordre de la salle",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "            let (tx, r) = rebaser(project, &p.en_attente, &mut p.realises, &a.geste);",
-    "apres": "            let a2 = a.geste.appliquer(project);\n            let (tx, r) = (a2.realisee, a2.rencontres);",
+    "avant": "                    let file = (&p.en_attente, &p.en_attente);\n                    let (tx, r) = rebaser(project, file, &mut p.realises, &a.geste);\n",
+    "apres": "                    let a2 = a.geste.appliquer(project);\n                    let (tx, r) = (a2.realisee, a2.rencontres);\n",
     "cmd": [
       "cargo",
       "test",
@@ -17,8 +17,8 @@
   {
     "nom": "CLIENT-1 — mon geste revenu n'est pas reconnu",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "            if p.en_attente.front().is_some_and(|(id, _)| *id == a.id) {",
-    "apres": "            if false {",
+    "avant": "            match p.en_attente.iter().position(|(id, ..)| *id == a.id) {\n",
+    "apres": "            match None::<usize> {\n",
     "cmd": [
       "cargo",
       "test",

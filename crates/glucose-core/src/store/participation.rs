@@ -33,7 +33,7 @@ use super::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Ren
 use super::journal::{Ecrit, Main, Transaction};
 use super::Store;
 use crate::types::Project;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
 #[derive(Debug, Clone, PartialEq)]
@@ -89,6 +89,11 @@ pub struct Participation {
     arrivees: VecDeque<Arrivee>,
     /// Les gestes d'un lecteur, défaits aussitôt depuis la dernière lecture : ce qu'on lui dit.
     pub defaits_au_lecteur: usize,
+    /// Mes lettres que la salle a sautées, renvoyées une fois (🐞 83) : sautée encore, elle est
+    /// perdue.
+    renvoyees: HashSet<String>,
+    /// Ce qu'il reste à dire : mes lettres sautées renvoyées, puis perdues.
+    sautees_a_dire: (usize, usize),
 }
 
 impl Participation {
@@ -127,7 +132,8 @@ impl Participation {
     /// Un geste fait ici part : en attente jusqu'à son retour, puis à la salle. Rend son nom.
     fn envoyer(&mut self, main: Main, geste: GestePartage) -> String {
         let id = self.nouvel_id();
-        self.en_attente.push_back((id.clone(), Some(geste.clone())));
+        self.en_attente
+            .push_back((id.clone(), main.clone(), Some(geste.clone())));
         self.sortants.push(Sortant {
             id: id.clone(),
             main,
@@ -146,14 +152,57 @@ impl Participation {
         }
     }
 
+    /// **Mon geste revient, mais pas en tête** (🐞 83, fiche 337) : les `i` lettres d'avant, la
+    /// salle ne les a jamais reçues — elle numérote dans l'ordre où elles arrivent, et une
+    /// connexion les porte dans l'ordre où elles partent. Elles ne reviendront plus d'elles-mêmes :
+    /// les attendre en tête verrouillait la file jusqu'à la fermeture. Chacune repart une fois,
+    /// sous son nom, derrière ce qui est déjà parti (la salle ne dédoublonne pas, et n'en a aucune) ;
+    /// sautée encore, elle est perdue, et se dit. Le canevas d'ici rejoue alors l'ordre que la salle
+    /// donnera à tous : le mien revenu, la suite déjà partie, puis les renvoyées. Rend ce qui a
+    /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
+    fn reprendre_les_sautees(
+        &mut self,
+        projet: &mut Project,
+        i: usize,
+        revenu: &GestePartage,
+    ) -> Transaction {
+        let poses = self.en_attente.clone();
+        let sautees: Vec<EnAttente> = self.en_attente.drain(..i).collect();
+        if let Some((id, ..)) = self.en_attente.pop_front() {
+            self.renvoyees.remove(&id);
+        }
+        for (id, main, geste) in sautees {
+            match geste.filter(|_| self.renvoyees.insert(id.clone())) {
+                Some(g) => {
+                    self.sortants.push(Sortant {
+                        id: id.clone(),
+                        main: main.clone(),
+                        envoi: Envoi::Geste(g.clone()),
+                    });
+                    self.en_attente.push_back((id, main, Some(g)));
+                    self.sautees_a_dire.0 += 1;
+                }
+                None => {
+                    self.renvoyees.remove(&id);
+                    self.sautees_a_dire.1 += 1;
+                }
+            }
+        }
+        let file = (&poses, &self.en_attente);
+        let (tx, _entre_mes_gestes) = rebaser(projet, file, &mut self.realises, revenu);
+        let restent: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
+        self.realises.retain(|id, _| restent.contains(id));
+        tx
+    }
+
     /// Combien de mes gestes attendent leur numéro.
     pub fn en_attente(&self) -> usize {
         self.en_attente.len()
     }
 }
 
-/// Une lettre en attente : son nom, et son geste d'origine (absent s'il n'a rien fait).
-type EnAttente = (String, Option<GestePartage>);
+/// Une lettre en attente : son nom, sa main, et son geste d'origine (absent s'il n'a rien fait).
+type EnAttente = (String, Main, Option<GestePartage>);
 
 /// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, le sien appliqué, les miens
 /// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres.
@@ -164,12 +213,12 @@ type EnAttente = (String, Option<GestePartage>);
 /// qui n'a rien trouvé à faire hier peut le faire demain (graine 6).
 fn rebaser(
     projet: &mut Project,
-    en_attente: &VecDeque<EnAttente>,
+    (poses, a_refaire): (&VecDeque<EnAttente>, &VecDeque<EnAttente>),
     realises: &mut HashMap<String, GestePartage>,
     geste: &GestePartage,
 ) -> (Transaction, Vec<Rencontre>) {
     let mut tx = Transaction::default();
-    for (id, g) in en_attente.iter().rev() {
+    for (id, _, g) in poses.iter().rev() {
         let Some(g) = g else { continue };
         let pose = realises.get(id).unwrap_or(g);
         tx.edits
@@ -178,7 +227,7 @@ fn rebaser(
     let a = geste.appliquer(projet);
     tx.edits.extend(a.realisee.edits);
     let mut rencontres = a.rencontres;
-    for (id, g) in en_attente.iter() {
+    for (id, _, g) in a_refaire.iter() {
         let Some(g) = g else { continue };
         let a = g.appliquer(projet);
         realises.insert(id.clone(), a.realisee.a_partager(projet));
@@ -198,7 +247,7 @@ impl Store {
         }
         let mut p = Participation::nouvelle(marque, true, 0);
         let id = p.nouvel_id();
-        p.en_attente.push_back((id.clone(), None));
+        p.en_attente.push_back((id.clone(), Main::Humain, None));
         p.sortants.push(Sortant {
             id,
             main: Main::Humain,
@@ -334,16 +383,28 @@ impl Store {
                 continue; // Déjà appliqué : la salle le répète, on ne le rejoue pas.
             }
             p.confirme = a.n;
-            if p.en_attente.front().is_some_and(|(id, _)| *id == a.id) {
-                p.en_attente.pop_front(); // Le mien, revenu : il était déjà là.
-                p.realises.remove(&a.id);
-                continue;
+            // Le mien, revenu, reconnu par son nom et non par sa place (🐞 83, fiche 337).
+            match p.en_attente.iter().position(|(id, ..)| *id == a.id) {
+                Some(0) => {
+                    p.en_attente.pop_front(); // En tête : il était déjà là.
+                    p.realises.remove(&a.id);
+                    p.renvoyees.remove(&a.id);
+                }
+                Some(i) => {
+                    let tx = p.reprendre_les_sautees(project, i, &a.geste);
+                    retires.edits.extend(tx.edits.iter().cloned());
+                    journal.publier_tel(tx, a.main, Some(a.id));
+                    change = true;
+                }
+                None => {
+                    let file = (&p.en_attente, &p.en_attente);
+                    let (tx, r) = rebaser(project, file, &mut p.realises, &a.geste);
+                    rencontres.extend(r);
+                    retires.edits.extend(tx.edits.iter().cloned());
+                    journal.publier_tel(tx, a.main, Some(a.id));
+                    change = true;
+                }
             }
-            let (tx, r) = rebaser(project, &p.en_attente, &mut p.realises, &a.geste);
-            rencontres.extend(r);
-            retires.edits.extend(tx.edits.iter().cloned());
-            journal.publier_tel(tx, a.main, Some(a.id));
-            change = true;
         }
         super::undo::oublier_les_retires(self, &retires);
         if change {
@@ -351,6 +412,12 @@ impl Store {
             self.bump_version();
         }
         rencontres
+    }
+
+    /// **Ce qu'il reste à dire des lettres que la salle a sautées** (🐞 83) : combien sont
+    /// reparties, combien sont perdues, depuis la dernière fois.
+    pub fn prendre_les_sautees(&mut self) -> (usize, usize) {
+        (self.partage.as_mut()).map_or((0, 0), |p| std::mem::take(&mut p.sautees_a_dire))
     }
 
     /// **`Ctrl+Z` et `Ctrl+Maj+Z` partagés** : défaire mon dernier geste, ou refaire ce que j'ai
@@ -421,3 +488,7 @@ mod gardes;
 #[cfg(test)]
 #[path = "participation_noms_tests.rs"]
 mod noms;
+
+#[cfg(test)]
+#[path = "participation_sautees_tests.rs"]
+mod sautees;

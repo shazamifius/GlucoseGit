@@ -23,6 +23,7 @@ pub mod regard;
 mod rejoindre;
 pub mod reprise;
 mod revenir;
+mod sautees;
 mod videos_arrivee;
 pub mod videos_posees;
 pub mod videos_venues;
@@ -340,6 +341,7 @@ impl GlucoseApp {
         }
         let version = self.store.version;
         let croises = !self.store.appliquer_les_arrivees().is_empty();
+        self.dire_les_sautees();
         let defaits = self.faire_partir();
         self.dire_qui_ne_lit_pas();
         self.demander_ce_qui_manque();

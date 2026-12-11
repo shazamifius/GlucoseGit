@@ -13,8 +13,8 @@
  {
   "nom": "ECRITS-269 — un geste reçu n'est pas nommé",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            journal.publier_tel(tx, a.main, Some(a.id));\n",
-  "apres": "            journal.publier_tel(tx, a.main, None);\n",
+  "avant": "                    journal.publier_tel(tx, a.main, Some(a.id));\n                    change = true;\n                }\n            }\n        }\n",
+  "apres": "                    journal.publier_tel(tx, a.main, None);\n                    change = true;\n                }\n            }\n        }\n",
   "cmd": [
    "bash",
    "-c",
