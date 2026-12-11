@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "PORTE-112 la porte garde son HOME à lui",
+  "fichier": "outils/pilote/piloter.sh",
+  "avant": "  env HOME=\"$maison\" XDG_DATA_HOME=\"$maison/data\" XDG_STATE_HOME=\"$maison/state\" \\",
+  "apres": "  env XDG_DATA_HOME=\"$maison/data\" XDG_STATE_HOME=\"$maison/state\" \\",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "pilote_suite"]
+ },
+ {
+  "nom": "PORTE-112 une maison inconnue ne refuse pas",
+  "fichier": "outils/pilote/piloter.sh",
+  "avant": "  \"\") echo \"porte : la maison du pilote est inconnue (redémarrer le pilote)\" >&2; exit 1 ;;",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "pilote_suite"]
+ },
+ {
+  "nom": "PORTE-112 une maison qui serait la sienne passe",
+  "fichier": "outils/pilote/piloter.sh",
+  "avant": "  \"$HOME\" | \"$HOME/.local\"*) echo \"porte : refusé — la maison du pilote est la tienne\" >&2; exit 1 ;;",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "pilote_suite"]
+ }
+]

@@ -246,11 +246,15 @@ porte)
   # Glucose dans le compositeur du pilote, qui a laissé un brouillon dans son dossier, et la relance
   # suivante de son Glucose a rouvert ce brouillon à la place de son document. La porte prend
   # désormais la maison du pilote entière : même lancé, ce Glucose-là vit chez le pilote.
-  maison=$(cat "$etat/maison" 2>/dev/null) || { echo "porte : la maison du pilote est inconnue (redémarrer le pilote)" >&2; exit 1; }
-  case "$maison" in "$HOME" | "$HOME/.local"* | "") echo "porte : refusé — la maison du pilote est la tienne" >&2; exit 1 ;; esac
+  maison=$(cat "$etat/maison" 2>/dev/null)
+  case "$maison" in
+  "") echo "porte : la maison du pilote est inconnue (redémarrer le pilote)" >&2; exit 1 ;;
+  "$HOME" | "$HOME/.local"*) echo "porte : refusé — la maison du pilote est la tienne" >&2; exit 1 ;;
+  esac
   # Le programme lui-même, pas la commande `glucose` : elle cherche le dépôt sous HOME. Ses
   # bibliothèques, comme elle les prend (le profil du dépôt).
-  bibs=$(nix develop "$HOME/.local/share/glucose-depot/environnement" -c printenv LD_LIBRARY_PATH 2>/dev/null)
+  profil="$HOME/.local/share/glucose-depot/environnement"; bibs=
+  [ -e "$profil" ] && bibs=$(nix develop "$profil" -c printenv LD_LIBRARY_PATH 2>/dev/null)
   env HOME="$maison" XDG_DATA_HOME="$maison/data" XDG_STATE_HOME="$maison/state" \
     XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" LD_LIBRARY_PATH="$bibs" \
     XDG_RUNTIME_DIR="$prise_reelle" WAYLAND_DISPLAY="$(prise)" \
