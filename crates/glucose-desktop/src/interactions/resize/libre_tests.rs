@@ -44,15 +44,17 @@ fn hauteur_a(app: &GlucoseApp, texte: &str, largeur: f64) -> f64 {
     text_card_fit_height(typo, math, texte, largeur)
 }
 
-/// **Il s'élargit avec sa ligne, puis passe à la ligne** : un mot le laisse étroit, une ligne
+/// **Il s'élargit avec sa ligne, puis passe à la ligne** : un mot le laisse à sa naissance, une ligne
 /// moyenne l'élargit sans la couper, une longue phrase l'arrête à la mesure.
 #[test]
 fn libre_197_un_texte_neuf_s_elargit_puis_passe_a_la_ligne() {
     let mut app = texte_neuf();
     assert!(libre(&app, "t"), "l'outil Texte le pose libre");
+    let naissance = boite(&app, "t").width;
     taper(&mut app, "Bonjour");
     let court = boite(&app, "t").width;
-    assert!(court < DEFAULT_TEXT_CARD_WIDTH, "un mot : {court}");
+    // 🐞 83 (fiche 349) : pendant la saisie, jamais sous sa largeur de naissance.
+    assert_eq!(court, naissance, "un mot le laisse à sa naissance");
     let ligne = " tout le monde, voici une ligne moyenne";
     taper(&mut app, ligne);
     let moyen = boite(&app, "t");

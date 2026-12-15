@@ -22,8 +22,8 @@
  {
   "nom": "197 — un texte libre garde sa largeur en écrivant",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-  "avant": "true => largeur_libre(mesure, &texte, mode),",
-  "apres": "true => rect.width,",
+  "avant": "(true, true) => largeur_libre(mesure, &texte, mode).max(origine.width),",
+  "apres": "(true, true) => rect.width,",
   "cmd": [
    "bash",
    "outils/borne.sh",

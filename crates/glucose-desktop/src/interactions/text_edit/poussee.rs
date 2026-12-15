@@ -104,16 +104,22 @@ impl GlucoseApp {
         if !origines.iter().any(|o| o.0 == ann_id) {
             origines.push((ann_id.to_string(), rect));
         }
-        let plancher =
-            (origines.iter().find(|o| o.0 == ann_id)).map_or(rect.height, |o| o.1.height);
+        let origine = (origines.iter().find(|o| o.0 == ann_id)).map_or(rect, |o| o.1);
         let r = &self.renderer;
         let mesure = (&r.typography, &r.math, &r.mises_en_page);
-        // TEXT-FIT-3 : un texte libre prend d'abord la largeur de sa plus longue ligne.
-        let width = match libre {
-            true => largeur_libre(mesure, &texte, mode),
-            false => rect.width,
+        // TEXT-FIT-3 : un texte libre prend d'abord la largeur de sa plus longue ligne. 🐞 83 (fiche 349) :
+        // pendant la saisie, jamais moins que sa largeur d'origine — le même plancher que la
+        // hauteur ; sans lui, la première lettre qui remplace « Nouveau texte » effondrait la
+        // boîte en cercle, et les dix suivantes la déformaient. À la validation (la session
+        // fermée), il prend la largeur de son texte : un seul mouvement, l'œil a quitté la frappe.
+        // Le texte se mesure tel qu'on l'édite exactement quand la saisie est ouverte.
+        let en_saisie = mode == TextMode::Source;
+        let width = match (libre, en_saisie) {
+            (true, true) => largeur_libre(mesure, &texte, mode).max(origine.width),
+            (true, false) => largeur_libre(mesure, &texte, mode),
+            (false, _) => rect.width,
         };
-        let height = hauteur_poussee(mesure, &texte, width, mode, plancher);
+        let height = hauteur_poussee(mesure, &texte, width, mode, origine.height);
         if (height - rect.height).abs() > 1e-6 || (width - rect.width).abs() > 1e-6 {
             let neuve = Rect {
                 width,

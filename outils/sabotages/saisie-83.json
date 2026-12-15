@@ -1,0 +1,59 @@
+[
+ {
+  "nom": "🐞 83 sans plancher de largeur pendant la saisie",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "(true, true) => largeur_libre(mesure, &texte, mode).max(origine.width),",
+  "apres": "(true, true) => largeur_libre(mesure, &texte, mode),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83"
+  ]
+ },
+ {
+  "nom": "🐞 83 le plancher gardé à la validation",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "(true, false) => largeur_libre(mesure, &texte, mode),",
+  "apres": "(true, false) => largeur_libre(mesure, &texte, mode).max(origine.width),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83"
+  ]
+ },
+ {
+  "nom": "🐞 83 la saisie jamais reconnue",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "let en_saisie = mode == TextMode::Source;",
+  "apres": "let en_saisie = mode == TextMode::Rendered;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83"
+  ]
+ }
+]

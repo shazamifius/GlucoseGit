@@ -254,3 +254,52 @@ fn test_pousser_57_le_voisin_pousse_glisse() {
         "le texte qu'on écrit ne glisse pas : il grandit"
     );
 }
+
+/// **🐞 83 : la boîte ne s'effondre plus aux premières lettres** (fiche 349). Un texte neuf, posé
+/// par l'outil (« Nouveau texte » sélectionné), qu'on écrit lettre par lettre : sa boîte ne
+/// rétrécit jamais pendant la saisie ; à la validation, elle prend la largeur de son texte.
+#[test]
+fn bug_83_la_boite_ne_retrecit_pas_pendant_la_saisie() {
+    use crate::renderer::card::libre::largeur_libre;
+    use crate::renderer::richtext::TextMode;
+    let mut app = app();
+    app.ui.active_tool = crate::ui::ActiveTool::Text;
+    assert!(app.place_with_tool(0.0, 0.0));
+    let id = app
+        .editing_session
+        .as_ref()
+        .expect("en saisie")
+        .ann_id
+        .clone();
+    let mut avant = boite(&app, &id);
+    let naissance = avant;
+    for lettre in "Bon".chars() {
+        taper(&mut app, &lettre.to_string());
+        let apres = boite(&app, &id);
+        assert!(
+            apres.width >= avant.width && apres.height >= avant.height,
+            "la boîte rétrécit à « {lettre} » : {avant:?} → {apres:?}"
+        );
+        avant = apres;
+    }
+    assert_eq!(
+        avant.width, naissance.width,
+        "« Bon » tient dans sa naissance"
+    );
+    app.commit_editing();
+    let r = &app.renderer;
+    let attendue = largeur_libre(
+        (&r.typography, &r.math, &r.mises_en_page),
+        "Bon",
+        TextMode::Rendered,
+    );
+    let validee = boite(&app, &id);
+    assert!(
+        attendue < naissance.width,
+        "« Bon » est plus court que « Nouveau texte »"
+    );
+    assert_eq!(
+        validee.width, attendue,
+        "à la validation, la largeur de son texte"
+    );
+}
