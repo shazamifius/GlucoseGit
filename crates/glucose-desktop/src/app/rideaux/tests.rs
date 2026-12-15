@@ -545,17 +545,15 @@ fn bug_126_echap_pendant_un_glisser_rend_l_image_et_reste_dans_le_rideau() {
         let i = i.expect("l'image");
         (i.id.clone(), i.x, i.y, i.width, i.height)
     };
-    let (id, x, y, w, h) = place(&app);
-    // Le rideau a fini d'entrer par la droite, l'image collée d'apparaître : un appui pendant
-    // une animation la saute, et rien d'autre.
+    // Une image se pose par son centre (`rotate::place`) : (x, y) est le milieu de sa boîte.
+    let (id, x, y, _, _) = place(&app);
+    // Le rideau a fini d'entrer par la droite.
     let cible = app.vol.cible().expect("le rideau glisse");
     app.store.set_viewport(&rideau, cible);
     app.vol.poser();
-    app.animator.skip(&mut app.store);
-    app.store.clear_selection();
 
     let vp = app.store.viewport();
-    let (sx, sy) = crate::canvas::world_to_screen(x + w / 2.0, y + h / 2.0, &vp);
+    let (sx, sy) = crate::canvas::world_to_screen(x, y, &vp);
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, ECRAN.0 as f32, ECRAN.1 as f32);
     for pas in [20.0, 60.0, 120.0] {
