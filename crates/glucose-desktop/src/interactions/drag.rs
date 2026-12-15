@@ -281,10 +281,10 @@ impl GlucoseApp {
 
     /// **Le glisser s'abandonne** : les nœuds reviennent à leur place, et l'annulation n'en
     /// garde rien — ce que fait `Échap`, et ce que fait un glisser qui part vers une autre
-    /// fenêtre (fiche 51 § 2).
-    pub(crate) fn abandonner_le_glisser(&mut self) {
+    /// fenêtre (fiche 51 § 2). Rend s'il y en avait un.
+    pub(crate) fn abandonner_le_glisser(&mut self) -> bool {
         if !self.is_dragging_item {
-            return;
+            return false;
         }
         self.is_dragging_item = false;
         self.store.degeler_les_echelles();
@@ -292,6 +292,7 @@ impl GlucoseApp {
         self.glisser = Glisser::default();
         self.active_guides = SnapGuides::default();
         self.sonder();
+        true
     }
 
     /// Termine la session de drag et nettoie les guides.

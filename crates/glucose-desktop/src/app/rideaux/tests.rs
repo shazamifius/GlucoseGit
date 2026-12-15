@@ -521,3 +521,66 @@ fn rideau_88_deux_rideaux_du_meme_nom_se_distinguent() {
             .collect();
     assert_eq!(noms, ["Mary", "Paul", "Mary · 2"]);
 }
+
+/// **🐞 126 — Échap pendant un glisser le rend, et rien d'autre** (le chef, `bug-126`) : dans un
+/// rideau, une image saisie et menée plus loin ; Échap la rend à sa place, arrête le glisser,
+/// garde la sélection et le même tableau — avant, rien ne l'y branchait : Échap remontait au
+/// focus de la membrane, l'image encore dans la main.
+#[test]
+fn bug_126_echap_pendant_un_glisser_rend_l_image_et_reste_dans_le_rideau() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let (mut app, _porteur) = en_focus_sur_m();
+    cliquer(&mut app, &Geste::Creer);
+    let rideau = app.store.project.active_board_id.clone();
+    let pixels = crate::plateforme::selection::Pixels {
+        width: 400,
+        height: 300,
+        bytes: vec![200; 400 * 300 * 4],
+    };
+    app.coller_image(&rideau, &pixels, (300.0, 200.0));
+    app.renderer.sync_spatial_index(&app.store);
+    let place = |app: &GlucoseApp| {
+        let i = app.store.board(&rideau).and_then(|b| b.images.first());
+        let i = i.expect("l'image");
+        (i.id.clone(), i.x, i.y, i.width, i.height)
+    };
+    let (id, x, y, w, h) = place(&app);
+    // Le rideau a fini d'entrer par la droite, l'image collée d'apparaître : un appui pendant
+    // une animation la saute, et rien d'autre.
+    let cible = app.vol.cible().expect("le rideau glisse");
+    app.store.set_viewport(&rideau, cible);
+    app.vol.poser();
+    app.animator.skip(&mut app.store);
+    app.store.clear_selection();
+
+    let vp = app.store.viewport();
+    let (sx, sy) = crate::canvas::world_to_screen(x + w / 2.0, y + h / 2.0, &vp);
+    app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
+    app.handle_mouse_down(MouseButton::Left, ECRAN.0 as f32, ECRAN.1 as f32);
+    for pas in [20.0, 60.0, 120.0] {
+        app.handle_cursor_moved(PhysicalPosition::new(sx + pas, sy + pas / 2.0));
+    }
+    assert!(app.is_dragging_item, "le glisser a commencé");
+    assert_ne!(
+        (place(&app).1, place(&app).2),
+        (x, y),
+        "l'image a suivi la main"
+    );
+
+    app.escape_gesture();
+    assert!(!app.is_dragging_item, "Échap arrête le glisser");
+    assert_eq!(app.store.project.active_board_id, rideau, "le même tableau");
+    assert_eq!((place(&app).1, place(&app).2), (x, y), "l'image à sa place");
+    assert!(
+        app.store.selected_image_ids.contains(id.as_str()),
+        "la sélection gardée"
+    );
+    app.handle_cursor_moved(PhysicalPosition::new(sx + 200.0, sy + 100.0));
+    app.handle_mouse_up(MouseButton::Left);
+    assert_eq!(
+        (place(&app).1, place(&app).2),
+        (x, y),
+        "la main qui continue ne la reprend pas"
+    );
+}

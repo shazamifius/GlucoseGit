@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "126 Échap n'a pas de branche pour un glisser (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        if self.abandonner_le_glisser() {\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_126"
+  ]
+ },
+ {
+  "nom": "126 Échap abandonne le glisser puis continue",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "        if self.abandonner_le_glisser() {\n            return;\n        }\n",
+  "apres": "        self.abandonner_le_glisser();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_126"
+  ]
+ },
+ {
+  "nom": "126 l'abandon ne rend pas la place",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        self.store.degeler_les_echelles();\n        self.store.cancel_live_edit();\n        self.glisser = Glisser::default();",
+  "apres": "        self.store.degeler_les_echelles();\n        self.glisser = Glisser::default();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_126"
+  ]
+ },
+ {
+  "nom": "126 l'abandon dit toujours non",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        self.sonder();\n        true\n    }",
+  "apres": "        self.sonder();\n        false\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_126"
+  ]
+ }
+]

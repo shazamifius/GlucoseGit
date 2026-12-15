@@ -202,10 +202,16 @@ impl GlucoseApp {
             .collect()
     }
 
-    /// `Échap` annule le geste en cours. Aujourd'hui, le seul geste annulable hors édition est
-    /// un redimensionnement, qui reprend sa taille de départ ; la fiche 03 § 19.6 en attend
-    /// davantage (tout geste courant), et c'est ici que les autres viendront.
+    /// `Échap` annule le geste en cours, le plus récent d'abord : un glisser, un menu, un tracé,
+    /// un rideau, un focus, le mode zen, l'outil, l'opacité, un redimensionnement ; puis, rien
+    /// d'autre à renoncer, la sélection (fiche 03 § 19.6).
     pub(crate) fn escape_gesture(&mut self) {
+        // Un glisser en cours d'abord : les nœuds reviennent à leur place, et rien d'autre — ni
+        // la sélection, ni le tableau (🐞 126 : sans cette branche, Échap remontait au focus de la
+        // membrane, les nœuds encore dans la main).
+        if self.abandonner_le_glisser() {
+            return;
+        }
         // Un menu ouvert est ce qu'on annule en premier : c'est le geste le plus récent, et
         // celui qui attend une décision.
         if self.ui.context_menu_at.take().is_some() {
