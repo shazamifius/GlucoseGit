@@ -1,7 +1,7 @@
 [
  {
   "nom": "MINIMAP-114 un texte redevient blanc",
-  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
   "avant": "                let (r, g, b) = sens.teinte(ann);\n                Color::from_rgba8(r, g, b, 255)",
   "apres": "                let _ = sens.teinte(ann);\n                theme.text_primary",
   "cmd": [
@@ -16,7 +16,7 @@
  },
  {
   "nom": "MINIMAP-114 une note perd son papier",
-  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
   "avant": "                crate::renderer::note::papier(bg_color.as_deref(), theme)",
   "apres": "                { let _ = bg_color; theme.text_primary }",
   "cmd": [
@@ -46,7 +46,7 @@
  },
  {
   "nom": "MINIMAP-114 la famille ne colore plus la carte",
-  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
   "avant": "                let (r, g, b) = sens.teinte(ann);",
   "apres": "                let (r, g, b) = if matches!(ann, Annotation::Text { color: Some(_), .. }) { sens.teinte(ann) } else { sens.gris() };",
   "cmd": [

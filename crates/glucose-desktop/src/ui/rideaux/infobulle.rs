@@ -147,6 +147,7 @@ pub(in crate::ui) fn morceau(ui: &UiState) -> Option<crate::ui::chrome::Morceau<
         dessins: c.dessins,
         pixmap: &c.pixmap,
         origine: c.origine,
+        echelle: 1.0,
         melange: Melange::Composer,
     })
 }

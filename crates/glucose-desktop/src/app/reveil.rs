@@ -303,7 +303,8 @@ impl GlucoseApp {
     /// * **la voie processeur** rend la scène réduite et remonte par moitiés à l'arrêt : une
     ///   image par moitié, jusqu'à la pleine finesse ;
     /// * **la carte a reporté des textures** (CASCADE-2) — les tuiles d'un texte vu de près, les
-    ///   paliers neufs : il faut l'image suivante, mais rien à repeindre.
+    ///   paliers neufs : il faut l'image suivante, mais rien à repeindre ;
+    /// * **la mini-carte étirée** pendant un mouvement (🐞 113) : l'image d'arrêt la redessine.
     ///
     /// Chacun finit de lui-même — un geste fini ne recommence pas, le facteur ne fait que
     /// descendre, la cascade rend au moins une texture par image — : le repos reste à zéro.
@@ -325,6 +326,12 @@ impl GlucoseApp {
         }
         if self.presenter.as_ref().is_some_and(|p| p.scene_inachevee()) {
             self.demander_une_image();
+            return Some(self.animation_interval_ms());
+        }
+        // **La mini-carte étirée pendant le mouvement** (🐞 113) se redessine nette à l'image
+        // d'arrêt : la sonde la tient, et la voit changer.
+        if self.ui.minimap_cache.as_ref().is_some_and(|c| c.etire()) {
+            self.sonder();
             return Some(self.animation_interval_ms());
         }
         None

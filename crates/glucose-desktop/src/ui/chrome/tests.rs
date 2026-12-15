@@ -71,13 +71,20 @@ fn test_l_ordre_de_la_chrome() {
     let mut ui = au_telephone();
     assert_eq!(
         ordre(&store, &mut ui),
-        ["bande", "ariane", "minimap", "cadre", "rail"]
+        [
+            "bande",
+            "ariane",
+            "minimap",
+            "minimap-contenu",
+            "cadre",
+            "rail"
+        ]
     );
     // À la racine, sans rail : ni fil, ni rail.
     let mut ui = UiState::new();
     assert_eq!(
         ordre(&Store::new("Projet"), &mut ui),
-        ["bande", "minimap", "cadre"]
+        ["bande", "minimap", "minimap-contenu", "cadre"]
     );
     // Le mode référence : rien de permanent.
     ui.fenetre = crate::ui::fenetre::ModeDeFenetre::Reference;
@@ -105,7 +112,12 @@ fn test_la_carte_recoit_la_chrome_dans_l_ordre_et_sans_copie() {
     let noms = |t: &[APoser]| t.iter().map(|t| t.identite.clone()).collect::<Vec<_>>();
     assert_eq!(
         noms(confiee.sous_le_cadre()),
-        ["chrome:bande", "chrome:ariane", "chrome:minimap"]
+        [
+            "chrome:bande",
+            "chrome:ariane",
+            "chrome:minimap",
+            "chrome:minimap-contenu"
+        ]
     );
     assert_eq!(noms(confiee.sur_le_cadre()), ["chrome:rail"]);
     assert_eq!(confiee.cadre().len(), 5, "quatre filets et le voile");
@@ -211,4 +223,55 @@ fn test_le_rectangle_de_la_vue_en_filets() {
             "à l'échelle {echelle}, {doubles} pixels peints deux fois"
         );
     }
+}
+
+/// **🐞 113 : la carte graphique pose le contenu de la minimap comme le processeur** — étiré
+/// pendant un mouvement, à la place que [`minimap::pose_du_contenu`] dit, sans l'arrondir :
+/// arrondie, chaque image de zoom le ferait sauter d'un pixel.
+#[test]
+fn bug_113_la_carte_pose_le_contenu_etire_sans_l_arrondir() {
+    let (typo, theme) = kit();
+    let mut store = Store::new("Projet");
+    store.project.boards[0]
+        .annotations
+        .push(glucose_core::types::Annotation::text(
+            "t", 0.0, 0.0, "un texte",
+        ));
+    let mut ui = au_telephone();
+    let dehors = Pointer { x: -1.0, y: -1.0 };
+    let sens = crate::renderer::sens::SensDesTextes::default();
+    // Une image au repos, puis une image de dézoom : la vue déborde du document de loin.
+    let mut confiee = None;
+    for zoom in [0.05, 0.013] {
+        let vp = &mut store.project.boards[0].viewport;
+        (vp.scale, vp.x, vp.y) = (zoom, 333.3, 777.7);
+        let kit = (&typo, &theme, &sens);
+        confiee = Some(ChromeConfiee::de(&store, &mut ui, kit, (TELEPHONE, dehors)));
+    }
+    let confiee = confiee.expect("la chrome");
+    let contenu = confiee
+        .sous_le_cadre()
+        .iter()
+        .find(|t| t.identite.nom() == Some("chrome:minimap-contenu"))
+        .expect("le contenu de la minimap");
+    let retrait = (ui.marges.droite, ui.sous());
+    let mb = minimap::layout_minimap(&store, TELEPHONE.0, TELEPHONE.1, ui.scale_factor, retrait)
+        .expect("la carte");
+    let cache = ui.minimap_cache.as_ref().expect("le fond");
+    let (k, (ox, oy)) = minimap::pose_du_contenu(&mb, cache.cadrage(), ui.scale_factor);
+    assert!(k < 0.5, "la carte doit s'être réduite : {k}");
+    let pixels = confiee
+        .pixels(contenu.cle.nom().expect("un nom"))
+        .expect("ses pixels");
+    let p = &contenu.pose;
+    assert_eq!(
+        (p.x, p.y),
+        (mb.mm_x + ox, mb.mm_y + oy),
+        "sa place, sans arrondi"
+    );
+    assert_eq!(
+        (p.largeur, p.hauteur),
+        (pixels.width() as f32 * k, pixels.height() as f32 * k),
+        "sa taille, étirée"
+    );
 }

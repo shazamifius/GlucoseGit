@@ -37,13 +37,17 @@ fn dessinee_avec(store: &Store, kit: (&Theme, &SensDesTextes)) -> (Pixmap, Minim
     let mut cache = None;
     let vue = (1.0, (0.0, 0.0));
     let mb = tenir_la_minimap(store, kit, (1_440.0, 900.0), vue, &mut cache).expect("minimap");
-    let fond = cache.expect("le fond dessiné").pixmap;
+    let cache = cache.expect("le fond dessiné");
+    // Le cadre, puis le contenu par-dessus : la vue est dans le document, il se pose tel quel.
+    let mut fond = (*cache.cadre).clone();
+    let melange = glucose_core::report::Melange::Composer;
+    crate::composition::poser(&mut fond.as_mut(), &cache.contenu, (0.0, 0.0), melange);
     let mb = MinimapBounds {
         mm_x: 0.0,
         mm_y: 0.0,
         ..mb
     };
-    ((*fond).clone(), mb)
+    (fond, mb)
 }
 
 /// N textes donnent N marques claires, et la membrane garde sa couleur autour d'elles.
@@ -60,14 +64,15 @@ fn minimap_1_n_noeuds_donnent_n_marques_et_la_membrane_sa_couleur() {
         .iter()
         .filter(|a| matches!(a, Annotation::Text { .. }))
         .filter(|a| {
-            let (x, y, w, h) = place_dans_la_carte(&mb, a.rect().expect("boîte"), 6.0, 3.0);
+            let (x, y, w, h) =
+                fond::place_dans_la_carte(&Cadrage::de(&mb), a.rect().expect("boîte"), 6.0, 3.0);
             clair(x + w / 2.0, y + h / 2.0)
         })
         .count();
     assert_eq!(marques, n, "chaque texte laisse sa marque grise");
     // Un point de la membrane sans texte : sa teinte bleue, pas un gris.
-    let (x, y, ..) = place_dans_la_carte(
-        &mb,
+    let (x, y, ..) = fond::place_dans_la_carte(
+        &Cadrage::de(&mb),
         glucose_core::geometry::Rect::new(13_000.0, 9_000.0, 10.0, 10.0),
         6.0,
         3.0,
@@ -107,7 +112,7 @@ fn minimap_2_un_noeud_reduit_laisse_sa_marque_dans_sa_minimisee() {
     let carte = glucose_core::membrane_reduite::carte_des_reductions(board, None);
     let vue = crate::renderer::reduites::boite_dessinee(carte.as_ref(), "t", vraie);
     assert!(vue.right() < 600.0, "dessiné dans sa minimisée : {vue:?}");
-    let (x, y, w, h) = place_dans_la_carte(&mb, vue, 6.0, 3.0);
+    let (x, y, w, h) = fond::place_dans_la_carte(&Cadrage::de(&mb), vue, 6.0, 3.0);
     assert!(
         voit(&pixmap, (x + w / 2.0, y + h / 2.0), gris()),
         "sa marque là où il se voit"
@@ -159,7 +164,8 @@ fn bug_114_un_texte_prend_sur_la_carte_la_couleur_de_son_halo() {
     let board = store.active_board().expect("tableau");
     let vue = |id: &str| {
         let a = board.annotations.iter().find(|a| a.id() == id).expect(id);
-        let (x, y, w, h) = place_dans_la_carte(&mb, a.rect().expect("boîte"), 6.0, 3.0);
+        let (x, y, w, h) =
+            fond::place_dans_la_carte(&Cadrage::de(&mb), a.rect().expect("boîte"), 6.0, 3.0);
         (x + w / 2.0, y + h / 2.0, a)
     };
     let est = |id: &str, couleur| {
@@ -208,4 +214,141 @@ fn bug_114_un_avis_neuf_refait_la_carte_le_meme_non() {
     assert_eq!(tenir(&sens), 1, "le même avis ne refait rien");
     sens.poser(&avis(3.0));
     assert_eq!(tenir(&sens), 2, "une teinte qui change refait la carte");
+}
+
+/// Son téléphone (le moto g54) : 1080 × 2400 pixels à 2,75.
+const TELEPHONE: (f32, f32) = (1_080.0, 2_400.0);
+const ECHELLE_TELEPHONE: f32 = 2.75;
+
+/// Une image au téléphone, la vue au zoom `zoom`, centrée sur le milieu du document : la carte, et
+/// le nombre de dessins de son fond.
+fn une_image(
+    store: &mut Store,
+    zoom: f64,
+    cache: &mut Option<MinimapCache>,
+) -> (MinimapBounds, u64) {
+    let (cx, cy) = (f64::from(TELEPHONE.0) / 2.0, f64::from(TELEPHONE.1) / 2.0);
+    let vp = &mut store.project.boards[0].viewport;
+    (vp.scale, vp.x, vp.y) = (zoom, cx - 7_000.0 * zoom, cy - 5_000.0 * zoom);
+    let (theme, sens) = (Theme::dark(), SensDesTextes::default());
+    let mise = (ECHELLE_TELEPHONE, (0.0, 0.0));
+    let mb = tenir_la_minimap(store, (&theme, &sens), TELEPHONE, mise, cache).expect("la carte");
+    (mb, cache.as_ref().map_or(0, |c| c.dessins))
+}
+
+/// **Un zoom au doigt** : `pas` images, chacune multipliant le zoom par `facteur`, après une image
+/// de repos au zoom `depart`. Rend chaque image de mouvement, avec le cadrage de son dessin.
+fn zoomer(
+    store: &mut Store,
+    (depart, facteur, pas): (f64, f64, usize),
+    cache: &mut Option<MinimapCache>,
+) -> Vec<(MinimapBounds, u64, Cadrage)> {
+    une_image(store, depart, cache);
+    let (mut zoom, mut images) = (depart, Vec::new());
+    for _ in 0..pas {
+        zoom *= facteur;
+        let (mb, dessins) = une_image(store, zoom, cache);
+        let c = *cache.as_ref().expect("le fond").cadrage();
+        images.push((mb, dessins, c));
+    }
+    images
+}
+
+/// **🐞 113 : un dézoom ne refait pas la carte ; le repos la refait nette.** Au téléphone, chaque
+/// pas de zoom qui faisait déborder la vue du document redessinait tout le fond — un dessin par
+/// nœud, à chaque image. En mouvement, la carte étire son dessin ; à l'image d'arrêt (la même vue
+/// deux fois), elle se redessine une fois, au cadrage d'aujourd'hui : pixel pour pixel.
+#[test]
+fn bug_113_un_dezoom_au_telephone_ne_refait_pas_la_carte() {
+    let mut store = tableau(12);
+    let mut cache = None;
+    let images = zoomer(&mut store, (0.5, 0.97, 60), &mut cache);
+    let (premiere, derniere) = (&images[0].0, &images[images.len() - 1].0);
+    assert!(
+        derniere.scale < premiere.scale / 2.0,
+        "l'épreuve doit faire déborder la vue du document : {} puis {}",
+        premiere.scale,
+        derniere.scale
+    );
+    let dessins: Vec<u64> = images.iter().map(|(_, d, _)| *d).collect();
+    assert!(
+        dessins.iter().all(|d| *d == 1),
+        "un seul dessin : {dessins:?}"
+    );
+    assert!(cache.as_ref().is_some_and(MinimapCache::etire), "étirée");
+    let zoom = store.project.boards[0].viewport.scale;
+    let (mb, dessins) = une_image(&mut store, zoom, &mut cache);
+    assert_eq!(dessins, 2, "l'image d'arrêt redessine la carte");
+    let c = cache.as_ref().expect("le fond");
+    assert!(!c.etire(), "nette");
+    assert_eq!(
+        pose_du_contenu(&mb, c.cadrage(), ECHELLE_TELEPHONE),
+        (1.0, (0.0, 0.0))
+    );
+}
+
+/// **🐞 113 : le contenu étiré tombe sous le rectangle de la vue, reste dans la carte, et
+/// glisse.** Un point du monde doit tomber au même endroit par la pose du contenu et par le
+/// cadrage où se place le rectangle de la vue ([`cadre_de_la_vue`]), au centième de pixel près —
+/// en dézoomant comme en zoomant depuis une vue qui déborde (le contenu s'agrandit alors). Et d'un
+/// pas au suivant (×0,999, un pincement lent), aucun nœud ne bouge de plus d'un pixel : il glisse,
+/// sans l'arrondi qui le faisait sauter.
+#[test]
+fn bug_113_le_contenu_etire_tombe_sous_la_vue_et_glisse() {
+    let s = ECHELLE_TELEPHONE;
+    let pad = 6.0 * s;
+    let points = [(0.0, 0.0), (14_000.0, 10_000.0), (5_100.0, 2_700.0)];
+    for geste in [(0.5, 0.999, 1_400), (0.02, 1.001, 1_400)] {
+        let (mut store, mut cache) = (tableau(12), None);
+        let mut avant: Option<Vec<(f32, f32)>> = None;
+        for (mb, _, c) in zoomer(&mut store, geste, &mut cache) {
+            let (k, (ox, oy)) = pose_du_contenu(&mb, &c, s);
+            let ici: Vec<(f32, f32)> = points
+                .iter()
+                .map(|&(x, y)| {
+                    let tampon = |p: f64, min: f64| pad + (p - min) as f32 * c.scale;
+                    let pose = (ox + k * tampon(x, c.min_x), oy + k * tampon(y, c.min_y));
+                    let vue = (
+                        pad + (x - mb.min_x) as f32 * mb.scale,
+                        pad + (y - mb.min_y) as f32 * mb.scale,
+                    );
+                    let ecart = (pose.0 - vue.0).abs().max((pose.1 - vue.1).abs());
+                    assert!(ecart < 0.01, "{ecart} px entre le contenu et la vue");
+                    assert!(
+                        pose.0 >= 0.0 && pose.0 <= mb.mm_w && pose.1 <= mb.mm_h,
+                        "hors carte"
+                    );
+                    pose
+                })
+                .collect();
+            if let Some(avant) = &avant {
+                for (a, b) in avant.iter().zip(&ici) {
+                    let saut = (a.0 - b.0).abs().max((a.1 - b.1).abs());
+                    assert!(saut <= 1.0, "un nœud saute de {saut} px en un pas");
+                }
+            }
+            avant = Some(ici);
+        }
+    }
+}
+
+/// **🐞 123 : un clic sur la carte vise ce qu'elle montre.** La carte place un point avec une seule
+/// échelle pour les deux axes ; le clic étirait chaque axe sur toute la vignette. Sur un document
+/// plus large que haut, l'axe horizontal a du jeu : le clic visait à côté, d'un dixième du
+/// document.
+#[test]
+fn bug_123_un_clic_sur_la_carte_vise_le_point_dessine() {
+    let store = tableau(12);
+    let (ecran, vue) = ((1_440.0, 900.0), (1.0, (0.0, 0.0)));
+    let mb = layout_minimap(&store, ecran.0, ecran.1, vue.0, vue.1).expect("la carte");
+    for &(x, y) in &[(13_000.0, 9_000.0), (1_000.0, 500.0), (7_000.0, 5_000.0)] {
+        let px = mb.mm_x + 6.0 + (x - mb.min_x) as f32 * mb.scale;
+        let py = mb.mm_y + 6.0 + (y - mb.min_y) as f32 * mb.scale;
+        let (wx, wy) = point_minimap(&store, px, py, ecran, vue).expect("sur la carte");
+        let un_pixel = 1.0 / f64::from(mb.scale);
+        assert!(
+            (wx - x).abs() < un_pixel && (wy - y).abs() < un_pixel,
+            "le clic sur ({x}, {y}) vise ({wx:.0}, {wy:.0})"
+        );
+    }
 }

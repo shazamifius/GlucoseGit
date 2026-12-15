@@ -63,8 +63,8 @@
   {
     "nom": "la pose de la chrome non arrondie",
     "fichier": "crates/glucose-desktop/src/ui/chrome.rs",
-    "avant": "                    y: origine.1.round(),",
-    "apres": "                    y: origine.1,",
+    "avant": "let place = |v: f32| if echelle == 1.0 { v.round() } else { v };",
+    "apres": "let place = |v: f32| v;",
     "cmd": [
       "cargo",
       "test",

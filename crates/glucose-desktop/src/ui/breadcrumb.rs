@@ -243,6 +243,7 @@ pub(super) fn morceau<'a>(
         dessins: cache.dessins,
         pixmap: &cache.pixmap,
         origine: (0.0, cache.haut),
+        echelle: 1.0,
         melange: glucose_core::report::Melange::Composer,
     })
 }

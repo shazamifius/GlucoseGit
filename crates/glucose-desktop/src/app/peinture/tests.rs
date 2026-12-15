@@ -426,7 +426,10 @@ fn test_chrome_1_la_chrome_part_sur_la_carte_et_le_dessus_reste_vide() {
         .iter()
         .filter_map(|t| t.identite.nom())
         .collect();
-    assert_eq!(noms, ["chrome:bande", "chrome:minimap"]);
+    assert_eq!(
+        noms,
+        ["chrome:bande", "chrome:minimap", "chrome:minimap-contenu"]
+    );
     assert!(!confie.chrome.cadre().is_empty(), "le rectangle de la vue");
     let bande = &confie.chrome.sous_le_cadre()[0];
     let pixels = confie

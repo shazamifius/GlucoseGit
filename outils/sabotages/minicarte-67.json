@@ -1,14 +1,14 @@
 [
  {
   "nom": "🐞 67 : un texte laisse sa marque claire sur la minicarte",
-  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
   "avant": "                let (r, g, b) = sens.teinte(ann);\n                Color::from_rgba8(r, g, b, 255)",
   "apres": "                let _ = sens.teinte(ann);\n                theme.text_muted",
   "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "minimap_1"]
  },
  {
   "nom": "🐞 67 : une membrane garde sa couleur sur la minicarte",
-  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
   "avant": "melange(fond, encre, 0.30)",
   "apres": "melange(fond, fond, 0.30)",
   "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "minimap_1"]

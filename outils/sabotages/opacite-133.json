@@ -274,7 +274,7 @@
  },
  {
   "nom": "OPACITE-1 — la mini-carte lit la couleur entière (gris)",
-  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
   "avant": "parse_hex_color(f.teinte(), 136, 136, 136)",
   "apres": "parse_hex_color(&f.color, 136, 136, 136)",
   "cmd": [

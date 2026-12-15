@@ -1,0 +1,154 @@
+[
+ {
+  "nom": "🐞 113 chaque image de zoom redessine la carte",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "let garder = |c: &MinimapCache| c.key == cle && (c.cadrage == vue || c.derniere_vue != vue);",
+  "apres": "let garder = |c: &MinimapCache| c.key == cle && c.cadrage == vue;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 113 le repos ne redessine jamais la carte",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "let garder = |c: &MinimapCache| c.key == cle && (c.cadrage == vue || c.derniere_vue != vue);",
+  "apres": "let garder = |c: &MinimapCache| c.key == cle;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 113 le contenu se pose sans étirement",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "let k = mb.scale / c.scale;",
+  "apres": "let k = 1.0_f32;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 113 le contenu se pose sans son décalage",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "(de - min) as f32 * mb.scale",
+  "apres": "(de - min) as f32 * 0.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 113 la carte graphique arrondit le contenu étiré",
+  "fichier": "crates/glucose-desktop/src/ui/chrome.rs",
+  "avant": "let place = |v: f32| if echelle == 1.0 { v.round() } else { v };",
+  "apres": "let place = |v: f32| v.round();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 113 la carte graphique pose le contenu à sa taille pleine",
+  "fichier": "crates/glucose-desktop/src/ui/chrome.rs",
+  "avant": "                    largeur: pixmap.width() as f32 * echelle,",
+  "apres": "                    largeur: pixmap.width() as f32,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 113 la carte étirée n'appelle pas son image d'arrêt",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": "self.ui.minimap_cache.as_ref().is_some_and(|c| c.etire())",
+  "apres": "self.ui.minimap_cache.as_ref().is_some_and(|c| c.etire() && false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_113"
+  ]
+ },
+ {
+  "nom": "🐞 123 le clic étire l'axe qui a du jeu",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "(min + f64::from((v - bord - pad) / mb.scale)).clamp(min, max)",
+  "apres": "(min + f64::from((v - bord - pad) / ((mb.mm_w - 2.0 * pad) / mb.span_x as f32))).clamp(min, max)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_123"
+  ]
+ }
+]

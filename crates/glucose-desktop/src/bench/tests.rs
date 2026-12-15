@@ -292,7 +292,10 @@ fn test_les_definitions_de_reference_incluent_la_4k() {
 /// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
 /// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
 /// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
-const EMPREINTE_TEMOIN: &str = "b717390b8d964669";
+/// **Puis, le 15/12** (🐞 113, fiche 345) : le fond de la mini-carte est deux tampons, le cadre et le
+/// contenu sur fond transparent — le pointillé d'un dossier composé une fois de plus : 44 pixels, d'un
+/// niveau sur 255 au plus (1688-1710 × 826-841) ; mesuré, pas supposé.
+const EMPREINTE_TEMOIN: &str = "29b550b88ddfcd2c";
 
 #[test]
 fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
@@ -429,7 +432,7 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
 /// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
 /// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
-const EMPREINTE_TEMOIN_SELECTION: &str = "7518a0c6200b7e6f";
+const EMPREINTE_TEMOIN_SELECTION: &str = "fe338ee69b9497ad";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -559,7 +562,7 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
 /// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
 /// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
-const EMPREINTE_TEMOIN_MENU: &str = "aef89d83b16bd1fd";
+const EMPREINTE_TEMOIN_MENU: &str = "07180393be0feb2d";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {
