@@ -9,6 +9,9 @@
 #   bash outils/pilote/piloter.sh clic|maj-clic|double|droit|aller <x> <y>
 #   bash outils/pilote/piloter.sh viser <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre>   (le coin d'une boîte du monde, par la caméra de la trace : GLUCOSE_PERF=1)
 #   bash outils/pilote/piloter.sh maj-tenir|ctrl-tenir <ms>   (Maj ou Ctrl tenu, en fond, pour les ordres qui suivent)
+#   bash outils/pilote/piloter.sh tenir <alt,shift,ctrl…> <ms>   (plusieurs modificateurs tenus ensemble, en fond)
+#        Piège payé (🐞 128) : le clavier virtuel met du temps à naître — un appui 0,5 s après `*-tenir` se
+#        perd en entier (ni la touche, ni l'appui) ; attendre 1,5 s de plus avant `presser`.
 #   bash outils/pilote/piloter.sh presser|relacher|milieu-presser|milieu-relacher|droit-presser|droit-relacher
 #   bash outils/pilote/piloter.sh glisser <x0> <y0> <x1> <y1> <ms> <hz>   (le déplacement au clic molette)
 #   bash outils/pilote/piloter.sh molette <crans> [<ms>]   (négatif : on zoome ; positif : on dézoome)
@@ -193,6 +196,9 @@ maj-clic) wtype_ -M shift -s 1500 -m shift & sleep 0.5; ordre 'aller %s %s\npres
 # glisser, relacher) arrivent avec Maj — le glisser sur un axe (fiche 228).
 maj-tenir) (wtype_ -M shift -s "$2" -m shift &) ; sleep 0.5 ;;
 ctrl-tenir) (wtype_ -M ctrl -s "$2" -m ctrl &) ; sleep 0.5 ;;
+tenir) # tenir alt,shift <ms> : plusieurs modificateurs à la fois (🐞 128 : Alt, Alt+Maj sur un coin)
+  presse=(); lache=(); for m in ${2//,/ }; do presse+=(-M "$m"); lache=(-m "$m" "${lache[@]}"); done
+  (wtype_ "${presse[@]}" -s "$3" "${lache[@]}" &) ; sleep 0.5 ;;
 double) ordre 'aller %s %s\npresser\nrelacher\npresser\nrelacher\n' "$2" "$3" ;;
 droit) ordre 'aller %s %s\ndroit\n' "$2" "$3" ;;
 # Deux mouvements : le premier ordre après le démarrage n'arrive pas à Glucose (le curseur reste où il était, et la molette zoome vers lui) — vu le 09/12, fiche 299.
