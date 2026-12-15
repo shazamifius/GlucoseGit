@@ -215,12 +215,8 @@ pub struct GlucoseApp {
 
     // États d'interaction
     pub mouse_pos: (f64, f64),
-    /// Le curseur a-t-il ete pose au moins une fois dans cette fenetre ?
-    ///
-    /// `(0, 0)` est une position parfaitement valide, donc indiscernable de « on ne sait pas
-    /// encore » -- et c'est la valeur de depart. Sans ce drapeau, une fenetre qu'on vient
-    /// d'ouvrir zoome autour de son coin superieur gauche.
-    pub curseur_vu: bool,
+    /// Le curseur : déjà vu dans cette fenêtre ? et la flèche courbe de la rotation (🐞 128).
+    pub curseur: crate::interactions::cursor::Curseur,
     pub modifiers: ModifiersState,
     /// Les boutons de la souris enfoncés, pour Glucose.
     pub boutons: crate::interactions::mouse::Boutons,
@@ -423,7 +419,7 @@ impl GlucoseApp {
             presenter: None,
             scale_factor: 1.0,
             mouse_pos: (0.0, 0.0),
-            curseur_vu: false,
+            curseur: Default::default(),
             modifiers: ModifiersState::empty(),
             boutons: Default::default(),
             is_panning: false,

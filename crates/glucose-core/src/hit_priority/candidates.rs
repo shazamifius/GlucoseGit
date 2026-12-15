@@ -275,7 +275,7 @@ pub fn collect_candidates_indexed(
 
     let mut candidats = collect_candidates(&filtered_input);
     if let Some(du_groupe) = du_groupe {
-        candidats.retain(|c| c.kind != PickKind::Handle);
+        candidats.retain(|c| !c.kind.est_une_prise());
         candidats.extend(du_groupe);
         sort_candidates(&mut candidats);
     }

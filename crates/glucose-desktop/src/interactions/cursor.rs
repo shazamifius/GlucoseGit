@@ -8,6 +8,20 @@ use crate::interactions::resize::cursor_for;
 use crate::ui::ActiveTool;
 use winit::window::CursorIcon;
 
+/// **Le curseur de la fenêtre**, ce que Glucose en sait.
+#[derive(Default)]
+pub struct Curseur {
+    /// A-t-il été posé au moins une fois dans cette fenêtre ?
+    ///
+    /// `(0, 0)` est une position parfaitement valide, donc indiscernable de « on ne sait pas
+    /// encore » -- et c'est la valeur de départ. Sans ce drapeau, une fenêtre qu'on vient
+    /// d'ouvrir zoome autour de son coin supérieur gauche.
+    pub vu: bool,
+    /// **La flèche courbe de la rotation**, dessinée par Glucose (🐞 128) : les curseurs du
+    /// système n'en ont pas. Elle naît avec la fenêtre.
+    pub tourner: Option<winit::window::CustomCursor>,
+}
+
 impl GlucoseApp {
     /// Le curseur qui convient à l'outil actif et à l'état d'interaction.
     pub fn current_cursor(&self) -> CursorIcon {
@@ -47,9 +61,14 @@ impl GlucoseApp {
         }
     }
 
-    /// Met à jour le curseur de la fenêtre winit.
+    /// Met à jour le curseur de la fenêtre winit. Là où il dirait la poignée d'un coin qui tourne
+    /// — survolée dans sa bande, ou tirée en tournant —, c'est la flèche courbe (🐞 128).
     pub fn update_cursor(&mut self) {
-        let cursor = self.current_cursor();
+        let icone = self.current_cursor();
+        let cursor: winit::window::Cursor = match (&self.curseur.tourner, self.coin_qui_tourne()) {
+            (Some(courbe), Some(coin)) if icone == cursor_for(coin) => courbe.clone().into(),
+            _ => icone.into(),
+        };
         if let Some(window) = &self.window {
             window.set_cursor(cursor);
         }

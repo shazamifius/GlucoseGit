@@ -62,8 +62,8 @@
  {
   "nom": "FOCUS-MIN : le coin de la boîte gardée s'attrape en focus",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "self.renderer.focus.laisse_voir(&c.id) && du_focus != Some(&c.id)",
-  "apres": "self.renderer.focus.laisse_voir(&c.id) && du_focus.is_some_and(|_| true) | true",
+  "avant": "&& du_focus != Some(&c.id)",
+  "apres": "&& (du_focus != Some(&c.id)) | true",
   "cmd": [
    "bash",
    "outils/borne.sh",

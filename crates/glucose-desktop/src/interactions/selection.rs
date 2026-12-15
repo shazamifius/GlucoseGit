@@ -51,7 +51,7 @@ impl GlucoseApp {
             (false, true) => Sens::Ajouter,
             (false, false) => return false,
         };
-        if vise.is_some_and(|v| v.kind == PickKind::Handle || v.owner == PickOwner::Groupe) {
+        if vise.is_some_and(|v| v.kind.est_une_prise() || v.owner == PickOwner::Groupe) {
             return false;
         }
         self.commit_editing();
@@ -271,16 +271,29 @@ impl GlucoseApp {
         // Une poignée prime sur tout (PICK-1) : celle d'une minimisée aussi, même quand un nœud de
         // son contenu se dessine sur le même coin (vu à l'essai : le clic tombait sur le bord de ce
         // nœud, la minimisée ne s'étirait pas). Tri stable : l'ordre du reste ne change pas.
-        dedans.sort_by_key(|c| c.kind != glucose_core::hit_priority::PickKind::Handle);
+        dedans.sort_by_key(|c| !c.kind.est_une_prise());
+        self.garder_ce_qui_s_attrape(&mut dedans);
+        dedans
+    }
+
+    /// Retire de la pile ce qui se voit sans s'attraper.
+    fn garder_ce_qui_s_attrape(&self, dedans: &mut Vec<PickCandidate>) {
         // Les coins d'un groupe qui porte un nœud réduit : dessinés sans prise, donc sans clic.
         if self.emprise_du_groupe().is_none() {
-            dedans.retain(|c| c.owner != glucose_core::hit_priority::PickOwner::Groupe);
+            dedans.retain(|c| c.owner != PickOwner::Groupe);
         }
         // En focus, ce qu'on ne voit pas ne s'attrape pas (MEMB-2) ; la minimisée du focus non plus :
         // elle se montre à son cadre vu de l'intérieur, son bord et ses poignées vivent à sa boîte (L4).
-        let du_focus = (reduites.carte()).and_then(|c| c.cadre_du_focus.as_ref().map(|f| &f.0));
-        dedans.retain(|c| self.renderer.focus.laisse_voir(&c.id) && du_focus != Some(&c.id));
-        dedans
+        let carte = self.renderer.reduites.carte();
+        let du_focus = carte.and_then(|c| c.cadre_du_focus.as_ref().map(|f| &f.0));
+        // Au doigt, pas de bande de rotation (🐞 128) : sans survol, rien ne l'annonce, et le doigt
+        // qui part juste hors d'un coin déplace le canevas, comme avant.
+        let sans_bande = self.au_doigt();
+        dedans.retain(|c| {
+            self.renderer.focus.laisse_voir(&c.id)
+                && du_focus != Some(&c.id)
+                && !(sans_bande && c.kind == PickKind::Rotation)
+        });
     }
 }
 

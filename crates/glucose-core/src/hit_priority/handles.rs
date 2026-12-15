@@ -79,6 +79,57 @@ fn push_image_handles(out: &mut Vec<PickCandidate>, img: &BoardImage, z: usize, 
         (input.wx, input.wy),
         slop,
     );
+    let corps = Corps {
+        centre: (img.x, img.y),
+        taille: (img.width, img.height),
+        rotation: img.rotation,
+    };
+    push_rotation_band(out, (PickOwner::Image, &img.id, z), corps, input, slop);
+}
+
+/// Un nœud qui tourne, vu par la bande de rotation : son centre, sa taille, son angle.
+#[derive(Clone, Copy)]
+struct Corps {
+    centre: (f64, f64),
+    taille: (f64, f64),
+    rotation: f64,
+}
+
+/// **Tourner sans touche** (🐞 128, la voie A du chef) : juste hors d'un coin d'une image ou d'un
+/// groupe choisis, l'appui tourne — comme PureRef, Figma ou Krita ; `Alt` + coin reste. La bande
+/// prolonge la prise de la poignée d'autant qu'elle-même (`slop`, déjà mesurée en pixels d'écran
+/// puis ramenée au monde) : aucune largeur à elle, elle suit la poignée au zoom comme sur un petit
+/// nœud. Dedans, c'est le nœud ; sur le coin, la taille ; seul le dehors tourne.
+fn push_rotation_band(
+    out: &mut Vec<PickCandidate>,
+    (owner, id, z): (PickOwner, &str, usize),
+    corps: Corps,
+    input: &PickInput,
+    slop: f64,
+) {
+    let (w, h) = corps.taille;
+    let dehors = (input.wx - corps.centre.0, input.wy - corps.centre.1);
+    let (lx, ly) = crate::rotate::place((0.0, 0.0), dehors, -corps.rotation);
+    if lx.abs() <= w.abs() / 2.0 && ly.abs() <= h.abs() / 2.0 {
+        return;
+    }
+    let local = AlignRect::new(-w / 2.0, -h / 2.0, w, h);
+    for coin in Handle::ALL.iter().filter(|c| c.is_corner()) {
+        let (cx, cy) = coin.position_on(local);
+        let d = f64::hypot(lx - cx, ly - cy);
+        if d > slop && d <= 2.0 * slop {
+            out.push(PickCandidate {
+                owner,
+                id: id.to_string(),
+                kind: PickKind::Rotation,
+                rank: PICK_RANK_HANDLE,
+                z,
+                corner: Some(coin.as_str().to_string()),
+                dist: d,
+                area: 0.0,
+            });
+        }
+    }
 }
 
 /// Boîte et poignées d'une annotation sélectionnée ; `None` pour une flèche, qui n'a pas de
@@ -162,6 +213,23 @@ pub(super) fn poignees_du_groupe(input: &PickInput) -> Option<Vec<PickCandidate>
         &POIGNEES_DU_GROUPE,
         input,
     );
+    if let Some(slop) = handle_slop_world(input.scale, groupe.width, groupe.height) {
+        let corps = Corps {
+            centre: (
+                groupe.left + groupe.width / 2.0,
+                groupe.top + groupe.height / 2.0,
+            ),
+            taille: (groupe.width, groupe.height),
+            rotation: 0.0,
+        };
+        push_rotation_band(
+            &mut out,
+            (PickOwner::Groupe, "groupe", usize::MAX),
+            corps,
+            input,
+            slop,
+        );
+    }
     Some(out)
 }
 

@@ -24,7 +24,7 @@ fn parti_il_y_a(app: &mut GlucoseApp, age: Duration) {
 fn un_curseur_immobile_repart_au_battement_et_pas_avant() {
     let mut app = GlucoseApp::new();
     dedans(&mut app);
-    app.curseur_vu = false;
+    app.curseur.vu = false;
     parti_il_y_a(&mut app, BATTEMENT / 2);
     assert_eq!(app.curseur_a_partir(), None, "trop tôt");
     parti_il_y_a(&mut app, BATTEMENT + Duration::from_secs(1));
@@ -40,6 +40,6 @@ fn un_curseur_immobile_repart_au_battement_et_pas_avant() {
 fn rien_ne_part_sans_curseur_connu() {
     let mut app = GlucoseApp::new();
     dedans(&mut app);
-    app.curseur_vu = false;
+    app.curseur.vu = false;
     assert_eq!(app.curseur_a_partir(), None);
 }

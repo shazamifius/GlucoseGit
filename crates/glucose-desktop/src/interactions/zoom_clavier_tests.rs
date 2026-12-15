@@ -15,7 +15,7 @@ fn app() -> GlucoseApp {
     }
     let tableau = app.store.project.active_board_id.clone();
     app.store.set_viewport(&tableau, depart());
-    app.curseur_vu = true;
+    app.curseur.vu = true;
     app.mouse_pos = (310.0, 170.0);
     image(&mut app);
     app

@@ -317,7 +317,7 @@ impl GlucoseApp {
     /// été, le centre de la fenêtre : zoomer vers un coin qu'on n'a pas choisi donne
     /// exactement l'impression d'un « point d'origine » qui aspire la vue.
     pub(crate) fn ancre_du_zoom(&self) -> (f64, f64) {
-        if self.curseur_vu {
+        if self.curseur.vu {
             return self.mouse_pos;
         }
         let Some(fenetre) = &self.window else {

@@ -273,6 +273,7 @@ impl GlucoseApp {
             .create_window(attrs)
             .map(Arc::new)
             .map_err(|e| DesktopError::WindowError(format!("create_window : {e}")))?;
+        self.preparer_le_curseur_tourner(event_loop);
 
         // La frequence se LIT sur l'ecran. Quand le systeme ne la donne pas -- bureau
         // distant, machine virtuelle -- on retient le plancher de la charte : mieux vaut viser

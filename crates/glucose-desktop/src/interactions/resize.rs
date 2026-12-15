@@ -120,7 +120,7 @@ pub struct ResizeSession {
 pub enum Geste {
     /// La boîte change de taille.
     Redimensionner,
-    /// L'image tourne autour de son centre (`Alt` + coin).
+    /// L'image tourne autour de son centre (`Alt` + coin, ou la bande hors du coin : 🐞 128).
     Tourner,
     /// L'image se recadre par ce bord (`Alt` + côté) — RECADRAGE-1.
     Recadrer,
@@ -138,7 +138,7 @@ impl GlucoseApp {
     pub fn begin_resize_at(&mut self, wx: f64, wy: f64) -> bool {
         let Some(candidate) = self
             .pick_candidate_at(wx, wy)
-            .filter(|c| c.kind == PickKind::Handle)
+            .filter(|c| c.kind.est_une_prise())
         else {
             return false;
         };
@@ -164,7 +164,9 @@ impl GlucoseApp {
         // un côté n'a pas d'azimut propre, il en partagerait un avec son opposé —, un côté
         // recadre — un coin n'a pas de bord à lui. Une image, parce qu'elle est le seul nœud
         // dont le modèle porte un angle et un cadrage.
-        let geste = match (&target, self.modifiers.alt_key(), handle.is_corner()) {
+        // La bande hors d'un coin tourne sans touche (🐞 128), comme `Alt` sur le coin.
+        let tourner = self.modifiers.alt_key() || candidate.kind == PickKind::Rotation;
+        let geste = match (&target, tourner, handle.is_corner()) {
             (ResizeTarget::Image { .. } | ResizeTarget::Groupe { .. }, true, true) => {
                 Geste::Tourner
             }
@@ -549,18 +551,7 @@ impl GlucoseApp {
 
     /// La poignée sous le pointeur hors de tout geste — pour annoncer le geste par le curseur.
     pub fn hovered_handle(&self) -> Option<Handle> {
-        if self.mouse_pos.1 < self.ui.header_height() as f64
-            || self.selection_box.is_some()
-            || self.is_dragging_item
-        {
-            return None;
-        }
-        let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
-        let candidate = self
-            .pick_candidate_at(wx, wy)
-            .filter(|c| c.kind == PickKind::Handle)?;
-        candidate.corner.as_deref().and_then(Handle::parse)
+        self.prise_survolee().map(|(coin, _)| coin)
     }
 }
 

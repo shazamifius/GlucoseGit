@@ -577,7 +577,7 @@ impl GlucoseApp {
         }
         let parti = cp.curseur_parti.as_ref();
         let battement = || parti.filter(|(q, ..)| q.elapsed() >= BATTEMENT);
-        if !self.curseur_vu {
+        if !self.curseur.vu {
             return battement().map(|(_, t, x, y)| (t.clone(), *x, *y));
         }
         let vp = self.store.viewport();

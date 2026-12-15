@@ -168,7 +168,7 @@ fn application(pave: &Factice) -> GlucoseApp {
     let mut app = GlucoseApp::new();
     app.toucher.pave = Some(Box::new(pave.clone()));
     app.mouse_pos = (300.0, 200.0);
-    app.curseur_vu = true;
+    app.curseur.vu = true;
     app
 }
 

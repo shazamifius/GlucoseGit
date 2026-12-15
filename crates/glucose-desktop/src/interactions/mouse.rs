@@ -67,7 +67,7 @@ impl GlucoseApp {
     pub fn handle_cursor_moved(&mut self, position: PhysicalPosition<f64>) {
         let prev_pos = self.mouse_pos;
         self.mouse_pos = (position.x, position.y);
-        self.curseur_vu = true;
+        self.curseur.vu = true;
         // Une question ou un menu ouverts allument la réponse sous la main : la sonde de la
         // chrome dit si elle a changé, et ne repeint qu'elle (fiche 281). Rien ne le demandait
         // quand un bouton était tenu — le singe l'a trouvé : la réponse restait éteinte.

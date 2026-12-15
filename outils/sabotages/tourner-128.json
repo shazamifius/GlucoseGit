@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "128 la bande en unités du canevas",
+  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
+  "avant": "if d > slop && d <= 2.0 * slop {",
+  "apres": "if d > slop && d <= slop + 24.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 la bande retirée (le code d'avant)",
+  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
+  "avant": "    push_rotation_band(out, (PickOwner::Image, &img.id, z), corps, input, slop);\n",
+  "apres": "    let _ = (corps, slop);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 la bande passe après la désélection",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": ".filter(|c| c.kind.est_une_prise())\n        else {",
+  "apres": ".filter(|c| c.kind == PickKind::Handle)\n        else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 la bande redimensionne au lieu de tourner",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "let tourner = self.modifiers.alt_key() || candidate.kind == PickKind::Rotation;",
+  "apres": "let tourner = self.modifiers.alt_key();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 la bande mord dans l'image",
+  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
+  "avant": "    if lx.abs() <= w.abs() / 2.0 && ly.abs() <= h.abs() / 2.0 {\n        return;\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 le curseur tourne sur toute prise",
+  "fichier": "crates/glucose-desktop/src/interactions/tourner.rs",
+  "avant": ".filter(|(_, tourne)| *tourne)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 le groupe sans bande",
+  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
+  "avant": "push_rotation_band(\n            &mut out,\n            (PickOwner::Groupe, \"groupe\", usize::MAX),\n            corps,\n            input,\n            slop,\n        );",
+  "apres": "let _ = (corps, slop);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ },
+ {
+  "nom": "128 la bande au doigt aussi",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "let sans_bande = self.au_doigt();",
+  "apres": "let sans_bande = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_128"
+  ]
+ }
+]

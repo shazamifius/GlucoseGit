@@ -77,6 +77,9 @@ impl PickOwner {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PickKind {
     Handle,
+    /// **La bande de rotation**, juste hors d'un coin d'une image ou d'un groupe choisis : l'appui y
+    /// tourne, sans touche (🐞 128). Son `corner` est le coin le plus proche.
+    Rotation,
     MembraneEdge,
     MembraneBody,
     FolderEdge,
@@ -88,9 +91,16 @@ pub enum PickKind {
 }
 
 impl PickKind {
+    /// Une prise du nœud choisi — poignée ou bande de rotation — : elle passe avant le nœud
+    /// lui-même, et `Maj` ou `Ctrl` ne la changent pas en sélection (🐞 121).
+    pub fn est_une_prise(&self) -> bool {
+        matches!(self, Self::Handle | Self::Rotation)
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Handle => "handle",
+            Self::Rotation => "rotation",
             Self::MembraneEdge => "membrane-edge",
             Self::MembraneBody => "membrane-body",
             Self::FolderEdge => "folder-edge",

@@ -272,8 +272,8 @@
  {
   "nom": "Au doigt, la souris reste",
   "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
-  "avant": "(self.curseur_vu && !self.au_doigt())",
-  "apres": "self.curseur_vu",
+  "avant": "(self.curseur.vu && !self.au_doigt())",
+  "apres": "self.curseur.vu",
   "cmd": [
    "cargo",
    "test",

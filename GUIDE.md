@@ -133,7 +133,7 @@ l'écran : le nombre d'éléments, verrouiller, supprimer.
 
 | Pour… | Faites… |
 |---|---|
-| **Faire tourner** | `Alt` + glisser un **coin**. Avec `Maj`, l'angle se cale par huitièmes de tour |
+| **Faire tourner** | Glisser **juste à l'extérieur d'un coin** d'une image ou d'un groupe choisis (le curseur devient une flèche courbe), ou `Alt` + glisser un **coin**. Avec `Maj`, l'angle se cale par huitièmes de tour |
 | **Recadrer** | `Alt` + glisser un **côté**. L'image d'origine n'est pas touchée : le recadrage se défait à tout moment |
 | **Retirer les bordures** | `Ctrl+B` : les bandes unies (noires, blanches…) autour des images sélectionnées disparaissent, sur tout le lot d'un coup |
 | **Verrouiller** | `L` : l'image ne bouge plus et se cerne de rouge. `L` à nouveau pour la libérer |

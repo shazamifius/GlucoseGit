@@ -38,7 +38,7 @@ impl GlucoseApp {
     /// **La souris dans le monde**, quand une souris la porte : rien au doigt, rien avant qu'elle
     /// ait bougé (LIEN-4).
     pub(crate) fn souris_dans_le_monde(&self) -> Option<(f64, f64)> {
-        (self.curseur_vu && !self.au_doigt()).then(|| {
+        (self.curseur.vu && !self.au_doigt()).then(|| {
             let vp = self.store.viewport();
             crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp)
         })
