@@ -3,16 +3,73 @@
 use crate::app::GlucoseApp;
 use crate::canvas::screen_to_world;
 use glucose_core::geometry::Rect;
-use glucose_core::hit_priority::{collect_candidates_indexed, PickCandidate, PickInput};
+use glucose_core::hit_priority::{
+    collect_candidates_indexed, PickCandidate, PickInput, PickKind, PickOwner,
+};
 
 /// Déplacement, en pixels **logiques**, au-delà duquel un clic maintenu sur le vide devient
 /// une sélection élastique (fiche 07 § 7.3) : en deçà, c'est un clic, qui ne sélectionne rien.
 pub const RUBBERBAND_MIN_PX: f64 = 4.0;
 
+/// **Ce qu'un rectangle fait de ce qu'il prend** — et un clic court, du nœud qu'il vise (🐞 121,
+/// la règle du chef du 15/12, `racc-121`) : la touche tenue **à l'appui** le dit, comme Blender
+/// (`Maj` ajoute, `Ctrl` retire) ; sans touche, il remplace la sélection.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Sens {
+    #[default]
+    Remplacer,
+    Ajouter,
+    Retirer,
+}
+
+/// **Le rectangle en cours, au-delà de ses coins** : le nœud sous l'appui, qu'un clic court
+/// choisit — la membrane dont on a pressé le vide (MEMB-SEL-1), ou ce que `Maj` ajoute et `Ctrl`
+/// retire —, et le sens que les touches lui ont donné à l'appui (🐞 121).
+#[derive(Debug, Clone, Default)]
+pub struct Cadre {
+    pub vise: Option<PickCandidate>,
+    pub sens: Sens,
+}
+
 impl GlucoseApp {
-    /// Démarre le tracé d'un rectangle de sélection élastique.
+    /// Démarre le tracé d'un rectangle de sélection élastique, qui remplacera la sélection.
     pub fn start_selection_box(&mut self, sx: f64, sy: f64) {
         self.selection_box = Some((sx, sy, sx, sy));
+        self.cadre.sens = Sens::Remplacer;
+    }
+
+    /// **🐞 121 — `Maj` ou `Ctrl` tenu à l'appui, c'est toujours une sélection, et rien ne bouge**
+    /// (sa demande du 15/12, `text-ueph-3477`) : sur un nœud, une membrane ou le vide, l'appui
+    /// commence un rectangle ; relâché sans avoir bougé, c'est un clic, qui ajoute (`Maj`) ou
+    /// retire (`Ctrl`) le seul nœud visé. Ce qui précède l'a déjà pris : les poignées (elles
+    /// gardent leurs sens), un lien qu'on ouvre, une flèche qu'on suit — la cible dit le sens,
+    /// jamais l'état. `Maj` pressé **pendant** un glisser reste l'axe : il ne passe pas ici.
+    /// Rend vrai si l'appui est pris.
+    pub(crate) fn appuyer_pour_choisir(&mut self, vise: Option<&PickCandidate>) -> bool {
+        let sens = match (self.modifiers.control_key(), self.modifiers.shift_key()) {
+            (true, _) => Sens::Retirer,
+            (false, true) => Sens::Ajouter,
+            (false, false) => return false,
+        };
+        if vise.is_some_and(|v| v.kind == PickKind::Handle || v.owner == PickOwner::Groupe) {
+            return false;
+        }
+        self.commit_editing();
+        self.start_selection_box(self.mouse_pos.0, self.mouse_pos.1);
+        self.cadre = Cadre {
+            vise: vise.cloned(),
+            sens,
+        };
+        true
+    }
+
+    /// Le clic court d'un appui pour choisir : le nœud visé suit le sens des touches.
+    fn choisir_au_clic(&mut self, vise: &PickCandidate, sens: Sens) {
+        match sens {
+            Sens::Remplacer => self.select_node(vise),
+            Sens::Ajouter => self.choisir_le_noeud(vise, true),
+            Sens::Retirer => self.store.deselect(&vise.id),
+        }
     }
 
     /// Met à jour la position courante du rectangle élastique.
@@ -27,16 +84,17 @@ impl GlucoseApp {
     /// aussi** (DOSSIER-2, fiche 130) : sa note du 22/11, *« lorsqu'on maintient l'outil
     /// sélectionner, certains nœuds ne sont pas compris dedans, comme les dossiers »*.
     pub fn finish_selection_box(&mut self) {
-        let membrane = self.membrane_au_clic.take();
+        let Cadre { vise, sens } = std::mem::take(&mut self.cadre);
         let Some((x1, y1, x2, y2)) = self.selection_box.take() else {
             return;
         };
         // En deçà du seuil sur les deux axes, c'est un clic, pas un geste : dans le vide d'une
-        // membrane, il la choisit (MEMB-SEL-1).
+        // membrane, il la choisit (MEMB-SEL-1) ; avec `Maj` ou `Ctrl`, il ajoute ou retire ce
+        // qu'il vise (🐞 121) ; dans le vide, il ne change rien.
         let seuil = RUBBERBAND_MIN_PX * self.densite();
         if (x2 - x1).abs() <= seuil && (y2 - y1).abs() <= seuil {
-            if let Some(top) = membrane {
-                self.select_node(&top);
+            if let Some(top) = vise {
+                self.choisir_au_clic(&top, sens);
             }
             return;
         }
@@ -52,17 +110,28 @@ impl GlucoseApp {
         let reduites = self.renderer.reduites.carte();
         let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites);
 
-        if !self.modifiers.shift_key() {
+        if sens == Sens::Remplacer {
             self.store.clear_selection();
         }
+        let retire = sens == Sens::Retirer;
+        let store = &mut self.store;
         for id in pris.images {
-            self.store.select_image(id, true);
+            match retire {
+                true => store.deselect(&id),
+                false => store.select_image(id, true),
+            }
         }
         for id in pris.annotations {
-            self.store.select_annotation(id, true);
+            match retire {
+                true => store.deselect(&id),
+                false => store.select_annotation(id, true),
+            }
         }
         for id in pris.dossiers {
-            self.store.select_folder(id, true);
+            match retire {
+                true => store.deselect(&id),
+                false => store.select_folder(id, true),
+            }
         }
     }
 
@@ -85,7 +154,7 @@ impl GlucoseApp {
         }
         self.commit_editing();
         self.store.clear_selection();
-        self.membrane_au_clic = Some(top.clone());
+        self.cadre.vise = Some(top.clone());
         self.start_selection_box(self.mouse_pos.0, self.mouse_pos.1);
         true
     }

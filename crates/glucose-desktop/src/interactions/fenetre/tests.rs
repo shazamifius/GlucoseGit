@@ -9,7 +9,7 @@ use glucose_core::types::{Annotation, Viewport};
 use winit::dpi::PhysicalPosition;
 use winit::event::ElementState;
 use winit::event::MouseButton;
-use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::keyboard::{Key, NamedKey};
 
 const ECRAN: (f32, f32) = (1200.0, 800.0);
 
@@ -209,20 +209,41 @@ fn test_lien_3_glisser_deplace_la_vue_sans_aller() {
     );
 }
 
-/// **`Maj`+clic la refait autour du nœud** : le Bring & Go qui s'enchaîne — même juste après
-/// l'ouverture, sans image entre les deux (l'index des nœuds se refait avant de viser).
+/// **Le clic du milieu la refait autour du nœud** : le Bring & Go qui s'enchaîne — même juste
+/// après l'ouverture, sans image entre les deux (l'index des nœuds se refait avant de viser).
+/// `Maj`+clic le faisait ; `Maj` ne fait plus que choisir (🐞 121).
 #[test]
-fn test_lien_3_maj_clic_la_refait_autour_du_noeud() {
+fn test_lien_3_le_clic_du_milieu_la_refait_autour_du_noeud() {
     let mut app = application();
     app.store.select_annotation("eau".to_string(), false);
     assert!(app.executer(Commande::MontrerLesLiens));
     let jeu = a_l_ecran(&app, "jeu");
-    app.modifiers = ModifiersState::SHIFT;
-    appuyer(&mut app, jeu);
-    relacher(&mut app, jeu);
-    app.modifiers = ModifiersState::empty();
+    app.handle_cursor_moved(PhysicalPosition::new(jeu.0, jeu.1));
+    app.handle_mouse_down(MouseButton::Middle, ECRAN.0, ECRAN.1);
+    app.handle_mouse_up(MouseButton::Middle);
     let f = app.store.fenetre_des_liens().expect("toujours ouverte");
     assert_eq!(f.centre, "jeu");
+    assert!(!app.vol.en_cours(), "on n'y est pas allé");
+}
+
+/// **Glissé du bouton du milieu, il déplace la vue**, et ne refait rien.
+#[test]
+fn test_lien_3_le_glisser_du_milieu_ne_refait_rien() {
+    let mut app = application();
+    ouvrir_sur_eau(&mut app);
+    let centre = app
+        .store
+        .fenetre_des_liens()
+        .expect("ouverte")
+        .centre
+        .clone();
+    let jeu = a_l_ecran(&app, "jeu");
+    app.handle_cursor_moved(PhysicalPosition::new(jeu.0, jeu.1));
+    app.handle_mouse_down(MouseButton::Middle, ECRAN.0, ECRAN.1);
+    app.handle_cursor_moved(PhysicalPosition::new(jeu.0 + 120.0, jeu.1 + 40.0));
+    app.handle_mouse_up(MouseButton::Middle);
+    let f = app.store.fenetre_des_liens().expect("toujours ouverte");
+    assert_eq!(f.centre, centre);
 }
 
 /// **`Échap` la ferme ; tout autre geste la ferme d'abord**, et ne s'exécute que sur le document :

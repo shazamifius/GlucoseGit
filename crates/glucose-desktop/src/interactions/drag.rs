@@ -337,6 +337,8 @@ impl GlucoseApp {
 #[cfg(test)]
 mod axe_tests;
 #[cfg(test)]
+mod bug_121_tests;
+#[cfg(test)]
 mod ranger_tests;
 #[cfg(test)]
 mod tests;

@@ -79,7 +79,11 @@ pub(super) fn entrees(store: &Store, ui: &UiState, onglet: Option<&str>) -> Opti
 fn entrees_de_la_fenetre() -> Vec<Def> {
     vec![
         Some((MenuAction::AllerAuNoeud, "Aller à ce nœud", "Clic")),
-        Some((MenuAction::MontrerLesLiens, "Montrer ses liens", "Maj+clic")),
+        Some((
+            MenuAction::MontrerLesLiens,
+            "Montrer ses liens",
+            "Clic du milieu",
+        )),
         None,
         Some((
             MenuAction::FermerLaFenetre,

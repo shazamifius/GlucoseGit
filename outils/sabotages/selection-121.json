@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "121 Maj/Ctrl sur un nœud glisse encore",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "        if self.appuyer_pour_choisir(Some(&top)) {",
+  "apres": "        if false && self.appuyer_pour_choisir(Some(&top)) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 Maj/Ctrl dans le vide vide la sélection",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "        if self.appuyer_pour_choisir(None) {",
+  "apres": "        if false && self.appuyer_pour_choisir(None) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 le rectangle de Ctrl ne retire pas",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "        let retire = sens == Sens::Retirer;",
+  "apres": "        let retire = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 le rectangle de Maj remplace",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "        if sens == Sens::Remplacer {\n            self.store.clear_selection();",
+  "apres": "        if sens != Sens::Retirer {\n            self.store.clear_selection();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 Maj+clic remplace",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "            Sens::Ajouter => self.choisir_le_noeud(vise, true),",
+  "apres": "            Sens::Ajouter => self.choisir_le_noeud(vise, false),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 Ctrl+clic ne retire rien",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "            Sens::Retirer => self.store.deselect(&vise.id),",
+  "apres": "            Sens::Retirer => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 Ctrl fouille la pile",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "multi: self.modifiers.shift_key() || self.modifiers.control_key(),",
+  "apres": "multi: self.modifiers.shift_key(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 Maj en route ne garde plus l'axe",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": ".then(|| Axe::du((raw_dx, raw_dy)));",
+  "apres": ".then(|| Axe::du((raw_dx, raw_dy)))\n            .filter(|_| false);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 Ctrl+clic sur un lien retire au lieu d'ouvrir",
+  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
+  "avant": "        if self.click_link_at(self.mouse_pos) {",
+  "apres": "        if false && self.click_link_at(self.mouse_pos) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_121"
+  ]
+ },
+ {
+  "nom": "121 le clic du milieu ne refait pas la fenêtre",
+  "fichier": "crates/glucose-desktop/src/interactions/fenetre.rs",
+  "avant": "        if milieu {\n            self.store.montrer_les_liens",
+  "apres": "        if false {\n            self.store.montrer_les_liens",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_lien_3"
+  ]
+ },
+ {
+  "nom": "121 le bouton du milieu n'appuie pas dans la fenêtre",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "self.appuyer_dans_la_fenetre(crate::canvas::screen_to_world(x, y, &vue), true);",
+  "apres": "let _ = (x, y, vue);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_lien_3"
+  ]
+ }
+]

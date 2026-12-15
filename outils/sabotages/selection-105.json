@@ -1,37 +1,5 @@
 [
  {
-  "nom": "SEL-105 Maj+clic réduit au lieu de retirer",
-  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
-  "avant": "true => AuRelache::Retirer(id),",
-  "apres": "true => AuRelache::Reduire(id),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_105",
-   "choix_tests"
-  ]
- },
- {
-  "nom": "SEL-105 le relâchement ne retire rien",
-  "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
-  "avant": "Some(AuRelache::Retirer(id)) => return self.store.deselect(&id),",
-  "apres": "Some(AuRelache::Retirer(_)) => return,",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_105",
-   "choix_tests"
-  ]
- },
- {
   "nom": "SEL-105 deselect garde les images",
   "fichier": "crates/glucose-core/src/store/selection.rs",
   "avant": "self.selected_image_ids.retain(|i| i != id);",
@@ -43,7 +11,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "test_105",
+   "bug_121",
    "choix_tests"
   ]
  },
@@ -59,7 +27,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "test_105",
+   "bug_121",
    "choix_tests"
   ]
  },
@@ -75,7 +43,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "test_105",
+   "bug_121",
    "choix_tests"
   ]
  }

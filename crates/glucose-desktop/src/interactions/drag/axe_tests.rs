@@ -68,9 +68,10 @@ fn sans_maj_il_suit_la_main() {
     );
 }
 
-/// `Maj` tenu **dès l'appui** — le geste réel : on tient `Maj`, puis on attrape l'image.
+/// `Maj` tenu **dès l'appui** ne glisse plus : c'est le rectangle qui ajoute (🐞 121, `racc-121`,
+/// sa décision du 15/12) — l'axe se prend en pressant `Maj` en route (`bug_121_tests`).
 #[test]
-fn maj_tenu_des_l_appui_le_glisser_reste_sur_son_axe() {
+fn maj_tenu_des_l_appui_ne_glisse_plus() {
     let mut app = app();
     app.ui.smart_align = false;
     with_image(&mut app, "I1", 0.0, 0.0);
@@ -79,6 +80,5 @@ fn maj_tenu_des_l_appui_le_glisser_reste_sur_son_axe() {
     en_biais(&mut app, (120.0, 30.0));
     release(&mut app);
     app.modifiers = ModifiersState::empty();
-    let (x, y) = centre(&app, "I1");
-    assert!((x - 120.0).abs() < 1.0 && y == 0.0, "({x}, {y})");
+    assert_eq!(centre(&app, "I1"), (0.0, 0.0));
 }

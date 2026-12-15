@@ -98,11 +98,12 @@ Déposer autre chose qu'une image marche aussi :
 | Pour… | Faites… |
 |---|---|
 | **Sélectionner** | un clic |
-| **Ajouter à la sélection** | `Maj` + clic |
+| **Ajouter à la sélection** | `Maj` + clic ; `Maj` tenu puis glisser : un rectangle qui ajoute, même parti d'un nœud |
+| **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un nœud. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit |
 | **Sélectionner une zone** | glisser dans le vide : un rectangle se dessine |
 | **Tout sélectionner** | `Ctrl+A` |
 | **Atteindre l'élément du dessous** | recliquer au même endroit : chaque clic descend d'un cran dans la pile |
-| **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` tenu** : sur un seul axe, celui où la main va le plus |
+| **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les nœuds vers un autre logiciel |
 | **Déplacer au clavier** | les flèches `← ↑ → ↓` ; avec `Maj`, dix fois plus loin |
 | **Aligner** | `Ctrl` + une flèche : chaque élément choisi vient sur le bord le plus avancé de la sélection, de ce côté ; une membrane emporte son contenu |
 | **Distribuer** | `Ctrl+Maj+→` : côte à côte en ligne, dans l'ordre où ils se tiennent ; `Ctrl+Maj+↓` : en colonne. L'écart est celui du tiroir Ordonner |

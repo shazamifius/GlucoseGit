@@ -175,9 +175,8 @@ pub struct GlucoseApp {
     /// Les deux gestes commencent par la meme pression et ne se distinguent qu'a la fin :
     /// **c'est donc le relachement qui tranche**, et rien d'autre ne le peut.
     ///
-    /// `Maj`+clic sur un membre l'en retire (🐞 105) : tranché de même au relâchement, car
-    /// `Maj`+glisser déplace toujours toute la sélection.
-    pub au_relache: Option<crate::interactions::pick::AuRelache>,
+    /// Le membre pressé, que le relâchement d'un clic laissera seul choisi.
+    pub au_relache: Option<String>,
 
     /// Ce que seul le vrai lancement donne : le réveil de la boucle, la veille des mises à jour.
     pub lancement: lancement::Lancement,
@@ -237,8 +236,8 @@ pub struct GlucoseApp {
     pub bend_session: Option<crate::interactions::arrow_edit::BendSession>,
     pub active_guides: SnapGuides,
     pub selection_box: Option<(f64, f64, f64, f64)>,
-    /// La membrane dont on a pressé le vide sans la choisir : un clic la choisit (MEMB-SEL-1).
-    pub membrane_au_clic: Option<glucose_core::hit_priority::PickCandidate>,
+    /// Le rectangle en cours, au-delà de ses coins : ce qu'il vise et son sens (🐞 121).
+    pub cadre: crate::interactions::selection::Cadre,
     /// Ce que le mode référence fait à la fenêtre : la déplacer, la redimensionner (fiche 51
     /// § 5, fiche 52 § 10).
     pub fenetre_de_reference: crate::interactions::reference::FenetreDeReference,
@@ -435,7 +434,7 @@ impl GlucoseApp {
             bend_session: None,
             active_guides: SnapGuides::default(),
             selection_box: None,
-            membrane_au_clic: None,
+            cadre: Default::default(),
             fenetre_de_reference: Default::default(),
             editing_session: None,
             text_drag: None,

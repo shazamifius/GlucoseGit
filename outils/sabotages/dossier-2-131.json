@@ -2,8 +2,8 @@
  {
   "nom": "DOSSIER-2 — le rectangle oublie les dossiers (comme avant)",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "        for id in pris.dossiers {\n            self.store.select_folder(id, true);\n        }\n",
-  "apres": "",
+  "avant": "                false => store.select_folder(id, true),\n",
+  "apres": "                false => {}\n",
   "cmd": [
    "cargo",
    "test",
@@ -32,7 +32,7 @@
  {
   "nom": "DOSSIER-2 — Maj+clic remplace le dossier choisi au lieu de l'ajouter",
   "fichier": "crates/glucose-desktop/src/interactions/pick.rs",
-  "avant": "PickOwner::Folder => self.store.select_folder(top.id.clone(), additive),",
+  "avant": "PickOwner::Folder => self.store.select_folder(top.id.clone(), ajoute),",
   "apres": "PickOwner::Folder => self.store.select_folder(top.id.clone(), false),",
   "cmd": [
    "cargo",
@@ -41,7 +41,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "interactions::mouse"
+   "bug_121_maj_clic_ajoute_un_dossier"
   ]
  },
  {

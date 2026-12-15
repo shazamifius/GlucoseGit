@@ -129,7 +129,7 @@ impl GlucoseApp {
             self.glisser_l_opacite(position.x);
         } else if self.is_dragging_item && self.part_ailleurs(position) {
             // Les nœuds tenus partent vers une autre fenêtre (fiche 51 § 2) : au bord, ou
-            // tout de suite avec `Ctrl` (Q10).
+            // dès que `Ctrl` est pressé en route (Q10, 🐞 121).
             self.emporter_hors_de_la_fenetre((position.x, position.y));
         } else if self.is_dragging_item {
             self.handle_item_drag_move(position.x, position.y);
@@ -243,13 +243,15 @@ impl GlucoseApp {
         false
     }
 
-    /// **Les nœuds tenus partent-ils vers une autre fenêtre ?** Quand la main sort de celle-ci
-    /// — la souris tenue continue d'être suivie au-delà de ses bords —, ou dès qu'elle bouge avec
-    /// `Ctrl` (Q10, sa validation du 24/11, `relais-rep-q10`) : une fenêtre posée par-dessus
-    /// Glucose, Discord ou un navigateur, ne se rejoint pas en sortant de la sienne. Aucun bureau
-    /// ne prend `Ctrl` + glisser (Alt et la touche du logo déplacent les fenêtres), et c'est le
-    /// « copier » de tous les explorateurs. Pas de seuil : un `Ctrl` + clic qui tremble part et
-    /// retombe sur Glucose, qui ne pose pas ce qui vient de lui — rien ne bouge.
+    /// **Les nœuds tenus partent-ils vers une autre fenêtre ?** Quand la main sort de celle-ci —
+    /// la souris tenue continue d'être suivie au-delà de ses bords ; en deçà, la bande du bord fait
+    /// défiler le canevas (DEFILE-1, fiche 59) —, ou dès que `Ctrl` est pressé **pendant** le
+    /// glisser (Q10, `relais-rep-q10`) : une fenêtre posée par-dessus Glucose, Discord ou un
+    /// navigateur, ne se rejoint pas en sortant de la sienne, ni un Glucose en plein écran. `Ctrl`
+    /// tenu **à l'appui** ne glisse plus rien : il retire de la sélection (🐞 121, `racc-121`) ; on
+    /// n'arrive donc ici avec lui que s'il est venu en route, comme `Maj` y donne l'axe. Alt n'est
+    /// pas pris : KDE déplace ses fenêtres par Alt+glisser, Glucose ne recevrait pas le geste (et
+    /// GNOME, niri, par la touche du logo — d'où `Ctrl`, que nul bureau ne prend).
     ///
     /// Seulement là où un glisser sait partir vers une autre fenêtre — Windows, et Wayland par
     /// son pont (fiche 100) ; ailleurs, les nœuds continuent de suivre la main. Et seulement
@@ -308,6 +310,12 @@ impl GlucoseApp {
                 self.ui.context_menu_at = None;
                 if button == MouseButton::Right {
                     self.boutons.droit_appuye_a = Some(self.mouse_pos);
+                } else {
+                    // Le clic du milieu sur un nœud de la fenêtre des liens la refait autour de
+                    // lui ; le glisser y déplace la vue, comme partout (🐞 121).
+                    let vue = self.store.viewport();
+                    let (x, y) = (self.mouse_pos.0, self.mouse_pos.1);
+                    self.appuyer_dans_la_fenetre(crate::canvas::screen_to_world(x, y, &vue), true);
                 }
             }
             MouseButton::Left => {
@@ -386,6 +394,11 @@ impl GlucoseApp {
             MouseButton::Right | MouseButton::Middle => {
                 self.boutons.droit_ou_milieu = false;
                 self.is_panning = false;
+                if button == MouseButton::Middle && self.relacher_dans_la_fenetre(true) {
+                    self.update_cursor();
+                    self.sonder();
+                    return;
+                }
                 // Le geste se termine, même sous une question ; le menu, lui, n'y paraît pas.
                 if button == MouseButton::Right
                     && !self.finir_de_deplacer_la_fenetre()
@@ -408,7 +421,7 @@ impl GlucoseApp {
                 self.minimap_tenue = false;
                 self.relacher_la_bande();
                 // Un appui dans la fenêtre des liens, relâché sans bouger, y mène (LIEN-3).
-                self.relacher_dans_la_fenetre();
+                self.relacher_dans_la_fenetre(false);
                 self.dock_manager.temps.glisse = false;
                 if let Some(dismissed) = self.lacher_le_tiroir() {
                     self.ui

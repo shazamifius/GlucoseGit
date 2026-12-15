@@ -9,8 +9,9 @@
 //! * **La regarder** : zoomer, déplacer la vue — à la molette, au doigt, et en glissant n'importe
 //!   où, puisqu'on n'y déplace rien.
 //! * **En partir** : un clic sur un nœud — un appui relâché sans bouger, comme un bouton — ferme la
-//!   fenêtre et vole vers sa vraie place (le « Go »), `Alt+Z` ramène ; `Maj`+clic la refait autour
-//!   de lui (le Bring & Go qui s'enchaîne) ; au doigt et au clic droit, le menu offre les deux ;
+//!   fenêtre et vole vers sa vraie place (le « Go »), `Alt+Z` ramène ; le clic du milieu la refait
+//!   autour de lui (le Bring & Go qui s'enchaîne : comme le navigateur ouvre un lien sans quitter
+//!   la page ; `Maj`+clic le faisait, `Maj` ne fait plus que choisir, 🐞 121) ; au doigt et au clic droit, le menu offre les deux ;
 //!   `Échap` la ferme.
 //! * **Elle est passagère** : tout autre geste — une commande, un clic dans l'interface — la ferme
 //!   d'abord. Rien de ce qui change le document ne s'exécute pendant qu'on la regarde.
@@ -19,11 +20,13 @@ use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use glucose_core::store::Store;
 
-/// **Un appui dans la fenêtre, pas encore relâché** : où il est tombé, et ce qu'il visait.
+/// **Un appui dans la fenêtre, pas encore relâché** : où il est tombé, ce qu'il visait, et s'il
+/// vient du bouton du milieu.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Appui {
     pub ou: (f64, f64),
     pub vise: Option<String>,
+    pub milieu: bool,
 }
 
 /// **Les nœuds dont « Montrer ses liens » partirait** (APPLIQUE-1) : le seul choisi ; une flèche
@@ -164,7 +167,7 @@ impl GlucoseApp {
 
     /// **Un appui sur le canevas, fenêtre ouverte** : il retient ce qu'il vise, et la main déplace
     /// la vue jusqu'au relâchement. Rend faux sans fenêtre.
-    pub(crate) fn appuyer_dans_la_fenetre(&mut self, (wx, wy): (f64, f64)) -> bool {
+    pub(crate) fn appuyer_dans_la_fenetre(&mut self, (wx, wy): (f64, f64), milieu: bool) -> bool {
         if self.store.fenetre_des_liens().is_none() {
             return false;
         }
@@ -174,22 +177,26 @@ impl GlucoseApp {
         self.ui.appui_dans_la_fenetre = Some(Appui {
             ou: self.mouse_pos,
             vise,
+            milieu,
         });
         self.is_panning = true;
         true
     }
 
     /// **Le relâchement d'un appui dans la fenêtre** : sans avoir bougé, sur un nœud, il y mène —
-    /// ou, avec `Maj`, refait la fenêtre autour de lui. Rend vrai s'il a été pris.
-    pub(crate) fn relacher_dans_la_fenetre(&mut self) -> bool {
+    /// ou, du bouton du milieu, refait la fenêtre autour de lui. Rend vrai s'il a été pris.
+    pub(crate) fn relacher_dans_la_fenetre(&mut self, milieu: bool) -> bool {
         let Some(appui) = self.ui.appui_dans_la_fenetre.take() else {
             return false;
         };
+        if appui.milieu != milieu {
+            return false;
+        }
         let bouge = (appui.ou.0 - self.mouse_pos.0).hypot(appui.ou.1 - self.mouse_pos.1);
         let Some(vise) = appui.vise.filter(|_| bouge <= self.tremblement()) else {
             return false;
         };
-        if self.modifiers.shift_key() {
+        if milieu {
             self.store.montrer_les_liens(&vise);
             self.sonder();
             return true;

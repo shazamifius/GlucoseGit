@@ -24,15 +24,6 @@ pub(crate) const DOUBLE_CLICK_SLOP_PX: f64 = 8.0;
 /// clics sur un même nœud. Aucun identifiant de nœud n'est vide.
 const LE_VIDE: &str = "";
 
-/// **Ce que le relâchement fera de la sélection**, si rien n'a bougé (SEL-MULTI-1, 🐞 105).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AuRelache {
-    /// Un clic simple sur un membre : la sélection se ramène à lui.
-    Reduire(String),
-    /// `Maj`+clic sur un membre : il en sort.
-    Retirer(String),
-}
-
 impl GlucoseApp {
     /// **La densité de l'écran** : combien de pixels physiques font un pixel logique (DPI-1).
     pub(crate) fn densite(&self) -> f64 {
@@ -59,7 +50,7 @@ impl GlucoseApp {
         let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
         // La fenêtre des liens ne se regarde qu'en s'y déplaçant et n'y prend qu'un nœud
         // (LIEN-3, fiche 102).
-        if self.appuyer_dans_la_fenetre((wx, wy)) {
+        if self.appuyer_dans_la_fenetre((wx, wy), false) {
             return;
         }
         if self.ui.active_tool == ActiveTool::Pan {
@@ -128,6 +119,10 @@ impl GlucoseApp {
             return;
         }
 
+        // `Maj` ou `Ctrl` tenu : une sélection, jamais un glisser ni une ouverture (🐞 121).
+        if self.appuyer_pour_choisir(Some(&top)) {
+            return;
+        }
         if count > 1 && self.open_node(&top, screen) {
             // La fiche 07 § 3.3 le dit : un double-clic réinitialise le cycle. On vient
             // d'ouvrir ce qu'on visait, on ne cherche plus ce qu'il y a dessous.
@@ -156,6 +151,10 @@ impl GlucoseApp {
     /// au canevas (PRESET-1). Une case du storyboard passe au-dessus des zones : sa bande d'abord.
     fn appuyer_dans_le_vide(&mut self) {
         if self.prendre_la_bande() || self.prendre_le_bandeau() {
+            return;
+        }
+        // `Maj` ou `Ctrl` : le rectangle ajoute ou retire, et la sélection reste (🐞 121).
+        if self.appuyer_pour_choisir(None) {
             return;
         }
         self.commit_editing();
@@ -197,9 +196,9 @@ impl GlucoseApp {
             self.now_ms(),
             PickOptions {
                 alt: self.modifiers.alt_key(),
-                // Une sélection additive n'est pas une exploration de pile : on ajoute ce
-                // qu'on voit, on ne cherche pas ce qu'il y a derrière.
-                multi: self.modifiers.shift_key(),
+                // Ajouter ou retirer n'est pas explorer la pile : on choisit ce qu'on voit, on
+                // ne cherche pas ce qu'il y a derrière (🐞 121 : `Ctrl` retire).
+                multi: self.modifiers.shift_key() || self.modifiers.control_key(),
             },
         );
         self.pick_cycle = cycle;
@@ -357,7 +356,11 @@ impl GlucoseApp {
     }
 
     pub(crate) fn select_node(&mut self, top: &PickCandidate) {
-        let additive = self.modifiers.shift_key();
+        self.choisir_le_noeud(top, self.modifiers.shift_key());
+    }
+
+    /// Choisit ce nœud — en plus de la sélection si `ajoute`, sinon à sa place.
+    pub(crate) fn choisir_le_noeud(&mut self, top: &PickCandidate, ajoute: bool) {
         // **SEL-MULTI-1 -- presser sur un element deja selectionne ne reduit pas la
         // selection.**
         //
@@ -370,23 +373,19 @@ impl GlucoseApp {
         // membre de la selection doit toujours ramener la selection a lui seul, sinon on ne
         // pourrait plus en sortir sans passer par le vide. Les deux gestes commencent par la
         // meme pression et ne se distinguent qu'a la fin, donc c'est le relachement qui
-        // tranche (voir `trancher_la_selection_au_relache`). `Maj` sur un membre : il en sortira
-        // au relâchement (🐞 105, comme Figma) — `Maj`+glisser déplace toujours le tout.
+        // tranche (voir `trancher_la_selection_au_relache`). Ajouter un membre ne change rien :
+        // `Maj` ajoute toujours, jamais il ne retire (🐞 121 ; c'est `Ctrl` qui retire).
         if self.est_deja_selectionne(top) {
-            let id = top.id.clone();
-            self.au_relache = Some(match additive {
-                true => AuRelache::Retirer(id),
-                false => AuRelache::Reduire(id),
-            });
+            self.au_relache = (!ajoute).then(|| top.id.clone());
             return;
         }
         self.au_relache = None;
         match top.owner {
-            PickOwner::Image => self.store.select_image(top.id.clone(), additive),
+            PickOwner::Image => self.store.select_image(top.id.clone(), ajoute),
             PickOwner::Annotation | PickOwner::Membrane | PickOwner::Arrow => {
-                self.store.select_annotation(top.id.clone(), additive);
+                self.store.select_annotation(top.id.clone(), ajoute);
             }
-            PickOwner::Folder => self.store.select_folder(top.id.clone(), additive),
+            PickOwner::Folder => self.store.select_folder(top.id.clone(), ajoute),
             // Les poignées du groupe sont la sélection elle-même : rien à choisir.
             PickOwner::Groupe => {}
         }
@@ -405,16 +404,14 @@ impl GlucoseApp {
     }
 
     /// **Quand le geste n'était qu'un clic sur un membre de la sélection** : la ramène à lui
-    /// seul, ou l'en retire (`Maj`, 🐞 105).
+    /// seul (retirer un membre, c'est `Ctrl`+clic : 🐞 121).
     ///
     /// Appelee au relachement, et seulement si rien n'a bouge : un glissement garde la
     /// selection entiere, un clic la reduit. Le cycle de profondeur a deja eu sa chance juste
     /// avant, et s'il a designe un autre noeud il a efface cette demande en le selectionnant.
     pub(crate) fn trancher_la_selection_au_relache(&mut self) {
-        let id = match self.au_relache.take() {
-            None => return,
-            Some(AuRelache::Retirer(id)) => return self.store.deselect(&id),
-            Some(AuRelache::Reduire(id)) => id,
+        let Some(id) = self.au_relache.take() else {
+            return;
         };
         if self.store.selected_image_ids.contains(&id) {
             self.store.clear_selection();
