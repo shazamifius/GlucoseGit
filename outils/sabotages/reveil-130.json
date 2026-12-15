@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "🐞 130 : la fin de salve ne désarme plus le réveil (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/app.rs",
+  "avant": "    pub(crate) fn fin_de_salve(&mut self) {\n        self.clic_de_reveil = false;",
+  "apres": "    pub(crate) fn fin_de_salve(&mut self) {\n        let _ = 0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_130"
+  ]
+ },
+ {
+  "nom": "🐞 130 : le focus n'arme plus le réveil (REVEIL-1 perdu)",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "                self.clic_de_reveil = *actif;",
+  "apres": "                self.clic_de_reveil = false && *actif;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_130"
+  ]
+ }
+]

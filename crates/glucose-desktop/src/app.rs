@@ -540,6 +540,15 @@ impl GlucoseApp {
             .noter_la_fermeture(due.map(|d| maintenant.saturating_duration_since(d)));
     }
 
+    /// **Le réveil ne vaut que pour la salve qui l'a apporté** (🐞 130). Le clic qui active la
+    /// fenêtre arrive avec son focus, sans retour à la boucle entre les deux : le bureau donne le
+    /// focus en traitant l'appui. Revenu au clavier (Alt+Tab, un raccourci de niri, un dialogue
+    /// fermé), aucun appui n'accompagne le focus : la salve finie, le clic suivant est un geste,
+    /// même sans mouvement. Appelée à `about_to_wait`, la fin de chaque salve.
+    pub(crate) fn fin_de_salve(&mut self) {
+        self.clic_de_reveil = false;
+    }
+
     /// **Ce clic agit-il sur le canevas, ou rend-il seulement le premier plan ?** (REVEIL-1)
     ///
     /// Windows transmet a la fenetre le clic qui l'active. Revenir d'un navigateur pour coller

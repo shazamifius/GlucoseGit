@@ -38,6 +38,7 @@ impl GlucoseApp {
             WindowEvent::ModifiersChanged(mods) => self.modifiers = mods.state(),
             // **Le focus n'etait ecoute nulle part** (REVEIL-1). Le clic qui ramene Glucose au
             // premier plan s'executait donc sur le canevas.
+            // Armé jusqu'à la fin de cette salve seulement (🐞 130, `fin_de_salve`).
             WindowEvent::Focused(actif) => {
                 self.clic_de_reveil = *actif;
                 // On revient peut-être d'avoir changé le réglage du mouvement (GIF-3).
@@ -186,6 +187,7 @@ impl ApplicationHandler for GlucoseApp {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.fin_de_salve();
         self.entretenir(event_loop);
     }
 }
@@ -407,5 +409,51 @@ mod tests {
         };
         assert_eq!(poser(&mut GlucoseApp::new(), true), 0, "la souris suffit");
         assert_eq!(poser(&mut GlucoseApp::new(), false), 1, "le doigt est pris");
+    }
+
+    /// Un focus rendu, puis un appui sur le vide : la sélection dit si le clic a agi.
+    fn reveil_puis_clic(fin_de_salve_entre: bool) -> usize {
+        use glucose_core::types::BoardImage;
+        let mut app = GlucoseApp::new();
+        let board = app.store.project.active_board_id.clone();
+        if let Some(b) = app.store.active_board_mut() {
+            b.images.clear();
+            b.annotations.clear();
+        }
+        app.store
+            .add_image(&board, BoardImage::new("i0", 0.0, 0.0, 100.0, 100.0));
+        app.store.set_selected_image_ids(vec!["i0".to_string()]);
+        app.mouse_pos = (900.0, 600.0);
+        app.evenement_de_la_main(&WindowEvent::Focused(true));
+        if fin_de_salve_entre {
+            app.fin_de_salve();
+        }
+        for etat in [ElementState::Pressed, ElementState::Released] {
+            if app.ce_clic_agit(etat) {
+                match etat {
+                    ElementState::Pressed => {
+                        app.handle_mouse_down(winit::event::MouseButton::Left, 1280.0, 720.0)
+                    }
+                    ElementState::Released => app.handle_mouse_up(winit::event::MouseButton::Left),
+                }
+            }
+        }
+        app.store.selected_image_ids.len()
+    }
+
+    /// **🐞 130 — le réveil ne vaut que pour le clic qui a causé le focus.** Revenu au clavier
+    /// (Alt+Tab, un raccourci de niri, un dialogue fermé), la souris déjà posée sur la fenêtre,
+    /// le premier clic sans mouvement était avalé, à n'importe quel moment ensuite (vu au
+    /// pilote le 16/12). Le clic d'activation arrive dans la même salve que le focus ; la salve
+    /// finie, le drapeau tombe.
+    #[test]
+    fn bug_130_revenu_au_clavier_le_premier_clic_agit() {
+        assert_eq!(reveil_puis_clic(true), 0, "le clic d'après la salve a agi");
+    }
+
+    /// **REVEIL-1 reste gardé** : dans la salve du focus, le clic d'activation n'agit pas.
+    #[test]
+    fn bug_130_le_clic_qui_rend_le_focus_reste_avale() {
+        assert_eq!(reveil_puis_clic(false), 1, "le clic d'activation a agi");
     }
 }
