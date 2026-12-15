@@ -723,5 +723,25 @@
    "--",
    "mode_3"
   ]
+ },
+ {
+  "nom": "🐞 129 : l'épreuve du dézoom jouée à l'échelle 1 (elle doit se dire aveugle)",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites_tests.rs",
+  "avant": "        scale: 0.5,\n    };\n    app.store.set_viewport(&board, vue);\n    app.store.clear_selection();\n    app.store.select_annotation(\"m\".into(), false);",
+  "apres": "        scale: 1.0,\n    };\n    app.store.set_viewport(&board, vue);\n    app.store.clear_selection();\n    app.store.select_annotation(\"m\".into(), false);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mode_3"
+  ]
  }
 ]

@@ -888,3 +888,39 @@ fn le_bord_est_a_m(decalage: f64) {
         assert_eq!(pile.first().map(String::as_str), Some("m"), "{pile:?}");
     }
 }
+
+/// **🐞 129 — au dézoom, la poignée d'une minimisée passe encore avant son contenu** (PICK-1, loi
+/// L4). Depuis que la minimisée garde la marge de la membrane (`c8236eb3`, fiche 313), son coin est
+/// à `P` = 32 unités du coin de son contenu : à l'échelle 1, plus loin que la prise de la poignée
+/// (24 px), et l'épreuve d'au-dessus n'avait plus rien sous la main. La marge suit le zoom, la prise
+/// non : à l'échelle 1/2, la marge fait 16 px, et le coin de « grande » est sous la poignée.
+#[test]
+fn mode_3_bug_129_au_dezoom_la_poignee_d_une_minimisee_passe_avant_son_contenu() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    let board = app.store.project.active_board_id.clone();
+    let vue = Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: 0.5,
+    };
+    app.store.set_viewport(&board, vue);
+    app.store.clear_selection();
+    app.store.select_annotation("m".into(), false);
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    // Le coin de « grande », dessiné au coin intérieur de la minimisée : (300, 400) / 2.
+    let main = (150.0, 200.0);
+    let pile = app.pick_candidates_at(2.0 * main.0, 2.0 * main.1);
+    assert!(
+        pile.iter().any(|c| c.id == "grande"),
+        "le contenu n'est pas sous la main : l'épreuve serait aveugle, {pile:?}"
+    );
+    app.handle_cursor_moved(PhysicalPosition::new(main.0, main.1));
+    app.handle_mouse_down(MouseButton::Left, ECRAN.0 as f32, ECRAN.1 as f32);
+    assert!(
+        app.resize_session.is_some(),
+        "la poignée de la minimisée passe avant son contenu"
+    );
+}
