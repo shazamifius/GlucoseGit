@@ -486,3 +486,20 @@ fn bug_111_la_palette_au_pave_fait_la_somme() {
     app.handle_mouse_wheel(cran(-1.0));
     assert_eq!(rangees(&app)[0].0, "↑  4 plus haut", "un cran : une");
 }
+
+/// **🐞 124 — une commande se dit par la main qui est là** : au clavier, l'accord de ses
+/// raccourcis (« Ctrl+S » d'usine) ; sans accord, son nom et le menu qui l'offre — ce qu'un
+/// téléphone dit toujours. Les messages qui disaient « Ctrl+S » en dur passent par elle.
+#[test]
+fn bug_124_une_commande_se_dit_par_son_accord_ou_par_le_menu() {
+    let (clavier, _) = clavier_de_glucose();
+    assert_eq!(dire_la_commande(&clavier, Commande::Enregistrer), "Ctrl+S");
+    let sans = Clavier::de(Vec::new());
+    assert_eq!(
+        dire_la_commande(&sans, Commande::Enregistrer),
+        "« Enregistrer » (menu)"
+    );
+    let mut app = GlucoseApp::new();
+    app.ui.clavier = sans;
+    assert!(app.dire_enregistrer().contains("(menu)"), "le message suit");
+}

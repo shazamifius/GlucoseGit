@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "124 le message se centre sur le bas, comme avant",
+  "fichier": "crates/glucose-desktop/src/ui/toast.rs",
+  "avant": "    let (toast_x, toast_y) = super::bas::poser(visible, s, (toast_w, toast_h), bas);",
+  "apres": "    let (toast_x, toast_y) = ((w - toast_w) / 2.0, bas - toast_h);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_124"
+  ]
+ },
+ {
+  "nom": "124 sans accord, « Ctrl+S » quand même",
+  "fichier": "crates/glucose-desktop/src/commandes.rs",
+  "avant": "        None => format!(\"« {} » (menu)\", commande.nom()),",
+  "apres": "        None => \"Ctrl+S\".to_string(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_124"
+  ]
+ },
+ {
+  "nom": "124 le message dit « Ctrl+S » en dur",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "        crate::commandes::dire_la_commande(\n            &self.ui.clavier,\n            crate::commandes::Commande::Enregistrer,\n        )",
+  "apres": "        \"Ctrl+S\".to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_124"
+  ]
+ },
+ {
+  "nom": "124 le brouillon revenu dit « Ctrl+S » en dur",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "revenu{texte}. {enregistrer} pour lui donner un nom.",
+  "apres": "revenu{texte}. Ctrl+S pour lui donner un nom.",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_124"
+  ]
+ }
+]

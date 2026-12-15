@@ -25,9 +25,10 @@ impl GlucoseApp {
         }
         let nom = self.document_label();
         if self.disque.intouchable.is_some() {
+            let enregistrer = self.dire_enregistrer();
             self.ui.show_alerte(format!(
                 "« {nom} » ne s'écrit pas sur place : il ne s'allège pas. Enregistre-le sous un \
-                 autre nom (Ctrl+S), puis allège la copie."
+                 autre nom — {enregistrer} —, puis allège la copie."
             ));
             return;
         }

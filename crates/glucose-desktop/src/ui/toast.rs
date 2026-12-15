@@ -157,7 +157,7 @@ impl super::UiState {
             let visible = self.ecran_visible(ecran);
             let bas = bas_du_toast(store, typo, (visible, self.scale_factor));
             let ((gauche, haut, l, h), _) =
-                placer_le_toast(&t.message, typo, (ecran.0, bas), self.scale_factor);
+                placer_le_toast(&t.message, typo, (visible, bas), self.scale_factor);
             (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)
         });
         self.current_toast = None;
@@ -220,7 +220,10 @@ pub(crate) fn bas_du_toast(
     }
 }
 
-/// **Le toast, placé** : sa pilule, et chaque ligne avec le haut de son texte.
+/// **Le toast, placé** : sa pilule, et chaque ligne avec le haut de son texte. Posé comme une
+/// barre ([`super::bas::poser`]) : centré sur l'écran visible, son bas sur `bas` — et au-dessus de
+/// la mini-carte quand il la rencontrerait (🐞 124 : au téléphone, le message la cachait ; un
+/// message ne cache jamais un outil, et ce qui ne fait que passer ne déplace pas ce qui reste).
 ///
 /// Une ligne tant qu'elle tient — au bureau, rien ne change. Plus large que l'écran moins ses
 /// marges, le message se **coupe en lignes** (WRAP-1) au lieu de sortir de l'écran : sur un
@@ -229,9 +232,10 @@ pub(crate) fn bas_du_toast(
 pub(crate) fn placer_le_toast(
     message: &str,
     typo: &Typography,
-    (w, bas): (f32, f32),
+    (visible, bas): ((f32, f32), f32),
     scale: f32,
 ) -> (crate::ui::question::Rangee, Vec<(String, f32)>) {
+    let w = visible.0;
     let s = crate::theme::clamp_ui_scale(scale);
     let (corps, pad_x, une_ligne) = (13.0 * s, 20.0 * s, 36.0 * s);
     let largeur_max = (w - 2.0 * (16.0 * s + pad_x)).max(corps);
@@ -249,7 +253,7 @@ pub(crate) fn placer_le_toast(
         large + 2.0 * pad_x,
         une_ligne + (lignes.len().max(1) - 1) as f32 * pas,
     );
-    let (toast_x, toast_y) = ((w - toast_w) / 2.0, bas - toast_h);
+    let (toast_x, toast_y) = super::bas::poser(visible, s, (toast_w, toast_h), bas);
     let haut = toast_y + (une_ligne - corps) / 2.0;
     let lignes = lignes
         .into_iter()
@@ -264,7 +268,7 @@ pub fn render_toast(
     toast: &Toast,
     typo: &Typography,
     theme: &Theme,
-    w: f32,
+    visible: (f32, f32),
     bas: f32,
     scale: f32,
 ) {
@@ -275,7 +279,7 @@ pub fn render_toast(
     }
     let s = crate::theme::clamp_ui_scale(scale);
     let ((toast_x, toast_y, toast_w, toast_h), lignes) =
-        placer_le_toast(&toast.message, typo, (w, bas), scale);
+        placer_le_toast(&toast.message, typo, (visible, bas), scale);
 
     // L'alerte : bordée et écrite au jaune, sur le fond de la chrome (l'avertissement de Mary).
     let (bord, encre) = match toast.alerte {
@@ -344,7 +348,8 @@ mod tests {
     fn test_le_toast_se_coupe_plutot_que_de_sortir_de_l_ecran() {
         let typo = Typography::new();
         let message = crate::plateforme::partage::RIEN;
-        let (pilule, lignes) = placer_le_toast(message, &typo, (1440.0, 900.0 - 28.0), 1.0);
+        let (pilule, lignes) =
+            placer_le_toast(message, &typo, ((1440.0, 900.0), 900.0 - 28.0), 1.0);
         assert_eq!(lignes.len(), 1, "au bureau, une ligne");
         assert_eq!(
             (pilule.1, pilule.3),
@@ -353,7 +358,7 @@ mod tests {
         );
 
         let ecran = (720.0, 1600.0);
-        let ((x, _, w, _), lignes) = placer_le_toast(message, &typo, ecran, 2.0);
+        let ((x, _, w, _), lignes) = placer_le_toast(message, &typo, (ecran, ecran.1), 2.0);
         assert!(lignes.len() >= 2, "au téléphone, le message se coupe");
         assert!(
             x >= 32.0 && x + w <= ecran.0 - 32.0,
@@ -366,6 +371,31 @@ mod tests {
                 "« {ligne} » déborde de la pilule"
             );
         }
+    }
+
+    /// **🐞 124 — au téléphone, le message ne cache plus la mini-carte** : sur l'écran du sien
+    /// (1080 × 2400 à 2,75), un message de deux lignes la croisait ; il monte au-dessus d'elle.
+    /// Au bureau, la place de toujours (l'épreuve d'au-dessus).
+    #[test]
+    fn bug_124_au_telephone_le_message_ne_cache_pas_la_mini_carte() {
+        let typo = Typography::new();
+        let (ecran, echelle) = ((1080.0, 2400.0), 2.75);
+        let s = crate::theme::clamp_ui_scale(echelle);
+        let message = "Ton travail non enregistré est revenu. « Enregistrer » (menu) pour lui \
+                       donner un nom.";
+        let bas = ecran.1 - 28.0 * s;
+        let ((x, y, w, h), lignes) = placer_le_toast(message, &typo, (ecran, bas), echelle);
+        assert!(
+            lignes.len() >= 2,
+            "il se coupe, et s'élargit vers les bords"
+        );
+        let (mx, my, mw, mh) = crate::ui::minimap::emprise(ecran, s);
+        let croise = x < mx + mw && x + w > mx && y < my + mh && y + h > my;
+        assert!(
+            !croise,
+            "le message ({x}, {y}, {w}, {h}) cache la mini-carte"
+        );
+        assert!(y + h <= my, "il est au-dessus d'elle");
     }
 }
 

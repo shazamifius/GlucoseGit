@@ -303,7 +303,7 @@ fn jalons(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temp
     if ui.jalons.is_empty() {
         brush.text(
             pixmap,
-            "Aucun jalon : Ctrl+S en pose un, le bouton ci-dessous en nomme un.",
+            "Aucun jalon : enregistrer en pose un, le bouton ci-dessous en nomme un.",
             (x, layout.liste_y + brush.px(20.0)),
             9.5,
             theme.text_muted,
@@ -354,7 +354,8 @@ fn jalons(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temp
 /// (registre de Tauri, 12), la durée relative seulement quand le système ne donne pas l'heure
 /// locale —, et le geste qu'il désigne.
 pub(super) fn detail_du_jalon(j: &super::JalonVu, maintenant: i64) -> String {
-    let genre = if j.nomme { "nommé" } else { "Ctrl+S" };
+    // Un jalon que pose l'enregistrement, et non une touche : au doigt, il n'y en a pas (🐞 124).
+    let genre = if j.nomme { "nommé" } else { "enregistré" };
     let quand = j
         .date
         .map_or_else(|| il_y_a(maintenant, j.instant), |d| d.to_string());

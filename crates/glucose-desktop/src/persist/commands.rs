@@ -43,6 +43,15 @@ impl GlucoseApp {
         self.store.version != self.saved_version
     }
 
+    /// **Comment enregistrer, dit à qui lit** : l'accord du clavier, ou « Enregistrer » dans le
+    /// menu sous un doigt (🐞 124).
+    pub(crate) fn dire_enregistrer(&self) -> String {
+        crate::commandes::dire_la_commande(
+            &self.ui.clavier,
+            crate::commandes::Commande::Enregistrer,
+        )
+    }
+
     /// Nom du document affiché : celui du fichier s'il en a un, sinon celui du projet.
     pub fn document_label(&self) -> String {
         self.project_path
@@ -248,9 +257,11 @@ impl GlucoseApp {
                 self.project_path = Some(path);
                 self.saved_version = self.store.version;
                 alerte = report.abime != Abime::Intact || report.refus.is_some();
-                open_message(&self.store.project, &report)
+                open_message(&self.store.project, &report, &self.dire_enregistrer())
             }
-            Ok(Ouverture::Tauri(importe)) => message_d_import(&self.store.project.name, &importe),
+            Ok(Ouverture::Tauri(importe)) => {
+                message_d_import(&self.store.project.name, &importe, &self.dire_enregistrer())
+            }
             Err(err) => err.to_string(),
         };
         self.sync_window_title();
@@ -344,9 +355,9 @@ fn save_message(report: &SaveReport, label: &str) -> String {
     msg
 }
 
-fn open_message(project: &Project, report: &OpenReport) -> String {
+fn open_message(project: &Project, report: &OpenReport, enregistrer: &str) -> String {
     let refus = report.refus.as_deref();
-    let Some(mut msg) = dire_le_refus(refus, report.abime, Some(&project.name)) else {
+    let Some(mut msg) = dire_le_refus(refus, report.abime, Some(&project.name), enregistrer) else {
         return ouvert_sans_refus(project, report);
     };
     if report.fin_ignoree > 0 {
@@ -420,8 +431,9 @@ pub(super) fn dire_le_refus(
     refus: Option<&str>,
     abime: Abime,
     nom: Option<&str>,
+    enregistrer: &str,
 ) -> Option<String> {
-    const SORTIE: &str = "Ctrl+S enregistrera ton travail dans un nouveau fichier.";
+    let sortie = format!("{enregistrer} enregistrera ton travail dans un nouveau fichier.");
     const AVANT: &str = "Glucose l'a ouvert tel qu'il était juste avant l'endroit abîmé, sans \
                          rien y changer";
     const SAUTE: &str = "Glucose l'a sauté et a ouvert tout ce qui le suit.";
@@ -432,25 +444,25 @@ pub(super) fn dire_le_refus(
     };
     let dit = match (abime, refus, nom) {
         (Abime::Arrete(n), _, Some(nom)) => {
-            format!("« {nom} » est abîmé. {AVANT} : {} {SORTIE}", pas_montres(n))
+            format!("« {nom} » est abîmé. {AVANT} : {} {sortie}", pas_montres(n))
         }
         (Abime::Arrete(n), _, None) => format!(
             "Ton travail non enregistré est revenu, mais une partie est abîmée. {AVANT} : {} \
-             {SORTIE}",
+             {sortie}",
             pas_montres(n)
         ),
         (_, Some(r), Some(nom)) => format!(
             "Glucose ne peut pas écrire dans « {nom} » ({r}). Il l'a ouvert sans rien y changer.\
-             {saute} {SORTIE}"
+             {saute} {sortie}"
         ),
         (_, Some(r), None) => format!(
             "Ton travail non enregistré est revenu, mais Glucose ne peut pas écrire dans son \
-             fichier ({r}).{saute} {SORTIE}"
+             fichier ({r}).{saute} {sortie}"
         ),
         (Abime::Saute, None, Some(nom)) => format!("« {nom} » est abîmé à un endroit : {SAUTE}"),
         (Abime::Saute, None, None) => format!(
             "Ton travail non enregistré est revenu, mais un endroit de son fichier est abîmé : \
-             {SAUTE} Ctrl+S pour lui donner un nom."
+             {SAUTE} {enregistrer} pour lui donner un nom."
         ),
         (Abime::Intact, None, _) => return None,
     };

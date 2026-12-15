@@ -171,7 +171,7 @@ fn test_100_un_appui_sur_le_message_s_arrete_a_lui() {
     let ((x, y, l, h), _) = crate::ui::toast::placer_le_toast(
         &t.message,
         &app.renderer.typography,
-        (ecran.0, bas),
+        (app.ui.ecran_visible(ecran), bas),
         app.ui.scale_factor,
     );
     let centre = (f64::from(x + l / 2.0), f64::from(y + h / 2.0));

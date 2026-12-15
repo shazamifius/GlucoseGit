@@ -341,3 +341,22 @@ fn ouvrir_1_un_document_demande_passe_devant_le_brouillon() {
         "puis le brouillon, à son tour"
     );
 }
+
+/// **🐞 124 — le brouillon revenu dit comment l'enregistrer par la main qui est là** : sans
+/// accord au clavier (le téléphone), le menu, jamais « Ctrl+S ».
+#[test]
+fn bug_124_le_brouillon_revenu_dit_le_menu_sans_clavier() {
+    let d = dossier("reprise-124");
+    let mut sans_nom = application(&d);
+    noter(&mut sans_nom, "c1", "sans nom");
+    image_suivante(&mut sans_nom);
+    drop(sans_nom);
+
+    let mut relance = application(&d);
+    relance.ui.clavier = glucose_core::raccourcis::Clavier::de(Vec::new());
+    relance.retrouver_le_travail(None);
+    let toast = relance.ui.toast_message().unwrap_or_default();
+    assert!(toast.contains("est revenu"), "{toast}");
+    assert!(toast.contains("« Enregistrer » (menu)"), "{toast}");
+    assert!(!toast.contains("Ctrl+S"), "{toast}");
+}

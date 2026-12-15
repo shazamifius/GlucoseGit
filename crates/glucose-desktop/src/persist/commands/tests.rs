@@ -201,7 +201,7 @@ fn test_save_and_open_messages_stay_honest() {
         refus: None,
         texte_rendu: false,
     };
-    let opened = open_message(&project, &sain);
+    let opened = open_message(&project, &sain, "Ctrl+S");
     assert!(opened.contains("2 tableau(x)"));
     for silence in ["réparé", "interrompu", "rejouer", "tapais"] {
         assert!(
@@ -221,6 +221,7 @@ fn test_save_and_open_messages_stay_honest() {
             refus: Some("lecture seule".into()),
             texte_rendu: true,
         },
+        "Ctrl+S",
     );
     assert!(abime.contains("4 nœud(s) réparé(s)"), "{abime}");
     assert!(abime.contains("interrompu (12 o)"), "{abime}");
@@ -241,26 +242,30 @@ fn test_save_and_open_messages_stay_honest() {
 /// montre pas.
 #[test]
 fn test_328_chaque_abime_se_dit() {
-    assert_eq!(dire_le_refus(None, Abime::Intact, Some("Doc")), None);
-    let saute = dire_le_refus(None, Abime::Saute, Some("Doc")).expect("il parle");
+    assert_eq!(
+        dire_le_refus(None, Abime::Intact, Some("Doc"), "Ctrl+S"),
+        None
+    );
+    let saute = dire_le_refus(None, Abime::Saute, Some("Doc"), "Ctrl+S").expect("il parle");
     assert!(saute.contains("« Doc » est abîmé à un endroit"), "{saute}");
     assert!(saute.contains("tout ce qui le suit"), "{saute}");
     assert!(
         !saute.contains("nouveau fichier"),
         "il s'écrit sur place : {saute}"
     );
-    let brouillon = dire_le_refus(None, Abime::Saute, None).expect("il parle");
+    let brouillon = dire_le_refus(None, Abime::Saute, None, "Ctrl+S").expect("il parle");
     assert!(
         brouillon.contains("Ton travail non enregistré est revenu"),
         "{brouillon}"
     );
-    let un = dire_le_refus(None, Abime::Arrete(1), Some("Doc")).expect("il parle");
+    let un = dire_le_refus(None, Abime::Arrete(1), Some("Doc"), "Ctrl+S").expect("il parle");
     assert!(
         un.contains("le dernier changement n'est pas montré"),
         "{un}"
     );
     assert!(un.contains("nouveau fichier"), "{un}");
-    let tenu = dire_le_refus(Some("lecture seule"), Abime::Saute, Some("Doc")).expect("il parle");
+    let tenu = dire_le_refus(Some("lecture seule"), Abime::Saute, Some("Doc"), "Ctrl+S")
+        .expect("il parle");
     assert!(
         tenu.contains("lecture seule") && tenu.contains("tout ce qui le suit"),
         "{tenu}"

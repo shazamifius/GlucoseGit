@@ -402,5 +402,16 @@ pub fn clavier_de_glucose() -> (Clavier, Vec<ErreurDeLigne>) {
     (Clavier::de(vec![couche, utilisateur]), erreurs)
 }
 
+/// **Comment demander cette commande, dit à qui lit un message** (🐞 124) : au clavier, son
+/// premier accord — celui de ses raccourcis, pas celui d'usine ; sans clavier (le téléphone), ou
+/// sans accord, son nom et le menu qui l'offre. « Ctrl+S » ne veut rien dire sous un doigt.
+pub fn dire_la_commande(clavier: &Clavier, commande: Commande) -> String {
+    let accord = clavier.accords_de(&commande.id()).into_iter().next();
+    match accord.filter(|_| !cfg!(target_os = "android")) {
+        Some(a) => a.dire(),
+        None => format!("« {} » (menu)", commande.nom()),
+    }
+}
+
 #[cfg(test)]
 mod tests;

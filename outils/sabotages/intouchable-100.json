@@ -128,8 +128,8 @@
  {
   "nom": "INTOUCHABLE-100 le brouillon ne dit pas pourquoi",
   "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
-  "avant": "super::commands::dire_le_refus(refus, self.disque.abime, None)",
-  "apres": "super::commands::dire_le_refus(refus, Abime::Intact, None)",
+  "avant": "super::commands::dire_le_refus(refus, self.disque.abime, None, &enregistrer)",
+  "apres": "super::commands::dire_le_refus(refus, Abime::Intact, None, &enregistrer)",
   "cmd": [
    "cargo",
    "test",

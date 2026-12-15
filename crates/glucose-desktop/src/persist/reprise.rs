@@ -208,14 +208,15 @@ impl GlucoseApp {
         self.saved_version = self.store.version.wrapping_sub(1);
         // 🐞 100 : un brouillon qui ne s'écrit pas sur place le dit, comme un document nommé.
         let refus = adoption.refus.as_deref();
-        let alerte = super::commands::dire_le_refus(refus, self.disque.abime, None);
+        let enregistrer = self.dire_enregistrer();
+        let alerte = super::commands::dire_le_refus(refus, self.disque.abime, None, &enregistrer);
         let mut message = alerte.unwrap_or_else(|| {
             let texte = if adoption.texte_rendu {
                 ", avec le texte que tu tapais"
             } else {
                 ""
             };
-            format!("Ton travail non enregistré est revenu{texte}. Ctrl+S pour lui donner un nom.")
+            format!("Ton travail non enregistré est revenu{texte}. {enregistrer} pour lui donner un nom.")
         });
         if ouvert.fin_ignoree > 0 {
             message.push_str(&super::commands::en_phrase(&super::commands::dire_la_fin(

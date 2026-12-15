@@ -27,12 +27,28 @@ fn la_premiere_image_fait_partir_l_horloge_une_seule_fois() {
     let t = Toast::new("Enregistré");
     let (typo, theme) = (Typography::new(), Theme::dark());
     let mut p = tiny_skia::Pixmap::new(800, 600).expect("pixmap");
-    render_toast(&mut p.as_mut(), &t, &typo, &theme, 800.0, 572.0, 1.0);
+    render_toast(
+        &mut p.as_mut(),
+        &t,
+        &typo,
+        &theme,
+        (800.0, 600.0),
+        572.0,
+        1.0,
+    );
     let depart = t
         .montre_depuis
         .get()
         .expect("dessiné, son horloge est partie");
-    render_toast(&mut p.as_mut(), &t, &typo, &theme, 800.0, 572.0, 1.0);
+    render_toast(
+        &mut p.as_mut(),
+        &t,
+        &typo,
+        &theme,
+        (800.0, 600.0),
+        572.0,
+        1.0,
+    );
     assert_eq!(
         t.montre_depuis.get(),
         Some(depart),
@@ -69,7 +85,12 @@ fn un_geste_ferme_le_message_a_lire() {
     vu(&ui);
     let bas = super::bas_du_toast(&store, &typo, (ui.ecran_visible(ecran), ui.scale_factor));
     let message = &ui.current_toast.as_ref().expect("il est là").message;
-    let ((x, y, l, h), _) = super::placer_le_toast(message, &typo, (ecran.0, bas), ui.scale_factor);
+    let ((x, y, l, h), _) = super::placer_le_toast(
+        message,
+        &typo,
+        (ui.ecran_visible(ecran), bas),
+        ui.scale_factor,
+    );
     let dessus = Some(((x + l / 2.0, y + h / 2.0), ecran));
     assert_eq!(
         ui.un_geste(dessus, &store, &typo),
@@ -104,7 +125,15 @@ fn l_alerte_est_au_jaune() {
         t.montre_depuis
             .set(Some(Instant::now() - Duration::from_secs(1)));
         let mut p = tiny_skia::Pixmap::new(800, 600).expect("pixmap");
-        render_toast(&mut p.as_mut(), t, &typo, &theme, 800.0, 572.0, 1.0);
+        render_toast(
+            &mut p.as_mut(),
+            t,
+            &typo,
+            &theme,
+            (800.0, 600.0),
+            572.0,
+            1.0,
+        );
         let a = theme.accent_primary;
         let cible = [a.red(), a.green(), a.blue()].map(|c| (c * 255.0) as i32);
         p.pixels().iter().any(|px| {

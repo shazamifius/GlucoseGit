@@ -128,7 +128,7 @@ impl GlucoseApp {
 }
 
 /// Le toast d'un import : ce qui est venu, ce qui manque, ce qui n'a pas pu venir.
-pub fn message_d_import(nom: &str, i: &Importe) -> String {
+pub fn message_d_import(nom: &str, i: &Importe, enregistrer: &str) -> String {
     let mut msg = format!(
         "« {nom} » importé de Glucose Tauri — {} image(s), {} annotation(s)",
         i.nb_images, i.nb_annotations
@@ -145,6 +145,8 @@ pub fn message_d_import(nom: &str, i: &Importe) -> String {
     if i.fin_ignoree > 0 {
         msg.push_str(", la fin d'un enregistrement interrompu ignorée");
     }
-    msg.push_str(" — Ctrl+S pour l'enregistrer en Glucose Rust");
+    msg.push_str(&format!(
+        " — {enregistrer} pour l'enregistrer en Glucose Rust"
+    ));
     msg
 }
