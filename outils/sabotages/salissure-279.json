@@ -2,8 +2,8 @@
  {
   "nom": "🐞 50 : la bande et la minimap ne se reposent pas sur les régions",
   "fichier": "crates/glucose-desktop/src/app/peinture/regions.rs",
-  "avant": "    crate::ui::render_ui(&mut vue, store, chrome.ui, typo, theme, chrome.pointer);",
-  "apres": "    let _ = (typo, theme);",
+  "avant": "    crate::ui::render_ui(&mut vue, store, chrome.ui, kit, chrome.pointer);",
+  "apres": "    let _ = kit;",
   "cmd": [
    "bash",
    "outils/borne.sh",

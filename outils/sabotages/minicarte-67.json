@@ -2,8 +2,8 @@
  {
   "nom": "🐞 67 : un texte laisse sa marque claire sur la minicarte",
   "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
-  "avant": "            _ => theme.text_primary,",
-  "apres": "            _ => theme.text_muted,",
+  "avant": "                let (r, g, b) = sens.teinte(ann);\n                Color::from_rgba8(r, g, b, 255)",
+  "apres": "                let _ = sens.teinte(ann);\n                theme.text_muted",
   "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "minimap_1"]
  },
  {

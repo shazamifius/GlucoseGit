@@ -289,7 +289,10 @@ fn test_les_definitions_de_reference_incluent_la_4k() {
 /// plus régulière à droite.
 /// **Puis, le 28/11** (COUDE-2, fiche 191) : la flèche pliée « d'après Gauss » contourne « Dossier
 /// témoin » au lieu de le traverser — 7 491 pixels (628-920 × 431-604) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN: &str = "ae4aa9458b0a52c8";
+/// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
+/// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
+/// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
+const EMPREINTE_TEMOIN: &str = "b717390b8d964669";
 
 #[test]
 fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
@@ -423,7 +426,10 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// témoin » au lieu de le traverser — 11 925 pixels (628-1136 × 428-710) ; regardée avant/après, agrandie.
 /// La courbe pliée, près de la photo penchée, se resserre un peu à droite : elle évite la boîte
 /// droite de la photo (un obstacle est un rectangle), comme une courbe sans coude.
-const EMPREINTE_TEMOIN_SELECTION: &str = "2a026e741600f95b";
+/// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
+/// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
+/// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
+const EMPREINTE_TEMOIN_SELECTION: &str = "7518a0c6200b7e6f";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -550,7 +556,10 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// Regardé, agrandi.
 /// **Puis, le 29/11** (fiches 214 et 215) : « Pixels nets — Alt+P », puis « Niveaux de gris —
 /// Alt+G », sous « Taille et angle d'origine » ; le menu gagne deux rangées. Regardé.
-const EMPREINTE_TEMOIN_MENU: &str = "bbde0dc11d6b72c8";
+/// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
+/// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
+/// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
+const EMPREINTE_TEMOIN_MENU: &str = "aef89d83b16bd1fd";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {

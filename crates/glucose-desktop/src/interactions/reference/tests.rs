@@ -84,8 +84,11 @@ fn test_plus_aucune_interface() {
             &mut pixmap.as_mut(),
             &store,
             &mut ui,
-            &crate::typography::Typography::new(),
-            &crate::theme::Theme::default(),
+            (
+                &crate::typography::Typography::new(),
+                &crate::theme::Theme::default(),
+                &crate::renderer::sens::SensDesTextes::default(),
+            ),
             crate::params::Pointer { x: 0.0, y: 0.0 },
         );
         let clic = crate::ui::handle_ui_click(

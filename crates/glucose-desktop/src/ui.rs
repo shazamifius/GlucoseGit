@@ -503,12 +503,11 @@ pub fn render_ui(
     pixmap: &mut PixmapMut,
     store: &Store,
     ui: &mut UiState,
-    typo: &Typography,
-    theme: &Theme,
+    kit: (&Typography, &Theme, &crate::renderer::sens::SensDesTextes),
     pointer: Pointer,
 ) {
     let taille = (pixmap.width() as f32, pixmap.height() as f32);
-    chrome::parcourir(store, ui, (typo, theme), (taille, pointer), |morceau| {
+    chrome::parcourir(store, ui, kit, (taille, pointer), |morceau| {
         morceau.poser(pixmap)
     });
 }

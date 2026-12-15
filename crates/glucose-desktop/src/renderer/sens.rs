@@ -53,6 +53,9 @@ pub struct SensDesTextes {
     degrades: RefCell<HashMap<(Rgb, Rgb), (Teintes, u64)>>,
     /// L'image en cours, pour les dégradés.
     image: Cell<u64>,
+    /// **Avance quand une couleur montrée change** (🐞 114) : ce qui garde une image des textes
+    /// (la mini-carte) la refait sur elle, et seulement sur elle.
+    revision: u64,
 }
 
 impl Default for SensDesTextes {
@@ -65,6 +68,7 @@ impl Default for SensDesTextes {
             avis: None,
             degrades: RefCell::new(HashMap::new()),
             image: Cell::new(0),
+            revision: 0,
         }
     }
 }
@@ -104,14 +108,16 @@ impl SensDesTextes {
         static VIVACITE: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
         let vivacite = *VIVACITE.get_or_init(|| Oklch::cercle_des_teintes(bleu.l));
         // En place : un avis neuf parle des mêmes textes, presque toujours (1,1 ms à tout recopier).
+        let avant = self.par_texte.len();
         self.par_texte.retain(|id, _| avis.contains_key(id));
+        let mut change = self.par_texte.len() != avant;
         self.demandees.retain(|id, _| avis.contains_key(id));
         for (id, a) in avis {
             // Un texte seul prend le gris, exactement (PIPETTE-3 le reconnaît) : il ne se
             // retient jamais à la place d'une famille, ni une famille à sa place.
             let Some(t) = a.teinte else {
                 self.demandees.remove(id);
-                ecrire(&mut self.par_texte, id, (self.gris, a.surete));
+                change |= ecrire(&mut self.par_texte, id, (self.gris, a.surete));
                 continue;
             };
             let voulue = Oklch {
@@ -136,8 +142,14 @@ impl SensDesTextes {
                     (voulue.octets(), a.surete)
                 }
             };
-            ecrire(&mut self.par_texte, id, (couleur, surete));
+            change |= ecrire(&mut self.par_texte, id, (couleur, surete));
         }
+        self.revision += u64::from(change);
+    }
+
+    /// Combien de fois une couleur montrée a changé ([`Self::poser`]).
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// **La lueur d'un texte** : sa couleur, et la sûreté qu'elle porte — pleine pour la couleur
@@ -258,17 +270,22 @@ impl SensDesTextes {
     }
 }
 
-/// La couleur qu'on a choisie pour un texte, s'il en porte une : elle passe devant celle de l'IA.
-/// Écrit la valeur d'un texte, sans recopier son nom s'il est déjà là.
-fn ecrire<V>(table: &mut HashMap<String, V>, id: &str, valeur: V) {
+/// Écrit la valeur d'un texte, sans recopier son nom s'il est déjà là ; rend vrai si elle change.
+fn ecrire<V: PartialEq>(table: &mut HashMap<String, V>, id: &str, valeur: V) -> bool {
     match table.get_mut(id) {
-        Some(v) => *v = valeur,
+        Some(v) if *v == valeur => false,
+        Some(v) => {
+            *v = valeur;
+            true
+        }
         None => {
             table.insert(id.to_owned(), valeur);
+            true
         }
     }
 }
 
+/// La couleur qu'on a choisie pour un texte, s'il en porte une : elle passe devant celle de l'IA.
 fn choisie(ann: &Annotation) -> Option<Rgb> {
     match ann {
         Annotation::Text { color: Some(c), .. } => super::parse_hex_rgb(c),

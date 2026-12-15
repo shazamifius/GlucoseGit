@@ -10,6 +10,7 @@
 //! les 9,4 d'une image à dix mille nœuds, pour redessiner à l'identique ce qui était déjà là.
 
 use super::TOTAL_HEADER_HEIGHT;
+use crate::renderer::sens::SensDesTextes;
 use crate::theme::Theme;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
@@ -68,6 +69,8 @@ struct MinimapKey {
     bounds: [u64; 4],
     /// **Le thème** (THEME-2, fiche 221) : ses couleurs changées refont le fond d'elles-mêmes.
     theme: u64,
+    /// **Les couleurs des textes** (🐞 114) : une famille qui change de teinte refait le fond.
+    sens: u64,
 }
 
 /// Le mot d'accueil, posé par l'application au démarrage — pas par le constructeur.
@@ -180,7 +183,7 @@ pub fn layout_minimap(
 /// pas de minimap. La poser revient à la voie qui l'emploie ([`super::chrome`]).
 pub(super) fn tenir_la_minimap(
     store: &Store,
-    theme: &Theme,
+    (theme, sens): (&Theme, &SensDesTextes),
     (w, h): (f32, f32),
     (scale, retrait): (f32, (f32, f32)),
     cache: &mut Option<MinimapCache>,
@@ -198,10 +201,11 @@ pub(super) fn tenir_la_minimap(
             mb.max_y.to_bits(),
         ],
         theme: theme.empreinte(),
+        sens: sens.revision(),
     };
     if cache.as_ref().map(|c| c.key) != Some(cle) {
         let dessins = cache.as_ref().map_or(0, |c| c.dessins) + 1;
-        *cache = dessine_fond(store, theme, &mb, s).map(|pixmap| MinimapCache {
+        *cache = dessine_fond(store, (theme, sens), &mb, s).map(|pixmap| MinimapCache {
             pixmap: std::rc::Rc::new(pixmap),
             key: cle,
             dessins,
@@ -215,12 +219,12 @@ pub(super) fn tenir_la_minimap(
 pub fn render_minimap(
     pixmap: &mut PixmapMut,
     store: &Store,
-    theme: &Theme,
+    (theme, sens): (&Theme, &SensDesTextes),
     (w, h): (f32, f32),
     (scale, retrait): (f32, (f32, f32)),
     cache: &mut Option<MinimapCache>,
 ) {
-    let Some(mb) = tenir_la_minimap(store, theme, (w, h), (scale, retrait), cache) else {
+    let Some(mb) = tenir_la_minimap(store, (theme, sens), (w, h), (scale, retrait), cache) else {
         return;
     };
     for m in morceaux(cache, theme, (&mb, scale)).into_iter().flatten() {
@@ -366,12 +370,16 @@ fn melange(fond: Color, encre: Color, t: f32) -> Color {
 ///
 /// Maintenant : les membranes d'abord, **les grandes avant les petites** (une imbriquée reste
 /// visible), en teinte de leur couleur fondue dans le fond, avec un filet de leur couleur ;
-/// puis les photos ; puis chaque texte et chaque note, en marque claire d'au moins trois
-/// pixels, par-dessus tout. Une marque par nœud : jamais un nœud qui disparaît.
+/// puis les photos ; puis chaque texte et chaque note, en marque d'au moins trois pixels,
+/// par-dessus tout. Une marque par nœud : jamais un nœud qui disparaît.
+///
+/// **Sa couleur, celle que le canevas lui donne** (🐞 114 : tous blancs) : un texte, celle de son
+/// halo — la choisie, sinon sa famille, sinon le gris d'un texte seul ([`SensDesTextes::teinte`],
+/// la même source) ; une note, son papier ([`crate::renderer::note::papier`]).
 fn dessine_le_contenu(
     pixmap: &mut PixmapMut,
     board: &glucose_core::types::Board,
-    theme: &Theme,
+    (theme, sens): (&Theme, &SensDesTextes),
     mb: &MinimapBounds,
     (pad, s): (f32, f32),
 ) {
@@ -421,13 +429,13 @@ fn dessine_le_contenu(
             continue;
         };
         let couleur = match ann {
-            Annotation::Sticky {
-                bg_color: Some(c), ..
-            } => {
-                let (r, g, b) = crate::renderer::parse_hex_color(c, 230, 230, 230);
+            Annotation::Sticky { bg_color, .. } => {
+                crate::renderer::note::papier(bg_color.as_deref(), theme)
+            }
+            _ => {
+                let (r, g, b) = sens.teinte(ann);
                 Color::from_rgba8(r, g, b, 255)
             }
-            _ => theme.text_primary,
         };
         let (x, y, w, h) = place_dans_la_carte(mb, boite, pad, 3.0 * s);
         remplir_net(pixmap, x, y, w, h, couleur);
@@ -478,7 +486,7 @@ fn dessine_les_dossiers(
 
 fn dessine_fond(
     store: &Store,
-    theme: &Theme,
+    (theme, sens): (&Theme, &SensDesTextes),
     mb: &MinimapBounds,
     s: f32,
 ) -> Option<tiny_skia::Pixmap> {
@@ -493,7 +501,7 @@ fn dessine_fond(
     };
     let pad = 6.0 * s;
     dessine_le_cadre(pixmap, theme, mb, s);
-    dessine_le_contenu(pixmap, board, theme, mb, (pad, s));
+    dessine_le_contenu(pixmap, board, (theme, sens), mb, (pad, s));
     dessine_les_dossiers(pixmap, board, mb, (pad, s));
     Some(vignette)
 }

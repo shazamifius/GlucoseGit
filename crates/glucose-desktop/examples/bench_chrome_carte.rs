@@ -114,8 +114,7 @@ fn mesurer(cas: &Cas) -> (u32, u32) {
         &mut dessus.as_mut(),
         &store,
         &mut ui_avant,
-        typo,
-        theme,
+        (typo, theme, &renderer.sens_des_textes),
         pointeur,
     );
     let avant = Bandes::relever(&dessus).lignes();

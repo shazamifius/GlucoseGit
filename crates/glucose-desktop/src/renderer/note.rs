@@ -134,9 +134,7 @@ pub(super) fn draw_sticky(
         Some(op) => draw_pill(ctx, pixmap, (at, &layout), (*op, presence), highlighted),
         None => {
             let paper = Paper {
-                bg: estomper(
-                    document_color(bg_color.as_deref()).unwrap_or(ctx.theme.sticky_yellow_bg),
-                ),
+                bg: estomper(papier(bg_color.as_deref(), ctx.theme)),
                 ink: estomper(
                     document_color(color.as_deref()).unwrap_or(ctx.theme.sticky_yellow_text),
                 ),
@@ -293,6 +291,11 @@ fn draw_pill(
         at.1 + (layout.height - line_h) / 2.0,
         style,
     );
+}
+
+/// **Le papier d'un post-it** : sa couleur, le jaune du thème sinon — le canevas et la mini-carte.
+pub(crate) fn papier(fond: Option<&str>, theme: &crate::theme::Theme) -> Color {
+    document_color(fond).unwrap_or(theme.sticky_yellow_bg)
 }
 
 /// Une couleur que le document fixe, opaque — `None` s'il n'en fixe pas ou si elle est illisible.

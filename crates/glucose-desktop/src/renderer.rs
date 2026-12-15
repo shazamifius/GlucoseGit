@@ -371,7 +371,8 @@ impl Renderer {
         noter_le_cout_de_la_scene(debut);
 
         // 9. Interface utilisateur complete (TopBar, Tabs, Minimap, Toasts)
-        render_ui(pixmap, store, ui, &self.typo_ecran, &self.theme, pointer);
+        let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);
+        render_ui(pixmap, store, ui, kit, pointer);
         self.magasin.fermer();
     }
 
@@ -416,7 +417,8 @@ impl Renderer {
         agrandir(plein, scene.tampon, f);
         crate::perf::stage("agrandir");
 
-        render_ui(plein, store, ui, &self.typo_ecran, &self.theme, pointer);
+        let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);
+        render_ui(plein, store, ui, kit, pointer);
         self.magasin.fermer();
     }
 
@@ -765,8 +767,7 @@ mod tests {
             &mut monde.as_mut(),
             &store,
             &mut UiState::new(),
-            typo,
-            theme,
+            (typo, theme, &renderer.sens_des_textes),
             pointer,
         );
         assert!(

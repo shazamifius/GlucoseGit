@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "MINIMAP-114 un texte redevient blanc",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "                let (r, g, b) = sens.teinte(ann);\n                Color::from_rgba8(r, g, b, 255)",
+  "apres": "                let _ = sens.teinte(ann);\n                theme.text_primary",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minimap"
+  ]
+ },
+ {
+  "nom": "MINIMAP-114 une note perd son papier",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "                crate::renderer::note::papier(bg_color.as_deref(), theme)",
+  "apres": "                { let _ = bg_color; theme.text_primary }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_114"
+  ]
+ },
+ {
+  "nom": "MINIMAP-114 la couleur choisie ne passe plus devant la famille",
+  "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+  "avant": "    pub(crate) fn teinte(&self, ann: &Annotation) -> Rgb {\n        self.lueur(ann).0",
+  "apres": "    pub(crate) fn teinte(&self, ann: &Annotation) -> Rgb {\n        self.par_texte.get(ann.id()).map_or(self.gris, |v| v.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_114"
+  ]
+ },
+ {
+  "nom": "MINIMAP-114 la famille ne colore plus la carte",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "                let (r, g, b) = sens.teinte(ann);",
+  "apres": "                let (r, g, b) = if matches!(ann, Annotation::Text { color: Some(_), .. }) { sens.teinte(ann) } else { sens.gris() };",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_114"
+  ]
+ },
+ {
+  "nom": "MINIMAP-114 les couleurs des textes hors de la clé",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "        sens: sens.revision(),",
+  "apres": "        sens: 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_114"
+  ]
+ },
+ {
+  "nom": "MINIMAP-114 la révision avance sans changement",
+  "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
+  "avant": "        self.revision += u64::from(change);",
+  "apres": "        self.revision += 1;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_114"
+  ]
+ }
+]

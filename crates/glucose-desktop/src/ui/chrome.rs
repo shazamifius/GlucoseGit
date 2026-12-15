@@ -86,7 +86,7 @@ impl Morceau<'_> {
 pub fn parcourir(
     store: &Store,
     ui: &mut UiState,
-    (typo, theme): (&Typography, &Theme),
+    (typo, theme, sens): (&Typography, &Theme, &crate::renderer::sens::SensDesTextes),
     (taille, pointer): ((f32, f32), Pointer),
     mut recevoir: impl FnMut(Morceau<'_>),
 ) {
@@ -123,7 +123,9 @@ pub fn parcourir(
 
     let retrait = (ui.marges.droite, ui.sous());
     let mise = (ui.scale_factor, retrait);
-    if let Some(mb) = minimap::tenir_la_minimap(store, theme, taille, mise, &mut ui.minimap_cache) {
+    if let Some(mb) =
+        minimap::tenir_la_minimap(store, (theme, sens), taille, mise, &mut ui.minimap_cache)
+    {
         let morceaux = minimap::morceaux(&ui.minimap_cache, theme, (&mb, ui.scale_factor));
         morceaux.into_iter().flatten().for_each(&mut recevoir);
     }
@@ -165,7 +167,7 @@ impl ChromeConfiee {
     pub fn de(
         store: &Store,
         ui: &mut UiState,
-        kit: (&Typography, &Theme),
+        kit: (&Typography, &Theme, &crate::renderer::sens::SensDesTextes),
         ecran: ((f32, f32), Pointer),
     ) -> Self {
         let mut confiee = Self::default();

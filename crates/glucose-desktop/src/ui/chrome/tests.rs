@@ -44,12 +44,22 @@ fn ordre(store: &Store, ui: &mut UiState) -> Vec<&'static str> {
     let (typo, theme) = kit();
     let dehors = Pointer { x: -1.0, y: -1.0 };
     let mut noms = Vec::new();
-    parcourir(store, ui, (&typo, &theme), (TELEPHONE, dehors), |m| {
-        noms.push(match m {
-            Morceau::Tampon { nom, .. } => nom,
-            Morceau::Cadre(_) => "cadre",
-        })
-    });
+    parcourir(
+        store,
+        ui,
+        (
+            &typo,
+            &theme,
+            &crate::renderer::sens::SensDesTextes::default(),
+        ),
+        (TELEPHONE, dehors),
+        |m| {
+            noms.push(match m {
+                Morceau::Tampon { nom, .. } => nom,
+                Morceau::Cadre(_) => "cadre",
+            })
+        },
+    );
     noms
 }
 
@@ -82,7 +92,16 @@ fn test_la_carte_recoit_la_chrome_dans_l_ordre_et_sans_copie() {
     let store = dans_un_dossier("Recherches");
     let mut ui = au_telephone();
     let dehors = Pointer { x: -1.0, y: -1.0 };
-    let confiee = ChromeConfiee::de(&store, &mut ui, (&typo, &theme), (TELEPHONE, dehors));
+    let confiee = ChromeConfiee::de(
+        &store,
+        &mut ui,
+        (
+            &typo,
+            &theme,
+            &crate::renderer::sens::SensDesTextes::default(),
+        ),
+        (TELEPHONE, dehors),
+    );
     let noms = |t: &[APoser]| t.iter().map(|t| t.identite.clone()).collect::<Vec<_>>();
     assert_eq!(
         noms(confiee.sous_le_cadre()),
@@ -110,7 +129,16 @@ fn test_le_fil_change_de_cle_avec_le_dossier() {
     let mut ui = UiState::new();
     let dehors = Pointer { x: -1.0, y: -1.0 };
     let cle = |store: &Store, ui: &mut UiState| {
-        let c = ChromeConfiee::de(store, ui, (&typo, &theme), (TELEPHONE, dehors));
+        let c = ChromeConfiee::de(
+            store,
+            ui,
+            (
+                &typo,
+                &theme,
+                &crate::renderer::sens::SensDesTextes::default(),
+            ),
+            (TELEPHONE, dehors),
+        );
         let fil = c
             .sous_le_cadre()
             .iter()

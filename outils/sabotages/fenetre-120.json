@@ -257,8 +257,8 @@
   {
     "nom": "GRILLE-1 — le rendu réduit écrit l'interface par la typographie du monde",
     "fichier": "crates/glucose-desktop/src/renderer.rs",
-    "avant": "        render_ui(plein, store, ui, &self.typo_ecran, &self.theme, pointer);",
-    "apres": "        render_ui(plein, store, ui, &self.typography, &self.theme, pointer);",
+    "avant": "        let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);\n        render_ui(plein, store, ui, kit, pointer);",
+    "apres": "        let kit = (&self.typography, &self.theme, &self.sens_des_textes);\n        render_ui(plein, store, ui, kit, pointer);",
     "cmd": [
       "cargo",
       "test",

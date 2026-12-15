@@ -322,7 +322,7 @@ fn test_un_dossier_laisse_une_trace_coloree_dans_la_minimap() {
         crate::ui::minimap::render_minimap(
             &mut pixmap.as_mut(),
             store,
-            &theme,
+            (&theme, &crate::renderer::sens::SensDesTextes::default()),
             (1_440.0, 900.0),
             (1.0, (0.0, 0.0)),
             &mut None,

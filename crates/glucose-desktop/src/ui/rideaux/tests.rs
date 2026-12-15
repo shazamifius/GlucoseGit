@@ -245,11 +245,21 @@ fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
     ui.infobulle_cache = None;
     let mut noms = Vec::new();
     let store = glucose_core::store::Store::new("Projet");
-    crate::ui::chrome::parcourir(&store, &mut ui, (&typo, &theme), (ECRAN, sur), |m| {
-        if let crate::ui::chrome::Morceau::Tampon { nom, .. } = m {
-            noms.push(nom);
-        }
-    });
+    crate::ui::chrome::parcourir(
+        &store,
+        &mut ui,
+        (
+            &typo,
+            &theme,
+            &crate::renderer::sens::SensDesTextes::default(),
+        ),
+        (ECRAN, sur),
+        |m| {
+            if let crate::ui::chrome::Morceau::Tampon { nom, .. } = m {
+                noms.push(nom);
+            }
+        },
+    );
     assert_eq!(noms.last(), Some(&"infobulle-rideaux"), "{noms:?}");
     let ailleurs = Pointer { x: 10.0, y: 10.0 };
     infobulle::tenir(&mut ui, &typo, &theme, (ECRAN, ailleurs));

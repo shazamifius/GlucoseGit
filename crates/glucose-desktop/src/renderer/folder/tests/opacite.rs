@@ -96,7 +96,10 @@ fn opacite_1_la_mini_carte_lit_la_teinte() {
     crate::ui::minimap::render_minimap(
         &mut pixmap.as_mut(),
         &store,
-        &Theme::dark(),
+        (
+            &Theme::dark(),
+            &crate::renderer::sens::SensDesTextes::default(),
+        ),
         (1_440.0, 900.0),
         (1.0, (0.0, 0.0)),
         &mut None,

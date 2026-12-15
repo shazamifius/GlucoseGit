@@ -353,8 +353,8 @@
  {
   "nom": "fiche 281 : le gris d'un texte seul se retient à la place d'une famille",
   "fichier": "crates/glucose-desktop/src/renderer/sens.rs",
-  "avant": "self.demandees.remove(id);\n                ecrire(&mut self.par_texte, id, (self.gris, a.surete));",
-  "apres": "if !self.demandees.contains_key(id) {\n                ecrire(&mut self.par_texte, id, (self.gris, a.surete));\n                }",
+  "avant": "self.demandees.remove(id);\n                change |= ecrire(&mut self.par_texte, id, (self.gris, a.surete));",
+  "apres": "if !self.demandees.contains_key(id) {\n                change |= ecrire(&mut self.par_texte, id, (self.gris, a.surete));\n                }",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -109,7 +109,8 @@ impl GlucoseApp {
     /// Chaque morceau de la chrome, tenu à jour, avec sa clé et sa place à l'écran.
     fn sonder_la_chrome(&mut self, (l, h): (u32, u32)) -> Option<Vec<(Cle, Region)>> {
         let pointer = self.pointeur();
-        let kit = (&self.renderer.typo_ecran, &self.renderer.theme);
+        let r = &self.renderer;
+        let kit = (&r.typo_ecran, &r.theme, &r.sens_des_textes);
         let ecran = ((l as f32, h as f32), pointer);
         let confiee = ChromeConfiee::de(&self.store, &mut self.ui, kit, ecran);
         let morceaux = confiee.sous_le_cadre().iter().chain(confiee.sur_le_cadre());
@@ -222,8 +223,12 @@ pub(super) fn repeindre(
         crate::composition::recopier(&mut brouillon.as_mut(), pixmap, rect(r));
     }
     let mut vue = brouillon.as_mut();
-    let (typo, theme) = (&renderer.typo_ecran, &renderer.theme);
-    crate::ui::render_ui(&mut vue, store, chrome.ui, typo, theme, chrome.pointer);
+    let kit = (
+        &renderer.typo_ecran,
+        &renderer.theme,
+        &renderer.sens_des_textes,
+    );
+    crate::ui::render_ui(&mut vue, store, chrome.ui, kit, chrome.pointer);
     poser_la_chrome(&mut vue, renderer, store, chrome);
     for r in regions {
         crate::composition::recopier(&mut pixmap.as_mut(), brouillon, rect(r));

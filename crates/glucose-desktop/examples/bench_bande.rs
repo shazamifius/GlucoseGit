@@ -36,10 +36,17 @@ fn main() {
 
     // Le tout premier dessin, sur une typographie neuve : chaque glyphe est une première.
     let typo = Typography::new();
+    let sens = glucose_desktop::renderer::sens::SensDesTextes::default();
     let mut ui = UiState::new();
     ui.scale_factor = ECHELLE;
     let t = std::time::Instant::now();
-    render_ui(&mut sortie.as_mut(), &store, &mut ui, &typo, &theme, dehors);
+    render_ui(
+        &mut sortie.as_mut(),
+        &store,
+        &mut ui,
+        (&typo, &theme, &sens),
+        dehors,
+    );
     let premier = ms(t);
 
     let mut refaite = Vec::with_capacity(IMAGES);
@@ -47,10 +54,22 @@ fn main() {
     for _ in 0..IMAGES {
         ui.bande_cache = None;
         let t = std::time::Instant::now();
-        render_ui(&mut sortie.as_mut(), &store, &mut ui, &typo, &theme, dehors);
+        render_ui(
+            &mut sortie.as_mut(),
+            &store,
+            &mut ui,
+            (&typo, &theme, &sens),
+            dehors,
+        );
         refaite.push(ms(t));
         let t = std::time::Instant::now();
-        render_ui(&mut sortie.as_mut(), &store, &mut ui, &typo, &theme, dehors);
+        render_ui(
+            &mut sortie.as_mut(),
+            &store,
+            &mut ui,
+            (&typo, &theme, &sens),
+            dehors,
+        );
         en_cache.push(ms(t));
     }
     println!(

@@ -107,8 +107,8 @@
   {
     "nom": "GRILLE-1 — la bande et ses voisins écrits par la typographie du monde (rendu processeur)",
     "fichier": "crates/glucose-desktop/src/renderer.rs",
-    "avant": "        render_ui(pixmap, store, ui, &self.typo_ecran, &self.theme, pointer);",
-    "apres": "        render_ui(pixmap, store, ui, &self.typography, &self.theme, pointer);",
+    "avant": "        let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);\n        render_ui(pixmap, store, ui, kit, pointer);",
+    "apres": "        let kit = (&self.typography, &self.theme, &self.sens_des_textes);\n        render_ui(pixmap, store, ui, kit, pointer);",
     "cmd": [
       "cargo",
       "test",
@@ -122,8 +122,8 @@
   {
     "nom": "GRILLE-1 — le rendu réduit écrit l'interface par la typographie du monde",
     "fichier": "crates/glucose-desktop/src/renderer.rs",
-    "avant": "        render_ui(plein, store, ui, &self.typo_ecran, &self.theme, pointer);",
-    "apres": "        render_ui(plein, store, ui, &self.typography, &self.theme, pointer);",
+    "avant": "        let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);\n        render_ui(plein, store, ui, kit, pointer);",
+    "apres": "        let kit = (&self.typography, &self.theme, &self.sens_des_textes);\n        render_ui(plein, store, ui, kit, pointer);",
     "cmd": [
       "cargo",
       "test",
@@ -139,8 +139,8 @@
   {
     "nom": "GRILLE-1 — la chrome confiée à la carte écrite par la typographie du monde",
     "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
-    "avant": "        let kit = (&self.typo_ecran, &self.theme);",
-    "apres": "        let kit = (&self.typography, &self.theme);",
+    "avant": "        let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);",
+    "apres": "        let kit = (&self.typography, &self.theme, &self.sens_des_textes);",
     "cmd": [
       "cargo",
       "test",
