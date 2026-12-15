@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "SCRIBE-115 dupliquer n'écoute plus le scribe",
+  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+  "avant": "            if let Some(Err(e)) = ecrit {",
+  "apres": "            if let Some(Err(e)) = ecrit.filter(|_| false) {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_115"]
+ }
+]

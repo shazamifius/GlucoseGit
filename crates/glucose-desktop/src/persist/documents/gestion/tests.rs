@@ -91,9 +91,36 @@ fn test_documents_2_un_nom_se_valide_ou_dit_pourquoi() {
 fn test_documents_2_la_copie_prend_le_premier_nom_libre() {
     let bac = Bac::neuf("copie");
     let x = bac.0.join("X.glucose");
-    assert_eq!(copie_libre(&x), bac.0.join("X copie.glucose"));
+    let premier = |x: &Path| noms_de_copie(x).next();
+    assert_eq!(premier(&x), Some(bac.0.join("X copie.glucose")));
     std::fs::write(bac.0.join("X copie.glucose"), b"x").expect("écrire");
-    assert_eq!(copie_libre(&x), bac.0.join("X copie 2.glucose"));
+    assert_eq!(premier(&x), Some(bac.0.join("X copie 2.glucose")));
+}
+
+/// **🐞 116 — la copie n'écrase pas un nom pris entre-temps** : le nom qu'on croyait libre est
+/// pris quand la copie arrive (ici, d'avance) ; elle le refuse d'un seul geste et prend le
+/// suivant ; ce qui était là garde ses octets, et aucun voisin ne traîne.
+#[test]
+fn bug_116_la_copie_saute_un_nom_pris_entre_temps() {
+    let bac = Bac::neuf("copie-course");
+    let x = bac.0.join("X.glucose");
+    std::fs::write(&x, b"original").expect("écrire");
+    let (pris, libre) = (
+        bac.0.join("X copie.glucose"),
+        bac.0.join("X copie 2.glucose"),
+    );
+    std::fs::write(&pris, b"d'un autre").expect("écrire");
+    let nom = crate::persist::atomic::copier_sous_un_nom_libre(&x, [pris.clone(), libre.clone()])
+        .expect("copié");
+    assert_eq!(nom, libre);
+    assert_eq!(
+        std::fs::read(&pris).expect("lire"),
+        b"d'un autre",
+        "rien d'écrasé"
+    );
+    assert_eq!(std::fs::read(&libre).expect("lire"), b"original");
+    let restes = std::fs::read_dir(&bac.0).expect("lire").count();
+    assert_eq!(restes, 3, "aucun voisin temporaire ne reste");
 }
 
 /// **Renommer un document fermé** : le fichier change de nom, rien d'autre ; la liste revient.
@@ -315,4 +342,34 @@ fn test_documents_2_dupliquer_attend_le_scribe() {
     let _ = lacher.join();
     let copie = bac.documents().join("Canevas 1 copie.glucose");
     assert!(porte(&copie, "t3"), "la copie a attendu le scribe");
+}
+
+/// **🐞 115 — dupliquer ne copie pas ce que le scribe n'a pas pu écrire** : son fil tombé, la
+/// duplication s'arrête et le dit, comme la fermeture ; aucune copie, l'original intact.
+#[test]
+fn bug_115_dupliquer_s_arrete_si_le_scribe_echoue() {
+    let bac = Bac::neuf("scribe-tombe");
+    let (mut app, chemin) = avec_un_document_ouvert(&bac);
+    let avant = std::fs::read(&chemin).expect("l'original");
+    app.disque
+        .ecriture
+        .as_ref()
+        .expect("une écriture")
+        .faire_tomber();
+    app.dupliquer_le_document(&chemin);
+    let copie = bac.documents().join("Canevas 1 copie.glucose");
+    assert!(
+        !copie.exists(),
+        "aucune copie d'un document peut-être incomplet"
+    );
+    assert_eq!(
+        std::fs::read(&chemin).expect("l'original"),
+        avant,
+        "l'original intact"
+    );
+    let dit = match &app.ui.question {
+        Some((_, Suite::Palette(e))) => e.note.clone().unwrap_or_default(),
+        _ => String::new(),
+    };
+    assert!(dit.contains("pas été dupliqué"), "elle le dit : {dit:?}");
 }

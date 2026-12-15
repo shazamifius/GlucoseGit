@@ -497,6 +497,12 @@ impl Ecriture {
         self.scribe.retenir()
     }
 
+    /// **Les épreuves seules** : fait tomber le fil du scribe (🐞 115).
+    #[cfg(test)]
+    pub fn faire_tomber(&self) {
+        self.scribe.faire_tomber();
+    }
+
     /// L'erreur d'écriture survenue depuis la dernière fois, que l'utilisateur doit lire.
     pub fn prendre_l_erreur(&self) -> Option<String> {
         self.scribe.prendre_l_erreur()

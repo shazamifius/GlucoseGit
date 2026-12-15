@@ -50,18 +50,18 @@ pub(crate) fn nom_valide(brut: &str) -> Result<String, String> {
     Ok(nom.to_string())
 }
 
-/// **Le premier nom libre d'une copie** : « X copie », puis « X copie 2 »…
-pub(crate) fn copie_libre(chemin: &Path) -> PathBuf {
+/// **Les noms d'une copie, dans l'ordre** : « X copie », puis « X copie 2 »… La copie prend le
+/// premier libre d'un seul geste ([`crate::persist::atomic::copier_sous_un_nom_libre`]) ; ceux
+/// qu'on voit pris sont sautés d'avance, sans que la sûreté en dépende (🐞 116).
+pub(crate) fn noms_de_copie(chemin: &Path) -> impl Iterator<Item = PathBuf> {
     let nom = nom_de(chemin);
-    let dossier = chemin.parent().unwrap_or(Path::new(""));
+    let dossier = chemin.parent().unwrap_or(Path::new("")).to_path_buf();
     (1u32..)
-        .map(|n| match n {
-            1 => format!("{nom} copie.{FILE_EXTENSION}"),
-            n => format!("{nom} copie {n}.{FILE_EXTENSION}"),
+        .map(move |n| match n {
+            1 => dossier.join(format!("{nom} copie.{FILE_EXTENSION}")),
+            n => dossier.join(format!("{nom} copie {n}.{FILE_EXTENSION}")),
         })
-        .map(|fichier| dossier.join(fichier))
-        .find(|p| !p.exists())
-        .unwrap_or_else(|| chemin.to_path_buf())
+        .filter(|p| !p.exists())
 }
 
 impl GlucoseApp {
@@ -156,16 +156,21 @@ impl GlucoseApp {
 
     /// **Duplique ce document** sous « X copie », rangé à côté.
     pub(crate) fn dupliquer_le_document(&mut self, chemin: &Path) {
-        // Le document ouvert : ce que son scribe tient encore se pose d'abord sur le disque.
+        // Le document ouvert : ce que son scribe tient encore se pose d'abord sur le disque. S'il
+        // n'y parvient pas, la copie serait peut-être incomplète : rien ne se copie, et on le dit,
+        // comme la fermeture (🐞 115).
         if self.project_path.as_deref() == Some(chemin) {
             self.consigner();
-            if let Some(ecriture) = &self.disque.ecriture {
-                let _ = ecriture.synchroniser();
+            let ecrit = self.disque.ecriture.as_ref().map(|e| e.synchroniser());
+            if let Some(Err(e)) = ecrit {
+                let dit = format!("« {} » n'a pas été dupliqué : {e}.", nom_de(chemin));
+                self.montrer_les_documents(Some(dit));
+                return;
             }
         }
-        let cible = copie_libre(chemin);
-        let arrive = match crate::persist::atomic::copier_d_un_bloc(chemin, &cible) {
-            Ok(()) => format!("« {} » est rangé dans les documents.", nom_de(&cible)),
+        let copie = crate::persist::atomic::copier_sous_un_nom_libre(chemin, noms_de_copie(chemin));
+        let arrive = match copie {
+            Ok(cible) => format!("« {} » est rangé dans les documents.", nom_de(&cible)),
             Err(e) => format!("« {} » n'a pas pu être dupliqué : {e}", nom_de(chemin)),
         };
         self.montrer_les_documents(Some(arrive));

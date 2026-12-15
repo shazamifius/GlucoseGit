@@ -1,0 +1,30 @@
+[
+ {
+  "nom": "EXCLUSIF-116 le renommage écrase de nouveau (Linux sans RENAME_NOREPLACE)",
+  "fichier": "crates/glucose-desktop/src/persist/atomic/exclusif.rs",
+  "avant": "            libc::RENAME_NOREPLACE as _,",
+  "apres": "            0 as _,",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_116"]
+ },
+ {
+  "nom": "EXCLUSIF-116 la copie ne passe plus au nom suivant",
+  "fichier": "crates/glucose-desktop/src/persist/atomic.rs",
+  "avant": "                Some(suivant) => nom = suivant,",
+  "apres": "                Some(_) => { discard(&temp); return Err(pris()); }",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_116"]
+ },
+ {
+  "nom": "EXCLUSIF-116 le lien dur écrase (remplacé par un renommage)",
+  "fichier": "crates/glucose-desktop/src/persist/atomic/exclusif.rs",
+  "avant": "    std::fs::hard_link(source, path)?;",
+  "apres": "    std::fs::write(path, std::fs::read(source)?)?;",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_116"]
+ },
+ {
+  "nom": "EXCLUSIF-116 la copie laisse un voisin derrière elle",
+  "fichier": "crates/glucose-desktop/src/persist/atomic.rs",
+  "avant": "            Ok(()) => return Ok(nom),",
+  "apres": "            Ok(()) => { let _ = std::fs::write(temp_sibling(&nom), b\"reste\"); return Ok(nom) }",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_116"]
+ }
+]

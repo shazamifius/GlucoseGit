@@ -171,15 +171,13 @@ pub fn charger(chemin: &std::path::Path) -> Result<Etat, String> {
     }
 }
 
-/// **Écrit l'état** d'un bloc (la loi de `persist::atomic` : jamais à moitié), lisible seulement
-/// par l'utilisateur.
+/// **Écrit l'état** d'un bloc (la loi de `persist::atomic` : jamais à moitié), **lisible de son
+/// seul utilisateur dès sa création** — un secret, jamais un fichier écrit lisible puis fermé
+/// (🐞 117 : un instant lisible par les autres comptes, et l'échec de la fermeture tu).
 pub fn enregistrer(chemin: &std::path::Path, etat: &Etat) -> Result<(), String> {
-    crate::persist::atomic::ecrire_d_un_bloc(chemin, etat.ecrire().as_bytes())
-        .map_err(|e| format!("{} : {e}", chemin.display()))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(chemin, std::fs::Permissions::from_mode(0o600)).ok();
-    }
-    Ok(())
+    crate::persist::atomic::poser_un_secret_d_un_bloc(chemin, etat.ecrire().as_bytes())
+        .map_err(|e| format!("{} : {e}", chemin.display()))
 }
+
+#[cfg(all(test, unix))]
+mod tests;

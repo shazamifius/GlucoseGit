@@ -92,6 +92,9 @@ pub enum Ordre {
     /// coup sûr une course contre lui (DOCUMENTS-2).
     #[cfg(test)]
     Retenir(std::sync::mpsc::Receiver<()>),
+    /// **Le fil tombe** (🐞 115) : ce qui l'attend apprend qu'il s'est arrêté.
+    #[cfg(test)]
+    Tomber,
 }
 
 /// La poignée du fil d'écriture. Le lâcher attend que tout soit écrit et synchronisé.
@@ -219,6 +222,12 @@ impl Scribe {
         let (relache, attente) = channel();
         self.envoyer(Ordre::Retenir(attente));
         relache
+    }
+
+    /// **Fait tomber le fil d'écriture** (🐞 115) : la synchronisation suivante échoue.
+    #[cfg(test)]
+    pub fn faire_tomber(&self) {
+        self.envoyer(Ordre::Tomber);
     }
 
     /// L'erreur d'écriture survenue depuis le dernier appel, s'il y en a une.
@@ -410,6 +419,10 @@ impl Plume {
             Ordre::Retenir(relache) => {
                 let _ = relache.recv();
                 Ok(())
+            }
+            #[cfg(test)]
+            Ordre::Tomber => {
+                std::panic::resume_unwind(Box::new("le fil d'écriture tombe (épreuve)"))
             }
         }
     }

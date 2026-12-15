@@ -16,6 +16,8 @@
 //! Le temporaire est dans le **même dossier** que la destination : un `rename` entre volumes
 //! n'est pas atomique (et échoue purement et simplement sous Windows).
 
+mod exclusif;
+
 use crate::error::{DesktopError, DesktopResult};
 use std::fs::File;
 use std::io::Write;
@@ -92,28 +94,59 @@ pub fn ecrire_en_flux(
 /// **Copie `source` à `path`** sous la même loi : la copie entière et poussée sur le disque
 /// avant de prendre la place de ce qui s'y trouvait (« Enregistrer sous », SAUVER-1).
 pub fn copier_d_un_bloc(source: &Path, path: &Path) -> std::io::Result<()> {
-    poser_d_un_bloc(path, |temp| {
-        std::fs::copy(source, temp)?;
-        // Pousser jusqu'au disque demande un droit d'écriture sous Windows.
-        std::fs::OpenOptions::new()
-            .write(true)
-            .open(temp)?
-            .sync_all()
-    })
+    poser_d_un_bloc(path, |temp| copier_et_pousser(source, temp))
 }
 
-/// **Renomme `source` en `path`, sans jamais écraser ce qui s'y trouve** (DOCUMENTS-2) :
-/// sous Windows, `rename` remplace la destination en silence ; un nom déjà pris est donc
-/// refusé avant. Un seul `rename`, dans le même dossier : le fichier ne passe par aucun état
-/// intermédiaire.
-pub fn renommer_sans_ecraser(source: &Path, path: &Path) -> std::io::Result<()> {
-    if path.exists() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::AlreadyExists,
-            "ce nom est déjà pris",
-        ));
+/// La copie entière de `source` dans `temp`, poussée jusqu'au disque.
+fn copier_et_pousser(source: &Path, temp: &Path) -> std::io::Result<()> {
+    std::fs::copy(source, temp)?;
+    // Pousser jusqu'au disque demande un droit d'écriture sous Windows.
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(temp)?
+        .sync_all()
+}
+
+/// **Copie `source` sous le premier de ces `noms` qui soit libre, sans jamais écraser** (🐞 116) :
+/// une seule copie, entière et poussée sur le disque, puis le premier nom qu'elle prend **d'un
+/// seul geste** ([`renommer_sans_ecraser`]) ; un nom pris entre-temps passe au suivant. Rend le
+/// nom pris. Les noms vivent dans le même dossier.
+pub fn copier_sous_un_nom_libre(
+    source: &Path,
+    noms: impl IntoIterator<Item = PathBuf>,
+) -> std::io::Result<PathBuf> {
+    let mut noms = noms.into_iter();
+    let pris = || std::io::Error::new(std::io::ErrorKind::AlreadyExists, "aucun nom libre");
+    let mut nom = noms.next().ok_or_else(pris)?;
+    let temp = temp_sibling(&nom);
+    if let Err(err) = copier_et_pousser(source, &temp) {
+        discard(&temp);
+        return Err(err);
     }
-    std::fs::rename(source, path)?;
+    loop {
+        match renommer_sans_ecraser(&temp, &nom) {
+            Ok(()) => return Ok(nom),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => match noms.next() {
+                Some(suivant) => nom = suivant,
+                None => {
+                    discard(&temp);
+                    return Err(pris());
+                }
+            },
+            Err(e) => {
+                discard(&temp);
+                return Err(e);
+            }
+        }
+    }
+}
+
+/// **Renomme `source` en `path`, sans jamais écraser ce qui s'y trouve** (DOCUMENTS-2) : un nom
+/// pris est refusé **par le geste même** (`ErrorKind::AlreadyExists`), jamais regardé avant —
+/// regarder puis renommer laissait un trou entre les deux (🐞 116, [`exclusif`]). Dans le même
+/// dossier : le fichier ne passe par aucun état intermédiaire.
+pub fn renommer_sans_ecraser(source: &Path, path: &Path) -> std::io::Result<()> {
+    exclusif::renommer_exclusif(source, path)?;
     sync_parent(path)
 }
 
@@ -182,7 +215,19 @@ fn poser_d_un_bloc(
         discard(&temp);
         return Err(err);
     }
+    #[cfg(test)]
+    if let Some(regarder) = A_L_INSTANT.get() {
+        regarder(path);
+    }
     sync_parent(path)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// **Les épreuves seules : le fichier, à l'instant où il prend son nom** (🐞 117) — ce
+    /// qu'un autre compte pourrait lire à ce moment-là, avant tout geste qui suivrait.
+    pub(crate) static A_L_INSTANT: std::cell::Cell<Option<fn(&Path)>> =
+        const { std::cell::Cell::new(None) };
 }
 
 /// Écrit le temporaire et le pousse jusqu'au disque.
