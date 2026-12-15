@@ -13,7 +13,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
 /// Une application dont la boîte reçoit ce qu'une épreuve y dépose.
-fn app_et_boite() -> (GlucoseApp, Boite) {
+pub(super) fn app_et_boite() -> (GlucoseApp, Boite) {
     let mut app = GlucoseApp::new();
     let boite = Boite::nouvelle(Arc::new(|| {}));
     app.lancement.agents = Agents::avec_la_boite(boite.clone());
@@ -21,7 +21,7 @@ fn app_et_boite() -> (GlucoseApp, Boite) {
 }
 
 /// Un agent dépose un appel ; on garde de quoi lire sa réponse.
-fn appeler(boite: &Boite, client: &str, nom: &str, arguments: &str) -> Receiver<String> {
+pub(super) fn appeler(boite: &Boite, client: &str, nom: &str, arguments: &str) -> Receiver<String> {
     let (envoi, attente) = channel();
     boite.deposer(Demande {
         appel: Appel {
@@ -38,7 +38,7 @@ fn appeler(boite: &Boite, client: &str, nom: &str, arguments: &str) -> Receiver<
 }
 
 /// La réponse est-elle une erreur d'outil ?
-fn en_erreur(ligne: &str) -> bool {
+pub(super) fn en_erreur(ligne: &str) -> bool {
     let r = Json::lire(ligne).expect("une réponse");
     r.get("result")
         .and_then(|r| r.get("isError"))
@@ -46,7 +46,7 @@ fn en_erreur(ligne: &str) -> bool {
         .expect("isError")
 }
 
-fn existe(app: &GlucoseApp, id: &str) -> bool {
+pub(super) fn existe(app: &GlucoseApp, id: &str) -> bool {
     let b = app.store.project.active_board_id.clone();
     app.store.project.annotation(&b, id).is_some()
 }

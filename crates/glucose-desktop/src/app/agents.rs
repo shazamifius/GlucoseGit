@@ -514,4 +514,6 @@ fn repondre(d: Demande, issue: Result<Json, String>) {
 }
 
 #[cfg(test)]
+mod bug_122_tests;
+#[cfg(test)]
 mod tests;

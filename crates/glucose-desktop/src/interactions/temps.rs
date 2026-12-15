@@ -193,7 +193,8 @@ impl GlucoseApp {
         let mut passe = passe;
         // On regarde le passé d'où l'on est : la caméra ne saute pas.
         Vue::de(&self.store.project).poser(&mut passe);
-        self.store.load_project(passe);
+        // Le même document, un autre instant : son identité reste (🐞 122).
+        self.store.revoir(passe);
         // Défaire, dans le passé, ne doit pas défaire le présent.
         self.store.journal = Journal::new(UNDO_DEPTH);
         self.store.bump_version();
@@ -228,7 +229,7 @@ impl GlucoseApp {
         };
         let mut present = voyage.present;
         Vue::de(&self.store.project).poser(&mut present);
-        self.store.load_project(present);
+        self.store.revoir(present);
         self.store.journal = voyage.journal;
         if let Some(p) = voyage.partage {
             self.store.reprendre_le_partage(p);

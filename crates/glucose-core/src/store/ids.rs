@@ -144,10 +144,25 @@ impl Store {
     pub fn load_project(&mut self, project: Project) -> usize {
         // Un autre document : le canevas partagé était celui d'avant (CLIENT-1).
         self.quitter_le_partage();
-        self.project = project;
-        // Un autre document : la fenêtre des liens montrait ceux de l'ancien (LIEN-3).
-        self.fenetre_des_liens = None;
         self.identite = identite_d_instant();
+        // Ce que les agents avaient posé appartient à l'autre document (MAIN-1) ; celui qu'on
+        // ouvre dit le sien, lu dans son histoire.
+        self.journal.des_agents.clear();
+        self.journal.provenances.clear();
+        // RETOUR-1 : les lieux de l'autre document ne mènent nulle part dans celui-ci.
+        self.histoire_de_la_vue.oublier();
+        self.revoir(project)
+    }
+
+    /// **Le même document, à un autre instant** (la Time Machine, 🐞 122) : son état change, pas
+    /// lui. Son identité reste — l'accord « Toujours » des agents et ce qui se retient par
+    /// document s'y attachent —, ses lieux aussi ; le partage, la Time Machine le met de côté
+    /// elle-même. Ce qui suit vaut pour tout état adopté hors du journal ; rend ce que
+    /// [`Store::load_project`] rend.
+    pub fn revoir(&mut self, project: Project) -> usize {
+        self.project = project;
+        // L'état a changé : la fenêtre des liens montrait ceux d'avant (LIEN-3).
+        self.fenetre_des_liens = None;
         self.resync_next_id();
         let repaired = self.repair_domain_assignments();
         // Fiche 09 § 1 : la caméra d'un fichier — abîmé, ou écrit par une autre version —
@@ -155,15 +170,9 @@ impl Store {
         for b in &mut self.project.boards {
             b.viewport = b.viewport.normalized();
         }
-        // JRN-2 : le document vient d'être remplacé en dehors du journal ; ses index ne
-        // décrivent plus rien. On vide plutôt que de garder une pile qui ment.
+        // JRN-2 : l'état vient d'être remplacé en dehors du journal ; ses index ne décrivent
+        // plus rien. On vide plutôt que de garder une pile qui ment.
         self.journal.clear();
-        // Ce que les agents avaient posé appartient à l'autre document (MAIN-1) ; celui qu'on
-        // ouvre dit le sien, lu dans son histoire.
-        self.journal.des_agents.clear();
-        self.journal.provenances.clear();
-        // RETOUR-1 : les lieux de l'autre document ne mènent nulle part dans celui-ci.
-        self.histoire_de_la_vue.oublier();
         self.clear_selection();
         self.folder_stack = build_folder_stack(&self.project.boards, &self.project.active_board_id);
         repaired
@@ -220,6 +229,24 @@ mod tests {
             store.project.active_board_id, "main",
             "le même nom de tableau"
         );
+    }
+
+    /// **🐞 122 — la Time Machine revoit le même document** : un autre instant ne change ni son
+    /// identité (l'accord « Toujours » des agents s'y attache) ni ses lieux ; un autre document,
+    /// si (l'épreuve d'au-dessus).
+    #[test]
+    fn bug_122_revoir_un_instant_garde_l_identite_et_les_lieux() {
+        let mut store = Store::new("P");
+        store.identite = "/un/document.glucose".into();
+        store.histoire_de_la_vue.noter(crate::store::retour::Lieu {
+            tableau: "main".into(),
+            vue: crate::types::Viewport::default(),
+        });
+        store.revoir(Project::new("P"));
+        assert_eq!(store.identite, "/un/document.glucose");
+        assert!(store.histoire_de_la_vue.peut_reculer(), "ses lieux restent");
+        store.load_project(Project::new("Autre"));
+        assert_ne!(store.identite, "/un/document.glucose");
     }
 
     /// **MAIN-1 — un document chargé oublie la provenance de l'autre** (fiche 108) : ce qu'un
