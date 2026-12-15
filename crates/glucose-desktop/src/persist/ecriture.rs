@@ -503,6 +503,12 @@ impl Ecriture {
         self.scribe.faire_tomber();
     }
 
+    /// **Les épreuves seules** : fait rater une écriture du scribe (🐞 120).
+    #[cfg(test)]
+    pub fn faire_rater(&self) {
+        self.scribe.faire_rater();
+    }
+
     /// L'erreur d'écriture survenue depuis la dernière fois, que l'utilisateur doit lire.
     pub fn prendre_l_erreur(&self) -> Option<String> {
         self.scribe.prendre_l_erreur()

@@ -373,3 +373,36 @@ fn bug_115_dupliquer_s_arrete_si_le_scribe_echoue() {
     };
     assert!(dit.contains("pas été dupliqué"), "elle le dit : {dit:?}");
 }
+
+/// **🐞 120 — une écriture ratée ne passe pas pour faite** : refusée (un disque plein), la
+/// synchronisation qui suit le dit — une fois, à qui l'attend ; la suivante repart d'un disque
+/// à jour. Et la duplication, qui s'y fie (🐞 115), s'arrête.
+#[test]
+fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
+    let bac = Bac::neuf("ecriture-ratee");
+    let (mut app, chemin) = avec_un_document_ouvert(&bac);
+    let board = app.store.project.active_board_id.clone();
+    let geste = |app: &mut GlucoseApp, id: &str| {
+        app.disque
+            .ecriture
+            .as_ref()
+            .expect("une écriture")
+            .faire_rater();
+        let t = Annotation::text(id, 0.0, 200.0, "refusé par le disque");
+        app.store.add_annotation(&board, t);
+        app.consigner();
+    };
+    geste(&mut app, "t-refuse");
+    let ecriture = app.disque.ecriture.as_ref().expect("une écriture");
+    assert!(
+        ecriture.synchroniser().is_err(),
+        "l'échec se dit à qui attend"
+    );
+    assert!(ecriture.synchroniser().is_ok(), "dit une fois");
+    geste(&mut app, "t-refuse-2");
+    app.dupliquer_le_document(&chemin);
+    assert!(
+        !bac.documents().join("Canevas 1 copie.glucose").exists(),
+        "aucune copie d'un document dont une écriture a raté"
+    );
+}

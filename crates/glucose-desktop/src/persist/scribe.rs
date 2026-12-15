@@ -33,6 +33,7 @@
 //! Le fichier du document s'ouvre pour y écrire **seul** ([`super::verrou`]).
 
 mod alleger;
+mod bout;
 mod depart;
 mod octets;
 mod poids;
@@ -95,6 +96,9 @@ pub enum Ordre {
     /// **Le fil tombe** (🐞 115) : ce qui l'attend apprend qu'il s'est arrêté.
     #[cfg(test)]
     Tomber,
+    /// **La prochaine écriture refusée** (🐞 120), comme un disque plein : le fil continue.
+    #[cfg(test)]
+    Rater,
 }
 
 /// La poignée du fil d'écriture. Le lâcher attend que tout soit écrit et synchronisé.
@@ -230,6 +234,12 @@ impl Scribe {
         self.envoyer(Ordre::Tomber);
     }
 
+    /// **Fait rater une écriture** (🐞 120), sans arrêter le fil.
+    #[cfg(test)]
+    pub fn faire_rater(&self) {
+        self.envoyer(Ordre::Rater);
+    }
+
     /// L'erreur d'écriture survenue depuis le dernier appel, s'il y en a une.
     pub fn prendre_l_erreur(&self) -> Option<String> {
         self.erreur.lock().ok()?.take()
@@ -272,6 +282,12 @@ struct Plume {
     /// Les en-têtes qui attendent sa réponse pour être réparés (fiche 334).
     a_reparer: Vec<glucose_core::persist::histoire::EnTeteRefait>,
     poids: poids::Poids,
+    /// **Le premier échec d'écriture depuis la dernière réponse** (🐞 120) : `synchroniser` promet
+    /// que tout ce qui a été confié est sur le disque ; une écriture refusée en chemin — dans ce
+    /// tour ou un autre — se dit donc à qui l'attend, une fois. Sans lui, le seul `fsync` répondait
+    /// « fait », et la fermeture comme la duplication s'y fiaient. Un refus qui n'est pas une
+    /// écriture (une image vide, une image jamais arrivée) n'en est pas un.
+    rate: Option<String>,
 }
 
 /// **La preuve que ce qui a été confié au fichier est sur le disque.** Seul
@@ -314,7 +330,11 @@ fn vie(
                 signaler(erreur, &e);
             }
         }
-        let fin = fin.map(|_| ());
+        let fin = match fin {
+            Ok(_) if tour.attentes.is_empty() => Ok(()),
+            Ok(_) => plume.rate.take().map_or(Ok(()), Err),
+            Err(e) => Err(e),
+        };
         for r in tour.attentes {
             let _ = r.send(fin.clone());
         }
@@ -381,6 +401,7 @@ impl Plume {
             repare,
             a_reparer,
             poids: poids::Poids::new(depart.depuis, depart.taille, instantane_du),
+            rate: None,
         })
     }
 
@@ -424,6 +445,11 @@ impl Plume {
             Ordre::Tomber => {
                 std::panic::resume_unwind(Box::new("le fil d'écriture tombe (épreuve)"))
             }
+            #[cfg(test)]
+            Ordre::Rater => {
+                bout::RATER.set(true);
+                Ok(())
+            }
         }
     }
 
@@ -459,23 +485,6 @@ impl Plume {
     }
 
     /// Ajoute ces morceaux à la suite du fichier.
-    fn ajouter(&mut self, morceaux: &[&[u8]]) -> Result<(), String> {
-        let dire = |e: std::io::Error| format!("{} : {e}", self.chemin.display());
-        if self.a_relever {
-            self.fichier.seek(SeekFrom::Start(8)).map_err(dire)?;
-            self.fichier
-                .write_all(&glucose_core::persist::container::CONTAINER_VERSION.to_le_bytes())
-                .map_err(dire)?;
-            self.a_relever = false;
-        }
-        self.fichier.seek(SeekFrom::Start(self.fin)).map_err(dire)?;
-        for m in morceaux {
-            self.fichier.write_all(m).map_err(dire)?;
-            self.fin += m.len() as u64;
-        }
-        Ok(())
-    }
-
     fn sceller(&mut self, cle: &str, octets: Octets, objets: &Objets) -> Result<(), String> {
         let octets = octets::lire_les_octets(cle, octets)?;
         // Zéro octet n'est jamais une image : sceller le vide, c'est perdre l'image sans le
