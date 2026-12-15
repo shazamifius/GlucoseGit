@@ -118,7 +118,17 @@ impl GlucoseApp {
 
     /// Le chemin est connu : enregistrer, confirmer ou dire pourquoi ça a échoué.
     pub(crate) fn save_to(&mut self, path: PathBuf) {
-        let message = match self.try_save(&path) {
+        self.enregistrer_a(path, true);
+    }
+
+    /// **Le document ouvert prend ce nom, sans jamais écraser ce qui le porte** (🐞 119) : un nom
+    /// pris entre la question et la copie est refusé dans le geste même.
+    pub(crate) fn changer_le_nom_du_document(&mut self, path: PathBuf) {
+        self.enregistrer_a(path, false);
+    }
+
+    fn enregistrer_a(&mut self, path: PathBuf, ecraser: bool) {
+        let message = match self.try_save(&path, ecraser) {
             Ok(report) => {
                 self.retenir_le_document(&path);
                 self.project_path = Some(path);
@@ -144,7 +154,7 @@ impl GlucoseApp {
     ///   tel quel, histoire comprise, et continuer dans la copie ;
     /// * pour un document qui n'a encore aucun fichier — l'écrire là : sa base, ses gestes,
     ///   ses images.
-    fn try_save(&mut self, path: &Path) -> DesktopResult<SaveReport> {
+    fn try_save(&mut self, path: &Path, ecraser: bool) -> DesktopResult<SaveReport> {
         let echec = |reason: String| DesktopError::SaveFailed {
             path: path.display().to_string(),
             reason,
@@ -166,8 +176,14 @@ impl GlucoseApp {
                     .ecriture
                     .as_mut()
                     .ok_or_else(|| echec("aucun fichier ouvert".to_string()))?
-                    .deplacer(path.to_path_buf())
+                    .deplacer(path.to_path_buf(), ecraser)
                     .map_err(echec)?;
+            }
+            // Sans écriture, il naîtrait par-dessus ce qui porte ce nom.
+            None if !ecraser => {
+                return Err(echec(
+                    "il ne s'écrit pas ici : il ne change pas de nom".into(),
+                ))
             }
             None => self
                 .naitre(path.to_path_buf(), false, instant)

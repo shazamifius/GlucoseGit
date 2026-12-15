@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "RENOMMER-119 le scribe copie par-dessus (l'ancien chemin)",
+  "fichier": "crates/glucose-desktop/src/persist/scribe.rs",
+  "avant": "            false => {\n                super::atomic::copier_sous_un_nom_libre(&self.chemin, [vers.clone()]).map(drop)\n            }",
+  "apres": "            false => super::atomic::copier_d_un_bloc(&self.chemin, &vers),",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_119"]
+ },
+ {
+  "nom": "RENOMMER-119 renommer redevient « Enregistrer sous »",
+  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+  "avant": "        self.changer_le_nom_du_document(cible.to_path_buf());",
+  "apres": "        self.save_to(cible.to_path_buf());",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_119"]
+ },
+ {
+  "nom": "RENOMMER-119 sans fichier, il naît par-dessus",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "            None if !ecraser => {",
+  "apres": "            None if false => {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_119"]
+ }
+]

@@ -147,9 +147,9 @@ impl GlucoseApp {
             return crate::persist::atomic::renommer_sans_ecraser(chemin, cible)
                 .map_err(|e| e.to_string());
         }
-        self.save_to(cible.to_path_buf());
+        self.changer_le_nom_du_document(cible.to_path_buf());
         if self.project_path.as_deref() != Some(cible) {
-            return Err("sa copie n'a pas pu s'écrire".into());
+            return Err("sa copie n'a pas pu prendre ce nom".into());
         }
         std::fs::remove_file(chemin).map_err(|e| format!("l'ancien fichier reste : {e}"))
     }

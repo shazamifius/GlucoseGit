@@ -406,3 +406,47 @@ fn bug_120_une_ecriture_ratee_ne_passe_pas_pour_faite() {
         "aucune copie d'un document dont une écriture a raté"
     );
 }
+
+/// **🐞 119 — renommer le document ouvert n'écrase jamais** : le nom visé est pris entre la
+/// question et la copie (ici, d'avance, sans le regard de la liste) ; le scribe le refuse dans le
+/// geste même, le refus se dit, ce qui portait ce nom garde ses octets, le document reste où il
+/// était.
+#[test]
+fn bug_119_renommer_le_document_ouvert_n_ecrase_pas() {
+    let bac = Bac::neuf("renommer-ouvert");
+    let (mut app, chemin) = avec_un_document_ouvert(&bac);
+    let pris = bac.documents().join("Pris.glucose");
+    std::fs::write(&pris, b"d'un autre").expect("écrire");
+    let dit = app.changer_de_nom(&chemin, &pris).expect_err("refusé");
+    assert!(dit.contains("prendre ce nom"), "le refus se dit : {dit}");
+    assert_eq!(
+        std::fs::read(&pris).expect("lire"),
+        b"d'un autre",
+        "rien d'écrasé"
+    );
+    assert_eq!(
+        app.project_path.as_deref(),
+        Some(chemin.as_path()),
+        "il reste où il était"
+    );
+    // Fermé, pour qu'une autre application le lise : il est tenu tant qu'il est ouvert.
+    app.adopter_un_document_vierge();
+    assert!(porte(&chemin, "t1"), "et il garde ce qu'il porte");
+}
+
+/// **🐞 119 — un document sans fichier ne naît pas par-dessus un nom pris** en changeant de nom :
+/// il n'a rien à copier, il refuse.
+#[test]
+fn bug_119_sans_fichier_il_ne_nait_pas_par_dessus() {
+    let bac = Bac::neuf("renommer-sans-fichier");
+    let mut app = GlucoseApp::new();
+    let pris = bac.0.join("Pris.glucose");
+    std::fs::write(&pris, b"d'un autre").expect("écrire");
+    app.changer_le_nom_du_document(pris.clone());
+    assert_eq!(
+        std::fs::read(&pris).expect("lire"),
+        b"d'un autre",
+        "rien d'écrasé"
+    );
+    assert_eq!(app.project_path, None, "il n'a pas pris ce nom");
+}

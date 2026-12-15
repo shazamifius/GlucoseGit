@@ -79,6 +79,9 @@ pub enum Ordre {
     Deplacer {
         vers: PathBuf,
         oublier: bool,
+        /// Remplacer ce qui porte déjà ce nom (« Enregistrer sous », confirmé), ou le refuser
+        /// (renommer le document ouvert, 🐞 119).
+        ecraser: bool,
         reponse: Sender<Result<(), String>>,
     },
     /// Récrire le fichier à côté, comparer, le remplacer (fiche 331).
@@ -200,11 +203,12 @@ impl Scribe {
     }
 
     /// Continue l'écriture dans `vers`, copie exacte du fichier courant.
-    pub fn deplacer(&self, vers: PathBuf, oublier: bool) -> Result<(), String> {
+    pub fn deplacer(&self, vers: PathBuf, oublier: bool, ecraser: bool) -> Result<(), String> {
         let (reponse, attente) = channel();
         self.envoyer(Ordre::Deplacer {
             vers,
             oublier,
+            ecraser,
             reponse,
         });
         attente
@@ -430,9 +434,10 @@ impl Plume {
             Ordre::Deplacer {
                 vers,
                 oublier,
+                ecraser,
                 reponse,
             } => {
-                let fait = self.deplacer(vers, oublier, objets);
+                let fait = self.deplacer(vers, (oublier, ecraser), objets);
                 let _ = reponse.send(fait.clone());
                 fait
             }
@@ -532,7 +537,12 @@ impl Plume {
             .map_err(|e| e.to_string())
     }
 
-    fn deplacer(&mut self, vers: PathBuf, oublier: bool, objets: &Objets) -> Result<(), String> {
+    fn deplacer(
+        &mut self,
+        vers: PathBuf,
+        (oublier, ecraser): (bool, bool),
+        objets: &Objets,
+    ) -> Result<(), String> {
         let jeton = self.synchroniser()?;
         // Hors de Windows, renommer par-dessus un document qu'un autre écrit réussirait : il
         // écrirait ensuite dans un fichier que plus personne ne voit.
@@ -543,9 +553,15 @@ impl Plume {
         // La copie entière, poussée sur le disque, puis à sa place : un « Enregistrer sous »
         // interrompu — une coupure de courant comprise — ne laisse jamais sous ce nom un
         // fichier à moitié copié, ni ne retire celui qu'il remplace (SAUVER-1). La copie
-        // était renommée **avant** d'être poussée sur le disque.
-        super::atomic::copier_d_un_bloc(&self.chemin, &vers)
-            .map_err(|e| verrou::dire(&vers, &e))?;
+        // était renommée **avant** d'être poussée sur le disque. Sans écraser, le nom pris se
+        // refuse dans le geste même, par la loi de la copie (🐞 116, 119).
+        let copie = match ecraser {
+            true => super::atomic::copier_d_un_bloc(&self.chemin, &vers),
+            false => {
+                super::atomic::copier_sous_un_nom_libre(&self.chemin, [vers.clone()]).map(drop)
+            }
+        };
+        copie.map_err(|e| verrou::dire(&vers, &e))?;
         let nouveau = verrou::ouvrir_seul(&mut OpenOptions::new(), &vers)?;
         let ancien = std::mem::replace(&mut self.chemin, vers);
         self.fichier = nouveau;

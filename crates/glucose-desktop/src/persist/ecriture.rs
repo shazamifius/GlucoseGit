@@ -445,9 +445,11 @@ impl Ecriture {
         self.envoyer(nature::VUE, histoire::contenu_vue(&Vue::de(projet)));
     }
 
-    /// Continue dans `vers`, copie exacte du fichier courant. Un brouillon est oublié.
-    pub fn deplacer(&mut self, vers: PathBuf) -> Result<(), String> {
-        self.scribe.deplacer(vers.clone(), self.brouillon)?;
+    /// Continue dans `vers`, copie exacte du fichier courant — en remplaçant ce qui y est, ou en
+    /// le refusant (`ecraser`, 🐞 119). Un brouillon est oublié.
+    pub fn deplacer(&mut self, vers: PathBuf, ecraser: bool) -> Result<(), String> {
+        self.scribe
+            .deplacer(vers.clone(), self.brouillon, ecraser)?;
         self.chemin = vers;
         self.brouillon = false;
         Ok(())
