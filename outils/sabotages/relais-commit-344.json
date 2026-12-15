@@ -1,0 +1,123 @@
+[
+ {
+  "nom": "RELAIS-344 le commit ferme même quand une tâche de fond attend",
+  "fichier": "outils/relais/loi.py",
+  "avant": "    return bool(depart and tete and tete != depart and not en_fond)",
+  "apres": "    return bool(depart and tete and tete != depart)",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 HEAD immobile ferme aussi",
+  "fichier": "outils/relais/loi.py",
+  "avant": "    return bool(depart and tete and tete != depart and not en_fond)",
+  "apres": "    return bool(depart and tete and not en_fond)",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 la passation récrite se redemande (un tour de plus)",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        session[\"passation_avant\"] = session.get(\"passation_depart\")\n",
+  "apres": "        pass\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 une passation d'avant le commit vaut pour lui",
+  "fichier": "outils/relais/relais.py",
+  "avant": "        session[\"passation_depart\"] = passation_vue  #",
+  "apres": "        pass  #",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 un échec ne compte plus",
+  "fichier": "outils/relais/loi.py",
+  "avant": "    return echecs + 1\n",
+  "apres": "    return echecs\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 un commit ne remet plus à zéro",
+  "fichier": "outils/relais/loi.py",
+  "avant": "    if tete != depart or motif == \"retrait\":",
+  "apres": "    if motif == \"retrait\":",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 un arbre propre compte pour un échec",
+  "fichier": "outils/relais/loi.py",
+  "avant": "    if motif in CLOTURES_SANS_SUITE_DUE or not en_travail:",
+  "apres": "    if motif in CLOTURES_SANS_SUITE_DUE:",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 rien n'est mis de côté",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    mis = git(\"stash\", \"push\", \"--include-untracked\", \"-m\", nom) is not None",
+  "apres": "    mis = True",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 une session close se compte à chaque tour",
+  "fichier": "outils/relais/relais.py",
+  "avant": "    if not session.get(\"depuis\") or session.get(\"depuis\") == memoire.get(\"echecs_de\"):",
+  "apres": "    if not session.get(\"depuis\"):",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 après trois échecs, une jauge fait repartir",
+  "fichier": "outils/relais/loi.py",
+  "avant": "              and not (nom == \"jauges\" and clos.get(\"motif\") == \"echecs\")]",
+  "apres": "              ]",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ },
+ {
+  "nom": "RELAIS-344 après trois échecs, tout repart aussitôt",
+  "fichier": "outils/relais/loi.py",
+  "avant": "CLOTURES_SANS_SUITE_DUE = (\"reserve\", \"repos\", \"sec\", \"echecs\")",
+  "apres": "CLOTURES_SANS_SUITE_DUE = (\"reserve\", \"repos\", \"sec\")",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils/relais && python3 -m unittest test_relais"
+  ]
+ }
+]
