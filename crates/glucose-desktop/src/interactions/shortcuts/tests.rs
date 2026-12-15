@@ -651,20 +651,6 @@ fn test_le_clic_qui_rend_le_premier_plan_n_agit_pas_sur_le_canevas() {
     );
 }
 
-/// **Apres un mouvement de souris, le clic redevient un geste.**
-///
-/// Quelqu'un qui revient par Alt+Tab, bouge la souris puis clique veut vraiment cliquer. Sans
-/// ce second test, avaler TOUS les clics passerait le premier -- et Glucose serait
-/// inutilisable a chaque retour au premier plan.
-#[test]
-fn test_apres_un_mouvement_le_clic_redevient_un_geste() {
-    let mut app = app_with(1);
-    app.clic_de_reveil = true;
-    // Ce que `CursorMoved` fait du drapeau, et c'est tout ce qui est en jeu.
-    app.clic_de_reveil = false;
-    assert!(app.ce_clic_agit(ElementState::Pressed));
-}
-
 /// **Le relachement part avec l'appui qu'il termine.**
 ///
 /// Sans cela la seconde moitie d'un geste arrive sans la premiere, et c'est ce qui referme un

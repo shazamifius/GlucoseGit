@@ -55,9 +55,9 @@ impl GlucoseApp {
                 // nous a dit que Ctrl avait ete relache pendant qu'un autre logiciel l'avait.
                 self.modifiers = winit::keyboard::ModifiersState::empty();
             }
+            // Le mouvement ne touche pas au réveil (🐞 131) : seule la fin de la salve le fait
+            // tomber. macOS envoie un mouvement juste avant l'appui qui l'active.
             WindowEvent::CursorMoved { position, .. } => {
-                // La souris a bouge : le prochain clic est voulu, pas une formalite.
-                self.clic_de_reveil = false;
                 // GLUCOSE_PERF : le temps de CHAQUE mouvement, geste compris (la poussée, l'écriture) —
                 // le dessin d'une image ne dit pas ce que coûte la main (🐞 69, fiche 299).
                 let debut = std::time::Instant::now();
@@ -412,7 +412,8 @@ mod tests {
     }
 
     /// Un focus rendu, puis un appui sur le vide : la sélection dit si le clic a agi.
-    fn reveil_puis_clic(fin_de_salve_entre: bool) -> usize {
+    /// `bouger` envoie un mouvement juste avant l'appui, comme macOS dans `mouseDown:`.
+    fn reveil_puis_clic(fin_de_salve_entre: bool, bouger: bool) -> usize {
         use glucose_core::types::BoardImage;
         let mut app = GlucoseApp::new();
         let board = app.store.project.active_board_id.clone();
@@ -427,6 +428,12 @@ mod tests {
         app.evenement_de_la_main(&WindowEvent::Focused(true));
         if fin_de_salve_entre {
             app.fin_de_salve();
+        }
+        if bouger {
+            app.evenement_de_la_main(&WindowEvent::CursorMoved {
+                device_id: winit::event::DeviceId::dummy(),
+                position: winit::dpi::PhysicalPosition::new(1280.0, 720.0),
+            });
         }
         for etat in [ElementState::Pressed, ElementState::Released] {
             if app.ce_clic_agit(etat) {
@@ -448,12 +455,39 @@ mod tests {
     /// finie, le drapeau tombe.
     #[test]
     fn bug_130_revenu_au_clavier_le_premier_clic_agit() {
-        assert_eq!(reveil_puis_clic(true), 0, "le clic d'après la salve a agi");
+        assert_eq!(
+            reveil_puis_clic(true, false),
+            0,
+            "le clic d'après la salve a agi"
+        );
     }
 
     /// **REVEIL-1 reste gardé** : dans la salve du focus, le clic d'activation n'agit pas.
     #[test]
     fn bug_130_le_clic_qui_rend_le_focus_reste_avale() {
-        assert_eq!(reveil_puis_clic(false), 1, "le clic d'activation a agi");
+        assert_eq!(
+            reveil_puis_clic(false, false),
+            1,
+            "le clic d'activation a agi"
+        );
+    }
+
+    /// **🐞 131 — sur macOS, le clic d'activation était un geste.** winit y envoie un mouvement
+    /// juste avant l'appui (`mouseDown:` appelle `mouse_motion`, `macos/view.rs`) ; ce mouvement
+    /// désarmait le réveil, et REVEIL-1 n'avalait jamais rien. Un mouvement de la salve du
+    /// focus ne prouve aucune intention : seule la fin de la salve désarme.
+    #[test]
+    fn bug_131_un_mouvement_dans_la_salve_du_focus_ne_desarme_pas() {
+        assert_eq!(
+            reveil_puis_clic(false, true),
+            1,
+            "le clic d'activation a agi"
+        );
+    }
+
+    /// Bougé dans une salve suivante, le clic est un geste : le mouvement n'y est pour rien.
+    #[test]
+    fn bug_131_apres_la_salve_un_mouvement_puis_un_clic_agit() {
+        assert_eq!(reveil_puis_clic(true, true), 0, "le clic voulu a été avalé");
     }
 }

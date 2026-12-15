@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "🐞 131 : le mouvement désarme de nouveau le réveil (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "            WindowEvent::CursorMoved { position, .. } => {\n",
+  "apres": "            WindowEvent::CursorMoved { position, .. } => {\n                self.clic_de_reveil = false;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_131_un_mouvement"
+  ]
+ },
+ {
+  "nom": "🐞 131 : la fin de salve ne désarme plus (le mouvement d'une salve suivante ne suffit pas)",
+  "fichier": "crates/glucose-desktop/src/app.rs",
+  "avant": "    pub(crate) fn fin_de_salve(&mut self) {\n        self.clic_de_reveil = false;",
+  "apres": "    pub(crate) fn fin_de_salve(&mut self) {\n        let _ = 0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_131_apres_la_salve"
+  ]
+ }
+]
