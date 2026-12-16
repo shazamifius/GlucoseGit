@@ -8,6 +8,9 @@ use crate::mise_a_jour::installation::Installation;
 use std::path::Path;
 use winit::event_loop::{ControlFlow, EventLoop};
 
+#[cfg(any(target_os = "android", test))]
+mod boucle;
+
 /// **Lance Glucose** sur cette boucle, dans ce dossier, jusqu'à la fermeture — sur `document` s'il
 /// en demande un (`glucose document.glucose`, un double-clic : OUVRIR-1, fiche 90).
 pub fn lancer(
@@ -61,16 +64,7 @@ pub fn lancer(
     crate::plateforme::garde::brancher(reveil_de(&event_loop));
     app.retrouver_le_travail(document);
     // Après la reprise, dont les messages passeraient devant celui-ci (MOTEUR-1).
-    let version = cycle::courante().to_string();
-    if let Some(moteur) = crate::present::echelle::habiter(dossier, &version) {
-        crate::dire!(
-            "[Glucose] le moteur {moteur} a fait tomber la session d'avant : il est écarté"
-        );
-        app.ui.show_toast_a_lire(
-            "Le pilote de la carte graphique a fermé Glucose au dernier lancement : \
-             Glucose passe maintenant par un autre chemin.",
-        );
-    }
+    ecarter_le_moteur_tombe(&mut app, dossier);
     brancher_les_reveils(&mut app, &event_loop);
     app.charger_le_scenario();
     app.lancement.copie_md = crate::app::copie_md::CopieMd::retrouver();
@@ -87,8 +81,26 @@ pub fn lancer(
         app.lancement.mise_a_jour =
             Some(cycle::Veille::commencer(installeurs, reveil, installation));
     }
+    // Sous Android, Glucose pompe sa boucle : en arrière-plan, winit jetterait ses réveils.
+    #[cfg(target_os = "android")]
+    boucle::tourner(&mut { event_loop }, &mut app, GlucoseApp::en_arriere_plan)?;
+    #[cfg(not(target_os = "android"))]
     event_loop.run_app(&mut app)?;
     Ok(())
+}
+
+/// **Le moteur qui a fait tomber la session d'avant est écarté** (MOTEUR-1), et Glucose le dit.
+fn ecarter_le_moteur_tombe(app: &mut GlucoseApp, dossier: &Path) {
+    let version = cycle::courante().to_string();
+    if let Some(moteur) = crate::present::echelle::habiter(dossier, &version) {
+        crate::dire!(
+            "[Glucose] le moteur {moteur} a fait tomber la session d'avant : il est écarté"
+        );
+        app.ui.show_toast_a_lire(
+            "Le pilote de la carte graphique a fermé Glucose au dernier lancement : \
+             Glucose passe maintenant par un autre chemin.",
+        );
+    }
 }
 
 /// **La boîte noire** (fiche 45) : ce qui se passe, écrit au fil de l'eau ; et comment la session

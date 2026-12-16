@@ -1,0 +1,41 @@
+[
+ {
+  "nom": "en arrière-plan, aucun tour après l'attente (le réveil jeté reste perdu)",
+  "fichier": "crates/glucose-desktop/src/demarrage/boucle.rs",
+  "avant": "            statut = pompe.pomper(Some(Duration::ZERO), app);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "boucle_377"
+  ]
+ },
+ {
+  "nom": "un tour de plus même au premier plan",
+  "fichier": "crates/glucose-desktop/src/demarrage/boucle.rs",
+  "avant": "PumpStatus::Continue) && en_arriere_plan(app) {",
+  "apres": "PumpStatus::Continue) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "boucle_377"
+  ]
+ },
+ {
+  "nom": "une fin en échec sort en succès",
+  "fichier": "crates/glucose-desktop/src/demarrage/boucle.rs",
+  "avant": "            PumpStatus::Exit(code) => return Err(EventLoopError::ExitFailure(code)),",
+  "apres": "            PumpStatus::Exit(_) => return Ok(()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "boucle_377"
+  ]
+ }
+]
