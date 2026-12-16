@@ -200,12 +200,19 @@ mod tests {
     fn video_1_main_annonce_les_greffons_avant_tout() {
         let main = include_str!("../main.rs");
         let corps = main.split("fn main()").nth(1).expect("main");
-        let premiere = (corps.lines().skip(1))
+        let instructions: Vec<&str> = (corps.lines().skip(1))
             .map(str::trim)
-            .find(|l| !l.is_empty() && !l.starts_with("//"));
+            .filter(|l| !l.is_empty() && !l.starts_with("//"))
+            .take(3)
+            .collect();
+        // Seul le poseur passe avant (🐞 158) : il quitte sans jamais lancer de fil.
         assert_eq!(
-            premiere,
-            Some("glucose_desktop::renderer::annoncer_les_greffons();")
+            instructions,
+            [
+                "#[cfg(target_os = \"linux\")]",
+                "glucose_desktop::mise_a_jour::paquet::si_poseur();",
+                "glucose_desktop::renderer::annoncer_les_greffons();",
+            ]
         );
     }
 }

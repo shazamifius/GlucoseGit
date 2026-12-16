@@ -78,3 +78,60 @@ fn test_bug_158_le_poseur_refuse_un_compte_ordinaire() {
     let refus = super::poser_en_administrateur(&arguments).expect_err("refusé");
     assert!(refus.contains("administrateur"), "{refus}");
 }
+
+/// **L'administrateur n'atteint rien avant le poseur** (🐞 158, la condition du chef) : la
+/// première instruction de `main` l'aiguille, avant les greffons, la fenêtre, la carte
+/// graphique, les réglages et la télémétrie.
+#[test]
+fn test_bug_158_le_poseur_passe_en_tout_premier() {
+    let main = include_str!("../../main.rs");
+    let corps = main.split("fn main()").nth(1).expect("main");
+    let instructions: Vec<&str> = (corps.lines().skip(1))
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with("//"))
+        .take(2)
+        .collect();
+    assert_eq!(
+        instructions,
+        [
+            "#[cfg(target_os = \"linux\")]",
+            "glucose_desktop::mise_a_jour::paquet::si_poseur();",
+        ]
+    );
+}
+
+/// **Le poseur n'atteint que sa liste** : tout ce que ce fichier appelle ailleurs dans Glucose
+/// est ici, et rien n'y touche une fenêtre, un réglage ou la télémétrie. Un appel de plus fait
+/// tomber l'épreuve : il se justifie, ou il part.
+#[test]
+fn test_bug_158_le_poseur_n_atteint_que_sa_liste() {
+    let source = include_str!("../paquet.rs");
+    let code = source.split("#[cfg(test)]").next().expect("le code");
+    let mut atteint: Vec<&str> = ["crate::", "super::"]
+        .iter()
+        .flat_map(|debut| code.match_indices(debut))
+        .map(|(i, _)| {
+            let reste = &code[i..];
+            let fin = reste
+                .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':' || c == '!'))
+                .unwrap_or(reste.len());
+            &reste[..fin]
+        })
+        .filter(|chemin| !code.contains(&format!("[`{chemin}`]")))
+        .collect();
+    atteint.sort_unstable();
+    atteint.dedup();
+    assert_eq!(
+        atteint,
+        [
+            "crate::dire!",
+            "crate::plateforme::administrateur::lancer",
+            "super::cycle::CLE",
+            "super::cycle::OCTETS_MAX",
+            "super::installation::Installation::Deb",
+            "super::installation::Installation::Rpm",
+            "super::installation::Installation::de_ce_programme",
+            "super::verifier",
+        ]
+    );
+}

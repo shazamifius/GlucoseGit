@@ -15,16 +15,13 @@ use glucose_desktop::mise_a_jour::cycle;
 use winit::event_loop::EventLoop;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // `glucose --poser-le-paquet <fichier> <signature>` : lancé par `pkexec`, en administrateur,
+    // pour poser la mise à jour qu'il revérifie (🐞 158). Tout premier : l'administrateur
+    // n'atteint rien d'autre — ni environnement changé, ni fenêtre, ni réglage, ni télémétrie.
+    #[cfg(target_os = "linux")]
+    glucose_desktop::mise_a_jour::paquet::si_poseur();
     // Avant tout fil : l'environnement ne se change sans risque que seul (fiche 169 § 4).
     glucose_desktop::renderer::annoncer_les_greffons();
-    // `glucose --poser-le-paquet <fichier> <signature>` : lancé par `pkexec`, en administrateur,
-    // pour poser la mise à jour qu'il revérifie (🐞 158) — avant le reste, qui n'a rien à faire
-    // sous ce compte.
-    #[cfg(target_os = "linux")]
-    if std::env::args().nth(1).as_deref() == Some(glucose_desktop::mise_a_jour::paquet::ARGUMENT) {
-        let arguments: Vec<String> = std::env::args().skip(2).collect();
-        std::process::exit(glucose_desktop::mise_a_jour::paquet::en_poseur(&arguments));
-    }
     // `glucose --mcp` : le relais d'un client MCP vers le Glucose ouvert (fiche 75) — avant
     // tout, sans fenêtre, et rien d'autre sur sa sortie que le protocole.
     #[cfg(not(target_os = "android"))]

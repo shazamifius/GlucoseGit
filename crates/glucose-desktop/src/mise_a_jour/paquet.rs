@@ -28,6 +28,16 @@ pub fn poser(programme: &Path, paquet: &Path, signature: &str) -> Result<(), Str
     )
 }
 
+/// **Si Glucose est lancé en poseur** (`glucose --poser-le-paquet <fichier> <signature>`), pose
+/// et quitte ; sinon ne fait rien. La première instruction de `main` : le poseur ne lit que ses
+/// arguments, et n'atteint que ce que [`en_poseur`] appelle.
+pub fn si_poseur() {
+    if std::env::args_os().nth(1).is_some_and(|a| a == ARGUMENT) {
+        let arguments: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(en_poseur(&arguments));
+    }
+}
+
 /// **Glucose lancé par `pkexec`** : `arguments` après [`ARGUMENT`], le fichier et sa signature.
 /// Rend le code de sortie.
 pub fn en_poseur(arguments: &[String]) -> i32 {

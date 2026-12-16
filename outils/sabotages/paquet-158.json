@@ -93,5 +93,43 @@
    "--lib",
    "bug_158"
   ]
+ },
+ {
+  "nom": "158 — l'environnement changé avant le poseur",
+  "fichier": "crates/glucose-desktop/src/main.rs",
+  "avant": "    #[cfg(target_os = \"linux\")]\n    glucose_desktop::mise_a_jour::paquet::si_poseur();\n    // Avant tout fil : l'environnement ne se change sans risque que seul (fiche 169 § 4).\n    glucose_desktop::renderer::annoncer_les_greffons();\n",
+  "apres": "    glucose_desktop::renderer::annoncer_les_greffons();\n    #[cfg(target_os = \"linux\")]\n    glucose_desktop::mise_a_jour::paquet::si_poseur();\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
+ },
+ {
+  "nom": "158 — le poseur atteint autre chose",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "            crate::dire!(\"pas de paquet posé : {e}\");\n",
+  "apres": "            crate::dire!(\"pas de paquet posé : {e}\");\n            let _ = crate::theme::clamp_ui_scale(1.0);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
  }
 ]
