@@ -7,15 +7,28 @@ use crate::agents::Boite;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
-/// **La porte ouverte** ; sa prise disparaît avec elle.
+/// **La porte ouverte** ; sa prise disparaît avec elle, et son fil d'écoute aussi.
+#[derive(Debug)]
 pub struct Porte {
     nom: String,
+    fermee: Arc<AtomicBool>,
 }
 
 impl Porte {
-    /// **Ouvre la porte** — `None` si un autre Glucose la tient déjà (sa prise répond).
+    /// **Ouvre la porte des agents** — `None` si un autre Glucose la tient déjà (sa prise répond).
     pub fn ouvrir(nom: &str, boite: Boite) -> Option<Self> {
+        Self::ouvrir_pour(nom, move |flux| super::servir(&flux, &flux, &boite))
+    }
+
+    /// **Ouvre une porte sous ce nom**, et sert chaque connexion sur un fil à elle par `servir`.
+    /// `None` si la prise répond déjà (un autre la tient), ou si le système refuse.
+    pub fn ouvrir_pour(
+        nom: &str,
+        servir: impl Fn(UnixStream) + Send + Sync + 'static,
+    ) -> Option<Self> {
         let chemin = Path::new(nom);
         if UnixStream::connect(chemin).is_ok() {
             return None;
@@ -24,19 +37,26 @@ impl Porte {
         let _ = std::fs::remove_file(chemin);
         let ecoute = UnixListener::bind(chemin).ok()?;
         let _ = std::fs::set_permissions(chemin, std::fs::Permissions::from_mode(0o600));
+        let fermee = Arc::new(AtomicBool::new(false));
+        let (f, servir) = (Arc::clone(&fermee), Arc::new(servir));
         std::thread::Builder::new()
             .name("glucose-porte".into())
             .spawn(move || {
                 for flux in ecoute.incoming().flatten() {
-                    let b = boite.clone();
+                    // La porte qu'on ferme frappe elle-même pour réveiller ce fil : il part.
+                    if f.load(Ordering::SeqCst) {
+                        return;
+                    }
+                    let s = Arc::clone(&servir);
                     let _ = std::thread::Builder::new()
                         .name("glucose-agent".into())
-                        .spawn(move || super::servir(&flux, &flux, &b));
+                        .spawn(move || s(flux));
                 }
             })
             .ok()?;
         Some(Self {
             nom: nom.to_string(),
+            fermee,
         })
     }
 
@@ -47,6 +67,8 @@ impl Porte {
 
 impl Drop for Porte {
     fn drop(&mut self) {
+        self.fermee.store(true, Ordering::SeqCst);
+        let _ = UnixStream::connect(&self.nom);
         let _ = std::fs::remove_file(&self.nom);
     }
 }

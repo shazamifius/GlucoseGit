@@ -15,6 +15,8 @@
 use crate::agents::Boite;
 use std::fs::File;
 use std::os::windows::io::FromRawHandle;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use windows::core::{HSTRING, PWSTR};
 use windows::Win32::Foundation::{
     CloseHandle, LocalFree, ERROR_PIPE_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE,
@@ -39,26 +41,40 @@ use windows::Win32::System::Threading::{
 /// l'agrandit au besoin : elle ne borne pas un message.
 const TAMPON: u32 = 64 * 1024;
 
-/// **La porte ouverte** : le fil qui écoute vit autant que Glucose.
+/// **La porte ouverte** : le fil qui écoute vit autant qu'elle.
+#[derive(Debug)]
 pub struct Porte {
     nom: String,
+    fermee: Arc<AtomicBool>,
 }
 
+/// Ce que fait une porte de chaque connexion, sur un fil à elle.
+type Servir = Arc<dyn Fn(File) + Send + Sync>;
+
 impl Porte {
-    /// **Ouvre la porte** sous ce nom — `None` si un autre la tient déjà, ou si Windows refuse.
+    /// **Ouvre la porte des agents** sous ce nom — `None` si un autre la tient déjà, ou si
+    /// Windows refuse.
     pub fn ouvrir(nom: &str, boite: Boite) -> Option<Self> {
+        Self::ouvrir_pour(nom, move |flux| super::servir(&flux, &flux, &boite))
+    }
+
+    /// **Ouvre une porte sous ce nom**, et sert chaque connexion sur un fil à elle par `servir`.
+    pub fn ouvrir_pour(nom: &str, servir: impl Fn(File) + Send + Sync + 'static) -> Option<Self> {
         let sid = sid_du_processus(unsafe { GetCurrentProcess() })?;
         let premiere = creer_une_instance(nom, &sid, true)?;
         let (n, s) = (nom.to_string(), sid);
+        let fermee = Arc::new(AtomicBool::new(false));
+        let (f, servir): (_, Servir) = (Arc::clone(&fermee), Arc::new(servir));
         // Une poignée n'est qu'un nombre pour passer d'un fil à l'autre ; elle n'appartient
         // qu'au fil qui écoute.
         let premiere = premiere.0 as isize;
         std::thread::Builder::new()
             .name("glucose-porte".into())
-            .spawn(move || ecouter(&n, &s, HANDLE(premiere as *mut _), &boite))
+            .spawn(move || ecouter(&n, &s, HANDLE(premiere as *mut _), &f, &servir))
             .ok()?;
         Some(Self {
             nom: nom.to_string(),
+            fermee,
         })
     }
 
@@ -67,28 +83,46 @@ impl Porte {
     }
 }
 
-/// **Le nom de la porte de ce compte** : un par utilisateur de la machine.
-pub fn nom_par_defaut() -> Option<String> {
-    let sid = sid_du_processus(unsafe { GetCurrentProcess() })?;
-    Some(format!(r"\\.\pipe\glucose-agents-{sid}"))
+impl Drop for Porte {
+    /// La porte qu'on ferme frappe elle-même pour réveiller le fil qui attend : il part sans
+    /// créer d'instance suivante, et le nom se libère.
+    fn drop(&mut self) {
+        self.fermee.store(true, Ordering::SeqCst);
+        let _ = super::tuyau::Tuyau::ouvrir(&self.nom);
+    }
 }
 
-/// Attend un agent sur chaque instance, et le sert sur un fil à lui.
-fn ecouter(nom: &str, sid: &str, mut instance: HANDLE, boite: &Boite) {
+/// **Le nom de la porte des agents de ce compte** : un par utilisateur de la machine.
+pub fn nom_par_defaut() -> Option<String> {
+    nom_de_ce_compte("agents")
+}
+
+/// **Un tuyau propre à ce compte** : `\\.\pipe\glucose-<quoi>-<sid>`.
+pub fn nom_de_ce_compte(quoi: &str) -> Option<String> {
+    let sid = sid_du_processus(unsafe { GetCurrentProcess() })?;
+    Some(format!(r"\\.\pipe\glucose-{quoi}-{sid}"))
+}
+
+/// Attend une connexion sur chaque instance, et la sert sur un fil à elle.
+fn ecouter(nom: &str, sid: &str, mut instance: HANDLE, fermee: &AtomicBool, servir: &Servir) {
     loop {
         let branchee = match unsafe { ConnectNamedPipe(instance, None) } {
             Ok(()) => true,
             // Le client est arrivé entre la création et l'attente : il est bien là.
             Err(e) => e.code() == ERROR_PIPE_CONNECTED.to_hresult(),
         };
+        if fermee.load(Ordering::SeqCst) {
+            let _ = unsafe { CloseHandle(instance) };
+            return;
+        }
         let suivante = creer_une_instance(nom, sid, false);
         if branchee {
             // SAFETY : l'instance est à nous seuls, et le fichier la fermera.
             let flux = unsafe { File::from_raw_handle(instance.0) };
-            let b = boite.clone();
+            let s = Arc::clone(servir);
             let _ = std::thread::Builder::new()
                 .name("glucose-agent".into())
-                .spawn(move || super::servir(&flux, &flux, &b));
+                .spawn(move || s(flux));
         } else {
             let _ = unsafe { CloseHandle(instance) };
         }

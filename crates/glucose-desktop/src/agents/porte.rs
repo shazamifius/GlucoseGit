@@ -16,7 +16,7 @@ mod tuyau;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub use self::windows::{connecter, nom_par_defaut, Porte};
+pub use self::windows::{connecter, nom_de_ce_compte, nom_par_defaut, Porte};
 /// Le flux d'une connexion à la porte, côté relais.
 #[cfg(windows)]
 pub type Flux = tuyau::Tuyau;
@@ -30,6 +30,7 @@ pub type Flux = std::os::unix::net::UnixStream;
 
 /// Le téléphone n'a pas de porte : aucun agent n'y tourne à côté de Glucose.
 #[cfg(target_os = "android")]
+#[derive(Debug)]
 pub struct Porte;
 
 #[cfg(target_os = "android")]
@@ -37,6 +38,15 @@ impl Porte {
     pub fn ouvrir(_nom: &str, _boite: Boite) -> Option<Self> {
         None
     }
+
+    pub fn ouvrir_pour(_nom: &str, _servir: impl Fn(()) + Send + Sync + 'static) -> Option<Self> {
+        None
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn connecter(_nom: &str) -> std::io::Result<()> {
+    Err(std::io::ErrorKind::Unsupported.into())
 }
 
 #[cfg(target_os = "android")]

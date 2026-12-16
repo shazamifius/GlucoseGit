@@ -1,0 +1,100 @@
+[
+ {
+  "nom": "56 — frapper ne lève pas la demande",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "                demandee.store(true, Ordering::SeqCst);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_56"
+  ]
+ },
+ {
+  "nom": "56 — ne plus rien tenir garde la porte ouverte",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "        self.tenu = None;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_56"
+  ]
+ },
+ {
+  "nom": "56 — la porte qu'on ferme sert sa propre frappe (Linux)",
+  "fichier": "crates/glucose-desktop/src/agents/porte/unix.rs",
+  "avant": "                    if f.load(Ordering::SeqCst) {\n                        return;\n                    }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_56"
+  ]
+ },
+ {
+  "nom": "56 — la porte fermée garde sa prise (Linux)",
+  "fichier": "crates/glucose-desktop/src/agents/porte/unix.rs",
+  "avant": "        let _ = UnixStream::connect(&self.nom);\n        let _ = std::fs::remove_file(&self.nom);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_56"
+  ]
+ },
+ {
+  "nom": "56 — la porte fermée ne réveille pas son fil (Windows, sous Wine)",
+  "fichier": "crates/glucose-desktop/src/agents/porte/windows.rs",
+  "avant": "        let _ = super::tuyau::Tuyau::ouvrir(&self.nom);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "test_56"
+  ]
+ },
+ {
+  "nom": "56 — la porte qu'on ferme sert sa propre frappe (Windows, sous Wine)",
+  "fichier": "crates/glucose-desktop/src/agents/porte/windows.rs",
+  "avant": "        if fermee.load(Ordering::SeqCst) {\n            let _ = unsafe { CloseHandle(instance) };\n            return;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "test_56"
+  ]
+ }
+]
