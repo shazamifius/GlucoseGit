@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "la barrière n'attend pas",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "        if let Some(r) = self.en_route.take().and_then(|rx| rx.recv().ok()) {\n            self.dire(r);\n        }\n",
+  "apres": "        let _ = self.en_route.take();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "allumee_la_copie"
+  ]
+ }
+]

@@ -46,13 +46,11 @@ fn allumee_la_copie_s_ecrit_quand_le_document_se_tait_et_se_remet_a_jour() {
     app.lancement.copie_md.calme_depuis = Some(Instant::now() - CALME);
     app.lancement.copie_md.vue = app.store.version;
     app.suivre_la_copie_md();
-    for _ in 0..200 {
-        app.suivre_la_copie_md();
-        if app.lancement.copie_md.en_route.is_none() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    assert!(
+        app.lancement.copie_md.en_route.is_some(),
+        "le calme venu, elle part"
+    );
+    app.lancement.copie_md.attendre();
     let lu = std::fs::read_to_string(dossier.join("Canvas Principal").join("Mon idée.md")).or_else(
         |_| {
             let b = &app.store.project.boards[0].name;

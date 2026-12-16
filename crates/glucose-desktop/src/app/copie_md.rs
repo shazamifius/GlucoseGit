@@ -43,6 +43,27 @@ fn fichier_du_choix() -> PathBuf {
 }
 
 impl CopieMd {
+    /// **Ce que l'écriture a dit** ; elle n'est plus en route.
+    fn dire(&mut self, r: Result<ecrire::Rapport, String>) {
+        self.dernier = Some(match r {
+            Ok(r) => format!(
+                "{} fichier(s) écrit(s), {} inchangé(s), {} retiré(s).",
+                r.ecrits, r.inchanges, r.retires
+            ),
+            Err(e) => format!("échec — {e}"),
+        });
+        self.en_route = None;
+    }
+
+    /// **La barrière** (🐞 144) : attend que l'écriture en route ait fini, et la dit — sans
+    /// délai chiffré, qu'une machine lente dépasserait (2 s n'ont pas suffi à celle de Windows).
+    #[cfg(test)]
+    pub(crate) fn attendre(&mut self) {
+        if let Some(r) = self.en_route.take().and_then(|rx| rx.recv().ok()) {
+            self.dire(r);
+        }
+    }
+
     /// **Relit le dossier retenu** par un lancement d'avant (au démarrage seulement).
     pub fn retrouver() -> Self {
         let dossier = std::fs::read_to_string(fichier_du_choix())
@@ -157,16 +178,7 @@ impl GlucoseApp {
         let c = &mut self.lancement.copie_md;
         if let Some(rx) = &c.en_route {
             match rx.try_recv() {
-                Ok(r) => {
-                    c.dernier = Some(match r {
-                        Ok(r) => format!(
-                            "{} fichier(s) écrit(s), {} inchangé(s), {} retiré(s).",
-                            r.ecrits, r.inchanges, r.retires
-                        ),
-                        Err(e) => format!("échec — {e}"),
-                    });
-                    c.en_route = None;
-                }
+                Ok(r) => c.dire(r),
                 Err(TryRecvError::Empty) => return,
                 Err(TryRecvError::Disconnected) => c.en_route = None,
             }
