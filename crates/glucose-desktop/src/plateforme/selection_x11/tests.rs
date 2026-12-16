@@ -454,12 +454,18 @@ fn test_un_lot_se_lit_chez_soi_et_chez_un_autre_glucose_jamais_ailleurs() {
         .set_selection_owner(w, a.CLIPBOARD, CURRENT_TIME)
         .expect("prise");
     aller_retour(&muette, &a);
-    let debut = Instant::now();
     assert!(
         ici.lot().is_none(),
+        "rien à lire chez une autre application"
+    );
+    // 🐞 144 : sans chronomètre. Une demande envoyée serait servie à la muette avant la réponse
+    // de son aller-retour (le serveur garde l'ordre) : elle l'aurait déjà dans sa file.
+    aller_retour(&muette, &a);
+    let mut demandes = std::iter::from_fn(|| muette.poll_for_event().expect("la file"));
+    assert!(
+        !demandes.any(|e| matches!(e, Event::SelectionRequest(_))),
         "une autre application n'est pas sollicitée"
     );
-    assert!(debut.elapsed() < PATIENCE / 5, "et rien ne l'attend");
 }
 
 /// Demande cette cible à l'heure dite, et rend la propriété de la réponse (`NONE` : refusée).

@@ -1,0 +1,65 @@
+[
+ {
+  "nom": "la barrière de la borne n'attend pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "        self.tenir_la_borne();\n        self.tenir_la_borne_ainsi(true);\n",
+  "apres": "        self.tenir_la_borne();\n        self.tenir_la_borne_ainsi(false);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_la_borne_attend_le_disque",
+   "bug_133_la_borne"
+  ]
+ },
+ {
+  "nom": "la borne revenue ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "                    cp.borne.retenue = cp.borne.retenue.max(*n);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_la_borne_attend_le_disque",
+   "bug_133_la_borne"
+  ]
+ },
+ {
+  "nom": "la borne n'attend pas le disque",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "                Err(TryRecvError::Empty) => return,\n",
+  "apres": "                Err(TryRecvError::Empty) => {\n                    cp.borne.retenue = cp.borne.retenue.max(*n);\n                    cp.borne.en_vol = None;\n                    self.retenir_le_canevas_en_cours();\n                    return;\n                }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "revenir_la_borne_attend_le_disque",
+   "bug_133_la_borne"
+  ]
+ },
+ {
+  "nom": "lot() sollicite une application muette",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_x11.rs",
+  "avant": "        let ecran = s.ecran.clone();\n",
+  "apres": "        let _ = s.conn.convert_selection(s.fenetre, s.atomes.CLIPBOARD, s.atomes.UTF8_STRING, s.atomes.CLIPBOARD, x11rb::CURRENT_TIME);\n        let _ = s.conn.get_input_focus().map(|c| c.reply());\n        let ecran = s.ecran.clone();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_un_lot_se_lit_chez_soi"
+  ]
+ }
+]

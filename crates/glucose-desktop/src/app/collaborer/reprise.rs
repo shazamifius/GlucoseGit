@@ -244,6 +244,19 @@ impl GlucoseApp {
     /// borne, ce qui attend s'écrit, une synchronisation part sans qu'on l'attende ; revenue, le
     /// numéro qu'elle couvrait est sûr et se retient.
     pub(crate) fn tenir_la_borne(&mut self) {
+        self.tenir_la_borne_ainsi(false);
+    }
+
+    /// **La barrière des épreuves** (🐞 144) : la borne part si elle doit partir, puis on attend
+    /// que le disque ait répondu — sans délai chiffré, qu'une machine lente dépasserait.
+    #[cfg(test)]
+    pub(crate) fn attendre_la_borne(&mut self) {
+        self.tenir_la_borne();
+        self.tenir_la_borne_ainsi(true);
+    }
+
+    /// `attendre` : la réponse du disque en vol est attendue plutôt que regardée en passant.
+    fn tenir_la_borne_ainsi(&mut self, attendre: bool) {
         let Some(confirme) = self.store.borne_sure() else {
             return;
         };
@@ -251,7 +264,11 @@ impl GlucoseApp {
             return;
         };
         if let Some((reponse, n)) = &cp.borne.en_vol {
-            match reponse.try_recv() {
+            let revenue = match attendre {
+                true => reponse.recv().map_err(|_| TryRecvError::Disconnected),
+                false => reponse.try_recv(),
+            };
+            match revenue {
                 Err(TryRecvError::Empty) => return,
                 Ok(Ok(())) => {
                     cp.borne.retenue = cp.borne.retenue.max(*n);
