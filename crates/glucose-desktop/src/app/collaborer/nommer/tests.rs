@@ -209,4 +209,23 @@ fn identite_82_changer_de_nom_met_la_bande_de_ses_rideaux_a_jour() {
     let (titre, couleur) = nom_de_la_bande(&app).expect("la bande nomme le rideau");
     assert_eq!(titre, "rideau de UWU", "le nouveau nom, pas l'ancien");
     assert_ne!(couleur, couleur_avant, "la nouvelle couleur");
+    let moi = app.store.proprietaire.as_deref();
+    assert_eq!(moi, Some("UWU"), "le noyau sait le nom neuf");
+}
+
+/// **Dès le lancement, le noyau sait qui je suis** (PARTAGE-3, 🐞 137) : le propriétaire de mes
+/// rideaux est le nom gardé dans son dossier — ce qui arrive de la salle ne touche que leurs
+/// tableaux à eux, jamais les miens.
+#[test]
+fn identite_137_le_noyau_sait_qui_je_suis_des_le_lancement() {
+    let d = Dossier::nouveau("identite-137-lancement");
+    Identite {
+        nom: "Rose".into(),
+        couleur: 2,
+        choisie: true,
+    }
+    .garder(&d.join(super::super::identite::FICHIER));
+    let mut app = GlucoseApp::new();
+    app.habiter(&d);
+    assert_eq!(app.store.proprietaire.as_deref(), Some("Rose"));
 }

@@ -78,6 +78,7 @@ pub use ranger::Rangement;
 mod cadre;
 mod etirer;
 mod modes;
+mod rapatrier;
 mod resize;
 pub mod retour;
 mod revenir;
@@ -155,6 +156,10 @@ pub struct Store {
     /// session à l'autre. Chaque document nomme son premier tableau `main` : sans elle, un agent
     /// prendrait un autre document pour celui qu'il connaît, et ses nœuds absents pour des retraits.
     pub identite: String,
+    /// **Qui je suis, pour mes rideaux** (PARTAGE-3, 🐞 137) : le propriétaire que portent les
+    /// rideaux que je crée (`owner_id`, encore le nom, 🐞 82). Ce qui arrive de la salle ne touche
+    /// jamais le tableau de l'un d'eux. Inconnu : tous les rideaux personnels sont protégés.
+    pub proprietaire: Option<String>,
 
     /// Les bornes du contenu, gardées d'une image à l'autre (invariant BORNES-1, documenté
     /// sur [`Store::content_bounds`]). Mutabilité intérieure : répondre vite à une question
@@ -199,6 +204,7 @@ impl Store {
             partage: None,
             version: 1,
             identite: ids::identite_d_instant(),
+            proprietaire: None,
             bornes: std::cell::RefCell::default(),
             groupe: std::cell::RefCell::default(),
             glisser: None,

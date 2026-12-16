@@ -88,6 +88,9 @@ impl super::GlucoseApp {
     pub fn habiter(&mut self, dossier: &std::path::Path) {
         // Le disque pose tous ses chemins d'un seul dossier (fiche 322, pas 3).
         self.disque.habiter(dossier);
+        // Qui je suis, pour mes rideaux (PARTAGE-3, 🐞 137) : seuls les miens n'écoutent que moi.
+        let moi = crate::app::collaborer::identite::Identite::la_sienne(&self.disque.identite);
+        self.store.proprietaire = Some(moi.nom);
         // Une image vue une fois s'ouvrira ensuite déjà montrée (ETAGES-4).
         self.renderer
             .magasin

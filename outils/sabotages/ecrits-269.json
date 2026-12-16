@@ -2,8 +2,8 @@
  {
   "nom": "ECRITS-269 — mon geste partagé n'est pas nommé",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            journal.nommer_dans_la_salle(place, p.envoyer(main, geste));\n",
-  "apres": "            p.envoyer(main, geste);\n",
+  "avant": "            if let Some(nom) = p.envoyer(main, geste, project) {\n                journal.nommer_dans_la_salle(place, nom);\n            }\n",
+  "apres": "            p.envoyer(main, geste, project);\n",
   "cmd": [
    "bash",
    "-c",
@@ -24,8 +24,8 @@
  {
   "nom": "ECRITS-269 — un pas d'annulation partagé n'est pas nommé",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "        journal.publier_tel(realisee.clone(), Main::Humain, Some(nom));\n",
-  "apres": "        journal.publier_tel(realisee.clone(), Main::Humain, None);\n",
+  "avant": "        journal.publier_tel(realisee.clone(), Main::Humain, nom);\n",
+  "apres": "        let _ = nom;\n        journal.publier_tel(realisee.clone(), Main::Humain, None);\n",
   "cmd": [
    "bash",
    "-c",

@@ -137,6 +137,7 @@ impl GlucoseApp {
         };
         self.store
             .changer_le_proprietaire(&avant.nom, &proprietaire);
+        self.store.proprietaire = Some(moi.nom.clone());
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.nom.clone_from(&moi.nom);
             cp.couleur = moi.couleur as u8;

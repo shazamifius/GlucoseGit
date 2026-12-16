@@ -232,15 +232,17 @@ impl GlucoseApp {
                 phrase
             });
         }
-        let poses = (revenu.conflits.iter())
-            .filter(|c| revenu.a_cote.contains(c))
-            .count();
-        phrases.extend(au_retour(revenu.conflits.len(), poses));
+        phrases.extend(au_retour(&revenu));
         if !phrases.is_empty() {
             self.ui.show_toast_a_lire(phrases.join(" — "));
         }
     }
 }
+
+/// Ce que dit le retour qui a rapatrié ses rideaux personnels partis avant PARTAGE-3 (🐞 137).
+const RAPATRIES: &str =
+    "Tes rideaux personnels étaient partis dans la salle : retirés de chez les \
+     autres, gardés sur cet appareil";
 
 /// **Les croisés du retour, en croisements** (fiche 369) : un seul chemin pour dire un champ perdu,
 /// en direct comme au retour — le nœud, le champ, et qui : l'auteur de la dernière lettre de la
@@ -267,8 +269,21 @@ fn croisements(
 
 /// **Ce qui se dit au retour** (FUSION-132, fiche 366) : la salle l'a emporté ; ce qui est posé à
 /// côté (une photo, une note) se dit posé, le reste (une flèche, un nom) se retrouve dans la Time
-/// Machine — l'histoire d'ici le garde.
-fn au_retour(conflits: usize, poses: usize) -> Option<String> {
+/// Machine — l'histoire d'ici le garde. Des rideaux personnels rapatriés se disent (🐞 137).
+fn au_retour(revenu: &Revenu) -> Vec<String> {
+    let poses = (revenu.conflits.iter())
+        .filter(|c| revenu.a_cote.contains(c))
+        .count();
+    let mut phrases: Vec<String> = les_conflits(revenu.conflits.len(), poses)
+        .into_iter()
+        .collect();
+    if revenu.rapatries > 0 {
+        phrases.push(RAPATRIES.into());
+    }
+    phrases
+}
+
+fn les_conflits(conflits: usize, poses: usize) -> Option<String> {
     let debut = format!(
         "De retour dans la salle : {conflits} élément(s) changé(s) ici et là-bas — la salle l'a emporté"
     );
@@ -291,20 +306,34 @@ const PAS_REVENU: &str = "Ce canevas n'a pas pu revenir dans sa salle : il reste
 
 #[cfg(test)]
 mod au_retour_tests {
-    use super::au_retour;
+    use super::{au_retour, les_conflits as au_retour_dit, Revenu, RAPATRIES};
 
     /// **FUSION-132** : « posée à côté » seulement pour ce qui l'est ; une flèche ou un nom, la Time
     /// Machine.
     #[test]
     fn fusion_132_le_retour_ne_dit_pose_a_cote_que_ce_qui_l_est() {
-        assert_eq!(au_retour(0, 0), None);
-        assert!(au_retour(2, 2).is_some_and(|p| p.ends_with("ta version est posée à côté")));
-        let fleche = au_retour(1, 0).expect("dit");
+        assert_eq!(au_retour_dit(0, 0), None);
+        assert!(au_retour_dit(2, 2).is_some_and(|p| p.ends_with("ta version est posée à côté")));
+        let fleche = au_retour_dit(1, 0).expect("dit");
         assert!(
             !fleche.contains("posée") && fleche.contains("Time Machine"),
             "{fleche}"
         );
-        let mele = au_retour(3, 1).expect("dit");
+        let mele = au_retour_dit(3, 1).expect("dit");
         assert!(mele.contains("1 de tes versions posée(s) à côté, les autres dans la Time Machine"));
+    }
+
+    /// **🐞 137** : un retour qui a rapatrié des rideaux personnels le dit, une fois.
+    #[test]
+    fn rideau_137_le_retour_dit_les_rideaux_rapatries() {
+        let mut revenu = Revenu {
+            conflits: Vec::new(),
+            croises: Vec::new(),
+            a_cote: Vec::new(),
+            rapatries: 0,
+        };
+        assert!(au_retour(&revenu).is_empty());
+        revenu.rapatries = 2;
+        assert_eq!(au_retour(&revenu), [RAPATRIES]);
     }
 }

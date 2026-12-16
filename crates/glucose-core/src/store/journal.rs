@@ -129,6 +129,7 @@ pub mod partage;
 mod partir;
 mod pas;
 mod provenance;
+pub mod reste_ici;
 pub use provenance::{suivre_l_ecriture, Provenance, Provenances, HUMAIN};
 
 pub use edit::{Bouts, Edit};

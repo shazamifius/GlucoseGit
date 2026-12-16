@@ -37,6 +37,9 @@ pub struct Revenu {
     /// des conflits, et des croisés qui perdent leur texte ; une flèche, un nom, une couleur, non :
     /// la Time Machine seule les garde.
     pub a_cote: Vec<String>,
+    /// Combien de tableaux de mes rideaux personnels la salle avait encore (partis avant
+    /// PARTAGE-3) : retirés de chez les autres, gardés ici sous un nom neuf (🐞 137).
+    pub rapatries: usize,
 }
 
 impl CeQueLaSalleGarde<'_> {
@@ -81,11 +84,12 @@ impl Store {
         if self.journal.is_open() {
             return None;
         }
-        let la_bas = rebatir(salle.base, salle.gestes, salle.n, Lecture::ParChamp);
-        let ancetre = match retenu {
+        let mut la_bas = rebatir(salle.base, salle.gestes, salle.n, Lecture::ParChamp);
+        let mut ancetre = match retenu {
             Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),
             None => sans_ancetre(&self.project, &la_bas),
         };
+        let partis = self.mes_tableaux_tels_qu_ici(&mut [&mut la_bas, &mut ancetre]);
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
         let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
         let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
@@ -100,11 +104,43 @@ impl Store {
         let mut edits = fusion.a_envoyer;
         edits.extend(self.poser_a_cote(versions, &fusion.projet));
         self.appliquer_comme_un_geste(Transaction { edits });
+        let rapatries = self.rapatrier_mes_rideaux(&partis);
         entre.then_some(Revenu {
             conflits: fusion.conflits,
             croises: fusion.croises,
             a_cote,
+            rapatries,
         })
+    }
+
+    /// **Mes tableaux d'ici, tels qu'ils sont ici, dans les documents de la salle** (PARTAGE-3) :
+    /// ce que la salle en garde (une copie partie avant la règle, qu'une version d'avant a pu
+    /// toucher) n'est pas une version à fondre — la fusion n'y voit rien à faire. Rend ceux que la
+    /// salle connaissait.
+    fn mes_tableaux_tels_qu_ici(
+        &self,
+        documents: &mut [&mut crate::types::Project],
+    ) -> std::collections::HashSet<String> {
+        use super::journal::reste_ici::tableaux_d_ici;
+        let ici = tableaux_d_ici(&self.project, self.proprietaire.as_deref());
+        let mut partis = std::collections::HashSet::new();
+        for id in &ici {
+            let Some(local) = self.project.boards.iter().find(|b| b.id == *id) else {
+                continue;
+            };
+            for (k, doc) in documents.iter_mut().enumerate() {
+                match doc.boards.iter_mut().find(|b| b.id == *id) {
+                    Some(b) => {
+                        if k == 0 {
+                            partis.insert(id.clone());
+                        }
+                        b.clone_from(local);
+                    }
+                    None => doc.boards.push(local.clone()),
+                }
+            }
+        }
+        partis
     }
 
     /// **Les versions d'ici, posées à côté** — sous un nom neuf (celui de ma marque : rien ne s'y

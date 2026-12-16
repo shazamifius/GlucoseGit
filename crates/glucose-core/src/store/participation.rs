@@ -146,16 +146,24 @@ impl Participation {
     }
 
     /// Un geste fait ici part : en attente jusqu'à son retour, puis à la salle. Rend son nom.
-    fn envoyer(&mut self, main: Main, geste: GestePartage) -> String {
+    ///
+    /// **Ce qui ne regarde qu'un tableau d'ici ne part pas** (PARTAGE-3, 🐞 137) : la lettre porte
+    /// le reste ; le geste entier attend son retour, et se rejoue tel quel par-dessus ceux des
+    /// autres. Un geste tout entier d'ici ne part pas du tout : rien à attendre, aucun nom.
+    fn envoyer(&mut self, main: Main, geste: GestePartage, projet: &Project) -> Option<String> {
+        let part = super::journal::reste_ici::pour_la_salle(&geste, projet);
+        if part.editions.is_empty() {
+            return None;
+        }
         let id = self.nouvel_id();
         self.en_attente
-            .push_back((id.clone(), main.clone(), Some(geste.clone())));
+            .push_back((id.clone(), main.clone(), Some(geste)));
         self.sortants.push(Sortant {
             id: id.clone(),
             main,
-            envoi: Envoi::Geste(geste),
+            envoi: Envoi::Geste(part),
         });
-        id
+        Some(id)
     }
 
     /// **L'écrit d'une IA part avec le geste qu'il commente** ([`Store::partager_un_ecrit`]) — d'une
@@ -286,7 +294,10 @@ impl Store {
         p.sortants.push(Sortant {
             id,
             main: Main::Humain,
-            envoi: Envoi::Base(Box::new(self.project.clone())),
+            // Sans les tableaux des rideaux personnels (PARTAGE-3, 🐞 137).
+            envoi: Envoi::Base(Box::new(super::journal::reste_ici::projet_pour_la_salle(
+                &self.project,
+            ))),
         });
         self.entrer(p);
         true
@@ -354,7 +365,9 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            journal.nommer_dans_la_salle(place, p.envoyer(main, geste));
+            if let Some(nom) = p.envoyer(main, geste, project) {
+                journal.nommer_dans_la_salle(place, nom);
+            }
         }
         if refuses > 0 {
             p.defaits_au_lecteur += refuses;
@@ -420,6 +433,7 @@ impl Store {
             partage: Some(p),
             journal,
             project,
+            proprietaire,
             ..
         } = self
         else {
@@ -451,8 +465,10 @@ impl Store {
                 }
                 None => {
                     let file = (&p.en_attente, &p.en_attente);
-                    let (tx, chez_moi, les_miens) =
-                        rebaser(project, file, &mut p.realises, &a.geste);
+                    // Rien de ce qui arrive ne touche un tableau d'ici (PARTAGE-3, 🐞 137).
+                    let moi = proprietaire.as_deref();
+                    let geste = super::journal::reste_ici::ce_qui_arrive(&a.geste, project, moi);
+                    let (tx, chez_moi, les_miens) = rebaser(project, file, &mut p.realises, &geste);
                     let croise = |rencontre, ici_l_emporte| Croisement {
                         rencontre,
                         par: a.main.clone(),
@@ -549,8 +565,8 @@ impl Store {
         } else {
             p.defaire.push(retour);
         }
-        let nom = p.envoyer(Main::Humain, fait);
-        journal.publier_tel(realisee.clone(), Main::Humain, Some(nom));
+        let nom = p.envoyer(Main::Humain, fait, project);
+        journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);
         self.settle_navigation();
         self.bump_version();
@@ -592,3 +608,7 @@ mod fusion;
 #[cfg(test)]
 #[path = "participation_trou_tests.rs"]
 mod trou;
+
+#[cfg(test)]
+#[path = "participation_rideaux_tests.rs"]
+mod rideaux;
