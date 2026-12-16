@@ -32,6 +32,7 @@
 //! porte (PARTAGE-1). Un élément posé ici prend place derrière son voisin d'ici le plus proche qui
 //! existe là-bas — sinon en tête.
 
+use super::par_propriete::ParPropriete;
 use super::partage::Nomme;
 use super::{Slot, Whole};
 use std::collections::HashMap;
@@ -106,7 +107,7 @@ pub fn fondre_la_valeur<T: Clone + PartialEq>(
 }
 
 /// **Fusionne une liste d'éléments nommés**, élément par élément.
-pub fn fondre_la_liste<T: Nomme + Clone + PartialEq>(
+pub fn fondre_la_liste<T: Nomme + ParPropriete>(
     ancetre: &[T],
     ici: &[T],
     la_bas: &[T],
@@ -133,11 +134,7 @@ pub fn fondre_la_liste<T: Nomme + Clone + PartialEq>(
         let (va, vl, vr) = (version(&a, ancetre), version(&l, ici), version(&r, la_bas));
         match decider(va.as_ref(), vl.as_ref(), vr.as_ref()) {
             Decision::PrendreLaBas => {}
-            Decision::Conflit => fusion.conflits.push(Conflit {
-                nom,
-                ici: vl,
-                la_bas: vr,
-            }),
+            Decision::Conflit => fusion.fondre_par_champ(nom, va, vl, vr),
             Decision::Envoyer => {
                 if let Some(slot) = fusion.appliquer(&nom, vl, vr, ici) {
                     fusion.a_envoyer.push(slot);
@@ -148,7 +145,32 @@ pub fn fondre_la_liste<T: Nomme + Clone + PartialEq>(
     fusion
 }
 
-impl<T: Nomme + Clone + PartialEq> FusionDeListe<T> {
+impl<T: Nomme + ParPropriete> FusionDeListe<T> {
+    /// **Changé des deux côtés : par champ** (fiche 368), comme un geste en direct (FUSION-132) —
+    /// ce qu'ici a changé se pose sur la version de la salle ; un champ changé des deux côtés,
+    /// autrement, garde celle de la salle, et là seulement le conflit se dit (la version d'ici
+    /// rendue). Retiré d'un côté : un conflit, comme avant.
+    fn fondre_par_champ(
+        &mut self,
+        nom: String,
+        ancetre: Option<T>,
+        ici: Option<T>,
+        la_bas: Option<T>,
+    ) {
+        let (Some(a), Some(l), Some(r)) = (&ancetre, &ici, &la_bas) else {
+            return self.conflits.push(Conflit { nom, ici, la_bas });
+        };
+        let (fondu, pris) = T::fondre(l, a, r);
+        if fondu != *r {
+            if let Some(slot) = self.appliquer(&nom, Some(fondu), la_bas.clone(), &[]) {
+                self.a_envoyer.push(slot);
+            }
+        }
+        if !pris.is_empty() {
+            self.conflits.push(Conflit { nom, ici, la_bas });
+        }
+    }
+
     /// Applique à la liste le changement d'ici : l'édition qui le dit à la salle.
     fn appliquer(
         &mut self,

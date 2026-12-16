@@ -183,3 +183,62 @@ fn fusion_132_un_appareil_d_avant_qui_revient_n_ecrase_pas_la_salle() {
     let a = &f.projet.boards[0].images[0];
     assert_eq!((a.x, a.y), (1.0, 7.0), "le x de la salle écrasé : {a:?}");
 }
+
+/// Un texte de ce document : ses mots et sa couleur.
+fn texte_de(p: &crate::types::Project) -> (String, Option<String>) {
+    match &p.boards[0].annotations[0] {
+        crate::types::Annotation::Text { text, color, .. } => (text.clone(), color.clone()),
+        autre => panic!("un texte attendu : {autre:?}"),
+    }
+}
+
+/// **REVENIR par champ** (fiche 368) : hors ligne, un texte récrit ici ; pendant ce temps, là-bas,
+/// le même nœud coloré. Les deux restent, aucun conflit, rien posé en double — comme en direct.
+#[test]
+fn revenir_par_champ_un_texte_ici_une_couleur_la_bas_les_deux_restent() {
+    use crate::types::Annotation;
+    let mut a = depart();
+    a.boards[0].annotations = vec![Annotation::text("n", 0.0, 0.0, "avant")];
+    let mut l = a.clone();
+    if let Annotation::Text { text, .. } = &mut l.boards[0].annotations[0] {
+        *text = "écrit ici".into();
+    }
+    let mut r = a.clone();
+    if let Annotation::Text { color, .. } = &mut r.boards[0].annotations[0] {
+        *color = Some("#f87171".into());
+    }
+    let f = fondre(&a, &l, &r);
+    assert!(
+        f.conflits.is_empty(),
+        "un conflit dit à tort : {:?}",
+        f.conflits
+    );
+    assert_eq!(
+        texte_de(&f.projet),
+        ("écrit ici".into(), Some("#f87171".into()))
+    );
+}
+
+/// **Le même champ des deux côtés** : la salle l'emporte sur ce champ, le reste d'ici demeure, et
+/// le conflit se dit.
+#[test]
+fn revenir_par_champ_le_meme_champ_la_salle_l_emporte_et_le_dit() {
+    use crate::types::Annotation;
+    let mut a = depart();
+    a.boards[0].annotations = vec![Annotation::text("n", 0.0, 0.0, "avant")];
+    let mut l = a.clone();
+    if let Annotation::Text { text, color, .. } = &mut l.boards[0].annotations[0] {
+        *text = "écrit ici".into();
+        *color = Some("#60a5fa".into());
+    }
+    let mut r = a.clone();
+    if let Annotation::Text { color, .. } = &mut r.boards[0].annotations[0] {
+        *color = Some("#f87171".into());
+    }
+    let f = fondre(&a, &l, &r);
+    assert_eq!(f.conflits, ["n"]);
+    assert_eq!(
+        texte_de(&f.projet),
+        ("écrit ici".into(), Some("#f87171".into()))
+    );
+}
