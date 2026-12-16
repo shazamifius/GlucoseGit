@@ -30,7 +30,7 @@ réseau. Mais il **se connecte** à Internet dans les cas ci-dessous, et seuleme
 
 | | quand | ce qui part | à qui |
 |---|---|---|---|
-| **La télémétrie** | seulement après votre « oui » à sa question ; un « non » efface ce qui a été envoyé | des mesures et les plantages ([TELEMETRIE.md](../TELEMETRIE.md)), jamais vos documents | un serveur Cloudflare de l'auteur |
+| **La télémétrie** | seulement après votre « oui » à sa question ; un « non » efface ce qui a été envoyé | des mesures et les plantages ([TELEMETRIE.md](../TELEMETRIE.md)), jamais vos documents ; le serveur les oublie après 90 jours | un serveur Cloudflare de l'auteur |
 | **Les mises à jour** | au lancement ; l'installeur seulement après votre accord | une demande de `latest.json` | GitHub ; l'installeur n'est utilisé que si sa **signature** est valide |
 | **Le canevas partagé** | quand vous partagez ou rejoignez | vos gestes, curseurs et photos, **chiffrés** (ChaCha20-Poly1305) par la clé du code d'invitation | un relais Cloudflare, **qui ne peut pas les lire** mais les garde pour les retardataires ; il voit leur taille, leur heure et votre adresse IP |
 | **La porte aux IA du nuage** | fermée par défaut ; ouverte par vous, puis votre accord pour chaque IA | ce que l'IA lit **du document ouvert** (rien d'autre) | le même relais, qui **voit passer ces lectures en clair** (le chiffrement s'arrête chez Cloudflare ; son code ne garde rien), puis l'IA elle-même |
