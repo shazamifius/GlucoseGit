@@ -1,0 +1,332 @@
+//! **Un petit client D-Bus à nous** (decisions/23) : le bus de session, sans caisse — `zbus`,
+//! que tiraient `ashpd` et `rfd`, pesait près de la moitié des dépendances de Linux. Il parle le
+//! protocole filaire de la spécification D-Bus : l'authentification `EXTERNAL` (l'identité de ce
+//! compte, que le noyau garantit sur une prise locale), `Hello`, puis des appels de méthode dont il
+//! attend la réponse. Il lit des octets venus d'un autre programme : chaque longueur se vérifie
+//! avant d'être crue (`valeur.rs`), et une réponse qui tarde est un échec, jamais une attente
+//! sans fin.
+
+#[cfg(test)]
+mod tests;
+pub mod valeur;
+
+use std::io::{Read, Write};
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::net::UnixStream;
+use std::time::Duration;
+use valeur::{signature_de, Ecrivain, Lecteur, Valeur};
+
+/// La longueur maximale d'un message, selon la spécification (2²⁷ octets).
+const MESSAGE_MAX: usize = 1 << 27;
+
+/// Ce qu'on attend une réponse : le portail répond en quelques millisecondes.
+const ATTENTE: Duration = Duration::from_secs(2);
+
+const APPEL: u8 = 1;
+const RETOUR: u8 = 2;
+const ERREUR: u8 = 3;
+
+/// Un message reçu : sa sorte, ce à quoi il répond, son erreur, son corps.
+#[derive(Debug, PartialEq)]
+pub struct Recu {
+    pub sorte: u8,
+    pub serie: u32,
+    pub reponse_a: Option<u32>,
+    pub erreur: Option<String>,
+    pub corps: Vec<Valeur>,
+}
+
+/// Un appel de méthode à écrire.
+pub struct Appel<'a> {
+    pub destination: Option<&'a str>,
+    pub chemin: &'a str,
+    pub interface: Option<&'a str>,
+    pub membre: &'a str,
+    pub arguments: &'a [Valeur],
+}
+
+impl Appel<'_> {
+    /// Le message entier, petit-boutiste, numéro `serie`.
+    pub fn octets(&self, serie: u32) -> Vec<u8> {
+        let mut corps = Ecrivain::default();
+        self.arguments.iter().for_each(|a| corps.valeur(a));
+        let mut champs = vec![Valeur::Struct(vec![
+            Valeur::Octet(1),
+            Valeur::Variante(Box::new(Valeur::Chemin(self.chemin.into()))),
+        ])];
+        let mut champ = |code: u8, v: Valeur| {
+            champs.push(Valeur::Struct(vec![
+                Valeur::Octet(code),
+                Valeur::Variante(Box::new(v)),
+            ]));
+        };
+        if let Some(i) = self.interface {
+            champ(2, Valeur::Texte(i.into()));
+        }
+        champ(3, Valeur::Texte(self.membre.into()));
+        if let Some(d) = self.destination {
+            champ(6, Valeur::Texte(d.into()));
+        }
+        if !self.arguments.is_empty() {
+            champ(8, Valeur::Signature(signature_de(self.arguments)));
+        }
+        let mut m = Ecrivain::default();
+        m.octets.extend_from_slice(&[b'l', APPEL, 0, 1]);
+        m.octets
+            .extend_from_slice(&(corps.octets.len() as u32).to_le_bytes());
+        m.octets.extend_from_slice(&serie.to_le_bytes());
+        m.valeur(&Valeur::Tableau("(yv)".into(), champs));
+        m.aligner(8);
+        m.octets.extend_from_slice(&corps.octets);
+        m.octets
+    }
+}
+
+/// La longueur entière d'un message, d'après ses 16 premiers octets.
+pub fn longueur(debut: &[u8; 16]) -> Result<usize, String> {
+    let gros = match debut[0] {
+        b'l' => false,
+        b'B' => true,
+        _ => return Err("un message d'un boutisme inconnu".into()),
+    };
+    let u32_a = |i: usize| {
+        let o: [u8; 4] = debut[i..i + 4].try_into().expect("quatre octets");
+        if gros {
+            u32::from_be_bytes(o)
+        } else {
+            u32::from_le_bytes(o)
+        }
+    };
+    let (corps, champs) = (u32_a(4) as usize, u32_a(12) as usize);
+    let total = (16usize.saturating_add(champs))
+        .next_multiple_of(8)
+        .saturating_add(corps);
+    if total > MESSAGE_MAX {
+        return Err("un message plus long que la spécification ne le permet".into());
+    }
+    Ok(total)
+}
+
+/// Lit un message entier.
+pub fn lire(octets: &[u8]) -> Result<Recu, String> {
+    let debut: &[u8; 16] = octets
+        .get(..16)
+        .and_then(|d| d.try_into().ok())
+        .ok_or("message tronqué")?;
+    if longueur(debut)? != octets.len() {
+        return Err("un message qui n'a pas sa longueur".into());
+    }
+    let mut l = Lecteur {
+        octets,
+        pos: 4,
+        gros: debut[0] == b'B',
+    };
+    let taille_corps = l.u32()? as usize;
+    let serie = l.u32()?;
+    let Valeur::Tableau(_, champs) = l.valeurs("a(yv)")?.remove(0) else {
+        unreachable!("a(yv) se lit en tableau")
+    };
+    let (mut reponse_a, mut erreur, mut signature) = (None, None, String::new());
+    for champ in champs {
+        let Valeur::Struct(c) = champ else { continue };
+        match (&c[0], c[1].deballee()) {
+            (Valeur::Octet(4), Valeur::Texte(e)) => erreur = Some(e.clone()),
+            (Valeur::Octet(5), Valeur::U32(r)) => reponse_a = Some(*r),
+            (Valeur::Octet(8), Valeur::Signature(s)) => signature = s.clone(),
+            _ => {}
+        }
+    }
+    l.aligner(8)?;
+    if octets.len() - l.pos != taille_corps {
+        return Err("un corps qui n'a pas sa longueur".into());
+    }
+    let corps = l.valeurs(&signature)?;
+    if l.pos != octets.len() {
+        return Err("un corps plus long que sa signature".into());
+    }
+    Ok(Recu {
+        sorte: debut[1],
+        serie,
+        reponse_a,
+        erreur,
+        corps,
+    })
+}
+
+/// **Une connexion au bus**, authentifiée et saluée.
+pub struct Bus {
+    flux: UnixStream,
+    serie: u32,
+}
+
+impl Bus {
+    /// Le bus de session de ce compte (`DBUS_SESSION_BUS_ADDRESS`, sinon
+    /// `$XDG_RUNTIME_DIR/bus`).
+    pub fn session() -> Result<Self, String> {
+        let adresse = std::env::var("DBUS_SESSION_BUS_ADDRESS").ok().or_else(|| {
+            let dossier = std::env::var("XDG_RUNTIME_DIR").ok()?;
+            Some(format!("unix:path={dossier}/bus"))
+        });
+        let adresse = adresse.ok_or("aucun bus de session")?;
+        Self::sur(connecter(&adresse)?)
+    }
+
+    /// Sur une prise déjà ouverte : s'authentifie, puis dit `Hello`.
+    pub fn sur(flux: UnixStream) -> Result<Self, String> {
+        flux.set_read_timeout(Some(ATTENTE))
+            .map_err(|e| e.to_string())?;
+        flux.set_write_timeout(Some(ATTENTE))
+            .map_err(|e| e.to_string())?;
+        let mut bus = Self { flux, serie: 0 };
+        bus.authentifier()?;
+        bus.appeler(&Appel {
+            destination: Some("org.freedesktop.DBus"),
+            chemin: "/org/freedesktop/DBus",
+            interface: Some("org.freedesktop.DBus"),
+            membre: "Hello",
+            arguments: &[],
+        })?;
+        Ok(bus)
+    }
+
+    /// `EXTERNAL` : ce compte, par son numéro écrit en hexadécimal de ses chiffres décimaux.
+    fn authentifier(&mut self) -> Result<(), String> {
+        // SAFETY : `getuid` ne lit que l'identité du processus ; elle ne peut pas échouer.
+        let uid = unsafe { libc::getuid() }.to_string();
+        let hexa: String = uid.bytes().map(|o| format!("{o:02x}")).collect();
+        let salut = format!("\0AUTH EXTERNAL {hexa}\r\n");
+        self.flux
+            .write_all(salut.as_bytes())
+            .map_err(|e| e.to_string())?;
+        let reponse = self.ligne()?;
+        if !reponse.starts_with("OK ") {
+            return Err(format!("le bus refuse ce compte ({reponse})"));
+        }
+        self.flux.write_all(b"BEGIN\r\n").map_err(|e| e.to_string())
+    }
+
+    /// Une ligne de l'authentification, sans son `\r\n`.
+    fn ligne(&mut self) -> Result<String, String> {
+        let mut ligne = Vec::new();
+        while !ligne.ends_with(b"\r\n") {
+            if ligne.len() > 512 {
+                return Err("une ligne d'authentification sans fin".into());
+            }
+            let mut o = [0u8];
+            self.flux.read_exact(&mut o).map_err(|e| e.to_string())?;
+            ligne.push(o[0]);
+        }
+        ligne.truncate(ligne.len() - 2);
+        String::from_utf8(ligne).map_err(|_| "une réponse qui n'est pas du texte".into())
+    }
+
+    /// **Appelle une méthode et rend sa réponse** ; une erreur rend son nom et son message
+    /// (`org.freedesktop.DBus.Error.UnknownMethod : …`). Les signaux qui passent entre-temps
+    /// s'ignorent.
+    pub fn appeler(&mut self, appel: &Appel<'_>) -> Result<Vec<Valeur>, String> {
+        self.serie += 1;
+        let serie = self.serie;
+        self.flux
+            .write_all(&appel.octets(serie))
+            .map_err(|e| e.to_string())?;
+        loop {
+            let recu = self.recevoir()?;
+            if recu.reponse_a != Some(serie) {
+                continue;
+            }
+            return match (recu.sorte, recu.erreur) {
+                (RETOUR, _) => Ok(recu.corps),
+                (ERREUR, Some(nom)) => Err(match recu.corps.first() {
+                    Some(Valeur::Texte(m)) => format!("{nom} : {m}"),
+                    _ => nom,
+                }),
+                _ => Err("une réponse d'une sorte inattendue".into()),
+            };
+        }
+    }
+
+    /// **Un réglage du bureau**, par le portail (`org.freedesktop.portal.Settings`) : `ReadOne`,
+    /// ou `Read` sur un portail d'avant sa version 2, qui enveloppe la valeur une fois de plus.
+    pub fn reglage(&mut self, espace: &str, cle: &str) -> Result<Valeur, String> {
+        let arguments = [Valeur::Texte(espace.into()), Valeur::Texte(cle.into())];
+        let mut appel = Appel {
+            destination: Some("org.freedesktop.portal.Desktop"),
+            chemin: "/org/freedesktop/portal/desktop",
+            interface: Some("org.freedesktop.portal.Settings"),
+            membre: "ReadOne",
+            arguments: &arguments,
+        };
+        let reponse = match self.appeler(&appel) {
+            Err(e) if e.starts_with("org.freedesktop.DBus.Error.UnknownMethod") => {
+                appel.membre = "Read";
+                self.appeler(&appel)?
+            }
+            autre => autre?,
+        };
+        match reponse.first() {
+            Some(v) => Ok(v.deballee().clone()),
+            None => Err("une réponse sans valeur".into()),
+        }
+    }
+
+    fn recevoir(&mut self) -> Result<Recu, String> {
+        let mut debut = [0u8; 16];
+        self.flux
+            .read_exact(&mut debut)
+            .map_err(|e| e.to_string())?;
+        let mut message = debut.to_vec();
+        message.resize(longueur(&debut)?, 0);
+        self.flux
+            .read_exact(&mut message[16..])
+            .map_err(|e| e.to_string())?;
+        lire(&message)
+    }
+}
+
+/// Ouvre la première adresse `unix:` qu'on sait joindre (`path=`, ou `abstract=` sous Linux).
+fn connecter(adresses: &str) -> Result<UnixStream, String> {
+    for adresse in adresses.split(';') {
+        let Some(cles) = adresse.strip_prefix("unix:") else {
+            continue;
+        };
+        for cle in cles.split(',') {
+            let (nom, valeur) = cle.split_once('=').unwrap_or((cle, ""));
+            let valeur = desechapper(valeur);
+            let flux = match nom {
+                "path" => UnixStream::connect(std::ffi::OsStr::from_bytes(&valeur)),
+                #[cfg(target_os = "linux")]
+                "abstract" => {
+                    use std::os::linux::net::SocketAddrExt;
+                    std::os::unix::net::SocketAddr::from_abstract_name(&valeur)
+                        .and_then(|a| UnixStream::connect_addr(&a))
+                }
+                _ => continue,
+            };
+            if let Ok(flux) = flux {
+                return Ok(flux);
+            }
+        }
+    }
+    Err(format!("aucune adresse du bus ne répond ({adresses})"))
+}
+
+/// Une valeur d'adresse, dont les octets hors de l'ASCII simple s'écrivent `%xx`.
+fn desechapper(valeur: &str) -> Vec<u8> {
+    let o = valeur.as_bytes();
+    let mut sortie = Vec::with_capacity(o.len());
+    let mut i = 0;
+    while i < o.len() {
+        let hexa = (o[i] == b'%').then(|| valeur.get(i + 1..i + 3)).flatten();
+        match hexa.and_then(|h| u8::from_str_radix(h, 16).ok()) {
+            Some(octet) => {
+                sortie.push(octet);
+                i += 3;
+            }
+            None => {
+                sortie.push(o[i]);
+                i += 1;
+            }
+        }
+    }
+    sortie
+}

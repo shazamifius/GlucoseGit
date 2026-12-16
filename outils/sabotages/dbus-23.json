@@ -1,0 +1,97 @@
+[
+ {
+  "nom": "dbus — rien ne s'aligne",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/valeur.rs",
+  "avant": "        while !self.octets.len().is_multiple_of(n) {\n",
+  "apres": "        while n == 0 {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "dbus — l'imbrication sans fond",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/valeur.rs",
+  "avant": "        if profondeur > PROFONDEUR_MAX {\n",
+  "apres": "        if profondeur > usize::MAX - 1 {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "dbus — un message de toute longueur",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "    if total > MESSAGE_MAX {\n",
+  "apres": "    if total > usize::MAX - 1 {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "dbus — un signal pris pour la réponse",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "            if recu.reponse_a != Some(serie) {\n",
+  "apres": "            if recu.reponse_a.is_none() {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "dbus — un vieux portail sans Read",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "            Err(e) if e.starts_with(\"org.freedesktop.DBus.Error.UnknownMethod\") => {\n",
+  "apres": "            Err(e) if e.is_empty() => {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ }
+]

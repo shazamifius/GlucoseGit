@@ -59,19 +59,15 @@ mod natif {
     /// Le portail d'abord (xdg-desktop-portal 1.21, janvier 2026 : `1` demande moins de
     /// mouvement) ; un portail plus ancien n'a pas la clé, l'interrupteur de GNOME la remplace.
     pub fn lire() -> Option<bool> {
-        pollster::block_on(async {
-            let reglages = ashpd::desktop::settings::Settings::new().await.ok()?;
-            let portail =
-                (reglages.read::<u32>("org.freedesktop.appearance", "reduced-motion")).await;
-            match portail {
-                Ok(valeur) => Some(valeur == 1),
-                Err(_) => (reglages
-                    .read::<bool>("org.gnome.desktop.interface", "enable-animations"))
-                .await
-                .ok()
-                .map(|anime| !anime),
-            }
-        })
+        use super::super::dbus::{valeur::Valeur, Bus};
+        let mut bus = Bus::session().ok()?;
+        match bus.reglage("org.freedesktop.appearance", "reduced-motion") {
+            Ok(Valeur::U32(valeur)) => Some(valeur == 1),
+            _ => match bus.reglage("org.gnome.desktop.interface", "enable-animations") {
+                Ok(Valeur::Booleen(anime)) => Some(!anime),
+                _ => None,
+            },
+        }
     }
 }
 
