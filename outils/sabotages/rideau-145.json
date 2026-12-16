@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "la fiche part dans la lettre",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "after: slot.after.map(|a| Box::new(sans_fiches(&a))),",
+  "apres": "after: slot.after,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "la fiche part dans la base",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "        b.annotations = b.annotations.iter().map(sans_fiches).collect();\n    }\n",
+  "apres": "    }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "les rideaux se fondent d'un bloc",
+  "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+  "avant": "(*curtains, croise) = super::rideaux_par_id::fondre_les_rideaux(p, a, z);",
+  "apres": "croise = false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "aucun squelette ne part",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "CurtainVisibility::Private => Some(squelette(c)),",
+  "apres": "CurtainVisibility::Private => None,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "le squelette porte la fiche entière",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "CurtainVisibility::Private => Some(squelette(c)),",
+  "apres": "CurtainVisibility::Private => Some(c.clone()),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "le retrait d'un tableau d'ici porte son contenu",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "Slot::removed(slot.index, squelette_de_tableau(b))",
+  "apres": "Slot::removed(slot.index, b.clone())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "un squelette de tableau prend quelque chose",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "liste[i] != **avant && !avant.est_un_squelette()",
+  "apres": "liste[i] != **avant",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "un squelette de fiche prend quelque chose",
+  "fichier": "crates/glucose-core/src/store/journal/rideaux_par_id.rs",
+  "avant": "croise |= !est_un_squelette(a) && fondu[i] != *a;",
+  "apres": "croise |= fondu[i] != *a;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "le retour ne voit pas la fiche partie",
+  "fichier": "crates/glucose-core/src/store/rapatrier.rs",
+  "avant": "                            connus.insert(c.id.clone());\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "le retour ne pose pas mes fiches",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents, &mut partis);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "ce qui arrive touche ma fiche",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "    let pas_les_miens = |c: &MembraneCurtain| (!miens.contains(c.id.as_str())).then(|| c.clone());",
+  "apres": "    let pas_les_miens = |c: &MembraneCurtain| Some(c.clone());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
+  ]
+ },
+ {
+  "nom": "le lecteur montre les rideaux des autres",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": ".filter(|c| moi.is_none_or(|m| can_see(c, m)) && a_son_tableau(c))",
+  "apres": ".filter(|c| a_son_tableau(c))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rideau_145"
+  ]
+ },
+ {
+  "nom": "le lecteur montre un rideau sans tableau",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": ".filter(|c| moi.is_none_or(|m| can_see(c, m)) && a_son_tableau(c))",
+  "apres": ".filter(|c| moi.is_none_or(|m| can_see(c, m)))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rideau_145"
+  ]
+ },
+ {
+  "nom": "le rail lit tous les rideaux",
+  "fichier": "crates/glucose-desktop/src/ui/rideaux.rs",
+  "avant": "    let rideaux = store.rideaux_montrables(m);",
+  "apres": "    let rideaux = store.rideaux_de(m);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rideau_145"
+  ]
+ },
+ {
+  "nom": "le rideau créé l'est sous le nom du fichier",
+  "fichier": "crates/glucose-desktop/src/app/rideaux.rs",
+  "avant": "let nom = self.store.proprietaire.clone().unwrap_or(moi.nom);",
+  "apres": "let nom = moi.nom;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rideau_145"
+  ]
+ }
+]

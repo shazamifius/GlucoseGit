@@ -317,3 +317,46 @@ fn rideau_104_la_bulle_a_de_l_air_entre_ses_lignes() {
         "la phrase, au corps 13 : {phrase} pixels ({bandes:?})"
     );
 }
+
+/// **Aucune languette qui n'ouvrirait rien** (🐞 145) : chez Bob, ni le rideau personnel d'Alice
+/// (parti avant PARTAGE-3), ni un rideau partagé dont le tableau n'est pas encore arrivé ; le sien,
+/// oui. Le rail lit les rideaux montrables, comme la bande.
+#[test]
+fn rideau_145_aucune_languette_qui_n_ouvre_rien() {
+    use glucose_core::curtain_model::{create_curtain, CurtainOwner};
+    use glucose_core::types::{Annotation, CurtainVisibility};
+    let qui = |nom: &str| CurtainOwner {
+        id: nom.into(),
+        name: nom.into(),
+        color: "#ff0d4b".into(),
+    };
+    let mut store = Store::new("P");
+    store.proprietaire = Some("Bob".into());
+    let tableau = store.project.active_board_id.clone();
+    (store.project.boards).push(glucose_core::types::Board::new("t-alice", "Rideau"));
+    let mut m = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+    if let Annotation::Membrane { curtains, .. } = &mut m {
+        let mut d_alice = create_curtain("c-alice", qui("Alice"), 1);
+        d_alice.board_id = Some("t-alice".into());
+        let mut en_route = create_curtain("c-partage", qui("Alice"), 2);
+        en_route.visibility = CurtainVisibility::Shared;
+        en_route.board_id = Some("pas-encore-arrive".into());
+        curtains.extend([d_alice, en_route]);
+    }
+    store.add_annotation(&tableau, m);
+    let mut ui = UiState::default();
+    decider(&mut ui, &store, Some("m"));
+    let r = ui.rideaux.as_ref().expect("le « + » reste");
+    assert!(r.onglets.is_empty() && r.autre.is_none() && r.tableau.is_none());
+    let sien = store
+        .creer_un_rideau("m", qui("Bob"), 3)
+        .expect("la membrane");
+    store.set_active_board_id(&tableau);
+    decider(&mut ui, &store, Some("m"));
+    let r = ui.rideaux.as_ref().expect("la bande");
+    assert_eq!(r.onglets.len(), 1, "le sien seul");
+    assert_eq!(
+        r.tableau.as_ref().map(|t| t.0.as_str()),
+        Some(sien.as_str())
+    );
+}

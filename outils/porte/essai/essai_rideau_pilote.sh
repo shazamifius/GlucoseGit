@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# **L'essai à deux du 🐞 137** (fiche 374) : deux vrais Glucose hors écran contre un relais local
-# (`cd outils/porte && npx wrangler dev --ip 127.0.0.1 --port 8787`). Le verdict se lit sur leurs
-# disques ; les images restent pour l'œil.
+# **L'essai à deux du 🐞 137 et du 🐞 145** (fiches 374, 380) : deux vrais Glucose hors écran
+# contre un relais local (`cd outils/porte && npx wrangler dev --ip 127.0.0.1 --port 8787`). Le
+# verdict se lit sur leurs disques ; les images restent pour l'œil.
 #
 #   bash outils/porte/essai/essai_rideau_pilote.sh <dossier> [racine du relais]
 #
 # Alice pose une membrane, y crée un rideau (double-clic dans son vide, « + » du rail), y écrit
 # SECRET-ALICE, partage ; Bob rejoint et écrit BOB-ICI ; Alice écrit SECRET-DEUX dans son rideau,
-# Bob BOB-DEUX. Attendu : le commun et les mots de Bob chez les deux, les secrets chez Alice seule.
+# Bob BOB-DEUX. Attendu : le commun et les mots de Bob chez les deux, les secrets chez Alice seule
+# — et la fiche de son rideau aussi (🐞 145) : aucun de ses identifiants n'est sur le disque de
+# Bob, dont la capture en focus ne montre aucune languette (à l'œil).
 # Les places sont celles d'un écran de 1920 × 1080 (le pilote) et d'un Glucose neuf.
 set -u
 D=$1
@@ -56,6 +58,11 @@ for m in SECRET-ALICE SECRET-DEUX; do
   [ "$(compter alice $m)" -gt 0 ] || { echo "NON : $m manque chez Alice"; ok=0; }
   [ "$(compter bob $m)" -eq 0 ] || { echo "NON : $m est parti chez Bob"; ok=0; }
 done
-[ $ok = 1 ] && echo "OUI : le rideau reste chez Alice, le reste passe dans les deux sens"
+fiches=$(grep -rhoa -- "curtain-[A-Za-z0-9_-]*" "$D/alice/state" 2>/dev/null | sort -u)
+[ -n "$fiches" ] || { echo "NON : aucune fiche de rideau chez Alice"; ok=0; }
+for c in $fiches; do
+  [ "$(compter bob "$c")" -eq 0 ] || { echo "NON : la fiche $c est partie chez Bob"; ok=0; }
+done
+[ $ok = 1 ] && echo "OUI : le rideau et sa fiche restent chez Alice, le reste passe dans les deux sens"
 echo "les images : $D"
 [ $ok = 1 ]

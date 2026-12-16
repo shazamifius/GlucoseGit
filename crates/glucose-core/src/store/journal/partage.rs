@@ -38,6 +38,11 @@ use crate::types::{
 /// **Ce qui a un nom** dans une liste du modèle : son identifiant.
 pub trait Nomme {
     fn nom(&self) -> &str;
+    /// **Un squelette** (🐞 145) : le nom seul d'un retrait qui part sans son contenu — ce qui
+    /// est d'ici (`reste_ici`). Le retirer ne prend rien à personne.
+    fn est_un_squelette(&self) -> bool {
+        false
+    }
 }
 
 macro_rules! nomme_par_son_id {
@@ -54,10 +59,18 @@ nomme_par_son_id!(
     CanvasFolder,
     StoryboardPanel,
     Storyboard,
-    Board,
     Domain,
     Preset
 );
+
+impl Nomme for Board {
+    fn nom(&self) -> &str {
+        &self.id
+    }
+    fn est_un_squelette(&self) -> bool {
+        *self == super::reste_ici::squelette_de_tableau(self)
+    }
+}
 
 impl Nomme for Annotation {
     fn nom(&self) -> &str {
@@ -297,7 +310,8 @@ impl<T: Nomme + ParPropriete> Slot<T> {
                     }
                     // Retiré : ce qu'un autre y avait changé part avec lui.
                     None => {
-                        let pris = (liste[i] != **avant).then_some("le tout");
+                        let pris =
+                            (liste[i] != **avant && !avant.est_un_squelette()).then_some("le tout");
                         (
                             Slot::removed(i, liste.remove(i)),
                             pris.into_iter().collect(),

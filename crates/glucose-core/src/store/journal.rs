@@ -130,6 +130,7 @@ mod partir;
 mod pas;
 mod provenance;
 pub mod reste_ici;
+mod rideaux_par_id;
 pub use provenance::{suivre_l_ecriture, Provenance, Provenances, HUMAIN};
 
 pub use edit::{Bouts, Edit};

@@ -37,8 +37,9 @@ pub struct Revenu {
     /// des conflits, et des croisés qui perdent leur texte ; une flèche, un nom, une couleur, non :
     /// la Time Machine seule les garde.
     pub a_cote: Vec<String>,
-    /// Combien de tableaux de mes rideaux personnels la salle avait encore (partis avant
-    /// PARTAGE-3) : retirés de chez les autres, gardés ici sous un nom neuf (🐞 137).
+    /// Combien de mes rideaux personnels la salle connaissait encore (leur fiche ou leur tableau,
+    /// partis avant PARTAGE-3) : retirés de chez les autres, gardés ici sous un nom neuf (🐞 137,
+    /// 🐞 145).
     pub rapatries: usize,
 }
 
@@ -115,8 +116,8 @@ impl Store {
 
     /// **Mes tableaux d'ici, tels qu'ils sont ici, dans les documents de la salle** (PARTAGE-3) :
     /// ce que la salle en garde (une copie partie avant la règle, qu'une version d'avant a pu
-    /// toucher) n'est pas une version à fondre — la fusion n'y voit rien à faire. Rend ceux que la
-    /// salle connaissait.
+    /// toucher) n'est pas une version à fondre — la fusion n'y voit rien à faire ; de même les
+    /// fiches de mes rideaux (🐞 145). Rend ce que la salle en connaissait : tableaux et fiches.
     fn mes_tableaux_tels_qu_ici(
         &self,
         documents: &mut [&mut crate::types::Project],
@@ -140,6 +141,8 @@ impl Store {
                 }
             }
         }
+        let moi = self.proprietaire.as_deref();
+        super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents, &mut partis);
         partis
     }
 

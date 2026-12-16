@@ -464,6 +464,17 @@ fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
         rideau(&mut app, "Mary", "#e04030"),
         rideau(&mut app, "Paul", "#3050e0"),
     );
+    // Deux rideaux partagés : ceux des autres ne se montrent qu'ainsi (🐞 145).
+    for b in &mut app.store.project.boards {
+        for a in &mut b.annotations {
+            if let Annotation::Membrane { curtains, .. } = a {
+                for c in curtains {
+                    c.visibility = glucose_core::types::CurtainVisibility::Shared;
+                }
+            }
+        }
+    }
+    app.store.bump_version();
     app.suivre_le_focus(ECRAN);
     let ecran = (ECRAN.0 as f32, ECRAN.1 as f32);
     let montre = |app: &GlucoseApp| app.ui.rideaux.as_ref().and_then(|r| r.tableau.clone());
@@ -592,4 +603,16 @@ fn rideau_2_le_glissement_suit_le_mouvement_adopte() {
     assert_eq!(app.decaler_la_vue(100.0), None, "réduit : aucun glissement");
     app.adopter_le_mouvement(false);
     assert!(app.decaler_la_vue(100.0).is_some(), "puis il glisse");
+}
+
+/// **Le rideau qu'on crée se montre** (🐞 145) : il est à celui que le noyau reconnaît pour ses
+/// rideaux, même si le fichier de l'identité dit un autre nom depuis (un autre Glucose l'a
+/// récrit) — sinon sa languette ne paraîtrait pas.
+#[test]
+fn rideau_145_le_rideau_cree_se_montre() {
+    let (mut app, porteur) = en_focus_sur_m();
+    app.store.proprietaire = Some("Pas le nom du fichier".into());
+    cliquer(&mut app, &Geste::Creer);
+    assert_ne!(app.store.project.active_board_id, porteur);
+    assert_eq!(app.store.rideaux_montrables("M").len(), 1);
 }

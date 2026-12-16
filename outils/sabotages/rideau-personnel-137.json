@@ -100,8 +100,8 @@
  {
   "nom": "à l'arrivée, tous les rideaux personnels sont à moi",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "    let ici = tableaux_d_ici(projet, moi);\n    if ici.is_empty()",
-  "apres": "    let ici = tableaux_d_ici(projet, None.or(moi.filter(|_| false)));\n    if ici.is_empty()",
+  "avant": "    let ici = tableaux_d_ici(projet, moi);\n    let notes = projet",
+  "apres": "    let ici = tableaux_d_ici(projet, None.or(moi.filter(|_| false)));\n    let notes = projet",
   "cmd": [
    "cargo",
    "test",

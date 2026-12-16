@@ -142,8 +142,8 @@ par_champs!(CanvasFolder {
 /// Une sorte de note : les trois de la même sorte, chaque champ nommé ; sinon, le nœud entier.
 macro_rules! par_sortes {
     ($($v:ident { $($f:ident),* $(,)? }),* $(,)?) => {
-        impl ParPropriete for Annotation {
-            fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        impl Annotation {
+            fn fondre_par_champs(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
                 let mut pris = Vec::new();
                 match (present, avant, apres) {
                     $((Annotation::$v { .. }, Annotation::$v { .. }, Annotation::$v { $($f),* }) => {
@@ -248,6 +248,30 @@ par_sortes!(
     },
 );
 
+/// Chaque champ nommé ; **les rideaux d'une membrane, un par un** (🐞 145) : chacun est à son
+/// propriétaire, et celui qui reçoit ne voit pas les rideaux personnels des autres — un geste qui
+/// ne nomme pas un rideau ne le touche pas ([`super::rideaux_par_id`]).
+impl ParPropriete for Annotation {
+    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        let (mut fondu, mut pris) = Annotation::fondre_par_champs(present, avant, apres);
+        if let (
+            Annotation::Membrane { curtains: p, .. },
+            Annotation::Membrane { curtains: a, .. },
+            Annotation::Membrane { curtains: z, .. },
+            Annotation::Membrane { curtains, .. },
+        ) = (present, avant, apres, &mut fondu)
+        {
+            pris.retain(|c| *c != "curtains");
+            let croise;
+            (*curtains, croise) = super::rideaux_par_id::fondre_les_rideaux(p, a, z);
+            if croise {
+                pris.push("curtains");
+            }
+        }
+        (fondu, pris)
+    }
+}
+
 /// **Un champ en mots**, pour la phrase de celui qui perd.
 pub fn en_mots(champ: &str) -> &'static str {
     match champ {
@@ -264,6 +288,7 @@ pub fn en_mots(champ: &str) -> &'static str {
         "membrane_id" => "la membrane",
         "source_id" | "target_id" | "source_block_id" | "target_block_id" => "les bouts",
         "predicate" | "arrow_type" | "arrow_bidirectional" => "la relation",
+        "curtains" => "les rideaux",
         "la sorte" | "le tout" => "le tout",
         _ => "un réglage",
     }

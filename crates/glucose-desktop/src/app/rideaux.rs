@@ -27,9 +27,12 @@ impl GlucoseApp {
         };
         let moi = Identite::la_sienne(&self.disque.identite);
         let [r, g, b] = COULEURS[moi.couleur % COULEURS.len()];
+        // Celui que le noyau reconnaît pour mes rideaux (🐞 145) : le rideau créé est le mien, et
+        // se montre — même si le fichier de l'identité a changé depuis sous un autre Glucose.
+        let nom = self.store.proprietaire.clone().unwrap_or(moi.nom);
         let proprietaire = CurtainOwner {
-            id: moi.nom.clone(),
-            name: moi.nom,
+            id: nom.clone(),
+            name: nom,
             color: format!("#{r:02x}{g:02x}{b:02x}"),
         };
         let instant = crate::persist::now_millis();
@@ -56,12 +59,12 @@ impl GlucoseApp {
         }
     }
 
-    /// Les tableaux des rideaux de la membrane du focus.
+    /// Les tableaux des rideaux montrables de la membrane du focus (🐞 145).
     pub(crate) fn rideaux_du_focus(&self) -> Vec<String> {
         let Some(m) = self.focus.membrane() else {
             return Vec::new();
         };
-        (self.store.rideaux_de(m).iter())
+        (self.store.rideaux_montrables(m).iter())
             .filter_map(|c| c.board_id.clone())
             .collect()
     }

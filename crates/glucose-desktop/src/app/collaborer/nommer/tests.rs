@@ -192,6 +192,8 @@ fn identite_82_changer_de_nom_met_la_bande_de_ses_rideaux_a_jour() {
         choisie: true,
     }
     .garder(&app.disque.identite);
+    // Lue au démarrage, comme le fait `habiter` : c'est elle qui crée ses rideaux (🐞 145).
+    app.store.proprietaire = Some("Rose".into());
     app.renderer.sync_spatial_index(&app.store);
     app.entrer_dans("m");
     app.creer_un_rideau();

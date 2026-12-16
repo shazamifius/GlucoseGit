@@ -1,6 +1,6 @@
 //! **PARTAGE-3 — un rideau personnel reste ici** (🐞 137, fiche 374) : Alice crée un rideau dans
-//! un canevas partagé et y écrit ; rien de son contenu ne part, Bob ne reçoit que la fiche du
-//! rideau, et `Ctrl+Z` défait chez Alice ce qu'elle y a fait.
+//! un canevas partagé et y écrit ; rien ne part, pas même la fiche du rideau (🐞 145, fiche 380),
+//! et `Ctrl+Z` défait chez Alice ce qu'elle y a fait.
 
 use super::tests::{depart, Salle};
 use super::*;
@@ -45,8 +45,8 @@ fn avec_une_membrane() -> (Salle, Store, Store) {
     (salle, alice, bob)
 }
 
-/// **Le contenu d'un rideau personnel ne part pas** : la fiche part avec sa membrane, son tableau
-/// non ; ce qu'Alice y écrit ne fait aucune lettre ; `Ctrl+Z` le défait chez elle.
+/// **Un rideau personnel ne part pas** : ni son tableau, ni sa fiche (🐞 145) — le créer ne fait
+/// aucune lettre ; ce qu'Alice y écrit non plus ; `Ctrl+Z` le défait chez elle.
 #[test]
 fn rideau_137_le_contenu_d_un_rideau_personnel_ne_part_pas() {
     let (mut salle, mut alice, mut bob) = avec_une_membrane();
@@ -54,17 +54,11 @@ fn rideau_137_le_contenu_d_un_rideau_personnel_ne_part_pas() {
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
     salle.poster(&mut alice);
     let parti = editions(&salle, avant);
-    assert!(
-        parti
-            .iter()
-            .all(|e| !matches!(e, EditionPartagee::Telle(Edit::Board { .. }))),
-        "son tableau ne part pas : {parti:?}"
-    );
-    assert_eq!(parti.len(), 1, "la fiche, dans sa membrane");
+    assert!(parti.is_empty(), "ni son tableau, ni sa fiche : {parti:?}");
     salle.livrer(&mut bob);
     salle.livrer(&mut alice);
-    assert_eq!(bob.rideaux_de("m").len(), 1, "Bob a la fiche");
-    assert!(!tableau(&bob, &t), "pas le tableau");
+    assert!(bob.rideaux_de("m").is_empty(), "Bob n'a pas la fiche");
+    assert!(!tableau(&bob, &t), "ni le tableau");
     assert!(tableau(&alice, &t));
     let lettres = salle.lettres.len();
     alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi"));
@@ -86,22 +80,25 @@ fn rideau_137_le_contenu_d_un_rideau_personnel_ne_part_pas() {
     assert!(tableau(&alice, &t), "la salle ne lui retire rien");
 }
 
-/// **Défaire la création d'un rideau** retire sa fiche chez Bob ; le retrait de son tableau, que
-/// Bob n'a jamais eu, ne part pas — il se reconnaît à la fiche que la membrane portait.
+/// **Défaire la création d'un rideau** : sa fiche et son tableau, que Bob n'a jamais eus, ne
+/// partent qu'en squelette — leurs noms seuls, rien de ce qu'ils disaient (🐞 145).
 #[test]
 fn rideau_137_defaire_un_rideau_ne_dit_pas_son_tableau() {
     let (mut salle, mut alice, mut bob) = avec_une_membrane();
     let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
+    alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi"));
     salle.poster(&mut alice);
     salle.livrer(&mut alice);
     let avant = salle.lettres.len();
     assert!(alice.undo());
+    assert!(alice.undo());
     salle.poster(&mut alice);
-    let parti = editions(&salle, avant);
-    assert_eq!(
-        parti.len(),
-        1,
-        "la fiche retirée de sa membrane, rien d'autre : {parti:?}"
+    let parti = format!("{:?}", editions(&salle, avant));
+    assert!(
+        ["Alice", "#ff0000", "Rideau"]
+            .iter()
+            .all(|mot| !parti.contains(mot)),
+        "rien de ce qu'ils disaient, ni le nom du tableau : {parti}"
     );
     salle.livrer(&mut bob);
     assert!(bob.rideaux_de("m").is_empty());
@@ -142,6 +139,12 @@ fn rideau_137_la_base_garde_ses_rideaux_ici() {
     let base = base.expect("la base");
     let ids: Vec<&str> = base.boards.iter().map(|b| b.id.as_str()).collect();
     assert_eq!(ids, [main.as_str()], "ni le rideau, ni ce qu'il ouvre");
+    let fiches = |a: &Annotation| match a {
+        Annotation::Membrane { curtains, .. } => curtains.len(),
+        _ => 0,
+    };
+    let fiches: usize = base.boards[0].annotations.iter().map(fiches).sum();
+    assert_eq!(fiches, 0, "ni sa fiche (🐞 145)");
     assert_eq!(base.active_board_id, main);
     assert!(
         tableau(&alice, &t) && tableau(&alice, "dedans"),
@@ -268,11 +271,23 @@ fn rideau_137_un_rideau_parti_se_rapatrie_au_retour() {
         "l'ancien est retiré de la salle"
     );
     assert!(tableaux_partis(true).is_empty(), "le neuf ne part pas");
-    salle.livrer(&mut bob);
+    let dit = format!("{parti:?}");
+    assert!(
+        !dit.contains("à moi") && !dit.contains("Alice"),
+        "les retraits partent sans rien de ce qu'ils disaient (🐞 145) : {dit}"
+    );
+    let rencontres = salle.livrer(&mut bob);
+    let conflit = |r: &Rencontre| matches!(r, Rencontre::Conflit(..));
+    assert!(
+        !rencontres.iter().any(conflit),
+        "un squelette ne prend rien à personne : {rencontres:?}"
+    );
     assert!(
         !tableau(&bob, &t) && !tableau(&bob, &neuf),
         "Bob n'a plus rien"
     );
+    assert!(bob.rideaux_de("m").is_empty(), "ni la fiche (🐞 145)");
+    assert_eq!(alice.rideaux_de("m").len(), 1, "Alice la garde");
     assert!(alice.undo(), "Ctrl+Z le défait ici");
     let avant = salle.lettres.len();
     salle.poster(&mut alice);
@@ -290,4 +305,142 @@ fn tableaux_partis_depuis(salle: &Salle, depuis: usize) -> Vec<String> {
             _ => None,
         })
         .collect()
+}
+
+/// Un rideau partagé (venu de Tauri : aucun geste d'ici n'en crée), au tableau `tableau`.
+fn un_rideau_partage(id: &str, tableau: &str) -> crate::types::MembraneCurtain {
+    let mut c = crate::curtain_model::create_curtain(id, alice_proprietaire(), 0);
+    c.visibility = crate::types::CurtainVisibility::Shared;
+    c.board_id = Some(tableau.into());
+    c
+}
+
+/// **Un geste de Bob sur les rideaux de la membrane ne retire pas celui d'Alice** (🐞 145) : sa
+/// lettre ne nomme pas la fiche qu'il n'a pas ; les rideaux se fondent un par un.
+#[test]
+fn rideau_145_un_geste_de_bob_ne_retire_pas_le_rideau_d_alice() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let main = alice.project.boards[0].id.clone();
+    let mut m = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+    if let Annotation::Membrane { curtains, .. } = &mut m {
+        curtains.push(un_rideau_partage("s", "s-tab"));
+    }
+    alice.add_annotation(&main, m);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    alice.proprietaire = Some("Alice".into());
+    let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
+    salle.poster(&mut alice);
+    assert!(bob.regler_la_part_des_rideaux("m", 0.3));
+    salle.poster(&mut bob);
+    let rencontres = salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    let chez_alice: Vec<_> = (alice.rideaux_de("m").iter())
+        .map(|c| (c.board_id.clone().unwrap(), c.collapsed_ratio))
+        .collect();
+    assert_eq!(
+        chez_alice,
+        [("s-tab".to_string(), Some(0.3)), (t, None)],
+        "le sien reste, la part de Bob est prise"
+    );
+    assert!(
+        rencontres.is_empty(),
+        "rien de pris à personne : {rencontres:?}"
+    );
+    let chez_bob: Vec<_> = bob.rideaux_de("m").iter().map(|c| c.id.clone()).collect();
+    assert_eq!(chez_bob, ["s"]);
+}
+
+/// **Une fiche partie avant la règle se rapatrie au retour** (🐞 145) : la salle a la fiche du
+/// rideau d'Alice, pas son tableau (parti après PARTAGE-3). Au retour, la fiche prend un nom neuf ;
+/// son squelette retire l'ancienne de chez Bob ; le rideau et ce qu'il contient restent ici.
+#[test]
+fn rideau_145_une_fiche_partie_se_rapatrie_au_retour() {
+    let mut p = Project::new("partagé");
+    p.boards[0]
+        .annotations
+        .push(Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0));
+    let mut alice = Store::new("x");
+    alice.load_project(p);
+    alice.proprietaire = Some("Alice".into());
+    let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
+    alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi"));
+    let mut base = alice.project.clone();
+    base.boards.retain(|b| b.id != t);
+    let mut salle = Salle::default();
+    salle.lettres.push((
+        1,
+        Sortant {
+            id: "a7-1".into(),
+            main: Main::Humain,
+            envoi: Envoi::Base(Box::new(base.clone())),
+        },
+    ));
+    let mut bob = salle.rejoindre("k3", true);
+    bob.proprietaire = Some("Bob".into());
+    assert_eq!(
+        bob.rideaux_de("m").len(),
+        1,
+        "la fiche partie avant la règle"
+    );
+    let ancien = alice.rideaux_de("m")[0].id.clone();
+    let garde = CeQueLaSalleGarde {
+        base: &base,
+        gestes: &[],
+        n: 1,
+    };
+    let retenu = Some((1, crate::store::journal::par_propriete::Lecture::ParChamp));
+    let revenu = alice.revenir_dans_la_salle(garde, retenu, "a7", true);
+    assert_eq!(revenu.unwrap().rapatries, 1);
+    let rideau = alice.rideaux_de("m")[0].clone();
+    assert_ne!(rideau.id, ancien, "un nom neuf");
+    assert_eq!(rideau.board_id.as_deref(), Some(t.as_str()), "son tableau");
+    let b = alice.project.boards.iter().find(|b| b.id == t).unwrap();
+    assert_eq!(b.annotations.len(), 1, "et ce qu'il contient");
+    let avant = salle.lettres.len();
+    salle.poster(&mut alice);
+    let dit = format!("{:?}", editions(&salle, avant));
+    assert!(!dit.contains("Alice") && !dit.contains("à moi"), "{dit}");
+    let rencontres = salle.livrer(&mut bob);
+    assert!(rencontres.is_empty(), "rien de pris à Bob : {rencontres:?}");
+    assert!(bob.rideaux_de("m").is_empty(), "Bob n'a plus la fiche");
+    assert!(!tableau(&bob, &t));
+    salle.livrer(&mut alice);
+    assert_eq!(alice.rideaux_de("m").len(), 1, "Alice la garde");
+}
+
+/// **Rien de ce qui arrive ne retire la fiche d'un de mes rideaux** (🐞 145) : le squelette d'un
+/// homonyme (🐞 82) ou d'une version d'avant la laisse ici.
+#[test]
+fn rideau_145_ce_qui_arrive_ne_retire_pas_ma_fiche() {
+    let (mut salle, mut alice, _bob) = avec_une_membrane();
+    alice.proprietaire = Some("Alice".into());
+    alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
+    salle.poster(&mut alice);
+    let (b, i) = (alice.project.boards.iter().enumerate())
+        .find_map(|(bi, b)| Some((bi, b.annotations.iter().position(|a| a.id() == "m")?)))
+        .unwrap();
+    let avec = alice.project.boards[b].annotations[i].clone();
+    let mut sans = avec.clone();
+    if let Annotation::Membrane { curtains, .. } = &mut sans {
+        curtains.clear();
+    }
+    let retrait = Edit::Annotation {
+        board: alice.project.boards[b].id.clone(),
+        slot: Slot::changed(i, avec, sans),
+    };
+    let n = salle.lettres.len() as u64 + 1;
+    salle.lettres.push((
+        n,
+        Sortant {
+            id: "k3-98".into(),
+            main: Main::Humain,
+            envoi: Envoi::Geste(GestePartage {
+                editions: vec![EditionPartagee::Telle(retrait)],
+            }),
+        },
+    ));
+    salle.livrer(&mut alice);
+    assert_eq!(alice.rideaux_de("m").len(), 1, "sa fiche est restée");
 }

@@ -9,7 +9,7 @@
 
 use super::journal::{Edit, Slot};
 use super::Store;
-use crate::curtain_model::{create_curtain, CurtainOwner};
+use crate::curtain_model::{can_see, create_curtain, CurtainOwner};
 use crate::error::{CoreError, CoreResult};
 use crate::types::{Annotation, Board, MembraneCurtain};
 
@@ -83,6 +83,22 @@ impl Store {
             });
         (curtains.into_iter().flatten())
             .filter(|c| c.board_id.is_some())
+            .collect()
+    }
+
+    /// **Les rideaux qu'on peut montrer dans cette membrane** (🐞 145) — le seul lecteur des
+    /// languettes, de la bande et de `Ctrl+Y` : ceux qu'on peut voir (`can_see` : les siens, les
+    /// partagés ; tous, si l'on ne sait pas qui l'on est) et dont on a le tableau. Une languette
+    /// qui n'ouvrirait rien n'existe pas : un rideau personnel d'un autre parti avant PARTAGE-3, un
+    /// rideau partagé dont le tableau n'est pas encore arrivé.
+    pub fn rideaux_montrables(&self, membrane: &str) -> Vec<&MembraneCurtain> {
+        let moi = self.proprietaire.as_deref();
+        let a_son_tableau = |c: &MembraneCurtain| {
+            let t = c.board_id.as_deref();
+            self.project.boards.iter().any(|b| Some(b.id.as_str()) == t)
+        };
+        (self.rideaux_de(membrane).into_iter())
+            .filter(|c| moi.is_none_or(|m| can_see(c, m)) && a_son_tableau(c))
             .collect()
     }
 

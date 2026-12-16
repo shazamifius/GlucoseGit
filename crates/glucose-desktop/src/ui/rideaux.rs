@@ -159,7 +159,7 @@ pub fn decider(ui: &mut UiState, store: &Store, membrane: Option<&str>) {
 /// **En focus sur la membrane `m`** : ses languettes, et dans la bande le rideau choisi par un
 /// onglet (🐞 88) — le premier si aucun ne l'a été, ou si le choisi a disparu.
 fn d_une_membrane(store: &Store, m: &str, choisi: Option<&str>) -> Rideaux {
-    let rideaux = store.rideaux_de(m);
+    let rideaux = store.rideaux_montrables(m);
     let montre = (rideaux.iter())
         .find(|c| choisi.is_some() && c.board_id.as_deref() == choisi)
         .or(rideaux.first());
