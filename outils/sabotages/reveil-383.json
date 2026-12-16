@@ -1,0 +1,30 @@
+[
+ {
+  "nom": "l'arrêt ne réveille pas la pause",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "        self.lire().arret = true;\n        self.reveil.notify_all();\n",
+  "apres": "        self.lire().arret = true;\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "relance_383"]
+ },
+ {
+  "nom": "l'essai pressé ne réveille pas la pause",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "        self.lire().presse = true;\n        self.reveil.notify_all();\n",
+  "apres": "        self.lire().presse = true;\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "relance_383"]
+ },
+ {
+  "nom": "la pause guette encore par tranches",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "    pub fn patienter(&mut self, signaux: &Signaux) {\n",
+  "apres": "    pub fn patienter(&mut self, signaux: &Signaux) {\n        std::thread::sleep(Duration::ZERO);\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "relance_383"]
+ },
+ {
+  "nom": "l'arrêt pris pour un essai pressé",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "        if !etat.arret && std::mem::take(&mut etat.presse) {\n",
+  "apres": "        if etat.arret || std::mem::take(&mut etat.presse) {\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "relance_371"]
+ }
+]

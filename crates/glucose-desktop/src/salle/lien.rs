@@ -15,13 +15,12 @@ use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::agents::Boite;
 use crate::plateforme::hasard;
-use crate::plateforme::websocket::relance::{Battement, Relance, ECOUTE};
+use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Lettre;
 use glucose_core::salle::morceaux::{self, Reassemblage, MORCEAU};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
 
 pub use appareils::Moi;
@@ -87,8 +86,7 @@ pub enum Nouvelle {
 
 /// **Le fil en marche** : le lâcher l'arrête.
 pub struct Lien {
-    arret: Arc<AtomicBool>,
-    presse: Arc<AtomicBool>,
+    signaux: Arc<Signaux>,
     ordres: mpsc::Sender<Ordre>,
     passes: mpsc::SyncSender<Passe>,
     nouvelles: mpsc::Receiver<Nouvelle>,
@@ -97,7 +95,7 @@ pub struct Lien {
 
 impl Drop for Lien {
     fn drop(&mut self) {
-        self.arret.store(true, Ordering::Release);
+        self.signaux.arreter();
     }
 }
 
@@ -108,7 +106,7 @@ impl Lien {
     /// coupé attendait sa pause (jusqu'à 60 s), pendant qu'il écrivait. Un ping part au prochain
     /// tour ; coupé, l'essai suivant part sans attendre.
     pub fn eprouver(&self) {
-        self.presse.store(true, Ordering::Relaxed);
+        self.signaux.presser();
     }
 
     pub fn envoyer(&self, ordre: Ordre) {
@@ -128,7 +126,7 @@ impl Lien {
     /// Le lien a-t-il été pressé ([`Lien::eprouver`]), sans que le fil l'ait encore lu ?
     #[cfg(test)]
     pub fn presse(&self) -> bool {
-        self.presse.load(Ordering::Relaxed)
+        self.signaux.presse()
     }
 
     /// L'état qu'un lien d'épreuve ([`d_epreuve`]) dit : le fil n'y tourne pas.
@@ -167,8 +165,8 @@ struct Fil {
     a_passer: mpsc::Receiver<Passe>,
     nouvelles: mpsc::Sender<Nouvelle>,
     boite: Boite,
-    /// Éprouver le lien sans attendre ([`Lien::eprouver`]).
-    presse: Arc<AtomicBool>,
+    /// L'arrêt, et l'essai pressé ([`Lien::eprouver`]).
+    signaux: Arc<Signaux>,
 }
 
 /// **Un lien d'épreuve, relié** : ce que la salle apporte, l'épreuve l'envoie par la file rendue.
@@ -184,8 +182,7 @@ pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
     let (envoi, nouvelles) = mpsc::channel();
     let (ordres, confies) = mpsc::channel();
     let lien = Lien {
-        arret: Arc::new(AtomicBool::new(false)),
-        presse: Arc::new(AtomicBool::new(false)),
+        signaux: Arc::default(),
         ordres,
         passes: mpsc::sync_channel(1).0,
         nouvelles,
@@ -198,10 +195,10 @@ pub fn a_l_ecoute() -> (Lien, mpsc::Sender<Nouvelle>, mpsc::Receiver<Ordre>) {
 pub fn lancer(racine: &str, code: Code, depuis: u64, boite: Boite, moi: Moi) -> Lien {
     let (lien, mut fil) = relier(racine, code, depuis, boite);
     fil.moi = moi;
-    let (arret, etat) = (Arc::clone(&lien.arret), Arc::clone(&lien.etat));
+    let etat = Arc::clone(&lien.etat);
     let _ = std::thread::Builder::new()
         .name("glucose-salle".into())
-        .spawn(move || fil.tourner(&arret, &etat));
+        .spawn(move || fil.tourner(&etat));
     lien
 }
 
@@ -210,10 +207,9 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
     let (ordres, entree) = mpsc::channel();
     let (passes, a_passer) = mpsc::sync_channel(1);
     let (sortie, nouvelles) = mpsc::channel();
-    let presse = Arc::new(AtomicBool::new(false));
+    let signaux = Arc::new(Signaux::default());
     let lien = Lien {
-        arret: Arc::new(AtomicBool::new(false)),
-        presse: Arc::clone(&presse),
+        signaux: Arc::clone(&signaux),
         ordres,
         passes,
         nouvelles,
@@ -234,7 +230,7 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
         a_passer,
         nouvelles: sortie,
         boite,
-        presse,
+        signaux,
     };
     (lien, fil)
 }
@@ -269,10 +265,10 @@ impl Fil {
         self.boite.reveiller();
     }
 
-    fn tourner(&mut self, arret: &AtomicBool, etat: &Mutex<EtatDuLien>) {
+    fn tourner(&mut self, etat: &Mutex<EtatDuLien>) {
         let mut relance = Relance::default();
         let mut coupure = Coupure::default();
-        while !arret.load(Ordering::Relaxed) {
+        while !self.signaux.arrete() {
             let autorisation = self.code.secret_d_ecriture().map(|s| format!("Bearer {s}"));
             let admin = self.code.secret_d_admin();
             let mut entetes: Vec<(&str, &str)> = autorisation
@@ -290,7 +286,7 @@ impl Fil {
                     }
                     self.dire_l_etat(etat, EtatDuLien::Relie);
                     relance.relie();
-                    let raison = self.servir(canal, arret);
+                    let raison = self.servir(canal);
                     crate::dire!("[Glucose] canevas partagé : {raison}");
                     coupure.perdue();
                     self.dire_l_etat(etat, EtatDuLien::Hors(raison));
@@ -302,12 +298,12 @@ impl Fil {
                     self.dire_l_etat(etat, EtatDuLien::Hors(e));
                 }
             }
-            relance.patienter(arret, Some(&self.presse));
+            relance.patienter(&self.signaux);
         }
     }
 
     /// **Une connexion**, jusqu'à ce qu'elle meure ou qu'on quitte ; rend pourquoi.
-    fn servir(&mut self, mut canal: Box<dyn Canal>, arret: &AtomicBool) -> String {
+    fn servir(&mut self, mut canal: Box<dyn Canal>) -> String {
         let mut a_jour = false;
         self.redemande = Some(self.dernier);
         if let Err(e) = canal.envoyer(&depuis(self.dernier)) {
@@ -315,7 +311,7 @@ impl Fil {
         }
         let mut pouls = Battement::default();
         loop {
-            if arret.load(Ordering::Acquire) {
+            if self.signaux.arrete() {
                 // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle (fiche 255).
                 let _ = self.faire_partir(canal.as_mut(), a_jour);
                 return "quitté".into();
@@ -323,7 +319,7 @@ impl Fil {
             if let Err(e) = self.un_tour(canal.as_mut(), a_jour) {
                 return e;
             }
-            let presse = self.presse.swap(false, Ordering::Relaxed);
+            let presse = self.signaux.prendre_la_presse();
             if let Err(e) = pouls.battre(canal.as_mut(), presse, "la salle ne répond plus") {
                 return e;
             }

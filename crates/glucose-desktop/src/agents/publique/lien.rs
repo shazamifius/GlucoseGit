@@ -8,10 +8,10 @@ use super::http::{self, Contexte, Reponse, Requete};
 use super::oauth::Guichet;
 use super::Adresses;
 use crate::agents::Boite;
-use crate::plateforme::websocket::relance::{Battement, Relance, ECOUTE};
+use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -34,7 +34,7 @@ pub enum EtatDuLien {
 
 /// **Le lien en marche** : le lâcher l'arrête.
 pub struct Lien {
-    arret: Arc<AtomicBool>,
+    signaux: Arc<Signaux>,
     pub guichet: Arc<Mutex<Guichet>>,
     pub etat: Arc<Mutex<EtatDuLien>>,
     pub adresses: Adresses,
@@ -47,14 +47,14 @@ pub struct Lien {
 /// Refermer une porte fermée ne change rien.
 #[derive(Clone)]
 pub struct Fermeture {
-    arret: Arc<AtomicBool>,
+    signaux: Arc<Signaux>,
     guichet: Arc<Mutex<Guichet>>,
     fichier: PathBuf,
 }
 
 impl Fermeture {
     pub fn fermer(&self) -> Result<(), String> {
-        self.arret.store(true, Ordering::Relaxed);
+        self.signaux.arreter();
         let mut etat = self
             .guichet
             .lock()
@@ -68,14 +68,14 @@ impl Fermeture {
 
 impl Drop for Lien {
     fn drop(&mut self) {
-        self.arret.store(true, Ordering::Relaxed);
+        self.signaux.arreter();
     }
 }
 
 impl Lien {
     pub fn fermeture(&self) -> Fermeture {
         Fermeture {
-            arret: Arc::clone(&self.arret),
+            signaux: Arc::clone(&self.signaux),
             guichet: Arc::clone(&self.guichet),
             fichier: self.fichier.clone(),
         }
@@ -103,7 +103,7 @@ struct Partage {
 pub fn lancer(racine: &str, etat: Etat, fichier: PathBuf, boite: Boite) -> Lien {
     let adresses = Adresses::nouvelles(racine, &etat.identifiant());
     let lien = Lien {
-        arret: Arc::new(AtomicBool::new(false)),
+        signaux: Arc::default(),
         guichet: Arc::new(Mutex::new(Guichet::nouveau(etat))),
         etat: Arc::new(Mutex::new(EtatDuLien::EnRoute)),
         adresses: adresses.clone(),
@@ -116,10 +116,10 @@ pub fn lancer(racine: &str, etat: Etat, fichier: PathBuf, boite: Boite) -> Lien 
         boite,
         en_cours: Arc::default(),
     };
-    let (arret, etat) = (Arc::clone(&lien.arret), Arc::clone(&lien.etat));
+    let (signaux, etat) = (Arc::clone(&lien.signaux), Arc::clone(&lien.etat));
     let _ = std::thread::Builder::new()
         .name("glucose-porte-publique".into())
-        .spawn(move || tourner(&partage, &arret, &etat));
+        .spawn(move || tourner(&partage, &signaux, &etat));
     lien
 }
 
@@ -128,9 +128,9 @@ fn dire(etat: &Mutex<EtatDuLien>, partage: &Partage, nouveau: EtatDuLien) {
     partage.boite.reveiller();
 }
 
-fn tourner(partage: &Partage, arret: &AtomicBool, etat: &Mutex<EtatDuLien>) {
+fn tourner(partage: &Partage, signaux: &Signaux, etat: &Mutex<EtatDuLien>) {
     let mut relance = Relance::default();
-    while !arret.load(Ordering::Relaxed) {
+    while !signaux.arrete() {
         let secret = partage
             .guichet
             .lock()
@@ -145,22 +145,22 @@ fn tourner(partage: &Partage, arret: &AtomicBool, etat: &Mutex<EtatDuLien>) {
             Ok(canal) => {
                 dire(etat, partage, EtatDuLien::Relie);
                 relance.relie();
-                let raison = servir(canal, partage, arret);
+                let raison = servir(canal, partage, signaux);
                 crate::dire!("[Glucose] porte publique : {raison}");
                 dire(etat, partage, EtatDuLien::Hors(raison));
             }
             Err(e) => dire(etat, partage, EtatDuLien::Hors(e)),
         }
-        relance.patienter(arret, None);
+        relance.patienter(signaux);
     }
 }
 
 /// **Sert une connexion** jusqu'à ce qu'elle meure ou que la porte se ferme ; rend pourquoi.
-fn servir(mut canal: Box<dyn Canal>, partage: &Partage, arret: &AtomicBool) -> String {
+fn servir(mut canal: Box<dyn Canal>, partage: &Partage, signaux: &Signaux) -> String {
     let (envoi, reponses) = mpsc::channel::<String>();
     let mut pouls = Battement::default();
     loop {
-        if arret.load(Ordering::Relaxed) {
+        if signaux.arrete() {
             return "porte fermée".into();
         }
         for r in reponses.try_iter() {

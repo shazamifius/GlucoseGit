@@ -152,8 +152,7 @@ impl Canal for Espion {
 fn synchro_2_eprouve_un_ping_part_tout_de_suite() {
     let (lien, mut fil) = un_fil();
     let (envoi, parti) = mpsc::channel();
-    let arret = Arc::clone(&lien.arret);
-    let tourne = std::thread::spawn(move || fil.servir(Box::new(Espion(envoi)), &arret));
+    let tourne = std::thread::spawn(move || fil.servir(Box::new(Espion(envoi))));
     lien.eprouver();
     let debut = Instant::now();
     let mut ping = false;
@@ -172,8 +171,10 @@ fn synchro_2_eprouve_un_ping_part_tout_de_suite() {
 fn synchro_2_eprouve_coupe_la_pause_une_fois() {
     let (lien, fil) = un_fil();
     let mut relance = Relance::default();
+    let arrete = Signaux::default();
+    arrete.arreter();
     for _ in 0..6 {
-        relance.patienter(&AtomicBool::new(true), None);
+        relance.patienter(&arrete);
     }
     assert_eq!(
         relance.pause(),
@@ -182,7 +183,7 @@ fn synchro_2_eprouve_coupe_la_pause_une_fois() {
     );
     lien.eprouver();
     let debut = Instant::now();
-    relance.patienter(&AtomicBool::new(false), Some(&fil.presse));
+    relance.patienter(&fil.signaux);
     assert!(
         debut.elapsed() < Duration::from_secs(30), // pas ses 60 s de pause : la distinction, pas un budget
         "{:?}",
@@ -190,7 +191,7 @@ fn synchro_2_eprouve_coupe_la_pause_une_fois() {
     );
     assert_eq!(relance.pause(), Duration::from_secs(1), "la série repart");
     assert!(
-        !fil.presse.load(Ordering::Relaxed),
+        !fil.signaux.prendre_la_presse(),
         "une fois : le drapeau pris"
     );
 }
@@ -300,8 +301,7 @@ fn fermer_255_l_ordre_pose_avant_de_quitter_part() {
     lien.envoyer(Ordre::Admin("{\"t\":\"fermer\"}".into()));
     drop(lien);
     let (envoi, recu) = mpsc::channel();
-    let arret = AtomicBool::new(true);
-    fil.servir(Box::new(Espion(envoi)), &arret);
+    fil.servir(Box::new(Espion(envoi)));
     assert!(recu.try_iter().any(|m| m.contains("fermer")));
 }
 
