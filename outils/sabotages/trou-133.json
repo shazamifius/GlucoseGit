@@ -1,0 +1,7 @@
+[
+ {"nom":"la borne saute le trou","fichier":"crates/glucose-core/src/store/participation.rs","avant":".map_or(p.confirme, |t| p.confirme.min(t.saturating_sub(1))),","apres":".map_or(p.confirme, |_| p.confirme),","cmd":["cargo","test","-p","glucose-core","--lib","trou_"]},
+ {"nom":"le dernier trou compte au lieu du premier","fichier":"crates/glucose-core/src/store/participation.rs","avant":"p.trou = Some(p.trou.map_or(n, |t| t.min(n)));","apres":"p.trou = Some(p.trou.map_or(n, |t| t.max(n)));","cmd":["cargo","test","-p","glucose-core","--lib","trou_"]},
+ {"nom":"la borne tenue sur le dernier appliqué","fichier":"crates/glucose-desktop/src/app/collaborer/reprise.rs","avant":"let Some(confirme) = self.store.borne_sure() else {","apres":"let Some(confirme) = self.store.partage.as_ref().map(|p| p.confirme) else {","cmd":["cargo","test","-p","glucose-desktop","--lib","bug_133"]},
+ {"nom":"la boucle ignore le trou","fichier":"crates/glucose-desktop/src/app/collaborer.rs","avant":"Nouvelle::Trou(n) => self.store.un_trou(n),","apres":"Nouvelle::Trou(_) => {}","cmd":["cargo","test","-p","glucose-desktop","--lib","bug_133"]},
+ {"nom":"le fil tait le numéro d'une lettre refusée","fichier":"crates/glucose-desktop/src/salle/lien.rs","avant":"                        self.dire(Nouvelle::Trou(n));\n                        self.dire(lecture_ratee(&clair, e.to_string()));","apres":"                        self.dire(lecture_ratee(&clair, e.to_string()));","cmd":["cargo","test","-p","glucose-desktop","--lib","bug_133"]}
+]

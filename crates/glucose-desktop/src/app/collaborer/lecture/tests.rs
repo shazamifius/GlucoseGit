@@ -58,6 +58,11 @@ fn les_trois() -> Vec<Lettre> {
 /// Une application partagée, reliée à une salle qui ne répond pas, sa base partie, où les trois
 /// entrent ensuite.
 fn app_partagee() -> GlucoseApp {
+    app_partagee_avec(les_trois())
+}
+
+/// [`app_partagee`], avec ces pairs-là.
+fn app_partagee_avec(pairs: Vec<Lettre>) -> GlucoseApp {
     let mut app = GlucoseApp::new();
     let lien = lien::lancer(
         "http://127.0.0.1:9",
@@ -78,7 +83,7 @@ fn app_partagee() -> GlucoseApp {
     app.store.partager_ce_canevas("moi");
     // La base part avant que quiconque entre : les pairs la recevront entière en entrant.
     app.faire_partir();
-    for l in les_trois() {
+    for l in pairs {
         app.une_nouvelle(Nouvelle::Curseur(Box::new(l)));
     }
     app.ui.current_toast = None;
@@ -112,29 +117,34 @@ fn message(app: &GlucoseApp) -> String {
         .unwrap_or_default()
 }
 
-/// **Un texte neuf** (schéma 9) : seule la beta.6 peut ne pas le voir — on le dit, par son nom, sans
-/// rien affirmer de plus que ce qu'on sait ; la beta.11 et l'appareil à jour le lisent : rien.
+/// **Un geste** (au schéma de la fusion champ par champ, FUSION-132) : la beta.6 peut ne pas le
+/// voir — on le dit, par son nom, sans rien affirmer de plus que ce qu'on sait ; la beta.11, dont on
+/// sait qu'elle ne lit pas si loin, est nommée sûrement ; l'appareil à jour le lit : rien.
 /// Une fois seulement.
 #[test]
-fn test_99_un_texte_neuf_nomme_seulement_qui_peut_ne_pas_le_lire() {
+fn test_99_un_geste_nomme_seulement_qui_peut_ne_pas_le_lire() {
     let mut app = app_partagee();
     poser_un_texte(&mut app, "t1");
     let dit = message(&app);
     assert!(dit.contains("Si « Téléphone » a encore la bêta 6"), "{dit}");
     assert!(
-        !dit.contains("Portable") && !dit.contains("Bureau"),
+        dit.contains("« Portable » a une version de Glucose trop ancienne"),
         "{dit}"
     );
+    assert!(!dit.contains("Bureau"), "{dit}");
     app.ui.current_toast = None;
     poser_un_texte(&mut app, "t2");
     assert_eq!(message(&app), "", "une fois par séance");
 }
 
-/// **Rien au-delà de ce qu'il lit** : un geste du plus petit schéma (un texte de largeur fixe, au
-/// plancher de toute lettre) ne fait rien dire, même pour la beta.6.
+/// **Rien au-delà de ce qu'il lit** : entre appareils à jour, un geste ne fait rien dire.
 #[test]
 fn test_99_ce_que_tous_lisent_ne_dit_rien() {
-    let mut app = app_partagee();
+    let a_jour = les_trois()
+        .into_iter()
+        .filter(|l| l.nom == "Bureau")
+        .collect();
+    let mut app = app_partagee_avec(a_jour);
     let b = app.store.project.active_board_id.clone();
     app.store.add_annotation(&b, texte("fixe", false));
     app.store.partager_les_gestes();

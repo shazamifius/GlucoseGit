@@ -227,7 +227,7 @@ impl GlucoseApp {
     /// borne, ce qui attend s'écrit, une synchronisation part sans qu'on l'attende ; revenue, le
     /// numéro qu'elle couvrait est sûr et se retient.
     pub(crate) fn tenir_la_borne(&mut self) {
-        let Some(confirme) = self.store.partage.as_ref().map(|p| p.confirme) else {
+        let Some(confirme) = self.store.borne_sure() else {
             return;
         };
         let Some(cp) = self.lancement.agents.partage.as_mut() else {

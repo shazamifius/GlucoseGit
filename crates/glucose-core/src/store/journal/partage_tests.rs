@@ -121,8 +121,8 @@ fn partage_1_le_dernier_gagne_et_le_conflit_se_dit() {
     let chez_bob = rebaser(&mut bob, &pb, &pa);
     assert_eq!(alice, bob);
     assert_eq!(xs(&alice)[1], ("b".into(), 70.0));
-    assert_eq!(chez_alice, [Rencontre::Conflit("b".into())]);
-    assert_eq!(chez_bob, [Rencontre::Conflit("b".into())]);
+    assert_eq!(chez_alice, [Rencontre::Conflit("b".into(), vec!["x"])]);
+    assert_eq!(chez_bob, [Rencontre::Conflit("b".into(), vec!["x"])]);
 }
 
 /// Alice retire b ; Bob le déplaçait : sa modification ne le ressuscite pas, chez personne.
@@ -249,8 +249,14 @@ fn partage_1_l_ordre_des_onglets_garde_ceux_qu_un_autre_a_ajoutes() {
     let ordre: Vec<&str> = bob.boards.iter().map(|b| b.id.as_str()).collect();
     assert_eq!(ordre, ["deux", "main", "trois"]);
     assert_eq!(bob.boards[1].name, "Alice");
-    assert_eq!(chez_alice, [Rencontre::Conflit("main".into())]);
-    assert_eq!(chez_bob, [Rencontre::Conflit("main".into())]);
+    assert_eq!(
+        chez_alice,
+        [Rencontre::Conflit("main".into(), vec!["le tout"])]
+    );
+    assert_eq!(
+        chez_bob,
+        [Rencontre::Conflit("main".into(), vec!["le tout"])]
+    );
 }
 
 /// **La transaction réalisée** : celle que le journal recevra. Rejouée par les rangs sur l'état
@@ -274,7 +280,10 @@ fn partage_1_la_transaction_realisee_se_rejoue_et_se_defait_par_les_rangs() {
     let pb = faire(&mut bob, &gb);
     let avant = alice.clone();
     let application = pb.appliquer(&mut alice);
-    assert_eq!(application.rencontres, [Rencontre::Conflit("b".into())]);
+    assert_eq!(
+        application.rencontres,
+        [Rencontre::Conflit("b".into(), vec!["x"])]
+    );
     let mut rejoue = avant.clone();
     for e in &application.realisee.edits {
         assert!(e.apply(&mut rejoue), "les rangs réalisés sont justes");

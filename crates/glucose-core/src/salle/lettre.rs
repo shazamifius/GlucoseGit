@@ -274,6 +274,9 @@ fn ecrire_corps(w: &mut Writer, corps: &Corps) {
             crate::persist::ecrire_le_document(w, p);
         }
         Corps::Geste(g) => {
+            // Ses octets n'ont pas changé, sa règle si (FUSION-132) : une version d'avant le
+            // poserait en entier, et divergerait sans rien dire ; elle le refuse en le disant.
+            w.exiger(crate::persist::FUSION_DEPUIS);
             w.u8(GESTE);
             ecrire_partage(w, g);
         }

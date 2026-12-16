@@ -36,16 +36,6 @@ fn les_curseurs_qui_se_montrent_sont_ceux_de_ce_tableau() {
     );
 }
 
-/// **Ce qui n'a pas tenu, en une phrase** : un geste de lecteur défait, ou deux gestes croisés — et
-/// rien quand tout a tenu.
-#[test]
-fn ce_qui_n_a_pas_tenu_se_dit_en_une_phrase() {
-    assert_eq!(ce_qui_n_a_pas_tenu(false, 0), None);
-    assert!(ce_qui_n_a_pas_tenu(true, 0).is_some_and(|p| p.contains("le plus récent")));
-    assert!(ce_qui_n_a_pas_tenu(false, 2).is_some_and(|p| p.contains("ne fait que regarder")));
-    assert!(ce_qui_n_a_pas_tenu(true, 1).is_some_and(|p| p.contains("ne fait que regarder")));
-}
-
 /// **Un code qui mène à une salle vide se dit** — dans la question de Collaborer, là où l'on a
 /// rejoint — au lieu d'attendre en silence ; jamais par-dessus une autre question.
 #[test]
@@ -89,6 +79,18 @@ fn une_lettre_trop_recente_se_dit_dans_un_toast() {
     app.une_nouvelle(Nouvelle::TropRecent(99));
     let dit = app.ui.toast_message().unwrap_or_default().to_string();
     assert!(dit.contains("plus récente"), "{dit}");
+}
+
+/// **🐞 133 : un trou dit par le fil arrête la borne du document** avant lui.
+#[test]
+fn bug_133_le_trou_arrete_la_borne() {
+    let mut app = GlucoseApp::new();
+    assert!(app.store.partager_ce_canevas("moi"));
+    if let Some(p) = app.store.partage.as_mut() {
+        p.confirme = 9;
+    }
+    app.une_nouvelle(Nouvelle::Trou(5));
+    assert_eq!(app.store.borne_sure(), Some(4));
 }
 
 /// **🐞 42 : revenir dans une salle VIDE la remplit** (un autre serveur, une salle effacée) : celui

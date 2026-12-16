@@ -27,16 +27,17 @@ impl Store {
     /// **Revient dans la salle** : `retenu` est le dernier numéro que ce document contient, au moins —
     /// `None` si cette salle n'est pas celle qu'il a connue (un autre serveur, remplie par un autre,
     /// 🐞 44) : aucun passé commun, rien ne se retire d'aucun côté.
-    /// Rend le nom de chaque élément changé des deux côtés (la salle l'a emporté) — `None` si l'on
-    /// n'a pas pu participer : le document garde alors la fusion, à soi seul. Jamais pendant un
-    /// geste ouvert : rien ne se fait.
+    /// Rend le nom de chaque élément changé des deux côtés (la salle l'a emporté), et combien de
+    /// versions d'ici sont posées à côté (les photos et les notes ; une flèche, un nom, non : la
+    /// Time Machine seule les garde) — `None` si l'on n'a pas pu participer : le document garde
+    /// alors la fusion, à soi seul. Jamais pendant un geste ouvert : rien ne se fait.
     pub fn revenir_dans_la_salle(
         &mut self,
         salle: CeQueLaSalleGarde,
         retenu: Option<u64>,
         marque: &str,
         ecrivain: bool,
-    ) -> Option<Vec<String>> {
+    ) -> Option<(Vec<String>, usize)> {
         if self.journal.is_open() {
             return None;
         }
@@ -47,6 +48,7 @@ impl Store {
         };
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
         let versions = versions_d_ici(&self.project, &fusion.conflits);
+        let poses = versions.len();
         let vers_la_salle = fondre_le_document(&self.project, &la_bas, &self.project).a_envoyer;
         self.appliquer_comme_un_geste(Transaction {
             edits: vers_la_salle,
@@ -56,7 +58,7 @@ impl Store {
         let mut edits = fusion.a_envoyer;
         edits.extend(self.poser_a_cote(versions, &fusion.projet));
         self.appliquer_comme_un_geste(Transaction { edits });
-        entre.then_some(fusion.conflits)
+        entre.then_some((fusion.conflits, poses))
     }
 
     /// **Les versions d'ici, posées à côté** — sous un nom neuf (celui de ma marque : rien ne s'y

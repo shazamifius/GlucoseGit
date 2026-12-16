@@ -197,6 +197,40 @@ fn une_lettre_plus_neuve_se_dit_trop_recente() {
     ));
 }
 
+/// **🐞 133 — une lettre numérotée refusée laisse un trou** : le fil dit son numéro (avant
+/// l'explication), pour que la borne du document s'arrête avant elle.
+#[test]
+fn bug_133_une_lettre_refusee_dit_son_numero() {
+    use glucose_core::salle::lettre::{Corps, Lettre};
+    let (lien, mut fil) = un_fil();
+    let lettre = Lettre {
+        marque: "b0b".into(),
+        nom: "Bob".into(),
+        couleur: 0,
+        main: glucose_core::store::journal::Main::Humain,
+        corps: Corps::Geste(Default::default()),
+    };
+    let mut octets = lettre.ecrire();
+    let neuve = glucose_core::persist::DOCUMENT_VERSION + 1;
+    octets[..2].copy_from_slice(&neuve.to_le_bytes());
+    let (mut note, mut a_jour) = (Note::default(), false);
+    for (l, o) in fil.sceller("b0b-1", &octets).expect("scellée") {
+        let m = message(vec![
+            ("t", Json::texte("geste")),
+            ("n", Json::from(1.0)),
+            ("l", Json::texte(l)),
+            ("o", Json::texte(o)),
+        ]);
+        fil.recevoir(&m, &mut note, &mut a_jour).expect("reçue");
+    }
+    let dites: Vec<Nouvelle> = std::iter::from_fn(|| lien.nouvelles.try_recv().ok()).collect();
+    assert!(
+        matches!(dites.as_slice(), [Nouvelle::Trou(1), Nouvelle::TropRecent(s)] if *s == neuve),
+        "{}",
+        dites.len()
+    );
+}
+
 /// **🐞 46 — le fil dit ce qui est venu en direct** : un geste d'avant le « à jour » est rejoué, un
 /// geste d'après est vivant. La boucle ne compte présents que les auteurs des seconds.
 #[test]

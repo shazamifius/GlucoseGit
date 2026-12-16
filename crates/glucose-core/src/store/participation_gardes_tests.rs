@@ -131,7 +131,7 @@ fn client_1_le_meme_nom_pose_deux_fois_ne_dit_un_conflit_que_s_il_differe() {
     autre.x = 50.0;
     assert_eq!(
         appliquer(pose(autre), &mut p),
-        [Rencontre::Conflit("a".into())]
+        [Rencontre::Conflit("a".into(), vec!["le tout"])]
     );
 }
 
@@ -259,4 +259,21 @@ fn lecteur_1_ce_qui_echappe_au_refus_se_defait_et_se_compte() {
         assert_eq!(alice.partage.as_ref().unwrap().defaits_au_lecteur, k);
         alice.partage.as_mut().unwrap().ecrivain = true;
     }
+}
+
+/// **Le filet du lecteur** (CLIENT-1) : un geste posé pendant qu'on écrivait, que la salle refuse
+/// avant qu'il parte (« ce code ne fait que lire »), ne part pas — il se défait ici, et se compte.
+/// Le journal refuse déjà ceux d'un lecteur (LECTEUR-1) : seul ce chemin atteint le filet.
+#[test]
+fn client_1_un_geste_d_avant_le_refus_ne_part_pas() {
+    let (_salle, mut alice, _bob) = depart();
+    alice.add_image("main", photo("z"));
+    alice.la_salle_refuse_d_ecrire();
+    alice.partager_les_gestes();
+    assert!(alice.prendre_les_sortants().is_empty());
+    assert_eq!(super::tests::x_de(&alice, "z"), None);
+    assert_eq!(
+        alice.partage.as_ref().map(|p| p.defaits_au_lecteur),
+        Some(1)
+    );
 }

@@ -1,0 +1,84 @@
+//! **FUSION-132, ce qui se dit** (🐞 132, fiche 366) : un champ que deux mains ont changé en même
+//! temps, et qu'un seul garde — l'ordre de la salle, le même pour tous. Celui dont la valeur a été
+//! remplacée l'apprend : le nœud, le champ, qui. La valeur remplacée reste dans la Time Machine
+//! (chaque geste reçu y entre avec son avant). Celui dont le geste l'a emporté ne voit rien changer :
+//! rien à lui dire.
+//!
+//! Avant, une seule phrase pour tout : « le plus récent l'emporte » — sans le nœud, et fausse quand
+//! un geste gardé hors ligne, plus ancien, repartait après.
+
+use glucose_core::store::journal::par_propriete::{du_noeud, en_mots};
+use glucose_core::store::journal::partage::Rencontre;
+use glucose_core::store::journal::Main;
+use glucose_core::store::Croisement;
+use glucose_core::types::Project;
+
+/// Au-delà, les autres se comptent.
+const AU_PLUS: usize = 3;
+
+/// **Ce qui n'a pas tenu**, en phrases : les gestes d'un lecteur défaits (ils priment : rien de ce
+/// qu'il fait ne tient), ou ce qu'un autre a remplacé ici.
+pub(super) fn ce_qui_n_a_pas_tenu(
+    croisements: &[Croisement],
+    projet: &Project,
+    defaits: usize,
+) -> Option<String> {
+    if defaits > 0 {
+        return Some("Ton code ne fait que regarder : ce canevas ne se modifie pas d'ici".into());
+    }
+    let mut phrases: Vec<String> = Vec::new();
+    for c in croisements.iter().filter(|c| !c.ici_l_emporte) {
+        let Rencontre::Conflit(nom, champs) = &c.rencontre else {
+            continue;
+        };
+        let phrase = remplace(&qui(&c.par), &ce_qui(champs), &du_noeud(projet, nom));
+        if !phrases.contains(&phrase) {
+            phrases.push(phrase);
+        }
+    }
+    let plus = phrases.len().saturating_sub(AU_PLUS);
+    phrases.truncate(AU_PLUS);
+    if phrases.is_empty() {
+        return None;
+    }
+    let autres = match plus {
+        0 => String::new(),
+        n => format!(" (et {n} autre(s))"),
+    };
+    Some(format!(
+        "{}{autres} : changé en même temps ici. L'ancienne valeur reste dans la Time Machine (Ctrl+H).",
+        phrases.join(" ; ")
+    ))
+}
+
+fn remplace(qui: &str, quoi: &str, du_noeud: &str) -> String {
+    format!("{qui} a remplacé {quoi} {du_noeud}")
+}
+
+/// L'auteur du geste arrivé, par son nom.
+fn qui(main: &Main) -> String {
+    match main {
+        Main::Participant { nom, .. } => format!("« {nom} »"),
+        Main::Agent(nom) => format!("l'IA « {nom} »"),
+        Main::Humain => "quelqu'un".into(),
+    }
+}
+
+/// Les champs, en mots, chacun une fois (la largeur et la hauteur : « la taille »).
+fn ce_qui(champs: &[&str]) -> String {
+    let mut mots: Vec<&str> = Vec::new();
+    for m in champs.iter().map(|c| en_mots(c)) {
+        if !mots.contains(&m) {
+            mots.push(m);
+        }
+    }
+    match mots.split_last() {
+        Some((dernier, [])) => (*dernier).into(),
+        Some((dernier, avant)) => format!("{} et {dernier}", avant.join(", ")),
+        None => "un réglage".into(),
+    }
+}
+
+#[cfg(test)]
+#[path = "croisements/tests.rs"]
+mod tests;

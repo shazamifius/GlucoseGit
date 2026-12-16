@@ -10,6 +10,7 @@ mod acces;
 pub mod api;
 mod appareils;
 mod changer;
+mod croisements;
 mod ecrits;
 pub mod identite;
 mod lecture;
@@ -33,6 +34,7 @@ use crate::app::GlucoseApp;
 use crate::salle::lien;
 use crate::salle::lien::{Lien, Nouvelle, Ordre};
 use crate::ui::question::{Reponse, Suite};
+use croisements::ce_qui_n_a_pas_tenu;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::{Corps, Lettre};
 use glucose_core::store::journal::Main;
@@ -152,18 +154,6 @@ impl CanevasPartage {
 const PAS_DE_RESEAU: &str = "Ce Glucose n'a pas de réseau ici.";
 const SALLE_VIDE: &str = "Ce code ne mène encore à aucun canevas : vérifie qu'il est entier, ou \
                           demande-en un autre. Glucose attend qu'il arrive.";
-
-/// **Ce qui n'a pas tenu**, en une phrase : deux gestes croisés sur un même nœud, ou les gestes d'un
-/// lecteur, défaits.
-fn ce_qui_n_a_pas_tenu(croises: bool, defaits: usize) -> Option<String> {
-    match (croises, defaits) {
-        (_, d) if d > 0 => {
-            Some("Ton code ne fait que regarder : ce canevas ne se modifie pas d'ici".into())
-        }
-        (true, _) => Some("Deux gestes ont touché le même nœud : le plus récent l'emporte".into()),
-        _ => None,
-    }
-}
 
 /// **Les curseurs qui se montrent** : ceux des autres qui regardent ce tableau-ci, de leur couleur.
 fn curseurs_sur(pairs: &[&Pair], tableau: &str) -> Vec<crate::params::CurseurDuPair> {
@@ -340,14 +330,14 @@ impl GlucoseApp {
             return;
         }
         let version = self.store.version;
-        let croises = !self.store.appliquer_les_arrivees().is_empty();
+        let croises = self.store.appliquer_les_arrivees();
         self.dire_les_sautees();
         let defaits = self.faire_partir();
         self.dire_qui_ne_lit_pas();
         self.demander_ce_qui_manque();
         self.tenir_la_borne();
-        if let Some(phrase) = ce_qui_n_a_pas_tenu(croises, defaits) {
-            self.dire_ce_qui_arrive_au_canevas(phrase);
+        if let Some(phrase) = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits) {
+            self.ui.show_toast_a_lire(phrase);
         }
         if self.store.version != version {
             self.sonder();
@@ -403,6 +393,8 @@ impl GlucoseApp {
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => self.la_salle_refuse(&pourquoi),
             Nouvelle::Illisible(e) => crate::dire_erreur!("[Glucose] canevas partagé : {e}"),
+            // 🐞 133 : ce document ne contiendra pas cette lettre ; sa borne s'arrête avant.
+            Nouvelle::Trou(n) => self.store.un_trou(n),
             // BETA6-2 : un appareil plus neuf a écrit ce que celui-ci ne sait pas lire. Le dire,
             // jamais se taire : sans cela, un texte posé ailleurs « disparaît » sans un mot.
             Nouvelle::TropRecent(schema) => {

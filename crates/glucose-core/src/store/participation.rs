@@ -65,6 +65,17 @@ pub struct Arrivee {
     pub geste: GestePartage,
 }
 
+/// **Un croisement** (FUSION-132, fiche 366) : un champ qu'un autre et moi avons changé en même
+/// temps. `ici_l_emporte` : c'est mon geste, numéroté après le sien, qui l'a remplacé — sinon, le
+/// sien a remplacé ce qui était là (le mien, ou celui d'un troisième).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Croisement {
+    pub rencontre: Rencontre,
+    /// L'auteur du geste arrivé.
+    pub par: Main,
+    pub ici_l_emporte: bool,
+}
+
 /// **L'état d'un participant.**
 #[derive(Debug, Clone, Default)]
 pub struct Participation {
@@ -74,6 +85,10 @@ pub struct Participation {
     pub ecrivain: bool,
     /// Le numéro de la salle du dernier geste appliqué ici.
     pub confirme: u64,
+    /// **Le premier numéro jamais appliqué ici** (🐞 133, fiche 366) : une lettre refusée (d'une
+    /// version plus neuve) ou illisible. Les suivantes s'appliquent, mais le document ne contient
+    /// pas celle-là : sa borne s'arrête avant ([`Store::borne_sure`]).
+    trou: Option<u64>,
     compteur: u64,
     /// Mes lettres parties et pas encore revenues numérotées ; la base n'a pas de geste.
     en_attente: VecDeque<EnAttente>,
@@ -197,7 +212,7 @@ impl Participation {
             self.sautees_a_dire.0 += 1;
         }
         let file = (&poses, &self.en_attente);
-        let (tx, _entre_mes_gestes) = rebaser(projet, file, &mut self.realises, revenu);
+        let (tx, _entre_mes_gestes, _) = rebaser(projet, file, &mut self.realises, revenu);
         let restent: HashSet<&String> = self.en_attente.iter().map(|(id, ..)| id).collect();
         self.realises.retain(|id, _| restent.contains(id));
         tx
@@ -222,7 +237,9 @@ fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePartage {
 type EnAttente = (String, Main, Option<GestePartage>);
 
 /// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, le sien appliqué, les miens
-/// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres.
+/// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres :
+/// celles du geste arrivé (il a pris quelque chose d'ici), puis celles de mes gestes refaits par-dessus
+/// (ils lui ont pris quelque chose : numérotés après lui, ils l'emportent partout).
 ///
 /// Mes gestes se défont **là où ils se sont réellement refaits** (`realises`), pas aux rangs de
 /// leur naissance : défaits ailleurs que là où ils sont, ils remettaient les piles dans un autre
@@ -233,7 +250,7 @@ fn rebaser(
     (poses, a_refaire): (&VecDeque<EnAttente>, &VecDeque<EnAttente>),
     realises: &mut HashMap<String, GestePartage>,
     geste: &GestePartage,
-) -> (Transaction, Vec<Rencontre>) {
+) -> (Transaction, Vec<Rencontre>, Vec<Rencontre>) {
     let mut tx = Transaction::default();
     for (id, _, g) in poses.iter().rev() {
         let Some(g) = g else { continue };
@@ -243,17 +260,18 @@ fn rebaser(
     }
     let a = geste.appliquer(projet);
     tx.edits.extend(a.realisee.edits);
-    let mut rencontres = a.rencontres;
+    let chez_moi = a.rencontres;
+    let mut les_miens = Vec::new();
     for (id, _, g) in a_refaire.iter() {
         let Some(g) = g else { continue };
         let a = g.appliquer(projet);
         realises.insert(id.clone(), a.realisee.a_partager(projet));
         tx.edits.extend(a.realisee.edits);
-        rencontres.extend(a.rencontres);
+        les_miens.extend(a.rencontres);
     }
     // Au bout, quel qu'ait été le chemin : aucune flèche ne reste sur un bout qui n'est plus là.
     emporter_les_fleches_orphelines(projet, &mut tx);
-    (tx, rencontres)
+    (tx, chez_moi, les_miens)
 }
 
 impl Store {
@@ -369,6 +387,24 @@ impl Store {
             .is_some_and(|p| !p.arrivees.is_empty())
     }
 
+    /// **Une lettre numérotée qui ne s'appliquera pas ici** (🐞 133) : refusée ou illisible.
+    pub fn un_trou(&mut self, n: u64) {
+        if let Some(p) = self.partage.as_mut() {
+            p.trou = Some(p.trou.map_or(n, |t| t.min(n)));
+        }
+    }
+
+    /// **Le numéro que ce document contient à coup sûr**, et tout ce qui le précède : le dernier
+    /// appliqué — sauf un trou avant lui. Au-delà, la borne d'un retour (REVENIR) prendrait le
+    /// geste manquant pour un changement d'ici, et l'annulerait chez tous (🐞 133).
+    pub fn borne_sure(&self) -> Option<u64> {
+        let p = self.partage.as_ref()?;
+        Some(
+            p.trou
+                .map_or(p.confirme, |t| p.confirme.min(t.saturating_sub(1))),
+        )
+    }
+
     /// **Un geste est arrivé** de la salle : il attend [`Store::appliquer_les_arrivees`].
     pub fn recevoir(&mut self, arrivee: Arrivee) {
         if let Some(p) = self.partage.as_mut() {
@@ -377,8 +413,8 @@ impl Store {
     }
 
     /// **Applique ce qui est arrivé**, dans l'ordre de la salle — sauf pendant un geste ouvert. Rend
-    /// les rencontres : où un autre et moi avons touché la même chose.
-    pub fn appliquer_les_arrivees(&mut self) -> Vec<Rencontre> {
+    /// les croisements : où un autre et moi avons touché la même chose, et qui l'a emporté.
+    pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {
         self.partager_les_gestes();
         let Store {
             partage: Some(p),
@@ -415,8 +451,15 @@ impl Store {
                 }
                 None => {
                     let file = (&p.en_attente, &p.en_attente);
-                    let (tx, r) = rebaser(project, file, &mut p.realises, &a.geste);
-                    rencontres.extend(r);
+                    let (tx, chez_moi, les_miens) =
+                        rebaser(project, file, &mut p.realises, &a.geste);
+                    let croise = |rencontre, ici_l_emporte| Croisement {
+                        rencontre,
+                        par: a.main.clone(),
+                        ici_l_emporte,
+                    };
+                    rencontres.extend(chez_moi.into_iter().map(|r| croise(r, false)));
+                    rencontres.extend(les_miens.into_iter().map(|r| croise(r, true)));
                     retires.edits.extend(tx.edits.iter().cloned());
                     journal.publier_tel(tx, a.main, Some(a.id));
                     change = true;
@@ -541,3 +584,11 @@ mod noms;
 #[cfg(test)]
 #[path = "participation_sautees_tests.rs"]
 mod sautees;
+
+#[cfg(test)]
+#[path = "participation_fusion_tests.rs"]
+mod fusion;
+
+#[cfg(test)]
+#[path = "participation_trou_tests.rs"]
+mod trou;

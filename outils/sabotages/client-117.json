@@ -2,8 +2,8 @@
   {
     "nom": "CLIENT-1 — un geste reçu ne rejoue pas l'ordre de la salle",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "                    let file = (&p.en_attente, &p.en_attente);\n                    let (tx, r) = rebaser(project, file, &mut p.realises, &a.geste);\n",
-    "apres": "                    let a2 = a.geste.appliquer(project);\n                    let (tx, r) = (a2.realisee, a2.rencontres);\n",
+    "avant": "                    let (tx, chez_moi, les_miens) =\n                        rebaser(project, file, &mut p.realises, &a.geste);\n",
+    "apres": "                    let a2 = a.geste.appliquer(project);\n                    let (tx, chez_moi, les_miens) = (a2.realisee, a2.rencontres, Vec::new());\n",
     "cmd": [
       "cargo",
       "test",
@@ -62,8 +62,8 @@
   {
     "nom": "CLIENT-1 — appliquer ne fait pas partir d'abord",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "    pub fn appliquer_les_arrivees(&mut self) -> Vec<Rencontre> {\n        self.partager_les_gestes();",
-    "apres": "    pub fn appliquer_les_arrivees(&mut self) -> Vec<Rencontre> {",
+    "avant": "    pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {\n        self.partager_les_gestes();",
+    "apres": "    pub fn appliquer_les_arrivees(&mut self) -> Vec<Croisement> {",
     "cmd": [
       "cargo",
       "test",
@@ -391,9 +391,9 @@
   },
   {
     "nom": "Ce qui n'a pas tenu — le conflit se tait",
-    "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
-    "avant": "        (true, _) => Some(\"Deux gestes ont touché le même nœud : le plus récent l'emporte\".into()),",
-    "apres": "        (true, _) => None,",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/croisements.rs",
+    "avant": "            phrases.push(phrase);",
+    "apres": "            let _ = phrase;",
     "cmd": [
       "cargo",
       "test",
@@ -401,7 +401,7 @@
       "glucose-desktop",
       "--lib",
       "--",
-      "n_a_pas_tenu"
+      "fusion_132"
     ]
   },
   {

@@ -85,6 +85,9 @@ pub enum Nouvelle {
     /// Une lettre d'un schéma plus récent que le nôtre : l'autre appareil a une version de Glucose
     /// plus neuve que celle-ci (BETA6-2). Ce n'est pas un défaut : il faut mettre celui-ci à jour.
     TropRecent(u16),
+    /// **Une lettre numérotée qui ne s'appliquera pas** (🐞 133, fiche 366) : refusée (plus neuve)
+    /// ou illisible — son numéro, avant l'explication. Le document ne la contient pas.
+    Trou(u64),
 }
 
 /// **Le fil en marche** : le lâcher l'arrête.
@@ -584,7 +587,10 @@ impl Fil {
         }
         self.dernier = n;
         match self.reassemblage.recevoir(&self.cle, &self.salle, l, o) {
-            Err(e) => self.dire(Nouvelle::Illisible(e)),
+            Err(e) => {
+                self.dire(Nouvelle::Trou(n));
+                self.dire(Nouvelle::Illisible(e));
+            }
             Ok(None) => {}
             Ok(Some((id, clair))) => {
                 // Revenue, reconnue par son nom (🐞 83, fiche 337) : celles d'avant, la salle ne
@@ -599,7 +605,10 @@ impl Fil {
                         lettre: Box::new(lettre),
                         vive,
                     }),
-                    Err(e) => self.dire(lecture_ratee(&clair, e.to_string())),
+                    Err(e) => {
+                        self.dire(Nouvelle::Trou(n));
+                        self.dire(lecture_ratee(&clair, e.to_string()));
+                    }
                 }
             }
         }

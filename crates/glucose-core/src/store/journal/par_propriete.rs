@@ -1,0 +1,304 @@
+//! **FUSION-132 — un geste reçu ne pose que ce qu'il a changé** (🐞 132, fiche 366).
+//!
+//! Un geste porte le nœud entier, avant et après (`Slot`, JRN-2). Appliqué chez un autre, il
+//! remplaçait le nœud entier : Alice tapait dans un texte pendant que Bob l'élargissait, et le
+//! texte d'Alice disparaissait chez les deux. Rien ne voyage de plus : celui qui reçoit compare
+//! l'avant et l'après **champ par champ**, et ne pose sur ce qui est là que les champs que le geste
+//! a changés — « la dernière valeur par propriété » de Figma. Les autres champs gardent ce que les
+//! autres y ont mis.
+//!
+//! **Le vrai conflit** est un champ changé des deux côtés vers deux valeurs différentes : le geste
+//! l'emporte (l'ordre de la salle, le seul que tous partagent), et le champ est rendu, pour que
+//! celui qui perd l'apprenne. Deux mains dans le même texte : le dernier texte gagne entier
+//! (fusionner lettre à lettre est un autre chantier).
+//!
+//! **Chaque champ est nommé** (le motif sans `..`) : un champ ajouté demain ne compile pas tant
+//! qu'on ne l'a pas rangé ici. Tous appliquent la même règle dans le même ordre : ils convergent
+//! (le singe à deux le garde). Une version d'avant appliquerait l'ancienne règle et divergerait :
+//! le geste part au schéma [`crate::persist::FUSION_DEPUIS`], qu'elle refuse en le disant.
+
+use crate::types::{
+    Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
+    StoryboardPanel,
+};
+
+/// **Ce que la fusion rend** : le nœud, et les champs qu'elle a pris à quelqu'un.
+pub type Fondu<T> = (T, Vec<&'static str>);
+
+/// **Fondre un geste sur ce qui est là.**
+pub trait ParPropriete: Clone + PartialEq {
+    /// `present` plus ce que le geste a changé entre `avant` et `apres`. Par défaut, le nœud
+    /// entier : ce qui n'est pas un nœud du canevas (un tableau, un domaine, un réglage) se
+    /// remplace d'un bloc, et un changement d'un autre y est un conflit.
+    fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+        let pris = (present != avant && present != apres).then_some("le tout");
+        (apres.clone(), pris.into_iter().collect())
+    }
+}
+
+impl ParPropriete for Board {}
+impl ParPropriete for Domain {}
+impl ParPropriete for Preset {}
+impl ParPropriete for Storyboard {}
+impl ParPropriete for StoryboardPanel {}
+
+/// Un champ : celui du geste s'il l'a changé, sinon celui qui est là ; pris à quelqu'un si ce
+/// qui est là avait changé aussi, autrement.
+fn champ<T: Clone + PartialEq>(
+    present: &T,
+    avant: &T,
+    apres: &T,
+    nom: &'static str,
+    pris: &mut Vec<&'static str>,
+) -> T {
+    if avant == apres {
+        return present.clone();
+    }
+    if present != avant && present != apres {
+        pris.push(nom);
+    }
+    apres.clone()
+}
+
+/// Une structure : chaque champ nommé, sans `..`.
+macro_rules! par_champs {
+    ($t:ident { $($f:ident),* $(,)? }) => {
+        impl ParPropriete for $t {
+            fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+                let mut pris = Vec::new();
+                let $t { $($f),* } = apres;
+                let fondu = $t {
+                    $($f: champ(&present.$f, &avant.$f, $f, stringify!($f), &mut pris)),*
+                };
+                (fondu, pris)
+            }
+        }
+    };
+}
+
+par_champs!(BoardImage {
+    id,
+    membrane_id,
+    asset,
+    src,
+    x,
+    y,
+    width,
+    height,
+    rotation,
+    miroir,
+    pixels_nets,
+    gris,
+    opacite,
+    locked,
+    tags,
+    slot_id,
+    source_url,
+    original_width,
+    original_height,
+    is_video,
+    video,
+    affiche,
+    crop,
+    fit,
+    domains,
+    mirror_of,
+    temporal_anchor,
+});
+
+par_champs!(CanvasFolder {
+    id,
+    name,
+    color,
+    x,
+    y,
+    width,
+    height,
+    child_board_id,
+    mirror_of,
+    mirror_source,
+});
+
+/// Une sorte de note : les trois de la même sorte, chaque champ nommé ; sinon, le nœud entier.
+macro_rules! par_sortes {
+    ($($v:ident { $($f:ident),* $(,)? }),* $(,)?) => {
+        impl ParPropriete for Annotation {
+            fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
+                let mut pris = Vec::new();
+                match (present, avant, apres) {
+                    $((Annotation::$v { .. }, Annotation::$v { .. }, Annotation::$v { $($f),* }) => {
+                        let fondu = Annotation::$v {
+                            $($f: {
+                                let Annotation::$v { $f: p, .. } = present else { unreachable!() };
+                                let Annotation::$v { $f: a, .. } = avant else { unreachable!() };
+                                champ(p, a, $f, stringify!($f), &mut pris)
+                            }),*
+                        };
+                        (fondu, pris)
+                    })*
+                    _ => {
+                        if present != avant && present != apres {
+                            pris.push("la sorte");
+                        }
+                        (apres.clone(), pris)
+                    }
+                }
+            }
+        }
+    };
+}
+
+par_sortes!(
+    Text {
+        id,
+        x,
+        y,
+        width,
+        height,
+        text,
+        font_size,
+        color,
+        cursor_pos,
+        source_file,
+        membrane_id,
+        domains,
+        mirror_of,
+        temporal_anchor,
+        libre,
+    },
+    Sticky {
+        id,
+        x,
+        y,
+        width,
+        height,
+        text,
+        font_size,
+        color,
+        bg_color,
+        cursor_pos,
+        operator,
+        source_file,
+        membrane_id,
+        domains,
+        mirror_of,
+        temporal_anchor,
+    },
+    Arrow {
+        id,
+        x,
+        y,
+        x2,
+        y2,
+        text,
+        font_size,
+        color,
+        arrow_type,
+        arrow_bidirectional,
+        predicate,
+        stroke_width,
+        waypoints,
+        source_id,
+        target_id,
+        source_block_id,
+        target_block_id,
+        source_text_sel,
+        target_text_sel,
+        long_text,
+        target_board_id,
+        membrane_id,
+        domains,
+        mirror_of,
+        temporal_anchor,
+    },
+    Membrane {
+        id,
+        x,
+        y,
+        width,
+        height,
+        color,
+        text,
+        mode,
+        curtains,
+        membrane_id,
+        domains,
+        mirror_of,
+        temporal_anchor,
+    },
+);
+
+/// **Un champ en mots**, pour la phrase de celui qui perd.
+pub fn en_mots(champ: &str) -> &'static str {
+    match champ {
+        "x" | "y" | "x2" | "y2" | "waypoints" => "la place",
+        "width" | "height" => "la taille",
+        "text" | "long_text" | "name" => "le texte",
+        "color" => "la couleur",
+        "bg_color" => "le papier",
+        "font_size" => "la taille des lettres",
+        "rotation" => "la rotation",
+        "opacite" => "l'opacité",
+        "crop" => "le recadrage",
+        "domains" | "tags" => "les domaines",
+        "membrane_id" => "la membrane",
+        "source_id" | "target_id" | "source_block_id" | "target_block_id" => "les bouts",
+        "predicate" | "arrow_type" | "arrow_bidirectional" => "la relation",
+        "la sorte" | "le tout" => "le tout",
+        _ => "un réglage",
+    }
+}
+
+/// Le nœud, tel qu'on le reconnaît — sa sorte et ses premiers mots —, précédé de « de ».
+pub fn du_noeud(projet: &Project, nom: &str) -> String {
+    for b in &projet.boards {
+        if let Some(a) = b.annotations.iter().find(|a| a.id() == nom) {
+            return une_note(a);
+        }
+        if b.images.iter().any(|i| i.id == nom) {
+            return "d'une photo".into();
+        }
+        if let Some(d) = b.folders.iter().find(|d| d.id == nom) {
+            return format!("du dossier « {} »", debut(&d.name));
+        }
+    }
+    if let Some(b) = projet.boards.iter().find(|b| b.id == nom) {
+        return format!("de l'onglet « {} »", debut(&b.name));
+    }
+    // Un bloc du document, déjà en mots (« le nom du document »).
+    if let Some(reste) = nom.strip_prefix("le ") {
+        return format!("du {reste}");
+    }
+    "d'un nœud, retiré depuis".into()
+}
+
+fn une_note(a: &Annotation) -> String {
+    let sorte = match a {
+        Annotation::Text { .. } => "du texte",
+        Annotation::Sticky { .. } => "du post-it",
+        Annotation::Arrow { .. } => "de la flèche",
+        Annotation::Membrane { .. } => "de la membrane",
+    };
+    match a.own_text().filter(|t| !t.trim().is_empty()) {
+        Some(t) => format!("{sorte} « {} »", debut(&t)),
+        None => sorte.into(),
+    }
+}
+
+/// Les premiers mots, sur une ligne.
+fn debut(texte: &str) -> String {
+    let ligne = texte
+        .lines()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim();
+    let mut d: String = ligne.chars().take(30).collect();
+    if ligne.chars().count() > 30 {
+        d.push('…');
+    }
+    d
+}
+
+#[cfg(test)]
+#[path = "par_propriete_tests.rs"]
+mod tests;

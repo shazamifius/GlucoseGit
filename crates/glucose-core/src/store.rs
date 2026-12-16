@@ -99,7 +99,7 @@ pub use lot::{inventaire, Inventaire, Provenance};
 pub use membranes::Emport;
 pub use navigation::build_folder_stack;
 pub use order::StackMove;
-pub use participation::{Arrivee, Envoi, Participation, Sortant};
+pub use participation::{Arrivee, Croisement, Envoi, Participation, Sortant};
 pub use revenir::CeQueLaSalleGarde;
 pub use voisine::Voisine;
 

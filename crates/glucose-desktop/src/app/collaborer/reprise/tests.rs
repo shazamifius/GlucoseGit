@@ -451,6 +451,26 @@ fn revenir_la_borne_attend_le_disque() {
     assert!(monte, "la borne monte une fois le disque sûr");
 }
 
+/// **🐞 133 — la borne s'arrête avant un trou** : la lettre n° 2 n'a pas été appliquée ici
+/// (refusée), la n° 3 l'a été ; le souvenir retient 1, jamais 3 — au retour, la n° 2 se rattrape
+/// au lieu d'être prise pour un changement d'ici.
+#[test]
+fn bug_133_la_borne_retenue_s_arrete_avant_le_trou() {
+    let d = dossier("canevas-trou");
+    let (mut app, chemin, _) = document_partage(&d);
+    app.store.un_trou(2);
+    arrive(&mut app, 3, "b0b-1");
+    for _ in 0..200 {
+        app.tenir_la_borne();
+        if souvenir(&d, &chemin).is_some_and(|s| s.retenu > 0) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    app.tenir_la_borne();
+    assert_eq!(souvenir(&d, &chemin).map(|s| s.retenu), Some(1));
+}
+
 /// **Le code « écrire » est un secret** : dans le dossier de Glucose, lisible de lui seul — jamais
 /// dans le `.glucose`, qu'on envoie.
 #[test]

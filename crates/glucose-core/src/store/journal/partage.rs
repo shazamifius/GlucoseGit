@@ -22,11 +22,13 @@
 //!
 //! # PARTAGE-1 — le dernier gagne, et le conflit se dit
 //!
-//! L'avant que le geste garde (pour `Ctrl+Z`) est comparé à ce qui est là : s'il diffère, quelqu'un
-//! est passé entre-temps — c'est un **conflit**, rendu à l'appelant (la Time Machine le montrera),
-//! et le geste s'applique quand même : le dernier numéro de la salle gagne (Figma). Un élément
-//! qu'un autre a retiré est **absent** : sa modification ne le ressuscite pas.
+//! L'avant que le geste garde (pour `Ctrl+Z`) est comparé à ce qui est là, **champ par champ**
+//! (FUSION-132, `par_propriete.rs`) : le geste ne pose que les champs qu'il a changés. Un champ
+//! qu'un autre a changé aussi, autrement, est un **conflit**, rendu à l'appelant, et le geste
+//! l'emporte : le dernier numéro de la salle gagne (Figma, par propriété). Un élément qu'un autre a
+//! retiré est **absent** : sa modification ne le ressuscite pas.
 
+use super::par_propriete::ParPropriete;
 use super::{Bouts, Edit, Slot, Transaction, Whole};
 use crate::types::{
     Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
@@ -66,8 +68,9 @@ impl Nomme for Annotation {
 /// **Ce qu'un geste a rencontré** en s'appliquant chez un autre.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Rencontre {
-    /// Quelqu'un avait changé cet élément entre-temps : le geste l'a emporté (le dernier gagne).
-    Conflit(String),
+    /// Quelqu'un avait changé ces champs de cet élément entre-temps, autrement : le geste les a
+    /// emportés (l'ordre de la salle). Les autres champs, il ne les a pas touchés (FUSION-132).
+    Conflit(String, Vec<&'static str>),
     /// Cet élément n'est plus là : un autre l'a retiré, la modification ne le fait pas revenir.
     Absent(String),
 }
@@ -249,7 +252,7 @@ fn trouver<T: Nomme>(liste: &[T], nom: &str, indice: usize) -> Option<usize> {
 /// Une case réalisée, et ce qu'elle a rencontré.
 type Realisee<T> = (Option<Slot<T>>, Option<Rencontre>);
 
-impl<T: Nomme + Clone + PartialEq> Slot<T> {
+impl<T: Nomme + ParPropriete> Slot<T> {
     /// **Applique cette case par le nom** (PARTAGE-1) ; rend la case réalisée, à son vrai rang.
     fn appliquer_par_nom(&self, liste: &mut Vec<T>) -> Realisee<T> {
         match (&self.before, &self.after) {
@@ -258,7 +261,8 @@ impl<T: Nomme + Clone + PartialEq> Slot<T> {
                 Some(i) => {
                     let ancien = std::mem::replace(&mut liste[i], (**v).clone());
                     let conflit = ancien != **v;
-                    let r = conflit.then(|| Rencontre::Conflit(v.nom().to_string()));
+                    let r =
+                        conflit.then(|| Rencontre::Conflit(v.nom().to_string(), vec!["le tout"]));
                     (conflit.then(|| Slot::changed(i, ancien, (**v).clone())), r)
                 }
                 None => {
@@ -271,16 +275,23 @@ impl<T: Nomme + Clone + PartialEq> Slot<T> {
                 let Some(i) = trouver(liste, avant.nom(), self.index) else {
                     return (None, Some(Rencontre::Absent(avant.nom().to_string())));
                 };
-                let conflit = liste[i] != **avant;
-                let r = conflit.then(|| Rencontre::Conflit(avant.nom().to_string()));
-                let realisee = match apres {
-                    Some(v) => Slot::changed(
-                        i,
-                        std::mem::replace(&mut liste[i], (**v).clone()),
-                        (**v).clone(),
-                    ),
-                    None => Slot::removed(i, liste.remove(i)),
+                let (realisee, pris) = match apres {
+                    Some(v) => {
+                        let (fondu, pris) = T::fondre(&liste[i], avant, v);
+                        let ancien = std::mem::replace(&mut liste[i], fondu.clone());
+                        (Slot::changed(i, ancien, fondu), pris)
+                    }
+                    // Retiré : ce qu'un autre y avait changé part avec lui.
+                    None => {
+                        let pris = (liste[i] != **avant).then_some("le tout");
+                        (
+                            Slot::removed(i, liste.remove(i)),
+                            pris.into_iter().collect(),
+                        )
+                    }
                 };
+                let nom = avant.nom().to_string();
+                let r = (!pris.is_empty()).then_some(Rencontre::Conflit(nom, pris));
                 (Some(realisee), r)
             }
             (None, None) => (None, None),
@@ -296,7 +307,7 @@ fn remplacer<T: Clone + PartialEq>(
     rencontres: &mut Vec<Rencontre>,
 ) -> Whole<T> {
     if *cible != whole.before {
-        rencontres.push(Rencontre::Conflit(nom.to_string()));
+        rencontres.push(Rencontre::Conflit(nom.to_string(), vec!["le tout"]));
     }
     Whole::new(
         std::mem::replace(cible, whole.after.clone()),

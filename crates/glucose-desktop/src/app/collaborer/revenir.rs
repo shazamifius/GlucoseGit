@@ -179,7 +179,7 @@ impl GlucoseApp {
         let retenu = commun.then_some(retour.retenu);
         let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);
         self.sonder();
-        let Some(conflits) = rendu else {
+        let Some((conflits, poses)) = rendu else {
             self.lancement.agents.partage = None;
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
             return self.dire_ce_qui_arrive_au_canevas(PAS_REVENU.into());
@@ -191,13 +191,28 @@ impl GlucoseApp {
             "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s)",
             conflits.len()
         );
-        if !conflits.is_empty() {
-            self.dire_ce_qui_arrive_au_canevas(format!(
-                "De retour dans la salle : {} élément(s) changé(s) ici et là-bas — la salle l'a emporté, \
-                 ta version de ses nœuds est posée à côté",
-                conflits.len()
-            ));
+        if let Some(phrase) = au_retour(conflits.len(), poses) {
+            self.dire_ce_qui_arrive_au_canevas(phrase);
         }
+    }
+}
+
+/// **Ce qui se dit au retour** (FUSION-132, fiche 366) : la salle l'a emporté ; ce qui est posé à
+/// côté (une photo, une note) se dit posé, le reste (une flèche, un nom) se retrouve dans la Time
+/// Machine — l'histoire d'ici le garde.
+fn au_retour(conflits: usize, poses: usize) -> Option<String> {
+    let debut = format!(
+        "De retour dans la salle : {conflits} élément(s) changé(s) ici et là-bas — la salle l'a emporté"
+    );
+    match (conflits, poses) {
+        (0, _) => None,
+        (n, p) if p >= n => Some(format!("{debut}, ta version est posée à côté")),
+        (_, 0) => Some(format!(
+            "{debut} ; ta version reste dans la Time Machine (Ctrl+H)"
+        )),
+        (_, p) => Some(format!(
+            "{debut} ; {p} de tes versions posée(s) à côté, les autres dans la Time Machine (Ctrl+H)"
+        )),
     }
 }
 
@@ -205,3 +220,23 @@ const REVENU: &str =
     "Ce canevas revient dans sa salle, sous les mêmes codes : ce qui a changé ici \
                       et là-bas se rejoint.";
 const PAS_REVENU: &str = "Ce canevas n'a pas pu revenir dans sa salle : il reste ici, à toi seul.";
+
+#[cfg(test)]
+mod au_retour_tests {
+    use super::au_retour;
+
+    /// **FUSION-132** : « posée à côté » seulement pour ce qui l'est ; une flèche ou un nom, la Time
+    /// Machine.
+    #[test]
+    fn fusion_132_le_retour_ne_dit_pose_a_cote_que_ce_qui_l_est() {
+        assert_eq!(au_retour(0, 0), None);
+        assert!(au_retour(2, 2).is_some_and(|p| p.ends_with("ta version est posée à côté")));
+        let fleche = au_retour(1, 0).expect("dit");
+        assert!(
+            !fleche.contains("posée") && fleche.contains("Time Machine"),
+            "{fleche}"
+        );
+        let mele = au_retour(3, 1).expect("dit");
+        assert!(mele.contains("1 de tes versions posée(s) à côté, les autres dans la Time Machine"));
+    }
+}

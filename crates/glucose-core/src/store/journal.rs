@@ -124,6 +124,7 @@ mod fondre;
 pub mod fusion;
 pub mod fusion_projet;
 mod mains;
+pub mod par_propriete;
 pub mod partage;
 mod partir;
 mod pas;

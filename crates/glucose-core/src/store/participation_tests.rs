@@ -33,7 +33,19 @@ impl Salle {
 
     /// Chacun reçoit tout ce que la salle garde ; il ignore ce qu'il a déjà appliqué.
     pub(super) fn livrer(&self, qui: &mut Store) -> Vec<Rencontre> {
-        for (n, s) in &self.lettres {
+        (self.croiser(qui).into_iter())
+            .map(|c| c.rencontre)
+            .collect()
+    }
+
+    /// [`Salle::livrer`], et qui l'a emporté.
+    pub(super) fn croiser(&self, qui: &mut Store) -> Vec<Croisement> {
+        self.croiser_sauf(qui, &[])
+    }
+
+    /// [`Salle::croiser`], sauf ces numéros : des lettres qu'une version d'avant refuse.
+    pub(super) fn croiser_sauf(&self, qui: &mut Store, sauf: &[u64]) -> Vec<Croisement> {
+        for (n, s) in self.lettres.iter().filter(|(n, _)| !sauf.contains(n)) {
             let marque = s.id.rsplit_once('-').map_or("", |(m, _)| m).to_string();
             let main = match &s.main {
                 Main::Agent(a) => Main::Agent(a.clone()),
@@ -92,11 +104,11 @@ fn xs(s: &Store) -> Vec<(&str, f64)> {
         .collect()
 }
 
-fn x_de(s: &Store, id: &str) -> Option<f64> {
+pub(super) fn x_de(s: &Store, id: &str) -> Option<f64> {
     xs(s).into_iter().find(|(i, _)| *i == id).map(|(_, x)| x)
 }
 
-fn tous(salle: &Salle, qui: [&mut Store; 2]) {
+pub(super) fn tous(salle: &Salle, qui: [&mut Store; 2]) {
     for s in qui {
         salle.livrer(s);
     }
@@ -150,7 +162,7 @@ fn client_1_le_dernier_de_la_salle_gagne_partout_et_le_conflit_se_dit() {
         (Some(70.0), Some(70.0))
     );
     assert_eq!(alice.project.boards, bob.project.boards);
-    let conflit = Rencontre::Conflit("b".into());
+    let conflit = Rencontre::Conflit("b".into(), vec!["x"]);
     assert!(chez_alice.contains(&conflit), "{chez_alice:?}");
     assert!(chez_bob.contains(&conflit), "{chez_bob:?}");
 }
@@ -504,7 +516,11 @@ fn revenir_1_revenir_dans_sa_salle_converge_sans_rien_perdre() {
 }
 
 /// Alice revient dans la salle, depuis le numéro `retenu` : rend les conflits.
-fn revenir(salle: &Salle, alice: &mut Store, retenu: Option<u64>) -> Option<Vec<String>> {
+pub(super) fn revenir(
+    salle: &Salle,
+    alice: &mut Store,
+    retenu: Option<u64>,
+) -> Option<Vec<String>> {
     let Envoi::Base(base) = &salle.lettres[0].1.envoi else {
         panic!("la base d'abord");
     };
@@ -520,7 +536,7 @@ fn revenir(salle: &Salle, alice: &mut Store, retenu: Option<u64>) -> Option<Vec<
         gestes: &gestes,
         n,
     };
-    alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)
+    (alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)).map(|(c, _)| c)
 }
 
 /// **REVENIR-2** (fiche 148) : la version d'ici d'une note que la salle a emportée est gardée à
