@@ -60,10 +60,14 @@ def main():
         print(e)
         return
     attendue = empreinte(sys.argv[1] if len(sys.argv) > 1 else "HEAD")
+    # Un nom à nous : Cloudflare refuse « Python-urllib » (erreur 1010), comme à verifier_serveur.py.
+    requete = urllib.request.Request(ADRESSE, headers={"User-Agent": "Glucose-publication"})
     try:
-        with urllib.request.urlopen(ADRESSE, timeout=30) as r:
+        with urllib.request.urlopen(requete, timeout=30) as r:
             en_ligne = r.read(200).decode("utf-8", "replace").strip()
-    except urllib.error.HTTPError:  # une porte d'avant le 16/12 ne connaît pas /empreinte
+    except urllib.error.HTTPError as e:
+        if e.code != 404:  # 404 : une porte d'avant le 16/12, qui ne connaît pas /empreinte
+            raise SystemExit(f"::error::la porte n'a pas dit son empreinte ({e.code}) : rien ne se publie")
         en_ligne = ""
     ok, phrase = verdict(en_ligne, attendue)
     print(phrase if ok else f"::error::{phrase}")
