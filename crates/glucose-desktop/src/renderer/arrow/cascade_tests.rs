@@ -83,6 +83,10 @@ fn test_itineraire_2_une_image_ne_cherche_que_sa_tranche() {
     let mut app = application();
     let detour = chemin(&app, "f7");
     assert!(detour.len() > 2, "un détour : {detour:?}");
+    // Chacune sur sa voie (🐞 140) : chacune son détour.
+    let detours: Vec<Vec<(f64, f64)>> = (0..FLECHES)
+        .map(|k| chemin(&app, &format!("f{k}")))
+        .collect();
     app.renderer
         .itineraires
         .accorder_la_tranche(Some(Duration::ZERO));
@@ -91,9 +95,8 @@ fn test_itineraire_2_une_image_ne_cherche_que_sa_tranche() {
     app.une_image_sans_fenetre((1200, 800));
     assert_eq!(app.renderer.itineraires.recherches(), avant + 1, "un seul");
     assert!(app.renderer.itineraires.en_retard(), "les autres sont dus");
-    let dues: Vec<String> = (0..FLECHES)
-        .map(|k| format!("f{k}"))
-        .filter(|id| chemin(&app, id) == detour)
+    let dues: Vec<usize> = (0..FLECHES)
+        .filter(|&k| chemin(&app, &format!("f{k}")) == detours[k])
         .collect();
     assert_eq!(
         dues.len(),

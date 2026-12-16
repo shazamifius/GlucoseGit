@@ -1,0 +1,114 @@
+[
+ {
+  "nom": "aucun écart entre les voies",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "        let pas = ECART / (n - 1) as f64;\n",
+  "apres": "        let pas = 0.0 * ECART / (n - 1) as f64;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "les voies ne regardent pas où vont les flèches",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "    separation(u, avant(a), avant(b))\n",
+  "apres": "    Ordering::Equal\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "les voies ne regardent pas d'où viennent les flèches",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "        .then_with(|| separation((-u.0, -u.1), arriere(a), arriere(b)).reverse())\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "le coin file le long du tronçon qui n'est pas partagé",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "    if d1 == 0.0 || d2 == 0.0 {\n",
+  "apres": "    if false {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "le coude de la main bouge",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "        if c.coudes.iter().any(|&k| proche(k, p[i])) || (d[i - 1] == 0.0 && d[i] == 0.0) {\n",
+  "apres": "        if d[i - 1] == 0.0 && d[i] == 0.0 {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "le rendu montre les étapes cherchées",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/voies.rs",
+  "avant": "            Some((cherchees, ecartees)) if *cherchees == etapes => ecartees.clone(),\n",
+  "apres": "            Some((cherchees, _)) if *cherchees == etapes => etapes,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "un itinéraire neuf ne rend pas la répartition due",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "            None => {\n                self.voies_a_refaire.set(true);\n                cadres.push(neuve);\n",
+  "apres": "            None => {\n                cadres.push(neuve);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_140"
+  ]
+ },
+ {
+  "nom": "un chemin qui change ne rend pas la répartition due",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "                self.voies_a_refaire\n                    .set(self.voies_a_refaire.get() || !meme(e));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_140"
+  ]
+ }
+]

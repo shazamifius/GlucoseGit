@@ -44,6 +44,8 @@
 //! la flèche sautait d'un tracé à l'autre (sa bêta 12). Chaque cadre a donc sa place, et une
 //! dette se paie dans le cadre où elle est née.
 
+mod voies;
+
 use glucose_core::arrow::contour;
 use glucose_core::arrow::{Bout, Itineraire};
 use glucose_core::geometry::Rect;
@@ -97,6 +99,12 @@ pub struct Itineraires {
     /// **On lit sans chercher** (fiche 281) : la sonde de la scène demande où passe chaque
     /// flèche, avant l'image ; elle doit lire ce que le dessin lirait, sans prendre sa tranche.
     sans_chercher: Cell<bool>,
+    /// **Les voies** (🐞 140, fiche 381) : les étapes écartées de leurs voisines, cadre par cadre.
+    voies: RefCell<voies::Voies>,
+    /// Un itinéraire a changé depuis la dernière répartition.
+    voies_a_refaire: Cell<bool>,
+    /// L'image en cours a déjà réparti les voies : une fois par image au plus.
+    voies_de_l_image: Cell<bool>,
 }
 
 impl Itineraires {
@@ -104,6 +112,8 @@ impl Itineraires {
     pub fn oublier(&self) {
         self.table.borrow_mut().clear();
         self.paralleles.take();
+        self.voies.borrow_mut().clear();
+        self.voies_a_refaire.set(false);
     }
 
     /// **Le rang d'une flèche parmi ses parallèles**, et leur nombre (fiche 149 § 2) : le
@@ -146,6 +156,7 @@ impl Itineraires {
     /// **Ouvre la tranche d'une image** : elle refait le compte de ce qu'elle doit.
     pub fn ouvrir_la_tranche(&self) {
         self.dettes.borrow_mut().clear();
+        self.voies_de_l_image.set(false);
         self.rouvrir();
     }
 
@@ -161,9 +172,9 @@ impl Itineraires {
         self.une_faite.get() && self.echeance.get().is_some_and(|e| Instant::now() >= e)
     }
 
-    /// **Reste-t-il des itinéraires à refaire ?**
+    /// **Reste-t-il des itinéraires à refaire**, ou des voies à répartir (🐞 140) ?
     pub fn en_retard(&self) -> bool {
-        !self.dettes.borrow().is_empty()
+        !self.dettes.borrow().is_empty() || self.voies_dues()
     }
 
     /// Les flèches dues, prises : le rattrapage les paie, ou les remet.
@@ -232,8 +243,19 @@ impl Itineraires {
     }
 
     /// L'itinéraire retenu pour cette clé dans ce cadre, ou celui que `calcul` trouve — alors
-    /// retenu, avec ce qu'il a lu.
+    /// retenu, avec ce qu'il a lu ; montré sur sa voie (🐞 140).
     pub(crate) fn retenu(
+        &self,
+        cadre: Option<u32>,
+        cle: &Itineraire<'_>,
+        calcul: &mut dyn FnMut() -> Vec<Point>,
+    ) -> Vec<Point> {
+        let etapes = self.cherche(cadre, cle, calcul);
+        self.sur_sa_voie(cadre, cle.fleche, etapes)
+    }
+
+    /// L'itinéraire retenu, ou cherché et retenu : ses étapes telles que la recherche les rend.
+    fn cherche(
         &self,
         cadre: Option<u32>,
         cle: &Itineraire<'_>,
@@ -277,9 +299,18 @@ impl Itineraires {
         };
         let mut table = self.table.borrow_mut();
         let cadres = table.entry(cle.fleche.to_string()).or_default();
+        // Les voies ne dépendent que du chemin : retrouvé tel quel, il ne les rend pas dues.
+        let meme = |e: &Entree| (e.bouts, &e.coudes, &e.etapes) == (bouts, &neuve.coudes, &etapes);
         match cadres.iter_mut().find(|e| e.cadre == cadre) {
-            Some(e) => *e = neuve,
-            None => cadres.push(neuve),
+            Some(e) => {
+                self.voies_a_refaire
+                    .set(self.voies_a_refaire.get() || !meme(e));
+                *e = neuve;
+            }
+            None => {
+                self.voies_a_refaire.set(true);
+                cadres.push(neuve);
+            }
         }
         etapes
     }
@@ -343,6 +374,9 @@ impl crate::renderer::Renderer {
                 // Le tracé passe par la mémoire : il refait l'itinéraire, ou le redoit.
                 let _ = glucose_core::arrow::path_with(a, noeuds);
             }
+        }
+        if self.itineraires.voies_dues() {
+            self.itineraires.refaire_les_voies();
         }
         Some(!self.itineraires.en_retard())
     }

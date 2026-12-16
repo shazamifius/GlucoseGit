@@ -433,6 +433,10 @@ mod lecture_tests;
 mod cascade_tests;
 
 #[cfg(test)]
+#[path = "arrow/voies_tests.rs"]
+mod voies_tests;
+
+#[cfg(test)]
 #[path = "arrow/presence_tests.rs"]
 mod presence_tests;
 

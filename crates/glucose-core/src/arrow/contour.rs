@@ -58,6 +58,7 @@
 //! chemin entre des boîtes, et tout ce qui précède est démontré.
 
 mod amas;
+pub mod voies;
 
 use super::trace;
 use crate::geometry::Rect;
