@@ -1229,6 +1229,7 @@ dependencies = [
  "pollster",
  "resvg",
  "rfd",
+ "ring",
  "rustls",
  "softbuffer",
  "tiny-skia",

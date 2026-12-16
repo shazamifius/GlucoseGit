@@ -1,0 +1,51 @@
+[
+ {
+  "nom": "Une constante de ChaCha changée (A.1)",
+  "fichier": "crates/glucose-core/src/chiffre.rs",
+  "avant": "0x6170_7865, 0x3320_646e",
+  "apres": "0x6170_7866, 0x3320_646e",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "chiffre::tests::les_blocs_de_l_annexe_a1", "--exact"]
+ },
+ {
+  "nom": "Le compteur saute un bloc sur deux (A.2)",
+  "fichier": "crates/glucose-core/src/chiffre.rs",
+  "avant": "compteur.wrapping_add(k as u32)",
+  "apres": "compteur.wrapping_add(2 * k as u32)",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "chiffre::tests::les_chiffrements_de_l_annexe_a2", "--exact"]
+ },
+ {
+  "nom": "Le serrage de r oublie un bit (A.3)",
+  "fichier": "crates/glucose-core/src/chiffre.rs",
+  "avant": "(mot(&cle[3..]) >> 2) & 0x03ff_ff03,",
+  "apres": "(mot(&cle[3..]) >> 2) & 0x03ff_ff07,",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "chiffre::tests::les_sceaux_poly1305_de_l_annexe_a3", "--exact"]
+ },
+ {
+  "nom": "La clé à usage unique tirée du bloc 1 (A.4)",
+  "fichier": "crates/glucose-core/src/chiffre.rs",
+  "avant": "unique.copy_from_slice(&bloc(cle, 0, nonce)[..32]);",
+  "apres": "unique.copy_from_slice(&bloc(cle, 1, nonce)[..32]);",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "chiffre::tests::les_cles_uniques_de_l_annexe_a4", "--exact"]
+ },
+ {
+  "nom": "Un vecteur perdu par le générateur",
+  "fichier": "crates/glucose-core/src/chiffre/tests/annexe_a.rs",
+  "avant": "pub const CLES_UNIQUES_A4: &[Vecteur] = &[\n    Vecteur {",
+  "apres": "pub const CLES_UNIQUES_A4: &[Vecteur] = &[\n    #[cfg(any())]\n    Vecteur {",
+  "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "chiffre::tests::l_annexe_a_est_entiere", "--exact"]
+ },
+ {
+  "nom": "Le différentiel voit un sceau faux sur les longs messages",
+  "fichier": "crates/glucose-core/src/chiffre.rs",
+  "avant": "m.extend_from_slice(&(chiffre.len() as u64).to_le_bytes());",
+  "apres": "m.extend_from_slice(&((chiffre.len() % 65536) as u64).to_le_bytes());",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "chiffre_contre_ring"]
+ },
+ {
+  "nom": "Le différentiel voit un bit changé accepté",
+  "fichier": "crates/glucose-core/src/chiffre.rs",
+  "avant": "    if ecart != 0 {",
+  "apres": "    if ecart != 0 && false {",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--test", "chiffre_contre_ring"]
+ }
+]

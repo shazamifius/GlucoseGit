@@ -170,11 +170,16 @@ fn finir(mut h: [u32; 5], s: &[u8]) -> [u8; SCEAU] {
     sceau
 }
 
+/// **La clé à usage unique de Poly1305** (§ 2.6) : les trente-deux premiers octets du bloc 0.
+fn cle_unique(cle: &[u8; CLE], nonce: &[u8; NONCE]) -> [u8; 32] {
+    let mut unique = [0u8; 32];
+    unique.copy_from_slice(&bloc(cle, 0, nonce)[..32]);
+    unique
+}
+
 /// Le sceau de l'AEAD (§ 2.8) : les données associées, le chiffré, chacun complété à seize
 /// octets, puis leurs deux longueurs.
 fn sceau(cle: &[u8; CLE], nonce: &[u8; NONCE], associees: &[u8], chiffre: &[u8]) -> [u8; SCEAU] {
-    let mut cle_unique = [0u8; 32];
-    cle_unique.copy_from_slice(&bloc(cle, 0, nonce)[..32]);
     let completer = |n: usize| (16 - n % 16) % 16;
     let mut m = Vec::with_capacity(associees.len() + chiffre.len() + 48);
     m.extend_from_slice(associees);
@@ -183,7 +188,7 @@ fn sceau(cle: &[u8; CLE], nonce: &[u8; NONCE], associees: &[u8], chiffre: &[u8])
     m.resize(m.len() + completer(chiffre.len()), 0);
     m.extend_from_slice(&(associees.len() as u64).to_le_bytes());
     m.extend_from_slice(&(chiffre.len() as u64).to_le_bytes());
-    poly1305(&cle_unique, &m)
+    poly1305(&cle_unique(cle, nonce), &m)
 }
 
 /// **Scelle un message** : le chiffré, suivi de son sceau. `associees` est lu par tous et

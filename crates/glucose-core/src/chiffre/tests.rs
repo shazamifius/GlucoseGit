@@ -3,6 +3,8 @@
 
 use super::{ouvrir, sceller, CLE, NONCE};
 
+mod annexe_a;
+
 /// § 2.8.2 : l'exemple de la norme.
 const CLAIR_282: &[u8] = &[
     0x4c, 0x61, 0x64, 0x69, 0x65, 0x73, 0x20, 0x61, 0x6e, 0x64, 0x20, 0x47, 0x65, 0x6e, 0x74, 0x6c,
@@ -207,4 +209,62 @@ fn la_derniere_retenue_de_la_reduction_atteint_le_deuxieme_membre() {
     let h = [PLEIN, PLEIN + 1, PLEIN, PLEIN, PLEIN];
     let attendu = u128::from((1u32 << 26) + 4).to_le_bytes();
     assert_eq!(super::finir(h, &[0; 16]), attendu);
+}
+
+fn cle(hex: &str) -> [u8; CLE] {
+    octets(hex).try_into().expect("une clé de 32 octets")
+}
+
+fn nonce(hex: &str) -> [u8; NONCE] {
+    octets(hex).try_into().expect("un nonce de 12 octets")
+}
+
+/// **A.1 : le bloc de ChaCha20**, les cinq vecteurs de la norme (fiche 362).
+#[test]
+fn les_blocs_de_l_annexe_a1() {
+    for v in annexe_a::BLOCS_A1 {
+        let b = super::bloc(&cle(v.cle), v.compteur, &nonce(v.nonce));
+        assert_eq!(b.to_vec(), octets(v.flux), "A.1 #{}", v.numero);
+    }
+}
+
+/// **A.2 : le chiffrement**, dont un texte de 375 octets et un compteur de départ à 42.
+#[test]
+fn les_chiffrements_de_l_annexe_a2() {
+    for v in annexe_a::CHIFFREMENTS_A2 {
+        let mut donnees = octets(v.clair);
+        super::flux(&cle(v.cle), v.compteur, &nonce(v.nonce), &mut donnees);
+        assert_eq!(donnees, octets(v.chiffre), "A.2 #{}", v.numero);
+    }
+}
+
+/// **A.3, 1 à 4 : Poly1305** (5 à 11 : `poly1305_tient_les_cas_limites_de_la_norme`).
+#[test]
+fn les_sceaux_poly1305_de_l_annexe_a3() {
+    for v in annexe_a::POLY1305_A3 {
+        let k: [u8; 32] = octets(v.cle).try_into().expect("32 octets");
+        let s = super::poly1305(&k, &octets(v.texte));
+        assert_eq!(s.to_vec(), octets(v.sceau), "A.3 #{}", v.numero);
+    }
+}
+
+/// **A.4 : la clé à usage unique** que l'AEAD tire du bloc 0 (§ 2.6).
+#[test]
+fn les_cles_uniques_de_l_annexe_a4() {
+    for v in annexe_a::CLES_UNIQUES_A4 {
+        let u = super::cle_unique(&cle(v.cle), &nonce(v.nonce));
+        assert_eq!(u.to_vec(), octets(v.unique), "A.4 #{}", v.numero);
+    }
+}
+
+/// Le générateur a bien tout tiré : un vecteur perdu par lui serait une épreuve muette.
+#[test]
+fn l_annexe_a_est_entiere() {
+    let n = [
+        annexe_a::BLOCS_A1.len(),
+        annexe_a::CHIFFREMENTS_A2.len(),
+        annexe_a::POLY1305_A3.len(),
+        annexe_a::CLES_UNIQUES_A4.len(),
+    ];
+    assert_eq!(n, [5, 3, 4, 3]);
 }
