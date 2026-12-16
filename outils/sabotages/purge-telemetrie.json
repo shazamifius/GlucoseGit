@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "purge — 91 jours au lieu de 90",
+  "fichier": "outils/telemetrie/src/purger.js",
+  "avant": "export const JOURS_GARDES = 90;\n",
+  "apres": "export const JOURS_GARDES = 91;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "bash",
+   "-c",
+   "node --test outils/telemetrie/test/*.test.js"
+  ]
+ },
+ {
+  "nom": "purge — le jour limite effacé",
+  "fichier": "outils/telemetrie/src/purger.js",
+  "avant": "DELETE FROM sessions WHERE recue < ?",
+  "apres": "DELETE FROM sessions WHERE recue <= ?",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "bash",
+   "-c",
+   "node --test outils/telemetrie/test/*.test.js"
+  ]
+ },
+ {
+  "nom": "purge — la tâche n'efface rien",
+  "fichier": "outils/telemetrie/src/index.js",
+  "avant": "    await purger(env.BASE, new Date(evenement.scheduledTime));\n",
+  "apres": "    void purger, evenement, env;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "bash",
+   "-c",
+   "node --test outils/telemetrie/test/*.test.js"
+  ]
+ },
+ {
+  "nom": "purge — jamais planifiée",
+  "fichier": "outils/telemetrie/wrangler.jsonc",
+  "avant": "  \"triggers\": { \"crons\": [\"17 3 * * *\"] }\n",
+  "apres": "  \"triggers\": { \"crons\": [] }\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "bash",
+   "-c",
+   "node --test outils/telemetrie/test/*.test.js"
+  ]
+ }
+]

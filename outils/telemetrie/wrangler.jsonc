@@ -14,5 +14,7 @@
     }
   ],
   // Aucun journal des requêtes : ils porteraient l'adresse IP de chaque envoi.
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // L'oubli à 90 jours (src/purger.js), chaque nuit à 3 h 17 (UTC).
+  "triggers": { "crons": ["17 3 * * *"] }
 }

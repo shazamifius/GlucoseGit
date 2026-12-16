@@ -9,8 +9,9 @@
 //
 // **Aucune adresse IP n'est gardée** : le Worker ne lit ni `CF-Connecting-IP` ni aucun en-tête
 // qui la porte, et la base n'a pas de colonne pour elle. Le jour de réception est gardé, pas
-// l'heure.
+// l'heure ; **et 90 jours seulement** : une tâche planifiée l'oublie ensuite (`purger.js`).
 
+import { purger } from "./purger.js";
 import { identifiant, validerSession } from "./valider.js";
 
 const ENTETES = { "content-type": "text/plain; charset=utf-8" };
@@ -58,5 +59,9 @@ export default {
       return effacer(m[1], env);
     }
     return reponse(404, "rien ici");
+  },
+  // Chaque jour (`triggers.crons` de wrangler.jsonc) : oublier ce qui a plus de 90 jours.
+  async scheduled(evenement, env) {
+    await purger(env.BASE, new Date(evenement.scheduledTime));
   },
 };

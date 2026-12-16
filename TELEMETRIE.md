@@ -82,5 +82,6 @@ chaque lancement, jusqu'à ce que le serveur réponde.
 ## Où vont les données
 
 Sur un serveur Cloudflare Workers qui appartient à l'auteur de Glucose. Personne d'autre que lui
-n'y a accès, et rien n'est revendu ni partagé. Le code du serveur est dans
+n'y a accès, et rien n'est revendu ni partagé. **Il oublie de lui-même** : chaque nuit, toute session
+reçue il y a plus de 90 jours est effacée. Le code du serveur est dans
 [`outils/telemetrie/`](outils/telemetrie/).
