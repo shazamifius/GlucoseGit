@@ -46,13 +46,13 @@ qu'une IA peut parcourir comme vous.
 
 ## Ce qui le distingue
 
-| | |
-|---|---|
-| **Fluide, toujours** | la vue bouge à la cadence de l'écran, quoi qu'il se passe : une action lourde se fait par tranches, sans jamais geler l'image. À l'arrêt, tout est net — le texte aussi, à tout zoom. |
-| **Aucune machine exclue** | un vieux PC, une machine sans carte graphique, un téléphone. Deux moteurs, le processeur et la carte graphique, chacun sa voie ; Glucose se place là où il reste de la place, pour ne jamais gêner Blender ou Photoshop ouverts à côté. |
-| **Vos données d'abord** | chaque geste est enregistré, sans figer l'écran ; le document survit à un plantage, texte en cours compris ; `Ctrl+Z` défait tout ; la **Time Machine** (`Ctrl+H`) remonte le temps geste par geste. |
-| **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. |
-| **L'interface s'efface** | monochrome et plate. **La couleur appartient à ce que vous posez.** |
+| | | ce qui est mesuré |
+|---|---|---|
+| **Fluide, toujours** | la vue bouge à la cadence de l'écran, quoi qu'il se passe : une action lourde se fait par tranches, sans jamais geler l'image. À l'arrêt, tout est net — le texte aussi, à tout zoom. | 8 000 photos sur la carte intégrée d'un portable de 2017 (Intel UHD 620) : 4,9 ms par image en vol, 9,7 ms en zoom, quand un écran à 60 Hz en laisse 16,7 ; 1 000 photos de 12 Mpx ouvertes ici : 99 images sur 100 sous 4 ms, la première à 74 ms. Jamais mesuré à l'écran d'une machine sans carte graphique. |
+| **Aucune machine exclue** | un vieux PC, une machine sans carte graphique, un téléphone. Deux moteurs, le processeur et la carte graphique, chacun sa voie ; Glucose se place là où il reste de la place, pour ne jamais gêner Blender ou Photoshop ouverts à côté. | essayé à l'écran : un PC Windows (Intel Arc 140T et RTX 5070), un portable de 2017 (i7-8550U, 7,6 Go, Intel UHD 620), un PC sous Linux (RTX 4070 SUPER), un téléphone Android. La voie du processeur seul est mesurée (ci-dessous), jamais sur une machine qui n'a qu'elle ; le Mac, par la vérification automatique seulement. |
+| **Vos données d'abord** | chaque geste est enregistré, sans figer l'écran ; le document survit à un plantage, texte en cours compris ; `Ctrl+Z` défait tout ; la **Time Machine** (`Ctrl+H`) remonte le temps geste par geste. | Glucose tué au milieu d'une saisie : le texte tapé revient jusqu'à la dernière lettre enregistrée (une épreuve, par la vraie application) ; le « singe » joue au hasard et vérifie après chaque geste que rien ne casse. Limite connue : à deux, deux gestes sur un même nœud au même moment, le dernier l'emporte, pour le nœud entier. |
+| **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. | 23 outils à la porte, chacun avec son geste en face pour vous, une table que deux épreuves tiennent ; le `Ctrl+Z` d'un geste d'IA, éprouvé. |
+| **L'interface s'efface** | monochrome et plate. **La couleur appartient à ce que vous posez.** | un choix, pas une mesure. |
 
 ## Ce qu'on y fait
 
@@ -122,10 +122,10 @@ le disent eux-mêmes ; aucun ne fait semblant.
 
 | | mesure | pour la refaire |
 |---|---|---|
-| **Dix millions de nœuds** | 424 Mo, chargés en 141 ms, une requête de vue en 0,21 µs *(14/09/2026)* | `cargo run --release -p glucose-core --example bench_arena` |
+| **Dix millions de nœuds** | 362 Mo en mémoire (avant l'index spatial), bâtis en 192 ms ; ce que montre l'écran, retrouvé en 0,13 µs *(16/12/2026, Ryzen 5 7600X)*. Des nœuds fabriqués en mémoire, pas un document de dix millions de photos ouvert | `cargo run --release -p glucose-core --example bench_arena -- 10000000 arene` |
 | **8 000 photos à l'écran**, Intel UHD 620 | un vol de caméra à 4,9 ms par image, un zoom à 9,7 ms *(7/11/2026)* | `outils/banc_hors_ecran.sh` |
 | **429 photos, écran 2560 × 1600** | processeur : 4,2 à 6,3 ms, pixelisé ; carte intégrée : 1,22 ms, net ; carte dédiée : 0,26 ms, net *(21/09/2026)* | `cargo run --release -p glucose-desktop --example bench_voie_gpu` |
-| **Épreuves** | plus de 3 900 *(1/12/2026)* ; chaque garde est sabotée exprès pour vérifier que son épreuve tombe ; un « singe » joue Glucose au hasard (seul et à deux) et vérifie après chaque geste que rien ne casse. Avant chaque publication, elles tournent sous Windows, Linux et deux Mac ; le noyau se compile pour Android et le web, l'APK et le paquet NixOS se construisent | `cargo test --workspace` |
+| **Épreuves** | plus de 5 100 *(16/12/2026)* ; chaque garde est sabotée exprès pour vérifier que son épreuve tombe ; un « singe » joue Glucose au hasard (seul et à deux) et vérifie après chaque geste que rien ne casse. Avant chaque publication, elles tournent sous Windows, Linux et deux Mac ; le noyau se compile pour Android et le web, l'APK et le paquet NixOS se construisent ; une version ne se publie pas sur un commit où elles ne sont pas toutes vertes | `cargo test --workspace` |
 
 ## Les dépendances, telles qu'elles sont
 
