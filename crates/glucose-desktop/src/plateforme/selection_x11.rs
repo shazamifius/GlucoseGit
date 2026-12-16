@@ -142,35 +142,34 @@ impl Proprietaire {
 
     /// **Le lot de la sélection, s'il en est un** : le nôtre se lit ici ; celui d'un autre
     /// Glucose, plus tard, hors du fil qui dessine ; une autre application n'est jamais
-    /// sollicitée.
-    pub fn lot(&self) -> Option<super::presse_papiers::LotALire> {
+    /// sollicitée. Personne ne tient la sélection, ou une autre application : un vide ; le
+    /// serveur X qui ne répond pas : un échec (🐞 151).
+    pub fn lot(&self) -> super::presse_papiers::Lu<super::presse_papiers::LotALire> {
         let s = &self.serveur;
-        let proprio = s
-            .conn
-            .get_selection_owner(s.atomes.CLIPBOARD)
-            .ok()?
+        let proprio = (s.conn.get_selection_owner(s.atomes.CLIPBOARD))
+            .map_err(|e| e.to_string())?
             .reply()
-            .ok()?
+            .map_err(|e| e.to_string())?
             .owner;
         if proprio == x11rb::NONE {
-            return None;
+            return Ok(None);
         }
         if proprio == s.fenetre {
-            let lot = s.lot_servi()?;
-            return Some(Box::new(move || Some(lot)));
+            return Ok(s
+                .lot_servi()
+                .map(|lot| -> super::presse_papiers::LotALire { Box::new(move || Some(lot)) }));
         }
-        let marquee = s
-            .conn
+        let marquee = (s.conn)
             .get_property(false, proprio, s.atomes.MARQUE, AtomEnum::ANY, 0, 1)
-            .ok()?
+            .map_err(|e| e.to_string())?
             .reply()
-            .ok()?
+            .map_err(|e| e.to_string())?
             .type_
             != u32::from(AtomEnum::NONE);
         let ecran = s.ecran.clone();
-        marquee.then(|| -> super::presse_papiers::LotALire {
+        Ok(marquee.then(|| -> super::presse_papiers::LotALire {
             Box::new(move || lecture::lire_le_lot_de(ecran.as_deref(), proprio))
-        })
+        }))
     }
 
     /// **À la fermeture** : la sélection, si elle est encore la nôtre, va au gestionnaire du
@@ -224,8 +223,8 @@ pub fn confier_au_presse_papiers(formes: Formes) -> Result<(), String> {
 }
 
 /// Le lot que porte le presse-papiers, s'il en porte un.
-pub fn lire_un_lot() -> Option<super::presse_papiers::LotALire> {
-    avec_le_proprietaire(Proprietaire::lot).ok().flatten()
+pub fn lire_un_lot() -> super::presse_papiers::Lu<super::presse_papiers::LotALire> {
+    avec_le_proprietaire(Proprietaire::lot)?
 }
 
 /// **À la fermeture** : la sélection va au gestionnaire du presse-papiers, s'il y en a un.

@@ -10,6 +10,7 @@
 //! **Sous Android**, `arboard` ne sait rien faire : celui du système passe par la porte que Java
 //! branche au lancement (fiche 171) ; sans elle, celui de Glucose seul (fiche 54).
 
+pub(crate) use crate::plateforme::presse_papiers::Lu;
 use crate::plateforme::selection::Pixels;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,6 +38,10 @@ struct Contenu {
     lot: Option<Vec<u8>>,
     /// L'image seule d'une sélection copiée (COPIER-1), en PNG.
     image: Option<Vec<u8>>,
+    /// **Une panne voulue** (🐞 151) : la lecture de cette forme (`None` : de chacune) échoue de
+    /// cette cause, comme un système qui refuse — ce qu'une épreuve fait dire au geste.
+    #[cfg(test)]
+    panne: Option<(Option<&'static str>, String)>,
 }
 
 thread_local! {
@@ -49,6 +54,24 @@ thread_local! {
 #[cfg(test)]
 pub(crate) fn oublier_le_sien() {
     A_SOI.with(|c| *c.borrow_mut() = Contenu::default());
+}
+
+/// **Le presse-papiers à soi de ce fil tombe en panne** : la lecture de `forme` (« texte »,
+/// « image », « fichiers », « lot » ; `None` : de chacune) échoue de cette cause.
+#[cfg(test)]
+pub(crate) fn tomber_en_panne(forme: Option<&'static str>, cause: &str) {
+    A_SOI.with(|c| c.borrow_mut().panne = Some((forme, cause.to_string())));
+}
+
+/// La panne voulue d'une épreuve pour cette forme, s'il y en a une ; hors épreuve, jamais.
+fn panne(_forme: &str) -> Result<(), String> {
+    #[cfg(test)]
+    if let Some((f, cause)) = A_SOI.with(|c| c.borrow().panne.clone()) {
+        if f.is_none_or(|f| f == _forme) {
+            return Err(cause);
+        }
+    }
+    Ok(())
 }
 
 /// Un presse-papiers ouvert : celui du système passe par sa porte
@@ -73,28 +96,31 @@ pub fn ouvrir() -> Result<Acces, String> {
 }
 
 impl Acces {
-    /// Le texte qu'il porte.
-    pub fn texte(&mut self) -> Result<String, String> {
+    /// Le texte qu'il porte ; aucun : `Ok(None)` ; un échec, sa cause (🐞 151).
+    pub fn texte(&mut self) -> Lu<String> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::lire_le_texte(),
-            Acces::ASoi => A_SOI.with(|c| c.borrow().texte.clone().ok_or_else(|| RIEN.into())),
+            Acces::ASoi => panne("texte").map(|()| A_SOI.with(|c| c.borrow().texte.clone())),
         }
     }
 
-    /// L'image qu'il porte.
-    pub fn image(&mut self) -> Result<Pixels, String> {
+    /// L'image qu'il porte ; aucune : `Ok(None)` ; un échec, sa cause.
+    pub fn image(&mut self) -> Lu<Pixels> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::lire_l_image(),
             Acces::ASoi => {
-                let png = A_SOI.with(|c| c.borrow().image.clone()).ok_or(RIEN)?;
+                panne("image")?;
+                let Some(png) = A_SOI.with(|c| c.borrow().image.clone()) else {
+                    return Ok(None);
+                };
                 let pixels = image::load_from_memory(&png)
                     .map_err(|e| e.to_string())?
                     .to_rgba8();
-                Ok(Pixels {
+                Ok(Some(Pixels {
                     width: pixels.width() as usize,
                     height: pixels.height() as usize,
                     bytes: pixels.into_raw(),
-                })
+                }))
             }
         }
     }
@@ -125,12 +151,13 @@ impl Acces {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::ecrire_la_selection(formes),
             Acces::ASoi => {
+                // Chaque forme remplacée, la panne d'une épreuve gardée : écrire ne répare pas
+                // le système.
                 A_SOI.with(|c| {
-                    *c.borrow_mut() = Contenu {
-                        texte: formes.texte,
-                        lot: Some(formes.lot),
-                        image: formes.image.map(|i| i.png),
-                    }
+                    let mut c = c.borrow_mut();
+                    c.texte = formes.texte;
+                    c.lot = Some(formes.lot);
+                    c.image = formes.image.map(|i| i.png);
                 });
                 Ok(())
             }
@@ -139,26 +166,25 @@ impl Acces {
 
     /// **Les fichiers qu'il porte**, copiés dans un gestionnaire de fichiers (fiche 100) : un
     /// `Ctrl+V` les pose comme s'ils étaient déposés. Celui d'une épreuve n'en porte jamais.
-    pub fn fichiers(&mut self) -> Vec<std::path::PathBuf> {
+    pub fn fichiers(&mut self) -> Result<Vec<std::path::PathBuf>, String> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::lire_les_fichiers(),
-            Acces::ASoi => Vec::new(),
+            Acces::ASoi => panne("fichiers").map(|()| Vec::new()),
         }
     }
 
     /// Le lot de nœuds qu'il porte, s'il en porte un — à lire sur le fil du collage.
-    pub fn lot(&mut self) -> Option<crate::plateforme::presse_papiers::LotALire> {
+    pub fn lot(&mut self) -> Lu<crate::plateforme::presse_papiers::LotALire> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::lire_un_lot(),
-            Acces::ASoi => A_SOI
-                .with(|c| c.borrow().lot.clone())
-                .map(crate::plateforme::presse_papiers::lot_deja_la),
+            Acces::ASoi => panne("lot").map(|()| {
+                A_SOI
+                    .with(|c| c.borrow().lot.clone())
+                    .map(crate::plateforme::presse_papiers::lot_deja_la)
+            }),
         }
     }
 }
-
-/// Ce qu'un presse-papiers vide répond.
-const RIEN: &str = "le presse-papiers ne porte rien de tel";
 
 #[cfg(test)]
 mod tests {
@@ -175,10 +201,17 @@ mod tests {
         ouvrir()
             .and_then(|mut a| a.ecrire("à moi".into()))
             .expect("écrit");
-        assert_eq!(ouvrir().and_then(|mut a| a.texte()).as_deref(), Ok("à moi"));
+        assert_eq!(
+            ouvrir().and_then(|mut a| a.texte()),
+            Ok(Some("à moi".to_string()))
+        );
         let ailleurs = std::thread::spawn(|| ouvrir().and_then(|mut a| a.texte()))
             .join()
             .expect("fil");
-        assert!(ailleurs.is_err(), "un autre fil ne le lit pas");
+        assert_eq!(
+            ailleurs,
+            Ok(None),
+            "un autre fil ne le lit pas : il est vide"
+        );
     }
 }

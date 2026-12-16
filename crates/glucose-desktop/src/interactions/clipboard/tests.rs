@@ -247,3 +247,88 @@ fn import_1_une_video_choisie_ou_collee_pose_sa_question() {
     app.coller_un_texte(&board, (0.0, 0.0), video);
     assert_eq!(app.videos_en_question(), 1, "collée, la même question");
 }
+
+/// **🐞 151 — un presse-papiers qui échoue le dit, avec sa cause** : `Ctrl+V` (le lot, puis la
+/// cascade image, fichiers, texte) et le collage dans une saisie. Avant, une lecture qui échouait
+/// passait pour un presse-papiers vide, et rien ne se disait.
+#[test]
+fn bug_151_un_echec_du_presse_papiers_se_dit_avec_sa_cause() {
+    const CAUSE: &str = "le serveur X ne répond plus";
+    let mut a = app();
+    let board = a.store.project.active_board_id.clone();
+    crate::interactions::presse_papiers::tomber_en_panne(None, CAUSE);
+    let toast = |a: &GlucoseApp| a.ui.current_toast.as_ref().map(|t| t.message.clone());
+
+    assert!(
+        a.coller_un_lot(&board, (0.0, 0.0)),
+        "le collage s'arrête au lot illisible"
+    );
+    assert!(
+        toast(&a).is_some_and(|m| m.contains(CAUSE)),
+        "{:?}",
+        toast(&a)
+    );
+
+    a.ui.current_toast = None;
+    let mut acces = crate::interactions::presse_papiers::ouvrir().expect("ouvert");
+    let cascade = a.coller_ce_qu_il_porte(&mut acces, &board, (0.0, 0.0));
+    assert_eq!(cascade, Err(CAUSE.to_string()), "la cascade rend la cause");
+
+    assert_eq!(a.clipboard_text(), None);
+    assert!(
+        toast(&a).is_some_and(|m| m.contains(CAUSE)),
+        "la saisie le dit aussi"
+    );
+    crate::interactions::presse_papiers::oublier_le_sien();
+}
+
+/// **🐞 151 — un presse-papiers vide se tait** : `Ctrl+V` ne pose rien et ne dit rien, le collage
+/// dans une saisie non plus (avant, il disait « ne porte rien de tel » à chaque fois).
+#[test]
+fn bug_151_un_presse_papiers_vide_ne_dit_rien() {
+    let mut a = app();
+    crate::interactions::presse_papiers::oublier_le_sien();
+    a.ui.current_toast = None;
+    a.paste_from_clipboard();
+    assert_eq!(a.clipboard_text(), None);
+    assert!(
+        a.ui.current_toast.is_none(),
+        "{:?}",
+        a.ui.current_toast.as_ref().map(|t| &t.message)
+    );
+    let b = a.store.active_board().expect("tableau");
+    assert!(
+        b.annotations.is_empty() && b.images.is_empty(),
+        "rien de posé"
+    );
+}
+
+/// **🐞 151 — une forme illisible n'empêche pas la suivante** : l'image ne se lit pas, le texte
+/// se colle, et rien ne s'affiche (l'échec va à la sortie) ; sans lui, rien ne se collait.
+#[test]
+fn bug_151_une_image_illisible_laisse_coller_le_texte() {
+    let mut a = app();
+    let board = a.store.project.active_board_id.clone();
+    crate::interactions::presse_papiers::ouvrir()
+        .and_then(|mut p| p.ecrire("le texte sous l'image".into()))
+        .expect("écrit");
+    crate::interactions::presse_papiers::tomber_en_panne(Some("image"), "image tronquée");
+    a.ui.current_toast = None;
+    let mut acces = crate::interactions::presse_papiers::ouvrir().expect("ouvert");
+    assert_eq!(
+        a.coller_ce_qu_il_porte(&mut acces, &board, (0.0, 0.0)),
+        Ok(())
+    );
+    assert!(
+        a.ui.current_toast.is_none(),
+        "collé : rien à dire à l'écran"
+    );
+    let b = a.store.active_board().expect("tableau");
+    assert!(
+        b.annotations.iter().any(
+            |n| matches!(n, Annotation::Text { text, .. } if text.contains("le texte sous l'image"))
+        ),
+        "le texte est collé"
+    );
+    crate::interactions::presse_papiers::oublier_le_sien();
+}

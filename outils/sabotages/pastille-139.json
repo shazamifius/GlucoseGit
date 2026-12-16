@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "139 — la pastille cherchée seulement sur le tableau",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "        let carte = self.renderer.reduites.carte()?;\n",
+  "apres": "        let carte = self.renderer.reduites.carte().filter(|_| false)?;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_139"]
+ },
+ {
+  "nom": "139 — les bouts lus comme sur le tableau, pas comme la sous-vue",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "            self.badge_parmi(board, rangs, vrai, Some(i as u32))\n",
+  "apres": "            self.badge_parmi(board, rangs, vrai, None)\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_139"]
+ },
+ {
+  "nom": "139 — le point gardé à la place dessinée",
+  "fichier": "crates/glucose-desktop/src/interactions/survol.rs",
+  "avant": "            let vrai = r.depuis_le_monde(point);\n",
+  "apres": "            let vrai = { let _ = r; point };\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_139"]
+ }
+]

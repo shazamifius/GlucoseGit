@@ -99,9 +99,6 @@ fn branche() -> Option<Branche> {
 /// Ce que dit un presse-papiers que Java n'a pas branché.
 pub const PAS_BRANCHE: &str = "le presse-papiers d'Android n'est pas branche";
 
-/// Ce que dit un presse-papiers qui ne porte aucun texte.
-const SANS_TEXTE: &str = "le presse-papiers ne porte aucun texte";
-
 /// Le presse-papiers d'Android est-il là ?
 pub fn disponible() -> Result<(), String> {
     branche().map(|_| ()).ok_or_else(|| PAS_BRANCHE.into())
@@ -169,19 +166,22 @@ pub fn ecrire_le_texte(texte: &str) -> Result<(), String> {
 }
 
 /// Le texte qu'il porte — sans ouvrir ses adresses.
-pub fn lire_le_texte() -> Result<String, String> {
+pub fn lire_le_texte() -> super::Lu<String> {
     let (porte, _) = branche().ok_or(PAS_BRANCHE)?;
-    (porte.lire(false).and_then(|lu| lu.texte)).ok_or_else(|| SANS_TEXTE.into())
+    Ok(porte.lire(false).and_then(|lu| lu.texte))
 }
 
 /// **Le lot que porte le presse-papiers** : celui dont l'étiquette dit la date, et dont le
 /// fichier est encore là — lu sur le fil du collage.
-pub fn lire_un_lot() -> Option<LotALire> {
-    let (porte, partages) = branche()?;
-    let chemin = fichier_du_lot(&partages, date_du_lot(&porte.etiquette()?)?);
-    chemin
+pub fn lire_un_lot() -> super::Lu<LotALire> {
+    let (porte, partages) = branche().ok_or(PAS_BRANCHE)?;
+    let Some(date) = porte.etiquette().as_deref().and_then(date_du_lot) else {
+        return Ok(None);
+    };
+    let chemin = fichier_du_lot(&partages, date);
+    Ok(chemin
         .is_file()
-        .then(|| Box::new(move || std::fs::read(chemin).ok()) as LotALire)
+        .then(|| Box::new(move || std::fs::read(chemin).ok()) as LotALire))
 }
 
 /// **Colle ce que porte le presse-papiers**, au point `ou` de la fenêtre : ses fichiers

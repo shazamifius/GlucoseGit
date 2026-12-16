@@ -87,9 +87,16 @@ fn test_copier_une_image_seule_pose_ses_pixels_et_le_lot() {
     app.copy_selection(false);
     app.suivre_les_echanges(true);
     let mut acces = crate::interactions::presse_papiers::ouvrir().expect("ouvert");
-    let colle = acces.image().expect("une image dans le presse-papiers");
+    let colle = acces
+        .image()
+        .ok()
+        .flatten()
+        .expect("une image dans le presse-papiers");
     assert_eq!(colle.bytes.as_slice(), pixels.as_slice());
-    assert!(acces.lot().is_some(), "et le lot, que Glucose recolle");
+    assert!(
+        acces.lot().is_ok_and(|l| l.is_some()),
+        "et le lot, que Glucose recolle"
+    );
 }
 
 /// **L'image enregistrée est identique, octet pour octet, à celle qui avait été posée** — après

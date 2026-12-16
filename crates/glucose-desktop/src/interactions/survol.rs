@@ -135,12 +135,42 @@ impl GlucoseApp {
 
     /// **La flèche dont la pastille de relation est sous la souris** — par la géométrie même du
     /// dessin ([`crate::renderer::predicate::centre_du_badge`]), et parmi les seules flèches que
-    /// l'index spatial trouve autour du point : aucun parcours du tableau.
+    /// l'index spatial trouve autour du point : aucun parcours du tableau. Celle qu'une minimisée
+    /// porte se cherche là où elle la dessine (🐞 139, fiche 299) : le point ramené à sa place
+    /// vraie par chaque réduction, jamais à sa place vraie, que l'œil ne voit pas.
     fn badge_sous_la_souris(&self) -> Option<String> {
-        use crate::renderer::predicate::{centre_du_badge, BADGE_RAYON};
         let board = self.store.active_board()?;
         let vp = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let point = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        if let Some(id) = self.badge_parmi(board, self.rangs_autour(point), point, None) {
+            return Some(id);
+        }
+        let carte = self.renderer.reduites.carte()?;
+        carte.reductions.iter().enumerate().find_map(|(i, r)| {
+            let vrai = r.depuis_le_monde(point);
+            let mut rangs = self.rangs_autour(vrai);
+            rangs.retain(|&k| carte.cadre_du_rang(k) == Some(i as u32));
+            self.badge_parmi(board, rangs, vrai, Some(i as u32))
+        })
+    }
+
+    /// Les rangs que l'index trouve à une pastille de ce point.
+    fn rangs_autour(&self, (x, y): (f64, f64)) -> Vec<u32> {
+        let rayon = f64::from(crate::renderer::predicate::BADGE_RAYON);
+        (self.renderer.spatial_hash).query_rect_ranks(x, y, x, y, rayon)
+    }
+
+    /// **Parmi ces rangs, la flèche dont la pastille couvre ce point** : sur le tableau, ou
+    /// (`cadre`) à la place vraie du contenu d'une minimisée, les bouts lus comme sa sous-vue les
+    /// lit pour la dessiner ([`crate::renderer::reduites::passe_de`]).
+    fn badge_parmi(
+        &self,
+        board: &glucose_core::types::Board,
+        rangs: Vec<u32>,
+        (wx, wy): (f64, f64),
+        cadre: Option<u32>,
+    ) -> Option<String> {
+        use crate::renderer::predicate::{centre_du_badge, BADGE_RAYON};
         let rayon = f64::from(BADGE_RAYON);
         let noeuds = crate::renderer::arrow::NoeudsDuRendu {
             vues: &[],
@@ -148,12 +178,10 @@ impl GlucoseApp {
             index: Some(&self.renderer.spatial_hash),
             typographie: &self.renderer.typography,
             math: &self.renderer.math,
-            contournement: Some(self.renderer.contournement()),
+            contournement: Some(cadre.map_or(self.renderer.contournement(), |c| {
+                self.renderer.contournement().dans_le_cadre(c)
+            })),
         };
-        let rangs = self
-            .renderer
-            .spatial_hash
-            .query_rect_ranks(wx, wy, wx, wy, rayon);
         rangs.into_iter().find_map(|rang| {
             let Some(glucose_core::quadtree::Noeud::Annotation(fleche)) =
                 glucose_core::quadtree::noeud_au_rang(board, rang)

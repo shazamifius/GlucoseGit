@@ -32,6 +32,22 @@ pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Resu
     imp::ecrire_la_selection(formes)
 }
 
+/// **Ce qu'une lecture du presse-papiers rend** (🐞 151, fiche 386) : `Ok(Some(…))` ce qu'il
+/// porte ; `Ok(None)` rien de cette forme — il est vide, ou porte autre chose ; `Err(cause)` un
+/// échec (le système refuse, la connexion tombe, ce qu'il porte ne se lit pas). Les deux derniers
+/// ne se confondent jamais : un échec se dit, au geste qui l'a demandé ; un vide se tait.
+pub type Lu<T> = Result<Option<T>, String>;
+
+/// Ce qu'`arboard` rend, en [`Lu`] : seul « rien de cette forme » est un vide.
+#[cfg(not(target_os = "android"))]
+fn lu<T>(r: Result<T, arboard::Error>) -> Lu<T> {
+    match r {
+        Ok(v) => Ok(Some(v)),
+        Err(arboard::Error::ContentNotAvailable) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// **Le presse-papiers du système est-il là ?** Sous Wayland, dès que le pont est posé (fiche
 /// 100) ; ailleurs, quand `arboard` en ouvre un.
 pub fn disponible() -> Result<(), String> {
@@ -48,57 +64,53 @@ pub fn disponible() -> Result<(), String> {
 }
 
 /// Le texte que porte le presse-papiers du système.
-pub fn lire_le_texte() -> Result<String, String> {
+pub fn lire_le_texte() -> Lu<String> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_le_texte();
     }
     #[cfg(not(target_os = "android"))]
-    return arboard::Clipboard::new()
-        .and_then(|mut c| c.get_text())
-        .map_err(|e| e.to_string());
+    return lu(arboard::Clipboard::new().and_then(|mut c| c.get_text()));
     #[cfg(target_os = "android")]
     telephone::lire_le_texte()
 }
 
 /// L'image que porte le presse-papiers du système, en pixels.
-pub fn lire_l_image() -> Result<crate::plateforme::selection::Pixels, String> {
+pub fn lire_l_image() -> Lu<crate::plateforme::selection::Pixels> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_l_image();
     }
     #[cfg(not(target_os = "android"))]
-    return arboard::Clipboard::new()
-        .and_then(|mut c| c.get_image())
-        .map(|i| crate::plateforme::selection::Pixels {
+    return lu(arboard::Clipboard::new().and_then(|mut c| c.get_image())).map(|i| {
+        i.map(|i| crate::plateforme::selection::Pixels {
             width: i.width,
             height: i.height,
             bytes: i.bytes.into_owned(),
         })
-        .map_err(|e| e.to_string());
+    });
     // Android ne donne jamais de pixels : une image y voyage par son adresse, et se colle par le
     // chemin d'un partage ([`telephone::coller`]).
     #[cfg(target_os = "android")]
-    Err("le presse-papiers d'Android donne ses images par leur adresse".into())
+    Ok(None)
 }
 
 /// **Les fichiers que porte le presse-papiers** — copiés dans un gestionnaire de fichiers —, ceux
 /// qui existent ici. Sous Wayland, la liste qu'il offre (fiche 100) ; ailleurs, ce qu'`arboard`
-/// en lit.
-pub fn lire_les_fichiers() -> Vec<std::path::PathBuf> {
+/// en lit ; aucun, une liste vide.
+pub fn lire_les_fichiers() -> Result<Vec<std::path::PathBuf>, String> {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if super::selection_wayland::actif() {
         return super::selection_wayland::lire_les_fichiers();
     }
     #[cfg(not(target_os = "android"))]
-    return arboard::Clipboard::new()
-        .and_then(|mut c| c.get().file_list())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|c| c.exists())
-        .collect();
+    return lu(arboard::Clipboard::new().and_then(|mut c| c.get().file_list())).map(|l| {
+        (l.unwrap_or_default().into_iter())
+            .filter(|c| c.exists())
+            .collect()
+    });
     #[cfg(target_os = "android")]
-    Vec::new()
+    Ok(Vec::new())
 }
 
 /// **Écrit un texte seul** dans le presse-papiers du système : ce qu'on copie d'un texte qu'on
@@ -131,7 +143,13 @@ static TENU: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::ne
 pub fn tenir() {
     #[cfg(not(target_os = "android"))]
     if let Ok(mut tenu) = TENU.lock() {
-        *tenu = arboard::Clipboard::new().ok();
+        *tenu = match arboard::Clipboard::new() {
+            Ok(c) => Some(c),
+            Err(e) => {
+                crate::dire!("[Glucose] presse-papiers : le système ne le donne pas ({e})");
+                None
+            }
+        };
     }
 }
 
@@ -166,7 +184,7 @@ pub fn rendre_avant_de_quitter() {
 pub type LotALire = Box<dyn FnOnce() -> Option<Vec<u8>> + Send>;
 
 /// Le lot que porte le presse-papiers, s'il en porte un.
-pub fn lire_un_lot() -> Option<LotALire> {
+pub fn lire_un_lot() -> Lu<LotALire> {
     imp::lire_un_lot()
 }
 
@@ -276,20 +294,25 @@ mod imp {
         }
     }
 
-    pub fn lire_un_lot() -> Option<super::LotALire> {
-        let format = format().ok()?;
-        let _ouvert = Ouvert::prendre().ok()?;
+    pub fn lire_un_lot() -> super::Lu<super::LotALire> {
+        let format = format()?;
+        let _ouvert = Ouvert::prendre()?;
         unsafe {
-            let bloc = HGLOBAL(GetClipboardData(format).ok()?.0);
+            // Le format absent : le presse-papiers ne porte pas de lot, il n'a pas échoué.
+            let Ok(donnee) = GetClipboardData(format) else {
+                return Ok(None);
+            };
+            let bloc = HGLOBAL(donnee.0);
             let taille = GlobalSize(bloc);
             let ou = GlobalLock(bloc).cast::<u8>().cast_const();
             if ou.is_null() {
-                return None;
+                return Err("le lot du presse-papiers ne se lit pas".into());
             }
             // Sûr : le système garantit `taille` octets lisibles tant que le bloc est verrouillé.
             let lot = super::deballer_le_lot(std::slice::from_raw_parts(ou, taille));
             let _ = GlobalUnlock(bloc);
-            lot.map(super::lot_deja_la)
+            lot.map(|l| Some(super::lot_deja_la(l)))
+                .ok_or_else(|| "le lot du presse-papiers est tronqué".into())
         }
     }
 }
@@ -307,7 +330,7 @@ mod imp {
         x11::confier_au_presse_papiers(formes)
     }
 
-    pub fn lire_un_lot() -> Option<super::LotALire> {
+    pub fn lire_un_lot() -> super::Lu<super::LotALire> {
         if wayland::actif() {
             return wayland::lire_un_lot();
         }
@@ -330,9 +353,13 @@ mod imp {
             .map_err(|e| e.to_string())
     }
 
-    pub fn lire_un_lot() -> Option<super::LotALire> {
-        let html = arboard::Clipboard::new().ok()?.get().html().ok()?;
-        super::html::deballer(ATTRIBUT, &html).map(super::lot_deja_la)
+    /// Un HTML sans l'attribut de Glucose ne porte pas de lot : un vide, pas un échec.
+    pub fn lire_un_lot() -> super::Lu<super::LotALire> {
+        let Some(html) = super::lu(arboard::Clipboard::new().and_then(|mut c| c.get().html()))?
+        else {
+            return Ok(None);
+        };
+        Ok(super::html::deballer(ATTRIBUT, &html).map(super::lot_deja_la))
     }
 }
 
@@ -461,6 +488,16 @@ pub(crate) mod html {
 #[cfg(all(test, not(target_os = "android")))]
 mod tests {
     use super::*;
+
+    /// **🐞 151 — ce qu'`arboard` rend** : seul « rien de cette forme » est un vide ; tout autre
+    /// refus est un échec, qui garde sa cause.
+    #[test]
+    fn bug_151_seul_le_contenu_absent_est_un_vide() {
+        assert_eq!(lu(Ok(7)), Ok(Some(7)));
+        assert_eq!(lu::<u8>(Err(arboard::Error::ContentNotAvailable)), Ok(None));
+        let occupe = lu::<u8>(Err(arboard::Error::ClipboardOccupied));
+        assert_eq!(occupe, Err(arboard::Error::ClipboardOccupied.to_string()));
+    }
 
     /// **Le presse-papiers du système se tient, puis se lâche à la fermeture** (fiche 60) :
     /// sous Linux, un objet lâché sitôt le geste fait perdre la copie là où aucun gestionnaire

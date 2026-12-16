@@ -1,0 +1,116 @@
+[
+ {
+  "nom": "151 — le lot illisible passe pour aucun lot",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            Err(e) => self.echec_presse_papiers(e),\n",
+  "apres": "            Err(_) => return false,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_151"
+  ]
+ },
+ {
+  "nom": "151 — la cascade avale ses échecs",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "        cause.get_or_insert(e);\n",
+  "apres": "        let _ = e;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_151"
+  ]
+ },
+ {
+  "nom": "151 — une image illisible arrête le collage (le ? remis)",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "        if let Some(img_data) = retenir(clipboard.image(), &mut cause) {",
+  "apres": "        if let Some(img_data) = clipboard.image()? {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_151"
+  ]
+ },
+ {
+  "nom": "151 — la saisie tait l'échec",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "            Err(err) => {\n                self.echec_presse_papiers(err);\n                None\n",
+  "apres": "            Err(_) => {\n                None\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_151"
+  ]
+ },
+ {
+  "nom": "151 — le vide pris pour un échec",
+  "fichier": "crates/glucose-desktop/src/interactions/presse_papiers.rs",
+  "avant": "            Acces::ASoi => panne(\"texte\").map(|()| A_SOI.with(|c| c.borrow().texte.clone())),",
+  "apres": "            Acces::ASoi => panne(\"texte\").and_then(|()| A_SOI.with(|c| c.borrow().texte.clone()).map(Some).ok_or_else(|| \"rien de tel\".to_string())),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_151"
+  ]
+ },
+ {
+  "nom": "151 — arboard : tout refus pris pour un vide",
+  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers.rs",
+  "avant": "        Err(e) => Err(e.to_string()),\n    }\n}",
+  "apres": "        Err(_) => Ok(None),\n    }\n}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_151"
+  ]
+ }
+]

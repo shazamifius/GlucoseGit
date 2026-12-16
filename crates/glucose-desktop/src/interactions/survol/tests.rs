@@ -338,3 +338,109 @@ fn test_badge_1_la_pastille_survolee_s_efface() {
     app.click_epoch -= std::time::Duration::from_millis(250);
     assert_eq!(effacement(&mut app), 0.0, "elle est revenue");
 }
+
+/// **🐞 139 — la pastille d'une relation s'éclaire dans une minimisée** : la flèche de `t` à `u`,
+/// tous deux dans une minimisée de 100 × 100, loin de leur place vraie (plus d'une cellule de
+/// l'index : il ne les rend pas autour de la minimisée), se dessine réduite ; la souris sur sa pastille
+/// dessinée l'éclaire, la souris sur sa place vraie (que l'œil ne voit pas) non (fiche 299).
+#[test]
+fn bug_139_la_pastille_s_eclaire_dans_une_minimisee() {
+    use glucose_core::types::{ArrowPredicate, MembraneMode, Viewport};
+    let mut app = GlucoseApp::new();
+    let b = app.store.project.active_board_id.clone();
+    if let Some(board) = app.store.active_board_mut() {
+        board.annotations.clear();
+        board.images.clear();
+    }
+    let mut m = Annotation::membrane("m", 100.0, 100.0, 100.0, 100.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = MembraneMode::Minimized;
+    }
+    app.store.add_annotation(&b, m);
+    for (id, x, y) in [("t", 4400.0, 4400.0), ("u", 4900.0, 4400.0)] {
+        let mut t = Annotation::text(id, x, y, "loin");
+        t.set_membrane_id(Some("m".into()));
+        app.store.add_annotation(&b, t);
+    }
+    let mut f = Annotation::arrow("f", 4450.0, 4410.0, 4900.0, 4410.0);
+    if let Annotation::Arrow {
+        predicate,
+        source_id,
+        target_id,
+        ..
+    } = &mut f
+    {
+        *predicate = Some(ArrowPredicate::Contredit);
+        (*source_id, *target_id) = (Some("t".into()), Some("u".into()));
+    }
+    f.set_membrane_id(Some("m".into()));
+    app.store.add_annotation(&b, f);
+    app.store.clear_selection();
+    let vp = Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: 1.0,
+    };
+    app.store.set_viewport(&b, vp);
+    app.une_image_sans_fenetre(TAILLE);
+    let carte = app.renderer.reduites.carte().expect("une minimisée");
+    let r = carte
+        .de("f")
+        .expect("la flèche est dans la minimisée")
+        .clone();
+    let survolee = |app: &mut GlucoseApp, p: (f64, f64)| {
+        app.handle_cursor_moved(PhysicalPosition::new(p.0, p.1));
+        app.badge_sous_la_souris()
+    };
+    // Un point vrai de la pastille, trouvé en balayant la place vraie de la flèche.
+    let mut centre = None;
+    'balayage: for y in (4380..4460).step_by(2) {
+        for x in (4400..4960).step_by(4) {
+            let p = (f64::from(x), f64::from(y));
+            if app.badge_parmi(
+                app.store.active_board().unwrap(),
+                app.rangs_autour(p),
+                p,
+                Some(0),
+            ) == Some("f".into())
+            {
+                centre = Some(p);
+                break 'balayage;
+            }
+        }
+    }
+    let centre = centre.expect("la pastille a une place vraie");
+    assert_eq!(
+        survolee(&mut app, centre),
+        None,
+        "sa place vraie ne s'éclaire pas"
+    );
+    let vu = r.vers_le_monde(centre);
+    assert_eq!(
+        survolee(&mut app, vu),
+        Some("f".into()),
+        "sa pastille dessinée s'éclaire, en {vu:?}"
+    );
+    // Et l'image le montre : survolée deux cents millisecondes, la pastille s'efface dans la
+    // minimisée ; la souris partie, elle revient — les pixels autour d'elle changent.
+    let image = |app: &mut GlucoseApp| {
+        app.suivre_les_badges();
+        app.click_epoch -= std::time::Duration::from_millis(250);
+        app.suivre_les_badges();
+        app.ui.current_toast = None;
+        app.une_image_sans_fenetre(TAILLE);
+        app.pixmap.clone().expect("une image")
+    };
+    let effacee = image(&mut app);
+    app.handle_cursor_moved(PhysicalPosition::new(1100.0, 700.0));
+    let revenue = image(&mut app);
+    let (cx, cy) = (vu.0 as u32, vu.1 as u32);
+    let changes = (cx - 6..cx + 6)
+        .flat_map(|x| (cy - 6..cy + 6).map(move |y| (x, y)))
+        .filter(|&(x, y)| effacee.pixel(x, y) != revenue.pixel(x, y))
+        .count();
+    assert!(
+        changes > 0,
+        "la pastille de la minimisée s'efface à l'image"
+    );
+}

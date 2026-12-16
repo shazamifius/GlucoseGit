@@ -115,15 +115,24 @@ fn presse_android_une_copie_ecrit_un_seul_element_et_remplace_la_precedente() {
 #[test]
 fn presse_android_un_lot_se_relit_par_son_etiquette() {
     let (porte, partages) = brancher("lot");
-    assert!(lire_un_lot().is_none(), "un presse-papiers vide");
+    assert!(
+        lire_un_lot().expect("lisible").is_none(),
+        "un presse-papiers vide"
+    );
     ecrire_la_selection(formes(9, None, false)).expect("copie");
-    let lot = lire_un_lot().expect("le lot de Glucose")();
+    let lot = lire_un_lot().ok().flatten().expect("le lot de Glucose")();
     assert_eq!(lot.as_deref(), Some(&b"le lot 9"[..]));
     ecrire_le_texte("un texte écrit dans Glucose").expect("texte");
-    assert!(lire_un_lot().is_none(), "un texte seul n'est pas un lot");
+    assert!(
+        lire_un_lot().expect("lisible").is_none(),
+        "un texte seul n'est pas un lot"
+    );
     porte.ecrire("Glucose 9", None, None).expect("étiquette");
     std::fs::remove_file(partages.join("presse-papiers-9.glucose")).expect("effacé");
-    assert!(lire_un_lot().is_none(), "son fichier a disparu");
+    assert!(
+        lire_un_lot().expect("lisible").is_none(),
+        "son fichier a disparu"
+    );
 }
 
 /// **Un texte revient à l'appelant** ; un presse-papiers vide ne pose rien ; sans porte, le

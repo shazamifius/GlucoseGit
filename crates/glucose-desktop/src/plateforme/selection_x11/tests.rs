@@ -443,9 +443,16 @@ fn test_un_lot_se_lit_chez_soi_et_chez_un_autre_glucose_jamais_ailleurs() {
     let le_lot = lot(5000);
     ici.confier(formes(le_lot.clone(), None, false, Vec::new()))
         .expect("la sélection est prise");
-    assert_eq!(ici.lot().expect("chez soi")(), Some(le_lot.clone()));
     assert_eq!(
-        ailleurs.lot().expect("chez un autre Glucose")(),
+        ici.lot().ok().flatten().expect("chez soi")(),
+        Some(le_lot.clone())
+    );
+    assert_eq!(
+        ailleurs
+            .lot()
+            .ok()
+            .flatten()
+            .expect("chez un autre Glucose")(),
         Some(le_lot)
     );
     // Une application muette prend la sélection, et ne lit jamais ce qu'on lui demande.
@@ -455,7 +462,7 @@ fn test_un_lot_se_lit_chez_soi_et_chez_un_autre_glucose_jamais_ailleurs() {
         .expect("prise");
     aller_retour(&muette, &a);
     assert!(
-        ici.lot().is_none(),
+        ici.lot().is_ok_and(|l| l.is_none()),
         "rien à lire chez une autre application"
     );
     // 🐞 144 : sans chronomètre. Une demande envoyée serait servie à la muette avant la réponse

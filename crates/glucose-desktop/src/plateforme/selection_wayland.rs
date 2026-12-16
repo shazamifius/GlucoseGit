@@ -49,6 +49,7 @@ mod tests;
 mod tuyau;
 
 use super::moisson::Depot;
+use super::presse_papiers::Lu;
 use super::selection_unix::{Offre, Rendu, LISTE_D_URI, LOT, PNG, TEXTES};
 use crate::plateforme::selection::Pixels;
 use crate::plateforme::selection::{Formes, Pour};
@@ -256,72 +257,80 @@ pub(super) fn confier_le_texte(texte: String) -> Result<(), String> {
 }
 
 /// Le texte que porte le presse-papiers.
-pub(super) fn lire_le_texte() -> Result<String, String> {
+pub(super) fn lire_le_texte() -> Lu<String> {
     let octets = match pont()?.selection()? {
-        Selection::Notre(offre) => offre.octets(Rendu::Texte)?.into_owned(),
-        Selection::Autre(s) => {
-            let type_ = TEXTES.iter().find(|t| s.mimes.porte(t)).ok_or(RIEN)?;
+        None => return Ok(None),
+        Some(Selection::Notre(offre)) => offre.octets(Rendu::Texte)?.into_owned(),
+        Some(Selection::Autre(s)) => {
+            let Some(type_) = TEXTES.iter().find(|t| s.mimes.porte(t)) else {
+                return Ok(None);
+            };
             s.recevoir(type_)?
         }
     };
-    Ok(String::from_utf8_lossy(&octets).into_owned())
+    Ok(Some(String::from_utf8_lossy(&octets).into_owned()))
 }
 
 /// L'image que porte le presse-papiers : son PNG d'abord, puis tout type d'image que le décodeur
 /// sait lire.
-pub(super) fn lire_l_image() -> Result<Pixels, String> {
+pub(super) fn lire_l_image() -> Lu<Pixels> {
     let octets = match pont()?.selection()? {
-        Selection::Notre(offre) => offre.octets(Rendu::Png)?.into_owned(),
-        Selection::Autre(s) => {
+        None => return Ok(None),
+        // La nôtre sans image seule : rien de cette forme.
+        Some(Selection::Notre(offre)) => match offre.octets(Rendu::Png) {
+            Ok(png) => png.into_owned(),
+            Err(_) => return Ok(None),
+        },
+        Some(Selection::Autre(s)) => {
             let types = s.mimes.types();
-            let type_ = std::iter::once(PNG)
+            let Some(type_) = std::iter::once(PNG)
                 .chain(types.iter().map(String::as_str))
                 .find(|t| t.starts_with("image/") && types.iter().any(|o| o == t))
-                .ok_or(RIEN)?;
+            else {
+                return Ok(None);
+            };
             s.recevoir(type_)?
         }
     };
     let image = image::load_from_memory(&octets)
         .map_err(|e| e.to_string())?
         .to_rgba8();
-    Ok(Pixels {
+    Ok(Some(Pixels {
         width: image.width() as usize,
         height: image.height() as usize,
         bytes: image.into_raw(),
-    })
+    }))
 }
 
 /// **Les fichiers que porte le presse-papiers** — copiés dans un gestionnaire de fichiers —, ceux
 /// qui existent ici.
-pub(super) fn lire_les_fichiers() -> Vec<PathBuf> {
-    let Ok(Selection::Autre(s)) = pont().and_then(Pont::selection) else {
-        return Vec::new();
+pub(super) fn lire_les_fichiers() -> Result<Vec<PathBuf>, String> {
+    let Some(Selection::Autre(s)) = pont()?.selection()? else {
+        return Ok(Vec::new());
     };
     if !s.mimes.porte(LISTE_D_URI) {
-        return Vec::new();
+        return Ok(Vec::new());
     }
-    let liste = s.recevoir(LISTE_D_URI).unwrap_or_default();
+    let liste = s.recevoir(LISTE_D_URI)?;
     let (chemins, _) = super::selection_unix::lire_la_liste(&String::from_utf8_lossy(&liste));
-    chemins.into_iter().filter(|c| c.exists()).collect()
+    Ok(chemins.into_iter().filter(|c| c.exists()).collect())
 }
 
 /// **Le lot que porte le presse-papiers** : le nôtre se lit ici ; celui d'un autre Glucose, sur le
 /// fil du collage ; une autre application n'est jamais sollicitée.
-pub(super) fn lire_un_lot() -> Option<super::presse_papiers::LotALire> {
-    match pont().and_then(Pont::selection).ok()? {
-        Selection::Notre(offre) => {
+pub(super) fn lire_un_lot() -> Lu<super::presse_papiers::LotALire> {
+    Ok(match pont()?.selection()? {
+        None => None,
+        Some(Selection::Notre(offre)) => {
             let lot = offre.lot().to_vec();
             (!lot.is_empty()).then(|| super::presse_papiers::lot_deja_la(lot))
         }
-        Selection::Autre(s) => s
+        Some(Selection::Autre(s)) => s
             .mimes
             .porte(LOT)
             .then(|| -> super::presse_papiers::LotALire { Box::new(move || s.recevoir(LOT).ok()) }),
-    }
+    })
 }
-
-/// Ce qu'un presse-papiers qui ne porte pas la forme demandée répond.
-const RIEN: &str = "le presse-papiers ne porte rien de tel";
 
 /// La sélection, telle qu'un collage la lit.
 enum Selection {
@@ -422,18 +431,21 @@ impl Pont {
     }
 
     /// La sélection que le compositeur annonce : la nôtre, ou celle d'une autre application.
-    fn selection(&self) -> Result<Selection, String> {
+    /// La sélection en cours ; aucune : un presse-papiers vide, pas un échec.
+    fn selection(&self) -> Lu<Selection> {
         let courant = self.partage.courant();
-        let (offre, mimes) = courant.selection.clone().ok_or(RIEN)?;
+        let Some((offre, mimes)) = courant.selection.clone() else {
+            return Ok(None);
+        };
         if let Some((marque, notre)) = &courant.notre {
             if mimes.porte(marque) {
-                return Ok(Selection::Notre(Arc::clone(notre)));
+                return Ok(Some(Selection::Notre(Arc::clone(notre))));
             }
         }
-        Ok(Selection::Autre(Autre {
+        Ok(Some(Selection::Autre(Autre {
             connexion: self.connexion.clone(),
             offre,
             mimes,
-        }))
+        })))
     }
 }

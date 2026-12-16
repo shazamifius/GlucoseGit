@@ -24,8 +24,8 @@
  {
   "nom": "Mac : une faute de type dans le presse-papiers",
   "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers.rs",
-  "avant": "        let html = arboard::Clipboard::new().ok()?.get().html().ok()?;",
-  "apres": "        let html: u32 = arboard::Clipboard::new().ok()?.get().html().ok()?;",
+  "avant": "        let Some(html) = super::lu(arboard::Clipboard::new().and_then(|mut c| c.get().html()))?",
+  "apres": "        let Some(html): Option<u32> = super::lu(arboard::Clipboard::new().and_then(|mut c| c.get().html()))?",
   "cmd": [
    "bash",
    "outils/verifier_cibles.sh",

@@ -186,10 +186,13 @@ impl GlucoseApp {
             self.echanges.collage_attendu = Some((board.to_string(), centre));
             return true;
         }
-        let Some(lire) = presse_papiers::ouvrir().ok().and_then(|mut a| a.lot()) else {
-            return false;
-        };
-        self.coller_ce_lot(board, centre, lire);
+        // Un lot illisible se dit, et le collage s'arrête là (🐞 151) ; aucun lot : la suite colle
+        // les autres formes.
+        match presse_papiers::ouvrir().and_then(|mut a| a.lot()) {
+            Ok(Some(lire)) => self.coller_ce_lot(board, centre, lire),
+            Ok(None) => return false,
+            Err(e) => self.echec_presse_papiers(e),
+        }
         true
     }
 

@@ -27,6 +27,7 @@ impl GlucoseApp {
         let copie = crate::interactions::presse_papiers::ouvrir()
             .and_then(|mut a| a.texte())
             .ok()
+            .flatten()
             .filter(|t| Code::lire_le_texte(t).is_some())
             .map(|t| t.trim().to_string());
         let entete = copie.as_ref().map(|_| DEJA_COPIE);
