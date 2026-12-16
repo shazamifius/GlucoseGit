@@ -15,6 +15,25 @@ fn gestes(chemin: &Path) -> usize {
     o.gestes.len()
 }
 
+/// Les gestes du fichier à partir du rang `depuis`, en mots : ce qu'une épreuve qui tombe doit
+/// dire (🐞 136, tombée deux fois sur la CI Linux, jamais ici).
+fn en_mots(chemin: &Path, depuis: usize) -> Vec<Vec<String>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(chemin).unwrap();
+    let o = histoire::ouvrir(&mut f).unwrap();
+    (o.gestes.iter().skip(depuis))
+        .map(|r| {
+            let mut contenu = vec![0u8; r.tranche.longueur as usize];
+            f.seek(SeekFrom::Start(r.tranche.offset)).unwrap();
+            f.read_exact(&mut contenu).unwrap();
+            histoire::lire_geste(&contenu)
+                .unwrap()
+                .transaction
+                .en_mots()
+        })
+        .collect()
+}
+
 fn note(app: &GlucoseApp) -> (String, Rect) {
     let p = &app.store.project;
     let a = p
@@ -124,7 +143,12 @@ fn deux_saisies_font_deux_gestes() {
     image_suivante(&mut app);
     app.commit_editing();
     image_suivante(&mut app);
-    assert_eq!(gestes(&chemin), avant + 2);
+    assert_eq!(
+        gestes(&chemin),
+        avant + 2,
+        "depuis le rang {avant} : {:?}",
+        en_mots(&chemin, avant)
+    );
 }
 
 /// Une note et son voisin dessous, la note ouverte, six lignes tapées, puis un instantané au

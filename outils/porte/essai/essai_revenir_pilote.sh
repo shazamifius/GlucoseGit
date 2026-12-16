@@ -42,8 +42,9 @@ B capture "$D/1-bob-code.png"; B touche Return; sleep 10
 B touche Escape
 B capture "$D/1-bob.png"
 
-# 2. Alice quitte (Copier écrire, Copier lire, Quitter) ; chacun pose un texte.
-collaborer A 2; sleep 2; A touche Escape
+# 2. Alice quitte (administrer, travailler, regarder, changer les codes, limiter, puis « Quitter le
+#    partage » : portes.rs ; au rang 2 avant que le menu grandisse) ; chacun pose un texte.
+collaborer A 5; sleep 2; A touche Escape
 texte B 130 700 Bob; sleep 3
 texte A 900 500 ici; sleep 3
 A capture "$D/2-alice-dehors.png"; B capture "$D/2-bob.png"
