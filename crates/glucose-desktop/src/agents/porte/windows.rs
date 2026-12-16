@@ -19,7 +19,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use windows::core::{HSTRING, PWSTR};
 use windows::Win32::Foundation::{
-    CloseHandle, LocalFree, ERROR_PIPE_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE,
+    CloseHandle, LocalFree, ERROR_NO_DATA, ERROR_PIPE_CONNECTED, HANDLE, HLOCAL,
+    INVALID_HANDLE_VALUE,
 };
 use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -106,11 +107,7 @@ pub fn nom_de_ce_compte(quoi: &str) -> Option<String> {
 /// Attend une connexion sur chaque instance, et la sert sur un fil à elle.
 fn ecouter(nom: &str, sid: &str, mut instance: HANDLE, fermee: &AtomicBool, servir: &Servir) {
     loop {
-        let branchee = match unsafe { ConnectNamedPipe(instance, None) } {
-            Ok(()) => true,
-            // Le client est arrivé entre la création et l'attente : il est bien là.
-            Err(e) => e.code() == ERROR_PIPE_CONNECTED.to_hresult(),
-        };
+        let branchee = a_frappe(unsafe { ConnectNamedPipe(instance, None) });
         if fermee.load(Ordering::SeqCst) {
             let _ = unsafe { CloseHandle(instance) };
             return;
@@ -130,6 +127,22 @@ fn ecouter(nom: &str, sid: &str, mut instance: HANDLE, fermee: &AtomicBool, serv
             Some(h) => instance = h,
             None => return,
         }
+    }
+}
+
+/// **Quelqu'un a-t-il frappé à cette instance ?** Ce que rend `ConnectNamedPipe` : un client
+/// branché pendant l'attente ; ou déjà là avant elle (`ERROR_PIPE_CONNECTED`) ; ou venu **et déjà
+/// reparti** avant elle (`ERROR_NO_DATA`) — c'est ce que fait une fenêtre qui frappe à la porte
+/// d'un document : se connecter, puis refermer (🐞 56, fiche 386). Sur un vrai Windows, la frappe
+/// arrive souvent avant que ce fil n'attende — la CI de la bêta 14 l'a montré, Wine non : prise
+/// pour « personne », elle était perdue (fiche 390). Un client reparti donne un flux fermé, que
+/// celui qui sert lit vide.
+fn a_frappe(connexion: windows::core::Result<()>) -> bool {
+    match connexion {
+        Ok(()) => true,
+        Err(e) => [ERROR_PIPE_CONNECTED, ERROR_NO_DATA]
+            .iter()
+            .any(|c| e.code() == c.to_hresult()),
     }
 }
 
@@ -218,4 +231,25 @@ fn sid_du_processus(processus: HANDLE) -> Option<String> {
     let sid = unsafe { texte.to_string() }.ok();
     unsafe { LocalFree(Some(HLOCAL(texte.0.cast()))) };
     sid
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **🐞 56, la frappe déjà repartie** (fiche 390) : un client se connecte et referme avant que
+    /// le serveur n'attende — ce qu'une fenêtre qui frappe fait d'ordinaire. La doc de
+    /// `ConnectNamedPipe` ne dit pas ce qu'une instance neuve rend alors ; l'épreuve le demande
+    /// au système, à la tâche Windows de la CI, et exige que la frappe soit vue.
+    #[test]
+    fn test_56_une_frappe_deja_repartie_reste_une_frappe() {
+        let nom = format!(r"\\.\pipe\glucose-epreuve-frappe-{}", std::process::id());
+        let sid = sid_du_processus(unsafe { GetCurrentProcess() }).expect("le compte");
+        let instance = creer_une_instance(&nom, &sid, true).expect("l'instance");
+        drop(super::super::tuyau::Tuyau::ouvrir(&nom).expect("frapper"));
+        let connexion = unsafe { ConnectNamedPipe(instance, None) };
+        let vu = format!("{connexion:?}");
+        let _ = unsafe { CloseHandle(instance) };
+        assert!(a_frappe(connexion), "la frappe repartie est perdue : {vu}");
+    }
 }
