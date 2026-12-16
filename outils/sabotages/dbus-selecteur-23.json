@@ -1,0 +1,154 @@
+[
+ {
+  "nom": "sélecteur — on s'abonne après l'appel",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/selecteur.rs",
+  "avant": "    bus.abonner(&regle_reponse(&attendu))?;\n",
+  "apres": "    let _ = &attendu;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "sélecteur — le chemin d'un vieux portail ignoré",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/selecteur.rs",
+  "avant": "    if *demande != attendu {\n",
+  "apres": "    if false {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "sélecteur — la réponse d'une autre demande prise",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/selecteur.rs",
+  "avant": "            if recu.chemin.as_deref() == Some(demande) =>\n",
+  "apres": "            if true =>\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "sélecteur — un autre nom qui meurt finit le choix",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/selecteur.rs",
+  "avant": "        ) if nom == PORTAIL && nouveau.is_empty() => {\n",
+  "apres": "        ) if !nom.is_empty() && nouveau.is_empty() => {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "sélecteur — une adresse d'un autre hôte prise",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/selecteur.rs",
+  "avant": "    if !matches!(&reste[..debut], \"\" | \"localhost\") {\n",
+  "apres": "    if reste[..debut].is_empty() && debut > 0 {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "sélecteur — les motifs gardent la casse",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/selecteur.rs",
+  "avant": "        if bas.len() == 1 && haut.len() == 1 && c.to_lowercase().ne(c.to_uppercase()) {\n",
+  "apres": "        if false && bas.len() == 1 && haut.len() == 1 && c.to_lowercase().ne(c.to_uppercase()) {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "dbus — l'attente de la personne bornée à 2 s",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}\n",
+  "apres": "                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => return Err(e.to_string()),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ },
+ {
+  "nom": "dbus — notre nom oublié",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus.rs",
+  "avant": "            Some(Valeur::Texte(nom)) => bus.nom = nom.clone(),\n",
+  "apres": "            Some(Valeur::Texte(_)) => {}\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
+ }
+]

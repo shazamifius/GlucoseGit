@@ -72,6 +72,9 @@ mod doigts_windows;
 mod glisser_windows;
 #[cfg(any(windows, test))]
 mod ombre_bgra;
+/// La fenêtre de Glucose nommée pour le portail, sous Wayland (`xdg-foreign`, DIAL-1).
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+pub mod parent_wayland;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub mod pave_wayland;
 #[cfg(windows)]

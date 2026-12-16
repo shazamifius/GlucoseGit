@@ -36,6 +36,9 @@
 //! jour cherchée **avant** la fenêtre, et le type le tient : elle exige un [`SansFenetre`], que
 //! seul [`GlucoseApp::sans_fenetre`] construit, et seulement quand il n'y a pas de fenêtre.
 
+#[cfg(all(unix, not(any(test, target_os = "macos", target_os = "android"))))]
+mod portail;
+
 use crate::app::GlucoseApp;
 use crate::persist::choix::Demande;
 use std::path::PathBuf;
@@ -221,44 +224,33 @@ impl GlucoseApp {
                 }
                 boite.ouvert = true;
             }
-            let mut d = rfd::AsyncFileDialog::new();
-            if let Some(fenetre) = self.window.as_deref() {
-                d = d.set_parent(fenetre);
-            }
-            for (nom, extensions) in &fichier.filtres {
-                d = d.add_filter(nom, extensions);
-            }
-            if let Some(nom) = fichier.nom {
-                d = d.set_file_name(nom);
-            }
-            // Le futur se crée ici, sur le fil de la fenêtre — macOS le demande — et s'attend
-            // ailleurs.
-            type Futur<T> = std::pin::Pin<Box<dyn std::future::Future<Output = T> + Send>>;
-            let futur: Futur<Option<Vec<rfd::FileHandle>>> = match mode {
-                Mode::Un => {
-                    let f = d.pick_file();
-                    Box::pin(async move { f.await.map(|h| vec![h]) })
-                }
-                Mode::Plusieurs => Box::pin(d.pick_files()),
-                Mode::Enregistrer => {
-                    let f = d.save_file();
-                    Box::pin(async move { f.await.map(|h| vec![h]) })
-                }
-                Mode::Dossier => {
-                    let f = d.pick_folder();
-                    Box::pin(async move { f.await.map(|h| vec![h]) })
-                }
-            };
+            let choisir = self.preparer_le_selecteur(fichier, mode);
             let fil = std::thread::Builder::new()
                 .name("selecteur".into())
-                .spawn(move || {
-                    let choisi = pollster::block_on(futur)
-                        .map(|v| v.iter().map(|h| h.path().to_path_buf()).collect());
-                    deposer(demande, choisi);
-                });
+                .spawn(move || deposer(demande, choisir()));
             if fil.is_err() {
                 BOITE.lock().unwrap_or_else(PoisonError::into_inner).ouvert = false;
             }
+        }
+    }
+
+    /// **Ce qui ouvrira le sélecteur sur son fil** : sous Linux, le portail par notre client D-Bus
+    /// (decisions/23, étape 2), `rfd` s'il échoue ; ailleurs, `rfd`, dont le futur se crée ici,
+    /// sur le fil de la fenêtre — macOS le demande — et s'attend ailleurs.
+    #[cfg(all(not(test), not(target_os = "android")))]
+    fn preparer_le_selecteur(&self, fichier: Fichier, mode: Mode) -> Choisir {
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            portail::preparer(self.window.as_deref(), fichier, mode)
+        }
+        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        {
+            let mut d = rfd_de(&fichier);
+            if let Some(fenetre) = self.window.as_deref() {
+                d = d.set_parent(fenetre);
+            }
+            let futur = futur_rfd(d, mode);
+            Box::new(move || pollster::block_on(futur))
         }
     }
 
@@ -266,6 +258,50 @@ impl GlucoseApp {
     pub(crate) fn suivre_les_fichiers_choisis(&mut self) {
         for (demande, choisi) in relever() {
             self.suivre_le_choix(demande, choisi);
+        }
+    }
+}
+
+/// Ce qui ouvre un sélecteur et attend le choix, sur le fil du sélecteur.
+#[cfg(all(not(test), not(target_os = "android")))]
+type Choisir = Box<dyn FnOnce() -> Option<Vec<PathBuf>> + Send>;
+
+/// Un sélecteur de `rfd`, avec les filtres et le nom de `fichier`, sans parent.
+#[cfg(all(not(test), not(target_os = "android")))]
+fn rfd_de(fichier: &Fichier) -> rfd::AsyncFileDialog {
+    let mut d = rfd::AsyncFileDialog::new();
+    for (nom, extensions) in &fichier.filtres {
+        d = d.add_filter(nom, extensions);
+    }
+    if let Some(nom) = &fichier.nom {
+        d = d.set_file_name(nom);
+    }
+    d
+}
+
+/// Le choix de `rfd`, à attendre : les chemins choisis, ou rien.
+#[cfg(all(not(test), not(target_os = "android")))]
+fn futur_rfd(
+    d: rfd::AsyncFileDialog,
+    mode: Mode,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<PathBuf>>> + Send>> {
+    let chemins = |v: Vec<rfd::FileHandle>| v.iter().map(|h| h.path().to_path_buf()).collect();
+    match mode {
+        Mode::Un => {
+            let f = d.pick_file();
+            Box::pin(async move { f.await.map(|h| chemins(vec![h])) })
+        }
+        Mode::Plusieurs => {
+            let f = d.pick_files();
+            Box::pin(async move { f.await.map(chemins) })
+        }
+        Mode::Enregistrer => {
+            let f = d.save_file();
+            Box::pin(async move { f.await.map(|h| chemins(vec![h])) })
+        }
+        Mode::Dossier => {
+            let f = d.pick_folder();
+            Box::pin(async move { f.await.map(|h| chemins(vec![h])) })
         }
     }
 }

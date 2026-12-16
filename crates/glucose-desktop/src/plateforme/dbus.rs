@@ -6,11 +6,14 @@
 //! avant d'être crue (`valeur.rs`), et une réponse qui tarde est un échec, jamais une attente
 //! sans fin.
 
+pub mod selecteur;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_selecteur;
 pub mod valeur;
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
@@ -25,14 +28,19 @@ const ATTENTE: Duration = Duration::from_secs(2);
 const APPEL: u8 = 1;
 const RETOUR: u8 = 2;
 const ERREUR: u8 = 3;
+const SIGNAL: u8 = 4;
 
-/// Un message reçu : sa sorte, ce à quoi il répond, son erreur, son corps.
-#[derive(Debug, PartialEq)]
+/// Un message reçu : sa sorte, ce à quoi il répond, son erreur, d'où et ce qu'il dit (un signal :
+/// son objet, son interface, son membre), son corps.
+#[derive(Debug, Default, PartialEq)]
 pub struct Recu {
     pub sorte: u8,
     pub serie: u32,
     pub reponse_a: Option<u32>,
     pub erreur: Option<String>,
+    pub chemin: Option<String>,
+    pub interface: Option<String>,
+    pub membre: Option<String>,
     pub corps: Vec<Valeur>,
 }
 
@@ -126,12 +134,20 @@ pub fn lire(octets: &[u8]) -> Result<Recu, String> {
     let Valeur::Tableau(_, champs) = l.valeurs("a(yv)")?.remove(0) else {
         unreachable!("a(yv) se lit en tableau")
     };
-    let (mut reponse_a, mut erreur, mut signature) = (None, None, String::new());
+    let mut recu = Recu {
+        sorte: debut[1],
+        serie,
+        ..Recu::default()
+    };
+    let mut signature = String::new();
     for champ in champs {
         let Valeur::Struct(c) = champ else { continue };
         match (&c[0], c[1].deballee()) {
-            (Valeur::Octet(4), Valeur::Texte(e)) => erreur = Some(e.clone()),
-            (Valeur::Octet(5), Valeur::U32(r)) => reponse_a = Some(*r),
+            (Valeur::Octet(1), Valeur::Chemin(c)) => recu.chemin = Some(c.clone()),
+            (Valeur::Octet(2), Valeur::Texte(i)) => recu.interface = Some(i.clone()),
+            (Valeur::Octet(3), Valeur::Texte(m)) => recu.membre = Some(m.clone()),
+            (Valeur::Octet(4), Valeur::Texte(e)) => recu.erreur = Some(e.clone()),
+            (Valeur::Octet(5), Valeur::U32(r)) => recu.reponse_a = Some(*r),
             (Valeur::Octet(8), Valeur::Signature(s)) => signature = s.clone(),
             _ => {}
         }
@@ -140,23 +156,19 @@ pub fn lire(octets: &[u8]) -> Result<Recu, String> {
     if octets.len() - l.pos != taille_corps {
         return Err("un corps qui n'a pas sa longueur".into());
     }
-    let corps = l.valeurs(&signature)?;
+    recu.corps = l.valeurs(&signature)?;
     if l.pos != octets.len() {
         return Err("un corps plus long que sa signature".into());
     }
-    Ok(Recu {
-        sorte: debut[1],
-        serie,
-        reponse_a,
-        erreur,
-        corps,
-    })
+    Ok(recu)
 }
 
 /// **Une connexion au bus**, authentifiée et saluée.
 pub struct Bus {
     flux: UnixStream,
     serie: u32,
+    /// Le nom unique que le bus nous a donné (`:1.42`).
+    pub nom: String,
 }
 
 impl Bus {
@@ -177,15 +189,23 @@ impl Bus {
             .map_err(|e| e.to_string())?;
         flux.set_write_timeout(Some(ATTENTE))
             .map_err(|e| e.to_string())?;
-        let mut bus = Self { flux, serie: 0 };
+        let mut bus = Self {
+            flux,
+            serie: 0,
+            nom: String::new(),
+        };
         bus.authentifier()?;
-        bus.appeler(&Appel {
+        let salut = bus.appeler(&Appel {
             destination: Some("org.freedesktop.DBus"),
             chemin: "/org/freedesktop/DBus",
             interface: Some("org.freedesktop.DBus"),
             membre: "Hello",
             arguments: &[],
         })?;
+        match salut.first() {
+            Some(Valeur::Texte(nom)) => bus.nom = nom.clone(),
+            _ => return Err("un bus qui ne dit pas notre nom".into()),
+        }
         Ok(bus)
     }
 
@@ -230,7 +250,7 @@ impl Bus {
             .write_all(&appel.octets(serie))
             .map_err(|e| e.to_string())?;
         loop {
-            let recu = self.recevoir()?;
+            let recu = self.recevoir(false)?;
             if recu.reponse_a != Some(serie) {
                 continue;
             }
@@ -269,10 +289,53 @@ impl Bus {
         }
     }
 
-    fn recevoir(&mut self) -> Result<Recu, String> {
+    /// **S'abonne aux signaux que décrit `regle`** (`AddMatch`) : le bus ne nous envoie que ceux-là.
+    pub fn abonner(&mut self, regle: &str) -> Result<(), String> {
+        self.appeler(&Appel {
+            destination: Some("org.freedesktop.DBus"),
+            chemin: "/org/freedesktop/DBus",
+            interface: Some("org.freedesktop.DBus"),
+            membre: "AddMatch",
+            arguments: &[Valeur::Texte(regle.into())],
+        })
+        .map(drop)
+    }
+
+    /// **Attend le signal que `retenir` reconnaît**, et rend ce qu'il en tire — aussi longtemps
+    /// qu'il le faut : c'est une personne qui choisit. L'attente n'est pourtant jamais aveugle : le
+    /// bus qui se ferme la finit, et un message commencé doit arriver entier à temps.
+    pub fn attendre<T>(
+        &mut self,
+        mut retenir: impl FnMut(&Recu) -> Option<T>,
+    ) -> Result<T, String> {
+        loop {
+            let recu = self.recevoir(true)?;
+            if recu.sorte != SIGNAL {
+                continue;
+            }
+            if let Some(t) = retenir(&recu) {
+                return Ok(t);
+            }
+        }
+    }
+
+    /// Le message suivant ; `patient`, son premier octet s'attend sans limite.
+    fn recevoir(&mut self, patient: bool) -> Result<Recu, String> {
         let mut debut = [0u8; 16];
+        if patient {
+            loop {
+                match self.flux.read(&mut debut[..1]) {
+                    Ok(0) => return Err("le bus s'est fermé".into()),
+                    Ok(_) => break,
+                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                    Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                    Err(e) => return Err(e.to_string()),
+                }
+            }
+        }
+        let deja = usize::from(patient);
         self.flux
-            .read_exact(&mut debut)
+            .read_exact(&mut debut[deja..])
             .map_err(|e| e.to_string())?;
         let mut message = debut.to_vec();
         message.resize(longueur(&debut)?, 0);
@@ -311,7 +374,7 @@ fn connecter(adresses: &str) -> Result<UnixStream, String> {
 }
 
 /// Une valeur d'adresse, dont les octets hors de l'ASCII simple s'écrivent `%xx`.
-fn desechapper(valeur: &str) -> Vec<u8> {
+pub(crate) fn desechapper(valeur: &str) -> Vec<u8> {
     let o = valeur.as_bytes();
     let mut sortie = Vec::with_capacity(o.len());
     let mut i = 0;

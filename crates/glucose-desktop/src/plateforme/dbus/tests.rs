@@ -3,7 +3,7 @@
 //! vrai bus de cette machine (`dbus_vrai_bus`, ignorée ailleurs).
 
 use super::valeur::{Ecrivain, Lecteur, Valeur};
-use super::{lire, longueur, Appel, Bus};
+use super::{lire, longueur, Appel, Bus, Recu};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 
@@ -76,7 +76,7 @@ fn dbus_chaque_valeur_fait_l_aller_retour() {
 }
 
 /// Un message reçu, écrit comme le bus l'écrirait : `sorte`, réponse à `serie`, une erreur.
-fn reponse(sorte: u8, serie: u32, erreur: Option<&str>, corps: &[Valeur]) -> Vec<u8> {
+pub(super) fn reponse(sorte: u8, serie: u32, erreur: Option<&str>, corps: &[Valeur]) -> Vec<u8> {
     let mut b = Ecrivain::default();
     corps.iter().for_each(|v| b.valeur(v));
     let champ = |code: u8, v: Valeur| {
@@ -101,18 +101,21 @@ fn reponse(sorte: u8, serie: u32, erreur: Option<&str>, corps: &[Valeur]) -> Vec
 }
 
 /// Le message suivant que le client écrit, lu par le faux bus : son membre et son numéro.
-fn appel_recu(flux: &mut UnixStream) -> (String, u32) {
+pub(super) fn appel_recu(flux: &mut UnixStream) -> (String, u32) {
+    let (membre, serie, _) = message_recu(flux);
+    (membre, serie)
+}
+
+/// Le message suivant que le client écrit : son membre, son numéro, et lui entier.
+pub(super) fn message_recu(flux: &mut UnixStream) -> (String, u32, Recu) {
     let mut debut = [0u8; 16];
     flux.read_exact(&mut debut).expect("un en-tête");
     let mut m = debut.to_vec();
     m.resize(longueur(&debut).expect("sa longueur"), 0);
     flux.read_exact(&mut m[16..]).expect("le message");
-    let serie = u32::from_le_bytes(debut[8..12].try_into().expect("4"));
-    let texte = String::from_utf8_lossy(&m);
-    let membre = ["Hello", "ReadOne", "Read"]
-        .into_iter()
-        .find(|n| texte.contains(n));
-    (membre.expect("un membre connu").into(), serie)
+    let recu = lire(&m).expect("un message lisible");
+    let membre = recu.membre.clone().expect("un membre");
+    (membre, recu.serie, recu)
 }
 
 /// **Un faux bus** : l'authentification, `Hello`, puis un portail d'avant `ReadOne` qui ne
@@ -177,7 +180,8 @@ fn dbus_une_erreur_du_portail_se_dit() {
         bus.write_all(b"OK 00\r\n").expect("OK");
         let _ = bus.read_exact(&mut [0u8; 7]);
         let (_, serie) = appel_recu(&mut bus);
-        bus.write_all(&reponse(2, serie, None, &[])).expect("Hello");
+        bus.write_all(&reponse(2, serie, None, &[Valeur::Texte(":1.7".into())]))
+            .expect("Hello");
         let (_, serie) = appel_recu(&mut bus);
         let introuvable = "org.freedesktop.portal.Error.NotFound";
         bus.write_all(&reponse(
