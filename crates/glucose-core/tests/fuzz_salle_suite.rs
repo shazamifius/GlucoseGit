@@ -9,6 +9,23 @@ use glucose_core::salle::lettre::{Corps, Lettre};
 use glucose_core::store::journal::Main;
 use glucose_core::types::Project;
 
+/// **La graine d'un fuzz** : `fixe` dans la suite ; la nuit (`.github/workflows/fuzz.yml`), mêlée
+/// à `FUZZ_GRAINE`, que la tâche écrit avant de tourner : un échec se rejoue à l'identique.
+fn graine(fixe: u64) -> u64 {
+    let tiree = std::env::var("FUZZ_GRAINE")
+        .ok()
+        .and_then(|g| g.parse::<u64>().ok());
+    tiree.map_or(fixe, |g| (fixe ^ g).max(1))
+}
+
+/// **Le nombre de tours** : `n` dans la suite, `n × FUZZ_TOURS` la nuit.
+fn tours(n: usize) -> usize {
+    let fois = std::env::var("FUZZ_TOURS")
+        .ok()
+        .and_then(|t| t.parse::<usize>().ok());
+    n * fois.unwrap_or(1)
+}
+
 struct Hasard(u64);
 
 impl Hasard {
@@ -107,13 +124,13 @@ fn abimer(h: &mut Hasard, mut o: Vec<u8>) -> Vec<u8> {
 
 #[test]
 fn des_lettres_abimees_ne_font_jamais_paniquer_le_lecteur() {
-    let mut h = Hasard(0x9E37_79B9_7F4A_7C15);
+    let mut h = Hasard(graine(0x9E37_79B9_7F4A_7C15));
     let valides = lettres_valides();
     for v in &valides {
         assert!(Lettre::lire(v).is_ok(), "témoin : la lettre intacte se lit");
     }
     let mut lues = 0;
-    for tour in 0..60_000 {
+    for tour in 0..tours(60_000) {
         let base = valides[tour % valides.len()].clone();
         let o = abimer(&mut h, base);
         let _ = Lettre::schema_de(&o);
@@ -122,7 +139,7 @@ fn des_lettres_abimees_ne_font_jamais_paniquer_le_lecteur() {
         }
     }
     // Des octets tout à fait au hasard, aussi.
-    for _ in 0..20_000 {
+    for _ in 0..tours(20_000) {
         let n = h.jusqu_a(200);
         let o: Vec<u8> = (0..n).map(|_| h.suivant() as u8).collect();
         let _ = Lettre::lire(&o);
@@ -135,11 +152,11 @@ fn des_lettres_abimees_ne_font_jamais_paniquer_le_lecteur() {
 
 #[test]
 fn des_codes_colles_abimes_ne_font_jamais_paniquer() {
-    let mut h = Hasard(0xD1B5_4A32_D192_ED03);
+    let mut h = Hasard(graine(0xD1B5_4A32_D192_ED03));
     let bon = Code::neuf_administre([5; 32])
         .texte_admin()
         .expect("le code");
-    for _ in 0..30_000 {
+    for _ in 0..tours(30_000) {
         let o = abimer(&mut h, bon.clone().into_bytes());
         let _ = Code::lire_le_texte(&String::from_utf8_lossy(&o));
     }

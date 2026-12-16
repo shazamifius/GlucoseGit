@@ -1,0 +1,42 @@
+# Le fuzz des fichiers lus, chaque nuit (décision du chef, 16/12 ; fiche 392 § 3). La suite le joue
+# à graine fixe, en quelques secondes ; ici, une graine tirée au hasard, trois mille fois plus de
+# tours, et la mémoire bornée à celle de la plus petite machine de la charte : une bombe qui
+# remplirait la mémoire fait tomber la tâche au lieu de passer. La graine s'écrit avant de tourner :
+# un échec se rejoue à l'identique sur un poste.
+# À part de la CI : elle ne bloque rien.
+name: Fuzz
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maison:
+    name: Le fuzz maison, une graine au hasard, la mémoire bornée
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: Compiler les fuzz (sans borne : rustc réserve large)
+        run: cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite --no-run
+
+      - name: Les fuzz, sous 4 Gio de mémoire
+        run: |
+          set -eu
+          graine=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
+          echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite"
+          ulimit -v 4194304
+          FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite

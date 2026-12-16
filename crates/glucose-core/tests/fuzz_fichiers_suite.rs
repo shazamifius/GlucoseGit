@@ -7,6 +7,23 @@
 use glucose_core::hash::sha256;
 use glucose_core::persist::{self, tauri};
 
+/// **La graine d'un fuzz** : `fixe` dans la suite ; la nuit (`.github/workflows/fuzz.yml`), mêlée
+/// à `FUZZ_GRAINE`, que la tâche écrit avant de tourner : un échec se rejoue à l'identique.
+fn graine(fixe: u64) -> u64 {
+    let tiree = std::env::var("FUZZ_GRAINE")
+        .ok()
+        .and_then(|g| g.parse::<u64>().ok());
+    tiree.map_or(fixe, |g| (fixe ^ g).max(1))
+}
+
+/// **Le nombre de tours** : `n` dans la suite, `n × FUZZ_TOURS` la nuit.
+fn tours(n: usize) -> usize {
+    let fois = std::env::var("FUZZ_TOURS")
+        .ok()
+        .and_then(|t| t.parse::<usize>().ok());
+    n * fois.unwrap_or(1)
+}
+
 struct Hasard(u64);
 
 impl Hasard {
@@ -170,9 +187,9 @@ fn un_compteur_pousse_au_dela_de_ses_64_bits_reste_a_sa_borne() {
 
 #[test]
 fn des_morceaux_automerge_au_hasard_ne_font_jamais_paniquer() {
-    let mut h = Hasard(0x9E37_79B9_7F4A_7C15);
+    let mut h = Hasard(graine(0x9E37_79B9_7F4A_7C15));
     let mut lus = 0;
-    for tour in 0..40_000 {
+    for tour in 0..tours(40_000) {
         let mut o = if tour % 2 == 0 {
             delta(&mut h)
         } else {
@@ -194,8 +211,8 @@ fn des_json_de_tauri_abimes_ne_font_jamais_paniquer() {
     let bon = r#"{"name":"p","boards":[{"id":"main","annotations":[{"type":"text","x":1.5e3,"text":"é😀 \n","on":true,"n":null}]}]}"#
         .as_bytes();
     assert!(tauri::lire(bon).is_ok(), "témoin : le JSON intact se lit");
-    let mut h = Hasard(0xD1B5_4A32_D192_ED03);
-    for _ in 0..40_000 {
+    let mut h = Hasard(graine(0xD1B5_4A32_D192_ED03));
+    for _ in 0..tours(40_000) {
         let _ = tauri::lire(&abimer(&mut h, bon.to_vec()));
     }
 }
@@ -207,8 +224,8 @@ fn des_documents_et_des_gestes_abimes_ne_font_jamais_paniquer() {
     let documents = persist::encode_document(&fichier.project);
     let geste = include_bytes!("persist_fixture/storyboard-v4.geste");
     assert!(persist::histoire::lire_geste(geste).is_ok(), "témoin");
-    let mut h = Hasard(0xA076_1D64_78BD_642F);
-    for _ in 0..20_000 {
+    let mut h = Hasard(graine(0xA076_1D64_78BD_642F));
+    for _ in 0..tours(20_000) {
         let _ = persist::decode_document(&abimer(&mut h, documents.clone()));
         let o = abimer(&mut h, geste.to_vec());
         let _ = persist::histoire::lire_geste(&o);
@@ -226,8 +243,8 @@ fn des_fichiers_glucose_entiers_abimes_ne_font_jamais_paniquer() {
         persist::decode(fichier).is_ok(),
         "témoin : le fichier intact se lit"
     );
-    let mut h = Hasard(0x9E37_79B9_7F4A_7C15);
-    for _ in 0..4_000 {
+    let mut h = Hasard(graine(0x9E37_79B9_7F4A_7C15));
+    for _ in 0..tours(4_000) {
         let o = abimer(&mut h, fichier.to_vec());
         let _ = persist::decode(&o);
         let _ = persist::asset_section_count(&o);
