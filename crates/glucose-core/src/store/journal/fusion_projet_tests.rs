@@ -236,7 +236,8 @@ fn revenir_par_champ_le_meme_champ_la_salle_l_emporte_et_le_dit() {
         *color = Some("#f87171".into());
     }
     let f = fondre(&a, &l, &r);
-    assert_eq!(f.conflits, ["n"]);
+    assert!(f.conflits.is_empty());
+    assert_eq!(f.croises, [("n".to_string(), vec!["color"])]);
     assert_eq!(
         texte_de(&f.projet),
         ("écrit ici".into(), Some("#f87171".into()))

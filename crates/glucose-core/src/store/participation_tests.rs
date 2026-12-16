@@ -538,7 +538,11 @@ pub(super) fn revenir(
         n,
     };
     let retenu = retenu.map(|n| (n, Lecture::ParChamp));
-    (alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)).map(|(c, _)| c)
+    (alice.revenir_dans_la_salle(ce_qu_elle_garde, retenu, "a7", true)).map(|r| {
+        (r.conflits.into_iter())
+            .chain(r.croises.into_iter().map(|c| c.0))
+            .collect()
+    })
 }
 
 /// **REVENIR-2** (fiche 148) : la version d'ici d'une note que la salle a emportée est gardée à

@@ -446,7 +446,7 @@ impl GlucoseApp {
         match (entree, lettre.corps) {
             (Entree::AttendLaBase, Corps::Base(base)) => self.entrer_par_la_base(n, id, *base),
             (Entree::AttendLaBase, _) => {}
-            (Entree::Revient, corps) => self.recueillir(n, id, corps),
+            (Entree::Revient, corps) => self.recueillir(n, id, main, corps),
             (_, Corps::Geste(geste)) => self.store.recevoir(Arrivee { n, id, main, geste }),
             (_, Corps::Base(_)) => self.une_base_numerotee(n, id, main, &lettre.marque),
             // Un curseur, une sélection, une photo, une demande ne viennent jamais numérotés.

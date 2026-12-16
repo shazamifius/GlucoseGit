@@ -21,8 +21,11 @@ pub struct FusionDuDocument {
     /// Ce qui n'a changé qu'ici : les éditions du journal à appliquer dans l'ordre au document de
     /// la salle — ce qui y part.
     pub a_envoyer: Vec<Edit>,
-    /// Le nom de chaque élément changé des deux côtés : la salle a gagné.
+    /// Le nom de chaque élément retiré d'un côté et changé de l'autre, ou changé des deux côtés
+    /// sans passé commun : la salle a gagné.
     pub conflits: Vec<String>,
+    /// Chaque élément dont un même champ a changé des deux côtés, et ces champs (fiche 369).
+    pub croises: Vec<(String, Vec<&'static str>)>,
 }
 
 /// **Fusionne le document d'ici avec celui de la salle**, depuis leur ancêtre commun.
@@ -31,6 +34,7 @@ pub fn fondre_le_document(ancetre: &Project, ici: &Project, la_bas: &Project) ->
         projet: la_bas.clone(),
         a_envoyer: Vec::new(),
         conflits: Vec::new(),
+        croises: Vec::new(),
     };
     let nom = fondre_la_valeur(&ancetre.name, &ici.name, &la_bas.name);
     f.projet.name = f.valeur(nom, "le nom du document", |whole| Edit::ProjectName {
@@ -101,6 +105,7 @@ impl FusionDuDocument {
     ) -> Vec<T> {
         self.a_envoyer.extend(f.a_envoyer.into_iter().map(edition));
         self.conflits.extend(f.conflits.into_iter().map(|c| c.nom));
+        self.croises.extend(f.croises);
         f.liste
     }
 

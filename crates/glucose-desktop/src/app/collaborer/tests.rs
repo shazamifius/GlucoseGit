@@ -196,7 +196,7 @@ fn revenir_dans_une_autre_salle_ne_retire_rien() {
             (50, Lecture::ParChamp),
             connue.into()
         ));
-        app.recueillir(1, "neuve".into(), Corps::Base(Box::new(base)));
+        app.recueillir(1, "neuve".into(), Main::Humain, Corps::Base(Box::new(base)));
         app.salle_a_jour(1);
         let la = app.store.project.boards[0]
             .images
@@ -256,9 +256,9 @@ fn fusion_132_revenir_d_une_version_d_avant_rebatit_l_ancetre_comme_elle() {
     app.store.load_project(fichier);
     let retenu = (3, Lecture::NoeudEntier);
     assert!(app.revenir_par_le_code(Code::neuf([4; 32]), retenu, "s".into()));
-    app.recueillir(1, "s".into(), Corps::Base(Box::new(base)));
-    app.recueillir(2, "s-2".into(), en_x);
-    app.recueillir(3, "s-3".into(), en_y);
+    app.recueillir(1, "s".into(), Main::Humain, Corps::Base(Box::new(base)));
+    app.recueillir(2, "s-2".into(), Main::Humain, en_x);
+    app.recueillir(3, "s-3".into(), Main::Humain, en_y);
     app.salle_a_jour(3);
     let a = &app.store.project.boards[0].images[0];
     assert_eq!((a.x, a.y), (1.0, 7.0), "le x de la salle écrasé");
@@ -299,5 +299,57 @@ fn fusion_132_le_souvenir_d_une_version_d_avant_se_lit_noeud_entier() {
     assert_eq!(
         lire(&chemin, "doc").map(|s| s.lecture),
         Some(Lecture::NoeudEntier)
+    );
+}
+
+/// **Une seule phrase pour un champ perdu** (fiche 369) : la couleur d'une flèche changée ici,
+/// hors ligne, et dans la salle par Bob. Au retour, la phrase est celle du direct — le croisement
+/// que le direct rend pour ce conflit (`fusion_132_le_meme_champ_un_seul_gagne_et_le_perdant_le_sait`,
+/// dans le noyau) : le nœud, le champ, et qui.
+#[test]
+fn revenir_le_champ_perdu_se_dit_comme_en_direct() {
+    use glucose_core::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
+    use glucose_core::store::journal::{Edit, Slot};
+    use glucose_core::store::Croisement;
+    use glucose_core::types::Annotation;
+    let fleche = |c: Option<&str>| {
+        let mut f = Annotation::arrow("f", 0.0, 0.0, 10.0, 0.0);
+        if let Annotation::Arrow { color, .. } = &mut f {
+            *color = c.map(Into::into);
+        }
+        f
+    };
+    let mut app = crate::app::GlucoseApp::new();
+    app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+    let mut base = crate::app::GlucoseApp::new().store.project;
+    base.boards[0].annotations = vec![fleche(None)];
+    let mut fichier = base.clone();
+    fichier.boards[0].annotations = vec![fleche(Some("#60a5fa"))];
+    app.store.load_project(fichier);
+    let bob = Main::Participant {
+        marque: "k3".into(),
+        nom: "Bob".into(),
+    };
+    let rouge = Corps::Geste(GestePartage {
+        editions: vec![EditionPartagee::Telle(Edit::Annotation {
+            board: "main".into(),
+            slot: Slot::changed(0, fleche(None), fleche(Some("#f87171"))),
+        })],
+    });
+    assert!(app.revenir_par_le_code(Code::neuf([6; 32]), (1, Lecture::ParChamp), "s".into()));
+    app.recueillir(1, "s".into(), Main::Humain, Corps::Base(Box::new(base)));
+    app.recueillir(2, "s-2".into(), bob.clone(), rouge);
+    app.salle_a_jour(2);
+    let au_retour = app.ui.toast_message().unwrap_or_default().to_string();
+    let croise = Croisement {
+        rencontre: Rencontre::Conflit("f".into(), vec!["color"]),
+        par: bob,
+        ici_l_emporte: false,
+    };
+    let direct = croisements::ce_qui_n_a_pas_tenu(&[croise], &app.store.project, 0);
+    assert_eq!(
+        Some(au_retour),
+        direct,
+        "la même phrase, en direct et au retour"
     );
 }

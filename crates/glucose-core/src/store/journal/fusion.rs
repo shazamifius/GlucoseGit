@@ -54,7 +54,11 @@ pub struct FusionDeListe<T> {
     pub liste: Vec<T>,
     /// Ce qui n'a changé qu'ici, en éditions à appliquer dans l'ordre à la liste de là-bas.
     pub a_envoyer: Vec<Slot<T>>,
+    /// Retirés d'un côté, changés de l'autre : la version d'ici rendue, pour être gardée à côté.
     pub conflits: Vec<Conflit<T>>,
+    /// **Croisés** (fiche 369) : un même champ changé des deux côtés — la salle le garde, le reste
+    /// d'ici est gardé ; les champs perdus ici, pour la phrase des croisements, comme en direct.
+    pub croises: Vec<(String, Vec<&'static str>)>,
 }
 
 /// **Une valeur entière fusionnée** (un nom de tableau, l'ordre des onglets, les zones).
@@ -121,6 +125,7 @@ pub fn fondre_la_liste<T: Nomme + ParPropriete>(
         liste: la_bas.to_vec(),
         a_envoyer: Vec::new(),
         conflits: Vec::new(),
+        croises: Vec::new(),
     };
     // Les noms d'ici dans leur ordre, puis ceux que l'ancêtre avait et qu'ici a retirés. Ce qui n'est
     // que là-bas n'est pas à revoir : il est déjà dans la liste.
@@ -148,8 +153,8 @@ pub fn fondre_la_liste<T: Nomme + ParPropriete>(
 impl<T: Nomme + ParPropriete> FusionDeListe<T> {
     /// **Changé des deux côtés : par champ** (fiche 368), comme un geste en direct (FUSION-132) —
     /// ce qu'ici a changé se pose sur la version de la salle ; un champ changé des deux côtés,
-    /// autrement, garde celle de la salle, et là seulement le conflit se dit (la version d'ici
-    /// rendue). Retiré d'un côté : un conflit, comme avant.
+    /// autrement, garde celle de la salle, et se dit croisé (fiche 369), sans double. Retiré d'un
+    /// côté : un conflit, comme avant.
     fn fondre_par_champ(
         &mut self,
         nom: String,
@@ -167,7 +172,7 @@ impl<T: Nomme + ParPropriete> FusionDeListe<T> {
             }
         }
         if !pris.is_empty() {
-            self.conflits.push(Conflit { nom, ici, la_bas });
+            self.croises.push((nom, pris));
         }
     }
 

@@ -82,15 +82,24 @@ fn test_le_meme_changement_des_deux_cotes_se_fond_sans_conflit() {
 }
 
 #[test]
-fn test_change_des_deux_cotes_la_salle_gagne_et_la_version_d_ici_est_rendue() {
+fn test_change_des_deux_cotes_la_salle_gagne_et_le_champ_se_dit_croise() {
     let a = [n("1", 0.0)];
     let f = fondre(&a, &[n("1", 1.0)], &[n("1", 2.0)]);
     assert_eq!(f.liste, [n("1", 2.0)]);
-    assert!(f.a_envoyer.is_empty());
+    assert!(f.a_envoyer.is_empty() && f.conflits.is_empty());
+    assert_eq!(f.croises, vec![("1".to_string(), vec!["x"])]);
+}
+
+/// Retiré là-bas, changé ici : la version d'ici est rendue, pour être gardée à côté.
+#[test]
+fn test_retire_la_bas_change_ici_la_version_d_ici_est_rendue() {
+    let a = [n("1", 0.0)];
+    let f = fondre(&a, &[n("1", 1.0)], &[]);
+    assert!(f.liste.is_empty());
     let conflit = Conflit {
         nom: "1".into(),
         ici: Some(n("1", 1.0)),
-        la_bas: Some(n("1", 2.0)),
+        la_bas: None,
     };
     assert_eq!(f.conflits, vec![conflit]);
 }
@@ -168,7 +177,8 @@ fn test_tout_ensemble_la_salle_retrouve_la_fusion() {
         n("y", 0.0),
     ];
     assert_eq!(f.liste, attendu);
-    let noms: Vec<_> = f.conflits.iter().map(|c| c.nom.as_str()).collect();
+    assert!(f.conflits.is_empty());
+    let noms: Vec<_> = f.croises.iter().map(|c| c.0.as_str()).collect();
     assert_eq!(noms, ["4"]);
 }
 

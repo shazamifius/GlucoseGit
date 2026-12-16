@@ -45,8 +45,11 @@ fn revenir_avec(ici: BoardImage, lecture: Lecture) -> ((f64, f64), Vec<String>, 
         gestes: &gestes,
         n: 3,
     };
-    let (conflits, _) =
+    let conflits =
         (st.revenir_dans_la_salle(salle, Some((3, lecture)), "z9", true)).expect("on participe");
+    let conflits: Vec<String> = (conflits.conflits.into_iter())
+        .chain(conflits.croises.into_iter().map(|c| c.0))
+        .collect();
     st.partager_les_gestes();
     let a = &st.project.boards[0].images[0];
     let partent = st.partage.as_ref().map_or(0, |p| p.en_attente());

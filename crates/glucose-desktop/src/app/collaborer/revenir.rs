@@ -6,6 +6,7 @@
 //! comme mon geste ; ce qui a changé des deux côtés, la salle l'emporte — et on le dit. Le lancement
 //! d'un document resté dedans, et « Partager » un document qui a sa salle, passent par là.
 
+use super::croisements::ce_qui_n_a_pas_tenu;
 use super::{identite, nouvelle_marque, reprise, CanevasPartage, Entree};
 use super::{PARTAGER, PAS_DE_RESEAU, REJOINDRE, SALLE_VIDE};
 use crate::app::GlucoseApp;
@@ -14,7 +15,9 @@ use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Corps;
 use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
-use glucose_core::store::CeQueLaSalleGarde;
+use glucose_core::store::journal::partage::Rencontre;
+use glucose_core::store::journal::Main;
+use glucose_core::store::{CeQueLaSalleGarde, Croisement, Revenu};
 use glucose_core::types::Project;
 
 /// Un bouton de la question : son libellé, sa réponse.
@@ -28,6 +31,8 @@ pub struct Retour {
     trouvee: String,
     base: Option<Project>,
     gestes: Vec<(u64, GestePartage)>,
+    /// L'auteur de chaque geste, par son numéro : qui a remplacé un champ croisé (fiche 369).
+    auteurs: Vec<(u64, Main)>,
 }
 
 impl GlucoseApp {
@@ -58,6 +63,7 @@ impl GlucoseApp {
             trouvee: String::new(),
             base: None,
             gestes: Vec::new(),
+            auteurs: Vec::new(),
         }));
         self.lancement.agents.partage = Some(cp);
         self.ui.porte_ouverte = true;
@@ -120,7 +126,7 @@ impl GlucoseApp {
 
     /// **Une lettre numérotée, pendant qu'on revient** : la base, puis les gestes. Une base qui
     /// suit la première se confirme comme un geste vide, ainsi qu'à l'intérieur.
-    pub(super) fn recueillir(&mut self, n: u64, id: String, corps: Corps) {
+    pub(super) fn recueillir(&mut self, n: u64, id: String, main: Main, corps: Corps) {
         let cp = self.lancement.agents.partage.as_mut();
         let Some(r) = cp.and_then(|cp| cp.retour.as_mut()) else {
             return;
@@ -131,7 +137,10 @@ impl GlucoseApp {
                 r.trouvee = id;
             }
             Corps::Base(_) => r.gestes.push((n, GestePartage::default())),
-            Corps::Geste(g) => r.gestes.push((n, g)),
+            Corps::Geste(g) => {
+                r.gestes.push((n, g));
+                r.auteurs.push((n, main));
+            }
             Corps::Curseur { .. }
             | Corps::Selection { .. }
             | Corps::Objet { .. }
@@ -192,7 +201,7 @@ impl GlucoseApp {
         let retenu = commun.then_some(retour.retenu);
         let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);
         self.sonder();
-        let Some((conflits, poses)) = rendu else {
+        let Some(revenu) = rendu else {
             self.lancement.agents.partage = None;
             self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
             return self.dire_ce_qui_arrive_au_canevas(PAS_REVENU.into());
@@ -203,13 +212,57 @@ impl GlucoseApp {
             cp.borne.lecture = Lecture::ParChamp;
         }
         crate::dire!(
-            "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s)",
-            conflits.len()
+            "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s)",
+            revenu.conflits.len(),
+            revenu.croises.len()
         );
-        if let Some(phrase) = au_retour(conflits.len(), poses) {
-            self.dire_ce_qui_arrive_au_canevas(phrase);
+        let salle = CeQueLaSalleGarde {
+            base,
+            gestes: &retour.gestes,
+            n,
+        };
+        let depuis = retenu.map_or(0, |r| r.0);
+        let croises = croisements(&revenu, &salle, depuis, &retour.auteurs);
+        let mut phrases = Vec::new();
+        if let Some(phrase) = ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0) {
+            let a_cote = (revenu.croises.iter()).any(|c| revenu.a_cote.contains(&c.0));
+            phrases.push(if a_cote {
+                format!("{phrase} Ta version est posée à côté.")
+            } else {
+                phrase
+            });
+        }
+        let poses = (revenu.conflits.iter())
+            .filter(|c| revenu.a_cote.contains(c))
+            .count();
+        phrases.extend(au_retour(revenu.conflits.len(), poses));
+        if !phrases.is_empty() {
+            self.ui.show_toast_a_lire(phrases.join(" — "));
         }
     }
+}
+
+/// **Les croisés du retour, en croisements** (fiche 369) : un seul chemin pour dire un champ perdu,
+/// en direct comme au retour — le nœud, le champ, et qui : l'auteur de la dernière lettre de la
+/// salle qui l'a touché depuis l'ancêtre (sinon « quelqu'un »).
+fn croisements(
+    revenu: &Revenu,
+    salle: &CeQueLaSalleGarde,
+    depuis: u64,
+    auteurs: &[(u64, Main)],
+) -> Vec<Croisement> {
+    (revenu.croises.iter())
+        .map(|(nom, champs)| {
+            let n = salle.dernier_a_toucher(nom, depuis);
+            let par =
+                (auteurs.iter().find(|a| Some(a.0) == n)).map_or(Main::Humain, |a| a.1.clone());
+            Croisement {
+                rencontre: Rencontre::Conflit(nom.clone(), champs.clone()),
+                par,
+                ici_l_emporte: false,
+            }
+        })
+        .collect()
 }
 
 /// **Ce qui se dit au retour** (FUSION-132, fiche 366) : la salle l'a emporté ; ce qui est posé à
