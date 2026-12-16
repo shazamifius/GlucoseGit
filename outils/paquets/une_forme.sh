@@ -42,13 +42,13 @@ case "$FORME" in
       apt-get update -qq
       apt-get install -y -qq "$TAURI" > /dev/null
     }
-    apt-get install -y -qq dbus pkexec polkitd polkitd-pkla > /dev/null
+    apt-get install -y -qq dbus pkexec polkitd polkitd-pkla findutils > /dev/null
     GLUCOSE=/usr/bin/glucose
     version_du_paquet() { dpkg-query -W -f='${Version}' glucose; }
     basculer() { dpkg -i "$PAQUET_N" > /dev/null; }
     ;;
   rpm)
-    dnf install -y -q "$TAURI" dbus-daemon dbus-tools polkit util-linux shadow-utils > /dev/null
+    dnf install -y -q "$TAURI" dbus-daemon dbus-tools polkit util-linux shadow-utils findutils > /dev/null
     GLUCOSE=/usr/bin/glucose
     version_du_paquet() { rpm -q --qf '%{VERSION}' glucose; }
     basculer() { rpm -U "$PAQUET_N"; }

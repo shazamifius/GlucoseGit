@@ -7,7 +7,10 @@
 mkdir -p /run/dbus
 dbus-uuidgen --ensure 2> /dev/null || true
 dbus-daemon --system --fork
-POLKITD="$(ls /usr/libexec/polkitd /usr/lib/polkit-1/polkitd /usr/libexec/polkit-1/polkitd 2> /dev/null | head -1)"
+# Son chemin change d'une distribution à l'autre (`/usr/libexec`, `/usr/lib/polkit-1`,
+# `/usr/lib/policykit-1`…) : on le cherche plutôt que de le deviner. (Un `ls` de trois chemins
+# devinés rendait 2 pour les absents, et `set -e` arrêtait l'épreuve sans un mot : CI de 49e87a46.)
+POLKITD="$(find /usr/libexec /usr/lib -name polkitd -type f -perm -u=x -print -quit 2> /dev/null || true)"
 [ -n "$POLKITD" ] || { echo "::error::$FORME : polkitd introuvable"; exit 1; }
 "$POLKITD" --no-debug > /tmp/polkitd.txt 2>&1 &
 for _ in $(seq 50); do
