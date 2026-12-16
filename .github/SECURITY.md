@@ -49,5 +49,9 @@ Ce qui reste à surveiller, sans réseau :
 - **la porte des agents de cette machine** (`glucose --mcp`, pour Claude Code et les autres) : une prise
   locale réservée à votre compte, et votre accord au premier appel.
 
-**Une limite du canevas partagé** : quand deux personnes changent le même élément en même temps, **la
-dernière modification reçue par le relais l'emporte**, sans fusion ni avertissement à l'écran.
+**Une limite du canevas partagé** : quand deux personnes changent **le même champ** d'un même élément
+(son texte, sa couleur…) en même temps, **une seule valeur l'emporte**, dans l'ordre où le relais
+les a reçues ; celle ou celui dont la valeur est remplacée en est averti à l'écran, et l'ancienne valeur
+reste dans la Time Machine. Deux champs différents du même élément sont gardés tous les deux, en direct
+comme au retour d'une absence. Un appareil resté sur une version publiée avant la bêta 13 peut, sur un élément
+changé des deux côtés, garder sa version jusqu'à sa mise à jour.
