@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "l'arrière-plan garde l'entracte ouvert (le code du premier essai de 50e57e38)",
+  "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "        self.chronique.entracte.oublier();\n",
+  "apres": "",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "test_142"]
+ },
+ {
+  "nom": "oublier l'entracte ne vide pas ses tranches",
+  "fichier": "crates/glucose-desktop/src/chronique/entracte.rs",
+  "avant": "        self.marque = None;\n        self.tranches.clear();\n    }\n\n    /// Combien",
+  "apres": "        self.tranches.clear();\n    }\n\n    /// Combien",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "test_142"]
+ }
+]

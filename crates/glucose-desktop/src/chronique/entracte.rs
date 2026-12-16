@@ -267,6 +267,12 @@ impl Entracte {
         self.tranches.clear();
     }
 
+    /// Combien de tranches l'entracte en cours tient (🐞 142).
+    #[cfg(test)]
+    pub fn tranches_en_cours(&self) -> usize {
+        self.tranches.len()
+    }
+
     /// La distribution d'un poste : `(médian, p99, pire)` en microsecondes.
     pub fn poste(&self, poste: Poste) -> (u32, u32, u32) {
         let h = &self.par_poste[poste.indice()];

@@ -27,6 +27,10 @@ impl GlucoseApp {
         if let Some(presenter) = self.presenter.as_mut() {
             presenter.lacher_la_surface();
         }
+        // Plus aucune image jusqu'au retour : l'entracte n'en attend aucune. Ouvert, il
+        // empilerait une tranche à chaque tour sans jamais se vider — sous Android, où chaque
+        // réveil est un tour (fiche 377), jusqu'à des Go (🐞 142, fiche 378).
+        self.chronique.entracte.oublier();
         // Le système peut maintenant tuer Glucose sans prévenir : la boîte noire le sait.
         self.chronique.noter_le_plan(true);
         crate::dire!("[Glucose] vie : en arriere-plan, la surface est rendue au systeme");
@@ -198,6 +202,24 @@ pub(crate) mod tests {
         let texte = std::fs::read_to_string(chemin).expect("la session");
         let session = bilan(&texte, None).expect("une session");
         assert_eq!(session.fin, Fin::ArrierePlan, "{texte}");
+    }
+
+    /// **🐞 142** (fiche 378) : en arrière-plan, les tours qui passent n'empilent rien. Avant,
+    /// l'entracte restait ouvert : une tranche par tour, vidée au seul rendu — qui n'avait plus
+    /// lieu ; au téléphone virtuel, 3 Go puis Glucose tué par le système.
+    #[test]
+    fn test_142_l_arriere_plan_n_empile_rien() {
+        use crate::chronique::entracte::Poste;
+        let mut app = GlucoseApp::new();
+        app.presenter = Some(Box::new(Temoin(Arc::new(AtomicUsize::new(0)), true)));
+        let debut = std::time::Instant::now();
+        app.chronique.entracte.ouvrir(debut);
+        app.suspendre();
+        for i in 1..=1000u64 {
+            let t = debut + std::time::Duration::from_micros(i);
+            app.chronique.entracte.imputer(t, Poste::Main);
+        }
+        assert_eq!(app.chronique.entracte.tranches_en_cours(), 0);
     }
 
     /// **GIF-3** : le système change d'avis sur le mouvement, le magasin le suit.
