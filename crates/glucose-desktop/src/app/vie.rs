@@ -84,7 +84,12 @@ impl GlucoseApp {
     /// **Le mouvement que le système veut** (GIF-3, fiche 159 § 8) : le magasin fige ou relance
     /// les GIF ; une image le montre.
     pub(crate) fn suivre_le_mouvement(&mut self) {
-        let reduit = crate::plateforme::mouvement::reduit();
+        self.adopter_le_mouvement(crate::plateforme::mouvement::reduit());
+    }
+
+    /// Le magasin suit ce réglage. Une épreuve le donne ici, jamais au réglage du système : il
+    /// est à tout le processus, et une autre épreuve le lirait au même instant (🐞 134, fiche 368).
+    fn adopter_le_mouvement(&mut self, reduit: bool) {
         if self.renderer.magasin.mouvement_reduit() != reduit {
             self.renderer.magasin.reduire_le_mouvement(reduit);
             self.sonder();
@@ -198,11 +203,9 @@ pub(crate) mod tests {
     #[test]
     fn gif_3_le_mouvement_du_systeme_va_au_magasin() {
         let mut app = GlucoseApp::new();
-        crate::plateforme::mouvement::poser(true);
-        app.suivre_le_systeme();
+        app.adopter_le_mouvement(true);
         let fige = app.renderer.magasin.mouvement_reduit();
-        crate::plateforme::mouvement::poser(false);
-        app.suivre_le_systeme();
+        app.adopter_le_mouvement(false);
         assert!(fige, "moins de mouvement demandé : le magasin fige les GIF");
         assert!(!app.renderer.magasin.mouvement_reduit(), "puis les relance");
     }

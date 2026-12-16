@@ -35,8 +35,9 @@ pub fn relire() {
         });
 }
 
-/// Ce que le système vient de dire (et ce qu'une épreuve lui fait dire).
-pub(crate) fn poser(reduit: bool) {
+/// Ce que le système vient de dire. Privé : à tout le processus, une épreuve qui le posait
+/// faisait tomber celles qui le lisaient au même instant (🐞 134, fiche 368).
+fn poser(reduit: bool) {
     if REDUIT.swap(reduit, Relaxed) == reduit {
         return;
     }
