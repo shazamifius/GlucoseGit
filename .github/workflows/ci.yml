@@ -204,6 +204,10 @@ jobs:
       - name: Les gardes de la publication
         working-directory: outils/publication
         run: python3 -m unittest -v
+      # 🐞 150 : un saboteur tué au milieu (SIGKILL, SIGTERM) rend le code tel qu'il l'a trouvé.
+      - name: Le saboteur rend le code
+        working-directory: outils
+        run: python3 -m unittest -v test_saboter
 
   android:
     name: Android et le web, le noyau

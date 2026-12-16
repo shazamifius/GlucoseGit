@@ -1,0 +1,17 @@
+[
+ {"nom": "150 — aucun gardien ne veille", "fichier": "outils/saboter.py",
+  "avant": "    if not GARDIEN:\n        GARDIEN.append(", "apres": "    if False:\n        GARDIEN.append(",
+  "cmd": ["python3", "outils/test_saboter.py"]},
+ {"nom": "150 — le journal ne s'écrit pas", "fichier": "outils/saboter.py",
+  "avant": "    poster_le_gardien()\n    noter(originaux)\n", "apres": "    poster_le_gardien()\n",
+  "cmd": ["python3", "outils/test_saboter.py"]},
+ {"nom": "150 — le gardien ne remet rien", "fichier": "outils/saboter.py",
+  "avant": "        sys.stdin.buffer.read()\n    finally:\n        remettre()\n", "apres": "        sys.stdin.buffer.read()\n    finally:\n        pass\n",
+  "cmd": ["python3", "outils/test_saboter.py"]},
+ {"nom": "150 — le saboteur suivant ne remet pas ce qu'un mort a laissé", "fichier": "outils/saboter.py",
+  "avant": "    for chemin in remettre():\n", "apres": "    for chemin in []:\n",
+  "cmd": ["python3", "outils/test_saboter.py"]},
+ {"nom": "150 — le journal se lit mais ne s'efface pas", "fichier": "outils/saboter.py",
+  "avant": "    os.remove(JOURNAL)\n", "apres": "",
+  "cmd": ["python3", "outils/test_saboter.py"]}
+]

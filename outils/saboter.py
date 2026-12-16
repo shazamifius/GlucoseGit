@@ -7,18 +7,78 @@ aucune épreuve ne répond à son filtre, ses sabotages ne sont pas joués (fich
 Le JSON : [{"nom":..., "fichier":..., "avant":..., "apres":..., "cmd":[...]}]
 Plusieurs passages cassés ensemble (deux gardes qui se couvrent l'une l'autre, fiche 100) :
           [{"nom":..., "remplacements":[{"fichier":..., "avant":..., "apres":...}, ...], "cmd":[...]}]
+
+**Le code revient quoi qu'il arrive au saboteur** (🐞 150, fiche 385) : avant d'écrire un sabotage,
+les originaux vont au journal (`target/sabotage-en-cours.json`) ; un gardien, détaché dans sa propre
+session, attend la mort du saboteur — fin normale, erreur, signal, SIGKILL compris — et remet ce que
+le journal garde. Un gardien tué lui aussi laisse le journal : le saboteur suivant le remet en
+premier, avant tout autre geste.
 """
 import glob
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 
 # La racine du dépôt : le dossier parent de celui-ci.
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JOURNAL = os.path.join(RACINE, "target", "sabotage-en-cours.json")
+
+
+def ecrire(chemin, texte):
+    with open(chemin, "w", encoding="utf-8", newline="") as f:
+        f.write(texte)
+    os.utime(chemin, None)
+
+
+def noter(originaux):
+    """Le journal s'écrit d'un seul geste (renommé), avant le premier octet saboté."""
+    os.makedirs(os.path.dirname(JOURNAL), exist_ok=True)
+    with open(JOURNAL + ".neuf", "w", encoding="utf-8") as f:
+        json.dump(originaux, f, ensure_ascii=False)
+    os.replace(JOURNAL + ".neuf", JOURNAL)
+
+
+def remettre():
+    """Remet ce que le journal garde, puis l'efface ; rend les fichiers remis."""
+    try:
+        with open(JOURNAL, encoding="utf-8") as f:
+            originaux = json.load(f)
+    except FileNotFoundError:
+        return []
+    for chemin, texte in originaux.items():
+        ecrire(chemin, texte)
+    os.remove(JOURNAL)
+    return list(originaux)
+
+
+def gardien():
+    """Le gardien : son entrée est un tuyau que seul le saboteur tient ; elle se ferme à sa mort,
+    quelle qu'elle soit. Il ignore les signaux d'un terminal qui se ferme (SIGHUP, SIGINT) ; tué
+    lui-même (SIGTERM, l'arbre des processus qu'on abat), il remet avant de partir : au pire, un
+    saboteur encore vivant voit son sabotage défait et dit « aveugle » — une fausse alerte, jamais
+    du code saboté qui reste."""
+    for s in (signal.SIGHUP, signal.SIGINT):
+        signal.signal(s, signal.SIG_IGN)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        sys.stdin.buffer.read()
+    finally:
+        remettre()
+
+
+GARDIEN = []
+
+
+def poster_le_gardien():
+    if not GARDIEN:
+        GARDIEN.append(subprocess.Popen(
+            [sys.executable, "-I", os.path.abspath(__file__), "--gardien"], stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
 
 
 def jouer(cmd):
@@ -104,10 +164,11 @@ def lancer(sab):
         if n != 1:
             return f"INTROUVABLE ({n} occurrences dans {r['fichier']})"
         actuels[chemin] = actuels[chemin].replace(r["avant"], r["apres"], 1)
+    poster_le_gardien()
+    noter(originaux)
     try:
         for chemin, texte in actuels.items():
-            with open(chemin, "w", encoding="utf-8", newline="") as f:
-                f.write(texte)
+            ecrire(chemin, texte)
         code, sortie = jouer(sab["cmd"])
         if "error[" in sortie or "could not compile" in sortie:
             return "NE COMPILE PAS"
@@ -125,10 +186,7 @@ def lancer(sab):
         dernieres = [l for l in sortie.splitlines() if l.strip()][-1:] or [""]
         return f"ÉCHOUE SANS ÉPREUVE TOMBÉE (code {code}) : {dernieres[0][:120]}"
     finally:
-        for chemin, texte in originaux.items():
-            with open(chemin, "w", encoding="utf-8", newline="") as f:
-                f.write(texte)
-            os.utime(chemin, None)
+        remettre()
 
 
 def temoin(cmd):
@@ -157,6 +215,11 @@ def temoin(cmd):
 
 
 def main():
+    if sys.argv[1:] == ["--gardien"]:
+        return gardien()
+    for chemin in remettre():
+        print(f"REMIS — un saboteur d'avant était mort en laissant {os.path.relpath(chemin, RACINE)} saboté",
+              flush=True)
     seulement_les_temoins = sys.argv[1] == "--temoins"
     fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:2]
     sabotages = []
