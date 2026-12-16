@@ -185,3 +185,291 @@ fn bug_146_une_fleche_retiree_rend_sa_voie() {
         assert_eq!(juge, dessine, "{id}");
     }
 }
+
+/// Le repos : le rattrapage hors image jusqu'à ce que rien ne soit plus dû (le fond compris).
+fn au_repos(app: &mut GlucoseApp) {
+    for _ in 0..1000 {
+        if app.renderer.rattraper_les_itineraires(&app.store).is_none() {
+            return;
+        }
+    }
+    panic!("le rattrapage ne finit pas");
+}
+
+/// Une image à cette caméra, puis le repos.
+fn regarder(app: &mut GlucoseApp, vue: glucose_core::types::Viewport) {
+    let board = app.store.project.active_board_id.clone();
+    app.store.set_viewport(&board, vue);
+    app.une_image_sans_fenetre((1200, 800));
+    au_repos(app);
+}
+
+/// Un tableau neuf, ces nœuds posés.
+fn tableau_de(noeuds: Vec<Annotation>) -> GlucoseApp {
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    for a in noeuds {
+        app.store.add_annotation(&board, a);
+    }
+    app.store.clear_selection();
+    app.store.journal.clear();
+    app
+}
+
+/// Le long couloir : trois flèches au-dessus de « o », dont « vers-v » arrive loin des deux autres.
+fn long_couloir() -> Vec<Annotation> {
+    vec![
+        carte("s", (0.0, 0.0), (100.0, 60.0)),
+        carte("t", (3000.0, 0.0), (100.0, 60.0)),
+        carte("u", (3000.0, 60.0), (100.0, 60.0)),
+        carte("v", (3000.0, 1500.0), (100.0, 60.0)),
+        carte("o", (1000.0, -100.0), (100.0, 2100.0)),
+        fleche("vers-t", "s", "t"),
+        fleche("vers-u", "s", "u"),
+        fleche("vers-v", "s", "v"),
+    ]
+}
+
+/// De près sur l'arrivée de « vers-v » seule : ses voisines ne sont pas à l'écran.
+const DE_PRES: glucose_core::types::Viewport = glucose_core::types::Viewport {
+    x: -2950.0 * 4.0,
+    y: -1400.0 * 4.0,
+    scale: 4.0,
+};
+
+/// Tout le long couloir.
+const DE_LOIN: glucose_core::types::Viewport = glucose_core::types::Viewport {
+    x: 100.0,
+    y: 300.0,
+    scale: 0.3,
+};
+
+/// Le tracé de chaque flèche tel que l'écran le montrerait, sans rien chercher.
+fn tous_les_traces(app: &GlucoseApp) -> Vec<(String, Vec<Point>)> {
+    let board = app.store.active_board().expect("un tableau");
+    (app.renderer.itineraires).sans_chercher(|| {
+        (board.fleches())
+            .filter_map(|f| {
+                let p = glucose_core::arrow::path_with(f, noeuds_du_rendu(app))?;
+                Some((f.id().to_string(), p))
+            })
+            .collect()
+    })
+}
+
+/// Toutes les flèches de près sur « vers-v », puis de loin, puis de nouveau de près : les mêmes
+/// tracés au bit près, qu'on ait vu ses voisines ou non.
+fn le_meme_de_pres_et_de_loin(app: &mut GlucoseApp) {
+    regarder(app, DE_PRES);
+    let premiers = tous_les_traces(app);
+    assert!(chemin(app, "vers-v").len() >= 4, "elle contourne « o »");
+    regarder(app, DE_LOIN);
+    assert_eq!(tous_les_traces(app), premiers, "de loin");
+    regarder(app, DE_PRES);
+    assert_eq!(tous_les_traces(app), premiers, "de près, de nouveau");
+}
+
+/// **🐞 149 — le même tableau, deux caméras** (fiche 384) : rien n'a bougé au tableau, le tracé
+/// de « vers-v » est le même, qu'on ait vu ses voisines ou non.
+#[test]
+fn bug_149_le_meme_tableau_sous_deux_cameras() {
+    let mut app = tableau_de(long_couloir());
+    le_meme_de_pres_et_de_loin(&mut app);
+}
+
+/// **Le fond se paie par tranches** : la plus courte cherche une flèche, puis rend la main ; la
+/// suivante reprend où elle s'était arrêtée, jusqu'au bout du tableau.
+#[test]
+fn bug_149_le_fond_se_paie_par_tranches() {
+    let mut app = tableau_de(long_couloir());
+    (app.renderer.itineraires).accorder_la_tranche(Some(std::time::Duration::ZERO));
+    le_meme_de_pres_et_de_loin(&mut app);
+}
+
+/// **Une tranche reprend où la précédente s'est arrêtée** : la plus courte cherche une flèche et
+/// rend la main plus loin dans la liste, jamais au début.
+#[test]
+fn bug_149_le_fond_reprend_ou_il_s_est_arrete() {
+    let mut app = tableau_de(long_couloir());
+    (app.renderer.itineraires).accorder_la_tranche(Some(std::time::Duration::ZERO));
+    let board = app.store.project.active_board_id.clone();
+    let loin = glucose_core::types::Viewport {
+        x: 1.0e6,
+        y: 1.0e6,
+        scale: 1.0,
+    };
+    app.store.set_viewport(&board, loin);
+    app.une_image_sans_fenetre((1200, 800));
+    let mut curseurs = Vec::new();
+    while let Some(k) = app.renderer.itineraires.fond_reprend_a() {
+        curseurs.push(k);
+        assert!(curseurs.len() < 10, "le fond ne finit pas : {curseurs:?}");
+        app.renderer.rattraper_les_itineraires(&app.store);
+    }
+    // Une mémoire neuve doit tout, puis une flèche par tranche : les trois flèches, rangs 5 à 7.
+    assert_eq!(curseurs, [0, 6, 7]);
+}
+
+/// **Un geste, une glissade** — sans version — rendent le fond dû s'ils touchent un itinéraire,
+/// et seulement alors.
+#[test]
+fn bug_149_un_geste_qui_touche_un_itineraire_rend_le_fond_du() {
+    let mut app = tableau_de(long_couloir());
+    regarder(&mut app, DE_LOIN);
+    let memoire = &app.renderer.itineraires;
+    assert_eq!(memoire.fond_reprend_a(), None, "tout est payé");
+    memoire.oublier_les_touches(&[(u32::MAX, None)]);
+    assert_eq!(memoire.fond_reprend_a(), None, "rien n'est touché");
+    let o = app
+        .renderer
+        .spatial_hash
+        .rang_de("o")
+        .expect("« o » indexé");
+    memoire.oublier_les_touches(&[(o, None)]);
+    assert_eq!(memoire.fond_reprend_a(), Some(0), "« o » barre le couloir");
+}
+
+/// **Un itinéraire par tour du réveil** (le doute du chef, 17 h 09) : même avec une tranche
+/// immense, le fond rend la main après un itinéraire — un geste n'attend jamais une tranche.
+#[test]
+fn bug_149_le_fond_rend_la_main_a_chaque_itineraire() {
+    let mut app = tableau_de(long_couloir());
+    (app.renderer.itineraires).accorder_la_tranche(Some(std::time::Duration::from_secs(3600)));
+    let board = app.store.project.active_board_id.clone();
+    let loin = glucose_core::types::Viewport {
+        x: 1.0e6,
+        y: 1.0e6,
+        scale: 1.0,
+    };
+    app.store.set_viewport(&board, loin);
+    app.une_image_sans_fenetre((1200, 800));
+    app.renderer.rattraper_les_itineraires(&app.store);
+    assert_eq!(
+        app.renderer.itineraires.fond_reprend_a(),
+        Some(6),
+        "« vers-t » seule"
+    );
+}
+
+/// **Une voie ne bouge qu'une fois** (la condition 1 du chef) : de près sur « vers-v », ses deux
+/// voisines connues une à une par le fond ; son tracé à l'écran change une fois, quand le fond est
+/// payé — pas à chaque voisine découverte.
+#[test]
+fn bug_149_une_voie_ne_bouge_qu_une_fois() {
+    let mut app = tableau_de(long_couloir());
+    (app.renderer.itineraires).accorder_la_tranche(Some(std::time::Duration::ZERO));
+    let board = app.store.project.active_board_id.clone();
+    app.store.set_viewport(&board, DE_PRES);
+    app.une_image_sans_fenetre((1200, 800));
+    let vers_v = |app: &GlucoseApp| {
+        let tous = tous_les_traces(app);
+        (tous.into_iter())
+            .find(|(id, _)| id == "vers-v")
+            .map(|(_, p)| p)
+    };
+    let mut vus = vec![vers_v(&app)];
+    let avant = app.renderer.itineraires.repartitions();
+    for tour in 0.. {
+        assert!(tour < 100, "le fond ne finit pas");
+        if app.renderer.rattraper_les_itineraires(&app.store).is_none() {
+            break;
+        }
+        let p = vers_v(&app);
+        if vus.last() != Some(&p) {
+            vus.push(p);
+        }
+    }
+    assert!(
+        vus.len() <= 2,
+        "{} tracés successifs de « vers-v »",
+        vus.len()
+    );
+    let fois = app.renderer.itineraires.repartitions() - avant;
+    assert_eq!(fois, 1, "les voies réparties une fois, le fond payé");
+}
+
+/// **Deux flèches d'un même nom** (un vieux document) : la mémoire n'en connaît qu'une, le compte
+/// ne s'égale jamais ; la passe qui atteint la fin solde le fond, le repos vient.
+#[test]
+fn bug_149_deux_fleches_d_un_meme_nom_n_empechent_pas_le_repos() {
+    let mut noeuds = long_couloir();
+    noeuds.push(fleche("vers-t", "s", "u"));
+    let mut app = tableau_de(noeuds);
+    regarder(&mut app, DE_PRES);
+    assert_eq!(app.renderer.itineraires.fond_reprend_a(), None);
+}
+
+/// **Une version de plus** : tout connu, une flèche entre dans le couloir, hors de l'écran.
+#[test]
+fn bug_149_une_fleche_posee_hors_ecran_est_connue() {
+    let mut app = tableau_de(long_couloir());
+    regarder(&mut app, DE_LOIN);
+    let board = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&board, carte("w", (3000.0, 120.0), (100.0, 60.0)));
+    app.store.add_annotation(&board, fleche("vers-w", "s", "w"));
+    le_meme_de_pres_et_de_loin(&mut app);
+}
+
+/// **Un autre tableau**, de mêmes longueurs : tout ce qu'il porte est à connaître.
+#[test]
+fn bug_149_un_autre_tableau_est_connu() {
+    let mut app = tableau_de(long_couloir());
+    let autre = app.store.add_board("autre");
+    for a in long_couloir() {
+        app.store.add_annotation(&autre, a);
+    }
+    regarder(&mut app, DE_LOIN);
+    app.store.set_active_board_id(autre);
+    le_meme_de_pres_et_de_loin(&mut app);
+}
+
+/// **🐞 149 — un geste ne fait bouger que son couloir** : « t » s'en va, « vers-t » quitte le
+/// couloir de « o » ; ses voisines du même couloir peuvent changer de voie, mais les deux flèches
+/// d'un autre couloir, au-dessus de « p », ne bougent pas d'un bit.
+#[test]
+fn bug_149_un_geste_ne_fait_bouger_que_son_couloir() {
+    use glucose_core::types::Viewport;
+    let mut app = tableau_de(vec![
+        carte("s", (0.0, 0.0), (100.0, 60.0)),
+        carte("t", (600.0, 0.0), (100.0, 60.0)),
+        carte("u", (600.0, 60.0), (100.0, 60.0)),
+        carte("v", (600.0, 120.0), (100.0, 60.0)),
+        carte("o", (250.0, -20.0), (100.0, 260.0)),
+        fleche("vers-t", "s", "t"),
+        fleche("vers-u", "s", "u"),
+        fleche("vers-v", "s", "v"),
+        carte("s2", (0.0, 1000.0), (100.0, 60.0)),
+        carte("t2", (600.0, 1000.0), (100.0, 60.0)),
+        carte("u2", (600.0, 1060.0), (100.0, 60.0)),
+        carte("p", (250.0, 980.0), (100.0, 260.0)),
+        fleche("w1", "s2", "t2"),
+        fleche("w2", "s2", "u2"),
+    ]);
+    let tout = Viewport {
+        x: 300.0,
+        y: 300.0,
+        scale: 0.5,
+    };
+    regarder(&mut app, tout);
+    let ailleurs = (chemin(&app, "w1"), chemin(&app, "w2"));
+    let avant = chemin(&app, "vers-t");
+    assert!(
+        ailleurs.0.len() >= 4 && avant.len() >= 4,
+        "elles contournent"
+    );
+    let board = app.store.project.active_board_id.clone();
+    app.store.select_annotation("t".into(), false);
+    app.store.move_selected(&board, 0.0, -400.0);
+    app.store.clear_selection();
+    regarder(&mut app, tout);
+    assert_ne!(
+        chemin(&app, "vers-t"),
+        avant,
+        "« vers-t » a quitté le couloir"
+    );
+    assert_eq!((chemin(&app, "w1"), chemin(&app, "w2")), ailleurs);
+}

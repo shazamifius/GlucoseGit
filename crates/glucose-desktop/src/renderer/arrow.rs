@@ -437,6 +437,14 @@ mod cascade_tests;
 mod voies_tests;
 
 #[cfg(test)]
+#[path = "arrow/mesure_149_tests.rs"]
+mod mesure_149_tests;
+
+#[cfg(test)]
+#[path = "arrow/banc_149_tests.rs"]
+mod banc_149_tests;
+
+#[cfg(test)]
 #[path = "arrow/presence_tests.rs"]
 mod presence_tests;
 

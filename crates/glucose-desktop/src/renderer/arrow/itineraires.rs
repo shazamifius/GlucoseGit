@@ -44,6 +44,7 @@
 //! la flèche sautait d'un tracé à l'autre (sa bêta 12). Chaque cadre a donc sa place, et une
 //! dette se paie dans le cadre où elle est née.
 
+mod fond;
 mod voies;
 
 use glucose_core::arrow::contour;
@@ -106,6 +107,14 @@ pub struct Itineraires {
     voies_a_refaire: Cell<bool>,
     /// L'image en cours a déjà réparti les voies : une fois par image au plus.
     voies_de_l_image: Cell<bool>,
+    /// **Le fond** (🐞 149, fiche 384) : où en est la passe qui cherche toutes les flèches du
+    /// tableau, hors image.
+    fond: Cell<fond::Fond>,
+    /// Combien de flèches le tableau porte : la mémoire qui en connaît moins de fraîches doit le
+    /// fond.
+    fleches: Cell<usize>,
+    /// Combien de fois les voies ont été réparties — l'instrument des épreuves.
+    repartitions: Cell<u64>,
 }
 
 impl Itineraires {
@@ -115,6 +124,7 @@ impl Itineraires {
         self.paralleles.take();
         self.voies.borrow_mut().clear();
         self.voies_a_refaire.set(false);
+        self.fond_a_refaire();
     }
 
     /// **Le rang d'une flèche parmi ses parallèles**, et leur nombre (fiche 149 § 2) : le
@@ -134,6 +144,7 @@ impl Itineraires {
     /// encore en attendant d'être refait (ITINERAIRE-2).
     pub fn perimer(&self) {
         self.paralleles.take();
+        self.fond_a_refaire();
         for entree in self.table.borrow_mut().values_mut().flatten() {
             entree.frais = false;
         }
@@ -143,6 +154,7 @@ impl Itineraires {
     /// chemins se montrent en attendant d'être refaits (ITINERAIRE-2) — et oublie les flèches
     /// retirées ; un autre tableau oublie tout.
     pub fn document_change(&self, board: &Board, meme_tableau: bool) {
+        self.fleches.set(board.fleches().count());
         if meme_tableau {
             self.perimer();
             self.oublier_les_retirees(board);
@@ -193,7 +205,7 @@ impl Itineraires {
 
     /// **Reste-t-il des itinéraires à refaire**, ou des voies à répartir (🐞 140) ?
     pub fn en_retard(&self) -> bool {
-        !self.dettes.borrow().is_empty() || self.voies_dues()
+        !self.dettes.borrow().is_empty() || self.voies_dues() || self.fond_du()
     }
 
     /// Les flèches dues, prises : le rattrapage les paie, ou les remet.
@@ -227,6 +239,7 @@ impl Itineraires {
         for entree in self.table.borrow_mut().values_mut().flatten() {
             if entree.frais && entree.touchee(touches) {
                 entree.frais = false;
+                self.fond_a_refaire();
             }
         }
     }
@@ -237,6 +250,11 @@ impl Itineraires {
         let lu = lire();
         self.sans_chercher.set(avant);
         lu
+    }
+
+    /// Combien de fois les voies ont été réparties depuis la création.
+    pub fn repartitions(&self) -> u64 {
+        self.repartitions.get()
     }
 
     /// Combien d'itinéraires ont été cherchés depuis la création.
@@ -378,23 +396,19 @@ impl crate::renderer::Renderer {
             vues: &[],
         };
         for (cadre, id) in self.itineraires.prendre_les_dettes() {
-            let fleche = self
-                .spatial_hash
-                .rang_de(&id)
-                .and_then(|r| glucose_core::quadtree::noeud_au_rang(board, r));
-            // **Dans le cadre où elle est due** (ITINERAIRE-3) : celle d'une minimisée se cherche
-            // dans son contenu, comme le dessin l'a lue — pas dans le monde.
-            let noeuds = super::NoeudsDuRendu {
-                contournement: (noeuds.contournement)
-                    .map(|c| cadre.map_or(c, |cadre| c.dans_le_cadre(cadre))),
-                ..noeuds
-            };
+            let rang = self.spatial_hash.rang_de(&id);
+            let fleche = rang.and_then(|r| glucose_core::quadtree::noeud_au_rang(board, r));
             if let Some(glucose_core::quadtree::Noeud::Annotation(a)) = fleche {
-                // Le tracé passe par la mémoire : il refait l'itinéraire, ou le redoit.
-                let _ = glucose_core::arrow::path_with(a, noeuds);
+                fond::chercher_dans_son_cadre(noeuds, cadre, a);
             }
         }
-        if self.itineraires.voies_dues() {
+        // Ce qui est à l'écran d'abord (les dettes de l'image), le reste du tableau ensuite.
+        if !self.itineraires.dettes_dues() {
+            let carte = self.reduites.carte();
+            fond::payer_le_fond(noeuds, carte);
+        }
+        // Les voies se répartissent une fois le fond payé, pas à chaque itinéraire qu'il cherche.
+        if self.itineraires.voies_dues() && !self.itineraires.fond_du() {
             self.itineraires.refaire_les_voies();
         }
         Some(!self.itineraires.en_retard())

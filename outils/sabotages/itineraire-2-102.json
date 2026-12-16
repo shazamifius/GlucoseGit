@@ -144,9 +144,9 @@
  },
  {
   "nom": "Le rattrapage ne refait rien",
-  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
-  "avant": "                let _ = glucose_core::arrow::path_with(a, noeuds);\n",
-  "apres": "                let _ = (a, noeuds);\n",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "    let _ = glucose_core::arrow::path_with(a, noeuds);\n",
+  "apres": "    let _ = (a, noeuds);\n",
   "cmd": [
    "cargo",
    "test",

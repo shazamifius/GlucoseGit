@@ -51,6 +51,7 @@ impl Itineraires {
     /// **Répartit les voies** de tous les itinéraires retenus, cadre par cadre — par le calcul
     /// du noyau, le même que celui du contrôleur des agents (🐞 146).
     pub(crate) fn refaire_les_voies(&self) {
+        self.repartitions.set(self.repartitions.get() + 1);
         self.voies_a_refaire.set(false);
         self.voies_de_l_image.set(true);
         let table = self.table.borrow();

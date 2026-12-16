@@ -1,0 +1,184 @@
+[
+ {
+  "nom": "le fond n'est jamais payé (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "    let Fond::Du(depart) = memoire.fond.get() else {\n        return;\n    };\n",
+  "apres": "    let Fond::Du(depart) = Fond::Paye else {\n        return;\n    };\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "le fond se dit payé avant d'avoir tout vu",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "        if fraiches < self.fleches.get() {\n",
+  "apres": "        if fraiches < self.fleches.get().min(1) {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "une passe entière ne solde pas le fond",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "    }\n    memoire.fond.set(Fond::Paye);\n}\n",
+  "apres": "    }\n    memoire.fond.set(Fond::Du(0));\n}\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149_deux_fleches"
+  ]
+ },
+ {
+  "nom": "une tranche épuisée se dit payée",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "            memoire.fond.set(Fond::Du(k));\n",
+  "apres": "            memoire.fond.set(Fond::Paye);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "une tranche épuisée repart du début",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "            memoire.fond.set(Fond::Du(k));\n",
+  "apres": "            memoire.fond.set(Fond::Du(depart));\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "la tranche la plus courte n'avance pas",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "        let lue = k > depart && (k - depart) % PAR_LECTURE == 0;\n",
+  "apres": "        let lue = (k - depart) % PAR_LECTURE == 0;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "une version ne remet pas le fond au début",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "        self.paralleles.take();\n        self.fond_a_refaire();\n",
+  "apres": "        self.paralleles.take();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "un autre tableau ne remet pas le fond au début",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "        self.voies_a_refaire.set(false);\n        self.fond_a_refaire();\n",
+  "apres": "        self.voies_a_refaire.set(false);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "un geste qui touche ne remet pas le fond au début",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "                entree.frais = false;\n                self.fond_a_refaire();\n",
+  "apres": "                entree.frais = false;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "tout geste remet le fond au début",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "    pub fn oublier_les_touches(&self, touches: &[(u32, Option<Rect>)]) {\n",
+  "apres": "    pub fn oublier_les_touches(&self, touches: &[(u32, Option<Rect>)]) {\n        self.fond_a_refaire();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "les voies d'un faisceau comptées pour tout le cadre",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "        let n = faisceau.len();\n",
+  "apres": "        let n = faisceau.len().max(chemins.len());\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149_un_geste"
+  ]
+ },
+ {
+  "nom": "le fond garde la tranche entière (un geste attend une image)",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
+  "avant": "|| memoire.une_faite.get() {\n",
+  "apres": "|| memoire.plus_de_temps() {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ },
+ {
+  "nom": "les voies refaites à chaque itinéraire du fond",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "        if self.itineraires.voies_dues() && !self.itineraires.fond_du() {\n",
+  "apres": "        if self.itineraires.voies_dues() {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_149"
+  ]
+ }
+]

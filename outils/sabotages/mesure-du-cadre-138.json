@@ -43,7 +43,7 @@
  },
  {
   "nom": "le réveil cherche tout dans le monde (l'ancien code)",
-  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires/fond.rs",
   "avant": ".map(|c| cadre.map_or(c, |cadre| c.dans_le_cadre(cadre))),",
   "apres": ".map(|c| cadre.map_or(c, |_| c)),",
   "cmd": [
