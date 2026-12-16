@@ -86,6 +86,23 @@ jobs:
         shell: pwsh
         run: ./outils/rapporteur_ordinaire.ps1
 
+      # 🐞 147 (fiche 384) : un plantage au hasard doit suffire une seule fois. Windows garde
+      # l'image réduite de tout processus qui tombe (LocalDumps : la pile de chaque fil, le module
+      # en faute, le code de l'exception), et une tâche rouge l'emporte en artefact. Un processus
+      # qui sort de lui-même, par un code, n'en laisse aucune : son silence le dira aussi.
+      - name: Les images d'un plantage (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dossier = Join-Path $env:RUNNER_TEMP 'plantages'
+          New-Item -ItemType Directory -Force $dossier | Out-Null
+          $cle = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
+          New-Item -Path $cle -Force | Out-Null
+          New-ItemProperty -Path $cle -Name DumpFolder -PropertyType ExpandString -Value $dossier -Force | Out-Null
+          New-ItemProperty -Path $cle -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
+          New-ItemProperty -Path $cle -Name DumpCount -PropertyType DWord -Value 10 -Force | Out-Null
+          Get-ItemProperty $cle | Select-Object DumpFolder, DumpType, DumpCount | Format-List
+
       # Une carte logicielle est promise sur chaque machine : une épreuve graphique qui
       # se sauterait faute de carte mentirait en vert. Elle tombe donc (present::banc_gpu).
       # Les épreuves n'ont jamais le presse-papiers du système (interactions::presse_papiers) :
@@ -115,6 +132,22 @@ jobs:
         env:
           GLUCOSE_EXIGER_UNE_CARTE: "1"
           WGPU_BACKEND: dx12
+
+      # La preuve du réglage : l'épreuve qui fait tomber un processus exprès (plateforme::journal)
+      # y laisse son image à chaque passage.
+      - name: Les plantages notés (Windows)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: Get-ChildItem (Join-Path $env:RUNNER_TEMP 'plantages') | Format-Table Name, Length
+
+      - name: Les images des plantages (Windows)
+        if: ${{ failure() && runner.os == 'Windows' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: plantages-windows
+          path: ${{ runner.temp }}/plantages
+          if-no-files-found: ignore
+          retention-days: 14
 
       # BARRE-1 : regarder le vrai Glucose sous un vrai Windows. Le développement se fait sous
       # NixOS : c'est la seule image de Windows qu'on ait (fiche 85).
