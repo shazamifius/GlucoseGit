@@ -876,3 +876,30 @@ fn agent_relier_un_noeud_a_lui_meme_est_refuse() {
     assert!(matches!(refus, Err(Refus::SurSoiMeme(n)) if n == "sien"));
     assert_eq!(store.undo_depth(), 0, "rien n'est posé");
 }
+
+/// **Une parente perdue n'arrête pas un agent** (fiche 372) : une membrane dont l'appartenance
+/// pointe vers une membrane qui n'existe plus grandit pour ce qu'on y pose ; la chaîne s'arrête à
+/// la perdue, sans refus — avant, le refus de la parente faisait échouer tout le geste.
+#[test]
+fn agrandir_372_une_parente_perdue_n_arrete_pas_l_agent() {
+    let mut store = Store::new("perdue");
+    let board = store.project.active_board_id.clone();
+    let mut bulle = Annotation::membrane("bulle", 0.0, 0.0, 200.0, 200.0);
+    bulle.set_membrane_id(Some("perdue".into()));
+    store.add_annotation(&board, bulle);
+    let boite = Rect::new(20.0, 20.0, 600.0, 600.0);
+    store
+        .geste_d_agent(|s| s.agrandir_la_membrane_pour(&board, "bulle", boite))
+        .expect("la bulle grandit, la perdue ne refuse rien");
+    let cadre = store
+        .project
+        .annotation(&board, "bulle")
+        .map(Annotation::bounds);
+    assert!(cadre.is_some_and(|c| c.width > 600.0), "{cadre:?}");
+    assert!(
+        store
+            .geste_d_agent(|s| s.agrandir_la_membrane_pour(&board, "absente", boite))
+            .is_err(),
+        "la membrane demandée, elle, doit exister"
+    );
+}

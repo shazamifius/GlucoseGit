@@ -89,7 +89,7 @@ impl Store {
         self.poser_les_appartenances(board_id, &changements);
         if let Some(p) = parent {
             // Une membrane qui grandit fait grandir les siennes (MEMB-7).
-            let _ = self.agrandir_la_membrane_pour(board_id, &p, cadre);
+            self.faire_grandir(board_id, &p, cadre);
         }
         // **Ce que son cadre entoure sans qu'on l'ait choisi y entre** (fiche 187) : dedans pour
         // l'œil, il l'est pour l'IA — la loi de l'outil membrane, celle du dépôt (son centre).

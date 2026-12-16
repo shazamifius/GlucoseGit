@@ -452,15 +452,27 @@ impl Store {
         membrane: &str,
         boite: Rect,
     ) -> Result<(), Refus> {
+        self.boite_d_un_noeud(board_id, membrane)?;
+        self.faire_grandir(board_id, membrane, boite);
+        Ok(())
+    }
+
+    /// **La membrane grandit, et ses parentes avec** — sans refus : celle qui manque, en haut de
+    /// la chaîne, n'est pas un contenant (une appartenance perdue), la chaîne s'arrête là. Seule
+    /// la membrane demandée peut manquer pour de bon ([`Self::agrandir_la_membrane_pour`]) ; le
+    /// groupement et le rangement la tiennent déjà.
+    pub(crate) fn faire_grandir(&mut self, board_id: &str, membrane: &str, boite: Rect) {
         let (mut membrane, mut boite) = (membrane.to_string(), boite);
         // Un cycle de membranes ne doit pas exister ; s'il existait, il ne grandirait pas sans fin.
         let mut vues: Vec<String> = Vec::new();
         while !vues.contains(&membrane) {
-            let cadre = self.boite_d_un_noeud(board_id, &membrane)?;
+            let Ok(cadre) = self.boite_d_un_noeud(board_id, &membrane) else {
+                return;
+            };
             // La loi du cadre, une seule (GROUPER-1) : un écart autour, un titre au-dessus.
             let neuf = cadre.union(Self::cadre_autour(boite));
             if neuf == cadre {
-                return Ok(());
+                return;
             }
             self.update_annotation(board_id, &membrane, |a| {
                 if let Annotation::Membrane {
@@ -481,11 +493,10 @@ impl Store {
                 .map(str::to_string);
             vues.push(membrane);
             let Some(parente) = parente else {
-                return Ok(());
+                return;
             };
             (membrane, boite) = (parente, neuf);
         }
-        Ok(())
     }
 
     /// Un identifiant neuf ne doit être porté par rien d'autre, sur aucun tableau.

@@ -1,0 +1,4 @@
+[
+ {"nom": "la parente perdue refuse encore (l'ancien refus remonte)", "fichier": "crates/glucose-core/src/store/agents.rs", "avant": "        self.boite_d_un_noeud(board_id, membrane)?;\n        self.faire_grandir", "apres": "        self.boite_d_un_noeud(board_id, membrane)?;\n        if let Some(p) = self.project.annotation(board_id, membrane).and_then(Annotation::membrane_id) {\n            self.boite_d_un_noeud(board_id, p)?;\n        }\n        self.faire_grandir", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "agrandir_372"]},
+ {"nom": "la membrane demandée peut manquer sans refus", "fichier": "crates/glucose-core/src/store/agents.rs", "avant": "        self.boite_d_un_noeud(board_id, membrane)?;\n        self.faire_grandir", "apres": "        self.faire_grandir", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "agrandir_372"]}
+]

@@ -32,7 +32,7 @@
  {
   "nom": "ORDONNER-3 — la membrane ne grandit pas",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "let _ = self.agrandir_la_membrane_pour(board_id, &m, bloc);",
+  "avant": "self.faire_grandir(board_id, &m, bloc);",
   "apres": "let _ = (m, bloc);",
   "cmd": [
    "cargo",

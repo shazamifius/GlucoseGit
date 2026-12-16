@@ -44,7 +44,7 @@ impl Store {
         let bloc = bloc_de(places).map(|r| Rect::new(r.left + dx, r.top + dy, r.width, r.height));
         match (membrane, bloc) {
             (Some(Some(m)), Some(bloc)) => {
-                let _ = self.agrandir_la_membrane_pour(board_id, &m, bloc);
+                self.faire_grandir(board_id, &m, bloc);
             }
             (None, _) => {
                 let ids = places.iter().map(|p| p.0.clone()).collect();
