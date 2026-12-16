@@ -1,0 +1,79 @@
+[
+ {
+  "nom": "la découverte repart à Glucose (l'ancien chemin)",
+  "fichier": "outils/porte/src/aiguillage.js",
+  "avant": "    return { sorte: \"decouverte\", id, document: DOCUMENTS[document] };\n",
+  "apres": "    return { sorte: \"porte\", id, chemin: \"/.well-known/\" + document };\n",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ },
+ {
+  "nom": "le guichet sous l'adresse de la porte repart à Glucose",
+  "fichier": "outils/porte/src/aiguillage.js",
+  "avant": "  if (suite.length === 2 && suite[0] === \".well-known\" && DOCUMENTS[suite[1]]) {\n",
+  "apres": "  if (suite.length === 2 && suite[0] === \".well-known\" && DOCUMENTS[suite[1]] && false) {\n",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ },
+ {
+  "nom": "sans clé, la demande va à Glucose",
+  "fichier": "outils/porte/src/index.js",
+  "avant": "    if (estMcp && !requete.headers.get(\"authorization\")) return sansCle(url.origin, ou.id);\n",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ },
+ {
+  "nom": "le 401 de Glucose sans défi",
+  "fichier": "outils/porte/src/index.js",
+  "avant": "      avecDefi.headers.set(\"www-authenticate\", defi(url.origin, ou.id));\n",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ },
+ {
+  "nom": "Glucose absent : le 503 nu",
+  "fichier": "outils/porte/src/index.js",
+  "avant": "    if (reponse.status === 503 || reponse.status === 504) return mcpSansGlucose(corps, reponse.status === 504);\n",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ },
+ {
+  "nom": "un outil appelé reçoit une erreur JSON-RPC, pas un résultat",
+  "fichier": "outils/porte/src/decouverte.js",
+  "avant": "    message.method === \"tools/call\"\n",
+  "apres": "    message.method === \"jamais\"\n",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ },
+ {
+  "nom": "une notification reçoit une réponse",
+  "fichier": "outils/porte/src/decouverte.js",
+  "avant": "  if (message.id === undefined || message.id === null) return new Response(null, { status: 202 });\n",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/endormie.test.js"
+  ]
+ }
+]

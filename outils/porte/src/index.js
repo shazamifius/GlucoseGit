@@ -23,6 +23,7 @@ import {
 } from "./aiguillage.js";
 export { Salle } from "./salle.js";
 import { PAGE, SCRIPT } from "./page.js";
+import { defi, guichet, mcpSansGlucose, ressource } from "./decouverte.js";
 
 /** Le plus gros corps qu'une demande porte jusqu'à Glucose. */
 const CORPS_MAX = 8 << 20;
@@ -60,6 +61,13 @@ export default {
       });
     }
     if (ou.sorte === "salle") return entrerDansLaSalle(requete, env, ou.id);
+    if (ou.sorte === "decouverte") {
+      if (requete.method !== "GET") return erreur(405, "methode", "Une découverte se lit.");
+      const document = ou.document === "ressource" ? ressource(url.origin, ou.id) : guichet(url.origin, ou.id);
+      return new Response(JSON.stringify(document), {
+        headers: { "content-type": "application/json", "cache-control": "no-store" },
+      });
+    }
     if (ou.sorte === "page") {
       if (requete.method !== "GET") return erreur(405, "methode", "La page d'accord se lit, elle ne reçoit rien.");
       return new Response(PAGE, { headers: SECURITE_DE_LA_PAGE });
@@ -75,19 +83,40 @@ export default {
     }
     const porte = env.PORTES.get(env.PORTES.idFromName(ou.id));
     if (ou.sorte === "glucose") return porte.fetch(requete);
+    const estMcp = ou.chemin === "/mcp" && requete.method === "POST";
+    // Sans clé, MCP répond le défi ici : l'IA apprend où s'autoriser même si Glucose dort.
+    if (estMcp && !requete.headers.get("authorization")) return sansCle(url.origin, ou.id);
     const longueur = Number(requete.headers.get("content-length") ?? 0);
     if (longueur > CORPS_MAX) return erreur(413, "trop_lourd", "Cette demande est trop lourde pour le relais.");
     const corps = ["GET", "HEAD"].includes(requete.method) ? "" : await lireLeCorps(requete.body, CORPS_MAX);
     if (corps === null) return erreur(413, "trop_lourd", "Cette demande est trop lourde pour le relais.");
-    return porte.passer({
+    const reponse = await porte.passer({
       methode: requete.method,
       chemin: ou.chemin,
       requete: url.search,
       entetes: entetesPourGlucose(requete.headers),
       corps,
     });
+    if (!estMcp) return reponse;
+    // Une clé que Glucose ne connaît pas : le même défi, d'ici. Glucose absent : MCP le dit.
+    if (reponse.status === 401) {
+      const avecDefi = new Response(reponse.body, reponse);
+      avecDefi.headers.set("www-authenticate", defi(url.origin, ou.id));
+      return avecDefi;
+    }
+    if (reponse.status === 503 || reponse.status === 504) return mcpSansGlucose(corps, reponse.status === 504);
+    return reponse;
   },
 };
+
+/** **Le `401` d'une demande MCP sans clé** (RFC 9728 § 5.1), répondu par le relais seul. */
+function sansCle(origine, id) {
+  const corps = { error: "invalid_token", error_description: "une clé de ce Glucose est requise" };
+  return new Response(JSON.stringify(corps), {
+    status: 401,
+    headers: { "content-type": "application/json", "cache-control": "no-store", "www-authenticate": defi(origine, id) },
+  });
+}
 
 /**
  * **Entrer dans une salle** (fiche 116) : par WebSocket. Le secret d'écriture, s'il est présenté,

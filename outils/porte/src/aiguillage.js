@@ -6,9 +6,18 @@
 // porte de chaque Glucose, où tout le reste passe sans être lu.
 //
 // Les documents de découverte d'OAuth vivent à la racine du domaine, le chemin de leur sujet à la
-// suite (RFC 8414 § 3.1, RFC 9728 § 3.1) : ils vont, eux aussi, au Glucose qu'ils nomment.
+// suite (RFC 8414 § 3.1, RFC 9728 § 3.1) ; certains clients les cherchent aussi sous l'adresse de la
+// porte. Ils se déduisent de l'adresse : le relais les répond seul (`decouverte.js`, 🐞 141), même
+// quand Glucose dort.
 
 const IDENTIFIANT = /^[0-9a-f]{32}$/;
+
+/** Les documents de découverte, par leur nom dans l'adresse. */
+const DOCUMENTS = {
+  "oauth-protected-resource": "ressource",
+  "oauth-authorization-server": "guichet",
+  "openid-configuration": "guichet",
+};
 
 /** Le décodage base64, des deux alphabets, sans `=`. `null` si le texte n'en est pas. */
 function octetsDuBase64(texte) {
@@ -44,6 +53,7 @@ export async function identifiantDuSecret(secret) {
  * - `{ sorte: "glucose", id }` — la connexion d'un Glucose ;
  * - `{ sorte: "page", id }` — la page d'accord ;
  * - `{ sorte: "porte", id, chemin }` — ce qui passe à Glucose, `chemin` relatif à son adresse ;
+ * - `{ sorte: "decouverte", id, document }` — `ressource` ou `guichet`, répondu par le relais ;
  * - `{ sorte: "script" }` — le script de la page ;
  * - `{ sorte: "salle", id }` — la salle d'un canevas partagé ;
  * - `null` — rien ici.
@@ -54,13 +64,8 @@ export function aiguiller(pathname) {
   const [tete, ...reste] = decoupe;
   if (tete === ".well-known") {
     const [document, g, id] = reste;
-    const sujets = {
-      "oauth-protected-resource": "/.well-known/oauth-protected-resource",
-      "oauth-authorization-server": "/.well-known/oauth-authorization-server",
-      "openid-configuration": "/.well-known/oauth-authorization-server",
-    };
-    if (g !== "g" || !IDENTIFIANT.test(id ?? "") || !sujets[document]) return null;
-    return { sorte: "porte", id, chemin: sujets[document] };
+    if (g !== "g" || !IDENTIFIANT.test(id ?? "") || !DOCUMENTS[document]) return null;
+    return { sorte: "decouverte", id, document: DOCUMENTS[document] };
   }
   // Une salle de canevas partagé (fiche 116) : son identifiant vient du code d'invitation.
   if (tete === "s" && IDENTIFIANT.test(reste[0] ?? "") && reste.length === 2 && reste[1] === "salle") {
@@ -69,6 +74,9 @@ export function aiguiller(pathname) {
   if (tete !== "g" || !IDENTIFIANT.test(reste[0] ?? "")) return null;
   const [id, ...suite] = reste;
   const chemin = "/" + suite.join("/");
+  if (suite.length === 2 && suite[0] === ".well-known" && DOCUMENTS[suite[1]]) {
+    return { sorte: "decouverte", id, document: DOCUMENTS[suite[1]] };
+  }
   if (chemin === "/glucose") return { sorte: "glucose", id };
   if (chemin === "/authorize") return { sorte: "page", id };
   return { sorte: "porte", id, chemin };

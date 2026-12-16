@@ -15,17 +15,15 @@ test("chaque adresse va où elle doit, et rien d'autre ne passe", () => {
     id: ID,
     chemin: "/authorize/attente",
   });
-  assert.deepEqual(aiguiller(`/.well-known/oauth-protected-resource/g/${ID}/mcp`), {
-    sorte: "porte",
-    id: ID,
-    chemin: "/.well-known/oauth-protected-resource",
-  });
-  assert.deepEqual(aiguiller(`/.well-known/oauth-authorization-server/g/${ID}`), {
-    sorte: "porte",
-    id: ID,
-    chemin: "/.well-known/oauth-authorization-server",
-  });
-  assert.deepEqual(aiguiller(`/.well-known/openid-configuration/g/${ID}`)?.chemin, "/.well-known/oauth-authorization-server");
+  // La découverte se répond au relais, sous ses deux formes (🐞 141).
+  const ressource = { sorte: "decouverte", id: ID, document: "ressource" };
+  const guichet = { sorte: "decouverte", id: ID, document: "guichet" };
+  assert.deepEqual(aiguiller(`/.well-known/oauth-protected-resource/g/${ID}/mcp`), ressource);
+  assert.deepEqual(aiguiller(`/.well-known/oauth-authorization-server/g/${ID}`), guichet);
+  assert.deepEqual(aiguiller(`/.well-known/openid-configuration/g/${ID}`), guichet);
+  assert.deepEqual(aiguiller(`/g/${ID}/.well-known/oauth-authorization-server`), guichet);
+  assert.deepEqual(aiguiller(`/g/${ID}/.well-known/openid-configuration`), guichet);
+  assert.deepEqual(aiguiller(`/g/${ID}/.well-known/oauth-protected-resource`), ressource);
   assert.deepEqual(aiguiller("/porte.js"), { sorte: "script" });
   for (const refusee of [
     "/",

@@ -69,14 +69,6 @@ impl Adresses {
         format!("{}/mcp", self.base())
     }
 
-    /// Ce que la ressource dit d'elle (RFC 9728 § 3.1 : à la racine, le chemin à la suite).
-    pub fn metadonnees(&self) -> String {
-        format!(
-            "{}/.well-known/oauth-protected-resource/g/{}/mcp",
-            self.racine, self.id
-        )
-    }
-
     /// Le WebSocket par lequel Glucose se relie.
     pub fn websocket(&self) -> String {
         let racine = self

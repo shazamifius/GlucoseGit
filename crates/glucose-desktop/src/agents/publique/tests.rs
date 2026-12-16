@@ -181,49 +181,21 @@ fn noms_des_outils(j: &Json) -> Vec<String> {
         .collect()
 }
 
+/// Sans clé, `401` : c'est ce qui lance l'autorisation chez Claude (un `200` ne la lance jamais).
+/// Le défi qui nomme la découverte, le relais l'ajoute, et la découverte, il la répond seul
+/// (🐞 141) : Glucose n'en garde aucune copie.
 #[test]
-fn la_decouverte_dit_ce_qu_il_faut_a_claude_pour_choisir_son_document_d_identite() {
-    let b = Banc::nouveau("decouverte");
-    let (s, ressource, _) = b.requete("GET", "/.well-known/oauth-protected-resource", &[], "");
-    assert_eq!(s, 200);
-    assert_eq!(
-        ressource.get("resource").and_then(Json::as_str),
-        Some(b.adresses.mcp().as_str())
-    );
-    let (_, guichet, _) = b.requete("GET", "/.well-known/oauth-authorization-server", &[], "");
-    assert_eq!(
-        guichet.get("issuer").and_then(Json::as_str),
-        Some(b.adresses.base().as_str())
-    );
-    assert_eq!(
-        guichet.get("client_id_metadata_document_supported"),
-        Some(&Json::Bool(true))
-    );
-    let methodes = guichet
-        .get("token_endpoint_auth_methods_supported")
-        .expect("méthodes");
-    assert_eq!(methodes, &Json::Liste(vec![Json::from("none")]));
-    let defis = guichet
-        .get("code_challenge_methods_supported")
-        .expect("défis");
-    assert_eq!(defis, &Json::Liste(vec![Json::from("S256")]));
-}
-
-/// Sans clé, `401` et l'adresse de la découverte : c'est ce qui lance l'autorisation chez Claude
-/// (un `200` ne la lance jamais).
-#[test]
-fn sans_cle_la_porte_rend_401_et_dit_ou_lire_la_decouverte() {
+fn sans_cle_la_porte_rend_401_et_ne_sert_aucune_decouverte() {
     let b = Banc::nouveau("sans-cle");
-    let (s, _, entetes) = b.requete("POST", "/mcp", &[], &ancien(1, "tools/list", ""));
+    let (s, _, _) = b.requete("POST", "/mcp", &[], &ancien(1, "tools/list", ""));
     assert_eq!(s, 401);
-    let defi = entetes
-        .iter()
-        .find(|(k, _)| *k == "www-authenticate")
-        .expect("un défi");
-    assert_eq!(
-        defi.1,
-        format!("Bearer resource_metadata=\"{}\"", b.adresses.metadonnees())
-    );
+    for document in [
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-authorization-server",
+    ] {
+        let (s, _, _) = b.requete("GET", document, &[], "");
+        assert_eq!(s, 404, "{document} : le relais seul la répond");
+    }
     let (s, _) = b.mcp("une-cle-inventee", &ancien(1, "tools/list", ""));
     assert_eq!(s, 401);
 }
@@ -587,10 +559,6 @@ fn les_adresses_d_un_glucose_se_tirent_du_relais_et_de_son_identifiant() {
     let a = Adresses::nouvelles("https://relais.exemple/", "0123");
     assert_eq!(a.mcp(), "https://relais.exemple/g/0123/mcp");
     assert_eq!(a.websocket(), "wss://relais.exemple/g/0123/glucose");
-    assert_eq!(
-        a.metadonnees(),
-        "https://relais.exemple/.well-known/oauth-protected-resource/g/0123/mcp"
-    );
     assert_eq!(
         Adresses::nouvelles("http://127.0.0.1:8787", "0").websocket(),
         "ws://127.0.0.1:8787/g/0/glucose"

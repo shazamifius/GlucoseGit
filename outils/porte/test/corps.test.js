@@ -47,7 +47,12 @@ async function demander(corps) {
       get: () => ({ passer: async (d) => (passe.push(d), new Response("{}", { status: 200 })) }),
     },
   };
-  const requete = new Request(`https://relais.test/g/${ID}/mcp`, { method: "POST", body: corps, duplex: "half" });
+  const requete = new Request(`https://relais.test/g/${ID}/mcp`, {
+    method: "POST",
+    headers: { authorization: "Bearer une-cle" },
+    body: corps,
+    duplex: "half",
+  });
   return { reponse: await relais.fetch(requete, env), passe };
 }
 

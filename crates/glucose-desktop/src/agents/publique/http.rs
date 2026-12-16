@@ -130,12 +130,6 @@ pub fn traiter(r: &Requete, c: &Contexte<'_>) -> Reponse {
     let guichet = || c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
     let corps_json = || Json::lire(&r.corps).unwrap_or(Json::objet([]));
     let issue = match (r.methode.as_str(), r.chemin.as_str()) {
-        ("GET", "/.well-known/oauth-protected-resource") => {
-            Ok((200, oauth::decouverte_de_la_ressource(c.adresses)))
-        }
-        ("GET", "/.well-known/oauth-authorization-server") => {
-            Ok((200, oauth::decouverte_du_guichet(c.adresses)))
-        }
         ("POST", "/register") => oauth::inscrire(&corps_json()).map(|j| (201, j)),
         ("POST", "/authorize/demande") => {
             let params = corps_json();
@@ -198,16 +192,15 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
         let g = c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
         g.etat.accord_de(k).cloned()
     });
+    // Le défi (`www-authenticate`) et la découverte qu'il nomme se déduisent de l'adresse : le
+    // relais les répond seul, même quand Glucose dort (🐞 141, `outils/porte/src/decouverte.js`).
     let Some(accord) = accord else {
-        let mut rep: Reponse = Refus {
+        return Refus {
             statut: 401,
             code: "invalid_token",
             description: "une clé de ce Glucose est requise".into(),
         }
         .into();
-        let defi = format!("Bearer resource_metadata=\"{}\"", c.adresses.metadonnees());
-        rep.entetes.push(("www-authenticate", defi));
-        return rep;
     };
     if r.entete("origin")
         .is_some_and(|o| !o.starts_with("https://"))

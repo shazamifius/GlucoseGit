@@ -60,19 +60,30 @@ export const SCRIPT = `"use strict";
     }
     return false;
   };
+  // Glucose absent (503) ou muet (504) : un téléphone dort dès qu'on change d'appli. La page
+  // attend son réveil au lieu de s'arrêter (🐞 141).
+  const dort = (statut) => statut === 503 || statut === 504;
+  const ALLER = dire.textContent;
+  const REVEILLER = "Ton Glucose n'est pas ouvert (sur un téléphone, il dort dès qu'on change d'appli) : ouvre-le, cette page l'attend.";
   let demande;
-  try {
-    const [statut, d] = await appeler("/authorize/demande", params);
-    if (statut !== 200) {
+  for (;;) {
+    let statut, d;
+    try {
+      [statut, d] = await appeler("/authorize/demande", params);
+    } catch {
+      fin("Le relais ne répond pas.");
+      return;
+    }
+    if (statut === 200) { demande = d; break; }
+    if (!dort(statut)) {
       code.textContent = "—";
       fin(d.error_description || "Ton Glucose n'a pas pu recevoir cette demande.");
       return;
     }
-    demande = d;
-  } catch {
-    fin("Le relais ne répond pas.");
-    return;
+    dire.textContent = REVEILLER;
+    await new Promise((r) => setTimeout(r, 2000));
   }
+  dire.textContent = ALLER;
   qui.textContent = "« " + demande.client.nom + " » (" + demande.client.hote +
     ") demande l'accès au document ouvert dans ton Glucose.";
   code.textContent = demande.code.split("").join(" ");
@@ -80,7 +91,9 @@ export const SCRIPT = `"use strict";
     await new Promise((r) => setTimeout(r, 1000));
     let e;
     try {
-      const [, reponse] = await appeler("/authorize/attente", { demande: demande.demande });
+      const [statut, reponse] = await appeler("/authorize/attente", { demande: demande.demande });
+      if (dort(statut)) { dire.textContent = REVEILLER; continue; }
+      dire.textContent = ALLER;
       e = reponse;
     } catch {
       continue;
