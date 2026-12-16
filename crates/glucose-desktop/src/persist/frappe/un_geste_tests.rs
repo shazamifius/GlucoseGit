@@ -160,6 +160,66 @@ fn le_scribe_en_avance_ne_coupe_pas_une_saisie() {
     );
 }
 
+/// Ce que le fichier dit de son dernier instantané : les octets écrits depuis, et sa taille.
+fn depuis_l_instantane(chemin: &Path) -> (usize, u64, u64) {
+    let o = histoire::ouvrir(&mut std::fs::File::open(chemin).unwrap()).unwrap();
+    let t = o.taille_de_l_instantane;
+    (o.instantanes.len(), o.octets_depuis_l_instantane, t)
+}
+
+/// **Tué pendant une saisie dont l'instantané est retenu** (le chef, 16/12 5 h 37) : l'instantané
+/// était dû et attendait la fin de la saisie ; à la réouverture, chaque lettre est là.
+#[test]
+fn tue_pendant_un_instantane_retenu_chaque_lettre_revient() {
+    let d = dossier("saisie-instantane-retenu");
+    let chemin = d.join("note.glucose");
+    let (mut app, _) = taper_une_note(&d, 3);
+    app.commit_editing();
+    noter(&mut app, "autre", "titre");
+    image_apres_le_scribe(&mut app);
+    app.start_text_edit("autre".into(), "titre".into());
+    for i in 1..=60 {
+        app.apply_text_command(Command::Insert(format!("\nligne {i}")), false);
+        image_apres_le_scribe(&mut app);
+    }
+    let (_, depuis, taille) = depuis_l_instantane(&chemin);
+    assert!(
+        depuis >= taille,
+        "un instantané dû ({depuis} ≥ {taille}), retenu"
+    );
+    drop(app);
+    let mut relance = application(&d);
+    relance.retrouver_le_travail(None);
+    let session = relance.editing_session.as_ref().expect("en édition");
+    assert_eq!(session.buffer, texte_tape(60), "chaque lettre");
+}
+
+/// **Une saisie laissée ouverte, d'autres gestes qui s'écrivent** (une IA qui travaille la nuit) :
+/// chacun libère les pas retenus, et l'instantané passe — le journal ne grandit pas sans lui.
+#[test]
+fn une_saisie_laissee_ouverte_n_empeche_pas_l_instantane() {
+    let d = dossier("saisie-ouverte-la-nuit");
+    let chemin = d.join("note.glucose");
+    let (mut app, _) = taper_une_note(&d, 2);
+    image_apres_le_scribe(&mut app);
+    let avant = depuis_l_instantane(&chemin).0;
+    for i in 0..30 {
+        noter(
+            &mut app,
+            &format!("ia-{i}"),
+            "une note de l'IA, pendant la nuit",
+        );
+        image_apres_le_scribe(&mut app);
+    }
+    let (apres, depuis, taille) = depuis_l_instantane(&chemin);
+    assert!(apres > avant, "un instantané posé ({avant} → {apres})");
+    assert!(
+        depuis < 2 * taille,
+        "le journal borné : {depuis} octets pour {taille}"
+    );
+    assert!(app.editing_session.is_some(), "la saisie toujours ouverte");
+}
+
 /// Deux saisies dans la même image — valider une note, en ouvrir une autre, y taper — restent
 /// deux gestes : seuls les pas d'une même saisie se fondent.
 #[test]

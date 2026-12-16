@@ -1,4 +1,44 @@
 [
- {"nom": "l'ancienne lecture : seul le pas en cours compte, la saisie ouverte non", "fichier": "crates/glucose-desktop/src/persist/disque.rs", "avant": "            let geste_ouvert = self.store.in_live_edit() || self.editing_session.is_some();", "apres": "            let geste_ouvert = self.store.in_live_edit();", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "persist::frappe::un_geste_tests"]},
- {"nom": "l'instantané n'attend aucun geste ouvert", "fichier": "crates/glucose-desktop/src/persist/disque.rs", "avant": "            let geste_ouvert = self.store.in_live_edit() || self.editing_session.is_some();", "apres": "            let geste_ouvert = false;", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "persist::frappe::un_geste_tests"]}
+ {
+  "nom": "l'ancienne lecture : l'instantané n'attend pas les pas retenus d'une saisie",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "        if !geste_ouvert && self.retenue.is_none() && self.scribe.instantane_du() {",
+  "apres": "        if !geste_ouvert && self.scribe.instantane_du() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "persist::frappe::un_geste_tests"
+  ]
+ },
+ {
+  "nom": "l'instantané attend toute saisie ouverte, même libérée par d'autres gestes",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "            e.instantane_s_il_est_du(&self.store.project, self.store.in_live_edit());",
+  "apres": "            e.instantane_s_il_est_du(&self.store.project, self.store.in_live_edit() || self.editing_session.is_some());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "persist::frappe::un_geste_tests"
+  ]
+ },
+ {
+  "nom": "le texte en cours ne va plus au fichier de saisie",
+  "fichier": "crates/glucose-desktop/src/persist/frappe.rs",
+  "avant": "        e.saisir(&self.store.project.active_board_id, en_cours);",
+  "apres": "        let _ = en_cours;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "persist::frappe::un_geste_tests"
+  ]
+ }
 ]

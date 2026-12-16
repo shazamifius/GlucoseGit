@@ -2,8 +2,8 @@
  {
   "nom": "SINGE-230 — un instantané ne se pose pas sous un geste ouvert",
   "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
-  "avant": "        if !geste_ouvert && self.scribe.instantane_du() {",
-  "apres": "        if self.scribe.instantane_du() {",
+  "avant": "        if !geste_ouvert && self.retenue.is_none() && self.scribe.instantane_du() {",
+  "apres": "        if self.retenue.is_none() && self.scribe.instantane_du() {",
   "cmd": [
    "cargo",
    "test",

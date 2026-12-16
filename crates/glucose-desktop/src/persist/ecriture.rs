@@ -248,8 +248,13 @@ impl Ecriture {
     /// sur son fil, et le dit après coup (fiche 326). Un geste encore ouvert a déjà changé
     /// `projet` sans être écrit : l'instantané le compterait deux fois au rejeu (la graine
     /// 7548). Il attend la fin du geste — le drapeau reste levé jusque-là.
+    ///
+    /// **Il attend aussi les pas retenus d'une saisie** (🐞 136, fiche 370) : chaque pas se ferme,
+    /// mais l'instantané les libérerait, et la saisie s'écrirait en deux gestes. Le journal ne
+    /// grandit pas pendant ce temps — les pas restent en mémoire, le texte en cours va au fichier
+    /// de saisie ; tout autre geste écrit les libère d'abord, et l'instantané passe alors.
     pub fn instantane_s_il_est_du(&mut self, projet: &Project, geste_ouvert: bool) {
-        if !geste_ouvert && self.scribe.instantane_du() {
+        if !geste_ouvert && self.retenue.is_none() && self.scribe.instantane_du() {
             self.instantane(projet);
         }
     }
