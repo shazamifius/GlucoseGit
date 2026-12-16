@@ -9,6 +9,13 @@ même cible Cargo : seul ce qui change se recompile), puis joue les trois bancs 
 en tournant l'ordre à chaque tour**. A2 mesure ce que vaut l'écart entre deux binaires identiques : un
 écart A/B qui n'en dépasse pas l'écart A/A2 n'est pas un écart. Rend, par mesure, la médiane, le
 p99 (le plus grand quand il y a moins de cent tours) et le plus petit, par binaire.
+
+**Compilé en `opt-level = 3`, comme la version livrée** (🐞 152, fiche 388) : le profil des épreuves
+laisse notre code en `opt-level = 1`, et là, deux commits dont le code des lueurs est identique octet
+pour octet s'écartaient de +5,2 % (plein écran) — la disposition du code par le compilateur, pas le
+code : au niveau livré, le même écart tombe à +0,1 %. Même au niveau livré, ±4 % d'un binaire à un
+autre de même source restent possibles (le mélange seul : −3,8 %), qu'A2 ne voit pas : un écart
+plus petit ne s'attribue pas à un commit.
 """
 import json, os, re, shutil, statistics, subprocess, sys
 
@@ -29,7 +36,8 @@ def construire(commit, dossier):
     cible = os.path.join(RACINE, "target", "banc")
     sortie = subprocess.run(
         ["cargo", "test", "-p", "glucose-desktop", "--lib", "--no-run", "--message-format=json"],
-        cwd=dossier, env={**os.environ, "CARGO_TARGET_DIR": cible}, check=True,
+        cwd=dossier, check=True,
+        env={**os.environ, "CARGO_TARGET_DIR": cible, "CARGO_PROFILE_DEV_OPT_LEVEL": "3"},
         stdout=subprocess.PIPE, text=True,
     ).stdout
     for ligne in sortie.splitlines():
