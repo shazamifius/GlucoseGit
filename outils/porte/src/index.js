@@ -17,6 +17,7 @@ import {
   empreinteDuSecret,
   entetesPourGlucose,
   erreur,
+  lireLeCorps,
   identifiantDuSecret,
   reponseDeGlucose,
 } from "./aiguillage.js";
@@ -69,8 +70,8 @@ export default {
     if (ou.sorte === "glucose") return porte.fetch(requete);
     const longueur = Number(requete.headers.get("content-length") ?? 0);
     if (longueur > CORPS_MAX) return erreur(413, "trop_lourd", "Cette demande est trop lourde pour le relais.");
-    const corps = ["GET", "HEAD"].includes(requete.method) ? "" : await requete.text();
-    if (corps.length > CORPS_MAX) return erreur(413, "trop_lourd", "Cette demande est trop lourde pour le relais.");
+    const corps = ["GET", "HEAD"].includes(requete.method) ? "" : await lireLeCorps(requete.body, CORPS_MAX);
+    if (corps === null) return erreur(413, "trop_lourd", "Cette demande est trop lourde pour le relais.");
     return porte.passer({
       methode: requete.method,
       chemin: ou.chemin,

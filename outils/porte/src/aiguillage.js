@@ -120,6 +120,36 @@ export function reponseDeGlucose(r) {
   return new Response(statut === 204 || statut === 202 ? null : corps, { status: statut, headers });
 }
 
+/**
+ * **Lire un corps sans jamais le laisser dépasser** : morceau par morceau, et coupé dès que
+ * `max` octets sont passés — jamais lu en entier pour être mesuré ensuite. Un corps sans longueur
+ * annoncée (envoyé par morceaux, lentement) remplirait sinon la mémoire du relais avant d'être
+ * refusé. Rend le texte (UTF-8, comme `Request.text()`), ou `null` au-delà de la limite.
+ */
+export async function lireLeCorps(flux, max) {
+  if (!flux) return "";
+  const lecteur = flux.getReader();
+  const morceaux = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await lecteur.cancel("trop lourd");
+      return null;
+    }
+    morceaux.push(value);
+  }
+  const tout = new Uint8Array(total);
+  let ou = 0;
+  for (const m of morceaux) {
+    tout.set(m, ou);
+    ou += m.byteLength;
+  }
+  return new TextDecoder().decode(tout);
+}
+
 /** Une erreur du relais lui-même, à la forme d'OAuth (RFC 6749 § 5.2). */
 export function erreur(statut, code, description) {
   return new Response(JSON.stringify({ error: code, error_description: description }), {

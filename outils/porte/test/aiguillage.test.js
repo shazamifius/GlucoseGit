@@ -1,4 +1,4 @@
-// Les épreuves du relais : `node --test outils/porte/test` — sans dépendance.
+// Les épreuves du relais : `node --test outils/porte/test/*.test.js` — sans dépendance.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";

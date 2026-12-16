@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "Le corps lu en entier, puis mesuré (le code d'avant)",
+  "fichier": "outils/porte/src/index.js",
+  "avant": "await lireLeCorps(requete.body, CORPS_MAX);\n    if (corps === null)",
+  "apres": "await requete.text();\n    if (corps.length > CORPS_MAX)",
+  "cmd": ["node", "--test", "outils/porte/test/corps.test.js"]
+ },
+ {
+  "nom": "Le flux refusé n'est pas annulé",
+  "fichier": "outils/porte/src/aiguillage.js",
+  "avant": "      await lecteur.cancel(\"trop lourd\");\n",
+  "apres": "",
+  "cmd": ["node", "--test", "outils/porte/test/corps.test.js"]
+ },
+ {
+  "nom": "La limite comptée en lettres, pas en octets",
+  "fichier": "outils/porte/src/aiguillage.js",
+  "avant": "    total += value.byteLength;",
+  "apres": "    total += value.byteLength / 2;",
+  "cmd": ["node", "--test", "outils/porte/test/corps.test.js"]
+ }
+]
