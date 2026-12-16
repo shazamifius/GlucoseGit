@@ -73,6 +73,42 @@ public class MainActivity extends GameActivity {
     /** **VIE-3** (fiche 173) : l'activité est détruite — Glucose finit, puis son processus part. */
     private static native void recevoirLaFin();
 
+    /** **« Fermer la porte », touché dans la notification de la garde** (fiche 376), par
+     *  {@link FermerLaPorte} : Rust ferme la porte par le chemin du menu. */
+    static native void recevoirLaPorteFermee();
+
+    /**
+     * **La porte aux IA s'ouvre : la garde la tient** (🐞 141, option A, fiche 376) — le service au
+     * premier plan {@link PorteOuverte}, pour qu'Android ne gèle pas Glucose quand on passe à
+     * l'appli de l'IA. Appelé par Rust au geste « Ouvrir la porte » (ou à sa réouverture au
+     * lancement) : Glucose est au premier plan, Android permet de lancer le service. La
+     * notification se demande une fois ; refusée, le service tourne quand même.
+     */
+    public void ouvrirLaGarde() {
+        runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(
+                        new String[] {android.Manifest.permission.POST_NOTIFICATIONS}, 141);
+            }
+            PorteOuverte.demandee = true;
+            ContextCompat.startForegroundService(this, new Intent(this, PorteOuverte.class));
+        });
+    }
+
+    /**
+     * **La porte se ferme : la garde part** — jamais au-delà de la porte ouverte (fiche 376). Sur
+     * le fil de l'interface, comme l'ouverture : une porte ouverte puis fermée aussitôt ne laisse
+     * pas la garde se lancer après son arrêt.
+     */
+    public void fermerLaGarde() {
+        runOnUiThread(() -> {
+            PorteOuverte.demandee = false;
+            stopService(new Intent(this, PorteOuverte.class));
+        });
+    }
+
     /**
      * Où en est une mise à jour confiée à Android (MAJ-ANDROID-1, fiche 58) : 1, il faut
      * autoriser Glucose à installer des applications ; 2, Android demande la confirmation ;

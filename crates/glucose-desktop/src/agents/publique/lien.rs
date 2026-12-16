@@ -38,6 +38,32 @@ pub struct Lien {
     pub guichet: Arc<Mutex<Guichet>>,
     pub etat: Arc<Mutex<EtatDuLien>>,
     pub adresses: Adresses,
+    fichier: PathBuf,
+}
+
+/// **De quoi fermer la porte depuis n'importe quel fil** (fiche 376) : arrêter le lien et écrire
+/// la porte fermée. Le menu s'en sert ; la notification d'Android aussi, depuis son propre fil —
+/// la boucle de Glucose, en pause derrière une autre appli, n'entendrait pas son réveil.
+/// Refermer une porte fermée ne change rien.
+#[derive(Clone)]
+pub struct Fermeture {
+    arret: Arc<AtomicBool>,
+    guichet: Arc<Mutex<Guichet>>,
+    fichier: PathBuf,
+}
+
+impl Fermeture {
+    pub fn fermer(&self) -> Result<(), String> {
+        self.arret.store(true, Ordering::Relaxed);
+        let mut etat = self
+            .guichet
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .etat
+            .clone();
+        etat.ouverte = false;
+        super::accords::enregistrer(&self.fichier, &etat)
+    }
 }
 
 impl Drop for Lien {
@@ -47,6 +73,14 @@ impl Drop for Lien {
 }
 
 impl Lien {
+    pub fn fermeture(&self) -> Fermeture {
+        Fermeture {
+            arret: Arc::clone(&self.arret),
+            guichet: Arc::clone(&self.guichet),
+            fichier: self.fichier.clone(),
+        }
+    }
+
     pub fn etat(&self) -> EtatDuLien {
         self.etat
             .lock()
@@ -73,6 +107,7 @@ pub fn lancer(racine: &str, etat: Etat, fichier: PathBuf, boite: Boite) -> Lien 
         guichet: Arc::new(Mutex::new(Guichet::nouveau(etat))),
         etat: Arc::new(Mutex::new(EtatDuLien::EnRoute)),
         adresses: adresses.clone(),
+        fichier: fichier.clone(),
     };
     let partage = Partage {
         adresses,

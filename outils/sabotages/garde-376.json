@@ -1,0 +1,197 @@
+[
+ {
+  "nom": "l'ouverture ne prend pas la garde",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        crate::plateforme::garde::prendre(Box::new(move || {\n",
+  "apres": "        std::mem::drop(Box::new(move || {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "la fermeture ne rend pas la garde (au-delà de la porte ouverte)",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        crate::plateforme::garde::rendre();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "la boucle n'écoute pas la notification",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "        self.suivre_la_garde();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "une demande sert toujours",
+  "fichier": "crates/glucose-desktop/src/plateforme/garde.rs",
+  "avant": "    avec(|e| e.fermer.swap(false, Ordering::AcqRel))\n",
+  "apres": "    avec(|e| e.fermer.load(Ordering::Acquire))\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "le service sans son type",
+  "fichier": "android/app/src/main/AndroidManifest.xml",
+  "avant": "            android:foregroundServiceType=\"specialUse\"\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "Rust appelle une méthode qui n'existe pas",
+  "fichier": "crates/glucose-android/src/garde.rs",
+  "avant": "jni_str!(\"fermerLaGarde\")",
+  "apres": "jni_str!(\"fermerLaPorteGardee\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "le récepteur ouvert aux autres applications",
+  "fichier": "android/app/src/main/AndroidManifest.xml",
+  "avant": "            android:name=\".FermerLaPorte\"\n            android:exported=\"false\" />\n",
+  "apres": "            android:name=\".FermerLaPorte\"\n            android:exported=\"true\" />\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "la garde survit au balayage de la tâche",
+  "fichier": "android/app/src/main/AndroidManifest.xml",
+  "avant": "            android:stopWithTask=\"true\">",
+  "apres": "            >",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "le service relancé sans Glucose reste",
+  "fichier": "android/app/src/main/java/com/glucose/app/PorteOuverte.java",
+  "avant": "        if (!demandee) {\n            stopSelf();\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "l'ouverture ne dit pas la demande",
+  "fichier": "android/app/src/main/java/com/glucose/app/MainActivity.java",
+  "avant": "            PorteOuverte.demandee = true;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "le service s'arrête avant startForeground (il planterait)",
+  "fichier": "android/app/src/main/java/com/glucose/app/PorteOuverte.java",
+  "avant": "        ServiceCompat.startForeground(this, NUMERO, note, type);\n        // Après",
+  "apres": "        // Après",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "la notification attend la boucle pour fermer (en pause, elle n'entend rien)",
+  "fichier": "crates/glucose-desktop/src/plateforme/garde.rs",
+  "avant": "    fermer();\n    signaler(false);\n",
+  "apres": "    drop(fermer);\n    signaler(false);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "la notification laisse la garde",
+  "fichier": "crates/glucose-desktop/src/plateforme/garde.rs",
+  "avant": "    fermer();\n    signaler(false);\n",
+  "apres": "    fermer();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "la garde se rend deux fois",
+  "fichier": "crates/glucose-desktop/src/plateforme/garde.rs",
+  "avant": "    tenue && signaler(false)",
+  "apres": "    let _ = tenue;\n    signaler(false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ },
+ {
+  "nom": "le dialogue resté ouvert dit encore la porte ouverte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "            if matches!(self.ui.question, Some((_, Suite::PortePublique))) {\n                self.montrer_la_porte_publique();\n            }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "garde_376"
+  ]
+ }
+]

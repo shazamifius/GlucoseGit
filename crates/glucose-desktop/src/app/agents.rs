@@ -244,6 +244,7 @@ impl GlucoseApp {
     /// derrière un autre (LECTURE-1) — la discussion d'abord, qui en est un (DISCUSSION-1, fiche
     /// 129).
     pub(crate) fn suivre_les_agents(&mut self) {
+        self.suivre_la_garde();
         self.suivre_la_discussion();
         self.suivre_l_arbre();
         let agents = &mut self.lancement.agents;

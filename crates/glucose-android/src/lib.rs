@@ -10,6 +10,7 @@
 use winit::platform::android::activity::AndroidApp;
 use winit::platform::android::EventLoopBuilderExtAndroid;
 
+mod garde;
 mod partage;
 mod presse_papiers;
 mod video;
@@ -24,6 +25,7 @@ fn android_main(app: AndroidApp) {
     journal::rediriger_la_sortie();
     selecteur::brancher(&app);
     feuille::brancher(&app);
+    garde::brancher(&app);
     installation::brancher(&app);
     batterie::brancher(&app);
     sortie::brancher(&app);

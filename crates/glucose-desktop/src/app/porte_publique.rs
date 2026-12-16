@@ -46,7 +46,16 @@ impl GlucoseApp {
             .relais
             .clone()
             .unwrap_or_else(crate::agents::publique::relais);
-        self.lancement.agents.publique = Some(lien::lancer(&racine, etat, fichier, boite));
+        let lien = lien::lancer(&racine, etat, fichier, boite);
+        // Sous Android, la garde la tient ouverte quand on passe à une autre appli, et sa
+        // notification sait la fermer (fiche 376).
+        let fermeture = lien.fermeture();
+        crate::plateforme::garde::prendre(Box::new(move || {
+            if let Err(e) = fermeture.fermer() {
+                crate::dire_erreur!("[Glucose] porte publique : {e}");
+            }
+        }));
+        self.lancement.agents.publique = Some(lien);
         self.ui.porte_ouverte = true;
     }
 
@@ -168,20 +177,28 @@ impl GlucoseApp {
         self.montrer_la_porte_publique();
     }
 
+    /// **« Fermer la porte », touché dans la notification de la garde** (fiche 376) : la porte
+    /// est déjà fermée, sur le fil de la notification ; Glucose, à son retour, la range comme le
+    /// menu.
+    pub(crate) fn suivre_la_garde(&mut self) {
+        if crate::plateforme::garde::fermeture_demandee() {
+            self.fermer_la_porte_publique();
+            // Son dialogue, resté ouvert derrière l'autre appli, dirait encore « Ouverte » : il
+            // se redit (essayé au téléphone virtuel).
+            if matches!(self.ui.question, Some((_, Suite::PortePublique))) {
+                self.montrer_la_porte_publique();
+            }
+        }
+    }
+
     /// **Ferme la porte** : le lien s'arrête, plus rien n'entre ; les IA gardent leur place, et
     /// la retrouvent à la prochaine ouverture.
     fn fermer_la_porte_publique(&mut self) {
         let Some(l) = self.lancement.agents.publique.take() else {
             return;
         };
-        let mut etat = l
-            .guichet
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .etat
-            .clone();
-        etat.ouverte = false;
-        if let Err(e) = accords::enregistrer(&self.disque.porte_publique, &etat) {
+        crate::plateforme::garde::rendre();
+        if let Err(e) = l.fermeture().fermer() {
             crate::dire_erreur!("[Glucose] porte publique : {e}");
         }
         // Collaborer reste allumé tant qu'un canevas est partagé (fiche 117).

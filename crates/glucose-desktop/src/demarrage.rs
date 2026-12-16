@@ -57,6 +57,8 @@ pub fn lancer(
     // `SIGTERM`, `Ctrl+C`, le terminal qui se ferme : Glucose finit au lieu d'être tué — sous
     // Linux (FIN-SESSION-1).
     app.lancement.signaux = crate::plateforme::fin::ecouter_les_signaux(reveil_de(&event_loop));
+    // « Fermer la porte » touché dans la notification de la garde (🐞 141, fiche 376).
+    crate::plateforme::garde::brancher(reveil_de(&event_loop));
     app.retrouver_le_travail(document);
     // Après la reprise, dont les messages passeraient devant celui-ci (MOTEUR-1).
     let version = cycle::courante().to_string();

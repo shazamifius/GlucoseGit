@@ -13,6 +13,12 @@
          confirmation du système si elle le déclare (PackageInstaller.java, AOSP). L'accord, lui,
          est donné dans Glucose : la question « Installer » ou « Plus tard ». -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- **La garde de la porte** (🐞 141, option A, fiche 376) : tant que la porte aux IA
+         publiques est ouverte, un service au premier plan empêche Android de geler Glucose quand
+         on passe à l'appli de l'IA ; sa notification dit la porte ouverte et sait la fermer. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="Glucose"
@@ -27,6 +33,23 @@
              chaque réglage du système (VIE-3, fiche 173) : la taille du texte, la langue, le
              sens d'écriture… Glucose ne lit aucune ressource d'Android qui en dépende, et
              `winit` ne sait pas recréer sa boucle — une activité recréée fermait Glucose. -->
+        <!-- `specialUse` : aucun autre type ne couvre un serveur pour l'IA qu'on a autorisée
+             (`dataSync` est borné à 6 h par jour depuis Android 15 ; fiche 376). `stopWithTask` :
+             Glucose balayé des applis récentes, la garde part avec lui (sinon Android la relance
+             seule, sans Glucose, et sa notification ment). -->
+        <service
+            android:name=".PorteOuverte"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="true">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Glucose sert de serveur MCP à l'IA que l'utilisateur a autorisée, par un relais, tant que l'utilisateur laisse sa porte ouverte." />
+        </service>
+        <receiver
+            android:name=".FermerLaPorte"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
