@@ -93,5 +93,24 @@
    "--lib",
    "dbus_"
   ]
+ },
+ {
+  "nom": "dbus — la structure vide admise",
+  "fichier": "crates/glucose-desktop/src/plateforme/dbus/valeur.rs",
+  "avant": "                if champs.is_empty() {\n",
+  "apres": "                if champs.is_empty() && champs.capacity() > usize::MAX - 1 {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "dbus_"
+  ]
  }
 ]

@@ -2,7 +2,7 @@
 # à graine fixe, en quelques secondes ; ici, une graine tirée au hasard, trois mille fois plus de
 # tours, et la mémoire bornée à celle de la plus petite machine de la charte : une bombe qui
 # remplirait la mémoire fait tomber la tâche au lieu de passer. La graine s'écrit avant de tourner :
-# un échec se rejoue à l'identique sur un poste.
+# un échec se rejoue à l'identique sur un poste. Puis `cargo-fuzz`, guidé par la couverture (plus bas).
 # À part de la CI : elle ne bloque rien.
 name: Fuzz
 
@@ -40,3 +40,51 @@ jobs:
           echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite"
           ulimit -v 4194304
           FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite
+
+  # **Le fuzz guidé par la couverture** (decisions/28) : `cargo-fuzz` et libFuzzer, sous Rust
+  # « nightly » dans cette seule tâche. Chaque cible part de ses graines (`fuzz/graines`, de vrais
+  # fichiers) et des mêmes versions de dépendances que l'application (son `Cargo.lock`). libFuzzer
+  # s'arrête sur une panique, un dépassement de 4 Gio ou une allocation démesurée, et garde le
+  # fichier qui l'a causé (l'artefact de la tâche) : il se rejoue par `cargo fuzz run <cible> <fichier>`.
+  couverture:
+    name: cargo-fuzz, ${{ matrix.cible }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cible: [automerge_tauri, json_tauri, fichier_glucose, geste, dbus]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: nightly
+
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2
+        with:
+          tool: cargo-fuzz
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: fuzz
+
+      - name: Les versions de l'application
+        run: cp Cargo.lock fuzz/Cargo.lock
+
+      - name: Dix minutes de fuzz
+        env:
+          CIBLE: ${{ matrix.cible }}
+        run: |
+          set -eu
+          mkdir -p "fuzz/corpus/$CIBLE"
+          cargo fuzz run "$CIBLE" "fuzz/corpus/$CIBLE" "fuzz/graines/$CIBLE" -- -max_total_time=600 -rss_limit_mb=4096
+
+      - name: Le fichier qui a fait tomber la cible
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fuzz-${{ matrix.cible }}
+          path: fuzz/artifacts/

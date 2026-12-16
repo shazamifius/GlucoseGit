@@ -1,0 +1,57 @@
+# **Le fuzz guidé par la couverture** (décision du chef, 16/12 ; decisions/28, fiche 392 § 3) :
+# `cargo fuzz run <cible>`, sous Rust « nightly », dans la seule tâche « Fuzz » de la CI. Hors de
+# l'espace de travail (son propre `[workspace]`) : rien de ce dossier n'entre dans ce qu'on publie,
+# et `libfuzzer-sys` n'est la dépendance d'aucune application.
+[package]
+name = "glucose-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+glucose-core = { path = "../crates/glucose-core" }
+glucose-desktop = { path = "../crates/glucose-desktop" }
+
+[workspace]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "automerge_tauri"
+path = "cibles/automerge_tauri.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "json_tauri"
+path = "cibles/json_tauri.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fichier_glucose"
+path = "cibles/fichier_glucose.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "geste"
+path = "cibles/geste.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dbus"
+path = "cibles/dbus.rs"
+test = false
+doc = false
+bench = false

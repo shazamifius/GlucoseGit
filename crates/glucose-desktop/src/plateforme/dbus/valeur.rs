@@ -265,6 +265,11 @@ impl Lecteur<'_> {
                     champs.push(self.valeur(s, i, profondeur + 1)?);
                 }
                 *i += 1;
+                if champs.is_empty() {
+                    // La spécification les interdit ; et une structure vide ne prend aucun
+                    // octet : un tableau d'elles ne finirait jamais (trouvé par le fuzz).
+                    return Err("une structure vide".into());
+                }
                 Valeur::Struct(champs)
             }
             b'{' => {
