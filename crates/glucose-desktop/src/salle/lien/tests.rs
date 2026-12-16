@@ -1,6 +1,7 @@
 //! Ce qui part par le fil, tour après tour (B1) : les lettres devant ce qui passe.
 
 use super::*;
+use std::time::{Duration, Instant};
 
 /// Un canal qui note ce qui part, et ne reçoit rien.
 #[derive(Default)]
@@ -170,15 +171,28 @@ fn synchro_2_eprouve_un_ping_part_tout_de_suite() {
 #[test]
 fn synchro_2_eprouve_coupe_la_pause_une_fois() {
     let (lien, fil) = un_fil();
+    let mut relance = Relance::default();
+    for _ in 0..6 {
+        relance.patienter(&AtomicBool::new(true), None);
+    }
+    assert_eq!(
+        relance.pause(),
+        Duration::from_secs(60),
+        "la pause la plus longue"
+    );
     lien.eprouver();
     let debut = Instant::now();
-    assert!(fil.patienter(Duration::from_secs(60), &AtomicBool::new(false)));
+    relance.patienter(&AtomicBool::new(false), Some(&fil.presse));
     assert!(
         debut.elapsed() < Duration::from_secs(30), // pas ses 60 s de pause : la distinction, pas un budget
         "{:?}",
         debut.elapsed()
     );
-    assert!(!fil.patienter(Duration::from_millis(150), &AtomicBool::new(false)));
+    assert_eq!(relance.pause(), Duration::from_secs(1), "la série repart");
+    assert!(
+        !fil.presse.load(Ordering::Relaxed),
+        "une fois : le drapeau pris"
+    );
 }
 
 /// BETA6-2 : une lettre d'un schéma plus neuf se dit « trop récente » (à l'écran), une lettre

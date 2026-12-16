@@ -21,9 +21,9 @@
  },
  {
   "nom": "SYNCHRO-2 — relié, le ping attend ses 20 s",
-  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "(presse || dernier_ping.elapsed() > PING)",
-  "apres": "(dernier_ping.elapsed() > PING)",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "(presse || self.dernier_ping.elapsed() > PING)",
+  "apres": "(self.dernier_ping.elapsed() > PING)",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -41,8 +41,8 @@
  },
  {
   "nom": "SYNCHRO-2 — coupé, la pause entière",
-  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "            if self.presse.swap(false, Ordering::Relaxed) {\n                return true;\n            }\n",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "            if presse.is_some_and(|p| p.swap(false, Ordering::Relaxed)) {\n                self.pause = PAUSE_MIN;\n                return;\n            }\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -61,9 +61,9 @@
  },
  {
   "nom": "SYNCHRO-2 — pressé pour toujours",
-  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
-  "avant": "            if self.presse.swap(false, Ordering::Relaxed) {",
-  "apres": "            if self.presse.load(Ordering::Relaxed) {",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
+  "avant": "presse.is_some_and(|p| p.swap(false, Ordering::Relaxed))",
+  "apres": "presse.is_some_and(|p| p.load(Ordering::Relaxed))",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -1,7 +1,6 @@
 //! **Le fil relié à la salle** (CLIENT-1, fiche 117) — comme celui de la porte publique
 //! (`agents/publique/lien.rs`) : il tient un WebSocket vers le relais, s'y relie encore quand le
-//! réseau revient (l'attente double d'une seconde à une minute), et vérifie qu'il vit (`ping`
-//! toutes les 20 s, mort sans `pong` en 10).
+//! réseau revient et vérifie qu'il vit, par la même loi ([`websocket::relance`]).
 //!
 //! Il parle à la boucle par deux files. **Ce qui part** : chaque lettre, scellée en morceaux, est
 //! gardée jusqu'à ce que la salle la rende numérotée — une connexion qui tombe entre l'envoi et le
@@ -16,6 +15,7 @@ use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::agents::Boite;
 use crate::plateforme::hasard;
+use crate::plateforme::websocket::relance::{Battement, Relance, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Lettre;
@@ -23,14 +23,9 @@ use glucose_core::salle::morceaux::{self, Reassemblage, MORCEAU};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
 
 pub use appareils::Moi;
 use coupure::Coupure;
-
-const PING: Duration = Duration::from_secs(20);
-const PONG_MAX: Duration = Duration::from_secs(10);
-const PAUSE_MAX: Duration = Duration::from_secs(60);
 
 /// **Ce que la boucle demande au fil.**
 pub enum Ordre {
@@ -275,7 +270,7 @@ impl Fil {
     }
 
     fn tourner(&mut self, arret: &AtomicBool, etat: &Mutex<EtatDuLien>) {
-        let mut pause = Duration::from_secs(1);
+        let mut relance = Relance::default();
         let mut coupure = Coupure::default();
         while !arret.load(Ordering::Relaxed) {
             let autorisation = self.code.secret_d_ecriture().map(|s| format!("Bearer {s}"));
@@ -294,7 +289,7 @@ impl Fil {
                         crate::dire!("[Glucose] canevas partagé : {retour}");
                     }
                     self.dire_l_etat(etat, EtatDuLien::Relie);
-                    pause = Duration::from_secs(1);
+                    relance.relie();
                     let raison = self.servir(canal, arret);
                     crate::dire!("[Glucose] canevas partagé : {raison}");
                     coupure.perdue();
@@ -307,25 +302,8 @@ impl Fil {
                     self.dire_l_etat(etat, EtatDuLien::Hors(e));
                 }
             }
-            pause = if self.patienter(pause, arret) {
-                Duration::from_secs(1)
-            } else {
-                (pause * 2).min(PAUSE_MAX)
-            };
+            relance.patienter(arret, Some(&self.presse));
         }
-    }
-
-    /// La pause avant l'essai suivant ; rend vrai si on l'a pressée ([`Lien::eprouver`]) : la
-    /// série d'échecs repart alors de sa plus courte pause.
-    fn patienter(&self, pause: Duration, arret: &AtomicBool) -> bool {
-        let debut = Instant::now();
-        while debut.elapsed() < pause && !arret.load(Ordering::Relaxed) {
-            if self.presse.swap(false, Ordering::Relaxed) {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(100));
-        }
-        false
     }
 
     /// **Une connexion**, jusqu'à ce qu'elle meure ou qu'on quitte ; rend pourquoi.
@@ -335,8 +313,7 @@ impl Fil {
         if let Err(e) = canal.envoyer(&depuis(self.dernier)) {
             return e;
         }
-        let mut dernier_ping = Instant::now();
-        let mut pong_attendu: Option<Instant> = None;
+        let mut pouls = Battement::default();
         loop {
             if arret.load(Ordering::Acquire) {
                 // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle (fiche 255).
@@ -346,22 +323,12 @@ impl Fil {
             if let Err(e) = self.un_tour(canal.as_mut(), a_jour) {
                 return e;
             }
-            if pong_attendu.is_some_and(|t| t.elapsed() > PONG_MAX) {
-                return "la salle ne répond plus".into();
-            }
             let presse = self.presse.swap(false, Ordering::Relaxed);
-            if pong_attendu.is_none() && (presse || dernier_ping.elapsed() > PING) {
-                if let Err(e) = canal.envoyer("ping") {
-                    return e;
-                }
-                dernier_ping = Instant::now();
-                pong_attendu = Some(dernier_ping);
+            if let Err(e) = pouls.battre(canal.as_mut(), presse, "la salle ne répond plus") {
+                return e;
             }
-            let recu = match canal.recevoir(Duration::from_millis(25)) {
-                Ok(Some(m)) if m == "pong" => {
-                    pong_attendu = None;
-                    Ok(())
-                }
+            let recu = match canal.recevoir(ECOUTE) {
+                Ok(Some(m)) if pouls.pong(&m) => Ok(()),
                 Ok(Some(m)) => self.recevoir(&m, canal.as_mut(), &mut a_jour),
                 Ok(None) => Ok(()),
                 Err(e) => Err(e),

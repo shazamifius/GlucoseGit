@@ -1,0 +1,5 @@
+[
+ {"nom": "la salle reprend sa copie de la pause la plus longue", "fichier": "crates/glucose-desktop/src/salle/lien.rs", "avant": "pub use appareils::Moi;", "apres": "pub use appareils::Moi;\n#[allow(dead_code)]\nconst PAUSE_MAX: Duration = Duration::from_secs(60);", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "relance"]},
+ {"nom": "la pause ne double plus", "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs", "avant": "        self.pause = (self.pause * 2).min(PAUSE_MAX);", "apres": "        self.pause = self.pause.min(PAUSE_MAX);", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "relance"]},
+ {"nom": "un essai pressé ne fait pas repartir la série", "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs", "avant": "                self.pause = PAUSE_MIN;\n                return;", "apres": "                return;", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "relance", "synchro_2"]}
+]

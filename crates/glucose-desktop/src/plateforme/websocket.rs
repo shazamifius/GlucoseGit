@@ -15,6 +15,7 @@ use std::time::Duration;
 
 #[cfg(not(windows))]
 mod flux;
+pub mod relance;
 pub mod trames;
 #[cfg(windows)]
 mod windows;

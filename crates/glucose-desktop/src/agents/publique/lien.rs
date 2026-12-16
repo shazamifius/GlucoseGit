@@ -1,32 +1,20 @@
 //! **Le lien** : le fil qui tient le WebSocket de ce Glucose vers son relais, tant que la porte
 //! est ouverte — il s'y relie, s'y relie encore quand le réseau revient, et sert chaque requête
-//! sur un fil à elle.
-//!
-//! # Vivant ou pas
-//!
-//! Toutes les [`PING`], le lien envoie `ping` ; le relais répond `pong` sans se réveiller (rien ne
-//! se paie). Sans réponse après [`PONG_MAX`], la connexion est morte — un réseau coupé ne le dit
-//! pas toujours — et le lien en ouvre une autre. Entre deux essais, l'attente double, d'une
-//! seconde à une minute : un relais absent n'est pas martelé.
+//! sur un fil à elle. Vivant ou pas, et l'attente entre deux essais : la loi commune
+//! ([`websocket::relance`]), la même que celle de la salle.
 
 use super::accords::Etat;
 use super::http::{self, Contexte, Reponse, Requete};
 use super::oauth::Guichet;
 use super::Adresses;
 use crate::agents::Boite;
+use crate::plateforme::websocket::relance::{Battement, Relance, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-/// L'intervalle du ping : bien sous la minute d'attente d'une réception (WinHTTP) et le délai où
-/// une box oublie une connexion muette.
-const PING: Duration = Duration::from_secs(20);
-/// Le pong doit être revenu avant.
-const PONG_MAX: Duration = Duration::from_secs(10);
-/// L'attente la plus longue entre deux essais.
-const PAUSE_MAX: Duration = Duration::from_secs(60);
 /// Les requêtes servies en même temps ; au-delà, `503` tout de suite — une IA qui s'emballe ne
 /// lance pas mille fils.
 const EN_COURS_MAX: usize = 16;
@@ -106,7 +94,7 @@ fn dire(etat: &Mutex<EtatDuLien>, partage: &Partage, nouveau: EtatDuLien) {
 }
 
 fn tourner(partage: &Partage, arret: &AtomicBool, etat: &Mutex<EtatDuLien>) {
-    let mut pause = Duration::from_secs(1);
+    let mut relance = Relance::default();
     while !arret.load(Ordering::Relaxed) {
         let secret = partage
             .guichet
@@ -121,26 +109,21 @@ fn tourner(partage: &Partage, arret: &AtomicBool, etat: &Mutex<EtatDuLien>) {
         ) {
             Ok(canal) => {
                 dire(etat, partage, EtatDuLien::Relie);
-                pause = Duration::from_secs(1);
+                relance.relie();
                 let raison = servir(canal, partage, arret);
                 crate::dire!("[Glucose] porte publique : {raison}");
                 dire(etat, partage, EtatDuLien::Hors(raison));
             }
             Err(e) => dire(etat, partage, EtatDuLien::Hors(e)),
         }
-        let debut = Instant::now();
-        while debut.elapsed() < pause && !arret.load(Ordering::Relaxed) {
-            std::thread::sleep(Duration::from_millis(100));
-        }
-        pause = (pause * 2).min(PAUSE_MAX);
+        relance.patienter(arret, None);
     }
 }
 
 /// **Sert une connexion** jusqu'à ce qu'elle meure ou que la porte se ferme ; rend pourquoi.
 fn servir(mut canal: Box<dyn Canal>, partage: &Partage, arret: &AtomicBool) -> String {
     let (envoi, reponses) = mpsc::channel::<String>();
-    let mut dernier_ping = Instant::now();
-    let mut pong_attendu: Option<Instant> = None;
+    let mut pouls = Battement::default();
     loop {
         if arret.load(Ordering::Relaxed) {
             return "porte fermée".into();
@@ -150,18 +133,11 @@ fn servir(mut canal: Box<dyn Canal>, partage: &Partage, arret: &AtomicBool) -> S
                 return e;
             }
         }
-        if pong_attendu.is_some_and(|t| t.elapsed() > PONG_MAX) {
-            return "le relais ne répond plus".into();
+        if let Err(e) = pouls.battre(canal.as_mut(), false, "le relais ne répond plus") {
+            return e;
         }
-        if pong_attendu.is_none() && dernier_ping.elapsed() > PING {
-            if let Err(e) = canal.envoyer("ping") {
-                return e;
-            }
-            dernier_ping = Instant::now();
-            pong_attendu = Some(dernier_ping);
-        }
-        match canal.recevoir(Duration::from_millis(25)) {
-            Ok(Some(m)) if m == "pong" => pong_attendu = None,
+        match canal.recevoir(ECOUTE) {
+            Ok(Some(m)) if pouls.pong(&m) => {}
             Ok(Some(m)) => {
                 if let Some(requete) = Requete::lire(&m) {
                     repondre_a_part(requete, partage, &envoi);
