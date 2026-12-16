@@ -150,3 +150,30 @@ fn fusion_132_un_geste_hors_ligne_au_retour_meme_issue_que_connecte() {
     let perdu = (connecte.2.iter()).any(|c| !c.ici_l_emporte);
     assert!(perdu, "Bob perd sa couleur et le sait : {:?}", connecte.2);
 }
+
+/// Alice hors ligne, Bob dans la salle : chacun `changer` le texte « t » ; Alice revient. Rend
+/// combien de nœuds elle a ensuite.
+fn revenir_croise(changer: fn(&mut Store, &str)) -> usize {
+    let (mut salle, mut alice, mut bob) = avec_un_texte();
+    let retenu = salle.lettres.len() as u64;
+    alice.quitter_le_partage();
+    changer(&mut bob, "#f87171");
+    salle.poster(&mut bob);
+    changer(&mut alice, "#60a5fa");
+    let croises = super::tests::revenir(&salle, &mut alice, Some(retenu));
+    assert_eq!(croises, Some(vec!["t".to_string()]), "un croisé");
+    alice.project.boards[0].annotations.len()
+}
+
+/// **Au retour, seul un texte perdu pose un double** (le chef, 16/12 5 h 25 ; fiche 370) : des
+/// heures de texte hors ligne valent mieux en double nommé qu'en perte ; une couleur perdue se
+/// dit, sans double.
+#[test]
+fn revenir_370_seul_un_texte_perdu_pose_un_double() {
+    assert_eq!(revenir_croise(ecrire), 2, "le texte d'ici posé à côté");
+    assert_eq!(
+        revenir_croise(colorer),
+        1,
+        "une couleur perdue, sans double"
+    );
+}

@@ -205,7 +205,10 @@ impl GlucoseApp {
             self.ecrire_les_gestes(transactions);
         }
         if let Some(e) = self.disque.ecriture.as_mut() {
-            e.instantane_s_il_est_du(&self.store.project, self.store.in_live_edit());
+            // Une saisie reste un geste ouvert entre ses pas (🐞 136) : chacun se ferme, mais
+            // l'instantané qui la couperait (il libère les pas retenus) attend sa fin.
+            let geste_ouvert = self.store.in_live_edit() || self.editing_session.is_some();
+            e.instantane_s_il_est_du(&self.store.project, geste_ouvert);
             // La réglette de la Time Machine s'allonge sans relire le fichier, des gestes
             // vraiment écrits : les pas d'une saisie n'en font qu'un (fiche 326).
             let ecrits = e.prendre_les_gestes_ecrits();

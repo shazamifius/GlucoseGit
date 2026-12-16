@@ -1,0 +1,5 @@
+[
+ {"nom": "tout croisé pose un double, une couleur comprise (l'écart d'avant)", "fichier": "crates/glucose-core/src/store/revenir.rs", "avant": "        let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));", "apres": "        let ecrits = fusion.croises.iter();", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "store::"]},
+ {"nom": "aucun croisé ne pose de double, même un texte perdu", "fichier": "crates/glucose-core/src/store/revenir.rs", "avant": "        let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));", "apres": "        let ecrits = (fusion.croises.iter()).filter(|_| false);", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "store::"]},
+ {"nom": "le texte ne compte plus parmi ce qui perd des mots", "fichier": "crates/glucose-core/src/store/revenir.rs", "avant": "matches!(par_propriete::en_mots(c), \"le texte\" | \"le tout\")", "apres": "matches!(par_propriete::en_mots(c), \"le tout\")", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "store::"]}
+]

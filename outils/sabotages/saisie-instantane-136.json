@@ -1,0 +1,4 @@
+[
+ {"nom": "l'ancienne lecture : seul le pas en cours compte, la saisie ouverte non", "fichier": "crates/glucose-desktop/src/persist/disque.rs", "avant": "            let geste_ouvert = self.store.in_live_edit() || self.editing_session.is_some();", "apres": "            let geste_ouvert = self.store.in_live_edit();", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "persist::frappe::un_geste_tests"]},
+ {"nom": "l'instantané n'attend aucun geste ouvert", "fichier": "crates/glucose-desktop/src/persist/disque.rs", "avant": "            let geste_ouvert = self.store.in_live_edit() || self.editing_session.is_some();", "apres": "            let geste_ouvert = false;", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "persist::frappe::un_geste_tests"]}
+]

@@ -9,7 +9,7 @@
 
 use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{fondre_le_document, rebatir, sans_ancetre};
-use super::journal::par_propriete::Lecture;
+use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
 use super::journal::{Edit, Slot, Transaction};
 use super::Store;
@@ -33,8 +33,9 @@ pub struct Revenu {
     /// Chaque élément dont un même champ a changé des deux côtés, et ces champs : la salle les a
     /// gardés, le reste d'ici est resté (fiche 369) — dit comme un croisement en direct.
     pub croises: Vec<(String, Vec<&'static str>)>,
-    /// Le nom de chaque élément, des deux listes, dont la version d'ici est posée à côté (les
-    /// photos et les notes ; une flèche, un nom, non : la Time Machine seule les garde).
+    /// Le nom de chaque élément dont la version d'ici est posée à côté : les photos et les notes
+    /// des conflits, et des croisés qui perdent leur texte ; une flèche, un nom, une couleur, non :
+    /// la Time Machine seule les garde.
     pub a_cote: Vec<String>,
 }
 
@@ -86,7 +87,8 @@ impl Store {
             None => sans_ancetre(&self.project, &la_bas),
         };
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
-        let noms = (fusion.conflits.iter()).chain(fusion.croises.iter().map(|c| &c.0));
+        let ecrits = (fusion.croises.iter()).filter(|c| perd_des_mots(&c.1));
+        let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
         let versions = versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>());
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vers_la_salle = fondre_le_document(&self.project, &la_bas, &self.project).a_envoyer;
@@ -163,6 +165,14 @@ impl Version {
             Self::Note(a) => a.id(),
         }
     }
+}
+
+/// **Un croisé qui perd des mots** : son texte, ou le nœud entier (sa sorte changée des deux
+/// côtés). Lui seul pose sa version d'ici à côté — des heures de texte hors ligne valent mieux en
+/// double qu'en perte ; une couleur, une taille ou une place perdues se disent, sans double (le
+/// chef, 16/12 5 h 25).
+fn perd_des_mots(champs: &[&str]) -> bool {
+    (champs.iter()).any(|c| matches!(par_propriete::en_mots(c), "le texte" | "le tout"))
 }
 
 /// Le tableau où elle vit, et elle.

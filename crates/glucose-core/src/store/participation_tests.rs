@@ -501,19 +501,8 @@ fn revenir_1_revenir_dans_sa_salle_converge_sans_rien_perdre() {
     salle.poster(&mut alice);
     tous(&salle, [&mut alice, &mut bob]);
     assert_eq!(xs(&alice), xs(&bob), "les deux canevas convergent");
-    let bob_voit = xs(&bob);
-    assert_eq!(bob_voit[..3], [("a", 40.0), ("b", 70.0), ("c", 80.0)]);
-    // La version d'ici de « c » (41), gardée à droite de celle de la salle, sous un nom neuf.
-    assert_eq!(
-        bob_voit.len(),
-        4,
-        "la version d'ici gardée à côté : {bob_voit:?}"
-    );
-    assert_eq!(bob_voit[3].1, 41.0 + 100.0 + ECART_D_UNE_COPIE);
-    assert!(
-        bob_voit[3].0.starts_with("img-a7-"),
-        "un nom neuf, de sa marque"
-    );
+    // Une place perdue se dit, sans double : seul un texte perdu pose le sien à côté (fiche 370).
+    assert_eq!(xs(&bob), [("a", 40.0), ("b", 70.0), ("c", 80.0)]);
 }
 
 /// Alice revient dans la salle, depuis le numéro `retenu` : rend les conflits.
@@ -545,8 +534,8 @@ pub(super) fn revenir(
     })
 }
 
-/// **REVENIR-2** (fiche 148) : la version d'ici d'une note que la salle a emportée est gardée à
-/// côté, sous un nom neuf ; celle d'une flèche, non — une flèche tient à ses deux bouts.
+/// **REVENIR-2** (fiche 148) : la version d'ici d'une note dont la salle a emporté le texte est
+/// gardée à côté, sous un nom neuf ; celle d'une flèche, non — une flèche tient à ses deux bouts.
 #[test]
 fn revenir_2_la_version_d_ici_d_une_note_gardee_a_cote() {
     let (mut salle, mut alice, mut bob) = depart();
@@ -557,9 +546,11 @@ fn revenir_2_la_version_d_ici_d_une_note_gardee_a_cote() {
     let retenu = salle.lettres.len() as u64;
     alice.quitter_le_partage();
     bob.update_annotation(T, "t", |a| a.translate(50.0, 0.0));
+    ecrire(&mut bob, "t", "là-bas");
     bob.update_annotation(T, "f", |a| a.translate(0.0, 50.0));
     salle.poster(&mut bob);
     alice.update_annotation(T, "t", |a| a.translate(7.0, 0.0));
+    ecrire(&mut alice, "t", "ici");
     alice.update_annotation(T, "f", |a| a.translate(0.0, 7.0));
     let largeur = (alice.project.boards[0].annotations.iter())
         .find(|a| a.id() == "t")
@@ -584,7 +575,17 @@ fn revenir_2_la_version_d_ici_d_une_note_gardee_a_cote() {
         3,
         "la note d'ici à côté, pas la flèche : {vues:?}"
     );
+    let copie = &bob.project.boards[0].annotations[2];
+    assert_eq!(copie.own_text().as_deref(), Some("ici"), "ses mots gardés");
     assert_eq!(vues[2].1, 7.0 + largeur + ECART_D_UNE_COPIE);
+}
+
+fn ecrire(s: &mut Store, id: &str, mots: &str) {
+    s.update_annotation(T, id, |a| {
+        if let Annotation::Text { text, .. } = a {
+            *text = mots.into();
+        }
+    });
 }
 
 /// FONDRE-145 : les pas d'une saisie partagée se défont ensemble, du dernier au premier.

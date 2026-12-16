@@ -126,6 +126,40 @@ fn tue_au_milieu_d_une_saisie_le_noeud_et_le_texte_reviennent() {
     );
 }
 
+/// **Une image dont le scribe a fini d'écrire** avant que l'application ne lise son drapeau
+/// d'instantané : ce que voit un fil principal lent (la CI, 🐞 136), rendu déterministe.
+fn image_apres_le_scribe(app: &mut GlucoseApp) {
+    let e = app.disque.ecriture.as_ref().expect("écrit");
+    e.synchroniser().expect("le scribe répond");
+    image_suivante(app);
+}
+
+/// Le scribe en avance, son drapeau levé à chaque image : une saisie reste un seul geste — un
+/// instantané dû attend sa fin, il ne la coupe pas (🐞 136).
+#[test]
+fn le_scribe_en_avance_ne_coupe_pas_une_saisie() {
+    let d = dossier("saisie-un-geste-scribe");
+    let chemin = d.join("note.glucose");
+    let (mut app, _) = taper_une_note(&d, 3);
+    app.commit_editing();
+    noter(&mut app, "autre", "autre");
+    image_apres_le_scribe(&mut app);
+    let avant = gestes(&chemin);
+    app.start_text_edit("autre".into(), "autre".into());
+    for i in 1..=40 {
+        app.apply_text_command(Command::Insert(format!("\nligne {i}")), false);
+        image_apres_le_scribe(&mut app);
+    }
+    app.commit_editing();
+    image_apres_le_scribe(&mut app);
+    assert_eq!(
+        gestes(&chemin),
+        avant + 1,
+        "un seul geste pour la saisie, depuis le rang {avant} : {:?}",
+        en_mots(&chemin, avant)
+    );
+}
+
 /// Deux saisies dans la même image — valider une note, en ouvrir une autre, y taper — restent
 /// deux gestes : seuls les pas d'une même saisie se fondent.
 #[test]
