@@ -2,7 +2,7 @@
 # La bascule et la mise à jour sous Linux, éprouvées sur une machine jetable de GitHub (fiche 48),
 # sous les trois formes que ses utilisateurs de Glucose Tauri peuvent avoir : le .deb (Ubuntu
 # 22.04, dans un conteneur), le .rpm (Fedora, dans un conteneur), l'AppImage (sur la machine).
-# Chaque forme : une_forme.sh.
+# Chaque forme : une_forme.sh ; le .deb et le .rpm se mettent à jour par le vrai pkexec (pkexec.sh).
 #
 # NE SE LANCE QUE SUR UNE MACHINE JETABLE DE GITHUB : elle installe Glucose dans le système.
 #

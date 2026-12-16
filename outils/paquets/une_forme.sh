@@ -7,7 +7,8 @@
 # 2. La bascule : le geste exact de l'updater de Tauri — `dpkg -i`, `rpm -U`, ou l'AppImage
 #    réécrit par-dessus lui-même.
 # 3. La mise à jour de Glucose Rust par un latest.json signé : un paquet altéré est refusé, pour
-#    la bonne raison — sa signature ; l'intact est posé.
+#    la bonne raison — sa signature ; l'intact est posé. Le .deb et le .rpm, depuis un compte
+#    ordinaire et par le vrai `pkexec` (pkexec.sh) : refusé sans l'accord de polkit, posé avec.
 # Les données plantées intactes à chaque pas.
 #
 # Usage : une_forme.sh <deb|rpm|appimage> <Tauri> <paquet N> <paquet N+1 servi> <N> <N+1>
@@ -41,12 +42,13 @@ case "$FORME" in
       apt-get update -qq
       apt-get install -y -qq "$TAURI" > /dev/null
     }
+    apt-get install -y -qq dbus pkexec polkitd polkitd-pkla > /dev/null
     GLUCOSE=/usr/bin/glucose
     version_du_paquet() { dpkg-query -W -f='${Version}' glucose; }
     basculer() { dpkg -i "$PAQUET_N" > /dev/null; }
     ;;
   rpm)
-    dnf install -y -q "$TAURI" > /dev/null
+    dnf install -y -q "$TAURI" dbus-daemon dbus-tools polkit util-linux shadow-utils > /dev/null
     GLUCOSE=/usr/bin/glucose
     version_du_paquet() { rpm -q --qf '%{VERSION}' glucose; }
     basculer() { rpm -U "$PAQUET_N"; }
@@ -95,15 +97,29 @@ fi
 intact "après la bascule"
 
 echo "  -- la mise à jour, par un latest.json signé"
+# Un .deb ou un .rpm se met à jour depuis un compte ordinaire, par le vrai `pkexec` (🐞 158,
+# fiche 391 § 4) : le bus système et polkitd démarrés dans le conteneur, un compte « essai ».
+if [ "$FORME" = appimage ]; then
+  mettre_a_jour() { "$GLUCOSE" --mettre-a-jour 2>&1; }
+else
+  source "$(dirname "$0")/pkexec.sh"
+  mettre_a_jour() { runuser -u essai -- env HOME=/home/essai "$GLUCOSE" --mettre-a-jour 2>&1; }
+fi
 BON="$(mktemp)"
 cp "$SERVI_N1" "$BON"
 printf 'x' >> "$SERVI_N1"
-SORTIE="$("$GLUCOSE" --mettre-a-jour)" && CODE=0 || CODE=$?
+SORTIE="$(mettre_a_jour)" && CODE=0 || CODE=$?
 constater "un paquet altéré est refusé : $SORTIE" [ "$CODE" -ne 0 ]
 constater "pour sa signature" contient "$SORTIE" "signature"
 constater "rien ne change" egal "$("$GLUCOSE" --version)" "Glucose $VN"
 cp "$BON" "$SERVI_N1"
-SORTIE="$("$GLUCOSE" --mettre-a-jour)" && CODE=0 || CODE=$?
+if [ "$FORME" != appimage ]; then
+  SORTIE="$(mettre_a_jour)" && CODE=0 || CODE=$?
+  constater "sans l'accord de polkit, pkexec refuse : $SORTIE" [ "$CODE" -ne 0 ]
+  constater "rien ne change sans accord" egal "$("$GLUCOSE" --version)" "Glucose $VN"
+  autoriser_essai
+fi
+SORTIE="$(mettre_a_jour)" && CODE=0 || CODE=$?
 constater "le paquet signé est accepté : $SORTIE" [ "$CODE" -eq 0 ]
 constater "Glucose est passé à $VN1" egal "$("$GLUCOSE" --version)" "Glucose $VN1"
 if [ "$FORME" = appimage ]; then
