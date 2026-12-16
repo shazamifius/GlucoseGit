@@ -284,11 +284,15 @@ vérifie sa signature, et se relance.
 
 ### La fenêtre
 
-`Alt+T` garde Glucose **au premier plan**, au-dessus de Blender, Krita ou Photoshop.
-`Alt+T` à nouveau pour revenir à une fenêtre normale.
-Sous Windows, macOS et X11, le système le permet. **Sous Wayland, aucune règle commune ne le permet** :
-Glucose passe par l'outil de chaque bureau — **essayé sur niri** ; écrit pour **KDE Plasma**, **Hyprland**
-et **sway** sans y avoir encore été essayé ; **GNOME** n'offre aucune voie à une application, et
+**Le mode référence** (`Ctrl+Maj+A`, ou `Alt+T`, ou *Mode référence* au clic droit) garde votre
+référence au-dessus de Blender, Krita ou Photoshop, et rien d'autre qu'elle : plus d'interface, plus
+de cadre, la fenêtre **au premier plan**. Le clic droit glissé déplace la fenêtre, ses bords la
+redimensionnent ; au pavé tactile, `Alt` + glisser la déplace et `Alt` + pincer l'agrandit. Le menu
+du clic droit reste. Glucose retient le mode d'une session à l'autre ; le même geste le défait.
+
+Le premier plan : sous Windows, macOS et X11, le système le permet. **Sous Wayland, aucune règle
+commune ne le permet** : Glucose passe par l'outil de chaque bureau — **essayé sur niri** ; écrit pour
+**KDE Plasma**, **Hyprland** et **sway** sans y avoir encore été essayé ; **GNOME** n'offre aucune voie à une application, et
 Glucose vous le dit.
 
 ### Image floue ou aux couleurs poussées *(Windows, carte NVIDIA)*
@@ -342,7 +346,7 @@ encore. Aucun ne fait semblant.
 | `1`–`6` | sens d'une flèche | | `0` | retirer ce sens |
 | `← ↑ → ↓` | déplacer | | `Ctrl+I` | importer des images |
 | `Échap` | sortir, annuler le geste | | `Ctrl+S` | nommer, poser un jalon |
-| `Alt+T` | premier plan | | `Ctrl+Maj+S` | enregistrer sous |
+| `Ctrl+Maj+A` | mode référence | | `Ctrl+Maj+S` | enregistrer sous |
 | `Ctrl+H` | Time Machine | | `Ctrl+O` | ouvrir |
 | | | | `Ctrl+E` | exporter |
 
