@@ -150,8 +150,13 @@ impl Participation {
     /// **Ce qui ne regarde qu'un tableau d'ici ne part pas** (PARTAGE-3, 🐞 137) : la lettre porte
     /// le reste ; le geste entier attend son retour, et se rejoue tel quel par-dessus ceux des
     /// autres. Un geste tout entier d'ici ne part pas du tout : rien à attendre, aucun nom.
-    fn envoyer(&mut self, main: Main, geste: GestePartage, projet: &Project) -> Option<String> {
-        let part = super::journal::reste_ici::pour_la_salle(&geste, projet);
+    fn envoyer(
+        &mut self,
+        main: Main,
+        geste: GestePartage,
+        (projet, moi): (&Project, Option<&str>),
+    ) -> Option<String> {
+        let part = super::journal::reste_ici::pour_la_salle(&geste, projet, moi);
         if part.editions.is_empty() {
             return None;
         }
@@ -297,6 +302,7 @@ impl Store {
             // Sans les tableaux des rideaux personnels (PARTAGE-3, 🐞 137).
             envoi: Envoi::Base(Box::new(super::journal::reste_ici::projet_pour_la_salle(
                 &self.project,
+                self.proprietaire.as_deref(),
             ))),
         });
         self.entrer(p);
@@ -346,6 +352,7 @@ impl Store {
             partage: Some(p),
             journal,
             project,
+            proprietaire,
             ..
         } = self
         else {
@@ -365,7 +372,7 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            if let Some(nom) = p.envoyer(main, geste, project) {
+            if let Some(nom) = p.envoyer(main, geste, (project, proprietaire.as_deref())) {
                 journal.nommer_dans_la_salle(place, nom);
             }
         }
@@ -537,6 +544,7 @@ impl Store {
             partage: Some(p),
             journal,
             project,
+            proprietaire,
             ..
         } = self
         else {
@@ -565,7 +573,7 @@ impl Store {
         } else {
             p.defaire.push(retour);
         }
-        let nom = p.envoyer(Main::Humain, fait, project);
+        let nom = p.envoyer(Main::Humain, fait, (project, proprietaire.as_deref()));
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);
         self.settle_navigation();

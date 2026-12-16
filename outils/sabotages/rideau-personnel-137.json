@@ -2,8 +2,8 @@
  {
   "nom": "la lettre porte le geste entier (l'ancien code)",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "let part = super::journal::reste_ici::pour_la_salle(&geste, projet);",
-  "apres": "let part = geste.clone();",
+  "avant": "let part = super::journal::reste_ici::pour_la_salle(&geste, projet, moi);",
+  "apres": "let part = {\n            let _ = moi;\n            geste.clone()\n        };",
   "cmd": [
    "cargo",
    "test",

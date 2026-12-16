@@ -444,3 +444,42 @@ fn rideau_145_ce_qui_arrive_ne_retire_pas_ma_fiche() {
     salle.livrer(&mut alice);
     assert_eq!(alice.rideaux_de("m").len(), 1, "sa fiche est restée");
 }
+
+/// **La fiche d'un autre repart telle qu'il l'a envoyée** (🐞 145) : Alice, d'une version d'avant,
+/// a envoyé la fiche de son rideau personnel ; Bob, à jour, change la membrane. Sa lettre porte la
+/// fiche d'Alice — une version d'avant le 🐞 132 pose la membrane reçue en entier, et perdrait la
+/// porte de son rideau si Bob la taisait ; la sienne, non.
+#[test]
+fn rideau_145_la_fiche_d_un_autre_repart() {
+    let (mut salle, _alice, mut bob) = avec_une_membrane();
+    // Arrivée d'une version d'avant le 145, qui l'envoyait.
+    let mut d_alice = crate::curtain_model::create_curtain("c-alice", alice_proprietaire(), 0);
+    d_alice.board_id = Some("t-alice".into());
+    let notes = bob
+        .project
+        .boards
+        .iter_mut()
+        .flat_map(|b| &mut b.annotations);
+    for a in notes {
+        if let Annotation::Membrane { curtains, .. } = a {
+            curtains.push(d_alice.clone());
+        }
+    }
+    bob.proprietaire = Some("Bob".into());
+    let bob_moi = CurtainOwner {
+        id: "Bob".into(),
+        name: "Bob".into(),
+        color: "#0000ff".into(),
+    };
+    bob.creer_un_rideau("m", bob_moi, 2).unwrap();
+    salle.poster(&mut bob);
+    let avant = salle.lettres.len();
+    assert!(bob.regler_la_part_des_rideaux("m", 0.3));
+    salle.poster(&mut bob);
+    let parti = format!("{:?}", editions(&salle, avant));
+    assert!(
+        parti.contains("#ff0000"),
+        "la fiche d'Alice repart entière, pas en squelette : {parti}"
+    );
+    assert!(!parti.contains("#0000ff"), "pas la sienne : {parti}");
+}

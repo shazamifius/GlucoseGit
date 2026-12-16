@@ -84,7 +84,7 @@ fn ouvrir_de_proche_en_proche(projet: &Project, ici: &mut HashSet<String>) {
 /// Le geste entier reste ici, tel quel : c'est lui qui attend son retour (et se rejoue par-dessus
 /// ceux des autres), lui que `Ctrl+Z` défait — un pas dans un rideau personnel se défait comme
 /// les autres, même dans un canevas partagé.
-pub fn pour_la_salle(geste: &GestePartage, projet: &Project) -> GestePartage {
+pub fn pour_la_salle(geste: &GestePartage, projet: &Project, moi: Option<&str>) -> GestePartage {
     let mut ici = tableaux_d_ici(projet, None);
     let notes = projet.boards.iter().flat_map(|b| &b.annotations);
     let encore: HashSet<&str> = rideaux_personnels(notes, None)
@@ -99,7 +99,7 @@ pub fn pour_la_salle(geste: &GestePartage, projet: &Project) -> GestePartage {
     ouvrir_de_proche_en_proche(projet, &mut ici);
     let tels = sans_ici(geste, &ici, true).editions.into_iter();
     let editions = tels.filter_map(|e| match e {
-        EditionPartagee::Telle(edit) => fiches_pour_la_salle(edit).map(EditionPartagee::Telle),
+        EditionPartagee::Telle(edit) => fiches_pour_la_salle(edit, moi).map(EditionPartagee::Telle),
         d @ EditionPartagee::Deplacement(_) => Some(d),
     });
     GestePartage {
@@ -142,23 +142,23 @@ pub fn ce_qui_arrive(geste: &GestePartage, projet: &Project, moi: Option<&str>) 
 /// **Une édition sans les fiches des rideaux personnels** (🐞 145) : l'après n'en a aucune ;
 /// l'avant garde, en squelette, celles que l'édition retire d'une membrane qui reste. Rien si elle
 /// ne changeait qu'elles.
-fn fiches_pour_la_salle(edit: Edit) -> Option<Edit> {
+fn fiches_pour_la_salle(edit: Edit, moi: Option<&str>) -> Option<Edit> {
     match edit {
         Edit::Annotation { board, slot } => {
             let restent: HashSet<String> = (slot.after.iter())
-                .flat_map(|a| rideaux_personnels(std::iter::once(&**a), None))
+                .flat_map(|a| rideaux_personnels(std::iter::once(&**a), moi))
                 .map(|c| c.id.clone())
                 .collect();
             // Une membrane retirée emporte ses rideaux : aucun squelette à dire.
             let retiree = slot.after.is_none();
-            let avant = |c: &MembraneCurtain| match c.visibility {
-                CurtainVisibility::Private if retiree || restent.contains(&c.id) => None,
-                CurtainVisibility::Private => Some(squelette(c)),
-                CurtainVisibility::Shared => Some(c.clone()),
+            let avant = |c: &MembraneCurtain| match a_moi(c, moi) {
+                true if retiree || restent.contains(&c.id) => None,
+                true => Some(squelette(c)),
+                false => Some(c.clone()),
             };
             let slot = Slot {
                 before: slot.before.map(|a| Box::new(fiches(&a, avant))),
-                after: slot.after.map(|a| Box::new(sans_fiches(&a))),
+                after: slot.after.map(|a| Box::new(sans_fiches(&a, moi))),
                 ..slot
             };
             let reste = slot.before.is_none() || slot.before != slot.after;
@@ -166,7 +166,9 @@ fn fiches_pour_la_salle(edit: Edit) -> Option<Edit> {
         }
         Edit::Board { slot } => {
             let sans = |mut b: Box<crate::types::Board>| {
-                b.annotations = b.annotations.iter().map(sans_fiches).collect();
+                b.annotations = (b.annotations.iter())
+                    .map(|a| sans_fiches(a, moi))
+                    .collect();
                 b
             };
             let (before, after) = (slot.before.map(sans), slot.after.map(sans));
@@ -182,11 +184,17 @@ fn fiches_pour_la_salle(edit: Edit) -> Option<Edit> {
     }
 }
 
-/// La note sans les fiches des rideaux personnels.
-fn sans_fiches(a: &Annotation) -> Annotation {
-    fiches(a, |c| {
-        (c.visibility != CurtainVisibility::Private).then(|| c.clone())
-    })
+/// La note sans les fiches de mes rideaux personnels.
+fn sans_fiches(a: &Annotation, moi: Option<&str>) -> Annotation {
+    fiches(a, |c| (!a_moi(c, moi)).then(|| c.clone()))
+}
+
+/// **Une fiche qui ne part pas** : celle d'un de mes rideaux personnels — de tous, si l'on ne sait
+/// pas qui l'on est. Celle d'un autre, il l'a lui-même envoyée (une version d'avant le 🐞 145) :
+/// la salle l'a déjà, et une version d'avant le 🐞 132, qui pose un nœud reçu en entier, la
+/// perdrait si on la taisait.
+fn a_moi(c: &MembraneCurtain, moi: Option<&str>) -> bool {
+    c.visibility == CurtainVisibility::Private && moi.is_none_or(|m| c.owner_id == m)
 }
 
 /// La note, chaque fiche de rideau gardée, changée ou retirée par `garder`.
@@ -271,12 +279,14 @@ fn slot_nom(slot: &Slot<crate::types::Board>) -> Option<&str> {
 /// **La base d'un canevas partagé** : le document, sans ses tableaux d'ici, ni les fiches des
 /// rideaux personnels. L'onglet regardé, s'il
 /// en était un, devient le premier qui part.
-pub fn projet_pour_la_salle(projet: &Project) -> Project {
+pub fn projet_pour_la_salle(projet: &Project, moi: Option<&str>) -> Project {
     let ici = tableaux_d_ici(projet, None);
     let mut base = projet.clone();
     base.boards.retain(|b| !ici.contains(&b.id));
     for b in &mut base.boards {
-        b.annotations = b.annotations.iter().map(sans_fiches).collect();
+        b.annotations = (b.annotations.iter())
+            .map(|a| sans_fiches(a, moi))
+            .collect();
     }
     if ici.contains(&base.active_board_id) {
         if let Some(premier) = base.boards.first() {

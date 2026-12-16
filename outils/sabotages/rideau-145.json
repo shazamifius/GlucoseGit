@@ -2,7 +2,7 @@
  {
   "nom": "la fiche part dans la lettre",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "after: slot.after.map(|a| Box::new(sans_fiches(&a))),",
+  "avant": "after: slot.after.map(|a| Box::new(sans_fiches(&a, moi))),",
   "apres": "after: slot.after,",
   "cmd": [
    "cargo",
@@ -16,8 +16,8 @@
  {
   "nom": "la fiche part dans la base",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "        b.annotations = b.annotations.iter().map(sans_fiches).collect();\n    }\n",
-  "apres": "    }\n",
+  "avant": "    for b in &mut base.boards {\n        b.annotations = (b.annotations.iter())\n            .map(|a| sans_fiches(a, moi))\n            .collect();\n    }\n",
+  "apres": "    let _ = moi;\n",
   "cmd": [
    "cargo",
    "test",
@@ -44,8 +44,8 @@
  {
   "nom": "aucun squelette ne part",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "CurtainVisibility::Private => Some(squelette(c)),",
-  "apres": "CurtainVisibility::Private => None,",
+  "avant": "                true => Some(squelette(c)),",
+  "apres": "                true => None,",
   "cmd": [
    "cargo",
    "test",
@@ -58,8 +58,8 @@
  {
   "nom": "le squelette porte la fiche entière",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "CurtainVisibility::Private => Some(squelette(c)),",
-  "apres": "CurtainVisibility::Private => Some(c.clone()),",
+  "avant": "                true => Some(squelette(c)),",
+  "apres": "                true => Some(c.clone()),",
   "cmd": [
    "cargo",
    "test",
@@ -207,6 +207,20 @@
    "glucose-desktop",
    "--lib",
    "rideau_145"
+  ]
+ },
+ {
+  "nom": "toutes les fiches personnelles se taisent",
+  "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
+  "avant": "    c.visibility == CurtainVisibility::Private && moi.is_none_or(|m| c.owner_id == m)\n",
+  "apres": "    let _ = moi;\n    c.visibility == CurtainVisibility::Private\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "rideau_1"
   ]
  }
 ]
