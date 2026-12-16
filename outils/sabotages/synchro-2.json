@@ -42,7 +42,7 @@
  {
   "nom": "SYNCHRO-2 — coupé, la pause entière",
   "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
-  "avant": "            if presse.is_some_and(|p| p.swap(false, Ordering::Relaxed)) {\n                self.pause = PAUSE_MIN;\n                return;\n            }\n",
+  "avant": "        if !etat.arret && std::mem::take(&mut etat.presse) {\n            self.pause = PAUSE_MIN;\n            return;\n        }\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -62,8 +62,8 @@
  {
   "nom": "SYNCHRO-2 — pressé pour toujours",
   "fichier": "crates/glucose-desktop/src/plateforme/websocket/relance.rs",
-  "avant": "presse.is_some_and(|p| p.swap(false, Ordering::Relaxed))",
-  "apres": "presse.is_some_and(|p| p.load(Ordering::Relaxed))",
+  "avant": "std::mem::take(&mut etat.presse)",
+  "apres": "etat.presse",
   "cmd": [
    "bash",
    "outils/borne.sh",
