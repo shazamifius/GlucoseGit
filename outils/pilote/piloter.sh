@@ -21,7 +21,7 @@
 #   lâche au milieu du geste).
 #   bash outils/pilote/piloter.sh taper <texte> | touche <nom> | ctrl <t> | alt <t> | maj <t> | altmaj <t> | ctrlmaj <t>
 #   bash outils/pilote/piloter.sh porte <verbe glucose> <arguments>   (écrire dans le Glucose du PILOTE, jamais le sien : refuse toute prise hors /tmp/gp.*)
-#   bash outils/pilote/piloter.sh capture <f.png> | filmer <f.mkv> <secondes> | arreter
+#   bash outils/pilote/piloter.sh capture <f.png> ["x,y LxH"|moitie] | filmer <f.mkv> <secondes> | arreter
 #   bash outils/pilote/piloter.sh differents <sortieA> <sortieB>   (refuse une comparaison dont les deux essais ont lancé le même binaire)
 #   bash outils/pilote/piloter.sh presse-lire | presse-ecrire <texte> | presse-image <f.png> | presse-fichiers <chemin>
 #        (le presse-papiers de son compositeur ; `presse-fichiers` : un fichier ou un dossier copié,
@@ -269,7 +269,11 @@ porte)
     echo "porte : aucune réponse en ${delai} s — Glucose attend peut-être une réponse à une question (capture : piloter.sh capture <f.png>), ou la prise ($prise_reelle) est morte" >&2
   fi
   exit $code ;;
-capture) wl grim "$2" ;;
+# Recadrée sur ce qu'on juge (« x,y LxH », en pixels de la capture), ou « moitie » pour la mise en
+# page entière : la règle du chef du 16/12 (MÉTHODE § 5), une image pleine pèse ~1 600 jetons relus.
+capture) case "${3:-}" in
+  "") wl grim "$2" ;; moitie) wl grim -s 0.5 "$2" ;; *) wl grim -g "$3" "$2" ;;
+  esac ;;
 # `filmer <f.mkv> <secondes>` : l'écran du pilote filmé (wf-recorder), en fond — chaque image que le
 # compositeur reçoit, là où `capture` n'en prend qu'une par appel (🐞 83, un tremblement d'une image).
 # `ffmpeg -i f.mkv -vf crop=… img%03d.png` les sépare ensuite.
