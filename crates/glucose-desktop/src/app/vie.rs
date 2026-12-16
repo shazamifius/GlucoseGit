@@ -136,6 +136,8 @@ pub(crate) mod tests {
     use crate::present::{Issue, Presenter};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
+    use std::time::Duration;
+    use winit::platform::pump_events::PumpStatus;
 
     /// Une présentation qui compte les surfaces qu'on lui fait lâcher, et dit si elle en tient.
     pub(crate) struct Temoin(pub Arc<AtomicUsize>, pub bool);
@@ -220,6 +222,126 @@ pub(crate) mod tests {
             app.chronique.entracte.imputer(t, Poste::Main);
         }
         assert_eq!(app.chronique.entracte.tranches_en_cours(), 0);
+    }
+
+    /// Une présentation dont la scène n'est jamais finie : la netteté demande une image à chaque
+    /// tour, tant qu'aucune ne se dessine.
+    struct Inachevee(bool);
+
+    impl Presenter for Inachevee {
+        fn resize(&mut self, _: NonZeroU32, _: NonZeroU32) -> crate::error::DesktopResult<()> {
+            Ok(())
+        }
+        fn present(&mut self, _: &tiny_skia::Pixmap) -> crate::error::DesktopResult<Issue> {
+            Ok(Issue::Presentee)
+        }
+        fn lacher_la_surface(&mut self) {
+            self.0 = false;
+        }
+        fn a_sa_surface(&self) -> bool {
+            self.0
+        }
+        fn scene_inachevee(&self) -> bool {
+            true
+        }
+        fn nom(&self) -> &'static str {
+            "inachevee"
+        }
+        fn rythme(&self) -> &'static str {
+            "aucun"
+        }
+    }
+
+    /// **🐞 142** (fiche 378) : sans surface, aucune image ne se demande — ni par l'attente qui
+    /// la redemandait à chaque tour (la boucle à vide), ni par un geste.
+    #[test]
+    fn test_142_sans_surface_aucune_image_ne_se_demande() {
+        let mut app = GlucoseApp::new();
+        app.presenter = Some(Box::new(Inachevee(true)));
+        let avant = app.provenance.demandes();
+        assert!(
+            app.prochain_reveil().is_some(),
+            "devant, la netteté demande"
+        );
+        assert_ne!(
+            app.provenance.demandes(),
+            avant,
+            "devant, l'image est demandée"
+        );
+        app.suspendre();
+        let avant = app.provenance.demandes();
+        assert_eq!(app.prochain_reveil(), None, "derrière, rien à attendre");
+        app.tout_repeindre();
+        app.salir(glucose_core::geometry::Rect::new(0.0, 0.0, 10.0, 10.0));
+        assert_eq!(
+            app.provenance.demandes(),
+            avant,
+            "derrière, rien ne se demande"
+        );
+    }
+
+    /// **winit sous Android en pause**, tel que ses sources le disent (fiche 377) : une attente
+    /// finit sur un réveil — une image demandée, un délai échu, ou ce qui vient de dehors — et
+    /// le réveil est jeté ; un délai échu fait un tour, une attente nulle aussi. Un tour, c'est
+    /// ce qu'`AboutToWait` décide : `prochain_reveil`. Plus de réveil de dehors, rien qui en
+    /// attende : la boucle dormirait, l'épreuve finit.
+    struct EnPause {
+        du_dehors: u32,
+        tours: u32,
+        delai: bool,
+        demandee: bool,
+    }
+
+    impl EnPause {
+        fn tour(&mut self, app: &mut GlucoseApp) -> PumpStatus {
+            self.tours += 1;
+            if self.tours > 1000 {
+                return PumpStatus::Exit(9); // la boucle à vide
+            }
+            let avant = app.provenance.demandes();
+            self.delai = app.prochain_reveil().is_some();
+            self.demandee = app.provenance.demandes() != avant;
+            PumpStatus::Continue
+        }
+    }
+
+    impl crate::demarrage::boucle::Pompe<GlucoseApp> for EnPause {
+        fn pomper(&mut self, attente: Option<Duration>, app: &mut GlucoseApp) -> PumpStatus {
+            if attente == Some(Duration::ZERO) {
+                return self.tour(app);
+            }
+            if std::mem::take(&mut self.demandee) {
+                return PumpStatus::Continue; // le réveil de `request_redraw`, jeté
+            }
+            if std::mem::take(&mut self.delai) {
+                return self.tour(app);
+            }
+            if self.du_dehors == 0 {
+                return PumpStatus::Exit(0);
+            }
+            self.du_dehors -= 1;
+            PumpStatus::Continue // un réveil de dehors, jeté
+        }
+    }
+
+    /// **🐞 142, la boucle à vide** (fiche 378) : derrière l'accueil, une netteté en attente, trois
+    /// réveils venus de dehors — trois tours, pas un de plus. Avant, chaque tour redemandait une
+    /// image, qui réveillait la boucle, qui faisait un tour : sans fin.
+    #[test]
+    fn test_142_en_arriere_plan_un_tour_par_reveil_recu() {
+        let mut app = GlucoseApp::new();
+        app.presenter = Some(Box::new(Inachevee(true)));
+        app.suspendre();
+        let mut pompe = EnPause {
+            du_dehors: 3,
+            tours: 0,
+            delai: false,
+            demandee: false,
+        };
+        let issue =
+            crate::demarrage::boucle::tourner(&mut pompe, &mut app, GlucoseApp::en_arriere_plan);
+        assert!(issue.is_ok(), "la boucle tournait à vide");
+        assert_eq!(pompe.tours, 3);
     }
 
     /// **GIF-3** : le système change d'avis sur le mouvement, le magasin le suit.

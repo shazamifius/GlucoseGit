@@ -171,7 +171,7 @@ impl Provenance {
         self.demandes.set(self.demandes.get() + 1);
     }
 
-    fn demandes(&self) -> u64 {
+    pub(crate) fn demandes(&self) -> u64 {
         self.demandes.get()
     }
 
@@ -309,6 +309,10 @@ impl GlucoseApp {
     /// Chacun finit de lui-même — un geste fini ne recommence pas, le facteur ne fait que
     /// descendre, la cascade rend au moins une texture par image — : le repos reste à zéro.
     fn attente_de_la_nettete(&mut self) -> Option<u64> {
+        // Sans surface, aucune image n'est à finir : le retour repeint tout (🐞 142, fiche 378).
+        if self.en_arriere_plan() {
+            return None;
+        }
         let arret_a_montrer = self.elan.bouge() && !self.elan.en_cours();
         let finesse_a_rendre = self.resolution.reduite() && !self.la_vue_bouge();
         if finesse_a_rendre {

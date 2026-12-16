@@ -59,6 +59,9 @@ impl GlucoseApp {
     /// la présentation a du travail à finir — des textures que la carte a reportées. La
     /// demande compte pour la raison qui la fait, comme celle d'un `sonder`.
     pub(crate) fn demander_une_image(&self) {
+        if self.sans_image_possible() {
+            return;
+        }
         self.provenance.noter_une_demande();
         self.noter_l_echeance(std::time::Instant::now());
         if let Some(window) = &self.window {
@@ -72,12 +75,23 @@ impl GlucoseApp {
     /// demandé par ailleurs pendant la même image, il l'emporte. C'est ce qui rend l'ordre des
     /// déclarations indifférent, et donc ce mécanisme sûr à adopter progressivement.
     pub fn salir(&self, zone: glucose_core::geometry::Rect) {
+        if self.sans_image_possible() {
+            return;
+        }
         self.noter_l_echeance(std::time::Instant::now());
         let sale = self.salissure.replace(crate::salissure::Salissure::Rien);
         self.salissure.set(sale.avec(zone));
         if let Some(window) = &self.window {
             window.request_redraw();
         }
+    }
+
+    /// **Sans surface, aucune image ne se demande** (🐞 142, fiche 378) : aucune ne peut venir,
+    /// et le retour repeint tout (`reprendre`). Demander réveillerait la fenêtre pour rien — et
+    /// sous Android, où chaque réveil est un tour (fiche 377), une attente qui redemande à
+    /// chaque tour ferait tourner la boucle à vide.
+    fn sans_image_possible(&self) -> bool {
+        self.en_arriere_plan()
     }
 
     /// **Une image est due à cet instant** (GEL-1) : la plus ancienne échéance l'emporte.

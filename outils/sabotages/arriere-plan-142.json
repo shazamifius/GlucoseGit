@@ -4,13 +4,55 @@
   "fichier": "crates/glucose-desktop/src/app/vie.rs",
   "avant": "        self.chronique.entracte.oublier();\n",
   "apres": "",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "test_142"]
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_142"
+  ]
  },
  {
   "nom": "oublier l'entracte ne vide pas ses tranches",
   "fichier": "crates/glucose-desktop/src/chronique/entracte.rs",
   "avant": "        self.marque = None;\n        self.tranches.clear();\n    }\n\n    /// Combien",
   "apres": "        self.tranches.clear();\n    }\n\n    /// Combien",
-  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "test_142"]
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_142"
+  ]
+ },
+ {
+  "nom": "la netteté attend encore sans surface (un délai à chaque tour : la boucle tourne seule)",
+  "fichier": "crates/glucose-desktop/src/app/reveil.rs",
+  "avant": "        if self.en_arriere_plan() {\n            return None;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_142"
+  ]
+ },
+ {
+  "nom": "une image se demande sans surface",
+  "fichier": "crates/glucose-desktop/src/app/demandes.rs",
+  "avant": "    fn sans_image_possible(&self) -> bool {\n        self.en_arriere_plan()\n",
+  "apres": "    fn sans_image_possible(&self) -> bool {\n        false\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_142"
+  ]
  }
 ]

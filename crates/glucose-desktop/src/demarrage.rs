@@ -9,7 +9,7 @@ use std::path::Path;
 use winit::event_loop::{ControlFlow, EventLoop};
 
 #[cfg(any(target_os = "android", test))]
-mod boucle;
+pub(crate) mod boucle;
 
 /// **Lance Glucose** sur cette boucle, dans ce dossier, jusqu'à la fermeture — sur `document` s'il
 /// en demande un (`glucose document.glucose`, un double-clic : OUVRIR-1, fiche 90).
