@@ -41,6 +41,13 @@ const SECURITE_DE_LA_PAGE = {
 export default {
   async fetch(requete, env) {
     const url = new URL(requete.url);
+    // **Ce qui est en ligne** (fiche 363) : l'empreinte Git que `deployer.sh` a posée ; la publication
+    // la compare au commit publié (`outils/publication/verifier_porte.py`).
+    if (url.pathname === "/empreinte") {
+      return new Response(env.EMPREINTE ?? "", {
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
     const ou = aiguiller(url.pathname);
     if (!ou) {
       return url.pathname === "/"

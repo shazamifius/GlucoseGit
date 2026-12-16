@@ -153,6 +153,25 @@ jobs:
           echo "cargo tree -p glucose-core : $lignes ligne(s)"
           test "$lignes" -eq 1
 
+  # **Les épreuves des outils** (vitrine 2½ B, fiche 363) : les deux serveurs en ligne (la porte
+  # publique et la télémétrie, en Node, sans dépendance) et les gardes de la publication (Python).
+  # Avant le 16/12, elles ne tournaient nulle part ailleurs que chez nous.
+  outils:
+    name: Les serveurs et la publication
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: La porte publique
+        run: node --test outils/porte/test/*.test.js
+      - name: La télémétrie
+        run: node --test outils/telemetrie/test/*.test.js
+      - name: Les gardes de la publication
+        working-directory: outils/publication
+        run: python3 -m unittest -v
+
   android:
     name: Android et le web, le noyau
     runs-on: ubuntu-latest

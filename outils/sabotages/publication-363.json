@@ -1,0 +1,51 @@
+[
+ {
+  "nom": "Une CI verte sur un autre commit suffit",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "siennes = [e for e in executions if e.get(\"head_sha\") == empreinte]",
+  "apres": "siennes = list(executions)",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_ci.py"]
+ },
+ {
+  "nom": "Une CI en cours ou rouge suffit",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "e.get(\"status\") == \"completed\" and e.get(\"conclusion\") == \"success\"",
+  "apres": "True",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_ci.py"]
+ },
+ {
+  "nom": "Le déploiement accepte un dossier non commité",
+  "fichier": "outils/publication/verifier_porte.py",
+  "avant": "    if git(racine, \"status\", \"--porcelain\", \"--\", *DEPLOYE).stdout.strip():",
+  "apres": "    if False:",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+ },
+ {
+  "nom": "Le déploiement accepte un commit absent d'origin/main",
+  "fichier": "outils/publication/verifier_porte.py",
+  "avant": "    if git(racine, \"merge-base\", \"--is-ancestor\", \"HEAD\", distant).returncode != 0:",
+  "apres": "    if False:",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+ },
+ {
+  "nom": "L'empreinte oublie la configuration du worker",
+  "fichier": "outils/publication/verifier_porte.py",
+  "avant": "DEPLOYE = [\"outils/porte/src\", \"outils/porte/wrangler.jsonc\"]",
+  "apres": "DEPLOYE = [\"outils/porte/src\"]",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+ },
+ {
+  "nom": "Une porte muette passe à la publication",
+  "fichier": "outils/publication/verifier_porte.py",
+  "avant": "    if en_ligne == attendue:",
+  "apres": "    if en_ligne in (attendue, \"\"):",
+  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+ },
+ {
+  "nom": "Une épreuve Node cassée : la commande de la CI sort en échec",
+  "fichier": "outils/porte/src/aiguillage.js",
+  "avant": "    total += value.byteLength;",
+  "apres": "    total += 0;",
+  "cmd": ["node", "--test", "outils/porte/test/*.test.js"]
+ }
+]

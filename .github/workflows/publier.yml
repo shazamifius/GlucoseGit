@@ -44,8 +44,27 @@ env:
   SIGNATAIRE: "@tauri-apps/cli@2.10.1"
 
 jobs:
+  # **Avant de construire quoi que ce soit** (vitrine 2½ B, fiche 363) : une CI verte sur ce commit
+  # même (les commits portent [skip ci] : elle se lance une fois par version), et la porte en ligne
+  # égale à celle du dépôt (son empreinte, posée par outils/porte/deployer.sh). Sinon, rien ne part.
+  garde:
+    name: La CI verte et la porte à jour
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: La CI est verte sur ce commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 outils/publication/verifier_ci.py "$GITHUB_SHA"
+      - name: La porte en ligne est celle de ce commit
+        run: python3 outils/publication/verifier_porte.py "$GITHUB_SHA"
+
   windows:
     name: Windows, l'installeur
+    needs: garde
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -134,6 +153,7 @@ jobs:
   # Construits sur Ubuntu 22.04, comme Glucose Tauri : glibc 2.34, que ses utilisateurs ont.
   linux:
     name: Linux, les paquets
+    needs: garde
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -196,6 +216,7 @@ jobs:
 
   android:
     name: Android, l'APK signé
+    needs: garde
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
