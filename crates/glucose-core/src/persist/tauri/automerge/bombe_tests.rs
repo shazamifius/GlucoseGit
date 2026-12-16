@@ -22,7 +22,7 @@ struct Ecrivain {
 
 impl Ecrivain {
     fn bit(&mut self, b: u32) {
-        if self.n % 8 == 0 {
+        if self.n.is_multiple_of(8) {
             self.octets.push(0);
         }
         *self.octets.last_mut().expect("un octet") |= ((b & 1) as u8) << (self.n % 8);
@@ -103,6 +103,6 @@ fn test_bug_156_une_bombe_de_decompression_s_arrete_au_budget() {
         }
     }
     fichier.extend_from_slice(&flux);
-    let e = lire(&fichier).err().expect("refusé");
+    let e = lire(&fichier).expect_err("refusé");
     assert!(e.to_string().contains("plus grand que permis"), "{e}");
 }
