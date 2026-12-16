@@ -15,9 +15,15 @@ P=$(cd "$(dirname "$0")" && pwd)/piloter.sh
 rm -rf "$D"; mkdir -p "$D"
 G() { PILOTE_ETAT=/tmp/glucose-pilote-149 bash "$P" "$@"; }
 palette() { G ctrlmaj p; sleep 1; G taper "$1"; sleep 0.8; G touche Return; }
-# Le même gros plan, toujours par le même chemin : tout cadrer, puis la molette au même point.
+# Le même gros plan, toujours par le même chemin : tout cadrer, « Vers V » choisie d'un clic, puis
+# la touche F, qui la cadre — une caméra calculée sur sa boîte, que la molette ne rejoue pas au
+# pixel près (le premier jet, molette au même point : deux zooms différents).
 # Deux coins fixent le cadrage : les flèches posées ensuite ne l'élargissent pas.
-gros_plan() { palette "Tout cadrer"; sleep 3; G viser 2400 1500 160 60 nw; sleep 0.5; G molette -8 800; sleep 3; }
+gros_plan() {
+  palette "Tout cadrer"; sleep 3
+  local p; p=$(G viser 2400 1500 160 60 centre | tail -1)
+  G clic $p; sleep 1; G touche f; sleep 3
+}
 
 G demarrer "$D/maison" "$D/sortie" GLUCOSE_PERF=1
 sleep 18
