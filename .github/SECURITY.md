@@ -24,16 +24,30 @@ correction.
 
 ## Ce qu'il faut surveiller
 
-Glucose est une application de bureau, sans compte ni serveur. Ce qu'elle reçoit de
-l'extérieur passe par quatre portes :
+Glucose est une application locale : vos documents restent sur votre disque, sauf ce que vous choisissez
+de partager, et rien n'écoute sur le
+réseau. Mais il **se connecte** à Internet dans les cas ci-dessous, et seulement ceux-là :
 
-- **les fichiers `.glucose`**, qu'on peut recevoir de quelqu'un d'autre. Rien de ce qu'un
-  document contient ne doit pouvoir faire exécuter quoi que ce soit : seuls les liens
-  `http://` et `https://` s'ouvrent, et une tuile de fichier montre le fichier dans
-  l'explorateur sans jamais le lancer ;
+| | quand | ce qui part | à qui |
+|---|---|---|---|
+| **La télémétrie** | seulement après votre « oui » à sa question ; un « non » efface ce qui a été envoyé | des mesures et les plantages ([TELEMETRIE.md](../TELEMETRIE.md)), jamais vos documents | un serveur Cloudflare de l'auteur |
+| **Les mises à jour** | au lancement ; l'installeur seulement après votre accord | une demande de `latest.json` | GitHub ; l'installeur n'est utilisé que si sa **signature** est valide |
+| **Le canevas partagé** | quand vous partagez ou rejoignez | vos gestes, curseurs et photos, **chiffrés** (ChaCha20-Poly1305) par la clé du code d'invitation | un relais Cloudflare, **qui ne peut pas les lire** mais les garde pour les retardataires ; il voit leur taille, leur heure et votre adresse IP |
+| **La porte aux IA du nuage** | fermée par défaut ; ouverte par vous, puis votre accord pour chaque IA | ce que l'IA lit **du document ouvert** (rien d'autre) | le même relais, qui **voit passer ces lectures en clair** (le chiffrement s'arrête chez Cloudflare ; son code ne garde rien), puis l'IA elle-même |
+| **L'API publique** (Google AI Studio) | seulement si vous donnez une clé, à chaque message | la conversation et ce que le modèle lit du document ouvert | Google |
+| **Une image déposée depuis un navigateur** | quand le dépôt n'apporte qu'une adresse | une demande de l'image (ou de sa page, pour l'y trouver) | le site de l'image |
+| **Les greffons** | quand vous installez un greffon par son adresse GitHub | des demandes de fichiers | GitHub ; un greffon n'est que des **données** (thème, raccourcis), jamais du code |
+| **Un lien** | Ctrl+clic | rien : votre navigateur s'ouvre | — |
+
+Ce qui reste à surveiller, sans réseau :
+
+- **les fichiers `.glucose`** qu'on reçoit de quelqu'un d'autre : rien de ce qu'un document contient ne
+  doit faire exécuter quoi que ce soit — seuls les liens `http://` et `https://` s'ouvrent, et une tuile
+  de fichier montre le fichier dans l'explorateur sans jamais le lancer ;
 - **les images**, dont le décodage lit des octets qui peuvent être hostiles ;
-- **le réseau** : sous Windows, une image glissée depuis un navigateur est téléchargée par
-  Glucose lui-même, par la pile réseau de Windows (WinHTTP). C'est le seul moment où Glucose
-  se connecte à Internet ;
-- **le presse-papiers et le glisser-déposer**, qui apportent du contenu venu d'autres
-  applications.
+- **le presse-papiers et le glisser-déposer**, qui apportent du contenu d'autres applications ;
+- **la porte des agents de cette machine** (`glucose --mcp`, pour Claude Code et les autres) : une prise
+  locale réservée à votre compte, et votre accord au premier appel.
+
+**Une limite du canevas partagé** : quand deux personnes changent le même élément en même temps, **la
+dernière modification reçue par le relais l'emporte**, sans fusion ni avertissement à l'écran.

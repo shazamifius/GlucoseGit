@@ -286,6 +286,10 @@ vérifie sa signature, et se relance.
 
 `Alt+T` garde Glucose **au premier plan**, au-dessus de Blender, Krita ou Photoshop.
 `Alt+T` à nouveau pour revenir à une fenêtre normale.
+Sous Windows, macOS et X11, le système le permet. **Sous Wayland, aucune règle commune ne le permet** :
+Glucose passe par l'outil de chaque bureau — **essayé sur niri** ; écrit pour **KDE Plasma**, **Hyprland**
+et **sway** sans y avoir encore été essayé ; **GNOME** n'offre aucune voie à une application, et
+Glucose vous le dit.
 
 ### Image floue ou aux couleurs poussées *(Windows, carte NVIDIA)*
 
