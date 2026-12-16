@@ -74,13 +74,15 @@ jobs:
       - name: Les versions de l'application
         run: cp Cargo.lock fuzz/Cargo.lock
 
+      # `--target` : le cargo-fuzz installé est compilé pour musl et prendrait sa cible, où
+      # l'ASan ne se lie pas.
       - name: Dix minutes de fuzz
         env:
           CIBLE: ${{ matrix.cible }}
         run: |
           set -eu
           mkdir -p "fuzz/corpus/$CIBLE"
-          cargo fuzz run "$CIBLE" "fuzz/corpus/$CIBLE" "fuzz/graines/$CIBLE" -- -max_total_time=600 -rss_limit_mb=4096
+          cargo fuzz run --target x86_64-unknown-linux-gnu "$CIBLE" "fuzz/corpus/$CIBLE" "fuzz/graines/$CIBLE" -- -max_total_time=600 -rss_limit_mb=4096
 
       - name: Le fichier qui a fait tomber la cible
         if: failure()
