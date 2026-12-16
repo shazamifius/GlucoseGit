@@ -226,7 +226,7 @@ impl Noeuds for NoeudsDuRendu<'_> {
         // Ce qui se dessine dans un autre cadre n'est pas là où l'index le range (fiche 278).
         let ailleurs = |rang: u32| {
             (self.contournement.and_then(|c| c.bouts))
-                .is_some_and(|v| v.carte.par_rang.get(rang as usize).copied().flatten() != v.cadre)
+                .is_some_and(|v| v.carte.cadre_du_rang(rang) != v.cadre)
         };
         for rang in rangs.into_iter().filter(|&r| !ailleurs(r)) {
             let Some(noeud) = noeud_vu(self.board, self.vues, rang) else {
@@ -248,7 +248,7 @@ impl Noeuds for NoeudsDuRendu<'_> {
         calcul: &mut dyn FnMut() -> Vec<(f64, f64)>,
     ) -> Vec<(f64, f64)> {
         match self.contournement {
-            Some(c) => c.itineraires.retenu(cle, calcul),
+            Some(c) => (c.itineraires).retenu(c.bouts.and_then(|b| b.cadre), cle, calcul),
             None => calcul(),
         }
     }

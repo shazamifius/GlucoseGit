@@ -4,7 +4,7 @@ use crate::app::GlucoseApp;
 use crate::canvas::screen_to_world;
 use glucose_core::geometry::Rect;
 use glucose_core::hit_priority::{
-    collect_candidates_indexed, PickCandidate, PickInput, PickKind, PickOwner,
+    collect_candidates_du_cadre, PickCandidate, PickInput, PickKind, PickOwner,
 };
 
 /// Déplacement, en pixels **logiques**, au-delà duquel un clic maintenu sur le vide devient
@@ -218,9 +218,14 @@ impl GlucoseApp {
             contournement: Some(self.renderer.contournement()),
         };
         let input = self.entree_du_clic(board, (wx, wy), Some(&noeuds));
-        let mut candidats = collect_candidates_indexed(&input, &self.renderer.spatial_hash);
-        // Ce qu'une minimisée porte ne s'attrape pas à sa place vraie, mais là où elle le dessine.
         let reduites = &self.renderer.reduites;
+        // **Chaque cadre ne mesure que ce qu'il porte** (🐞 138, fiche 373) : mesurer une flèche,
+        // c'est chercher son tracé — cherché dans un cadre qui n'est pas le sien, puis jeté.
+        let cadre_de = |r: u32| reduites.carte().and_then(|k| k.cadre_du_rang(r));
+        let du_monde = |r: u32| cadre_de(r).is_none();
+        let mut candidats =
+            collect_candidates_du_cadre(&input, &self.renderer.spatial_hash, &du_monde);
+        // Ce qu'une minimisée porte ne s'attrape pas à sa place vraie, mais là où elle le dessine.
         candidats.retain(|c| reduites.de(&c.id).is_none());
         let mut dedans = Vec::new();
         for (i, r) in reduites
@@ -235,7 +240,8 @@ impl GlucoseApp {
             };
             let mut input = self.entree_du_clic(board, r.depuis_le_monde((wx, wy)), Some(&noeuds));
             input.scale *= r.echelle;
-            let mut ici = collect_candidates_indexed(&input, &self.renderer.spatial_hash);
+            let porte = |r: u32| cadre_de(r) == Some(i as u32);
+            let mut ici = collect_candidates_du_cadre(&input, &self.renderer.spatial_hash, &porte);
             ici.retain(|c| {
                 reduites
                     .carte()

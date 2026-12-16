@@ -242,6 +242,20 @@ pub fn collect_candidates_indexed(
     input: &PickInput,
     spatial_index: &crate::quadtree::SpatialHash,
 ) -> Vec<PickCandidate> {
+    collect_candidates_du_cadre(input, spatial_index, &|_| true)
+}
+
+/// **Ce qu'un cadre porte, et rien d'autre** (🐞 138, fiche 373) : la même lecture, réduite aux
+/// rangs que `porte` garde — le monde, ou le contenu d'une minimisée, chacun dans ses
+/// coordonnées. Un nœud qu'un autre cadre porte ne se mesure pas ici : le tracé d'une flèche
+/// mesuré dans un cadre qui n'est pas le sien est faux, et il remplaçait dans la mémoire des
+/// itinéraires celui que le dessin venait de chercher — la flèche sautait d'un tracé à l'autre
+/// au gré de la souris.
+pub fn collect_candidates_du_cadre(
+    input: &PickInput,
+    spatial_index: &crate::quadtree::SpatialHash,
+    porte: &dyn Fn(u32) -> bool,
+) -> Vec<PickCandidate> {
     let slop = (pick_consts::HANDLE_SLOP_PX * 2.0) / input.scale.max(1e-6);
     // **Le groupe se lit sur toute la sélection** (fiche 53 § 10) : ici, avant que l'index ne
     // retienne que les nœuds proches — un coin du groupe peut n'en toucher aucun.
@@ -254,12 +268,13 @@ pub fn collect_candidates_indexed(
     // n'est pas celle du tableau indexé), le nom fait foi, comme avant.
     let mut rangs = Vec::new();
     spatial_index.query_rect_ranks_into(input.wx, input.wy, input.wx, input.wy, slop, &mut rangs);
+    rangs.retain(|&r| porte(r));
     if rangs.is_empty() {
         let mut seules = du_groupe.unwrap_or_default();
         sort_candidates(&mut seules);
         return seules;
     }
-    let (filtered_images, filtered_annotations) = proches(input, spatial_index, &rangs);
+    let (filtered_images, filtered_annotations) = proches(input, spatial_index, (&rangs, porte));
     let filtered_input = PickInput {
         wx: input.wx,
         wy: input.wy,
@@ -291,11 +306,11 @@ pub fn collect_candidates_indexed(
 fn proches(
     input: &PickInput,
     spatial_index: &crate::quadtree::SpatialHash,
-    rangs: &[u32],
+    (rangs, porte): (&[u32], &dyn Fn(u32) -> bool),
 ) -> (Vec<BoardImage>, Vec<Annotation>) {
     let n_images = input.images.len();
     if spatial_index.longueurs()[..2] != [n_images, input.annotations.len()] {
-        return par_le_nom(input, spatial_index);
+        return par_le_nom(input, spatial_index, porte);
     }
     let mut images = Vec::new();
     let mut annotations = Vec::new();
@@ -313,29 +328,32 @@ fn proches(
             ("", false)
         };
         if juste && spatial_index.rang_de(id) != Some(r as u32) {
-            return par_le_nom(input, spatial_index);
+            return par_le_nom(input, spatial_index, porte);
         }
     }
     (images, annotations)
 }
 
 /// Les mêmes, par le nom : tout le tableau parcouru, chaque identifiant cherché parmi les proches.
+/// Le cadre se lit au rang que l'index connaît à chaque nom.
 fn par_le_nom(
     input: &PickInput,
     spatial_index: &crate::quadtree::SpatialHash,
+    porte: &dyn Fn(u32) -> bool,
 ) -> (Vec<BoardImage>, Vec<Annotation>) {
     let slop = (pick_consts::HANDLE_SLOP_PX * 2.0) / input.scale.max(1e-6);
     let pres = spatial_index.query_rect_refs(input.wx, input.wy, input.wx, input.wy, slop);
+    let ici = |id: &str| pres.contains(id) && spatial_index.rang_de(id).is_none_or(porte);
     let images = input
         .images
         .iter()
-        .filter(|img| pres.contains(img.id.as_str()))
+        .filter(|img| ici(img.id.as_str()))
         .cloned()
         .collect();
     let annotations = input
         .annotations
         .iter()
-        .filter(|ann| pres.contains(ann.id()))
+        .filter(|ann| ici(ann.id()))
         .cloned()
         .collect();
     (images, annotations)

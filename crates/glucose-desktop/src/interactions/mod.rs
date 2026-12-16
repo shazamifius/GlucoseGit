@@ -87,3 +87,5 @@ mod arbre_tests;
 mod image_voisine_tests;
 #[cfg(test)]
 mod lecteurs_minimisee_tests;
+#[cfg(test)]
+mod mesure_du_cadre_tests;

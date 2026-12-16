@@ -302,7 +302,7 @@ impl ReduitesDuRendu {
     /// Retire de la vue de la scène ce qu'une minimisée porte.
     pub fn retirer_le_reduit(&self, rangs: &mut Vec<u32>) {
         if let Some(c) = &self.carte {
-            rangs.retain(|&r| c.par_rang.get(r as usize).copied().flatten().is_none());
+            rangs.retain(|&r| c.cadre_du_rang(r).is_none());
         }
     }
 }
@@ -408,7 +408,7 @@ impl super::Renderer {
             let (x1, y1) = r.depuis_le_monde(fin);
             let mut rangs = self.visibles_du_present(store, (x0, y0, x1, y1), marge / r.echelle);
             self.focus.filtrer(&mut rangs);
-            let porte = |&rg: &u32| carte.par_rang.get(rg as usize).copied().flatten();
+            let porte = |&rg: &u32| carte.cadre_du_rang(rg);
             rangs.retain(|rg| porte(rg) == Some(i as u32));
             if !rangs.is_empty() {
                 let repos = (self.reduites.depart_de(&r.membrane, self.horloge_ms))
@@ -475,9 +475,7 @@ impl super::Renderer {
             sv.rangs.retain(|r| !rangs.contains(r));
         }
         sous_vues.retain(|sv| !sv.rangs.is_empty());
-        let cadre = rangs
-            .first()
-            .and_then(|&r| carte.par_rang.get(r as usize).copied().flatten());
+        let cadre = rangs.first().and_then(|&r| carte.cadre_du_rang(r));
         sous_vues.push(SousVue {
             vp: composee(vp, en(f), f),
             decalage: en(f),

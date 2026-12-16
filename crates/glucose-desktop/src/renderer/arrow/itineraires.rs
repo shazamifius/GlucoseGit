@@ -34,6 +34,15 @@
 //! dettes hors de toute image ([`crate::renderer::Renderer::rattraper_les_itineraires`]), et une
 //! seule image montre le tout. Sans tranche, tout se cherche : les épreuves restent
 //! déterministes.
+//!
+//! # ITINERAIRE-3 — un itinéraire vaut pour son cadre (🐞 138, fiche 373)
+//!
+//! Une flèche se cherche dans le cadre qui la lit : le monde, ou le contenu d'une minimisée,
+//! chacun dans ses coordonnées. Une seule place par flèche, et un lecteur d'un autre cadre — la
+//! souris lue dans une minimisée, le réveil qui payait tout dans le monde — remplaçait le tracé
+//! que le dessin venait de chercher : l'image suivante montrait l'autre, ou le chemin droit, et
+//! la flèche sautait d'un tracé à l'autre (sa bêta 12). Chaque cadre a donc sa place, et une
+//! dette se paie dans le cadre où elle est née.
 
 use glucose_core::arrow::contour;
 use glucose_core::arrow::{Bout, Itineraire};
@@ -52,6 +61,8 @@ pub type Epoque = (u64, u64, usize, [usize; 3]);
 /// Un itinéraire retenu : les bouts qu'il a vus, ses étapes, et les rangs des obstacles lus en
 /// le cherchant (triés).
 struct Entree {
+    /// Le cadre où il a été cherché : le monde (`None`), ou une minimisée (ITINERAIRE-3).
+    cadre: Option<u32>,
     bouts: (Bout, Bout, bool),
     /// Les coudes posés par la main qu'il a vus (COUDE-2).
     coudes: Vec<Point>,
@@ -61,11 +72,15 @@ struct Entree {
     frais: bool,
 }
 
+/// Une flèche montrée d'un chemin d'avant, et le cadre où la chercher.
+pub(crate) type Dette = (Option<u32>, String);
+
 /// La mémoire des itinéraires, flèche par flèche.
 #[derive(Default)]
 pub struct Itineraires {
     epoque: Cell<Epoque>,
-    table: RefCell<HashMap<String, Entree>>,
+    /// Par flèche, un itinéraire par cadre qui l'a lue — presque toujours un seul.
+    table: RefCell<HashMap<String, Vec<Entree>>>,
     /// Les rangs lus par l'itinéraire en train de se chercher.
     lecture: RefCell<Option<Vec<u32>>>,
     /// Combien d'itinéraires ont été réellement cherchés — l'instrument des épreuves.
@@ -75,7 +90,7 @@ pub struct Itineraires {
     echeance: Cell<Option<Instant>>,
     une_faite: Cell<bool>,
     /// Les flèches que la dernière image a montrées d'un chemin d'avant.
-    dettes: RefCell<Vec<String>>,
+    dettes: RefCell<Vec<Dette>>,
     /// **Les flèches parallèles du tableau, rangées** (fiche 149 § 2) : une fois par version,
     /// oubliées avec les chemins.
     paralleles: RefCell<Option<glucose_core::arrow::Paralleles>>,
@@ -108,7 +123,7 @@ impl Itineraires {
     /// encore en attendant d'être refait (ITINERAIRE-2).
     pub fn perimer(&self) {
         self.paralleles.take();
-        for entree in self.table.borrow_mut().values_mut() {
+        for entree in self.table.borrow_mut().values_mut().flatten() {
             entree.frais = false;
         }
     }
@@ -152,7 +167,7 @@ impl Itineraires {
     }
 
     /// Les flèches dues, prises : le rattrapage les paie, ou les remet.
-    pub(crate) fn prendre_les_dettes(&self) -> Vec<String> {
+    pub(crate) fn prendre_les_dettes(&self) -> Vec<Dette> {
         let dettes = std::mem::take(&mut *self.dettes.borrow_mut());
         self.rouvrir();
         dettes
@@ -179,7 +194,7 @@ impl Itineraires {
     /// **N'oublie que les itinéraires que ces nœuds concernent**, `(rang, boîte d'obstacle)` :
     /// un geste qui les a touchés, une glissade qui les déplace (🐞 57).
     pub fn oublier_les_touches(&self, touches: &[(u32, Option<Rect>)]) {
-        for entree in self.table.borrow_mut().values_mut() {
+        for entree in self.table.borrow_mut().values_mut().flatten() {
             if entree.frais && entree.touchee(touches) {
                 entree.frais = false;
             }
@@ -209,36 +224,41 @@ impl Itineraires {
     /// **Le chemin d'avant, ou droit** : ce qui se montre d'une flèche qu'on ne cherche pas.
     /// Un coude qu'on glisse se montre sous la main, jamais à sa place d'avant : un chemin
     /// d'autres coudes cède à ses coudes, tout droit entre eux.
-    fn chemin_d_avant(&self, cle: &Itineraire<'_>) -> Vec<Point> {
+    fn chemin_d_avant(&self, cadre: Option<u32>, cle: &Itineraire<'_>) -> Vec<Point> {
         (self.table.borrow().get(cle.fleche))
+            .and_then(|v| v.iter().find(|e| e.cadre == cadre))
             .filter(|e| e.coudes == cle.coudes)
             .map_or_else(|| cle.coudes.to_vec(), |e| e.etapes.clone())
     }
 
-    /// L'itinéraire retenu pour cette clé, ou celui que `calcul` trouve — alors retenu, avec ce
-    /// qu'il a lu.
+    /// L'itinéraire retenu pour cette clé dans ce cadre, ou celui que `calcul` trouve — alors
+    /// retenu, avec ce qu'il a lu.
     pub(crate) fn retenu(
         &self,
+        cadre: Option<u32>,
         cle: &Itineraire<'_>,
         calcul: &mut dyn FnMut() -> Vec<Point>,
     ) -> Vec<Point> {
         let bouts = (cle.depart, cle.arrivee, cle.courbe);
-        if let Some(entree) = self.table.borrow().get(cle.fleche) {
+        let table = self.table.borrow();
+        let ici = (table.get(cle.fleche)).and_then(|v| v.iter().find(|e| e.cadre == cadre));
+        if let Some(entree) = ici {
             if entree.frais && entree.bouts == bouts && entree.coudes == cle.coudes {
                 return entree.etapes.clone();
             }
         }
+        drop(table);
         // La sonde lit : le chemin d'avant, ou droit — ni recherche, ni dette.
         if self.sans_chercher.get() {
-            return self.chemin_d_avant(cle);
+            return self.chemin_d_avant(cadre, cle);
         }
         // Plus de temps dans cette image : le chemin d'avant, ou droit, et une dette.
         if self.plus_de_temps() {
             let mut dettes = self.dettes.borrow_mut();
-            if !dettes.iter().any(|d| d == cle.fleche) {
-                dettes.push(cle.fleche.to_string());
+            if !dettes.iter().any(|(c, d)| *c == cadre && d == cle.fleche) {
+                dettes.push((cadre, cle.fleche.to_string()));
             }
-            return self.chemin_d_avant(cle);
+            return self.chemin_d_avant(cadre, cle);
         }
         self.une_faite.set(true);
         *self.lecture.borrow_mut() = Some(Vec::new());
@@ -247,16 +267,20 @@ impl Itineraires {
         lus.sort_unstable();
         lus.dedup();
         self.recherches.set(self.recherches.get() + 1);
-        self.table.borrow_mut().insert(
-            cle.fleche.to_string(),
-            Entree {
-                bouts,
-                coudes: cle.coudes.to_vec(),
-                etapes: etapes.clone(),
-                lus,
-                frais: true,
-            },
-        );
+        let neuve = Entree {
+            cadre,
+            bouts,
+            coudes: cle.coudes.to_vec(),
+            etapes: etapes.clone(),
+            lus,
+            frais: true,
+        };
+        let mut table = self.table.borrow_mut();
+        let cadres = table.entry(cle.fleche.to_string()).or_default();
+        match cadres.iter_mut().find(|e| e.cadre == cadre) {
+            Some(e) => *e = neuve,
+            None => cadres.push(neuve),
+        }
         etapes
     }
 }
@@ -303,11 +327,18 @@ impl crate::renderer::Renderer {
 
             vues: &[],
         };
-        for id in self.itineraires.prendre_les_dettes() {
+        for (cadre, id) in self.itineraires.prendre_les_dettes() {
             let fleche = self
                 .spatial_hash
                 .rang_de(&id)
                 .and_then(|r| glucose_core::quadtree::noeud_au_rang(board, r));
+            // **Dans le cadre où elle est due** (ITINERAIRE-3) : celle d'une minimisée se cherche
+            // dans son contenu, comme le dessin l'a lue — pas dans le monde.
+            let noeuds = super::NoeudsDuRendu {
+                contournement: (noeuds.contournement)
+                    .map(|c| cadre.map_or(c, |cadre| c.dans_le_cadre(cadre))),
+                ..noeuds
+            };
             if let Some(glucose_core::quadtree::Noeud::Annotation(a)) = fleche {
                 // Le tracé passe par la mémoire : il refait l'itinéraire, ou le redoit.
                 let _ = glucose_core::arrow::path_with(a, noeuds);

@@ -81,6 +81,12 @@ pub struct CarteDesReductions {
 }
 
 impl CarteDesReductions {
+    /// **Le cadre qui porte le nœud de ce rang** : l'indice de sa minimisée, ou `None` pour le
+    /// monde.
+    pub fn cadre_du_rang(&self, rang: u32) -> Option<u32> {
+        self.par_rang.get(rang as usize).copied().flatten()
+    }
+
     /// La réduction qui porte ce nœud, s'il est dans une minimisée.
     pub fn de(&self, id: &str) -> Option<&Reduction> {
         self.par_id.get(id).map(|&i| &self.reductions[i as usize])

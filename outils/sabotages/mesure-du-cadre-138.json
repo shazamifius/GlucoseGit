@@ -1,0 +1,86 @@
+[
+ {
+  "nom": "l'arbitre mesure tout, dans chaque cadre (l'ancien code)",
+  "fichier": "crates/glucose-core/src/hit_priority/candidates.rs",
+  "avant": "    rangs.retain(|&r| porte(r));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mesure_138"
+  ]
+ },
+ {
+  "nom": "le monde mesure aussi ce qu'une minimisée porte",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "let du_monde = |r: u32| cadre_de(r).is_none();",
+  "apres": "let du_monde = |_: u32| true;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mesure_138_le_monde"
+  ]
+ },
+ {
+  "nom": "une minimisée mesure aussi le monde",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "cadre_de(r) == Some(i as u32);",
+  "apres": "cadre_de(r) == Some(i as u32) || cadre_de(r).is_none();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mesure_138_le_cadre"
+  ]
+ },
+ {
+  "nom": "le réveil cherche tout dans le monde (l'ancien code)",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": ".map(|c| cadre.map_or(c, |cadre| c.dans_le_cadre(cadre))),",
+  "apres": ".map(|c| cadre.map_or(c, |_| c)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mesure_138_le_reveil"
+  ]
+ },
+ {
+  "nom": "une seule place par flèche, quel que soit le cadre (l'ancienne mémoire)",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "let ici = (table.get(cle.fleche)).and_then(|v| v.iter().find(|e| e.cadre == cadre));",
+  "apres": "let ici = (table.get(cle.fleche)).and_then(|v| v.last());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mesure_138_chaque"
+  ]
+ },
+ {
+  "nom": "le chemin d'avant d'un autre cadre",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": ".and_then(|v| v.iter().find(|e| e.cadre == cadre))\n            .filter(|e| e.coudes == cle.coudes)",
+  "apres": ".and_then(|v| v.last())\n            .filter(|e| e.coudes == cle.coudes)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "mesure_138_chaque"
+  ]
+ }
+]

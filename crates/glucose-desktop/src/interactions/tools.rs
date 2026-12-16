@@ -247,8 +247,7 @@ impl GlucoseApp {
             .collect();
         for (i, (r, rangs)) in reductions.iter().zip(par_reduction).enumerate() {
             for k in rangs {
-                let porte = (self.renderer.reduites.carte())
-                    .and_then(|c| c.par_rang.get(k as usize).copied().flatten());
+                let porte = (self.renderer.reduites.carte()).and_then(|c| c.cadre_du_rang(k));
                 if porte != Some(i as u32) {
                     continue;
                 }

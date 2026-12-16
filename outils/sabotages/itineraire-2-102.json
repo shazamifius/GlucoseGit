@@ -65,7 +65,7 @@
  {
   "nom": "Périmer ne périme rien",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
-  "avant": "        for entree in self.table.borrow_mut().values_mut() {\n            entree.frais = false;\n        }\n",
+  "avant": "        for entree in self.table.borrow_mut().values_mut().flatten() {\n            entree.frais = false;\n        }\n",
   "apres": "",
   "cmd": [
    "cargo",

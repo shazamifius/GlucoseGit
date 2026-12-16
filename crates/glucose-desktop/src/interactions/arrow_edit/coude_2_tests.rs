@@ -87,12 +87,19 @@ fn test_coude_2_a_court_de_temps_ses_coudes_d_abord() {
     };
     let avant = [(200.0, 100.0)];
     let detour = vec![(100.0, 50.0), (200.0, 100.0)];
-    assert_eq!(it.retenu(&cle(&avant), &mut || detour.clone()), detour);
+    assert_eq!(
+        it.retenu(None, &cle(&avant), &mut || detour.clone()),
+        detour
+    );
     let rien = &mut || panic!("plus de temps : rien ne se cherche");
-    assert_eq!(it.retenu(&cle(&avant), rien), detour, "le chemin d'avant");
+    assert_eq!(
+        it.retenu(None, &cle(&avant), rien),
+        detour,
+        "le chemin d'avant"
+    );
     let glisse = [(300.0, -100.0)];
     assert_eq!(
-        it.retenu(&cle(&glisse), rien),
+        it.retenu(None, &cle(&glisse), rien),
         glisse.to_vec(),
         "ses coudes"
     );
