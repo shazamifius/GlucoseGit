@@ -1,0 +1,38 @@
+name: Nuit
+
+# **La CI de nuit** (fiche 368) : les commits du relais partent en [skip ci] — Linux seul, ici, ne voit
+# pas ce que le Mac et Windows voient (le 🐞 134 est resté rouge cinq jours sans que personne le
+# sache). Chaque nuit, si le dernier commit de main n'a encore aucune vérification, la CI entière
+# (ci.yml : Windows, Linux, les deux Mac, Android) part sur lui. Un dépôt public : les machines
+# standard sont gratuites (docs.github.com, « GitHub Actions billing », lu le 16/12/2026).
+
+on:
+  schedule:
+    # 1 h 23 UTC : 2 h 23 à Paris l'hiver, 3 h 23 l'été.
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lancer:
+    name: La CI sur main, si main a bougé
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Le dernier commit de main a-t-il déjà sa vérification ?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+        run: |
+          set -eu
+          sha=$(gh api "repos/$DEPOT/commits/main" --jq .sha)
+          deja=$(gh api "repos/$DEPOT/actions/workflows/ci.yml/runs?head_sha=$sha" --jq .total_count)
+          if [ "$deja" -gt 0 ]; then
+            echo "main ($sha) a déjà sa vérification : rien à lancer"
+            exit 0
+          fi
+          echo "main ($sha) n'a aucune vérification : la CI part"
+          gh workflow run ci.yml --repo "$DEPOT" --ref main
