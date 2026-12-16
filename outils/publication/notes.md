@@ -1,19 +1,18 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.11**
+**Ce qui change depuis la 2.0.4-beta.12** — une version de réparations : presque tout ce qui suit est un problème trouvé, par vous ou par nous, et réparé.
 
-* **Étirer, c'est pousser** : tirer la poignée d'un texte, d'une photo ou d'une membrane écarte ce qu'elle rencontre, de proche en proche (les photos glissent comme les textes), sans que rien ne se chevauche ; un seul Ctrl+Z rend tout. Une photo verrouillée est un mur : la poignée s'arrête à l'écart habituel, et rien de ce qu'elle pousse ne finit dessous.
-* **Vos données d'abord** : un document où cette version a écrit refuse de s'ouvrir dans une version plus ancienne, avec « mets Glucose à jour », au lieu qu'elle recouvre en silence ce qui est neuf ; et un document dont l'histoire ne se relit pas en entier n'est plus jamais réécrit : ce qu'on y change part dans un brouillon.
-* **Les membranes minimisées** : deux languettes (minimiser, étirer) disent leur état par leur forme, et leur nom et leur effet au survol ; un nœud lâché dans une minimisée garde sa taille vraie ; les flèches, la recherche et la minicarte suivent la place réduite. Une minimisée garde sa marge des quatre côtés, se montre en entier quand on y entre, et la touche F cadre un de ses nœuds là où il se voit.
-* **Les marges des membranes, une seule loi** : la place se mesure sur ce que l'œil voit, titre compris, pour la main comme pour les agents ; un texte lâché contre le bord d'une membrane n'y reste plus collé.
-* **Une membrane qui ne peut plus s'étirer dit pourquoi** : une étiquette sous elle, un anneau autour de la photo qui l'arrête, et un clic sur l'étiquette y mène ; libérée, elle finit de grandir.
-* **Les rideaux, vivants** : l'autre espace se dessine pour de vrai dans la bande, et la part de la bande survit à une relance ; dès deux rideaux, chacun a son onglet en haut de la bande ; le Ctrl+Z du « + » rend le focus de la membrane, et le Ctrl+Y rouvre le rideau ; le bord de la bande suit la main sans sauter ; une image collée dans un rideau ne reste plus un cadre vide dans la bande ; changer son nom ou sa couleur met à jour la bande de ses rideaux.
-* **Dans une membrane** (le focus) : les membranes d'autour restent visibles, sans qu'on puisse les attraper par erreur.
-* **Plus aucun texte qui manque** : en revenant d'un onglet, en entrant dans une membrane ou en zoomant vite, un texte qui attend son image montre ses lignes en gris le temps qu'elle arrive, au lieu de disparaître un instant.
-* **Les agents** : « quelqu'un attend » a son signe à part sur Collaborer ; « Plus tard » se tait dix minutes par agent ; la porte répond tout de suite quand l'agent n'est pas encore autorisé.
-* **L'IA de Glucose** cherche les familles de textes aussi dans les morceaux de mots qu'ils partagent, pesés sur tout le document.
-* **Plus rapide** : tirer une poignée contre six mille voisins coûtait 157 ms par mouvement, quelques millisecondes maintenant ; les tuiles se bâtissent sous un budget par image, à toute échelle ; une longue file de photos en retard ne ralentit plus l'image.
-* **La sécurité** : une bibliothèque de lecture de JSON mise à jour (une pile qui pouvait déborder sur un JSON profondément imbriqué).
+* **Les flèches** : deux flèches qui contournent le même bloc passent chacune sur sa voie, côte à côte, au lieu de se confondre en un seul trait ; une flèche ne saute plus d'un chemin à l'autre quand la vue bouge (vu sous Windows) ; et le tracé d'une flèche ne dépend plus de l'endroit où l'on regarde : de près ou de loin, il est le même.
+* **La lueur suit le texte** qu'on glisse, au lieu de rester un instant à sa place d'avant.
+* **La mini-carte** : sur le téléphone, elle ne saute plus quand on zoome ; ses textes prennent la couleur de leur halo au lieu d'être des taches blanches ; un message s'y pose comme une barre, au-dessus d'elle.
+* **Vos données** : dupliquer le document ouvert s'arrête et le dit si la copie échoue ; une copie ou un changement de nom ne recouvre jamais un fichier qui porte déjà ce nom (même sur le Mac) ; renommer le document ouvert n'écrase plus rien ; une écriture refusée (un disque plein) ne passe plus pour faite ; la clé de la porte des agents ne s'écrit plus lisible un instant.
+* **La main** : Maj ajoute et Ctrl retire à la sélection, tenus au moment du clic ; Échap pendant un glisser rend les nœuds à leur place, et rien d'autre ; tourner un nœud se fait juste hors d'un coin, sans touche ; revenu du clavier, le premier clic agit au lieu d'être avalé (aussi sur le Mac).
+* **Le partage** : un geste qui ne pouvait pas partir n'est plus perdu sans rien dire ; un appareil pas à jour, une fois mis à jour, n'efface plus un geste des autres ; le contenu d'un rideau personnel ne quitte plus l'appareil où il est né, et les autres n'en voient plus la languette ; le dialogue de la porte, resté ouvert, dit le lien d'à présent.
+* **Le téléphone en arrière-plan** n'empile plus rien en mémoire, écran éteint.
+* **La Time Machine** : un accord « Toujours » donné à un agent ne s'oublie plus après un voyage dans le passé.
+* **Les agents** : la vérification d'un tableau juge les flèches telles que l'écran les dessine, chacune sur sa voie.
+
+**À essayer, si vous le pouvez** : sur le téléphone, une journée normale — la batterie, et si le système gèle ou ferme Glucose ; la mémoire, écran éteint ; des flèches côte à côte autour d'un même bloc. Le texte qui tremble quand sa boîte grandit (on le cherche encore : dites-nous s'il tremble toujours), la lueur d'un texte qu'on glisse, les couleurs de la mini-carte. Au partage : un geste fait pendant une coupure, et un appareil resté en arrière puis mis à jour.
 
 **Mettez à jour toutes vos machines, téléphone compris** : un document où cette version a écrit ne s'ouvre plus dans une version plus ancienne. Dans un canevas partagé, un appareil pas à jour ne voit pas les textes neufs : mettez-le à jour.
 
