@@ -407,8 +407,8 @@
  {
   "nom": "ctrl-clic n'ouvre pas la page",
   "fichier": "crates/glucose-desktop/src/interactions/links.rs",
-  "avant": "        let Some(url) = self.link_under(screen).or_else(|| self.page_sous(screen)) else {",
-  "apres": "        let Some(url) = self.link_under(screen) else {",
+  "avant": "        let Some(adresse) = self.link_under(screen).or_else(|| self.page_sous(screen)) else {",
+  "apres": "        let Some(adresse) = self.link_under(screen) else {",
   "cmd": [
    "cargo",
    "test",

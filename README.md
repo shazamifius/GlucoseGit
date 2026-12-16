@@ -113,8 +113,8 @@ n'est perdu, il s'ouvre dès la mise à jour.
 
 ## Ce qui manque encore
 
-Les rideaux, l'export HTML, les plugins et l'IA locale, la vue de tous les domaines ensemble
-(Trans-domaines). Les vidéos sous Windows et sur le Mac sont éprouvées par la vérification
+L'IA locale, la vue de tous les domaines ensemble (Trans-domaines) ; des plugins, seule la première
+forme existe : un preset posé sur GitHub, qui s'installe par son adresse. Les vidéos sous Windows et sur le Mac sont éprouvées par la vérification
 automatique seulement : dites-nous si elles marchent chez vous. Les boutons qui ne font rien encore
 le disent eux-mêmes ; aucun ne fait semblant.
 
@@ -148,13 +148,18 @@ Windows, 155 sous macOS et 162 sous Android** (9/11/2026 ; `cargo tree -p glucos
 
 ## Compiler soi-même
 
-Il faut [Rust](https://rustup.rs) (stable) et un compilateur C :
+Il faut [Rust](https://rustup.rs) 1.98 ou plus récent (`rust-version` dans `Cargo.toml`, que la CI
+vérifie) et un compilateur C :
 
 ```bash
 git clone https://github.com/shazamifius/GlucoseGit.git
 cd GlucoseGit
 cargo run -p glucose-desktop --release
 ```
+
+Le programme compilé s'appelle `target/release/glucose-desktop` : c'est lui que les paquets
+installent sous le nom `glucose`. Les commandes du terminal (`glucose lire`…) s'écrivent donc
+`glucose-desktop lire`…, tant qu'on ne l'a pas installé.
 
 Sous Linux, rien d'autre à la compilation : Wayland, X11, Vulkan et OpenGL sont ouverts au
 lancement, s'ils sont là. Les dialogues de fichiers passent par le portail du bureau

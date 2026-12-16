@@ -7,6 +7,12 @@ members = [
 ]
 resolver = "2"
 
+# La version la plus ancienne de Rust qui compile Glucose (🐞 154, fiche 390) : un seul endroit,
+# que chaque crate hérite. La tâche Linux de la CI la vérifie en compilant avec cette version
+# exacte, lue ici.
+[workspace.package]
+rust-version = "1.98"
+
 # Le profil `dev` par defaut rendait l'application inutilisable : 240 ms par
 # frame, soit 4 fps. Mesure sur un board vide, en trois etapes :
 #

@@ -68,3 +68,8 @@ bash outils/borne.sh nix develop -c env __CARGO_TESTS_ONLY_SRC_ROOT="$sources" R
   bash -c 'PATH="$MINGW:$PATH" exec "$@"' -- \
   cargo test -Zbuild-std=std,panic_unwind --target "$triple" --target-dir target/autres \
   -p glucose-desktop "${cible[@]}" -- "$filtre" "${@:2}"
+code=$?
+# Le `wineserver` né pendant l'essai survit à ses épreuves et garde la sortie ouverte : qui lit
+# cette commande par un tuyau (`saboter.py`) l'attendrait sans fin (fiche 390). On l'arrête ici.
+"$wine/bin/wineserver" -k 2>/dev/null
+exit $code

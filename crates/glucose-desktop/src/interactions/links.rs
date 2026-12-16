@@ -23,8 +23,15 @@ use crate::app::GlucoseApp;
 use crate::renderer::richtext::TextMode;
 use glucose_core::text::{inline_spans, SpanRole};
 
-/// Les seuls schémas qu'un clic peut ouvrir.
+/// Les seuls schémas d'une page web : ceux d'une photo qui garde son adresse (fiche 75).
 const SCHEMES: [&str; 2] = ["http://", "https://"];
+/// **Les seuls schémas qu'un lien ouvre** (🐞 153, fiche 390) : une page, ou un courriel à
+/// écrire. Tout le reste (`file:`, `javascript:`, un programme du système) se refuse, et se dit.
+const SCHEMES_D_UN_LIEN: [&str; 3] = ["http://", "https://", "mailto:"];
+/// Ce que Glucose dit d'un lien qu'il refuse d'ouvrir.
+pub(crate) const LIEN_REFUSE: &str = "Glucose n'ouvre que les liens http, https et mailto";
+/// Ce que Glucose dit d'une adresse ou d'un dossier que le système n'a pas ouvert.
+const RATE: &str = "Ça n'a pas pu être ouvert";
 
 impl GlucoseApp {
     /// `Ctrl`+clic sur un lien l'ouvre. Rend `true` si le clic a été pris.
@@ -32,25 +39,37 @@ impl GlucoseApp {
         if !self.modifiers.control_key() {
             return false;
         }
-        let Some(url) = self.link_under(screen).or_else(|| self.page_sous(screen)) else {
+        let Some(adresse) = self.link_under(screen).or_else(|| self.page_sous(screen)) else {
             return false;
         };
-        self.ouvrir_et_le_dire(&url);
+        self.ouvrir_et_le_dire(&adresse);
         self.sonder();
         true
     }
 
-    /// Ouvre la page. Rien à dire quand ça marche : le navigateur s'ouvre, et cela se voit. Un
-    /// échec, lui, ne se voit pas du tout — c'est le seul cas où l'utilisateur a besoin qu'on
-    /// lui parle.
-    fn ouvrir_et_le_dire(&mut self, adresse: &str) {
-        self.dire_si_rate(ouvrir_une_page(adresse));
+    /// **Ouvre une adresse, et dit seulement ce qui n'a pas eu lieu.** Rien à dire quand ça
+    /// marche : le navigateur s'ouvre, et cela se voit. Une adresse d'un schéma interdit
+    /// (🐞 153 : `file:`, `javascript:`, un programme du système) ne part pas, et le refus se
+    /// dit, sans quoi le clic semblerait perdu ; un échec du système, lui, ne se voit pas du
+    /// tout — l'utilisateur a besoin qu'on lui parle.
+    pub(crate) fn ouvrir_et_le_dire(&mut self, adresse: &str) {
+        let echec = if !adresse_d_un_lien(adresse) {
+            Some(LIEN_REFUSE)
+        } else {
+            (!ouvrir_une_page(adresse)).then_some(RATE)
+        };
+        self.dire_ce_qui_n_a_pas_eu_lieu(echec);
     }
 
-    /// Le seul message d'un lien ou d'un dossier que le système n'a pas ouvert.
+    /// Le message d'un lien ou d'un dossier que le système n'a pas ouvert.
     pub(crate) fn dire_si_rate(&mut self, ouvert: bool) {
-        if !ouvert {
-            self.ui.show_toast("Ça n'a pas pu être ouvert");
+        self.dire_ce_qui_n_a_pas_eu_lieu((!ouvert).then_some(RATE));
+    }
+
+    /// Le seul endroit où une ouverture parle.
+    fn dire_ce_qui_n_a_pas_eu_lieu(&mut self, echec: Option<&str>) {
+        if let Some(message) = echec {
+            self.ui.show_toast(message);
         }
     }
 
@@ -104,7 +123,8 @@ impl GlucoseApp {
 /// L'adresse du lien qui couvre l'octet `at`, s'il y en a un.
 ///
 /// Le texte d'un lien porte `LINK` ; son adresse est le signe qui le suit — `](url)`. On
-/// cherche donc la tranche visée, puis le premier signe après elle.
+/// cherche donc la tranche visée, puis le premier signe après elle. L'adresse est rendue telle
+/// qu'écrite : ce qu'un lien a le droit d'ouvrir, [`adresse_d_un_lien`] le dit.
 pub fn url_at(source: &str, at: usize) -> Option<String> {
     let spans = inline_spans(source);
     let vise = spans.iter().position(|s| {
@@ -115,16 +135,22 @@ pub fn url_at(source: &str, at: usize) -> Option<String> {
         .find(|s| s.role == SpanRole::Marker && s.slice(source).starts_with(']'))?;
     let brut = ferme.slice(source);
     let dedans = brut.strip_prefix("](")?.strip_suffix(')')?;
-    adresse_web(dedans).then(|| dedans.to_string())
+    Some(dedans.to_string())
 }
 
-/// **Une adresse que Glucose accepte d'ouvrir** : `http://` ou `https://`, rien d'autre.
+/// **Une adresse qu'un lien a le droit d'ouvrir** : `http://`, `https://` ou `mailto:`.
+pub(crate) fn adresse_d_un_lien(adresse: &str) -> bool {
+    SCHEMES_D_UN_LIEN.iter().any(|s| adresse.starts_with(s))
+}
+
+/// **Une page web** : `http://` ou `https://`, rien d'autre — l'adresse qu'une photo garde.
 pub(crate) fn adresse_web(adresse: &str) -> bool {
     SCHEMES.iter().any(|s| adresse.starts_with(s))
 }
 
-/// Ouvre une page dans le navigateur. Une épreuve n'ouvre rien sur son écran (comme DIAL-3) :
-/// elle note l'adresse, que [`tests::pages_ouvertes`] rend.
+/// Ouvre une adresse dans le programme du système, l'adresse en argument, jamais dans une ligne
+/// de commande (🐞 153). Une épreuve n'ouvre rien sur son écran (comme DIAL-3) : elle note
+/// l'adresse, que [`tests::pages_ouvertes`] rend.
 fn ouvrir_une_page(adresse: &str) -> bool {
     #[cfg(test)]
     {
@@ -137,10 +163,7 @@ fn ouvrir_une_page(adresse: &str) -> bool {
     }
 }
 
-/// Confie l'adresse au système. Rend `false` si la commande n'a pas pu partir.
-/// Ouvre `url` avec le navigateur du système. Rend `false` si rien n'a pu être lancé.
-///
-/// **Ouvre un dossier** dans l'explorateur du système — la même commande qu'une adresse.
+/// **Ouvre un dossier** dans l'explorateur du système.
 ///
 /// Une épreuve n'ouvre jamais rien sur son écran (comme DIAL-3) : elle rend `false`.
 pub(crate) fn ouvrir_un_dossier(chemin: &std::path::Path) -> bool {
@@ -149,44 +172,59 @@ pub(crate) fn ouvrir_un_dossier(chemin: &std::path::Path) -> bool {
         let _ = chemin;
         false
     }
-    #[cfg(not(test))]
+    #[cfg(all(not(test), target_os = "windows"))]
+    {
+        // Un dossier, rien d'autre : `ShellExecuteExW` lancerait un programme qu'on lui
+        // donnerait, et sa documentation ne dit pas que le verbe `explore` le refuse.
+        chemin.is_dir() && confier_a_windows(&chemin.to_string_lossy(), "explore")
+    }
+    #[cfg(all(not(test), not(target_os = "windows")))]
     {
         open_url(&chemin.to_string_lossy())
     }
 }
 
-/// # Deux fautes que la version précédente faisait
-///
-/// Elle rendait `spawn().is_ok()`, c'est-à-dire **« cmd a démarré »** — jamais « le lien
-/// s'est ouvert ». Un échec de `start` à l'intérieur de `cmd` passait donc pour un succès, et
-/// le seul message prévu pour l'utilisateur ne s'affichait pas. Un bouton qui ment, et qui
-/// ment même à celui qui l'a écrit.
-///
-/// Et elle faisait clignoter une console : `cmd` ouvre une fenêtre que personne n'a demandée.
+/// Ouvre `url` avec le navigateur du système. Rend `false` si rien n'a pu être lancé.
 #[cfg(target_os = "windows")]
 #[cfg_attr(test, allow(dead_code))]
 fn open_url(url: &str) -> bool {
-    use std::os::windows::process::CommandExt;
-    /// Lancer sans ouvrir de console (`CREATE_NO_WINDOW`).
-    const SANS_CONSOLE: u32 = 0x0800_0000;
+    confier_a_windows(url, "open")
+}
 
-    // `start` est une commande interne de `cmd`, d'où le détour ; le `""` est le titre de
-    // fenêtre que `start` attend en premier et qu'il confondrait sinon avec l'adresse.
-    let par_cmd = std::process::Command::new("cmd")
-        .args(["/C", "start", "", url])
-        .creation_flags(SANS_CONSOLE)
-        .status()
-        .is_ok_and(|code| code.success());
-    if par_cmd {
-        return true;
-    }
-    // Repli sans interprète de commandes : l'adresse n'est plus une ligne de commande, donc
-    // plus rien à échapper. C'est la voie qu'emprunte Windows lui-même pour un raccourci.
-    std::process::Command::new("rundll32")
-        .args(["url.dll,FileProtocolHandler", url])
-        .creation_flags(SANS_CONSOLE)
-        .spawn()
-        .is_ok()
+/// **🐞 153 — confier une adresse à Windows sans interprète de commandes** (fiche 390).
+///
+/// La version précédente passait par `cmd /C start "" <adresse>` : `cmd` lit sa ligne de
+/// commande, et un `&` dans l'adresse d'un lien (`https://a.fr/?x=1&calc`) y commençait une
+/// seconde commande — un `Ctrl`+clic dans un document reçu lançait ce qu'il voulait. Une
+/// adresse n'est pas une ligne de commande : `ShellExecuteExW` la donne telle quelle au
+/// programme que le système associe à son schéma, comme un double-clic.
+///
+/// `verbe` : `open` pour une page ; `explore` pour un dossier (l'appelant a vérifié que c'en
+/// est un). `SEE_MASK_FLAG_NO_UI` :
+/// aucune boîte d'erreur du système, l'échec revient à l'appelant, qui le dit lui-même ; et
+/// `SEE_MASK_NOASYNC` : l'appel finit avant de rendre.
+#[cfg(target_os = "windows")]
+#[cfg_attr(test, allow(dead_code))]
+pub(crate) fn confier_a_windows(cible: &str, verbe: &str) -> bool {
+    use windows::core::HSTRING;
+    use windows::Win32::UI::Shell::{
+        ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let cible = HSTRING::from(cible);
+    let verbe = HSTRING::from(verbe);
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC,
+        lpVerb: windows::core::PCWSTR(verbe.as_ptr()),
+        lpFile: windows::core::PCWSTR(cible.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY : `info` est entièrement initialisée, sa taille dite ; les deux chaînes vivent
+    // jusqu'à la fin de l'appel, qui ne les garde pas (`SEE_MASK_NOASYNC`).
+    unsafe { ShellExecuteExW(&mut info) }.is_ok()
 }
 
 /// Ouvre `url` avec le navigateur du système. Rend `false` si rien n'a pu être lancé.

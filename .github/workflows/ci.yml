@@ -117,6 +117,16 @@ jobs:
         env:
           GLUCOSE_EXIGER_UNE_CARTE: "1"
 
+      # La version minimale de Rust que le README promet (🐞 154, fiche 390) : lue dans
+      # `Cargo.toml`, installée telle quelle, et tout l'espace de travail compilé avec elle.
+      - name: La version minimale de Rust
+        if: runner.os == 'Linux'
+        run: |
+          v=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          test -n "$v"
+          rustup toolchain install "$v" --profile minimal
+          cargo +"$v" check --workspace --all-targets --locked
+
       - name: Les vidéos de Windows, une par une
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: >-

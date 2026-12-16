@@ -323,8 +323,7 @@ encore. Aucun ne fait semblant.
 | Bouton | Où il en est |
 |---|---|
 | **Mood board** | « Créer un mood board » est grisé : un preset sera l'interface entière (Glucose, PureRef, Figma, Miro), pas un gabarit de zones |
-| **Plugins** | aucun plugin, aucune IA locale pour l'instant — une IA passe déjà par la porte des agents (MCP) |
-| **Collaborer** | pas de travail à plusieurs pour l'instant |
+| **Plugins** | une seule forme pour l'instant : « Installer un plugin… » pose un preset publié sur GitHub, par son adresse ; aucune IA locale — une IA passe déjà par la porte des agents (MCP) |
 | **Trans-domaines** | une vue de tous les domaines ensemble, encore en recherche |
 
 ---

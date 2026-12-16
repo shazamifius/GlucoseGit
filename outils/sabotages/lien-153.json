@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "153 — tout schéma permis",
+  "fichier": "crates/glucose-desktop/src/interactions/links.rs",
+  "avant": "    SCHEMES_D_UN_LIEN.iter().any(|s| adresse.starts_with(s))\n",
+  "apres": "    !adresse.is_empty() || SCHEMES_D_UN_LIEN.iter().any(|s| adresse.starts_with(s))\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_153"]
+ },
+ {
+  "nom": "153 — mailto oublié",
+  "fichier": "crates/glucose-desktop/src/interactions/links.rs",
+  "avant": "const SCHEMES_D_UN_LIEN: [&str; 3] = [\"http://\", \"https://\", \"mailto:\"];\n",
+  "apres": "const SCHEMES_D_UN_LIEN: [&str; 3] = [\"http://\", \"https://\", \"https://\"];\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_153"]
+ },
+ {
+  "nom": "153 — l'adresse refusée part quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/links.rs",
+  "avant": "        let echec = if !adresse_d_un_lien(adresse) {\n",
+  "apres": "        let echec = if false {\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_153"]
+ },
+ {
+  "nom": "153 — le refus se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/links.rs",
+  "avant": "            Some(LIEN_REFUSE)\n",
+  "apres": "            None\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "bug_153"]
+ },
+ {
+  "nom": "153 — un lien non web se tait à la lecture",
+  "fichier": "crates/glucose-desktop/src/interactions/links.rs",
+  "avant": "    Some(dedans.to_string())\n",
+  "apres": "    adresse_web(dedans).then(|| dedans.to_string())\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "ladresse_dun_lien"]
+ },
+ {
+  "nom": "153 — l'adresse confiée à cmd (Windows, sous Wine)",
+  "fichier": "crates/glucose-desktop/src/interactions/links.rs",
+  "avant": "    let cible = HSTRING::from(cible);\n",
+  "apres": "    if verbe == \"open\" { return std::process::Command::new(\"cmd\").args([\"/C\", \"start\", \"\", cible]).status().is_ok_and(|c| c.success()); }\n    let cible = HSTRING::from(cible);\n",
+  "cmd": ["bash", "outils/essai_wine.sh", "bug_153"]
+ }
+]
