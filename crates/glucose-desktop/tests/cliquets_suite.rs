@@ -1237,7 +1237,8 @@ fn test_cliquet_13_rien_n_ecrit_sur_la_console_hors_de_sa_porte() {
 /// passage existe : le code récrit, `saboter.py` dit « INTROUVABLE » et la garde n'est plus
 /// prouvée par personne. Le 28/11, 289 visaient du code qui avait changé, sans que rien ne le
 /// dise ; le 03/12, plus aucun (fiche 244). `outils/recaler_sabotages.py` recale ceux dont le
-/// passage a seulement déménagé ; les autres se réparent à la main.
+/// passage a seulement déménagé ; les autres se réparent à la main. Un passage d'un dépôt privé
+/// est perdu même s'il tient ici : GitHub ne l'a pas.
 fn sabotages_perdus(racine: &Path) -> Vec<String> {
     use glucose_desktop::agents::json::Json;
     let mut fichiers: Vec<PathBuf> = fs::read_dir(racine.join("outils").join("sabotages"))
@@ -1248,6 +1249,7 @@ fn sabotages_perdus(racine: &Path) -> Vec<String> {
     fichiers.sort();
     let mut code: BTreeMap<String, Option<String>> = BTreeMap::new();
     let mut perdus = Vec::new();
+    let prives = depots_prives(racine);
     for f in &fichiers {
         let texte = fs::read_to_string(f).expect("un fichier de sabotages se lit");
         let liste = Json::lire(&texte).unwrap_or_else(|e| panic!("{} : {e}", court(f)));
@@ -1262,6 +1264,10 @@ fn sabotages_perdus(racine: &Path) -> Vec<String> {
                     .and_then(Json::as_str)
                     .expect("« fichier »");
                 let avant = r.get("avant").and_then(Json::as_str).expect("« avant »");
+                if prives.iter().any(|d| chemin.starts_with(d.as_str())) {
+                    perdus.push(format!("{} → {chemin} : un dépôt privé", court(f)));
+                    continue;
+                }
                 let source = code
                     .entry(chemin.to_string())
                     .or_insert_with(|| fs::read_to_string(racine.join(chemin)).ok());
@@ -1272,6 +1278,19 @@ fn sabotages_perdus(racine: &Path) -> Vec<String> {
         }
     }
     perdus
+}
+
+/// **Les dépôts privés clonés dans celui-ci** (`docs/`, `outils/relais/`) : les dossiers que son
+/// `.gitignore` écarte depuis la racine. Absents sur GitHub, un sabotage public qui les vise y est
+/// perdu, quand il tient ici (fiche 365) : il vit dans leur dépôt.
+fn depots_prives(racine: &Path) -> Vec<String> {
+    let ignores = fs::read_to_string(racine.join(".gitignore")).unwrap_or_default();
+    ignores
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix('/'))
+        .filter(|l| l.ends_with('/'))
+        .map(str::to_string)
+        .collect()
 }
 
 /// **Aucun sabotage perdu.** Un échec : un passage gardé a changé —
@@ -1289,8 +1308,8 @@ fn test_cliquet_14_les_sabotages_perdus_ne_remontent_jamais() {
 }
 
 /// **Le compte des sabotages perdus, sur un dépôt témoin** : un passage trouvé une fois tient ;
-/// trouvé deux fois, absent, ou dans un fichier disparu, il est perdu — dans un sabotage à un
-/// passage comme dans un sabotage à plusieurs (`remplacements`). Sur le vrai dépôt, saboter le
+/// trouvé deux fois, absent, dans un fichier disparu ou dans un dépôt privé (un dossier ignoré, pas un fichier), il est perdu — dans
+/// un sabotage à un passage comme dans un sabotage à plusieurs (`remplacements`). Sur le vrai dépôt, saboter le
 /// compte ne se voit pas proprement : le cliquet compte aussi les sabotages du cliquet, dont le
 /// passage disparaît pendant qu'on le sabote (fiche 217).
 #[test]
@@ -1299,11 +1318,17 @@ fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
     let _ = fs::remove_dir_all(&racine);
     fs::create_dir_all(racine.join("outils").join("sabotages")).expect("le dépôt témoin");
     fs::write(racine.join("a.rs"), "une fois ; deux deux").expect("a.rs");
+    fs::create_dir_all(racine.join("prive")).expect("le dépôt privé témoin");
+    fs::write(racine.join("prive").join("b.rs"), "une fois").expect("prive/b.rs");
+    fs::write(racine.join("cible.rs"), "une fois").expect("cible.rs");
+    fs::write(racine.join(".gitignore"), "/cible.rs\n/prive/\n").expect(".gitignore");
     let entree = |avant: &str, fichier: &str| {
         format!(r#"{{"fichier": "{fichier}", "avant": "{avant}", "apres": "x"}}"#)
     };
     let sabotages = format!(
-        "[{}, {}, {}, {}, {{\"remplacements\": [{}, {}]}}]",
+        "[{}, {}, {}, {}, {}, {}, {{\"remplacements\": [{}, {}]}}]",
+        entree("une fois", "prive/b.rs"),
+        entree("une fois", "cible.rs"),
         entree("une fois", "a.rs"),
         entree("deux", "a.rs"),
         entree("jamais", "a.rs"),
@@ -1320,8 +1345,8 @@ fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
     let _ = fs::remove_dir_all(&racine);
     assert_eq!(
         perdus.len(),
-        4,
-        "deux fois, jamais, fichier parti, absent : {perdus:#?}"
+        5,
+        "dépôt privé, deux fois, jamais, fichier parti, absent : {perdus:#?}"
     );
 }
 

@@ -1,0 +1,5 @@
+[
+ {"nom":"un sabotage public qui vise un dépôt privé n'est plus perdu","fichier":"crates/glucose-desktop/tests/cliquets_suite.rs","avant":"if prives.iter().any(|d| chemin.starts_with(d.as_str())) {","apres":"if prives.iter().any(|d| chemin.starts_with(d.as_str())) && false {","cmd":["cargo","test","-p","glucose-desktop","--test","cliquets_suite","cliquet_14_le_compte"]},
+ {"nom":"les dépôts privés ne se lisent plus dans .gitignore","fichier":"crates/glucose-desktop/tests/cliquets_suite.rs","avant":".filter(|l| l.ends_with('/'))","apres":".filter(|l| l.ends_with('#'))","cmd":["cargo","test","-p","glucose-desktop","--test","cliquets_suite","cliquet_14_le_compte"]},
+ {"nom":"un fichier sans barre finale compte pour un dépôt","fichier":"crates/glucose-desktop/tests/cliquets_suite.rs","avant":".filter(|l| l.ends_with('/'))","apres":".filter(|_| true)","cmd":["cargo","test","-p","glucose-desktop","--test","cliquets_suite","cliquet_14_le_compte"]}
+]
