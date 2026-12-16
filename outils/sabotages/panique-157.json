@@ -1,0 +1,59 @@
+[
+ {
+  "nom": "157 — un chemin absolu part tel quel",
+  "fichier": "crates/glucose-desktop/src/boite_noire/panique.rs",
+  "avant": "    let absolu = fichier.starts_with(separateur) || fichier.get(1..2) == Some(\":\");\n",
+  "apres": "    let absolu = false;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_157"
+  ]
+ },
+ {
+  "nom": "157 — la lettre d'un disque de Windows ignorée",
+  "fichier": "crates/glucose-desktop/src/boite_noire/panique.rs",
+  "avant": "    let absolu = fichier.starts_with(separateur) || fichier.get(1..2) == Some(\":\");\n",
+  "apres": "    let absolu = fichier.starts_with(separateur);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_157"
+  ]
+ },
+ {
+  "nom": "157 — la ligne du journal garde le chemin entier",
+  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement.rs",
+  "avant": "        echapper(super::panique::lieu(fichier))\n",
+  "apres": "        echapper(fichier)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_157"
+  ]
+ }
+]

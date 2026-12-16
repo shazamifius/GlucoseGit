@@ -32,6 +32,7 @@
 pub mod bilan;
 pub mod enregistrement;
 pub mod fichiers;
+pub mod panique;
 pub mod plantage;
 pub mod sondes;
 pub mod sortie;

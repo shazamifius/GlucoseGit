@@ -513,14 +513,15 @@ impl Enregistrement {
 /// citer une donnée.
 ///
 /// La seule ligne qui porte un texte venu de l'exécution, et c'est pourquoi elle n'est pas un
-/// [`Enregistrement`] : le chemin du fichier source où la panique a eu lieu, que le compilateur
-/// a écrit dans le programme. Le système ne promet pas qu'il soit une constante ; il n'est
-/// jamais une donnée de l'utilisateur.
+/// [`Enregistrement`] : le fichier source où la panique a eu lieu, que le compilateur a écrit
+/// dans le programme, **coupé à sa bibliothèque** ([`super::panique::lieu`], 🐞 157) — le chemin
+/// absolu d'une bibliothèque disait le compte de qui a compilé. Jamais une donnée de
+/// l'utilisateur.
 pub fn ligne_de_panique(instant_ms: u64, fichier: &str, ligne: u32, principal: bool) -> String {
     format!(
         "{{\"type\":\"panique\",\"instant_ms\":{instant_ms},\"fichier\":\"{}\",\
          \"ligne\":{ligne},\"principal\":{principal}}}\n",
-        echapper(fichier)
+        echapper(super::panique::lieu(fichier))
     )
 }
 

@@ -172,8 +172,11 @@ export const NOMS = {
 // Une version : `2.0.2-dev`, `2.0.2-beta.1`. Une version d'un module de Windows : `32.0.16.1074`.
 const VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}(-(dev|alpha|beta|rc)(\.\d{1,5})?)?$/;
 const VERSION_DU_MODULE = /^\d{1,5}(\.\d{1,5}){0,3}$/;
-// Le chemin d'un fichier source de Glucose ou d'une caisse, tel que le compilateur l'écrit.
-const SOURCE = /^[A-Za-z0-9_.:\\/ -]{1,200}$/;
+// Le fichier source d'une panique, relatif : celui de Glucose tel que le compilateur l'écrit
+// (`crates/glucose-desktop/src/app.rs`), ou celui d'une caisse coupé à elle
+// (`wgpu-core-25.0.0/src/device.rs`, 🐞 157, fiche 391). Ni chemin absolu, ni lettre de disque,
+// ni espace : le chemin d'une machine dirait le compte de qui a compilé.
+const SOURCE = /^[A-Za-z0-9_.-][A-Za-z0-9_.\\/-]{0,199}$/;
 // Un nom de module de Windows : un nom de fichier, jamais un chemin.
 const MODULE = /^[A-Za-z0-9_.-]{1,64}$/;
 

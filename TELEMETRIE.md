@@ -32,6 +32,10 @@ trouve :
   — des nombres, jamais ce que le tableau contient ;
 * comment la session a fini : fermée normalement, plantée (et dans quel module du système),
   gelée, ou — au téléphone — fermée par le système pendant que Glucose était en arrière-plan ;
+* quand Glucose rencontre une erreur interne (une « panique ») : **le fichier du code et la
+  ligne** où elle a eu lieu — dans Glucose (`crates/glucose-desktop/src/app.rs`, ligne 412) ou dans
+  une bibliothèque qu'il emploie (`wgpu-core-25.0.0/src/device.rs`) —, jamais son message, ni un
+  chemin de l'ordinateur où Glucose a été compilé (le serveur refuse un chemin qui en porte un) ;
 * au téléphone, les instants où Glucose passe derrière une autre application et en revient ;
 * **la mémoire**, en mégaoctets, quand elle atteint un record de la session : ce que Glucose
   occupe en tout, ce qu'il tient d'images décodées, ce qu'il en a rendu au système, ce que ses
