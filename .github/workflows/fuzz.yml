@@ -30,7 +30,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: Compiler les fuzz (sans borne : rustc réserve large)
+      - name: "Compiler les fuzz (sans borne : rustc réserve large)"
         run: cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite --no-run
 
       - name: Les fuzz, sous 4 Gio de mémoire
