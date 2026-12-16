@@ -1,0 +1,97 @@
+[
+ {
+  "nom": "158 — la copie posée sans vérification",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "    super::verifier(octets, signature, cle).map_err(|r| r.to_string())?;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
+ },
+ {
+  "nom": "158 — le dossier de la copie ouvert aux autres",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "        .mode(0o700)\n",
+  "apres": "        .mode(0o755)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
+ },
+ {
+  "nom": "158 — la copie lisible par les autres",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "        .mode(0o600)\n",
+  "apres": "        .mode(0o644)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
+ },
+ {
+  "nom": "158 — un compte ordinaire pose",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "    if unsafe { libc::geteuid() } != 0 {\n",
+  "apres": "    if false {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
+ },
+ {
+  "nom": "158 — la copie reste derrière",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/paquet.rs",
+  "avant": "    let _ = std::fs::remove_dir_all(&dossier);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_158"
+  ]
+ }
+]

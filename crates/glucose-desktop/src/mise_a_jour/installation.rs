@@ -9,7 +9,8 @@
 //! * **AppImage** : le fichier lui-même, reconnu par la variable `APPIMAGE` que son lanceur pose,
 //!   est remplacé d'un bloc — exécutable avant de prendre sa place.
 //! * **`.deb`, `.rpm`** : l'exécutable appartient à un paquet du système (`dpkg-query -S`,
-//!   `rpm -qf`) ; le nouveau paquet s'installe par `pkexec`, comme chez Tauri.
+//!   `rpm -qf`) ; le nouveau paquet s'installe par `pkexec`, qui relance ce Glucose en poseur :
+//!   l'administrateur revérifie ce qu'il pose ([`super::paquet`], 🐞 158).
 //! * **APK** (fiche 58, MAJ-ANDROID-1) : sous Android, toute installation est un APK, et
 //!   « poser » l'APK, c'est le **confier à l'installeur du système**
 //!   ([`crate::plateforme::installation`]) — qui remplace Glucose lui-même. Rien à relancer.
@@ -117,12 +118,15 @@ impl Installation {
     /// **Pose ce qui a été vérifié**, pendant que Glucose tourne encore — sous Linux, un
     /// programme ouvert se remplace sans dommage : il garde l'ancien jusqu'à sa fin. Sous
     /// Windows, rien : l'installeur ne peut prendre la place que d'un Glucose fermé.
-    pub fn poser(&self, installeur: &Path) -> Result<(), String> {
+    /// Un paquet du système se revérifie du côté de l'administrateur, par sa `signature`
+    /// (🐞 158) : il ne pose que ce qu'il a lui-même vérifié.
+    pub fn poser(&self, installeur: &Path, signature: &str) -> Result<(), String> {
         match self {
             Self::Nsis => Ok(()),
             Self::AppImage(fichier) => poser_l_appimage(installeur, fichier),
-            Self::Deb(_) => en_administrateur("dpkg", "-i", installeur),
-            Self::Rpm(_) => en_administrateur("rpm", "-U", installeur),
+            Self::Deb(programme) | Self::Rpm(programme) => {
+                en_administrateur(programme, installeur, signature)
+            }
             Self::Apk => crate::plateforme::installation::confier(installeur),
         }
     }
@@ -156,16 +160,16 @@ fn poser_l_appimage(installeur: &Path, fichier: &Path) -> Result<(), String> {
     }
 }
 
-/// Un paquet du système, installé en administrateur.
-fn en_administrateur(outil: &str, option: &str, paquet: &Path) -> Result<(), String> {
+/// Un paquet du système, posé par ce Glucose relancé en administrateur ([`super::paquet`]).
+fn en_administrateur(programme: &Path, paquet: &Path, signature: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
-        crate::plateforme::administrateur::lancer(outil, &[option.as_ref(), paquet.as_os_str()])
+        super::paquet::poser(programme, paquet, signature)
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (option, paquet);
-        Err(format!("{outil} ne s'emploie que sous Linux"))
+        let _ = (programme, paquet, signature);
+        Err("un paquet du système ne se pose que sous Linux".to_string())
     }
 }
 

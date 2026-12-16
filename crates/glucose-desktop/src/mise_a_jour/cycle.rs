@@ -88,7 +88,7 @@ pub const CLE: &str = match option_env!("GLUCOSE_CLE_PUBLIQUE") {
 
 /// Ce qu'on accepte d'un seul téléchargement : la borne des dépôts, qu'un installeur (une
 /// dizaine de mégaoctets) ne frôle pas, et qu'une réponse sans fin ne dépasse pas.
-const OCTETS_MAX: usize = crate::plateforme::moisson::OCTETS_MAX;
+pub(crate) const OCTETS_MAX: usize = crate::plateforme::moisson::OCTETS_MAX;
 
 /// **Ce que le fichier des versions propose à ce programme**, installé ainsi, ou rien.
 pub fn chercher(
@@ -185,7 +185,7 @@ fn mettre_a_jour_en_silence(installeurs: &Path) -> Result<Version, String> {
         .ok_or("ce Glucose n'est pas installé : il ne se remplace pas")?;
     let p = chercher(ADRESSE, &courante(), &installation)?.ok_or("aucune version plus récente")?;
     let installeur = preparer(&p, CLE, installeurs, &installation)?;
-    installation.poser(&installeur)?;
+    installation.poser(&installeur, &p.signature)?;
     if installation == Installation::Nsis {
         lancer(&installeur, &["/S", "/UPDATE"])?;
     }
@@ -246,7 +246,7 @@ impl Veille {
         let (dossier, installation) = (self.dossier.clone(), self.installation.clone());
         self.en_fond(move || {
             let pret = preparer(&p, CLE, &dossier, &installation)
-                .and_then(|chemin| installation.poser(&chemin).map(|()| chemin));
+                .and_then(|chemin| installation.poser(&chemin, &p.signature).map(|()| chemin));
             Some(match pret {
                 Ok(chemin) => Nouvelle::Prete(chemin),
                 Err(e) => Nouvelle::Echec(e),

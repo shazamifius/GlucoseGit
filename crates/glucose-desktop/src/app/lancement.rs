@@ -203,7 +203,11 @@ impl GlucoseApp {
             return false;
         }
         let relance = cycle::preparer(&p, cycle::CLE, installeurs, installation)
-            .and_then(|f| installation.poser(&f).map(|()| installation.relance(&f)))
+            .and_then(|f| {
+                installation
+                    .poser(&f, &p.signature)
+                    .map(|()| installation.relance(&f))
+            })
             .and_then(|relance| relance.ok_or_else(|| "rien à relancer".to_string()))
             .and_then(|(programme, arguments)| cycle::lancer(&programme, arguments));
         if let Err(e) = &relance {

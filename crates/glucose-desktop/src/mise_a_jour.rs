@@ -13,6 +13,8 @@
 
 pub mod cycle;
 pub mod installation;
+#[cfg(target_os = "linux")]
+pub mod paquet;
 pub mod version;
 
 use glucose_core::encodage::base64;
@@ -126,4 +128,4 @@ pub fn verifier(octets: &[u8], signature: &str, cle: &str) -> Result<(), Refus> 
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
