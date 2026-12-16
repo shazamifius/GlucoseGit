@@ -31,26 +31,30 @@ fn une_lettre_du_schema_d_aujourd_hui_n_est_pas_refusee_comme_trop_neuve() {
     assert!(e.to_string().contains("plus récent"), "{e}");
 }
 
-/// **FUSION-132** : un geste part au schéma de la fusion champ par champ — une version d'avant le
-/// refuse en le disant au lieu de le poser en entier et de diverger ; un curseur, lui, reste lisible
-/// de tous.
+/// **FUSION-132, sans montée** (fiche 367) : un geste qui change un nœud part au plus ancien schéma
+/// qu'on écrit — une version d'avant le reçoit, et le pose nœud entier, comme aujourd'hui.
 #[test]
-fn fusion_132_un_geste_part_au_schema_de_la_fusion() {
-    use crate::persist::FUSION_DEPUIS;
-    let lettre = |corps| Lettre {
+fn fusion_132_un_geste_reste_lisible_d_une_version_d_avant() {
+    use crate::persist::SCHEMA_ECRIT_AU_MOINS;
+    use crate::store::journal::partage::{EditionPartagee, GestePartage};
+    use crate::store::journal::{Edit, Slot};
+    use crate::types::BoardImage;
+    let photo = |x| BoardImage::new("a", x, 0.0, 100.0, 100.0);
+    let geste = GestePartage {
+        editions: vec![EditionPartagee::Telle(Edit::Image {
+            board: "main".into(),
+            slot: Slot::changed(0, photo(0.0), photo(1.0)),
+        })],
+    };
+    let lettre = Lettre {
         marque: "m".into(),
         nom: "N".into(),
         couleur: 1,
         main: Main::Humain,
-        corps,
+        corps: Corps::Geste(geste),
     };
-    let geste = lettre(Corps::Geste(Default::default())).ecrire();
-    assert_eq!(Lettre::schema_de(&geste), Some(FUSION_DEPUIS));
-    let curseur = lettre(Corps::Curseur {
-        tableau: "main".into(),
-        x: 1.0,
-        y: 2.0,
-    })
-    .ecrire();
-    assert!(Lettre::schema_de(&curseur).is_some_and(|s| s < FUSION_DEPUIS));
+    assert_eq!(
+        Lettre::schema_de(&lettre.ecrire()),
+        Some(SCHEMA_ECRIT_AU_MOINS)
+    );
 }

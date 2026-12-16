@@ -8,6 +8,7 @@
 //! Le point de vue et l'onglet regardé restent à chacun (ils ne partent jamais, PARTAGE-1).
 
 use super::fusion::{fondre_la_liste, fondre_la_valeur, FusionDeListe, FusionDeValeur};
+use super::par_propriete::Lecture;
 use super::partage::{GestePartage, Nomme};
 use super::{Edit, Slot, Whole};
 use crate::types::{Board, Project};
@@ -56,10 +57,19 @@ pub fn sans_ancetre(ici: &Project, la_bas: &Project) -> Project {
 
 /// **La salle à un numéro** : sa base, puis ses gestes jusqu'à `jusqu_a` compris. `gestes` : ce que
 /// la salle garde après sa base, avec leur numéro, dans son ordre.
-pub fn rebatir(base: &Project, gestes: &[(u64, GestePartage)], jusqu_a: u64) -> Project {
+///
+/// **Lue comme le fichier l'a lue** (`lecture`, fiche 367) : l'ancêtre d'un fichier qu'une version
+/// d'avant a tenu se rebâtit nœud entier, comme elle ; sinon, ce qu'elle a lu autrement passerait
+/// pour un changement d'ici, et écraserait la salle.
+pub fn rebatir(
+    base: &Project,
+    gestes: &[(u64, GestePartage)],
+    jusqu_a: u64,
+    lecture: Lecture,
+) -> Project {
     let mut projet = base.clone();
     for (_, geste) in gestes.iter().filter(|(n, _)| *n <= jusqu_a) {
-        geste.appliquer(&mut projet);
+        geste.appliquer_lu(&mut projet, lecture);
     }
     projet
 }
@@ -71,10 +81,10 @@ pub fn revenir(
     ici: &Project,
     base: &Project,
     gestes: &[(u64, GestePartage)],
-    retenu: u64,
+    (retenu, lecture): (u64, Lecture),
 ) -> FusionDuDocument {
-    let ancetre = rebatir(base, gestes, retenu);
-    let la_bas = rebatir(base, gestes, u64::MAX);
+    let ancetre = rebatir(base, gestes, retenu, lecture);
+    let la_bas = rebatir(base, gestes, u64::MAX, Lecture::ParChamp);
     fondre_le_document(&ancetre, ici, &la_bas)
 }
 

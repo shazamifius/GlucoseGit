@@ -1,6 +1,7 @@
 //! REVENIR-1, le document entier : le travail des deux côtés gardé, et la salle qui, en appliquant ce
 //! qui part par le vrai chemin du journal (`Edit::apply`), retrouve le document fusionné.
 
+use super::super::par_propriete::Lecture;
 use super::super::partage::{EditionPartagee, GestePartage};
 use super::super::{Edit, Slot};
 use super::{fondre_le_document, revenir};
@@ -116,7 +117,7 @@ fn test_revenir_garde_ce_qui_s_est_fait_de_loin_pendant_l_absence() {
     ];
     let mut ici = base.clone();
     ici.boards[0].images[0].x = 4.0;
-    let f = revenir(&ici, &base, &gestes, 2);
+    let f = revenir(&ici, &base, &gestes, (2, Lecture::ParChamp));
     let xs: Vec<f64> = f.projet.boards[0].images.iter().map(|i| i.x).collect();
     assert_eq!(
         xs,
@@ -134,7 +135,7 @@ fn test_revenir_avec_un_numero_trop_bas_ne_cree_pas_de_conflit() {
     let gestes = vec![(2, deplacer("a", 0.0, 1.0, 0))];
     let mut ici = base.clone();
     ici.boards[0].images[0].x = 1.0;
-    let f = revenir(&ici, &base, &gestes, 1);
+    let f = revenir(&ici, &base, &gestes, (1, Lecture::ParChamp));
     assert!(f.conflits.is_empty() && f.a_envoyer.is_empty());
     assert_eq!(f.projet.boards[0].images[0].x, 1.0);
 }
@@ -160,4 +161,25 @@ fn test_un_tableau_ne_des_deux_cotes_part_d_un_vide_a_son_nom() {
     assert!(f.conflits.is_empty(), "{:?}", f.conflits);
     assert_eq!(f.projet.boards[1].name, "ici");
     assert_eq!(f.projet.boards[1].images.len(), 2);
+}
+
+/// 🐞 132, la voie sans montée du schéma (fiche 367) : un appareil d'avant a posé en entier le
+/// geste d'un autre — « a » déplacé en x (n° 2, d'un appareil à jour) puis en y (n° 3, le sien,
+/// né avant le n° 2) : son fichier a x = 0, y = 7 ; la salle, lue par champ, x = 1, y = 7. Mis à
+/// jour, il revient : son x d'avant n'est pas un changement fait chez lui.
+#[test]
+fn fusion_132_un_appareil_d_avant_qui_revient_n_ecrase_pas_la_salle() {
+    let base = depart();
+    let mut en_y = base.boards[0].images[0].clone();
+    en_y.y = 7.0;
+    let mut geste_y = deplacer("a", 0.0, 0.0, 0);
+    if let EditionPartagee::Telle(Edit::Image { slot, .. }) = &mut geste_y.editions[0] {
+        *slot = Slot::changed(0, image("a", 0.0), en_y.clone());
+    }
+    let gestes = vec![(2, deplacer("a", 0.0, 1.0, 0)), (3, geste_y)];
+    let mut ici = base.clone();
+    ici.boards[0].images[0] = en_y;
+    let f = revenir(&ici, &base, &gestes, (3, Lecture::NoeudEntier));
+    let a = &f.projet.boards[0].images[0];
+    assert_eq!((a.x, a.y), (1.0, 7.0), "le x de la salle écrasé : {a:?}");
 }

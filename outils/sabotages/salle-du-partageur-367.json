@@ -1,0 +1,3 @@
+[
+ {"nom": "celui qui partage ne nomme pas sa salle", "fichier": "crates/glucose-desktop/src/app/collaborer/origine.rs", "avant": "if matches!(cp.entree, Entree::Dedans | Entree::Partage) && cp.salle.is_empty() {", "apres": "if cp.entree == Entree::Dedans && cp.salle.is_empty() {", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "revenir_ferme_proprement"]}
+]

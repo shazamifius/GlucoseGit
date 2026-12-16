@@ -14,8 +14,14 @@
 //!
 //! **Chaque champ est nommé** (le motif sans `..`) : un champ ajouté demain ne compile pas tant
 //! qu'on ne l'a pas rangé ici. Tous appliquent la même règle dans le même ordre : ils convergent
-//! (le singe à deux le garde). Une version d'avant appliquerait l'ancienne règle et divergerait :
-//! le geste part au schéma [`crate::persist::FUSION_DEPUIS`], qu'elle refuse en le disant.
+//! (le singe à deux le garde).
+//!
+//! **Une version d'avant pose le nœud entier**, et le schéma ne monte pas (fiche 367) : elle reçoit
+//! tout, et ne diverge que sur un nœud changé des deux côtés au même instant — ce qu'elle fait
+//! aujourd'hui — jusqu'au prochain geste d'un appareil à jour sur ce nœud, ou sa mise à jour. Mise
+//! à jour, elle revient (REVENIR) : son fichier a été lu nœud entier ([`Lecture::NoeudEntier`]),
+//! l'ancêtre s'y rebâtit de même, et ce qu'elle a lu autrement n'est pas pris pour un changement
+//! d'ici — il écraserait la salle.
 
 use crate::types::{
     Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
@@ -31,9 +37,23 @@ pub trait ParPropriete: Clone + PartialEq {
     /// entier : ce qui n'est pas un nœud du canevas (un tableau, un domaine, un réglage) se
     /// remplace d'un bloc, et un changement d'un autre y est un conflit.
     fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
-        let pris = (present != avant && present != apres).then_some("le tout");
-        (apres.clone(), pris.into_iter().collect())
+        entier(present, avant, apres)
     }
+}
+
+/// **Comment se lit un geste reçu** (fiche 367) : par champ (cette version), ou nœud entier (une
+/// version d'avant le 🐞 132, dont un fichier a pu vivre sous cette règle).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lecture {
+    #[default]
+    ParChamp,
+    NoeudEntier,
+}
+
+/// Le nœud entier : l'après du geste ; ce qui était là, s'il avait changé autrement, est pris.
+pub fn entier<T: Clone + PartialEq>(present: &T, avant: &T, apres: &T) -> Fondu<T> {
+    let pris = (present != avant && present != apres).then_some("le tout");
+    (apres.clone(), pris.into_iter().collect())
 }
 
 impl ParPropriete for Board {}

@@ -56,7 +56,8 @@ fn document_partage_par(d: &Path, lien: lien::Lien, code: Code) -> (GlucoseApp, 
         objets,
     ));
     app.retenir_le_canevas_en_cours();
-    arrive(&mut app, 1, "a1b2-1");
+    app.une_base_numerotee(1, "a1b2-1".into(), Main::Humain, "a1b2");
+    app.store.appliquer_les_arrivees();
     image_suivante(&mut app);
     (app, chemin, code)
 }
@@ -141,9 +142,10 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
     assert!(fermer(&mut app), "une fermeture propre");
     let attendu = Souvenir {
         code: code.texte_ecrire().unwrap(),
-        salle: String::new(),
+        salle: "a1b2-1".into(),
         retenu: 2,
         dedans: true,
+        lecture: Lecture::ParChamp,
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
     drop(app);
@@ -278,9 +280,10 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
     assert!(app.lancement.agents.partage.is_none());
     let dehors = Souvenir {
         code: code.texte_ecrire().unwrap(),
-        salle: String::new(),
+        salle: "a1b2-1".into(),
         retenu: 2,
         dedans: false,
+        lecture: Lecture::ParChamp,
     };
     assert_eq!(
         souvenir(&d, &chemin),

@@ -28,7 +28,7 @@
 //! l'emporte : le dernier numéro de la salle gagne (Figma, par propriété). Un élément qu'un autre a
 //! retiré est **absent** : sa modification ne le ressuscite pas.
 
-use super::par_propriete::ParPropriete;
+use super::par_propriete::{entier, Lecture, ParPropriete};
 use super::{Bouts, Edit, Slot, Transaction, Whole};
 use crate::types::{
     Annotation, Board, BoardImage, CanvasFolder, Domain, Preset, Project, Storyboard,
@@ -169,7 +169,12 @@ pub struct Application {
 impl GestePartage {
     /// **Applique le geste par le nom** de ce qu'il touche.
     pub fn appliquer(&self, projet: &mut Project) -> Application {
-        let mut a = self.appliquer_sans_balai(projet);
+        self.appliquer_lu(projet, Lecture::ParChamp)
+    }
+
+    /// Appliqué selon cette lecture : une version d'avant le lisait nœud entier (fiche 367).
+    pub fn appliquer_lu(&self, projet: &mut Project, lecture: Lecture) -> Application {
+        let mut a = self.sans_balai(projet, lecture);
         emporter_les_fleches_orphelines(projet, &mut a.realisee);
         a
     }
@@ -177,10 +182,16 @@ impl GestePartage {
     /// Le geste appliqué tel quel, sans ramasser les flèches orphelines : pour défaire (rebasage),
     /// où l'état d'entre-deux n'est pas un état à nettoyer.
     pub fn appliquer_sans_balai(&self, projet: &mut Project) -> Application {
+        self.sans_balai(projet, Lecture::ParChamp)
+    }
+
+    fn sans_balai(&self, projet: &mut Project, lecture: Lecture) -> Application {
         let mut a = Application::default();
         for edition in &self.editions {
             let realisee = match edition {
-                EditionPartagee::Telle(e) => appliquer_par_nom(e, projet, &mut a.rencontres),
+                EditionPartagee::Telle(e) => {
+                    appliquer_par_nom(e, projet, &mut a.rencontres, lecture)
+                }
                 EditionPartagee::Deplacement(d) => {
                     let realise = projet
                         .boards
@@ -254,7 +265,7 @@ type Realisee<T> = (Option<Slot<T>>, Option<Rencontre>);
 
 impl<T: Nomme + ParPropriete> Slot<T> {
     /// **Applique cette case par le nom** (PARTAGE-1) ; rend la case réalisée, à son vrai rang.
-    fn appliquer_par_nom(&self, liste: &mut Vec<T>) -> Realisee<T> {
+    fn appliquer_par_nom(&self, liste: &mut Vec<T>, lecture: Lecture) -> Realisee<T> {
         match (&self.before, &self.after) {
             (None, Some(v)) => match trouver(liste, v.nom(), self.index) {
                 // Déjà là : un autre l'a posé sous le même nom ; le dernier gagne.
@@ -277,7 +288,10 @@ impl<T: Nomme + ParPropriete> Slot<T> {
                 };
                 let (realisee, pris) = match apres {
                     Some(v) => {
-                        let (fondu, pris) = T::fondre(&liste[i], avant, v);
+                        let (fondu, pris) = match lecture {
+                            Lecture::ParChamp => T::fondre(&liste[i], avant, v),
+                            Lecture::NoeudEntier => entier(&liste[i], avant, v),
+                        };
                         let ancien = std::mem::replace(&mut liste[i], fondu.clone());
                         (Slot::changed(i, ancien, fondu), pris)
                     }
@@ -329,14 +343,24 @@ fn appliquer_par_nom(
     edit: &Edit,
     projet: &mut Project,
     rencontres: &mut Vec<Rencontre>,
+    lecture: Lecture,
 ) -> Option<Edit> {
     match edit {
-        Edit::Board { slot } => garder(rencontres, slot.appliquer_par_nom(&mut projet.boards))
-            .map(|slot| Edit::Board { slot }),
-        Edit::Domain { slot } => garder(rencontres, slot.appliquer_par_nom(&mut projet.domains))
-            .map(|slot| Edit::Domain { slot }),
-        Edit::Preset { slot } => garder(rencontres, slot.appliquer_par_nom(&mut projet.presets))
-            .map(|slot| Edit::Preset { slot }),
+        Edit::Board { slot } => garder(
+            rencontres,
+            slot.appliquer_par_nom(&mut projet.boards, lecture),
+        )
+        .map(|slot| Edit::Board { slot }),
+        Edit::Domain { slot } => garder(
+            rencontres,
+            slot.appliquer_par_nom(&mut projet.domains, lecture),
+        )
+        .map(|slot| Edit::Domain { slot }),
+        Edit::Preset { slot } => garder(
+            rencontres,
+            slot.appliquer_par_nom(&mut projet.presets, lecture),
+        )
+        .map(|slot| Edit::Preset { slot }),
         Edit::ProjectName { whole } => Some(Edit::ProjectName {
             whole: remplacer(&mut projet.name, whole, "le nom du document", rencontres),
         }),
@@ -356,7 +380,7 @@ fn appliquer_par_nom(
                 rencontres.push(Rencontre::Absent(id));
                 return None;
             };
-            appliquer_au_tableau(edit, tableau, rencontres)
+            appliquer_au_tableau(edit, tableau, rencontres, lecture)
         }
     }
 }
@@ -451,23 +475,32 @@ fn appliquer_au_tableau(
     edit: &Edit,
     t: &mut Board,
     rencontres: &mut Vec<Rencontre>,
+    lecture: Lecture,
 ) -> Option<Edit> {
     let board = t.id.clone();
     match edit {
-        Edit::Image { slot, .. } => garder(rencontres, slot.appliquer_par_nom(&mut t.images))
-            .map(|slot| Edit::Image { board, slot }),
-        Edit::Annotation { slot, .. } => {
-            garder(rencontres, slot.appliquer_par_nom(&mut t.annotations))
-                .map(|slot| Edit::Annotation { board, slot })
+        Edit::Image { slot, .. } => {
+            garder(rencontres, slot.appliquer_par_nom(&mut t.images, lecture))
+                .map(|slot| Edit::Image { board, slot })
         }
-        Edit::Folder { slot, .. } => garder(rencontres, slot.appliquer_par_nom(&mut t.folders))
-            .map(|slot| Edit::Folder { board, slot }),
-        Edit::Panel { slot, .. } => garder(rencontres, slot.appliquer_par_nom(&mut t.panels))
-            .map(|slot| Edit::Panel { board, slot }),
-        Edit::Storyboard { slot, .. } => {
-            garder(rencontres, slot.appliquer_par_nom(&mut t.storyboards))
-                .map(|slot| Edit::Storyboard { board, slot })
+        Edit::Annotation { slot, .. } => garder(
+            rencontres,
+            slot.appliquer_par_nom(&mut t.annotations, lecture),
+        )
+        .map(|slot| Edit::Annotation { board, slot }),
+        Edit::Folder { slot, .. } => {
+            garder(rencontres, slot.appliquer_par_nom(&mut t.folders, lecture))
+                .map(|slot| Edit::Folder { board, slot })
         }
+        Edit::Panel { slot, .. } => {
+            garder(rencontres, slot.appliquer_par_nom(&mut t.panels, lecture))
+                .map(|slot| Edit::Panel { board, slot })
+        }
+        Edit::Storyboard { slot, .. } => garder(
+            rencontres,
+            slot.appliquer_par_nom(&mut t.storyboards, lecture),
+        )
+        .map(|slot| Edit::Storyboard { board, slot }),
         Edit::Zones { whole, .. } => {
             let whole = remplacer(&mut t.zones, whole, &board, rencontres);
             Some(Edit::Zones { board, whole })

@@ -12,6 +12,7 @@ use crate::app::GlucoseApp;
 use crate::ui::question::Reponse;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::Corps;
+use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
 use glucose_core::store::CeQueLaSalleGarde;
 use glucose_core::types::Project;
@@ -21,7 +22,7 @@ type Choix = (String, Reponse);
 
 /// **Ce que la salle a donné** depuis sa base, et la borne d'où l'on revient.
 pub struct Retour {
-    retenu: u64,
+    retenu: (u64, Lecture),
     /// La salle qu'on a connue, et celle qu'on trouve : le nom de la lettre de leur base.
     connue: String,
     trouvee: String,
@@ -31,9 +32,14 @@ pub struct Retour {
 
 impl GlucoseApp {
     /// **Revient dans la salle de ce code** : le fichier en contient tout jusqu'au numéro `retenu`,
-    /// au moins, de la salle `connue` (vide : on ne sait pas laquelle). Le fil part de zéro. Rend
-    /// `false` sans réseau.
-    pub(crate) fn revenir_par_le_code(&mut self, code: Code, retenu: u64, connue: String) -> bool {
+    /// au moins, de la salle `connue` (vide : on ne sait pas laquelle), lu comme il le dit (fiche
+    /// 367). Le fil part de zéro. Rend `false` sans réseau.
+    pub(crate) fn revenir_par_le_code(
+        &mut self,
+        code: Code,
+        retenu: (u64, Lecture),
+        connue: String,
+    ) -> bool {
         let Ok(marque) = nouvelle_marque() else {
             return false;
         };
@@ -56,7 +62,10 @@ impl GlucoseApp {
         self.lancement.agents.partage = Some(cp);
         self.ui.porte_ouverte = true;
         self.retenir_le_canevas_en_cours();
-        crate::dire!("[Glucose] canevas partagé : revient dans sa salle (au moins au n° {retenu})");
+        crate::dire!(
+            "[Glucose] canevas partagé : revient dans sa salle (au moins au n° {})",
+            retenu.0
+        );
         true
     }
 
@@ -90,9 +99,13 @@ impl GlucoseApp {
     /// **« Partager » un document qui a sa salle** (fiche 146 § 4, le 1) : il y revient, sous les
     /// mêmes codes, au lieu d'en ouvrir une seconde. Rend `false` s'il n'en a pas.
     pub(super) fn revenir_dans_sa_salle(&mut self) -> bool {
-        let souvenir = self
-            .salle_du_document()
-            .and_then(|s| Some((Code::lire_le_texte(&s.code)?, s.retenu, s.salle)));
+        let souvenir = self.salle_du_document().and_then(|s| {
+            Some((
+                Code::lire_le_texte(&s.code)?,
+                (s.retenu, s.lecture),
+                s.salle,
+            ))
+        });
         let Some((code, retenu, salle)) = souvenir else {
             return false;
         };
@@ -186,6 +199,8 @@ impl GlucoseApp {
         };
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             cp.entree = Entree::Dedans;
+            // Revenu, le document est celui de la salle, lue d'ici : par champ (fiche 367).
+            cp.borne.lecture = Lecture::ParChamp;
         }
         crate::dire!(
             "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s)",

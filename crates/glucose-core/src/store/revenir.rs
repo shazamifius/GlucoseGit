@@ -9,6 +9,7 @@
 
 use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{fondre_le_document, rebatir, sans_ancetre};
+use super::journal::par_propriete::Lecture;
 use super::journal::partage::GestePartage;
 use super::journal::{Edit, Slot, Transaction};
 use super::Store;
@@ -26,7 +27,8 @@ pub struct CeQueLaSalleGarde<'a> {
 impl Store {
     /// **Revient dans la salle** : `retenu` est le dernier numéro que ce document contient, au moins —
     /// `None` si cette salle n'est pas celle qu'il a connue (un autre serveur, remplie par un autre,
-    /// 🐞 44) : aucun passé commun, rien ne se retire d'aucun côté.
+    /// 🐞 44) : aucun passé commun, rien ne se retire d'aucun côté. Avec lui, la lecture sous
+    /// laquelle le fichier a vécu (fiche 367) : l'ancêtre se rebâtit comme il l'a lu.
     /// Rend le nom de chaque élément changé des deux côtés (la salle l'a emporté), et combien de
     /// versions d'ici sont posées à côté (les photos et les notes ; une flèche, un nom, non : la
     /// Time Machine seule les garde) — `None` si l'on n'a pas pu participer : le document garde
@@ -34,16 +36,16 @@ impl Store {
     pub fn revenir_dans_la_salle(
         &mut self,
         salle: CeQueLaSalleGarde,
-        retenu: Option<u64>,
+        retenu: Option<(u64, Lecture)>,
         marque: &str,
         ecrivain: bool,
     ) -> Option<(Vec<String>, usize)> {
         if self.journal.is_open() {
             return None;
         }
-        let la_bas = rebatir(salle.base, salle.gestes, salle.n);
+        let la_bas = rebatir(salle.base, salle.gestes, salle.n, Lecture::ParChamp);
         let ancetre = match retenu {
-            Some(n) => rebatir(salle.base, salle.gestes, n),
+            Some((n, lecture)) => rebatir(salle.base, salle.gestes, n, lecture),
             None => sans_ancetre(&self.project, &la_bas),
         };
         let fusion = fondre_le_document(&ancetre, &self.project, &la_bas);
@@ -134,3 +136,7 @@ fn versions_d_ici(ici: &Project, conflits: &[String]) -> Vec<VersionDIci> {
 #[cfg(test)]
 #[path = "revenir_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "revenir_lecture_tests.rs"]
+mod tests_lecture;

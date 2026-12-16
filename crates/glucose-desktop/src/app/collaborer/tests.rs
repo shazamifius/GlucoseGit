@@ -3,6 +3,7 @@
 use super::*;
 use crate::ui::question::Question;
 use glucose_core::salle::lettre::Corps;
+use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::Main;
 
 fn pair(nom: &str, couleur: u8, curseur: Option<(&str, f64, f64)>) -> Pair {
@@ -107,7 +108,7 @@ fn revenir_dans_une_salle_vide_la_remplit() {
         let mut app = crate::app::GlucoseApp::new();
         app.lancement.agents.boite =
             Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
-        assert!(app.revenir_par_le_code(code, 0, String::new()));
+        assert!(app.revenir_par_le_code(code, (0, Lecture::ParChamp), String::new()));
         app.salle_a_jour(0);
         let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
         let attendu = if entre {
@@ -126,7 +127,7 @@ fn revenir_dans_une_salle_vide_la_remplit() {
 fn la_fenetre_collaborer_ouverte_suit_l_etat_du_partage() {
     let mut app = crate::app::GlucoseApp::new();
     app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
-    assert!(app.revenir_par_le_code(Code::neuf([7; 32]), 0, String::new()));
+    assert!(app.revenir_par_le_code(Code::neuf([7; 32]), (0, Lecture::ParChamp), String::new()));
     app.montrer_collaborer();
     let avant = app
         .ui
@@ -190,7 +191,11 @@ fn revenir_dans_une_autre_salle_ne_retire_rien() {
             .push(glucose_core::types::BoardImage::new(
                 "d", 0.0, 0.0, 9.0, 9.0,
             ));
-        assert!(app.revenir_par_le_code(Code::neuf([6; 32]), 50, connue.into()));
+        assert!(app.revenir_par_le_code(
+            Code::neuf([6; 32]),
+            (50, Lecture::ParChamp),
+            connue.into()
+        ));
         app.recueillir(1, "neuve".into(), Corps::Base(Box::new(base)));
         app.salle_a_jour(1);
         let la = app.store.project.boards[0]
@@ -207,10 +212,92 @@ fn revenir_dans_une_autre_salle_ne_retire_rien() {
 fn une_salle_remplie_par_un_autre_d_abord_se_rejoint() {
     let mut app = crate::app::GlucoseApp::new();
     app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
-    assert!(app.revenir_par_le_code(Code::neuf([5; 32]), 0, String::new()));
+    assert!(app.revenir_par_le_code(Code::neuf([5; 32]), (0, Lecture::ParChamp), String::new()));
     app.salle_a_jour(0);
     app.une_base_numerotee(1, "autre-1".into(), Main::Humain, "autre");
     let entree = app.lancement.agents.partage.as_ref().map(|cp| cp.entree);
     assert_eq!(entree, Some(Entree::Revient));
     assert!(app.store.partage.is_none());
+}
+
+/// La salle croisée de la fiche 367 : « a » en x (n° 2, un appareil à jour), puis en y (n° 3, un
+/// appareil d'avant, d'un geste né avant le n° 2). Lue par champ : x = 1, y = 7.
+fn salle_croisee() -> (glucose_core::types::Project, [Corps; 2]) {
+    use glucose_core::store::journal::partage::{EditionPartagee, GestePartage};
+    use glucose_core::store::journal::{Edit, Slot};
+    let photo = |x, y| {
+        let mut p = glucose_core::types::BoardImage::new("a", x, 0.0, 9.0, 9.0);
+        p.y = y;
+        p
+    };
+    let geste = |apres| {
+        Corps::Geste(GestePartage {
+            editions: vec![EditionPartagee::Telle(Edit::Image {
+                board: "main".into(),
+                slot: Slot::changed(0, photo(0.0, 0.0), apres),
+            })],
+        })
+    };
+    let mut base = crate::app::GlucoseApp::new().store.project;
+    base.boards[0].images = vec![photo(0.0, 0.0)];
+    (base, [geste(photo(1.0, 0.0)), geste(photo(0.0, 7.0))])
+}
+
+/// **🐞 132 : l'appareil d'avant, mis à jour, revient sans écraser la salle** (fiche 367) — son
+/// souvenir sans la clé « par_champ » : l'ancêtre se rebâtit nœud entier, comme il a lu ; son x
+/// d'avant n'est pas un changement d'ici. Revenu, il lit par champ.
+#[test]
+fn fusion_132_revenir_d_une_version_d_avant_rebatit_l_ancetre_comme_elle() {
+    let mut app = crate::app::GlucoseApp::new();
+    app.lancement.agents.boite = Some(crate::agents::Boite::nouvelle(std::sync::Arc::new(|| {})));
+    let (base, [en_x, en_y]) = salle_croisee();
+    let mut fichier = base.clone();
+    fichier.boards[0].images[0].y = 7.0;
+    app.store.load_project(fichier);
+    let retenu = (3, Lecture::NoeudEntier);
+    assert!(app.revenir_par_le_code(Code::neuf([4; 32]), retenu, "s".into()));
+    app.recueillir(1, "s".into(), Corps::Base(Box::new(base)));
+    app.recueillir(2, "s-2".into(), en_x);
+    app.recueillir(3, "s-3".into(), en_y);
+    app.salle_a_jour(3);
+    let a = &app.store.project.boards[0].images[0];
+    assert_eq!((a.x, a.y), (1.0, 7.0), "le x de la salle écrasé");
+    let lecture = app
+        .lancement
+        .agents
+        .partage
+        .as_ref()
+        .map(|cp| cp.borne.lecture);
+    assert_eq!(lecture, Some(Lecture::ParChamp), "revenu, il lit par champ");
+}
+
+/// **La clé « par_champ » dit qui a écrit le souvenir** : cette version l'écrit ; une version
+/// d'avant le récrit sans elle (un retour en arrière), et il se relit nœud entier ; une version
+/// d'après le relit tel quel.
+#[test]
+fn fusion_132_le_souvenir_d_une_version_d_avant_se_lit_noeud_entier() {
+    use super::reprise::{lire, retenir, Souvenir};
+    let d = crate::persist::disque::tests::dossier("souvenir-par-champ");
+    let chemin = d.join("canevas.json");
+    let s = Souvenir {
+        code: "c".into(),
+        retenu: 3,
+        salle: "s".into(),
+        dedans: true,
+        lecture: Lecture::ParChamp,
+    };
+    retenir(&chemin, "doc", Some(&s)).unwrap();
+    assert_eq!(
+        lire(&chemin, "doc").map(|s| s.lecture),
+        Some(Lecture::ParChamp)
+    );
+    let d_avant = r#"{"doc":{"code":"c","retenu":3,"dedans":true,"salle":"s"}}"#;
+    std::fs::write(&chemin, d_avant).unwrap();
+    let relu = lire(&chemin, "doc").expect("se relit");
+    assert_eq!(relu.lecture, Lecture::NoeudEntier);
+    retenir(&chemin, "doc", Some(&relu)).unwrap();
+    assert_eq!(
+        lire(&chemin, "doc").map(|s| s.lecture),
+        Some(Lecture::NoeudEntier)
+    );
 }

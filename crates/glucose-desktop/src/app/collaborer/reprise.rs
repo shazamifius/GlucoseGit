@@ -29,6 +29,7 @@
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use glucose_core::salle::code::Code;
+use glucose_core::store::journal::par_propriete::Lecture;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -47,6 +48,10 @@ pub struct Souvenir {
     pub salle: String,
     /// Encore dans la salle : le lancement l'y fait revenir. « Quitter » le met dehors.
     pub dedans: bool,
+    /// **Comment ce fichier a lu les gestes de la salle** (fiche 367) : la clé « par_champ » ;
+    /// absente, une version d'avant l'a écrit — ou récrit, après un retour en arrière — et les a
+    /// posés nœud entier. L'ancêtre de REVENIR se rebâtit de même.
+    pub lecture: Lecture,
 }
 
 /// Tous les souvenirs, par fichier de document. Absent ou illisible : aucun.
@@ -67,6 +72,10 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
         retenu: nombre("retenu").or_else(|| nombre("confirme")).unwrap_or(0),
         salle: (s.get("salle").and_then(Json::as_str).unwrap_or_default()).to_string(),
         dedans: s.get("dedans").and_then(Json::as_bool).unwrap_or(true),
+        lecture: match s.get("par_champ").and_then(Json::as_bool) {
+            Some(true) => Lecture::ParChamp,
+            _ => Lecture::NoeudEntier,
+        },
     })
 }
 
@@ -81,6 +90,7 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
             ("retenu", Json::Nombre(s.retenu as f64)),
             ("dedans", Json::Bool(s.dedans)),
             ("salle", Json::texte(s.salle.clone())),
+            ("par_champ", Json::Bool(s.lecture == Lecture::ParChamp)),
         ]);
         tous.push((document.to_string(), valeur));
     }
@@ -89,17 +99,20 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
 
 /// **La borne du partage, tenue sur le disque** : la dernière retenue, et la synchronisation en vol
 /// avec le numéro qu'elle rendra sûr. Une seule à la fois : le disque donne son propre rythme.
+/// Avec elle, la lecture sous laquelle le fichier la contient : celle d'ici, une fois revenu.
 #[derive(Default)]
 pub struct Borne {
     pub retenue: u64,
+    pub lecture: Lecture,
     en_vol: Option<(Receiver<Result<(), String>>, u64)>,
 }
 
 impl Borne {
-    /// Partant de ce numéro, sûr.
-    pub fn depuis(retenue: u64) -> Self {
+    /// Partant de ce numéro, sûr, lu ainsi.
+    pub fn depuis((retenue, lecture): (u64, Lecture)) -> Self {
         Self {
             retenue,
+            lecture,
             en_vol: None,
         }
     }
@@ -144,6 +157,7 @@ impl GlucoseApp {
             retenu: 0,
             salle: String::new(),
             dedans: false,
+            lecture: Lecture::ParChamp,
         };
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
     }
@@ -163,11 +177,13 @@ impl GlucoseApp {
     pub(crate) fn souvenir_du_canevas(&self) -> Option<(String, Souvenir)> {
         let retenu = self.store.partage.as_ref()?.confirme;
         let code = self.code_du_partage()?;
+        let cp = self.lancement.agents.partage.as_ref()?;
         let s = Souvenir {
             code,
             retenu,
-            salle: (self.lancement.agents.partage.as_ref())?.salle.clone(),
+            salle: cp.salle.clone(),
             dedans: true,
+            lecture: cp.borne.lecture,
         };
         Some((self.document_du_canevas()?, s))
     }
@@ -200,6 +216,7 @@ impl GlucoseApp {
             retenu: cp.borne.retenue,
             salle: cp.salle.clone(),
             dedans: true,
+            lecture: cp.borne.lecture,
         };
         self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
     }
@@ -269,7 +286,7 @@ impl GlucoseApp {
         };
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
-                self.revenir_par_le_code(code, souvenir.retenu, souvenir.salle);
+                self.revenir_par_le_code(code, (souvenir.retenu, souvenir.lecture), souvenir.salle);
             }
             Some(_) => {}
             None => {
