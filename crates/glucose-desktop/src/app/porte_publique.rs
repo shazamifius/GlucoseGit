@@ -75,7 +75,34 @@ impl GlucoseApp {
     /// **« Collaborer »** : la porte aux IA publiques — fermée, ce qu'elle ferait ; ouverte, son
     /// adresse, son état et qui l'a.
     pub(crate) fn montrer_la_porte_publique(&mut self) {
-        let question = match &self.lancement.agents.publique {
+        self.demander(self.la_question_de_la_porte(), Suite::PortePublique);
+    }
+
+    /// **Le dialogue de la porte dit toujours la porte d'à présent** (🐞 143, fiche 379) : à
+    /// chaque tour où il est ouvert, il se relit par le seul lecteur qui l'écrit à l'ouverture.
+    /// « Elle se relie… » devient « reliée » sans qu'on le ferme ; un lien qui tombe ne s'y dit
+    /// plus relié ; une porte fermée ailleurs (la notification, fiche 376) s'y redit « Fermée ».
+    /// Le fil du lien réveille la boucle à chaque changement (`lien.rs`).
+    fn redire_la_porte(&mut self) {
+        let Some((q, Suite::PortePublique)) = &self.ui.question else {
+            return;
+        };
+        let neuve = self.la_question_de_la_porte();
+        if neuve.choix != q.choix {
+            self.ui.question = Some((neuve, Suite::PortePublique));
+        } else if neuve.texte != q.texte {
+            if let Some((q, _)) = self.ui.question.as_mut() {
+                q.texte = neuve.texte;
+            }
+        } else {
+            return;
+        }
+        self.sonder();
+    }
+
+    /// La question de la porte, lue de la porte telle qu'elle est.
+    fn la_question_de_la_porte(&self) -> Question {
+        match &self.lancement.agents.publique {
             None => Question {
                 titre: "La porte aux IA publiques".into(),
                 texte: "Fermée. Ouverte, elle donne à ce Glucose une adresse que tu ajoutes à \
@@ -122,8 +149,7 @@ impl GlucoseApp {
                     ..Default::default()
                 }
             }
-        };
-        self.demander(question, Suite::PortePublique);
+        }
     }
 
     pub(crate) fn qui_a_la_porte(&self) -> String {
@@ -182,12 +208,9 @@ impl GlucoseApp {
     /// menu.
     pub(crate) fn suivre_la_garde(&mut self) {
         if crate::plateforme::garde::fermeture_demandee() {
+            // Son dialogue, resté ouvert derrière l'autre appli, se redit « Fermée » au tour
+            // même (`redire_la_porte`).
             self.fermer_la_porte_publique();
-            // Son dialogue, resté ouvert derrière l'autre appli, dirait encore « Ouverte » : il
-            // se redit (essayé au téléphone virtuel).
-            if matches!(self.ui.question, Some((_, Suite::PortePublique))) {
-                self.montrer_la_porte_publique();
-            }
         }
     }
 
@@ -253,6 +276,7 @@ impl GlucoseApp {
     /// **À chaque tour de la boucle** : une IA qui demande la porte reçoit sa question — dès
     /// qu'aucune autre n'est posée, une seule fois.
     pub(crate) fn suivre_la_porte_publique(&mut self) {
+        self.redire_la_porte();
         if self.ui.question.is_some() {
             return;
         }

@@ -184,8 +184,8 @@
  {
   "nom": "le dialogue resté ouvert dit encore la porte ouverte",
   "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
-  "avant": "            if matches!(self.ui.question, Some((_, Suite::PortePublique))) {\n                self.montrer_la_porte_publique();\n            }\n",
-  "apres": "",
+  "avant": "            self.ui.question = Some((neuve, Suite::PortePublique));\n",
+  "apres": "            return;\n",
   "cmd": [
    "cargo",
    "test",

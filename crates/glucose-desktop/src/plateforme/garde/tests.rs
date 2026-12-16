@@ -47,7 +47,9 @@ fn garde_376_la_porte_ouverte_est_gardee_et_la_notification_la_ferme() {
     // Aucun tour de boucle : la porte est déjà fermée.
     assert_eq!(ecrite_ouverte(), Ok(false), "fermée sans la boucle");
     assert_eq!(vus(), [true, false], "la garde rendue sans la boucle");
+    // Le tour de la boucle à son retour : les agents, puis la porte (`entretenir`).
     app.suivre_les_agents();
+    app.suivre_la_porte_publique();
     assert!(
         app.lancement.agents.publique.is_none(),
         "rangée par Glucose à son retour"

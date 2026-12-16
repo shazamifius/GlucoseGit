@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "le dialogue ne se relit plus (le code d'avant)",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "        self.redire_la_porte();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_143"
+  ]
+ },
+ {
+  "nom": "seul un changement de choix se redit, pas le texte",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "            if let Some((q, _)) = self.ui.question.as_mut() {\n                q.texte = neuve.texte;\n            }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_143"
+  ]
+ },
+ {
+  "nom": "le lecteur dit « reliée » un lien tombé",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "                        format!(\"Ouverte, mais pas reliée ({r}) : elle réessaie.\")",
+  "apres": "                        format!(\"Ouverte, et reliée. {r}\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_143"
+  ]
+ }
+]

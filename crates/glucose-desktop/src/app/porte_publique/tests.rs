@@ -36,7 +36,11 @@ struct FauxRelais {
 }
 
 fn faux_relais() -> FauxRelais {
-    let ecoute = TcpListener::bind("127.0.0.1:0").expect("un port local");
+    faux_relais_sur(TcpListener::bind("127.0.0.1:0").expect("un port local"))
+}
+
+/// Le faux relais sur cette écoute : Glucose peut s'y présenter avant qu'il réponde.
+fn faux_relais_sur(ecoute: TcpListener) -> FauxRelais {
     let racine = format!("http://{}", ecoute.local_addr().expect("son adresse"));
     let (requetes, a_passer) = mpsc::channel::<String>();
     let (rendre, reponses) = mpsc::channel();
@@ -72,9 +76,15 @@ fn faux_relais() -> FauxRelais {
         let mut d = Decodeur::d_un_client();
         let mut tampon = [0u8; 65536];
         loop {
-            while let Ok(r) = a_passer.try_recv() {
-                tcp.write_all(&trames::ecrire(&Trame::Texte(r), None))
-                    .expect("passer");
+            loop {
+                match a_passer.try_recv() {
+                    Ok(r) => tcp
+                        .write_all(&trames::ecrire(&Trame::Texte(r), None))
+                        .expect("passer"),
+                    Err(mpsc::TryRecvError::Empty) => break,
+                    // L'épreuve a lâché son relais : il raccroche (🐞 143).
+                    Err(mpsc::TryRecvError::Disconnected) => return,
+                }
             }
             match tcp.read(&mut tampon) {
                 Ok(0) => return,
@@ -513,5 +523,47 @@ fn publique_122_l_adresse_nomme_son_appareil() {
         "{texte}"
     );
     repondre(&mut app, Reponse::Annuler);
+    let _ = std::fs::remove_dir_all(&dossier);
+}
+
+/// **🐞 143** (fiche 379) : le dialogue de la porte, resté ouvert, dit le lien d'à présent. La
+/// porte s'ouvre avant que le relais réponde : « elle se relie… » ; le lien se fait : « reliée »,
+/// sans fermer le dialogue ; le relais raccroche : il ne dit plus « reliée ».
+#[test]
+fn test_143_le_dialogue_de_la_porte_dit_le_lien_d_a_present() {
+    let ecoute = TcpListener::bind("127.0.0.1:0").expect("un port local");
+    let racine = format!("http://{}", ecoute.local_addr().expect("son adresse"));
+    let dossier = std::env::temp_dir().join(format!("glucose-143-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dossier);
+    std::fs::create_dir_all(&dossier).expect("un dossier");
+    let mut app = GlucoseApp::new();
+    app.disque.porte_publique = dossier.join(accords::FICHIER);
+    app.lancement.agents = Agents::avec_la_boite(Boite::nouvelle(Arc::new(|| {})));
+    app.lancement.agents.relais = Some(racine);
+    app.montrer_la_porte_publique();
+    repondre(&mut app, Reponse::Oui);
+    assert!(texte_de_la_question(&app).starts_with("Ouverte ; elle se relie…"));
+
+    let relais = faux_relais_sur(ecoute);
+    attendre_le_lien(&app);
+    app.suivre_la_porte_publique();
+    let texte = texte_de_la_question(&app);
+    assert!(texte.starts_with("Ouverte, et reliée."), "{texte}");
+
+    drop(relais);
+    let debut = Instant::now();
+    while app.lancement.agents.publique.as_ref().map(|l| l.etat()) == Some(EtatDuLien::Relie) {
+        assert!(
+            debut.elapsed() < Duration::from_secs(10),
+            "le lien ne tombe pas"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    app.suivre_la_porte_publique();
+    let texte = texte_de_la_question(&app);
+    assert!(
+        texte.starts_with("Ouverte") && !texte.starts_with("Ouverte, et reliée."),
+        "{texte}"
+    );
     let _ = std::fs::remove_dir_all(&dossier);
 }
