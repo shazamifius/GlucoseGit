@@ -2,6 +2,7 @@
 //! colonne de `operations.rs` se lise à sa place.
 
 use super::*;
+use crate::persist::tauri::automerge::Budget;
 
 fn uleb(mut n: u64) -> Vec<u8> {
     let mut o = Vec::new();
@@ -75,7 +76,7 @@ fn lire_cols(
     auteurs: &[u32],
 ) -> Result<Vec<Op>, CoreError> {
     let (table, donnees) = tampon(cols);
-    let c = Colonnes::decouper(&table, &donnees, true)?;
+    let c = Colonnes::decouper(&table, &donnees, Some(&mut Budget::entier()))?;
     lire(&c, forme, auteurs)
 }
 
@@ -204,15 +205,15 @@ fn test_chaque_refus_dit_son_nom() {
 #[test]
 fn test_les_colonnes_absentes_sont_vides_et_les_annonces_demesurees_refusees() {
     let (table, donnees) = tampon(&[(spec::ACTION, lit(&[1]))]);
-    let c = Colonnes::decouper(&table, &donnees, false).unwrap();
+    let c = Colonnes::decouper(&table, &donnees, None).unwrap();
     assert_eq!(c.octets(spec::ACTION), lit(&[1]).as_slice());
     assert!(c.octets(spec::VALEUR).is_empty());
     // Une table qui annonce plus d'octets qu'il n'y en a.
-    assert!(Colonnes::decouper(&[(spec::ACTION, 99)], &[1, 2], false).is_err());
+    assert!(Colonnes::decouper(&[(spec::ACTION, 99)], &[1, 2], None).is_err());
     // Un nombre d'opérations qui dépasse la mémoire.
     let enorme = [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01, 0x01];
     let (table, donnees) = tampon(&[(spec::ACTION, [vec![0x01], enorme.to_vec()].concat())]);
-    let c = Colonnes::decouper(&table, &donnees, false).unwrap();
+    let c = Colonnes::decouper(&table, &donnees, None).unwrap();
     assert!(lire(&c, &Forme::Document, &[]).is_err());
 }
 
@@ -226,17 +227,21 @@ fn test_une_colonne_compressee_se_decompresse_dans_un_document_seulement() {
     zip.extend((!n).to_le_bytes());
     zip.extend(&brut);
     let table = [(spec::ACTION | BIT_DEFLATE, zip.len() as u64)];
-    let c = Colonnes::decouper(&table, &zip, true).unwrap();
+    let c = Colonnes::decouper(&table, &zip, Some(&mut Budget::entier())).unwrap();
     assert_eq!(c.octets(spec::ACTION), brut.as_slice());
     // Dans un delta, le format l'interdit.
-    let e = Colonnes::decouper(&table, &zip, false)
+    let e = Colonnes::decouper(&table, &zip, None)
         .err()
         .expect("refusé");
     assert!(format!("{e:?}").contains("interdit"));
     // Des octets qui ne sont pas du DEFLATE.
     let table_courte = [(spec::ACTION | BIT_DEFLATE, 3)];
-    let e2 = Colonnes::decouper(&table_courte, &[0xff, 0xff, 0xff], true)
-        .err()
-        .expect("refusé");
+    let e2 = Colonnes::decouper(
+        &table_courte,
+        &[0xff, 0xff, 0xff],
+        Some(&mut Budget::entier()),
+    )
+    .err()
+    .expect("refusé");
     assert!(format!("{e2:?}").contains("ne se décompresse pas"));
 }

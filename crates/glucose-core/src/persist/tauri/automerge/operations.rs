@@ -56,7 +56,7 @@ pub struct Op {
 
 /// Les identifiants des colonnes d'opérations (spécification, « Operation Columns »), sans le
 /// bit de compression.
-mod spec {
+pub(super) mod spec {
     pub const OBJ_AUTEUR: u64 = 1;
     pub const OBJ_COMPTEUR: u64 = 2;
     pub const CLE_AUTEUR: u64 = 17;
@@ -86,26 +86,28 @@ pub struct Colonnes<'a> {
 
 impl<'a> Colonnes<'a> {
     /// Découpe `donnees` selon la table `(spécification, longueur)`, et décompresse ce qui
-    /// doit l'être.
+    /// doit l'être, dans le `budget` de la lecture. Sans budget (un delta), une colonne
+    /// compressée est refusée : le format l'interdit.
     pub fn decouper(
         table: &[(u64, u64)],
         donnees: &'a [u8],
-        compression_permise: bool,
+        mut budget: Option<&mut super::Budget>,
     ) -> Result<Self, CoreError> {
         let mut c = super::colonnes::Curseur::new(donnees);
         let mut colonnes = Vec::with_capacity(table.len());
         for &(spec, longueur) in table {
             let brut = c.prendre(longueur)?;
             let contenu = if spec & BIT_DEFLATE != 0 {
-                if !compression_permise {
+                let Some(budget) = budget.as_deref_mut() else {
                     return Err(illisible(
                         "une colonne compressée dans un delta, ce que le format interdit",
                     ));
-                }
-                Cow::Owned(
-                    crate::persist::tauri::inflate::inflate(brut)
-                        .map_err(|_| illisible("une colonne compressée ne se décompresse pas"))?,
-                )
+                };
+                Cow::Owned(budget.decompresser(brut).map_err(|e| {
+                    illisible(&format!(
+                        "une colonne compressée ne se décompresse pas ({e})"
+                    ))
+                })?)
             } else {
                 Cow::Borrowed(brut)
             };

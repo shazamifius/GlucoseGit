@@ -1,0 +1,78 @@
+[
+ {
+  "nom": "156 — le budget ne se consomme pas",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
+  "avant": "        self.0 -= clair.len();\n",
+  "apres": "        let _ = clair.len();\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_156"
+  ]
+ },
+ {
+  "nom": "156 — la décompression sans limite",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
+  "avant": "        let clair = crate::persist::inflate::inflate(flux, self.0)?;\n",
+  "apres": "        let clair = crate::persist::inflate::inflate(flux, usize::MAX)?;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_156"
+  ]
+ },
+ {
+  "nom": "156 — le delta compressé hors du budget",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
+  "avant": "            let clair = budget.decompresser(contenu).map_err(|e| {\n",
+  "apres": "            let _ = &budget;\n            let clair = crate::persist::inflate::inflate(contenu, usize::MAX).map_err(|e| {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_156"
+  ]
+ },
+ {
+  "nom": "156 — la colonne compressée hors du budget",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge/operations.rs",
+  "avant": "                Cow::Owned(budget.decompresser(brut).map_err(|e| {\n",
+  "apres": "                let _ = &budget;\n                Cow::Owned(crate::persist::inflate::inflate(brut, usize::MAX).map_err(|e| {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_156"
+  ]
+ }
+]

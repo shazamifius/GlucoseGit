@@ -34,6 +34,32 @@ use std::collections::HashMap;
 /// La signature d'un morceau Automerge.
 pub const MAGIE: [u8; 4] = [0x85, 0x6f, 0x4a, 0x83];
 
+/// **Ce qu'une importation peut décompresser, en tout** (🐞 156, fiche 391). DEFLATE dilate
+/// jusqu'à mille fois : sans borne, quelques mégaoctets forgés demandaient des gigaoctets, et
+/// l'application tombait faute de mémoire. 512 Mio de colonnes, c'est des dizaines de millions
+/// d'opérations, au-delà des dix millions de nœuds de la charte qu'aucun document de Glucose
+/// Tauri n'a approchés ; et une machine de 4 Go y survit. Tout ce qu'une lecture décompresse s'y
+/// compte : beaucoup de petites bombes ne font pas une grande.
+pub const DILATATION_MAX: usize = 512 << 20;
+
+/// **Le reste de [`DILATATION_MAX`] pour une lecture** : chaque décompression le consomme, et
+/// le décodeur refuse un flux qui le dépasserait dès qu'il le dépasse.
+pub struct Budget(usize);
+
+impl Budget {
+    /// Le budget d'une lecture entière.
+    pub fn entier() -> Self {
+        Self(DILATATION_MAX)
+    }
+
+    /// Décompresse `flux` (DEFLATE brut) dans ce qui reste.
+    pub fn decompresser(&mut self, flux: &[u8]) -> Result<Vec<u8>, CoreError> {
+        let clair = crate::persist::inflate::inflate(flux, self.0)?;
+        self.0 -= clair.len();
+        Ok(clair)
+    }
+}
+
 const MORCEAU_DOCUMENT: u8 = 0;
 const MORCEAU_DELTA: u8 = 1;
 const MORCEAU_DELTA_COMPRESSE: u8 = 2;
@@ -85,6 +111,7 @@ impl Auteurs {
 /// interrompu, et ce qui précède est intact. Un premier morceau abîmé, lui, fait échouer.
 pub fn lire(octets: &[u8]) -> Result<Lu, CoreError> {
     let mut auteurs = Auteurs::default();
+    let mut budget = Budget::entier();
     // Les opérations d'un document portent leurs successeurs, celles d'un delta leurs
     // prédécesseurs : on les garde séparées jusqu'à la reconstruction, qui ramène tout au
     // même sens.
@@ -93,7 +120,7 @@ pub fn lire(octets: &[u8]) -> Result<Lu, CoreError> {
     let mut pos = 0;
     let mut sains = 0usize;
     while pos < octets.len() {
-        match lire_morceau(&octets[pos..], &mut auteurs) {
+        match lire_morceau(&octets[pos..], &mut auteurs, &mut budget) {
             Ok((lus, est_un_delta, longueur)) => {
                 if est_un_delta {
                     deltas.extend(lus);
@@ -119,7 +146,11 @@ pub fn lire(octets: &[u8]) -> Result<Lu, CoreError> {
 
 /// Lit le morceau en tête de `octets`. Rend ses opérations, si elles portent des
 /// prédécesseurs (un delta), et la longueur totale du morceau.
-fn lire_morceau(octets: &[u8], auteurs: &mut Auteurs) -> Result<(Vec<Op>, bool, usize), CoreError> {
+fn lire_morceau(
+    octets: &[u8],
+    auteurs: &mut Auteurs,
+    budget: &mut Budget,
+) -> Result<(Vec<Op>, bool, usize), CoreError> {
     if octets.len() < 9 || octets[..4] != MAGIE {
         return Err(illisible("signature Automerge absente"));
     }
@@ -133,15 +164,16 @@ fn lire_morceau(octets: &[u8], auteurs: &mut Auteurs) -> Result<(Vec<Op>, bool, 
     match nature {
         MORCEAU_DOCUMENT => {
             verifier(somme, &octets[8..total])?;
-            Ok((lire_document(contenu, auteurs)?, false, total))
+            Ok((lire_document(contenu, auteurs, budget)?, false, total))
         }
         MORCEAU_DELTA => {
             verifier(somme, &octets[8..total])?;
             Ok((lire_delta(contenu, auteurs)?, true, total))
         }
         MORCEAU_DELTA_COMPRESSE => {
-            let clair = super::inflate::inflate(contenu)
-                .map_err(|_| illisible("un delta compressé ne se décompresse pas"))?;
+            let clair = budget.decompresser(contenu).map_err(|e| {
+                illisible(&format!("un delta compressé ne se décompresse pas ({e})"))
+            })?;
             // La somme d'un delta compressé se calcule comme s'il ne l'était pas.
             let mut tel_quel = vec![MORCEAU_DELTA];
             ecrire_uleb(&mut tel_quel, clair.len() as u64);
@@ -206,7 +238,11 @@ fn longueur_totale(table: &[(u64, u64)]) -> Result<u64, CoreError> {
         .ok_or_else(|| illisible("des colonnes démesurées"))
 }
 
-fn lire_document(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreError> {
+fn lire_document(
+    contenu: &[u8],
+    auteurs: &mut Auteurs,
+    budget: &mut Budget,
+) -> Result<Vec<Op>, CoreError> {
     let mut c = Curseur::new(contenu);
     let rangs = lire_auteurs(&mut c, auteurs)?;
     let tetes = c.uleb()?;
@@ -217,7 +253,7 @@ fn lire_document(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreE
     c.prendre(longueur_totale(&table_changements)?)?;
     let longueur_ops = longueur_totale(&table_ops)?;
     let donnees = c.prendre(longueur_ops)?;
-    let colonnes = Colonnes::decouper(&table_ops, donnees, true)?;
+    let colonnes = Colonnes::decouper(&table_ops, donnees, Some(budget))?;
     operations::lire(&colonnes, &Forme::Document, &rangs)
 }
 
@@ -236,7 +272,7 @@ fn lire_delta(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreErro
     rangs.extend(lire_auteurs(&mut c, auteurs)?);
     let table = lire_table(&mut c)?;
     let donnees = c.prendre(longueur_totale(&table)?)?;
-    let colonnes = Colonnes::decouper(&table, donnees, false)?;
+    let colonnes = Colonnes::decouper(&table, donnees, None)?;
     operations::lire(&colonnes, &Forme::Delta { start_op }, &rangs)
 }
 
@@ -328,18 +364,18 @@ mod singe_tests {
         m[dernier] ^= 1;
         assert!(lire(&m).is_err(), "somme fausse");
         // Neuf octets au plus : pas même un en-tête.
-        assert!(lire_morceau(&MAGIE, &mut Auteurs::default()).is_err());
+        assert!(lire_morceau(&MAGIE, &mut Auteurs::default(), &mut Budget::entier()).is_err());
         let mut huit = MAGIE.to_vec();
         huit.extend_from_slice(&[0, 0, 0, 0, 0]);
-        assert!(lire_morceau(&huit, &mut Auteurs::default()).is_err());
+        assert!(lire_morceau(&huit, &mut Auteurs::default(), &mut Budget::entier()).is_err());
         // Une nature inconnue.
         let mut inconnue = morceau_vide();
         inconnue[8] = 99;
-        assert!(lire_morceau(&inconnue, &mut Auteurs::default()).is_err());
+        assert!(lire_morceau(&inconnue, &mut Auteurs::default(), &mut Budget::entier()).is_err());
         // Une signature fausse, à un octet près.
         let mut faux = morceau_vide();
         faux[3] ^= 1;
-        assert!(lire_morceau(&faux, &mut Auteurs::default()).is_err());
+        assert!(lire_morceau(&faux, &mut Auteurs::default(), &mut Budget::entier()).is_err());
     }
 
     #[test]
@@ -352,8 +388,13 @@ mod singe_tests {
         neuf.extend_from_slice(&[0, 0, 0, 0, MORCEAU_DOCUMENT]);
         let e = format!(
             "{:?}",
-            lire_morceau(&neuf, &mut Auteurs::default()).expect_err("une erreur")
+            lire_morceau(&neuf, &mut Auteurs::default(), &mut Budget::entier())
+                .expect_err("une erreur")
         );
         assert!(!e.contains("signature"), "{e}");
     }
 }
+
+#[cfg(test)]
+#[path = "automerge/bombe_tests.rs"]
+mod bombe_tests;

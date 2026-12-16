@@ -376,36 +376,3 @@ fn test_un_document_automerge_demesurement_imbrique_ne_fait_pas_tomber_l_applica
     assert_eq!(profondeur, 20_001);
     assert_eq!(niveau.texte("fond"), Some("atteint"));
 }
-
-// ── Notre DEFLATE contre celui de l'application ─────────────────────────────
-
-/// Ce que `miniz_oxide` compresse, à chaque niveau — du bloc brut (0) au plus serré (10) —,
-/// notre lecteur le rend à l'octet près. Les données mêlent du texte qui se répète, du bruit
-/// qui ne se compresse pas, et des longues plages d'un même octet (recopies chevauchantes).
-#[test]
-fn test_notre_deflate_rend_ce_que_miniz_oxide_compresse_a_chaque_niveau() {
-    let mut donnees = Vec::new();
-    let mut graine = 0x2545_f491_4f6c_dd1du64;
-    for i in 0..40_000u32 {
-        graine ^= graine << 13;
-        graine ^= graine >> 7;
-        graine ^= graine << 17;
-        donnees.push(match i % 3000 {
-            0..=999 => b"une idee revient "[i as usize % 17],
-            1000..=1999 => graine as u8,
-            _ => 0x41,
-        });
-    }
-    for niveau in 0..=10u8 {
-        for taille in [0, 1, 17, 300, 5_000, donnees.len()] {
-            let clair = &donnees[..taille];
-            let serre = miniz_oxide::deflate::compress_to_vec(clair, niveau);
-            let relu = tauri::inflate::inflate(&serre)
-                .unwrap_or_else(|e| panic!("niveau {niveau}, {taille} octets : {e}"));
-            assert!(
-                relu == clair,
-                "niveau {niveau}, {taille} octets : contenu différent"
-            );
-        }
-    }
-}

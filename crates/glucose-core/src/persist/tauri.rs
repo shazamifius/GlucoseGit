@@ -21,13 +21,12 @@
 //!
 //! Tout ce module est **pur** : des octets entrent, un projet sort. Il vit donc à côté des
 //! autres migrations du format, sans dépendance — même DEFLATE, que les colonnes d'Automerge
-//! emploient, est écrit ici ([`inflate`]). Le bureau ne garde que ce qui touche au disque :
+//! emploient, est le décodeur du noyau ([`crate::persist::inflate`], borné : 🐞 156). Le bureau ne garde que ce qui touche au disque :
 //! retrouver les octets des images dans le magasin de Tauri.
 //!
 //! [`Project`]: crate::types::Project
 
 pub mod automerge;
-pub mod inflate;
 pub mod json;
 pub mod projet;
 pub mod provenance;

@@ -334,3 +334,7 @@ impl Decodeur<'_> {
 #[cfg(test)]
 #[path = "inflate_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "inflate_zlib_tests.rs"]
+mod flux_de_zlib;
