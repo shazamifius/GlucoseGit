@@ -49,8 +49,9 @@ mod voies;
 use glucose_core::arrow::contour;
 use glucose_core::arrow::{Bout, Itineraire};
 use glucose_core::geometry::Rect;
+use glucose_core::types::{Annotation, Board};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 type Point = (f64, f64);
@@ -139,12 +140,30 @@ impl Itineraires {
     }
 
     /// **Le document a changé** : sur le même tableau, une autre version rend tout périmé — les
-    /// chemins se montrent en attendant d'être refaits (ITINERAIRE-2) ; un autre tableau oublie.
-    pub fn document_change(&self, meme_tableau: bool) {
+    /// chemins se montrent en attendant d'être refaits (ITINERAIRE-2) — et oublie les flèches
+    /// retirées ; un autre tableau oublie tout.
+    pub fn document_change(&self, board: &Board, meme_tableau: bool) {
         if meme_tableau {
             self.perimer();
+            self.oublier_les_retirees(board);
         } else {
             self.oublier();
+        }
+    }
+
+    /// **Une flèche retirée rend sa voie** (🐞 146, fiche 382) : la mémoire ne garde que les
+    /// flèches du tableau. Périmé, son chemin restait dans la table, et la répartition lui
+    /// gardait une voie entre ses voisines ; oublié, la répartition est due.
+    fn oublier_les_retirees(&self, board: &Board) {
+        let mut table = self.table.borrow_mut();
+        if table.is_empty() {
+            return;
+        }
+        let fleches: HashSet<&str> = board.fleches().map(Annotation::id).collect();
+        let avant = table.len();
+        table.retain(|id, _| fleches.contains(id.as_str()));
+        if table.len() != avant {
+            self.voies_a_refaire.set(true);
         }
     }
 

@@ -34,6 +34,7 @@ mod tests;
 
 use super::{Point, ECART};
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 /// Ce qui est « le même point » ou « la même droite » : les coins communs sont des copies
 /// exactes ; seul un tronçon qui passe par un coin aligné porte une erreur d'arrondi.
@@ -52,6 +53,67 @@ struct Troncon {
     chemin: usize,
     rang: usize,
     rebours: bool,
+}
+
+/// **Un chemin tel que la recherche l'a rendu** : sa flèche, ses deux bouts de recherche
+/// ([`super::super::Itineraire`]), ses étapes, les coudes de la main, et s'il est courbe.
+pub struct Retenu<'r> {
+    pub fleche: &'r str,
+    pub depart: Point,
+    pub etapes: &'r [Point],
+    pub arrivee: Point,
+    pub coudes: &'r [Point],
+    pub courbe: bool,
+}
+
+/// Pour chaque flèche écartée : ses étapes cherchées, et les mêmes sur leur voie.
+pub type Repartition = HashMap<String, (Vec<Point>, Vec<Point>)>;
+
+/// **La répartition des voies** de ces chemins, tous ceux d'un cadre — **le seul calcul** : le
+/// rendu et le contrôleur des agents l'appellent tous deux (🐞 146, fiche 382).
+/// Une flèche courbe ne s'écarte pas (son trait n'est pas sa ligne brisée), ni une flèche droite
+/// (aucun coin à déplacer). L'ordre des identifiants départage deux voies que rien d'autre ne range.
+pub fn repartir(mut retenus: Vec<Retenu<'_>>) -> Repartition {
+    retenus.retain(|r| !r.courbe && !r.etapes.is_empty());
+    retenus.sort_unstable_by(|a, b| a.fleche.cmp(b.fleche));
+    let points: Vec<Vec<Point>> = (retenus.iter())
+        .map(|r| {
+            let mut p = Vec::with_capacity(r.etapes.len() + 2);
+            p.push(r.depart);
+            p.extend_from_slice(r.etapes);
+            p.push(r.arrivee);
+            p
+        })
+        .collect();
+    let chemins: Vec<Chemin<'_>> = (retenus.iter().zip(&points))
+        .map(|(r, p)| Chemin {
+            points: p,
+            coudes: r.coudes,
+        })
+        .collect();
+    let dedans = |v: &[Point]| v[1..v.len() - 1].to_vec();
+    (retenus.iter().zip(ecarter(&chemins)))
+        .filter_map(|(r, e)| Some((r.fleche.to_string(), (r.etapes.to_vec(), dedans(&e?)))))
+        .collect()
+}
+
+/// **Les paires de chemins qui partagent un trait** — un tronçon porté par la même droite qu'un
+/// tronçon de l'autre, et qui le chevauche : ce que l'œil prend pour une seule flèche. Les mêmes
+/// faisceaux que la répartition ; chaque paire une fois, dans l'ordre des chemins.
+pub fn superposes(chemins: &[Chemin<'_>]) -> Vec<(usize, usize)> {
+    let mut paires: Vec<(usize, usize)> = Vec::new();
+    for faisceau in faisceaux(chemins) {
+        for (i, a) in faisceau.iter().enumerate() {
+            for b in &faisceau[i + 1..] {
+                if a.chemin != b.chemin {
+                    paires.push((a.chemin.min(b.chemin), a.chemin.max(b.chemin)));
+                }
+            }
+        }
+    }
+    paires.sort_unstable();
+    paires.dedup();
+    paires
 }
 
 /// **Les chemins écartés** : pour chacun, ses points déplacés — `None` s'il ne partage rien.

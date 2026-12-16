@@ -30,6 +30,11 @@ fn fleche(id: &str, de: &str, vers: &str) -> Annotation {
 /// « s » à gauche, « t » et « u » à droite, « o » en travers : les deux flèches passent
 /// au-dessus de « o », par ses deux mêmes coins.
 fn application() -> GlucoseApp {
+    application_avec(Vec::new())
+}
+
+/// La même scène, et ces nœuds de plus.
+fn application_avec(de_plus: Vec<Annotation>) -> GlucoseApp {
     let mut app = GlucoseApp::new();
     let board = app.store.project.active_board_id.clone();
     if let Some(b) = app.store.active_board_mut() {
@@ -42,7 +47,10 @@ fn application() -> GlucoseApp {
         carte("o", (250.0, -20.0), (100.0, 260.0)),
         fleche("vers-t", "s", "t"),
         fleche("vers-u", "s", "u"),
-    ] {
+    ]
+    .into_iter()
+    .chain(de_plus)
+    {
         app.store.add_annotation(&board, a);
     }
     app.store.clear_selection();
@@ -56,15 +64,19 @@ fn chemin(app: &GlucoseApp, id: &str) -> Vec<Point> {
     let fleche = (board.annotations.iter())
         .find(|a| a.id() == id)
         .expect("la flèche");
-    let noeuds = super::NoeudsDuRendu {
+    glucose_core::arrow::path_with(fleche, noeuds_du_rendu(app)).expect("un chemin")
+}
+
+/// Le tableau tel que le rendu le lit pour tracer une flèche.
+fn noeuds_du_rendu(app: &GlucoseApp) -> super::NoeudsDuRendu<'_> {
+    super::NoeudsDuRendu {
         vues: &[],
-        board,
+        board: app.store.active_board().expect("un tableau"),
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,
         math: &app.renderer.math,
         contournement: Some(app.renderer.contournement()),
-    };
-    glucose_core::arrow::path_with(fleche, noeuds).expect("un chemin")
+    }
 }
 
 /// Deux segments portés par la même droite qui se chevauchent : un trait commun.
@@ -117,4 +129,59 @@ fn bug_140_un_chemin_qui_change_retrouve_sa_voie() {
     let (t, u) = (chemin(&app, "vers-t"), chemin(&app, "vers-u"));
     assert_ne!(t, avant, "le chemin a changé");
     assert!(!trait_commun(&t, &u), "{t:?}\n{u:?}");
+}
+
+/// **🐞 146 — le contrôleur des agents juge ce que l'écran dessine** (fiche 382) : trois flèches
+/// au-dessus de « o », chacune sur sa voie ; `glucose_verifier` n'y voit aucune superposition, et
+/// chacun de ses tracés est celui du rendu.
+#[test]
+fn bug_146_le_controleur_juge_les_traces_de_l_ecran() {
+    use glucose_core::store::agents::TOLERANCE_DES_TRACES;
+    let app = application_avec(vec![
+        carte("v", (600.0, 120.0), (100.0, 60.0)),
+        fleche("vers-v", "s", "v"),
+    ]);
+    let board = app.store.project.active_board_id.clone();
+    let juges = app.store.traces_juges(&board).expect("les tracés jugés");
+    assert_eq!(juges.len(), 3);
+    let tableau = app.store.active_board().expect("un tableau");
+    for (id, juge) in &juges {
+        let fleche = (tableau.annotations.iter()).find(|a| a.id() == id);
+        let morceaux =
+            fleche.and_then(|f| glucose_core::arrow::morceaux_with(f, noeuds_du_rendu(&app)));
+        let dessine = glucose_core::arrow::trace::aplatir(
+            &morceaux.expect("des morceaux"),
+            TOLERANCE_DES_TRACES,
+        );
+        assert!(juge.len() >= 4, "{id} contourne « o » : {juge:?}");
+        assert_eq!(*juge, dessine, "{id}");
+    }
+    let constat = app.store.verifier_le_tableau(&board).expect("le constat");
+    assert!(constat.superpositions.is_empty(), "{constat:?}");
+}
+
+/// **Une flèche retirée ne garde pas sa voie** : les deux qui restent se montrent comme le
+/// contrôleur les juge, sur deux voies et non sur trois. La flèche du bord : retirer celle du
+/// milieu laisse les deux autres là où elles étaient.
+#[test]
+fn bug_146_une_fleche_retiree_rend_sa_voie() {
+    use glucose_core::store::agents::TOLERANCE_DES_TRACES;
+    let mut app = application_avec(vec![
+        carte("v", (600.0, 120.0), (100.0, 60.0)),
+        fleche("vers-v", "s", "v"),
+    ]);
+    let board = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&board, &["vers-t"]);
+    app.une_image_sans_fenetre((1200, 800));
+    let tableau = app.store.active_board().expect("un tableau");
+    for (id, juge) in app.store.traces_juges(&board).expect("les tracés jugés") {
+        let fleche = (tableau.annotations.iter()).find(|a| a.id() == id);
+        let morceaux =
+            fleche.and_then(|f| glucose_core::arrow::morceaux_with(f, noeuds_du_rendu(&app)));
+        let dessine = glucose_core::arrow::trace::aplatir(
+            &morceaux.expect("des morceaux"),
+            TOLERANCE_DES_TRACES,
+        );
+        assert_eq!(juge, dessine, "{id}");
+    }
 }

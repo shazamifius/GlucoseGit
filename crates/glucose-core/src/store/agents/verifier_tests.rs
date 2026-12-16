@@ -250,6 +250,10 @@ fn verifier_un_constat_sale_par_un_seul_champ() {
             traversees: vec![("f".into(), vec!["a".into()])],
             ..Constat::default()
         },
+        Constat {
+            superpositions: vec![("f".into(), "g".into())],
+            ..Constat::default()
+        },
     ];
     for c in sale {
         assert!(!c.est_propre(), "{c:?}");
@@ -288,6 +292,7 @@ fn verifier_les_obstacles_du_regard_touchent_la_zone_bords_compris() {
             a_droite,
             en_bas,
         ],
+        ..Regard::de(&board)
     };
     let mut sortie = Vec::new();
     regard.obstacles(zone, &mut sortie);
@@ -319,4 +324,25 @@ fn verifier_un_segment_qui_effleure_un_coin_ou_qui_monte() {
         !segment_traverse((-50.0, 250.0), (150.0, 150.0), r),
         "passe dessous"
     );
+}
+
+/// **🐞 146 — deux flèches qui partagent un trait** : le contrôleur les nomme, une fois ; deux
+/// flèches parallèles à 20 unités l'une de l'autre, ou qui se suivent sans se chevaucher, non.
+#[test]
+fn bug_146_deux_fleches_sur_le_meme_trait_se_superposent() {
+    let (mut store, board) = tableau();
+    for (id, x1, y1, x2, y2) in [
+        ("f", 0.0, 0.0, 200.0, 0.0),
+        ("g", 100.0, 0.0, 300.0, 0.0),
+        ("h", 100.0, 20.0, 300.0, 20.0),
+        ("i", 300.0, 20.0, 500.0, 20.0),
+    ] {
+        store.add_annotation(&board, Annotation::arrow(id, x1, y1, x2, y2));
+    }
+    let constat = store.verifier_le_tableau(&board).expect("le constat");
+    assert_eq!(
+        constat.superpositions,
+        vec![("f".to_string(), "g".to_string())]
+    );
+    assert!(!constat.est_propre());
 }

@@ -256,7 +256,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
          chevauchent (un nœud à cheval sur une membrane compris), ceux qu'une membrane contient à \
          l'œil alors que tu les lis dans une autre (a_l_oeil, pour_l_ia), et les flèches qui \
          traversent un texte, un post-it, une photo ou un dossier qu'elles ne relient pas, sur leur \
-         tracé dessiné. « qui » dit qui a écrit chaque nœud en cause. Lance-le après avoir posé ou \
+         tracé dessiné, et les flèches superposées (a, b) dont les tracés partagent un trait, \
+         que l'œil prend pour une seule. « qui » dit qui a écrit chaque nœud en cause. Lance-le après avoir posé ou \
          déplacé, et avant de partir : ce que tu as posé doit être propre ; ce que l'humain a posé, \
          ne le déplace pas sans lui.",
         r##"{"type":"object","properties":{"tableau":{"type":"string"}}}"##,

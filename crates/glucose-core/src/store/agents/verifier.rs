@@ -11,14 +11,23 @@
 //! * **les appartenances contredites** : la plus petite membrane qui contient un nœud à l'œil n'est
 //!   pas celle où l'IA le lit ;
 //! * **les flèches qui traversent** un nœud qu'elles ne relient pas, sur leur tracé dessiné
-//!   ([`crate::arrow::morceaux_in`], le contournement compris), pas sur la droite de leurs bouts.
+//!   ([`crate::arrow::morceaux_in`], le contournement compris), pas sur la droite de leurs bouts ;
+//! * **les flèches superposées** (🐞 146) : deux tracés qui partagent un trait, que l'œil prend
+//!   pour une seule flèche.
+//!
+//! **Un seul chemin** (🐞 146, fiche 382) : le tracé jugé est celui que l'écran dessine, chaque
+//! flèche sur sa voie — la répartition du noyau ([`voies::repartir`]), celle que le rendu appelle,
+//! pas une copie de son calcul. Il lui faut tous les chemins à la fois : deux passes.
 
 use super::{Decrit, Refus, Sorte};
-use crate::arrow::{self, trace, Noeuds};
+use crate::arrow::contour::voies::{self, Chemin, Repartition, Retenu};
+use crate::arrow::{self, trace, Itineraire, Noeuds};
 use crate::geometry::Rect;
 use crate::quadtree::Noeud;
 use crate::store::Store;
-use crate::types::Board;
+use crate::types::{Annotation, Board};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 /// Ce que le contrôleur a trouvé sur un tableau ; vide, le tableau est propre.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -29,6 +38,8 @@ pub struct Constat {
     pub appartenances: Vec<Appartenance>,
     /// Une flèche, et les nœuds qu'elle traverse sans les relier.
     pub traversees: Vec<(String, Vec<String>)>,
+    /// Deux flèches dont les tracés partagent un trait (🐞 146).
+    pub superpositions: Vec<(String, String)>,
 }
 
 impl Constat {
@@ -36,6 +47,7 @@ impl Constat {
         self.chevauchements.is_empty()
             && self.appartenances.is_empty()
             && self.traversees.is_empty()
+            && self.superpositions.is_empty()
     }
 }
 
@@ -51,40 +63,54 @@ pub struct Appartenance {
 
 /// La précision du tracé d'une courbe remplacée par une ligne brisée, en unités du monde : bien
 /// sous l'écart que tout ce qu'une IA pose garde avec ses voisins.
-const TOLERANCE: f64 = 1.0;
+pub const TOLERANCE: f64 = 1.0;
 
 impl Store {
     /// **Contrôle le tableau `board_id`** : ses chevauchements, ses appartenances contredites, ses
-    /// flèches qui traversent.
+    /// flèches qui traversent, ses flèches superposées.
     pub fn verifier_le_tableau(&self, board_id: &str) -> Result<Constat, Refus> {
         let decrits = self.decrire_pour_un_agent(board_id)?;
         let noeuds: Vec<&Decrit> = (decrits.iter())
             .filter(|d| d.sorte != Sorte::Fleche)
             .collect();
-        let board = (self.project.boards.iter())
-            .find(|b| b.id == board_id)
-            .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))?;
+        let brisees = self.traces_juges(board_id)?;
         let mut constat = Constat {
             chevauchements: chevauchements(&noeuds),
             appartenances: appartenances(&noeuds),
             traversees: Vec::new(),
+            superpositions: superpositions(&brisees),
         };
-        let regard = Regard::de(board);
-        for fleche in (decrits.iter()).filter(|d| d.sorte == Sorte::Fleche) {
-            let Some(ann) = board.annotations.iter().find(|a| a.id() == fleche.id) else {
-                continue;
-            };
-            let Some(morceaux) = arrow::morceaux_with(ann, &regard as &dyn Noeuds) else {
-                continue;
-            };
-            let brisee = trace::aplatir(&morceaux, TOLERANCE);
-            let traverses = traverses(&brisee, &noeuds);
+        for (id, brisee) in &brisees {
+            let traverses = traverses(brisee, &noeuds);
             if !traverses.is_empty() {
-                constat.traversees.push((fleche.id.clone(), traverses));
+                constat.traversees.push((id.clone(), traverses));
             }
         }
         Ok(constat)
     }
+
+    /// **Les tracés que le contrôleur juge** : chaque flèche du tableau en ligne brisée, sur sa
+    /// voie — ceux que l'écran dessine quand il les a toutes vues.
+    pub fn traces_juges(&self, board_id: &str) -> Result<Vec<(String, Vec<trace::Point>)>, Refus> {
+        let board = (self.project.boards.iter())
+            .find(|b| b.id == board_id)
+            .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))?;
+        let fleches: Vec<&Annotation> = board.fleches().collect();
+        Ok(Regard::de(board).brisees(&fleches))
+    }
+}
+
+/// Les paires de flèches dont les tracés partagent un trait, chacune une fois.
+fn superpositions(brisees: &[(String, Vec<trace::Point>)]) -> Vec<(String, String)> {
+    let chemins: Vec<Chemin<'_>> = (brisees.iter())
+        .map(|(_, b)| Chemin {
+            points: b,
+            coudes: &[],
+        })
+        .collect();
+    (voies::superposes(&chemins).into_iter())
+        .map(|(i, j)| (brisees[i].0.to_string(), brisees[j].0.to_string()))
+        .collect()
 }
 
 /// **Le tableau tel que le dessin le voit** pour tracer une flèche : les boîtes de ses nœuds, et
@@ -95,6 +121,19 @@ impl Store {
 struct Regard<'a> {
     board: &'a Board,
     obstacles: Vec<Rect>,
+    /// Chaque chemin cherché à la première passe, par flèche.
+    cherches: RefCell<BTreeMap<String, Cherche>>,
+    /// La répartition de tous ces chemins : la seconde passe les rend sur leur voie.
+    voies: Option<Repartition>,
+}
+
+/// Un chemin tel que la recherche l'a rendu ([`Retenu`], possédé).
+struct Cherche {
+    depart: trace::Point,
+    etapes: Vec<trace::Point>,
+    arrivee: trace::Point,
+    coudes: Vec<trace::Point>,
+    courbe: bool,
 }
 
 impl<'a> Regard<'a> {
@@ -105,7 +144,35 @@ impl<'a> Regard<'a> {
         Self {
             board,
             obstacles: noeuds.filter_map(arrow::barre_le_chemin).collect(),
+            cherches: RefCell::default(),
+            voies: None,
         }
+    }
+
+    /// **Les tracés dessinés** de ces flèches, en lignes brisées, chacune sur sa voie : une
+    /// première passe cherche tous les chemins, la répartition les écarte, la seconde trace.
+    fn brisees(mut self, fleches: &[&Annotation]) -> Vec<(String, Vec<trace::Point>)> {
+        for ann in fleches {
+            arrow::morceaux_with(ann, &self as &dyn Noeuds);
+        }
+        let cherches = self.cherches.take();
+        let retenus = (cherches.iter())
+            .map(|(fleche, c)| Retenu {
+                fleche,
+                depart: c.depart,
+                etapes: &c.etapes,
+                arrivee: c.arrivee,
+                coudes: &c.coudes,
+                courbe: c.courbe,
+            })
+            .collect();
+        self.voies = Some(voies::repartir(retenus));
+        (fleches.iter())
+            .filter_map(|ann| {
+                let morceaux = arrow::morceaux_with(ann, &self as &dyn Noeuds)?;
+                Some((ann.id().to_string(), trace::aplatir(&morceaux, TOLERANCE)))
+            })
+            .collect()
     }
 }
 
@@ -123,6 +190,33 @@ impl Noeuds for Regard<'_> {
                 && zone.top <= b.bottom()
         };
         sortie.extend(self.obstacles.iter().filter(dans));
+    }
+
+    /// Première passe : retient le chemin cherché. Seconde : le rend sur sa voie, si la
+    /// répartition l'a vu tel quel — la règle du rendu (`sur_sa_voie`).
+    fn itineraire(
+        &self,
+        cle: &Itineraire<'_>,
+        calcul: &mut dyn FnMut() -> Vec<trace::Point>,
+    ) -> Vec<trace::Point> {
+        let etapes = calcul();
+        let Some(voies) = &self.voies else {
+            let cherche = Cherche {
+                depart: cle.depart.point,
+                etapes: etapes.clone(),
+                arrivee: cle.arrivee.point,
+                coudes: cle.coudes.to_vec(),
+                courbe: cle.courbe,
+            };
+            self.cherches
+                .borrow_mut()
+                .insert(cle.fleche.to_string(), cherche);
+            return etapes;
+        };
+        match voies.get(cle.fleche) {
+            Some((cherchees, ecartees)) if *cherchees == etapes => ecartees.clone(),
+            _ => etapes,
+        }
     }
 }
 

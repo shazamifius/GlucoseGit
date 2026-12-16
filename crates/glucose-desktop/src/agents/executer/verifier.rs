@@ -1,6 +1,6 @@
 //! **`glucose_verifier`** (VERIFIER-1, fiche 184) : le contrôleur du tableau, pour une IA qui ne le
-//! voit pas — ses chevauchements, ses appartenances contredites, ses flèches qui traversent
-//! ([`glucose_core::store::Store::verifier_le_tableau`]). Chaque nœud en cause dit qui l'a écrit
+//! voit pas — ses chevauchements, ses appartenances contredites, ses flèches qui traversent, ses
+//! flèches superposées ([`glucose_core::store::Store::verifier_le_tableau`]). Chaque nœud en cause dit qui l'a écrit
 //! (`qui`, la provenance de MCP-AUTEUR) : ce qu'une IA a posé, elle sait que c'est à elle de le
 //! ranger ; ce que l'humain a posé, elle ne le déplace pas sans lui.
 
@@ -17,6 +17,7 @@ impl GlucoseApp {
             .flat_map(|(a, b)| [a.as_str(), b.as_str()])
             .chain(constat.appartenances.iter().map(|a| a.id.as_str()))
             .chain(constat.traversees.iter().map(|(f, _)| f.as_str()))
+            .chain((constat.superpositions.iter()).flat_map(|(a, b)| [a.as_str(), b.as_str()]))
             .collect();
         let mut vus = std::collections::HashSet::new();
         en_cause.retain(|id| vus.insert(*id));
@@ -37,9 +38,13 @@ impl GlucoseApp {
 
 fn constat_en_json(c: &Constat) -> Json {
     let id = |s: &Option<String>| s.as_deref().map_or(Json::Nul, Json::from);
-    let chevauchements = (c.chevauchements.iter())
-        .map(|(a, b)| Json::objet([("a", Json::from(a.as_str())), ("b", Json::from(b.as_str()))]))
-        .collect();
+    let paires = |v: &[(String, String)]| {
+        (v.iter())
+            .map(|(a, b)| {
+                Json::objet([("a", Json::from(a.as_str())), ("b", Json::from(b.as_str()))])
+            })
+            .collect()
+    };
     let appartenances = (c.appartenances.iter())
         .map(|a| {
             Json::objet([
@@ -60,8 +65,9 @@ fn constat_en_json(c: &Constat) -> Json {
         .collect();
     Json::objet([
         ("propre", Json::Bool(c.est_propre())),
-        ("chevauchements", Json::Liste(chevauchements)),
+        ("chevauchements", Json::Liste(paires(&c.chevauchements))),
         ("appartenances", Json::Liste(appartenances)),
         ("traversees", Json::Liste(traversees)),
+        ("superpositions", Json::Liste(paires(&c.superpositions))),
     ])
 }

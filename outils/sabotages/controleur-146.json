@@ -1,0 +1,100 @@
+[
+ {
+  "nom": "le contrôleur juge le chemin sans voies",
+  "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
+  "avant": "            Some((cherchees, ecartees)) if *cherchees == etapes => ecartees.clone(),\n",
+  "apres": "            Some((cherchees, ecartees)) if false && *cherchees == etapes => ecartees.clone(),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_146"
+  ]
+ },
+ {
+  "nom": "le contrôleur répartit sans savoir quelle flèche il a cherchée",
+  "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
+  "avant": "                .insert(cle.fleche.to_string(), cherche);\n",
+  "apres": "                .insert(String::new(), cherche);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_146"
+  ]
+ },
+ {
+  "nom": "aucune superposition n'est jamais dite",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "                if a.chemin != b.chemin {\n                    paires.push",
+  "apres": "                if false {\n                    paires.push",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_146"
+  ]
+ },
+ {
+  "nom": "une superposition hors du constat propre",
+  "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
+  "avant": "            && self.superpositions.is_empty()\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "verifier_un_constat_sale"
+  ]
+ },
+ {
+  "nom": "deux flèches qui se suivent se disent superposées",
+  "fichier": "crates/glucose-core/src/arrow/contour/voies.rs",
+  "avant": "        while j < droite.len() && droite[j].debut < fin - PRES {\n",
+  "apres": "        while j < droite.len() && droite[j].debut <= fin + PRES {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_146"
+  ]
+ },
+ {
+  "nom": "la mémoire garde les flèches retirées",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "        table.retain(|id, _| fleches.contains(id.as_str()));\n",
+  "apres": "        table.retain(|id, _| fleches.contains(id.as_str()) || true);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_146_une"
+  ]
+ },
+ {
+  "nom": "une flèche oubliée ne rend pas la répartition due",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/itineraires.rs",
+  "avant": "        if table.len() != avant {\n            self.voies_a_refaire.set(true);\n",
+  "apres": "        if table.len() != avant {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_146_une"
+  ]
+ }
+]

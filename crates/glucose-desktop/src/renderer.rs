@@ -310,7 +310,7 @@ impl Renderer {
         if self.spatial_version != store.version || self.active_board_id != board.id {
             self.spatial_hash.index_board(board);
             self.itineraires
-                .document_change(self.active_board_id == board.id);
+                .document_change(board, self.active_board_id == board.id);
             if !self.active_board_id.is_empty() && self.active_board_id != board.id {
                 // Un autre tableau : ce qui glissait ailleurs ne glisse pas ici (🐞 57).
                 self.glissements.poser_tout();

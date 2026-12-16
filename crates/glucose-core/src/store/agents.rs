@@ -48,7 +48,7 @@ pub use decrit::{Decrit, Herite};
 pub use domaines::{sigle_de, DomaineDecrit, Naissance, Voulu};
 pub use place::{Maison, Place};
 pub use repondre::PlaceDeReponse;
-pub use verifier::{Appartenance, Constat};
+pub use verifier::{Appartenance, Constat, TOLERANCE as TOLERANCE_DES_TRACES};
 
 use super::Store;
 use crate::geometry::Rect;
