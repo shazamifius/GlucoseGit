@@ -3,7 +3,7 @@
 //! bloc à codes fixes fait de copies de 258 octets pour la vraie bombe — 13 bits en rendent 258.
 
 use super::operations::{spec, Colonnes, BIT_DEFLATE};
-use super::{lire, Budget, DILATATION_MAX, MAGIE};
+use super::{ecrire_uleb, lire, Budget, DILATATION_MAX, MAGIE, MORCEAU_DELTA};
 
 /// Un flux DEFLATE d'un seul bloc stocké : `n` fois l'octet 7.
 fn stocke(n: u16) -> Vec<u8> {
@@ -57,7 +57,7 @@ fn bombe(sortie: usize) -> Vec<u8> {
 /// bombes n'en font pas une grande.
 #[test]
 fn test_bug_156_le_budget_se_partage_entre_les_decompressions() {
-    let mut b = Budget(1000);
+    let mut b = Budget::de(1000);
     assert_eq!(
         b.decompresser(&stocke(600)).expect("sous le budget").len(),
         600
@@ -77,8 +77,8 @@ fn test_bug_156_le_budget_se_partage_entre_les_decompressions() {
 fn test_bug_156_une_colonne_au_dela_du_budget_est_refusee() {
     let colonne = stocke(20);
     let table = [(spec::ACTION | BIT_DEFLATE, colonne.len() as u64)];
-    assert!(Colonnes::decouper(&table, &colonne, Some(&mut Budget(20))).is_ok());
-    let e = Colonnes::decouper(&table, &colonne, Some(&mut Budget(19)))
+    assert!(Colonnes::decouper(&table, &colonne, Some(&mut Budget::de(20))).is_ok());
+    let e = Colonnes::decouper(&table, &colonne, Some(&mut Budget::de(19)))
         .err()
         .expect("au-delà du budget");
     assert!(e.to_string().contains("plus grand que permis"), "{e}");
@@ -89,20 +89,63 @@ fn test_bug_156_une_colonne_au_dela_du_budget_est_refusee() {
 /// somme de contrôle (vérifiée après) qui l'arrête.
 #[test]
 fn test_bug_156_une_bombe_de_decompression_s_arrete_au_budget() {
+    let e = lire(&delta_bombe()).expect_err("refusé");
+    assert!(e.to_string().contains("plus grand que permis"), "{e}");
+}
+
+/// Un delta compressé dont le flux est [`bombe`] : moins de 4 Mo qui en demandent plus que
+/// [`DILATATION_MAX`].
+fn delta_bombe() -> Vec<u8> {
     let flux = bombe(DILATATION_MAX + 1);
     assert!(flux.len() < 4 << 20, "{} octets", flux.len());
     let mut fichier = MAGIE.to_vec();
     fichier.extend_from_slice(&[0, 0, 0, 0, 2]); // une somme, un delta compressé
-    let mut n = flux.len() as u64;
-    loop {
-        let octet = (n & 0x7f) as u8;
-        n >>= 7;
-        fichier.push(if n == 0 { octet } else { octet | 0x80 });
-        if n == 0 {
-            break;
-        }
-    }
+    ecrire_uleb(&mut fichier, flux.len() as u64);
     fichier.extend_from_slice(&flux);
-    let e = lire(&fichier).expect_err("refusé");
+    fichier
+}
+
+/// **Un delta sain** dont la colonne `action` est `action` : sans dépendance, un auteur, sans
+/// message ni autre auteur.
+fn delta(action: &[u8]) -> Vec<u8> {
+    let mut contenu = vec![0, 1, 7, 1, 1, 0, 0, 0, 1];
+    ecrire_uleb(&mut contenu, spec::ACTION);
+    ecrire_uleb(&mut contenu, action.len() as u64);
+    contenu.extend_from_slice(action);
+    let mut couvert = vec![MORCEAU_DELTA];
+    ecrire_uleb(&mut couvert, contenu.len() as u64);
+    couvert.extend_from_slice(&contenu);
+    let mut m = MAGIE.to_vec();
+    m.extend_from_slice(&crate::hash::sha256(&couvert)[..4]);
+    m.extend_from_slice(&couvert);
+    m
+}
+
+/// Une colonne RLE de six octets : un milliard de fois l'action 1.
+const MILLIARD: [u8; 6] = [0x80, 0x94, 0xeb, 0xdc, 0x03, 0x01];
+
+/// **🐞 159 : la bombe RLE** (fiche 391 § 5). Sans compression, une colonne de quelques octets
+/// annonce un milliard d'opérations : le budget les compte avant que la mémoire ne se réserve, et
+/// refuse.
+#[test]
+fn test_bug_159_un_milliard_d_operations_annoncees_est_refuse_avant_de_reserver() {
+    let e = lire(&delta(&MILLIARD)).expect_err("refusé");
+    assert!(e.to_string().contains("importation peut tenir"), "{e}");
+}
+
+/// **Un document trop grand n'est pas un enregistrement interrompu** : après un morceau sain, le
+/// refus du budget fait échouer la lecture, au lieu d'en garder le début en silence.
+#[test]
+fn test_bug_159_un_depassement_apres_un_morceau_sain_fait_echouer() {
+    let sain = delta(&[]);
+    assert_eq!(lire(&sain).expect("sain").fin_ignoree, 0);
+    let e = lire(&[sain, delta(&MILLIARD)].concat()).expect_err("refusé, pas taillé");
+    assert!(e.to_string().contains("importation peut tenir"), "{e}");
+}
+
+/// **Une bombe de décompression après un morceau sain** fait de même échouer la lecture.
+#[test]
+fn test_bug_159_une_bombe_compressee_apres_un_morceau_sain_fait_echouer() {
+    let e = lire(&[delta(&[]), delta_bombe()].concat()).expect_err("refusé, pas taillé");
     assert!(e.to_string().contains("plus grand que permis"), "{e}");
 }

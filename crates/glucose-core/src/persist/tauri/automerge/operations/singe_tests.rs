@@ -77,7 +77,7 @@ fn lire_cols(
 ) -> Result<Vec<Op>, CoreError> {
     let (table, donnees) = tampon(cols);
     let c = Colonnes::decouper(&table, &donnees, Some(&mut Budget::entier()))?;
-    lire(&c, forme, auteurs)
+    lire(&c, forme, auteurs, &mut Budget::entier())
 }
 
 fn id(compteur: u64, auteur: u32) -> OpId {
@@ -214,7 +214,7 @@ fn test_les_colonnes_absentes_sont_vides_et_les_annonces_demesurees_refusees() {
     let enorme = [0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01, 0x01];
     let (table, donnees) = tampon(&[(spec::ACTION, [vec![0x01], enorme.to_vec()].concat())]);
     let c = Colonnes::decouper(&table, &donnees, None).unwrap();
-    assert!(lire(&c, &Forme::Document, &[]).is_err());
+    assert!(lire(&c, &Forme::Document, &[], &mut Budget::entier()).is_err());
 }
 
 #[test]
@@ -244,4 +244,43 @@ fn test_une_colonne_compressee_se_decompresse_dans_un_document_seulement() {
     .err()
     .expect("refusé");
     assert!(format!("{e2:?}").contains("ne se décompresse pas"));
+}
+
+/// **🐞 159 : une seule opération annonce un milliard de liens** — refusée par le budget avant
+/// que ses liens ne se réservent, et sans rien payer.
+#[test]
+fn test_bug_159_un_milliard_de_liens_annonces_est_refuse() {
+    let cols = [
+        (spec::ACTION, lit(&[1])),
+        (spec::CLE_CHAINE, lit_s(&["a"])),
+        (spec::PRED_GROUPE, lit(&[1_000_000_000])),
+    ];
+    let (table, donnees) = tampon(&cols);
+    let c = Colonnes::decouper(&table, &donnees, None).unwrap();
+    let mut b = Budget::de(1 << 20);
+    let e = lire(&c, &Forme::Delta { start_op: 1 }, &[7], &mut b).expect_err("refusé");
+    assert!(e.to_string().contains("importation peut tenir"), "{e}");
+    assert!(b.depasse);
+    assert_eq!(b.reste, (1 << 20) - std::mem::size_of::<Op>() - 1);
+}
+
+/// **Une clé répétée par le RLE se paie à chaque opération** : cent fois une chaîne de cent
+/// octets coûtent dix mille octets, que la colonne n'en fasse que cent.
+#[test]
+fn test_bug_159_les_cles_repetees_se_paient() {
+    let longue = "k".repeat(100);
+    let cols = [
+        (spec::ACTION, [sleb(100), uleb(1)].concat()),
+        (
+            spec::CLE_CHAINE,
+            [sleb(100), uleb(100), longue.into_bytes()].concat(),
+        ),
+    ];
+    let (table, donnees) = tampon(&cols);
+    let c = Colonnes::decouper(&table, &donnees, None).unwrap();
+    let ops = 100 * std::mem::size_of::<Op>();
+    let forme = Forme::Delta { start_op: 1 };
+    assert!(lire(&c, &forme, &[7], &mut Budget::de(ops + 10_000)).is_ok());
+    let e = lire(&c, &forme, &[7], &mut Budget::de(ops + 9_999)).expect_err("refusé");
+    assert!(e.to_string().contains("importation peut tenir"), "{e}");
 }

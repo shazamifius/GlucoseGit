@@ -47,6 +47,16 @@ fn refus(pourquoi: &str) -> CoreError {
     CoreError::DeserializationError(format!("flux DEFLATE abîmé : {pourquoi}"))
 }
 
+/// Le refus d'une sortie plus grande que la limite : le flux peut être sain, c'est la limite
+/// qui manque.
+const TROP_GRAND: &str = "plus grand que permis";
+
+/// Ce refus vient-il de la limite, et non d'un flux abîmé ? (🐞 159 : l'import de Tauri ne
+/// prend pas un document trop grand pour une fin d'enregistrement interrompue.)
+pub fn depasse_la_limite(e: &CoreError) -> bool {
+    matches!(e, CoreError::DeserializationError(m) if m.ends_with(TROP_GRAND))
+}
+
 /// **Décode `entree`**, un flux DEFLATE brut. Rend ce qu'il produit, ou un refus si le flux est
 /// malformé ou produit plus de `limite` octets.
 pub fn inflate(entree: &[u8], limite: usize) -> CoreResult<Vec<u8>> {
@@ -204,7 +214,7 @@ struct Decodeur<'a> {
 impl Decodeur<'_> {
     fn grandir(&self, n: usize) -> CoreResult<()> {
         if self.sortie.len().saturating_add(n) > self.limite {
-            return Err(refus("plus grand que permis"));
+            return Err(refus(TROP_GRAND));
         }
         Ok(())
     }

@@ -1,0 +1,135 @@
+[
+ {
+  "nom": "159 — le budget ne refuse jamais rien",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
+  "avant": "        match n.checked_mul(taille).filter(|c| *c <= self.reste) {\n",
+  "apres": "        let _ = (n, taille);\n        match Some(0) {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ },
+ {
+  "nom": "159 — les opérations annoncées ne se paient pas",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge/operations.rs",
+  "avant": "    budget.prendre_par(n, std::mem::size_of::<Op>())?;\n",
+  "apres": "\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ },
+ {
+  "nom": "159 — les clés ne se paient pas",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge/operations.rs",
+  "avant": "            budget.prendre_par(s.len(), 1)?;\n",
+  "apres": "            let _ = s;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ },
+ {
+  "nom": "159 — les liens ne se paient pas",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge/operations.rs",
+  "avant": "        budget.prendre_par(n, std::mem::size_of::<OpId>())?;\n",
+  "apres": "\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ },
+ {
+  "nom": "159 — un dépassement tardif taillé en silence",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
+  "avant": "            Err(e) if sains == 0 || budget.depasse => return Err(e),\n",
+  "apres": "            Err(e) if sains == 0 => return Err(e),\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ },
+ {
+  "nom": "159 — une décompression trop grande ne se retient pas",
+  "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
+  "avant": "            self.depasse |= crate::persist::inflate::depasse_la_limite(e);\n",
+  "apres": "            let _ = e;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ },
+ {
+  "nom": "159 — le refus de la limite pris pour un flux abîmé",
+  "fichier": "crates/glucose-core/src/persist/inflate.rs",
+  "avant": "    matches!(e, CoreError::DeserializationError(m) if m.ends_with(TROP_GRAND))\n",
+  "apres": "    let _ = (e, TROP_GRAND);\n    false\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "bug_159"
+  ]
+ }
+]

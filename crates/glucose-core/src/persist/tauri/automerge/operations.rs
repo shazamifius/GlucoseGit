@@ -138,16 +138,25 @@ pub enum Forme {
 /// Lit toutes les opérations d'un morceau.
 ///
 /// `auteurs` traduit un rang d'auteur **local au morceau** en rang dans la table globale.
-pub fn lire(cols: &Colonnes<'_>, forme: &Forme, auteurs: &[u32]) -> Result<Vec<Op>, CoreError> {
+/// **Ce qu'un morceau annonce se compte avant de se réserver** (🐞 159, fiche 391) : en RLE,
+/// quelques octets peuvent annoncer un milliard d'opérations, chacune avec ses liens. Chaque
+/// opération, chaque lien et chaque clé se paie sur le `budget` de la lecture avant de naître.
+pub fn lire(
+    cols: &Colonnes<'_>,
+    forme: &Forme,
+    auteurs: &[u32],
+    budget: &mut super::Budget,
+) -> Result<Vec<Op>, CoreError> {
     let lignes = entiers(cols.octets(spec::ACTION)).compter()?;
     let n = usize::try_from(lignes).map_err(|_| illisible("trop d'opérations"))?;
+    budget.prendre_par(n, std::mem::size_of::<Op>())?;
     let mut ops = Vec::new();
     ops.try_reserve_exact(n).map_err(|_| {
         illisible("le document annonce plus d'opérations que la mémoire n'en peut tenir")
     })?;
     let mut l = Lignes::new(cols, forme, auteurs);
     for i in 0..lignes {
-        ops.push(l.suivante(i)?);
+        ops.push(l.suivante(i, budget)?);
     }
     Ok(ops)
 }
@@ -202,7 +211,7 @@ impl<'a> Lignes<'a> {
     }
 
     /// La `i`-ème opération du morceau.
-    fn suivante(&mut self, i: u64) -> Result<Op, CoreError> {
+    fn suivante(&mut self, i: u64, budget: &mut super::Budget) -> Result<Op, CoreError> {
         let id = match self.forme {
             Forme::Document => {
                 let rang = self.id_a.suivante()?;
@@ -226,8 +235,8 @@ impl<'a> Lignes<'a> {
             }),
             (Some(_), None) => return Err(illisible("un objet sans compteur")),
         };
-        let cle = self.cle()?;
-        let liens = self.liens()?;
+        let cle = self.cle(budget)?;
+        let liens = self.liens(budget)?;
         Ok(Op {
             id,
             objet,
@@ -242,12 +251,15 @@ impl<'a> Lignes<'a> {
         })
     }
 
-    fn cle(&mut self) -> Result<Cle, CoreError> {
+    fn cle(&mut self, budget: &mut super::Budget) -> Result<Cle, CoreError> {
         let (ka, kc, ks) = (
             self.cle_a.suivante()?,
             self.cle_c.suivante()?,
             self.cle_s.suivante()?,
         );
+        if let Some(s) = &ks {
+            budget.prendre_par(s.len(), 1)?;
+        }
         Ok(match (ks, kc) {
             (Some(s), _) => Cle::Carte(s),
             (None, Some(0)) => Cle::Tete,
@@ -259,9 +271,11 @@ impl<'a> Lignes<'a> {
         })
     }
 
-    fn liens(&mut self) -> Result<Vec<OpId>, CoreError> {
+    fn liens(&mut self, budget: &mut super::Budget) -> Result<Vec<OpId>, CoreError> {
         let n = self.lien_g.suivante()?.unwrap_or(0);
-        let mut liens = Vec::new();
+        let n = usize::try_from(n).map_err(|_| illisible("trop de liens"))?;
+        budget.prendre_par(n, std::mem::size_of::<OpId>())?;
+        let mut liens = Vec::with_capacity(n);
         for _ in 0..n {
             let rang = self.lien_a.suivante()?;
             liens.push(OpId {

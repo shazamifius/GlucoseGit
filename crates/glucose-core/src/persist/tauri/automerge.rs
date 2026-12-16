@@ -34,29 +34,62 @@ use std::collections::HashMap;
 /// La signature d'un morceau Automerge.
 pub const MAGIE: [u8; 4] = [0x85, 0x6f, 0x4a, 0x83];
 
-/// **Ce qu'une importation peut décompresser, en tout** (🐞 156, fiche 391). DEFLATE dilate
-/// jusqu'à mille fois : sans borne, quelques mégaoctets forgés demandaient des gigaoctets, et
-/// l'application tombait faute de mémoire. 512 Mio de colonnes, c'est des dizaines de millions
-/// d'opérations, au-delà des dix millions de nœuds de la charte qu'aucun document de Glucose
-/// Tauri n'a approchés ; et une machine de 4 Go y survit. Tout ce qu'une lecture décompresse s'y
-/// compte : beaucoup de petites bombes ne font pas une grande.
+/// **Ce qu'une importation peut faire naître en mémoire, en tout** (🐞 156 et 159, fiche 391).
+/// DEFLATE dilate jusqu'à mille fois, et le RLE des colonnes sans limite : sans borne, quelques
+/// mégaoctets forgés demandaient des gigaoctets, et l'application tombait faute de mémoire.
+/// 512 Mio, c'est des dizaines de millions d'opérations, au-delà des dix millions de nœuds de la
+/// charte qu'aucun document de Glucose Tauri n'a approchés ; et une machine de 4 Go y survit.
+/// Ce qu'une lecture décompresse et chaque opération qu'elle annonce s'y comptent, **avant**
+/// d'être réservés : beaucoup de petites bombes ne font pas une grande.
 pub const DILATATION_MAX: usize = 512 << 20;
 
-/// **Le reste de [`DILATATION_MAX`] pour une lecture** : chaque décompression le consomme, et
-/// le décodeur refuse un flux qui le dépasserait dès qu'il le dépasse.
-pub struct Budget(usize);
+/// **Le reste de [`DILATATION_MAX`] pour une lecture** : chaque décompression et chaque
+/// opération le consomment, et ce qui le dépasserait est refusé avant de naître. Un refus se
+/// retient (`depasse`) : le document est plus grand que ce qu'une importation tient, et sa fin
+/// ne se prend pas pour un enregistrement interrompu qu'on taillerait en silence.
+pub struct Budget {
+    reste: usize,
+    depasse: bool,
+}
 
 impl Budget {
+    /// Un budget de `reste` octets.
+    pub fn de(reste: usize) -> Self {
+        Self {
+            reste,
+            depasse: false,
+        }
+    }
+
     /// Le budget d'une lecture entière.
     pub fn entier() -> Self {
-        Self(DILATATION_MAX)
+        Self::de(DILATATION_MAX)
     }
 
     /// Décompresse `flux` (DEFLATE brut) dans ce qui reste.
     pub fn decompresser(&mut self, flux: &[u8]) -> Result<Vec<u8>, CoreError> {
-        let clair = crate::persist::inflate::inflate(flux, self.0)?;
-        self.0 -= clair.len();
+        let clair = crate::persist::inflate::inflate(flux, self.reste).inspect_err(|e| {
+            self.depasse |= crate::persist::inflate::depasse_la_limite(e);
+        })?;
+        self.reste -= clair.len();
         Ok(clair)
+    }
+
+    /// Paie `n` choses de `taille` octets chacune, ou refuse — sans rien payer — si le reste
+    /// n'y suffit pas.
+    pub fn prendre_par(&mut self, n: usize, taille: usize) -> Result<(), CoreError> {
+        match n.checked_mul(taille).filter(|c| *c <= self.reste) {
+            Some(cout) => {
+                self.reste -= cout;
+                Ok(())
+            }
+            None => {
+                self.depasse = true;
+                Err(illisible(
+                    "le document annonce plus que ce qu'une importation peut tenir",
+                ))
+            }
+        }
     }
 }
 
@@ -130,7 +163,7 @@ pub fn lire(octets: &[u8]) -> Result<Lu, CoreError> {
                 pos += longueur;
                 sains += 1;
             }
-            Err(e) if sains == 0 => return Err(e),
+            Err(e) if sains == 0 || budget.depasse => return Err(e),
             Err(_) => break,
         }
     }
@@ -168,7 +201,7 @@ fn lire_morceau(
         }
         MORCEAU_DELTA => {
             verifier(somme, &octets[8..total])?;
-            Ok((lire_delta(contenu, auteurs)?, true, total))
+            Ok((lire_delta(contenu, auteurs, budget)?, true, total))
         }
         MORCEAU_DELTA_COMPRESSE => {
             let clair = budget.decompresser(contenu).map_err(|e| {
@@ -179,7 +212,7 @@ fn lire_morceau(
             ecrire_uleb(&mut tel_quel, clair.len() as u64);
             tel_quel.extend_from_slice(&clair);
             verifier(somme, &tel_quel)?;
-            Ok((lire_delta(&clair, auteurs)?, true, total))
+            Ok((lire_delta(&clair, auteurs, budget)?, true, total))
         }
         autre => Err(illisible(&format!("nature de morceau inconnue ({autre})"))),
     }
@@ -254,10 +287,14 @@ fn lire_document(
     let longueur_ops = longueur_totale(&table_ops)?;
     let donnees = c.prendre(longueur_ops)?;
     let colonnes = Colonnes::decouper(&table_ops, donnees, Some(budget))?;
-    operations::lire(&colonnes, &Forme::Document, &rangs)
+    operations::lire(&colonnes, &Forme::Document, &rangs, budget)
 }
 
-fn lire_delta(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreError> {
+fn lire_delta(
+    contenu: &[u8],
+    auteurs: &mut Auteurs,
+    budget: &mut Budget,
+) -> Result<Vec<Op>, CoreError> {
     let mut c = Curseur::new(contenu);
     let dependances = c.uleb()?;
     c.prendre(dependances.saturating_mul(32))?;
@@ -273,7 +310,7 @@ fn lire_delta(contenu: &[u8], auteurs: &mut Auteurs) -> Result<Vec<Op>, CoreErro
     let table = lire_table(&mut c)?;
     let donnees = c.prendre(longueur_totale(&table)?)?;
     let colonnes = Colonnes::decouper(&table, donnees, None)?;
-    operations::lire(&colonnes, &Forme::Delta { start_op }, &rangs)
+    operations::lire(&colonnes, &Forme::Delta { start_op }, &rangs, budget)
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
  {
   "nom": "156 — le budget ne se consomme pas",
   "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
-  "avant": "        self.0 -= clair.len();\n",
+  "avant": "        self.reste -= clair.len();\n",
   "apres": "        let _ = clair.len();\n",
   "cmd": [
    "bash",
@@ -21,8 +21,8 @@
  {
   "nom": "156 — la décompression sans limite",
   "fichier": "crates/glucose-core/src/persist/tauri/automerge.rs",
-  "avant": "        let clair = crate::persist::inflate::inflate(flux, self.0)?;\n",
-  "apres": "        let clair = crate::persist::inflate::inflate(flux, usize::MAX)?;\n",
+  "avant": "        let clair = crate::persist::inflate::inflate(flux, self.reste).inspect_err(|e| {\n",
+  "apres": "        let clair = crate::persist::inflate::inflate(flux, usize::MAX).inspect_err(|e| {\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
