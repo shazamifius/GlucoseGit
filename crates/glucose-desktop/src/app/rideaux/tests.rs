@@ -582,3 +582,14 @@ fn bug_126_echap_pendant_un_glisser_rend_l_image_et_reste_dans_le_rideau() {
         "la main qui continue ne la reprend pas"
     );
 }
+
+/// **Le glissement suit le mouvement que Glucose a adopté**, pas le réglage du système : un
+/// focus le relit pour tout le processus (🐞 134, fiche 368).
+#[test]
+fn rideau_2_le_glissement_suit_le_mouvement_adopte() {
+    let (mut app, _) = en_focus_sur_m();
+    app.adopter_le_mouvement(true);
+    assert_eq!(app.decaler_la_vue(100.0), None, "réduit : aucun glissement");
+    app.adopter_le_mouvement(false);
+    assert!(app.decaler_la_vue(100.0).is_some(), "puis il glisse");
+}

@@ -148,10 +148,12 @@ impl GlucoseApp {
     }
 
     /// Décale la vue du tableau actif de `decalage` pixels, et rend celle d'où elle partait — le
-    /// vol y revient ; rien quand le système demande de réduire les animations.
+    /// vol y revient ; rien quand Glucose a adopté le mouvement réduit du système. Le sien, jamais
+    /// le réglage du système lui-même : il est à tout le processus, et un focus le relit (🐞 134,
+    /// fiche 368 : sur les machines Mac et Windows de la CI, il dit oui).
     fn decaler_la_vue(&mut self, decalage: f64) -> Option<Viewport> {
         self.sonder();
-        if crate::plateforme::mouvement::reduit() {
+        if self.renderer.magasin.mouvement_reduit() {
             return None;
         }
         let b = self.store.active_board()?;

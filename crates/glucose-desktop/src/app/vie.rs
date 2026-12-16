@@ -87,9 +87,10 @@ impl GlucoseApp {
         self.adopter_le_mouvement(crate::plateforme::mouvement::reduit());
     }
 
-    /// Le magasin suit ce réglage. Une épreuve le donne ici, jamais au réglage du système : il
-    /// est à tout le processus, et une autre épreuve le lirait au même instant (🐞 134, fiche 368).
-    fn adopter_le_mouvement(&mut self, reduit: bool) {
+    /// **Le magasin suit ce réglage**, et il est le seul à le tenir pour Glucose : les GIF, le
+    /// glissement des rideaux le lisent là. Une épreuve le donne ici, jamais au réglage du
+    /// système : il est à tout le processus (🐞 134, fiche 368).
+    pub(super) fn adopter_le_mouvement(&mut self, reduit: bool) {
         if self.renderer.magasin.mouvement_reduit() != reduit {
             self.renderer.magasin.reduire_le_mouvement(reduit);
             self.sonder();

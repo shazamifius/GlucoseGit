@@ -1,0 +1,4 @@
+[
+ {"nom": "le glissement relit le réglage du système (tout le processus) au lieu du mouvement adopté", "fichier": "crates/glucose-desktop/src/app/rideaux.rs", "avant": "        if self.renderer.magasin.mouvement_reduit() {", "apres": "        if crate::plateforme::mouvement::reduit() {", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "app::rideaux"]},
+ {"nom": "le glissement ignore le mouvement réduit", "fichier": "crates/glucose-desktop/src/app/rideaux.rs", "avant": "        if self.renderer.magasin.mouvement_reduit() {", "apres": "        if false {", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "app::rideaux"]}
+]
