@@ -38,6 +38,7 @@ impl GlucoseApp {
         crate::perf::compteur("vue_x", vue.x);
         crate::perf::compteur("vue_y", vue.y);
         crate::perf::compteur("vue_echelle_ppm", vue.scale * 1e6);
+        crate::ui::rideaux::dire_les_places(&self.ui, self.taille_de_la_fenetre());
         // Le tempo ne regle que ce qui BOUGE : c'est la seule situation ou un intervalle
         // irregulier se voit. Ailleurs -- un decodage, un curseur qui clignote -- attendre
         // ferait tourner le processeur a vide pour une regularite que personne ne regarde.

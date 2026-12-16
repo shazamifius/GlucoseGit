@@ -146,7 +146,11 @@ pub fn tenir() {
         *tenu = match arboard::Clipboard::new() {
             Ok(c) => Some(c),
             Err(e) => {
-                crate::dire!("[Glucose] presse-papiers : le système ne le donne pas ({e})");
+                // Sous Wayland sans X, `arboard` ne s'ouvre pas et rien ne manque : le pont du
+                // compositeur sert seul (fiche 100). La phrase le dit, pour ne pas alarmer.
+                crate::dire!(
+                    "[Glucose] presse-papiers : arboard ne s'ouvre pas ({e}) ; sous Wayland, le pont du compositeur s'en passe"
+                );
                 None
             }
         };

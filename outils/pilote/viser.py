@@ -2,9 +2,14 @@
 """Où est, à l'écran, le coin d'une boîte du monde ? (🐞 70, fiche 300)
 
 usage : viser.py <sortie.txt> <x> <y> <largeur> <hauteur> <nw|ne|sw|se|centre>
+        viser.py <sortie.txt> languette <ouvrir|creer|revenir|minimiser|etirer|classique>
 
 Lit la dernière image de la trace GLUCOSE_PERF=1 (`vue_x`, `vue_y`, `vue_echelle_ppm` : la caméra, échelle × 10⁶) ;
 écran = monde × échelle + (vue_x, vue_y). Écrit « x y » (pixels de la capture) sur la sortie.
+
+Une languette du rideau en focus (🐞 139, fiche 389) : son centre, tel que l'application le calcule
+pour son propre clic (`rideaux::places`), lu dans la dernière image de la trace — jamais une
+coordonnée posée à la main. Absente de la dernière image : elle n'est pas à l'écran.
 """
 import re
 import sys
@@ -22,7 +27,21 @@ def camera(chemin):
     return lu("vue_x"), lu("vue_y"), lu("vue_echelle_ppm") / 1e6
 
 
+def languette(chemin, nom):
+    derniere = None
+    with open(chemin, errors="replace") as f:
+        for ligne in f:
+            if "vue_echelle_ppm=" in ligne:
+                derniere = ligne
+    m = derniere and re.search(rf"languette_{nom}_x=([\d.]+).*?languette_{nom}_y=([\d.]+)", derniere)
+    if not m:
+        sys.exit(f"viser : aucune languette « {nom} » dans la dernière image (une membrane en focus ?)")
+    print(round(float(m[1])), round(float(m[2])))
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[2] == "languette":
+        return languette(sys.argv[1], sys.argv[3])
     if len(sys.argv) != 7:
         sys.exit(__doc__)
     chemin, x, y, l, h, coin = sys.argv[1:]

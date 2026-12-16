@@ -247,6 +247,31 @@ pub fn places(ui: &UiState, (largeur, hauteur): (f32, f32)) -> Vec<Boite> {
         .collect()
 }
 
+/// **Où est chaque languette, dit à la trace** (`GLUCOSE_PERF=1`) : son centre, par [`places`],
+/// le calcul même que le clic lit. Le pilote la vise par son nom (`piloter.sh languette
+/// minimiser`), jamais par une coordonnée posée à la main (🐞 139, fiche 389).
+pub fn dire_les_places(ui: &UiState, ecran: (f32, f32)) {
+    let Some(r) = ui.rideaux.as_ref().filter(|_| crate::perf::enabled()) else {
+        return;
+    };
+    for ((geste, _), (x, y, w, h)) in r.languettes.iter().zip(places(ui, ecran)) {
+        let (nx, ny) = match geste {
+            Geste::Ouvrir(_) => ("languette_ouvrir_x", "languette_ouvrir_y"),
+            Geste::Creer => ("languette_creer_x", "languette_creer_y"),
+            Geste::Revenir => ("languette_revenir_x", "languette_revenir_y"),
+            Geste::Mode(MembraneMode::Minimized) => {
+                ("languette_minimiser_x", "languette_minimiser_y")
+            }
+            Geste::Mode(MembraneMode::Stretched) => ("languette_etirer_x", "languette_etirer_y"),
+            Geste::Mode(MembraneMode::Classic) => {
+                ("languette_classique_x", "languette_classique_y")
+            }
+        };
+        crate::perf::compteur(nx, f64::from(x + w / 2.0));
+        crate::perf::compteur(ny, f64::from(y + h / 2.0));
+    }
+}
+
 /// **La bande** : pleine hauteur sous l'en-tête, au bord droit, large de la part de la fenêtre
 /// (au moins une languette).
 pub fn bande(ui: &UiState, (largeur, hauteur): (f32, f32)) -> Option<Boite> {
