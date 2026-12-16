@@ -12,10 +12,12 @@
 //!    ([`crate::boite_noire::enregistrement`]), et le serveur refuse toute autre valeur.
 //! 4. **À la fin de la session**, par un processus à part, et ce qui n'a pas pu partir **au
 //!    lancement suivant**, sur un fil à part : jamais pendant qu'on dessine (JOURNAL-1, fiche 87).
-//! 5. **Un identifiant tiré au hasard**, renouvelé quand on efface ce qui est parti.
+//! 5. **Un identifiant tiré au hasard**, renouvelé quand on efface ce qui est parti — et
+//!    l'effacement se refait à chaque lancement jusqu'à la réponse du serveur ([`effacement`]).
 //! 6. **Aucune adresse IP gardée**, et une page publique qui dit tout : `TELEMETRIE.md`.
 
 pub mod accord;
+pub mod effacement;
 pub mod envoi;
 
 use accord::Accord;
@@ -78,6 +80,7 @@ impl Telemetrie {
             courante,
             serveur,
         };
+        t.effacer_si_attend();
         t.envoyer_si_accorde();
         t
     }
@@ -95,21 +98,28 @@ impl Telemetrie {
     /// **La réponse de l'utilisateur**, retenue sur la machine. « Oui » fait partir tout de suite
     /// ce qui attend ; « non » après un « oui » efface ce qui est parti, et tire un nouvel
     /// identifiant — ce qui partira un jour ne se reliera plus à ce qui a été effacé, et ce qui
-    /// est déjà parti ne repartira pas ([`envoi::ENVOYEES`] reste).
+    /// est déjà parti ne repartira pas ([`envoi::ENVOYEES`] reste). L'identifiant d'avant se
+    /// retient d'abord, jusqu'à ce que le serveur ait répondu (🐞 155).
     pub fn repondre(&mut self, oui: bool) -> std::io::Result<()> {
         let (Some(dossier), Some(accord)) = (&self.dossier, &mut self.accord) else {
             return Ok(());
         };
         if !oui && accord.envoyer == Some(true) {
-            if let Some(adresse) = &self.serveur {
-                envoi::effacer_en_fond(adresse.clone(), accord.installation.clone());
-            }
+            effacement::retenir(dossier, &accord.installation)?;
             accord.installation = accord::nouvel_identifiant();
         }
         accord.envoyer = Some(oui);
         accord.retenir(dossier)?;
+        self.effacer_si_attend();
         self.envoyer_si_accorde();
         Ok(())
+    }
+
+    /// Demande au serveur, sur un fil à part, d'effacer ce qui attend de l'être.
+    fn effacer_si_attend(&self) {
+        if let (Some(adresse), Some(dossier)) = (&self.serveur, &self.dossier) {
+            effacement::effacer_en_fond(adresse.clone(), dossier.clone());
+        }
     }
 
     /// **La session qui vient de finir, si elle doit partir** (JOURNAL-1) : le nom de son fichier,

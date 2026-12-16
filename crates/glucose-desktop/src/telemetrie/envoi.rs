@@ -294,21 +294,6 @@ fn retenir(dossier: &Path, nom: &str, comment: &str) {
     }
 }
 
-/// **Efface, sur un fil à part, tout ce que cette installation a envoyé.**
-pub fn effacer_en_fond(adresse: String, installation: String) {
-    let _ = std::thread::Builder::new()
-        .name("telemetrie".into())
-        .spawn(move || {
-            let url = format!("{adresse}/v1/installations/{installation}");
-            match crate::plateforme::envoyer(&url, Verbe::Effacer, &[]) {
-                Ok(200) => {
-                    crate::dire!("[Glucose] journal technique : ce qui est parti est efface")
-                }
-                autre => crate::dire!("[Glucose] journal technique : effacement rate ({autre:?})"),
-            }
-        });
-}
-
 /// **La liste de ce qui est parti, sans ce que le journal a déjà effacé** : elle ne grandit
 /// pas plus que le dossier. Elle ne s'oublie jamais autrement — une session partie sous un
 /// ancien identifiant ne doit pas repartir sous le nouveau. Elle retient des clés, qui sont

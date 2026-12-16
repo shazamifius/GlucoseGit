@@ -179,7 +179,7 @@ type Recu = (String, String, String, Vec<u8>);
 
 /// **Un serveur local d'une requête** : il note ce qu'il reçoit et répond `code`. Jamais
 /// Internet : 127.0.0.1, sur un port libre.
-fn serveur_local(code: u16) -> (String, std::sync::mpsc::Receiver<Recu>) {
+pub(super) fn serveur_local(code: u16) -> (String, std::sync::mpsc::Receiver<Recu>) {
     use std::io::{BufRead, BufReader, Read, Write};
     let ecoute = std::net::TcpListener::bind("127.0.0.1:0").expect("un port libre");
     let racine = format!(

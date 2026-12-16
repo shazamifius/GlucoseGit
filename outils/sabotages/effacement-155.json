@@ -1,0 +1,97 @@
+[
+ {
+  "nom": "155 — l'identifiant d'avant oublié",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "            effacement::retenir(dossier, &accord.installation)?;\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_155"
+  ]
+ },
+ {
+  "nom": "155 — aucun nouvel essai au lancement",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "        t.effacer_si_attend();\n        t.envoyer_si_accorde();\n",
+  "apres": "        t.envoyer_si_accorde();\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_155"
+  ]
+ },
+ {
+  "nom": "155 — un serveur en panne règle la demande",
+  "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
+  "avant": "        Ok(code @ 400..=499) => {\n",
+  "apres": "        Ok(code @ 400..=599) => {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_155"
+  ]
+ },
+ {
+  "nom": "155 — l'effacement fait reste retenu",
+  "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
+  "avant": "        .filter(|id| !regles.contains(id))\n",
+  "apres": "        .filter(|_| true)\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_155"
+  ]
+ },
+ {
+  "nom": "155 — un effacement réussi n'est pas réglé",
+  "fichier": "crates/glucose-desktop/src/telemetrie/effacement.rs",
+  "avant": "        Ok(200..=299) => {\n",
+  "apres": "        Ok(201..=299) => {\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_155"
+  ]
+ }
+]
