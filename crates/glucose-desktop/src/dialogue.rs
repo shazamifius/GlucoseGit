@@ -36,6 +36,8 @@
 //! jour cherchée **avant** la fenêtre, et le type le tient : elle exige un [`SansFenetre`], que
 //! seul [`GlucoseApp::sans_fenetre`] construit, et seulement quand il n'y a pas de fenêtre.
 
+mod au_clavier;
+pub(crate) use au_clavier::Attente;
 #[cfg(all(unix, not(any(test, target_os = "macos", target_os = "android"))))]
 mod portail;
 
@@ -77,7 +79,15 @@ pub fn oui_ou_non(sans_fenetre: SansFenetre, titre: &str, question: &str) -> boo
         let _ = (titre, question);
         false
     }
-    #[cfg(all(not(test), not(target_os = "android")))]
+    #[cfg(all(not(test), unix, not(any(target_os = "macos", target_os = "android"))))]
+    {
+        portail::oui_ou_non(titre, question)
+    }
+    #[cfg(all(
+        not(test),
+        not(target_os = "android"),
+        not(all(unix, not(target_os = "macos")))
+    ))]
     {
         let reponse = rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Info)
@@ -158,6 +168,9 @@ struct Boite {
     // leur boîte : là seulement, on les lit.
     #[cfg_attr(test, allow(dead_code))]
     retours: Vec<(Demande, Option<Vec<PathBuf>>)>,
+    /// Les demandes qu'aucun sélecteur n'a pu servir : leur chemin s'écrira à la main
+    /// ([`au_clavier`]), avec le nom qu'elles proposaient.
+    au_clavier: Vec<(Demande, Mode, Option<String>)>,
     #[cfg_attr(any(test, target_os = "android"), allow(dead_code))]
     ouvert: bool,
     #[cfg_attr(any(test, target_os = "android"), allow(dead_code))]
@@ -166,6 +179,7 @@ struct Boite {
 
 static BOITE: Mutex<Boite> = Mutex::new(Boite {
     retours: Vec::new(),
+    au_clavier: Vec::new(),
     ouvert: false,
     reveil: None,
 });
@@ -187,11 +201,28 @@ pub fn relever() -> Vec<(Demande, Option<Vec<PathBuf>>)> {
     epreuve::RETOURS.with(|r| std::mem::take(&mut *r.borrow_mut()))
 }
 
-/// Un choix revient : on le dépose, le sélecteur est fermé, et la boucle se réveille.
+/// Les demandes qu'aucun sélecteur n'a pu servir depuis la dernière fois.
+fn relever_au_clavier() -> Vec<(Demande, Mode, Option<String>)> {
+    std::mem::take(
+        &mut BOITE
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .au_clavier,
+    )
+}
+
+/// Un choix revient — ou aucun sélecteur n'a répondu, et le chemin s'écrira à la main : on le
+/// dépose, le sélecteur est fermé, et la boucle se réveille.
 #[cfg(not(any(test, target_os = "android")))]
-fn deposer(demande: Demande, choisi: Option<Vec<PathBuf>>) {
+fn deposer((demande, mode, nom): (Demande, Mode, Option<String>), rendu: Rendu) {
     let mut boite = BOITE.lock().unwrap_or_else(PoisonError::into_inner);
-    boite.retours.push((demande, choisi));
+    match rendu {
+        Ok(choisi) => boite.retours.push((demande, choisi)),
+        Err(e) => {
+            crate::dire!("[Glucose] aucun sélecteur de fichier ({e}) : le chemin s'écrira");
+            boite.au_clavier.push((demande, mode, nom));
+        }
+    }
     boite.ouvert = false;
     if let Some(reveil) = &boite.reveil {
         reveil();
@@ -224,10 +255,11 @@ impl GlucoseApp {
                 }
                 boite.ouvert = true;
             }
+            let nom = fichier.nom.clone();
             let choisir = self.preparer_le_selecteur(fichier, mode);
             let fil = std::thread::Builder::new()
                 .name("selecteur".into())
-                .spawn(move || deposer(demande, choisir()));
+                .spawn(move || deposer((demande, mode, nom), choisir()));
             if fil.is_err() {
                 BOITE.lock().unwrap_or_else(PoisonError::into_inner).ouvert = false;
             }
@@ -235,8 +267,9 @@ impl GlucoseApp {
     }
 
     /// **Ce qui ouvrira le sélecteur sur son fil** : sous Linux, le portail par notre client D-Bus
-    /// (decisions/23, étape 2), `rfd` s'il échoue ; ailleurs, `rfd`, dont le futur se crée ici,
-    /// sur le fil de la fenêtre — macOS le demande — et s'attend ailleurs.
+    /// (decisions/23), et sans lui le chemin écrit à la main ([`au_clavier`]) ; ailleurs, `rfd`,
+    /// dont le futur se crée ici, sur le fil de la fenêtre — macOS le demande — et s'attend
+    /// ailleurs.
     #[cfg(all(not(test), not(target_os = "android")))]
     fn preparer_le_selecteur(&self, fichier: Fichier, mode: Mode) -> Choisir {
         #[cfg(all(unix, not(target_os = "macos")))]
@@ -250,7 +283,7 @@ impl GlucoseApp {
                 d = d.set_parent(fenetre);
             }
             let futur = futur_rfd(d, mode);
-            Box::new(move || pollster::block_on(futur))
+            Box::new(move || Ok(pollster::block_on(futur)))
         }
     }
 
@@ -259,15 +292,28 @@ impl GlucoseApp {
         for (demande, choisi) in relever() {
             self.suivre_le_choix(demande, choisi);
         }
+        for (demande, mode, nom) in relever_au_clavier() {
+            let ecrit = au_clavier::propose(nom.as_deref());
+            self.demander_un_chemin((demande, mode), ecrit, (None, None));
+        }
     }
 }
 
 /// Ce qui ouvre un sélecteur et attend le choix, sur le fil du sélecteur.
 #[cfg(all(not(test), not(target_os = "android")))]
-type Choisir = Box<dyn FnOnce() -> Option<Vec<PathBuf>> + Send>;
+type Choisir = Box<dyn FnOnce() -> Rendu + Send>;
+
+/// Ce qu'un sélecteur rend : les chemins choisis, ou rien si l'on a renoncé — ou, si aucun
+/// sélecteur n'a pu s'ouvrir, pourquoi.
+#[cfg(all(not(test), not(target_os = "android")))]
+type Rendu = Result<Option<Vec<PathBuf>>, String>;
 
 /// Un sélecteur de `rfd`, avec les filtres et le nom de `fichier`, sans parent.
-#[cfg(all(not(test), not(target_os = "android")))]
+#[cfg(all(
+    not(test),
+    not(target_os = "android"),
+    not(all(unix, not(target_os = "macos")))
+))]
 fn rfd_de(fichier: &Fichier) -> rfd::AsyncFileDialog {
     let mut d = rfd::AsyncFileDialog::new();
     for (nom, extensions) in &fichier.filtres {
@@ -280,7 +326,11 @@ fn rfd_de(fichier: &Fichier) -> rfd::AsyncFileDialog {
 }
 
 /// Le choix de `rfd`, à attendre : les chemins choisis, ou rien.
-#[cfg(all(not(test), not(target_os = "android")))]
+#[cfg(all(
+    not(test),
+    not(target_os = "android"),
+    not(all(unix, not(target_os = "macos")))
+))]
 fn futur_rfd(
     d: rfd::AsyncFileDialog,
     mode: Mode,

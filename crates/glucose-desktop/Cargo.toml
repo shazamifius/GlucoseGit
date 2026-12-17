@@ -53,7 +53,11 @@ webpki-roots = { version = "1", default-features = false }
 # et le téléphone a les siens (fiche 54).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 arboard = "3.4"
-rfd = "0.15"
+
+# Les dialogues de Windows et du Mac. Sous Linux, le sélecteur est celui du portail, par notre
+# client D-Bus, et sans portail le chemin s'écrit dans Glucose (decisions/23, étape 3).
+[target.'cfg(not(any(target_os = "android", all(unix, not(target_os = "macos")))))'.dependencies]
+rfd = { version = "0.15", default-features = false }
 
 # La sélection de X11, servie par Glucose lui-même : le lot, le texte, l'image et les fichiers
 # ensemble, `INCR` compris (COPIER-1, fiche 61, decisions/11). `x11rb` est déjà là par `arboard`,

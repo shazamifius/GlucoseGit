@@ -191,6 +191,8 @@ pub enum Suite {
         storyboard: String,
         rang: Option<usize>,
     },
+    /// Le chemin écrit à la main, là où aucun sélecteur n'a répondu (decisions/23, étape 3).
+    Chemin(crate::dialogue::Attente),
 }
 
 /// **Un champ de texte** dans une question — le nom d'un document qu'on renomme

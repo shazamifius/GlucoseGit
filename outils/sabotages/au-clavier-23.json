@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "clavier — un fichier absent s'ouvre",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "        Mode::Un | Mode::Plusieurs if !chemin.is_file() => {",
+  "apres": "        Mode::Un | Mode::Plusieurs if chemin.is_dir() => {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ },
+ {
+  "nom": "clavier — un chemin relatif passe",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "    if !chemin.is_absolute() {",
+  "apres": "    if chemin.as_os_str().is_empty() {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ },
+ {
+  "nom": "clavier — enregistrer dans un dossier absent",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "        Mode::Enregistrer if !chemin.parent().is_some_and(Path::is_dir) => {",
+  "apres": "        Mode::Enregistrer if chemin.parent().is_none() => {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ },
+ {
+  "nom": "clavier — la maison oubliée",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "        (Some(reste), Some(m)) if reste.starts_with('/') => m.join(&reste[1..]),",
+  "apres": "        (Some(reste), Some(_)) if reste.starts_with('/') => PathBuf::from(texte),",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ },
+ {
+  "nom": "clavier — un fichier existant écrasé sans demander",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "                    && chemin.exists()",
+  "apres": "                    && false",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ },
+ {
+  "nom": "clavier — renoncer enregistre quand même",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "        let (Reponse::Oui, Some(ecrit)) = (reponse, champ) else {",
+  "apres": "        let (_, Some(ecrit)) = (reponse, champ) else {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ }
+]

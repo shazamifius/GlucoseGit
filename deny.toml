@@ -6,7 +6,7 @@
 all-features = true
 
 [advisories]
-# Les avertissements « non maintenu » (ttf-parser, zbus_names, zvariant…) n'ont pas de correctif :
+# Les avertissements « non maintenu » (ttf-parser ; zbus_names et zvariant sont partis avec `ashpd`, decisions/23) n'ont pas de correctif :
 # ils se disent, ils ne font pas tomber la tâche. Une faille, si.
 unmaintained = "workspace"
 yanked = "deny"

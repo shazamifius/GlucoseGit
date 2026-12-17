@@ -279,6 +279,7 @@ impl GlucoseApp {
             } => {
                 self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
             }
+            Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
             Suite::NouveauDocument | Suite::MiseAJour(_) | Suite::RetablirLesRaccourcis => {}
         }
     }

@@ -1,11 +1,13 @@
-//! **Le sélecteur de Linux, par le portail du bureau** et notre client D-Bus (decisions/23, étape
-//! 2) — `rfd` en repli tant que le nouveau chemin n'a pas fait ses preuves (étape 3 : le retirer).
+//! **Le sélecteur de Linux, par le portail du bureau** et notre client D-Bus (decisions/23) ;
+//! sans portail, le chemin s'écrit dans Glucose ([`super::au_clavier`]). `rfd` n'existe plus sous
+//! Linux (étape 3) : avec lui partaient `ashpd`, `zbus` et l'asynchrone de près de la moitié de
+//! l'arbre.
 //!
 //! DIAL-1 sous Linux : le portail s'accroche à la fenêtre qu'on lui nomme — sous X11 par son
 //! numéro, sous Wayland par une poignée `xdg-foreign` ([`crate::plateforme::parent_wayland`]),
 //! gardée vivante tant que le sélecteur est ouvert.
 
-use super::{futur_rfd, rfd_de, Choisir, Fichier, Mode};
+use super::{Choisir, Fichier, Mode};
 use crate::plateforme::dbus::{selecteur, Bus};
 use crate::plateforme::parent_wayland;
 use winit::raw_window_handle::{
@@ -47,14 +49,26 @@ pub(super) fn preparer(
             nom: fichier.nom.as_deref(),
             parent: &texte,
         };
-        match Bus::session().and_then(|mut bus| selecteur::choisir(&mut bus, &demande)) {
-            Ok(choisi) => choisi,
-            Err(e) => {
-                crate::dire!("[Glucose] le sélecteur du portail : {e} ; rfd prend le relais");
-                pollster::block_on(futur_rfd(rfd_de(&fichier), mode))
-            }
-        }
+        Bus::session().and_then(|mut bus| selecteur::choisir(&mut bus, &demande))
     })
+}
+
+/// **Une question oui / non sans fenêtre de Glucose** (DIAL-5), par `zenity` — ce que `rfd`
+/// faisait déjà sous Linux, sans rien de plus : aucun portail ne pose de question. Sans `zenity`,
+/// ou s'il échoue, la réponse est « non » : la mise à jour se proposera dans la fenêtre.
+pub(super) fn oui_ou_non(titre: &str, question: &str) -> bool {
+    std::process::Command::new("zenity")
+        .args([
+            "--question",
+            "--no-markup",
+            "--title",
+            titre,
+            "--text",
+            question,
+        ])
+        .stdin(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 /// Le nom de la fenêtre pour le portail : son numéro sous X11 ; sous Wayland, de quoi l'exporter.

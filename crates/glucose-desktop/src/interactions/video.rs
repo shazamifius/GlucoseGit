@@ -127,8 +127,11 @@ impl GlucoseApp {
     /// **Une suite qu'aucune réponse ne suivra** — la question fermée, ou remplacée : ce
     /// qu'elle tenait se rend.
     pub(crate) fn laisser(&mut self, suite: Suite) {
-        if let Suite::Videos { poses, .. } = suite {
-            self.rendre_les_copies_recues(&poses);
+        match suite {
+            Suite::Videos { poses, .. } => self.rendre_les_copies_recues(&poses),
+            // Un chemin qu'on n'écrira pas : on a renoncé, et ce qui l'attendait le sait.
+            Suite::Chemin(attente) => self.suivre_le_choix(attente.demande, None),
+            _ => {}
         }
     }
 

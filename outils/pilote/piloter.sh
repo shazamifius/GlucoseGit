@@ -29,9 +29,9 @@
 #        comme dans un gestionnaire de fichiers — `Ctrl+V` le pose comme un dépôt)
 #
 # **Un sélecteur de fichier** (Exporter, Ouvrir…) passe par le portail de sa vraie session, hors de la
-# capture. Pour l'essayer ici : `demarrer … DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part
-# PATH=<dossier>:$PATH`, avec dans <dossier> un faux `zenity` (le repli de `rfd`) qui écrit le chemin
-# choisi sur sa sortie ; l'extension choisit le format.
+# capture. Pour l'essayer ici : `demarrer … DBUS_SESSION_BUS_ADDRESS=unix:path=/nulle-part` — sans
+# portail, Glucose pose sa question, où l'on tape le chemin (`taper`, puis `touche Return` ;
+# decisions/23, étape 3) ; l'extension choisit le format. Le vrai portail : fiche 393 § 2.
 #
 # `PILOTE_ETAT=<dossier>` (par défaut /tmp/glucose-pilote) : l'état d'un pilote — deux dossiers, deux
 # Glucose à la fois, chacun dans son compositeur (le canevas partagé, fiche 117).
