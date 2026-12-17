@@ -176,7 +176,7 @@ impl GlucoseApp {
     /// revient au doigt qui tient. Sur le vide, rien : un clic y viderait la sélection.
     fn ajouter_a_la_selection(&mut self, ici: (f64, f64)) {
         let vue = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(ici.0, ici.1, &vue);
+        let (wx, wy) = vue.vers_le_monde((ici.0, ici.1));
         if self.pick_candidates_at(wx, wy).is_empty() {
             return;
         }

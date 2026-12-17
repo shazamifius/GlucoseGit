@@ -63,7 +63,7 @@ fn sur_la_fleche(app: &GlucoseApp, t: f64) -> (f64, f64) {
     let chemin = glucose_core::arrow::path_with(ann, noeuds).expect("un chemin");
     let (a, b) = (chemin[0], chemin[chemin.len() - 1]);
     let monde = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-    crate::canvas::world_to_screen(monde.0, monde.1, &app.store.viewport())
+    app.store.viewport().vers_l_ecran((monde.0, monde.1))
 }
 
 fn cliquer(app: &mut GlucoseApp, ecran: (f64, f64), modificateurs: ModifiersState) {
@@ -103,7 +103,9 @@ fn au_centre(app: &GlucoseApp) -> (f64, f64) {
     let (l, h) = app.taille_de_la_fenetre();
     let bandeau = f64::from(app.ui.header_height());
     let milieu = (f64::from(h) - bandeau) / 2.0 + bandeau;
-    crate::canvas::screen_to_world(f64::from(l) / 2.0, milieu, &app.store.viewport())
+    app.store
+        .viewport()
+        .vers_le_monde((f64::from(l) / 2.0, milieu))
 }
 
 /// Le centre de la boîte de ce nœud.
@@ -250,7 +252,7 @@ fn test_lien_2_une_fleche_libre_se_cadre_elle_meme() {
     );
     app.store.clear_selection();
     app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
-    let point = crate::canvas::world_to_screen(1000.0, 2000.0, &app.store.viewport());
+    let point = app.store.viewport().vers_l_ecran((1000.0, 2000.0));
     cliquer(&mut app, point, ModifiersState::CONTROL);
     assert!(app.vol.en_cours(), "la vue vole");
     arriver(&mut app);

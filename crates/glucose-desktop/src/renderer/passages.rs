@@ -33,7 +33,6 @@ use super::richtext::hit::{offset_to_x, x_du_caractere};
 use super::richtext::place::ouvrir_la_place;
 use super::richtext::{font_of, indent_of, mode_of, TextLayout, TextMode, VisualLine};
 use super::scale::WorldScale;
-use crate::canvas::world_to_screen;
 use crate::params::{Eclairage, ViewPass};
 use crate::typography::{Face, Typography};
 use glucose_core::membrane_forme::{Arrondi, Bord, Membrane};
@@ -274,11 +273,10 @@ pub(crate) struct Pose {
 impl Pose {
     /// La boîte d'un tronçon à l'écran, sans sa marge.
     fn a_l_ecran(&self, (rx, ry, rw, rh): (f32, f32, f32, f32)) -> (f32, f32, f32, f32) {
-        let (sx, sy) = world_to_screen(
+        let (sx, sy) = self.vp.vers_l_ecran((
             self.origine.0 + f64::from(rx),
             self.origine.1 + f64::from(ry),
-            &self.vp,
-        );
+        ));
         let s = self.echelle;
         (sx as f32, sy as f32, s.world(rw), s.world(rh))
     }

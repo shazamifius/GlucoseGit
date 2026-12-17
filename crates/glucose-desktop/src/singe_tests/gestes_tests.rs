@@ -97,7 +97,7 @@ impl Geste {
         let vp = app.store.viewport();
         let x = r.left + r.width * (h.reel() * 1.2 - 0.1);
         let y = r.top + r.height * (h.reel() * 1.2 - 0.1);
-        let (sx, sy) = crate::canvas::world_to_screen(x, y, &vp);
+        let (sx, sy) = vp.vers_l_ecran((x, y));
         Geste::Aller(sx, sy)
     }
 

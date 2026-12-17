@@ -439,6 +439,22 @@ mod tests {
         }
     }
 
+    /// Glisser un élément de 200 × 100 à x = 203 (3 px de décalage, sous le seuil de 8) :
+    /// l'aimantation comble les 3 px et montre le guide vertical à 200. Venue de l'ancien
+    /// `canvas.rs` du bureau, que la loi de l'écran et du monde a remplacé (fiche 405).
+    #[test]
+    fn test_smart_align_drag_snapping_simulation() {
+        let target = AlignTarget {
+            id: "card-target".into(),
+            kind: AlignKind::Text,
+            rect: AlignRect::new(0.0, 0.0, 200.0, 100.0),
+        };
+        let dragged = AlignRect::new(203.0, 0.0, 200.0, 100.0);
+        let snap = snap_move(dragged, &[target], SnapOptions::default());
+        assert!((snap.dx - (-3.0)).abs() < 1e-6);
+        assert_eq!(snap.guides.x, Some(vec![200.0]));
+    }
+
     #[test]
     fn test_snap_move_left_edge() {
         let r = snap_move(

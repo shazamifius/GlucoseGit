@@ -54,7 +54,7 @@ fn cliquer_le_gabarit(app: &mut GlucoseApp, rang: usize) {
 
 /// Le point du monde sous ce point de l'écran.
 fn monde(app: &GlucoseApp, (x, y): (f64, f64)) -> (f64, f64) {
-    crate::canvas::screen_to_world(x, y, &app.store.viewport())
+    app.store.viewport().vers_le_monde((x, y))
 }
 
 /// **Le geste entier** : un clic sur « Props & Items » arme le gabarit et ferme le panneau ; le
@@ -151,7 +151,7 @@ fn test_preset_1_le_fantome_se_peint() {
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(700.0, 500.0));
     let zone = app.fantome_du_gabarit()[2];
     let vp = app.store.viewport();
-    let (x, y) = crate::canvas::world_to_screen(zone.left, zone.top + zone.height / 2.0, &vp);
+    let (x, y) = vp.vers_l_ecran((zone.left, zone.top + zone.height / 2.0));
     let pixel = |app: &mut GlucoseApp| {
         app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
         let p = app.pixmap.as_ref().expect("une image");

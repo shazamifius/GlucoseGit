@@ -564,7 +564,7 @@ fn bug_126_echap_pendant_un_glisser_rend_l_image_et_reste_dans_le_rideau() {
     app.vol.poser();
 
     let vp = app.store.viewport();
-    let (sx, sy) = crate::canvas::world_to_screen(x, y, &vp);
+    let (sx, sy) = vp.vers_l_ecran((x, y));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, ECRAN.0 as f32, ECRAN.1 as f32);
     for pas in [20.0, 60.0, 120.0] {

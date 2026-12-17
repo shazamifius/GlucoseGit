@@ -17,7 +17,6 @@
 use super::push_rounded_rect;
 use super::scale::WorldScale;
 use super::surface::{Surface, Trait};
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle};
@@ -113,7 +112,7 @@ fn dessiner_la_date(
         largeur_du_mot + echelle.world(2.0 * MARGE),
         echelle.world(HAUTEUR),
     );
-    let (droite, bas) = world_to_screen(boite.left + boite.width, boite.top + boite.height, vp);
+    let (droite, bas) = vp.vers_l_ecran((boite.left + boite.width, boite.top + boite.height));
     let x = droite as f32 + echelle.world(DEBORD) - largeur;
     let y = bas as f32 + echelle.world(DEBORD) - hauteur;
     if x > l || y > h || x + largeur < 0.0 || y + hauteur < 0.0 {

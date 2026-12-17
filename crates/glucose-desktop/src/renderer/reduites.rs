@@ -367,9 +367,10 @@ pub fn passe_de<'a>(pass: ViewPass<'a>, sv: &'a SousVue) -> ViewPass<'a> {
 /// La vue de l'écran, composée d'une réduction : ce qu'elle porte en `p` se voit en
 /// `decalage + echelle · p`, puis l'écran fait le reste.
 fn composee(vp: &Viewport, decalage: (f64, f64), echelle: f64) -> Viewport {
+    let (x, y) = vp.vers_l_ecran(decalage);
     Viewport {
-        x: vp.x + decalage.0 * vp.scale,
-        y: vp.y + decalage.1 * vp.scale,
+        x,
+        y,
         scale: vp.scale * echelle,
     }
 }

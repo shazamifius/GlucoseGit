@@ -114,14 +114,14 @@ impl GlucoseApp {
             // redimensionnement et le glisser : ces deux-là agissent sur ce qui existait
             // déjà, celui-ci sur ce qui vient d'apparaître sous le doigt.
             let vp = self.store.viewport();
-            let (wx, wy) = crate::canvas::screen_to_world(position.x, position.y, &vp);
+            let (wx, wy) = vp.vers_le_monde((position.x, position.y));
             self.update_draw(wx, wy);
         } else if self.bend_session.is_some() {
             // Un coude tenu suit la main (ARROW-3). Ce câblage n'avait jamais existé : le coude
             // naissait à l'appui et restait au milieu du tronçon — « il est là, mais on ne
             // peut rien en faire » (son essai du 26/09).
             let vp = self.store.viewport();
-            let (wx, wy) = crate::canvas::screen_to_world(position.x, position.y, &vp);
+            let (wx, wy) = vp.vers_le_monde((position.x, position.y));
             self.update_bend(wx, wy);
         } else if self.resize_session.is_some() {
             self.handle_resize_move(position.x, position.y);
@@ -315,7 +315,7 @@ impl GlucoseApp {
                     // lui ; le glisser y déplace la vue, comme partout (🐞 121).
                     let vue = self.store.viewport();
                     let (x, y) = (self.mouse_pos.0, self.mouse_pos.1);
-                    self.appuyer_dans_la_fenetre(crate::canvas::screen_to_world(x, y, &vue), true);
+                    self.appuyer_dans_la_fenetre(vue.vers_le_monde((x, y)), true);
                 }
             }
             MouseButton::Left => {

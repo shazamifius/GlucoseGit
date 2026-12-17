@@ -8,7 +8,6 @@
 //! épreuve vérifie d'abord que l'ancienne loi donnait l'appui à un autre.
 
 use crate::app::GlucoseApp;
-use crate::canvas::world_to_screen;
 use glucose_core::geometry::{Point, Rect};
 use glucose_core::hit_priority::{PickKind, PICK_RANK_TEXT};
 use glucose_core::types::Annotation;
@@ -47,7 +46,7 @@ fn qui_ecrit(fleche: Option<Annotation>) -> GlucoseApp {
 
 fn appuyer(app: &mut GlucoseApp, (wx, wy): (f64, f64)) {
     let vp = app.store.viewport();
-    let (x, y) = world_to_screen(wx, wy, &vp);
+    let (x, y) = vp.vers_l_ecran((wx, wy));
     app.handle_cursor_moved(PhysicalPosition::new(x, y));
     app.handle_mouse_down(MouseButton::Left, ECRAN.0, ECRAN.1);
 }

@@ -4,8 +4,6 @@
 //! formule et un tampon. C'est la partie de la scène qui se raisonne entièrement seule, et
 //! celle dont l'optimisation — seize masques de couverture plutôt que huit mille cercles de
 //! Bézier par image — n'a rien à dire au reste du dessin.
-
-use crate::canvas::{screen_to_world, world_to_screen};
 use glucose_core::types::Viewport;
 use tiny_skia::PixmapMut;
 
@@ -110,8 +108,8 @@ pub(crate) fn draw_grid_compte(
         return 0;
     };
 
-    let (min_wx, min_wy) = screen_to_world(0.0, header_h as f64, vp);
-    let (max_wx, max_wy) = screen_to_world(w as f64, h as f64, vp);
+    let (min_wx, min_wy) = vp.vers_le_monde((0.0, header_h as f64));
+    let (max_wx, max_wy) = vp.vers_le_monde((w as f64, h as f64));
     if ![min_wx, min_wy, max_wx, max_wy]
         .iter()
         .all(|v| v.is_finite())
@@ -157,7 +155,7 @@ pub(crate) fn draw_grid_compte(
                 break;
             }
             visites += 1;
-            let (sx, sy) = world_to_screen(gx, gy, vp);
+            let (sx, sy) = vp.vers_l_ecran((gx, gy));
             let dedans = sx >= x0 - portee && sx <= x1 + portee && sy >= y0 - portee;
             if sy >= header_h as f64 && dedans && sy <= y1 + portee {
                 tampons.stamp(pixmap, sx as f32, sy as f32);

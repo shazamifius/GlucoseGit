@@ -207,10 +207,7 @@ impl Vol {
 
 /// Le point du monde au centre de l'écran, et l'altitude en octaves.
 fn decomposer(vue: Viewport, ecran: ScreenSize) -> ((f64, f64), f64) {
-    let centre = (
-        (ecran.width / 2.0 - vue.x) / vue.scale,
-        (ecran.height / 2.0 - vue.y) / vue.scale,
-    );
+    let centre = vue.vers_le_monde((ecran.width / 2.0, ecran.height / 2.0));
     (centre, vue.scale.log2())
 }
 
@@ -246,8 +243,7 @@ pub fn ecart_max_en_pixels(a: Viewport, b: Viewport, ecran: ScreenSize) -> f64 {
         .into_iter()
         .map(|(sx, sy)| {
             // Le coin, exprimé dans le monde tel que `a` le voit — puis regardé par `b`.
-            let monde = ((sx - a.x) / a.scale, (sy - a.y) / a.scale);
-            let vu_par_b = (monde.0 * b.scale + b.x, monde.1 * b.scale + b.y);
+            let vu_par_b = b.vers_l_ecran(a.vers_le_monde((sx, sy)));
             (vu_par_b.0 - sx).hypot(vu_par_b.1 - sy)
         })
         .fold(0.0, f64::max)

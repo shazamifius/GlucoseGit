@@ -59,7 +59,7 @@ pub(in crate::renderer) fn annotations_en_svg(
     };
     // La réglette d'un nœud, juste après lui, comme au canevas.
     let reglette = |svg: &mut Svg, (x, y): (f64, f64), ann: &Annotation| {
-        let (sx, sy) = crate::canvas::world_to_screen(x, y, &ctx.vp);
+        let (sx, sy) = ctx.vp.vers_l_ecran((x, y));
         let mut vecteurs = Vecteurs {
             svg,
             typographie: kit.typography,

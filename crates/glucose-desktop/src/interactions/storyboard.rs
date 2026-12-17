@@ -18,7 +18,6 @@
 //! — la règle des zones, et la demande la plus votée du forum de Figma pour ses sections.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use glucose_core::geometry::Rect;
 use glucose_core::store::storyboard::{Disposition, Grille, DESCRIPTION};
 use glucose_core::store::Store;
@@ -152,7 +151,10 @@ impl GlucoseApp {
         }
         let grille = self.ui.placement.storyboard?;
         let board = &self.store.project.active_board_id;
-        let coin = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport());
+        let coin = self
+            .store
+            .viewport()
+            .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let cible = self.ui.placement.cible.as_deref();
         Some(self.store.disposition_au_clic((board, cible), grille, coin))
     }
@@ -297,7 +299,10 @@ impl GlucoseApp {
         let Some((sb, d, coin, prise)) = self.poignee_du_storyboard() else {
             return false;
         };
-        let main = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport());
+        let main = self
+            .store
+            .viewport()
+            .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         if (main.0 - coin.0).abs() > prise || (main.1 - coin.1).abs() > prise {
             return false;
         }
@@ -306,7 +311,7 @@ impl GlucoseApp {
         self.ui.placement.cible = Some(sb);
         self.ui.placement.trace = Some(crate::interactions::trace::Trace {
             depart: d.origine,
-            depart_ecran: crate::canvas::world_to_screen(d.origine.0, d.origine.1, &vp),
+            depart_ecran: vp.vers_l_ecran((d.origine.0, d.origine.1)),
             point: Some(coin),
             decalage: (coin.0 - main.0, coin.1 - main.1),
         });
@@ -319,7 +324,10 @@ impl GlucoseApp {
     /// les cases (fiche 209). Ailleurs, la case choisie ne l'est plus.
     pub(crate) fn prendre_la_bande(&mut self) -> bool {
         let board = self.store.project.active_board_id.clone();
-        let point = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport());
+        let point = self
+            .store
+            .viewport()
+            .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let store = &self.store;
         let sous_la_main = store.toutes_les_cases(&board).iter().rev().find_map(|c| {
             let storyboard = store.storyboard(&board, &c.storyboard)?;
@@ -365,7 +373,10 @@ impl GlucoseApp {
         let Some(tenue) = self.ui.storyboard.tenue.clone() else {
             return false;
         };
-        let point = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport());
+        let point = self
+            .store
+            .viewport()
+            .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let total = (point.0 - tenue.pointeur.0, point.1 - tenue.pointeur.1);
         let board = self.store.project.active_board_id.clone();
         let case = (tenue.case.as_str(), tenue.depart);

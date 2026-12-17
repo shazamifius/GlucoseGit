@@ -136,8 +136,8 @@ fn test_le_rectangle_ne_ramasse_que_ce_qui_se_voit() {
     app.suivre_le_focus(ECRAN);
     app.store.clear_selection();
     let vp = app.store.viewport();
-    let (x1, y1) = crate::canvas::world_to_screen(-100.0, -100.0, &vp);
-    let (x2, y2) = crate::canvas::world_to_screen(6000.0, 700.0, &vp);
+    let (x1, y1) = vp.vers_l_ecran((-100.0, -100.0));
+    let (x2, y2) = vp.vers_l_ecran((6000.0, 700.0));
     app.selection_box = Some((x1, y1, x2, y2));
     app.finish_selection_box();
     assert!(app.store.selected_image_ids.contains(&"dedans".to_string()));
@@ -161,7 +161,7 @@ fn pixel_du_rendu(app: &mut GlucoseApp, (wx, wy): (f64, f64)) -> [u8; 4] {
         crate::params::Pointer { x: -1.0, y: -1.0 },
         crate::renderer::Regard::immobile(),
     );
-    let (sx, sy) = crate::canvas::world_to_screen(wx, wy, &app.store.viewport());
+    let (sx, sy) = app.store.viewport().vers_l_ecran((wx, wy));
     let i = (sy as u32 * ECRAN.0 + sx as u32) as usize * 4;
     let d = p.data();
     [d[i], d[i + 1], d[i + 2], d[i + 3]]

@@ -63,7 +63,6 @@ use super::richtext::{
 };
 use super::scale::WorldScale;
 use super::TextEditSession;
-use crate::canvas::world_to_screen;
 use crate::renderer::math::MathRenderer;
 use crate::typography::Typography;
 
@@ -394,7 +393,7 @@ fn poser(ctx: &Pass, card: &TextCard) -> Option<(std::rc::Rc<TextLayout>, CardLa
     );
     let layout =
         CardLayout::text_card(card.size.0, card.size.1, text.line_count()).scaled(ctx.scale);
-    let (wx, wy) = world_to_screen(card.origin.0, card.origin.1, &ctx.vp);
+    let (wx, wy) = ctx.vp.vers_l_ecran((card.origin.0, card.origin.1));
     let (sx, sy) = (wx as f32, wy as f32);
     if ctx.clip.rejects(sx, sy, layout.width, layout.height) {
         return None;

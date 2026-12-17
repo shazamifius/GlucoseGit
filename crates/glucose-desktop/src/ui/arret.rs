@@ -78,7 +78,7 @@ pub fn placer(store: &Store, ui: &UiState, typo: &Typography) -> Vec<Avertisseme
     };
     let vp = board.viewport;
     let ecran = |r: Rect| {
-        let (x, y) = crate::canvas::world_to_screen(r.left, r.top, &vp);
+        let (x, y) = vp.vers_l_ecran((r.left, r.top));
         let k = vp.scale;
         (
             x as f32,

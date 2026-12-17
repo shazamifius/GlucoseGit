@@ -1,7 +1,6 @@
 //! L'opacité d'une image au glisser (fiche 216), par les vrais événements de la souris.
 
 use crate::app::GlucoseApp;
-use crate::canvas::world_to_screen;
 use glucose_core::types::BoardImage;
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseButton;
@@ -43,11 +42,10 @@ fn opacites(app: &GlucoseApp) -> [u8; 2] {
 fn appuyer_sur(app: &mut GlucoseApp, id: &str, m: ModifiersState) {
     let board = app.store.project.active_board_id.clone();
     let r = app.store.image(&board, id).expect("l'image").rect();
-    let (sx, sy) = world_to_screen(
-        r.left + r.width / 2.0,
-        r.top + r.height / 2.0,
-        &app.store.viewport(),
-    );
+    let (sx, sy) = app
+        .store
+        .viewport()
+        .vers_l_ecran((r.left + r.width / 2.0, r.top + r.height / 2.0));
     app.modifiers = m;
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, ECRAN.0, ECRAN.1);

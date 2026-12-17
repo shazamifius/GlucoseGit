@@ -115,7 +115,7 @@ fn image(app: &GlucoseApp) -> (f64, f64) {
 /// Prend l'image en son centre, et la mène au bord droit du canevas.
 fn tenir_l_image_au_bord_droit(app: &mut GlucoseApp) {
     let vp = app.store.viewport();
-    let (sx, sy) = crate::canvas::world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     let (w, h) = app.taille_de_la_fenetre();
     app.handle_mouse_down(MouseButton::Left, w, h);
@@ -147,7 +147,7 @@ fn test_defile_1_au_bord_la_vue_defile_et_l_image_suit() {
         "l'image avance dans le monde : {x_avant} → {x_apres}"
     );
     assert_eq!(y_apres, y_avant, "et pas en hauteur");
-    let sous_la_main = crate::canvas::screen_to_world(app.mouse_pos.0, app.mouse_pos.1, &vue_apres);
+    let sous_la_main = vue_apres.vers_le_monde((app.mouse_pos.0, app.mouse_pos.1));
     assert!(
         (sous_la_main.0 - x_apres).abs() < 1e-6,
         "le point tenu reste sous la main"
@@ -187,10 +187,10 @@ fn test_defile_1_le_rectangle_garde_son_coin_dans_le_monde() {
     let Some((x1, y1, _, _)) = app.selection_box else {
         panic!("un rectangle de sélection");
     };
-    let coin = crate::canvas::screen_to_world(x1, y1, &app.store.viewport());
+    let coin = app.store.viewport().vers_le_monde((x1, y1));
     images(&mut app, 30);
     let (nx, ny, _, _) = app.selection_box.expect("toujours tracé");
-    let encore = crate::canvas::screen_to_world(nx, ny, &app.store.viewport());
+    let encore = app.store.viewport().vers_le_monde((nx, ny));
     assert!(nx < x1, "le coin a glissé à l'écran avec le monde");
     assert!(
         (encore.0 - coin.0).abs() < 1e-6 && (encore.1 - coin.1).abs() < 1e-6,

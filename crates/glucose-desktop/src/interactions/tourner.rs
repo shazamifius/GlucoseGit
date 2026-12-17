@@ -4,7 +4,6 @@
 //! voit : la prise survolée, et la flèche courbe du curseur, que les curseurs du système n'ont pas.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::interactions::resize::Geste;
 use glucose_core::hit_priority::PickKind;
 use glucose_core::resize::Handle;
@@ -25,7 +24,7 @@ impl GlucoseApp {
             return None;
         }
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let prise = self
             .pick_candidate_at(wx, wy)
             .filter(|c| c.kind.est_une_prise())?;

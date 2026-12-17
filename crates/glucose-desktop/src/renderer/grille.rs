@@ -48,7 +48,6 @@ use super::tuiles::{a_l_ecran, ce_que_porte, Portee, Tuiles, COTE_TUILE};
 #[allow(unused_imports)]
 use super::Regard;
 use super::{Cadrage, PaintKit};
-use crate::canvas::{screen_to_world, world_to_screen};
 use crate::params::ViewPass;
 use glucose_core::cout::Cout;
 use glucose_core::occlusion::Boite;
@@ -475,8 +474,8 @@ fn rendre_une_tuile(atelier: &mut Atelier<'_>, adresse: Adresse) -> Option<(Pixm
     let couverte = adresse.couvre();
     let cadrage = Cadrage::tuile(adresse.niveau, (couverte.left, couverte.top));
     let vp = cadrage.vue?;
-    let (min_wx, min_wy) = screen_to_world(0.0, 0.0, &vp);
-    let (max_wx, max_wy) = screen_to_world(f64::from(cote), f64::from(cote), &vp);
+    let (min_wx, min_wy) = vp.vers_le_monde((0.0, 0.0));
+    let (max_wx, max_wy) = vp.vers_le_monde((f64::from(cote), f64::from(cote)));
     let rangs = atelier
         .index
         .query_rect_ranks(min_wx, min_wy, max_wx, max_wy, 200.0);
@@ -540,8 +539,9 @@ pub(super) fn dessiner_les_ornements(
         .visibles_de(board)
         .images()
         .map(|img| {
-            let (wx, wy) =
-                world_to_screen(img.x - img.width / 2.0, img.y - img.height / 2.0, &pass.vp);
+            let (wx, wy) = pass
+                .vp
+                .vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
             let sw = (img.width * pass.vp.scale) as f32;
             let sh = (img.height * pass.vp.scale) as f32;
             (img, (wx as f32, wy as f32, sw, sh))

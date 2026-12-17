@@ -1706,7 +1706,7 @@ fn test_storyboard_1_les_cases_se_posent_pareil_sur_les_deux_voies() {
     let largeur = processeur.width() as usize * 4;
     let mut ecarts = 0;
     for case in store.cases(&board, &sb) {
-        let (x0, y0) = glucose_desktop::canvas::world_to_screen(case.x, case.y, &vp);
+        let (x0, y0) = vp.vers_l_ecran((case.x, case.y));
         let (w, h) = (
             case.width * vp.scale,
             (case.height + DESCRIPTION) * vp.scale,

@@ -70,7 +70,7 @@ fn test_177_une_fleche_vue_en_entier_se_dessine_comme_avant() {
         let vp = vue(z);
         let points: Vec<(f64, f64)> = aplatir(&f.morceaux, quart_de_pixel(z))
             .into_iter()
-            .map(|p| world_to_screen(p.0, p.1, &vp))
+            .map(|p| vp.vers_l_ecran(p))
             .collect();
         let segments: Vec<[f64; 4]> = points
             .windows(2)
@@ -156,8 +156,8 @@ fn viser_comme_le_dessin(densite: f32) -> Result<(), String> {
     image(&mut app, &mut pixmap);
     let (w, h) = app.taille_de_la_fenetre();
     let morceaux = glucose_core::arrow::morceaux_with(&fleche, |_: &str| None).expect("tracé");
-    let (g, hh) = crate::canvas::screen_to_world(0.0, 0.0, &vp);
-    let (d, b) = crate::canvas::screen_to_world(f64::from(w), f64::from(h), &vp);
+    let (g, hh) = vp.vers_le_monde((0.0, 0.0));
+    let (d, b) = vp.vers_le_monde((f64::from(w), f64::from(h)));
     let ecran = glucose_core::arrow::trace::ecran_du_monde(f64::from(w.max(h)), vp.scale);
     // Ce que le dessin trace : sa tolérance, à son échelle (physique).
     let dessin = glucose_core::arrow::trace::aplatir_dans(

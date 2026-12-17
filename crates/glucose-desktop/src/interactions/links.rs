@@ -77,7 +77,7 @@ impl GlucoseApp {
     /// vient — la capture d'une page qu'un agent a lue (fiche 75) — s'ouvre comme un lien.
     fn page_sous(&self, screen: (f64, f64)) -> Option<String> {
         let vp = &self.store.active_board()?.viewport;
-        let (wx, wy) = crate::canvas::screen_to_world(screen.0, screen.1, vp);
+        let (wx, wy) = vp.vers_le_monde((screen.0, screen.1));
         let candidate = self.pick_candidate_at(wx, wy)?;
         self.page_d_une_photo(&candidate.id)
     }
@@ -108,11 +108,7 @@ impl GlucoseApp {
     /// La carte est lue **au repos** : c'est la vue où l'adresse est effacée, donc celle que
     /// l'utilisateur a sous les yeux quand il vise le texte du lien.
     pub(crate) fn link_under(&self, screen: (f64, f64)) -> Option<String> {
-        let (wx, wy) = crate::canvas::screen_to_world(
-            screen.0,
-            screen.1,
-            &self.store.active_board()?.viewport,
-        );
+        let (wx, wy) = (self.store.active_board()?.viewport).vers_le_monde((screen.0, screen.1));
         let candidate = self.pick_candidate_at(wx, wy)?;
         let texte = self.editable_text_of(&candidate.id)?;
         let offset = self.offset_in_card(&candidate.id, &texte, screen, TextMode::Rendered)?;

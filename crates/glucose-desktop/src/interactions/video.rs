@@ -3,7 +3,6 @@
 //! seulement : un glisser déplace la vidéo, comme toute photo, et la sélectionne toujours.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::renderer::video::commandes::{touche, Touche};
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::fixed::Fx;
@@ -244,7 +243,7 @@ impl GlucoseApp {
     /// **Le clic relâché touche-t-il une commande de vidéo ?** Rend `true` s'il en a actionné une.
     pub(crate) fn toucher_une_video(&mut self) -> bool {
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let Some(dessus) = self.pick_candidates_at(wx, wy).into_iter().next() else {
             return false;
         };

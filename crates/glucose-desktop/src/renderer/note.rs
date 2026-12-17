@@ -29,7 +29,6 @@ use super::richtext::draw::{draw_line, draw_line_selection};
 use super::richtext::{Ink, TextLayout};
 use super::scale::WorldScale;
 use super::{parse_hex_rgb, push_rounded_rect, TextEditSession};
-use crate::canvas::world_to_screen;
 use crate::theme::operator_color;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::resize::Handle;
@@ -119,7 +118,7 @@ pub(super) fn draw_sticky(
         .size()
         .expect("Annotation::size ne rend None que pour une flèche");
     let layout = StickyLayout::new(w as f32, h as f32).scaled(ctx.scale);
-    let (wx, wy) = world_to_screen(*x, *y, &ctx.vp);
+    let (wx, wy) = ctx.vp.vers_l_ecran((*x, *y));
     let at = (wx as f32, wy as f32);
     if ctx.clip.rejects(at.0, at.1, layout.width, layout.height) {
         return;

@@ -105,14 +105,13 @@ fn etirer_2_tiree_trop_court_elle_reprend_son_contenu() {
 /// s'écarte, et un seul `Ctrl+Z` défait le déplacement, l'étirement et la poussée.
 #[test]
 fn etirer_3_un_contenu_lache_a_moitie_dehors_etire_et_pousse() {
-    use crate::canvas::world_to_screen;
     use winit::dpi::PhysicalPosition;
     use winit::event::MouseButton;
     let mut app = tableau_etire();
     app.store.clear_selection();
     let (e0, c0, v0) = (boite(&app, "E"), boite(&app, "dedans"), boite(&app, "v1"));
     let vp = app.store.viewport();
-    let (sx, sy) = world_to_screen(c0.left + 40.0, c0.top + 20.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((c0.left + 40.0, c0.top + 20.0));
     let ecran = (1440.0_f32, 900.0_f32);
     // Un premier clic le choisit, puis on le tire.
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));

@@ -21,7 +21,6 @@
 //! qu'elle sait faire, et le même modificateur dit « pas la taille, autre chose ».
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::renderer::card::text_card_fit_height;
 use glucose_core::hit_priority::{handle_cursor, PickCandidate, PickKind, PickOwner};
 use glucose_core::resize::{depuis_le_centre, resize_rect, snap_resized_rect, Handle, ResizeRule};
@@ -247,7 +246,7 @@ impl GlucoseApp {
         let vp = self.store.viewport();
         let (wx, wy) = vers_le_contenu(
             session.reduction.as_ref(),
-            screen_to_world(screen_x, screen_y, &vp),
+            vp.vers_le_monde((screen_x, screen_y)),
         );
         let delta = (wx - session.pointer_start.0, wy - session.pointer_start.1);
         // Un mouvement nul n'écrit rien — sauf au retour exact au point d'appui, qui doit rendre la

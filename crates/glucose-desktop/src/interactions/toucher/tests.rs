@@ -2,7 +2,6 @@
 //! livre sur un téléphone — un doigt qui se pose, bouge, se lève.
 
 use super::*;
-use crate::canvas::screen_to_world;
 use glucose_core::types::BoardImage;
 use winit::dpi::PhysicalPosition;
 use winit::event::DeviceId;
@@ -105,7 +104,7 @@ fn test_un_doigt_sur_un_noeud_le_glisse() {
     app.store
         .add_image(&board, BoardImage::new("a", 0.0, 0.0, 100.0, 100.0));
     let vp = app.store.viewport();
-    let (sx, sy) = crate::canvas::world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     let profondeur = app.store.undo_depth();
     doigt(&mut app, 1, TouchPhase::Started, (sx, sy));
     doigt(&mut app, 1, TouchPhase::Moved, (sx + 30.0, sy));
@@ -122,7 +121,7 @@ fn test_un_doigt_sur_un_noeud_le_glisse() {
 fn test_deux_doigts_pincent_autour_de_leur_milieu() {
     let mut app = app();
     let avant = app.store.viewport();
-    let sous_le_milieu = screen_to_world(500.0, 300.0, &avant);
+    let sous_le_milieu = avant.vers_le_monde((500.0, 300.0));
     doigt(&mut app, 1, TouchPhase::Started, (450.0, 300.0));
     doigt(&mut app, 2, TouchPhase::Started, (550.0, 300.0));
     doigt(&mut app, 2, TouchPhase::Moved, (600.0, 300.0));
@@ -130,7 +129,7 @@ fn test_deux_doigts_pincent_autour_de_leur_milieu() {
     images(&mut app, 1);
     let apres = app.store.viewport();
     assert!((apres.scale / avant.scale - 2.0).abs() < 1e-9, "{apres:?}");
-    let ici = screen_to_world(500.0, 300.0, &apres);
+    let ici = apres.vers_le_monde((500.0, 300.0));
     assert!(
         (ici.0 - sous_le_milieu.0).abs() < 1e-6 && (ici.1 - sous_le_milieu.1).abs() < 1e-6,
         "le point sous le milieu reste : {ici:?} contre {sous_le_milieu:?}"
@@ -147,7 +146,7 @@ fn test_le_deuxieme_doigt_termine_le_glisser_du_premier() {
     app.store
         .add_image(&board, BoardImage::new("a", 0.0, 0.0, 100.0, 100.0));
     let vp = app.store.viewport();
-    let (sx, sy) = crate::canvas::world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     let profondeur = app.store.undo_depth();
     doigt(&mut app, 1, TouchPhase::Started, (sx, sy));
     doigt(&mut app, 1, TouchPhase::Moved, (sx + 30.0, sy));
@@ -416,7 +415,7 @@ fn test_appui_1_l_appui_long_choisit_ce_que_choisit_un_toucher() {
         app.store
             .add_image(&board, BoardImage::new("dessus", 0.0, 0.0, 100.0, 100.0));
         let vp = app.store.viewport();
-        let (sx, sy) = crate::canvas::world_to_screen(0.0, 0.0, &vp);
+        let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
         (app, (sx + 10.0, sy + 10.0))
     };
     let (mut tap, ici) = superposees();
@@ -452,7 +451,7 @@ fn test_appui_1_l_appui_long_garde_la_selection_multiple() {
         app.store.select_image("a".into(), false);
         app.store.select_image("b".into(), true);
         let vp = app.store.viewport();
-        let (sx, sy) = crate::canvas::world_to_screen(0.0, 0.0, &vp);
+        let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
         (app, (sx + 10.0, sy + 10.0))
     };
     let (mut tap, ici) = deux_choisies();
@@ -492,7 +491,7 @@ fn test_appui_1_l_appui_long_dans_une_membrane_offre_supprimer() {
         .add_annotation(&board, Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0));
     app.store.clear_selection();
     let vp = app.store.viewport();
-    let ici = crate::canvas::world_to_screen(200.0, 150.0, &vp);
+    let ici = vp.vers_l_ecran((200.0, 150.0));
     doigt(&mut app, 1, TouchPhase::Started, ici);
     echeance_atteinte(&mut app);
     app.attente_de_l_appui();
@@ -540,7 +539,7 @@ fn test_dossier_1_l_appui_long_sur_un_dossier_le_supprime_et_s_annule() {
     app.store.create_folder(&board, dossier);
     app.store.clear_selection();
     let vp = app.store.viewport();
-    let ici = crate::canvas::world_to_screen(200.0, 150.0, &vp);
+    let ici = vp.vers_l_ecran((200.0, 150.0));
     doigt(&mut app, 1, TouchPhase::Started, ici);
     echeance_atteinte(&mut app);
     app.attente_de_l_appui();

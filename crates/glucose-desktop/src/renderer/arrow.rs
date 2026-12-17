@@ -27,7 +27,6 @@
 use super::math::MathRenderer;
 use super::pass::Pass;
 use super::scale::WorldScale;
-use crate::canvas::{screen_to_world, world_to_screen};
 use crate::params::ViewPass;
 use crate::typography::Typography;
 use glucose_core::arrow::aspect::{self, Rgb, Teintes};
@@ -103,7 +102,7 @@ impl Fleche {
         ecran: (f32, f32),
     ) -> Option<Champ> {
         let (premier, dernier) = (self.morceaux.first()?, self.morceaux.last()?);
-        let a_l_ecran = |p: (f64, f64)| world_to_screen(p.0, p.1, vp);
+        let a_l_ecran = |p: (f64, f64)| vp.vers_l_ecran((p.0, p.1));
         let sw = self.epaisseur;
         let (halo, opacite_du_halo) = aspect::halo(sw, self.selectionnee);
         let (debut, fin) = (a_l_ecran(premier.depart()), a_l_ecran(dernier.arrivee()));
@@ -150,8 +149,8 @@ impl Fleche {
         cadre: [f64; 4],
         ecran: (f32, f32),
     ) -> Vec<(f64, f64)> {
-        let (g, h) = screen_to_world(cadre[0], cadre[1], vp);
-        let (d, b) = screen_to_world(cadre[2], cadre[3], vp);
+        let (g, h) = vp.vers_le_monde((cadre[0], cadre[1]));
+        let (d, b) = vp.vers_le_monde((cadre[2], cadre[3]));
         let tolerance = trace::quart_de_pixel(vp.scale);
         let cote = trace::ecran_du_monde(f64::from(ecran.0.max(ecran.1)), vp.scale);
         trace::aplatir_dans(&self.morceaux, tolerance, [g, h, d, b], cote)
@@ -351,7 +350,7 @@ pub(crate) fn fleche_en_svg(
         return;
     };
     let ecran = |p: (f64, f64)| {
-        let (x, y) = world_to_screen(p.0, p.1, vp);
+        let (x, y) = vp.vers_l_ecran((p.0, p.1));
         (x as f32, y as f32)
     };
     let mut d = String::new();

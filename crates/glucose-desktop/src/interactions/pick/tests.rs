@@ -7,7 +7,6 @@
 //! machine.
 
 use super::*;
-use crate::canvas::world_to_screen;
 use glucose_core::hit_priority::pick_consts;
 use std::time::Duration;
 use winit::dpi::PhysicalPosition;
@@ -39,7 +38,7 @@ fn app_with_stack() -> GlucoseApp {
 /// Le centre commun des deux membranes, en coordonnées écran.
 fn centre(app: &GlucoseApp) -> (f64, f64) {
     let vp = app.store.viewport();
-    world_to_screen(200.0, 150.0, &vp)
+    vp.vers_l_ecran((200.0, 150.0))
 }
 
 fn click_at(app: &mut GlucoseApp, (sx, sy): (f64, f64)) {
@@ -256,7 +255,7 @@ fn test_pick_2_une_image_sous_une_carte_le_clic_prend_la_carte_et_le_reclic_l_im
     app.store.add_annotation(&board, carte);
     app.store.clear_selection();
     let vp = app.store.viewport();
-    let sur_le_texte = world_to_screen(100.0, 80.0, &vp);
+    let sur_le_texte = vp.vers_l_ecran((100.0, 80.0));
 
     click_at(&mut app, sur_le_texte);
     assert_eq!(selection(&app), vec!["carte"], "la carte, peinte au-dessus");
@@ -321,7 +320,10 @@ fn test_focus_2_le_double_clic_dans_le_vide_entre_sur_le_titre_le_modifie() {
     }
     app.store.add_annotation(&board, eau);
     let titre = glucose_core::membrane_titre::elevation(3200.0, 2400.0);
-    let sur_le_titre = world_to_screen(200.0, 400.0 - titre * 0.8, &app.store.viewport());
+    let sur_le_titre = app
+        .store
+        .viewport()
+        .vers_l_ecran((200.0, 400.0 - titre * 0.8));
     click_at(&mut app, sur_le_titre);
     click_at(&mut app, sur_le_titre);
     assert_eq!(

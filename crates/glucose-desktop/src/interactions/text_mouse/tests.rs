@@ -6,7 +6,6 @@
 
 use super::*;
 use crate::app::GlucoseApp;
-use crate::canvas::world_to_screen;
 use crate::renderer::card::TEXT_ORIGIN;
 use crate::renderer::richtext::hit::offset_to_x;
 use crate::renderer::richtext::LINE_FACTOR;
@@ -62,7 +61,7 @@ fn point_de(app: &GlucoseApp, offset: usize) -> (f64, f64) {
         (TEXT_ORIGIN.0 + x) as f64,
         (TEXT_ORIGIN.1 + (index as f32 + 0.5) * CORPS * LINE_FACTOR) as f64,
     );
-    world_to_screen(monde.0, monde.1, &vp)
+    vp.vers_l_ecran((monde.0, monde.1))
 }
 
 fn selection(app: &GlucoseApp) -> Selection {
@@ -232,11 +231,10 @@ fn test_opening_a_card_aims_in_the_view_the_user_was_looking_at() {
         .active_board()
         .map(|b| b.viewport)
         .expect("un tableau");
-    let point = world_to_screen(
+    let point = vp.vers_l_ecran((
         (TEXT_ORIGIN.0 + x) as f64,
         (TEXT_ORIGIN.1 + 0.5 * CORPS * LINE_FACTOR) as f64,
-        &vp,
-    );
+    ));
 
     let selection = app.selection_opening_at("c", MARKDOWN, point);
     assert_eq!(
@@ -273,7 +271,7 @@ fn point_dans(app: &GlucoseApp, offset: usize) -> (f64, f64) {
         boite.origin.0 + f64::from(boite.marge.0 + x),
         boite.origin.1 + f64::from(boite.marge.1 + (index as f32 + 0.5) * corps.line_height),
     );
-    world_to_screen(monde.0, monde.1, &vp)
+    vp.vers_l_ecran((monde.0, monde.1))
 }
 
 /// **POST-IT-SEL — dans un post-it, la souris choisit des mots** (fiche 188 ; sa note du 27/11,
@@ -357,7 +355,7 @@ fn point_du_titre(app: &GlucoseApp, titre: &str, rang: usize) -> (f64, f64) {
         .active_board()
         .map(|b| b.viewport)
         .expect("un tableau");
-    world_to_screen(monde.0, monde.1, &vp)
+    vp.vers_l_ecran((monde.0, monde.1))
 }
 
 /// **TITRE-SEL — dans le titre d'une membrane, la souris choisit des mots** (fiche 188 § 4 ; sa
@@ -424,11 +422,10 @@ fn test_a_double_click_on_an_inline_formula_takes_all_of_it() {
     let vp = app.store.active_board().map(|b| b.viewport).unwrap();
     for part in [0.2, 0.8] {
         let px = x(debut) + (x(fin) - x(debut)) * part;
-        let point = world_to_screen(
+        let point = vp.vers_l_ecran((
             (TEXT_ORIGIN.0 + px) as f64,
             (TEXT_ORIGIN.1 + 0.5 * CORPS * LINE_FACTOR) as f64,
-            &vp,
-        );
+        ));
         let selection = app.selection_opening_at("c", source, point);
         assert_eq!(selection.slice(source), "$\\lambda + x$", "{part}");
     }

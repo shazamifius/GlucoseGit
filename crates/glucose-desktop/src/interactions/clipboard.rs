@@ -1,7 +1,6 @@
 //! Gestion du presse-papiers (collage d'images et texte) et import de fichiers.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::error::DesktopError;
 use crate::interactions::presse_papiers;
 use glucose_core::types::BoardImage;
@@ -93,7 +92,9 @@ impl GlucoseApp {
         let origine = if self.mouse_pos.1 < self.ui.header_height() as f64 {
             (0.0, 0.0)
         } else {
-            screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport())
+            self.store
+                .viewport()
+                .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1))
         };
         self.deposer(paths, Vec::new(), &[], origine, None);
     }
@@ -177,7 +178,7 @@ impl GlucoseApp {
     pub fn paste_from_clipboard(&mut self) {
         let active_bid = self.store.project.active_board_id.clone();
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         // 0. Un lot de nœuds — copié ici ou dans une autre fenêtre de Glucose (fiche 51 § 2).
         if self.coller_un_lot(&active_bid, (wx, wy)) {
             return;

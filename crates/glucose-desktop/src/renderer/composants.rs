@@ -86,7 +86,6 @@ use super::richtext::TextMode;
 use super::scale::WorldScale;
 use super::scene::image::ornement::draw_missing_image;
 use super::{PaintKit, Regard};
-use crate::canvas::world_to_screen;
 use crate::present::scene_gpu::Pose;
 use glucose_core::couleur::Rgb;
 use glucose_core::tuile::Adresse;
@@ -425,7 +424,7 @@ impl Regime {
         let vue = CardLayout::text_card(w, h, lignes)
             .scaled(WorldScale::new(self.vue.scale, self.densite));
         // Le coin dans la vue des textures ; l'écran le voit par le passage (REPOS-4).
-        let (sx, sy) = world_to_screen(x, y, &self.textures.0);
+        let (sx, sy) = (self.textures.0).vers_l_ecran((x, y));
         let (sx, sy) = (sx as f32, sy as f32);
         let (ex, ey) = self.sur_l_ecran((sx, sy));
         if self.clip.rejects(ex, ey, vue.width, vue.height) {
@@ -474,11 +473,8 @@ impl Regime {
         cadre: crate::renderer::magasin::Cadre,
     ) -> Option<Pieces> {
         let vue_des_textures = self.textures.0;
-        let (sx, sy) = world_to_screen(
-            img.x - img.width / 2.0,
-            img.y - img.height / 2.0,
-            &vue_des_textures,
-        );
+        let (sx, sy) =
+            vue_des_textures.vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
         let (sx, sy) = (sx as f32, sy as f32);
         let (ex, ey) = self.sur_l_ecran((sx, sy));
         let a_l_ecran = |l: f64, echelle: f64| (l * echelle) as f32;
@@ -533,7 +529,7 @@ impl Composant {
         let coin = (self.marge + self.phase.0, self.marge + self.phase.1);
         match self.contenu.as_ref() {
             Contenu::Carte { origine, .. } => {
-                // `world_to_screen` vaut `monde x echelle + vue` : la vue qui place le coin
+                // `vers_l_ecran` vaut `monde x echelle + vue` : la vue qui place le coin
                 // de la carte en `(marge + phase)` s'en deduit en une ligne.
                 let vp = Viewport {
                     scale: self.echelle,

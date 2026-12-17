@@ -25,8 +25,6 @@
 //! coûterait des centaines de rectangles pour un pixel gris. Sous un pixel la période, le bord
 //! devient un trait continu de l'**opacité moyenne** du pointillé — huit quatorzièmes de la
 //! sienne : ce que l'œil voit déjà, au bit près de la moyenne.
-
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::renderer::pass::Clip;
 use crate::renderer::scale::{on_pixel_grid, WorldScale};
@@ -81,7 +79,7 @@ fn visibles<'a>(pass: ViewPass<'a>, (largeur, hauteur): (f32, f32)) -> Vec<(&'a 
         .zones
         .iter()
         .filter_map(|zone| {
-            let (sx, sy) = world_to_screen(zone.x, zone.y, &pass.vp);
+            let (sx, sy) = pass.vp.vers_l_ecran((zone.x, zone.y));
             let boite = (
                 sx as f32,
                 sy as f32,

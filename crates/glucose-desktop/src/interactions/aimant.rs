@@ -19,7 +19,6 @@
 //! ne dépend ni du document, ni de ce qu'on voit hors de la colonne et de la rangée.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use glucose_core::quadtree::noeud_au_rang;
 use glucose_core::smart_align::{AlignRect, Lignes, SnapOptions};
 use std::collections::HashSet;
@@ -39,8 +38,8 @@ impl GlucoseApp {
         let seuil = self.options_d_aimant().seuil();
         let vp = self.store.viewport();
         let (largeur, hauteur) = self.taille_de_la_fenetre();
-        let (x0, y0) = screen_to_world(0.0, f64::from(self.ui.header_height()), &vp);
-        let (x1, y1) = screen_to_world(f64::from(largeur), f64::from(hauteur), &vp);
+        let (x0, y0) = vp.vers_le_monde((0.0, f64::from(self.ui.header_height())));
+        let (x1, y1) = vp.vers_le_monde((f64::from(largeur), f64::from(hauteur)));
         // La colonne et la rangée du rectangle, au seuil près, coupées au bord de l'écran.
         let colonne = (
             (rect.left - seuil).max(x0),

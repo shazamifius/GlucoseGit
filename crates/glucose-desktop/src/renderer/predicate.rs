@@ -25,7 +25,6 @@
 //! teste sans écran.
 
 use super::pass::Pass;
-use crate::canvas::world_to_screen;
 use glucose_core::types::{Annotation, ArrowPredicate};
 use tiny_skia::{Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
@@ -146,7 +145,7 @@ pub(super) fn draw_arrow_predicate(
     if opacite <= 0.0 {
         return;
     }
-    let (sx, sy) = world_to_screen(wx, wy, &ctx.vp);
+    let (sx, sy) = ctx.vp.vers_l_ecran((wx, wy));
     let radius = ctx.scale.world(BADGE_RAYON);
     let (cx, cy) = (sx as f32, sy as f32);
     let voile = |c: tiny_skia::Color| {
@@ -252,7 +251,7 @@ pub(super) fn predicat_en_svg(
     else {
         return;
     };
-    let (sx, sy) = world_to_screen(wx, wy, &ctx.vp);
+    let (sx, sy) = ctx.vp.vers_l_ecran((wx, wy));
     let (cx, cy, r) = (sx as f32, sy as f32, ctx.scale.world(BADGE_RAYON));
     let (teinte, _) = couleur(ctx.theme.predicate_color(*predicate));
     let (fond, opacite) = couleur(ctx.theme.arrow_badge_bg);

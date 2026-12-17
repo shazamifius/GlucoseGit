@@ -30,8 +30,7 @@ pub(super) fn pose_tenue(
     let entree = magasin.cache.par_numero(numero)?;
     // Le modele place une photo par son CENTRE : le coin s'en deduit, et c'est le piege
     // que `ce_que_porte` avait deja paye une fois.
-    let (x, y) =
-        crate::canvas::world_to_screen(img.x - img.width / 2.0, img.y - img.height / 2.0, vp);
+    let (x, y) = vp.vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
     let boite = (x, y, img.width * vp.scale, img.height * vp.scale);
     // **NIVEAU-GPU-1 : la carte reçoit le niveau qui couvre encore la taille posée**, et
     // non la texture native. La règle est celle de la voie processeur (MIP-1), lue au même

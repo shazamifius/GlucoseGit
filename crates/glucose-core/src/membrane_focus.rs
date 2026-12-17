@@ -52,10 +52,8 @@ impl Default for FocusState {
 }
 
 pub fn screen_center_world(vp: Viewport, screen: ScreenSize) -> Point {
-    Point {
-        x: (screen.width / 2.0 - vp.x) / vp.scale,
-        y: (screen.height / 2.0 - vp.y) / vp.scale,
-    }
+    let (x, y) = vp.vers_le_monde((screen.width / 2.0, screen.height / 2.0));
+    Point { x, y }
 }
 
 pub fn focus_box(membrane: &SpaceItem, children: &[&SpaceItem]) -> Rect {

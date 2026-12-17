@@ -453,8 +453,8 @@
  {
   "nom": "fiche 281 : le haut du cadre d'une région remonte jusqu'à la bande",
   "fichier": "crates/glucose-desktop/src/renderer/cadrage.rs",
-  "avant": "screen_to_world(f64::from(x0), f64::from(y0.max(header_h)), &vp)",
-  "apres": "screen_to_world(f64::from(x0), f64::from(header_h), &vp)",
+  "avant": "vp.vers_le_monde((f64::from(x0), f64::from(y0.max(header_h))))",
+  "apres": "vp.vers_le_monde((f64::from(x0), f64::from(header_h)))",
   "cmd": [
    "bash",
    "outils/borne.sh",

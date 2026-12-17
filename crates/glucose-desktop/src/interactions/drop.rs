@@ -197,14 +197,14 @@ impl GlucoseApp {
     pub(crate) fn drop_origin(&self, client: Option<(f64, f64)>) -> (f64, f64) {
         let vp = self.store.viewport();
         if let Some((cx, cy)) = client {
-            return crate::canvas::screen_to_world(cx, cy, &vp);
+            return vp.vers_le_monde((cx, cy));
         }
         let (w, h) = self.window.as_ref().map_or((1440.0, 900.0), |window| {
             let size = window.inner_size();
             (f64::from(size.width), f64::from(size.height))
         });
         let header = f64::from(self.ui.header_height());
-        crate::canvas::screen_to_world(w / 2.0, (h + header) / 2.0, &vp)
+        vp.vers_le_monde((w / 2.0, (h + header) / 2.0))
     }
 
     /// Un lot de fichiers déposés sur le canevas.

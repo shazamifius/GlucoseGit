@@ -625,7 +625,7 @@ fn test_the_rotated_image_is_drawn_like_the_others() {
             .iter()
             .find(|i| i.id == id)
             .expect("l'image");
-        let (sx, sy) = crate::canvas::world_to_screen(img.x, img.y, &vp);
+        let (sx, sy) = vp.vers_l_ecran((img.x, img.y));
         let px = image.get_pixel(sx as u32, sy as u32);
         // Le fond du canevas est noir ; toute plaque de remplacement l'éclaircit.
         u32::from(px[0]) + u32::from(px[1]) + u32::from(px[2])

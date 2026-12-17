@@ -1,7 +1,6 @@
 //! Gestion de la sélection d'éléments et de la boîte élastique (Marquee).
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use glucose_core::geometry::Rect;
 use glucose_core::hit_priority::{
     collect_candidates_du_cadre, PickCandidate, PickInput, PickKind, PickOwner,
@@ -99,8 +98,8 @@ impl GlucoseApp {
             return;
         }
         let vp = self.store.viewport();
-        let (left, top) = screen_to_world(x1.min(x2), y1.min(y2), &vp);
-        let (right, bottom) = screen_to_world(x1.max(x2), y1.max(y2), &vp);
+        let (left, top) = vp.vers_le_monde((x1.min(x2), y1.min(y2)));
+        let (right, bottom) = vp.vers_le_monde((x1.max(x2), y1.max(y2)));
         let lasso = Rect::new(left, top, right - left, bottom - top);
 
         let Some(board) = self.store.active_board() else {

@@ -216,7 +216,7 @@ impl GlucoseApp {
     /// (COUDE-1).
     pub(crate) fn coude_sous_la_souris(&self) -> Option<crate::ui::CoudeVise> {
         let vp = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let (fleche, poignee, a_figer) = self.arrow_handle_at(wx, wy)?;
         let HandleKind::Bend(rang) = poignee.kind else {
             return None;

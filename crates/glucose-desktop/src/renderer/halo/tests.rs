@@ -155,7 +155,7 @@ fn overhang(card: &Annotation) -> (f64, f64) {
     )
     .expect("la carte est à l'écran");
     let reach = f64::from(EdgeProfile::new(halo.sigma).reach(HALO_ALPHA));
-    let (sx, sy) = world_to_screen(rect.left, rect.top, &vp);
+    let (sx, sy) = vp.vers_l_ecran((rect.left, rect.top));
     (
         sx - f64::from(halo.left) + reach,
         sy - f64::from(halo.top) + reach,

@@ -40,6 +40,36 @@ impl Viewport {
         scale.max(Self::MIN_SCALE)
     }
 
+    /// **Le point de l'écran au monde** : `monde = (écran − décalage) / échelle`. C'est la seule
+    /// écriture de la loi (fiche 405) : le noyau et le bureau l'appellent, et l'échelle y est
+    /// toujours admise ([`Self::echelle_admise`]). Le centre de l'écran s'écrit
+    /// `vue.vers_le_monde((l / 2, h / 2))`.
+    pub fn vers_le_monde(&self, (x, y): (f64, f64)) -> (f64, f64) {
+        let s = Self::echelle_admise(self.scale);
+        ((x - self.x) / s, (y - self.y) / s)
+    }
+
+    /// **Le point du monde à l'écran** : `écran = monde × échelle + décalage`, l'inverse exact de
+    /// [`Self::vers_le_monde`], à la même échelle admise.
+    pub fn vers_l_ecran(&self, (x, y): (f64, f64)) -> (f64, f64) {
+        let s = Self::echelle_admise(self.scale);
+        (x * s + self.x, y * s + self.y)
+    }
+
+    /// Une boîte du monde, à l'écran : son coin par la loi, ses côtés à l'échelle.
+    pub fn boite_a_l_ecran(&self, r: crate::geometry::Rect) -> crate::geometry::Rect {
+        let s = Self::echelle_admise(self.scale);
+        let (x, y) = self.vers_l_ecran((r.left, r.top));
+        crate::geometry::Rect::new(x, y, r.width * s, r.height * s)
+    }
+
+    /// Une boîte de l'écran, au monde : l'inverse de [`Self::boite_a_l_ecran`].
+    pub fn boite_au_monde(&self, r: crate::geometry::Rect) -> crate::geometry::Rect {
+        let s = Self::echelle_admise(self.scale);
+        let (x, y) = self.vers_le_monde((r.left, r.top));
+        crate::geometry::Rect::new(x, y, r.width / s, r.height / s)
+    }
+
     /// Les deux bornes du modèle, sous la forme qu'attend [`Viewport::zoom_at`].
     pub const SCALE_RANGE: (f64, f64) = (Self::MIN_SCALE, Self::MAX_SCALE);
 
@@ -244,6 +274,49 @@ impl Default for Board {
 
 #[cfg(test)]
 mod tests {
+
+    /// **La loi, aller et retour** (fiche 405) : un point de l'écran mis au monde puis ramené
+    /// retombe sur lui-même, à chaque échelle admise ; une boîte aussi ; et une échelle sous le
+    /// modèle se lit à l'échelle admise, jamais en divisant par zéro.
+    #[test]
+    fn test_405_l_ecran_et_le_monde_aller_et_retour() {
+        use crate::geometry::Rect;
+        for scale in [Viewport::MIN_SCALE, 1.0, 2.5, Viewport::MAX_SCALE] {
+            let vue = Viewport {
+                x: 123.5,
+                y: -40.25,
+                scale,
+            };
+            let ecran = (250.0, 150.0);
+            let monde = vue.vers_le_monde(ecran);
+            let (rx, ry) = vue.vers_l_ecran(monde);
+            assert!(
+                (rx - ecran.0).abs() < 1e-9 && (ry - ecran.1).abs() < 1e-9,
+                "{scale}"
+            );
+            assert_eq!(
+                monde.0,
+                (ecran.0 - vue.x) / scale,
+                "la loi elle-même, {scale}"
+            );
+            let boite = Rect::new(10.0, 20.0, 300.0, 40.0);
+            let retour = vue.boite_au_monde(vue.boite_a_l_ecran(boite));
+            for (a, b) in [
+                (retour.left, boite.left),
+                (retour.top, boite.top),
+                (retour.width, boite.width),
+                (retour.height, boite.height),
+            ] {
+                assert!((a - b).abs() < 1e-9, "{scale} : {retour:?}");
+            }
+        }
+        let nulle = Viewport {
+            x: 0.0,
+            y: 0.0,
+            scale: 0.0,
+        };
+        assert_eq!(nulle.vers_le_monde((1.0, 0.0)).0, 1.0 / Viewport::MIN_SCALE);
+    }
 
     /// Une échelle se divise sans jamais tomber sous celle du modèle (fiche 403 § 1 point 5).
     #[test]

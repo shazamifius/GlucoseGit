@@ -6,7 +6,6 @@
 //! d'undo et le curseur.
 
 use super::*;
-use crate::canvas::world_to_screen;
 use crate::params::{Pointer, SceneOverlay};
 use glucose_core::types::BoardImage;
 use tiny_skia::Pixmap;
@@ -111,7 +110,7 @@ pub(super) fn ann_box(app: &GlucoseApp, id: &str) -> AlignRect {
 pub(super) fn press_handle(app: &mut GlucoseApp, rect: AlignRect, handle: Handle) {
     let vp = app.store.viewport();
     let (hx, hy) = handle.position_on(rect);
-    let (sx, sy) = world_to_screen(hx, hy, &vp);
+    let (sx, sy) = vp.vers_l_ecran((hx, hy));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
 }
@@ -362,13 +361,13 @@ fn test_the_cursor_announces_the_gesture_over_a_handle_before_any_click() {
         (Handle::BottomLeft, CursorIcon::NeswResize),
     ] {
         let (hx, hy) = handle.position_on(rect);
-        let (sx, sy) = world_to_screen(hx, hy, &vp);
+        let (sx, sy) = vp.vers_l_ecran((hx, hy));
         app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
         assert_eq!(app.hovered_handle(), Some(handle));
         assert_eq!(app.current_cursor(), expected, "{}", handle.as_str());
     }
     // Au milieu de l'image : la flèche.
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     assert_eq!(app.current_cursor(), CursorIcon::Default);
     // Et pendant le geste, le curseur reste celui de la poignée tenue.
@@ -384,7 +383,7 @@ fn test_pick_1_a_handle_wins_over_the_node_and_the_node_over_the_canvas() {
     let rect = image_box(&app, "I1");
     // Clic au centre : déplacement, pas redimensionnement.
     let vp = app.store.viewport();
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     assert!(app.is_dragging_item && app.resize_session.is_none());
@@ -394,7 +393,7 @@ fn test_pick_1_a_handle_wins_over_the_node_and_the_node_over_the_canvas() {
     assert!(app.resize_session.is_some() && !app.is_dragging_item);
     release(&mut app);
     // Clic dans le vide : sélection élastique.
-    let (sx, sy) = world_to_screen(500.0, 500.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((500.0, 500.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     assert!(app.selection_box.is_some() && app.resize_session.is_none());
@@ -883,7 +882,7 @@ fn test_sur_une_image_tournee_le_bord_recule_le_long_de_son_axe() {
     // sans la poser lui ferait partir d'un coin de l'écran — c'est ce que la première version
     // de ce test a fait, et le recadrage est allé au maximum.
     let vp = app.store.viewport();
-    let (sx, sy) = world_to_screen(centre_avant.0, centre_avant.1 + rect.width / 2.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((centre_avant.0, centre_avant.1 + rect.width / 2.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     assert!(
@@ -1041,7 +1040,7 @@ fn test_arrow_1_a_click_on_an_arrow_selects_it() {
 
     // Un point du monde **sur** le trait, converti en écran comme le ferait la souris.
     let vp = app.store.active_board().expect("un tableau").viewport;
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     click_at(&mut app, sx, sy);
 
     assert_eq!(
@@ -1063,7 +1062,7 @@ fn test_arrow_1_a_click_beside_the_arrow_takes_nothing() {
     render(&mut app);
 
     let vp = app.store.active_board().expect("un tableau").viewport;
-    let (sx, sy) = world_to_screen(0.0, 200.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 200.0));
     click_at(&mut app, sx, sy);
 
     assert!(
@@ -1082,7 +1081,7 @@ fn test_draw_1_dragging_the_arrow_tool_draws_the_arrow() {
     let mut app = app();
     app.ui.active_tool = crate::ui::ActiveTool::Arrow;
     let vp = app.store.active_board().expect("un tableau").viewport;
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
 
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
@@ -1119,7 +1118,7 @@ fn test_geste_1_la_fleche_se_voit_avant_le_relachement() {
     let avant = render_frame(&mut app);
     app.ui.active_tool = crate::ui::ActiveTool::Arrow;
     let vp = app.store.active_board().expect("un tableau").viewport;
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     drag_by(&mut app, 300.0, 120.0, 6);
@@ -1127,7 +1126,7 @@ fn test_geste_1_la_fleche_se_voit_avant_le_relachement() {
 
     let pendant = render_frame(&mut app);
     // Le milieu du tracé, là où aucune pastille ne se pose : de l'encre, ou rien.
-    let (mx, my) = world_to_screen(150.0, 60.0, &vp);
+    let (mx, my) = vp.vers_l_ecran((150.0, 60.0));
     let encre = |p: &Pixmap| {
         let mut somme = 0u32;
         for dy in -3..=3 {
@@ -1159,7 +1158,7 @@ fn test_draw_1_a_click_without_dragging_keeps_the_birth_vector() {
     let mut app = app();
     app.ui.active_tool = crate::ui::ActiveTool::Arrow;
     let vp = app.store.active_board().expect("un tableau").viewport;
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
     click_at(&mut app, sx, sy);
 
     let board = app.store.active_board().expect("un tableau");
@@ -1180,7 +1179,7 @@ fn test_draw_1_the_whole_stroke_is_one_undo_entry() {
     let mut app = app();
     app.ui.active_tool = crate::ui::ActiveTool::Arrow;
     let vp = app.store.active_board().expect("un tableau").viewport;
-    let (sx, sy) = world_to_screen(0.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
 
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);

@@ -215,8 +215,8 @@ impl Tuiles {
 /// ce régime à 1,7 ms pour un écran entier, contre 25 ms si l'on interpolait.
 pub fn a_l_ecran(vue: Viewport, ecran: (f32, f32)) -> (i32, impl Iterator<Item = Adresse>) {
     let niveau = Adresse::niveau_pour(vue.scale);
-    let coin = crate::canvas::screen_to_world(0.0, 0.0, &vue);
-    let fin = crate::canvas::screen_to_world(f64::from(ecran.0), f64::from(ecran.1), &vue);
+    let coin = vue.vers_le_monde((0.0, 0.0));
+    let fin = vue.vers_le_monde((f64::from(ecran.0), f64::from(ecran.1)));
     let region = glucose_core::geometry::Rect::new(
         coin.0,
         coin.1,

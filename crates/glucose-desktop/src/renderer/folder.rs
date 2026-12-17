@@ -31,8 +31,6 @@
 //!
 //! Le dessin est écrit **une fois**, sur une [`Surface`] : les pixels du canevas, ou le SVG
 //! d'un export (P5).
-
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::renderer::arrondi::push_bas_arrondi;
 use crate::renderer::handles::draw_resize_handles;
@@ -139,7 +137,7 @@ fn visibles<'a>(
         .flat_map(move |b| pass.visibles_de(b).dossiers());
     dossiers.filter_map(move |f| {
         let layout = Layout::new(f, scale);
-        let (wx, wy) = world_to_screen(f.x, f.y, &pass.vp);
+        let (wx, wy) = pass.vp.vers_l_ecran((f.x, f.y));
         let (sx, sy) = (wx as f32, wy as f32);
         if clip.rejects(sx, sy, layout.width, layout.height) {
             return None;

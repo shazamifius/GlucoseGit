@@ -8,7 +8,6 @@
 
 use super::tests::{drag_by, press_handle, release, render_frame, text_card};
 use super::*;
-use crate::canvas::world_to_screen;
 use glucose_core::types::BoardImage;
 use tiny_skia::{Color, Paint, PathBuilder, Pixmap, Transform};
 
@@ -93,8 +92,8 @@ fn diff_bbox_within(
 
 fn screen_box(app: &GlucoseApp, rect: AlignRect) -> (f64, f64, f64, f64) {
     let vp = app.store.viewport();
-    let (x0, y0) = world_to_screen(rect.left, rect.top, &vp);
-    let (x1, y1) = world_to_screen(rect.left + rect.width, rect.top + rect.height, &vp);
+    let (x0, y0) = vp.vers_l_ecran((rect.left, rect.top));
+    let (x1, y1) = vp.vers_l_ecran((rect.left + rect.width, rect.top + rect.height));
     (x0, y0, x1, y1)
 }
 

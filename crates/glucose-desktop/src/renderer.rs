@@ -423,7 +423,7 @@ impl Renderer {
     }
 
     /// Ce qui suit la vue : le fond, la grille, les halos, les conteneurs, les images, les
-    /// annotations et les repères de geste. Tout ce que `world_to_screen` place.
+    /// annotations et les repères de geste. Tout ce que `vers_l_ecran` place.
     ///
     /// # Pourquoi c'est separe de la chrome (prealable a A.1)
     ///
@@ -434,7 +434,7 @@ impl Renderer {
     /// La cause n'etait pas la scene mais l'**interface**, qui se place sur la taille du
     /// pixmap et non sur la vue : dans une sous-fenetre, elle se redessine au mauvais endroit.
     /// La scene, elle, se decale exactement avec `vp` -- decaler la vue de `-x0` revient a
-    /// deplacer l'origine de l'ecran en `x0`, puisque `world_to_screen` vaut
+    /// deplacer l'origine de l'ecran en `x0`, puisque `vers_l_ecran` vaut
     /// `monde x echelle + vp`.
     ///
     /// Les deux n'ont donc pas la meme loi et ne peuvent pas partager une salissure : la scene
@@ -459,7 +459,7 @@ impl Renderer {
 
     /// La scène, rendue comme si l'origine de l'écran était `origine` (A.1).
     ///
-    /// `world_to_screen` vaut `monde x echelle + vp` : décaler la vue de `-origine` déplace
+    /// `vers_l_ecran` vaut `monde x echelle + vp` : décaler la vue de `-origine` déplace
     /// donc l'origine de l'écran d'autant, exactement. Rendre la région `(x0, y0, w, h)` dans
     /// une image de `w x h` revient à rendre la scène entière avec `vp.x -= x0`.
     ///

@@ -286,12 +286,12 @@ fn test_signet_2_le_meme_lieu_au_centre_du_canevas() {
     let ailleurs = app.centre_du_canevas();
     assert_ne!(ailleurs, centre, "la bande partie, le centre a bouge");
     let vue = app.vue_du_signet('2').expect("le signet");
-    let (sx, sy) = crate::canvas::world_to_screen(lieu.0, lieu.1, &vue);
+    let (sx, sy) = vue.vers_l_ecran((lieu.0, lieu.1));
     assert!(
         (sx - ailleurs.0).abs() < 1e-9 && (sy - ailleurs.1).abs() < 1e-9,
         "le lieu revient en ({sx}, {sy}) au lieu du centre {ailleurs:?}"
     );
-    let (ax, ay) = crate::canvas::world_to_screen(lieu.0, lieu.1, &pose);
+    let (ax, ay) = pose.vers_l_ecran((lieu.0, lieu.1));
     assert!(
         (ay - ailleurs.1).abs() > 1.0 || (ax - ailleurs.0).abs() > 1.0,
         "l'ancienne loi tombait juste : l'epreuve ne prouve rien"

@@ -149,7 +149,7 @@ fn test_storyboard_1_activer_puis_poser_la_grille() {
     let (px, py) = (900.0, 500.0);
     app.handle_cursor_moved(PhysicalPosition::new(px, py));
     let vp = app.store.viewport();
-    let (wx, wy) = crate::canvas::screen_to_world(px, py, &vp);
+    let (wx, wy) = vp.vers_le_monde((px, py));
     let fantome = app.fantome_du_storyboard();
     assert_eq!(
         (fantome[0].left, fantome[0].top),
@@ -219,8 +219,6 @@ fn test_the_download_model_button_does_not_pretend_to_download() {
 }
 
 // ── Fiche 07 — la gestuelle, chiffre par chiffre, sur le vrai GlucoseApp ────────────
-
-use crate::canvas::world_to_screen;
 use glucose_core::hit_priority::pick_consts;
 use glucose_core::types::BoardImage;
 
@@ -250,7 +248,7 @@ fn canvas_app() -> GlucoseApp {
 
 fn screen_of(app: &GlucoseApp, wx: f64, wy: f64) -> (f64, f64) {
     let vp = app.store.viewport();
-    world_to_screen(wx, wy, &vp)
+    vp.vers_l_ecran((wx, wy))
 }
 
 fn click_at(app: &mut GlucoseApp, sx: f64, sy: f64) {
@@ -410,7 +408,7 @@ fn finish_flight(app: &mut GlucoseApp) {
 /// Pose le curseur au point monde `(wx, wy)` et clique.
 fn click_world(app: &mut GlucoseApp, wx: f64, wy: f64) {
     let vp = app.store.viewport();
-    let (sx, sy) = crate::canvas::world_to_screen(wx, wy, &vp);
+    let (sx, sy) = vp.vers_l_ecran((wx, wy));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     app.handle_mouse_up(MouseButton::Left);

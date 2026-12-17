@@ -124,14 +124,10 @@ impl Salissure {
 /// touche aucun pixel.
 fn a_l_ecran(zone: Rect, vp: &Viewport, fenetre: (u32, u32), marge: f64) -> Option<Region> {
     let (fw, fh) = (f64::from(fenetre.0), f64::from(fenetre.1));
-    let x0 = (zone.left * vp.scale + vp.x - marge).floor().max(0.0);
-    let y0 = (zone.top * vp.scale + vp.y - marge).floor().max(0.0);
-    let x1 = ((zone.left + zone.width) * vp.scale + vp.x + marge)
-        .ceil()
-        .min(fw);
-    let y1 = ((zone.top + zone.height) * vp.scale + vp.y + marge)
-        .ceil()
-        .min(fh);
+    let (g, h) = vp.vers_l_ecran((zone.left, zone.top));
+    let (d, b) = vp.vers_l_ecran((zone.left + zone.width, zone.top + zone.height));
+    let (x0, y0) = ((g - marge).floor().max(0.0), (h - marge).floor().max(0.0));
+    let (x1, y1) = ((d + marge).ceil().min(fw), (b + marge).ceil().min(fh));
     (x1 > x0 && y1 > y0).then_some(Region {
         x: x0 as u32,
         y: y0 as u32,

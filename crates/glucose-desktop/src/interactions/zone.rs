@@ -14,7 +14,6 @@
 //! geste est une entrée du journal, et la zone suit la main pendant le geste.
 
 use crate::app::GlucoseApp;
-use crate::canvas::{screen_to_world, world_to_screen};
 use glucose_core::resize::{resize_rect, Handle, ResizeRule};
 use glucose_core::smart_align::AlignRect;
 
@@ -49,7 +48,9 @@ fn boite(z: &glucose_core::types::BoardZone) -> AlignRect {
 impl GlucoseApp {
     /// Le point du monde sous le curseur.
     fn sous_le_curseur(&self) -> (f64, f64) {
-        screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport())
+        self.store
+            .viewport()
+            .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1))
     }
 
     /// **Les prises de la zone choisie** — sa croix, ses coins — passent avant les nœuds, comme
@@ -70,7 +71,7 @@ impl GlucoseApp {
             return false;
         };
         let vp = self.store.viewport();
-        let (sx, sy) = world_to_screen(zone.x, zone.y, &vp);
+        let (sx, sy) = vp.vers_l_ecran((zone.x, zone.y));
         let ecran = (
             sx as f32,
             sy as f32,

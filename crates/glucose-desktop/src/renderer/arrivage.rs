@@ -18,7 +18,6 @@
 //! l'interface, simplement posé là où l'image arrivera plutôt qu'au bas de l'écran.
 
 use super::PaintKit;
-use crate::canvas::world_to_screen;
 use crate::params::Arrivage;
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Viewport;
@@ -77,7 +76,7 @@ pub(crate) fn marqueur(
     let texte = legende(&arrivage.hote);
     let (tw, _) = typographie.measure_text(&texte, 13.0 * s, Face::Regular);
     let (w, h) = (tw + 40.0 * s, 36.0 * s);
-    let (cx, cy) = world_to_screen(arrivage.monde.0, arrivage.monde.1, vp);
+    let (cx, cy) = vp.vers_l_ecran((arrivage.monde.0, arrivage.monde.1));
     (texte, (cx as f32 - w / 2.0, cy as f32 - h / 2.0, w, h))
 }
 

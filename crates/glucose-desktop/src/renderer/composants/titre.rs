@@ -31,7 +31,6 @@
 
 use super::contenu::Contenu;
 use super::{palier_dyadique, Composant, Regime};
-use crate::canvas::world_to_screen;
 use crate::renderer::scale::WorldScale;
 use crate::renderer::PaintKit;
 use crate::typography::{Face, TextStyle};
@@ -113,7 +112,7 @@ impl Regime {
     pub(in crate::renderer) fn titre(&self, kit: PaintKit<'_>, t: &TitreDuMonde<'_>) -> Composant {
         let vue_des_textures = self.textures.0;
         let s = WorldScale::new(vue_des_textures.scale, self.densite);
-        let (sx, sy) = world_to_screen(t.coin.0, t.coin.1, &vue_des_textures);
+        let (sx, sy) = vue_des_textures.vers_l_ecran((t.coin.0, t.coin.1));
         let [corps, retrait, elevation] = t.mesures;
         let plume = (sx as f32 + s.world(retrait), sy as f32 - s.world(elevation));
         let (g, h, d, b) =

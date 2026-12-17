@@ -1538,3 +1538,72 @@ fn test_une_echelle_ne_se_borne_que_par_le_modele() {
         fautes.join("\n")
     );
 }
+
+// ── Une loi, un endroit : l'écran et le monde (fiche 405 § 4) ───────────────────────────────
+
+/// Une ligne qui écrit la loi de l'écran et du monde à la main : `(x − vue.x) / vue.scale` (vers
+/// le monde), `x * vue.scale + vue.x` ou `vue.x + x * vue.scale` (vers l'écran). Les longueurs
+/// (`largeur * vue.scale`) n'en sont pas : elles n'ont pas de décalage.
+fn copie_de_la_loi(ligne: &str) -> bool {
+    // Le mot qui commence ici : un chemin de champs (`vue.x`, `pass.vp.scale`).
+    let mot = |apres: &str| -> String {
+        apres
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '.')
+            .collect()
+    };
+    let decalage = |apres: &str| mot(apres).ends_with(".x") || mot(apres).ends_with(".y");
+    let echelle = |apres: &str| mot(apres).ends_with("scale");
+    let vers_le_monde = ligne.split(") / ").skip(1).any(echelle)
+        && (ligne.contains(".x) /") || ligne.contains(".y) /"));
+    let vers_l_ecran = ligne.split("scale + ").skip(1).any(decalage)
+        || [".x + ", ".y + "].iter().any(|d| {
+            ligne.split(d).skip(1).any(|apres| {
+                let terme = apres.split([',', ';']).next().unwrap_or("");
+                terme.split("* ").skip(1).any(echelle)
+            })
+        });
+    vers_le_monde || vers_l_ecran
+}
+
+#[test]
+fn test_le_lecteur_de_la_loi_voit_ses_trois_formes_et_pas_une_longueur() {
+    assert!(copie_de_la_loi("let m = ((x - vue.x) / vue.scale, 0.0);"));
+    assert!(copie_de_la_loi("let e = p.0 * vp.scale + vp.x;"));
+    assert!(copie_de_la_loi("x: vp.x + decalage.0 * vp.scale,"));
+    assert!(!copie_de_la_loi(
+        "let sw = (img.width * pass.vp.scale) as f32;"
+    ));
+    assert!(!copie_de_la_loi("let (x, y) = vp.vers_l_ecran(decalage);"));
+    // Un zoom autour d'un centre est une autre transformation.
+    assert!(!copie_de_la_loi("x: vue.x + centre.0 * (vue.scale - 1.0),"));
+}
+
+/// **La loi de l'écran et du monde ne s'écrit qu'une fois** (fiche 405) : sur `Viewport`
+/// (`vers_le_monde`, `vers_l_ecran`, `boite_a_l_ecran`, `boite_au_monde`), au noyau. Le noyau
+/// et le bureau en avaient neuf copies, dont trois du même centre de l'écran ; une copie à la main
+/// oublie l'échelle admise.
+#[test]
+fn test_la_loi_de_l_ecran_et_du_monde_ne_s_ecrit_que_sur_viewport() {
+    let loi = Path::new("types").join("board.rs");
+    let fautes: Vec<String> = [src_core(), src_desktop()]
+        .iter()
+        .flat_map(|r| sources(r))
+        .filter(|s| !s.chemin.ends_with(&loi))
+        .flat_map(|s| {
+            let chemin = court(&s.chemin);
+            s.texte
+                .lines()
+                .map(nue)
+                .filter(|l| copie_de_la_loi(l))
+                .map(|l| format!("{chemin} : {}", l.trim()))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        fautes.is_empty(),
+        "la loi de l'écran et du monde écrite à la main ; passer par Viewport::vers_le_monde ou \
+         vers_l_ecran :\n{}",
+        fautes.join("\n")
+    );
+}

@@ -35,7 +35,6 @@
 //! Journal des valeurs essayées : 09/10, une étendue par seconde au carré (première valeur).
 
 use crate::app::GlucoseApp;
-use crate::canvas::{screen_to_world, world_to_screen};
 use glucose_core::types::Viewport;
 
 /// Le canevas à l'écran, en pixels : là où la bande se mesure.
@@ -116,8 +115,8 @@ impl GlucoseApp {
             self.handle_resize_move(x, y);
         }
         if let Some((x1, y1, _, _)) = self.selection_box {
-            let (mx, my) = screen_to_world(x1, y1, &avant);
-            let (nx, ny) = world_to_screen(mx, my, &self.store.viewport());
+            let (mx, my) = avant.vers_le_monde((x1, y1));
+            let (nx, ny) = self.store.viewport().vers_l_ecran((mx, my));
             self.selection_box = Some((nx, ny, x, y));
             self.sonder();
         }

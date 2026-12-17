@@ -386,8 +386,8 @@ fn test_aucune_couture_entre_les_tuiles_a_une_echelle_non_dyadique() {
 
         // L'intérieur de la photo à l'écran, à trois pixels des bords pour ignorer l'arrondi
         // de son propre contour.
-        let (sx, sy) = crate::canvas::world_to_screen(50.0, 50.0, &store.viewport());
-        let (ex, ey) = crate::canvas::world_to_screen(950.0, 750.0, &store.viewport());
+        let (sx, sy) = store.viewport().vers_l_ecran((50.0, 50.0));
+        let (ex, ey) = store.viewport().vers_l_ecran((950.0, 750.0));
         let (ex, ey) = (ex.min(1280.0 - 3.0), ey.min(900.0 - 3.0));
         let mut trous = Vec::new();
         for y in (sy.max(3.0) as u32 + 3)..(ey as u32 - 3) {

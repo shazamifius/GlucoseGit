@@ -113,7 +113,7 @@ impl GlucoseApp {
     /// guides traversent l'écran, comme pour un glisser.
     pub(crate) fn suivre_le_fantome(&mut self) {
         let vp = self.store.viewport();
-        let point = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let point = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let fantome = self.placement_aimante(point);
         if fantome == self.ui.placement.fantome {
             return;

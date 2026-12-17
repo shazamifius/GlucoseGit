@@ -7,7 +7,6 @@
 //! garde sa taille d'écran à tout zoom.
 
 use super::PaintKit;
-use crate::canvas::world_to_screen;
 use crate::params::CurseurDuPair;
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Viewport;
@@ -33,7 +32,7 @@ pub(super) fn dessiner_les_curseurs(
 ) {
     let s = crate::theme::clamp_ui_scale(echelle_ui);
     for c in curseurs {
-        let (sx, sy) = world_to_screen(c.monde.0, c.monde.1, vp);
+        let (sx, sy) = vp.vers_l_ecran((c.monde.0, c.monde.1));
         let (x, y) = (sx as f32, sy as f32);
         let [r, g, b] = c.couleur;
         let mut sienne = Paint::default();
@@ -101,7 +100,7 @@ pub(crate) fn emprise(
     (vp, echelle_ui): (&Viewport, f32),
 ) -> (f32, f32, f32, f32) {
     let s = crate::theme::clamp_ui_scale(echelle_ui);
-    let (sx, sy) = world_to_screen(c.monde.0, c.monde.1, vp);
+    let (sx, sy) = vp.vers_l_ecran((c.monde.0, c.monde.1));
     let (x, y) = (sx as f32, sy as f32);
     let (px, py, w, h) = pilule_du_nom(typographie, c, (x, y), s);
     let droite = (x + 13.0 * s).max(px + w);

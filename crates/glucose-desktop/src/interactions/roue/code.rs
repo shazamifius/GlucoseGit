@@ -82,7 +82,7 @@ impl GlucoseApp {
             roue.vise = None;
         }
         let vue = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(f64::from(px), f64::from(py), &vue);
+        let (wx, wy) = vue.vers_le_monde((f64::from(px), f64::from(py)));
         if let Some(octets) = self.couleur_du_noeud_sous(wx, wy) {
             self.poser_la_couleur(octets);
         }
@@ -105,7 +105,7 @@ impl GlucoseApp {
             None
         } else {
             let vue = self.store.viewport();
-            let (wx, wy) = crate::canvas::screen_to_world(f64::from(ici.0), f64::from(ici.1), &vue);
+            let (wx, wy) = vue.vers_le_monde((f64::from(ici.0), f64::from(ici.1)));
             Some(self.couleur_du_noeud_sous(wx, wy))
         };
         let change = self.ui.roue.as_mut().is_some_and(|roue| {

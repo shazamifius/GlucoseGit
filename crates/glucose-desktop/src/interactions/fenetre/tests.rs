@@ -102,7 +102,7 @@ fn a_l_ecran(app: &GlucoseApp, original: &str) -> (f64, f64) {
         .expect("la copie");
     let b = copie.rect().expect("une boîte");
     let vp = app.store.viewport();
-    crate::canvas::world_to_screen(b.left + b.width / 2.0, b.top + b.height / 2.0, &vp)
+    vp.vers_l_ecran((b.left + b.width / 2.0, b.top + b.height / 2.0))
 }
 
 fn appuyer(app: &mut GlucoseApp, ici: (f64, f64)) {
@@ -174,7 +174,7 @@ fn test_lien_3_un_clic_sur_un_noeud_y_mene() {
     arriver(&mut app);
     let vp = app.store.viewport();
     let (l, _) = app.taille_de_la_fenetre();
-    let centre = crate::canvas::screen_to_world(f64::from(l) / 2.0, 400.0, &vp);
+    let centre = vp.vers_le_monde((f64::from(l) / 2.0, 400.0));
     assert!(
         (centre.0 - 40_550.0).abs() < 1.0,
         "sur la vraie place de « jeu » : {centre:?}"
@@ -352,7 +352,7 @@ fn test_lien_3_le_menu_ouvre_mene_et_ferme() {
     arriver(&mut app);
     let vp = app.store.viewport();
     let (l, _) = app.taille_de_la_fenetre();
-    let centre = crate::canvas::screen_to_world(f64::from(l) / 2.0, 400.0, &vp);
+    let centre = vp.vers_le_monde((f64::from(l) / 2.0, 400.0));
     assert!(
         (centre.0 - 40_550.0).abs() < 1.0,
         "sur « jeu » : {centre:?}"

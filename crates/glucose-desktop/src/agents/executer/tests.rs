@@ -548,7 +548,7 @@ fn une_page_a_l_ecran(app: &mut GlucoseApp, adresse: &str) -> (f64, f64) {
         scale: 1.0,
     };
     app.store.set_viewport(&b, vue);
-    crate::canvas::world_to_screen(5000.0, 5000.0, &app.store.viewport())
+    app.store.viewport().vers_l_ecran((5000.0, 5000.0))
 }
 
 fn cliquer(app: &mut GlucoseApp, (sx, sy): (f64, f64)) {

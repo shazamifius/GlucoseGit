@@ -5,7 +5,6 @@ use super::{
     document_color, operator_color, sticky_lines, StickyLayout, PILL_BORDER, PILL_FILL_ALPHA,
     PILL_FONT,
 };
-use crate::canvas::world_to_screen;
 use crate::renderer::pass::Pass;
 use crate::renderer::svg::{couleur, n, Svg};
 use crate::typography::{Face, TextStyle};
@@ -29,7 +28,7 @@ pub(in crate::renderer) fn sticky_en_svg(ctx: &Pass, ann: &Annotation, svg: &mut
         return;
     };
     let layout = StickyLayout::new(w as f32, h as f32).scaled(ctx.scale);
-    let (wx, wy) = world_to_screen(*x, *y, &ctx.vp);
+    let (wx, wy) = ctx.vp.vers_l_ecran((*x, *y));
     let at = (wx as f32, wy as f32);
     if let Some(op) = operator {
         let c = operator_color(*op);

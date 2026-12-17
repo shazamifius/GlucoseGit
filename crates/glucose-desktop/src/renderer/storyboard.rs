@@ -17,7 +17,6 @@
 //! couche du dessus — ce sont des prises, pas du contenu.
 
 use super::zone::{rgba, Boite, Rectangle};
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::renderer::pass::Clip;
 use crate::renderer::scale::{on_pixel_grid, WorldScale};
@@ -69,7 +68,7 @@ fn visibles<'a>(
         .toutes_les_cases(&board.id)
         .iter()
         .filter_map(|case| {
-            let (sx, sy) = world_to_screen(case.x, case.y, &pass.vp);
+            let (sx, sy) = pass.vp.vers_l_ecran((case.x, case.y));
             let boite = (
                 sx as f32,
                 sy as f32,
@@ -347,7 +346,7 @@ pub(crate) fn plus((x, y, w, h): Boite, densite: f32) -> [Boite; 2] {
 
 /// **La boîte d'une case à l'écran**, cadre seul — pour qui doit la toucher.
 pub(crate) fn boite_a_l_ecran(case: &StoryboardPanel, vp: &glucose_core::types::Viewport) -> Boite {
-    let (sx, sy) = world_to_screen(case.x, case.y, vp);
+    let (sx, sy) = vp.vers_l_ecran((case.x, case.y));
     let zoom = vp.scale as f32;
     (
         sx as f32,
@@ -423,7 +422,7 @@ fn dessiner_la_poignee(
         return;
     };
     let (x, y, w, h) = d.boite();
-    let (sx, sy) = world_to_screen(x, y, &pass.vp);
+    let (sx, sy) = pass.vp.vers_l_ecran((x, y));
     let scale = pass.echelle();
     let boite = (
         sx as f32,

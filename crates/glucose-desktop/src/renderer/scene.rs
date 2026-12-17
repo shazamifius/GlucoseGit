@@ -11,8 +11,6 @@
 pub mod grid;
 pub(super) mod image;
 pub(super) mod membranes;
-
-use crate::canvas::world_to_screen;
 use crate::theme::Theme;
 use glucose_core::smart_align::SnapGuides;
 use glucose_core::types::Viewport;
@@ -40,11 +38,11 @@ pub(super) fn traits_des_guides(
     let pixel = |centre: f64| (centre as f32 - 0.5).round();
     let haut = header_h.round();
     let verticaux = guides.x.iter().flatten().filter_map(|&gx| {
-        let x = pixel(world_to_screen(gx, 0.0, vp).0);
+        let x = pixel(vp.vers_l_ecran((gx, 0.0)).0);
         Rect::from_ltrb(x, haut, x + 1.0, hauteur)
     });
     let horizontaux = guides.y.iter().flatten().filter_map(|&gy| {
-        let sy = world_to_screen(0.0, gy, vp).1;
+        let sy = vp.vers_l_ecran((0.0, gy)).1;
         if sy < f64::from(header_h) {
             return None;
         }
@@ -69,12 +67,8 @@ pub(super) fn dessiner_le_fantome(
     fantome: glucose_core::geometry::Rect,
     vp: &Viewport,
 ) {
-    let a = world_to_screen(fantome.left, fantome.top, vp);
-    let b = world_to_screen(
-        fantome.left + fantome.width,
-        fantome.top + fantome.height,
-        vp,
-    );
+    let a = vp.vers_l_ecran((fantome.left, fantome.top));
+    let b = vp.vers_l_ecran((fantome.left + fantome.width, fantome.top + fantome.height));
     draw_selection_box(pixmap, theme, a, b);
 }
 

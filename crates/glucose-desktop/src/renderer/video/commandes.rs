@@ -5,8 +5,6 @@
 //!
 //! Elles se posent par-dessus tout, sur les deux voies, comme les ornements des photos
 //! (ORNEMENTS-1) ; un nœud trop petit à l'écran n'en porte pas.
-
-use crate::canvas::{screen_to_world, world_to_screen};
 use crate::params::ViewPass;
 use crate::renderer::magasin::Magasin;
 use glucose_core::store::Store;
@@ -62,7 +60,7 @@ impl Commandes {
 
 /// La boîte d'une image à l'écran (non tournée), et la rotation qui la tourne autour de son centre.
 fn boite_a_l_ecran(img: &BoardImage, vp: &Viewport) -> (f32, f32, f32, f32) {
-    let (x, y) = world_to_screen(img.x - img.width / 2.0, img.y - img.height / 2.0, vp);
+    let (x, y) = vp.vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
     let (l, h) = (img.width * vp.scale, img.height * vp.scale);
     (x as f32, y as f32, l as f32, h as f32)
 }
@@ -108,7 +106,7 @@ pub(crate) fn poser(pixmap: &mut PixmapMut, (_, pass): (&Store, ViewPass<'_>), m
         let libre = |(x, y): (f32, f32)| {
             let mut p = tiny_skia::Point::from_xy(x, y);
             tourner.map_points(std::slice::from_mut(&mut p));
-            let monde = screen_to_world(f64::from(p.x), f64::from(p.y), &pass.vp);
+            let monde = pass.vp.vers_le_monde((f64::from(p.x), f64::from(p.y)));
             !board.couvre(
                 &img.id,
                 glucose_core::geometry::Point::new(monde.0, monde.1),
@@ -280,7 +278,7 @@ fn absent_1_une_video_en_echec_n_a_pas_de_bouton() {
         let mut ui = crate::ui::UiState::new();
         let pixmap = crate::bench::render_frame(&mut renderer, &mut ui, &store, 800, 600);
         assert_eq!(renderer.magasin.echecs.contains(&src), echec);
-        let (cx, cy) = world_to_screen(400.0, 300.0, &store.viewport());
+        let (cx, cy) = store.viewport().vers_l_ecran((400.0, 300.0));
         let (cx, cy) = (cx as u32, cy as u32);
         (cx - 12..cx + 12).any(|x| {
             (cy - 12..cy + 12).any(|y| {

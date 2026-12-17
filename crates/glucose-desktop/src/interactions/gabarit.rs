@@ -7,7 +7,6 @@
 //! le fantôme la lit au mouvement, le clic la lit au clic — il se pose là où on l'a vu.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::dock::preset::GabaritIntent;
 use crate::dock::TabId;
 use glucose_core::gabarits::a_choisir;
@@ -46,7 +45,7 @@ impl GlucoseApp {
             .find(|c| c.id == id)?;
         let categories: Vec<&str> = choix.categories.iter().map(|c| c.0).collect();
         let vp = self.store.viewport();
-        let centre = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let centre = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         Some(rangee((choix.id, &categories), centre))
     }
 

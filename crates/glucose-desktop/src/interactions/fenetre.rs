@@ -115,7 +115,7 @@ impl GlucoseApp {
         let board = self.store.active_board()?;
         let (l, h) = self.taille_de_la_fenetre();
         let vp = self.store.viewport();
-        let ici = crate::canvas::screen_to_world(f64::from(l) / 2.0, f64::from(h) / 2.0, &vp);
+        let ici = vp.vers_le_monde((f64::from(l) / 2.0, f64::from(h) / 2.0));
         let pres = |id: &String| {
             glucose_core::arrow::emprise(board, id).map_or(0.0, |b| {
                 (b.left + b.width / 2.0 - ici.0).hypot(b.top + b.height / 2.0 - ici.1)
@@ -213,7 +213,7 @@ impl GlucoseApp {
         }
         self.ui.appui_dans_la_fenetre = None;
         let vp = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         self.store.clear_selection();
         self.renderer.sync_spatial_index(&self.store);
         if let Some(c) = self.pick_candidate_at(wx, wy) {

@@ -202,8 +202,8 @@ mod tests {
         let (a, b) = (vue(13.5, -7.25, 0.0125), vue(-400.0, 91.0, 0.0173));
         let s = Similitude::entre((a.x, a.y, a.scale), &b);
         for (wx, wy) in [(0.0, 0.0), (1000.0, -2000.0), (54_321.0, 12_345.5)] {
-            let (ax, ay) = (wx * a.scale + a.x, wy * a.scale + a.y);
-            let (bx, by) = (wx * b.scale + b.x, wy * b.scale + b.y);
+            let (ax, ay) = a.vers_l_ecran((wx, wy));
+            let (bx, by) = b.vers_l_ecran((wx, wy));
             assert!((ax * s.rapport + s.tx - bx).abs() < 1e-9);
             assert!((ay * s.rapport + s.ty - by).abs() < 1e-9);
         }

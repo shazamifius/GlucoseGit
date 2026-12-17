@@ -265,7 +265,7 @@ fn les_tuiles_retenues_couvrent_tout_l_ecran() {
     assert!(Adresse::echelle(niveau) <= vue.scale);
 
     for (sx, sy) in [(0.0, 0.0), (960.0, 540.0), (1919.0, 1079.0)] {
-        let (wx, wy) = crate::canvas::screen_to_world(sx, sy, &vue);
+        let (wx, wy) = vue.vers_le_monde((sx, sy));
         assert!(
             tuiles.contains(&Adresse::contenant(niveau, wx, wy)),
             "le point d'ecran ({sx}, {sy}) n'est couvert par aucune tuile"

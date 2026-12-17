@@ -15,7 +15,6 @@
 
 use super::super::fils::bandes_utiles;
 use super::{Couverture, Place, Portee, Tuiles, COTE_TUILE};
-use crate::canvas::world_to_screen;
 use glucose_core::occlusion::Boite;
 use glucose_core::report::{reporter, Melange, Pose, Vue, VueMut};
 use glucose_core::tuile::{Adresse, Empreinte};
@@ -159,7 +158,7 @@ fn composer(
         return 0;
     };
     let couverte = place.adresse.couvre();
-    let (x, y) = world_to_screen(couverte.left, couverte.top, &place.vp);
+    let (x, y) = place.vp.vers_l_ecran((couverte.left, couverte.top));
     let (octets_src, _) = tuile.data().as_chunks::<4>();
     // La tuile connaît ses plages : à l'échelle exacte, la composition ne lit plus un alpha.
     let Some(src) = Vue::nouvelle(octets_src, tuile.width(), tuile.height())

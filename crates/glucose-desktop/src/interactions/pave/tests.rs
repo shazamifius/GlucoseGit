@@ -203,9 +203,9 @@ fn test_la_vue_suit_la_similitude_point_par_point() {
     ] {
         let (avant, apres, _) = jouer(m);
         for q in [(0.0, 0.0), (300.0, 200.0), (1100.0, 650.0)] {
-            let monde = crate::canvas::screen_to_world(q.0, q.1, &avant);
+            let monde = avant.vers_le_monde((q.0, q.1));
             let (x, y) = appliquer(&m, q);
-            let ici = crate::canvas::screen_to_world(x, y, &apres);
+            let ici = apres.vers_le_monde((x, y));
             assert!(
                 (ici.0 - monde.0).abs() < 1e-6 && (ici.1 - monde.1).abs() < 1e-6,
                 "{m:?} : le point montré en {q:?} doit l'être en ({x}, {y})"

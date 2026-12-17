@@ -3,7 +3,6 @@
 
 use super::{vue_sur_la_case, Temps};
 use crate::app::GlucoseApp;
-use crate::canvas::world_to_screen;
 use crate::plateforme::pave::Mouvement;
 use glucose_core::store::storyboard::Grille;
 use glucose_core::types::Viewport;
@@ -76,8 +75,8 @@ fn test_la_case_remplit_l_ecran_a_ses_proportions() {
     let cadre = (100.0, 50.0, 320.0, 180.0);
     for ecran in [(0.0, 0.0, 1440.0, 900.0), (0.0, 24.0, 412.0, 860.0)] {
         let vue = vue_sur_la_case(cadre, ecran);
-        let (gx, gy) = world_to_screen(cadre.0, cadre.1, &vue);
-        let (dx, dy) = world_to_screen(cadre.0 + cadre.2, cadre.1 + cadre.3, &vue);
+        let (gx, gy) = vue.vers_l_ecran((cadre.0, cadre.1));
+        let (dx, dy) = vue.vers_l_ecran((cadre.0 + cadre.2, cadre.1 + cadre.3));
         let (cx, cy) = ((gx + dx) / 2.0, (gy + dy) / 2.0);
         assert!((cx - (ecran.0 + ecran.2 / 2.0)).abs() < 1e-9);
         assert!((cy - (ecran.1 + ecran.3 / 2.0)).abs() < 1e-9);

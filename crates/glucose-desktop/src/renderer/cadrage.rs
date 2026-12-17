@@ -243,7 +243,6 @@ impl Cadrage {
 const MARGE_DU_CULLING: f64 = 200.0;
 
 use super::Renderer;
-use crate::canvas::screen_to_world;
 use glucose_core::quadtree::noeud_au_rang;
 use glucose_core::store::Store;
 use glucose_core::types::Board;
@@ -254,7 +253,7 @@ impl Renderer {
     /// # Les deux transformations, et pourquoi une seule ligne les porte
     ///
     /// La scene se rend dans le repere du pixmap cible, qui n'est pas toujours celui de la
-    /// fenetre. `world_to_screen` vaut `monde x echelle + vp`, ce qui suffit a tout dire :
+    /// fenetre. `vers_l_ecran` vaut `monde x echelle + vp`, ce qui suffit a tout dire :
     ///
     /// * la **reduction** -- diviser l'ecran par `f` revient a diviser l'echelle ET la
     ///   translation par `f`. Rien d'autre n'a besoin de le savoir : le culling se resserre
@@ -295,8 +294,8 @@ impl Renderer {
         let (x0, y0, x1, y1) = cadrage
             .zone
             .unwrap_or((0.0, 0.0, width as f32, height as f32));
-        let (min_wx, min_wy) = screen_to_world(f64::from(x0), f64::from(y0.max(header_h)), &vp);
-        let (max_wx, max_wy) = screen_to_world(f64::from(x1), f64::from(y1), &vp);
+        let (min_wx, min_wy) = vp.vers_le_monde((f64::from(x0), f64::from(y0.max(header_h))));
+        let (max_wx, max_wy) = vp.vers_le_monde((f64::from(x1), f64::from(y1)));
         let rect = (min_wx, min_wy, max_wx, max_wy);
         // **Une seule requête par image** (PHOTO-1) : le dessous, le confié et le dessus regardent
         // la même vue du même document, et la refaisaient chacun.

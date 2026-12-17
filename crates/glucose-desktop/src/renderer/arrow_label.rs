@@ -22,7 +22,6 @@
 //! La saisie accepte donc le texte tel qu'il vient, sans jamais le replier.
 
 use super::pass::Pass;
-use crate::canvas::world_to_screen;
 use crate::renderer::TextEditSession;
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Annotation;
@@ -138,7 +137,7 @@ pub(super) fn draw_arrow_label(
     // De loin, l'étiquette reste : trop petite pour se lire, son texte montre le gris de son
     // encre (GRIS-2, fiche 96).
     let leve = if lifted { LABEL_LIFT } else { 0.0 };
-    let (sx, sy) = world_to_screen(wx, wy - leve, &ctx.vp);
+    let (sx, sy) = ctx.vp.vers_l_ecran((wx, wy - leve));
     let (cx, cy) = (sx as f32, sy as f32);
 
     let size = scale.world(LABEL_CORPS);
@@ -275,7 +274,7 @@ pub(super) fn etiquette_en_svg(
     };
     let (typography, theme, scale) = (ctx.typography, ctx.theme, ctx.scale);
     let leve = if lifted { LABEL_LIFT } else { 0.0 };
-    let (sx, sy) = world_to_screen(wx, wy - leve, &ctx.vp);
+    let (sx, sy) = ctx.vp.vers_l_ecran((wx, wy - leve));
     let (cx, cy) = (sx as f32, sy as f32);
     let size = scale.world(LABEL_CORPS);
     let (text_w, text_h) = typography.measure_text(text, size, Face::Regular);

@@ -152,7 +152,7 @@
  {
   "nom": "121 le bouton du milieu n'appuie pas dans la fenêtre",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "self.appuyer_dans_la_fenetre(crate::canvas::screen_to_world(x, y, &vue), true);",
+  "avant": "self.appuyer_dans_la_fenetre(vue.vers_le_monde((x, y)), true);",
   "apres": "let _ = (x, y, vue);",
   "cmd": [
    "cargo",

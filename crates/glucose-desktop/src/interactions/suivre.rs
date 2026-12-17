@@ -53,7 +53,7 @@ impl GlucoseApp {
         let id = self.store.selected_arrows()[0].id().to_string();
         let (l, h) = self.taille_de_la_fenetre();
         let vp = self.store.viewport();
-        let centre = crate::canvas::screen_to_world(f64::from(l) / 2.0, f64::from(h) / 2.0, &vp);
+        let centre = vp.vers_le_monde((f64::from(l) / 2.0, f64::from(h) / 2.0));
         self.suivre_le_lien(&id, centre)
     }
 

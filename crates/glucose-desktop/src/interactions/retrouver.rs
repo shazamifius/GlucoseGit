@@ -113,7 +113,7 @@ mod tests {
         crate::interactions::resize::tests::render_frame(&mut app);
         let src = parti.to_string_lossy().to_string();
         app.renderer.magasin.echecs.insert(src.clone());
-        app.mouse_pos = crate::canvas::world_to_screen(3000.0, 3000.0, &app.store.viewport());
+        app.mouse_pos = app.store.viewport().vers_l_ecran((3000.0, 3000.0));
         assert!(
             !app.toucher_une_video(),
             "pas de ▶ sur une vidéo introuvable"

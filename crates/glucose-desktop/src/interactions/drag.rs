@@ -1,7 +1,6 @@
 //! Gestion du glisser-déplacer d'éléments avec alignement intelligent (SNAP-1).
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use glucose_core::geometry::Rect;
 use glucose_core::hit_priority::PickOwner;
 use glucose_core::smart_align::{snap_move_sur, union_rect, AlignRect, SnapGuides};
@@ -179,7 +178,7 @@ impl GlucoseApp {
     pub fn handle_item_drag_move(&mut self, screen_x: f64, screen_y: f64) {
         let active_bid = self.store.project.active_board_id.clone();
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(screen_x, screen_y, &vp);
+        let (wx, wy) = vp.vers_le_monde((screen_x, screen_y));
         let k = self.glisser.reduction.unwrap_or(1.0);
         let (raw_dx, raw_dy) = au_pixel_entier(
             (
@@ -247,7 +246,7 @@ impl GlucoseApp {
     /// **RANGER-2 — le dossier où lâcher range la sélection** : sous le pointeur, celui qu'un
     /// clic y prendrait (le même arbitre), s'il n'est pas emporté par elle.
     fn dossier_sous(&self, screen_x: f64, screen_y: f64) -> Option<String> {
-        let (wx, wy) = screen_to_world(screen_x, screen_y, &self.store.viewport());
+        let (wx, wy) = self.store.viewport().vers_le_monde((screen_x, screen_y));
         self.pick_candidates_at(wx, wy)
             .into_iter()
             .find(|c| {

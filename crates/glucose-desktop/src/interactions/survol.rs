@@ -19,7 +19,7 @@ impl GlucoseApp {
     /// visée pour les deux.
     pub(crate) fn suivre_le_survol(&mut self) {
         let vp = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let candidat = self.pick_candidate_at(wx, wy);
         let fleche = candidat
             .as_ref()
@@ -40,7 +40,7 @@ impl GlucoseApp {
     pub(crate) fn souris_dans_le_monde(&self) -> Option<(f64, f64)> {
         (self.curseur.vu && !self.au_doigt()).then(|| {
             let vp = self.store.viewport();
-            crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp)
+            vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1))
         })
     }
 
@@ -66,8 +66,8 @@ impl GlucoseApp {
         };
         let (l, h) = self.taille_de_la_fenetre();
         let vp = self.store.viewport();
-        let (x0, y0) = crate::canvas::screen_to_world(0.0, 0.0, &vp);
-        let (x1, y1) = crate::canvas::screen_to_world(f64::from(l), f64::from(h), &vp);
+        let (x0, y0) = vp.vers_le_monde((0.0, 0.0));
+        let (x1, y1) = vp.vers_le_monde((f64::from(l), f64::from(h)));
         let rangs = self
             .renderer
             .rangs_du_present(&self.store, (x0, y0, x1, y1));
@@ -103,7 +103,7 @@ impl GlucoseApp {
     pub(crate) fn suivre_le_noeud_pressenti(&mut self) {
         let pressenti = if self.ui.active_tool == ActiveTool::Arrow {
             let vp = self.store.viewport();
-            let point = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+            let point = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
             self.snap_for_arrow(point, &[]).node
         } else {
             None
@@ -141,7 +141,7 @@ impl GlucoseApp {
     fn badge_sous_la_souris(&self) -> Option<String> {
         let board = self.store.active_board()?;
         let vp = self.store.viewport();
-        let point = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let point = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         if let Some(id) = self.badge_parmi(board, self.rangs_autour(point), point, None) {
             return Some(id);
         }

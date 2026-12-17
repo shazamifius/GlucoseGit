@@ -12,7 +12,6 @@
 //! tracé, le relâchement la lit au relâchement — il se pose là où on l'a vu.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::interactions::placement::Fantome;
 use crate::ui::ActiveTool;
 use glucose_core::smart_align::{AlignRect, SnapGuides};
@@ -54,7 +53,10 @@ impl GlucoseApp {
         if !trace {
             return false;
         }
-        let depart = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &self.store.viewport());
+        let depart = self
+            .store
+            .viewport()
+            .vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         self.ui.placement.trace = Some(Trace {
             depart,
             depart_ecran: self.mouse_pos,
@@ -76,7 +78,7 @@ impl GlucoseApp {
         if trace.point.is_none() && ecart <= tremblement {
             return true;
         }
-        let (x, y) = screen_to_world(souris.0, souris.1, &vp);
+        let (x, y) = vp.vers_le_monde((souris.0, souris.1));
         trace.point = Some((x + trace.decalage.0, y + trace.decalage.1));
         let trace = *trace;
         // Sous une membrane ou un dossier, le fantôme est le rectangle lui-même.
@@ -147,9 +149,9 @@ impl GlucoseApp {
         let trace = self.ui.placement.trace.as_ref()?;
         self.ui.placement.storyboard?;
         let vp = self.store.viewport();
-        let (x1, y1) = crate::canvas::world_to_screen(trace.depart.0, trace.depart.1, &vp);
+        let (x1, y1) = vp.vers_l_ecran((trace.depart.0, trace.depart.1));
         let point = trace.point?;
-        let (x2, y2) = crate::canvas::world_to_screen(point.0, point.1, &vp);
+        let (x2, y2) = vp.vers_l_ecran((point.0, point.1));
         Some((x1, y1, x2, y2))
     }
 

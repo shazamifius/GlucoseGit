@@ -8,7 +8,6 @@ use super::super::magasin::Magasin;
 use super::super::pass::Clip;
 
 use super::super::{photo, vignette, PaintKit};
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use glucose_core::cout::{finesse_pour, Cout, Finesse};
 use glucose_core::occlusion::{self, Calque};
@@ -144,7 +143,9 @@ pub(in crate::renderer) fn draw_images(
             cachees += 1.0;
             continue;
         }
-        let (wx, wy) = world_to_screen(img.x - img.width / 2.0, img.y - img.height / 2.0, &pass.vp);
+        let (wx, wy) = pass
+            .vp
+            .vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
         let (sx, sy) = (wx as f32, wy as f32);
         let sw = (img.width * pass.vp.scale) as f32;
         let sh = (img.height * pass.vp.scale) as f32;

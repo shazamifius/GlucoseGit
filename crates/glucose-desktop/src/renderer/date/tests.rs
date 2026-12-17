@@ -66,8 +66,9 @@ fn chauds(store: &Store, (x0, y0, x1, y1): (u32, u32, u32, u32)) -> usize {
 fn coin(store: &Store, id: &str) -> (u32, u32) {
     let board = store.active_board().expect("le tableau");
     let b = glucose_core::arrow::emprise(board, id).expect("sa boîte");
-    let (x, y) =
-        crate::canvas::world_to_screen(b.left + b.width, b.top + b.height, &board.viewport);
+    let (x, y) = board
+        .viewport
+        .vers_l_ecran((b.left + b.width, b.top + b.height));
     (x as u32, y as u32)
 }
 

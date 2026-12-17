@@ -137,11 +137,7 @@ impl GlucoseApp {
         let (deplacement, zoom) = match (self.vues.precedente, dt > 0.0) {
             (Some(avant), true) => {
                 let centre = (ecran.width / 2.0, ecran.height / 2.0);
-                let monde = (
-                    (centre.0 - avant.x) / avant.scale,
-                    (centre.1 - avant.y) / avant.scale,
-                );
-                let apres = (monde.0 * vue.scale + vue.x, monde.1 * vue.scale + vue.y);
+                let apres = vue.vers_l_ecran(avant.vers_le_monde(centre));
                 let deplacement = (apres.0 - centre.0).hypot(apres.1 - centre.1);
                 // Au bord, le zoom écarte de la demi-diagonale fois le rapport des échelles.
                 let demi_diagonale = ecran.width.hypot(ecran.height) / 2.0;

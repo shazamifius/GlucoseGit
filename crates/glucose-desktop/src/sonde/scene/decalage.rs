@@ -68,7 +68,7 @@ pub(super) fn bandes_decouvertes(
 ) -> Vec<Rect> {
     let (l, h) = (f64::from(l), f64::from(h));
     let (dx, dy) = (f64::from(dx), f64::from(dy));
-    let monde = |x: f64, y: f64| ((x - vue.x) / vue.scale, (y - vue.y) / vue.scale);
+    let monde = |x: f64, y: f64| vue.vers_le_monde((x, y));
     let mut bandes = Vec::with_capacity(2);
     if dx != 0.0 {
         let (x0, x1) = if dx > 0.0 { (0.0, dx) } else { (l + dx, l) };

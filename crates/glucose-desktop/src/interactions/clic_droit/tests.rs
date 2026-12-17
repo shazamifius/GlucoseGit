@@ -15,7 +15,7 @@ fn deux_images() -> GlucoseApp {
     }
     for (id, (x, y)) in [("ici", ICI), ("la", LA)] {
         let vp = app.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(x, y, &vp);
+        let (wx, wy) = vp.vers_le_monde((x, y));
         app.store.add_image(
             &board,
             BoardImage::new(id.to_string(), wx - 40.0, wy - 40.0, 100.0, 100.0),
@@ -64,7 +64,7 @@ fn test_37_l_interieur_d_une_membrane_reste_du_vide() {
     let mut app = deux_images();
     let board = app.store.project.active_board_id.clone();
     let vp = app.store.viewport();
-    let (wx, wy) = crate::canvas::screen_to_world(100.0, 500.0, &vp);
+    let (wx, wy) = vp.vers_le_monde((100.0, 500.0));
     app.store
         .add_annotation(&board, Annotation::membrane("m", wx, wy, 400.0, 300.0));
     app.store.clear_selection();
@@ -79,7 +79,7 @@ fn test_37_sous_la_bande_du_haut_rien_ne_se_choisit() {
     let mut app = deux_images();
     let board = app.store.project.active_board_id.clone();
     let vp = app.store.viewport();
-    let (wx, wy) = crate::canvas::screen_to_world(600.0, 20.0, &vp);
+    let (wx, wy) = vp.vers_le_monde((600.0, 20.0));
     app.store.add_image(
         &board,
         BoardImage::new("cachee".to_string(), wx - 40.0, wy - 40.0, 100.0, 100.0),

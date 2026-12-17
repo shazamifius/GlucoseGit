@@ -31,11 +31,9 @@ pub(crate) fn poser(
         let Some(texte) = magasin.legende_de_l_affiche(img) else {
             continue;
         };
-        let (x, y) = crate::canvas::world_to_screen(
-            img.x - img.width / 2.0,
-            img.y - img.height / 2.0,
-            &pass.vp,
-        );
+        let (x, y) = pass
+            .vp
+            .vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
         let (l, h) = (
             (img.width * pass.vp.scale) as f32,
             (img.height * pass.vp.scale) as f32,
@@ -101,7 +99,6 @@ fn poser_le_texte(
 #[cfg(test)]
 #[test]
 fn legende_198_un_noeud_tourne_garde_sa_legende() {
-    use crate::canvas::world_to_screen;
     let src = "/sur/un/autre/pc/v.mp4".to_string();
     let mut store = Store::new("v");
     let board = store.project.active_board_id.clone();
@@ -114,7 +111,7 @@ fn legende_198_un_noeud_tourne_garde_sa_legende() {
     renderer.magasin.echecs.insert(src);
     let mut ui = crate::ui::UiState::new();
     let pixmap = crate::bench::render_frame(&mut renderer, &mut ui, &store, 800, 600);
-    let (cx, cy) = world_to_screen(400.0, 300.0, &store.viewport());
+    let (cx, cy) = store.viewport().vers_l_ecran((400.0, 300.0));
     let (cx, cy) = (cx as u32, cy as u32);
     let bande = (TAILLE + 2.0 * MARGE) as u32;
     let blanc = |xs: std::ops::Range<u32>, ys: std::ops::Range<u32>| {

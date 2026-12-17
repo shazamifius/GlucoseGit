@@ -143,10 +143,7 @@ impl Chemin {
 
 /// Le centre de la vue et sa largeur, en unités du monde.
 fn decomposer(vue: Viewport, ecran: ScreenSize) -> ((f64, f64), f64) {
-    let centre = (
-        (ecran.width / 2.0 - vue.x) / vue.scale,
-        (ecran.height / 2.0 - vue.y) / vue.scale,
-    );
+    let centre = vue.vers_le_monde((ecran.width / 2.0, ecran.height / 2.0));
     (centre, ecran.width / vue.scale)
 }
 

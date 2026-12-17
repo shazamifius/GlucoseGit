@@ -213,7 +213,7 @@ fn test_lien_1_les_liens_qu_on_regarde_restent_pleins() {
 /// L'encre d'une bande verticale au milieu du lien, loin des nœuds, dans la dernière image.
 fn encre_au_milieu(app: &GlucoseApp) -> f64 {
     let pixmap = app.pixmap.as_ref().expect("une image");
-    let (x, y) = crate::canvas::world_to_screen(1600.0, 100.0, &app.store.viewport());
+    let (x, y) = app.store.viewport().vers_l_ecran((1600.0, 100.0));
     (x as u32 - 2..x as u32 + 2)
         .flat_map(|x| (y as u32 - 12..y as u32 + 12).map(move |y| (x, y)))
         .map(|(x, y)| {
@@ -237,7 +237,7 @@ fn test_lien_1_le_survol_d_un_bout_allume_son_lien() {
         encre_au_milieu(&sans)
     };
     let vers = |app: &mut GlucoseApp, monde: (f64, f64)| {
-        let ecran = crate::canvas::world_to_screen(monde.0, monde.1, &app.store.viewport());
+        let ecran = app.store.viewport().vers_l_ecran((monde.0, monde.1));
         app.prendre_la_salissure();
         app.handle_cursor_moved(PhysicalPosition::new(ecran.0, ecran.1));
         let sale = app.prendre_la_salissure() != Salissure::Rien;

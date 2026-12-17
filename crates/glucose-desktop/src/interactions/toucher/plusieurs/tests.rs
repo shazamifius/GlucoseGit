@@ -33,8 +33,8 @@ fn deux_images() -> (GlucoseApp, (f64, f64), (f64, f64)) {
         .add_image(&board, BoardImage::new("b", 300.0, 0.0, 100.0, 100.0));
     app.store.clear_selection();
     let vp = app.store.viewport();
-    let a = crate::canvas::world_to_screen(50.0, 50.0, &vp);
-    let b = crate::canvas::world_to_screen(350.0, 50.0, &vp);
+    let a = vp.vers_l_ecran((50.0, 50.0));
+    let b = vp.vers_l_ecran((350.0, 50.0));
     (app, a, b)
 }
 

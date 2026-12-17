@@ -114,12 +114,11 @@ fn test_alt_sur_un_coin_du_groupe_le_fait_tourner() {
 
 /// Appuie, à la vraie souris, au centre de l'image `id` — sur le nœud, loin des coins du groupe.
 fn appuyer_sur(app: &mut GlucoseApp, id: &str) {
-    use crate::canvas::world_to_screen;
     use winit::dpi::PhysicalPosition;
     use winit::event::MouseButton;
     super::tests::render_frame(app);
     let (cx, cy) = centre(app, id);
-    let (sx, sy) = world_to_screen(cx, cy, &app.store.viewport());
+    let (sx, sy) = app.store.viewport().vers_l_ecran((cx, cy));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, 1440.0, 900.0);
 }

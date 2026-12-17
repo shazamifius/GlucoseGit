@@ -9,7 +9,7 @@
 //!
 //! # Comment la région est rendue
 //!
-//! `world_to_screen` vaut `monde × échelle + vp`. Décaler la vue de `-x0` revient donc
+//! `vers_l_ecran` vaut `monde × échelle + vp`. Décaler la vue de `-x0` revient donc
 //! exactement à déplacer l'origine de l'écran en `x0` : rendre la région `(x0, y0, w, h)` dans
 //! une image de `w × h`, c'est rendre la scène entière avec `vp.x -= x0`.
 //!

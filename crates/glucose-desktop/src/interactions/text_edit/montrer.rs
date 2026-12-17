@@ -205,7 +205,7 @@ mod tests {
         let lieu = Rect::new(100.0, -20.0, 400.0, 20.0);
         let cible = vue_qui_montre(lieu, vue(0.0, 60.0, 1.0), CANEVAS).expect("la vue glisse");
         assert_eq!((cible.x, cible.scale), (0.0, 1.0));
-        let haut_a_l_ecran = lieu.top * cible.scale + cible.y;
+        let haut_a_l_ecran = cible.vers_l_ecran((0.0, lieu.top)).1;
         assert!(
             (haut_a_l_ecran - (80.0 + 20.0)).abs() < 1e-9,
             "le titre sous le bandeau, à sa hauteur d'air : {haut_a_l_ecran}"
@@ -268,7 +268,7 @@ mod tests {
         app.start_text_edit("m".into(), String::new());
         let cible = app.vol.cible().expect("la vue glisse vers le titre");
         let bande = glucose_core::membrane_titre::bande(Rect::new(0.0, 0.0, 480.0, 240.0));
-        let haut = bande.top * cible.scale + cible.y;
+        let haut = cible.vers_l_ecran((0.0, bande.top)).1;
         assert!(
             haut >= f64::from(app.ui.header_height()),
             "à l'arrivée, le titre est sous le bandeau : {haut}"
@@ -343,8 +343,10 @@ mod tests {
             police,
         );
         let h = f64::from(corps.line_height);
-        let haut = (boite.origin.1 + f64::from(TEXT_ORIGIN.1) + rang as f64 * h) * v.scale + v.y;
-        let gauche = (boite.origin.0 + f64::from(TEXT_ORIGIN.0 + x)) * v.scale + v.x;
+        let (gauche, haut) = v.vers_l_ecran((
+            boite.origin.0 + f64::from(TEXT_ORIGIN.0 + x),
+            boite.origin.1 + f64::from(TEXT_ORIGIN.1) + rang as f64 * h,
+        ));
         (haut, haut + h * v.scale, gauche)
     }
 

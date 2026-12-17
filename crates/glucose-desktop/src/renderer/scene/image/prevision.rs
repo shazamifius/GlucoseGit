@@ -11,7 +11,6 @@
 
 use super::super::super::magasin::Magasin;
 use super::super::super::photo;
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use glucose_core::cout::{Cout, Finesse, Travail};
 use glucose_core::occlusion::{self, Calque};
@@ -132,7 +131,9 @@ pub(super) fn boite_ecran(
     img: &glucose_core::types::BoardImage,
     pass: &ViewPass<'_>,
 ) -> (f32, f32, f32, f32) {
-    let (wx, wy) = world_to_screen(img.x - img.width / 2.0, img.y - img.height / 2.0, &pass.vp);
+    let (wx, wy) = pass
+        .vp
+        .vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
     (
         wx as f32,
         wy as f32,

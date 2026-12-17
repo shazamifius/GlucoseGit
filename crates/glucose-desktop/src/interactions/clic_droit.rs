@@ -15,7 +15,7 @@ impl GlucoseApp {
             return;
         }
         let vp = self.store.viewport();
-        let (wx, wy) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         self.renderer.sync_spatial_index(&self.store);
         let Some(vise) = self.pick_candidate_at(wx, wy) else {
             return;

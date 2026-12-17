@@ -6,7 +6,6 @@
 //! déplacement ne l'atteint pas.
 
 use super::*;
-use crate::canvas::world_to_screen;
 use crate::params::{Pointer, SceneOverlay};
 use glucose_core::types::BoardImage;
 use tiny_skia::Pixmap;
@@ -64,7 +63,7 @@ pub(super) fn press_on(app: &mut GlucoseApp, id: &str) {
         .active_board()
         .and_then(|b| b.images.iter().find(|i| i.id == id))
         .expect("image");
-    let (sx, sy) = world_to_screen(img.x, img.y, &vp);
+    let (sx, sy) = vp.vers_l_ecran((img.x, img.y));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
 }
@@ -466,7 +465,7 @@ fn test_memb_1_une_membrane_garde_ce_qu_on_y_lache_et_l_emporte() {
     app.store.clear_selection();
     app.store.select_annotation("M".into(), false);
     let vp = app.store.viewport();
-    let (sx, sy) = world_to_screen(650.0, -150.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((650.0, -150.0));
     app.init_item_drag(650.0, -150.0);
     app.handle_item_drag_move(sx + 100.0 * vp.scale, sy);
     app.finish_item_drag();
@@ -500,8 +499,8 @@ fn test_glisser_2_une_main_fractionnaire_avance_de_pixels_entiers() {
     app.store.select_image("I1".into(), false);
     let vp = app.store.viewport();
     let x0 = image_x(&app, "I1");
-    let phase = |x: f64| world_to_screen(x, 0.0, &vp).0.rem_euclid(1.0);
-    let (sx, sy) = world_to_screen(10.0, 0.0, &vp);
+    let phase = |x: f64| vp.vers_l_ecran((x, 0.0)).0.rem_euclid(1.0);
+    let (sx, sy) = vp.vers_l_ecran((10.0, 0.0));
     app.init_item_drag(10.0, 0.0);
     for pas in [0.37, 10.37, 25.81, 40.5, 77.123] {
         app.handle_item_drag_move(sx + pas, sy + 0.61);

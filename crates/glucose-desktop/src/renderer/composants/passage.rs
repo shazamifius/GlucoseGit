@@ -6,7 +6,7 @@ use glucose_core::types::Viewport;
 
 /// **D'un point de la vue des textures au même point de l'écran** : `écran = k × point + d`, la
 /// transformation exacte entre deux vues, puisque `écran = monde × échelle + vue`
-/// ([`crate::canvas::world_to_screen`]). La carte graphique pose la texture par elle.
+/// ([`Viewport::vers_l_ecran`](glucose_core::types::Viewport::vers_l_ecran)). La carte graphique pose la texture par elle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct VersLEcran {
     k: f64,

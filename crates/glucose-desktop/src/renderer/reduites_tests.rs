@@ -87,7 +87,7 @@ fn mode_3_le_cadrage_prete_sa_vue_a_la_minimisee() {
         .contournement
         .and_then(|c| c.bouts);
     assert_eq!(bouts.map(|b| b.cadre), Some(Some(0)));
-    let coin = crate::canvas::world_to_screen(100.0, 200.0, &sv[0].vp);
+    let coin = (sv[0].vp).vers_l_ecran((100.0, 200.0));
     assert_eq!(
         coin,
         (100.0, 200.0),

@@ -2,7 +2,6 @@
 //! c'est **le même choix** que le parcours du tableau entier.
 
 use crate::app::GlucoseApp;
-use crate::canvas::world_to_screen;
 use crate::ui::ActiveTool;
 use glucose_core::types::{Annotation, BoardImage, CanvasFolder};
 use winit::dpi::PhysicalPosition;
@@ -107,10 +106,10 @@ fn test_snap_3_la_pointe_n_accroche_pas_sa_source() {
     let tirer = |app: &mut GlucoseApp, vers: (f64, f64)| -> Option<String> {
         app.ui.active_tool = ActiveTool::Arrow;
         let vp = app.store.viewport();
-        let (sx, sy) = world_to_screen(50.0, 30.0, &vp);
+        let (sx, sy) = vp.vers_l_ecran((50.0, 30.0));
         app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
         app.handle_mouse_down(MouseButton::Left, 1200.0, 800.0);
-        let (tx, ty) = world_to_screen(vers.0, vers.1, &vp);
+        let (tx, ty) = vp.vers_l_ecran((vers.0, vers.1));
         app.handle_cursor_moved(PhysicalPosition::new(tx, ty));
         app.handle_mouse_up(MouseButton::Left);
         app.store
@@ -149,10 +148,10 @@ fn test_arrow_4_une_fleche_se_tire_dans_une_membrane() {
     app.une_image_sans_fenetre((1200, 800));
     app.ui.active_tool = ActiveTool::Arrow;
     let vp = app.store.viewport();
-    let (sx, sy) = world_to_screen(250.0, 400.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((250.0, 400.0));
     app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
     app.handle_mouse_down(MouseButton::Left, 1200.0, 800.0);
-    let (tx, ty) = world_to_screen(650.0, 350.0, &vp);
+    let (tx, ty) = vp.vers_l_ecran((650.0, 350.0));
     app.handle_cursor_moved(PhysicalPosition::new(tx, ty));
     app.handle_mouse_up(MouseButton::Left);
     let bouts = app.store.active_board().and_then(|b| {

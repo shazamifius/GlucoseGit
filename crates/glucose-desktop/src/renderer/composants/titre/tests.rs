@@ -4,7 +4,6 @@
 
 use super::super::Regime;
 use super::{titre_par_la_carte, TitreDuMonde};
-use crate::canvas::world_to_screen;
 use crate::renderer::scale::WorldScale;
 use crate::renderer::{Regard, Renderer};
 use crate::typography::{Face, TextStyle};
@@ -55,7 +54,7 @@ fn ecart(texte: &str, corps: f32, vp: Viewport) -> Ecart {
     let kit = renderer.kit();
     let t = titre(texte, corps);
     let s = WorldScale::new(vp.scale, 1.0);
-    let (sx, sy) = world_to_screen(t.coin.0, t.coin.1, &vp);
+    let (sx, sy) = vp.vers_l_ecran((t.coin.0, t.coin.1));
     let [c, r, e] = t.mesures;
     let style = TextStyle {
         size: s.world(c),
@@ -288,7 +287,7 @@ fn titre_3_en_mouvement_le_titre_reste_a_sa_place() {
         y: 410.6 - cy * scale,
     };
     let s = WorldScale::new(scale, 1.0);
-    let (sx, sy) = world_to_screen(cx, cy, &vp);
+    let (sx, sy) = vp.vers_l_ecran((cx, cy));
     let [c, r, e] = t.mesures;
     let style = TextStyle {
         size: s.world(c),

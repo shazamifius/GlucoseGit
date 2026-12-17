@@ -7,7 +7,6 @@
 
 use crate::animation::fly_into_folder;
 use crate::app::{GlucoseApp, LastClickInfo};
-use crate::canvas::screen_to_world;
 use crate::interactions::chrome::screen_size;
 use crate::params::ScreenFrame;
 use crate::ui::ActiveTool;
@@ -47,7 +46,7 @@ impl GlucoseApp {
     /// Le clic a traversé toutes les couches de l'interface : il est pour le canevas.
     pub fn click_canvas(&mut self, screen: ScreenFrame) {
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         // La fenêtre des liens ne se regarde qu'en s'y déplaçant et n'y prend qu'un nœud
         // (LIEN-3, fiche 102).
         if self.appuyer_dans_la_fenetre((wx, wy), false) {
@@ -266,7 +265,7 @@ impl GlucoseApp {
             return;
         }
         let vp = self.store.viewport();
-        let (wx, wy) = screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (wx, wy) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let candidates = self.pick_candidates_at(wx, wy);
         let (picked, cycle) =
             advance_on_release(&candidates, self.pick_cycle.as_ref(), self.now_ms());

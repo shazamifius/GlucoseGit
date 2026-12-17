@@ -131,7 +131,7 @@ pub(super) fn draw_arrow_handles(
 
     let rayon = scale.screen(HANDLE_RADIUS_PX as f32);
     for handle in poignees {
-        let (sx, sy) = crate::canvas::world_to_screen(handle.at.0, handle.at.1, vp);
+        let (sx, sy) = vp.vers_l_ecran((handle.at.0, handle.at.1));
         let (cx, cy) = (sx as f32, sy as f32);
         let (chemin, fond) = match handle.kind {
             // Un coude : un disque plein, de la couleur qui le désigne.
@@ -201,12 +201,10 @@ pub(super) fn dessiner_le_cadre_du_groupe(
     else {
         return;
     };
-    let (x0, y0) = crate::canvas::world_to_screen(groupe.left, groupe.top, &pass.vp);
-    let (x1, y1) = crate::canvas::world_to_screen(
-        groupe.left + groupe.width,
-        groupe.top + groupe.height,
-        &pass.vp,
-    );
+    let (x0, y0) = pass.vp.vers_l_ecran((groupe.left, groupe.top));
+    let (x1, y1) = pass
+        .vp
+        .vers_l_ecran((groupe.left + groupe.width, groupe.top + groupe.height));
     let ecran = (x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32);
     let scale = pass.echelle();
     if let Some(r) = Rect::from_xywh(ecran.0, ecran.1, ecran.2, ecran.3) {

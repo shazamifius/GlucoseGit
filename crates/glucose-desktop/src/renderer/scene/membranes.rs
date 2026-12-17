@@ -21,9 +21,6 @@
 mod champs;
 mod saisie;
 
-pub(crate) use champs::{sans_couleur, teinte_de_membrane, BLEU_DE_TAURI};
-
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::renderer::composants::{titre, Composant, Regime};
 use crate::renderer::domain::{draw_domain_gauge, gauge_width};
@@ -33,6 +30,7 @@ use crate::renderer::scale::WorldScale;
 use crate::renderer::{PaintKit, TextEditSession};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle};
+pub(crate) use champs::{sans_couleur, teinte_de_membrane, BLEU_DE_TAURI};
 use glucose_core::membrane_forme::{Arrondi, Membrane, Regions};
 use glucose_core::membrane_titre::porte_un_titre;
 use glucose_core::resize::Handle;
@@ -187,7 +185,7 @@ fn membranes_visibles<'a>(
         };
         let monde = MembraneLayout::new(*width as f32, *height as f32);
         let layout = monde.scaled(scale);
-        let (wx, wy) = world_to_screen(*x, *y, &pass.vp);
+        let (wx, wy) = pass.vp.vers_l_ecran((*x, *y));
         let coin = (wx as f32, wy as f32);
         // Le titre au-dessus du bord compte (TITRE-1) : une membrane encore sous l'écran peut y
         // montrer son nom.

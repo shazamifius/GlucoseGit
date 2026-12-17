@@ -4,7 +4,6 @@
 
 use super::tests::{app, drag_by, press_on, release, render, with_image};
 use crate::app::GlucoseApp;
-use crate::canvas::world_to_screen;
 use glucose_core::types::CanvasFolder;
 
 /// Le dossier « d », à droite de la photo « I1 » posée en (0, 0) : 400 unités plus loin, le
@@ -73,7 +72,7 @@ fn test_ranger_2_un_dossier_glisse_ne_se_vise_pas() {
     un_dossier_a_droite(&mut app);
     app.store.selected_folder_ids = vec!["d".to_string()].into();
     let vp = app.store.viewport();
-    let (sx, sy) = world_to_screen(400.0, 0.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((400.0, 0.0));
     app.handle_cursor_moved(winit::dpi::PhysicalPosition::new(sx, sy));
     app.init_item_drag(400.0, 0.0);
     app.handle_item_drag_move(sx + 10.0, sy);
@@ -104,8 +103,8 @@ fn differences(p: &[u8], q: &[u8], largeur: usize) -> Vec<(f64, f64)> {
 /// La boîte du dossier « d » à l'écran, élargie de trois pixels (l'anticrénelage du trait).
 fn sur_le_dossier(app: &GlucoseApp) -> impl Fn(&(f64, f64)) -> bool {
     let vp = app.store.viewport();
-    let (x0, y0) = world_to_screen(300.0, -75.0, &vp);
-    let (x1, y1) = world_to_screen(500.0, 75.0, &vp);
+    let (x0, y0) = vp.vers_l_ecran((300.0, -75.0));
+    let (x1, y1) = vp.vers_l_ecran((500.0, 75.0));
     move |&(x, y)| x >= x0 - 3.0 && x <= x1 + 3.0 && y >= y0 - 3.0 && y <= y1 + 3.0
 }
 

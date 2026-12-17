@@ -114,7 +114,7 @@ fn test_la_region_couvre_la_zone_marge_comprise() {
 fn test_la_region_suit_la_vue() {
     let s = || Salissure::Zones(vec![rect(0.0, 0.0, 100.0, 100.0)]);
 
-    // Déplacer la vue déplace la région d'autant : `world_to_screen` vaut monde × échelle + vp.
+    // Déplacer la vue déplace la région d'autant : `vers_l_ecran` vaut monde × échelle + vp.
     let a = une(s(), vue(200.0, 150.0, 1.0), 0.0).expect("région");
     assert_eq!((a.x, a.y), (200, 150));
     assert_eq!((a.largeur, a.hauteur), (100, 100));

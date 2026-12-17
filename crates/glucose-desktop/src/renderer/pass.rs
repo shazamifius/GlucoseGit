@@ -8,7 +8,6 @@ use super::math::MathRenderer;
 use super::note::draw_sticky;
 use super::scale::WorldScale;
 use super::{PaintKit, TextEditSession};
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 use crate::theme::Theme;
 use crate::typography::Typography;
@@ -330,7 +329,7 @@ fn draw_node_gauge(
     (origin, presence): ((f64, f64), f32),
     domains: &[DomainAssignment],
 ) {
-    let (wx, wy) = world_to_screen(origin.0, origin.1, &ctx.vp);
+    let (wx, wy) = ctx.vp.vers_l_ecran((origin.0, origin.1));
     draw_domain_gauge(
         ctx.typography,
         ctx.tints,

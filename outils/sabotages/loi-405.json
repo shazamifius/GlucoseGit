@@ -1,0 +1,61 @@
+[
+ {
+  "nom": "405 — une copie de la loi remise au noyau (le centre du focus)",
+  "fichier": "crates/glucose-core/src/membrane_focus.rs",
+  "avant": "let (x, y) = vp.vers_le_monde((screen.width / 2.0, screen.height / 2.0));",
+  "apres": "let (x, y) = ((screen.width / 2.0 - vp.x) / vp.scale, (screen.height / 2.0 - vp.y) / vp.scale);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "loi_de_l_ecran"
+  ]
+ },
+ {
+  "nom": "405 — une copie de la loi remise au bureau (le centre du vol)",
+  "fichier": "crates/glucose-desktop/src/interactions/vol.rs",
+  "avant": "let centre = vue.vers_le_monde((ecran.width / 2.0, ecran.height / 2.0));",
+  "apres": "let centre = ((ecran.width / 2.0 - vue.x) / vue.scale, (ecran.height / 2.0 - vue.y) / vue.scale);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "loi_de_l_ecran"
+  ]
+ },
+ {
+  "nom": "405 — la loi elle-même fausse",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "((x - self.x) / s, (y - self.y) / s)",
+  "apres": "((x - self.x) / s, (y - self.x) / s)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "board"
+  ]
+ }
+]

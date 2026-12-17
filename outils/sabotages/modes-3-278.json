@@ -427,8 +427,8 @@
  {
   "nom": "MODE-3 : le clic dans un texte réduit vise sa place vraie",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/geometry.rs",
-  "avant": "        let (wx, wy) = (self.renderer.reduites).sous(id, screen_to_world(screen.0, screen.1, &vp));",
-  "apres": "        let (wx, wy) = screen_to_world(screen.0, screen.1, &vp);",
+  "avant": "        let (wx, wy) = (self.renderer.reduites).sous(id, vp.vers_le_monde((screen.0, screen.1)));",
+  "apres": "        let (wx, wy) = vp.vers_le_monde((screen.0, screen.1));",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -487,8 +487,8 @@
  {
   "nom": "MODE-3 : la poignée réduite ne convertit pas la main",
   "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "            session.reduction.as_ref(),\n            screen_to_world(screen_x, screen_y, &vp),",
-  "apres": "            None,\n            screen_to_world(screen_x, screen_y, &vp),",
+  "avant": "            session.reduction.as_ref(),\n            vp.vers_le_monde((screen_x, screen_y)),",
+  "apres": "            None,\n            vp.vers_le_monde((screen_x, screen_y)),",
   "cmd": [
    "bash",
    "outils/borne.sh",

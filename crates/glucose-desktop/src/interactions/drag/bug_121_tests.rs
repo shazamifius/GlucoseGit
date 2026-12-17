@@ -219,7 +219,7 @@ fn bug_121_maj_clic_ajoute_un_dossier() {
     app.store.clear_selection();
     app.store.select_image("a".into(), false);
     let vue = app.store.viewport();
-    let (x, y) = crate::canvas::world_to_screen(f.x + f.width / 2.0, f.y + f.height / 2.0, &vue);
+    let (x, y) = vue.vers_l_ecran((f.x + f.width / 2.0, f.y + f.height / 2.0));
     app.modifiers = ModifiersState::SHIFT;
     app.handle_cursor_moved(PhysicalPosition::new(x, y));
     app.handle_mouse_down(MouseButton::Left, 1440.0, 900.0);

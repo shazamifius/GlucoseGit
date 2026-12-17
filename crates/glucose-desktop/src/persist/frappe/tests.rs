@@ -91,11 +91,10 @@ fn test_le_texte_tape_survit_a_un_arret() {
         .annotation(&relance.store.project.active_board_id, "c1")
         .and_then(Annotation::rect)
         .expect("la carte");
-    let (cx, _) = crate::canvas::world_to_screen(
+    let (cx, _) = vue.vers_l_ecran((
         carte.left + carte.width / 2.0,
         carte.top + carte.height / 2.0,
-        &vue,
-    );
+    ));
     assert!(
         (cx - 720.0).abs() < 1.0,
         "la vue est posée sur la carte : {cx}"

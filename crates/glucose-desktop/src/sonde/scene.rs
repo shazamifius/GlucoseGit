@@ -483,7 +483,7 @@ impl<'a> Lecteur<'a> {
         }
         let (typo, echelle) = self.ecran;
         let au_monde = |(x, y, l, h): (f32, f32, f32, f32)| {
-            let (gauche, haut) = crate::canvas::screen_to_world(f64::from(x), f64::from(y), &vp);
+            let (gauche, haut) = vp.vers_le_monde((f64::from(x), f64::from(y)));
             let (l, h) = (f64::from(l) / vp.scale, f64::from(h) / vp.scale);
             Rect::new(gauche, haut, l, h)
         };

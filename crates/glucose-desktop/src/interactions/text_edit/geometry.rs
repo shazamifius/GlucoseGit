@@ -11,7 +11,6 @@
 //! carte au repos sélectionne le mot visé, alors qu'aucune session ne le porte encore.
 
 use crate::app::GlucoseApp;
-use crate::canvas::screen_to_world;
 use crate::renderer::card::{card_text_layout, text_box, TEXT_ORIGIN};
 use crate::renderer::composants::titre::mesures_du_monde;
 use crate::renderer::curseur;
@@ -137,7 +136,7 @@ impl GlucoseApp {
         let (layout, corps) = self.card_layout_of(id, text, mode)?;
         let vp = self.store.active_board().map(|b| b.viewport)?;
         // Dans une minimisée, le texte se dessine ailleurs : le point vrai sous la main (fiche 278).
-        let (wx, wy) = (self.renderer.reduites).sous(id, screen_to_world(screen.0, screen.1, &vp));
+        let (wx, wy) = (self.renderer.reduites).sous(id, vp.vers_le_monde((screen.0, screen.1)));
         if boite.plancher.is_some_and(|bord| wy > bord) {
             return None;
         }

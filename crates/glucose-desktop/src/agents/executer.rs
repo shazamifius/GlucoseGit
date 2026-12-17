@@ -137,10 +137,10 @@ impl GlucoseApp {
     /// La partie du canevas que l'écran montre, en unités du monde.
     fn ce_qu_il_voit(&self) -> Rect {
         let vp = self.store.viewport();
-        let (l, t) = crate::canvas::screen_to_world(0.0, 0.0, &vp);
+        let (l, t) = vp.vers_le_monde((0.0, 0.0));
         let (w, h) = self.taille_de_la_fenetre();
         let (w, h) = (f64::from(w), f64::from(h));
-        let (r, b) = crate::canvas::screen_to_world(w, h, &vp);
+        let (r, b) = vp.vers_le_monde((w, h));
         Rect::new(l, t, r - l, b - t)
     }
 

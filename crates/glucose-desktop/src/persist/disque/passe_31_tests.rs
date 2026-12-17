@@ -47,7 +47,7 @@ fn tirer_le_noeud(app: &mut GlucoseApp, id: &str) {
     (vue.x, vue.y) = (400.0 - cx * vue.scale, 400.0 - cy * vue.scale);
     let board = app.store.project.active_board_id.clone();
     app.store.set_viewport(&board, vue);
-    let (x, y) = crate::canvas::world_to_screen(cx, cy, &vue);
+    let (x, y) = vue.vers_l_ecran((cx, cy));
     let (l, h) = app.taille_de_la_fenetre();
     app.handle_cursor_moved(PhysicalPosition::new(x, y));
     app.handle_mouse_down(MouseButton::Left, l, h);

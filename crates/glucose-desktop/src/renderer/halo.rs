@@ -65,7 +65,6 @@
 //! [`super::sens`]) : elles se lisent, elles ne se calculent pas ici.
 
 use super::scale::WorldScale;
-use crate::canvas::world_to_screen;
 use crate::params::ViewPass;
 
 use super::{PaintKit, TextEditSession};
@@ -330,7 +329,7 @@ pub(crate) fn halo_geometry(
     (screen_w, screen_h, header_h): (f32, f32, f32),
     eclat: Eclat,
 ) -> Option<HaloBox> {
-    let (sx, sy) = world_to_screen(rect.left, rect.top, vp);
+    let (sx, sy) = vp.vers_l_ecran((rect.left, rect.top));
     let (sx, sy) = (sx as f32, sy as f32);
     let (w, h) = (
         scale.world(rect.width as f32),

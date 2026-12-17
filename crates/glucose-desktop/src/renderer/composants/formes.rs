@@ -7,7 +7,6 @@
 
 use super::contenu::Contenu;
 use super::{Composant, Regime};
-use crate::canvas::world_to_screen;
 use crate::present::formes_gpu::Primitive;
 use crate::renderer::card::vecteurs::{carte_en_gris, carte_en_vecteurs};
 use crate::renderer::pass::Pass;
@@ -57,7 +56,7 @@ impl Composant {
                 taille,
                 rotation,
             } => {
-                let (cx, cy) = world_to_screen(centre.0, centre.1, &regime.vue);
+                let (cx, cy) = regime.vue.vers_l_ecran((centre.0, centre.1));
                 let taille = (
                     (taille.0 * regime.vue.scale) as f32,
                     (taille.1 * regime.vue.scale) as f32,

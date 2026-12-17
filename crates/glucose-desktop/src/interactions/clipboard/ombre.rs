@@ -28,7 +28,7 @@ impl GlucoseApp {
         // taille et sa place vraie sous la main (`mode_3_un_noeud_tenu_sort_…`) ; l'ombre naît là.
         let region = self.store.selection_bounds(board)?;
         let vue = self.store.viewport();
-        let (x, y) = crate::canvas::screen_to_world(ecran.0, ecran.1, &vue);
+        let (x, y) = vue.vers_le_monde((ecran.0, ecran.1));
         Some((x - region.left, y - region.top))
     }
 

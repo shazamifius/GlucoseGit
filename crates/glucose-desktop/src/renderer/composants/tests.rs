@@ -54,7 +54,7 @@ fn ecart_photo_en_chemin(x: f64, y: f64, rotation: f64, introuvable: bool) -> (u
         introuvable,
     };
     let mut en_place = Pixmap::new(taille.0, taille.1).expect("pixmap");
-    let (sx, sy) = world_to_screen(img.x - img.width / 2.0, img.y - img.height / 2.0, &vp);
+    let (sx, sy) = vp.vers_l_ecran((img.x - img.width / 2.0, img.y - img.height / 2.0));
     draw_missing_image(
         kit.typography,
         kit.theme,

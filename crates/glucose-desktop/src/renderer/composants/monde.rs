@@ -372,12 +372,9 @@ fn ecran_du_monde(regime: &Regime) -> [f64; 4] {
     let vp = regime.vue;
     let (largeur, hauteur) = (f64::from(regime.ecran.0), f64::from(regime.ecran.1));
     let marge = 4.0 / vp.scale;
-    [
-        -vp.x / vp.scale - marge,
-        -vp.y / vp.scale - marge,
-        (largeur - vp.x) / vp.scale + marge,
-        (hauteur - vp.y) / vp.scale + marge,
-    ]
+    let (g, h) = vp.vers_le_monde((0.0, 0.0));
+    let (d, b) = vp.vers_le_monde((largeur, hauteur));
+    [g - marge, h - marge, d + marge, b + marge]
 }
 
 impl Chantier {

@@ -237,9 +237,7 @@ fn test_fleche_un_coude_cree_se_reprend() {
         .add_annotation(&board, Annotation::arrow("a", 0.0, 0.0, 400.0, 0.0));
     app.store.clear_selection();
     app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
-    let ecran = |app: &GlucoseApp, (x, y): (f64, f64)| {
-        crate::canvas::world_to_screen(x, y, &app.store.viewport())
-    };
+    let ecran = |app: &GlucoseApp, (x, y): (f64, f64)| app.store.viewport().vers_l_ecran((x, y));
     let aller = |app: &mut GlucoseApp, p: (f64, f64)| {
         app.handle_cursor_moved(PhysicalPosition::new(p.0, p.1));
     };
@@ -319,7 +317,7 @@ fn test_fleche_un_clic_sur_un_losange_n_est_pas_un_reclic() {
     app.store.clear_selection();
     app.une_image_sans_fenetre((ECRAN.0 as u32, ECRAN.1 as u32));
     let clic = |app: &mut GlucoseApp, (x, y): (f64, f64)| {
-        let (sx, sy) = crate::canvas::world_to_screen(x, y, &app.store.viewport());
+        let (sx, sy) = app.store.viewport().vers_l_ecran((x, y));
         app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
         app.handle_mouse_down(MouseButton::Left, ECRAN.0, ECRAN.1);
         app.handle_mouse_up(MouseButton::Left);
@@ -489,7 +487,7 @@ fn test_coude_1_le_clic_droit_sur_un_coude_le_propose_et_le_retire() {
     let ecran = (1440.0_f32, 900.0_f32);
     let vp = app.store.viewport();
     let menu_sous = |app: &mut GlucoseApp, monde: (f64, f64)| {
-        let (sx, sy) = crate::canvas::world_to_screen(monde.0, monde.1, &vp);
+        let (sx, sy) = vp.vers_l_ecran((monde.0, monde.1));
         app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
         app.handle_mouse_down(MouseButton::Right, ecran.0, ecran.1);
         app.handle_mouse_up(MouseButton::Right);

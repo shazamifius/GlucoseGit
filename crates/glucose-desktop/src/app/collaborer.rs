@@ -569,7 +569,7 @@ impl GlucoseApp {
             return battement().map(|(_, t, x, y)| (t.clone(), *x, *y));
         }
         let vp = self.store.viewport();
-        let (x, y) = crate::canvas::screen_to_world(self.mouse_pos.0, self.mouse_pos.1, &vp);
+        let (x, y) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
         let tableau = self.store.project.active_board_id.clone();
         match parti {
             Some((_, t, px, py)) if *t == tableau && (*px, *py) == (x, y) => {
