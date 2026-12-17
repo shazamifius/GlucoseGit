@@ -1,2 +1,78 @@
-[{"nom":"seules les lignes droites","fichier":"crates/glucose-core/src/store/agents/place.rs","avant":"terrain.plus_pres(voulue, borne)","apres":"terrain.plus_pres(voulue, 0.0)","cmd":["cargo","test","-p","glucose-core","place_libre"]},
- {"nom":"le premier croisement venu","fichier":"crates/glucose-core/src/store/agents/place.rs","avant":"        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));\n","apres":"","cmd":["cargo","test","-p","glucose-core","place_libre"]}]
+[
+ {
+  "nom": "seules les lignes droites",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "if let Some(r) = terrain.plus_pres(voulue) {",
+  "apres": "if let Some(r) = None::<Rect> {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "place_libre"
+  ]
+ },
+ {
+  "nom": "le premier croisement venu",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "        places.sort_by(|a, b| (a - depart).abs().total_cmp(&(b - depart).abs()));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "place_libre"
+  ]
+ },
+ {
+  "nom": "à égalité, le premier trouvé",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "|t| d < t.0 || sens < t.1",
+  "apres": "|t| d < t.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "place_libre"
+  ]
+ },
+ {
+  "nom": "dessous avant la droite",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "(true, false) if dy > 0.0 => 2,",
+  "apres": "(true, false) if dy > 0.0 => 0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "place_libre"
+  ]
+ }
+]

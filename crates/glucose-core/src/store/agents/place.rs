@@ -124,34 +124,38 @@ impl Terrain {
         !self.obstacles.iter().any(|o| self.gene(o, r)) && self.croissance_libre(r)
     }
 
-    /// **Une place libre à moins de `borne` de `voulue`, la plus proche**, dans toutes les
-    /// directions (🐞 39). Une place la plus proche s'appuie, sur chaque axe, ou sur la
-    /// coordonnée demandée, ou sur le bord d'un obstacle : seuls ces croisements s'essaient, du
-    /// plus proche au plus lointain.
-    fn plus_pres(&self, voulue: Rect, mut borne: f64) -> Option<Rect> {
+    /// **La place libre la plus proche de `voulue`**, dans toutes les directions (🐞 39 : la seule
+    /// recherche). Une place la plus proche s'appuie, sur chaque axe, ou sur la coordonnée
+    /// demandée, ou sur le bord d'un obstacle : seuls ces croisements s'essaient, du plus proche au
+    /// plus lointain — les glissements en ligne droite en font partie. À égalité, l'ordre de
+    /// lecture ([`sens_de_lecture`]) : à droite, dessous, à gauche, au-dessus, puis en biais.
+    fn plus_pres(&self, voulue: Rect) -> Option<Rect> {
         let abscisses = |o: &Obstacle| (o.boite.left, o.boite.right());
         let ordonnees = |o: &Obstacle| (o.boite.top, o.boite.bottom());
         let xs = self.appuis(voulue.left, voulue.width, abscisses);
         let ys = self.appuis(voulue.top, voulue.height, ordonnees);
-        let mut trouvee = None;
+        let mut trouvee: Option<(f64, u8, Rect)> = None;
+        let borne = |t: &Option<(f64, u8, Rect)>| t.map_or(f64::INFINITY, |t| t.0);
         for &x in &xs {
-            let dx = (x - voulue.left).abs();
-            if dx >= borne {
+            let dx = x - voulue.left;
+            if dx.abs() > borne(&trouvee) {
                 break;
             }
             for &y in &ys {
-                let d = dx + (y - voulue.top).abs();
-                if d >= borne {
+                let dy = y - voulue.top;
+                let d = dx.abs() + dy.abs();
+                if d > borne(&trouvee) {
                     break;
                 }
+                let sens = sens_de_lecture(dx, dy);
+                let mieux = trouvee.is_none_or(|t| d < t.0 || sens < t.1);
                 let r = Rect::new(x, y, voulue.width, voulue.height);
-                if self.libre(r) {
-                    (borne, trouvee) = (d, Some(r));
-                    break;
+                if mieux && self.libre(r) {
+                    trouvee = Some((d, sens, r));
                 }
             }
         }
-        trouvee
+        trouvee.map(|t| t.2)
     }
 
     /// Sur un axe, où un côté de `taille` peut s'appuyer : `depart`, juste avant ou juste après
@@ -187,10 +191,23 @@ impl Terrain {
     }
 }
 
+/// **Le sens d'un déplacement, dans l'ordre qui tranche l'égalité** (celui de [`Voie::TOUTES`]) :
+/// sur place, à droite, dessous, à gauche, au-dessus, puis en biais.
+fn sens_de_lecture(dx: f64, dy: f64) -> u8 {
+    match (dx == 0.0, dy == 0.0) {
+        (true, true) => 0,
+        (false, true) if dx > 0.0 => 1,
+        (true, false) if dy > 0.0 => 2,
+        (false, true) => 3,
+        (true, false) => 4,
+        (false, false) => 5,
+    }
+}
+
 impl Store {
     /// **La place libre la plus proche de `voulue`** pour un nœud qui habitera `maison` : elle-même
-    /// si elle est libre ; sinon, glissée à droite, dessous, à gauche ou au-dessus au-delà de ce
-    /// qu'elle chevauche, ou en biais si c'est strictement plus près. `bougent` : les nœuds qui ne gênent pas, parce
+    /// si elle est libre ; sinon la libre la plus proche, en ligne droite ou en biais (une seule
+    /// recherche, `plus_pres`) ; aucune libre, la plus proche des quatre glissements. `bougent` : les nœuds qui ne gênent pas, parce
     /// qu'ils sont celui qu'on place — et, pour une membrane, ce qu'elle emporte.
     pub fn place_libre(
         &self,
@@ -199,19 +216,17 @@ impl Store {
         maison: Maison<'_>,
         bougent: &[&str],
     ) -> Result<Place, Refus> {
-        let departs = Voie::TOUTES.map(|v| (voulue, v));
-        let droite = self.meilleure_place(board_id, departs, maison, bougent)?;
-        // En ligne droite d'abord ; puis, dans toutes les directions, ce qui serait plus près.
-        let loin = (droite.x - voulue.left).abs() + (droite.y - voulue.top).abs();
-        let borne = if droite.libre { loin } else { f64::INFINITY };
         let terrain = self.terrain(board_id, maison, bougent)?;
-        Ok(
-            (terrain.plus_pres(voulue, borne)).map_or(droite, |r| Place {
+        if let Some(r) = terrain.plus_pres(voulue) {
+            return Ok(Place {
                 x: r.left,
                 y: r.top,
                 libre: true,
-            }),
-        )
+            });
+        }
+        // Aucune libre : la plus proche quand même, en ligne droite — et l'IA le sait.
+        let departs = Voie::TOUTES.map(|v| (voulue, v));
+        self.meilleure_place(board_id, departs, maison, bougent)
     }
 
     /// **La meilleure des quatre places**, chacune partant de son départ et glissant dans sa

@@ -162,3 +162,20 @@ fn place_libre_a_cheval_plus_pres_du_dedans_il_entre_a_la_marge() {
     let marge = crate::membrane_space::MARGE_DE_MEMBRANE;
     assert_eq!((p.x, p.y, p.libre), (marge, 100.0, true));
 }
+
+/// **🐞 39, une seule recherche, et l'égalité tranchée comme avant** : posée pile sur un voisin de
+/// sa taille, elle est aussi près à droite, dessous, à gauche et au-dessus — elle va à droite,
+/// l'ordre de lecture ; puis, le côté droit pris, dessous.
+#[test]
+fn place_libre_a_egalite_l_ordre_de_lecture() {
+    let (store, board) = un_tableau(vec![Annotation::membrane("v", 0.0, 0.0, 100.0, 100.0)]);
+    let v = boite(&store, &board, "v");
+    let p = place(&store, &board, v, Maison::Aucune);
+    assert_eq!((p.x, p.y, p.libre), (v.right() + ECART, v.top, true));
+    let (store, board) = un_tableau(vec![
+        Annotation::membrane("v", 0.0, 0.0, 100.0, 100.0),
+        Annotation::membrane("d", 100.0 + ECART, -50.0, 100.0, 200.0),
+    ]);
+    let p = place(&store, &board, v, Maison::Aucune);
+    assert_eq!((p.x, p.y, p.libre), (v.left, v.bottom() + ECART, true));
+}
