@@ -139,7 +139,7 @@
  },
  {
   "nom": "165 — le pire est la médiane",
-  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement.rs",
+  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement/champs.rs",
   "avant": "(\"retard_main_pire_us\", Entier(u64::from(pire)))",
   "apres": "(\"retard_main_pire_us\", Entier(u64::from(median)))",
   "cmd": [
