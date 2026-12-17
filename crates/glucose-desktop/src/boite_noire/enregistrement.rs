@@ -50,6 +50,9 @@ pub enum Enregistrement {
         /// **Le retard de la main** (🐞 165) : depuis quand chaque image était demandée quand
         /// elle a commencé — médiane et pire ; rien si aucune ne l'était.
         retard_main_us: Option<(u32, u32)>,
+        /// **La frappe** (🐞 185) : les images qui suivaient une touche qui écrit ; rien si
+        /// aucune ne l'a fait.
+        frappe: Option<Frappe>,
     },
     /// L'état de la machine, quand il a changé.
     Machine {
@@ -109,6 +112,18 @@ pub enum Enregistrement {
     Charge { instant_ms: u64, charge: Charge },
     /// La fin propre de la session.
     Fin { instant_ms: u64 },
+}
+
+/// **Les images qui suivaient une frappe** (🐞 184, 185) : leur nombre, leur médiane, leur p99,
+/// la pire — et le plus long texte qu'elles ont trouvé, en caractères (un nombre, jamais le
+/// texte). Un très long texte ralentissait la frappe au téléphone ; aucune autre ligne ne le dit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Frappe {
+    pub frappes: u64,
+    pub median_us: u32,
+    pub p99_us: u32,
+    pub pire_us: u32,
+    pub caracteres_max: u64,
 }
 
 /// **Une ligne de charge** (CHARGE-1) : des pourcentages et des comptes.

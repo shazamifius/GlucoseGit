@@ -124,6 +124,7 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
             pire_us: 1,
             travail_us: (1, 1),
             retard_main_us: None,
+            frappe: None,
         },
         Enregistrement::Machine {
             instant_ms: 0,

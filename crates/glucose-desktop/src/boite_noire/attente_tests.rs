@@ -135,3 +135,55 @@ fn test_165_l_episode_dit_le_retard_de_la_main() {
         "rien ne l'attendait"
     );
 }
+
+/// **🐞 185 — l'épisode compte à part les images qui suivent une frappe** : leur nombre, leur
+/// médiane, leur pire, et le plus long texte trouvé. Les images du curseur qui clignote, plus
+/// lentes ici exprès, n'y entrent jamais ; un épisode sans frappe n'en dit rien.
+#[test]
+fn test_185_l_episode_compte_la_frappe_a_part_du_curseur() {
+    let session = |images: &[(u32, Option<u64>)]| {
+        let d = Dossier::nouveau("frappe");
+        let mut c = crate::chronique::Chronique::nouvelle();
+        c.boite = Some(BoiteNoire::ouvrir(&d).expect("ouverte").0);
+        for &(duree_us, frappe) in images {
+            if frappe.is_some() {
+                c.frappe_de_l_image = frappe;
+            }
+            c.enregistrer(crate::chronique::Instantane {
+                duree_us,
+                ..Default::default()
+            });
+        }
+        episodes(c.boite.take().expect("la boîte"))
+    };
+    let clignote = (30_000, None);
+    let e = session(&[
+        (4_000, Some(120)),
+        clignote,
+        (6_000, Some(90)),
+        clignote,
+        clignote,
+    ]);
+    assert_eq!(e[0].entier("images"), Some(5));
+    assert_eq!(
+        e[0].entier("frappes"),
+        Some(2),
+        "le curseur n'est pas une frappe"
+    );
+    assert_eq!(e[0].entier("frappe_pire_us"), Some(6_000));
+    let mut h = crate::chronique::Histogramme::nouveau();
+    for us in [4_000, 6_000] {
+        h.ajouter(us);
+    }
+    assert_eq!(
+        e[0].entier("frappe_median_us"),
+        Some(i64::from(h.centile(0.5)))
+    );
+    assert_eq!(
+        e[0].entier("frappe_p99_us"),
+        Some(i64::from(h.centile(0.99)))
+    );
+    assert_eq!(e[0].entier("caracteres_max"), Some(120));
+    let e = session(&[clignote, clignote]);
+    assert_eq!(e[0].entier("frappes"), None, "aucune frappe");
+}

@@ -219,6 +219,7 @@ fn test_chaque_ligne_est_du_json() {
             pire_us: 6,
             travail_us: (2, 3),
             retard_main_us: Some((7, 8)),
+            frappe: None,
         },
         Enregistrement::Machine {
             instant_ms: 1,
@@ -880,7 +881,7 @@ fn test_memoire_1_le_serveur_attend_les_champs_que_glucose_ecrit() {
                 total_mo: None,
             },
         },
-        // 🐞 164 et 165 : un épisode et tous ses champs, les facultatifs compris.
+        // 🐞 164, 165 et 185 : un épisode et tous ses champs, les facultatifs compris.
         Enregistrement::Episode {
             instant_ms: 1,
             duree_ms: 2,
@@ -891,6 +892,13 @@ fn test_memoire_1_le_serveur_attend_les_champs_que_glucose_ecrit() {
             pire_us: 6,
             travail_us: (2, 3),
             retard_main_us: Some((7, 8)),
+            frappe: Some(super::enregistrement::Frappe {
+                frappes: 9,
+                median_us: 10,
+                p99_us: 11,
+                pire_us: 12,
+                caracteres_max: 13,
+            }),
         },
         Enregistrement::Sortie {
             instant_ms: 0,

@@ -18,6 +18,7 @@ impl Enregistrement {
                 pire_us,
                 travail_us: (travail_median, travail_p99),
                 retard_main_us,
+                frappe,
             } => [
                 ("instant_ms", Entier(instant_ms)),
                 ("duree_ms", Entier(duree_ms)),
@@ -34,6 +35,15 @@ impl Enregistrement {
                 [
                     ("retard_main_median_us", Entier(u64::from(median))),
                     ("retard_main_pire_us", Entier(u64::from(pire))),
+                ]
+            }))
+            .chain(frappe.into_iter().flat_map(|f| {
+                [
+                    ("frappes", Entier(f.frappes)),
+                    ("frappe_median_us", Entier(u64::from(f.median_us))),
+                    ("frappe_p99_us", Entier(u64::from(f.p99_us))),
+                    ("frappe_pire_us", Entier(u64::from(f.pire_us))),
+                    ("caracteres_max", Entier(f.caracteres_max)),
                 ]
             }))
             .collect(),

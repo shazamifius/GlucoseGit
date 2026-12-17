@@ -180,6 +180,9 @@ impl GlucoseApp {
             return;
         }
         let command = self.au_titre_entree_valide(command);
+        if command.ecrit() {
+            self.noter_la_frappe();
+        }
         // **Le point unique ou toute modification passe** : c'est donc le seul endroit ou
         // l'historique ait a se tenir, et aucune commande ne peut lui echapper par distraction.
         self.noter_pour_annulation(&command);
@@ -236,6 +239,18 @@ impl GlucoseApp {
             session.goal_x = None;
         }
         self.after_text_change();
+    }
+
+    /// **Une frappe qui écrit** (🐞 185) : l'image qui la suivra comptera à part dans la boîte
+    /// noire, avec la longueur du texte qu'elle a trouvé. Hors d'une saisie (l'annulation du
+    /// tableau), ce n'est pas une frappe.
+    fn noter_la_frappe(&mut self) {
+        let Some(session) = &self.editing_session else {
+            return;
+        };
+        let caracteres = session.buffer.chars().count() as u64;
+        let deja = self.chronique.frappe_de_l_image.unwrap_or(0);
+        self.chronique.frappe_de_l_image = Some(deja.max(caracteres));
     }
 
     /// Pose la colonne visée si elle ne l'est pas déjà (COLUMN-1).

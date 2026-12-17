@@ -397,3 +397,28 @@ fn test_a_sticky_note_answers_the_vertical_keys() {
     app.apply_text_command(Command::MoveVisualEdge(Direction::Backward), false);
     assert_eq!(selection(&app), Selection::at(0));
 }
+
+/// **🐞 185 — une frappe qui écrit marque l'image qui la suivra**, avec la longueur du texte
+/// qu'elle a trouvé, en caractères et non en octets ; un mouvement du curseur ne marque rien.
+#[test]
+fn test_185_une_frappe_marque_l_image_qui_la_suit() {
+    let mut app = app_en_edition();
+    app.editing_session.as_mut().expect("session").buffer = "déjà vu".into();
+    // Le curseur au bout du texte (9 octets) : effacer puis écrire y reste.
+    pose(&mut app, Selection::at("déjà vu".len()));
+    app.apply_text_command(Command::Move(Motion::Char, Direction::Forward), false);
+    assert_eq!(app.chronique.frappe_de_l_image, None, "bouger n'écrit pas");
+    app.apply_text_command(Command::Delete(Motion::Char, Direction::Backward), false);
+    assert_eq!(
+        app.chronique.frappe_de_l_image,
+        Some(7),
+        "7 caractères, 9 octets"
+    );
+    assert_eq!(tampon(&app), "déjà v");
+    app.apply_text_command(Command::Insert("é".into()), false);
+    assert_eq!(
+        app.chronique.frappe_de_l_image,
+        Some(7),
+        "deux frappes, une image : la plus longue des deux"
+    );
+}

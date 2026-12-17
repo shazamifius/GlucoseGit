@@ -93,6 +93,10 @@ struct Episode {
     travail: Histogramme,
     /// Depuis quand la main attendait chaque image qu'elle a demandée (🐞 165).
     retard: Histogramme,
+    /// Les images qui suivaient une frappe, et seulement elles (🐞 185).
+    frappe: Histogramme,
+    /// Le plus long texte que ces frappes ont trouvé, en caractères.
+    caracteres_max: u64,
     postes: Vec<(&'static str, Histogramme)>,
 }
 
@@ -227,6 +231,8 @@ impl BoiteNoire {
             durees: Histogramme::nouveau(),
             travail: Histogramme::nouveau(),
             retard: Histogramme::nouveau(),
+            frappe: Histogramme::nouveau(),
+            caracteres_max: 0,
             postes: Vec::new(),
         });
         episode.durees.ajouter(duree_us);
@@ -261,6 +267,15 @@ impl BoiteNoire {
         }
     }
 
+    /// **L'image qui vient d'être rendue suivait une frappe** (🐞 185), dans un texte de
+    /// `caracteres` : elle compte à part, et le curseur qui clignote n'y entre jamais.
+    pub fn frappe(&mut self, duree_us: u32, caracteres: u64) {
+        if let Some(e) = self.episode.as_mut() {
+            e.frappe.ajouter(duree_us);
+            e.caracteres_max = e.caracteres_max.max(caracteres);
+        }
+    }
+
     fn clore_l_episode(&mut self, maintenant: u64) {
         let Some(e) = self.episode.take() else {
             return;
@@ -277,6 +292,13 @@ impl BoiteNoire {
             travail_us: (e.travail.centile(0.5), e.travail.centile(0.99)),
             retard_main_us: (e.retard.compte() > 0)
                 .then(|| (e.retard.centile(0.5), e.retard.pire())),
+            frappe: (e.frappe.compte() > 0).then(|| enregistrement::Frappe {
+                frappes: e.frappe.compte(),
+                median_us: e.frappe.centile(0.5),
+                p99_us: e.frappe.centile(0.99),
+                pire_us: e.frappe.pire(),
+                caracteres_max: e.caracteres_max,
+            }),
         });
         // **POSTES-1 — un épisode plus lent que le plancher dit où son temps est parti.** Sur
         // une machine qu'on ne possède pas — son téléphone, 19 ms par image en déplaçant la vue
