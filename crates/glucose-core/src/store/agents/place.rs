@@ -72,6 +72,26 @@ struct Obstacle {
     membrane: bool,
 }
 
+/// **Le bord du monde, en quatre murs** (🐞 182, fiche 418) : pour la place, ce qui sort du monde
+/// est occupé. Une boîte qu'une IA pose au bord, dans le monde par sa coordonnée mais pas par sa
+/// taille, glisse donc dedans par la loi de toute place (PLACE-1), et l'IA reçoit la boîte où le
+/// nœud est vraiment — au lieu d'en dépasser jusqu'à la prochaine ouverture, qui l'y ramenait.
+/// Chaque mur couvre tout ce qu'une coordonnée du monde plus une taille du monde peut atteindre.
+fn murs_du_monde() -> [Obstacle; 4] {
+    let (m, loin) = (crate::monde::MONDE, 4.0 * crate::monde::MONDE);
+    [
+        Rect::new(-loin, -loin, loin - m, 2.0 * loin), // à gauche
+        Rect::new(m, -loin, loin - m, 2.0 * loin),     // à droite
+        Rect::new(-loin, -loin, 2.0 * loin, loin - m), // au-dessus
+        Rect::new(-loin, m, 2.0 * loin, loin - m),     // au-dessous
+    ]
+    .map(|boite| Obstacle {
+        boite,
+        cadre: boite,
+        membrane: false,
+    })
+}
+
 /// **Ce qui gêne une place** : les nœuds du tableau (sans les flèches, ni ce qui bouge avec le
 /// nœud), et la chaîne des membranes qui grandiront pour lui.
 struct Terrain {
@@ -284,6 +304,7 @@ impl Store {
                 cadre: d.boite,
                 membrane: d.sorte == Sorte::Membrane,
             })
+            .chain(murs_du_monde())
             .collect();
         Ok(Terrain {
             obstacles,

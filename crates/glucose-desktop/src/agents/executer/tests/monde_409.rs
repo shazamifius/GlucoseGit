@@ -120,3 +120,54 @@ fn monde_409_un_lot_colle_hors_du_monde_y_revient() {
     let r = collee.bounds();
     assert!(r.height == 500.0 && r.width <= 2.0 * MONDE, "{r:?}");
 }
+
+/// **🐞 182 — une boîte posée au bord ne dépasse pas du monde par sa taille** (fiche 418) : la
+/// porte jugeait la coordonnée et la taille, pas leur somme. Un post-it de 600 posé à 100 du bord
+/// en dépassait de 500, en silence, jusqu'à la prochaine ouverture qui l'y ramenait. Le bord du
+/// monde est désormais un mur pour la place : le nœud glisse dedans, et l'IA reçoit sa vraie boîte.
+#[test]
+fn bug_182_une_boite_posee_au_bord_reste_dans_le_monde() {
+    let mut app = GlucoseApp::new();
+    let tableau = board(&app);
+    let boite = |app: &GlucoseApp, id: &str| {
+        (app.store.project.annotation(&tableau, id))
+            .and_then(Annotation::rect)
+            .expect("sa boîte")
+    };
+    let poser = |app: &mut GlucoseApp, id: &str, texte: &str, (x, y): (f64, f64), largeur: f64| {
+        let pose = format!(
+            r#"{{"id":"{id}","texte":"{texte}","x":{x},"y":{y},"largeur":{largeur},"post_it":true}}"#
+        );
+        appeler(app, "glucose_poser_texte", &pose);
+    };
+    // À droite et en bas, la taille seule dépasse : le nœud glisse en deçà.
+    poser(&mut app, "droite", "x", (MONDE - 100.0, 0.0), 600.0);
+    let b = boite(&app, "droite");
+    assert!(
+        b.right() <= MONDE && b.left > MONDE - 1000.0,
+        "à droite : {b:?}"
+    );
+    poser(&mut app, "bas", "x", (0.0, MONDE - 10.0), 100.0);
+    let b = boite(&app, "bas");
+    assert!(
+        b.bottom() <= MONDE && b.top > MONDE - 1000.0,
+        "en bas : {b:?}"
+    );
+    // À gauche et en haut, un nœud collé au bord gêne une place plus proche dehors que dedans :
+    // sans mur, la place la plus proche sortait du monde.
+    let haut = "a\\n\\nb\\n\\nc\\n\\nd\\n\\ne\\n\\nf\\n\\ng\\n\\nh\\n\\ni\\n\\nj\\n\\nk\\n\\nl";
+    poser(&mut app, "mur-gauche", haut, (-MONDE, 3000.0), 2000.0);
+    poser(&mut app, "gauche", haut, (-MONDE + 10.0, 3000.0), 100.0);
+    poser(&mut app, "mur-haut", haut, (5000.0, -MONDE), 300.0);
+    let h = boite(&app, "mur-haut");
+    poser(&mut app, "haut", "z", (5000.0, -MONDE + 10.0), 100.0);
+    let (g, b) = (boite(&app, "gauche"), boite(&app, "haut"));
+    assert!(
+        h.height > 3.0 * b.height,
+        "le nœud du haut gêne : {h:?} {b:?}"
+    );
+    assert!(g.left >= -MONDE, "à gauche : {g:?}");
+    assert!(b.top >= -MONDE, "en haut : {b:?}");
+    // Rien qu'une ouverture aurait à ramener.
+    assert!(app.store.project.clone().ramener_au_monde().is_empty());
+}
