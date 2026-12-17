@@ -171,8 +171,12 @@ impl GlucoseApp {
             wy,
             scale: board.viewport.scale / self.densite(),
             ecran: Some({
+                // Ce que le dessin regarde : la fenêtre et la vue, en pixels physiques (🐞 179).
                 let (l, h) = self.taille_de_la_fenetre();
-                f64::from(l.max(h)) / self.densite()
+                glucose_core::arrow::Regard {
+                    pixels: f64::from(l.max(h)),
+                    echelle: board.viewport.scale,
+                }
             }),
             images: &board.images,
             annotations: &board.annotations,

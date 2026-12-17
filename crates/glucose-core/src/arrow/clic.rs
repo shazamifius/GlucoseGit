@@ -4,35 +4,53 @@
 use super::{distance_along, milieu_du_trace, morceaux_with, trace, Noeuds, BAND_PX};
 use crate::types::Annotation;
 
+/// **Ce que le dessin regarde**, en pixels **physiques** : la plus grande dimension de son écran
+/// et son échelle (celle de sa vue). Le clic les lit telles quelles : sa tolérance et ses coupes
+/// sont celles du dessin, au même endroit ([`trace::quart_de_pixel`], [`trace::ecran_du_monde`]),
+/// à toute densité (🐞 179). Les recalculer depuis l'échelle logique (`s / d × d`) ne retombe pas
+/// toujours sur `s`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Regard {
+    pub pixels: f64,
+    pub echelle: f64,
+}
+
 /// La flèche la plus proche de `point`, si l'une d'elles est à portée de la bande.
 ///
 /// À égalité, la **dernière** l'emporte : c'est celle qui est dessinée au-dessus, donc celle
 /// que la main croit viser. Le même arbitrage que pour les nœuds empilés.
 ///
-/// `ecran` est la plus grande dimension de l'écran, dans les pixels de `scale` : le clic coupe
-/// une courbe plus grande que lui aux mêmes endroits que le dessin (🐞 177). Sans lui, il la
-/// coupe à la taille de sa bande.
+/// `scale` est l'échelle de la main (en pixels logiques) : elle mesure la bande. `regard` est
+/// celui du dessin : il donne la tolérance et les coupes d'une courbe. Sans lui, la tolérance se
+/// lit à l'échelle de la main, et une courbe se coupe à la taille de la bande.
 pub fn at(
     annotations: &[Annotation],
     noeuds: impl Noeuds + Copy,
     point: (f64, f64),
-    (scale, ecran): (f64, Option<f64>),
+    (scale, regard): (f64, Option<Regard>),
 ) -> Option<(&Annotation, f64)> {
     // La bande garde une épaisseur **écran** : une flèche ne devient pas plus dure à viser
     // parce qu'on s'est éloigné. C'est la même exception que les poignées (SCALE-1).
     let portee = BAND_PX / 2.0 / crate::types::Viewport::echelle_admise(scale);
-    // On vise exactement ce qu'on voit : la même ligne brisée que le dessin, à la même
-    // tolérance, coupée au même écran ; seule la bande est regardée (🐞 177).
+    // On vise exactement ce qu'on voit : la même ligne brisée que le dessin, à sa tolérance,
+    // coupée à son écran ; seule la bande est regardée (🐞 177, 🐞 179).
+    let (tolerance, ecran) = match regard {
+        Some(r) => (
+            trace::quart_de_pixel(r.echelle),
+            trace::ecran_du_monde(r.pixels, r.echelle),
+        ),
+        None => (trace::quart_de_pixel(scale), 2.0 * portee),
+    };
     let mire = Mire {
         point,
-        tolerance: trace::quart_de_pixel(scale),
+        tolerance,
         cadre: [
             point.0 - portee,
             point.1 - portee,
             point.0 + portee,
             point.1 + portee,
         ],
-        ecran: ecran.map_or(2.0 * portee, |e| trace::ecran_du_monde(e, scale)),
+        ecran,
     };
     annotations
         .iter()

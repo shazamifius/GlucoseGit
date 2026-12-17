@@ -114,13 +114,24 @@ fn test_177_a_toute_taille_du_monde_ce_que_demande_l_ecran() {
     }
 }
 
-/// **Le clic de l'application vise la ligne brisée que le dessin trace** : sur une courbe dix
-/// fois plus grande que l'écran, la distance que l'arbitre donne au pointeur est celle de la
-/// ligne brisée du dessin, au bit près — le clic reçoit la taille de la fenêtre.
+/// **Le clic de l'application vise la ligne brisée que le dessin trace, à toute densité** : sur
+/// une courbe dix fois plus grande que l'écran, la distance que l'arbitre donne au pointeur est
+/// celle de la ligne brisée du dessin, au bit près, aux densités 1, 1,5 et 2. Le clic reçoit ce
+/// que le dessin regarde (🐞 177) : sa fenêtre et son échelle, en pixels physiques (🐞 179).
 #[test]
 fn test_177_le_clic_de_l_application_vise_ce_que_le_dessin_trace() {
+    let fautes: Vec<String> = [1.0, 1.5, 2.0]
+        .into_iter()
+        .filter_map(|d| viser_comme_le_dessin(d).err())
+        .collect();
+    assert!(fautes.is_empty(), "{}", fautes.join("\n"));
+}
+
+/// La distance de chaque clic près du tracé, comparée à celle du dessin, à cette densité.
+fn viser_comme_le_dessin(densite: f32) -> Result<(), String> {
     use glucose_core::types::{Annotation, Point2D};
     let mut app = crate::app::GlucoseApp::new();
+    app.ui.scale_factor = densite;
     let tableau = app.store.project.active_board_id.clone();
     let l = 1e4;
     let mut fleche = Annotation::arrow("v", -l, -l, l, -l);
@@ -142,23 +153,16 @@ fn test_177_le_clic_de_l_application_vise_ce_que_le_dessin_trace() {
     app.store.set_viewport(&tableau, vp);
     // Une image, comme à l'écran : l'index des nœuds se synchronise.
     let mut pixmap = tiny_skia::Pixmap::new(64, 64).expect("pixmap");
-    let overlay = crate::params::SceneOverlay::sans_rien(&app.active_guides);
-    app.renderer.render(
-        &mut pixmap.as_mut(),
-        &app.store,
-        &mut app.ui,
-        overlay,
-        crate::params::Pointer { x: 0.0, y: 0.0 },
-        crate::renderer::Regard::immobile(),
-    );
+    image(&mut app, &mut pixmap);
     let (w, h) = app.taille_de_la_fenetre();
     let morceaux = glucose_core::arrow::morceaux_with(&fleche, |_: &str| None).expect("tracé");
     let (g, hh) = crate::canvas::screen_to_world(0.0, 0.0, &vp);
     let (d, b) = crate::canvas::screen_to_world(f64::from(w), f64::from(h), &vp);
     let ecran = glucose_core::arrow::trace::ecran_du_monde(f64::from(w.max(h)), vp.scale);
+    // Ce que le dessin trace : sa tolérance, à son échelle (physique).
     let dessin = glucose_core::arrow::trace::aplatir_dans(
         &morceaux,
-        quart_de_pixel(1.0),
+        quart_de_pixel(vp.scale),
         [g, hh, d, b],
         ecran,
     );
@@ -179,13 +183,19 @@ fn test_177_le_clic_de_l_application_vise_ce_que_le_dessin_trace() {
             .into_iter()
             .find(|c| c.id == "v")
             .expect("la flèche est visée");
-        assert_eq!(vise.dist.to_bits(), attendue.to_bits(), "en {p:?}");
+        if vise.dist.to_bits() != attendue.to_bits() {
+            return Err(format!(
+                "densité {densite}, en {p:?} : {} visé, {attendue} tracé",
+                vise.dist
+            ));
+        }
         vises += 1;
     }
     assert!(
         vises >= 3,
-        "l'épreuve serait aveugle : {vises} clics à l'écran"
+        "l'épreuve serait aveugle : {vises} clics à l'écran (densité {densite})"
     );
+    Ok(())
 }
 
 /// **🐞 177, joué depuis ses portes** : un agent pose deux nœuds à 10¹⁵ de part et d'autre de

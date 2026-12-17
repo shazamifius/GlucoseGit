@@ -135,8 +135,8 @@
  {
   "nom": "177 — le clic sans l'écran",
   "fichier": "crates/glucose-core/src/arrow/clic.rs",
-  "avant": "ecran: ecran.map_or(2.0 * portee, |e| trace::ecran_du_monde(e, scale)),",
-  "apres": "ecran: 2.0 * portee,",
+  "avant": "trace::ecran_du_monde(r.pixels, r.echelle),",
+  "apres": "2.0 * portee,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -173,8 +173,8 @@
  {
   "nom": "177 — l'application ne dit pas l'écran au clic",
   "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
-  "avant": "f64::from(l.max(h)) / self.densite()",
-  "apres": "f64::INFINITY",
+  "avant": "pixels: f64::from(l.max(h)),",
+  "apres": "pixels: f64::INFINITY,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -206,6 +206,44 @@
    "glucose-core",
    "--lib",
    "test_177"
+  ]
+ },
+ {
+  "nom": "179 — le clic reprend la tolérance logique",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
+  "avant": "trace::quart_de_pixel(r.echelle),",
+  "apres": "trace::quart_de_pixel(scale),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
+  ]
+ },
+ {
+  "nom": "179 — l'application donne l'échelle de la main",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "echelle: board.viewport.scale,",
+  "apres": "echelle: board.viewport.scale / self.densite(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
   ]
  }
 ]

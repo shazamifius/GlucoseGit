@@ -333,9 +333,35 @@ fn test_177_viser_une_courbe_demesuree_finit() {
             std::slice::from_ref(&fleche),
             libre,
             (0.0, 1.0),
-            (1.0, Some(1440.0)),
+            (
+                1.0,
+                Some(crate::arrow::Regard {
+                    pixels: 1440.0,
+                    echelle: 1.0,
+                }),
+            ),
         )
         .map(|(_, d)| d)
     });
     assert!(visee.is_some_and(|d| d <= 1.0), "{visee:?}");
+}
+
+/// **🐞 177 — une part que le calcul ne sépare plus devient sa corde**, sans descendre : à 10³⁰⁰,
+/// entre deux nombres voisins du calcul, ses moitiés ne rétrécissent pas.
+#[test]
+fn test_177_une_part_que_le_calcul_ne_separe_plus_devient_sa_corde() {
+    let x = 1e300_f64;
+    let voisin = f64::from_bits(x.to_bits() + 1);
+    let part = Morceau::Courbe {
+        de: (x, x),
+        c1: (voisin, x),
+        c2: (x, voisin),
+        a: (voisin, voisin),
+    };
+    assert!(
+        taille(part.enveloppe()) > 1000.0,
+        "aveugle : la part doit dépasser l'écran"
+    );
+    let decoupe = part.decoupe(autour((x, x), 500.0), 1000.0);
+    assert!(matches!(decoupe, Decoupe::Corde), "elle se coupe encore");
 }
