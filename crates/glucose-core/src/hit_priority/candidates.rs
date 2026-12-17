@@ -26,12 +26,14 @@ pub fn collect_candidates(input: &PickInput) -> Vec<PickCandidate> {
     // se calcule : il demande à qui sait mesurer, ou, à défaut, aux boîtes du tableau.
     let point = (input.wx, input.wy);
     let visee = match input.noeuds {
-        Some(noeuds) => crate::arrow::at(input.annotations, noeuds, point, input.scale),
+        Some(noeuds) => {
+            crate::arrow::at(input.annotations, noeuds, point, (input.scale, input.ecran))
+        }
         None => crate::arrow::at(
             input.annotations,
             |id: &str| node_rect_of(input, id),
             point,
-            input.scale,
+            (input.scale, input.ecran),
         ),
     };
     if let Some((fleche, dist)) = visee {
@@ -280,6 +282,7 @@ pub fn collect_candidates_du_cadre(
         wx: input.wx,
         wy: input.wy,
         scale: input.scale,
+        ecran: input.ecran,
         images: &filtered_images,
         annotations: &filtered_annotations,
         folders: input.folders,

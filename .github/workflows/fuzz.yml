@@ -58,7 +58,11 @@ jobs:
           graine=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
           echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406"
           ulimit -v 4194304
-          FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406
+          # Un processus qui meurt (la mémoire, 🐞 177) ne dit pas son tour : chaque tour s'écrit
+          # d'abord dans ce fichier, montré en cas d'échec.
+          trace="$RUNNER_TEMP/tour-du-dessin.txt"
+          FUZZ_TRACE="$trace" FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406 || {
+            echo "Le dernier tour commencé :"; cat "$trace" || true; exit 1; }
 
   # **Le fuzz guidé par la couverture** (decisions/28) : `cargo-fuzz` et libFuzzer, sous Rust
   # « nightly » dans cette seule tâche. Chaque cible part de ses graines (`fuzz/graines`, de vrais

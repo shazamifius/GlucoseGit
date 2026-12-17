@@ -180,6 +180,9 @@ pub struct PickInput<'a> {
     pub wx: f64,
     pub wy: f64,
     pub scale: f64,
+    /// La plus grande dimension de l'écran, dans les pixels de `scale` : une flèche plus grande
+    /// que lui se vise coupée comme elle se dessine (🐞 177). `None` hors d'une fenêtre.
+    pub ecran: Option<f64>,
     pub images: &'a [BoardImage],
     pub annotations: &'a [Annotation],
     pub folders: &'a [CanvasFolder],

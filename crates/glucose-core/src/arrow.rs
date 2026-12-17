@@ -45,6 +45,7 @@
 mod accroche;
 pub mod aspect;
 pub mod champ;
+mod clic;
 pub mod contour;
 mod double;
 mod enveloppe;
@@ -52,6 +53,7 @@ mod noeuds;
 pub mod trace;
 
 pub use accroche::{snap_parmi, snap_to_nearest, Snap, Visee, SNAP_DIST};
+pub use clic::at;
 pub use double::{
     a_reprendre, qui_relie_deja, Paralleles, ECART_DES_PARALLELES, HAUTEUR_DE_PASTILLE,
 };
@@ -376,57 +378,13 @@ pub fn morceaux_in(arrow: &Annotation, board: &Board) -> Option<Vec<trace::Morce
 }
 
 /// La plus courte distance d'un point à une polyligne.
-fn distance_along(points: &[(f64, f64)], point: (f64, f64)) -> Option<f64> {
+pub(crate) fn distance_along(points: &[(f64, f64)], point: (f64, f64)) -> Option<f64> {
     points
         .windows(2)
         .map(|seg| distance_to_segment(point, seg[0], seg[1]))
         .fold(None, |acc: Option<f64>, d| {
             Some(acc.map_or(d, |m| m.min(d)))
         })
-}
-
-/// La flèche la plus proche de `point`, si l'une d'elles est à portée de la bande.
-///
-/// À égalité, la **dernière** l'emporte : c'est celle qui est dessinée au-dessus, donc celle
-/// que la main croit viser. Le même arbitrage que pour les nœuds empilés.
-pub fn at(
-    annotations: &[Annotation],
-    noeuds: impl Noeuds + Copy,
-    point: (f64, f64),
-    scale: f64,
-) -> Option<(&Annotation, f64)> {
-    // La bande garde une épaisseur **écran** : une flèche ne devient pas plus dure à viser
-    // parce qu'on s'est éloigné. C'est la même exception que les poignées (SCALE-1).
-    let portee = BAND_PX / 2.0 / crate::types::Viewport::echelle_admise(scale);
-    // On vise exactement ce qu'on voit : la même ligne brisée que le dessin.
-    let tolerance = trace::quart_de_pixel(scale);
-    annotations
-        .iter()
-        .filter_map(|a| viser(a, noeuds, point, tolerance).map(|d| (a, d)))
-        .filter(|(_, d)| *d <= portee)
-        .reduce(|meilleur, courant| {
-            if courant.1 <= meilleur.1 {
-                courant
-            } else {
-                meilleur
-            }
-        })
-}
-
-/// La distance du point à la flèche — nulle dans sa pastille, qui la vise autant que son trait
-/// (fiche 146 : sur une flèche très courte, le clic sur l'étiquette choisissait la membrane).
-fn viser(
-    arrow: &Annotation,
-    noeuds: impl Noeuds,
-    point: (f64, f64),
-    tolerance: f64,
-) -> Option<f64> {
-    let morceaux = morceaux_with(arrow, &noeuds as &dyn Noeuds)?;
-    let pastille = milieu_du_trace(&morceaux).and_then(|m| noeuds.pastille(arrow, m));
-    if pastille.is_some_and(|p| p.contains_point(crate::geometry::Point::new(point.0, point.1))) {
-        return Some(0.0);
-    }
-    distance_along(&trace::aplatir(&morceaux, tolerance), point)
 }
 
 /// Rayon d'une poignée de flèche, en pixels **écran** (Glucose Tauri : `6 / vpScale`).

@@ -1,7 +1,7 @@
 [
  {
   "nom": "PASTILLE-146 — viser ignore la pastille",
-  "fichier": "crates/glucose-core/src/arrow.rs",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
   "avant": "if pastille.is_some_and(",
   "apres": "if false && pastille.is_some_and(",
   "cmd": [

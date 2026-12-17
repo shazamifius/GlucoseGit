@@ -188,7 +188,8 @@ fn test_la_poignee_saisie_est_la_plus_proche_a_portee_de_l_ecran() {
 #[test]
 fn test_la_bande_de_visee_garde_son_epaisseur_ecran() {
     let f = libre((0.0, 0.0), &[], (100.0, 0.0));
-    let touchee = |p: (f64, f64), scale| at(std::slice::from_ref(&f), aucun, p, scale).is_some();
+    let touchee =
+        |p: (f64, f64), scale| at(std::slice::from_ref(&f), aucun, p, (scale, None)).is_some();
     // La bande est de 24 pixels : 12 de part et d'autre.
     assert!(touchee((50.0, 10.0), 1.0));
     assert!(!touchee((50.0, 30.0), 1.0), "au-delà de la demi-bande");

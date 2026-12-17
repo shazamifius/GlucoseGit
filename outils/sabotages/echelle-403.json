@@ -22,7 +22,7 @@
  },
  {
   "nom": "403 échelle — le clic reprend son plancher",
-  "fichier": "crates/glucose-core/src/arrow.rs",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
   "avant": "let portee = BAND_PX / 2.0 / crate::types::Viewport::echelle_admise(scale);",
   "apres": "let portee = BAND_PX / 2.0 / scale.max(1e-6);",
   "cmd": [

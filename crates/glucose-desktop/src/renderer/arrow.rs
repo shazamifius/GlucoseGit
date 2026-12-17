@@ -27,7 +27,7 @@
 use super::math::MathRenderer;
 use super::pass::Pass;
 use super::scale::WorldScale;
-use crate::canvas::world_to_screen;
+use crate::canvas::{screen_to_world, world_to_screen};
 use crate::params::ViewPass;
 use crate::typography::Typography;
 use glucose_core::arrow::aspect::{self, Rgb, Teintes};
@@ -125,9 +125,12 @@ impl Fleche {
             disques: self.disques((debut, fin), scale),
             opacite: self.estompe,
         };
-        // La ligne brisée que le clic vise, au même quart de pixel.
-        let tolerance = trace::quart_de_pixel(vp.scale);
-        let points: Vec<(f64, f64)> = trace::aplatir(&self.morceaux, tolerance)
+        // Le cadre élargi de la portée : un pixel de l'écran touché par un segment qui en sort
+        // l'est par ce qui en reste.
+        let p = f64::from(champ.portee());
+        let cadre = [-p, -p, f64::from(ecran.0) + p, f64::from(ecran.1) + p];
+        let points: Vec<(f64, f64)> = self
+            .brisee(vp, cadre, ecran)
             .into_iter()
             .map(a_l_ecran)
             .collect();
@@ -135,14 +138,23 @@ impl Fleche {
             .windows(2)
             .map(|w| [w[0].0, w[0].1, w[1].0, w[1].1])
             .collect();
-        // Le cadre élargi de la portée : un pixel de l'écran touché par un segment qui en sort
-        // l'est par ce qui en reste.
-        let p = f64::from(champ.portee());
-        champ.segments = champ::decouper(
-            &segments,
-            [-p, -p, f64::from(ecran.0) + p, f64::from(ecran.1) + p],
-        );
+        champ.segments = champ::decouper(&segments, cadre);
         Some(champ)
+    }
+
+    /// **La ligne brisée que le clic vise**, en unités du monde, au même quart de pixel : aplatie
+    /// dans `cadre` (des pixels de l'écran) seulement, coupée à la taille de l'écran (🐞 177).
+    pub(crate) fn brisee(
+        &self,
+        vp: &Viewport,
+        cadre: [f64; 4],
+        ecran: (f32, f32),
+    ) -> Vec<(f64, f64)> {
+        let (g, h) = screen_to_world(cadre[0], cadre[1], vp);
+        let (d, b) = screen_to_world(cadre[2], cadre[3], vp);
+        let tolerance = trace::quart_de_pixel(vp.scale);
+        let cote = trace::ecran_du_monde(f64::from(ecran.0.max(ecran.1)), vp.scale);
+        trace::aplatir_dans(&self.morceaux, tolerance, [g, h, d, b], cote)
     }
 
     /// **Ce que la flèche multiplie à ses longueurs d'écran et à l'opacité de son trait** (LIEN-1) :
@@ -451,3 +463,7 @@ mod presence_tests;
 #[cfg(test)]
 #[path = "arrow/parente_4_tests.rs"]
 mod parente_4_tests;
+
+#[cfg(test)]
+#[path = "arrow/demesure_177_tests.rs"]
+mod demesure_177_tests;

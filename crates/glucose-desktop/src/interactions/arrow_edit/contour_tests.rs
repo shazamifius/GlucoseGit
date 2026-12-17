@@ -121,10 +121,10 @@ fn test_fleche_5_on_la_vise_sur_son_detour() {
     let c = chemin(&app);
     let board = app.store.active_board().expect("un tableau");
     let milieu = ((c[1].0 + c[2].0) / 2.0, (c[1].1 + c[2].1) / 2.0);
-    let visee = glucose_core::arrow::at(&board.annotations, noeuds(&app), milieu, 1.0);
+    let visee = glucose_core::arrow::at(&board.annotations, noeuds(&app), milieu, (1.0, None));
     assert_eq!(visee.map(|(a, _)| a.id()), Some("f"), "sur le détour");
     let ancien = (OBSTACLE.0 + OBSTACLE.2 / 2.0, 30.0);
-    let visee = glucose_core::arrow::at(&board.annotations, noeuds(&app), ancien, 1.0);
+    let visee = glucose_core::arrow::at(&board.annotations, noeuds(&app), ancien, (1.0, None));
     assert!(visee.is_none(), "plus sur le trajet droit, dans la carte");
 }
 

@@ -76,11 +76,11 @@ fn test_arrow_1_a_bend_is_measured_on_its_nearest_leg() {
 fn test_arrow_1_the_band_keeps_its_screen_width() {
     let fleches = [fleche("a", (0.0, 0.0), (100.0, 0.0))];
     // À l'échelle 1, la bande vaut 24 px : on attrape jusqu'à 12 unités monde.
-    assert!(at(&fleches, libre, (50.0, 11.0), 1.0).is_some());
-    assert!(at(&fleches, libre, (50.0, 13.0), 1.0).is_none());
+    assert!(at(&fleches, libre, (50.0, 11.0), (1.0, None)).is_some());
+    assert!(at(&fleches, libre, (50.0, 13.0), (1.0, None)).is_none());
     // Au demi-zoom, la même bande écran couvre deux fois plus de monde.
-    assert!(at(&fleches, libre, (50.0, 23.0), 0.5).is_some());
-    assert!(at(&fleches, libre, (50.0, 25.0), 0.5).is_none());
+    assert!(at(&fleches, libre, (50.0, 23.0), (0.5, None)).is_some());
+    assert!(at(&fleches, libre, (50.0, 25.0), (0.5, None)).is_none());
 }
 
 /// Entre deux flèches qui se croisent, la plus proche gagne ; à égalité, celle du dessus.
@@ -90,7 +90,7 @@ fn test_arrow_1_the_nearest_wins_and_ties_go_to_the_top_one() {
         fleche("dessous", (0.0, 0.0), (100.0, 0.0)),
         fleche("dessus", (0.0, 0.0), (100.0, 0.0)),
     ];
-    let (gagnante, _) = at(&fleches, libre, (50.0, 1.0), 1.0).expect("une flèche");
+    let (gagnante, _) = at(&fleches, libre, (50.0, 1.0), (1.0, None)).expect("une flèche");
     assert_eq!(
         gagnante.id(),
         "dessus",
@@ -101,7 +101,7 @@ fn test_arrow_1_the_nearest_wins_and_ties_go_to_the_top_one() {
         fleche("loin", (0.0, 20.0), (100.0, 20.0)),
         fleche("pres", (0.0, 0.0), (100.0, 0.0)),
     ];
-    let (gagnante, _) = at(&fleches, libre, (50.0, 2.0), 1.0).expect("une flèche");
+    let (gagnante, _) = at(&fleches, libre, (50.0, 2.0), (1.0, None)).expect("une flèche");
     assert_eq!(gagnante.id(), "pres");
 }
 
@@ -109,8 +109,8 @@ fn test_arrow_1_the_nearest_wins_and_ties_go_to_the_top_one() {
 #[test]
 fn test_arrow_1_nothing_within_reach_selects_nothing() {
     let fleches = [fleche("a", (0.0, 0.0), (100.0, 0.0))];
-    assert!(at(&fleches, libre, (50.0, 400.0), 1.0).is_none());
-    assert!(at(&[], libre, (0.0, 0.0), 1.0).is_none());
+    assert!(at(&fleches, libre, (50.0, 400.0), (1.0, None)).is_none());
+    assert!(at(&[], libre, (0.0, 0.0), (1.0, None)).is_none());
 }
 
 // ── L'ancrage : une flèche s'arrête sur le bord de ce qu'elle vise ─────────
@@ -175,9 +175,9 @@ fn test_arrow_1_the_click_follows_the_anchor() {
     let resolve = |id: &str| (id == "cible").then(|| Rect::new(300.0, -50.0, 200.0, 100.0));
     let fleches = [ancree("a", None, Some("cible"))];
     // Un point bien à l'intérieur de la boîte visée : le trait n'y va plus.
-    assert!(at(&fleches, resolve, (450.0, 0.0), 1.0).is_none());
+    assert!(at(&fleches, resolve, (450.0, 0.0), (1.0, None)).is_none());
     // Alors qu'avant le bord, il est toujours là.
-    assert!(at(&fleches, resolve, (200.0, 0.0), 1.0).is_some());
+    assert!(at(&fleches, resolve, (200.0, 0.0), (1.0, None)).is_some());
 }
 
 // ── ARROW-2 : une flèche s'accroche au dessin ─────────────────────────────
@@ -421,7 +421,7 @@ fn test_fleche_1_une_courbe_se_vise_sur_sa_courbe() {
         ecart > 20.0,
         "la courbe s'écarte de sa ligne brisée : {ecart}"
     );
-    let prises = |p: (f64, f64)| at(std::slice::from_ref(&arche), libre, p, 1.0).is_some();
+    let prises = |p: (f64, f64)| at(std::slice::from_ref(&arche), libre, p, (1.0, None)).is_some();
     assert!(prises(sur_la_courbe), "la courbe se prend là où on la voit");
     assert!(
         !prises(ligne),

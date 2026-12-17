@@ -124,6 +124,7 @@ impl Store {
                 wx: 0.0,
                 wy: 0.0,
                 scale: 1.0,
+                ecran: None,
                 images: &b.images,
                 annotations: &b.annotations,
                 folders: &b.folders,

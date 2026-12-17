@@ -63,6 +63,7 @@ fn entree<'s>(store: &'s Store, (wx, wy): (f64, f64)) -> PickInput<'s> {
         wx,
         wy,
         scale: 1.0,
+        ecran: None,
         images: &b.images,
         annotations: &b.annotations,
         folders: &b.folders,

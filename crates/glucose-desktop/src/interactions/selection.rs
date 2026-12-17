@@ -170,6 +170,10 @@ impl GlucoseApp {
             wx,
             wy,
             scale: board.viewport.scale / self.densite(),
+            ecran: Some({
+                let (l, h) = self.taille_de_la_fenetre();
+                f64::from(l.max(h)) / self.densite()
+            }),
             images: &board.images,
             annotations: &board.annotations,
             folders: &board.folders,

@@ -9,7 +9,8 @@
 //! l'application garde se réécrit et se relit : ce qu'elle enregistrerait doit se rouvrir.
 //!
 //! Rejouable : la graine et le tour qui tombent sont dits. `FUZZ_GRAINE` et `FUZZ_TOURS` font de
-//! la suite la nuit (`.github/workflows/fuzz.yml`).
+//! la suite la nuit (`.github/workflows/fuzz.yml`). Un processus qui meurt (la mémoire) ne dit
+//! rien : `FUZZ_TRACE` nomme un fichier où chaque tour s'écrit avant d'être joué (🐞 177).
 
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, SceneOverlay};
@@ -322,6 +323,9 @@ fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
         };
         let noeuds = &projet.boards[0].annotations;
         let joue = format!("focus : {focus:?}\nvue : {vue:?}\ndocument : {noeuds:#?}");
+        if let Ok(trace) = std::env::var("FUZZ_TRACE") {
+            let _ = std::fs::write(trace, format!("tour {n} (graine {depart})\n{joue}"));
+        }
         let _ = battements.send((n, joue.clone()));
         let issue = catch_unwind(AssertUnwindSafe(|| {
             tour(&projet, focus.as_deref(), vue, &mut app)

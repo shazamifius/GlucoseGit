@@ -189,6 +189,13 @@ pub fn quart_de_pixel(scale: f64) -> f64 {
     0.25 / crate::types::Viewport::echelle_admise(scale)
 }
 
+/// **La plus grande dimension de l'écran, en unités du monde** : `pixels` à cette échelle, bornée
+/// comme le modèle borne toute échelle. Le dessin et le clic la lisent tous les deux : ils coupent
+/// une courbe aux mêmes endroits ([`aplatir_dans`]).
+pub fn ecran_du_monde(pixels: f64, scale: f64) -> f64 {
+    pixels / crate::types::Viewport::echelle_admise(scale)
+}
+
 /// La ligne brisée qui suit ces morceaux à `tolerance` près : ce qu'on vise, et ce que le dessin
 /// trace à [`quart_de_pixel`] près.
 pub fn aplatir(morceaux: &[Morceau], tolerance: f64) -> Vec<Point> {
@@ -201,6 +208,131 @@ pub fn aplatir(morceaux: &[Morceau], tolerance: f64) -> Vec<Point> {
         points.extend((1..=n).map(|k| m.point(k as f64 / n as f64)));
     }
     points
+}
+
+/// Un cadre du monde : `[gauche, haut, droite, bas]`.
+pub type Cadre = [f64; 4];
+
+/// **La ligne brisée de ces morceaux, à `tolerance` près dans `cadre`** — et seulement là
+/// (🐞 177).
+///
+/// [`aplatir`] découpe une courbe sur toute sa longueur : à l'échelle 12,5, une courbe dont les
+/// points vont à 10¹⁵ demandait des centaines de millions de points pour une image, et Glucose
+/// mourait faute de mémoire. Ici, une courbe qui touche `cadre` et qui est plus grande que
+/// `ecran` (la plus grande dimension de l'écran, en unités du monde) se coupe en deux (de
+/// Casteljau) ; une part dont l'enveloppe ne touche pas le cadre se remplace par sa corde, qui
+/// reste dans l'enveloppe, donc hors du cadre ; une part qui n'est pas plus grande que l'écran
+/// s'aplatit par la formule de Wang, en au plus √(4,25 · écran / ε) tronçons. Aucun seuil n'est
+/// choisi : l'écran borne le travail, quelle que soit la taille du monde.
+///
+/// `cadre` est ce qu'on voit (l'écran grossi de la portée du trait, pour le dessin ; la bande
+/// autour du pointeur, pour le clic) ; `ecran` décide seul des coupes. Le dessin et le clic, qui
+/// reçoivent le même écran, coupent donc une courbe aux mêmes endroits, et visent la même ligne
+/// brisée là où leurs cadres se rencontrent. Une courbe vue qui n'est pas plus grande que l'écran
+/// ne se coupe jamais : sa ligne brisée est celle d'[`aplatir`], point pour point.
+pub fn aplatir_dans(morceaux: &[Morceau], tolerance: f64, cadre: Cadre, ecran: f64) -> Vec<Point> {
+    let mut points = Vec::new();
+    if let Some(premier) = morceaux.first() {
+        points.push(premier.depart());
+    }
+    let mut pile = Vec::new();
+    for m in morceaux {
+        pile.push(*m);
+        // La moitié de gauche se dépile d'abord : les points sortent dans l'ordre du tracé.
+        while let Some(m) = pile.pop() {
+            let n = match m.decoupe(cadre, ecran) {
+                Decoupe::Moities(gauche, droite) => {
+                    pile.push(droite);
+                    pile.push(gauche);
+                    continue;
+                }
+                Decoupe::Corde => 1,
+                Decoupe::Wang => m.troncons(tolerance),
+            };
+            points.extend((1..=n).map(|k| m.point(k as f64 / n as f64)));
+        }
+    }
+    points
+}
+
+/// Ce que devient un morceau dans un cadre ([`aplatir_dans`]).
+enum Decoupe {
+    /// Ses deux moitiés, à regarder chacune.
+    Moities(Morceau, Morceau),
+    /// Sa corde : il est hors du cadre, ou le calcul ne le sépare plus.
+    Corde,
+    /// Sa ligne brisée, par la formule de Wang : il est vu, pas plus grand que l'écran.
+    Wang,
+}
+
+/// La plus grande dimension d'un cadre (`NaN` s'il en a un côté).
+fn taille(c: Cadre) -> f64 {
+    (c[2] - c[0]).max(c[3] - c[1])
+}
+
+/// Deux cadres se touchent-ils ? Jamais si l'un porte un `NaN` (un `min` de Rust ignore un
+/// `NaN` : une enveloppe n'en porte que si tous ses points en ont un).
+fn touche(a: Cadre, b: Cadre) -> bool {
+    a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
+}
+
+impl Morceau {
+    /// Le cadre de ses points de contrôle : il contient le morceau et sa corde.
+    fn enveloppe(&self) -> Cadre {
+        let (de, a) = (self.depart(), self.arrivee());
+        let (c1, c2) = match *self {
+            Self::Droit { .. } => (de, a),
+            Self::Courbe { c1, c2, .. } => (c1, c2),
+        };
+        let xs = [de.0, c1.0, c2.0, a.0];
+        let ys = [de.1, c1.1, c2.1, a.1];
+        let (min, max) = (
+            |v: [f64; 4]| v.into_iter().fold(f64::INFINITY, f64::min),
+            |v: [f64; 4]| v.into_iter().fold(f64::NEG_INFINITY, f64::max),
+        );
+        [min(xs), min(ys), max(xs), max(ys)]
+    }
+
+    /// **Ce qu'il devient dans `cadre`.** Hors du cadre, sa corde. Vu et plus grand que l'écran,
+    /// ses deux moitiés (de Casteljau) — sauf si l'une n'est pas plus petite que lui : le calcul
+    /// ne le sépare plus. Cela n'arrive que loin de l'origine, là où l'écart entre deux nombres
+    /// du calcul dépasse l'écran (à 10³⁰⁰, 10²⁸⁴) : aucune ligne brisée n'y serait plus juste que
+    /// sa corde, et la formule de Wang y demanderait 10¹⁴² tronçons. Sinon, la formule de Wang.
+    fn decoupe(&self, cadre: Cadre, ecran: f64) -> Decoupe {
+        let enveloppe = self.enveloppe();
+        if !touche(enveloppe, cadre) {
+            return Decoupe::Corde;
+        }
+        let Self::Courbe { de, c1, c2, a } = *self else {
+            return Decoupe::Wang;
+        };
+        let grande = taille(enveloppe);
+        if grande.partial_cmp(&ecran) != Some(std::cmp::Ordering::Greater) {
+            return Decoupe::Wang;
+        }
+        let mi = |p: Point, q: Point| ((p.0 + q.0) / 2.0, (p.1 + q.1) / 2.0);
+        let (p01, p12, p23) = (mi(de, c1), mi(c1, c2), mi(c2, a));
+        let (p012, p123) = (mi(p01, p12), mi(p12, p23));
+        let milieu = mi(p012, p123);
+        let gauche = Self::Courbe {
+            de,
+            c1: p01,
+            c2: p012,
+            a: milieu,
+        };
+        let droite = Self::Courbe {
+            de: milieu,
+            c1: p123,
+            c2: p23,
+            a,
+        };
+        let progresse = |m: &Morceau| taille(m.enveloppe()) < grande;
+        if progresse(&gauche) && progresse(&droite) {
+            Decoupe::Moities(gauche, droite)
+        } else {
+            Decoupe::Corde
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,211 @@
+[
+ {
+  "nom": "177 — le dessin aplatit toute la courbe",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "trace::aplatir_dans(&self.morceaux, tolerance, [g, h, d, b], cote)",
+  "apres": "trace::aplatir(&self.morceaux, tolerance)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
+  ]
+ },
+ {
+  "nom": "177 — le dessin regarde le monde entier",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "[g, h, d, b], cote)",
+  "apres": "[f64::MIN, f64::MIN, f64::MAX, f64::MAX], cote)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
+  ]
+ },
+ {
+  "nom": "177 — le dessin ne coupe jamais",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "trace::ecran_du_monde(f64::from(ecran.0.max(ecran.1)), vp.scale)",
+  "apres": "f64::INFINITY",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
+  ]
+ },
+ {
+  "nom": "177 — une courbe ne se coupe jamais",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "if grande.partial_cmp(&ecran) != Some(std::cmp::Ordering::Greater) {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_177"
+  ]
+ },
+ {
+  "nom": "177 — hors du cadre, pas de corde",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "if !touche(enveloppe, cadre) {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_177"
+  ]
+ },
+ {
+  "nom": "177 — la corde partout",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "Decoupe::Wang => m.troncons(tolerance),",
+  "apres": "Decoupe::Wang => 1,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_177"
+  ]
+ },
+ {
+  "nom": "177 — la descente sans fin",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "if progresse(&gauche) && progresse(&droite) {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_177"
+  ]
+ },
+ {
+  "nom": "177 — le clic sans l'écran",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
+  "avant": "ecran: ecran.map_or(2.0 * portee, |e| trace::ecran_du_monde(e, scale)),",
+  "apres": "ecran: 2.0 * portee,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
+  ]
+ },
+ {
+  "nom": "177 — le clic regarde le monde entier",
+  "fichier": "crates/glucose-core/src/arrow/clic.rs",
+  "avant": "        cadre: [\n            point.0 - portee,\n            point.1 - portee,\n            point.0 + portee,",
+  "apres": "        cadre: [\n            f64::MIN,\n            f64::MIN,\n            f64::MAX + portee * 0.0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_177"
+  ]
+ },
+ {
+  "nom": "177 — l'application ne dit pas l'écran au clic",
+  "fichier": "crates/glucose-desktop/src/interactions/selection.rs",
+  "avant": "f64::from(l.max(h)) / self.densite()",
+  "apres": "f64::INFINITY",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "177"
+  ]
+ },
+ {
+  "nom": "177 — ce que le calcul ne sépare plus, par Wang",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "        } else {\n            Decoupe::Corde\n        }",
+  "apres": "        } else {\n            Decoupe::Wang\n        }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_177"
+  ]
+ }
+]
