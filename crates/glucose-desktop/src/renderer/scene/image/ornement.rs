@@ -134,7 +134,14 @@ pub(in crate::renderer) fn cadre_manquant_en_vecteurs(
         None => vec![(std::borrow::Cow::Borrowed(&path), stroke)],
     };
     for (morceau, stroke) in morceaux {
-        if let Some(trait_) = morceau.stroke(&stroke, 1.0).and_then(|t| t.transform(ts)) {
+        // `Path::stroke` ignore les tirets : tiny-skia ne les découpe qu'en peignant des pixels
+        // (`stroke_path`). En formes, on les découpe d'abord (🐞 186 : un trait plein, sinon).
+        let morceau = match &stroke.dash {
+            Some(tirets) => morceau.dash(tirets, 1.0),
+            None => Some(morceau.into_owned()),
+        };
+        let trait_ = morceau.and_then(|m| m.stroke(&stroke, 1.0));
+        if let Some(trait_) = trait_.and_then(|t| t.transform(ts)) {
             v.chemin(&trait_, couleur);
         }
     }
@@ -407,6 +414,40 @@ mod tests_181 {
         assert!(
             (200..260).contains(&tirets),
             "le bord du haut, tireté : {tirets} pixels rouges sur 400"
+        );
+    }
+
+    /// **🐞 181 — le même cadre, sur la voie vectorielle** (l'ordre du chef de 23 h 27) : la
+    /// carte graphique reçoit les tirets du bord du haut, un contour par tiret — pas un trait
+    /// plein, pas rien. Chaque appelant passe par la coupe, et chacun a son épreuve.
+    #[test]
+    fn bug_181_le_cadre_absent_en_vecteurs_garde_ses_tirets() {
+        use crate::present::formes_gpu::{Genre, Source};
+        let renderer = crate::renderer::Renderer::new();
+        let kit = renderer.kit();
+        let cadre = Cadre {
+            texte: String::new(),
+            introuvable: true,
+        };
+        let mut releve = crate::renderer::vectoriel::Releve::nouveau((400.0, 300.0));
+        let (at, cote) = ((-5.0e6, 100.0), (1.0e7, 1.0e7));
+        cadre_manquant_en_vecteurs(kit, &mut releve, (at, cote), (&cadre, 0.0));
+        let rouge = kit.theme.danger;
+        let encre = [rouge.red(), rouge.green(), rouge.blue()].map(|c| c * rouge.alpha());
+        let tirets: usize = (releve.primitives.iter())
+            .filter(|p| p.couleur[..3] == encre)
+            .map(|p| match &p.genre {
+                Genre::Courbes {
+                    source: Source::Contours(_, contours),
+                    ..
+                } => contours.len(),
+                _ => 0,
+            })
+            .sum();
+        // 400 px de bord à un tiret tous les 7 px : 57, à un près de chaque côté de l'écran.
+        assert!(
+            (50..=70).contains(&tirets),
+            "le bord du haut, en tirets : {tirets} contours rouges"
         );
     }
 }

@@ -118,5 +118,85 @@
       "--",
       "bug_181"
     ]
+  },
+  {
+    "nom": "🐞 181 — le dossier tireté sans la coupe (la surface de pixels)",
+    "fichier": "crates/glucose-desktop/src/renderer/surface.rs",
+    "avant": "            Some(tirets) => self\n                .pixmap\n                .tracer_tirets(chemin, &paint, &stroke, tirets, ts),",
+    "apres": "            Some(tirets) => self.pixmap.stroke_path(chemin, &paint, &tiny_skia::Stroke { dash: tiny_skia::StrokeDash::new(vec![tirets.0, tirets.1], 0.0), ..stroke.clone() }, ts, None),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — le dossier sans tirets",
+    "fichier": "crates/glucose-desktop/src/renderer/folder.rs",
+    "avant": "tirets: (!selected).then(",
+    "apres": "tirets: selected.then(",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — le cadre absent en formes sans la coupe",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
+    "avant": "Some(tirets) => crate::portee::tiretes(&path, &stroke, tirets, ts, (v.ecran(), 0.0)),",
+    "apres": "Some(tirets) => vec![(std::borrow::Cow::Borrowed(&path), Stroke { dash: tiny_skia::StrokeDash::new(vec![tirets.0, tirets.1], 0.0), ..stroke.clone() })],",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 186 — les formes tracées sans découper les tirets",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
+    "avant": "Some(tirets) => morceau.dash(tirets, 1.0),",
+    "apres": "Some(_) => Some(morceau.into_owned()),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
   }
 ]

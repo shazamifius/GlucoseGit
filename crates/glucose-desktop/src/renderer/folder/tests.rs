@@ -389,3 +389,40 @@ fn test_the_count_is_the_child_board_content() {
 }
 
 mod opacite;
+
+/// **🐞 181 — le bord tireté d'un dossier immense** (fiche 418, l'ordre du chef de 23 h 27) : un
+/// dossier de 10⁷ unités vu à l'échelle 1 (plus d'un million de tirets) dont le bord du haut
+/// traverse l'image. tiny-skia refusait ce tireté entier : le bord disparaissait sans un mot. Le
+/// dossier passe par la même coupe que la photo absente, et cette épreuve garde qu'il y passe.
+#[test]
+fn bug_181_le_bord_d_un_dossier_immense_garde_ses_tirets() {
+    let mut f = CanvasFolder::new("f", "n", "b");
+    (f.width, f.height) = (1.0e7, 1.0e7);
+    let scale = WorldScale::new(1.0, 1.0);
+    let layout = Layout::new(&f, scale);
+    let etat = Etat {
+        tint: (0x60, 0xa5, 0xfa),
+        opacite: 255,
+        selected: false,
+        scale,
+        compte: 0,
+    };
+    let typographie = Typography::new();
+    let mut image = Pixmap::new(800, 600).expect("pixmap");
+    image.fill(Color::from_rgba8(0, 0, 0, 255));
+    let mut pixels = Pixels {
+        pixmap: &mut image.as_mut(),
+        typographie: &typographie,
+    };
+    dessiner(&mut pixels, &f, (-5.0e6, 100.0), &layout, &etat);
+    // Le rang 99 est au-dessus du corps : seul le bord y laisse de l'encre.
+    let encres = (0..800)
+        .filter(|&x| image.pixel(x, 99).expect("dans l'image").blue() > 0)
+        .count();
+    // Des tirets (3, 5) : trois pixels sur huit, plus un bout anticrénelé ; un trait plein en
+    // prendrait 800, un bord refusé 0.
+    assert!(
+        (250..=450).contains(&encres),
+        "le bord du haut, tireté : {encres} pixels encrés sur 800"
+    );
+}
