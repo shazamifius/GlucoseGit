@@ -138,20 +138,31 @@ pub(crate) fn draw_grid_compte(
     // bits (🐞 54).
     let (x0, y0, x1, y1) = zone.unwrap_or((0.0, 0.0, w as f32, h as f32));
     let (x0, y0, x1, y1) = (f64::from(x0), f64::from(y0), f64::from(x1), f64::from(y1));
+    // Les colonnes et les rangées se comptent **à l'écran** : `⌈côté / pas⌉ + 2` au plus, ce que
+    // `floor` et `ceil` du départ et de la fin peuvent ajouter. Elles se comptaient dans le monde
+    // (`gx += step` jusqu'à `end_x`) : loin de l'origine, le pas tombe sous la précision d'un
+    // `f64` (6 400 unités au dézoom extrême, quand un `f64` de 10²⁰ ne distingue que 16 384),
+    // `gx` ne bougeait plus, et la boucle ne finissait plus (fiche 406 : un nœud qu'un agent pose
+    // à y = 10²⁰, puis « tout cadrer »). Chaque position part du départ, jamais de la précédente.
+    let pas_ecran = step * vp.scale;
+    let colonnes = (f64::from(w) / pas_ecran).ceil() as u64 + 2;
+    let rangees = (f64::from(h) / pas_ecran).ceil() as u64 + 2;
     let mut visites = 0u64;
-    let mut gx = start_x;
-    while gx <= end_x {
-        let mut gy = start_y;
-        while gy <= end_y {
+    for gx in (0..colonnes).map(|i| start_x + i as f64 * step) {
+        if gx > end_x {
+            break;
+        }
+        for gy in (0..rangees).map(|j| start_y + j as f64 * step) {
+            if gy > end_y {
+                break;
+            }
             visites += 1;
             let (sx, sy) = world_to_screen(gx, gy, vp);
             let dedans = sx >= x0 - portee && sx <= x1 + portee && sy >= y0 - portee;
             if sy >= header_h as f64 && dedans && sy <= y1 + portee {
                 tampons.stamp(pixmap, sx as f32, sy as f32);
             }
-            gy += step;
         }
-        gx += step;
     }
     visites
 }
@@ -267,34 +278,47 @@ mod terminaison {
     use super::*;
     use tiny_skia::Pixmap;
 
+    /// Les points que la grille visite sur un écran de 320 × 240, comptés sur un fil à part : une
+    /// boucle qui ne finit plus fait tomber l'épreuve en trente secondes, au lieu de geler la
+    /// suite (fiche 406).
+    fn compter(vp: Viewport) -> u64 {
+        let (envoi, retour) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut pixmap = Pixmap::new(320, 240).expect("pixmap 320x240");
+            let visites = draw_grid_compte(&mut pixmap.as_mut(), &vp, (320, 240, 40.0), None);
+            let _ = envoi.send(visites);
+        });
+        retour
+            .recv_timeout(std::time::Duration::from_secs(30))
+            .unwrap_or_else(|_| panic!("vue {vp:?} : la grille ne finit pas"))
+    }
+
     /// **La grille se termine, et son travail se compte** : à une échelle dégénérée, rien n'est
     /// visité ; à une échelle valide, les points visités ne dépassent jamais ceux que l'écran
-    /// contient au pas choisi (`(w / pas + 2) × (h / pas + 2)`, le pas en pixels). Un nombre,
-    /// pas une durée : une boucle qui ne finit plus, ou une grille trop dense, le dépasse.
+    /// contient au pas choisi (`(⌈w / pas⌉ + 2) × (⌈h / pas⌉ + 2)`, le pas en pixels). Un nombre,
+    /// pas une durée : une grille trop dense le dépasse. Et cela, près de l'origine comme à
+    /// 10³⁰⁰ d'elle, là où le pas tombe sous la précision d'un `f64` (fiche 406).
     #[test]
     fn test_draw_grid_terminates_on_degenerate_scale() {
-        let mut pixmap = Pixmap::new(320, 240).expect("pixmap 320x240");
         for bad_scale in [0.0_f64, -1.0, f64::NAN, f64::INFINITY, 1e-12] {
             let vp = Viewport {
                 scale: bad_scale,
                 ..Default::default()
             };
-            let mut view = pixmap.as_mut();
-            let visites = draw_grid_compte(&mut view, &vp, (320, 240, 40.0), None);
-            assert_eq!(visites, 0, "scale={bad_scale} : rien à visiter");
+            assert_eq!(compter(vp), 0, "scale={bad_scale} : rien à visiter");
         }
-        for scale in [5.0_f64, 1.0, 0.5, 0.1, 0.02] {
-            let vp = Viewport {
-                scale,
-                ..Default::default()
-            };
+        let loin = [(0.0, 0.0), (-5e17, -5e17), (1e300, -1e300), (-4000.0, 1e20)];
+        for (scale, (x, y)) in [5.0_f64, 1.0, 0.5, 0.1, 0.02, 0.005]
+            .into_iter()
+            .flat_map(|s| loin.map(|o| (s, o)))
+        {
             let pas_ecran = grid_step(scale) * scale;
-            let borne = ((320.0 / pas_ecran + 2.0) * (240.0 / pas_ecran + 2.0)).ceil() as u64;
-            let mut view = pixmap.as_mut();
-            let visites = draw_grid_compte(&mut view, &vp, (320, 240, 40.0), None);
+            let cote = |c: f64| (c / pas_ecran).ceil() as u64 + 2;
+            let borne = cote(320.0) * cote(240.0);
+            let visites = compter(Viewport { x, y, scale });
             assert!(
                 visites <= borne,
-                "scale={scale} : {visites} points visités, l'écran n'en contient que {borne}"
+                "scale={scale}, vue ({x}, {y}) : {visites} points visités, l'écran n'en contient que {borne}"
             );
         }
     }

@@ -115,6 +115,17 @@ pub(super) fn shifted_glyph(origin: &GlyphEntry, phase: u8) -> GlyphEntry {
     }
 }
 
+/// **Les rangées (ou les colonnes) d'un glyphe qui tombent dans l'image** : celles dont la place,
+/// `debut + i`, est dans `[0, borne)`. Découpées d'abord, en `i64` : une place saturée à
+/// `i32::MAX` (une plume à des milliards de pixels) ne déborde pas en y ajoutant une rangée, et
+/// rien d'invisible ne se parcourt (fiche 406).
+fn visibles(debut: i32, taille: usize, borne: i32) -> std::ops::Range<usize> {
+    let d = i64::from(debut);
+    let premiere = (-d).clamp(0, taille as i64) as usize;
+    let fin = (i64::from(borne) - d).clamp(0, taille as i64) as usize;
+    premiere..fin.max(premiere)
+}
+
 /// Compose la couverture d'un glyphe sur le tampon, en « source-over » prémultiplié (R-27).
 ///
 /// La position est **entière** : la fraction de pixel a déjà été absorbée par la phase du
@@ -128,21 +139,15 @@ pub(super) fn blend_glyph(
 ) {
     let (w, h) = bounds;
     let (r, g, b, a) = color;
-    for row in 0..entry.height {
-        let py = at.1 + row as i32;
-        if py < 0 || py >= h {
-            continue;
-        }
-        for col in 0..entry.width {
+    for row in visibles(at.1, entry.height, h) {
+        let py = (i64::from(at.1) + row as i64) as usize;
+        for col in visibles(at.0, entry.width, w) {
             let coverage = entry.bitmap[row * entry.width + col] as f32 / 255.0;
             if coverage <= 0.0 {
                 continue;
             }
-            let px = at.0 + col as i32;
-            if px < 0 || px >= w {
-                continue;
-            }
-            let idx = ((py as usize) * (w as usize) + (px as usize)) * 4;
+            let px = (i64::from(at.0) + col as i64) as usize;
+            let idx = (py * (w as usize) + px) * 4;
             let src_a = a * coverage;
             let inv_src_a = 1.0 - src_a;
 

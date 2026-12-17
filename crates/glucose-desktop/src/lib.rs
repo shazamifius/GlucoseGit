@@ -80,6 +80,8 @@ pub mod renderer;
 #[cfg(target_os = "macos")]
 #[doc(hidden)]
 pub use renderer::video::epreuves as epreuves_video;
+#[cfg(test)]
+mod fuzz_dessin_tests;
 pub mod resolution;
 pub mod salissure;
 pub mod salle;

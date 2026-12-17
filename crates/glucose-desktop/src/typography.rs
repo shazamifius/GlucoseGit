@@ -476,9 +476,13 @@ impl Typography {
         for couche in self.contours.couches(glyphe).iter() {
             let entry = self.variante(couche.glyphe, size, phase);
             let m = &entry.metrics;
+            // Saturé, jamais replié : une plume à des milliards de pixels (un texte loin, une
+            // taille démesurée) reste loin — repliée, elle débordait (fiche 406).
             let coin = (
-                cell_x + offset.0 + m.xmin,
-                cell_y + offset.1 - m.ymin - m.height as i32,
+                cell_x.saturating_add(offset.0).saturating_add(m.xmin),
+                (cell_y.saturating_add(offset.1))
+                    .saturating_sub(m.ymin)
+                    .saturating_sub(m.height as i32),
             );
             let c = couche.sur(couleur);
             let rgba = (

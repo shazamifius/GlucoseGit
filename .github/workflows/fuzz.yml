@@ -2,7 +2,7 @@
 # à graine fixe, en quelques secondes ; ici, une graine tirée au hasard, trois mille fois plus de
 # tours, et la mémoire bornée à celle de la plus petite machine de la charte : une bombe qui
 # remplirait la mémoire fait tomber la tâche au lieu de passer. La graine s'écrit avant de tourner :
-# un échec se rejoue à l'identique sur un poste. Puis `cargo-fuzz`, guidé par la couverture (plus bas).
+# un échec se rejoue à l'identique sur un poste. Puis le dessin (fiche 406), puis `cargo-fuzz`, guidé par la couverture (plus bas).
 # À part de la CI : elle ne bloque rien.
 name: Fuzz
 
@@ -28,10 +28,18 @@ jobs:
         with:
           toolchain: stable
 
+      # Celles de la CI (`ci.yml`) : le fuzz du dessin (fiche 406) monte le vrai `GlucoseApp`.
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: "Compiler les fuzz (sans borne : rustc réserve large)"
-        run: cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite --no-run
+        run: |
+          cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite --no-run
+          cargo test -p glucose-desktop --release --lib --no-run
 
       - name: Les fuzz, sous 4 Gio de mémoire
         run: |
@@ -40,6 +48,17 @@ jobs:
           echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite"
           ulimit -v 4194304
           FUZZ_GRAINE=$graine FUZZ_TOURS=3000 cargo test -p glucose-core --release --test fuzz_fichiers_suite --test fuzz_salle_suite
+
+      # Un document au hasard, chargé, dessiné sans écran, réenregistré (fiche 406). Un tour coûte
+      # ~50 ms (le dessin d'une image), contre quelques µs pour une lecture : 250 fois la suite,
+      # dix mille documents, un quart d'heure au plus.
+      - name: Le fuzz du dessin, sous 4 Gio de mémoire
+        run: |
+          set -eu
+          graine=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
+          echo "Pour rejouer : FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406"
+          ulimit -v 4194304
+          FUZZ_GRAINE=$graine FUZZ_TOURS=250 cargo test -p glucose-desktop --release --lib fuzz_406
 
   # **Le fuzz guidé par la couverture** (decisions/28) : `cargo-fuzz` et libFuzzer, sous Rust
   # « nightly » dans cette seule tâche. Chaque cible part de ses graines (`fuzz/graines`, de vrais

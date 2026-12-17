@@ -1,9 +1,9 @@
 [
   {
-    "nom": "GRILLE — une boucle qui ne finit plus (coupée par un plafond de 3 millions de visites)",
+    "nom": "GRILLE — une boucle qui va bien au-delà de l'écran (coupée à mille écrans)",
     "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
-    "avant": "    while gx <= end_x {\n        let mut gy = start_y;",
-    "apres": "    while gx <= end_x + 1e12 && visites < 3_000_000 {\n        let mut gy = start_y;",
+    "avant": "    for gx in (0..colonnes).map(|i| start_x + i as f64 * step) {\n        if gx > end_x {",
+    "apres": "    for gx in (0..colonnes * 1000).map(|i| start_x + i as f64 * step) {\n        if gx > end_x + 1e12 {",
     "cmd": [
       "bash",
       "outils/borne.sh",

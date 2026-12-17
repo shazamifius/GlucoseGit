@@ -371,6 +371,25 @@ fn test_le_bord_d_une_membrane_immense_reste_a_sa_place() {
     }
 }
 
+/// **Une membrane dont un bord est à l'infini se peint sans paniquer** (fiche 406) : le fuzz du
+/// dessin l'a trouvée, une membrane de 10³⁸ (ce que le décodeur et les IA admettent) projetée à
+/// l'écran. Son bord droit à `+∞` faisait déborder la fin de la ligne. Elle couvre l'image.
+#[test]
+fn test_une_membrane_au_bord_infini_se_peint() {
+    for (x, l) in [
+        (10.0, f32::INFINITY),
+        (f32::NEG_INFINITY, f32::INFINITY),
+        (10.0, 1.0e38),
+    ] {
+        let m = membrane(x, 10.0, l, 30.0, 1.0, false);
+        let mut img = image(64, 48);
+        assert!(
+            peindre(&m, &mut img, 64, 48),
+            "x = {x}, largeur = {l} : rien de peint"
+        );
+    }
+}
+
 /// **Les couvertures sont celles du filtre-boîte** : entière, nulle, et la moitié au bord.
 #[test]
 fn test_les_couvertures_sont_celles_du_filtre_boite() {

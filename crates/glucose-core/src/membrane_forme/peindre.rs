@@ -176,7 +176,7 @@ impl Ligne {
     /// Les pixels dont le centre tombe dans `[a, b]`, élargis d'un pixel de chaque côté.
     fn ajouter(&mut self, a: f32, b: f32) {
         if self.combien < ZONES {
-            self.zones[self.combien] = (pixel_gauche(a), pixel_droit(b) + 1);
+            self.zones[self.combien] = (pixel_gauche(a), pixel_apres(b));
             self.combien += 1;
         }
     }
@@ -193,13 +193,19 @@ impl Ligne {
 }
 
 /// Le premier pixel dont le centre peut être à droite de `x`, un pixel plus tôt.
+///
+/// Un bord à l'infini — une membrane de 10³⁸, que le décodeur et les IA admettent, une fois
+/// multipliée par l'échelle (fiche 406) — donne `i64::MIN` : on sature, sans déborder.
 fn pixel_gauche(x: f32) -> i64 {
-    (x - 0.5).floor() as i64 - 1
+    ((x - 0.5).floor() as i64).saturating_sub(1)
 }
 
-/// Le dernier pixel dont le centre peut être à gauche de `x`, un pixel plus tard.
-fn pixel_droit(x: f32) -> i64 {
-    (x - 0.5).ceil() as i64 + 1
+/// La fin, exclue, des pixels dont le centre peut être à gauche de `x`, un pixel plus tard.
+///
+/// Elle s'écrivait « le dernier pixel, plus un » : à l'infini, `i64::MAX + 1` repassait à
+/// `i64::MIN`, la fin tombait avant le début, et le `clamp` de la ligne paniquait (fiche 406).
+fn pixel_apres(x: f32) -> i64 {
+    ((x - 0.5).ceil() as i64).saturating_add(2)
 }
 
 /// Compose une ligne : segments constants et zones de bord, de gauche à droite.
@@ -220,7 +226,7 @@ fn peindre_la_ligne(m: &Membrane, ligne: &mut [Pixel], y: f32) -> bool {
     };
     let largeur = ligne.len() as i64;
     let debut = pixel_gauche(x0).clamp(0, largeur);
-    let fin = (pixel_droit(x1) + 1).clamp(0, largeur);
+    let fin = pixel_apres(x1).clamp(0, largeur);
     let mut x = debut;
     let mut encre = false;
     for &(a, b) in releve.triees() {

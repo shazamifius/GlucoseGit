@@ -62,7 +62,13 @@ impl Typography {
                 let (cell_y, phase_y) = split_position(y + size);
                 let halo = self.halo_variant(ch, size, face, phase_y * SUBPIXEL_PHASES + phase_x);
                 let m = &halo.metrics;
-                let coin = (cell_x + m.xmin, cell_y - m.ymin - m.height as i32);
+                // Saturé, jamais replié, comme `poser` (fiche 406).
+                let coin = (
+                    cell_x.saturating_add(m.xmin),
+                    cell_y
+                        .saturating_sub(m.ymin)
+                        .saturating_sub(m.height as i32),
+                );
                 let bornes = (pixmap.width() as i32, pixmap.height() as i32);
                 let couleur = (out_r, out_g, out_b, out_a);
                 glyph::blend_glyph(pixmap.data_mut(), bornes, &halo, coin, couleur);
@@ -116,7 +122,8 @@ impl Typography {
             let m = self.metriques(self.choix(ch, face), size);
             g = g.min(plume + m.xmin as f32);
             d = d.max(plume + m.xmin as f32 + m.width as f32);
-            h = h.min(size - (m.ymin + m.height as i32) as f32);
+            // En `f32` : à une taille démesurée, la somme déborde un `i32` (fiche 406).
+            h = h.min(size - (m.ymin as f32 + m.height as f32));
             b = b.max(size - m.ymin as f32);
             plume += m.advance_width;
         }
@@ -185,8 +192,10 @@ impl Typography {
                 let e = self.variante(glyphe, size, fine);
                 let m = e.metrics;
                 let coin = (
-                    qx.div_euclid(n) + m.xmin,
-                    qy.div_euclid(n) - m.ymin - m.height as i32,
+                    qx.div_euclid(n).saturating_add(m.xmin),
+                    (qy.div_euclid(n))
+                        .saturating_sub(m.ymin)
+                        .saturating_sub(m.height as i32),
                 );
                 (e, coin)
             })
