@@ -215,6 +215,7 @@ impl SceneGpu {
                 juste: vue,
                 octets: octets_d_une_texture(l, h),
                 photo: false,
+                gabarit: None,
             },
         );
         true

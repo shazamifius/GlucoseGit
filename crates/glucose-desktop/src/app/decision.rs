@@ -102,6 +102,7 @@ impl Decision {
             self.posee = Some((haut, pixels));
         }
         Some(APoser {
+            gabarit: None,
             identite: IDENTITE.into(),
             cle: cle(self.generation).into(),
             pose: Pose {

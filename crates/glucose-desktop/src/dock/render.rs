@@ -97,6 +97,7 @@ pub fn confier_les_docks(
             continue;
         };
         confies.push(crate::renderer::voies::APoser {
+            gabarit: None,
             identite: cache::identite_du_panneau(panel.tab).into(),
             cle: cache::cle_du_panneau(panel.tab, tenu.generation).into(),
             pose: Pose {

@@ -101,12 +101,7 @@ impl Recolte {
     fn ranger(&mut self, pieces: Pieces, tranche: Tranche) {
         let tient_la_place = pieces.posee.is_some();
         if let Some(c) = pieces.posee {
-            self.posees.push(APoser {
-                cle: (&c.cle).into(),
-                identite: (&c.identite).into(),
-                pose: c.pose,
-                repli: None,
-            });
+            self.posees.push((&c).into());
             self.composants.push(c);
         }
         if !pieces.formes.is_empty() {
@@ -120,12 +115,7 @@ impl Recolte {
             });
         }
         if let Some(c) = pieces.a_preparer {
-            self.a_preparer.push(APoser {
-                cle: (&c.cle).into(),
-                identite: (&c.identite).into(),
-                pose: c.pose,
-                repli: None,
-            });
+            self.a_preparer.push((&c).into());
             self.composants.push(c);
         }
     }
@@ -239,11 +229,13 @@ pub(in crate::renderer) fn recolter_les_photos(
                     .echelles
                     .resserrer(tenue.echelles.0, tenue.echelles.1);
                 photos.posees.push(APoser {
+                    gabarit: None,
                     cle: Cle::Niveau(tenue.numero, tenue.facteur, tenue.generation),
                     identite: Cle::Photo(tenue.numero),
                     pose: estompee(tenue.pose),
                     repli: tenue.repli.map(|(facteur, pose)| {
                         Box::new(APoser {
+                            gabarit: None,
                             cle: Cle::Niveau(tenue.numero, facteur, tenue.generation),
                             identite: Cle::Repli(tenue.numero),
                             pose: estompee(pose),

@@ -27,6 +27,7 @@ fn photo(cote: u32, couleur: [u8; 4]) -> Pixmap {
 /// Ce qu'une photo pose : son identité est sa clé, puisque ses octets ne changent jamais.
 fn a_poser(cle: &str, pose: Pose) -> APoser {
     APoser {
+        gabarit: None,
         repli: None,
         cle: cle.into(),
         identite: cle.into(),
@@ -408,6 +409,7 @@ fn test_cascade_l_ancien_palier_se_pose_tant_que_le_nouveau_manque() {
         &file,
         (16.0, 16.0),
         &[APoser {
+            gabarit: None,
             repli: None,
             cle: "carte:c1:neuf".into(),
             identite: "carte:c1".into(),
@@ -460,6 +462,7 @@ fn test_cascade_le_budget_reporte_le_perime_et_sert_l_absent_d_abord() {
         bornes: Pose::PARTOUT,
     };
     let demande = |cle: &str, identite: &str| APoser {
+        gabarit: None,
         repli: None,
         cle: cle.into(),
         identite: identite.into(),
@@ -534,6 +537,7 @@ fn test_cascade_les_perimes_passent_chacun_a_son_tour() {
         let cles = VIDEOS.map(|id| format!("{id}:{image}"));
         let demandes: Vec<APoser> = (VIDEOS.iter().zip(&cles))
             .map(|(id, cle)| APoser {
+                gabarit: None,
                 repli: None,
                 cle: cle.as_str().into(),
                 identite: (*id).into(),
@@ -595,6 +599,7 @@ fn test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus() {
         cartes
             .iter()
             .map(|(id, pose)| APoser {
+                gabarit: None,
                 repli: None,
                 cle: format!("{id}@{palier}").as_str().into(),
                 identite: (*id).into(),
@@ -672,6 +677,7 @@ fn test_la_cascade_compte_ce_que_le_rendu_a_pris() {
         bornes: Pose::PARTOUT,
     };
     let demande = APoser {
+        gabarit: None,
         repli: None,
         cle: "carte:c:1".into(),
         identite: "carte:c".into(),
@@ -812,10 +818,12 @@ fn test_une_bande_retiree_ne_revient_pas_sur_le_bord() {
 /// Une tuile qu'on demande, et son repli : la même place, une autre texture.
 fn tuile_et_repli(pose: Pose) -> APoser {
     APoser {
+        gabarit: None,
         cle: "carte:c@6#0,0:k".into(),
         identite: "carte:c@6#0,0".into(),
         pose,
         repli: Some(Box::new(APoser {
+            gabarit: None,
             cle: "carte:c:k".into(),
             identite: "carte:c".into(),
             pose,
@@ -1066,6 +1074,7 @@ fn test_la_carte_compte_ce_qu_occupent_ses_photos_a_l_ecran() {
         bornes: Pose::PARTOUT,
     };
     let a_poser = |cle: Cle, identite: Cle| APoser {
+        gabarit: None,
         repli: None,
         cle,
         identite,
@@ -1129,6 +1138,7 @@ fn test_la_cascade_prevoit_avant_d_entamer() {
     }
     scene.ouvrir();
     let a_poser = |cle: &str| APoser {
+        gabarit: None,
         repli: None,
         cle: cle.into(),
         identite: cle.into(),
@@ -1196,6 +1206,7 @@ fn test_queue_1_la_cascade_compte_la_fin_de_l_image() {
         }
         scene.ouvrir();
         let a_poser = |cle: &str| APoser {
+            gabarit: None,
             repli: None,
             cle: cle.into(),
             identite: cle.into(),
@@ -1269,6 +1280,7 @@ fn test_la_cascade_promet_et_l_image_apprend_son_retard() {
     let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
     scene.ouvrir();
     let demande = APoser {
+        gabarit: None,
         repli: None,
         cle: "seule".into(),
         identite: "seule".into(),
@@ -1336,6 +1348,7 @@ fn test_la_marge_apprise_reporte_ce_qui_ne_tiendrait_pas() {
         }
         scene.ouvrir();
         let a_poser = |cle: &str| APoser {
+            gabarit: None,
             repli: None,
             cle: cle.into(),
             identite: cle.into(),
@@ -1443,6 +1456,7 @@ fn test_nettete_1_la_cascade_dit_qu_elle_n_a_pas_fini() {
     );
 
     let tuile = APoser {
+        gabarit: None,
         repli: Some(Box::new(a_poser("entier-bas", pose))),
         ..a_poser("tuile", pose)
     };
@@ -2063,12 +2077,14 @@ fn test_lot_2_la_minimap_qui_change_ne_vide_pas_l_image() {
         crate::renderer::magasin::Numero(2),
     );
     let photo_de = |n, x| APoser {
+        gabarit: None,
         repli: None,
         cle: Cle::Niveau(n, 1, 0),
         identite: Cle::Photo(n),
         pose: pose_de(x, 8.0, 16.0, 16.0),
     };
     let minimap = |version: &str| APoser {
+        gabarit: None,
         repli: None,
         cle: Cle::from(format!("chrome:minimap#{version}")),
         identite: Cle::from("chrome:minimap"),
@@ -2252,6 +2268,7 @@ fn test_cascade_une_file_de_vingt_cinq_mille_ne_coute_pas_vingt_cinq_mille_regar
     scene.ecran_vu = (1920.0, 1080.0);
     let demandes: Vec<APoser> = (0..25_000)
         .map(|i| APoser {
+            gabarit: None,
             repli: None,
             cle: format!("n{i}@0").as_str().into(),
             identite: format!("n{i}").as_str().into(),
@@ -2308,6 +2325,7 @@ fn banc_cascade_une_file_de_vingt_cinq_mille_tient_sous_trois_millisecondes() {
     scene.ecran_vu = (1920.0, 1080.0);
     let demandes: Vec<APoser> = (0..25_000)
         .map(|i| APoser {
+            gabarit: None,
             repli: None,
             cle: format!("n{i}@0").as_str().into(),
             identite: format!("n{i}").as_str().into(),
@@ -2386,4 +2404,152 @@ fn une_suite_qui_tient_la_place_se_tait_quand_la_texture_est_posee() {
     assert!(suite(true).se_tait(4, &posee));
     assert!(!suite(true).se_tait(4, &absente));
     assert!(!suite(false).se_tait(4, &posee));
+}
+
+/// La carte « b » de la saisie : un fond sombre, son bord (la première et la dernière colonne,
+/// la première et la dernière rangée) et sa première lettre (deux colonnes claires).
+fn carte_b(largeur: u32) -> Pixmap {
+    let mut p = Pixmap::new(largeur, 10).expect("une carte");
+    for (i, bloc) in p.data_mut().as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (x, y) = (i as u32 % largeur, i as u32 / largeur);
+        let bord = x == 0 || x == largeur - 1 || y == 0 || y == 9;
+        let lettre = (5..7).contains(&x) && (3..7).contains(&y);
+        *bloc = match (lettre, bord) {
+            (true, _) => [255, 255, 255, 255],
+            (_, true) => [200, 200, 200, 255],
+            _ => [10, 10, 10, 255],
+        };
+    }
+    p
+}
+
+/// La carte `cle`, large de `largeur` pixels à l'échelle 1, sans marge, au coin (2, 2).
+fn demande_de_carte(cle: &str, largeur: u32) -> APoser {
+    APoser {
+        gabarit: Some(Gabarit {
+            pixels: (largeur, 10),
+            echelle: 1.0,
+            debut: (0.0, 0.0),
+        }),
+        repli: None,
+        cle: cle.into(),
+        identite: "carte:c1".into(),
+        pose: pose_de(2.0, 2.0, largeur as f32, 10.0),
+    }
+}
+
+/// **🐞 83 (fiche 412) : pendant qu'on tape, la première lettre et les bords ne bougent pas.**
+///
+/// Son téléphone, le 17/12 : à chaque lettre qui élargit la boîte, la texture neuve n'était pas
+/// rendue à temps, et l'ancienne se posait **étirée** sur la boîte neuve — ses lettres glissaient
+/// de 3 à 9 pixels vers la droite pendant une image ou deux, puis revenaient. L'épreuve rejoue
+/// une frappe : la carte « b » (20 pixels) rendue par la cascade, puis la scène qui demande la
+/// carte « bo » (24 pixels) sans avoir eu le temps de la rendre. L'image doit être celle d'avant
+/// la frappe, au pixel près : la première lettre, le bord gauche, le haut et le bas n'ont pas
+/// bougé.
+#[test]
+fn bug_83_une_carte_perimee_ne_s_etire_pas_sous_ses_lettres() {
+    const COTE: u32 = 64;
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ouvrir();
+
+    // Avant la frappe : la carte « b », rendue par la cascade, comme à chaque image.
+    let b = demande_de_carte("carte:c1:b", 20);
+    scene.assurer(
+        &peripherique,
+        &mut envoi,
+        (
+            std::slice::from_ref(&b),
+            &[],
+            std::time::Duration::from_secs(1),
+        ),
+        &|_| Some(Pixels::Rendues(carte_b(20))),
+    );
+    let retenues = scene.preparer(&peripherique, &file, (64.0, 64.0), std::slice::from_ref(&b));
+    let avant = dessiner_la_scene(
+        (&peripherique, &file),
+        &mut envoi,
+        (&scene, &retenues),
+        COTE,
+    );
+    // La frappe : la boîte a grandi, sa texture n'est pas encore rendue.
+    let bo = demande_de_carte("carte:c1:bo", 24);
+    assert!(!scene.connait(&"carte:c1".into(), &"carte:c1:bo".into()));
+    let retenues = scene.preparer(
+        &peripherique,
+        &file,
+        (64.0, 64.0),
+        std::slice::from_ref(&bo),
+    );
+    let pendant = dessiner_la_scene(
+        (&peripherique, &file),
+        &mut envoi,
+        (&scene, &retenues),
+        COTE,
+    );
+
+    let lettre = |octets: &[u8]| (0..COTE).find(|&x| pixel(octets, COTE, x, 6)[0] == 255);
+    assert_eq!(
+        lettre(&avant),
+        Some(7),
+        "la lettre « b » est à sa place avant la frappe"
+    );
+    assert_eq!(
+        lettre(&pendant),
+        lettre(&avant),
+        "la première lettre a glissé pendant la frappe : la texture périmée s'est étirée sur la \
+         boîte neuve (bogue 83)"
+    );
+    assert!(
+        avant == pendant,
+        "aucun pixel de la carte ne bouge tant que sa texture neuve n'est pas rendue (bogue 83)"
+    );
+}
+
+/// **La même loi, d'un palier à l'autre** : une texture rendue à une autre échelle se pose au coin
+/// de son contenu, à sa vraie taille — et une texture à jour, telle qu'on la demande.
+#[test]
+fn bug_83_une_texture_perimee_se_pose_a_sa_propre_taille() {
+    // Le contenu commence à (4, 4) dans la texture voulue : sa marge, sans phase.
+    let voulu = Gabarit {
+        pixels: (120, 40),
+        echelle: 1.0,
+        debut: (4.0, 4.0),
+    };
+    // Le rapport de la vue à l'échelle voulue : 2 ; le contenu commence donc à (18, 28).
+    let demandee = pose_de(10.0, 20.0, 240.0, 80.0);
+    let a_jour = voulu.reposer(demandee, voulu);
+    assert_eq!((a_jour.x, a_jour.largeur), (10.0, 240.0));
+
+    // Plus étroite d'une lettre, à la même échelle : même coin, sa propre largeur.
+    let etroite = Gabarit {
+        pixels: (100, 40),
+        ..voulu
+    };
+    let p = etroite.reposer(demandee, voulu);
+    assert_eq!((p.x, p.y, p.largeur, p.hauteur), (10.0, 20.0, 200.0, 80.0));
+
+    // Rendue à l'arrêt avec une phase d'un demi-pixel, posée pendant que la vue bouge (phase
+    // nulle) : son contenu reste à (18, 28), donc sa texture commence un demi-pixel plus tôt.
+    let en_phase = Gabarit {
+        debut: (4.5, 4.25),
+        ..voulu
+    };
+    let p = en_phase.reposer(demandee, voulu);
+    assert_eq!((p.x, p.y), (9.0, 19.5));
+
+    // Un palier plus bas (échelle 1/2, marge 3) : son contenu commence au même point, (18, 28),
+    // à quatre pixels d'écran par pixel de texture.
+    let palier = Gabarit {
+        pixels: (62, 22),
+        echelle: 0.5,
+        debut: (3.0, 3.0),
+    };
+    let p = palier.reposer(demandee, voulu);
+    assert_eq!((p.x, p.y, p.largeur, p.hauteur), (6.0, 16.0, 248.0, 88.0));
 }

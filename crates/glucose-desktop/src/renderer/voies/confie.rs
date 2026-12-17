@@ -4,7 +4,7 @@
 //! quarante lignes là où la fiche 05 en admet six cents. La coupure tombe là où la question
 //! change — là-bas *qu'est-ce que l'écran montre*, ici *qu'est-ce qui voyage vers la carte*.
 
-use crate::present::scene_gpu::{Cle, Pose};
+use crate::present::scene_gpu::{Cle, Gabarit, Pose};
 
 /// **Ce que le processeur confie à la carte** pour une image.
 ///
@@ -116,6 +116,22 @@ pub struct APoser {
     /// tuile d'un composant plus grand que l'écran, le même rectangle lu dans sa texture
     /// entière à un palier plus bas (DE-PRES-1). Un repli n'a pas de repli.
     pub repli: Option<Box<APoser>>,
+    /// **Ce que montre la texture d'un composant, et à quelle échelle** (🐞 83, fiche 412) :
+    /// tenue périmée, elle se pose à sa propre taille au lieu de s'étirer sur la boîte neuve.
+    /// `None` : ce qu'elle montre suit sa boîte (une photo, la chrome).
+    pub gabarit: Option<Gabarit>,
+}
+
+impl From<&crate::renderer::composants::Composant> for APoser {
+    fn from(c: &crate::renderer::composants::Composant) -> Self {
+        APoser {
+            cle: (&c.cle).into(),
+            identite: (&c.identite).into(),
+            pose: c.pose,
+            repli: None,
+            gabarit: Some(c.gabarit()),
+        }
+    }
 }
 
 impl Confie {
@@ -152,12 +168,7 @@ impl Confie {
     /// savent se rendre quand la carte ne connaît pas leur clé.
     pub fn confier_les_titres(&mut self, titres: Vec<crate::renderer::composants::Composant>) {
         for c in titres {
-            self.titres.push(APoser {
-                cle: (&c.cle).into(),
-                identite: (&c.identite).into(),
-                pose: c.pose,
-                repli: None,
-            });
+            self.titres.push((&c).into());
             self.composants.push(c);
         }
     }

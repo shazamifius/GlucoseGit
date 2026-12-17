@@ -114,3 +114,50 @@ impl Pose {
         }
     }
 }
+
+/// **Ce qu'une texture de composant montre, et à quelle échelle** (🐞 83, fiche 412) : ses pixels,
+/// l'échelle de rendu à laquelle elle les a, et où son contenu y commence (sa marge plus sa phase
+/// sous-pixel) — ce que l'assemblage d'un composant pose (`renderer::composants`) : son coin à
+/// l'écran moins la marge, et ses pixels, au rapport de la vue à cette échelle.
+///
+/// Une photo n'en a pas : ce qu'elle montre suit sa boîte, et l'étirer est juste.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Gabarit {
+    pub pixels: (u32, u32),
+    pub echelle: f64,
+    /// Le coin du contenu dans la texture, en pixels : la marge, plus la phase sous-pixel.
+    pub debut: (f32, f32),
+}
+
+impl Gabarit {
+    /// **Où se pose la texture qu'on tient (`self`), quand la scène en demande une autre**
+    /// (`voulu`, posée en `demandee`) : au même coin du contenu, **à sa propre taille**.
+    ///
+    /// Une texture périmée se posait à la place demandée, donc étirée sur la boîte neuve. Une
+    /// carte qu'on tape grandit à chaque lettre ; tant que sa texture neuve n'est pas rendue —
+    /// une image ou deux au téléphone —, l'ancienne s'étirait : ses lettres glissaient vers la
+    /// droite, de quelques pixels, puis revenaient. C'était le tremblement filmé le 17/12. Une
+    /// texture montre ce qu'elle a rendu, à la taille où elle l'a rendu : le contenu ne bouge
+    /// plus, seul le bord droit attend la texture neuve. D'un palier à l'autre, la même loi la
+    /// pose à sa vraie taille au lieu de l'étirer.
+    pub fn reposer(self, demandee: Pose, voulu: Gabarit) -> Pose {
+        if self == voulu {
+            return demandee;
+        }
+        // Le rapport de la vue à l'échelle voulue : l'assemblage pose ses pixels à ce rapport.
+        let rapport = demandee.largeur / voulu.pixels.0.max(1) as f32;
+        let tenu = rapport * (voulu.echelle / self.echelle) as f32;
+        // Le coin du contenu à l'écran : là où la texture voulue l'aurait posé.
+        let (coin_x, coin_y) = (
+            demandee.x + voulu.debut.0 * rapport,
+            demandee.y + voulu.debut.1 * rapport,
+        );
+        Pose {
+            x: coin_x - self.debut.0 * tenu,
+            y: coin_y - self.debut.1 * tenu,
+            largeur: self.pixels.0 as f32 * tenu,
+            hauteur: self.pixels.1 as f32 * tenu,
+            ..demandee
+        }
+    }
+}

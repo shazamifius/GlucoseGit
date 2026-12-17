@@ -526,7 +526,7 @@ impl Composant {
     /// celle qui pose son coin sur la marge, à sa phase.
     pub fn rendre(&self, kit: PaintKit<'_>) -> Option<Pixmap> {
         let mut pixmap = Pixmap::new(self.pixels.0, self.pixels.1)?;
-        let coin = (self.marge + self.phase.0, self.marge + self.phase.1);
+        let coin = self.gabarit().debut;
         match self.contenu.as_ref() {
             Contenu::Carte { origine, .. } => {
                 // `vers_l_ecran` vaut `monde x echelle + vue` : la vue qui place le coin

@@ -40,8 +40,8 @@ mod memoire;
 mod pose;
 pub use atlas::octets_d_une_texture;
 pub use cle::{empreinte_du_nom, Cle};
-pub use pose::Pose;
 use pose::OCTETS_POSE;
+pub use pose::{Gabarit, Pose};
 
 use crate::renderer::voies::APoser;
 use tiny_skia::Pixmap;
@@ -150,6 +150,8 @@ struct Televersee {
     /// Une photo, et non une carte de texte : ses pixels ont été prêtés par le magasin
     /// (ETAGES-3). C'est ce que le cran des photos peut réduire.
     photo: bool,
+    /// Ce que montre cette texture, si c'est celle d'un composant (🐞 83, fiche 412).
+    gabarit: Option<Gabarit>,
 }
 
 /// Combien de poses le tampon porte au départ — il grandit si l'écran en demande plus.
@@ -280,6 +282,7 @@ impl SceneGpu {
                 juste: image,
                 octets: u64::from(l) * u64::from(h) * 4,
                 photo: false,
+                gabarit: None,
             },
         );
     }
@@ -388,8 +391,8 @@ impl SceneGpu {
         self.posees.clear();
         let mut a_jour = 0;
         for (rang, t) in photos.iter().enumerate() {
-            let posee = self.a_poser(t);
-            let Some(televersee) = self.photos.get_mut(&posee.identite) else {
+            let (identite, pose) = self.a_poser(t);
+            let Some(televersee) = self.photos.get_mut(identite) else {
                 trous += 1.0; // ni texture ni repli : rien ne se pose à sa place (🐞 84)
                 continue;
             };
@@ -404,9 +407,9 @@ impl SceneGpu {
             televersee.vue = image;
             televersee
                 .cellule
-                .map_or(posee.pose, |c| c.dans_la_page(posee.pose))
+                .map_or(pose, |c| c.dans_la_page(pose))
                 .ecrire(&mut octets);
-            retenues.retenir(&posee.identite, rang + du_lot, televersee);
+            retenues.retenir(identite, rang + du_lot, televersee);
             // Le lot neuf ne se juge que sur ses photos : ce qui suit n'en fait pas partie.
             if propose.is_some_and(|(_, nombre)| rang + 1 == nombre) {
                 self.retenir_le_lot(propose, a_jour, &retenues, &octets);
@@ -432,7 +435,10 @@ impl SceneGpu {
     /// est l'ancien palier : elle se pose à la place demandée, donc au bon endroit et à la bonne
     /// taille, et la carte la filtre. C'est un demi-pixel d'adoucissement pendant une image ou
     /// deux, contre une image qui gèle. À défaut, son repli : un peu flou, jamais un trou.
-    fn a_poser<'a>(&mut self, t: &'a APoser) -> &'a APoser {
+    ///
+    /// **Une texture de composant périmée se pose à sa propre taille** (🐞 83, fiche 412) : au
+    /// coin de son contenu, sans s'étirer sur la boîte neuve ([`Gabarit::reposer`]).
+    fn a_poser<'a>(&mut self, t: &'a APoser) -> (&'a Cle, Pose) {
         if let Some(gardee) = t
             .repli
             .as_deref()
@@ -440,9 +446,25 @@ impl SceneGpu {
         {
             gardee.vue = self.image;
         }
-        match t.repli.as_deref() {
+        let posee = match t.repli.as_deref() {
             Some(repli) if !self.photos.contains_key(&t.identite) => repli,
             _ => t,
+        };
+        let tenu = self
+            .photos
+            .get(&posee.identite)
+            .and_then(|tenue| tenue.gabarit);
+        let pose = match (tenu, posee.gabarit) {
+            (Some(tenu), Some(voulu)) => tenu.reposer(posee.pose, voulu),
+            _ => posee.pose,
+        };
+        (&posee.identite, pose)
+    }
+
+    /// Note ce que montre la texture que cette identité vient de recevoir (🐞 83, fiche 412).
+    pub(super) fn noter_le_gabarit(&mut self, identite: &Cle, gabarit: Option<Gabarit>) {
+        if let Some(t) = self.photos.get_mut(identite) {
+            t.gabarit = gabarit;
         }
     }
 

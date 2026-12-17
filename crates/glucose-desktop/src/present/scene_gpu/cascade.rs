@@ -234,6 +234,7 @@ impl SceneGpu {
             // seule grandeur qui puisse l'expliquer.
             tranche.surface += f64::from(pixels.width()) * f64::from(pixels.height()) / 1000.0;
             self.televerser(peripherique, envoi, (&t.identite, &t.cle), pixels);
+            self.noter_le_gabarit(&t.identite, t.gabarit);
             // Ce que la clé montre, et non d'où viennent les pixels (PHOTO-2).
             if t.cle.est_une_photo() {
                 self.marquer_photo(&t.identite);

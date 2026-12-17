@@ -1,0 +1,99 @@
+[
+ {
+  "nom": "🐞 83 (fiche 412) : la texture périmée s'étire à nouveau sur la boîte neuve (la cause filmée)",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu.rs",
+  "avant": "(Some(tenu), Some(voulu)) => tenu.reposer(posee.pose, voulu),",
+  "apres": "(Some(_), Some(_)) => posee.pose,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83_une"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 412) : la cascade ne note pas ce que montre la texture qu'elle rend",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "            self.noter_le_gabarit(&t.identite, t.gabarit);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83_une"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 412) : la loi oublie l'échelle de la texture tenue (d'un palier à l'autre)",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/pose.rs",
+  "avant": "let tenu = rapport * (voulu.echelle / self.echelle) as f32;",
+  "apres": "let tenu = rapport;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83_une"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 412) : la loi pose au coin de la boîte, pas au coin du contenu (la marge et la phase oubliées)",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/pose.rs",
+  "avant": "x: coin_x - self.debut.0 * tenu,",
+  "apres": "x: demandee.x,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83_une"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 412) : le gabarit oublie la phase sous-pixel (le rendu et la pose la lisent tous deux)",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/contenu.rs",
+  "avant": "debut: (self.marge + self.phase.0, self.marge + self.phase.1),",
+  "apres": "debut: (self.marge, self.marge + self.phase.1),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "--skip",
+   "typography::coverage"
+  ]
+ }
+]

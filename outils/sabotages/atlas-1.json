@@ -30,8 +30,8 @@
   {
     "nom": "ATLAS-1 la pose ne lit pas sa cellule",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu.rs",
-    "avant": ".map_or(posee.pose, |c| c.dans_la_page(posee.pose))",
-    "apres": ".map_or(posee.pose, |_| posee.pose)",
+    "avant": ".map_or(pose, |c| c.dans_la_page(pose))",
+    "apres": ".map_or(pose, |_| pose)",
     "cmd": [
       "cargo",
       "test",

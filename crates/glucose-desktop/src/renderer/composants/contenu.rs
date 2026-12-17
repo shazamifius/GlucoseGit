@@ -189,3 +189,16 @@ impl Contenu {
         }
     }
 }
+
+impl super::Composant {
+    /// **Ce que sa texture montre, et à quelle échelle** (🐞 83, fiche 412) : ses pixels, son
+    /// échelle de rendu, et où son contenu y commence — sa marge plus sa phase sous-pixel. Le
+    /// rendu y place le contenu, et la pose d'une texture périmée l'y retrouve : une seule loi.
+    pub(crate) fn gabarit(&self) -> crate::present::scene_gpu::Gabarit {
+        crate::present::scene_gpu::Gabarit {
+            pixels: self.pixels,
+            echelle: self.echelle,
+            debut: (self.marge + self.phase.0, self.marge + self.phase.1),
+        }
+    }
+}
