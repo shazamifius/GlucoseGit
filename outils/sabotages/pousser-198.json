@@ -1,9 +1,9 @@
 [
  {
   "nom": "198 — rien ne s'écarte à droite",
-  "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "for (rang, t) in balayer(&transposes, transposee(cadre), transposee(large)) {",
-  "apres": "for (rang, t) in balayer(&transposes[..0], transposee(cadre), transposee(large)) {",
+  "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
+  "avant": "const TOUS: [Cote; 4] = [Cote::Bas, Cote::Droite, Cote::Haut, Cote::Gauche];",
+  "apres": "const TOUS: [Cote; 3] = [Cote::Bas, Cote::Haut, Cote::Gauche];",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -21,9 +21,9 @@
  },
  {
   "nom": "198 — le pousseur de droite garde sa hauteur neuve (le bas à droite s'écarte aussi)",
-  "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "height: cadre.height.min(neuve.height),",
-  "apres": "height: neuve.height,",
+  "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
+  "avant": "if cote.de_travers() { bande } else { neuve }",
+  "apres": "neuve",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -62,8 +62,8 @@
  {
   "nom": "198 — la membrane ne grandit pas à droite",
   "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "width: droite.max(membrane.right()) - membrane.left,",
-  "apres": "width: membrane.width,",
+  "avant": "                d = d.max(apres.right() + MARGE_DE_MEMBRANE);\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",

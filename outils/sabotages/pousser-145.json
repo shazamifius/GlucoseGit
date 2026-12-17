@@ -1,7 +1,7 @@
 [
   {
     "nom": "POUSSER-145 — le poussé ne pousse pas à son tour",
-    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
     "avant": "pousseurs.ajouter(c, descendu);",
     "apres": "pousseurs.ajouter(c, c);",
     "cmd": [
