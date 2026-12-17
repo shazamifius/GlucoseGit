@@ -62,8 +62,8 @@
   {
     "nom": "ABSENT-1 — le trait sans pointillés",
     "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
-    "avant": "    stroke.dash = StrokeDash::new(vec![4.0, 3.0], 0.0);\n",
-    "apres": "",
+    "avant": "    cadre.introuvable.then_some((4.0, 3.0))",
+    "apres": "    (cadre.introuvable && false).then_some((4.0, 3.0))",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -82,8 +82,8 @@
   {
     "nom": "ABSENT-1 — le trait gris",
     "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
-    "avant": "    (stroke, theme.danger)",
-    "apres": "    (stroke, theme.border_accent)",
+    "avant": "        theme.danger\n    } else {",
+    "apres": "        theme.border_accent\n    } else {",
     "cmd": [
       "bash",
       "outils/borne.sh",

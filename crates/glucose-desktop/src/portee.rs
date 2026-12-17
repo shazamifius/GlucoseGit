@@ -17,6 +17,8 @@
 //! Au-delà de la portée, un tireté perd sa phase : une forme de 2²⁹ pixels n'en montrait aucun
 //! (tiny-skia refuse plus d'un million de tirets).
 
+mod tirets;
+
 use std::borrow::Cow;
 use tiny_skia::{FillRule, Paint, Path, PathBuilder, PathSegment, Pattern, Pixmap, PixmapMut};
 use tiny_skia::{PixmapPaint, PixmapRef, Point, SpreadMode, Stroke, Transform};
@@ -31,6 +33,15 @@ pub trait Portee {
     fn remplir(&mut self, chemin: &Path, paint: &Paint, regle: FillRule, ts: Transform);
     fn tracer(&mut self, chemin: &Path, paint: &Paint, trait_: &Stroke, ts: Transform);
     fn poser(&mut self, coin: (i32, i32), image: PixmapRef, paint: &PixmapPaint, ts: Transform);
+    /// Un trait tireté (trait, vide), coupé à ce qui se voit, chaque morceau à sa phase (🐞 181).
+    fn tracer_tirets(
+        &mut self,
+        chemin: &Path,
+        paint: &Paint,
+        trait_: &Stroke,
+        tirets: (f32, f32),
+        ts: Transform,
+    );
 }
 
 impl Portee for PixmapMut<'_> {
@@ -47,6 +58,20 @@ impl Portee for PixmapMut<'_> {
         let deborde = trait_.width * trait_.miter_limit.max(1.0) / 2.0 * echelle(ts);
         if let Some(chemin) = a_portee(chemin, ts, taille, deborde) {
             self.stroke_path(&chemin, paint, trait_, ts, None);
+        }
+    }
+
+    fn tracer_tirets(
+        &mut self,
+        chemin: &Path,
+        paint: &Paint,
+        trait_: &Stroke,
+        tirets: (f32, f32),
+        ts: Transform,
+    ) {
+        let ecran = (self.width() as f32, self.height() as f32);
+        for (morceau, trait_) in tiretes(chemin, trait_, tirets, ts, (ecran, 0.0)) {
+            self.tracer(&morceau, paint, &trait_, ts);
         }
     }
 
@@ -87,6 +112,18 @@ impl Portee for Pixmap {
         self.as_mut().tracer(chemin, paint, trait_, ts);
     }
 
+    fn tracer_tirets(
+        &mut self,
+        chemin: &Path,
+        paint: &Paint,
+        trait_: &Stroke,
+        tirets: (f32, f32),
+        ts: Transform,
+    ) {
+        self.as_mut()
+            .tracer_tirets(chemin, paint, trait_, tirets, ts);
+    }
+
     fn poser(&mut self, coin: (i32, i32), image: PixmapRef, paint: &PixmapPaint, ts: Transform) {
         self.as_mut().poser(coin, image, paint, ts);
     }
@@ -117,6 +154,13 @@ fn a_portee(
     {
         return Some(Cow::Borrowed(chemin));
     }
+    let champ = champ_de(ts, (w as f32, h as f32), d)?;
+    rabattre(chemin, &Rabat::nouveau(champ, ts, d)).map(Cow::Owned)
+}
+
+/// **Le champ d'une image** `(w, h)` grossie de `d` pixels, pris dans l'espace du chemin (avant
+/// `ts`) : gauche, haut, droite, bas. `None` : `ts` ne s'inverse pas.
+fn champ_de(ts: Transform, (w, h): (f32, f32), d: f32) -> Option<[f64; 4]> {
     let (e, w, h) = (f64::from(d), f64::from(w), f64::from(h));
     let ecran = [(-e, -e), (w + e, -e), (w + e, h + e), (-e, h + e)];
     let inverse = ts.invert()?;
@@ -137,7 +181,33 @@ fn a_portee(
             champ[3].max(y),
         ];
     }
-    rabattre(chemin, &Rabat::nouveau(champ, ts, d)).map(Cow::Owned)
+    Some(champ)
+}
+
+/// **Un tireté (trait, vide), en morceaux que tiny-skia sait tireter** (🐞 181) : le chemin
+/// entier à la phase 0 s'il tient dans l'écran `(w, h)` grossi de `deborde` ; sinon ses morceaux
+/// visibles, chacun à la phase du motif à son départ ([`tirets::au_champ`]). Le trait de chaque
+/// morceau garde tout de `trait_` sauf ses tirets.
+pub(crate) fn tiretes<'a>(
+    chemin: &'a Path,
+    trait_: &Stroke,
+    (t, v): (f32, f32),
+    ts: Transform,
+    (ecran, deborde): ((f32, f32), f32),
+) -> Vec<(Cow<'a, Path>, Stroke)> {
+    let deborde = deborde + trait_.width * trait_.miter_limit.max(1.0) / 2.0 * echelle(ts) + 1.0;
+    let morceaux = match champ_de(ts, ecran, deborde) {
+        Some(champ) => tirets::au_champ(chemin, t + v, champ, 0.25 / f64::from(echelle(ts))),
+        None => vec![(Cow::Borrowed(chemin), 0.0)],
+    };
+    let avec = |phase| Stroke {
+        dash: tiny_skia::StrokeDash::new(vec![t, v], phase),
+        ..trait_.clone()
+    };
+    morceaux
+        .into_iter()
+        .map(|(m, phase)| (m, avec(phase)))
+        .collect()
 }
 
 /// Une coordonnée d'écran, et ce que le trait peint autour, à portée de tiny-skia.

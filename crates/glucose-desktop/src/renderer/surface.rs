@@ -80,15 +80,18 @@ impl Surface for Pixels<'_, '_> {
     fn tracer(&mut self, chemin: &Path, couleur: Color, trait_: Trait) {
         let stroke = Stroke {
             width: trait_.largeur,
-            dash: trait_
-                .tirets
-                .and_then(|(t, v)| tiny_skia::StrokeDash::new(vec![t, v], 0.0)),
             line_cap: trait_.bout,
             ..Default::default()
         };
         let paint = peinture(couleur);
-        self.pixmap
-            .tracer(chemin, &paint, &stroke, Transform::identity());
+        let ts = Transform::identity();
+        // Un tireté passe par la porte qui le coupe à ce qui se voit (🐞 181).
+        match trait_.tirets {
+            Some(tirets) => self
+                .pixmap
+                .tracer_tirets(chemin, &paint, &stroke, tirets, ts),
+            None => self.pixmap.tracer(chemin, &paint, &stroke, ts),
+        }
     }
 
     fn remplir_net(&mut self, rect: Rect, couleur: Color) {

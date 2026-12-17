@@ -1,0 +1,122 @@
+[
+  {
+    "nom": "🐞 181 — le tireté jamais coupé",
+    "fichier": "crates/glucose-desktop/src/portee/tirets.rs",
+    "avant": "if dedans || periode <= 0.0 {",
+    "apres": "if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — chaque morceau à la phase 0",
+    "fichier": "crates/glucose-desktop/src/portee/tirets.rs",
+    "avant": "(pb, s.rem_euclid(periode) as f32)",
+    "apres": "(pb, 0.0)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — une courbe cachée ne compte pas",
+    "fichier": "crates/glucose-desktop/src/portee/tirets.rs",
+    "avant": "self.s += longueur(points, self.grain, 0);",
+    "apres": "self.s += 0.0;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — la ligne non coupée au champ",
+    "fichier": "crates/glucose-desktop/src/portee/tirets.rs",
+    "avant": "if t0 > 0.0 {\n                    self.finir();\n                }\n                let s = self.s + t0 * l;",
+    "apres": "if t0 > 0.0 {\n                    self.finir();\n                }\n                let (t0, t1) = (0.0, 1.0);\n                let s = self.s + t0 * l;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — une courbe mesurée sans la couper",
+    "fichier": "crates/glucose-desktop/src/portee/tirets.rs",
+    "avant": "if polygone - corde <= grain || profondeur >= 24 {",
+    "apres": "if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  },
+  {
+    "nom": "🐞 181 — le cadre d'une photo absente tireté sans la porte",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/image/ornement.rs",
+    "avant": "Some(tirets) => pixmap.tracer_tirets(&path, &border, &stroke, tirets, ts),",
+    "apres": "Some(tirets) => pixmap.tracer(&path, &border, &Stroke { dash: tiny_skia::StrokeDash::new(vec![tirets.0, tirets.1], 0.0), ..stroke }, ts),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_181"
+    ]
+  }
+]

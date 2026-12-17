@@ -21,9 +21,7 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::resize::Handle;
 use glucose_core::store::Store;
-use tiny_skia::{
-    BlendMode, Color, Paint, PathBuilder, PixmapMut, Rect, Stroke, StrokeDash, Transform,
-};
+use tiny_skia::{BlendMode, Color, Paint, PathBuilder, PixmapMut, Rect, Stroke, Transform};
 
 /// Comment reporter une image sur le canevas : en remplaçant, ou en composant.
 ///
@@ -79,7 +77,10 @@ pub(in crate::renderer) fn draw_missing_image(
     };
     let (stroke, couleur) = trait_du_cadre(theme, cadre);
     border.set_color(couleur);
-    pixmap.tracer(&path, &border, &stroke, ts);
+    match tirets_du_cadre(cadre) {
+        Some(tirets) => pixmap.tracer_tirets(&path, &border, &stroke, tirets, ts),
+        None => pixmap.tracer(&path, &border, &stroke, ts),
+    }
 
     if let Some(((x, y), style)) = libelle(typography, theme, (at, size), texte) {
         typography.draw_text(pixmap, texte, x, y, style);
@@ -127,8 +128,15 @@ pub(in crate::renderer) fn cadre_manquant_en_vecteurs(
         v.chemin(&plein, kit.theme.bg_hover);
     }
     let (stroke, couleur) = trait_du_cadre(kit.theme, cadre);
-    if let Some(trait_) = path.stroke(&stroke, 1.0).and_then(|t| t.transform(ts)) {
-        v.chemin(&trait_, couleur);
+    // Le tireté coupé à ce qui se voit, comme sur le processeur (🐞 181).
+    let morceaux = match tirets_du_cadre(cadre) {
+        Some(tirets) => crate::portee::tiretes(&path, &stroke, tirets, ts, (v.ecran(), 0.0)),
+        None => vec![(std::borrow::Cow::Borrowed(&path), stroke)],
+    };
+    for (morceau, stroke) in morceaux {
+        if let Some(trait_) = morceau.stroke(&stroke, 1.0).and_then(|t| t.transform(ts)) {
+            v.chemin(&trait_, couleur);
+        }
     }
     if let Some((at, style)) = libelle(kit.typography, kit.theme, (at, size), texte) {
         v.texte(kit.typography, at, texte, style);
@@ -139,15 +147,22 @@ pub(in crate::renderer) fn cadre_manquant_en_vecteurs(
 /// pointillé quand son fichier est introuvable (ABSENT-1 ; « liens rompus : bordure pointillée
 /// rouge », fiche 08 § 8). Les tirets se comptent en pixels de l'écran, à tout zoom.
 fn trait_du_cadre(theme: &Theme, cadre: &Cadre) -> (Stroke, Color) {
-    let mut stroke = Stroke {
+    let stroke = Stroke {
         width: 1.0,
         ..Default::default()
     };
-    if !cadre.introuvable {
-        return (stroke, theme.border_accent);
-    }
-    stroke.dash = StrokeDash::new(vec![4.0, 3.0], 0.0);
-    (stroke, theme.danger)
+    let couleur = if cadre.introuvable {
+        theme.danger
+    } else {
+        theme.border_accent
+    };
+    (stroke, couleur)
+}
+
+/// Les tirets (trait, vide) du cadre, en pixels de l'écran : seulement quand le fichier manque.
+/// Ils passent par la porte qui les coupe à ce qui se voit (🐞 181).
+fn tirets_du_cadre(cadre: &Cadre) -> Option<(f32, f32)> {
+    cadre.introuvable.then_some((4.0, 3.0))
 }
 
 /// La transformation qui fait tourner une boîte écran autour de son propre centre.
@@ -359,6 +374,39 @@ pub(in crate::renderer) fn draw_image_ornaments(
             scale,
             ((*sx, *sy), store.presence(img.regard())),
             &img.domains,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests_181 {
+    use super::*;
+
+    /// **🐞 181 — le cadre tireté d'une photo introuvable, vu de très près** (fiche 417) : un cadre
+    /// de 10⁷ pixels (cinq millions de tirets) dont le bord du haut traverse l'écran y montre ses
+    /// tirets rouges. tiny-skia refusait le tireté entier, et le bord disparaissait sans un mot.
+    #[test]
+    fn bug_181_le_cadre_d_une_photo_absente_garde_ses_tirets() {
+        let (theme, typo) = (Theme::dark(), crate::typography::Typography::new());
+        let mut image = tiny_skia::Pixmap::new(400, 300).expect("une image");
+        let cadre = Cadre {
+            texte: String::new(),
+            introuvable: true,
+        };
+        let (at, cote) = ((-5.0e6, 100.0), (1.0e7, 1.0e7));
+        draw_missing_image(&typo, &theme, &mut image.as_mut(), at, cote, &cadre, 0.0);
+        let rouge = theme.danger.to_color_u8();
+        let tirets = (0..400)
+            .filter(|&x| {
+                let p = image.pixel(x, 99).expect("dans l'image").demultiply();
+                p.alpha() > 100 && p.red().abs_diff(rouge.red()) < 40
+            })
+            .count();
+        // Quatre pixels sur sept : (4, 3). Le trait, à cheval sur les rangs 99 et 100, couvre la moitié
+        // du rang 99, au-dessus du fond du cadre.
+        assert!(
+            (200..260).contains(&tirets),
+            "le bord du haut, tireté : {tirets} pixels rouges sur 400"
         );
     }
 }

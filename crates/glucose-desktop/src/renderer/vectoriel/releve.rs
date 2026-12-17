@@ -86,6 +86,11 @@ impl Releve {
 
     /// **Un chemin de `tiny-skia`, rempli** à l'écran par la règle des enroulements — ses
     /// cubiques à un demi-niveau près (CUBIQUE-1), nommé par ses points.
+    /// La taille de l'écran où ce relevé se pose, en pixels.
+    pub fn ecran(&self) -> (f32, f32) {
+        self.ecran
+    }
+
     pub fn chemin(&mut self, chemin: &tiny_skia::Path, c: Color) {
         let b = chemin.bounds();
         if c.alpha() <= 0.0
