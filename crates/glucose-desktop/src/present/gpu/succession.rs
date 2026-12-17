@@ -272,6 +272,19 @@ fn meilleure(possibles: &[wgpu::PresentMode]) -> Option<wgpu::PresentMode> {
     PREFERENCES.iter().copied().find(|m| possibles.contains(m))
 }
 
+/// **Le nom court du mode**, tel que le journal technique l'envoie (🐞 164) : un nom fermé, que
+/// le serveur connaît (`outils/telemetrie/src/valider.js`).
+pub fn nom_court(mode: wgpu::PresentMode) -> &'static str {
+    match mode {
+        wgpu::PresentMode::Mailbox => "mailbox",
+        wgpu::PresentMode::Fifo => "fifo",
+        wgpu::PresentMode::FifoRelaxed => "fifo_relaxed",
+        wgpu::PresentMode::Immediate => "immediate",
+        wgpu::PresentMode::AutoVsync => "auto_vsync",
+        wgpu::PresentMode::AutoNoVsync => "auto_no_vsync",
+    }
+}
+
 /// Le nom du mode, pour que la chronique le porte.
 ///
 /// Une chronique qui ne dit pas comment les images se succédaient ne permet pas de relire ses

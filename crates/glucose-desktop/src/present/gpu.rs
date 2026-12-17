@@ -541,7 +541,9 @@ impl Presenter for GpuPresenter {
     }
 
     fn carte(&self) -> Option<(String, crate::boite_noire::enregistrement::Carte)> {
-        Some((self.adaptateur.clone(), self.carte))
+        let mut carte = self.carte;
+        carte.presentation = Some(succession::nom_court(self.config.present_mode));
+        Some((self.adaptateur.clone(), carte))
     }
 
     fn deux_cartes(&self) -> bool {

@@ -217,6 +217,7 @@ fn test_chaque_ligne_est_du_json() {
             median_us: 4,
             p99_us: 5,
             pire_us: 6,
+            travail_us: (2, 3),
         },
         Enregistrement::Machine {
             instant_ms: 1,
@@ -241,6 +242,7 @@ fn test_chaque_ligne_est_du_json() {
                 fabricant: 0x13B5,
                 modele: 0x7402_1000,
                 plafond: 8192,
+                presentation: Some("fifo"),
             },
         },
         Enregistrement::Fin { instant_ms: 9 },
@@ -571,13 +573,14 @@ fn test_l_heure_qui_revient_ne_trompe_pas_le_rangement() {
 #[test]
 fn test_la_carte_s_ecrit_par_ses_numeros() {
     let d = Dossier::nouveau("carte");
-    let (b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    let (mut b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
     b.carte(super::enregistrement::Carte {
         moteur: "gl",
         genre: "integree",
         fabricant: 0x13B5,
         modele: 0,
         plafond: 4096,
+        presentation: None,
     });
     b.synchroniser();
     let cartes = lignes_du_type(&lire(b.chemin()), "carte");

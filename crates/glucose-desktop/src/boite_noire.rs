@@ -69,7 +69,19 @@ pub struct BoiteNoire {
     /// la machine laissait au plus bas.
     memoire: (Option<u64>, Option<u64>),
     chemin: PathBuf,
+    /// Ce qu'une image de cette session attend de l'écran : [`ATTENTE_DE_L_ECRAN`] dès qu'une
+    /// carte présente par une chaîne d'images, rien avant (🐞 164).
+    attente: &'static [&'static str],
 }
+
+/// **Les postes d'une image où elle attend l'écran, sans rien dessiner** (🐞 164) : demander une
+/// image libre à la chaîne (`acquerir`, qui bloque sous `fifo` jusqu'au balayage :
+/// `present/gpu/succession.rs`) et la lui rendre (`present`, où un téléphone attend — 10 ms de
+/// médiane sur le sien, en bêta 12). Une image sans eux, c'est son travail : ce que la charte juge.
+///
+/// Ils ne valent que pour une chaîne d'images, celle de la carte graphique : sans elle, le
+/// `present` du processeur remet un tampon au système, un travail qui ne se retire pas.
+pub const ATTENTE_DE_L_ECRAN: [&str; 2] = ["acquerir", "present"];
 
 /// L'épisode en cours : un geste, depuis quand, ce que ses images coûtent — et chacun de leurs
 /// postes, dans l'ordre où la chronique les a nommés (POSTES-1).
@@ -77,6 +89,8 @@ struct Episode {
     geste: Geste,
     debut_ms: u64,
     durees: Histogramme,
+    /// Les mêmes images, sans l'attente de l'écran (🐞 164).
+    travail: Histogramme,
     postes: Vec<(&'static str, Histogramme)>,
 }
 
@@ -150,6 +164,7 @@ impl BoiteNoire {
             episode: None,
             pire_us: 0,
             memoire: (None, None),
+            attente: &[],
             chemin,
         };
         b.envoyer(Enregistrement::Debut {
@@ -208,9 +223,17 @@ impl BoiteNoire {
             geste,
             debut_ms: maintenant,
             durees: Histogramme::nouveau(),
+            travail: Histogramme::nouveau(),
             postes: Vec::new(),
         });
         episode.durees.ajouter(duree_us);
+        let attente: u32 = noms
+            .iter()
+            .zip(us)
+            .filter(|(nom, _)| self.attente.contains(nom))
+            .map(|(_, us)| *us)
+            .fold(0, u32::saturating_add);
+        episode.travail.ajouter(duree_us.saturating_sub(attente));
         // Les noms ne font que s'ajouter, dans la chronique : un rang garde son poste.
         for (rang, (nom, us)) in noms.iter().zip(us).enumerate() {
             if rang == episode.postes.len() {
@@ -241,6 +264,7 @@ impl BoiteNoire {
             median_us,
             p99_us: e.durees.centile(0.99),
             pire_us: e.durees.pire(),
+            travail_us: (e.travail.centile(0.5), e.travail.centile(0.99)),
         });
         // **POSTES-1 — un épisode plus lent que le plancher dit où son temps est parti.** Sur
         // une machine qu'on ne possède pas — son téléphone, 19 ms par image en déplaçant la vue
@@ -273,7 +297,12 @@ impl BoiteNoire {
     }
 
     /// **La carte graphique qui présente** (fiche 60), à l'instant où elle s'ouvre.
-    pub fn carte(&self, carte: enregistrement::Carte) {
+    /// Sa façon de présenter dit aussi ce que ses images attendront de l'écran (🐞 164).
+    pub fn carte(&mut self, carte: enregistrement::Carte) {
+        self.attente = match carte.presentation {
+            Some(_) => &ATTENTE_DE_L_ECRAN,
+            None => &[],
+        };
         self.envoyer(Enregistrement::Carte {
             instant_ms: self.instant_ms(),
             carte,
@@ -511,6 +540,13 @@ impl Chronique {
         }
     }
 
+    /// La carte graphique qui présente, pour la boîte noire si elle est ouverte (fiche 60).
+    pub fn noter_la_carte(&mut self, carte: enregistrement::Carte) {
+        if let Some(b) = self.boite.as_mut() {
+            b.carte(carte);
+        }
+    }
+
     /// La boîte noire de la session, si elle est ouverte.
     pub fn boite_noire(&self) -> Option<&BoiteNoire> {
         self.boite.as_ref()
@@ -524,5 +560,8 @@ impl Chronique {
     }
 }
 
+#[cfg(test)]
+#[path = "boite_noire/attente_tests.rs"]
+mod attente_tests;
 #[cfg(test)]
 mod tests;

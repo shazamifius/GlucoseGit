@@ -30,6 +30,10 @@ export const TYPES = {
     median_us: "entier",
     p99_us: "entier",
     pire_us: "entier",
+    // **Le travail des mêmes images, sans l'attente de l'écran** (🐞 164) : facultatif, les
+    // versions d'avant la bêta 15 ne l'envoient pas.
+    travail_median_us: "entier?",
+    travail_p99_us: "entier?",
   },
   // **Où part le temps d'un épisode trop lent** (POSTES-1, fiche 63) : un poste de rendu, par
   // son nom fixé à la compilation, et ce qu'il a coûté pendant l'épisode.
@@ -83,6 +87,8 @@ export const TYPES = {
     fabricant: "entier",
     modele: "entier",
     plafond: "entier",
+    // Comment ses images se succèdent devant l'écran (🐞 164) : facultatif, comme au-dessus.
+    presentation: "presentation?",
   },
   panique: { instant_ms: "entier", fichier: "source", ligne: "entier", principal: "booleen" },
   // **Comment Android a fermé la session d'avant** (SORTIE-1, fiche 72) : la raison qu'il a
@@ -164,6 +170,8 @@ export const NOMS = {
   // Le moteur et le genre d'une carte, tels que `wgpu` les distingue.
   moteur: ["vulkan", "gl", "dx12", "metal", "webgpu", "aucun"],
   genre: ["integree", "dediee", "virtuelle", "processeur", "autre"],
+  // Les modes de présentation de `wgpu`, par leurs noms courts (`succession::nom_court`).
+  presentation: ["fifo", "fifo_relaxed", "mailbox", "immediate", "auto_vsync", "auto_no_vsync"],
   // `std::env::consts::OS` et `ARCH`, tels que Rust les nomme.
   systeme: ["windows", "linux", "macos", "android", "ios", "freebsd", "netbsd", "openbsd"],
   architecture: ["x86_64", "x86", "aarch64", "arm", "riscv64", "wasm32", "powerpc64", "loongarch64"],
@@ -196,6 +204,7 @@ function conforme(sorte, v) {
     case "quoi":
     case "moteur":
     case "genre":
+    case "presentation":
     case "systeme":
     case "architecture":
       return NOMS[sorte.replace("?", "")].includes(v);

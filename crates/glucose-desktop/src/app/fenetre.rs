@@ -61,13 +61,11 @@ impl GlucoseApp {
     /// **Le journal technique note la carte qui présente**, par ses numéros et jamais par son
     /// nom (fiche 60), et la rend à qui la nomme.
     fn noter_la_carte(
-        &self,
+        &mut self,
         presenter: &dyn crate::present::Presenter,
     ) -> Option<(String, crate::boite_noire::enregistrement::Carte)> {
         let (nom, carte) = presenter.carte()?;
-        if let Some(boite) = self.chronique.boite_noire() {
-            boite.carte(carte);
-        }
+        self.chronique.noter_la_carte(carte);
         Some((nom, carte))
     }
 
@@ -384,6 +382,7 @@ mod tests {
                 fabricant: 0x13B5,
                 modele: 0x7402_1000,
                 plafond: 8192,
+                presentation: Some("fifo"),
             };
             Some(("Mali-G52 du pilote".into(), carte))
         }

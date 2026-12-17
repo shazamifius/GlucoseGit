@@ -122,6 +122,7 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
             median_us: 1,
             p99_us: 1,
             pire_us: 1,
+            travail_us: (1, 1),
         },
         Enregistrement::Machine {
             instant_ms: 0,
@@ -146,6 +147,7 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
                 fabricant: 1,
                 modele: 0,
                 plafond: 4096,
+                presentation: Some("mailbox"),
             },
         },
         Enregistrement::Poste(crate::boite_noire::enregistrement::Poste {

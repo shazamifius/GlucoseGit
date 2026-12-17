@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "164 — l'attente de l'écran vidée",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "pub const ATTENTE_DE_L_ECRAN: [&str; 2] = [\"acquerir\", \"present\"];",
+  "apres": "pub const ATTENTE_DE_L_ECRAN: [&str; 2] = [\"\", \"\"];",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_164_"]
+ },
+ {
+  "nom": "164 — le travail compté avec l'attente",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "        episode.travail.ajouter(duree_us.saturating_sub(attente));",
+  "apres": "        episode.travail.ajouter(duree_us.saturating_sub(attente * 0));",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_164_"]
+ },
+ {
+  "nom": "164 — une carte avec sa chaîne n'attend rien",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "            Some(_) => &ATTENTE_DE_L_ECRAN,",
+  "apres": "            Some(_) => &[],",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_164_"]
+ },
+ {
+  "nom": "164 — une carte sans chaîne retire le present",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "            None => &[],\n        };",
+  "apres": "            None => &ATTENTE_DE_L_ECRAN,\n        };",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_164_"]
+ },
+ {
+  "nom": "164 — avant toute carte, le present se retire",
+  "fichier": "crates/glucose-desktop/src/boite_noire.rs",
+  "avant": "            attente: &[],",
+  "apres": "            attente: &ATTENTE_DE_L_ECRAN,",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_164_"]
+ },
+ {
+  "nom": "164 — le serveur oublie un mode",
+  "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "\"immediate\", \"auto_vsync\"",
+  "apres": "\"auto_vsync\"",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_164_"]
+ },
+ {
+  "nom": "164 — le serveur refuse la présentation",
+  "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "    presentation: \"presentation?\",",
+  "apres": "",
+  "cmd": ["node", "--test", "outils/telemetrie/test/valider.test.js"]
+ },
+ {
+  "nom": "164 — la carte ne part plus au journal",
+  "fichier": "crates/glucose-desktop/src/app/fenetre.rs",
+  "avant": "        self.chronique.noter_la_carte(carte);",
+  "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "fenetre"]
+ }
+]

@@ -113,13 +113,15 @@ function lignesDe(session) {
 
 /** La médiane des médianes des épisodes de ce geste, pondérée par leurs images — une
  * approximation de l'image typique, dite comme telle (on n'additionne jamais des centiles). */
-function typique(episodes) {
-  const tries = episodes.filter((e) => e.images > 0).sort((a, b) => a.median_us - b.median_us);
+function typique(episodes, cle = "median_us") {
+  const tries = episodes
+    .filter((e) => e.images > 0 && e[cle] != null)
+    .sort((a, b) => a[cle] - b[cle]);
   const total = tries.reduce((s, e) => s + e.images, 0);
   let cumul = 0;
   for (const e of tries) {
     cumul += e.images;
-    if (cumul * 2 >= total) return e.median_us;
+    if (cumul * 2 >= total) return e[cle];
   }
   return null;
 }
@@ -180,6 +182,9 @@ async function main() {
       architecture: derniere.architecture,
       carte: carte ? nomDeLaCarte(pci, carte.fabricant, carte.modele) : "inconnue",
       moteur: carte?.moteur ?? "",
+      // 🐞 164 : sous « fifo », une image attend le balayage ; « image_travail_ms » la compte
+      // sans cette attente (absente avant la bêta 15).
+      presentation: carte?.presentation ?? "",
       sessions: liste.length,
       premiere: liste.map((s) => s.recue).sort()[0],
       derniere: liste.map((s) => s.recue).sort().at(-1),
@@ -190,6 +195,7 @@ async function main() {
       ).length,
       redemarrages: liste.filter((s) => s.redemarre).length,
       image_typique_ms: ms(typique(deplacer)),
+      image_travail_ms: ms(typique(deplacer, "travail_median_us")),
       pire_image_ms: ms(pire),
     });
   }

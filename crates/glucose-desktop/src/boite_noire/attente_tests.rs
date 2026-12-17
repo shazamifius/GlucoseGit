@@ -1,0 +1,100 @@
+//! **🐞 164 — l'image comptée sans l'attente de l'écran** : un épisode dit sa durée entière, et
+//! aussi son travail, une fois retiré ce que la chaîne d'images a fait attendre.
+
+use super::enregistrement::Carte;
+use super::BoiteNoire;
+use crate::chronique::Geste;
+use crate::epreuve::Dossier;
+use glucose_core::persist::tauri::{json, Valeur};
+
+/// Les épisodes de cette session, relus.
+fn episodes(b: BoiteNoire) -> Vec<Valeur> {
+    let chemin = b.chemin().to_path_buf();
+    b.clore();
+    std::fs::read_to_string(chemin)
+        .expect("session lisible")
+        .lines()
+        .filter_map(|l| json::lire(l).ok())
+        .filter(|v| v.texte("type") == Some("episode"))
+        .collect()
+}
+
+/// Cinq images d'un même geste : 16,4 ms chacune, dont 3 pour demander une image libre et 7,4
+/// pour la rendre ; rend les épisodes de la session.
+fn cinq_images(mut b: BoiteNoire) -> Vec<Valeur> {
+    let noms: &[&str] = &["acquerir", "textures", "soumettre", "present"];
+    for _ in 0..5 {
+        b.image(
+            Geste::DeplacerLaVue,
+            16_400,
+            (noms, &[3_000, 4_000, 2_000, 7_400]),
+        );
+    }
+    episodes(b)
+}
+
+fn carte(presentation: Option<&'static str>) -> Carte {
+    Carte {
+        moteur: "vulkan",
+        genre: "integree",
+        fabricant: 0x13B5,
+        modele: 0,
+        plafond: 4096,
+        presentation,
+    }
+}
+
+/// **Sous `fifo` à 60 Hz, une image de 16,4 ms peut n'en avoir travaillé que 6** : 3 ms pour
+/// demander une image libre, 7,4 pour la rendre — l'attente du balayage. L'épisode garde sa
+/// médiane entière (16 400) et dit son travail (6 000) ; un poste qui dessine ne se retire pas.
+#[test]
+fn test_164_l_episode_dit_son_travail_sans_l_attente_de_l_ecran() {
+    let d = Dossier::nouveau("attente");
+    let (mut b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    b.carte(carte(Some("fifo")));
+    let e = cinq_images(b);
+    assert_eq!(e.len(), 1);
+    assert_eq!(e[0].entier("median_us"), Some(16_400));
+    assert_eq!(e[0].entier("travail_median_us"), Some(6_000));
+    assert_eq!(e[0].entier("travail_p99_us"), Some(6_000));
+}
+
+/// **Sans chaîne d'images, rien ne se retire** : le `present` du processeur remet un tampon au
+/// système, c'est du travail ; une session dont aucune carte ne présente garde son travail
+/// entier, comme celle dont la carte n'a pas de façon de présenter.
+#[test]
+fn test_164_sans_chaine_d_images_le_travail_est_l_image_entiere() {
+    let d = Dossier::nouveau("attente-sans-chaine");
+    let (b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    let e = cinq_images(b);
+    assert_eq!(e[0].entier("travail_median_us"), Some(16_400));
+    let d = Dossier::nouveau("attente-carte-sans-chaine");
+    let (mut b, _) = BoiteNoire::ouvrir(&d).expect("ouverte");
+    b.carte(carte(None));
+    let e = cinq_images(b);
+    assert_eq!(e[0].entier("travail_median_us"), Some(16_400));
+}
+
+/// **Chaque façon de présenter que Glucose peut écrire, le serveur la connaît** (🐞 164) : un
+/// nom qu'il ignore ferait refuser la session entière.
+#[test]
+fn test_164_le_serveur_connait_chaque_facon_de_presenter() {
+    use wgpu::PresentMode as M;
+    let serveur = include_str!("../../../../outils/telemetrie/src/valider.js");
+    let liste = serveur
+        .lines()
+        .find(|l| l.trim_start().starts_with("presentation: ["))
+        .expect("la liste du serveur");
+    let modes = [
+        M::Mailbox,
+        M::Fifo,
+        M::FifoRelaxed,
+        M::Immediate,
+        M::AutoVsync,
+        M::AutoNoVsync,
+    ];
+    for mode in modes {
+        let nom = crate::present::gpu::succession::nom_court(mode);
+        assert!(liste.contains(&format!("\"{nom}\"")), "{nom} : {liste}");
+    }
+}

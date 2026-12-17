@@ -18,14 +18,15 @@ session ; ce qui n'a pas pu partir, faute de réseau par exemple, part au lancem
 trouve :
 
 * le temps que chaque image a pris à dessiner, geste par geste (déplacer la vue, zoomer, glisser
-  un nœud…) ;
+  un nœud…) — en entier, et sans le temps passé à attendre l'écran ;
 * quand un geste a été trop lent — plus de dix millisecondes par image —, les étapes du dessin
   qui l'ont ralenti, par leur nom fixé dans le code (« textures », « présenter »…) et leur
   durée ;
 * la version de Glucose, le système (Windows, Linux, macOS, Android) et le type de processeur ;
 * la carte graphique qui dessine, **par ses numéros** — son fabricant, son modèle, son moteur
-  (Vulkan, GL…), si elle est intégrée ou dédiée, et la plus grande image qu'elle accepte —,
-  jamais par le nom que donne son pilote ;
+  (Vulkan, GL…), si elle est intégrée ou dédiée, la plus grande image qu'elle accepte, et comment
+  ses images se succèdent devant l'écran (si chacune attend son balayage) —, jamais par le nom que
+  donne son pilote ;
 * l'état de la batterie, quand l'appareil en a une ;
 * **ce que l'ordinateur fait**, en pourcentages, tant que Glucose dessine : tout l'ordinateur, Glucose,
   et son fil de dessin ; le nombre de cœurs ; combien de nœuds a le tableau et combien sont à l'écran

@@ -49,6 +49,19 @@ test("un mot de l'utilisateur ne passe pas, ou qu'il se cache", () => {
   for (const c of cas) assert.equal(validerSession(c).ok, false, c.slice(0, 80));
 });
 
+test("🐞 164 : le travail sans l'attente de l'ecran et la presentation entrent ; un nom libre non", () => {
+  const neuve = SESSION.replace('"pire_us":27484}', '"pire_us":27484,"travail_median_us":6000,"travail_p99_us":8100}')
+    .replace('"plafond":8192}', '"plafond":8192,"presentation":"fifo"}');
+  assert.equal(validerSession(neuve).ok, true, validerSession(neuve).raison);
+  // Les versions d'avant ne l'envoient pas : elles entrent toujours.
+  assert.equal(validerSession(SESSION).ok, true);
+  for (const mauvais of ['"presentation":"Fifo"', '"presentation":"marie"', '"presentation":3']) {
+    const c = neuve.replace('"presentation":"fifo"', mauvais);
+    assert.equal(validerSession(c).ok, false, mauvais);
+  }
+  assert.equal(validerSession(neuve.replace('"travail_median_us":6000', '"travail_median_us":-1')).ok, false);
+});
+
 test("un champ attendu manquant, ou le debut absent, refuse la session", () => {
   assert.equal(validerSession(SESSION.replace(',"duree_us":27484', "")).ok, false);
   assert.equal(validerSession(SESSION.split("\n").slice(1).join("\n")).ok, false);

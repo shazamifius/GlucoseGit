@@ -38,6 +38,11 @@ pub enum Enregistrement {
         median_us: u32,
         p99_us: u32,
         pire_us: u32,
+        /// **Le travail de ses images, sans l'attente de l'écran** (🐞 164) : la médiane et le
+        /// p99, quand on retire de chaque image ce que la chaîne d'images a fait attendre
+        /// ([`crate::boite_noire::ATTENTE_DE_L_ECRAN`]). Sous `fifo`, une image dure au moins
+        /// un balayage : 16,7 ms à 60 Hz, quoi que coûte son dessin.
+        travail_us: (u32, u32),
     },
     /// L'état de la machine, quand il a changé.
     Machine {
@@ -224,6 +229,10 @@ pub struct Carte {
     pub modele: u32,
     /// Le côté de la plus grande texture qu'elle accepte (PLAFOND-1, fiche 59).
     pub plafond: u32,
+    /// **Comment ses images se succèdent devant l'écran** (🐞 164) : `fifo`, `mailbox`,
+    /// `immediate`… — ce qui dit si une image attend le balayage. Rien pour une présentation
+    /// sans carte graphique.
+    pub presentation: Option<&'static str>,
 }
 
 impl Carte {
@@ -235,6 +244,7 @@ impl Carte {
             fabricant: info.vendor,
             modele: info.device,
             plafond,
+            presentation: None,
         }
     }
 
@@ -248,6 +258,7 @@ impl Carte {
             ("fabricant", Entier(u64::from(self.fabricant))),
             ("modele", Entier(u64::from(self.modele))),
             ("plafond", Entier(u64::from(self.plafond))),
+            ("presentation", self.presentation.map_or(Champ::Rien, Nom)),
         ]
     }
 }
@@ -402,23 +413,7 @@ impl Enregistrement {
                 ("batterie_pct", batterie_pct.into()),
                 ("en_charge", en_charge.into()),
             ],
-            Self::Episode {
-                instant_ms,
-                duree_ms,
-                geste,
-                images,
-                median_us,
-                p99_us,
-                pire_us,
-            } => vec![
-                ("instant_ms", Entier(instant_ms)),
-                ("duree_ms", Entier(duree_ms)),
-                ("geste", Nom(geste)),
-                ("images", Entier(images)),
-                ("median_us", Entier(u64::from(median_us))),
-                ("p99_us", Entier(u64::from(p99_us))),
-                ("pire_us", Entier(u64::from(pire_us))),
-            ],
+            Self::Episode { .. } => self.champs_de_l_episode(),
             Self::Machine {
                 instant_ms,
                 batterie_pct,
@@ -466,6 +461,34 @@ impl Enregistrement {
 }
 
 impl Enregistrement {
+    /// Les champs d'un épisode : ses images, et leur travail sans l'attente de l'écran (🐞 164).
+    fn champs_de_l_episode(&self) -> Vec<(&'static str, Champ)> {
+        use Champ::{Entier, Nom};
+        match *self {
+            Self::Episode {
+                instant_ms,
+                duree_ms,
+                geste,
+                images,
+                median_us,
+                p99_us,
+                pire_us,
+                travail_us: (travail_median, travail_p99),
+            } => vec![
+                ("instant_ms", Entier(instant_ms)),
+                ("duree_ms", Entier(duree_ms)),
+                ("geste", Nom(geste)),
+                ("images", Entier(images)),
+                ("median_us", Entier(u64::from(median_us))),
+                ("p99_us", Entier(u64::from(p99_us))),
+                ("pire_us", Entier(u64::from(pire_us))),
+                ("travail_median_us", Entier(u64::from(travail_median))),
+                ("travail_p99_us", Entier(u64::from(travail_p99))),
+            ],
+            _ => Vec::new(),
+        }
+    }
+
     /// Les champs des deux lignes de la mémoire (MEMOIRE-1, 2).
     fn champs_de_la_memoire(&self) -> Vec<(&'static str, Champ)> {
         use Champ::{Booleen, Entier};

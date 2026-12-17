@@ -79,6 +79,10 @@ type « episode » — une suite d'images d'un même geste, et ce qu'elles ont c
   median_us                le temps d'une image ordinaire                      9742
   p99_us                   le temps des 1 % d'images les plus lentes           11754
   pire_us                  le temps de la plus lente                           15377
+  travail_median_us        une image ordinaire, sans l'attente de l'écran      6000
+                           (ce que demander et rendre une image à l'écran
+                           ont fait attendre : voir « presentation »)
+  travail_p99_us           les 1 % les plus lentes, sans cette attente         8100
 
 type « poste » — après un épisode trop lent (plus de 10 ms par image), une étape du dessin
                  qui l'a ralenti : celles sans lesquelles une image ordinaire tiendrait
@@ -130,6 +134,10 @@ type « carte » — la carte graphique qui dessine, par ses numéros (jamais so
   fabricant                le numéro de son fabricant (PCI ou Khronos)         4318
   modele                   le numéro de son modèle chez lui (0 : inconnu)      10520
   plafond                  la plus grande texture qu'elle accepte, en pixels   16384
+  presentation             comment ses images se succèdent devant l'écran :    fifo
+                           fifo (chaque image attend le balayage de l'écran),
+                           fifo_relaxed, mailbox, immediate, auto_vsync,
+                           auto_no_vsync
 
 type « arriere_plan » — au téléphone, Glucose passe derrière une autre application
 
