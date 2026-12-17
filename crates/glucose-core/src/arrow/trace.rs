@@ -255,6 +255,33 @@ pub fn aplatir_dans(morceaux: &[Morceau], tolerance: f64, cadre: Cadre, ecran: f
     points
 }
 
+/// **Ce que la loi du 177 admet** pour la ligne brisée de ces morceaux ([`aplatir_dans`], même
+/// `tolerance`, même `ecran`) : le premier point, puis, par morceau, la formule de Wang d'une
+/// courbe de la taille de l'écran et deux points par coupe — une coupe par moitié, de la taille du
+/// morceau à celle de l'écran —, à chaque passage de la courbe dans le cadre. Une cubique coupe
+/// une droite en trois points au plus, les quatre côtés du cadre en douze : elle y passe au plus
+/// [`PASSAGES`] fois. Le dessin ne calcule jamais davantage ; le fuzz du dessin le vérifie à
+/// chaque image (la nuit, fiche 411).
+pub fn points_admis(morceaux: &[Morceau], tolerance: f64, ecran: f64) -> usize {
+    let wang = (4.25 * ecran / tolerance).sqrt().ceil();
+    let par_morceau = |m: &Morceau| match m {
+        Morceau::Droit { .. } => 1.0,
+        Morceau::Courbe { .. } => {
+            let coupes = (taille(m.enveloppe()) / ecran).log2().ceil().max(0.0);
+            PASSAGES * (wang + 2.0 * coupes)
+        }
+    };
+    // Une mesure qui n'en est pas une (`NaN`) n'admet rien, et se voit.
+    1 + morceaux
+        .iter()
+        .map(|m| par_morceau(m) as usize)
+        .sum::<usize>()
+}
+
+/// Les passages d'une cubique dans un rectangle : douze traversées de ses côtés, six entrées,
+/// et la courbe peut partir du dedans.
+const PASSAGES: f64 = 7.0;
+
 /// Ce que devient un morceau dans un cadre ([`aplatir_dans`]).
 enum Decoupe {
     /// Ses deux moitiés, à regarder chacune.

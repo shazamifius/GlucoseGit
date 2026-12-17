@@ -78,6 +78,16 @@ impl SpatialHash {
         self.tours.load(Relaxed)
     }
 
+    /// **Le plus long parcours annoncé depuis la création** (la nuit, fiche 411). Une boîte
+    /// qui couvre plus de [`Self::PARCOURS_ADMIS`] cases est grande, et ne se parcourt pas : le
+    /// fuzz du dessin vérifie à chaque image que la loi tient, sans durée ni seuil choisi.
+    pub fn plus_long_parcours(&self) -> u64 {
+        self.plus_long.load(Relaxed)
+    }
+
+    /// Le plus long parcours que la loi des grandes boîtes admet.
+    pub const PARCOURS_ADMIS: u64 = CELLULES_MAX as u64;
+
     /// **Les cases de cette plage, leur parcours compté** (🐞 178) : le nombre de tours qu'il
     /// annonce s'ajoute à [`SpatialHash::tours_du_parcours`] avant le premier tour.
     pub(super) fn parcourir(&self, plage: CellRange) -> impl Iterator<Item = (i32, i32)> + use<> {
@@ -88,6 +98,7 @@ impl SpatialHash {
         // un compte d'épreuve, que les épreuves lisent sur un seul fil.
         self.tours
             .store(self.tours.load(Relaxed).saturating_add(annonce), Relaxed);
+        self.plus_long.fetch_max(annonce, Relaxed);
         cases
     }
 

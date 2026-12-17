@@ -67,6 +67,8 @@ pub struct SpatialHash {
     hachages: u64,
     /// Les tours que les parcours de cases ont annoncés (🐞 178) : une requête n'a que `&self`.
     tours: std::sync::atomic::AtomicU64,
+    /// Le plus long de ces parcours (la nuit, fiche 411) : la loi n'en admet pas plus de 4 096.
+    plus_long: std::sync::atomic::AtomicU64,
     /// Les longueurs des trois listes du tableau — images, annotations, dossiers — tel que le
     /// dernier [`SpatialHash::index_board`] l'a vu. Ce sont elles qui disent ce qu'un rang de
     /// l'index désigne, même quand le tableau a grandi depuis (GESTE-1).
@@ -93,6 +95,7 @@ impl SpatialHash {
             cell_writes: 0,
             hachages: 0,
             tours: std::sync::atomic::AtomicU64::new(0),
+            plus_long: std::sync::atomic::AtomicU64::new(0),
             longueurs: [0; 3],
             bouts: Vec::new(),
         }

@@ -15,13 +15,17 @@
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, SceneOverlay};
 use crate::persist::adopter::Memoire;
+use crate::renderer::arrow::Fleche;
+use crate::renderer::scale::WorldScale;
+use glucose_core::arrow::{aspect, trace};
 use glucose_core::persist;
+use glucose_core::quadtree::SpatialHash;
 use glucose_core::types::{
     Annotation, MembraneMode, Point2D, Project, StickyOperator, TextAnchor, TextSelection, Viewport,
 };
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tiny_skia::Pixmap;
 
 /// La graine : `fixe` dans la suite, mêlée la nuit à `FUZZ_GRAINE`.
@@ -225,6 +229,7 @@ fn garnir(h: &mut Hasard, a: &mut Annotation) {
         }
         Annotation::Arrow {
             text,
+            arrow_type,
             font_size,
             color,
             arrow_bidirectional,
@@ -239,6 +244,8 @@ fn garnir(h: &mut Hasard, a: &mut Annotation) {
         } => {
             (*text, *font_size, *color) = (peut_etre(h, texte), peut_etre(h, nombre), couleur(h));
             *arrow_bidirectional = h.pile();
+            // Courbe, la flèche s'aplatit : son travail se compte (la nuit, fiche 411).
+            *arrow_type = peut_etre(h, |h| h.parmi(&["curved", "straight"]).to_string());
             *stroke_width = peut_etre(h, nombre);
             *waypoints = (0..h.jusqu_a(4))
                 .map(|_| Point2D {
@@ -299,13 +306,65 @@ fn tour(projet: &Project, focus: Option<&str>, vue: Viewport, app: &mut GlucoseA
         .expect("un document écrit se relit");
     app.adopter_le_projet(relu, Memoire::default());
     app.renderer.regler_le_focus(&app.store, focus);
-    let mut pixmap = Pixmap::new(640, 400).expect("pixmap");
+    let mut pixmap = Pixmap::new(ECRAN.0 as u32, ECRAN.1 as u32).expect("pixmap");
     dessiner(app, &mut pixmap);
+    travail_tenu(app);
     let tableau = app.store.project.active_board_id.clone();
     app.store.set_viewport(&tableau, vue);
     dessiner(app, &mut pixmap);
+    travail_tenu(app);
     persist::decode_document(&persist::encode_document(&app.store.project))
         .expect("ce que l'application garde se rouvre");
+}
+
+/// L'image du fuzz.
+const ECRAN: (f32, f32) = (640.0, 400.0);
+
+/// **Le travail d'une image reste sous sa loi** (la nuit, fiche 411, l'ordre du chef de 15 h 45) :
+/// compté, jamais chronométré — déterministe, sur toute machine. L'index ne parcourt jamais plus
+/// de cases que la loi des grandes boîtes n'en admet (🐞 178) ; chaque flèche ne calcule jamais
+/// plus de points que la loi du 177 n'en admet pour l'écran ([`trace::points_admis`]).
+fn travail_tenu(app: &GlucoseApp) {
+    let parcours = app.renderer.spatial_hash.plus_long_parcours();
+    let admis = SpatialHash::PARCOURS_ADMIS;
+    assert!(
+        parcours <= admis,
+        "un parcours de {parcours} cases : la loi des grandes boîtes en admet {admis} (🐞 178)"
+    );
+    let vue = app.store.viewport();
+    let Some(tableau) = app.store.active_board() else {
+        return;
+    };
+    for a in &tableau.annotations {
+        let Some(morceaux) = glucose_core::arrow::morceaux_in(a, tableau) else {
+            continue;
+        };
+        let f = Fleche {
+            morceaux,
+            teintes: aspect::teintes((0, 0, 0), (0, 0, 0)),
+            epaisseur: aspect::EPAISSEUR,
+            selectionnee: false,
+            en_lumiere: false,
+            presence: 1.0,
+            estompe: 1.0,
+            double_sens: false,
+        };
+        let Some(champ) = f.champ(&vue, WorldScale::new(vue.scale, 1.0), ECRAN) else {
+            continue;
+        };
+        let p = f64::from(champ.portee());
+        let cadre = [-p, -p, f64::from(ECRAN.0) + p, f64::from(ECRAN.1) + p];
+        let calcules = f.brisee(&vue, cadre, ECRAN).len();
+        let tolerance = trace::quart_de_pixel(vue.scale);
+        let cote = trace::ecran_du_monde(f64::from(ECRAN.0.max(ECRAN.1)), vue.scale);
+        let admis = trace::points_admis(&f.morceaux, tolerance, cote);
+        assert!(
+            calcules <= admis,
+            "la flèche « {} » calcule {calcules} points pour une image : la loi du 177 en admet \
+             {admis}",
+            a.id()
+        );
+    }
 }
 
 /// La partie, sur son fil : avant chaque tour, elle dit son numéro et ce qu'il joue — de quoi
@@ -313,6 +372,7 @@ fn tour(projet: &Project, focus: Option<&str>, vue: Viewport, app: &mut GlucoseA
 fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
     let mut h = Hasard(depart);
     let mut app = GlucoseApp::new();
+    let mut durees = Vec::with_capacity(tours(80));
     for n in 0..tours(80) {
         let projet = document(&mut h);
         let focus = peut_etre(&mut h, ident);
@@ -327,9 +387,11 @@ fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
             let _ = std::fs::write(trace, format!("tour {n} (graine {depart})\n{joue}"));
         }
         let _ = battements.send((n, joue.clone()));
+        let debut = Instant::now();
         let issue = catch_unwind(AssertUnwindSafe(|| {
             tour(&projet, focus.as_deref(), vue, &mut app)
         }));
+        durees.push(debut.elapsed());
         if let Err(e) = issue {
             let msg = e
                 .downcast_ref::<String>()
@@ -339,6 +401,34 @@ fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
             panic!("tour {n} (graine {depart}) : {msg}\n{joue}");
         }
     }
+    dire_le_plus_lent(depart, &durees);
+}
+
+/// **Le temps se signale, sans juger** (la nuit, fiche 411) : ce que rien ne compte encore, seul le
+/// temps le voit (le 🐞 178 a été trouvé ainsi). Le tour le plus lent, sa graine, son numéro et
+/// son rapport à la médiane s'écrivent dans `FUZZ_LENTEUR` — le résumé de la nuit — ; il n'y a ni
+/// seuil ni chute : un rapport aberrant se lit au battement, et devient un 🐞 à rejouer.
+fn dire_le_plus_lent(depart: u64, durees: &[Duration]) {
+    let Ok(fichier) = std::env::var("FUZZ_LENTEUR") else {
+        return;
+    };
+    let mut triees = durees.to_vec();
+    triees.sort();
+    let (Some(mediane), Some((n, lent))) = (
+        triees.get(triees.len() / 2),
+        durees.iter().enumerate().max_by_key(|(_, d)| **d),
+    ) else {
+        return;
+    };
+    let rapport = lent.as_secs_f64() / mediane.as_secs_f64().max(f64::MIN_POSITIVE);
+    let ligne = format!(
+        "Le tour le plus lent du dessin : tour {n} (partie {depart}), {:.0} ms, {rapport:.1} fois \
+         la médiane ({:.1} ms), sur {} tours\n",
+        lent.as_secs_f64() * 1e3,
+        mediane.as_secs_f64() * 1e3,
+        durees.len()
+    );
+    let _ = std::fs::write(fichier, ligne);
 }
 
 /// **Un document au hasard se sert sans faire paniquer ni geler Glucose** : il se charge, prend
