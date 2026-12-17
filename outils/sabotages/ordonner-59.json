@@ -1,113 +1,116 @@
 [
  {
-  "nom": "ORDONNER-59 — des membranes choisies ne sont plus rangées",
-  "fichier": "crates/glucose-desktop/src/app/rangement.rs",
-  "avant": "true => self.store.membranes_a_ranger(&board_id),",
-  "apres": "true => Vec::new(),",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_59"
-  ]
- },
- {
-  "nom": "ORDONNER-59 — une seule membrane se tait de nouveau",
-  "fichier": "crates/glucose-desktop/src/app/rangement.rs",
-  "avant": "} else if ids.len() < 2 {",
-  "apres": "} else if ids.is_empty() {",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "test_59"
-  ]
- },
- {
-  "nom": "ORDONNER-59 — les membranes se recouvrent (la largeur oubliée)",
-  "fichier": "crates/glucose-core/src/layout/boites.rs",
-  "avant": "x += r.width + ecart;",
-  "apres": "x += ecart;",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-core",
-   "--lib",
-   "--",
-   "boites",
-   "ordonner_range",
-   "ordonner_ne_range"
-  ]
- },
- {
-  "nom": "ORDONNER-59 — le contenu ne suit plus sa membrane",
+  "nom": "59 — Ordonner ne pousse plus par la loi commune",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "let emport = Emport::de(board, &[], std::slice::from_ref(id));",
-  "apres": "let emport = Emport { images: Default::default(), annotations: std::iter::once(id.clone()).collect() };",
+  "avant": "        (pousser_les_voisins(&voisins, bord_haut, bloc).into_iter())",
+  "apres": "        (Vec::<(usize, Rect)>::new().into_iter())",
   "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-core",
    "--lib",
-   "--",
-   "boites",
-   "ordonner_range",
-   "ordonner_ne_range"
+   "ordonner"
   ]
  },
  {
-  "nom": "ORDONNER-59 — une membrane emportée se range à part",
+  "nom": "59 — la photo verrouillée poussée",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "if choisies.iter().any(|c| c.id() == p) {",
-  "apres": "if false {",
+  "avant": "a.membrane_id() == parent && !a.mur() && !emportes",
+  "apres": "a.membrane_id() == parent && !emportes",
   "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-core",
    "--lib",
-   "--",
-   "boites",
-   "ordonner_range",
-   "ordonner_ne_range"
+   "ordonner"
   ]
  },
  {
-  "nom": "ORDONNER-59 — la poussée ne descend plus rien",
+  "nom": "59 — la première photo prise pour un nœud",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "translations.extend(t);",
-  "apres": "let _ = t;",
+  "avant": "let qui = if rang < noeuds {",
+  "apres": "let qui = if rang <= noeuds {",
   "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-core",
    "--lib",
-   "--",
-   "ordonner_pousse"
+   "ordonner"
   ]
  },
  {
-  "nom": "ORDONNER-59 — la poussée oublie l'écart",
+  "nom": "59 — le pas sans le départ",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "o.bottom() + ECART - r.top",
-  "apres": "o.bottom() - r.top",
+  "avant": "Some((qui, neuve.top - depart[rang].rect()?.top))",
+  "apres": "Some((qui, neuve.top))",
   "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-core",
    "--lib",
-   "--",
-   "ordonner_pousse"
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "59 — tous les niveaux poussés",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "a.membrane_id() == parent && !a.mur()",
+  "apres": "!a.mur()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordonner"
+  ]
+ },
+ {
+  "nom": "59 — le bloc part de son bas",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "            height: 0.0,\n            ..bloc",
+  "apres": "            top: bloc.bottom(),\n            height: 0.0,\n            ..bloc",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "ordonner"
   ]
  }
 ]

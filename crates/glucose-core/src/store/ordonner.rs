@@ -15,7 +15,7 @@
 use super::agents::Maison;
 use super::choix::Choix;
 use super::membranes::{est_une_membrane, Emport};
-use super::zones::ECART;
+use super::pousser::{a_l_origine, pousser_les_voisins, Boite};
 use super::Store;
 use crate::geometry::Rect;
 use crate::types::Annotation;
@@ -138,9 +138,10 @@ impl Store {
         combien
     }
 
-    /// **La poussée** (🐞 59) : tout nœud non choisi, de la même membrane, que le bloc rangé
-    /// recouvre descend sous lui (+ `ECART`) ; ce qu'il recouvre à son tour descend aussi, en
-    /// cascade. Rend, pour chacun, de combien il descend.
+    /// **La poussée** (🐞 59) : la loi de tout ce qui grandit ([`pousser_les_voisins`]), le bloc
+    /// rangé déroulé depuis son bord haut — ce qui, à son niveau (même membrane, non emporté), est
+    /// sous ce bord et dans sa largeur descend sous lui (+ `ECART` au plus), et pousse à son tour ;
+    /// une photo verrouillée ne bouge pas (🐞 78). Rend, pour chacun, de combien il descend.
     fn pousses_par_le_bloc(
         &self,
         board_id: &str,
@@ -164,44 +165,27 @@ impl Store {
             .find(|a| a.id() == ids[0])
             .and_then(|a| a.membrane_id());
         let emportes = Emport::de(board, &[], ids);
-        let mut candidats: Vec<(Pousse, Rect)> = Vec::new();
-        for a in board
-            .annotations
-            .iter()
-            .filter(|a| a.membrane_id() == parent)
-        {
-            if let (false, Some(r)) = (emportes.contient(a.id()), a.rect()) {
-                candidats.push((Pousse::Noeud(a.id().to_string()), r));
-            }
-        }
-        for i in board
-            .images
-            .iter()
-            .filter(|i| i.membrane_id.as_deref() == parent)
-        {
-            if !emportes.contient(&i.id) {
-                candidats.push((Pousse::Image(i.id.clone()), i.rect()));
-            }
-        }
-        candidats.sort_by(|a, b| a.1.top.total_cmp(&b.1.top));
-        let mut obstacles = vec![bloc];
-        let mut pousses = Vec::new();
-        for (qui, r) in candidats {
-            let Some(o) = obstacles
-                .iter()
-                .filter(|o| o.overlaps(r))
-                .max_by(|a, b| a.bottom().total_cmp(&b.bottom()))
-            else {
-                continue;
-            };
-            let delta = o.bottom() + ECART - r.top;
-            obstacles.push(Rect {
-                top: r.top + delta,
-                ..r
-            });
-            pousses.push((qui, delta));
-        }
-        pousses
+        let depart = a_l_origine(board, &[]);
+        let voisins: Vec<(usize, Rect)> = (depart.iter().enumerate())
+            .filter(|(_, a)| a.membrane_id() == parent && !a.mur() && !emportes.contient(a.id()))
+            .filter_map(|(rang, a)| Some((rang, a.rect()?)))
+            .collect();
+        let bord_haut = Rect {
+            height: 0.0,
+            ..bloc
+        };
+        let noeuds = board.annotations.len();
+        (pousser_les_voisins(&voisins, bord_haut, bloc).into_iter())
+            .filter_map(|(rang, neuve)| {
+                let id = depart[rang].id().to_string();
+                let qui = if rang < noeuds {
+                    Pousse::Noeud(id)
+                } else {
+                    Pousse::Image(id)
+                };
+                Some((qui, neuve.top - depart[rang].rect()?.top))
+            })
+            .collect()
     }
 
     /// Le vecteur qui porte le bloc à sa place libre, et sa membrane : `Some(Some(m))` une même

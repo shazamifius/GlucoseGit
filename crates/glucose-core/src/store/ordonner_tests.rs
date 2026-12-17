@@ -1,5 +1,6 @@
 use super::Place;
 use crate::geometry::Rect;
+use crate::store::zones::ECART;
 use crate::store::Store;
 use crate::types::{Annotation, BoardImage};
 
@@ -342,4 +343,54 @@ fn ordonner_pousse_une_membrane_non_choisie_avec_son_contenu() {
     assert!(s.undo());
     assert_eq!(boite(&s, &b, "autre"), autre0);
     assert_eq!(boite(&s, &b, "dedans"), dedans0);
+}
+
+/// **🐞 59, une seule loi de poussée** : « Ordonner » pousse par celle de tout ce qui grandit
+/// (`pousser_les_voisins`) — une photo que le bloc recouvre descend tout droit sous lui, une photo
+/// verrouillée ne bouge jamais et ne pousse rien (🐞 78), ce qui est hors de sa largeur ne bouge pas.
+#[test]
+fn ordonner_pousse_par_la_loi_commune() {
+    let mut s = Store::new("poussee-loi");
+    let b = s.project.active_board_id.clone();
+    for m in [
+        Annotation::membrane("m1", 0.0, 0.0, 200.0, 100.0),
+        Annotation::membrane("m2", 500.0, 300.0, 200.0, 100.0),
+        Annotation::membrane("m3", 50.0, 900.0, 100.0, 100.0),
+    ] {
+        s.add_annotation(&b, m);
+    }
+    s.add_annotation(
+        &b,
+        Annotation::text("loin", 1000.0, 150.0, "hors de sa largeur"),
+    );
+    s.add_annotation(&b, Annotation::text("sous", 300.0, 260.0, "sous le mur"));
+    s.add_image(&b, BoardImage::new("libre", 60.0, 160.0, 60.0, 40.0));
+    let mut fixe = BoardImage::new("fixe", 300.0, 150.0, 60.0, 40.0);
+    fixe.locked = true;
+    s.add_image(&b, fixe);
+    s.journal.clear();
+    s.selected_annotation_ids = vec!["m1".into(), "m2".into(), "m3".into()].into();
+    let avant = ["libre", "fixe", "loin", "sous"].map(|id| boite(&s, &b, id));
+    let ids = s.membranes_a_ranger(&b);
+    s.ranger_les_membranes(&b, &ids, 20.0, 2);
+    let [libre, fixe, loin, sous] = ["libre", "fixe", "loin", "sous"].map(|id| boite(&s, &b, id));
+    for m in ["m1", "m2", "m3"] {
+        let r = boite(&s, &b, m);
+        assert!(!r.overlaps(libre), "{m} {r:?} recouvre la photo {libre:?}");
+    }
+    let bas_du_bloc = boite(&s, &b, "m3").bottom();
+    assert_eq!(
+        libre.top,
+        bas_du_bloc + ECART,
+        "la photo, à l'écart sous le bloc"
+    );
+    assert_eq!(libre.left, avant[0].left, "tout droit");
+    assert_eq!(fixe, avant[1], "la photo verrouillée n'a pas bougé");
+    assert_eq!(loin, avant[2], "hors de sa largeur, rien ne bouge");
+    assert_eq!(
+        sous, avant[3],
+        "hors d'atteinte du bloc, et le mur ne pousse pas"
+    );
+    assert!(s.undo());
+    assert_eq!(boite(&s, &b, "libre"), avant[0]);
 }

@@ -74,7 +74,7 @@ impl Boite for AOrigine<'_> {
 }
 
 /// Le tableau vu à son départ : chaque nœud touché ramené à son origine.
-fn a_l_origine<'a>(board: &'a Board, origines: &[(String, Rect)]) -> Vec<AOrigine<'a>> {
+pub(super) fn a_l_origine<'a>(board: &'a Board, origines: &[(String, Rect)]) -> Vec<AOrigine<'a>> {
     // Une table : `origines` compte autant d'entrées que de nœuds poussés (6 000 à la poignée d'une
     // étirée contre un mur), la chercher pour chaque nœud du tableau serait quadratique (🐞 69).
     let table: std::collections::HashMap<&str, Rect> =
@@ -221,12 +221,24 @@ pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(us
         .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())
         .filter_map(|(rang, a)| Some((rang, a.rect()?)))
         .collect();
+    pousser_les_voisins(&voisins, cadre, neuve)
+}
+
+/// **La loi de poussée, pour tout pousseur** (🐞 59 : la seule — « Ordonner » y passe, son bloc
+/// déroulé depuis son bord haut) : le pousseur passe de `cadre` à `neuve` parmi `voisins` (rang,
+/// boîte) ; ce qui était dessous s'écarte vers le bas, ce qui était à sa hauteur s'écarte vers la
+/// droite (voir [`voisins_pousses`]). Rend le rang de chaque voisin qui bouge et sa boîte neuve.
+pub(super) fn pousser_les_voisins(
+    voisins: &[(usize, Rect)],
+    cadre: Rect,
+    neuve: Rect,
+) -> Vec<(usize, Rect)> {
     let large = Rect {
         height: cadre.height.min(neuve.height),
         ..neuve
     };
     let transposes: Vec<(usize, Rect)> = voisins.iter().map(|&(r, c)| (r, transposee(c))).collect();
-    let mut pousses = balayer(&voisins, cadre, neuve);
+    let mut pousses = balayer(voisins, cadre, neuve);
     for (rang, t) in balayer(&transposes, transposee(cadre), transposee(large)) {
         let a_droite = transposee(t);
         match pousses.iter_mut().find(|p| p.0 == rang) {
