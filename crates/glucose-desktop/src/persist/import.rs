@@ -38,10 +38,7 @@ impl GlucoseApp {
         octets: &[u8],
     ) -> DesktopResult<Importe> {
         let lu = tauri::lire(octets).map_err(DesktopError::from)?;
-        if !self.fermer_le_document() {
-            self.disque.ecriture = None;
-        }
-        self.disque.objets.vider();
+        self.quitter_le_document();
         let (projet, importe) = self.placer_un_document_tauri(chemin, lu);
         // Ses images portées en base64 attendent le premier fichier pour s'y sceller.
         for cle in projet.toutes_les_images().filter_map(|i| i.src.clone()) {
@@ -109,15 +106,8 @@ impl GlucoseApp {
     }
 
     /// Fait du projet importé le document courant, sans fichier.
-    fn adopter_un_import(&mut self, projet: glucose_core::types::Project) {
-        self.editing_session = None;
-        self.historique_du_texte.oublier();
-        self.selection_box = None;
-        self.dock_manager.domains.reset();
-        self.store.load_project(projet);
-        self.store.journal.prendre_les_ecrits();
-        self.fit_all_text_cards();
-        self.store.bump_version();
+    pub(super) fn adopter_un_import(&mut self, projet: glucose_core::types::Project) {
+        self.adopter_le_projet(projet, super::adopter::Memoire::default());
         self.disque.depart = Some(self.store.project.clone());
         self.project_path = None;
         // Un document importé n'est pas encore enregistré en Glucose Rust : il est « modifié »,

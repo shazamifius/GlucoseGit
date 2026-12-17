@@ -406,29 +406,16 @@ impl GlucoseApp {
         ouvert: &histoire::Ouvert,
         chemin: PathBuf,
     ) -> Adoption {
-        // Le document qu'on quitte s'écrit une dernière fois. S'il n'a pas pu, son écriture
-        // s'abandonne ici — le toast l'a dit — plutôt que de retenir le nouveau document.
-        if !self.fermer_le_document() {
-            self.disque.ecriture = None;
-        }
+        self.quitter_le_document();
         let objets = &self.disque.objets;
-        objets.vider();
         objets.porter(Some(chemin.clone()));
         porter_les_liens(objets, ouvert, &self.disque.videos_recues);
-        self.editing_session = None;
-        self.historique_du_texte.oublier();
-        self.selection_box = None;
-        self.dock_manager.domains.reset();
-        let repares = self.store.load_project(ouvert.projet.clone());
-        // Ce que les agents y ont posé, lu dans son histoire (MAIN-1).
-        self.store.journal.des_agents = ouvert.des_agents.clone();
-        // Qui a écrit quoi, et quand (MCP-AUTEUR), lu de même.
-        self.store.journal.provenances = ouvert.provenances.clone();
-        // Ce que le chargement a pu mettre dans la file de sortie n'appartient à personne :
-        // l'état qu'on vient de lire est déjà sur le disque.
-        self.store.journal.prendre_les_ecrits();
-        self.fit_all_text_cards();
-        self.store.bump_version();
+        // Ce que les agents y ont posé et qui a écrit quoi, lus dans son histoire.
+        let memoire = super::adopter::Memoire {
+            des_agents: ouvert.des_agents.clone(),
+            provenances: ouvert.provenances.clone(),
+        };
+        let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);
         self.disque.depart = None;
         self.disque.a_sceller.clear();
         let saisies = self.disque.brouillons.clone();

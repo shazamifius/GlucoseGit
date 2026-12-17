@@ -107,8 +107,8 @@
  {
   "nom": "MCP-AUTEUR — le document chargé ne la reçoit pas",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "self.store.journal.provenances = ouvert.provenances.clone();",
-  "apres": "let _ = &ouvert.provenances;",
+  "avant": "provenances: ouvert.provenances.clone(),",
+  "apres": "provenances: Default::default(),",
   "cmd": [
    "bash",
    "outils/borne.sh",

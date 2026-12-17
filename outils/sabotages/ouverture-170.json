@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "170 — le canevas rejoint (et le neuf) contourne la porte",
+  "fichier": "crates/glucose-desktop/src/persist/nouveau.rs",
+  "avant": "self.adopter_le_projet(projet, super::adopter::Memoire::default());",
+  "apres": "self.store.load_project(projet);\n        self.store.bump_version();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_170"
+  ]
+ },
+ {
+  "nom": "170 — l'import contourne la porte",
+  "fichier": "crates/glucose-desktop/src/persist/import.rs",
+  "avant": "self.adopter_le_projet(projet, super::adopter::Memoire::default());",
+  "apres": "self.store.load_project(projet);\n        self.store.bump_version();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_170"
+  ]
+ },
+ {
+  "nom": "170 — l'ouverture d'un fichier contourne la porte",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "let repares = self.adopter_le_projet(ouvert.projet.clone(), memoire);",
+  "apres": "let repares = self.store.load_project(ouvert.projet.clone());\n        drop(memoire);\n        self.store.bump_version();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_170"
+  ]
+ },
+ {
+  "nom": "170 — la porte n'ajuste plus",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "        self.fit_all_text_cards();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_170"
+  ]
+ },
+ {
+  "nom": "170 — la mémoire de l'histoire se perd",
+  "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+  "avant": "self.store.journal.des_agents = memoire.des_agents;",
+  "apres": "drop(memoire.des_agents);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_170"
+  ]
+ }
+]

@@ -73,21 +73,8 @@ impl GlucoseApp {
     /// **Fait de ce projet le document courant**, sans fichier tant qu'on n'y a rien fait : un
     /// document vierge, ou la base d'un canevas partagé qu'on rejoint (CLIENT-1, fiche 117).
     pub(crate) fn adopter_ce_projet(&mut self, projet: glucose_core::types::Project) {
-        // Le document qu'on quitte s'écrit une dernière fois. S'il n'a pas pu, son écriture
-        // s'abandonne ici — le toast l'a dit —, comme à l'ouverture d'un autre.
-        if !self.fermer_le_document() {
-            self.disque.ecriture = None;
-        }
-        self.disque.objets.vider();
-        self.editing_session = None;
-        self.historique_du_texte.oublier();
-        self.selection_box = None;
-        self.dock_manager.domains.reset();
-        // Le chargement vide l'annulation (JRN-2) ; ce qu'il a mis dans la file de sortie
-        // n'appartient à personne — rien n'est encore écrit pour ce document.
-        self.store.load_project(projet);
-        self.store.journal.prendre_les_ecrits();
-        self.store.bump_version();
+        self.quitter_le_document();
+        self.adopter_le_projet(projet, super::adopter::Memoire::default());
         self.disque.depart = Some(self.store.project.clone());
         self.disque.a_sceller.clear();
         self.project_path = None;

@@ -91,8 +91,8 @@
  {
   "nom": "La provenance oubliée à l'ouverture",
   "fichier": "crates/glucose-desktop/src/persist/disque.rs",
-  "avant": "        self.store.journal.des_agents = ouvert.des_agents.clone();\n",
-  "apres": "",
+  "avant": "des_agents: ouvert.des_agents.clone(),",
+  "apres": "des_agents: Default::default(),",
   "cmd": [
    "cargo",
    "test",
