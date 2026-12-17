@@ -1,0 +1,74 @@
+[
+ {
+  "nom": "167 — le balayage relit la boîte",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "let encre = |a: &B, r: Rect| encre_de(r, a.titre());",
+  "apres": "let encre = |_: &B, r: Rect| r;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser",
+   "garantie",
+   "ordonner",
+   "etirer",
+   "cadre"
+  ]
+ },
+ {
+  "nom": "167 — l'encre poussée rendue telle quelle à la boîte",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "if avant == r {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser",
+   "garantie",
+   "ordonner",
+   "etirer",
+   "cadre"
+  ]
+ },
+ {
+  "nom": "167 — Ordonner relit la boîte",
+  "fichier": "crates/glucose-core/src/store/ordonner.rs",
+  "avant": "use super::cadre::encre_de;",
+  "apres": "fn encre_de(r: Rect, _: Option<&str>) -> Rect {\n    r\n}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "pousser",
+   "garantie",
+   "ordonner",
+   "etirer",
+   "cadre"
+  ]
+ }
+]

@@ -394,3 +394,49 @@ fn ordonner_pousse_par_la_loi_commune() {
     assert!(s.undo());
     assert_eq!(boite(&s, &b, "libre"), avant[0]);
 }
+
+/// **🐞 167 : « Ordonner » pousse une membrane par son encre** — sa boîte et la bande de son titre.
+/// Une grande membrane titrée sous le bloc rangé descend jusqu'à ce que son titre, pas seulement son
+/// trait, soit à l'écart commun sous le bloc.
+#[test]
+fn ordonner_167_pousse_une_membrane_titree_par_son_encre() {
+    let mut s = Store::new("poussee-encre");
+    let b = s.project.active_board_id.clone();
+    for m in [
+        Annotation::membrane("m1", 0.0, 0.0, 200.0, 100.0),
+        Annotation::membrane("m2", 2000.0, 300.0, 200.0, 100.0),
+        Annotation::membrane("m3", 2050.0, 900.0, 100.0, 100.0),
+    ] {
+        s.add_annotation(&b, m);
+    }
+    let mut titree = Annotation::membrane("titree", 0.0, 0.0, 1600.0, 900.0);
+    if let Annotation::Membrane { text, .. } = &mut titree {
+        *text = Some("Une grande membrane".to_string());
+    }
+    let elevation = 0.0 - titree.encre().top;
+    titree.translate(0.0, 160.0 + elevation);
+    s.add_annotation(&b, titree);
+    s.journal.clear();
+    s.selected_annotation_ids = vec!["m1".into(), "m2".into(), "m3".into()].into();
+    let ids = s.membranes_a_ranger(&b);
+    s.ranger_les_membranes(&b, &ids, 20.0, 2);
+    let encre = |id: &str| {
+        s.project
+            .annotation(&b, id)
+            .map(Annotation::encre)
+            .expect(id)
+    };
+    let bas_du_bloc = ["m1", "m2", "m3"]
+        .map(|m| encre(m).bottom())
+        .into_iter()
+        .fold(f64::MIN, f64::max);
+    assert!(
+        elevation > ECART,
+        "un titre plus haut que l'écart : le cas n'est pas exercé"
+    );
+    assert_eq!(
+        encre("titree").top,
+        bas_du_bloc + ECART,
+        "le titre, à l'écart sous le bloc"
+    );
+}

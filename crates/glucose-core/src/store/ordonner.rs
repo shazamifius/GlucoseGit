@@ -13,6 +13,7 @@
 //! image appartient à celle qui la contient (MEMB-1).
 
 use super::agents::Maison;
+use super::cadre::encre_de;
 use super::choix::Choix;
 use super::membranes::{est_une_membrane, Emport};
 use super::pousser::{a_l_origine, pousser_les_voisins, Boite};
@@ -152,10 +153,14 @@ impl Store {
         let Some(board) = self.board(board_id) else {
             return Vec::new();
         };
+        // L'encre, pas la boîte (🐞 167) : le titre d'une membrane rangée fait partie du bloc.
+        let titre = |id: &str| {
+            (board.annotations.iter().find(|a| a.id() == id)).and_then(|a| a.titre_de_membrane())
+        };
         let Some(bloc) = (places.iter())
             .filter_map(|(id, x, y)| {
                 let r = avant.iter().find(|b| &b.0 == id)?.1;
-                Some(Rect::new(*x, *y, r.width, r.height))
+                Some(encre_de(Rect::new(*x, *y, r.width, r.height), titre(id)))
             })
             .reduce(|a, b| a.union(b))
         else {
@@ -168,7 +173,7 @@ impl Store {
         let depart = a_l_origine(board, &[]);
         let voisins: Vec<(usize, Rect)> = (depart.iter().enumerate())
             .filter(|(_, a)| a.membrane_id() == parent && !a.mur() && !emportes.contient(a.id()))
-            .filter_map(|(rang, a)| Some((rang, a.rect()?)))
+            .filter_map(|(rang, a)| Some((rang, encre_de(a.rect()?, a.titre()))))
             .collect();
         let bord_haut = Rect {
             height: 0.0,
@@ -183,7 +188,10 @@ impl Store {
                 } else {
                     Pousse::Image(id)
                 };
-                Some((qui, neuve.top - depart[rang].rect()?.top))
+                Some((
+                    qui,
+                    neuve.top - encre_de(depart[rang].rect()?, depart[rang].titre()).top,
+                ))
             })
             .collect()
     }

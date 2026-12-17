@@ -177,16 +177,39 @@ fn membranes_poussees(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(us
 /// une suite de poussées : effacer fait revenir, sans dérive. Rend le rang de chaque voisin qui
 /// bouge et sa boîte neuve.
 pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(usize, Rect)> {
-    let Some((cadre, niveau)) =
-        (depart.iter().find(|a| a.id() == id)).and_then(|a| Some((a.rect()?, a.membrane_id())))
+    let Some((noeud, cadre)) =
+        (depart.iter().find(|a| a.id() == id)).and_then(|a| Some((a, a.rect()?)))
     else {
         return Vec::new();
     };
+    let niveau = noeud.membrane_id();
+    // **Le balayage lit l'encre** (🐞 167, la mesure du 🐞 93) : une membrane titrée est sa boîte et
+    // la bande de son titre — sinon le titre d'une grande membrane poussée recouvrait le pousseur.
+    let encre = |a: &B, r: Rect| encre_de(r, a.titre());
     let voisins: Vec<(usize, Rect)> = (depart.iter().enumerate())
         .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())
-        .filter_map(|(rang, a)| Some((rang, a.rect()?)))
+        .filter_map(|(rang, a)| Some((rang, encre(a, a.rect()?))))
         .collect();
-    pousser_les_voisins(&voisins, cadre, neuve)
+    let pousses = pousser_les_voisins(&voisins, encre(noeud, cadre), encre(noeud, neuve));
+    // L'encre poussée, rendue à la boîte : le même pas (la poussée ne change aucune taille).
+    (pousses.into_iter())
+        .filter_map(|(rang, e)| {
+            let r = depart[rang].rect()?;
+            let avant = encre(&depart[rang], r);
+            Some((
+                rang,
+                if avant == r {
+                    e
+                } else {
+                    Rect {
+                        left: r.left + (e.left - avant.left),
+                        top: r.top + (e.top - avant.top),
+                        ..r
+                    }
+                },
+            ))
+        })
+        .collect()
 }
 
 /// **Ce que pousse le nœud `id` pendant qu'on l'écrit, à chaque étage** (fiches 145 et 198) : ses

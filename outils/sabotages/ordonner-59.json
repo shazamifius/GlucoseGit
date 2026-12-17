@@ -59,8 +59,8 @@
  {
   "nom": "59 — le pas sans le départ",
   "fichier": "crates/glucose-core/src/store/ordonner.rs",
-  "avant": "Some((qui, neuve.top - depart[rang].rect()?.top))",
-  "apres": "Some((qui, neuve.top))",
+  "avant": "neuve.top - encre_de(depart[rang].rect()?, depart[rang].titre()).top,",
+  "apres": "neuve.top,",
   "cmd": [
    "bash",
    "outils/borne.sh",

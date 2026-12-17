@@ -231,3 +231,33 @@ fn garantie_166_la_membrane_titree_poussee_vers_le_haut_garde_son_titre_dans_sa_
     );
     assert_eq!(mere.bottom(), 600.0, "son bas n'a pas bougé");
 }
+
+/// **🐞 167 : le balayage pousse une membrane par son encre** (vu au pilote, le 17/12) : une grande
+/// membrane titrée sous une membrane qui grandit vers le bas. Son titre est plus haut que l'écart
+/// commun : poussée par sa boîte, il recouvrait le bas du pousseur. Le bas du pousseur et le haut de
+/// son titre gardent l'écart commun.
+#[test]
+fn garantie_167_la_membrane_titree_poussee_garde_l_ecart_sous_son_titre() {
+    let mut grande = Annotation::membrane("grande", 0.0, 0.0, 1600.0, 900.0);
+    if let Annotation::Membrane { text, .. } = &mut grande {
+        *text = Some("Une grande membrane".to_string());
+    }
+    let elevation = 0.0 - grande.encre().top;
+    assert!(
+        elevation > ECART,
+        "un titre plus haut que l'écart : le cas n'est pas exercé"
+    );
+    grande.translate(0.0, 200.0 + elevation); // son titre à 50 du pousseur
+    let depart = vec![Annotation::membrane("A", 0.0, 0.0, 400.0, 150.0), grande];
+    let faits = pousser_en_ecrivant(&depart, "A", r(0.0, 0.0, 400.0, 270.0));
+    let poussee = faits
+        .iter()
+        .find(|f| f.0 == 1)
+        .expect("la grande est poussée")
+        .1;
+    assert_eq!(
+        poussee.top - elevation,
+        270.0 + ECART,
+        "le titre, à l'écart sous le pousseur"
+    );
+}
