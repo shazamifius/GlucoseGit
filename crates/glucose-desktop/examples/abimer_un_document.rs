@@ -12,6 +12,10 @@
 //! - `demesure` : un geste valide qui pose au premier tableau un post-it de largeur 10³⁰⁰ — le
 //!   chemin réel du 🐞 180 (fiche 410), que la borne du monde ramène à 2²⁴ ;
 //! - `loin` : un post-it à 23 855 de l'origine (le lieu du 🐞 176, fiche 416) ;
+//! - `absente` : deux photos liées à un fichier qui n'existe pas — leur cadre rouge et pointillé
+//!   (ABSENT-1), qu'aucun geste ne pose : 300 × 200 en (0, 400), et 40 000 × 30 000 en (1 000, 400),
+//!   dont le bord passe le million de tirets de près (🐞 181 et 186, fiche 419) ;
+//! - `epaisse` : une flèche courbe d'épaisseur 10¹², de (−10⁶, 400) à (10⁶, 400) (🐞 183) ;
 //! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
 //!   entier, réparé sur place à l'ouverture (fiche 330).
 //!
@@ -19,13 +23,13 @@
 
 use glucose_core::persist::histoire::{self, nature, Geste};
 use glucose_core::store::journal::{Edit, Slot, Transaction};
-use glucose_core::types::Annotation;
+use glucose_core::types::{Annotation, AssetRef, BoardImage};
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [source, destination, sorte] = &a[..] else {
         eprintln!(
-            "usage : abimer_un_document <source> <destination> geste|demesure|loin|milieu|fin|entete"
+            "usage : abimer_un_document <source> <destination> geste|demesure|loin|absente|epaisse|milieu|fin|entete"
         );
         std::process::exit(2);
     };
@@ -34,41 +38,23 @@ fn main() {
         .expect("la source est un document sain");
     let fin = usize::try_from(o.fin).expect("taille");
     octets.truncate(fin);
-    match sorte.as_str() {
-        "geste" => {
-            let ann = Annotation::text("abime", 0.0, 0.0, "abîmé");
-            ajouter(&mut octets, o.chaine, "un-tableau-qui-n-existe-pas", 0, ann);
-        }
-        "demesure" => {
-            let tableau = o.projet.boards.first().expect("un tableau");
-            let mut ann = Annotation::sticky("demesure", 0.0, 0.0, "10³⁰⁰");
-            if let Annotation::Sticky { width, .. } = &mut ann {
-                *width = Some(1e300);
-            }
-            let n = tableau.annotations.len();
-            ajouter(&mut octets, o.chaine, &tableau.id, n, ann);
-        }
-        "loin" => {
-            let tableau = o.projet.boards.first().expect("un tableau");
-            let ann = Annotation::sticky("loin", 23_855.0, 0.0, "loin");
-            let n = tableau.annotations.len();
-            ajouter(&mut octets, o.chaine, &tableau.id, n, ann);
-        }
-        "milieu" => {
+    match (sorte.as_str(), posee(sorte, &o.projet)) {
+        (_, Some(edits)) => ajouter_le_geste(&mut octets, o.chaine, edits),
+        ("milieu", None) => {
             let t = o.gestes.first().expect("au moins un geste").tranche;
             let i = usize::try_from(t.offset + t.longueur / 2).expect("place");
             octets[i] ^= 0x5a;
         }
-        "entete" => {
+        ("entete", None) => {
             let t = o.gestes.first().expect("au moins un geste").tranche;
             let i = usize::try_from(t.offset).expect("place") - histoire::ENTETE + 4;
             octets[i] ^= 0x5a;
         }
-        "fin" => {
+        ("fin", None) => {
             let t = o.gestes.last().expect("au moins un geste").tranche;
             octets.truncate(usize::try_from(t.offset + t.longueur / 2).expect("place"));
         }
-        _ => {
+        (_, None) => {
             eprintln!("sorte inconnue : {sorte}");
             std::process::exit(2);
         }
@@ -92,27 +78,91 @@ fn main() {
     );
 }
 
-/// Un geste de plus, bien chaîné, qui pose `ann` au rang `index` du tableau `board`.
-fn ajouter(
-    octets: &mut Vec<u8>,
-    mut chaine: histoire::Chaine,
-    board: &str,
-    index: usize,
-    ann: Annotation,
-) {
+/// **Le geste valide d'une sorte qui pose un nœud** au premier tableau (ou à un tableau qui
+/// n'existe pas, pour `geste`) ; `None` pour une sorte qui abîme les octets.
+fn posee(sorte: &str, projet: &glucose_core::types::Project) -> Option<Vec<Edit>> {
+    let tableau = projet.boards.first().expect("un tableau");
+    let poser = |board: &str, index: usize, ann: Annotation| Edit::Annotation {
+        board: board.into(),
+        slot: Slot {
+            index,
+            before: None,
+            after: Some(Box::new(ann)),
+        },
+    };
+    let n = tableau.annotations.len();
+    Some(vec![match sorte {
+        "geste" => poser(
+            "un-tableau-qui-n-existe-pas",
+            0,
+            Annotation::text("abime", 0.0, 0.0, "abîmé"),
+        ),
+        "demesure" => {
+            let mut ann = Annotation::sticky("demesure", 0.0, 0.0, "10³⁰⁰");
+            if let Annotation::Sticky { width, .. } = &mut ann {
+                *width = Some(1e300);
+            }
+            poser(&tableau.id, n, ann)
+        }
+        "loin" => poser(
+            &tableau.id,
+            n,
+            Annotation::sticky("loin", 23_855.0, 0.0, "loin"),
+        ),
+        "absente" => {
+            let images = [
+                ("absente", 0.0, 300.0, 200.0),
+                ("absente-immense", 1000.0, 4e4, 3e4),
+            ];
+            let edits = (images.into_iter().enumerate()).map(|(k, (id, x, l, h))| {
+                let mut img = BoardImage::new(id, x, 400.0, l, h);
+                let chemin = "/nulle-part/glucose-photo-absente.png";
+                img.src = Some(chemin.into());
+                img.asset = Some(AssetRef::Link {
+                    href: chemin.into(),
+                    sha256: None,
+                    size_bytes: None,
+                });
+                let slot = Slot {
+                    index: tableau.images.len() + k,
+                    before: None,
+                    after: Some(Box::new(img)),
+                };
+                Edit::Image {
+                    board: tableau.id.clone(),
+                    slot,
+                }
+            });
+            return Some(edits.collect());
+        }
+        "epaisse" => poser(&tableau.id, n, epaisse()),
+        _ => return None,
+    }])
+}
+
+/// Une flèche courbe d'épaisseur 10¹², de (−10⁶, 400) à (10⁶, 400), creusée par (0, −5 × 10⁵).
+fn epaisse() -> Annotation {
+    let mut ann = Annotation::arrow("epaisse", -1.0e6, 400.0, 1.0e6, 400.0);
+    if let Annotation::Arrow {
+        arrow_type,
+        stroke_width,
+        waypoints,
+        ..
+    } = &mut ann
+    {
+        *arrow_type = Some("curved".into());
+        *stroke_width = Some(1.0e12);
+        waypoints.push(glucose_core::types::Point2D { x: 0.0, y: -5.0e5 });
+    }
+    ann
+}
+
+/// Un geste de plus, bien chaîné, qui fait `edits`.
+fn ajouter_le_geste(octets: &mut Vec<u8>, mut chaine: histoire::Chaine, edits: Vec<Edit>) {
     let geste = Geste {
         instant: 0,
         auteur: 0,
-        transaction: Transaction {
-            edits: vec![Edit::Annotation {
-                board: board.into(),
-                slot: Slot {
-                    index,
-                    before: None,
-                    after: Some(Box::new(ann)),
-                },
-            }],
-        },
+        transaction: Transaction { edits },
     };
     octets.extend(chaine.encadrer(nature::GESTE, &histoire::contenu_geste(&geste)));
 }
