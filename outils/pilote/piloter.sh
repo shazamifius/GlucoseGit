@@ -115,7 +115,8 @@ consentir)
   mkdir -p "$dossier"
   realpath -- "$doc" > "$dossier/agents-toujours.txt" ;;
 demarrer)
-  maison=$2; sortie=$3; shift 3
+  # Absolue (17/12) : Glucose se lance depuis la racine du dépôt, une maison relative y tombait.
+  maison=$(realpath -m -- "$2"); sortie=$3; shift 3
   # Un pilote d'avant qui vit encore : refusé (on n'en empile pas ; `arreter` d'abord).
   if [ -s "$etat/compo" ] && [ -n "$(vivants_de "$(cat "$etat/compo")")" ]; then
     echo "demarrer : un pilote vit encore ($(cat "$etat/compo")) — piloter.sh arreter d'abord" >&2; exit 1
