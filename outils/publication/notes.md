@@ -1,19 +1,15 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.13** — une version de sécurité et de réparations.
+**Ce qui change depuis la 2.0.4-beta.14** — la Time Machine, la poussée, et des réparations.
 
-* **Sécurité, sous Windows** : un lien piégé dans un document reçu pouvait lancer un programme sur votre ordinateur quand vous le suiviez (Ctrl+clic). C'est corrigé : un lien n'ouvre plus qu'une page web (http, https) ou un courriel (mailto), et Glucose dit quand il en refuse un. Si vous ouvrez des documents venus d'autres personnes, mettez à jour.
-* **Sécurité, sous Linux** : la mise à jour d'un paquet `.deb` ou `.rpm` est désormais vérifiée par l'administrateur au moment même où il l'installe ; la fenêtre du mot de passe nomme Glucose au lieu de `dpkg`. Cela ne servira qu'à la mise à jour **suivante** : celle-ci s'installe encore à l'ancienne, par la version que vous avez. Et ce chemin n'a été essayé que sur les machines d'essai de GitHub, pas encore sur un vrai bureau.
-* **Un ancien document de Glucose Tauri** forgé pour remplir la mémoire ne peut plus faire tomber Glucose : son ouverture s'arrête et le dit.
-* **Une photo PNG en 16 bits dont l'en-tête annonce une taille démesurée** (un fichier abîmé, ou forgé exprès) **fermait Glucose**, et le refermait à chaque ouverture du document qui la contenait. Elle est désormais refusée, et Glucose reste ouvert ; les vraies photos en 16 bits s'affichent comme avant, aux mêmes couleurs.
-* **Une image forgée pour réclamer plus de mémoire que l'appareil n'en a** n'est plus décodée : elle est refusée avant d'avoir rien demandé. Sous Windows et sur téléphone, elle pouvait fermer Glucose.
-* **Le journal technique** (seulement si vous avez accepté de l'envoyer) : répondre « non » efface bien ce qui est parti, même sans réseau — Glucose redemande l'effacement à chaque lancement jusqu'à ce que le serveur réponde ; et une erreur interne n'envoie plus aucun chemin de l'ordinateur où Glucose a été compilé. le serveur efface de lui-même tout ce qu'il a reçu au bout de 90 jours. `TELEMETRIE.md` dit exactement ce qui part.
-* **Deux fenêtres, un document** : ouvrir un document qu'une autre fenêtre de Glucose tient déjà la fait clignoter tout de suite, au lieu d'une demi-seconde plus tard, et sans la réveiller deux fois par seconde le reste du temps (aussi sous Windows).
-* **Coller** : un presse-papiers qui échoue le dit au lieu de se taire ; une image illisible n'empêche plus de coller le texte qui l'accompagne.
-* **Une membrane réduite** : survoler la pastille d'une flèche qui y entre l'éclaire, comme sur le tableau.
-* **Le GUIDE et le README** disent ce qui existe vraiment (le travail à plusieurs, les plugins, les rideaux), et nomment le mode référence.
+* **La Time Machine ne met plus le présent en pause.** Pendant qu'on regarde un état passé, le document continue de vivre : un canevas partagé reçoit les gestes des autres, une IA peut poser des nœuds, l'enregistrement continue ; on les retrouve en revenant. Un geste tenté dans le passé est refusé, et Glucose le dit : « Restaurer cet état » le reprend, Ctrl+Z le défait, Échap revient au présent.
+* **La poussée** : un nœud qui grandit écarte ce qu'il recouvre de neuf, du côté où il a grandi, et seulement sur l'axe où le voisin est le moins enfoncé ; ce qui se chevauchait déjà ne bouge pas. « Ordonner » pousse par la même règle. Une membrane grandit des quatre côtés pour garder ce qu'on y pousse. Le titre d'une membrane compte : il ne recouvre plus le nœud qui la pousse.
+* **Où se pose un nœud** dont on n'a pas dit la place (celui d'une IA) : la place libre la plus proche, cherchée d'une seule façon.
+* **Ouvrir et enregistrer, sous Linux** : sans portail de sélecteur de fichiers, Glucose demande à zenity, puis à kdialog, avant de vous demander de taper un chemin. « Enregistrer sous » n'écrase plus sans votre accord un fichier dont le nom change après le choix (« essai » quand « essai.glucose » existe).
+* **Rejoindre un canevas partagé** : les textes reçus prennent la hauteur de leur texte, comme à l'ouverture d'un fichier ; un texte ne déborde plus de sa membrane.
+* **Le journal technique** (seulement si vous avez accepté de l'envoyer) dit comment les images se succèdent et combien de temps la main attend son image. `TELEMETRIE.md` dit exactement ce qui part.
 
-**À essayer, si vous le pouvez** : sous Windows, un Ctrl+clic sur un lien d'un texte (une page s'ouvre) ; deux fenêtres sur le même document. Sous Linux, en paquet `.deb` ou `.rpm` : la prochaine mise à jour, et ce que dit la fenêtre du mot de passe.
+**À essayer, si vous le pouvez** : la Time Machine pendant qu'une IA ou un autre appareil travaille ; tirer un nœud contre ses voisins, dans une membrane titrée ; sous Linux sans portail, « Ouvrir ».
 
 **Une fenêtre d'avant la bêta 14 et une d'après ne se préviennent pas** quand elles ouvrent le même document : mettez à jour toutes vos machines.
 
