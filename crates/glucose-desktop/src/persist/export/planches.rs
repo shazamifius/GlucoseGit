@@ -75,6 +75,14 @@ fn est_un_pdf(chemin: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
 }
 
+/// **Le fichier où les planches s'écrivent** : le nom choisi s'il dit PNG ou PDF, un PDF sinon.
+pub fn fichier_des_planches(choisi: PathBuf) -> PathBuf {
+    match choisi.extension() {
+        Some(e) if e.eq_ignore_ascii_case("png") || e.eq_ignore_ascii_case("pdf") => choisi,
+        _ => choisi.with_extension("pdf"),
+    }
+}
+
 /// **Le fichier de la planche `k`** : le nom choisi quand il n'y en a qu'une, sinon le nom suivi
 /// de son numéro — `planches-1.png`, `planches-2.png`…
 pub fn chemin_de_la_planche(chemin: &Path, k: usize, nombre: usize) -> PathBuf {
@@ -176,10 +184,7 @@ impl GlucoseApp {
         let Some(planches) = planches else {
             return;
         };
-        let chemin = match choisi.extension() {
-            Some(e) if e.eq_ignore_ascii_case("png") || e.eq_ignore_ascii_case("pdf") => choisi,
-            _ => choisi.with_extension("pdf"),
-        };
+        let chemin = fichier_des_planches(choisi);
         let nombre = planches.vues.len();
         let total = planches.hauteur * nombre as u32;
         let resume = if nombre == 1 {

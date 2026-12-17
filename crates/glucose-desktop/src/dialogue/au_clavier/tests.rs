@@ -134,3 +134,26 @@ fn test_chemin_ecrit_4_le_champ_propose_la_maison_et_le_nom() {
     assert!(propose.ends_with("/Sans titre.glucose"), "{propose}");
     assert!(propose.starts_with('/'), "{propose}");
 }
+
+/// **Ouvrir un fichier qui existe ne demande rien** : « Remplacer » n'est que pour écrire.
+#[test]
+fn test_chemin_ecrit_5_ouvrir_ne_demande_pas_de_remplacer() {
+    let d = dossier("ouvrir");
+    let mut app = GlucoseApp::new();
+    app.demander_un_chemin(
+        (Demande::ImporterDesImages, Mode::Un),
+        "/".into(),
+        (None, None),
+    );
+    repondre(
+        &mut app,
+        &d.join("a.png").display().to_string(),
+        Reponse::Oui,
+    );
+    let reste = app.ui.question.as_ref().map(|(q, _)| q.texte.clone());
+    assert!(
+        !reste.is_some_and(|t| t.contains("existe déjà")),
+        "aucun « Remplacer » pour ouvrir"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}

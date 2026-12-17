@@ -40,5 +40,12 @@
   "avant": "        let (Reponse::Oui, Some(ecrit)) = (reponse, champ) else {",
   "apres": "        let (_, Some(ecrit)) = (reponse, champ) else {",
   "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
+ },
+ {
+  "nom": "clavier — « Remplacer » aussi pour ouvrir",
+  "fichier": "crates/glucose-desktop/src/dialogue/au_clavier.rs",
+  "avant": "                if mode == Mode::Enregistrer\n",
+  "apres": "                if true\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_chemin_ecrit_"]
  }
 ]

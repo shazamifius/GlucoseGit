@@ -133,3 +133,89 @@ fn test_dial_2_un_enregistrement_rate_ne_ferme_rien() {
         "le travail n'a pas été remplacé"
     );
 }
+
+/// **🐞 163 — le nom écrit, pas le nom choisi** : chaque demande dit le fichier qu'elle écrira
+/// vraiment ; « essai » s'écrit « essai.glucose ». Une demande qui n'écrit rien n'en dit aucun.
+#[test]
+fn test_163_chaque_demande_dit_le_fichier_qu_elle_ecrit() {
+    use super::Demande;
+    use crate::persist::close::Puis;
+    let d = PathBuf::from("/tmp/x/essai");
+    let ecrit = |demande: Demande| demande.fichier_ecrit(&d);
+    let ext = |e: &str| Some(d.with_extension(e));
+    assert_eq!(ecrit(Demande::Enregistrer(Puis::Rien)), ext("glucose"));
+    assert_eq!(ecrit(Demande::EnregistrerLImage(vec![], "png")), ext("png"));
+    assert_eq!(ecrit(Demande::Planches), ext("pdf"));
+    let repli = crate::persist::export::Format::TOUS[0].extension();
+    assert_eq!(ecrit(Demande::Exporter), ext(repli));
+    assert_eq!(ecrit(Demande::Ouvrir), None);
+    // Le nom qui dit déjà son extension reste tel quel.
+    let png = PathBuf::from("/tmp/x/essai.png");
+    assert_eq!(Demande::Planches.fichier_ecrit(&png), Some(png.clone()));
+}
+
+/// Un document « essai.glucose » qui existe déjà, et son contenu.
+fn essai_qui_existe(d: &Dossier) -> PathBuf {
+    let essai = d.join("essai.glucose");
+    std::fs::write(&essai, b"l'ancien").expect("l'ancien document");
+    essai
+}
+
+/// **🐞 163, par le sélecteur** : « essai » choisi quand « essai.glucose » existe — le portail
+/// n'a rien demandé, il ne voyait pas ce nom. Glucose le demande : rien n'est écrasé sans un oui.
+/// « Annuler » laisse l'ancien ; « Remplacer » l'écrase.
+#[test]
+fn test_163_le_selecteur_ne_laisse_rien_ecraser_sans_un_oui() {
+    use super::Demande;
+    use crate::persist::close::Puis;
+    let d = Dossier::nouveau("163-selecteur");
+    let essai = essai_qui_existe(&d);
+    let mut app = travail_sans_nom();
+    app.suivre_le_choix(
+        Demande::Enregistrer(Puis::Rien),
+        Some(vec![d.join("essai")]),
+    );
+    assert!(app.ui.question.is_some(), "la question vient");
+    assert_eq!(std::fs::read(&essai).ok(), Some(b"l'ancien".to_vec()));
+    repondre(&mut app, Reponse::Annuler);
+    assert_eq!(std::fs::read(&essai).ok(), Some(b"l'ancien".to_vec()));
+    app.suivre_le_choix(
+        Demande::Enregistrer(Puis::Rien),
+        Some(vec![d.join("essai")]),
+    );
+    repondre(&mut app, Reponse::Oui);
+    assert!(app.ui.question.is_none());
+    assert_ne!(
+        std::fs::read(&essai).ok(),
+        Some(b"l'ancien".to_vec()),
+        "remplacé"
+    );
+}
+
+/// **🐞 163, par le chemin écrit à la main** : « essai » tapé quand « essai.glucose » existe — la
+/// question « Remplacer » vient pour le nom final, et seul un second oui écrase.
+#[test]
+fn test_163_le_chemin_ecrit_ne_laisse_rien_ecraser_sans_un_oui() {
+    use super::Demande;
+    use crate::dialogue::Mode;
+    use crate::persist::close::Puis;
+    let d = Dossier::nouveau("163-clavier");
+    let essai = essai_qui_existe(&d);
+    let mut app = travail_sans_nom();
+    let tape = d.join("essai").display().to_string();
+    let attente = (Demande::Enregistrer(Puis::Rien), Mode::Enregistrer);
+    app.demander_un_chemin(attente, tape, (None, None));
+    repondre(&mut app, Reponse::Oui);
+    let Some((q, _)) = &app.ui.question else {
+        panic!("la question « Remplacer » vient");
+    };
+    assert!(q.texte.contains("essai.glucose"), "{}", q.texte);
+    assert_eq!(std::fs::read(&essai).ok(), Some(b"l'ancien".to_vec()));
+    repondre(&mut app, Reponse::Oui);
+    assert!(app.ui.question.is_none());
+    assert_ne!(
+        std::fs::read(&essai).ok(),
+        Some(b"l'ancien".to_vec()),
+        "remplacé"
+    );
+}

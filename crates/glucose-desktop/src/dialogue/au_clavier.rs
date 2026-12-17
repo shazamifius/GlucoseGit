@@ -89,6 +89,35 @@ pub struct Attente {
     pub remplacer: Option<PathBuf>,
 }
 
+/// « Ce fichier existe déjà » — son seul nom : le champ montre déjà son chemin.
+fn deja_la(chemin: &Path) -> String {
+    let nom = chemin
+        .file_name()
+        .unwrap_or(chemin.as_os_str())
+        .to_string_lossy();
+    format!("« {nom} » existe déjà : « Remplacer » l'écrase.")
+}
+
+/// **Ce que la question dit** : ce qui n'allait pas, puis pourquoi on écrit un chemin — ou, si
+/// elle ne vient que confirmer un fichier à écraser (🐞 163), cela seul.
+fn texte_de(mode: Mode, ennui: Option<String>, remplacer: Option<&Path>) -> String {
+    match (ennui, remplacer) {
+        (None, Some(r)) => deja_la(r),
+        (ennui, _) => {
+            let mut texte = ennui.map(|e| e + "\n\n").unwrap_or_default();
+            texte.push_str(
+                "Aucun sélecteur de fichier ne répond sur ce bureau (le portail du bureau, \
+                 xdg-desktop-portal, n'est pas là). ",
+            );
+            if mode == Mode::Plusieurs {
+                texte.push_str("Un seul fichier à la fois, ici. ");
+            }
+            texte.push_str("Écrivez son chemin complet :");
+            texte
+        }
+    }
+}
+
 impl GlucoseApp {
     /// **Demande le chemin à écrire**, `ecrit` dans le champ ; `ennui`, ce qui n'allait pas la
     /// fois d'avant ; `remplacer`, le fichier qu'une nouvelle validation du même texte écrase.
@@ -103,19 +132,7 @@ impl GlucoseApp {
         (ennui, remplacer): (Option<String>, Option<PathBuf>),
     ) {
         let (titre, bouton) = mots(mode);
-        let mut texte = String::new();
-        if let Some(ennui) = ennui {
-            texte.push_str(&ennui);
-            texte.push_str("\n\n");
-        }
-        texte.push_str(
-            "Aucun sélecteur de fichier ne répond sur ce bureau (le portail du bureau, \
-             xdg-desktop-portal, n'est pas là). ",
-        );
-        if mode == Mode::Plusieurs {
-            texte.push_str("Un seul fichier à la fois, ici. ");
-        }
-        texte.push_str("Écrivez son chemin complet :");
+        let texte = texte_de(mode, ennui, remplacer.as_deref());
         let bouton = if remplacer.is_some() {
             "Remplacer"
         } else {
@@ -158,16 +175,16 @@ impl GlucoseApp {
             self.suivre_le_choix(demande, None);
             return;
         };
+        // Le nom tapé qui existe se confirme ici, comme le portail le fait ; celui que la demande
+        // changerait (« essai » → « essai.glucose ») se confirme dans `suivre_le_choix`, pour
+        // les deux voies à la fois (🐞 163).
         match chemin_ecrit(&ecrit, mode, maison().as_deref()) {
             Ok(chemin)
                 if mode == Mode::Enregistrer
                     && chemin.exists()
-                    && remplacer.as_ref() != Some(&chemin) =>
+                    && Some(&chemin) != remplacer.as_ref() =>
             {
-                let ennui = format!(
-                    "« {} » existe déjà : « Remplacer » l'écrase.",
-                    chemin.display()
-                );
+                let ennui = deja_la(&chemin);
                 self.demander_un_chemin((demande, mode), ecrit, (Some(ennui), Some(chemin)));
             }
             Ok(chemin) => self.suivre_le_choix(demande, Some(vec![chemin])),

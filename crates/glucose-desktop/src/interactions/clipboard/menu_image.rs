@@ -86,16 +86,15 @@ impl GlucoseApp {
         }
     }
 
-    /// Le choix revenu : les octets s'écrivent à ce chemin, sous leur extension s'il n'en a pas.
+    /// Le choix revenu : les octets s'écrivent à ce chemin, sous leur extension s'il n'en a pas
+    /// ([`fichier_de_l_image`]).
     pub(crate) fn ecrire_l_image_choisie(
         &mut self,
-        mut chemin: std::path::PathBuf,
+        chemin: std::path::PathBuf,
         octets: &[u8],
         extension: &'static str,
     ) {
-        if chemin.extension().is_none() {
-            chemin.set_extension(extension);
-        }
+        let chemin = fichier_de_l_image(chemin, extension);
         let message = match ecrire_l_image(&chemin, octets) {
             Ok(()) => {
                 self.offrir_si_partage(&chemin);
@@ -152,6 +151,17 @@ impl GlucoseApp {
 /// Écrit ces octets, tels quels, à ce chemin.
 pub fn ecrire_l_image(chemin: &Path, octets: &[u8]) -> Result<(), String> {
     crate::persist::atomic::write_atomic(chemin, octets).map_err(|e| e.to_string())
+}
+
+/// **Le fichier où l'image s'écrit** : le nom choisi, sous `extension` s'il n'en a pas.
+pub(crate) fn fichier_de_l_image(
+    mut chemin: std::path::PathBuf,
+    extension: &str,
+) -> std::path::PathBuf {
+    if chemin.extension().is_none() {
+        chemin.set_extension(extension);
+    }
+    chemin
 }
 
 #[cfg(test)]

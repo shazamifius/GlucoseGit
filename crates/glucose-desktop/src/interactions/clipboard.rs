@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 mod formes;
 mod lot;
 mod menu_image;
+pub(crate) use menu_image::fichier_de_l_image;
 mod ombre;
 use crate::plateforme::selection::{Fichier, Formes};
 pub use lot::Echanges;

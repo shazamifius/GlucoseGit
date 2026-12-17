@@ -1,0 +1,30 @@
+[
+ {
+  "nom": "163 — le sélecteur écrase sans demander",
+  "fichier": "crates/glucose-desktop/src/persist/choix.rs",
+  "avant": "            if ecrit != chemins[0] && ecrit.exists() {",
+  "apres": "            if false && ecrit.exists() {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_163_"]
+ },
+ {
+  "nom": "163 — enregistrer : le nom choisi pour le nom écrit",
+  "fichier": "crates/glucose-desktop/src/persist/choix.rs",
+  "avant": "            Demande::Enregistrer(_) => Some(crate::persist::with_glucose_extension(choisi)),",
+  "apres": "            Demande::Enregistrer(_) => Some(choisi),",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_163_"]
+ },
+ {
+  "nom": "163 — exporter : le nom choisi pour le nom écrit",
+  "fichier": "crates/glucose-desktop/src/persist/choix.rs",
+  "avant": "            Demande::Exporter => Some(crate::persist::export::destination(choisi).0),",
+  "apres": "            Demande::Exporter => Some(choisi),",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_163_"]
+ },
+ {
+  "nom": "163 — planches : sans extension, pas de PDF",
+  "fichier": "crates/glucose-desktop/src/persist/export/planches.rs",
+  "avant": "        _ => choisi.with_extension(\"pdf\"),",
+  "apres": "        _ => choisi,",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "test_163_"]
+ }
+]

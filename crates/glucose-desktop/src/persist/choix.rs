@@ -35,6 +35,28 @@ pub enum Demande {
     Planches,
 }
 
+impl Demande {
+    /// **Le fichier que cette demande écrira vraiment**, à partir du nom choisi — ou `None`,
+    /// si elle n'écrit pas de fichier (🐞 163). Le nom choisi n'est pas toujours le nom écrit :
+    /// « essai » s'écrit « essai.glucose ». Un sélecteur ne demande « remplacer ? » que pour le
+    /// nom qu'il rend ; c'est ce nom-ci qu'il faut regarder. Une seule règle par demande : celle
+    /// que son écriture applique.
+    pub(crate) fn fichier_ecrit(&self, choisi: &std::path::Path) -> Option<PathBuf> {
+        let choisi = choisi.to_path_buf();
+        match self {
+            Demande::Enregistrer(_) => Some(crate::persist::with_glucose_extension(choisi)),
+            Demande::EnregistrerLImage(_, extension) => Some(
+                crate::interactions::clipboard::fichier_de_l_image(choisi, extension),
+            ),
+            Demande::Exporter => Some(crate::persist::export::destination(choisi).0),
+            Demande::Planches => Some(crate::persist::export::planches::fichier_des_planches(
+                choisi,
+            )),
+            _ => None,
+        }
+    }
+}
+
 impl GlucoseApp {
     /// **Un choix revient** : sa demande part — ou, si l'on a renoncé, rien.
     pub(crate) fn suivre_le_choix(&mut self, demande: Demande, choisi: Option<Vec<PathBuf>>) {
@@ -48,6 +70,16 @@ impl GlucoseApp {
             }
             return;
         };
+        // Le nom écrit n'est pas le nom choisi, et il existe : aucun sélecteur ne l'a demandé —
+        // Glucose le demande, avant d'écraser quoi que ce soit (🐞 163).
+        if let Some(ecrit) = demande.fichier_ecrit(&chemins[0]) {
+            if ecrit != chemins[0] && ecrit.exists() {
+                let texte = ecrit.display().to_string();
+                let attente = (demande, crate::dialogue::Mode::Enregistrer);
+                self.demander_un_chemin(attente, texte, (None, Some(ecrit)));
+                return;
+            }
+        }
         let premier = chemins[0].clone();
         match demande {
             Demande::Ouvrir => self.laisser_puis(Ensuite::Ouvrir(premier)),
