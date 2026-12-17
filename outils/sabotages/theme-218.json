@@ -18,8 +18,8 @@
  {
   "nom": "218 — l'opacité lue n'est pas la sienne",
   "fichier": "crates/glucose-desktop/src/theme/couche.rs",
-  "avant": "octet(6)? } else",
-  "apres": "255 } else",
+  "avant": "Some(Color::from_rgba8(r, g, b, a))",
+  "apres": "Some(Color::from_rgba8(r, g, b, 255))",
   "cmd": [
    "cargo",
    "test",
@@ -81,9 +81,9 @@
  },
  {
   "nom": "218 — une couleur à cinq chiffres passe",
-  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
-  "avant": "matches!(chiffres.len(), 6 | 8)",
-  "apres": "matches!(chiffres.len(), 5..=8)",
+  "fichier": "crates/glucose-core/src/couleur/ecrite.rs",
+  "avant": "        _ => None,\n    }\n}",
+  "apres": "        _ => Some([0, 0, 0, 255]),\n    }\n}",
   "cmd": [
    "cargo",
    "test",

@@ -230,6 +230,36 @@ impl Chronique {
                 f64::from(BUDGET_PLANCHER_US) / 1000.0
             ));
         }
+        self.ecrire_les_parts(t);
+        // Le résidu est la seule ligne de ce résumé qui apprenne quelque chose de neuf : elle
+        // dit ce que le modèle de coût ne comprend pas encore de cette machine.
+        if let Some(justesse) = self.justesse_du_modele() {
+            t.push_str(&format!(
+                "  le modele prevoit a {:.0} % de ce qui arrive -- l'ecart est ce qu'il ignore\n",
+                100.0 * justesse
+            ));
+        }
+        // La scene rendue plus petite est le levier le plus puissant, et le seul qui borne
+        // TOUTES les passes a la fois : il faut donc savoir a quel point on s'en sert.
+        if let Some((part, moyen)) = self.part_reduite().filter(|(p, _)| *p > 0.0) {
+            t.push_str(&format!(
+                "  {:.0} % des images se sont rendues plus petites -- facteur moyen {moyen:.2}\n",
+                100.0 * part
+            ));
+        }
+        if self.part_pixelisee().is_some_and(|p| p > 0.0) {
+            let part = self.part_pixelisee().unwrap_or(0.0);
+            t.push_str(&format!(
+                "  {:.0} % des images se sont pixelisees pour tenir les cent par seconde\n",
+                100.0 * part
+            ));
+        }
+        t.push('\n');
+    }
+
+    /// **Les parts du résumé** : ce qui s'est posé par le chemin le moins cher, ce qui a dû se
+    /// recréer, ce que la grille de tuiles a épargné.
+    fn ecrire_les_parts(&self, t: &mut String) {
         // Se lit sur TOUTES les images, et jamais sur les plus lentes : celles-ci sont
         // justement celles où la vignette a manqué, donc y lire cette part reviendrait à
         // conclure d'un échantillon qui ne peut contenir que des échecs.
@@ -257,30 +287,6 @@ impl Chronique {
                 self.tuiles_reprises()
             ));
         }
-        // Le résidu est la seule ligne de ce résumé qui apprenne quelque chose de neuf : elle
-        // dit ce que le modèle de coût ne comprend pas encore de cette machine.
-        if let Some(justesse) = self.justesse_du_modele() {
-            t.push_str(&format!(
-                "  le modele prevoit a {:.0} % de ce qui arrive -- l'ecart est ce qu'il ignore\n",
-                100.0 * justesse
-            ));
-        }
-        // La scene rendue plus petite est le levier le plus puissant, et le seul qui borne
-        // TOUTES les passes a la fois : il faut donc savoir a quel point on s'en sert.
-        if let Some((part, moyen)) = self.part_reduite().filter(|(p, _)| *p > 0.0) {
-            t.push_str(&format!(
-                "  {:.0} % des images se sont rendues plus petites -- facteur moyen {moyen:.2}\n",
-                100.0 * part
-            ));
-        }
-        if self.part_pixelisee().is_some_and(|p| p > 0.0) {
-            let part = self.part_pixelisee().unwrap_or(0.0);
-            t.push_str(&format!(
-                "  {:.0} % des images se sont pixelisees pour tenir les cent par seconde\n",
-                100.0 * part
-            ));
-        }
-        t.push('\n');
     }
 
     /// Un geste par ligne, avec sa distribution. C'est le tableau qui dit où chercher.
