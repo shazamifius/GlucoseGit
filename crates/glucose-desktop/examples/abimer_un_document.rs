@@ -9,6 +9,8 @@
 //! - `geste` : un geste de plus, bien chaîné, qui ne se rejoue pas (un tableau qui n'existe pas) ;
 //! - `milieu` : un octet changé dans le contenu du premier geste (sa chaîne ne se vérifie plus) ;
 //! - `fin` : la dernière entrée coupée en son milieu (une écriture déchirée par un plantage) ;
+//! - `demesure` : un geste valide qui pose au premier tableau un post-it de largeur 10³⁰⁰ — le
+//!   chemin réel du 🐞 180 (fiche 410), que la borne du monde ramène à 2²⁴ ;
 //! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
 //!   entier, réparé sur place à l'ouverture (fiche 330).
 //!
@@ -21,7 +23,9 @@ use glucose_core::types::Annotation;
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [source, destination, sorte] = &a[..] else {
-        eprintln!("usage : abimer_un_document <source> <destination> geste|milieu|fin|entete");
+        eprintln!(
+            "usage : abimer_un_document <source> <destination> geste|demesure|milieu|fin|entete"
+        );
         std::process::exit(2);
     };
     let mut octets = std::fs::read(source).expect("la source se lit");
@@ -31,22 +35,17 @@ fn main() {
     octets.truncate(fin);
     match sorte.as_str() {
         "geste" => {
-            let geste = Geste {
-                instant: 0,
-                auteur: 0,
-                transaction: Transaction {
-                    edits: vec![Edit::Annotation {
-                        board: "un-tableau-qui-n-existe-pas".into(),
-                        slot: Slot {
-                            index: 0,
-                            before: None,
-                            after: Some(Box::new(Annotation::text("abime", 0.0, 0.0, "abîmé"))),
-                        },
-                    }],
-                },
-            };
-            let mut chaine = o.chaine;
-            octets.extend(chaine.encadrer(nature::GESTE, &histoire::contenu_geste(&geste)));
+            let ann = Annotation::text("abime", 0.0, 0.0, "abîmé");
+            ajouter(&mut octets, o.chaine, "un-tableau-qui-n-existe-pas", 0, ann);
+        }
+        "demesure" => {
+            let tableau = o.projet.boards.first().expect("un tableau");
+            let mut ann = Annotation::sticky("demesure", 0.0, 0.0, "10³⁰⁰");
+            if let Annotation::Sticky { width, .. } = &mut ann {
+                *width = Some(1e300);
+            }
+            let n = tableau.annotations.len();
+            ajouter(&mut octets, o.chaine, &tableau.id, n, ann);
         }
         "milieu" => {
             let t = o.gestes.first().expect("au moins un geste").tranche;
@@ -84,4 +83,29 @@ fn main() {
         copie.en_tetes_refaits.len(),
         copie.projet == o.projet
     );
+}
+
+/// Un geste de plus, bien chaîné, qui pose `ann` au rang `index` du tableau `board`.
+fn ajouter(
+    octets: &mut Vec<u8>,
+    mut chaine: histoire::Chaine,
+    board: &str,
+    index: usize,
+    ann: Annotation,
+) {
+    let geste = Geste {
+        instant: 0,
+        auteur: 0,
+        transaction: Transaction {
+            edits: vec![Edit::Annotation {
+                board: board.into(),
+                slot: Slot {
+                    index,
+                    before: None,
+                    after: Some(Box::new(ann)),
+                },
+            }],
+        },
+    };
+    octets.extend(chaine.encadrer(nature::GESTE, &histoire::contenu_geste(&geste)));
 }
