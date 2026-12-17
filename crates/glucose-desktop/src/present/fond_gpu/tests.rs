@@ -26,24 +26,17 @@ const CANVAS: (u8, u8, u8) = (0x0d, 0x0d, 0x0d);
 const HEADER: f32 = 48.0;
 
 /// Le réglage que le socle produirait pour cette vue.
+/// Le réglage que la vraie voie donne (`fond_a_peindre`), à la couleur du banc.
 fn reglage(vp: &Viewport) -> Fond {
-    let (pas, rayon, opacite) = grid::grid_params(vp).unwrap_or((0.0, 0.0, 0.0));
+    let theme = crate::theme::Theme::dark();
     Fond {
         rouge: f32::from(CANVAS.0) / 255.0,
         vert: f32::from(CANVAS.1) / 255.0,
         bleu: f32::from(CANVAS.2) / 255.0,
-        echelle: vp.scale as f32,
-        vue_x: vp.x as f32,
-        vue_y: vp.y as f32,
-        pas: pas as f32,
-        rayon,
-        opacite,
-        gris: f32::from(grid::grid_grey()) / 255.0,
-        header: HEADER,
+        ..crate::renderer::voies::fond_a_peindre(&theme, vp, HEADER)
     }
 }
 
-/// Ce que le **processeur** rend : la couleur du canevas, puis la grille.
 fn par_le_processeur(taille: (u32, u32), vp: &Viewport) -> Pixmap {
     let mut p = Pixmap::new(taille.0, taille.1).expect("un pixmap");
     p.fill(tiny_skia::Color::from_rgba8(
@@ -120,6 +113,14 @@ fn test_le_fond_rend_la_meme_chose_des_deux_cotes() {
             scale: 0.5,
             x: 3.0,
             y: 7.0,
+        },
+        // 🐞 176 (fiche 416) : au bord du monde, à l'échelle la plus forte. Le point de grille
+        // en (8 388 000, 0) tombe au pixel (200, 150) ; la translation, −2 147 327 800, se
+        // perdait de 48 px dans un `f32`.
+        Viewport {
+            scale: 256.0,
+            x: 200.0 - 8_388_000.0 * 256.0,
+            y: 150.0,
         },
     ] {
         let Some(carte) = par_la_carte(taille, &vp) else {

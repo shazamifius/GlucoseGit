@@ -73,6 +73,24 @@ pub(crate) fn grid_params(vp: &Viewport) -> Option<(f64, f32, f32)> {
     Some((grid_step(vp.scale), radius, alpha))
 }
 
+/// **La phase de la grille à l'écran, sur un axe** (🐞 176, fiche 416) : la translation de la vue
+/// ramenée dans une période de la grille, `[0, pas × échelle)`, calculée en `f64`.
+///
+/// La grille est périodique : un point du monde en `k × pas` se pose en `k × pas × échelle + vue`,
+/// donc seul `vue` modulo la période compte. La carte graphique recevait `vue` entier en `f32` :
+/// au bord du monde à l'échelle 256 (2³¹ px), son grain est de 128 px, et la grille se posait
+/// jusqu'à 64 px à côté des nœuds, puis avançait par sauts pendant qu'on glissait. Sa phase, elle,
+/// tient sous la période (au plus quelques milliers de pixels), où un `f32` garde le millième de
+/// pixel. Grille éteinte (pas nul) : la translation telle quelle, que personne ne lit.
+pub(crate) fn phase(vue: f64, pas: f64, echelle: f64) -> f32 {
+    let periode = pas * echelle;
+    if periode > 0.0 && periode.is_finite() {
+        vue.rem_euclid(periode) as f32
+    } else {
+        vue as f32
+    }
+}
+
 /// Le gris d'un point de grille, tel que la fiche 06 le donne.
 pub(crate) const fn grid_grey() -> u8 {
     GRID_DOT_GREY

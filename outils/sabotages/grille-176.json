@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "🐞 176 — la translation entière en f32, sans sa phase",
+    "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+    "avant": "vue_x: super::scene::grid::phase(vp.x, pas, vp.scale),",
+    "apres": "vue_x: vp.x as f32,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "fond_gpu"
+    ]
+  },
+  {
+    "nom": "🐞 176 — la phase en y oubliée",
+    "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+    "avant": "vue_y: super::scene::grid::phase(vp.y, pas, vp.scale),",
+    "apres": "vue_y: (vp.y - 1e9) as f32,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "fond_gpu"
+    ]
+  },
+  {
+    "nom": "🐞 176 — la phase calculée en f32",
+    "fichier": "crates/glucose-desktop/src/renderer/scene/grid.rs",
+    "avant": "        vue.rem_euclid(periode) as f32",
+    "apres": "        (vue as f32).rem_euclid(periode as f32)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "fond_gpu"
+    ]
+  }
+]

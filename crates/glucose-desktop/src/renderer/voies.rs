@@ -305,7 +305,7 @@ fn dessiner_les_reperes_du_geste(
 ///
 /// Rien n'est décidé ici : le pas de la grille, le rayon d'un point, son opacité et son
 /// extinction viennent du socle ([`super::scene::grid`]), qui les tient de la fiche 06.
-pub(super) fn fond_a_peindre(
+pub(crate) fn fond_a_peindre(
     theme: &super::Theme,
     vp: &Viewport,
     header_h: f32,
@@ -317,8 +317,8 @@ pub(super) fn fond_a_peindre(
         vert: canvas.green(),
         bleu: canvas.blue(),
         echelle: vp.scale as f32,
-        vue_x: vp.x as f32,
-        vue_y: vp.y as f32,
+        vue_x: super::scene::grid::phase(vp.x, pas, vp.scale),
+        vue_y: super::scene::grid::phase(vp.y, pas, vp.scale),
         pas: pas as f32,
         rayon,
         opacite,

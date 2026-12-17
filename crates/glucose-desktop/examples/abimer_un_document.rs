@@ -11,6 +11,7 @@
 //! - `fin` : la dernière entrée coupée en son milieu (une écriture déchirée par un plantage) ;
 //! - `demesure` : un geste valide qui pose au premier tableau un post-it de largeur 10³⁰⁰ — le
 //!   chemin réel du 🐞 180 (fiche 410), que la borne du monde ramène à 2²⁴ ;
+//! - `loin` : un post-it à 23 855 de l'origine (le lieu du 🐞 176, fiche 416) ;
 //! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
 //!   entier, réparé sur place à l'ouverture (fiche 330).
 //!
@@ -24,7 +25,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [source, destination, sorte] = &a[..] else {
         eprintln!(
-            "usage : abimer_un_document <source> <destination> geste|demesure|milieu|fin|entete"
+            "usage : abimer_un_document <source> <destination> geste|demesure|loin|milieu|fin|entete"
         );
         std::process::exit(2);
     };
@@ -44,6 +45,12 @@ fn main() {
             if let Annotation::Sticky { width, .. } = &mut ann {
                 *width = Some(1e300);
             }
+            let n = tableau.annotations.len();
+            ajouter(&mut octets, o.chaine, &tableau.id, n, ann);
+        }
+        "loin" => {
+            let tableau = o.projet.boards.first().expect("un tableau");
+            let ann = Annotation::sticky("loin", 23_855.0, 0.0, "loin");
             let n = tableau.annotations.len();
             ajouter(&mut octets, o.chaine, &tableau.id, n, ann);
         }
