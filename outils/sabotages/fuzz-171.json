@@ -1,0 +1,24 @@
+[
+ {
+  "nom": "171 — l'ancienne lecture, sous le fuzz des couleurs",
+  "fichier": "crates/glucose-core/src/membrane_focus.rs",
+  "avant": "    crate::couleur::ecrite::lire(c).map(|[r, g, b, _]| (r, g, b))",
+  "apres": "    let m = c.trim().trim_start_matches('#');\n    if m.len() == 3 {\n        let r = u8::from_str_radix(&m[0..1].repeat(2), 16).ok()?;\n        let g = u8::from_str_radix(&m[1..2].repeat(2), 16).ok()?;\n        let b = u8::from_str_radix(&m[2..3].repeat(2), 16).ok()?;\n        Some((r, g, b))\n    } else if m.len() == 6 {\n        let r = u8::from_str_radix(&m[0..2], 16).ok()?;\n        let g = u8::from_str_radix(&m[2..4], 16).ok()?;\n        let b = u8::from_str_radix(&m[4..6], 16).ok()?;\n        Some((r, g, b))\n    } else {\n        None\n    }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--release",
+   "--test",
+   "fuzz_fichiers_suite",
+   "--",
+   "les_couleurs"
+  ]
+ }
+]

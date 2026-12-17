@@ -250,3 +250,65 @@ fn des_fichiers_glucose_entiers_abimes_ne_font_jamais_paniquer() {
         let _ = persist::asset_section_count(&o);
     }
 }
+
+/// **Un texte de couleur au hasard** : des chiffres, des `#`, des blancs, et des caractères de
+/// plusieurs octets (é, €, un accent qui se combine, un émoji). Ce sont eux qui faisaient
+/// découper le focus au milieu d'un caractère (🐞 171).
+fn couleur(h: &mut Hasard) -> String {
+    const PIECES: &[&str] = &[
+        "#", "a", "F", "0", "9", "g", " ", "é", "€", "\u{301}", "🎨", "+", "-",
+    ];
+    (0..h.jusqu_a(11))
+        .map(|_| PIECES[h.jusqu_a(PIECES.len())])
+        .collect()
+}
+
+/// **Ce qu'un document porte, une fois lu, ne fait jamais paniquer ce qui s'en sert** (🐞 171,
+/// l'ordre du chef de 10 h 53). Les autres fuzz s'arrêtaient au décodage : un document qui se
+/// lit n'était jamais **utilisé**. Ici, des couleurs au hasard vont sur une membrane, sur un texte
+/// et dans un gabarit ; le document s'écrit, se relit comme un fichier ou une base de canevas
+/// partagé, et chaque lecteur de couleur du noyau reçoit ce qu'il porte.
+#[test]
+fn les_couleurs_d_un_document_ne_font_jamais_paniquer_qui_les_lit() {
+    use glucose_core::types::{Annotation, BoardZone, Preset, PresetSlot, Project};
+    let mut h = Hasard(graine(0x00c0_1e75));
+    for _ in 0..tours(3000) {
+        let (c, fond) = (couleur(&mut h), couleur(&mut h));
+        let mut projet = Project::new("couleurs");
+        let tableau = &mut projet.boards[0];
+        let mut membrane = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+        if let Annotation::Membrane { color, .. } = &mut membrane {
+            *color = Some(c.clone());
+        }
+        let mut texte = Annotation::text("t", 10.0, 10.0, "x");
+        if let Annotation::Text { color, .. } = &mut texte {
+            *color = Some(fond.clone());
+        }
+        tableau.annotations.extend([membrane, texte]);
+        projet.presets.push(Preset {
+            id: "g".into(),
+            name: "g".into(),
+            description: String::new(),
+            slots: vec![PresetSlot {
+                id: "z".into(),
+                name: "z".into(),
+                color: c.clone(),
+                description: String::new(),
+                order: 0,
+            }],
+            is_builtin: false,
+            created_at: 0,
+        });
+        let relu = persist::decode_document(&persist::encode_document(&projet))
+            .expect("un document écrit se relit");
+        let b = &relu.boards[0];
+        for a in &b.annotations {
+            let porte = a.couleur_propre().unwrap_or("");
+            let _ = glucose_core::couleur::ecrite::lire(porte);
+            let _ = glucose_core::membrane_focus::focus_background(Some(porte), Some(&fond), None);
+        }
+        let _ = glucose_core::membrane_focus::masque_du_focus(b, "m");
+        let zone = BoardZone::new("g/z", 0.0, 0.0, 1.0, 1.0);
+        let _ = glucose_core::gabarits::ce_que_montre(&zone, &relu);
+    }
+}
