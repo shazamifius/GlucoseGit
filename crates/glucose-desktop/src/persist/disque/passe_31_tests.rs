@@ -2,7 +2,7 @@
 //! montre est un second Store que seul le dessin lit ; le document, son fichier, et tout ce qui le
 //! lit restent au présent. Un geste dans le passé ne change rien, et dit comment le reprendre.
 
-use super::tests::{image_suivante, rouvrir, trois_gestes};
+use super::tests::{application, dossier, image_suivante, noter, rouvrir, trois_gestes};
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::dock::temps::TempsIntent;
@@ -217,4 +217,52 @@ fn passe_31_ni_menu_ni_depot_dans_le_passe() {
     app.evenement_de_la_main(&depot);
     assert!(app.depot.fichiers.is_empty(), "rien n'attend d'être posé");
     assert_eq!(dit(&app).as_deref(), Some(PASSE_INTOUCHABLE));
+}
+
+/// Ce que le dessin demandera pour ce Store : sa vue, et chaque nœud visible, à sa boîte — ce
+/// qu'on confie au rendu, sans les lueurs ni ce que la main survole.
+fn demande(app: &mut GlucoseApp, passe: bool) -> String {
+    let store = if passe {
+        crate::interactions::temps::vu(&app.store, &app.disque.voyage)
+    } else {
+        &app.store
+    };
+    let regard = crate::renderer::Regard::immobile();
+    let header_h = app.ui.header_height();
+    let (rangs, _) = app
+        .renderer
+        .visibles_de_l_image(store, (1440, 900), header_h, regard);
+    let board = store.active_board().expect("un tableau");
+    let noeuds: Vec<String> = (rangs.iter())
+        .filter_map(|&r| glucose_core::quadtree::noeud_au_rang(board, r))
+        .map(|n| format!("{} {:?}", n.id(), n.rect()))
+        .collect();
+    format!("{:?} {noeuds:?}", store.viewport())
+}
+
+/// **Le passé se dessine comme il s'est dessiné** (fiche 399 § 5, épreuve 5 ; la demande du chef,
+/// 9 h 09) : au geste 2, ce que le dessin demandait quand il était le présent — la vue, les mêmes
+/// nœuds aux mêmes boîtes —, il le demande quand on le regarde dans le passé.
+#[test]
+fn passe_31_le_passe_se_dessine_comme_il_s_est_dessine() {
+    let d = dossier("passe-31-dessin");
+    let chemin = d.join("temps.glucose");
+    let mut app = application(&d);
+    app.save_to(chemin);
+    for i in 0..2 {
+        noter(&mut app, &format!("n{i}"), &format!("note {i}"));
+        image_suivante(&mut app);
+    }
+    let au_geste_2 = demande(&mut app, false);
+    noter(&mut app, "n2", "note 2");
+    noter(
+        &mut app,
+        "n0",
+        "note 0, récrite plus longue, sur deux lignes peut-être",
+    );
+    image_suivante(&mut app);
+    assert_ne!(demande(&mut app, false), au_geste_2, "le présent a changé");
+    app.basculer_la_machine();
+    app.agir_dans_le_temps(TempsIntent::Voir(2));
+    assert_eq!(demande(&mut app, true), au_geste_2);
 }

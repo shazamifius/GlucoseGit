@@ -120,10 +120,25 @@
   ]
  },
  {
-  "nom": "Un bout de lien n'ouvre pas sa fenêtre au menu",
-  "fichier": "crates/glucose-core/src/arrow.rs",
-  "avant": "                || source_id.as_deref() == Some(noeud)\n",
-  "apres": "                || false\n",
+  "nom": "168 — le départ d'une flèche n'a pas de liens au menu",
+  "fichier": "crates/glucose-core/src/store/fenetre.rs",
+  "avant": "(Some(s), Some(t)) if s == centre && t != centre => t,",
+  "apres": "(Some(s), Some(t)) if false && s == centre && t != centre => t,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "lien_3_le_menu"
+  ]
+ },
+ {
+  "nom": "168 — l'arrivée d'une flèche n'a pas de liens au menu",
+  "fichier": "crates/glucose-core/src/store/fenetre.rs",
+  "avant": "(Some(s), Some(t)) if t == centre && s != centre => s,",
+  "apres": "(Some(s), Some(t)) if false && t == centre && s != centre => s,",
   "cmd": [
    "cargo",
    "test",

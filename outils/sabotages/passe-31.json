@@ -290,5 +290,45 @@
    "--",
    "passe_31"
   ]
+ },
+ {
+  "nom": "31 — le passé lu un geste trop tard (le dessin demandé)",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "histoire::etat_au_geste(&mut std::io::BufReader::new(fichier), ouvert, k).ok()",
+  "apres": "histoire::etat_au_geste(&mut std::io::BufReader::new(fichier), ouvert, k + 1).ok()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_le_passe_se_dessine"
+  ]
+ },
+ {
+  "nom": "31 — le dessin demandé est celui du présent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "    voyage.as_ref().map_or(present, |v| &v.passe)",
+  "apres": "    let _ = voyage;\n    present",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_le_passe_se_dessine"
+  ]
  }
 ]

@@ -14,7 +14,9 @@
 #        Piège payé (🐞 128) : le clavier virtuel met du temps à naître — un appui 0,5 s après `*-tenir` se
 #        perd en entier (ni la touche, ni l'appui) ; attendre 1,5 s de plus avant `presser`.
 #   bash outils/pilote/piloter.sh presser|relacher|milieu-presser|milieu-relacher|droit-presser|droit-relacher
-#   bash outils/pilote/piloter.sh glisser <x0> <y0> <x1> <y1> <ms> <hz>   (le déplacement au clic molette)
+#   bash outils/pilote/piloter.sh glisser <x0> <y0> <x1> <y1> <ms> <hz>   (la main se déplace, à la cadence d'une
+#        souris, SANS presser aucun bouton : un glisser se presse avant — presser, milieu-presser — et se
+#        relâche après ; 🐞 169, fiche 401 : « le déplacement au clic molette » écrit ici a fait croire la vue figée)
 #   bash outils/pilote/piloter.sh molette <crans> [<ms>]   (négatif : on zoome ; positif : on dézoome)
 #   bash outils/pilote/piloter.sh pave <pixels> <n> [<ms>]   (le pavé tactile : n petits défilements au doigt, sans cran)
 #   « glisser » et « molette » rendent la main tout de suite : le pointeur joue le geste pendant

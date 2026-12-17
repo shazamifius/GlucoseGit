@@ -202,11 +202,9 @@ fn test_live_5_un_clic_ne_publie_aucune_version() {
     press_on(&mut app, "I1");
     drag_by(&mut app, 50.0, 5);
     release(&mut app);
-    assert_eq!(
-        app.store.version,
-        version + 1,
-        "un vrai geste en publie une"
-    );
+    // Le compteur des versions est commun à tous les Stores (fiche 399 § 4) : les épreuves voisines,
+    // en parallèle, le font monter aussi — une version neuve est plus haute, pas « la suivante ».
+    assert!(app.store.version > version, "un vrai geste en publie une");
 }
 
 #[test]

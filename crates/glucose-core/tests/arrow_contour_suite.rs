@@ -1,9 +1,9 @@
-//! Les liens d'un nœud, et la boîte d'un bout qui n'est pas un obstacle (gardes du singe,
-//! cargo-mutants : `touche_un_lien` n'était gardée que par le menu du bureau).
+//! La boîte d'un bout qui n'est pas un obstacle (gardes du singe, cargo-mutants). Les liens d'un
+//! nœud se gardent par le menu qui les lit (`peut_montrer_les_liens`, 🐞 168, fiche 401).
 
 use glucose_core::arrow::{
     at, distance_to_with, handle_at, handles, label_anchor_in, morceaux_in, node_rect, path_in,
-    path_with, touche_un_lien, ArrowHandle, Extremite, HandleKind, Noeuds,
+    path_with, ArrowHandle, Extremite, HandleKind, Noeuds,
 };
 use glucose_core::geometry::Rect;
 use glucose_core::types::{Annotation, Board, Point2D};
@@ -53,27 +53,6 @@ fn plateau(notes: Vec<Annotation>) -> Board {
     let mut b = Board::new("b", "plateau");
     b.annotations = notes;
     b
-}
-
-#[test]
-fn test_un_noeud_touche_un_lien_s_il_est_une_fleche_ou_l_un_de_ses_bouts() {
-    let b = plateau(vec![
-        carte("a", 0.0, 0.0, 10.0, 10.0),
-        carte("b", 50.0, 0.0, 10.0, 10.0),
-        carte("c", 99.0, 0.0, 10.0, 10.0),
-        fleche("f", Some("a"), Some("b")),
-    ]);
-    assert!(touche_un_lien(&b, "a"), "la source");
-    assert!(touche_un_lien(&b, "b"), "la cible");
-    assert!(touche_un_lien(&b, "f"), "la flèche elle-même");
-    assert!(!touche_un_lien(&b, "c"), "un nœud sans lien");
-    assert!(!touche_un_lien(&b, "absent"));
-    assert!(!touche_un_lien(&plateau(vec![]), "a"));
-    // Un seul bout accroché suffit, et chacun compte pour lui-même.
-    let source = plateau(vec![fleche("g", Some("a"), None)]);
-    assert!(touche_un_lien(&source, "a") && !touche_un_lien(&source, "b"));
-    let cible = plateau(vec![fleche("g", None, Some("b"))]);
-    assert!(touche_un_lien(&cible, "b") && !touche_un_lien(&cible, "a"));
 }
 
 /// Une flèche de `A` à `B` ; un obstacle posé tout près du bord de `A`, hors de sa boîte : elle

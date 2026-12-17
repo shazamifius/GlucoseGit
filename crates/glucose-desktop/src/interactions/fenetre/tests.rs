@@ -306,10 +306,16 @@ fn test_lien_3_le_menu_ouvre_mene_et_ferme() {
         !menu(&app).contains(&MenuAction::MontrerLesLiens),
         "sans lien"
     );
+    // Le départ d'une flèche, puis son arrivée : chacun a ses liens (🐞 168).
+    app.store.select_annotation("jeu".to_string(), false);
+    assert!(
+        menu(&app).contains(&MenuAction::MontrerLesLiens),
+        "l'arrivée d'un lien"
+    );
     app.store.select_annotation("eau".to_string(), false);
     assert!(
         menu(&app).contains(&MenuAction::MontrerLesLiens),
-        "avec un lien"
+        "le départ d'un lien"
     );
     assert!(app.executer(Commande::MontrerLesLiens));
     assert_eq!(

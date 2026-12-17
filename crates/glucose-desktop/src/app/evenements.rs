@@ -494,4 +494,57 @@ mod tests {
     fn bug_131_apres_la_salve_un_mouvement_puis_un_clic_agit() {
         assert_eq!(reveil_puis_clic(true, true), 0, "le clic voulu a été avalé");
     }
+
+    /// **🐞 169 — le glisser au bouton du milieu déplace la vue**, par la vraie boucle des
+    /// évènements (focus, salves, appui, mouvements, relâchement), comme le compositeur les donne.
+    #[test]
+    fn bug_169_le_glisser_du_milieu_deplace_la_vue_par_la_boucle() {
+        use winit::event::{DeviceId, MouseButton};
+        let mut app = GlucoseApp::new();
+        // Une image comme la boucle la joue (`redraw` → `bouger_la_camera`), à 60 Hz.
+        let image = |app: &mut GlucoseApp| {
+            let periode = std::time::Duration::from_micros(16_667);
+            app.horloge.accorder(periode);
+            let t = (app.horloge.derniere_presentation()).unwrap_or_else(std::time::Instant::now);
+            app.horloge.presentee(t + periode, true);
+            app.bouger_la_camera(1440, 900);
+        };
+        let bouger = |app: &mut GlucoseApp, x: f64, y: f64| {
+            app.evenement_de_la_main(&WindowEvent::CursorMoved {
+                device_id: DeviceId::dummy(),
+                position: winit::dpi::PhysicalPosition::new(x, y),
+            });
+            app.fin_de_salve();
+            // La vue avance à l'image (`elan.placer_pan`) : une image par salve, comme la boucle.
+            image(app);
+        };
+        let bouton = |app: &mut GlucoseApp, state| {
+            app.evenement_de_la_main(&WindowEvent::MouseInput {
+                device_id: DeviceId::dummy(),
+                state,
+                button: MouseButton::Middle,
+            });
+            app.fin_de_salve();
+        };
+        app.evenement_de_la_main(&WindowEvent::Focused(true));
+        app.fin_de_salve();
+        bouger(&mut app, 500.0, 400.0);
+        let avant = app.store.viewport();
+        bouton(&mut app, ElementState::Pressed);
+        for pas in 1..=5 {
+            bouger(
+                &mut app,
+                500.0 + 20.0 * f64::from(pas),
+                400.0 + 10.0 * f64::from(pas),
+            );
+        }
+        bouton(&mut app, ElementState::Released);
+        image(&mut app);
+        let apres = app.store.viewport();
+        assert_eq!(
+            (apres.x - avant.x, apres.y - avant.y),
+            (100.0, 50.0),
+            "la vue suit la main"
+        );
+    }
 }

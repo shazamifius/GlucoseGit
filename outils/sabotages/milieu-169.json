@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "169 — la boucle oublie le bouton du milieu",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "WindowEvent::MouseInput { button, state, .. } => self.clic(*button, *state),",
+  "apres": "WindowEvent::MouseInput { button, state, .. } => {\n                if *button != winit::event::MouseButton::Middle {\n                    self.clic(*button, *state)\n                }\n            }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_169"
+  ]
+ },
+ {
+  "nom": "169 — le déplacement de la vue n'est pas posé",
+  "fichier": "crates/glucose-desktop/src/interactions/pan_zoom.rs",
+  "avant": "                self.elan.placer_pan(dx, dy);",
+  "apres": "                let _ = (dx, dy);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_169"
+  ]
+ }
+]
