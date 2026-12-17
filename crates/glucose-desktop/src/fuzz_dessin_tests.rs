@@ -329,7 +329,7 @@ fn travail_tenu(app: &GlucoseApp) {
     let admis = SpatialHash::PARCOURS_ADMIS;
     assert!(
         parcours <= admis,
-        "un parcours de {parcours} cases : la loi des grandes boîtes en admet {admis} (🐞 178)"
+        "un parcours de {parcours} cases : la loi des grandes boîtes en admet {admis} (bogue 178)"
     );
     let vue = app.store.viewport();
     let Some(tableau) = app.store.active_board() else {
