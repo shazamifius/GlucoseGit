@@ -259,10 +259,9 @@ pub fn ce_que_montre(zone: &BoardZone, projet: &Project) -> Montre {
 /// Le gris d'une zone que rien ne décrit.
 const GRIS: u32 = 0x888888;
 
-/// `#rrggbb` en `0xRRGGBB`.
+/// La couleur écrite en `0xRRGGBB`, par la lecture commune ([`crate::couleur::ecrite::lire`]).
 fn couleur_de(texte: &str) -> Option<u32> {
-    let hex = texte.strip_prefix('#')?;
-    (hex.len() == 6).then(|| u32::from_str_radix(hex, 16).ok())?
+    crate::couleur::ecrite::lire(texte).map(|[r, g, b, _]| u32::from_be_bytes([0, r, g, b]))
 }
 
 #[cfg(test)]

@@ -343,21 +343,9 @@ pub fn annotation_visible_under_focus(
     ax >= fr.left && ax <= fr.right() && ay >= fr.top && ay <= fr.bottom()
 }
 
+/// La couleur écrite, sans son opacité : la lecture commune ([`crate::couleur::ecrite::lire`]).
 fn parse_hex(c: &str) -> Option<(u8, u8, u8)> {
-    let m = c.trim().trim_start_matches('#');
-    if m.len() == 3 {
-        let r = u8::from_str_radix(&m[0..1].repeat(2), 16).ok()?;
-        let g = u8::from_str_radix(&m[1..2].repeat(2), 16).ok()?;
-        let b = u8::from_str_radix(&m[2..3].repeat(2), 16).ok()?;
-        Some((r, g, b))
-    } else if m.len() == 6 {
-        let r = u8::from_str_radix(&m[0..2], 16).ok()?;
-        let g = u8::from_str_radix(&m[2..4], 16).ok()?;
-        let b = u8::from_str_radix(&m[4..6], 16).ok()?;
-        Some((r, g, b))
-    } else {
-        None
-    }
+    crate::couleur::ecrite::lire(c).map(|[r, g, b, _]| (r, g, b))
 }
 
 pub fn focus_background(color: Option<&str>, base: Option<&str>, amount: Option<f64>) -> String {
@@ -393,6 +381,18 @@ pub fn focus_background(color: Option<&str>, base: Option<&str>, amount: Option<
 mod tests {
     use super::*;
     use crate::membrane_space::SpaceItemKind;
+
+    /// Le focus découpait la couleur par octets : `#é1` tombait au milieu de « é », et Glucose
+    /// fermait (fiche 403 § 1 point 2). Une couleur fausse rend le fond tel quel.
+    #[test]
+    fn test_403_une_couleur_non_ascii_ne_ferme_pas_glucose() {
+        for faux in ["#é1", "#aébcd", "aébcd"] {
+            assert_eq!(
+                focus_background(Some(faux), Some("#0d0d0d"), None),
+                "#0d0d0d"
+            );
+        }
+    }
 
     #[test]
     fn test_asymmetric_exit() {

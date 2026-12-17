@@ -336,15 +336,11 @@ pub fn avec_la_couleur(couche: &str, nom: &str, couleur: Option<Color>) -> Strin
     lignes.iter().map(|l| format!("{l}\n")).collect()
 }
 
-/// `#rrggbb` ou `#rrggbbaa` en couleur ; rien d'autre.
+/// La couleur écrite, opacité comprise, par la lecture commune
+/// ([`glucose_core::couleur::ecrite::lire`]).
 fn couleur(texte: &str) -> Option<Color> {
-    let chiffres = texte.strip_prefix('#')?;
-    if !matches!(chiffres.len(), 6 | 8) || !chiffres.bytes().all(|c| c.is_ascii_hexdigit()) {
-        return None;
-    }
-    let octet = |i: usize| u8::from_str_radix(&chiffres[i..i + 2], 16).ok();
-    let a = if chiffres.len() == 8 { octet(6)? } else { 255 };
-    Some(Color::from_rgba8(octet(0)?, octet(2)?, octet(4)?, a))
+    let [r, g, b, a] = glucose_core::couleur::ecrite::lire(texte)?;
+    Some(Color::from_rgba8(r, g, b, a))
 }
 
 /// La couleur en `#rrggbb`, ou `#rrggbbaa` si elle n'est pas opaque.

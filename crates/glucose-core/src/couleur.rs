@@ -38,6 +38,7 @@
 //! Aucun angle de départ n'est choisi : les images le donnent.
 
 mod ecran;
+pub mod ecrite;
 mod gris;
 
 pub use gris::gris;

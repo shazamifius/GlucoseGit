@@ -1,0 +1,105 @@
+[
+ {
+  "nom": "403 couleur — la lecture commune sans sa garde ASCII",
+  "fichier": "crates/glucose-core/src/couleur/ecrite.rs",
+  "avant": "if !chiffres.bytes().all(|c| c.is_ascii_hexdigit()) {",
+  "apres": "if chiffres.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_403",
+   "couleur::ecrite"
+  ]
+ },
+ {
+  "nom": "403 couleur — le focus découpe de nouveau par octets",
+  "fichier": "crates/glucose-core/src/membrane_focus.rs",
+  "avant": "    crate::couleur::ecrite::lire(c).map(|[r, g, b, _]| (r, g, b))",
+  "apres": "    let m = c.trim().trim_start_matches('#');\n    if m.len() == 3 {\n        let r = u8::from_str_radix(&m[0..1].repeat(2), 16).ok()?;\n        let g = u8::from_str_radix(&m[1..2].repeat(2), 16).ok()?;\n        let b = u8::from_str_radix(&m[2..3].repeat(2), 16).ok()?;\n        Some((r, g, b))\n    } else if m.len() == 6 {\n        let r = u8::from_str_radix(&m[0..2], 16).ok()?;\n        let g = u8::from_str_radix(&m[2..4], 16).ok()?;\n        let b = u8::from_str_radix(&m[4..6], 16).ok()?;\n        Some((r, g, b))\n    } else {\n        None\n    }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_403",
+   "couleur::ecrite"
+  ]
+ },
+ {
+  "nom": "403 couleur — les gabarits relisent seulement #rrggbb",
+  "fichier": "crates/glucose-core/src/gabarits.rs",
+  "avant": "    crate::couleur::ecrite::lire(texte).map(|[r, g, b, _]| u32::from_be_bytes([0, r, g, b]))",
+  "apres": "    let hex = texte.strip_prefix('#')?;\n    (hex.len() == 6).then(|| u32::from_str_radix(hex, 16).ok())?",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_403",
+   "couleur::ecrite"
+  ]
+ },
+ {
+  "nom": "403 couleur — le dessin relit à sa façon",
+  "fichier": "crates/glucose-desktop/src/renderer/hexa.rs",
+  "avant": "    glucose_core::couleur::ecrite::lire(hex).map(|[r, g, b, _]| (r, g, b))",
+  "apres": "    let s = hex.trim_start_matches('#');\n    let channel = |from: usize, to: usize| u8::from_str_radix(s.get(from..to)?, 16).ok();\n    match s.len() {\n        6 => Some((channel(0, 2)?, channel(2, 4)?, channel(4, 6)?)),\n        3 => Some((channel(0, 1)? * 17, channel(1, 2)? * 17, channel(2, 3)? * 17)),\n        _ => None,\n    }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_403"
+  ]
+ },
+ {
+  "nom": "403 couleur — le thème relit à sa façon",
+  "fichier": "crates/glucose-desktop/src/theme/couche.rs",
+  "avant": "    let [r, g, b, a] = glucose_core::couleur::ecrite::lire(texte)?;\n    Some(Color::from_rgba8(r, g, b, a))",
+  "apres": "    let chiffres = texte.strip_prefix('#')?;\n    if !matches!(chiffres.len(), 6 | 8) || !chiffres.bytes().all(|c| c.is_ascii_hexdigit()) {\n        return None;\n    }\n    let octet = |i: usize| u8::from_str_radix(&chiffres[i..i + 2], 16).ok();\n    let a = if chiffres.len() == 8 { octet(6)? } else { 255 };\n    Some(Color::from_rgba8(octet(0)?, octet(2)?, octet(4)?, a))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_403"
+  ]
+ }
+]

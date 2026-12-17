@@ -107,3 +107,26 @@ fn test_preset_1_le_gabarit_suivi() {
         "une zone qui ne nomme pas son gabarit"
     );
 }
+
+/// Une zone d'un gabarit écrit en `#abc` (Glucose Tauri l'écrivait) a sa couleur, pas le gris : la
+/// lecture commune des couleurs (fiche 403 § 1 point 2).
+#[test]
+fn test_403_une_zone_ecrite_en_trois_chiffres_garde_sa_couleur() {
+    let mut projet = Project::new("p");
+    projet.presets.push(Preset {
+        id: "perso".into(),
+        name: "Perso".into(),
+        description: String::new(),
+        slots: vec![PresetSlot {
+            id: "x".into(),
+            name: "Croquis".into(),
+            color: "#abc".into(),
+            description: String::new(),
+            order: 0,
+        }],
+        is_builtin: false,
+        created_at: 0,
+    });
+    let montre = ce_que_montre(&BoardZone::new("perso/x", 0.0, 0.0, 1.0, 1.0), &projet);
+    assert_eq!(montre.couleur, 0xaabbcc);
+}

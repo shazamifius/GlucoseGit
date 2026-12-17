@@ -168,3 +168,16 @@ fn theme_2_une_couleur_ne_change_que_sa_ligne() {
     assert_eq!(theme.couleur_nommee("bg_canvas"), rouge, "relue, elle vaut");
     assert_eq!(theme.couleur_nommee("rien"), None);
 }
+
+/// Le thème lit `#abc` comme le dessin (fiche 403 § 1 point 2).
+#[test]
+fn test_403_le_theme_lit_les_trois_ecritures() {
+    let c = |t: &str| {
+        super::couleur(t)
+            .map(|c| c.to_color_u8())
+            .map(|c| (c.red(), c.green(), c.blue(), c.alpha()))
+    };
+    assert_eq!(c("#abc"), Some((0xaa, 0xbb, 0xcc, 255)));
+    assert_eq!(c("#a1b2c380"), Some((0xa1, 0xb2, 0xc3, 0x80)));
+    assert_eq!(c("#é1"), None);
+}
