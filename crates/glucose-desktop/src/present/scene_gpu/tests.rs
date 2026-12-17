@@ -2532,6 +2532,7 @@ fn bug_83_une_texture_perimee_se_pose_a_sa_propre_taille() {
         ..voulu
     };
     let p = etroite.reposer(demandee, voulu);
+    assert_eq!(etendue(p), (10.0, 20.0, 200.0, 80.0));
     assert_eq!((p.x, p.y, p.largeur, p.hauteur), (10.0, 20.0, 200.0, 80.0));
 
     // Rendue à l'arrêt avec une phase d'un demi-pixel, posée pendant que la vue bouge (phase
@@ -2541,7 +2542,9 @@ fn bug_83_une_texture_perimee_se_pose_a_sa_propre_taille() {
         ..voulu
     };
     let p = en_phase.reposer(demandee, voulu);
-    assert_eq!((p.x, p.y), (9.0, 19.5));
+    assert_eq!(etendue(p), (9.0, 19.5, 240.0, 80.0));
+    // Le demi-pixel qui dépasse à gauche se rogne au cadre de la texture voulue.
+    assert_eq!((p.x, p.y, p.largeur, p.hauteur), (10.0, 20.0, 239.0, 79.5));
 
     // Un palier plus bas (échelle 1/2, marge 3) : son contenu commence au même point, (18, 28),
     // à quatre pixels d'écran par pixel de texture.
@@ -2551,5 +2554,126 @@ fn bug_83_une_texture_perimee_se_pose_a_sa_propre_taille() {
         debut: (3.0, 3.0),
     };
     let p = palier.reposer(demandee, voulu);
-    assert_eq!((p.x, p.y, p.largeur, p.hauteur), (6.0, 16.0, 248.0, 88.0));
+    assert_eq!(etendue(p), (6.0, 16.0, 248.0, 88.0));
+    assert_eq!((p.x, p.y, p.largeur, p.hauteur), (10.0, 20.0, 240.0, 80.0));
+}
+
+/// Où toute la texture se poserait, sans le rognage : le coin et la taille que sa fenêtre dit,
+/// au millième de pixel (la fenêtre est une division).
+fn etendue(p: Pose) -> (f32, f32, f32, f32) {
+    let (l, h) = (p.largeur / p.fenetre[2], p.hauteur / p.fenetre[3]);
+    let millieme = |v: f32| (v * 1000.0).round() / 1000.0;
+    (
+        millieme(p.x - p.fenetre[0] * l),
+        millieme(p.y - p.fenetre[1] * h),
+        millieme(l),
+        millieme(h),
+    )
+}
+
+/// La scène qui tient la carte `tenue` (rendue par la cascade, `pixels` de large à l'échelle
+/// `echelle`) et à qui l'on demande `demandee` sans lui laisser le temps de la rendre : l'image
+/// avant, puis l'image pendant.
+fn tenir_puis_demander(
+    (tenue, pixels): (&APoser, Pixmap),
+    demandee: &APoser,
+) -> Option<(Vec<u8>, Vec<u8>)> {
+    const COTE: u32 = 64;
+    let (peripherique, file) = carte()?;
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ouvrir();
+    scene.assurer(
+        &peripherique,
+        &mut envoi,
+        (
+            std::slice::from_ref(tenue),
+            &[],
+            std::time::Duration::from_secs(1),
+        ),
+        &|_| Some(Pixels::Rendues(pixels.clone())),
+    );
+    assert!(!scene.connait(&demandee.identite, &demandee.cle));
+    let mut image = |demande: &APoser| {
+        let retenues = scene.preparer(
+            &peripherique,
+            &file,
+            (64.0, 64.0),
+            std::slice::from_ref(demande),
+        );
+        dessiner_la_scene(
+            (&peripherique, &file),
+            &mut envoi,
+            (&scene, &retenues),
+            COTE,
+        )
+    };
+    let avant = image(tenue);
+    Some((avant, image(demandee)))
+}
+
+/// **🐞 83 (fiche 413) : une lettre effacée ne fait rien déborder.** La carte rétrécit (24 pixels,
+/// puis 20) ; sa texture d'avant, posée à sa taille, dépasserait de la boîte neuve pendant une
+/// image : ce qui dépasse se rogne, et rien d'autre ne bouge.
+#[test]
+fn bug_83_une_lettre_effacee_ne_deborde_pas_de_la_boite() {
+    let tenue = demande_de_carte("carte:c1:bonjour", 24);
+    let Some((avant, pendant)) = tenir_puis_demander(
+        (&tenue, carte_b(24)),
+        &demande_de_carte("carte:c1:bonjou", 20),
+    ) else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    // La boîte neuve va de 2 à 22 : au-delà, rien.
+    for x in 22..28 {
+        assert_eq!(
+            pixel(&pendant, 64, x, 5)[3],
+            0,
+            "la texture d'avant déborde de la boîte neuve en x = {x} (bogue 83)"
+        );
+    }
+    for (x, y) in (0..22).flat_map(|x| (0..14).map(move |y| (x, y))) {
+        assert_eq!(
+            pixel(&pendant, 64, x, y),
+            pixel(&avant, 64, x, y),
+            "dans la boîte neuve, la carte d'avant ne bouge pas (x = {x}, y = {y})"
+        );
+    }
+}
+
+/// **🐞 83 (fiche 413) : on pince en tapant.** La carte « b » rendue à l'échelle 1 ; la vue zoome
+/// à 2 pendant qu'une lettre arrive, et la carte « bo » n'est pas encore rendue. La première
+/// lettre, au texel 5 de la carte, ne bouge que du zoom : elle commence à 2 + 5 × 2 = 12.
+#[test]
+fn bug_83_on_pince_en_tapant_la_lettre_suit_le_zoom() {
+    let tenue = demande_de_carte("carte:c1:b", 20);
+    let pincee = APoser {
+        gabarit: Some(Gabarit {
+            pixels: (48, 20),
+            echelle: 2.0,
+            debut: (0.0, 0.0),
+        }),
+        // En pixels nets : chaque pixel lit un seul texel, la lettre a un bord franc.
+        pose: Pose {
+            net: true,
+            ..pose_de(2.0, 2.0, 48.0, 20.0)
+        },
+        ..demande_de_carte("carte:c1:bo", 24)
+    };
+    let Some((_, pendant)) = tenir_puis_demander((&tenue, carte_b(20)), &pincee) else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let lettre = (0..64).find(|&x| pixel(&pendant, 64, x, 10)[0] == 255);
+    assert_eq!(
+        lettre,
+        Some(12),
+        "la première lettre doit suivre le zoom, et lui seul (bogue 83)"
+    );
+    assert_eq!(
+        pixel(&pendant, 64, 2 + 40, 10)[3],
+        0,
+        "la carte d'avant a sa taille au zoom"
+    );
 }

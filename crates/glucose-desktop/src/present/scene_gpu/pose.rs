@@ -152,12 +152,51 @@ impl Gabarit {
             demandee.x + voulu.debut.0 * rapport,
             demandee.y + voulu.debut.1 * rapport,
         );
-        Pose {
+        let propre = Pose {
             x: coin_x - self.debut.0 * tenu,
             y: coin_y - self.debut.1 * tenu,
             largeur: self.pixels.0 as f32 * tenu,
             hauteur: self.pixels.1 as f32 * tenu,
             ..demandee
+        };
+        // Ce qui dépasse du cadre de la texture voulue — la boîte et son anneau — ne se pose
+        // pas (fiche 413) : pas plus loin, l'anneau d'une carte sélectionnée se couperait.
+        propre.rognee_a(demandee)
+    }
+}
+
+impl Pose {
+    /// **Ce qui dépasse de `cadre` ne se pose pas** (🐞 83, fiche 413) : la même pose, réduite à
+    /// sa part dans le cadre, et la fenêtre de la source réduite d'autant — les pixels qui
+    /// restent ne bougent pas. Une lettre effacée rétrécit la carte : sa texture d'avant, posée
+    /// à sa taille, déborderait de la boîte neuve pendant une image. Sans angle seulement : un
+    /// composant ne tourne pas.
+    pub fn rognee_a(self, cadre: Pose) -> Pose {
+        let (x0, x1) = (
+            self.x.max(cadre.x),
+            (self.x + self.largeur).min(cadre.x + cadre.largeur),
+        );
+        let (y0, y1) = (
+            self.y.max(cadre.y),
+            (self.y + self.hauteur).min(cadre.y + cadre.hauteur),
+        );
+        if self.angle != 0.0 || self.largeur <= 0.0 || self.hauteur <= 0.0 {
+            return self;
+        }
+        let [u, v, l, h] = self.fenetre;
+        let (du, dv) = (l / self.largeur, h / self.hauteur);
+        Pose {
+            x: x0,
+            y: y0,
+            largeur: (x1 - x0).max(0.0),
+            hauteur: (y1 - y0).max(0.0),
+            fenetre: [
+                u + (x0 - self.x) * du,
+                v + (y0 - self.y) * dv,
+                (x1 - x0).max(0.0) * du,
+                (y1 - y0).max(0.0) * dv,
+            ],
+            ..self
         }
     }
 }

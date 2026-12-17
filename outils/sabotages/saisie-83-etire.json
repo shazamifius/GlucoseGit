@@ -15,7 +15,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "bug_83_une"
+   "bug_83_"
   ]
  },
  {
@@ -34,7 +34,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "bug_83_une"
+   "bug_83_"
   ]
  },
  {
@@ -53,7 +53,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "bug_83_une"
+   "bug_83_"
   ]
  },
  {
@@ -72,7 +72,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "bug_83_une"
+   "bug_83_"
   ]
  },
  {
@@ -94,6 +94,44 @@
    "--",
    "--skip",
    "typography::coverage"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 413) : la texture périmée n'est pas rognée à la boîte neuve (l'effacement déborde)",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/pose.rs",
+  "avant": "        propre.rognee_a(demandee)\n",
+  "apres": "        propre\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83_"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 413) : le rognage garde la fenêtre entière (la carte s'écrase au lieu d'être coupée)",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/pose.rs",
+  "avant": "                (x1 - x0).max(0.0) * du,",
+  "apres": "                l,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bug_83_"
   ]
  }
 ]
