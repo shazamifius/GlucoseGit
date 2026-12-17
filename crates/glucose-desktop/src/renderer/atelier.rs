@@ -47,12 +47,13 @@
 //! décide pas non plus ce qu'on dessine en attendant. Il répond à une seule question — « ces
 //! octets, décodés, les voici » — et il y répond quand il peut.
 
-pub(crate) mod admission;
+pub mod admission;
 mod ouvrier;
 
 use super::apercu::{self, Apercu};
 use super::photo::{Pyramide, Retour, Transit};
 use crate::persist::objets::Parole;
+pub use ouvrier::decoder_les_octets;
 use ouvrier::ouvrier;
 pub(crate) use ouvrier::{decoder, encoder_en_png};
 

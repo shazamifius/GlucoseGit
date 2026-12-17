@@ -37,36 +37,36 @@
  {
   "nom": "pendant ne passe pas par la porte",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
-  "avant": "        let _admis = self.entrer(octets);",
-  "apres": "        let _admis = octets;",
+  "avant": "        let _admis = self.entrer(octets)?;",
+  "apres": "        let _admis = Some(octets)?;",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  },
  {
   "nom": "pendant lache le jeton avant le travail",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
-  "avant": "        let _admis = self.entrer(octets);",
-  "apres": "        let _ = self.entrer(octets);",
+  "avant": "        let _admis = self.entrer(octets)?;",
+  "apres": "        let _ = self.entrer(octets)?;",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  },
  {
   "nom": "le pic oublie la pyramide",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
-  "avant": "        .map(|(l, h)| u64::from(l) * u64::from(h) * 4)",
-  "apres": "        .map(|(l, h)| u64::from(l) * u64::from(h) * 3)",
+  "avant": "        .map(|(l, h)| (u64::from(l) * u64::from(h)).saturating_mul(4))",
+  "apres": "        .map(|(l, h)| (u64::from(l) * u64::from(h)).saturating_mul(3))",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  },
  {
   "nom": "le pic oublie le travail du decodeur",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
-  "avant": "    encodes + pyramide + u64::from(largeur) * u64::from(hauteur) * 4",
-  "apres": "    encodes + pyramide",
+  "avant": "    encodes.saturating_add(pyramide).saturating_add(travail)",
+  "apres": "    encodes.saturating_add(pyramide)",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  },
  {
   "nom": "le decodeur passe a cote de la porte",
   "fichier": "crates/glucose-desktop/src/renderer/atelier/ouvrier.rs",
-  "avant": "    porte.pendant(admission::pic(octets.len() as u64, (l, h)), || {",
-  "apres": "    admission::de_la_machine().pendant(0, || {",
+  "avant": "    porte.pendant(pic, || Pyramide::depuis_le_decodeur(decodeur))",
+  "apres": "    admission::de_la_machine().pendant(0, || Pyramide::depuis_le_decodeur(decodeur))",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "memoire_3"]
  },
  {

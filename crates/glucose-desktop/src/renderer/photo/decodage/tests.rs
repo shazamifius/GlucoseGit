@@ -1,5 +1,6 @@
 //! Le décodage sur place donne les mêmes octets que le chemin d'avant, au bit près, pour chaque
-//! couleur qu'il étale — et laisse au chemin d'avant celles qu'il n'étale pas.
+//! couleur que Glucose lit, seize bits compris — et une image qui annonce plus que le système ne
+//! peut donner est refusée, sans faire tomber Glucose (le fuzz, fiche 393).
 
 use super::*;
 use image::{ExtendedColorType, ImageEncoder};
@@ -49,9 +50,9 @@ fn niveaux(p: &Pyramide) -> Vec<Vec<u8>> {
         .collect()
 }
 
-/// **MEMOIRE-3 — au bit près, pour chaque couleur qui s'étale** : gris, gris et alpha, RGB et
-/// RGBA en PNG — l'alpha varié éprouve la prémultiplication —, RGB et gris en JPEG. Une taille
-/// impaire éprouve les bords de la pyramide.
+/// **MEMOIRE-3 — au bit près, pour chaque couleur** : gris, gris et alpha, RGB et RGBA en PNG,
+/// sur huit et seize bits — l'alpha varié éprouve la prémultiplication —, RGB et gris en JPEG.
+/// Une taille impaire éprouve les bords de la pyramide.
 #[test]
 fn test_memoire_3_sur_place_les_memes_octets_que_le_chemin_d_avant() {
     let (l, h) = (37, 23);
@@ -80,12 +81,28 @@ fn test_memoire_3_sur_place_les_memes_octets_que_le_chemin_d_avant() {
             "jpeg gris",
             jpeg(ExtendedColorType::L8, (l, h), &pixels(l, h, 1)),
         ),
+        (
+            "png gris 16",
+            png(ExtendedColorType::L16, (l, h), &pixels(l, h, 2)),
+        ),
+        (
+            "png gris alpha 16",
+            png(ExtendedColorType::La16, (l, h), &pixels(l, h, 4)),
+        ),
+        (
+            "png rgb 16",
+            png(ExtendedColorType::Rgb16, (l, h), &pixels(l, h, 6)),
+        ),
+        (
+            "png rgba 16",
+            png(ExtendedColorType::Rgba16, (l, h), &pixels(l, h, 8)),
+        ),
     ];
     for (nom, octets) in cas {
         let d = decodeur(&octets);
         assert!(
-            Pyramide::octets_par_pixel(d.color_type()).is_some(),
-            "{nom} s'étale sur place"
+            Pyramide::forme_du_pixel(d.color_type()).is_some(),
+            "{nom} se lit"
         );
         let sur_place = Pyramide::depuis_le_decodeur(d).expect("décodée sur place");
         assert_eq!(
@@ -96,13 +113,36 @@ fn test_memoire_3_sur_place_les_memes_octets_que_le_chemin_d_avant() {
     }
 }
 
-/// **Seize bits ne s'étalent pas sur place** : le décodeur les dit tels, et l'atelier garde
-/// pour eux le chemin d'avant.
+/// Le CRC-32 d'un bloc de PNG (ISO 3309), bit à bit.
+fn crc(octets: &[u8]) -> u32 {
+    let mut c = !0u32;
+    for &o in octets {
+        c ^= u32::from(o);
+        for _ in 0..8 {
+            c = if c & 1 == 1 {
+                (c >> 1) ^ 0xEDB8_8320
+            } else {
+                c >> 1
+            };
+        }
+    }
+    !c
+}
+
+/// **Trouvé par le fuzz** (`fuzz/cibles/image.rs`, 17/12, fiche 393) : une vraie PNG de seize
+/// bits dont l'en-tête annonce 131 096 × 234 881 048 pixels — 246 To. Le chemin d'`image`
+/// (`DynamicImage::from_decoder`) les allouait sans limite, et l'allocation refusée arrêtait le
+/// processus : cette épreuve tombait avec lui. Désormais refusée, sans rien faire tomber.
 #[test]
-fn test_memoire_3_seize_bits_gardent_le_chemin_d_avant() {
-    let brut: Vec<u8> = pixels(5, 3, 8);
-    let octets = png(ExtendedColorType::Rgba16, (5, 3), &brut);
+fn test_seize_bits_qui_annoncent_trop_sont_refuses() {
+    let mut octets = png(ExtendedColorType::Rgba16, (5, 3), &pixels(5, 3, 8));
+    // L'en-tête (IHDR) : sa longueur et son nom (8 à 15), la largeur et la hauteur (16 à 23),
+    // puis cinq octets, puis son CRC (29 à 32), refait pour que seul le mensonge reste.
+    octets[16..20].copy_from_slice(&131_096u32.to_be_bytes());
+    octets[20..24].copy_from_slice(&234_881_048u32.to_be_bytes());
+    let somme = crc(&octets[12..29]);
+    octets[29..33].copy_from_slice(&somme.to_be_bytes());
     let d = decodeur(&octets);
-    assert_eq!(Pyramide::octets_par_pixel(d.color_type()), None);
+    assert_eq!(d.dimensions(), (131_096, 234_881_048));
     assert!(Pyramide::depuis_le_decodeur(d).is_none());
 }

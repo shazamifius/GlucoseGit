@@ -1,0 +1,37 @@
+[
+ {
+  "nom": "porte — ce que la machine ne tiendrait pas entre quand même",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "        if (self.machine)().is_some_and(|m| octets > m.totale) {\n",
+  "apres": "        if (self.machine)().is_some_and(|m| octets > m.totale && false) {\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "admission"]
+ },
+ {
+  "nom": "porte — la machine tout juste pleine refusée",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "        if (self.machine)().is_some_and(|m| octets > m.totale) {\n",
+  "apres": "        if (self.machine)().is_some_and(|m| octets >= m.totale) {\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "admission"]
+ },
+ {
+  "nom": "pic — le travail du décodeur déborde au lieu de saturer",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "    let travail = (u64::from(largeur) * u64::from(hauteur)).saturating_mul(4);\n",
+  "apres": "    let travail = u64::from(largeur) * u64::from(hauteur) * 4;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "admission"]
+ },
+ {
+  "nom": "pic — la somme déborde au lieu de saturer",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "    encodes.saturating_add(pyramide).saturating_add(travail)\n",
+  "apres": "    encodes + pyramide + travail\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "admission"]
+ },
+ {
+  "nom": "pic — la pyramide déborde au lieu de saturer",
+  "fichier": "crates/glucose-desktop/src/renderer/atelier/admission.rs",
+  "avant": "        .fold(0, u64::saturating_add);\n",
+  "apres": "        .sum::<u64>();\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "admission"]
+ }
+]

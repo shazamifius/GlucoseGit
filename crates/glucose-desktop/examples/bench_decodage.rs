@@ -88,7 +88,7 @@ mod windows_seulement {
                 .expect("format")
                 .into_decoder()
                 .expect("décodeur");
-            assert!(Pyramide::octets_par_pixel(d.color_type()).is_some());
+            assert!(Pyramide::forme_du_pixel(d.color_type()).is_some());
             Pyramide::depuis_le_decodeur(d)
         } else {
             let rgba = image::load_from_memory(&octets)

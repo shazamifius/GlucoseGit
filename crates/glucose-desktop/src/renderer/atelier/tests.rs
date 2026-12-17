@@ -295,14 +295,15 @@ fn test_memoire_4_ce_qui_rend_la_memoire_passe_devant_les_decodages() {
 
 /// **MEMOIRE-3 — le décodage passe par la porte** (fiche 66) : la porte pleine, il attend ;
 /// un autre décodage fini, il entre, et rend une pyramide entière. La porte est une machine qui
-/// laisse mille octets, et un jeton en tient déjà cinq cents — la moitié.
+/// laisse mille octets, et un jeton en tient déjà cinq cents — la moitié. La machine entière
+/// en a cent mille : de quoi tenir la photo témoin, que la porte refuserait sinon (fiche 393).
 #[test]
 fn test_memoire_3_un_decodage_attend_que_la_porte_s_ouvre() {
     use std::sync::mpsc::channel;
     use std::time::Duration;
     fn mille() -> Option<crate::memoire::Memoire> {
         Some(crate::memoire::Memoire {
-            totale: 4_000,
+            totale: 100_000,
             disponible: 1_000,
         })
     }
@@ -316,6 +317,7 @@ fn test_memoire_3_un_decodage_attend_que_la_porte_s_ouvre() {
         porte.pendant(500, || {
             let _ = entre.send(());
             let _ = attendre.recv();
+            Some(())
         });
     });
     tenu.recv_timeout(Duration::from_secs(30))

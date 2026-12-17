@@ -37,6 +37,7 @@ fn decoder(porte: &'static Admission, octets: u64) -> Decodage {
         porte.pendant(octets, || {
             let _ = dire.send(porte.en_vol());
             let _ = attendre.recv();
+            Some(())
         });
     });
     Decodage { entre, lacher, fil }
@@ -92,8 +93,8 @@ fn test_memoire_3_ce_qui_tient_ensemble_passe_ensemble() {
 /// passe, comme avant.
 #[test]
 fn test_memoire_3_seul_ou_sans_mesure_il_passe() {
-    let seul = decoder(porte(mille), 10_000);
-    assert_eq!(seul.entre.recv_timeout(ENTRER), Ok(10_000));
+    let seul = decoder(porte(mille), 3_000);
+    assert_eq!(seul.entre.recv_timeout(ENTRER), Ok(3_000));
     seul.finir();
     let aveugle = porte(|| None);
     let a = decoder(aveugle, 10_000);
@@ -102,6 +103,26 @@ fn test_memoire_3_seul_ou_sans_mesure_il_passe() {
     assert_eq!(b.entre.recv_timeout(ENTRER), Ok(20_000));
     a.finir();
     b.finir();
+}
+
+/// **Ce que la machine entière ne tiendrait pas est refusé** (le fuzz, fiche 393) : sur une
+/// machine de 4 000 octets, un décodage qui en annonce 4 001 ne commence pas, même seul — rien
+/// n'est compté, rien n'attend ; 4 000 tout juste passe. Sans mesure, tout passe encore.
+#[test]
+fn test_memoire_3_ce_que_la_machine_ne_tiendrait_pas_est_refuse() {
+    let p = porte(mille);
+    let mut fait = false;
+    let refuse = p.pendant(4_001, || {
+        fait = true;
+        Some(())
+    });
+    assert_eq!(refuse, None);
+    assert!(!fait, "le travail n'a pas commencé");
+    assert_eq!(p.en_vol(), 0);
+    assert_eq!(p.pendant(4_000, || Some(7)), Some(7));
+    assert_eq!(porte(|| None).pendant(u64::MAX, || Some(7)), Some(7));
+    // Un en-tête de 2³¹ × 2³¹ pixels : le pic sature au lieu de déborder.
+    assert_eq!(pic(0, (1 << 31, 1 << 31)), u64::MAX);
 }
 
 /// **Le pic se somme exactement** : une image de 4 × 4 a trois niveaux — 16, 4 et 1 pixels —,

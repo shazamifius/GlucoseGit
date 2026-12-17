@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "seize bits — l'allocation infaillible d'avant",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/decodage.rs",
+  "avant": "            brut.try_reserve_exact(octets).ok()?;\n",
+  "apres": "            brut.reserve_exact(octets);\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "decodage"]
+ },
+ {
+  "nom": "seize bits — la moitié haute au lieu de l'arrondi d'image",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/decodage.rs",
+  "avant": "    let huit = |o: &[u8]| ((u32::from(u16::from_ne_bytes([o[0], o[1]])) + 128) / 257) as u8;\n",
+  "apres": "    let huit = |o: &[u8]| (u16::from_ne_bytes([o[0], o[1]]) >> 8) as u8;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "decodage"]
+ },
+ {
+  "nom": "seize bits — le gris alpha perd son alpha",
+  "fichier": "crates/glucose-desktop/src/renderer/photo/decodage.rs",
+  "avant": "            2 => [c(0), c(0), c(0), c(1)],\n",
+  "apres": "            2 => [c(0), c(0), c(0), 255],\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "decodage"]
+ }
+]

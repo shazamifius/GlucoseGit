@@ -127,41 +127,38 @@ fn decoder_la_demande(
 /// les décodages en vol tiendront ne dépasse jamais la moitié de ce que la machine laisse — son
 /// pic se lit dans l'en-tête, avant de décoder ([`admission`]). Et il écrit directement dans la
 /// page du niveau natif ([`Pyramide::depuis_le_decodeur`]) : ni l'image décodée à part, ni sa
-/// copie en RGBA, deux copies pleine taille de moins. Les couleurs qui ne s'étalent pas sur
-/// place — seize bits, flottants — gardent le chemin d'avant, qui donne les mêmes octets.
+/// copie en RGBA, deux copies pleine taille de moins — seize bits compris, par un tampon brut
+/// qui se refuse proprement (le fuzz, fiche 393).
 pub(crate) fn decoder(
     src: &str,
     objets: Option<&crate::persist::objets::Objets>,
     porte: &admission::Admission,
 ) -> Option<Pyramide> {
-    use image::ImageDecoder;
     let octets = match objets {
         Some(o) => o.lire(src)?,
         None => std::fs::read(src).ok()?,
     };
-    let decodeur = image::ImageReader::new(std::io::Cursor::new(&octets[..]))
+    decoder_les_octets(&octets, porte)
+}
+
+/// **Ces octets, décodés en photo** — d'où qu'ils viennent : un fichier, un document, un autre
+/// appareil. Public pour le fuzz (`fuzz/cibles/image.rs`, decisions/28) : des octets qu'on ne
+/// choisit pas ne doivent jamais faire tomber Glucose.
+pub fn decoder_les_octets(octets: &[u8], porte: &admission::Admission) -> Option<Pyramide> {
+    use image::ImageDecoder;
+    let decodeur = image::ImageReader::new(std::io::Cursor::new(octets))
         .with_guessed_format()
         .ok()?
         .into_decoder()
         .ok()?;
     let (l, h) = decodeur.dimensions();
-    porte.pendant(admission::pic(octets.len() as u64, (l, h)), || {
-        if Pyramide::octets_par_pixel(decodeur.color_type()).is_some() {
-            return Pyramide::depuis_le_decodeur(decodeur);
-        }
-        // Seize bits, flottants : le chemin général, tourné de même (EXIF-1, fiche 165).
-        let mut decodeur = decodeur;
-        let orientation = decodeur
-            .orientation()
-            .unwrap_or(image::metadata::Orientation::NoTransforms);
-        let mut image = image::DynamicImage::from_decoder(decodeur).ok()?;
-        image.apply_orientation(orientation);
-        let rgba = image.to_rgba8();
-        Some(
-            Pyramide::depuis_rgba(rgba.width(), rgba.height(), rgba.as_raw())?
-                .tournee_par(orientation),
-        )
-    })
+    // Sur seize bits, le tampon brut s'ajoute au pic : ses canaux de deux octets, par pixel.
+    let brut = match Pyramide::forme_du_pixel(decodeur.color_type()) {
+        Some((canaux, 2)) => (u64::from(l) * u64::from(h)).saturating_mul(canaux as u64 * 2),
+        _ => 0,
+    };
+    let pic = admission::pic(octets.len() as u64, (l, h)).saturating_add(brut);
+    porte.pendant(pic, || Pyramide::depuis_le_decodeur(decodeur))
 }
 
 /// Les pixels d'une image, encodés en PNG, en mémoire.

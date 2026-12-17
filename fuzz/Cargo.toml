@@ -55,3 +55,10 @@ path = "cibles/dbus.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "image"
+path = "cibles/image.rs"
+test = false
+doc = false
+bench = false

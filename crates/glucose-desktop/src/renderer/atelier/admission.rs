@@ -23,6 +23,17 @@
 //! vol ont pris : la règle est donc prudente — elle compte deux fois ce qui est déjà alloué. Sur
 //! un ordinateur qui a vingt gigaoctets de libres, elle ne retient rien ; sur un téléphone
 //! serré, les grandes photos passent une à une.
+//!
+//! # Ce que la machine entière ne tiendrait pas
+//!
+//! Seul, un décodage passait toujours — même celui dont l'en-tête annonce quarante gigaoctets
+//! sur une machine qui en a quatre. Le fuzz l'a montré le 17/12 (fiche 393) : un JPEG progressif
+//! de 510 octets, son en-tête forgé à 65 399 × 65 279 pixels, faisait demander 8,5 Go d'un coup
+//! au décodeur ; là où le système le refuse (Windows, qui ne promet pas plus qu'il n'a), une
+//! allocation refusée arrête le processus. **Un décodage dont le pic dépasse toute la mémoire
+//! de la machine est désormais refusé** : même seul, il ne tiendrait pas. Le seuil n'est pas un
+//! nombre : c'est la machine (`Memoire::totale`, pas ce qui est libre — une photo qui tiendrait
+//! sur la machine vidée garde sa chance, comme avant).
 
 use crate::memoire::Memoire;
 use std::sync::{Condvar, Mutex, PoisonError};
@@ -63,27 +74,32 @@ impl Admission {
     }
 
     /// **Fait `travail` une fois admis**, en comptant ses `octets` le temps qu'il dure — ni
-    /// plus tôt, ni plus tard.
+    /// plus tôt, ni plus tard. `None`, sans rien faire, si la machine entière ne les tiendrait
+    /// pas.
     ///
     /// Sur une machine qui ne dit pas sa mémoire, tout passe : la règle d'avant, qui ne
     /// demandait rien.
-    pub fn pendant<T>(&self, octets: u64, travail: impl FnOnce() -> T) -> T {
-        let _admis = self.entrer(octets);
+    pub fn pendant<T>(&self, octets: u64, travail: impl FnOnce() -> Option<T>) -> Option<T> {
+        let _admis = self.entrer(octets)?;
         travail()
     }
 
-    /// Attend que ces octets tiennent, puis les compte jusqu'à la fin du jeton.
-    fn entrer(&self, octets: u64) -> Jeton<'_> {
+    /// Attend que ces octets tiennent, puis les compte jusqu'à la fin du jeton — ou rien, s'ils
+    /// dépassent la machine.
+    fn entrer(&self, octets: u64) -> Option<Jeton<'_>> {
+        if (self.machine)().is_some_and(|m| octets > m.totale) {
+            return None;
+        }
         let mut en_vol = self.en_vol.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             let tient = *en_vol == 0
                 || (self.machine)().is_none_or(|m| *en_vol + octets <= m.part_pour_un_cache());
             if tient {
                 *en_vol += octets;
-                return Jeton {
+                return Some(Jeton {
                     admission: self,
                     octets,
-                };
+                });
             }
             en_vol = self
                 .libere
@@ -123,9 +139,12 @@ impl Drop for Jeton<'_> {
 pub fn pic(encodes: u64, (largeur, hauteur): (u32, u32)) -> u64 {
     let pyramide: u64 = (0..)
         .map_while(|rang| super::super::photo::dimensions_au_rang((largeur, hauteur), rang))
-        .map(|(l, h)| u64::from(l) * u64::from(h) * 4)
-        .sum();
-    encodes + pyramide + u64::from(largeur) * u64::from(hauteur) * 4
+        .map(|(l, h)| (u64::from(l) * u64::from(h)).saturating_mul(4))
+        .fold(0, u64::saturating_add);
+    // Saturé : un en-tête de 2³¹ × 2³¹ pixels dépasserait les 64 bits — il dépasse surtout
+    // toute machine, et la porte le refuse.
+    let travail = (u64::from(largeur) * u64::from(hauteur)).saturating_mul(4);
+    encodes.saturating_add(pyramide).saturating_add(travail)
 }
 
 #[cfg(test)]

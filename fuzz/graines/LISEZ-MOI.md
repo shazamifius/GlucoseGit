@@ -11,3 +11,7 @@ Le point de départ de chaque cible : de vrais fichiers, en copie.
 - `dbus/` : de vrais messages, capturés sur le bus de session d'un poste Linux le 16/12/2026 (les
   appels de Glucose, `Hello`, un signal, une erreur du portail, des réponses de `ReadOne` et `Read`) :
   aucun nom ni identifiant de compte, seulement des noms de bus éphémères.
+- `image/` : une photo de 24 pixels par format et par cas que Glucose lit, écrite par de vrais
+  encodeurs (ImageMagick, depuis l'icône de Glucose, le 17/12/2026) : PNG RGBA, gris, à palette et
+  sur seize bits ; JPEG de base, progressif 4:4:4, et tourné par l'EXIF (orientation 6) ; GIF animé ;
+  WebP avec et sans perte ; BMP.
