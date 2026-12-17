@@ -18,7 +18,8 @@ session ; ce qui n'a pas pu partir, faute de réseau par exemple, part au lancem
 trouve :
 
 * le temps que chaque image a pris à dessiner, geste par geste (déplacer la vue, zoomer, glisser
-  un nœud…) — en entier, et sans le temps passé à attendre l'écran ;
+  un nœud…) — en entier, sans le temps passé à attendre l'écran, et depuis combien de temps ta main
+  attendait l'image qu'elle avait demandée ;
 * quand un geste a été trop lent — plus de dix millisecondes par image —, les étapes du dessin
   qui l'ont ralenti, par leur nom fixé dans le code (« textures », « présenter »…) et leur
   durée ;

@@ -457,7 +457,9 @@ impl GlucoseApp {
     }
 
     pub fn redraw(&mut self) {
-        // Les mouvements de la main regroupés depuis la dernière image se lisent ici, une fois.
+        // Les mouvements de la main regroupés depuis la dernière image se lisent ici, une fois —
+        // l'image dit d'abord depuis quand la main l'attend (🐞 165).
+        self.chronique.retard_de_l_image = self.retard_de_la_main();
         self.vider_le_mouvement();
         // Ce que le dernier événement a changé dans le document s'écrit (JRN-5) — avant le
         // titre, qu'un document enregistré au fil de l'eau ne marque plus « modifié ».
@@ -479,7 +481,7 @@ impl GlucoseApp {
             let endormi = crate::plateforme::veille::endormi();
             // L'echeance de CETTE image, prise avant tout dessin : ce que le rendu demandera
             // ensuite -- une surface perdue, un composant manquant -- est pour la suivante.
-            let due = self.image_due.take();
+            let due = self.prendre_l_echeance();
             let size = window.inner_size();
             let width = size.width.max(1);
             let height = size.height.max(1);

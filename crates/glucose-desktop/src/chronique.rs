@@ -182,6 +182,8 @@ pub struct Chronique {
     reduites: u64,
     /// Ce qui se passe, écrit au fil de l'eau, dans l'application seulement (fiche 45).
     pub(crate) boite: Option<crate::boite_noire::BoiteNoire>,
+    /// Le retard de la main que l'image en cours a lu en commençant (🐞 165).
+    pub(crate) retard_de_l_image: Option<u32>,
 }
 
 impl Default for Chronique {
@@ -348,6 +350,7 @@ impl Chronique {
             reductions: 0,
             reduites: 0,
             boite: None,
+            retard_de_l_image: None,
         }
     }
 
@@ -401,12 +404,14 @@ impl Chronique {
     /// Enregistre une image.
     pub fn enregistrer(&mut self, mut vu: Instantane) {
         vu.instant_ms = self.debut.elapsed().as_millis().min(u128::from(u32::MAX)) as u32;
+        let retard = self.retard_de_l_image.take();
         if let Some(b) = &mut self.boite {
             b.image(
                 vu.geste(),
                 vu.duree_us,
                 (&self.noms_des_postes, vu.postes_us.as_slice()),
             );
+            retard.inspect(|&us| b.retard_de_la_main(us));
         }
         self.rendues += 1;
         self.photos_posees += u64::from(vu.photos);

@@ -62,6 +62,12 @@ test("🐞 164 : le travail sans l'attente de l'ecran et la presentation entrent
   assert.equal(validerSession(neuve.replace('"travail_median_us":6000', '"travail_median_us":-1')).ok, false);
 });
 
+test("🐞 165 : le retard de la main entre ; un retard négatif non", () => {
+  const neuve = SESSION.replace('"pire_us":27484}', '"pire_us":27484,"retard_main_median_us":4200,"retard_main_pire_us":16000}');
+  assert.equal(validerSession(neuve).ok, true, validerSession(neuve).raison);
+  assert.equal(validerSession(neuve.replace('"retard_main_pire_us":16000', '"retard_main_pire_us":-1')).ok, false);
+});
+
 test("un champ attendu manquant, ou le debut absent, refuse la session", () => {
   assert.equal(validerSession(SESSION.replace(',"duree_us":27484', "")).ok, false);
   assert.equal(validerSession(SESSION.split("\n").slice(1).join("\n")).ok, false);

@@ -83,6 +83,10 @@ type « episode » — une suite d'images d'un même geste, et ce qu'elles ont c
                            (ce que demander et rendre une image à l'écran
                            ont fait attendre : voir « presentation »)
   travail_p99_us           les 1 % les plus lentes, sans cette attente         8100
+  retard_main_median_us    depuis quand la main attendait l'image qu'elle a    4200
+                           demandée (un mouvement, une touche), au moment où
+                           l'image commence : la médiane
+  retard_main_pire_us      la plus longue de ces attentes                      16000
 
 type « poste » — après un épisode trop lent (plus de 10 ms par image), une étape du dessin
                  qui l'a ralenti : celles sans lesquelles une image ordinaire tiendrait

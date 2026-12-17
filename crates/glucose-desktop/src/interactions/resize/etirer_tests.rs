@@ -236,7 +236,6 @@ fn app_annule(app: &mut GlucoseApp) -> bool {
 /// Remplit le tableau actif du **document dense** (🐞 69) : une étirée « E » avec un contenu, un
 /// mur de 6 000 cartes contre son bord, 20 000 au loin.
 fn remplir_le_dense(app: &mut GlucoseApp) {
-    let b = app.store.project.active_board_id.clone();
     let mut e = Annotation::membrane("E", -100.0, -100.0, 200.0, 200.0);
     if let Annotation::Membrane { mode, .. } = &mut e {
         *mode = MembraneMode::Stretched;
@@ -258,8 +257,9 @@ fn remplir_le_dense(app: &mut GlucoseApp) {
         );
         toutes.push(carte(&format!("loin{i}"), (x, y), (60.0, 40.0)));
     }
-    for a in toutes {
-        app.store.add_annotation(&b, a);
+    // D'un coup : une à une, chaque ajout relit le tableau, et le dense prenait 100 s (🐞 165).
+    if let Some(board) = app.store.active_board_mut() {
+        board.annotations.extend(toutes);
     }
 }
 
@@ -371,4 +371,40 @@ fn etirer_9_un_texte_etire_pousse_dix_huit_voisins_et_un_ctrl_z_rend_tout() {
     for (id, b0) in ids.iter().zip(&avant) {
         assert_eq!(boite(&app, id), *b0, "…et {id}");
     }
+}
+
+/// **🐞 165 : le retard de la main, sur le document dense** — la poignée de E tirée de 200
+/// mouvements entre deux images, comme une souris de jeu. Regroupés (🐞 69), l'image suivante les
+/// lit presque aussitôt ; poussés un à un, comme sans le regroupement, la main attend toute la
+/// salve : le retard monte (la 1,3 s mesurée au pilote, fiche 396 § 7).
+#[test]
+fn etirer_10_le_retard_de_la_main_monte_sans_le_regroupement() {
+    let salve = |regroupe: bool| {
+        let mut app = app();
+        remplir_le_dense(&mut app);
+        app.renderer.sync_spatial_index(&app.store);
+        app.store.select_annotation("E".into(), false);
+        render(&mut app);
+        let e0 = boite(&app, "E");
+        press_handle(&mut app, e0, Handle::Right);
+        let ((x0, y0), k) = (app.mouse_pos, app.store.viewport().scale);
+        app.prendre_l_echeance();
+        assert_eq!(app.retard_de_la_main(), None, "une image vient de passer");
+        for i in 1..=200 {
+            let p = winit::dpi::PhysicalPosition::new(x0 + f64::from(i) * k, y0);
+            if regroupe {
+                app.mouvement_de_la_main(p);
+            } else {
+                app.handle_cursor_moved(p);
+            }
+        }
+        // L'image commence : elle lit depuis quand la main l'attend, puis ses mouvements.
+        app.redraw();
+        (app.chronique.retard_de_l_image).expect("la main attendait une image")
+    };
+    let (avec, sans) = (salve(true), salve(false));
+    assert!(
+        sans > avec.saturating_mul(10),
+        "regroupés : {avec} µs ; un à un : {sans} µs — le retard doit monter"
+    );
 }

@@ -43,6 +43,9 @@ pub enum Enregistrement {
         /// ([`crate::boite_noire::ATTENTE_DE_L_ECRAN`]). Sous `fifo`, une image dure au moins
         /// un balayage : 16,7 ms à 60 Hz, quoi que coûte son dessin.
         travail_us: (u32, u32),
+        /// **Le retard de la main** (🐞 165) : depuis quand chaque image était demandée quand
+        /// elle a commencé — médiane et pire ; rien si aucune ne l'était.
+        retard_main_us: Option<(u32, u32)>,
     },
     /// L'état de la machine, quand il a changé.
     Machine {
@@ -474,7 +477,8 @@ impl Enregistrement {
                 p99_us,
                 pire_us,
                 travail_us: (travail_median, travail_p99),
-            } => vec![
+                retard_main_us,
+            } => [
                 ("instant_ms", Entier(instant_ms)),
                 ("duree_ms", Entier(duree_ms)),
                 ("geste", Nom(geste)),
@@ -484,7 +488,15 @@ impl Enregistrement {
                 ("pire_us", Entier(u64::from(pire_us))),
                 ("travail_median_us", Entier(u64::from(travail_median))),
                 ("travail_p99_us", Entier(u64::from(travail_p99))),
-            ],
+            ]
+            .into_iter()
+            .chain(retard_main_us.into_iter().flat_map(|(median, pire)| {
+                [
+                    ("retard_main_median_us", Entier(u64::from(median))),
+                    ("retard_main_pire_us", Entier(u64::from(pire))),
+                ]
+            }))
+            .collect(),
             _ => Vec::new(),
         }
     }

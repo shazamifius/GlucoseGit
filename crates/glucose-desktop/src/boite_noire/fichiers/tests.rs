@@ -123,6 +123,7 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
             p99_us: 1,
             pire_us: 1,
             travail_us: (1, 1),
+            retard_main_us: None,
         },
         Enregistrement::Machine {
             instant_ms: 0,

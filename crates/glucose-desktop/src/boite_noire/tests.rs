@@ -218,6 +218,7 @@ fn test_chaque_ligne_est_du_json() {
             p99_us: 5,
             pire_us: 6,
             travail_us: (2, 3),
+            retard_main_us: Some((7, 8)),
         },
         Enregistrement::Machine {
             instant_ms: 1,
@@ -835,11 +836,16 @@ fn champs_du_serveur(serveur: &str, type_: &str) -> Vec<String> {
         .unwrap_or_else(|| panic!("le serveur ne connaît pas « {type_} »"));
     let corps = &serveur[debut..];
     let corps = &corps[corps.find('{').expect("une loi") + 1..corps.find('}').expect("sa fin")];
-    let mut champs: Vec<String> = corps
-        .split(',')
+    // Une ligne de commentaire ne porte aucun champ (🐞 165 : ses virgules et ses deux-points se
+    // lisaient comme des champs).
+    let sans_commentaires: String = (corps.lines())
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut champs: Vec<String> = (sans_commentaires.split(','))
         .filter_map(|c| c.split(':').next())
         .map(|c| c.trim().to_string())
-        .filter(|c| !c.is_empty() && !c.starts_with("//"))
+        .filter(|c| !c.is_empty())
         .collect();
     champs.sort();
     champs
@@ -873,6 +879,18 @@ fn test_memoire_1_le_serveur_attend_les_champs_que_glucose_ecrit() {
                 libre_mo: Some(120),
                 total_mo: None,
             },
+        },
+        // 🐞 164 et 165 : un épisode et tous ses champs, les facultatifs compris.
+        Enregistrement::Episode {
+            instant_ms: 1,
+            duree_ms: 2,
+            geste: "redimensionner",
+            images: 3,
+            median_us: 4,
+            p99_us: 5,
+            pire_us: 6,
+            travail_us: (2, 3),
+            retard_main_us: Some((7, 8)),
         },
         Enregistrement::Sortie {
             instant_ms: 0,

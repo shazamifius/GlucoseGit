@@ -98,3 +98,40 @@ fn test_164_le_serveur_connait_chaque_facon_de_presenter() {
         assert!(liste.contains(&format!("\"{nom}\"")), "{nom} : {liste}");
     }
 }
+
+/// **🐞 165 — l'épisode dit le retard de la main** : la chronique porte à la boîte noire depuis
+/// quand chaque image était demandée quand elle a commencé ; l'épisode en garde la médiane et la
+/// pire. Une image que rien ne demandait n'y compte pas ; un épisode sans demande n'en dit rien.
+#[test]
+fn test_165_l_episode_dit_le_retard_de_la_main() {
+    let session = |retards: &[Option<u32>]| {
+        let d = Dossier::nouveau("retard-main");
+        let mut c = crate::chronique::Chronique::nouvelle();
+        c.boite = Some(BoiteNoire::ouvrir(&d).expect("ouverte").0);
+        for &retard in retards {
+            c.retard_de_l_image = retard;
+            c.enregistrer(crate::chronique::Instantane {
+                duree_us: 5_000,
+                ..Default::default()
+            });
+        }
+        episodes(c.boite.take().expect("la boîte"))
+    };
+    let e = session(&[Some(4_000), Some(6_000), None, Some(16_000)]);
+    // La médiane au grain de l'histogramme, comme chaque centile de la boîte noire.
+    let mut h = crate::chronique::Histogramme::nouveau();
+    for us in [4_000, 6_000, 16_000] {
+        h.ajouter(us);
+    }
+    assert_eq!(
+        e[0].entier("retard_main_median_us"),
+        Some(i64::from(h.centile(0.5)))
+    );
+    assert_eq!(e[0].entier("retard_main_pire_us"), Some(16_000));
+    let e = session(&[None, None]);
+    assert_eq!(
+        e[0].entier("retard_main_median_us"),
+        None,
+        "rien ne l'attendait"
+    );
+}

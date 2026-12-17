@@ -94,6 +94,17 @@ impl GlucoseApp {
         self.en_arriere_plan()
     }
 
+    /// **Le retard de la main** (🐞 165) : l'âge de la plus ancienne demande d'image encore due
+    /// (GEL-1) — la main qui a bougé et attend de se voir —, en microsecondes ; rien sans demande.
+    pub(crate) fn retard_de_la_main(&self) -> Option<u32> {
+        (self.image_due.get()).map(|d| u32::try_from(d.elapsed().as_micros()).unwrap_or(u32::MAX))
+    }
+
+    /// **L'image commence** : elle prend l'échéance qu'elle honore, et la laisse vide pour la suivante.
+    pub(crate) fn prendre_l_echeance(&self) -> Option<std::time::Instant> {
+        self.image_due.take()
+    }
+
     /// **Une image est due à cet instant** (GEL-1) : la plus ancienne échéance l'emporte.
     ///
     /// La plus ancienne, parce que c'est elle que l'œil attend depuis le plus longtemps : une

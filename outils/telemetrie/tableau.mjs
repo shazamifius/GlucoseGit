@@ -196,6 +196,7 @@ async function main() {
       redemarrages: liste.filter((s) => s.redemarre).length,
       image_typique_ms: ms(typique(deplacer)),
       image_travail_ms: ms(typique(deplacer, "travail_median_us")),
+      retard_main_ms: ms(typique(deplacer, "retard_main_median_us")),
       pire_image_ms: ms(pire),
     });
   }

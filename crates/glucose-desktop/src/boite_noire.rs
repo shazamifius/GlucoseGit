@@ -91,6 +91,8 @@ struct Episode {
     durees: Histogramme,
     /// Les mêmes images, sans l'attente de l'écran (🐞 164).
     travail: Histogramme,
+    /// Depuis quand la main attendait chaque image qu'elle a demandée (🐞 165).
+    retard: Histogramme,
     postes: Vec<(&'static str, Histogramme)>,
 }
 
@@ -224,6 +226,7 @@ impl BoiteNoire {
             debut_ms: maintenant,
             durees: Histogramme::nouveau(),
             travail: Histogramme::nouveau(),
+            retard: Histogramme::nouveau(),
             postes: Vec::new(),
         });
         episode.durees.ajouter(duree_us);
@@ -251,6 +254,13 @@ impl BoiteNoire {
         }
     }
 
+    /// **L'image qui vient d'être rendue, la main l'attendait depuis `us`** (🐞 165).
+    pub fn retard_de_la_main(&mut self, us: u32) {
+        if let Some(e) = self.episode.as_mut() {
+            e.retard.ajouter(us);
+        }
+    }
+
     fn clore_l_episode(&mut self, maintenant: u64) {
         let Some(e) = self.episode.take() else {
             return;
@@ -265,6 +275,8 @@ impl BoiteNoire {
             p99_us: e.durees.centile(0.99),
             pire_us: e.durees.pire(),
             travail_us: (e.travail.centile(0.5), e.travail.centile(0.99)),
+            retard_main_us: (e.retard.compte() > 0)
+                .then(|| (e.retard.centile(0.5), e.retard.pire())),
         });
         // **POSTES-1 — un épisode plus lent que le plancher dit où son temps est parti.** Sur
         // une machine qu'on ne possède pas — son téléphone, 19 ms par image en déplaçant la vue

@@ -34,6 +34,10 @@ export const TYPES = {
     // versions d'avant la bêta 15 ne l'envoient pas.
     travail_median_us: "entier?",
     travail_p99_us: "entier?",
+    // **Le retard de la main** (🐞 165) : depuis quand chaque image était demandée quand elle a
+    // commencé, médiane et pire ; facultatif (les versions d'avant, et un épisode sans demande).
+    retard_main_median_us: "entier?",
+    retard_main_pire_us: "entier?",
   },
   // **Où part le temps d'un épisode trop lent** (POSTES-1, fiche 63) : un poste de rendu, par
   // son nom fixé à la compilation, et ce qu'il a coûté pendant l'épisode.

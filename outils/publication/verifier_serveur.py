@@ -25,6 +25,9 @@ LIGNES_NEUVES = [
     # 🐞 164 : le travail d'un épisode sans l'attente de l'écran, et la façon de présenter.
     '{"type":"episode","instant_ms":1,"duree_ms":1,"geste":"deplacer la vue","images":1,'
     '"median_us":1,"p99_us":1,"pire_us":1,"travail_median_us":1,"travail_p99_us":1}',
+    # 🐞 165 : le retard de la main.
+    '{"type":"episode","instant_ms":1,"duree_ms":1,"geste":"redimensionner","images":1,'
+    '"median_us":1,"p99_us":1,"pire_us":1,"retard_main_median_us":1,"retard_main_pire_us":1}',
     '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
     '"modele":1,"plafond":4096,"presentation":"fifo"}',
 ]
