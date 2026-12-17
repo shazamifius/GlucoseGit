@@ -40,8 +40,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Et ces règles tiennent tout le projet. Elles sont détaillées dans la
-[méthode](../docs/METHODE.md) et les [standards de code](../docs/carnet/05-STANDARDS-DE-CODE.md).
+Et ces règles tiennent tout le projet (la méthode et les standards de code qui les détaillent
+vivent dans la documentation d'ingénierie, privée).
 
 - **Le noyau n'a aucune dépendance.** `crates/glucose-core` garde un `[dependencies]` vide :
   modèle, géométrie, hachage, format de fichier, tout est écrit sur la bibliothèque standard.
@@ -60,6 +60,26 @@ Et ces règles tiennent tout le projet. Elles sont détaillées dans la
 
 Pour comprendre ce que fait Glucose : le [README](../README.md) et le [guide](../GUIDE.md). La
 documentation d'ingénierie (le carnet de bord, les décisions) est privée.
+
+## Qui relit le code
+
+Glucose est écrit par une personne et des IA (Claude, d'Anthropic : chaque commit le signe).
+**Aucun changement n'est relu par une seconde personne** : GitHub et OpenSSF Scorecard le comptent
+(« Code-Review » : 0), et c'est vrai. On ne fera pas semblant — approuver soi-même ses propres
+changements ne serait pas une relecture.
+
+Ce qui en tient lieu, sans la remplacer :
+
+- **Chaque garde a son épreuve, et chaque épreuve est sabotée** : on casse ce qu'elle garde et on
+  exige qu'elle tombe (`outils/saboter.py`, les cas dans `outils/sabotages/`). Une épreuve qui ne
+  tombe pas est aveugle.
+- **La CI sur chaque système** : Windows, Mac (Intel et puce Apple), Linux et ses paquets,
+  Android ; `cargo deny` sur les dépendances ; CodeQL et Scorecard.
+- **Le fuzz** de ce qui lit des octets venus d'ailleurs (`fuzz/`) : documents, images, réseau.
+- **Des relectures du dépôt entier** par une IA qui ne l'a jamais vu.
+
+Ce n'est pas un second regard humain. Si vous voulez relire, vous êtes le bienvenu : une issue
+suffit, même pour une seule ligne.
 
 ## Code de conduite
 
