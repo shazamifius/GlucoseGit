@@ -198,8 +198,8 @@
   {
     "nom": "le fond de la minimap garde sa cle en changeant",
     "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
-    "avant": "        let dessins = cache.as_ref().map_or(0, |c| c.dessins) + 1;",
-    "apres": "        let dessins = cache.as_ref().map_or(0, |c| c.dessins);",
+    "avant": "v => (Rc::new(neuf), v.map_or(0, |(_, n)| n) + 1),",
+    "apres": "v => (Rc::new(neuf), v.map_or(1, |(_, n)| n)),",
     "cmd": [
       "cargo",
       "test",

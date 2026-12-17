@@ -63,9 +63,11 @@ pub struct MinimapCache {
     cadrage: Cadrage,
     /// Le cadrage de la carte à l'image d'avant : le même deux fois de suite, c'est le repos.
     derniere_vue: Cadrage,
-    /// Combien de fois le fond a été **réellement** dessiné : ce qui dit à la carte qu'il a
-    /// changé, et aux épreuves qu'il ne se refait pas pour rien.
+    /// Combien de fois le contenu a **réellement** changé : ce qui dit à la carte graphique de le
+    /// reprendre, et aux épreuves qu'il ne se refait pas pour rien.
     pub(super) dessins: u64,
+    /// De même pour le cadre, qui a le sien (🐞 184) : il ne change qu'avec la taille ou le thème.
+    pub(super) dessins_du_cadre: u64,
 }
 
 /// Ce qui, s'il change, oblige à refaire le fond de la minimap.
@@ -243,20 +245,47 @@ pub(super) fn tenir_la_minimap(
     match cache.as_mut() {
         Some(c) if garder(c) => c.derniere_vue = vue,
         _ => {
-            let dessins = cache.as_ref().map_or(0, |c| c.dessins) + 1;
             let fond = fond::dessine_fond(store, (theme, sens), &mb, s);
-            *cache = fond.map(|(cadre, contenu)| MinimapCache {
-                cadre: std::rc::Rc::new(cadre),
-                contenu: std::rc::Rc::new(contenu),
-                key: cle,
-                cadrage: vue,
-                derniere_vue: vue,
-                dessins,
-            });
+            let ancien = cache.take();
+            *cache = fond.map(|neuf| renouveler(ancien, neuf, cle, vue));
+            let dessins = cache.as_ref().map_or(0, |c| c.dessins);
             crate::perf::compteur("minimap_dessins", dessins as f64);
         }
     }
     Some(mb)
+}
+
+/// **Le fond neuf, tampon par tampon** (🐞 184) : un tampon n'est annoncé neuf à la carte
+/// graphique que si ses pixels ont changé. Le document avance à chaque lettre qui élargit sa
+/// boîte, mais la vignette ne bouge que d'un pixel de temps en temps, et son cadre jamais. Avant,
+/// les deux tampons partaient à chaque fois : deux textures refaites par frappe au téléphone.
+/// La clé n'est plus une approximation de ce qui est dessiné (la version du document) : c'est le
+/// dessin même.
+fn renouveler(
+    ancien: Option<MinimapCache>,
+    (cadre, contenu): (Pixmap, Pixmap),
+    key: MinimapKey,
+    vue: Cadrage,
+) -> MinimapCache {
+    use std::rc::Rc;
+    // Le même tampon s'il a les mêmes pixels ; sinon le neuf, et un dessin de plus.
+    let garde = |vieux: Option<(&Rc<Pixmap>, u64)>, neuf: Pixmap| match vieux {
+        Some((v, n)) if v.width() == neuf.width() && v.data() == neuf.data() => (Rc::clone(v), n),
+        v => (Rc::new(neuf), v.map_or(0, |(_, n)| n) + 1),
+    };
+    let a = ancien.as_ref();
+    let (cadre, dessins_du_cadre) = garde(a.map(|c| (&c.cadre, c.dessins_du_cadre)), cadre);
+    // Même à un autre cadrage : des pixels égaux au dessin neuf sont le dessin neuf.
+    let (contenu, dessins) = garde(a.map(|c| (&c.contenu, c.dessins)), contenu);
+    MinimapCache {
+        cadre,
+        contenu,
+        key,
+        cadrage: vue,
+        derniere_vue: vue,
+        dessins,
+        dessins_du_cadre,
+    }
 }
 
 /// La minimap tenue puis posée, comme la voie processeur le fait — pour les épreuves.
@@ -289,21 +318,27 @@ pub(super) fn morceaux<'a>(
     (mb, scale): (&MinimapBounds, f32),
 ) -> [Option<super::chrome::Morceau<'a>>; 3] {
     let s = crate::theme::clamp_ui_scale(scale);
-    let tampon = |nom, pixmap, origine, echelle| super::chrome::Morceau::Tampon {
+    let tampon = |nom, dessins, pixmap, origine, echelle| super::chrome::Morceau::Tampon {
         nom,
-        dessins: cache.as_ref().map_or(0, |c| c.dessins),
+        dessins,
         pixmap,
         origine,
         echelle,
         melange: glucose_core::report::Melange::Composer,
     };
-    let cadre = cache
-        .as_ref()
-        .map(|c| tampon("minimap", &c.cadre, (mb.mm_x, mb.mm_y), 1.0));
+    let cadre = cache.as_ref().map(|c| {
+        tampon(
+            "minimap",
+            c.dessins_du_cadre,
+            &c.cadre,
+            (mb.mm_x, mb.mm_y),
+            1.0,
+        )
+    });
     let contenu = cache.as_ref().map(|c| {
         let (k, (ox, oy)) = pose_du_contenu(mb, &c.cadrage, s);
         let origine = (mb.mm_x + ox, mb.mm_y + oy);
-        tampon("minimap-contenu", &c.contenu, origine, k)
+        tampon("minimap-contenu", c.dessins, &c.contenu, origine, k)
     });
     let vue = super::chrome::Morceau::Cadre(cadre_de_la_vue(theme, mb, s));
     [cadre, contenu, Some(vue)]

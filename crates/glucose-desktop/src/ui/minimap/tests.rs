@@ -352,3 +352,75 @@ fn bug_123_un_clic_sur_la_carte_vise_le_point_dessine() {
         );
     }
 }
+
+/// **🐞 184 — une lettre tapée renouvelle un tampon de la minicarte au plus, et aucun si sa
+/// vignette n'a pas changé d'un pixel** (fiche 415). Au téléphone virtuel, chaque lettre qui
+/// élargissait un texte refaisait ses deux textures, le cadre et le contenu. Le compte, et non
+/// l'horloge : ce qui part à la carte graphique sans avoir changé est un défaut sur toute machine.
+/// Le geste de la fiche 413 : un texte à sa largeur libre, zoom ×6, la ligne suivie.
+#[test]
+fn bug_184_une_lettre_ne_redessine_la_minicarte_qu_une_fois() {
+    let mut app = crate::app::GlucoseApp::new();
+    app.ui.current_toast = None;
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    app.store
+        .add_annotation(&board, Annotation::text("carte", 0.0, 0.0, "bonjour"));
+    app.rendre_la_largeur_libre("carte");
+    let vue = glucose_core::types::Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: 6.0,
+    };
+    app.store.set_viewport(&board, vue);
+    // Ce qui part à la carte graphique : la marque de chaque tampon (le cadre, le contenu), et
+    // les pixels du contenu.
+    let repos = |app: &mut crate::app::GlucoseApp| {
+        for _ in 0..4 {
+            let _ = app.une_image_par_la_carte((1_080, 2_400));
+            let _ = app.prendre_la_salissure();
+        }
+        let (ui, s) = (&app.ui, app.ui.scale_factor);
+        let retrait = (ui.marges.droite, ui.sous());
+        let mb = layout_minimap(&app.store, 1_080.0, 2_400.0, s, retrait).expect("la carte");
+        let marques = super::morceaux(&ui.minimap_cache, &Theme::dark(), (&mb, s)).map(|m| {
+            m.and_then(|m| match m {
+                crate::ui::chrome::Morceau::Tampon { dessins, .. } => Some(dessins),
+                _ => None,
+            })
+        });
+        let c = ui.minimap_cache.as_ref().expect("la minicarte est là");
+        (
+            (marques[0], marques[1].unwrap_or(0)),
+            c.contenu.data().to_vec(),
+        )
+    };
+    app.start_text_edit("carte".into(), "bonjour".into());
+    let (mut avant, mut pixels) = repos(&mut app);
+    let (mut versions, mut renouveles) = (0, 0);
+    for c in " ceci est une note qui grandit".chars() {
+        let v = app.store.version;
+        let commande = crate::interactions::text_edit::keys::Command::Insert(c.to_string());
+        app.apply_text_command(commande, false);
+        app.garder_la_ligne_en_vue();
+        let (apres, neufs) = repos(&mut app);
+        versions += usize::from(app.store.version != v);
+        assert_eq!(apres.0, avant.0, "« {c} » : le cadre ne change pas");
+        let contenu = apres.1 - avant.1;
+        assert_eq!(
+            contenu,
+            u64::from(neufs != pixels),
+            "« {c} » : {contenu} dessin(s)"
+        );
+        renouveles += contenu;
+        (avant, pixels) = (apres, neufs);
+    }
+    // Le banc voit le défaut : le document avance à presque chaque lettre, la vignette moins.
+    assert!(
+        versions > 20,
+        "le texte grandit à chaque lettre : {versions}"
+    );
+    assert!(renouveles > 0, "la vignette suit le texte");
+}

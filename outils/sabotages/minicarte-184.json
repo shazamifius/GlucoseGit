@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "🐞 184 — un tampon annoncé neuf même à pixels égaux",
+    "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+    "avant": "Some((v, n)) if v.width() == neuf.width() && v.data() == neuf.data() => (Rc::clone(v), n),",
+    "apres": "Some((v, n)) if false && v.data() == neuf.data() => (Rc::clone(v), n),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ui::minimap"
+    ]
+  },
+  {
+    "nom": "🐞 184 — le cadre suit le compteur du contenu",
+    "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+    "avant": "\"minimap\",\n            c.dessins_du_cadre,",
+    "apres": "\"minimap\",\n            c.dessins,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ui::minimap"
+    ]
+  },
+  {
+    "nom": "🐞 184 — le contenu jamais renouvelé",
+    "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+    "avant": "v => (Rc::new(neuf), v.map_or(0, |(_, n)| n) + 1),",
+    "apres": "v => (Rc::new(neuf), v.map_or(1, |(_, n)| n)),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ui::minimap"
+    ]
+  }
+]

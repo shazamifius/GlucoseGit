@@ -478,20 +478,24 @@ fn test_chrome_1_une_chrome_immobile_garde_ses_cles() {
         "le rectangle de la vue suit la vue"
     );
     app.store
-        .add_annotation(&board, Annotation::text("t", 0.0, 0.0, "neuf"));
+        .add_annotation(&board, Annotation::text("t", 900.0, 600.0, "neuf"));
     app.store.clear_selection();
     let (_, troisieme) = une_image_et_son_dessus(&mut app);
-    let minimap = |c: &Confie| {
+    let tampon = |c: &Confie, nom: &str| {
         let chrome = c.chrome.sous_le_cadre();
-        let fond = chrome.iter().find(|t| t.identite == "chrome:minimap");
+        let fond = chrome.iter().find(|t| t.identite == nom);
         fond.map(|t| t.cle.clone())
     };
-    assert!(minimap(&premiere).is_some());
+    let (cadre, contenu) = ("chrome:minimap", "chrome:minimap-contenu");
+    assert!(tampon(&premiere, contenu).is_some());
     assert_ne!(
-        minimap(&premiere),
-        minimap(&troisieme),
-        "le document a changé, et le fond de la minimap garde sa clé"
+        tampon(&premiere, contenu),
+        tampon(&troisieme, contenu),
+        "le document a changé, et le contenu de la minimap garde sa clé"
     );
+    // 🐞 184 : son cadre n'a pas changé d'un pixel, il ne repart pas à la carte graphique.
+    assert!(tampon(&premiere, cadre).is_some());
+    assert_eq!(tampon(&premiere, cadre), tampon(&troisieme, cadre));
 }
 
 /// **Aucun panneau n'est ouvert au lancement** (fiche 59) : Ordonner et Pomodoro couvraient la
