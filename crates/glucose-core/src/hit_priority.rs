@@ -166,7 +166,7 @@ pub fn handle_side_px(petit_cote: f64) -> Option<f64> {
 /// La prise d'une poignée en unités du monde, sur une boîte du monde vue à `scale` ; `None`
 /// quand la boîte est trop petite à l'écran pour porter des poignées (POIGNEE-1).
 pub fn handle_slop_world(scale: f64, box_w: f64, box_h: f64) -> Option<f64> {
-    let s = scale.max(1e-6);
+    let s = crate::types::Viewport::echelle_admise(scale);
     handle_reach_px(box_w.abs().min(box_h.abs()) * s).map(|prise| prise / s)
 }
 

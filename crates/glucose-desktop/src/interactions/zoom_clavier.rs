@@ -37,7 +37,8 @@ impl GlucoseApp {
             Zoom::Moins => self.elan.placer_zoom(-OCTAVES_PAR_CRAN, ancre),
             Zoom::Cent => {
                 let mut cible = self.store.viewport();
-                let facteur = self.densite() / cible.scale.max(f64::MIN_POSITIVE);
+                let facteur =
+                    self.densite() / glucose_core::types::Viewport::echelle_admise(cible.scale);
                 cible.zoom_at(facteur, ancre.0, ancre.1, Viewport::SCALE_RANGE);
                 self.vol.voler_vers(cible);
             }

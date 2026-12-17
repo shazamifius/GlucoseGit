@@ -125,8 +125,8 @@ impl Fleche {
             disques: self.disques((debut, fin), scale),
             opacite: self.estompe,
         };
-        // Un quart de pixel : la ligne brisée ne se distingue pas de la courbe à l'écran.
-        let tolerance = 0.25 / vp.scale.max(1e-12);
+        // La ligne brisée que le clic vise, au même quart de pixel.
+        let tolerance = trace::quart_de_pixel(vp.scale);
         let points: Vec<(f64, f64)> = trace::aplatir(&self.morceaux, tolerance)
             .into_iter()
             .map(a_l_ecran)

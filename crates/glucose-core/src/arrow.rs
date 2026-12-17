@@ -397,10 +397,9 @@ pub fn at(
 ) -> Option<(&Annotation, f64)> {
     // La bande garde une épaisseur **écran** : une flèche ne devient pas plus dure à viser
     // parce qu'on s'est éloigné. C'est la même exception que les poignées (SCALE-1).
-    let portee = BAND_PX / 2.0 / scale.max(1e-6);
-    // Un quart de pixel : la ligne brisée qui remplace une courbe ne se distingue pas d'elle
-    // à l'écran, donc on vise exactement ce qu'on voit.
-    let tolerance = 0.25 / scale.max(1e-6);
+    let portee = BAND_PX / 2.0 / crate::types::Viewport::echelle_admise(scale);
+    // On vise exactement ce qu'on voit : la même ligne brisée que le dessin.
+    let tolerance = trace::quart_de_pixel(scale);
     annotations
         .iter()
         .filter_map(|a| viser(a, noeuds, point, tolerance).map(|d| (a, d)))
@@ -521,7 +520,7 @@ pub fn handle_at(
     point: (f64, f64),
     scale: f64,
 ) -> Option<ArrowHandle> {
-    let portee = HANDLE_GRAB_PX / scale.max(1e-6);
+    let portee = HANDLE_GRAB_PX / crate::types::Viewport::echelle_admise(scale);
     handles(arrow, noeuds)
         .into_iter()
         .map(|h| {

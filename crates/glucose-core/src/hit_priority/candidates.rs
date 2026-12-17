@@ -4,7 +4,7 @@ use super::handles::collect_handles;
 use super::*;
 
 pub fn collect_candidates(input: &PickInput) -> Vec<PickCandidate> {
-    let band = pick_consts::EDGE_BAND_PX / input.scale.max(1e-6);
+    let band = pick_consts::EDGE_BAND_PX / crate::types::Viewport::echelle_admise(input.scale);
     let mut out = Vec::new();
 
     collect_handles(input, &mut out);
@@ -256,7 +256,8 @@ pub fn collect_candidates_du_cadre(
     spatial_index: &crate::quadtree::SpatialHash,
     porte: &dyn Fn(u32) -> bool,
 ) -> Vec<PickCandidate> {
-    let slop = (pick_consts::HANDLE_SLOP_PX * 2.0) / input.scale.max(1e-6);
+    let slop =
+        (pick_consts::HANDLE_SLOP_PX * 2.0) / crate::types::Viewport::echelle_admise(input.scale);
     // **Le groupe se lit sur toute la sélection** (fiche 53 § 10) : ici, avant que l'index ne
     // retienne que les nœuds proches — un coin du groupe peut n'en toucher aucun.
     let du_groupe = super::handles::poignees_du_groupe(input);
@@ -341,7 +342,8 @@ fn par_le_nom(
     spatial_index: &crate::quadtree::SpatialHash,
     porte: &dyn Fn(u32) -> bool,
 ) -> (Vec<BoardImage>, Vec<Annotation>) {
-    let slop = (pick_consts::HANDLE_SLOP_PX * 2.0) / input.scale.max(1e-6);
+    let slop =
+        (pick_consts::HANDLE_SLOP_PX * 2.0) / crate::types::Viewport::echelle_admise(input.scale);
     let pres = spatial_index.query_rect_refs(input.wx, input.wy, input.wx, input.wy, slop);
     let ici = |id: &str| pres.contains(id) && spatial_index.rang_de(id).is_none_or(porte);
     let images = input

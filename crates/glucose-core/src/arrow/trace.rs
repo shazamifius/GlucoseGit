@@ -182,8 +182,15 @@ fn tangente(p0: Point, p1: Point, p2: Point) -> Point {
     )
 }
 
-/// La ligne brisée qui suit ces morceaux à `tolerance` près — pour viser, jamais pour
-/// dessiner : le dessin garde les vraies courbes.
+/// **Un quart de pixel, en unités du monde, à cette échelle** : la ligne brisée qui remplace une
+/// courbe ne s'en distingue pas à l'écran. Le clic et le dessin la lisent tous les deux : on vise
+/// exactement ce qu'on voit (fiche 403 § 1 point 5).
+pub fn quart_de_pixel(scale: f64) -> f64 {
+    0.25 / crate::types::Viewport::echelle_admise(scale)
+}
+
+/// La ligne brisée qui suit ces morceaux à `tolerance` près : ce qu'on vise, et ce que le dessin
+/// trace à [`quart_de_pixel`] près.
 pub fn aplatir(morceaux: &[Morceau], tolerance: f64) -> Vec<Point> {
     let mut points = Vec::new();
     if let Some(premier) = morceaux.first() {

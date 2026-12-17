@@ -1,0 +1,84 @@
+[
+ {
+  "nom": "403 échelle — le dessin reprend son plancher",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "let tolerance = trace::quart_de_pixel(vp.scale);",
+  "apres": "let tolerance = 0.25 / vp.scale.max(1e-12);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "test_une_echelle"
+  ]
+ },
+ {
+  "nom": "403 échelle — le clic reprend son plancher",
+  "fichier": "crates/glucose-core/src/arrow.rs",
+  "avant": "let portee = BAND_PX / 2.0 / crate::types::Viewport::echelle_admise(scale);",
+  "apres": "let portee = BAND_PX / 2.0 / scale.max(1e-6);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "test_une_echelle"
+  ]
+ },
+ {
+  "nom": "403 échelle — la loi sans plancher",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "        scale.max(Self::MIN_SCALE)\n",
+  "apres": "        scale\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_403_l_echelle"
+  ]
+ },
+ {
+  "nom": "403 échelle — le quart de pixel ne lit pas la loi",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "    0.25 / crate::types::Viewport::echelle_admise(scale)",
+  "apres": "    0.25 / scale.abs().max(1e-6)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_403_l_echelle"
+  ]
+ }
+]

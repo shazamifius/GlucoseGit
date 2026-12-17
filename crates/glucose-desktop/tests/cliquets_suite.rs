@@ -1503,3 +1503,38 @@ fn test_cliquet_15_le_bas_ne_nomme_jamais_le_haut() {
          dans un module neutre (fiche 322) : {fautes:#?}"
     );
 }
+
+// ── Une loi, un endroit : le plancher d'une échelle (fiche 403 § 1 point 5) ──────────────────
+
+/// **Aucune échelle ne se borne à la main.** Neuf conversions de pixels au monde avaient chacune
+/// leur plancher (`scale.max(1e-6)`, `1e-12`) ; il n'y en a plus qu'un, celui du modèle
+/// (`Viewport::echelle_admise`, `Viewport::MIN_SCALE`). Une ligne qui borne `scale` par `max`
+/// ailleurs recrée un plancher qui n'est pas le sien.
+#[test]
+fn test_une_echelle_ne_se_borne_que_par_le_modele() {
+    let fautes: Vec<String> = [src_core(), src_desktop()]
+        .iter()
+        .flat_map(|r| sources(r))
+        .flat_map(|s| {
+            let chemin = court(&s.chemin);
+            s.texte
+                .lines()
+                .map(nue)
+                .filter(|l| {
+                    // Un plancher : `scale.max(` suivi d'un nombre écrit (`1e-6`, `0.01`,
+                    // `f64::MIN_POSITIVE`), pas d'une autre échelle.
+                    l.split("scale.max(").skip(1).any(|apres| {
+                        apres.starts_with(|c: char| c.is_ascii_digit())
+                            || apres.starts_with("f64::")
+                    })
+                })
+                .map(|l| format!("{chemin} : {}", l.trim()))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        fautes.is_empty(),
+        "un plancher d'échelle écrit à la main ; passer par Viewport::echelle_admise :\n{}",
+        fautes.join("\n")
+    );
+}

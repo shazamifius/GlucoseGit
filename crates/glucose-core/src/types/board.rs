@@ -32,6 +32,14 @@ impl Viewport {
     /// Au-delà, un glisser sauterait de plus d'un pixel. C'était ×50, une borne héritée (fiche
     /// 09 § 1) ; il a demandé de pouvoir zoomer « beaucoup plus ».
     pub const MAX_SCALE: f64 = (1u32 << crate::fixed::FRAC_BITS) as f64;
+    /// **L'échelle par laquelle on divise des pixels pour les mettre au monde**, jamais sous celle du
+    /// modèle (fiche 403 § 1 point 5). Une vue normalisée ne descend pas plus bas ; une échelle
+    /// passée à la main (un calcul, une épreuve, `NaN`) ne divise jamais par zéro. Neuf planchers
+    /// recopiés (`1e-6`, `1e-12`) n'avaient pas d'autre sens que celui-ci.
+    pub fn echelle_admise(scale: f64) -> f64 {
+        scale.max(Self::MIN_SCALE)
+    }
+
     /// Les deux bornes du modèle, sous la forme qu'attend [`Viewport::zoom_at`].
     pub const SCALE_RANGE: (f64, f64) = (Self::MIN_SCALE, Self::MAX_SCALE);
 
@@ -236,6 +244,21 @@ impl Default for Board {
 
 #[cfg(test)]
 mod tests {
+
+    /// Une échelle se divise sans jamais tomber sous celle du modèle (fiche 403 § 1 point 5).
+    #[test]
+    fn test_403_l_echelle_admise_est_celle_du_modele() {
+        assert_eq!(Viewport::echelle_admise(2.0), 2.0);
+        for basse in [0.0, -1.0, 1e-12, f64::NAN] {
+            assert_eq!(
+                Viewport::echelle_admise(basse),
+                Viewport::MIN_SCALE,
+                "{basse}"
+            );
+        }
+        let quart = crate::arrow::trace::quart_de_pixel(0.0);
+        assert_eq!(quart, 0.25 / Viewport::MIN_SCALE);
+    }
     use super::*;
     use crate::geometry::Point;
 
