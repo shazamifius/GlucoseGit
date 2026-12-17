@@ -28,6 +28,10 @@ LIGNES_NEUVES = [
     # 🐞 165 : le retard de la main.
     '{"type":"episode","instant_ms":1,"duree_ms":1,"geste":"redimensionner","images":1,'
     '"median_us":1,"p99_us":1,"pire_us":1,"retard_main_median_us":1,"retard_main_pire_us":1}',
+    # 🐞 185 : la frappe, comptée à part du curseur qui clignote.
+    '{"type":"episode","instant_ms":1,"duree_ms":1,"geste":"editer du texte","images":1,'
+    '"median_us":1,"p99_us":1,"pire_us":1,"frappes":1,"frappe_median_us":1,"frappe_p99_us":1,'
+    '"frappe_pire_us":1,"caracteres_max":1}',
     '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
     '"modele":1,"plafond":4096,"presentation":"fifo"}',
 ]

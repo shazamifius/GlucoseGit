@@ -38,6 +38,15 @@ export const TYPES = {
     // commencé, médiane et pire ; facultatif (les versions d'avant, et un épisode sans demande).
     retard_main_median_us: "entier?",
     retard_main_pire_us: "entier?",
+    // **La frappe** (🐞 184, 185) : les images qui suivent une touche qui écrit, comptées à part
+    // de celles du curseur qui clignote — leur nombre, leur médiane, leur p99, la pire — et le
+    // plus long texte édité pendant l'épisode, en caractères (un nombre, jamais le texte).
+    // Facultatif : les versions d'avant, et un épisode sans frappe, ne l'envoient pas.
+    frappes: "entier?",
+    frappe_median_us: "entier?",
+    frappe_p99_us: "entier?",
+    frappe_pire_us: "entier?",
+    caracteres_max: "entier?",
   },
   // **Où part le temps d'un épisode trop lent** (POSTES-1, fiche 63) : un poste de rendu, par
   // son nom fixé à la compilation, et ce qu'il a coûté pendant l'épisode.

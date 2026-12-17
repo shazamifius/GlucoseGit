@@ -68,6 +68,18 @@ test("🐞 165 : le retard de la main entre ; un retard négatif non", () => {
   assert.equal(validerSession(neuve.replace('"retard_main_pire_us":16000', '"retard_main_pire_us":-1')).ok, false);
 });
 
+test("🐞 185 : la frappe entre ; les versions d'avant aussi ; un compte negatif ou un texte non", () => {
+  const frappe = ',"frappes":12,"frappe_median_us":7000,"frappe_p99_us":31000,"frappe_pire_us":42000,"caracteres_max":18000}';
+  const neuve = SESSION.replace('"geste":"deplacer la vue"', '"geste":"editer du texte"').replace('"pire_us":27484}', '"pire_us":27484' + frappe);
+  assert.equal(validerSession(neuve).ok, true, validerSession(neuve).raison);
+  assert.equal(validerSession(SESSION).ok, true);
+  for (const mauvais of ['"frappes":-1', '"frappes":"douze"', '"frappes":1.5']) {
+    assert.equal(validerSession(neuve.replace('"frappes":12', mauvais)).ok, false, mauvais);
+  }
+  assert.equal(validerSession(neuve.replace('"caracteres_max":18000', '"caracteres_max":"bonjour"')).ok, false);
+  assert.equal(validerSession(neuve.replace('"frappes":12', '"frappes_ecrites":12')).ok, false);
+});
+
 test("un champ attendu manquant, ou le debut absent, refuse la session", () => {
   assert.equal(validerSession(SESSION.replace(',"duree_us":27484', "")).ok, false);
   assert.equal(validerSession(SESSION.split("\n").slice(1).join("\n")).ok, false);
