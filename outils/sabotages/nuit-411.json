@@ -1,40 +1,40 @@
 [
- {
-  "nom": "411 — la nuit : l'ancien parcours du 178 (colonne par colonne)",
-  "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
-  "avant": "        let (min_ci, min_cj) = (i64::from(self.min_ci), i64::from(self.min_cj));\n        let hauteur = self.hauteur().max(1);\n        // Une case de la plage tient toujours dans un `i32` : ses bornes en sont.\n        (0..self.nombre())\n            .map(move |k| ((min_ci + k / hauteur) as i32, (min_cj + k % hauteur) as i32))",
-  "apres": "        let r = *self;\n        (r.min_ci..=r.max_ci).flat_map(move |ci| (r.min_cj..=r.max_cj).map(move |cj| (ci, cj)))",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "fuzz_406"
-  ]
- },
- {
-  "nom": "411 — la nuit : l'ancien aplatissement du 177 (la courbe entière)",
-  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
-  "avant": "        trace::aplatir_dans(&self.morceaux, tolerance, [g, h, d, b], cote)",
-  "apres": "        let _ = ([g, h, d, b], cote);\n        trace::aplatir(&self.morceaux, tolerance)",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "fuzz_406"
-  ]
- }
+  {
+    "nom": "411 — la nuit : l'ancien parcours du 178 (colonne par colonne)",
+    "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
+    "avant": "        let (min_ci, min_cj) = (i64::from(self.min_ci), i64::from(self.min_cj));\n        let hauteur = self.hauteur().max(1);\n        // Une case de la plage tient toujours dans un `i32` : ses bornes en sont.\n        (0..self.nombre())\n            .map(move |k| ((min_ci + k / hauteur) as i32, (min_cj + k % hauteur) as i32))",
+    "apres": "        let r = *self;\n        (r.min_ci..=r.max_ci).flat_map(move |ci| (r.min_cj..=r.max_cj).map(move |cj| (ci, cj)))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "fuzz_406"
+    ]
+  },
+  {
+    "nom": "411 — la nuit : l'ancien aplatissement du 177 (la courbe entière)",
+    "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+    "avant": "        trace::aplatir_sous_le_trait(&self.morceaux, tolerance, [g, h, d, b], cote, plein)",
+    "apres": "        let _ = ([g, h, d, b], cote, plein);\n        trace::aplatir(&self.morceaux, tolerance)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "fuzz_406"
+    ]
+  }
 ]

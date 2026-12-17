@@ -231,6 +231,23 @@ pub type Cadre = [f64; 4];
 /// brisée là où leurs cadres se rencontrent. Une courbe vue qui n'est pas plus grande que l'écran
 /// ne se coupe jamais : sa ligne brisée est celle d'[`aplatir`], point pour point.
 pub fn aplatir_dans(morceaux: &[Morceau], tolerance: f64, cadre: Cadre, ecran: f64) -> Vec<Point> {
+    aplatir_sous_le_trait(morceaux, tolerance, cadre, ecran, None)
+}
+
+/// **[`aplatir_dans`], pour un trait qui peut couvrir l'écran** (🐞 183) : `plein` dit ce qu'on
+/// voit (`vu`, en unités du monde) et le rayon sous lequel le trait le couvre tout entier (sa plus
+/// fine demi-largeur moins un demi-pixel). Une part dont l'enveloppe, réunie à `vu`, tient dans ce
+/// rayon met chaque point vu à moins de ce rayon du tracé : l'écran est plein, et le reste du
+/// tracé n'y change rien. Sa corde, dans son enveloppe, le garde plein : elle la remplace. Une
+/// flèche d'épaisseur 10¹² vue de près se coupait sinon en millions de morceaux, tous « vus » dans
+/// un cadre grossi de 10¹⁴ pixels.
+pub fn aplatir_sous_le_trait(
+    morceaux: &[Morceau],
+    tolerance: f64,
+    cadre: Cadre,
+    ecran: f64,
+    plein: Option<(Cadre, f64)>,
+) -> Vec<Point> {
     let mut points = Vec::new();
     if let Some(premier) = morceaux.first() {
         points.push(premier.depart());
@@ -240,7 +257,7 @@ pub fn aplatir_dans(morceaux: &[Morceau], tolerance: f64, cadre: Cadre, ecran: f
         pile.push(*m);
         // La moitié de gauche se dépile d'abord : les points sortent dans l'ordre du tracé.
         while let Some(m) = pile.pop() {
-            let n = match m.decoupe(cadre, ecran) {
+            let n = match m.decoupe(cadre, ecran, plein) {
                 Decoupe::Moities(gauche, droite) => {
                     pile.push(droite);
                     pile.push(gauche);
@@ -297,6 +314,17 @@ fn taille(c: Cadre) -> f64 {
     (c[2] - c[0]).max(c[3] - c[1])
 }
 
+/// **Une part tient-elle tout ce qu'on voit sous le trait ?** La diagonale de son enveloppe
+/// réunie à `vu` borne la distance de tout point vu à tout point de la part : sous `rayon`, le
+/// trait couvre `vu` entier. Une enveloppe à `NaN` n'arrive pas ici : [`touche`] l'a écartée.
+fn couvre(e: Cadre, vu: Cadre, rayon: f64) -> bool {
+    let (l, h) = (
+        e[2].max(vu[2]) - e[0].min(vu[0]),
+        e[3].max(vu[3]) - e[1].min(vu[1]),
+    );
+    l.hypot(h) < rayon
+}
+
 /// Deux cadres se touchent-ils ? Jamais si l'un porte un `NaN` (un `min` de Rust ignore un
 /// `NaN` : une enveloppe n'en porte que si tous ses points en ont un).
 fn touche(a: Cadre, b: Cadre) -> bool {
@@ -325,9 +353,9 @@ impl Morceau {
     /// ne le sépare plus. Cela n'arrive que loin de l'origine, là où l'écart entre deux nombres
     /// du calcul dépasse l'écran (à 10³⁰⁰, 10²⁸⁴) : aucune ligne brisée n'y serait plus juste que
     /// sa corde, et la formule de Wang y demanderait 10¹⁴² tronçons. Sinon, la formule de Wang.
-    fn decoupe(&self, cadre: Cadre, ecran: f64) -> Decoupe {
+    fn decoupe(&self, cadre: Cadre, ecran: f64, plein: Option<(Cadre, f64)>) -> Decoupe {
         let enveloppe = self.enveloppe();
-        if !touche(enveloppe, cadre) {
+        if !touche(enveloppe, cadre) || plein.is_some_and(|(vu, r)| couvre(enveloppe, vu, r)) {
             return Decoupe::Corde;
         }
         let Self::Courbe { de, c1, c2, a } = *self else {

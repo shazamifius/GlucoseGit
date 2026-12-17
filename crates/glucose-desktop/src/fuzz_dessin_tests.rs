@@ -354,7 +354,7 @@ fn travail_tenu(app: &GlucoseApp) {
         };
         let p = f64::from(champ.portee());
         let cadre = [-p, -p, f64::from(ECRAN.0) + p, f64::from(ECRAN.1) + p];
-        let calcules = f.brisee(&vue, cadre, ECRAN).len();
+        let calcules = f.brisee(&vue, cadre, ECRAN, champ.plein()).len();
         let tolerance = trace::quart_de_pixel(vue.scale);
         let cote = trace::ecran_du_monde(f64::from(ECRAN.0.max(ECRAN.1)), vue.scale);
         let admis = trace::points_admis(&f.morceaux, tolerance, cote);

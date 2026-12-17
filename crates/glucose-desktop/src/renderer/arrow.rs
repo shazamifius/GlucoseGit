@@ -129,7 +129,7 @@ impl Fleche {
         let p = f64::from(champ.portee());
         let cadre = [-p, -p, f64::from(ecran.0) + p, f64::from(ecran.1) + p];
         let points: Vec<(f64, f64)> = self
-            .brisee(vp, cadre, ecran)
+            .brisee(vp, cadre, ecran, champ.plein())
             .into_iter()
             .map(a_l_ecran)
             .collect();
@@ -142,18 +142,25 @@ impl Fleche {
     }
 
     /// **La ligne brisée que le clic vise**, en unités du monde, au même quart de pixel : aplatie
-    /// dans `cadre` (des pixels de l'écran) seulement, coupée à la taille de l'écran (🐞 177).
+    /// dans `cadre` (des pixels de l'écran) seulement, coupée à la taille de l'écran (🐞 177) ;
+    /// une part qui couvre l'écran sous `plein` pixels réduite à sa corde (🐞 183).
     pub(crate) fn brisee(
         &self,
         vp: &Viewport,
         cadre: [f64; 4],
         ecran: (f32, f32),
+        plein: f32,
     ) -> Vec<(f64, f64)> {
         let (g, h) = vp.vers_le_monde((cadre[0], cadre[1]));
         let (d, b) = vp.vers_le_monde((cadre[2], cadre[3]));
         let tolerance = trace::quart_de_pixel(vp.scale);
         let cote = trace::ecran_du_monde(f64::from(ecran.0.max(ecran.1)), vp.scale);
-        trace::aplatir_dans(&self.morceaux, tolerance, [g, h, d, b], cote)
+        // Ce qu'on voit, et le rayon où le trait le couvre, en unités du monde (🐞 183).
+        let (vg, vh) = vp.vers_le_monde((0.0, 0.0));
+        let (vd, vb) = vp.vers_le_monde((f64::from(ecran.0), f64::from(ecran.1)));
+        let rayon = vp.vers_le_monde((f64::from(plein), 0.0)).0 - vg;
+        let plein = Some(([vg, vh, vd, vb], rayon));
+        trace::aplatir_sous_le_trait(&self.morceaux, tolerance, [g, h, d, b], cote, plein)
     }
 
     /// **Ce que la flèche multiplie à ses longueurs d'écran et à l'opacité de son trait** (LIEN-1) :
@@ -466,3 +473,6 @@ mod parente_4_tests;
 #[cfg(test)]
 #[path = "arrow/demesure_177_tests.rs"]
 mod demesure_177_tests;
+#[cfg(test)]
+#[path = "arrow/epaisse_183_tests.rs"]
+mod epaisse_183_tests;

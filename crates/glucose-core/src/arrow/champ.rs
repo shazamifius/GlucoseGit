@@ -117,6 +117,13 @@ impl Champ {
         self.halo[0].max(self.ame[0]) + DEMI_PIXEL
     }
 
+    /// **Le rayon sous lequel le tracé couvre un pixel de toutes ses couches** (🐞 183) : la plus
+    /// fine demi-largeur, moins le demi-pixel du filtre. Un pixel plus proche que cela du tracé
+    /// reçoit tout le halo et tout le trait, quel que soit le reste du tracé.
+    pub fn plein(&self) -> f32 {
+        self.halo[0].min(self.ame[0]) - DEMI_PIXEL
+    }
+
     /// La couleur du dégradé en ce point.
     pub fn teinte(&self, x: f32, y: f32) -> [f32; 3] {
         let [ax, ay, bx, by] = self.axe;

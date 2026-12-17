@@ -19,6 +19,13 @@ fn cadre_de(f: &Fleche, z: f64, ecran: (f32, f32)) -> [f64; 4] {
     [-p, -p, f64::from(ecran.0) + p, f64::from(ecran.1) + p]
 }
 
+/// Le rayon où le trait couvre l'écran, comme le dessin le lit (🐞 183).
+fn plein_de(f: &Fleche, z: f64) -> f32 {
+    (f.champ(&vue(z), WorldScale::new(z, 1.0), ECRAN_DU_CHEMIN))
+        .expect("un champ")
+        .plein()
+}
+
 /// Une image entière de l'application, sans écran.
 fn image(app: &mut crate::app::GlucoseApp, pixmap: &mut tiny_skia::Pixmap) {
     let overlay = crate::params::SceneOverlay::sans_rien(&app.active_guides);
@@ -100,7 +107,10 @@ fn test_177_a_toute_taille_du_monde_ce_que_demande_l_ecran() {
             let champ = champ_de(&f, z);
             let p = f64::from(champ.portee());
             let cadre = [-p, -p, f64::from(ECRAN.0) + p, f64::from(ECRAN.1) + p];
-            let _ = envoi.send((f.brisee(&vue(z), cadre, ECRAN).len(), champ.segments.len()));
+            let _ = envoi.send((
+                f.brisee(&vue(z), cadre, ECRAN, champ.plein()).len(),
+                champ.segments.len(),
+            ));
         });
         let (calcules, vus) = fin
             .recv_timeout(std::time::Duration::from_secs(20))
@@ -260,7 +270,12 @@ fn test_177_une_courbe_posee_au_bord_du_monde_se_dessine() {
             ..v_courbe(1.0)
         };
         let calcules = f
-            .brisee(&vue, cadre_de(&f, scale, ECRAN_DU_CHEMIN), ECRAN_DU_CHEMIN)
+            .brisee(
+                &vue,
+                cadre_de(&f, scale, ECRAN_DU_CHEMIN),
+                ECRAN_DU_CHEMIN,
+                plein_de(&f, scale),
+            )
             .len();
         // Et l'image entière, comme à l'écran.
         let mut pixmap = tiny_skia::Pixmap::new(640, 400).expect("pixmap");

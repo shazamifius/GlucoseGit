@@ -362,6 +362,20 @@ fn test_177_une_part_que_le_calcul_ne_separe_plus_devient_sa_corde() {
         taille(part.enveloppe()) > 1000.0,
         "aveugle : la part doit dépasser l'écran"
     );
-    let decoupe = part.decoupe(autour((x, x), 500.0), 1000.0);
+    let decoupe = part.decoupe(autour((x, x), 500.0), 1000.0, None);
     assert!(matches!(decoupe, Decoupe::Corde), "elle se coupe encore");
+}
+
+/// **🐞 183 — la loi du trait plein, exactement** (fiche 419) : une part couvre ce qu'on voit
+/// quand la **diagonale** de son enveloppe réunie au vu est sous le rayon — pas son plus grand
+/// côté. Une enveloppe de 3 × 4 sur un vu ponctuel : diagonale 5.
+#[test]
+fn bug_183_une_part_couvre_le_vu_sous_sa_diagonale() {
+    let (e, vu) = ([0.0, 0.0, 3.0, 4.0], [0.0, 0.0, 0.0, 0.0]);
+    assert!(!couvre(e, vu, 5.0), "à 5, la diagonale n'est pas dessous");
+    assert!(couvre(e, vu, 5.001));
+    assert!(
+        !couvre(e, [10.0, 0.0, 10.0, 0.0], 5.001),
+        "le vu compte dans la réunion"
+    );
 }
