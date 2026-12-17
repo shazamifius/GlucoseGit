@@ -59,8 +59,8 @@
  {
   "nom": "178 — le parcours n'annonce rien",
   "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
-  "avant": ".fetch_update(Relaxed, Relaxed, |t| Some(t.saturating_add(annonce)));",
-  "apres": ".fetch_update(Relaxed, Relaxed, |t| Some(t.saturating_add(annonce * 0)));",
+  "avant": "saturating_add(annonce), Relaxed)",
+  "apres": "saturating_add(annonce * 0), Relaxed)",
   "cmd": [
    "bash",
    "outils/borne.sh",

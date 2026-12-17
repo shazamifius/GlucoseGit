@@ -83,9 +83,11 @@ impl SpatialHash {
     pub(super) fn parcourir(&self, plage: CellRange) -> impl Iterator<Item = (i32, i32)> + use<> {
         let cases = plage.cells();
         let annonce = cases.size_hint().1.map_or(u64::MAX, |n| n as u64);
-        let _ = self
-            .tours
-            .fetch_update(Relaxed, Relaxed, |t| Some(t.saturating_add(annonce)));
+        // Lire puis écrire, et non `fetch_add` : l'annonce d'un parcours sans fin (`u64::MAX`) doit
+        // saturer, pas faire le tour. Deux requêtes simultanées peuvent perdre une annonce : c'est
+        // un compte d'épreuve, que les épreuves lisent sur un seul fil.
+        self.tours
+            .store(self.tours.load(Relaxed).saturating_add(annonce), Relaxed);
         cases
     }
 
