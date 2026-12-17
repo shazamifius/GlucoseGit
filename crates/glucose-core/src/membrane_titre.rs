@@ -109,11 +109,15 @@ impl Annotation {
     /// **Tout ce qui a de l'encre** : la boîte englobante ([`Annotation::bounds`]), et, pour une
     /// membrane titrée, la bande de son titre au-dessus de son bord (TITRE-1) — [`vue`].
     pub fn encre(&self) -> Rect {
-        let titree = match self {
-            Annotation::Membrane { text, .. } => porte_un_titre(text.as_deref()),
-            _ => false,
-        };
-        vue(self.bounds(), titree)
+        vue(self.bounds(), porte_un_titre(self.titre_de_membrane()))
+    }
+
+    /// **Le titre d'une membrane** (son texte) ; aucun pour un autre nœud.
+    pub fn titre_de_membrane(&self) -> Option<&str> {
+        match self {
+            Annotation::Membrane { text, .. } => text.as_deref(),
+            _ => None,
+        }
     }
 }
 

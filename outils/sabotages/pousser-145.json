@@ -97,8 +97,8 @@
   {
     "nom": "POUSSER-145 — la membrane oublie les poussés",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": ".filter_map(|&(r, n)| Some((depart[r].rect()?, n)))",
-    "apres": ".filter_map(|_| None::<(Rect, Rect)>)",
+    "avant": "(pousses.iter().copied())",
+    "apres": "(pousses.iter().copied().take(0))",
     "cmd": [
       "cargo",
       "test",

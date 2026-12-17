@@ -141,9 +141,9 @@
  },
  {
   "nom": "CADRE-92 : la marge de droite oubliée",
-  "fichier": "crates/glucose-core/src/store/etirer.rs",
-  "avant": "            width: rect.width.max(droite + marge),",
-  "apres": "            width: rect.width.max(droite),",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "d = d.max(encre.right() + marge);",
+  "apres": "d = d.max(encre.right());",
   "cmd": [
    "bash",
    "outils/borne.sh",

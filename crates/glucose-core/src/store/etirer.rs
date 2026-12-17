@@ -10,6 +10,7 @@
 //! Une fonction, appelée à chaque changement d'étendue : le passage au mode étiré, le dépôt d'un
 //! nœud dedans, la boîte tirée à la poignée.
 
+use super::cadre::{cadre_que_demande, encre_de, Cotes};
 use super::Store;
 use crate::geometry::Rect;
 use crate::types::{Annotation, MembraneMode};
@@ -30,40 +31,23 @@ impl Store {
     }
 
     /// **La boîte qu'une membrane doit avoir pour contenir son contenu**, avec la marge de son mode
-    /// à droite et en bas (la loi du cadre, `store/cadre.rs`) : la sienne, ou plus grande. `None`
+    /// à droite et en bas (la loi du cadre, [`cadre_que_demande`] — en haut et à gauche, c'est le
+    /// contenu qui glisse : `dans_la_marge`) : la sienne, ou plus grande. `None`
     /// pour une minimisée, ou si elle contient déjà tout.
     pub(super) fn boite_qui_contient(&self, board_id: &str, membrane: &str) -> Option<Rect> {
         let (rect, marge) = self.cadre_et_marge(board_id, membrane)?;
         let b = self.project.boards.iter().find(|b| b.id == board_id)?;
         // Un seul passage, sans copie : ce que la membrane porte, directement (pas de `SpaceItem`
         // par nœud — sur un grand tableau, ces copies coûtaient plus que la poussée).
-        let (mut droite, mut bas, mut porte) = (0.0_f64, 0.0_f64, false);
-        let mut compter = |r: Rect| {
-            droite = droite.max(r.right() - rect.left);
-            bas = bas.max(r.bottom() - rect.top);
-            porte = true;
-        };
-        for a in b
-            .annotations
-            .iter()
+        let annotations = (b.annotations.iter())
             .filter(|a| a.membrane_id() == Some(membrane))
-        {
-            if let Some(r) = a.rect() {
-                compter(r);
-            }
-        }
-        for i in b
-            .images
-            .iter()
+            .filter_map(|a| Some(encre_de(a.rect()?, a.titre_de_membrane())));
+        let images = (b.images.iter())
             .filter(|i| i.membrane_id.as_deref() == Some(membrane))
-        {
-            compter(i.rect());
-        }
-        let voulue = Rect {
-            width: rect.width.max(droite + marge),
-            height: rect.height.max(bas + marge),
-            ..rect
-        };
+            .map(|i| i.rect());
+        let mut porte = false;
+        let portes = annotations.chain(images).inspect(|_| porte = true);
+        let voulue = cadre_que_demande(rect, marge, portes.map(|e| (e, Cotes::DROITE_ET_BAS)));
         (porte && voulue != rect).then_some(voulue)
     }
 

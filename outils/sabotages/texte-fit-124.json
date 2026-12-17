@@ -24,8 +24,8 @@
  {
   "nom": "TEXT-FIT-2 — sans l'écart du cadre",
   "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "        let voulu = bas + MARGE_DE_MEMBRANE;",
-  "apres": "        let voulu = bas;",
+  "avant": "cadre_que_demande(cadre, marge, [jusqu_a])",
+  "apres": "cadre_que_demande(cadre, 0.0, [jusqu_a])",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

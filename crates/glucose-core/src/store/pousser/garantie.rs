@@ -2,6 +2,7 @@
 //! poussée recouvre de neuf s'écarte du côté où la boîte a grandi, sur un seul axe.
 
 use super::*;
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 
 fn r(x: f64, y: f64, l: f64, h: f64) -> Rect {
     Rect::new(x, y, l, h)
@@ -176,4 +177,57 @@ fn garantie_la_membrane_grandit_a_gauche_sans_emporter_son_contenu() {
         Some(tiree),
         "le contenu n'a pas suivi la membrane"
     );
+}
+
+/// **🐞 166 : la membrane grandit vers le haut par la loi du cadre** (le chef, 6 h 07). Dans une
+/// mère, une membrane titrée est poussée vers le haut par un texte qu'on tire par sa poignée du
+/// haut : la mère grandit jusqu'à l'encre de la poussée — son titre compris —, plus sa marge. Son
+/// titre ne sort pas de la mère, et le haut de la mère est celui que la règle de la main
+/// (`dans_la_marge`) exige : aucun glissement à faire. Avec la marge recopiée (32 sous la boîte, sans
+/// le titre), le titre sortait par le haut.
+#[test]
+fn garantie_166_la_membrane_titree_poussee_vers_le_haut_garde_son_titre_dans_sa_mere() {
+    let mut store = Store::new("garantie-166");
+    let b = store.project.active_board_id.clone();
+    let mut mere = Annotation::membrane("mere", 0.0, 0.0, 800.0, 600.0);
+    let mut fille = Annotation::membrane("fille", 40.0, 100.0, 400.0, 200.0);
+    for (m, titre) in [
+        (&mut mere, "La mère"),
+        (&mut fille, "Un long titre de membrane"),
+    ] {
+        if let Annotation::Membrane { text, .. } = m {
+            *text = Some(titre.to_string());
+        }
+    }
+    fille.set_membrane_id(Some("mere".into()));
+    let depart = r(40.0, 330.0, 400.0, 50.0);
+    if let Some(board) = store.active_board_mut() {
+        board.annotations = vec![mere, fille, texte("t", depart, Some("mere"))];
+    }
+    let mut origines = vec![("t".to_string(), depart)];
+    store.set_annotation_rect(&b, "t", r(40.0, 200.0, 400.0, 180.0));
+    store.pousser_en_ecrivant(&b, &mut origines, "t");
+    let lire = |id: &str| store.project.annotation(&b, id).cloned().expect(id);
+    let (mere, fille) = (lire("mere").rect().expect("mère"), lire("fille"));
+    assert_eq!(
+        fille.rect().map(|f| f.bottom()),
+        Some(170.0),
+        "la fille poussée en haut"
+    );
+    let encre = fille.encre();
+    assert!(
+        encre.top < fille.rect().expect("fille").top,
+        "la fille porte un titre"
+    );
+    assert_eq!(
+        mere.top,
+        encre.top - MARGE_DE_MEMBRANE,
+        "le haut de la mère"
+    );
+    assert_eq!(
+        store.dans_la_marge(&b, "mere", encre),
+        (0.0, 0.0),
+        "le titre de la fille est dans la marge de sa mère"
+    );
+    assert_eq!(mere.bottom(), 600.0, "son bas n'a pas bougé");
 }

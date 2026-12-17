@@ -41,9 +41,9 @@
  },
  {
   "nom": "198 — la membrane descend pour un bas qui n'avance pas",
-  "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "if apres.bottom() > avant.bottom() {",
-  "apres": "if true {",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "bas: apres.bottom() > avant.bottom(),",
+  "apres": "bas: true,",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -61,8 +61,8 @@
  },
  {
   "nom": "198 — la membrane ne grandit pas à droite",
-  "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "                d = d.max(apres.right() + MARGE_DE_MEMBRANE);\n",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "            d = d.max(encre.right() + marge);\n",
   "apres": "",
   "cmd": [
    "bash",

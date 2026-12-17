@@ -1,6 +1,7 @@
 //! TEXT-FIT-2 — un texte qui grandit pousse sa membrane (fiche 124).
 
 use super::*;
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 
 fn texte(id: &str, (x, y, l, h): (f64, f64, f64, f64), dans: Option<&str>) -> Annotation {
     let mut a = Annotation::text(id, x, y, id);

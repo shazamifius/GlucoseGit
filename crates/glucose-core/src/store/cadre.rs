@@ -29,15 +29,90 @@ pub(crate) fn marge_du_cadre(mode: MembraneMode) -> Option<f64> {
     (mode != MembraneMode::Minimized).then_some(MARGE_DE_MEMBRANE)
 }
 
+/// **La marge du cadre d'un nœud** : celle de son mode s'il est une membrane qui en a une.
+pub(crate) fn marge_de(a: &Annotation) -> Option<f64> {
+    match a {
+        Annotation::Membrane { mode, .. } => marge_du_cadre(*mode),
+        _ => None,
+    }
+}
+
+/// **Les côtés qu'un nœud porté peut faire grandir** : la main, à droite et en bas
+/// ([`Cotes::DROITE_ET_BAS`]) ; la poussée, là où il a avancé ([`Cotes::avances`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Cotes {
+    pub gauche: bool,
+    pub haut: bool,
+    pub droite: bool,
+    pub bas: bool,
+}
+
+impl Cotes {
+    pub const DROITE_ET_BAS: Cotes = Cotes {
+        gauche: false,
+        haut: false,
+        droite: true,
+        bas: true,
+    };
+
+    /// Les côtés où `apres` dépasse `avant` : seul ce qui avance pousse (fiche 124).
+    pub fn avances(avant: Rect, apres: Rect) -> Cotes {
+        Cotes {
+            gauche: apres.left < avant.left,
+            haut: apres.top < avant.top,
+            droite: apres.right() > avant.right(),
+            bas: apres.bottom() > avant.bottom(),
+        }
+    }
+}
+
+/// **Ce que l'œil voit d'un nœud** (🐞 93) : sa boîte, et la bande de son titre pour une membrane
+/// titrée — ce sur quoi la loi du cadre se mesure.
+pub fn encre_de(boite: Rect, titre: Option<&str>) -> Rect {
+    crate::membrane_titre::vue(boite, crate::membrane_titre::porte_un_titre(titre))
+}
+
+/// **Le cadre que demande ce contenu** (🐞 166, la loi du cadre, une seule) : `cadre`, grandi de
+/// chaque côté permis où l'encre d'un nœud porté, plus `marge`, le dépasse ; jamais plus petit. Ce
+/// qui ne dépasse nulle part le rend au bit près. La main (`boite_qui_contient`), la poussée
+/// (`pousser_en_ecrivant`) et le chargement (TEXT-FIT-2) passent tous par elle. `dans_la_marge`
+/// n'est pas une seconde loi : c'est un autre geste — le contenu glisse au lieu que le cadre grandisse.
+pub fn cadre_que_demande(
+    cadre: Rect,
+    marge: f64,
+    portes: impl IntoIterator<Item = (Rect, Cotes)>,
+) -> Rect {
+    let (mut g, mut h, mut d, mut b) = (cadre.left, cadre.top, cadre.right(), cadre.bottom());
+    for (encre, cotes) in portes {
+        if cotes.gauche {
+            g = g.min(encre.left - marge);
+        }
+        if cotes.haut {
+            h = h.min(encre.top - marge);
+        }
+        if cotes.droite {
+            d = d.max(encre.right() + marge);
+        }
+        if cotes.bas {
+            b = b.max(encre.bottom() + marge);
+        }
+    }
+    let large = g < cadre.left || d > cadre.right();
+    let haute = h < cadre.top || b > cadre.bottom();
+    Rect::new(
+        g,
+        h,
+        if large { d - g } else { cadre.width },
+        if haute { b - h } else { cadre.height },
+    )
+}
+
 impl Store {
     /// **La marge et la boîte de cette membrane**, si elle en a une.
     pub(super) fn cadre_et_marge(&self, board_id: &str, membrane: &str) -> Option<(Rect, f64)> {
         let b = self.project.boards.iter().find(|b| b.id == board_id)?;
         let a = b.annotation(membrane)?;
-        let Annotation::Membrane { mode, .. } = a else {
-            return None;
-        };
-        Some((a.rect()?, marge_du_cadre(*mode)?))
+        Some((a.rect()?, marge_de(a)?))
     }
 
     /// **Le vecteur qui met la boîte `vue` dans la marge de `membrane`**, à gauche et en haut,

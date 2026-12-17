@@ -16,10 +16,10 @@
 //! Une loi, deux appelants : le chargement, qui ajuste chaque carte à son texte hors du journal
 //! (`ajuster_les_cartes`), et la saisie, dans le geste qu'elle a ouvert ([`Store::pousser_en_ecrivant`], qui pousse aussi les voisins (fiche 145), et à droite ce qu'un texte libre élargi atteint (fiche 198)).
 
+use super::cadre::{cadre_que_demande, encre_de, marge_de, Cotes};
 use super::zones::ECART;
 use super::Store;
 use crate::geometry::Rect;
-use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::types::{Annotation, Board};
 
 /// **Ce que la loi de la fiche 145 lit d'un nœud** : son nom, sa boîte, sa membrane — un nœud, ou un
@@ -34,6 +34,14 @@ pub trait Boite {
     fn mur(&self) -> bool {
         false
     }
+    /// Le titre d'une membrane : il compte dans son encre (🐞 93, 166).
+    fn titre(&self) -> Option<&str> {
+        None
+    }
+    /// La marge de son cadre, si c'est une membrane qui en a une (`marge_du_cadre`).
+    fn marge(&self) -> Option<f64> {
+        None
+    }
 }
 
 impl Boite for Annotation {
@@ -46,6 +54,12 @@ impl Boite for Annotation {
     fn membrane_id(&self) -> Option<&str> {
         Annotation::membrane_id(self)
     }
+    fn titre(&self) -> Option<&str> {
+        self.titre_de_membrane()
+    }
+    fn marge(&self) -> Option<f64> {
+        marge_de(self)
+    }
 }
 
 /// **Un nœud à sa place d'origine** (fiche 145, la voie sans copie) : la boîte qu'il avait quand
@@ -56,6 +70,7 @@ pub struct AOrigine<'a> {
     membrane: Option<&'a str>,
     cadre: Option<Rect>,
     mur: bool,
+    noeud: Option<&'a Annotation>,
 }
 
 impl Boite for AOrigine<'_> {
@@ -71,6 +86,12 @@ impl Boite for AOrigine<'_> {
     fn mur(&self) -> bool {
         self.mur
     }
+    fn titre(&self) -> Option<&str> {
+        self.noeud.and_then(Annotation::titre_de_membrane)
+    }
+    fn marge(&self) -> Option<f64> {
+        self.noeud.and_then(marge_de)
+    }
 }
 
 /// Le tableau vu à son départ : chaque nœud touché ramené à son origine.
@@ -81,22 +102,24 @@ pub(super) fn a_l_origine<'a>(board: &'a Board, origines: &[(String, Rect)]) -> 
         origines.iter().map(|o| (o.0.as_str(), o.1)).collect();
     // Les annotations d'abord, puis les photos (🐞 78) : un rang au-delà des annotations est une photo.
     let annotations =
-        (board.annotations.iter()).map(|n| (n.id(), n.membrane_id(), n.rect(), false));
+        (board.annotations.iter()).map(|n| (n.id(), n.membrane_id(), n.rect(), false, Some(n)));
     let photos = (board.images.iter()).map(|i| {
         (
             i.id.as_str(),
             i.membrane_id.as_deref(),
             Some(i.bounds()),
             i.locked,
+            None,
         )
     });
     annotations
         .chain(photos)
-        .map(|(id, membrane, rect, mur)| AOrigine {
+        .map(|(id, membrane, rect, mur, noeud)| AOrigine {
             id,
             membrane,
             cadre: table.get(id).copied().or(rect),
             mur,
+            noeud,
         })
         .collect()
 }
@@ -122,10 +145,19 @@ fn membranes_poussees(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(us
         if poussees.iter().any(|&(r, _)| r == rang) {
             break;
         }
-        let Some(cadre) = annotations[rang].rect() else {
+        let (Some(cadre), Some(marge)) = (annotations[rang].rect(), marge_de(&annotations[rang]))
+        else {
             break;
         };
-        let voulu = bas + MARGE_DE_MEMBRANE;
+        // La loi du cadre (🐞 166) : ce qui descend jusqu'à `bas`, vu par son seul bas.
+        let jusqu_a = (
+            Rect::new(cadre.left, bas, 0.0, 0.0),
+            Cotes {
+                bas: true,
+                ..Cotes::default()
+            },
+        );
+        let voulu = cadre_que_demande(cadre, marge, [jusqu_a]).bottom();
         if voulu <= cadre.bottom() {
             break;
         }
@@ -167,50 +199,33 @@ pub fn pousser_en_ecrivant<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec
     let mut faits: Vec<(usize, Rect)> = Vec::new();
     let (mut qui, mut neuve) = (id.to_string(), neuve);
     while faits.len() <= depart.len() {
-        let Some(cadre) = depart.iter().find(|a| a.id() == qui).and_then(|a| a.rect()) else {
+        let Some(i) = depart.iter().position(|a| a.id() == qui) else {
             break;
         };
         let pousses = voisins_pousses(depart, &qui, neuve);
-        let avances: Vec<(Rect, Rect)> = (pousses.iter())
-            .filter_map(|&(r, n)| Some((depart[r].rect()?, n)))
-            .chain(std::iter::once((cadre, neuve)))
+        // Ce qui a avancé en elle : son encre (le titre d'une membrane compris, 🐞 93), et les côtés
+        // où il a avancé — seul ce qui avance pousse (fiche 124).
+        let portes: Vec<(Rect, Cotes)> = (pousses.iter().copied())
+            .chain(std::iter::once((i, neuve)))
+            .filter_map(|(r, n)| {
+                Some((
+                    encre_de(n, depart[r].titre()),
+                    Cotes::avances(depart[r].rect()?, n),
+                ))
+            })
             .collect();
         faits.extend(pousses);
-        let Some((rang, membrane)) = (depart.iter().find(|a| a.id() == qui))
-            .and_then(|a| a.membrane_id())
+        // Sa membrane grandit par la loi du cadre (🐞 166) ; une minimisée, sans marge, ne grandit pas.
+        let Some((rang, membrane, marge)) = (depart[i].membrane_id())
             .and_then(|m| depart.iter().position(|a| a.id() == m))
-            .and_then(|r| Some((r, depart[r].rect()?)))
+            .and_then(|r| Some((r, depart[r].rect()?, depart[r].marge()?)))
         else {
             break;
         };
-        let (mut g, mut h, mut d, mut b) = (
-            membrane.left,
-            membrane.top,
-            membrane.right(),
-            membrane.bottom(),
-        );
-        for (avant, apres) in avances {
-            if apres.left < avant.left {
-                g = g.min(apres.left - MARGE_DE_MEMBRANE);
-            }
-            if apres.top < avant.top {
-                h = h.min(apres.top - MARGE_DE_MEMBRANE);
-            }
-            if apres.right() > avant.right() {
-                d = d.max(apres.right() + MARGE_DE_MEMBRANE);
-            }
-            if apres.bottom() > avant.bottom() {
-                b = b.max(apres.bottom() + MARGE_DE_MEMBRANE);
-            }
-        }
-        if g >= membrane.left
-            && h >= membrane.top
-            && d <= membrane.right()
-            && b <= membrane.bottom()
-        {
+        let grandie = cadre_que_demande(membrane, marge, portes);
+        if grandie == membrane {
             break;
         }
-        let grandie = Rect::new(g, h, d - g, b - h);
         faits.push((rang, grandie));
         (qui, neuve) = (depart[rang].id().to_string(), grandie);
     }

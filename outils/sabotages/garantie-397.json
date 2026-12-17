@@ -139,8 +139,8 @@
  },
  {
   "nom": "397 — la membrane ne grandit pas à gauche",
-  "fichier": "crates/glucose-core/src/store/pousser.rs",
-  "avant": "                g = g.min(apres.left - MARGE_DE_MEMBRANE);\n",
+  "fichier": "crates/glucose-core/src/store/cadre.rs",
+  "avant": "            g = g.min(encre.left - marge);\n",
   "apres": "",
   "cmd": [
    "bash",
