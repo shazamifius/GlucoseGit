@@ -46,18 +46,6 @@ pub enum IconType {
     OriginesIndividuelles,
 }
 
-#[allow(dead_code)]
-pub fn draw_icon(
-    pixmap: &mut PixmapMut,
-    icon: IconType,
-    x: f32,
-    y: f32,
-    color: Color,
-    stroke_width: f32,
-) {
-    draw_icon_scaled(pixmap, icon, x, y, 14.0, color, stroke_width);
-}
-
 pub fn draw_icon_scaled(
     pixmap: &mut PixmapMut,
     icon: IconType,

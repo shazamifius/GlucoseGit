@@ -95,15 +95,6 @@ impl Rect {
         let bottom = self.bottom().max(other.bottom());
         Rect::new(left, top, right - left, bottom - top)
     }
-
-    pub fn corners(&self) -> [(&'static str, Point); 4] {
-        [
-            ("tl", Point::new(self.left, self.top)),
-            ("tr", Point::new(self.right(), self.top)),
-            ("bl", Point::new(self.left, self.bottom())),
-            ("br", Point::new(self.right(), self.bottom())),
-        ]
-    }
 }
 
 /// Point dans un rectangle ancré en haut-gauche.

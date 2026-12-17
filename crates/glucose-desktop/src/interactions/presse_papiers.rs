@@ -23,12 +23,6 @@ pub fn prendre_celui_du_systeme() {
     crate::plateforme::presse_papiers::tenir();
 }
 
-/// Le presse-papiers est-il celui du système ? Un fil de fond qui veut l'écrire lui-même doit
-/// le savoir : celui d'une épreuve vit sur le fil qui l'a ouvert.
-pub fn est_celui_du_systeme() -> bool {
-    DU_SYSTEME.load(Ordering::Relaxed)
-}
-
 /// Ce que porte le presse-papiers à soi d'un fil. Écrire l'une de ses formes efface les
 /// autres, comme dans celui du système.
 #[derive(Default)]

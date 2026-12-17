@@ -239,6 +239,14 @@ impl Chronique {
                 100.0 * part
             ));
         }
+        // Recompte au 18/09 (8ac7e7e3), jamais dite depuis : proche de 1, la table des noeuds
+        // se vide entre deux images, et aucune vignette construite ne peut servir.
+        if let Some(part) = self.part_recreee().filter(|p| *p > 0.0) {
+            t.push_str(&format!(
+                "  {:.0} % des photos posees ont du recreer leur entree -- sans vignette\n",
+                100.0 * part
+            ));
+        }
         // La grille de tuiles : ce qu'elle a epargne. C'est la mesure que les vignettes n'ont
         // jamais su donner, et c'est elle qui dit si TUILE-1 sert.
         if let Some(part) = self.part_de_tuiles_reprises() {

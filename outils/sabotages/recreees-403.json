@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "403 — la part recréée tue au rapport",
+  "fichier": "crates/glucose-desktop/src/chronique/rapport.rs",
+  "avant": "if let Some(part) = self.part_recreee().filter(|p| *p > 0.0) {",
+  "apres": "if let Some(part) = None::<f64> {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chronique"
+  ]
+ },
+ {
+  "nom": "403 — la part recréée dite même à zéro",
+  "fichier": "crates/glucose-desktop/src/chronique/rapport.rs",
+  "avant": "if let Some(part) = self.part_recreee().filter(|p| *p > 0.0) {",
+  "apres": "if let Some(part) = self.part_recreee() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "chronique"
+  ]
+ }
+]

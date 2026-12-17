@@ -343,3 +343,29 @@ fn test_le_rapport_dit_le_cout_par_tempo_et_ou_vont_les_images_ratees() {
 {t}"
     );
 }
+
+/// La part des entrées recréées se dit au rapport (fiche 403 § 1 point 6) : comptée depuis le
+/// 18/09, elle n'était lue par personne.
+#[test]
+fn test_le_rapport_dit_la_part_des_entrees_recreees() {
+    let mut c = Chronique::nouvelle();
+    for recreees in [3, 1] {
+        let mut vu = image(Geste::GlisserUnNoeud, 10_000);
+        vu.photos = 4;
+        vu.vignettes_recreees = recreees;
+        c.enregistrer(vu);
+    }
+    let r = c.rapport();
+    assert!(
+        r.contains("50 % des photos posees ont du recreer leur entree"),
+        "4 recréées sur 8 posées : {r}"
+    );
+    let mut calme = Chronique::nouvelle();
+    let mut vu = image(Geste::GlisserUnNoeud, 10_000);
+    vu.photos = 4;
+    calme.enregistrer(vu);
+    assert!(
+        !calme.rapport().contains("recreer"),
+        "aucune recréée : rien à dire"
+    );
+}
