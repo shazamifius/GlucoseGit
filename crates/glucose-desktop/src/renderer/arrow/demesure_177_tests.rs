@@ -198,12 +198,12 @@ fn viser_comme_le_dessin(densite: f32) -> Result<(), String> {
     Ok(())
 }
 
-/// **🐞 177, joué depuis ses portes** : un agent pose deux nœuds à 10¹⁵ de part et d'autre de
-/// l'origine (sa porte les admet) et les relie ; l'utilisateur rend la flèche courbe et y met un
+/// **🐞 177, joué depuis ses portes** : un agent pose deux nœuds au bord du monde, de part et
+/// d'autre de l'origine (le plus loin que sa porte admet depuis la fiche 409 ; 10¹⁵ avant) ; l'utilisateur rend la flèche courbe et y met un
 /// coude (ses deux gestes) ; il la regarde de près, à l'échelle 12,5. Avant, l'image demandait
 /// des centaines de millions de points, et Glucose mourait faute de mémoire.
 #[test]
-fn test_177_une_courbe_posee_a_1e15_se_dessine() {
+fn test_177_une_courbe_posee_au_bord_du_monde_se_dessine() {
     use crate::app::GlucoseApp;
     use glucose_core::types::Annotation;
     use std::sync::mpsc::{channel, RecvTimeoutError};
@@ -212,8 +212,8 @@ fn test_177_une_courbe_posee_a_1e15_se_dessine() {
     let fil = std::thread::spawn(move || {
         let mut app = GlucoseApp::new();
         for pose in [
-            r#"{"id":"haut","texte":"x","x":0,"y":-1000000000000000}"#,
-            r#"{"id":"bas","texte":"x","x":0,"y":1000000000000000}"#,
+            r#"{"id":"haut","texte":"x","x":0,"y":-8388000}"#,
+            r#"{"id":"bas","texte":"x","x":0,"y":8388000}"#,
         ] {
             let pose = crate::agents::json::Json::lire(pose).expect("JSON");
             app.executer_pour_un_agent("glucose_poser_texte", &pose)
@@ -237,7 +237,7 @@ fn test_177_une_courbe_posee_a_1e15_se_dessine() {
         app.store
             .regler_les_fleches(&tableau, std::slice::from_ref(&fleche), courbe);
         app.store
-            .insert_arrow_bend(&tableau, &fleche, 0, (1e15, 0.0));
+            .insert_arrow_bend(&tableau, &fleche, 0, (8_388_000.0, 0.0));
         // La vue sur le départ de la courbe, au bord du nœud du haut.
         let b = app.store.active_board().expect("tableau");
         let f = b
@@ -290,7 +290,7 @@ fn test_177_une_courbe_posee_a_1e15_se_dessine() {
     );
     let ecran = f64::from(ECRAN_DU_CHEMIN.0.max(ECRAN_DU_CHEMIN.1));
     let wang = (4.25 * ecran / 0.25_f64).sqrt().ceil() as usize;
-    let coupes = 2 * 2 * (2e15 * 12.5 / ecran).log2().ceil() as usize;
+    let coupes = 2 * 2 * (2.0 * 8_388_000.0 * 12.5 / ecran).log2().ceil() as usize;
     assert!(
         calcules <= 2 * wang + coupes + 1,
         "{calcules} points calculés pour une image, pour {wang} par morceau et {coupes} coupes"

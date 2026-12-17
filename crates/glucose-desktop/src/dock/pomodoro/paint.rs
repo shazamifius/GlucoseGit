@@ -3,6 +3,7 @@
 use super::{layout_pomodoro_panel, PomodoroPanelLayout, PomodoroState};
 use crate::dock::paint::{Brush, ButtonLook};
 use crate::params::ScaledRect;
+use crate::portee::Portee;
 use crate::typography::Face;
 use tiny_skia::{LineCap, Paint, PathBuilder, PixmapMut, Stroke};
 
@@ -103,7 +104,7 @@ fn draw_ring(
         line_cap: LineCap::Round,
         ..Default::default()
     };
-    pixmap.stroke_path(&arc, &paint, &stroke, brush.shift(), None);
+    pixmap.tracer(&arc, &paint, &stroke, brush.shift());
 }
 
 /// « 25:00 », centré dans l'anneau.

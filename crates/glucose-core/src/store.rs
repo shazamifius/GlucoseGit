@@ -132,6 +132,9 @@ pub struct Store {
     /// **La fenêtre des liens**, si elle est ouverte (LIEN-3, fiche 102) : un tableau de copies,
     /// montré à la place du tableau actif, à côté du projet — jamais dans le document.
     fenetre_des_liens: Option<fenetre::FenetreDesLiens>,
+    /// **Ce que la dernière adoption a ramené dans le monde** (fiche 409) : chaque nœud et ce
+    /// qu'il avait de plus loin. La porte qui a adopté le prend et le dit.
+    pub ramenes_au_monde: Vec<(crate::types::Id, f64)>,
 
     /// Pile d'annulation. Voir [`journal`] pour la loi de coût JRN-1.
     pub journal: journal::Journal,
@@ -209,6 +212,7 @@ impl Store {
             histoire_des_choix: histoire_des_choix::HistoireDesChoix::default(),
             histoire_de_la_vue: retour::HistoireDeLaVue::default(),
             fenetre_des_liens: None,
+            ramenes_au_monde: Vec::new(),
         }
     }
 

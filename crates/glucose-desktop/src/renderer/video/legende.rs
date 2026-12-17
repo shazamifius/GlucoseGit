@@ -7,6 +7,7 @@
 //! du nœud : tourné, elle tourne avec lui (fiche 198 § 6). Un nœud trop petit pour elle n'en porte
 //! pas — le menu « Retrouver le fichier… » reste.
 use crate::params::ViewPass;
+use crate::portee::Portee;
 use crate::renderer::magasin::Magasin;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::Store;
@@ -51,7 +52,8 @@ pub(crate) fn poser(
         if let Some(fond) = Rect::from_xywh(0.0, 0.0, l, bande) {
             let mut p = Paint::default();
             p.set_color(Color::from_rgba8(0, 0, 0, 160));
-            pixmap.fill_rect(fond, &p, repere, None);
+            let fond = tiny_skia::PathBuilder::from_rect(fond);
+            pixmap.remplir(&fond, &p, tiny_skia::FillRule::Winding, repere);
         }
         poser_le_texte(pixmap, typo, &texte, (largeur, repere));
     }
@@ -83,14 +85,7 @@ fn poser_le_texte(
         return;
     };
     typo.draw_text(&mut etiquette.as_mut(), texte, MARGE, MARGE, style);
-    pixmap.draw_pixmap(
-        0,
-        0,
-        etiquette.as_ref(),
-        &PixmapPaint::default(),
-        repere,
-        None,
-    );
+    pixmap.poser((0, 0), etiquette.as_ref(), &PixmapPaint::default(), repere);
 }
 
 /// **Tourné, le nœud garde sa légende** (fiche 198 § 6) : rendue comme l'application la rend,

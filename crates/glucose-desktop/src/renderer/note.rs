@@ -29,6 +29,7 @@ use super::richtext::draw::{draw_line, draw_line_selection};
 use super::richtext::{Ink, TextLayout};
 use super::scale::WorldScale;
 use super::{parse_hex_rgb, push_rounded_rect, TextEditSession};
+use crate::portee::Portee;
 use crate::theme::operator_color;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::resize::Handle;
@@ -315,12 +316,11 @@ fn fill(pixmap: &mut PixmapMut, path: &tiny_skia::Path, color: Color) {
         ..Default::default()
     };
     paint.set_color(color);
-    pixmap.fill_path(
+    pixmap.remplir(
         path,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
 }
 
@@ -334,7 +334,7 @@ fn stroke(pixmap: &mut PixmapMut, path: &tiny_skia::Path, color: Color, width: f
         width,
         ..Default::default()
     };
-    pixmap.stroke_path(path, &paint, &stroke, Transform::identity(), None);
+    pixmap.tracer(path, &paint, &stroke, Transform::identity());
 }
 
 /// L'anneau de sélection : une affordance, qui garde sa taille écran (exception SCALE-1) tant

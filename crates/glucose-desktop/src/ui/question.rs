@@ -29,6 +29,7 @@
 //! Il place ([`placer`]), dit quelle réponse est sous le doigt ([`reponse_sous`]) et dessine
 //! ([`dessiner`]) : le dessin et le toucher lisent la même mise en page (loi L4).
 
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::text::Selection;
@@ -571,12 +572,11 @@ fn remplir(
         ..Default::default()
     };
     paint.set_color(fond);
-    pixmap.fill_path(
+    pixmap.remplir(
         &path,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
     if let Some(bord) = bord {
         paint.set_color(bord);
@@ -584,7 +584,7 @@ fn remplir(
             width: 1.0,
             ..Default::default()
         };
-        pixmap.stroke_path(&path, &paint, &trait_fin, Transform::identity(), None);
+        pixmap.tracer(&path, &paint, &trait_fin, Transform::identity());
     }
 }
 

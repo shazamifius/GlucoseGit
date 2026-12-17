@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "180 — la porte laisse passer ce qui sort de la portée",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "        .all(|v| a_portee_de(v, d))",
+  "apres": "        .all(|_| true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180"
+  ]
+ },
+ {
+  "nom": "180 — un côté n'écrase plus ce qui le dépasse",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "            (true, 0) => (self.borne, p.1),",
+  "apres": "            (true, 0) => p,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180"
+  ]
+ },
+ {
+  "nom": "180 — une courbe à portée se coupe quand même",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "            } else if dehors == 0 || rabat.tient(&points) {",
+  "apres": "            } else if dehors == 0 {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180_rabattu"
+  ]
+ },
+ {
+  "nom": "180 — une courbe gardée entière ne repart plus de son point",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "            Some(p) if p != a => pb.line_to(f(a.0), f(a.1)),",
+  "apres": "            Some(p) if p != a => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180_rabattu"
+  ]
+ },
+ {
+  "nom": "180 — une quadratique devient une cubique",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "            PathSegment::QuadTo(c, p) => contour.push(Morceau::Quad(ici, pt(c), pt(p))),",
+  "apres": "            PathSegment::QuadTo(c, p) => contour.push(Morceau::Courbe(ici, pt(c), pt(c), pt(p))),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180_rabattu"
+  ]
+ },
+ {
+  "nom": "180 — le trait oublie ce qu'il peint hors du chemin",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "        let deborde = trait_.width * trait_.miter_limit.max(1.0) / 2.0 * echelle(ts);",
+  "apres": "        let deborde = 0.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180"
+  ]
+ },
+ {
+  "nom": "180 — une image transformée contourne la porte",
+  "fichier": "crates/glucose-desktop/src/portee.rs",
+  "avant": "        if ts.is_identity() {\n            self.draw_pixmap(",
+  "apres": "        if true {\n            self.draw_pixmap(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_180_une_image"
+  ]
+ }
+]

@@ -3,6 +3,7 @@
 
 use super::source::Source;
 use super::{lisibles, mode_de_report};
+use crate::portee::Portee;
 use tiny_skia::{FilterQuality, PixmapMut, PixmapPaint, Transform};
 
 /// Une boîte à l'écran : x, y, largeur, hauteur.
@@ -62,7 +63,7 @@ pub(super) fn poser_en_tournant(
             blend_mode: melange,
             opacity: presence,
         };
-        pixmap.draw_pixmap(0, 0, loaded, &paint, pose_source, None);
+        pixmap.poser((0, 0), loaded, &paint, pose_source);
         return (f64::from(sw) * f64::from(sh)) as u64;
     }
     // RECADRAGE-1 sur une image tournee : la boite du noeud, tournee, est le seul endroit ou
@@ -100,12 +101,6 @@ pub(super) fn poser_en_tournant(
         ),
         ..tiny_skia::Paint::default()
     };
-    pixmap.fill_path(
-        &fenetre,
-        &paint,
-        tiny_skia::FillRule::Winding,
-        rotation,
-        None,
-    );
+    pixmap.remplir(&fenetre, &paint, tiny_skia::FillRule::Winding, rotation);
     (f64::from(sw) * f64::from(sh)) as u64
 }

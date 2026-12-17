@@ -161,15 +161,13 @@ impl Store {
     /// [`Store::load_project`] rend.
     pub fn revoir(&mut self, project: Project) -> usize {
         self.project = project;
+        // Un document qui sort du monde y est ramené, hors du journal, et la porte le dit
+        // (fiche 405 § 6.4). La caméra et les signets s'y arrêtent au bord.
+        self.ramenes_au_monde = self.project.ramener_au_monde();
         // L'état a changé : la fenêtre des liens montrait ceux d'avant (LIEN-3).
         self.fenetre_des_liens = None;
         self.resync_next_id();
         let repaired = self.repair_domain_assignments();
-        // Fiche 09 § 1 : la caméra d'un fichier — abîmé, ou écrit par une autre version —
-        // entre dans le domaine du modèle comme toute autre écriture.
-        for b in &mut self.project.boards {
-            b.viewport = b.viewport.normalized();
-        }
         // JRN-2 : l'état vient d'être remplacé en dehors du journal ; ses index ne décrivent
         // plus rien. On vide plutôt que de garder une pile qui ment.
         self.journal.clear();

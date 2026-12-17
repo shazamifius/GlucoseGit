@@ -16,6 +16,7 @@
 //! généricité se résout à la compilation.
 
 use super::svg::{couleur, n, Svg};
+use crate::portee::Portee;
 use crate::typography::{TextStyle, Typography};
 use std::fmt::Write as _;
 use tiny_skia::{Color, LineCap, Paint, Path, PathSegment, PixmapMut, Rect, Stroke, Transform};
@@ -73,7 +74,7 @@ impl Surface for Pixels<'_, '_> {
         let paint = peinture(couleur);
         let regle = tiny_skia::FillRule::Winding;
         self.pixmap
-            .fill_path(chemin, &paint, regle, Transform::identity(), None);
+            .remplir(chemin, &paint, regle, Transform::identity());
     }
 
     fn tracer(&mut self, chemin: &Path, couleur: Color, trait_: Trait) {
@@ -87,7 +88,7 @@ impl Surface for Pixels<'_, '_> {
         };
         let paint = peinture(couleur);
         self.pixmap
-            .stroke_path(chemin, &paint, &stroke, Transform::identity(), None);
+            .tracer(chemin, &paint, &stroke, Transform::identity());
     }
 
     fn remplir_net(&mut self, rect: Rect, couleur: Color) {

@@ -365,19 +365,34 @@ fn fuzz_406_un_document_au_hasard_se_charge_se_dessine_et_se_reenregistre() {
     }
 }
 
-/// **Le gel, joué jusqu'à l'utilisateur** (fiche 406) : un agent pose un nœud à y = 10²⁰ — ce que
-/// sa porte admet, jusqu'à `BORNE_DU_MONDE` —, l'utilisateur y va (un résultat de la recherche,
-/// `voler_vers_le_noeud`), la caméra vole jusqu'à lui, et l'image se dessine. Avant, la grille
-/// n'en finissait plus : Glucose gelait, sans rien dire.
+/// **Le gel, joué jusqu'à l'utilisateur** (fiche 406) : un agent posait un nœud à y = 10²⁰,
+/// l'utilisateur y allait (un résultat de la recherche, `voler_vers_le_noeud`), et la grille n'en
+/// finissait plus : Glucose gelait, sans rien dire. Depuis la borne du monde (fiche 409), la porte
+/// des IA le refuse, la règle dans le refus ; le même nœud venu d'un fichier est ramené au bord du
+/// monde, et c'est là qu'on va, et que l'image se dessine.
 #[test]
-fn test_406_un_noeud_pose_a_1e20_par_un_agent_s_atteint_et_se_dessine() {
+fn test_406_un_noeud_a_1e20_est_refuse_ou_ramene_et_s_atteint() {
     let (envoi, fin) = channel();
     let fil = std::thread::spawn(move || {
         let mut app = GlucoseApp::new();
         let pose = r#"{"id":"loin","texte":"x","x":0,"y":100000000000000000000}"#;
         let pose = crate::agents::json::Json::lire(pose).expect("JSON");
-        app.executer_pour_un_agent("glucose_poser_texte", &pose)
-            .expect("l'agent pose");
+        let refus = app
+            .executer_pour_un_agent("glucose_poser_texte", &pose)
+            .expect_err("la porte des IA refuse ce qui sort du monde");
+        assert!(
+            refus.contains("8388608"),
+            "la règle dans le refus : {refus}"
+        );
+        let mut projet = app.store.project.clone();
+        let loin = Annotation::text("loin", 0.0, 1e20, "x");
+        projet.boards[0].annotations.push(loin);
+        app.adopter_le_projet(projet, Memoire::default());
+        assert_eq!(
+            app.store.ramenes_au_monde.len(),
+            1,
+            "ramené, et laissé à dire"
+        );
         assert!(app.voler_vers_le_noeud("loin"), "le nœud s'atteint");
         let ecran = glucose_core::membrane_focus::ScreenSize {
             width: 640.0,
@@ -403,8 +418,10 @@ fn test_406_un_noeud_pose_a_1e20_par_un_agent_s_atteint_et_se_dessine() {
             std::panic::resume_unwind(fil.join().expect_err("le fil est tombé"))
         }
     };
+    let (_, y) = vue.vers_le_monde((320.0, 200.0));
+    let bord = glucose_core::monde::MONDE;
     assert!(
-        vue.y.abs() > 1e15 && vue.scale >= 0.07,
-        "l'épreuve serait aveugle : la caméra doit être loin, la grille visible ({vue:?})"
+        y > bord - 1000.0 && vue.scale >= 0.07,
+        "l'épreuve serait aveugle : la caméra doit être au bord du monde, la grille visible ({vue:?})"
     );
 }

@@ -9,6 +9,7 @@
 
 use super::{CardLayout, Pass, TextCard};
 use crate::params::Pen;
+use crate::portee::Portee;
 use crate::renderer::handles::draw_resize_handles;
 use crate::renderer::pass::SELECTION_RING;
 use crate::renderer::richtext::hit::{line_of_offset, offset_to_x};
@@ -80,7 +81,7 @@ fn draw_card_ring(ctx: &Pass, pixmap: &mut PixmapMut, at: (f32, f32), layout: &C
         width: ctx.scale.screen(SELECTION_RING) * part,
         ..Default::default()
     };
-    pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+    pixmap.tracer(&path, &paint, &stroke, Transform::identity());
 }
 
 /// Le curseur d'édition, sur la ligne qui le porte.
@@ -217,19 +218,13 @@ fn plaque(pixmap: &mut PixmapMut, (x, y, w, h): (f32, f32, f32, f32), r: f32, th
         ..Default::default()
     };
     paint.set_color(theme.btn_bg);
-    pixmap.fill_path(
-        &path,
-        &paint,
-        FillRule::Winding,
-        Transform::identity(),
-        None,
-    );
+    pixmap.remplir(&path, &paint, FillRule::Winding, Transform::identity());
     paint.set_color(theme.btn_border);
     let filet = Stroke {
         width: 1.0,
         ..Default::default()
     };
-    pixmap.stroke_path(&path, &paint, &filet, Transform::identity(), None);
+    pixmap.tracer(&path, &paint, &filet, Transform::identity());
 }
 
 #[cfg(test)]

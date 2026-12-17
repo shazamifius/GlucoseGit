@@ -49,9 +49,10 @@ fn tout_est_fini(app: &GlucoseApp, apres: &str) -> usize {
 
 #[test]
 fn des_nombres_demesures_ne_font_ni_paniquer_ni_entrer_une_boite_non_finie() {
-    let mut poses = 0;
+    let (mut poses, mut refus) = (0, 0);
+    // Une taille ordinaire en plus : sans elle, toutes les tailles extrêmes sont refusées.
     for x in EXTREMES {
-        for l in EXTREMES {
+        for l in EXTREMES.iter().copied().chain(["400"]) {
             for (outil, corps) in [
                 (
                     "glucose_poser_texte",
@@ -65,7 +66,12 @@ fn des_nombres_demesures_ne_font_ni_paniquer_ni_entrer_une_boite_non_finie() {
                 ),
             ] {
                 let mut app = vide();
-                let _ = app.executer_pour_un_agent(outil, &args(&corps));
+                // Posé, ou refusé avec la règle — jamais tenu pour absent en silence (fiche 409).
+                if let Err(e) = app.executer_pour_un_agent(outil, &args(&corps)) {
+                    let dit = e.contains("hors du monde") || e.contains("n'est pas une taille");
+                    assert!(dit, "{corps} : refus sans sa règle : {e}");
+                    refus += 1;
+                }
                 poses += tout_est_fini(&app, &corps);
                 // Ce qu'un agent lit ensuite, et ce qu'il range, ne panique pas non plus.
                 let _ =
@@ -77,7 +83,7 @@ fn des_nombres_demesures_ne_font_ni_paniquer_ni_entrer_une_boite_non_finie() {
         }
     }
     assert!(
-        poses > 10,
-        "seulement {poses} nœuds posés : l'épreuve tourne à vide"
+        poses >= 4 && refus > 50,
+        "{poses} nœuds posés, {refus} refus : l'épreuve tourne à vide"
     );
 }

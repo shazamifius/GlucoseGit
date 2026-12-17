@@ -71,6 +71,7 @@ pub mod perf;
 pub mod persist;
 pub mod plateforme;
 pub mod plugins;
+pub mod portee;
 pub mod present;
 pub mod presets;
 pub mod recensement;
@@ -79,6 +80,8 @@ pub mod renderer;
 #[cfg(target_os = "macos")]
 #[doc(hidden)]
 pub use renderer::video::epreuves as epreuves_video;
+#[cfg(test)]
+mod dessin_monde_180_tests;
 #[cfg(test)]
 mod fuzz_dessin_tests;
 pub mod resolution;

@@ -5,6 +5,7 @@
 use super::{ACTION_LABEL_FONT, ACTION_LABEL_X};
 use crate::icons::{draw_icon_scaled, IconType};
 use crate::params::{ButtonState, ScaledRect};
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Stroke, Transform};
@@ -47,12 +48,11 @@ pub fn draw_tool_button(
         let mut pb = PathBuilder::new();
         push_ui_rounded_rect(&mut pb, x, y, w, h, 4.0 * scale);
         if let Some(path) = pb.finish() {
-            pixmap.fill_path(
+            pixmap.remplir(
                 &path,
                 &p,
                 tiny_skia::FillRule::Winding,
                 Transform::identity(),
-                None,
             );
         }
     }
@@ -75,7 +75,7 @@ pub fn draw_tool_button(
             4.0 * scale,
         );
         if let Some(path) = pb.finish() {
-            pixmap.stroke_path(&path, &sp, &stroke, Transform::identity(), None);
+            pixmap.tracer(&path, &sp, &stroke, Transform::identity());
         }
     }
 
@@ -130,12 +130,11 @@ fn fond_du_bouton(
         let mut pb = PathBuilder::new();
         push_ui_rounded_rect(&mut pb, x, y, w, h, rayon * scale);
         if let Some(path) = pb.finish() {
-            pixmap.fill_path(
+            pixmap.remplir(
                 &path,
                 &p,
                 tiny_skia::FillRule::Winding,
                 Transform::identity(),
-                None,
             );
         }
     }
@@ -163,7 +162,7 @@ fn fond_du_bouton(
         rayon * scale,
     );
     if let Some(path) = pb.finish() {
-        pixmap.stroke_path(&path, &sp, &stroke, Transform::identity(), None);
+        pixmap.tracer(&path, &sp, &stroke, Transform::identity());
     }
 }
 

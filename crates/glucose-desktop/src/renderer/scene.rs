@@ -11,6 +11,7 @@
 pub mod grid;
 pub(super) mod image;
 pub(super) mod membranes;
+use crate::portee::Portee;
 use crate::theme::Theme;
 use glucose_core::smart_align::SnapGuides;
 use glucose_core::types::Viewport;
@@ -99,11 +100,10 @@ pub(super) fn draw_selection_box(
         width: 1.0,
         ..Default::default()
     };
-    pixmap.stroke_path(
+    pixmap.tracer(
         &PathBuilder::from_rect(rect),
         &border,
         &stroke,
         Transform::identity(),
-        None,
     );
 }

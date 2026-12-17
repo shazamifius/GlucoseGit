@@ -26,6 +26,7 @@
 //! devient un trait continu de l'**opacité moyenne** du pointillé — huit quatorzièmes de la
 //! sienne : ce que l'œil voit déjà, au bit près de la moyenne.
 use crate::params::ViewPass;
+use crate::portee::Portee;
 use crate::renderer::pass::Clip;
 use crate::renderer::scale::{on_pixel_grid, WorldScale};
 use crate::renderer::surface::{Pixels, Surface};
@@ -345,13 +346,7 @@ fn dessiner_un_bouton(
             width: 1.5 * d,
             ..Default::default()
         };
-        pixmap.stroke_path(
-            &chemin,
-            &paint,
-            &stroke,
-            tiny_skia::Transform::identity(),
-            None,
-        );
+        pixmap.tracer(&chemin, &paint, &stroke, tiny_skia::Transform::identity());
     }
 }
 

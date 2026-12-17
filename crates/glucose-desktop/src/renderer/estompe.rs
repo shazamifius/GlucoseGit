@@ -10,6 +10,7 @@
 //!   étiquettes et les pastilles des flèches, les réglettes des domaines, les dates), multiplie
 //!   les alphas qu'elle emploie : les deux voies y restent identiques par construction.
 
+use crate::portee::Portee;
 use glucose_core::lentille::Lentilles;
 use glucose_core::quadtree::{noeud_au_rang, noeud_par_id, Noeud, SpatialHash};
 use glucose_core::store::Store;
@@ -143,5 +144,5 @@ pub(crate) fn en_groupe(
         quality: tiny_skia::FilterQuality::Nearest,
     };
     let ici = tiny_skia::Transform::identity();
-    pixmap.draw_pixmap(x0 as i32, y0 as i32, couche.as_ref(), &paint, ici, None);
+    pixmap.poser((x0 as i32, y0 as i32), couche.as_ref(), &paint, ici);
 }

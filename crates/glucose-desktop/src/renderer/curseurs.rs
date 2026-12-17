@@ -8,6 +8,7 @@
 
 use super::PaintKit;
 use crate::params::CurseurDuPair;
+use crate::portee::Portee;
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Viewport;
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, PixmapMut, Stroke, Transform};
@@ -42,29 +43,17 @@ pub(super) fn dessiner_les_curseurs(
         sombre.set_color(kit.theme.bg_canvas);
         sombre.anti_alias = true;
         if let Some(fleche) = fleche(x, y, s) {
-            pixmap.fill_path(
-                &fleche,
-                &sienne,
-                FillRule::Winding,
-                Transform::identity(),
-                None,
-            );
+            pixmap.remplir(&fleche, &sienne, FillRule::Winding, Transform::identity());
             let trait_ = Stroke {
                 width: 1.2 * s,
                 ..Default::default()
             };
-            pixmap.stroke_path(&fleche, &sombre, &trait_, Transform::identity(), None);
+            pixmap.tracer(&fleche, &sombre, &trait_, Transform::identity());
         }
         let corps = 12.0 * s;
         let (px, py, w, h) = pilule_du_nom(kit.typography, c, (x, y), s);
         if let Some(pilule) = crate::ui::toast::pilule(px, py, w, h, h / 2.0) {
-            pixmap.fill_path(
-                &pilule,
-                &sienne,
-                FillRule::Winding,
-                Transform::identity(),
-                None,
-            );
+            pixmap.remplir(&pilule, &sienne, FillRule::Winding, Transform::identity());
         }
         kit.typography.draw_text(
             pixmap,

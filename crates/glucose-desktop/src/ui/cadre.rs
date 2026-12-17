@@ -3,6 +3,7 @@
 //! l'interface (`docs/style.md`) : la croix ne vire pas au rouge.
 
 use super::UiState;
+use crate::portee::Portee;
 use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use tiny_skia::{LineCap, Paint, PathBuilder, PixmapMut, Rect, Stroke, Transform};
@@ -119,7 +120,7 @@ pub fn dessiner(
             }
         }
         if let Some(path) = p.finish() {
-            pixmap.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
+            pixmap.tracer(&path, &paint, &stroke, Transform::identity());
         }
     }
 }

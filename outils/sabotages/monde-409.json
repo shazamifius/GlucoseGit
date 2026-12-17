@@ -1,0 +1,231 @@
+[
+ {
+  "nom": "409 — la porte des IA admet ce qui sort du monde",
+  "fichier": "crates/glucose-core/src/monde.rs",
+  "avant": "(!(v.is_finite() && v.abs() <= MONDE)).then(",
+  "apres": "(!v.is_finite()).then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "monde_409"
+  ]
+ },
+ {
+  "nom": "409 — la porte des IA admet une taille impossible",
+  "fichier": "crates/glucose-core/src/monde.rs",
+  "avant": "(!(t.is_finite() && (GRAIN..=TAILLE_MAX).contains(&t)))",
+  "apres": "(!t.is_finite())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "409"
+  ]
+ },
+ {
+  "nom": "409 — une taille négative n'est pas la même boîte depuis l'autre coin",
+  "fichier": "crates/glucose-core/src/monde.rs",
+  "avant": "if longueur < 0.0 {",
+  "apres": "if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "409"
+  ]
+ },
+ {
+  "nom": "409 — l'adoption ne ramène rien (noyau)",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "self.ramenes_au_monde = self.project.ramener_au_monde();",
+  "apres": "self.ramenes_au_monde = Vec::new();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "409"
+  ]
+ },
+ {
+  "nom": "409 — l'adoption ne ramène rien (à l'écran)",
+  "fichier": "crates/glucose-core/src/store/ids.rs",
+  "avant": "self.ramenes_au_monde = self.project.ramener_au_monde();",
+  "apres": "self.ramenes_au_monde = Vec::new();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "monde_409"
+  ]
+ },
+ {
+  "nom": "409 — la salle ne ramène rien",
+  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "avant": "            self.ramener_au_monde();\n            self.settle_navigation();",
+  "apres": "            self.settle_navigation();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "409"
+  ]
+ },
+ {
+  "nom": "409 — le collage ne ramène rien",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "let ramenes = lot.ramener_au_monde();",
+  "apres": "let ramenes: Vec<(String, f64)> = Vec::new();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "monde_409"
+  ]
+ },
+ {
+  "nom": "409 — ce qui est ramené se tait",
+  "fichier": "crates/glucose-desktop/src/app/attentes.rs",
+  "avant": "        self.dire_le_monde();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "monde_409"
+  ]
+ },
+ {
+  "nom": "409 — la vue ne s'arrête pas au bord",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "y: finite_or(self.y, 0.0).clamp(-bord, bord),",
+  "apres": "y: finite_or(self.y, 0.0),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "409"
+  ]
+ },
+ {
+  "nom": "409 — un déplacement ne s'arrête pas au bord",
+  "fichier": "crates/glucose-core/src/store/images.rs",
+  "avant": "let delta = emporte.map_or(delta, |e| crate::monde::borner_le_deplacement(e, delta));",
+  "apres": "let _ = emporte;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "relire_ce_qu_on_ecrit_suite"
+  ]
+ },
+ {
+  "nom": "409 — une seconde borne du monde revient",
+  "fichier": "crates/glucose-core/src/monde.rs",
+  "avant": "pub const TAILLE_MAX: f64 = 2.0 * MONDE;",
+  "apres": "pub const TAILLE_MAX: f64 = 2.0 * MONDE;\npub const BORNE_DU_MONDE: f64 = f32::MAX as f64 / 2.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "une_borne"
+  ]
+ },
+ {
+  "nom": "409 — les octets n'ont plus de limite de nombre",
+  "fichier": "crates/glucose-core/src/persist/bytes.rs",
+  "avant": "if v.abs() > NOMBRE_PORTE || v.is_nan() {",
+  "apres": "if !v.is_finite() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "test_un_nombre_hors_du_monde_est_refuse_a_la_lecture"
+  ]
+ }
+]

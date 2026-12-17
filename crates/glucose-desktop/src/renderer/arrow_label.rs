@@ -22,6 +22,7 @@
 //! La saisie accepte donc le texte tel qu'il vient, sans jamais le replier.
 
 use super::pass::Pass;
+use crate::portee::Portee;
 use crate::renderer::TextEditSession;
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Annotation;
@@ -251,12 +252,11 @@ fn fill_rounded(pixmap: &mut PixmapMut, rect: Rect, radius: f32, color: tiny_ski
         ..Paint::default()
     };
     paint.set_color(color);
-    pixmap.fill_path(
+    pixmap.remplir(
         &path,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
 }
 

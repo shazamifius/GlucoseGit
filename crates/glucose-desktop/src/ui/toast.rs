@@ -4,6 +4,7 @@
 //! sites d'émission pour que cette règle ne se perde pas. Un bouton dont l'action n'existe
 //! pas est absent ou grisé (fiche 05 § 5.4) ; il n'annonce jamais ce qu'il ne fait pas.
 
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::Store;
@@ -289,12 +290,11 @@ pub fn render_toast(
     if let Some(path) = pilule(toast_x, toast_y, toast_w, toast_h, 18.0 * s) {
         let mut bg_paint = Paint::default();
         bg_paint.set_color(fondue(theme.toast_bg, alpha));
-        pixmap.fill_path(
+        pixmap.remplir(
             &path,
             &bg_paint,
             tiny_skia::FillRule::Winding,
             Transform::identity(),
-            None,
         );
         let mut border_paint = Paint::default();
         border_paint.set_color(fondue(bord, alpha));
@@ -302,7 +302,7 @@ pub fn render_toast(
             width: 1.0 * s,
             ..Default::default()
         };
-        pixmap.stroke_path(&path, &border_paint, &stroke, Transform::identity(), None);
+        pixmap.tracer(&path, &border_paint, &stroke, Transform::identity());
     }
 
     for (ligne, haut) in &lignes {

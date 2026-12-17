@@ -6,6 +6,7 @@
 //! Elles se posent par-dessus tout, sur les deux voies, comme les ornements des photos
 //! (ORNEMENTS-1) ; un nœud trop petit à l'écran n'en porte pas.
 use crate::params::ViewPass;
+use crate::portee::Portee;
 use crate::renderer::magasin::Magasin;
 use glucose_core::store::Store;
 use glucose_core::types::{BoardImage, Viewport};
@@ -133,13 +134,7 @@ fn peinture(r: u8, g: u8, b: u8, a: u8) -> Paint<'static> {
 fn poser_le_bouton(pixmap: &mut PixmapMut, c: &Commandes, tourner: Transform) {
     let ((x, y), r) = (c.centre, c.rayon);
     if let Some(disque) = PathBuilder::from_circle(x, y, r) {
-        pixmap.fill_path(
-            &disque,
-            &peinture(0, 0, 0, 150),
-            FillRule::Winding,
-            tourner,
-            None,
-        );
+        pixmap.remplir(&disque, &peinture(0, 0, 0, 150), FillRule::Winding, tourner);
     }
     let mut t = PathBuilder::new();
     t.move_to(x - r * 0.32, y - r * 0.48);
@@ -147,12 +142,11 @@ fn poser_le_bouton(pixmap: &mut PixmapMut, c: &Commandes, tourner: Transform) {
     t.line_to(x + r * 0.52, y);
     t.close();
     if let Some(t) = t.finish() {
-        pixmap.fill_path(
+        pixmap.remplir(
             &t,
             &peinture(255, 255, 255, 235),
             FillRule::Winding,
             tourner,
-            None,
         );
     }
 }
@@ -161,13 +155,7 @@ fn poser_le_bouton(pixmap: &mut PixmapMut, c: &Commandes, tourner: Transform) {
 fn poser_le_son(pixmap: &mut PixmapMut, c: &Commandes, son: bool, tourner: Transform) {
     let (x, y, s) = c.son;
     if let Some(fond) = tiny_skia::Rect::from_xywh(x, y, s, s).map(PathBuilder::from_rect) {
-        pixmap.fill_path(
-            &fond,
-            &peinture(0, 0, 0, 150),
-            FillRule::Winding,
-            tourner,
-            None,
-        );
+        pixmap.remplir(&fond, &peinture(0, 0, 0, 150), FillRule::Winding, tourner);
     }
     let blanc = peinture(255, 255, 255, 235);
     let mut hp = PathBuilder::new();
@@ -179,7 +167,7 @@ fn poser_le_son(pixmap: &mut PixmapMut, c: &Commandes, son: bool, tourner: Trans
     hp.line_to(x + 0.18 * s, y + 0.6 * s);
     hp.close();
     if let Some(hp) = hp.finish() {
-        pixmap.fill_path(&hp, &blanc, FillRule::Winding, tourner, None);
+        pixmap.remplir(&hp, &blanc, FillRule::Winding, tourner);
     }
     let trait_ = Stroke {
         width: (s * 0.08).max(1.5),
@@ -204,7 +192,7 @@ fn poser_le_son(pixmap: &mut PixmapMut, c: &Commandes, son: bool, tourner: Trans
         marque.line_to(x + 0.64 * s, y + 0.62 * s);
     }
     if let Some(m) = marque.finish() {
-        pixmap.stroke_path(&m, &blanc, &trait_, tourner, None);
+        pixmap.tracer(&m, &blanc, &trait_, tourner);
     }
 }
 

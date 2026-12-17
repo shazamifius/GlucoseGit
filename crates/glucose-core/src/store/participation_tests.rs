@@ -651,3 +651,18 @@ fn revenir_44_une_salle_remplie_par_un_autre_ne_perd_rien() {
     }
     assert_eq!(x.len(), 6);
 }
+
+/// **Un geste reçu qui sort du monde y est ramené, et laissé à dire** (fiche 409) : Alice, d'une
+/// version sans borne, pose une photo à y = 10²⁰ ; Bob la reçoit au bord du monde, et la porte du
+/// bureau trouve ce qu'il faut dire.
+#[test]
+fn monde_409_un_geste_recu_hors_du_monde_y_revient() {
+    let (mut salle, mut alice, mut bob) = depart();
+    alice.update_image(T, "b", |i| i.y = 1e20);
+    salle.poster(&mut alice);
+    salle.livrer(&mut bob);
+    let b = (bob.project.boards[0].images.iter()).find(|i| i.id == "b");
+    let bas = b.expect("la photo").rect().bottom();
+    assert_eq!(bas, crate::monde::MONDE, "au bord");
+    assert_eq!(bob.ramenes_au_monde.len(), 1, "laissé à dire");
+}

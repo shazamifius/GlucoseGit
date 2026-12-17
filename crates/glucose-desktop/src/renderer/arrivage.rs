@@ -19,6 +19,7 @@
 
 use super::PaintKit;
 use crate::params::Arrivage;
+use crate::portee::Portee;
 use crate::typography::{Face, TextStyle};
 use glucose_core::types::Viewport;
 use tiny_skia::{Paint, PixmapMut, Stroke, Transform};
@@ -36,12 +37,11 @@ pub(super) fn dessiner_les_arrivages(
         if let Some(pilule) = crate::ui::toast::pilule(x, y, w, h, h / 2.0) {
             let mut fond = Paint::default();
             fond.set_color(kit.theme.toast_bg);
-            pixmap.fill_path(
+            pixmap.remplir(
                 &pilule,
                 &fond,
                 tiny_skia::FillRule::Winding,
                 Transform::identity(),
-                None,
             );
             let mut bord = Paint::default();
             bord.set_color(kit.theme.toast_border);
@@ -49,7 +49,7 @@ pub(super) fn dessiner_les_arrivages(
                 width: s,
                 ..Default::default()
             };
-            pixmap.stroke_path(&pilule, &bord, &trait_, Transform::identity(), None);
+            pixmap.tracer(&pilule, &bord, &trait_, Transform::identity());
         }
         kit.typography.draw_text(
             pixmap,

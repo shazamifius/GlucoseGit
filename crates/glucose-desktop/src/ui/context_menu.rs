@@ -34,6 +34,7 @@
 use crate::commandes::Commande;
 use crate::interactions::echelle::Vers;
 use crate::interactions::video::Choix;
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use colonnes::{en_colonnes, hauteur_de, poser};
@@ -428,15 +429,14 @@ pub fn draw_context_menu(
             ..Default::default()
         };
         paint.set_color(theme.btn_bg);
-        pixmap.fill_path(
+        pixmap.remplir(
             &path,
             &paint,
             tiny_skia::FillRule::Winding,
             Transform::identity(),
-            None,
         );
         paint.set_color(theme.btn_border);
-        pixmap.stroke_path(
+        pixmap.tracer(
             &path,
             &paint,
             &tiny_skia::Stroke {
@@ -444,7 +444,6 @@ pub fn draw_context_menu(
                 ..Default::default()
             },
             Transform::identity(),
-            None,
         );
     }
 
@@ -537,12 +536,11 @@ fn remplir_arrondi(pixmap: &mut PixmapMut, (x, y, w, h): (f32, f32, f32, f32), r
         ..Default::default()
     };
     paint.set_color(c);
-    pixmap.fill_path(
+    pixmap.remplir(
         &path,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
 }
 

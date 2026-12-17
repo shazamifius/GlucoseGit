@@ -10,6 +10,7 @@
 
 use super::WidgetRect;
 use crate::params::{Pointer, ScaledRect};
+use crate::portee::Portee;
 use crate::renderer::push_rounded_rect;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -129,12 +130,11 @@ impl<'a> Brush<'a> {
         let mut pb = PathBuilder::new();
         push_rounded_rect(&mut pb, rect.x, rect.y, rect.w, rect.h, radius);
         if let Some(path) = pb.finish() {
-            pixmap.fill_path(
+            pixmap.remplir(
                 &path,
                 &paint(color),
                 tiny_skia::FillRule::Winding,
                 self.shift(),
-                None,
             );
         }
     }
@@ -153,7 +153,7 @@ impl<'a> Brush<'a> {
         let mut pb = PathBuilder::new();
         push_rounded_rect(&mut pb, rect.x, rect.y, rect.w, rect.h, radius);
         if let Some(path) = pb.finish() {
-            pixmap.stroke_path(&path, &paint(color), &line(width), self.shift(), None);
+            pixmap.tracer(&path, &paint(color), &line(width), self.shift());
         }
     }
 
@@ -164,12 +164,11 @@ impl<'a> Brush<'a> {
         let mut pb = PathBuilder::new();
         pb.push_circle(center.0, center.1, radius);
         if let Some(path) = pb.finish() {
-            pixmap.fill_path(
+            pixmap.remplir(
                 &path,
                 &paint(color),
                 tiny_skia::FillRule::Winding,
                 self.shift(),
-                None,
             );
         }
     }
@@ -188,7 +187,7 @@ impl<'a> Brush<'a> {
         let mut pb = PathBuilder::new();
         pb.push_circle(center.0, center.1, radius);
         if let Some(path) = pb.finish() {
-            pixmap.stroke_path(&path, &paint(color), &line(width), self.shift(), None);
+            pixmap.tracer(&path, &paint(color), &line(width), self.shift());
         }
     }
 
@@ -373,12 +372,11 @@ impl<'a> Brush<'a> {
             }
         }
         if let Some(path) = pb.finish() {
-            pixmap.fill_path(
+            pixmap.remplir(
                 &path,
                 &paint(color),
                 tiny_skia::FillRule::Winding,
                 self.shift(),
-                None,
             );
         }
     }

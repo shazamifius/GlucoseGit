@@ -7,6 +7,7 @@
 //! La mise en page est une fonction pure ([`placer`]) : le dessin et la main lisent la même (L4).
 
 use super::UiState;
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::geometry::Rect;
@@ -135,7 +136,7 @@ pub fn dessiner(pixmap: &mut PixmapMut, store: &Store, ui: &UiState, kit: (&Typo
         for &(x, y, l, h) in &a.anneaux {
             if let Some(r) = tiny_skia::Rect::from_xywh(x, y, l, h) {
                 let chemin = PathBuilder::from_rect(r);
-                pixmap.stroke_path(&chemin, &jaune, &trait_, Transform::identity(), None);
+                pixmap.tracer(&chemin, &jaune, &trait_, Transform::identity());
             }
         }
         let (x, y, l, h) = a.etiquette;

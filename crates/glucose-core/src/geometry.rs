@@ -18,12 +18,6 @@ impl Point {
     }
 }
 
-/// **Le plus grand nombre que Glucose porte** : la moitié de ce que contient un `f32`, le nombre du
-/// dessin. Au-delà, un bord (position + taille) sort de ce qu'on sait dessiner et son calcul peut
-/// déborder en l'infini. Ce que lit le décodeur d'octets (un document, une lettre d'un autre
-/// appareil) et ce que donne une IA s'y tient — un seul seuil, qui vient du dessin.
-pub const BORNE_DU_MONDE: f64 = f32::MAX as f64 / 2.0;
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
     pub left: f64,
@@ -222,14 +216,6 @@ mod tests {
         assert!(on_rect_edge(-5.0, 50.0, 0.0, 0.0, 100.0, 100.0, 10.0));
         // Plein centre -> pas sur le bord
         assert!(!on_rect_edge(50.0, 50.0, 0.0, 0.0, 100.0, 100.0, 10.0));
-    }
-
-    /// **Le plus grand nombre du monde tient dans un `f32`** : le seuil vient du dessin.
-    #[test]
-    fn la_borne_du_monde_tient_dans_un_f32() {
-        assert!((BORNE_DU_MONDE as f32).is_finite());
-        assert!(((BORNE_DU_MONDE * 2.0) as f32).is_finite());
-        assert!((BORNE_DU_MONDE * 2.0 - f32::MAX as f64).abs() < 1.0e30);
     }
 
     #[test]

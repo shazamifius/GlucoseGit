@@ -24,6 +24,7 @@
 //! conversion est une soustraction, faite une fois ici.
 
 use crate::params::Pen;
+use crate::portee::Portee;
 use glucose_math::layout::{MathItem, MathLayout};
 use glucose_math::{Family, MathError, Mode, Style};
 use std::cell::RefCell;
@@ -457,23 +458,20 @@ fn dessine_forme(
                 width: largeur,
                 ..Default::default()
             };
-            image.stroke_path(&chemin, &paint, &trait_, Transform::identity(), None);
+            image.tracer(&chemin, &paint, &trait_, Transform::identity());
         }
-        None => image.fill_path(
+        None => image.remplir(
             &chemin,
             &paint,
             tiny_skia::FillRule::Winding,
             Transform::identity(),
-            None,
         ),
     }
-    pixmap.draw_pixmap(
-        ox as i32,
-        oy as i32,
+    pixmap.poser(
+        (ox as i32, oy as i32),
         image.as_ref(),
         &tiny_skia::PixmapPaint::default(),
         Transform::identity(),
-        None,
     );
 }
 

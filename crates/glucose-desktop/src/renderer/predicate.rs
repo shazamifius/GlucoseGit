@@ -25,6 +25,7 @@
 //! teste sans écran.
 
 use super::pass::Pass;
+use crate::portee::Portee;
 use glucose_core::types::{Annotation, ArrowPredicate};
 use tiny_skia::{Paint, PathBuilder, PixmapMut, Stroke, Transform};
 
@@ -165,15 +166,14 @@ pub(super) fn draw_arrow_predicate(
             ..Paint::default()
         };
         paint.set_color(voile(ctx.theme.arrow_badge_bg));
-        pixmap.fill_path(
+        pixmap.remplir(
             &disque,
             &paint,
             tiny_skia::FillRule::Winding,
             Transform::identity(),
-            None,
         );
         paint.set_color(color);
-        pixmap.stroke_path(
+        pixmap.tracer(
             &disque,
             &paint,
             &Stroke {
@@ -181,7 +181,6 @@ pub(super) fn draw_arrow_predicate(
                 ..Stroke::default()
             },
             Transform::identity(),
-            None,
         );
     }
 
@@ -221,7 +220,7 @@ pub(crate) fn draw_sigil(
         ..Paint::default()
     };
     paint.set_color(color);
-    pixmap.stroke_path(
+    pixmap.tracer(
         &path,
         &paint,
         &Stroke {
@@ -231,7 +230,6 @@ pub(crate) fn draw_sigil(
             ..Stroke::default()
         },
         Transform::identity(),
-        None,
     );
 }
 

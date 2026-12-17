@@ -26,6 +26,7 @@
 use super::action_bar::{
     bouton, dans, fond_arrondi, pastille, BTN_PAD_X, BTN_PAD_Y, FONT, GAP, PAD_X, PAD_Y,
 };
+use crate::portee::Portee;
 use crate::theme::{Theme, DOMAIN_PALETTE};
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::store::Store;
@@ -289,13 +290,11 @@ fn dessiner_la_case_de_la_roue(pixmap: &mut PixmapMut, case: &Case, (s, theme): 
     if let Some(disque) = disque {
         let paint = tiny_skia::PixmapPaint::default();
         let (x, y) = ((cx + marge).round() as i32, (cy + marge).round() as i32);
-        pixmap.draw_pixmap(
-            x,
-            y,
+        pixmap.poser(
+            (x, y),
             disque.as_ref(),
             &paint,
             tiny_skia::Transform::identity(),
-            None,
         );
     }
 }

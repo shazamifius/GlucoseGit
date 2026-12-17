@@ -9,6 +9,7 @@ use super::fenetre::{
     titre, Fenetre, CONSIGNE_1, CONSIGNE_2, CORPS, CORPS_BOUTON, RAYON, SOUS_TITRE, TOUCHE,
 };
 use super::Ancrage;
+use crate::portee::Portee;
 use crate::renderer::PaintKit;
 use crate::typography::{Face, TextStyle};
 use crate::ui::action_bar::fond_arrondi;
@@ -240,13 +241,11 @@ fn dessiner_la_zone(
         &choisis,
         (teinte, &DANS_L_EDITEUR),
     );
-    pixmap.draw_pixmap(
-        zone.rect.0.round() as i32,
-        zone.rect.1.round() as i32,
+    pixmap.poser(
+        (zone.rect.0.round() as i32, zone.rect.1.round() as i32),
         image.as_ref(),
         &tiny_skia::PixmapPaint::default(),
         Transform::identity(),
-        None,
     );
 }
 
@@ -331,12 +330,11 @@ fn disque(pixmap: &mut PixmapMut, (cx, cy): (f32, f32), rayon: f32, couleur: Col
         ..Paint::default()
     };
     paint.set_color(couleur);
-    pixmap.fill_path(
+    pixmap.remplir(
         &chemin,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
 }
 
@@ -360,5 +358,5 @@ fn croix(pixmap: &mut PixmapMut, (cx, cy): (f32, f32), r: f32, couleur: Color) {
         line_cap: tiny_skia::LineCap::Round,
         ..Stroke::default()
     };
-    pixmap.stroke_path(&chemin, &paint, &stroke, Transform::identity(), None);
+    pixmap.tracer(&chemin, &paint, &stroke, Transform::identity());
 }

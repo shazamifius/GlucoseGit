@@ -1607,3 +1607,97 @@ fn test_la_loi_de_l_ecran_et_du_monde_ne_s_ecrit_que_sur_viewport() {
         fautes.join("\n")
     );
 }
+
+// ── Une seule borne du monde (fiche 405 § 6.5, fiche 409) ───────────────────────────────────
+
+/// Une constante de production qui ressemble à une étendue : elle vaut `f32::MAX` ou `f64::MAX`, ou
+/// un nombre écrit d'un million ou plus (`1e6`, `1.0e38`).
+fn constante_demesuree(ligne: &str) -> bool {
+    let Some((tete, valeur)) = ligne.split_once(" = ") else {
+        return false;
+    };
+    let constante = tete.contains("const ") && (tete.ends_with(": f64") || tete.ends_with(": f32"));
+    let exposant = valeur.split(['e', 'E']).skip(1).any(|apres| {
+        let chiffres: String = apres
+            .trim_start_matches('+')
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        !apres.starts_with('-') && chiffres.parse::<u32>().is_ok_and(|e| e >= 6)
+    });
+    constante && (valeur.contains("f32::MAX") || valeur.contains("f64::MAX") || exposant)
+}
+
+#[test]
+fn test_le_lecteur_des_bornes_voit_une_etendue_et_pas_un_plancher() {
+    assert!(constante_demesuree(
+        "pub const X: f64 = f32::MAX as f64 / 2.0;"
+    ));
+    assert!(constante_demesuree("const Y: f32 = 1.0e9;"));
+    assert!(constante_demesuree("const Z: f64 = 1e+38;"));
+    assert!(!constante_demesuree("const P: f64 = 1e-6;"));
+    assert!(!constante_demesuree("pub const MONDE: f64 = Fx::SPAN;"));
+    assert!(!constante_demesuree("let x = 1e20;"));
+}
+
+/// **Le monde n'a qu'une borne** : `monde::MONDE` (±2²³ px, l'étendue de l'arène). Avant, une seconde
+/// (`BORNE_DU_MONDE`, ≈ 10³⁸) la contredisait, et les 🐞 172 à 174 en venaient. Aucune autre
+/// constante ne vaut une étendue démesurée, sauf celles qui disent pourquoi elles ne sont pas le
+/// monde — chacune nommée ici, avec sa raison.
+#[test]
+fn test_le_monde_n_a_qu_une_borne() {
+    let admises = [
+        // Le plus grand nombre qu'un fichier porte, quel qu'il soit (une police, un trait) : ce
+        // que le dessin en `f32` sait additionner. Une capacité de nombre, pas une étendue.
+        "NOMBRE_PORTE",
+        // La hauteur d'une mise en page qu'on mesure sans la couper : un espace de texte.
+        "HAUTEUR_DE_MESURE",
+        // Un relevé de l'écran qui ne rogne rien : un espace d'écran, en `f32`.
+        "SANS_BORNE",
+    ];
+    let fautes: Vec<String> = [src_core(), src_desktop()]
+        .iter()
+        .flat_map(|r| sources(r))
+        .flat_map(|s| {
+            let chemin = court(&s.chemin);
+            s.texte
+                .lines()
+                .map(nue)
+                .filter(|l| constante_demesuree(l) && !admises.iter().any(|a| l.contains(a)))
+                .map(|l| format!("{chemin} : {}", l.trim()))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(
+        fautes.is_empty(),
+        "une étendue démesurée hors de monde.rs ; le monde est glucose_core::monde::MONDE :\n{}",
+        fautes.join("\n")
+    );
+}
+
+// ── Cliquet 16 : tiny-skia ne reçoit un chemin que par sa porte ────────────────
+
+/// **Rien ne remplit, ne trace ni ne pose une image hors de `portee.rs`** (🐞 180, fiche 410).
+/// tiny-skia écrit hors de son tampon au-delà de ±2²⁹ pixels, et le monde de Glucose, au zoom
+/// le plus fort, en mesure 2³³ : un chemin remis à tiny-skia sans passer par la porte
+/// (`Portee::remplir`, `tracer`, `poser`) peut faire paniquer Glucose. `fill_rect` sans
+/// transformation reste permis : tiny-skia le coupe à l'image avant tout calcul.
+#[test]
+fn test_cliquet_16_tiny_skia_ne_recoit_un_chemin_que_par_sa_porte() {
+    let interdits = [".fill_path(", ".stroke_path(", ".draw_pixmap("];
+    let fautes: Vec<String> = sources(&src_desktop())
+        .iter()
+        .filter(|s| !s.chemin.ends_with("portee.rs"))
+        .flat_map(|s| {
+            s.texte
+                .lines()
+                .filter(|l| interdits.iter().any(|i| nue(l).contains(i)))
+                .map(move |l| format!("{} : {}", s.chemin.display(), l.trim()))
+        })
+        .collect();
+    assert!(
+        fautes.is_empty(),
+        "tiny-skia reçoit un chemin hors de sa porte — passer par crate::portee::Portee \
+         (remplir, tracer, poser) : {fautes:#?}"
+    );
+}

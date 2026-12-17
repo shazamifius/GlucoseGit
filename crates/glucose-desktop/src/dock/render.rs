@@ -10,6 +10,7 @@ use super::{
     DockCache, DockManager, PanelLayoutBox, TabId, WidgetRect,
 };
 use crate::params::{Pointer, ScaledRect, ScreenFrame};
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::Typography;
 use glucose_core::store::Store;
@@ -187,13 +188,7 @@ pub fn lisere_du_passe(pixmap: &mut PixmapMut, pass: &DockPass<'_>, s: f32) {
             ..Paint::default()
         };
         let chemin = PathBuilder::from_rect(rect);
-        pixmap.fill_path(
-            &chemin,
-            &paint,
-            FillRule::Winding,
-            Transform::identity(),
-            None,
-        );
+        pixmap.remplir(&chemin, &paint, FillRule::Winding, Transform::identity());
     }
     let brush = Brush::nouveau((pass.typo, theme), s, pass.pointer, (0.0, 0.0));
     let trait_ = TRAIT * s;

@@ -13,6 +13,7 @@
 //! leurs longueurs, les courbes leurs extrémités sur la grille. Un remplissage pose ses points sur
 //! les frontières. Aucun nombre choisi : la largeur visée est l'entier le plus proche, jamais zéro.
 
+use crate::portee::Portee;
 use tiny_skia::{Paint, Path, PathBuilder, PathSegment, PixmapMut, Point, Stroke, Transform};
 
 /// **Trace `path` sur la grille** : la largeur du trait à l'écran arrondie au pixel (au moins un),
@@ -35,13 +36,13 @@ pub(super) fn tracer(
         width: largeur / k,
         ..stroke.clone()
     };
-    pixmap.stroke_path(&pose, paint, &sur_la_grille, ts, None);
+    pixmap.tracer(&pose, paint, &sur_la_grille, ts);
 }
 
 /// **Remplit `path` sur la grille** : ses points posés sur les frontières des pixels.
 pub(super) fn remplir(pixmap: &mut PixmapMut, path: &Path, paint: &Paint, ts: Transform) {
     if let Some(pose) = poser(path, ts, 0.0) {
-        pixmap.fill_path(&pose, paint, tiny_skia::FillRule::Winding, ts, None);
+        pixmap.remplir(&pose, paint, tiny_skia::FillRule::Winding, ts);
     }
 }
 

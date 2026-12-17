@@ -12,6 +12,7 @@
 
 use super::{CardLayout, TextCard, BULLET_BASELINE};
 use crate::params::Pen;
+use crate::portee::Portee;
 use crate::renderer::pass::Pass;
 use crate::renderer::richtext::{
     ink_of, mode_of, place_d_une_formule, retrait_d_ornement, TextLayout, VisualLine,
@@ -374,12 +375,11 @@ fn draw_bullet(pixmap: &mut PixmapMut, at: (f32, f32), layout: &CardLayout, tint
     let (cx, cy) = centre_de_la_puce(at, layout);
     pb.push_circle(cx, cy, layout.bullet);
     if let Some(path) = pb.finish() {
-        pixmap.fill_path(
+        pixmap.remplir(
             &path,
             &paint,
             tiny_skia::FillRule::Winding,
             Transform::identity(),
-            None,
         );
     }
 }

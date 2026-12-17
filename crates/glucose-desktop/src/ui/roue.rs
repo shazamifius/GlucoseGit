@@ -14,6 +14,7 @@
 
 use super::action_bar::{dans, fond_arrondi, pastille};
 use crate::interactions::roue::RoueOuverte;
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::couleur::roue::{point_de, PlaceDansLaRoue};
@@ -176,13 +177,11 @@ pub fn draw_roue(
     let plat = placer(sous, screen, scale, roue.opacite.is_some());
     pastille(pixmap, plat.rect, s, theme);
     let (x, y, d) = plat.disque;
-    pixmap.draw_pixmap(
-        x as i32,
-        y as i32,
+    pixmap.poser(
+        (x as i32, y as i32),
         roue.disque.as_ref(),
         &PixmapPaint::default(),
         Transform::identity(),
-        None,
     );
     let (px, py) = point_de(roue.place);
     let r = d / 2.0;
@@ -307,7 +306,7 @@ fn dessiner_la_pipette(pixmap: &mut PixmapMut, rect: (f32, f32, f32, f32), encre
                 line_cap: tiny_skia::LineCap::Round,
                 ..Stroke::default()
             };
-            pixmap.stroke_path(&chemin, &paint, &stroke, Transform::identity(), None);
+            pixmap.tracer(&chemin, &paint, &stroke, Transform::identity());
         }
     };
     trait_(point(0.0, 0.0), point(0.55, 0.0), 1.8 * s);
@@ -389,7 +388,7 @@ fn anneau(pixmap: &mut PixmapMut, (x, y): (f32, f32), s: f32) {
             width: largeur,
             ..Stroke::default()
         };
-        pixmap.stroke_path(&cercle, &paint, &trait_, Transform::identity(), None);
+        pixmap.tracer(&cercle, &paint, &trait_, Transform::identity());
     }
 }
 

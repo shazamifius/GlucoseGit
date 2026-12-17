@@ -31,6 +31,7 @@
 
 use super::{breadcrumb, minimap, rail, UiState};
 use crate::params::Pointer;
+use crate::portee::Portee;
 use crate::present::scene_gpu::Pose;
 use crate::renderer::voies::APoser;
 use crate::renderer::zone::Rectangle;
@@ -83,7 +84,7 @@ impl Morceau<'_> {
                 let (k, (x, y)) = (*echelle, *origine);
                 let t = tiny_skia::Transform::from_row(k, 0.0, 0.0, k, x, y);
                 let source: &Pixmap = tampon;
-                pixmap.draw_pixmap(0, 0, source.as_ref(), &paint, t, None);
+                pixmap.poser((0, 0), source.as_ref(), &paint, t);
             }
             Self::Tampon {
                 pixmap: tampon,

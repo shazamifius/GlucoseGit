@@ -24,6 +24,7 @@
 //! même cache, avec les mêmes métriques, que n'importe quelle lettre.
 
 use super::Contours;
+use crate::portee::Portee;
 use fontdue::{Metrics, OutlineBounds};
 use std::rc::Rc;
 use tiny_skia::{Color, FillRule, Paint, Pixmap, Rect, Transform};
@@ -258,7 +259,7 @@ impl Contours {
         let haut = (m.ymin + m.height as i32) as f32;
         let pose = Transform::from_row(s, 0.0, 0.0, -s, -m.xmin as f32, haut);
         for forme in &formes {
-            image.fill_path(forme, &paint, FillRule::Winding, pose, None);
+            image.remplir(forme, &paint, FillRule::Winding, pose);
         }
         let couverture = image.pixels().iter().map(|p| p.alpha()).collect();
         (m, couverture)

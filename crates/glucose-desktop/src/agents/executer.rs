@@ -30,10 +30,6 @@ use glucose_core::store::agents::{Lien, Maison, Place, Refus};
 use glucose_core::store::Store;
 use glucose_core::types::{Annotation, ArrowPredicate, BoardImage, DEFAULT_TEXT_CARD_WIDTH};
 
-/// Le plus grand nombre qu'une IA peut donner : celui que Glucose porte (`BORNE_DU_MONDE`). Un nombre
-/// plus grand est tenu pour absent, comme un nombre non fini : le défaut s'applique, rien n'est deviné.
-const LIMITE_D_UN_NOMBRE: f64 = glucose_core::geometry::BORNE_DU_MONDE;
-
 /// Les arguments d'un appel, lus par leur nom.
 struct Args<'a>(&'a Json);
 
@@ -47,11 +43,33 @@ impl<'a> Args<'a> {
             .ok_or_else(|| format!("l'argument « {cle} » manque, ou n'est pas un texte"))
     }
 
+    /// Un nombre fini ; ce qui n'en est pas un est tenu pour absent : le défaut s'applique.
     fn nombre(&self, cle: &str) -> Option<f64> {
         self.0
             .get(cle)
             .and_then(Json::as_f64)
-            .filter(|n| n.abs() <= LIMITE_D_UN_NOMBRE)
+            .filter(|n| n.is_finite())
+    }
+
+    /// **Une coordonnée** : absente, ou dans le monde. Hors du monde, ou pas finie, elle est
+    /// refusée, la règle dans le refus — jamais tenue pour absente, ce qui placerait le nœud
+    /// ailleurs en silence (fiche 405 § 6.4).
+    fn coordonnee(&self, cle: &str) -> Result<Option<f64>, String> {
+        let v = self.0.get(cle).and_then(Json::as_f64);
+        match v.and_then(|v| glucose_core::monde::hors_du_monde(cle, v)) {
+            Some(refus) => Err(refus),
+            None => Ok(v),
+        }
+    }
+
+    /// **Une taille** : absente, ou entre un grain et le monde. Négative, nulle, pas finie ou
+    /// démesurée, elle est refusée, la règle dans le refus (🐞 178, fiche 409).
+    fn taille(&self, cle: &str) -> Result<Option<f64>, String> {
+        let v = self.0.get(cle).and_then(Json::as_f64);
+        match v.and_then(|v| glucose_core::monde::taille_impossible(cle, v)) {
+            Some(refus) => Err(refus),
+            None => Ok(v),
+        }
     }
 
     fn oui(&self, cle: &str) -> bool {
@@ -170,7 +188,7 @@ impl GlucoseApp {
         let id = self.id_d_agent(a, "text");
         let avant = self.boite_existante(board, &id);
         let largeur = a
-            .nombre("largeur")
+            .taille("largeur")?
             .or(avant.map(|b| b.width))
             .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
         let operateur = partir::operateur_dit(a.texte("operateur"))?;
@@ -182,7 +200,7 @@ impl GlucoseApp {
             texte,
             largeur,
         );
-        let (dans, demandee) = (a.texte("dans"), demandee(a));
+        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
         let (boite, libre) = self
             .store
             .geste_d_agent(|s| {
@@ -219,16 +237,16 @@ impl GlucoseApp {
         let avant = self.boite_existante(board, &id);
         let (defaut_l, defaut_h) = crate::interactions::tools::NEW_CONTAINER_SIZE;
         let largeur = a
-            .nombre("largeur")
+            .taille("largeur")?
             .or(avant.map(|b| b.width))
             .unwrap_or(defaut_l);
         let hauteur = a
-            .nombre("hauteur")
+            .taille("hauteur")?
             .or(avant.map(|b| b.height))
             .unwrap_or(defaut_h);
         let titre = a.texte("titre").map(str::to_string);
         let titree = glucose_core::membrane_titre::porte_un_titre(titre.as_deref());
-        let (dans, demandee) = (a.texte("dans"), demandee(a));
+        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
         let (boite, libre) = self
             .store
             .geste_d_agent(|s| {
@@ -325,7 +343,7 @@ impl GlucoseApp {
 
     fn agent_deplacer(&mut self, board: &str, a: &Args<'_>) -> Result<Json, String> {
         let id = a.requis("id")?;
-        let (Some(x), Some(y)) = (a.nombre("x"), a.nombre("y")) else {
+        let (Some(x), Some(y)) = (a.coordonnee("x")?, a.coordonnee("y")?) else {
             return Err("les arguments « x » et « y » sont des nombres".to_string());
         };
         let place = self
@@ -386,7 +404,7 @@ impl GlucoseApp {
         let voulus = self.domaines_voulus(a)?;
         let id = self.id_d_agent(a, "page");
         let legende = format!("{id}-texte");
-        let largeur = a.nombre("largeur").unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
+        let largeur = a.taille("largeur")?.unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
         let avec_image = capture.is_some();
         let page = Page {
             adresse,
@@ -398,7 +416,7 @@ impl GlucoseApp {
             &page,
             largeur,
         );
-        let (dans, demandee) = (a.texte("dans"), demandee(a));
+        let (dans, demandee) = (a.texte("dans"), demandee(a)?);
         let avant = self.boite_d_une_page(board, &id);
         let (boite, libre) = self
             .store
@@ -459,8 +477,8 @@ impl GlucoseApp {
 }
 
 /// La position que l'agent demande, s'il en donne une.
-fn demandee(a: &Args<'_>) -> Option<(f64, f64)> {
-    a.nombre("x").zip(a.nombre("y"))
+fn demandee(a: &Args<'_>) -> Result<Option<(f64, f64)>, String> {
+    Ok(a.coordonnee("x")?.zip(a.coordonnee("y")?))
 }
 
 /// **La place d'un nœud qu'un agent pose** (PLACE-1, fiche 185) : la position demandée — sans

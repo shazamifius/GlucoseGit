@@ -53,6 +53,7 @@
 mod couleur;
 pub use couleur::{Couche, Couches, Glyphe};
 
+use crate::portee::Portee;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -148,7 +149,7 @@ impl Contours {
         paint.anti_alias = true;
         let pose = Transform::from_row(s, 0.0, 0.0, -s, x, base);
         // TrueType et CFF remplissent par l'enroulement (non nul).
-        pixmap.fill_path(&contour, &paint, FillRule::Winding, pose, None);
+        pixmap.remplir(&contour, &paint, FillRule::Winding, pose);
     }
 }
 
@@ -191,7 +192,7 @@ impl Contours {
                 line_join: LineJoin::Round,
                 ..Stroke::default()
             };
-            pixmap.stroke_path(&forme, &paint, &trait_, pose, None);
+            pixmap.tracer(&forme, &paint, &trait_, pose);
         }
         for couche in couches.iter() {
             self.remplir(pixmap, couche.glyphe, (x, base), corps, couche.sur(encre));

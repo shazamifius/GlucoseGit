@@ -8,6 +8,7 @@
 //! (loi L4, appliquée au canevas).
 
 use super::scale::{fill_crisp, WorldScale};
+use crate::portee::Portee;
 use crate::theme::Theme;
 use glucose_core::resize::Handle;
 use glucose_core::smart_align::AlignRect;
@@ -165,15 +166,14 @@ pub(super) fn draw_arrow_handles(
             ..Paint::default()
         };
         paint.set_color(fond);
-        pixmap.fill_path(
+        pixmap.remplir(
             &chemin,
             &paint,
             tiny_skia::FillRule::Winding,
             Transform::identity(),
-            None,
         );
         paint.set_color(theme.handle_outline);
-        pixmap.stroke_path(
+        pixmap.tracer(
             &chemin,
             &paint,
             &Stroke {
@@ -181,7 +181,6 @@ pub(super) fn draw_arrow_handles(
                 ..Stroke::default()
             },
             Transform::identity(),
-            None,
         );
     }
 }
@@ -217,12 +216,11 @@ pub(super) fn dessiner_le_cadre_du_groupe(
             width: scale.screen(1.0),
             ..Stroke::default()
         };
-        pixmap.stroke_path(
+        pixmap.tracer(
             &PathBuilder::from_rect(r),
             &paint,
             &trait_,
             Transform::identity(),
-            None,
         );
     }
     // Un groupe qui porte un nœud réduit se voit entouré, mais ne s'attrape pas par ses coins.

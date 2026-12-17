@@ -4,6 +4,7 @@
 use super::super::onglets::{self, TabButtonLayout};
 use super::super::{Synchro, UiState};
 use crate::icons::{draw_icon_scaled, IconType};
+use crate::portee::Portee;
 use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -117,13 +118,13 @@ fn dessiner_le_temoin(
     if let Some(rond) = tiny_skia::PathBuilder::from_circle(cx, cy, 3.5 * s) {
         let t = tiny_skia::Transform::identity();
         if plein {
-            pixmap.fill_path(&rond, &peinture, tiny_skia::FillRule::Winding, t, None);
+            pixmap.remplir(&rond, &peinture, tiny_skia::FillRule::Winding, t);
         } else {
             let trait_ = tiny_skia::Stroke {
                 width: 1.2 * s,
                 ..Default::default()
             };
-            pixmap.stroke_path(&rond, &peinture, &trait_, t, None);
+            pixmap.tracer(&rond, &peinture, &trait_, t);
         }
     }
     let style = TextStyle {

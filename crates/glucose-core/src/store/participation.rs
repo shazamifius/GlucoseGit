@@ -491,6 +491,8 @@ impl Store {
         }
         super::undo::oublier_les_retires(self, &retires);
         if change {
+            // Un pair d'une autre version peut sortir du monde : ramené, dit (fiche 405 § 6.4).
+            self.ramener_au_monde();
             self.settle_navigation();
             self.bump_version();
         }

@@ -289,6 +289,9 @@ impl GlucoseApp {
         };
         let provenance = self.provenance_du_lot(&fichier.project);
         let mut lot = fichier.project;
+        // Un lot copié d'ailleurs peut sortir du monde : ramené avant d'entrer, et dit.
+        let ramenes = lot.ramener_au_monde();
+        self.store.ramenes_au_monde.extend(ramenes);
         self.accueillir_les_images(&mut lot, &fichier.assets, &fichier.manifest, provenance);
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
         self.store

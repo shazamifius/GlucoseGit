@@ -286,6 +286,16 @@ impl Store {
             &|i| sel.folders.contains(b.folders[i].id.as_str()),
             b.folders.len(),
         );
+        // Ce qui bouge s'arrête au bord du monde (fiche 405 § 6.4) : le vecteur, pas les places.
+        let emporte = (images.iter().map(|&i| b.images[i as usize].bounds()))
+            .chain(
+                annotations
+                    .iter()
+                    .map(|&i| b.annotations[i as usize].bounds()),
+            )
+            .chain(folders.iter().map(|&i| b.folders[i as usize].rect()))
+            .reduce(|a, r| a.union(r));
+        let delta = emporte.map_or(delta, |e| crate::monde::borner_le_deplacement(e, delta));
         Some(Edit::Translation {
             board: board_id.to_string(),
             delta,

@@ -42,6 +42,7 @@ pub mod membrane_stretch;
 pub mod membrane_titre;
 pub mod miroir_disque;
 pub mod mirror_graph;
+pub mod monde;
 pub mod occlusion;
 pub mod persist;
 pub mod quadtree;

@@ -79,12 +79,17 @@ impl Viewport {
     /// infini, ce qu'un fichier abîmé peut porter — devient 1, parce que `clamp` laisse
     /// passer `NaN` et qu'un `NaN` dans la caméra rend chaque pixel du canevas invisible
     /// sans faire tomber le programme. Un décalage non fini devient 0 pour la même raison.
+    ///
+    /// **La caméra s'arrête au bord du monde** (fiche 405 § 6.4) : le point du monde au coin de
+    /// l'écran reste dans le monde ([`crate::monde::MONDE`]).
     pub fn normalized(self) -> Self {
         let finite_or = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };
+        let scale = finite_or(self.scale, 1.0).clamp(Self::MIN_SCALE, Self::MAX_SCALE);
+        let bord = crate::monde::MONDE * scale;
         Self {
-            x: finite_or(self.x, 0.0),
-            y: finite_or(self.y, 0.0),
-            scale: finite_or(self.scale, 1.0).clamp(Self::MIN_SCALE, Self::MAX_SCALE),
+            x: finite_or(self.x, 0.0).clamp(-bord, bord),
+            y: finite_or(self.y, 0.0).clamp(-bord, bord),
+            scale,
         }
     }
 

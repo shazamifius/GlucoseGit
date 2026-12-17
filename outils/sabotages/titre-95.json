@@ -379,7 +379,7 @@
  {
   "nom": "TITRE-2 une grande lettre perd son contour",
   "fichier": "crates/glucose-desktop/src/typography/trace.rs",
-  "avant": "        pixmap.stroke_path(&forme, &paint, &trait_, pose, None);",
+  "avant": "        pixmap.tracer(&forme, &paint, &trait_, pose);",
   "apres": "        let _ = (&trait_, pose);",
   "cmd": [
    "cargo",

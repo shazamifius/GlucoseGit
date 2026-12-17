@@ -18,6 +18,13 @@
 //! qui vérifie les bornes et rend une `CoreError::DeserializationError`. Un fichier tronqué
 //! produit donc une erreur remontée à l'utilisateur, jamais un `panic` (standard § 6.2).
 
+/// **Le plus grand nombre que Glucose porte** : la moitié de ce que contient un `f32`, le nombre du
+/// dessin. Au-delà, la somme de deux nombres (un bord, une position et une taille) déborde en
+/// l'infini quand le dessin la lit. Ce n'est pas une étendue du monde (`monde::MONDE`, ±2²³ px,
+/// qui ne vit qu'aux portes) : c'est ce qu'un nombre lu ou écrit peut valoir, quel qu'il soit — une
+/// taille de police, une épaisseur de trait. Le fuzz du dessin l'a montré (fiche 409) : sans elle,
+/// un document au hasard (tour 6, graine 233132294) faisait paniquer le dessin dans tiny-skia.
+pub const NOMBRE_PORTE: f64 = f32::MAX as f64 / 2.0;
 use crate::error::{CoreError, CoreResult};
 
 /// Nombre maximal d'éléments pré-alloués d'après un compteur lu sur le disque.
@@ -139,7 +146,7 @@ impl Writer {
     /// sortir de la borne que [`Reader::f64`] exige ; elle y est ramenée ici (`NaN` : zéro), sans
     /// quoi le document entier ne se rouvrirait plus.
     pub fn f64(&mut self, v: f64) {
-        let borne = crate::geometry::BORNE_DU_MONDE;
+        let borne = NOMBRE_PORTE;
         let v = if v.is_nan() {
             0.0
         } else {
@@ -285,11 +292,11 @@ impl<'a> Reader<'a> {
     }
 
     /// Un nombre que Glucose sait porter : ni `NaN`, ni l'infini, ni plus grand que
-    /// [`BORNE_DU_MONDE`]. Un autre appareil, ou un fichier abîmé qui garde sa somme de contrôle,
+    /// [`NOMBRE_PORTE`]. Un autre appareil, ou un fichier abîmé qui garde sa somme de contrôle,
     /// n'introduit donc jamais une boîte dont un bord n'est pas un nombre.
     pub fn f64(&mut self) -> CoreResult<f64> {
         let v = f64::from_bits(u64::from_le_bytes(self.fixed::<8>()?));
-        if v.abs() > crate::geometry::BORNE_DU_MONDE || v.is_nan() {
+        if v.abs() > NOMBRE_PORTE || v.is_nan() {
             return Err(CoreError::DeserializationError(format!(
                 "un nombre que Glucose ne sait pas porter ({v}) : fichier ou lettre abîmés"
             )));
@@ -421,7 +428,7 @@ mod tests {
         w.i32(i32::MIN);
         w.i64(-1_234_567_890_123);
         w.f64(-0.0);
-        w.f64(crate::geometry::BORNE_DU_MONDE);
+        w.f64(NOMBRE_PORTE);
         w.flag(true);
         w.flag(false);
         let bytes = w.into_bytes();
@@ -434,13 +441,13 @@ mod tests {
         assert_eq!(r.i64().expect("i64"), -1_234_567_890_123);
         // `-0.0 == 0.0` en Rust : seuls les bits distinguent les deux.
         assert_eq!(r.f64().expect("f64").to_bits(), (-0.0f64).to_bits());
-        assert_eq!(r.f64().expect("f64"), crate::geometry::BORNE_DU_MONDE);
+        assert_eq!(r.f64().expect("f64"), NOMBRE_PORTE);
         assert!(r.flag().expect("flag"));
         assert!(!r.flag().expect("flag"));
         assert!(r.finish().is_ok());
     }
 
-    /// Un nombre que Glucose ne sait pas porter (`NaN`, l'infini, plus grand que la borne du monde)
+    /// Un nombre que Glucose ne sait pas porter (`NaN`, l'infini, plus grand que [`NOMBRE_PORTE`])
     /// est refusé à la lecture, d'où qu'il vienne — et ses voisins du même fichier restent lisibles.
     #[test]
     fn test_un_nombre_hors_du_monde_est_refuse_a_la_lecture() {
@@ -450,7 +457,7 @@ mod tests {
             f64::NEG_INFINITY,
             f64::MAX,
             -f64::MAX,
-            crate::geometry::BORNE_DU_MONDE * 2.0,
+            NOMBRE_PORTE * 2.0,
         ] {
             assert!(
                 Reader::new(&hors.to_bits().to_le_bytes()).f64().is_err(),
@@ -458,7 +465,7 @@ mod tests {
             );
         }
         let mut w = Writer::new();
-        w.f64(-crate::geometry::BORNE_DU_MONDE);
+        w.f64(-NOMBRE_PORTE);
         assert!(Reader::new(&w.into_bytes()).f64().is_ok());
     }
 

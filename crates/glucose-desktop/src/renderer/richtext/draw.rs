@@ -12,6 +12,7 @@
 use super::hit::offset_to_x;
 use super::{fragment_style, Fragment, Ink, TextLayout, VisualLine};
 use crate::params::Pen;
+use crate::portee::Portee;
 use crate::renderer::math::MathRenderer;
 use crate::renderer::pass::Pass;
 use crate::renderer::push_rounded_rect;
@@ -226,12 +227,11 @@ fn draw_code_background(
         ..Default::default()
     };
     paint.set_color(ctx.theme.code_bg);
-    pixmap.fill_path(
+    pixmap.remplir(
         &path,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
 }
 

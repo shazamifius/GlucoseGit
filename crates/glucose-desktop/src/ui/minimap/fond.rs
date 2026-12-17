@@ -2,6 +2,7 @@
 //! (🐞 113, fiche 345) : le contenu, étiré pendant un mouvement, ne refait pas le cadre.
 
 use super::{Cadrage, MinimapBounds};
+use crate::portee::Portee;
 use crate::renderer::sens::SensDesTextes;
 use crate::theme::Theme;
 use glucose_core::store::Store;
@@ -78,7 +79,7 @@ fn dessine_le_cadre(pixmap: &mut PixmapMut, theme: &Theme, mb: &MinimapBounds, s
     pb.line_to(mb.mm_x, mb.mm_y + mb.mm_h);
     pb.close();
     if let Some(path) = pb.finish() {
-        pixmap.stroke_path(&path, &border_paint, &stroke, Transform::identity(), None);
+        pixmap.tracer(&path, &border_paint, &stroke, Transform::identity());
     }
 }
 
@@ -224,13 +225,7 @@ fn dessine_les_dossiers(
         fpb.line_to(fx, fy + fh);
         fpb.close();
         if let Some(path) = fpb.finish() {
-            pixmap.stroke_path(
-                &path,
-                &folder_paint,
-                &folder_stroke,
-                Transform::identity(),
-                None,
-            );
+            pixmap.tracer(&path, &folder_paint, &folder_stroke, Transform::identity());
         }
     }
 }

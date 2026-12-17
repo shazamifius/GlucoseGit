@@ -17,6 +17,7 @@
 use crate::agents::json::Json;
 use crate::agents::protocole::{self, Appel};
 use crate::persist::objets::Objets;
+use crate::portee::Portee;
 use crate::renderer::photo::Pyramide;
 use std::sync::{mpsc, Arc};
 use tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
@@ -86,7 +87,7 @@ fn reduire(pyramide: &Pyramide, (l, h): (u32, u32)) -> Option<Pixmap> {
         quality: FilterQuality::Bicubic,
         ..PixmapPaint::default()
     };
-    cible.draw_pixmap(0, 0, source, &peinture, echelle, None);
+    cible.poser((0, 0), source, &peinture, echelle);
     Some(cible)
 }
 

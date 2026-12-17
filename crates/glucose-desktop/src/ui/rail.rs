@@ -42,6 +42,7 @@ use super::boutons::{
 };
 use super::{UiAction, UiState};
 use crate::params::ScaledRect;
+use crate::portee::Portee;
 use crate::renderer::scale::fill_crisp;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -382,13 +383,7 @@ fn fleche(tampon: &mut PixmapMut, (x, y, w, h): Boite, ouvert: bool, theme: &The
     let mut paint = Paint::default();
     paint.set_color(theme.text_primary);
     paint.anti_alias = true;
-    tampon.fill_path(
-        &chemin,
-        &paint,
-        FillRule::Winding,
-        Transform::identity(),
-        None,
-    );
+    tampon.remplir(&chemin, &paint, FillRule::Winding, Transform::identity());
 }
 
 #[cfg(test)]

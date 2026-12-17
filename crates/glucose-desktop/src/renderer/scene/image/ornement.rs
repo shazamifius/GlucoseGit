@@ -15,6 +15,7 @@ use super::super::super::handles::{draw_rotated_handles, part_des_ornements};
 use super::super::super::scale::fill_crisp;
 use super::super::super::scale::WorldScale;
 use super::super::super::PaintKit;
+use crate::portee::Portee;
 use crate::renderer::magasin::Cadre;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -70,7 +71,7 @@ pub(in crate::renderer) fn draw_missing_image(
         ..Default::default()
     };
     fill.set_color(theme.bg_hover);
-    pixmap.fill_path(&path, &fill, tiny_skia::FillRule::Winding, ts, None);
+    pixmap.remplir(&path, &fill, tiny_skia::FillRule::Winding, ts);
 
     let mut border = Paint {
         anti_alias: true,
@@ -78,7 +79,7 @@ pub(in crate::renderer) fn draw_missing_image(
     };
     let (stroke, couleur) = trait_du_cadre(theme, cadre);
     border.set_color(couleur);
-    pixmap.stroke_path(&path, &border, &stroke, ts, None);
+    pixmap.tracer(&path, &border, &stroke, ts);
 
     if let Some(((x, y), style)) = libelle(typography, theme, (at, size), texte) {
         typography.draw_text(pixmap, texte, x, y, style);
@@ -258,7 +259,7 @@ impl Cadres {
                 ..Default::default()
             };
             paint.set_color(encres[usize::from(verrouille)]);
-            pixmap.stroke_path(&chemin, &paint, &stroke, Transform::identity(), None);
+            pixmap.tracer(&chemin, &paint, &stroke, Transform::identity());
         }
     }
 }

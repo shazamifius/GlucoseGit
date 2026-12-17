@@ -23,6 +23,7 @@
 //! montre — c'est un chantier à part, pas un oubli de celui-ci.
 
 use crate::icons::{draw_icon_scaled, IconType};
+use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::groupe::Origine;
@@ -390,16 +391,15 @@ pub(super) fn fond_arrondi(
         ..Default::default()
     };
     paint.set_color(fill);
-    pixmap.fill_path(
+    pixmap.remplir(
         &path,
         &paint,
         tiny_skia::FillRule::Winding,
         Transform::identity(),
-        None,
     );
     if let Some(c) = border {
         paint.set_color(c);
-        pixmap.stroke_path(
+        pixmap.tracer(
             &path,
             &paint,
             &tiny_skia::Stroke {
@@ -407,7 +407,6 @@ pub(super) fn fond_arrondi(
                 ..Default::default()
             },
             Transform::identity(),
-            None,
         );
     }
 }

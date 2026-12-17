@@ -18,7 +18,7 @@ impl GlucoseApp {
         let fleche = format!("{id}-fleche");
         let avant = self.boite_existante(board, &id);
         let largeur = a
-            .nombre("largeur")
+            .taille("largeur")?
             .or(avant.map(|b| b.width))
             .unwrap_or(DEFAULT_TEXT_CARD_WIDTH);
         let (typo, math) = (&self.renderer.typography, &self.renderer.math);

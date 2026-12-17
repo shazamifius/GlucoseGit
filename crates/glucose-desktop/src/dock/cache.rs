@@ -38,6 +38,7 @@ use super::{
 use crate::composition::poser;
 use crate::dock::WidgetRect;
 use crate::params::Pointer;
+use crate::portee::Portee;
 use glucose_core::report::Melange;
 use glucose_core::store::Store;
 use std::cell::{Cell, RefCell};
@@ -339,13 +340,11 @@ pub(super) fn draw_panel_cached(
     if !poser(pixmap, &garde.pixmap, origin, Melange::Composer) {
         // Une vue que REPORT-1 refuse — une taille impossible — retombe sur le rasteriseur.
         // Ne rien dessiner effacerait le panneau, ce qui serait pire que le coût évité.
-        pixmap.draw_pixmap(
-            origin.0 as i32,
-            origin.1 as i32,
+        pixmap.poser(
+            (origin.0 as i32, origin.1 as i32),
             garde.pixmap.as_ref(),
             &tiny_skia::PixmapPaint::default(),
             Transform::identity(),
-            None,
         );
     }
 }

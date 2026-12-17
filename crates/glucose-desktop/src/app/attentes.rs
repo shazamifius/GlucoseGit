@@ -57,6 +57,17 @@ impl GlucoseApp {
         self.poursuivre_le_detourage();
         self.suivre_la_parente();
         self.redresser_les_photos();
+        self.dire_le_monde();
+    }
+
+    /// **Ce qu'une porte a ramené dans le monde se dit** (fiche 405 § 6.4) : l'ouverture, l'import,
+    /// la salle et le collage le laissent au noyau (`Store::ramenes_au_monde`) ; il s'ajoute au
+    /// message de l'ouverture au lieu de l'effacer.
+    fn dire_le_monde(&mut self) {
+        let ramenes = std::mem::take(&mut self.store.ramenes_au_monde);
+        if let Some(phrase) = glucose_core::monde::phrase_du_monde(&ramenes) {
+            self.ui.ajouter_au_toast(phrase);
+        }
     }
 
     /// **Une photo tournée attend que ses nœuds couchés se redressent** (EXIF-1) — pas pendant un
