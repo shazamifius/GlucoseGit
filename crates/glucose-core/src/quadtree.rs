@@ -65,6 +65,8 @@ pub struct SpatialHash {
     cell_writes: u64,
     /// Nombre de résolutions par la table de hachage. Instrumentation SPAT-3.
     hachages: u64,
+    /// Les tours que les parcours de cases ont annoncés (🐞 178) : une requête n'a que `&self`.
+    tours: std::sync::atomic::AtomicU64,
     /// Les longueurs des trois listes du tableau — images, annotations, dossiers — tel que le
     /// dernier [`SpatialHash::index_board`] l'a vu. Ce sont elles qui disent ce qu'un rang de
     /// l'index désigne, même quand le tableau a grandi depuis (GESTE-1).
@@ -90,6 +92,7 @@ impl SpatialHash {
             rebuilds: 0,
             cell_writes: 0,
             hachages: 0,
+            tours: std::sync::atomic::AtomicU64::new(0),
             longueurs: [0; 3],
             bouts: Vec::new(),
         }
@@ -161,7 +164,7 @@ impl SpatialHash {
             self.cell_writes += 1;
             return;
         }
-        for cell in range.cells() {
+        for cell in self.parcourir(range) {
             self.grid.entry(cell).or_default().push(idx);
             self.cell_writes += 1;
         }
@@ -173,7 +176,7 @@ impl SpatialHash {
             self.cell_writes += 1;
             return;
         }
-        for cell in range.cells() {
+        for cell in self.parcourir(range) {
             if let Some(bucket) = self.grid.get_mut(&cell) {
                 bucket.retain(|&n| n != idx);
                 self.cell_writes += 1;
@@ -593,3 +596,7 @@ pub use visibles::{
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "quadtree/parcours_178_tests.rs"]
+mod parcours_178_tests;

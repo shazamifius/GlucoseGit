@@ -1,0 +1,78 @@
+[
+ {
+  "nom": "178 — l'ancien parcours, colonne par colonne (noyau)",
+  "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
+  "avant": "        let (min_ci, min_cj) = (i64::from(self.min_ci), i64::from(self.min_cj));\n        let hauteur = self.hauteur().max(1);\n        // Une case de la plage tient toujours dans un `i32` : ses bornes en sont.\n        (0..self.nombre())\n            .map(move |k| ((min_ci + k / hauteur) as i32, (min_cj + k % hauteur) as i32))",
+  "apres": "        let (min_cj, max_cj) = (self.min_cj, self.max_cj);\n        (self.min_ci..=self.max_ci).flat_map(move |ci| (min_cj..=max_cj).map(move |cj| (ci, cj)))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "178"
+  ]
+ },
+ {
+  "nom": "178 — l'ancien parcours, colonne par colonne (porte)",
+  "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
+  "avant": "        let (min_ci, min_cj) = (i64::from(self.min_ci), i64::from(self.min_cj));\n        let hauteur = self.hauteur().max(1);\n        // Une case de la plage tient toujours dans un `i32` : ses bornes en sont.\n        (0..self.nombre())\n            .map(move |k| ((min_ci + k / hauteur) as i32, (min_cj + k % hauteur) as i32))",
+  "apres": "        let (min_cj, max_cj) = (self.min_cj, self.max_cj);\n        (self.min_ci..=self.max_ci).flat_map(move |ci| (min_cj..=max_cj).map(move |cj| (ci, cj)))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "parcours_178"
+  ]
+ },
+ {
+  "nom": "178 — une plage vide recoupe les grands nœuds",
+  "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
+  "avant": "        self.nombre() > 0\n            && autre.nombre() > 0\n            && self.min_ci",
+  "apres": "        self.min_ci",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "178"
+  ]
+ },
+ {
+  "nom": "178 — le parcours n'annonce rien",
+  "fichier": "crates/glucose-core/src/quadtree/grandes.rs",
+  "avant": ".fetch_update(Relaxed, Relaxed, |t| Some(t.saturating_add(annonce)));",
+  "apres": ".fetch_update(Relaxed, Relaxed, |t| Some(t.saturating_add(annonce * 0)));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "parcours_178"
+  ]
+ }
+]

@@ -8,6 +8,7 @@
 //! la plage de cellules. Le coût suit ce que le document contient, pas la distance.
 
 use super::{NodeIdx, SpatialHash};
+use std::sync::atomic::Ordering::Relaxed;
 
 /// Au-delà de ce nombre de cellules, une boîte est « grande » (64 × 64 cellules).
 pub(super) const CELLULES_MAX: i64 = 4096;
@@ -22,16 +23,32 @@ pub(super) struct CellRange {
 }
 
 impl CellRange {
+    /// **Ses cases, lues depuis leur compte** ([`Self::nombre`]) : le parcours ne fait jamais un
+    /// tour de plus qu'il n'y a de cases (🐞 178). Il parcourait colonne par colonne, puis la
+    /// colonne : une boîte sans hauteur et démesurément large (`max_ci` à `i32::MAX`) faisait
+    /// 2³¹ tours pour ne rien rendre, quand le compte disait 0 case. Une seule loi, maintenant.
     pub(super) fn cells(&self) -> impl Iterator<Item = (i32, i32)> {
-        let (min_cj, max_cj) = (self.min_cj, self.max_cj);
-        (self.min_ci..=self.max_ci).flat_map(move |ci| (min_cj..=max_cj).map(move |cj| (ci, cj)))
+        let (min_ci, min_cj) = (i64::from(self.min_ci), i64::from(self.min_cj));
+        let hauteur = self.hauteur().max(1);
+        // Une case de la plage tient toujours dans un `i32` : ses bornes en sont.
+        (0..self.nombre())
+            .map(move |k| ((min_ci + k / hauteur) as i32, (min_cj + k % hauteur) as i32))
     }
 
-    /// Combien de cellules (en 64 bits : l'étendue d'un `i32` ne tient pas dans un `i32`).
+    /// Combien de colonnes, et combien de lignes (en 64 bits : l'étendue d'un `i32` ne tient pas
+    /// dans un `i32` ; zéro pour une plage renversée).
+    fn largeur(&self) -> i64 {
+        (i64::from(self.max_ci) - i64::from(self.min_ci) + 1).max(0)
+    }
+
+    fn hauteur(&self) -> i64 {
+        (i64::from(self.max_cj) - i64::from(self.min_cj) + 1).max(0)
+    }
+
+    /// Combien de cases : la loi que le parcours, la règle des grandes boîtes et les recoupes
+    /// lisent toutes.
     fn nombre(&self) -> i64 {
-        let largeur = i64::from(self.max_ci) - i64::from(self.min_ci) + 1;
-        let hauteur = i64::from(self.max_cj) - i64::from(self.min_cj) + 1;
-        largeur.max(0).saturating_mul(hauteur.max(0))
+        self.largeur().saturating_mul(self.hauteur())
     }
 
     pub(super) fn grande(&self) -> bool {
@@ -42,8 +59,11 @@ impl CellRange {
         (self.min_ci..=self.max_ci).contains(&ci) && (self.min_cj..=self.max_cj).contains(&cj)
     }
 
+    /// Deux plages ont-elles une case en commun ? Jamais si l'une est vide.
     fn recoupe(&self, autre: &CellRange) -> bool {
-        self.min_ci <= autre.max_ci
+        self.nombre() > 0
+            && autre.nombre() > 0
+            && self.min_ci <= autre.max_ci
             && autre.min_ci <= self.max_ci
             && self.min_cj <= autre.max_cj
             && autre.min_cj <= self.max_cj
@@ -51,6 +71,24 @@ impl CellRange {
 }
 
 impl SpatialHash {
+    /// **Les tours de parcours de cases depuis la création** (🐞 178) : ce que chaque parcours
+    /// annonce faire avant de le faire, additionné. Un parcours qui ne sait pas le dire compte
+    /// pour l'infini.
+    pub fn tours_du_parcours(&self) -> u64 {
+        self.tours.load(Relaxed)
+    }
+
+    /// **Les cases de cette plage, leur parcours compté** (🐞 178) : le nombre de tours qu'il
+    /// annonce s'ajoute à [`SpatialHash::tours_du_parcours`] avant le premier tour.
+    pub(super) fn parcourir(&self, plage: CellRange) -> impl Iterator<Item = (i32, i32)> + use<> {
+        let cases = plage.cells();
+        let annonce = cases.size_hint().1.map_or(u64::MAX, |n| n as u64);
+        let _ = self
+            .tours
+            .fetch_update(Relaxed, Relaxed, |t| Some(t.saturating_add(annonce)));
+        cases
+    }
+
     /// Appelle `f` sur chaque groupe de nœuds que cette plage touche : les seaux de la grille,
     /// puis, un par un, les grands nœuds qui la recoupent.
     pub(super) fn pour_chaque_seau(&self, plage: CellRange, mut f: impl FnMut(&[NodeIdx])) {
@@ -61,7 +99,7 @@ impl SpatialHash {
                 }
             }
         } else {
-            for cellule in plage.cells() {
+            for cellule in self.parcourir(plage) {
                 if let Some(seau) = self.grid.get(&cellule) {
                     f(seau);
                 }
