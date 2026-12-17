@@ -40,6 +40,8 @@ mod au_clavier;
 pub(crate) use au_clavier::Attente;
 #[cfg(all(unix, not(any(test, target_os = "macos", target_os = "android"))))]
 mod portail;
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+mod zenity_kdialog;
 
 use crate::app::GlucoseApp;
 use crate::persist::choix::Demande;

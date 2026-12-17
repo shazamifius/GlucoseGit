@@ -1,5 +1,6 @@
 //! **Le sélecteur de Linux, par le portail du bureau** et notre client D-Bus (decisions/23) ;
-//! sans portail, le chemin s'écrit dans Glucose ([`super::au_clavier`]). `rfd` n'existe plus sous
+//! sans portail, celui de `zenity` ou de `kdialog` ([`super::zenity_kdialog`]) ; sans eux, le
+//! chemin s'écrit dans Glucose ([`super::au_clavier`]). `rfd` n'existe plus sous
 //! Linux (étape 3) : avec lui partaient `ashpd`, `zbus` et l'asynchrone de près de la moitié de
 //! l'arbre.
 //!
@@ -7,7 +8,7 @@
 //! numéro, sous Wayland par une poignée `xdg-foreign` ([`crate::plateforme::parent_wayland`]),
 //! gardée vivante tant que le sélecteur est ouvert.
 
-use super::{Choisir, Fichier, Mode};
+use super::{zenity_kdialog, Choisir, Fichier, Mode};
 use crate::plateforme::dbus::{selecteur, Bus};
 use crate::plateforme::parent_wayland;
 use winit::raw_window_handle::{
@@ -49,7 +50,16 @@ pub(super) fn preparer(
             nom: fichier.nom.as_deref(),
             parent: &texte,
         };
-        Bus::session().and_then(|mut bus| selecteur::choisir(&mut bus, &demande))
+        // Sans portail de sélecteur, `zenity` ou `kdialog`, comme `rfd` le faisait ; sans eux,
+        // l'erreur dit les trois, et le chemin s'écrira.
+        Bus::session()
+            .and_then(|mut bus| selecteur::choisir(&mut bus, &demande))
+            .or_else(|portail| {
+                crate::dire!(
+                    "[Glucose] sélecteur : pas de portail ({portail}) ; zenity, sinon kdialog"
+                );
+                zenity_kdialog::choisir(&fichier, mode).map_err(|e| format!("{portail} ; {e}"))
+            })
     })
 }
 

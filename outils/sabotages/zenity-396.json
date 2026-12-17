@@ -1,0 +1,230 @@
+[
+ {
+  "nom": "396 — annuler rouvre kdialog",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "            Ok((Some(1), _)) => return Ok(None),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — zenity absent arrête tout",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "            essais.push(format!(\"{} absent\", p.nom()));\n            continue;",
+  "apres": "            return Err(format!(\"{} absent\", p.nom()));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — plusieurs : le séparateur par défaut",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        Mode::Plusieurs => a.extend([\"--multiple\".into(), \"--separator=\\n\".into()]),",
+  "apres": "        Mode::Plusieurs => a.extend([\"--multiple\".into()]),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — le dossier n'en est plus un",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        Mode::Dossier => a.push(\"--directory\".into()),",
+  "apres": "        Mode::Dossier => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — le dossier filtré",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        let filtres = if mode == Mode::Dossier {",
+  "apres": "        let filtres = if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — enregistrer sans confirmer",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        Mode::Enregistrer => a.extend([\"--save\".into(), \"--confirm-overwrite\".into()]),",
+  "apres": "        Mode::Enregistrer => a.extend([\"--save\".into()]),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — le nom proposé oublié",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "            (Mode::Enregistrer, Some(nom)) => maison.join(nom),",
+  "apres": "            (Mode::Enregistrer, Some(_)) => maison.to_path_buf(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — les filtres avec casse",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "            for m in extensions.iter().map(|e| motif_sans_casse(e)) {",
+  "apres": "            for m in extensions.iter().map(|e| format!(\"*.{e}\")) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — kdialog : plusieurs sur une ligne",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        a.extend([\"--multiple\".into(), \"--separate-output\".into()]);",
+  "apres": "        a.extend([\"--multiple\".into()]);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — kdialog : enregistrer devient ouvrir",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        Mode::Enregistrer => \"--getsavefilename\",",
+  "apres": "        Mode::Enregistrer => \"--getopenfilename\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — une ligne vide devient un chemin",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "        .filter(|l| !l.is_empty())\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ },
+ {
+  "nom": "396 — zenity qui casse passe pour un choix",
+  "fichier": "crates/glucose-desktop/src/dialogue/zenity_kdialog.rs",
+  "avant": "            Ok((code, _)) => essais.push(format!(\"{} a rendu {code:?}\", p.nom())),",
+  "apres": "            Ok((_, choisi)) => return Ok(chemins(&choisi)),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "test_396_"
+  ]
+ }
+]

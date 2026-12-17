@@ -2,10 +2,11 @@
 //!
 //! Sous Linux, le sélecteur de fichier est celui du portail du bureau (`xdg-desktop-portal`),
 //! par notre client D-Bus. Un bureau sans portail — un gestionnaire de fenêtres nu, une session
-//! sans bus — n'en a aucun. `rfd` se repliait alors sur `zenity`, qu'une machine n'a pas
-//! forcément : celle-là ne pouvait ni ouvrir, ni enregistrer, ni importer (charte : aucune
-//! machine exclue). Glucose pose donc sa propre question, un champ où écrire le chemin — sans
-//! rien demander au système qu'un fichier.
+//! sans bus — n'en a aucun ; `zenity`, puis `kdialog`, prennent alors la suite
+//! ([`super::zenity_kdialog`]). Une machine qui n'a aucun des trois ne pourrait ni ouvrir, ni
+//! enregistrer, ni importer (charte : aucune machine exclue). Glucose pose donc sa propre
+//! question, un champ où écrire le chemin — sans rien demander au système qu'un fichier — et
+//! nomme ce qui donnerait un vrai sélecteur.
 //!
 //! Le chemin se vérifie avant de partir : un fichier pour ouvrir, un dossier pour un dossier,
 //! un dossier existant où enregistrer — et un fichier qui existe déjà ne s'écrase qu'à la
@@ -106,8 +107,9 @@ fn texte_de(mode: Mode, ennui: Option<String>, remplacer: Option<&Path>) -> Stri
         (ennui, _) => {
             let mut texte = ennui.map(|e| e + "\n\n").unwrap_or_default();
             texte.push_str(
-                "Aucun sélecteur de fichier ne répond sur ce bureau (le portail du bureau, \
-                 xdg-desktop-portal, n'est pas là). ",
+                "Aucun sélecteur de fichier ne répond sur ce bureau (ni le portail du \
+                 bureau, ni zenity, ni kdialog). Pour un vrai sélecteur, installez \
+                 xdg-desktop-portal-gtk. ",
             );
             if mode == Mode::Plusieurs {
                 texte.push_str("Un seul fichier à la fois, ici. ");
