@@ -91,7 +91,7 @@
  },
  {
   "nom": "RANGER-2 — la peinture ne passe pas le dépôt",
-  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "fichier": "crates/glucose-desktop/src/app/peinture/dessus.rs",
   "avant": "            depot: self.boite_du_depot(),\n",
   "apres": "            depot: None,\n",
   "cmd": [

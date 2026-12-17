@@ -1,43 +1,5 @@
 [
  {
-  "nom": "🐞 122 le passé rechargé comme un autre document",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "self.store.revoir(passe);",
-  "apres": "self.store.load_project(passe);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "bug_122"
-  ]
- },
- {
-  "nom": "🐞 122 le présent rechargé comme un autre document",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "self.store.revoir(present);",
-  "apres": "self.store.load_project(present);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "bug_122"
-  ]
- },
- {
   "nom": "🐞 122 revoir change l'identité",
   "fichier": "crates/glucose-core/src/store/ids.rs",
   "avant": "        self.project = project;\n        // L'état a changé",

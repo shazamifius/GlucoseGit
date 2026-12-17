@@ -305,8 +305,9 @@ fn test_une_fin_dechiree_par_un_plantage_laisse_tout_le_reste() {
 
 // ── La Time Machine (HISTOIRE-3) ────────────────────────────────────────────
 
+/// Ce que l'écran montre : le passé regardé, sinon le présent (🐞 31).
 fn ids(app: &GlucoseApp) -> Vec<String> {
-    app.store.project.boards[0]
+    app.vu().project.boards[0]
         .annotations
         .iter()
         .map(|a| a.id().to_string())
@@ -341,7 +342,9 @@ fn test_l_apercu_montre_le_passe_et_n_ecrit_rien() {
     app.agir_dans_le_temps(TempsIntent::Voir(1));
     assert_eq!(ids(&app), etats[1], "l'état après un geste");
     assert_eq!(app.dock_manager.temps.regarde, Some(1));
-    noter(&mut app, "dans-le-passe", "un essai qui ne compte pas");
+    // La main n'y change rien (🐞 31) : le geste le dit, et rien ne s'écrit.
+    assert!(app.executer(crate::commandes::Commande::ToutChoisir));
+    assert!(app.executer(crate::commandes::Commande::Supprimer));
     image_suivante(&mut app);
     assert_eq!(
         std::fs::metadata(&chemin).unwrap().len(),

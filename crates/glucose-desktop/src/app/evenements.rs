@@ -29,7 +29,7 @@ impl GlucoseApp {
     /// plus a le connaitre. La fiche 05 § 1.7 demande un gestionnaire qui traduit un evenement
     /// en intention et rien d'autre ; melanger la naissance d'une fenetre et le relachement
     /// d'un bouton dans un seul `match` est ce qui l'a fait passer les quatre-vingts lignes.
-    pub(super) fn evenement_de_la_main(&mut self, event: &WindowEvent) -> bool {
+    pub(crate) fn evenement_de_la_main(&mut self, event: &WindowEvent) -> bool {
         // Tout autre geste (un clic, une touche, la molette) trouve la main là où elle est.
         if !matches!(event, WindowEvent::CursorMoved { .. }) {
             self.vider_le_mouvement();
@@ -87,7 +87,11 @@ impl GlucoseApp {
                 self.toucher(doigt);
             }
             // Un evenement par fichier : on accumule, et `about_to_wait` pose le lot.
-            WindowEvent::DroppedFile(chemin) => self.depot.fichiers.push(chemin.clone()),
+            WindowEvent::DroppedFile(chemin) => {
+                if !self.refuser_dans_le_passe() {
+                    self.depot.fichiers.push(chemin.clone());
+                }
+            }
             _ => return false,
         }
         self.provenance.noter_la_main();

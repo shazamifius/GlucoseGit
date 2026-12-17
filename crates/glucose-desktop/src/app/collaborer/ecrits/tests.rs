@@ -200,3 +200,31 @@ fn ecrits_269_sa_note_dans_la_time_machine_part_aussi() {
     };
     assert_eq!(ecrits, vec![attendu], "sur c2, le geste regardé");
 }
+
+/// **🐞 31 — le canevas partagé entre pendant qu'on regarde le passé** (fiche 399) : le présent le
+/// porte tout de suite ; le passé dessiné ne bouge pas ; au retour, il est là.
+#[test]
+fn passe_31_le_partage_entre_pendant_le_passe() {
+    let (mut alice, mut bob) = alice_et_bob("passe-31-partage");
+    noter(&mut alice.app, "c2", "deux");
+    une_image(&mut alice);
+    let c2 = partis(&alice);
+    donner(&mut bob, 2, &c2);
+    bob.app.basculer_la_machine();
+    bob.app.agir_dans_le_temps(TempsIntent::Voir(0));
+    assert!(bob.app.disque.voyage.is_some(), "Bob regarde le passé");
+    noter(&mut alice.app, "c3", "trois");
+    une_image(&mut alice);
+    let c3 = partis(&alice);
+    donner(&mut bob, 2 + c2.len() as u64, &c3);
+    let porte = |s: &glucose_core::store::Store| {
+        (s.project.boards[0].annotations.iter()).any(|a| a.id() == "c3")
+    };
+    assert!(
+        porte(&bob.app.store),
+        "le présent l'a reçu pendant le passé"
+    );
+    assert!(!porte(bob.app.vu()), "le passé dessiné n'a pas bougé");
+    bob.app.agir_dans_le_temps(TempsIntent::Maintenant);
+    assert!(porte(&bob.app.store) && bob.app.disque.voyage.is_none());
+}

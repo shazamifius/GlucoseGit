@@ -256,7 +256,7 @@
  },
  {
   "nom": "L'image ne reçoit pas la souris",
-  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "fichier": "crates/glucose-desktop/src/app/peinture/dessus.rs",
   "avant": "            souris: self.souris_dans_le_monde(),\n",
   "apres": "            souris: None,\n",
   "cmd": [

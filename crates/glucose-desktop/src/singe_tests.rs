@@ -185,9 +185,6 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: Option<&Contenu>) -> Option<Chute
     // La roue de couleur ouverte tient un geste ouvert (un seul, jusqu'à Entrée) : on la valide
     // (graine 10348).
     app.valider_la_roue();
-    // Et revient au présent : le passé que montre la Time Machine n'est pas le document
-    // (graine 6221).
-    app.revenir_au_present();
     // Si la main n'a rien fait de défaisable (un Ctrl+N dont le relâchement vient de créer le
     // document neuf, graine 4845), l'histoire commence ici : le départ est ce document-ci.
     let reancre;
@@ -500,7 +497,8 @@ fn singe_230_un_rectangle_de_selection_fin_se_dessine() {
 }
 
 /// La graine 6221 : une partie qui finit en regardant le passé dans la Time Machine se juge au
-/// présent — le passé regardé n'est pas le document.
+/// présent — le passé regardé n'est pas le document. Depuis le 🐞 31 (fiche 400), le présent ne
+/// quitte plus le Store : la fin n'a plus à y revenir, et cette épreuve garde qu'il en soit ainsi.
 #[test]
 fn singe_230_la_fin_se_juge_au_present() {
     use crate::dock::temps::TempsIntent;

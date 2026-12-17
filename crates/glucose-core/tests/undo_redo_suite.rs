@@ -900,7 +900,7 @@ fn test_une_version_ne_se_publie_que_pour_un_changement() {
     );
 
     store.rename_board("main", "Autre nom");
-    assert_eq!(store.version, version + 1, "une vraie édition");
+    assert!(store.version > version, "une vraie édition");
 }
 
 /// **FONDRE-1 — redimensionner s'écrit en une seule édition** : cent tailles posées pendant

@@ -23,8 +23,7 @@ impl GlucoseApp {
         let fait = e.noter(&main, (geste, texte), crate::persist::now_millis());
         let nom = fait.as_ref().ok().and_then(|&rang| e.nom_du_geste(rang));
         if let Some(nom) = nom.map(str::to_string) {
-            // Dans le passé, la participation attend le retour au présent : l'écrit part avec elle.
-            if let Some(p) = self.la_participation() {
+            if let Some(p) = self.store.partage.as_mut() {
                 p.partager_un_ecrit(main, nom, texte.to_string());
             }
         }

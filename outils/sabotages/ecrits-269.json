@@ -77,10 +77,10 @@
   ]
  },
  {
-  "nom": "ECRITS-269 — dans le passé, l'écrit cherche la participation au présent",
-  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "            Some(v) => v.partage.as_mut(),\n",
-  "apres": "            Some(_) => self.store.partage.as_mut(),\n",
+  "nom": "ECRITS-269 — l'écrit noté dans le passé ne part pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/ecrits.rs",
+  "avant": "            if let Some(p) = self.store.partage.as_mut() {",
+  "apres": "            if let Some(p) = None::<&mut glucose_core::store::Participation> {",
   "cmd": [
    "bash",
    "-c",

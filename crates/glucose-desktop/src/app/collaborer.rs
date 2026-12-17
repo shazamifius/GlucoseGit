@@ -309,10 +309,6 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
             return;
         };
-        // Dans le passé, rien n'entre : ce qui arrive attend le retour au présent, dans le fil.
-        if self.disque.voyage.is_some() {
-            return;
-        }
         // Un autre document s'est ouvert (le chargement quitte le partage) : le fil s'arrête aussi.
         if !cp.entree.attend() && self.store.partage.is_none() {
             self.lancement.agents.partage = None;

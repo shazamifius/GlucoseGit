@@ -357,6 +357,8 @@ impl GlucoseApp {
             // Un gabarit qui suit le curseur se pose au premier clic sur le canevas
             // (PRESET-1) ; la grille du storyboard, une membrane, un dossier commencent un
             // tracé, que le relâchement pose (TRACE-1).
+            // Le canevas du passé se regarde : aucun geste n'y commence (🐞 31).
+            || self.refuser_dans_le_passe()
             || self.poser_le_gabarit_arme()
             || self.commencer_un_trace();
         if taken {

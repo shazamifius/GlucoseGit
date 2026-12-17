@@ -1,12 +1,14 @@
 //! **La Time Machine**, du côté de l'application (HISTOIRE-3) : regarder un état passé,
 //! revenir au présent, restaurer, poser un jalon.
 //!
-//! # L'aperçu est un bac à sable
+//! # Le passé se regarde à côté du présent
 //!
-//! Regarder le passé met de côté l'état présent **et** son journal d'annulation, puis montre
-//! l'état relu du fichier. Tant qu'on regarde, rien ne s'écrit (JRN-5 suspendu : la file de
-//! sortie est vidée sans être écrite). Revenir au présent reprend exactement ce qui avait
-//! été mis de côté — la caméra seule suit l'utilisateur, qui regarde d'où il veut.
+//! Regarder le passé relit l'état du fichier dans un **second Store** (`Voyage::passe`), que
+//! l'écran montre à la place du présent (`vu`). Le présent ne quitte jamais `self.store` : les
+//! IA, le canevas partagé, l'enregistrement continuent d'y écrire pendant qu'on regarde. La main,
+//! elle, n'y change rien : un geste qui modifierait le document est refusé et le dit
+//! (`refuser_dans_le_passe`, 🐞 31, fiche 399). Revenir au présent efface le passé regardé — la
+//! caméra, elle, n'a jamais quitté le présent : celle du passé la suit à chaque image.
 //!
 //! # Restaurer est un geste
 //!
@@ -21,21 +23,30 @@ use crate::dock::TabId;
 use crate::interactions::text_entry::TextEntry;
 use crate::persist::now_millis;
 use glucose_core::persist::histoire::{self, Genre, Ouvert, Vue};
-use glucose_core::store::journal::Journal;
-use glucose_core::store::UNDO_DEPTH;
+use glucose_core::store::Store;
 use glucose_core::types::Project;
 use std::sync::Arc;
 use winit::keyboard::{Key, NamedKey};
 
-/// Ce qu'un aperçu du passé a mis de côté pour revenir.
+/// **Le passé qu'on regarde** (🐞 31, fiche 399) : un second Store, en lecture seule, que seul le
+/// dessin lit (`vu`). Le présent ne quitte jamais `GlucoseApp::store` : les IA, l'enregistrement,
+/// le canevas partagé, la télémétrie le lisent et l'écrivent pendant qu'on regarde, sans rien
+/// savoir du voyage.
 pub struct Voyage {
     /// L'index de l'histoire, lu à l'entrée dans le passé.
     pub ouvert: Arc<Ouvert>,
-    present: Project,
-    journal: Journal,
-    /// **Le canevas partagé**, mis de côté avec le présent (CLIENT-1) : le passé ne part pas, et ce
-    /// qui arrive pendant le voyage attend le retour dans le fil.
-    partage: Option<glucose_core::store::Participation>,
+    /// L'état après `k` gestes, sa caméra suivant celle du présent à chaque image.
+    pub passe: Store,
+}
+
+/// Ce qu'un geste dans le passé apprend (`refuser_dans_le_passe`).
+pub(crate) const PASSE_INTOUCHABLE: &str = "C'est le passé : on le regarde, rien ne s'y change. \
+     « Restaurer cet état » le reprend au présent (Ctrl+Z le défait) ; Échap revient au présent.";
+
+/// **Le Store que l'écran montre** : le passé regardé, sinon le présent. Une fonction de champs,
+/// pas une méthode : le dessin l'emprunte pendant qu'il tient le rendu en écriture.
+pub(crate) fn vu<'a>(present: &'a Store, voyage: &'a Option<Voyage>) -> &'a Store {
+    voyage.as_ref().map_or(present, |v| &v.passe)
 }
 
 impl GlucoseApp {
@@ -171,93 +182,83 @@ impl GlucoseApp {
         Some(o)
     }
 
-    /// Montre l'état du document après ses `k` premiers gestes.
+    /// Montre l'état du document après ses `k` premiers gestes — **à côté du présent**, jamais
+    /// à sa place (🐞 31, fiche 399).
     pub fn voir_le_geste(&mut self, k: usize) {
         if self.editing_session.is_some() {
             self.commit_editing();
         }
-        if self.disque.voyage.is_none() {
-            let Some(ouvert) = self.lire_l_histoire() else {
-                return;
-            };
-            self.disque.voyage = Some(Voyage {
-                ouvert,
-                present: self.store.project.clone(),
-                journal: self.store.journal.clone(),
-                partage: self.store.partage.take(),
-            });
+        // L'index lu à l'entrée, s'il porte ce point ; sinon relu : le présent a pu s'écrire
+        // pendant qu'on regardait (une IA, le canevas partagé).
+        let ouvert = match &self.disque.voyage {
+            Some(v) if k < v.ouvert.gestes.len() => v.ouvert.clone(),
+            _ => match self.lire_l_histoire() {
+                Some(o) => o,
+                None => return,
+            },
+        };
+        if k >= ouvert.gestes.len() {
+            self.revenir_au_present();
+            return;
         }
-        let Some(passe) = self.etat_au(k) else {
+        let Some(mut projet) = self.etat_au(&ouvert, k) else {
             return;
         };
-        let mut passe = passe;
         // On regarde le passé d'où l'on est : la caméra ne saute pas.
-        Vue::de(&self.store.project).poser(&mut passe);
+        Vue::de(&self.store.project).poser(&mut projet);
         // Le même document, un autre instant : son identité reste (🐞 122).
-        self.store.revoir(passe);
-        // Défaire, dans le passé, ne doit pas défaire le présent.
-        self.store.journal = Journal::new(UNDO_DEPTH);
-        self.store.bump_version();
+        let mut passe = Store::new(self.store.project.name.clone());
+        passe.identite = self.store.identite.clone();
+        passe.revoir(projet);
+        passe.bump_version();
+        // Ce que la main avait choisi au présent ne se montre pas sur le passé, ni sa fenêtre
+        // des liens, passagère (LIEN-3).
+        self.store.clear_selection();
+        self.fermer_la_fenetre_des_liens();
+        self.ui.noeud_survole = None;
+        self.disque.voyage = Some(Voyage { ouvert, passe });
         self.dock_manager.temps.regarde = Some(k);
     }
 
-    /// L'état après `k` gestes, relu du fichier. `None` si `k` est le présent.
-    fn etat_au(&mut self, k: usize) -> Option<Project> {
-        let voyage = self.disque.voyage.as_ref()?;
-        if k >= voyage.ouvert.gestes.len() {
-            self.revenir_au_present();
-            return None;
-        }
+    /// L'état après `k` gestes, relu du fichier.
+    fn etat_au(&self, ouvert: &Ouvert, k: usize) -> Option<Project> {
         let chemin = self.disque.ecriture.as_ref()?.chemin.clone();
         let fichier = std::fs::File::open(chemin).ok()?;
-        histoire::etat_au_geste(&mut std::io::BufReader::new(fichier), &voyage.ouvert, k).ok()
+        histoire::etat_au_geste(&mut std::io::BufReader::new(fichier), ouvert, k).ok()
     }
 
-    /// Revient au présent : l'état et le journal mis de côté, la caméra d'où l'on regardait.
-    /// **La participation au canevas partagé, où qu'elle soit** : dans le magasin au présent, mise
-    /// de côté pendant qu'on regarde le passé (fiche 269 : un écrit noté là part au retour).
-    pub(crate) fn la_participation(&mut self) -> Option<&mut glucose_core::store::Participation> {
-        match self.disque.voyage.as_mut() {
-            Some(v) => v.partage.as_mut(),
-            None => self.store.partage.as_mut(),
+    /// **La caméra du passé suit celle du présent**, à chaque image : la main se déplace au
+    /// présent comme d'habitude, et l'on regarde le passé d'où l'on est.
+    pub(crate) fn suivre_la_camera_du_passe(&mut self) {
+        if let Some(v) = self.disque.voyage.as_mut() {
+            Vue::de(&self.store.project).poser(&mut v.passe.project);
         }
     }
 
+    /// Le Store que l'écran montre (`vu`).
+    pub(crate) fn vu(&self) -> &Store {
+        vu(&self.store, &self.disque.voyage)
+    }
+
+    /// **Un geste dans le passé** (🐞 31, fiche 399) : rien ne s'y change — il le dit, et dit
+    /// comment le reprendre. Vrai si l'on regarde le passé : le geste s'arrête là.
+    pub(crate) fn refuser_dans_le_passe(&mut self) -> bool {
+        if self.disque.voyage.is_none() {
+            return false;
+        }
+        self.ui.show_toast_a_lire(PASSE_INTOUCHABLE);
+        self.sonder();
+        true
+    }
+
+    /// Revient au présent : il n'a jamais quitté le Store ; le passé regardé s'efface.
     pub fn revenir_au_present(&mut self) {
-        let Some(voyage) = self.disque.voyage.take() else {
+        if self.disque.voyage.take().is_none() {
             return;
-        };
-        let mut present = voyage.present;
-        Vue::de(&self.store.project).poser(&mut present);
-        self.store.revoir(present);
-        self.store.journal = voyage.journal;
-        if let Some(p) = voyage.partage {
-            self.store.reprendre_le_partage(p);
         }
-        // Ce qui s'est fait dans le passé n'est pas de l'histoire.
-        self.store.journal.prendre_les_ecrits();
         self.store.bump_version();
         self.dock_manager.temps.regarde = None;
         self.sonder();
-    }
-
-    /// **Une IA travaille au présent** (fiche 230 § 4) : pendant qu'on regarde le passé, ce
-    /// qu'elle lit et ce qu'elle écrit, c'est le présent. Son geste, posé dans le passé,
-    /// disparaissait au retour alors qu'elle l'avait reçu « fait ». Le présent revient le temps
-    /// de sa demande, puis le passé regardé — que relire l'histoire écrit d'abord (`consigner`).
-    pub fn au_present<R>(&mut self, demande: impl FnOnce(&mut Self) -> R) -> R {
-        let regarde = self.dock_manager.temps.regarde;
-        let Some(k) = regarde.filter(|_| self.disque.voyage.is_some()) else {
-            return demande(self);
-        };
-        // La main qui demande (MAIN-1, l'agent qui signe son geste) passe au présent avec elle.
-        let main = self.store.journal.main.clone();
-        self.revenir_au_present();
-        let avant = std::mem::replace(&mut self.store.journal.main, main);
-        let issue = demande(self);
-        self.store.journal.main = avant;
-        self.voir_le_geste(k);
-        issue
     }
 
     /// Fait de l'état après `k` gestes l'état présent — par un geste annulable.

@@ -212,7 +212,23 @@ impl Store {
         }
     }
 
+    /// **Un numéro que nul autre Store n'a jamais porté** (fiche 399 § 4) : les caches du dessin
+    /// se règlent sur lui, et le passé de la Time Machine est un second Store dessiné à la place
+    /// du présent — deux compteurs à part finiraient par se rencontrer, et une image du présent
+    /// servirait dans le passé. Un seul compteur pour tout le programme, qui ne fait que monter.
     pub fn bump_version(&mut self) {
-        self.version = self.version.wrapping_add(1);
+        self.version = prochaine_version();
     }
 }
+
+/// Le compteur commun des versions ([`Store::bump_version`]), plus haut que toute version
+/// déjà donnée — un Store neuf part de 1.
+fn prochaine_version() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static DONNEES: AtomicU64 = AtomicU64::new(2);
+    DONNEES.fetch_add(1, Ordering::Relaxed)
+}
+
+#[cfg(test)]
+#[path = "store/version_tests.rs"]
+mod version_tests;

@@ -197,10 +197,6 @@ impl GlucoseApp {
     pub fn consigner(&mut self) {
         // Ce qui part à un canevas partagé part d'abord (CLIENT-1) : rien ne quitte la file sans.
         let transactions = self.store.ecrits_a_consigner();
-        if self.disque.voyage.is_some() {
-            // On regarde le passé : ce qui s'y fait n'est pas de l'histoire (HISTOIRE-3).
-            return;
-        }
         if !transactions.is_empty() {
             self.ecrire_les_gestes(transactions);
         }
@@ -572,6 +568,9 @@ mod lot_tests;
 #[cfg(test)]
 #[path = "disque/note_204_tests.rs"]
 mod note_204_tests;
+#[cfg(test)]
+#[path = "disque/passe_31_tests.rs"]
+mod passe_31_tests;
 #[cfg(test)]
 #[path = "disque/promesse_tests.rs"]
 mod promesse_tests;

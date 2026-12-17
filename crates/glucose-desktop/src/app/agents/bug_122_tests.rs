@@ -35,7 +35,7 @@ fn passe_sans_question(app: &mut GlucoseApp, boite: &Boite, id: &str, quand: &st
     app.suivre_les_agents();
     assert!(app.ui.question.is_none(), "{quand} : aucune question");
     assert!(!en_erreur(&reponse.try_recv().expect("répondu")), "{quand}");
-    let vu = app.au_present(|a| existe(a, id));
+    let vu = existe(app, id);
     assert!(vu, "{quand} : son nœud est au présent");
 }
 

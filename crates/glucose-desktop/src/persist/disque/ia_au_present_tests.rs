@@ -8,8 +8,9 @@ use crate::app::GlucoseApp;
 use crate::dock::temps::TempsIntent;
 use glucose_core::store::journal::Main;
 
+/// Ce que l'écran montre : le passé regardé, sinon le présent (🐞 31).
 fn ids(app: &GlucoseApp) -> Vec<String> {
-    let notes = app.store.project.boards[0].annotations.iter();
+    let notes = app.vu().project.boards[0].annotations.iter();
     notes.map(|a| a.id().to_string()).collect()
 }
 
@@ -36,6 +37,8 @@ fn ia_ce_qu_elle_pose_pendant_le_passe_reste_au_present() {
         ids(&app).contains(&"ia".to_string()),
         "son nœud est au présent"
     );
+    // Une image passe : son geste s'écrit, et l'histoire dit sa main.
+    super::tests::image_suivante(&mut app);
     let lu = app.executer_pour_un_agent("glucose_lire", &lire).unwrap();
     let lu = format!("{lu:?}");
     assert!(lu.contains("l-ia-du-passe"), "signé de sa main : {lu}");

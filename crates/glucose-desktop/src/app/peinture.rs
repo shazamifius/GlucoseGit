@@ -25,10 +25,10 @@
 
 use super::GlucoseApp;
 use crate::dock::{render_docks, DockCache, DockManager, DockPass};
+use crate::interactions::temps::vu;
 use crate::params::{Pointer, SceneOverlay, ScreenFrame};
 use crate::renderer::Renderer;
 use crate::ui::UiState;
-use glucose_core::smart_align::SnapGuides;
 use glucose_core::store::Store;
 use tiny_skia::{Pixmap, PixmapMut};
 
@@ -52,8 +52,8 @@ impl GlucoseApp {
         self.renderer.carte.noms_poses = presentation.and_then(|p| p.noms_poses());
         if self.renderer.carte.debordee {
             let header_h = self.ui.header_height();
-            self.renderer
-                .rejuger_la_carte(&self.store, fenetre, header_h);
+            let store = vu(&self.store, &self.disque.voyage);
+            self.renderer.rejuger_la_carte(store, fenetre, header_h);
         }
     }
 
@@ -145,33 +145,15 @@ impl GlucoseApp {
         }
     }
 
-    /// **Ce qui se pose par-dessus la scène à cette image** : les passages qui brillent, les
-    /// cartes désignées, et le fantôme d'un outil de création armé.
-    ///
-    /// Le fantôme porte ses propres guides d'alignement (PLACEMENT-1) : ceux d'un glisser
-    /// n'existent pas en même temps, puisqu'un outil de création n'est armé qu'entre deux gestes.
-    fn ce_qui_se_pose_dessus(&mut self) -> Dessus {
-        Dessus {
-            eclairages: self.eclairages(),
-            badges: self.suivre_les_badges(),
-            designees: self.suivre_la_designation(),
-            fantome: self.fantome_montre(),
-            gabarit: [self.fantome_du_gabarit(), self.fantome_du_storyboard()].concat(),
-            survole: self.ui.noeud_survole.clone(),
-            souris: self.souris_dans_le_monde(),
-            curseurs: self.curseurs_des_pairs(),
-            depot: self.boite_du_depot(),
-        }
-    }
-
     /// Ce qui suit l'état à chaque image, avant de savoir s'il faut repeindre : le panneau
     /// Storyboard suit le document (ses cases, la case choisie, ses champs : STORYBOARD-2, fiche
     /// 67), la palette, la date, et la boîte du texte qu'on écrit, que ses flèches liront
     /// (FLECHE-EDITION).
     fn suivre_avant_l_image(&mut self) {
+        self.suivre_la_camera_du_passe();
         self.dock_manager
             .storyboard
-            .suivre(&self.store, &self.ui.storyboard);
+            .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);
         self.suivre_la_palette();
         self.suivre_la_date();
         self.renderer
@@ -217,7 +199,8 @@ impl GlucoseApp {
             arrivages: &self.depot.en_chemin,
             ..dessus.scene(&self.active_guides)
         };
-        let vue = crate::sonde::scene::Vue::de((&self.store, &self.ui, &overlay), fenetre, regard);
+        let lu = (vu(&self.store, &self.disque.voyage), &self.ui, &overlay);
+        let vue = crate::sonde::scene::Vue::de(lu, fenetre, regard);
         let sondes = (&mut self.tampons.scene_sondee, &mut self.renderer);
         let sale = regions::sonder_la_scene(sale, sondes, vue, par_la_carte);
         let chrome = decalage::glisser(&mut self.tampons, &mut pixmap, chrome, fenetre);
@@ -240,7 +223,7 @@ impl GlucoseApp {
             Some(regions) => regions::repeindre(
                 (&mut pixmap, &mut self.tampons.brouillon),
                 &regions,
-                (&mut self.renderer, &self.store),
+                (&mut self.renderer, vu(&self.store, &self.disque.voyage)),
                 chrome,
                 (overlay, regard),
             ),
@@ -252,7 +235,7 @@ impl GlucoseApp {
                 self.confie = peindre_par_la_carte(
                     (&mut pixmap, &mut self.tampons),
                     &mut self.renderer,
-                    (&self.store, &self.confie),
+                    (vu(&self.store, &self.disque.voyage), &self.confie),
                     chrome,
                     (overlay, regard),
                 );
@@ -261,56 +244,22 @@ impl GlucoseApp {
                 &mut pixmap,
                 scene,
                 &mut self.renderer,
-                &self.store,
+                vu(&self.store, &self.disque.voyage),
                 chrome,
                 overlay,
                 regard,
             ),
         }
+        self.garder_les_tampons(pixmap, reduit, par_la_carte);
+    }
+
+    /// L'image peinte : ses tampons repris pour la suivante.
+    fn garder_les_tampons(&mut self, pixmap: Pixmap, reduit: Option<Pixmap>, par_la_carte: bool) {
         if !par_la_carte {
             self.dessous_entierement_sali(pixmap.height());
         }
         self.pixmap = Some(pixmap);
         self.tampons.reduit = reduit;
-    }
-}
-
-/// Ce qui se pose par-dessus la scène, calculé avant de la peindre.
-struct Dessus {
-    eclairages: Vec<crate::params::Eclairage>,
-    badges: Vec<(String, f32)>,
-    designees: Vec<(String, f32)>,
-    fantome: Option<crate::interactions::placement::Fantome>,
-    gabarit: Vec<glucose_core::geometry::Rect>,
-    survole: Option<String>,
-    souris: Option<(f64, f64)>,
-    curseurs: Vec<crate::params::CurseurDuPair>,
-    /// Le dossier où lâcher range ce qu'on glisse (RANGER-2).
-    depot: Option<glucose_core::geometry::Rect>,
-}
-
-impl Dessus {
-    /// Les guides à montrer : ceux du fantôme s'il y en a un, sinon ceux du geste en cours.
-    fn guides<'a>(&'a self, du_geste: &'a SnapGuides) -> &'a SnapGuides {
-        self.fantome.as_ref().map_or(du_geste, |f| &f.guides)
-    }
-
-    /// **Ce qui se pose par-dessus la scène** : les passages qui brillent, les pastilles qui
-    /// s'effacent, les cartes désignées, le fantôme — et les guides du geste, sauf si le fantôme
-    /// porte les siens. Le reste du geste en cours s'y ajoute là où on le connaît.
-    fn scene<'a>(&'a self, du_geste: &'a SnapGuides) -> SceneOverlay<'a> {
-        SceneOverlay {
-            eclairages: &self.eclairages,
-            badges: &self.badges,
-            designees: &self.designees,
-            fantome: self.fantome.as_ref().map(|f| f.rect),
-            gabarit: &self.gabarit,
-            survole: self.survole.as_deref(),
-            souris: self.souris,
-            curseurs: &self.curseurs,
-            depot: self.depot,
-            ..SceneOverlay::sans_rien(self.guides(du_geste))
-        }
     }
 }
 
@@ -583,6 +532,7 @@ fn passe_des_panneaux<'a>(
 }
 
 mod decalage;
+mod dessus;
 mod regions;
 #[cfg(test)]
 mod tests;

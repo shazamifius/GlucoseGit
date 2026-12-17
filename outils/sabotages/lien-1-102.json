@@ -211,7 +211,7 @@
  },
  {
   "nom": "L'image ne reçoit pas le nœud survolé",
-  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "fichier": "crates/glucose-desktop/src/app/peinture/dessus.rs",
   "avant": "            survole: self.ui.noeud_survole.clone(),\n",
   "apres": "            survole: None,\n",
   "cmd": [

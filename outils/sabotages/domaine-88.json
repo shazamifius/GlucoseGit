@@ -304,8 +304,8 @@
   {
     "nom": "Accorder pendant un geste",
     "fichier": "crates/glucose-desktop/src/interactions/domains/connus.rs",
-    "avant": "        if self.store.in_live_edit() || self.disque.voyage.is_some() {",
-    "apres": "        if self.disque.voyage.is_some() {",
+    "avant": "        if self.store.in_live_edit() {\n            return;\n        }\n        let vue = self.vue_du_catalogue();\n        for d in self.store.project.domains.clone() {",
+    "apres": "        if false {\n            return;\n        }\n        let vue = self.vue_du_catalogue();\n        for d in self.store.project.domains.clone() {",
     "cmd": [
       "cargo",
       "test",

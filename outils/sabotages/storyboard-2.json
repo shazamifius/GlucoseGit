@@ -441,7 +441,7 @@
  {
   "nom": "la peinture ne synchronise pas le panneau",
   "fichier": "crates/glucose-desktop/src/app/peinture.rs",
-  "avant": "        self.dock_manager\n            .storyboard\n            .suivre(&self.store, &self.ui.storyboard);\n",
+  "avant": "        self.dock_manager\n            .storyboard\n            .suivre(vu(&self.store, &self.disque.voyage), &self.ui.storyboard);\n",
   "apres": "",
   "cmd": [
    "cargo",

@@ -1,0 +1,294 @@
+[
+ {
+  "nom": "31 — l'écran montre le présent",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "    voyage.as_ref().map_or(present, |v| &v.passe)",
+  "apres": "    let _ = voyage;\n    present",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — la porte des commandes retirée",
+  "fichier": "crates/glucose-desktop/src/commandes/executer.rs",
+  "avant": "if !commande.se_fait_dans_le_passe() && self.refuser_dans_le_passe() {",
+  "apres": "if false && self.refuser_dans_le_passe() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — Annuler permis dans le passé",
+  "fichier": "crates/glucose-desktop/src/commandes.rs",
+  "avant": "C::Exporter | C::ImporterDesImages | C::Annuler | C::Retablir | C::Copier => false,",
+  "apres": "C::Annuler => true,\n            C::Exporter | C::ImporterDesImages | C::Retablir | C::Copier => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — Supprimer permis dans le passé",
+  "fichier": "crates/glucose-desktop/src/commandes.rs",
+  "avant": "C::Couper | C::Coller | C::Dupliquer | C::Grouper | C::ToutChoisir | C::Supprimer => {",
+  "apres": "C::Supprimer => true,\n            C::Couper | C::Coller | C::Dupliquer | C::Grouper | C::ToutChoisir => {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — la porte des panneaux retirée",
+  "fichier": "crates/glucose-desktop/src/interactions/panels.rs",
+  "avant": "if !result.se_fait_dans_le_passe() && self.refuser_dans_le_passe() {",
+  "apres": "if false && self.refuser_dans_le_passe() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — ORDONNER permis dans le passé",
+  "fichier": "crates/glucose-desktop/src/dock/clic.rs",
+  "avant": "Self::ApplyLayout(_) | Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {\n                false",
+  "apres": "Self::ApplyLayout(_) => true,\n            Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {\n                false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — la porte de la bande retirée",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "if se_fait_dans_le_passe(&action) || !self.refuser_dans_le_passe() {",
+  "apres": "if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — « + » permis dans le passé",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,",
+  "apres": "A::AddBoard => true,\n        A::ChangerLeMode(_) | A::CloseBoard(_) => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — la porte du canevas retirée",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "            || self.refuser_dans_le_passe()\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — le dépôt permis dans le passé",
+  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "avant": "if !self.refuser_dans_le_passe() {\n                    self.depot.fichiers",
+  "apres": "if true {\n                    self.depot.fichiers",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — Ctrl+F cherche dans le présent",
+  "fichier": "crates/glucose-desktop/src/commandes/palette/chercher.rs",
+  "avant": "let store = vu(&self.store, &self.disque.voyage);",
+  "apres": "let store = &self.store;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — la caméra du passé ne suit pas",
+  "fichier": "crates/glucose-desktop/src/app/peinture.rs",
+  "avant": "        self.suivre_la_camera_du_passe();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31",
+   "ia_ce_qu_elle"
+  ]
+ },
+ {
+  "nom": "31 — la garde du partage remise",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "        // Un autre document s'est ouvert (le chargement quitte le partage) : le fil s'arrête aussi.",
+  "apres": "        if self.disque.voyage.is_some() {\n            return;\n        }\n        // Un autre document s'est ouvert (le chargement quitte le partage) : le fil s'arrête aussi.",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_le_partage"
+  ]
+ },
+ {
+  "nom": "31 — chaque Store compte ses versions",
+  "fichier": "crates/glucose-core/src/store.rs",
+  "avant": "self.version = prochaine_version();",
+  "apres": "self.version = self.version.wrapping_add(1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "passe_31"
+  ]
+ }
+]

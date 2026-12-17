@@ -1,0 +1,76 @@
+//! **Ce qui se pose par-dessus la scène** à chaque image (extrait de `peinture.rs`) : les
+//! passages qui brillent, les cartes désignées, le fantôme d'un outil armé — rien, sur le passé
+//! que la Time Machine montre (🐞 31).
+
+use crate::app::GlucoseApp;
+use crate::params::SceneOverlay;
+use glucose_core::smart_align::SnapGuides;
+
+impl GlucoseApp {
+    /// **Ce qui se pose par-dessus la scène à cette image** : les passages qui brillent, les
+    /// cartes désignées, et le fantôme d'un outil de création armé.
+    ///
+    /// Le fantôme porte ses propres guides d'alignement (PLACEMENT-1) : ceux d'un glisser
+    /// n'existent pas en même temps, puisqu'un outil de création n'est armé qu'entre deux gestes.
+    pub(super) fn ce_qui_se_pose_dessus(&mut self) -> Dessus {
+        // Sur le passé, rien du présent ne se pose : ni ses lueurs, ni ce que la main viserait.
+        if self.disque.voyage.is_some() {
+            let souris = self.souris_dans_le_monde();
+            return Dessus {
+                souris,
+                ..Dessus::default()
+            };
+        }
+        Dessus {
+            eclairages: self.eclairages(),
+            badges: self.suivre_les_badges(),
+            designees: self.suivre_la_designation(),
+            fantome: self.fantome_montre(),
+            gabarit: [self.fantome_du_gabarit(), self.fantome_du_storyboard()].concat(),
+            survole: self.ui.noeud_survole.clone(),
+            souris: self.souris_dans_le_monde(),
+            curseurs: self.curseurs_des_pairs(),
+            depot: self.boite_du_depot(),
+        }
+    }
+}
+
+/// Ce qui se pose par-dessus la scène, calculé avant de la peindre.
+#[derive(Default)]
+pub(super) struct Dessus {
+    eclairages: Vec<crate::params::Eclairage>,
+    badges: Vec<(String, f32)>,
+    designees: Vec<(String, f32)>,
+    fantome: Option<crate::interactions::placement::Fantome>,
+    gabarit: Vec<glucose_core::geometry::Rect>,
+    survole: Option<String>,
+    souris: Option<(f64, f64)>,
+    curseurs: Vec<crate::params::CurseurDuPair>,
+    /// Le dossier où lâcher range ce qu'on glisse (RANGER-2).
+    depot: Option<glucose_core::geometry::Rect>,
+}
+
+impl Dessus {
+    /// Les guides à montrer : ceux du fantôme s'il y en a un, sinon ceux du geste en cours.
+    fn guides<'a>(&'a self, du_geste: &'a SnapGuides) -> &'a SnapGuides {
+        self.fantome.as_ref().map_or(du_geste, |f| &f.guides)
+    }
+
+    /// **Ce qui se pose par-dessus la scène** : les passages qui brillent, les pastilles qui
+    /// s'effacent, les cartes désignées, le fantôme — et les guides du geste, sauf si le fantôme
+    /// porte les siens. Le reste du geste en cours s'y ajoute là où on le connaît.
+    pub(super) fn scene<'a>(&'a self, du_geste: &'a SnapGuides) -> SceneOverlay<'a> {
+        SceneOverlay {
+            eclairages: &self.eclairages,
+            badges: &self.badges,
+            designees: &self.designees,
+            fantome: self.fantome.as_ref().map(|f| f.rect),
+            gabarit: &self.gabarit,
+            survole: self.survole.as_deref(),
+            souris: self.souris,
+            curseurs: &self.curseurs,
+            depot: self.depot,
+            ..SceneOverlay::sans_rien(self.guides(du_geste))
+        }
+    }
+}

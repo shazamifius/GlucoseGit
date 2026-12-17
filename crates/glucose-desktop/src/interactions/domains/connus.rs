@@ -170,7 +170,7 @@ impl GlucoseApp {
     /// domaine est un seul sujet d'un fichier à l'autre, et son nouveau nom est celui qu'on lui a
     /// donné ailleurs — le panneau le montre.
     fn accorder_les_domaines(&mut self) {
-        if self.store.in_live_edit() || self.disque.voyage.is_some() {
+        if self.store.in_live_edit() {
             return;
         }
         let vue = self.vue_du_catalogue();

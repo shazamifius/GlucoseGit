@@ -37,6 +37,21 @@ pub enum PanelClickResult {
     Discussion(super::discussion::DiscussionIntent),
 }
 
+impl PanelClickResult {
+    /// **Se fait-il pendant qu'on regarde le passé ?** (🐞 31, fiche 399) Regarder, se déplacer,
+    /// parler aux IA (elles travaillent au présent) : oui ; ce qui changerait le document : non.
+    /// Sans joker : un panneau ajouté choisit son camp pour compiler.
+    pub fn se_fait_dans_le_passe(&self) -> bool {
+        match self {
+            Self::Handled | Self::Temps(_) | Self::Arbre(_) | Self::Discussion(_) => true,
+            Self::DownloadModel | Self::InstallPlugin | Self::ManagePlugins => true,
+            Self::ApplyLayout(_) | Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {
+                false
+            }
+        }
+    }
+}
+
 pub fn handle_dock_click(
     dock: &mut DockManager,
     store: &Store,

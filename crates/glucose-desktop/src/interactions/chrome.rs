@@ -50,7 +50,7 @@ impl GlucoseApp {
             return;
         };
         let bouge = (dx - self.mouse_pos.0).hypot(dy - self.mouse_pos.1);
-        if bouge > self.tremblement() {
+        if bouge > self.tremblement() || self.refuser_dans_le_passe() {
             return;
         }
         self.choisir_dans_la_fenetre();
@@ -252,7 +252,9 @@ impl GlucoseApp {
         ) else {
             return pointer.y < self.ui.header_height();
         };
-        self.apply_ui_action(action, screen);
+        if se_fait_dans_le_passe(&action) || !self.refuser_dans_le_passe() {
+            self.apply_ui_action(action, screen);
+        }
         true
     }
 
@@ -321,5 +323,21 @@ pub(super) fn screen_size(screen: ScreenFrame) -> ScreenSize {
     ScreenSize {
         width: f64::from(screen.width),
         height: f64::from(screen.height),
+    }
+}
+
+/// **Ce clic de la bande se fait-il pendant qu'on regarde le passé ?** (🐞 31, fiche 399) Ouvrir
+/// un panneau, changer d'onglet, voler vers un mur : oui ; ce qui changerait le document : non.
+/// Sans joker : une action ajoutée choisit son camp pour compiler.
+fn se_fait_dans_le_passe(action: &UiAction) -> bool {
+    use UiAction as A;
+    match action {
+        A::Organize | A::ToggleTimer | A::ToggleTimeMachine | A::ToggleStoryboard => true,
+        A::ToggleMagnet | A::TransDomain | A::ToggleCollab | A::Reglages => true,
+        A::TogglePlugins | A::TogglePreset | A::ToggleDomains | A::SelectBoard(_) => true,
+        A::OuvrirLeRideau(_) | A::MontrerLeRideau(_) | A::VolerVersLeMur(_) => true,
+        A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) => true,
+        A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
+        A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,
     }
 }

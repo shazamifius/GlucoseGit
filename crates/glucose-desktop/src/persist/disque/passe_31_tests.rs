@@ -1,0 +1,220 @@
+//! **🐞 31 — le passé regardé ne touche jamais au présent** (fiche 399) : ce que la Time Machine
+//! montre est un second Store que seul le dessin lit ; le document, son fichier, et tout ce qui le
+//! lit restent au présent. Un geste dans le passé ne change rien, et dit comment le reprendre.
+
+use super::tests::{image_suivante, rouvrir, trois_gestes};
+use crate::app::GlucoseApp;
+use crate::commandes::Commande;
+use crate::dock::temps::TempsIntent;
+use crate::interactions::temps::PASSE_INTOUCHABLE;
+use winit::dpi::PhysicalPosition;
+use winit::event::MouseButton;
+
+fn ids(app: &GlucoseApp) -> Vec<String> {
+    let notes = app.store.project.boards[0].annotations.iter();
+    notes.map(|a| a.id().to_string()).collect()
+}
+
+fn ids_vus(app: &GlucoseApp) -> Vec<String> {
+    let notes = app.vu().project.boards[0].annotations.iter();
+    notes.map(|a| a.id().to_string()).collect()
+}
+
+/// Le document sans ses caméras : se déplacer n'est pas un geste (UNDO-1).
+fn sans_camera(p: &glucose_core::types::Project) -> glucose_core::types::Project {
+    let mut p = p.clone();
+    p.boards
+        .iter_mut()
+        .for_each(|b| b.viewport = Default::default());
+    p
+}
+
+/// Le dernier message montré.
+fn dit(app: &GlucoseApp) -> Option<String> {
+    app.ui.current_toast.as_ref().map(|t| t.message.clone())
+}
+
+/// Appuie au centre de ce nœud du passé, glisse de 120 pixels, relâche.
+fn tirer_le_noeud(app: &mut GlucoseApp, id: &str) {
+    let tableau = app.vu().active_board().expect("un tableau").clone();
+    let boite = glucose_core::arrow::emprise(&tableau, id).expect("le nœud se voit");
+    let (cx, cy) = (
+        boite.left + boite.width / 2.0,
+        boite.top + boite.height / 2.0,
+    );
+    // La caméra pose son centre à (400, 400), loin de la bande et des panneaux.
+    let mut vue = app.store.viewport();
+    (vue.x, vue.y) = (400.0 - cx * vue.scale, 400.0 - cy * vue.scale);
+    let board = app.store.project.active_board_id.clone();
+    app.store.set_viewport(&board, vue);
+    let (x, y) = crate::canvas::world_to_screen(cx, cy, &vue);
+    let (l, h) = app.taille_de_la_fenetre();
+    app.handle_cursor_moved(PhysicalPosition::new(x, y));
+    app.handle_mouse_down(MouseButton::Left, l, h);
+    app.handle_cursor_moved(PhysicalPosition::new(x + 120.0, y + 80.0));
+    app.handle_mouse_up(MouseButton::Left);
+}
+
+/// **Le présent ne change pas pendant tout un voyage** : tirer un nœud, `Suppr`, `Ctrl+Z`, coller,
+/// un nouvel onglet — rien ne touche au présent, ni au passé qu'on regarde ; chaque geste le dit.
+#[test]
+fn passe_31_le_present_ne_change_pas_pendant_tout_un_voyage() {
+    let (mut app, _, etats) = trois_gestes("passe-31-voyage");
+    let present = app.store.project.clone();
+    let annulables = app.store.undo_depth();
+    app.agir_dans_le_temps(TempsIntent::Voir(2));
+    assert_eq!(ids_vus(&app), etats[2], "on voit le passé");
+    assert_eq!(ids(&app), etats[3], "le présent est toujours là");
+    tirer_le_noeud(&mut app, "n0");
+    assert_eq!(
+        dit(&app).as_deref(),
+        Some(PASSE_INTOUCHABLE),
+        "le geste le dit"
+    );
+    for commande in [
+        Commande::ToutChoisir,
+        Commande::Supprimer,
+        Commande::Annuler,
+        Commande::Coller,
+        Commande::NouvelOnglet,
+    ] {
+        app.ui.current_toast = None;
+        assert!(app.executer(commande), "{commande:?} s'arrête au passé");
+        assert_eq!(
+            dit(&app).as_deref(),
+            Some(PASSE_INTOUCHABLE),
+            "{commande:?}"
+        );
+    }
+    image_suivante(&mut app);
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    assert_eq!(ids_vus(&app), etats[1]);
+    app.agir_dans_le_temps(TempsIntent::Maintenant);
+    assert_eq!(
+        sans_camera(&app.store.project),
+        sans_camera(&present),
+        "le présent, au bit près (la caméra, elle, a bougé : on regardait)"
+    );
+    assert_eq!(app.store.undo_depth(), annulables, "son annulation aussi");
+}
+
+/// **« Restaurer cet état »** reprend le passé au présent, par un geste que `Ctrl+Z` défait.
+#[test]
+fn passe_31_restaurer_puis_ctrl_z() {
+    let (mut app, _, etats) = trois_gestes("passe-31-restaurer");
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    tirer_le_noeud(&mut app, "n0");
+    app.agir_dans_le_temps(TempsIntent::Restaurer);
+    assert!(app.disque.voyage.is_none(), "revenu au présent");
+    assert_eq!(ids(&app), etats[1], "l'état du geste 1, au présent");
+    assert!(app.executer(Commande::Annuler));
+    assert_eq!(ids(&app), etats[3], "Ctrl+Z le défait");
+}
+
+/// **`Ctrl+S` pendant le passé écrit le présent** : son contenu et sa vue (l'onglet actif, qui
+/// n'existait pas au geste regardé). Le fichier relu sans fermer — un plantage après `Ctrl+S`.
+#[test]
+fn passe_31_ctrl_s_pendant_le_passe_ecrit_le_present() {
+    let (mut app, chemin, _) = trois_gestes("passe-31-ctrl-s");
+    let neuf = app.store.add_board("Plus tard");
+    app.store.set_active_board_id(neuf.clone());
+    image_suivante(&mut app);
+    let present = ids(&app);
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    app.save_project();
+    let d = chemin.parent().expect("dossier").to_path_buf();
+    drop(app);
+    let relu = rouvrir(&d, &chemin);
+    assert_eq!(ids(&relu), present, "le contenu relu est celui du présent");
+    assert_eq!(
+        relu.store.project.active_board_id, neuf,
+        "la vue relue est celle du présent"
+    );
+}
+
+/// Clique au centre de ce rectangle d'écran.
+fn cliquer(app: &mut GlucoseApp, (x, y): (f32, f32)) {
+    let (l, h) = app.taille_de_la_fenetre();
+    app.handle_cursor_moved(PhysicalPosition::new(f64::from(x), f64::from(y)));
+    app.handle_mouse_down(MouseButton::Left, l, h);
+    app.handle_mouse_up(MouseButton::Left);
+}
+
+/// **Les panneaux et la bande, dans le passé** : « + » n'ajoute pas d'onglet, « Appliquer »
+/// d'ORDONNER ne range rien — chacun le dit. Changer d'onglet, lui, se fait : c'est regarder.
+#[test]
+fn passe_31_la_bande_et_les_panneaux_ne_changent_rien() {
+    let (mut app, _, _) = trois_gestes("passe-31-bande");
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    let onglets = crate::ui::layout_tabs(&app.store, &app.ui, &app.renderer.typography);
+    let plus = onglets.iter().find(|o| o.is_plus).expect("le « + »");
+    cliquer(
+        &mut app,
+        (plus.x + plus.width / 2.0, plus.y + plus.height / 2.0),
+    );
+    assert_eq!(app.store.project.boards.len(), 1, "aucun onglet de plus");
+    assert_eq!(dit(&app).as_deref(), Some(PASSE_INTOUCHABLE));
+    app.ui.current_toast = None;
+    let ranger = crate::dock::PanelClickResult::ApplyLayout(Default::default());
+    app.apply_panel_click(ranger);
+    assert_eq!(
+        dit(&app).as_deref(),
+        Some(PASSE_INTOUCHABLE),
+        "ORDONNER le dit"
+    );
+}
+
+/// **`Ctrl+F` cherche dans ce qu'on voit** (la décision du chef, 17/12) : un nœud retiré au
+/// présent se trouve dans le passé qui le montre ; revenu au présent, plus.
+#[test]
+fn passe_31_ctrl_f_cherche_dans_le_passe_regarde() {
+    let (mut app, _, _) = trois_gestes("passe-31-chercher");
+    app.store.select_annotation("n0".into(), false);
+    assert!(app.executer(Commande::Supprimer));
+    image_suivante(&mut app);
+    assert!(app.chercher_dans_le_document("note 0").is_empty());
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    assert_eq!(
+        app.chercher_dans_le_document("note 0").len(),
+        1,
+        "le passé le montre"
+    );
+    app.agir_dans_le_temps(TempsIntent::Maintenant);
+    assert!(
+        app.chercher_dans_le_document("note 0").is_empty(),
+        "le présent, plus"
+    );
+}
+
+/// **On regarde le passé d'où l'on est** : la caméra du présent, que la main déplace, est celle
+/// du passé à l'image suivante.
+#[test]
+fn passe_31_la_camera_du_passe_suit_le_present() {
+    let (mut app, _, _) = trois_gestes("passe-31-camera");
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    let board = app.store.project.active_board_id.clone();
+    let mut vue = app.store.viewport();
+    (vue.x, vue.y, vue.scale) = (-300.0, 120.0, 2.0);
+    app.store.set_viewport(&board, vue);
+    app.une_image_sans_fenetre((800, 600));
+    assert_eq!(app.vu().viewport(), app.store.viewport());
+}
+
+/// **Le menu du clic droit et le dépôt d'un fichier**, dans le passé : aucun menu ne s'ouvre,
+/// aucun fichier n'attend d'être posé — chacun le dit.
+#[test]
+fn passe_31_ni_menu_ni_depot_dans_le_passe() {
+    let (mut app, _, _) = trois_gestes("passe-31-menu");
+    app.agir_dans_le_temps(TempsIntent::Voir(1));
+    let (l, h) = app.taille_de_la_fenetre();
+    app.handle_cursor_moved(PhysicalPosition::new(400.0, 400.0));
+    app.handle_mouse_down(MouseButton::Right, l, h);
+    app.handle_mouse_up(MouseButton::Right);
+    assert!(app.ui.context_menu_at.is_none(), "aucun menu");
+    assert_eq!(dit(&app).as_deref(), Some(PASSE_INTOUCHABLE));
+    app.ui.current_toast = None;
+    let depot = winit::event::WindowEvent::DroppedFile("/tmp/une-photo.png".into());
+    app.evenement_de_la_main(&depot);
+    assert!(app.depot.fichiers.is_empty(), "rien n'attend d'être posé");
+    assert_eq!(dit(&app).as_deref(), Some(PASSE_INTOUCHABLE));
+}

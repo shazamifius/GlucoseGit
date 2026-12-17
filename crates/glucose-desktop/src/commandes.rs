@@ -368,6 +368,47 @@ impl Commande {
         )
     }
 
+    /// **Se fait-elle pendant qu'on regarde le passé ?** (🐞 31, fiche 399) Le passé ne se
+    /// modifie pas : on y regarde, on s'y déplace, on enregistre ou quitte le document, on règle
+    /// Glucose. Ce qui changerait un nœud, ou arme un geste sur le canevas, attend le présent. Un
+    /// seul `match`, sans joker : une commande ajoutée choisit son camp pour compiler.
+    pub fn se_fait_dans_le_passe(self) -> bool {
+        use Commande as C;
+        match self {
+            C::NouveauDocument | C::OuvrirUnDocument | C::Enregistrer | C::EnregistrerSous => true,
+            C::DossierDuDisque | C::OuvrirLEmplacement | C::TimeMachine | C::Arbre | C::Frise => {
+                true
+            }
+            C::NePlusRegarder | C::ToutCadrer | C::ImageSuivante | C::ImagePrecedente => true,
+            C::Zoomer | C::Dezoomer | C::ZoomCent | C::VuePrecedente | C::VueSuivante => true,
+            C::CadrerLaSelection | C::SuivreLeLien | C::AllerAuNoeud | C::ModeReference => true,
+            C::BarreDuSysteme | C::PleinEcran | C::Echelle(_) | C::ModeZen | C::Naviguer => true,
+            C::Echap | C::PoserLeSignet(_) | C::AllerAuSignet(_) | C::Signets => true,
+            C::MisesAJour | C::Reglages | C::QuoiDeNeuf | C::JournalTechnique => true,
+            C::VoirCeQuiPart | C::Chercher | C::ResultatSuivant | C::ResultatPrecedent => true,
+            C::Palette | C::ChangerUnRaccourci | C::RetablirLesRaccourcis => true,
+            C::RemettreLesTiroirs | C::CouleurDeLInterface | C::GererLesPlugins => true,
+            C::InstallerUnPlugin | C::OublierLesAgents | C::Collaborer => true,
+            C::Exporter | C::ImporterDesImages | C::Annuler | C::Retablir | C::Copier => false,
+            C::Couper | C::Coller | C::Dupliquer | C::Grouper | C::ToutChoisir | C::Supprimer => {
+                false
+            }
+            C::PremierPlan | C::ArrierePlan | C::RetirerLesBordures | C::Retourner(_) => false,
+            C::Remettre(_) | C::Normaliser(_) | C::Affichage(_) | C::Video(_) | C::Detourer => {
+                false
+            }
+            C::RetirerLeFondUni | C::Verrouiller | C::Pousser(..) | C::Aligner(_) => false,
+            C::Distribuer(_) | C::RedresserLaFleche | C::MontrerLesLiens => false,
+            C::DisposerEnColonnes | C::EntrerDansLaMembrane | C::SortirDeLaMembrane => false,
+            C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
+            C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
+            C::EnregistrerLImage | C::RetrouverLeFichier | C::RemplacerParLImage => false,
+            C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
+            C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
+            C::EnregistrerUnPreset => false,
+        }
+    }
+
     fn simple(c: Commande) -> (Commande, &'static str, &'static str) {
         SIMPLES
             .iter()

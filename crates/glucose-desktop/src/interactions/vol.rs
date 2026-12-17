@@ -350,8 +350,9 @@ impl crate::app::GlucoseApp {
     /// emprise, flèches comprises) : un résultat de `Ctrl+F`, une place d'un domaine, l'étape d'un
     /// ancrage. Rend faux si le tableau actif ne le porte pas — la vue reste alors où elle est.
     pub fn voler_vers_le_noeud(&mut self, id: &str) -> bool {
+        // Là où l'œil le voit : dans le passé que la Time Machine montre, s'il le montre.
         let Some(boite) = self
-            .store
+            .vu()
             .active_board()
             .and_then(|b| glucose_core::arrow::emprise(b, id))
         else {

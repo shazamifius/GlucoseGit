@@ -10,6 +10,7 @@
 
 use super::Etat;
 use crate::app::GlucoseApp;
+use crate::interactions::temps::vu;
 use crate::ui::question::{Precision, Rail, Reponse};
 use glucose_core::recherche::{eclats, la_membrane, passage_du, Genre, Index, Trouve};
 use glucose_core::store::agents::Sorte;
@@ -30,13 +31,15 @@ pub(super) fn compte(etat: &Etat) -> String {
 }
 
 impl GlucoseApp {
-    /// **Ce que cette recherche trouve dans le document tel qu'il est**, par l'index : refait si le
-    /// document a changé depuis, gardé sinon.
+    /// **Ce que cette recherche trouve dans le document tel qu'on le voit** — le passé, quand la
+    /// Time Machine le montre (🐞 31 : on cherche des yeux) —, par l'index : refait si ce qu'on
+    /// voit a changé depuis, gardé sinon.
     pub(crate) fn chercher_dans_le_document(&mut self, requete: &str) -> Vec<Trouve> {
-        let cle = (self.store.identite.clone(), self.store.version);
+        let store = vu(&self.store, &self.disque.voyage);
+        let cle = (store.identite.clone(), store.version);
         let a_jour = matches!(&self.ui.index_de_recherche, Some((c, _)) if *c == cle);
         if !a_jour {
-            let index = Index::du(&self.store.project);
+            let index = Index::du(&store.project);
             self.ui.index_de_recherche = Some((cle, index));
         }
         match &self.ui.index_de_recherche {
@@ -58,7 +61,7 @@ impl GlucoseApp {
         let repli = |c: f32| (c * 255.0).round() as u8;
         let repli = (repli(t.red()), repli(t.green()), repli(t.blue()));
         let couleur = |tableau: &str, id: &str| {
-            let (propre, _) = la_membrane(&self.store.project, tableau, id);
+            let (propre, _) = la_membrane(&self.vu().project, tableau, id);
             propre
                 .as_deref()
                 .and_then(crate::renderer::parse_hex_rgb)
@@ -122,7 +125,7 @@ impl GlucoseApp {
 
     /// Le titre d'une membrane, en texte simple.
     fn nom_de_membrane(&self, tableau: &str, id: &str) -> Option<String> {
-        let titre = la_membrane(&self.store.project, tableau, id).1?;
+        let titre = la_membrane(&self.vu().project, tableau, id).1?;
         Some(plain_text(&titre).trim().to_string()).filter(|n| !n.is_empty())
     }
 
@@ -130,12 +133,13 @@ impl GlucoseApp {
     /// Markdown), et sa précision — ce qu'est le nœud, son onglet quand le document
     /// en a plusieurs, et où les mots cherchés s'y lisent (fiche 196).
     pub(super) fn dire_le_trouve(&self, t: &Trouve, requete: &str) -> (String, Precision) {
-        let passage = plain_text(&passage_du(&self.store.project, t, requete));
+        let store = self.vu();
+        let passage = plain_text(&passage_du(&store.project, t, requete));
         let phrase = passage.trim().to_string();
         let genre = t.genre.nom();
         // L'onglet qui le porte : un tableau rangé dans un dossier se dit par son onglet racine.
-        let plusieurs = self.store.onglets().nth(1).is_some();
-        let texte = match self.store.nom_de_l_onglet(&t.tableau) {
+        let plusieurs = store.onglets().nth(1).is_some();
+        let texte = match store.nom_de_l_onglet(&t.tableau) {
             Some(nom) if plusieurs && t.genre != Genre::Tableau => format!("{genre}, {nom}"),
             _ => genre.to_string(),
         };
@@ -170,6 +174,11 @@ impl GlucoseApp {
         let Some(id) = &t.id else {
             return;
         };
+        // Dans le passé, on y va des yeux : la sélection est celle du présent, qu'on ne voit pas.
+        if self.disque.voyage.is_some() {
+            self.voler_vers_le_noeud(id);
+            return;
+        }
         self.store.clear_selection();
         match t.genre {
             Genre::Noeud(Sorte::Photo) => self.store.select_image(id.clone(), false),

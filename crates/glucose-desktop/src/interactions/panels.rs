@@ -115,7 +115,10 @@ impl GlucoseApp {
         true
     }
 
-    fn apply_panel_click(&mut self, result: PanelClickResult) {
+    pub(crate) fn apply_panel_click(&mut self, result: PanelClickResult) {
+        if !result.se_fait_dans_le_passe() && self.refuser_dans_le_passe() {
+            return;
+        }
         match result {
             PanelClickResult::ApplyLayout(state) => self.apply_dock_layout(&state),
             PanelClickResult::Domain(intent) => self.apply_domain_intent(intent),
