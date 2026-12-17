@@ -1,0 +1,97 @@
+[
+ {
+  "nom": "🐞 83 (fiche 414) : la carte qu'on écrit n'a plus le premier rang",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
+  "avant": "        (autre.saisie.cmp(&self.saisie))\n            .then_with(|| self.juste.cmp(&autre.juste))\n",
+  "apres": "        (self.juste.cmp(&autre.juste))\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "la_carte_qu_on_ecrit"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 414) : la carte qu'on écrit, tenue, retombe au second tour",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "if juste.is_some() && !t.saisie {",
+  "apres": "if juste.is_some() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "la_carte_qu_on_ecrit"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 414) : au premier tour, la carte qu'on écrit tenue est sautée",
+  "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade.rs",
+  "avant": "                let urgent = urgent && !(rang.saisie && self.detient(&t.identite));\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "la_carte_qu_on_ecrit"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 414) : la texture d'un composant ne dit plus qu'on l'écrit",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/confie.rs",
+  "avant": "            saisie: c.en_saisie(),",
+  "apres": "            saisie: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "la_carte_qu_on_ecrit"
+  ]
+ },
+ {
+  "nom": "🐞 83 (fiche 414) : toute carte se dit écrite",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/contenu.rs",
+  "avant": "                edition: Some(_),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "la_carte_qu_on_ecrit"
+  ]
+ }
+]

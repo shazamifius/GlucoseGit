@@ -253,6 +253,31 @@ fn test_la_carte_qu_on_edite_est_un_composant() {
     );
 }
 
+/// **La texture de la carte qu'on écrit le dit à la cascade** (🐞 83, fiche 414) : c'est ce qui
+/// la fait passer avant tout, dans l'image même de la frappe. Une carte qu'on lit ne le dit pas.
+#[test]
+fn test_la_carte_qu_on_ecrit_le_dit_a_la_cascade() {
+    let renderer = Renderer::new();
+    let (_, regime) = regime_temoin();
+    let corps = "Une note qu'on est en train d'ecrire.";
+    let e = saisie(corps, 4, true);
+    let saisie_de = |edition| {
+        let pieces = regime
+            .carte(
+                renderer.kit(),
+                "c",
+                (60.0, 40.0, 240.0, 60.0),
+                (corps, (96, 165, 250)),
+                (edition, None),
+            )
+            .expect("la carte touche l'écran");
+        let posee = pieces.posee.expect("une texture");
+        crate::renderer::voies::APoser::from(&posee).saisie
+    };
+    assert!(saisie_de(Some(&e)), "la carte qu'on écrit");
+    assert!(!saisie_de(None), "une carte qu'on lit");
+}
+
 /// **La clé ne suit plus le curseur, mais elle suit une sélection étendue** (COMPOSANT-3).
 ///
 /// Le curseur se pose au-dessus de la texture : sa phase et sa place n'y changent rien, et

@@ -230,6 +230,7 @@ impl ChromeConfiee {
                     bornes: Pose::PARTOUT,
                 };
                 let a_poser = APoser {
+                    saisie: false,
                     gabarit: None,
                     identite: format!("chrome:{nom}").into(),
                     cle: (&cle).into(),

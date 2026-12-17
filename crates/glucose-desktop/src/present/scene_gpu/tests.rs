@@ -27,6 +27,7 @@ fn photo(cote: u32, couleur: [u8; 4]) -> Pixmap {
 /// Ce qu'une photo pose : son identité est sa clé, puisque ses octets ne changent jamais.
 fn a_poser(cle: &str, pose: Pose) -> APoser {
     APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: cle.into(),
@@ -409,6 +410,7 @@ fn test_cascade_l_ancien_palier_se_pose_tant_que_le_nouveau_manque() {
         &file,
         (16.0, 16.0),
         &[APoser {
+            saisie: false,
             gabarit: None,
             repli: None,
             cle: "carte:c1:neuf".into(),
@@ -462,6 +464,7 @@ fn test_cascade_le_budget_reporte_le_perime_et_sert_l_absent_d_abord() {
         bornes: Pose::PARTOUT,
     };
     let demande = |cle: &str, identite: &str| APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: cle.into(),
@@ -537,6 +540,7 @@ fn test_cascade_les_perimes_passent_chacun_a_son_tour() {
         let cles = VIDEOS.map(|id| format!("{id}:{image}"));
         let demandes: Vec<APoser> = (VIDEOS.iter().zip(&cles))
             .map(|(id, cle)| APoser {
+                saisie: false,
                 gabarit: None,
                 repli: None,
                 cle: cle.as_str().into(),
@@ -599,6 +603,7 @@ fn test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus() {
         cartes
             .iter()
             .map(|(id, pose)| APoser {
+                saisie: false,
                 gabarit: None,
                 repli: None,
                 cle: format!("{id}@{palier}").as_str().into(),
@@ -649,6 +654,99 @@ fn test_cascade_un_cran_refait_d_abord_ce_qui_se_voit_le_plus() {
     );
 }
 
+/// **La carte qu'on écrit paraît dans l'image même de la frappe** (🐞 83, fiche 414). Au
+/// téléphone, la minicarte, fausse une image plus tôt, passait devant : la carte attendait deux
+/// images, et sa texture d'avant se montrait — étirée, puis à sa taille avec l'ombre de son
+/// bout. Sous un budget nul (« au moins une ») et contre ce qui lui passait devant — une photo
+/// absente, une carte fausse depuis plus longtemps —, c'est elle que la cascade rend.
+#[test]
+fn test_cascade_la_carte_qu_on_ecrit_passe_avant_tout() {
+    let Some((peripherique, file)) = carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
+    scene.ecran_vu = (1000.0, 800.0);
+    let pose = |x: f32, cote: f32| Pose {
+        net: false,
+        gris: false,
+        x,
+        y: 100.0,
+        largeur: cote,
+        hauteur: cote,
+        opacite: 1.0,
+        angle: 0.0,
+        fenetre: Pose::TOUT,
+        bornes: Pose::PARTOUT,
+    };
+    // La minicarte et la photo se voient plus que la carte : sans son rang, elles passeraient.
+    let demande = |id: &str, cle: &str, (x, cote): (f32, f32), saisie| APoser {
+        saisie,
+        gabarit: None,
+        repli: None,
+        cle: cle.into(),
+        identite: id.into(),
+        pose: pose(x, cote),
+    };
+    for id in ["minicarte", "ecrite"] {
+        scene.ouvrir();
+        scene.televerser(
+            &peripherique,
+            &mut envoi,
+            (&Cle::from(id), &Cle::from(format!("{id}@0").as_str())),
+            photo(4, [1, 2, 3, 255]).as_ref(),
+        );
+    }
+    let mut image = |demandes: &[APoser], rendre: bool| {
+        scene.ouvrir();
+        scene.assurer(
+            &peripherique,
+            &mut envoi,
+            (demandes, &[], std::time::Duration::ZERO),
+            &|_| rendre.then(|| Pixels::Rendues(photo(4, [9, 9, 9, 255]))),
+        );
+    };
+    // Au repos, toutes deux justes ; puis la minicarte devient fausse, et rien ne se rend.
+    image(
+        &[
+            demande("minicarte", "minicarte@0", (500.0, 300.0), false),
+            demande("ecrite", "ecrite@0", (0.0, 40.0), true),
+        ],
+        false,
+    );
+    image(
+        &[
+            demande("minicarte", "minicarte@1", (500.0, 300.0), false),
+            demande("ecrite", "ecrite@0", (0.0, 40.0), true),
+        ],
+        false,
+    );
+    // La frappe : la carte change, et une photo arrive.
+    image(
+        &[
+            demande("minicarte", "minicarte@1", (500.0, 300.0), false),
+            demande("photo", "photo@0", (200.0, 250.0), false),
+            demande("ecrite", "ecrite@1", (0.0, 40.0), true),
+        ],
+        true,
+    );
+    let servies: Vec<&str> = [
+        ("minicarte", "minicarte@1"),
+        ("photo", "photo@0"),
+        ("ecrite", "ecrite@1"),
+    ]
+    .into_iter()
+    .filter(|(id, cle)| scene.connait(&(*id).into(), &(*cle).into()))
+    .map(|(id, _)| id)
+    .collect();
+    assert_eq!(
+        servies,
+        ["ecrite"],
+        "la carte qu'on écrit, dans l'image même de la frappe"
+    );
+}
+
 /// **La chronique sait ce que le rendu des textures a pris**, à part de leur envoi.
 ///
 /// Pendant qu'il écrit, sa chronique donne 11,6 ms de `textures` par image, et le banc 2,2 ms
@@ -677,6 +775,7 @@ fn test_la_cascade_compte_ce_que_le_rendu_a_pris() {
         bornes: Pose::PARTOUT,
     };
     let demande = APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: "carte:c:1".into(),
@@ -818,11 +917,13 @@ fn test_une_bande_retiree_ne_revient_pas_sur_le_bord() {
 /// Une tuile qu'on demande, et son repli : la même place, une autre texture.
 fn tuile_et_repli(pose: Pose) -> APoser {
     APoser {
+        saisie: false,
         gabarit: None,
         cle: "carte:c@6#0,0:k".into(),
         identite: "carte:c@6#0,0".into(),
         pose,
         repli: Some(Box::new(APoser {
+            saisie: false,
             gabarit: None,
             cle: "carte:c:k".into(),
             identite: "carte:c".into(),
@@ -1074,6 +1175,7 @@ fn test_la_carte_compte_ce_qu_occupent_ses_photos_a_l_ecran() {
         bornes: Pose::PARTOUT,
     };
     let a_poser = |cle: Cle, identite: Cle| APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle,
@@ -1138,6 +1240,7 @@ fn test_la_cascade_prevoit_avant_d_entamer() {
     }
     scene.ouvrir();
     let a_poser = |cle: &str| APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: cle.into(),
@@ -1206,6 +1309,7 @@ fn test_queue_1_la_cascade_compte_la_fin_de_l_image() {
         }
         scene.ouvrir();
         let a_poser = |cle: &str| APoser {
+            saisie: false,
             gabarit: None,
             repli: None,
             cle: cle.into(),
@@ -1280,6 +1384,7 @@ fn test_la_cascade_promet_et_l_image_apprend_son_retard() {
     let mut scene = SceneGpu::nouvelle(&peripherique, wgpu::TextureFormat::Rgba8Unorm);
     scene.ouvrir();
     let demande = APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: "seule".into(),
@@ -1348,6 +1453,7 @@ fn test_la_marge_apprise_reporte_ce_qui_ne_tiendrait_pas() {
         }
         scene.ouvrir();
         let a_poser = |cle: &str| APoser {
+            saisie: false,
             gabarit: None,
             repli: None,
             cle: cle.into(),
@@ -1456,6 +1562,7 @@ fn test_nettete_1_la_cascade_dit_qu_elle_n_a_pas_fini() {
     );
 
     let tuile = APoser {
+        saisie: false,
         gabarit: None,
         repli: Some(Box::new(a_poser("entier-bas", pose))),
         ..a_poser("tuile", pose)
@@ -2077,6 +2184,7 @@ fn test_lot_2_la_minimap_qui_change_ne_vide_pas_l_image() {
         crate::renderer::magasin::Numero(2),
     );
     let photo_de = |n, x| APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: Cle::Niveau(n, 1, 0),
@@ -2084,6 +2192,7 @@ fn test_lot_2_la_minimap_qui_change_ne_vide_pas_l_image() {
         pose: pose_de(x, 8.0, 16.0, 16.0),
     };
     let minimap = |version: &str| APoser {
+        saisie: false,
         gabarit: None,
         repli: None,
         cle: Cle::from(format!("chrome:minimap#{version}")),
@@ -2268,6 +2377,7 @@ fn test_cascade_une_file_de_vingt_cinq_mille_ne_coute_pas_vingt_cinq_mille_regar
     scene.ecran_vu = (1920.0, 1080.0);
     let demandes: Vec<APoser> = (0..25_000)
         .map(|i| APoser {
+            saisie: false,
             gabarit: None,
             repli: None,
             cle: format!("n{i}@0").as_str().into(),
@@ -2325,6 +2435,7 @@ fn banc_cascade_une_file_de_vingt_cinq_mille_tient_sous_trois_millisecondes() {
     scene.ecran_vu = (1920.0, 1080.0);
     let demandes: Vec<APoser> = (0..25_000)
         .map(|i| APoser {
+            saisie: false,
             gabarit: None,
             repli: None,
             cle: format!("n{i}@0").as_str().into(),
@@ -2426,6 +2537,7 @@ fn carte_b(largeur: u32) -> Pixmap {
 /// La carte `cle`, large de `largeur` pixels à l'échelle 1, sans marge, au coin (2, 2).
 fn demande_de_carte(cle: &str, largeur: u32) -> APoser {
     APoser {
+        saisie: false,
         gabarit: Some(Gabarit {
             pixels: (largeur, 10),
             echelle: 1.0,
@@ -2649,6 +2761,7 @@ fn bug_83_une_lettre_effacee_ne_deborde_pas_de_la_boite() {
 fn bug_83_on_pince_en_tapant_la_lettre_suit_le_zoom() {
     let tenue = demande_de_carte("carte:c1:b", 20);
     let pincee = APoser {
+        saisie: false,
         gabarit: Some(Gabarit {
             pixels: (48, 20),
             echelle: 2.0,

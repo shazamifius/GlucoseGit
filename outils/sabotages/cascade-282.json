@@ -62,8 +62,8 @@
   {
     "nom": "Ce qui se voit le plus passe avant le plus longtemps faux",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
-    "avant": "(self.juste.cmp(&autre.juste))\n            .then_with(|| autre.part.total_cmp(&self.part))",
-    "apres": "(autre.part.total_cmp(&self.part))",
+    "avant": ".then_with(|| self.juste.cmp(&autre.juste))\n            .then_with(|| autre.part.total_cmp(&self.part))",
+    "apres": ".then_with(|| autre.part.total_cmp(&self.part))",
     "cmd": [
       "cargo",
       "test",

@@ -262,8 +262,8 @@
   {
     "nom": "VIDEO-ANDROID-1 — les périmés dans l'ordre du dessin",
     "fichier": "crates/glucose-desktop/src/present/scene_gpu/cascade/file.rs",
-    "avant": "(self.juste.cmp(&autre.juste))\n",
-    "apres": "(std::cmp::Ordering::Equal)\n",
+    "avant": ".then_with(|| self.juste.cmp(&autre.juste))\n",
+    "apres": ".then_with(|| std::cmp::Ordering::Equal)\n",
     "cmd": [
       "bash",
       "outils/borne.sh",

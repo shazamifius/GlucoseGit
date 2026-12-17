@@ -201,4 +201,15 @@ impl super::Composant {
             debut: (self.marge + self.phase.0, self.marge + self.phase.1),
         }
     }
+
+    /// **Une saisie est en cours sur cette carte** (fiche 414) : elle est ce que l'œil fixe.
+    pub(crate) fn en_saisie(&self) -> bool {
+        matches!(
+            &*self.contenu,
+            Contenu::Carte {
+                edition: Some(_),
+                ..
+            }
+        )
+    }
 }

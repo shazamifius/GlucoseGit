@@ -61,6 +61,8 @@ impl SceneGpu {
             };
             while let Some(std::cmp::Reverse(rang)) = tas.pop() {
                 let t = rang.t;
+                // La carte qu'on écrit est de ce tour, tenue ou non (fiche 414).
+                let urgent = urgent && !(rang.saisie && self.detient(&t.identite));
                 if !self.rendre_si_besoin((peripherique, envoi), (t, urgent), source, &mut tranche)
                 {
                     // Le premier refus ferme le tour : le reste se compte, il ne se regarde pas.
@@ -116,6 +118,12 @@ impl SceneGpu {
     /// au chargement, qui après une frappe. Faux depuis le même cran, tout est à égalité, et
     /// l'égalité se départage par **ce qui se voit le plus** : la plus grande part à l'écran,
     /// puis la plus proche du centre (sa demande du 08/12) — là où l'œil est.
+    ///
+    /// **La carte qu'on écrit passe avant tout** (🐞 83, fiche 414) : au premier tour, tenue ou
+    /// non, et au premier rang. Rendue la première d'une image, elle l'est toujours (« au moins
+    /// une ») : elle paraît dans l'image même de la frappe, sans un rendu de plus — elle se
+    /// refaisait de toute façon une image ou deux plus tard, derrière ce qui était faux avant
+    /// elle, et sa texture d'avant se montrait en attendant.
     fn en_retard<'a>(&mut self, a_poser: &'a [APoser]) -> File<'a> {
         let image = self.image;
         let ecran = self.ecran_vu;
@@ -131,13 +139,14 @@ impl SceneGpu {
             };
             let (part, loin) = ce_qui_se_voit(&t.pose, ecran);
             let rang = Rang {
+                saisie: t.saisie,
                 juste,
                 part,
                 loin,
                 ordre,
                 t,
             };
-            if juste.is_some() {
+            if juste.is_some() && !t.saisie {
                 perimes.push(rang);
             } else {
                 absents.push(rang);

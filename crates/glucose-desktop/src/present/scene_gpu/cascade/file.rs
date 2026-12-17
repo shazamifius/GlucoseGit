@@ -24,6 +24,8 @@ use std::collections::BinaryHeap;
 /// plus grande part à l'écran, puis le centre le plus proche de celui de l'écran, puis l'ordre du
 /// dessin (le tri d'avant était stable).
 pub(super) struct Rang<'a> {
+    /// La carte qu'on écrit : avant tout le reste (fiche 414).
+    pub(super) saisie: bool,
     pub(super) juste: Option<u64>,
     pub(super) part: f32,
     pub(super) loin: f32,
@@ -47,7 +49,8 @@ impl PartialOrd for Rang<'_> {
 
 impl Ord for Rang<'_> {
     fn cmp(&self, autre: &Self) -> Ordering {
-        (self.juste.cmp(&autre.juste))
+        (autre.saisie.cmp(&self.saisie))
+            .then_with(|| self.juste.cmp(&autre.juste))
             .then_with(|| autre.part.total_cmp(&self.part))
             .then_with(|| self.loin.total_cmp(&autre.loin))
             .then_with(|| self.ordre.cmp(&autre.ordre))

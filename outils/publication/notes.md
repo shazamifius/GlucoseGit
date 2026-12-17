@@ -2,9 +2,10 @@
 
 **Ce qui change depuis la 2.0.4-beta.15** — le texte ne tremble plus au téléphone, et des réparations.
 
-* **Au téléphone, le texte ne tremble plus pendant qu'on tape.** À chaque lettre qui élargissait la boîte, l'image d'avant du texte se posait étirée sur la boîte neuve pendant une image ou deux : la première lettre glissait de quelques pixels, puis revenait. L'image d'avant garde désormais sa taille, au même endroit : effacer une lettre, ou pincer pendant qu'on tape, ne fait plus bouger le texte non plus.
+* **Au téléphone, le texte ne tremble plus pendant qu'on tape.** À chaque lettre qui élargissait la boîte, l'image d'avant du texte se posait étirée sur la boîte neuve pendant une image ou deux : la première lettre glissait de quelques pixels, puis revenait. Le texte qu'on écrit se redessine désormais dans l'image même de la frappe : il ne bouge plus, la lettre paraît sans attendre, et effacer ne laisse plus d'ombre. Pincer pendant qu'on tape ne fait plus bouger le texte non plus.
 * **Une flèche courbe immense** ne fige plus l'affichage : elle ne se calcule que dans ce que l'écran montre.
 * **Une membrane démesurée** (dans un fichier abîmé ou posée par une IA) ne ralentit plus chaque image.
+* **Un nœud démesuré dans un fichier abîmé** (un post-it, une photo grands comme le monde) ne fait plus fermer Glucose quand on le regarde de très près : il se dessine. Corrigé, pas encore vu dans une vraie fenêtre.
 * **Un clic sur un trait fin**, sur un écran à haute densité (un téléphone, un Mac), vise ce que l'écran montre.
 
 **À essayer, si vous le pouvez** : sur le téléphone, un texte neuf, taper lentement, et regarder la première lettre.

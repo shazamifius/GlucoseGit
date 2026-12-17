@@ -229,12 +229,14 @@ pub(in crate::renderer) fn recolter_les_photos(
                     .echelles
                     .resserrer(tenue.echelles.0, tenue.echelles.1);
                 photos.posees.push(APoser {
+                    saisie: false,
                     gabarit: None,
                     cle: Cle::Niveau(tenue.numero, tenue.facteur, tenue.generation),
                     identite: Cle::Photo(tenue.numero),
                     pose: estompee(tenue.pose),
                     repli: tenue.repli.map(|(facteur, pose)| {
                         Box::new(APoser {
+                            saisie: false,
                             gabarit: None,
                             cle: Cle::Niveau(tenue.numero, facteur, tenue.generation),
                             identite: Cle::Repli(tenue.numero),

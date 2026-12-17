@@ -120,6 +120,9 @@ pub struct APoser {
     /// tenue périmée, elle se pose à sa propre taille au lieu de s'étirer sur la boîte neuve.
     /// `None` : ce qu'elle montre suit sa boîte (une photo, la chrome).
     pub gabarit: Option<Gabarit>,
+    /// **La carte qu'on écrit** (🐞 83, fiche 414) : ce que l'œil fixe. La cascade la rend avant
+    /// tout le reste, dans l'image même de la frappe : elle ne se montre jamais périmée.
+    pub saisie: bool,
 }
 
 impl From<&crate::renderer::composants::Composant> for APoser {
@@ -129,6 +132,7 @@ impl From<&crate::renderer::composants::Composant> for APoser {
             identite: (&c.identite).into(),
             pose: c.pose,
             repli: None,
+            saisie: c.en_saisie(),
             gabarit: Some(c.gabarit()),
         }
     }
