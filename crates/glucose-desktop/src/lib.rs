@@ -83,6 +83,8 @@ pub use renderer::video::epreuves as epreuves_video;
 #[cfg(test)]
 mod dessin_monde_180_tests;
 #[cfg(test)]
+mod epaisseur_188_tests;
+#[cfg(test)]
 mod fuzz_dessin_tests;
 pub mod resolution;
 pub mod salissure;

@@ -162,7 +162,9 @@ impl Store {
                         *arrow_type = Some(if courbe { "curved" } else { "straight" }.to_string());
                     }
                     Reglage::DoubleSens(oui) => *arrow_bidirectional = oui,
-                    Reglage::Epaisseur(e) => *stroke_width = Some(e),
+                    Reglage::Epaisseur(e) => {
+                        *stroke_width = Some(crate::arrow::aspect::epaisseur_permise(e));
+                    }
                     Reglage::Relation(p) => *predicate = p,
                 }
             });

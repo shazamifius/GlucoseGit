@@ -38,9 +38,9 @@ use glucose_core::store::{Reglage, Store};
 use glucose_core::types::{Annotation, ArrowPredicate};
 use tiny_skia::PixmapMut;
 
-/// Les épaisseurs proposées, en pixels d'écran — celles de Tauri —, avec ce que leur bouton
-/// écrit.
-pub const EPAISSEURS: [(f64, &str); 4] = [(1.0, "1"), (2.0, "2"), (3.0, "3"), (5.0, "5")];
+/// Les épaisseurs proposées : celles qu'un fichier peut porter, une seule définition au noyau
+/// (🐞 188).
+pub use glucose_core::arrow::aspect::EPAISSEURS;
 
 /// Ce qu'un bouton de la barre montre.
 #[derive(Clone, Copy, Debug, PartialEq)]

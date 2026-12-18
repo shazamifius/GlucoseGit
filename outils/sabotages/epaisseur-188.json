@@ -1,0 +1,82 @@
+[
+  {
+    "nom": "188 — la lecture ne ramène pas l'épaisseur",
+    "fichier": "crates/glucose-core/src/monde.rs",
+    "avant": "let permise = crate::arrow::aspect::epaisseur_permise(*e);",
+    "apres": "let permise = *e;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_188"
+    ]
+  },
+  {
+    "nom": "188 — l'épaisseur permise sans plafond",
+    "fichier": "crates/glucose-core/src/arrow/aspect.rs",
+    "avant": "e.clamp(fine, epaisse)",
+    "apres": "e.max(fine).max(epaisse * 0.0)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_188"
+    ]
+  },
+  {
+    "nom": "188 — ramenée sans le dire",
+    "fichier": "crates/glucose-core/src/monde.rs",
+    "avant": "                (a, b) => a.or(b),",
+    "apres": "                (a, _) => a,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_188"
+    ]
+  },
+  {
+    "nom": "188 — le réglage écrit tel quel",
+    "fichier": "crates/glucose-core/src/store/annotations.rs",
+    "avant": "*stroke_width = Some(crate::arrow::aspect::epaisseur_permise(e));",
+    "apres": "*stroke_width = Some(e);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_188"
+    ]
+  }
+]

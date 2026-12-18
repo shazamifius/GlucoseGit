@@ -134,3 +134,61 @@ fn test_409_le_monde_est_celui_de_l_arene() {
     assert_eq!(MONDE, 8_388_608.0);
     assert_eq!(GRAIN, crate::fixed::Fx::from_raw(1).to_f64());
 }
+
+/// **🐞 188 : une épaisseur qu'aucun geste ne pose est ramenée, et dite** — la plus épaisse du
+/// réglage (5), la plus fine (1) ; ce qui n'est pas un nombre devient l'épaisseur par défaut ; une
+/// épaisseur du réglage ne change pas d'un bit ; ramener deux fois ne change rien.
+#[test]
+fn bug_188_l_epaisseur_d_une_fleche_est_celle_qu_un_geste_pose() {
+    use crate::arrow::aspect::{EPAISSEUR, EPAISSEURS};
+    let mut store = Store::new("épaisseurs");
+    let tableau = &mut store.project.boards[0];
+    for (id, e) in [
+        ("enorme", 1e12),
+        ("fine", 0.01),
+        ("nan", f64::NAN),
+        ("trois", 3.0),
+    ] {
+        let mut f = Annotation::arrow(id, 0.0, 0.0, 10.0, 10.0);
+        if let Annotation::Arrow { stroke_width, .. } = &mut f {
+            *stroke_width = Some(e);
+        }
+        tableau.annotations.push(f);
+    }
+    let ramenes = store.project.ramener_au_monde();
+    let ids: Vec<&str> = ramenes.iter().map(|(id, _)| id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["enorme", "fine", "nan"],
+        "l'épaisseur du réglage n'y est pas"
+    );
+    let lues: Vec<f64> = (store.project.boards[0].annotations.iter())
+        .filter_map(|a| match a {
+            Annotation::Arrow { stroke_width, .. } => *stroke_width,
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lues, [EPAISSEURS[3].0, EPAISSEURS[0].0, EPAISSEUR, 3.0]);
+    let phrase = phrase_du_monde(&ramenes).expect("il le dit");
+    assert!(
+        phrase.contains("épaisseur") && phrase.contains("au plus 5"),
+        "{phrase}"
+    );
+    assert!(store.project.ramener_au_monde().is_empty(), "idempotent");
+}
+
+/// **🐞 188 : le réglage n'écrit que ce qu'un fichier peut porter** — la même borne.
+#[test]
+fn bug_188_le_reglage_borne_l_epaisseur() {
+    use crate::store::Reglage;
+    let mut store = Store::new("réglage");
+    let b = store.project.active_board_id.clone();
+    store.add_annotation(&b, Annotation::arrow("f", 0.0, 0.0, 10.0, 10.0));
+    let f = ["f".to_string()];
+    store.regler_les_fleches(&b, &f, Reglage::Epaisseur(1e12));
+    let lue = (store.project.boards[0].annotations.iter()).find_map(|a| match a {
+        Annotation::Arrow { stroke_width, .. } => *stroke_width,
+        _ => None,
+    });
+    assert_eq!(lue, Some(5.0));
+}

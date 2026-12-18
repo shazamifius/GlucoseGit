@@ -158,7 +158,7 @@ fn ramener_par_le_centre(x: &mut f64, y: &mut f64, l: &mut f64, h: &mut f64) -> 
     ramener(&mut [x, y, l, h], &[nx, ny, nl, nh])
 }
 
-/// Une annotation ramenée : sa boîte, ou, pour une flèche, chacun de ses points.
+/// Une annotation ramenée : sa boîte, ou, pour une flèche, chacun de ses points et son épaisseur.
 fn ramener_l_annotation(a: &mut Annotation) -> Option<f64> {
     match a {
         Annotation::Membrane {
@@ -195,12 +195,22 @@ fn ramener_l_annotation(a: &mut Annotation) -> Option<f64> {
             x2,
             y2,
             waypoints,
+            stroke_width,
             ..
         } => {
             let mut points: Vec<&mut f64> = vec![x, y, x2, y2];
             points.extend(waypoints.iter_mut().flat_map(|p| [&mut p.x, &mut p.y]));
             let nouvelles: Vec<f64> = points.iter().map(|v| coordonnee(**v)).collect();
-            ramener(&mut points, &nouvelles)
+            let loin = ramener(&mut points, &nouvelles);
+            // Son épaisseur, à ce qu'un geste pose (🐞 188) : sa pastille ne cache plus le tableau.
+            let epaisse = stroke_width.as_mut().and_then(|e| {
+                let permise = crate::arrow::aspect::epaisseur_permise(*e);
+                ramener(&mut [e], &[permise])
+            });
+            match (loin, epaisse) {
+                (Some(a), Some(b)) => Some(a.max(b)),
+                (a, b) => a.or(b),
+            }
         }
     }
 }
@@ -267,9 +277,12 @@ pub fn phrase_du_monde(ramenes: &[(String, f64)]) -> Option<String> {
     let loin = ramenes.iter().map(|(_, l)| *l).fold(0.0, f64::max);
     (!ramenes.is_empty()).then(|| {
         format!(
-            "{} nœud(s) hors du monde de Glucose (±{MONDE} px) ou de taille impossible, le plus \
-             loin à {loin:e} px : ramené(s) à son bord",
-            ramenes.len()
+            "{} nœud(s) hors du monde de Glucose (±{MONDE} px), de taille impossible ou d'une \
+             épaisseur qu'aucun geste ne pose (au plus {epaisse}), le plus loin à {loin:e} px : \
+             ramené(s) à son bord",
+            ramenes.len(),
+            epaisse =
+                crate::arrow::aspect::EPAISSEURS[crate::arrow::aspect::EPAISSEURS.len() - 1].0
         )
     })
 }

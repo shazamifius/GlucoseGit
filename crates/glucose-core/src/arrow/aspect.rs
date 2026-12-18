@@ -28,6 +28,22 @@ pub use crate::couleur::Rgb;
 
 /// L'épaisseur du trait quand la flèche n'en dit pas, en pixels d'écran (`strokeWidth ?? 2`).
 pub const EPAISSEUR: f64 = 2.0;
+/// **Les épaisseurs qu'un geste pose**, en pixels d'écran, avec le mot de leur bouton — celles du
+/// réglage de Tauri (`[1, 2, 3, 5]`, `ArrowOptions.tsx`). **Un fichier ne porte pas ce qu'aucun geste
+/// ne pose** (🐞 188, le chef du 18/12 à 8 h 36) : une épaisseur lue au-delà y est ramenée
+/// ([`epaisseur_permise`]) ; une pastille de 1,5 × 10¹² cachait tout le tableau sans rien dire.
+pub const EPAISSEURS: [(f64, &str); 4] = [(1.0, "1"), (2.0, "2"), (3.0, "3"), (5.0, "5")];
+
+/// **L'épaisseur ramenée à ce qu'un geste pose** ([`EPAISSEURS`]) : bornée par la plus fine et la
+/// plus épaisse ; ce qui n'est pas un nombre devient l'épaisseur par défaut.
+pub fn epaisseur_permise(e: f64) -> f64 {
+    let (fine, epaisse) = (EPAISSEURS[0].0, EPAISSEURS[EPAISSEURS.len() - 1].0);
+    if e.is_nan() {
+        EPAISSEUR
+    } else {
+        e.clamp(fine, epaisse)
+    }
+}
 /// Ce que le halo ajoute au trait, en pixels d'écran (`sw + 4`).
 pub const HALO: f64 = 4.0;
 /// Ce qu'il ajoute quand la flèche est sélectionnée (`sw + 10`).
