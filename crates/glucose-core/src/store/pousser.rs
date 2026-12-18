@@ -177,39 +177,86 @@ fn membranes_poussees(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(us
 /// une suite de poussées : effacer fait revenir, sans dérive. Rend le rang de chaque voisin qui
 /// bouge et sa boîte neuve.
 pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(usize, Rect)> {
-    let Some((noeud, cadre)) =
-        (depart.iter().find(|a| a.id() == id)).and_then(|a| Some((a, a.rect()?)))
-    else {
-        return Vec::new();
-    };
-    let niveau = noeud.membrane_id();
-    // **Le balayage lit l'encre** (🐞 167, la mesure du 🐞 93) : une membrane titrée est sa boîte et
-    // la bande de son titre — sinon le titre d'une grande membrane poussée recouvrait le pousseur.
-    let encre = |a: &B, r: Rect| encre_de(r, a.titre());
-    let voisins: Vec<(usize, Rect)> = (depart.iter().enumerate())
-        .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())
-        .filter_map(|(rang, a)| Some((rang, encre(a, a.rect()?))))
-        .collect();
-    let pousses = pousser_les_voisins(&voisins, encre(noeud, cadre), encre(noeud, neuve));
-    // L'encre poussée, rendue à la boîte : le même pas (la poussée ne change aucune taille).
-    (pousses.into_iter())
-        .filter_map(|(rang, e)| {
-            let r = depart[rang].rect()?;
-            let avant = encre(&depart[rang], r);
-            Some((
-                rang,
-                if avant == r {
-                    e
-                } else {
-                    Rect {
-                        left: r.left + (e.left - avant.left),
-                        top: r.top + (e.top - avant.top),
-                        ..r
-                    }
-                },
-            ))
+    Rangement::new(depart).voisins_pousses(id, neuve)
+}
+
+/// **Le tableau rangé pour un geste** (🐞 194, fiche 427 § 4) : où est chaque nœud, et le niveau
+/// de chaque pousseur, rangé à sa première poussée et gardé pour les suivantes — les pas des
+/// dichotomies du mur poussent le même tableau vingt-huit fois par ligne. Rien n'y change pendant
+/// le geste : `depart` est son état de départ.
+pub(super) struct Rangement<'a, B> {
+    pub(super) depart: &'a [B],
+    rangs: std::cell::RefCell<std::collections::HashMap<String, Option<usize>>>,
+    niveaux: std::cell::RefCell<std::collections::HashMap<usize, std::rc::Rc<niveau::Niveau>>>,
+}
+
+impl<'a, B: Boite> Rangement<'a, B> {
+    pub(super) fn new(depart: &'a [B]) -> Self {
+        Self {
+            depart,
+            rangs: Default::default(),
+            niveaux: Default::default(),
+        }
+    }
+
+    /// Le rang du premier nœud `id`, cherché une fois par nœud et par geste.
+    pub(super) fn rang(&self, id: &str) -> Option<usize> {
+        let connu = self.rangs.borrow().get(id).copied();
+        connu.unwrap_or_else(|| {
+            let rang = self.depart.iter().position(|a| a.id() == id);
+            self.rangs.borrow_mut().insert(id.to_string(), rang);
+            rang
         })
-        .collect()
+    }
+
+    /// Le niveau du nœud de rang `i` : ce qui partage sa membrane, sans lui ni les murs, en encre.
+    fn niveau(&self, i: usize) -> std::rc::Rc<niveau::Niveau> {
+        let fait = self.niveaux.borrow().get(&i).cloned();
+        fait.unwrap_or_else(|| {
+            let (id, niveau) = (self.depart[i].id(), self.depart[i].membrane_id());
+            let voisins: Vec<(usize, Rect)> = (self.depart.iter().enumerate())
+                .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())
+                .filter_map(|(rang, a)| Some((rang, encre_de(a.rect()?, a.titre()))))
+                .collect();
+            let n = std::rc::Rc::new(niveau::Niveau::new(voisins));
+            self.niveaux.borrow_mut().insert(i, n.clone());
+            n
+        })
+    }
+
+    /// [`voisins_pousses`], le tableau rangé une fois.
+    pub(super) fn voisins_pousses(&self, id: &str, neuve: Rect) -> Vec<(usize, Rect)> {
+        let depart = self.depart;
+        let Some((i, cadre)) = self.rang(id).and_then(|i| Some((i, depart[i].rect()?))) else {
+            return Vec::new();
+        };
+        // **Le balayage lit l'encre** (🐞 167, la mesure du 🐞 93) : une membrane titrée est sa
+        // boîte et la bande de son titre — sinon le titre d'une grande membrane poussée recouvrait
+        // le pousseur.
+        let encre = |a: &B, r: Rect| encre_de(r, a.titre());
+        let pousses = self
+            .niveau(i)
+            .pousser(encre(&depart[i], cadre), encre(&depart[i], neuve));
+        // L'encre poussée, rendue à la boîte : le même pas (la poussée ne change aucune taille).
+        (pousses.into_iter())
+            .filter_map(|(rang, e)| {
+                let r = depart[rang].rect()?;
+                let avant = encre(&depart[rang], r);
+                Some((
+                    rang,
+                    if avant == r {
+                        e
+                    } else {
+                        Rect {
+                            left: r.left + (e.left - avant.left),
+                            top: r.top + (e.top - avant.top),
+                            ..r
+                        }
+                    },
+                ))
+            })
+            .collect()
+    }
 }
 
 /// **Ce que pousse le nœud `id` pendant qu'on l'écrit, à chaque étage** (fiches 145 et 198) : ses
@@ -219,13 +266,23 @@ pub fn voisins_pousses<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(us
 /// dépassait déjà sur un bord sans avancer de ce côté ne la touche pas. Rend la boîte neuve de
 /// chaque voisin poussé et de chaque membrane qui grandit, par rang.
 pub fn pousser_en_ecrivant<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<(usize, Rect)> {
+    pousser_en_ecrivant_range(&Rangement::new(depart), id, neuve)
+}
+
+/// [`pousser_en_ecrivant`], le tableau rangé une fois pour tout le geste ([`Rangement`]).
+pub(super) fn pousser_en_ecrivant_range<B: Boite>(
+    rangement: &Rangement<'_, B>,
+    id: &str,
+    neuve: Rect,
+) -> Vec<(usize, Rect)> {
+    let depart = rangement.depart;
     let mut faits: Vec<(usize, Rect)> = Vec::new();
     let (mut qui, mut neuve) = (id.to_string(), neuve);
     while faits.len() <= depart.len() {
-        let Some(i) = depart.iter().position(|a| a.id() == qui) else {
+        let Some(i) = rangement.rang(&qui) else {
             break;
         };
-        let pousses = voisins_pousses(depart, &qui, neuve);
+        let pousses = rangement.voisins_pousses(&qui, neuve);
         // Ce qui a avancé en elle : son encre (le titre d'une membrane compris, 🐞 93), et les côtés
         // où il a avancé — seul ce qui avance pousse (fiche 124).
         let portes: Vec<(Rect, Cotes)> = (pousses.iter().copied())
@@ -240,7 +297,7 @@ pub fn pousser_en_ecrivant<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec
         faits.extend(pousses);
         // Sa membrane grandit par la loi du cadre (🐞 166) ; une minimisée, sans marge, ne grandit pas.
         let Some((rang, membrane, marge)) = (depart[i].membrane_id())
-            .and_then(|m| depart.iter().position(|a| a.id() == m))
+            .and_then(|m| rangement.rang(m))
             .and_then(|r| Some((r, depart[r].rect()?, depart[r].marge()?)))
         else {
             break;
@@ -485,6 +542,7 @@ mod cotes;
 use cotes::balayer_compte;
 pub(super) use cotes::pousser_les_voisins;
 mod mur;
+mod niveau;
 pub use mur::{jusqu_au_mur, murs_qui_arretent};
 #[cfg(test)]
 mod ecarter;

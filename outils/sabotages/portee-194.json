@@ -54,5 +54,75 @@
       "--lib",
       "pousser"
     ]
+  },
+  {
+    "nom": "🐞 194 — ce que la boîte recouvre oublie les hautes",
+    "fichier": "crates/glucose-core/src/store/pousser/niveau.rs",
+    "avant": "haut_de(v) + self.hauteur_max <= neuve.top",
+    "apres": "haut_de(v) <= neuve.top",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — le recouvert d'au-dessus oublié",
+    "fichier": "crates/glucose-core/src/store/pousser/niveau.rs",
+    "avant": ".filter(|&(&i, &c)| c == cote && range.vus[i].1.top < depart.bottom())",
+    "apres": ".filter(|&(&i, &c)| false && c == cote && range.vus[i].1.top < depart.bottom())",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — ce qui est confié ailleurs bouge ici",
+    "fichier": "crates/glucose-core/src/store/pousser/niveau.rs",
+    "avant": ".filter(|&i| choix(i) != Some(false));",
+    "apres": ".filter(|&i| i == i);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — un pousseur lit le niveau d'un autre",
+    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "avant": "let fait = self.niveaux.borrow().get(&i).cloned();",
+    "apres": "let fait = self.niveaux.borrow().values().next().cloned();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — un nœud prend le rang d'un autre",
+    "fichier": "crates/glucose-core/src/store/pousser.rs",
+    "avant": "let connu = self.rangs.borrow().get(id).copied();",
+    "apres": "let connu = self.rangs.borrow().values().next().copied();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
   }
 ]

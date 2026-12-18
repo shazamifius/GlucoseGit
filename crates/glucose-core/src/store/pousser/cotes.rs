@@ -18,7 +18,7 @@ use crate::geometry::Rect;
 
 /// **Un côté où une boîte grandit**, et d'où elle pousse.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Cote {
+pub(in crate::store) enum Cote {
     Bas,
     Droite,
     Haut,
@@ -26,10 +26,10 @@ pub(super) enum Cote {
 }
 
 impl Cote {
-    const TOUS: [Cote; 4] = [Cote::Bas, Cote::Droite, Cote::Haut, Cote::Gauche];
+    pub(super) const TOUS: [Cote; 4] = [Cote::Bas, Cote::Droite, Cote::Haut, Cote::Gauche];
 
     /// Pousser à droite ou à gauche : ses x pour ses y (fiche 198).
-    fn de_travers(self) -> bool {
+    pub(super) fn de_travers(self) -> bool {
         matches!(self, Cote::Droite | Cote::Gauche)
     }
 
@@ -39,7 +39,7 @@ impl Cote {
     }
 
     /// **La boîte vue de ce côté** : ce côté devenu son bas.
-    fn vue(self, r: Rect) -> Rect {
+    pub(super) fn vue(self, r: Rect) -> Rect {
         let t = if self.de_travers() { transposee(r) } else { r };
         if self.au_miroir() {
             miroir(t)
@@ -49,7 +49,7 @@ impl Cote {
     }
 
     /// La boîte vue de ce côté, rendue au tableau.
-    fn rendue(self, v: Rect) -> Rect {
+    pub(super) fn rendue(self, v: Rect) -> Rect {
         let t = if self.au_miroir() { miroir(v) } else { v };
         if self.de_travers() {
             transposee(t)
@@ -70,7 +70,7 @@ fn miroir(r: Rect) -> Rect {
 }
 
 /// Deux boîtes qui ont une aire en commun (un bord sans épaisseur ne chevauche rien).
-fn chevauchent(a: Rect, b: Rect) -> bool {
+pub(super) fn chevauchent(a: Rect, b: Rect) -> bool {
     a.width > 0.0 && a.height > 0.0 && b.width > 0.0 && b.height > 0.0 && a.overlaps(b)
 }
 
@@ -115,6 +115,7 @@ pub(super) fn balayer_compte(
 /// de neuf s'il est à ce balayage (`Some(true)` : il s'écarte même s'il n'était pas entièrement
 /// dessous, ou que le pousseur ne l'atteint qu'en biais) ou à un autre (`Some(false)` : il ne bouge
 /// pas ici).
+#[cfg(test)]
 fn balayer_le_cote(
     voisins: &[(usize, Rect)],
     cadre: Rect,
@@ -131,23 +132,42 @@ fn balayer_le_cote(
     // Seul ce qui est entièrement sous le bas de départ peut descendre : un pousseur (le nôtre,
     // ou un voisin poussé, lui-même sous ce bas) ne donne à un nœud qu'un haut plus bas que le sien
     // si le nœud est dessous. Le rang dans `voisins` départage les hauts égaux (le tri reste stable).
-    let cle = |t: f64| {
-        let b = t.to_bits();
-        if b >> 63 == 1 {
-            !b
-        } else {
-            b | 1 << 63
-        }
-    };
     let mut ordre: Vec<(u64, usize)> = (voisins.iter().enumerate())
         .filter(|(i, v)| choix(*i).unwrap_or(v.1.top >= cadre.bottom()))
         .map(|(i, v)| (cle(v.1.top), i))
         .collect();
     ordre.sort_unstable();
+    let ordre = ordre.into_iter().map(|(_, i)| i);
+    let colonne = super::colonnes::colonne_de(voisins);
+    derouler(voisins, ordre, (cadre, neuve), choix, colonne, a_la_portee)
+}
+
+/// **La clé d'un haut**, pour ranger des hauts dans l'ordre des nombres (les négatifs compris).
+pub(super) fn cle(t: f64) -> u64 {
+    let b = t.to_bits();
+    if b >> 63 == 1 {
+        !b
+    } else {
+        b | 1 << 63
+    }
+}
+
+/// **Le balayage déroulé** : `ordre` donne les voisins à lire par haut croissant (le rang dans
+/// `voisins` départage les hauts égaux), le pousseur passe de `cadre` à `neuve` ; `colonne`, la
+/// largeur des colonnes des pousseurs. Le même pour la loi qui range à chaque poussée et pour le
+/// niveau rangé une fois par geste (`niveau.rs`).
+pub(super) fn derouler(
+    voisins: &[(usize, Rect)],
+    ordre: impl Iterator<Item = usize>,
+    (cadre, neuve): (Rect, Rect),
+    choix: &dyn Fn(usize) -> Option<bool>,
+    colonne: f64,
+    a_la_portee: bool,
+) -> (Vec<(usize, Rect)>, u64) {
     // Chaque pousseur : sa boîte de départ, et sa boîte neuve — rangés par colonnes (leur étendue
     // en x), pour que chaque voisin ne relise que les pousseurs de ses colonnes, pas tous : un mur
     // de 6 000 cartes poussées était quadratique (🐞 69, fiche 299).
-    let mut pousseurs = Pousseurs::new(voisins);
+    let mut pousseurs = Pousseurs::new(colonne);
     pousseurs.ajouter(cadre, neuve);
     // **La portée** (🐞 194) : un pousseur passé de `p` à `n` donne à `c` au plus `n.bas + ECART`
     // (`haut_pour` : `n.bas + min(ECART, c.haut − p.bas)`). Par haut croissant, le premier voisin
@@ -156,7 +176,7 @@ fn balayer_le_cote(
     // Ce que la garantie confie recouvre `neuve` : son haut est avant la portée.
     let mut portee = neuve.bottom() + ECART;
     let mut pousses = Vec::new();
-    for i in ordre.into_iter().map(|(_, i)| i) {
+    for i in ordre {
         let (rang, c) = voisins[i];
         if a_la_portee && c.top >= portee {
             break;
@@ -193,11 +213,13 @@ pub(in crate::store) fn pousser_les_voisins(
     cadre: Rect,
     neuve: Rect,
 ) -> Vec<(usize, Rect)> {
-    pousser_jusqu_a(voisins, cadre, neuve, true)
+    super::niveau::Niveau::new(voisins.to_vec()).pousser(cadre, neuve)
 }
 
-/// La loi, le balayage arrêté à sa portée ou non : sans elle, il relit tout le niveau — la loi
-/// d'avant le 🐞 194, que l'épreuve d'équivalence (`portee_tests.rs`) lui compare.
+/// **La loi qui range le niveau à chaque poussée**, le balayage arrêté à sa portée ou non : sans
+/// elle, il relit tout le niveau — la loi d'avant le 🐞 194, que l'épreuve d'équivalence
+/// (`portee_tests.rs`) compare au niveau rangé une fois.
+#[cfg(test)]
 pub(super) fn pousser_jusqu_a(
     voisins: &[(usize, Rect)],
     cadre: Rect,

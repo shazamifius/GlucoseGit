@@ -15,9 +15,7 @@ pub(super) struct Pousseurs {
 }
 
 impl Pousseurs {
-    pub(super) fn new(voisins: &[(usize, Rect)]) -> Self {
-        let somme: f64 = voisins.iter().map(|v| v.1.width).sum();
-        let colonne = (somme / voisins.len().max(1) as f64).max(1.0);
+    pub(super) fn new(colonne: f64) -> Self {
         Self {
             colonne,
             par_colonne: std::collections::HashMap::new(),
@@ -67,4 +65,10 @@ impl Pousseurs {
             .map(|(p, n)| n.bottom() + ECART.min(c.top - p.bottom()))
             .fold(c.top, f64::max)
     }
+}
+
+/// **La largeur d'une colonne** : la largeur moyenne des voisins, au moins 1.
+pub(super) fn colonne_de(voisins: &[(usize, Rect)]) -> f64 {
+    let somme: f64 = voisins.iter().map(|v| v.1.width).sum();
+    (somme / voisins.len().max(1) as f64).max(1.0)
 }
