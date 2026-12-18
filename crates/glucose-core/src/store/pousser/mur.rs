@@ -1,7 +1,7 @@
 //! **Le mur** (🐞 78) : la poignée qu'on tire bute sur une photo verrouillée, et rien de ce qu'elle
 //! pousse ne finit dessous. Hors de l'écriture, qui ne refuse pas une lettre.
 
-use super::{a_l_origine, pousser_en_ecrivant, Boite};
+use super::{a_l_origine, pousser_en_ecrivant, retenir_les_poussees, Boite};
 use crate::geometry::Rect;
 use crate::store::zones::ECART;
 use crate::store::Store;
@@ -33,24 +33,52 @@ fn murs_sous<B: Boite>(
     (cadre, murs): (Rect, &[(usize, Rect)]),
     r: Rect,
 ) -> Vec<usize> {
-    let gros = |m: &Rect| Rect {
-        left: m.left - ECART,
-        top: m.top - ECART,
-        width: m.width + 2.0 * ECART,
-        height: m.height + 2.0 * ECART,
-    };
+    murs_sous_poussee(
+        (cadre, murs),
+        r,
+        depart,
+        &pousser_en_ecrivant(depart, id, r),
+    )
+}
+
+/// **Le mur tel que le voit ce qui arrive** : élargi de l'écart habituel (`ECART`) — ou de celui qu'il
+/// en gardait déjà, s'il était plus près (🐞 182, fiche 424) : on ne s'en approche pas davantage,
+/// mais on peut grandir ailleurs, ou s'en écarter.
+fn elargi(m: &Rect, avant: Option<Rect>) -> Rect {
+    let garde = avant.map_or(ECART, |a| {
+        let ecart = (m.left - a.right())
+            .max(a.left - m.right())
+            .max(m.top - a.bottom())
+            .max(a.top - m.bottom());
+        ecart.clamp(0.0, ECART)
+    });
+    Rect {
+        left: m.left - garde,
+        top: m.top - garde,
+        width: m.width + 2.0 * garde,
+        height: m.height + 2.0 * garde,
+    }
+}
+
+/// [`murs_sous`], la poussée de `r` déjà calculée (`faits`).
+fn murs_sous_poussee<B: Boite>(
+    (cadre, murs): (Rect, &[(usize, Rect)]),
+    r: Rect,
+    depart: &[B],
+    faits: &[(usize, Rect)],
+) -> Vec<usize> {
     let mut sous: Vec<usize> = Vec::new();
     let mut voir = |avant: Option<Rect>, apres: Rect| {
         for (rang, m) in murs {
-            let neuf =
-                se_recouvrent(apres, gros(m)) && !avant.is_some_and(|a| se_recouvrent(a, *m));
+            let neuf = se_recouvrent(apres, elargi(m, avant))
+                && !avant.is_some_and(|a| se_recouvrent(a, *m));
             if neuf && !sous.contains(rang) {
                 sous.push(*rang);
             }
         }
     };
     voir(Some(cadre), r);
-    for (rang, n) in pousser_en_ecrivant(depart, id, r) {
+    for &(rang, n) in faits {
         voir(depart[rang].rect(), n);
     }
     sous
@@ -84,11 +112,17 @@ pub fn jusqu_au_mur<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Rect {
     if !bute(neuve) {
         return neuve;
     }
+    jusqu_ou(cadre, neuve, bute)
+}
+
+/// **La plus grande boîte, de `de` vers `vers`, qui ne bute pas** : une dichotomie sur la part du
+/// chemin (la poussée croît avec la boîte). `de` ne bute pas, `vers` bute.
+fn jusqu_ou(de: Rect, vers: Rect, bute: impl Fn(Rect) -> bool) -> Rect {
     let entre = |t: f64| Rect {
-        left: cadre.left + (neuve.left - cadre.left) * t,
-        top: cadre.top + (neuve.top - cadre.top) * t,
-        width: cadre.width + (neuve.width - cadre.width) * t,
-        height: cadre.height + (neuve.height - cadre.height) * t,
+        left: de.left + (vers.left - de.left) * t,
+        top: de.top + (vers.top - de.top) * t,
+        width: de.width + (vers.width - de.width) * t,
+        height: de.height + (vers.height - de.height) * t,
     };
     let (mut libre, mut mur) = (0.0_f64, 1.0_f64);
     for _ in 0..24 {
@@ -102,7 +136,95 @@ pub fn jusqu_au_mur<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Rect {
     entre(libre)
 }
 
+/// **Le texte qui grandit s'écarte du mur** (🐞 182, le choix du chef du 18/12 à 0 h 03, fiche
+/// 424) : la boîte `voulue` du texte `id` — sa place d'origine, la taille que demande son contenu —
+/// devient celle qui ne met rien de neuf sous un mur, ni le texte ni ce qu'il pousse. Les murs sont
+/// les photos verrouillées et le bord du monde. Contre un mur à droite, sa largeur s'arrête et il
+/// passe à la ligne (`hauteur_a` : la hauteur que son contenu demande à une largeur, que mesure
+/// l'application) ; contre un mur en bas, il monte d'autant que le mur lui prend, et pousse vers le
+/// haut ce qui est au-dessus (fiche 397). Aucune lettre n'est refusée : serré entre deux murs, il
+/// recouvre celui du bas, comme avant. Rend la boîte et la poussée qu'elle fait — un seul calcul
+/// de poussée quand rien ne bute, le cas de chaque frappe.
+pub(super) fn s_ecarter_du_mur<B: Boite>(
+    depart: &[B],
+    id: &str,
+    voulue: Rect,
+    hauteur_a: &dyn Fn(f64) -> f64,
+) -> (Rect, Vec<(usize, Rect)>) {
+    let faits = pousser_en_ecrivant(depart, id, voulue);
+    let Some(cadre) = (depart.iter().find(|a| a.id() == id)).and_then(Boite::rect) else {
+        return (voulue, faits);
+    };
+    let mut murs = les_murs(depart, id).map_or_else(Vec::new, |m| m.1);
+    let apres = depart.len();
+    murs.extend(
+        (crate::monde::murs_du_monde().into_iter().enumerate()).map(|(k, m)| (apres + k, m)),
+    );
+    if murs_sous_poussee((cadre, &murs), voulue, depart, &faits).is_empty() {
+        return (voulue, faits);
+    }
+    let bute = |r: Rect| !murs_sous(depart, id, (cadre, &murs), r).is_empty();
+    // À droite : la largeur s'arrête au mur, le texte passe à la ligne.
+    let large = Rect {
+        height: cadre.height,
+        ..voulue
+    };
+    let largeur = if bute(large) {
+        jusqu_ou(cadre, large, bute).width
+    } else {
+        voulue.width
+    };
+    let haute = Rect {
+        width: largeur,
+        height: if largeur < voulue.width {
+            hauteur_a(largeur).max(voulue.height)
+        } else {
+            voulue.height
+        },
+        ..voulue
+    };
+    if !bute(haute) {
+        return (haute, pousser_en_ecrivant(depart, id, haute));
+    }
+    // En bas : il monte d'autant que le mur lui prend.
+    let de = Rect {
+        width: largeur,
+        height: cadre.height.min(haute.height),
+        ..voulue
+    };
+    let atteinte = jusqu_ou(de, haute, bute);
+    let montee = Rect {
+        top: haute.top - (haute.bottom() - atteinte.bottom()),
+        ..haute
+    };
+    let boite = if bute(montee) { haute } else { montee };
+    (boite, pousser_en_ecrivant(depart, id, boite))
+}
+
 impl Store {
+    /// **Le texte `id` grandit en écrivant, et s'écarte du mur** ([`s_ecarter_du_mur`]) : `voulue`
+    /// est sa place d'origine (dans `origines`, que l'appelant y a mise) et la taille que demande son
+    /// contenu. Écrit la boîte où il va, puis ce qu'il pousse (POUSSER-145), dans le geste ouvert ;
+    /// rend cette boîte.
+    pub fn grandir_en_ecrivant(
+        &mut self,
+        board_id: &str,
+        origines: &mut Vec<(String, Rect)>,
+        id: &str,
+        voulue: Rect,
+        hauteur_a: &dyn Fn(f64) -> f64,
+    ) -> Rect {
+        let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
+            return voulue;
+        };
+        let depart = a_l_origine(b, origines);
+        let (boite, faits) = s_ecarter_du_mur(&depart, id, voulue, hauteur_a);
+        let touches = retenir_les_poussees(&depart, &faits, origines, id);
+        self.set_annotation_rect(board_id, id, boite);
+        self.ecrire_les_poussees(board_id, touches);
+        boite
+    }
+
     /// **La boîte que la poignée peut atteindre sans mettre rien sous un mur** ([`jusqu_au_mur`]) :
     /// `origines` est celui du geste (la boîte d'origine de ce qu'il a poussé), `neuve` ce que la
     /// main demande. `neuve` telle quelle s'il n'y a pas de mur, ou si le nœud n'existe pas.

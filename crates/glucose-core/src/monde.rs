@@ -80,6 +80,20 @@ pub fn taille_impossible(cle: &str, t: f64) -> Option<String> {
         .then(|| format!("{cle} = {t} n'est pas une taille : elle va de {GRAIN} à {TAILLE_MAX} px"))
 }
 
+/// **Le bord du monde, en quatre murs** (🐞 182, fiches 418 et 424) : tout ce qui sort du monde,
+/// à gauche, à droite, au-dessus, au-dessous. Chaque mur couvre ce qu'une coordonnée du monde plus
+/// une taille du monde peut atteindre. La place les évite (PLACE-1) ; un texte qui grandit s'en
+/// écarte comme d'une photo verrouillée.
+pub fn murs_du_monde() -> [Rect; 4] {
+    let (m, loin) = (MONDE, 4.0 * MONDE);
+    [
+        Rect::new(-loin, -loin, loin - m, 2.0 * loin), // à gauche
+        Rect::new(m, -loin, loin - m, 2.0 * loin),     // à droite
+        Rect::new(-loin, -loin, 2.0 * loin, loin - m), // au-dessus
+        Rect::new(-loin, m, 2.0 * loin, loin - m),     // au-dessous
+    ]
+}
+
 /// **Un déplacement relatif s'arrête au bord** : ce qui bouge (`emporte`, la boîte qui l'englobe)
 /// ne sort pas du monde. Ce qui en est déjà sorti ne s'en éloigne pas. C'est le vecteur qui est
 /// borné, pas les positions : le journal l'écrit tel quel, et son inverse défait exactement.

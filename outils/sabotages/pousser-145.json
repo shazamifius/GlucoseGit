@@ -169,8 +169,8 @@
   {
     "nom": "POUSSER-145 — l'origine du premier déplacement pas gardée",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "                origines.push((qui, c));",
-    "apres": "                let _ = (qui, c);",
+    "avant": "origines.push((qui, c));",
+    "apres": "let _ = (qui, c);",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -207,8 +207,8 @@
   {
     "nom": "POUSSER-145 — le texte écrit ramené à son origine",
     "fichier": "crates/glucose-core/src/store/pousser.rs",
-    "avant": "            .filter(|(_, a)| a.id() != id)\n",
-    "apres": "            .filter(|_| true)\n",
+    "avant": ".filter(|(_, a)| a.id() != id)",
+    "apres": ".filter(|_| true)",
     "cmd": [
       "bash",
       "outils/borne.sh",

@@ -1,0 +1,222 @@
+[
+  {
+    "nom": "182 A — rien ne s'écarte jamais",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    if murs_sous_poussee((cadre, &murs), voulue, depart, &faits).is_empty() {",
+    "apres": "    if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — le bord du monde oublié",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    murs.extend(",
+    "apres": "    murs.truncate(murs.len());\n    let _ = (",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — à droite, pas de pas à la ligne : la largeur ne s'arrête pas",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    let largeur = if bute(large) {",
+    "apres": "    let largeur = if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — la largeur s'arrête sans repasser à la ligne",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "            hauteur_a(largeur).max(voulue.height)",
+    "apres": "            voulue.height",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — en bas, il ne monte jamais",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    let boite = if bute(montee) { haute } else { montee };",
+    "apres": "    let boite = haute;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — serré entre deux murs, il monte quand même",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    let boite = if bute(montee) { haute } else { montee };",
+    "apres": "    let boite = montee;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — l'écart déjà plus petit oublié",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "        ecart.clamp(0.0, ECART)",
+    "apres": "        ECART",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — la frappe part de sa place d'aujourd'hui",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+    "avant": "            ..origine\n        };\n        if voulue != rect",
+    "apres": "            ..rect\n        };\n        if voulue != rect",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — la frappe ne passe pas par la loi",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+    "avant": "                    (app.store).grandir_en_ecrivant(&board, origines, ann_id, voulue, &hauteur_a);",
+    "apres": "                    {\n                        app.store.set_annotation_rect(&board, ann_id, voulue);\n                        app.store.pousser_en_ecrivant(&board, origines, ann_id);\n                        voulue\n                    };",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — la largeur rendue libre ne passe pas par la loi",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+    "avant": "            (app.store).grandir_en_ecrivant(&board, &mut origines, ann_id, voulue, &hauteur_a);",
+    "apres": "            app.store.set_annotation_rect(&board, ann_id, voulue);\n            app.store.pousser_en_ecrivant(&board, &mut origines, ann_id);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  },
+  {
+    "nom": "182 A — la porte des agents ne passe pas par la loi",
+    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "avant": "        self.grandir_en_ecrivant(board_id, &mut origines, id, voulue, hauteur_a);",
+    "apres": "        self.set_annotation_rect(board_id, id, voulue);\n        self.pousser_en_ecrivant(board_id, &mut origines, id);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_182"
+    ]
+  }
+]

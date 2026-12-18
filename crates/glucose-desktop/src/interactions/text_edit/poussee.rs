@@ -27,6 +27,10 @@ pub struct Poussee {
     /// Leurs boîtes telles que le dernier pas les a laissées. En retrouver une autre, c'est qu'une
     /// autre main (un agent, un pair, la sienne) l'a prise : la saisie l'oublie.
     laissees: Vec<(String, Rect)>,
+    /// La dernière boîte voulue et celle où le mur l'a mise (🐞 182) : tant que le texte veut la
+    /// même, rien ne se recalcule — sans elle, un texte qui s'écarte d'un mur relancerait la loi
+    /// à chaque lettre.
+    ecartee: Option<(Rect, Rect)>,
 }
 
 impl GlucoseApp {
@@ -37,6 +41,7 @@ impl GlucoseApp {
         p.numero += 1;
         p.origines.clear();
         p.laissees.clear();
+        p.ecartee = None;
     }
 
     /// Le numéro de la saisie en cours : l'étiquette de sa validation.
@@ -73,11 +78,8 @@ impl GlucoseApp {
         let laissees = (origines.iter())
             .filter_map(|(qui, _)| Some((qui.clone(), self.boite_de(qui)?)))
             .collect();
-        self.poussee = Poussee {
-            numero: self.poussee.numero,
-            origines,
-            laissees,
-        };
+        self.poussee.origines = origines;
+        self.poussee.laissees = laissees;
     }
 
     /// TEXT-FIT-1 hors d'une saisie : la hauteur que son texte pousse, depuis sa boîte d'aujourd'hui.
@@ -120,14 +122,22 @@ impl GlucoseApp {
             (false, _) => rect.width,
         };
         let height = hauteur_poussee(mesure, &texte, width, mode, origine.height);
-        if (height - rect.height).abs() > 1e-6 || (width - rect.width).abs() > 1e-6 {
-            let neuve = Rect {
-                width,
-                height,
-                ..rect
-            };
-            self.store.set_annotation_rect(&board, ann_id, neuve);
-            self.pousser_en_glissant(&board, origines, ann_id);
+        // 🐞 182 (fiche 424) : depuis sa place d'origine — contre un mur il a pu monter, et il
+        // redescend quand il raccourcit : la boîte reste une fonction de son texte.
+        let voulue = Rect {
+            width,
+            height,
+            ..origine
+        };
+        if voulue != rect && self.poussee.ecartee != Some((voulue, rect)) {
+            self.en_glissant(&board, |app| {
+                let r = &app.renderer;
+                let mesure = (&r.typography, &r.math, &r.mises_en_page);
+                let hauteur_a = |l: f64| hauteur_poussee(mesure, &texte, l, mode, origine.height);
+                let boite =
+                    (app.store).grandir_en_ecrivant(&board, origines, ann_id, voulue, &hauteur_a);
+                app.poussee.ecartee = Some((voulue, boite));
+            });
         }
     }
 
@@ -160,25 +170,21 @@ impl GlucoseApp {
         let height = hauteur_poussee(mesure, &texte, width, mode, 0.0);
         self.store.begin_live_edit();
         self.store.poser_libre(&board, ann_id, true);
-        let neuve = Rect {
+        let voulue = Rect {
             width,
             height,
             ..rect
         };
-        self.store.set_annotation_rect(&board, ann_id, neuve);
-        // Plus large, il écarte ce qu'il atteint, comme en écrivant (fiche 198).
+        // Plus large, il écarte ce qu'il atteint, comme en écrivant (fiche 198) ; contre un mur, il
+        // passe à la ligne (🐞 182, fiche 424).
         let mut origines = vec![(ann_id.to_string(), rect)];
-        self.pousser_en_glissant(&board, &mut origines, ann_id);
-        self.store.end_live_edit();
-    }
-
-    /// **Pousse ce que le texte écrit pousse, et le fait glisser** (🐞 57, fiche 292) : la photo
-    /// des places avant, celle d'après — ce qui a bougé, voisins et contenus emportés compris, se
-    /// voit encore où on le voyait, puis glisse. Le document, lui, a déjà sa place vraie.
-    fn pousser_en_glissant(&mut self, board: &str, origines: &mut Vec<(String, Rect)>, id: &str) {
-        self.en_glissant(board, |app| {
-            (app.store).pousser_en_ecrivant(board, origines, id);
+        self.en_glissant(&board, |app| {
+            let r = &app.renderer;
+            let mesure = (&r.typography, &r.math, &r.mises_en_page);
+            let hauteur_a = |l: f64| hauteur_poussee(mesure, &texte, l, mode, 0.0);
+            (app.store).grandir_en_ecrivant(&board, &mut origines, ann_id, voulue, &hauteur_a);
         });
+        self.store.end_live_edit();
     }
 
     /// La boîte d'un nœud du tableau ouvert, telle qu'elle est maintenant.

@@ -270,6 +270,42 @@ pub fn pousser_dans_le_tableau(board: &mut Board, id: &str, bas: f64) {
     }
 }
 
+/// **Ce que la loi a poussé, retenu dans `origines`** (POUSSER-145) : ce qui revient à son origine
+/// est oublié, ce qu'elle touche la première fois retenu ; rend la boîte voulue de chaque nœud
+/// touché, à écrire (`ecrire_les_poussees`).
+pub(super) fn retenir_les_poussees(
+    depart: &[AOrigine<'_>],
+    faits: &[(usize, Rect)],
+    origines: &mut Vec<(String, Rect)>,
+    id: &str,
+) -> Vec<(String, Rect)> {
+    let par_rang: std::collections::HashMap<usize, Rect> = faits.iter().rev().copied().collect();
+    let anciens: std::collections::HashSet<&str> = origines.iter().map(|o| o.0.as_str()).collect();
+    let voulu = |rang: usize, cadre: Rect| par_rang.get(&rang).copied().unwrap_or(cadre);
+    let touches: Vec<(String, Rect)> = (depart.iter().enumerate())
+        .filter(|(_, a)| a.id() != id)
+        .filter(|(r, a)| par_rang.contains_key(r) || anciens.contains(a.id()))
+        .filter_map(|(r, a)| Some((a.id().to_string(), voulu(r, a.rect()?))))
+        .collect();
+    // Ce qui revient à son origine est oublié ; ce que la loi touche la première fois, retenu.
+    let poussees: Vec<(String, Option<Rect>)> = (faits.iter())
+        .map(|f| (depart[f.0].id().to_string(), depart[f.0].rect()))
+        .collect();
+    {
+        let en_poussees: std::collections::HashSet<&str> =
+            poussees.iter().map(|p| p.0.as_str()).collect();
+        origines.retain(|o| o.0 == id || en_poussees.contains(o.0.as_str()));
+    }
+    let mut presents: std::collections::HashSet<String> =
+        origines.iter().map(|o| o.0.clone()).collect();
+    for (qui, cadre) in poussees {
+        if let Some(c) = cadre.filter(|_| presents.insert(qui.clone())) {
+            origines.push((qui, c));
+        }
+    }
+    touches
+}
+
 /// Les nœuds qui vont du même pas : la clé de ce pas (ses bits), le pas, leurs identifiants.
 type Groupe = ((u64, u64), (f64, f64), Vec<String>);
 
@@ -304,32 +340,7 @@ impl Store {
         };
         let depart = a_l_origine(b, origines);
         let faits = pousser_en_ecrivant(&depart, id, neuve);
-        let par_rang: std::collections::HashMap<usize, Rect> =
-            faits.iter().rev().copied().collect();
-        let anciens: std::collections::HashSet<&str> =
-            origines.iter().map(|o| o.0.as_str()).collect();
-        let voulu = |rang: usize, cadre: Rect| par_rang.get(&rang).copied().unwrap_or(cadre);
-        let touches: Vec<(String, Rect)> = (depart.iter().enumerate())
-            .filter(|(_, a)| a.id() != id)
-            .filter(|(r, a)| par_rang.contains_key(r) || anciens.contains(a.id()))
-            .filter_map(|(r, a)| Some((a.id().to_string(), voulu(r, a.rect()?))))
-            .collect();
-        // Ce qui revient à son origine est oublié ; ce que la loi touche la première fois, retenu.
-        let poussees: Vec<(String, Option<Rect>)> = (faits.iter())
-            .map(|f| (depart[f.0].id().to_string(), depart[f.0].rect()))
-            .collect();
-        {
-            let en_poussees: std::collections::HashSet<&str> =
-                poussees.iter().map(|p| p.0.as_str()).collect();
-            origines.retain(|o| o.0 == id || en_poussees.contains(o.0.as_str()));
-        }
-        let mut presents: std::collections::HashSet<String> =
-            origines.iter().map(|o| o.0.clone()).collect();
-        for (qui, cadre) in poussees {
-            if let Some(c) = cadre.filter(|_| presents.insert(qui.clone())) {
-                origines.push((qui, c));
-            }
-        }
+        let touches = retenir_les_poussees(&depart, &faits, origines, id);
         self.ecrire_les_poussees(board_id, touches);
     }
 
@@ -475,6 +486,8 @@ use cotes::balayer_compte;
 pub(super) use cotes::pousser_les_voisins;
 mod mur;
 pub use mur::{jusqu_au_mur, murs_qui_arretent};
+#[cfg(test)]
+mod ecarter;
 #[cfg(test)]
 mod garantie;
 #[cfg(test)]

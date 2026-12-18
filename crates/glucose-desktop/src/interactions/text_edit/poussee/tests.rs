@@ -303,3 +303,105 @@ fn bug_83_la_boite_ne_retrecit_pas_pendant_la_saisie() {
         "à la validation, la largeur de son texte"
     );
 }
+
+/// Une photo verrouillée — un mur (🐞 78) — dont le coin haut-gauche est `(x, y)`.
+fn poser_un_mur(app: &mut GlucoseApp, (x, y, l, h): (f64, f64, f64, f64)) -> Rect {
+    let board = app.store.project.active_board_id.clone();
+    let mut p = glucose_core::types::BoardImage::new("mur", x + l / 2.0, y + h / 2.0, l, h);
+    p.locked = true;
+    app.store.add_image(&board, p);
+    Rect::new(x, y, l, h)
+}
+
+/// **🐞 182, A : en bas, le texte qu'on tape monte** (le choix du chef du 18/12, fiche 424). Une
+/// carte de texte au-dessus d'une photo verrouillée : chaque ligne tapée la fait monter, son bas ne
+/// s'approche pas du mur, aucune lettre n'est refusée ; effacer la fait redescendre ; la saisie se
+/// défait d'un seul `Ctrl+Z`.
+#[test]
+fn bug_182_le_texte_tape_contre_un_mur_en_bas_monte() {
+    use glucose_core::store::zones::ECART as GARDE;
+    let mut app = en_saisie();
+    let depart = boite(&app, "t");
+    let mur = poser_un_mur(&mut app, (0.0, depart.bottom() + 60.0, 400.0, 100.0));
+    let board = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&board, &["dessous"]);
+    let entrees = app.store.undo_depth();
+    for i in 2..=8 {
+        taper(&mut app, &format!("\nligne {i}"));
+        let t = boite(&app, "t");
+        assert!(t.bottom() <= mur.top - GARDE + 0.01, "ligne {i} : {t:?}");
+    }
+    let t = boite(&app, "t");
+    assert!(t.top < depart.top, "le texte est monté : {t:?}");
+    assert!(
+        t.height > depart.height * 3.0,
+        "aucune ligne refusée : {t:?}"
+    );
+    app.commit_editing();
+    assert_eq!(boite(&app, "t"), t, "la validation garde sa place");
+    assert_eq!(app.store.undo_depth(), entrees + 1, "un seul geste");
+    assert!(app.store.undo());
+    assert_eq!(boite(&app, "t"), depart, "un Ctrl+Z rend tout");
+    // Effacer fait redescendre, jusqu'à sa place d'origine.
+    app.start_text_edit("t".into(), "une ligne".into());
+    for i in 2..=8 {
+        taper(&mut app, &format!("\nligne {i}"));
+    }
+    assert!(boite(&app, "t").top < depart.top, "le cas n'est pas exercé");
+    app.apply_text_command(Command::SelectAll, false);
+    taper(&mut app, "une ligne");
+    assert_eq!(boite(&app, "t"), depart, "effacer le fait redescendre");
+}
+
+/// **🐞 182, A : à droite, le texte libre qu'on tape passe à la ligne** : il s'élargit jusqu'à
+/// l'écart d'une photo verrouillée, pas au-delà, et descend d'une ligne de plus.
+#[test]
+fn bug_182_le_texte_libre_tape_contre_un_mur_a_droite_passe_a_la_ligne() {
+    use glucose_core::store::zones::ECART as GARDE;
+    let mut app = app();
+    crate::persist::disque::tests::noter(&mut app, "t", "");
+    let depart = boite(&app, "t");
+    let mur = poser_un_mur(&mut app, (depart.right() + 100.0, -500.0, 100.0, 2000.0));
+    app.start_text_edit("t".into(), String::new());
+    taper(
+        &mut app,
+        "une phrase assez longue pour aller bien plus loin que le mur",
+    );
+    let t = boite(&app, "t");
+    assert!(
+        t.right() <= mur.left - GARDE + 0.01,
+        "il s'arrête au mur : {t:?}"
+    );
+    assert!(
+        t.height > depart.height + 10.0,
+        "il passe à la ligne : {t:?}"
+    );
+    assert_eq!(t.top, depart.top, "rien ne bute en bas : il ne monte pas");
+    app.commit_editing();
+    let t = boite(&app, "t");
+    assert!(
+        t.right() <= mur.left - GARDE + 0.01,
+        "validé, aussi : {t:?}"
+    );
+}
+
+/// **🐞 182, A : rendre sa largeur libre contre un mur** (le double-clic sur le côté, fiche 197) :
+/// le texte s'élargit jusqu'à l'écart de la photo verrouillée, et passe à la ligne.
+#[test]
+fn bug_182_la_largeur_rendue_libre_s_arrete_au_mur() {
+    use glucose_core::store::zones::ECART as GARDE;
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    let long = "une phrase assez longue pour aller bien plus loin que le mur, et encore";
+    app.store
+        .add_annotation(&board, text_card("t", 0.0, 0.0, 120.0, long));
+    app.fit_text_card_height("t");
+    let mur = poser_un_mur(&mut app, (300.0, -500.0, 100.0, 2000.0));
+    app.rendre_la_largeur_libre("t");
+    let t = boite(&app, "t");
+    assert!(t.width > 120.0, "le cas n'est pas exercé : {t:?}");
+    assert!(
+        t.right() <= mur.left - GARDE + 0.01,
+        "il s'arrête au mur : {t:?}"
+    );
+}

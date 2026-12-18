@@ -302,8 +302,8 @@
  {
   "nom": "PLACE-1 — un texte allongé par une IA ne pousse rien (fiche 185 § 7)",
   "fichier": "crates/glucose-core/src/store/agents/place.rs",
-  "avant": "        self.pousser_en_ecrivant(board_id, &mut origines, id);",
-  "apres": "        let _ = &mut origines;",
+  "avant": "        self.grandir_en_ecrivant(board_id, &mut origines, id, voulue, hauteur_a);",
+  "apres": "        self.set_annotation_rect(board_id, id, voulue);",
   "cmd": [
    "bash",
    "outils/borne.sh",

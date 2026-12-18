@@ -21,7 +21,7 @@
   },
   {
     "nom": "182 — le mur de droite repoussé de 1000",
-    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "fichier": "crates/glucose-core/src/monde.rs",
     "avant": "Rect::new(m, -loin, loin - m, 2.0 * loin),",
     "apres": "Rect::new(m + 1000.0, -loin, loin - m, 2.0 * loin),",
     "cmd": [
@@ -41,7 +41,7 @@
   },
   {
     "nom": "182 — le mur du haut retiré",
-    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "fichier": "crates/glucose-core/src/monde.rs",
     "avant": "Rect::new(-loin, -loin, 2.0 * loin, loin - m), // au-dessus",
     "apres": "Rect::new(-loin, -loin, 2.0 * loin, 0.0), // au-dessus",
     "cmd": [
@@ -61,7 +61,7 @@
   },
   {
     "nom": "182 — le mur de gauche retiré",
-    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "fichier": "crates/glucose-core/src/monde.rs",
     "avant": "Rect::new(-loin, -loin, loin - m, 2.0 * loin), // à gauche",
     "apres": "Rect::new(-loin, -loin, 0.0, 2.0 * loin), // à gauche",
     "cmd": [
@@ -81,7 +81,7 @@
   },
   {
     "nom": "182 — le mur du bas retiré",
-    "fichier": "crates/glucose-core/src/store/agents/place.rs",
+    "fichier": "crates/glucose-core/src/monde.rs",
     "avant": "Rect::new(-loin, m, 2.0 * loin, loin - m),",
     "apres": "Rect::new(-loin, m, 2.0 * loin, 0.0),",
     "cmd": [

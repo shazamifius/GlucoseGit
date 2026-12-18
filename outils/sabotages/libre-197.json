@@ -42,8 +42,8 @@
  {
   "nom": "197 — la largeur seule ne s'écrit pas",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-  "avant": "if (height - rect.height).abs() > 1e-6 || (width - rect.width).abs() > 1e-6 {",
-  "apres": "if (height - rect.height).abs() > 1e-6 {",
+  "avant": "if voulue != rect && self.poussee.ecartee != Some((voulue, rect)) {",
+  "apres": "if (voulue.height - rect.height).abs() > 1e-6 && self.poussee.ecartee != Some((voulue, rect)) {",
   "cmd": [
    "bash",
    "outils/borne.sh",

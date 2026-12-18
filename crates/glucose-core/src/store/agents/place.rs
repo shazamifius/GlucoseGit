@@ -72,20 +72,11 @@ struct Obstacle {
     membrane: bool,
 }
 
-/// **Le bord du monde, en quatre murs** (🐞 182, fiche 418) : pour la place, ce qui sort du monde
-/// est occupé. Une boîte qu'une IA pose au bord, dans le monde par sa coordonnée mais pas par sa
-/// taille, glisse donc dedans par la loi de toute place (PLACE-1), et l'IA reçoit la boîte où le
-/// nœud est vraiment — au lieu d'en dépasser jusqu'à la prochaine ouverture, qui l'y ramenait.
-/// Chaque mur couvre tout ce qu'une coordonnée du monde plus une taille du monde peut atteindre.
+/// **Le bord du monde, pour la place** (🐞 182, fiche 418) : ce qui sort du monde est occupé. Une
+/// boîte qu'une IA pose au bord, dans le monde par sa coordonnée mais pas par sa taille, glisse donc
+/// dedans par la loi de toute place (PLACE-1), et l'IA reçoit la boîte où le nœud est vraiment.
 fn murs_du_monde() -> [Obstacle; 4] {
-    let (m, loin) = (crate::monde::MONDE, 4.0 * crate::monde::MONDE);
-    [
-        Rect::new(-loin, -loin, loin - m, 2.0 * loin), // à gauche
-        Rect::new(m, -loin, loin - m, 2.0 * loin),     // à droite
-        Rect::new(-loin, -loin, 2.0 * loin, loin - m), // au-dessus
-        Rect::new(-loin, m, 2.0 * loin, loin - m),     // au-dessous
-    ]
-    .map(|boite| Obstacle {
+    crate::monde::murs_du_monde().map(|boite| Obstacle {
         boite,
         cadre: boite,
         membrane: false,
@@ -369,27 +360,28 @@ impl Store {
     /// dessous descendent, ceux de droite s'écartent, sa membrane grandit jusqu'à eux et pousse les
     /// siens, étage après étage. Le 27/11, le plan du relais allongé a fait grandir sa bulle sur une
     /// note de l'humain : une seule loi pour les deux mains (fiche 185 § 7).
+    /// Contre un mur (une photo verrouillée, le bord du monde), il s'en écarte comme sous la main
+    /// (🐞 182, fiche 424) : `hauteur_a` donne la hauteur de son contenu à une largeur.
     pub fn tenir_la_taille_pour_un_agent(
         &mut self,
         board_id: &str,
         id: &str,
-        (largeur, hauteur): (f64, f64),
+        largeur: f64,
+        hauteur_a: &dyn Fn(f64) -> f64,
     ) -> Result<(), Refus> {
         let Some(a) = self.project.annotation(board_id, id) else {
             return Err(Refus::NoeudInconnu(id.to_string()));
         };
-        let (Annotation::Text { width, height, .. }, Some(boite)) = (a, a.rect()) else {
+        let (Annotation::Text { .. }, Some(boite)) = (a, a.rect()) else {
             return Ok(());
         };
-        if (*width, *height) != (Some(largeur), Some(hauteur)) {
-            self.update_annotation(board_id, id, |a| {
-                if let Annotation::Text { width, height, .. } = a {
-                    (*width, *height) = (Some(largeur), Some(hauteur));
-                }
-            });
-        }
+        let voulue = Rect {
+            width: largeur,
+            height: hauteur_a(largeur),
+            ..boite
+        };
         let mut origines = vec![(id.to_string(), boite)];
-        self.pousser_en_ecrivant(board_id, &mut origines, id);
+        self.grandir_en_ecrivant(board_id, &mut origines, id, voulue, hauteur_a);
         Ok(())
     }
 }

@@ -437,8 +437,8 @@
  {
   "nom": "la hauteur ne suit pas l'ecriture",
   "fichier": "crates/glucose-desktop/src/agents/executer.rs",
-  "avant": "                    s.tenir_la_taille_pour_un_agent(board, id, (largeur, hauteur))?;",
-  "apres": "                    let _ = (largeur, hauteur);",
+  "avant": "                    s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;",
+  "apres": "                    let _ = (largeur, &hauteur_a);",
   "cmd": [
    "cargo",
    "test",

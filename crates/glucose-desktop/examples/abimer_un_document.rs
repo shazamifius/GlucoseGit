@@ -15,6 +15,8 @@
 //! - `absente` : deux photos liées à un fichier qui n'existe pas — leur cadre rouge et pointillé
 //!   (ABSENT-1), qu'aucun geste ne pose : 300 × 200 en (0, 400), et 40 000 × 30 000 en (1 000, 400),
 //!   dont le bord passe le million de tirets de près (🐞 181 et 186, fiche 419) ;
+//! - `mur` : une photo verrouillée, liée à un fichier absent, 600 × 200 centrée en (0, 400) — un
+//!   mur (🐞 78), contre lequel un texte tapé s'écarte (🐞 182, fiche 424) ;
 //! - `epaisse` : une flèche courbe d'épaisseur 10¹², de (−10⁶, 400) à (10⁶, 400) (🐞 183) ;
 //! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
 //!   entier, réparé sur place à l'ouverture (fiche 330).
@@ -29,7 +31,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [source, destination, sorte] = &a[..] else {
         eprintln!(
-            "usage : abimer_un_document <source> <destination> geste|demesure|loin|absente|epaisse|milieu|fin|entete"
+            "usage : abimer_un_document <source> <destination> geste|demesure|loin|absente|mur|epaisse|milieu|fin|entete"
         );
         std::process::exit(2);
     };
@@ -109,13 +111,17 @@ fn posee(sorte: &str, projet: &glucose_core::types::Project) -> Option<Vec<Edit>
             n,
             Annotation::sticky("loin", 23_855.0, 0.0, "loin"),
         ),
-        "absente" => {
-            let images = [
-                ("absente", 0.0, 300.0, 200.0),
-                ("absente-immense", 1000.0, 4e4, 3e4),
-            ];
-            let edits = (images.into_iter().enumerate()).map(|(k, (id, x, l, h))| {
+        "absente" | "mur" => {
+            let images: &[(&str, f64, f64, f64)] = match sorte {
+                "mur" => &[("mur", 0.0, 600.0, 200.0)],
+                _ => &[
+                    ("absente", 0.0, 300.0, 200.0),
+                    ("absente-immense", 1000.0, 4e4, 3e4),
+                ],
+            };
+            let edits = (images.iter().enumerate()).map(|(k, &(id, x, l, h))| {
                 let mut img = BoardImage::new(id, x, 400.0, l, h);
+                img.locked = sorte == "mur";
                 let chemin = "/nulle-part/glucose-photo-absente.png";
                 img.src = Some(chemin.into());
                 img.asset = Some(AssetRef::Link {

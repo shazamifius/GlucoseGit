@@ -304,8 +304,8 @@ impl GlucoseApp {
                         true => largeur_libre(mesure, &texte, TextMode::Rendered),
                         false => largeur,
                     };
-                    let hauteur = text_card_fit_height(mesure.0, mesure.1, &texte, largeur);
-                    s.tenir_la_taille_pour_un_agent(board, id, (largeur, hauteur))?;
+                    let hauteur_a = |l: f64| text_card_fit_height(mesure.0, mesure.1, &texte, l);
+                    s.tenir_la_taille_pour_un_agent(board, id, largeur, &hauteur_a)?;
                 }
                 Ok(())
             })

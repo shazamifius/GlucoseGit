@@ -149,8 +149,8 @@
  {
   "nom": "TEXT-FIT-2 et POUSSER-145 — la saisie ne pousse pas",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
-  "avant": "            self.pousser_en_glissant(&board, origines, ann_id);",
-  "apres": "            let _ = origines;",
+  "avant": "                    (app.store).grandir_en_ecrivant(&board, origines, ann_id, voulue, &hauteur_a);",
+  "apres": "                    {\n                        app.store.set_annotation_rect(&board, ann_id, voulue);\n                        voulue\n                    };",
   "cmd": [
    "cargo",
    "test",

@@ -97,8 +97,8 @@
  {
   "nom": "78 — le mur n'a plus son écart (la poignée le touche)",
   "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-  "avant": "top: m.top - ECART,",
-  "apres": "top: m.top - 0.0 * ECART,",
+  "avant": "top: m.top - garde,",
+  "apres": "top: m.top - 0.0 * garde,",
   "cmd": [
    "bash",
    "outils/borne.sh",
