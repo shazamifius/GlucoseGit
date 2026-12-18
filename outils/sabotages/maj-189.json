@@ -1,0 +1,142 @@
+[
+ {
+  "nom": "189 — le retour ne vérifie jamais",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "        let due = self.derniere.get().elapsed() >= ENTRE_DEUX_RETOURS;",
+  "apres": "        let due = self.derniere.get().elapsed() >= ENTRE_DEUX_RETOURS && false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ },
+ {
+  "nom": "189 — le retour vérifie à chaque fois, sans l'heure",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "        let due = self.derniere.get().elapsed() >= ENTRE_DEUX_RETOURS;",
+  "apres": "        let due = self.derniere.get().elapsed() >= Duration::ZERO;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ },
+ {
+  "nom": "189 — l'échec de la vérification est avalé",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "                Err(r) => Nouvelle::Injoignable(declencheur, r),",
+  "apres": "                Err(_) => Nouvelle::AJour(declencheur),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ },
+ {
+  "nom": "189 — le réseau pris pour le contenu",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "        crate::plateforme::telecharger(adresse, OCTETS_MAX).map_err(Rate::par(Cause::Reseau))?;",
+  "apres": "        crate::plateforme::telecharger(adresse, OCTETS_MAX).map_err(Rate::par(Cause::Contenu))?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ },
+ {
+  "nom": "189 — la vérification ne remet pas l'heure à zéro",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "        self.derniere.set(Instant::now());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ },
+ {
+  "nom": "189 — la ligne perd sa version",
+  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement/mise_a_jour.rs",
+  "avant": "            (\"version\", nom(self.version)),",
+  "apres": "            (\"version\", Champ::Rien),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ },
+ {
+  "nom": "189 — un nom du cycle inconnu du serveur",
+  "fichier": "crates/glucose-desktop/src/boite_noire/enregistrement/mise_a_jour.rs",
+  "avant": "            Self::Reportee => \"reportee\",",
+  "apres": "            Self::Reportee => \"remise\",",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_189"
+  ]
+ }
+]

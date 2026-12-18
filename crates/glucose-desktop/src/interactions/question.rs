@@ -234,6 +234,7 @@ impl GlucoseApp {
             Suite::Fermer(apres) => self.repondre_a_la_fermeture(reponse, apres),
             Suite::Laisser(ensuite) => self.repondre_au_depart(reponse, ensuite),
             Suite::MiseAJour(proposition) if oui => self.preparer_la_mise_a_jour(proposition),
+            Suite::MiseAJour(proposition) => self.reporter_la_proposition(&proposition),
             Suite::Signets => self.suivre_les_signets(reponse),
             Suite::Palette(etat) => self.lancer_depuis_la_palette(&etat, reponse),
             Suite::Dater { board, ids, ecrit } => {
@@ -280,7 +281,7 @@ impl GlucoseApp {
                 self.repondre_au_champ((&board, &storyboard, rang), reponse, champ);
             }
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
-            Suite::NouveauDocument | Suite::MiseAJour(_) | Suite::RetablirLesRaccourcis => {}
+            Suite::NouveauDocument | Suite::RetablirLesRaccourcis => {}
         }
     }
 }

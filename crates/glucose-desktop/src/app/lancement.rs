@@ -17,6 +17,7 @@
 //! utilisateur pour toujours (fiche 44 § 4). Un lancement ordinaire, lui, n'attend personne.
 
 use crate::app::GlucoseApp;
+use crate::boite_noire::enregistrement::mise_a_jour::{Etape, MiseAJour};
 use crate::mise_a_jour::cycle::{self, Nouvelle, Veille};
 use crate::mise_a_jour::installation::Installation;
 use crate::mise_a_jour::Proposition;
@@ -66,16 +67,37 @@ impl GlucoseApp {
             .map(Veille::recolter)
             .unwrap_or_default();
         for nouvelle in nouvelles {
+            self.chronique.noter_la_mise_a_jour(ligne(&nouvelle));
             match nouvelle {
-                Nouvelle::Proposee(p) => self.proposer_la_mise_a_jour(p),
+                Nouvelle::Proposee(p, _) => self.proposer_la_mise_a_jour(p),
                 Nouvelle::Prete(installeur) => self.installer(&installeur),
-                Nouvelle::Echec(e) => self.dire_la_mise_a_jour(format!("impossible : {e}")),
+                Nouvelle::Echec(r) => self.dire_la_mise_a_jour(format!("impossible : {}", r.texte)),
+                Nouvelle::AJour(_) | Nouvelle::Injoignable(..) => {}
             }
         }
         // Ce qu'Android dit de l'APK qu'on lui a confié (MAJ-ANDROID-1).
         for etat in crate::plateforme::installation::relever() {
+            self.chronique.noter_la_mise_a_jour(ligne_d_android(&etat));
             self.dire_la_mise_a_jour(etat.dire());
         }
+    }
+
+    /// **Glucose revient au premier plan** : la veille vérifie de nouveau, au plus une fois par
+    /// heure (🐞 189, `cycle::ENTRE_DEUX_RETOURS`) — sauf si une mise à jour est déjà proposée.
+    pub(crate) fn reverifier_la_mise_a_jour(&mut self) {
+        let proposee = matches!(
+            self.ui.question,
+            Some((_, crate::ui::question::Suite::MiseAJour(_)))
+        );
+        if let (Some(veille), false) = (&self.lancement.mise_a_jour, proposee) {
+            veille.revenir();
+        }
+    }
+
+    /// « Plus tard » : la boîte noire le garde (🐞 189).
+    pub(crate) fn reporter_la_proposition(&mut self, p: &Proposition) {
+        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);
+        self.chronique.noter_la_mise_a_jour(maj);
     }
 
     /// Une version plus récente existe : on la propose. « Plus tard » : elle sera reproposée
@@ -96,6 +118,8 @@ impl GlucoseApp {
     /// Oui : un autre fil la télécharge et vérifie sa signature.
     pub(crate) fn preparer_la_mise_a_jour(&mut self, p: Proposition) {
         let version = p.version.to_string();
+        let maj = MiseAJour::etape(Etape::Acceptee).de(&version);
+        self.chronique.noter_la_mise_a_jour(maj);
         if let Some(veille) = &self.lancement.mise_a_jour {
             veille.preparer(p);
         }
@@ -151,6 +175,43 @@ impl GlucoseApp {
     }
 }
 
+/// **La ligne de la boîte noire** de ce que la veille a dit (🐞 189).
+fn ligne(nouvelle: &Nouvelle) -> MiseAJour {
+    match nouvelle {
+        Nouvelle::AJour(d) => MiseAJour {
+            declencheur: Some(*d),
+            ..MiseAJour::etape(Etape::AJour)
+        },
+        Nouvelle::Proposee(p, d) => MiseAJour {
+            declencheur: Some(*d),
+            ..MiseAJour::etape(Etape::Proposee).de(&p.version)
+        },
+        Nouvelle::Injoignable(d, r) => MiseAJour {
+            declencheur: Some(*d),
+            cause: Some(r.cause),
+            ..MiseAJour::etape(Etape::Echec)
+        },
+        Nouvelle::Prete(_) => MiseAJour::etape(Etape::Prete),
+        Nouvelle::Echec(r) => MiseAJour {
+            cause: Some(r.cause),
+            ..MiseAJour::etape(Etape::Echec)
+        },
+    }
+}
+
+/// **La ligne de ce qu'Android dit** de l'APK confié.
+fn ligne_d_android(etat: &crate::plateforme::installation::Etat) -> MiseAJour {
+    use crate::plateforme::installation::Etat;
+    match etat {
+        Etat::Autoriser => MiseAJour::etape(Etape::Autoriser),
+        Etat::Confirmer => MiseAJour::etape(Etape::Confirmer),
+        Etat::Echec(_) => MiseAJour {
+            cause: Some(crate::mise_a_jour::cycle::Cause::Android),
+            ..MiseAJour::etape(Etape::Echec)
+        },
+    }
+}
+
 /// Ce qu'on demande : la version, ce qu'elle apporte, et ce qui va se passer.
 fn question(p: &Proposition) -> String {
     let notes = if p.notes.trim().is_empty() {
@@ -203,6 +264,7 @@ impl GlucoseApp {
             return false;
         }
         let relance = cycle::preparer(&p, cycle::CLE, installeurs, installation)
+            .map_err(String::from)
             .and_then(|f| {
                 installation
                     .poser(&f, &p.signature)

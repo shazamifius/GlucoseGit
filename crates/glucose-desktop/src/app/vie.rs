@@ -51,6 +51,8 @@ impl GlucoseApp {
             return;
         };
         self.chronique.noter_le_plan(false);
+        // Un processus qui vivait derrière n'a pas vu les versions parues (🐞 189).
+        self.reverifier_la_mise_a_jour();
         let debut = std::time::Instant::now();
         let rendue = match self.presenter.as_mut() {
             Some(presenter) => presenter.retrouver_la_surface(&window),

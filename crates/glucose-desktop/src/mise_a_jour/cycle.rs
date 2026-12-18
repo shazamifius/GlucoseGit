@@ -25,6 +25,7 @@ use super::version::Version;
 use super::{proposition, verifier, Proposition};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::time::{Duration, Instant};
 
 /// **Où Glucose lit ses versions** : la release « latest » de ce dépôt — celle que Glucose Tauri
 /// lit.
@@ -90,17 +91,94 @@ pub const CLE: &str = match option_env!("GLUCOSE_CLE_PUBLIQUE") {
 /// dizaine de mégaoctets) ne frôle pas, et qu'une réponse sans fin ne dépasse pas.
 pub(crate) const OCTETS_MAX: usize = crate::plateforme::moisson::OCTETS_MAX;
 
+/// **Ce qui a déclenché une vérification** (🐞 189, fiche 423) : le lancement, ou le retour au
+/// premier plan d'un processus qui vivait derrière.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Declencheur {
+    Lancement,
+    PremierPlan,
+}
+
+impl Declencheur {
+    /// Son nom dans la boîte noire.
+    pub fn nom(self) -> &'static str {
+        match self {
+            Self::Lancement => "lancement",
+            Self::PremierPlan => "premier_plan",
+        }
+    }
+}
+
+/// **Pourquoi une étape a échoué**, par un nom fermé (🐞 189) : la boîte noire ne garde que lui,
+/// la phrase de l'erreur — qui peut porter une adresse ou un chemin — ne va qu'à l'écran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cause {
+    /// Le serveur ne répond pas, ou pas comme il faut.
+    Reseau,
+    /// Le fichier des versions ne se lit pas.
+    Contenu,
+    /// L'installeur ne porte pas la signature de Glucose.
+    Signature,
+    /// L'installeur ne s'écrit pas, ou ne se pose pas.
+    Disque,
+    /// Android ne l'a pas installé.
+    Android,
+}
+
+impl Cause {
+    /// Toutes : une épreuve vérifie que le serveur les connaît.
+    pub const TOUTES: [Self; 5] = [
+        Self::Reseau,
+        Self::Contenu,
+        Self::Signature,
+        Self::Disque,
+        Self::Android,
+    ];
+
+    /// Son nom dans la boîte noire.
+    pub fn nom(self) -> &'static str {
+        match self {
+            Self::Reseau => "reseau",
+            Self::Contenu => "contenu",
+            Self::Signature => "signature",
+            Self::Disque => "disque",
+            Self::Android => "android",
+        }
+    }
+}
+
+/// **Un échec** : sa cause, pour la boîte noire, et sa phrase, pour l'écran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rate {
+    pub cause: Cause,
+    pub texte: String,
+}
+
+impl Rate {
+    fn par(cause: Cause) -> impl FnOnce(String) -> Self {
+        move |texte| Self { cause, texte }
+    }
+}
+
+impl From<Rate> for String {
+    fn from(r: Rate) -> Self {
+        r.texte
+    }
+}
+
 /// **Ce que le fichier des versions propose à ce programme**, installé ainsi, ou rien.
 pub fn chercher(
     adresse: &str,
     courante: &Version,
     installation: &Installation,
-) -> Result<Option<Proposition>, String> {
-    let octets = crate::plateforme::telecharger(adresse, OCTETS_MAX)?;
+) -> Result<Option<Proposition>, Rate> {
+    let octets =
+        crate::plateforme::telecharger(adresse, OCTETS_MAX).map_err(Rate::par(Cause::Reseau))?;
     let texte = String::from_utf8(octets)
-        .map_err(|_| "le fichier des versions n'est pas du texte".to_string())?;
+        .map_err(|_| "le fichier des versions n'est pas du texte".to_string())
+        .map_err(Rate::par(Cause::Contenu))?;
     let cles = installation.cles(&super::plateforme());
-    proposition(&texte, courante, &cles).map_err(|r| r.to_string())
+    proposition(&texte, courante, &cles).map_err(|r| Rate::par(Cause::Contenu)(r.to_string()))
 }
 
 /// **Télécharge l'installeur, le vérifie, puis l'écrit** dans `dossier` : rien ne touche le
@@ -110,17 +188,19 @@ pub fn preparer(
     cle: &str,
     dossier: &Path,
     installation: &Installation,
-) -> Result<PathBuf, String> {
-    let octets = crate::plateforme::telecharger(&p.url, OCTETS_MAX)?;
-    verifier(&octets, &p.signature, cle).map_err(|r| r.to_string())?;
-    std::fs::create_dir_all(dossier).map_err(|e| e.to_string())?;
+) -> Result<PathBuf, Rate> {
+    let octets =
+        crate::plateforme::telecharger(&p.url, OCTETS_MAX).map_err(Rate::par(Cause::Reseau))?;
+    verifier(&octets, &p.signature, cle).map_err(|r| Rate::par(Cause::Signature)(r.to_string()))?;
+    let disque = |e: std::io::Error| Rate::par(Cause::Disque)(e.to_string());
+    std::fs::create_dir_all(dossier).map_err(disque)?;
     let nom = format!(
         "Glucose_{}_installeur{}",
         p.version,
         installation.extension()
     );
     let chemin = dossier.join(nom);
-    crate::persist::atomic::ecrire_d_un_bloc(&chemin, &octets).map_err(|e| e.to_string())?;
+    crate::persist::atomic::ecrire_d_un_bloc(&chemin, &octets).map_err(disque)?;
     Ok(chemin)
 }
 
@@ -192,15 +272,26 @@ fn mettre_a_jour_en_silence(installeurs: &Path) -> Result<Version, String> {
     Ok(p.version)
 }
 
+/// **Au plus une vérification par heure au retour au premier plan** (🐞 189, fiche 423). La
+/// source : Sparkle, la mise à jour des applications du Mac, impose cette borne à son intervalle
+/// « pour ne pas surcharger vos serveurs » (sparkle-project.org/documentation/customization) ;
+/// Firefox vérifie toutes les 12 heures, Chromium toutes les 5 ; Android ne donne aucun chiffre.
+/// La plus fréquente des sources : une bêta s'essaie dans l'heure qui suit sa publication.
+pub const ENTRE_DEUX_RETOURS: Duration = Duration::from_secs(3600);
+
 /// Ce que la veille fait parvenir à la boucle.
 #[derive(Debug)]
 pub enum Nouvelle {
+    /// Vérifiée : rien de plus récent.
+    AJour(Declencheur),
     /// Une version plus récente est proposée.
-    Proposee(Proposition),
+    Proposee(Proposition, Declencheur),
+    /// La vérification a échoué.
+    Injoignable(Declencheur, Rate),
     /// Son installeur est vérifié et posé : il ne reste qu'à fermer, puis à relancer.
     Prete(PathBuf),
-    /// Ce qui a échoué, en une phrase.
-    Echec(String),
+    /// La préparation a échoué.
+    Echec(Rate),
 }
 
 /// **La veille des mises à jour** : un fil cherche au lancement, un autre prépare quand
@@ -213,11 +304,28 @@ pub struct Veille {
     dossier: PathBuf,
     /// Comment ce programme est installé.
     installation: Installation,
+    /// Le fichier des versions qu'elle lit, et la version de ce programme.
+    adresse: String,
+    courante: Version,
+    /// Quand la dernière vérification a commencé.
+    derniere: std::cell::Cell<Instant>,
 }
 
 impl Veille {
     /// Commence à chercher, sur un fil à part : le lancement ne l'attend pas.
     pub fn commencer(
+        dossier: PathBuf,
+        reveil: crate::plateforme::Reveil,
+        installation: Installation,
+    ) -> Self {
+        let lue = (ADRESSE.to_string(), Version::courante());
+        Self::commencer_a(lue, dossier, reveil, installation)
+    }
+
+    /// Commence à chercher dans le fichier des versions `adresse`, pour ce programme à la version
+    /// `courante` : une épreuve y sert le sien.
+    pub fn commencer_a(
+        (adresse, courante): (String, Version),
         dossier: PathBuf,
         reveil: crate::plateforme::Reveil,
         installation: Installation,
@@ -229,24 +337,57 @@ impl Veille {
             reveil,
             dossier,
             installation,
+            adresse,
+            courante,
+            derniere: std::cell::Cell::new(Instant::now()),
         };
-        let installation = veille.installation.clone();
-        veille.en_fond(
-            move || match chercher(ADRESSE, &Version::courante(), &installation) {
-                Ok(Some(p)) => Some(Nouvelle::Proposee(p)),
-                // Rien de neuf, ou pas de réseau : rien à dire — ce n'est pas une panne.
-                Ok(None) | Err(_) => None,
-            },
-        );
+        veille.verifier(Declencheur::Lancement);
         veille
+    }
+
+    /// **Vérifie, sur un fil à part** ; ce qu'elle trouve — rien de neuf, une version, un échec —
+    /// arrive à la boucle, qui le dit. Un échec ne se tait plus (🐞 189).
+    fn verifier(&self, declencheur: Declencheur) {
+        self.derniere.set(Instant::now());
+        let (adresse, courante) = (self.adresse.clone(), self.courante.clone());
+        let installation = self.installation.clone();
+        self.en_fond(move || {
+            Some(match chercher(&adresse, &courante, &installation) {
+                Ok(Some(p)) => Nouvelle::Proposee(p, declencheur),
+                Ok(None) => Nouvelle::AJour(declencheur),
+                Err(r) => Nouvelle::Injoignable(declencheur, r),
+            })
+        });
+    }
+
+    /// **Glucose revient au premier plan** : il vérifie de nouveau si la dernière vérification a
+    /// commencé il y a plus de [`ENTRE_DEUX_RETOURS`]. Sous Android, un processus vit des heures
+    /// derrière sans être relancé : vérifier au seul lancement laissait passer les versions (la
+    /// 13 sautée, la 15 manquée, la 16 prise en tuant Glucose : fiche 423). Rend `true` s'il
+    /// vérifie.
+    pub fn revenir(&self) -> bool {
+        let due = self.derniere.get().elapsed() >= ENTRE_DEUX_RETOURS;
+        if due {
+            self.verifier(Declencheur::PremierPlan);
+        }
+        due
+    }
+
+    /// Une épreuve fait comme si la dernière vérification avait une heure.
+    #[cfg(test)]
+    pub fn vieillir(&self) {
+        let passe = Instant::now().checked_sub(ENTRE_DEUX_RETOURS);
+        self.derniere.set(passe.expect("une heure de passé"));
     }
 
     /// Prépare cette version sur un fil à part : télécharger, vérifier, poser.
     pub fn preparer(&self, p: Proposition) {
         let (dossier, installation) = (self.dossier.clone(), self.installation.clone());
         self.en_fond(move || {
-            let pret = preparer(&p, CLE, &dossier, &installation)
-                .and_then(|chemin| installation.poser(&chemin, &p.signature).map(|()| chemin));
+            let pret = preparer(&p, CLE, &dossier, &installation).and_then(|chemin| {
+                let posee = installation.poser(&chemin, &p.signature);
+                posee.map(|()| chemin).map_err(Rate::par(Cause::Disque))
+            });
             Some(match pret {
                 Ok(chemin) => Nouvelle::Prete(chemin),
                 Err(e) => Nouvelle::Echec(e),
@@ -278,3 +419,6 @@ impl Veille {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+#[path = "cycle/veille_tests.rs"]
+mod veille_tests;

@@ -6,6 +6,7 @@
 //! non en relisant chaque appel.
 
 mod champs;
+pub mod mise_a_jour;
 
 use champs::champs_de_la_sortie;
 
@@ -110,6 +111,11 @@ pub enum Enregistrement {
     /// **Ce que la machine fait, et combien de nœuds il y a** (CHARGE-1, fiche 86) : toutes les
     /// quelques secondes, tant que Glucose dessine.
     Charge { instant_ms: u64, charge: Charge },
+    /// **Une étape du cycle de la mise à jour** (🐞 189, fiche 423).
+    MiseAJour {
+        instant_ms: u64,
+        maj: mise_a_jour::MiseAJour,
+    },
     /// La fin propre de la session.
     Fin { instant_ms: u64 },
 }
@@ -380,6 +386,7 @@ impl Enregistrement {
             Self::Sortie { .. } => "sortie",
             Self::Reprise { .. } => "reprise",
             Self::Charge { .. } => "charge",
+            Self::MiseAJour { .. } => "mise_a_jour",
             Self::Fin { .. } => "fin",
         }
     }
@@ -453,6 +460,7 @@ impl Enregistrement {
                 reprise,
             } => reprise.champs(instant_ms),
             Self::Charge { instant_ms, charge } => charge.champs(instant_ms),
+            Self::MiseAJour { instant_ms, maj } => maj.champs(instant_ms),
             Self::Poste(poste) => poste.champs(),
             Self::Memoire { .. } | Self::AlerteMemoire { .. } => self.champs_de_la_memoire(),
             Self::Sortie {

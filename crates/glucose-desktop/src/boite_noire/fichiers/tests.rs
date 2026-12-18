@@ -196,6 +196,12 @@ fn une_ligne_de_chaque_sorte() -> Vec<String> {
                 total_mo: None,
             },
         },
+        Enregistrement::MiseAJour {
+            instant_ms: 0,
+            maj: crate::boite_noire::enregistrement::mise_a_jour::MiseAJour::etape(
+                crate::boite_noire::enregistrement::mise_a_jour::Etape::AJour,
+            ),
+        },
         Enregistrement::Charge {
             instant_ms: 0,
             charge: crate::boite_noire::enregistrement::Charge {
