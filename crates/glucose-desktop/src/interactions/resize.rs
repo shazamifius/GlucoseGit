@@ -41,6 +41,8 @@ mod groupe_tests;
 #[cfg(test)]
 mod libre_tests;
 #[cfg(test)]
+mod monde_tests;
+#[cfg(test)]
 mod proof;
 #[cfg(test)]
 pub(crate) mod tests;

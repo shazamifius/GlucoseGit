@@ -14,6 +14,8 @@ use glucose_core::geometry::Rect;
 use glucose_core::types::Annotation;
 
 #[cfg(test)]
+mod banc_mur_tests;
+#[cfg(test)]
 mod tests;
 
 /// Ce qu'une saisie a poussé depuis son ouverture. Il vit à côté de la session, comme l'historique

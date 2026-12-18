@@ -3,7 +3,8 @@
 
 use super::journal::{Bouts, Edit, Slot};
 use super::Store;
-use crate::types::{Annotation, BoardImage};
+use crate::geometry::Rect;
+use crate::types::{Annotation, Board, BoardImage};
 use std::collections::HashSet;
 
 mod gestes;
@@ -287,14 +288,7 @@ impl Store {
             b.folders.len(),
         );
         // Ce qui bouge s'arrête au bord du monde (fiche 405 § 6.4) : le vecteur, pas les places.
-        let emporte = (images.iter().map(|&i| b.images[i as usize].bounds()))
-            .chain(
-                annotations
-                    .iter()
-                    .map(|&i| b.annotations[i as usize].bounds()),
-            )
-            .chain(folders.iter().map(|&i| b.folders[i as usize].rect()))
-            .reduce(|a, r| a.union(r));
+        let emporte = boite_emportee(b, (&images, &annotations, &folders));
         let delta = emporte.map_or(delta, |e| crate::monde::borner_le_deplacement(e, delta));
         Some(Edit::Translation {
             board: board_id.to_string(),
@@ -552,3 +546,19 @@ impl Store {
 }
 #[cfg(test)]
 mod singe_tests;
+
+/// **La boîte de ce qu'emporte une translation** (ces rangs de photos, d'annotations, de dossiers) :
+/// celle que le bord du monde arrête (fiche 405 § 6.4) — au clavier comme au glisser (🐞 193).
+pub(super) fn boite_emportee(
+    b: &Board,
+    (images, annotations, folders): (&[u32], &[u32], &[u32]),
+) -> Option<Rect> {
+    (images.iter().map(|&i| b.images[i as usize].bounds()))
+        .chain(
+            annotations
+                .iter()
+                .map(|&i| b.annotations[i as usize].bounds()),
+        )
+        .chain(folders.iter().map(|&i| b.folders[i as usize].rect()))
+        .reduce(|a, r| a.union(r))
+}

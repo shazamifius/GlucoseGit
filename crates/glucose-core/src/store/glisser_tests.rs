@@ -247,3 +247,35 @@ fn test_glisser_1_echap_defait_aussi_ce_qui_suit_le_glisser() {
     assert!((avant.x - apres.x).abs() < 1e-9 && (avant.y - apres.y).abs() < 1e-9);
     assert_eq!(store.project.boards[0].name, depart.boards[0].name);
 }
+
+/// **🐞 193 : ce qui glisse s'arrête au bord du monde**, comme au clavier (fiche 405 § 6.4). Une
+/// carte à 250 du bord, glissée de 400 vers lui : elle s'arrête au bord, ne revient pas en arrière,
+/// et la translation publiée est celle qui l'y laisse.
+#[test]
+fn bug_193_ce_qui_glisse_s_arrete_au_bord_du_monde() {
+    use crate::monde::MONDE;
+    let mut store = Store::new("glisser");
+    let x0 = MONDE - 250.0;
+    store.add_annotation(B, Annotation::text("t", x0, 0.0, "carte"));
+    store.clear_selection();
+    store.selected_annotation_ids = (vec!["t".into()]).into();
+    store.begin_live_edit();
+    for k in 1..=8 {
+        store.glisser_la_selection(B, (50.0 * f64::from(k), 0.0));
+    }
+    store.end_live_edit();
+    let apres = boite(&store, "t");
+    assert!(
+        (apres.right() - MONDE).abs() < 1e-6,
+        "elle va jusqu'au bord, pas au-delà : {apres:?}"
+    );
+    assert!(store.undo());
+    assert_eq!(boite(&store, "t").left, x0, "un Ctrl+Z la rend à sa place");
+}
+
+fn boite(store: &Store, id: &str) -> crate::geometry::Rect {
+    (store.project.boards.iter().find(|b| b.id == B))
+        .and_then(|b| b.annotations.iter().find(|a| a.id() == id))
+        .and_then(Annotation::rect)
+        .expect("une boîte")
+}

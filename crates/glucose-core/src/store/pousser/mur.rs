@@ -23,6 +23,19 @@ fn les_murs<B: Boite>(depart: &[B], id: &str) -> Option<(Rect, Vec<(usize, Rect)
     (!murs.is_empty()).then_some((cadre, murs))
 }
 
+/// **Tous les murs** du nœud `id` : les photos verrouillées ([`les_murs`]) et les quatre murs du
+/// monde (`murs_du_monde`), rangés après le tableau — la boîte de départ du nœud et ces murs ;
+/// `None` s'il n'existe pas. Ce que la frappe et la poignée évitent, la même liste (🐞 182).
+fn murs_et_monde<B: Boite>(depart: &[B], id: &str) -> Option<(Rect, Vec<(usize, Rect)>)> {
+    let cadre = (depart.iter().find(|a| a.id() == id)).and_then(Boite::rect)?;
+    let mut murs = les_murs(depart, id).map_or_else(Vec::new, |m| m.1);
+    let apres = depart.len();
+    murs.extend(
+        (crate::monde::murs_du_monde().into_iter().enumerate()).map(|(k, m)| (apres + k, m)),
+    );
+    Some((cadre, murs))
+}
+
 /// **Les murs que la boîte `r` du nœud `id` recouvrirait**, elle ou ce qu'elle pousse
 /// ([`pousser_en_ecrivant`]) : leurs rangs dans `depart`. Une seule loi : contre un mur, on s'arrête
 /// à l'écart habituel entre deux nœuds poussés — le mur compte `ECART` de plus de chaque côté pour
@@ -97,15 +110,16 @@ pub fn murs_qui_arretent<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<S
 }
 
 /// **La poignée bute sur le mur** (🐞 78, la règle du chef du 10/12) : une photo verrouillée ne bouge
-/// jamais, et **une chaîne de poussée qui l'atteint s'arrête** — rien ne finit sous un mur. Rend la
+/// jamais, et **une chaîne de poussée qui l'atteint s'arrête** — rien ne finit sous un mur ; **le bord
+/// du monde est un mur comme un autre** (🐞 182, le chef du 18/12 à 7 h 58 : la même loi). Rend la
 /// plus grande boîte, de `cadre` (la boîte de départ du nœud `id`) vers `neuve`, dont la poussée
 /// ([`pousser_en_ecrivant`]) ne met aucun nœud — le nôtre, un voisin poussé, une membrane qui
 /// grandit — sur un mur où il n'était pas. `neuve` elle-même si rien ne touche un mur. La poussée
 /// croît avec la boîte : une dichotomie sur la part du chemin suffit, et elle ne se lance que si la
-/// boîte voulue touche un mur (rien à payer sans photo verrouillée). L'écriture ne passe pas par
-/// ici : une lettre ne se refuse pas, le texte qui grandit contre un mur le recouvre.
+/// boîte voulue touche un mur. L'écriture ne passe pas par ici : une lettre ne se refuse pas, le
+/// texte qui grandit s'écarte du mur ([`s_ecarter_du_mur`]).
 pub fn jusqu_au_mur<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Rect {
-    let Some((cadre, murs)) = les_murs(depart, id) else {
+    let Some((cadre, murs)) = murs_et_monde(depart, id) else {
         return neuve;
     };
     let bute = |r: Rect| !murs_sous(depart, id, (cadre, &murs), r).is_empty();
@@ -152,14 +166,9 @@ pub(super) fn s_ecarter_du_mur<B: Boite>(
     hauteur_a: &dyn Fn(f64) -> f64,
 ) -> (Rect, Vec<(usize, Rect)>) {
     let faits = pousser_en_ecrivant(depart, id, voulue);
-    let Some(cadre) = (depart.iter().find(|a| a.id() == id)).and_then(Boite::rect) else {
+    let Some((cadre, murs)) = murs_et_monde(depart, id) else {
         return (voulue, faits);
     };
-    let mut murs = les_murs(depart, id).map_or_else(Vec::new, |m| m.1);
-    let apres = depart.len();
-    murs.extend(
-        (crate::monde::murs_du_monde().into_iter().enumerate()).map(|(k, m)| (apres + k, m)),
-    );
     if murs_sous_poussee((cadre, &murs), voulue, depart, &faits).is_empty() {
         return (voulue, faits);
     }
@@ -227,7 +236,8 @@ impl Store {
 
     /// **La boîte que la poignée peut atteindre sans mettre rien sous un mur** ([`jusqu_au_mur`]) :
     /// `origines` est celui du geste (la boîte d'origine de ce qu'il a poussé), `neuve` ce que la
-    /// main demande. `neuve` telle quelle s'il n'y a pas de mur, ou si le nœud n'existe pas.
+    /// main demande — les photos verrouillées et le bord du monde. `neuve` telle quelle si rien ne
+    /// bute, ou si le nœud n'existe pas.
     pub fn borner_au_mur(
         &self,
         board_id: &str,
@@ -238,9 +248,6 @@ impl Store {
         let Some(b) = self.project.boards.iter().find(|b| b.id == board_id) else {
             return neuve;
         };
-        if !b.images.iter().any(|i| i.locked) {
-            return neuve;
-        }
         jusqu_au_mur(&a_l_origine(b, origines), id, neuve)
     }
 

@@ -49,6 +49,8 @@ pub struct Glisser {
     depart_annotations: Vec<Annotation>,
     depart_dossiers: Vec<(f64, f64)>,
     depart_bouts: Vec<[f64; 4]>,
+    /// La boîte de ce qu'il emporte, au départ : le bord du monde l'arrête (🐞 193).
+    boite: Option<crate::geometry::Rect>,
     /// Le déplacement total, depuis le départ.
     total: (f64, f64),
     /// Le rang de son premier pas dans le geste ouvert, et combien il en a écrit.
@@ -99,6 +101,7 @@ impl Glisser {
                 .map(|&i| (b.folders[i as usize].x, b.folders[i as usize].y))
                 .collect(),
             depart_bouts,
+            boite: super::images::boite_emportee(b, (&images, &annotations, &folders)),
             images,
             annotations,
             folders,
@@ -207,6 +210,11 @@ impl Store {
         ) else {
             return;
         };
+        // Ce qui glisse s'arrête au bord du monde, comme au clavier (fiche 405 § 6.4, 🐞 193) : le
+        // total depuis le départ, borné sur la boîte de départ.
+        let total = g
+            .boite
+            .map_or(total, |e| crate::monde::borner_le_deplacement(e, total));
         let pas = (total.0 - g.total.0, total.1 - g.total.1);
         let pas_edit = g.translation(pas);
         if pas_edit.is_noop() {

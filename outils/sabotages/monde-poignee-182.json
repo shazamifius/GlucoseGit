@@ -1,0 +1,82 @@
+[
+  {
+    "nom": "182 — la poignée ne connaît que les photos verrouillées",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    let Some((cadre, murs)) = murs_et_monde(depart, id) else {\n        return neuve;",
+    "apres": "    let Some((cadre, murs)) = les_murs(depart, id) else {\n        return neuve;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "monde_tests::bug_182"
+    ]
+  },
+  {
+    "nom": "182 — sans photo verrouillée, la poignée ne borne rien",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "            return neuve;\n        };\n        jusqu_au_mur(",
+    "apres": "            return neuve;\n        };\n        if !b.images.iter().any(|i| i.locked) {\n            return neuve;\n        }\n        jusqu_au_mur(",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "monde_tests::bug_182"
+    ]
+  },
+  {
+    "nom": "193 — le glisser ne borne pas son total",
+    "fichier": "crates/glucose-core/src/store/glisser.rs",
+    "avant": ".map_or(total, |e| crate::monde::borner_le_deplacement(e, total));",
+    "apres": ".map_or(total, |_e| total);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_193"
+    ]
+  },
+  {
+    "nom": "193 — le glisser ne relève pas sa boîte",
+    "fichier": "crates/glucose-core/src/store/glisser.rs",
+    "avant": "            boite: super::images::boite_emportee(b, (&images, &annotations, &folders)),",
+    "apres": "            boite: None,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_193"
+    ]
+  }
+]
