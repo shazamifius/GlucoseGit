@@ -222,6 +222,7 @@ test("🐞 189 : chaque étape de la mise à jour entre ; une phrase, un nom inc
     '{"type":"mise_a_jour","instant_ms":800,"etape":"confirmer"}',
     '{"type":"mise_a_jour","instant_ms":900,"etape":"echec","declencheur":"premier_plan","cause":"reseau"}',
     '{"type":"mise_a_jour","instant_ms":950,"etape":"echec","cause":"android"}',
+    '{"type":"mise_a_jour","instant_ms":960,"etape":"echec","declencheur":"toucher","cause":"serveur"}',
   ];
   const neuve = SESSION + "\n" + lignes.join("\n");
   assert.equal(validerSession(neuve).ok, true, validerSession(neuve).raison);

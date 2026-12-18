@@ -36,23 +36,28 @@ impl GlucoseApp {
         crate::dire!("[Glucose] vie : en arriere-plan, la surface est rendue au systeme");
     }
 
+    /// **Ce que le retour au premier plan fait avant de repeindre**, sans surface ni fenêtre.
+    fn revenir_au_premier_plan(&mut self) {
+        // Le lien du canevas partagé a pu mourir pendant le sommeil : l'éprouver tout de suite,
+        // pour que le témoin dise vrai dès qu'il écrit (SYNCHRO-2).
+        if let Some(cp) = self.lancement.agents.partage.as_ref() {
+            cp.lien.eprouver();
+        }
+        self.chronique.noter_le_plan(false);
+        // Un processus qui vivait derrière n'a pas vu les versions parues (🐞 189).
+        self.reverifier_la_mise_a_jour();
+    }
+
     /// **Le système rend une surface** : la présentation s'y accorde, ou une neuve s'ouvre ;
     /// puis toute la vue se repeint — la surface neuve ne porte rien.
     pub(super) fn reprendre(&mut self) {
         if !self.en_arriere_plan() {
             return;
         }
-        // Le lien du canevas partagé a pu mourir pendant le sommeil : l'éprouver tout de suite,
-        // pour que le témoin dise vrai dès qu'il écrit (SYNCHRO-2).
-        if let Some(cp) = self.lancement.agents.partage.as_ref() {
-            cp.lien.eprouver();
-        }
+        self.revenir_au_premier_plan();
         let Some(window) = self.window.clone() else {
             return;
         };
-        self.chronique.noter_le_plan(false);
-        // Un processus qui vivait derrière n'a pas vu les versions parues (🐞 189).
-        self.reverifier_la_mise_a_jour();
         let debut = std::time::Instant::now();
         let rendue = match self.presenter.as_mut() {
             Some(presenter) => presenter.retrouver_la_surface(&window),

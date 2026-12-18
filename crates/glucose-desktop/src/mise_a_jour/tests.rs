@@ -9,13 +9,13 @@ use super::version::Version;
 use super::*;
 
 /// La clé d'essai, telle que Tauri porte la sienne.
-pub(super) const CLE_D_ESSAI: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY4RDgxNzU5Q0UzM0M5OTkKUldTWnlUUE9XUmZZYUJ3UDBBZGVQeUI5eklUTlptaU5tTEJBTTFQUkJUcUtmeGFTUVpSSVhBVGwK";
+pub(crate) const CLE_D_ESSAI: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY4RDgxNzU5Q0UzM0M5OTkKUldTWnlUUE9XUmZZYUJ3UDBBZGVQeUI5eklUTlptaU5tTEJBTTFQUkJUcUtmeGFTUVpSSVhBVGwK";
 
 /// Ce que signent les deux signatures d'essai : un « installeur ».
-pub(super) const MESSAGE: &[u8] = b"installeur d'essai de Glucose\n";
+pub(crate) const MESSAGE: &[u8] = b"installeur d'essai de Glucose\n";
 
 /// Préhachée (`ED`, BLAKE2b-512) : ce que produit le signataire de Tauri.
-pub(super) const SIG_PREHACHEE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTWnlUUE9XUmZZYUdvRmtsTFlOTVZ1UXNZeU55akcxdVk3OFBwTWNKZWNVQzdRYVVwaE9Pa25xOGlEQUM1UjNWK09jMHRjYUhlclgvKzRtV2lMQ2I4U015NFlkbEFVVVFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkwMDAwMDAwCWZpbGU6R2x1Y29zZV8yLjAuMV94NjQtc2V0dXAuZXhlCjhYZ2w4emVHeWUrU090dXcwV2NxdHh6NGhUaVk1bjJNZG5uMXRwUjZRREt3bHFmOVQybFJ6NlFIaUVvUzliRXE2WnB5VE1ueG9CaEVjc0hBckI1NkNBPT0K";
+pub(crate) const SIG_PREHACHEE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTWnlUUE9XUmZZYUdvRmtsTFlOTVZ1UXNZeU55akcxdVk3OFBwTWNKZWNVQzdRYVVwaE9Pa25xOGlEQUM1UjNWK09jMHRjYUhlclgvKzRtV2lMQ2I4U015NFlkbEFVVVFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkwMDAwMDAwCWZpbGU6R2x1Y29zZV8yLjAuMV94NjQtc2V0dXAuZXhlCjhYZ2w4emVHeWUrU090dXcwV2NxdHh6NGhUaVk1bjJNZG5uMXRwUjZRREt3bHFmOVQybFJ6NlFIaUVvUzliRXE2WnB5VE1ueG9CaEVjc0hBckI1NkNBPT0K";
 
 /// Historique (`Ed`) : le message signé tel quel.
 const SIG_HISTORIQUE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUldTWnlUUE9XUmZZYU5SQnVCSjRmclRYYTd2S2FHMkdHdGYyQ1QxZVFwN29PS0xaVWFIbnlLa0xKZ1VnVzFCWW9HSExpdUlDK3BIMkQ5aGlCaXMzTEExTmJ1ZVdZRDVmNXd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkwMDAwMDAwCWZpbGU6R2x1Y29zZV8yLjAuMV94NjQtc2V0dXAuZXhlCnJNQitzZkszb3RTeENBSW4yQTcvSEZrcTQvb3hHSktyLzlzalVFakJDZndNTkY2aXhJdUtSS0Zia0lFTUFlR1VZVS9HYUZlOWFPbEZSY1hOR0dXb0RnPT0K";

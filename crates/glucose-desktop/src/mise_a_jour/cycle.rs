@@ -91,20 +91,25 @@ pub const CLE: &str = match option_env!("GLUCOSE_CLE_PUBLIQUE") {
 /// dizaine de mégaoctets) ne frôle pas, et qu'une réponse sans fin ne dépasse pas.
 pub(crate) const OCTETS_MAX: usize = crate::plateforme::moisson::OCTETS_MAX;
 
-/// **Ce qui a déclenché une vérification** (🐞 189, fiche 423) : le lancement, ou le retour au
-/// premier plan d'un processus qui vivait derrière.
+/// **Ce qui a déclenché une vérification** (🐞 189, fiche 423) : le lancement, le retour au
+/// premier plan d'un processus qui vivait derrière, ou sa main sur la ligne de la mise à jour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Declencheur {
     Lancement,
     PremierPlan,
+    Toucher,
 }
 
 impl Declencheur {
+    /// Tous : une épreuve vérifie que le serveur les connaît.
+    pub const TOUS: [Self; 3] = [Self::Lancement, Self::PremierPlan, Self::Toucher];
+
     /// Son nom dans la boîte noire.
     pub fn nom(self) -> &'static str {
         match self {
             Self::Lancement => "lancement",
             Self::PremierPlan => "premier_plan",
+            Self::Toucher => "toucher",
         }
     }
 }
@@ -113,8 +118,10 @@ impl Declencheur {
 /// la phrase de l'erreur — qui peut porter une adresse ou un chemin — ne va qu'à l'écran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
-    /// Le serveur ne répond pas, ou pas comme il faut.
+    /// Le serveur ne répond pas : pas de réseau, un délai, une coupure.
     Reseau,
+    /// Le serveur répond, par ce code, autre chose que ce qu'on lui demande.
+    Serveur(u16),
     /// Le fichier des versions ne se lit pas.
     Contenu,
     /// L'installeur ne porte pas la signature de Glucose.
@@ -127,8 +134,9 @@ pub enum Cause {
 
 impl Cause {
     /// Toutes : une épreuve vérifie que le serveur les connaît.
-    pub const TOUTES: [Self; 5] = [
+    pub const TOUTES: [Self; 6] = [
         Self::Reseau,
+        Self::Serveur(404),
         Self::Contenu,
         Self::Signature,
         Self::Disque,
@@ -139,6 +147,7 @@ impl Cause {
     pub fn nom(self) -> &'static str {
         match self {
             Self::Reseau => "reseau",
+            Self::Serveur(_) => "serveur",
             Self::Contenu => "contenu",
             Self::Signature => "signature",
             Self::Disque => "disque",
@@ -158,6 +167,15 @@ impl Rate {
     fn par(cause: Cause) -> impl FnOnce(String) -> Self {
         move |texte| Self { cause, texte }
     }
+
+    /// Un téléchargement refusé : le serveur qui répond n'est pas le réseau qui manque.
+    fn du_telechargement(refus: crate::plateforme::Refus) -> Self {
+        let cause = match refus {
+            crate::plateforme::Refus::Statut(code) => Cause::Serveur(code),
+            crate::plateforme::Refus::Autre(_) => Cause::Reseau,
+        };
+        Self::par(cause)(refus.into())
+    }
 }
 
 impl From<Rate> for String {
@@ -172,8 +190,8 @@ pub fn chercher(
     courante: &Version,
     installation: &Installation,
 ) -> Result<Option<Proposition>, Rate> {
-    let octets =
-        crate::plateforme::telecharger(adresse, OCTETS_MAX).map_err(Rate::par(Cause::Reseau))?;
+    let octets = crate::plateforme::telecharger_ou_refus(adresse, OCTETS_MAX)
+        .map_err(Rate::du_telechargement)?;
     let texte = String::from_utf8(octets)
         .map_err(|_| "le fichier des versions n'est pas du texte".to_string())
         .map_err(Rate::par(Cause::Contenu))?;
@@ -189,8 +207,8 @@ pub fn preparer(
     dossier: &Path,
     installation: &Installation,
 ) -> Result<PathBuf, Rate> {
-    let octets =
-        crate::plateforme::telecharger(&p.url, OCTETS_MAX).map_err(Rate::par(Cause::Reseau))?;
+    let octets = crate::plateforme::telecharger_ou_refus(&p.url, OCTETS_MAX)
+        .map_err(Rate::du_telechargement)?;
     verifier(&octets, &p.signature, cle).map_err(|r| Rate::par(Cause::Signature)(r.to_string()))?;
     let disque = |e: std::io::Error| Rate::par(Cause::Disque)(e.to_string());
     std::fs::create_dir_all(dossier).map_err(disque)?;
@@ -279,6 +297,15 @@ fn mettre_a_jour_en_silence(installeurs: &Path) -> Result<Version, String> {
 /// La plus fréquente des sources : une bêta s'essaie dans l'heure qui suit sa publication.
 pub const ENTRE_DEUX_RETOURS: Duration = Duration::from_secs(3600);
 
+/// **Où la veille lit** : le fichier des versions, la version de ce programme, et la clé qui
+/// vérifie les signatures.
+#[derive(Debug, Clone)]
+pub struct Source {
+    pub adresse: String,
+    pub courante: Version,
+    pub cle: String,
+}
+
 /// Ce que la veille fait parvenir à la boucle.
 #[derive(Debug)]
 pub enum Nouvelle {
@@ -304,9 +331,8 @@ pub struct Veille {
     dossier: PathBuf,
     /// Comment ce programme est installé.
     installation: Installation,
-    /// Le fichier des versions qu'elle lit, et la version de ce programme.
-    adresse: String,
-    courante: Version,
+    /// Le fichier des versions qu'elle lit, la version de ce programme, la clé des signatures.
+    source: Source,
     /// Quand la dernière vérification a commencé.
     derniere: std::cell::Cell<Instant>,
 }
@@ -318,14 +344,18 @@ impl Veille {
         reveil: crate::plateforme::Reveil,
         installation: Installation,
     ) -> Self {
-        let lue = (ADRESSE.to_string(), Version::courante());
-        Self::commencer_a(lue, dossier, reveil, installation)
+        let source = Source {
+            adresse: ADRESSE.to_string(),
+            courante: Version::courante(),
+            cle: CLE.to_string(),
+        };
+        Self::commencer_a(source, dossier, reveil, installation)
     }
 
-    /// Commence à chercher dans le fichier des versions `adresse`, pour ce programme à la version
-    /// `courante` : une épreuve y sert le sien.
+    /// Commence à chercher dans le fichier des versions de `source` : une épreuve y sert le sien,
+    /// signé de sa clé d'essai.
     pub fn commencer_a(
-        (adresse, courante): (String, Version),
+        source: Source,
         dossier: PathBuf,
         reveil: crate::plateforme::Reveil,
         installation: Installation,
@@ -337,8 +367,7 @@ impl Veille {
             reveil,
             dossier,
             installation,
-            adresse,
-            courante,
+            source,
             derniere: std::cell::Cell::new(Instant::now()),
         };
         veille.verifier(Declencheur::Lancement);
@@ -349,14 +378,16 @@ impl Veille {
     /// arrive à la boucle, qui le dit. Un échec ne se tait plus (🐞 189).
     fn verifier(&self, declencheur: Declencheur) {
         self.derniere.set(Instant::now());
-        let (adresse, courante) = (self.adresse.clone(), self.courante.clone());
+        let source = self.source.clone();
         let installation = self.installation.clone();
         self.en_fond(move || {
-            Some(match chercher(&adresse, &courante, &installation) {
-                Ok(Some(p)) => Nouvelle::Proposee(p, declencheur),
-                Ok(None) => Nouvelle::AJour(declencheur),
-                Err(r) => Nouvelle::Injoignable(declencheur, r),
-            })
+            Some(
+                match chercher(&source.adresse, &source.courante, &installation) {
+                    Ok(Some(p)) => Nouvelle::Proposee(p, declencheur),
+                    Ok(None) => Nouvelle::AJour(declencheur),
+                    Err(r) => Nouvelle::Injoignable(declencheur, r),
+                },
+            )
         });
     }
 
@@ -373,6 +404,12 @@ impl Veille {
         due
     }
 
+    /// **Il touche la ligne qui dit l'échec** : la veille réessaie tout de suite — c'est sa main,
+    /// pas un retour qui pourrait se répéter.
+    pub fn reessayer(&self) {
+        self.verifier(Declencheur::Toucher);
+    }
+
     /// Une épreuve fait comme si la dernière vérification avait une heure.
     #[cfg(test)]
     pub fn vieillir(&self) {
@@ -383,8 +420,9 @@ impl Veille {
     /// Prépare cette version sur un fil à part : télécharger, vérifier, poser.
     pub fn preparer(&self, p: Proposition) {
         let (dossier, installation) = (self.dossier.clone(), self.installation.clone());
+        let cle = self.source.cle.clone();
         self.en_fond(move || {
-            let pret = preparer(&p, CLE, &dossier, &installation).and_then(|chemin| {
+            let pret = preparer(&p, &cle, &dossier, &installation).and_then(|chemin| {
                 let posee = installation.poser(&chemin, &p.signature);
                 posee.map(|()| chemin).map_err(Rate::par(Cause::Disque))
             });

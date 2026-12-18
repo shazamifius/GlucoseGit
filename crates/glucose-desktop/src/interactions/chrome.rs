@@ -292,6 +292,7 @@ impl GlucoseApp {
             }
             UiAction::CloseBoard(id) => self.fermer_l_onglet(&id),
             UiAction::AddBoard => self.ajouter_un_onglet(),
+            UiAction::MiseAJour => self.toucher_la_ligne_de_mise_a_jour(),
             UiAction::MinimapPan(wx, wy) => {
                 self.minimap_tenue = true;
                 self.center_view_on(wx, wy, screen);
@@ -336,7 +337,7 @@ fn se_fait_dans_le_passe(action: &UiAction) -> bool {
         A::ToggleMagnet | A::TransDomain | A::ToggleCollab | A::Reglages => true,
         A::TogglePlugins | A::TogglePreset | A::ToggleDomains | A::SelectBoard(_) => true,
         A::OuvrirLeRideau(_) | A::MontrerLeRideau(_) | A::VolerVersLeMur(_) => true,
-        A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) => true,
+        A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) | A::MiseAJour => true,
         A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
         A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,
     }

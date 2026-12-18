@@ -48,9 +48,13 @@ fn manifeste(version: &str) -> Vec<u8> {
 
 /// Une veille de la 14 qui lit `adresse`.
 fn veille(adresse: String) -> Veille {
-    let lue = (adresse, Version::lire(QUATORZE).unwrap());
+    let source = Source {
+        adresse,
+        courante: Version::lire(QUATORZE).unwrap(),
+        cle: CLE.to_string(),
+    };
     let dossier = std::env::temp_dir().join("glucose-veille-sans-ecrire");
-    Veille::commencer_a(lue, dossier, Arc::new(|| {}), Installation::Nsis)
+    Veille::commencer_a(source, dossier, Arc::new(|| {}), Installation::Nsis)
 }
 
 /// Ce que la veille dit, attendu au plus cinq secondes.

@@ -62,8 +62,8 @@
  {
   "nom": "189 — le réseau pris pour le contenu",
   "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
-  "avant": "        crate::plateforme::telecharger(adresse, OCTETS_MAX).map_err(Rate::par(Cause::Reseau))?;",
-  "apres": "        crate::plateforme::telecharger(adresse, OCTETS_MAX).map_err(Rate::par(Cause::Contenu))?;",
+  "avant": "            crate::plateforme::Refus::Autre(_) => Cause::Reseau,",
+  "apres": "            crate::plateforme::Refus::Autre(_) => Cause::Contenu,",
   "cmd": [
    "bash",
    "outils/borne.sh",

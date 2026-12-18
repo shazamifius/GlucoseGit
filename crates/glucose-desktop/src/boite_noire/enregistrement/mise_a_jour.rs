@@ -139,7 +139,7 @@ mod tests {
             .map(Etape::nom)
             .into_iter()
             .chain(Cause::TOUTES.map(Cause::nom))
-            .chain([Declencheur::Lancement, Declencheur::PremierPlan].map(Declencheur::nom));
+            .chain(Declencheur::TOUS.map(Declencheur::nom));
         for nom in noms {
             assert!(
                 serveur.contains(&format!("\"{nom}\"")),

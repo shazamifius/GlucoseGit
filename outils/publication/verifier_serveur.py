@@ -37,6 +37,9 @@ LIGNES_NEUVES = [
     '"cause":"reseau"}',
     '{"type":"mise_a_jour","instant_ms":1,"etape":"proposee","declencheur":"lancement",'
     '"version":"2.0.4-beta.17"}',
+    # 🐞 189, la ligne : le serveur qui répond autre chose que 200, et la main qui réessaie.
+    '{"type":"mise_a_jour","instant_ms":1,"etape":"echec","declencheur":"toucher",'
+    '"cause":"serveur"}',
     '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
     '"modele":1,"plafond":4096,"presentation":"fifo"}',
 ]

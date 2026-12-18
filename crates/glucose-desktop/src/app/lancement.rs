@@ -22,6 +22,7 @@ use crate::mise_a_jour::cycle::{self, Nouvelle, Veille};
 use crate::mise_a_jour::installation::Installation;
 use crate::mise_a_jour::Proposition;
 use crate::persist::close::Apres;
+use crate::ui::ligne_de_mise_a_jour::Ligne;
 use crate::ui::question::Reponse;
 use std::path::Path;
 
@@ -66,14 +67,27 @@ impl GlucoseApp {
             .as_ref()
             .map(Veille::recolter)
             .unwrap_or_default();
+        // La ligne changée se redessine : sans demande d'image, l'écran gardait l'ancienne (vu
+        // au pilote : « vérification… » restait après l'échec).
+        let avant = (!nouvelles.is_empty()).then(|| self.ui.mise_a_jour.clone());
         for nouvelle in nouvelles {
             self.chronique.noter_la_mise_a_jour(ligne(&nouvelle));
             match nouvelle {
-                Nouvelle::Proposee(p, _) => self.proposer_la_mise_a_jour(p),
-                Nouvelle::Prete(installeur) => self.installer(&installeur),
-                Nouvelle::Echec(r) => self.dire_la_mise_a_jour(format!("impossible : {}", r.texte)),
-                Nouvelle::AJour(_) | Nouvelle::Injoignable(..) => {}
+                Nouvelle::Proposee(p, _) => self.proposer_si_neuve(p),
+                Nouvelle::Prete(installeur) => {
+                    self.revenir_a_la_proposition();
+                    self.installer(&installeur);
+                }
+                Nouvelle::Echec(r) => {
+                    self.revenir_a_la_proposition();
+                    self.dire_la_mise_a_jour(format!("impossible : {}", r.texte));
+                }
+                Nouvelle::AJour(_) => self.ui.mise_a_jour = None,
+                Nouvelle::Injoignable(_, r) => self.dire_l_echec_de_la_verification(r.cause),
             }
+        }
+        if avant.is_some_and(|a| a != self.ui.mise_a_jour) {
+            self.sonder();
         }
         // Ce qu'Android dit de l'APK qu'on lui a confié (MAJ-ANDROID-1).
         for etat in crate::plateforme::installation::relever() {
@@ -94,14 +108,56 @@ impl GlucoseApp {
         }
     }
 
+    /// **Il touche la ligne de la mise à jour** (🐞 189) : elle fait ce qu'elle dit — rouvrir la
+    /// question d'une version à installer, ou réessayer une vérification qui a échoué.
+    pub(crate) fn toucher_la_ligne_de_mise_a_jour(&mut self) {
+        match self.ui.mise_a_jour.clone() {
+            Some(Ligne::Proposee(p)) => self.proposer_la_mise_a_jour(p),
+            Some(Ligne::Injoignable(_)) => {
+                if let Some(veille) = &self.lancement.mise_a_jour {
+                    veille.reessayer();
+                    self.ui.mise_a_jour = Some(Ligne::Verifie);
+                }
+            }
+            Some(Ligne::EnCours(_) | Ligne::Verifie) | None => {}
+        }
+    }
+
+    /// Une version proposée : la ligne la garde ; la question ne passe qu'une fois par version —
+    /// un retour au premier plan qui la retrouve ne la repose pas.
+    fn proposer_si_neuve(&mut self, p: Proposition) {
+        let deja = self.ui.mise_a_jour.as_ref().and_then(Ligne::proposition);
+        if deja.is_some_and(|d| d.version == p.version) {
+            return;
+        }
+        self.ui.mise_a_jour = Some(Ligne::Proposee(p.clone()));
+        self.proposer_la_mise_a_jour(p);
+    }
+
+    /// Une vérification a échoué : la ligne dit pourquoi — sauf si une version est déjà connue,
+    /// qui reste à installer.
+    fn dire_l_echec_de_la_verification(&mut self, cause: cycle::Cause) {
+        let connue = self.ui.mise_a_jour.as_ref().and_then(Ligne::proposition);
+        if connue.is_none() {
+            self.ui.mise_a_jour = Some(Ligne::Injoignable(cause));
+        }
+    }
+
+    /// Le téléchargement a fini, bien ou mal : la ligne propose de nouveau la version, jusqu'à ce
+    /// que l'installation remplace ce Glucose.
+    fn revenir_a_la_proposition(&mut self) {
+        if let Some(Ligne::EnCours(p)) = self.ui.mise_a_jour.take() {
+            self.ui.mise_a_jour = Some(Ligne::Proposee(p));
+        }
+    }
+
     /// « Plus tard » : la boîte noire le garde (🐞 189).
     pub(crate) fn reporter_la_proposition(&mut self, p: &Proposition) {
         let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);
         self.chronique.noter_la_mise_a_jour(maj);
     }
 
-    /// Une version plus récente existe : on la propose. « Plus tard » : elle sera reproposée
-    /// au prochain lancement.
+    /// Une version plus récente existe : on la propose. « Plus tard » : la ligne la garde.
     fn proposer_la_mise_a_jour(&mut self, p: Proposition) {
         let question = crate::ui::question::Question {
             titre: TITRE.into(),
@@ -118,6 +174,7 @@ impl GlucoseApp {
     /// Oui : un autre fil la télécharge et vérifie sa signature.
     pub(crate) fn preparer_la_mise_a_jour(&mut self, p: Proposition) {
         let version = p.version.to_string();
+        self.ui.mise_a_jour = Some(Ligne::EnCours(p.clone()));
         let maj = MiseAJour::etape(Etape::Acceptee).de(&version);
         self.chronique.noter_la_mise_a_jour(maj);
         if let Some(veille) = &self.lancement.mise_a_jour {
@@ -166,7 +223,8 @@ impl GlucoseApp {
     /// Le document n'a pas été fermé — « Annuler », ou un enregistrement raté : l'installeur
     /// attend le prochain lancement.
     pub(crate) fn reporter_la_mise_a_jour(&mut self) {
-        self.dire_la_mise_a_jour("reportée : elle sera reproposée au prochain lancement".into());
+        self.revenir_a_la_proposition();
+        self.dire_la_mise_a_jour("reportée : la ligne du haut la garde".into());
     }
 
     /// **La seule voix de la mise à jour** : un toast, pour tout ce qu'elle a à dire.
@@ -279,5 +337,8 @@ impl GlucoseApp {
     }
 }
 
+#[cfg(test)]
+#[path = "lancement/ligne_tests.rs"]
+mod ligne_tests;
 #[cfg(test)]
 mod tests;

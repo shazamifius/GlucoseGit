@@ -107,12 +107,43 @@ use std::sync::mpsc::Receiver;
 /// Seules les adresses `http` et `https` passent ; [`sources::decouper`] refuse le reste. Une
 /// porte, une voie par système : WinHTTP sous Windows, `ureq` ailleurs (decisions/02 et 05).
 pub fn telecharger(url: &str, limite: usize) -> Result<Vec<u8>, String> {
+    telecharger_ou_refus(url, limite).map_err(String::from)
+}
+
+/// [`telecharger`], qui dit si le serveur a répondu (🐞 189) : la mise à jour ne dit pas « pas
+/// de réseau » à un serveur qui répond 404.
+pub fn telecharger_ou_refus(url: &str, limite: usize) -> Result<Vec<u8>, Refus> {
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
     #[cfg(windows)]
     let voie = telechargement_windows::telecharger;
     #[cfg(not(windows))]
     let voie = telechargement::telecharger;
     voie(&adresse, limite)
+}
+
+/// **Pourquoi une adresse n'a pas rendu ses octets** : le serveur a répondu autre chose que
+/// `200`, ou rien n'est venu de lui comme il fallait (pas de réseau, un délai, une coupure).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refus {
+    /// Le serveur a répondu, par ce code.
+    Statut(u16),
+    /// Rien d'utilisable n'est venu : la phrase de l'erreur.
+    Autre(String),
+}
+
+impl From<String> for Refus {
+    fn from(phrase: String) -> Self {
+        Self::Autre(phrase)
+    }
+}
+
+impl From<Refus> for String {
+    fn from(refus: Refus) -> Self {
+        match refus {
+            Refus::Statut(code) => format!("le serveur repond {code}"),
+            Refus::Autre(phrase) => phrase,
+        }
+    }
 }
 
 /// Ce qu'un envoi fait à l'adresse.

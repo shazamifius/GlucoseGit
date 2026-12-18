@@ -54,7 +54,7 @@ impl Poignee {
 ///
 /// Seul un `200` compte : une redirection est suivie par WinHTTP lui-même, et tout le reste —
 /// une page introuvable, un refus — n'est pas une image.
-pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, String> {
+pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, super::Refus> {
     let requete = ouvrir(adresse, "GET")?;
     unsafe {
         WinHttpSendRequest(requete.requete.0, None, None, 0, 0, 0)
@@ -64,9 +64,11 @@ pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, S
     }
     let statut = statut(&requete.requete)?;
     if statut != 200 {
-        return Err(format!("le serveur repond {statut}"));
+        return Err(super::Refus::Statut(
+            u16::try_from(statut).unwrap_or(u16::MAX),
+        ));
     }
-    lire_le_corps(&requete.requete, limite)
+    Ok(lire_le_corps(&requete.requete, limite)?)
 }
 
 /// **Envoie `corps` à cette adresse** (`POST`, en JSON) ou l'efface (`DELETE`), et rend le code

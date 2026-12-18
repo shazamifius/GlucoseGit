@@ -23,6 +23,7 @@ pub mod couleurs;
 pub mod decision;
 pub mod fenetre;
 pub mod frise;
+pub mod ligne_de_mise_a_jour;
 pub mod minimap;
 pub mod onglets;
 pub mod options_de_fleche;
@@ -166,6 +167,8 @@ pub enum UiAction {
     CloseBoard(String),
     AddBoard,
     MinimapPan(f64, f64),
+    /// La ligne de la mise à jour, touchée : rouvrir la question, ou réessayer (🐞 189).
+    MiseAJour,
 }
 
 pub struct UiState {
@@ -267,6 +270,9 @@ pub struct UiState {
     pub agent_attend: usize,
     /// **Le témoin du partage** (SYNCHRO-1) : rien hors d'un canevas partagé.
     pub synchro: Option<Synchro>,
+    /// **La ligne de la mise à jour** (🐞 189) : une version à installer, ou l'échec de la
+    /// vérification ; rien quand tout est à jour.
+    pub mise_a_jour: Option<ligne_de_mise_a_jour::Ligne>,
     /// La barre sur le côté, quand elle ne tient plus en haut (fiche 55), et son dessin gardé.
     pub rail: rail::Rail,
     pub rail_cache: Option<rail::RailCache>,
@@ -364,6 +370,7 @@ impl UiState {
             porte_ouverte: false,
             agent_attend: 0,
             synchro: None,
+            mise_a_jour: None,
             rail: rail::Rail::default(),
             rail_cache: None,
             rideaux: None,
@@ -552,6 +559,10 @@ pub fn handle_ui_click(
             }
         }
     } else if y >= topbar_h && y < header_h {
+        // La ligne de la mise à jour couvre les onglets qui iraient jusque-là (🐞 189).
+        if ligne_de_mise_a_jour::sous(ui, typo, screen_w, (x, y)) {
+            return Some(UiAction::MiseAJour);
+        }
         // Les onglets : la même géométrie que le dessin (loi L4).
         return onglets::cible(&layout_tabs(store, ui, typo), x, y).map(|c| match c {
             onglets::CibleOnglet::Onglet(id) => UiAction::SelectBoard(id),

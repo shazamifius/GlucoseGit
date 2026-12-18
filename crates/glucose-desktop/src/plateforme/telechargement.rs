@@ -18,16 +18,16 @@ use super::{DELAI, NAVIGATEUR};
 ///
 /// Seul un `200` compte : une redirection est suivie par `ureq` lui-même, et tout le reste —
 /// une page introuvable, un refus — n'est pas ce qu'on demandait.
-pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, String> {
+pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, super::Refus> {
     let mut reponse = agent()
         .get(&url(adresse))
         .call()
         .map_err(|e| format!("requete : {e}"))?;
     let statut = reponse.status().as_u16();
     if statut != 200 {
-        return Err(format!("le serveur repond {statut}"));
+        return Err(super::Refus::Statut(statut));
     }
-    reponse
+    Ok(reponse
         .body_mut()
         .with_config()
         .limit(limite as u64)
@@ -35,7 +35,7 @@ pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, S
         .map_err(|e| match e {
             ureq::Error::BodyExceedsLimit(_) => format!("plus de {} Mo", limite / (1024 * 1024)),
             autre => format!("lecture : {autre}"),
-        })
+        })?)
 }
 
 /// L'adresse entière, telle qu'`ureq` la prend.

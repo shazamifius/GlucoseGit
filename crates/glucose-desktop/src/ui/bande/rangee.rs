@@ -78,6 +78,7 @@ pub(super) fn render_board_tabs(
         }
     }
     dessiner_le_temoin(pixmap, ui, typo, theme, width);
+    super::super::ligne_de_mise_a_jour::dessiner(pixmap, ui, typo, theme, width);
 }
 
 /// **Le témoin du partage** (SYNCHRO-1), au bout de la rangée : un point et un mot. Coupé, ou
@@ -94,20 +95,15 @@ fn dessiner_le_temoin(
     let Some(synchro) = ui.synchro else {
         return;
     };
-    let (mot, couleur, plein) = match synchro {
-        Synchro::Reliee => ("synchro".to_string(), theme.text_muted, true),
-        Synchro::EnRoute => ("synchro…".to_string(), theme.text_muted, false),
-        Synchro::Regarde => ("lecture seule : tu regardes".into(), theme.danger, false),
-        Synchro::Coupee(0) => ("synchro coupée".into(), theme.danger, false),
-        Synchro::Coupee(n) => (
-            format!("synchro coupée · {n} en attente"),
-            theme.danger,
-            false,
-        ),
+    let mot = mot_du_temoin(synchro);
+    let (couleur, plein) = match synchro {
+        Synchro::Reliee => (theme.text_muted, true),
+        Synchro::EnRoute => (theme.text_muted, false),
+        Synchro::Regarde | Synchro::Coupee(_) => (theme.danger, false),
     };
     let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
     let corps = onglets::CORPS * s;
-    let x = largeur - 14.0 * s - typo.measure_text(&mot, corps, Face::Regular).0;
+    let x = x_du_temoin(&mot, typo, s, largeur);
     let (cx, cy) = (x - 10.0 * s, y + h / 2.0);
     if let Some(fond) = Rect::from_xywh(cx - 10.0 * s, y, largeur - cx + 10.0 * s, h - 1.0) {
         fill_crisp(pixmap, fond, theme.bg_canvas);
@@ -133,6 +129,31 @@ fn dessiner_le_temoin(
         face: Face::Regular,
     };
     typo.draw_text(pixmap, &mot, x, y + 10.0 * s, style);
+}
+
+/// Le mot du témoin.
+fn mot_du_temoin(synchro: Synchro) -> String {
+    match synchro {
+        Synchro::Reliee => "synchro".into(),
+        Synchro::EnRoute => "synchro…".into(),
+        Synchro::Regarde => "lecture seule : tu regardes".into(),
+        Synchro::Coupee(0) => "synchro coupée".into(),
+        Synchro::Coupee(n) => format!("synchro coupée · {n} en attente"),
+    }
+}
+
+/// Où le mot du témoin commence.
+fn x_du_temoin(mot: &str, typo: &Typography, s: f32, largeur: f32) -> f32 {
+    largeur - 14.0 * s - typo.measure_text(mot, onglets::CORPS * s, Face::Regular).0
+}
+
+/// **Où le fond du témoin commence** — le bord de la fenêtre sans lui : ce qui se pose à sa
+/// gauche (la ligne de la mise à jour) s'arrête là.
+pub(crate) fn bord_du_temoin(ui: &UiState, typo: &Typography, largeur: f32) -> f32 {
+    let s = ui.scale();
+    ui.synchro.map_or(largeur, |synchro| {
+        x_du_temoin(&mot_du_temoin(synchro), typo, s, largeur) - 20.0 * s
+    })
 }
 
 /// **Le champ de renommage**, à la place du nom : le fond et le filet du champ de Glucose

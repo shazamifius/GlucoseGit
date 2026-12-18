@@ -196,8 +196,11 @@ export const NOMS = {
   etape: [
     "a_jour", "proposee", "reportee", "acceptee", "prete", "autoriser", "confirmer", "echec",
   ],
-  declencheur: ["lancement", "premier_plan"],
-  cause: ["reseau", "contenu", "signature", "disque", "android"],
+  // Une vérification : au lancement, au retour au premier plan, ou quand il touche la ligne de la
+  // mise à jour pour réessayer.
+  declencheur: ["lancement", "premier_plan", "toucher"],
+  // Le serveur injoignable (reseau) n'est pas le serveur qui répond autre chose que 200 (serveur).
+  cause: ["reseau", "serveur", "contenu", "signature", "disque", "android"],
   // Le moteur et le genre d'une carte, tels que `wgpu` les distingue.
   moteur: ["vulkan", "gl", "dx12", "metal", "webgpu", "aucun"],
   genre: ["integree", "dediee", "virtuelle", "processeur", "autre"],

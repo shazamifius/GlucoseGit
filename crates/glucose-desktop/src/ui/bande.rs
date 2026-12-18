@@ -38,6 +38,7 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::report::Melange;
 use glucose_core::store::Store;
+pub(crate) use rangee::bord_du_temoin;
 use rangee::render_board_tabs;
 use tiny_skia::{Color, Pixmap, PixmapMut, Rect};
 
@@ -53,6 +54,8 @@ pub struct BandeKey {
     /// Combien d'agents attendent sa réponse : le petit nombre de « Collaborer ».
     attend: usize,
     synchro: Option<super::Synchro>,
+    /// La ligne de la mise à jour (🐞 189), par ses mots : ils disent tout ce qu'elle montre.
+    mise_a_jour: Option<String>,
     images: usize,
     /// Les onglets — identifiant, nom, lequel est actif — et ce qu'on leur fait — le nom
     /// qu'on tape, celui qui glisse —, réduits à une empreinte.
@@ -125,7 +128,12 @@ fn survol_ici(
 /// **Dit à Windows ce que la bande occupe** (BARRE-1) : ses boutons et ses onglets attendent un
 /// clic, le reste déplace la fenêtre. Rien ne la déplace quand un menu ou une question passe
 /// par-dessus : leur clic serait volé.
-fn dire_les_zones(ui: &UiState, largeur: f32, barre: &TopbarLayout, onglets: &[TabButtonLayout]) {
+fn dire_les_zones(
+    (ui, typo): (&UiState, &Typography),
+    largeur: f32,
+    barre: &TopbarLayout,
+    onglets: &[TabButtonLayout],
+) {
     let boite = |x: f32, y: f32, l: f32, h: f32| {
         [
             x.floor() as i32,
@@ -146,6 +154,9 @@ fn dire_les_zones(ui: &UiState, largeur: f32, barre: &TopbarLayout, onglets: &[T
         .map(|b| boite(b.x, b.y, b.w, b.h))
         .collect();
     tenus.extend(onglets.iter().map(|t| boite(t.x, t.y, t.width, t.height)));
+    tenus.extend(
+        super::ligne_de_mise_a_jour::boite(ui, typo, largeur).map(|[x, y, l, h]| boite(x, y, l, h)),
+    );
     tenus.extend(
         super::cadre::boutons(ui, largeur)
             .iter()
@@ -184,6 +195,35 @@ pub struct BandeCache {
     pub(super) dessins: u64,
 }
 
+/// **Tout ce dont l'aspect de la bande dépend**, lu de l'état de l'interface.
+fn cle_de(
+    (ui, theme): (&UiState, &Theme),
+    largeur: f32,
+    images: usize,
+    (onglets, survol): (&[TabButtonLayout], Survol),
+) -> BandeKey {
+    BandeKey {
+        largeur: largeur.to_bits(),
+        echelle: ui.scale_factor.to_bits(),
+        outil: ui.active_tool,
+        smart_align: ui.smart_align,
+        porte: ui.porte_ouverte,
+        attend: ui.agent_attend,
+        synchro: ui.synchro,
+        mise_a_jour: ui
+            .mise_a_jour
+            .as_ref()
+            .map(super::ligne_de_mise_a_jour::Ligne::texte),
+        images,
+        tableaux: super::onglets::empreinte(onglets, &ui.onglets),
+        survol,
+        rail: ui.rail.actif,
+        marge: ui.marge_du_haut().to_bits(),
+        cadre: (ui.cadre_maison, ui.fenetre_agrandie),
+        theme: theme.empreinte(),
+    }
+}
+
 /// **Tient la bande à jour** : la refait si quelque chose dont elle dépend a changé, et sinon
 /// ne fait rien. La poser revient à la voie qui l'emploie ([`super::chrome`]).
 pub(super) fn tenir_la_bande(
@@ -198,24 +238,10 @@ pub(super) fn tenir_la_bande(
     let barre = la_barre(largeur, ui, typo, images);
     let onglets = layout_tabs(store, ui, typo);
     if ui.cadre_maison {
-        dire_les_zones(ui, largeur, &barre, &onglets);
+        dire_les_zones((ui, typo), largeur, &barre, &onglets);
     }
-    let cle = BandeKey {
-        largeur: largeur.to_bits(),
-        echelle: ui.scale_factor.to_bits(),
-        outil: ui.active_tool,
-        smart_align: ui.smart_align,
-        porte: ui.porte_ouverte,
-        attend: ui.agent_attend,
-        synchro: ui.synchro,
-        images,
-        tableaux: super::onglets::empreinte(&onglets, &ui.onglets),
-        survol: survol_ici(&barre, &onglets, ui, largeur, pointer),
-        rail: ui.rail.actif,
-        marge: ui.marge_du_haut().to_bits(),
-        cadre: (ui.cadre_maison, ui.fenetre_agrandie),
-        theme: theme.empreinte(),
-    };
+    let survol = survol_ici(&barre, &onglets, ui, largeur, pointer);
+    let cle = cle_de((ui, theme), largeur, images, (&onglets, survol));
     let hauteur = ui.header_height().ceil() as u32;
     let perime = ui
         .bande_cache
