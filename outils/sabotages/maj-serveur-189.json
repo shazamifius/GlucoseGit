@@ -1,0 +1,11 @@
+[
+ {"nom": "189 serveur — la ligne mise_a_jour retirée", "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "  mise_a_jour: {\n", "apres": "  mise_a_jour_retiree: {\n",
+  "cmd": ["node", "--test", "outils/telemetrie/test/valider.test.js"]},
+ {"nom": "189 serveur — une cause en phrase libre acceptée", "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "    cause: \"cause?\",\n", "apres": "    cause: \"source?\",\n",
+  "cmd": ["node", "--test", "outils/telemetrie/test/valider.test.js"]},
+ {"nom": "189 serveur — l'étape devenue facultative", "fichier": "outils/telemetrie/src/valider.js",
+  "avant": "    etape: \"etape\",\n", "apres": "    etape: \"etape?\",\n",
+  "cmd": ["node", "--test", "outils/telemetrie/test/valider.test.js"]}
+]

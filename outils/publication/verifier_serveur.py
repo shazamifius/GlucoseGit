@@ -32,6 +32,11 @@ LIGNES_NEUVES = [
     '{"type":"episode","instant_ms":1,"duree_ms":1,"geste":"editer du texte","images":1,'
     '"median_us":1,"p99_us":1,"pire_us":1,"frappes":1,"frappe_median_us":1,"frappe_p99_us":1,'
     '"frappe_pire_us":1,"caracteres_max":1}',
+    # 🐞 189 : le cycle de la mise à jour, chaque étape par son nom.
+    '{"type":"mise_a_jour","instant_ms":1,"etape":"echec","declencheur":"premier_plan",'
+    '"cause":"reseau"}',
+    '{"type":"mise_a_jour","instant_ms":1,"etape":"proposee","declencheur":"lancement",'
+    '"version":"2.0.4-beta.17"}',
     '{"type":"carte","instant_ms":1,"moteur":"vulkan","genre":"dediee","fabricant":4318,'
     '"modele":1,"plafond":4096,"presentation":"fifo"}',
 ]

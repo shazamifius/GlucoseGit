@@ -211,3 +211,30 @@ test("CHARGE-1 : la ligne de charge passe, et rien n'y entre en plus", () => {
 test("CHARGE-1 : une session d'avant, sans ligne de charge, reste valide", () => {
   assert.equal(validerSession(SESSION).ok, true);
 });
+
+test("🐞 189 : chaque étape de la mise à jour entre ; une phrase, un nom inconnu ou une étape absente non", () => {
+  const lignes = [
+    '{"type":"mise_a_jour","instant_ms":300,"etape":"a_jour","declencheur":"lancement"}',
+    '{"type":"mise_a_jour","instant_ms":400,"etape":"proposee","declencheur":"premier_plan","version":"2.0.4-beta.16"}',
+    '{"type":"mise_a_jour","instant_ms":500,"etape":"reportee","version":"2.0.4-beta.16"}',
+    '{"type":"mise_a_jour","instant_ms":600,"etape":"acceptee","version":"2.0.4-beta.16"}',
+    '{"type":"mise_a_jour","instant_ms":700,"etape":"prete","version":"2.0.4-beta.16"}',
+    '{"type":"mise_a_jour","instant_ms":800,"etape":"confirmer"}',
+    '{"type":"mise_a_jour","instant_ms":900,"etape":"echec","declencheur":"premier_plan","cause":"reseau"}',
+    '{"type":"mise_a_jour","instant_ms":950,"etape":"echec","cause":"android"}',
+  ];
+  const neuve = SESSION + "\n" + lignes.join("\n");
+  assert.equal(validerSession(neuve).ok, true, validerSession(neuve).raison);
+  for (const mauvais of [
+    neuve.replace('"cause":"reseau"', '"cause":"dns error: failed to lookup github.com"'),
+    neuve.replace('"cause":"reseau"', '"cause":"objects.githubusercontent.com"'),
+    neuve.replace('"etape":"a_jour"', '"etape":"oubliee"'),
+    neuve.replace('"declencheur":"lancement"', '"declencheur":"minuteur"'),
+    neuve.replace('"version":"2.0.4-beta.16"}', '"version":"la seizième"}'),
+    neuve.replace('"etape":"confirmer"', '"quoi":"confirmer"'),
+    neuve.replace(',"etape":"confirmer"', ""),
+  ]) {
+    assert.equal(validerSession(mauvais).ok, false, mauvais.slice(-120));
+  }
+});
+

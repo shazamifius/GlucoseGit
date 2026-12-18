@@ -130,6 +130,16 @@ export const TYPES = {
     libre_mo: "entier?",
     total_mo: "entier?",
   },
+  // **Le cycle de la mise à jour** (🐞 189, fiche 423) : chaque étape, par son nom fermé — ce
+  // qui a déclenché la vérification, la version proposée, la cause d'un échec. Aucune phrase :
+  // le texte d'une erreur peut porter une adresse ou un chemin.
+  mise_a_jour: {
+    instant_ms: "entier",
+    etape: "etape",
+    declencheur: "declencheur?",
+    version: "version?",
+    cause: "cause?",
+  },
   plantage: {
     instant_ms: "entier",
     gel: "booleen",
@@ -180,6 +190,14 @@ export const NOMS = {
     "relever", "reperes", "report", "sonde", "soumettre", "teintes", "tempo", "textures", "tuile", "ui",
     "vignettes", "zones",
   ],
+  // Les étapes d'une mise à jour (`boite_noire::mise_a_jour`) : vérifiée sans rien de neuf,
+  // proposée, reportée (« Plus tard »), acceptée, prête (téléchargée, signature vérifiée, confiée
+  // au système), Android qui demande l'autorisation ou la confirmation, un échec.
+  etape: [
+    "a_jour", "proposee", "reportee", "acceptee", "prete", "autoriser", "confirmer", "echec",
+  ],
+  declencheur: ["lancement", "premier_plan"],
+  cause: ["reseau", "contenu", "signature", "disque", "android"],
   // Le moteur et le genre d'une carte, tels que `wgpu` les distingue.
   moteur: ["vulkan", "gl", "dx12", "metal", "webgpu", "aucun"],
   genre: ["integree", "dediee", "virtuelle", "processeur", "autre"],
@@ -218,6 +236,9 @@ function conforme(sorte, v) {
     case "moteur":
     case "genre":
     case "presentation":
+    case "etape":
+    case "declencheur":
+    case "cause":
     case "systeme":
     case "architecture":
       return NOMS[sorte.replace("?", "")].includes(v);
