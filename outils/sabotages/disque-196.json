@@ -1,0 +1,130 @@
+[
+  {
+    "nom": "🐞 196 — le cache mort n'est jamais retiré",
+    "fichier": "outils/borne.sh",
+    "avant": "-exec rm -rf -- {} +",
+    "apres": "-print",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — le cache vivant part avec le mort",
+    "fichier": "outils/borne.sh",
+    "avant": "! -newer \"$evenement\"",
+    "apres": "",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — les autres dossiers de target (bancs) oubliés",
+    "fichier": "outils/borne.sh",
+    "avant": "-maxdepth 4 -type d -name incremental",
+    "apres": "-maxdepth 2 -type d -name incremental",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — la garde laisse partir",
+    "fichier": "outils/borne.sh",
+    "avant": "         \"Rien n'est lancé : libérer target/ (fiche 426).\" >&2\n    exit 75",
+    "apres": "         \"Rien n'est lancé : libérer target/ (fiche 426).\" >&2\n    :",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — son Glucose ne compte pas",
+    "fichier": "outils/borne.sh",
+    "avant": "if [ \"$libre_avant\" -lt $(( besoin_ko + ${sien_ko:-0} )) ]",
+    "apres": "if [ \"$libre_avant\" -lt $(( besoin_ko )) ]",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — la pointe lue à la fin seulement",
+    "fichier": "outils/borne.sh",
+    "avant": "pris_ko=$(( libre_avant - $(cat \"$plus_bas\") ))",
+    "apres": "pris_ko=$(( libre_avant - $(libre_ko) ))",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — la pointe jamais retenue",
+    "fichier": "outils/borne.sh",
+    "avant": "[ \"$pris_ko\" -gt \"$besoin_ko\" ] && echo",
+    "apres": "[ \"$pris_ko\" -lt 0 ] && echo",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  },
+  {
+    "nom": "🐞 196 — le code de la commande perdu",
+    "fichier": "outils/borne.sh",
+    "avant": "exit \"$code\"",
+    "apres": "exit 0",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "outils",
+      "-p",
+      "test_borne.py"
+    ]
+  }
+]

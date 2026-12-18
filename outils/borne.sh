@@ -55,9 +55,41 @@ garder_le_plus_recent() {
              { h = substr($3, length($3) - 15); if ((h in unite) && vu[unite[h]]++) print $3 }' \
         | xargs -r -d '\n' rm -f --
 }
-for profil in "$(cd "$(dirname "$0")/.." && pwd)"/target/*/; do
+racine="$(cd "$(dirname "$0")/.." && pwd)"
+for profil in "$racine"/target/*/; do
     [ -d "$profil.fingerprint" ] && garder_le_plus_recent "${profil%/}"
 done
+# **Le cache incrémental** (🐞 196, fiche 426). `rustc` ne garde que la dernière session de chaque
+# `incremental/<caisse>-<hachage>`, mais le hachage change avec l'ensemble des dépendances, la
+# version d'une caisse ou le compilateur, et l'ancien dossier ne sert plus jamais : rien ne le
+# retire (ni rustc, ni Cargo, dont le ramasse-miettes ne vide que `~/.cargo`, cargo#13136). Le
+# 18/12, 121 Go, un jeu de dossiers par changement de `Cargo.lock` (sept depuis le 25/11). Ce que
+# ni rustc ni Cargo n'ont touché depuis le dernier changement des dépendances ou du compilateur
+# part : au pire, une caisse se recompile une fois en entier.
+evenement=$(ls -t "$racine"/Cargo.lock "$racine"/flake.lock "$racine"/Cargo.toml \
+    "$racine"/crates/*/Cargo.toml 2>/dev/null | head -n 1)
+if [ -n "$evenement" ]; then
+    while IFS= read -r -d '' cache; do
+        find "$cache" -mindepth 1 -maxdepth 1 ! -newer "$evenement" -exec rm -rf -- {} +
+    done < <(find "$racine/target" -maxdepth 4 -type d -name incremental -print0 2>/dev/null)
+fi
+# **Le disque plein avant la commande, pas pendant** (🐞 196) : une suite qui tombe sur « No space
+# left on device » tombe au hasard, ou passe à tort. Il faut au moins ce que la plus gourmande des
+# commandes bornées a déjà pris au disque (sa pointe, retenue dans `target/.borne-disque`), plus
+# de quoi récrire tout son dossier Glucose — son Glucose écrit sur ce disque. Aucun nombre choisi :
+# ce que nos commandes ont pris, et ce qu'il a.
+libre_ko() { df -Pk "$racine" | awk 'NR == 2 { print $4 }'; }
+pointe="$racine/target/.borne-disque"
+besoin_ko=$(cat "$pointe" 2>/dev/null || echo 0)
+sien_ko=$(du -sk "$HOME/.local/state/glucose" 2>/dev/null | cut -f1)
+libre_avant=$(libre_ko)
+if [ "$libre_avant" -lt $(( besoin_ko + ${sien_ko:-0} )) ]; then
+    echo "borne.sh : le disque n'a plus que $(( libre_avant / 1048576 )) Go libres ; il en faut" \
+         "$(( (besoin_ko + ${sien_ko:-0}) / 1048576 + 1 )) (la plus gourmande des commandes bornées" \
+         "en a pris $(( besoin_ko / 1048576 )), son Glucose en garde $(( ${sien_ko:-0} / 1024 )) Mo)." \
+         "Rien n'est lancé : libérer target/ (fiche 426)." >&2
+    exit 75
+fi
 total_ko=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
 disponible_ko=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
 une_compilation_ko=$(( 2560 * 1024 ))
@@ -73,5 +105,22 @@ compilations=$(( borne_ko / une_compilation_ko ))
 export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-$compilations}
 export RUST_TEST_THREADS=${RUST_TEST_THREADS:-$(( ($(nproc) + 1) / 2 ))}
 echo "borne.sh : $(( borne_ko / 1024 )) Mo, $CARGO_BUILD_JOBS compilation(s) à la fois" >&2
-exec systemd-run --user --scope --quiet -p MemoryMax="${borne_ko}K" -p MemorySwapMax=0 \
+# La pointe se lit pendant la commande, une fois par seconde : ce qu'elle écrit puis efface compte.
+plus_bas=$(mktemp)
+echo "$libre_avant" > "$plus_bas"
+(
+    while kill -0 $$ 2>/dev/null; do
+        l=$(libre_ko)
+        [ "$l" -lt "$(cat "$plus_bas")" ] && echo "$l" > "$plus_bas"
+        sleep 1
+    done
+) &
+veilleur=$!
+systemd-run --user --scope --quiet -p MemoryMax="${borne_ko}K" -p MemorySwapMax=0 \
     nice -n 10 "$@"
+code=$?
+kill "$veilleur" 2>/dev/null
+pris_ko=$(( libre_avant - $(cat "$plus_bas") ))
+rm -f "$plus_bas"
+[ -d "$racine/target" ] && [ "$pris_ko" -gt "$besoin_ko" ] && echo "$pris_ko" > "$pointe"
+exit "$code"

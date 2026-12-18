@@ -215,9 +215,10 @@ jobs:
         working-directory: outils/publication
         run: python3 -m unittest -v
       # 🐞 150 : un saboteur tué au milieu (SIGKILL, SIGTERM) rend le code tel qu'il l'a trouvé.
-      - name: Le saboteur rend le code
+      # 🐞 196 : borne.sh garde le disque de nos preuves (fiche 426).
+      - name: Le saboteur rend le code, la borne garde le disque
         working-directory: outils
-        run: python3 -m unittest -v test_saboter
+        run: python3 -m unittest -v test_saboter test_borne
 
   android:
     name: Android et le web, le noyau

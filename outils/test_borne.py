@@ -1,0 +1,117 @@
+"""🐞 196 : le disque de nos preuves (fiche 426).
+
+`borne.sh` retire le cache incrémental que le dernier changement des dépendances a rendu mort, refuse
+de lancer une commande quand le disque ne tient plus la plus gourmande de celles qu'il a bornées, et
+retient la pointe de chacune (ce qu'elle écrit puis efface compte). Joué dans un dépôt jetable, avec
+un faux `df` (l'espace libre qu'on lui dicte) et un faux `systemd-run` (qui lance la commande nue).
+Lancer : `python3 -m unittest -v test_borne` dans `outils/`.
+"""
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+
+FAUX_DF = """#!/usr/bin/env bash
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+echo "faux 1000000000 0 $(cat "$LIBRE_KO") 0% /"
+"""
+# --user --scope --quiet -p MemoryMax=… -p MemorySwapMax=0 : sept arguments avant la commande.
+FAUX_SYSTEMD_RUN = """#!/usr/bin/env bash
+shift 7
+exec "$@"
+"""
+
+
+class Borne(unittest.TestCase):
+    def setUp(self):
+        self.racine = tempfile.mkdtemp(prefix="borne-")
+        os.makedirs(os.path.join(self.racine, "outils"))
+        shutil.copy(os.path.join(ICI, "borne.sh"), os.path.join(self.racine, "outils"))
+        faux = os.path.join(self.racine, "faux")
+        os.makedirs(faux)
+        for nom, corps in (("df", FAUX_DF), ("systemd-run", FAUX_SYSTEMD_RUN)):
+            with open(os.path.join(faux, nom), "w") as f:
+                f.write(corps)
+            os.chmod(os.path.join(faux, nom), 0o755)
+        self.maison = os.path.join(self.racine, "maison")
+        os.makedirs(os.path.join(self.maison, ".local/state/glucose"))
+        self.libre = os.path.join(self.racine, "libre")
+        self.dicter(10**9)
+        self.env = {**os.environ, "PATH": f"{faux}:{os.environ['PATH']}", "HOME": self.maison,
+                    "LIBRE_KO": self.libre}
+        os.makedirs(os.path.join(self.racine, "target/debug"))
+
+    def tearDown(self):
+        shutil.rmtree(self.racine, ignore_errors=True)
+
+    def chemin(self, *parties):
+        return os.path.join(self.racine, *parties)
+
+    def dicter(self, ko):
+        with open(self.libre, "w") as f:
+            f.write(str(ko))
+
+    def borner(self, *commande):
+        return subprocess.run(["bash", self.chemin("outils/borne.sh"), *commande], env=self.env,
+                              capture_output=True, text=True, timeout=60)
+
+    def dossier_ne_le(self, chemin, quand):
+        os.makedirs(chemin)
+        os.utime(chemin, (quand, quand))
+
+    def test_le_cache_d_avant_les_dependances_part_le_reste_reste(self):
+        maintenant = time.time()
+        mort = self.chemin("target/debug/incremental/glucose_core-ancien")
+        mort_du_banc = self.chemin("target/banc/debug/incremental/glucose_core-ancien")
+        vivant = self.chemin("target/debug/incremental/glucose_core-actuel")
+        self.dossier_ne_le(mort, maintenant - 7200)
+        self.dossier_ne_le(mort_du_banc, maintenant - 7200)
+        open(self.chemin("Cargo.lock"), "w").close()
+        os.utime(self.chemin("Cargo.lock"), (maintenant - 3600, maintenant - 3600))
+        self.dossier_ne_le(vivant, maintenant - 60)
+        sortie = self.borner("true")
+        self.assertEqual(sortie.returncode, 0, sortie.stderr)
+        self.assertFalse(os.path.exists(mort))
+        self.assertFalse(os.path.exists(mort_du_banc))
+        self.assertTrue(os.path.exists(vivant))
+
+    def test_un_disque_qui_ne_tient_pas_la_pointe_ne_lance_rien(self):
+        with open(self.chemin("target/.borne-disque"), "w") as f:
+            f.write("5000000")
+        self.dicter(4000000)
+        temoin = self.chemin("lancee")
+        sortie = self.borner("touch", temoin)
+        self.assertEqual(sortie.returncode, 75)
+        self.assertIn("Rien n'est lancé", sortie.stderr)
+        self.assertFalse(os.path.exists(temoin))
+        self.dicter(6000000)
+        sortie = self.borner("touch", temoin)
+        self.assertEqual(sortie.returncode, 0, sortie.stderr)
+        self.assertTrue(os.path.exists(temoin))
+
+    def test_son_glucose_compte_dans_le_besoin(self):
+        with open(self.chemin("target/.borne-disque"), "w") as f:
+            f.write("5000000")
+        with open(os.path.join(self.maison, ".local/state/glucose/document"), "wb") as f:
+            f.write(b"\1" * 3 * 2**20)
+        self.dicter(5002000)
+        self.assertEqual(self.borner("true").returncode, 75)
+
+    def test_la_pointe_d_une_commande_est_retenue_meme_effacee(self):
+        self.dicter(1000000)
+        commande = f"echo 100000 > {self.libre}; sleep 2.5; echo 1000000 > {self.libre}"
+        sortie = self.borner("bash", "-c", commande)
+        self.assertEqual(sortie.returncode, 0, sortie.stderr)
+        with open(self.chemin("target/.borne-disque")) as f:
+            self.assertEqual(int(f.read()), 900000)
+
+    def test_le_code_de_la_commande_est_rendu(self):
+        self.assertEqual(self.borner("bash", "-c", "exit 3").returncode, 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
