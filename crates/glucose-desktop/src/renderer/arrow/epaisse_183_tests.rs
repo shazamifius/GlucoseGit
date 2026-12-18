@@ -43,35 +43,61 @@ fn echantillons(c: &Champ) -> Vec<[f32; 4]> {
 }
 
 /// **Une flèche d'épaisseur 10¹² vue à l'échelle 256** : son champ se calcule sans geler, en
-/// quelques segments, la ligne brisée sous ce que la loi du 177 admet, et l'écran est plein.
+/// quelques segments, la ligne brisée sous ce que la loi du 177 admet — et l'écran entier a la
+/// couleur qu'il doit avoir (🐞 187, fiche 421).
+///
+/// Deux V. Le premier, aux branches de 10⁶, est celui du document du pilote : sa pastille
+/// d'arrivée a 1,5 × 10¹² unités de rayon ([`aspect::POINTE`]), elle couvre tout le
+/// monde, et l'écran a son fond, `#111` — l'écran uni du pilote. Le second, aux branches de
+/// 10¹³, met sa pastille hors de la vue : c'est le trait qui couvre l'écran, et sa couleur n'est
+/// pas celle de la pastille. Sans ce second V, l'épreuve ne regardait que la pastille : un trait
+/// perdu par la loi du 183 y passait.
 #[test]
 fn bug_183_une_fleche_tres_epaisse_ne_gele_pas() {
-    let (envoi, fin) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let (f, vp) = (v(1.0e6, 1.0e12), vue(0.0, 256.0));
-        let champ = f
-            .champ(&vp, WorldScale::new(256.0, 1.0), ECRAN)
-            .expect("un champ");
-        let p = f64::from(champ.portee());
-        let cadre = [-p, -p, f64::from(ECRAN.0) + p, f64::from(ECRAN.1) + p];
-        let calcules = f.brisee(&vp, cadre, ECRAN, champ.plein()).len();
-        let cote = ecran_du_monde(800.0, 256.0);
-        let admis = points_admis(&f.morceaux, quart_de_pixel(256.0), cote);
-        let _ = envoi.send((champ.segments.len(), calcules, admis, echantillons(&champ)));
-    });
-    let (segments, calcules, admis, pixels) = fin
-        .recv_timeout(std::time::Duration::from_secs(20))
-        .expect("le champ d'une flèche très épaisse se calcule sans geler");
-    assert!(segments <= 16, "{segments} segments pour un écran plein");
-    assert!(
-        calcules <= admis,
-        "{calcules} points calculés, {admis} admis"
-    );
-    let plein = pixels[0][3];
-    assert!(
-        plein > 0.5 && pixels.iter().all(|p| p[3] == plein),
-        "l'écran est plein"
-    );
+    let pointe = aspect::FOND_DE_LA_POINTE;
+    let fond = [pointe.0, pointe.1, pointe.2].map(|c| f32::from(c) / 255.0);
+    for (l, sur_la_pastille) in [(1.0e6, true), (1.0e13, false)] {
+        let (envoi, fin) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let (f, vp) = (v(l, 1.0e12), vue(0.0, 256.0));
+            let champ = f
+                .champ(&vp, WorldScale::new(256.0, 1.0), ECRAN)
+                .expect("un champ");
+            let p = f64::from(champ.portee());
+            let cadre = [-p, -p, f64::from(ECRAN.0) + p, f64::from(ECRAN.1) + p];
+            let calcules = f.brisee(&vp, cadre, ECRAN, champ.plein()).len();
+            let cote = ecran_du_monde(800.0, 256.0);
+            let admis = points_admis(&f.morceaux, quart_de_pixel(256.0), cote);
+            let _ = envoi.send((champ.segments.len(), calcules, admis, echantillons(&champ)));
+        });
+        let (segments, calcules, admis, pixels) = fin
+            .recv_timeout(std::time::Duration::from_secs(20))
+            .expect("le champ d'une flèche très épaisse se calcule sans geler");
+        // Sur la pastille, la courbe entière tient sous le rayon plein : quelques segments. Loin
+        // d'elle, les branches de 10¹³ sont plus longues que lui, et se coupent à sa mesure.
+        assert!(
+            !sur_la_pastille || segments <= 16,
+            "{segments} segments pour un écran plein"
+        );
+        assert!(
+            calcules <= admis,
+            "{calcules} points calculés, {admis} admis"
+        );
+        let premier = pixels[0];
+        assert!(
+            premier[3] > 0.5
+                && pixels
+                    .iter()
+                    .all(|p| (0..4).all(|k| (p[k] - premier[k]).abs() < 1.0 / 255.0)),
+            "branches de {l} : l'écran entier est d'une seule couleur, au 1/255 près : {premier:?}, {:?}",
+            pixels.iter().map(|p| p[0]).fold(f32::NAN, f32::max) - pixels.iter().map(|p| p[0]).fold(f32::NAN, f32::min)
+        );
+        let est_le_fond = (0..3).all(|k| (premier[k] - fond[k] * premier[3]).abs() < 1.5 / 255.0);
+        assert_eq!(
+            est_le_fond, sur_la_pastille,
+            "branches de {l} : {premier:?} contre le fond de la pastille {fond:?}"
+        );
+    }
 }
 
 /// **La même image qu'avant** : un trait de 4 000 px de demi-largeur (le trait d'une flèche ne

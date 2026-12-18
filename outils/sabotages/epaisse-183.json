@@ -1,122 +1,142 @@
 [
-  {
-    "nom": "🐞 183 — aucune part réduite à sa corde",
-    "fichier": "crates/glucose-core/src/arrow/trace.rs",
-    "avant": " || plein.is_some_and(|(vu, r)| couvre(enveloppe, vu, r))",
-    "apres": "",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "bug_183"
-    ]
-  },
-  {
-    "nom": "🐞 183 — le vu pris au cadre grossi",
-    "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
-    "avant": "let plein = Some(([vg, vh, vd, vb], rayon));",
-    "apres": "let plein = Some(([g, h, d, b], rayon));",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "bug_183"
-    ]
-  },
-  {
-    "nom": "🐞 183 — le rayon doublé",
-    "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
-    "avant": "let plein = Some(([vg, vh, vd, vb], rayon));",
-    "apres": "let plein = Some(([vg, vh, vd, vb], 2.0 * rayon));",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "bug_183"
-    ]
-  },
-  {
-    "nom": "🐞 183 — le plein pris à la plus large couche",
-    "fichier": "crates/glucose-core/src/arrow/champ.rs",
-    "avant": "self.halo[0].min(self.ame[0]) - DEMI_PIXEL",
-    "apres": "self.halo[0].max(self.ame[0]) - DEMI_PIXEL",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "bug_183"
-    ]
-  },
-  {
-    "nom": "🐞 183 — la diagonale prise au plus grand côté",
-    "fichier": "crates/glucose-core/src/arrow/trace.rs",
-    "avant": "l.hypot(h) < rayon",
-    "apres": "l.max(h) < rayon",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_183"
-    ]
-  },
-  {
-    "nom": "🐞 183 — le demi-pixel oublié",
-    "fichier": "crates/glucose-core/src/arrow/champ.rs",
-    "avant": "self.halo[0].min(self.ame[0]) - DEMI_PIXEL",
-    "apres": "self.halo[0].min(self.ame[0])",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-desktop",
-      "--lib",
-      "--",
-      "bug_183"
-    ]
-  }
+ {
+  "nom": "🐞 183 — aucune part réduite à sa corde",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": " || plein.is_some_and(|(vu, r)| couvre(enveloppe, vu, r))",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ },
+ {
+  "nom": "🐞 183 — le vu pris au cadre grossi",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "let plein = Some(([vg, vh, vd, vb], rayon));",
+  "apres": "let plein = Some(([g, h, d, b], rayon));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ },
+ {
+  "nom": "🐞 183 — le rayon doublé",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow.rs",
+  "avant": "let plein = Some(([vg, vh, vd, vb], rayon));",
+  "apres": "let plein = Some(([vg, vh, vd, vb], 2.0 * rayon));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ },
+ {
+  "nom": "🐞 183 — le plein pris à la plus large couche",
+  "fichier": "crates/glucose-core/src/arrow/champ.rs",
+  "avant": "self.halo[0].min(self.ame[0]) - DEMI_PIXEL",
+  "apres": "self.halo[0].max(self.ame[0]) - DEMI_PIXEL",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ },
+ {
+  "nom": "🐞 183 — la diagonale prise au plus grand côté",
+  "fichier": "crates/glucose-core/src/arrow/trace.rs",
+  "avant": "l.hypot(h) < rayon",
+  "apres": "l.max(h) < rayon",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ },
+ {
+  "nom": "🐞 183 — le demi-pixel oublié",
+  "fichier": "crates/glucose-core/src/arrow/champ.rs",
+  "avant": "self.halo[0].min(self.ame[0]) - DEMI_PIXEL",
+  "apres": "self.halo[0].min(self.ame[0])",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ },
+ {
+  "nom": "187 — la pastille ne couvre plus l'écran (rayon minuscule)",
+  "fichier": "crates/glucose-core/src/arrow/aspect.rs",
+  "avant": "pub const POINTE: f64 = 1.5;",
+  "apres": "pub const POINTE: f64 = 1.5e-9;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_183"
+  ]
+ }
 ]
