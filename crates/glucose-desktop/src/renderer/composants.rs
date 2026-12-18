@@ -96,7 +96,10 @@ use tiny_skia::Pixmap;
 
 mod contenu;
 mod formes;
+mod frappe;
+pub use frappe::Memoire;
 mod monde;
+mod rendu;
 pub(in crate::renderer) use monde::{cellule_de, Pavage, Retard};
 mod passage;
 pub(crate) mod titre;
@@ -521,68 +524,6 @@ impl Regime {
 }
 
 impl Composant {
-    /// **Rend le composant dans son propre tampon**, exactement comme le processeur le
-    /// dessine en place — même passe, même mise en page, même anti-crénelage — la vue étant
-    /// celle qui pose son coin sur la marge, à sa phase.
-    pub fn rendre(&self, kit: PaintKit<'_>) -> Option<Pixmap> {
-        let mut pixmap = Pixmap::new(self.pixels.0, self.pixels.1)?;
-        let coin = self.gabarit().debut;
-        match self.contenu.as_ref() {
-            Contenu::Carte { origine, .. } => {
-                // `vers_l_ecran` vaut `monde x echelle + vue` : la vue qui place le coin
-                // de la carte en `(marge + phase)` s'en deduit en une ligne.
-                let vp = Viewport {
-                    scale: self.echelle,
-                    x: f64::from(coin.0) - origine.0 * self.echelle,
-                    y: f64::from(coin.1) - origine.1 * self.echelle,
-                };
-                let ctx = Pass {
-                    typography: kit.typography,
-                    math: kit.math,
-                    mises_en_page: kit.mises_en_page,
-                    tints: kit.tints,
-                    theme: kit.theme,
-                    vp,
-                    scale: WorldScale::new(self.echelle, self.densite),
-                    clip: Clip::nouveau(
-                        (self.pixels.0 as f32, self.pixels.1 as f32),
-                        0.0,
-                        WorldScale::new(self.echelle, self.densite),
-                    ),
-                    poignees: true,
-                };
-                if let Some(carte) = self.contenu.carte() {
-                    draw_card_contenu(&ctx, &mut pixmap.as_mut(), carte);
-                }
-            }
-            Contenu::Titre { .. } => titre::rendre(kit, self, &mut pixmap),
-            Contenu::PhotoEnChemin {
-                cadre,
-                taille,
-                rotation,
-                ..
-            } => {
-                let (taille, englobante) = cadre_en_chemin(*taille, *rotation, self.echelle);
-                // Le cadre non tourne se place au centre de la boite englobante ; c'est la
-                // rotation autour de ce centre qui le fait tenir dedans.
-                let at = (
-                    coin.0 + (englobante.0 - taille.0) / 2.0,
-                    coin.1 + (englobante.1 - taille.1) / 2.0,
-                );
-                draw_missing_image(
-                    kit.typography,
-                    kit.theme,
-                    &mut pixmap.as_mut(),
-                    at,
-                    taille,
-                    cadre,
-                    *rotation,
-                );
-            }
-        }
-        Some(pixmap)
-    }
-
     /// Sa texture tient-elle dans l'écran ? C'est la limite qui le fait dessiner en formes.
     fn tient_dans(&self, ecran: (u32, u32)) -> bool {
         self.pixels.0 <= ecran.0 && self.pixels.1 <= ecran.1

@@ -231,6 +231,8 @@ pub struct Renderer {
     pub active_board_id: String,
     /// Ce que la carte laisse aux photos, et le cran qu'on en a déduit (ETAGES-3).
     pub carte: voies::cran::EtatDeLaCarte,
+    /// La dernière texture de la carte en saisie (🐞 185, fiche 422).
+    pub frappe: composants::Memoire,
     /// Le mode Focus d'une membrane : ce qui se voit, et le fond (MEMB-2).
     pub focus: focus::FocusDuRendu,
     /// Les membranes minimisées : leur contenu, à leur échelle (fiche 278).
@@ -287,6 +289,7 @@ impl Renderer {
             itineraires: arrow::Itineraires::default(),
             active_board_id: String::new(),
             carte: Default::default(),
+            frappe: Default::default(),
             focus: Default::default(),
             reduites: Default::default(),
             suivi_du_geste: Default::default(),

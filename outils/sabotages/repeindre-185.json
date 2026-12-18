@@ -1,0 +1,362 @@
+[
+ {
+  "nom": "185 A — le texte des lignes n'est plus comparé",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "a.1.get(la.start..la.end) == b.1.get(lb.start..lb.end)",
+  "apres": "a.1.len() == a.1.len() && b.1.len() == b.1.len()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — les styles des lignes ne sont plus comparés",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": ".all(|(x, y)| depuis(x, la) == depuis(y, lb))",
+  "apres": ".all(|(x, y)| depuis(x, la).start == depuis(y, lb).start)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — la fin reste quand le compte des lignes change",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "let fin = if decale { 0 } else { fin };",
+  "apres": "let fin = if decale { fin } else { fin };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — l'ancien cadre du bas ne se repeint pas",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "        y0 = y0.min(carte + avant.height - avant.radius.max(avant.pad_y) - avant.border);",
+  "apres": "        y0 = y0.min(carte + avant.height);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — la bande commence une ligne trop bas",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "    let mut y0 = haut + debut as f32 * lh;",
+  "apres": "    let mut y0 = haut + (debut + 1) as f32 * lh;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — la bande finit une ligne trop haut",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "        f => rangee((haut + (nn - f) as f32 * lh).ceil()),",
+  "apres": "        f => rangee((haut + (nn - f - 1) as f32 * lh).ceil()),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — la bande n'est pas montée",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/rendu.rs",
+  "avant": "let coin = (coin.0, coin.1 - debut as f32);",
+  "apres": "let coin = (coin.0, coin.1);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — une sélection se compare",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "d.as_ref().is_some_and(|d| d.selection.is_empty())",
+  "apres": "d.as_ref().is_some_and(|d| d.selection.is_empty() || true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — une autre largeur se compare",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "&& ta.0.to_bits() == tn.0.to_bits()",
+  "apres": "&& ta.0.is_finite() == tn.0.is_finite()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A — la bande toujours entière : l'égalité ne prouverait rien",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "    Some(y0..y1.max(y0))",
+  "apres": "    Some(0..h.max(y1 - y1 + y0 - y0))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — la texture rendue n'est pas gardée",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "*garde = Some((c.clone(), Arc::clone(&pixels)));",
+  "apres": "*garde = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — la saisie fermée ne libère pas la texture",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "        if garde.as_ref().is_some_and(|(a, _)| en_saisie(a) != saisie) {",
+  "apres": "        if garde.as_ref().is_some_and(|(a, _)| en_saisie(a) != saisie && saisie.is_some()) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — la libération n'est pas appelée",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "        self.frappe.oublier_hors(edition.map(|e| e.ann_id.as_str()));",
+  "apres": "        let _ = edition;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — un thème changé se compare",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "        && ancien.theme == neuf.theme",
+  "apres": "        && ancien.theme.count_ones() < 99",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — une autre échelle se compare",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "    let meme_rendu = ancien.echelle.to_bits() == neuf.echelle.to_bits()",
+  "apres": "    let meme_rendu = ancien.echelle.is_finite() == neuf.echelle.is_finite()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — la carte en saisie ne passe pas par la mémoire",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/confie.rs",
+  "avant": "(renderer.frappe).rendre(renderer.kit(), self.composant(cle)?)",
+  "apres": "(renderer.frappe).rendre(renderer.kit(), self.composant(cle).filter(|_| false)?)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — le composant gardé ne suit pas sa texture repeinte",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "                *ancien = c.clone();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ },
+ {
+  "nom": "185 A1 — la bande n'est pas effacée avant d'être repeinte",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "    region.fill(0);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_185"
+  ]
+ }
+]

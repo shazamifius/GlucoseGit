@@ -564,7 +564,15 @@ impl GlucoseApp {
             &mut self.renderer,
             (&self.store, &Confie::default()),
             chrome,
-            (SceneOverlay::sans_rien(&guides), Regard::immobile()),
+            // La saisie ouverte, comme la vraie image : la carte en saisie se rend comme à
+            // l'écran, depuis sa dernière texture (🐞 185, fiche 422).
+            (
+                SceneOverlay {
+                    editing: self.editing_session.as_ref(),
+                    ..SceneOverlay::sans_rien(&guides)
+                },
+                Regard::immobile(),
+            ),
         );
         let dessus = self.tampons.dessus.take().map(|p| p.data().to_vec());
         let mut image = vec![

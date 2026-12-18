@@ -61,6 +61,8 @@ pub type Source<'s> = dyn Fn(&Cle) -> Option<Pixels<'s>> + 's;
 pub enum Pixels<'s> {
     Pretes(tiny_skia::PixmapRef<'s>),
     Rendues(Pixmap),
+    /// Partagées avec qui les garde : la carte en saisie (🐞 185, fiche 422).
+    Gardees(std::sync::Arc<Pixmap>),
 }
 
 impl Pixels<'_> {
@@ -69,6 +71,7 @@ impl Pixels<'_> {
         match self {
             Self::Pretes(p) => *p,
             Self::Rendues(p) => p.as_ref(),
+            Self::Gardees(p) => p.as_ref().as_ref(),
         }
     }
 }

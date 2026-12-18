@@ -219,8 +219,7 @@ impl Confie {
         if let Some(chrome) = cle.nom().and_then(|nom| self.chrome.pixels(nom)) {
             return Some(Pixels::Pretes(chrome));
         }
-        self.composant(cle)?
-            .rendre(renderer.kit())
-            .map(Pixels::Rendues)
+        // La carte en saisie se refait depuis sa dernière texture (🐞 185, fiche 422).
+        (renderer.frappe).rendre(renderer.kit(), self.composant(cle)?)
     }
 }

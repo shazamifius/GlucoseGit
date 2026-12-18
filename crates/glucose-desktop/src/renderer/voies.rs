@@ -517,6 +517,7 @@ impl Renderer {
         (cadrage, overlay, regard): (Cadrage, SceneOverlay<'_>, Regard),
     ) -> Confie {
         let edition = overlay.editing;
+        self.frappe.oublier_hors(edition.map(|e| e.ann_id.as_str()));
         let (vp, rangs, densite) = self.cadrer(store, taille, header_h, cadrage);
         // La carte graphique peint ce qui glisse là où on le voit, comme la voie processeur.
         let vues = self.vues_en_glissade(store, Some(&rangs));
