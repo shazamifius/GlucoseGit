@@ -2,8 +2,8 @@
   {
     "nom": "188 — la lecture ne ramène pas l'épaisseur",
     "fichier": "crates/glucose-core/src/monde.rs",
-    "avant": "let permise = crate::arrow::aspect::epaisseur_permise(*e);",
-    "apres": "let permise = *e;",
+    "avant": "crate::arrow::aspect::epaisseur_permise(*e));",
+    "apres": "*e);",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -40,10 +40,30 @@
     ]
   },
   {
+    "nom": "188 — le réglage écrit tel quel",
+    "fichier": "crates/glucose-core/src/store/annotations.rs",
+    "avant": "*stroke_width = Some(crate::arrow::aspect::epaisseur_permise(e));",
+    "apres": "*stroke_width = Some(e);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_188"
+    ]
+  },
+  {
     "nom": "188 — ramenée sans le dire",
     "fichier": "crates/glucose-core/src/monde.rs",
-    "avant": "                (a, b) => a.or(b),",
-    "apres": "                (a, _) => a,",
+    "avant": "ramenes.push(Ramene::Epaisseur { id, avant, apres });",
+    "apres": "let _ = (id, avant, apres);",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -60,10 +80,30 @@
     ]
   },
   {
-    "nom": "188 — le réglage écrit tel quel",
-    "fichier": "crates/glucose-core/src/store/annotations.rs",
-    "avant": "*stroke_width = Some(crate::arrow::aspect::epaisseur_permise(e));",
-    "apres": "*stroke_width = Some(e);",
+    "nom": "188 — la phrase sans ses mots",
+    "fichier": "crates/glucose-core/src/monde.rs",
+    "avant": "elle est dessinée à {}.",
+    "apres": "elle est ramenée à {}.",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_188"
+    ]
+  },
+  {
+    "nom": "188 — le nombre sans sa puissance de dix",
+    "fichier": "crates/glucose-core/src/monde.rs",
+    "avant": "\"1\" => format!(\"10{haut}\"),",
+    "apres": "\"1\" => format!(\"1e{exposant}\"),",
     "cmd": [
       "bash",
       "outils/borne.sh",

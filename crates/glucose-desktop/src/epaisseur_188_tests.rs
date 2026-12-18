@@ -80,16 +80,14 @@ fn bug_188_l_epaisseur_absurde_est_ramenee_dite_et_les_noeuds_se_voient() {
         Some(5.0),
         "ramenée à ce qu'un geste pose"
     );
-    let phrase = glucose_core::monde::phrase_du_monde(&rouvert.store.ramenes_au_monde)
-        .expect("Glucose le dit");
-    assert!(phrase.contains("au plus 5"), "{phrase}");
-    assert!(
-        rouvert
-            .store
-            .ramenes_au_monde
-            .iter()
-            .any(|(id, _)| id == "epaisse"),
-        "la flèche est nommée parmi les ramenés"
+    let phrase = glucose_core::monde::phrase_du_monde(&rouvert.store.ramenes_au_monde);
+    assert_eq!(
+        phrase.as_deref(),
+        Some(
+            "Une flèche avait une épaisseur de 10¹², qu'aucun geste ne pose : elle est dessinée \
+             à 5. Le fichier la garde telle quelle tant que tu ne la changes pas."
+        ),
+        "Glucose le dit, avec ses mots"
     );
     assert_eq!(
         rouvert.saved_version, rouvert.store.version,

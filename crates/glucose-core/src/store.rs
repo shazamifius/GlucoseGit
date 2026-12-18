@@ -134,7 +134,7 @@ pub struct Store {
     fenetre_des_liens: Option<fenetre::FenetreDesLiens>,
     /// **Ce que la dernière adoption a ramené dans le monde** (fiche 409) : chaque nœud et ce
     /// qu'il avait de plus loin. La porte qui a adopté le prend et le dit.
-    pub ramenes_au_monde: Vec<(crate::types::Id, f64)>,
+    pub ramenes_au_monde: Vec<crate::monde::Ramene>,
 
     /// Pile d'annulation. Voir [`journal`] pour la loi de coût JRN-1.
     pub journal: journal::Journal,

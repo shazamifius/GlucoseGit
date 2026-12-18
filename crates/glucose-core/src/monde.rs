@@ -158,9 +158,10 @@ fn ramener_par_le_centre(x: &mut f64, y: &mut f64, l: &mut f64, h: &mut f64) -> 
     ramener(&mut [x, y, l, h], &[nx, ny, nl, nh])
 }
 
-/// Une annotation ramenée : sa boîte, ou, pour une flèche, chacun de ses points et son épaisseur.
-fn ramener_l_annotation(a: &mut Annotation) -> Option<f64> {
-    match a {
+/// Une annotation ramenée : sa boîte, ou, pour une flèche, chacun de ses points — ce qu'elle avait
+/// de plus loin — et son épaisseur (celle d'avant, celle où elle est dessinée, 🐞 188).
+fn ramener_l_annotation(a: &mut Annotation) -> (Option<f64>, Option<(f64, f64)>) {
+    let loin = match a {
         Annotation::Membrane {
             x,
             y,
@@ -204,44 +205,65 @@ fn ramener_l_annotation(a: &mut Annotation) -> Option<f64> {
             let loin = ramener(&mut points, &nouvelles);
             // Son épaisseur, à ce qu'un geste pose (🐞 188) : sa pastille ne cache plus le tableau.
             let epaisse = stroke_width.as_mut().and_then(|e| {
-                let permise = crate::arrow::aspect::epaisseur_permise(*e);
-                ramener(&mut [e], &[permise])
+                let (avant, permise) = (*e, crate::arrow::aspect::epaisseur_permise(*e));
+                ramener(&mut [e], &[permise]).map(|_| (avant, permise))
             });
-            match (loin, epaisse) {
-                (Some(a), Some(b)) => Some(a.max(b)),
-                (a, b) => a.or(b),
-            }
+            return (loin, epaisse);
+        }
+    };
+    (loin, None)
+}
+
+/// **Ce qu'une lecture a ramené**, chacun avec ses mots (🐞 188, le chef du 18/12 à 9 h 01) : un nœud
+/// hors du monde ou de taille impossible, et ce qu'il avait de plus loin ; ou une flèche d'une
+/// épaisseur qu'aucun geste ne pose, celle qu'elle avait et celle où elle est dessinée.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Ramene {
+    Monde { id: String, loin: f64 },
+    Epaisseur { id: String, avant: f64, apres: f64 },
+}
+
+impl Ramene {
+    /// Le nœud ramené.
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Monde { id, .. } | Self::Epaisseur { id, .. } => id,
         }
     }
 }
 
-/// Les nœuds d'un tableau ramenés, chacun avec ce qu'il avait de plus loin.
-fn ramener_le_tableau(b: &mut Board) -> Vec<(String, f64)> {
+/// Les nœuds d'un tableau ramenés.
+fn ramener_le_tableau(b: &mut Board) -> Vec<Ramene> {
     let mut ramenes = Vec::new();
-    let mut noter = |id: &str, loin: Option<f64>| {
-        if let Some(l) = loin {
-            ramenes.push((id.to_string(), l));
+    let mut noter = |id: &str, loin: Option<f64>, epaisse: Option<(f64, f64)>| {
+        if let Some(loin) = loin {
+            let id = id.to_string();
+            ramenes.push(Ramene::Monde { id, loin });
+        }
+        if let Some((avant, apres)) = epaisse {
+            let id = id.to_string();
+            ramenes.push(Ramene::Epaisseur { id, avant, apres });
         }
     };
     for i in &mut b.images {
         let loin = ramener_par_le_centre(&mut i.x, &mut i.y, &mut i.width, &mut i.height);
-        noter(&i.id, loin);
+        noter(&i.id, loin, None);
     }
     for f in &mut b.folders {
         let loin = ramener_la_boite(&mut f.x, &mut f.y, &mut f.width, &mut f.height);
-        noter(&f.id, loin);
+        noter(&f.id, loin, None);
     }
     for p in &mut b.panels {
         let loin = ramener_la_boite(&mut p.x, &mut p.y, &mut p.width, &mut p.height);
-        noter(&p.id, loin);
+        noter(&p.id, loin, None);
     }
     for z in &mut b.zones {
         let loin = ramener_la_boite(&mut z.x, &mut z.y, &mut z.width, &mut z.height);
-        noter(&z.slot_id, loin);
+        noter(&z.slot_id, loin, None);
     }
     for a in &mut b.annotations {
-        let loin = ramener_l_annotation(a);
-        noter(a.id(), loin);
+        let (loin, epaisse) = ramener_l_annotation(a);
+        noter(a.id(), loin, epaisse);
     }
     b.viewport = b.viewport.normalized();
     for vue in b.bookmarks.values_mut() {
@@ -255,7 +277,7 @@ impl Project {
     /// proche, sans toucher à rien d'autre. Rend chaque nœud ramené et ce qu'il avait de plus
     /// loin : la porte qui l'appelle le dit (« 3 nœuds hors du monde, le plus loin à 1,2 × 10²⁰
     /// px : ramenés à son bord »). Idempotent : un document du monde n'y change pas d'un bit.
-    pub fn ramener_au_monde(&mut self) -> Vec<(String, f64)> {
+    pub fn ramener_au_monde(&mut self) -> Vec<Ramene> {
         self.boards
             .iter_mut()
             .flat_map(ramener_le_tableau)
@@ -272,19 +294,87 @@ impl crate::store::Store {
     }
 }
 
-/// **Ce qu'une porte dit d'un document ramené**, en une phrase ; `None` s'il n'y avait rien.
-pub fn phrase_du_monde(ramenes: &[(String, f64)]) -> Option<String> {
-    let loin = ramenes.iter().map(|(_, l)| *l).fold(0.0, f64::max);
-    (!ramenes.is_empty()).then(|| {
+/// **Ce qu'une porte dit d'un document ramené** ; `None` s'il n'y avait rien. Le monde a sa phrase
+/// (fiche 409), l'épaisseur la sienne (🐞 188) : chacun dit ce qui s'est passé avec ses mots.
+pub fn phrase_du_monde(ramenes: &[Ramene]) -> Option<String> {
+    let loins: Vec<f64> = (ramenes.iter())
+        .filter_map(|r| match r {
+            Ramene::Monde { loin, .. } => Some(*loin),
+            Ramene::Epaisseur { .. } => None,
+        })
+        .collect();
+    let epaisseurs: Vec<(f64, f64)> = (ramenes.iter())
+        .filter_map(|r| match r {
+            Ramene::Epaisseur { avant, apres, .. } => Some((*avant, *apres)),
+            Ramene::Monde { .. } => None,
+        })
+        .collect();
+    let monde = (!loins.is_empty()).then(|| {
+        let loin = loins.iter().copied().fold(0.0, f64::max);
         format!(
-            "{} nœud(s) hors du monde de Glucose (±{MONDE} px), de taille impossible ou d'une \
-             épaisseur qu'aucun geste ne pose (au plus {epaisse}), le plus loin à {loin:e} px : \
-             ramené(s) à son bord",
-            ramenes.len(),
-            epaisse =
-                crate::arrow::aspect::EPAISSEURS[crate::arrow::aspect::EPAISSEURS.len() - 1].0
+            "{} nœud(s) hors du monde de Glucose (±{MONDE} px) ou de taille impossible, le plus \
+             loin à {loin:e} px : ramené(s) à son bord",
+            loins.len()
         )
-    })
+    });
+    let phrases: Vec<String> = monde
+        .into_iter()
+        .chain(phrase_des_epaisseurs(&epaisseurs))
+        .collect();
+    (!phrases.is_empty()).then(|| phrases.join(" ; "))
+}
+
+/// **Ce que dit une épaisseur ramenée** (🐞 188, les mots du chef du 18/12 à 9 h 01).
+fn phrase_des_epaisseurs(epaisseurs: &[(f64, f64)]) -> Option<String> {
+    use crate::arrow::aspect::EPAISSEURS;
+    match epaisseurs {
+        [] => None,
+        [(avant, apres)] => {
+            let avait = if avant.is_nan() {
+                "une épaisseur qui n'est pas un nombre".to_string()
+            } else {
+                format!(
+                    "une épaisseur de {}, qu'aucun geste ne pose",
+                    nombre(*avant)
+                )
+            };
+            Some(format!(
+                "Une flèche avait {avait} : elle est dessinée à {}. Le fichier la garde telle \
+                 quelle tant que tu ne la changes pas.",
+                nombre(*apres)
+            ))
+        }
+        _ => Some(format!(
+            "{} flèches avaient une épaisseur qu'aucun geste ne pose : elles sont dessinées entre \
+             {} et {}. Le fichier les garde telles quelles tant que tu ne les changes pas.",
+            epaisseurs.len(),
+            nombre(EPAISSEURS[0].0),
+            nombre(EPAISSEURS[EPAISSEURS.len() - 1].0)
+        )),
+    }
+}
+
+/// Un nombre comme on l'écrit : `5`, `0,01`, `10¹²`, `2,5 × 10¹²`.
+fn nombre(v: f64) -> String {
+    if v != 0.0 && !(1e-4..1e6).contains(&v.abs()) {
+        let ecrit = format!("{v:e}");
+        let (mantisse, exposant) = ecrit.split_once('e').unwrap_or((&ecrit, "0"));
+        let haut: String = exposant
+            .chars()
+            .map(|c| match c {
+                '-' => '⁻',
+                c => "⁰¹²³⁴⁵⁶⁷⁸⁹"
+                    .chars()
+                    .nth(c.to_digit(10).unwrap_or(0) as usize)
+                    .unwrap_or(c),
+            })
+            .collect();
+        return match mantisse {
+            "1" => format!("10{haut}"),
+            m => format!("{} × 10{haut}", m.replace('.', ",")),
+        };
+    }
+    format!("{v}").replace('.', ",")
 }
 
 #[cfg(test)]

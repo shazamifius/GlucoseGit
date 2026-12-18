@@ -35,13 +35,18 @@ fn dans_le_monde(r: Rect) -> bool {
 fn test_409_un_document_hors_du_monde_y_revient_et_le_dit() {
     let mut store = hors_du_monde();
     let ramenes = store.project.ramener_au_monde();
-    let ids: Vec<&str> = ramenes.iter().map(|(id, _)| id.as_str()).collect();
+    let ids: Vec<&str> = ramenes.iter().map(Ramene::id).collect();
     assert_eq!(
         ids,
         ["loin", "nan", "bulle", "fleche"],
         "le sain n'y est pas"
     );
-    let loin = ramenes.iter().map(|(_, l)| *l).fold(0.0, f64::max);
+    let loin = (ramenes.iter())
+        .map(|r| match r {
+            Ramene::Monde { loin, .. } => *loin,
+            Ramene::Epaisseur { .. } => 0.0,
+        })
+        .fold(0.0, f64::max);
     assert_eq!(
         loin,
         f64::INFINITY,
@@ -135,9 +140,9 @@ fn test_409_le_monde_est_celui_de_l_arene() {
     assert_eq!(GRAIN, crate::fixed::Fx::from_raw(1).to_f64());
 }
 
-/// **🐞 188 : une épaisseur qu'aucun geste ne pose est ramenée, et dite** — la plus épaisse du
-/// réglage (5), la plus fine (1) ; ce qui n'est pas un nombre devient l'épaisseur par défaut ; une
-/// épaisseur du réglage ne change pas d'un bit ; ramener deux fois ne change rien.
+/// **🐞 188 : une épaisseur qu'aucun geste ne pose est ramenée, et dite avec ses mots** — la plus
+/// épaisse du réglage (5), la plus fine (1) ; ce qui n'est pas un nombre devient l'épaisseur par
+/// défaut ; une épaisseur du réglage ne change pas d'un bit ; ramener deux fois ne change rien.
 #[test]
 fn bug_188_l_epaisseur_d_une_fleche_est_celle_qu_un_geste_pose() {
     use crate::arrow::aspect::{EPAISSEUR, EPAISSEURS};
@@ -149,18 +154,18 @@ fn bug_188_l_epaisseur_d_une_fleche_est_celle_qu_un_geste_pose() {
         ("nan", f64::NAN),
         ("trois", 3.0),
     ] {
-        let mut f = Annotation::arrow(id, 0.0, 0.0, 10.0, 10.0);
-        if let Annotation::Arrow { stroke_width, .. } = &mut f {
-            *stroke_width = Some(e);
-        }
-        tableau.annotations.push(f);
+        tableau.annotations.push(fleche(id, e));
     }
     let ramenes = store.project.ramener_au_monde();
-    let ids: Vec<&str> = ramenes.iter().map(|(id, _)| id.as_str()).collect();
+    let ids: Vec<&str> = ramenes.iter().map(Ramene::id).collect();
     assert_eq!(
         ids,
         ["enorme", "fine", "nan"],
         "l'épaisseur du réglage n'y est pas"
+    );
+    assert!(
+        (ramenes.iter()).all(|r| matches!(r, Ramene::Epaisseur { .. })),
+        "une épaisseur n'est pas un nœud hors du monde"
     );
     let lues: Vec<f64> = (store.project.boards[0].annotations.iter())
         .filter_map(|a| match a {
@@ -169,12 +174,63 @@ fn bug_188_l_epaisseur_d_une_fleche_est_celle_qu_un_geste_pose() {
         })
         .collect();
     assert_eq!(lues, [EPAISSEURS[3].0, EPAISSEURS[0].0, EPAISSEUR, 3.0]);
-    let phrase = phrase_du_monde(&ramenes).expect("il le dit");
-    assert!(
-        phrase.contains("épaisseur") && phrase.contains("au plus 5"),
-        "{phrase}"
+    assert_eq!(
+        phrase_du_monde(&ramenes).as_deref(),
+        Some(
+            "3 flèches avaient une épaisseur qu'aucun geste ne pose : elles sont dessinées \
+             entre 1 et 5. Le fichier les garde telles quelles tant que tu ne les changes pas."
+        )
     );
     assert!(store.project.ramener_au_monde().is_empty(), "idempotent");
+}
+
+/// **🐞 188 : la phrase exacte** (les mots du chef du 18/12 à 9 h 01) — une flèche, un nombre qui
+/// n'en est pas un ; et le monde garde sa phrase, à côté.
+#[test]
+fn bug_188_l_epaisseur_ramenee_se_dit_avec_ses_mots() {
+    let dire = |e: f64| {
+        let mut store = Store::new("une");
+        store.project.boards[0].annotations.push(fleche("f", e));
+        phrase_du_monde(&store.project.ramener_au_monde()).expect("il le dit")
+    };
+    assert_eq!(
+        dire(1e12),
+        "Une flèche avait une épaisseur de 10¹², qu'aucun geste ne pose : elle est dessinée à 5. \
+         Le fichier la garde telle quelle tant que tu ne la changes pas."
+    );
+    assert_eq!(
+        dire(2.5e-7),
+        "Une flèche avait une épaisseur de 2,5 × 10⁻⁷, qu'aucun geste ne pose : elle est \
+         dessinée à 1. Le fichier la garde telle quelle tant que tu ne la changes pas."
+    );
+    assert_eq!(
+        dire(f64::NAN),
+        "Une flèche avait une épaisseur qui n'est pas un nombre : elle est dessinée à 2. Le \
+         fichier la garde telle quelle tant que tu ne la changes pas."
+    );
+    let mut store = hors_du_monde();
+    store.project.boards[0]
+        .annotations
+        .push(fleche("epaisse", 7.5));
+    let phrase = phrase_du_monde(&store.project.ramener_au_monde()).expect("il le dit");
+    assert!(
+        phrase.starts_with(
+            "4 nœud(s) hors du monde de Glucose (±8388608 px) ou de taille impossible"
+        ) && phrase.ends_with(
+            " ; Une flèche avait une épaisseur de 7,5, qu'aucun geste ne pose : elle est \
+                 dessinée à 5. Le fichier la garde telle quelle tant que tu ne la changes pas."
+        ),
+        "{phrase}"
+    );
+}
+
+/// Une flèche de cette épaisseur.
+fn fleche(id: &str, e: f64) -> Annotation {
+    let mut f = Annotation::arrow(id, 0.0, 0.0, 10.0, 10.0);
+    if let Annotation::Arrow { stroke_width, .. } = &mut f {
+        *stroke_width = Some(e);
+    }
+    f
 }
 
 /// **🐞 188 : le réglage n'écrit que ce qu'un fichier peut porter** — la même borne.
