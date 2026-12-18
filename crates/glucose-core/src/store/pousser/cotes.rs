@@ -108,7 +108,7 @@ pub(super) fn balayer_compte(
     cadre: Rect,
     neuve: Rect,
 ) -> (Vec<(usize, Rect)>, u64) {
-    balayer_le_cote(voisins, cadre, neuve, &|_| None)
+    balayer_le_cote(voisins, cadre, neuve, &|_| None, true)
 }
 
 /// **Le balayage, et ce que la garantie lui confie** : `choix(i)` dit du voisin `i` qu'on recouvre
@@ -120,6 +120,7 @@ fn balayer_le_cote(
     cadre: Rect,
     neuve: Rect,
     choix: &dyn Fn(usize) -> Option<bool>,
+    a_la_portee: bool,
 ) -> (Vec<(usize, Rect)>, u64) {
     // Un pousseur dont le bas n'avance pas ne pousse rien : le haut qu'il donne à un voisin
     // (`bas + min(ECART, écart)`) ne dépasse jamais le haut de ce voisin ; et la garantie ne confie
@@ -148,9 +149,18 @@ fn balayer_le_cote(
     // de 6 000 cartes poussées était quadratique (🐞 69, fiche 299).
     let mut pousseurs = Pousseurs::new(voisins);
     pousseurs.ajouter(cadre, neuve);
+    // **La portée** (🐞 194) : un pousseur passé de `p` à `n` donne à `c` au plus `n.bas + ECART`
+    // (`haut_pour` : `n.bas + min(ECART, c.haut − p.bas)`). Par haut croissant, le premier voisin
+    // dont le haut atteint la plus basse des boîtes neuves plus `ECART` ne bouge pas, ni aucun
+    // après lui : le balayage s'arrête là où la poussée meurt, au lieu de relire tout le niveau.
+    // Ce que la garantie confie recouvre `neuve` : son haut est avant la portée.
+    let mut portee = neuve.bottom() + ECART;
     let mut pousses = Vec::new();
     for i in ordre.into_iter().map(|(_, i)| i) {
         let (rang, c) = voisins[i];
+        if a_la_portee && c.top >= portee {
+            break;
+        }
         let mut haut = pousseurs.haut_pour(c);
         if choix(i) == Some(true) {
             // Recouvert : sous le pousseur, l'écart d'origine gardé (au plus `ECART`) — `ECART`
@@ -165,6 +175,7 @@ fn balayer_le_cote(
             let descendu = Rect { top: haut, ..c };
             pousses.push((rang, descendu));
             pousseurs.ajouter(c, descendu);
+            portee = portee.max(descendu.bottom() + ECART);
         }
     }
     (pousses, pousseurs.lectures.get())
@@ -182,6 +193,17 @@ pub(in crate::store) fn pousser_les_voisins(
     cadre: Rect,
     neuve: Rect,
 ) -> Vec<(usize, Rect)> {
+    pousser_jusqu_a(voisins, cadre, neuve, true)
+}
+
+/// La loi, le balayage arrêté à sa portée ou non : sans elle, il relit tout le niveau — la loi
+/// d'avant le 🐞 194, que l'épreuve d'équivalence (`portee_tests.rs`) lui compare.
+pub(super) fn pousser_jusqu_a(
+    voisins: &[(usize, Rect)],
+    cadre: Rect,
+    neuve: Rect,
+    a_la_portee: bool,
+) -> Vec<(usize, Rect)> {
     let (haut, bas) = (cadre.top.max(neuve.top), cadre.bottom().min(neuve.bottom()));
     let bande = Rect::new(neuve.left, haut, neuve.width, (bas - haut).max(0.0));
     let confies: Vec<Option<Cote>> = (voisins.iter())
@@ -196,7 +218,7 @@ pub(in crate::store) fn pousser_les_voisins(
         }
         let vus: Vec<(usize, Rect)> = voisins.iter().map(|&(r, c)| (r, cote.vue(c))).collect();
         let choix = |i: usize| confies[i].map(|c| c == cote);
-        let (faits, _) = balayer_le_cote(&vus, cote.vue(cadre), pousseur, &choix);
+        let (faits, _) = balayer_le_cote(&vus, cote.vue(cadre), pousseur, &choix, a_la_portee);
         for (rang, v) in faits {
             let n = cote.rendue(v);
             match place.get(&rang) {

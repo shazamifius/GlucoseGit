@@ -1,0 +1,58 @@
+[
+  {
+    "nom": "🐞 194 — le balayage relit tout",
+    "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
+    "avant": "if a_la_portee && c.top >= portee {",
+    "apres": "if false && c.top >= portee {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — la portée sans son écart",
+    "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
+    "avant": "let mut portee = neuve.bottom() + ECART;",
+    "apres": "let mut portee = neuve.bottom();",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — la portée ne suit pas la cascade",
+    "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
+    "avant": "            portee = portee.max(descendu.bottom() + ECART);\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  },
+  {
+    "nom": "🐞 194 — la cascade sans son écart",
+    "fichier": "crates/glucose-core/src/store/pousser/cotes.rs",
+    "avant": "portee = portee.max(descendu.bottom() + ECART);",
+    "apres": "portee = portee.max(descendu.bottom());",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "pousser"
+    ]
+  }
+]
