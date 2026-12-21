@@ -296,6 +296,9 @@ impl GlucoseApp {
             UiAction::AddBoard => self.ajouter_un_onglet(),
             UiAction::ListeDesOnglets => self.ouvrir_la_liste_des_onglets(),
             UiAction::MiseAJour => self.toucher_la_ligne_de_mise_a_jour(),
+            UiAction::DireLeTemoin(synchro) => self
+                .ui
+                .show_toast_a_lire(crate::ui::bande::phrase_du_temoin(synchro)),
             UiAction::MinimapPan(wx, wy) => {
                 self.minimap_tenue = true;
                 self.center_view_on(wx, wy, screen);
@@ -341,7 +344,7 @@ fn se_fait_dans_le_passe(action: &UiAction) -> bool {
         A::TogglePlugins | A::TogglePreset | A::ToggleDomains | A::SelectBoard(_) => true,
         A::OuvrirLeRideau(_) | A::MontrerLeRideau(_) | A::VolerVersLeMur(_) => true,
         A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) | A::MiseAJour => true,
-        A::ListeDesOnglets => true,
+        A::ListeDesOnglets | A::DireLeTemoin(_) => true,
         A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
         A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,
     }

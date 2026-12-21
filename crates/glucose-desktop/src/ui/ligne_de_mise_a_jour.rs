@@ -89,12 +89,12 @@ fn mots(cause: Cause) -> [String; 2] {
     }
 }
 
-/// **Où elle se pose** : son texte, à droite contre le témoin du partage (ou le bord), et sa
-/// boîte — `[x, y, largeur, hauteur]`, celle du dessin et celle du toucher (loi L4).
-fn place(ui: &UiState, typo: &Typography, largeur: f32) -> Option<(String, f32, [f32; 4])> {
+/// **Où elle se pose** : son texte, à droite contre `fin` — le bord du témoin du partage, ou
+/// celui de la fenêtre ([`super::onglets::bord_du_temoin`]) —, et sa boîte — `[x, y, largeur,
+/// hauteur]`, celle du dessin et celle du toucher (loi L4).
+fn place(ui: &UiState, typo: &Typography, fin: f32) -> Option<(String, f32, [f32; 4])> {
     let [long, court] = ui.mise_a_jour.as_ref()?.formes();
     let (s, y, h) = (ui.scale(), ui.topbar_height(), ui.tabs_height());
-    let fin = super::bande::bord_du_temoin(ui, typo, largeur);
     let x_de = |texte: &str| {
         let mot = typo.measure_text(texte, super::onglets::CORPS * s, Face::Regular);
         fin - 12.0 * s - mot.0
@@ -111,29 +111,23 @@ fn place(ui: &UiState, typo: &Typography, largeur: f32) -> Option<(String, f32, 
 }
 
 /// **Sa boîte**, pour le toucher et pour Windows qui doit la laisser au clic.
-pub fn boite(ui: &UiState, typo: &Typography, largeur: f32) -> Option<[f32; 4]> {
-    place(ui, typo, largeur).map(|(_, _, b)| b)
+pub fn boite(ui: &UiState, typo: &Typography, fin: f32) -> Option<[f32; 4]> {
+    place(ui, typo, fin).map(|(_, _, b)| b)
 }
 
 /// **Le toucher tombe-t-il sur elle, et fait-elle quelque chose ?**
-pub fn sous(ui: &UiState, typo: &Typography, largeur: f32, (x, y): (f32, f32)) -> bool {
+pub fn sous(ui: &UiState, typo: &Typography, fin: f32, (x, y): (f32, f32)) -> bool {
     let touchable = ui.mise_a_jour.as_ref().is_some_and(Ligne::touchable);
-    let dedans = boite(ui, typo, largeur)
+    let dedans = boite(ui, typo, fin)
         .is_some_and(|[bx, by, bw, bh]| x >= bx && x < bx + bw && y >= by && y < by + bh);
     touchable && dedans
 }
 
 /// **La dessine** : son fond couvre un onglet qui irait jusque-là, elle se lit toujours ; un
 /// bouton est souligné.
-pub fn dessiner(
-    pixmap: &mut PixmapMut,
-    ui: &UiState,
-    typo: &Typography,
-    theme: &Theme,
-    largeur: f32,
-) {
+pub fn dessiner(pixmap: &mut PixmapMut, ui: &UiState, typo: &Typography, theme: &Theme, fin: f32) {
     let (Some((texte, x, [gx, gy, gw, gh])), Some(ligne)) =
-        (place(ui, typo, largeur), ui.mise_a_jour.as_ref())
+        (place(ui, typo, fin), ui.mise_a_jour.as_ref())
     else {
         return;
     };

@@ -75,13 +75,12 @@ impl Pinceau {
             &barre,
             survole_btn,
         );
+        let temoin = crate::ui::onglets::temoin(store, ui, &self.typo, largeur);
         render_board_tabs(
             &mut vue,
-            ui,
-            &self.typo,
-            &self.theme,
+            (ui, &self.typo, &self.theme),
             largeur,
-            &onglets,
+            (&onglets, temoin.as_ref()),
             survole_tab,
         );
         pixmap

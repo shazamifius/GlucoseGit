@@ -38,8 +38,8 @@ use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
 use glucose_core::report::Melange;
 use glucose_core::store::Store;
-pub(crate) use rangee::bord_du_temoin;
 use rangee::render_board_tabs;
+pub(crate) use rangee::{bord_du_mot, mots_du_temoin, phrase_du_temoin};
 use tiny_skia::{Color, Pixmap, PixmapMut, Rect};
 
 /// Tout ce dont l'aspect de la bande dépend.
@@ -54,6 +54,8 @@ pub struct BandeKey {
     /// Combien d'agents attendent sa réponse : le petit nombre de « Collaborer ».
     attend: usize,
     synchro: Option<super::Synchro>,
+    /// Le mot du témoin du partage : sa phrase entière ou sa forme courte (🐞 198).
+    temoin: Option<String>,
     /// La ligne de la mise à jour (🐞 189), par ses mots : ils disent tout ce qu'elle montre.
     mise_a_jour: Option<String>,
     images: usize,
@@ -132,7 +134,7 @@ fn dire_les_zones(
     (ui, typo): (&UiState, &Typography),
     largeur: f32,
     barre: &TopbarLayout,
-    onglets: &[TabButtonLayout],
+    (onglets, temoin): (&[TabButtonLayout], Option<&super::onglets::Temoin>),
 ) {
     let boite = |x: f32, y: f32, l: f32, h: f32| {
         [
@@ -154,9 +156,19 @@ fn dire_les_zones(
         .map(|b| boite(b.x, b.y, b.w, b.h))
         .collect();
     tenus.extend(onglets.iter().map(|t| boite(t.x, t.y, t.width, t.height)));
+    let bord = temoin.map_or(largeur, |t| t.bord);
     tenus.extend(
-        super::ligne_de_mise_a_jour::boite(ui, typo, largeur).map(|[x, y, l, h]| boite(x, y, l, h)),
+        super::ligne_de_mise_a_jour::boite(ui, typo, bord).map(|[x, y, l, h]| boite(x, y, l, h)),
     );
+    // Le témoin se touche (🐞 198) : il dit sa phrase entière.
+    tenus.extend(temoin.map(|t| {
+        boite(
+            t.bord,
+            ui.topbar_height(),
+            largeur - t.bord,
+            ui.tabs_height(),
+        )
+    }));
     tenus.extend(
         super::cadre::boutons(ui, largeur)
             .iter()
@@ -200,7 +212,7 @@ fn cle_de(
     (ui, theme): (&UiState, &Theme),
     largeur: f32,
     images: usize,
-    (onglets, survol): (&[TabButtonLayout], Survol),
+    (onglets, temoin, survol): (&[TabButtonLayout], Option<&super::onglets::Temoin>, Survol),
 ) -> BandeKey {
     BandeKey {
         largeur: largeur.to_bits(),
@@ -210,6 +222,7 @@ fn cle_de(
         porte: ui.porte_ouverte,
         attend: ui.agent_attend,
         synchro: ui.synchro,
+        temoin: temoin.map(|t| t.mot.clone()),
         mise_a_jour: ui
             .mise_a_jour
             .as_ref()
@@ -237,11 +250,17 @@ pub(super) fn tenir_la_bande(
     let images = store.nombre_d_images();
     let barre = la_barre(largeur, ui, typo, images);
     let onglets = layout_tabs(store, ui, typo, largeur);
+    let temoin = super::onglets::temoin(store, ui, typo, largeur);
     if ui.cadre_maison {
-        dire_les_zones((ui, typo), largeur, &barre, &onglets);
+        dire_les_zones((ui, typo), largeur, &barre, (&onglets, temoin.as_ref()));
     }
     let survol = survol_ici(&barre, &onglets, ui, largeur, pointer);
-    let cle = cle_de((ui, theme), largeur, images, (&onglets, survol));
+    let cle = cle_de(
+        (ui, theme),
+        largeur,
+        images,
+        (&onglets, temoin.as_ref(), survol),
+    );
     let hauteur = ui.header_height().ceil() as u32;
     let perime = ui
         .bande_cache
@@ -273,11 +292,9 @@ pub(super) fn tenir_la_bande(
             }
             render_board_tabs(
                 &mut vue,
-                ui,
-                typo,
-                theme,
+                (ui, typo, theme),
                 largeur,
-                &onglets,
+                (&onglets, temoin.as_ref()),
                 cle.survol.onglet,
             );
             super::cadre::dessiner(&mut vue, ui, theme, largeur, cle.survol.cadre);

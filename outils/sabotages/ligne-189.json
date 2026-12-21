@@ -1,382 +1,382 @@
 [
- {
-  "nom": "189, la ligne — « Plus tard » retire la ligne",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);",
-  "apres": "        self.ui.mise_a_jour = None;\n        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — le toucher ne rouvre pas la question",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "            Some(Ligne::Proposee(p)) => self.proposer_la_mise_a_jour(p),",
-  "apres": "            Some(Ligne::Proposee(_)) => {}",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — le toucher ne réessaie pas",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "                    veille.reessayer();\n",
-  "apres": "\n",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — l'échec ne se dit pas dans la ligne",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "                Nouvelle::Injoignable(_, r) => self.dire_l_echec_de_la_verification(r.cause),",
-  "apres": "                Nouvelle::Injoignable(..) => {}",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la vérification réussie ne retire pas l'échec",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "                Nouvelle::AJour(_) => self.ui.mise_a_jour = None,",
-  "apres": "                Nouvelle::AJour(_) => {}",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — un échec chasse la version connue",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "        if connue.is_none() {",
-  "apres": "        if connue.is_none() || true {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la question repasse à chaque retour",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "        if deja.is_some_and(|d| d.version == p.version) {",
-  "apres": "        if deja.is_some_and(|d| d.version == p.version) && false {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la ligne disparaît une fois l'APK confié",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "                Nouvelle::Prete(installeur) => {\n                    self.revenir_a_la_proposition();",
-  "apres": "                Nouvelle::Prete(installeur) => {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — l'application n'écrit plus le cycle",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "            self.chronique.noter_la_mise_a_jour(ligne(&nouvelle));",
-  "apres": "            let _ = ligne(&nouvelle);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — « Plus tard » n'est plus écrit",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);\n        self.chronique.noter_la_mise_a_jour(maj);",
-  "apres": "        let _ = MiseAJour::etape(Etape::Reportee).de(&p.version);",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — le retour au premier plan ne revérifie plus",
-  "fichier": "crates/glucose-desktop/src/app/vie.rs",
-  "avant": "        self.reverifier_la_mise_a_jour();\n",
-  "apres": "\n",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — le 404 pris pour le réseau",
-  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
-  "avant": "            crate::plateforme::Refus::Statut(code) => Cause::Serveur(code),",
-  "apres": "            crate::plateforme::Refus::Statut(_) => Cause::Reseau,",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la clé de la bande oublie la ligne",
-  "fichier": "crates/glucose-desktop/src/ui/bande.rs",
-  "avant": "            .map(super::ligne_de_mise_a_jour::Ligne::texte),",
-  "apres": "            .map(super::ligne_de_mise_a_jour::Ligne::texte).and(None),",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la ligne n'est jamais dessinée",
-  "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
-  "avant": "    super::super::ligne_de_mise_a_jour::dessiner(pixmap, ui, typo, theme, width);\n",
-  "apres": "\n",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — le toucher ne tombe pas sur la ligne",
-  "fichier": "crates/glucose-desktop/src/ui.rs",
-  "avant": "        if ligne_de_mise_a_jour::sous(ui, typo, screen_w, (x, y)) {",
-  "apres": "        if false && ligne_de_mise_a_jour::sous(ui, typo, screen_w, (x, y)) {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — un téléchargement en cours se touche",
-  "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
-  "avant": "        !matches!(self, Self::EnCours(_) | Self::Verifie)",
-  "apres": "        true",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — pas de forme courte au téléphone",
-  "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
-  "avant": "    let (texte, x) = if x_long >= 10.0 * s {",
-  "apres": "    let (texte, x) = if true {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la ligne recouvre le témoin du partage",
-  "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
-  "avant": "        x_du_temoin(&mot_du_temoin(synchro), typo, s, largeur) - 20.0 * s",
-  "apres": "        largeur",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- },
- {
-  "nom": "189, la ligne — la ligne changée ne demande pas d'image",
-  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
-  "avant": "        if avant.is_some_and(|a| a != self.ui.mise_a_jour) {",
-  "apres": "        if avant.is_some_and(|a| a != self.ui.mise_a_jour) && false {",
-  "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "bug_189"
-  ]
- }
+  {
+    "nom": "189, la ligne — « Plus tard » retire la ligne",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);",
+    "apres": "        self.ui.mise_a_jour = None;\n        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — le toucher ne rouvre pas la question",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "            Some(Ligne::Proposee(p)) => self.proposer_la_mise_a_jour(p),",
+    "apres": "            Some(Ligne::Proposee(_)) => {}",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — le toucher ne réessaie pas",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "                    veille.reessayer();\n",
+    "apres": "\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — l'échec ne se dit pas dans la ligne",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "                Nouvelle::Injoignable(_, r) => self.dire_l_echec_de_la_verification(r.cause),",
+    "apres": "                Nouvelle::Injoignable(..) => {}",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la vérification réussie ne retire pas l'échec",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "                Nouvelle::AJour(_) => self.ui.mise_a_jour = None,",
+    "apres": "                Nouvelle::AJour(_) => {}",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — un échec chasse la version connue",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "        if connue.is_none() {",
+    "apres": "        if connue.is_none() || true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la question repasse à chaque retour",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "        if deja.is_some_and(|d| d.version == p.version) {",
+    "apres": "        if deja.is_some_and(|d| d.version == p.version) && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la ligne disparaît une fois l'APK confié",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "                Nouvelle::Prete(installeur) => {\n                    self.revenir_a_la_proposition();",
+    "apres": "                Nouvelle::Prete(installeur) => {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — l'application n'écrit plus le cycle",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "            self.chronique.noter_la_mise_a_jour(ligne(&nouvelle));",
+    "apres": "            let _ = ligne(&nouvelle);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — « Plus tard » n'est plus écrit",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "        let maj = MiseAJour::etape(Etape::Reportee).de(&p.version);\n        self.chronique.noter_la_mise_a_jour(maj);",
+    "apres": "        let _ = MiseAJour::etape(Etape::Reportee).de(&p.version);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — le retour au premier plan ne revérifie plus",
+    "fichier": "crates/glucose-desktop/src/app/vie.rs",
+    "avant": "        self.reverifier_la_mise_a_jour();\n",
+    "apres": "\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — le 404 pris pour le réseau",
+    "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+    "avant": "            crate::plateforme::Refus::Statut(code) => Cause::Serveur(code),",
+    "apres": "            crate::plateforme::Refus::Statut(_) => Cause::Reseau,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la clé de la bande oublie la ligne",
+    "fichier": "crates/glucose-desktop/src/ui/bande.rs",
+    "avant": "            .map(super::ligne_de_mise_a_jour::Ligne::texte),",
+    "apres": "            .map(super::ligne_de_mise_a_jour::Ligne::texte).and(None),",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la ligne n'est jamais dessinée",
+    "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
+    "avant": "    super::super::ligne_de_mise_a_jour::dessiner(pixmap, ui, typo, theme, bord);\n",
+    "apres": "\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — le toucher ne tombe pas sur la ligne",
+    "fichier": "crates/glucose-desktop/src/ui.rs",
+    "avant": "        if ligne_de_mise_a_jour::sous(ui, typo, bord, (x, y)) {",
+    "apres": "        if false && ligne_de_mise_a_jour::sous(ui, typo, bord, (x, y)) {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — un téléchargement en cours se touche",
+    "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
+    "avant": "        !matches!(self, Self::EnCours(_) | Self::Verifie)",
+    "apres": "        true",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — pas de forme courte au téléphone",
+    "fichier": "crates/glucose-desktop/src/ui/ligne_de_mise_a_jour.rs",
+    "avant": "    let (texte, x) = if x_long >= 10.0 * s {",
+    "apres": "    let (texte, x) = if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la ligne recouvre le témoin du partage",
+    "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
+    "avant": "    x_du_temoin(mot, typo, s, largeur) - 20.0 * s\n",
+    "apres": "    largeur\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  },
+  {
+    "nom": "189, la ligne — la ligne changée ne demande pas d'image",
+    "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+    "avant": "        if avant.is_some_and(|a| a != self.ui.mise_a_jour) {",
+    "apres": "        if avant.is_some_and(|a| a != self.ui.mise_a_jour) && false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_189"
+    ]
+  }
 ]

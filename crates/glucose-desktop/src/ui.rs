@@ -171,6 +171,8 @@ pub enum UiAction {
     MinimapPan(f64, f64),
     /// La ligne de la mise à jour, touchée : rouvrir la question, ou réessayer (🐞 189).
     MiseAJour,
+    /// Le témoin du partage, touché : sa phrase entière, en toast (🐞 198).
+    DireLeTemoin(Synchro),
 }
 
 pub struct UiState {
@@ -561,8 +563,13 @@ pub fn handle_ui_click(
             }
         }
     } else if y >= topbar_h && y < header_h {
-        // La ligne de la mise à jour couvre les onglets qui iraient jusque-là (🐞 189).
-        if ligne_de_mise_a_jour::sous(ui, typo, screen_w, (x, y)) {
+        // Le témoin du partage dit sa phrase entière (🐞 198) ; la ligne de la mise à jour, à
+        // sa gauche, couvre les onglets qui iraient jusque-là (🐞 189).
+        let bord = onglets::bord_du_temoin(store, ui, typo, screen_w);
+        if let Some(synchro) = ui.synchro.filter(|_| x >= bord) {
+            return Some(UiAction::DireLeTemoin(synchro));
+        }
+        if ligne_de_mise_a_jour::sous(ui, typo, bord, (x, y)) {
             return Some(UiAction::MiseAJour);
         }
         // Les onglets : la même géométrie que le dessin (loi L4).

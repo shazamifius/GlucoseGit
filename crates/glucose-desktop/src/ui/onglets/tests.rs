@@ -74,12 +74,10 @@ fn bug_190_au_telephone_chaque_onglet_s_atteint() {
         ui.scale_factor = 3.0;
         ui.synchro = synchro;
         ui.mise_a_jour = ligne;
-        let fin = boite(&ui, &typo, l).map_or_else(
-            || crate::ui::bande::bord_du_temoin(&ui, &typo, l),
-            |[x, ..]| x,
-        );
         for actif in [&ids[0], &ids[11], &ids[23]] {
             store.set_active_board_id(actif);
+            let bord = bord_du_temoin(&store, &ui, &typo, l);
+            let fin = boite(&ui, &typo, bord).map_or(bord, |[x, ..]| x);
             let rangee = layout_tabs(&store, &ui, &typo, l);
             for b in &rangee {
                 assert!(
@@ -232,4 +230,50 @@ fn bug_190_la_liste_ne_prend_rien_sans_onglet_cache() {
     assert_eq!(super::montres(&[pas(true)], 80.0, 50.0), vec![Some(20.0)]);
     let retraits = super::montres(&[pas(false), pas(true)], 180.0, 50.0);
     assert_eq!(retraits, vec![None, Some(0.0)]);
+}
+
+/// **🐞 198 : au téléphone, le témoin d'une synchro coupée laisse leur place aux onglets**, et
+/// son nombre en attente se lit encore ; touché, il dit sa phrase entière. Sur un écran large,
+/// il garde sa phrase entière. Au moto g54 (1080 × 2400 à 2,75), la phrase entière prenait la
+/// moitié de la rangée : « Mes idées du moment » devenait « Mes i… » ; avec « Board 2 »
+/// ouvert, entier, « Canvas Principal » se cachait derrière « … 1 » (au pilote, le 21/12).
+#[test]
+fn bug_198_le_temoin_laisse_leur_place_aux_onglets() {
+    use crate::ui::{handle_ui_click, Synchro, UiAction};
+    let typo = Typography::new();
+    let mut ui = UiState::new();
+    ui.synchro = Some(Synchro::Coupee(2));
+    ui.scale_factor = 2.75;
+    let l = 1080.0;
+    // Deux noms courts tiennent ensemble ; un long, seul, garde son nom entier.
+    for (nom, attendus) in [
+        ("Board 2", ["Canvas Principal", "Board 2", "+"]),
+        ("Mes idées du moment", ["Mes idées du moment", "… 1", "+"]),
+    ] {
+        let mut store = Store::new("telephone");
+        let ouvert = store.add_board(nom);
+        store.set_active_board_id(&ouvert);
+        let t = temoin(&store, &ui, &typo, l).expect("le témoin");
+        assert_eq!(t.mot, "coupée · 2", "le nombre en attente se lit");
+        let rangee = layout_tabs(&store, &ui, &typo, l);
+        let noms: Vec<&str> = rangee.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(noms, attendus, "les onglets entiers, à leur place");
+        assert!(rangee.iter().all(|b| b.x + b.width <= t.bord + 0.5));
+    }
+    let store = Store::new("telephone");
+    let t = temoin(&store, &ui, &typo, l).expect("le témoin");
+    let y = ui.topbar_height() + ui.tabs_height() / 2.0;
+    assert_eq!(
+        handle_ui_click((t.bord + l) / 2.0, y, l, 2400.0, &store, &mut ui, &typo),
+        Some(UiAction::DireLeTemoin(Synchro::Coupee(2))),
+        "le témoin se touche"
+    );
+    assert!(crate::ui::bande::phrase_du_temoin(Synchro::Coupee(2))
+        .contains("Synchro coupée · 2 en attente"));
+    ui.scale_factor = 1.0;
+    let large = temoin(&store, &ui, &typo, 1440.0).expect("le témoin");
+    assert_eq!(
+        large.mot, "synchro coupée · 2 en attente",
+        "un écran large ne change rien"
+    );
 }

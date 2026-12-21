@@ -1,9 +1,23 @@
 [
   {
-    "nom": "🐞 190 — la rangée passe sous la ligne et le témoin",
+    "nom": "🐞 190 — la rangée passe sous la ligne",
     "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
-    "avant": "        || super::bande::bord_du_temoin(ui, typo, largeur),\n        |[x, ..]| x,",
-    "apres": "        || largeur,\n        |_| largeur,",
+    "avant": "    super::ligne_de_mise_a_jour::boite(ui, typo, bord).map_or(bord, |[x, ..]| x)",
+    "apres": "    super::ligne_de_mise_a_jour::boite(ui, typo, bord).map_or(bord, |_| bord)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — la rangée passe sous le témoin",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    let bord = choisir_le_temoin(&onglets, ui, typo, largeur).map_or(largeur, |t| t.bord);",
+    "apres": "    let bord = largeur;",
     "cmd": [
       "cargo",
       "test",

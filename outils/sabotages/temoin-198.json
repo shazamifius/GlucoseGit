@@ -1,0 +1,86 @@
+[
+  {
+    "nom": "🐞 198 — le témoin garde toujours sa phrase entière",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    Some(if coute { court } else { entier })",
+    "apres": "    Some(entier)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_198"
+    ]
+  },
+  {
+    "nom": "🐞 198 — le témoin prend toujours sa forme courte",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    Some(if coute { court } else { entier })",
+    "apres": "    Some(court)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_198"
+    ]
+  },
+  {
+    "nom": "🐞 198 — seul l'onglet ouvert compte (« Canvas Principal » se cache)",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    let coute = retraits(onglets, ui, typo, entier.bord) != retraits(onglets, ui, typo, court.bord);",
+    "apres": "    let coute = onglets.iter().zip(retraits(onglets, ui, typo, entier.bord)).any(|(o, r)| o.actif && r != Some(0.0));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_198"
+    ]
+  },
+  {
+    "nom": "🐞 198 — la rangée ne lit pas le bord du témoin choisi",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    let retraits = retraits(&onglets, ui, typo, bord);",
+    "apres": "    let retraits = retraits(&onglets, ui, typo, bord - 200.0);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_198"
+    ]
+  },
+  {
+    "nom": "🐞 198 — la forme courte perd le nombre",
+    "fichier": "crates/glucose-desktop/src/ui/bande/rangee.rs",
+    "avant": "            format!(\"coupée · {n}\"),",
+    "apres": "            \"coupée\".into(),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_198"
+    ]
+  },
+  {
+    "nom": "🐞 198 — le témoin ne se touche pas",
+    "fichier": "crates/glucose-desktop/src/ui.rs",
+    "avant": "        if let Some(synchro) = ui.synchro.filter(|_| x >= bord) {",
+    "apres": "        if let Some(synchro) = ui.synchro.filter(|_| x >= bord && false) {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_198"
+    ]
+  }
+]

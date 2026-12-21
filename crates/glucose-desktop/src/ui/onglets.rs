@@ -24,6 +24,9 @@ const ESPACE: f32 = 4.0;
 /// La croix d'un onglet et l'écart qui la sépare du nom — ceux de Glucose Tauri (14 et 6).
 const CROIX: f32 = 14.0;
 const ECART: f32 = 6.0;
+/// Où la rangée commence, et la place du « + » qui la finit, en points.
+const DEBUT: f32 = 8.0;
+const PLUS: f32 = 30.0;
 /// La largeur du champ de renommage — celle de Glucose Tauri (`width: 100`).
 pub(super) const CHAMP: f32 = 100.0;
 
@@ -119,27 +122,13 @@ pub fn layout_tabs(
 ) -> Vec<TabButtonLayout> {
     let s = ui.scale();
     let onglets = mesurer(store, ui, typo);
-    let (debut, plus) = (8.0 * s, 30.0 * s);
-    let pas: Vec<Pas> = onglets
-        .iter()
-        .map(|o| Pas {
-            plein: o.largeur + ESPACE * s,
-            minimum: o.largeur - o.texte + o.texte_minimum + ESPACE * s,
-            ouvert: o.actif,
-        })
-        .collect();
-    // « … N » prend au plus la place de « … » suivi du nombre de tous les onglets.
-    let reserve = largeur_des_caches(onglets.len(), typo, s) + ESPACE * s;
-    let retraits = montres(
-        &pas,
-        fin_de_la_rangee(ui, typo, largeur) - debut - plus,
-        reserve,
-    );
+    let bord = choisir_le_temoin(&onglets, ui, typo, largeur).map_or(largeur, |t| t.bord);
+    let retraits = retraits(&onglets, ui, typo, bord);
     let mut rangee = Rangee {
         s,
         y: ui.topbar_height(),
         hauteur: TABS_HEIGHT * s,
-        x: debut,
+        x: DEBUT * s,
         boutons: Vec::new(),
     };
     for (o, retire) in onglets.iter().zip(&retraits) {
@@ -152,8 +141,65 @@ pub fn layout_tabs(
         let w = largeur_des_caches(caches, typo, s);
         rangee.bouton(Bouton::Caches(caches), format!("… {caches}"), w);
     }
-    rangee.bouton(Bouton::Plus, "+".into(), plus);
+    rangee.bouton(Bouton::Plus, "+".into(), PLUS * s);
     rangee.boutons
+}
+
+/// Ce qu'on retire au pas de chaque onglet, ou rien s'il se cache, quand le témoin du partage
+/// commence à `bord`.
+fn retraits(onglets: &[Mesure], ui: &UiState, typo: &Typography, bord: f32) -> Vec<Option<f32>> {
+    let s = ui.scale();
+    let pas: Vec<Pas> = onglets
+        .iter()
+        .map(|o| Pas {
+            plein: o.largeur + ESPACE * s,
+            minimum: o.largeur - o.texte + o.texte_minimum + ESPACE * s,
+            ouvert: o.actif,
+        })
+        .collect();
+    // « … N » prend au plus la place de « … » suivi du nombre de tous les onglets.
+    let reserve = largeur_des_caches(onglets.len(), typo, s) + ESPACE * s;
+    let place = fin_de_la_rangee(ui, typo, bord) - (DEBUT + PLUS) * s;
+    montres(&pas, place, reserve)
+}
+
+/// **Le témoin du partage tel qu'il se pose** : son mot, et où son fond commence.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Temoin {
+    pub mot: String,
+    pub bord: f32,
+}
+
+/// **Le témoin du partage, s'il y en a un** (🐞 198) : sa phrase entière tant qu'elle ne coûte
+/// rien aux onglets ; dès qu'elle coupe ou cache un onglet que sa forme courte laisserait voir,
+/// sa forme courte, qui garde le rond, le signe de la coupure et le nombre. C'est la place qui
+/// décide, sans seuil : au téléphone debout, « synchro coupée · 2 en attente » prenait la
+/// moitié de la rangée — le nom de l'onglet ouvert coupé, ou l'autre onglet caché derrière
+/// « … 1 » ; sur un écran large, rien ne change. La phrase entière se lit en le touchant.
+pub fn temoin(store: &Store, ui: &UiState, typo: &Typography, largeur: f32) -> Option<Temoin> {
+    choisir_le_temoin(&mesurer(store, ui, typo), ui, typo, largeur)
+}
+
+/// **Où le témoin commence** — le bord de la fenêtre sans lui : ce qui se pose à sa gauche
+/// (la ligne de la mise à jour, les onglets) s'arrête là.
+pub fn bord_du_temoin(store: &Store, ui: &UiState, typo: &Typography, largeur: f32) -> f32 {
+    temoin(store, ui, typo, largeur).map_or(largeur, |t| t.bord)
+}
+
+fn choisir_le_temoin(
+    onglets: &[Mesure],
+    ui: &UiState,
+    typo: &Typography,
+    largeur: f32,
+) -> Option<Temoin> {
+    let [long, court] = super::bande::mots_du_temoin(ui.synchro?);
+    let poser = |mot: String| Temoin {
+        bord: super::bande::bord_du_mot(&mot, ui.scale(), typo, largeur),
+        mot,
+    };
+    let (entier, court) = (poser(long), poser(court));
+    let coute = retraits(onglets, ui, typo, entier.bord) != retraits(onglets, ui, typo, court.bord);
+    Some(if coute { court } else { entier })
 }
 
 /// Un onglet mesuré : sa largeur entière (nom ou champ de renommage, marges, croix), celle de
@@ -200,12 +246,10 @@ fn mesurer<'a>(store: &'a Store, ui: &UiState, typo: &Typography) -> Vec<Mesure<
 }
 
 /// **Où la rangée s'arrête** : au bord gauche de la ligne de la mise à jour, sinon à celui du
-/// témoin du partage, sinon au bord de la fenêtre — ce qui les couvrait ne se touchait plus.
-fn fin_de_la_rangee(ui: &UiState, typo: &Typography, largeur: f32) -> f32 {
-    super::ligne_de_mise_a_jour::boite(ui, typo, largeur).map_or_else(
-        || super::bande::bord_du_temoin(ui, typo, largeur),
-        |[x, ..]| x,
-    )
+/// témoin du partage (`bord`), sinon au bord de la fenêtre — ce qui les couvrait ne se touchait
+/// plus.
+fn fin_de_la_rangee(ui: &UiState, typo: &Typography, bord: f32) -> f32 {
+    super::ligne_de_mise_a_jour::boite(ui, typo, bord).map_or(bord, |[x, ..]| x)
 }
 
 /// La largeur de « … N ».

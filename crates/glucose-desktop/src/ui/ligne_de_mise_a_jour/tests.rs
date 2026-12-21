@@ -4,6 +4,7 @@
 use super::*;
 use crate::mise_a_jour::version::Version;
 use crate::params::Pointer;
+use crate::ui::onglets::bord_du_temoin;
 use crate::ui::{handle_ui_click, Synchro, UiAction};
 use glucose_core::store::Store;
 use tiny_skia::Pixmap;
@@ -39,7 +40,8 @@ fn bande(ui: &mut UiState, store: &Store, largeur: f32) -> Pixmap {
 /// **Combien de pixels de sa boîte la ligne change** : la bande rendue sans elle, puis avec.
 /// Une ligne tenue mais jamais dessinée — une clé du cache qui l'oublie — en change zéro.
 pub(crate) fn encre(ui: &mut UiState, store: &Store, largeur: f32) -> usize {
-    let Some([x, y, l, h]) = boite(ui, &Typography::new(), largeur) else {
+    let typo = Typography::new();
+    let Some([x, y, l, h]) = boite(ui, &typo, bord_du_temoin(store, ui, &typo, largeur)) else {
         return 0;
     };
     let ligne = ui.mise_a_jour.take();
@@ -57,7 +59,8 @@ pub(crate) fn encre(ui: &mut UiState, store: &Store, largeur: f32) -> usize {
 /// Le toucher au milieu de sa boîte.
 fn toucher(ui: &mut UiState, store: &Store, largeur: f32) -> Option<UiAction> {
     let typo = Typography::new();
-    let [x, y, l, h] = boite(ui, &typo, largeur).expect("sa boîte");
+    let fin = bord_du_temoin(store, ui, &typo, largeur);
+    let [x, y, l, h] = boite(ui, &typo, fin).expect("sa boîte");
     handle_ui_click(x + l / 2.0, y + h / 2.0, largeur, 900.0, store, ui, &typo)
 }
 
@@ -111,8 +114,8 @@ fn bug_189_la_ligne_se_dessine_et_se_touche_ou_elle_est() {
         "la ligne ne se voit pas"
     );
     let typo = Typography::new();
-    let [x, _, l, _] = boite(&ui, &typo, LARGEUR).unwrap();
-    let temoin = crate::ui::bande::bord_du_temoin(&ui, &typo, LARGEUR);
+    let temoin = bord_du_temoin(&store, &ui, &typo, LARGEUR);
+    let [x, _, l, _] = boite(&ui, &typo, temoin).unwrap();
     assert!(
         x + l <= temoin + 0.5 && temoin < LARGEUR,
         "elle couvre le témoin"
@@ -129,6 +132,7 @@ fn bug_189_la_ligne_se_dessine_et_se_touche_ou_elle_est() {
 /// **Elle tient sur un téléphone debout**, à côté d'un témoin du partage coupé.
 #[test]
 fn bug_189_la_ligne_tient_sur_un_telephone_debout() {
+    let (store, typo) = (Store::new("telephone"), Typography::new());
     let mut ui = UiState::new();
     ui.synchro = Some(Synchro::Coupee(3));
     for ligne in [
@@ -136,7 +140,8 @@ fn bug_189_la_ligne_tient_sur_un_telephone_debout() {
         Ligne::Injoignable(Cause::Serveur(503)),
     ] {
         ui.mise_a_jour = Some(ligne);
-        let place = place(&ui, &Typography::new(), 411.0).expect("sa place");
+        let fin = bord_du_temoin(&store, &ui, &typo, 411.0);
+        let place = place(&ui, &typo, fin).expect("sa place");
         assert!(place.1 >= 0.0, "« {} » sort de l'écran", place.0);
     }
 }
