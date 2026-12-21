@@ -413,6 +413,11 @@ pub fn resserrer(
             .chain(etapes.iter().copied())
             .chain(std::iter::once(fin))
             .collect();
+        // Refaire la courbe coûte un point par étape : compté, sans quoi le budget ne borne que
+        // les morsures. Des étapes confondues — tout ramené au bord du monde — ne s'écartent
+        // jamais d'un bloc : chaque tour en ajoutait deux pour trois de travail compté, et la
+        // flèche coûtait le carré du budget (🐞 197, fiche 429 : Glucose gelait).
+        travail += points.len();
         let morceaux = trace::morceaux(&points, true);
         let fautif = morceaux.iter().position(|m| {
             mord(

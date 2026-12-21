@@ -1,0 +1,30 @@
+[
+  {
+    "nom": "🐞 197 — refaire la courbe ne compte pas dans le budget (le noyau)",
+    "fichier": "crates/glucose-core/src/arrow/contour.rs",
+    "avant": "        travail += points.len();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "test_197"
+    ]
+  },
+  {
+    "nom": "🐞 197 — refaire la courbe ne compte pas dans le budget (le tour rejoué)",
+    "fichier": "crates/glucose-core/src/arrow/contour.rs",
+    "avant": "        travail += points.len();\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "test_197"
+    ]
+  }
+]

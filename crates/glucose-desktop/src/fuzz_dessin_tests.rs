@@ -367,6 +367,51 @@ fn travail_tenu(app: &GlucoseApp) {
     }
 }
 
+/// **Ce qu'un tour joue** : le document, le focus, la vue — tirés dans cet ordre.
+fn tirer(h: &mut Hasard) -> (Project, Option<String>, Viewport) {
+    let projet = document(h);
+    let focus = peut_etre(h, ident);
+    let vue = Viewport {
+        x: nombre(h),
+        y: nombre(h),
+        scale: nombre(h),
+    };
+    (projet, focus, vue)
+}
+
+/// **Rejoue le tour `n` d'une partie**, seul, dans un Glucose neuf : les tours d'avant ne sont que
+/// tirés, pas joués.
+fn rejouer(depart: u64, n: usize) {
+    let mut h = Hasard(depart);
+    for _ in 0..n {
+        tirer(&mut h);
+    }
+    let (projet, focus, vue) = tirer(&mut h);
+    tour(&projet, focus.as_deref(), vue, &mut GlucoseApp::new());
+}
+
+/// **Le gel du 🐞 197, rejoué** (fiche 429) : le tour 3097 d'une partie de la nuit. Une flèche
+/// dont tout est ramené au bord du monde se resserrait sans fin — le budget de `resserrer` ne
+/// comptait pas la courbe refaite à chaque tour. Joué seul, dans un Glucose neuf ; comme dans la
+/// partie, un tour qui ne finit pas en une minute est un gel, et tombe.
+#[test]
+fn test_197_le_tour_qui_gelait_se_joue() {
+    let (envoi, fin) = channel();
+    let fil = std::thread::spawn(move || {
+        rejouer(15_868_594_494_887_505_408, 3097);
+        let _ = envoi.send(());
+    });
+    match fin.recv_timeout(Duration::from_secs(60)) {
+        Ok(()) => {}
+        Err(RecvTimeoutError::Timeout) => {
+            panic!("le tour 3097 ne finit pas en une minute : un gel")
+        }
+        Err(RecvTimeoutError::Disconnected) => {
+            std::panic::resume_unwind(fil.join().expect_err("le fil est tombé"))
+        }
+    }
+}
+
 /// La partie, sur son fil : avant chaque tour, elle dit son numéro et ce qu'il joue — de quoi
 /// nommer un tour qui ne finit plus. Un tour qui panique tombe avec sa graine et son document.
 fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
@@ -374,13 +419,7 @@ fn jouer(depart: u64, battements: &Sender<(usize, String)>) {
     let mut app = GlucoseApp::new();
     let mut durees = Vec::with_capacity(tours(80));
     for n in 0..tours(80) {
-        let projet = document(&mut h);
-        let focus = peut_etre(&mut h, ident);
-        let vue = Viewport {
-            x: nombre(&mut h),
-            y: nombre(&mut h),
-            scale: nombre(&mut h),
-        };
+        let (projet, focus, vue) = tirer(&mut h);
         let noeuds = &projet.boards[0].annotations;
         let joue = format!("focus : {focus:?}\nvue : {vue:?}\ndocument : {noeuds:#?}");
         if let Ok(trace) = std::env::var("FUZZ_TRACE") {

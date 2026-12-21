@@ -374,6 +374,34 @@ fn test_une_courbe_qui_mordrait_se_resserre() {
     }
 }
 
+/// **Resserrer une ligne qui traverse un bloc reste borné** (🐞 197, fiche 429) : des étapes
+/// confondues avec les bouts, au milieu d'un bloc — tout ramené au bord du monde —, ne s'en
+/// écartent jamais : le premier tronçon mord à chaque tour, et chaque tour ajoute deux étapes. Refaire la courbe compte dans le budget : après `k` tours, il en a
+/// compté au moins `k²/2`, donc au plus `√(2 × BUDGET)` tours, d'au plus trois étapes chacun. Le
+/// budget qui ne comptait que les morsures laissait la flèche en ajouter des centaines de
+/// milliers, et Glucose gelait : une recherche qui ne finit pas en une minute tombe, comme au fuzz.
+#[test]
+fn test_197_des_etapes_confondues_dans_un_bloc_ne_gelent_pas() {
+    let (envoi, fin) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let obstacles = [Rect::new(-50.0, -50.0, 100.0, 100.0)];
+        let mut requete = requete_sur(&obstacles);
+        let mut etapes = vec![(0.0, 0.0); 3];
+        let bouts = |_: &[Point]| ((0.0, 0.0), (0.0, 0.0));
+        resserrer(&mut etapes, &bouts, &[], &mut requete);
+        let _ = envoi.send(etapes.len());
+    });
+    let etapes = fin
+        .recv_timeout(std::time::Duration::from_secs(60))
+        .expect("resserrer ne finit pas en une minute : un gel");
+    let tours = (2.0 * BUDGET as f64).sqrt().ceil() as usize;
+    assert!(
+        etapes > 3 && etapes <= 3 + 3 * tours,
+        "{etapes} étapes : le budget en admet {}",
+        3 + 3 * tours
+    );
+}
+
 /// **Une courbe se resserre sans planter, sur deux mille scènes tirées au hasard** (fiche 152) :
 /// `resserrer` cherchait le voisin d'avant du premier morceau au rang `usize::MAX`. Une fois
 /// resserrée, la courbe ne mord plus rien — hors des blocs à l'écart d'un bout, d'où elle part.
