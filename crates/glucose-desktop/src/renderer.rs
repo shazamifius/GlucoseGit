@@ -338,6 +338,11 @@ impl Renderer {
             &self.suivi_du_geste,
             (self.boite_vivante.as_ref(), self.reduites.carte()),
         )
+        // Le toucher lit la boîte qu'un texte montre, mesurée comme le dessin la mesure (🐞 201).
+        .avec_la_mesure(arrow::MesureDesTextes {
+            polices: (&self.typography, &self.math, &self.mises_en_page),
+            murs: self.defilement.murs(),
+        })
     }
 
     /// Remet les caches du rendu d'accord avec le document, avant de dessiner quoi que ce soit.

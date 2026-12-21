@@ -21,6 +21,8 @@
 //!   s'élargit (🐞 192 B, fiche 435) ;
 //! - `quatre-murs` : les deux de `murs`, et deux sur les côtés, 100 × 400 centrés en (±260, 220) — un
 //!   texte posé entre les quatre est pris de partout, et défile (🐞 192 A, fiche 439) ;
+//! - `basse` : un texte de vingt lignes dans une boîte de 200 × 48 en (−100, 150) ; après `mur`, il
+//!   montre jusqu'au mur, et son étiquette du bas sort de sa boîte enregistrée (🐞 201, fiche 440) ;
 //! - `epaisse` : une flèche courbe d'épaisseur 10¹², de (−10⁶, 400) à (10⁶, 400) (🐞 183) ;
 //! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
 //!   entier, réparé sur place à l'ouverture (fiche 330).
@@ -35,7 +37,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [source, destination, sorte] = &a[..] else {
         eprintln!(
-            "usage : abimer_un_document <source> <destination> geste|demesure|loin|absente|mur|murs|epaisse|milieu|fin|entete"
+            "usage : abimer_un_document <source> <destination> geste|demesure|loin|absente|mur|murs|basse|epaisse|milieu|fin|entete"
         );
         std::process::exit(2);
     };
@@ -156,8 +158,20 @@ fn posee(sorte: &str, projet: &glucose_core::types::Project) -> Option<Vec<Edit>
             return Some(edits.collect());
         }
         "epaisse" => poser(&tableau.id, n, epaisse()),
+        "basse" => poser(&tableau.id, n, basse()),
         _ => return None,
     }])
+}
+
+/// **Un texte long dans une boîte basse** (🐞 201, fiche 440) : vingt lignes dans 200 × 48, en
+/// (−100, 150) — ce qu'un document de Tauri ou une machine aux polices plus larges donne.
+fn basse() -> Annotation {
+    let corps: Vec<String> = (1..=20).map(|i| format!("ligne {i}")).collect();
+    let mut ann = Annotation::text("basse", -100.0, 150.0, corps.join("\n\n"));
+    if let Annotation::Text { width, height, .. } = &mut ann {
+        (*width, *height) = (Some(200.0), Some(48.0));
+    }
+    ann
 }
 
 /// Une flèche courbe d'épaisseur 10¹², de (−10⁶, 400) à (10⁶, 400), creusée par (0, −5 × 10⁵).

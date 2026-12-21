@@ -57,6 +57,19 @@ pub trait Noeuds {
     ) -> Vec<(f64, f64)> {
         calcul()
     }
+
+    /// **La boîte que montre ce texte** (🐞 201, fiche 440) : sa hauteur suit son contenu mis en
+    /// page sur cette machine, plafonnée au premier mur (🐞 192 A). Le toucher la lit, comme le
+    /// dessin : on touche ce qu'on voit. `None` : sa boîte enregistrée (sans polices, le noyau ne
+    /// sait pas mesurer).
+    fn boite_montree(&self, _texte: &Annotation) -> Option<Rect> {
+        None
+    }
+
+    /// **Les rangs des textes dont la boîte montrée descend jusqu'à `point`** sans que leur boîte
+    /// enregistrée l'atteigne (🐞 201) : l'index les range par la boîte enregistrée, et ne les
+    /// rendrait pas. Seuls ceux qu'on voit comptent. Aucun par défaut.
+    fn depassent_jusqu_a(&self, _point: (f64, f64), _sortie: &mut Vec<u32>) {}
 }
 
 /// **Ce dont l'itinéraire d'une flèche dépend**, hors du reste du tableau : la flèche, ses deux

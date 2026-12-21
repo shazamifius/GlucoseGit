@@ -165,8 +165,9 @@ fn push_annotation(
             } else {
                 (PickKind::Sticky, PICK_RANK_STICKY)
             };
-            let inside = ann
-                .rect()
+            // La boîte qu'il montre, s'il la sait (🐞 201) : on touche ce qu'on voit.
+            let inside = (input.noeuds.and_then(|n| n.boite_montree(ann)))
+                .or_else(|| ann.rect())
                 .is_some_and(|r| in_rect(wx, wy, r.left, r.top, r.width, r.height));
             if inside {
                 out.push(PickCandidate {
@@ -271,6 +272,12 @@ pub fn collect_candidates_du_cadre(
     // n'est pas celle du tableau indexé), le nom fait foi, comme avant.
     let mut rangs = Vec::new();
     spatial_index.query_rect_ranks_into(input.wx, input.wy, input.wx, input.wy, slop, &mut rangs);
+    // Un texte qui montre plus bas que sa boîte enregistrée (🐞 201) : l'index ne le voit pas ici.
+    if let Some(noeuds) = input.noeuds {
+        noeuds.depassent_jusqu_a((input.wx, input.wy), &mut rangs);
+        rangs.sort_unstable();
+        rangs.dedup();
+    }
     rangs.retain(|&r| porte(r));
     if rangs.is_empty() {
         let mut seules = du_groupe.unwrap_or_default();

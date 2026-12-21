@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "201 — l'arbitre relit la boîte enregistrée",
+  "fichier": "crates/glucose-core/src/hit_priority/candidates.rs",
+  "avant": "            let inside = (input.noeuds.and_then(|n| n.boite_montree(ann)))",
+  "apres": "            let inside = (input.noeuds.and_then(|_| None::<crate::geometry::Rect>))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — la colonne n'ajoute aucun texte qui dépasse",
+  "fichier": "crates/glucose-core/src/hit_priority/candidates.rs",
+  "avant": "        noeuds.depassent_jusqu_a((input.wx, input.wy), &mut rangs);",
+  "apres": "        let _ = noeuds;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — le rendu rend la boîte enregistrée",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": "        let mesure = self.contournement?.mesure?;",
+  "apres": "        let mesure = self.contournement?.mesure.filter(|_| false)?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — la colonne garde les textes dont la boîte enregistrée touche déjà",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": "            let au_dessus = texte.rect().is_some_and(|r| r.bottom() < wy);",
+  "apres": "            let au_dessus = texte.rect().is_some_and(|r| r.bottom() < wy - 1e9);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — les poignées relisent la boîte enregistrée",
+  "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
+  "avant": "    let rect = (noeuds.and_then(|n| n.boite_montree(ann))).or_else(|| ann.rect())?;",
+  "apres": "    let rect = (noeuds.and_then(|_| None)).or_else(|| ann.rect())?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ }
+]

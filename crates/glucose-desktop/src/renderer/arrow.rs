@@ -427,8 +427,8 @@ mod noeuds;
 pub(crate) mod presence;
 pub(crate) use glucose_core::arrow::obstacle;
 pub use itineraires::{Epoque, Itineraires};
-pub use noeuds::Contournement;
 pub(crate) use noeuds::NoeudsDuRendu;
+pub use noeuds::{Contournement, MesureDesTextes};
 pub(crate) use presence::Main;
 
 #[cfg(test)]

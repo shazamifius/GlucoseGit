@@ -135,8 +135,12 @@ fn push_rotation_band(
 /// Boîte et poignées d'une annotation sélectionnée ; `None` pour une flèche, qui n'a pas de
 /// boîte. Une carte de texte n'a que des poignées horizontales : sa hauteur suit son texte
 /// (TEXT-FIT-1).
-fn annotation_handles(ann: &Annotation) -> Option<(PickOwner, AlignRect, &'static [Handle])> {
-    let rect = ann.rect()?;
+fn annotation_handles(
+    ann: &Annotation,
+    noeuds: Option<&dyn crate::arrow::Noeuds>,
+) -> Option<(PickOwner, AlignRect, &'static [Handle])> {
+    // Ses poignées se touchent là où elles se dessinent : au bord qu'il montre (🐞 201).
+    let rect = (noeuds.and_then(|n| n.boite_montree(ann))).or_else(|| ann.rect())?;
     let (owner, handles) = match ann {
         Annotation::Membrane { .. } => (PickOwner::Membrane, &Handle::ALL[..]),
         Annotation::Text { .. } => (PickOwner::Annotation, &Handle::ALL[..]),
@@ -255,7 +259,7 @@ pub(super) fn collect_handles(input: &PickInput, out: &mut Vec<PickCandidate>) {
             if !input.selected_annotation_ids.iter().any(|s| s == ann.id()) {
                 continue;
             }
-            if let Some((owner, rect, handles)) = annotation_handles(ann) {
+            if let Some((owner, rect, handles)) = annotation_handles(ann, input.noeuds) {
                 push_rect_handles(out, owner, ann.id(), z, rect, handles, input);
             }
         }

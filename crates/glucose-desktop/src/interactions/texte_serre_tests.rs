@@ -197,3 +197,91 @@ fn bug_192_le_clic_vise_la_ligne_montree() {
     let rang = crate::renderer::richtext::hit::line_of_offset(&mise_en_page, octet);
     assert_eq!(rang, f.premiere, "{f:?}");
 }
+
+/// **Un texte long dans une boîte basse** (🐞 201, fiche 440) : un document de Tauri, une IA, une
+/// machine aux polices plus larges. Il se dessine plus haut que sa boîte enregistrée.
+fn long_dans_une_boite_basse() -> (GlucoseApp, Rect) {
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    let corps: Vec<String> = (1..=20).map(|i| format!("ligne {i}")).collect();
+    // Sa boîte enregistrée dans une case de l'index (y < 0), ce qu'il montre dans la suivante :
+    // l'index ne le rend pas au point du clic. La vue le montre (son haut à 150 px de l'écran).
+    app.store.add_annotation(
+        &board,
+        text_card("t", 30.0, -150.0, 240.0, &corps.join("\n\n")),
+    );
+    if let Some(b) = app.store.active_board_mut() {
+        (b.viewport.x, b.viewport.y, b.viewport.scale) = (0.0, 300.0, 1.0);
+    }
+    app.renderer.sync_spatial_index(&app.store);
+    let t = boite(&app, "t");
+    assert!(t.bottom() < 0.0, "le cas n'est pas exercé");
+    assert!(
+        montree(&app).bottom() > t.bottom() + 200.0,
+        "le cas n'est pas exercé"
+    );
+    (app, t)
+}
+
+/// Un clic de la main, au point `(wx, wy)` du monde, par le chemin de la souris.
+fn cliquer_au_monde(app: &mut GlucoseApp, (wx, wy): (f64, f64)) {
+    app.mouse_pos = app.store.viewport().vers_l_ecran((wx, wy));
+    app.handle_mouse_down(winit::event::MouseButton::Left, 1440.0, 900.0);
+    app.handle_mouse_up(winit::event::MouseButton::Left);
+}
+
+#[test]
+fn bug_201_le_clic_sous_la_boite_enregistree_prend_le_texte_montre() {
+    let (mut app, t) = long_dans_une_boite_basse();
+    let point = (t.left + 40.0, t.bottom() + 150.0);
+    let pris = app.pick_candidate_at(point.0, point.1).map(|c| c.id);
+    assert_eq!(pris.as_deref(), Some("t"), "le texte se voit à ce point");
+    cliquer_au_monde(&mut app, point);
+    assert!(app.store.selected_annotation_ids.iter().any(|id| id == "t"));
+}
+
+#[test]
+fn bug_201_un_mur_pose_apres_coup_l_etiquette_du_bas_defile() {
+    let (mut app, t) = long_dans_une_boite_basse();
+    poser_le_mur(&mut app, "bas", (0.0, t.bottom() + 200.0, 400.0, 100.0));
+    app.renderer.sync_spatial_index(&app.store);
+    let ann = (app
+        .store
+        .project
+        .annotation(&app.store.project.active_board_id, "t"))
+    .expect("le texte")
+    .clone();
+    let layout = app.renderer.mise_en_place(&ann, None).expect("un texte");
+    let (_, _, (x, y, l, h)) = (etiquettes(&layout).into_iter())
+        .find(|(c, _, _)| *c == Cote::Bas)
+        .expect("l'étiquette du bas");
+    let point = (
+        t.left + f64::from(x + l / 2.0),
+        t.top + f64::from(y + h / 2.0),
+    );
+    assert!(
+        point.1 > t.bottom(),
+        "l'étiquette est hors de la boîte enregistrée"
+    );
+    let avant = fenetre(&app);
+    cliquer_au_monde(&mut app, point);
+    assert_eq!(fenetre(&app).premiere, avant.premiere + avant.visibles);
+}
+
+#[test]
+fn bug_201_les_poignees_se_touchent_au_bord_montre() {
+    let (mut app, _) = long_dans_une_boite_basse();
+    app.store.select_annotation("t".into(), false);
+    let m = montree(&app);
+    let pris = app
+        .pick_candidate_at(m.right(), m.bottom())
+        .expect("un candidat");
+    assert_eq!(pris.id, "t");
+    assert!(
+        pris.kind.est_une_prise(),
+        "la poignée du coin montré : {pris:?}"
+    );
+}

@@ -32,6 +32,21 @@ pub struct Contournement<'a> {
     /// Les membranes minimisées, et le cadre où cette flèche se dessine (fiche 278) : ses bouts
     /// et ses obstacles s'y lisent là où ils se voient.
     pub bouts: Option<VueDesBouts<'a>>,
+    /// **De quoi mesurer un texte** (🐞 201) : sans elle, la boîte montrée d'un texte reste sa
+    /// boîte enregistrée.
+    pub mesure: Option<MesureDesTextes<'a>>,
+}
+
+/// **Ce qu'il faut pour savoir la boîte qu'un texte montre** (🐞 201, fiche 440) : ses polices,
+/// sa mise en page retenue et les murs du tableau, ceux que le dessin lit.
+#[derive(Clone, Copy)]
+pub struct MesureDesTextes<'a> {
+    pub polices: (
+        &'a Typography,
+        &'a MathRenderer,
+        &'a crate::renderer::card::MisesEnPage,
+    ),
+    pub murs: &'a [Rect],
 }
 
 /// **Le cadre d'une flèche** : le monde (`cadre` vide) ou le contenu d'une minimisée.
@@ -55,6 +70,15 @@ impl<'a> Contournement<'a> {
             vivante,
             // Lu depuis le monde, d'abord.
             bouts: reduites.map(|carte| VueDesBouts { carte, cadre: None }),
+            mesure: None,
+        }
+    }
+
+    /// Le même, qui sait mesurer un texte (🐞 201).
+    pub fn avec_la_mesure(self, mesure: MesureDesTextes<'a>) -> Self {
+        Self {
+            mesure: Some(mesure),
+            ..self
         }
     }
 
@@ -146,6 +170,41 @@ fn ligne_qui_porte(mise_en_page: &TextLayout, b: usize) -> usize {
 }
 
 impl Noeuds for NoeudsDuRendu<'_> {
+    fn boite_montree(&self, texte: &Annotation) -> Option<Rect> {
+        if !matches!(texte, Annotation::Text { .. }) {
+            return None;
+        }
+        let ecrit = self.vivante(texte.id());
+        let mesure = self.contournement?.mesure?;
+        ecrit.or_else(|| {
+            crate::renderer::card::boite_montree(mesure.polices, texte, None, mesure.murs)
+        })
+    }
+
+    fn depassent_jusqu_a(&self, (wx, wy): (f64, f64), sortie: &mut Vec<u32>) {
+        let Some(index) = self
+            .index
+            .filter(|_| self.contournement.and_then(|c| c.mesure).is_some())
+        else {
+            return;
+        };
+        // Ceux qu'on voit seulement : la colonne du point, du haut de la vue jusqu'à lui.
+        let haut = self.board.viewport.vers_le_monde((0.0, 0.0)).1.min(wy);
+        let mut colonne = Vec::new();
+        index.query_rect_ranks_into(wx, haut, wx, wy, 0.0, &mut colonne);
+        for rang in colonne {
+            let Some(Noeud::Annotation(texte)) = noeud_vu(self.board, self.vues, rang) else {
+                continue;
+            };
+            let au_dessus = texte.rect().is_some_and(|r| r.bottom() < wy);
+            let montree = au_dessus.then(|| self.boite_montree(texte)).flatten();
+            if montree.is_some_and(|b| b.contains_point(glucose_core::geometry::Point::new(wx, wy)))
+            {
+                sortie.push(rang);
+            }
+        }
+    }
+
     fn pastille(&self, fleche: &Annotation, milieu: (f64, f64)) -> Option<Rect> {
         crate::renderer::arrow_label::pastille_au_monde(self.typographie, fleche, milieu)
     }

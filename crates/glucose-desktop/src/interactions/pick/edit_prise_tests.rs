@@ -95,13 +95,13 @@ fn test_edit_prise_la_partie_qui_a_grandi_est_au_texte() {
         ici.1 > document.bottom() + 20.0,
         "le texte n'a pas grandi hors de sa boîte : l'épreuve ne distinguerait rien"
     );
-    // L'envers : l'arbitre seul ne voit pas le texte à cet endroit — l'appui validait la
-    // saisie et traçait un cadre de sélection.
+    // Depuis le 🐞 201 (fiche 440), l'arbitre lui-même voit la partie neuve : il lit la boîte
+    // que le texte montre. Avant, l'appui y validait la saisie et traçait un cadre de sélection.
     assert!(
         app.pick_candidates_at(ici.0, ici.1)
             .iter()
-            .all(|c| c.id != "carte"),
-        "l'arbitre connaît déjà la partie neuve : l'épreuve ne distinguerait rien"
+            .any(|c| c.id == "carte"),
+        "l'arbitre ne voit pas la partie neuve du texte qu'on écrit"
     );
 
     appuyer(&mut app, ici);
