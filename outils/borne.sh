@@ -56,6 +56,20 @@ garder_le_plus_recent() {
         | xargs -r -d '\n' rm -f --
 }
 racine="$(cd "$(dirname "$0")/.." && pwd)"
+
+# **La nuit cède la place** (fiche 430) : quand aucune session ne travaille, ce poste joue les fuzz
+# et le singe (`outils/relais/nuit.py`) ; toute commande bornée qui n'est pas la sienne (marquée
+# GLUCOSE_NUIT), c'est-à-dire une compilation ou une suite de l'atelier, l'arrête d'abord. Sa partie
+# en cours ne compte pas ; il le sait (TERM). Le groupe a cinq secondes pour partir, puis il est tué.
+nuit="$racine/target/nuit/pid"
+# Un numéro laissé par une nuit tuée peut désigner un autre groupe : seul celui de nuit.py est visé.
+if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$groupe" ] \
+    && tr '\0' ' ' < "/proc/$groupe/cmdline" 2>/dev/null | grep -q 'nuit\.py jouer' \
+    && kill -TERM -- "-$groupe" 2>/dev/null; then
+    echo "borne.sh : la nuit de ce poste cède la place (fiche 430)" >&2
+    for _ in $(seq 50); do kill -0 -- "-$groupe" 2>/dev/null || break; sleep 0.1; done
+    kill -KILL -- "-$groupe" 2>/dev/null
+fi
 for profil in "$racine"/target/*/; do
     [ -d "$profil.fingerprint" ] && garder_le_plus_recent "${profil%/}"
 done

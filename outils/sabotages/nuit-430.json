@@ -1,0 +1,35 @@
+[
+  {
+    "nom": "Nuit 430 — borne.sh n'arrête pas la nuit",
+    "fichier": "outils/borne.sh",
+    "avant": "    && kill -TERM -- \"-$groupe\" 2>/dev/null; then",
+    "apres": "    && false; then",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_borne"
+    ]
+  },
+  {
+    "nom": "Nuit 430 — borne.sh arrête aussi la nuit pour ses propres commandes",
+    "fichier": "outils/borne.sh",
+    "avant": "if [ -z \"${GLUCOSE_NUIT:-}\" ] && groupe=",
+    "apres": "if groupe=",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_borne"
+    ]
+  },
+  {
+    "nom": "Nuit 430 — borne.sh tue le groupe qu'un vieux numéro désigne",
+    "fichier": "outils/borne.sh",
+    "avant": "    && tr '\\0' ' ' < \"/proc/$groupe/cmdline\" 2>/dev/null | grep -q 'nuit\\.py jouer' \\\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_borne"
+    ]
+  }
+]

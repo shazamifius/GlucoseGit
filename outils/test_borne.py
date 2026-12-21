@@ -112,6 +112,35 @@ class Borne(unittest.TestCase):
     def test_le_code_de_la_commande_est_rendu(self):
         self.assertEqual(self.borner("bash", "-c", "exit 3").returncode, 3)
 
+    def nuit(self, nom="nuit.py"):
+        """Une fausse nuit, dans son propre groupe (comme `nuit.demarrer`), qui dort ; son numéro écrit
+        là où `nuit.py` l'écrit."""
+        script = self.chemin(nom)
+        with open(script, "w") as f:
+            f.write("import time\ntime.sleep(60)\n")
+        p = subprocess.Popen(["python3", script, "jouer"], start_new_session=True)
+        self.addCleanup(lambda: (p.kill(), p.wait()))
+        os.makedirs(self.chemin("target/nuit"), exist_ok=True)
+        with open(self.chemin("target/nuit/pid"), "w") as f:
+            f.write(str(p.pid))
+        time.sleep(0.2)  # que son nom soit écrit dans /proc
+        return p
+
+    def test_une_commande_de_l_atelier_arrete_la_nuit(self):
+        """Fiche 430 : une compilation de l'atelier arrête la nuit ; celles de la nuit ne l'arrêtent
+        pas ; un numéro qui ne désigne pas la nuit ne tue rien."""
+        nuit = self.nuit()
+        self.assertEqual(self.borner("true").returncode, 0)
+        self.assertIsNotNone(nuit.poll(), "la nuit cède la place")
+        nuit = self.nuit()
+        self.env["GLUCOSE_NUIT"] = "1"
+        self.assertEqual(self.borner("true").returncode, 0)
+        self.assertIsNone(nuit.poll(), "une commande de la nuit ne l'arrête pas")
+        del self.env["GLUCOSE_NUIT"]
+        autre = self.nuit("autre.py")
+        self.assertEqual(self.borner("true").returncode, 0)
+        self.assertIsNone(autre.poll(), "un numéro laissé qui désigne un autre groupe ne tue rien")
+
 
 if __name__ == "__main__":
     unittest.main()
