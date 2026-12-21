@@ -347,7 +347,8 @@ pub(super) fn lueurs_a_poser(
         let eclat = halo::Eclat::de(ann, designees);
         let cadre = (ecran.0, ecran.1, pass.header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
-        let Some(montree) = super::card::boite_montree(mesure, ann, edition) else {
+        let Some(montree) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
+        else {
             continue;
         };
         let (teinte, surete) = kit.sens.lueur(ann);

@@ -153,6 +153,7 @@ fn test_pousser_145_le_document_a_la_hauteur_que_le_dessin_montre() {
         (&r.typography, &r.math, &r.mises_en_page),
         ann,
         app.editing_session.as_ref(),
+        r.defilement.murs(),
     );
     assert_eq!(Some(boite(&app, "t")), montree);
     let lue = crate::renderer::card::text_card_fit_height(

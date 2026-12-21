@@ -21,6 +21,7 @@ fn carte() -> Contenu {
         fond: crate::renderer::card::papier(&Renderer::new().kit().theme.clone()),
         eclaires: None,
         edition: None,
+        defile: Default::default(),
     }
 }
 

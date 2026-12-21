@@ -19,6 +19,8 @@
 //!   mur (🐞 78), contre lequel un texte tapé s'écarte (🐞 182, fiche 424) ;
 //! - `murs` : le même, et un second au-dessus, centré en (0, 40) — un texte posé entre eux, serré,
 //!   s'élargit (🐞 192 B, fiche 435) ;
+//! - `quatre-murs` : les deux de `murs`, et deux sur les côtés, 100 × 400 centrés en (±260, 220) — un
+//!   texte posé entre les quatre est pris de partout, et défile (🐞 192 A, fiche 439) ;
 //! - `epaisse` : une flèche courbe d'épaisseur 10¹², de (−10⁶, 400) à (10⁶, 400) (🐞 183) ;
 //! - `entete` : un octet changé dans la longueur que dit l'en-tête du premier geste — retrouvé
 //!   entier, réparé sur place à l'ouverture (fiche 330).
@@ -113,12 +115,18 @@ fn posee(sorte: &str, projet: &glucose_core::types::Project) -> Option<Vec<Edit>
             n,
             Annotation::sticky("loin", 23_855.0, 0.0, "loin"),
         ),
-        "absente" | "mur" | "murs" => {
+        "absente" | "mur" | "murs" | "quatre-murs" => {
             let images: &[(&str, f64, f64, f64, f64)] = match sorte {
                 "mur" => &[("mur", 0.0, 400.0, 600.0, 200.0)],
                 "murs" => &[
                     ("mur", 0.0, 400.0, 600.0, 200.0),
                     ("mur-haut", 0.0, 40.0, 600.0, 200.0),
+                ],
+                "quatre-murs" => &[
+                    ("mur", 0.0, 400.0, 600.0, 200.0),
+                    ("mur-haut", 0.0, 40.0, 600.0, 200.0),
+                    ("mur-gauche", -260.0, 220.0, 100.0, 400.0),
+                    ("mur-droite", 260.0, 220.0, 100.0, 400.0),
                 ],
                 _ => &[
                     ("absente", 0.0, 400.0, 300.0, 200.0),

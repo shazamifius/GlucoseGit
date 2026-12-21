@@ -250,15 +250,29 @@ fn bug_192_la_droite_prise_le_texte_s_elargit_a_gauche() {
     );
 }
 
-/// **Pris des quatre côtés, aucune lettre n'est refusée** : il ne peut ni monter, ni s'élargir ; il
-/// grandit comme avant, et recouvre celui du bas — la limite qui reste au 🐞 192 (A : défiler).
+/// **Toute la place entre ses murs, rien de plus** (🐞 192 A, fiche 438) : à l'écart de chacun ;
+/// ce que son contenu demande de plus défile dans sa boîte.
+fn assert_toute_la_place(r: Rect) {
+    let attendue = Rect::new(0.0, -40.0 + ECART, 100.0, 140.0 - 2.0 * ECART);
+    let ecarts = [
+        r.left - attendue.left,
+        r.top - attendue.top,
+        r.width - attendue.width,
+        r.height - attendue.height,
+    ];
+    assert!(ecarts.iter().all(|e| e.abs() < 1e-3), "{r:?}");
+}
+
+/// **Pris des quatre côtés, aucune lettre n'est refusée, et rien n'est recouvert** (🐞 192 A) : il
+/// ne peut ni monter, ni s'élargir ; il prend toute la place entre ses murs, et son contenu défile.
 #[test]
-fn bug_192_pris_des_quatre_cotes_le_texte_grandit_quand_meme() {
-    let (r, _) = serre_entre(vec![
+fn bug_192_pris_des_quatre_cotes_le_texte_prend_toute_la_place() {
+    let (r, murs) = serre_entre(vec![
         mur("droite", (130.0, -100.0, 60.0, 260.0)),
         mur("gauche", (-90.0, -100.0, 60.0, 260.0)),
     ]);
-    assert_eq!(r, Rect::new(0.0, 0.0, 100.0, 200.0));
+    assert!(murs.iter().all(|m| !se_recouvrent(r, *m)), "{r:?}");
+    assert_toute_la_place(r);
 }
 
 /// **La hauteur montrée** (🐞 192 A, la mesure (d) du chef, fiche 438) : un contenu qui tient ne
@@ -349,8 +363,8 @@ fn bug_182_le_texte_qu_une_ia_allonge_monte_aussi() {
 }
 
 /// **Ce qui ne se replie pas ne s'élargit pas en vain** (🐞 192 B) : des lignes tapées à la main
-/// gardent leur hauteur à toute largeur ; serré, le texte grandit comme avant (le défilement, 🐞 192
-/// A, prendra la suite), et la loi le voit sans essayer chaque largeur jusqu'au bord du monde — à
+/// gardent leur hauteur à toute largeur ; serré, le texte prend toute la place entre ses murs (et
+/// défile, 🐞 192 A), et la loi le voit sans essayer chaque largeur jusqu'au bord du monde — à
 /// chaque frappe, ce serait des centaines de poussées.
 #[test]
 fn bug_192_des_lignes_qui_ne_se_replient_pas_ne_s_elargissent_pas() {
@@ -372,6 +386,6 @@ fn bug_192_des_lignes_qui_ne_se_replient_pas_ne_s_elargissent_pas() {
     let voulue = Rect::new(0.0, 0.0, 100.0, 200.0);
     let r = s.grandir_en_ecrivant(&b, &mut origines, "t", voulue, &hauteur_a);
     s.end_live_edit();
-    assert_eq!(r, voulue);
+    assert_toute_la_place(r);
     assert!(mesures.get() <= 6, "{} mesures", mesures.get());
 }

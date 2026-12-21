@@ -133,6 +133,7 @@ mod tests {
             tints: &tints,
             theme: &theme,
             sens: &Default::default(),
+            defilement: &Default::default(),
         };
         let vp = Viewport {
             x: 0.0,

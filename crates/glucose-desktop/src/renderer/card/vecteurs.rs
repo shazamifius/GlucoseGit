@@ -39,6 +39,8 @@ fn carte_en_formes<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V, gris: bo
     let Some((text, layout, at)) = poser(ctx, &card) else {
         return;
     };
+    // Serrée, ses seules lignes montrées (🐞 192 A) : les formes ne se découpent pas.
+    let text = super::defile::fenetree(&text, layout.fenetre);
     // La brume : la forme même que le canevas remplit, de la couleur qu'il compose.
     let [r, g, b] = voile_de_la_carte(&card);
     let voile = Color::from_rgba(r, g, b, 1.0).unwrap_or(Color::BLACK);
@@ -50,6 +52,9 @@ fn carte_en_formes<V: Vectoriel>(ctx: &Pass, card: TextCard, v: &mut V, gris: bo
         super::gris::gris_en_vecteurs(ctx, v, at, (&layout, &text, &card));
     } else {
         corps_en_vecteurs(ctx, v, at, &layout, &text, &card);
+    }
+    if ctx.scale.draws_detail() {
+        super::signe::en_vecteurs(ctx, v, at, &layout);
     }
 }
 

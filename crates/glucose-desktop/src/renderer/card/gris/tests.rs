@@ -169,6 +169,7 @@ fn gris_1_le_dessin_vectoriel_suit_son_support() {
         eclaires: None,
         selected: false,
         editing: None,
+        defile: Default::default(),
     };
     let releve = |corps| {
         let mut r = Releve::nouveau(ecran);
@@ -232,6 +233,7 @@ fn table_4_de_loin_le_filet_des_rangees_est_une_forme() {
             eclaires: None,
             selected: false,
             editing: None,
+            defile: Default::default(),
         };
         let (text, layout, at) = super::super::poser(&ctx, &carte).expect("un nœud posé");
         let largeur = layout.width - 2.0 * layout.pad_x;

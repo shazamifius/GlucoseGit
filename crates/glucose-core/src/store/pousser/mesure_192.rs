@@ -71,7 +71,9 @@ fn mesure_192() {
 #[test]
 #[ignore]
 fn mesure_192_geometrie() {
-    // 10 000 textes qui dépassent tous, 25 murs : le premier mur sous chacun.
+    // Ce que le dessin demande à chaque image (fiche 438) : `plafond_au_mur` pour chaque texte, ici
+    // 10 000, contre 25 murs puis contre aucun — en alternance, tirage par tirage, pour que la
+    // machine (sa fréquence, son cache) pèse autant sur les deux.
     let murs: Vec<Rect> = (0..25)
         .map(|i| Rect::new(i as f64 * 800.0, 4975.0, 150.0, 50.0))
         .collect();
@@ -85,23 +87,22 @@ fn mesure_192_geometrie() {
             )
         })
         .collect();
-    let mut t = Vec::new();
-    for _ in 0..50 {
+    let tirage = |murs: &[Rect]| {
         let d = std::time::Instant::now();
-        let mut n = 0;
-        for r in &textes {
-            let bas = (murs.iter())
-                .filter(|m| m.left < r.right() && r.left < m.right() && m.top >= r.top)
-                .map(|m| m.top)
-                .fold(f64::INFINITY, f64::min);
-            n += usize::from(bas < r.bottom());
-        }
-        std::hint::black_box(n);
-        t.push(d.elapsed().as_secs_f64() * 1e3);
+        let somme: f64 = textes.iter().map(|r| super::plafond_au_mur(*r, murs)).sum();
+        std::hint::black_box(somme);
+        d.elapsed().as_secs_f64() * 1e3
+    };
+    let (mut avec, mut sans) = (Vec::new(), Vec::new());
+    for _ in 0..200 {
+        avec.push(tirage(&murs));
+        sans.push(tirage(&[]));
     }
-    t.sort_by(f64::total_cmp);
-    eprintln!(
-        "géométrie, 10 000 textes × 25 murs : médiane {:.3} ms, p99 {:.3} ms",
-        t[25], t[49]
-    );
+    for (nom, t) in [("25 murs", &mut avec), ("aucun mur", &mut sans)] {
+        t.sort_by(f64::total_cmp);
+        eprintln!(
+            "plafond_au_mur, 10 000 textes, {nom} : médiane {:.3} ms, p99 {:.3} ms",
+            t[100], t[197]
+        );
+    }
 }

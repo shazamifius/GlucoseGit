@@ -475,6 +475,7 @@ fn contenu_de(ann: &Annotation, lecture: &Lecture<'_>) -> Option<(Contenu, f32)>
         fond: crate::renderer::card::papier(lecture.kit.theme),
         eclaires,
         edition: None,
+        defile: lecture.kit.defilement.de(ann.id(), ann.rect()?),
     };
     Some((contenu, lecture.store.presence(ann.regard())))
 }
@@ -490,6 +491,9 @@ fn cle_de_la_tuile(noeuds: &[&Annotation], lecture: &Lecture<'_>) -> u64 {
         let (w, hauteur) = ann.size().unwrap_or_default();
         [*x, *y, w, hauteur].map(f64::to_bits).hash(&mut h);
         text.hash(&mut h);
+        if let Some(r) = ann.rect() {
+            lecture.kit.defilement.de(ann.id(), r).hash(&mut h);
+        }
         let teinte = lecture.kit.sens.teinte(ann);
         teinte.hash(&mut h);
         let eclaires = crate::renderer::passages::eclaires_de(lecture.eclairages, ann.id(), teinte);

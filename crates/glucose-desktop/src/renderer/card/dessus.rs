@@ -35,15 +35,21 @@ pub(super) fn dessiner_les_ornements(
         draw_card_ring(ctx, pixmap, at, layout);
     }
     let detail = ctx.scale.draws_detail();
+    // Le texte d'une carte serrée est remonté de ses lignes cachées (🐞 192 A) : le curseur et la
+    // formule le suivent, et ne se posent que sur une ligne à l'écran.
+    let contenu = (
+        at.0,
+        at.1 - layout.fenetre.premiere as f32 * layout.line_height,
+    );
     if detail {
-        draw_formula_preview(ctx, pixmap, at, layout, text, card);
+        draw_formula_preview(ctx, pixmap, contenu, layout, text, card);
     }
     if card.selected && ctx.poignees {
         let screen_box = (at.0, at.1, layout.width, layout.height);
         draw_resize_handles(pixmap, ctx.theme, ctx.scale, screen_box, &Handle::ALL);
     }
     if detail {
-        draw_card_caret(ctx, pixmap, at, layout, text, card);
+        draw_card_caret(ctx, pixmap, contenu, layout, text, card);
     }
 }
 
@@ -104,8 +110,11 @@ fn draw_card_caret(
     // produit `rang × hauteur` n'aurait pas toujours les mêmes bits, et le curseur se
     // décalerait d'un cheveu de la ligne qu'il édite.
     let mut y = at.1 + layout.pad_y;
-    for line in &text.lines {
+    for (rang, line) in text.lines.iter().enumerate() {
         if porte_le_curseur(line, cursor) {
+            if !layout.fenetre.montre(rang) {
+                return;
+            }
             let start_x = at.0 + layout.pad_x + indent_of(line.kind, layout.indent);
             let font = font_of(line.kind, layout.font);
             let dx = offset_to_x(ctx.typography, text, line, card.body, cursor, font);
@@ -165,7 +174,7 @@ fn draw_formula_preview(
         return;
     };
     let rang = line_of_offset(text, session.selection.head);
-    let Some(line) = text.lines.get(rang) else {
+    let Some(line) = text.lines.get(rang).filter(|_| layout.fenetre.montre(rang)) else {
         return;
     };
     let BlockKind::Math { display } = line.kind else {

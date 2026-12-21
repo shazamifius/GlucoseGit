@@ -169,6 +169,7 @@ Et un lien.";
         eclaires: None,
         selected: selectionnee,
         editing: None,
+        defile: Default::default(),
     };
 
     let mut en_place = Pixmap::new(taille.0, taille.1).expect("pixmap");
@@ -382,6 +383,7 @@ fn deux_voies_en_saisie(corps: &str, tete: usize) -> DeuxVoies {
         eclaires: None,
         selected: false,
         editing,
+        defile: Default::default(),
     };
     let ctx = Pass {
         typography: kit.typography,

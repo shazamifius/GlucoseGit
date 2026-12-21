@@ -33,7 +33,9 @@ pub(in crate::renderer) fn lueurs_en_svg(
         let eclat = Eclat::de(ann, &[]);
         // La boîte que la carte montre, comme au canevas (fiche 100) ; un export n'édite rien.
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
-        let Some(boite) = crate::renderer::card::boite_montree(mesure, ann, None) else {
+        let Some(boite) =
+            crate::renderer::card::boite_montree(mesure, ann, None, kit.defilement.murs())
+        else {
             continue;
         };
         let (rgb, surete) = kit.sens.lueur(ann);

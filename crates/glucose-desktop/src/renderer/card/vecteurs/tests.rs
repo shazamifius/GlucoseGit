@@ -147,6 +147,7 @@ fn test_ligne_1_ne_change_jamais_le_releve() {
             eclaires: None,
             selected: false,
             editing: None,
+            defile: Default::default(),
         };
         let mut avec = Releve::nouveau(ecran);
         carte_en_vecteurs(&ctx, carte(), &mut avec);
@@ -251,6 +252,7 @@ fn test_liste_1_vecteur_la_puce_d_un_enfant_est_un_retrait_plus_loin() {
             eclaires: None,
             selected: false,
             editing: None,
+            defile: Default::default(),
         };
         carte_en_vecteurs(&ctx, carte, &mut p);
         p.0
@@ -314,6 +316,7 @@ fn test_table_4_vecteur_le_filet_passe_entre_deux_rangees() {
             eclaires: None,
             selected: false,
             editing: None,
+            defile: Default::default(),
         };
         carte_en_vecteurs(&ctx, carte, &mut f);
         f.0

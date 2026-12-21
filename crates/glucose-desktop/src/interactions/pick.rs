@@ -96,6 +96,10 @@ impl GlucoseApp {
             self.appuyer_dans_le_vide();
             return;
         };
+        // L'étiquette d'un texte serré se touche : une page dans son sens (🐞 192 A).
+        if self.toucher_l_etiquette(&top.id, (wx, wy)) {
+            return;
+        }
 
         let count = self.click_count_on(&top);
         self.last_click = Some(LastClickInfo {

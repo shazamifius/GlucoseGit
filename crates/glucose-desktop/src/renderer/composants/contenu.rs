@@ -39,6 +39,8 @@ pub(super) enum Contenu {
         /// mediane coute 19,48 ms -- cinquante et une images par seconde pendant qu'on
         /// ecrit, la ou la charte en demande cent.
         edition: Option<crate::renderer::TextEditSession>,
+        /// Jusqu'où elle se montre, et ce qu'elle a défilé (🐞 192 A) : du contenu, dans la clé.
+        defile: crate::renderer::card::defile::Defile,
     },
     PhotoEnChemin {
         /// Ce que son cadre dit : son identifiant, de qui elle attend ses octets (Q18), ou son
@@ -99,6 +101,7 @@ impl Contenu {
             fond,
             eclaires,
             edition,
+            defile,
         } = self
         else {
             return None;
@@ -118,6 +121,7 @@ impl Contenu {
                 }),
             selected: false,
             editing: edition.as_ref(),
+            defile: *defile,
         })
     }
 
@@ -130,9 +134,11 @@ impl Contenu {
                 fond,
                 eclaires,
                 edition,
+                defile,
                 ..
             } => {
                 0u8.hash(h);
+                defile.hash(h);
                 corps.hash(h);
                 taille.0.to_bits().hash(h);
                 taille.1.to_bits().hash(h);

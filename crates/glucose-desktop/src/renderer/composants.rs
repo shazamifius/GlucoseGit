@@ -424,7 +424,10 @@ impl Regime {
             .mises_en_page
             .de((kit.typography, kit.math), corps, w, mode)
             .line_count();
+        let boite = glucose_core::geometry::Rect::new(x, y, f64::from(w), f64::from(h));
+        let defile = kit.defilement.de(id, boite);
         let vue = CardLayout::text_card(w, h, lignes)
+            .dans_sa_place(defile)
             .scaled(WorldScale::new(self.vue.scale, self.densite));
         // Le coin dans la vue des textures ; l'écran le voit par le passage (REPOS-4).
         let (sx, sy) = (self.textures.0).vers_l_ecran((x, y));
@@ -435,7 +438,9 @@ impl Regime {
         }
         let mesure = |echelle: f64| {
             let a_cette_echelle = WorldScale::new(echelle, self.densite);
-            let rendu = CardLayout::text_card(w, h, lignes).scaled(a_cette_echelle);
+            let rendu = CardLayout::text_card(w, h, lignes)
+                .dans_sa_place(defile)
+                .scaled(a_cette_echelle);
             let marge = super::card::marge_de_la_texture(rendu.border, a_cette_echelle);
             (rendu.width, rendu.height, marge)
         };
@@ -459,6 +464,7 @@ impl Regime {
                             teinte: e.teinte,
                         }),
                     edition: edition.cloned(),
+                    defile,
                 },
             ),
         )

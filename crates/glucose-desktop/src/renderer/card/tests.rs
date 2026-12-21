@@ -270,9 +270,6 @@ fn session_a_la_phase(
 
 /// La carte d'essai portant `texte`, rendue avec ou sans session d'édition.
 fn rendu_de(texte: &str, edition: Option<&crate::renderer::TextEditSession>) -> tiny_skia::Pixmap {
-    use crate::params::ViewPass;
-    use crate::renderer::pass::draw_annotations;
-    use crate::renderer::PaintKit;
     use glucose_core::store::Store;
     use glucose_core::types::Viewport;
 
@@ -285,50 +282,13 @@ fn rendu_de(texte: &str, edition: Option<&crate::renderer::TextEditSession>) -> 
     }
     store.add_annotation(&board, carte);
 
-    let theme = crate::theme::Theme::dark();
-    let typo = Typography::new();
-    let math = MathRenderer::new();
-    let mut tints = crate::renderer::domain::DomainTints::new();
-    tints.refresh(&store, &theme);
-
-    let mut pixmap = tiny_skia::Pixmap::new(420, 200).expect("pixmap");
-    pixmap.fill(Color::from_rgba8(13, 14, 18, 255));
-    let rangs = glucose_core::quadtree::tous_les_rangs(
-        store.active_board().expect("la preuve a un tableau actif"),
-    );
-    let mut index = glucose_core::quadtree::SpatialHash::new(1000.0);
-    if let Some(b) = store.active_board() {
-        index.index_board(b);
-    }
-    let mut view = pixmap.as_mut();
-    draw_annotations(
-        PaintKit {
-            typography: &typo,
-            math: &math,
-            mises_en_page: &Default::default(),
-            tints: &tints,
-            theme: &theme,
-            sens: &Default::default(),
-        },
-        &mut view,
-        &store,
-        (edition, false, crate::renderer::pass::Survols::default()),
-        ViewPass {
-            board: store.active_board(),
-            vp: Viewport {
-                x: 30.0,
-                y: 30.0,
-                scale: 1.4,
-            },
-            visibles: &rangs,
-            vues: &[],
-            index: &index,
-            contournement: None,
-            header_h: 0.0,
-            densite: 1.0,
-        },
-    );
-    pixmap
+    let vp = Viewport {
+        x: 30.0,
+        y: 30.0,
+        scale: 1.4,
+    };
+    let defilement = Default::default();
+    super::defile::tests::rendu_du_tableau(&store, (edition, &defilement), ((420, 200), vp))
 }
 
 /// **MODE-1, à l'écran.** Au repos, la carte ne montre aucun signe ; en édition, elle les

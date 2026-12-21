@@ -67,16 +67,19 @@ use crate::renderer::math::MathRenderer;
 use crate::typography::Typography;
 
 pub(in crate::renderer) mod de_loin;
+pub(crate) mod defile;
 mod dessus;
 pub(crate) mod gris;
 mod habit;
 pub(crate) mod libre;
 mod memoire;
 mod ornament;
+pub(crate) mod signe;
 mod texte_seul;
 pub use memoire::MisesEnPage;
 pub(in crate::renderer) mod vecteurs;
 use crate::theme::Theme;
+pub(crate) use defile::{boite_montree, hauteur_poussee};
 use dessus::dessiner_les_ornements;
 use glucose_core::text::{BlockKind, Selection};
 use habit::draw_card_papier;
@@ -143,53 +146,6 @@ pub fn text_card_fit_height(
     CardLayout::text_card(width as f32, 0.0, lines).height as f64
 }
 
-/// **La boîte qu'un texte montre**, en unités monde — ou `None` si ce nœud n'est pas un texte.
-///
-/// Son coin et sa largeur sont ceux du document ; sa hauteur est celle que son texte pousse
-/// ([`CardLayout::text_card`]). Pendant une saisie, c'est le texte qu'on écrit, coupé comme on
-/// l'édite (MODE-1), et le document ne l'apprend qu'à la validation (TEXT-FIT-1) : le nœud se
-/// dessine déjà à cette hauteur, ses poignées et son anneau aussi.
-///
-/// Sa lueur la lit ici. Elle lisait le document, et gardait pendant toute la saisie la hauteur
-/// d'avant : dès qu'une ligne s'ajoutait, son arrondi, plus serré que celui du nœud, sortait
-/// du contour blanc en haut à gauche (son essai du 9/11 sous niri, fiche 100).
-pub(crate) fn boite_montree(
-    (typographie, math, mises_en_page): (&Typography, &MathRenderer, &MisesEnPage),
-    ann: &glucose_core::types::Annotation,
-    edition: Option<&TextEditSession>,
-) -> Option<glucose_core::geometry::Rect> {
-    let glucose_core::types::Annotation::Text { text, .. } = ann else {
-        return None;
-    };
-    let mut boite = ann.rect()?;
-    let (corps, mode) = match edition.filter(|e| e.ann_id == ann.id()) {
-        Some(e) => (e.buffer.as_str(), TextMode::Source),
-        None => (text.as_str(), TextMode::Rendered),
-    };
-    let mesure = (typographie, math, mises_en_page);
-    boite.height = hauteur_poussee(mesure, corps, boite.width, mode, boite.height);
-    Some(boite)
-}
-
-/// **La hauteur qu'un texte pousse** à `largeur`, jamais sous `plancher` : coupé comme on l'édite
-/// en saisie (`Source`), comme on le lit sinon (`Rendered`). Le dessin ([`boite_montree`]) et le
-/// document (POUSSER-145, `text_edit/poussee.rs`) la lisent ici : ils ne peuvent pas diverger.
-pub(crate) fn hauteur_poussee(
-    (typographie, math, mises_en_page): (&Typography, &MathRenderer, &MisesEnPage),
-    texte: &str,
-    largeur: f64,
-    mode: TextMode,
-    plancher: f64,
-) -> f64 {
-    let largeur = largeur as f32;
-    let lignes = mises_en_page
-        .de((typographie, math), texte, largeur, mode)
-        .line_count();
-    // Le plancher reste en f64 : passé par f32, il différerait de la hauteur écrite, et chaque
-    // frappe récrirait la même hauteur.
-    f64::from(CardLayout::text_card(largeur, 0.0, lignes).height).max(plancher)
-}
-
 /// Le décalage du texte depuis le coin haut-gauche de la carte, en unités monde.
 ///
 /// La souris et le clavier en ont besoin pour rapporter un point à la mise en page ; il est
@@ -214,13 +170,15 @@ pub struct CardLayout {
     pub bullet: f32,
     pub bullet_offset: f32,
     pub border: f32,
+    /// Les lignes qu'elle montre (🐞 192 A, [`defile`]) : un compte, pas une longueur.
+    pub fenetre: defile::Fenetre,
 }
 
 impl CardLayout {
     /// Mise en page d'une carte de `width` × `height` unités monde contenant `lines` lignes.
     ///
     /// La hauteur s'étire pour contenir le texte : une carte ne tronque jamais son contenu.
-    pub(super) fn text_card(width: f32, height: f32, lines: usize) -> Self {
+    pub(crate) fn text_card(width: f32, height: f32, lines: usize) -> Self {
         let line_height = BODY_FONT * LINE_FACTOR;
         let needed = PAD_Y * 2.0 + lines.max(1) as f32 * line_height;
         Self {
@@ -235,6 +193,7 @@ impl CardLayout {
             bullet: BULLET_RADIUS,
             bullet_offset: BULLET_OFFSET,
             border: BORDER,
+            fenetre: defile::Fenetre::entiere(lines),
         }
     }
 
@@ -254,6 +213,7 @@ impl CardLayout {
             bullet: s.world(self.bullet),
             bullet_offset: s.world(self.bullet_offset),
             border: s.world(self.border),
+            fenetre: self.fenetre,
         }
     }
 }
@@ -271,6 +231,8 @@ pub(super) struct TextCard<'a> {
     /// Les passages qui y brillent (PASSAGE-2) : la mise en page leur ouvre la place, et la
     /// carte peint leur fond, leur liseré et leurs lettres à la teinte.
     pub eclaires: Option<super::passages::Eclaires<'a>>,
+    /// Jusqu'où elle se montre, et ce qu'elle a défilé (🐞 192 A, [`defile`]).
+    pub defile: defile::Defile,
 }
 
 impl TextCard<'_> {
@@ -391,8 +353,9 @@ fn poser(ctx: &Pass, card: &TextCard) -> Option<(std::rc::Rc<TextLayout>, CardLa
         card.mode(),
         card.eclaires.as_ref(),
     );
-    let layout =
-        CardLayout::text_card(card.size.0, card.size.1, text.line_count()).scaled(ctx.scale);
+    let layout = CardLayout::text_card(card.size.0, card.size.1, text.line_count())
+        .dans_sa_place(card.defile)
+        .scaled(ctx.scale);
     let (wx, wy) = ctx.vp.vers_l_ecran((card.origin.0, card.origin.1));
     let (sx, sy) = (wx as f32, wy as f32);
     if ctx.clip.rejects(sx, sy, layout.width, layout.height) {
@@ -411,11 +374,17 @@ fn dessiner_le_contenu(
 ) {
     draw_card_papier(pixmap, at, layout, card);
     // SCALE-2 — sous le seuil, une lettre ne se lit plus : la carte montre le gris de chaque
-    // ligne (GRIS-1, fiche 95), jamais un cadre vide.
-    if ctx.scale.draws_detail() {
-        draw_card_body(ctx, pixmap, at, layout, text, card);
-    } else {
-        gris::draw_card_gris(ctx, pixmap, at, (layout, text, card));
+    // ligne (GRIS-1, fiche 95), jamais un cadre vide. Serrée, sa fenêtre seule (🐞 192 A).
+    let detail = ctx.scale.draws_detail();
+    defile::dans_la_fenetre(ctx, pixmap, at, layout, |ctx, pixmap, at| {
+        if detail {
+            draw_card_body(ctx, pixmap, at, layout, text, card);
+        } else {
+            gris::draw_card_gris(ctx, pixmap, at, (layout, text, card));
+        }
+    });
+    if detail {
+        signe::poser(ctx, pixmap, at, layout);
     }
 }
 

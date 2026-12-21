@@ -70,6 +70,7 @@ fn rendu(corps: &str, tete: usize, vue: Vue, curseur_visible: bool) -> Pixmap {
         eclaires: None,
         selected: false,
         editing: Some(&saisie),
+        defile: Default::default(),
     };
     draw_text_card(&ctx, &mut pixmap.as_mut(), carte);
     pixmap
@@ -338,6 +339,7 @@ fn carte_de_taille(selectionnee: bool, taille: (f32, f32)) -> Pixmap {
         eclaires: None,
         selected: selectionnee,
         editing: None,
+        defile: Default::default(),
     };
     draw_text_card(&ctx, &mut pixmap.as_mut(), carte);
     pixmap

@@ -51,7 +51,15 @@ impl GlucoseApp {
         let (w, h) = ann.size()?;
         let width = w as f32;
         let (origin, corps, marge, brut, plancher) = match ann {
-            Annotation::Text { x, y, .. } => ((*x, *y), text_box(width), TEXT_ORIGIN, None, None),
+            Annotation::Text { x, y, .. } => {
+                // Serré, son texte est remonté de ses lignes cachées (🐞 192 A) : le clic, le
+                // curseur et la vue le visent là où le dessin le montre.
+                let edition = self.editing_session.as_ref();
+                let cachees = (self.renderer.mise_en_place(ann, edition))
+                    .map_or(0.0, |l| l.fenetre.premiere as f32 * l.line_height);
+                let marge = (TEXT_ORIGIN.0, TEXT_ORIGIN.1 - cachees);
+                ((*x, *y), text_box(width), marge, None, None)
+            }
             Annotation::Sticky {
                 x,
                 y,

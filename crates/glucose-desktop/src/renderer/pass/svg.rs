@@ -44,7 +44,12 @@ pub(in crate::renderer) fn annotations_en_svg(
     let papier = crate::renderer::card::papier(kit.theme);
     let visibles = || pass.visibles_de(board).annotations();
     for ann in visibles() {
-        if let Some(carte) = carte_de(kit.sens, (ann, store), (papier, &[]), None) {
+        if let Some(carte) = carte_de(
+            (kit.sens, kit.defilement),
+            (ann, store),
+            (papier, &[]),
+            None,
+        ) {
             carte_en_vecteurs(&ctx, carte, svg);
         }
     }

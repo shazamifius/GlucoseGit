@@ -42,6 +42,8 @@ impl DeLoin {
         }
         // Hors du cadre, il n'y a rien à peindre : rien à rendre non plus.
         let (text, layout, at) = poser(ctx, &card)?;
+        // Serrée, ses seules lignes montrées (🐞 192 A).
+        let text = super::defile::fenetree(&text, layout.fenetre);
         let papier = habit::papier_de_la_carte(at, &layout, &card);
         self.traces.push(Trace::Membrane(papier));
         gris::formes_de_loin(ctx, at, (&layout, &text, &card), &mut |forme| {

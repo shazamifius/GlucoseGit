@@ -119,6 +119,7 @@ fn test_un_noeud_note_de_loin_est_le_noeud_dessine() {
         eclaires: None,
         selected: false,
         editing: None,
+        defile: Default::default(),
     };
     let cartes = || {
         [

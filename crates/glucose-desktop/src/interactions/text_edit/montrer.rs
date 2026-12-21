@@ -76,6 +76,9 @@ impl GlucoseApp {
     /// ce qu'on va taper se voit, et aucune marge n'est à choisir (SAISIE-2). Une ligne plus haute
     /// que ce qui reste montre son haut, là où le curseur commence.
     pub(crate) fn garder_la_ligne_en_vue(&mut self) {
+        // D'abord dans sa boîte, si le texte est serré et défile (🐞 192 A) ; `card_box` en tient
+        // compte : la ligne est là où le dessin la montre.
+        self.garder_la_ligne_dans_sa_boite();
         let Some(session) = self.editing_session.as_ref() else {
             return;
         };

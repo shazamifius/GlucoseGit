@@ -123,6 +123,18 @@ pub(super) fn bande(
     let (la, ln) = (mise_en_page(texte_a), mise_en_page(texte_n));
     let (debut, fin) = lignes_partagees((&la, texte_a), (&ln, texte_n));
     let (na, nn) = (la.lines.len(), ln.lines.len());
+    // Une carte qui défile se repeint entière (🐞 192 A) : ses lignes ne sont plus à leur rang.
+    let serree = |c: &Composant, n| {
+        c.contenu.carte().is_some_and(|c| {
+            CardLayout::text_card(largeur, c.size.1, n)
+                .dans_sa_place(c.defile)
+                .fenetre
+                .coupee()
+        })
+    };
+    if serree(ancien, na) || serree(neuf, nn) {
+        return None;
+    }
     // Les lignes d'après ne restent en place que si le compte ne change pas.
     let decale = na != nn;
     let fin = if decale { 0 } else { fin };
@@ -159,6 +171,7 @@ fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a st
             fond: fa,
             eclaires: ea,
             edition: da,
+            defile: dfa,
         },
         Contenu::Carte {
             origine: on,
@@ -168,6 +181,7 @@ fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a st
             fond: fn_,
             eclaires: en,
             edition: dn,
+            defile: dfn,
         },
     ) = (ancien.contenu.as_ref(), neuf.contenu.as_ref())
     else {
@@ -183,6 +197,8 @@ fn comparables<'a>(ancien: &'a Composant, neuf: &'a Composant) -> Option<(&'a st
         && ancien.marge.to_bits() == neuf.marge.to_bits()
         && ancien.pixels.0 == neuf.pixels.0;
     let meme_carte = oa == on && ta.0.to_bits() == tn.0.to_bits() && tea == ten && fa == fn_;
+    // Serrée contre un mur, la carte se compare seulement si sa place n'a pas bougé (🐞 192 A).
+    let meme_carte = meme_carte && dfa == dfn;
     (meme_rendu
         && meme_carte
         && ea.is_none()

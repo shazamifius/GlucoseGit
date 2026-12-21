@@ -968,6 +968,7 @@ struct Trousse {
     teintes: crate::renderer::domain::DomainTints,
     theme: crate::theme::Theme,
     sens: crate::renderer::sens::SensDesTextes,
+    defilement: crate::renderer::card::defile::Defilement,
 }
 
 impl Trousse {
@@ -979,6 +980,7 @@ impl Trousse {
             teintes: crate::renderer::domain::DomainTints::new(),
             theme: crate::theme::Theme::dark(),
             sens: Default::default(),
+            defilement: Default::default(),
         }
     }
 
@@ -997,6 +999,7 @@ impl Trousse {
             tints: &self.teintes,
             theme: &self.theme,
             sens: &self.sens,
+            defilement: &self.defilement,
         }
     }
 }

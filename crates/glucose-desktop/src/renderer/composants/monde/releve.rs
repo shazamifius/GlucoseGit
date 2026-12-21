@@ -76,7 +76,8 @@ fn sa_lueur(
         lecture.kit.math,
         lecture.kit.mises_en_page,
     );
-    let montree = crate::renderer::card::boite_montree(mesure, ann, None)?;
+    let montree =
+        crate::renderer::card::boite_montree(mesure, ann, None, lecture.kit.defilement.murs())?;
     let eclat = halo::Eclat::de(ann, lecture.designees);
     let (teinte, surete) = lecture.kit.sens.lueur(ann);
     let alpha = halo::alpha_montre(eclat, surete, presence);

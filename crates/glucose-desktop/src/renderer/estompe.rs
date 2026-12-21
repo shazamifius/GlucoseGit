@@ -127,6 +127,18 @@ pub(crate) fn en_groupe(
         dessin(pixmap, (0.0, 0.0));
         return;
     }
+    en_couche(pixmap, presence, (x, y, l, h), dessin);
+}
+
+/// **Une couche à part, toujours** : ce que `dessin` pose hors de `boite` n'atteint pas l'écran —
+/// la fenêtre d'un texte qui défile (🐞 192 A, fiche 438) s'y découpe au pixel près, sur les deux
+/// voies, puisque la texture d'une carte se peint par le même chemin.
+pub(crate) fn en_couche(
+    pixmap: &mut tiny_skia::PixmapMut,
+    presence: f32,
+    (x, y, l, h): (f32, f32, f32, f32),
+    dessin: impl FnOnce(&mut tiny_skia::PixmapMut, (f32, f32)),
+) {
     // La boîte, aux pixels entiers et dans l'écran : la couche se compose sans rééchantillonner.
     let (x0, y0) = (x.floor().max(0.0), y.floor().max(0.0));
     let x1 = (x + l).ceil().min(pixmap.width() as f32);

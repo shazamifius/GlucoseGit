@@ -1,0 +1,222 @@
+[
+  {
+    "nom": "192 A — la carte ne s'arrête plus au mur",
+    "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+    "avant": "        if self.height <= defile.plafond {",
+    "apres": "        if true {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — la fenêtre ne coupe plus au pixel",
+    "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+    "avant": "    crate::renderer::estompe::en_couche(pixmap, 1.0, bande,",
+    "apres": "    crate::renderer::estompe::en_groupe(pixmap, 1.0, bande,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — on défile au-delà de la dernière ligne",
+    "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+    "avant": "            premiere: voulue.min(lignes - visibles),",
+    "apres": "            premiere: voulue,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — l'étiquette compte faux en bas",
+    "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+    "avant": "        self.lignes - self.premiere - self.visibles",
+    "apres": "        self.lignes - self.premiere",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — la boîte montrée passe le mur",
+    "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+    "avant": "    boite.height = glucose_core::store::pousser::hauteur_montree(boite, besoin, murs);",
+    "apres": "    boite.height = besoin;",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — la molette prend un texte qui n'est pas choisi",
+    "fichier": "crates/glucose-desktop/src/interactions/texte_serre.rs",
+    "avant": "        if !en_saisie && !self.store.selected_annotation_ids.contains(&id) {",
+    "apres": "        if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — l'étiquette défile d'une ligne",
+    "fichier": "crates/glucose-desktop/src/interactions/texte_serre.rs",
+    "avant": "        let page = avant.visibles as isize * cote.sens();",
+    "apres": "        let page = cote.sens();",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — la frappe ne garde plus sa ligne dans la boîte",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+    "avant": "        self.garder_la_ligne_dans_sa_boite();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — le clic ignore le défilement",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/geometry.rs",
+    "avant": "                let marge = (TEXT_ORIGIN.0, TEXT_ORIGIN.1 - cachees);",
+    "apres": "                let marge = (TEXT_ORIGIN.0, TEXT_ORIGIN.1 + 0.0 * cachees);",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — le curseur d'une ligne cachée se pose",
+    "fichier": "crates/glucose-desktop/src/renderer/card/dessus.rs",
+    "avant": "            if !layout.fenetre.montre(rang) {\n                return;\n            }\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 A — le curseur ne suit pas le défilement",
+    "fichier": "crates/glucose-desktop/src/renderer/card/dessus.rs",
+    "avant": "        at.1 - layout.fenetre.premiere as f32 * layout.line_height,",
+    "apres": "        at.1,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  }
+]

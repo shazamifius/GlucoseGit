@@ -159,7 +159,8 @@ fn jusqu_ou(de: Rect, vers: Rect, bute: impl Fn(Rect) -> bool) -> Rect {
 /// l'application) ; contre un mur en bas, il monte d'autant que le mur lui prend, et pousse vers le
 /// haut ce qui est au-dessus (fiche 397). Serré en hauteur, il s'élargit du côté libre, la droite
 /// d'abord ([`s_elargir`], 🐞 192 B, fiche 435). Aucune lettre n'est refusée : pris de partout, il
-/// recouvre celui du bas, comme avant (le 🐞 192 A, fiche 438, l'y fera défiler). Rend la boîte et
+/// prend toute la place entre ses murs ([`toute_la_place`]), et ce qui dépasse défile (🐞 192 A,
+/// fiche 438 ; le dessin lit [`hauteur_montree`]). Rend la boîte et
 /// la poussée qu'elle fait — un seul calcul de poussée quand rien ne bute, le cas de chaque frappe.
 pub(super) fn s_ecarter_du_mur<B: Boite>(
     depart: &[B],
@@ -203,31 +204,63 @@ pub(super) fn s_ecarter_du_mur<B: Boite>(
     let boite = (placer(haute, cadre, &bute))
         .or_else(|| s_elargir(rangee, Cote::Droite, (cadre, &bute), hauteur_a))
         .or_else(|| s_elargir(rangee, Cote::Gauche, (cadre, &bute), hauteur_a))
-        .unwrap_or(haute);
+        .unwrap_or_else(|| toute_la_place(rangee, haute, &bute));
     (boite, pousser_en_ecrivant_range(&rangement, id, boite))
 }
 
-/// **La hauteur qu'un texte montre** (🐞 192 A, la mesure (d) du chef du 21/12 à 18 h 55, fiche
-/// 438) : sa boîte `boite`, son contenu mis en page sur cette machine (`besoin`) et les murs du
-/// tableau (`murs`, [`murs_du_tableau`]). Un contenu qui tient dans sa boîte n'y change rien.
-/// Sinon, la carte s'étire comme toujours, mais pas au-delà du premier mur sous elle (une photo
-/// verrouillée, le bord du monde), à l'écart qu'elle en gardait : ce qui dépasse défile. Un mur
-/// qu'elle recouvrait déjà ne l'arrête pas (une étiquette posée sur une photo), comme pour la loi
-/// qui la pousse. Pure géométrie, sans poussée : le dessin la demandera à chaque image, pour les
-/// seuls textes qui dépassent (10 000 textes contre 25 murs : 0,085 ms). Le dessin ne la lit pas
-/// encore : c'est la suite du 192 A (fiche 438 § 3).
-pub fn hauteur_montree(boite: Rect, besoin: f64, murs: &[Rect]) -> f64 {
-    if besoin <= boite.height {
-        return boite.height;
+/// **Pris de partout, il prend toute la place entre ses murs** (🐞 192 A, fiche 438) : depuis sa
+/// rangée, il descend jusqu'au mur du bas, puis monte jusqu'à celui du haut, sans recouvrir ni l'un
+/// ni l'autre ; ce que son contenu demande de plus défile dans sa boîte ([`hauteur_montree`]).
+fn toute_la_place(rangee: Rect, haute: Rect, bute: &impl Fn(Rect) -> bool) -> Rect {
+    let de = Rect {
+        height: rangee.height.min(haute.height),
+        ..rangee
+    };
+    let descendue = jusqu_ou(
+        de,
+        Rect {
+            width: de.width,
+            ..haute
+        },
+        bute,
+    );
+    let montee = Rect {
+        top: descendue.bottom() - haute.height,
+        height: haute.height,
+        ..descendue
+    };
+    if bute(montee) {
+        jusqu_ou(descendue, montee, bute)
+    } else {
+        montee
     }
+}
+
+/// **La plus grande hauteur qu'un texte peut montrer** (🐞 192 A, la mesure (d) du chef du 21/12
+/// à 18 h 55, fiche 438) : jusqu'au premier mur sous sa boîte `boite` (une photo verrouillée de
+/// `murs`, [`murs_du_tableau`], ou le bord du monde), à l'écart qu'elle en gardait — jamais moins
+/// que sa boîte : un mur plus près que l'écart ne la rogne pas. Un mur qu'elle recouvrait déjà ne
+/// l'arrête pas (une étiquette posée sur une photo), comme pour la loi qui la pousse. Pure
+/// géométrie, sans poussée ni police : le dessin la demande à chaque image.
+pub fn plafond_au_mur(boite: Rect, murs: &[Rect]) -> f64 {
     let bas = (murs.iter().copied())
         .chain(crate::monde::murs_du_monde())
         .filter(|m| m.left < boite.right() && boite.left < m.right() && m.top >= boite.top)
         .filter(|m| !se_recouvrent(boite, *m))
-        // Plus près que l'écart, il garde le sien : sa boîte est le plancher (le `max` final).
         .map(|m| m.top - ECART)
         .fold(f64::INFINITY, f64::min);
-    (bas - boite.top).min(besoin).max(boite.height)
+    (bas - boite.top).max(boite.height)
+}
+
+/// **La hauteur qu'un texte montre** (🐞 192 A, fiche 438) : sa boîte `boite`, son contenu mis en
+/// page sur cette machine (`besoin`). Un contenu qui tient n'y change rien ; sinon la carte s'étire
+/// comme toujours (TEXT-FIT-1), mais pas au-delà de [`plafond_au_mur`] : ce qui dépasse défile.
+/// Sans mur, rien ne change. 10 000 textes contre 25 murs : la mesure est dans la fiche 438.
+pub fn hauteur_montree(boite: Rect, besoin: f64, murs: &[Rect]) -> f64 {
+    if besoin <= boite.height {
+        return boite.height;
+    }
+    besoin.min(plafond_au_mur(boite, murs))
 }
 
 /// **Les murs d'un tableau** : la boîte de chaque photo verrouillée (🐞 78).

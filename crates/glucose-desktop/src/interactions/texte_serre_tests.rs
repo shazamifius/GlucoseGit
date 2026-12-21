@@ -1,0 +1,199 @@
+//! **Le texte serré défile**, côté gestes (🐞 192 A, fiche 438) : la frappe entre quatre murs, la
+//! molette, l'étiquette touchée.
+
+use crate::app::GlucoseApp;
+use crate::dock::molette::cran;
+use crate::interactions::resize::tests::text_card;
+use crate::interactions::text_edit::keys::Command;
+use crate::renderer::card::defile::Fenetre;
+use crate::renderer::card::signe::{etiquettes, Cote};
+use glucose_core::geometry::Rect;
+use glucose_core::store::zones::ECART;
+use glucose_core::types::{Annotation, BoardImage};
+
+fn boite(app: &GlucoseApp, id: &str) -> Rect {
+    (app.store.active_board())
+        .and_then(|b| b.annotations.iter().find(|a| a.id() == id))
+        .and_then(Annotation::rect)
+        .expect("une boîte")
+}
+
+fn poser_le_mur(app: &mut GlucoseApp, id: &str, (x, y, l, h): (f64, f64, f64, f64)) -> Rect {
+    let board = app.store.project.active_board_id.clone();
+    let mut p = BoardImage::new(id, x + l / 2.0, y + h / 2.0, l, h);
+    p.locked = true;
+    app.store.add_image(&board, p);
+    Rect::new(x, y, l, h)
+}
+
+fn se_recouvrent(a: Rect, b: Rect) -> bool {
+    a.left < b.right() && b.left < a.right() && a.top < b.bottom() && b.top < a.bottom()
+}
+
+/// La fenêtre que le texte `t` montre, telle que le dessin la pose.
+fn fenetre(app: &GlucoseApp) -> Fenetre {
+    let ann = (app
+        .store
+        .project
+        .annotation(&app.store.project.active_board_id, "t"))
+    .expect("le texte");
+    (app.renderer
+        .mise_en_place(ann, app.editing_session.as_ref()))
+    .expect("un texte")
+    .fenetre
+}
+
+/// La boîte que le texte `t` montre (ce que lisent sa lueur, ses flèches).
+fn montree(app: &GlucoseApp) -> Rect {
+    let r = &app.renderer;
+    let ann = (app
+        .store
+        .project
+        .annotation(&app.store.project.active_board_id, "t"))
+    .expect("le texte");
+    crate::renderer::card::boite_montree(
+        (&r.typography, &r.math, &r.mises_en_page),
+        ann,
+        app.editing_session.as_ref(),
+        r.defilement.murs(),
+    )
+    .expect("un texte")
+}
+
+/// **Un texte pris entre quatre murs, et trente paragraphes tapés** : à chaque frappe, ni sa
+/// boîte ni ce qu'il montre ne recouvre un mur ; la ligne qu'on tape reste dans sa fenêtre.
+fn tape_entre_quatre_murs() -> GlucoseApp {
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    if let Some(b) = app.store.active_board_mut() {
+        b.annotations.clear();
+    }
+    app.store
+        .add_annotation(&board, text_card("t", 30.0, 42.0, 240.0, "une ligne"));
+    app.fit_text_card_height("t");
+    let d = boite(&app, "t");
+    let murs = [
+        poser_le_mur(&mut app, "haut", (0.0, d.top - 140.0, 400.0, 100.0)),
+        poser_le_mur(&mut app, "bas", (0.0, d.bottom() + 60.0, 400.0, 100.0)),
+        poser_le_mur(&mut app, "gauche", (d.left - 130.0, -200.0, 100.0, 600.0)),
+        poser_le_mur(&mut app, "droite", (d.right() + 30.0, -200.0, 100.0, 600.0)),
+    ];
+    app.renderer.sync_spatial_index(&app.store);
+    app.start_text_edit("t".into(), "une ligne".into());
+    for i in 2..=30 {
+        app.apply_text_command(Command::Insert(format!("\n\nligne {i}")), false);
+        let (t, m) = (boite(&app, "t"), montree(&app));
+        for mur in murs {
+            assert!(!se_recouvrent(t, mur), "frappe {i} : {t:?} sur {mur:?}");
+            assert!(
+                !se_recouvrent(m, mur),
+                "frappe {i} : montrée {m:?} sur {mur:?}"
+            );
+        }
+        let f = fenetre(&app);
+        assert!(
+            f.montre(f.lignes - 1),
+            "frappe {i} : la ligne tapée est cachée, {f:?}"
+        );
+    }
+    assert!(fenetre(&app).coupee(), "le cas n'est pas exercé");
+    assert!(montree(&app).bottom() <= murs[1].top - ECART + 0.01);
+    app
+}
+
+#[test]
+fn bug_192_le_texte_tape_entre_quatre_murs_defile_sans_rien_recouvrir() {
+    let app = tape_entre_quatre_murs();
+    assert!(
+        fenetre(&app).premiere > 0,
+        "il a défilé pour montrer la ligne tapée"
+    );
+}
+
+/// **La molette fait défiler le texte serré seulement s'il est choisi** : sous le pointeur mais
+/// pas sélectionné, elle passe au canevas ; sélectionné, un cran le remonte de trois lignes.
+#[test]
+fn bug_192_la_molette_fait_defiler_seulement_le_texte_choisi() {
+    let mut app = tape_entre_quatre_murs();
+    app.commit_editing();
+    app.store.selected_annotation_ids.clear();
+    app.ui.noeud_survole = Some("t".into());
+    let avant = fenetre(&app);
+    assert!(avant.coupee() && avant.premiere >= 3, "{avant:?}");
+    assert!(!app.molette_sur_un_texte_serre(cran(1.0)), "pas choisi");
+    assert_eq!(fenetre(&app), avant);
+    app.store.selected_annotation_ids.push("t".into());
+    assert!(app.molette_sur_un_texte_serre(cran(1.0)), "choisi");
+    assert_eq!(fenetre(&app).premiere, avant.premiere - 3);
+    app.ui.noeud_survole = None;
+    assert!(
+        !app.molette_sur_un_texte_serre(cran(1.0)),
+        "pas sous le pointeur"
+    );
+}
+
+/// **L'étiquette touchée défile d'une page dans son sens** — au doigt comme à la souris ; le
+/// texte, ailleurs, ne la prend pas.
+#[test]
+fn bug_192_l_etiquette_touchee_defile_d_une_page() {
+    let mut app = tape_entre_quatre_murs();
+    app.commit_editing();
+    let ann = (app
+        .store
+        .project
+        .annotation(&app.store.project.active_board_id, "t"))
+    .expect("le texte")
+    .clone();
+    let t = boite(&app, "t");
+    let centre = |cote: Cote, app: &GlucoseApp| {
+        let layout = app.renderer.mise_en_place(&ann, None).expect("un texte");
+        let (_, _, (x, y, l, h)) = (etiquettes(&layout).into_iter())
+            .find(|(c, _, _)| *c == cote)
+            .expect("l'étiquette de ce côté");
+        (
+            t.left + f64::from(x + l / 2.0),
+            t.top + f64::from(y + h / 2.0),
+        )
+    };
+    let avant = fenetre(&app);
+    assert!(app.toucher_l_etiquette("t", centre(Cote::Haut, &app)));
+    let apres = fenetre(&app);
+    assert_eq!(
+        apres.premiere,
+        avant.premiere.saturating_sub(avant.visibles)
+    );
+    assert!(app.toucher_l_etiquette("t", centre(Cote::Bas, &app)));
+    assert_eq!(fenetre(&app).premiere, apres.premiere + apres.visibles);
+    let dedans = (t.left + 40.0, t.top + 30.0);
+    assert!(
+        !app.toucher_l_etiquette("t", dedans),
+        "le texte n'est pas une étiquette"
+    );
+}
+
+/// **Le clic vise la ligne que le texte montre** : dans un texte défilé, la première ligne de sa
+/// fenêtre est sous le haut de sa boîte, et c'est elle que le clic prend.
+#[test]
+fn bug_192_le_clic_vise_la_ligne_montree() {
+    let app = tape_entre_quatre_murs();
+    let f = fenetre(&app);
+    let t = boite(&app, "t");
+    let ann = (app
+        .store
+        .project
+        .annotation(&app.store.project.active_board_id, "t"))
+    .expect("le texte");
+    let layout = (app
+        .renderer
+        .mise_en_place(ann, app.editing_session.as_ref()))
+    .expect("un texte");
+    let haut = f64::from(layout.pad_y + layout.line_height / 2.0);
+    let ecran = app
+        .store
+        .viewport()
+        .vers_l_ecran((t.left + 30.0, t.top + haut));
+    let octet = app.offset_under(ecran).expect("dans le texte");
+    let (mise_en_page, _) = app.editing_layout().expect("en saisie");
+    let rang = crate::renderer::richtext::hit::line_of_offset(&mise_en_page, octet);
+    assert_eq!(rang, f.premiere, "{f:?}");
+}

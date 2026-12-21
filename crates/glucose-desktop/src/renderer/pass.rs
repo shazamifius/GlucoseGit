@@ -186,7 +186,9 @@ pub(super) fn draw_annotations(
             let editing = editing_session.filter(|s| s.ann_id.as_str() == ann.id());
             if editing.is_none() {
                 let autour = (papier, survols.eclairages);
-                if let Some(carte) = carte_de(kit.sens, (ann, store), autour, None) {
+                if let Some(carte) =
+                    carte_de((kit.sens, kit.defilement), (ann, store), autour, None)
+                {
                     // ESTOMPE-1 : en groupe, comme la texture que la carte graphique pose.
                     let presence = store.presence(ann.regard());
                     if let Some(carte) = de_loin.noter(&ctx, carte, presence) {
@@ -200,7 +202,7 @@ pub(super) fn draw_annotations(
     }
 
     let entieres = dessiner_ce_qui_passe_au_dessus(
-        kit.sens,
+        (kit.sens, kit.defilement),
         (&ctx, pixmap, (papier, survols)),
         (store, board, pass),
         (editing_session, cartes_par_la_carte),
@@ -224,7 +226,10 @@ pub(super) fn draw_annotations(
 /// `annotations` à 9,74 ms au p99 du zoom avec **zéro** texture rendue, ce qui ne s'explique
 /// que par un dessin direct ; ce compteur dit lequel, au lieu de le supposer.
 fn dessiner_ce_qui_passe_au_dessus(
-    sens: &super::sens::SensDesTextes,
+    sens: (
+        &super::sens::SensDesTextes,
+        &super::card::defile::Defilement,
+    ),
     (ctx, pixmap, (papier, survols)): (&Pass, &mut PixmapMut, (Rgb, Survols<'_>)),
     (store, board, pass): (&Store, &glucose_core::types::Board, ViewPass<'_>),
     (editing_session, cartes_par_la_carte): (Option<&TextEditSession>, bool),
@@ -276,7 +281,7 @@ fn dessiner_ce_qui_passe_au_dessus(
                 draw_arrow_node(
                     ctx,
                     pixmap,
-                    sens,
+                    sens.0,
                     (ann, board, pass),
                     (
                         (
@@ -298,8 +303,11 @@ fn dessiner_ce_qui_passe_au_dessus(
 
 /// Ce qu'une carte de texte montre, tel que la passe le dessine — ou `None` si ce nœud n'en
 /// est pas une. Sa teinte est celle que l'IA lui donne, ou celle qu'on lui a choisie (PARENTE-2).
-fn carte_de<'a>(
-    sens: &super::sens::SensDesTextes,
+pub(super) fn carte_de<'a>(
+    (sens, defilement): (
+        &super::sens::SensDesTextes,
+        &super::card::defile::Defilement,
+    ),
     (ann, store): (&'a Annotation, &Store),
     (papier, eclairages): (Rgb, &'a [crate::params::Eclairage]),
     editing: Option<&'a TextEditSession>,
@@ -310,6 +318,7 @@ fn carte_de<'a>(
     let tint = sens.teinte(ann);
     let body = editing.map(|e| e.buffer.as_str()).unwrap_or(text.as_str());
     let (w, h) = ann.size()?;
+    let defile = defilement.de(ann.id(), ann.rect()?);
     Some(TextCard {
         origin: (*x, *y),
         size: (w as f32, h as f32),
@@ -319,6 +328,7 @@ fn carte_de<'a>(
         eclaires: super::passages::eclaires_de(eclairages, ann.id(), tint),
         selected: store.selected_annotation_ids.contains(ann.id()),
         editing,
+        defile,
     })
 }
 

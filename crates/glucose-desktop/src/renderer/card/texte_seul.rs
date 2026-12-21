@@ -43,6 +43,7 @@ pub(crate) fn peindre_le_texte_seul(
         eclaires,
         selected: false,
         editing: None,
+        defile: Default::default(),
     };
     let Some((mise_en_page, layout, at)) = poser(&ctx, &card) else {
         return;

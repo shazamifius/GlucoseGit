@@ -32,7 +32,7 @@
  {
   "nom": "FLECHE-EDITION — la boîte posée est celle du document, pas celle qu'on voit",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
-  "avant": "crate::renderer::card::boite_montree(mesure, ann, Some(e))?",
+  "avant": "crate::renderer::card::boite_montree(mesure, ann, Some(e), self.defilement.murs())?",
   "apres": "{ let _ = mesure; ann.rect()? }",
   "cmd": [
    "cargo",

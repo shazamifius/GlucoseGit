@@ -80,7 +80,8 @@ impl crate::renderer::Renderer {
         let projet = &store.project;
         self.boite_vivante = edition.and_then(|e| {
             let ann = projet.annotation(&projet.active_board_id, &e.ann_id)?;
-            let boite = crate::renderer::card::boite_montree(mesure, ann, Some(e))?;
+            let boite =
+                crate::renderer::card::boite_montree(mesure, ann, Some(e), self.defilement.murs())?;
             Some((e.ann_id.clone(), boite))
         });
     }

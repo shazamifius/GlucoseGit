@@ -30,6 +30,7 @@ macro_rules! kit_par_champs {
             tints: &$rendu.domain_tints,
             theme: &$rendu.theme,
             sens: &$rendu.sens_des_textes,
+            defilement: &$rendu.defilement,
         }
     };
 }
@@ -165,6 +166,8 @@ pub struct PaintKit<'a> {
     pub theme: &'a Theme,
     /// La couleur de chaque texte et la sûreté qu'elle porte (PARENTE-2).
     pub sens: &'a sens::SensDesTextes,
+    /// Les murs du tableau et ce que chaque texte serré a défilé (🐞 192 A).
+    pub defilement: &'a card::defile::Defilement,
 }
 
 /// La zone du monde qu'une image a cadrée, et ses rangs (PHOTO-1).
@@ -186,6 +189,8 @@ pub struct Renderer {
     pub mises_en_page: card::MisesEnPage,
     /// Ce que l'IA dit des textes, en couleurs (PARENTE-2, fiche 106).
     pub sens_des_textes: sens::SensDesTextes,
+    /// Le défilement des textes serrés (🐞 192 A) : un état de la vue, jamais enregistré.
+    pub defilement: card::defile::Defilement,
     /// Combien de nœuds la dernière image a retenus à l'écran (CHARGE-1).
     pub noeuds_visibles: usize,
     /// Combien de requêtes spatiales ont été faites : une par image sur la voie graphique (PHOTO-1).
@@ -271,6 +276,7 @@ impl Renderer {
             math,
             mises_en_page: Default::default(),
             sens_des_textes: Default::default(),
+            defilement: Default::default(),
             noeuds_visibles: 0,
             requetes_spatiales: 0,
             glissements: Default::default(),
@@ -312,6 +318,7 @@ impl Renderer {
         };
         if self.spatial_version != store.version || self.active_board_id != board.id {
             self.spatial_hash.index_board(board);
+            self.defilement.poser_les_murs(board);
             self.itineraires
                 .document_change(board, self.active_board_id == board.id);
             if !self.active_board_id.is_empty() && self.active_board_id != board.id {
@@ -417,7 +424,7 @@ impl Renderer {
             Cadrage::reduit(f),
         );
         noter_le_cout_de_la_scene(debut);
-        agrandir(plein, scene.tampon, f);
+        agrandir::agrandir(plein, scene.tampon, f);
         crate::perf::stage("agrandir");
 
         let kit = (&self.typo_ecran, &self.theme, &self.sens_des_textes);
@@ -566,40 +573,7 @@ fn noter_le_cout_de_la_scene(debut: std::time::Instant) {
     crate::perf::compteur("img_scene_us", debut.elapsed().as_micros() as f64);
 }
 
-/// Etale la scene reduite sur toute la fenetre, au plus proche voisin.
-///
-/// Le facteur est un entier, donc chaque texel devient un carre exact de `f x f` pixels :
-/// aucun reechantillonnage, aucun texel invente, et le resultat est reproductible au bit
-/// pres. C'est ce qui permet de dire que la seule chose perdue est la finesse, et rien d'autre.
-fn agrandir(plein: &mut PixmapMut, scene: &tiny_skia::Pixmap, f: u32) {
-    let (largeur, hauteur) = (plein.width(), plein.height());
-    let (texels, _) = scene.data().as_chunks::<4>();
-    let Some(vue) = glucose_core::report::Vue::nouvelle(texels, scene.width(), scene.height())
-    else {
-        return;
-    };
-    let (pixels, _) = plein.data_mut().as_chunks_mut::<4>();
-    let Some(mut cible) = glucose_core::report::VueMut::nouvelle(pixels, largeur, hauteur) else {
-        return;
-    };
-    let pose = glucose_core::report::Pose {
-        x: 0.0,
-        y: 0.0,
-        largeur: (scene.width() * f) as f32,
-        hauteur: (scene.height() * f) as f32,
-    };
-    let clip = glucose_core::occlusion::Boite::nouvelle(0.0, 0.0, largeur as f32, hauteur as f32);
-    glucose_core::report::reporter(
-        &mut cible,
-        &vue,
-        pose,
-        clip,
-        // `Remplacer` : la scene reduite EST l'image, elle ne se compose sur rien.
-        glucose_core::report::Melange::Remplacer,
-        glucose_core::report::Filtre::PlusProche,
-    );
-}
-
+mod agrandir;
 pub mod voies;
 
 pub use voies::Confie;

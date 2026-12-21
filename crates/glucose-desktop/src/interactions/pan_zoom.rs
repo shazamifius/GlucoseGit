@@ -307,7 +307,8 @@ impl GlucoseApp {
         if self.molette_sur_la_machine(delta) {
             return true;
         }
-        false
+        // Sur un texte serré, sélectionné ou en saisie, elle le fait défiler (🐞 192 A).
+        self.molette_sur_un_texte_serre(delta)
     }
 
     /// Le point d'écran autour duquel le zoom tourne.

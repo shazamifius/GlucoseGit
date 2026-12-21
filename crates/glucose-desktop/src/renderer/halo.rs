@@ -428,7 +428,8 @@ pub fn draw_halos(
         let eclat = Eclat::de(ann, designees);
         let ecran = (screen_w, screen_h, header_h);
         let mesure = (kit.typography, kit.math, kit.mises_en_page);
-        let Some(boite) = super::card::boite_montree(mesure, ann, edition) else {
+        let Some(boite) = super::card::boite_montree(mesure, ann, edition, kit.defilement.murs())
+        else {
             continue;
         };
         // Sa famille, ou la couleur qu'on lui a choisie (COULEUR-4) ; sa sûreté, l'opacité.
