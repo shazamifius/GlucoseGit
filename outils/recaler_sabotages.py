@@ -17,28 +17,29 @@ Sans --ecrire, l'outil dit seulement ce qu'il ferait. Les entrées recalées res
 import glob, json, os, re, subprocess, sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCES = ("crates", "outils")
-SUFFIXES = (".rs", ".wgsl", ".txt", ".py", ".mjs", ".js", ".toml", ".sh", ".kt", ".java")
+class Code(dict):
+    """**Chaque fichier du dépôt, lu à sa première demande** : chemin relatif → texte ; absent s'il
+    n'existe pas ou ne se lit pas en UTF-8. Le 21/12 (🐞 199), une liste de dossiers et de
+    suffixes choisissait ce qui se lisait : un manifeste Android, un workflow, un crochet sans
+    suffixe se disaient « fichier disparu » alors qu'ils étaient là. Rien ne se choisit plus."""
 
+    def __missing__(self, chemin):
+        try:
+            with open(os.path.join(RACINE, chemin), encoding="utf-8") as h:
+                texte = h.read()
+        except (UnicodeDecodeError, OSError):
+            raise KeyError(chemin) from None
+        self[chemin] = texte
+        return texte
 
-def textes():
-    """Chaque fichier du code, lu une fois : chemin relatif → texte."""
-    vus = {}
-    # Le manifeste de la racine : un sabotage y retire un réglage de compilation (SINGE-230).
-    with open(os.path.join(RACINE, "Cargo.toml"), encoding="utf-8") as h:
-        vus["Cargo.toml"] = h.read()
-    for racine in SOURCES:
-        for dossier, sous, fichiers in os.walk(os.path.join(RACINE, racine)):
-            sous[:] = [s for s in sous if s not in ("target", "node_modules", ".git", "sabotages")]
-            for f in fichiers:
-                if f.endswith(SUFFIXES):
-                    chemin = os.path.join(dossier, f)
-                    try:
-                        with open(chemin, encoding="utf-8") as h:
-                            vus[os.path.relpath(chemin, RACINE)] = h.read()
-                    except (UnicodeDecodeError, OSError):
-                        pass
-    return vus
+    def get(self, chemin, defaut=None):
+        try:
+            return self[chemin]
+        except KeyError:
+            return defaut
+
+    def __contains__(self, chemin):
+        return self.get(chemin) is not None
 
 
 def remplacements(sab):
@@ -196,7 +197,7 @@ def main():
     ecrire = "--ecrire" in sys.argv
     noms = [a for a in sys.argv[1:] if a != "--ecrire"] or sorted(
         glob.glob(os.path.join(RACINE, "outils", "sabotages", "*.json")))
-    code, histoire = textes(), Histoire()
+    code, histoire = Code(), Histoire()
     recalees, restent = 0, 0
     for nom in noms:
         with open(nom, encoding="utf-8") as h:

@@ -1,0 +1,35 @@
+[
+  {
+    "nom": "199 — seuls crates/ et outils/ se lisent (le manifeste Android est « disparu »)",
+    "fichier": "outils/recaler_sabotages.py",
+    "avant": "    def __missing__(self, chemin):\n",
+    "apres": "    def __missing__(self, chemin):\n        if not chemin.startswith((\"crates/\", \"outils/\")):\n            raise KeyError(chemin)\n",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_recaler"
+    ]
+  },
+  {
+    "nom": "199 — seuls certains suffixes se lisent (le crochet sans suffixe est « disparu »)",
+    "fichier": "outils/recaler_sabotages.py",
+    "avant": "    def __missing__(self, chemin):\n",
+    "apres": "    def __missing__(self, chemin):\n        if not chemin.endswith((\".rs\", \".py\", \".sh\", \".xml\")):\n            raise KeyError(chemin)\n",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_recaler"
+    ]
+  },
+  {
+    "nom": "199 — un fichier retiré n'est plus dit disparu",
+    "fichier": "outils/recaler_sabotages.py",
+    "avant": "        return self.get(chemin) is not None\n",
+    "apres": "        return True\n",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_recaler"
+    ]
+  }
+]
