@@ -58,12 +58,12 @@ impl GlucoseApp {
         self.ui.coude_vise = self.coude_sous_la_souris();
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
         // Sur un onglet, le menu est celui de l'onglet (BOARDS-1).
-        let onglets = crate::ui::layout_tabs(&self.store, &self.ui, &self.renderer.typography);
+        let onglets = self.rangee_des_onglets();
         self.ui.onglets.menu = match crate::ui::onglets::cible(&onglets, x, y) {
             Some(
                 crate::ui::onglets::CibleOnglet::Onglet(id)
                 | crate::ui::onglets::CibleOnglet::Fermer(id),
-            ) => Some(id),
+            ) => Some(crate::ui::onglets::MenuDesOnglets::Sur(id)),
             _ => None,
         };
         self.ui.context_menu_at = Some((x, y));
@@ -93,7 +93,7 @@ impl GlucoseApp {
         let menu = crate::ui::context_menu::layout_context_menu(
             &self.store,
             (&self.renderer.typography, &self.ui),
-            (at, onglet.as_deref()),
+            (at, onglet.as_ref()),
             (screen.width, screen.height),
             self.ui.scale_factor,
             self.ui.menu_au_doigt,
@@ -113,7 +113,8 @@ impl GlucoseApp {
             // pose là où l'on a cliqué droit, ou touché deux fois — au téléphone, le menu s'ouvre
             // en haut de l'écran, et le collé tombait sous lui (fiche 171 § 4).
             let pointe = std::mem::replace(&mut self.mouse_pos, (f64::from(at.0), f64::from(at.1)));
-            self.apply_menu_action(action, onglet.as_deref());
+            let onglet = onglet.as_ref().and_then(|m| m.onglet());
+            self.apply_menu_action(action, onglet);
             self.mouse_pos = pointe;
         }
         true
@@ -129,6 +130,7 @@ impl GlucoseApp {
         match (action, onglet) {
             (MenuAction::RenommerOnglet, Some(id)) => self.commencer_le_renommage(id),
             (MenuAction::SupprimerOnglet, Some(id)) => self.fermer_l_onglet(id),
+            (MenuAction::AllerALOnglet(rang), _) => self.aller_a_l_onglet(rang),
             (MenuAction::RetirerLeCoude, _) => self.retirer_le_coude_vise(),
             _ => {}
         }
@@ -292,6 +294,7 @@ impl GlucoseApp {
             }
             UiAction::CloseBoard(id) => self.fermer_l_onglet(&id),
             UiAction::AddBoard => self.ajouter_un_onglet(),
+            UiAction::ListeDesOnglets => self.ouvrir_la_liste_des_onglets(),
             UiAction::MiseAJour => self.toucher_la_ligne_de_mise_a_jour(),
             UiAction::MinimapPan(wx, wy) => {
                 self.minimap_tenue = true;
@@ -338,6 +341,7 @@ fn se_fait_dans_le_passe(action: &UiAction) -> bool {
         A::TogglePlugins | A::TogglePreset | A::ToggleDomains | A::SelectBoard(_) => true,
         A::OuvrirLeRideau(_) | A::MontrerLeRideau(_) | A::VolerVersLeMur(_) => true,
         A::RevenirALaMembrane | A::PrendreLaBande | A::MinimapPan(..) | A::MiseAJour => true,
+        A::ListeDesOnglets => true,
         A::SelectTool(_) | A::AddImages | A::ExportMenu | A::CreerUnRideau => false,
         A::ChangerLeMode(_) | A::CloseBoard(_) | A::AddBoard => false,
     }

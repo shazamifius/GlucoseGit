@@ -39,8 +39,11 @@ pub(super) fn render_board_tabs(
     for (i, tab) in onglets.iter().enumerate() {
         let is_hover = survole == Some(i);
         // Pendant un glisser, l'onglet survolé est la place d'arrivée : il porte le trait.
-        let arrivee = glisse.is_some_and(|g| is_hover && !tab.is_plus && tab.board_id != g);
-        if tab.is_plus {
+        let plus = tab.bouton == onglets::Bouton::Plus;
+        let arrivee = glisse.is_some_and(|g| {
+            is_hover && tab.bouton == onglets::Bouton::Onglet && tab.board_id != g
+        });
+        if plus {
             if is_hover {
                 if let Some(rect) = Rect::from_xywh(tab.x, y_start + 5.0 * s, 24.0 * s, 24.0 * s) {
                     fill_crisp(pixmap, rect, theme.bg_hover);

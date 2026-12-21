@@ -165,6 +165,8 @@ pub enum UiAction {
     PrendreLaBande,
     /// La croix d'un onglet : le supprimer (BOARDS-1).
     CloseBoard(String),
+    /// « … N » : la liste de tous les onglets, ceux que la rangée cache compris (🐞 190).
+    ListeDesOnglets,
     AddBoard,
     MinimapPan(f64, f64),
     /// La ligne de la mise à jour, touchée : rouvrir la question, ou réessayer (🐞 189).
@@ -564,9 +566,10 @@ pub fn handle_ui_click(
             return Some(UiAction::MiseAJour);
         }
         // Les onglets : la même géométrie que le dessin (loi L4).
-        return onglets::cible(&layout_tabs(store, ui, typo), x, y).map(|c| match c {
+        return onglets::cible(&layout_tabs(store, ui, typo, screen_w), x, y).map(|c| match c {
             onglets::CibleOnglet::Onglet(id) => UiAction::SelectBoard(id),
             onglets::CibleOnglet::Fermer(id) => UiAction::CloseBoard(id),
+            onglets::CibleOnglet::Liste => UiAction::ListeDesOnglets,
             onglets::CibleOnglet::Plus => UiAction::AddBoard,
         });
     } else if let Some((wx, wy)) = point_minimap(
@@ -728,7 +731,7 @@ mod tests {
         for target_id in [&b1, &b2, &b3, &b4] {
             store.set_active_board_id(target_id);
 
-            let tabs = layout_tabs(&store, &ui, &typo);
+            let tabs = layout_tabs(&store, &ui, &typo, 1440.0);
             assert_eq!(tabs.len(), 5); // 4 boards + 1 bouton '+'
 
             for tab in &tabs {
@@ -737,7 +740,7 @@ mod tests {
 
                 let action =
                     handle_ui_click(click_x, click_y, 1440.0, 900.0, &store, &mut ui, &typo);
-                if tab.is_plus {
+                if tab.bouton == onglets::Bouton::Plus {
                     assert_eq!(action, Some(UiAction::AddBoard));
                 } else {
                     assert_eq!(action, Some(UiAction::SelectBoard(tab.board_id.clone())));
@@ -807,7 +810,7 @@ mod tests {
         assert_eq!(act, Some(UiAction::SelectTool(ActiveTool::Pan)));
 
         // 2. Tabs à 150 %
-        let tabs = layout_tabs(&store, &ui, &typo);
+        let tabs = layout_tabs(&store, &ui, &typo, 1920.0);
         assert_eq!(tabs.len(), 3); // b1, b2, plus
         let first_tab = &tabs[0];
         assert_eq!(first_tab.height, 34.0 * 1.5);

@@ -142,7 +142,7 @@ fn dessiner_le_menu(
     let Some(menu) = context_menu::layout_context_menu(
         store,
         (typo, ui),
-        (at, ui.onglets.menu.as_deref()),
+        (at, ui.onglets.menu.as_ref()),
         (w, h),
         ui.scale_factor,
         ui.menu_au_doigt,

@@ -34,8 +34,28 @@ pub struct EtatDesOnglets {
     pub renomme: Option<(String, TextEntry)>,
     /// L'onglet que la souris tient.
     pub tenu: Option<OngletTenu>,
-    /// L'onglet sur lequel le menu contextuel s'est ouvert.
-    pub menu: Option<String>,
+    /// Le menu ouvert depuis la rangée : celui d'un onglet, ou la liste de tous.
+    pub menu: Option<MenuDesOnglets>,
+}
+
+/// **Le menu ouvert depuis la rangée des onglets.**
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MenuDesOnglets {
+    /// Le menu d'un onglet, ouvert sur lui (clic droit, ou deux touchers).
+    Sur(String),
+    /// La liste de tous les onglets, ouverte par « … N » (🐞 190) : ceux que la rangée n'a pas la
+    /// place de montrer s'y atteignent.
+    Liste,
+}
+
+impl MenuDesOnglets {
+    /// L'onglet sur lequel le menu s'est ouvert, s'il y en a un.
+    pub fn onglet(&self) -> Option<&str> {
+        match self {
+            Self::Sur(id) => Some(id),
+            Self::Liste => None,
+        }
+    }
 }
 
 /// Un onglet pris à la souris : s'il a bougé au-delà d'un tremblement, il glisse.
@@ -47,7 +67,19 @@ pub struct OngletTenu {
     pub glisse: bool,
 }
 
-/// Un onglet, ou le bouton « + », une fois posé.
+/// Ce qu'est un bouton de la rangée.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Bouton {
+    /// Un onglet : un tableau racine.
+    Onglet,
+    /// « … N » : les N onglets que la rangée n'a pas la place de montrer ; il ouvre la liste de
+    /// tous (🐞 190). Il n'existe que s'il en cache.
+    Caches(usize),
+    /// « + » : un board de plus.
+    Plus,
+}
+
+/// Un onglet, « … N » ou le bouton « + », une fois posé.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabButtonLayout {
     pub board_id: String,
@@ -57,7 +89,7 @@ pub struct TabButtonLayout {
     pub width: f32,
     pub height: f32,
     pub is_active: bool,
-    pub is_plus: bool,
+    pub bouton: Bouton,
     /// La croix qui supprime l'onglet : `(x, y, côté)`. Absente quand il ne reste qu'un
     /// onglet — le dernier ne se supprime pas — et pendant qu'on le renomme.
     pub fermer: Option<(f32, f32, f32)>,
@@ -68,56 +100,213 @@ pub struct TabButtonLayout {
 pub enum CibleOnglet {
     Onglet(String),
     Fermer(String),
+    Liste,
     Plus,
 }
 
-/// **Pose les onglets**, puis le bouton « + ».
-pub fn layout_tabs(store: &Store, ui: &UiState, typo: &Typography) -> Vec<TabButtonLayout> {
+/// **Pose les onglets**, puis « … N » s'il en cache, puis le bouton « + », dans une fenêtre
+/// large de `largeur` pixels.
+///
+/// **La rangée s'arrête avant la ligne de la mise à jour, ou avant le témoin du partage** (🐞 190) :
+/// au téléphone debout, les onglets d'après passaient dessous ou hors de l'écran, et ne
+/// s'atteignaient plus. Ceux qui ne tiennent pas se cachent derrière « … N », qui ouvre la liste
+/// de tous ; l'onglet ouvert reste toujours dans la rangée.
+pub fn layout_tabs(
+    store: &Store,
+    ui: &UiState,
+    typo: &Typography,
+    largeur: f32,
+) -> Vec<TabButtonLayout> {
     let s = ui.scale();
-    let y = ui.topbar_height();
-    let hauteur = TABS_HEIGHT * s;
-    let plusieurs = store.onglets().nth(1).is_some();
+    let onglets = mesurer(store, ui, typo);
+    let (debut, plus) = (8.0 * s, 30.0 * s);
+    let pas: Vec<Pas> = onglets
+        .iter()
+        .map(|o| Pas {
+            plein: o.largeur + ESPACE * s,
+            minimum: o.largeur - o.texte + o.texte_minimum + ESPACE * s,
+            ouvert: o.actif,
+        })
+        .collect();
+    // « … N » prend au plus la place de « … » suivi du nombre de tous les onglets.
+    let reserve = largeur_des_caches(onglets.len(), typo, s) + ESPACE * s;
+    let retraits = montres(
+        &pas,
+        fin_de_la_rangee(ui, typo, largeur) - debut - plus,
+        reserve,
+    );
+    let mut rangee = Rangee {
+        s,
+        y: ui.topbar_height(),
+        hauteur: TABS_HEIGHT * s,
+        x: debut,
+        boutons: Vec::new(),
+    };
+    for (o, retire) in onglets.iter().zip(&retraits) {
+        if let Some(retire) = retire {
+            rangee.onglet(o, *retire, typo);
+        }
+    }
+    let caches = retraits.iter().filter(|m| m.is_none()).count();
+    if caches > 0 {
+        let w = largeur_des_caches(caches, typo, s);
+        rangee.bouton(Bouton::Caches(caches), format!("… {caches}"), w);
+    }
+    rangee.bouton(Bouton::Plus, "+".into(), plus);
+    rangee.boutons
+}
+
+/// Un onglet mesuré : sa largeur entière (nom ou champ de renommage, marges, croix), celle de
+/// son texte, et celle de son texte coupé au plus court (sa première lettre et « … »).
+struct Mesure<'a> {
+    id: &'a str,
+    nom: &'a str,
+    actif: bool,
+    largeur: f32,
+    texte: f32,
+    texte_minimum: f32,
+    croix: bool,
+}
+
+fn mesurer<'a>(store: &'a Store, ui: &UiState, typo: &Typography) -> Vec<Mesure<'a>> {
+    let s = ui.scale();
     let renomme = ui.onglets.renomme.as_ref().map(|(id, _)| id.as_str());
-    let mut layouts = Vec::new();
-    let mut x = 8.0 * s;
-    for (id, nom, actif) in store.onglets() {
-        let en_renommage = renomme == Some(id);
-        let (nom_w, _) = typo.measure_text(nom, CORPS * s, face(actif));
-        let contenu = if en_renommage { CHAMP * s } else { nom_w };
-        let croix = (plusieurs && !en_renommage).then_some((ECART + CROIX) * s);
-        let largeur = contenu + 2.0 * MARGE * s + croix.unwrap_or(0.0);
-        layouts.push(TabButtonLayout {
-            board_id: id.to_string(),
-            name: nom.to_string(),
+    let plusieurs = store.onglets().nth(1).is_some();
+    store
+        .onglets()
+        .map(|(id, nom, actif)| {
+            let en_renommage = renomme == Some(id);
+            let mesure = |t: &str| typo.measure_text(t, CORPS * s, face(actif)).0;
+            let (texte, texte_minimum) = if en_renommage {
+                (CHAMP * s, CHAMP * s)
+            } else {
+                let court = nom.chars().next().map(|c| format!("{c}…"));
+                let texte = mesure(nom);
+                (texte, court.map_or(texte, |c| mesure(&c).min(texte)))
+            };
+            let croix = plusieurs && !en_renommage;
+            let croix_w = if croix { (ECART + CROIX) * s } else { 0.0 };
+            Mesure {
+                id,
+                nom,
+                actif,
+                largeur: texte + 2.0 * MARGE * s + croix_w,
+                texte,
+                texte_minimum,
+                croix,
+            }
+        })
+        .collect()
+}
+
+/// **Où la rangée s'arrête** : au bord gauche de la ligne de la mise à jour, sinon à celui du
+/// témoin du partage, sinon au bord de la fenêtre — ce qui les couvrait ne se touchait plus.
+fn fin_de_la_rangee(ui: &UiState, typo: &Typography, largeur: f32) -> f32 {
+    super::ligne_de_mise_a_jour::boite(ui, typo, largeur).map_or_else(
+        || super::bande::bord_du_temoin(ui, typo, largeur),
+        |[x, ..]| x,
+    )
+}
+
+/// La largeur de « … N ».
+fn largeur_des_caches(n: usize, typo: &Typography, s: f32) -> f32 {
+    let (w, _) = typo.measure_text(&format!("… {n}"), CORPS * s, Face::Regular);
+    w + 2.0 * MARGE * s
+}
+
+/// Ce qu'un onglet demande à la rangée : son pas entier (sa largeur et l'espace qui le suit), le
+/// plus petit où son nom se lit encore coupé, et s'il est ouvert.
+struct Pas {
+    plein: f32,
+    minimum: f32,
+    ouvert: bool,
+}
+
+/// **Ce qu'on retire au pas de chaque onglet, ou rien s'il se cache** : à ceux du début qui
+/// tiennent dans `place`, rien, et à l'onglet ouvert — au bout, à la place des derniers s'il le
+/// faut — ce qui manque, son nom coupé. S'il ne lui reste même pas sa première lettre, il se
+/// cache aussi : la liste le marque. Dès qu'un onglet se cache, « … N » prend `reserve` sur la
+/// place ; tant qu'aucun ne se cache, il n'existe pas et ne prend rien.
+fn montres(pas: &[Pas], place: f32, reserve: f32) -> Vec<Option<f32>> {
+    let tous = ranger(pas, place);
+    if tous.iter().all(Option::is_some) {
+        return tous;
+    }
+    ranger(pas, place - reserve)
+}
+
+fn ranger(pas: &[Pas], place: f32) -> Vec<Option<f32>> {
+    let (mut n, mut pris) = (0, 0.0);
+    while n < pas.len() && pris + pas[n].plein <= place {
+        pris += pas[n].plein;
+        n += 1;
+    }
+    let mut retraits = vec![None; pas.len()];
+    if let Some(a) = pas.iter().position(|p| p.ouvert).filter(|a| *a >= n) {
+        while n > 0 && pris + pas[a].plein > place {
+            n -= 1;
+            pris -= pas[n].plein;
+        }
+        let reste = place - pris;
+        retraits[a] = (reste >= pas[a].minimum).then_some((pas[a].plein - reste).max(0.0));
+    }
+    retraits[..n].fill(Some(0.0));
+    retraits
+}
+
+/// La rangée qu'on pose, de gauche à droite.
+struct Rangee {
+    s: f32,
+    y: f32,
+    hauteur: f32,
+    x: f32,
+    boutons: Vec<TabButtonLayout>,
+}
+
+impl Rangee {
+    /// Pose un onglet, plus étroit que sa mesure de `retire` : son nom se coupe alors en « … ».
+    fn onglet(&mut self, o: &Mesure, retire: f32, typo: &Typography) {
+        let (s, x, y, hauteur) = (self.s, self.x, self.y, self.hauteur);
+        let cote = CROIX * s;
+        let largeur = o.largeur - retire;
+        let name = if retire > 0.0 {
+            let avance = |c| typo.advance(c, CORPS * s, face(o.actif));
+            crate::renderer::wrap::tronquer(o.nom, o.texte - retire, avance)
+        } else {
+            o.nom.to_string()
+        };
+        self.boutons.push(TabButtonLayout {
+            board_id: o.id.to_string(),
+            name,
             x,
             y,
             width: largeur,
             height: hauteur,
-            is_active: actif,
-            is_plus: false,
-            fermer: croix.map(|_| {
-                let cote = CROIX * s;
-                (
-                    x + largeur - MARGE * s - cote,
-                    y + (hauteur - cote) / 2.0,
-                    cote,
-                )
-            }),
+            is_active: o.actif,
+            bouton: Bouton::Onglet,
+            fermer: o.croix.then_some((
+                x + largeur - MARGE * s - cote,
+                y + (hauteur - cote) / 2.0,
+                cote,
+            )),
         });
-        x += largeur + ESPACE * s;
+        self.x += largeur + ESPACE * s;
     }
-    layouts.push(TabButtonLayout {
-        board_id: String::new(),
-        name: "+".into(),
-        x,
-        y,
-        width: 30.0 * s,
-        height: hauteur,
-        is_active: false,
-        is_plus: true,
-        fermer: None,
-    });
-    layouts
+
+    fn bouton(&mut self, bouton: Bouton, nom: String, largeur: f32) {
+        self.boutons.push(TabButtonLayout {
+            board_id: String::new(),
+            name: nom,
+            x: self.x,
+            y: self.y,
+            width: largeur,
+            height: self.hauteur,
+            is_active: false,
+            bouton,
+            fermer: None,
+        });
+        self.x += largeur + ESPACE * self.s;
+    }
 }
 
 /// Le style du nom : gras pour l'onglet actif.
@@ -134,8 +323,10 @@ pub fn cible(onglets: &[TabButtonLayout], x: f32, y: f32) -> Option<CibleOnglet>
     let t = onglets
         .iter()
         .find(|t| x >= t.x && x < t.x + t.width && y >= t.y && y < t.y + t.height)?;
-    if t.is_plus {
-        return Some(CibleOnglet::Plus);
+    match t.bouton {
+        Bouton::Plus => return Some(CibleOnglet::Plus),
+        Bouton::Caches(_) => return Some(CibleOnglet::Liste),
+        Bouton::Onglet => {}
     }
     let sur_la_croix = t
         .fermer
@@ -155,6 +346,7 @@ pub(super) fn empreinte(onglets: &[TabButtonLayout], etat: &EtatDesOnglets) -> u
         t.board_id.hash(&mut h);
         t.name.hash(&mut h);
         t.is_active.hash(&mut h);
+        t.bouton.hash(&mut h);
         t.fermer.is_some().hash(&mut h);
     }
     if let Some((id, entree)) = &etat.renomme {

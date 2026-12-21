@@ -10,9 +10,11 @@
 
 use super::MenuAction;
 use crate::commandes::applique::s_applique;
+use crate::ui::onglets::MenuDesOnglets;
 use crate::ui::UiState;
 use glucose_core::store::Store;
 use glucose_core::types::Affichage;
+use std::borrow::Cow;
 
 /// Les entrées que l'état courant justifie, `None` entre deux groupes. Le troisième champ
 /// n'est que l'indication d'un geste (« Double-clic », « déposer ici ») : le raccourci d'une
@@ -21,6 +23,28 @@ use glucose_core::types::Affichage;
 /// Rien n'est grisé : une entrée sans objet **disparaît**. Griser, c'est montrer une porte
 /// fermée ; retirer, c'est ne pas parler de porte du tout.
 pub(super) type Def = Option<(MenuAction, &'static str, &'static str)>;
+
+/// **Une entrée telle que le menu la pose** : son libellé peut aussi être un nom — celui d'un
+/// onglet, dans leur liste (🐞 190).
+pub(super) type Entree = Option<(MenuAction, Cow<'static, str>, &'static str)>;
+
+/// **La liste de tous les onglets** (🐞 190), ouverte par « … N » : chacun par son nom, l'ouvert
+/// marqué d'un ✓ — au doigt, il n'y a pas de raccourci où le dire ; devant son nom, que la
+/// largeur de l'écran peut couper en « … » sans emporter la marque.
+fn entrees_de_la_liste(store: &Store) -> Vec<Entree> {
+    store
+        .onglets()
+        .enumerate()
+        .map(|(rang, (_, nom, actif))| {
+            let nom = if actif {
+                format!("✓ {nom}")
+            } else {
+                nom.to_string()
+            };
+            Some((MenuAction::AllerALOnglet(rang), Cow::Owned(nom), ""))
+        })
+        .collect()
+}
 
 /// Les entrées d'un menu ouvert sur un onglet — celles du menu des feuilles d'un classeur.
 fn entrees_d_onglet(store: &Store) -> Vec<Def> {
@@ -42,8 +66,15 @@ fn entrees_d_onglet(store: &Store) -> Vec<Def> {
     defs
 }
 
-pub(super) fn entrees(store: &Store, ui: &UiState, onglet: Option<&str>) -> Option<Vec<Def>> {
-    let mut defs = if onglet.is_some() {
+pub(super) fn entrees(
+    store: &Store,
+    ui: &UiState,
+    menu: Option<&MenuDesOnglets>,
+) -> Option<Vec<Entree>> {
+    if menu == Some(&MenuDesOnglets::Liste) {
+        return Some(entrees_de_la_liste(store));
+    }
+    let mut defs = if menu.is_some() {
         entrees_d_onglet(store)
     } else if store.fenetre_des_liens().is_some() {
         entrees_de_la_fenetre()
@@ -71,7 +102,11 @@ pub(super) fn entrees(store: &Store, ui: &UiState, onglet: Option<&str>) -> Opti
     defs.retain(|def| {
         def.is_none_or(|(action, ..)| action.commande().is_none_or(|c| s_applique(store, ui, c)))
     });
-    Some(defs)
+    Some(
+        defs.into_iter()
+            .map(|d| d.map(|(a, l, k)| (a, Cow::Borrowed(l), k)))
+            .collect(),
+    )
 }
 
 /// **Dans la fenêtre des liens** (LIEN-3, fiche 102) : aller au nœud choisi, en montrer les liens,

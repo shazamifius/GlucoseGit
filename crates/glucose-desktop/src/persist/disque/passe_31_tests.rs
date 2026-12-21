@@ -146,8 +146,11 @@ fn cliquer(app: &mut GlucoseApp, (x, y): (f32, f32)) {
 fn passe_31_la_bande_et_les_panneaux_ne_changent_rien() {
     let (mut app, _, _) = trois_gestes("passe-31-bande");
     app.agir_dans_le_temps(TempsIntent::Voir(1));
-    let onglets = crate::ui::layout_tabs(&app.store, &app.ui, &app.renderer.typography);
-    let plus = onglets.iter().find(|o| o.is_plus).expect("le « + »");
+    let onglets = app.rangee_des_onglets();
+    let plus = onglets
+        .iter()
+        .find(|o| o.bouton == crate::ui::onglets::Bouton::Plus)
+        .expect("le « + »");
     cliquer(
         &mut app,
         (plus.x + plus.width / 2.0, plus.y + plus.height / 2.0),

@@ -13,10 +13,46 @@
 
 use crate::app::GlucoseApp;
 use crate::interactions::text_entry::TextEntry;
-use crate::ui::onglets::{cible, CibleOnglet, OngletTenu};
+use crate::ui::onglets::{cible, CibleOnglet, MenuDesOnglets, OngletTenu, TabButtonLayout};
 use winit::keyboard::{Key, NamedKey};
 
 impl GlucoseApp {
+    /// **La rangée des onglets**, posée dans la fenêtre d'aujourd'hui — la même que le dessin.
+    pub(crate) fn rangee_des_onglets(&self) -> Vec<TabButtonLayout> {
+        let largeur = self.taille_de_la_fenetre().0;
+        crate::ui::layout_tabs(&self.store, &self.ui, &self.renderer.typography, largeur)
+    }
+
+    /// **« … N », touché** (🐞 190) : la liste de tous les onglets s'ouvre sous lui, en menu — au
+    /// doigt, à la taille d'un doigt.
+    pub(crate) fn ouvrir_la_liste_des_onglets(&mut self) {
+        let Some(b) = self
+            .rangee_des_onglets()
+            .into_iter()
+            .find(|b| matches!(b.bouton, crate::ui::onglets::Bouton::Caches(_)))
+        else {
+            return;
+        };
+        self.ui.onglets.menu = Some(MenuDesOnglets::Liste);
+        self.ui.context_menu_at = Some((b.x, b.y + b.height));
+        self.ui.menu_au_doigt = self.au_doigt();
+        self.sonder();
+    }
+
+    /// **Un onglet choisi dans la liste** : il s'ouvre, et la rangée le montre.
+    pub(crate) fn aller_a_l_onglet(&mut self, rang: usize) {
+        let Some(id) = self
+            .store
+            .onglets()
+            .nth(rang)
+            .map(|(id, ..)| id.to_string())
+        else {
+            return;
+        };
+        self.store.set_active_board_id(&id);
+        self.sonder();
+    }
+
     /// **Un clic sur un onglet** : le choisir, et le prendre pour le ranger s'il glisse. Le
     /// second clic d'un double-clic l'ouvre au renommage — comme dans Glucose Tauri.
     pub(crate) fn cliquer_un_onglet(&mut self, id: String) {
@@ -41,7 +77,7 @@ impl GlucoseApp {
             return false;
         };
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
-        let onglets = crate::ui::layout_tabs(&self.store, &self.ui, &self.renderer.typography);
+        let onglets = self.rangee_des_onglets();
         matches!(cible(&onglets, x, y), Some(CibleOnglet::Onglet(c)) if c == *id)
     }
 
@@ -126,7 +162,7 @@ impl GlucoseApp {
         };
         if tenu.glisse {
             let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
-            let onglets = crate::ui::layout_tabs(&self.store, &self.ui, &self.renderer.typography);
+            let onglets = self.rangee_des_onglets();
             let sur = cible(&onglets, x, y);
             self.ranger_l_onglet_sur(&tenu.id, sur);
         }

@@ -562,7 +562,10 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
 /// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
 /// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
-const EMPREINTE_TEMOIN_MENU: &str = "07180393be0feb2d";
+/// **Puis, le 21/12** (🐞 190, fiche 428) : le menu compte le retrait de ses rangées dans sa
+/// largeur, comme le dessin le pose ; il s'élargit de 8 points, et le raccourci est à la même
+/// distance du bord droit que le libellé du gauche. Regardé.
+const EMPREINTE_TEMOIN_MENU: &str = "51664c4c86220c64";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {

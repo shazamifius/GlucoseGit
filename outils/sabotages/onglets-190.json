@@ -1,0 +1,198 @@
+[
+  {
+    "nom": "🐞 190 — la rangée passe sous la ligne et le témoin",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "        || super::bande::bord_du_temoin(ui, typo, largeur),\n        |[x, ..]| x,",
+    "apres": "        || largeur,\n        |_| largeur,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — la liste oublie des onglets",
+    "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+    "avant": "        .onglets()\n        .enumerate()\n",
+    "apres": "        .onglets()\n        .enumerate()\n        .take(3)\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — pas de « … N »",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    if caches > 0 {",
+    "apres": "    if false {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — « … N » ne désigne rien",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "Bouton::Caches(_) => return Some(CibleOnglet::Liste),",
+    "apres": "Bouton::Caches(_) => return None,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — l'onglet ouvert n'est pas gardé",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": ".position(|p| p.ouvert).filter(|a| *a >= n)",
+    "apres": ".position(|p| p.ouvert).filter(|_| false)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — l'onglet ouvert coupé garde son nom entier",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "        let name = if retire > 0.0 {",
+    "apres": "        let name = if false {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — tout tient, et un nom se coupe quand même",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    retraits[..n].fill(Some(0.0));",
+    "apres": "    retraits[..n].fill(Some(0.01));",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — le menu ne tient plus en largeur",
+    "fichier": "crates/glucose-desktop/src/ui/context_menu/colonnes.rs",
+    "avant": "    let Some(mesure) = mesure_commune(largeurs, dispo) else {",
+    "apres": "    let Some(mesure) = mesure_commune(largeurs, dispo).filter(|_| false) else {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — l'écart d'un raccourci absent revient",
+    "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+    "avant": "        let raccourci = if shortcut.is_empty() {",
+    "apres": "        let raccourci = if false {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — « … N » cliqué n'ouvre rien",
+    "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+    "avant": "            UiAction::ListeDesOnglets => self.ouvrir_la_liste_des_onglets(),",
+    "apres": "            UiAction::ListeDesOnglets => {}",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — un onglet choisi dans la liste ne s'ouvre pas",
+    "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+    "avant": "            (MenuAction::AllerALOnglet(rang), _) => self.aller_a_l_onglet(rang),",
+    "apres": "            (MenuAction::AllerALOnglet(_), _) => {}",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — « … N » prend sa place même sans rien cacher",
+    "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+    "avant": "    let tous = ranger(pas, place);\n    if tous.iter().all(Option::is_some) {\n        return tous;\n    }\n    ranger(pas, place - reserve)",
+    "apres": "    ranger(pas, place - reserve)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — le menu ne compte pas le retrait de ses rangées",
+    "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+    "avant": "raccourci + (PAD * s + marge_de_rangee(font)) * 2.0",
+    "apres": "raccourci + ROW_PAD_X * s * 2.0",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  },
+  {
+    "nom": "🐞 190 — le ✓ au bout du nom, que la coupe emporte",
+    "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+    "avant": "format!(\"✓ {nom}\")",
+    "apres": "format!(\"{nom} ✓\")",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_190"
+    ]
+  }
+]

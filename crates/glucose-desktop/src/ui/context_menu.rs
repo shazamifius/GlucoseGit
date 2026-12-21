@@ -37,13 +37,14 @@ use crate::interactions::video::Choix;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
-use colonnes::{en_colonnes, hauteur_de, poser};
+use colonnes::{en_colonnes, hauteur_de, poser, tenir_en_largeur};
 use entrees::entrees;
 use glucose_core::raccourcis::Clavier;
 use glucose_core::types::{Affichage, Remise, Retournement};
+use std::borrow::Cow;
 
 /// Une entrée posée : son action, son libellé, et ce qui se dit à côté.
-type Ligne = Option<(MenuAction, &'static str, String)>;
+type Ligne = Option<(MenuAction, Cow<'static, str>, String)>;
 
 /// **Ce qui se dit à côté d'une entrée** : au doigt, rien — il n'y a pas de clavier sous la
 /// main ; pour une commande, le premier accord que le clavier lui lie ; sans accord, ou pour un
@@ -134,6 +135,7 @@ impl MenuAction {
             MenuAction::Chercher => Commande::Chercher,
             MenuAction::RenommerOnglet
             | MenuAction::SupprimerOnglet
+            | MenuAction::AllerALOnglet(_)
             | MenuAction::RetirerLeCoude => return None,
         })
     }
@@ -236,6 +238,8 @@ pub enum MenuAction {
     RenommerOnglet,
     /// Retirer le coude sous le clic droit (COUDE-1) : un geste de la flèche, pas de la table.
     RetirerLeCoude,
+    /// Dans la liste des onglets (🐞 190) : ouvrir celui de ce rang.
+    AllerALOnglet(usize),
     /// Sur un onglet : le supprimer, avec ses dossiers.
     SupprimerOnglet,
     /// Sur un onglet : un board de plus.
@@ -288,7 +292,8 @@ pub enum MenuAction {
 pub enum MenuRow {
     Item {
         action: MenuAction,
-        label: &'static str,
+        /// Le libellé : le plus souvent écrit ici, le nom d'un onglet dans leur liste (🐞 190).
+        label: Cow<'static, str>,
         /// Le raccourci dit à côté : celui que le clavier lie à sa commande (P4, fiche 72), ou
         /// l'indication d'un geste (« Double-clic »).
         shortcut: String,
@@ -319,7 +324,7 @@ pub struct ContextMenu {
 pub fn layout_context_menu(
     store: &Store,
     (typography, ui): (&Typography, &crate::ui::UiState),
-    (at, onglet): ((f32, f32), Option<&str>),
+    (at, onglet): ((f32, f32), Option<&crate::ui::onglets::MenuDesOnglets>),
     screen: (f32, f32),
     scale: f32,
     doigt: bool,
@@ -336,11 +341,6 @@ pub fn layout_context_menu(
         .map(|d| d.map(|(a, l, k)| (a, l, raccourci((a, k), &ui.clavier, doigt))))
         .collect();
 
-    let largeur_ligne = |label: &str, shortcut: &str| {
-        let (a, _) = typography.measure_text(label, font, Face::Regular);
-        let (b, _) = typography.measure_text(shortcut, font, Face::Regular);
-        a + SHORTCUT_GAP * s + b + ROW_PAD_X * s * 2.0
-    };
     let (pad, filet) = (PAD * s, SEPARATOR * s);
     // **L'écran que le système laisse au doigt** (BORD-1) : la barre d'état prend le toucher en
     // haut, la navigation ou le clavier en bas. Le menu se rangeait dans la fenêtre entière : au
@@ -352,16 +352,8 @@ pub fn layout_context_menu(
         (screen.0 - m.droite).max(gauche),
         (screen.1 - m.sous()).max(haut),
     );
-    let colonnes = en_colonnes(defs, bas - haut - pad * 2.0, (rangee, filet));
-    let largeurs: Vec<f32> = colonnes
-        .iter()
-        .map(|c| {
-            c.iter()
-                .flatten()
-                .map(|(_, l, k)| largeur_ligne(l, k))
-                .fold(0.0f32, f32::max)
-        })
-        .collect();
+    let mut colonnes = en_colonnes(defs, bas - haut - pad * 2.0, (rangee, filet));
+    let largeurs = largeurs_des_colonnes(&mut colonnes, typography, (font, s), droite - gauche);
     let largeur = largeurs.iter().sum::<f32>();
     let hauteur = pad * 2.0
         + colonnes
@@ -389,6 +381,42 @@ pub fn layout_context_menu(
         rows: poser(colonnes, &largeurs, (x, y), (pad, rangee, filet)),
         font,
     })
+}
+
+/// **La largeur de chaque colonne** : celle de sa plus longue entrée, libellé, raccourci et marges
+/// compris ; puis, si elles passent `dispo`, les plus larges se resserrent (🐞 190).
+fn largeurs_des_colonnes(
+    colonnes: &mut [Vec<Ligne>],
+    typography: &Typography,
+    (font, s): (f32, f32),
+    dispo: f32,
+) -> Vec<f32> {
+    // Ce qu'une entrée prend hors de son libellé : le retrait de sa rangée et la marge où le
+    // dessin pose son libellé (`marge_de_rangee`), de chaque côté, et son raccourci s'il en a un —
+    // au doigt, il n'en a jamais, et l'écart qui l'annonçait élargissait le menu pour rien.
+    let hors_libelle = |shortcut: &str| {
+        let raccourci = if shortcut.is_empty() {
+            0.0
+        } else {
+            SHORTCUT_GAP * s + typography.measure_text(shortcut, font, Face::Regular).0
+        };
+        raccourci + (PAD * s + marge_de_rangee(font)) * 2.0
+    };
+    let largeur_ligne = |label: &str, shortcut: &str| {
+        typography.measure_text(label, font, Face::Regular).0 + hors_libelle(shortcut)
+    };
+    let mut largeurs: Vec<f32> = colonnes
+        .iter()
+        .map(|c| {
+            c.iter()
+                .flatten()
+                .map(|(_, l, k)| largeur_ligne(l, k))
+                .fold(0.0f32, f32::max)
+        })
+        .collect();
+    let avance = |c| typography.advance(c, font, Face::Regular);
+    tenir_en_largeur((colonnes, &mut largeurs), dispo, (avance, hors_libelle));
+    largeurs
 }
 
 /// L'entrée visée en `(px, py)`, s'il y en a une.
@@ -486,7 +514,7 @@ fn draw_row(
         (false, _) => theme.text_secondary,
     };
     let base = rect.1 + (rect.3 - font) / 2.0;
-    let pad = ROW_PAD_X * font / FONT;
+    let pad = marge_de_rangee(font);
     typography.draw_text(
         pixmap,
         label,
@@ -510,6 +538,13 @@ fn draw_row(
             face: Face::Regular,
         },
     );
+}
+
+/// **La marge d'une rangée**, entre son bord et son libellé ou son raccourci : elle suit le corps
+/// du texte. La mise en page la compte comme le dessin la pose (🐞 190 : au doigt, le libellé le
+/// plus long débordait de sa rangée dès que l'écart d'un raccourci absent ne la cachait plus).
+fn marge_de_rangee(font: f32) -> f32 {
+    ROW_PAD_X * font / FONT
 }
 
 /// Un filet horizontal d'un pixel, posé sur la grille de pixels et sans anti-aliasage.

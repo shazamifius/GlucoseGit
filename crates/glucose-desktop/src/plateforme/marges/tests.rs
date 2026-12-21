@@ -55,7 +55,7 @@ fn test_bord_1_la_barre_descend_sous_la_barre_d_etat() {
         assert_eq!(b.y, a.y + 48.0, "chaque bouton descend de la marge");
     }
     let store = glucose_core::store::Store::new("bord");
-    let onglets = crate::ui::layout_tabs(&store, &ui, &typo);
+    let onglets = crate::ui::layout_tabs(&store, &ui, &typo, 800.0);
     assert_eq!(
         onglets[0].y,
         ui.topbar_height(),

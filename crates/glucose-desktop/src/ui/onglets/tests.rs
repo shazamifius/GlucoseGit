@@ -10,9 +10,9 @@ fn test_la_croix_passe_avant_son_onglet() {
     store.add_board("Un nom plus long");
     let ui = UiState::new();
     let typo = Typography::new();
-    let tabs = layout_tabs(&store, &ui, &typo);
+    let tabs = layout_tabs(&store, &ui, &typo, 1440.0);
     assert_eq!(tabs.len(), 3);
-    for t in tabs.iter().filter(|t| !t.is_plus) {
+    for t in tabs.iter().filter(|t| t.bouton == Bouton::Onglet) {
         let (cx, cy, c) = t.fermer.expect("deux onglets : chacun a sa croix");
         assert!(cx + c <= t.x + t.width, "la croix est dans l'onglet");
         assert_eq!(
@@ -39,8 +39,197 @@ fn test_l_onglet_qu_on_renomme_prend_la_largeur_du_champ() {
     let mut ui = UiState::new();
     let typo = Typography::new();
     ui.onglets.renomme = Some((b.clone(), TextEntry::new("B")));
-    let tabs = layout_tabs(&store, &ui, &typo);
+    let tabs = layout_tabs(&store, &ui, &typo, 1440.0);
     let t = tabs.iter().find(|t| t.board_id == b).expect("B");
     assert!(t.fermer.is_none());
     assert!(t.width >= CHAMP * ui.scale(), "{}", t.width);
+}
+
+/// Le centre d'une boîte.
+fn centre((x, y, w, h): (f32, f32, f32, f32)) -> (f32, f32) {
+    (x + w / 2.0, y + h / 2.0)
+}
+
+/// **🐞 190 : au téléphone debout, avec beaucoup d'onglets, chacun s'atteint** — par la rangée,
+/// qui s'arrête avant la ligne de la mise à jour (ou le témoin), ou par la liste que « … N »
+/// ouvre ; l'onglet ouvert, quel qu'il soit, reste dans la rangée ; la liste tient dans l'écran.
+#[test]
+fn bug_190_au_telephone_chaque_onglet_s_atteint() {
+    use crate::ui::context_menu::{hit_context_menu, layout_context_menu, MenuAction, MenuRow};
+    use crate::ui::ligne_de_mise_a_jour::{boite, Ligne};
+    // Un téléphone debout : 360 points de large, trois pixels par point.
+    let (l, h) = (1080.0, 2340.0);
+    let mut store = Store::new("telephone");
+    for i in 0..23 {
+        store.add_board(format!("Tableau numéro {i}"));
+    }
+    let ids: Vec<String> = store.onglets().map(|(id, ..)| id.to_string()).collect();
+    let typo = Typography::new();
+    for (synchro, ligne) in [
+        (None, None),
+        (Some(crate::ui::Synchro::Coupee(3)), None),
+        (Some(crate::ui::Synchro::Reliee), Some(Ligne::Verifie)),
+    ] {
+        let mut ui = UiState::new();
+        ui.scale_factor = 3.0;
+        ui.synchro = synchro;
+        ui.mise_a_jour = ligne;
+        let fin = boite(&ui, &typo, l).map_or_else(
+            || crate::ui::bande::bord_du_temoin(&ui, &typo, l),
+            |[x, ..]| x,
+        );
+        for actif in [&ids[0], &ids[11], &ids[23]] {
+            store.set_active_board_id(actif);
+            let rangee = layout_tabs(&store, &ui, &typo, l);
+            for b in &rangee {
+                assert!(
+                    b.x + b.width <= fin + 0.5,
+                    "{:?} « {} » passe sous la ligne ou le témoin ({} > {fin})",
+                    b.bouton,
+                    b.name,
+                    b.x + b.width
+                );
+            }
+            let ouvert_dans_la_rangee = rangee.iter().any(|b| b.board_id == **actif);
+            let mut atteints: Vec<String> = Vec::new();
+            for b in &rangee {
+                if let Some(CibleOnglet::Onglet(id)) =
+                    cible(&rangee, b.x + 1.0, b.y + b.height / 2.0)
+                {
+                    atteints.push(id);
+                }
+            }
+            let liste = rangee
+                .iter()
+                .find(|b| matches!(b.bouton, Bouton::Caches(_)))
+                .expect("23 onglets ne tiennent pas : « … N » existe");
+            let Bouton::Caches(n) = liste.bouton else {
+                unreachable!()
+            };
+            assert_eq!(n + atteints.len(), ids.len(), "N compte les cachés");
+            assert_eq!(
+                cible(&rangee, liste.x + 2.0, liste.y + 2.0),
+                Some(CibleOnglet::Liste)
+            );
+            let menu = layout_context_menu(
+                &store,
+                (&typo, &ui),
+                (
+                    (liste.x, liste.y + liste.height),
+                    Some(&MenuDesOnglets::Liste),
+                ),
+                (l, h),
+                ui.scale_factor,
+                true,
+            )
+            .expect("la liste");
+            let (mx, my, mw, mh) = menu.rect;
+            assert!(
+                mx >= 0.0 && my >= 0.0 && mx + mw <= l && my + mh <= h,
+                "la liste sort de l'écran : {:?}",
+                menu.rect
+            );
+            for row in &menu.rows {
+                let MenuRow::Item { rect, .. } = row else {
+                    continue;
+                };
+                let (x, y) = centre(*rect);
+                if let Some(MenuAction::AllerALOnglet(rang)) = hit_context_menu(&menu, x, y) {
+                    atteints.push(ids[rang].clone());
+                }
+            }
+            // L'onglet ouvert est dans la rangée — son nom coupé s'il le faut —, ou, quand il n'y
+            // reste même pas sa première lettre, la liste le marque.
+            let marque = menu.rows.iter().any(|r| {
+                matches!(r, MenuRow::Item { action: MenuAction::AllerALOnglet(i), label, .. }
+                    if ids[*i] == **actif && label.starts_with('✓'))
+            });
+            assert!(
+                ouvert_dans_la_rangee || marque,
+                "l'onglet ouvert n'est ni dans la rangée ni marqué dans la liste"
+            );
+            if synchro.is_none() {
+                assert!(
+                    ouvert_dans_la_rangee,
+                    "assez de place : l'onglet ouvert est dans la rangée"
+                );
+            }
+            atteints.sort();
+            atteints.dedup();
+            let mut tous = ids.clone();
+            tous.sort();
+            assert_eq!(
+                atteints, tous,
+                "un onglet ne s'atteint ni par la rangée ni par la liste"
+            );
+        }
+    }
+}
+
+/// **Quand tout tient, « … N » n'existe pas**, et la rangée est celle d'avant.
+#[test]
+fn bug_190_sans_onglet_cache_pas_de_liste() {
+    let mut store = Store::new("large");
+    store.add_board("Deux");
+    let ui = UiState::new();
+    let typo = Typography::new();
+    let rangee = layout_tabs(&store, &ui, &typo, 1440.0);
+    assert!(rangee
+        .iter()
+        .all(|b| !matches!(b.bouton, Bouton::Caches(_))));
+    assert_eq!(rangee.len(), 3);
+    // Un seul onglet, ou deux, avec toute la place : leur nom entier (le témoin l'a vu coupé, par
+    // un arrondi).
+    for (b, (_, nom, _)) in rangee.iter().zip(store.onglets()) {
+        assert_eq!(b.name, nom);
+    }
+}
+
+/// **L'onglet ouvert qui ne tient pas entier se coupe en « … »** et garde sa croix, dans la
+/// rangée ; celui qui tient garde son nom.
+#[test]
+fn bug_190_l_onglet_ouvert_se_coupe_s_il_le_faut() {
+    let mut store = Store::new("coupe");
+    for i in 0..23 {
+        store.add_board(format!("Tableau numéro {i}"));
+    }
+    let dernier = store
+        .onglets()
+        .last()
+        .map(|(id, ..)| id.to_string())
+        .unwrap();
+    store.set_active_board_id(&dernier);
+    let mut ui = UiState::new();
+    ui.scale_factor = 3.0;
+    let typo = Typography::new();
+    let rangee = layout_tabs(&store, &ui, &typo, 700.0);
+    let ouvert = rangee
+        .iter()
+        .find(|b| b.board_id == dernier)
+        .expect("dans la rangée");
+    assert!(
+        ouvert.name.ends_with('…') && ouvert.name.starts_with("Tab"),
+        "{}",
+        ouvert.name
+    );
+    assert!(ouvert.fermer.is_some());
+    assert!(rangee.iter().all(|b| b.x + b.width <= 700.0));
+    let large = layout_tabs(&store, &ui, &typo, 3000.0);
+    let entier = large.iter().find(|b| b.board_id == dernier).unwrap();
+    assert_eq!(entier.name, "Tableau numéro 22");
+}
+
+/// **« … N » ne prend de place que s'il cache un onglet** : un onglet seul, plus large que la
+/// rangée, ne perd que ce qui manque — pas la place d'un bouton qui n'existe pas. Dès qu'un
+/// onglet se cache, l'ouvert garde son nom entier à la place des premiers.
+#[test]
+fn bug_190_la_liste_ne_prend_rien_sans_onglet_cache() {
+    let pas = |ouvert| super::Pas {
+        plein: 100.0,
+        minimum: 30.0,
+        ouvert,
+    };
+    assert_eq!(super::montres(&[pas(true)], 80.0, 50.0), vec![Some(20.0)]);
+    let retraits = super::montres(&[pas(false), pas(true)], 180.0, 50.0);
+    assert_eq!(retraits, vec![None, Some(0.0)]);
 }

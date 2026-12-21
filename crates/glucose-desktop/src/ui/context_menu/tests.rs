@@ -170,7 +170,7 @@ fn test_pixels_214_gris_215_l_entree_dit_ce_qu_elle_fera() {
                 .find_map(|r| match r {
                     MenuRow::Item {
                         action: a, label, ..
-                    } if *a == action => Some(*label),
+                    } if *a == action => Some(label.to_string()),
                     _ => None,
                 })
                 .expect("l'entrée")
@@ -194,7 +194,7 @@ fn test_lentree_du_verrou_dit_ce_quelle_fera() {
                     action: MenuAction::ToggleLock,
                     label,
                     ..
-                } => Some(*label),
+                } => Some(label.to_string()),
                 _ => None,
             })
             .expect("l'entrée du verrou")
@@ -387,7 +387,7 @@ fn test_acces_1_chaque_geste_du_clavier_a_son_entree() {
             action: MenuAction::AjouterDesImages,
             label,
             ..
-        } => Some(*label),
+        } => Some(label.as_ref()),
         _ => None,
     });
     assert_eq!(
@@ -695,4 +695,43 @@ fn test_opacite_216_rendre_opaque_seulement_si_transparente() {
     let id = store.selected_image_ids.to_vec()[0].clone();
     store.update_image(&board, &id, |i| i.opacite = 128);
     assert!(actions(&menu(&store, (0.0, 0.0))).contains(&MenuAction::RendreOpaque));
+}
+
+/// **Au doigt, aucun raccourci : le menu n'est pas plus large que son plus long libellé** et ses
+/// marges — l'écart qui annonçait un raccourci absent l'élargissait de 24 points, et la liste des
+/// onglets sortait de l'écran d'un téléphone debout (🐞 190).
+#[test]
+fn bug_190_au_doigt_pas_d_ecart_pour_un_raccourci_absent() {
+    let store = store_with(0, 0, false);
+    let typo = Typography::new();
+    let ui = crate::ui::UiState::new();
+    let m = layout_context_menu(
+        &store,
+        (&typo, &ui),
+        ((10.0, 10.0), None),
+        (2000.0, 4000.0),
+        1.0,
+        true,
+    )
+    .expect("un menu");
+    let plus_long = m
+        .rows
+        .iter()
+        .filter_map(|r| match r {
+            MenuRow::Item {
+                label, shortcut, ..
+            } => {
+                assert!(shortcut.is_empty(), "au doigt, pas de raccourci");
+                Some(typo.measure_text(label, FONT_AU_DOIGT, Face::Regular).0)
+            }
+            _ => None,
+        })
+        .fold(0.0f32, f32::max);
+    // Le retrait de la rangée et la marge du libellé, de chaque côté — au corps du doigt.
+    let attendu = plus_long + 2.0 * (PAD + ROW_PAD_X * FONT_AU_DOIGT / FONT);
+    assert!(
+        (m.rect.2 - attendu).abs() < 0.5,
+        "{} au lieu de {attendu}",
+        m.rect.2
+    );
 }

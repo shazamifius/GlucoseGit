@@ -177,7 +177,7 @@ pub fn survol_de_la_bande(
     pointer: Pointer,
 ) -> Survol {
     let barre = la_barre(largeur, ui, typo, store.nombre_d_images());
-    let onglets = layout_tabs(store, ui, typo);
+    let onglets = layout_tabs(store, ui, typo, largeur);
     survol_ici(&barre, &onglets, ui, largeur, pointer)
 }
 
@@ -236,7 +236,7 @@ pub(super) fn tenir_la_bande(
 ) {
     let images = store.nombre_d_images();
     let barre = la_barre(largeur, ui, typo, images);
-    let onglets = layout_tabs(store, ui, typo);
+    let onglets = layout_tabs(store, ui, typo, largeur);
     if ui.cadre_maison {
         dire_les_zones((ui, typo), largeur, &barre, &onglets);
     }

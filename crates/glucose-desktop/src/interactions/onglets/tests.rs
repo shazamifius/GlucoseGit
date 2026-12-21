@@ -22,7 +22,7 @@ fn trois_onglets() -> (GlucoseApp, [String; 3]) {
 }
 
 fn onglets(app: &GlucoseApp) -> Vec<TabButtonLayout> {
-    crate::ui::layout_tabs(&app.store, &app.ui, &app.renderer.typography)
+    app.rangee_des_onglets()
 }
 
 fn centre_de(app: &GlucoseApp, id: &str) -> (f64, f64) {
@@ -165,13 +165,16 @@ fn test_le_clic_droit_sur_un_onglet_ouvre_son_menu() {
     aller(&mut app, p);
     app.handle_mouse_down(MouseButton::Right, ECRAN.0, ECRAN.1);
     app.handle_mouse_up(MouseButton::Right);
-    assert_eq!(app.ui.onglets.menu.as_deref(), Some(b.as_str()));
+    assert_eq!(
+        app.ui.onglets.menu,
+        Some(crate::ui::onglets::MenuDesOnglets::Sur(b.clone()))
+    );
     let menu = crate::ui::context_menu::layout_context_menu(
         &app.store,
         (&app.renderer.typography, &app.ui),
         (
             app.ui.context_menu_at.expect("un menu"),
-            app.ui.onglets.menu.as_deref(),
+            app.ui.onglets.menu.as_ref(),
         ),
         ECRAN,
         app.ui.scale_factor,
@@ -207,4 +210,66 @@ fn test_un_dossier_n_ajoute_pas_d_onglet() {
     assert_eq!(noms(&app), ["A", "B", "C"]);
     app.ajouter_un_onglet();
     assert_eq!(noms(&app), ["A", "B", "C", "Board 4"]);
+}
+
+/// **🐞 190, par la souris** : quarante onglets ne tiennent pas dans la fenêtre ; un clic sur
+/// « … N » ouvre leur liste sous lui, un clic sur un onglet caché l'ouvre, et la rangée le montre.
+#[test]
+fn bug_190_un_onglet_cache_s_ouvre_par_la_liste() {
+    use crate::ui::context_menu::{layout_context_menu, MenuAction, MenuRow};
+    use crate::ui::onglets::{Bouton, MenuDesOnglets};
+    let (mut app, _) = trois_onglets();
+    for i in 0..37 {
+        app.store.add_board(format!("Tableau numéro {i}"));
+    }
+    let dernier = app
+        .store
+        .onglets()
+        .last()
+        .map(|(id, ..)| id.to_string())
+        .unwrap();
+    assert!(
+        onglets(&app).iter().all(|t| t.board_id != dernier),
+        "il est caché"
+    );
+    let liste = onglets(&app)
+        .into_iter()
+        .find(|t| matches!(t.bouton, Bouton::Caches(_)))
+        .expect("« … N »");
+    clic(
+        &mut app,
+        (f64::from(liste.x + 4.0), f64::from(liste.y + 4.0)),
+    );
+    assert_eq!(app.ui.onglets.menu, Some(MenuDesOnglets::Liste));
+    let menu = layout_context_menu(
+        &app.store,
+        (&app.renderer.typography, &app.ui),
+        (
+            app.ui.context_menu_at.expect("ouverte"),
+            app.ui.onglets.menu.as_ref(),
+        ),
+        ECRAN,
+        app.ui.scale_factor,
+        app.ui.menu_au_doigt,
+    )
+    .expect("la liste");
+    let (x, y, w, h) = menu
+        .rows
+        .iter()
+        .find_map(|r| match r {
+            MenuRow::Item {
+                action: MenuAction::AllerALOnglet(39),
+                rect,
+                ..
+            } => Some(*rect),
+            _ => None,
+        })
+        .expect("le dernier est dans la liste");
+    clic(&mut app, (f64::from(x + w / 2.0), f64::from(y + h / 2.0)));
+    assert_eq!(app.store.project.active_board_id, dernier);
+    assert!(app.ui.context_menu_at.is_none(), "la liste se referme");
+    assert!(
+        onglets(&app).iter().any(|t| t.board_id == dernier),
+        "la rangée le montre"
+    );
 }
