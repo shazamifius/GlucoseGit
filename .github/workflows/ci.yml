@@ -218,7 +218,7 @@ jobs:
       # 🐞 196 : borne.sh garde le disque de nos preuves (fiche 426).
       - name: Le saboteur rend le code, la borne garde le disque
         working-directory: outils
-        run: python3 -m unittest -v test_saboter test_borne
+        run: python3 -m unittest -v test_saboter test_borne test_commit_msg
 
   android:
     name: Android et le web, le noyau

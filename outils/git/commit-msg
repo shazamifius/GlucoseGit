@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# **Le sujet d'un commit tient en une ligne courte** (MÉTHODE § 5, fiche 431) : Claude Code recopie les
+# sujets des cinq derniers commits dans chaque requête de chaque session ; des sujets d'un paragraphe y
+# coûtaient 1 969 jetons. Le détail va dans le corps, après une ligne vide. Branché par
+# `git config core.hooksPath outils/git` (le relais le pose : installer.py).
+exec python3 -I - "$1" <<'PY'
+import sys
+lignes = [l for l in open(sys.argv[1], encoding="utf-8") if not l.startswith("#")]
+sujet = lignes[0].rstrip("\n") if lignes else ""
+if len(sujet) > 72:
+    sys.exit(f"commit refusé : un sujet de {len(sujet)} caractères, 72 au plus (MÉTHODE § 5). Le détail va "
+             "dans le corps, après une ligne vide.")
+PY

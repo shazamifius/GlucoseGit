@@ -1,0 +1,35 @@
+[
+  {
+    "nom": "431 — le crochet laisse passer un sujet long",
+    "fichier": "outils/git/commit-msg",
+    "avant": "if len(sujet) > 72:",
+    "apres": "if len(sujet) > 7200:",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_commit_msg"
+    ]
+  },
+  {
+    "nom": "431 — le crochet compte des octets",
+    "fichier": "outils/git/commit-msg",
+    "avant": "if len(sujet) > 72:",
+    "apres": "if len(sujet.encode()) > 72:",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_commit_msg"
+    ]
+  },
+  {
+    "nom": "431 — les commentaires de git comptent",
+    "fichier": "outils/git/commit-msg",
+    "avant": "lignes = [l for l in open(sys.argv[1], encoding=\"utf-8\") if not l.startswith(\"#\")]",
+    "apres": "lignes = [l for l in open(sys.argv[1], encoding=\"utf-8\")]",
+    "cmd": [
+      "bash",
+      "-c",
+      "cd outils && python3 -m unittest test_commit_msg"
+    ]
+  }
+]
