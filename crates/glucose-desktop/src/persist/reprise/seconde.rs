@@ -47,11 +47,22 @@ pub fn decider(dossier: &Path, demande: Option<PathBuf>) -> Lancement {
 mod tests {
     use super::*;
     use crate::app::GlucoseApp;
-    use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
+    use crate::epreuve::Dossier;
+    use crate::persist::disque::tests::{application, image_suivante, noter};
     use std::collections::BTreeMap;
+
+    /// **La prise tient sous le plafond d'un Mac** (104 octets, son zéro final compris), dont le
+    /// dossier temporaire en prend 49 : vérifié partout, pour ne pas l'apprendre de sa seule CI.
+    fn la_prise_tiendrait_sur_un_mac(d: &Path) {
+        let prise = d.join(chemins::ATTENTION).join("0123456789abcdef");
+        let sous_le_temporaire = prise.strip_prefix(std::env::temp_dir()).unwrap();
+        let longueur = 49 + sous_le_temporaire.as_os_str().len();
+        assert!(longueur < 104, "{longueur} octets : {}", prise.display());
+    }
 
     /// Une première fenêtre, son document nommé, tenu, et sa porte ouverte.
     fn premiere(d: &Path) -> (GlucoseApp, PathBuf) {
+        la_prise_tiendrait_sur_un_mac(d);
         let chemin = d.join("carnet.glucose");
         let mut app = application(d);
         app.disque.attention.dossier = d.join(chemins::ATTENTION);
@@ -81,7 +92,7 @@ mod tests {
     /// argument comme sur ce document ; la première fenêtre le dit.
     #[test]
     fn test_205_le_second_lancement_rend_la_main_sans_rien_toucher() {
-        let d = dossier("seconde-rend");
+        let d = Dossier::nouveau("205");
         let (mut app, chemin) = premiere(&d);
         app.ui.current_toast = None;
         let avant = etat(&d);
@@ -103,7 +114,7 @@ mod tests {
     /// Un autre document demandé, ou un brouillon que personne ne tient, s'ouvrent.
     #[test]
     fn test_205_un_autre_travail_s_ouvre_toujours() {
-        let d = dossier("seconde-autre");
+        let d = Dossier::nouveau("205");
         let (_app, _) = premiere(&d);
         let autre = d.join("autre.glucose");
         std::fs::write(&autre, b"{}").unwrap();
@@ -119,7 +130,7 @@ mod tests {
     /// Tenu par un Glucose qui ne répond pas : la fenêtre s'ouvre, et dira qu'il est tenu.
     #[test]
     fn test_205_tenu_sans_reponse_la_fenetre_s_ouvre_et_le_dira() {
-        let d = dossier("seconde-muette");
+        let d = Dossier::nouveau("205");
         let (mut app, chemin) = premiere(&d);
         app.disque.attention.tenir(None, || {});
         let ouvrir = Lancement::Ouvrir(Some(chemin));
@@ -130,7 +141,7 @@ mod tests {
     /// sa porte ouverte : elle le rouvre, sinon plus aucune fenêtre ne resterait.
     #[test]
     fn test_205_un_document_ferme_se_rouvre_meme_si_sa_porte_repond() {
-        let d = dossier("seconde-relance");
+        let d = Dossier::nouveau("205");
         let (mut app, chemin) = premiere(&d);
         assert!(crate::persist::close::tests::fermer(&mut app));
         assert!(
