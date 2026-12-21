@@ -136,6 +136,12 @@ pub struct Store {
     /// qu'il avait de plus loin. La porte qui a adopté le prend et le dit.
     pub ramenes_au_monde: Vec<crate::monde::Ramene>,
 
+    /// **La hauteur que chaque texte montre, quand elle n'est pas la sienne** (🐞 203, fiche 442) :
+    /// le bureau, qui a les polices, la pose avant chaque ordre d'un agent et la retire après. Ce
+    /// qu'un agent lit d'un texte, et ce qu'une pose évite, est alors ce que l'humain voit. Vide
+    /// sans polices : la boîte enregistrée.
+    pub hauteurs_montrees: std::collections::HashMap<String, f64>,
+
     /// Pile d'annulation. Voir [`journal`] pour la loi de coût JRN-1.
     pub journal: journal::Journal,
     /// Compteur monotone d'identifiants.
@@ -213,6 +219,7 @@ impl Store {
             histoire_de_la_vue: retour::HistoireDeLaVue::default(),
             fenetre_des_liens: None,
             ramenes_au_monde: Vec::new(),
+            hauteurs_montrees: std::collections::HashMap::new(),
         }
     }
 

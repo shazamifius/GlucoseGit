@@ -104,6 +104,8 @@ impl GlucoseApp {
             || self.store.project.active_board_id.clone(),
             str::to_string,
         );
+        // Ce qu'il lit d'un texte, et ce qu'une pose évite, est ce que l'humain voit (🐞 203).
+        self.poser_les_hauteurs_montrees(&board);
         let issue = match nom {
             "glucose_lire" => self.agent_lire(&board, &a),
             "glucose_renommer" => self.agent_renommer(&board, &a),
@@ -129,6 +131,7 @@ impl GlucoseApp {
             "glucose_verifier" => self.agent_verifier(&board),
             _ => Err(format!("Glucose n'a pas d'outil « {nom} »")),
         };
+        self.store.hauteurs_montrees.clear();
         // Ce qu'un agent pose apparaît à l'image suivante, sans attendre un geste de la main.
         self.sonder();
         issue

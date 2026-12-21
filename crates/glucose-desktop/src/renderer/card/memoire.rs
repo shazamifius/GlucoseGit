@@ -32,6 +32,7 @@ use crate::renderer::richtext::{TextLayout, TextMode};
 use crate::typography::Typography;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 /// Une mise en page retenue, et la dernière image qui l'a demandée.
@@ -48,6 +49,17 @@ type ParTexte = HashMap<Box<str>, Entree>;
 pub struct MisesEnPage {
     entrees: RefCell<HashMap<(u32, TextMode), ParTexte>>,
     image: Cell<u64>,
+    /// La hauteur que demande chaque texte, par nœud : elle survit aux images ([`Self::besoin`]).
+    besoins: RefCell<HashMap<Box<str>, Besoin>>,
+}
+
+/// La hauteur qu'un nœud demande, et pour quoi elle a été mesurée : l'empreinte de son texte, sa
+/// largeur au bit près.
+#[derive(Clone, Copy)]
+struct Besoin {
+    texte: u64,
+    largeur: u64,
+    hauteur: f64,
 }
 
 impl MisesEnPage {
@@ -86,6 +98,38 @@ impl MisesEnPage {
             !par_texte.is_empty()
         });
         self.image.set(image + 1);
+    }
+
+    /// **La hauteur que le texte du nœud `id` demande**, comme on le lit, retenue d'une image à
+    /// l'autre (🐞 203, fiche 442). Un ordre d'agent la veut pour tout le tableau, dont l'écran ne
+    /// montre qu'une part : les mises en page oubliées à chaque image, 10 000 textes se
+    /// remesuraient en 200 ms à chaque ordre. Un nombre par nœud suffit, refait quand son texte ou
+    /// sa largeur change.
+    pub fn besoin(
+        &self,
+        (typographie, math): (&Typography, &MathRenderer),
+        id: &str,
+        texte: &str,
+        largeur: f64,
+    ) -> f64 {
+        let empreinte = {
+            let mut h = std::hash::DefaultHasher::new();
+            texte.hash(&mut h);
+            h.finish()
+        };
+        let cle = (empreinte, largeur.to_bits());
+        let connu = self.besoins.borrow().get(id).copied();
+        if let Some(b) = connu.filter(|b| (b.texte, b.largeur) == cle) {
+            return b.hauteur;
+        }
+        let hauteur = super::text_card_fit_height(typographie, math, texte, largeur);
+        let besoin = Besoin {
+            texte: cle.0,
+            largeur: cle.1,
+            hauteur,
+        };
+        self.besoins.borrow_mut().insert(id.into(), besoin);
+        hauteur
     }
 
     /// Combien de mises en page la mémoire retient.

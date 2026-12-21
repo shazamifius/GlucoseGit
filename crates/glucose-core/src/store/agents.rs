@@ -247,7 +247,12 @@ impl Store {
             .iter()
             .find(|b| b.id == board_id)
             .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))?;
-        Ok(decrit::decrire_le_tableau(board, &self.project.domains))
+        let mut decrits = decrit::decrire_le_tableau(board, &self.project.domains);
+        // Un texte se dit tel qu'on le voit (🐞 203) : sa hauteur montrée, posée par le bureau.
+        for d in decrits.iter_mut().filter(|d| d.sorte == Sorte::Texte) {
+            d.boite = self.telle_que_montree(&d.id, d.boite);
+        }
+        Ok(decrits)
     }
 
     /// **Pose une annotation `dans` cette membrane** — ou là où sa naissance la met (MEMB-1) —, ou
@@ -537,8 +542,14 @@ impl Store {
         self.tableau_existe(board_id)?;
         self.project
             .annotation(board_id, id)
-            .map(Annotation::bounds)
+            .map(|a| self.telle_que_montree(id, a.bounds()))
             .ok_or_else(|| Refus::NoeudInconnu(id.to_string()))
+    }
+
+    /// La boîte `ecrite` du nœud `id`, à la hauteur qu'il montre (🐞 203).
+    fn telle_que_montree(&self, id: &str, ecrite: Rect) -> Rect {
+        let height = *self.hauteurs_montrees.get(id).unwrap_or(&ecrite.height);
+        Rect { height, ..ecrite }
     }
 
     fn texte_du_noeud(&self, board_id: &str, id: &str) -> Result<String, Refus> {

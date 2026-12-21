@@ -110,3 +110,24 @@ fn test_le_rendu_oublie_ce_qui_a_quitte_l_ecran() {
         "ce qui a quitté l'écran reste en mémoire"
     );
 }
+
+/// **La hauteur retenue d'un nœud suit son texte et sa largeur** (🐞 203) : changer l'un ou l'autre
+/// la refait ; sans changement, elle survit aux images sans rien remettre en page.
+#[test]
+fn bug_203_la_hauteur_retenue_suit_le_texte_et_la_largeur() {
+    let (typo, math) = outils();
+    let memoire = MisesEnPage::default();
+    let long = "Un texte assez long pour tenir sur plusieurs lignes étroites. ".repeat(4);
+    for (texte, largeur) in [
+        ("court", 200.0),
+        (&long, 200.0),
+        (&long, 500.0),
+        ("court", 200.0),
+    ] {
+        let juste = crate::renderer::card::text_card_fit_height(&typo, &math, texte, largeur);
+        for _ in 0..2 {
+            assert_eq!(memoire.besoin((&typo, &math), "n", texte, largeur), juste);
+            memoire.nouvelle_image();
+        }
+    }
+}

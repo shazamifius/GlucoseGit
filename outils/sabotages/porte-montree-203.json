@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "203 — la porte dit la boîte enregistrée",
+  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "avant": "            d.boite = self.telle_que_montree(&d.id, d.boite);",
+  "apres": "            d.boite = self.telle_que_montree(\"\", d.boite);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_203"
+  ]
+ },
+ {
+  "nom": "203 — le texte déplacé garde sa boîte enregistrée",
+  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "avant": "            .map(|a| self.telle_que_montree(id, a.bounds()))",
+  "apres": "            .map(|a| self.telle_que_montree(\"\", a.bounds()))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_203"
+  ]
+ },
+ {
+  "nom": "203 — le bureau ne pose plus les hauteurs",
+  "fichier": "crates/glucose-desktop/src/agents/executer.rs",
+  "avant": "        self.poser_les_hauteurs_montrees(&board);",
+  "apres": "        self.poser_les_hauteurs_montrees(\"\");",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_203"
+  ]
+ },
+ {
+  "nom": "203 — la hauteur posée ignore les murs",
+  "fichier": "crates/glucose-desktop/src/agents/montrees.rs",
+  "avant": "                        hauteur_montree(ecrite, besoin, &murs)",
+  "apres": "                        hauteur_montree(ecrite, besoin, &murs[..0])",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_203"
+  ]
+ },
+ {
+  "nom": "203 — la hauteur retenue ignore le texte",
+  "fichier": "crates/glucose-desktop/src/renderer/card/memoire.rs",
+  "avant": "            texte.hash(&mut h);",
+  "apres": "            id.hash(&mut h);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_203"
+  ]
+ },
+ {
+  "nom": "203 — la hauteur retenue ignore la largeur",
+  "fichier": "crates/glucose-desktop/src/renderer/card/memoire.rs",
+  "avant": "        let cle = (empreinte, largeur.to_bits());",
+  "apres": "        let cle = (empreinte, 0);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_203"
+  ]
+ }
+]
