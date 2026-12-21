@@ -137,8 +137,8 @@
   {
     "nom": "SAISIE-2 un titre trop large montre sa fin",
     "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
-    "avant": "    if a < debut || b - a > fin - debut {",
-    "apres": "    if a < debut {",
+    "avant": "if a < debut || b - a > fin - debut {",
+    "apres": "if a < debut {",
     "cmd": [
       "cargo",
       "test",

@@ -362,3 +362,36 @@ fn une_glissade_salit_la_place_vue_d_avant_et_d_apres() {
     );
     assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
 }
+
+/// **🐞 191 : écrire contre le bord droit ne repeint pas tout à chaque lettre** (fiche 434). La
+/// ligne qu'on écrit reste en vue (SUIVRE-1) : la vue glisse à chaque lettre qui passe le bord.
+/// Si elle glisse d'une fraction de pixel, la phase de chaque nœud change, et tout se repeint ;
+/// d'un nombre entier de pixels, l'image d'avant glisse et seule la bande découverte se repeint
+/// (fiche 282).
+#[test]
+fn bug_191_ecrire_contre_le_bord_ne_repeint_pas_tout() {
+    use crate::interactions::text_edit::keys::Command;
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    let mut t = Annotation::text("t", 1150.0, 500.0, "Un");
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(2000.0), Some(60.0));
+    }
+    app.store.add_annotation(&board, t);
+    app.start_text_edit("t".into(), "Un".into());
+    let mut sonde = sonde_au_repos(&mut app);
+    let (mut glisse, mut tout) = (0, 0);
+    for c in "une phrase qui passe le bord droit, lettre après lettre".chars() {
+        let avant = app.store.active_board().expect("un tableau").viewport;
+        app.apply_text_command(Command::Insert(c.to_string()), false);
+        let apres = app.store.active_board().expect("un tableau").viewport;
+        let s = sonder(&mut app, &mut sonde);
+        if apres != avant {
+            glisse += 1;
+            tout += usize::from(s == Salissure::Tout);
+        }
+    }
+    eprintln!("bogue 191 : la vue a glissé {glisse} fois, dont {tout} repeintes en entier");
+    assert!(glisse > 10, "l'envers : la vue suit la ligne ({glisse})");
+    assert_eq!(tout, 0, "{tout} lettres sur {glisse} ont tout repeint");
+}

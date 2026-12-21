@@ -1,0 +1,30 @@
+[
+  {
+    "nom": "🐞 191 — la vue glisse d'une fraction de pixel",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+    "avant": "    d.signum() * d.abs().ceil()\n",
+    "apres": "    d\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "bug_191"
+    ]
+  },
+  {
+    "nom": "🐞 191 — arrondi vers zéro : la ligne reste à demi cachée",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/montrer.rs",
+    "avant": "    d.signum() * d.abs().ceil()\n",
+    "apres": "    d.trunc()\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "suivre_1"
+    ]
+  }
+]

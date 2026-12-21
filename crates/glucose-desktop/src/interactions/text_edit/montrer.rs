@@ -177,14 +177,20 @@ fn vue_qui_montre(
 
 /// **Le plus petit décalage qui fait entrer `[a, b]` dans `[debut, fin]`** — ou qui pose `a` sur
 /// `debut` quand l'intervalle est plus long que la place.
+///
+/// **En pixels entiers, arrondi loin de zéro** (🐞 191, fiche 434) : la vue qui glisse d'une
+/// fraction de pixel change la phase de chaque nœud, et tout se repeignait à chaque lettre tapée
+/// contre le bord ; d'un nombre entier de pixels, l'image d'avant glisse et seule la bande
+/// découverte se repeint (fiche 282). Loin de zéro : ce qu'on montre entre en entier.
 fn rapprocher((a, b): (f64, f64), (debut, fin): (f64, f64)) -> f64 {
-    if a < debut || b - a > fin - debut {
+    let d = if a < debut || b - a > fin - debut {
         debut - a
     } else if b > fin {
         fin - b
     } else {
         0.0
-    }
+    };
+    d.signum() * d.abs().ceil()
 }
 
 #[cfg(test)]
@@ -389,8 +395,8 @@ mod tests {
         );
         let (haut, bas, _) = ligne_a_l_ecran(&app, apres);
         assert!(
-            (bas - plancher).abs() < 1e-6,
-            "la ligne juste au-dessus du bas : {bas} contre {plancher}"
+            (0.0..1.0).contains(&(plancher - bas)),
+            "la ligne juste au-dessus du bas, au pixel entier près (bogue 191) : {bas} contre {plancher}"
         );
         assert!(haut >= f64::from(app.ui.header_height()));
     }
@@ -417,8 +423,8 @@ mod tests {
         );
         let (_, _, x) = ligne_a_l_ecran(&app, apres);
         assert!(
-            (x + air - droite).abs() < 1e-6,
-            "le curseur à sa ligne d'air du bord : {x}"
+            (0.0..1.0).contains(&(droite - x - air)),
+            "le curseur à sa ligne d'air du bord, au pixel entier près (bogue 191) : {x}"
         );
     }
 
@@ -442,7 +448,7 @@ mod tests {
         );
         let (_, bas, _) = ligne_a_l_ecran(&app, vue_de(&app));
         assert!(
-            (bas - plancher).abs() < 1e-6,
+            (0.0..1.0).contains(&(plancher - bas)),
             "revenue au-dessus du bas : {bas}"
         );
     }

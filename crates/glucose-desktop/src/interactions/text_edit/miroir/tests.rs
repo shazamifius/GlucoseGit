@@ -226,8 +226,9 @@ fn test_clavier_3_la_ligne_ecrite_reste_au_dessus_du_bas() {
     // Le bas de ce qui se voit : le haut de la barre de couleur, que la saisie fait naître
     // (SUIVRE-1, fiche 134 § 15) — la fenêtre entière laissait la ligne sous elle.
     let plancher = f64::from(app.ce_qui_se_voit().1);
+    // Au pixel entier près (🐞 191) : la vue glisse de pixels entiers.
     assert!(
-        (bas - plancher).abs() < 1e-9,
+        (0.0..1.0).contains(&(plancher - bas)),
         "le bas de la ligne au bas : {bas}"
     );
     // Au milieu de la fenêtre, rien ne bouge : le décalage le plus proche de zéro est zéro.
