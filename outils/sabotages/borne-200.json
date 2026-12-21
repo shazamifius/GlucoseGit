@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "200 — la redirection parle avant d'être tue",
+    "fichier": "outils/borne.sh",
+    "avant": "tr '\\0' ' ' 2>/dev/null < \"/proc/$groupe/cmdline\"",
+    "apres": "tr '\\0' ' ' < \"/proc/$groupe/cmdline\" 2>/dev/null",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils/test_borne.py"
+    ]
+  },
+  {
+    "nom": "200 — la vraie nuit n'est plus reconnue",
+    "fichier": "outils/borne.sh",
+    "avant": "grep -q 'nuit\\.py jouer'",
+    "apres": "grep -q 'nuit\\.py jouerx'",
+    "cmd": [
+      "python3",
+      "-m",
+      "unittest",
+      "outils/test_borne.py"
+    ]
+  }
+]

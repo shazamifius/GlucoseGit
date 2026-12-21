@@ -63,8 +63,10 @@ racine="$(cd "$(dirname "$0")/.." && pwd)"
 # en cours ne compte pas ; il le sait (TERM). Le groupe a cinq secondes pour partir, puis il est tué.
 nuit="$racine/target/nuit/pid"
 # Un numéro laissé par une nuit tuée peut désigner un autre groupe : seul celui de nuit.py est visé.
+# Un numéro dont le processus est parti n'écrit rien (🐞 200, fiche 437) : la redirection qui échoue
+# parle avant `2>/dev/null` si elle le précède — l'ordre compte.
 if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$groupe" ] \
-    && tr '\0' ' ' < "/proc/$groupe/cmdline" 2>/dev/null | grep -q 'nuit\.py jouer' \
+    && tr '\0' ' ' 2>/dev/null < "/proc/$groupe/cmdline" | grep -q 'nuit\.py jouer' \
     && kill -TERM -- "-$groupe" 2>/dev/null; then
     echo "borne.sh : la nuit de ce poste cède la place (fiche 430)" >&2
     for _ in $(seq 50); do kill -0 -- "-$groupe" 2>/dev/null || break; sleep 0.1; done

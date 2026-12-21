@@ -141,6 +141,22 @@ class Borne(unittest.TestCase):
         self.assertEqual(self.borner("true").returncode, 0)
         self.assertIsNone(autre.poll(), "un numéro laissé qui désigne un autre groupe ne tue rien")
 
+    def test_un_numero_parti_n_ecrit_rien(self):
+        """🐞 200 (fiche 437) : un processus parti entre la liste et la lecture n'écrit rien sur la
+        sortie d'erreur, à chaque commande ; une vraie nuit est toujours reconnue, et le dit."""
+        parti = subprocess.Popen(["true"])
+        parti.wait()
+        os.makedirs(self.chemin("target/nuit"), exist_ok=True)
+        with open(self.chemin("target/nuit/pid"), "w") as f:
+            f.write(str(parti.pid))
+        fini = self.borner("true")
+        self.assertEqual(fini.returncode, 0)
+        self.assertNotIn("/proc/", fini.stderr, "un numéro parti ne parle pas")
+        nuit = self.nuit()
+        fini = self.borner("true")
+        self.assertIn("cède la place", fini.stderr, "une vraie nuit est reconnue")
+        self.assertIsNotNone(nuit.poll(), "et elle part")
+
 
 if __name__ == "__main__":
     unittest.main()
