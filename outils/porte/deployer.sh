@@ -5,6 +5,11 @@
 #
 #   bash outils/porte/deployer.sh
 set -euo pipefail
+case "$*" in
+  "") ;;
+  -h | --help) sed -n '2,/^set /{/^#/p}' "$0"; exit 0 ;;
+  *) echo "deployer.sh : « $* » inconnu, rien n'est déployé (il ne prend aucun argument)" >&2; exit 2 ;;
+esac
 racine=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$racine"
 git fetch -q origin main

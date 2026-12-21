@@ -194,6 +194,10 @@ def reecrire(nom, sabotages):
 
 
 def main():
+    options = [a for a in sys.argv[1:] if a.startswith("-") and a != "--ecrire"]
+    if options:
+        print(__doc__)
+        sys.exit(0 if set(options) <= {"-h", "--help"} else 2)
     ecrire = "--ecrire" in sys.argv
     noms = [a for a in sys.argv[1:] if a != "--ecrire"] or sorted(
         glob.glob(os.path.join(RACINE, "outils", "sabotages", "*.json")))

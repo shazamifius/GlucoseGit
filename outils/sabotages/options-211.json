@@ -1,0 +1,46 @@
+[
+ {
+  "nom": "🐞 211 — deployer.sh déploie malgré un mot inconnu",
+  "fichier": "outils/porte/deployer.sh",
+  "avant": "(il ne prend aucun argument)\" >&2; exit 2 ;;",
+  "apres": "(il ne prend aucun argument)\" >&2 ;;",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils && python3 -m unittest test_options"
+  ]
+ },
+ {
+  "nom": "🐞 211 — mettre_a_jour.sh prend une option pour son journal",
+  "fichier": "outils/mettre_a_jour.sh",
+  "avant": "rien n'est mis à jour\" >&2; exit 2 ;;",
+  "apres": "rien n'est mis à jour\" >&2 ;;",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils && python3 -m unittest test_options"
+  ]
+ },
+ {
+  "nom": "🐞 211 — epingler_actions.py laisse passer l'inconnu",
+  "fichier": "outils/epingler_actions.py",
+  "avant": "p.parse_args().rafraichir",
+  "apres": "p.parse_known_args()[0].rafraichir",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils && python3 -m unittest test_options"
+  ]
+ },
+ {
+  "nom": "🐞 211 — recaler_sabotages.py ne regarde plus ses options",
+  "fichier": "outils/recaler_sabotages.py",
+  "avant": "    if options:\n",
+  "apres": "    if options and False:\n",
+  "cmd": [
+   "bash",
+   "-c",
+   "cd outils && python3 -m unittest test_options"
+  ]
+ }
+]

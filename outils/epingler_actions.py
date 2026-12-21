@@ -7,11 +7,11 @@ dans le commentaire et relancer avec --rafraichir.
 `dtolnay/rust-toolchain` choisit sa chaîne d'outils d'après le nom de sa branche (@stable) : épinglé,
 il lui faut `toolchain: stable` en entrée, que ce script ajoute.
 Usage : python3 -I outils/epingler_actions.py [--rafraichir]"""
+import argparse
 import glob
 import os
 import re
 import subprocess
-import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USES = re.compile(r"^(\s*-?\s*uses:\s*)([\w.-]+/[\w./-]+)@(\S+)(\s*#\s*(\S+))?\s*$")
@@ -69,5 +69,9 @@ def traiter(chemin, rafraichir):
         print("épinglé :", os.path.basename(chemin))
 
 
+p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
+                            formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("--rafraichir", action="store_true", help="reprendre aussi ce qui est déjà épinglé")
+rafraichir = p.parse_args().rafraichir
 for f in sorted(glob.glob(os.path.join(RACINE, ".github/workflows/*.yml"))):
-    traiter(f, "--rafraichir" in sys.argv)
+    traiter(f, rafraichir)

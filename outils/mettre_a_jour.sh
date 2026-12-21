@@ -8,6 +8,11 @@
 #
 #   bash outils/mettre_a_jour.sh [journal.txt]
 set -u
+case "$*" in
+  -h | --help) sed -n '2,/^set /{/^#/p}' "$0"; exit 0 ;;
+  -*) echo "mettre_a_jour.sh : « $* » inconnu, rien n'est mis à jour" >&2; exit 2 ;;
+esac
+[ $# -le 1 ] || { echo "mettre_a_jour.sh : un seul argument, le journal ; rien n'est mis à jour" >&2; exit 2; }
 journal=${1:-$HOME/.cache/glucose-mise-a-jour.txt}
 nice -n 10 nix profile upgrade --refresh GlucoseGit > "$journal" 2>&1 &
 maj=$!
