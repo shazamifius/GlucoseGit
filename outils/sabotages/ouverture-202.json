@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "202 — l'ouverture ne connaît pas les murs",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/ajuster.rs",
+  "avant": "            let montree = hauteur_montree(boite, fit, &murs);",
+  "apres": "            let montree = hauteur_montree(boite, fit, &murs[..0]);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_202"
+  ]
+ },
+ {
+  "nom": "202 — l'ouverture étire à la mesure, comme avant",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/ajuster.rs",
+  "avant": "            *height = Some(montree);",
+  "apres": "            *height = Some(fit.max(montree));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_202"
+  ]
+ }
+]

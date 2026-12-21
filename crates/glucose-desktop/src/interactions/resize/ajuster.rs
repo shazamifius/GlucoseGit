@@ -25,12 +25,16 @@ pub(crate) fn ajuster_les_cartes(
     typography: &crate::typography::Typography,
     math: &crate::renderer::math::MathRenderer,
 ) {
-    use glucose_core::store::pousser::pousser_dans_le_tableau;
+    use glucose_core::store::pousser::{hauteur_montree, murs_du_tableau, pousser_dans_le_tableau};
     for board in boards {
         let mut grandies = Vec::new();
+        // Les murs du dessin (🐞 202) : sans eux, la carte rouverte traversait la photo verrouillée
+        // que la frappe et le dessin respectaient.
+        let murs = murs_du_tableau(board);
         for ann in &mut board.annotations {
             let Annotation::Text {
                 id,
+                x,
                 y,
                 width,
                 height,
@@ -46,10 +50,15 @@ pub(crate) fn ajuster_les_cartes(
             // écraser détruirait à l'ouverture ce que l'utilisateur avait tiré en fermant.
             let fit = text_card_fit_height(typography, math, text, w);
             let ecrite = *height;
-            *height = Some(ecrite.unwrap_or(0.0).max(fit));
+            // Jusqu'au premier mur sous lui, sans bouger (🐞 202, fiche 441) : ce qui dépasse
+            // défile, comme le dessin le montre (192 A). La boîte que lit une IA est celle que
+            // l'humain voit.
+            let boite = glucose_core::geometry::Rect::new(*x, *y, w, ecrite.unwrap_or(0.0));
+            let montree = hauteur_montree(boite, fit, &murs);
+            *height = Some(montree);
             // Une hauteur écrite que le texte dépasse : une mise en page neuve l'a fait grandir.
-            if ecrite.is_some_and(|h| fit > h) {
-                grandies.push((id.clone(), *y + fit));
+            if ecrite.is_some_and(|h| montree > h) {
+                grandies.push((id.clone(), *y + montree));
             }
         }
         for (id, bas) in grandies {

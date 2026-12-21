@@ -127,8 +127,8 @@
  {
   "nom": "TEXT-FIT-2 — l'ouverture ne pousse pas",
   "fichier": "crates/glucose-desktop/src/interactions/resize/ajuster.rs",
-  "avant": "            if ecrite.is_some_and(|h| fit > h) {",
-  "apres": "            if ecrite.is_some_and(|h| fit > h + 1.0e9) {",
+  "avant": "            if ecrite.is_some_and(|h| montree > h) {",
+  "apres": "            if ecrite.is_some_and(|h| montree > h + 1.0e9) {",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

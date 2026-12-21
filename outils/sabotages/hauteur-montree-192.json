@@ -1,122 +1,122 @@
 [
-  {
-    "nom": "192 A — un mur déjà recouvert l'arrête",
-    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": ".filter(|m| !se_recouvrent(boite, *m))",
-    "apres": ".filter(|_| true)",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_192_la_hauteur"
-    ]
-  },
-  {
-    "nom": "192 A — le bord du monde oublié",
-    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": ".chain(crate::monde::murs_du_monde())",
-    "apres": ".chain(std::iter::empty())",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_192_la_hauteur"
-    ]
-  },
-  {
-    "nom": "192 A — un mur à côté l'arrête",
-    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": ".filter(|m| m.left < boite.right() && boite.left < m.right() && m.top >= boite.top)",
-    "apres": ".filter(|m| m.top >= boite.top)",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_192_la_hauteur"
-    ]
-  },
-  {
-    "nom": "192 A — sa boîte n'est plus un plancher",
-    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": "    (bas - boite.top).max(boite.height)",
-    "apres": "    bas - boite.top",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_192_la_hauteur"
-    ]
-  },
-  {
-    "nom": "192 A — pris de partout, il recouvre le mur du bas",
-    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": ".unwrap_or_else(|| toute_la_place(rangee, haute, &bute));",
-    "apres": ".unwrap_or(haute);",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_192_"
-    ]
-  },
-  {
-    "nom": "192 A — il descend sans monter jusqu'au mur du haut",
-    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": "        jusqu_ou(descendue, montee, bute)\n",
-    "apres": "        descendue\n",
-    "cmd": [
-      "bash",
-      "outils/borne.sh",
-      "nix",
-      "develop",
-      "-c",
-      "cargo",
-      "test",
-      "-p",
-      "glucose-core",
-      "--lib",
-      "--",
-      "bug_192_"
-    ]
-  }
+ {
+  "nom": "202 — un mur chevauché ne l'arrête plus",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": ".filter(|m| m.left < boite.right() && boite.left < m.right() && m.top > boite.top)",
+  "apres": ".filter(|m| m.left < boite.right() && boite.left < m.right() && m.top > boite.top && m.top >= boite.bottom())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_192_la_hauteur"
+  ]
+ },
+ {
+  "nom": "192 A — le bord du monde oublié",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": ".chain(crate::monde::murs_du_monde())",
+  "apres": ".chain(std::iter::empty())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_192_la_hauteur"
+  ]
+ },
+ {
+  "nom": "192 A — un mur à côté l'arrête",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": ".filter(|m| m.left < boite.right() && boite.left < m.right() && m.top > boite.top)",
+  "apres": ".filter(|m| m.left < boite.right() && boite.left < m.right())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_192_la_hauteur"
+  ]
+ },
+ {
+  "nom": "192 A — sa boîte n'est plus un plancher",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": "    (bas - boite.top).max(boite.height)",
+  "apres": "    bas - boite.top",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_192_la_hauteur"
+  ]
+ },
+ {
+  "nom": "192 A — pris de partout, il recouvre le mur du bas",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": ".unwrap_or_else(|| toute_la_place(rangee, haute, &bute));",
+  "apres": ".unwrap_or(haute);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_192_"
+  ]
+ },
+ {
+  "nom": "192 A — il descend sans monter jusqu'au mur du haut",
+  "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+  "avant": "        jusqu_ou(descendue, montee, bute)\n",
+  "apres": "        descendue\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_192_"
+  ]
+ }
 ]

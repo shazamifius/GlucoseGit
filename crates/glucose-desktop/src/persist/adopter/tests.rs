@@ -87,3 +87,40 @@ fn bug_170_la_memoire_d_une_histoire_suit_son_document() {
     app.adopter_le_projet(temoin(), Memoire::default());
     assert!(app.store.journal.des_agents.is_empty());
 }
+
+/// **🐞 202 : vingt lignes dans une boîte basse au-dessus d'un mur, enregistrées, rouvertes** : la
+/// boîte s'arrête au mur, à son écart, et ne bouge pas (fiche 441). Avant, l'ajustement de
+/// l'ouverture la portait à la hauteur de son texte, et elle recouvrait la photo verrouillée.
+#[test]
+fn bug_202_rouvert_le_texte_s_arrete_au_mur_sans_bouger() {
+    use glucose_core::store::zones::ECART;
+    use glucose_core::types::{Annotation, BoardImage};
+    let mut projet = Project::new("202");
+    let corps: Vec<String> = (1..=20).map(|i| format!("ligne {i}")).collect();
+    let mut texte = Annotation::text("basse", -100.0, 150.0, corps.join("\n\n"));
+    if let Annotation::Text { width, height, .. } = &mut texte {
+        (*width, *height) = (Some(200.0), Some(48.0));
+    }
+    let mut mur = BoardImage::new("mur", 0.0, 400.0, 600.0, 200.0);
+    mur.locked = true;
+    let tableau = &mut projet.boards[0];
+    (tableau.annotations, tableau.images) = (vec![texte], vec![mur]);
+    let octets = glucose_core::persist::encode_document(&projet);
+    let rouvert = glucose_core::persist::decode_document(&octets).expect("relu");
+    let d = dossier("adopter-202");
+    let mut app = application(&d);
+    app.adopter_le_projet(rouvert, Memoire::default());
+    let boite = (app.store.active_board())
+        .and_then(|b| b.annotations.iter().find(|a| a.id() == "basse"))
+        .and_then(Annotation::rect)
+        .expect("le texte");
+    assert_eq!(
+        (boite.left, boite.top, boite.width),
+        (-100.0, 150.0, 200.0),
+        "il a bougé"
+    );
+    assert!(
+        (boite.bottom() - (300.0 - ECART)).abs() < 1e-6,
+        "il ne s'arrête pas au mur : {boite:?}"
+    );
+}

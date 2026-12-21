@@ -239,14 +239,15 @@ fn toute_la_place(rangee: Rect, haute: Rect, bute: &impl Fn(Rect) -> bool) -> Re
 /// **La plus grande hauteur qu'un texte peut montrer** (🐞 192 A, la mesure (d) du chef du 21/12
 /// à 18 h 55, fiche 438) : jusqu'au premier mur sous sa boîte `boite` (une photo verrouillée de
 /// `murs`, [`murs_du_tableau`], ou le bord du monde), à l'écart qu'elle en gardait — jamais moins
-/// que sa boîte : un mur plus près que l'écart ne la rogne pas. Un mur qu'elle recouvrait déjà ne
-/// l'arrête pas (une étiquette posée sur une photo), comme pour la loi qui la pousse. Pure
-/// géométrie, sans poussée ni police : le dessin la demande à chaque image.
+/// que sa boîte : un mur plus près que l'écart ne la rogne pas. **Le mur se cherche depuis le haut
+/// du texte** (🐞 202, fiche 441) : tout mur qui commence plus bas l'arrête, même si sa boîte le
+/// chevauche déjà ; sans cela, une boîte qui a passé le haut d'un mur (par une autre porte) le
+/// traversait. Une étiquette posée sur une photo commence dans la photo : celle-ci ne l'arrête pas.
+/// Pure géométrie, sans poussée ni police : le dessin la demande à chaque image.
 pub fn plafond_au_mur(boite: Rect, murs: &[Rect]) -> f64 {
     let bas = (murs.iter().copied())
         .chain(crate::monde::murs_du_monde())
-        .filter(|m| m.left < boite.right() && boite.left < m.right() && m.top >= boite.top)
-        .filter(|m| !se_recouvrent(boite, *m))
+        .filter(|m| m.left < boite.right() && boite.left < m.right() && m.top > boite.top)
         .map(|m| m.top - ECART)
         .fold(f64::INFINITY, f64::min);
     (bas - boite.top).max(boite.height)

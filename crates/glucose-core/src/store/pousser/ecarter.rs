@@ -277,7 +277,7 @@ fn bug_192_pris_des_quatre_cotes_le_texte_prend_toute_la_place() {
 
 /// **La hauteur montrée** (🐞 192 A, la mesure (d) du chef, fiche 438) : un contenu qui tient ne
 /// change rien ; sans mur, la carte s'étire à son contenu ; un mur sous elle l'arrête à l'écart
-/// qu'elle en gardait ; un mur qu'elle recouvrait déjà, ou à côté d'elle, ne l'arrête pas.
+/// qu'elle en gardait, même chevauché (🐞 202) ; un mur où elle commence, ou à côté d'elle, non.
 #[test]
 fn bug_192_la_hauteur_montree_s_arrete_au_mur() {
     let boite = Rect::new(0.0, 0.0, 100.0, 50.0);
@@ -299,11 +299,19 @@ fn bug_192_la_hauteur_montree_s_arrete_au_mur() {
         50.0,
         "l'écart qu'il gardait"
     );
-    let dessous = Rect::new(0.0, 20.0, 100.0, 60.0);
+    // 🐞 202 : un mur qui commence sous son haut l'arrête, même chevauché ; sa boîte reste un
+    // plancher. Une étiquette qui commence dans la photo, elle, grandit.
+    let chevauche = Rect::new(0.0, 20.0, 100.0, 60.0);
     assert_eq!(
-        hauteur_montree(boite, 300.0, &[dessous]),
+        hauteur_montree(boite, 300.0, &[chevauche]),
+        50.0,
+        "il chevauche le haut du mur : il ne le traverse pas"
+    );
+    let sous_l_etiquette = Rect::new(0.0, -20.0, 100.0, 200.0);
+    assert_eq!(
+        hauteur_montree(boite, 300.0, &[sous_l_etiquette]),
         300.0,
-        "déjà sur la photo"
+        "une étiquette posée sur la photo"
     );
     let a_cote = Rect::new(200.0, 100.0, 100.0, 60.0);
     assert_eq!(hauteur_montree(boite, 300.0, &[a_cote]), 300.0, "à côté");
