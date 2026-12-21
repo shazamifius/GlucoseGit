@@ -261,6 +261,46 @@ fn bug_192_pris_des_quatre_cotes_le_texte_grandit_quand_meme() {
     assert_eq!(r, Rect::new(0.0, 0.0, 100.0, 200.0));
 }
 
+/// **La hauteur montrée** (🐞 192 A, la mesure (d) du chef, fiche 438) : un contenu qui tient ne
+/// change rien ; sans mur, la carte s'étire à son contenu ; un mur sous elle l'arrête à l'écart
+/// qu'elle en gardait ; un mur qu'elle recouvrait déjà, ou à côté d'elle, ne l'arrête pas.
+#[test]
+fn bug_192_la_hauteur_montree_s_arrete_au_mur() {
+    let boite = Rect::new(0.0, 0.0, 100.0, 50.0);
+    let bas = Rect::new(0.0, 100.0, 100.0, 60.0);
+    assert_eq!(hauteur_montree(boite, 40.0, &[bas]), 50.0, "il tient");
+    assert_eq!(
+        hauteur_montree(boite, 300.0, &[]),
+        300.0,
+        "sans mur, il s'étire"
+    );
+    assert_eq!(
+        hauteur_montree(boite, 300.0, &[bas]),
+        100.0 - ECART,
+        "le mur l'arrête"
+    );
+    let pres = Rect::new(0.0, 60.0, 100.0, 60.0);
+    assert_eq!(
+        hauteur_montree(boite, 300.0, &[pres]),
+        50.0,
+        "l'écart qu'il gardait"
+    );
+    let dessous = Rect::new(0.0, 20.0, 100.0, 60.0);
+    assert_eq!(
+        hauteur_montree(boite, 300.0, &[dessous]),
+        300.0,
+        "déjà sur la photo"
+    );
+    let a_cote = Rect::new(200.0, 100.0, 100.0, 60.0);
+    assert_eq!(hauteur_montree(boite, 300.0, &[a_cote]), 300.0, "à côté");
+    let au_bord = Rect::new(0.0, MONDE - 50.0, 100.0, 50.0);
+    assert_eq!(
+        hauteur_montree(au_bord, 300.0, &[]),
+        50.0,
+        "le bord du monde"
+    );
+}
+
 /// **Déjà plus près du mur que l'écart, il ne s'en approche pas davantage** : son bas reste où il
 /// était, il monte ; et la poignée peut encore l'élargir de côté (avant, tout geste butait).
 #[test]

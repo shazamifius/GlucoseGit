@@ -543,11 +543,13 @@ use cotes::balayer_compte;
 pub(super) use cotes::pousser_les_voisins;
 mod mur;
 mod niveau;
-pub use mur::{jusqu_au_mur, murs_qui_arretent};
+pub use mur::{hauteur_montree, jusqu_au_mur, murs_du_tableau, murs_qui_arretent};
 #[cfg(test)]
 mod ecarter;
 #[cfg(test)]
 mod garantie;
+#[cfg(test)]
+mod mesure_192;
 #[cfg(test)]
 mod photos;
 #[cfg(test)]
