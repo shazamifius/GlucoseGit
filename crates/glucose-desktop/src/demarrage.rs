@@ -5,6 +5,8 @@
 use crate::app::GlucoseApp;
 use crate::mise_a_jour::cycle;
 use crate::mise_a_jour::installation::Installation;
+#[cfg(not(target_os = "android"))]
+use crate::persist::reprise::seconde::{self, Lancement};
 use std::path::Path;
 use winit::event_loop::{ControlFlow, EventLoop};
 
@@ -14,6 +16,28 @@ pub(crate) mod boucle;
 /// **Lance Glucose** sur cette boucle, dans ce dossier, jusqu'à la fermeture — sur `document` s'il
 /// en demande un (`glucose document.glucose`, un double-clic : OUVRIR-1, fiche 90).
 pub fn lancer(
+    event_loop: EventLoop<()>,
+    dossier: &Path,
+    document: Option<std::path::PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // Avant toute fenêtre et toute écriture : un autre Glucose tient-il déjà ce qu'on ouvrirait ?
+    // (🐞 205). Au téléphone, l'autre est le processus qui finit de mourir (LIBERE-1).
+    #[cfg(not(target_os = "android"))]
+    let document = match seconde::decider(dossier, document) {
+        Lancement::Ouvrir(document) => document,
+        Lancement::RendreLaMain(d) => {
+            crate::dire!(
+                "[Glucose] « {} » est déjà ouvert : sa fenêtre est prévenue, celle-ci ne s'ouvre pas",
+                d.display()
+            );
+            return Ok(());
+        }
+    };
+    ouvrir(event_loop, dossier, document)
+}
+
+/// Ouvre l'application sur ce document et la fait tourner jusqu'à sa fermeture.
+fn ouvrir(
     event_loop: EventLoop<()>,
     dossier: &Path,
     document: Option<std::path::PathBuf>,

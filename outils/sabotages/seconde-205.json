@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "🐞 205 — la porte n'est plus frappée : on ouvre toujours",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "Some(d) if attention::demander(&dossier.join(chemins::ATTENTION), &d) => {",
+  "apres": "Some(d) if false && attention::demander(&dossier.join(chemins::ATTENTION), &d) => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_205"
+  ]
+ },
+ {
+  "nom": "🐞 205 — la réponse de la porte est ignorée",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "Some(d) if attention::demander(&dossier.join(chemins::ATTENTION), &d) => {",
+  "apres": "Some(d) if attention::demander(&dossier.join(chemins::ATTENTION), &d) || true => {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_205"
+  ]
+ },
+ {
+  "nom": "🐞 205 — le verrou n'est plus demandé",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "vise.filter(|d| verrou::tenu_ailleurs(d))",
+  "apres": "vise.filter(|d| d.exists())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_205"
+  ]
+ },
+ {
+  "nom": "🐞 205 — le brouillon libre est oublié",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "None if ce_qui_attend(&brouillons).premier.is_none() => souvenir(&brouillons),",
+  "apres": "None if ce_qui_attend(&brouillons).premier.is_none() || true => souvenir(&brouillons),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_205"
+  ]
+ },
+ {
+  "nom": "🐞 205 — le document demandé est ignoré",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "Some(d) => Some(d.clone()),",
+  "apres": "Some(_) => souvenir(&brouillons),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_205"
+  ]
+ },
+ {
+  "nom": "🐞 205 — le document tenu sans réponse est tu",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "Some(d) => Lancement::Ouvrir(Some(d)),",
+  "apres": "Some(_) => Lancement::Ouvrir(demande),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_205"
+  ]
+ }
+]

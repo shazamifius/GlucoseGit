@@ -27,6 +27,7 @@
 //! attendent encore ; chacun reparaît à son tour.
 
 mod liberes;
+pub mod seconde;
 
 pub use liberes::Liberes;
 
@@ -296,11 +297,16 @@ fn ce_qui_attend(dossier: &Path) -> Attentes {
 /// Le dernier document retenu, daté de sa dernière écriture — s'il existe encore et
 /// qu'aucune autre fenêtre ne le tient.
 fn dernier_document(dossier: &Path) -> Option<(SystemTime, PathBuf)> {
+    let chemin = souvenir(dossier).filter(|c| !tenu_ailleurs(c))?;
+    let date = std::fs::metadata(&chemin).ok()?.modified().ok()?;
+    Some((date, chemin))
+}
+
+/// Le dernier document retenu, s'il existe encore — tenu ou non.
+fn souvenir(dossier: &Path) -> Option<PathBuf> {
     let texte = std::fs::read_to_string(dossier.join(DERNIER_DOCUMENT)).ok()?;
     let chemin = PathBuf::from(texte.trim());
-    let date = std::fs::metadata(&chemin).ok()?.modified().ok()?;
-    (chemin.is_file() && !chemin.starts_with(dossier) && !tenu_ailleurs(&chemin))
-        .then_some((date, chemin))
+    (chemin.is_file() && !chemin.starts_with(dossier)).then_some(chemin)
 }
 
 #[cfg(test)]
