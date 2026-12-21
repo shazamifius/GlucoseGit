@@ -102,6 +102,13 @@ signé, et Glucose vérifie la signature de ses mises à jour avant de les insta
 | NixOS | `nix run github:shazamifius/GlucoseGit` |
 | Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos brouillons vivent dans l'application |
 
+Si Nix répond « experimental Nix feature 'nix-command' is disabled » (un NixOS ou un
+Nix neuf, sur n'importe quelle distribution) :
+
+```
+nix --extra-experimental-features 'nix-command flakes' run github:shazamifius/GlucoseGit
+```
+
 Sous Windows, un avertissement peut paraître (« Windows a protégé votre ordinateur ») : Glucose
 n'est pas signé par un certificat payant. « Informations complémentaires », puis « Exécuter quand
 même ».
