@@ -16,7 +16,7 @@ use tiny_skia::{Pixmap, Transform};
 /// **Le canevas et le SVG, de la même scène** : les pixels de l'export en image, et ceux que
 /// `resvg` tire du SVG.
 fn les_deux_images(app: &GlucoseApp) -> (Pixmap, Pixmap) {
-    let scene = preparer(&app.store).expect("une scène");
+    let scene = preparer(app).expect("une scène");
     let (l, h) = (scene.largeur, scene.hauteur);
     let mut canevas = Pixmap::new(l, h).expect("une image");
     let mut ui = UiState::new();
@@ -162,7 +162,7 @@ fn attribut(element: &str, nom: &str) -> f32 {
 fn test_p5_chaque_flou_tient_dans_le_cadre_de_l_export() {
     let dossier = Dossier::nouveau("export-svg-flous");
     let app = vitrine_de_l_export(&dossier);
-    let scene = preparer(&app.store).expect("une scène");
+    let scene = preparer(&app).expect("une scène");
     let (l, h) = (scene.largeur as f32, scene.hauteur as f32);
     let svg = app
         .rendre_le_svg(crate::persist::export::svg::Photos::Originaux)

@@ -118,3 +118,25 @@ fn ombre_1_translucide_sur_un_fond_transparent() {
     assert_eq!(plus_opaque, Some((255.0_f32 * 0.8).round() as u8));
     assert!(alphas.contains(&0), "le canevas n'est pas peint autour");
 }
+
+/// **🐞 204** : la photo qui le plafonnait n'est pas dans l'ombre ; le texte s'y dessine en entier, et
+/// l'ombre a sa hauteur montrée, la main à la même place.
+#[test]
+fn bug_204_l_ombre_d_un_texte_a_la_hauteur_montree() {
+    use crate::persist::export::montree_204_tests::{demandee, un_texte_plafonne};
+    let mut app = un_texte_plafonne();
+    let board = app.store.project.active_board_id.clone();
+    app.store.set_selected_annotation_ids(vec!["t".into()]);
+    let vue = Viewport {
+        x: 0.0,
+        y: 0.0,
+        scale: 0.25,
+    };
+    app.store.set_viewport(&board, vue);
+    let ombre = (app.ombre_des_noeuds(&board, (40.0, 20.0), 1.0)).expect("une ombre");
+    let marge = debord(0.25);
+    let attendue = (demandee(&app) * 0.25 + 2.0 * marge).ceil() as u32;
+    assert_eq!(ombre.hauteur, attendue);
+    let main = ((10.0 + marge).round() as i32, (5.0 + marge).round() as i32);
+    assert_eq!(ombre.point, main);
+}

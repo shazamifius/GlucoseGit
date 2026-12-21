@@ -85,7 +85,7 @@ fn arreter_208_le_dessin_s_arrete_a_la_bande_refusee() {
     let board = app.store.project.active_board_id.clone();
     let carte = glucose_core::types::Annotation::text("t", 0.0, 0.0, "Une carte à exporter");
     app.store.add_annotation(&board, carte);
-    let scene = super::super::preparer(&app.store).expect("un tableau");
+    let scene = super::super::preparer(&app).expect("un tableau");
     let mut moteur = super::super::moteur(app.peintre_de_l_export());
     let mut demandes = 0;
     let mut refuser_la_troisieme = |_| {

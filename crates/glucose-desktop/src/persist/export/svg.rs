@@ -53,7 +53,7 @@ impl GlucoseApp {
     /// **Le SVG de ce qu'on exporte**, ses photos ainsi, ici même — `None` pour un tableau vide.
     /// L'export passe par [`Self::lancer_le_vectoriel`] ; ceci sert aux épreuves et aux aperçus.
     pub fn rendre_le_svg(&self, photos: Photos) -> Option<String> {
-        let scene = preparer(&self.store)?;
+        let scene = preparer(self)?;
         let avec = (self.peintre_de_l_export(), &*self.disque.objets);
         le_svg(&scene, avec, photos, &mut |_| Ok(())).ok()
     }

@@ -61,7 +61,7 @@
  },
  {
   "nom": "203 — la hauteur posée ignore les murs",
-  "fichier": "crates/glucose-desktop/src/agents/montrees.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/card/montrer.rs",
   "avant": "                        hauteur_montree(ecrite, besoin, &murs)",
   "apres": "                        hauteur_montree(ecrite, besoin, &murs[..0])",
   "cmd": [

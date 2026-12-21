@@ -200,7 +200,9 @@ impl GlucoseApp {
             self.armer_le_reveil_de_la_copie(CALME - calme);
             return;
         }
-        let fichiers = glucose_core::copie_md::arbre(&self.store.project);
+        let fichiers = glucose_core::copie_md::arbre(
+            &self.renderer.projet_tel_que_montre(&self.store.project),
+        );
         let objets = self.disque.objets.clone();
         let (envoyer, recevoir) = channel();
         std::thread::spawn(move || {

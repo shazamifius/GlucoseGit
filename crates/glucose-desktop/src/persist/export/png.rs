@@ -66,18 +66,17 @@ pub struct Scene {
 
 /// **Ce qu'on exporte** : la sélection si elle existe, sinon tout le tableau, **à 100 %** ;
 /// `None` pour un tableau vide.
-pub fn preparer(store: &Store) -> Option<Scene> {
-    let tableau = store.project.active_board_id.clone();
-    let choisi = store.selection_bounds(&tableau);
-    let region = match choisi {
-        Some(r) => r,
-        None => store.content_bounds(&tableau)?,
-    };
-    Some(Scene::cadrer(
-        store.copie_a_exporter(choisi.is_some()),
-        region,
-        ECHELLE,
-    ))
+///
+/// Le cadre est celui de **la copie qu'on dessine**, ses textes à la hauteur qu'ils y montrent
+/// (🐞 204, fiche 444) : cadrée par le document, l'image d'un texte que son mur ne plafonnait plus
+/// le coupait.
+pub fn preparer(app: &GlucoseApp) -> Option<Scene> {
+    let store = &app.store;
+    let tableau = &store.project.active_board_id;
+    let choisi = store.selection_bounds(tableau).is_some();
+    let copie = (app.renderer).telle_que_montree(store.copie_a_exporter(choisi));
+    let region = copie.content_bounds(tableau)?;
+    Some(Scene::cadrer(copie, region, ECHELLE))
 }
 
 impl Scene {
@@ -340,7 +339,7 @@ impl GlucoseApp {
         if self.un_export_attend() {
             return None;
         }
-        let scene = preparer(&self.store);
+        let scene = preparer(self);
         if scene.is_none() {
             self.ui.show_toast("Rien à exporter : ce tableau est vide");
         }

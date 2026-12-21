@@ -149,8 +149,8 @@
   {
     "nom": "les planches exportent tout le tableau",
     "fichier": "crates/glucose-desktop/src/persist/export/planches.rs",
-    "avant": "        store: store.copie_du_storyboard(sb),",
-    "apres": "        store: store.copie_a_exporter(false),",
+    "avant": "telle_que_montree(store.copie_du_storyboard(sb))",
+    "apres": "telle_que_montree(store.copie_a_exporter(false))",
     "cmd": [
       "cargo",
       "test",

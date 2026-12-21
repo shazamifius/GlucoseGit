@@ -42,6 +42,9 @@ impl GlucoseApp {
     ) -> Option<Ombre> {
         // La place vraie, voulu : la même que `prise_des_noeuds` (fiche 299).
         let region = self.store.selection_bounds(board)?;
+        // Ses textes à la hauteur qu'ils montrent (🐞 204) : le cadre descend, son coin reste.
+        let scene = (self.renderer).telle_que_montree(self.store.copie_a_exporter(true));
+        let region = crate::renderer::card::descendu_jusqu_au_montre(region, &scene);
         let densite = crate::plateforme::densite_de_l_ombre(facteur);
         // Un point de l'ombre, un point de l'écran : la taille où on les voit.
         let mut echelle = self.store.viewport().scale / facteur * densite;
@@ -52,7 +55,6 @@ impl GlucoseApp {
             // contenu et ses deux marges tiennent ensemble dans le plafond.
             echelle = plafond / (cote + 2.0 * unite);
         }
-        let scene = self.store.copie_a_exporter(true);
         let marge = if scene.a_des_annotations() {
             crate::renderer::export::debord(echelle)
         } else {

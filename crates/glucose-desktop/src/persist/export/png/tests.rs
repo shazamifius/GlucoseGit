@@ -92,7 +92,7 @@ fn test_export_png_1_la_selection_seule_dans_sa_disposition() {
     app.store
         .poser_le_storyboard(&board, etroite, (55.0, -40.0));
     app.store.selected_image_ids = (vec!["rouge".into(), "bleu".into()]).into();
-    let scene = preparer(&app.store).expect("une sélection");
+    let scene = preparer(&app).expect("une sélection");
     assert_eq!((scene.largeur, scene.hauteur), (400, 100), "bord à bord");
     let chemin = dossier.join("selection.png");
     app.exporter_en_image(chemin.clone());
@@ -146,7 +146,7 @@ fn test_export_png_1_la_selection_seule_dans_sa_disposition() {
 fn test_export_png_1_sans_selection_tout_le_tableau() {
     let dossier = Dossier::nouveau("export-png-tout");
     let mut app = trois_photos(&dossier);
-    let scene = preparer(&app.store).expect("un tableau");
+    let scene = preparer(&app).expect("un tableau");
     assert_eq!((scene.largeur, scene.hauteur), (400, 100), "bord à bord");
     // Par le chemin du bouton, une fois le nom choisi : le nom dit l'image.
     let chemin = dossier.join("tout.png");
@@ -160,12 +160,29 @@ fn test_export_png_1_sans_selection_tout_le_tableau() {
 
     let board = app.store.project.active_board_id.clone();
     let carte = glucose_core::types::Annotation::text("t", 0.0, 200.0, "Une légende");
-    let bas = carte.bounds().top + carte.bounds().height;
+    let enregistre = carte.bounds().top + carte.bounds().height;
     app.store.add_annotation(&board, carte);
     app.store.clear_selection();
+    // Jamais passée à l'écran, elle est plus basse que son texte : l'image prend ce qu'elle montre.
+    let polices = (
+        &app.renderer.typography,
+        &app.renderer.math,
+        &app.renderer.mises_en_page,
+    );
+    let posee = app
+        .store
+        .active_board()
+        .expect("le tableau")
+        .annotations
+        .last()
+        .expect("la carte");
+    let montree =
+        crate::renderer::card::boite_montree(polices, posee, None, &[]).expect("un texte");
+    let bas = montree.bottom();
+    assert!(bas > enregistre, "{bas} sous {enregistre}");
     let marge = crate::renderer::export::debord(1.0);
     assert!(marge > 0.0);
-    let scene = preparer(&app.store).expect("un tableau");
+    let scene = preparer(&app).expect("un tableau");
     assert_eq!(scene.largeur, (400.0 + 2.0 * marge).ceil() as u32);
     assert_eq!(scene.hauteur, ((bas + 50.0) + 2.0 * marge).ceil() as u32);
 }
@@ -186,7 +203,7 @@ fn test_export_png_1_les_bandes_se_recousent_sans_couture() {
     app.store.clear_selection();
     let mut images = Vec::new();
     for (nom, rangees) in [("une.png", None), ("bandes.png", Some(7u64))] {
-        let scene = preparer(&app.store).expect("un tableau");
+        let scene = preparer(&app).expect("un tableau");
         let surface = rangees.map_or(u64::MAX, |r| r * u64::from(scene.largeur));
         let peintre = Peintre {
             theme: app.renderer.theme.clone(),
@@ -234,7 +251,7 @@ fn test_export_png_1_un_echec_ne_laisse_rien_et_se_dit() {
 #[test]
 fn test_export_png_1_un_tableau_vide_le_dit() {
     let mut app = app();
-    assert!(preparer(&app.store).is_none());
+    assert!(preparer(&app).is_none());
     app.exporter_en_image(std::env::temp_dir().join("glucose-jamais-ecrite.png"));
     assert!(app.attentes.export.is_none());
     let toast = app.ui.current_toast.as_ref().expect("un compte-rendu");
@@ -284,7 +301,7 @@ fn taille_207_une_photo_reduite_fait_choisir_la_taille() {
     let dossier = Dossier::nouveau("export-png-originaux");
     let mut app = app();
     poser_un_damier(&mut app, &dossier, 200);
-    let scene = preparer(&app.store).expect("un tableau");
+    let scene = preparer(&app).expect("un tableau");
     assert_eq!(taille::aux_originaux(&scene), Some((200, 200)));
 
     let exporter = |app: &mut GlucoseApp, nom: &str, reponse: Reponse| {
@@ -337,7 +354,7 @@ fn taille_207_le_recadrage_compte() {
     (petite.original_width, petite.original_height) = (50.0, 50.0);
     app.store.add_image(&board, petite);
     app.store.clear_selection();
-    let scene = preparer(&app.store).expect("un tableau");
+    let scene = preparer(&app).expect("un tableau");
     assert_eq!(taille::echelle_des_originaux(&scene), 1.0);
     assert_eq!(taille::aux_originaux(&scene), None, "rien à choisir");
     let mut img = BoardImage::new("coupee", 0.0, 0.0, 100.0, 200.0);
@@ -345,6 +362,6 @@ fn taille_207_le_recadrage_compte() {
     img.crop = glucose_core::types::Recadrage::depuis_les_marges(0.0, 0.0, 0.5, 0.0);
     app.store.add_image(&board, img);
     app.store.clear_selection();
-    let scene = preparer(&app.store).expect("un tableau");
+    let scene = preparer(&app).expect("un tableau");
     assert_eq!(taille::echelle_des_originaux(&scene), 2.0);
 }

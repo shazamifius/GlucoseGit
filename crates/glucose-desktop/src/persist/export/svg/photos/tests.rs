@@ -187,7 +187,7 @@ fn photos_210_la_question_dit_le_format_et_les_pixels() {
     (video.original_width, video.original_height, video.is_video) = (1920.0, 1080.0, true);
     app.store.add_image(&board, video);
     app.store.clear_selection();
-    let scene = preparer(&app.store).expect("une scène");
+    let scene = preparer(&app).expect("une scène");
     assert_eq!(
         scene.store.les_pixels_des_photos(),
         (40_000.0, 160_000.0),
@@ -247,7 +247,7 @@ fn fil_211_arrete_plus_aucune_photo_ne_se_reduit() {
         app.store.add_image(&board, img);
     }
     app.store.clear_selection();
-    let scene = preparer(&app.store).expect("une scène");
+    let scene = preparer(&app).expect("une scène");
     let avec = (app.peintre_de_l_export(), &*app.disque.objets);
     let mut dites = Vec::new();
     let mut avancee = |n| {

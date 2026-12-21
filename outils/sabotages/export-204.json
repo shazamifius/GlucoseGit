@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "🐞 204 — l'image et le SVG prennent la copie telle quelle",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "let copie = (app.renderer).telle_que_montree(store.copie_a_exporter(choisi));",
+  "apres": "let copie = store.copie_a_exporter(choisi);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_204"
+  ]
+ },
+ {
+  "nom": "🐞 204 — le cadre se prend sur le document",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "let region = copie.content_bounds(tableau)?;",
+  "apres": "let region = store.content_bounds(tableau)?;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_204"
+  ]
+ },
+ {
+  "nom": "🐞 204 — les planches prennent la copie telle quelle",
+  "fichier": "crates/glucose-desktop/src/persist/export/planches.rs",
+  "avant": "store: (app.renderer).telle_que_montree(store.copie_du_storyboard(sb)),",
+  "apres": "store: store.copie_du_storyboard(sb),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_204"
+  ]
+ },
+ {
+  "nom": "🐞 204 — l'ombre garde le cadre du document",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/ombre.rs",
+  "avant": "let region = crate::renderer::card::descendu_jusqu_au_montre(region, &scene);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_204"
+  ]
+ },
+ {
+  "nom": "🐞 204 — la carte de secours dit la hauteur du document",
+  "fichier": "crates/glucose-desktop/src/app/copie_md.rs",
+  "avant": "&self.renderer.projet_tel_que_montre(&self.store.project),",
+  "apres": "&self.store.project,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_204"
+  ]
+ },
+ {
+  "nom": "🐞 204 — les murs n'arrêtent plus rien",
+  "fichier": "crates/glucose-desktop/src/renderer/card/montrer.rs",
+  "avant": "let murs = murs_du_tableau(tableau);",
+  "apres": "let murs = Vec::new(); let _ = murs_du_tableau;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_204"
+  ]
+ }
+]

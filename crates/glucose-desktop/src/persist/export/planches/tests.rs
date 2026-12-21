@@ -102,7 +102,7 @@ fn test_p2_7_les_planches_en_images_sont_le_canevas() {
         .expect("un autre");
     let sa_case = app.store.cases(&board, &autre)[0].clone();
     let au_milieu = (sa_case.x + sa_case.width / 2.0, sa_case.y + 10.0);
-    let planches = preparer(&app.store, &sb).expect("des planches");
+    let planches = preparer(&app, &sb).expect("des planches");
     let nombre = planches.vues.len();
     assert!(nombre >= 2, "sept cases font plusieurs planches : {nombre}");
     let chemin = dossier.join("planches.png");
@@ -235,7 +235,7 @@ fn planche_205_le_papier_des_planches_se_choisit_et_se_defait() {
 fn test_p2_7_le_pdf_porte_les_planches_memes() {
     let dossier = Dossier::nouveau("planches-pdf");
     let (mut app, sb) = storyboard(&dossier);
-    let nombre = preparer(&app.store, &sb).expect("des planches").vues.len();
+    let nombre = preparer(&app, &sb).expect("des planches").vues.len();
     let images = dossier.join("planches.png");
     app.exporter_les_planches_vers(images.clone());
     attendre(&mut app);
@@ -350,4 +350,24 @@ fn numero_206_le_numero_passe_dans_le_coin_et_se_compte_en_sequence() {
     assert_eq!(titre.as_deref(), Some("1.1"), "la case lue dit le même");
     app.store.undo();
     assert_eq!(numeros(&app), ["1", "2"], "Ctrl+Z les rend seuls");
+}
+
+/// **🐞 204** : un texte que rien ne plafonne plus garde dans la planche la hauteur qu'il montre — une
+/// bande ne dessine que les nœuds dont la boîte la touche.
+#[test]
+fn bug_204_une_planche_porte_le_texte_a_la_hauteur_montree() {
+    use crate::persist::export::montree_204_tests::{demandee, sans_la_photo};
+    let mut app = sans_la_photo();
+    let board = app.store.project.active_board_id.clone();
+    let grille = Grille {
+        largeur: 400.0,
+        colonnes: 1,
+        ..Default::default()
+    };
+    (app.store).poser_le_storyboard(&board, grille, (-50.0, -20.0));
+    let sb = app.store.project.boards[0].storyboards[0].id.clone();
+    let planches = preparer(&app, &sb).expect("des planches");
+    let tableau = planches.store.active_board().expect("le tableau");
+    let t = (tableau.annotations.iter().find(|a| a.id() == "t")).expect("dans sa case");
+    assert_eq!(t.rect().expect("sa boîte").height, demandee(&app));
 }

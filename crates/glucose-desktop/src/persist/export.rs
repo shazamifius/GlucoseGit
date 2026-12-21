@@ -200,4 +200,6 @@ pub mod png;
 pub mod svg;
 
 #[cfg(test)]
+pub(crate) mod montree_204_tests;
+#[cfg(test)]
 mod tests;

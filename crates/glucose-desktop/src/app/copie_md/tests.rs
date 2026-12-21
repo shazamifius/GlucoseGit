@@ -65,3 +65,25 @@ fn allumee_la_copie_s_ecrit_quand_le_document_se_tait_et_se_remet_a_jour() {
         .as_deref()
         .is_some_and(|d| d.contains("écrit")));
 }
+
+/// **🐞 204** : la carte (JSON Canvas) dit la hauteur que le texte montre, pas celle du document.
+#[test]
+fn bug_204_la_carte_dit_la_hauteur_montree() {
+    use crate::persist::export::montree_204_tests::{demandee, sans_la_photo};
+    let d = crate::epreuve::Dossier::nouveau("copie-md-204");
+    let dossier = d.join("secours");
+    let mut app = sans_la_photo();
+    app.lancement.copie_md = CopieMd {
+        dossier: Some(dossier.clone()),
+        calme_depuis: Some(Instant::now() - CALME),
+        vue: app.store.version,
+        ..CopieMd::default()
+    };
+    app.suivre_la_copie_md();
+    app.lancement.copie_md.attendre();
+    let nom = &app.store.project.boards[0].name;
+    let carte = std::fs::read_to_string(dossier.join(nom).join(format!("{nom}.canvas")));
+    let attendue = format!("\"height\":{}", demandee(&app).round() as i64);
+    let carte = carte.expect("la carte");
+    assert!(carte.contains(&attendue), "{attendue} dans {carte}");
+}

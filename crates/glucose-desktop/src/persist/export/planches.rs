@@ -45,7 +45,8 @@ pub struct Planches {
 }
 
 /// **Les planches du storyboard `sb`** du tableau actif — `None` s'il n'existe pas.
-pub fn preparer(store: &Store, sb: &str) -> Option<Planches> {
+pub fn preparer(app: &GlucoseApp, sb: &str) -> Option<Planches> {
+    let store = &app.store;
     let board = store.project.active_board_id.clone();
     let planche = store.storyboard(&board, sb)?.planche;
     let boites = store.disposition_actuelle(&board, sb)?.planches();
@@ -60,7 +61,8 @@ pub fn preparer(store: &Store, sb: &str) -> Option<Planches> {
         })
         .collect();
     Some(Planches {
-        store: store.copie_du_storyboard(sb),
+        // À la hauteur montrée (🐞 204) : une bande ne dessine que ce que sa boîte y met.
+        store: (app.renderer).telle_que_montree(store.copie_du_storyboard(sb)),
         vues,
         largeur: cote(l),
         hauteur: cote(h),
@@ -178,9 +180,7 @@ impl GlucoseApp {
         if self.un_export_attend() {
             return;
         }
-        let planches = self
-            .storyboard_courant()
-            .and_then(|sb| preparer(&self.store, &sb));
+        let planches = self.storyboard_courant().and_then(|sb| preparer(self, &sb));
         let Some(planches) = planches else {
             return;
         };
