@@ -1,0 +1,122 @@
+[
+  {
+    "nom": "192 B — il ne s'élargit jamais à droite",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "        .or_else(|| s_elargir(rangee, Cote::Droite, (cadre, &bute), hauteur_a))\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 B — il ne s'élargit jamais à gauche",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "        .or_else(|| s_elargir(rangee, Cote::Gauche, (cadre, &bute), hauteur_a))\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 B — la plus petite largeur n'est pas cherchée",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "    while tient - serre > 1.0 {",
+    "apres": "    while false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 B — la hauteur ne suit pas la largeur",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "                height: hauteur_a(w),",
+    "apres": "                height: b.height,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 B — il s'élargit en vain jusqu'au bord du monde",
+    "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
+    "avant": "        if hauteur_a(w) <= plus_bas {",
+    "apres": "        if false {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  },
+  {
+    "nom": "192 B — la frappe garde la largeur que le mur lui a donnée",
+    "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+    "avant": "            (false, _) => origine.width,",
+    "apres": "            (false, _) => rect.width,",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "bug_192"
+    ]
+  }
+]

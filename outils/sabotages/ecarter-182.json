@@ -82,8 +82,8 @@
   {
     "nom": "182 A — en bas, il ne monte jamais",
     "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": "    let boite = if bute(montee) { haute } else { montee };",
-    "apres": "    let boite = haute;",
+    "avant": "    (!bute(montee)).then_some(montee)",
+    "apres": "    None",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -102,8 +102,8 @@
   {
     "nom": "182 A — serré entre deux murs, il monte quand même",
     "fichier": "crates/glucose-core/src/store/pousser/mur.rs",
-    "avant": "    let boite = if bute(montee) { haute } else { montee };",
-    "apres": "    let boite = montee;",
+    "avant": "    (!bute(montee)).then_some(montee)",
+    "apres": "    Some(montee)",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -116,7 +116,7 @@
       "glucose-core",
       "--lib",
       "--",
-      "bug_182"
+      "pousser::ecarter"
     ]
   },
   {

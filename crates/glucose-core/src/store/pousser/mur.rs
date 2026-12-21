@@ -157,9 +157,10 @@ fn jusqu_ou(de: Rect, vers: Rect, bute: impl Fn(Rect) -> bool) -> Rect {
 /// les photos verrouillées et le bord du monde. Contre un mur à droite, sa largeur s'arrête et il
 /// passe à la ligne (`hauteur_a` : la hauteur que son contenu demande à une largeur, que mesure
 /// l'application) ; contre un mur en bas, il monte d'autant que le mur lui prend, et pousse vers le
-/// haut ce qui est au-dessus (fiche 397). Aucune lettre n'est refusée : serré entre deux murs, il
-/// recouvre celui du bas, comme avant. Rend la boîte et la poussée qu'elle fait — un seul calcul
-/// de poussée quand rien ne bute, le cas de chaque frappe.
+/// haut ce qui est au-dessus (fiche 397). Serré en hauteur, il s'élargit du côté libre, la droite
+/// d'abord ([`s_elargir`], 🐞 192 B, fiche 435). Aucune lettre n'est refusée : pris de partout, il
+/// recouvre celui du bas, comme avant. Rend la boîte et la poussée qu'elle fait — un seul calcul de
+/// poussée quand rien ne bute, le cas de chaque frappe.
 pub(super) fn s_ecarter_du_mur<B: Boite>(
     depart: &[B],
     id: &str,
@@ -194,22 +195,106 @@ pub(super) fn s_ecarter_du_mur<B: Boite>(
         },
         ..voulue
     };
-    if !bute(haute) {
-        return (haute, pousser_en_ecrivant_range(&rangement, id, haute));
-    }
-    // En bas : il monte d'autant que le mur lui prend.
-    let de = Rect {
+    // La rangée qu'il occupait, à sa largeur permise : libre, d'où il peut s'élargir.
+    let rangee = Rect {
         width: largeur,
-        height: cadre.height.min(haute.height),
-        ..voulue
+        ..large
     };
-    let atteinte = jusqu_ou(de, haute, bute);
-    let montee = Rect {
-        top: haute.top - (haute.bottom() - atteinte.bottom()),
-        ..haute
-    };
-    let boite = if bute(montee) { haute } else { montee };
+    let boite = (placer(haute, cadre, &bute))
+        .or_else(|| s_elargir(rangee, Cote::Droite, (cadre, &bute), hauteur_a))
+        .or_else(|| s_elargir(rangee, Cote::Gauche, (cadre, &bute), hauteur_a))
+        .unwrap_or(haute);
     (boite, pousser_en_ecrivant_range(&rangement, id, boite))
+}
+
+/// **La boîte `b` là où elle ne bute pas** : telle quelle, ou montée d'autant que le mur du bas lui
+/// prend (fiche 424) ; `None` si elle bute encore — serrée entre deux murs.
+fn placer(b: Rect, cadre: Rect, bute: &impl Fn(Rect) -> bool) -> Option<Rect> {
+    if !bute(b) {
+        return Some(b);
+    }
+    let de = Rect {
+        height: cadre.height.min(b.height),
+        ..b
+    };
+    let atteinte = jusqu_ou(de, b, bute);
+    let montee = Rect {
+        top: b.top - (b.bottom() - atteinte.bottom()),
+        ..b
+    };
+    (!bute(montee)).then_some(montee)
+}
+
+/// Le côté vers lequel un texte serré s'élargit ; l'autre bord ne bouge pas.
+#[derive(Clone, Copy)]
+enum Cote {
+    Droite,
+    Gauche,
+}
+
+/// **Serré en hauteur, il s'élargit du côté libre** (🐞 192 B, le choix du chef du 18/12 à 8 h 37,
+/// fiche 435) : plus large, son contenu demande moins de hauteur (`hauteur_a` décroît). Rend la
+/// plus petite largeur, depuis `rangee` (sa rangée libre) vers `cote`, où il se place ([`placer`]) ;
+/// `None` si aucune ne tient avant le mur de ce côté — le bord du monde au plus loin. La largeur
+/// voulue n'est pas connue d'avance (les murs et ce qu'il pousse la décident) : on la double jusqu'à
+/// ce qu'il tienne — ou qu'il ne gagne plus rien en hauteur —, puis on resserre à l'unité près — un texte un peu plus large qu'il ne faut
+/// n'est pas une faute, une lettre de trop à chaque frappe le serait.
+fn s_elargir(
+    rangee: Rect,
+    cote: Cote,
+    (cadre, bute): (Rect, &impl Fn(Rect) -> bool),
+    hauteur_a: &dyn Fn(f64) -> f64,
+) -> Option<Rect> {
+    let a = |w: f64| match cote {
+        Cote::Droite => Rect { width: w, ..rangee },
+        Cote::Gauche => Rect {
+            left: rangee.right() - w,
+            width: w,
+            ..rangee
+        },
+    };
+    let au_bout = match cote {
+        Cote::Droite => crate::monde::MONDE - rangee.left,
+        Cote::Gauche => rangee.right() + crate::monde::MONDE,
+    };
+    let plus_large = jusqu_ou(rangee, a(au_bout), bute).width;
+    // Plus large qu'ici, il ne serait pas moins haut : des lignes tapées à la main ne se replient
+    // pas, et l'élargir ne lui gagne rien (le défilement, 🐞 192 A, prendra la suite).
+    let plus_bas = hauteur_a(plus_large);
+    let place = |w: f64| {
+        let b = a(w);
+        placer(
+            Rect {
+                height: hauteur_a(w),
+                ..b
+            },
+            cadre,
+            bute,
+        )
+    };
+    let (mut serre, mut pas) = (rangee.width, rangee.width.max(1.0));
+    let mut tient = loop {
+        let w = (serre + pas).min(plus_large);
+        if w <= serre {
+            return None;
+        }
+        if place(w).is_some() {
+            break w;
+        }
+        if hauteur_a(w) <= plus_bas {
+            return None;
+        }
+        (serre, pas) = (w, 2.0 * pas);
+    };
+    while tient - serre > 1.0 {
+        let milieu = (serre + tient) / 2.0;
+        if place(milieu).is_some() {
+            tient = milieu;
+        } else {
+            serre = milieu;
+        }
+    }
+    place(tient)
 }
 
 impl Store {

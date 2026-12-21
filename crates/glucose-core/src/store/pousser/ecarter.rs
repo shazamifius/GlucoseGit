@@ -183,17 +183,16 @@ fn bug_182_le_texte_qui_grandit_au_bord_du_monde_reste_dedans() {
     assert!(s.project.ramener_au_monde().is_empty(), "rien à ramener");
 }
 
-/// **Serré entre deux murs, aucune lettre n'est refusée** : il ne peut ni monter ni rester au
-/// large ; il grandit comme avant, et recouvre celui du bas (la limite, fiche 424).
-#[test]
-fn bug_182_serre_entre_deux_murs_le_texte_grandit_quand_meme() {
-    let mut s = store(
-        vec![texte("t", (0.0, 0.0, 100.0, 50.0))],
-        vec![
-            mur("haut", (0.0, -100.0, 100.0, 60.0)),
-            mur("bas", (0.0, 100.0, 100.0, 60.0)),
-        ],
-    );
+/// Le texte `t` (100 × 50 à l'origine) serré entre deux murs, en haut et en bas, plus `murs`, veut
+/// 100 × 200 : sa boîte après le pas, et ce qui le serre.
+fn serre_entre(murs: Vec<BoardImage>) -> (Rect, Vec<Rect>) {
+    let mut tous = vec![
+        mur("haut", (0.0, -100.0, 100.0, 60.0)),
+        mur("bas", (0.0, 100.0, 100.0, 60.0)),
+    ];
+    tous.extend(murs);
+    let boites: Vec<Rect> = tous.iter().map(BoardImage::rect).collect();
+    let mut s = store(vec![texte("t", (0.0, 0.0, 100.0, 50.0))], tous);
     let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 100.0, 50.0))];
     let r = pas(
         &mut s,
@@ -201,6 +200,64 @@ fn bug_182_serre_entre_deux_murs_le_texte_grandit_quand_meme() {
         "t",
         Rect::new(0.0, 0.0, 100.0, 200.0),
     );
+    (r, boites)
+}
+
+/// **Serré en hauteur, il s'élargit à droite** (🐞 192 B, fiche 435) : ni le mur du haut ni celui
+/// du bas ne le laissent grandir ; il prend la plus petite largeur où son contenu tient entre eux, à
+/// l'écart de chacun, son bord gauche à sa place, et ne recouvre rien.
+#[test]
+fn bug_192_serre_en_hauteur_le_texte_s_elargit_a_droite() {
+    let (r, murs) = serre_entre(Vec::new());
+    let entre = (100.0 - ECART) - (-40.0 + ECART);
+    assert!(
+        murs.iter().all(|m| !se_recouvrent(r, *m)),
+        "{r:?} recouvre un mur"
+    );
+    assert!(
+        r.top >= -40.0 + ECART - 1e-6 && r.bottom() <= 100.0 - ECART + 1e-6,
+        "{r:?}"
+    );
+    assert_eq!(r.left, 0.0, "le bord gauche reste");
+    let juste = 20_000.0 / entre;
+    assert!(
+        r.width >= juste - 1e-6 && r.width <= juste + 1.0,
+        "{} pour {juste}",
+        r.width
+    );
+    assert!(
+        (r.width * r.height - 20_000.0).abs() < 1e-6,
+        "son contenu, à cette largeur"
+    );
+}
+
+/// **La droite prise, il s'élargit à gauche** (🐞 192 B) : un mur à droite, à l'écart de son bord ;
+/// son bord droit reste, il grandit vers la gauche, et ne recouvre rien.
+#[test]
+fn bug_192_la_droite_prise_le_texte_s_elargit_a_gauche() {
+    let (r, murs) = serre_entre(vec![mur("droite", (130.0, -100.0, 60.0, 260.0))]);
+    assert!(
+        murs.iter().all(|m| !se_recouvrent(r, *m)),
+        "{r:?} recouvre un mur"
+    );
+    assert!(
+        (r.right() - 100.0).abs() < 1e-6,
+        "le bord droit reste : {r:?}"
+    );
+    assert!(
+        r.left < 0.0 && r.height <= 140.0 - 2.0 * ECART + 1e-6,
+        "{r:?}"
+    );
+}
+
+/// **Pris des quatre côtés, aucune lettre n'est refusée** : il ne peut ni monter, ni s'élargir ; il
+/// grandit comme avant, et recouvre celui du bas — la limite qui reste au 🐞 192 (A : défiler).
+#[test]
+fn bug_192_pris_des_quatre_cotes_le_texte_grandit_quand_meme() {
+    let (r, _) = serre_entre(vec![
+        mur("droite", (130.0, -100.0, 60.0, 260.0)),
+        mur("gauche", (-90.0, -100.0, 60.0, 260.0)),
+    ]);
     assert_eq!(r, Rect::new(0.0, 0.0, 100.0, 200.0));
 }
 
@@ -249,4 +306,32 @@ fn bug_182_le_texte_qu_une_ia_allonge_monte_aussi() {
         (t.bottom() - (100.0 - ECART)).abs() < 0.01,
         "il monte : {t:?}"
     );
+}
+
+/// **Ce qui ne se replie pas ne s'élargit pas en vain** (🐞 192 B) : des lignes tapées à la main
+/// gardent leur hauteur à toute largeur ; serré, le texte grandit comme avant (le défilement, 🐞 192
+/// A, prendra la suite), et la loi le voit sans essayer chaque largeur jusqu'au bord du monde — à
+/// chaque frappe, ce serait des centaines de poussées.
+#[test]
+fn bug_192_des_lignes_qui_ne_se_replient_pas_ne_s_elargissent_pas() {
+    let mut s = store(
+        vec![texte("t", (0.0, 0.0, 100.0, 50.0))],
+        vec![
+            mur("haut", (0.0, -100.0, 100.0, 60.0)),
+            mur("bas", (0.0, 100.0, 100.0, 60.0)),
+        ],
+    );
+    let mut origines = vec![("t".to_string(), Rect::new(0.0, 0.0, 100.0, 50.0))];
+    let mesures = std::cell::Cell::new(0);
+    let hauteur_a = |_: f64| {
+        mesures.set(mesures.get() + 1);
+        200.0
+    };
+    let b = s.project.active_board_id.clone();
+    s.begin_live_edit();
+    let voulue = Rect::new(0.0, 0.0, 100.0, 200.0);
+    let r = s.grandir_en_ecrivant(&b, &mut origines, "t", voulue, &hauteur_a);
+    s.end_live_edit();
+    assert_eq!(r, voulue);
+    assert!(mesures.get() <= 6, "{} mesures", mesures.get());
 }

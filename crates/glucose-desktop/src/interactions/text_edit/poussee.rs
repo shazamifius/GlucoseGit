@@ -121,7 +121,9 @@ impl GlucoseApp {
         let width = match (libre, en_saisie) {
             (true, true) => largeur_libre(mesure, &texte, mode).max(origine.width),
             (true, false) => largeur_libre(mesure, &texte, mode),
-            (false, _) => rect.width,
+            // 🐞 192 B (fiche 435) : sa largeur d'origine — serré, le mur a pu l'élargir, et il
+            // la retrouve quand il raccourcit.
+            (false, _) => origine.width,
         };
         let height = hauteur_poussee(mesure, &texte, width, mode, origine.height);
         // 🐞 182 (fiche 424) : depuis sa place d'origine — contre un mur il a pu monter, et il

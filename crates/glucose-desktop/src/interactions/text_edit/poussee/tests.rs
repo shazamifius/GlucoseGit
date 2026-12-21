@@ -305,9 +305,14 @@ fn bug_83_la_boite_ne_retrecit_pas_pendant_la_saisie() {
 }
 
 /// Une photo verrouillée — un mur (🐞 78) — dont le coin haut-gauche est `(x, y)`.
-fn poser_un_mur(app: &mut GlucoseApp, (x, y, l, h): (f64, f64, f64, f64)) -> Rect {
+fn poser_un_mur(app: &mut GlucoseApp, boite: (f64, f64, f64, f64)) -> Rect {
+    poser_le_mur(app, "mur", boite)
+}
+
+/// [`poser_un_mur`], nommé `id`.
+fn poser_le_mur(app: &mut GlucoseApp, id: &str, (x, y, l, h): (f64, f64, f64, f64)) -> Rect {
     let board = app.store.project.active_board_id.clone();
-    let mut p = glucose_core::types::BoardImage::new("mur", x + l / 2.0, y + h / 2.0, l, h);
+    let mut p = glucose_core::types::BoardImage::new(id, x + l / 2.0, y + h / 2.0, l, h);
     p.locked = true;
     app.store.add_image(&board, p);
     Rect::new(x, y, l, h)
@@ -404,4 +409,33 @@ fn bug_182_la_largeur_rendue_libre_s_arrete_au_mur() {
         t.right() <= mur.left - GARDE + 0.01,
         "il s'arrête au mur : {t:?}"
     );
+}
+
+/// **🐞 192 B : serré entre deux murs, le texte qu'on tape s'élargit** (le choix du chef du 18/12,
+/// fiche 435). Une carte de largeur fixe entre deux photos verrouillées : la phrase qu'on tape,
+/// qui se replie, l'élargit à droite, son bord gauche reste, elle ne s'approche d'aucun mur ; effacer lui rend sa
+/// largeur et sa place.
+#[test]
+fn bug_192_le_texte_tape_entre_deux_murs_s_elargit() {
+    use glucose_core::store::zones::ECART as GARDE;
+    let mut app = en_saisie();
+    let depart = boite(&app, "t");
+    let board = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&board, &["dessous"]);
+    let haut = poser_le_mur(&mut app, "haut", (0.0, depart.top - 140.0, 400.0, 100.0));
+    let bas = poser_le_mur(&mut app, "bas", (0.0, depart.bottom() + 60.0, 400.0, 100.0));
+    for i in 2..=12 {
+        taper(&mut app, " encore des mots qui se replient");
+        let t = boite(&app, "t");
+        assert!(t.top >= haut.bottom() + GARDE - 0.01, "ligne {i} : {t:?}");
+        assert!(t.bottom() <= bas.top - GARDE + 0.01, "ligne {i} : {t:?}");
+        assert_eq!(t.left, depart.left, "ligne {i} : le bord gauche reste");
+    }
+    assert!(
+        boite(&app, "t").width > depart.width,
+        "le cas n'est pas exercé"
+    );
+    app.apply_text_command(Command::SelectAll, false);
+    taper(&mut app, "une ligne");
+    assert_eq!(boite(&app, "t"), depart, "effacer lui rend sa largeur");
 }
