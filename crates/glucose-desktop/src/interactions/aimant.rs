@@ -15,6 +15,10 @@
 //!   directions — sont les seules qui aimantent : quatre boîtes au plus, douze lignes par axe,
 //!   quel que soit le nombre de nœuds à l'écran.
 //!
+//! **Ce qu'une autre membrane contient n'aimante pas** (SNAP-5, fiche 465) : seuls tirent les nœuds
+//! libres, et ceux des membranes où l'on est — le centre dedans, la loi du dépôt. Une membrane pleine
+//! glissée sur une autre s'aligne sur elle, jamais sur les petits textes qu'elle porte.
+//!
 //! **Un texte aimante, et s'aimante, à la hauteur qu'il montre** (🐞 201, fiche 456) : ses voisines
 //! s'alignent sur le bord qu'on voit, et le sien suit la place où la main le tient.
 //!
@@ -29,6 +33,7 @@ use glucose_core::smart_align::{
     snap_move_sur, union_rect, AlignRect, Lignes, MoveSnap, SnapOptions,
 };
 use glucose_core::store::pousser::hauteur_montree;
+use glucose_core::types::Annotation;
 use std::collections::HashSet;
 
 /// **La base d'un glisser**, notée à l'appui : ce que l'aimant regarde — les boîtes de ce qui est
@@ -155,10 +160,14 @@ impl GlucoseApp {
         // Ce qui a une boîte — photo, carte, note, membrane, dossier ; une flèche n'en a pas —,
         // sans ce que le geste emporte.
         let noeuds = self.renderer.noeuds_du_rendu(board);
-        let cibles: Vec<AlignRect> = rangs
-            .into_iter()
+        let candidats: Vec<Noeud> = (rangs.into_iter())
             .filter_map(|k| noeud_au_rang(board, k))
             .filter(|noeud| !exclus.contains(noeud.id()))
+            .collect();
+        let ici = membranes_autour(&candidats, rect);
+        let cibles: Vec<AlignRect> = candidats
+            .into_iter()
+            .filter(|noeud| noeud.membrane().is_none_or(|m| ici.contains(m)))
             // La boîte qu'on voit. L'index range l'enregistrée : une voisine dont seule la partie qui
             // dépasse est dans la rangée n'y est pas (🐞 215).
             .filter_map(|noeud| match noeud {
@@ -168,6 +177,20 @@ impl GlucoseApp {
             .collect();
         Lignes::des_voisines(rect, &cibles, seuil)
     }
+}
+
+/// Les membranes où `rect` est : celles qui portent son centre, comme au dépôt
+/// ([`glucose_core::membrane_space::reconcile_membership`]).
+fn membranes_autour<'a>(candidats: &[Noeud<'a>], rect: AlignRect) -> HashSet<&'a str> {
+    let (cx, cy) = (rect.left + rect.width / 2.0, rect.top + rect.height / 2.0);
+    (candidats.iter())
+        .filter_map(|noeud| match noeud {
+            Noeud::Annotation(a @ Annotation::Membrane { .. }) => Some((a.id(), a.rect()?)),
+            _ => None,
+        })
+        .filter(|(_, r)| (r.left..=r.right()).contains(&cx) && (r.top..=r.bottom()).contains(&cy))
+        .map(|(id, _)| id)
+        .collect()
 }
 
 #[cfg(test)]

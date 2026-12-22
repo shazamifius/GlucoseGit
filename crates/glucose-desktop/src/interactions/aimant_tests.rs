@@ -97,6 +97,68 @@ fn test_snap_4_ce_que_le_focus_cache_n_aimante_pas() {
     assert_eq!(tire(&mut app, rect, &[]), (0.0, 0.0), "en focus sur M");
 }
 
+/// La membrane `N` et une photo dedans, à trois unités de l'alignement de ce qu'on glisse.
+fn membrane_et_sa_photo(app: &mut GlucoseApp) {
+    let b = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&b, Annotation::membrane("N", 400.0, 0.0, 500.0, 600.0));
+    photo(app, "dedans", (700.0, 200.0));
+    let dedans = app.store.active_board().and_then(|b| b.image("dedans"));
+    assert_eq!(dedans.and_then(|i| i.membrane_id.as_deref()), Some("N"));
+}
+
+/// **Ce qu'une autre membrane contient n'aimante pas** (SNAP-5) : `rect` mord sur `N`, son centre dehors, et rien
+/// ne le tire ; son centre dedans, il y serait rangé, et la même photo le tire — même s'il dépasse de `N`.
+#[test]
+fn test_snap_5_ce_qu_une_autre_membrane_contient_n_aimante_pas() {
+    let mut app = app(1.0);
+    membrane_et_sa_photo(&mut app);
+    let dehors = AlignRect::new(220.0, 203.0, 300.0, 320.0);
+    assert_eq!(tire(&mut app, dehors, &[]), (0.0, 0.0), "son centre dehors");
+    let plus_bas = AlignRect::new(703.0, 500.0, 100.0, 240.0);
+    assert_eq!(
+        tire(&mut app, plus_bas, &[]),
+        (0.0, 0.0),
+        "son centre sous N"
+    );
+    let a_cheval = AlignRect::new(270.0, 203.0, 300.0, 320.0);
+    assert_eq!(tire(&mut app, a_cheval, &[]), (0.0, -3.0), "dedans");
+}
+
+/// En focus sur `N`, ce qu'elle contient s'aligne toujours entre soi.
+#[test]
+fn test_snap_5_en_focus_les_soeurs_aimantent() {
+    let mut app = app(1.0);
+    membrane_et_sa_photo(&mut app);
+    app.renderer.regler_le_focus(&app.store, Some("N"));
+    let rect = AlignRect::new(450.0, 203.0, 90.0, 70.0);
+    assert_eq!(tire(&mut app, rect, &[]), (0.0, -3.0));
+}
+
+/// **Une membrane pleine, prise par la main et menée sur une autre** : seule l'autre l'aimante, jamais ce qu'elles
+/// portent (sa note `text-316`).
+#[test]
+fn test_snap_5_une_membrane_pleine_s_aligne_sur_l_autre_seule() {
+    let mut app = app(1.0);
+    membrane_et_sa_photo(&mut app);
+    let b = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&b, Annotation::membrane("M", 0.0, 0.0, 300.0, 320.0));
+    photo(&mut app, "a-elle", (30.0, 40.0));
+    app.renderer.sync_spatial_index(&app.store);
+    prendre(&mut app, "M");
+    assert_eq!(
+        mener(&mut app, (220.0, 203.0)),
+        (220.0, 203.0),
+        "la photo de N"
+    );
+    assert_eq!(
+        mener(&mut app, (103.0, 203.0)),
+        (100.0, 203.0),
+        "le bord de N"
+    );
+}
+
 /// Un texte de vingt lignes dans une boîte enregistrée de 48 de haut : il en montre bien plus.
 fn long(app: &mut GlucoseApp, id: &str, (x, y): (f64, f64)) {
     let b = app.store.project.active_board_id.clone();

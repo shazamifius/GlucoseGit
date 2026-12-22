@@ -180,6 +180,15 @@ impl Noeud<'_> {
             Self::Dossier(f) => Some(f.rect()),
         }
     }
+
+    /// La membrane qui le contient, s'il est dans une.
+    pub fn membrane(&self) -> Option<&str> {
+        match self {
+            Self::Image(i) => i.membrane_id.as_deref(),
+            Self::Annotation(a) => a.membrane_id(),
+            Self::Dossier(_) => None,
+        }
+    }
 }
 
 /// Le nœud présenté à ce rang — images, puis annotations, puis dossiers, l'ordre de

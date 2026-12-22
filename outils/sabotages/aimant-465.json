@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "465 — tout aimante, comme avant",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": ".is_none_or(|m| ici.contains(m))",
+  "apres": ".is_none_or(|_| true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aimant"
+  ]
+ },
+ {
+  "nom": "465 — ce qui est rangé n'aimante plus jamais",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": ".is_none_or(|m| ici.contains(m))",
+  "apres": ".is_none()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aimant"
+  ]
+ },
+ {
+  "nom": "465 — la membrane doit tout contenir, plus le centre seul",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "(r.left..=r.right()).contains(&cx)",
+  "apres": "r.left <= rect.left && rect.right() <= r.right() && (r.left..=r.right()).contains(&cx)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aimant"
+  ]
+ },
+ {
+  "nom": "465 — la hauteur du centre ne compte plus",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": " && (r.top..=r.bottom()).contains(&cy)",
+  "apres": " && cy.is_finite()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aimant"
+  ]
+ },
+ {
+  "nom": "465 — la largeur du centre ne compte plus",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "(r.left..=r.right()).contains(&cx)",
+  "apres": "cx.is_finite()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "aimant"
+  ]
+ }
+]

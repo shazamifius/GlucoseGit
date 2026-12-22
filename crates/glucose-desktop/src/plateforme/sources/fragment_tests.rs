@@ -110,6 +110,8 @@ fn glisser_464_un_en_tete_qui_ment() {
         "StartFragment:0\r\nEndFragment:99999999999999999999999\r\n<img>",
         "StartFragment:0\r\nEndFragment:4000\r\n<img>",
         "<img src='https://ex.org/StartFragment:0'>",
+        // Des rangs écrits dans la page, sans en-tête.
+        "<pre>\r\nStartFragment:0\r\nEndFragment:5\r\n</pre>",
         "",
     ] {
         assert_eq!(fragment_de_windows(menteur.as_bytes()), "", "{menteur}");
