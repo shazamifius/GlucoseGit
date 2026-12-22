@@ -196,5 +196,23 @@
    "--",
    "bug_231"
   ]
+ },
+ {
+  "nom": "231 — tombé dans une minimisée, il couvre qui s'y trouve",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "if self.minimisee_autour(board_id, id)? != avant {",
+  "apres": "if false && self.minimisee_autour(board_id, id)? != avant {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
  }
 ]

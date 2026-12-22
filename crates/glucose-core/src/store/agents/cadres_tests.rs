@@ -153,3 +153,29 @@ fn bug_231_deplacer_dans_le_dedans_y_reste() {
     let la = boite(&store, &b, "voisin");
     assert_eq!((p.x, p.y), (la.left, la.top));
 }
+
+/// Lâché là où l'on voit un autre nœud de la minimisée, il se pose à côté de lui, pas dessus : la boîte de la membrane est
+/// libre dans le monde, son dedans non (vu au pilote, sur une copie de son document).
+#[test]
+fn bug_231_tombe_dans_une_minimisee_il_ne_couvre_personne() {
+    let (mut store, b) = tableau(MembraneMode::Minimized);
+    let mut petit = texte("petit", -500.0, 0.0, None);
+    if let Annotation::Text { width, height, .. } = &mut petit {
+        (*width, *height) = (Some(40.0), Some(20.0));
+    }
+    store.add_annotation(&b, petit);
+    let cadres = store.cadres(&b).expect("les cadres");
+    let vu = cadres.vue_de(None, "loin", boite(&store, &b, "loin"));
+    let la = (
+        vu.left + vu.width / 2.0 - 20.0,
+        vu.top + vu.height / 2.0 - 10.0,
+    );
+    let p = store.deplacer_pour_un_agent(&b, "petit", la);
+    let p = p.expect("déplacé");
+    assert_eq!(membrane_de(&store, &b, "petit").as_deref(), Some("m"));
+    let la = boite(&store, &b, "petit");
+    assert_eq!((p.x, p.y, p.libre), (la.left, la.top, true));
+    assert!(!la.overlaps(boite(&store, &b, "loin")), "{la:?}");
+    let constat = store.verifier_le_tableau(&b).expect("le tableau");
+    assert!(constat.chevauchements.is_empty(), "{constat:?}");
+}
