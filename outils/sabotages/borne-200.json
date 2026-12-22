@@ -14,8 +14,8 @@
   {
     "nom": "200 — la vraie nuit n'est plus reconnue",
     "fichier": "outils/borne.sh",
-    "avant": "grep -q 'nuit\\.py jouer'",
-    "apres": "grep -q 'nuit\\.py jouerx'",
+    "avant": "cede='nuit\\.py jouer'",
+    "apres": "cede='nuit\\.py jouerx'",
     "cmd": [
       "python3",
       "-m",
