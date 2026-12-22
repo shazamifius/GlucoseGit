@@ -127,7 +127,7 @@ impl GlucoseApp {
         // lit l'en-tête et tranche pour de bon, ce qui est la seule façon de tenir la
         // promesse du glisser-déposer : c'est le décodeur qui dit ce qui est une image.
         // L'en-tête seul : `into_dimensions` lit tout un JPEG (fiche 164 § 8).
-        let dimensions = super::dimensions::dimensions_du_fichier(path);
+        let dimensions = crate::dimensions::dimensions_du_fichier(path);
         let (w, h) = match dimensions {
             Ok((w, h)) => (f64::from(w), f64::from(h)),
             Err(err) => {

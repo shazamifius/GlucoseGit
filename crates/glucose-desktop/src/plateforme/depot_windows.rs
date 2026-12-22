@@ -235,8 +235,9 @@ impl IDropTarget_Impl for Cible_Impl {
             let adresses = adresses_a_rapatrier(objet, &recolte);
             dire_le_repli(&adresses, &recolte);
             if !adresses.is_empty() {
+                recolte.origine = adresses.first().cloned();
                 super::rapatrier::rapatrier(
-                    adresses,
+                    super::sources::candidats(&adresses),
                     recolte,
                     (self.this.vers.clone(), self.this.reveil.clone()),
                 );
@@ -248,7 +249,7 @@ impl IDropTarget_Impl for Cible_Impl {
             // n'est pas une panne, c'est la fin.
             let pose = Depot::Pose {
                 numero: None,
-                moisson: recolte,
+                moisson: recolte.into(),
             };
             self.this.vers.send(pose).ok();
         }

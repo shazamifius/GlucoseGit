@@ -345,7 +345,7 @@ fn rectif_2_deplacer_ce_qu_un_agent_a_pose_s_ecrit() {
 /// qui déplace le nœud d'un agent n'écrit rien ; le même geste, hors saisie, s'écrit.
 #[test]
 fn rectif_2_ce_que_pousse_une_saisie_ne_s_ecrit_pas() {
-    use glucose_core::store::journal::{Ecrit, Edit, Transaction};
+    use glucose_core::store::journal::{Ecrit, Edit, Etiquette, Transaction};
     let mut projet = GlucoseApp::new().store.project;
     let board = projet.active_board_id.clone();
     if let Some(b) = projet.boards.iter_mut().find(|b| b.id == board) {
@@ -365,7 +365,7 @@ fn rectif_2_ce_que_pousse_une_saisie_ne_s_ecrit_pas() {
         main: Main::Humain,
         part: false,
         repris: Vec::new(),
-        etiquette: Some(7),
+        etiquette: Some(Etiquette::Saisie(7)),
         nom: None,
     };
     let agents: std::collections::HashSet<String> = ["a".to_string()].into();

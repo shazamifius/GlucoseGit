@@ -1,7 +1,7 @@
 [
   {
     "nom": "EN-TETE — une table de Huffman prise pour la taille",
-    "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+    "fichier": "crates/glucose-desktop/src/dimensions.rs",
     "avant": "!matches!(marqueur, 0xC4 | 0xC8 | 0xCC)",
     "apres": "!matches!(marqueur, 0xC8 | 0xCC)",
     "cmd": [
@@ -15,12 +15,12 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "interactions::dimensions"
+      "dimensions::tests"
     ]
   },
   {
     "nom": "EN-TETE — un seul octet de remplissage",
-    "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+    "fichier": "crates/glucose-desktop/src/dimensions.rs",
     "avant": "while marqueur == 0xFF {",
     "apres": "if marqueur == 0xFF {",
     "cmd": [
@@ -34,12 +34,12 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "interactions::dimensions"
+      "dimensions::tests"
     ]
   },
   {
     "nom": "EN-TETE — la longueur sans ses deux octets",
-    "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+    "fichier": "crates/glucose-desktop/src/dimensions.rs",
     "avant": "let mut charge = u64::from(longueur.checked_sub(2)?);",
     "apres": "let mut charge = u64::from(longueur);",
     "cmd": [
@@ -53,12 +53,12 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "interactions::dimensions"
+      "dimensions::tests"
     ]
   },
   {
     "nom": "EN-TETE — les données prises pour un segment",
-    "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+    "fichier": "crates/glucose-desktop/src/dimensions.rs",
     "avant": "0xD9 | 0xDA => return None,",
     "apres": "0xD9 => return None,",
     "cmd": [
@@ -72,12 +72,12 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "interactions::dimensions"
+      "dimensions::tests"
     ]
   },
   {
     "nom": "EN-TETE — le décodeur entier pour tout",
-    "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+    "fichier": "crates/glucose-desktop/src/dimensions.rs",
     "avant": "if lecteur.format() != Some(ImageFormat::Jpeg) {",
     "apres": "if true {",
     "cmd": [
@@ -91,12 +91,12 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "interactions::dimensions"
+      "dimensions::tests"
     ]
   },
   {
     "nom": "EN-TETE — une taille nulle acceptée",
-    "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+    "fichier": "crates/glucose-desktop/src/dimensions.rs",
     "avant": "(largeur > 0 && hauteur > 0).then_some",
     "apres": "true.then_some",
     "cmd": [
@@ -110,7 +110,7 @@
       "-p",
       "glucose-desktop",
       "--lib",
-      "interactions::dimensions"
+      "dimensions::tests"
     ]
   }
 ]

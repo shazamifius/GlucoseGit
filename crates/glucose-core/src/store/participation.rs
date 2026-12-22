@@ -30,7 +30,7 @@
 //! la file sans être parti.
 
 use super::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
-use super::journal::{Ecrit, Main, Transaction};
+use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
 use crate::types::Project;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -100,7 +100,7 @@ pub struct Participation {
     defaire: Vec<GestePartage>,
     refaire: Vec<GestePartage>,
     /// L'étiquette du sommet de `defaire` (FONDRE-145).
-    sommet: Option<u64>,
+    sommet: Option<Etiquette>,
     arrivees: VecDeque<Arrivee>,
     /// Les gestes d'un lecteur, défaits aussitôt depuis la dernière lecture : ce qu'on lui dit.
     pub defaits_au_lecteur: usize,
@@ -124,7 +124,7 @@ impl Participation {
 
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
     /// saisie (FONDRE-145, fiche 145) : on défait alors le dernier pas d'abord, son inverse devant.
-    fn empiler(&mut self, inverse: GestePartage, etiquette: Option<u64>) {
+    fn empiler(&mut self, inverse: GestePartage, etiquette: Option<Etiquette>) {
         let meme = etiquette.is_some() && etiquette == self.sommet;
         match self.defaire.last_mut().filter(|_| meme) {
             Some(sommet) => {

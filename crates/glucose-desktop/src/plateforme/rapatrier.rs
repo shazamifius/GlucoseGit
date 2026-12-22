@@ -21,9 +21,12 @@
 //! sortie, et [`relancer`] reprend la recherche pour un lien déjà posé — le clic droit
 //! « Remplacer par l'image » de [`crate::interactions::depot_web`].
 
+mod copie;
+pub use copie::ameliorer;
+
 use super::moisson::{Depot, Moisson, Recu, OCTETS_MAX};
 use super::sources::{self, Candidat};
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 
@@ -43,17 +46,19 @@ pub fn numero_suivant() -> u64 {
 /// le marqueur au point de dépôt pendant la seconde qu'il faut — mesurée à 0,8 à 1,4 s sur
 /// trois épingles réelles, dont l'essentiel avant le premier octet de l'image.
 pub fn rapatrier(
-    adresses: Vec<String>,
+    file: Vec<Candidat>,
     repli: Moisson,
     (vers, reveil): (Sender<Depot>, super::Reveil),
 ) {
     let numero = numero_suivant();
-    let hote = adresses
-        .iter()
-        .find_map(|a| sources::decouper(a))
-        .map(|a| a.hote)
-        .unwrap_or_default();
-    let ou = repli.ou;
+    let hote = hote_de(&file);
+    let (ou, origine) = (repli.ou, repli.origine.clone());
+    let venue = move |recu: Recu| Moisson {
+        recus: vec![recu],
+        ou,
+        origine: origine.clone(),
+        ..Moisson::default()
+    };
     if vers.send(Depot::EnChemin { numero, ou, hote }).is_err() {
         return;
     }
@@ -69,23 +74,18 @@ pub fn rapatrier(
             livrer(Depot::Pose {
                 numero: Some(numero),
                 moisson: Moisson {
-                    recus: vec![recu],
-                    ou,
-                    apercu: true,
-                    ..Moisson::default()
-                },
+                    apercu: Some(numero),
+                    ..venue(recu)
+                }
+                .into(),
             });
         };
         // Toujours une livraison, même vide : c'est ce qui retire l'annonce. La fenêtre a pu
         // se fermer pendant le téléchargement, et ce n'est pas une panne.
-        match chercher_par_etapes(&adresses, Some(&mut montrer)) {
+        match chercher_parmi(file.into(), Some(&mut montrer)) {
             Ok(Arrivee::Nouvelle(recu)) => livrer(Depot::Pose {
                 numero: Some(numero),
-                moisson: Moisson {
-                    recus: vec![recu],
-                    ou,
-                    ..Moisson::default()
-                },
+                moisson: venue(recu).into(),
             }),
             Ok(Arrivee::Meilleure(recu)) => livrer(Depot::Ameliore {
                 numero,
@@ -97,7 +97,8 @@ pub fn rapatrier(
                 moisson: Moisson {
                     echec: Some(raison),
                     ..repli
-                },
+                }
+                .into(),
             }),
         }
     });
@@ -134,7 +135,7 @@ pub fn relancer(
         });
         let pose = Depot::Pose {
             numero: Some(numero),
-            moisson,
+            moisson: moisson.into(),
         };
         if vers.send(pose).is_ok() {
             if let Some(reveil) = reveil {
@@ -166,6 +167,9 @@ pub fn chercher(adresses: &[String], ou: Option<(f64, f64)>) -> Result<Moisson, 
 /// du dernier échec, précédée du site : c'est elle que l'utilisateur lira. Avec `montrer`, la
 /// première copie qui arrive pendant que l'original se fait attendre lui est confiée.
 ///
+/// Une adresse finie en `.jpg` peut mener à une page — celle d'un fichier de Wikimedia : elle se lit alors comme une
+/// page, et une page qui se révèle être une image en est une (fiche 462).
+///
 /// Une page ne se lit qu'une fois, et les images qu'elle annonce passent **devant** les
 /// autres pages ; les pages qu'elle cite ne se suivent pas — la recherche est donc finie.
 pub fn chercher_par_etapes<'m>(
@@ -182,6 +186,8 @@ fn chercher_parmi<'m>(
 ) -> Result<Arrivee, String> {
     let mut echec = (String::new(), String::from("aucune adresse a essayer"));
     let (depart, mut pages) = (std::time::Instant::now(), 0);
+    // Celles du dépôt seules peuvent se révéler des pages : ce qu'une page annonce ne se suit pas.
+    let mut deposees: HashSet<Candidat> = file.iter().cloned().collect();
     while let Some(candidat) = file.pop_front() {
         match candidat {
             Candidat::Image(url) => {
@@ -203,12 +209,26 @@ fn chercher_parmi<'m>(
                         );
                         return Ok(arrivee);
                     }
-                    Err((url, e)) => echec = (hote(&url), e),
+                    Err((url, e)) => {
+                        echec = (hote(&url), e);
+                        let image = Candidat::Image(url);
+                        if echec.1 == PAS_UNE_IMAGE && deposees.remove(&image) {
+                            let Candidat::Image(url) = image else {
+                                continue;
+                            };
+                            file.push_front(Candidat::Page(url));
+                        }
+                    }
                 }
             }
             Candidat::Page(url) => {
                 pages += 1;
                 let html = match super::telecharger(&url, OCTETS_MAX) {
+                    Ok(octets) if sources::est_une_image(&octets) => {
+                        return Recu::nouveau(&sources::nom_pour(&url), octets)
+                            .map(Arrivee::Nouvelle)
+                            .ok_or_else(|| "une image vide".into());
+                    }
                     Ok(octets) => String::from_utf8_lossy(&octets).into_owned(),
                     Err(e) => {
                         dire(&url, &e);
@@ -437,13 +457,23 @@ fn hote(url: &str) -> String {
     sources::decouper(url).map(|a| a.hote).unwrap_or_default()
 }
 
+/// Le site du premier de ces candidats.
+fn hote_de(file: &[Candidat]) -> String {
+    file.first().map_or_else(String::new, |c| match c {
+        Candidat::Image(u) | Candidat::Page(u) => hote(u),
+    })
+}
+
+/// Ce que dit une adresse d'image qui rend autre chose : peut-être une page.
+const PAS_UNE_IMAGE: &str = "la reponse n'est pas une image";
+
 /// Télécharge cette adresse, et la rend si ce sont bien les octets d'une image — en mémoire :
 /// rien ne passe plus par le dossier temporaire (DEPOT-4).
 fn rapatrier_l_image(url: &str) -> Result<Recu, String> {
     let octets = super::telecharger(url, OCTETS_MAX).inspect_err(|e| dire(url, e))?;
     if !sources::est_une_image(&octets) {
-        dire(url, "la reponse n'est pas une image");
-        return Err("la reponse n'est pas une image".into());
+        dire(url, PAS_UNE_IMAGE);
+        return Err(PAS_UNE_IMAGE.into());
     }
     Recu::nouveau(&sources::nom_pour(url), octets).ok_or_else(|| "une image vide".into())
 }

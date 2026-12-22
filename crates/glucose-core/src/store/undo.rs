@@ -134,7 +134,7 @@ impl Store {
     /// FONDRE-145 : ferme le geste sous une étiquette — les pas d'une même saisie se fondent en un
     /// seul Ctrl+Z (`journal/pas.rs`), dans un canevas partagé aussi (sa pile par main :
     /// `Participation::empiler`).
-    pub fn end_live_edit_etiquete(&mut self, etiquette: u64) {
+    pub fn end_live_edit_etiquete(&mut self, etiquette: super::journal::Etiquette) {
         self.clore_le_glisser();
         if self.journal.end_etiquete(etiquette) {
             self.geste_ecrit();

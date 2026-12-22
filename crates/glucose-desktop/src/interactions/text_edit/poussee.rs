@@ -11,6 +11,7 @@ use crate::renderer::card::hauteur_poussee;
 use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
+use glucose_core::store::journal::Etiquette;
 use glucose_core::types::Annotation;
 
 #[cfg(test)]
@@ -46,9 +47,9 @@ impl GlucoseApp {
         p.ecartee = None;
     }
 
-    /// Le numéro de la saisie en cours : l'étiquette de sa validation.
-    pub(super) fn numero_de_la_saisie(&self) -> u64 {
-        self.poussee.numero
+    /// L'étiquette des pas de la saisie en cours, et de sa validation.
+    pub(super) fn etiquette_de_la_saisie(&self) -> Etiquette {
+        Etiquette::Saisie(self.poussee.numero)
     }
 
     /// À chaque changement du tampon : un pas, s'il change la hauteur.
@@ -64,7 +65,8 @@ impl GlucoseApp {
         }
         self.store.begin_live_edit();
         self.pas_de_la_saisie(&id);
-        self.store.end_live_edit_etiquete(self.poussee.numero);
+        self.store
+            .end_live_edit_etiquete(self.etiquette_de_la_saisie());
     }
 
     /// **Un pas, dans le geste ouvert** : ce qu'une autre main a pris depuis le précédent est

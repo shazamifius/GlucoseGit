@@ -11,7 +11,7 @@
 //! (JRN-1) ; sans déplacement, rien ne se défait.
 
 use super::partage::GestePartage;
-use super::{Edit, Journal, Main};
+use super::{Edit, Etiquette, Journal, Main};
 use crate::types::Project;
 
 impl Journal {
@@ -21,7 +21,7 @@ impl Journal {
     pub(crate) fn nommer_ce_qui_part(
         &mut self,
         projet: &mut Project,
-    ) -> Vec<(usize, GestePartage, Main, Option<u64>)> {
+    ) -> Vec<(usize, GestePartage, Main, Option<Etiquette>)> {
         let deplace = |e: &super::Ecrit| {
             e.part
                 && e.transaction

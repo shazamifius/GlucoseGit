@@ -377,7 +377,8 @@ fn livraison(numero: u64, recus: Vec<Recu>) -> crate::plateforme::moisson::Depot
         moisson: crate::plateforme::moisson::Moisson {
             recus,
             ..Default::default()
-        },
+        }
+        .into(),
     }
 }
 

@@ -128,7 +128,7 @@ impl GlucoseApp {
         }
         let client = recolte.ou;
         let posees = self.poser_une_moisson(recolte, client, annonce.map(|a| a.monde));
-        if let (Some(numero), true) = (numero, recolte.apercu) {
+        if let Some(numero) = recolte.apercu {
             self.retenir_la_copie(numero, posees.first());
         }
     }
@@ -163,6 +163,7 @@ impl GlucoseApp {
         }
         let lot = crate::interactions::drop::Lot::de(&reste, recolte.recus.clone(), &recolte.liens)
             .en_apercu(recolte.apercu)
+            .venu_de(recolte.origine.clone())
             .avec_des_illisibles(recolte.illisibles);
         let posees = self.deposer_le_lot(lot, origine, recolte.echec.as_deref());
         self.sonder();

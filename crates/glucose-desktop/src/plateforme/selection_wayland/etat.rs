@@ -3,7 +3,7 @@
 //! sources, et le dernier évènement de la main.
 
 use super::{depot, tuyau, Courant, Mimes, Partage, Servie};
-use crate::plateforme::moisson::Depot;
+use crate::plateforme::{moisson::Depot, rapatrier};
 use std::sync::atomic::Ordering;
 use std::sync::{mpsc::Sender, Arc};
 use wayland_client::globals::{registry_queue_init, GlobalListContents};
@@ -106,8 +106,11 @@ impl Etat {
         let (vers, reveil) = (self.depots.0.clone(), Arc::clone(&self.depots.1));
         std::thread::spawn(move || {
             let types = g.mimes.types();
-            let (mut moisson, adresses) =
-                depot::recolter(&types, |t| super::recevoir(&connexion, &g.offre, t).ok());
+            let (mut moisson, essais) = depot::recolter(&types, |t| {
+                let octets = super::recevoir(&connexion, &g.offre, t).ok();
+                depot::dire_ce_qui_vient(t, octets.as_deref());
+                octets
+            });
             // `finish` n'est permis qu'après une action convenue ; sinon, une faute de protocole
             // fermerait la connexion — celle de la fenêtre.
             if g.offre.version() >= 3 && g.mimes.convenue.load(Ordering::Relaxed) {
@@ -116,13 +119,16 @@ impl Etat {
             g.offre.destroy();
             let _ = connexion.flush();
             moisson.ou = Some(ou);
-            if !adresses.is_empty() {
-                crate::plateforme::rapatrier::rapatrier(adresses, moisson, (vers, reveil));
+            let sorties = (vers.clone(), Arc::clone(&reveil));
+            if !essais.is_empty() && !moisson.recus.is_empty() {
+                rapatrier::ameliorer(essais, moisson, sorties);
+            } else if !essais.is_empty() {
+                rapatrier::rapatrier(essais, moisson, sorties);
             } else if !moisson.est_vide()
                 && vers
                     .send(Depot::Pose {
                         numero: None,
-                        moisson,
+                        moisson: moisson.into(),
                     })
                     .is_ok()
             {

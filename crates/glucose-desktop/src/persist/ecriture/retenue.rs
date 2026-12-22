@@ -18,11 +18,11 @@
 use super::Ecriture;
 use crate::persist::scribe::Ordre;
 use glucose_core::persist::histoire::Geste;
-use glucose_core::store::journal::{Ecrit, Main, Transaction};
+use glucose_core::store::journal::{Ecrit, Etiquette, Main, Transaction};
 
 /// Les pas d'une saisie, fondus, pas encore confiés au scribe.
 pub(super) struct Retenue {
-    etiquette: u64,
+    etiquette: Etiquette,
     main: Main,
     instant: i64,
     transaction: Transaction,
@@ -43,6 +43,8 @@ impl Ecriture {
             etiquette,
             ..
         } = ecrit;
+        // Une image déposée s'écrit tout de suite (fiche 462) : aucune saisie gardée à côté ne la rendrait.
+        let etiquette = etiquette.filter(|e| matches!(e, Etiquette::Saisie(_)));
         let meme = |r: &Retenue| Some(r.etiquette) == etiquette && r.main == main;
         if !self.retenue.as_ref().is_some_and(meme) {
             self.liberer();

@@ -108,6 +108,6 @@ impl GlucoseApp {
             self.pas_de_la_saisie(&session.ann_id);
         }
         self.store
-            .end_live_edit_etiquete(self.numero_de_la_saisie());
+            .end_live_edit_etiquete(self.etiquette_de_la_saisie());
     }
 }

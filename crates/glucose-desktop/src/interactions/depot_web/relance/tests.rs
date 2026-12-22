@@ -58,7 +58,8 @@ fn deposer_un_repli(app: &mut GlucoseApp) -> String {
             liens: vec![EPINGLE.into()],
             echec: Some("fr.pinterest.com : délai dépassé (reponse)".into()),
             ..Moisson::default()
-        },
+        }
+        .into(),
     });
     let id = app.store.active_board().expect("un tableau").annotations[0]
         .id()

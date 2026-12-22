@@ -133,6 +133,7 @@ fn test_a_link_alone_goes_to_fetch_its_image() {
         Route::Rapatrier(
             liens.clone(),
             Moisson {
+                origine: liens.first().cloned(),
                 liens,
                 ..Moisson::default()
             }
@@ -235,7 +236,7 @@ fn partager(app: &mut crate::app::GlucoseApp, partage: Partage) {
     };
     app.recevoir_le_depot(Depot::Pose {
         numero: None,
-        moisson,
+        moisson: moisson.into(),
     });
 }
 

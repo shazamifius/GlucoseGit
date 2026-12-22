@@ -192,7 +192,7 @@
  {
   "nom": "POUSSER-145 lettre à lettre — la validation sans étiquette",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
-  "avant": "        self.store\n            .end_live_edit_etiquete(self.numero_de_la_saisie());",
+  "avant": "        self.store\n            .end_live_edit_etiquete(self.etiquette_de_la_saisie());",
   "apres": "        self.store.end_live_edit();",
   "cmd": [
    "bash",

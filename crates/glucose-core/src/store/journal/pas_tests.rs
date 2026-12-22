@@ -13,7 +13,7 @@ fn pas(j: &mut Journal, p: &mut Project, edit: Edit, etiquette: Option<u64>) {
     assert!(edit.apply(p), "l'édition doit s'appliquer");
     j.record(edit);
     match etiquette {
-        Some(e) => j.end_etiquete(e),
+        Some(e) => j.end_etiquete(Etiquette::Saisie(e)),
         None => j.end(),
     };
 }
@@ -119,7 +119,7 @@ fn un_pas_vide_ne_coupe_pas_la_saisie() {
     let (mut p, mut j) = (Project::new("t"), Journal::new(200));
     pas(&mut j, &mut p, poser(0), Some(7));
     j.begin();
-    j.end_etiquete(7); // rien d'écrit : rien de publié
+    j.end_etiquete(Etiquette::Saisie(7)); // rien d'écrit : rien de publié
     pas(&mut j, &mut p, poser(1), Some(7));
     assert_eq!(j.depth(), 1, "un pas vide ne coupe pas la saisie");
 }
@@ -129,7 +129,7 @@ fn l_etiquette_ne_survit_pas_a_un_geste_vide() {
     let (mut p, mut j) = (Project::new("t"), Journal::new(200));
     pas(&mut j, &mut p, poser(0), Some(7));
     j.begin();
-    j.end_etiquete(9); // rien d'écrit : l'étiquette ne doit pas rester en attente
+    j.end_etiquete(Etiquette::Saisie(9)); // rien d'écrit : l'étiquette ne doit pas rester en attente
     pas(&mut j, &mut p, poser(1), None);
     pas(&mut j, &mut p, poser(2), Some(9));
     assert_eq!(

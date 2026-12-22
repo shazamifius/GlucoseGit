@@ -15,13 +15,22 @@
 
 use image::metadata::Orientation;
 use image::{ImageDecoder, ImageError, ImageFormat, ImageReader, ImageResult};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
+use std::io::{BufRead, BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::Path;
 
 /// **La largeur et la hauteur d'une image sur le disque**, l'en-tête seul lu pour un JPEG. C'est
 /// la signature du fichier qui dit son format, jamais son extension.
 pub(crate) fn dimensions_du_fichier(chemin: &Path) -> ImageResult<(u32, u32)> {
-    let lecteur = ImageReader::new(BufReader::new(std::fs::File::open(chemin)?))
+    dimensions_lues(BufReader::new(std::fs::File::open(chemin)?))
+}
+
+/// La largeur et la hauteur d'une image en mémoire ; rien si Glucose ne sait pas la lire (fiche 462).
+pub(crate) fn dimensions_des_octets(octets: &[u8]) -> Option<(u32, u32)> {
+    dimensions_lues(Cursor::new(octets)).ok()
+}
+
+fn dimensions_lues<R: BufRead + Seek>(source: R) -> ImageResult<(u32, u32)> {
+    let lecteur = ImageReader::new(source)
         .with_guessed_format()
         .map_err(ImageError::IoError)?;
     if lecteur.format() != Some(ImageFormat::Jpeg) {

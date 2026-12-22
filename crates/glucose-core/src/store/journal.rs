@@ -128,6 +128,7 @@ pub mod par_propriete;
 pub mod partage;
 mod partir;
 mod pas;
+pub use pas::Etiquette;
 mod provenance;
 pub mod reste_ici;
 mod rideaux_par_id;

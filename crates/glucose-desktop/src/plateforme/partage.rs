@@ -211,7 +211,12 @@ pub fn router(partage: Partage) -> Route {
             ..Moisson::default()
         });
     }
+    let origine = match liens.as_slice() {
+        [une] => Some(une.clone()),
+        _ => None,
+    };
     let repli = Moisson {
+        origine,
         liens: liens.clone(),
         illisibles,
         ou,
@@ -290,7 +295,7 @@ fn livrer(partage: Partage, (vers, reveil): (Sender<Depot>, Reveil)) {
             if vers
                 .send(Depot::Pose {
                     numero: None,
-                    moisson,
+                    moisson: moisson.into(),
                 })
                 .is_err()
             {
@@ -299,7 +304,11 @@ fn livrer(partage: Partage, (vers, reveil): (Sender<Depot>, Reveil)) {
         }
         // L'annonce part avant le fil du téléchargement : le réveil la fait paraître.
         Route::Rapatrier(liens, repli) => {
-            rapatrier::rapatrier(liens, repli, (vers, reveil.clone()));
+            rapatrier::rapatrier(
+                super::sources::candidats(&liens),
+                repli,
+                (vers, reveil.clone()),
+            );
         }
     }
     reveil();

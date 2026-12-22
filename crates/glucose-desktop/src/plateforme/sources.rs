@@ -25,8 +25,10 @@
 //! téléchargement lui-même est une mécanique, et elle vit ailleurs.
 
 mod apercu;
+mod fragment;
 
 pub use apercu::{apercu_de_la_page, Apercu};
+pub use fragment::image_du_fragment;
 
 /// Une adresse web, découpée comme un client HTTP en a besoin.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,6 +118,20 @@ pub fn candidats(adresses: &[String]) -> Vec<Candidat> {
             })
         })
         .collect()
+}
+
+/// **Ce qu'il faut essayer pour une image glissée** (fiche 462) : ce que désigne son lien, puis `images`, les adresses
+/// que sa balise en donne — des images à coup sûr, même sans extension —, puis les pages.
+pub fn candidats_du_depot(images: &[String], liens: &[String]) -> Vec<Candidat> {
+    let mut v: Vec<Candidat> = candidats(&[liens, images].concat())
+        .into_iter()
+        .map(|c| match c {
+            Candidat::Page(u) if images.contains(&u) => Candidat::Image(u),
+            c => c,
+        })
+        .collect();
+    v.sort_by_key(|c| matches!(c, Candidat::Page(_)));
+    v
 }
 
 /// **Une image de Pinterest, de l'original à la copie reçue** — ou rien si ce n'en est pas une.
@@ -225,7 +241,11 @@ pub fn images_annoncees(html: &str) -> Vec<Candidat> {
 
 /// La valeur d'un attribut dans une balise, entre guillemets doubles ou simples.
 fn attribut(balise: &str, nom: &str) -> Option<String> {
-    let i = balise.find(&format!("{nom}="))? + nom.len() + 1;
+    // Précédé d'un blanc : `data-src` porte aussi le nom de `src`.
+    let (i, _) = balise
+        .match_indices(&format!("{nom}="))
+        .find(|(i, _)| balise[..*i].ends_with(char::is_whitespace))?;
+    let i = i + nom.len() + 1;
     let guillemet = balise[i..].chars().next()?;
     if guillemet != '"' && guillemet != '\'' {
         return None;

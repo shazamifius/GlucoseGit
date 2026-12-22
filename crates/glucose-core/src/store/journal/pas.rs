@@ -10,20 +10,34 @@
 //! fait deux, dans l'ordre vrai. Chaque pas est publié avec son étiquette : les pairs reçoivent
 //! chaque pas, et le fichier les fond lui aussi en un geste (fiche 326,
 //! [`Transaction::fondre_le_pas`]).
+//!
+//! La copie d'une image glissée, puis l'original qui prend sa place, suivent le même chemin (fiche 462).
 
 use super::{Edit, Journal, Transaction};
+
+/// **Ce que des gestes courts ont en commun** : de quelle suite ils sont les pas. Deux sortes, jamais confondues, même
+/// sous le même numéro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Etiquette {
+    /// Les pas d'une saisie de texte, par son numéro. Le fichier les attend pour n'en écrire qu'un geste : le texte
+    /// tapé est gardé à côté.
+    Saisie(u64),
+    /// Une image glissée et l'original qui la remplace, par le numéro de leur rapatriement (fiche 462). Le fichier
+    /// n'attend pas : rien d'autre ne garde la copie si Glucose s'arrête avant l'original.
+    Depot(u64),
+}
 
 /// Les étiquettes de la pile : celle du geste qui se ferme, celle de son sommet.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Etiquettes {
-    prochaine: Option<u64>,
-    sommet: Option<u64>,
+    prochaine: Option<Etiquette>,
+    sommet: Option<Etiquette>,
 }
 
 impl Journal {
     /// Ferme le geste ouvert sous cette étiquette (FONDRE-145) : s'il suit sur la pile un geste de
     /// la même, il s'y fond. Rend `true` s'il publie.
-    pub fn end_etiquete(&mut self, etiquette: u64) -> bool {
+    pub fn end_etiquete(&mut self, etiquette: Etiquette) -> bool {
         self.etiquettes.prochaine = Some(etiquette);
         let publie = self.end();
         self.etiquettes.prochaine = None;

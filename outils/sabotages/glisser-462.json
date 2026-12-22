@@ -1,0 +1,254 @@
+[
+ {
+  "nom": "462 — l'original est un geste de plus",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/apercu.rs",
+  "avant": "self.store.end_live_edit_etiquete(Etiquette::Depot(numero));",
+  "apres": "self.store.end_live_edit();",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — un dépôt se fond avec une saisie du même numéro",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "self.store.end_live_edit_etiquete(Etiquette::Depot(numero))",
+  "apres": "self.store.end_live_edit_etiquete(Etiquette::Saisie(numero))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — la copie attend l'original pour s'écrire",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "matches!(e, Etiquette::Saisie(_))",
+  "apres": "matches!(e, Etiquette::Saisie(_) | Etiquette::Depot(_))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — une plus petite prend la place",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier/copie.rs",
+  "avant": "pixels(r) > avant",
+  "apres": "pixels(r) > None",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — sans plus grande, la livrée reste agrandie",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier/copie.rs",
+  "avant": ".or(livree)",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — une adresse en .jpg qui rend une page s'abandonne",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "if echec.1 == PAS_UNE_IMAGE && deposees.remove(&image)",
+  "apres": "if false && deposees.remove(&image)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — une page en ouvre une autre",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "echec.1 == PAS_UNE_IMAGE && deposees.remove(&image)",
+  "apres": "echec.1 == PAS_UNE_IMAGE && (deposees.remove(&image) || true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — une page qui est une image se lit comme une page",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "Ok(octets) if sources::est_une_image(&octets) => {\n                        return",
+  "apres": "Ok(octets) if octets.is_empty() => {\n                        return",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — un texte choisi passe pour une image",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/fragment.rs",
+  "avant": "if !reste[..debut].trim().is_empty()",
+  "apres": "if false",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — les tailles dans l'ordre de la page",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/fragment.rs",
+  "avant": "    tailles.sort_by(|a, b| b.0.total_cmp(&a.0));\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — data-src se prend pour src",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "balise[..*i].ends_with(char::is_whitespace)",
+  "apres": "*i > 0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — la page passe avant l'image",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "    v.sort_by_key(|c| matches!(c, Candidat::Page(_)));\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — la photo oublie d'où elle vient",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "        self.retenir_l_adresse(&board, &posees, page.as_deref());\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ },
+ {
+  "nom": "462 — l'image que Brave livre n'est pas reconnue",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot.rs",
+  "avant": "\"application/octet-stream;name=\"",
+  "apres": "\"application/octet-stream;nom=\"",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_462"
+  ]
+ }
+]

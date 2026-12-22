@@ -32,9 +32,11 @@ fn poser_une_copie(app: &mut GlucoseApp, numero: u64, dimensions: (u32, u32)) ->
         numero: Some(numero),
         moisson: Moisson {
             recus: vec![png("236x.png", dimensions)],
-            apercu: true,
+            apercu: Some(numero),
+            origine: Some("https://ex.org/page".into()),
             ..Moisson::default()
-        },
+        }
+        .into(),
     });
     let images = &app.store.active_board().expect("un tableau").images;
     assert_eq!(images.len(), 1, "la copie est posée tout de suite");
@@ -137,4 +139,65 @@ fn test_une_copie_effacee_ne_revient_pas_et_la_meilleure_reste() {
     });
     assert_eq!(la_seule(&app), avant);
     assert!(app.depot.copies.is_empty());
+}
+
+/// **Un seul `Ctrl+Z` retire l'image**, copie et original (fiche 462) ; la frappe d'une saisie du même numéro, juste
+/// avant, n'est pas emportée avec elle.
+#[test]
+fn glisser_462_un_seul_ctrl_z_retire_l_image() {
+    use glucose_core::store::journal::Etiquette;
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    app.store.begin_live_edit();
+    let texte = glucose_core::types::Annotation::text("t", 0.0, 0.0, "avant");
+    app.store.add_annotation(&board, texte);
+    app.store.end_live_edit_etiquete(Etiquette::Saisie(5));
+    let avant = app.store.undo_depth();
+    poser_une_copie(&mut app, 5, (236, 354));
+    app.recevoir_le_depot(Depot::Ameliore {
+        numero: 5,
+        recu: Some(png("o.png", (1200, 1800))),
+    });
+    assert_eq!(la_seule(&app).original_width, 1200.0);
+    let page = la_seule(&app).source_url.clone();
+    assert_eq!(page.as_deref(), Some("https://ex.org/page"));
+    assert_eq!(
+        app.store.undo_depth(),
+        avant + 1,
+        "la pose et l'original : un pas"
+    );
+    app.store.undo();
+    let tableau = app.store.active_board().expect("un tableau");
+    assert!(tableau.images.is_empty());
+    assert_eq!(tableau.annotations.len(), 1, "le texte d'avant reste");
+}
+
+/// Rien de plus grand sur le site : la copie reprend sa propre taille, une icône ne reste pas agrandie.
+#[test]
+fn glisser_462_une_petite_image_garde_sa_taille() {
+    let mut app = application();
+    poser_une_copie(&mut app, 8, (120, 80));
+    assert!(la_seule(&app).width > 120.0, "présumée plus grande");
+    app.recevoir_le_depot(Depot::Ameliore {
+        numero: 8,
+        recu: Some(png("236x.png", (120, 80))),
+    });
+    let image = la_seule(&app);
+    assert_eq!((image.width, image.height), (120.0, 80.0));
+}
+
+/// Glucose tué avant l'original : la copie est déjà dans le fichier, rien d'autre ne la garderait.
+#[test]
+fn glisser_462_tue_avant_l_original_la_copie_revient() {
+    use crate::persist::disque::tests::{dossier, image_suivante, rouvrir};
+    let d = dossier("glisser-462");
+    let chemin = d.join("tableau.glucose");
+    let mut app = crate::persist::disque::tests::application(&d);
+    app.save_to(chemin.clone());
+    poser_une_copie(&mut app, 9, (236, 354));
+    image_suivante(&mut app);
+    drop(app);
+    let app = rouvrir(&d, &chemin);
+    let images = &app.store.active_board().expect("un tableau").images;
+    assert_eq!(images.len(), 1);
 }

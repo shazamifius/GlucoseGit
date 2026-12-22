@@ -6,7 +6,7 @@ use super::*;
 use crate::store::images::ECART_D_UNE_COPIE;
 use crate::store::journal::par_propriete::Lecture;
 use crate::store::journal::partage::{EditionPartagee, Rencontre};
-use crate::store::journal::Edit;
+use crate::store::journal::{Edit, Etiquette};
 use crate::store::CeQueLaSalleGarde;
 use crate::types::{Annotation, BoardImage};
 
@@ -595,10 +595,10 @@ fn fondre_145_les_pas_d_une_saisie_se_defont_ensemble() {
     alice.select_image("a".into(), false);
     alice.begin_live_edit();
     alice.move_selected(T, 5.0, 0.0);
-    alice.end_live_edit_etiquete(7);
+    alice.end_live_edit_etiquete(Etiquette::Saisie(7));
     alice.begin_live_edit();
     alice.remove_images(T, &["a"]);
-    alice.end_live_edit_etiquete(7);
+    alice.end_live_edit_etiquete(Etiquette::Saisie(7));
     alice.remove_images(T, &["c"]);
     assert!(
         alice.undo() && alice.undo(),
@@ -615,7 +615,7 @@ fn fondre_145_un_geste_defait_ne_se_refond_pas() {
     for id in ["a", "b"] {
         alice.begin_live_edit();
         alice.remove_images(T, &[id]);
-        alice.end_live_edit_etiquete(7);
+        alice.end_live_edit_etiquete(Etiquette::Saisie(7));
         assert!(alice.undo());
     }
     assert_eq!(xs(&alice).len(), 2, "seul le pas b s'est défait");

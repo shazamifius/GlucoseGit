@@ -58,7 +58,7 @@
  },
  {
   "nom": "EXIF-1 — le dépôt garde la taille couchée",
-  "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+  "fichier": "crates/glucose-desktop/src/dimensions.rs",
   "avant": "| Orientation::Rotate270FlipH => (hauteur, largeur),",
   "apres": "| Orientation::Rotate270FlipH => (largeur, hauteur),",
   "cmd": [
@@ -72,12 +72,12 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "interactions::dimensions"
+   "dimensions::tests"
   ]
  },
  {
   "nom": "EXIF-1 — l'ordre des octets de Motorola lu comme Intel",
-  "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+  "fichier": "crates/glucose-desktop/src/dimensions.rs",
   "avant": "u16::from_be_bytes(o)\n        } else {",
   "apres": "u16::from_le_bytes(o)\n        } else {",
   "cmd": [
@@ -91,12 +91,12 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "interactions::dimensions"
+   "dimensions::tests"
   ]
  },
  {
   "nom": "EXIF-1 — la balise de l'orientation manquée",
-  "fichier": "crates/glucose-desktop/src/interactions/dimensions.rs",
+  "fichier": "crates/glucose-desktop/src/dimensions.rs",
   "avant": "if u16_de([entree[0], entree[1]]) == 0x0112 {",
   "apres": "if u16_de([entree[0], entree[1]]) == 0x0113 {",
   "cmd": [
@@ -110,7 +110,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "interactions::dimensions"
+   "dimensions::tests"
   ]
  }
 ]

@@ -19,12 +19,13 @@
 //! Ce qui a pu changer entre-temps se respecte : un nœud effacé ne revient pas ; un nœud que
 //! l'utilisateur a agrandi garde sa taille. Le recadrage, en proportions, reste juste.
 //!
-//! Le remplacement est un geste du journal, après celui de la pose : un `Ctrl+Z` juste après
-//! rend la copie, un second retire l'image.
+//! Le remplacement est un pas de la pose (fiche 462) : un seul `Ctrl+Z` retire l'image. Si un autre
+//! geste s'est intercalé, il en fait deux, dans l'ordre vrai.
 
 use crate::app::GlucoseApp;
 use crate::interactions::clipboard::{taille_d_un_apercu, taille_posee};
 use crate::plateforme::moisson::Recu;
+use glucose_core::store::journal::Etiquette;
 use std::collections::HashMap;
 
 /// Une copie posée : son tableau, son nœud, et la taille où elle s'est posée.
@@ -53,6 +54,22 @@ impl GlucoseApp {
         self.depot.copies.insert(numero, copie);
     }
 
+    /// **La photo garde l'adresse d'où elle vient** : le double-clic l'ouvre, comme celle d'une page (fiche 462).
+    pub(crate) fn retenir_l_adresse(
+        &mut self,
+        board: &str,
+        posees: &[String],
+        adresse: Option<&str>,
+    ) {
+        let Some(adresse) = adresse else {
+            return;
+        };
+        for id in posees {
+            self.store
+                .update_image(board, id, |i| i.source_url = Some(adresse.to_string()));
+        }
+    }
+
     /// **L'original prend la place de sa copie** — ou rien, quand la copie était déjà la
     /// meilleure. Dans tous les cas, l'attente de ce numéro est close.
     pub(super) fn remplacer_la_copie(&mut self, numero: u64, recu: Option<Recu>) {
@@ -74,6 +91,7 @@ impl GlucoseApp {
         // petit que ce qu'elle présumait.
         let taille = taille_posee((w, h));
         debug_assert!(taille_d_un_apercu((w, h)).0 >= taille.0);
+        self.store.begin_live_edit();
         self.store.update_image(&copie.board, &copie.id, |image| {
             image.src = Some(cle);
             image.original_width = w;
@@ -82,6 +100,7 @@ impl GlucoseApp {
                 (image.width, image.height) = taille;
             }
         });
+        self.store.end_live_edit_etiquete(Etiquette::Depot(numero));
         self.sonder();
     }
 }

@@ -54,6 +54,7 @@ pub mod commandes;
 pub mod composition;
 pub mod demarrage;
 pub mod dialogue;
+pub(crate) mod dimensions;
 pub mod dock;
 #[cfg(test)]
 mod epreuve;

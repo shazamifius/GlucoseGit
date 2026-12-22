@@ -95,7 +95,7 @@ fn sorte_de(chemin: &Path, nom: &str, est_un_dossier: bool) -> Sorte {
     if file_kind::readable(nom).is_some() {
         return Sorte::Lisible;
     }
-    match super::dimensions::dimensions_du_fichier(chemin) {
+    match crate::dimensions::dimensions_du_fichier(chemin) {
         Ok((largeur, hauteur)) => Sorte::Photo { largeur, hauteur },
         Err(_) => Sorte::Autre,
     }

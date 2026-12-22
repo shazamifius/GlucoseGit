@@ -79,7 +79,7 @@ pub struct Ecrit {
     /// journal des rectifications regarde ce que l'IA en pensait (RECTIF-1).
     pub repris: Vec<String>,
     /// L'étiquette de la saisie dont il est un pas (FONDRE-145) : la pile partagée les fond.
-    pub etiquette: Option<u64>,
+    pub etiquette: Option<super::Etiquette>,
     /// **Son nom dans la salle** (fiche 269) : celui de la lettre qui l'a porté, parti d'ici ou
     /// arrivé d'un autre — ce que l'écrit d'une IA sur ce geste nomme pour voyager avec lui.
     /// `None` hors d'un canevas partagé.

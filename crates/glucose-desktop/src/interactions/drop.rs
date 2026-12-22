@@ -40,6 +40,7 @@
 use crate::app::GlucoseApp;
 use crate::plateforme::moisson::{self, Recu};
 use glucose_core::file_kind;
+use glucose_core::store::journal::Etiquette;
 use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
 
@@ -129,8 +130,10 @@ pub(crate) struct Lot {
     fichiers: Vec<PathBuf>,
     recus: Vec<Recu>,
     liens: Vec<String>,
-    /// Ce que le lot porte n'est qu'une copie : elle se pose à la taille de son original.
-    apercu: bool,
+    /// Ce que le lot porte n'est qu'une copie, celle de ce rapatriement : elle se pose à la taille de son original.
+    apercu: Option<u64>,
+    /// L'adresse d'où viennent ses images, qu'elles gardent.
+    origine: Option<String>,
     /// Ce que le système a annoncé et qui n'a pas pu être lu : rien à poser, mais un raté à
     /// dire (PARTAGE-1).
     illisibles: usize,
@@ -153,14 +156,20 @@ impl Lot {
             fichiers,
             recus,
             liens,
-            apercu: false,
+            apercu: None,
+            origine: None,
             illisibles: 0,
         }
     }
 
     /// Ce lot n'est qu'une copie, que l'original remplacera (fiche 53 § 9).
-    pub(crate) fn en_apercu(self, apercu: bool) -> Self {
+    pub(crate) fn en_apercu(self, apercu: Option<u64>) -> Self {
         Self { apercu, ..self }
+    }
+
+    /// Ces images viennent de cette adresse.
+    pub(crate) fn venu_de(self, origine: Option<String>) -> Self {
+        Self { origine, ..self }
     }
 
     /// Ce lot compte aussi ce qui n'a pas pu être lu.
@@ -256,12 +265,14 @@ impl GlucoseApp {
         }
         let board = self.store.project.active_board_id.clone();
         let des_liens = !lot.liens.is_empty();
+        let (apercu, page) = (lot.apercu, lot.origine.clone());
         self.store.begin_live_edit();
         let avant = self.depot.posees.len();
         let deja = self.store.ids_des_images(&board);
         let en_question = self.videos_en_question();
         let placed = self.poser_le_lot(&board, lot, origine);
         let posees = self.depot.posees.split_off(avant);
+        self.retenir_l_adresse(&board, &posees, page.as_deref());
         // Lâché sur un storyboard, le lot le remplit, une image par case vide (P2, fiche 66) —
         // dans le même geste, qu'un seul `Ctrl+Z` défait.
         let neuves: Vec<String> = self
@@ -271,7 +282,11 @@ impl GlucoseApp {
             .filter(|id| !deja.contains(id))
             .collect();
         self.store.ajuster_dans_les_cases(&board, &neuves);
-        self.store.end_live_edit();
+        match apercu {
+            // L'original qui prendra sa place sera le même pas : un seul `Ctrl+Z` (fiche 462).
+            Some(numero) => self.store.end_live_edit_etiquete(Etiquette::Depot(numero)),
+            None => self.store.end_live_edit(),
+        }
 
         // **Un** compte-rendu pour le lot, échecs compris. Déposer huit fichiers ne doit pas
         // produire huit messages : ce qui s'est passé se dit d'une phrase, et celui qui a
@@ -300,7 +315,12 @@ impl GlucoseApp {
         }
         for (rang, recu) in lot.recus.into_iter().enumerate() {
             let offset = placed as f64 * CASCADE;
-            if self.place_recu(board, recu, (rang, lot.apercu), (ox + offset, oy + offset)) {
+            if self.place_recu(
+                board,
+                recu,
+                (rang, lot.apercu.is_some()),
+                (ox + offset, oy + offset),
+            ) {
                 placed += 1;
             }
         }

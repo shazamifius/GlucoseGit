@@ -101,8 +101,12 @@ pub struct Moisson {
     /// comme une réussite.
     pub echec: Option<String>,
     /// **Ce que porte cette moisson n'est qu'une copie**, que l'original remplacera s'il arrive
-    /// (fiche 53 § 9) : elle se pose à la taille qu'aura l'original.
-    pub apercu: bool,
+    /// (fiche 53 § 9) : elle se pose à la taille qu'aura l'original. Le numéro est celui de leur
+    /// rapatriement.
+    pub apercu: Option<u64>,
+    /// L'adresse que le navigateur donne avec l'image, sa page le plus souvent : la photo la garde, et s'ouvre dessus
+    /// (fiche 462).
+    pub origine: Option<String>,
     /// **Ce que le système a annoncé et qui n'a pas pu être lu** — un fichier partagé que son
     /// application n'a pas laissé ouvrir (PARTAGE-1) : il se compte dans le compte-rendu.
     pub illisibles: usize,
@@ -133,7 +137,7 @@ pub enum Depot {
     /// l'écran pour toujours.
     Pose {
         numero: Option<u64>,
-        moisson: Moisson,
+        moisson: Box<Moisson>,
     },
     /// **L'original d'une copie déjà posée** sous ce numéro (fiche 53 § 9) — ou rien, quand la
     /// copie était déjà la meilleure : c'est ce qui clôt l'attente.
