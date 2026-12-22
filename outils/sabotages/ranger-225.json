@@ -1,0 +1,7 @@
+[
+{"nom": "225 — ranger signe la note du rangeur", "fichier": "crates/glucose-core/src/store/journal/provenance.rs", "avant": "            *p = mains;\n            continue;\n", "apres": "            let _ = mains;\n", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "bug_225"]},
+{"nom": "225 — des mots neufs gardent les mains d'avant", "fichier": "crates/glucose-core/src/store/journal/provenance.rs", "avant": "venu.filter(|(_, mots)| *mots == empreinte(&t.textes[1]))", "apres": "venu.filter(|(_, mots)| *mots == *mots)", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "bug_225"]},
+{"nom": "226 — un dossier ne se retire pas", "fichier": "crates/glucose-core/src/store/agents/retirer.rs", "avant": "            self.remove_folders(board_id, &dossiers);\n", "apres": "", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "bug_226"]},
+{"nom": "226 — un nom absent se tait", "fichier": "crates/glucose-core/src/store/agents/retirer.rs", "avant": "                fait.introuvables.push(id.to_string());\n", "apres": "", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "bug_226"]},
+{"nom": "226 — un nom répété compte deux fois", "fichier": "crates/glucose-core/src/store/agents/retirer.rs", "avant": "            if ids[..rang].contains(id) {\n                continue;\n            }\n", "apres": "            let _ = rang;\n", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "bug_226"]}
+]

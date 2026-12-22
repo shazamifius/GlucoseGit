@@ -75,3 +75,71 @@ fn mcp_auteur_defaire_puis_refaire_n_est_pas_ecrire() {
     let deux = vec!["agent claude-code".to_string(), HUMAIN.to_string()];
     assert_eq!(de(&p, "q"), Some((deux, 40)), "l'écrire ensuite compte");
 }
+
+/// **Ranger dans un dossier n'est pas écrire** (🐞 225) : ses notes disaient « écrit par l'agent » qui
+/// les avait rangées. Le vrai geste, son `Ctrl+Z`, puis des mots changés en chemin, qui comptent.
+#[test]
+fn bug_225_ranger_dans_un_dossier_garde_les_mains() {
+    use crate::store::Store;
+    use crate::types::CanvasFolder;
+    let mut store = Store::new("ranger");
+    let ici = store.project.active_board_id.clone();
+    store.create_folder(&ici, CanvasFolder::new("", "Archive", ""));
+    let porte = &store.active_board().expect("un tableau").folders[0];
+    let (dossier, dedans) = (porte.id.clone(), porte.child_board_id.clone());
+    let mut p = Provenances::new();
+    let mut suivre = |store: &mut Store, qui: &str, instant| {
+        for t in store.journal.prendre_les_ecrits() {
+            suivre_l_ecriture(&mut p, &t, qui, instant);
+        }
+        let mains = |tableau: &str| {
+            let n = p.get(tableau).and_then(|b| b.get("a"));
+            n.map(|n| (n.par.join(", "), n.le, n.retire.is_some()))
+        };
+        (mains(&ici), mains(&dedans))
+    };
+    let aigle = |retire| Some(("Aigle Émeraude".to_string(), 10, retire));
+
+    store.add_annotation(&ici, Annotation::text("a", 0.0, 300.0, "Eau"));
+    assert_eq!(
+        suivre(&mut store, "Aigle Émeraude", 10),
+        (aigle(false), None)
+    );
+    let rangee = store.ranger_dans_un_dossier(&ici, &dossier, &["a"]);
+    rangee.expect("rangée");
+    assert_eq!(
+        suivre(&mut store, "agent rangeur", 20),
+        (aigle(true), aigle(false))
+    );
+    assert!(store.undo());
+    assert_eq!(suivre(&mut store, HUMAIN, 30), (aigle(false), aigle(true)));
+
+    // Partie d'un tableau, arrivée sur l'autre avec d'autres mots : la main qui les écrit compte.
+    let case = |board: &str, slot| Edit::Annotation {
+        board: board.to_string(),
+        slot,
+    };
+    let recrite = Transaction {
+        edits: vec![
+            case(
+                "x",
+                Slot::removed(0, Annotation::text("b", 0.0, 0.0, "Eau")),
+            ),
+            case(
+                "y",
+                Slot::inserted(0, Annotation::text("b", 0.0, 0.0, "Feu")),
+            ),
+        ],
+    };
+    let mut p = Provenances::new();
+    let pose = Transaction {
+        edits: vec![case(
+            "x",
+            Slot::inserted(0, Annotation::text("b", 0.0, 0.0, "Eau")),
+        )],
+    };
+    suivre_l_ecriture(&mut p, &pose, "Aigle Émeraude", 10);
+    suivre_l_ecriture(&mut p, &recrite, "agent proteo", 20);
+    let b = &p["y"]["b"];
+    assert_eq!((b.par.join(", "), b.le), ("agent proteo".to_string(), 20));
+}

@@ -45,12 +45,16 @@ pub type Provenances = HashMap<String, HashMap<String, Provenance>>;
 /// `instant`. Retiré, il garde ses mains sous l'empreinte de ses mots : revenu avec les mêmes, il
 /// les retrouve — revenir n'est pas écrire ; avec d'autres, il repart de qui le pose, et un
 /// identifiant repris plus tard ne porte pas les mains d'un autre nœud.
+///
+/// **Ranger n'est pas écrire** (🐞 225) : un nœud qui quitte un tableau et arrive sur un autre dans
+/// le même geste, sous le même nom et avec les mêmes mots, garde ses mains et leur date.
 pub fn suivre_l_ecriture(
     provenances: &mut Provenances,
     transaction: &Transaction,
     qui: &str,
     instant: i64,
 ) {
+    let mut partis: HashMap<String, (Provenance, u64)> = HashMap::new();
     for effet in transaction.effets() {
         let Effet::Noeud(t) = effet else {
             continue;
@@ -58,13 +62,16 @@ pub fn suivre_l_ecriture(
         if !t.apres {
             let tableau = provenances.get_mut(&t.board);
             if let Some(p) = tableau.and_then(|b| b.get_mut(&t.id)) {
-                p.retire = Some(empreinte(&t.textes[0]));
+                let mots = empreinte(&t.textes[0]);
+                partis.insert(t.id, (p.clone(), mots));
+                p.retire = Some(mots);
             }
             continue;
         }
         if t.avant && t.textes[0] == t.textes[1] {
             continue;
         }
+        let venu = partis.remove(&t.id).filter(|_| !t.avant);
         let p = (provenances.entry(t.board).or_default())
             .entry(t.id)
             .or_default();
@@ -73,6 +80,10 @@ pub fn suivre_l_ecriture(
                 continue;
             }
             *p = Provenance::default();
+        }
+        if let Some((mains, _)) = venu.filter(|(_, mots)| *mots == empreinte(&t.textes[1])) {
+            *p = mains;
+            continue;
         }
         if !p.par.iter().any(|m| m == qui) {
             p.par.push(qui.to_string());

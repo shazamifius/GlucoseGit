@@ -2,8 +2,8 @@
  {
   "nom": "🐞 49 : le retrait oublie ses mains",
   "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
-  "avant": "                p.retire = Some(empreinte(&t.textes[0]));",
-  "apres": "                let _ = p;",
+  "avant": "                p.retire = Some(mots);",
+  "apres": "                let _ = (&p, mots);",
   "cmd": [
    "bash",
    "outils/borne.sh",
