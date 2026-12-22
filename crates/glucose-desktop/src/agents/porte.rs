@@ -28,6 +28,10 @@ pub use self::unix::{connecter, nom_par_defaut, Porte};
 #[cfg(all(unix, not(target_os = "android")))]
 pub type Flux = std::os::unix::net::UnixStream;
 
+/// Le téléphone n'a pas de connexion : ce type, toujours vide, tient sa place.
+#[cfg(target_os = "android")]
+pub type Flux = std::io::Empty;
+
 /// Le téléphone n'a pas de porte : aucun agent n'y tourne à côté de Glucose.
 #[cfg(target_os = "android")]
 #[derive(Debug)]
@@ -39,13 +43,13 @@ impl Porte {
         None
     }
 
-    pub fn ouvrir_pour(_nom: &str, _servir: impl Fn(()) + Send + Sync + 'static) -> Option<Self> {
+    pub fn ouvrir_pour(_nom: &str, _servir: impl Fn(Flux) + Send + Sync + 'static) -> Option<Self> {
         None
     }
 }
 
 #[cfg(target_os = "android")]
-pub fn connecter(_nom: &str) -> std::io::Result<()> {
+pub fn connecter(_nom: &str) -> std::io::Result<Flux> {
     Err(std::io::ErrorKind::Unsupported.into())
 }
 

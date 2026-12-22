@@ -23,13 +23,10 @@ pub fn lancer(
     // Avant toute fenêtre et toute écriture : un autre Glucose tient-il déjà ce qu'on ouvrirait ?
     // (🐞 205). Au téléphone, l'autre est le processus qui finit de mourir (LIBERE-1).
     #[cfg(not(target_os = "android"))]
-    let document = match seconde::decider(dossier, document) {
+    let document = match seconde::decider(dossier, document, crate::persist::attention::FIGEE) {
         Lancement::Ouvrir(document) => document,
-        Lancement::RendreLaMain(d) => {
-            crate::dire!(
-                "[Glucose] « {} » est déjà ouvert : sa fenêtre est prévenue, celle-ci ne s'ouvre pas",
-                d.display()
-            );
+        Lancement::RendreLaMain(tenu) => {
+            seconde::dire_qu_on_rend_la_main(&tenu);
             return Ok(());
         }
     };

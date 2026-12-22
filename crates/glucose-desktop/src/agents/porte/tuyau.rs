@@ -43,7 +43,9 @@ impl Drop for Poignee {
 pub struct Tuyau(Arc<Poignee>);
 
 impl Tuyau {
-    /// Ouvre la porte `nom` ; attend une instance libre si toutes sont prises.
+    /// Ouvre la porte `nom` ; attend une instance libre si toutes sont prises. Une porte ouverte en
+    /// crée une dès qu'on se branche : si aucune ne se libère, elle est fermée, et seul un visiteur
+    /// d'avant occupe encore son nom — l'attendre serait sans fin (fiche 446).
     pub(super) fn ouvrir(nom: &str) -> std::io::Result<Self> {
         let nom = HSTRING::from(nom);
         loop {
@@ -62,7 +64,9 @@ impl Tuyau {
                 Ok(h) => return Ok(Self(Arc::new(Poignee(h)))),
                 // Toutes les instances sont prises : la suivante naît dès qu'un agent se branche.
                 Err(e) if e.code() == ERROR_PIPE_BUSY.to_hresult() => {
-                    let _ = unsafe { WaitNamedPipeW(&nom, 2_000) };
+                    if !unsafe { WaitNamedPipeW(&nom, 2_000) }.as_bool() {
+                        return Err(std::io::ErrorKind::TimedOut.into());
+                    }
                 }
                 Err(e) => return Err(std::io::Error::from_raw_os_error(e.code().0 & 0xFFFF)),
             }

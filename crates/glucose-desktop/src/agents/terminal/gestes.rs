@@ -7,7 +7,8 @@
 //! `--mcp` (sa sortie n'appartient qu'au protocole) et `--poser-le-paquet` (l'administrateur).
 
 use crate::mise_a_jour::cycle;
-use std::path::Path;
+use crate::persist::reprise::seconde;
+use std::path::{Path, PathBuf};
 
 /// Un geste que la ligne de commande demande par une option, avec ce qu'il lui faut.
 #[derive(Debug, PartialEq)]
@@ -20,21 +21,39 @@ pub enum Geste {
     SonderMoteur(String),
     /// `--envoyer-le-journal <fichier>` : la session qui vient de finir (JOURNAL-1, fiche 87).
     EnvoyerLeJournal(String),
+    /// `--rendre-la-main [document]` : faut-il ouvrir une fenêtre ? (🐞 210, fiche 446).
+    RendreLaMain(Option<PathBuf>),
+    /// `--attendre-son-tour [document]` : attend qu'il faille en ouvrir une (🐞 209, fiche 446).
+    AttendreSonTour(Option<PathBuf>),
+}
+
+/// Le document qui peut suivre une option ; un mot en forme d'option n'en est pas un.
+fn document(suite: &[&str]) -> Option<Option<PathBuf>> {
+    match suite {
+        [] => Some(None),
+        [d] if !d.starts_with('-') => Some(Some(d.into())),
+        _ => None,
+    }
 }
 
 /// **Le geste d'une ligne qui commence par `--`**, ou pourquoi on ne fait rien.
 pub fn lire(mots: &[String]) -> Result<Geste, String> {
     let mots: Vec<&str> = mots.iter().map(String::as_str).collect();
-    match mots.as_slice() {
-        ["--version"] => Ok(Geste::Version),
-        ["--mettre-a-jour"] => Ok(Geste::MettreAJour),
-        ["--sonder-moteur", nom] => Ok(Geste::SonderMoteur((*nom).into())),
-        ["--envoyer-le-journal", nom] => Ok(Geste::EnvoyerLeJournal((*nom).into())),
-        _ => Err(format!(
+    let geste = match mots.as_slice() {
+        ["--version"] => Some(Geste::Version),
+        ["--mettre-a-jour"] => Some(Geste::MettreAJour),
+        ["--sonder-moteur", nom] => Some(Geste::SonderMoteur((*nom).into())),
+        ["--envoyer-le-journal", nom] => Some(Geste::EnvoyerLeJournal((*nom).into())),
+        ["--rendre-la-main", suite @ ..] => document(suite).map(Geste::RendreLaMain),
+        ["--attendre-son-tour", suite @ ..] => document(suite).map(Geste::AttendreSonTour),
+        _ => None,
+    };
+    geste.ok_or_else(|| {
+        format!(
             "« {} » n'est pas une option de Glucose ; glucose aide dit ce qu'il sait faire",
             mots.join(" ")
-        )),
-    }
+        )
+    })
 }
 
 impl Geste {
@@ -49,6 +68,11 @@ impl Geste {
             Self::SonderMoteur(nom) => crate::present::echelle::sonder(&nom),
             Self::EnvoyerLeJournal(nom) => {
                 crate::telemetrie::envoyer_la_session(dossier.to_path_buf(), &nom)
+            }
+            Self::RendreLaMain(demande) => seconde::rendre_la_main(dossier, demande),
+            Self::AttendreSonTour(demande) => {
+                seconde::attendre_son_tour(dossier, demande.as_deref());
+                0
             }
         }
     }

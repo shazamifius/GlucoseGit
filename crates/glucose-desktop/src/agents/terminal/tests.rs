@@ -88,6 +88,16 @@ fn terminal_3_une_option_inconnue_est_refusee() {
         geste(&["--envoyer-le-journal", "a.jsonl"]),
         Ok(Demande::Geste(Geste::EnvoyerLeJournal("a.jsonl".into())))
     );
+    assert_eq!(
+        geste(&["--rendre-la-main"]),
+        Ok(Demande::Geste(Geste::RendreLaMain(None)))
+    );
+    assert_eq!(
+        geste(&["--attendre-son-tour", "a.glucose"]),
+        Ok(Demande::Geste(Geste::AttendreSonTour(Some(
+            "a.glucose".into()
+        ))))
+    );
     for refuse in [
         &["--vesrion"][..],
         &["--"],
@@ -95,6 +105,8 @@ fn terminal_3_une_option_inconnue_est_refusee() {
         &["--version", "x"],
         &["--sonder-moteur"],
         &["--envoyer-le-journal"],
+        &["--rendre-la-main", "--help"],
+        &["--attendre-son-tour", "a", "b"],
     ] {
         let e = geste(refuse).expect_err("refusé");
         assert!(e.contains(refuse[0]) && e.contains("glucose aide"), "{e}");

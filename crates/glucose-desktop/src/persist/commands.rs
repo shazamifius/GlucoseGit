@@ -292,7 +292,7 @@ impl GlucoseApp {
             .is_some_and(|e| super::verrou::meme_fichier(&e.chemin, path));
         if !ecrit_ici && super::verrou::ecrit_ailleurs(path) {
             // Elle ne se tait pas : l'autre fenêtre clignote (🐞 56).
-            super::attention::demander(&self.disque.attention.dossier, path);
+            super::attention::prevenir(&self.disque.attention.dossier, path);
             return Err(DesktopError::DejaOuvertAilleurs {
                 nom: path.file_stem().map_or_else(
                     || path.display().to_string(),

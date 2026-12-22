@@ -2,8 +2,8 @@
  {
   "nom": "56 — frapper ne lève pas la demande",
   "fichier": "crates/glucose-desktop/src/persist/attention.rs",
-  "avant": "                demandee.store(true, Ordering::SeqCst);\n",
-  "apres": "",
+  "avant": "        liste.push(vu);\n",
+  "apres": "        let _ = (&mut liste, vu as Sender<()>);\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

@@ -252,4 +252,15 @@ mod tests {
         let _ = unsafe { CloseHandle(instance) };
         assert!(a_frappe(connexion), "la frappe repartie est perdue : {vu}");
     }
+
+    /// **Une porte fermée n'écoute plus**, avant même qu'un visiteur ne passe : c'est elle qui a
+    /// réveillé son fil. Un seul essai — sans ce réveil, le premier visiteur le ferait à sa place,
+    /// et le second ne verrait plus rien.
+    #[test]
+    fn test_56_une_porte_fermee_n_ecoute_plus() {
+        let nom = format!(r"\\.\pipe\glucose-epreuve-fermee-{}", std::process::id());
+        let porte = Porte::ouvrir_pour(&nom, drop).expect("la porte");
+        drop(porte);
+        assert!(super::super::tuyau::Tuyau::ouvrir(&nom).is_err());
+    }
 }

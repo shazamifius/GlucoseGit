@@ -207,6 +207,8 @@ impl GlucoseApp {
     /// et Glucose se ferme quand même si elle échoue : un document fermé ne s'écrirait plus,
     /// et le travail, lui, est sur le disque.
     pub(crate) fn relancer_pour_installer(&mut self, installeur: &Path) {
+        // Sa porte d'abord : le Glucose qu'elle lance ne doit pas rendre la main à celui qui finit.
+        self.disque.attention.tenir(None, || {});
         let relance = self
             .lancement
             .mise_a_jour

@@ -2,8 +2,8 @@
  {
   "nom": "🐞 205 — la porte n'est plus frappée : on ouvre toujours",
   "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
-  "avant": "Some(d) if attention::demander(&dossier.join(chemins::ATTENTION), &d) => {",
-  "apres": "Some(d) if false && attention::demander(&dossier.join(chemins::ATTENTION), &d) => {",
+  "avant": "    if attention::demander(&dossier.join(chemins::ATTENTION), vise.chemin(), patience) {\n",
+  "apres": "    if false && attention::demander(&dossier.join(chemins::ATTENTION), vise.chemin(), patience) {\n",
   "cmd": [
    "cargo",
    "test",
@@ -17,8 +17,8 @@
  {
   "nom": "🐞 205 — la réponse de la porte est ignorée",
   "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
-  "avant": "Some(d) if attention::demander(&dossier.join(chemins::ATTENTION), &d) => {",
-  "apres": "Some(d) if attention::demander(&dossier.join(chemins::ATTENTION), &d) || true => {",
+  "avant": "    if attention::demander(&dossier.join(chemins::ATTENTION), vise.chemin(), patience) {\n",
+  "apres": "    if attention::demander(&dossier.join(chemins::ATTENTION), vise.chemin(), patience) || true {\n",
   "cmd": [
    "cargo",
    "test",
@@ -32,8 +32,8 @@
  {
   "nom": "🐞 205 — le verrou n'est plus demandé",
   "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
-  "avant": "vise.filter(|d| verrou::tenu_ailleurs(d))",
-  "apres": "vise.filter(|d| d.exists())",
+  "avant": "verrou::tenu_ailleurs(&d).then_some(",
+  "apres": "d.exists().then_some(",
   "cmd": [
    "cargo",
    "test",
@@ -46,9 +46,6 @@
  },
  {
   "nom": "🐞 205 — le brouillon libre est oublié",
-  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
-  "avant": "None if ce_qui_attend(&brouillons).premier.is_none() => souvenir(&brouillons),",
-  "apres": "None if ce_qui_attend(&brouillons).premier.is_none() || true => souvenir(&brouillons),",
   "cmd": [
    "cargo",
    "test",
@@ -57,13 +54,25 @@
    "--lib",
    "--",
    "test_205"
+  ],
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+    "avant": "    if matches!(attentes.premier, Some(Interrompu::Brouillon(_))) {\n        return None;\n    }\n    let date",
+    "apres": "    let date"
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+    "avant": "    if attentes.premier.is_some() {\n        return None;\n    }\n",
+    "apres": ""
+   }
   ]
  },
  {
   "nom": "🐞 205 — le document demandé est ignoré",
   "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
-  "avant": "Some(d) => Some(d.clone()),",
-  "apres": "Some(_) => souvenir(&brouillons),",
+  "avant": "        return tenu(d.to_path_buf());\n",
+  "apres": "        let _ = d;\n",
   "cmd": [
    "cargo",
    "test",
@@ -77,8 +86,8 @@
  {
   "nom": "🐞 205 — le document tenu sans réponse est tu",
   "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
-  "avant": "Some(d) => Lancement::Ouvrir(Some(d)),",
-  "apres": "Some(_) => Lancement::Ouvrir(demande),",
+  "avant": "Vise::Document(d) => Lancement::Ouvrir(Some(d)),",
+  "apres": "Vise::Document(_) => Lancement::Ouvrir(demande),",
   "cmd": [
    "cargo",
    "test",
@@ -87,6 +96,212 @@
    "--lib",
    "--",
    "test_205"
+  ]
+ },
+ {
+  "nom": "🐞 208 — la fenêtre vierge n'est pas cherchée",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "    Some(dernier.unwrap_or(Vise::SansNom(brouillons)))\n",
+  "apres": "    dernier\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — le brouillon tenu n'est pas cherché",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "attentes.tenus.into_iter().max_by_key(date)",
+  "apres": "attentes.tenus.into_iter().max_by_key(date).filter(|_| false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — un brouillon libre cède à celui qu'on tient",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "    if matches!(attentes.premier, Some(Interrompu::Brouillon(_))) {\n        return None;\n    }\n    let date",
+  "apres": "    let date",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — la fenêtre vierge n'ouvre pas de porte",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "        self.disque.attention.tenir(tenu.as_deref(), move || {\n",
+  "apres": "        let tenu = tenu.filter(|_| self.disque.ecriture.is_some());\n        self.disque.attention.tenir(tenu.as_deref(), move || {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — la relance d'une mise à jour garde sa porte",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "        self.disque.attention.tenir(None, || {});\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — la fenêtre qui se ferme garde sa porte",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "(!self.ui.fermer_la_fenetre).then(",
+  "apres": "true.then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — le fil de la porte répond pour la boucle",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "        if vue.recv().is_err() {\n            return;\n        }\n",
+  "apres": "        drop(vue);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 208 — la boucle ne répond pas",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "            let _ = vu.send(());\n",
+  "apres": "            let _ = vu;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208"
+  ]
+ },
+ {
+  "nom": "🐞 209 — attendre frappe",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "dire_a_la_porte(dossier, tenu, ATTENTE)",
+  "apres": "dire_a_la_porte(dossier, tenu, FRAPPE)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_209"
+  ]
+ },
+ {
+  "nom": "🐞 209 — on n'attend pas la fin",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "    if repondu {\n        attendre_le_depart(&mut lecteur);\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_209"
+  ]
+ },
+ {
+  "nom": "🐞 210 — un mot de trop est accepté",
+  "fichier": "crates/glucose-desktop/src/agents/terminal/gestes.rs",
+  "avant": "[d] if !d.starts_with('-') =>",
+  "apres": "[d, ..] =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "terminal_3"
+  ]
+ },
+ {
+  "nom": "🐞 210 — personne n'est ouvert, et l'on croit que si",
+  "fichier": "crates/glucose-desktop/src/persist/reprise/seconde.rs",
+  "avant": "Lancement::Ouvrir(_) => 1,",
+  "apres": "Lancement::Ouvrir(_) => 0,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_210"
+  ]
+ },
+ {
+  "nom": "🐞 208 — lâcher un document oublie qui y frappait",
+  "fichier": "crates/glucose-desktop/src/persist/attention.rs",
+  "avant": "        (self.frappes.lock().unwrap_or_else(PoisonError::into_inner)).clear();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_208_lacher"
+  ]
+ },
+ {
+  "nom": "🐞 209 — une porte fermée retient le visiteur suivant (Windows, sous Wine)",
+  "fichier": "crates/glucose-desktop/src/agents/porte/tuyau.rs",
+  "avant": "if !unsafe { WaitNamedPipeW(&nom, 2_000) }.as_bool() {",
+  "apres": "if !unsafe { WaitNamedPipeW(&nom, 2_000) }.as_bool() && false {",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "test_209_une_porte"
   ]
  }
 ]
