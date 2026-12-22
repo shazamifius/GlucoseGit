@@ -1,0 +1,130 @@
+[
+ {
+  "nom": "Rouge, il publie quand même",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "if e.get(\"conclusion\") == \"success\":",
+  "apres": "if True:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Un autre contenu suffit",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "or empreintes(e[\"head_sha\"]) != voulu",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Une exécution d'avant couvre la dernière",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "return False, f\"{flux} est rouge sur",
+  "apres": "continue\n        return False, f\"{flux} est rouge sur",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Une exécution arrêtée en route compte",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "MUETTES = (\"cancelled\", \"skipped\")",
+  "apres": "MUETTES = ()",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "En cours, il n'attend pas",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "if e.get(\"status\") != \"completed\":",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Une alerte ouverte passe",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "if not siennes:\n        return True, \"aucune",
+  "apres": "if True:\n        return True, \"aucune",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Scorecard bloque la publication",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": " and a[\"tool\"][\"name\"] == \"CodeQL\"",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Une alerte écartée bloque encore",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "a.get(\"state\") == \"open\" and ",
+  "apres": "",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ }
+]

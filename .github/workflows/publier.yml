@@ -53,12 +53,19 @@ jobs:
     permissions:
       contents: read
       actions: read
+      # Lire les alertes de CodeQL.
+      security-events: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: La CI est verte sur ce commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 outils/publication/verifier_ci.py "$GITHUB_SHA"
+      # Les dépendances et le code (fiche 491) : verts sur ce que ce commit contient, et aucune alerte ouverte.
+      - name: Aucune alerte de sécurité
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 outils/publication/verifier_securite.py "$GITHUB_SHA"
       - name: La porte en ligne est celle de ce commit
         run: python3 outils/publication/verifier_porte.py "$GITHUB_SHA"
 
