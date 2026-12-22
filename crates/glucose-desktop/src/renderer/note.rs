@@ -44,7 +44,7 @@ const STICKY_LINE_FACTOR: f32 = 1.3;
 /// Marge intérieure, sur les quatre côtés.
 const STICKY_PAD: f32 = 10.0;
 /// Rayon des coins (fiche 06 § 5.2 : 2 px).
-const STICKY_RADIUS: f32 = 2.0;
+pub(super) const STICKY_RADIUS: f32 = 2.0;
 /// Décalage vertical de l'ombre portée du papier (référence : `0 4px 6px`).
 const STICKY_SHADOW_OFFSET: f32 = 4.0;
 

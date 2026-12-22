@@ -26,6 +26,8 @@ use glucose_core::types::{DEFAULT_STICKY_HEIGHT, DEFAULT_STICKY_WIDTH};
 pub struct Fantome {
     pub rect: AlignRect,
     pub guides: SnapGuides,
+    /// Ce que la main tient, si c'est à lui que l'aimant propose cette place.
+    pub tenu: Option<crate::params::Tenu>,
 }
 
 /// Ce que le placement garde d'une image à l'autre : le fantôme montré, et le gabarit qui
@@ -83,6 +85,7 @@ impl GlucoseApp {
             return Some(Fantome {
                 rect: propose,
                 guides: SnapGuides::default(),
+                tenu: None,
             });
         }
         // Les voisines du fantôme, parmi ce que l'écran montre (SNAP-4).
@@ -95,6 +98,7 @@ impl GlucoseApp {
                 ..propose
             },
             guides: snap.guides,
+            tenu: None,
         })
     }
 

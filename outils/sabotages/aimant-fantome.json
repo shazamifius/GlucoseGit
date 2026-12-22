@@ -302,8 +302,8 @@
  {
   "nom": "FANTÔME — une photo tournée se propose une taille",
   "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
-  "avant": " || angle(&s.target) != 0.0 {",
-  "apres": " {",
+  "avant": " || angle(&s.target) != 0.0 || s.reduction.is_some() {",
+  "apres": " || s.reduction.is_some() {",
   "cmd": [
    "cargo",
    "test",
@@ -342,6 +342,141 @@
    "--lib",
    "--",
    "le_fantome_de_l_aimant"
+  ]
+ },
+ {
+  "nom": "SILHOUETTE — elle couvre ce qu'on tient",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/fantome.rs",
+  "avant": "            couche.remplir(&tenue, &gomme, FillRule::Winding, depuis);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "SILHOUETTE — le trait ne fait plus le tour",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/fantome.rs",
+  "avant": "    pixmap.tracer(&forme, &pale, &trait_, Transform::identity());\n",
+  "apres": "    let _ = trait_;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "SILHOUETTE — ses coins sont droits",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/fantome.rs",
+  "avant": "arrondie(la, rayon)",
+  "apres": "arrondie(la, 0.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "SILHOUETTE — le cœur va jusqu'aux coins",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/fantome.rs",
+  "avant": "let coin = rayon * (1.0 - std::f32::consts::FRAC_1_SQRT_2);",
+  "apres": "let coin = 0.0 * rayon;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "SILHOUETTE — une bande recouvre la suivante",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/fantome.rs",
+  "avant": "        (x0, cy0, cx0 - x0, cy1 - cy0),",
+  "apres": "        (x0, y0, cx0 - x0, cy1 - y0),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "TENU — la place d'avant la main",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "let ici = self.glisser.applique;",
+  "apres": "let ici = (0.0, 0.0);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "TENU — une sélection prend les coins d'un de ses nœuds",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "choisis.next().filter(|_| choisis.next().is_none())",
+  "apres": "choisis.last()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "TENU — une membrane a les coins droits",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/fantome.rs",
+  "avant": "super::membranes::MEMBRANE_RADIUS",
+  "apres": "0.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "AIMANT — une poignée réduite s'aligne sur le monde",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": " || s.reduction.is_some()",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "reduite_ne_s_aligne"
   ]
  }
 ]

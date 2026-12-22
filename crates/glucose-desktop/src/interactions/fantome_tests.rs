@@ -176,6 +176,11 @@ fn une_membrane_s_aligne_avec_tout_son_contenu() {
     app.handle_item_drag_move(sx, sy);
     assert_eq!(image_x(&app, "dedans"), 155.0, "le contenu suit la main");
     assert_eq!(fantome(&app), Some(Rect::new(0.0, 100.0, 300.0, 200.0)));
+    assert_eq!(
+        tenu(&app),
+        (Rect::new(5.0, 100.0, 300.0, 200.0), 60.0),
+        "ses coins sont ceux d'une membrane"
+    );
     app.finish_item_drag();
     assert_eq!(image_x(&app, "dedans"), 150.0, "et l'alignement");
 }
@@ -204,6 +209,7 @@ fn la_poignee_suit_la_main_et_le_lacher_prend_la_taille_du_fantome() {
     assert_eq!(boite(&app, "tenue").right(), 346.0, "au pixel près");
     assert_eq!(fantome(&app).map(|r| r.right()), Some(350.0));
     assert_eq!(app.active_guides.x, Some(vec![350.0]));
+    assert_eq!(tenu(&app), (boite(&app, "tenue"), 0.0));
     release(&mut app);
     assert_eq!(boite(&app, "tenue").right(), 350.0);
     assert!(app.store.undo());
@@ -333,4 +339,41 @@ fn une_photo_penchee_ne_se_propose_aucune_taille() {
     };
     assert!(propose(0.0), "la scène distingue");
     assert!(!propose(0.03));
+}
+
+/// Ce que la main tient pendant que l'aimant propose, et le rayon de ses coins.
+fn tenu(app: &GlucoseApp) -> (Rect, f32) {
+    let tenu = app.fantome_du_geste().and_then(|f| f.tenu);
+    let tenu = tenu.expect("ce que la main tient");
+    (tenu.boite, tenu.rayon)
+}
+
+#[test]
+fn le_fantome_sait_ce_que_la_main_tient_et_ou() {
+    let mut app = deux_photos();
+    press_on(&mut app, "tenue");
+    for (pas, la) in [(3.0, 3.0), (2.0, 5.0)] {
+        bouger(&mut app, (pas, 0.0));
+        assert_eq!(
+            tenu(&app),
+            (Rect::new(la - 100.0, -50.0, 200.0, 100.0), 0.0)
+        );
+    }
+    release(&mut app);
+}
+
+/// Plusieurs nœuds se tiennent par leur cadre : ses coins sont droits, même quand l'un d'eux est rond.
+#[test]
+fn une_selection_se_tient_par_son_cadre() {
+    let mut app = deux_photos();
+    let b = app.store.project.active_board_id.clone();
+    let ronde = Annotation::membrane("ronde", -100.0, -400.0, 300.0, 200.0);
+    app.store.add_annotation(&b, ronde);
+    app.store.select_annotation("ronde".into(), false);
+    app.store.select_image("tenue".into(), true);
+    super::drag::tests::render(&mut app);
+    app.init_item_drag(0.0, 0.0);
+    let (sx, sy) = app.store.viewport().vers_l_ecran((3.0, 0.0));
+    app.handle_item_drag_move(sx, sy);
+    assert_eq!(tenu(&app), (Rect::new(-97.0, -400.0, 300.0, 450.0), 0.0));
 }

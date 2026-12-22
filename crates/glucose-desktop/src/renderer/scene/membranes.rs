@@ -39,7 +39,7 @@ use glucose_core::types::Annotation;
 use tiny_skia::{Color, PixmapMut};
 
 /// Rayon des coins d'une membrane, en unités monde.
-const MEMBRANE_RADIUS: f32 = 60.0;
+pub(super) const MEMBRANE_RADIUS: f32 = 60.0;
 /// Débords des deux couches de halo d'une membrane, en unités monde.
 const MEMBRANE_GLOW: [(f32, u8); 2] = [(20.0, 8), (10.0, 14)];
 /// Le plus large débord de ses halos, en unités monde : ce qu'elle peint hors de sa boîte (🐞 54).

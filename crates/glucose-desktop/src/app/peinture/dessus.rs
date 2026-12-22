@@ -66,6 +66,7 @@ impl Dessus {
             badges: &self.badges,
             designees: &self.designees,
             fantome: self.fantome.as_ref().map(|f| f.rect),
+            tenu: self.fantome.as_ref().and_then(|f| f.tenu),
             gabarit: &self.gabarit,
             survole: self.survole.as_deref(),
             souris: self.souris,

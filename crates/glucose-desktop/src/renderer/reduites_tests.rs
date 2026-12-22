@@ -338,6 +338,28 @@ fn mode_3_la_poignee_d_un_noeud_reduit_suit_la_souris() {
     );
 }
 
+/// **L'aimant se tait dans une minimisée** : tiré par sa poignée, un nœud réduit ne s'aligne pas sur un
+/// nœud du monde qui passe près de sa place vraie, là où rien ne se voit.
+#[test]
+fn mode_3_une_poignee_reduite_ne_s_aligne_pas_sur_le_monde() {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::MouseButton;
+    let mut app = app_minimisee();
+    app.ui.smart_align = true;
+    let board = app.store.project.active_board_id.clone();
+    let monde = Annotation::membrane("monde", 783.0, 620.0, 100.0, 100.0);
+    app.store.add_annotation(&board, monde);
+    app.store.clear_selection();
+    app.store.select_annotation("petite".into(), false);
+    app.renderer
+        .cadrer(&app.store, ECRAN, 0.0, Cadrage::plein());
+    app.handle_cursor_moved(PhysicalPosition::new(250.0, 350.0));
+    app.handle_mouse_down(MouseButton::Left, ECRAN.0 as f32, ECRAN.1 as f32);
+    app.handle_cursor_moved(PhysicalPosition::new(270.0, 350.0));
+    assert!(app.resize_session.is_some(), "la poignée est prise");
+    assert_eq!(app.fantome_du_geste(), None);
+}
+
 /// **Le rectangle prend ce qu'il voit** : tracé dans le vide de la minimisée autour de la petite
 /// (vue en (200, 300), 50 × 50), il la prend, avec la flèche qui en part vers « u » — et ni la
 /// grande ni la minimisée, qui l'entourent là où elles se voient. À leur place vraie, rien.

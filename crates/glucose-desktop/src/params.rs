@@ -103,6 +103,8 @@ pub struct SceneOverlay<'a> {
     /// Sous un outil de création armé, l'élément à naître là où il se poserait, en unités
     /// monde (PLACEMENT-1).
     pub fantome: Option<glucose_core::geometry::Rect>,
+    /// **Ce que la main tient**, quand le fantôme est la place que l'aimant lui propose.
+    pub tenu: Option<Tenu>,
     /// **Le gabarit qui suit le curseur** : une boîte par zone, là où un clic le poserait
     /// (PRESET-1).
     pub gabarit: &'a [glucose_core::geometry::Rect],
@@ -116,6 +118,13 @@ pub struct SceneOverlay<'a> {
     /// **Le dossier où lâcher range ce qu'on glisse**, en unités monde (RANGER-2) : il se dessine
     /// comme le fantôme d'un nœud à naître — « ça arrivera ici ».
     pub depot: Option<glucose_core::geometry::Rect>,
+}
+
+/// **Ce que la main tient**, là où on le voit : sa boîte et le rayon de ses coins, en unités monde.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tenu {
+    pub boite: glucose_core::geometry::Rect,
+    pub rayon: f32,
 }
 
 /// **Le curseur d'un autre participant** : où est sa souris dans le monde, sa couleur, son nom.
@@ -141,6 +150,7 @@ impl<'a> SceneOverlay<'a> {
             badges: &[],
             designees: &[],
             fantome: None,
+            tenu: None,
             gabarit: &[],
             survole: None,
             souris: None,

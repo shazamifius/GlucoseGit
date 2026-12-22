@@ -26,6 +26,8 @@
 //! ne dépend ni du document, ni de ce qu'on voit hors de la colonne et de la rangée.
 
 use crate::app::GlucoseApp;
+use crate::params::Tenu;
+use crate::renderer::scene::fantome::rayon;
 use glucose_core::arrow::Noeuds;
 use glucose_core::quadtree::noeud_au_rang;
 use glucose_core::quadtree::Noeud;
@@ -179,6 +181,41 @@ impl GlucoseApp {
         Some(super::placement::Fantome {
             rect: self.glisser.fantome.or(tire)?,
             guides: self.active_guides.clone(),
+            tenu: self.ce_que_la_main_tient(),
+        })
+    }
+
+    /// Ce que la main déplace ou agrandit, là où on le voit. Plusieurs nœuds se tiennent par leur
+    /// cadre, dont les coins sont droits.
+    fn ce_que_la_main_tient(&self) -> Option<Tenu> {
+        let board = self.store.active_board()?;
+        let noeuds = self.renderer.noeuds_du_rendu(board);
+        let celui = |id: &str| {
+            let rang = noeuds.index?.rang_de(id)?;
+            noeud_au_rang(board, rang).filter(|noeud| noeud.id() == id)
+        };
+        if let Some(s) = &self.resize_session {
+            let noeud = celui(s.target.id())?;
+            let montree = match noeud {
+                Noeud::Annotation(a) => noeuds.boite_montree(a),
+                _ => None,
+            };
+            return Some(Tenu {
+                boite: montree.or_else(|| noeud.rect())?,
+                rayon: rayon(&noeud),
+            });
+        }
+        let base = self.glisser.base.as_ref()?;
+        let ici = self.glisser.applique;
+        let store = &self.store;
+        let mut choisis = (store.selected_image_ids.iter())
+            .chain(&store.selected_annotation_ids)
+            .chain(&store.selected_folder_ids);
+        let seul = choisis.next().filter(|_| choisis.next().is_none());
+        let noeud = seul.and_then(|id| celui(id));
+        Some(Tenu {
+            boite: base.montree(ici, &base.hauteurs(ici, self.renderer.defilement.murs())),
+            rayon: noeud.as_ref().map_or(0.0, rayon),
         })
     }
 

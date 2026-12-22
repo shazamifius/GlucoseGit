@@ -8,6 +8,7 @@
 //! c'est l'exception de SCALE-1. Les poignées elles-mêmes sont dessinées par
 //! [`super::handles`], aux positions que le test de clic utilise (RESIZE-1).
 
+pub(crate) mod fantome;
 pub mod grid;
 pub(super) mod image;
 pub(super) mod membranes;

@@ -132,7 +132,9 @@ impl GlucoseApp {
         s: &ResizeSession,
     ) -> (Lieux, glucose_core::smart_align::proposition::Proposition) {
         let mut propose = s.propose;
-        if !self.ui.smart_align || angle(&s.target) != 0.0 {
+        // Dans une minimisée, l'aimant ne connaît pas les voisines qu'on y voit : il se tait, comme
+        // pour un glisser.
+        if !self.ui.smart_align || angle(&s.target) != 0.0 || s.reduction.is_some() {
             return ((None, None), propose);
         }
         let rule = self.regle_du_tirage(s, s.delta);

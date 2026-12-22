@@ -92,6 +92,7 @@ impl GlucoseApp {
                         height,
                     },
                     guides: SnapGuides::default(),
+                    tenu: None,
                 });
             }
         }

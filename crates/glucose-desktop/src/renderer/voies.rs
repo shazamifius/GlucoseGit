@@ -281,9 +281,10 @@ fn dessiner_les_reperes_du_geste(
     // 7. Les guides de l'aimant ne sont plus ici : ils passent au-dessus de toute la scène,
     // sur les deux voies (`guides_a_poser`).
 
-    // 7 bis. L'élément à naître sous un outil de création armé (PLACEMENT-1).
-    if let Some(fantome) = overlay.fantome {
-        scene::dessiner_le_fantome(pixmap, theme, fantome, &pass.vp);
+    // 7 bis. L'élément à naître sous un outil de création armé (PLACEMENT-1), ou la place que
+    // l'aimant propose à ce que la main tient.
+    if let Some(place) = overlay.fantome {
+        scene::fantome::dessiner(pixmap, theme, (place, overlay.tenu), &pass.vp);
     }
     // Et le gabarit qui suit le curseur, une boîte par zone (PRESET-1).
     for &zone in overlay.gabarit {
