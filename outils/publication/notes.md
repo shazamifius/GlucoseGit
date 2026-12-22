@@ -1,20 +1,27 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.17** — un texte entre des murs se tape, se lit et s'attrape ; un fichier abîmé s'ouvre ; un `Ctrl+Z` ne se perd plus.
+**Ce qui change depuis la 2.0.4-beta.19** — une faille de sécurité des canevas partagés est corrigée ; un script s'écrit comme du code et ressort comme son fichier.
 
-* **Une image glissée d'une page web arrive, et en grand.** L'image se pose tout de suite, puis la plus grande que le site garde prend sa place ; un seul `Ctrl+Z` les retire. Si le site refuse, Glucose le dit et garde le lien. Essayé sous Linux avec Brave et Firefox, sur Wikipédia et Unsplash ; pas encore sur un vrai Windows, ni sur Pinterest.
-* **La minicarte prend la taille que vous voulez** : le mot GLUCOSE, « Réglages… », « Minicarte ».
-* **L'aimant est moins bavard.** Une membrane glissée sur une autre s'aligne sur elle, plus sur les petits textes qu'elle contient.
-* **Un `Ctrl+Z` ne se perd plus.** Un clic qui ne changeait rien, dans le vide ou sur un nœud déjà choisi, comptait comme un geste : le `Ctrl+Z` suivant ne faisait rien. Il ne compte plus.
-* **Un fichier aux nombres absurdes s'ouvre.** Une place, une taille ou une épaisseur impossibles sont ramenées dans le monde, et Glucose le dit.
-* **Taper contre un mur** (une photo verrouillée, le bord du monde) : le texte monte, passe à la ligne ou s'élargit du côté libre, sans rien recouvrir. Pris de partout, il défile dans sa boîte : la molette, ou « ↓ 3 LIGNES » qu'on touche.
-* **Un texte s'attrape là où on le voit.** Quand un texte se montre plus haut que sa taille enregistrée, le clic, les poignées, le cadre, les flèches, l'aimant et l'export suivent ce qui est à l'écran, et il ne disparaît plus au bord de la vue.
-* **Tous les onglets s'atteignent, même au téléphone** : ceux qui ne tiennent pas dans la rangée sont derrière « … 12 », qui ouvre la liste entière. Vu à la taille d'un téléphone sur l'ordinateur, pas encore sur un vrai.
-* **Ouvrir deux fois le même document** n'ouvre plus une seconde fenêtre vide : celle qui le tient déjà clignote et le dit. Essayé sous Linux, pas encore sur Windows ni sur un Mac.
-* **La vue ne tremble plus** quand elle suit la frappe au bord de l'écran.
-* **Une flèche courbe** aux étapes confondues, dans un fichier abîmé, ne fige plus l'application.
+**Une faille de sécurité des canevas partagés est corrigée : mettez à jour toutes vos machines.**
 
-**À essayer, si vous le pouvez** : glisser une image de Pinterest, ou d'un autre site, dans Glucose, et dire si elle arrive nette. Puis déplacer un nœud, cliquer trois fois dans le vide, puis `Ctrl+Z` deux fois : la première rend la sélection, la seconde ramène le nœud. Sur le téléphone, avec beaucoup d'onglets, toucher « … » au bout de la rangée et en choisir un.
+**Ce que cette correction vous demande, une seule fois :**
+* un dossier du disque, ou une vidéo gardée à côté, posés avant cette version ne se montrent plus d'eux-mêmes : posez-les à nouveau ;
+* une tuile de fichier posée avant demande, au premier double-clic, si vous voulez montrer son fichier.
+
+Et chaque fois que vous déplacez un document avec votre gestionnaire de fichiers, ses dossiers du disque et ses vidéos à côté sont à poser à nouveau ; un changement de nom fait dans Glucose les garde.
+
+Vos photos et vos vidéos rangées dans le document ne bougent pas.
+
+**Le reste :**
+
+* **Un script s'écrit comme du code.** Dans un script déposé, `Tab` ajoute un retrait, `Maj+Tab` en retire un, `Entrée` garde celui de la ligne.
+* **Un script ressort comme son fichier.** Glissez-le hors de Glucose, dans un dossier ou un logiciel : c'est `joints.py`, avec ce que vous y avez changé. `Ctrl+C` reste du texte. Les `.mel` de Maya se lisent.
+* **Un vieux script garde ses accents**, et Glucose dit quand il a changé l'encodage d'un fichier ou coupé un fichier trop long.
+* **Une image prise sur une page web** ne peut plus faire demander à Glucose une adresse de votre réseau.
+
+**Vous venez de la beta.17 ?** Tout ce que la [2.0.4-beta.19](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.19) apportait est là aussi : l'image glissée d'une page web, la minicarte à votre taille, l'aimant moins bavard, les `Ctrl+Z` qui ne se perdent plus, tous les onglets au téléphone.
+
+**À essayer, si vous le pouvez** : déposer un script `.py`, y changer une ligne, puis le glisser hors de Glucose dans un dossier, et dire s'il s'ouvre comme avant. Et glisser une image de Pinterest dans Glucose, et dire si elle arrive nette.
 
 **Une fenêtre d'avant la bêta 14 et une d'après ne se préviennent pas** quand elles ouvrent le même document : mettez à jour toutes vos machines.
 
@@ -23,3 +30,4 @@
 **Vous venez de la beta.7 ou d'avant ?** Le serveur de partage a changé à la beta.8 : mettez à jour toutes vos machines, téléphone compris. Après ce changement, un élément retiré sur une machine peut revenir d'une autre, et un élément différent des deux côtés est gardé en double.
 
 **Encore connu** : dans un canevas partagé, une photo dont personne de connecté n'a les octets reste grise jusqu'au retour de quelqu'un qui les a ; la Time Machine d'un appareil qui a rejoint un canevas ne montre que les gestes faits depuis qu'il l'a rejoint ; une famille d'émojis (👨‍👩‍👧) s'affiche en personnes côte à côte ; sur les très grandes cartes, le zoom a encore des à-coups ; en tapant vite entre des nœuds voisins, une lettre peut faire sauter ses voisins d’un cran ; au téléphone, un très long texte peut encore ralentir la frappe ; une photo tournée n'est pas encore bornée par le bord du monde. Juste après un changement de nom, un Ctrl+Z rend l'ancien nom à la bande d'un rideau, et un second changement de nom ne la rattrape plus.
+
