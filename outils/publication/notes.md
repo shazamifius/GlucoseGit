@@ -1,27 +1,15 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.19** — une faille de sécurité des canevas partagés est corrigée ; un script s'écrit comme du code et ressort comme son fichier.
+**Ce qui change depuis la 2.0.4-beta.20** — une membrane choisie avec son contenu ne se vide plus quand on la glisse ; une image retouchée puis reposée se montre.
 
-**Une faille de sécurité des canevas partagés est corrigée : mettez à jour toutes vos machines.**
+* **Une membrane garde ce qu'elle contient.** Tracer un rectangle autour d'une membrane, puis glisser le tout, faisait sortir ses éléments : ils restaient à leur place, mais ne la suivaient plus. Ils y restent maintenant, sous-membranes comprises. Un élément sorti ainsi avec une version d'avant est à remettre : glissez-le un peu, dans sa membrane.
+* **Une image retouchée se montre.** Reposer un fichier du même nom, changé entre-temps, montrait encore l'ancienne image. Les deux sont là, chacune la sienne.
+* **Le nom de vos dossiers ne part plus** avec les images que vous posez dans un canevas partagé. Le tri « Chemin » d'« Ordonner » s'appelle donc « Dossier » : il garde ensemble les images d'un même dossier, sans suivre l'ordre alphabétique des dossiers.
+* **Un vieux script ressort identique à son fichier**, même s'il n'est pas en UTF-8 et ne le dit pas. Un signe que son encodage n'a pas le fait passer en UTF-8, et Glucose le dit.
 
-**Ce que cette correction vous demande, une seule fois :**
-* un dossier du disque, ou une vidéo gardée à côté, posés avant cette version ne se montrent plus d'eux-mêmes : posez-les à nouveau ;
-* une tuile de fichier posée avant demande, au premier double-clic, si vous voulez montrer son fichier.
+**Vous venez de la beta.19 ou d'avant ? Une faille de sécurité des canevas partagés est corrigée depuis la [2.0.4-beta.20](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.20) : mettez à jour toutes vos machines.** Cette correction vous demande, une seule fois, de poser à nouveau vos dossiers du disque et vos vidéos gardées à côté ; la page de la beta.20 dit le détail.
 
-Et chaque fois que vous déplacez un document avec votre gestionnaire de fichiers, ses dossiers du disque et ses vidéos à côté sont à poser à nouveau ; un changement de nom fait dans Glucose les garde.
-
-Vos photos et vos vidéos rangées dans le document ne bougent pas.
-
-**Le reste :**
-
-* **Un script s'écrit comme du code.** Dans un script déposé, `Tab` ajoute un retrait, `Maj+Tab` en retire un, `Entrée` garde celui de la ligne.
-* **Un script ressort comme son fichier.** Glissez-le hors de Glucose, dans un dossier ou un logiciel : c'est `joints.py`, avec ce que vous y avez changé. `Ctrl+C` reste du texte. Les `.mel` de Maya se lisent.
-* **Un vieux script garde ses accents**, et Glucose dit quand il a changé l'encodage d'un fichier ou coupé un fichier trop long.
-* **Une image prise sur une page web** ne peut plus faire demander à Glucose une adresse de votre réseau.
-
-**Vous venez de la beta.17 ?** Tout ce que la [2.0.4-beta.19](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.19) apportait est là aussi : l'image glissée d'une page web, la minicarte à votre taille, l'aimant moins bavard, les `Ctrl+Z` qui ne se perdent plus, tous les onglets au téléphone.
-
-**À essayer, si vous le pouvez** : déposer un script `.py`, y changer une ligne, puis le glisser hors de Glucose dans un dossier, et dire s'il s'ouvre comme avant. Et glisser une image de Pinterest dans Glucose, et dire si elle arrive nette.
+**À essayer, si vous le pouvez** : tracer un rectangle autour d'une membrane et de son contenu, glisser le tout, puis déplacer la membrane seule, et dire si tout la suit. Et retoucher une image, la reposer sous le même nom, et dire si la nouvelle se montre.
 
 **Une fenêtre d'avant la bêta 14 et une d'après ne se préviennent pas** quand elles ouvrent le même document : mettez à jour toutes vos machines.
 
