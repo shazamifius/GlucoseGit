@@ -30,6 +30,12 @@ impl std::fmt::Display for HeureLocale {
     }
 }
 
+/// La date de l'instant `secondes` (depuis 1970) à l'horloge de l'utilisateur : `25/09/2026`.
+pub fn date_locale(secondes: u64) -> Option<String> {
+    let h = heure_locale(i64::try_from(secondes).ok()?.checked_mul(1000)?)?;
+    Some(format!("{:02}/{:02}/{}", h.jour, h.mois, h.annee))
+}
+
 /// L'heure locale de l'instant `instant_ms` (millisecondes Unix), ou `None` si le système ne
 /// la donne pas.
 pub fn heure_locale(instant_ms: i64) -> Option<HeureLocale> {

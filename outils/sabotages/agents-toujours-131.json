@@ -82,8 +82,8 @@
  {
   "nom": "AGENTS-TOUJOURS — la question qui retire ne le dit pas",
   "fichier": "crates/glucose-desktop/src/app/agents.rs",
-  "avant": "            noms.insert(0, toujours_dit(agents.toujours.rate.as_deref()));\n",
-  "apres": "",
+  "avant": "            noms.insert(\n                0,",
+  "apres": "            let _ = (\n                0,",
   "cmd": [
    "cargo",
    "test",

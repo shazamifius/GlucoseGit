@@ -51,7 +51,10 @@ impl GlucoseApp {
         if ia.is_empty() {
             texte.push_str("Les IA de la porte : aucune.\n\n");
         } else {
-            texte.push_str(&format!("Les IA de la porte : {}.\n\n", ia.len()));
+            texte.push_str(&format!(
+                "Les IA de la porte :\n{}\n\n",
+                crate::app::porte_publique::une_ligne_par_ia(&ia)
+            ));
             for (i, a) in ia.iter().enumerate() {
                 let reponse = Reponse::Choix(RETIRER_IA + i);
                 liste.push((format!("Retirer {}", a.signature()), reponse));

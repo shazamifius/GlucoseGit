@@ -181,6 +181,19 @@ fn echanger(r: &Requete, c: &Contexte<'_>) -> Result<Json, Refus> {
     Ok(reponse)
 }
 
+/// L'accord de cette clé, son passage noté. Une date qui ne s'écrit pas ne ferme pas la porte : elle
+/// se dit au journal, et l'accès, lui, est déjà donné.
+fn entrer(cle: &str, c: &Contexte<'_>) -> Option<Accord> {
+    let mut g = c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
+    let (accord, a_ecrire) = g.etat.passer(cle, c.maintenant)?;
+    if a_ecrire {
+        if let Err(e) = accords::enregistrer(c.fichier, &g.etat) {
+            crate::dire_erreur!("[Glucose] porte publique, le dernier passage : {e}");
+        }
+    }
+    Some(accord)
+}
+
 /// **La porte MCP** : la clé d'abord (sinon `401`, qui lance l'autorisation chez l'IA), puis le
 /// message, puis l'outil — par la boîte aux lettres, comme pour un agent de cette machine.
 fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
@@ -188,10 +201,7 @@ fn mcp(r: &Requete, c: &Contexte<'_>) -> Reponse {
         v.strip_prefix("Bearer ")
             .or_else(|| v.strip_prefix("bearer "))
     });
-    let accord: Option<Accord> = cle.and_then(|k| {
-        let g = c.guichet.lock().unwrap_or_else(PoisonError::into_inner);
-        g.etat.accord_de(k).cloned()
-    });
+    let accord = cle.and_then(|k| entrer(k, c));
     // Le défi (`www-authenticate`) et la découverte qu'il nomme se déduisent de l'adresse : le
     // relais les répond seul, même quand Glucose dort (🐞 141, `outils/porte/src/decouverte.js`).
     let Some(accord) = accord else {

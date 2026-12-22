@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
+mod passage;
+
 /// Une application dont la boîte reçoit ce qu'une épreuve y dépose.
 pub(super) fn app_et_boite() -> (GlucoseApp, Boite) {
     let mut app = GlucoseApp::new();

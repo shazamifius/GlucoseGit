@@ -198,8 +198,8 @@
   {
     "nom": "PUBLIQUE-1 — Clé : n'importe quelle clé ouvre la porte d'une IA",
     "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
-    "avant": "        g.etat.accord_de(k).cloned()",
-    "apres": "        g.etat.accords.first().cloned()",
+    "avant": "    let (accord, a_ecrire) = g.etat.passer(cle, c.maintenant)?;",
+    "apres": "    let _ = cle;\n    let (accord, a_ecrire) = (g.etat.accords.first().cloned()?, false);",
     "cmd": [
       "cargo",
       "test",

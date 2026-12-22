@@ -2,10 +2,12 @@
 //! machine, « Collaborer », la porte ouverte, une IA qui s'inscrit et demande la porte, la
 //! question avec son code, la clé, puis un geste signé de son nom — et la porte retirée, fermée.
 
+use super::{issue_de, question_d_accord};
 use crate::agents::json::Json;
-use crate::agents::publique::accords::{self, Etat};
+use crate::agents::publique::accords::{self, Droits, Duree, Etat};
 use crate::agents::publique::http::{formulaire, pourcent};
 use crate::agents::publique::lien::EtatDuLien;
+use crate::agents::publique::oauth::Issue;
 use crate::agents::Boite;
 use crate::app::agents::Agents;
 use crate::app::GlucoseApp;
@@ -286,7 +288,18 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         "le code de sa page : {}",
         q.titre
     );
-    repondre(&mut app, Reponse::Choix(0));
+    let choix: Vec<&str> = q.choix.iter().map(|(dit, _)| dit.as_str()).collect();
+    assert_eq!(
+        choix,
+        [
+            "Lire seulement, pour cette fois",
+            "Lire et écrire, pour cette fois",
+            "Lire seulement, jusqu'à ce que je la retire",
+            "Lire et écrire, jusqu'à ce que je la retire",
+            "Refuser"
+        ]
+    );
+    repondre(&mut app, Reponse::Choix(3));
 
     // La page reçoit le code d'autorisation ; l'IA l'échange contre sa clé.
     let attente = Json::objet([("demande", Json::from(demande))]).ecrire();
@@ -417,7 +430,10 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
     // bouton la retire, et la page se rouvre sans elle.
     app.montrer_collaborer();
     repondre(&mut app, Reponse::Choix(23));
-    assert!(texte_de_la_question(&app).contains("Les IA de la porte : 1"));
+    let acces = texte_de_la_question(&app);
+    let dit =
+        "• Claude (claude.ai) : lire et écrire, jusqu'à ce que tu la retires ; dernier passage le ";
+    assert!(acces.contains(dit), "{acces}");
     let boutons: Vec<String> = app
         .ui
         .question
@@ -566,4 +582,30 @@ fn test_143_le_dialogue_de_la_porte_dit_le_lien_d_a_present() {
         "{texte}"
     );
     let _ = std::fs::remove_dir_all(&dossier);
+}
+
+/// **Chaque réponse donne ce que sa ligne dit** : les droits, et jusqu'à quand.
+#[test]
+fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
+    let question = question_d_accord("123", "Claude", "claude.ai");
+    for (dit, reponse) in question.choix {
+        let accord = match issue_de(reponse) {
+            Issue::Accordee(droits, duree) => Some((droits, duree)),
+            _ => None,
+        };
+        let attendu = (dit != "Refuser").then_some((
+            if dit.starts_with("Lire et écrire") {
+                Droits::Ecrire
+            } else {
+                Droits::Lire
+            },
+            if dit.ends_with("pour cette fois") {
+                Duree::CetteFois
+            } else {
+                Duree::JusquAuRetrait
+            },
+        ));
+        assert_eq!(accord, attendu, "{dit}");
+    }
+    assert_eq!(issue_de(Reponse::Annuler), Issue::Refusee, "Échap refuse");
 }

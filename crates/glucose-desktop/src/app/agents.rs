@@ -38,6 +38,9 @@ pub struct Agents {
     _porte: Option<Porte>,
     /// L'accord de l'utilisateur, par agent, jusqu'à la fermeture de Glucose.
     accords: HashMap<String, bool>,
+    /// Le dernier appel servi à un programme de cette machine : son nom, et quand (secondes depuis
+    /// 1970). Depuis l'ouverture de Glucose seulement, comme ces accords.
+    servis: HashMap<String, u64>,
     /// **« Toujours, dans ce document »** (AGENTS-TOUJOURS, fiche 131) : les documents où tout
     /// programme de la machine travaille sans question — lus au vrai lancement seulement ; une
     /// épreuve qui n'en pose pas ne lit ni n'écrit jamais le dossier de l'utilisateur.
@@ -312,7 +315,10 @@ impl GlucoseApp {
             let client = d.appel.client.clone();
             return refuser(d, &client, LECTURE_SEULE);
         }
-        if !d.appel.portee.machine {
+        if d.appel.portee.machine {
+            let client = d.appel.client.clone();
+            self.lancement.agents.servis.insert(client, a_present());
+        } else {
             // L'onglet que l'appel vise : le sien, ou celui qu'il regarde.
             let onglet = d.appel.arguments.get("tableau").and_then(Json::as_str);
             let onglet = onglet.map_or_else(
@@ -420,10 +426,20 @@ impl GlucoseApp {
         let mut noms: Vec<String> = agents
             .autorises()
             .iter()
-            .map(|c| format!("« {c} »"))
+            .map(|c| format!("« {c} » ({})", passage(agents.servis.get(*c).copied())))
             .collect();
         if agents.toujours.vaut(&self.store.identite) {
-            noms.insert(0, toujours_dit(agents.toujours.rate.as_deref()));
+            let dit = toujours_dit(agents.toujours.rate.as_deref());
+            let dernier = agents.servis.iter().max_by_key(|(_, quand)| **quand);
+            noms.insert(
+                0,
+                match dernier {
+                    Some((c, quand)) => {
+                        format!("{dit} (le dernier : « {c} », {})", passage(Some(*quand)))
+                    }
+                    None => format!("{dit} ({})", passage(None)),
+                },
+            );
         }
         noms
     }
@@ -487,6 +503,22 @@ fn agents_durable(app: &GlucoseApp) -> bool {
         .agents
         .toujours
         .peut_retenir(&app.store.identite)
+}
+
+/// Les secondes depuis 1970.
+fn a_present() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// Le dernier passage d'un programme, en mots.
+fn passage(quand: Option<u64>) -> String {
+    match quand.map(crate::plateforme::heure::date_locale) {
+        None => "aucun passage depuis l'ouverture de Glucose".into(),
+        Some(Some(jour)) => format!("dernier passage le {jour}"),
+        Some(None) => "déjà venu".into(),
+    }
 }
 
 /// L'accord durable, dit dans la question qui le retire — et s'il n'a pas pu se retenir.

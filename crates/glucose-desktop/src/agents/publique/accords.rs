@@ -7,6 +7,7 @@
 //! recevrait les demandes adressées à ce Glucose — pas son canevas, que personne d'autre ne tient.
 
 use crate::agents::json::Json;
+use crate::plateforme::heure::date_locale;
 use glucose_core::encodage::{base64, base64_adresse};
 use glucose_core::hash::{hex_of, sha256};
 
@@ -29,6 +30,26 @@ impl Droits {
     }
 }
 
+/// **Jusqu'à quand l'accord vaut.** Un accord d'une fois vit en mémoire seulement : aucun arrêt de
+/// Glucose, même brutal, ne peut le laisser derrière lui.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Duree {
+    /// Jusqu'à ce que Glucose, ou sa porte, se ferme.
+    CetteFois,
+    /// Jusqu'à ce que l'utilisateur le retire.
+    JusquAuRetrait,
+}
+
+/// **La dernière fois qu'une clé a servi** : c'est ce qui dit quel accès ne sert plus à rien.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Passage {
+    /// L'accord date d'avant que Glucose ne le note.
+    Inconnu,
+    Jamais,
+    /// En secondes depuis 1970.
+    Le(u64),
+}
+
 /// **Une IA qui a ta porte.**
 #[derive(Debug, Clone, PartialEq)]
 pub struct Accord {
@@ -45,12 +66,35 @@ pub struct Accord {
     pub empreinte: String,
     /// Depuis quand, en secondes depuis 1970.
     pub depuis: u64,
+    pub duree: Duree,
+    pub servi: Passage,
 }
 
 impl Accord {
     /// **Le nom sous lequel elle signe ses gestes** (MAIN-1) : « Claude (claude.ai) ».
     pub fn signature(&self) -> String {
         format!("{} ({})", self.nom, self.hote)
+    }
+
+    /// **Cet accès, en une ligne** : qui, ce qu'il permet, jusqu'à quand, et s'il sert encore.
+    pub fn en_mots(&self) -> String {
+        let droits = match self.droits {
+            Droits::Ecrire => "lire et écrire",
+            Droits::Lire => "lire seulement",
+        };
+        let duree = match self.duree {
+            Duree::CetteFois => "pour cette fois",
+            Duree::JusquAuRetrait => "jusqu'à ce que tu la retires",
+        };
+        let servi = match self.servi {
+            Passage::Inconnu => "dernier passage inconnu".to_string(),
+            Passage::Jamais => "pas encore venue".to_string(),
+            Passage::Le(t) => date_locale(t).map_or_else(
+                || "déjà venue".to_string(),
+                |jour| format!("dernier passage le {jour}"),
+            ),
+        };
+        format!("{} : {droits}, {duree} ; {servi}", self.signature())
     }
 }
 
@@ -88,10 +132,15 @@ impl Etat {
         base64_adresse(&self.secret)
     }
 
-    /// L'IA à qui appartient cette clé d'accès, s'il en est une.
-    pub fn accord_de(&self, cle: &str) -> Option<&Accord> {
+    /// **Une clé se présente** : l'accord qu'elle ouvre, et s'il faut l'écrire. Le passage se note
+    /// à chaque fois, mais ne s'écrit qu'au changement de date : une IA qui travaille se présente
+    /// plusieurs fois par seconde, et la liste ne montre que le jour.
+    pub fn passer(&mut self, cle: &str, maintenant: u64) -> Option<(Accord, bool)> {
         let e = empreinte(cle);
-        self.accords.iter().find(|a| a.empreinte == e)
+        let a = self.accords.iter_mut().find(|a| a.empreinte == e)?;
+        let deja = matches!(a.servi, Passage::Le(t) if date_locale(t) == date_locale(maintenant));
+        a.servi = Passage::Le(maintenant);
+        Some((a.clone(), !deja && a.duree == Duree::JusquAuRetrait))
     }
 
     /// **Donne la porte** : une IA déjà venue sous le même nom d'identité reprend sa place —
@@ -118,19 +167,27 @@ impl Etat {
         })
     }
 
+    /// L'état à garder sur le disque ; un accord d'une fois n'y entre jamais.
     pub fn ecrire(&self) -> String {
         let accords = self
             .accords
             .iter()
+            .filter(|a| a.duree == Duree::JusquAuRetrait)
             .map(|a| {
-                Json::objet([
+                let mut champs = vec![
                     ("client_id", Json::from(a.client_id.as_str())),
                     ("nom", Json::from(a.nom.as_str())),
                     ("hote", Json::from(a.hote.as_str())),
                     ("droits", Json::from(a.droits.mot())),
                     ("empreinte", Json::from(a.empreinte.as_str())),
                     ("depuis", Json::Nombre(a.depuis as f64)),
-                ])
+                ];
+                match a.servi {
+                    Passage::Inconnu => {}
+                    Passage::Jamais => champs.push(("servi", Json::Nombre(0.0))),
+                    Passage::Le(t) => champs.push(("servi", Json::Nombre(t as f64))),
+                }
+                Json::objet(champs)
             })
             .collect();
         Json::objet([
@@ -156,6 +213,12 @@ fn accord_lu(j: &Json) -> Option<Accord> {
         droits,
         empreinte: texte("empreinte")?,
         depuis: j.get("depuis").and_then(Json::as_f64).unwrap_or(0.0) as u64,
+        duree: Duree::JusquAuRetrait,
+        servi: match j.get("servi").and_then(Json::as_f64) {
+            None => Passage::Inconnu,
+            Some(t) if t < 1.0 => Passage::Jamais,
+            Some(t) => Passage::Le(t as u64),
+        },
     })
 }
 

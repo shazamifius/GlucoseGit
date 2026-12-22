@@ -6,7 +6,7 @@
 //! (`porte-publique.json`), dans le guichet du lien quand elle est ouverte — et le guichet
 //! l'écrit à chaque accord.
 
-use crate::agents::publique::accords::{self, Droits, Etat};
+use crate::agents::publique::accords::{self, Accord, Droits, Duree, Etat};
 use crate::agents::publique::lien::{self, EtatDuLien};
 use crate::agents::publique::oauth::Issue;
 use crate::app::GlucoseApp;
@@ -14,9 +14,31 @@ use crate::ui::question::{Question, Reponse, Suite};
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
-/// La question d'accord : les trois réponses.
-const LIRE_ET_ECRIRE: Reponse = Reponse::Choix(0);
-const LIRE_SEULEMENT: Reponse = Reponse::Choix(1);
+/// Ce que la question d'accord propose, refus à part : le rang d'une ligne est sa réponse. **La
+/// plus prudente d'abord** : c'est celle que prend la touche Entrée, et l'ordre suit ce qu'on donne
+/// — d'abord ce qui finit tout seul, ensuite ce qui reste.
+const ACCORDS: [(&str, Droits, Duree); 4] = [
+    (
+        "Lire seulement, pour cette fois",
+        Droits::Lire,
+        Duree::CetteFois,
+    ),
+    (
+        "Lire et écrire, pour cette fois",
+        Droits::Ecrire,
+        Duree::CetteFois,
+    ),
+    (
+        "Lire seulement, jusqu'à ce que je la retire",
+        Droits::Lire,
+        Duree::JusquAuRetrait,
+    ),
+    (
+        "Lire et écrire, jusqu'à ce que je la retire",
+        Droits::Ecrire,
+        Duree::JusquAuRetrait,
+    ),
+];
 /// La question de la porte ouverte.
 const COPIER: Reponse = Reponse::Choix(0);
 const VOIR_LES_IA: Reponse = Reponse::Choix(1);
@@ -160,11 +182,7 @@ impl GlucoseApp {
         if accords.is_empty() {
             return "Aucune IA n'a encore ta porte.".into();
         }
-        let noms: Vec<String> = accords
-            .iter()
-            .map(|a| format!("{} — {}", a.signature(), mots_des_droits(a.droits)))
-            .collect();
-        format!("Ont ta porte : {}.", noms.join(" ; "))
+        format!("Ont ta porte :\n{}", une_ligne_par_ia(&accords))
     }
 
     /// Sa réponse à la question de la porte.
@@ -243,9 +261,11 @@ impl GlucoseApp {
         let texte = if accords.is_empty() {
             "Aucune IA n'a ta porte.".to_string()
         } else {
-            "Une IA retirée perd sa clé à la seconde : sa prochaine demande est refusée, et elle \
-             devra te redemander la porte."
-                .to_string()
+            format!(
+                "{}\n\nUne IA retirée perd sa clé à la seconde : sa prochaine demande est refusée, \
+                 et elle devra te redemander la porte.",
+                une_ligne_par_ia(&accords)
+            )
         };
         let question = Question {
             titre: "Les IA qui ont ta porte".into(),
@@ -308,11 +328,7 @@ impl GlucoseApp {
 
     /// **Sa réponse à une IA** : elle part au guichet, où la page de l'IA la lira. Échap refuse.
     pub(crate) fn repondre_a_l_ia(&mut self, demande: &str, reponse: Reponse) {
-        let issue = match reponse {
-            LIRE_ET_ECRIRE => Issue::Accordee(Droits::Ecrire),
-            LIRE_SEULEMENT => Issue::Accordee(Droits::Lire),
-            _ => Issue::Refusee,
-        };
+        let issue = issue_de(reponse);
         if let Some(l) = &self.lancement.agents.publique {
             let mut g = l.guichet.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(a) = g.autorisations.iter_mut().find(|a| a.demande == demande) {
@@ -358,11 +374,23 @@ impl GlucoseApp {
     }
 }
 
-fn mots_des_droits(d: Droits) -> &'static str {
-    match d {
-        Droits::Ecrire => "lire et écrire",
-        Droits::Lire => "lire seulement",
-    }
+pub(crate) fn une_ligne_par_ia(accords: &[Accord]) -> String {
+    let lignes: Vec<String> = accords
+        .iter()
+        .map(|a| format!("• {}", a.en_mots()))
+        .collect();
+    lignes.join("\n")
+}
+
+/// Ce que sa réponse donne à l'IA ; tout ce qui n'est pas un accord proposé refuse.
+fn issue_de(reponse: Reponse) -> Issue {
+    let accord = match reponse {
+        Reponse::Choix(i) => ACCORDS.get(i),
+        _ => None,
+    };
+    accord.map_or(Issue::Refusee, |&(_, droits, duree)| {
+        Issue::Accordee(droits, duree)
+    })
 }
 
 /// **La question d'accord** : qui, d'où, le code de sa page — et ce que chaque réponse donne.
@@ -375,14 +403,16 @@ fn question_d_accord(code: &str, nom: &str, hote: &str) -> Question {
         texte: format!(
             "« {nom} », depuis {hote}, demande l'accès au document ouvert : le lire, et y \
              travailler sous tes yeux.\n\nLa page de ton IA montre-t-elle le même code ? Sinon, \
-             refuse.\n\nChacun de ses gestes sera signé de son nom et s'annulera par Ctrl+Z ; \
-             Collaborer la retire quand tu veux."
+             refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Chacun de \
+             ses gestes sera signé de son nom et s'annulera par Ctrl+Z ; Collaborer la retire \
+             quand tu veux."
         ),
-        choix: vec![
-            ("Lire et écrire".into(), LIRE_ET_ECRIRE),
-            ("Lire seulement".into(), LIRE_SEULEMENT),
-            ("Refuser".into(), Reponse::Non),
-        ],
+        choix: ACCORDS
+            .iter()
+            .enumerate()
+            .map(|(i, (dit, ..))| (dit.to_string(), Reponse::Choix(i)))
+            .chain([("Refuser".to_string(), Reponse::Non)])
+            .collect(),
         ..Default::default()
     }
 }

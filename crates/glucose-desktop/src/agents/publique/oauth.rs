@@ -17,7 +17,7 @@
 //!
 //! Ce module est pur : le temps et le document d'identité lui sont donnés.
 
-use super::accords::{empreinte, Accord, Droits, Etat};
+use super::accords::{empreinte, Accord, Droits, Duree, Etat, Passage};
 use super::Adresses;
 use crate::agents::json::Json;
 use glucose_core::encodage::{base64, base64_adresse};
@@ -48,7 +48,7 @@ pub struct Client {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Issue {
     Attente,
-    Accordee(Droits),
+    Accordee(Droits, Duree),
     Refusee,
 }
 
@@ -71,6 +71,7 @@ struct Code {
     empreinte: String,
     client: Client,
     droits: Droits,
+    duree: Duree,
     defi: String,
     ne: Instant,
 }
@@ -414,14 +415,14 @@ pub fn attendre(
             "cette demande n'existe plus : recommence depuis ton IA",
         ));
     };
-    let droits = match g.autorisations[i].issue {
+    let accordee = match g.autorisations[i].issue {
         Issue::Attente => return Ok(Json::objet([("etat", Json::from("attente"))])),
         Issue::Refusee => None,
-        Issue::Accordee(d) => Some(d),
+        Issue::Accordee(droits, duree) => Some((droits, duree)),
     };
     let a = g.autorisations.remove(i);
     let etat_client = a.etat_client.as_deref();
-    let Some(droits) = droits else {
+    let Some((droits, duree)) = accordee else {
         let r = retour_avec(
             &a.client,
             etat_client,
@@ -439,6 +440,7 @@ pub fn attendre(
         empreinte: empreinte(&code),
         client: a.client,
         droits,
+        duree,
         defi: a.defi,
         ne: maintenant,
     });
@@ -496,6 +498,8 @@ pub fn echanger(
         droits: c.droits,
         empreinte: empreinte(&cle),
         depuis,
+        duree: c.duree,
+        servi: Passage::Jamais,
     };
     g.etat.accorder(accord.clone());
     let reponse = Json::objet([

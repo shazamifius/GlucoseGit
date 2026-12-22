@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "un accord d'une fois va au disque",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": ".filter(|a| a.duree == Duree::JusquAuRetrait)",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "la durée choisie se perd en route",
+  "fichier": "crates/glucose-desktop/src/agents/publique/oauth.rs",
+  "avant": "        duree: c.duree,",
+  "apres": "        duree: Duree::JusquAuRetrait,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "le passage s'écrit à chaque fois",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "!deja && a.duree",
+  "apres": "a.duree",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "le passage d'un accord d'une fois s'écrit",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "!deja && a.duree == Duree::JusquAuRetrait",
+  "apres": "!deja",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "le passage ne se note pas",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "        a.servi = Passage::Le(maintenant);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "un accord d'avant se dit jamais venu",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "            None => Passage::Inconnu,",
+  "apres": "            None => Passage::Jamais,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "le passage écrit ne se relit pas",
+  "fichier": "crates/glucose-desktop/src/agents/publique/accords.rs",
+  "avant": "Some(t) => Passage::Le(t as u64),",
+  "apres": "Some(_) => Passage::Jamais,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "le disque plein ferme la porte",
+  "fichier": "crates/glucose-desktop/src/agents/publique/http.rs",
+  "avant": "            crate::dire_erreur!(\"[Glucose] porte publique, le dernier passage : {e}\");",
+  "apres": "            crate::dire_erreur!(\"[Glucose] {e}\");\n            return None;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "duree"
+  ]
+ },
+ {
+  "nom": "deux réponses échangées",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "Reponse::Choix(i) => ACCORDS.get(i),",
+  "apres": "Reponse::Choix(i) => ACCORDS.get(3 - i),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "porte_publique"
+  ]
+ },
+ {
+  "nom": "la page des accès ne dit plus qui",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/acces.rs",
+  "avant": "une_ligne_par_ia(&ia)",
+  "apres": "une_ligne_par_ia(&[])",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "porte_publique"
+  ]
+ },
+ {
+  "nom": "un programme servi ne se note pas",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "            self.lancement.agents.servis.insert(client, a_present());",
+  "apres": "            drop(client);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passage"
+  ]
+ },
+ {
+  "nom": "le dernier venu est le plus ancien",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "servis.iter().max_by_key",
+  "apres": "servis.iter().min_by_key",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passage"
+  ]
+ }
+]

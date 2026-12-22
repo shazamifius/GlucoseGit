@@ -2,7 +2,7 @@
 //! la découverte, la demande de Claude, le code, la réponse de l'utilisateur, l'échange de la clé,
 //! puis les outils, dans leur portée.
 
-use super::accords::{Accord, Droits, Etat};
+use super::accords::{Droits, Duree, Etat};
 use super::http::{traiter, Contexte, Requete};
 use super::oauth::{Guichet, Issue};
 use super::Adresses;
@@ -12,6 +12,8 @@ use glucose_core::encodage::base64_adresse;
 use glucose_core::hash::sha256;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+
+mod duree;
 
 const RACINE: &str = "https://relais.exemple";
 const CLAUDE: &str = "https://claude.ai/oauth/mcp-oauth-client-metadata";
@@ -124,8 +126,12 @@ impl Banc {
 
     /// Tout le chemin, jusqu'à la clé.
     fn obtenir_une_cle(&self, droits: Droits) -> String {
+        self.obtenir_une_cle_pour(droits, Duree::JusquAuRetrait)
+    }
+
+    fn obtenir_une_cle_pour(&self, droits: Droits, duree: Duree) -> String {
         let (_, d) = self.demander(CLAUDE, RETOUR);
-        self.repondre(Issue::Accordee(droits));
+        self.repondre(Issue::Accordee(droits, duree));
         let e = self.attendre(d.get("demande").and_then(Json::as_str).expect("demande"));
         let code = code_de(
             e.get("redirection")
@@ -220,7 +226,7 @@ fn claude_obtient_une_cle_par_le_clic_de_l_utilisateur_et_signe_de_son_nom() {
         b.attendre(&demande).get("etat").and_then(Json::as_str),
         Some("attente")
     );
-    b.repondre(Issue::Accordee(Droits::Ecrire));
+    b.repondre(Issue::Accordee(Droits::Ecrire, Duree::JusquAuRetrait));
     let e = b.attendre(&demande);
     assert_eq!(e.get("etat").and_then(Json::as_str), Some("accorde"));
     let redirection = e
@@ -251,7 +257,11 @@ fn claude_obtient_une_cle_par_le_clic_de_l_utilisateur_et_signe_de_son_nom() {
     assert!(!disque.contains(&cle));
     let relu = Etat::lire(&disque).expect("relisible");
     assert_eq!(
-        relu.accord_de(&cle).map(Accord::signature).as_deref(),
+        relu.accords
+            .iter()
+            .find(|a| a.empreinte == super::accords::empreinte(&cle))
+            .map(|a| a.signature())
+            .as_deref(),
         Some("Claude (claude.ai)")
     );
     // Le code ne sert qu'une fois.
@@ -290,7 +300,7 @@ fn claude_obtient_une_cle_par_le_clic_de_l_utilisateur_et_signe_de_son_nom() {
 fn un_code_sans_la_bonne_preuve_ne_donne_rien_et_se_brule() {
     let b = Banc::nouveau("pkce");
     let (_, d) = b.demander(CLAUDE, RETOUR);
-    b.repondre(Issue::Accordee(Droits::Ecrire));
+    b.repondre(Issue::Accordee(Droits::Ecrire, Duree::JusquAuRetrait));
     let e = b.attendre(d.get("demande").and_then(Json::as_str).expect("demande"));
     let code = code_de(
         e.get("redirection")
@@ -533,25 +543,6 @@ fn une_ia_retiree_ne_passe_plus() {
     assert_eq!(b.mcp("une-autre-cle", &ancien(1, "tools/list", "")).0, 401);
     b.guichet.lock().expect("guichet").etat.accords.clear();
     assert_eq!(b.mcp(&cle, &ancien(1, "tools/list", "")).0, 401);
-}
-
-#[test]
-fn l_etat_se_relit_tel_qu_il_s_ecrit_et_une_ia_revenue_reprend_sa_place() {
-    let mut etat = Etat::neuf().expect("un secret");
-    let accord = |empreinte: &str| Accord {
-        client_id: CLAUDE.into(),
-        nom: "Claude".into(),
-        hote: "claude.ai".into(),
-        droits: Droits::Lire,
-        empreinte: empreinte.into(),
-        depuis: 3,
-    };
-    etat.accorder(accord("a"));
-    etat.accorder(accord("b"));
-    assert_eq!(etat.accords.len(), 1, "le même client reprend sa place");
-    assert_eq!(Etat::lire(&etat.ecrire()), Some(etat.clone()));
-    assert_eq!(etat.identifiant().len(), 32);
-    assert_eq!(Etat::lire("{}"), None);
 }
 
 #[test]
