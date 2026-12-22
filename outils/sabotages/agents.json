@@ -136,9 +136,9 @@
  },
  {
   "nom": "retirer atteint un autre tableau",
-  "fichier": "crates/glucose-core/src/store/agents.rs",
-  "avant": "            .filter(|i| {\n                self.image(board_id, i).is_some() || self.project.annotation(board_id, i).is_some()\n            })",
-  "apres": "            .filter(|i| self.id_exists(i))",
+  "fichier": "crates/glucose-core/src/store/agents/retirer.rs",
+  "avant": "} else if self.image(board_id, id).is_some()\n                || self.project.annotation(board_id, id).is_some()\n            {",
+  "apres": "} else if self.id_exists(id) {",
   "cmd": [
    "cargo",
    "test",

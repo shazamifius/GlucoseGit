@@ -555,7 +555,10 @@ fn retirer_n_atteint_pas_un_autre_tableau_et_emporte_les_fleches_orphelines() {
     let n = store
         .geste_d_agent(|s| s.retirer_pour_un_agent(&board, &["a", "ailleurs"]))
         .expect("retiré");
-    assert_eq!(n, 1);
+    assert_eq!(
+        (n.retires, n.introuvables),
+        (1, vec!["ailleurs".to_string()])
+    );
     assert!(
         store.project.annotation(&board, "f").is_none(),
         "la flèche sans bout part"

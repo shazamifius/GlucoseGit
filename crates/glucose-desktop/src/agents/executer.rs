@@ -366,11 +366,20 @@ impl GlucoseApp {
                 .iter()
                 .filter_map(Json::as_str)
                 .collect();
-        let n = self
+        let fait = self
             .store
             .geste_d_agent(|s| s.retirer_pour_un_agent(board, &ids))
             .map_err(|r| r.to_string())?;
-        Ok(Json::objet([("retires", Json::Nombre(n as f64))]))
+        let mut dit = vec![("retires", Json::Nombre(fait.retires as f64))];
+        if fait.avec_les_dossiers > 0 {
+            let n = fait.avec_les_dossiers as f64;
+            dit.push(("avec_les_dossiers", Json::Nombre(n)));
+        }
+        if !fait.introuvables.is_empty() {
+            let noms = fait.introuvables.into_iter().map(Json::from).collect();
+            dit.push(("introuvables", Json::Liste(noms)));
+        }
+        Ok(Json::objet(dit))
     }
 
     /// Un onglet à l'agent, par son nom : le même nom, le même onglet.

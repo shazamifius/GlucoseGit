@@ -41,6 +41,7 @@ pub mod domaines;
 mod place;
 mod rattacher;
 mod repondre;
+mod retirer;
 mod verifier;
 
 pub(crate) use decrit::decrire_le_tableau;
@@ -395,22 +396,6 @@ impl Store {
         }
         self.poser_pour_un_agent(board_id, fleche, None)?;
         Ok(lien.id.to_string())
-    }
-
-    /// **Retire des nœuds**, et avec eux les flèches qui n'ont plus de bout. Rend combien de
-    /// nœuds nommés existaient.
-    pub fn retirer_pour_un_agent(&mut self, board_id: &str, ids: &[&str]) -> Result<usize, Refus> {
-        self.tableau_existe(board_id)?;
-        let existants: Vec<&str> = ids
-            .iter()
-            .copied()
-            .filter(|i| {
-                self.image(board_id, i).is_some() || self.project.annotation(board_id, i).is_some()
-            })
-            .collect();
-        self.remove_images(board_id, &existants);
-        self.remove_annotations(board_id, &existants);
-        Ok(existants.len())
     }
 
     /// **Où poser le prochain nœud** : sous le contenu de la membrane `dans`, ou à droite de

@@ -193,7 +193,10 @@ const OUTILS: &[(&str, &str, &str)] = &[
     ),
     (
         "glucose_retirer",
-        "Retire des nœuds, et les flèches qui n'ont plus de bout.",
+        "Retire des nœuds, et les flèches qui n'ont plus de bout. Un dossier part avec tout ce qu'il \
+         contient, comme sous la touche Suppr ; l'utilisateur peut l'annuler. Rend combien sont \
+         partis (retires), combien de nœuds sont partis avec les dossiers (avec_les_dossiers), et \
+         les identifiants que ce tableau ne porte pas (introuvables).",
         r##"{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"}},"tableau":{"type":"string"}},"required":["ids"]}"##,
     ),
     (
