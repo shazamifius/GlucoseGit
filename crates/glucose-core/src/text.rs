@@ -30,6 +30,7 @@
 //! découpage, deux vues, et les octets restent à leur place dans les deux.
 
 pub mod block;
+pub mod code;
 pub mod inline;
 pub mod selection;
 

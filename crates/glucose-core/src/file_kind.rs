@@ -166,21 +166,29 @@ pub fn as_markdown(name: &str, content: &str, truncated: bool) -> String {
 /// d'un autre langage, ou un signe que l'entrée n'a pas su lire (un fichier qui n'était pas en UTF-8) : une moitié de
 /// script s'exécuterait à moitié.
 pub fn from_markdown(text: &str) -> Option<(String, &str)> {
+    let contenu = &text[code_range(text)?];
+    let nom = text.strip_prefix("### ")?.lines().next()?.trim();
+    (!contenu.contains('\u{FFFD}')).then(|| (safe_name(nom), contenu))
+}
+
+/// **Où est le code dans la carte d'un script** : le contenu de son bloc, clôtures exclues — `None` si la carte n'est pas un
+/// script et lui seul.
+pub fn code_range(text: &str) -> Option<std::ops::Range<usize>> {
     let (titre, corps) = text.strip_prefix("### ")?.split_once('\n')?;
-    let nom = titre.trim();
-    let Some(Readable::Fenced(langage)) = readable(nom) else {
+    let Some(Readable::Fenced(langage)) = readable(titre.trim()) else {
         return None;
     };
     let (ouvre, contenu) = corps.trim_start().split_once('\n')?;
     if ouvre.trim_end().strip_prefix("```")? != langage {
         return None;
     }
+    let debut = text.len() - contenu.len();
     let contenu = contenu.trim_end().strip_suffix("```")?;
     let contenu = match contenu {
         "" => "",
         c => c.strip_suffix('\n')?,
     };
-    (!contenu.contains('\u{FFFD}')).then(|| (safe_name(nom), contenu))
+    Some(debut..debut + contenu.len())
 }
 
 /// Le nom sous lequel ce fichier s'écrit. Il vient du document, parfois de celui d'un autre : il ne sort jamais de son

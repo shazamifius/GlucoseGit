@@ -182,8 +182,8 @@
  {
   "nom": "193 LECTEUR-1 — effacer n'est plus écrire",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
-  "avant": "Self::Insert(_) | Self::Delete(..) | Self::Cut",
-  "apres": "Self::Insert(_) | Self::Cut",
+  "avant": "Self::Insert(_)\n                | Self::Delete(..)\n                | Self::Indent(_)",
+  "apres": "Self::Insert(_)\n                | Self::Indent(_)",
   "cmd": [
    "bash",
    "outils/borne.sh",

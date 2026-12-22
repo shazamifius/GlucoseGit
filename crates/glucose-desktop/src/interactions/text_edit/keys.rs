@@ -43,6 +43,8 @@ pub enum Command {
     Insert(String),
     /// Effacer la sélection, ou d'un mouvement si elle est vide.
     Delete(Motion, Direction),
+    /// Un cran de retrait en plus, ou en moins, dans un script (CODE-2).
+    Indent(Direction),
     Copy,
     Cut,
     Paste,
@@ -59,7 +61,13 @@ impl Command {
     pub fn ecrit(&self) -> bool {
         matches!(
             self,
-            Self::Insert(_) | Self::Delete(..) | Self::Cut | Self::Paste | Self::Undo | Self::Redo
+            Self::Insert(_)
+                | Self::Delete(..)
+                | Self::Indent(_)
+                | Self::Cut
+                | Self::Paste
+                | Self::Undo
+                | Self::Redo
         )
     }
 
@@ -103,6 +111,11 @@ impl Command {
             // c'est un piège.
             Key::Named(NamedKey::Enter) if word => Self::Commit,
             Key::Named(NamedKey::Enter) => Self::Insert("\n".into()),
+            Key::Named(NamedKey::Tab) if !word && !mods.alt_key() => Self::Indent(if extend {
+                Direction::Backward
+            } else {
+                Direction::Forward
+            }),
             Key::Named(NamedKey::Space) if !word && !mods.alt_key() => Self::Insert(" ".into()),
             Key::Character(c) if word => match c.as_str() {
                 "a" | "A" => Self::SelectAll,
@@ -179,7 +192,9 @@ impl GlucoseApp {
         if command.ecrit() && self.store.lecteur_refuse_un_geste() {
             return;
         }
-        let command = self.au_titre_entree_valide(command);
+        let Some(command) = self.dans_le_code(self.au_titre_entree_valide(command)) else {
+            return;
+        };
         if command.ecrit() {
             self.noter_la_frappe();
         }
@@ -208,6 +223,7 @@ impl GlucoseApp {
             }
             Command::Insert(texte) => self.write_text(&texte),
             Command::Delete(motion, dir) => self.delete_text(motion, dir),
+            Command::Indent(dir) => self.indenter(dir),
             Command::SelectAll => {
                 if let Some(session) = &mut self.editing_session {
                     session.selection = Selection::all(&session.buffer);
@@ -445,7 +461,7 @@ impl crate::app::GlucoseApp {
         let nature = match command {
             Command::Insert(texte) => Nature::du_texte(texte),
             Command::Delete(..) => Nature::Effacement,
-            Command::Paste | Command::Cut => Nature::Isole,
+            Command::Paste | Command::Cut | Command::Indent(_) => Nature::Isole,
             _ => return,
         };
         let Some(session) = &self.editing_session else {

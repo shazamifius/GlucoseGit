@@ -1,0 +1,164 @@
+[
+ {
+  "nom": "469 — un texte ordinaire s'indente",
+  "fichier": "crates/glucose-core/src/text/code.rs",
+  "avant": "let code = file_kind::code_range(texte)?;",
+  "apres": "let code = file_kind::code_range(texte).unwrap_or(0..texte.len());",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — une sélection qui déborde s'indente",
+  "fichier": "crates/glucose-core/src/text/code.rs",
+  "avant": "(code.start <= sel.start() && sel.end() <= code.end)",
+  "apres": "(code.start <= sel.end())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — un script tabulé reçoit des espaces",
+  "fichier": "crates/glucose-core/src/text/code.rs",
+  "avant": "if blancs.starts_with('\\t') {",
+  "apres": "if blancs.starts_with('#') {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — Entrée oublie la fin de ligne de Windows",
+  "fichier": "crates/glucose-core/src/text/code.rs",
+  "avant": "contains(\"\\r\\n\")",
+  "apres": "contains(\"\\r\\r\")",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — la ligne d'après la sélection s'indente",
+  "fichier": "crates/glucose-core/src/text/code.rs",
+  "avant": "usize::from(choisi.ends_with('\\n'))",
+  "apres": "0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — la sélection ne suit pas ses lettres",
+  "fichier": "crates/glucose-core/src/text/code.rs",
+  "avant": "retires.min(avant - ou)",
+  "apres": "retires",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — Entrée oublie le retrait",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/code.rs",
+  "avant": "Some(Command::Insert(suite.unwrap_or(t)))",
+  "apres": "Some(Command::Insert(t)).filter(|_| suite.is_some() || suite.is_none())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — un geste vide prend une place dans l'annulation",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/code.rs",
+  "avant": "(essai != session.buffer).then_some(command)",
+  "apres": "Some(command)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ },
+ {
+  "nom": "469 — Maj+Tab indente",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/keys.rs",
+  "avant": "Self::Indent(if extend {",
+  "apres": "Self::Indent(if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_2"
+  ]
+ }
+]

@@ -142,7 +142,7 @@ fn appliquer(champ: &mut Champ, commande: Command, etendre: bool) {
             move_offset(&champ.texte, sel.head, Motion::DocEdge, dir)
         }
         Command::Copy | Command::Cut | Command::Paste => return,
-        Command::Commit | Command::Undo | Command::Redo => return,
+        Command::Commit | Command::Undo | Command::Redo | Command::Indent(_) => return,
     };
     champ.selection.head = tete;
     if !etendre {
