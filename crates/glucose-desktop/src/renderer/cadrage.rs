@@ -243,6 +243,7 @@ impl Cadrage {
 const MARGE_DU_CULLING: f64 = 200.0;
 
 use super::Renderer;
+use glucose_core::arrow::Noeuds;
 use glucose_core::quadtree::noeud_au_rang;
 use glucose_core::store::Store;
 use glucose_core::types::Board;
@@ -349,18 +350,18 @@ impl Renderer {
             .suivi_du_geste
             .completer(geste, board, &self.spatial_hash, &mut rangs);
         if !lisible {
-            self.spatial_hash.index_board(board);
+            self.ranger_aux_boites_montrees(board);
             self.suivi_du_geste.absorbe(geste, &self.spatial_hash);
             self.itineraires.perimer();
             rangs = self.spatial_hash.query_rect_ranks(x0, y0, x1, y1, marge);
         }
         // La grille rend ses cellules entières : une petite région n'en voit qu'une part (🐞 50).
-        let vivante = self.boite_vivante.as_ref().map(|(id, r)| (id.as_str(), r));
+        let noeuds = self.noeuds_du_rendu(board);
         glucose_core::quadtree::garder_ce_qui_touche(
             board,
             (x0, y0, x1, y1),
             marge,
-            vivante,
+            &|texte| noeuds.boite_montree(texte),
             &mut rangs,
         );
         self.suivre_les_itineraires(store, board);

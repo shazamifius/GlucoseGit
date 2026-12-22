@@ -256,6 +256,42 @@ fn query_ids_va_du_coin_au_coin_plus_la_taille() {
     assert!(vu.contains("pres") && vu.len() == 1, "{vu:?}");
 }
 
+/// **Un texte se range à la hauteur qu'il montre, ses flèches avec lui** (🐞 215) ; la passe suivante qui
+/// ne la dit plus le remet à sa boîte enregistrée, sans rien reconstruire.
+#[test]
+fn bug_215_un_texte_se_range_a_la_hauteur_qu_il_montre() {
+    use crate::types::{Annotation, Board};
+    let mut board = Board::new("b", "b");
+    let mut texte = Annotation::text("t", 0.0, 0.0, "x");
+    if let Annotation::Text { height, .. } = &mut texte {
+        *height = Some(300.0);
+    }
+    let mut fleche = Annotation::arrow("f", 100.0, 10.0, 200.0, 10.0);
+    if let Annotation::Arrow { source_id, .. } = &mut fleche {
+        *source_id = Some("t".into());
+    }
+    board.annotations.extend([texte, fleche]);
+    let mut index = SpatialHash::new(100.0);
+    let au_bas = |i: &SpatialHash| i.query_rect_ranks(50.0, 750.0, 60.0, 760.0, 0.0);
+    index.index_board(&board);
+    assert!(au_bas(&index).is_empty());
+    index.index_board_montre(&board, &mut |a| (a.id() == "t").then_some(790.0));
+    assert_eq!(au_bas(&index), [0, 1], "le texte et sa flèche");
+    assert_eq!(
+        index.query_rect_ranks(50.0, 850.0, 60.0, 860.0, 0.0),
+        [0u32; 0]
+    );
+    index.index_board_montre(&board, &mut |a| (a.id() == "t").then_some(1.0));
+    assert_eq!(
+        index.query_rect_ranks(5.0, 250.0, 6.0, 260.0, 0.0),
+        [0, 1],
+        "jamais moins que sa boîte"
+    );
+    index.index_board(&board);
+    assert!(au_bas(&index).is_empty());
+    assert_eq!(index.rebuild_count(), 0);
+}
+
 /// **🐞 50 — ce qui touche vraiment le rectangle** : la grille rend ses cellules entières ; le
 /// filtre garde ce dont la boîte, élargie de la marge, touche le rectangle — une flèche accrochée
 /// toujours (sa boîte dépend de ses nœuds), le texte qu'on écrit par sa boîte vivante aussi.
@@ -272,31 +308,37 @@ fn bug_50_garder_ce_qui_touche() {
         .push(Annotation::text("loin", 900.0, 900.0, "x"));
     board
         .annotations
-        .push(Annotation::text("vivant", 0.0, 500.0, "x"));
+        .push(Annotation::text("vivant", 0.0, -500.0, "x"));
     let mut fleche = Annotation::arrow("f", 900.0, 900.0, 950.0, 950.0);
     if let Annotation::Arrow { source_id, .. } = &mut fleche {
         *source_id = Some("loin".into());
     }
     board.annotations.push(fleche);
     let mut rangs: Vec<u32> = (0..4).collect();
-    let grandie = Rect::new(0.0, 0.0, 240.0, 430.0);
+    let grandie = Rect::new(0.0, -500.0, 240.0, 520.0);
     super::garder_ce_qui_touche(
         &board,
         (0.0, 0.0, 100.0, 100.0),
         10.0,
-        Some(("vivant", &grandie)),
+        &|a| (a.id() == "vivant").then_some(grandie),
         &mut rangs,
     );
     assert_eq!(
         rangs,
         vec![0, 2, 3],
-        "le proche, le vivant par sa boîte vivante, la flèche accrochée"
+        "le proche, le vivant par la boîte qu'il montre, la flèche accrochée"
     );
     let mut rangs: Vec<u32> = (0..4).collect();
-    super::garder_ce_qui_touche(&board, (0.0, 0.0, 100.0, 100.0), 10.0, None, &mut rangs);
+    super::garder_ce_qui_touche(
+        &board,
+        (0.0, 0.0, 100.0, 100.0),
+        10.0,
+        &|_| None,
+        &mut rangs,
+    );
     assert_eq!(
         rangs,
         vec![0, 3],
-        "sans boîte vivante, le texte loin dessous ne touche pas"
+        "sans boîte vivante, le texte loin au-dessus ne touche pas"
     );
 }

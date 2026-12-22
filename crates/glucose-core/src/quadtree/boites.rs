@@ -16,6 +16,16 @@ use super::{noeud_au_rang, NodeIdx, SpatialHash};
 use crate::geometry::Rect;
 use crate::types::{Annotation, Board, BoardImage, CanvasFolder};
 
+/// **La hauteur que montre un texte**, quand elle dépasse de sa boîte enregistrée (🐞 215) ; `None`
+/// sinon, ou si nul ne l'a mesurée. Le noyau n'a pas les polices : le rendu la lui dit.
+pub type Montree<'a> = &'a mut dyn FnMut(&Annotation) -> Option<f64>;
+
+/// La boîte d'une annotation, descendue jusqu'à la hauteur qu'elle montre.
+pub(super) fn jusqu_a_sa_hauteur(ann: &Annotation, hauteur: Option<f64>) -> (f64, f64, f64, f64) {
+    let (a, b, c, d) = SpatialHash::annotation_bbox(ann);
+    (a, b, c, hauteur.map_or(d, |h| d.max(b + h)))
+}
+
 /// Aucun nœud retenu pour ce bout.
 const AUCUN: NodeIdx = NodeIdx::MAX;
 
@@ -28,6 +38,11 @@ pub(super) fn accrochee(ann: &Annotation) -> bool {
 }
 
 impl SpatialHash {
+    /// [`SpatialHash::index_board_montre`], chaque texte à sa boîte enregistrée.
+    pub fn index_board(&mut self, board: &Board) {
+        self.index_board_montre(board, &mut |_| None);
+    }
+
     /// Boîte d'un dossier : ancrage HAUT-GAUCHE, comme une membrane.
     pub(super) fn folder_bbox(f: &CanvasFolder) -> (f64, f64, f64, f64) {
         (f.x, f.y, f.x + f.width, f.y + f.height)
@@ -100,7 +115,10 @@ impl SpatialHash {
             trouve
         };
         let ici = noeud_au_rang(board, self.slots[noeud as usize].rang)?;
-        (ici.id() == id).then(|| ici.rect()).flatten()
+        let boite = (ici.id() == id).then(|| ici.rect()).flatten()?;
+        // Une flèche s'accroche au bord qu'on voit (🐞 201).
+        let height = (self.montrees.get(&noeud)).map_or(boite.height, |h| h.max(boite.height));
+        Some(Rect { height, ..boite })
     }
 
     /// Ce nœud de l'index vit-il encore, sous ce nom ?
@@ -115,13 +133,14 @@ impl SpatialHash {
 /// 65 × 42 pixels, vue de loin, recevait ainsi cinq cents nœuds pour une trentaine qu'elle voit.
 /// Chaque nœud se juge par la boîte même que l'index lui donne, élargie de la même marge : c'est
 /// la réponse d'une grille infiniment fine. Une flèche accrochée reste candidate — sa boîte
-/// dépend de ses nœuds, et l'index la recale ([`SpatialHash::recaler_les_fleches`]). Le texte
-/// qu'on écrit (`vivante`) se juge aussi par sa boîte vivante, qui grandit avant le document.
+/// dépend de ses nœuds, et l'index la recale ([`SpatialHash::recaler_les_fleches`]). Un texte
+/// au-dessus du rectangle se juge aussi par la boîte qu'il **montre** (`montree`, 🐞 215), celle
+/// de la saisie comprise : elle descend plus bas que l'enregistrée, jamais moins.
 pub fn garder_ce_qui_touche(
     board: &Board,
     (x0, y0, x1, y1): (f64, f64, f64, f64),
     marge: f64,
-    vivante: Option<(&str, &Rect)>,
+    montree: &dyn Fn(&Annotation) -> Option<Rect>,
     rangs: &mut Vec<u32>,
 ) {
     let touche = |(a, b, c, d): (f64, f64, f64, f64)| {
@@ -130,10 +149,12 @@ pub fn garder_ce_qui_touche(
     rangs.retain(|&rang| match noeud_au_rang(board, rang) {
         Some(super::Noeud::Image(i)) => touche(SpatialHash::image_bbox(i)),
         Some(super::Noeud::Annotation(a)) => {
-            let vive = vivante.filter(|(id, _)| *id == a.id());
+            let (g, h, d, b) = SpatialHash::annotation_bbox(a);
+            // Au-dessus, dans la colonne : seule sa hauteur peut encore l'y mener.
+            let au_dessus = b < y0 - marge && touche((g, h, d, y0));
             accrochee(a)
-                || touche(SpatialHash::annotation_bbox(a))
-                || vive.is_some_and(|(_, r)| touche((r.left, r.top, r.right(), r.bottom())))
+                || touche((g, h, d, b))
+                || (au_dessus && montree(a).is_some_and(|r| r.bottom() >= y0 - marge))
         }
         Some(super::Noeud::Dossier(f)) => touche(SpatialHash::folder_bbox(f)),
         None => true,

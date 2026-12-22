@@ -1,0 +1,139 @@
+[
+ {
+  "nom": "215 — un texte se range à sa boîte enregistrée",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "(a, b, c, hauteur.map_or(d, |h| d.max(b + h)))",
+  "apres": "(a, b, c, hauteur.map_or(d, |_| d))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "quadtree"
+  ]
+ },
+ {
+  "nom": "215 — une hauteur plus courte rétrécit la boîte",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "hauteur.map_or(d, |h| d.max(b + h))",
+  "apres": "hauteur.map_or(d, |h| b + h)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "quadtree"
+  ]
+ },
+ {
+  "nom": "215 — la flèche se range au bord enregistré",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "map_or(boite.height, |h| h.max(boite.height))",
+  "apres": "map_or(boite.height, |_| boite.height)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "quadtree"
+  ]
+ },
+ {
+  "nom": "215 — le filtre juge la boîte enregistrée",
+  "fichier": "crates/glucose-core/src/quadtree/boites.rs",
+  "avant": "(au_dessus && montree(a)",
+  "apres": "(false && montree(a)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "215"
+  ]
+ },
+ {
+  "nom": "215 — le rendu range à la boîte enregistrée",
+  "fichier": "crates/glucose-desktop/src/renderer/card/hauteurs.rs",
+  "avant": "(besoin > ecrite.height).then(",
+  "apres": "(besoin < 0.0).then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "215"
+  ]
+ },
+ {
+  "nom": "215 — les murs ne comptent pas",
+  "fichier": "crates/glucose-desktop/src/renderer/card/hauteurs.rs",
+  "avant": "hauteur_montree(ecrite, besoin, murs)",
+  "apres": "hauteur_montree(ecrite, besoin, &murs[..0])",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "215"
+  ]
+ },
+ {
+  "nom": "215 — un texte se mesure à chaque version",
+  "fichier": "crates/glucose-desktop/src/renderer/card/memoire.rs",
+  "avant": "(b.texte, b.largeur) == cle)",
+  "apres": "(b.texte, b.largeur) != cle)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "215"
+  ]
+ }
+]

@@ -513,8 +513,8 @@
  {
   "nom": "fiche 281 : le texte qu'on écrit se juge sans sa boîte vivante",
   "fichier": "crates/glucose-core/src/quadtree/boites.rs",
-  "avant": "|| vive.is_some_and(",
-  "apres": "|| false && vive.is_some_and(",
+  "avant": "|| (au_dessus && montree(",
+  "apres": "|| (false && montree(",
   "cmd": [
    "bash",
    "outils/borne.sh",

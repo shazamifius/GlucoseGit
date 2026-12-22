@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# **Toute la suite, en parts simultanées** (fiche 458) : le clippy strict, une seule compilation, puis les épreuves
+# en trois parts qui ne dépendent pas l'une de l'autre, chacune une fois. Rend un code et un compte par part ; les
+# échecs en entier. À lancer nu, dans une borne :
+#   bash outils/borne.sh nix develop -c bash outils/suite.sh [dossier des sorties]
+set -u
+cd "$(dirname "$0")/.." || exit 1
+D=${1:-$(mktemp -d)}; mkdir -p "$D"; rm -f "$D"/part-*
+part() {
+  local nom=$1 code; shift
+  "$@" > "$D/part-$nom.txt" 2>&1; code=$?
+  echo "$code" > "$D/part-$nom.code"
+  echo "$nom : code $code, $(awk '/^test result:/{p+=$4; f+=$6} END{print p+0 " passées, " f+0 " tombées"}' "$D/part-$nom.txt")"
+}
+part clippy cargo clippy --workspace --all-targets -- -D warnings
+part compile cargo test --workspace --no-run
+if [ "$(cat "$D/part-compile.code")" = 0 ]; then
+  part bureau cargo test -p glucose-desktop --lib --no-fail-fast &
+  part suites cargo test -p glucose-desktop --bins --test '*' --no-fail-fast &
+  part autres cargo test --workspace --exclude glucose-desktop --no-fail-fast &
+  wait
+  part doc cargo test -p glucose-desktop --doc
+fi
+mauvais=0
+for c in "$D"/part-*.code; do
+  [ "$(cat "$c")" = 0 ] && continue
+  mauvais=1; echo "== ${c%.code}.txt"
+  grep -hE -A12 '^error|^---- .* stdout ----|^test .* FAILED' "${c%.code}.txt" | head -80
+done
+echo "sorties : $D"; exit $mauvais

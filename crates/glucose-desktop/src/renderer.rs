@@ -337,8 +337,7 @@ impl Renderer {
             return;
         };
         if self.spatial_version != store.version || self.active_board_id != board.id {
-            self.spatial_hash.index_board(board);
-            self.defilement.poser_les_murs(board);
+            self.ranger_aux_boites_montrees(board);
             self.itineraires
                 .document_change(board, self.active_board_id == board.id);
             if !self.active_board_id.is_empty() && self.active_board_id != board.id {

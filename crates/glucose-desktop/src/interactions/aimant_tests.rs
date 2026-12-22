@@ -238,3 +238,17 @@ fn bug_201_loin_du_mur_l_aimant_lit_la_hauteur_d_ici() {
     assert!((dy - 3.0).abs() < 1e-6, "son bas au bas de la photo : {dy}");
     assert!((bas_montre(&app, "t") - (libre + 3.0)).abs() < 1e-6);
 }
+
+/// **Le bas d'un long texte aimante aussi un court** (🐞 215) : glissé à la hauteur de la seule partie qui
+/// dépasse, loin sous la boîte enregistrée, le court se tire au bas qu'on voit.
+#[test]
+fn bug_215_un_court_s_aligne_au_bas_d_un_long() {
+    let mut app = app(0.3);
+    // Le bas montré tombe dans la cellule de l'index d'après celle de la boîte enregistrée.
+    long(&mut app, "t", (0.0, 700.0));
+    let bas = bas_montre(&app, "t");
+    assert!(bas > 1100.0, "le cas n'est pas exercé : {bas}");
+    let court = AlignRect::new(300.0, bas - 43.0, 100.0, 40.0);
+    let (_, dy) = tire(&mut app, court, &[]);
+    assert!((dy - 3.0).abs() < 1e-6, "tiré de {dy}");
+}

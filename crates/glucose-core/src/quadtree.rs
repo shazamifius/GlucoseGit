@@ -76,6 +76,8 @@ pub struct SpatialHash {
     /// Les nœuds où chaque flèche accrochée a trouvé ses bouts à la passe précédente (ANCRE-1) :
     /// relus par leur nom, ils évitent tout hachage tant que rien ne change.
     bouts: Vec<[NodeIdx; 2]>,
+    /// La hauteur montrée des textes qui dépassent de leur boîte enregistrée (🐞 215).
+    montrees: HashMap<NodeIdx, f64>,
 }
 
 impl SpatialHash {
@@ -98,6 +100,7 @@ impl SpatialHash {
             plus_long: std::sync::atomic::AtomicU64::new(0),
             longueurs: [0; 3],
             bouts: Vec::new(),
+            montrees: HashMap::new(),
         }
     }
 
@@ -294,9 +297,10 @@ impl SpatialHash {
     ///
     /// Marquage : chaque nœud présent reçoit l'estampille courante. Balayage : tout nœud resté
     /// à une estampille antérieure a disparu du board et est retiré.
-    pub fn index_board(&mut self, board: &crate::types::Board) {
+    pub fn index_board_montre(&mut self, board: &crate::types::Board, montree: Montree<'_>) {
         self.stamp += 1;
         self.ordre.clear();
+        self.montrees.clear();
         let mut glissement = 0i64;
         for img in &board.images {
             let (a, b, c, d) = Self::image_bbox(img);
@@ -307,18 +311,17 @@ impl SpatialHash {
         // passe n'a pas encore tous vus — elle se recale après eux (ANCRE-1).
         let mut accrochees = Vec::new();
         for (i, ann) in board.annotations.iter().enumerate() {
-            let (a, b, c, d) = Self::annotation_bbox(ann);
+            let hauteur = montree(ann);
+            let (a, b, c, d) = boites::jusqu_a_sa_hauteur(ann, hauteur);
             let range = self.range_of(a, b, c, d);
             let garder = boites::accrochee(ann);
             let idx = self.sync_at(ann.id(), range, garder, &mut glissement);
+            self.montrees.extend(hauteur.map(|h| (idx, h)));
             if garder {
                 accrochees.push((i, idx));
             }
         }
-        // Les dossiers sont des nœuds du canevas comme les autres. Sans eux ici, un dossier
-        // seul sur un tableau n'était **pas cliquable du tout** : `collect_candidates_indexed`
-        // rend une liste vide quand l'index ne voit rien à proximité, et il ne voyait jamais
-        // un dossier.
+        // Les dossiers aussi : sans eux, un dossier seul n'était **pas cliquable du tout**.
         for f in &board.folders {
             let (a, b, c, d) = Self::folder_bbox(f);
             let range = self.range_of(a, b, c, d);
@@ -501,10 +504,7 @@ impl SpatialHash {
     }
 
     /// Comme [`SpatialHash::query_rect_ranks`], en réécrivant le tampon de l'appelant.
-    ///
-    /// Une requête par carte visible et par image — ce que fait le calcul des teintes — ne
-    /// doit pas allouer une fois par carte. Le tampon appartient à celui qui interroge, et sa
-    /// capacité se stabilise après quelques images.
+    /// Une requête par carte visible et par image ne doit pas allouer une fois par carte.
     pub fn query_rect_ranks_into(
         &self,
         min_x: f64,
@@ -552,8 +552,7 @@ impl SpatialHash {
         out
     }
 
-    /// Variante possédée. Alloue une `String` par élément visible : préférer
-    /// [`SpatialHash::query_rect_refs`] dans toute boucle de rendu ou de picking.
+    /// Variante possédée, une `String` par élément : pas dans une boucle de rendu ou de clic.
     pub fn query_rect(
         &self,
         min_x: f64,
@@ -583,6 +582,7 @@ impl SpatialHash {
         self.ordre_precedent.clear();
         self.ordre.clear();
         self.bouts.clear();
+        self.montrees.clear();
         self.rebuilds += 1;
     }
 }
@@ -591,7 +591,7 @@ mod boites;
 mod geste;
 mod grandes;
 mod visibles;
-pub use boites::garder_ce_qui_touche;
+pub use boites::{garder_ce_qui_touche, Montree};
 pub use geste::SuiviDuGeste;
 pub use visibles::{
     annotation_au_rang, noeud_au_rang, noeud_par_id, noeud_vu, tous_les_rangs, Noeud, Visibles, Vu,
