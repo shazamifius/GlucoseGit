@@ -1,0 +1,74 @@
+[
+ {
+  "nom": "464 — les rangs comptent depuis la page",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/fragment.rs",
+  "avant": "octets.get(debut..fin)",
+  "apres": "octets.get(page + debut..page + fin)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_464"
+  ]
+ },
+ {
+  "nom": "464 — un en-tête qui ment rend toute la page",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/fragment.rs",
+  "avant": "fragment.unwrap_or_default()",
+  "apres": "fragment.unwrap_or(octets)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_464"
+  ]
+ },
+ {
+  "nom": "464 — un rang se lit dans la page",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/fragment.rs",
+  "avant": "&octets[..page]",
+  "apres": "octets",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_464"
+  ]
+ },
+ {
+  "nom": "464 — les lignes de Windows ne se coupent pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/fragment.rs",
+  "avant": ".split(['\\r', '\\n'])",
+  "apres": ".split(['\\r'])",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_464"
+  ]
+ }
+]

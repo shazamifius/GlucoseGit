@@ -70,6 +70,7 @@
 //! lit des formats et copie des octets ; il ne juge de rien.
 
 mod bmp;
+mod essais;
 mod formats;
 mod image;
 
@@ -231,18 +232,14 @@ impl IDropTarget_Impl for Cible_Impl {
         // SAFETY : la fenêtre de cette cible vit autant qu'elle ; `point` vit pendant l'appel.
         let _ = unsafe { ScreenToClient(HWND(self.this.fenetre as *mut _), &mut point) };
         recolte.ou = Some((f64::from(point.x), f64::from(point.y)));
-        if let Sorte::Repli = sorte {
-            let adresses = adresses_a_rapatrier(objet, &recolte);
-            dire_le_repli(&adresses, &recolte);
-            if !adresses.is_empty() {
-                recolte.origine = adresses.first().cloned();
-                super::rapatrier::rapatrier(
-                    super::sources::candidats(&adresses),
-                    recolte,
-                    (self.this.vers.clone(), self.this.reveil.clone()),
-                );
-                return Ok(());
+        let essais = essais::a_essayer(objet, &sorte, &mut recolte);
+        if !essais.is_empty() {
+            let sorties = (self.this.vers.clone(), self.this.reveil.clone());
+            match sorte {
+                Sorte::Contenu => super::rapatrier::ameliorer(essais, recolte, sorties),
+                Sorte::Repli => super::rapatrier::rapatrier(essais, recolte, sorties),
             }
+            return Ok(());
         }
         if !recolte.est_vide() {
             // Le récepteur peut avoir disparu si la fenêtre se ferme pendant un dépôt : ce
@@ -255,33 +252,6 @@ impl IDropTarget_Impl for Cible_Impl {
         }
         Ok(())
     }
-}
-
-/// **Toutes les adresses que ce dépôt porte** : celles des formats de texte et de page, et
-/// celles des raccourcis qu'on s'apprêtait à poser en liens.
-fn adresses_a_rapatrier(objet: &IDataObject, repli: &Moisson) -> Vec<String> {
-    let mut adresses = formats::adresses_portees(objet);
-    adresses.extend(moisson::lire_les_raccourcis(&repli.chemins).1);
-    adresses.extend(moisson::separer_les_raccourcis(repli.recus.clone()).1);
-    adresses.extend(repli.liens.iter().cloned());
-    adresses
-}
-
-/// **Ce qu'un dépôt replié portait, en une ligne**, toujours (fiche 53 § 7) : combien
-/// d'adresses, combien d'images de Pinterest parmi elles, et si le navigateur a glissé une
-/// vignette. C'est ce qui dira s'il faut attendre la page de l'épingle, ou si l'image peut
-/// paraître tout de suite.
-fn dire_le_repli(adresses: &[String], repli: &Moisson) {
-    let pinterest = adresses
-        .iter()
-        .filter(|a| super::sources::variantes_pinterest(a).is_some())
-        .count();
-    let vignette = repli.recus.iter().any(|r| !r.est_un_raccourci());
-    crate::dire!(
-        "[Glucose] depot : {} adresse(s), dont {pinterest} image(s) de Pinterest ; vignette glissee : {}",
-        adresses.len(),
-        if vignette { "oui" } else { "non" }
-    );
 }
 
 /// Écrit dans `effet` ce que Windows doit montrer au curseur, et le rend (pour l'image du glisser).

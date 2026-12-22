@@ -186,15 +186,19 @@ fn glisser_462_une_petite_image_garde_sa_taille() {
     assert_eq!((image.width, image.height), (120.0, 80.0));
 }
 
-/// Glucose tué avant l'original : la copie est déjà dans le fichier, rien d'autre ne la garderait.
+/// Glucose tué avant l'original, **un texte ouvert** : ses pas à lui attendent la fin de la saisie, la copie non — rien
+/// d'autre ne la garderait (fiche 464 ; sans saisie, tout s'écrit de toute façon).
 #[test]
 fn glisser_462_tue_avant_l_original_la_copie_revient() {
-    use crate::persist::disque::tests::{dossier, image_suivante, rouvrir};
+    use crate::persist::disque::tests::{dossier, image_suivante, noter, rouvrir};
     let d = dossier("glisser-462");
     let chemin = d.join("tableau.glucose");
     let mut app = crate::persist::disque::tests::application(&d);
     app.save_to(chemin.clone());
+    noter(&mut app, "neuve", "titre");
+    app.start_text_edit("neuve".into(), "titre".into());
     poser_une_copie(&mut app, 9, (236, 354));
+    assert!(app.editing_session.is_some(), "le texte reste ouvert");
     image_suivante(&mut app);
     drop(app);
     let app = rouvrir(&d, &chemin);

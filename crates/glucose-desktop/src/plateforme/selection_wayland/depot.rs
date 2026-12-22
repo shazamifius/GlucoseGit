@@ -245,6 +245,24 @@ mod tests {
         assert_eq!(m.origine.as_deref(), Some("https://ex.org/page"));
     }
 
+    /// **Ce que Firefox en livre** (le 22/12) : l'image en PNG, et sa balise dans son lien.
+    #[test]
+    fn glisser_464_la_meme_image_telle_que_firefox_la_livre() {
+        let html = include_str!("wikipedia_par_firefox.html");
+        let page = "https://commons.wikimedia.org/wiki/File:Chat.jpg?uselang=fr";
+        let (m, essais, _) = recolter_de(&[
+            (LISTE_D_URI, page.as_bytes()),
+            ("image/png", &png()),
+            (HTML, html.as_bytes()),
+        ]);
+        assert_eq!((m.recus.len(), m.origine.as_deref()), (1, Some(page)));
+        let grande = "https://upload.wikimedia.org/wikipedia/commons/2/2d/";
+        assert!(
+            matches!(&essais[1], Candidat::Image(g) if g.starts_with(grande)),
+            "{essais:?}"
+        );
+    }
+
     /// **Ce que Brave livre d'une image de Wikipédia**, tel quel (le 22/12) : le lien mène à la page du fichier, et
     /// seule la balise dit où est la grande.
     #[test]

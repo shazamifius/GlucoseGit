@@ -28,6 +28,8 @@ mod apercu;
 mod fragment;
 
 pub use apercu::{apercu_de_la_page, Apercu};
+#[cfg_attr(not(windows), allow(unused_imports))]
+pub use fragment::fragment_de_windows;
 pub use fragment::image_du_fragment;
 
 /// Une adresse web, découpée comme un client HTTP en a besoin.

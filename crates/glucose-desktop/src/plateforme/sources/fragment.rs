@@ -32,6 +32,25 @@ pub fn image_du_fragment(html: &str) -> Vec<String> {
     }
 }
 
+/// **Le fragment que Windows garde sous « HTML Format »** (`CF_HTML`) : un en-tête qui dit où il commence et où il
+/// finit, en octets depuis le début, puis la page en UTF-8. Vide si l'en-tête ment.
+/// <https://learn.microsoft.com/en-us/windows/win32/dataxchg/html-clipboard-format>
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn fragment_de_windows(octets: &[u8]) -> String {
+    let page = octets.iter().position(|o| *o == b'<').unwrap_or(0);
+    let en_tete = String::from_utf8_lossy(&octets[..page]);
+    let rang = |nom: &str| -> Option<usize> {
+        let ligne = en_tete
+            .split(['\r', '\n'])
+            .find_map(|l| l.strip_prefix(nom))?;
+        ligne.trim().parse().ok()
+    };
+    let fragment = rang("StartFragment:")
+        .zip(rang("EndFragment:"))
+        .and_then(|(debut, fin)| octets.get(debut..fin));
+    String::from_utf8_lossy(fragment.unwrap_or_default()).into_owned()
+}
+
 /// Où finit la balise qui ouvre ce texte, son `>` compris : un `>` entre guillemets est celui d'un titre.
 fn fin_de_balise(texte: &str) -> Option<usize> {
     let mut guillemet = None;

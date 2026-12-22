@@ -8,6 +8,7 @@
 //! Rien ici ne juge de quoi que ce soit. C'est de la mécanique COM : demander un format, le
 //! nommer, verrouiller un bloc, le rendre.
 
+use crate::plateforme::sources;
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::HGLOBAL;
 use windows::Win32::System::Com::{IDataObject, DATADIR_GET, FORMATETC, STGMEDIUM, TYMED};
@@ -97,6 +98,12 @@ fn octets_du_format(objet: &IDataObject, format: u16) -> Vec<u8> {
         windows::Win32::System::Ole::ReleaseStgMedium(&mut medium);
         lu.unwrap_or_default()
     }
+}
+
+/// **Les adresses de l'image glissée**, que la page a écrites dans sa balise (fiche 464).
+pub(super) fn images_de_la_page(objet: &IDataObject) -> Vec<String> {
+    let html = octets_du_format(objet, format_enregistre("HTML Format"));
+    sources::image_du_fragment(&sources::fragment_de_windows(&html))
 }
 
 /// **Les adresses que portent les formats de texte et de page** d'un dépôt (DEPOT-WEB-4).

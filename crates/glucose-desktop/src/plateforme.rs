@@ -140,7 +140,10 @@ impl From<String> for Refus {
 impl From<Refus> for String {
     fn from(refus: Refus) -> Self {
         match refus {
-            Refus::Statut(code) => format!("le serveur repond {code}"),
+            Refus::Statut(429) => "le site refuse, trop de demandes : réessaie plus tard".into(),
+            Refus::Statut(code @ (401 | 403)) => format!("le site refuse ({code})"),
+            Refus::Statut(code @ (404 | 410)) => format!("l'adresse ne mène à rien ({code})"),
+            Refus::Statut(code) => format!("le site répond de travers ({code})"),
             Refus::Autre(phrase) => phrase,
         }
     }

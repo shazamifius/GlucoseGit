@@ -1,7 +1,7 @@
 //! Ce que la balise d'une image glissée dit de ses adresses (fiche 462).
 
 use super::super::{candidats_du_depot, Candidat};
-use super::image_du_fragment;
+use super::{fragment_de_windows, image_du_fragment};
 
 /// La plus grande taille d'abord, `src` à la fin ; un titre qui porte un `>`, une adresse qui porte une virgule, un
 /// `data-src` d'avant ne trompent pas la lecture.
@@ -57,4 +57,61 @@ fn glisser_462_l_image_passe_avant_la_page() {
         ordre("https://ex.org/grande.jpg"),
         [Candidat::Image("https://ex.org/grande.jpg".into()), image]
     );
+}
+
+/// Ce que Chromium écrit sous Windows (`clipboard_util_win.cc`) : dix chiffres, des rangs en octets — un accent en
+/// compte deux.
+fn sous_windows(fragment: &str) -> Vec<u8> {
+    let en_tete = |a: usize, b: usize, c: usize, d: usize| {
+        format!(
+            "Version:0.9\r\nStartHTML:{a:010}\r\nEndHTML:{b:010}\r\nStartFragment:{c:010}\r\n\
+             EndFragment:{d:010}\r\nSourceURL:https://ex.org/été\r\n"
+        )
+    };
+    let (avant, apres) = (
+        "<html>\r\n<body>\r\n<!--StartFragment-->",
+        "<!--EndFragment-->\r\n</body>\r\n</html>",
+    );
+    let debut = en_tete(0, 0, 0, 0).len();
+    let (c, d) = (debut + avant.len(), debut + avant.len() + fragment.len());
+    [
+        &en_tete(debut, d + apres.len(), c, d),
+        avant,
+        fragment,
+        apres,
+    ]
+    .concat()
+    .into_bytes()
+}
+
+#[test]
+fn glisser_464_le_fragment_de_windows() {
+    let image =
+        r#"<img alt="été" src="https://ex.org/i?w=600" srcset="https://ex.org/i?w=2400 2400w">"#;
+    let lu = fragment_de_windows(&sous_windows(image));
+    assert_eq!(lu, image);
+    assert_eq!(image_du_fragment(&lu)[0], "https://ex.org/i?w=2400");
+    // Un zéro à la fin, des lignes de Firefox (un seul saut), des zéros de moins : le même fragment.
+    let mut autre = String::from_utf8(sous_windows(image)).expect("de l'UTF-8");
+    autre.push('\0');
+    assert_eq!(fragment_de_windows(autre.as_bytes()), image);
+}
+
+/// Un en-tête qui ment, coupé ou absent ne rend rien, et ne tombe pas.
+#[test]
+fn glisser_464_un_en_tete_qui_ment() {
+    let vrai = sous_windows("<img src='https://ex.org/i.png'>");
+    for coupe in 0..vrai.len() {
+        fragment_de_windows(&vrai[..coupe]);
+    }
+    for menteur in [
+        "StartFragment:90\r\nEndFragment:10\r\n<img>",
+        "StartFragment:-1\r\nEndFragment:-1\r\n<img>",
+        "StartFragment:0\r\nEndFragment:99999999999999999999999\r\n<img>",
+        "StartFragment:0\r\nEndFragment:4000\r\n<img>",
+        "<img src='https://ex.org/StartFragment:0'>",
+        "",
+    ] {
+        assert_eq!(fragment_de_windows(menteur.as_bytes()), "", "{menteur}");
+    }
 }

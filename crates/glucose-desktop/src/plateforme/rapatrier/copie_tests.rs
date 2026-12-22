@@ -117,3 +117,18 @@ fn glisser_462_une_plus_grande_prend_la_place_de_la_livree() {
         assert_eq!(recu.expect("une image").octets, png(attendue), "{chemin}");
     }
 }
+
+/// Un site qui refuse se dit en mots, avec son nom.
+#[test]
+fn glisser_464_un_refus_se_dit_en_mots() {
+    let (ici, _) = site(&[]);
+    let file = vec![Candidat::Image(format!("{ici}/partie.png"))];
+    let Err(raison) = chercher_parmi(file.into(), None) else {
+        panic!("rien à cette adresse");
+    };
+    assert_eq!(raison, "127.0.0.1 : l'adresse ne mène à rien (404)");
+    let phrase = |code| String::from(crate::plateforme::Refus::Statut(code));
+    assert!(phrase(429).starts_with("le site refuse, trop de demandes"));
+    assert!(phrase(403).starts_with("le site refuse"));
+    assert_eq!(phrase(503), "le site répond de travers (503)");
+}
