@@ -263,7 +263,7 @@ fn tomber_si_demande(moteur: &str) {
 /// **`--sonder-moteur <nom>`** : ouvre ce moteur jusqu'à sa carte, sans fenêtre ni fichier. Le
 /// code de sortie suffit : 0 s'il a survécu, 2 si le nom n'existe pas, et le système dira le
 /// reste s'il tombe.
-pub fn sonder(moteur: Option<&str>) -> i32 {
+pub fn sonder(moteur: &str) -> i32 {
     // La sonde peut mourir : c'est son travail, et aucune fenêtre de Windows ne doit le signaler.
     #[cfg(windows)]
     // SAFETY : ce mode de ce processus seul, sans pointeur ni état partagé.
@@ -271,7 +271,7 @@ pub fn sonder(moteur: Option<&str>) -> i32 {
         use windows::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_NOGPFAULTERRORBOX};
         SetErrorMode(SEM_NOGPFAULTERRORBOX);
     }
-    let Some((backends, nom)) = moteurs::ici().find(|(_, nom)| Some(*nom) == moteur) else {
+    let Some((backends, nom)) = moteurs::ici().find(|(_, nom)| *nom == moteur) else {
         return 2;
     };
     tomber_si_demande(nom);

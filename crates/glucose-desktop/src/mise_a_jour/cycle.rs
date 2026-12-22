@@ -254,27 +254,19 @@ pub fn courante() -> Version {
     Version::courante()
 }
 
-/// **Ce que la ligne de commande demande**, sans fenêtre — les épreuves de GitHub : `--version`
-/// dit la version ; `--mettre-a-jour` cherche, prépare et pose **sans question et sans
-/// relance** (sous Windows, l'installeur en silence : `/S /UPDATE`). Rend le code de sortie, ou
-/// rien pour un lancement ordinaire.
-pub fn commande(argument: Option<&str>, installeurs: &Path) -> Option<i32> {
-    match argument? {
-        "--version" => {
-            crate::dire!("Glucose {}", courante());
-            Some(0)
+/// **`glucose --mettre-a-jour`**, sans fenêtre — ce que les épreuves de GitHub demandent : cherche,
+/// prépare et pose **sans question et sans relance** (sous Windows, l'installeur en silence :
+/// `/S /UPDATE`). Rend le code de sortie.
+pub fn poser_sans_fenetre(installeurs: &Path) -> i32 {
+    match mettre_a_jour_en_silence(installeurs) {
+        Ok(v) => {
+            crate::dire!("Glucose {v} : la mise à jour est posée");
+            0
         }
-        "--mettre-a-jour" => match mettre_a_jour_en_silence(installeurs) {
-            Ok(v) => {
-                crate::dire!("Glucose {v} : la mise à jour est posée");
-                Some(0)
-            }
-            Err(e) => {
-                crate::dire!("pas de mise à jour : {e}");
-                Some(1)
-            }
-        },
-        _ => None,
+        Err(e) => {
+            crate::dire!("pas de mise à jour : {e}");
+            1
+        }
     }
 }
 

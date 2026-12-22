@@ -1,0 +1,7 @@
+[
+ {"nom":"🐞 212 — une option inconnue ouvre une fenêtre","fichier":"crates/glucose-desktop/src/agents/terminal.rs","avant":"return gestes::lire(mots).map(Demande::Geste);","apres":"return Ok(gestes::lire(mots).map_or(Demande::Ouvrir(None), Demande::Geste));","cmd":["cargo","test","-p","glucose-desktop","--test","agents_suite","test_212"]},
+ {"nom":"🐞 212 — un mot de trop n'est pas vu","fichier":"crates/glucose-desktop/src/agents/terminal/gestes.rs","avant":"[\"--mettre-a-jour\"] =>","apres":"[\"--mettre-a-jour\", ..] =>","cmd":["cargo","test","-p","glucose-desktop","--lib","--","terminal_3"]},
+ {"nom":"🐞 212 — l'aide d'une commande l'exécute","fichier":"crates/glucose-desktop/src/agents/terminal.rs","avant":"m == \"--help\" || m == \"-h\"","apres":"m == \"--aide\"","cmd":["cargo","test","-p","glucose-desktop","--lib","--","terminal_3"]},
+ {"nom":"🐞 212 — une option s'écrit comme un texte","fichier":"crates/glucose-desktop/src/agents/terminal/arguments.rs","avant":"nom.starts_with(char::is_alphabetic) &&","apres":"false && nom.starts_with(char::is_alphabetic) &&","cmd":["cargo","test","-p","glucose-desktop","--lib","--","terminal_3"]},
+ {"nom":"🐞 212 — tout tiret passe pour une option","fichier":"crates/glucose-desktop/src/agents/terminal/arguments.rs","avant":"nom.starts_with(char::is_alphabetic) && !nom.contains(char::is_whitespace)","apres":"!nom.is_empty()","cmd":["cargo","test","-p","glucose-desktop","--lib","--","terminal_3"]}
+]

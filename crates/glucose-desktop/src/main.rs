@@ -11,7 +11,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use glucose_desktop::interactions::pincement;
-use glucose_desktop::mise_a_jour::cycle;
 use winit::event_loop::EventLoop;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -29,7 +28,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(glucose_desktop::agents::relais::relayer());
     }
     // `glucose lire`, `glucose aide`, `glucose document.glucose` : une commande par outil de la
-    // porte, sans fenêtre ; ou le document à ouvrir (fiche 90, TERMINAL-1, OUVRIR-1).
+    // porte, un geste sans fenêtre (`--version`), un refus ; ou le document à ouvrir (fiches 90
+    // et 448, TERMINAL-1 et 3, OUVRIR-1).
     #[cfg(not(target_os = "android"))]
     let document = {
         let mots: Vec<String> = std::env::args().skip(1).collect();
@@ -40,29 +40,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     #[cfg(target_os = "android")]
     let document = None;
-    // `glucose --sonder-moteur vulkan` : un moteur écarté survit-il ? (MOTEUR-1, fiche 84).
-    #[cfg(not(target_os = "android"))]
-    if std::env::args().nth(1).as_deref() == Some("--sonder-moteur") {
-        let moteur = std::env::args().nth(2);
-        std::process::exit(glucose_desktop::present::echelle::sonder(moteur.as_deref()));
-    }
     // Avant toute fenêtre et tout dialogue : qui est Glucose pour la barre des tâches.
     glucose_desktop::plateforme::identite::declarer();
     let dossier = glucose_desktop::present::souvenir::dossier();
-    // `glucose --envoyer-le-journal <fichier>` : la session qui vient de finir (JOURNAL-1, fiche 87).
-    if std::env::args().nth(1).as_deref() == Some("--envoyer-le-journal") {
-        let nom = std::env::args().nth(2).unwrap_or_default();
-        std::process::exit(glucose_desktop::telemetrie::envoyer_la_session(
-            dossier, &nom,
-        ));
-    }
-    // `--version`, `--mettre-a-jour` : ce que les épreuves de GitHub demandent, sans fenêtre.
-    if let Some(code) = cycle::commande(
-        std::env::args().nth(1).as_deref(),
-        &dossier.join("mises-a-jour"),
-    ) {
-        std::process::exit(code);
-    }
     let mut constructeur = EventLoop::builder();
     // Ce que le pavé tactile dit du pincement passe à côté de `winit` : le pont doit être en
     // place avant que la boucle existe, sinon le premier geste est déjà perdu.

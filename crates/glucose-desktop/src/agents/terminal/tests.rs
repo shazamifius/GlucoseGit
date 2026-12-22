@@ -49,7 +49,6 @@ fn la_ligne_de_commande_s_aiguille() {
         Ok(Demande::Aide(Some("lire".into())))
     );
     assert_eq!(lire(&mots(&["--help"])), Ok(Demande::Aide(None)));
-    assert_eq!(lire(&mots(&["--version"])), Ok(Demande::Ailleurs));
     assert_eq!(
         lire(&mots(&["chercher", "eau"])),
         Ok(Demande::Outil("glucose_chercher", mots(&["eau"])))
@@ -69,6 +68,56 @@ fn la_ligne_de_commande_s_aiguille() {
     assert!(faute.contains("ni une commande"), "{faute}");
     assert!(lire(&mots(&["lir", "ids=a"])).is_err());
     assert!(aide(Some("lir")).is_err());
+}
+
+/// **TERMINAL-3 : ce qu'on ne comprend pas ne fait rien** (🐞 212) — une option inconnue, un mot de
+/// trop, un nom qui manque sont refusés ; l'aide d'une commande n'est jamais son exécution.
+#[test]
+fn terminal_3_une_option_inconnue_est_refusee() {
+    let geste = |m: &[&str]| lire(&mots(m));
+    assert_eq!(geste(&["--version"]), Ok(Demande::Geste(Geste::Version)));
+    assert_eq!(
+        geste(&["--mettre-a-jour"]),
+        Ok(Demande::Geste(Geste::MettreAJour))
+    );
+    assert_eq!(
+        geste(&["--sonder-moteur", "gl"]),
+        Ok(Demande::Geste(Geste::SonderMoteur("gl".into())))
+    );
+    assert_eq!(
+        geste(&["--envoyer-le-journal", "a.jsonl"]),
+        Ok(Demande::Geste(Geste::EnvoyerLeJournal("a.jsonl".into())))
+    );
+    for refuse in [
+        &["--vesrion"][..],
+        &["--"],
+        &["--mettre-a-jour", "--help"],
+        &["--version", "x"],
+        &["--sonder-moteur"],
+        &["--envoyer-le-journal"],
+    ] {
+        let e = geste(refuse).expect_err("refusé");
+        assert!(e.contains(refuse[0]) && e.contains("glucose aide"), "{e}");
+    }
+    for aide in ["--help", "-h"] {
+        assert_eq!(
+            geste(&["poser-texte", aide]),
+            Ok(Demande::Aide(Some("poser-texte".into())))
+        );
+    }
+    for option in ["--titre", "--post-it"] {
+        let e = args("poser-texte", &["Bonjour", option]).expect_err("une option");
+        assert!(e.contains(option) && e.contains("post_it"), "{e}");
+    }
+    let ecrits = [
+        ("texte=--titre", "--titre"),
+        ("---", "---"),
+        ("--a b", "--a b"),
+    ];
+    for (mot, ecrit) in ecrits {
+        let a = args("poser-texte", &[mot]).expect("un texte");
+        assert_eq!(a.get("texte").and_then(Json::as_str), Some(ecrit));
+    }
 }
 
 /// **Les arguments suivent le schéma de l'outil** : chaque valeur à son type, la clé répétée qui

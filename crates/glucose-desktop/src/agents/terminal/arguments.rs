@@ -6,6 +6,8 @@
 //!   (`ids=a ids=b`). Une liste ou un objet s'écrit aussi en JSON (`domaines='[{"nouveau":"eau"}]'`).
 //! * **un mot sans `=`** va à l'argument que l'outil exige, s'il n'en exige qu'un :
 //!   `glucose chercher eau chaude`, `glucose poser-texte "Bonjour"`, `glucose retirer n1 n2`.
+//! * **une option** (`--titre`) n'est pas un mot : refusée, jamais écrite sur le tableau (🐞 212).
+//!   Pour l'écrire quand même : `texte=--titre`.
 //! * **`-`** comme valeur lit l'entrée standard : `cat notes.md | glucose poser-texte -`.
 //!
 //! Une clé que l'outil ne connaît pas est refusée, avec la liste de celles qu'il connaît : deviner
@@ -37,6 +39,13 @@ fn requis_unique(schema: &Json) -> Option<String> {
         Some([seul]) => seul.as_str().map(str::to_string),
         _ => None,
     }
+}
+
+/// Un mot nu qui a la forme d'une option : `--titre`, mais ni `---` ni « --titre, un mot ».
+fn est_une_option(mot: &str) -> bool {
+    mot.strip_prefix("--").is_some_and(|nom| {
+        nom.starts_with(char::is_alphabetic) && !nom.contains(char::is_whitespace)
+    })
 }
 
 /// **Une valeur écrite au terminal, au type de sa clé.**
@@ -112,6 +121,13 @@ pub fn lire(
             ecrit.to_string()
         };
         poser(&mut args, schema, cle, &ecrit)?;
+    }
+    if let Some(option) = nus.iter().find(|m| est_une_option(m)) {
+        return Err(format!(
+            "« {option} » n'est pas une option de cette commande ; ses arguments s'écrivent \
+             clé=valeur ({})",
+            cles(schema).join(", ")
+        ));
     }
     if !nus.is_empty() {
         let Some(cle) = requis_unique(schema) else {

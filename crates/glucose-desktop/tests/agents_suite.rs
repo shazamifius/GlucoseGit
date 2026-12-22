@@ -10,6 +10,7 @@ use glucose_desktop::agents::{protocole, Boite};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 fn nom_de_porte() -> (String, Option<std::path::PathBuf>) {
     if cfg!(windows) {
@@ -47,6 +48,36 @@ fn lignes_bornees(sortie: std::process::ChildStdout) -> std::sync::mpsc::Receive
         }
     });
     reception
+}
+
+/// **🐞 212 : le vrai programme refuse ce qu'il ne comprend pas**, par le code 2 et une phrase, sans
+/// ouvrir de fenêtre ; `--version` répond toujours.
+#[test]
+fn test_212_une_option_inconnue_ne_fait_rien() {
+    let dire = |mots: &[&str]| {
+        let mut enfant = Command::new(env!("CARGO_BIN_EXE_glucose-desktop"))
+            .args(mots)
+            .env("GLUCOSE_PORTE", nom_de_porte().0)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("Glucose se lance");
+        let fin = Instant::now() + Duration::from_secs(20);
+        while enfant.try_wait().expect("son état").is_none() {
+            if Instant::now() > fin {
+                let _ = enfant.kill();
+                panic!("{mots:?} : il ne finit pas, il a ouvert une fenêtre");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        enfant.wait_with_output().expect("sa sortie")
+    };
+    let refus = dire(&["--inconnue"]);
+    assert_eq!(refus.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&refus.stderr).contains("--inconnue"));
+    let version = dire(&["--version"]);
+    assert_eq!(version.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&version.stdout).contains(env!("CARGO_PKG_VERSION")));
 }
 
 #[test]

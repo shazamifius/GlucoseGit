@@ -27,6 +27,11 @@
 //! nom [`CLIENT`] et passe par l'accord de l'utilisateur (AGENTS-1) : un agent sait taper une
 //! commande, et le terminal ne doit pas être une porte dérobée. Chaque geste s'annule par `Ctrl+Z`.
 //!
+//! # TERMINAL-3 — ce qu'on ne comprend pas ne fait rien
+//!
+//! Une option inconnue est refusée ([`gestes`]), et `glucose <commande> --help` donne l'aide de la
+//! commande : `glucose poser-texte --help` posait un texte « --help » sur le tableau (🐞 212).
+//!
 //! # La sortie
 //!
 //! Ce que l'outil rend, en JSON — ce que lit une IA est ce que lit l'humain —, en retrait dans un
@@ -37,8 +42,10 @@
 
 mod aide;
 mod arguments;
+mod gestes;
 
 pub use aide::aide;
+pub use gestes::Geste;
 
 use super::json::Json;
 use super::{outils, porte, protocole, relais};
@@ -60,8 +67,8 @@ pub enum Demande {
     Aide(Option<String>),
     /// Un outil, et les mots qui suivent sa commande.
     Outil(&'static str, Vec<String>),
-    /// Une option que `main` connaît (`--mcp`, `--version`…) : rien pour ce module.
-    Ailleurs,
+    /// Un geste sans fenêtre (`--version`, `--mettre-a-jour`…).
+    Geste(Geste),
 }
 
 /// **La commande d'un outil** : son nom sans `glucose_`, les mots liés par des tirets.
@@ -84,9 +91,12 @@ pub fn lire(mots: &[String]) -> Result<Demande, String> {
         return Ok(Demande::Aide(mots.get(1).cloned()));
     }
     if premier.starts_with("--") {
-        return Ok(Demande::Ailleurs);
+        return gestes::lire(mots).map(Demande::Geste);
     }
     if let Some(outil) = outil_de(premier) {
+        if mots[1..].iter().any(|m| m == "--help" || m == "-h") {
+            return Ok(Demande::Aide(Some(premier.clone())));
+        }
         return Ok(Demande::Outil(outil, mots[1..].to_vec()));
     }
     if mots.len() > 1 {
@@ -115,7 +125,7 @@ pub fn aiguiller(mots: &[String]) -> Result<Option<PathBuf>, i32> {
     })?;
     match demande {
         Demande::Ouvrir(chemin) => Ok(chemin),
-        Demande::Ailleurs => Ok(None),
+        Demande::Geste(geste) => Err(geste.executer(&crate::present::souvenir::dossier())),
         Demande::Aide(commande) => Err(match aide(commande.as_deref()) {
             Ok(texte) => {
                 crate::dire!("{texte}");
