@@ -146,9 +146,9 @@ pub(crate) fn markdown_du_fichier(chemin: &Path, nom: &str) -> Option<(String, V
         .ok()?;
     let coupe = octets.len() > file_kind::INLINE_MAX_BYTES;
     octets.truncate(file_kind::INLINE_MAX_BYTES);
-    let (contenu, remarque) = encodage::lire(nom, &octets, coupe);
+    let lu = encodage::lire(nom, &octets, coupe);
     let mut a_dire = Vec::new();
-    match remarque {
+    match lu.remarque {
         Some(Remarque::Converti(venu_de)) => a_dire.push(format!(
             "« {nom} » était en {venu_de} : il ressortira en UTF-8"
         )),
@@ -160,7 +160,8 @@ pub(crate) fn markdown_du_fichier(chemin: &Path, nom: &str) -> Option<(String, V
     if coupe {
         a_dire.push(format!("« {nom} » est trop long : seul son début est posé"));
     }
-    Some((file_kind::as_markdown(nom, &contenu, coupe), a_dire))
+    let carte = file_kind::as_markdown_in(nom, &lu.texte, lu.marque, coupe);
+    Some((carte, a_dire))
 }
 
 /// Écrit ce qu'un miroir a vu ; un échec se tait — perdu, les nœuds retirés reviendront une fois.

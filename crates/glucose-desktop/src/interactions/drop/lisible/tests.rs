@@ -35,22 +35,24 @@ fn deposer(essai: &str, fichiers: &[(&str, &[u8])]) -> (String, Vec<String>) {
 #[test]
 fn bug_221_le_depot_dit_l_encodage_et_garde_les_accents() {
     let (dit, textes) = deposer("mel", &[("a.mel", b"// \xe9t\xe9")]);
+    assert_eq!(dit, "1 élément posé", "il ressort au bit près");
+    assert_eq!(textes, ["### a.mel\n\n```mel windows-1252\n// été\n```"]);
+    let (dit, _) = deposer("md", &[("a.md", b"\xe9t\xe9")]);
     assert_eq!(
         dit,
-        "1 élément posé — « a.mel » était en Windows-1252 : il ressortira en UTF-8"
+        "1 élément posé — « a.md » était en windows-1252 : il ressortira en UTF-8"
     );
-    assert_eq!(textes, ["### a.mel\n\n```mel\n// été\n```"]);
 
     let (dit, _) = deposer("py", &[("a.py", b"# coding: latin-1\n# \xe9")]);
     assert_eq!(dit, "1 élément posé", "il ressort tel quel : rien à dire");
 
     let (dit, _) = deposer(
         "deux",
-        &[("a.mel", b"\xe9"), ("b.py", b"# coding: gbk\n\xe9")],
+        &[("a.md", b"\xe9"), ("b.py", b"# coding: gbk\n\xe9")],
     );
     assert_eq!(
         dit,
-        "2 éléments posés — « a.mel » était en Windows-1252 : il ressortira en UTF-8 (+ 1)"
+        "2 éléments posés — « a.md » était en windows-1252 : il ressortira en UTF-8 (+ 1)"
     );
     let (dit, _) = deposer("inconnu", &[("b.py", b"# coding: gbk\n\xe9")]);
     assert!(dit.contains("« b.py » est en gbk"), "{dit}");

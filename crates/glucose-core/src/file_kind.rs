@@ -14,6 +14,8 @@
 
 pub mod encodage;
 
+use encodage::Marque;
+
 /// Combien d'octets d'un fichier se posent sur une carte.
 ///
 /// La valeur de Glucose Tauri. Au-delà, un journal de plusieurs mégaoctets déposé par
@@ -149,9 +151,20 @@ pub fn truncate_on_char_boundary(text: &str, limit: usize) -> &str {
 /// Glucose Tauri préfixe son titre d'un emoji ; il est laissé de côté tant que le rendu
 /// de texte n'a pas de police de couleur — un glyphe absent ne dit rien, il fait un carré.
 pub fn as_markdown(name: &str, content: &str, truncated: bool) -> String {
+    as_markdown_in(name, content, None, truncated)
+}
+
+/// Le même, dont le bloc retient l'encodage où le fichier est entré.
+pub fn as_markdown_in(
+    name: &str,
+    content: &str,
+    marque: Option<Marque>,
+    truncated: bool,
+) -> String {
+    let marque = marque.map_or(String::new(), |m| format!(" {}", m.nom()));
     let body = match readable(name) {
         Some(Readable::Markdown) | None => content.to_string(),
-        Some(Readable::Fenced(lang)) => format!("```{lang}\n{content}\n```"),
+        Some(Readable::Fenced(lang)) => format!("```{lang}{marque}\n{content}\n```"),
     };
     let coupure = if truncated {
         format!("_(tronqué à {INLINE_MAX_BYTES} octets — le fichier est plus grand)_\n\n")
@@ -168,29 +181,58 @@ pub fn as_markdown(name: &str, content: &str, truncated: bool) -> String {
 /// d'un autre langage, ou un signe que l'entrée n'a pas su lire (un fichier qui n'était pas en UTF-8) : une moitié de
 /// script s'exécuterait à moitié.
 pub fn from_markdown(text: &str) -> Option<(String, &str)> {
-    let contenu = &text[code_range(text)?];
+    let contenu = &text[bloc(text)?.0];
     let nom = text.strip_prefix("### ")?.lines().next()?.trim();
     (!contenu.contains('\u{FFFD}')).then(|| (safe_name(nom), contenu))
+}
+
+/// Un script tel qu'il sort de sa carte.
+pub struct Sorti<'a> {
+    pub nom: String,
+    pub octets: std::borrow::Cow<'a, [u8]>,
+    /// L'encodage qu'un signe ajouté a fait quitter pour l'UTF-8.
+    pub quitte: Option<String>,
+}
+
+/// **Le script d'une carte, prêt à s'écrire** : [`from_markdown`], dans l'encodage où il est entré.
+pub fn sortir(text: &str) -> Option<Sorti<'_>> {
+    let (nom, contenu) = from_markdown(text)?;
+    let (octets, quitte) = encodage::ecrire(&nom, contenu, bloc(text)?.1);
+    Some(Sorti {
+        nom,
+        octets,
+        quitte,
+    })
 }
 
 /// **Où est le code dans la carte d'un script** : le contenu de son bloc, clôtures exclues — `None` si la carte n'est pas un
 /// script et lui seul.
 pub fn code_range(text: &str) -> Option<std::ops::Range<usize>> {
+    Some(bloc(text)?.0)
+}
+
+/// Le contenu du bloc, et l'encodage que sa première ligne retient. Un autre mot après le langage : ce n'est plus un fichier.
+fn bloc(text: &str) -> Option<(std::ops::Range<usize>, Option<Marque>)> {
     let (titre, corps) = text.strip_prefix("### ")?.split_once('\n')?;
     let Some(Readable::Fenced(langage)) = readable(titre.trim()) else {
         return None;
     };
     let (ouvre, contenu) = corps.trim_start().split_once('\n')?;
-    if ouvre.trim_end().strip_prefix("```")? != langage {
-        return None;
-    }
+    let marque = match ouvre
+        .trim_end()
+        .strip_prefix("```")?
+        .strip_prefix(langage)?
+    {
+        "" => None,
+        suite => Some(Marque::de(suite.strip_prefix(' ')?)?),
+    };
     let debut = text.len() - contenu.len();
     let contenu = contenu.trim_end().strip_suffix("```")?;
     let contenu = match contenu {
         "" => "",
         c => c.strip_suffix('\n')?,
     };
-    Some(debut..debut + contenu.len())
+    Some((debut..debut + contenu.len(), marque))
 }
 
 /// Le nom sous lequel ce fichier s'écrit. Il vient du document, parfois de celui d'un autre : il ne sort jamais de son

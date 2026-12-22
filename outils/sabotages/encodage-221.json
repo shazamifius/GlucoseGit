@@ -2,8 +2,8 @@
  {
   "nom": "221 — un fichier qui n'est pas en UTF-8 perd ses accents",
   "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
-  "avant": "octets.iter().map(signe_1252).collect(),\n            Some(",
-  "apres": "String::from_utf8_lossy(octets).into_owned(),\n            Some(",
+  "avant": "let texte = octets.iter().map(signe_1252).collect();",
+  "apres": "let texte = String::from_utf8_lossy(octets).into_owned();",
   "cmd": [
    "nix",
    "develop",
@@ -74,8 +74,8 @@
  {
   "nom": "221 — un encodage que Glucose ne connaît pas se tait",
   "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
-  "avant": "(octets.iter().map(latin).collect(), Some(remarque))",
-  "apres": "(octets.iter().map(latin).collect(), Some(remarque).filter(|_| false))",
+  "avant": "octets.iter().map(latin).collect(), Some(remarque)",
+  "apres": "octets.iter().map(latin).collect(), Some(remarque).filter(|_| false)",
   "cmd": [
    "nix",
    "develop",
@@ -200,8 +200,8 @@
  {
   "nom": "221 — le script glissé dehors oublie sa déclaration",
   "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
-  "avant": "file_kind::encodage::ecrire(&nom, contenu).into_owned()",
-  "apres": "contenu.as_bytes().to_vec()",
+  "avant": "octets: Arc::new(s.octets.into_owned()),",
+  "apres": "octets: Arc::new(String::from_utf8_lossy(&s.octets).into_owned().into_bytes()),",
   "cmd": [
    "nix",
    "develop",
@@ -274,6 +274,132 @@
   "fichier": "crates/glucose-core/src/file_kind.rs",
   "avant": "{coupure}{body}\")",
   "apres": "{body}{coupure}\")",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — la carte ne retient pas l'encodage",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "                marque: Some(marque),\n",
+  "apres": "                marque: None,\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — ce qui ne se récrirait pas passe pour fidèle",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "marque.ecrire(&texte).as_deref() == Some(octets)",
+  "apres": "marque.ecrire(&texte).is_some()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — un encodage retenu ne compte pas à la sortie",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "if let Some(marque) = marque {\n        return match",
+  "apres": "if let Some(marque) = marque.filter(|_| false) {\n        return match",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — l'encodage quitté ne se dit pas",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "None => (tel_quel.0, Some(marque.nom().to_string())),",
+  "apres": "None => tel_quel,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — tout mot après le langage passe",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "Some(Marque::de(suite.strip_prefix(' ')?)?)",
+  "apres": "Marque::de(suite.trim())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — l'UTF-16 sort sans sa marque",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "std::iter::once(0xFEFF)",
+  "apres": "std::iter::once(0xFEFF).skip(1)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — le départ ne dit pas l'UTF-8",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "sortis(lot).find(|s| s.quitte.is_some())?",
+  "apres": "sortis(lot).find(|s| s.quitte.is_some() && s.nom.is_empty())?",
   "cmd": [
    "nix",
    "develop",

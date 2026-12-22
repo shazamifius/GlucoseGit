@@ -5,8 +5,9 @@
 //! d'UTF-16 ; l'encodage que le fichier **déclare** (`# -*- coding: latin-1 -*-`, `<?xml encoding="…"?>`, `<meta charset="…">`),
 //! celui dont son interprète se servira ; l'UTF-8 ; sinon Windows-1252, où chaque octet a un signe.
 //!
-//! **Il ressort dans l'encodage qu'il déclare**, au bit près si rien n'a changé ; sinon en UTF-8. Un signe neuf que l'encodage
-//! déclaré ne sait pas écrire fait passer le fichier en UTF-8, et sa déclaration avec lui.
+//! **Il ressort dans l'encodage où il est entré**, au bit près si rien n'a changé : celui qu'il déclare, ou celui que sa carte
+//! retient ([`Marque`]) sur la ligne qui ouvre son bloc, après le langage. Un signe neuf que cet encodage ne sait pas écrire fait
+//! passer le fichier en UTF-8, et sa déclaration avec lui.
 
 use super::{readable, Readable};
 use std::borrow::Cow;
@@ -19,6 +20,83 @@ pub enum Remarque {
     Converti(&'static str),
     /// Il déclare un encodage que Glucose ne sait pas afficher ; ses octets sont tous là.
     Inconnu(String),
+}
+
+/// **L'encodage d'un fichier qui n'en déclare aucun**, tel que la carte le retient : ` ```mel windows-1252 `. Le Markdown admet
+/// des mots après le langage ; rien ne les montre.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Marque {
+    Windows1252,
+    Utf16Le,
+    Utf16Be,
+}
+
+impl Marque {
+    const TOUTES: [Self; 3] = [Self::Windows1252, Self::Utf16Le, Self::Utf16Be];
+
+    pub fn nom(self) -> &'static str {
+        match self {
+            Self::Windows1252 => "windows-1252",
+            Self::Utf16Le => "utf-16le",
+            Self::Utf16Be => "utf-16be",
+        }
+    }
+
+    pub fn de(nom: &str) -> Option<Self> {
+        Self::TOUTES.into_iter().find(|m| m.nom() == nom)
+    }
+
+    /// Ce texte dans cet encodage ; rien s'il porte un signe que l'encodage n'a pas.
+    fn ecrire(self, texte: &str) -> Option<Vec<u8>> {
+        let unites = |octets: fn(u16) -> [u8; 2]| {
+            let marque = std::iter::once(0xFEFF);
+            Some(
+                marque
+                    .chain(texte.encode_utf16())
+                    .flat_map(octets)
+                    .collect(),
+            )
+        };
+        match self {
+            Self::Windows1252 => texte.chars().map(octet_1252).collect(),
+            Self::Utf16Le => unites(u16::to_le_bytes),
+            Self::Utf16Be => unites(u16::to_be_bytes),
+        }
+    }
+}
+
+/// Un fichier lu : son texte, l'encodage que sa carte doit retenir, et ce qu'il faut dire à celui qui le dépose.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lu {
+    pub texte: String,
+    pub marque: Option<Marque>,
+    pub remarque: Option<Remarque>,
+}
+
+impl Lu {
+    fn sans_marque(texte: String, remarque: Option<Remarque>) -> Self {
+        Self {
+            texte,
+            marque: None,
+            remarque,
+        }
+    }
+
+    /// Lu dans cet encodage : la carte d'un script le retient s'il ressort au bit près. Coupé, il ne ressort pas.
+    fn marque(nom: &str, texte: String, marque: Marque, (octets, coupe): (&[u8], bool)) -> Self {
+        if coupe {
+            return Self::sans_marque(texte, None);
+        }
+        let fichier = matches!(readable(nom), Some(Readable::Fenced(_)));
+        if fichier && marque.ecrire(&texte).as_deref() == Some(octets) {
+            return Self {
+                texte,
+                marque: Some(marque),
+                remarque: None,
+            };
+        }
+        Self::sans_marque(texte, Some(Remarque::Converti(marque.nom())))
+    }
 }
 
 /// Les signes de Windows-1252 de `0x80` à `0x9F` ; ailleurs, un octet est le numéro de son signe. Les cinq places que
@@ -97,7 +175,7 @@ fn declaration(nom: &str, texte: &str) -> Option<Range<usize>> {
 }
 
 /// **Lit les octets d'un fichier de texte** ; `coupe` dit que ce n'en est que le début, et que son dernier signe peut y être à moitié.
-pub fn lire(nom: &str, octets: &[u8], coupe: bool) -> (String, Option<Remarque>) {
+pub fn lire(nom: &str, octets: &[u8], coupe: bool) -> Lu {
     if let [0xFF, 0xFE, suite @ ..] | [0xFE, 0xFF, suite @ ..] = octets {
         let gros = octets[0] == 0xFE;
         let unites = suite.as_chunks::<2>().0.iter().map(|p| match gros {
@@ -105,7 +183,11 @@ pub fn lire(nom: &str, octets: &[u8], coupe: bool) -> (String, Option<Remarque>)
             false => u16::from_le_bytes(*p),
         });
         let signes = char::decode_utf16(unites).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER));
-        return (signes.collect(), Some(Remarque::Converti("UTF-16")));
+        let marque = match gros {
+            true => Marque::Utf16Be,
+            false => Marque::Utf16Le,
+        };
+        return Lu::marque(nom, signes.collect(), marque, (octets, coupe));
     }
     let latin = |o: &u8| char::from(*o);
     if !octets.starts_with("\u{feff}".as_bytes()) {
@@ -113,25 +195,29 @@ pub fn lire(nom: &str, octets: &[u8], coupe: bool) -> (String, Option<Remarque>)
         if let Some(ou) = declaration(nom, &tete) {
             match Declare::de(&tete[ou.clone()]) {
                 Declare::Utf8 | Declare::Large => {}
-                Declare::Windows1252 => return (octets.iter().map(signe_1252).collect(), None),
-                Declare::Latin1 => return (octets.iter().map(latin).collect(), None),
+                Declare::Windows1252 => {
+                    return Lu::sans_marque(octets.iter().map(signe_1252).collect(), None)
+                }
+                Declare::Latin1 => {
+                    return Lu::sans_marque(octets.iter().map(latin).collect(), None)
+                }
                 Declare::Inconnu => {
                     let remarque = Remarque::Inconnu(tete[ou].to_string());
-                    return (octets.iter().map(latin).collect(), Some(remarque));
+                    return Lu::sans_marque(octets.iter().map(latin).collect(), Some(remarque));
                 }
             }
         }
     }
     match std::str::from_utf8(octets) {
-        Ok(texte) => (texte.to_string(), None),
+        Ok(texte) => Lu::sans_marque(texte.to_string(), None),
         Err(e) if coupe && e.error_len().is_none() => {
             let entier = String::from_utf8_lossy(&octets[..e.valid_up_to()]);
-            (entier.into_owned(), None)
+            Lu::sans_marque(entier.into_owned(), None)
         }
-        Err(_) => (
-            octets.iter().map(signe_1252).collect(),
-            Some(Remarque::Converti("Windows-1252")),
-        ),
+        Err(_) => {
+            let texte = octets.iter().map(signe_1252).collect();
+            Lu::marque(nom, texte, Marque::Windows1252, (octets, coupe))
+        }
     }
 }
 
@@ -149,9 +235,20 @@ fn octet_1252(signe: char) -> Option<u8> {
     }
 }
 
-/// **Les octets d'un script qui sort**, dans l'encodage qu'il déclare — ou en UTF-8, et il le déclare alors.
-pub fn ecrire<'a>(nom: &str, texte: &'a str) -> Cow<'a, [u8]> {
-    let tel_quel = Cow::Borrowed(texte.as_bytes());
+/// **Les octets d'un script qui sort**, dans l'encodage où il est entré — ou en UTF-8, et il le déclare alors. Rend aussi
+/// l'encodage qu'il a fallu quitter, pour le dire.
+pub fn ecrire<'a>(
+    nom: &str,
+    texte: &'a str,
+    marque: Option<Marque>,
+) -> (Cow<'a, [u8]>, Option<String>) {
+    let tel_quel = (Cow::Borrowed(texte.as_bytes()), None);
+    if let Some(marque) = marque {
+        return match marque.ecrire(texte) {
+            Some(octets) => (Cow::Owned(octets), None),
+            None => (tel_quel.0, Some(marque.nom().to_string())),
+        };
+    }
     if texte.starts_with('\u{feff}') {
         return tel_quel;
     }
@@ -164,11 +261,16 @@ pub fn ecrire<'a>(nom: &str, texte: &'a str) -> Cow<'a, [u8]> {
         Declare::Windows1252 => texte.chars().map(octet_1252).collect(),
         Declare::Latin1 | Declare::Inconnu => texte.chars().map(|c| u8::try_from(c).ok()).collect(),
     };
-    Cow::Owned(octets.unwrap_or_else(|| {
-        [&texte[..ou.start], "utf-8", &texte[ou.end..]]
-            .concat()
-            .into_bytes()
-    }))
+    match octets {
+        Some(octets) => (Cow::Owned(octets), None),
+        None => {
+            let texte_neuf = [&texte[..ou.start], "utf-8", &texte[ou.end..]].concat();
+            (
+                Cow::Owned(texte_neuf.into_bytes()),
+                Some(texte[ou].to_string()),
+            )
+        }
+    }
 }
 
 #[cfg(test)]

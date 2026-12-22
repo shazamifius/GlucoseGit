@@ -77,8 +77,9 @@ fn test_plusieurs_images_partent_en_fichiers() {
 /// Ce fichier déposé dans ce tableau, choisi, et le lot qui part.
 fn lot_du_script(app: &mut crate::app::GlucoseApp, chemin: &Path, texte: &str) -> Project {
     let b = app.store.project.active_board_id.clone();
+    let nom = chemin.file_name().and_then(|n| n.to_str()).expect("un nom");
     let mut carte = app
-        .carte_lisible(chemin, "joints.py", (0.0, 0.0))
+        .carte_lisible(chemin, nom, (0.0, 0.0))
         .expect("un script se lit");
     if let Annotation::Text { text, .. } = &mut carte {
         *text = text.replace("import maya", texte);
@@ -167,6 +168,29 @@ fn bug_221_un_script_ressort_dans_l_encodage_qu_il_declare() {
     let formes = rassembler(&lot, &app.disque.objets, (None, false));
     assert_eq!(formes.fichiers.len(), 1);
     assert_eq!(formes.fichiers[0].octets.as_slice(), original);
+}
+
+/// Un `.mel` ne déclare jamais rien : sa carte le retient, et il ressort au bit près. Une flèche ajoutée, que Windows-1252 n'a
+/// pas, le fait partir en UTF-8 : le départ le dit.
+#[test]
+fn bug_221_un_script_sans_declaration_ressort_comme_il_est_entre() {
+    let d = dossier("formes-mel");
+    let mut app = application(&d);
+    let chemin = d.join("joints.mel");
+    let original = b"// import maya \xe9t\xe9 \x80\r\n";
+    std::fs::write(&chemin, original).expect("écrit");
+    let mut partis = |mot: &str| {
+        let lot = lot_du_script(&mut app, &chemin, mot);
+        let formes = rassembler(&lot, &app.disque.objets, (None, false));
+        (formes.fichiers[0].octets.to_vec(), ce_qui_change(&lot))
+    };
+    assert_eq!(partis("import maya"), (original.to_vec(), None));
+    let (octets, dit) = partis("→");
+    assert_eq!(octets, "// → été €\r\n".as_bytes());
+    assert_eq!(
+        dit.as_deref(),
+        Some("« joints.mel » part en UTF-8 : un signe ajouté n'existe pas en windows-1252")
+    );
 }
 
 /// **Le nom d'une image sans fichier d'origine** : « image », et l'extension que ses octets disent.

@@ -84,19 +84,32 @@ pub fn rassembler(
     }
 }
 
-/// Les scripts du lot, chacun en fichier.
-fn scripts(lot: &Project) -> impl Iterator<Item = Fichier> + '_ {
+/// Les scripts du lot, tels qu'ils sortent.
+fn sortis(lot: &Project) -> impl Iterator<Item = file_kind::Sorti<'_>> {
     let annotations = lot.boards.iter().flat_map(|b| b.annotations.iter());
     annotations.filter_map(|a| {
         let Annotation::Text { text, .. } = a else {
             return None;
         };
-        let (nom, contenu) = file_kind::from_markdown(text)?;
-        Some(Fichier {
-            octets: Arc::new(file_kind::encodage::ecrire(&nom, contenu).into_owned()),
-            nom,
-        })
+        file_kind::sortir(text)
     })
+}
+
+/// Les mêmes, chacun en fichier.
+fn scripts(lot: &Project) -> impl Iterator<Item = Fichier> + '_ {
+    sortis(lot).map(|s| Fichier {
+        octets: Arc::new(s.octets.into_owned()),
+        nom: s.nom,
+    })
+}
+
+/// **Ce qu'un départ change à un script** : un signe ajouté ici, que son encodage n'a pas, le fait partir en UTF-8.
+pub(super) fn ce_qui_change(lot: &Project) -> Option<String> {
+    let s = sortis(lot).find(|s| s.quitte.is_some())?;
+    Some(format!(
+        "« {} » part en UTF-8 : un signe ajouté n'existe pas en {}",
+        s.nom, s.quitte?
+    ))
 }
 
 /// **Le nom d'une image en fichier** : celui du fichier d'où elle vient quand on le connaît, sinon
