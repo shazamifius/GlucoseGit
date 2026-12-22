@@ -93,8 +93,8 @@ fn scripts(lot: &Project) -> impl Iterator<Item = Fichier> + '_ {
         };
         let (nom, contenu) = file_kind::from_markdown(text)?;
         Some(Fichier {
+            octets: Arc::new(file_kind::encodage::ecrire(&nom, contenu).into_owned()),
             nom,
-            octets: Arc::new(contenu.as_bytes().to_vec()),
         })
     })
 }

@@ -30,3 +30,13 @@ pub(super) fn avec_l_echec(rendu: String, echec: Option<&str>, des_liens: bool) 
         Some(raison) => format!("{rendu} — l'image entière est introuvable ({raison})"),
     }
 }
+
+/// **Ce que les fichiers posés ont à dire d'eux** (🐞 221) : la première remarque en entier, les autres comptées — un dossier
+/// de vieux scripts ne fait pas un message de vingt lignes.
+pub(super) fn avec_les_remarques(rendu: String, remarques: &[String]) -> String {
+    match remarques {
+        [] => rendu,
+        [seule] => format!("{rendu} — {seule}"),
+        [premiere, autres @ ..] => format!("{rendu} — {premiere} (+ {})", autres.len()),
+    }
+}

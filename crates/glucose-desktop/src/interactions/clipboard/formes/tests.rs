@@ -155,6 +155,20 @@ fn code_1_un_script_se_glisse_comme_son_fichier() {
     );
 }
 
+/// Un script qui déclare un vieil encodage ressort dans cet encodage, au bit près (🐞 221).
+#[test]
+fn bug_221_un_script_ressort_dans_l_encodage_qu_il_declare() {
+    let d = dossier("formes-latin");
+    let mut app = application(&d);
+    let chemin = d.join("joints.py");
+    let original = b"# coding: latin-1\r\nx = '\xe9t\xe9'\r\n";
+    std::fs::write(&chemin, original).expect("écrit");
+    let lot = lot_du_script(&mut app, &chemin, "import maya");
+    let formes = rassembler(&lot, &app.disque.objets, (None, false));
+    assert_eq!(formes.fichiers.len(), 1);
+    assert_eq!(formes.fichiers[0].octets.as_slice(), original);
+}
+
 /// **Le nom d'une image sans fichier d'origine** : « image », et l'extension que ses octets disent.
 #[test]
 fn test_une_image_sans_fichier_s_appelle_image() {

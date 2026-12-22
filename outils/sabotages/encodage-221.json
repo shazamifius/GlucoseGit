@@ -1,0 +1,290 @@
+[
+ {
+  "nom": "221 — un fichier qui n'est pas en UTF-8 perd ses accents",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "octets.iter().map(signe_1252).collect(),\n            Some(",
+  "apres": "String::from_utf8_lossy(octets).into_owned(),\n            Some(",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — les guillemets de Windows se perdent",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "0x80..=0x9F => HAUT_1252[usize::from(octet - 0x80)],",
+  "apres": "0x80..=0x9F => '?',",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — l'UTF-16 gros-boutiste se lit à l'envers",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "let gros = octets[0] == 0xFE;",
+  "apres": "let gros = false;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — l'encodage déclaré ne compte pas à la lecture",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "if let Some(ou) = declaration(nom, &tete) {",
+  "apres": "if let Some(ou) = declaration(nom, &tete).filter(|_| false) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — un encodage que Glucose ne connaît pas se tait",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "(octets.iter().map(latin).collect(), Some(remarque))",
+  "apres": "(octets.iter().map(latin).collect(), Some(remarque).filter(|_| false))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — un script sort en UTF-8 sous une déclaration latin-1",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "\"utf-8\", &texte[ou.end..]",
+  "apres": "&texte[ou.clone()], &texte[ou.end..]",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — un signe du trou de Windows-1252 s'écrit de travers",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": ".filter(|o| !(0x80..=0x9F).contains(o))",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — la marque UTF-8 ne l'emporte pas à la sortie",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "if texte.starts_with('\\u{feff}') {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — la déclaration se cherche au-delà de deux lignes",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": ".take(2)",
+  "apres": ".take(9)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — la coupe au milieu d'un signe change l'encodage",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "Err(e) if coupe && e.error_len().is_none()",
+  "apres": "Err(e) if !coupe && false && e.error_len().is_none()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — un accent final passe pour une coupe",
+  "fichier": "crates/glucose-core/src/file_kind/encodage.rs",
+  "avant": "Err(e) if coupe && e",
+  "apres": "Err(e) if e",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — le script glissé dehors oublie sa déclaration",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "file_kind::encodage::ecrire(&nom, contenu).into_owned()",
+  "apres": "contenu.as_bytes().to_vec()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — le dépôt ne dit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/lisible.rs",
+  "avant": "self.depot.remarques.extend(remarques);",
+  "apres": "let _ = remarques;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — les autres remarques ne se comptent pas",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/rendu.rs",
+  "avant": "[premiere, autres @ ..] => format!(\"{rendu} — {premiere} (+ {})\", autres.len()),",
+  "apres": "[premiere, ..] => format!(\"{rendu} — {premiere}\"),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — la coupe ne se dit pas au dépôt",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/atelier.rs",
+  "avant": "    if coupe {\n",
+  "apres": "    if false {\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ },
+ {
+  "nom": "221 — la coupe redescend au pied de la carte",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "{coupure}{body}\")",
+  "apres": "{body}{coupure}\")",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_221"
+  ]
+ }
+]

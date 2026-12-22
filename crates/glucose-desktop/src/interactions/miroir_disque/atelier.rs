@@ -9,6 +9,7 @@
 
 use super::lire_un_niveau;
 use glucose_core::file_kind;
+use glucose_core::file_kind::encodage::{self, Remarque};
 use glucose_core::miroir_disque::reconcilier::{lire_les_vus, Vus};
 use glucose_core::miroir_disque::{Entree, Sorte};
 use glucose_core::store::miroir_disque::MiroirOuvert;
@@ -126,7 +127,7 @@ fn relire_les_textes(entrees: &[Entree], vus: Option<&Vus>) -> HashMap<String, S
         .filter_map(|e| {
             Some((
                 e.chemin.clone(),
-                markdown_du_fichier(Path::new(&e.chemin), &e.nom)?,
+                markdown_du_fichier(Path::new(&e.chemin), &e.nom)?.0,
             ))
         })
         .collect()
@@ -134,9 +135,8 @@ fn relire_les_textes(entrees: &[Entree], vus: Option<&Vus>) -> HashMap<String, S
 
 /// **Le Markdown d'un fichier lisible** : ses premiers [`file_kind::INLINE_MAX_BYTES`] octets, et
 /// jamais plus — un journal de deux gigaoctets dans un dossier ne se lit pas en entier pour en
-/// montrer cent kilo-octets. Ce qui n'est pas de l'UTF-8 valide (un `.txt` d'une autre époque) se
-/// remplace, sans refuser le fichier.
-pub(crate) fn markdown_du_fichier(chemin: &Path, nom: &str) -> Option<String> {
+/// montrer cent kilo-octets — dans son encodage ([`encodage::lire`]) ; et ce qu'il faut en dire.
+pub(crate) fn markdown_du_fichier(chemin: &Path, nom: &str) -> Option<(String, Vec<String>)> {
     let mut octets = Vec::new();
     let borne = file_kind::INLINE_MAX_BYTES as u64 + 1;
     std::fs::File::open(chemin)
@@ -144,10 +144,23 @@ pub(crate) fn markdown_du_fichier(chemin: &Path, nom: &str) -> Option<String> {
         .take(borne)
         .read_to_end(&mut octets)
         .ok()?;
-    let tronque = octets.len() > file_kind::INLINE_MAX_BYTES;
-    let texte = String::from_utf8_lossy(&octets);
-    let contenu = file_kind::truncate_on_char_boundary(&texte, file_kind::INLINE_MAX_BYTES);
-    Some(file_kind::as_markdown(nom, contenu, tronque))
+    let coupe = octets.len() > file_kind::INLINE_MAX_BYTES;
+    octets.truncate(file_kind::INLINE_MAX_BYTES);
+    let (contenu, remarque) = encodage::lire(nom, &octets, coupe);
+    let mut a_dire = Vec::new();
+    match remarque {
+        Some(Remarque::Converti(venu_de)) => a_dire.push(format!(
+            "« {nom} » était en {venu_de} : il ressortira en UTF-8"
+        )),
+        Some(Remarque::Inconnu(declare)) => a_dire.push(format!(
+            "« {nom} » est en {declare} : ses accents s'affichent mal, mais il ressortira intact"
+        )),
+        None => {}
+    }
+    if coupe {
+        a_dire.push(format!("« {nom} » est trop long : seul son début est posé"));
+    }
+    Some((file_kind::as_markdown(nom, &contenu, coupe), a_dire))
 }
 
 /// Écrit ce qu'un miroir a vu ; un échec se tait — perdu, les nœuds retirés reviendront une fois.

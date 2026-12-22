@@ -62,6 +62,8 @@ pub struct Arrivees {
     pub relances: Relances,
     /// Les images que le dernier dépôt a posées, dans l'ordre : ce que la pose rend.
     pub posees: Vec<String>,
+    /// Ce que les fichiers du dépôt en cours ont à dire d'eux (🐞 221) : un encodage changé, une coupe.
+    pub remarques: Vec<String>,
     /// **Les copies posées qui attendent leur original** (fiche 53 § 9), par numéro de
     /// rapatriement.
     pub copies: apercu::Copies,

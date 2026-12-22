@@ -502,7 +502,8 @@ fn test_un_texte_ne_se_lit_qu_en_tete() {
     let markdown = recu
         .recv_timeout(std::time::Duration::from_secs(10))
         .expect("la lecture rend la main")
-        .expect("lisible");
+        .expect("lisible")
+        .0;
     assert!(markdown.contains("tronqué"));
     assert!(markdown.len() < 101_000, "{}", markdown.len());
 }

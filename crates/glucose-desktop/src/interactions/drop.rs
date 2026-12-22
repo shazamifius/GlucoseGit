@@ -44,8 +44,9 @@ use glucose_core::store::journal::Etiquette;
 use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
 
+mod lisible;
 mod rendu;
-use rendu::{avec_l_echec, compte_rendu};
+use rendu::{avec_l_echec, avec_les_remarques, compte_rendu};
 
 /// Décalage entre deux nœuds d'un même lot, en unités monde — la cascade de Glucose Tauri.
 const CASCADE: f64 = 28.0;
@@ -267,6 +268,7 @@ impl GlucoseApp {
         let des_liens = !lot.liens.is_empty();
         let (apercu, page) = (lot.apercu, lot.origine.clone());
         self.store.begin_live_edit();
+        self.depot.remarques.clear();
         let avant = self.depot.posees.len();
         let deja = self.store.ids_des_images(&board);
         let en_question = self.videos_en_question();
@@ -294,6 +296,7 @@ impl GlucoseApp {
         // Une vidéo n'est pas encore posée : sa question parle pour elle (VIDEO-2).
         let demandees = self.videos_en_question().saturating_sub(en_question);
         let rendu = compte_rendu(placed - demandees, attendus - placed);
+        let rendu = avec_les_remarques(rendu, &std::mem::take(&mut self.depot.remarques));
         let message = avec_l_echec(rendu, echec, des_liens);
         if !message.is_empty() {
             self.dire_le_depot(message);
@@ -457,18 +460,6 @@ impl GlucoseApp {
         };
         self.store.add_annotation(board, card);
         true
-    }
-
-    /// **La carte d'un fichier lisible** : son contenu en Markdown, son chemin gardé — le dépôt
-    /// et le miroir d'un dossier (DISQUE-1) la font de la même façon. `None` s'il ne se lit pas.
-    pub(crate) fn carte_lisible(
-        &mut self,
-        path: &Path,
-        name: &str,
-        ou: (f64, f64),
-    ) -> Option<Annotation> {
-        let markdown = super::miroir_disque::atelier::markdown_du_fichier(path, name)?;
-        Some(self.carte_de_markdown(path, markdown, ou))
     }
 
     /// La carte de ce Markdown, lu de ce fichier : à la largeur d'un texte lisible, à sa hauteur.

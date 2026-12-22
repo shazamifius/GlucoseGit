@@ -12,6 +12,8 @@
 //! aurait fait un lanceur utile. La question se mesure au lieu de se deviner, en tentant
 //! l'en-tête du fichier, et la liste disparaît avec elle.
 
+pub mod encodage;
+
 /// Combien d'octets d'un fichier se posent sur une carte.
 ///
 /// La valeur de Glucose Tauri. Au-delà, un journal de plusieurs mégaoctets déposé par
@@ -140,9 +142,9 @@ pub fn truncate_on_char_boundary(text: &str, limit: usize) -> &str {
 /// Le contenu d'un fichier, mis en Markdown pour une carte de Glucose.
 ///
 /// Le titre porte le nom du fichier, le corps son contenu — tel quel s'il est déjà du
-/// Markdown, dans un bloc marqué de son langage sinon. Un pied signale la coupure quand
-/// le fichier dépassait [`INLINE_MAX_BYTES`], pour qu'une carte tronquée ne se fasse
-/// jamais passer pour un fichier entier.
+/// Markdown, dans un bloc marqué de son langage sinon. Une ligne **sous le titre** signale la coupure quand
+/// le fichier dépassait [`INLINE_MAX_BYTES`] : au pied d'une carte de deux mille lignes, personne ne la
+/// voyait (🐞 221).
 ///
 /// Glucose Tauri préfixe son titre d'un emoji ; il est laissé de côté tant que le rendu
 /// de texte n'a pas de police de couleur — un glyphe absent ne dit rien, il fait un carré.
@@ -151,12 +153,12 @@ pub fn as_markdown(name: &str, content: &str, truncated: bool) -> String {
         Some(Readable::Markdown) | None => content.to_string(),
         Some(Readable::Fenced(lang)) => format!("```{lang}\n{content}\n```"),
     };
-    let footer = if truncated {
-        format!("\n\n_(tronqué à {INLINE_MAX_BYTES} octets — le fichier est plus grand)_")
+    let coupure = if truncated {
+        format!("_(tronqué à {INLINE_MAX_BYTES} octets — le fichier est plus grand)_\n\n")
     } else {
         String::new()
     };
-    format!("### {name}\n\n{body}{footer}")
+    format!("### {name}\n\n{coupure}{body}")
 }
 
 /// **Le fichier qu'une carte porte** (CODE-1, fiche 468) : son nom et son contenu, l'exact inverse de [`as_markdown`] pour
