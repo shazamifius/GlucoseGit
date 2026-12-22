@@ -1,0 +1,38 @@
+[
+ {
+  "nom": "466 — la petite, donnée pour lien, passe devant",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "liens.iter().filter(|l| !images.contains(l))",
+  "apres": "liens.iter()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_46"
+  ]
+ },
+ {
+  "nom": "466 — un lien vers une autre image ne s'essaie plus",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "liens.iter().filter(|l| !images.contains(l))",
+  "apres": "liens.iter().filter(|_| false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "glisser_46"
+  ]
+ }
+]

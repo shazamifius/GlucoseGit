@@ -59,6 +59,23 @@ fn glisser_462_l_image_passe_avant_la_page() {
     );
 }
 
+/// **Une image sans lien** (fiche 466) : le navigateur donne pour lien sa propre adresse, la petite. La grande passe devant.
+#[test]
+fn glisser_466_la_petite_donnee_pour_lien_ne_passe_pas_devant() {
+    for (petite, grande) in [
+        ("https://ex.org/petite.png", "https://ex.org/grande.png"),
+        ("https://ex.org/i?w=600", "https://ex.org/i?w=2400"),
+    ] {
+        let images = image_du_fragment(&format!(
+            r#"<img src="{petite}" srcset="{petite} 400w, {grande} 1600w">"#
+        ));
+        assert_eq!(
+            candidats_du_depot(&images, &[petite.to_string()]),
+            [grande, petite].map(|u| Candidat::Image(u.into()))
+        );
+    }
+}
+
 /// Ce que Chromium écrit sous Windows (`clipboard_util_win.cc`) : dix chiffres, des rangs en octets — un accent en
 /// compte deux.
 fn sous_windows(fragment: &str) -> Vec<u8> {

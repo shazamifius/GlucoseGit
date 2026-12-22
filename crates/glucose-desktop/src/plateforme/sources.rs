@@ -123,9 +123,12 @@ pub fn candidats(adresses: &[String]) -> Vec<Candidat> {
 }
 
 /// **Ce qu'il faut essayer pour une image glissée** (fiche 462) : ce que désigne son lien, puis `images`, les adresses
-/// que sa balise en donne — des images à coup sûr, même sans extension —, puis les pages.
+/// que sa balise en donne — des images à coup sûr, même sans extension —, puis les pages. Une image sans lien se glisse
+/// avec sa propre adresse pour lien, souvent la petite : elle garde alors sa place parmi les tailles (fiche 466).
 pub fn candidats_du_depot(images: &[String], liens: &[String]) -> Vec<Candidat> {
-    let mut v: Vec<Candidat> = candidats(&[liens, images].concat())
+    let ailleurs = liens.iter().filter(|l| !images.contains(l));
+    let adresses: Vec<String> = ailleurs.chain(images).cloned().collect();
+    let mut v: Vec<Candidat> = candidats(&adresses)
         .into_iter()
         .map(|c| match c {
             Candidat::Page(u) if images.contains(&u) => Candidat::Image(u),

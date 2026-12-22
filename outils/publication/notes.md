@@ -5,7 +5,7 @@
 * **Une image glissée d'une page web arrive, et en grand.** L'image se pose tout de suite, puis la plus grande que le site garde prend sa place ; un seul `Ctrl+Z` les retire. Si le site refuse, Glucose le dit et garde le lien. Essayé sous Linux avec Brave et Firefox, sur Wikipédia et Unsplash ; pas encore sur un vrai Windows, ni sur Pinterest.
 * **La minicarte prend la taille que vous voulez** : le mot GLUCOSE, « Réglages… », « Minicarte ».
 * **L'aimant est moins bavard.** Une membrane glissée sur une autre s'aligne sur elle, plus sur les petits textes qu'elle contient.
-* **Un `Ctrl+Z` ne se perd plus.** Un clic dans le vide, ou sur un nœud déjà choisi, comptait comme un geste : le `Ctrl+Z` suivant ne faisait rien. Il annule maintenant votre dernier vrai geste.
+* **Un `Ctrl+Z` ne se perd plus.** Un clic qui ne changeait rien, dans le vide ou sur un nœud déjà choisi, comptait comme un geste : le `Ctrl+Z` suivant ne faisait rien. Il ne compte plus.
 * **Un fichier aux nombres absurdes s'ouvre.** Une place, une taille ou une épaisseur impossibles sont ramenées dans le monde, et Glucose le dit.
 * **Taper contre un mur** (une photo verrouillée, le bord du monde) : le texte monte, passe à la ligne ou s'élargit du côté libre, sans rien recouvrir. Pris de partout, il défile dans sa boîte : la molette, ou « ↓ 3 LIGNES » qu'on touche.
 * **Un texte s'attrape là où on le voit.** Quand un texte se montre plus haut que sa taille enregistrée, le clic, les poignées, le cadre, les flèches, l'aimant et l'export suivent ce qui est à l'écran, et il ne disparaît plus au bord de la vue.
@@ -14,7 +14,7 @@
 * **La vue ne tremble plus** quand elle suit la frappe au bord de l'écran.
 * **Une flèche courbe** aux étapes confondues, dans un fichier abîmé, ne fige plus l'application.
 
-**À essayer, si vous le pouvez** : glisser une image de Pinterest, ou d'un autre site, dans Glucose, et dire si elle arrive nette. Puis déplacer un nœud, cliquer trois fois dans le vide, puis un seul `Ctrl+Z` : le nœud doit revenir. Sur le téléphone, avec beaucoup d'onglets, toucher « … » au bout de la rangée et en choisir un.
+**À essayer, si vous le pouvez** : glisser une image de Pinterest, ou d'un autre site, dans Glucose, et dire si elle arrive nette. Puis déplacer un nœud, cliquer trois fois dans le vide, puis `Ctrl+Z` deux fois : la première rend la sélection, la seconde ramène le nœud. Sur le téléphone, avec beaucoup d'onglets, toucher « … » au bout de la rangée et en choisir un.
 
 **Une fenêtre d'avant la bêta 14 et une d'après ne se préviennent pas** quand elles ouvrent le même document : mettez à jour toutes vos machines.
 
