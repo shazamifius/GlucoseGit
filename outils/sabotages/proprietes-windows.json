@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "propriétés — la taille d'un bloc oublie ses enfants",
+  "fichier": "crates/glucose-desktop/build/ressource_windows.rs",
+  "avant": "let taille = court(b.len());",
+  "apres": "let taille = court(b.len() - enfants.iter().map(Vec::len).sum::<usize>());",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "proprietes_"
+  ]
+ },
+ {
+  "nom": "propriétés — un bloc ne se cale plus",
+  "fichier": "crates/glucose-desktop/build/ressource_windows.rs",
+  "avant": "    b.extend(mots(nom));\n    caler(&mut b);",
+  "apres": "    b.extend(mots(nom));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "proprietes_"
+  ]
+ },
+ {
+  "nom": "propriétés — la version des textes est figée",
+  "fichier": "crates/glucose-desktop/build/ressource_windows.rs",
+  "avant": "(\"ProductVersion\", version)",
+  "apres": "(\"ProductVersion\", \"2.0.4\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "proprietes_"
+  ]
+ },
+ {
+  "nom": "propriétés — les nombres de la version se croisent",
+  "fichier": "crates/glucose-desktop/build/ressource_windows.rs",
+  "avant": "((a << 16) | b, (c << 16) | d)",
+  "apres": "((c << 16) | d, (a << 16) | b)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "proprietes_"
+  ]
+ }
+]

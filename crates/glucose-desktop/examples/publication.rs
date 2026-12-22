@@ -14,7 +14,8 @@
 //!   au-dessus de la dernière publiée — sinon ni Glucose Tauri ni Glucose Rust ne la
 //!   proposeraient jamais. « -dev » dit une version de travail : elle ne se publie pas.
 //! * `programme` : le programme construit dit cette version ; il porte l'adresse des versions de
-//!   ce dépôt et la clé de Glucose, jamais celles d'une épreuve ; sous Windows, il est fenêtré.
+//!   ce dépôt et la clé de Glucose, jamais celles d'une épreuve ; sous Windows, il est fenêtré, et ses propriétés disent son nom et
+//!   cette version.
 //! * `signatures` : chaque `<fichier>` est signé, dans son `<fichier>.sig`, par la clé de Glucose
 //!   (`mise_a_jour::CLE_PUBLIQUE`) — celle de Glucose Tauri.
 //! * `manifeste` : sous chacune des clés que lisent les programmes de mise à jour — celle de
@@ -40,6 +41,9 @@ use glucose_desktop::mise_a_jour::installation::Installation;
 use glucose_desktop::mise_a_jour::version::Version;
 use glucose_desktop::mise_a_jour::{plateforme_de, proposition, verifier, CLE_PUBLIQUE};
 use std::path::{Path, PathBuf};
+
+#[path = "../build/ressource_windows.rs"]
+mod ressource_windows;
 
 const USAGE: &str = concat!(
     "usage : publication version <nouvelle> <publiée>\n",
@@ -119,6 +123,12 @@ fn le_programme(programme: &Path, version: &str) -> Result<(), String> {
     }
     if octets.starts_with(b"MZ") && sous_systeme(&octets) != Some(FENETRE) {
         return Err("le programme n'est pas fenêtré : une console noire s'ouvrirait".into());
+    }
+    let proprietes = ressource_windows::ressource(version);
+    if octets.starts_with(b"MZ") && !octets.windows(proprietes.len()).any(|w| w == proprietes) {
+        return Err(format!(
+            "les propriétés du programme ne disent pas {version}"
+        ));
     }
     println!("{attendue}, l'adresse et la clé de Glucose, publiable");
     Ok(())

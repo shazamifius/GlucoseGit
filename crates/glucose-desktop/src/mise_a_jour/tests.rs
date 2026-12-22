@@ -249,3 +249,52 @@ fn couper_sans_dossier_de_reglages_n_ecrit_rien() {
     assert!(cycle::retenir_coupure(ici, true).is_err());
     assert!(!std::path::Path::new("sans-mise-a-jour").exists());
 }
+
+#[path = "../../build/ressource_windows.rs"]
+mod ressource_windows;
+
+/// Les blocs d'une ressource de version, relus par leurs seules tailles : le nom de chacun, et son texte.
+fn blocs(octets: &[u8], vers: &mut Vec<(String, String)>) {
+    let mot = |a: usize| u16::from_le_bytes([octets[a], octets[a + 1]]);
+    let cale = |n: usize| n.next_multiple_of(4);
+    let texte = |a: usize| -> String {
+        let signes = octets[a..].as_chunks::<2>().0.iter();
+        let signes = signes.map(|p| u16::from_le_bytes(*p));
+        char::decode_utf16(signes.take_while(|&s| s != 0))
+            .map(|c| c.expect("un signe"))
+            .collect()
+    };
+    assert_eq!(usize::from(mot(0)), octets.len(), "la taille dit tout");
+    let (taille, en_texte) = (usize::from(mot(2)), mot(4) == 1);
+    let nom = texte(6);
+    let valeur = cale(6 + 2 * (nom.encode_utf16().count() + 1));
+    let dit = (en_texte && taille > 0).then(|| texte(valeur));
+    let mut a = cale(valeur + taille * if en_texte { 2 } else { 1 });
+    vers.push((nom, dit.unwrap_or_default()));
+    while a < octets.len() {
+        let long = usize::from(mot(a));
+        blocs(&octets[a..a + long], vers);
+        a = cale(a + long);
+    }
+}
+
+/// **`glucose.exe` dit son nom et sa version** à qui lit ses propriétés, sous une forme que Windows sait parcourir.
+#[test]
+fn proprietes_le_programme_de_windows_dit_son_nom_et_sa_version() {
+    let ressource = ressource_windows::ressource("2.0.4-beta.24");
+    let mut lus = Vec::new();
+    blocs(&ressource, &mut lus);
+    let dit = |nom: &str| lus.iter().find(|b| b.0 == nom).map(|b| b.1.as_str());
+    assert_eq!(dit("ProductName"), Some("Glucose"));
+    assert_eq!(dit("ProductVersion"), Some("2.0.4-beta.24"));
+    assert_eq!(dit("FileVersion"), Some("2.0.4-beta.24"));
+    assert_eq!(lus.last().map(|b| b.0.as_str()), Some("Translation"));
+    // Les nombres du bloc fixe, après sa signature : 2.0.4.0.
+    let signature = 0xFEEF_04BD_u32.to_le_bytes();
+    let a = ressource.windows(4).position(|w| w == signature);
+    let nombres = a.map(|a| ressource[a + 8..a + 16].to_vec());
+    assert_eq!(nombres, Some(vec![0, 0, 2, 0, 0, 0, 4, 0]));
+    // Dans le fichier `.res`, elle suit l'entrée vide et son propre en-tête.
+    let res = ressource_windows::fichier_res("2.0.4-beta.24");
+    assert!(res[64..].starts_with(&ressource) && res.len().is_multiple_of(4));
+}
