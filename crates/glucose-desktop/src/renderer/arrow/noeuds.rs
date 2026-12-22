@@ -7,11 +7,12 @@
 //! chemin, retenu d'une lecture à l'autre.
 
 use super::Itineraires;
+use crate::renderer::card::defile::{Defilement, Fenetre};
 use crate::renderer::card::{card_text_layout, text_box, TEXT_ORIGIN};
 use crate::renderer::math::MathRenderer;
 use crate::renderer::richtext::{TextLayout, TextMode};
 use crate::typography::Typography;
-use glucose_core::arrow::{barre_le_chemin, node_rect, obstacle, Itineraire, Noeuds};
+use glucose_core::arrow::{barre_le_chemin, obstacle, Itineraire, Noeuds};
 use glucose_core::geometry::Rect;
 use glucose_core::membrane_reduite::CarteDesReductions;
 use glucose_core::quadtree::{noeud_par_id, noeud_vu, Noeud, SpatialHash, SuiviDuGeste};
@@ -32,13 +33,12 @@ pub struct Contournement<'a> {
     /// Les membranes minimisées, et le cadre où cette flèche se dessine (fiche 278) : ses bouts
     /// et ses obstacles s'y lisent là où ils se voient.
     pub bouts: Option<VueDesBouts<'a>>,
-    /// **De quoi mesurer un texte** (🐞 201) : sans elle, la boîte montrée d'un texte reste sa
-    /// boîte enregistrée.
-    pub mesure: Option<MesureDesTextes<'a>>,
+    /// **De quoi mesurer un texte** (🐞 201).
+    pub mesure: MesureDesTextes<'a>,
 }
 
 /// **Ce qu'il faut pour savoir la boîte qu'un texte montre** (🐞 201, fiche 440) : ses polices,
-/// sa mise en page retenue et les murs du tableau, ceux que le dessin lit.
+/// sa mise en page retenue, et son défilement — les murs que le dessin lit, la ligne qu'il montre.
 #[derive(Clone, Copy)]
 pub struct MesureDesTextes<'a> {
     pub polices: (
@@ -46,7 +46,7 @@ pub struct MesureDesTextes<'a> {
         &'a MathRenderer,
         &'a crate::renderer::card::MisesEnPage,
     ),
-    pub murs: &'a [Rect],
+    pub defilement: &'a Defilement,
 }
 
 /// **Le cadre d'une flèche** : le monde (`cadre` vide) ou le contenu d'une minimisée.
@@ -57,31 +57,6 @@ pub struct VueDesBouts<'a> {
 }
 
 impl<'a> Contournement<'a> {
-    /// Pris champ par champ : les passes qui le lisent empruntent d'autres champs du rendu en
-    /// écriture.
-    pub fn de(
-        itineraires: &'a Itineraires,
-        geste: &'a SuiviDuGeste,
-        (vivante, reduites): (Option<&'a (String, Rect)>, Option<&'a CarteDesReductions>),
-    ) -> Self {
-        Self {
-            itineraires,
-            geste,
-            vivante,
-            // Lu depuis le monde, d'abord.
-            bouts: reduites.map(|carte| VueDesBouts { carte, cadre: None }),
-            mesure: None,
-        }
-    }
-
-    /// Le même, qui sait mesurer un texte (🐞 201).
-    pub fn avec_la_mesure(self, mesure: MesureDesTextes<'a>) -> Self {
-        Self {
-            mesure: Some(mesure),
-            ..self
-        }
-    }
-
     /// Le même, lu depuis le contenu de la réduction `cadre`.
     pub fn dans_le_cadre(self, cadre: u32) -> Self {
         let bouts = (self.bouts).map(|b| VueDesBouts {
@@ -155,7 +130,17 @@ impl NoeudsDuRendu<'_> {
             .index
             .and_then(|i| noeud_vu(self.board, self.vues, i.rang_de(id)?))
             .filter(|n| n.id() == id);
-        obstacle(par_l_index.or_else(|| noeud_par_id(self.board, id))?)
+        let noeud = par_l_index.or_else(|| noeud_par_id(self.board, id))?;
+        Some(self.telle_que_montree(noeud, obstacle(noeud)?))
+    }
+
+    /// **La boîte de ce nœud, à la hauteur qu'il montre** (🐞 201) : une flèche s'accroche au bord
+    /// qu'on voit, et contourne ce qu'on voit. Seul un texte en montre une autre que `boite`.
+    fn telle_que_montree(&self, noeud: Noeud<'_>, boite: Rect) -> Rect {
+        match noeud {
+            Noeud::Annotation(a) => self.boite_montree(a).unwrap_or(boite),
+            _ => boite,
+        }
     }
 }
 
@@ -174,18 +159,13 @@ impl Noeuds for NoeudsDuRendu<'_> {
         if !matches!(texte, Annotation::Text { .. }) {
             return None;
         }
-        let ecrit = self.vivante(texte.id());
-        let mesure = self.contournement?.mesure?;
-        ecrit.or_else(|| {
-            crate::renderer::card::boite_montree(mesure.polices, texte, None, mesure.murs)
-        })
+        let mesure = self.contournement?.mesure;
+        self.vivante(texte.id())
+            .or_else(|| mesure.defilement.boite_montree(mesure.polices, texte))
     }
 
     fn depassent_jusqu_a(&self, (wx, wy): (f64, f64), sortie: &mut Vec<u32>) {
-        let Some(index) = self
-            .index
-            .filter(|_| self.contournement.and_then(|c| c.mesure).is_some())
-        else {
+        let Some(index) = self.index.filter(|_| self.contournement.is_some()) else {
             return;
         };
         // Ceux qu'on voit seulement : la colonne du point, du haut de la vue jusqu'à lui.
@@ -218,14 +198,12 @@ impl Noeuds for NoeudsDuRendu<'_> {
     }
 
     fn boite(&self, id: &str) -> Option<Rect> {
-        let boite = self.vivante(id).or_else(|| match self.index {
-            Some(index) => index
-                .rang_de(id)
-                .and_then(|r| noeud_vu(self.board, self.vues, r))
+        let boite = self.vivante(id).or_else(|| {
+            let noeud = (self.index)
+                .and_then(|i| noeud_vu(self.board, self.vues, i.rang_de(id)?))
                 .filter(|n| n.id() == id)
-                .and_then(|n| n.rect())
-                .or_else(|| node_rect(self.board, id)),
-            None => node_rect(self.board, id),
+                .or_else(|| noeud_par_id(self.board, id))?;
+            Some(self.telle_que_montree(noeud, noeud.rect()?))
         })?;
         Some(match self.contournement.and_then(|c| c.bouts) {
             Some(v) => v.carte.vue_depuis(v.cadre, id, boite),
@@ -256,12 +234,23 @@ impl Noeuds for NoeudsDuRendu<'_> {
             TextMode::Rendered,
         );
         let ligne = f64::from(text_box(largeur).line_height);
+        // Serré contre un mur, le texte défile : la flèche vise la ligne là où elle se voit, ou le
+        // bord par lequel elle est sortie (🐞 201).
+        let lignes = mise_en_page.line_count();
+        let fenetre = match self.contournement {
+            Some(c) => (c.mesure.defilement).fenetre(ann.id(), ann.rect()?, lignes),
+            None => Fenetre::entiere(lignes),
+        };
+        let vue = |rang: usize| {
+            let bas = fenetre.premiere + fenetre.visibles;
+            (rang.clamp(fenetre.premiere, bas) - fenetre.premiere) as f64
+        };
         let (haut, bas) = plages.iter().fold((0.0, 0.0), |(haut, bas), p| {
             let premiere = ligne_qui_porte(&mise_en_page, p.start);
             let derniere = ligne_qui_porte(&mise_en_page, p.end.saturating_sub(1).max(p.start));
             (
-                haut + premiere as f64 * ligne,
-                bas + (derniere + 1) as f64 * ligne,
+                haut + vue(premiere) * ligne,
+                bas + vue(derniere + 1) * ligne,
             )
         });
         let n = plages.len() as f64;
@@ -292,7 +281,8 @@ impl Noeuds for NoeudsDuRendu<'_> {
             let Some(noeud) = noeud_vu(self.board, self.vues, rang) else {
                 continue;
             };
-            if let Some(boite) = barre_le_chemin(noeud).filter(dans_la_zone) {
+            let boite = barre_le_chemin(noeud).map(|b| self.telle_que_montree(noeud, b));
+            if let Some(boite) = boite.filter(dans_la_zone) {
                 // Ce qu'un itinéraire a lu décide de ce qui l'oublie pendant un geste.
                 if let Some(c) = self.contournement {
                     c.itineraires.noter(rang);

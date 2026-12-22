@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use glucose_core::geometry::Rect;
-use glucose_core::store::pousser::plafond_au_mur;
+use glucose_core::store::pousser::{hauteur_montree, plafond_au_mur};
 use tiny_skia::PixmapMut;
 
 use super::{CardLayout, MisesEnPage, TextEditSession, TextMode};
@@ -112,6 +112,10 @@ impl std::hash::Hash for Defile {
 pub struct Defilement {
     murs: Vec<Rect>,
     premieres: HashMap<String, usize>,
+    /// **La hauteur que montre chaque texte demandé** (🐞 201), pour la boîte où elle fut mesurée.
+    /// Les flèches la lisent à chaque image, à chaque bout ; elle s'oublie avec les murs, quand le
+    /// document change.
+    montrees: std::cell::RefCell<HashMap<String, (Rect, f64)>>,
     /// Le reste d'un cran de pavé, entre deux lignes (comme la palette).
     pub(crate) molette: crate::dock::molette::Molette,
 }
@@ -120,6 +124,7 @@ impl Defilement {
     /// Les murs du tableau `board` : ses photos verrouillées.
     pub fn poser_les_murs(&mut self, board: &glucose_core::types::Board) {
         self.murs = glucose_core::store::pousser::murs_du_tableau(board);
+        self.montrees.get_mut().clear();
     }
 
     /// Les murs du tableau dessiné.
@@ -131,8 +136,47 @@ impl Defilement {
     pub fn de(&self, id: &str, boite: Rect) -> Defile {
         Defile {
             plafond: plafond_au_mur(boite, &self.murs) as f32,
-            premiere: self.premieres.get(id).copied().unwrap_or(0),
+            premiere: self.premiere_ligne(id),
         }
+    }
+
+    /// La première ligne demandée à la carte `id` : 0 tant qu'elle n'a pas défilé.
+    pub fn premiere_ligne(&self, id: &str) -> usize {
+        self.premieres.get(id).copied().unwrap_or(0)
+    }
+
+    /// **La boîte que montre `texte`** hors saisie, retenue tant que le document et sa boîte ne
+    /// changent pas : celle de [`boite_montree`], sans remettre le texte en page. `None` si ce
+    /// n'est pas un texte.
+    pub fn boite_montree(
+        &self,
+        (typographie, math, memoire): (&Typography, &MathRenderer, &MisesEnPage),
+        texte: &glucose_core::types::Annotation,
+    ) -> Option<Rect> {
+        let glucose_core::types::Annotation::Text { id, text, .. } = texte else {
+            return None;
+        };
+        let ecrite = texte.rect()?;
+        let connue = self.montrees.borrow().get(id).copied();
+        let height = match connue.filter(|(boite, _)| *boite == ecrite) {
+            Some((_, hauteur)) => hauteur,
+            None => {
+                let besoin = memoire.besoin((typographie, math), id, text, ecrite.width);
+                let hauteur = hauteur_montree(ecrite, besoin, &self.murs);
+                let mut montrees = self.montrees.borrow_mut();
+                montrees.insert(id.clone(), (ecrite, hauteur));
+                hauteur
+            }
+        };
+        Some(Rect { height, ..ecrite })
+    }
+
+    /// **Les lignes que montre la carte `id`**, qui en compte `lignes` : la fenêtre du dessin
+    /// ([`CardLayout::dans_sa_place`]).
+    pub fn fenetre(&self, id: &str, boite: Rect, lignes: usize) -> Fenetre {
+        CardLayout::text_card(boite.width as f32, boite.height as f32, lignes)
+            .dans_sa_place(self.de(id, boite))
+            .fenetre
     }
 
     /// **Montre `fenetre` sur la carte `id`** : la molette, l'étiquette touchée, la frappe qui

@@ -35,6 +35,26 @@ macro_rules! kit_par_champs {
     };
 }
 
+/// **Ce qu'une flèche lit du rendu, pris champ par champ** ([`arrow::Contournement`]) : les passes
+/// qui le lisent empruntent d'autres champs en écriture. Le seul endroit qui le compose : une passe
+/// ne peut pas oublier la mesure des textes (🐞 201).
+macro_rules! contour_par_champs {
+    ($rendu:expr) => {
+        $crate::renderer::arrow::Contournement {
+            itineraires: &$rendu.itineraires,
+            geste: &$rendu.suivi_du_geste,
+            vivante: $rendu.boite_vivante.as_ref(),
+            // Lu depuis le monde, d'abord.
+            bouts: ($rendu.reduites.carte())
+                .map(|carte| $crate::renderer::arrow::VueDesBouts { carte, cadre: None }),
+            mesure: $crate::renderer::arrow::MesureDesTextes {
+                polices: (&$rendu.typography, &$rendu.math, &$rendu.mises_en_page),
+                defilement: &$rendu.defilement,
+            },
+        }
+    };
+}
+
 pub mod apercu;
 pub mod arrivage;
 mod arrondi;
@@ -333,16 +353,7 @@ impl Renderer {
     /// **Ce qu'une flèche lit pour contourner** (FLECHE-5) : les itinéraires retenus et le geste
     /// en cours.
     pub fn contournement(&self) -> Contournement<'_> {
-        Contournement::de(
-            &self.itineraires,
-            &self.suivi_du_geste,
-            (self.boite_vivante.as_ref(), self.reduites.carte()),
-        )
-        // Le toucher lit la boîte qu'un texte montre, mesurée comme le dessin la mesure (🐞 201).
-        .avec_la_mesure(arrow::MesureDesTextes {
-            polices: (&self.typography, &self.math, &self.mises_en_page),
-            murs: self.defilement.murs(),
-        })
+        contour_par_champs!(self)
     }
 
     /// Remet les caches du rendu d'accord avec le document, avant de dessiner quoi que ce soit.
@@ -507,8 +518,7 @@ impl Renderer {
         let (width, height) = (pixmap.width(), pixmap.height());
         self.densite = ui.scale();
         let (vp, rangs, densite) = self.cadrer(store, (width, height), header_h, cadrage);
-        let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
-        let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
+        let contour = contour_par_champs!(self);
         let vues = self.vues_en_glissade(store, Some(&rangs));
         let pass = ViewPass {
             board: self.cible(store),

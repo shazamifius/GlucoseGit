@@ -8,7 +8,6 @@
 //! carte attend. Aucune des deux n'existe pour la voie processeur seule, et les separer
 //! ferait perdre de vue qu'elles doivent rester d'accord.
 
-use super::arrow::Contournement;
 use super::reduites::SousVue;
 use super::{
     folder, grille, halo, noter_le_cout_de_la_scene, pass, scene, Couche, PaintKit, Regard,
@@ -528,11 +527,7 @@ impl Renderer {
             visibles: &rangs,
             vues: &vues,
             index: &self.spatial_hash,
-            contournement: Some(Contournement::de(
-                &self.itineraires,
-                &self.suivi_du_geste,
-                (self.boite_vivante.as_ref(), self.reduites.carte()),
-            )),
+            contournement: Some(contour_par_champs!(self)),
             header_h,
             densite,
         };

@@ -122,8 +122,8 @@
  {
   "nom": "Un bloc est n'importe quel nœud",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
-  "avant": "        obstacle(par_l_index.or_else(|| noeud_par_id(self.board, id))?)\n",
-  "apres": "        par_l_index.or_else(|| noeud_par_id(self.board, id))?.rect()\n",
+  "avant": "Some(self.telle_que_montree(noeud, obstacle(noeud)?))",
+  "apres": "Some(self.telle_que_montree(noeud, noeud.rect()?))",
   "cmd": [
    "cargo",
    "test",

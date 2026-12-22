@@ -63,13 +63,13 @@ fn lecteurs_1_chacun_dit_ou_se_voit_un_noeud_reduit() {
 
     // (3) La sélection au rectangle prend là où il se voit : dans la boîte, oui ; à la place vraie, non.
     let board = app.store.active_board().unwrap();
-    let pris = board.pris_par(dessinee, |_| true, carte);
+    let pris = board.pris_par(dessinee, |_| true, carte, &Default::default());
     assert!(
         pris.annotations.iter().any(|i| i == "t"),
         "le lasso sur sa boîte dessinée la prend"
     );
     let loin = Rect::new(vraie.left, vraie.top, vraie.width, vraie.height);
-    let pris = board.pris_par(loin, |_| true, carte);
+    let pris = board.pris_par(loin, |_| true, carte, &Default::default());
     assert!(
         !pris.annotations.iter().any(|i| i == "t"),
         "le lasso sur sa place vraie ne la prend pas"

@@ -107,7 +107,10 @@ impl GlucoseApp {
         };
         let focus = &self.renderer.focus;
         let reduites = self.renderer.reduites.carte();
-        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites);
+        // Un texte se prend à la hauteur qu'il montre (🐞 201).
+        let edition = self.editing_session.as_ref();
+        let montrees = self.renderer.hauteurs_montrees(board, edition);
+        let pris = board.pris_par(lasso, |id| focus.laisse_voir(id), reduites, &montrees);
 
         if sens == Sens::Remplacer {
             self.store.clear_selection();

@@ -42,8 +42,8 @@
  {
   "nom": "201 — le rendu rend la boîte enregistrée",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
-  "avant": "        let mesure = self.contournement?.mesure?;",
-  "apres": "        let mesure = self.contournement?.mesure.filter(|_| false)?;",
+  "avant": "            .or_else(|| mesure.defilement.boite_montree(mesure.polices, texte))",
+  "apres": "            .or_else(|| mesure.defilement.boite_montree(mesure.polices, texte).filter(|_| false))",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -84,6 +84,106 @@
   "fichier": "crates/glucose-core/src/hit_priority/handles.rs",
   "avant": "    let rect = (noeuds.and_then(|n| n.boite_montree(ann))).or_else(|| ann.rect())?;",
   "apres": "    let rect = (noeuds.and_then(|_| None)).or_else(|| ann.rect())?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — le cadre prend la boîte enregistrée",
+  "fichier": "crates/glucose-core/src/types/board.rs",
+  "avant": "                b.height = *hauteur;",
+  "apres": "                let _ = hauteur; b.height += 0.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — le bout d'une flèche vise la boîte enregistrée",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": "            Some(self.telle_que_montree(noeud, noeud.rect()?))",
+  "apres": "            noeud.rect()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — l'obstacle garde la boîte enregistrée",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": "barre_le_chemin(noeud).map(|b| self.telle_que_montree(noeud, b));",
+  "apres": "barre_le_chemin(noeud);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — le passage ignore le défilement",
+  "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
+  "avant": "            (rang.clamp(fenetre.premiere, bas) - fenetre.premiere) as f64",
+  "apres": "            rang.min(bas.max(rang)) as f64",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_201"
+  ]
+ },
+ {
+  "nom": "201 — la hauteur retenue survit au document",
+  "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+  "avant": "        self.montrees.get_mut().clear();",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",

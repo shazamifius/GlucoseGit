@@ -5,7 +5,7 @@
 
 use super::{lueurs_a_poser, premier_rang, Confie, Renderer};
 use crate::params::{SceneOverlay, ViewPass};
-use crate::renderer::arrow::{Contournement, Main};
+use crate::renderer::arrow::Main;
 use crate::renderer::cadrage::Regard;
 use crate::renderer::composants::Regime;
 use crate::renderer::reduites::SousVue;
@@ -30,8 +30,7 @@ impl Renderer {
         let vues = self.vues_en_glissade(store, None);
         for sv in &sous_vues {
             // La passe de la scène, prêtée à cette sous-vue : sa vue, ses rangs, son cadre.
-            let boites = (self.boite_vivante.as_ref(), self.reduites.carte());
-            let contour = Contournement::de(&self.itineraires, &self.suivi_du_geste, boites);
+            let contour = contour_par_champs!(self);
             let scene = ViewPass {
                 board: self.cible(store),
                 vp: sv.vp,

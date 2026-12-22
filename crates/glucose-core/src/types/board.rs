@@ -210,21 +210,32 @@ impl Board {
     /// sans ouvrir ses listes (le cliquet du couplage, règle S de la fiche 12 § 3).
     ///
     /// Chaque nœud se prend **là où il se voit** : le contenu d'une membrane minimisée, à son
-    /// échelle (`reduites`, fiche 278) — une flèche qui en sort, pas encore (sa place vraie).
+    /// échelle (`reduites`, fiche 278) — une flèche qui en sort, pas encore (sa place vraie) ; un
+    /// texte, à la hauteur qu'il montre (`montrees`, 🐞 201 : ceux qui ne montrent pas leur boîte).
     pub fn pris_par(
         &self,
         lasso: crate::geometry::Rect,
         voir: impl Fn(&str) -> bool,
         reduites: Option<&crate::membrane_reduite::CarteDesReductions>,
+        montrees: &HashMap<String, f64>,
     ) -> Pris {
         let vue = |id: &str, r: crate::geometry::Rect| {
             crate::membrane_reduite::boite_dessinee(reduites, id, r)
         };
         // Une flèche se prend là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1) ;
         // dans une minimisée, son tracé entier se voit à son échelle, comme tout nœud.
-        let boites = crate::arrow::boites_du_tableau(self);
+        let mut boites = crate::arrow::boites_du_tableau(self);
+        for (id, hauteur) in montrees {
+            if let Some(b) = boites.get_mut(id.as_str()) {
+                b.height = *hauteur;
+            }
+        }
         let boite = |id: &str| boites.get(id).copied();
-        let encre = |a: &Annotation| vue(a.id(), crate::arrow::encre_vue(a, boite));
+        let encre = |a: &Annotation| {
+            let montree = montrees.get(a.id()).and_then(|_| boite(a.id()));
+            let encre = montree.unwrap_or_else(|| crate::arrow::encre_vue(a, boite));
+            vue(a.id(), encre)
+        };
         Pris {
             images: (self.images.iter())
                 .filter(|i| lasso.overlaps(vue(&i.id, i.rect())) && voir(&i.id))

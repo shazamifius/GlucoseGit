@@ -20,7 +20,7 @@ use glucose_desktop::ui::UiState;
 use tiny_skia::Pixmap;
 
 const ECRAN: (u32, u32) = (2160, 1350);
-const PASSES: usize = 30;
+const PASSES: usize = 200;
 /// Des cartes sur une grille, et des flèches qui les relient.
 const COLONNES: usize = 10;
 const LIGNES: usize = 6;
@@ -28,7 +28,7 @@ const FLECHES: usize = 80;
 
 fn main() {
     println!(
-        "\n  {} cartes, {FLECHES} fleches, ecran {} x {} -- mediane de {PASSES} passes\n",
+        "\n  {} cartes, {FLECHES} fleches, ecran {} x {} -- mediane (p99) de {PASSES} passes\n",
         COLONNES * LIGNES,
         ECRAN.0,
         ECRAN.1
@@ -38,8 +38,12 @@ fn main() {
         let sans = poste_annotations(false, echelle);
         let avec = poste_annotations(true, echelle);
         println!(
-            "    {nom:<24} {sans:>9.2} ms   {avec:>9.2} ms   {:>9.2} ms",
-            avec - sans
+            "    {nom:<24} {:>5.2} ({:.2}) ms   {:>5.2} ({:.2}) ms   {:>9.2} ms",
+            sans.0,
+            sans.1,
+            avec.0,
+            avec.1,
+            avec.0 - sans.0
         );
     }
     println!();
@@ -95,13 +99,14 @@ fn document(avec_fleches: bool) -> Store {
     store
 }
 
-fn mediane(mut v: Vec<f64>) -> f64 {
+/// La médiane et le p99.
+fn mediane_et_p99(mut v: Vec<f64>) -> (f64, f64) {
     v.sort_by(f64::total_cmp);
-    v[v.len() / 2]
+    (v[v.len() / 2], v[v.len() * 99 / 100])
 }
 
 /// Le poste `annotations` de la voie processeur, la vue centrée sur le graphe.
-fn poste_annotations(avec_fleches: bool, echelle: f64) -> f64 {
+fn poste_annotations(avec_fleches: bool, echelle: f64) -> (f64, f64) {
     let mut renderer = Renderer::new();
     let mut store = document(avec_fleches);
     let board = store.project.active_board_id.clone();
@@ -134,5 +139,5 @@ fn poste_annotations(avec_fleches: bool, echelle: f64) -> f64 {
                 .map_or(0.0, |(_, ms)| ms)
         })
         .collect();
-    mediane(mesures)
+    mediane_et_p99(mesures)
 }

@@ -59,8 +59,8 @@
  {
   "nom": "une flèche lit le bout de son nœud à la place vraie",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
-  "avant": ".and_then(|r| noeud_vu(self.board, self.vues, r))\n                .filter(|n| n.id() == id)\n                .and_then(|n| n.rect())",
-  "apres": ".and_then(|r| glucose_core::quadtree::noeud_au_rang(self.board, r))\n                .filter(|n| n.id() == id)\n                .and_then(|n| n.rect())",
+  "avant": ".and_then(|i| noeud_vu(self.board, self.vues, i.rang_de(id)?))\n                .filter(|n| n.id() == id)\n                .or_else(",
+  "apres": ".and_then(|i| glucose_core::quadtree::noeud_au_rang(self.board, i.rang_de(id)?))\n                .filter(|n| n.id() == id)\n                .or_else(",
   "cmd": [
    "bash",
    "outils/borne.sh",

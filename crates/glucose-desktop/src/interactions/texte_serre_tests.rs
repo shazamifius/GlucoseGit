@@ -285,3 +285,110 @@ fn bug_201_les_poignees_se_touchent_au_bord_montre() {
         "la poignée du coin montré : {pris:?}"
     );
 }
+
+#[test]
+fn bug_201_le_cadre_prend_le_texte_la_ou_il_se_montre() {
+    let (mut app, t) = long_dans_une_boite_basse();
+    let vp = app.store.viewport();
+    let (x1, y1) = vp.vers_l_ecran((t.left - 20.0, t.bottom() + 100.0));
+    let (x2, y2) = vp.vers_l_ecran((t.left + 60.0, t.bottom() + 180.0));
+    app.selection_box = Some((x1, y1, x2, y2));
+    app.finish_selection_box();
+    assert!(app.store.selected_annotation_ids.iter().any(|id| id == "t"));
+}
+
+/// Ce que le rendu dit des nœuds au dessin et au clic des flèches.
+fn noeuds(app: &GlucoseApp) -> crate::renderer::arrow::NoeudsDuRendu<'_> {
+    crate::renderer::arrow::NoeudsDuRendu {
+        board: app.store.active_board().expect("un tableau"),
+        index: Some(&app.renderer.spatial_hash),
+        typographie: &app.renderer.typography,
+        math: &app.renderer.math,
+        contournement: Some(app.renderer.contournement()),
+        vues: &[],
+    }
+}
+
+/// Une flèche venue d'en dessous vise le texte : elle s'arrête au bas qu'on voit, sans en faire le tour.
+#[test]
+fn bug_201_la_fleche_s_arrete_au_bord_montre() {
+    let (mut app, t) = long_dans_une_boite_basse();
+    let board = app.store.project.active_board_id.clone();
+    let x = t.left + 60.0;
+    let mut f = Annotation::arrow("f", x, t.bottom() + 1500.0, x, t.top);
+    if let Annotation::Arrow { target_id, .. } = &mut f {
+        *target_id = Some("t".into());
+    }
+    app.store.add_annotation(&board, f.clone());
+    app.renderer.sync_spatial_index(&app.store);
+    let chemin = glucose_core::arrow::path_with(&f, noeuds(&app)).expect("un chemin");
+    let (bout, bas) = (chemin[chemin.len() - 1], montree(&app).bottom());
+    assert!((bout.1 - bas).abs() < 20.0, "bout {bout:?}, bas {bas}");
+    assert_eq!(
+        chemin.len(),
+        2,
+        "sa cible n'est pas un obstacle : {chemin:?}"
+    );
+}
+
+/// Un passage qui a défilé hors de la boîte se vise au bord par lequel il est sorti ; défilé, là où il est.
+#[test]
+fn bug_201_la_fleche_suit_le_passage_qui_defile() {
+    use glucose_core::arrow::Noeuds;
+    let (mut app, t) = long_dans_une_boite_basse();
+    poser_le_mur(&mut app, "bas", (0.0, t.bottom() + 200.0, 400.0, 100.0));
+    app.renderer.sync_spatial_index(&app.store);
+    let ann = (app.store.active_board())
+        .and_then(|b| b.annotation("t").cloned())
+        .expect("le texte");
+    let texte = ann.own_text().expect("ses mots").to_string();
+    let debut = texte.find("ligne 20").expect("la dernière ligne");
+    let ancre = glucose_core::text_anchors::create_anchor(&texte, debut, debut + 8);
+    let ancres = [ancre.expect("une ancre")];
+    let vise = |app: &GlucoseApp| {
+        (noeuds(app).hauteur_du_passage("t", &ancres)).expect("la hauteur du passage")
+    };
+    let layout = app.renderer.mise_en_place(&ann, None).expect("un texte");
+    let (haut, ligne) = (f64::from(layout.pad_y), f64::from(layout.line_height));
+    let f = fenetre(&app);
+    assert!(f.coupee(), "le cas n'est pas exercé");
+    let bas = haut + f.visibles as f64 * ligne;
+    assert!((vise(&app) - bas).abs() < 0.1, "{} et {bas}", vise(&app));
+    (app.renderer.defilement).montrer("t", f, f.defilee(f.lignes as isize));
+    assert!((vise(&app) - (bas - ligne / 2.0)).abs() < 0.1);
+}
+
+/// Une flèche qui passe sous la boîte enregistrée d'un texte, à travers ce qu'il montre, en fait le tour.
+#[test]
+fn bug_201_la_fleche_contourne_ce_qu_un_texte_montre() {
+    let (mut app, t) = long_dans_une_boite_basse();
+    let board = app.store.project.active_board_id.clone();
+    let bas = t.bottom() + 200.0;
+    let f = Annotation::arrow("f", t.left - 300.0, t.top - 20.0, t.right() + 300.0, bas);
+    app.store.add_annotation(&board, f.clone());
+    app.renderer.sync_spatial_index(&app.store);
+    let chemin = glucose_core::arrow::path_with(&f, noeuds(&app)).expect("un chemin");
+    assert!(chemin.len() > 2, "elle va droit à travers : {chemin:?}");
+    let zone = Rect::new(t.left, t.top, t.width, t.height);
+    let mut obstacles = Vec::new();
+    glucose_core::arrow::Noeuds::obstacles(&noeuds(&app), zone, &mut obstacles);
+    assert_eq!(obstacles, [montree(&app)], "l'obstacle est ce qu'on voit");
+}
+
+/// La hauteur retenue s'oublie avec le document : un texte raccourci se montre plus court.
+#[test]
+fn bug_201_la_hauteur_retenue_suit_le_document() {
+    use glucose_core::arrow::Noeuds;
+    let (mut app, t) = long_dans_une_boite_basse();
+    let lue = |app: &GlucoseApp| noeuds(app).boite("t").expect("sa boîte");
+    assert_eq!(lue(&app), montree(&app));
+    let board = app.store.project.active_board_id.clone();
+    app.store.update_annotation(&board, "t", |a| {
+        if let Annotation::Text { text, .. } = a {
+            *text = "court".into();
+        }
+    });
+    app.renderer.sync_spatial_index(&app.store);
+    assert_eq!(lue(&app), montree(&app));
+    assert!(lue(&app).bottom() < t.bottom() + 20.0, "une ligne tient");
+}

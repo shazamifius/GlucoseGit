@@ -74,11 +74,11 @@ impl Renderer {
             visibles: &rangs,
             vues: &[],
             index: &self.spatial_hash,
-            contournement: Some(super::arrow::Contournement::de(
-                &itineraires,
-                &self.suivi_du_geste,
-                (None, self.reduites.carte()),
-            )),
+            contournement: Some(super::arrow::Contournement {
+                itineraires: &itineraires,
+                vivante: None,
+                ..contour_par_champs!(self)
+            }),
             header_h: 0.0,
             densite,
         };

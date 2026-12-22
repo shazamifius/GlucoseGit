@@ -177,8 +177,8 @@
  {
   "nom": "L'export prend la tranche de l'image",
   "fichier": "crates/glucose-desktop/src/renderer/export.rs",
-  "avant": "                &itineraires,\n",
-  "apres": "                &self.itineraires,\n",
+  "avant": "                itineraires: &itineraires,\n",
+  "apres": "                itineraires: &self.itineraires,\n",
   "cmd": [
    "cargo",
    "test",

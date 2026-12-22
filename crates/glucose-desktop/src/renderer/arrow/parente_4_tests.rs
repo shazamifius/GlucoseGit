@@ -44,12 +44,13 @@ fn etoile(n: u32) -> GlucoseApp {
     let texte = |id: String, x: f64, y: f64| {
         let mut t = Annotation::text(id, x, y, "un nœud");
         if let Annotation::Text { width, height, .. } = &mut t {
-            (*width, *height) = (Some(100.0), Some(50.0));
+            // Plus haut que ses deux lignes : la boîte enregistrée est celle qu'on voit (🐞 201).
+            (*width, *height) = (Some(100.0), Some(80.0));
         }
         t
     };
     app.store
-        .add_annotation(&board, texte("c".into(), -50.0, -25.0));
+        .add_annotation(&board, texte("c".into(), -50.0, -40.0));
     for k in 0..n {
         let angle = f64::from(k) * 0.4833;
         let id = format!("t{k}");

@@ -387,12 +387,7 @@ impl crate::renderer::Renderer {
             index: Some(&self.spatial_hash),
             typographie: &self.typography,
             math: &self.math,
-            contournement: Some(super::Contournement::de(
-                &self.itineraires,
-                &self.suivi_du_geste,
-                (self.boite_vivante.as_ref(), self.reduites.carte()),
-            )),
-
+            contournement: Some(contour_par_champs!(self)),
             vues: &[],
         };
         for (cadre, id) in self.itineraires.prendre_les_dettes() {

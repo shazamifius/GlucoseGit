@@ -9,8 +9,8 @@
  {
   "nom": "TRAVERSE-229 — le dessin ne lit plus les membranes comme obstacles",
   "fichier": "crates/glucose-desktop/src/renderer/arrow/noeuds.rs",
-  "avant": "            if let Some(boite) = barre_le_chemin(noeud).filter(dans_la_zone) {",
-  "apres": "            if let Some(boite) = obstacle(noeud).filter(dans_la_zone) {",
+  "avant": "barre_le_chemin(noeud).map(|b| self.telle_que_montree(noeud, b))",
+  "apres": "obstacle(noeud).map(|b| self.telle_que_montree(noeud, b))",
   "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "contour_membrane"]
  }
 ]

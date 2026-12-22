@@ -24,20 +24,31 @@ fn application() -> GlucoseApp {
     app
 }
 
-/// L'écart entre le départ de la flèche — tel que le dessin, le clic et les poignées le lisent —
-/// et le bas `bas` du texte : une flèche naît un peu hors de son nœud.
-fn ecart(app: &GlucoseApp, bas: f64) -> f64 {
-    let board = app.store.active_board().expect("un tableau");
-    let noeuds = super::NoeudsDuRendu {
+/// Ce que le rendu dit des nœuds au dessin, au clic et aux poignées.
+fn noeuds(app: &GlucoseApp) -> super::NoeudsDuRendu<'_> {
+    super::NoeudsDuRendu {
         vues: &[],
-        board,
+        board: app.store.active_board().expect("un tableau"),
         index: Some(&app.renderer.spatial_hash),
         typographie: &app.renderer.typography,
         math: &app.renderer.math,
         contournement: Some(app.renderer.contournement()),
-    };
+    }
+}
+
+/// Le bas du texte tel qu'il se voit : sa boîte enregistrée peut être plus basse (🐞 201).
+fn bas_montre(app: &GlucoseApp) -> f64 {
+    noyau::Noeuds::boite(&noeuds(app), "carte")
+        .expect("la carte")
+        .bottom()
+}
+
+/// L'écart entre le départ de la flèche — tel que le dessin, le clic et les poignées le lisent —
+/// et le bas `bas` du texte : une flèche naît un peu hors de son nœud.
+fn ecart(app: &GlucoseApp, bas: f64) -> f64 {
+    let board = app.store.active_board().expect("un tableau");
     let ann = board.annotations.iter().find(|a| a.id() == "f");
-    noyau::path_with(ann.expect("la flèche"), noeuds).expect("un chemin")[0].1 - bas
+    noyau::path_with(ann.expect("la flèche"), noeuds(app)).expect("un chemin")[0].1 - bas
 }
 
 /// Le bas du texte tel que le document le connaît.
@@ -52,7 +63,7 @@ fn bas_du_document(app: &GlucoseApp) -> f64 {
 #[test]
 fn test_fleche_edition_la_fleche_suit_le_texte_qui_grandit() {
     let mut app = application();
-    let avant = bas_du_document(&app);
+    let avant = bas_montre(&app);
     let naissance = ecart(&app, avant);
     app.start_text_edit("carte".to_string(), "un".to_string());
     let session = app.editing_session.as_mut().expect("la saisie");
