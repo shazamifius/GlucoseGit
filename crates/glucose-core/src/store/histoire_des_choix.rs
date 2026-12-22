@@ -9,6 +9,8 @@
 //!   choisit la carte et la déplace n'est qu'un pas, celui du journal ;
 //! * à la première modification du document, la pile s'efface : `Ctrl+Z` défait alors le geste, et
 //!   un pas de sélection plus ancien ne peut plus passer devant lui (son « avant » est périmé) ;
+//! * un pas n'entre que si **ce qui est choisi a changé à l'œil** : un clic dans le vide sans rien de
+//!   choisi, ou sur la carte déjà choisie, mangeait un `Ctrl+Z` sans rien rendre (🐞 218) ;
 //! * rien n'entre tant que la main est posée ou qu'un geste est ouvert : un rectangle de
 //!   sélection qui grandit ne laisse qu'un pas, celui d'avant le premier appui.
 
@@ -31,6 +33,15 @@ impl Choisis {
             self.annotations.marque(),
             self.dossiers.marque(),
         ]
+    }
+
+    /// Les mêmes nœuds, dans n'importe quel ordre : ce que l'œil voit. Les marques d'abord, qui
+    /// ne relisent aucun nom ; elles changent aussi quand on vide ce qui était vide.
+    fn montre_comme(&self, autre: &Self) -> bool {
+        self.marques() == autre.marques()
+            || (self.images.memes_que(&autre.images)
+                && self.annotations.memes_que(&autre.annotations)
+                && self.dossiers.memes_que(&autre.dossiers))
     }
 }
 
@@ -71,7 +82,7 @@ impl Store {
             // Le document a bougé : les pas d'avant ne sont plus ceux d'ici.
             h.pile.clear();
             h.refaire.clear();
-        } else if vus.marques() != actuels.marques() {
+        } else if !vus.montre_comme(&actuels) {
             h.pile.push(vus.clone());
             if h.pile.len() > PROFONDEUR {
                 h.pile.remove(0);
@@ -163,6 +174,49 @@ mod tests {
 
     fn choisis(s: &Store) -> Vec<String> {
         s.selected_annotation_ids.to_vec()
+    }
+
+    /// **🐞 218 : un clic qui ne change rien à l'œil ne mange pas un `Ctrl+Z`** — dans le vide sans
+    /// rien de choisi, sur la carte déjà choisie, ou une carte ôtée puis remise dans un lot.
+    #[test]
+    fn bug_218_un_clic_qui_ne_change_rien_ne_mange_pas_un_ctrl_z() {
+        let mut s = trois();
+        for _ in 0..3 {
+            s.clear_selection();
+            s.noter_les_choix(false);
+        }
+        assert_eq!(s.pas_de_choix(), (0, 0), "trois clics dans le vide");
+        assert!(!s.annuler_un_choix(), "Ctrl+Z revient au document");
+        for _ in 0..2 {
+            s.clear_selection();
+            s.select_annotation("a".into(), false);
+            s.noter_les_choix(false);
+        }
+        assert_eq!(s.pas_de_choix(), (1, 0), "la même carte, deux fois");
+        s.select_annotation("b".into(), true);
+        s.noter_les_choix(false);
+        s.set_selected_annotation_ids(vec!["b".into(), "a".into()]);
+        s.noter_les_choix(false);
+        assert_eq!(s.pas_de_choix(), (2, 0), "le même lot, dans un autre ordre");
+        assert!(s.annuler_un_choix());
+        assert_eq!(choisis(&s), ["a"], "chaque Ctrl+Z rend une autre sélection");
+        s.clear_selection();
+        s.noter_les_choix(false);
+        assert!(s.annuler_un_choix(), "vider un vrai choix reste un pas");
+        assert_eq!(choisis(&s), ["a"]);
+    }
+
+    /// Chaque sorte de nœud compte : une photo, un texte ou un dossier de plus est un pas.
+    #[test]
+    fn bug_218_chaque_sorte_de_noeud_est_un_choix() {
+        let mut s = trois();
+        s.set_selected_image_ids(vec!["photo".into()]);
+        s.noter_les_choix(false);
+        s.set_selected_annotation_ids(vec!["a".into()]);
+        s.noter_les_choix(false);
+        s.select_folder("dossier".into(), true);
+        s.noter_les_choix(false);
+        assert_eq!(s.pas_de_choix(), (3, 0));
     }
 
     #[test]

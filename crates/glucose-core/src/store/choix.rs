@@ -77,6 +77,11 @@ impl Choix {
         self.marque
     }
 
+    /// Les mêmes nœuds, sans regarder leur ordre.
+    pub(super) fn memes_que(&self, autre: &Self) -> bool {
+        self.ensemble == autre.ensemble
+    }
+
     /// La liste, pour qui la veut à lui.
     pub fn to_vec(&self) -> Vec<String> {
         self.ordre.clone()

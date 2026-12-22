@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "218 — un clic sans effet mange un Ctrl+Z",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "} else if !vus.montre_comme(&actuels) {",
+  "apres": "} else if vus.marques() != actuels.marques() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "218 — un choix d'annotation n'entre plus",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "                && self.annotations.memes_que(&autre.annotations)\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "218 — un choix de photo n'entre plus",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "self.images.memes_que(&autre.images)\n",
+  "apres": "true\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ },
+ {
+  "nom": "218 — un choix de dossier n'entre plus",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "                && self.dossiers.memes_que(&autre.dossiers))",
+  "apres": "                )",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "histoire_des_choix"
+  ]
+ }
+]
