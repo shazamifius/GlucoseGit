@@ -23,8 +23,12 @@ pub struct Cadre {
 impl Magasin {
     /// **Une image n'a rien donné** : un échec, qui ne se redemande pas ; et, si son fichier
     /// n'existe pas ici, un introuvable.
-    pub(super) fn echoue(&mut self, src: String) {
-        if !std::path::Path::new(&src).exists() {
+    pub(crate) fn echoue(&mut self, src: String) {
+        let introuvable = match self.atelier.objets() {
+            Some(objets) => objets.introuvable(&src),
+            None => !std::path::Path::new(&src).exists(),
+        };
+        if introuvable {
             self.introuvables.insert(src.clone());
         }
         self.echecs.insert(src);
@@ -35,8 +39,13 @@ impl Magasin {
     pub fn cadre(&self, img: &BoardImage) -> Cadre {
         // Une vidéo à côté qui montre son affiche : c'est elle qui manque (fiche 195).
         let src = self.cle_montree(img);
-        let lie = matches!(img.asset, Some(AssetRef::Link { .. })) && src == img.src.as_deref();
-        match src.filter(|s| lie && self.echecs.contains(*s) && self.introuvables.contains(*s)) {
+        // Une image liée ; ou, hors d'un partage, celle dont la clé est un chemin.
+        let lie = matches!(img.asset, Some(AssetRef::Link { .. }));
+        let nomme = |s: &str| lie || (self.attentes.is_none() && s.contains(['/', '\\']));
+        let montree = src == img.src.as_deref();
+        match src.filter(|s| {
+            montree && nomme(s) && self.echecs.contains(*s) && self.introuvables.contains(*s)
+        }) {
             Some(chemin) => Cadre {
                 texte: format!("Introuvable : {}", nom_du_fichier(chemin)),
                 introuvable: true,
@@ -94,6 +103,12 @@ mod tests {
 
         let mut scellee = liee(&parti);
         scellee.asset = None;
+        assert!(
+            m.cadre(&scellee).introuvable,
+            "pas liée, mais nommée par un chemin : elle se retrouve à la main"
+        );
+        m.echoue("collee:12".into());
+        scellee.src = Some("collee:12".into());
         assert!(
             !m.cadre(&scellee).introuvable,
             "un nœud scellé n'a pas de fichier à retrouver"

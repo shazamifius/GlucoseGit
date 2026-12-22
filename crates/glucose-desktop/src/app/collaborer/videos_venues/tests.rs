@@ -72,15 +72,19 @@ fn video_entiere_un_partiel_d_un_autre_fichier_se_jette() {
 /// l'envoyeur répond ([`tranche`](super::super::videos_posees::tranche)) finit la vidéo.
 #[test]
 fn video_entiere_un_partiel_au_bout_ou_trop_long_finit_quand_meme() {
-    use crate::app::collaborer::videos_posees::{retenir, tranche, FICHIER};
+    use crate::app::collaborer::videos_posees::{tranche, Registre, FICHIER};
     for (nom, partiel) in [("au-bout", 10), ("trop-long", 50)] {
         let d = dossier(nom);
         std::fs::create_dir_all(&d).expect("dossier");
-        let (registre, source) = (d.join(FICHIER), d.join("source.mp4"));
+        let source = d.join("source.mp4");
+        let registre = Registre {
+            fichier: d.join(FICHIER),
+            document: "/a.glucose".into(),
+        };
         let film: Vec<u8> = (1..=10).collect();
         std::fs::write(&source, &film).expect("source");
         let cle = source.to_str().expect("utf8");
-        retenir(&registre, cle).expect("inscrite");
+        registre.retenir(cle).expect("inscrite");
         let mut debut = film.clone();
         debut.resize(partiel, 0);
         std::fs::write(d.join("film.mp4.partiel"), debut).expect("partiel");

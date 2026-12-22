@@ -1,0 +1,452 @@
+[
+  {
+    "nom": "ici — une clé inconnue se lit",
+    "fichier": "crates/glucose-desktop/src/persist/objets.rs",
+    "avant": "            None => None,\n        }\n    }\n\n    /// **Les `n` premiers",
+    "apres": "            None => std::fs::read(cle).ok(),\n        }\n    }\n\n    /// **Les `n` premiers",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — une clé inconnue se regarde",
+    "fichier": "crates/glucose-desktop/src/persist/objets.rs",
+    "avant": "tranche(&chemin, 0, u64::MAX),\n            None => None,",
+    "apres": "tranche(&chemin, 0, u64::MAX),\n            None => tranche(std::path::Path::new(cle), 0, u64::MAX),",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — une clé inconnue se scelle",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+    "avant": "        Some(Source::Dehors(_)) | None => return None,",
+    "apres": "        Some(Source::Dehors(_)) => return None,\n        None => return fichier_non_vide(PathBuf::from(cle)),",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — ce qui reste dehors se scelle",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+    "avant": "        Some(Source::Dehors(_)) | None => return None,",
+    "apres": "        Some(Source::Dehors(c)) => return fichier_non_vide(c),\n        None => return None,",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un autre fait entrer un fichier d'ici",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+    "avant": "!matches!(ecrit.main, Main::Participant { .. })\n                        && ",
+    "apres": "",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — déplacer le nœud d'un autre fait entrer un fichier d'ici",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+    "avant": "avant.is_none_or(|a| reste_dehors(&disque, board, a))",
+    "apres": "true",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — ce qui reste dehors part",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
+    "avant": "matches!(objets.source(&cle), None | Some(Source::Dehors(_)))",
+    "apres": "objets.source(&cle).is_none()",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — une photo choisie à la main ne s'inscrit pas",
+    "fichier": "crates/glucose-desktop/src/interactions/retrouver.rs",
+    "avant": "            false => self.disque.objets.poser_un_fichier(texte),",
+    "apres": "            false => {}",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un dossier d'ailleurs se lit",
+    "fichier": "crates/glucose-desktop/src/interactions/miroir_disque.rs",
+    "avant": "if !self.est_un_dossier_d_ici(&miroir.tableau) {",
+    "apres": "if false {",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un dossier posé ici s'oublie",
+    "fichier": "crates/glucose-desktop/src/interactions/miroir_disque.rs",
+    "avant": "            self.retenir_un_dossier_pose(tableau, &racine);",
+    "apres": "            let _ = (tableau, racine);",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un chemin qui remonte passe",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "!dossier.components().any(|c| c == Component::ParentDir)\n        && ",
+    "apres": "",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — les photos d'un dossier s'oublient au lancement",
+    "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+    "avant": "        self.reconnaitre_ce_qui_est_d_ici();\n",
+    "apres": "",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — une tuile d'ailleurs s'ouvre sans rien dire",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "        if d_ici {",
+    "apres": "        if true {",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — une tuile accordée se redemande",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "            self.retenir_une_tuile_posee(chemin);\n            self.montrer",
+    "apres": "            self.montrer",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un programme d'un autre se demande",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "        .contains(&fin)",
+    "apres": "        .contains(&chemin)",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un point final cache un programme",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "chemin.trim_end_matches(['.', ' '])",
+    "apres": "chemin",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un chemin de réseau se demande",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "if reseau || chemin",
+    "apres": "if chemin",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un chemin relatif se demande",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": " || !Path::new(chemin).is_absolute()",
+    "apres": "",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — le refus ne tient qu'à l'affichage",
+    "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+    "avant": "reponse == Reponse::Oui && refus_de_la_tuile(chemin).is_none()",
+    "apres": "reponse == Reponse::Oui",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — une vidéo vaut pour tous les documents",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/videos_posees.rs",
+    "avant": "format!(\"{}\\t{quoi}\", self.document)",
+    "apres": "quoi.to_string()",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — ce qui est posé ne suit pas le nouveau nom",
+    "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+    "avant": "                self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());\n",
+    "apres": "",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — ce qui est posé ne suit pas le premier fichier",
+    "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+    "avant": "                self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());\n",
+    "apres": "",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un chemin de Tauri se lit",
+    "fichier": "crates/glucose-desktop/src/tauri.rs",
+    "avant": "(objets == \"objects\" && c.is_file())",
+    "apres": "c.is_file()",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — un chemin seul de Tauri se lit",
+    "fichier": "crates/glucose-desktop/src/tauri.rs",
+    "avant": "                return None;\n            };\n            let c = dossier?",
+    "apres": "                return Some(Path::new(c).to_path_buf());\n            };\n            let c = dossier?",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  },
+  {
+    "nom": "ici — n'importe quel fichier entre au document",
+    "fichier": "crates/glucose-desktop/src/persist/scribe/octets.rs",
+    "avant": "if !crate::dimensions::se_montre(&octets)",
+    "apres": "if false && !crate::dimensions::se_montre(&octets)",
+    "cmd": [
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "ici_"
+    ]
+  }
+]

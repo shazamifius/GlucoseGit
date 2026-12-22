@@ -4,7 +4,7 @@
 //! l'ouvrier écrivait leur PNG en place, et le scribe l'a lu au moment où il venait d'être créé,
 //! vide. Le document en gardait une copie vide, et l'image ne se montrait plus. Leurs fichiers,
 //! eux, étaient entiers. Désormais l'ouvrier pose le PNG d'un bloc, l'écriture n'attend qu'un
-//! fichier non vide, le scribe refuse le vide — et l'ouverture répare ce que le défaut a laissé.
+//! fichier non vide, le scribe refuse le vide — et ce que le défaut a laissé se retrouve à la main.
 
 use super::tests::{application, dossier, image_suivante, png, rouvrir};
 use glucose_core::hash::sha256;
@@ -41,10 +41,20 @@ pub(crate) fn sceller_du_vide(document: &Path, cle: &str) {
     f.write_all(&lien).expect("son lien");
 }
 
-/// **Un document où une image s'est scellée vide se répare à l'ouverture** : elle se relit
-/// depuis son fichier, entière, et se rescelle — dans le fichier, le lien mène à ses octets.
+/// Le geste « Retrouver le fichier… » : l'image de cette clé suit le fichier qu'on lui montre.
+pub(crate) fn retrouver(app: &mut crate::app::GlucoseApp, cle: &str) {
+    let b = app.store.project.active_board_id.clone();
+    let id = (app.store.project.toutes_les_images())
+        .find(|i| i.src.as_deref() == Some(cle))
+        .map(|i| i.id.clone())
+        .expect("l'image est là");
+    app.relier_au_fichier(&b, &id, Path::new(cle));
+}
+
+/// **Un document où une image s'est scellée vide se répare à la main** : à l'ouverture, elle est
+/// introuvable ; son fichier retrouvé, elle se rescelle entière — le lien mène à ses octets.
 #[test]
-fn test_une_image_scellee_vide_se_rescelle_a_l_ouverture() {
+fn test_une_image_scellee_vide_se_rescelle_une_fois_retrouvee() {
     let d = dossier("coller-2-reparation");
     let chemin = d.join("colle.glucose");
     let cle = d.join("colle.png").to_string_lossy().into_owned();
@@ -66,11 +76,8 @@ fn test_une_image_scellee_vide_se_rescelle_a_l_ouverture() {
 
     let octets = std::fs::read(png(&d, "colle.png", 70)).unwrap();
     let mut autre = rouvrir(&d, &chemin);
-    assert_eq!(
-        autre.disque.objets.lire(&cle).as_deref(),
-        Some(&octets[..]),
-        "l'image se relit, entière, depuis son fichier"
-    );
+    assert!(autre.disque.objets.introuvable(&cle), "ni vide, ni devinée");
+    retrouver(&mut autre, &cle);
     image_suivante(&mut autre);
     assert!(autre.disque.objets.est_scellee(&cle), "et se rescelle");
     assert!(autre.fermer_le_document());
@@ -86,7 +93,7 @@ fn test_une_image_scellee_vide_se_rescelle_a_l_ouverture() {
 }
 
 /// **Un fichier vide n'est jamais une image** : il ne se scelle pas. Rempli depuis, l'image se
-/// scelle entière à la prochaine ouverture du document. (Rien n'attend plus qu'un fichier
+/// scelle entière une fois son fichier retrouvé. (Rien n'attend plus qu'un fichier
 /// paraisse : le seul qui le faisait, le collage, n'écrit plus de fichier — COLLER-3.)
 #[test]
 fn test_un_fichier_vide_ne_se_scelle_pas() {
@@ -97,6 +104,7 @@ fn test_un_fichier_vide_ne_se_scelle_pas() {
     let mut app = application(&d);
     app.save_to(chemin.clone());
     std::fs::File::create(&fichier).expect("créé, encore vide");
+    app.disque.objets.poser_un_fichier(&cle);
     poser_l_image(&mut app, &cle);
     image_suivante(&mut app);
     assert!(
@@ -108,10 +116,11 @@ fn test_un_fichier_vide_ne_se_scelle_pas() {
 
     let octets = std::fs::read(png(&d, "en-cours.png", 30)).unwrap();
     let mut autre = rouvrir(&d, &chemin);
+    retrouver(&mut autre, &cle);
     image_suivante(&mut autre);
     assert!(
         autre.disque.objets.est_scellee(&cle),
-        "rempli, il se scelle à l'ouverture"
+        "rempli et retrouvé, il se scelle"
     );
     assert_eq!(autre.disque.objets.lire(&cle).as_deref(), Some(&octets[..]));
 }

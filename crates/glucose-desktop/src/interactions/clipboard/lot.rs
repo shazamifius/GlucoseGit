@@ -42,6 +42,8 @@ pub struct Echanges {
     collage_attendu: Option<(String, (f64, f64))>,
     /// La date du dernier lot copié ici, et le document d'où il venait.
     derniere_copie: Option<(i64, Option<PathBuf>)>,
+    /// Ses vidéos gardées à côté que la main d'ici a posées : collées ailleurs, elles le restent.
+    ses_videos: Vec<String>,
     /// Un plugin qu'un fil va chercher (fiche 258).
     pub(crate) plugin: Option<crate::app::plugins::EnRoute>,
 }
@@ -136,6 +138,11 @@ impl GlucoseApp {
         let date = maintenant_en_nanos();
         lot.created_at = date;
         self.echanges.derniere_copie = Some((date, self.disque.objets.document()));
+        let posees = self.registre(&self.disque.videos_posees);
+        self.echanges.ses_videos = (lot.toutes_les_images())
+            .filter(|i| i.video.a_cote)
+            .filter_map(|i| i.src.clone().filter(|s| posees.est_posee(s)))
+            .collect();
         Some(Depart {
             inventaire: inventaire(&lot),
             lot,
@@ -289,6 +296,7 @@ impl GlucoseApp {
         };
         let provenance = self.provenance_du_lot(&fichier.project);
         let mut lot = fichier.project;
+        let copie_le = lot.created_at;
         // Un lot copié d'ailleurs peut sortir du monde : ramené avant d'entrer, et dit.
         let ramenes = lot.ramener_au_monde();
         self.store.ramenes_au_monde.extend(ramenes);
@@ -296,6 +304,12 @@ impl GlucoseApp {
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
         self.store
             .coller_un_lot(&collage.board, lot, collage.centre, provenance);
+        if (self.echanges.derniere_copie.as_ref()).is_some_and(|(date, _)| *date == copie_le) {
+            for src in &self.echanges.ses_videos {
+                self.retenir_une_video_posee(src);
+            }
+        }
+        self.reconnaitre_ce_qui_est_d_ici();
         self.sonder();
     }
 

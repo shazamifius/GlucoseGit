@@ -499,6 +499,7 @@ impl GlucoseApp {
     fn place_launcher(&mut self, board: &str, path: &Path, name: &str, ou: (f64, f64)) {
         let tile = self.tuile(path, name, ou);
         self.store.add_annotation(board, tile);
+        self.retenir_une_tuile_posee(&path.to_string_lossy());
     }
 
     /// **La tuile d'un fichier**, qui le révèle au double-clic — le dépôt et le miroir d'un dossier.
@@ -538,12 +539,15 @@ impl GlucoseApp {
         let Some(path) = self.store.launcher_target(id).map(str::to_string) else {
             return false;
         };
-        if reveal(&path) {
-            return true;
-        }
-        self.ui
-            .show_toast("Impossible d'ouvrir l'explorateur".to_string());
+        self.ouvrir_la_tuile(&path);
         true
+    }
+
+    pub(crate) fn montrer_dans_l_explorateur(&mut self, path: &str) {
+        if !reveal(path) {
+            self.ui
+                .show_toast("Impossible d'ouvrir l'explorateur".to_string());
+        }
     }
 }
 
@@ -578,9 +582,10 @@ fn reveal(path: &str) -> bool {
 /// tous les bureaux Linux, mais tous savent ouvrir un dossier.
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn reveal(path: &str) -> bool {
-    let parent = Path::new(path)
-        .parent()
-        .map_or_else(|| path.to_string(), |p| p.to_string_lossy().into_owned());
+    // Un dossier, rien d'autre : `xdg-open` lancerait le fichier qu'on lui donnerait.
+    let Some(parent) = Path::new(path).parent().filter(|p| p.is_dir()) else {
+        return false;
+    };
     std::process::Command::new("xdg-open")
         .arg(parent)
         .spawn()

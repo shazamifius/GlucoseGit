@@ -181,12 +181,14 @@ impl GlucoseApp {
             Some(false) => {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.
                 self.consigner();
+                let avant = self.nom_du_document();
                 self.disque
                     .ecriture
                     .as_mut()
                     .ok_or_else(|| echec("aucun fichier ouvert".to_string()))?
                     .deplacer(path.to_path_buf(), ecraser)
                     .map_err(echec)?;
+                self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
             }
             // Sans écriture, il naîtrait par-dessus ce qui porte ce nom.
             None if !ecraser => {
@@ -228,9 +230,8 @@ impl GlucoseApp {
                 !self.disque.objets.est_scellee(cle)
                     && !matches!(
                         self.disque.objets.source(cle),
-                        Some(Source::Fichier(_)) | Some(Source::Memoire(_))
+                        Some(Source::Fichier(_) | Source::Dehors(_) | Source::Memoire(_))
                     )
-                    && !Path::new(cle).is_file()
             })
             .count()
     }

@@ -85,6 +85,7 @@ impl GlucoseApp {
         let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
         let mut projet = ouvert.projet.clone();
         self.placer_les_images(&mut projet, &ouvert, chemin);
+        self.reprendre_ses_videos(&projet, chemin);
         Ok((projet, 0))
     }
 

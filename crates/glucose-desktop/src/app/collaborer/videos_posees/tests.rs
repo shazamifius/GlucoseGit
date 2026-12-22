@@ -1,5 +1,12 @@
 use super::*;
 
+fn registre(d: &std::path::Path) -> Registre {
+    Registre {
+        fichier: d.join(FICHIER),
+        document: "/a.glucose".into(),
+    }
+}
+
 fn dossier(nom: &str) -> std::path::PathBuf {
     let d = std::env::temp_dir().join(format!(
         "glucose-videos-posees-{nom}-{}",
@@ -15,12 +22,14 @@ fn dossier(nom: &str) -> std::path::PathBuf {
 #[test]
 fn video_entiere_seule_une_video_posee_ici_se_sert() {
     let d = dossier("sert");
-    let registre = d.join(FICHIER);
+    let registre = registre(&d);
     let film = d.join("film.mp4");
     let secret = d.join("secret.txt");
     std::fs::write(&film, [7u8; 100]).expect("film");
     std::fs::write(&secret, b"cle privee").expect("secret");
-    retenir(&registre, film.to_str().expect("utf8")).expect("inscrit");
+    registre
+        .retenir(film.to_str().expect("utf8"))
+        .expect("inscrit");
     let (octets, total) = tranche(&registre, film.to_str().expect("utf8"), 0).expect("servie");
     assert_eq!((octets.len(), total), (100, 100));
     assert!(tranche(&registre, secret.to_str().expect("utf8"), 0).is_none());
@@ -31,15 +40,15 @@ fn video_entiere_seule_une_video_posee_ici_se_sert() {
 #[test]
 fn video_entiere_la_reprise_part_d_ou_le_demandeur_en_est() {
     let d = dossier("reprise");
-    let registre = d.join(FICHIER);
+    let registre = registre(&d);
     let film = d.join("long.mp4");
     let taille = MORCEAU_VIDEO + 10;
     std::fs::write(&film, vec![1u8; taille as usize]).expect("film");
     let nom = film.to_str().expect("utf8");
-    retenir(&registre, nom).expect("inscrit");
-    retenir(&registre, nom).expect("deux fois : une seule ligne");
+    registre.retenir(nom).expect("inscrit");
+    registre.retenir(nom).expect("deux fois : une seule ligne");
     assert_eq!(
-        std::fs::read_to_string(&registre)
+        std::fs::read_to_string(&registre.fichier)
             .expect("lu")
             .lines()
             .count(),
@@ -57,9 +66,11 @@ fn video_entiere_la_reprise_part_d_ou_le_demandeur_en_est() {
 #[test]
 fn video_entiere_un_chemin_sur_deux_lignes_ne_s_inscrit_pas() {
     let d = dossier("lignes");
-    let registre = d.join(FICHIER);
-    retenir(&registre, "/a/b.mp4\n/home/x/.ssh/id_rsa").expect("sans erreur");
-    assert!(!est_posee(&registre, "/home/x/.ssh/id_rsa"));
+    let registre = registre(&d);
+    registre
+        .retenir("/a/b.mp4\n/home/x/.ssh/id_rsa")
+        .expect("sans erreur");
+    assert!(!registre.est_posee("/home/x/.ssh/id_rsa"));
 }
 
 /// **L'empreinte d'une vidéo posée ici** est celle de tout son contenu, et se dit une fois par état
@@ -72,14 +83,34 @@ fn l_empreinte_d_une_video_posee_est_celle_de_son_contenu() {
     let film = d.join("film.mp4");
     let contenu: Vec<u8> = (0..3_000_000u32).map(|i| (i % 251) as u8).collect();
     std::fs::write(&film, &contenu).expect("film");
-    let registre = d.join(FICHIER);
+    let registre = registre(&d);
     let nom = film.to_str().expect("utf8");
     assert_eq!(empreinte(&registre, nom), None, "pas posée : pas dite");
-    retenir(&registre, nom).expect("inscrit");
+    registre.retenir(nom).expect("inscrit");
     assert_eq!(
         empreinte(&registre, nom),
         Some(glucose_core::hash::sha256(&contenu))
     );
+}
+
+/// **Posée dans un document, elle ne se sert pas dans un autre** ; le document qui change de
+/// nom l'emporte.
+#[test]
+fn ici_8_une_video_ne_vaut_que_dans_son_document() {
+    let d = dossier("document");
+    let film = d.join("film.mp4");
+    std::fs::write(&film, [7u8; 10]).expect("film");
+    let (nom, ici) = (film.to_str().expect("utf8"), registre(&d));
+    ici.retenir(nom).expect("inscrit");
+    let autre = Registre {
+        document: "/b.glucose".into(),
+        ..ici.clone()
+    };
+    assert!(tranche(&ici, nom, 0).is_some());
+    assert!(tranche(&autre, nom, 0).is_none(), "un autre document");
+    assert_eq!(empreinte(&autre, nom), None);
+    ici.suivre("/b.glucose").expect("suivi");
+    assert!(tranche(&autre, nom, 0).is_some(), "le même, renommé");
 }
 
 /// **🐞 55 : deux inscriptions en même temps ne se perdent pas.** Huit fils inscrivent chacun

@@ -404,7 +404,7 @@ impl GlucoseApp {
             tampons: Tampons::default(),
             confie: crate::renderer::Confie::default(),
             pixmap: None,
-            ui: accueil::interface_d_accueil(),
+            ui: accueil::interface_d_accueil(&disque),
             dock_manager: DockManager::new(),
             dock_cache: DockCache::new(),
             arbitre: None,

@@ -63,7 +63,9 @@ fn poser_les_photos(app: &mut GlucoseApp, (board, dossier): (&str, &Path), x: f6
         .expect("une photo de la vitrine");
         let mut img = BoardImage::new(nom, x, y + k as f64 * 260.0, 240.0, 160.0);
         (img.original_width, img.original_height) = (240.0, 160.0);
-        img.src = Some(chemin.to_string_lossy().into_owned());
+        let cle = chemin.to_string_lossy().into_owned();
+        app.disque.objets.poser_un_fichier(&cle);
+        img.src = Some(cle);
         img.crop = recadrage;
         img.rotation = rotation;
         app.store.add_image(board, img);

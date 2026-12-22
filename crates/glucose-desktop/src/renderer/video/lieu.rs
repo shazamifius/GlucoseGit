@@ -44,10 +44,10 @@ impl Lieu {
                 longueur,
                 ..
             }) => tranche(fichier, offset, longueur),
-            Some(Source::Fichier(chemin)) => entier(chemin),
+            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => entier(chemin),
             Some(Source::Memoire(octets)) => Self::Octets(octets.as_slice().into()),
             Some(Source::Promise(p)) => Self::Octets(p.deja()?.as_slice().into()),
-            None => entier(PathBuf::from(src)),
+            None => return None,
         })
     }
 }

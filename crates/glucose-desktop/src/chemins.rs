@@ -42,6 +42,8 @@ pub const IDENTITE: &str = "identite.txt";
 pub const CANEVAS: &str = "canevas-partages.json";
 /// Ce que chaque dossier miroir a vu (DISQUE-2, fiche 164 § 9) : un fichier par miroir.
 pub const MIROIRS: &str = "miroirs";
+/// Les dossiers du disque que cet appareil a posés, chacun avec le tableau qui le montre.
+pub const DOSSIERS_POSES: &str = "dossiers-poses.txt";
 /// Les vidéos que cet appareil a posées à côté (fiche 239).
 pub const VIDEOS_POSEES: &str = "videos-posees.txt";
 /// Où arrivent les vidéos d'un autre appareil (fiche 239), chacune nommée par

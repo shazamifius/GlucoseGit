@@ -88,6 +88,12 @@ impl Store {
         })
     }
 
+    /// Le tableau que ce dossier ouvre.
+    pub fn tableau_du_dossier(&self, board: &str, dossier: &str) -> Option<&str> {
+        let f = (self.board(board)?.folders.iter()).find(|f| f.id == dossier)?;
+        Some(&f.child_board_id)
+    }
+
     /// **Applique une lecture du disque à ce miroir**, en un seul geste signé « Glucose » — personne
     /// ne l'a fait à la main —, défaisable, et le dit lu à l'heure `maintenant` (secondes depuis
     /// 1970). Les nœuds neufs se disposent pour approcher `proportion` (largeur sur hauteur), sous

@@ -76,7 +76,8 @@ impl GlucoseApp {
             importe.nb_images += 1;
             let prov = provenances.get(img.id.as_str()).copied();
             let cle = self.placer(&img.id, prov, dossier, magasin.as_deref());
-            importe.manquantes += usize::from(cle.is_none());
+            let ici = |c: &String| self.disque.objets.source(c).is_some();
+            importe.manquantes += usize::from(!cle.as_ref().is_some_and(ici));
             img.src = cle;
         }
         (projet, importe)
@@ -99,8 +100,16 @@ impl GlucoseApp {
                 Some(cle)
             }
             p => {
-                let chemin = crate::tauri::localiser(p, dossier, magasin)?;
-                Some(chemin.to_string_lossy().into_owned())
+                if let Some(chemin) = crate::tauri::localiser(p, dossier, magasin) {
+                    let cle = chemin.to_string_lossy().into_owned();
+                    self.disque.objets.poser_un_fichier(&cle);
+                    return Some(cle);
+                }
+                // Le fichier que le document nomme : l'image le garde, et se retrouve à la main.
+                match p {
+                    Provenance::Chemin(c) => Some(c.clone()),
+                    _ => None,
+                }
             }
         }
     }

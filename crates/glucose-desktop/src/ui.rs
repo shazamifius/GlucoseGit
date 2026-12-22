@@ -178,6 +178,8 @@ pub enum UiAction {
 
 pub struct UiState {
     pub active_tool: ActiveTool,
+    /// Où sont les octets des images : ce que le menu n'offre que si un fichier est ici.
+    pub objets: std::sync::Arc<crate::persist::objets::Objets>,
     /// **Le clavier** : les couches de raccourcis, la plus haute l'emportant (P4, fiche 72) —
     /// ce que les touches, le menu et la palette lisent.
     pub clavier: glucose_core::raccourcis::Clavier,
@@ -337,6 +339,7 @@ impl UiState {
     pub fn new() -> Self {
         Self {
             active_tool: ActiveTool::Select,
+            objets: Default::default(),
             clavier: crate::commandes::clavier_de_glucose().0,
             origine_du_groupe: glucose_core::groupe::Origine::Commune,
             smart_align: true,

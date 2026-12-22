@@ -91,10 +91,13 @@ fn b1_ce_qui_manque_se_reconnait() {
     assert!(cles_qui_manquent(&app.store.project, &app.disque.objets).is_empty());
     let fichier = std::env::temp_dir().join(format!("glucose-b1-{}.png", std::process::id()));
     std::fs::write(&fichier, [0u8]).expect("un fichier");
+    let cle = fichier.to_string_lossy();
     assert!(
-        !manque(&app.disque.objets, &fichier.to_string_lossy()),
-        "un fichier se lit"
+        manque(&app.disque.objets, &cle),
+        "un fichier que nul n'a posé"
     );
+    app.disque.objets.poser_un_fichier(&cle);
+    assert!(!manque(&app.disque.objets, &cle), "un fichier posé se lit");
     let _ = std::fs::remove_file(fichier);
 }
 
@@ -332,12 +335,17 @@ fn q18_collaborer_compte_les_photos_qui_attendent() {
 
 /// Le geste d'Alice, chez elle, dans le même canevas : elle pose une photo.
 fn alice_pose_une_photo(projet: &glucose_core::types::Project) -> Lettre {
+    alice_pose(projet, CLE)
+}
+
+fn alice_pose(projet: &glucose_core::types::Project, cle: &str) -> Lettre {
+    let id = if cle == CLE { "chat" } else { cle };
     let mut alice = glucose_core::store::Store::new("alice");
     alice.load_project(projet.clone());
     assert!(alice.rejoindre("a1ce", true, 1));
     let tableau = alice.project.active_board_id.clone();
-    let mut img = BoardImage::new("chat", 0.0, 0.0, 10.0, 10.0);
-    img.src = Some(CLE.into());
+    let mut img = BoardImage::new(id, 0.0, 0.0, 10.0, 10.0);
+    img.src = Some(cle.into());
     alice.add_image(&tableau, img);
     alice.partager_les_gestes();
     match alice.prendre_les_sortants().pop().map(|s| s.envoi) {
@@ -421,7 +429,7 @@ fn video_entiere_la_video_posee_ici_se_sert_au_seul_demandeur() {
     ] {
         let mut app = GlucoseApp::new();
         app.disque.videos_posees = dossier.join(videos_posees::FICHIER);
-        videos_posees::retenir(&app.disque.videos_posees, film).expect("inscrite");
+        app.retenir_une_video_posee(film);
         let ordres = partage(&mut app, code, Entree::Dedans);
         let demande = Corps::VideoDemande {
             cle: nom.into(),
@@ -546,4 +554,62 @@ fn video_entiere_demandee_de_deux_onglets_elle_entre_dans_les_deux() {
         let film = app.store.image(board, id).expect("le nœud");
         assert!(!film.video.a_cote, "{id} est dans le document");
     }
+}
+
+/// **Une photo d'un autre ne nomme jamais un fichier d'ici** : Alice pose une image dont la clé est
+/// le chemin d'un fichier de cet ordinateur, puis la demande. Il n'est ni lu, ni scellé, ni envoyé ;
+/// celle que la main d'ici a posée part, et un fichier resté dehors non.
+#[test]
+fn ici_5_la_cle_d_un_autre_n_est_pas_un_chemin_d_ici() {
+    use crate::persist::disque::tests::{application, dossier, image_suivante, png};
+    let d = dossier("ici-partage");
+    let nom = |c: &std::path::Path| c.to_string_lossy().into_owned();
+    let (temoin, posee) = (
+        nom(&png(&d, "temoin.png", 7)),
+        nom(&png(&d, "posee.png", 9)),
+    );
+    let dehors = nom(&png(&d, "dehors.png", 11));
+    let mut app = application(&d);
+    app.save_to(d.join("salle.glucose"));
+    let ordres = partage(&mut app, ecrivain(), Entree::Dedans);
+    assert!(app.store.rejoindre("b0b", true, 1));
+    app.disque.objets.laisser_dehors(&dehors);
+    for (n, cle) in [(2, &temoin), (3, &dehors)] {
+        let lettre = alice_pose(&app.store.project, cle);
+        app.une_nouvelle(crate::salle::lien::Nouvelle::Lettre {
+            n,
+            id: format!("a1ce-{n}"),
+            lettre: Box::new(lettre),
+            vive: true,
+        });
+    }
+    app.store.appliquer_les_arrivees();
+    let la = |app: &GlucoseApp, cle: &str| {
+        (app.store.project.toutes_les_images()).any(|i| i.src.as_deref() == Some(cle))
+    };
+    assert!(la(&app, &temoin) && la(&app, &dehors), "ses nœuds sont là");
+    image_suivante(&mut app);
+    app.sceller_ce_qui_attend();
+    image_suivante(&mut app);
+    let objets = Arc::clone(&app.disque.objets);
+    assert!(!objets.est_scellee(&temoin) && !objets.est_scellee(&dehors));
+    let board = app.store.project.active_board_id.clone();
+    (app.store).update_image(&board, &dehors, |i| i.x += 50.0);
+    image_suivante(&mut app);
+    assert!(
+        matches!(objets.source(&dehors), Some(Source::Dehors(_))),
+        "déplacer son nœud ne fait pas entrer le fichier d'ici"
+    );
+    assert!(objets.lire(&temoin).is_none(), "ni lu");
+    assert!(manque(&objets, &temoin), "ses octets s'attendent d'elle");
+
+    objets.poser_un_fichier(&posee);
+    while ordres.try_recv().is_ok() {}
+    app.une_lettre_qui_passe(d_alice(demande(&[&temoin, &dehors, &posee], false)));
+    let partie = std::iter::from_fn(|| lettre_partie(&ordres, AU_PLUS))
+        .find(|(corps, _)| matches!(corps, Corps::Objet { .. }));
+    assert!(
+        matches!(partie, Some((Corps::Objet { ref cle, .. }, true)) if *cle == posee),
+        "la seule qui part est celle d'ici"
+    );
 }

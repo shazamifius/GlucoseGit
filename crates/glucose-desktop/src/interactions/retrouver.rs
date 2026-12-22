@@ -6,6 +6,7 @@
 
 use crate::app::GlucoseApp;
 use crate::persist::choix::Demande;
+use crate::persist::objets::Objets;
 use glucose_core::store::Store;
 use glucose_core::types::{AssetRef, BoardImage};
 use std::path::Path;
@@ -14,7 +15,7 @@ use std::path::Path;
 /// de cette machine — constaté ici, à l'ouverture du menu ou de la palette, jamais à chaque image.
 /// Un dossier du disque suit ses fichiers lui-même (DISQUE-2) : ses nœuds n'en ont pas. Au
 /// téléphone, aucun sélecteur ne rend un chemin.
-pub(crate) fn a_retrouver(store: &Store) -> Option<&BoardImage> {
+pub(crate) fn a_retrouver<'a>(store: &'a Store, objets: &Objets) -> Option<&'a BoardImage> {
     let seul = store.selected_image_ids.len() == 1 && store.selected_annotation_ids.is_empty();
     if cfg!(target_os = "android") || !seul {
         return None;
@@ -22,12 +23,11 @@ pub(crate) fn a_retrouver(store: &Store) -> Option<&BoardImage> {
     let board = store.project.active_board_id.as_str();
     let disque = glucose_core::miroir_disque::tableaux_du_disque(&store.project);
     let img = store.image(board, &store.selected_image_ids[0])?;
-    match &img.asset {
-        Some(AssetRef::Link { href, .. }) if !disque.contains_key(board) => {
-            (!Path::new(href).exists()).then_some(img)
-        }
-        _ => None,
-    }
+    // Dans un canevas partagé, une photo sans octets attend celui qui l'a posée.
+    let lie = matches!(&img.asset, Some(AssetRef::Link { .. }));
+    let attend = !lie && store.partage.is_some();
+    let cle = img.src.as_deref()?;
+    (!attend && !disque.contains_key(board) && objets.introuvable(cle)).then_some(img)
 }
 
 /// Un fichier du même genre : une vidéo pour une vidéo, une image pour une image. Au téléphone,
@@ -48,7 +48,7 @@ impl GlucoseApp {
     /// **Retrouver le fichier…** : un sélecteur d'un fichier du même genre ; le choix revenu, le
     /// nœud le suit ([`Self::relier_au_fichier`]).
     pub(crate) fn retrouver_le_fichier(&mut self) {
-        let Some(img) = a_retrouver(&self.store) else {
+        let Some(img) = a_retrouver(&self.store, &self.disque.objets) else {
             return;
         };
         let fichier = du_meme_genre(img.is_video);
@@ -65,7 +65,21 @@ impl GlucoseApp {
             return;
         };
         let taille = std::fs::metadata(chemin).ok().map(|m| m.len());
-        self.store.relier_au_fichier(board, id, texte, taille);
+        let a_cote = self.store.image(board, id).is_some_and(|i| i.video.a_cote);
+        match a_cote {
+            true => self.retenir_une_video_posee(texte),
+            false => self.disque.objets.poser_un_fichier(texte),
+        }
+        let avant = (self.store.image(board, id)).and_then(|i| i.src.clone());
+        let perdue = avant.is_some_and(|c| c == texte || self.disque.objets.introuvable(&c));
+        // Une image qui n'est pas liée suit aussi le fichier qu'on lui montre, s'il lui en manque un.
+        if !self.store.relier_au_fichier(board, id, texte, taille) && perdue {
+            self.store
+                .update_image(board, id, |i| i.src = Some(texte.to_string()));
+        }
+        self.sceller_ce_qui_attend();
+        self.renderer.magasin.octets_arrives(texte);
+        self.sonder();
     }
 }
 

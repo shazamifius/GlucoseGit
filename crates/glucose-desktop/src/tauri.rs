@@ -52,13 +52,16 @@ pub fn localiser(
 ) -> Option<PathBuf> {
     match p {
         Provenance::Magasin(nom) => candidats(nom, dossier, magasin).find(|c| c.is_file()),
+        // Le dossier `objects/` d'un document portable, et rien d'autre : un document ne fait pas
+        // lire un fichier du disque en le nommant.
         Provenance::Chemin(c) => {
-            let c = Path::new(c);
-            let c = match dossier {
-                Some(d) if c.is_relative() => d.join(c),
-                _ => c.to_path_buf(),
+            use std::path::Component::Normal;
+            let morceaux: Vec<_> = Path::new(c).components().collect();
+            let [Normal(objets), Normal(nom)] = morceaux[..] else {
+                return None;
             };
-            c.is_file().then_some(c)
+            let c = dossier?.join(objets).join(nom);
+            (objets == "objects" && c.is_file()).then_some(c)
         }
         Provenance::Octets(_) | Provenance::Web(_) | Provenance::Inconnue => None,
     }

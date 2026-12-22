@@ -144,8 +144,10 @@ impl GlucoseApp {
     /// Le fichier change de nom ; s'il est ouvert, son écriture le suit.
     fn changer_de_nom(&mut self, chemin: &Path, cible: &Path) -> Result<(), String> {
         if self.project_path.as_deref() != Some(chemin) {
-            return crate::persist::atomic::renommer_sans_ecraser(chemin, cible)
-                .map_err(|e| e.to_string());
+            crate::persist::atomic::renommer_sans_ecraser(chemin, cible)
+                .map_err(|e| e.to_string())?;
+            self.ce_qui_est_pose_suit(&chemin.to_string_lossy(), &cible.to_string_lossy());
+            return Ok(());
         }
         self.changer_le_nom_du_document(cible.to_path_buf());
         if self.project_path.as_deref() != Some(cible) {
@@ -170,7 +172,10 @@ impl GlucoseApp {
         }
         let copie = crate::persist::atomic::copier_sous_un_nom_libre(chemin, noms_de_copie(chemin));
         let arrive = match copie {
-            Ok(cible) => format!("« {} » est rangé dans les documents.", nom_de(&cible)),
+            Ok(cible) => {
+                self.ce_qui_est_pose_suit(&chemin.to_string_lossy(), &cible.to_string_lossy());
+                format!("« {} » est rangé dans les documents.", nom_de(&cible))
+            }
             Err(e) => format!("« {} » n'a pas pu être dupliqué : {e}", nom_de(chemin)),
         };
         self.montrer_les_documents(Some(arrive));

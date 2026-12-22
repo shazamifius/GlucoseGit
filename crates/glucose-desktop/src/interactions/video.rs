@@ -167,14 +167,12 @@ impl GlucoseApp {
                 size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
             });
         }
+        if !a_cote {
+            self.disque.objets.poser_un_fichier(&src);
+        }
         if a_cote {
             img.affiche = Some(self.promettre_l_affiche(&img.id, &src));
-            // La main d'ici l'a posée : elle seule se servira entière à un autre appareil (fiche 239).
-            if let Err(e) =
-                crate::app::collaborer::videos_posees::retenir(&self.disque.videos_posees, &src)
-            {
-                crate::dire_erreur!("[Glucose] le registre des vidéos posées ne s'écrit pas : {e}");
-            }
+            self.retenir_une_video_posee(&src);
         }
         img.src = Some(src);
         (img.original_width, img.original_height) = FORME_D_ATTENTE;
@@ -234,7 +232,7 @@ impl GlucoseApp {
             let src = img
                 .filter(|i| i.video.a_cote)
                 .and_then(|i| i.src.as_deref());
-            src.is_none_or(|src| Path::new(src).is_file())
+            src.is_none_or(|src| !self.disque.objets.introuvable(src))
         });
         *ids = ici;
         ailleurs
@@ -407,7 +405,7 @@ mod tests {
             // Posée par la main d'ici : inscrite au registre, donc servable entière (fiche 239).
             let chemin = v.src.as_deref().expect("son chemin");
             assert!(
-                crate::app::collaborer::videos_posees::est_posee(&app.disque.videos_posees, chemin),
+                app.registre(&app.disque.videos_posees).est_posee(chemin),
                 "inscrite au registre des vidéos posées ici"
             );
         }

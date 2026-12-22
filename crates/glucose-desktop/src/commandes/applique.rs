@@ -127,9 +127,9 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
 /// **« Mettre dans le document » s'offre-t-il ?** Introuvable ici, la vidéo n'a pas d'octets à y
 /// faire entrer (ABSENT-1) — sauf dans une salle, où celui qui l'a posée la sert, à qui écrit
 /// (fiche 239) : un lecteur n'en reçoit pas.
-fn la_video_peut_entrer(store: &Store) -> bool {
+fn la_video_peut_entrer(store: &Store, ui: &UiState) -> bool {
     videos_choisies(store).any(|i| {
-        let ici = (i.src.as_deref()).is_some_and(|s| std::path::Path::new(s).exists());
+        let ici = (i.src.as_deref()).is_some_and(|s| !ui.objets.introuvable(s));
         i.video.a_cote && (ici || (store.partage.is_some() && !store.lecteur()))
     })
 }
@@ -168,13 +168,13 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::Detourer | C::RetirerLeFondUni => images_a_detourer(store),
         // Une photo n'a pas de lecture ; une vidéo déjà dans le document n'a pas à y entrer.
         C::Video(Choix::LectureAutomatique) => videos_choisies(store).next().is_some(),
-        C::Video(Choix::DansLeDocument) => la_video_peut_entrer(store),
+        C::Video(Choix::DansLeDocument) => la_video_peut_entrer(store, ui),
         C::EnregistrerLImage => {
             store.selected_image_ids.len() == 1 && store.selected_annotation_ids.is_empty()
         }
         C::RemplacerParLImage => !liens_choisis(store).is_empty(),
         // Seulement là où il y a quelque chose à retrouver : le proposer ailleurs mentirait.
-        C::RetrouverLeFichier => crate::interactions::retrouver::a_retrouver(store).is_some(),
+        C::RetrouverLeFichier => crate::interactions::retrouver::a_retrouver(store, &ui.objets).is_some(),
         C::Dater => noeuds,
         C::Repondre => {
             !store.lecteur() && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()

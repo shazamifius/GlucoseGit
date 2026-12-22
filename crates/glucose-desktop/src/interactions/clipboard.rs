@@ -138,6 +138,7 @@ impl GlucoseApp {
                 });
             }
         };
+        self.disque.objets.poser_un_fichier(path_str);
         Ok(self.poser_une_image(board, path_str.to_string(), (w, h), (x, y)))
     }
 

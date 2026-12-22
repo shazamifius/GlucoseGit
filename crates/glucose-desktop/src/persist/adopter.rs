@@ -48,6 +48,7 @@ impl GlucoseApp {
         self.store.journal.des_agents = memoire.des_agents;
         self.store.journal.provenances = memoire.provenances;
         self.store.journal.prendre_les_ecrits();
+        self.reconnaitre_ce_qui_est_d_ici();
         self.fit_all_text_cards();
         self.store.bump_version();
         repares

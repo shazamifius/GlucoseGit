@@ -27,6 +27,9 @@ fn poser(app: &mut GlucoseApp, dossier: &Dossier, id: &str, rvb: [u8; 3], x: f64
     let mut img = BoardImage::new(id, x, 0.0, 100.0, 100.0);
     img.original_width = 100.0;
     img.original_height = 100.0;
+    app.disque
+        .objets
+        .poser_un_fichier(&fichier.to_string_lossy());
     img.src = Some(fichier.to_string_lossy().into_owned());
     app.store.add_image(&board, img);
     app.store.clear_selection();
@@ -287,6 +290,9 @@ fn poser_un_damier(app: &mut GlucoseApp, dossier: &Dossier, cote: u32) {
     let board = app.store.project.active_board_id.clone();
     let mut img = BoardImage::new("damier", 0.0, 0.0, 100.0, 100.0);
     (img.original_width, img.original_height) = (f64::from(cote), f64::from(cote));
+    app.disque
+        .objets
+        .poser_un_fichier(&fichier.to_string_lossy());
     img.src = Some(fichier.to_string_lossy().into_owned());
     app.store.add_image(&board, img);
     app.store.clear_selection();

@@ -230,8 +230,14 @@ impl Ecriture {
         let disque = tableaux_du_disque(projet);
         let mut rangs = Vec::with_capacity(ecrits.len());
         for ecrit in ecrits {
-            for (board, img) in ecrit.transaction.images_posees_et_ou() {
+            for (board, avant, img) in ecrit.transaction.images_changees() {
                 if !reste_dehors(&disque, board, img) {
+                    // La main d'ici l'a sortie de son dossier ; déplacée, rien n'entre.
+                    let d_ici = !matches!(ecrit.main, Main::Participant { .. })
+                        && avant.is_none_or(|a| reste_dehors(&disque, board, a));
+                    if let Some(cle) = img.src.as_deref().filter(|_| d_ici) {
+                        objets.faire_entrer(cle);
+                    }
                     self.sceller(img, objets);
                 }
                 self.sceller_l_affiche(img, objets);
@@ -580,9 +586,8 @@ fn octets_a_sceller(cle: &str, objets: &Objets) -> Option<Octets> {
         // Une image collée : le scribe attend ses octets à leur place dans la file (COLLER-3).
         Some(Source::Promise(p)) => Octets::Promis(p),
         Some(Source::Fichier(chemin)) => return fichier_non_vide(chemin),
-        // Une clé inconnue se lit comme un chemin : c'est ce qu'était toute clé avant le
-        // registre.
-        None => return fichier_non_vide(PathBuf::from(cle)),
+        // Il reste dehors ; et une clé inconnue n'est jamais un chemin.
+        Some(Source::Dehors(_)) | None => return None,
     })
 }
 

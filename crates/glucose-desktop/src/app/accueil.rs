@@ -111,8 +111,9 @@ impl super::GlucoseApp {
 /// Le mot est posé ici, au démarrage, et non dans `UiState::new` : un constructeur d'état ne
 /// déclenche pas de notification, et un toast porte une horloge qui rendait tout rendu non
 /// reproductible.
-pub(super) fn interface_d_accueil() -> crate::ui::UiState {
+pub(super) fn interface_d_accueil(disque: &crate::persist::disque::Disque) -> crate::ui::UiState {
     let mut ui = crate::ui::UiState::new();
+    ui.objets = std::sync::Arc::clone(&disque.objets);
     ui.show_toast(crate::ui::WELCOME_TOAST);
     ui
 }

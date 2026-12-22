@@ -39,6 +39,7 @@ fn poser(app: &mut GlucoseApp, id: &str, src: &str, x: f64) {
     let mut img = BoardImage::new(id, x, 0.0, 200.0, 200.0);
     img.original_width = 200.0;
     img.original_height = 200.0;
+    app.disque.objets.poser_un_fichier(src);
     img.src = Some(src.to_string());
     app.store.add_image(&board, img);
     // Poser choisit l'image ; sans choix, Ordonner range tout le tableau.

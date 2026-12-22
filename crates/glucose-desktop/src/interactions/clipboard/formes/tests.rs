@@ -237,6 +237,7 @@ fn affiche_198_une_video_a_cote_emporte_son_affiche_dans_un_autre_document() {
     let mut video = glucose_core::types::BoardImage::new("v", 0.0, 0.0, 16.0, 9.0);
     (video.src, video.affiche) = (Some(chemin.clone()), Some(affiche.into()));
     (video.is_video, video.video.a_cote) = (true, true);
+    app.disque.objets.laisser_dehors(&chemin);
     app.store.add_image(&b, video);
     app.store.set_selected_image_ids(vec!["v".into()]);
     let lot = app.store.extraire_la_selection(&b).expect("un lot");

@@ -31,8 +31,12 @@ use std::sync::{Arc, Condvar, Mutex, RwLock};
 /// D'où lire les octets d'une image.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
-    /// Un fichier extérieur : l'image n'est pas encore scellée dans le document.
+    /// Un fichier que la main d'ici a posé : l'image n'est pas encore scellée dans le document.
     Fichier(PathBuf),
+    /// **Un fichier d'ici qui reste dehors** : une photo d'un dossier du disque, une vidéo gardée à
+    /// côté. Il se montre ; il ne se scelle ni ne part que si la main d'ici le fait entrer
+    /// ([`Objets::faire_entrer`]).
+    Dehors(PathBuf),
     /// Des octets que le document portait lui-même hors d'un fichier — une image en base64
     /// d'un vieux document Tauri —, le temps que le scribe les scelle.
     Memoire(Arc<Vec<u8>>),
@@ -239,6 +243,53 @@ impl Objets {
         }
     }
 
+    /// **Un fichier que la main d'ici vient de poser** : sa clé est son chemin. Une clé que le
+    /// registre ne connaît pas n'est jamais un chemin : rien ne se lit sur la foi du document.
+    pub fn poser_un_fichier(&self, cle: &str) {
+        self.poser_s_il_manque(cle, Source::Fichier(PathBuf::from(cle)));
+    }
+
+    /// Le même, qui reste dehors ([`Source::Dehors`]).
+    pub fn laisser_dehors(&self, cle: &str) {
+        self.poser_s_il_manque(cle, Source::Dehors(PathBuf::from(cle)));
+    }
+
+    /// Ce que le registre sait déjà l'emporte : des octets scellés ne redeviennent pas un fichier.
+    fn poser_s_il_manque(&self, cle: &str, source: Source) {
+        if let Ok(mut t) = self.table.write() {
+            t.entry(cle.to_string()).or_insert(source);
+        }
+    }
+
+    /// **La main d'ici fait entrer au document un fichier resté dehors** : une photo sortie de son
+    /// dossier du disque, une vidéo mise dans le document.
+    pub fn faire_entrer(&self, cle: &str) {
+        if let Ok(mut t) = self.table.write() {
+            if let Some(s) = t.get_mut(cle) {
+                if let Source::Dehors(chemin) = s {
+                    *s = Source::Fichier(std::mem::take(chemin));
+                }
+            }
+        }
+    }
+
+    /// Le fichier d'ici que cette clé désigne, s'il y en a un.
+    pub fn fichier(&self, cle: &str) -> Option<PathBuf> {
+        match self.source(cle)? {
+            Source::Fichier(c) | Source::Dehors(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// **Rien ne dit ici où lire cette clé**, ou son fichier n'y est plus.
+    pub fn introuvable(&self, cle: &str) -> bool {
+        match self.source(cle) {
+            None => true,
+            Some(Source::Fichier(c) | Source::Dehors(c)) => !c.is_file(),
+            Some(_) => false,
+        }
+    }
+
     /// Vrai si les octets de cette clé sont dans le document.
     pub fn est_scellee(&self, cle: &str) -> bool {
         matches!(self.source(cle), Some(Source::Tranche { .. }))
@@ -256,8 +307,8 @@ impl Objets {
         }
     }
 
-    /// Les octets d'une image, d'où qu'ils viennent. Une clé inconnue se lit comme un chemin :
-    /// c'est ce qu'était toute clé avant ce registre.
+    /// Les octets d'une image, d'où qu'ils viennent ; rien pour une clé que le registre ne connaît
+    /// pas.
     pub fn lire(&self, cle: &str) -> Option<Vec<u8>> {
         match self.source(cle) {
             Some(Source::Tranche {
@@ -271,12 +322,12 @@ impl Objets {
                 offset,
                 longueur,
             }) => lire_une_tranche(&fichier, &empreinte, offset, longueur),
-            Some(Source::Fichier(chemin)) => std::fs::read(chemin).ok(),
+            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => std::fs::read(chemin).ok(),
             Some(Source::Memoire(octets)) => Some(octets.as_ref().clone()),
             // Jamais d'attente ici : un ouvrier qui décode l'a déjà attendue
             // (`attendre_sa_promesse`) ; les autres lecteurs ne se bloquent pas.
             Some(Source::Promise(p)) => p.deja().map(|o| o.as_ref().clone()),
-            None => std::fs::read(cle).ok(),
+            None => None,
         }
     }
 
@@ -303,8 +354,8 @@ impl Objets {
             }) => tranche(&fichier, offset, longueur),
             Some(Source::Memoire(octets)) => Some(octets.iter().take(n).copied().collect()),
             Some(Source::Promise(p)) => p.deja().map(|o| o.iter().take(n).copied().collect()),
-            Some(Source::Fichier(chemin)) => tranche(&chemin, 0, u64::MAX),
-            None => tranche(std::path::Path::new(cle), 0, u64::MAX),
+            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => tranche(&chemin, 0, u64::MAX),
+            None => None,
         }
     }
 

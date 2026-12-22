@@ -33,6 +33,7 @@ pub mod frise;
 pub mod gabarit;
 mod glisse;
 pub mod grouper;
+mod ici;
 pub mod lecture;
 pub mod links;
 pub mod miroir_disque;

@@ -171,5 +171,12 @@ fn octet<R: Read>(r: &mut R) -> Option<u8> {
     Some(un[0])
 }
 
+/// **Ces octets se montrent-ils ?** Une image que le décodeur reconnaît, ou une vidéo : ce que le
+/// dépôt accepte.
+pub(crate) fn se_montre(octets: &[u8]) -> bool {
+    dimensions_lues(std::io::Cursor::new(octets)).is_ok()
+        || crate::renderer::video::signature::est_video(octets)
+}
+
 #[cfg(test)]
 mod tests;

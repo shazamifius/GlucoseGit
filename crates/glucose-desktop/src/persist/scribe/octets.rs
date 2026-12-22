@@ -28,10 +28,15 @@ pub(super) fn lire_les_octets(cle: &str, octets: Octets) -> Result<Arc<Vec<u8>>,
         Octets::Promis(p) => p
             .attendre()
             .ok_or_else(|| format!("image non incorporée, {cle} : son encodage n'a pas abouti"))?,
-        Octets::Chemin(p) => Arc::new(
-            std::fs::read(&p)
-                .map_err(|e| format!("image non incorporée, {} : {e}", p.display()))?,
-        ),
+        Octets::Chemin(p) => {
+            let dire = |e: String| format!("image non incorporée, {} : {e}", p.display());
+            let octets = std::fs::read(&p).map_err(|e| dire(e.to_string()))?;
+            // Ce qui entre au document se montre : une image ou une vidéo, comme au dépôt.
+            if !crate::dimensions::se_montre(&octets) {
+                return Err(dire("ce n'est ni une image ni une vidéo".to_string()));
+            }
+            Arc::new(octets)
+        }
         Octets::Tranche {
             fichier,
             empreinte,

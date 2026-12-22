@@ -66,6 +66,23 @@ fn app() -> GlucoseApp {
 
 /// Attend que les lectures en route reviennent de l'atelier — un autre fil —, et les applique.
 fn attendre(app: &mut GlucoseApp) {
+    app.attendre_les_miroirs();
+}
+
+impl Miroirs {
+    /// Une lecture du disque est-elle en route ?
+    pub(crate) fn lit(&self) -> bool {
+        !self.en_lecture.is_empty()
+    }
+}
+
+impl GlucoseApp {
+    pub(crate) fn attendre_les_miroirs(&mut self) {
+        jusqu_au_bout(self);
+    }
+}
+
+fn jusqu_au_bout(app: &mut GlucoseApp) {
     let limite = std::time::Instant::now() + std::time::Duration::from_secs(20);
     while !app.miroirs.en_lecture.is_empty() && std::time::Instant::now() < limite {
         if let Some(a) = &app.miroirs.atelier {

@@ -99,6 +99,9 @@ fn application(dossier: &Path, cote: f64) -> (GlucoseApp, Vec<u8>) {
     std::fs::write(&fichier, &octets).expect("écrite");
     let board = app.store.project.active_board_id.clone();
     let mut img = posee(cote);
+    app.disque
+        .objets
+        .poser_un_fichier(&fichier.to_string_lossy());
     img.src = Some(fichier.to_string_lossy().into_owned());
     app.store.add_image(&board, img);
     app.store.clear_selection();

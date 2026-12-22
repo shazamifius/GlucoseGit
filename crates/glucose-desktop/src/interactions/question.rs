@@ -258,10 +258,7 @@ impl GlucoseApp {
                 }
             }
             Suite::EcrireLaCase { board, case, texte } => {
-                if let (true, Some(ecrit)) = (oui, champ) {
-                    self.store.ecrire_dans_la_case(&board, &case, texte, &ecrit);
-                    self.sonder();
-                }
+                self.repondre_a_la_case((&board, &case, texte), champ.filter(|_| oui))
             }
             Suite::FlecheEnDouble {
                 board,
@@ -269,6 +266,7 @@ impl GlucoseApp {
                 cible,
                 ancienne,
             } => self.repondre_a_la_fleche_en_double((board, source, cible, ancienne), reponse),
+            Suite::OuvrirLaTuile(chemin) => self.repondre_a_la_tuile(&chemin, reponse),
             Suite::Videos { board, poses } => self.repondre_aux_videos(&board, &poses, reponse),
             Suite::RenommerLeDossier { board, id } => {
                 self.repondre_au_dossier((&board, &id), reponse, champ);
@@ -287,6 +285,18 @@ impl GlucoseApp {
 }
 
 impl GlucoseApp {
+    /// Le texte d'une case s'écrit, si la réponse était oui.
+    fn repondre_a_la_case(
+        &mut self,
+        (board, case, texte): (&str, &str, glucose_core::store::storyboard::Texte),
+        ecrit: Option<String>,
+    ) {
+        if let Some(ecrit) = ecrit {
+            self.store.ecrire_dans_la_case(board, case, texte, &ecrit);
+            self.sonder();
+        }
+    }
+
     /// **Les fenêtres des réglages** : chacune revient, avec son état neuf, après sa réponse.
     fn suivre_un_reglage(&mut self, suite: &Suite, reponse: Reponse) {
         match suite {

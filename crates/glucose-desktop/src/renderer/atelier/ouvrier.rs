@@ -99,7 +99,11 @@ fn decoder_la_demande(
     // garde ensuite comme celui d'une photo.
     let video = est_une_video(&src, objets.as_deref());
     let porte = admission::de_la_machine();
+    // Sans empreinte, un aperçu se nomme par son fichier : il en faut un d'ici.
+    let nommable =
+        empreinte.is_some() || objets.as_deref().is_none_or(|o| o.fichier(&src).is_some());
     let pyramide = apercus
+        .filter(|_| nommable)
         .and_then(|d| apercu::lire(&apercu::chemin(&d, &src, empreinte)?))
         .or_else(|| permis.then(|| par_sa_vignette(&src, objets.as_deref()))?)
         .and_then(Pyramide::depuis_apercu)

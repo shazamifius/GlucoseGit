@@ -145,9 +145,10 @@ fn test_la_copie_recue_s_efface_a_la_reouverture_pas_pendant_la_seance() {
     )
     .entier;
     std::fs::create_dir_all(&app.disque.videos_recues).unwrap();
-    std::fs::write(&recue, b"octets arrives").unwrap();
+    let film = b"\0\0\0\x18ftypmp42 arrives";
+    std::fs::write(&recue, film).unwrap();
     let sien = d.join("sien.bin");
-    std::fs::write(&sien, b"octets de l'utilisateur").unwrap();
+    std::fs::write(&sien, film).unwrap();
     app.disque.objets.poser(cle, Source::Fichier(recue.clone()));
     app.disque
         .objets
@@ -165,7 +166,7 @@ fn test_la_copie_recue_s_efface_a_la_reouverture_pas_pendant_la_seance() {
     assert!(!recue.exists(), "rouvert, la copie reçue est effacée");
     assert_eq!(
         app.disque.objets.lire(cle).as_deref(),
-        Some(&b"octets arrives"[..]),
+        Some(&film[..]),
         "lisible depuis le document"
     );
     assert!(

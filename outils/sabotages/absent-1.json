@@ -2,8 +2,8 @@
   {
     "nom": "ABSENT-1 — le fichier présent pris pour introuvable",
     "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
-    "avant": "if !std::path::Path::new(&src).exists() {",
-    "apres": "if std::path::Path::new(&src).exists() {",
+    "avant": "            None => !std::path::Path::new(&src).exists(),",
+    "apres": "            None => std::path::Path::new(&src).exists(),",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -20,10 +20,10 @@
     ]
   },
   {
-    "nom": "ABSENT-1 — un nœud scellé dit introuvable",
+    "nom": "ABSENT-1 — un nœud sans fichier dit introuvable",
     "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
-    "avant": "let lie = matches!(img.asset, Some(AssetRef::Link { .. })) && src == img.src.as_deref();",
-    "apres": "let lie = src == img.src.as_deref();",
+    "avant": "montree && nomme(s) && self",
+    "apres": "montree && self",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -42,8 +42,8 @@
   {
     "nom": "ABSENT-1 — un échec oublié reste introuvable",
     "fichier": "crates/glucose-desktop/src/renderer/magasin/cadre.rs",
-    "avant": "lie && self.echecs.contains(*s) && self.introuvables.contains(*s)",
-    "apres": "lie && self.introuvables.contains(*s)",
+    "avant": "self.echecs.contains(*s) && self.introuvables.contains(*s)",
+    "apres": "self.introuvables.contains(*s)",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -122,8 +122,8 @@
   {
     "nom": "ABSENT-1 — retrouver un fichier présent",
     "fichier": "crates/glucose-desktop/src/interactions/retrouver.rs",
-    "avant": "(!Path::new(href).exists()).then_some(img)",
-    "apres": "Some(img)",
+    "avant": "(!attend && !disque.contains_key(board) && objets.introuvable(cle)).then_some(img)",
+    "apres": "(!attend && !disque.contains_key(board)).then_some(img)",
     "cmd": [
       "bash",
       "outils/borne.sh",
@@ -142,8 +142,8 @@
   {
     "nom": "ABSENT-1 — retrouver dans un miroir",
     "fichier": "crates/glucose-desktop/src/interactions/retrouver.rs",
-    "avant": "if !disque.contains_key(board) =>",
-    "apres": "if disque.len() < usize::MAX =>",
+    "avant": "(!attend && !disque.contains_key(board) && ",
+    "apres": "(!attend && ",
     "cmd": [
       "bash",
       "outils/borne.sh",

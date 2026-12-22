@@ -68,7 +68,7 @@ enum Course {
     },
     /// **Le morceau suivant d'une vidéo posée ici** (fiche 239), pour le seul demandeur `de`.
     Morceau {
-        registre: std::path::PathBuf,
+        registre: super::videos_posees::Registre,
         cle: String,
         depuis: u64,
         de: String,
@@ -116,7 +116,7 @@ impl Photos {
     /// morceau dans le registre de cet appareil, ou se tait si elle n'y est pas.
     pub(super) fn servir_la_video(
         &self,
-        registre: std::path::PathBuf,
+        registre: super::videos_posees::Registre,
         cle: String,
         depuis: u64,
         de: String,
@@ -152,8 +152,8 @@ fn porter(
     for (n, course) in courses.iter().enumerate() {
         let (corps, photo, a) = match course {
             Course::Photo(cle) => {
-                // Le registre seul : `lire` irait sinon chercher un fichier du même nom.
-                if objets.source(&cle).is_none() {
+                // Ce qui reste dehors ne part pas, ni ce que le registre ne connaît pas.
+                if matches!(objets.source(&cle), None | Some(Source::Dehors(_))) {
                     continue;
                 }
                 let Some(octets) = objets.lire_en_attendant(&cle) else {
@@ -209,9 +209,9 @@ fn porter(
     }
 }
 
-/// **Une photo manque ici** si rien ne dit où lire ses octets : ni le registre, ni un fichier.
+/// **Une photo manque ici** si le registre ne dit pas où lire ses octets.
 pub(super) fn manque(objets: &Objets, cle: &str) -> bool {
-    !cle.is_empty() && objets.source(cle).is_none() && !std::path::Path::new(cle).is_file()
+    !cle.is_empty() && objets.source(cle).is_none()
 }
 
 /// Les clés des photos du document dont les octets manquent ici, chacune une fois.
@@ -296,7 +296,7 @@ impl GlucoseApp {
             } => return self.une_video_arrive(&cle, debut, total, &octets, empreinte),
             _ => return self.une_lettre_qui_passe(lettre),
         };
-        let registre = self.disque.videos_posees.clone();
+        let registre = self.registre(&self.disque.videos_posees);
         let Some((cp, de)) = self.lancement.agents.partage.as_ref().zip(de) else {
             return;
         };

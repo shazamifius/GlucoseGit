@@ -2,7 +2,7 @@
  {
   "nom": "B1 — le facteur lit un fichier qu'une clé nommerait (~/.ssh/…)",
   "fichier": "crates/glucose-desktop/src/app/collaborer/photos.rs",
-  "avant": "                if objets.source(&cle).is_none() {\n                    continue;\n                }\n",
+  "avant": "                if matches!(objets.source(&cle), None | Some(Source::Dehors(_))) {\n                    continue;\n                }\n",
   "apres": "",
   "cmd": [
    "cargo",
@@ -11,7 +11,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "b1_"
+   "ici_5"
   ]
  },
  {

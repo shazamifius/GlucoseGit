@@ -121,6 +121,8 @@ pub struct Disque {
     /// **Les vidéos que cet appareil a posées à côté** (fiche 239) : seules celles-là se servent à un
     /// autre appareil. Le vrai lancement seul y met le dossier de l'utilisateur.
     pub videos_posees: PathBuf,
+    /// **Les dossiers du disque que cet appareil a posés** : seuls ceux-là se lisent.
+    pub dossiers_poses: PathBuf,
     /// **Où arrivent les vidéos qu'on fait venir d'un autre appareil** (fiche 239).
     pub videos_recues: PathBuf,
     /// **Qui frappe à la porte de ce document** (🐞 56, fiche 289) : le guet des autres fenêtres.
@@ -159,6 +161,7 @@ impl Disque {
             canevas: PathBuf::new(),
             miroirs: PathBuf::new(),
             videos_posees: PathBuf::new(),
+            dossiers_poses: PathBuf::new(),
             videos_recues: PathBuf::new(),
             attention: crate::persist::attention::Attention::nouveau(PathBuf::new()),
             recenseur: crate::recensement::Recenseur::default(),
@@ -187,6 +190,7 @@ impl Disque {
         self.canevas = dossier.join(c::CANEVAS);
         self.miroirs = dossier.join(c::MIROIRS);
         self.videos_posees = dossier.join(c::VIDEOS_POSEES);
+        self.dossiers_poses = dossier.join(c::DOSSIERS_POSES);
         self.videos_recues = dossier.join(c::VIDEOS_RECUES);
         self.attention.dossier = dossier.join(c::ATTENTION);
     }
@@ -284,6 +288,7 @@ impl GlucoseApp {
         brouillon: bool,
         instant: i64,
     ) -> Result<(), String> {
+        let avant = self.nom_du_document();
         let depart = self
             .disque
             .depart
@@ -300,6 +305,7 @@ impl GlucoseApp {
         ) {
             Ok(e) => {
                 self.disque.ecriture = Some(e);
+                self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
                 self.sceller_ce_qui_attend();
                 if brouillon {
                     self.ranger_le_brouillon_abime();
@@ -488,8 +494,7 @@ impl GlucoseApp {
 fn porter_les_liens(objets: &Objets, ouvert: &histoire::Ouvert, videos_recues: &std::path::Path) {
     for (cle, empreinte) in &ouvert.liens {
         // Un objet vide n'est jamais une image : c'est ce que le défaut COLLER-2 a scellé.
-        // Sans lui, l'image se relit depuis son fichier s'il existe encore, et le
-        // scellement de l'ouverture la scelle, entière (`sceller_ce_qui_attend`).
+        // Sans lui, l'image est introuvable : son fichier se retrouve à la main (ABSENT-1).
         if let Some(t) = ouvert.objets.get(empreinte).filter(|t| t.longueur > 0) {
             objets.poser(
                 cle,

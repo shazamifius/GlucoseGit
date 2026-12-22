@@ -369,6 +369,12 @@ impl Atelier {
             return;
         };
         let empreinte = self.objets.as_ref().and_then(|o| o.empreinte(src));
+        // Sans empreinte, il se nomme par son fichier : il en faut un d'ici.
+        let nommable =
+            |o: &std::sync::Arc<_>| crate::persist::objets::Objets::fichier(o, src).is_some();
+        if empreinte.is_none() && !self.objets.as_ref().is_none_or(nommable) {
+            return;
+        }
         if self.confier(Travail::Ecrire(src.to_string(), dossier, apercu, empreinte)) {
             self.partis.ecritures.fetch_add(1, Relaxed);
         }

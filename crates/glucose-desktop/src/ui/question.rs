@@ -154,6 +154,8 @@ pub enum Suite {
         cible: String,
         ancienne: String,
     },
+    /// Montrer le fichier d'une tuile posée par un autre.
+    OuvrirLaTuile(String),
     /// L'un des textes d'une case du storyboard, écrit dans le champ (STORYBOARD-1, fiche 67).
     EcrireLaCase {
         board: String,

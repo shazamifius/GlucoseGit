@@ -175,14 +175,16 @@ pub fn reste_dehors(disque: &HashMap<&str, &str>, tableau: &str, img: &BoardImag
         })
 }
 
+/// Chaque image du projet, avec le tableau qui la porte.
+pub fn images_par_tableau(projet: &Project) -> impl Iterator<Item = (&str, &BoardImage)> {
+    (projet.boards.iter()).flat_map(|b| b.images.iter().map(move |i| (b.id.as_str(), i)))
+}
+
 /// **Les photos du projet qui se scellent** : toutes, sauf celles qui restent sur le disque
 /// ([`reste_dehors`]).
 pub fn images_hors_du_disque(projet: &Project) -> impl Iterator<Item = &BoardImage> {
     let disque = tableaux_du_disque(projet);
-    projet
-        .boards
-        .iter()
-        .flat_map(|b| b.images.iter().map(move |i| (b.id.as_str(), i)))
+    images_par_tableau(projet)
         .filter(move |(b, i)| !reste_dehors(&disque, b, i))
         .map(|(_, i)| i)
 }

@@ -142,8 +142,11 @@ impl GlucoseApp {
         let mut dossier = CanvasFolder::new(self.store.generate_id("folder"), nom, "");
         (dossier.x, dossier.y) = (x, y);
         dossier.mirror_source = Some(source_en_attente(&chemin.to_string_lossy(), None));
-        self.store
-            .create_folder_with_content(board, dossier, Vec::new());
+        let racine = chemin.to_string_lossy();
+        let id = (self.store).create_folder_with_content(board, dossier, Vec::new());
+        if let Some(tableau) = self.store.tableau_du_dossier(board, &id) {
+            self.retenir_un_dossier_pose(tableau, &racine);
+        }
         true
     }
 
@@ -177,6 +180,13 @@ impl GlucoseApp {
         let Some(miroir) = self.store.miroir_ouvert() else {
             return;
         };
+        // Un dossier que cet appareil n'a pas posé ne se lit pas, même pour savoir s'il existe.
+        if !self.est_un_dossier_d_ici(&miroir.tableau) {
+            return self.dire_le_depot(format!(
+                "« {} » n'a pas été posé dans ce document depuis cet ordinateur : pour le lire, dépose ce dossier",
+                miroir.source.root_path
+            ));
+        }
         let document = self.document_des_miroirs();
         if miroir.tableau != self.store.active_board_id()
             || !self.miroirs.en_lecture.insert(miroir.tableau.clone())
@@ -279,6 +289,7 @@ impl GlucoseApp {
             maintenant(),
         );
         if let Some(premiere) = fait {
+            self.reconnaitre_ce_qui_est_d_ici();
             self.sonder();
             self.oublier_les_pixels(&a_oublier);
             if premiere {
