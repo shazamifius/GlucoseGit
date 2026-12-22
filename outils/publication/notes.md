@@ -1,16 +1,20 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.21** — la minicarte ne saute plus quand on se déplace ou qu'on zoome ; les scripts ont des numéros de ligne et des couleurs.
+**Ce qui change depuis la 2.0.4-beta.21** — la minicarte ne saute plus quand on se déplace ou qu'on zoome ; l'aimant propose une place au lieu de tirer la main ; les scripts ont des numéros de ligne et des couleurs, et s'enregistrent dans leur fichier.
 
 * **La minicarte ne bouge plus.** Elle montre tout le tableau, au milieu, et reste en place ; seul le rectangle de ce que vous regardez se déplace. Loin de tout, une marque au bord dit de quel côté vous êtes, et un clic dessus vous ramène.
+* **L'aimant propose, vous décidez.** Ce que vous déplacez ou agrandissez suit la main au pixel près. Près d'une ligne, une silhouette pâle montre la place alignée : lâcher l'accepte. Pour la refuser, arrêtez-vous, voyez-la, puis bougez encore.
 * **Les scripts se lisent mieux.** Chaque ligne a son numéro, et le code a des couleurs. Le fond d'un script est d'un seul tenant, sans filets entre les lignes.
-* **Entré dans une membrane minimisée**, la minicarte la montre à sa taille vraie.
+* **Un script s'enregistre dans son fichier.** « Enregistrer le script… » écrit dans le fichier d'où il vient, ou là où vous choisissez. Glucose demande la première fois, puis chaque fois que quelqu'un d'autre a changé le texte ou le fichier, et garde l'ancien contenu.
+* **Une IA peut recevoir l'accès « pour cette fois »**, en lecture seule ou en écriture : fermer Glucose le termine. La liste des accès dit les droits et la durée de chacun.
+* **« Disposer en colonnes »** range tout le tableau quand rien n'est choisi, et une membrane rangée écarte ses voisins au lieu de monter dessus.
+* **Entré dans une membrane minimisée**, la minicarte la montre à sa taille vraie. Un nœud lâché dans une membrane minimisée n'en couvre plus un autre.
 * **Ranger une note dans un dossier** garde le nom de qui l'a écrite.
 * **Une IA que vous laissez travailler** ne se trompe plus de place dans une membrane minimisée, peut retirer un dossier, et voit la première image d'une vidéo.
 
 **Vous venez de la beta.19 ou d'avant ? Une faille de sécurité des canevas partagés est corrigée depuis la [2.0.4-beta.20](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.20) : mettez à jour toutes vos machines.** Cette correction vous demande, une seule fois, de poser à nouveau vos dossiers du disque et vos vidéos gardées à côté ; la page de la beta.20 dit le détail.
 
-**À essayer, si vous le pouvez** : au téléphone et à l'ordinateur, se déplacer et zoomer loin, dedans et hors du tableau, et dire si la minicarte reste en place. Et ouvrir un script, et dire si ses couleurs se lisent bien.
+**À essayer, si vous le pouvez**, dans cet ordre : se déplacer et zoomer loin, au téléphone et à l'ordinateur, et dire si la minicarte reste en place. Puis glisser un nœud près d'un autre : voyez-vous la silhouette ? Lâcher dessus ; puis recommencer et poser juste à côté, en s'arrêtant avant de bouger encore. Enfin, donner à une IA l'accès « pour cette fois », et dire si la question est claire.
 
 **Une fenêtre d'avant la bêta 14 et une d'après ne se préviennent pas** quand elles ouvrent le même document : mettez à jour toutes vos machines.
 
