@@ -459,6 +459,7 @@ impl GlucoseApp {
         let Some(card) = self.carte_lisible(path, name, ou) else {
             return false;
         };
+        self.retenir_un_script_pose(&card, path);
         self.store.add_annotation(board, card);
         true
     }

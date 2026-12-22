@@ -82,8 +82,8 @@
  {
   "nom": "204 — le panneau ne relit pas l'histoire après la note",
   "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
-  "avant": "            None => self.poser_le_jalon(&texte),\n        };\n        self.ui.show_toast(message);\n        self.lire_l_histoire();",
-  "apres": "            None => self.poser_le_jalon(&texte),\n        };\n        self.ui.show_toast(message);\n",
+  "avant": "            None => self.poser_le_jalon(&texte),\n        };\n        self.dire_et_relire(message);\n    }\n\n    /// **Sa note",
+  "apres": "            None => self.poser_le_jalon(&texte),\n        };\n        self.ui.show_toast(message);\n    }\n\n    /// **Sa note",
   "cmd": [
    "bash",
    "outils/borne.sh",

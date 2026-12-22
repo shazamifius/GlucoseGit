@@ -85,6 +85,9 @@ impl MenuAction {
             MenuAction::Duplicate => Commande::Dupliquer,
             MenuAction::EnregistrerLImage => Commande::EnregistrerLImage,
             MenuAction::RetrouverLeFichier => Commande::RetrouverLeFichier,
+            MenuAction::EnregistrerLeScript => Commande::EnregistrerLeScript,
+            MenuAction::EnregistrerLeScriptSous => Commande::EnregistrerLeScriptSous,
+            MenuAction::MontrerLAncienScript => Commande::MontrerLAncienScript,
             MenuAction::RemplacerParLImage => Commande::RemplacerParLImage,
             MenuAction::Dater => Commande::Dater,
             MenuAction::Repondre => Commande::Repondre,
@@ -198,6 +201,9 @@ pub enum MenuAction {
     /// Ses octets d'origine, dans un fichier.
     EnregistrerLImage,
     RetrouverLeFichier,
+    EnregistrerLeScript,
+    EnregistrerLeScriptSous,
+    MontrerLAncienScript,
     /// Les liens choisis repartent chercher leur image, et lui laissent leur place (DEPOT-WEB-6).
     RemplacerParLImage,
     /// Une année, une plage, une ère pour ce qui est choisi (DATE-1, fiche 113).

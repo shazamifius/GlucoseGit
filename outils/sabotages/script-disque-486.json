@@ -1,0 +1,569 @@
+[
+ {
+  "nom": "486 — l'ancien ne se garde pas",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "    let garde = garder(anciens, vrai, &ancien)\n        .map_err(|e| format!(\"L'ancien « {nom} » ne se garde pas, rien n'a été écrit : {e}\"))?;",
+  "apres": "    let garde = garder(anciens, vrai, &ancien).unwrap_or_default();",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — le fichier ne se relit pas après la question",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "match inchange && encore_lui {",
+  "apres": "match inchange || encore_lui {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la lecture seule ne retient rien",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "    if droits.readonly() {",
+  "apres": "    if false && droits.readonly() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — le lien ne se suit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "    let vrai = std::fs::canonicalize(chemin)?;",
+  "apres": "    let vrai = std::path::absolute(chemin)?;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — un lien vers un autre nom s'écrit quand même",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "        if nom != nom_de(fichier) {",
+  "apres": "        if false && nom != nom_de(fichier) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — une carte d'un autre a le fichier de la mienne",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "    format!(\"{carte}\\t{nom}\\t\")\n",
+  "apres": "    let _ = carte;\n    format!(\"{nom}\\t\")\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — le fichier choisi ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "        self.retenir_le_fichier_du_script(&cle(&script.carte, &script.nom), fichier);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — il s'écrit sans son extension",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "        if choisi.extension().is_none() {",
+  "apres": "        if false && choisi.extension().is_none() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — le fichier perd ses droits",
+  "fichier": "crates/glucose-desktop/src/persist/atomic.rs",
+  "avant": "        std::fs::set_permissions(temp, droits)\n",
+  "apres": "        let _ = droits;\n        Ok(())\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — l'ancien n'a pas sa date",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "        let _ = ouvert.and_then(|f| f.set_modified(date));",
+  "apres": "        let _ = (ouvert, date);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — les scripts ne suivent pas leur document",
+  "fichier": "crates/glucose-desktop/src/interactions/ici.rs",
+  "avant": "[&d.videos_posees, &d.dossiers_poses, &d.scripts_poses]",
+  "apres": "[&d.videos_posees, &d.dossiers_poses]",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la commande s'offre pour tout texte",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "    file_kind::from_markdown(text).map(|_| (id.as_str(), text.as_str()))",
+  "apres": "    Some((id.as_str(), text.as_str()))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — une carte renommée garde le fichier d'avant",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "    format!(\"{carte}\\t{nom}\\t\")\n",
+  "apres": "    let _ = nom;\n    format!(\"{carte}\\t\")\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la question revient à chaque fois",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "is_some_and(|a| a.vaut_pour(&ici))",
+  "apres": "is_some_and(|a| false && a.vaut_pour(&ici))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — l'accord vaut quoi qu'il y ait sur le disque",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": "        octets,\n    ] {",
+  "apres": "        &octets[..0],\n    ] {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — l'accord vaut pour un autre vrai chemin",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": "        vrai.as_os_str().as_encoded_bytes(),",
+  "apres": "        &vrai.as_os_str().as_encoded_bytes()[..0],",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — l'accord vaut pour une autre carte",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": "        carte.as_bytes(),",
+  "apres": "        &carte.as_bytes()[..0],",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — l'accord vaut pour un autre document",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": "        document.as_bytes(),",
+  "apres": "        &document.as_bytes()[..0],",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — un ancien effacé s'offre encore",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "(!accord.ancien.is_empty() && ancien.is_file())",
+  "apres": "(!accord.ancien.is_empty())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — une autre main ne fait plus revenir la question",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "if encore_le_sien && connu && depuis.is_empty() {",
+  "apres": "if encore_le_sien {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — un geste reçu n'a pas encore sa main",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "        self.consigner();\n        let (carte, texte)",
+  "apres": "        let (carte, texte)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — l'accord oublie les mains qu'il couvre",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": "a.autres.contains(&m.empreinte)",
+  "apres": "a.autres.is_empty() && a.autres.contains(&m.empreinte)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — le retour d'une main connue passe",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": "        qui.extend(instant.to_le_bytes());\n",
+  "apres": "        let _ = instant;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — un nom parle à la place de la question",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/accord.rs",
+  "avant": ".filter(|c| !c.is_control())",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — « Enregistrer sous » s'offre sans fichier",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": ".is_some_and(|(carte, nom)| self.fichier_du_script(carte, &nom).is_some())",
+  "apres": ".is_some()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — un invité nommé humain passe pour la main d'ici",
+  "fichier": "crates/glucose-core/src/store/journal/provenance.rs",
+  "avant": "if let Some(a) = auteur {",
+  "apres": "if let Some(a) = auteur.filter(|_| qui != HUMAIN) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la marque ne suit plus la main d'ici",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/connu.rs",
+  "avant": "true => std::fs::write(&place, empreinte(apres)),",
+  "apres": "true => Ok(()),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — une marque étrangère se répare seule",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/connu.rs",
+  "avant": "false => std::fs::remove_file(&place),",
+  "apres": "false => Ok(()),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la marque suit un texte venu d'ailleurs",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque/connu.rs",
+  "avant": "match marque == empreinte(avant) {",
+  "apres": "match !marque.is_empty() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la marque ne compte plus",
+  "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+  "avant": "if encore_le_sien && connu && depuis",
+  "apres": "if encore_le_sien && depuis",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ]
+ },
+ {
+  "nom": "486 — la marque suit une autre main, et sa trace se tait",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "script_disque"
+  ],
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/interactions/script_disque/connu.rs",
+    "avant": "matches!(e.main, Main::Humain)",
+    "apres": "!matches!(e.main, Main::Agent(_))"
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/interactions/script_disque.rs",
+    "avant": "if encore_le_sien && connu && depuis.is_empty() {",
+    "apres": "if encore_le_sien && connu {"
+   }
+  ]
+ }
+]

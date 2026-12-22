@@ -267,6 +267,9 @@ pub struct UiState {
     pub onglets: onglets::EtatDesOnglets,
     /// **Le coude sous le clic droit**, que le menu propose de retirer (COUDE-1).
     pub coude_vise: Option<CoudeVise>,
+    /// Le script choisi a-t-il un ancien à montrer ? Lu sur ce poste à l'ouverture du menu (fiche 486).
+    pub ancien_du_script: bool,
+    pub script_a_son_fichier: bool,
     /// **Le mode de la fenêtre** (FENETRE-1, fiche 120) : normale, plein écran, ou référence —
     /// sans cadre, sans interface, toujours devant (fiche 51 § 5).
     pub fenetre: fenetre::ModeDeFenetre,
@@ -376,6 +379,8 @@ impl UiState {
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),
             coude_vise: None,
+            ancien_du_script: false,
+            script_a_son_fichier: false,
             fenetre: fenetre::ModeDeFenetre::Normale,
             zen: false,
             porte_ouverte: false,

@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 95] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 98] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -209,6 +209,21 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 95] = [
         Commande::RetrouverLeFichier,
         "retrouver-le-fichier",
         "Retrouver le fichier…",
+    ),
+    (
+        Commande::EnregistrerLeScript,
+        "enregistrer-le-script",
+        "Enregistrer le script…",
+    ),
+    (
+        Commande::EnregistrerLeScriptSous,
+        "enregistrer-le-script-sous",
+        "Enregistrer le script sous…",
+    ),
+    (
+        Commande::MontrerLAncienScript,
+        "montrer-l-ancien-script",
+        "Montrer l'ancien script",
     ),
     (
         Commande::RemplacerParLImage,

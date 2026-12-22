@@ -18,8 +18,9 @@ use super::ecriture::{nouveau_brouillon, Ecriture};
 use super::now_millis;
 use super::objets::{Objets, Source};
 use crate::app::GlucoseApp;
+use crate::interactions::script_disque::connu;
 use glucose_core::persist::histoire::{self, Auteur};
-use glucose_core::store::journal::{suivre_l_ecriture, HUMAIN};
+use glucose_core::store::journal::suivre_l_ecriture;
 use glucose_core::types::Project;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -123,6 +124,12 @@ pub struct Disque {
     pub videos_posees: PathBuf,
     /// **Les dossiers du disque que cet appareil a posés** : seuls ceux-là se lisent.
     pub dossiers_poses: PathBuf,
+    /// **Les scripts que cet appareil a posés**, et le fichier de chacun : le seul où Glucose propose d'écrire.
+    pub scripts_poses: PathBuf,
+    /// **Où la main d'ici a déjà dit oui**, et ce qu'il y avait alors.
+    pub accords_des_scripts: PathBuf,
+    /// **Ce que ces fichiers contenaient avant** qu'il y écrive.
+    pub anciens_fichiers: PathBuf,
     /// **Où arrivent les vidéos qu'on fait venir d'un autre appareil** (fiche 239).
     pub videos_recues: PathBuf,
     /// **Qui frappe à la porte de ce document** (🐞 56, fiche 289) : le guet des autres fenêtres.
@@ -162,6 +169,9 @@ impl Disque {
             miroirs: PathBuf::new(),
             videos_posees: PathBuf::new(),
             dossiers_poses: PathBuf::new(),
+            scripts_poses: PathBuf::new(),
+            accords_des_scripts: PathBuf::new(),
+            anciens_fichiers: PathBuf::new(),
             videos_recues: PathBuf::new(),
             attention: crate::persist::attention::Attention::nouveau(PathBuf::new()),
             recenseur: crate::recensement::Recenseur::default(),
@@ -191,6 +201,9 @@ impl Disque {
         self.miroirs = dossier.join(c::MIROIRS);
         self.videos_posees = dossier.join(c::VIDEOS_POSEES);
         self.dossiers_poses = dossier.join(c::DOSSIERS_POSES);
+        self.scripts_poses = dossier.join(c::SCRIPTS_POSES);
+        self.accords_des_scripts = dossier.join(c::ACCORDS_DES_SCRIPTS);
+        self.anciens_fichiers = dossier.join(c::ANCIENS_FICHIERS);
         self.videos_recues = dossier.join(c::VIDEOS_RECUES);
         self.attention.dossier = dossier.join(c::ATTENTION);
     }
@@ -226,6 +239,8 @@ impl GlucoseApp {
             self.dire_l_echec(&e);
             return;
         }
+        let document = self.nom_du_document();
+        connu::suivre(&self.disque.accords_des_scripts, &document, &transactions);
         // RECTIF-1 : ce que ces gestes de l'humain rectifient, lu avant que l'IA ne se refasse.
         let rectifications = crate::parente::rectifications::des_gestes(
             &transactions,
@@ -240,12 +255,11 @@ impl GlucoseApp {
         };
         // Qui a écrit quoi (MCP-AUTEUR), à l'instant même que l'histoire donne à ces gestes.
         for e in &transactions {
-            let qui = Auteur::d_une_main(&e.main).and_then(|a| a.en_mots());
-            let qui = qui.as_deref().unwrap_or(HUMAIN);
+            let qui = Auteur::d_une_main(&e.main);
             suivre_l_ecriture(
                 &mut self.store.journal.provenances,
                 &e.transaction,
-                qui,
+                qui.as_ref(),
                 instant,
             );
         }

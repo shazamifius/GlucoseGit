@@ -27,6 +27,8 @@ pub enum Demande {
     Enregistrer(Puis),
     /// Écrire ces octets d'image ici, sous cette extension s'il n'en a pas.
     EnregistrerLImage(Vec<u8>, &'static str),
+    /// Écrire ce script ici, et retenir que c'est son fichier (fiche 486).
+    EnregistrerLeScript(crate::interactions::script_disque::Script),
     /// Relier ce nœud, dont le fichier lié est introuvable, à celui-ci (ABSENT-1).
     Retrouver { board: String, id: String },
     /// Exporter le tableau ici.
@@ -48,6 +50,7 @@ impl Demande {
             Demande::EnregistrerLImage(_, extension) => Some(
                 crate::interactions::clipboard::fichier_de_l_image(choisi, extension),
             ),
+            Demande::EnregistrerLeScript(s) => Some(s.fichier(choisi)),
             Demande::Exporter => Some(crate::persist::export::destination(choisi).0),
             Demande::Planches => Some(crate::persist::export::planches::fichier_des_planches(
                 choisi,
@@ -95,6 +98,7 @@ impl GlucoseApp {
             Demande::EnregistrerLImage(octets, extension) => {
                 self.ecrire_l_image_choisie(premier, &octets, extension);
             }
+            Demande::EnregistrerLeScript(script) => self.ecrire_le_script_choisi(&script, premier),
             Demande::Exporter => self.exporter_vers(premier),
             Demande::Planches => self.exporter_les_planches_vers(premier),
         }

@@ -34,6 +34,21 @@ impl Transaction {
     pub fn effets(&self) -> Vec<Effet> {
         self.edits.iter().map(effet).collect()
     }
+
+    /// **Les textes que ce geste récrit** : la carte, ce qu'elle disait, ce qu'elle dit. Un texte posé ou retiré n'en est pas.
+    pub fn textes_recrits(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.edits.iter().filter_map(|e| {
+            let Edit::Annotation { slot, .. } = e else {
+                return None;
+            };
+            match (slot.before.as_deref()?, slot.after.as_deref()?) {
+                (Annotation::Text { text: avant, .. }, a @ Annotation::Text { text, .. }) => {
+                    (avant != text).then(|| (a.id(), avant.as_str(), text.as_str()))
+                }
+                _ => None,
+            }
+        })
+    }
 }
 
 fn effet(edit: &Edit) -> Effet {

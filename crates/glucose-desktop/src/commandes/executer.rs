@@ -63,6 +63,8 @@ impl GlucoseApp {
             C::Detourer | C::Remettre(_) | C::Affichage(_) => self.sur_les_images(commande),
             C::RetirerLeFondUni | C::EnregistrerLImage => self.sur_les_images(commande),
             C::RetrouverLeFichier | C::RemplacerParLImage => self.sur_les_images(commande),
+            C::EnregistrerLeScript | C::EnregistrerLeScriptSous => self.sur_le_script(commande),
+            C::MontrerLAncienScript => self.sur_le_script(commande),
             Commande::Echelle(vers) => self.changer_l_echelle(vers),
             Commande::Verrouiller => self.toggle_lock(),
             Commande::Pousser(sens, dix) => self.nudge(sens.pas(), dix),
@@ -103,15 +105,32 @@ impl GlucoseApp {
             Commande::Operateur(voulu) => return self.poser_l_operateur(voulu),
             Commande::Couleur(rang) => return self.colorer_la_selection(rang),
             Commande::RoueDeCouleur => return self.ouvrir_la_roue(),
-            Commande::Chercher => self.ouvrir_la_palette(But::Chercher),
-            Commande::ResultatSuivant => self.resultat_voisin(1),
-            Commande::ResultatPrecedent => self.resultat_voisin(-1),
-            Commande::Palette => self.ouvrir_la_palette(But::Lancer),
+            C::Chercher | C::Palette => self.sur_la_recherche(commande),
+            C::ResultatSuivant | C::ResultatPrecedent => self.sur_la_recherche(commande),
             OublierLesAgents | Collaborer | CopieMd => self.acces(commande),
             MisesAJour | Minicarte | Reglages => self.acces(commande),
         }
         self.sonder();
         true
+    }
+
+    /// **Le script choisi et son fichier** (SCRIPT-DISQUE-1).
+    fn sur_le_script(&mut self, commande: Commande) {
+        match commande {
+            Commande::EnregistrerLeScript => self.enregistrer_le_script(),
+            Commande::EnregistrerLeScriptSous => self.enregistrer_le_script_sous(),
+            _ => self.montrer_l_ancien_du_script(),
+        }
+    }
+
+    /// **La palette, et les résultats qu'elle a trouvés.**
+    fn sur_la_recherche(&mut self, commande: Commande) {
+        match commande {
+            Commande::Chercher => self.ouvrir_la_palette(But::Chercher),
+            Commande::ResultatSuivant => self.resultat_voisin(1),
+            Commande::ResultatPrecedent => self.resultat_voisin(-1),
+            _ => self.ouvrir_la_palette(But::Lancer),
+        }
     }
 
     /// **Les fenêtres des accès et des copies** : les agents de cette machine, Collaborer, la copie

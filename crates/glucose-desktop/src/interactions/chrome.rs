@@ -56,6 +56,8 @@ impl GlucoseApp {
         self.choisir_dans_la_fenetre();
         self.choisir_sous_le_clic_droit();
         self.ui.coude_vise = self.coude_sous_la_souris();
+        self.ui.script_a_son_fichier = self.le_script_a_son_fichier();
+        self.ui.ancien_du_script = self.l_ancien_du_script().is_some();
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
         // Sur un onglet, le menu est celui de l'onglet (BOARDS-1).
         let onglets = self.rangee_des_onglets();

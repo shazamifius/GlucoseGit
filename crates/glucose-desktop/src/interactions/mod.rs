@@ -59,6 +59,7 @@ pub mod resize;
 pub mod retour;
 pub mod retrouver;
 pub mod roue;
+pub mod script_disque;
 pub mod selection;
 pub mod shortcuts;
 pub mod signets;

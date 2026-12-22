@@ -156,6 +156,8 @@ pub enum Suite {
     },
     /// Montrer le fichier d'une tuile posée par un autre.
     OuvrirLaTuile(String),
+    /// Écrire un script dans son fichier (fiche 486).
+    Script(crate::interactions::script_disque::EnAttente),
     /// L'un des textes d'une case du storyboard, écrit dans le champ (STORYBOARD-1, fiche 67).
     EcrireLaCase {
         board: String,

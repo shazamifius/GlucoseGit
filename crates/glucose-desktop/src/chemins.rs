@@ -44,6 +44,12 @@ pub const CANEVAS: &str = "canevas-partages.json";
 pub const MIROIRS: &str = "miroirs";
 /// Les dossiers du disque que cet appareil a posés, chacun avec le tableau qui le montre.
 pub const DOSSIERS_POSES: &str = "dossiers-poses.txt";
+/// Les scripts que cet appareil a posés, chacun avec sa carte et son fichier (fiche 486).
+pub const SCRIPTS_POSES: &str = "scripts-poses.txt";
+/// L'accord donné pour écrire dans chacun de ces fichiers (fiche 486).
+pub const ACCORDS_DES_SCRIPTS: &str = "accords-des-scripts";
+/// Ce qu'un fichier contenait avant que Glucose y écrive : rien ne s'en efface (fiche 486).
+pub const ANCIENS_FICHIERS: &str = "anciens-fichiers";
 /// Les vidéos que cet appareil a posées à côté (fiche 239).
 pub const VIDEOS_POSEES: &str = "videos-posees.txt";
 /// Où arrivent les vidéos d'un autre appareil (fiche 239), chacune nommée par

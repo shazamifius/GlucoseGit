@@ -70,6 +70,19 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> DesktopResult<()> {
     ecrire_d_un_bloc(path, bytes).map_err(|e| failed(path, e))
 }
 
+/// **Écrit `bytes` à la place d'un fichier qui n'est pas à Glucose**, sous la même loi, en lui laissant ses droits : un
+/// script exécutable le reste (fiche 486).
+pub fn remplacer_avec_ses_droits(
+    path: &Path,
+    bytes: &[u8],
+    droits: std::fs::Permissions,
+) -> std::io::Result<()> {
+    poser_d_un_bloc(path, |temp| {
+        fill(temp, bytes)?;
+        std::fs::set_permissions(temp, droits)
+    })
+}
+
 /// [`write_atomic`], qui rend l'erreur du système telle quelle : le scribe la traduit lui-même
 /// (un document tenu par une autre fenêtre se dit autrement qu'un disque plein).
 pub fn ecrire_d_un_bloc(path: &Path, bytes: &[u8]) -> std::io::Result<()> {

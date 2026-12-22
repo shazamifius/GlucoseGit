@@ -29,10 +29,20 @@ fn de(p: &Provenances, id: &str) -> Option<(Vec<String>, i64)> {
 fn mcp_auteur_qui_a_ecrit_quoi_et_quand() {
     let mut p = Provenances::new();
     let eau = Annotation::text("a", 0.0, 0.0, "Eau");
-    suivre_l_ecriture(&mut p, &geste(None, Some(&eau)), "agent proteo", 10);
+    suivre_l_ecriture(
+        &mut p,
+        &geste(None, Some(&eau)),
+        Some(&Auteur::d_un_agent("proteo")),
+        10,
+    );
     let pluie = Annotation::text("a", 0.0, 0.0, "Eau et pluie");
-    suivre_l_ecriture(&mut p, &geste(Some(&eau), Some(&pluie)), HUMAIN, 20);
-    suivre_l_ecriture(&mut p, &geste(Some(&pluie), Some(&eau)), "agent proteo", 30);
+    suivre_l_ecriture(&mut p, &geste(Some(&eau), Some(&pluie)), None, 20);
+    suivre_l_ecriture(
+        &mut p,
+        &geste(Some(&pluie), Some(&eau)),
+        Some(&Auteur::d_un_agent("proteo")),
+        30,
+    );
     let par = vec!["agent proteo".to_string(), HUMAIN.to_string()];
     assert_eq!(de(&p, "a"), Some((par.clone(), 30)));
 
@@ -40,13 +50,13 @@ fn mcp_auteur_qui_a_ecrit_quoi_et_quand() {
     suivre_l_ecriture(
         &mut p,
         &geste(Some(&eau), Some(&deplacee)),
-        "agent rangeur",
+        Some(&Auteur::d_un_agent("rangeur")),
         40,
     );
     assert_eq!(de(&p, "a"), Some((par, 30)), "déplacer n'est pas écrire");
 
-    suivre_l_ecriture(&mut p, &geste(Some(&deplacee), None), HUMAIN, 50);
-    suivre_l_ecriture(&mut p, &geste(None, Some(&pluie)), HUMAIN, 60);
+    suivre_l_ecriture(&mut p, &geste(Some(&deplacee), None), None, 50);
+    suivre_l_ecriture(&mut p, &geste(None, Some(&pluie)), None, 60);
     let humain = vec![HUMAIN.to_string()];
     assert_eq!(de(&p, "a"), Some((humain, 60)), "reposé avec d'autres mots");
 }
@@ -62,16 +72,16 @@ fn mcp_auteur_defaire_puis_refaire_n_est_pas_ecrire() {
     suivre_l_ecriture(
         &mut p,
         &geste(None, Some(&question)),
-        "agent claude-code",
+        Some(&Auteur::d_un_agent("claude-code")),
         10,
     );
-    suivre_l_ecriture(&mut p, &geste(Some(&question), None), HUMAIN, 20);
-    suivre_l_ecriture(&mut p, &geste(None, Some(&question)), HUMAIN, 30);
+    suivre_l_ecriture(&mut p, &geste(Some(&question), None), None, 20);
+    suivre_l_ecriture(&mut p, &geste(None, Some(&question)), None, 30);
     let chef = vec!["agent claude-code".to_string()];
     assert_eq!(de(&p, "q"), Some((chef, 10)), "refaire n'est pas écrire");
 
     let reponse = Annotation::text("q", 0.0, 0.0, "Entrer dans une membrane ? Oui.");
-    suivre_l_ecriture(&mut p, &geste(Some(&question), Some(&reponse)), HUMAIN, 40);
+    suivre_l_ecriture(&mut p, &geste(Some(&question), Some(&reponse)), None, 40);
     let deux = vec!["agent claude-code".to_string(), HUMAIN.to_string()];
     assert_eq!(de(&p, "q"), Some((deux, 40)), "l'écrire ensuite compte");
 }
@@ -88,7 +98,7 @@ fn bug_225_ranger_dans_un_dossier_garde_les_mains() {
     let porte = &store.active_board().expect("un tableau").folders[0];
     let (dossier, dedans) = (porte.id.clone(), porte.child_board_id.clone());
     let mut p = Provenances::new();
-    let mut suivre = |store: &mut Store, qui: &str, instant| {
+    let mut suivre = |store: &mut Store, qui: Option<&Auteur>, instant| {
         for t in store.journal.prendre_les_ecrits() {
             suivre_l_ecriture(&mut p, &t, qui, instant);
         }
@@ -98,21 +108,19 @@ fn bug_225_ranger_dans_un_dossier_garde_les_mains() {
         };
         (mains(&ici), mains(&dedans))
     };
+    let humain = Auteur::d_un_participant("marque", "Aigle Émeraude");
     let aigle = |retire| Some(("Aigle Émeraude".to_string(), 10, retire));
 
     store.add_annotation(&ici, Annotation::text("a", 0.0, 300.0, "Eau"));
-    assert_eq!(
-        suivre(&mut store, "Aigle Émeraude", 10),
-        (aigle(false), None)
-    );
+    assert_eq!(suivre(&mut store, Some(&humain), 10), (aigle(false), None));
     let rangee = store.ranger_dans_un_dossier(&ici, &dossier, &["a"]);
     rangee.expect("rangée");
     assert_eq!(
-        suivre(&mut store, "agent rangeur", 20),
+        suivre(&mut store, Some(&Auteur::d_un_agent("rangeur")), 20),
         (aigle(true), aigle(false))
     );
     assert!(store.undo());
-    assert_eq!(suivre(&mut store, HUMAIN, 30), (aigle(false), aigle(true)));
+    assert_eq!(suivre(&mut store, None, 30), (aigle(false), aigle(true)));
 
     // Partie d'un tableau, arrivée sur l'autre avec d'autres mots : la main qui les écrit compte.
     let case = |board: &str, slot| Edit::Annotation {
@@ -138,8 +146,43 @@ fn bug_225_ranger_dans_un_dossier_garde_les_mains() {
             Slot::inserted(0, Annotation::text("b", 0.0, 0.0, "Eau")),
         )],
     };
-    suivre_l_ecriture(&mut p, &pose, "Aigle Émeraude", 10);
-    suivre_l_ecriture(&mut p, &recrite, "agent proteo", 20);
+    suivre_l_ecriture(&mut p, &pose, Some(&humain), 10);
+    suivre_l_ecriture(&mut p, &recrite, Some(&Auteur::d_un_agent("proteo")), 20);
     let b = &p["y"]["b"];
     assert_eq!((b.par.join(", "), b.le), ("agent proteo".to_string(), 20));
+}
+
+/// **Les autres mains se suivent à part, par ce qu'elles sont** (fiche 486) : un invité qui se nomme « humain » n'est pas
+/// l'humain d'ici, son retour change l'instant, et déplacer n'est toujours pas écrire.
+#[test]
+fn script_disque_3_un_invite_nomme_humain_reste_un_autre() {
+    let (eau, feu) = (
+        Annotation::text("a", 0.0, 0.0, "Eau"),
+        Annotation::text("a", 0.0, 0.0, "Feu"),
+    );
+    let mut p = Provenances::new();
+    let mut ecrire = |avant: Option<&Annotation>, apres: &Annotation, qui: Option<&Auteur>, le| {
+        suivre_l_ecriture(&mut p, &geste(avant, Some(apres)), qui, le);
+        let n = p.values().find_map(|b| b.get("a")).expect("suivi");
+        n.autres
+            .iter()
+            .map(|(a, le)| (a.id, *le))
+            .collect::<Vec<_>>()
+    };
+    let invite = Auteur::d_un_participant("marque", HUMAIN);
+    assert_eq!(ecrire(None, &eau, None, 10), [], "la main d'ici");
+    assert_eq!(
+        ecrire(Some(&eau), &feu, Some(&invite), 20),
+        [(invite.id, 20)]
+    );
+    assert_eq!(ecrire(Some(&feu), &eau, None, 30), [(invite.id, 20)]);
+    assert_eq!(
+        ecrire(Some(&eau), &feu, Some(&invite), 40),
+        [(invite.id, 40)]
+    );
+    let loin = Annotation::text("a", 500.0, 0.0, "Feu");
+    assert_eq!(
+        ecrire(Some(&feu), &loin, Some(&invite), 50),
+        [(invite.id, 40)]
+    );
 }

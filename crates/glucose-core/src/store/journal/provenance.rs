@@ -11,6 +11,7 @@
 
 use super::effets::Effet;
 use super::Transaction;
+use crate::persist::histoire::Auteur;
 use std::collections::HashMap;
 
 /// Les mots de l'humain de ce Glucose : il n'a pas d'auteur déclaré dans l'histoire.
@@ -24,6 +25,9 @@ pub struct Provenance {
     pub par: Vec<String>,
     /// La dernière fois qu'on l'a écrit, en millisecondes depuis 1970.
     pub le: i64,
+    /// **Les mains qui ne sont pas celle d'ici**, et l'instant où chacune l'a écrit la dernière fois. Par leur
+    /// identifiant, jamais par leur nom : un invité qui se nommerait « humain » en reste un (fiche 486).
+    pub autres: Vec<(Auteur, i64)>,
     /// **Retiré** : l'empreinte des mots qu'il avait. S'il revient avec ces mots-là — défait puis
     /// refait, un retrait annulé, un geste rejoué par le partage —, ce sont toujours les mains
     /// d'avant qui les ont écrits ; avec d'autres, c'est un autre nœud sous le même nom.
@@ -41,8 +45,8 @@ fn empreinte(mots: &Option<String>) -> u64 {
 /// Par tableau, puis par identifiant de nœud.
 pub type Provenances = HashMap<String, HashMap<String, Provenance>>;
 
-/// **Ce qu'un geste écrit** : un nœud posé, ou dont le texte change, est écrit par `qui` à
-/// `instant`. Retiré, il garde ses mains sous l'empreinte de ses mots : revenu avec les mêmes, il
+/// **Ce qu'un geste écrit** : un nœud posé, ou dont le texte change, est écrit par `auteur` — aucun,
+/// c'est l'humain d'ici — à `instant`. Retiré, il garde ses mains sous l'empreinte de ses mots : revenu avec les mêmes, il
 /// les retrouve — revenir n'est pas écrire ; avec d'autres, il repart de qui le pose, et un
 /// identifiant repris plus tard ne porte pas les mains d'un autre nœud.
 ///
@@ -51,9 +55,11 @@ pub type Provenances = HashMap<String, HashMap<String, Provenance>>;
 pub fn suivre_l_ecriture(
     provenances: &mut Provenances,
     transaction: &Transaction,
-    qui: &str,
+    auteur: Option<&Auteur>,
     instant: i64,
 ) {
+    let mots = auteur.and_then(Auteur::en_mots);
+    let qui = mots.as_deref().unwrap_or(HUMAIN);
     let mut partis: HashMap<String, (Provenance, u64)> = HashMap::new();
     for effet in transaction.effets() {
         let Effet::Noeud(t) = effet else {
@@ -89,6 +95,10 @@ pub fn suivre_l_ecriture(
             p.par.push(qui.to_string());
         }
         p.le = instant;
+        if let Some(a) = auteur {
+            p.autres.retain(|(b, _)| b.id != a.id);
+            p.autres.push((a.clone(), instant));
+        }
     }
 }
 

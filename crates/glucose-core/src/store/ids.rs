@@ -290,7 +290,8 @@ mod tests {
                 },
             }],
         };
-        suivre_l_ecriture(&mut store.journal.provenances, &pose, "agent proteo", 1);
+        let agent = crate::persist::histoire::Auteur::d_un_agent("proteo");
+        suivre_l_ecriture(&mut store.journal.provenances, &pose, Some(&agent), 1);
         assert!(!store.journal.provenances.is_empty());
         store.load_project(Project::new("Autre"));
         assert!(store.journal.provenances.is_empty());

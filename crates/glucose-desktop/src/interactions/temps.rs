@@ -264,6 +264,12 @@ impl GlucoseApp {
         self.sonder();
     }
 
+    /// Dit ce qui vient de se faire, et relit l'histoire qu'il a allongée.
+    fn dire_et_relire(&mut self, message: String) {
+        self.ui.show_toast(message);
+        self.lire_l_histoire();
+    }
+
     /// Fait de l'état après `k` gestes l'état présent — par un geste annulable.
     pub fn restaurer_le_geste(&mut self, k: usize) {
         self.revenir_au_present();
@@ -280,8 +286,7 @@ impl GlucoseApp {
             }
             None => "L'histoire du document ne se relit pas — le document est inchangé".to_string(),
         };
-        self.ui.show_toast(message);
-        self.lire_l_histoire();
+        self.dire_et_relire(message);
     }
 
     fn retour_au(&mut self, k: usize) -> Option<(Transaction, Ramenes)> {
@@ -329,8 +334,7 @@ impl GlucoseApp {
             Some(geste) => self.noter_le_geste(geste, &texte),
             None => self.poser_le_jalon(&texte),
         };
-        self.ui.show_toast(message);
-        self.lire_l_histoire();
+        self.dire_et_relire(message);
     }
 
     /// **Sa note sur ce geste**, signée de sa main : les IA la relisent dans l'histoire

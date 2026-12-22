@@ -21,7 +21,7 @@ use super::{nature, suivante, vue, Auteur, Chaine, Jalon, Note, NoteVisee, Vue, 
 use crate::error::{CoreError, CoreResult};
 use crate::hash::sha256;
 use crate::persist::bytes::Reader;
-use crate::store::journal::{suivre_l_ecriture, suivre_les_mains, Provenances, HUMAIN};
+use crate::store::journal::{suivre_l_ecriture, suivre_les_mains, Provenances};
 use crate::types::Project;
 use enjamber::Enjambee;
 use std::collections::{HashMap, HashSet};
@@ -434,8 +434,6 @@ fn ranger_un_geste(
         if agent || !o.des_agents.is_empty() {
             suivre_les_mains(&mut o.des_agents, &g.transaction, agent);
         }
-        let qui = qui.and_then(Auteur::en_mots);
-        let qui = qui.as_deref().unwrap_or(HUMAIN);
         suivre_l_ecriture(&mut o.provenances, &g.transaction, qui, instant);
     }
     o.dernier_geste = o.chaine;

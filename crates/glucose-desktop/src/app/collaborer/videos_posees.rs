@@ -46,17 +46,45 @@ impl Registre {
         est_posee(&self.fichier, &self.ligne(quoi))
     }
 
-    /// **Le document a pris un autre nom** : ce qui y était posé l'y suit.
-    pub fn suivre(&self, vers: &str) -> std::io::Result<()> {
+    /// **Le dernier retenu qui commence ainsi**, sans ce début : pour une carte qui change de fichier, le plus récent.
+    pub fn dernier(&self, debut: &str) -> Option<String> {
+        let lu = std::fs::read_to_string(&self.fichier).ok()?;
+        let debut = self.ligne(debut);
+        (lu.lines().rev())
+            .find_map(|l| l.strip_prefix(&debut))
+            .map(str::to_string)
+    }
+
+    /// **Retient, même s'il l'était déjà** : il redevient le dernier.
+    pub fn retenir_en_dernier(&self, quoi: &str) -> std::io::Result<()> {
+        inscrire(&self.fichier, &self.ligne(quoi))
+    }
+
+    /// Ce que ce document a de retenu, chaque chose une fois, à sa dernière place.
+    fn retenus(&self) -> Vec<String> {
         let lu = std::fs::read_to_string(&self.fichier).unwrap_or_default();
-        let (ici, vers) = (
-            self.ligne(""),
-            Self {
-                fichier: self.fichier.clone(),
-                document: vers.into(),
-            },
-        );
-        (lu.lines().filter_map(|l| l.strip_prefix(&ici))).try_for_each(|quoi| vers.retenir(quoi))
+        let ici = self.ligne("");
+        let mut vus = std::collections::HashSet::new();
+        let mut v: Vec<String> = (lu.lines().rev())
+            .filter_map(|l| l.strip_prefix(&ici))
+            .filter(|quoi| vus.insert(*quoi))
+            .map(str::to_string)
+            .collect();
+        v.reverse();
+        v
+    }
+
+    /// **Le document a pris un autre nom** : ce qui y était posé l'y suit, dans le même ordre.
+    pub fn suivre(&self, vers: &str) -> std::io::Result<()> {
+        let vers = Self {
+            fichier: self.fichier.clone(),
+            document: vers.into(),
+        };
+        let siens = self.retenus();
+        if vers.retenus().ends_with(&siens) {
+            return Ok(());
+        }
+        (siens.iter()).try_for_each(|quoi| vers.retenir_en_dernier(quoi))
     }
 }
 
@@ -68,8 +96,16 @@ impl Registre {
 /// qui partagent un même registre hors lancement) : la seconde écrasait la première. Ajouter d'un
 /// coup ne se marche pas dessus. Une ligne qu'une coupure aurait laissée à moitié se referme avant.
 fn retenir(registre: &Path, video: &str) -> std::io::Result<()> {
+    match video.is_empty() || est_posee(registre, video) {
+        true => Ok(()),
+        false => inscrire(registre, video),
+    }
+}
+
+/// La ligne, à la fin du registre, qu'elle y soit déjà ou non.
+fn inscrire(registre: &Path, video: &str) -> std::io::Result<()> {
     use std::io::Write;
-    if video.is_empty() || video.contains(['\n', '\r']) || est_posee(registre, video) {
+    if video.contains(['\n', '\r']) {
         return Ok(());
     }
     if let Some(dossier) = registre.parent() {

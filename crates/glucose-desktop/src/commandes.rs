@@ -207,6 +207,12 @@ pub enum Commande {
     EnregistrerLImage,
     /// Relier un nœud au fichier qu'il montrait, introuvable (ABSENT-1, fiche 176).
     RetrouverLeFichier,
+    /// Écrire un script dans son fichier, ou dans un autre (fiche 486).
+    EnregistrerLeScript,
+    /// Le même, ailleurs : son fichier reste offert, et cet autre aussi (fiche 486).
+    EnregistrerLeScriptSous,
+    /// Montrer ce que ce fichier contenait avant qu'on y écrive (fiche 486).
+    MontrerLAncienScript,
     RemplacerParLImage,
     StoryboardDeLaSelection,
     LireLeStoryboard,
@@ -407,6 +413,8 @@ impl Commande {
             C::RenommerLeDossier | C::Outil(_) | C::Relation(_) | C::Operateur(_) => false,
             C::Couleur(_) | C::Dater | C::CopieMd | C::Repondre | C::RoueDeCouleur => false,
             C::EnregistrerLImage | C::RetrouverLeFichier | C::RemplacerParLImage => false,
+            C::EnregistrerLeScript | C::EnregistrerLeScriptSous => false,
+            C::MontrerLAncienScript => false,
             C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
             C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
             C::EnregistrerUnPreset => false,

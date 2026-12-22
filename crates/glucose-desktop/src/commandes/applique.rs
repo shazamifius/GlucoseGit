@@ -51,6 +51,9 @@ impl GlucoseApp {
                 r,
                 self.dock_manager.organize.gap,
             ),
+            // L'ancien se garde sur ce poste, pas dans le document (fiche 486).
+            Commande::EnregistrerLeScriptSous => self.le_script_a_son_fichier(),
+            Commande::MontrerLAncienScript => self.l_ancien_du_script().is_some(),
             Commande::Annuler | Commande::Retablir if self.editing_session.is_some() => true,
             // Une réparation du fichier se défait par `Ctrl+Z`, hors de la pile (fiche 334).
             Commande::Annuler if self.la_reparation_se_remet(true) => true,
@@ -86,6 +89,9 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::StoryboardDeLaSelection
         | C::EnregistrerLImage
         | C::RetrouverLeFichier
+        | C::EnregistrerLeScript
+        | C::EnregistrerLeScriptSous
+        | C::MontrerLAncienScript
         | C::RemplacerParLImage
         | C::Dater
         | C::Repondre
@@ -177,6 +183,9 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         C::RemplacerParLImage => !liens_choisis(store).is_empty(),
         // Seulement là où il y a quelque chose à retrouver : le proposer ailleurs mentirait.
         C::RetrouverLeFichier => crate::interactions::retrouver::a_retrouver(store, &ui.objets).is_some(),
+        C::EnregistrerLeScript => crate::interactions::script_disque::le_script_choisi(store).is_some(),
+        C::EnregistrerLeScriptSous => ui.script_a_son_fichier,
+        C::MontrerLAncienScript => ui.ancien_du_script,
         C::Dater => noeuds,
         C::Repondre => {
             !store.lecteur() && crate::interactions::repondre::le_noeud_a_qui_repondre(store).is_some()

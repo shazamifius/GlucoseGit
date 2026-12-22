@@ -70,7 +70,8 @@ impl GlucoseApp {
         if avant == apres {
             return;
         }
-        for fichier in [&self.disque.videos_posees, &self.disque.dossiers_poses] {
+        let d = &self.disque;
+        for fichier in [&d.videos_posees, &d.dossiers_poses, &d.scripts_poses] {
             let registre = Registre {
                 fichier: fichier.clone(),
                 document: avant.to_string(),
