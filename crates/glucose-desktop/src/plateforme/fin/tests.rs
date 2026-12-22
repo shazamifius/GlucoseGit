@@ -43,6 +43,46 @@ fn test_fin_session_1_un_sigterm_reveille_la_boucle_sans_tuer() {
     );
 }
 
+/// Le code d'un adieu qui a tourné : aucun signal ne le rend.
+#[cfg(target_os = "linux")]
+const ADIEU: i32 = 77;
+
+/// **Le second signal part sans les adieux du processus** (🐞 213) : le fil principal rend peut-être
+/// la carte graphique, et les adieux du pilote, lancés par un autre fil, le faisaient tomber.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_213_le_second_signal_part_sans_les_adieux() {
+    let statut = std::process::Command::new(std::env::current_exe().expect("l'épreuve"))
+        .args([
+            "--exact",
+            "plateforme::fin::tests::bug_213_le_processus_qui_recoit_deux_signaux",
+            "--ignored",
+        ])
+        .stdout(std::process::Stdio::null())
+        .status()
+        .expect("le processus part");
+    assert_eq!(statut.code(), Some(128 + libc::SIGTERM));
+}
+
+/// Le processus de l'épreuve d'au-dessus : un adieu enregistré, puis deux `SIGTERM`.
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "lancé par bug_213_le_second_signal_part_sans_les_adieux"]
+fn bug_213_le_processus_qui_recoit_deux_signaux() {
+    extern "C" fn adieu() {
+        // SAFETY : `_exit` ne lit que ce nombre.
+        unsafe { libc::_exit(ADIEU) }
+    }
+    let _demande = ecouter_les_signaux(Arc::new(|| {})).expect("le tuyau et le fil");
+    // SAFETY : un adieu sans argument, et deux signaux que le gestionnaire vient de prendre.
+    unsafe {
+        assert_eq!(libc::atexit(adieu), 0);
+        libc::raise(libc::SIGTERM);
+        libc::raise(libc::SIGTERM);
+    }
+    std::thread::sleep(std::time::Duration::from_secs(10));
+}
+
 #[cfg(windows)]
 pub(crate) use temoin::{fenetre_temoin, temoin};
 

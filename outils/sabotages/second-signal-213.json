@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "213 — le second signal lance les adieux du processus",
+  "fichier": "crates/glucose-desktop/src/plateforme/fin.rs",
+  "avant": "    unsafe { libc::_exit(code) }\n",
+  "apres": "    unsafe { libc::exit(code) }\n",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_213"]
+ }
+]

@@ -72,7 +72,7 @@ fn lire_le_tuyau(bout: libc::c_int, demande: &Demande) {
         if lu == 1 {
             match demande.recevoir(i32::from(octet)) {
                 Issue::Finir => demande.reveiller(),
-                Issue::Partir(code) => std::process::exit(code),
+                Issue::Partir(code) => super::partir_sur_le_champ(code),
             }
         } else if lu == 0
             || std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted

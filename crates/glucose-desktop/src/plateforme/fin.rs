@@ -129,6 +129,16 @@ impl Demande {
     }
 }
 
+/// **Partir sans rien défaire** (🐞 213, fiche 449) : `_exit`, jamais `exit`. Ce fil n'est pas le
+/// principal, qui peut être en train de rendre la carte graphique ; `exit` lancerait en même temps
+/// les adieux du pilote, et les deux se marchaient dessus (SIGSEGV). Rien ne se perd : le scribe a
+/// déjà synchronisé chaque geste.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn partir_sur_le_champ(code: i32) -> ! {
+    // SAFETY : `_exit` ne lit que ce nombre, et ne revient pas.
+    unsafe { libc::_exit(code) }
+}
+
 /// **La fin que l'activité d'Android annonce** : une seule par processus, née au premier qui
 /// la touche — la destruction peut venir avant que la boucle ne l'écoute.
 #[cfg(target_os = "android")]
@@ -147,7 +157,7 @@ pub fn l_activite_finit() {
     let demande = DE_L_ACTIVITE.get_or_init(Demande::default);
     match demande.recevoir(SIGTERM) {
         Issue::Finir => demande.reveiller(),
-        Issue::Partir(code) => std::process::exit(code),
+        Issue::Partir(code) => partir_sur_le_champ(code),
     }
 }
 
