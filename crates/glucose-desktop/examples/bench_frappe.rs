@@ -2,7 +2,7 @@
 //! chacune à part.
 //!
 //! ```text
-//! cargo run --release -p glucose-desktop --example bench_frappe [signes]
+//! cargo run --release -p glucose-desktop --example bench_frappe [signes] [document]
 //! ```
 //!
 //! La fiche 414 a mesuré la carte entière : 5 000 signes, 7,8 ms en médiane par frappe au
@@ -130,7 +130,11 @@ fn mesurer(renderer: &mut Renderer, signes: usize, cas: &str, echelle: f64) {
         for i in 0..FRAPPES {
             let (ou, retirer, mettre) = frappe(cas, &corps, i);
             corps.replace_range(ou..ou + retirer, mettre);
-            store.ecrire_le_texte(&board, "long", &corps);
+            // La saisie garde le texte chez elle : le document ne le reçoit qu'à la validation
+            // (`commit_editing`). `document` le lui écrit à chaque lettre, pour en voir le prix.
+            if std::env::args().any(|a| a == "document") {
+                store.ecrire_le_texte(&board, "long", &corps);
+            }
             let saisie = glucose_desktop::renderer::TextEditSession {
                 ann_id: "long".into(),
                 buffer: corps.clone(),

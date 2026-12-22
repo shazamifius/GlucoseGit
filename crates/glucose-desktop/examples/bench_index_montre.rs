@@ -115,6 +115,33 @@ fn dans_l_application(mut store: Store) {
         store.set_viewport(&tableau, vue(-k * 7.0, -k * 11.0));
         glucose_desktop::bench::render_into(&mut renderer, &mut ui, &store, &mut pixmap);
     });
+    // Un glisser, comme la main le fait : un seul geste ouvert, un pas et une image à la fois.
+    store.set_viewport(&tableau, vue(0.0, 0.0));
+    let premier = store
+        .active_board()
+        .and_then(|b| {
+            b.annotations
+                .iter()
+                .find(|a| matches!(a, Annotation::Text { .. }))
+        })
+        .map(|a| a.id().to_string());
+    if let Some(id) = premier {
+        store.select_annotation(id, false);
+    }
+    let version = store.version;
+    store.begin_live_edit();
+    let mut pas = 0.0;
+    let glisser = mesurer(|| {
+        pas += 1.0;
+        store.glisser_la_selection(&tableau, (pas, pas));
+        glucose_desktop::bench::render_into(&mut renderer, &mut ui, &store, &mut pixmap);
+    });
+    let versions = store.version - version;
+    store.end_live_edit();
+    println!(
+        "une image qui glisse un texte : {:.2} ms (p99 {:.2}) ; {versions} version(s) pour {PASSES} images",
+        glisser.0 / 1e3, glisser.1 / 1e3
+    );
     println!(
         "ranger l'index : {:.0} µs (p99 {:.0}) ; une image qui défile : {:.2} ms (p99 {:.2})",
         ranger.0,
