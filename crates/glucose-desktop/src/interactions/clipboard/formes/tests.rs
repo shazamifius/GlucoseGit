@@ -2,8 +2,7 @@
 
 use super::*;
 use crate::persist::disque::tests::{application, dossier};
-use crate::plateforme::copies::{dossier_des_copies, EnFichiers};
-use crate::plateforme::selection::{ImagePosee, Pour};
+use crate::plateforme::selection::ImagePosee;
 
 /// Un PNG de quatre sur trois, de cette teinte : deux teintes, deux images différentes.
 fn png(teinte: u8) -> Vec<u8> {
@@ -92,6 +91,37 @@ fn lot_du_script(app: &mut crate::app::GlucoseApp, chemin: &Path, texte: &str) -
     app.store.extraire_la_selection(&b).expect("un lot")
 }
 
+/// Ces fichiers tels que le glisser les écrit, relus : leur nom, leurs octets. Jamais à la place de l'original.
+#[cfg(any(
+    windows,
+    all(unix, not(any(target_os = "macos", target_os = "android")))
+))]
+fn sur_le_disque(fichiers: &[Fichier], original: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+    use crate::plateforme::copies::{dossier_des_copies, EnFichiers};
+    let date = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as i64);
+    let ecrits = EnFichiers::pour(date, crate::plateforme::selection::Pour::Glisser)
+        .ecrits(fichiers)
+        .expect("écrits");
+    let sortis = (ecrits.iter())
+        .map(|c| {
+            assert_ne!(*c, original);
+            let nom = c.file_name().expect("un nom").to_owned();
+            (nom, std::fs::read(c).expect("lu"))
+        })
+        .collect();
+    let _ = std::fs::remove_dir_all(dossier_des_copies().join(date.to_string()));
+    sortis
+}
+
+/// Là où rien ne se glisse hors de la fenêtre (le Mac, Android) : ce qui partirait.
+#[cfg(any(target_os = "macos", target_os = "android"))]
+fn sur_le_disque(fichiers: &[Fichier], _: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+    let partant = |f: &Fichier| (f.nom.clone().into(), f.octets.to_vec());
+    fichiers.iter().map(partant).collect()
+}
+
 /// **Un script glissé dehors est son fichier** (CODE-1) : pas touché, il ressort au bit près, même relu d'un document ;
 /// changé dans Glucose, c'est cette version qui sort. Celui du disque n'est jamais écrit. `Ctrl+C` d'un script reste du
 /// texte : coller un script, c'est coller ses lignes.
@@ -102,23 +132,9 @@ fn code_1_un_script_se_glisse_comme_son_fichier() {
     let chemin = d.join("joints.py");
     let original = "\u{feff}import maya\r\n\tx = '```'\r\n\r\n";
     std::fs::write(&chemin, original).expect("écrit");
-    let partis = |lot: &Project, app: &crate::app::GlucoseApp| -> Vec<_> {
+    let partis = |lot: &Project, app: &crate::app::GlucoseApp| {
         let formes = rassembler(lot, &app.disque.objets, (None, false));
-        let date = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos() as i64);
-        let ecrits = EnFichiers::pour(date, Pour::Glisser)
-            .ecrits(&formes.fichiers)
-            .expect("écrits");
-        let sortis = (ecrits.iter())
-            .map(|c| {
-                assert_ne!(*c, chemin);
-                let nom = c.file_name().expect("un nom").to_owned();
-                (nom, std::fs::read(c).expect("lu"))
-            })
-            .collect();
-        let _ = std::fs::remove_dir_all(dossier_des_copies().join(date.to_string()));
-        sortis
+        sur_le_disque(&formes.fichiers, &chemin)
     };
 
     let lot = lot_du_script(&mut app, &chemin, "import maya");
