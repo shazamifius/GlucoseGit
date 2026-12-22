@@ -14,7 +14,7 @@ set -u
 [ $# -ge 2 ] || { echo "usage : vues.sh <document.glucose> <dossier> [VAR=valeur…]" >&2; exit 2; }
 document=$(realpath "$1"); B=$(realpath -m "$2"); shift 2
 racine=$(cd "$(dirname "$0")/../.." && pwd)
-export GLUCOSE_EXE=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
+export GLUCOSE_EXE=${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}
 P="bash $racine/outils/pilote/piloter.sh"
 rm -rf "$B"; mkdir -p "$B/maison/state/glucose/brouillons" "$B/sortie"
 cp "$document" "$B/maison/state/glucose/brouillons/carte.glucose"

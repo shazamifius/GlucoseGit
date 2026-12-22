@@ -24,6 +24,11 @@ rust-version = "1.98"
 # et ne se debuggent jamais. Notre propre code reste en opt-level 1, qui suffit
 # a faire tomber la boucle scalaire de `blit` (1,3 M pixels) de 31,5 a 1,5 ms
 # tout en conservant les symboles de debug.
+# **Les essais et les bancs, ici** : le même code que `release`, dans `target/essai`. Sur ce poste, `target/release` est
+# la place de son Glucose, fermée à l'écriture : rien n'y compile (🐞 219, fiche 463).
+[profile.essai]
+inherits = "release"
+
 [profile.dev]
 opt-level = 1
 # Les lignes seules (fiche 157) : une trace de plantage garde ses fichiers et ses lignes, et

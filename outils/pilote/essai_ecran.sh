@@ -9,7 +9,7 @@
 # nombre EXACT de fenêtres d'une série. Rien de lui n'est touché : un dossier personnel neuf (la
 # télémétrie coupée d'avance), le document copié.
 #
-#   GLUCOSE_EXE  le programme (défaut : target/release/glucose-desktop)
+#   GLUCOSE_EXE  le programme (défaut : target/essai/glucose-desktop)
 #   DOCUMENT     le document copié comme brouillon (défaut : sa carte de Wikipédia avec ses liens)
 #   LOURD        des ordres de pave_virtuel.py joués avant les gestes (un zoom), séparés par \n
 #
@@ -25,7 +25,7 @@ set -u
 B=${1:?usage : essai_ecran.sh <dossier> [VAR=valeur…]}; shift
 ici=$(cd "$(dirname "$0")" && pwd)
 racine=$(cd "$ici/../.." && pwd)
-exe=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
+exe=${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}
 document=${DOCUMENT:-$HOME/Documents/Glucose-essai-wikipedia-liens.glucose}
 PY=$(nix build --impure --print-out-paths --no-link --expr \
   '(import (builtins.getFlake "nixpkgs") {}).python3.withPackages (p: [p.pywayland p.evdev])' 2>/dev/null)/bin/python3

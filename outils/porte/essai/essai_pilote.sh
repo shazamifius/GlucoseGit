@@ -3,7 +3,7 @@
 # (local : `npx wrangler dev` dans outils/porte ; ou en ligne), un faux claude.ai qui fait tout le chemin
 # — la découverte, la page, le code, la clé, les outils —, chaque étape capturée.
 #   bash outils/porte/essai/essai_pilote.sh <dossier> <racine du relais>
-# Il faut `target/release/glucose-desktop` (cargo build --release -p glucose-desktop).
+# Il faut `target/essai/glucose-desktop` (cargo build --profile essai -p glucose-desktop).
 set -u
 D=$1; RELAIS=$2
 P=$(cd "$(dirname "$0")/../../pilote" && pwd)/piloter.sh

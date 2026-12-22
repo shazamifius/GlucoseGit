@@ -6,7 +6,7 @@
 #   DOC=<un document à copier, ou rien : une fenêtre vierge> bash outils/pilote/essai_seconde_205.sh <capture.png> [binaire]
 set -u
 ici=$(cd "$(dirname "$0")" && pwd); racine=$(cd "$ici/../.." && pwd); P=$ici/piloter.sh
-png=$1; exe=${2:-$racine/target/release/glucose-desktop}
+png=$1; exe=${2:-$racine/target/essai/glucose-desktop}
 d=$(mktemp -d /tmp/gp.seconde.XXXX); export PILOTE_ETAT=$d/etat
 service=
 trap '[ -n "$service" ] && kill "$service" 2>/dev/null; bash "$P" arreter >/dev/null 2>&1; rm -rf "$d"' EXIT

@@ -170,7 +170,7 @@ demarrer)
   # `PILOTE_SCENARIO` : un autre scénario (\n pour les sauts de ligne) — `3 voler <x> <y> <échelle>` amène la
   # caméra où l'on veut (vue.x, vue.y : l'écran = monde × échelle + vue), sans panoramique à la main (10/12).
   printf "${PILOTE_SCENARIO:-3 tout-cadrer\\n1200 quitter\\n}" > "$etat/scenario.txt"
-  exe=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
+  exe=${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}
   # **`GLUCOSE_EXE=<binaire>` passé en argument compte aussi** (10/12) : il n'était lu que dans l'environnement
   # du script, et les essais « deux binaires en alternance » lançaient toujours le même (fiche 304).
   for a in "$@"; do case $a in GLUCOSE_EXE=*) exe=${a#GLUCOSE_EXE=} ;; esac; done
@@ -275,7 +275,7 @@ porte)
   env HOME="$maison" XDG_DATA_HOME="$maison/data" XDG_STATE_HOME="$maison/state" \
     XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" LD_LIBRARY_PATH="$bibs" \
     XDG_RUNTIME_DIR="$prise_reelle" WAYLAND_DISPLAY="$(prise)" \
-    timeout "$delai" "${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}" "$@"; code=$?
+    timeout "$delai" "${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}" "$@"; code=$?
   if [ $code -eq 124 ]; then
     echo "porte : aucune réponse en ${delai} s — Glucose attend peut-être une réponse à une question (capture : piloter.sh capture <f.png>), ou la prise ($prise_reelle) est morte" >&2
   fi

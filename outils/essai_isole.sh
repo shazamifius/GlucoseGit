@@ -9,14 +9,14 @@
 # Le dossier personnel est un dossier neuf, et la question du journal technique y a déjà reçu
 # « non » : un clic distrait a envoyé une session d'essai vers sa télémétrie le 6/11 (fiche 84).
 # La fenêtre s'ouvre sur son écran et prend le focus : garder l'essai court, et le dire.
-# Variables utiles : GLUCOSE_EXE (le programme, par défaut target/release/glucose-desktop),
+# Variables utiles : GLUCOSE_EXE (le programme, par défaut target/essai/glucose-desktop),
 # GLUCOSE_TOMBER=vulkan (tomber à l'ouverture de ce moteur), GLUCOSE_PERF=1.
 set -u
 racine=$(cd "$(dirname "$0")/.." && pwd)
 secondes=${1:?usage : essai_isole.sh <secondes> [capture.png]}
 capture=${2:-}
 cadre=${3:-}
-exe=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
+exe=${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}
 ici=${GLUCOSE_ESSAI_DOSSIER:-$(mktemp -d)}
 mkdir -p "$ici/state/glucose"
 accord="$ici/state/glucose/telemetrie.txt"

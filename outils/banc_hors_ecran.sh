@@ -18,7 +18,7 @@ scenario=${1:?usage : banc_hors_ecran.sh <scénario> <dossier de sortie> [VAR=va
 sortie=${2:?usage : banc_hors_ecran.sh <scénario> <dossier de sortie> [VAR=valeur…]}
 shift 2
 maison=${GLUCOSE_BANC_MAISON:-$HOME/.cache/glucose-bancs/essai}
-exe=${GLUCOSE_EXE:-$racine/target/release/glucose-desktop}
+exe=${GLUCOSE_EXE:-$racine/target/essai/glucose-desktop}
 mkdir -p "$sortie" "$maison/state/glucose"
 sortie=$(cd "$sortie" && pwd)
 scenario=$(cd "$(dirname "$scenario")" && pwd)/$(basename "$scenario")

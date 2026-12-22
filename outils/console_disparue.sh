@@ -11,7 +11,7 @@
 set -u
 racine=$(cd "$(dirname "$0")/.." && pwd)
 secondes=${1:?usage : console_disparue.sh <secondes> [programme]}
-exe=${2:-$racine/target/release/glucose-desktop}
+exe=${2:-$racine/target/essai/glucose-desktop}
 maison=$(mktemp -d)
 # **Ce Glucose-ci**, par son binaire ET son dossier personnel — jamais par son nom seul : depuis le
 # 22/11, son Glucose à lui (un service) et les relais des agents tournent le même binaire, et le
