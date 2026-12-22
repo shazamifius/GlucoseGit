@@ -76,7 +76,7 @@ impl GlucoseApp {
             Commande::RedresserLaFleche => self.redresser_les_fleches_choisies(),
             Commande::MontrerLesLiens => return self.montrer_les_liens(),
             Commande::AllerAuNoeud => return self.aller_au_noeud_montre(),
-            Commande::DisposerEnColonnes => self.disposer_la_selection_en_colonnes(),
+            Commande::DisposerEnColonnes => self.disposer_en_colonnes(),
             Commande::EntrerDansLaMembrane => self.entrer_dans_la_membrane(),
             Commande::SortirDeLaMembrane => _ = self.sortir_de_la_membrane(),
             Commande::ModeReference => self.basculer_le_mode_reference(),

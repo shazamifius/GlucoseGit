@@ -541,3 +541,24 @@ fn test_pousser_299_six_mille_voisins_ne_relisent_pas_tous_les_pousseurs() {
         "{lectures} pousseurs relus pour 6 000 voisins : le balayage relit trop"
     );
 }
+
+/// **Un voisin dont le titre mordait déjà s'écarte quand même** (fiche 488, trouvé sur un vrai document) : vu entier, il passait pour déjà recouvert, et la boîte montait sur la sienne. Son titre mord d'autant qu'avant.
+#[test]
+fn test_pousser_un_titre_qui_mordait_deja_n_empeche_pas_de_s_ecarter() {
+    let mut store = crate::store::Store::new("titre");
+    let b = store.project.active_board_id.clone();
+    let mut titree = membrane("dessous", (0.0, 340.0, 4000.0, 8000.0), None);
+    if let Annotation::Membrane { text, .. } = &mut titree {
+        *text = Some("Un titre".into());
+    }
+    store.add_annotation(&b, texte("dessus", (0.0, 0.0, 400.0, 300.0), None));
+    store.add_annotation(&b, titree);
+    let encre = |s: &crate::store::Store| s.project.annotation(&b, "dessous").unwrap().encre();
+    let morsure = 300.0 - encre(&store).top;
+    assert!(morsure > 0.0, "son titre mord déjà : {morsure}");
+    let depart = Rect::new(0.0, 0.0, 400.0, 300.0);
+    store.set_annotation_rect(&b, "dessus", Rect::new(0.0, 0.0, 400.0, 500.0));
+    store.pousser_en_ecrivant(&b, &mut vec![("dessus".into(), depart)], "dessus");
+    let mord = 500.0 - encre(&store).top;
+    assert!((mord - morsure).abs() < 1e-9, "{mord} au lieu de {morsure}");
+}

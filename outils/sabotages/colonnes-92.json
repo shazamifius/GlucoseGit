@@ -46,9 +46,9 @@
   },
   {
     "nom": "COLONNES-1 l'ordre de lecture est inversé",
-    "fichier": "crates/glucose-core/src/store/colonnes.rs",
-    "avant": "            a.0.top\n                .total_cmp(&b.0.top)",
-    "apres": "            b.0.top\n                .total_cmp(&a.0.top)",
+    "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+    "avant": "v.sort_by(|a, b| par_haut(a, b).then(par_gauche(a, b)));",
+    "apres": "v.sort_by(|a, b| par_haut(b, a).then(par_gauche(a, b)));",
     "cmd": [
       "cargo",
       "test",
@@ -62,8 +62,8 @@
   {
     "nom": "COLONNES-1 une membrane ne prend pas sa taille",
     "fichier": "crates/glucose-core/src/store/colonnes.rs",
-    "avant": "            } => (*x, *y, *width, *height) = (r.left, r.top, r.width, r.height),",
-    "apres": "            } => (*x, *y) = (r.left, r.top),",
+    "avant": "(*x, *y, *width, *height) = (r.left, r.top, r.width, r.height);",
+    "apres": "(*x, *y, *width, *height) = (r.left, r.top, *width, *height);",
     "cmd": [
       "cargo",
       "test",
@@ -93,8 +93,8 @@
   {
     "nom": "COLONNES-1 le menu n'offre pas de disposer",
     "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
-    "avant": "        Some((MenuAction::DisposerEnColonnes, \"Disposer en colonnes\", \"\")),\n",
-    "apres": "        None,\n",
+    "avant": "        Some((MenuAction::Grouper, \"Grouper dans une membrane\", \"\")),\n        Some((MenuAction::DisposerEnColonnes, \"Disposer en colonnes\", \"\")),\n",
+    "apres": "        Some((MenuAction::Grouper, \"Grouper dans une membrane\", \"\")),\n        None,\n",
     "cmd": [
       "cargo",
       "test",

@@ -331,6 +331,7 @@ fn entrees_du_vide() -> Vec<Def> {
         Some((MenuAction::Paste, "Coller", "")),
         Some((MenuAction::SelectAll, "Tout sélectionner", "")),
         Some((MenuAction::ToutCadrer, "Tout cadrer", "")),
+        Some((MenuAction::DisposerEnColonnes, "Disposer en colonnes", "")),
         // RETOUR-1 (fiche 99) : au doigt, il n'y a pas d'`Alt+Z` ; l'entrée n'existe que s'il y a
         // où revenir, comme « Annuler ».
         Some((MenuAction::VuePrecedente, "Vue précédente", "Alt+Z")),

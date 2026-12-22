@@ -193,9 +193,9 @@
  },
  {
   "nom": "TITRE-1 le document ne dit pas qu'une membrane est titrée",
-  "fichier": "crates/glucose-core/src/store/colonnes.rs",
-  "avant": "            Some(Annotation::Membrane { text, .. }) => porte_un_titre(text.as_deref()),",
-  "apres": "            Some(Annotation::Membrane { text, .. }) => porte_un_titre(text.as_deref()) && false,",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "titree: crate::membrane_titre::porte_un_titre(n.titre),",
+  "apres": "titree: false,",
   "cmd": [
    "cargo",
    "test",

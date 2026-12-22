@@ -63,6 +63,7 @@ fn test_sur_le_vide_le_menu_ne_propose_que_ce_qui_a_du_sens() {
             MenuAction::Paste,
             MenuAction::SelectAll,
             MenuAction::ToutCadrer,
+            MenuAction::DisposerEnColonnes,
             MenuAction::Signets,
             MenuAction::Chercher,
             MenuAction::Palette,
@@ -566,8 +567,8 @@ fn test_lire_le_storyboard_n_existe_que_s_il_y_a_des_cases() {
     );
 }
 
-/// **« Disposer en colonnes » n'existe que sur une membrane choisie** (COLONNES-1, fiche 92) : un
-/// texte choisi n'en a pas, une membrane choisie, si.
+/// **Choisi, « Disposer en colonnes » n'existe que sur une membrane** (COLONNES-1, fiche 92) : un
+/// texte choisi n'en a pas, une membrane choisie, si. Rien de choisi, il est au menu du vide (fiche 488).
 #[test]
 fn test_disposer_en_colonnes_n_existe_que_sur_une_membrane() {
     let mut store = store_with(0, 1, true);

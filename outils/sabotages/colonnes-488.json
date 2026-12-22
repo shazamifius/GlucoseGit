@@ -1,0 +1,286 @@
+[
+ {
+  "nom": "488 une minimisée se range comme une autre",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "if n.sorte == Sorte::Membrane && vues",
+  "apres": "if n.sorte != Sorte::Autre && vues",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 une minimisée rangée prend la taille de son contenu",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "Sorte::Minimisee => cadre,",
+  "apres": "Sorte::Minimisee => neuf,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 une photo verrouillée n'est pas un mur",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "i.locked.then_some(i.id.as_str())",
+  "apres": "(i.locked && false).then_some(i.id.as_str())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 la membrane d'une photo verrouillée n'en est pas un",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "mur = parente.filter(|p| *p != m && membranes.contains_key(p));",
+  "apres": "mur = None;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 une photo penchée compte droite",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "boite: i.bounds(),",
+  "apres": "boite: i.rect(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 rien ne descend sous un mur",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "zone.top = zone.top.max(large.bottom());",
+  "apres": "let _ = large;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 le cadre ne contient pas ses murs",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "for mur in arbre.murs(Some(membrane)) {",
+  "apres": "for mur in arbre.murs(Some(membrane)).take(0) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 la membrane rangée ne pousse personne",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "self.pousser_en_ecrivant(board_id, &mut origines, membrane);",
+  "apres": "let _ = &mut origines;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 déjà rangée, elle se range encore par rangées",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "par_colonnes.2.iter().all(Pose::sur_place)",
+  "apres": "par_colonnes.2.is_empty()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 le tableau se lit par rangées",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "arbre.bloc_racine(None, Ordre::Colonnes, proportion)?",
+  "apres": "arbre.bloc_racine(None, Ordre::Lecture, proportion)?",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 le dedans d'une membrane du tableau se range aussi",
+  "fichier": "crates/glucose-core/src/store/colonnes/arbre.rs",
+  "avant": "None => feuille(n),",
+  "apres": "None => self.bloc(n, ordre, &mut vues),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 un titre qui mordait empêche de s'écarter",
+  "fichier": "crates/glucose-core/src/store/pousser.rs",
+  "avant": "true => Rect::new(vu.left, bas, vu.width, vu.bottom() - bas),",
+  "apres": "true => vu,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 une seule membrane s'offre à ranger",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "b.folders.len() > 1",
+  "apres": "b.folders.len() > 0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 entré dans une membrane, on range le tableau",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "(false, Some(m)) => vec![m.clone()],",
+  "apres": "(false, Some(_)) => return ADisposer::Tableau,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "colonnes",
+   "pousser"
+  ]
+ },
+ {
+  "nom": "488 un lecteur voit sa vue partir",
+  "fichier": "crates/glucose-desktop/src/interactions/colonnes.rs",
+  "avant": "if quoi != ADisposer::Rien && self.store.lecteur_refuse_un_geste() {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "colonnes_"
+  ]
+ }
+]

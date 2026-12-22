@@ -3,6 +3,7 @@
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
+use glucose_core::geometry::Rect;
 
 /// Une membrane qui porte six textes empilés, posés comme par un agent.
 fn app() -> GlucoseApp {
@@ -24,7 +25,7 @@ fn app() -> GlucoseApp {
     app
 }
 
-fn boite(app: &GlucoseApp, id: &str) -> glucose_core::geometry::Rect {
+fn boite(app: &GlucoseApp, id: &str) -> Rect {
     let b = app.store.project.active_board_id.clone();
     app.store.project.annotation(&b, id).expect(id).bounds()
 }
@@ -69,4 +70,60 @@ fn colonnes_1_un_noeud_choisi_range_sa_membrane() {
     app.executer(Commande::DisposerEnColonnes);
     assert_eq!(app.store.project, avant, "rien ne bouge");
     assert_eq!(app.store.undo_depth(), 0, "rien ne s'écrit");
+}
+
+/// **Rien de choisi : tout le tableau** (fiche 488), offert au clic droit sur le vide, en un geste ; entré dans une membrane,
+/// elle seule.
+#[test]
+fn colonnes_6_rien_de_choisi_range_le_tableau() {
+    let mut app = app();
+    app.store.clear_selection();
+    let b = app.store.project.active_board_id.clone();
+    let loin = glucose_core::types::Annotation::text("seul", 90000.0, 0.0, "Hors de tout.");
+    app.store.add_annotation(&b, loin);
+    app.store.clear_selection();
+    app.store.journal.clear();
+    let places = |app: &GlucoseApp| ["m", "p0", "p5", "seul"].map(|id| boite(app, id));
+    let avant = places(&app);
+    let m = boite(&app, "m");
+    assert!(app.s_applique(Commande::DisposerEnColonnes));
+    assert!(app.executer(Commande::DisposerEnColonnes));
+    let (n, p) = (boite(&app, "m"), boite(&app, "p5"));
+    assert_eq!(
+        (n.width, n.height),
+        (m.width, m.height),
+        "elle reste entière"
+    );
+    let dedans = |m: Rect, p: Rect| (p.left - m.left, p.top - m.top);
+    assert_eq!(dedans(n, p), dedans(m, avant[2]), "son dedans aussi");
+    assert!(
+        boite(&app, "seul").left < 5000.0,
+        "il est revenu près d'elle"
+    );
+    assert_eq!(app.store.undo_depth(), 1, "un seul geste");
+    assert!(app.store.undo());
+    // La vue, elle, reste où elle a cadré : elle n'est pas du geste.
+    assert_eq!(places(&app), avant);
+
+    app.store.focus = Some("m".to_string());
+    app.executer(Commande::DisposerEnColonnes);
+    assert_eq!(boite(&app, "seul").left, 90000.0, "hors de la membrane");
+    assert_ne!(boite(&app, "m"), m, "elle seule est rangée");
+}
+
+/// **Un lecteur l'apprend, une fois** : ni le tableau ni sa vue ne bougent (LECTEUR-1).
+#[test]
+fn colonnes_9_un_lecteur_garde_sa_vue() {
+    let mut app = app();
+    let b = app.store.project.active_board_id.clone();
+    let loin = glucose_core::types::Annotation::text("seul", 90000.0, 0.0, "Hors de tout.");
+    app.store.add_annotation(&b, loin);
+    app.store.clear_selection();
+    assert!(app.store.rejoindre("c9", false, 1));
+    let avant = app.store.project.clone();
+    app.executer(Commande::DisposerEnColonnes);
+    assert_eq!(app.store.project, avant);
+    assert!(!app.vol.en_cours(), "sa vue reste");
+    let dits = app.store.partage.as_ref().map(|p| p.defaits_au_lecteur);
+    assert_eq!(dits, Some(1));
 }

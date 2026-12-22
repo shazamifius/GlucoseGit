@@ -26,6 +26,7 @@ use crate::interactions::suivre::une_fleche_seule;
 use crate::interactions::video::Choix;
 use crate::interactions::zoom_clavier::Zoom;
 use crate::ui::UiState;
+use glucose_core::store::colonnes::ADisposer;
 use glucose_core::store::{Store, Voisine};
 use glucose_core::types::Annotation;
 
@@ -92,7 +93,6 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::RedresserLaFleche
         | C::MontrerLesLiens
         | C::AllerAuNoeud
-        | C::DisposerEnColonnes
         | C::EntrerDansLaMembrane
         | C::Relation(_)
         | C::Operateur(_)
@@ -115,6 +115,8 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::VoirCeQuiPart
         | C::NePlusRegarder => selon_le_document(store, commande),
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
+        // Rien de choisi, elle range le tableau : elle ne dépend pas du choix seul (fiche 488).
+        C::DisposerEnColonnes => store.a_disposer() != ADisposer::Rien,
         C::SortirDeLaMembrane | C::QuoiDeNeuf | C::OuvrirLEmplacement => false,
         C::Distribuer(_) => false,
         // Tout le reste s'offre toujours. Une commande qu'on oublierait de ranger ci-dessus
@@ -188,9 +190,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
             .iter()
             .any(|id| store.peut_montrer_les_liens(id)),
         C::AllerAuNoeud => noeud_montre_choisi(store).is_some(),
-        C::DisposerEnColonnes | C::EntrerDansLaMembrane => {
-            !store.membranes_de_la_selection().is_empty()
-        }
+        C::EntrerDansLaMembrane => !store.membranes_de_la_selection().is_empty(),
         // Même déjà portée, une relation reste offerte : sinon le chiffre qui la pose volerait au
         // signet du même chiffre, la commande suivante de son accord.
         C::Relation(_) => !store.selected_arrows().is_empty(),

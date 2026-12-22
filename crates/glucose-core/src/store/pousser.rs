@@ -209,6 +209,20 @@ impl<'a, B: Boite> Rangement<'a, B> {
         })
     }
 
+    /// **Un voisin, vu du pousseur de rang `i`** : son encre — sans la part de son titre qui mordait déjà sur lui. Vu entier,
+    /// il passait pour déjà recouvert et ne bougeait pas : la boîte du pousseur montait sur la sienne (fiche 488). Poussé, son
+    /// titre mord d'autant qu'avant.
+    fn voisin_vu(&self, i: usize, voisin: &B) -> Option<Rect> {
+        let (boite, d_ici) = (voisin.rect()?, &self.depart[i]);
+        let vu = encre_de(boite, voisin.titre());
+        let pousseur = encre_de(d_ici.rect()?, d_ici.titre());
+        let bas = pousseur.bottom();
+        Some(match boite.top >= bas && vu.overlaps(pousseur) {
+            true => Rect::new(vu.left, bas, vu.width, vu.bottom() - bas),
+            false => vu,
+        })
+    }
+
     /// Le niveau du nœud de rang `i` : ce qui partage sa membrane, sans lui ni les murs, en encre.
     fn niveau(&self, i: usize) -> std::rc::Rc<niveau::Niveau> {
         let fait = self.niveaux.borrow().get(&i).cloned();
@@ -216,7 +230,7 @@ impl<'a, B: Boite> Rangement<'a, B> {
             let (id, niveau) = (self.depart[i].id(), self.depart[i].membrane_id());
             let voisins: Vec<(usize, Rect)> = (self.depart.iter().enumerate())
                 .filter(|(_, a)| a.id() != id && a.membrane_id() == niveau && !a.mur())
-                .filter_map(|(rang, a)| Some((rang, encre_de(a.rect()?, a.titre()))))
+                .filter_map(|(rang, a)| Some((rang, self.voisin_vu(i, a)?)))
                 .collect();
             let n = std::rc::Rc::new(niveau::Niveau::new(voisins));
             self.niveaux.borrow_mut().insert(i, n.clone());
@@ -241,7 +255,7 @@ impl<'a, B: Boite> Rangement<'a, B> {
         (pousses.into_iter())
             .filter_map(|(rang, e)| {
                 let r = depart[rang].rect()?;
-                let avant = encre(&depart[rang], r);
+                let avant = self.voisin_vu(i, &depart[rang])?;
                 Some((
                     rang,
                     if avant == r {
@@ -477,7 +491,12 @@ impl Store {
     }
 
     /// Une translation de ces nœuds (et de ce qu'ils emportent), un seul pas dans le geste ouvert.
-    fn translater_ensemble(&mut self, board_id: &str, ids: &[String], delta: (f64, f64)) {
+    pub(super) fn translater_ensemble(
+        &mut self,
+        board_id: &str,
+        ids: &[String],
+        delta: (f64, f64),
+    ) {
         // Les photos (🐞 78) et les annotations se disent à part : une photo verrouillée ne bouge pas
         // (`translation_de` la saute).
         let emport = (self.project.boards.iter().find(|b| b.id == board_id)).map(|b| {

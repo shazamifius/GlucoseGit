@@ -9,50 +9,167 @@
 //! **L'ordre de lecture** est celui où les nœuds se trouvent : de haut en bas, puis de gauche à
 //! droite — un article posé par un agent, empilé, se lit ainsi dans l'ordre où il a été écrit.
 //!
+//! **Rien ne gêne les voisins** (fiche 488) : la membrane qui grandit les écarte, et fait grandir les siennes
+//! ([`Store::pousser_en_ecrivant`]). **Le tableau entier se range aussi** ([`Store::disposer_le_tableau`]) : ses membranes de
+//! premier niveau, entières, et ce qui n'est dans aucune.
+//!
+//! **Ce qui ne se range pas** : le dedans d'une minimisée, qui se déplace d'un bloc ; une photo verrouillée et la membrane qui
+//! en porte une, des murs : le reste descend dessous.
+//!
+//! **Déjà rangée, rien ne bouge** : lues par colonnes, les places sont celles qu'on calculerait. Sinon un second appui
+//! relirait les colonnes par rangées, et mélangerait l'ordre.
+//!
 //! Le geste n'est pas ouvert ici : l'humain l'enveloppe dans le sien, un agent dans
 //! `geste_d_agent` (AGENT-1). Un seul `Ctrl+Z` défait tout.
 
 use super::Store;
 use crate::geometry::Rect;
-use crate::layout::colonnes::{disposer, Bloc, Marges};
-use crate::membrane_titre::porte_un_titre;
+use crate::layout::colonnes::{disposer, Marges};
+use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::types::Annotation;
+
+mod arbre;
+use arbre::{Arbre, Ordre, Pose, Sorte};
+
+/// La marge de membrane, une seule (fiche 315) : aux bords comme entre deux blocs.
+const MARGES: Marges = Marges {
+    ecart: MARGE_DE_MEMBRANE,
+    titre: MARGE_DE_MEMBRANE,
+};
+
+/// **Ce qu'un « Disposer en colonnes » range**, sur le tableau regardé.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ADisposer {
+    Rien,
+    Membranes(Vec<String>),
+    /// Rien n'est choisi : tout.
+    Tableau,
+}
 
 impl Store {
     /// **Dispose en colonnes ce que porte la membrane**, ses sous-membranes comprises, pour que la
     /// sienne approche `proportion` (largeur sur hauteur, celle de l'écran). Son coin haut-gauche ne
-    /// bouge pas. Rend le nombre de nœuds rangés ; zéro si elle ne porte rien, ou n'existe pas.
+    /// bouge pas ; ses voisins s'écartent. Rend le nombre de nœuds rangés ; zéro si elle ne porte rien, ou n'existe pas.
     pub fn disposer_en_colonnes(
         &mut self,
         board_id: &str,
         membrane: &str,
         proportion: f64,
     ) -> usize {
-        let Some(cadre) = self
-            .project
-            .annotation(board_id, membrane)
-            .and_then(Annotation::rect)
+        let Some((cadre, neuf, poses)) = self.membrane_rangee(board_id, membrane, proportion)
         else {
             return 0;
         };
-        let Some(bloc) = self.bloc_de(board_id, membrane, cadre) else {
-            return 0;
-        };
-        if bloc.enfants.is_empty() || !proportion.is_finite() || proportion <= 0.0 {
-            return 0;
-        }
-        let marges = Marges {
-            // La marge de membrane, une seule (fiche 315) : aux bords comme entre deux blocs.
-            ecart: crate::membrane_space::MARGE_DE_MEMBRANE,
-            titre: crate::membrane_space::MARGE_DE_MEMBRANE,
-        };
-        let boites = disposer(&bloc, proportion, marges);
-        let n = boites.len() - 1;
-        for (id, r) in boites {
-            let r = Rect::new(r.left + cadre.left, r.top + cadre.top, r.width, r.height);
-            self.poser_la_boite(board_id, &id, r);
+        let n = poses.len();
+        self.poser_tout(board_id, poses);
+        if neuf != cadre {
+            self.poser_le_cadre(board_id, membrane, neuf);
+            let mut origines = vec![(membrane.to_string(), cadre)];
+            self.pousser_en_ecrivant(board_id, &mut origines, membrane);
         }
         n
+    }
+
+    /// **Dispose en colonnes tout le tableau** : ce qui n'est dans aucune membrane, et les membranes de premier niveau, leur
+    /// dedans intact. Le coin haut-gauche de l'ensemble ne bouge pas. Rend le nombre de nœuds rangés.
+    ///
+    /// **De gauche à droite, comme la main l'a posé** : lu par rangées, un tableau perd ses repères — sur un vrai document, ce
+    /// qui était tout à droite partait tout à gauche, parce que c'était un peu plus haut.
+    pub fn disposer_le_tableau(&mut self, board_id: &str, proportion: f64) -> usize {
+        let poses = self.tableau_range(board_id, proportion).unwrap_or_default();
+        let n = poses.len();
+        self.poser_tout(board_id, poses);
+        n
+    }
+
+    /// Y a-t-il de quoi ranger sur ce tableau ? Au moins deux nœuds de premier niveau qui bougent. Le menu le demande à chaque
+    /// image : l'arbre ne se lit que si une photo est verrouillée.
+    pub fn tableau_a_ranger(&self, board_id: &str) -> bool {
+        let Some(b) = self.board(board_id) else {
+            return false;
+        };
+        if b.images.iter().any(|i| i.locked) {
+            return Arbre::de(b).mobiles(None).nth(1).is_some();
+        }
+        let notes = (b.annotations.iter()).filter(|a| !matches!(a, Annotation::Arrow { .. }));
+        let libres = (notes.map(Annotation::membrane_id))
+            .chain(b.images.iter().map(|i| i.membrane_id.as_deref()))
+            .filter(Option::is_none);
+        libres.count() + b.folders.len() > 1
+    }
+
+    /// Le cadre de la membrane, celui qu'elle prend, et la place de ce qu'elle porte.
+    fn membrane_rangee(
+        &self,
+        board_id: &str,
+        membrane: &str,
+        proportion: f64,
+    ) -> Option<(Rect, Rect, Vec<Pose>)> {
+        let arbre = Arbre::de(self.board(board_id)?);
+        let racine = arbre.noeud(membrane)?;
+        if racine.sorte != Sorte::Membrane && racine.sorte != Sorte::Minimisee {
+            return None;
+        }
+        let cadre = racine.boite;
+        let calcul = |ordre| {
+            let bloc = arbre.bloc_racine(Some(membrane), ordre, proportion)?;
+            let mut boites = disposer(&bloc, proportion, MARGES).into_iter();
+            let (_, tout) = boites.next()?;
+            let mut poses = arbre.poses(boites, (cadre.left, cadre.top));
+            let descend = arbre.sous_les_murs(Some(membrane), &mut poses);
+            let mut neuf = Rect {
+                height: tout.height + descend,
+                ..Rect::new(cadre.left, cadre.top, tout.width, tout.height)
+            };
+            for mur in arbre.murs(Some(membrane)) {
+                neuf.width = (neuf.width).max(mur.boite.right() + MARGE_DE_MEMBRANE - cadre.left);
+                neuf.height = (neuf.height).max(mur.boite.bottom() + MARGE_DE_MEMBRANE - cadre.top);
+            }
+            // Une minimisée garde sa taille : son contenu se réduit pour y tenir.
+            let neuf = match racine.sorte {
+                Sorte::Minimisee => cadre,
+                _ => neuf,
+            };
+            Some((cadre, neuf, poses))
+        };
+        let par_colonnes = calcul(Ordre::Colonnes)?;
+        match arbre::proches(cadre, par_colonnes.1) && par_colonnes.2.iter().all(Pose::sur_place) {
+            true => Some((cadre, cadre, par_colonnes.2)),
+            false => calcul(Ordre::Lecture),
+        }
+    }
+
+    fn tableau_range(&self, board_id: &str, proportion: f64) -> Option<Vec<Pose>> {
+        let arbre = Arbre::de(self.board(board_id)?);
+        let coin = arbre::coin(arbre.mobiles(None).map(|n| n.boite))?;
+        let bloc = arbre.bloc_racine(None, Ordre::Colonnes, proportion)?;
+        let boites = disposer(&bloc, proportion, MARGES).split_off(1);
+        let (x, y) = arbre::coin(boites.iter().map(|b| b.1))?;
+        let mut poses = arbre.poses(boites, (coin.0 - x, coin.1 - y));
+        arbre.sous_les_murs(None, &mut poses);
+        Some(poses)
+    }
+
+    /// **Ce qui se range** : les membranes de la sélection ; rien de choisi, celle où l'on est entré, sinon le tableau, s'il
+    /// a au moins deux nœuds à ranger. La fenêtre des liens se ferme avant tout geste sur le document, et son choix avec elle :
+    /// il ne compte pas.
+    pub fn a_disposer(&self) -> ADisposer {
+        let choisi = self.fenetre_des_liens().is_none()
+            && !(self.selected_annotation_ids.is_empty()
+                && self.selected_image_ids.is_empty()
+                && self.selected_folder_ids.is_empty());
+        let membranes = match (choisi, &self.focus) {
+            (true, _) => self.membranes_de_la_selection(),
+            (false, Some(m)) => vec![m.clone()],
+            (false, None) if self.tableau_a_ranger(&self.project.active_board_id) => {
+                return ADisposer::Tableau;
+            }
+            (false, None) => Vec::new(),
+        };
+        match membranes.is_empty() {
+            true => ADisposer::Rien,
+            false => ADisposer::Membranes(membranes),
+        }
     }
 
     /// **Les membranes qu'un « Disposer en colonnes » range**, sur le tableau regardé : celles qui
@@ -87,84 +204,42 @@ impl Store {
         porteuses
     }
 
-    /// **Le bloc d'un nœud** : sa boîte ; pour une membrane, ce qu'elle porte, dans l'ordre de lecture.
-    fn bloc_de(&self, board_id: &str, id: &str, boite: Rect) -> Option<Bloc> {
-        let board = self.project.boards.iter().find(|b| b.id == board_id)?;
-        let mut enfants: Vec<(Rect, String, bool)> = board
-            .annotations
-            .iter()
-            .filter(|a| a.membrane_id() == Some(id) && !matches!(a, Annotation::Arrow { .. }))
-            .map(|a| {
-                let membrane = matches!(a, Annotation::Membrane { .. });
-                (a.bounds(), a.id().to_string(), membrane)
-            })
-            .chain(
-                board
-                    .images
-                    .iter()
-                    .filter(|i| i.membrane_id.as_deref() == Some(id))
-                    .map(|i| (i.rect(), i.id.clone(), false)),
-            )
-            .collect();
-        enfants.sort_by(|a, b| {
-            a.0.top
-                .total_cmp(&b.0.top)
-                .then(a.0.left.total_cmp(&b.0.left))
-        });
-        let enfants = enfants
-            .into_iter()
-            .map(|(r, e, membrane)| match membrane {
-                true => self.bloc_de(board_id, &e, r),
-                false => Some(feuille(e, r)),
-            })
-            .collect::<Option<Vec<Bloc>>>()?;
-        let titree = match self.project.annotation(board_id, id) {
-            Some(Annotation::Membrane { text, .. }) => porte_un_titre(text.as_deref()),
-            _ => false,
-        };
-        Some(Bloc {
-            id: id.to_string(),
-            largeur: boite.width,
-            hauteur: boite.height,
-            enfants,
-            titree,
-        })
+    /// Pose chaque nœud à sa place ; ce qui y est déjà ne s'écrit pas.
+    fn poser_tout(&mut self, board_id: &str, poses: Vec<Pose>) {
+        for p in poses.into_iter().filter(|p| !p.sur_place()) {
+            let (dx, dy) = (p.vers.left - p.de.left, p.vers.top - p.de.top);
+            match p.sorte {
+                Sorte::Photo => self.update_image(board_id, &p.id, |i| {
+                    i.x += dx;
+                    i.y += dy;
+                }),
+                Sorte::Dossier => self.update_folder(board_id, &p.id, |d| {
+                    d.x += dx;
+                    d.y += dy;
+                }),
+                Sorte::Autre => self.update_annotation(board_id, &p.id, |a| a.translate(dx, dy)),
+                Sorte::Membrane if p.rangee => self.poser_le_cadre(board_id, &p.id, p.vers),
+                Sorte::Membrane | Sorte::Minimisee => {
+                    self.translater_ensemble(board_id, std::slice::from_ref(&p.id), (dx, dy));
+                }
+            }
+        }
     }
 
-    /// Pose ce nœud dans cette boîte : une membrane en prend la taille, un autre nœud y est déplacé.
-    fn poser_la_boite(&mut self, board_id: &str, id: &str, r: Rect) {
-        if let Some(i) = self.image(board_id, id) {
-            let avant = i.rect();
-            let (dx, dy) = (r.left - avant.left, r.top - avant.top);
-            self.update_image(board_id, id, |i| {
-                i.x += dx;
-                i.y += dy;
-            });
-            return;
-        }
-        self.update_annotation(board_id, id, |a| match a {
-            Annotation::Membrane {
+    /// Le cadre d'une membrane, son contenu laissé où il est.
+    fn poser_le_cadre(&mut self, board_id: &str, id: &str, r: Rect) {
+        self.update_annotation(board_id, id, |a| {
+            if let Annotation::Membrane {
                 x,
                 y,
                 width,
                 height,
                 ..
-            } => (*x, *y, *width, *height) = (r.left, r.top, r.width, r.height),
-            autre => {
-                let avant = autre.bounds();
-                autre.translate(r.left - avant.left, r.top - avant.top);
+            } = a
+            {
+                (*x, *y, *width, *height) = (r.left, r.top, r.width, r.height);
             }
         });
-    }
-}
-
-fn feuille(id: String, r: Rect) -> Bloc {
-    Bloc {
-        id,
-        largeur: r.width,
-        hauteur: r.height,
-        enfants: Vec::new(),
-        titree: false,
     }
 }
 

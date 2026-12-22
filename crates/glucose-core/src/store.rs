@@ -44,7 +44,7 @@ mod boards;
 mod bouts;
 mod catalog;
 pub mod choix;
-mod colonnes;
+pub mod colonnes;
 mod dates;
 pub(crate) mod domains;
 mod double;
