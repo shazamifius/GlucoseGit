@@ -54,6 +54,8 @@ qu'une IA peut parcourir comme vous.
 | **Lisible par une IA** | une IA lit et écrit votre document par la même porte que vous (MCP), voit ce qui a changé, qui a écrit quoi et quand — et chaque geste d'une IA s'annule d'un `Ctrl+Z`. | 23 outils à la porte, chacun avec son geste en face pour vous, une table que deux épreuves tiennent ; le `Ctrl+Z` d'un geste d'IA, éprouvé. |
 | **L'interface s'efface** | monochrome et plate. **La couleur appartient à ce que vous posez.** | un choix, pas une mesure. |
 
+Les commandes pour refaire ces mesures chez vous : [Mesuré, pas affirmé](#mesuré-pas-affirmé).
+
 ## Ce qu'on y fait
 
 Tout ce qui change le document s'annule par `Ctrl+Z`. Le détail, touche par touche : le [guide](GUIDE.md).

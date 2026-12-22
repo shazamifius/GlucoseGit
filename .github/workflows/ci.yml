@@ -161,6 +161,7 @@ jobs:
 
       # BARRE-1 : regarder le vrai Glucose sous un vrai Windows. Le développement se fait sous
       # NixOS : c'est la seule image de Windows qu'on ait (fiche 85).
+      # Ces deux étapes sont une photo, pas une épreuve : elles seules peuvent échouer sans rien bloquer.
       - name: Regarder Glucose sous Windows
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         continue-on-error: true
