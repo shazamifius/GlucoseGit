@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "230 — le bas d'une rangée s'arrondit à part",
+  "fichier": "crates/glucose-desktop/src/renderer/scale.rs",
+  "avant": "(x, haut, l, (y + h).round() - haut)",
+  "apres": "(x, haut, l, h.round())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_230"
+  ]
+ },
+ {
+  "nom": "230 — la plaque du canevas s'arrondit à part",
+  "fichier": "crates/glucose-desktop/src/renderer/card/ornament.rs",
+  "avant": "        rangee(plaque_de_code(at, layout)),",
+  "apres": "        plaque_de_code(at, layout),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_230"
+  ]
+ },
+ {
+  "nom": "230 — la barre du canevas s'arrondit à part",
+  "fichier": "crates/glucose-desktop/src/renderer/card/ornament.rs",
+  "avant": "        rangee(barre_de_citation(at, layout)),",
+  "apres": "        barre_de_citation(at, layout),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_230"
+  ]
+ },
+ {
+  "nom": "230 — la barre des vecteurs s'arrondit à part",
+  "fichier": "crates/glucose-desktop/src/renderer/card/ornament.rs",
+  "avant": "v.rectangle_net(rangee(barre_de_citation((left, y), layout)), encre)",
+  "apres": "v.rectangle_net(barre_de_citation((left, y), layout), encre)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_230"
+  ]
+ },
+ {
+  "nom": "230 — la plaque des vecteurs s'arrondit à part",
+  "fichier": "crates/glucose-desktop/src/renderer/card/vecteurs.rs",
+  "avant": "            rangee(plaque_de_code((gauche, y), layout)),",
+  "apres": "            plaque_de_code((gauche, y), layout),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_230"
+  ]
+ },
+ {
+  "nom": "230 — le surlignage tombe entre deux pixels",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/draw.rs",
+  "avant": "    Some(rangee((",
+  "apres": "    Some(((",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_230"
+  ]
+ }
+]

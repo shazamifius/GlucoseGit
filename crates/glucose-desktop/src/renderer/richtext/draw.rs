@@ -16,6 +16,7 @@ use crate::portee::Portee;
 use crate::renderer::math::MathRenderer;
 use crate::renderer::pass::Pass;
 use crate::renderer::push_rounded_rect;
+use crate::renderer::scale::rangee;
 use crate::typography::Face;
 use glucose_core::text::{BlockKind, Selection};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
@@ -189,7 +190,12 @@ pub(crate) fn boite_de_la_selection(
     if end > line.end {
         to += ctx.typography.advance(' ', font, Face::Regular);
     }
-    Some((at.0 + from, at.1, (to - from).max(0.0), line_height))
+    Some(rangee((
+        at.0 + from,
+        at.1,
+        (to - from).max(0.0),
+        line_height,
+    )))
 }
 
 /// Le fond d'un `` `code` `` : la valeur de la référence, dite en multiples du corps.

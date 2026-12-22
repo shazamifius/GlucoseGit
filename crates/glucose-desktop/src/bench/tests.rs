@@ -295,7 +295,9 @@ fn test_les_definitions_de_reference_incluent_la_4k() {
 /// **Puis, le 15/12** (🐞 113, fiche 345) : le fond de la mini-carte est deux tampons, le cadre et le
 /// contenu sur fond transparent — le pointillé d'un dossier composé une fois de plus : 44 pixels, d'un
 /// niveau sur 255 au plus (1688-1710 × 826-841) ; mesuré, pas supposé.
-const EMPREINTE_TEMOIN: &str = "0bbccb4e6aa9a630";
+/// **Puis, le 22/12** (🐞 230, fiche 483) : la barre de la citation est d'un seul tenant, son filet a disparu et son bas
+/// tombe sur un pixel entier — 4 pixels (1284-1285 × 169 et 208) ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN: &str = "f3aa2edc6ee41121";
 
 #[test]
 fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
@@ -432,7 +434,9 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// **Puis, le 15/12** (🐞 114, fiche 341) : la mini-carte peint chaque texte de la couleur de son
 /// halo (un gris ici : la scène n'a pas d'avis de l'IA), une note de son papier — 1 317 pixels, tous
 /// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
-const EMPREINTE_TEMOIN_SELECTION: &str = "0653251452aa01a2";
+/// **Puis, le 22/12** (🐞 230, fiche 483) : la barre de la citation est d'un seul tenant, son filet a disparu et son bas
+/// tombe sur un pixel entier — 4 pixels (1284-1285 × 169 et 208) ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN_SELECTION: &str = "f6bf748976d8ecd1";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -565,7 +569,9 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// **Puis, le 21/12** (🐞 190, fiche 428) : le menu compte le retrait de ses rangées dans sa
 /// largeur, comme le dessin le pose ; il s'élargit de 8 points, et le raccourci est à la même
 /// distance du bord droit que le libellé du gauche. Regardé.
-const EMPREINTE_TEMOIN_MENU: &str = "82185702708e9edb";
+/// **Puis, le 22/12** (🐞 230, fiche 483) : la barre de la citation est d'un seul tenant, son filet a disparu et son bas
+/// tombe sur un pixel entier — 4 pixels (1284-1285 × 169 et 208) ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN_MENU: &str = "9372fb1e9364eb96";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {

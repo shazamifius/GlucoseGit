@@ -1,5 +1,7 @@
 //! Ce qu'une ligne peut dessiner hors de sa boîte (LIGNE-1, fiche 73 § 7).
 
+mod rangees;
+
 use super::carte_en_vecteurs;
 use crate::renderer::card::TextCard;
 use crate::renderer::pass::{Clip, Pass};

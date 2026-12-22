@@ -17,6 +17,7 @@ use crate::renderer::pass::Pass;
 use crate::renderer::richtext::{
     ink_of, mode_of, place_d_une_formule, retrait_d_ornement, TextLayout, VisualLine,
 };
+use crate::renderer::scale::rangee;
 use crate::renderer::vectoriel::Vectoriel;
 use crate::typography::{Face, TextStyle};
 use glucose_core::text::BlockKind;
@@ -231,7 +232,7 @@ pub(super) fn ordinal_label(n: u32, buf: &mut [u8; ORDINAL_MAX]) -> &str {
 fn draw_quote_bar(pixmap: &mut PixmapMut, at: (f32, f32), layout: &CardLayout, tint: (u8, u8, u8)) {
     fill(
         pixmap,
-        barre_de_citation(at, layout),
+        rangee(barre_de_citation(at, layout)),
         encre_d_ornement(tint),
     );
 }
@@ -265,7 +266,11 @@ pub(super) fn draw_code_plate(
     at: (f32, f32),
     layout: &CardLayout,
 ) {
-    fill(pixmap, plaque_de_code(at, layout), ctx.theme.code_bg);
+    fill(
+        pixmap,
+        rangee(plaque_de_code(at, layout)),
+        ctx.theme.code_bg,
+    );
 }
 
 /// La boîte de la plaque d'une ligne de code.
@@ -415,7 +420,7 @@ pub(super) fn ornement_en_vecteurs<V: Vectoriel>(
             let (label, at, style) = numero(ctx, (left, y), layout, (n, card.tint), &mut buf);
             v.texte(ctx.typography, at, label, style);
         }
-        BlockKind::Quote => v.rectangle_net(barre_de_citation((left, y), layout), encre),
+        BlockKind::Quote => v.rectangle_net(rangee(barre_de_citation((left, y), layout)), encre),
         BlockKind::Rule | BlockKind::TableRule => {
             v.rectangle_net(filet((left, y), layout), encre);
             return true;

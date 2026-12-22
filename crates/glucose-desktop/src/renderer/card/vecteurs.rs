@@ -17,6 +17,7 @@ use super::{encre_de_la_ligne, poser, CardLayout, TextCard};
 use crate::renderer::pass::Pass;
 use crate::renderer::richtext::draw::{boite_de_la_selection, ligne_en_vecteurs};
 use crate::renderer::richtext::{font_of, indent_of, TextLayout, VisualLine};
+use crate::renderer::scale::rangee;
 use crate::renderer::vectoriel::Vectoriel;
 use glucose_core::text::{BlockKind, Selection};
 use tiny_skia::Color;
@@ -156,7 +157,10 @@ fn ligne_en_vecteurs_de_carte<V: Vectoriel>(
     let gauche = left + layout.pad_x;
     let debut = gauche + indent_of(line.kind, layout.indent);
     if line.kind == BlockKind::Code {
-        v.rectangle_net(plaque_de_code((gauche, y), layout), ctx.theme.code_bg);
+        v.rectangle_net(
+            rangee(plaque_de_code((gauche, y), layout)),
+            ctx.theme.code_bg,
+        );
         let mut buf = [0u8; ORDINAL_MAX];
         let marge = numero_de_ligne(ctx, (gauche, y), layout, (text, line), &mut buf);
         if let Some((numero, place, style)) = marge {

@@ -190,6 +190,17 @@ fn remplir(
     }
 }
 
+/// **Une rangée d'une pile de lignes, sur la grille de pixels** (SCALE-4, 🐞 230) : la plaque d'un bloc de code, la barre
+/// d'une citation, le surlignage d'une sélection.
+///
+/// Ses deux **bords** s'arrondissent, pas son haut et sa hauteur : le bas d'une rangée et le haut de la suivante sont le
+/// même nombre, donc le même pixel. Arrondis chacun de leur côté, ils laissaient un filet vide, ou doublé, toutes les
+/// deux ou trois lignes.
+pub(crate) fn rangee((x, y, l, h): (f32, f32, f32, f32)) -> (f32, f32, f32, f32) {
+    let haut = y.round();
+    (x, haut, l, (y + h).round() - haut)
+}
+
 /// Le même rectangle, ramené sur la grille de pixels, ou `None` s'il n'a pas de sens.
 pub(crate) fn on_pixel_grid(r: tiny_skia::Rect) -> Option<tiny_skia::Rect> {
     tiny_skia::Rect::from_xywh(
