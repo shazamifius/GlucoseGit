@@ -393,6 +393,10 @@ jobs:
         shell: bash
         run: curl -sSfL -o "$RUNNER_TEMP/tauri-setup.exe" https://github.com/shazamifius/GlucoseGit/releases/download/v1.0.2-beta.1/Glucose_1.0.2-beta.1_x64-setup.exe
 
+      # Ce que l'épreuve attend sans fin, si elle se trompe de processus (fiche 489).
+      - name: Les enfants d'un processus, sans ceux d'un mort
+        shell: pwsh
+        run: ./outils/installeur/commun_epreuve.ps1
       - name: La vie entière de Glucose sous Windows
         shell: pwsh
         run: ./outils/installeur/eprouver.ps1 -Tauri "$env:RUNNER_TEMP\tauri-setup.exe" -Installeur $env:INSTALLEUR_N -Version $env:VN -Serveur "$env:RUNNER_TEMP\serveur" -VersionSuivante $env:VN1

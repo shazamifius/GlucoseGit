@@ -33,10 +33,17 @@ function Lancer([string] $programme, [string[]] $arguments) {
     $p
 }
 
-# Attend les processus qu'un processus a lancés : un désinstalleur NSIS se recopie et se relance,
-# une mise à jour lance l'installeur puis se ferme.
+# **Les processus qu'un processus a lancés** : ceux qui portent son numéro et sont nés après lui. Windows redonne le numéro
+# d'un processus mort : l'orphelin d'un autre (vctip, laissé par le compilateur de Visual C++) passait pour le sien, et l'épreuve
+# l'attendait dix minutes (CI du 22/12, fiche 489).
+function EnfantsDe([int] $numero, [datetime] $naissance, $processus) {
+    $processus | Where-Object { $_.ParentProcessId -eq $numero -and $_.CreationDate -ge $naissance }
+}
+
+# Attend ses enfants : un désinstalleur NSIS se recopie et se relance, une mise à jour lance l'installeur puis se ferme.
 function AttendreSesEnfants($parent) {
-    Get-CimInstance Win32_Process -Filter "ParentProcessId=$($parent.Id)" | ForEach-Object {
+    $lances = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($parent.Id)"
+    EnfantsDe $parent.Id $parent.StartTime $lances | ForEach-Object {
         $enfant = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue
         if ($enfant) {
             $null = $enfant.Handle
