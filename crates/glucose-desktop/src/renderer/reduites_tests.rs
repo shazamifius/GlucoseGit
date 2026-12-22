@@ -10,7 +10,7 @@ use tiny_skia::Pixmap;
 
 const ECRAN: (u32, u32) = (1440, 900);
 /// La marge de la membrane : une minimisée recule d'une marge et en compte deux de plus que sa
-/// place utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin (le chef, 10/12).
+/// place utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin.
 const P: f64 = glucose_core::membrane_space::MARGE_DE_MEMBRANE;
 
 /// Une minimisée de 200 × 200 en (100, 200), qui porte une membrane rouge de 800 × 800 à son
@@ -580,7 +580,7 @@ fn echelle_de_la_grande(app: &mut crate::app::GlucoseApp) -> f64 {
     app.renderer.reduites.de("grande").expect("réduite").echelle
 }
 
-/// **Sortir d'une minimisée en glissant** (fiche 278, règle du chef du 09/12) : un nœud tenu est en
+/// **Sortir d'une minimisée en glissant** (fiche 278, règle) : un nœud tenu est en
 /// transit. Tiré à 600 pixels, il franchit la boîte, reprend sa taille vraie sous la main, et le
 /// contenu resté dedans n'a pas bougé — pendant le glisser comme après. Un `Ctrl+Z` le rend dedans.
 #[test]
@@ -699,7 +699,7 @@ fn mode_3_la_poignee_d_une_minimisee_dezoome_puis_etire() {
     );
 }
 
-/// **La sélection est un seul objet en transit : le curseur décide** (règle du chef, 09/12). Deux
+/// **La sélection est un seul objet en transit : le curseur décide** (règle). Deux
 /// nœuds de la minimisée glissés ensemble sortent ensemble quand la main franchit la boîte, d'un
 /// bloc (leur écart vrai est gardé, leurs tailles sont les vraies), et rentrent ensemble — jamais
 /// un dedans et un dehors.
@@ -814,7 +814,7 @@ fn boite_de(app: &crate::app::GlucoseApp, id: &str) -> glucose_core::geometry::R
         .expect("une boîte")
 }
 
-/// **Ce qu'on voit au moment du lâcher est ce qui reste** (le chef, 09/12) : la boîte d'une minimisée
+/// **Ce qu'on voit au moment du lâcher est ce qui reste** : la boîte d'une minimisée
 /// tirée par sa poignée est la même juste avant et juste après le lâcher, à toute échelle de vue,
 /// avec ou sans contenu ; et un Ctrl+Z rend celle du départ.
 #[test]
@@ -847,7 +847,7 @@ fn mode_3_la_boite_au_lacher_est_celle_qu_on_tenait() {
     }
 }
 
-/// **Franchir la boîte lance l'entrée animée** (Mary) : tenu dans la minimisée, rien ; la main en
+/// **Franchir la boîte lance l'entrée animée** : tenu dans la minimisée, rien ; la main en
 /// sort, l'objet prend en douceur sa taille vraie.
 #[test]
 fn mode_3_l_objet_tenu_qui_franchit_la_boite_lance_son_entree() {
@@ -862,7 +862,7 @@ fn mode_3_l_objet_tenu_qui_franchit_la_boite_lance_son_entree() {
     );
 }
 
-/// **Ce qu'on attrape au bord d'une minimisée pleine ne dépend pas du zoom** (L4, ordre du chef du
+/// **Ce qu'on attrape au bord d'une minimisée pleine ne dépend pas du zoom** (L4, ordre du
 /// 09/12) : « grande » remplit exactement `m` ; le clic à 1 pixel dehors, sur le bord et à 1 pixel
 /// dedans prend les mêmes nœuds à l'échelle 1 et à 2,07 (celle du pilote).
 #[test]

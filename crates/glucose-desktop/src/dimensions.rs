@@ -2,7 +2,7 @@
 //!
 //! `image::ImageReader::into_dimensions` lit **tout** un JPEG pour en dire la taille : son décodeur
 //! commence par `read_to_end` (`image` 0.25, `codecs/jpeg/decoder.rs`). Un dossier de 150 photos
-//! d'appareil (7,8 Mo chacune) figeait l'image 540 ms à froid, sur le disque NVMe de son poste
+//! d'appareil (7,8 Mo chacune) figeait l'image 540 ms à froid, sur le disque NVMe d'un poste
 //! (mesuré au pilote le 25/11) ; 600 photos, plus de deux secondes, et bien plus sur un disque
 //! dur, une clé ou un partage réseau. La taille d'un JPEG est dans son marqueur `SOFn`, avant
 //! les données de l'image : on y va de segment en segment, en sautant chaque charge.

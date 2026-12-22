@@ -3,7 +3,7 @@
 //! Extrait de [`super`], qui approche des six cents lignes : la question n'est pas celle de la
 //! pose, mais celle de la mémoire qu'elle coûte. Sur un téléphone, la carte graphique n'a pas de
 //! mémoire à elle — chaque texture est prise sur celle du système, la même que celle des autres
-//! applications. Son téléphone s'est figé tout entier sans qu'aucune ligne ne dise ce que
+//! applications. Un téléphone s'est figé tout entier sans qu'aucune ligne ne dise ce que
 //! Glucose y tenait.
 
 use super::SceneGpu;

@@ -1,4 +1,4 @@
-//! **Le texte serré défile dans sa boîte** (🐞 192 A, fiche 438 ; la mesure (d) du chef du 21/12).
+//! **Le texte serré défile dans sa boîte** (🐞 192 A, fiche 438 ; la mesure (d)).
 //!
 //! Un texte se montre jusqu'au premier mur sous lui ([`plafond_au_mur`] : une photo verrouillée, le
 //! bord du monde) ; ce que son contenu, mis en page sur cette machine, demande de plus défile dans
@@ -258,7 +258,7 @@ pub(super) fn dans_la_fenetre(
 ///
 /// Sa lueur la lit ici. Elle lisait le document, et gardait pendant toute la saisie la hauteur
 /// d'avant : dès qu'une ligne s'ajoutait, son arrondi, plus serré que celui du nœud, sortait
-/// du contour blanc en haut à gauche (son essai du 9/11 sous niri, fiche 100).
+/// du contour blanc en haut à gauche (essai du 9/11 sous niri, fiche 100).
 pub(crate) fn boite_montree(
     (typographie, math, mises_en_page): (&Typography, &MathRenderer, &MisesEnPage),
     ann: &glucose_core::types::Annotation,

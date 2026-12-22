@@ -1,7 +1,7 @@
 //! **Les vidéos** (VIDEO-1, fiche 169 ; l'étude, fiche 160) : un nœud photo dont les octets sont
 //! une vidéo (`is_video`, déjà dans le format). Son image fixe est sa première image — pyramide,
 //! aperçu, export la traitent en photo ; elle joue au clic sur ▶, le son coupé jusqu'au clic sur
-//! son icône (sa réponse du 25/11, `relais-q-videos`).
+//! son icône (demande du 25/11).
 //!
 //! Les décodeurs sont ceux du système (la voie A de la fiche 160) : aucun poids livré, aucune
 //! licence de codec à porter, la carte graphique décode. Linux (GStreamer), Android

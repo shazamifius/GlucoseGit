@@ -79,7 +79,7 @@ fn rejoindrait(app: &GlucoseApp) -> Option<Ensuite> {
     }
 }
 
-/// **Le presse-papiers vide, le code se tape** (sa note du 23/11 : *« un emplacement texte pour
+/// **Le presse-papiers vide, le code se tape** (demande du 23/11 : *« un emplacement texte pour
 /// pouvoir écrire à la main »*) : « Rejoindre… » ouvre un champ vide ; le code tapé, Entrée rejoint
 /// sa salle, par la porte du document qu'on quitte. **L'envers** : la loi d'avant ne lisait que le
 /// presse-papiers — vide, elle répondait « aucun code » par la question de Collaborer, sans rien

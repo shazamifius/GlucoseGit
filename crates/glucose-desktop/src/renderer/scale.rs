@@ -23,7 +23,7 @@
 //! gris de son encre**. Un nœud de texte la lit par [`WorldScale::draws_detail`] (le gris de ses
 //! lignes, fiche 95) ; tout autre texte du canevas, par sa taille, dans la typographie (fiche 96).
 //! Jusqu'aux fiches 95 et 96, un élément se dessinait **simplifié** sous ce seuil — son cadre,
-//! sans son texte ; sa parole du 8/11 : *« pas de LOD, pas de simplification »*.
+//! sans son texte ; demande du 8/11 : *« pas de LOD, pas de simplification »*.
 
 /// Le facteur de zoom d'une passe de rendu, et la seule façon d'en dériver une longueur.
 ///
@@ -95,7 +95,7 @@ impl WorldScale {
     /// Ce qu'un lien multiplie à ses longueurs d'écran et à son opacité : de près, il garde son
     /// épaisseur d'écran (le `non-scaling-stroke` de Tauri) ; plus loin que la taille réelle, il est
     /// **une chose du monde**, épaisse d'autant d'unités qu'il a de pixels à la taille réelle, qui
-    /// rétrécit avec les lettres qu'il relie et pâlit d'autant — sans saut au passage (sa parole du
+    /// rétrécit avec les lettres qu'il relie et pâlit d'autant — sans saut au passage (demande du
     /// 9/11 : *« de base, les liens sont très transparents ; dès qu'on s'approche d'un bloc de
     /// texte, ils apparaissent »*).
     /// **Aucune constante** : le seuil est l'identité du monde et de l'écran. Le seuil du gris

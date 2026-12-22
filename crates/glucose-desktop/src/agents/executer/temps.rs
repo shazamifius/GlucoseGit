@@ -2,7 +2,7 @@
 //! — chaque geste, qui l'a fait, ce qu'il a changé, ce qu'on en a écrit — et attacher un écrit à
 //! un geste.
 //!
-//! Sa parole du 12/11/2026 : *« on UTILISE la Time Machine : c'est la vraie invention de Glucose
+//! Demande du 12/11/2026 : *« on UTILISE la Time Machine : c'est la vraie invention de Glucose
 //! […] tout le système IA se basera là-dessus »*, et *« pourquoi pas avoir parfois plus d'info que
 //! juste un simple geste, mais vraiment des écrits de ce qu'une IA comprend de ce geste, et
 //! pourquoi c'est important »*. L'écrit ne touche pas le geste : il s'y attache, comme une note de

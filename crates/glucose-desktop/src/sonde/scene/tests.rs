@@ -268,7 +268,7 @@ fn le_curseur_d_un_participant_et_une_arrivee_salissent_leur_place() {
     let curseur = |x| CurseurDuPair {
         monde: (x, 600.0),
         couleur: [200, 40, 40],
-        nom: "Mary".into(),
+        nom: "Lina".into(),
     };
     let arrivage = Arrivage {
         numero: 1,

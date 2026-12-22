@@ -2,7 +2,7 @@
 //!
 //! # Le défaut
 //!
-//! Son essai du 9/11 sous niri : *« IMPOSSIBLE de copier-coller une image dans Glucose, ainsi que
+//! Essai du 9/11 sous niri : *« IMPOSSIBLE de copier-coller une image dans Glucose, ainsi que
 //! TOUT le système de glisser-déposer »*, et copier un texte de Glucose vers Discord, impossible.
 //! Glucose est une fenêtre Wayland (c'est ce que `winit` ouvre dès que `WAYLAND_DISPLAY` existe),
 //! mais il ne parlait au presse-papiers que par X11 ([`super::selection_x11`], `arboard`), donc par

@@ -1,4 +1,4 @@
-//! **Réparer quand il dit oui** (fiche 334 ; sa note `text-pjur-3447`, 11/12) : la réparation de
+//! **Réparer quand il dit oui** (fiche 334 ; demande du 11/12) : la réparation de
 //! la fiche 330 ne se fait plus seule à l'ouverture. Le scribe garde les en-têtes retrouvés
 //! entiers ; quand la réponse est « Oui », il range l'original entier, récrit leurs seize octets,
 //! et rend ce qu'ils disaient avant et après — de quoi la défaire (`Ctrl+Z`) et la refaire.

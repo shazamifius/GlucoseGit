@@ -1,0 +1,70 @@
+[
+ {
+  "nom": "PERSONNE — un surnom revient dans un commentaire",
+  "fichier": "crates/glucose-desktop/src/parente/liens.rs",
+  "avant": "//! **PARENTE-4 — ce que l'IA dit des flèches du tableau** (fiche 107) : la sûreté que chaque flèche\n",
+  "apres": "//! **PARENTE-4 — ce que l'IA dit des flèches du tableau** (fiche 107) : la sûreté que chaque flèche (le ch\u0065f)\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "sans_connaitre_personne",
+   "mots_personnels"
+  ]
+ },
+ {
+  "nom": "PERSONNE — une date ne fait plus une parole",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "r.starts_with(|c: char| c.is_ascii_digit()))\n    })",
+  "apres": "r.starts_with('?'))\n    })",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "sans_connaitre_personne",
+   "mots_personnels"
+  ]
+ },
+ {
+  "nom": "PERSONNE — un nom dans un mot plus long compte",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "!s.starts_with(|c: char| c.is_alphanumeric() || c == '-')",
+  "apres": "!s.starts_with('?')",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "sans_connaitre_personne",
+   "mots_personnels"
+  ]
+ },
+ {
+  "nom": "PERSONNE — une note privée ne se voit plus",
+  "fichier": "crates/glucose-desktop/tests/cliquets_suite.rs",
+  "avant": "suites(\"text-\")",
+  "apres": "suites(\"texte-\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "sans_connaitre_personne",
+   "mots_personnels"
+  ]
+ }
+]

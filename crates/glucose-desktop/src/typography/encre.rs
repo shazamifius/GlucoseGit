@@ -3,7 +3,7 @@
 //!
 //! Vu de loin, un texte n'est plus des lettres : c'est un gris, celui de l'encre de ses lettres
 //! répartie sur la place qu'elles occupent. Glucose remplaçait ce texte par le cadre vide de son
-//! nœud (SCALE-2) ; sa parole du 8/11 : *« pas de LOD, pas de simplification »*, puis, devant la
+//! nœud (SCALE-2) ; demande du 8/11 : *« pas de LOD, pas de simplification »*, puis, devant la
 //! proposition, *« carrément d'accord pour le gris des lignes »*. Le gris se lit sur la police
 //! elle-même, aucune densité n'est choisie.
 //!

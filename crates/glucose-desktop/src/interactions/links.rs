@@ -145,7 +145,7 @@ pub(crate) fn adresse_web(adresse: &str) -> bool {
 }
 
 /// Ouvre une adresse dans le programme du système, l'adresse en argument, jamais dans une ligne
-/// de commande (🐞 153). Une épreuve n'ouvre rien sur son écran (comme DIAL-3) : elle note
+/// de commande (🐞 153). Une épreuve n'ouvre rien à l'écran (comme DIAL-3) : elle note
 /// l'adresse, que [`tests::pages_ouvertes`] rend.
 fn ouvrir_une_page(adresse: &str) -> bool {
     #[cfg(test)]
@@ -161,7 +161,7 @@ fn ouvrir_une_page(adresse: &str) -> bool {
 
 /// **Ouvre un dossier** dans l'explorateur du système.
 ///
-/// Une épreuve n'ouvre jamais rien sur son écran (comme DIAL-3) : elle rend `false`.
+/// Une épreuve n'ouvre jamais rien à l'écran (comme DIAL-3) : elle rend `false`.
 pub(crate) fn ouvrir_un_dossier(chemin: &std::path::Path) -> bool {
     #[cfg(test)]
     {

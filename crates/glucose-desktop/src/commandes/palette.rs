@@ -8,7 +8,7 @@
 //! panneau du storyboard suit le document : le clavier du PC et celui du téléphone écrivent par
 //! deux chemins, la palette n'en lit qu'un.
 //!
-//! # Tout se voit, en défilant (sa demande du 15/10)
+//! # Tout se voit, en défilant (demande du 15/10)
 //!
 //! *« Ce serait bien que dans la palette de commandes on ait ce truc-là de pouvoir scroller et
 //! voir tout. »* La palette montre une **fenêtre** de [`MONTRES`] commandes sur toutes celles

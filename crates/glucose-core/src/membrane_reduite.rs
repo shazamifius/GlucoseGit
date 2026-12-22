@@ -1,4 +1,4 @@
-//! **Ce que les membranes minimisées font voir** (fiche 278, tranche 3, Mary) : la membrane garde
+//! **Ce que les membranes minimisées font voir** (fiche 278, tranche 3) : la membrane garde
 //! sa taille, son contenu rapetisse pour y tenir.
 //!
 //! Les coordonnées vraies ne bougent jamais : chaque nœud reste où il est dans le document. Une
@@ -74,8 +74,8 @@ pub struct CarteDesReductions {
     pub par_rang: Vec<Option<u32>>,
     /// Les mêmes, par identifiant (les seuls nœuds réduits).
     pub par_id: HashMap<String, u32>,
-    /// **La minimisée du focus et l'échelle `k` qu'elle a hors du focus** (le chef, 10/12, sur la
-    /// note de Mary : « en mode focus on s'apercevra de rien ») : vue de l'intérieur, elle se
+    /// **La minimisée du focus et l'échelle `k` qu'elle a hors du focus** (sur
+    /// un retour d'usage : « en mode focus on s'apercevra de rien ») : vue de l'intérieur, elle se
     /// montre comme si elle ne l'était pas — son cadre est sa boîte ramenée à l'échelle 1.
     pub cadre_du_focus: Option<(String, f64)>,
 }
@@ -107,7 +107,7 @@ impl CarteDesReductions {
     }
 }
 
-/// **La boîte dessinée d'un nœud — l'unique définition** (décision du chef, 09/12, fiche 278) : là
+/// **La boîte dessinée d'un nœud — l'unique définition** (décision, fiche 278) : là
 /// où l'œil la voit, à l'échelle de sa minimisée s'il est dans une, sa boîte vraie sinon. Le lasso
 /// (`Board::pris_par`), cadrer la sélection (`Store::selection_bounds_dessinee`), Ctrl+F, l'écriture
 /// et le cadre du groupe passent par elle : ni copie, ni formule refaite ailleurs (fiche 299).

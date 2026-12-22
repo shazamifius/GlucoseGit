@@ -1,4 +1,4 @@
-//! **La flèche en double** (sa note du 24/11, `text-pxtg-2317` ; fiche 149 § 2) : deux flèches
+//! **La flèche en double** (demande du 24/11 ; fiche 149 § 2) : deux flèches
 //! aux mêmes bouts suivent le même itinéraire, et la seconde se cache exactement sous la première.
 
 use crate::types::{Annotation, ArrowPredicate, TextSelection};

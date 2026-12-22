@@ -1,4 +1,4 @@
-//! **Le mode d'une membrane** (fiche 278, Mary) : classique, étirée ou minimisée. On passe d'étirée à
+//! **Le mode d'une membrane** (fiche 278) : classique, étirée ou minimisée. On passe d'étirée à
 //! minimisée et inversement, **jamais d'un mode spécial vers classique** (`can_switch_mode`, hérité
 //! de Glucose Tauri, MEMB-1) ; un `Ctrl+Z` rend tout de même le mode d'avant — défaire n'est pas
 //! demander.

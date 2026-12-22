@@ -1052,7 +1052,7 @@ fn lueurs_des_deux_voies(
 
 /// **Pendant une saisie qui passe à la ligne, la lueur épouse la carte qui grandit** (fiche 100).
 ///
-/// Son essai du 9/11 sous niri : on écrit, la ligne passe, et le contour blanc se décroche d'une
+/// Essai du 9/11 sous niri : on écrit, la ligne passe, et le contour blanc se décroche d'une
 /// forme sombre en haut à gauche. La carte se dessine à la hauteur que pousse le texte qu'on
 /// écrit ; le document ne l'apprend qu'à la validation (TEXT-FIT-1), et la lueur lisait le
 /// document. Sur les deux voies, la lueur **pendant** la saisie doit être, au pixel près, celle

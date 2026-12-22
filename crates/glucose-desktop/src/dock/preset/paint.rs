@@ -1,4 +1,4 @@
-//! Le dessin du panneau MOOD BOARD (« Presets » dans Glucose Tauri, renommé à sa parole, fiche 71).
+//! Le dessin du panneau MOOD BOARD (« Presets » dans Glucose Tauri, renommé, fiche 71).
 
 use super::{layout_presets_panel, Contenu, PresetRowLayout, SectionSuivie, CREATE_LABEL};
 use crate::dock::paint::{Brush, ButtonLook};

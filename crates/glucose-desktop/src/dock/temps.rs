@@ -110,7 +110,7 @@ impl TempsUi {
     /// **Ce que le panneau dit du geste regardé** (MAIN-1, NOTE-1) : qui l'a fait, puis chacun de
     /// ses écrits — une ligne chacun. Rien au présent : on y regarde l'état, pas un geste.
     ///
-    /// La première marche, la plus simple : sa parole du 12/11/2026 demande de revoir l'interface
+    /// La première marche, la plus simple : demande du 12/11/2026 demande de revoir l'interface
     /// de la Time Machine pour tout y voir — l'IA, ses écrits —, mais le fonctionnement d'abord.
     pub fn detail(&self) -> Vec<String> {
         let Some(k) = self.regarde.filter(|&k| k > 0) else {

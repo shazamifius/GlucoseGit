@@ -126,7 +126,7 @@ fn une_entree(graine: u64) -> Vec<u8> {
     }
 }
 
-/// **L'essai différentiel** (le chef, 11/12 22 h 10) : trois mille entrées au hasard, chacune
+/// **L'essai différentiel** : trois mille entrées au hasard, chacune
 /// compressée par `miniz_oxide` à un niveau au hasard, décodées par le noyau : identiques à
 /// l'octet. Les morceaux de son document, eux, se jouent sur une copie
 /// (`examples/inflate_sur_une_copie.rs`, fiche 340).

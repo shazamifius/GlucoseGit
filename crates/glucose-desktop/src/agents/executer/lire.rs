@@ -3,7 +3,7 @@
 //!
 //! # MCP-DOSSIER — ce qu'un humain voit d'un dossier, une IA le lit (fiche 133)
 //!
-//! Sa note du 23/11 : *« lorsque tu auras réparé le MCP, on pourra renommer archive »* ; celle
+//! Demande du 23/11 : *« lorsque tu auras réparé le MCP, on pourra renommer archive »* ; celle
 //! d'une IA qui s'en servait, le 22/11 : *« les dossiers sont invisibles pour une IA »*, *« aucun
 //! outil ne permet de renommer un dossier ou un onglet »*, *« quand tu entres dans le dossier, la
 //! réponse dit encore Canvas Principal ; elle renvoie une liste vide sans aucune erreur »*.

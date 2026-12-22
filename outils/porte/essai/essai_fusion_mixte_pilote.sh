@@ -8,7 +8,7 @@
 #
 # 1. Alice (d'avant) partage, Bob (d'après) rejoint ; l'IA d'Alice pose « m » : Bob le voit. Alice
 #    se relance une fois, encore d'avant : une version d'avant ne retient le nom de sa salle qu'en y
-#    revenant (le défaut réparé avec la fiche 367) — comme son PC, revenu cent fois.
+#    revenant (le défaut réparé avec la fiche 367) — comme un PC, revenu cent fois.
 # 2. Le croisement : Bob colore tout en rouge (Ctrl+A, la palette) ; aussitôt après,
 #    l'IA d'Alice récrit le texte de « m » — le rouge ne lui est pas encore arrivé. La salle numérote
 #    le rouge d'abord. Bob (par champ) garde les deux ; Alice (nœud entier) son texte sans le rouge —

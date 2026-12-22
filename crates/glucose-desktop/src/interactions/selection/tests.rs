@@ -1,4 +1,4 @@
-//! MEMB-SEL-1 — sélectionner dans une membrane (sa note du 24/11, `text-g420-2316`).
+//! MEMB-SEL-1 — sélectionner dans une membrane (demande du 24/11).
 
 use crate::app::GlucoseApp;
 use glucose_core::types::{Annotation, Viewport};

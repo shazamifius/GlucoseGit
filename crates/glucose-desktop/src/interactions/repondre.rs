@@ -1,4 +1,4 @@
-//! **Répondre à un nœud, en un geste — pour sa main comme pour une IA** (sa note du 24/11 : *« le
+//! **Répondre à un nœud, en un geste — pour sa main comme pour une IA** (demande du 24/11 : *« le
 //! truc réponse existe pas »*, *« IA et humain doivent avoir les mêmes droits »* ; fiche 201).
 //!
 //! Une seule loi pose une réponse : le texte à la place libre la plus proche du nœud

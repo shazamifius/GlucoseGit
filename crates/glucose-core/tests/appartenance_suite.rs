@@ -269,7 +269,7 @@ fn trois_photos_au_bord(s: &mut Store, b: &str) {
 }
 
 /// **MEMB-9 — une membrane tracée prend ce qu'elle entoure, par la loi du dépôt** (fiche 134
-/// § 12, sa note du 23/11 au soir) : ce dont le centre est dedans y entre, le reste reste libre ;
+/// § 12, demande du 23/11 au soir) : ce dont le centre est dedans y entre, le reste reste libre ;
 /// un seul `Ctrl+Z` défait la pose et l'adoption. **Et l'envers** : la pose seule — l'outil
 /// d'avant — ne prenait rien, ses « Groupe » restaient vides.
 #[test]

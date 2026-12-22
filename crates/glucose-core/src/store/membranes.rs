@@ -136,8 +136,8 @@ pub(super) fn membrane_d_accueil(board: &Board, id: &str) -> Option<String> {
 }
 
 impl Store {
-    /// **MEMB-9 — une membrane qu'on trace prend ce qu'elle entoure** (fiche 134 § 12 ; sa note
-    /// du 23/11 au soir, `text-kpll-356`). Ses sœurs — les nœuds de la membrane qui la contient,
+    /// **MEMB-9 — une membrane qu'on trace prend ce qu'elle entoure** (fiche 134 § 12 ; demande
+    /// du 23/11 au soir). Ses sœurs — les nœuds de la membrane qui la contient,
     /// ou libres comme elle — y passent quand **la loi du dépôt** les y range : la plus petite
     /// membrane qui contient leur centre ([`reconcile_membership`]). C'est l'appartenance qu'ils
     /// auraient si on les y lâchait, et celle du dossier tracé au même endroit (son emprise juge

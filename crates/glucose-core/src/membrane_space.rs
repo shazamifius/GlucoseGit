@@ -106,8 +106,8 @@ pub fn children_by_membrane<'a>(
     out
 }
 
-/// **Le point fixe d'une minimisée : son coin intérieur**, le coin plus la marge (le chef, 10/12
-/// 18 h 37). Elle réduit son contenu autour de lui, `p ↦ P + k·(p − P)` : un nœud à la marge du
+/// **Le point fixe d'une minimisée : son coin intérieur**, le coin plus la marge.
+/// Elle réduit son contenu autour de lui, `p ↦ P + k·(p − P)` : un nœud à la marge du
 /// bord ou plus loin y reste, réduit ou non — à gauche et en haut comme à droite et en bas.
 pub fn point_fixe(boite: Rect) -> (f64, f64) {
     let m = MARGE_DE_MEMBRANE;
@@ -125,7 +125,7 @@ pub fn content_extent(membrane_rect: Rect, children: &[&SpaceItem]) -> (f64, f64
     (w.max(0.0), h.max(0.0))
 }
 
-/// **Échelle du contenu d'une minimisée** (la marge de membrane, [`MARGE_DE_MEMBRANE`] ; le chef, 10/12) :
+/// **Échelle du contenu d'une minimisée** (la marge de membrane, [`MARGE_DE_MEMBRANE`]) :
 /// `k = min(1, (L − 2m)/(éX − m), (H − 2m)/(éY − m))`, l'étendue `é` comptée depuis le coin
 /// ([`content_extent`]). Réduit autour du point fixe ([`point_fixe`]), le contenu tient dans la boîte
 /// moins sa marge des quatre côtés ; en focus (la boîte `1/k` fois plus grande), elle grandit d'autant.

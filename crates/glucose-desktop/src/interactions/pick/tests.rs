@@ -301,7 +301,7 @@ fn test_titre_sel_un_clic_dans_le_corps_valide_le_titre() {
     assert_eq!(titre, "Eau salée");
 }
 
-/// **FOCUS-2 — le double-clic dans le vide d'une membrane y fait entrer** (sa réponse du 07/12 à
+/// **FOCUS-2 — le double-clic dans le vide d'une membrane y fait entrer** (demande du 07/12 à
 /// `q-focus-double-clic-0712`) ; sur son titre, il le modifie toujours.
 #[test]
 fn test_focus_2_le_double_clic_dans_le_vide_entre_sur_le_titre_le_modifie() {

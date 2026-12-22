@@ -1,4 +1,4 @@
-//! **La copie de secours en `.md`** (conformité NASA, étape 4 ; sa note du 23/11) : à sa demande
+//! **La copie de secours en `.md`** (conformité NASA, étape 4 ; demande du 23/11) : à sa demande
 //! seulement — jamais cochée par défaut —, tout le texte du document se recopie en Markdown dans un
 //! dossier de son choix, dès que le document se tait quelques secondes. Sens unique : Glucose écrit,
 //! ne relit jamais. La loi (quels fichiers) est dans le noyau ; ici, quand l'écrire, et la fenêtre.

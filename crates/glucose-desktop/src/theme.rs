@@ -177,7 +177,7 @@ pub struct Theme {
     /// Le corps, les puces et les formules.
     pub card_body: Color,
     /// **Le papier d'un texte** : ce que le bloc peint sous ses lettres, partout — sur le canevas,
-    /// dans une membrane de n'importe quelle couleur, dans le mode Focus. Sa parole du 11/11/2026 :
+    /// dans une membrane de n'importe quelle couleur, dans le mode Focus. Demande du 11/11/2026 :
     /// *« il faudrait abandonner l'idée du background d'un texte : je préfère qu'il soit TOUJOURS
     /// gris »*, *« le gris sombre et neutre des blocs d'aujourd'hui »* — la valeur du canevas, sur
     /// laquelle un bloc se posait. La couleur qu'on choisit pour un texte va à son halo (fiche 105).

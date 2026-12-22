@@ -1,5 +1,5 @@
-//! **🐞 188 : une épaisseur absurde lue dans un fichier ne cache plus le tableau** (le chef du 18/12
-//! à 8 h 36, fiche 425). Un fichier ne porte pas ce qu'aucun geste ne pose : l'épaisseur lue est
+//! **🐞 188 : une épaisseur absurde lue dans un fichier ne cache plus le tableau** (fiche
+//! 425). Un fichier ne porte pas ce qu'aucun geste ne pose : l'épaisseur lue est
 //! ramenée à la plus épaisse du réglage (5, celle de Tauri), Glucose le dit, le fichier n'est pas
 //! réenregistré en silence, et les nœuds se voient.
 

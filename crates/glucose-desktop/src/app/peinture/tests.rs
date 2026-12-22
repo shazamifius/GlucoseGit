@@ -251,7 +251,7 @@ fn test_panneaux_1_un_panneau_immobile_garde_sa_cle() {
 }
 
 /// **En mode référence, la carte ne pose aucun panneau** — ils étaient visibles et morts sur
-/// cette voie (son essai du 07/10). À l'envers, hors du mode, le même panneau part sur la carte.
+/// cette voie (essai du 07/10). À l'envers, hors du mode, le même panneau part sur la carte.
 #[test]
 fn test_le_mode_reference_ne_confie_aucun_panneau() {
     let mut app = application();
@@ -294,7 +294,7 @@ fn poser_la_question(app: &mut GlucoseApp) {
 /// dans le panneau de droite, de toute la hauteur.
 const DANS_LE_PANNEAU: (u32, u32) = (TAILLE.0 - 40, TAILLE.1 - 40);
 
-/// **DECISION-1 — la question voile les panneaux, sur la voie processeur.** Son téléphone, le
+/// **DECISION-1 — la question voile les panneaux, sur la voie processeur.** Un téléphone, le
 /// 07/10 : la question du journal technique paraissait sous Ordonner et Pomodoro, ses réponses
 /// cachées. Le pixel d'un panneau ouvert doit être assombri par le voile de la question ; peint
 /// après elle, il restait celui du panneau.
@@ -499,7 +499,7 @@ fn test_chrome_1_une_chrome_immobile_garde_ses_cles() {
 }
 
 /// **Aucun panneau n'est ouvert au lancement** (fiche 59) : Ordonner et Pomodoro couvraient la
-/// question du journal technique sur son téléphone.
+/// question du journal technique sur un téléphone.
 #[test]
 fn test_aucun_panneau_n_est_ouvert_au_lancement() {
     let app = GlucoseApp::new();

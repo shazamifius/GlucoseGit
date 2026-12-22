@@ -150,7 +150,7 @@ fn poser_un_domaine_est_un_geste_annulable() {
     assert!(app.store.node_domains(&board, "a").unwrap().is_empty());
 }
 
-/// **Sa règle, pour une IA** : créer un nom pris est refusé ; la réponse dit ce qu'il désigne, par un
+/// **La règle, pour une IA** : créer un nom pris est refusé ; la réponse dit ce qu'il désigne, par un
 /// exemple tiré de ses nœuds, et les deux réponses possibles. Rien n'a bougé. Puis le mot précisé, et
 /// le même sujet par « domaine » : ses deux issues.
 #[test]

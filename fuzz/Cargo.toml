@@ -1,4 +1,4 @@
-# **Le fuzz guidé par la couverture** (décision du chef, 16/12 ; decisions/28, fiche 392 § 3) :
+# **Le fuzz guidé par la couverture** (décision ; decisions/28, fiche 392 § 3) :
 # `cargo fuzz run <cible>`, sous Rust « nightly », dans la seule tâche « Fuzz » de la CI. Hors de
 # l'espace de travail (son propre `[workspace]`) : rien de ce dossier n'entre dans ce qu'on publie,
 # et `libfuzzer-sys` n'est la dépendance d'aucune application.

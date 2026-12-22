@@ -1,4 +1,4 @@
-//! **Le niveau rangé une fois par geste** (🐞 194, option B du chef, fiche 427 § 4) : les voisins
+//! **Le niveau rangé une fois par geste** (🐞 194, option B, fiche 427 § 4) : les voisins
 //! d'un pousseur, vus de chaque côté et rangés par haut la première fois qu'on pousse de ce
 //! côté, gardés pour les poussées suivantes du même geste — les pas des dichotomies du mur en
 //! font vingt-huit par ligne. Une poussée ne lit plus que ce que sa boîte recouvre et ce que son

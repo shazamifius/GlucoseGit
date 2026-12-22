@@ -1,4 +1,4 @@
-//! **Une réponse retenue** (fiche 334 ; sa note `text-pjur-3447`, 11/12) : « un bouton qui est
+//! **Une réponse retenue** (fiche 334 ; demande du 11/12) : « un bouton qui est
 //! gris à la base, qui devient rouge après le timer visuel de 5 secondes ». Pendant son compte,
 //! elle se dessine grise, avec ce qui reste, et une barre qui se remplit ; ni le clic, ni Entrée
 //! ne la donnent. Le compte fini, elle se dit en rouge et répond comme les autres.

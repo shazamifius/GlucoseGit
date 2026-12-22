@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# L'épreuve de `piloter.sh arreter` (10/12, ordre du chef) : un « Glucose » qui ignore SIGTERM doit être mort
+# L'épreuve de `piloter.sh arreter` (10/12) : un « Glucose » qui ignore SIGTERM doit être mort
 # après `arreter` (cinq instances restées vivantes avaient faussé une mesure) ; et `demarrer` refuse de partir
 # tant qu'un pilote d'avant vit. Sabotage attendu : retirer `tuer_vivants "$c"` de `arreter` (ou son SIGKILL)
 # fait tomber le premier cas. Usage : essai_arret.sh   (~20 s)

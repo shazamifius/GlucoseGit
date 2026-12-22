@@ -6,7 +6,7 @@
 //! La chronique agrège une session et l'écrit dans **un seul** fichier, que la session suivante
 //! écrase : une session qui avait mal fini se perdait, sauf à copier son fichier avant de
 //! relancer. Et une agrégation ne montre pas le temps : un téléphone qui chauffe coûte de plus en
-//! plus cher pour le même travail, ce qu'aucun centile de fin de session ne dit. Sa demande du
+//! plus cher pour le même travail, ce qu'aucun centile de fin de session ne dit. La demande du
 //! 29/09 : voir *« où en est Glucose sur les très anciens téléphones, lorsqu'il commence à
 //! chauffer, lorsqu'il s'éteint à cause de la batterie »*.
 //!
@@ -301,7 +301,7 @@ impl BoiteNoire {
             }),
         });
         // **POSTES-1 — un épisode plus lent que le plancher dit où son temps est parti.** Sur
-        // une machine qu'on ne possède pas — son téléphone, 19 ms par image en déplaçant la vue
+        // une machine qu'on ne possède pas — un téléphone, 19 ms par image en déplaçant la vue
         // —, la durée seule ne désignait aucun coupable. Au-dessous du plancher, rien : il n'y a
         // rien à expliquer, et le poids d'une session reste celui d'aujourd'hui.
         let plancher = u32::try_from(crate::cadence::BUDGET_TOTAL.as_micros()).unwrap_or(u32::MAX);

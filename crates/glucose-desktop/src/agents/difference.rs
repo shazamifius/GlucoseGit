@@ -1,4 +1,4 @@
-//! **Ce qui a changé dans un texte** (MCP-CHANGE, fiche 180 ; `relais-rep-mcp`, point 6 :
+//! **Ce qui a changé dans un texte** (MCP-CHANGE, fiche 180 :
 //! *« relire seulement ce qui a changé dans un texte, pas le texte entier »*).
 //!
 //! Les lignes communes aux deux versions se trouvent par le **« patience diff »** de Bram Cohen

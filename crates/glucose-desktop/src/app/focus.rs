@@ -1,7 +1,7 @@
 //! **MEMB-2 — le mode Focus**, du côté de l'application : n'avoir plus qu'une membrane.
 //!
 //! **FOCUS-1 (fiche 95) — on y entre par un geste choisi** : « Entrer dans la membrane », au menu
-//! d'une membrane et à la palette — plus jamais en zoomant (sa parole du 8/11 : *« pas de LOD »*,
+//! d'une membrane et à la palette — plus jamais en zoomant (demande du 8/11 : *« pas de LOD »*,
 //! puis *« je préférais que ce soit un geste choisi »*). On en sort par `Échap`, « Sortir de la
 //! membrane », ou en dézoomant et en s'éloignant, que le noyau décide
 //! ([`glucose_core::membrane_focus`]), un temps mort empêchant d'osciller. Il ne reste ici qu'à
@@ -132,7 +132,7 @@ impl GlucoseApp {
             return;
         };
         // Les boîtes telles qu'on les verra une fois dedans : une minimisée, à son cadre vu de
-        // l'intérieur (le chef, 10/12) — la loi de la boîte dessinée, pas un cas de la caméra.
+        // l'intérieur — la loi de la boîte dessinée, pas un cas de la caméra.
         let carte = carte_vue_du_focus(tableau, Some(id));
         let (largeur, hauteur) = self.taille_de_la_fenetre();
         let bandeau = f64::from(self.ui.header_height());

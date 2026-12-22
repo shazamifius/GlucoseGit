@@ -5,7 +5,7 @@ use std::time::Instant;
 /// **Ce que la sortie dit d'une coupure** (LIEN-JOURNAL, fiche 157 § 2 et § 5) : la raison du
 /// premier échec de chaque série — au démarrage **comme après une connexion perdue** —, puis le
 /// retour ; les échecs suivants se taisent (la pause double jusqu'à `PAUSE_MAX`). Sans elle,
-/// « déconnecté de la sync » (sa note du 24/11) ne se diagnostique pas : le 25/11, sa sortie
+/// « déconnecté de la sync » (demande du 24/11) ne se diagnostique pas : le 25/11, sa sortie
 /// finissait sur « le relais a fermé la connexion », rien après.
 #[derive(Default)]
 pub(super) struct Coupure {

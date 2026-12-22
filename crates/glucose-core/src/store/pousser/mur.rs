@@ -97,7 +97,7 @@ fn murs_sous_poussee<B: Boite>(
     sous
 }
 
-/// **Les murs qui arrêtent `neuve`** (l'avertissement de Mary, le chef, 10/12) : les photos
+/// **Les murs qui arrêtent `neuve`** (l'avertissement) : les photos
 /// verrouillées que la boîte `neuve` du nœud `id`, ou ce qu'elle pousse, recouvrirait — leurs
 /// identifiants ; vide si rien ne l'arrête.
 pub fn murs_qui_arretent<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<String> {
@@ -109,9 +109,9 @@ pub fn murs_qui_arretent<B: Boite>(depart: &[B], id: &str, neuve: Rect) -> Vec<S
         .collect()
 }
 
-/// **La poignée bute sur le mur** (🐞 78, la règle du chef du 10/12) : une photo verrouillée ne bouge
+/// **La poignée bute sur le mur** (🐞 78, la règle) : une photo verrouillée ne bouge
 /// jamais, et **une chaîne de poussée qui l'atteint s'arrête** — rien ne finit sous un mur ; **le bord
-/// du monde est un mur comme un autre** (🐞 182, le chef du 18/12 à 7 h 58 : la même loi). Rend la
+/// du monde est un mur comme un autre** (🐞 182 : la même loi). Rend la
 /// plus grande boîte, de `cadre` (la boîte de départ du nœud `id`) vers `neuve`, dont la poussée
 /// ([`super::pousser_en_ecrivant`]) ne met aucun nœud — le nôtre, un voisin poussé, une membrane qui
 /// grandit — sur un mur où il n'était pas. `neuve` elle-même si rien ne touche un mur. La poussée
@@ -151,7 +151,7 @@ fn jusqu_ou(de: Rect, vers: Rect, bute: impl Fn(Rect) -> bool) -> Rect {
     entre(libre)
 }
 
-/// **Le texte qui grandit s'écarte du mur** (🐞 182, le choix du chef du 18/12 à 0 h 03, fiche
+/// **Le texte qui grandit s'écarte du mur** (🐞 182, le choix, fiche
 /// 424) : la boîte `voulue` du texte `id` — sa place d'origine, la taille que demande son contenu —
 /// devient celle qui ne met rien de neuf sous un mur, ni le texte ni ce qu'il pousse. Les murs sont
 /// les photos verrouillées et le bord du monde. Contre un mur à droite, sa largeur s'arrête et il
@@ -236,7 +236,7 @@ fn toute_la_place(rangee: Rect, haute: Rect, bute: &impl Fn(Rect) -> bool) -> Re
     }
 }
 
-/// **La plus grande hauteur qu'un texte peut montrer** (🐞 192 A, la mesure (d) du chef du 21/12
+/// **La plus grande hauteur qu'un texte peut montrer** (🐞 192 A, la mesure (d)
 /// à 18 h 55, fiche 438) : jusqu'au premier mur sous sa boîte `boite` (une photo verrouillée de
 /// `murs`, [`murs_du_tableau`], ou le bord du monde), à l'écart qu'elle en gardait — jamais moins
 /// que sa boîte : un mur plus près que l'écart ne la rogne pas. **Le mur se cherche depuis le haut
@@ -297,7 +297,7 @@ enum Cote {
     Gauche,
 }
 
-/// **Serré en hauteur, il s'élargit du côté libre** (🐞 192 B, le choix du chef du 18/12 à 8 h 37,
+/// **Serré en hauteur, il s'élargit du côté libre** (🐞 192 B, le choix,
 /// fiche 435) : plus large, son contenu demande moins de hauteur (`hauteur_a` décroît). Rend la
 /// plus petite largeur, depuis `rangee` (sa rangée libre) vers `cote`, où il se place ([`placer`]) ;
 /// `None` si aucune ne tient avant le mur de ce côté — le bord du monde au plus loin. La largeur
@@ -403,7 +403,7 @@ impl Store {
         jusqu_au_mur(&a_l_origine(b, origines), id, neuve)
     }
 
-    /// **Les murs qui arrêtent la membrane `membrane`** (l'avertissement de Mary ; étirée ou
+    /// **Les murs qui arrêtent la membrane `membrane`** (l'avertissement ; étirée ou
     /// classique, fiche 315) : les photos verrouillées que sa boîte voulue, ou ce qu'elle pousserait,
     /// recouvrirait. Vide si elle contient son contenu, ou si rien ne l'arrête.
     pub fn murs_d_une_membrane(&self, board_id: &str, membrane: &str) -> Vec<String> {

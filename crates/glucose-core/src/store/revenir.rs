@@ -208,8 +208,7 @@ impl Version {
 
 /// **Un croisé qui perd des mots** : son texte, ou le nœud entier (sa sorte changée des deux
 /// côtés). Lui seul pose sa version d'ici à côté — des heures de texte hors ligne valent mieux en
-/// double qu'en perte ; une couleur, une taille ou une place perdues se disent, sans double (le
-/// chef, 16/12 5 h 25).
+/// double qu'en perte ; une couleur, une taille ou une place perdues se disent, sans double.
 fn perd_des_mots(champs: &[&str]) -> bool {
     (champs.iter()).any(|c| matches!(par_propriete::en_mots(c), "le texte" | "le tout"))
 }

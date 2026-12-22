@@ -1,7 +1,7 @@
 //! **TRACE-1 — tracer un rectangle** (fiche 65) : sous l'outil Membrane ou Dossier, et sous la
 //! grille armée du Storyboard, l'appui ne pose rien encore.
 //!
-//! Sa demande : *« quand on ajoute un élément, on voit sa prévisualisation suivre la souris
+//! Demandé : *« quand on ajoute un élément, on voit sa prévisualisation suivre la souris
 //! jusqu'à ce qu'on pose, ou qu'on crée un rectangle en maintenant le clic — les membranes, ça
 //! ne fonctionne pas, il faut juste cliquer »*. C'est la loi de tldraw
 //! (`BaseBoxShapeTool`, son état `Pointing`) et de Sketch : **un clic pose à la taille de

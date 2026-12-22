@@ -1,4 +1,4 @@
-//! **Le fuzz du dessin** (fiche 406, l'ordre du chef du 17/12 à 10 h 56) : les fuzz du noyau
+//! **Le fuzz du dessin** (fiche 406) : les fuzz du noyau
 //! prouvent qu'un document **se lit** ; celui-ci, qu'il **se sert**. Un document tiré au hasard —
 //! des textes faits de Markdown, de LaTeX et de caractères de plusieurs octets, des boîtes nulles,
 //! négatives, démesurées ou non finies, des couleurs forgées, des flèches et des membranes qui
@@ -320,7 +320,7 @@ fn tour(projet: &Project, focus: Option<&str>, vue: Viewport, app: &mut GlucoseA
 /// L'image du fuzz.
 const ECRAN: (f32, f32) = (640.0, 400.0);
 
-/// **Le travail d'une image reste sous sa loi** (la nuit, fiche 411, l'ordre du chef de 15 h 45) :
+/// **Le travail d'une image reste sous sa loi** (la nuit, fiche 411) :
 /// compté, jamais chronométré — déterministe, sur toute machine. L'index ne parcourt jamais plus
 /// de cases que la loi des grandes boîtes n'en admet (🐞 178) ; chaque flèche ne calcule jamais
 /// plus de points que la loi du 177 n'en admet pour l'écran ([`trace::points_admis`]).

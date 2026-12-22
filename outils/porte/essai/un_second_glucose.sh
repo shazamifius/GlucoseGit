@@ -2,11 +2,11 @@
 # **Un second Glucose sur cette machine, pour essayer le canevas partagé seul** (fiche 117) : « Bob »,
 # à côté du sien, tout entier dans un dossier jetable — son dossier Glucose (`~/.local/state/glucose`)
 # n'est jamais touché, ni sa chronique (`TMPDIR` à part). Sans télémétrie, sans mise à jour. La porte
-# des agents reste à son Glucose à lui : le second s'en passe.
+# des agents reste au Glucose installé : le second s'en passe.
 #
 #   bash outils/porte/essai/un_second_glucose.sh      (sa sortie : ~/sortie-glucose-bob.txt)
 #
-# Dans son Glucose : Collaborer → « Partager ce canevas » (le code est copié). Dans le second :
+# Dans le Glucose installé : Collaborer → « Partager ce canevas » (le code est copié). Dans le second :
 # Collaborer → « Rejoindre (le code copié) ». `GLUCOSE_EXE=<programme>` pour un autre que `glucose`.
 set -u
 M=/tmp/glucose-second

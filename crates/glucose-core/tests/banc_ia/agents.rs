@@ -1,5 +1,5 @@
-//! **Les familles des agents** (le chef, 11/12 0 h 22 ; fiche 321) : l'IDF du document efface les
-//! formules que les agents répètent partout (« (le chef, …, heure lue) ») ; l'IDF fixe leur donne le
+//! **Les familles des agents** (fiche 321) : l'IDF du document efface les
+//! formules que les agents répètent partout (« (le guide, …, heure lue) ») ; l'IDF fixe leur donne le
 //! plus fort poids. Sur les textes de son tableau, la part des familles faites surtout de textes
 //! d'agents, selon le poids des lettres.
 

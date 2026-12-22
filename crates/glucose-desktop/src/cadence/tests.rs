@@ -114,7 +114,7 @@ fn un_ecran_lent_offre_son_temps_mort_entier() {
 }
 
 /// **La cascade s'arrête au plancher de la charte, quel que soit l'écran** (fiche 282, la
-/// décision du chef : « A »). À 60 Hz, la période laisse à l'atelier bien plus que la charte ;
+/// décision : « A »). À 60 Hz, la période laisse à l'atelier bien plus que la charte ;
 /// la cascade, qui travaille dans l'image, n'a que ce qui sépare l'image des dix millisecondes.
 #[test]
 fn la_cascade_s_arrete_au_plancher_de_la_charte_meme_sur_un_ecran_lent() {

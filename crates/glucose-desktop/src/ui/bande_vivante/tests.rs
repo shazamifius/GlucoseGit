@@ -17,8 +17,8 @@ fn monde() -> (Store, String, String) {
         Annotation::text("t", 40.0, 40.0, "Chimie des eaux"),
     );
     let moi = CurtainOwner {
-        id: "mary".into(),
-        name: "Mary".into(),
+        id: "lina".into(),
+        name: "Lina".into(),
         color: "#ff0d4b".into(),
     };
     let rideau = store.creer_un_rideau("m", moi, 7).expect("la membrane");
@@ -36,7 +36,7 @@ fn de_l_encre(p: &Pixmap) -> bool {
 #[test]
 fn bande_vivante_1_l_autre_espace_se_dessine_et_se_garde() {
     let (mut store, _tableau, rideau) = monde();
-    store.add_annotation(&rideau, Annotation::text("r", 10.0, 10.0, "Chez Mary"));
+    store.add_annotation(&rideau, Annotation::text("r", 10.0, 10.0, "Chez Lina"));
     let theme = Theme::dark();
     let mut ui = UiState::default();
     decider(&mut ui, &store, Some("m"));

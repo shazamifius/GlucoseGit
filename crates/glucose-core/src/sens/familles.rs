@@ -1,6 +1,6 @@
 //! **PARENTE-1 — les familles sûres d'un document, et leurs teintes** (fiche 106).
 //!
-//! Sa règle (VISION § 5) : *des textes qui ont un rapport ont des couleurs proches* ; *si l'IA n'est
+//! La règle (VISION § 5) : *des textes qui ont un rapport ont des couleurs proches* ; *si l'IA n'est
 //! pas sûre, et qu'ils sont vraiment distants, pas de liaison de couleur*. Et son choix devant
 //! l'image, le 11/11/2026 : **par familles**.
 //!
@@ -38,7 +38,7 @@
 //!    deux premiers vecteurs propres non triviaux du laplacien normalisé de leurs ressemblances), puis
 //!    espacées en proportion de la dissemblance de deux voisines : des familles parentes tombent près.
 //! 4. **La sûreté d'un texte** : à quel point l'IA est sûre qu'il a un parent — l'opacité de son
-//!    halo (sa parole : *« parfaitement d'accord »*). En deux temps, deux outils d'usage :
+//!    halo (demandé : *« parfaitement d'accord »*). En deux temps, deux outils d'usage :
 //!    * **la chance de son plus proche parent** : chaque texte est comparé à tous les autres, et le
 //!      meilleur de trois cent cinquante tirages du hasard est presque toujours « bon ». La chance
 //!      que le hasard fasse aussi bien est `1 − Φ(z)ⁿ⁻¹`, la correction de Šidák (1967) ;

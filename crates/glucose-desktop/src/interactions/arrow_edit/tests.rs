@@ -208,7 +208,7 @@ fn test_dpi_1_la_prise_d_une_poignee_suit_la_densite() {
     }
 }
 
-/// **Son essai du 26/09 : un coude créé ne se déplace pas** — par le vrai chemin de la souris, à
+/// **Essai du 26/09 : un coude créé ne se déplace pas** — par le vrai chemin de la souris, à
 /// 150 %, une membrane sous la flèche.
 ///
 /// On prend la flèche d'un clic ; puis, plus lentement qu'un double-clic, on appuie sur son

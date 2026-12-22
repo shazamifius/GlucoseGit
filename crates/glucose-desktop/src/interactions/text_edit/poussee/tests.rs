@@ -319,7 +319,7 @@ fn poser_le_mur(app: &mut GlucoseApp, id: &str, (x, y, l, h): (f64, f64, f64, f6
     Rect::new(x, y, l, h)
 }
 
-/// **🐞 182, A : en bas, le texte qu'on tape monte** (le choix du chef du 18/12, fiche 424). Une
+/// **🐞 182, A : en bas, le texte qu'on tape monte** (le choix, fiche 424). Une
 /// carte de texte au-dessus d'une photo verrouillée : chaque ligne tapée la fait monter, son bas ne
 /// s'approche pas du mur, aucune lettre n'est refusée ; effacer la fait redescendre ; la saisie se
 /// défait d'un seul `Ctrl+Z`.
@@ -412,7 +412,7 @@ fn bug_182_la_largeur_rendue_libre_s_arrete_au_mur() {
     );
 }
 
-/// **🐞 192 B : serré entre deux murs, le texte qu'on tape s'élargit** (le choix du chef du 18/12,
+/// **🐞 192 B : serré entre deux murs, le texte qu'on tape s'élargit** (le choix,
 /// fiche 435). Une carte de largeur fixe entre deux photos verrouillées : la phrase qu'on tape,
 /// qui se replie, l'élargit à droite, son bord gauche reste, elle ne s'approche d'aucun mur ; effacer lui rend sa
 /// largeur et sa place.

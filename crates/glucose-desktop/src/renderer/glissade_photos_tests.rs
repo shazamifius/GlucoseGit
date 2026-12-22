@@ -121,7 +121,7 @@ fn test_80_la_photo_poussee_se_voit_ou_elle_etait_puis_glisse() {
 
 /// La carte graphique pose la photo à sa place vue, **même quand un lot la tenait** — le lot ne
 /// connaît que le document, qui ne change pas pendant la glissade ; et **le lot reprend la parole
-/// quand la glissade est coupée en route** (le chef, 16 h 31) : `poser_tout`, ce que Ctrl+Z,
+/// quand la glissade est coupée en route** : `poser_tout`, ce que Ctrl+Z,
 /// Ctrl+Y et le changement de tableau appellent.
 #[test]
 fn test_80_la_carte_graphique_pose_la_photo_qui_glisse_et_le_lot_reprend() {

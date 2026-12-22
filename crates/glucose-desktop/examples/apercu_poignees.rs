@@ -1,7 +1,7 @@
 //! **Les poignées d'une sélection, du plus près au plus loin** (POIGNEE-1) : une grille de
 //! photos toutes sélectionnées, peinte hors écran à quatre zooms, écrite en PNG pour être
 //! regardée. Au dézoom, huit carrés de 9 px entouraient des vignettes plus petites qu'eux
-//! (son retour du 07/10).
+//! (retour du 07/10).
 //!
 //! ```text
 //! cargo run --release -p glucose-desktop --example apercu_poignees -- <dossier>

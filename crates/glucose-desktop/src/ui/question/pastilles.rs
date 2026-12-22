@@ -1,6 +1,6 @@
 //! **PASTILLES-1 — choisir une couleur dans une question** (Q19, fiche 140).
 //!
-//! Sa réponse du 23/11 : *« on demande le pseudo ainsi que la couleur d'affichage »*. Une couleur se
+//! Demande du 23/11 : *« on demande le pseudo ainsi que la couleur d'affichage »*. Une couleur se
 //! choisit en la voyant : dix boutons qui porteraient des noms de couleur ne la montreraient pas.
 //! La question porte donc, sous son champ, une rangée de pastilles — une par couleur — ; celle qui
 //! est choisie est cernée du filet de la sélection. Un clic, un doigt, ou les flèches gauche et

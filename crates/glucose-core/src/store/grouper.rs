@@ -16,7 +16,7 @@
 //!   commun, elle est à la racine du tableau.
 //! * **Ce que son cadre entoure sans avoir été choisi y entre aussi** — la plus petite membrane qui
 //!   contient son centre, la loi du dépôt et de l'outil membrane ([`Store::adopter_ce_qu_elle_entoure`]) :
-//!   sa note du 27/11 (`text-n3rk-2526`), « la position est le seul facteur » (fiche 187).
+//!   demande du 27/11, « la position est le seul facteur » (fiche 187).
 //! * Elle est choisie, et rien d'autre ne bouge. L'appelant en fait **un** geste.
 
 use super::Store;

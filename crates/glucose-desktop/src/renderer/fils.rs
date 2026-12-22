@@ -39,7 +39,7 @@ pub(super) fn bandes_utiles(lignes_de_travail: u32) -> usize {
 }
 
 /// **Combien de bandes pour un fil** : une passe se découpe en plus de bandes que de fils, prises à
-/// mesure par le premier fil libre (le chef, 08/12 09 h 13). Une bande par fil faisait attendre
+/// mesure par le premier fil libre. Une bande par fil faisait attendre
 /// l'image sur la plus chargée — les nœuds n'occupent souvent qu'une part de l'écran (fiche 283)
 /// — ou sur le fil que l'ordonnanceur a mis de côté.
 const BANDES_PAR_FIL: usize = 4;

@@ -59,7 +59,7 @@ fn identite_2_le_premier_partage_demande_d_abord_son_nom() {
     assert_eq!(q.pastilles.as_ref().map(|p| p.couleurs.len()), Some(10));
     assert!(app.lancement.agents.partage.is_none(), "rien n'est partagé");
     let choisie = Identite {
-        nom: "Shaza".into(),
+        nom: "Alice".into(),
         couleur: 4,
         choisie: true,
     };
@@ -101,10 +101,10 @@ fn identite_2_la_pastille_touchee_et_le_nom_ecrit_se_gardent() {
     let gauche = Key::Named(NamedKey::ArrowLeft);
     assert!(app.touche_de_la_question(&gauche, true, None));
     app.modifiers = winit::keyboard::ModifiersState::empty();
-    ecrire_le_nom(&mut app, "  Shaza ");
+    ecrire_le_nom(&mut app, "  Alice ");
     repondre(&mut app, Reponse::Oui);
     let attendue = Identite {
-        nom: "Shaza".into(),
+        nom: "Alice".into(),
         couleur: 4,
         choisie: true,
     };
@@ -167,10 +167,10 @@ fn identite_2_dans_un_partage_la_couleur_prise_se_dit_et_le_nom_part() {
     toucher_la_pastille(&mut app, 2);
     let (q, _) = app.ui.question.as_ref().expect("la question");
     assert!(!q.texte.contains("a déjà cette couleur"), "{}", q.texte);
-    ecrire_le_nom(&mut app, "Shaza");
+    ecrire_le_nom(&mut app, "Alice");
     repondre(&mut app, Reponse::Oui);
     let cp = app.lancement.agents.partage.as_ref().expect("le partage");
-    assert_eq!((cp.nom.as_str(), cp.couleur), ("Shaza", 2));
+    assert_eq!((cp.nom.as_str(), cp.couleur), ("Alice", 2));
 }
 
 /// **🐞 82 — changer son nom et sa couleur met à jour la bande de ses rideaux** : le rideau garde

@@ -137,7 +137,7 @@ impl Eclat {
     }
 
     /// **L'opacité au plateau**, sur 255 : au repos, la lueur du bloc, et ce que la sûreté de l'IA
-    /// y ajoute jusqu'à la lueur sûre — l'opacité dit la sûreté (sa parole du 11/11/2026 :
+    /// y ajoute jusqu'à la lueur sûre — l'opacité dit la sûreté (demande du 11/11/2026 :
     /// *« parfaitement d'accord »* ; *« un texte presque seul, un halo pâle »*, la page qu'il a
     /// approuvée) ; désignée, pleine quelle que soit la sûreté, puisqu'elle dit alors à quoi une
     /// flèche va se lier.
@@ -311,7 +311,7 @@ pub(crate) fn draw_halo(dst: &mut PixmapMut, halo: HaloBox, rgb: (u8, u8, u8), a
 /// qu'elle montre : l'étalement au repos, puis la portée du flou au-delà de laquelle elle ne change
 /// plus un pixel (HALO-2) pour l'opacité que sa sûreté lui donne. Rien de choisi : la loi même du
 /// dessin ([`halo_geometry`]). La pipette vise un texte par sa lueur — c'est là que sa couleur se
-/// voit, son papier restant gris (sa note du 23/11).
+/// voit, son papier restant gris (demande du 23/11).
 pub(crate) fn portee_de_la_lueur(surete: f32, scale: WorldScale) -> f64 {
     let eclat = Eclat::REPOS;
     let flou = EdgeProfile::new(scale.world(eclat.sigma())).reach(eclat.alpha(surete));

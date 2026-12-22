@@ -1,4 +1,4 @@
-//! **La plus grande coordonnée d'un document** (fiche 405, point 2 du chef) : où s'étend le monde
+//! **La plus grande coordonnée d'un document** (fiche 405) : où s'étend le monde
 //! qu'on dessine vraiment. À lancer sur une **copie**, jamais sur son dossier :
 //! `cargo run --release -p glucose-core --example mesurer_le_monde -- <copie.glucose>…`
 //! Rend, par document, les cinq bords les plus loin de l'origine (le nœud, son tableau), et les

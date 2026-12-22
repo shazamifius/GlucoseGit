@@ -20,7 +20,7 @@ pub struct FocusDuRendu {
     courant: Option<((String, String, u64), MasqueFocus)>,
     /// Le fond du thème, gardé pendant que le focus le teinte.
     fond_de_base: Option<Color>,
-    /// **Le dehors se cache-t-il au dessin ?** (🐞 87, le chef, 10/12 : « retrouver les membranes
+    /// **Le dehors se cache-t-il au dessin ?** (🐞 87 : « retrouver les membranes
     /// visibles ») Non pour la scène : les membranes et les textes du dehors se dessinent, et ne
     /// s'attrapent pas. Oui pour la bande vivante, qui montre « la membrane seule ».
     pub cacher_le_dehors: bool,
@@ -124,7 +124,7 @@ mod tests {
         );
     }
 
-    /// **🐞 87 — en focus, le dehors se dessine, et ne s'attrape pas** (le chef, 10/12 : les
+    /// **🐞 87 — en focus, le dehors se dessine, et ne s'attrape pas** (les
     /// textes du dehors se voyaient, les membranes non — « retrouver les membranes visibles ») ;
     /// la bande vivante, elle, garde « la membrane seule ».
     #[test]

@@ -1,4 +1,4 @@
-//! **Les lettres d'un texte** (fiches 318 à 321 ; le chef, 11/12 0 h 22) : un texte devient le
+//! **Les lettres d'un texte** (fiches 318 à 321) : un texte devient le
 //! compte de ses bouts de 3 à 5 lettres, pesés par leur rareté **dans le document** (l'IDF). Sa façon
 //! d'écrire est faite de fautes phonétiques (« sa », « ces », « impeut »), auxquelles le modèle de
 //! mots est aveugle et des bouts de mots non : sur ses notes, le modèle seul réunit 8 % de paires

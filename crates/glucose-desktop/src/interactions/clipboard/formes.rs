@@ -1,6 +1,6 @@
 //! **COPIER-1 — la sélection, prête à partir sous toutes ses formes** (fiche 59).
 //!
-//! Sa demande, le 09/10 : « copier l'image » et « copier » étaient deux gestes, et ne devraient
+//! La demande, le 09/10 : « copier l'image » et « copier » étaient deux gestes, et ne devraient
 //! en être qu'un ; un `Ctrl+V` dans Discord doit envoyer l'image, plusieurs images les envoyer
 //! toutes — et partout, pas seulement dans Discord ; dans Glucose, rien ne change : un bloc
 //! recolle un bloc. Et le glisser de même : « une image reste une image ».
@@ -13,7 +13,7 @@
 //!
 //! Les images se lisent **une fois**, et servent au lot comme aux fichiers.
 //!
-//! **Un script se glisse comme son fichier** (CODE-1, `text-f5fn-350`) : lâché dans Maya ou dans un dossier, c'est
+//! **Un script se glisse comme son fichier** (CODE-1) : lâché dans Maya ou dans un dossier, c'est
 //! `joints.py`, tel qu'il est écrit ici. Au presse-papiers, il reste du texte : coller un script, c'est coller ses lignes.
 
 use super::menu_image::{extension_de, preparer};

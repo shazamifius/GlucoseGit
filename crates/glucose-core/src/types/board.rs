@@ -205,7 +205,7 @@ impl Board {
 
     /// **Ce que ce rectangle prend** — la sélection élastique : les images, les annotations
     /// (par leur encre ; une flèche, par l'enveloppe de son tracé) et **les dossiers** (DOSSIER-2,
-    /// sa note du 22/11) qu'il croise, et que `voir` laisse voir — **sauf la membrane dans laquelle
+    /// demande du 22/11) qu'il croise, et que `voir` laisse voir — **sauf la membrane dans laquelle
     /// il est tracé tout entier** (MEMB-SEL-1) : tracé dans son vide, il vise ce qu'elle porte. Une seule question au noyau,
     /// sans ouvrir ses listes (le cliquet du couplage, règle S de la fiche 12 § 3).
     ///

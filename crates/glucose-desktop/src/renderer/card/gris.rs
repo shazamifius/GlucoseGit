@@ -2,7 +2,7 @@
 //!
 //! Sous un cinquième de zoom, une lettre fait moins de trois pixels : elle ne se lit plus. Glucose
 //! posait alors le cadre vide du nœud (SCALE-2) — un long article et un nœud vide se
-//! ressemblaient. Sa parole du 8/11 : *« pas de LOD, pas de simplification »* ; devant la
+//! ressemblaient. Demande du 8/11 : *« pas de LOD, pas de simplification »* ; devant la
 //! proposition, *« carrément d'accord pour le gris des lignes »*.
 //!
 //! Vu de loin, un texte **est** un gris : l'encre de ses lettres répartie sur la place de ses

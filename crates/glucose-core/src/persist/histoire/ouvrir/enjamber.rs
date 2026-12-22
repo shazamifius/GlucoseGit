@@ -1,4 +1,4 @@
-//! **Enjamber une entrée abîmée** (le chef, 11/12 ; fiche 328) : un octet changé au milieu de
+//! **Enjamber une entrée abîmée** (fiche 328) : un octet changé au milieu de
 //! l'histoire ne coupe plus tout ce qui le suit.
 //!
 //! La chaîne des sommes s'arrêtait à la première entrée qui ne la suivait pas : la fin
@@ -115,8 +115,7 @@ fn a_sa_longueur<R: Read + Seek>(
 }
 
 /// **Les 1 020 longueurs à un octet près** de la longueur écrite (quatre octets, 255 autres
-/// valeurs chacun) : la longueur abîmée d'un octet est parmi elles — sans balayer le fichier
-/// (le chef, 11/12 7 h 58).
+/// valeurs chacun) : la longueur abîmée d'un octet est parmi elles — sans balayer le fichier.
 fn a_un_octet_pres(longueur: u32) -> impl Iterator<Item = u32> {
     let octets = longueur.to_le_bytes();
     (0..4).flat_map(move |i| {

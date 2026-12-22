@@ -4,7 +4,7 @@
 //! # FOCUS-1 — on y entre par un geste choisi (fiche 95)
 //!
 //! Glucose Tauri y entrait quand une membrane couvrait 92 % de l'écran : zoomer suffisait, la
-//! caméra se calait, et tout le reste disparaissait. Sa parole du 8/11/2026 : *« pas de système de
+//! caméra se calait, et tout le reste disparaissait. Demande du 8/11/2026 : *« pas de système de
 //! LOD, pas de simplification possible »* — rien ne se cache selon la distance —, puis, devant la
 //! proposition : *« le mode Focus, je préférais que ce soit un geste choisi »*. On y entre donc par
 //! [`entrer`], pour la membrane qu'on désigne ; la décision de chaque image ([`decider`]) ne fait

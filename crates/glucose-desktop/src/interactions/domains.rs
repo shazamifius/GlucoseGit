@@ -302,7 +302,7 @@ impl GlucoseApp {
     }
 
     /// **Valide le nom saisi.** Un nom vide est refusé : un domaine sans nom ne se distingue plus de
-    /// ses voisins. **Un nom pris aussi** (DOM-4, sa règle) : la saisie reste ouverte, et la question
+    /// ses voisins. **Un nom pris aussi** (DOM-4, la règle) : la saisie reste ouverte, et la question
     /// est posée — il n'y a plus qu'à préciser le mot, ou à choisir le domaine dans la liste.
     pub fn commit_domain_rename(&mut self) {
         let Some(rename) = &self.dock_manager.domains.rename else {

@@ -318,8 +318,8 @@ unsafe fn creer(mf: &Mf, etat: &Arc<Etat>) -> windows::core::Result<IMFMediaEngi
     }
 }
 
-/// **Donne au moteur les octets de la vidéo**, son coupé jusqu'au clic sur son icône (sa
-/// réponse du 25/11, `relais-q-videos`). Le chargement suit, sur les fils du moteur.
+/// **Donne au moteur les octets de la vidéo**, son coupé jusqu'au clic sur son icône
+/// (demande du 25/11). Le chargement suit, sur les fils du moteur.
 ///
 /// # Safety
 /// Comme [`creer`].

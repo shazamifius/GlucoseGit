@@ -274,8 +274,8 @@ fn point_dans(app: &GlucoseApp, offset: usize) -> (f64, f64) {
     vp.vers_l_ecran((monde.0, monde.1))
 }
 
-/// **POST-IT-SEL — dans un post-it, la souris choisit des mots** (fiche 188 ; sa note du 27/11,
-/// `text-n3rk-2587` : « il n'existe aucun système de sélection de texte à la souris »). Le clic,
+/// **POST-IT-SEL — dans un post-it, la souris choisit des mots** (fiche 188 ; demande du 27/11 :
+/// « il n'existe aucun système de sélection de texte à la souris »). Le clic,
 /// le double-clic et le glisser y font ce qu'ils font dans un texte.
 #[test]
 fn test_post_it_sel_la_souris_choisit_dans_un_post_it() {
@@ -359,7 +359,7 @@ fn point_du_titre(app: &GlucoseApp, titre: &str, rang: usize) -> (f64, f64) {
 }
 
 /// **TITRE-SEL — dans le titre d'une membrane, la souris choisit des mots** (fiche 188 § 4 ; sa
-/// note du 27/11, `text-n3rk-2587`). Le double-clic prend le mot sous la souris, le glisser
+/// note du 27/11). Le double-clic prend le mot sous la souris, le glisser
 /// étend, et un clic tombe à la lettre près, en lettres grasses — mesuré en romain, il tomberait
 /// des lettres trop loin.
 #[test]

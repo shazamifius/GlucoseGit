@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # **L'essai réel du domaine** (fiche 88) : le vrai Glucose sans fenêtre, de vrais fichiers, un client
-# d'agent par la vraie porte. Rien ne s'ouvre sur son écran, et son dossier Glucose n'est jamais touché.
+# d'agent par la vraie porte. Rien ne s'ouvre à l'écran, et le dossier de Glucose n'est jamais touché.
 #
 #   nix develop -c cargo build -p glucose-desktop --example porte_sans_fenetre
 #   nix develop -c python3 -I outils/essai_domaine.py "$PWD" ~/.cache/glucose-bancs/d

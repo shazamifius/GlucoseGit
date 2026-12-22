@@ -417,7 +417,7 @@ mod tests_181 {
         );
     }
 
-    /// **🐞 181 — le même cadre, sur la voie vectorielle** (l'ordre du chef de 23 h 27) : la
+    /// **🐞 181 — le même cadre, sur la voie vectorielle** : la
     /// carte graphique reçoit les tirets du bord du haut, un contour par tiret — pas un trait
     /// plein, pas rien. Chaque appelant passe par la coupe, et chacun a son épreuve.
     #[test]

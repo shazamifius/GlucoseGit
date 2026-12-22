@@ -4,7 +4,7 @@
 use super::*;
 use crate::ui::{layout_topbar, TABS_HEIGHT};
 
-/// Son téléphone : 720 × 1600 pixels, interface à 200 %.
+/// Un téléphone : 720 × 1600 pixels, interface à 200 %.
 const TELEPHONE: (f32, f32) = (720.0, 1600.0);
 
 fn au_telephone() -> UiState {
@@ -13,7 +13,7 @@ fn au_telephone() -> UiState {
     ui
 }
 
-/// **La mesure décide** : sur son téléphone debout, même les icônes seules ne tiennent pas, et la
+/// **La mesure décide** : sur un téléphone debout, même les icônes seules ne tiennent pas, et la
 /// barre part sur le côté ; dans une fenêtre de bureau, elle reste en haut.
 #[test]
 fn test_la_mesure_decide_barre_ou_rail() {
@@ -109,7 +109,7 @@ fn test_la_languette_et_les_boutons() {
     );
 }
 
-/// **À la vraie souris, sur une fenêtre de son téléphone** : l'image rendue décide le rail ; un
+/// **À la vraie souris, sur une fenêtre d'un téléphone** : l'image rendue décide le rail ; un
 /// appui sur la languette le déplie, un appui sur le bouton Texte arme l'outil Texte.
 #[test]
 fn test_a_la_vraie_souris_sur_son_telephone() {
@@ -207,7 +207,7 @@ fn test_la_premiere_image_est_deja_au_rail() {
     assert_eq!(une.encode_png().ok(), Some(premiere));
 }
 
-/// **Chaque icône a son nom, et aucun ne se répète** (fiche 58) : sur son téléphone, debout
+/// **Chaque icône a son nom, et aucun ne se répète** (fiche 58) : sur un téléphone, debout
 /// comme couché, chaque case écrit le nom de son bouton — Ordonner, Storyboard et Preset, dont
 /// les icônes se ressemblent, se lisent enfin.
 #[test]

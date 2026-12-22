@@ -504,7 +504,7 @@ impl crate::app::GlucoseApp {
         };
         let Some(vise) = vise else {
             // Au début de la saisie, `Ctrl+Z` remonte au geste d'avant, comme si l'on n'avait
-            // pas ouvert le texte : un seul fil (sa note text-n3rk-2584 : « un Ctrl+Z interne
+            // pas ouvert le texte : un seul fil (demandé : « un Ctrl+Z interne
             // en mode édition, mais c'est tout »). `Ctrl+Y`, lui, reste à la saisie.
             if en_arriere {
                 self.commit_editing();

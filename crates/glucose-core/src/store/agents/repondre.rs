@@ -1,4 +1,4 @@
-//! **Répondre à côté** (MCP-REPONDRE, sa liste du 24/11, `relais-rep-mcp` point 4 : *« un seul
+//! **Répondre à côté** (MCP-REPONDRE, demandé : *« un seul
 //! geste qui pose ma réponse près de ta note, sans rien chevaucher, avec la flèche « réponse » »*) :
 //! la place d'une réponse près du nœud auquel elle répond.
 

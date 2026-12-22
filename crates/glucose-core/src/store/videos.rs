@@ -1,4 +1,4 @@
-//! **VIDEO-2 — les choix d'une vidéo** (fiche 170 ; sa réponse du 25/11, `relais-q-videos`) : la
+//! **VIDEO-2 — les choix d'une vidéo** (fiche 170 ; demande du 25/11) : la
 //! lecture automatique, et la vidéo gardée à côté du document qu'on y fait entrer.
 
 use super::Store;

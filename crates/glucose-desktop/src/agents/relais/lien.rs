@@ -3,7 +3,7 @@
 //! Le relais recopiait les octets d'un flux à l'autre : quand Glucose se fermait — un service qui
 //! le relance, une mise à jour, un plantage —, la porte se fermait, le relais mourait avec elle,
 //! et c'est le client qui voyait la panne (« Connection closed ») à son appel suivant. Vu deux fois
-//! le 23/11 à 0 h 05, son Glucose relancé sous les sessions du relais.
+//! le 23/11 à 0 h 05, le Glucose installé relancé sous les sessions du relais.
 //!
 //! Le relais relaie désormais **ligne par ligne**, et sait ce qu'il doit encore au client :
 //!
@@ -16,7 +16,7 @@
 //! **Jamais deux Glucose** : au rebranchement, Glucose était là un instant plus tôt — un service,
 //! une mise à jour ou l'utilisateur le relancent peut-être déjà. On lui laisse le temps d'un
 //! lancement ([`super::LANCEMENT_MAX`]) avant de l'ouvrir soi-même : l'ouvrir tout de suite en
-//! ferait naître un second, à côté de celui que son service relance (son Glucose est un service
+//! ferait naître un second, à côté de celui que son service relance (le Glucose installé est un service
 //! depuis le 23/11, qui revient en dix secondes).
 
 use super::super::json::Json;

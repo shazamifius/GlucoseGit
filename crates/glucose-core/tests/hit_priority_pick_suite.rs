@@ -111,8 +111,8 @@ fn test_pick_membrane_edge() {
     );
 }
 
-/// **PICK-3 — son texte dans un « Groupe », dézoomé** (sa note du 23/11 au soir,
-/// `text-kpll-356`, sa géométrie exacte) : un texte de 240 × 150 à 27 unités du haut d'une
+/// **PICK-3 — son texte dans un « Groupe », dézoomé** (demande du 23/11 au soir,
+/// sa géométrie exacte) : un texte de 240 × 150 à 27 unités du haut d'une
 /// membrane de 935 × 217. À 0,15, la bande du bord (93 unités) couvrait les quatre cinquièmes
 /// du texte ; à 0,12, la membrane n'était plus qu'un bord. Partout sur le texte, le texte gagne
 /// désormais ; à côté de lui, sur les pointillés, la membrane. **L'envers** : la loi d'avant —

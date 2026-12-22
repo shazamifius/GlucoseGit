@@ -1,4 +1,4 @@
-//! **À 100 %, ou aux originaux** (fiche 207 ; sa réponse du 15/10, fiche 71 : « d'accord avec le
+//! **À 100 %, ou aux originaux** (fiche 207 ; demande du 15/10, fiche 71 : « d'accord avec le
 //! système qui permettrait à l'utilisateur de TOUJOURS CHOISIR »).
 //!
 //! À 100 %, une unité du canevas fait un pixel : l'image est le tableau tel qu'on le voit. Mais

@@ -96,7 +96,7 @@ fn main() {
 }
 
 /// **La question du journal technique, Ordonner et Pomodoro ouverts** (DECISION-1, fiche 59) :
-/// son téléphone, le 07/10, montrait les panneaux par-dessus la question. Rendu par le peintre
+/// un téléphone, le 07/10, montrait les panneaux par-dessus la question. Rendu par le peintre
 /// de l'application, panneaux compris — la capture du banc ne les dessine pas.
 fn question_sur_les_panneaux(dossier: &str) {
     use glucose_desktop::dock::TabId;
@@ -176,7 +176,7 @@ fn supprimer() -> Question {
 fn liste() -> Question {
     let documents = [
         ("Canevas 3", "il y a 2 min"),
-        ("Planches Mary", "il y a 3 h"),
+        ("Planches Lina", "il y a 3 h"),
         ("Canevas 2", "il y a 4 j"),
         ("Canevas 1", "il y a 12 j"),
     ];

@@ -78,7 +78,7 @@ use manifest::{AssetEntry, Manifest};
 ///
 /// **Passée à 7 le 25/11/2026** : une vidéo porte ses choix (VIDEO-2). Et depuis, **chaque document
 /// s'écrit au plus petit schéma qui le dit** ([`au_plus_petit_schema`]) : 6 tant qu'aucune vidéo
-/// n'a de choix — la beta.6 de son téléphone continue de lire ses lettres et ses documents.
+/// n'a de choix — la beta.6 d'un téléphone continue de lire ses lettres et ses documents.
 ///
 /// **Passée à 8 le 28/11/2026** : une vidéo gardée à côté porte son affiche (fiche 195) — 8 pour
 /// le seul document qui en a une.

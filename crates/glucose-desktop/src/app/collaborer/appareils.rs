@@ -1,4 +1,4 @@
-//! **Collaborer › Les accès › Qui est entré** (fiche 262, ses mots du 24/11 : *« tout les lien
+//! **Collaborer › Les accès › Qui est entré** (fiche 262, demande du 24/11 : *« tout les lien
 //! actuellement en ligne ou non »*, *« fermer la porte a tel ou tel personne si tu es admin »*).
 //! La salle tient la liste et refuse à l'entrée ; ici, la montrer et le lui demander. Les codes
 //! restent les mêmes pour tous : c'est à un **appareil** qu'on ferme la porte.
@@ -152,7 +152,7 @@ fn page(liste: Option<&Liste>, maintenant: u64) -> (String, Vec<(String, Reponse
     (texte, choix)
 }
 
-/// **Qui gère les codes** (ses mots du 24/11 : *« le bouton collaborer il faut que ce soit que TOUT
+/// **Qui gère les codes** (demande du 24/11 : *« le bouton collaborer il faut que ce soit que TOUT
 /// les administateur »*) : l'administrateur ; dans une salle qui n'en a pas, chacun, comme avant —
 /// sans quoi personne n'y changerait plus rien.
 pub(super) fn gere_les_codes(cp: &CanevasPartage) -> bool {

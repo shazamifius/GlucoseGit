@@ -1,4 +1,4 @@
-//! **Une saisie, un seul geste dans le fichier** (fiche 326 ; les deux épreuves du chef, 11/12
+//! **Une saisie, un seul geste dans le fichier** (fiche 326 ; les deux épreuves, 11/12
 //! 6 h 06), par la vraie application. Un arrêt brutal est une application qu'on lâche sans la
 //! fermer : ce qui a été confié au scribe est sur le disque, rien d'autre.
 
@@ -167,7 +167,7 @@ fn depuis_l_instantane(chemin: &Path) -> (usize, u64, u64) {
     (o.instantanes.len(), o.octets_depuis_l_instantane, t)
 }
 
-/// **Tué pendant une saisie dont l'instantané est retenu** (le chef, 16/12 5 h 37) : l'instantané
+/// **Tué pendant une saisie dont l'instantané est retenu** : l'instantané
 /// était dû et attendait la fin de la saisie ; à la réouverture, chaque lettre est là.
 #[test]
 fn tue_pendant_un_instantane_retenu_chaque_lettre_revient() {

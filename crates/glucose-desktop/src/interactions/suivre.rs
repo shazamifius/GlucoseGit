@@ -1,6 +1,6 @@
 //! **LIEN-2 — suivre un lien du canevas : une flèche, jusqu'à son autre bout** (fiche 102).
 //!
-//! Sa parole du 9/11 : *« un clic sur un lien : un focus sur ce à quoi il est rattaché »*. Le clic
+//! Demande du 9/11 : *« un clic sur un lien : un focus sur ce à quoi il est rattaché »*. Le clic
 //! seul choisit déjà une flèche — pour la plier, la colorer, la supprimer (ARROW-1 à 3) — : le
 //! voler ôterait l'édition. **`Ctrl`+clic** est le geste qui, dans Glucose, suit déjà un lien (une
 //! adresse dans un texte, [`super::links`]) : sur une flèche, il suit le lien. Au doigt, sans `Ctrl`,

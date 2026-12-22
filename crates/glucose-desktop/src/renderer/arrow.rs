@@ -186,7 +186,7 @@ impl Fleche {
 
     /// **La part de l'opacité de son trait** (LIEN-1, LIEN-4) : pleine en lumière ; sinon sa
     /// présence (leur nombre à l'écran, la souris), pâlie avec la taille réelle — jamais sous le
-    /// plancher de 8 % (sa parole : un lien ne disparaît jamais).
+    /// plancher de 8 % (demandé : un lien ne disparaît jamais).
     pub(crate) fn opacite(&self, scale: WorldScale) -> f32 {
         presence::opacite(self.en_lumiere, self.presence, scale.lecture())
     }

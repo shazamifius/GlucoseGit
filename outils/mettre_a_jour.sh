@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# **Mettre à jour son Glucose installé, sous un chien de garde** (fiche 110). `nix profile upgrade`
+# **Mettre à jour le Glucose installé, sous un chien de garde** (fiche 110). `nix profile upgrade`
 # compile dans le service de Nix, hors de toute borne (`cores = 0` : une compilation par cœur ; on
 # n'est pas « utilisateur de confiance » pour le changer), et le 12/11/2026 une compilation sans borne
 # a figé sa machine deux heures et demie. Toutes les deux secondes, la mémoire libre et la pression
 # sont lues : sous 0,8 Go libres, ou au-delà de 40 % de pression « full » sur dix secondes, la mise à
-# jour est coupée — Nix abandonne la compilation, son Glucose installé reste tel quel (code 3).
+# jour est coupée — Nix abandonne la compilation, le Glucose installé reste tel quel (code 3).
 #
 #   bash outils/mettre_a_jour.sh [journal.txt]
 set -u

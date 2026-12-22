@@ -151,7 +151,7 @@ impl crate::present::Presenter for Espion {
 }
 
 /// **La part de la cascade vient de la charte, jamais de la période de l'écran** (fiche 282, la
-/// décision du chef : A ; sa demande du 08/12 : par le vrai chemin). Un écran à 60 Hz, une image
+/// décision : A ; demande du 08/12 : par le vrai chemin). Un écran à 60 Hz, une image
 /// dont le rendu a déjà pris 4 ms : la période laisserait 12,4 ms à la cascade, la charte n'en
 /// laisse que ce qui sépare l'image des 10 ms. L'image passe par `presenter_et_noter_le_rythme`,
 /// celui qui confie la part à la carte graphique.

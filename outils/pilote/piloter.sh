@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # **Piloter le vrai Glucose dans un compositeur sans écran** (fiche 99) : de vrais clics (un pointeur
 # virtuel persistant, `pointeur.py` et `protocole.py`), de vraies frappes (`wtype`, un clavier virtuel Wayland), des
-# captures (`grim`). Rien ne se voit sur son écran, rien ne prend son focus. Le banc hors écran
+# captures (`grim`). Rien ne se voit à l'écran, rien ne prend son focus. Le banc hors écran
 # (`outils/banc_hors_ecran.sh`) ne joue que des commandes ; celui-ci joue la main.
 #
 #   bash outils/pilote/piloter.sh demarrer <maison> <sortie> [VAR=valeur…]
@@ -43,7 +43,7 @@
 # Le pointeur, le clavier, les captures et `prise` vont alors à niri.
 #
 # `PILOTE_ECRAN=1080x2400` : la taille de l'écran (1920x1080 par défaut) ; `PILOTE_ECHELLE=2.75` :
-# son échelle (1 par défaut) — sous sway comme sous niri. Son téléphone (le moto g54) : 1080x2400
+# son échelle (1 par défaut) — sous sway comme sous niri. Un téléphone (le moto g54) : 1080x2400
 # à 2,75 ; le plus ancien de ses testeurs (le Redmi 9) : 720x1600 à 2. Les coordonnées restent
 # celles de la capture, en pixels de l'écran.
 #
@@ -72,9 +72,9 @@ ordre() {
   timeout 5 bash -c 'printf "%s\n" "$1" > "$2"' _ "$texte" "$etat/pointeur" ||
     echo "le pointeur ne répond plus ($texte)" >&2
 }
-# **Les processus d'un pilote** (10/12, ordre du chef : cinq binaires restés vivants après `arreter` avaient
+# **Les processus d'un pilote** (10/12, ordre : cinq binaires restés vivants après `arreter` avaient
 # faussé une mesure) : ceux dont l'environnement porte `XDG_RUNTIME_DIR=<le dossier /tmp/gp.* du pilote>` —
-# sway, le pointeur, Glucose, ses enveloppes. Jamais le Glucose du chef : son XDG_RUNTIME_DIR est /run/user/….
+# sway, le pointeur, Glucose, ses enveloppes. Jamais le Glucose installé : son XDG_RUNTIME_DIR est /run/user/….
 vivants_de() { # vivants_de <dossier /tmp/gp.*> : un pid par ligne
   case "$1" in /tmp/gp.*) ;; *) return 0 ;; esac
   local d p
@@ -198,7 +198,7 @@ differents)
   echo "differents : $(cut -c1-12 "$a") et $(cut -c1-12 "$b")" ;;
 clic) ordre 'aller %s %s\npresser\nrelacher\n' "$2" "$3" ;;
 # Maj tenu par le clavier virtuel le temps du clic du pointeur : le compositeur donne au client
-# les modificateurs du dernier clavier, donc le clic arrive avec Maj (sa note text-kpll-375).
+# les modificateurs du dernier clavier, donc le clic arrive avec Maj.
 maj-clic) wtype_ -M shift -s 1500 -m shift & sleep 0.5; ordre 'aller %s %s\npresser\nrelacher\n' "$2" "$3"; wait ;;
 # Maj tenu <ms> par le clavier virtuel, en fond : les ordres du pointeur qui suivent (presser,
 # glisser, relacher) arrivent avec Maj — le glisser sur un axe (fiche 228).
@@ -261,7 +261,7 @@ porte)
   # 🐞 112 (11/12) : `glucose` qui ne trouve personne sur la prise lance Glucose — avec SON dossier
   # (HOME n'était pas celui du pilote) : un appel trop tôt après `demarrer` a ouvert un second
   # Glucose dans le compositeur du pilote, qui a laissé un brouillon dans son dossier, et la relance
-  # suivante de son Glucose a rouvert ce brouillon à la place de son document. La porte prend
+  # suivante du Glucose installé a rouvert ce brouillon à la place de son document. La porte prend
   # désormais la maison du pilote entière : même lancé, ce Glucose-là vit chez le pilote.
   maison=$(cat "$etat/maison" 2>/dev/null)
   case "$maison" in
@@ -281,7 +281,7 @@ porte)
   fi
   exit $code ;;
 # Recadrée sur ce qu'on juge (« x,y LxH », en pixels de la capture), ou « moitie » pour la mise en
-# page entière : la règle du chef du 16/12 (MÉTHODE § 5), une image pleine pèse ~1 600 jetons relus.
+# page entière : la règle (MÉTHODE § 5), une image pleine pèse ~1 600 jetons relus.
 capture) case "${3:-}" in
   "") wl grim "$2" ;; moitie) wl grim -s 0.5 "$2" ;; *) wl grim -g "$3" "$2" ;;
   esac ;;

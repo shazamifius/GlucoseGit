@@ -1,7 +1,7 @@
 //! **TITRE-1 — le nom d'une région à la taille de la région** (fiche 95).
 //!
 //! La fiche 94 (principe 2) : pour qu'une vue d'ensemble se lise comme une carte, le titre d'une
-//! membrane grandit avec elle — une carte écrit un pays plus gros qu'une ville. Sa parole du
+//! membrane grandit avec elle — une carte écrit un pays plus gros qu'une ville. Demande du
 //! 8/11/2026 : *« pas de système de LOD, et pas de simplification possible »* — **aucun titre ne se
 //! cache**, à aucune distance : il est dessiné à sa taille, et c'est l'œil qui le lit ou non.
 //!
@@ -94,7 +94,7 @@ pub fn bande(boite: Rect) -> Rect {
     Rect::new(boite.left, boite.top - e, boite.width, e)
 }
 
-/// **Ce que l'œil voit d'une boîte** (🐞 93, le chef 10/12 20 h 37) : la boîte, et la bande de son
+/// **Ce que l'œil voit d'une boîte** (🐞 93) : la boîte, et la bande de son
 /// titre au-dessus si elle en porte un. La loi du cadre se mesure sur elle : le titre d'une membrane
 /// rangée dans une autre tient dans la marge de sa mère, comme son trait.
 pub fn vue(boite: Rect, titree: bool) -> Rect {

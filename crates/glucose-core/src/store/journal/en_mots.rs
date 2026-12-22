@@ -1,6 +1,6 @@
 //! **Ce qu'un geste a fait, en mots** (NOTE-1, fiche 108) : la Time Machine relue par une IA dit,
 //! pour chaque geste, ce qu'il a posé, changé ou retiré — de quoi comprendre un geste avant d'en
-//! écrire quelque chose (sa parole du 12/11/2026 : « des écrits de ce qu'une IA comprend de ce
+//! écrire quelque chose (demande du 12/11/2026 : « des écrits de ce qu'une IA comprend de ce
 //! geste, et pourquoi c'est important »).
 
 use super::{Edit, Slot, Transaction};

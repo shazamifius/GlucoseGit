@@ -8,7 +8,7 @@
 //! visait SA grille, qui n'est pas celle de l'écran. Rien ici ne savait ce que l'écran montrait :
 //! le rythme (RYTHME-1) prend l'instant où la présentation rend la main — et sous Wayland, en
 //! `mailbox`, elle la rend tout de suite ; l'image paraît deux battements plus tard, ou jamais.
-//! Mesuré à son écran le 12/11 au soir, par ce module : 93 à 99 % des battements montraient une
+//! Mesuré à l'écran le 12/11 au soir, par ce module : 93 à 99 % des battements montraient une
 //! image neuve.
 //!
 //! # Ce que le compositeur dit

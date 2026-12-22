@@ -1,4 +1,4 @@
-//! **Les photos du SVG, à 100 % ou aux originaux** (fiche 210 ; sa réponse du 15/10, fiche 71 :
+//! **Les photos du SVG, à 100 % ou aux originaux** (fiche 210 ; demande du 15/10, fiche 71 :
 //! « d'accord avec le système qui permettrait à l'utilisateur de TOUJOURS CHOISIR »).
 //!
 //! Le SVG porte les octets d'origine de chaque photo (fiche 69) : il se suffit, et chaque photo

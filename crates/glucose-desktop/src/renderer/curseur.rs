@@ -5,7 +5,7 @@
 //! mais l'une posée sur la grille des pixels et l'autre non : un post-it qu'on écrit montrait deux
 //! demi-traits gris là où un texte montrait un trait net. Le titre d'une membrane n'en avait
 //! **aucune** : on y tapait sans rien voir, et les lettres n'apparaissaient qu'après avoir cliqué
-//! ailleurs (sa parole du 9/11/2026, « le système de double-clic fonctionne très bizarrement »).
+//! ailleurs (demande du 9/11/2026, « le système de double-clic fonctionne très bizarrement »).
 
 use super::scale::WorldScale;
 use tiny_skia::{Color, PixmapMut, Rect};

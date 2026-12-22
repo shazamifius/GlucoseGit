@@ -1,4 +1,4 @@
-//! **La mesure du 192 A** (fiche 438 § 2, la condition (d) du chef du 21/12 à 18 h 55) : ce que coûte
+//! **La mesure du 192 A** (fiche 438 § 2, la condition (d)) : ce que coûte
 //! la loi entière pour un texte dont le contenu dépasse, et la seule géométrie contre les murs.
 //! `cargo test --release -p glucose-core --lib -- --ignored --nocapture mesure_192`.
 use super::mur::s_ecarter_du_mur;

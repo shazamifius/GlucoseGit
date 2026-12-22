@@ -1,4 +1,4 @@
-//! **Un onglet par rideau, en haut de la bande** (🐞 88, le chef, 10/12) : la bande ne montrait que
+//! **Un onglet par rideau, en haut de la bande** (🐞 88) : la bande ne montrait que
 //! le premier rideau de la membrane, et il fallait l'ouvrir pour voir les autres. Quand la membrane
 //! en a plusieurs, chacun a sa ligne en haut de la bande — le liseré de son propriétaire, son nom ;
 //! celle du rideau montré est enfoncée. Un clic sur une ligne montre ce rideau dans la bande, sans
@@ -24,7 +24,7 @@ const TITRE: f32 = 30.0;
 pub type Onglet = (String, String, Couleur);
 
 /// **Les onglets d'une membrane**, nommés par leur propriétaire ; deux rideaux du même
-/// propriétaire se distinguent par leur rang (« Mary », « Mary · 2 »).
+/// propriétaire se distinguent par leur rang (« Lina », « Lina · 2 »).
 pub fn nommer(rideaux: Vec<(String, String, Couleur)>) -> Vec<Onglet> {
     let mut vus: Vec<&str> = Vec::new();
     let noms: Vec<String> = (rideaux.iter())

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # **Les quatre vues de la carte de Wikipédia** (fiches 104 à 110), dans le vrai Glucose hors écran,
 # par la carte graphique — la voie qu'il voit : l'ensemble, « Eau », le fond d'« Eau », puis
-# « Philosophie » après trois `Alt+Z`. Rien ne s'ouvre sur son écran.
+# « Philosophie » après trois `Alt+Z`. Rien ne s'ouvre à l'écran.
 #
 #   bash outils/wikipedia/vues.sh <document.glucose> <dossier> [VAR=valeur…]
 #

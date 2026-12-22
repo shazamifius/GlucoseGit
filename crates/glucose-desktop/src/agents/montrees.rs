@@ -1,4 +1,4 @@
-//! **Ce qu'un agent lit d'un texte est ce que l'humain voit** (🐞 203, fiche 442 ; sa règle : « un
+//! **Ce qu'un agent lit d'un texte est ce que l'humain voit** (🐞 203, fiche 442 ; la règle : « un
 //! Glucose se lit par un humain ET par une IA de quasi la même façon — impérativement »).
 //!
 //! Le noyau décrit un nœud par sa boîte enregistrée : il n'a pas de polices. Avant chaque ordre d'un

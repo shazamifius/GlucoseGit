@@ -1,5 +1,5 @@
-//! **Les écrits voyagent avec leurs gestes** (fiche 269 ; son « go » du 30/11,
-//! `relais-rep-tm-ecrits-go-3011`) : sur un canevas partagé, l'écrit qu'une IA — ou lui, dans la
+//! **Les écrits voyagent avec leurs gestes** (fiche 269) :
+//! sur un canevas partagé, l'écrit qu'une IA — ou lui, dans la
 //! Time Machine — attache à un geste part dans la salle, nommé par la lettre de ce geste, et
 //! s'attache chez chacun au même geste, signé de sa main. Sans cela, la Time Machine de l'autre
 //! montrait le geste et taisait ce qu'on en avait compris.

@@ -258,7 +258,7 @@ impl Store {
         changes + self.recolorer_les_dossiers_choisis(|f| couleur_de_dossier(voulue, f.opacite()))
     }
 
-    /// **OPACITE-1 — l'opacité du corps de chaque dossier choisi**, sur 255 (sa note du 23/11,
+    /// **OPACITE-1 — l'opacité du corps de chaque dossier choisi**, sur 255 (demande du 23/11,
     /// fiche 133) ; leur teinte ne change pas. Rend combien ont changé ; l'appelant en fait un
     /// geste.
     pub fn opacifier_la_selection(&mut self, opacite: u8) -> usize {

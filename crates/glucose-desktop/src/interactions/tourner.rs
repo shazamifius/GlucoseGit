@@ -1,4 +1,4 @@
-//! **Tourner sans touche** (🐞 128, la voie A du chef, 15/12) : la bande juste hors d'un coin d'une
+//! **Tourner sans touche** (🐞 128, la voie A) : la bande juste hors d'un coin d'une
 //! image ou d'un groupe choisis tourne, comme dans PureRef, Figma ou Krita ; `Alt` + coin reste.
 //! La bande vit dans le noyau, avec les poignées (`hit_priority::handles`) ; ici, ce que la main en
 //! voit : la prise survolée, et la flèche courbe du curseur, que les curseurs du système n'ont pas.

@@ -275,7 +275,7 @@ fn bug_192_pris_des_quatre_cotes_le_texte_prend_toute_la_place() {
     assert_toute_la_place(r);
 }
 
-/// **La hauteur montrée** (🐞 192 A, la mesure (d) du chef, fiche 438) : un contenu qui tient ne
+/// **La hauteur montrée** (🐞 192 A, la mesure (d), fiche 438) : un contenu qui tient ne
 /// change rien ; sans mur, la carte s'étire à son contenu ; un mur sous elle l'arrête à l'écart
 /// qu'elle en gardait, même chevauché (🐞 202) ; un mur où elle commence, ou à côté d'elle, non.
 #[test]

@@ -1,4 +1,4 @@
-//! **REGARD-1 — sur quoi il se concentre** (fiche 177 ; sa note du 24/11 dans `relais-rep-mcp` :
+//! **REGARD-1 — sur quoi il se concentre** (fiche 177 ; demande du 24/11 :
 //! *« un système qui voit aussi les derniers éléments sélectionnés par les utilisateurs, même à
 //! distance, pour savoir sur quoi ils se sont focalisés »*).
 //!

@@ -1,4 +1,4 @@
-//! **🐞 99 : un appareil qui ne lit pas ce qu'on pose, nommé** (fiche 329 ; le chef, 11/12 7 h 58).
+//! **🐞 99 : un appareil qui ne lit pas ce qu'on pose, nommé** (fiche 329).
 //!
 //! Une version plus ancienne saute en silence une lettre d'un schéma qu'elle ne connaît pas, et on
 //! ne la corrige plus : c'est l'appareil à jour qui le dit, par le nom de l'autre, une fois. Ce
@@ -85,7 +85,7 @@ pub(super) fn ce_qu_il_faut_dire(pairs: &mut BTreeMap<String, Pair>) -> Vec<Stri
     phrases
 }
 
-/// En français simple (le chef, 11/12 7 h 58 : il ne code pas), par son nom — et jamais plus que
+/// En français simple (il ne code pas), par son nom — et jamais plus que
 /// ce qu'on sait.
 fn phrase(nom: &str, sur: bool) -> String {
     if sur {

@@ -20,8 +20,8 @@ pub struct Toast {
     /// s'effaçait avant d'avoir été vu. Vide tant qu'aucune image ne l'a dessiné.
     pub montre_depuis: Cell<Option<Instant>>,
     pub vie: Vie,
-    /// **Un message sur ses données** (le chef, 11/12 7 h 58) : bordé et écrit au jaune d'alerte,
-    /// comme l'avertissement de Mary (`docs/style.md`, l'accent « alerte douce »).
+    /// **Un message sur ses données** : bordé et écrit au jaune d'alerte,
+    /// comme l'avertissement (`docs/style.md`, l'accent « alerte douce »).
     pub alerte: bool,
 }
 
@@ -31,7 +31,7 @@ pub enum Vie {
     /// Ce qui vient d'avoir lieu passe, le temps d'un coup d'œil (fiche 07 § 1).
     Passe(Duration),
     /// **Ce qui demande d'être lu reste jusqu'au geste suivant** : un clic, une touche, un doigt
-    /// (le chef, 11/12 7 h 58 : « un message sur ses données ne part pas sur une minuterie »).
+    /// (« un message sur ses données ne part pas sur une minuterie »).
     /// Le temps de lire ses lettres (MOTEUR-1) était encore une durée devinée : il disparaît.
     JusquAuGeste,
 }
@@ -138,7 +138,7 @@ impl Toast {
 }
 
 impl super::UiState {
-    /// **Un message sur ses données** (le chef, 11/12 7 h 58) : il reste jusqu'au geste, au
+    /// **Un message sur ses données** : il reste jusqu'au geste, au
     /// jaune d'alerte.
     pub fn show_alerte(&mut self, msg: impl Into<String>) {
         self.current_toast = Some(Toast::alerte(msg));
@@ -283,7 +283,7 @@ pub fn render_toast(
     let ((toast_x, toast_y, toast_w, toast_h), lignes) =
         placer_le_toast(&toast.message, typo, (visible, bas), scale);
 
-    // L'alerte : bordée et écrite au jaune, sur le fond de la chrome (l'avertissement de Mary).
+    // L'alerte : bordée et écrite au jaune, sur le fond de la chrome (l'avertissement).
     let (bord, encre) = match toast.alerte {
         true => (theme.accent_primary, theme.accent_primary),
         false => (theme.toast_border, theme.toast_text),

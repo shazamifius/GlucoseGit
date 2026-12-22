@@ -199,8 +199,8 @@ fn garde_la_marge(b: &Board, boite: Rect, contenu: &[(&str, Rect)]) {
     }
 }
 
-/// **La marge d'une minimisée tient des quatre côtés, dans et hors du focus** (le chef, 10/12
-/// 18 h 19 et 18 h 37) : elle réduit autour de son coin intérieur ; un nœud posé à la marge ou plus
+/// **La marge d'une minimisée tient des quatre côtés, dans et hors du focus** :
+/// elle réduit autour de son coin intérieur ; un nœud posé à la marge ou plus
 /// loin du bord y reste — que la largeur décide de l'échelle, ou la hauteur.
 #[test]
 fn mode_3_le_contenu_garde_la_marge_dans_et_hors_du_focus() {

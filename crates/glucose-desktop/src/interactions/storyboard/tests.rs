@@ -144,7 +144,7 @@ fn test_storyboard_2_le_fantome_montre_la_place_visee() {
 }
 
 /// **La grille armée suit le curseur** : un mouvement redemande une image — sans quoi son
-/// fantôme restait où il était (son retour du 13/10 : « ne fonctionne pas au survol »).
+/// fantôme restait où il était (retour du 13/10 : « ne fonctionne pas au survol »).
 #[test]
 fn test_storyboard_2_la_grille_armee_se_redessine_au_survol() {
     let (mut app, board) = app();

@@ -1,4 +1,4 @@
-//! L'étirée arrêtée par un mur (fiche 314, l'avertissement de Mary).
+//! L'étirée arrêtée par un mur (fiche 314, l'avertissement).
 
 use super::*;
 use crate::store::zones::ECART;
@@ -117,7 +117,7 @@ fn arret_2_liberee_elle_finit_de_grandir_dans_un_geste_a_part() {
     assert!(mur.locked, "le second, le déverrouillage");
 }
 
-/// **Un événement, pas un état** (le chef, 18 h 57) : la croissance défaite par Ctrl+Z ne revient
+/// **Un événement, pas un état** : la croissance défaite par Ctrl+Z ne revient
 /// pas au geste suivant, posé ailleurs.
 #[test]
 fn arret_3_un_ctrl_z_de_la_reprise_tient_au_geste_suivant() {
@@ -150,7 +150,7 @@ fn arret_4_son_propre_contenu_n_est_pas_un_mur() {
     assert!(s.membranes_arretees(&b).is_empty());
 }
 
-/// **Même loi, même avertissement** (fiche 315, le chef 10/12 20 h 08) : une classique qui grandit
+/// **Même loi, même avertissement** (fiche 315) : une classique qui grandit
 /// pour contenir ce qu'on y tire bute au même mur et le dit ; libérée, elle finit de grandir. Une
 /// minimisée ne grandit pas : rien à dire.
 #[test]

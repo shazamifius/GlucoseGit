@@ -35,7 +35,7 @@ impl GlucoseApp {
         let mut origines = (self.resize_session.as_mut())
             .map(|s| std::mem::take(&mut s.pousses))
             .unwrap_or_default();
-        // **Toute boîte qui grandit pousse** (🐞 77, le chef, 10/12 ; sa règle du 08/12 appliquée à tous) :
+        // **Toute boîte qui grandit pousse** (🐞 77 ; règle du 08/12 appliquée à tous) :
         // un texte, une note, une membrane — étirée ou non — dont on tire la poignée pousse ses voisins
         // par la même loi que l'écriture et que l'étirée, pas à pas, sans dérive (la reculer les ramène).
         if !origines.iter().any(|o| o.0 == id) {
@@ -53,7 +53,7 @@ impl GlucoseApp {
         }
     }
 
-    /// **La poignée bute sur un mur** (🐞 78, sa règle du 10/12) : la boîte que la main demande est
+    /// **La poignée bute sur un mur** (🐞 78, règle du 10/12) : la boîte que la main demande est
     /// ramenée à la plus grande qui ne met, sous une photo verrouillée, ni le nœud tiré ni ce qu'il
     /// pousse. Une photo tournée n'est pas bornée (sa boîte tournée n'est pas la tirée).
     pub(crate) fn borner_au_mur(&self, cible: &ResizeTarget, rect: Rect) -> Rect {

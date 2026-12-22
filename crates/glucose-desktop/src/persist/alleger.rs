@@ -1,7 +1,7 @@
 //! **« Alléger », du côté de l'application** (fiche 331) : le bouton de la Time Machine, sur la ligne de son titre,
 //! confie l'allègement au scribe, sans attendre ; un fil réveille la boucle quand il a fini, et
 //! elle dit sa réponse — avant, après, et où l'ancien fichier est gardé, avec son poids : alléger ne libère
-//! rien du disque tant que cette copie reste (le chef, 11/12 12 h 03).
+//! rien du disque tant que cette copie reste.
 //!
 //! Un document qui ne s'écrit pas sur place (lecture seule, tenu par une autre fenêtre, un geste
 //! qui ne se rejoue pas : la loi de la fiche 327) ne s'allège pas : son fichier n'est pas à nous.

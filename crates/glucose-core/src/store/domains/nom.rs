@@ -2,7 +2,7 @@
 //!
 //! # DOM-4 — un nom, un domaine
 //!
-//! Sa règle du 7/11/2026 : on ne peut pas inscrire deux domaines du même nom. Il faut **demander** à
+//! Règle du 7/11/2026 : on ne peut pas inscrire deux domaines du même nom. Il faut **demander** à
 //! l'humain ou à l'IA de préciser le mot, ce qui donne « Python code » et « Python serpent ». Le
 //! noyau le tient pour un document ([`Store::try_add_domain`], [`Store::try_update_domain`]) ;
 //! l'application le tient pour tout ce qu'elle connaît (`recensement`). Ni la casse ni les blancs en

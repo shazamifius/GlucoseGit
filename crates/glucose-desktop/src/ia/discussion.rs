@@ -1,6 +1,6 @@
-//! **La discussion** (fiche 129), sa demande du 21/11 : *« n'oublie pas de créer une fenêtre de
+//! **La discussion** (fiche 129), demande du 21/11 : *« n'oublie pas de créer une fenêtre de
 //! chat qui demande [à] utiliser le MCP »*. Le fil qui parle à Gemini, sur la porte réseau commune
-//! — WinHTTP sous Windows, `ureq` ailleurs : elle répond aussi sur son PC de l'école.
+//! — WinHTTP sous Windows, `ureq` ailleurs : elle répond aussi sur un PC de l'école.
 //!
 //! # DISCUSSION-1 — une IA du nuage comme les autres
 //!

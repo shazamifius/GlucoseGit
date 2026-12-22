@@ -8,7 +8,7 @@
 //!
 //! * **Le domaine regardé est gradué par l'appartenance** : un nœud porte chaque domaine avec un
 //!   poids, de 0 à 1 ; sa présence va de [`ESTOMPE`] (il ne le porte pas) à 1 (il le porte
-//!   pleinement), en ligne droite. C'est sa parole du 9/11 sur les membranes — *l'opacité dit
+//!   pleinement), en ligne droite. C'est une demande du 9/11 sur les membranes — *l'opacité dit
 //!   l'appartenance* : un sujet qui entre pile dans sa matière est opaque, un sujet qui en dérive
 //!   plus transparent. Aucun seuil : Tauri ne comptait un domaine qu'au-delà d'un poids de 0,1.
 //! * **Deux lentilles se combinent par le minimum** — le « et » de la logique floue. Un nœud que

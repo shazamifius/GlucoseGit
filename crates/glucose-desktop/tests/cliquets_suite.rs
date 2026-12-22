@@ -1698,3 +1698,159 @@ fn test_cliquet_16_tiny_skia_ne_recoit_un_chemin_que_par_sa_porte() {
          (remplir, tracer, poser) : {fautes:#?}"
     );
 }
+
+// ── Cliquet 17 : le dépôt se lit sans connaître personne ───────────────────────
+
+/// Ce qui suit un mot personnel pour qu'il désigne quelqu'un : une date (« … du 24/11 »).
+fn suivi_d_une_date(suite: &str) -> bool {
+    [" du ", " de ", " le ", ", le "].iter().any(|lien| {
+        (suite.strip_prefix(lien)).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+/// **Une ligne parle-t-elle d'une personne ?** Un surnom ou un prénom de ceux qui font Glucose, une
+/// parole datée (« sa … du 24/11 »), l'identifiant d'une note privée. Une ligne donne la raison
+/// elle-même : qui l'a dite n'apprend rien à qui lit, et renvoie à ce qu'il ne peut pas ouvrir.
+fn parle_d_une_personne(ligne: &str) -> bool {
+    let ligne = ligne.to_lowercase();
+    let suites = |mot: &str| -> Vec<String> {
+        (ligne.match_indices(mot))
+            .filter(|(i, _)| !ligne[..*i].ends_with(|c: char| c.is_alphanumeric() || c == '_'))
+            .map(|(i, m)| ligne[i + m.len()..].to_string())
+            .collect()
+    };
+    let entier = |mot: &str| {
+        (suites(mot).iter()).any(|s| !s.starts_with(|c: char| c.is_alphanumeric() || c == '-'))
+    };
+    let noms = [
+        "le ch\u{65}f",
+        "du ch\u{65}f",
+        "au ch\u{65}f",
+        "m\u{61}ry",
+        "sh\u{61}za",
+    ];
+    let paroles = [
+        "sa parole",
+        "sa note",
+        "sa demande",
+        "sa plainte",
+        "sa remarque",
+        "sa consigne",
+        "sa réponse",
+        "ses mots",
+        "son retour",
+        "son essai",
+        "son idée",
+    ];
+    let note = |s: &String| {
+        let mut bouts = s.splitn(2, '-');
+        let (quand, rang) = (bouts.next().unwrap_or(""), bouts.next().unwrap_or(""));
+        quand.len() == 4 && quand.is_ascii() && rang.starts_with(|c: char| c.is_ascii_digit())
+    };
+    noms.iter().any(|n| entier(n))
+        || paroles
+            .iter()
+            .any(|p| suites(p).iter().any(|s| suivi_d_une_date(s)))
+        || suites("text-").iter().any(note)
+        || ["relais-q\u{2d}", "relais-rep\u{2d}"]
+            .iter()
+            .any(|r| !suites(r).is_empty())
+}
+
+/// Chaque fichier de texte de `racine` qui se publie avec le code, hors des dépôts privés et de ce
+/// qui se fabrique.
+fn fichiers_publies(racine: &Path) -> Vec<PathBuf> {
+    let prives: Vec<PathBuf> = depots_prives(racine)
+        .iter()
+        .map(|d| racine.join(d))
+        .collect();
+    let mut a_voir: Vec<PathBuf> = ["crates", "outils", "fuzz", ".github"]
+        .map(|d| racine.join(d))
+        .into();
+    let mut vus = Vec::new();
+    while let Some(dossier) = a_voir.pop() {
+        for e in fs::read_dir(&dossier).into_iter().flatten().flatten() {
+            let (chemin, nom) = (e.path(), e.file_name().to_string_lossy().into_owned());
+            if chemin.is_dir() {
+                let fabrique =
+                    ["target", "node_modules", ".wrangler", "donnees"].contains(&nom.as_str());
+                if !fabrique && !prives.iter().any(|p| chemin.starts_with(p)) {
+                    a_voir.push(chemin);
+                }
+            } else if [
+                "rs", "sh", "py", "mjs", "js", "yml", "toml", "json", "nix", "kdl",
+            ]
+            .iter()
+            .any(|x| chemin.extension().is_some_and(|y| y == *x))
+            {
+                vus.push(chemin);
+            }
+        }
+    }
+    vus.sort();
+    vus
+}
+
+/// **Ce qui tourne déjà sur un serveur** garde ses commentaires : la publication compare l'empreinte de
+/// ces fichiers à celle du serveur, et un mot changé demanderait de le déployer. Ils se récrivent au
+/// prochain déploiement.
+const EN_SERVICE: &[&str] = &["outils/porte/src/", "outils/telemetrie/src/"];
+
+/// **Aucune ligne publiée ne parle d'une personne.**
+#[test]
+fn test_cliquet_17_le_depot_se_lit_sans_connaitre_personne() {
+    let racine = racine_du_workspace();
+    let mut fautes = Vec::new();
+    for chemin in fichiers_publies(&racine) {
+        let ici = court(&chemin);
+        let Ok(texte) = fs::read_to_string(&chemin) else {
+            continue;
+        };
+        if EN_SERVICE.iter().any(|d| ici.contains(d)) {
+            continue;
+        }
+        for (n, l) in texte
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| parle_d_une_personne(l))
+        {
+            fautes.push(format!("{ici}:{} {}", n + 1, l.trim()));
+        }
+    }
+    assert!(
+        fautes.is_empty(),
+        "{} lignes parlent d'une personne ou d'une note privée — dire la raison elle-même : {fautes:#?}",
+        fautes.len()
+    );
+}
+
+/// Le lecteur du cliquet 17 : ce qui désigne quelqu'un, et ce qui lui ressemble sans le faire.
+#[test]
+fn test_le_lecteur_des_mots_personnels_ne_confond_pas_une_reponse_attendue_et_une_personne() {
+    let oui = [
+        "/// l'ordre du ch\u{65}f",
+        "// (Le Ch\u{65}f, 10/12)",
+        "# M\u{61}ry : « on ne voit rien »",
+        "nom: \"Sh\u{61}za\"",
+        "/// sa demande d\u{75} 24/11",
+        "/// Sa réponse, l\u{65} 9/11",
+        "/// (`text-\u{61}bcd-12`)",
+        "/// `relais-rep\u{2d}mcp`",
+    ];
+    let non = [
+        "/// attend sa réponse avant sa demande suivante",
+        "/// à son retour de la pause",
+        "theme.text_primary, summary",
+        "https://github.com/sh\u{61}zamifius/GlucoseGit",
+        "join(\"groupes-du-ch\u{65}f.md\")",
+        "le ch\u{65}f-lieu",
+        "text-align-1",
+        "let ch\u{65}f = 1;",
+    ];
+    for l in oui {
+        assert!(parle_d_une_personne(l), "non vue : {l}");
+    }
+    for l in non {
+        assert!(!parle_d_une_personne(l), "vue à tort : {l}");
+    }
+}

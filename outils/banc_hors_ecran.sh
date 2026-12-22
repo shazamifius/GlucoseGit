@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# **Le vrai Glucose, sa vraie carte graphique, et aucune fenêtre sur son écran** (fiche 87).
+# **Le vrai Glucose, sa vraie carte graphique, et aucune fenêtre à l'écran** (fiche 87).
 #
 #   bash outils/banc_hors_ecran.sh <scénario> <dossier de sortie> [VAR=valeur…]
 #

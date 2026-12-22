@@ -3,7 +3,7 @@
 //! # Ce que l'utilisateur a demandé, et les deux conditions
 //!
 //! Faire entrer un ancien projet dans le document courant, comme un onglet de plus — un geste
-//! à part de `Ctrl+O`, qui reste « ouvrir » (sa réponse du 25/09). Deux conditions le rendent
+//! à part de `Ctrl+O`, qui reste « ouvrir » (demande du 25/09). Deux conditions le rendent
 //! compatible avec `Ctrl+Z` et la Time Machine :
 //!
 //! * **un seul geste** : un seul `Ctrl+Z` défait tout l'import ;

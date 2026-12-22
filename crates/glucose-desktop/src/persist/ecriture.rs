@@ -36,7 +36,7 @@
 //! Chaque geste porte la main qui l'a fait : l'humain signe de l'identifiant de ce lancement,
 //! un agent de l'identifiant tiré de son nom, déclaré une fois par document avant son premier
 //! geste. Un écrit s'attache à un geste par son rang ([`Ecriture::noter`]) : la Time Machine
-//! devient le socle de l'IA de Glucose (sa parole du 12/11/2026).
+//! devient le socle de l'IA de Glucose (demande du 12/11/2026).
 
 mod noms;
 mod reparer;

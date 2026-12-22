@@ -8,7 +8,7 @@
 #
 # Le dossier personnel est un dossier neuf, et la question du journal technique y a déjà reçu
 # « non » : un clic distrait a envoyé une session d'essai vers sa télémétrie le 6/11 (fiche 84).
-# La fenêtre s'ouvre sur son écran et prend le focus : garder l'essai court, et le dire.
+# La fenêtre s'ouvre à l'écran et prend le focus : garder l'essai court, et le dire.
 # Variables utiles : GLUCOSE_EXE (le programme, par défaut target/essai/glucose-desktop),
 # GLUCOSE_TOMBER=vulkan (tomber à l'ouverture de ce moteur), GLUCOSE_PERF=1.
 set -u
@@ -33,7 +33,7 @@ if [ -n "$capture" ]; then
   esac
 fi
 # Le Glucose de l'essai se retrouve par son dossier personnel, JAMAIS par son nom de programme :
-# depuis le 22/11, son Glucose à lui (un service) et les relais des agents tournent ce même binaire
+# depuis le 22/11, le Glucose installé (un service) et les relais des agents tournent ce même binaire
 # — `pkill -f "^$exe"` les fermait tous (fiche 131).
 for p in $(pgrep -x "$(basename "$exe" | cut -c1-15)"); do
   tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "HOME=$ici" && kill -TERM "$p"

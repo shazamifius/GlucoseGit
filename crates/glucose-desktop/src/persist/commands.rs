@@ -239,7 +239,7 @@ impl GlucoseApp {
     /// Le chemin est connu : lire, adopter le document ou dire pourquoi ça a échoué.
     pub fn open_from(&mut self, path: PathBuf) {
         match self.ouvrir_et_dire(path) {
-            // Ce qu'une ouverture dit de ses données reste, au jaune (🐞 100 ; le chef, 7 h 58).
+            // Ce qu'une ouverture dit de ses données reste, au jaune (🐞 100).
             (message, true) => self.ui.show_alerte(message),
             (message, false) => self.ui.show_toast_a_lire(message),
         }
@@ -424,7 +424,7 @@ pub(super) fn dire_la_reparation(copie: &Path) -> String {
 }
 
 /// **Ce qu'une ouverture dit d'un fichier abîmé ou qui ne s'écrit pas sur place** (🐞 100 ;
-/// fiche 328), en français simple (le chef, 11/12 7 h 58 : il ne code pas) — un document nommé
+/// fiche 328), en français simple (il ne code pas) — un document nommé
 /// (`nom`) comme son travail non enregistré rouvert au lancement (`None`) : ce qui s'est passé,
 /// combien de changements ne sont pas montrés, que rien n'a changé, et la sortie. `None` : un
 /// fichier intact qui s'écrit sur place, rien à dire.

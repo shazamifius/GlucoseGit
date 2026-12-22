@@ -25,9 +25,9 @@ fn lettres_1_une_faute_garde_une_parente_et_un_bout_de_tout_le_document_pese_peu
     assert!((cosinus(&v[0], &v[0]) - 1.0).abs() < 1e-5);
     assert!(cosinus(&v[0], &v[1]) > 0.5);
     assert_eq!(cosinus(&v[0], &v[2]), 0.0);
-    // Ce que tous les textes répètent (« (le chef, heure lue) ») pèse moins que ce qui distingue :
+    // Ce que tous les textes répètent (« (le guide, heure lue) ») pèse moins que ce qui distingue :
     // deux textes qui ne partagent que la formule se ressemblent moins quand un troisième la porte.
-    let formule = |t: &str| comptes(&format!("(le chef, heure lue) {t}"));
+    let formule = |t: &str| comptes(&format!("(le guide, heure lue) {t}"));
     let deux = peser(&[formule("tarte"), formule("pluie")]);
     let trois = peser(&[formule("tarte"), formule("pluie"), formule("orage")]);
     let (a, b) = (cosinus(&deux[0], &deux[1]), cosinus(&trois[0], &trois[1]));

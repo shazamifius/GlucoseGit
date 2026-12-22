@@ -2,7 +2,7 @@
 //! `renderer/card/defile.rs`, le signe : `renderer/card/signe.rs`).
 //!
 //! * **La molette** le fait défiler s'il est sélectionné ou en saisie, et sous le pointeur ;
-//!   ailleurs, le canevas la garde (le choix du chef du 21/12 à 18 h 55).
+//!   ailleurs, le canevas la garde (le choix).
 //! * **L'étiquette touchée** — au doigt comme à la souris : le téléphone n'a pas de molette —
 //!   le fait défiler d'une page dans son sens (sa condition 1 du 21/12 à 19 h 13).
 //! * **La frappe garde sa ligne dans la boîte** : chaque commande d'écriture amène la ligne du

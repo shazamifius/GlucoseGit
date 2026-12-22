@@ -1,5 +1,5 @@
-//! **« Minicarte… »** : sa taille, retenue d'un lancement à l'autre (sa demande du 11/12,
-//! `text-pjur-3431` ; fiche 455). La fenêtre reste ouverte tant qu'il essaie : la minicarte change
+//! **« Minicarte… »** : sa taille, retenue d'un lancement à l'autre (demande du 11/12 ;
+//! fiche 455). La fenêtre reste ouverte tant qu'il essaie : la minicarte change
 //! derrière elle, à chaque appui.
 
 use crate::app::GlucoseApp;

@@ -186,8 +186,8 @@ impl Participation {
     /// connexion les porte dans l'ordre où elles partent. Elles ne reviendront plus d'elles-mêmes :
     /// les attendre en tête verrouillait la file jusqu'à la fermeture. Chacune repart une fois,
     /// sous son nom, derrière ce qui est déjà parti (la salle ne dédoublonne pas, et n'en a aucune) ;
-    /// sautée encore, l'état d'ici repart, sous un nom neuf : rien ne se perd, ni ici ni ailleurs
-    /// (le chef, 11/12 20 h 49). Le canevas d'ici rejoue alors l'ordre que la salle
+    /// sautée encore, l'état d'ici repart, sous un nom neuf : rien ne se perd, ni ici ni ailleurs.
+    /// Le canevas d'ici rejoue alors l'ordre que la salle
     /// donnera à tous : le mien revenu, la suite déjà partie, puis les renvoyées. Rend ce qui a
     /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
     fn reprendre_les_sautees(

@@ -55,7 +55,7 @@
 //!
 //! **Ce qui a changé le 15/10/2026** (fiche 72) : la seconde exigence disait « au zoom maximal
 //! ×50, une unité vaut au plus un quart de pixel », et enfermait 8 avec la première. Mais ×50
-//! était une borne héritée, et il a demandé de pouvoir zoomer « beaucoup plus ». Le quart de
+//! était une borne héritée, et il a été demandé de pouvoir zoomer « beaucoup plus ». Le quart de
 //! pixel servait le placement sous-pixel du texte, qui se calcule **dans** le nœud, en `f64` :
 //! seule l'origine du nœud est en unités, et un nœud posé à un demi-pixel près à ×256 ne se voit
 //! pas. Ce qui se verrait, c'est un glisser qui saute de plus d'un pixel : c'est l'exigence qui

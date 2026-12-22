@@ -271,7 +271,7 @@ fn membrane_de_la_photo(app: &GlucoseApp, id: &str) -> Option<String> {
         .and_then(|i| i.membrane_id.clone())
 }
 
-/// **MEMB-9 à la vraie souris** (fiche 134 § 12, sa note du 23/11 au soir) : la membrane qu'on
+/// **MEMB-9 à la vraie souris** (fiche 134 § 12, demande du 23/11 au soir) : la membrane qu'on
 /// trace autour d'une photo la prend — ses « Groupe » restaient vides, et les déplacer laissait
 /// leur contenu derrière ; celle d'à côté reste libre. Un seul `Ctrl+Z` défait la membrane et
 /// l'adoption.

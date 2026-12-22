@@ -1,7 +1,7 @@
 //! **RECTIF-1 — le journal des rectifications** (fiche 110) : quand l'humain fait autrement que ce
 //! que l'IA de Glucose proposait, elle l'écrit dans l'histoire du document.
 //!
-//! Sa parole du 11/11/2026 (VISION § 8 bis) : *« un espèce d'énorme journal en arrière-plan, qui
+//! Demande du 11/11/2026 (VISION § 8 bis) : *« un espèce d'énorme journal en arrière-plan, qui
 //! est là uniquement pour la rectification […] l'utilisateur a mis cette couleur-là alors que l'IA
 //! pensait que c'était ça ; alors elle essaie de chercher, et note son erreur ou tout ce qu'elle
 //! pense »* ; et le 12/11 : *« on UTILISE la Time Machine »*. Une rectification est donc un **écrit**
@@ -33,7 +33,7 @@
 //! Une flèche retouchée devient celle de l'humain, et l'IA ne la juge plus : MAIN-1 le fait, par un
 //! geste qui se défait. **Suivre une flèche n'y change rien** : ce n'est pas un geste du document —
 //! il ne se défait pas —, et un seul clic est un signal faible (on suit aussi pour voir). L'écrit le
-//! garde ; ce qu'il vaut se décidera sur ce que le journal récolte (sa parole : *« on regarde
+//! garde ; ce qu'il vaut se décidera sur ce que le journal récolte (demandé : *« on regarde
 //! d'abord ce que le journal récolte »*).
 
 use crate::renderer::sens::SensDesTextes;

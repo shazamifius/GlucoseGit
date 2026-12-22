@@ -4,7 +4,7 @@
 //!
 //! Extrait de [`super::render_ui`], qui le posait avec la chrome permanente : les panneaux se
 //! peignaient donc **par-dessus**, et la question du journal technique paraissait sous Ordonner
-//! et Pomodoro, ses réponses cachées (son téléphone, le 07/10). Le clic, lui, descendait déjà
+//! et Pomodoro, ses réponses cachées (un téléphone, le 07/10). Le clic, lui, descendait déjà
 //! dans l'ordre juste (`interactions::mouse::handle_left_down`) : on voyait un panneau et on
 //! touchait une question qu'on ne voyait pas. Le moteur de rendu pose désormais ce groupe
 //! **après** les panneaux ([`crate::renderer::Renderer::poser_ce_qui_attend_une_decision`]),

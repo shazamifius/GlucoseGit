@@ -2,7 +2,7 @@
 //!
 //! # Ce qu'elle résout
 //!
-//! Sa note du 24/11 : *« je perds la sync, j'ai bien le fichier mais seul sans mise à jour »*. Un
+//! Demande du 24/11 : *« je perds la sync, j'ai bien le fichier mais seul sans mise à jour »*. Un
 //! document partagé qui revient dans sa salle après un arrêt net ou un « Quitter » a pu changer **ici**
 //! (son fichier) pendant que la salle changeait **là-bas** (ses appareils de loin). Adopter la salle
 //! effacerait le travail d'ici ; imposer le fichier effacerait celui de loin. La salle garde tout depuis

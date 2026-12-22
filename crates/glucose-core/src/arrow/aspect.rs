@@ -30,7 +30,7 @@ pub use crate::couleur::Rgb;
 pub const EPAISSEUR: f64 = 2.0;
 /// **Les épaisseurs qu'un geste pose**, en pixels d'écran, avec le mot de leur bouton — celles du
 /// réglage de Tauri (`[1, 2, 3, 5]`, `ArrowOptions.tsx`). **Un fichier ne porte pas ce qu'aucun geste
-/// ne pose** (🐞 188, le chef du 18/12 à 8 h 36) : une épaisseur lue au-delà y est ramenée
+/// ne pose** (🐞 188) : une épaisseur lue au-delà y est ramenée
 /// ([`epaisseur_permise`]) ; une pastille de 1,5 × 10¹² cachait tout le tableau sans rien dire.
 pub const EPAISSEURS: [(f64, &str); 4] = [(1.0, "1"), (2.0, "2"), (3.0, "3"), (5.0, "5")];
 

@@ -277,11 +277,11 @@ fn test_clavier_1_le_champ_d_une_question_prend_le_clavier() {
     faux.servir();
     assert_eq!(faux.tient().texte, "Canevas 1");
     assert_eq!(faux.tient().selection, (0, 9), "tout sélectionné");
-    faux.taper("Mary", 4);
+    faux.taper("Lina", 4);
     app.suivre_le_clavier();
     let (question, _) = app.ui.question.as_ref().expect("la question");
     let champ = question.champ.as_ref().expect("le champ");
-    assert_eq!(champ.texte, "Mary");
+    assert_eq!(champ.texte, "Lina");
     assert_eq!(champ.selection, Selection::at(4));
     assert_eq!(texte_de(&app), "le chat dort", "le nœud n'a rien reçu");
     app.ui.question = None;

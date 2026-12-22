@@ -6,7 +6,7 @@
 //! ([`super::path_with`]). Trois gestes laissaient cette copie loin du dessin : choisir la flèche
 //! avec un autre texte puis glisser (la translation emportait la copie, le nœud restait) ;
 //! ranger un nœud dans un dossier (la flèche vise le dossier, la copie reste là où était le
-//! nœud) ; un dossier déplacé, un texte qui grandit. Sa note du 23/11 (`text-kpll-375`) : *« on
+//! nœud) ; un dossier déplacé, un texte qui grandit. Demande du 23/11 : *« on
 //! peut faire bouger une espèce de zone de clic invisible dans le canva, et ensuite faire en
 //! sorte que la flèche soit impossible à sélectionner »* — l'index, le cadre du groupe, la
 //! sélection élastique et le cadrage lisaient la copie (fiche 135).

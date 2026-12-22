@@ -35,7 +35,7 @@
 # ajoute un exemplaire de chaque exemple et de chaque épreuve. Le 25/11, `target/debug/examples`
 # pesait 101 Go (une trentaine d'exemplaires de chaque exemple), `target/` 160 Go, et le disque s'est
 # rempli pendant une suite (« No space left on device » à l'édition de liens) — or c'est aussi le
-# disque où son Glucose écrit. Avant chaque commande, **seul le plus récent de chaque exécutable
+# disque où le Glucose installé écrit. Avant chaque commande, **seul le plus récent de chaque exécutable
 # reste**, et un plus ancien redevenu utile se recompile. « Le même », c'est la même unité de Cargo,
 # lue dans son dossier d'empreinte (`.fingerprint/<caisse>-<hachage>/<unité>`, le hachage de
 # l'exécutable) — jamais le nom du fichier : les épreuves d'une bibliothèque, son programme et les
@@ -132,7 +132,7 @@ fi
 # **Le disque plein avant la commande, pas pendant** (🐞 196) : une suite qui tombe sur « No space
 # left on device » tombe au hasard, ou passe à tort. Il faut au moins ce que la plus gourmande des
 # commandes bornées a déjà pris au disque (sa pointe, retenue dans `target/.borne-disque`), plus
-# de quoi récrire tout son dossier Glucose — son Glucose écrit sur ce disque. Aucun nombre choisi :
+# de quoi récrire tout le dossier de Glucose — le Glucose installé écrit sur ce disque. Aucun nombre choisi :
 # ce que nos commandes ont pris, et ce qu'il a.
 libre_ko() { df -Pk "$racine" | awk 'NR == 2 { print $4 }'; }
 pointe="$racine/target/.borne-disque"
@@ -142,7 +142,7 @@ libre_avant=$(libre_ko)
 if [ "$libre_avant" -lt $(( besoin_ko + ${sien_ko:-0} )) ]; then
     echo "borne.sh : le disque n'a plus que $(( libre_avant / 1048576 )) Go libres ; il en faut" \
          "$(( (besoin_ko + ${sien_ko:-0}) / 1048576 + 1 )) (la plus gourmande des commandes bornées" \
-         "en a pris $(( besoin_ko / 1048576 )), son Glucose en garde $(( ${sien_ko:-0} / 1024 )) Mo)." \
+         "en a pris $(( besoin_ko / 1048576 )), le Glucose installé en garde $(( ${sien_ko:-0} / 1024 )) Mo)." \
          "Rien n'est lancé : libérer target/ (fiche 426)." >&2
     exit 75
 fi

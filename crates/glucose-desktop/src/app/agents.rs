@@ -17,7 +17,7 @@
 //! l'autre deux connexions sans lien qui portent le même nom (« le terminal ») — ou derrière une
 //! demande que son client a déjà abandonnée.
 //!
-//! Le 22/11/2026, de 23 h 12 à 23 h 25, son Glucose n'a répondu à aucun agent : la file entière
+//! Le 22/11/2026, de 23 h 12 à 23 h 25, le Glucose installé n'a répondu à aucun agent : la file entière
 //! attendait derrière sa tête — un geste resté ouvert, ou la question d'accord d'un autre agent.
 
 use crate::agents::json::Json;
@@ -71,7 +71,7 @@ pub struct Agents {
     /// **Le relais** de la porte publique : celui de Glucose, ou un autre — un relais local, dans
     /// les épreuves.
     pub(crate) relais: Option<String>,
-    /// **« Plus tard »** (🐞 74, ordre du chef du 10/12) : les agents dont l'utilisateur a remis la
+    /// **« Plus tard »** (🐞 74) : les agents dont l'utilisateur a remis la
     /// réponse. Ils lisent « remis à plus tard » sans qu'aucune question s'ouvre, jusqu'à ce qu'il
     /// réponde depuis « Les agents » (Collaborer) ; Collaborer s'allume tant qu'un agent attend.
     /// Oublié à la fermeture, comme les accords : la connexion de l'agent meurt avec Glucose.

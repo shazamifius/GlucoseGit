@@ -1,10 +1,10 @@
 //! **PARTAGE-SURVIT — un canevas partagé survit au relancement de Glucose** (ACCÈS-H24 point 3,
 //! fiche 131).
 //!
-//! Sa demande du 22/11 : *« que je puisse me connecter à distance […] en lecture + écriture pour
+//! Demande du 22/11 : *« que je puisse me connecter à distance […] en lecture + écriture pour
 //! interagir avec elle »* — de loin, il entre dans son canevas par le code « écrire ». La salle
-//! garde tout (la base et chaque geste numéroté) : on y entre même quand son Glucose est fermé.
-//! Mais son Glucose relancé (son service, une mise à jour, le PC redémarré) **ne participait
+//! garde tout (la base et chaque geste numéroté) : on y entre même quand le Glucose installé est fermé.
+//! Mais le Glucose installé relancé (son service, une mise à jour, le PC redémarré) **ne participait
 //! plus** : ce qu'on faisait de loin n'arrivait plus dans son document, et ce que le relais y
 //! écrivait ne partait plus.
 //!

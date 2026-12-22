@@ -1,4 +1,4 @@
-//! **La réparation qui demande** (fiche 334 ; sa note `text-pjur-3447`, 11/12) : un fichier dont
+//! **La réparation qui demande** (fiche 334 ; demande du 11/12) : un fichier dont
 //! un en-tête est abîmé mais retrouvé entier (fiche 328) ne se répare plus seul (fiche 330).
 //! Glucose le dit et demande :
 //! - **« Réparer »** : l'original est rangé entier dans `recuperation/`, puis les seize octets

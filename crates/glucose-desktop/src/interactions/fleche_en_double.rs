@@ -1,4 +1,4 @@
-//! **La flèche en double** (sa note du 24/11, `text-pxtg-2317` ; fiche 149 § 2) : *« si la flèche
+//! **La flèche en double** (demande du 24/11 ; fiche 149 § 2) : *« si la flèche
 //! pointe la même chose mais existe déjà […] il faudrait indiquer à l'utilisateur et savoir s'il
 //! veut réellement une duplication. »* Deux flèches aux mêmes bouts suivent le même itinéraire :
 //! la seconde se cache sous la première. Au lâcher, la question ; « non » choisit l'ancienne.

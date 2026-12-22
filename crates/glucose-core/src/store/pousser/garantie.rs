@@ -1,4 +1,4 @@
-//! **La garantie de la poussée, option B** (le chef, 17/12 à 5 h 10 ; fiche 397) : ce que la
+//! **La garantie de la poussée, option B** (fiche 397) : ce que la
 //! poussée recouvre de neuf s'écarte du côté où la boîte a grandi, sur un seul axe.
 
 use super::*;
@@ -179,7 +179,7 @@ fn garantie_la_membrane_grandit_a_gauche_sans_emporter_son_contenu() {
     );
 }
 
-/// **🐞 166 : la membrane grandit vers le haut par la loi du cadre** (le chef, 6 h 07). Dans une
+/// **🐞 166 : la membrane grandit vers le haut par la loi du cadre**. Dans une
 /// mère, une membrane titrée est poussée vers le haut par un texte qu'on tire par sa poignée du
 /// haut : la mère grandit jusqu'à l'encre de la poussée — son titre compris —, plus sa marge. Son
 /// titre ne sort pas de la mère, et le haut de la mère est celui que la règle de la main

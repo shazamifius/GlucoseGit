@@ -14,7 +14,7 @@
 //! chemin dans son propre processus**, et lit le pic que Windows a compté (`PeakWorkingSetSize`).
 //! Un seul processus mélangerait les deux pics et ce que l'allocateur garde de l'un pour l'autre.
 //!
-//! # Ce qu'il a mesuré (14/10, son PC)
+//! # Ce qu'il a mesuré (14/10, un PC)
 //!
 //! ```text
 //!     JPEG de 50 Mpx         chemin d'avant   sur place   pyramide

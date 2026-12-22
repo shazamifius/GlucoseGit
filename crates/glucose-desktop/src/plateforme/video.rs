@@ -1,6 +1,6 @@
 //! **La porte des vidéos d'Android** (VIDEO-ANDROID-1, fiche 172) : le lecteur du système
 //! (`MediaPlayer`) décode, cadence et joue le son ; ses images arrivent dans un `ImageReader`, et
-//! Glucose les lit plan par plan. Sa réponse du 25/11 (`relais-q-videos`) : les lecteurs natifs
+//! Glucose les lit plan par plan. Demande du 25/11 : les lecteurs natifs
 //! des appareils.
 //!
 //! Java ne fait que ce que seul Java peut faire : ouvrir le lecteur, tenir une image le temps qu'on

@@ -57,7 +57,7 @@ pub fn collect_candidates(input: &PickInput) -> Vec<PickCandidate> {
 }
 
 /// **PICK-3 — le bord d'une membrane ne se prend que là où il se voit** (fiche 134 § 12 ; sa
-/// note du 23/11 au soir, `text-kpll-356` : *« trop de click box »*). Sa bande de saisie, 14 px
+/// note du 23/11 au soir : *« trop de click box »*). Sa bande de saisie, 14 px
 /// de l'écran, passait devant tout : dézoomé, elle couvrait les petits textes posés près du bord,
 /// et une membrane de moins de 28 px n'était plus qu'un bord — ce qu'elle porte ne se choisissait
 /// plus. Une membrane se peint **sous** ce qu'elle porte : là où une photo, un texte ou une note

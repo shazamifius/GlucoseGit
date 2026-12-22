@@ -332,7 +332,7 @@ fn bug_149_un_geste_qui_touche_un_itineraire_rend_le_fond_du() {
     assert_eq!(memoire.fond_reprend_a(), Some(0), "« o » barre le couloir");
 }
 
-/// **Un itinéraire par tour du réveil** (le doute du chef, 17 h 09) : même avec une tranche
+/// **Un itinéraire par tour du réveil** : même avec une tranche
 /// immense, le fond rend la main après un itinéraire — un geste n'attend jamais une tranche.
 #[test]
 fn bug_149_le_fond_rend_la_main_a_chaque_itineraire() {
@@ -354,7 +354,7 @@ fn bug_149_le_fond_rend_la_main_a_chaque_itineraire() {
     );
 }
 
-/// **Une voie ne bouge qu'une fois** (la condition 1 du chef) : de près sur « vers-v », ses deux
+/// **Une voie ne bouge qu'une fois** (la condition 1) : de près sur « vers-v », ses deux
 /// voisines connues une à une par le fond ; son tracé à l'écran change une fois, quand le fond est
 /// payé — pas à chaque voisine découverte.
 #[test]

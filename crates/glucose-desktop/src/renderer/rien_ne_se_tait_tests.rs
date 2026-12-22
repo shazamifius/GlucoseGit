@@ -1,7 +1,7 @@
 //! **GRIS-2 — de loin, rien ne se tait** (fiche 96). Sous le seuil de détail, neuf dessins se
 //! taisaient (SCALE-2) : le nom des zones et des dossiers, les textes des cases, l'étiquette d'une
 //! flèche, le mot d'un opérateur, la pastille d'un prédicat, le sigle d'un domaine, la lueur d'une
-//! membrane et celle d'un dossier choisi. Sa parole du 8/11 : *« pas de LOD, pas de
+//! membrane et celle d'un dossier choisi. Demande du 8/11 : *« pas de LOD, pas de
 //! simplification »*. Chaque épreuve regarde de loin (un dixième) ce que la vue montre, et exige
 //! qu'il y soit.
 

@@ -1,5 +1,5 @@
 //! **Le sélecteur de `zenity`, puis celui de `kdialog`**, là où le portail ne répond pas
-//! (decisions/23 ; l'option A du chef, le 17/12 à 3 h 38, fiche 396).
+//! (decisions/23 ; l'option A, le 17/12 à 3 h 38, fiche 396).
 //!
 //! Le portail du bureau se rabat lui-même sur celui de GTK quand le sien n'a pas de sélecteur
 //! (`xdg-desktop-portal` 1.20 : « as a last-resort fallback », fiche 395 § 3). Reste qui n'a

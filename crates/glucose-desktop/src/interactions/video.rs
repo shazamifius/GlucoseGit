@@ -49,7 +49,7 @@ impl Choix {
 
 impl GlucoseApp {
     /// **Une vidéo déposée** — si ce fichier en est une et que ce système sait la lire : la
-    /// question d'abord, dans le document ou à côté (VIDEO-2 ; sa réponse du 25/11 : « que ce soit
+    /// question d'abord, dans le document ou à côté (VIDEO-2 ; demande du 25/11 : « que ce soit
     /// l'utilisateur qui choisit à chaque fois »). Le scribe scelle une vidéo dès qu'elle est
     /// posée : le choix vient avant. Des vidéos déposées ensemble partagent une question. Sinon
     /// `false`, et elle reste un lanceur, comme avant VIDEO-1.

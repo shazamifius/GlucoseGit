@@ -1,4 +1,4 @@
-//! **🐞 102 — la lueur suit le texte qu'on glisse** (le chef, 11/12, `text-pjur-3423` : « quand on
+//! **🐞 102 — la lueur suit le texte qu'on glisse** (« quand on
 //! deplace un block texte son halo ne suis pas »). Depuis le 10/12 (fiche 305), les lueurs vivent
 //! dans les tuiles du monde, qui ne se refont que quand la version du document avance — à la fin
 //! d'un geste. Pendant le glisser, la tuile posait la lueur à la place de départ, et aucune boucle

@@ -47,7 +47,7 @@ pub const COULEUR_DE_NAISSANCE: &str = "#888888";
 /// Tauri — *« un cadre qui contient, pas un objet qui s'affirme »* (fiche 06 § 8).
 pub const OPACITE_DE_NAISSANCE: u8 = 6;
 
-/// **OPACITE-1 — la couleur d'un dossier porte son opacité** (sa note du 23/11 : *« les dossiers
+/// **OPACITE-1 — la couleur d'un dossier porte son opacité** (demande du 23/11 : *« les dossiers
 /// sont très transparents par défaut ; ce serait bien, avec le système de couleur, d'avoir une
 /// option pour changer son opacité »* ; fiche 133).
 ///

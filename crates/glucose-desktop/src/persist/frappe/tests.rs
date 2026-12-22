@@ -285,7 +285,7 @@ fn relancer(d: &Path) -> GlucoseApp {
 
 /// **La relance rend l'édition telle qu'on l'a laissée** : la carte sélectionnée, et la
 /// sélection du texte — ici un curseur remonté de deux mots, puis étendu d'un au `Maj` —, au
-/// lieu du curseur au bout. C'est ce que son essai du 25/09 a demandé (fiche 38 § 2).
+/// lieu du curseur au bout. C'est ce que essai du 25/09 a demandé (fiche 38 § 2).
 #[test]
 fn test_la_relance_rend_le_curseur_ou_il_etait_et_la_carte_selectionnee() {
     let d = dossier("frappe-curseur");

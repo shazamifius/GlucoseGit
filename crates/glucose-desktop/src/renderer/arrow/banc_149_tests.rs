@@ -170,7 +170,7 @@ fn rattraper(app: &mut GlucoseApp, quoi: &str) {
     );
 }
 
-/// **Le retard d'un geste** (le doute du chef, 17 h 09) : un événement qui arrive pendant le fond
+/// **Le retard d'un geste** : un événement qui arrive pendant le fond
 /// attend la fin de la tranche en cours — le réveil ne lit ses événements qu'entre deux tranches.
 /// Dix mille arrivées réparties sur le temps où le rattrapage travaille : médiane et p99.
 fn retard(durees: &[f64]) {

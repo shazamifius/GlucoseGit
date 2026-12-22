@@ -14,7 +14,7 @@ fn question(texte: &str) -> Question {
     }
 }
 
-/// Son téléphone : 720 × 1600 pixels à 200 %, soit 360 × 800 points.
+/// Un téléphone : 720 × 1600 pixels à 200 %, soit 360 × 800 points.
 const TELEPHONE: (f32, f32) = (720.0, 1600.0);
 
 /// **Tout tient dans l'écran**, la carte comme chaque ligne : sur un téléphone, une ligne qui

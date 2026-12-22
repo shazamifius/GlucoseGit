@@ -117,7 +117,7 @@ impl SceneGpu {
     /// rend tout faux au même instant, et l'ordre suivait alors l'histoire — qui avait été fait
     /// au chargement, qui après une frappe. Faux depuis le même cran, tout est à égalité, et
     /// l'égalité se départage par **ce qui se voit le plus** : la plus grande part à l'écran,
-    /// puis la plus proche du centre (sa demande du 08/12) — là où l'œil est.
+    /// puis la plus proche du centre (demande du 08/12) — là où l'œil est.
     ///
     /// **La carte qu'on écrit passe avant tout** (🐞 83, fiche 414) : au premier tour, tenue ou
     /// non, et au premier rang. Rendue la première d'une image, elle l'est toujours (« au moins
@@ -360,7 +360,7 @@ pub(super) fn apprendre(ecart: &mut Histogramme, retard: Duration) {
 
 /// **Prendre la texture suivante, ou la reporter** — la décision de la cascade, seule, sans carte
 /// graphique : la vraie cascade l'appelle, et l'épreuve des vingt mille images aussi (fiche 282,
-/// sa demande : une simulation qui recopie la boucle garde la copie, pas la cascade).
+/// demandé : une simulation qui recopie la boucle garde la copie, pas la cascade).
 ///
 /// `appris` : ce qu'une texture coûte par pixel (CASCADE-3), ce que coûte la fin de l'image
 /// (QUEUE-1), le retard des promesses passées (la marge). `moment` : la surface de la texture,

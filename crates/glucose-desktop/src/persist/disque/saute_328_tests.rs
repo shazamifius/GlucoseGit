@@ -1,4 +1,4 @@
-//! **Un endroit abîmé, sauté** (le chef, 11/12 7 h 58 ; fiche 328) : un octet changé dans le
+//! **Un endroit abîmé, sauté** (fiche 328) : un octet changé dans le
 //! contenu d'un geste, suivi d'un instantané, et le document s'ouvre entier — il le dit au jaune,
 //! et continue de s'écrire sur place : rien n'y est perdu.
 

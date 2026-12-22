@@ -1,7 +1,7 @@
 //! **Transformer une sélection entière** — la mettre à l'échelle, la faire tourner — autour d'une
 //! origine commune ou de l'origine de chaque nœud (fiche 53 § 10).
 //!
-//! # Sa demande
+//! # La demande
 //!
 //! *« Pour les sélections multiples, un système comme Blender : une origine combinée pour la mise
 //! à l'échelle et la rotation, et un autre bouton, origines individuelles, pour mettre à

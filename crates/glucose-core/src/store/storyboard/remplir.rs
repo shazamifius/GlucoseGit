@@ -6,7 +6,7 @@
 //! Une image lâchée dans une case s'y ajustait (STORYBOARD-1) ; dix images lâchées ensemble
 //! sur une case s'y ajustaient **toutes**, empilées dans le même cadre. Boords fait l'inverse :
 //! un lot d'images y devient une case par image, dans l'ordre du choix
-//! ([la documentation](https://boords.com/docs/adding-your-own-images)). Sa demande, validée le
+//! ([la documentation](https://boords.com/docs/adding-your-own-images)). La demande, validée le
 //! 13/10 : *« en lâcher dix sur la première case les range une par case, et le storyboard
 //! s'allonge s'il le faut »*.
 //!

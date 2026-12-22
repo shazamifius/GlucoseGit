@@ -3,7 +3,7 @@
 //! # Ce qu'on exporte : la sélection, sinon le tableau
 //!
 //! La règle d'Ordonner : une sélection vide veut dire tout le tableau. Choisir trois images et
-//! exporter donne **ces trois images, dans leur disposition** — son idée du 09/10 (fiche 59) ;
+//! exporter donne **ces trois images, dans leur disposition** — idée du 09/10 (fiche 59) ;
 //! ce qui n'est pas choisi n'y est pas, même posé entre elles. Glucose Tauri n'exportait que le
 //! tableau entier.
 //!

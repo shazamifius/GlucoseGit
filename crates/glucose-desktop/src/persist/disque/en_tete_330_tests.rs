@@ -1,4 +1,4 @@
-//! **Un en-tête abîmé, réparé sur place** (le chef, 11/12 10 h 45 ; fiche 330) : l'original rangé
+//! **Un en-tête abîmé, réparé sur place** (fiche 330) : l'original rangé
 //! entier dans `recuperation/` d'abord, puis seuls ses seize octets récrits, à l'ouverture, sous le
 //! verrou du scribe — seulement si le fichier s'écrit sur place. Un seul message.
 

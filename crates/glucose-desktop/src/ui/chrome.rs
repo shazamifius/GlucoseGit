@@ -7,7 +7,7 @@
 //! la bande, la minimap et le rail recopiés depuis leurs caches, puis la couche effacée,
 //! relevée et envoyée à la carte. Au téléphone (1080 × 2400, interface à 275 %), 556 lignes
 //! sur 2 400 rail replié, 1 865 rail déplié — **2,4 à 8 Mo par image**, pour une chrome qui
-//! n'avait pas changé (fiche 63 § 7). Sur son PC, effacer, relever et envoyer faisaient la
+//! n'avait pas changé (fiche 63 § 7). Sur un PC, effacer, relever et envoyer faisaient la
 //! moitié du travail d'une image où l'on déplace la vue (sa chronique du 13/10).
 //!
 //! # Ce que font les meilleurs
@@ -81,7 +81,7 @@ impl Morceau<'_> {
 /// bande, le fil d'Ariane, la minimap — son fond puis le rectangle de la vue —, le rail.
 ///
 /// L'ordre est celui du dessin d'avant CHROME-1, et il compte : le rail déplié passe sur la
-/// minimap quand l'écran est court ou la fenêtre étroite — pas sur son téléphone debout, où il
+/// minimap quand l'écran est court ou la fenêtre étroite — pas sur un téléphone debout, où il
 /// s'arrête bien au-dessus (`tests/chrome_suite.rs`).
 pub fn parcourir(
     store: &Store,

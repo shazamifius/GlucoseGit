@@ -221,7 +221,7 @@ fn membranes_visibles<'a>(
 
 impl<'a> MembraneVue<'a> {
     /// **Le titre tel qu'il se pose** : son texte, son corps, son retrait et son élévation à
-    /// l'écran — ou rien pour une membrane sans titre. **Aucun ne se cache**, à aucune distance (TITRE-1, sa parole
+    /// l'écran — ou rien pour une membrane sans titre. **Aucun ne se cache**, à aucune distance (TITRE-1, demande
     /// du 8/11/2026). Le corps est celui de la loi, ramené s'il le faut au plus grand qui tient
     /// dans la largeur de la membrane (un retrait de chaque côté) — un nom ne déborde jamais sur
     /// la région voisine, la règle des cartes. Il ne fait que rétrécir : ce que la disposition et

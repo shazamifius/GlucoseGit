@@ -27,12 +27,12 @@ fn test_renommer_1_le_dossier_choisi_se_nomme_et_ctrl_z_le_defait() {
         store.dossier_choisi_et_son_nom(),
         Some((id.as_str(), "Dossier"))
     );
-    assert!(store.renommer_le_dossier(&board, &id, "  Références de Mary  "));
-    assert_eq!(nom(&store), "Références de Mary", "le nom, sans ses blancs");
+    assert!(store.renommer_le_dossier(&board, &id, "  Références de Lina  "));
+    assert_eq!(nom(&store), "Références de Lina", "le nom, sans ses blancs");
     assert!(store.undo(), "un seul geste");
     assert_eq!(nom(&store), "Dossier");
     assert!(store.redo());
-    assert_eq!(nom(&store), "Références de Mary");
+    assert_eq!(nom(&store), "Références de Lina");
 }
 
 #[test]

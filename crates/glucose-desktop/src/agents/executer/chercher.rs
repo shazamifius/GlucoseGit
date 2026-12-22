@@ -2,7 +2,7 @@
 //!
 //! # AGENT-7 — l'agent cherche comme l'humain
 //!
-//! Sa règle la plus forte (VISION, 22/10) : *« un Glucose doit pouvoir être lu par un humain ET par
+//! La règle la plus forte (VISION, 22/10) : *« un Glucose doit pouvoir être lu par un humain ET par
 //! une IA, de quasi la même façon »*. Depuis la fiche 89, l'humain cherche dans **tout le document**,
 //! sans majuscules ni accents, les débuts de mots d'abord ; l'agent, lui, ne cherchait que dans le
 //! tableau qu'on regarde (`glucose_lire`, `cherche`). Cet outil lui donne **la même recherche** : le

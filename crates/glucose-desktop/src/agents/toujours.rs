@@ -2,7 +2,7 @@
 //! programme de cette machine travaille sans qu'on le lui redemande, même après un redémarrage.
 //!
 //! Le 23/11/2026 au matin, après le redémarrage du PC, il a dû cliquer « Autoriser » trois fois à
-//! la main dans son Glucose, pour que le relais reprenne ; la veille, cinq fois. L'accord ne vivait
+//! la main dans le Glucose installé, pour que le relais reprenne ; la veille, cinq fois. L'accord ne vivait
 //! que jusqu'à la fermeture de Glucose, et par nom d'agent.
 //!
 //! **L'accord durable porte sur le document, pas sur un nom.** Le nom qu'un agent se donne n'est

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Le jeu « ses membranes » du banc (le chef, 10/12 22 h 17 ; fiche 319) : les textes qu'il a écrits
+"""Le jeu « ses membranes » du banc (fiche 319) : les textes qu'il a écrits
 lui-même dans une membrane qu'il a créée lui-même — son regroupement à lui, le seul qui ne passe
 pas par nous. Lu par sa porte (`glucose lire tableau=main niveau=complet`), sans rien changer.
 

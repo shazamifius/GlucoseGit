@@ -5,7 +5,7 @@
 //! cargo run --release -p glucose-desktop --example bench_noeuds_choisis
 //! ```
 //!
-//! Son essai du 6/11, en texte seul : `annotations` à 378 ms et `lueurs` à 716 ms pour une image.
+//! Essai du 6/11, en texte seul : `annotations` à 378 ms et `lueurs` à 716 ms pour une image.
 //! Trois colonnes : rien de choisi, tout choisi, et le document qui change à chaque image (ce qui
 //! arrive quand on glisse) : si une colonne croît comme le carré du nombre de nœuds, elle se voit.
 

@@ -1347,7 +1347,7 @@ fn document_carte_dans_une_membrane(avec_carte: bool) -> glucose_core::store::St
 ///
 /// Une carte cache ce qu'elle recouvre ; elle cachait aussi, depuis LUEUR-3, ce qui la contient —
 /// son papier partait de ce que la membrane peignait là, puis COULEUR-3 le teintait de la couleur
-/// choisie. Sa parole du 11/11/2026 : le fond d'un texte est *« TOUJOURS gris »*, *« le gris sombre
+/// choisie. Demande du 11/11/2026 : le fond d'un texte est *« TOUJOURS gris »*, *« le gris sombre
 /// et neutre des blocs »*. Une carte d'une couleur choisie, dans une membrane violette : son papier
 /// est le jeton du thème, sur le processeur comme sur la carte graphique.
 ///

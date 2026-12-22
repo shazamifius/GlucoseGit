@@ -1,4 +1,4 @@
-//! **Le tableau des lois** (le chef, 10/12 22 h 17 ; fiche 319) : sur les ressemblances du mélange
+//! **Le tableau des lois** (fiche 319) : sur les ressemblances du mélange
 //! retenu (le modèle embarqué et les n-grammes de lettres, moyenne des cosinus), chaque loi de
 //! parenté, sa sûreté jugée par l'AUC ; puis le poids des n-grammes (IDF du document, aucun, fixe).
 

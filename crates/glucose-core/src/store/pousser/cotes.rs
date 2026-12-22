@@ -1,4 +1,4 @@
-//! **La loi de poussée, des quatre côtés** (fiches 145, 198 ; la garantie, option B du chef, le
+//! **La loi de poussée, des quatre côtés** (fiches 145, 198 ; la garantie, option B, le
 //! 17/12 à 5 h 10 : fiche 397) — extrait de `pousser.rs` (cliquet : 600 lignes).
 //!
 //! Un seul balayage, celui qui pousse vers le bas ([`balayer_compte`]) ; les trois autres côtés

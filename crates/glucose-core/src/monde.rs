@@ -1,6 +1,6 @@
 //! **Le monde de Glucose : ±2²³ px, et rien ne s'en échappe en silence** (fiche 405 § 6, fiche 409).
 //!
-//! Le monde est celui de l'arène ([`crate::fixed::Fx::SPAN`]), décidé par le chef le 17/12 : ses
+//! Le monde est celui de l'arène ([`crate::fixed::Fx::SPAN`]), décidé le 17/12 : ses
 //! documents s'arrêtent à 23 855 px, 350 fois en deçà ; l'arène (la vague 4) reste possible sans
 //! migration. Relever cette borne ne coûte rien ; l'abaisser demanderait de ramener des documents.
 //!
@@ -9,7 +9,7 @@
 //! finie n'est pas un état que le modèle porte : une plage de cases renversée a gelé l'index
 //! (🐞 178, fiche 408).
 //!
-//! Chaque porte fait ce que dit le chef : un fichier, une salle, un collage sont **ramenés** et le
+//! Chaque porte suit la même loi : un fichier, une salle, un collage sont **ramenés** et le
 //! disent ([`Project::ramener_au_monde`](crate::types::Project::ramener_au_monde), `monde/ramener.rs`) ; une IA est **refusée**, la règle dans le refus
 //! ([`hors_du_monde`], [`taille_impossible`]) ; un déplacement relatif **s'arrête au bord**
 //! ([`borner_le_deplacement`]) ; la vue aussi (`Viewport::normalized`).
@@ -164,7 +164,7 @@ pub fn phrase_du_monde(ramenes: &[Ramene]) -> Option<String> {
     (!phrases.is_empty()).then(|| phrases.join(" ; "))
 }
 
-/// **Ce que dit une épaisseur ramenée** (🐞 188, les mots du chef du 18/12 à 9 h 01).
+/// **Ce que dit une épaisseur ramenée** (🐞 188).
 fn phrase_des_epaisseurs(epaisseurs: &[(f64, f64)]) -> Option<String> {
     use crate::arrow::aspect::EPAISSEURS;
     match epaisseurs {

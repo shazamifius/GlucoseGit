@@ -16,7 +16,7 @@ pub enum Main {
     /// **Un autre humain d'un canevas partagé** (CLIENT-1, fiche 117) : sa marque (ID-2) et le nom
     /// qu'il se donne. Ce n'est pas « l'humain » de ce Glucose — son geste ne se défait pas par
     /// `Ctrl+Z` ici, et ne rectifie pas l'IA à sa place — ni un agent : l'IA de Glucose ne juge pas
-    /// ses flèches (sa parole du 12/11/2026, qui vaut pour tout humain).
+    /// ses flèches (demande du 12/11/2026, qui vaut pour tout humain).
     Participant {
         marque: String,
         nom: String,

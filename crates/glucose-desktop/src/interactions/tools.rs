@@ -229,7 +229,7 @@ impl GlucoseApp {
                 Noeud::Dossier(f) => Some((f.id.as_str(), f.rect(), Visee::Boite)),
             }
         };
-        // Ce qu'une minimisée porte se vise là où elle le dessine (fiche 299, décision du chef du
+        // Ce qu'une minimisée porte se vise là où elle le dessine (fiche 299, décision
         // 10/12) : jamais à sa place vraie, que l'œil ne voit pas.
         let mut en_clair = rangs;
         self.renderer.reduites.retirer_le_reduit(&mut en_clair);

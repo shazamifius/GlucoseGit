@@ -1,4 +1,4 @@
-//! **Alléger le fichier** (le chef, 11/12 12 h 03 ; fiche 331) : le scribe récrit le document à
+//! **Alléger le fichier** (fiche 331) : le scribe récrit le document à
 //! côté, compare, range l'original entier, puis prend le neuf à sa place. Un geste tapé pendant
 //! se retrouve dans le neuf ; ses images se lisent, avant comme après la réouverture ; une
 //! récriture qui ne dit pas la même chose ne remplace rien ; un fichier qui ne s'écrit pas sur

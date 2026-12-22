@@ -10,7 +10,7 @@ use glucose_core::membrane_stretch::stretch_plan;
 use glucose_core::types::{Annotation, Board, BoardImage, MembraneMode, Point2D};
 
 /// La marge d'une minimisée : elle réduit son contenu autour de son coin intérieur, dans sa boîte
-/// moins sa marge des quatre côtés (le chef, 10/12) — les boîtes des épreuves reculent d'une marge
+/// moins sa marge des quatre côtés — les boîtes des épreuves reculent d'une marge
 /// et en comptent deux de plus : leur point fixe tombe sur l'ancien coin, les nombres restent.
 const PAD: f64 = MARGE_DE_MEMBRANE;
 

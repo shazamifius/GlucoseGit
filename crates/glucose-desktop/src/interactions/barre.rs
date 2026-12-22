@@ -6,7 +6,7 @@
 //! barre blanche Windows […] le combo des deux fait qu'aucun bouton n'est accessible »* — le défaut
 //! était le clic décalé (BARRE-2, corrigé). Deux réponses restent légitimes : la bande, qui rend au
 //! canevas la hauteur d'une barre, et la barre du système, que d'autres préfèrent. **La bande par
-//! défaut, et le choix** (sa parole du 15/10 : *« l'utilisateur doit TOUJOURS CHOISIR »*), retenu
+//! défaut, et le choix** (demande du 15/10 : *« l'utilisateur doit TOUJOURS CHOISIR »*), retenu
 //! d'une session à l'autre et basculé sans relancer.
 
 use crate::app::GlucoseApp;

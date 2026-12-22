@@ -57,7 +57,7 @@ impl Idf {
     }
 }
 
-/// **Le poids des n-grammes** (le chef, 10/12 22 h 17) : l'IDF lu sur le document (qu'un texte
+/// **Le poids des n-grammes** : l'IDF lu sur le document (qu'un texte
 /// ajouté change), aucun IDF, ou un IDF fixe, lu une fois sur un corpus varié et embarqué.
 pub enum Poids<'a> {
     Document,

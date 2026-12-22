@@ -2,7 +2,7 @@
 //!
 //! Un rideau naît personnel (`CurtainVisibility::Private`) : son tableau est un carnet. Dans un
 //! canevas partagé, il partait pourtant chez tous ceux de la salle, comme le reste — le réglage
-//! « privé » s'enregistrait sans rien changer. Décidé par le chef (bug-137, option 1) : **le contenu
+//! « privé » s'enregistrait sans rien changer. Décidé (bug-137, option 1) : **le contenu
 //! d'un rideau personnel ne quitte plus l'appareil où il est né.**
 //!
 //! # Ce qui reste, ce qui part

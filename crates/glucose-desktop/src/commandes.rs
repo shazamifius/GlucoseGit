@@ -78,7 +78,7 @@ pub enum Commande {
     EnregistrerSous,
     Exporter,
     ImporterDesImages,
-    /// **Un dossier de son PC en miroir** (DISQUE-1, fiche 164) : le choisir revient à le lâcher.
+    /// **Un dossier d'un PC en miroir** (DISQUE-1, fiche 164) : le choisir revient à le lâcher.
     DossierDuDisque,
     /// **Montrer où le document est rangé** (fiche 233 ; « Ouvrir l'emplacement de la scène » de
     /// PureRef) : son dossier, dans l'explorateur du système.

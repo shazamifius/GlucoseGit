@@ -23,7 +23,7 @@
 //!
 //! # REFERENCE-2 — au pavé tactile, `Alt`
 //!
-//! Son essai du 07/10 : il n'a **pas de souris**. Glisser au bouton droit et viser une bordure
+//! Essai du 07/10 : il n'a **pas de souris**. Glisser au bouton droit et viser une bordure
 //! de huit pixels sont des gestes de souris, presque impossibles au pavé. `Alt` donne donc la
 //! main à la fenêtre : **`Alt` + glisser la déplace**, par le geste natif du système (il colle
 //! aux bords de l'écran comme toute fenêtre), et **`Alt` + pincer l'agrandit ou la rétrécit**

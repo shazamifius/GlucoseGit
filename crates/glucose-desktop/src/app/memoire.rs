@@ -1,9 +1,9 @@
 //! **La mémoire que Glucose tient : la voir, et la rendre quand le système la demande**
 //! (MEMOIRE-1 et 2, fiche 66).
 //!
-//! # Ce que son téléphone n'a pas pu dire
+//! # Ce que un téléphone n'a pas pu dire
 //!
-//! Le 13/10, son téléphone s'est figé tout entier — le bouton d'alimentation compris — après
+//! Le 13/10, un téléphone s'est figé tout entier — le bouton d'alimentation compris — après
 //! des saccades qui montaient, puis a redémarré seul. Aucune ligne de la boîte noire ne disait
 //! la mémoire : ni ce que Glucose tenait, ni ce que le système laissait. Sous Android,
 //! l'empreinte du processus ne se mesurait même pas (EMPREINTE-1 ne connaissait que `linux`).

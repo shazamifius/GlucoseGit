@@ -8,7 +8,7 @@
 //! traite pas `WM_ENDSESSION`, sous Linux personne n'écoutait `SIGTERM`, et le système tuait le
 //! processus. La boîte noire lisait alors la session « interrompue » : une extinction se
 //! confondait avec un plantage — chez un utilisateur, deux sessions de 3 h 37 et de 7 h, les 21
-//! et 22/10, chacune suivie du redémarrage de son PC. Un journal qui crie au plantage pour une
+//! et 22/10, chacune suivie du redémarrage d'un PC. Un journal qui crie au plantage pour une
 //! extinction cache les vrais.
 //!
 //! # Deux systèmes, deux formes — parce qu'ils ne tuent pas pareil

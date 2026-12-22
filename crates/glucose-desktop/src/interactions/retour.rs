@@ -1,6 +1,6 @@
 //! **RETOUR-1 — revenir où l'on était** (fiche 99) : `Alt+Z`, et `Alt+Maj+Z` pour repartir.
 //!
-//! Sa parole du 9/11/2026 : *« tu focus sur un bloc qu'il ne fallait pas, Alt+Z, et tu es de
+//! Demande du 9/11/2026 : *« tu focus sur un bloc qu'il ne fallait pas, Alt+Z, et tu es de
 //! retour instantanément à ton lieu d'origine »*. C'est le retour d'un navigateur, et les touches
 //! `[` et `]` de Maya (« Undo View Change », « Redo View Change »).
 //!
@@ -12,13 +12,13 @@
 //! il part, la range ici. Un seul endroit, quel que soit le geste qui a demandé le saut : un geste
 //! ajouté demain qui fait voler la vue sera retenu sans que personne y pense.
 //!
-//! **RETOUR-2 — et chaque geste de la main** (fiche 102 ; sa parole du 10/11 au soir : *« c'est
+//! **RETOUR-2 — et chaque geste de la main** (fiche 102 ; demande du 10/11 au soir : *« c'est
 //! vraiment juste le Ctrl+Z, mais pour la caméra »*) : un tour de molette, un glisser, un pincement
 //! — la vue qui quitte son lieu y laisse un lieu où revenir ([`GlucoseApp`], le suivi du
 //! mouvement). Deux mouvements séparés de moins qu'un double-clic sont un seul pas, et la main qui
 //! tient la vue le garde ouvert (fiche 103 § 2 : la première loi, « le premier arrêt ferme le
 //! pas », faisait cinq pas de cinq crans). Un retour ferme le pas. La fiche 99 disait le contraire
-//! (« on ne revient pas d'un tour de molette ») : sa parole l'a tranché.
+//! (« on ne revient pas d'un tour de molette ») : la demande l'a tranché.
 //!
 //! # Le retour est instantané, et n'est pas un départ
 //!

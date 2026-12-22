@@ -1,4 +1,4 @@
-//! **Les teintes stables, avant de coder** (le chef, 10/12 23 h 59 ; fiche 321) : la teinte d'une
+//! **Les teintes stables, avant de coder** (fiche 321) : la teinte d'une
 //! famille serait l'angle de son centre de sens sur un plan fixe — les deux premières composantes
 //! principales d'un corpus, figées une fois. Le doute (fiche 316) : un plan fixe peut tasser les
 //! familles d'un même document dans un arc étroit. On le mesure sur les familles de son tableau.

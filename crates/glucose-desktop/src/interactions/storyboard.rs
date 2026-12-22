@@ -176,7 +176,7 @@ impl GlucoseApp {
     }
 
     /// **La souris bouge sous la grille armée** : son fantôme la suit, donc une image est à
-    /// refaire — sans quoi il resterait où il était jusqu'au prochain dessin (son retour du
+    /// refaire — sans quoi il resterait où il était jusqu'au prochain dessin (retour du
     /// 13/10 : « l'outil storyboard ne fonctionne pas au survol »).
     pub(crate) fn suivre_la_grille_armee(&mut self) {
         if self.ui.placement.storyboard.is_some() {

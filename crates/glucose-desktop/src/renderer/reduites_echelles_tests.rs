@@ -1,4 +1,4 @@
-//! **L'échelle d'une minimisée s'anime** (fiche 278, règle du chef du 09/12 : « une seule animation
+//! **L'échelle d'une minimisée s'anime** (fiche 278, règle : « une seule animation
 //! de l'échelle, faite une fois, servira au lâcher et aux poignées ») : ce qui change l'échelle
 //! hors d'un geste se voit glisser de l'ancienne à la nouvelle en 200 ms ; en plein geste, elle
 //! suit la main sans retard ; une animation interrompue repart de ce qu'on voit.
@@ -8,7 +8,7 @@ use glucose_core::store::Store;
 use glucose_core::types::{Annotation, MembraneMode};
 
 /// La marge de la membrane : sa boîte recule d'une marge et en compte deux de plus que sa place
-/// utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin (le chef, 10/12).
+/// utile ; son point fixe (le coin intérieur) tombe sur l'ancien coin.
 const P: f64 = glucose_core::membrane_space::MARGE_DE_MEMBRANE;
 
 /// Une minimisée de 200 × 200 utiles (plus sa marge) dont le contenu va jusqu'à 800 : `k` = 1/4.
@@ -222,7 +222,7 @@ fn carte_de_t(
     )
 }
 
-/// **L'entrée animée** (fiche 278, Mary : « l'objet prend la bonne taille en douceur ») : un objet
+/// **L'entrée animée** (fiche 278, un retour d'usage : « l'objet prend la bonne taille en douceur ») : un objet
 /// tenu qui entre dans une minimisée passe de sa taille vraie à la taille réduite en 200 ms, son
 /// centre ne bouge pas, et il n'est dessiné qu'une fois.
 #[test]

@@ -296,7 +296,7 @@ fn lignes_touchees(pretes: &[LueurPrete], hauteur: u32) -> (usize, usize) {
 ///
 /// Chaque lueur allouait son profil de colonnes à chaque image — 3 000 allocations au zoom
 /// arrière. HALO-3 interdit de garder un *résultat* d'une image à l'autre, pas la *mémoire* où
-/// on le calcule (le chef, 08/12 09 h 13) : chaque profil se recalcule entier, dans un tampon
+/// on le calcule : chaque profil se recalcule entier, dans un tampon
 /// rendu à la réserve une fois l'image peinte. Deux verrous par image, jamais un par lueur. La réserve garde au plus autant de tampons que d'une image ayant eu le
 /// plus de lueurs, chacun au plus de la largeur de l'écran.
 static RESERVE: std::sync::Mutex<Vec<Vec<f32>>> = std::sync::Mutex::new(Vec::new());
@@ -325,7 +325,7 @@ fn rendre(tampons: impl Iterator<Item = Vec<f32>>) {
 ///
 /// Partagée entre les fils (fiche 283), la préparation ne rendait que 0,1 ms de médiane au zoom
 /// à deux cœurs, et coûtait 0,12 ms au déplacement de la vue ici, des fils lancés pour quelques
-/// lueurs : retirée (le chef, 08/12 10 h 33). Le banc des lueurs la chronomètre.
+/// lueurs : retirée. Le banc des lueurs la chronomètre.
 pub(super) fn preparer(
     halos: &[(HaloBox, (u8, u8, u8), u8)],
     bornes: (i32, i32, i32, i32),

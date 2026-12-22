@@ -1,5 +1,5 @@
 //! **Le tiroir DISCUSSION** (fiche 129) : ce qui s'est dit avec l'IA, et le champ où l'on écrit.
-//! Sa demande du 21/11 : *« une fenêtre de chat »*. Un tiroir à droite, comme le panneau du kit
+//! Demande du 21/11 : *« une fenêtre de chat »*. Un tiroir à droite, comme le panneau du kit
 //! d'agent de tldraw (tldraw.dev/starter-kits/agent) : la discussion d'un côté, le canevas où l'IA
 //! travaille sous ses yeux de l'autre. Ses gestes y sont des lignes ; leur trace, dans la Time
 //! Machine, signée de son nom.

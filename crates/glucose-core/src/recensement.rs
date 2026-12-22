@@ -15,7 +15,7 @@
 //! Deux fichiers qui portent la même **lignée** (DOM-5) portent le même domaine, et la définition la
 //! plus récente l'emporte : renommer dans l'un se lit dans l'autre. Deux lignées sous **le même nom**
 //! sont deux créations séparées : rien ne les réunit en silence, et [`homonymes`] les rend pour que
-//! Glucose demande à l'humain ou à l'IA (sa règle du 7/11/2026).
+//! Glucose demande à l'humain ou à l'IA (règle du 7/11/2026).
 
 use crate::store::agents::{decrire_le_tableau, Decrit};
 use crate::store::{cle_de_domaine, lignee_de};

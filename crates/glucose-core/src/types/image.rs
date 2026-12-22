@@ -30,7 +30,7 @@ impl AssetRef {
     }
 }
 
-/// **Les choix d'une vidéo**, chacun le sien (VIDEO-2 ; sa réponse du 25/11, `relais-q-videos` :
+/// **Les choix d'une vidéo**, chacun le sien (VIDEO-2 ; demande du 25/11 :
 /// « que ce soit l'utilisateur qui choisit à chaque fois […] on peut indiquer si la vidéo
 /// autoplay ou demande un bouton »). Le défaut — au bouton, dans le document — est ce que
 /// VIDEO-1 faisait, et s'écrit au schéma 6 (une beta.6 le lit).

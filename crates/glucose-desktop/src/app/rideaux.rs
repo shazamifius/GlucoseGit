@@ -1,4 +1,4 @@
-//! **RIDEAU-2 — passer de la membrane à ses rideaux** (fiche 277, Mary) : un clic sur une languette
+//! **RIDEAU-2 — passer de la membrane à ses rideaux** (fiche 277) : un clic sur une languette
 //! fait glisser l'écran vers le rideau ; celle du rideau ramène au focus de sa membrane, comme
 //! `Échap`. Le rideau est un tableau (tranche 1) : y aller, c'est changer de tableau ; le
 //! glissement part d'une vue décalée d'un écran vers la droite et vole jusqu'à la sienne.
@@ -79,7 +79,7 @@ impl GlucoseApp {
         self.store.set_active_board_id(&rendu);
     }
 
-    /// **Change le mode de la membrane du focus** (fiche 278, Mary) : minimisée ou étirée, en un
+    /// **Change le mode de la membrane du focus** (fiche 278) : minimisée ou étirée, en un
     /// geste annulable ; le noyau refuse de redevenir classique.
     pub(crate) fn changer_le_mode_du_focus(&mut self, vers: glucose_core::types::MembraneMode) {
         let Some(membrane) = self.focus.membrane().map(str::to_string) else {

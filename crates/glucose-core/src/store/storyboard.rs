@@ -22,7 +22,7 @@
 //!
 //! # Ce qu'un rectangle tracé décide
 //!
-//! Sa demande (fiche 65) : *« le storyboard se remplit automatiquement, et crée ou supprime des
+//! La demande (fiche 65) : *« le storyboard se remplit automatiquement, et crée ou supprime des
 //! cases selon le rectangle dessiné »*. Le rectangle donne les colonnes et les rangées dont
 //! l'étendue est la plus proche de la sienne ([`Grille::tient_dans`]) ; une case qui porte
 //! quelque chose — une description, une image — ne se retire jamais ainsi : la grille
@@ -249,7 +249,7 @@ impl Store {
     ///
     /// Tauri centrait la grille sur le clic, et le tracé, lui, part du point d'appui : le
     /// fantôme qu'on survolait sautait d'une demi-grille dès que la main commençait à glisser.
-    /// Sa demande du 13/10 : *« toujours en haut à gauche de la souris »*. Le fantôme, le clic
+    /// Demande du 13/10 : *« toujours en haut à gauche de la souris »*. Le fantôme, le clic
     /// qui pose et le glisser qui commence partent désormais du même point.
     pub fn disposition_au_clic(
         &self,

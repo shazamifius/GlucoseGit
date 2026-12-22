@@ -39,7 +39,7 @@ fn video_2_sans_choix_le_document_s_ecrit_au_schema_6_avec_au_7() {
     }
 }
 
-/// Une lettre de la salle : ce que le téléphone, resté en beta.6, reçoit de son PC.
+/// Une lettre de la salle : ce que le téléphone, resté en beta.6, reçoit d'un PC.
 #[test]
 fn video_2_la_lettre_a_la_salle_s_ecrit_au_plus_petit_schema() {
     for (choix, schema) in [(ChoixVideo::default(), MIROIR_DEPUIS), (AUTO, VIDEO_DEPUIS)] {

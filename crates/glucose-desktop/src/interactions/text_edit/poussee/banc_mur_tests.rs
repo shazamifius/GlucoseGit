@@ -1,4 +1,4 @@
-//! **Le banc du mur** (🐞 182, la demande du chef du 18/12 à 7 h 58, fiche 424) : ce que coûte une
+//! **Le banc du mur** (🐞 182, la demande du 18/12 à 7 h 58, fiche 424) : ce que coûte une
 //! ligne tapée contre un mur sur un grand tableau, contre une ligne tapée loin de tout mur ; et ce
 //! que la poignée paie de plus pour connaître le bord du monde. Non gardé (un temps dépend de la
 //! machine) : `bash outils/borne.sh nix develop -c cargo test -p glucose-desktop --lib banc_mur --

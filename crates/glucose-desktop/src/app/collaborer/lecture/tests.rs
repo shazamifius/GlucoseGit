@@ -1,4 +1,4 @@
-//! **🐞 99** (fiche 329 ; les épreuves du chef, 11/12 7 h 58) : trois pairs simulés par leurs vraies
+//! **🐞 99** (fiche 329 ; les épreuves, 11/12 7 h 58) : trois pairs simulés par leurs vraies
 //! lettres — une beta.6 (ses curseurs seuls), une beta.11 (sa sélection sans annonce), un appareil à
 //! jour (son annonce, puis sa sélection) —, et le message seulement au-delà de ce qu'un pair lit.
 

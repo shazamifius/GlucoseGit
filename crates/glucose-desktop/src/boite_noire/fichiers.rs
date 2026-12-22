@@ -1,6 +1,6 @@
 //! **Les fichiers du journal technique, lisibles par n'importe qui** (fiche 58).
 //!
-//! Sa remarque, le 09/10, devant le dossier : *« tu l'as appelé boîte noire, il faudrait le
+//! Un retour, le 09/10, devant le dossier : *« tu l'as appelé boîte noire, il faudrait le
 //! renommer, ça peut inquiéter des gens ; et le format doit être lisible, avec un lisez-moi qui
 //! raconte les détails exacts de ce qui est envoyé, en colonnes »*. Le dossier s'appelait
 //! `boite-noire`, et ses fichiers `session-00000001791477194257-16656.jsonl` : un nombre, et une

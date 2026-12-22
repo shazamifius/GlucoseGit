@@ -1,4 +1,4 @@
-//! **Les lois de rang** (le chef, 10/12 22 h 17 ; fiche 319) : des familles tirées de l'ordre des
+//! **Les lois de rang** (fiche 319) : des familles tirées de l'ordre des
 //! voisins, sans seuil sur la valeur des ressemblances — le banc de la fiche 318 a montré que l'ordre
 //! est bon (76 % au plus proche voisin) et que c'est le seuil qui ment. Chaque loi rend, pour chaque
 //! texte, sa famille (au moins deux textes) et une sûreté de 0 à 1 que le banc juge par l'AUC du

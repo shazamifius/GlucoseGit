@@ -64,7 +64,7 @@
     ]
   },
   {
-    "nom": "🐞 196 — son Glucose ne compte pas",
+    "nom": "🐞 196 — le Glucose installé ne compte pas",
     "fichier": "outils/borne.sh",
     "avant": "if [ \"$libre_avant\" -lt $(( besoin_ko + ${sien_ko:-0} )) ]",
     "apres": "if [ \"$libre_avant\" -lt $(( besoin_ko )) ]",

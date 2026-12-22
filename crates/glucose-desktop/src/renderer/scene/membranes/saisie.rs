@@ -2,7 +2,7 @@
 //!
 //! Le titre se dessinait toujours depuis le document : la saisie remplissait son tampon, et rien
 //! ne le montrait — ni lettre, ni curseur — jusqu'à ce qu'un clic ailleurs l'enregistre. C'était
-//! le défaut qu'il a vu à son écran le 9/11/2026, sur le geste même qui fait une région
+//! le défaut qu'il a vu à l'écran le 9/11/2026, sur le geste même qui fait une région
 //! (`Ctrl+G`, puis un double-clic pour la nommer). Le texte et le post-it recevaient la saisie ;
 //! la membrane, seule, avait été oubliée.
 
@@ -141,7 +141,7 @@ mod tests {
         (y0 as f64 - haut_du_titre).abs() <= 1.0 && (22..=25).contains(&(y1 - y0 + 1))
     }
 
-    /// **Ce qu'on tape dans un titre se voit, tel qu'il sera enregistré** (sa parole du 9/11/2026 :
+    /// **Ce qu'on tape dans un titre se voit, tel qu'il sera enregistré** (demande du 9/11/2026 :
     /// « on tape, les lettres n'apparaissent pas »). Écrire « salée » après « Eau » ne diffère du
     /// titre « Eau salée » au repos que d'**une barre de curseur**, au-dessus du bord, à droite —
     /// et la voisine « Feu » ne change pas.

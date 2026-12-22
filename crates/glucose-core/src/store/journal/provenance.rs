@@ -1,9 +1,9 @@
-//! **Qui a écrit quoi, et quand** (MCP-AUTEUR, fiche 181 ; `relais-rep-mcp`, point 8 : *« qui a
+//! **Qui a écrit quoi, et quand** (MCP-AUTEUR, fiche 181 : *« qui a
 //! écrit quoi : l'auteur et la date de chaque nœud »*). Pour chaque nœud, les mains qui l'ont
 //! écrit — posé, ou changé son texte —, la première d'abord, et l'instant de la dernière fois.
 //! Le déplacer, l'agrandir, le colorer n'est pas l'écrire ; le défaire puis le refaire non plus
 //! (le reste du 🐞 49 : le 07/12 à 16 h 44, un `Ctrl+Z` puis un `Ctrl+Maj+Z` avaient rendu
-//! « humain » seul auteur d'une question que le chef venait de poser).
+//! « humain » seul auteur d'une question qu'un agent venait de poser).
 //!
 //! Relue dans l'histoire à l'ouverture, puis suivie à chaque geste écrit au disque, à l'instant
 //! que l'histoire lui donne : la date qu'une IA lit est celle de la Time Machine. Le noyau n'a pas

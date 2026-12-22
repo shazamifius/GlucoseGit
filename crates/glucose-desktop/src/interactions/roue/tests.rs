@@ -521,7 +521,7 @@ fn roue_1_le_disque_ne_se_refait_qu_au_dela_d_une_demi_difference_visible() {
     );
 }
 
-/// **PIPETTE-1 — viser la lueur d'un texte coloré prend sa couleur** (sa note du 23/11 : son papier
+/// **PIPETTE-1 — viser la lueur d'un texte coloré prend sa couleur** (demande du 23/11 : son papier
 /// est gris, sa couleur se voit autour de lui) : dans le vide, cinquante sous sa boîte — au-delà de
 /// l'étalement (trente), là où seul le flou porte encore sa couleur —, la pipette prend son bleu ;
 /// deux cent quarante plus bas, hors de sa lueur, rien. **L'envers** : le sommet de l'arbitre, la
@@ -599,7 +599,7 @@ fn case_apres(app: &GlucoseApp) -> (u8, u8, u8) {
     (p.red(), p.green(), p.blue())
 }
 
-/// **PIPETTE-2 — armée, la roue montre ce qu'elle prendrait** (sa note du 23/11 : *« pour que ce
+/// **PIPETTE-2 — armée, la roue montre ce qu'elle prendrait** (demande du 23/11 : *« pour que ce
 /// soit visible »*) : sur la lueur du texte bleu, son bleu — dans la case « après » et le code —,
 /// et la croix au curseur ; dans le vide, « Aucune » ; sur la roue, elle ne vise rien ; un
 /// clic la désarme, et la roue cesse de viser. **L'envers** : désarmée, la souris ne vise rien, le
@@ -679,7 +679,7 @@ fn poser_un_texte_sans_couleur(app: &mut GlucoseApp, id: &str, (x, y): (f64, f64
     app.store.add_annotation(&tableau, texte);
 }
 
-/// **PIPETTE-3 — un texte sans couleur choisie donne celle de sa famille** (sa note du 23/11 :
+/// **PIPETTE-3 — un texte sans couleur choisie donne celle de sa famille** (demande du 23/11 :
 /// *« la couleur exacte d'un bloc de texte »* — celle que sa lueur montre) : dans sa boîte comme
 /// dans sa lueur, la pipette prend la couleur que l'IA lui donne, exactement celle que la lueur
 /// peint ; un texte seul, dont la lueur est grise, ne donne rien — dit « Aucune ». **L'envers** :

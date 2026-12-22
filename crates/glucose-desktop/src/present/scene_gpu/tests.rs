@@ -2165,7 +2165,7 @@ fn test_lot_1_une_photo_du_lot_qui_part_le_defait() {
     assert_eq!(scene.lot_en_place(), None, "la carte a tout rendu");
 }
 
-/// **Pendant un déplacement, la minimap change et les photos restent** (LOT-2) : son essai du 9/11
+/// **Pendant un déplacement, la minimap change et les photos restent** (LOT-2) : essai du 9/11
 /// sous niri — au clic molette, toutes les photos disparaissaient une image sur deux. Une image
 /// complète retient le lot ; la suivante le reprend pendant que la minimap se remplace par sa
 /// nouvelle texture, comme dans `Confie::pixels` (prête, et pourtant pas une photo) : elle doit
@@ -2552,7 +2552,7 @@ fn demande_de_carte(cle: &str, largeur: u32) -> APoser {
 
 /// **🐞 83 (fiche 412) : pendant qu'on tape, la première lettre et les bords ne bougent pas.**
 ///
-/// Son téléphone, le 17/12 : à chaque lettre qui élargit la boîte, la texture neuve n'était pas
+/// Un téléphone, le 17/12 : à chaque lettre qui élargit la boîte, la texture neuve n'était pas
 /// rendue à temps, et l'ancienne se posait **étirée** sur la boîte neuve — ses lettres glissaient
 /// de 3 à 9 pixels vers la droite pendant une image ou deux, puis revenaient. L'épreuve rejoue
 /// une frappe : la carte « b » (20 pixels) rendue par la cascade, puis la scène qui demande la

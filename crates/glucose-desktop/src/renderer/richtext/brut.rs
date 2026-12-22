@@ -1,4 +1,4 @@
-//! **Le texte brut** — celui d'un post-it (fiche 188 ; sa note du 27/11, `text-n3rk-2587`) : aucun
+//! **Le texte brut** — celui d'un post-it (fiche 188 ; demande du 27/11) : aucun
 //! Markdown, exprès ; chaque ligne de la source est un paragraphe tel quel, reflué à la largeur.
 //!
 //! Il rend la même [`TextLayout`] qu'un texte riche : le clic qui devient une position

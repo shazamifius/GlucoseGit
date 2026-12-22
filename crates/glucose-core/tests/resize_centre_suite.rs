@@ -1,4 +1,4 @@
-//! RESIZE-4 — redimensionner depuis le centre (sa note du 27/11, `text-n3rk-2536`) : le bord
+//! RESIZE-4 — redimensionner depuis le centre (demande du 27/11) : le bord
 //! d'en face suit en miroir, le centre ne bouge pas, et les règles du geste (le minimum, le
 //! rapport d'une image, l'aimant) tiennent comme depuis l'ancre.
 

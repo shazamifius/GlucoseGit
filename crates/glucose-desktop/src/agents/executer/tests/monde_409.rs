@@ -1,4 +1,4 @@
-//! **Le vérificateur des agents tient dans le monde** (fiche 409, l'ordre du chef de 15 h 08) : il
+//! **Le vérificateur des agents tient dans le monde** (fiche 409) : il
 //! remplace chaque courbe par sa ligne brisée **entière**, à la tolérance d'une unité du monde.
 //! Avant la borne, une courbe posée par un agent à 10¹⁵ lui demandait des dizaines de millions de
 //! points. Depuis, la porte refuse ce qui sort du monde, et la plus grande courbe qu'un agent puisse

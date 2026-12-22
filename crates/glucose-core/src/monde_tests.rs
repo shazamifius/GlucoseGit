@@ -184,7 +184,7 @@ fn bug_188_l_epaisseur_d_une_fleche_est_celle_qu_un_geste_pose() {
     assert!(store.project.ramener_au_monde().is_empty(), "idempotent");
 }
 
-/// **🐞 188 : la phrase exacte** (les mots du chef du 18/12 à 9 h 01) — une flèche, un nombre qui
+/// **🐞 188 : la phrase exacte** — une flèche, un nombre qui
 /// n'en est pas un ; et le monde garde sa phrase, à côté.
 #[test]
 fn bug_188_l_epaisseur_ramenee_se_dit_avec_ses_mots() {

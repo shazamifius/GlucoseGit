@@ -1,6 +1,6 @@
 //! **Le rail** (fiche 55) : la barre du haut, sur le côté, quand elle ne tient plus.
 //!
-//! Sa demande, le 08/10, Glucose ouvert sur son téléphone : *« tous les boutons normalement en
+//! La demande, le 08/10, Glucose ouvert sur un téléphone : *« tous les boutons normalement en
 //! haut pour PC doivent être sur le côté, avec une petite flèche pour déplier et replier le
 //! panneau »*.
 //!
@@ -30,7 +30,7 @@
 //!
 //! # Chaque icône a son nom (fiche 58)
 //!
-//! Sa demande : *« une icône et son nom, quitte à faire défiler »* — trois icônes héritées de
+//! Demandé : *« une icône et son nom, quitte à faire défiler »* — trois icônes héritées de
 //! Glucose Tauri (Ordonner, Storyboard, Preset) sont quatre carrés presque pareils. Chaque case
 //! porte donc son nom à droite de l'icône, **quand les colonnes tiennent dans la largeur** ;
 //! sinon, les icônes seules, comme la barre du haut cède ses libellés quand elle ne tient plus.

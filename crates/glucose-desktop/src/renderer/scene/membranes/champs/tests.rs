@@ -74,7 +74,7 @@ const DANS_LA_FILLE: (f64, f64) = (400.0, -100.0);
 const DANS_LA_MERE: (f64, f64) = (300.0, 250.0);
 
 /// **REGION-1 — la couleur en un point est celle de la plus petite région qui le contient**
-/// (fiche 105 ; sa parole du 11/11/2026, *« je suis d'accord »*). Une fille bleue dans une mère
+/// (fiche 105 ; demande du 11/11/2026, *« je suis d'accord »*). Une fille bleue dans une mère
 /// rouge, puis verte : au cœur de la fille, le ton qu'elle aurait seule sur le canevas, quelle
 /// que soit sa mère ; dans la mère, celui de la mère. Et la fille posée **avant** sa mère dans le
 /// modèle passe encore par-dessus : c'est la surface qui ordonne, pas le modèle.
@@ -152,7 +152,7 @@ fn region_1_une_case_dans_une_membrane_se_voit() {
     );
 }
 
-/// **NEUTRE-1 — une membrane sans couleur choisie est grise** (fiche 104, sa parole du 11/11/2026,
+/// **NEUTRE-1 — une membrane sans couleur choisie est grise** (fiche 104, demande du 11/11/2026,
 /// *« oui aussi »*) : un gris sans chroma, de la clarté perçue du bleu de Tauri qu'elle prenait.
 /// Une couleur illisible ne ramène pas le bleu ; une couleur choisie reste la sienne.
 #[test]

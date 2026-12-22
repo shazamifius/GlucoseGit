@@ -93,8 +93,8 @@ impl Renderer {
         vues
     }
 
-    /// **La minimisée du focus, à son cadre vu de l'intérieur** (le chef, 10/12, sur la note de
-    /// Mary : « en mode focus on s'apercevra de rien ») : une copie dont la boîte est sa boîte
+    /// **La minimisée du focus, à son cadre vu de l'intérieur** (sur
+    /// un retour d'usage : « en mode focus on s'apercevra de rien ») : une copie dont la boîte est sa boîte
     /// dessinée (`membrane_reduite::boite_dessinee`) — même coin, à l'échelle 1. Son contenu, montré
     /// à l'échelle 1, tient dedans ; le document garde la boîte.
     fn cadre_du_focus(&self, store: &glucose_core::store::Store) -> Option<(u32, Vu)> {

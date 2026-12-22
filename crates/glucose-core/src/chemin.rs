@@ -10,7 +10,7 @@
 //! Le vol amortissait **séparément** le point au centre de l'écran, en unités du monde, et le
 //! zoom, en octaves. Les deux convergent au même rythme — mais pas à la même vitesse **à
 //! l'écran** : une fois zoomé, la même distance du monde vaut des milliers de pixels, et la
-//! carte défilait à toute allure sous l'œil. Il a demandé que le zoom et la translation se
+//! carte défilait à toute allure sous l'œil. Il a été demandé que le zoom et la translation se
 //! rattrapent, et, pour aller loin quand on est déjà proche, de dézoomer puis de rezoomer.
 //!
 //! # La réponse exacte existe, et c'est celle-ci

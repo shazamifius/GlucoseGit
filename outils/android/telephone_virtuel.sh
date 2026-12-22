@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # **Le téléphone virtuel de ce poste** (fiche 171) : un Android 16 x86_64 sans fenêtre, pour
-# éprouver Glucose au téléphone sans téléphone — rien ne s'affiche sur son écran.
+# éprouver Glucose au téléphone sans téléphone — rien ne s'affiche à l'écran.
 #
 #   bash outils/android/telephone_virtuel.sh demarrer          # le crée s'il n'existe pas, le lance
 #   bash outils/android/telephone_virtuel.sh construire        # l'APK x86_64 (construire.sh)

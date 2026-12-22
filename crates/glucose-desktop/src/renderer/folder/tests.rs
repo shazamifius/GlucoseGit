@@ -397,7 +397,7 @@ fn test_the_count_is_the_child_board_content() {
 
 mod opacite;
 
-/// **🐞 181 — le bord tireté d'un dossier immense** (fiche 418, l'ordre du chef de 23 h 27) : un
+/// **🐞 181 — le bord tireté d'un dossier immense** (fiche 418) : un
 /// dossier de 10⁷ unités vu à l'échelle 1 (plus d'un million de tirets) dont le bord du haut
 /// traverse l'image. tiny-skia refusait ce tireté entier : le bord disparaissait sans un mot. Le
 /// dossier passe par la même coupe que la photo absente, et cette épreuve garde qu'il y passe.

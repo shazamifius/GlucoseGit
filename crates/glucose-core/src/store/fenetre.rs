@@ -1,4 +1,4 @@
-//! **LIEN-3 — la fenêtre des liens** (fiche 102) : le « show » de sa parole du 9/11, le Bring & Go
+//! **LIEN-3 — la fenêtre des liens** (fiche 102) : le « show » d'une demande du 9/11, le Bring & Go
 //! de Moscovich et al. (CHI 2009).
 //!
 //! *« Une fenêtre temporaire qui rassemble le nœud et tous ses liens, les blocs de texte placés à

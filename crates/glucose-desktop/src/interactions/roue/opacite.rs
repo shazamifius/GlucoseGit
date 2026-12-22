@@ -1,4 +1,4 @@
-//! **OPACITE-1 — l'opacité d'un dossier, dans la roue** (sa note du 23/11 : *« les dossiers sont
+//! **OPACITE-1 — l'opacité d'un dossier, dans la roue** (demande du 23/11 : *« les dossiers sont
 //! très transparents par défaut ; ce serait bien, avec le système de couleur, d'avoir une option
 //! pour changer son opacité »* ; fiche 133). Le curseur se glisse comme celui de la clarté (`Maj`
 //! affine) ; la molette y change l'opacité d'une différence à peine visible par cran.

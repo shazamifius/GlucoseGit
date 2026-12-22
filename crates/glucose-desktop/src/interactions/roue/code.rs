@@ -8,7 +8,7 @@
 //! * **La pipette** : armée, le clic suivant sur le canevas prend **la couleur d'un nœud** — celle
 //!   qu'on a choisie pour un texte, un post-it, une membrane, un dossier, et la couleur moyenne
 //!   d'une photo (le sommet de sa pyramide, MOYENNE-1). Un nœud sans couleur choisie n'en donne
-//!   pas : sa lueur symbiotique ne dit rien (sa parole : « tout a une signification »). Elle
+//!   pas : sa lueur symbiotique ne dit rien (demandé : « tout a une signification »). Elle
 //!   lit le document, pas l'écran : la couleur prise est celle que le nœud **porte**, pas un pixel
 //!   que voiles, lueurs et membranes ont mêlé.
 
@@ -89,7 +89,7 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// **PIPETTE-2 — ce qu'elle prendrait, sous la souris** (sa note du 23/11 : *« pour que ce soit
+    /// **PIPETTE-2 — ce qu'elle prendrait, sous la souris** (demande du 23/11 : *« pour que ce soit
     /// visible qu'on vient bien de prendre la même couleur »*) : armée, chaque mouvement vise comme
     /// le clic viserait, et la roue le montre — sa case « après » et son code —, ou dit qu'il n'y a
     /// rien à prendre : rien ne se tait. Sur la roue elle-même, elle ne vise rien.
@@ -175,7 +175,7 @@ impl GlucoseApp {
     }
 
     /// **PIPETTE-1 — la couleur du texte coloré dont la lueur couvre ce point**, le plus proche
-    /// (sa note du 23/11 : *« fonctionne SUPER mal »* — viser la lueur, là où la couleur d'un texte
+    /// (demande du 23/11 : *« fonctionne SUPER mal »* — viser la lueur, là où la couleur d'un texte
     /// se voit, ne prenait rien, en silence). La portée est celle du dessin
     /// ([`crate::renderer::halo::portee_de_la_lueur`]) ; les textes proches se lisent par l'index.
     /// Coloré : de sa couleur choisie, ou de celle de sa famille (PIPETTE-3) ; une lueur grise ne

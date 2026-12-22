@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// Un jeu étiqueté : chaque texte, son groupe, et les autres groupes avec lesquels il va aussi
-/// (une ambiguïté dite par le chef ; vide pour les jeux publics).
+/// (une ambiguïté dite à l'étiquetage ; vide pour les jeux publics).
 pub struct Jeu {
     pub nom: String,
     /// Le nom de son fichier, sans `.tsv` : celui des vecteurs des candidats hors du noyau.
@@ -67,7 +67,7 @@ fn numeros(texte: &str, n: usize) -> Vec<usize> {
         .collect()
 }
 
-/// **Ses notes**, regroupées par le chef : `notes-a-lui.tsv` (`id<TAB>texte`, dans l'ordre de leurs
+/// **Les notes d'un vrai tableau**, regroupées à la main : `notes-a-lui.tsv` (`id<TAB>texte`, dans l'ordre de leurs
 /// numéros) et `groupes-du-chef.md` — une ligne par groupe (`nom : 3, 7, 12`), puis, sous
 /// « ## Ambiguïtés », une ligne par note qui va aussi ailleurs (`- 26 (…) va aussi avec « nom »`).
 /// Une note qu'aucun groupe ne nomme reste seule.

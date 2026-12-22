@@ -1,5 +1,5 @@
-// **Le niri du pilote** (fiche 100 § 10) : un vrai niri, le compositeur de son VivoBook, imbriqué dans le
-// sway sans écran de `piloter.sh` — rien ne paraît sur son écran. Comme son VivoBook, chaque
+// **Le niri du pilote** (fiche 100 § 10) : un vrai niri, le compositeur d'un portable, imbriqué dans le
+// sway sans écran de `piloter.sh` — rien ne paraît à l'écran. Comme un portable, chaque
 // fenêtre s'ouvre en colonne d'une demi-largeur (Glucose à gauche, l'application suivante à droite) ;
 // sans espace, sans bord ni anneau, sans décoration, sans animation, pour que ce qui se voit à la
 // capture soit là où le pointeur va. `@ECHELLE@` est remplacé au démarrage (`PILOTE_ECHELLE`, 1 par

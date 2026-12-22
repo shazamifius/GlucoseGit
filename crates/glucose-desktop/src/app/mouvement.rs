@@ -177,7 +177,7 @@ impl GlucoseApp {
         );
     }
 
-    /// **RETOUR-2 — `Alt+Z` est le `Ctrl+Z` de la caméra** (sa parole du 10/11 au soir : *« c'est
+    /// **RETOUR-2 — `Alt+Z` est le `Ctrl+Z` de la caméra** (demande du 10/11 au soir : *« c'est
     /// vraiment juste le Ctrl+Z, mais pour la caméra »*). Un **pas** de caméra s'ouvre quand la
     /// vue quitte son lieu — un tour de molette, un glisser, un pincement — et y laisse ce lieu,
     /// où `Alt+Z` revient. Il reste ouvert tant que la main tient la vue (un glisser, des doigts

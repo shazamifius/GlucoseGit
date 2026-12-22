@@ -3,7 +3,7 @@
 //! Sur la voie graphique, les panneaux sont des textures que la carte pose **après** la couche
 //! du dessus (PANNEAUX-1). Ce qui attend une décision — la barre d'action, le menu, la question —
 //! se peignait dans cette couche : il passait donc **sous** les panneaux, et la question du
-//! journal technique se cachait derrière Ordonner et Pomodoro (son téléphone, le 07/10).
+//! journal technique se cachait derrière Ordonner et Pomodoro (un téléphone, le 07/10).
 //!
 //! Depuis que la carte pose la chrome après la couche du dessus (CHROME-1), ce groupe se peint
 //! toujours ici, dans un tampon à lui, et la carte le pose en dernier — un menu ouvert près du

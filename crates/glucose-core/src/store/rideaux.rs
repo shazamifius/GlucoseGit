@@ -1,9 +1,9 @@
-//! **Les rideaux d'une membrane** (fiche 277, Mary : « toute l'origine de pourquoi on fait un focal
+//! **Les rideaux d'une membrane** (fiche 277, un retour d'usage : « toute l'origine de pourquoi on fait un focal
 //! avec les membranes ») : un canevas qu'on n'atteint que depuis le focus de sa membrane.
 //!
 //! Le modèle vient de Glucose Tauri (MEMB-3, `curtain_model`) : une membrane porte ses rideaux
 //! (`MembraneCurtain`), chacun son propriétaire, sa visibilité, ses parts de l'écran (0,1 replié,
-//! 0,9 déployé — le « 1/10e » de Mary) et **son tableau** (`board_id`). Ce tableau n'est pas un
+//! 0,9 déployé — le « 1/10e ») et **son tableau** (`board_id`). Ce tableau n'est pas un
 //! onglet (`racines`) et vit tant que sa membrane vit (BOARDS-1 : `atteints` le suit depuis le
 //! tableau qui la porte) ; retirer la membrane l'emporte dans le même geste.
 
@@ -42,7 +42,7 @@ pub(super) fn portes_des_rideaux(tableau: &Board) -> impl Iterator<Item = (&str,
 }
 
 /// **Le nom de la porte `porte` du tableau `parent`**, qui ouvre `enfant` : celui d'un dossier ;
-/// pour une membrane, le propriétaire du rideau puis son titre (« rideau de Mary · Groupe ») — sans
+/// pour une membrane, le propriétaire du rideau puis son titre (« rideau de Lina · Groupe ») — sans
 /// lui, le fil dirait le nom de la membrane, comme si l'on était dans son focus ; lui d'abord, que
 /// la troncature du fil ne mange pas. `"?"` si la
 /// porte a disparu : un chemin à trou serait pire qu'un chemin incertain.
@@ -102,7 +102,7 @@ impl Store {
             .collect()
     }
 
-    /// **La part de l'écran que prennent les rideaux de cette membrane** (le « 1/10e » de Mary) :
+    /// **La part de l'écran que prennent les rideaux de cette membrane** (le « 1/10e ») :
     /// celle de son premier rideau, 1/10 si aucun ne l'a fixée ; toujours dans [`PART_MIN`, `PART_MAX`].
     pub fn part_des_rideaux(&self, membrane: &str) -> f64 {
         let part = (self.rideaux_de(membrane).first())

@@ -1,4 +1,4 @@
-//! **La bascule** (fiche 129), sa parole du 21/11 : *« si ça atteint des limites, prévoir des
+//! **La bascule** (fiche 129), demande du 21/11 : *« si ça atteint des limites, prévoir des
 //! systèmes de switch de modèle avec un avertissement à l'utilisateur que ça vient de switcher, et
 //! dès qu'un autre modèle plus évolué est de retour, ça rebasculera automatiquement »*. Pure : les
 //! heures lui sont données.

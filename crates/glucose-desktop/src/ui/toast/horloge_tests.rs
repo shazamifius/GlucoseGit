@@ -60,7 +60,7 @@ fn la_premiere_image_fait_partir_l_horloge_une_seule_fois() {
     assert!(t.is_expired(), "vu sa durée entière, il s'en va");
 }
 
-/// **Un message à lire part au geste, jamais sur une minuterie** (le chef, 11/12 7 h 58) :
+/// **Un message à lire part au geste, jamais sur une minuterie** :
 /// appuyer sur lui le ferme, et l'appui ne va pas plus loin ; appuyer ailleurs le ferme aussi,
 /// et l'appui continue ; jamais celui qu'aucune image n'a montré.
 #[test]
@@ -117,7 +117,7 @@ fn un_geste_ferme_le_message_a_lire() {
     );
 }
 
-/// L'alerte est au jaune (l'avertissement de Mary) ; le message ordinaire, jamais.
+/// L'alerte est au jaune (l'avertissement) ; le message ordinaire, jamais.
 #[test]
 fn l_alerte_est_au_jaune() {
     let (typo, theme) = (Typography::new(), Theme::dark());

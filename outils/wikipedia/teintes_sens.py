@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# **Le sens des couleurs des membranes**, en prototype (fiche 99 ; sa parole du 9/11/2026 : « il faut
+# **Le sens des couleurs des membranes**, en prototype (fiche 99 ; demande du 9/11/2026 : « il faut
 # que TOUT ait une signification ») : un agent colore les membranes par les seules commandes
 # `glucose`, et chaque grandeur de la couleur dit quelque chose.
 #

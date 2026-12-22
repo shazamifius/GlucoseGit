@@ -1,6 +1,6 @@
 //! **La carte d'un tableau, au format ouvert JSON Canvas 1.0** (jsoncanvas.org, publié le
 //! 11/03/2024 ; Obsidian, Kinopio l'ouvrent). La copie `.md` gardait les mots et perdait le sens :
-//! où chaque texte est, ce qu'une flèche relie, ce qu'elle dit (sa règle : « tout a une
+//! où chaque texte est, ce qu'une flèche relie, ce qu'elle dit (la règle : « tout a une
 //! signification »). La carte le garde, en renvoyant à ces mêmes fichiers.
 //!
 //! * un texte ou un post-it copié : un nœud `file` vers son `.md` (chemin depuis la racine de la

@@ -1,6 +1,6 @@
 //! **Le cycle de la mise à jour dans la boîte noire** (🐞 189, fiche 423).
 //!
-//! Le 18/12, son téléphone n'avait pas pris la bêta 15 en sept heures, et rien ne disait pourquoi :
+//! Le 18/12, un téléphone n'avait pas pris la bêta 15 en sept heures, et rien ne disait pourquoi :
 //! ni la vérification, ni la question, ni la réponse, ni ce qu'Android avait fait. Chaque étape
 //! écrit désormais une ligne `mise_a_jour`, par des noms fermés : la phrase d'une erreur peut
 //! porter une adresse ou un chemin, elle ne va qu'à l'écran.

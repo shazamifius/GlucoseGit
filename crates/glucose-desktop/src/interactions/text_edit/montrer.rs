@@ -66,7 +66,7 @@ impl GlucoseApp {
 impl GlucoseApp {
     /// **La ligne qu'on écrit reste en vue** (CLAVIER-3) : quand le clavier du téléphone sort, la
     /// fenêtre rétrécit (`adjustResize`), et ce qu'on écrit pouvait passer dessous. **Au bureau
-    /// aussi** (SUIVRE-1, sa note `text-wiov-325` : *« quand tu écris et que ça dépasse ton écran,
+    /// aussi** (SUIVRE-1, demandé : *« quand tu écris et que ça dépasse ton écran,
     /// il faut se déplacer juste pour pouvoir voir ce qu'on est en train d'écrire »*) : chaque
     /// commande d'écriture la demande — la frappe, un collage, les flèches, `Ctrl+Z`.
     ///
@@ -368,7 +368,7 @@ mod tests {
         app.store.active_board().expect("un tableau").viewport
     }
 
-    /// **Écrire sous le bas de l'écran fait monter la vue** (sa note `text-wiov-325` : *« quand tu
+    /// **Écrire sous le bas de l'écran fait monter la vue** (demandé : *« quand tu
     /// écris et que ça dépasse ton écran, il faut se déplacer »*) : la ligne du curseur reste
     /// au-dessus du bas, à la même échelle. **L'envers** : sous la vue d'avant, cette ligne était
     /// sous le bas de la fenêtre — c'est ce qu'il voyait.

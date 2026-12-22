@@ -61,7 +61,7 @@ fn mcp_auteur_qui_a_ecrit_quoi_et_quand() {
     assert_eq!(de(&p, "a"), Some((humain, 60)), "reposé avec d'autres mots");
 }
 
-/// **Le reste du 🐞 49** : le 07/12, le chef pose une question ; un `Ctrl+Z` la retire, un
+/// **Le reste du 🐞 49** : un agent pose une question ; un `Ctrl+Z` la retire, un
 /// `Ctrl+Maj+Z` la remet — deux gestes de l'humain — et `glucose_lire` la disait écrite par
 /// « humain » seul. Revenue avec ses mots, elle garde les mains qui les ont écrits, et leur heure ;
 /// changée ensuite, elle compte la main qui la change.

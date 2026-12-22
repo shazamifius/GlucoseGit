@@ -23,8 +23,8 @@ fn la_casse_et_les_blancs_ne_comptent_pas_les_accents_si() {
     assert_eq!(cle_de_domaine(" \n "), "");
 }
 
-/// **DOM-4, sa règle** : le même nom, écrit autrement, est refusé, et le refus demande de préciser.
-/// Le mot précisé passe : c'est son exemple même.
+/// **DOM-4, la règle** : le même nom, écrit autrement, est refusé, et le refus demande de préciser.
+/// Le mot précisé passe : c'est l'exemple même de la règle.
 #[test]
 fn dom_4_on_n_inscrit_pas_deux_domaines_du_meme_nom() {
     let mut store = Store::new("P");

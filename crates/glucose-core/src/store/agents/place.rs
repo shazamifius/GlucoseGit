@@ -1,5 +1,5 @@
-//! **PLACE-1 — poser et déplacer sans chevaucher** (fiche 185 ; plan du relais, point 3 ; sa note
-//! du 26/11, `text-c80i-2483`, « c'est ma priorité »). Une seule loi pour tout ce qu'une IA met
+//! **PLACE-1 — poser et déplacer sans chevaucher** (fiche 185 ; plan du relais, point 3 ; demande
+//! du 26/11, « c'est ma priorité »). Une seule loi pour tout ce qu'une IA met
 //! quelque part : répondre (fiche 183), poser un texte, une membrane, une page, déplacer un nœud.
 //!
 //! Avant elle, seule la réponse cherchait sa place ; un texte posé à des coordonnées tombait où on

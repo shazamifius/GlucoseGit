@@ -1,6 +1,6 @@
 //! **La copie d'abord, l'original ensuite** (fiche 53 § 9).
 //!
-//! # Ce qu'il a demandé
+//! # La demande
 //!
 //! *« Que ce soit moins long, et qu'on retrouve quasi instantanément l'image choisie. »* Sa
 //! session du 07/10 au soir l'a mesuré : ses épingles portaient déjà l'adresse de leur image —

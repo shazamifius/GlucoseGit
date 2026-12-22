@@ -1,6 +1,6 @@
 //! **ROUE-1 — la roue de couleur** (fiche 99) : au-dessus de la barre de couleur, un disque
 //! teinte × saturation et un curseur de clarté — le sélecteur de Blender, dans Oklch
-//! ([`glucose_core::couleur::roue`]). Sa parole du 9/11/2026 : *« le même système de palette que
+//! ([`glucose_core::couleur::roue`]). Demande du 9/11/2026 : *« le même système de palette que
 //! Blender, avec la roue — elle est extrêmement ergonomique »*.
 //!
 //! **OPACITE-1** (fiche 133) : quand un dossier est choisi, un second curseur, à droite de la
@@ -282,7 +282,7 @@ fn dessiner_le_code(
     }
 }
 
-/// **La pipette** (sa note du 23/11 : *« le logo […] fonctionne SUPER mal »* — un trait et un point
+/// **La pipette** (demande du 23/11 : *« le logo […] fonctionne SUPER mal »* — un trait et un point
 /// de 2,6 px, qu'on ne reconnaissait pas) : en biais, la pointe en bas à gauche, **le tube** fin, **la
 /// bague** en travers, **la poire** épaisse en haut à droite — la silhouette des pipettes de Blender
 /// et de Material (« colorize »), à l'encre du bouton.

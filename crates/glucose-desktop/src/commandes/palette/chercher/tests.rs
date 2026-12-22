@@ -180,7 +180,7 @@ fn un_resultat_dans_un_dossier_s_atteint() {
     assert_eq!(app.store.selected_annotation_ids, ["range"]);
 }
 
-/// **Les raccourcis de la recherche** : `Ctrl+F` cherche (sa décision du 13/10 : tout cadrer est passé
+/// **Les raccourcis de la recherche** : `Ctrl+F` cherche (décision du 13/10 : tout cadrer est passé
 /// à `Alt+F`), `F3` et `Maj+F3` vont au suivant et au précédent.
 #[test]
 fn ctrl_f_et_f3_sont_a_la_recherche() {

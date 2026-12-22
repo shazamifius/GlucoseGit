@@ -110,7 +110,7 @@ fn test_plus_aucune_interface() {
     );
 }
 
-/// **Les signets répondent en mode référence** : `Ctrl+1` pose, `1` y ramène — son essai du
+/// **Les signets répondent en mode référence** : `Ctrl+1` pose, `1` y ramène — essai du
 /// 07/10 dit que non.
 #[test]
 fn test_les_signets_repondent_en_mode_reference() {

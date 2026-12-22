@@ -19,7 +19,7 @@ pub enum CoreError {
     /// Un domaine porte déjà cet identifiant (R-47 : deux domaines homonymes rendaient
     /// l'assignation ambiguë et la suppression destructrice).
     DuplicateDomainId(String),
-    /// Un domaine porte déjà ce nom (sa règle du 7/11/2026, fiche 88) : même sujet, ou mot à
+    /// Un domaine porte déjà ce nom (règle du 7/11/2026, fiche 88) : même sujet, ou mot à
     /// préciser — on le demande, on ne devine pas.
     NomDeDomainePris(String),
     /// Un domaine sans nom ne se distingue de rien.

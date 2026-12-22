@@ -58,7 +58,7 @@ fn bug_83_une_lettre_sautee_repart_et_la_file_se_vide() {
     assert_eq!(alice.prendre_les_sautees(), (0, 0), "rien de plus à dire");
 }
 
-/// **Sautée deux fois sans refus, c'est une panne : rien ne se perd** (le chef, 11/12 20 h 49).
+/// **Sautée deux fois sans refus, c'est une panne : rien ne se perd**.
 /// Le geste reste ici, et l'état d'ici repart sous un nom neuf : il arrive chez Bob.
 #[test]
 fn bug_83_une_lettre_sautee_deux_fois_reste_ici_et_arrive_ailleurs() {

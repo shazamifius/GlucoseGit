@@ -1,6 +1,6 @@
-// **Claude Code dans son Glucose, par sa porte publique** (fiches 116 et 122) : le chemin de
+// **Claude Code dans le Glucose installé, par sa porte publique** (fiches 116 et 122) : le chemin de
 // faux_claude.mjs, sous l'identité vérifiée de Claude Code (son document d'identité sur claude.ai), pour
-// qu'une session lise et écrive le document qu'il a ouvert — ses réponses, nos questions (sa parole du
+// qu'une session lise et écrive le document qu'il a ouvert — ses réponses, nos questions (demande du
 // 19/11 : « crée plutôt sur Glucose »). La clé ne vit jamais dans le dépôt : ~/.local/share/glucose-cles/.
 //   node outils/porte/claude_code.mjs accord <adresse MCP> <fichier du code>  → son clic dans Glucose
 //   node outils/porte/claude_code.mjs outils                                  → les outils et leurs schémas
@@ -43,7 +43,7 @@ async function accord(mcp, fichierDuCode) {
   writeFileSync(fichierDuCode, String(demande.code));
   console.log("code affiché :", demande.code);
   let redirection;
-  // Sa demande vit dix minutes dans Glucose (oauth::DUREE) : on attend un peu moins.
+  // La demande vit dix minutes dans Glucose (oauth::DUREE) : on attend un peu moins.
   for (let i = 0; i < 1140 && !redirection; i++) {
     await new Promise((ok) => setTimeout(ok, 500));
     const e = await (await fetch(`${page}/attente`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ demande: demande.demande }) })).json();

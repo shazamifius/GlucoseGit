@@ -1,4 +1,4 @@
-//! **Le signe d'un texte qui défile** (🐞 192 A, fiche 438 ; le oui du chef du 21/12 à 19 h 13,
+//! **Le signe d'un texte qui défile** (🐞 192 A, fiche 438 ; le oui du 21/12 à 19 h 13,
 //! à quatre conditions), selon `docs/style.md` : plat, net, un trait d'un pixel, la méta en
 //! monospace, sans couleur ni fondu ni ombre.
 //!

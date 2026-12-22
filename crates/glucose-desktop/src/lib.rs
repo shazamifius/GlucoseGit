@@ -21,7 +21,7 @@
 /// **Écrire une ligne sur la console, sans jamais en mourir** (CONSOLE-1, fiche 88).
 ///
 /// `println!` panique quand la console a disparu : un terminal fermé, un tuyau dont le lecteur est
-/// parti. Le 5/11/2026, une session de Glucose sur son VivoBook est tombée ainsi après 21 minutes
+/// parti. Le 5/11/2026, une session de Glucose sur un portable est tombée ainsi après 21 minutes
 /// (`std/src/io/stdio.rs`, ligne 1166, dans sa boîte noire). Ce que Glucose dit sur la console est
 /// un diagnostic : si personne ne le lit, il se perd, et Glucose continue. Tout ce qu'il y écrit passe
 /// par ici ou par [`dire_erreur!`] (cliquet 13).

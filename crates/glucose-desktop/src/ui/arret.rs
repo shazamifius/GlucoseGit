@@ -1,5 +1,5 @@
-//! **L'avertissement de Mary** (fiche 314, le chef, 10/12) : une étirée arrêtée par une photo
-//! verrouillée le dit. Un anneau jaune entoure **la photo qui l'arrête** (Mary veut savoir laquelle),
+//! **L'avertissement** (fiche 314) : une étirée arrêtée par une photo
+//! verrouillée le dit. Un anneau jaune entoure **la photo qui l'arrête** (on veut savoir laquelle),
 //! et une étiquette, sous le coin bas droit de l'étirée, le dit en mots ; un clic sur l'étiquette
 //! vole jusqu'à la photo. Quand le mur la laisse passer, l'étirée finit de grandir et l'avertissement
 //! tombe : il n'est que la lecture de `Store::membranes_arretees`, gardée par version du document.
@@ -122,7 +122,7 @@ pub fn clic(p: (f32, f32), store: &Store, ui: &UiState, typo: &Typography) -> Op
 
 /// **Dessine les avertissements** : l'anneau de chaque mur, l'étiquette sous son étirée — au jaune
 /// d'emphase, l'unique accent (`docs/style.md` : « alerte douce »), jamais en fond : l'étiquette est
-/// une surface de la chrome, bordée et écrite en jaune (le chef, 10/12 19 h 44).
+/// une surface de la chrome, bordée et écrite en jaune.
 pub fn dessiner(pixmap: &mut PixmapMut, store: &Store, ui: &UiState, kit: (&Typography, &Theme)) {
     let (typo, theme) = kit;
     let s = ui.scale();

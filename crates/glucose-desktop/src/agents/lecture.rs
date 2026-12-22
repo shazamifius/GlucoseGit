@@ -11,7 +11,7 @@
 //! **Le plan** (fiche 90) : sur un grand tableau, le sommaire lui-même déborde — l'article « Eau » de
 //! Wikipédia, posé par les commandes, y pesait 140 000 caractères. Le plan ne rend que les
 //! **membranes**, emboîtées, et ce que chacune contient : la géographie de la carte, d'où l'agent
-//! descend ensuite (`dans`). Sa règle : « une IA doit savoir où se situe quoi » (VISION, 22/10).
+//! descend ensuite (`dans`). La règle : « une IA doit savoir où se situe quoi » (VISION, 22/10).
 //! Les dossiers y sont depuis la fiche 133 : ils étaient invisibles à toute lecture.
 
 use glucose_core::hash::{hex_of, sha256};
@@ -123,7 +123,7 @@ pub fn choisir<'d>(decrits: &'d [Decrit], d: &Demande<'_>) -> Vec<(&'d Decrit, R
     pris.map(|n| (n, rendu())).collect()
 }
 
-/// **MCP-FLECHES — un nœud et ses flèches, d'une lecture** (fiche 178 ; `relais-rep-mcp`, point 3 :
+/// **MCP-FLECHES — un nœud et ses flèches, d'une lecture** (fiche 178 :
 /// *« ton bloc URGENT et tout ce qu'il désigne, en une lecture »*) : chaque flèche qui part de ces
 /// nœuds ou y arrive, puis son autre bout — **en entier ce qu'ils désignent**, sa première phrase
 /// pour ce qui pointe vers eux (une réponse, un commentaire : savoir qu'il existe suffit, le lire

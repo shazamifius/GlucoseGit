@@ -1,6 +1,6 @@
 //! **SENS-1 — à combien ce texte parle de celui-là** (fiche 106).
 //!
-//! Sa parole du 11/11/2026 : *« une intelligence artificielle semi from scratch, ultra optimisée et
+//! Demande du 11/11/2026 : *« une intelligence artificielle semi from scratch, ultra optimisée et
 //! minimale, capable de comprendre une seule et unique chose : est-ce que ce texte a un rapport avec
 //! ce texte-là, et à combien de % »*.
 //!
@@ -11,7 +11,7 @@
 //! semblables tombent près l'une de l'autre, dans une cinquantaine de langues dont le français. Le sens
 //! d'un texte est **la moyenne de ses morceaux** ; deux textes se ressemblent comme le cosinus de leurs
 //! positions. Aucun réseau à faire tourner, aucune carte graphique : une lecture de table et une
-//! moyenne, sur n'importe quelle machine — le téléphone compris (sa parole : *« aucune machine
+//! moyenne, sur n'importe quelle machine — le téléphone compris (demandé : *« aucune machine
 //! exclue »*).
 //!
 //! Glucose en garde les 128 premières dimensions (le modèle a été entraîné « en poupées russes »), en

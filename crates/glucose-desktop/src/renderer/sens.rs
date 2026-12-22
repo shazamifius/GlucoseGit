@@ -1,14 +1,14 @@
 //! **PARENTE-2 — le halo d'un texte dit sa parenté** (fiche 106) : ce que l'IA dit de chaque texte
 //! ([`crate::parente`]), en couleurs.
 //!
-//! Sa règle (VISION § 5) : des textes qui ont un rapport ont des couleurs proches ; si l'IA n'est
+//! La règle (VISION § 5) : des textes qui ont un rapport ont des couleurs proches ; si l'IA n'est
 //! pas sûre, pas de liaison ; *« et du coup le système d'opacité et de niveaux de blanc ou noir
 //! prend sens »*. La grammaire est celle des membranes — une seule pour tout Glucose :
 //!
 //! * **la teinte** dit la famille : celle que la sériation lui donne sur le cercle, la famille du
 //!   premier texte du document prenant la teinte du bleu de Tauri ;
 //! * **la clarté** est celle du bleu de Tauri, la clarté d'une membrane sans couleur (NEUTRE-1).
-//!   Elle dira l'accessibilité (sa parole du 11/11/2026) quand l'IA saura la lire ; d'ici là elle
+//!   Elle dira l'accessibilité (demande du 11/11/2026) quand l'IA saura la lire ; d'ici là elle
 //!   ne varie pas, et ne dit donc rien ;
 //! * **la vivacité** dit la sûreté : du gris d'une membrane sans couleur, pour un texte dont l'IA
 //!   n'est pas sûre (*« pas de liaison de couleur »*), au plus grand cercle de teintes que l'écran
@@ -167,7 +167,7 @@ impl SensDesTextes {
     }
 
     /// **PIPETTE-3 — la couleur que la pipette prend d'un texte** : celle que sa lueur montre — la
-    /// choisie, sinon celle de sa famille (sa note du 23/11 : *« la couleur exacte d'un bloc de
+    /// choisie, sinon celle de sa famille (demande du 23/11 : *« la couleur exacte d'un bloc de
     /// texte »*, celle qu'on voit) ; jamais le gris de ce dont l'IA ne dit rien : il ne dit rien,
     /// et ne se prend pas. Le gris se reconnaît exactement — une famille sans aucune sûreté n'a
     /// plus de vivacité, et tombe sur lui ([`Self::poser`]).

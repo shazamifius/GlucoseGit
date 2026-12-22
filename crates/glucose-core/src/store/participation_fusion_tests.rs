@@ -165,7 +165,7 @@ fn revenir_croise(changer: fn(&mut Store, &str)) -> usize {
     alice.project.boards[0].annotations.len()
 }
 
-/// **Au retour, seul un texte perdu pose un double** (le chef, 16/12 5 h 25 ; fiche 370) : des
+/// **Au retour, seul un texte perdu pose un double** (fiche 370) : des
 /// heures de texte hors ligne valent mieux en double nommé qu'en perte ; une couleur perdue se
 /// dit, sans double.
 #[test]

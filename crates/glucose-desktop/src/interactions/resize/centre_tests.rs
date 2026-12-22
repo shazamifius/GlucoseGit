@@ -1,4 +1,4 @@
-//! **RESIZE-4 — `Ctrl` redimensionne depuis le centre** (sa note du 27/11, `text-n3rk-2536`), à
+//! **RESIZE-4 — `Ctrl` redimensionne depuis le centre** (demande du 27/11), à
 //! la vraie souris : le bord d'en face suit en miroir, sur une image, un texte et un groupe ;
 //! lâcher `Ctrl` en cours de geste rend l'ancre.
 

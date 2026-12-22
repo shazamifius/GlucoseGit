@@ -184,8 +184,8 @@ fn pixel_du_rendu(app: &mut GlucoseApp, (wx, wy): (f64, f64)) -> [u8; 4] {
     [d[i], d[i + 1], d[i + 2], d[i + 3]]
 }
 
-/// **🐞 87 — ce que le focus met dehors se dessine encore, et ne s'attrape pas** (le chef,
-/// 10/12 : « retrouver les membranes visibles ») : une image posée juste hors de la membrane se voit
+/// **🐞 87 — ce que le focus met dehors se dessine encore, et ne s'attrape pas** (demandé :
+/// « retrouver les membranes visibles ») : une image posée juste hors de la membrane se voit
 /// hors focus comme en focus ; mais la main ne la prend pas.
 #[test]
 fn test_ce_que_le_focus_met_dehors_se_dessine_et_ne_s_attrape_pas() {

@@ -119,7 +119,7 @@ impl GlucoseApp {
         } else if self.bend_session.is_some() {
             // Un coude tenu suit la main (ARROW-3). Ce câblage n'avait jamais existé : le coude
             // naissait à l'appui et restait au milieu du tronçon — « il est là, mais on ne
-            // peut rien en faire » (son essai du 26/09).
+            // peut rien en faire » (essai du 26/09).
             let vp = self.store.viewport();
             let (wx, wy) = vp.vers_le_monde((position.x, position.y));
             self.update_bend(wx, wy);
@@ -246,7 +246,7 @@ impl GlucoseApp {
     /// **Les nœuds tenus partent-ils vers une autre fenêtre ?** Quand la main sort de celle-ci —
     /// la souris tenue continue d'être suivie au-delà de ses bords ; en deçà, la bande du bord fait
     /// défiler le canevas (DEFILE-1, fiche 59) —, ou dès que `Ctrl` est pressé **pendant** le
-    /// glisser (Q10, `relais-rep-q10`) : une fenêtre posée par-dessus Glucose, Discord ou un
+    /// glisser (Q10) : une fenêtre posée par-dessus Glucose, Discord ou un
     /// navigateur, ne se rejoint pas en sortant de la sienne, ni un Glucose en plein écran. `Ctrl`
     /// tenu **à l'appui** ne glisse plus rien : il retire de la sélection (🐞 121, `racc-121`) ; on
     /// n'arrive donc ici avec lui que s'il est venu en route, comme `Maj` y donne l'axe. Alt n'est
@@ -270,7 +270,7 @@ impl GlucoseApp {
     /// Enfoncement d'un bouton de la souris.
     pub fn handle_mouse_down(&mut self, button: MouseButton, screen_w: f32, screen_h: f32) {
         // Un message à lire tombe au premier appui ; appuyer sur lui le ferme, et l'appui ne va
-        // pas plus loin (le chef, 11/12 7 h 58).
+        // pas plus loin.
         let p = self.pointer();
         let appui = Some(((p.x, p.y), (screen_w, screen_h)));
         if let Some(dessus) = self

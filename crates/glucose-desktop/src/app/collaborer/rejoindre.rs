@@ -1,4 +1,4 @@
-//! **REJOINDRE-1 — rejoindre un canevas par le code qu'on écrit** (sa note du 23/11, `text-kpll-346`,
+//! **REJOINDRE-1 — rejoindre un canevas par le code qu'on écrit** (demande du 23/11,
 //! sa capture du téléphone : *« ce serait cool d'avoir juste un emplacement texte pour pouvoir
 //! écrire à la main »*).
 //!

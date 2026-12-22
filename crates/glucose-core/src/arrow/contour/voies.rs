@@ -3,7 +3,7 @@
 //! # Ce qu'il a vu
 //!
 //! *« parfois il y a 2 flèches au même endroit, ce serait bien de jamais en avoir et faire en
-//! sorte de les décoller légèrement »* (sa note du 16/12, sur son téléphone). Deux flèches qui
+//! sorte de les décoller légèrement »* (demande du 16/12, sur un téléphone). Deux flèches qui
 //! contournent le même bloc passent par ses mêmes coins ([`super::itineraire`] : le plus court
 //! chemin tourne aux coins des boîtes gonflées de l'[`ECART`]) : entre deux coins communs, leurs
 //! tronçons sont **le même segment**, au bit près. On n'en voit plus qu'une.

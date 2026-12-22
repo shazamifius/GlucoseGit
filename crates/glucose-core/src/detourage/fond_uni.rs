@@ -1,6 +1,6 @@
 //! **Retirer le fond uni** (DETOURER-3, fiche 121) — sans IA, exact, instantané.
 //!
-//! Sa parole du 18/11 parle d'une image *« à fond uni blanc ou complexe »*. Sur un dessin au trait,
+//! Demande du 18/11 parle d'une image *« à fond uni blanc ou complexe »*. Sur un dessin au trait,
 //! l'IA garde tout le blanc entre les traits (mesuré : 32 % d'erreur, fiche 121 § 3) — elle cherche
 //! un objet, et le dessin entier en est un. Ici, rien à deviner : **la couleur du fond** est celle du
 //! bord de l'image (la médiane de son cadre d'un pixel, par canal), et chaque pixel devient **aussi

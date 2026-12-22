@@ -297,7 +297,7 @@ fn parente_4_chaque_fleche_entre_deux_textes_recoit_un_avis() {
     );
     fleche(&mut app, "chat-eau".into(), ("s0".into(), "r-eau".into()));
     // Deux flèches que l'humain tire entre deux textes de la musique, et une flèche du script qu'il
-    // touche : l'IA ne les juge pas (sa parole du 12/11/2026).
+    // touche : l'IA ne les juge pas (demande du 12/11/2026).
     let mut a_la_main = Annotation::arrow("a-la-main", 0.0, 0.0, 1.0, 1.0);
     if let Annotation::Arrow {
         source_id,
@@ -358,7 +358,7 @@ fn parente_4_chaque_fleche_entre_deux_textes_recoit_un_avis() {
     );
 }
 
-/// **Le calcul ne garde que ce qui ne dépend que du texte** (le chef, 11/12 0 h 22 ; fiche 321) :
+/// **Le calcul ne garde que ce qui ne dépend que du texte** (fiche 321) :
 /// les lettres brutes de chaque texte, au bit près ; leur poids, qui se lit sur le document, se
 /// refait à chaque calcul. Un calcul qui a déjà vu une partie du document rend, au bit près, l'avis
 /// d'un calcul neuf.

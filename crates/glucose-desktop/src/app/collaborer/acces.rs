@@ -1,4 +1,4 @@
-//! **Collaborer › Les accès à ce document** (🐞 4, sa demande du 22/11) : tout ce qui peut entrer
+//! **Collaborer › Les accès à ce document** (🐞 4, demande du 22/11) : tout ce qui peut entrer
 //! dans ce document, réuni sur une page, chaque accès avec son bouton pour le retirer — le
 //! partage (ses codes, changés d'un geste), les IA de la porte (une à une), les programmes de
 //! cette machine (l'accord « Toujours »). Chaque retrait existait déjà, éparpillé : cette page

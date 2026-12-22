@@ -422,7 +422,7 @@ fn test_passage_2_la_fenetre_vise_ce_qu_elle_montre() {
 }
 
 /// **GESTE-19 — « Écrire sur la flèche » se voit dans sa barre**, et ouvre ce que son double-clic
-/// ouvre : la saisie de son étiquette, le curseur à la fin. Sa note du 24/11 : *« le truc réponse
+/// ouvre : la saisie de son étiquette, le curseur à la fin. Demande du 24/11 : *« le truc réponse
 /// existe pas »* — le geste existait, rien ne le montrait.
 #[test]
 fn test_geste_19_ecrire_sur_la_fleche_depuis_sa_barre() {

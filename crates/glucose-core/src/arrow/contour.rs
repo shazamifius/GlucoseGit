@@ -1,6 +1,6 @@
 //! **FLECHE-5 — une flèche contourne ce qu'elle traverserait.**
 //!
-//! # Ce qu'il a demandé
+//! # La demande
 //!
 //! *« Tout le système que possède Tauri pour éviter que la flèche traverse une image n'existe
 //! pas ; on devrait avoir un algorithme super bien fait pour éviter les zones de texte, les

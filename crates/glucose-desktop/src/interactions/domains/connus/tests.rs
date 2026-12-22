@@ -72,7 +72,7 @@ fn effacer(app: &mut GlucoseApp, n: usize) {
     }
 }
 
-/// **DOM-4, sa règle, à la main** : renommer vers un nom pris est refusé, la saisie reste ouverte avec
+/// **DOM-4, la règle, à la main** : renommer vers un nom pris est refusé, la saisie reste ouverte avec
 /// ce qu'on a écrit, et la question est posée. Il n'y a plus qu'à préciser le mot : son exemple même.
 /// Changer seulement sa propre casse reste permis.
 #[test]
@@ -192,7 +192,7 @@ fn un_domaine_d_ailleurs_se_pose_d_un_seul_geste() {
     assert!(app.store.node_domains(&board, "n").unwrap().is_empty());
 }
 
-/// **Sa règle, face à un autre fichier** : un nom qui existe ailleurs ne se recrée pas ici.
+/// **La règle, face à un autre fichier** : un nom qui existe ailleurs ne se recrée pas ici.
 #[test]
 fn un_nom_pris_dans_un_autre_fichier_est_refuse_et_demande() {
     let mut app = app_au_panneau();

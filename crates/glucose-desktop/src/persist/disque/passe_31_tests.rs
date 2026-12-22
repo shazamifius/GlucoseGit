@@ -195,7 +195,7 @@ fn passe_31_la_bande_et_les_panneaux_ne_changent_rien() {
     );
 }
 
-/// **`Ctrl+F` cherche dans ce qu'on voit** (la décision du chef, 17/12) : un nœud retiré au
+/// **`Ctrl+F` cherche dans ce qu'on voit** (la décision) : un nœud retiré au
 /// présent se trouve dans le passé qui le montre ; revenu au présent, plus.
 #[test]
 fn passe_31_ctrl_f_cherche_dans_le_passe_regarde() {
@@ -271,7 +271,7 @@ fn demande(app: &mut GlucoseApp, passe: bool) -> String {
     format!("{:?} {noeuds:?}", store.viewport())
 }
 
-/// **Le passé se dessine comme il s'est dessiné** (fiche 399 § 5, épreuve 5 ; la demande du chef,
+/// **Le passé se dessine comme il s'est dessiné** (fiche 399 § 5, épreuve 5 ; la demande,
 /// 9 h 09) : au geste 2, ce que le dessin demandait quand il était le présent — la vue, les mêmes
 /// nœuds aux mêmes boîtes —, il le demande quand on le regarde dans le passé.
 #[test]

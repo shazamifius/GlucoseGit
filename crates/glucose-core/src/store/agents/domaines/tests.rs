@@ -90,7 +90,7 @@ fn creer_et_poser_est_un_seul_geste() {
     assert!(poids(&store, &board, "p").is_empty(), "et sur la photo");
 }
 
-/// **AGENT-5, sa règle** : un nom pris ne se recrée pas ; rien ne bouge, et le refus demande de
+/// **AGENT-5, la règle** : un nom pris ne se recrée pas ; rien ne bouge, et le refus demande de
 /// préciser.
 #[test]
 fn creer_un_nom_pris_est_refuse_et_demande_de_preciser() {

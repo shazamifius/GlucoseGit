@@ -1,5 +1,5 @@
-//! **Le contrôleur du tableau** (VERIFIER-1, fiche 184 ; le point 4 de `relais-rep-tableau-aveugle`,
-//! 26/11) : ce qu'une IA aveugle ne voit pas, mesuré sur ce que l'œil voit. Le 26/11, la mesure se
+//! **Le contrôleur du tableau** (VERIFIER-1, fiche
+//! 184) : ce qu'une IA aveugle ne voit pas, mesuré sur ce que l'œil voit. Le 26/11, la mesure se
 //! faisait à la main, sur des rectangles : 33 flèches sur 89 traversaient un nœud, 4 textes se
 //! chevauchaient, 2 membranes étaient « dedans à l'œil, dehors pour l'IA » — tous de Claude. Le
 //! 27/11, trois réponses de Claude ont encore fait déborder leurs membranes, vues seulement par un

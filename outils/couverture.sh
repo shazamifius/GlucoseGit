@@ -3,7 +3,7 @@
 # Le résultat (ligne TOTAL) va dans $COUVERTURE_SORTIE (défaut : /tmp/couverture.txt). Le filtre, un
 # nom d'épreuve, borne la mesure (c'est ce que prennent les sabotages).
 #
-# **Aucun échec n'est caché** (le chef, 10/12 : `--ignore-run-fail` est une rustine) : la mesure tombe sur
+# **Aucun échec n'est caché** (`--ignore-run-fail` est une rustine) : la mesure tombe sur
 # toute épreuve qui échoue. Seules sont écartées, par leur nom, les gardes de blocage qui dépassent leur
 # borne sous l'instrumentation — et la raison est écrite ici, à côté :
 #   - interactions::detourer::tests::test_detourer_1_la_forme_principale_se_pose : sa boucle coupe à 60 s

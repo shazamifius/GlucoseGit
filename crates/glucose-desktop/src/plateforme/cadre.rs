@@ -57,7 +57,7 @@ impl Zones {
     }
 }
 
-/// **Ce que le haut de la fenêtre cède à sa bordure, en pixels** (PLEIN-1, sa note du 24/11 : sous
+/// **Ce que le haut de la fenêtre cède à sa bordure, en pixels** (PLEIN-1, demande du 24/11 : sous
 /// Windows, *« le mode F11 ne fait strictement rien à part légèrement réduire la fenêtre »*).
 ///
 /// Agrandie, une fenêtre déborde de l'écran de sa bordure : sa bande, qui monte jusqu'en haut, se

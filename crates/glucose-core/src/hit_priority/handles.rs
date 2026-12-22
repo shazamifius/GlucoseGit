@@ -95,7 +95,7 @@ struct Corps {
     rotation: f64,
 }
 
-/// **Tourner sans touche** (🐞 128, la voie A du chef) : juste hors d'un coin d'une image ou d'un
+/// **Tourner sans touche** (🐞 128, la voie A) : juste hors d'un coin d'une image ou d'un
 /// groupe choisis, l'appui tourne — comme PureRef, Figma ou Krita ; `Alt` + coin reste. La bande
 /// prolonge la prise de la poignée d'autant qu'elle-même (`slop`, déjà mesurée en pixels d'écran
 /// puis ramenée au monde) : aucune largeur à elle, elle suit la poignée au zoom comme sur un petit
@@ -190,7 +190,7 @@ pub fn emprise_du_groupe(input: &PickInput) -> Option<AlignRect> {
 
 /// **La boîte d'une annotation dans le cadre du groupe** : la sienne, ou pour une flèche
 /// l'enveloppe de son tracé ancré — jamais la copie de ses bouts, qu'un glisser pouvait emporter
-/// loin d'elle : le cadre devenait une zone de clic invisible (ANCRE-1, sa note `text-kpll-375`).
+/// loin d'elle : le cadre devenait une zone de clic invisible (ANCRE-1).
 fn boite_vue(input: &PickInput, a: &Annotation) -> AlignRect {
     let trace = match input.noeuds {
         Some(noeuds) => crate::arrow::enveloppe_with(a, noeuds),

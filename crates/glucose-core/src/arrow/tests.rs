@@ -288,7 +288,7 @@ fn membrane_et_texte() -> Board {
     board
 }
 
-/// **Dedans, loin de sa frontière, le bout reste libre** — sa parole du 22/11 : *« impossible de
+/// **Dedans, loin de sa frontière, le bout reste libre** — demande du 22/11 : *« impossible de
 /// placer une flèche à l'intérieur d'une membrane, car celle-ci se rattache automatiquement à la
 /// membrane »*. La preuve à l'envers : jugée comme une boîte pleine, elle l'accrochait.
 #[test]

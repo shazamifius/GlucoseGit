@@ -1,6 +1,6 @@
 //! **PLACEMENT-1 — l'aimant dès le premier placement** (registre de Tauri, entrée 3).
 //!
-//! Sa demande : *« on peut activer le snap intelligent […] mais il ne s'active qu'une fois
+//! Demandé : *« on peut activer le snap intelligent […] mais il ne s'active qu'une fois
 //! qu'on édite le placement. Pourquoi pas DÈS qu'on souhaite réellement placer une première
 //! fois ? »* Un clic avec un outil de création posait l'élément sous le curseur, sans aimant :
 //! il fallait le poser de travers, puis le glisser pour qu'il s'aligne.

@@ -4,7 +4,7 @@ use super::{adresse_d_un_lien, url_at};
 use std::cell::RefCell;
 
 thread_local! {
-    /// Les pages qu'une épreuve a fait « ouvrir » — aucune ne s'ouvre sur son écran.
+    /// Les pages qu'une épreuve a fait « ouvrir » — aucune ne s'ouvre à l'écran.
     pub(crate) static OUVERTES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 

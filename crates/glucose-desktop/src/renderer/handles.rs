@@ -260,7 +260,7 @@ mod tests {
 
     /// **POIGNEE-1 — la poignée suit la place que le nœud lui laisse à l'écran** : pleine sur un
     /// grand nœud, plus petite sur un petit, absente sur une vignette — où elle était un carré
-    /// de 9 px plus gros que la photo (son retour du 07/10).
+    /// de 9 px plus gros que la photo (retour du 07/10).
     #[test]
     fn test_poignee_1_le_carre_suit_le_noeud_et_disparait_sur_une_vignette() {
         let theme = Theme::dark();

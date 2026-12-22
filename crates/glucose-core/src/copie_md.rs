@@ -1,4 +1,4 @@
-//! **La copie de secours en `.md`** (conformité NASA, étape 4 ; sa note du 23/11 : « que Glucose ne
+//! **La copie de secours en `.md`** (conformité NASA, étape 4 ; demande du 23/11 : « que Glucose ne
 //! meure jamais ») : tout le texte d'un document, en fichiers Markdown lisibles partout — un dossier
 //! par tableau, puis un dossier par membrane, un fichier par texte ou post-it. La loi pure : le
 //! noyau ne lit ni n'écrit aucun disque, il dit quels fichiers existeraient. L'application les écrit

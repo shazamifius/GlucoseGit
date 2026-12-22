@@ -1,4 +1,4 @@
-//! **MCP-VOIR — voir une photo** (fiche 179 ; `relais-rep-mcp`, point 7 : *« voir une photo : une
+//! **MCP-VOIR — voir une photo** (fiche 179 : *« voir une photo : une
 //! petite image envoyée à l'IA qui la demande »*). Une IA lisait le texte de ses notes, jamais ses
 //! captures d'écran : un bogue montré en image lui restait invisible.
 //!
@@ -84,7 +84,7 @@ pub fn image_pour_une_ia(
 }
 
 /// **Pourquoi elle ne se voit pas** (🐞 233) : ses octets manquent sur cet appareil, ou ils y sont et
-/// ne se décodent pas. Les deux dits d'une seule phrase, une vidéo de son téléphone, arrivée
+/// ne se décodent pas. Les deux dits d'une seule phrase, une vidéo d'un téléphone, arrivée
 /// entière, passait pour une photo perdue.
 fn pourquoi_illisible(src: &str, objets: &Objets, video: bool) -> String {
     let Some(octets) = objets.lire(src).map(|o| o.len()) else {

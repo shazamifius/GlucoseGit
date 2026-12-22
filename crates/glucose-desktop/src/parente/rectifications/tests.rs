@@ -294,8 +294,8 @@ fn rectif_1_suivre_une_fleche_jugee_s_ecrit() {
     );
 }
 
-/// **RECTIF-2 — déplacer à la main ce qu'un agent a posé s'écrit** (fiche 190 ; sa note du 27/11,
-/// `text-n3rk-2495` : ses intentions par ses clics). Un écrit par geste, nommant ce qui a bougé et
+/// **RECTIF-2 — déplacer à la main ce qu'un agent a posé s'écrit** (fiche 190 ; demande du 27/11 :
+/// ses intentions par ses clics). Un écrit par geste, nommant ce qui a bougé et
 /// d'où à où. **Ne s'écrivent pas** : ce que sa membrane emporte (seule la membrane est nommée),
 /// le nœud de l'humain, le déplacement d'un agent.
 #[test]

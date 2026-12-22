@@ -51,7 +51,7 @@ pub(super) fn parente_en_json(avis: Option<&crate::parente::AvisDUnNoeud>, noeud
     champs.push(("parente".to_string(), parente));
 }
 
-/// **Qui l'a écrit, et quand** (MCP-AUTEUR, fiche 181 ; `relais-rep-mcp`, point 8) : les mains
+/// **Qui l'a écrit, et quand** (MCP-AUTEUR, fiche 181) : les mains
 /// qui l'ont posé ou ont changé son texte, la première d'abord, et la dernière fois — celle de la
 /// Time Machine. Rien pour un nœud que l'histoire n'a jamais vu écrire.
 pub(super) fn ecrit_en_json(p: Option<&Provenance>, noeud: &mut Json) {

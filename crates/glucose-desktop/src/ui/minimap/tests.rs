@@ -85,7 +85,7 @@ fn minimap_1_n_noeuds_donnent_n_marques_et_la_membrane_sa_couleur() {
     );
 }
 
-/// **Fiche 299 (décision du chef du 10/12) : la carte suit la place réduite** — un texte d'une minimisée
+/// **Fiche 299 (décision) : la carte suit la place réduite** — un texte d'une minimisée
 /// y laisse sa marque là où l'œil le voit, dans la boîte de sa membrane, pas à sa place vraie.
 #[test]
 fn minimap_2_un_noeud_reduit_laisse_sa_marque_dans_sa_minimisee() {
@@ -269,7 +269,7 @@ fn bug_114_un_avis_neuf_refait_la_carte_le_meme_non() {
     assert_eq!(tenir(&sens), 2, "une teinte qui change refait la carte");
 }
 
-/// Son téléphone (le moto g54), 1080 × 2400 pixels à 2,75, et un écran d'ordinateur.
+/// Un téléphone (le moto g54), 1080 × 2400 pixels à 2,75, et un écran d'ordinateur.
 const ECRANS: [((f32, f32), f32); 2] = [((1_080.0, 2_400.0), 2.75), ((1_440.0, 900.0), 1.0)];
 
 /// Ce que l'écran reçoit de la carte pour une vue : son cadrage, ses deux tampons (leurs pixels,

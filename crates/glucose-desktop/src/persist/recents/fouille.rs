@@ -1,6 +1,6 @@
 //! **Les documents jamais ouverts, trouvés sur ce PC** (RECENTS-1, fiche 174) : un fil qui
 //! parcourt le dossier personnel à la recherche des `.glucose`, sans rien lire d'autre que les
-//! noms — Glucose ne fouillait pas le disque (fiche 88) ; sa demande du 25/11 l'y invite, pour
+//! noms — Glucose ne fouillait pas le disque (fiche 88) ; demande du 25/11 l'y invite, pour
 //! montrer aussi ce qu'il n'a jamais ouvert.
 //!
 //! # Ce qu'il ne parcourt pas

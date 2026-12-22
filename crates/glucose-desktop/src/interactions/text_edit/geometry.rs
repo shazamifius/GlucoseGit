@@ -37,7 +37,7 @@ pub(crate) struct CardBox {
 
 impl GlucoseApp {
     /// La boîte d'un nœud dont on choisit le texte `text` : un nœud de texte, un post-it ou le titre
-    /// d'une membrane (fiche 188 ; sa note du 27/11, `text-n3rk-2587` : on n'y pouvait choisir aucun
+    /// d'une membrane (fiche 188 ; demande du 27/11 : on n'y pouvait choisir aucun
     /// mot). Le titre se mesure sur le texte qu'il porte : un titre long rétrécit pour tenir dans
     /// sa membrane. Un post-it devenu opérateur (une pilule) n'a qu'un mot : `None`, la façon
     /// honnête de dire qu'aucune géométrie de texte ne le décrit.

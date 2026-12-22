@@ -1,6 +1,6 @@
 //! **GESTES-1 — les gestes à plusieurs doigts** (fiche 58).
 //!
-//! Sa demande, le 08/10 : *« impossible de faire une multi-sélection et un clic droit ; avec 2
+//! La demande, le 08/10 : *« impossible de faire une multi-sélection et un clic droit ; avec 2
 //! doigts on crée des raccourcis, et avec 3 aussi ; le plus simple possible, le moins de
 //! boutons possible »*. La carte, acceptée le 09/10, sans un bouton de plus :
 //!

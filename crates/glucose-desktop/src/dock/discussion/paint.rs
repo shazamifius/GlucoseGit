@@ -1,7 +1,7 @@
 //! Le dessin du tiroir DISCUSSION : le titre et qui réfléchit, le fil, le champ, le pied.
 //!
 //! L'encre dit qui parle : l'IA en encre pleine, l'utilisateur en encre secondaire, les gestes de
-//! l'IA en encre discrète, une bascule en **ambre** (l'avertissement de sa demande du 21/11), une
+//! l'IA en encre discrète, une bascule en **ambre** (l'avertissement d'une demande du 21/11), une
 //! erreur en rouge. Pas d'émoji : la police n'en a pas (R-51).
 
 use super::{layout_discussion_panel, DiscussionUi, Genre, AUTEUR, CORPS, LIGNE};

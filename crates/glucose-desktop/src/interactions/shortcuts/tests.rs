@@ -759,8 +759,8 @@ fn test_ouvrir_une_autre_carte_oublie_le_passe_de_la_precedente() {
     let mut app = app_en_saisie();
     ecrire(&mut app, "Bonjour le monde");
     app.start_text_edit_at("c1".to_string(), "Autre".to_string(), Selection::at(5));
-    // Rien à défaire dans celle-ci : `Ctrl+Z` y remonterait au geste d'avant (sa note
-    // text-n3rk-2584), jamais au texte de la carte précédente.
+    // Rien à défaire dans celle-ci : `Ctrl+Z` y remonterait au geste d'avant,
+    // jamais au texte de la carte précédente.
     assert_eq!(
         app.historique_du_texte.profondeur(),
         0,
@@ -868,7 +868,7 @@ fn test_f_sans_selection_cadre_tout() {
 }
 
 /// **`Alt+F` cadre tout, même quand quelque chose est choisi** ; **`Ctrl+F` ne cadre plus
-/// rien** : il est gardé à la recherche, comme dans Tauri (sa décision du 13/10, fiche 65).
+/// rien** : il est gardé à la recherche, comme dans Tauri (décision du 13/10, fiche 65).
 #[test]
 fn test_alt_f_cadre_tout_et_ctrl_f_est_garde_a_la_recherche() {
     let mut app = deux_images_loin();

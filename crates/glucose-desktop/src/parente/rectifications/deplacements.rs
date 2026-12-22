@@ -1,7 +1,7 @@
 //! **RECTIF-2 — ses déplacements** (fiche 190) : quand l'humain déplace à la main ce qu'un agent a
 //! posé, l'IA de Glucose écrit d'où à où, et de quelle membrane à quelle autre.
 //!
-//! Sa note du 27/11 (`text-n3rk-2495`) : *« des outils […] pour dire en gros pourquoi l'IA s'est
+//! Demande du 27/11 : *« des outils […] pour dire en gros pourquoi l'IA s'est
 //! trompée, mais sans user de mots — juste avec tes intentions, tes clics […] pris en compte à vie
 //! par l'IA »*. Ses clics sont déjà des gestes du document : l'écrit les nomme, et l'IA suivante le
 //! lit dans `glucose_histoire` avant de poser ; il voyage avec le partage, comme l'histoire.

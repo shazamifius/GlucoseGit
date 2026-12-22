@@ -1,6 +1,6 @@
 //! **L'aimant ne regarde que ses voisines, et ce que l'écran montre** (SNAP-4).
 //!
-//! Son retour du 29/09 : *« le système actuel de l'aimant est assez chiant, même pour les
+//! Retour du 29/09 : *« le système actuel de l'aimant est assez chiant, même pour les
 //! créateurs : quand on a trop de nœuds, c'est juste invivable pour positionner ce qu'on
 //! souhaite »* — et, dézoomé, glisser ne doit pas ralentir parce qu'on voit beaucoup. Il a
 //! demandé les deux ensemble : **ce qu'on voit à l'écran**, et **une limitation** aux plus

@@ -64,10 +64,10 @@ fn porte(chemin: &Path, id: &str) -> bool {
 
 #[test]
 fn test_documents_2_un_nom_se_valide_ou_dit_pourquoi() {
-    assert_eq!(nom_valide("  Planches Mary "), Ok("Planches Mary".into()));
+    assert_eq!(nom_valide("  Planches Lina "), Ok("Planches Lina".into()));
     assert_eq!(
-        nom_valide("Mary.glucose"),
-        Ok("Mary".into()),
+        nom_valide("Lina.glucose"),
+        Ok("Lina".into()),
         "l'extension tapée ne se double pas"
     );
     for refuse in [
@@ -129,8 +129,8 @@ fn test_documents_2_renommer_un_document_ferme() {
     let bac = Bac::neuf("renommer");
     let (mut app, chemin) = avec_un_document_ouvert(&bac);
     app.adopter_un_document_vierge();
-    app.renommer_le_document(&chemin, "Planches Mary");
-    let cible = bac.documents().join("Planches Mary.glucose");
+    app.renommer_le_document(&chemin, "Planches Lina");
+    let cible = bac.documents().join("Planches Lina.glucose");
     assert!(
         cible.exists() && !chemin.exists(),
         "le fichier a changé de nom"
@@ -140,7 +140,7 @@ fn test_documents_2_renommer_un_document_ferme() {
         panic!("la liste revient");
     };
     assert!(
-        liste.texte.starts_with("Renommé « Planches Mary »."),
+        liste.texte.starts_with("Renommé « Planches Lina »."),
         "et dit ce qui vient d'arriver : {}",
         liste.texte
     );
@@ -151,9 +151,9 @@ fn test_documents_2_renommer_un_document_ferme() {
 fn test_documents_2_un_nom_pris_ou_refuse_se_redemande() {
     let bac = Bac::neuf("pris");
     let (mut app, chemin) = avec_un_document_ouvert(&bac);
-    let autre = bac.documents().join("Mary.glucose");
+    let autre = bac.documents().join("Lina.glucose");
     std::fs::write(&autre, b"un autre").expect("écrire");
-    for tape in ["Mary", "a/b"] {
+    for tape in ["Lina", "a/b"] {
         app.renommer_le_document(&chemin, tape);
         let Some((question, Suite::Renommer(_))) = &app.ui.question else {
             panic!("« {tape} » : le nom se redemande");

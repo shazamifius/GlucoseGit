@@ -76,7 +76,7 @@ fn test_ctrl_n_sur_un_travail_sans_nom_le_dit_a_enregistrer() {
 }
 
 /// **NOUVEAU-1 — `Ctrl+N` demande, et « Non » ne change rien** : le document reste celui qu'on
-/// regarde, avec son travail et son fichier. Son essai du 07/10 : un raccourci tapé par erreur
+/// regarde, avec son travail et son fichier. Essai du 07/10 : un raccourci tapé par erreur
 /// ne doit jamais faire croire au travail perdu.
 #[test]
 fn test_nouveau_1_ctrl_n_demande_et_non_ne_change_rien() {

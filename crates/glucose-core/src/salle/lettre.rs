@@ -69,8 +69,8 @@ pub enum Corps {
         /// (un partiel d'un autre fichier de même chemin). Vide d'un appareil qui ne la sait pas.
         empreinte: Option<[u8; 32]>,
     },
-    /// **Ce qu'il a choisi en dernier** (REGARD-1, fiche 177 ; sa note du 24/11 dans
-    /// `relais-rep-mcp` : *« les derniers éléments sélectionnés par les utilisateurs, même à
+    /// **Ce qu'il a choisi en dernier** (REGARD-1, fiche 177 ; demande du 24/11 :
+    /// *« les derniers éléments sélectionnés par les utilisateurs, même à
     /// distance, pour savoir sur quoi ils se sont focalisés »*) : le tableau, les nœuds dans
     /// l'ordre du choix — ceux qui tiennent dans un curseur ([`Lettre::tenir_dans_un_curseur`]),
     /// sur `en_tout` —, et depuis combien de secondes. Elle passe comme un curseur, ni gardée ni
@@ -82,8 +82,8 @@ pub enum Corps {
         en_tout: usize,
         age: u64,
     },
-    /// **L'écrit d'une IA sur un geste** (fiche 269 ; son « go » du 30/11,
-    /// `relais-rep-tm-ecrits-go-3011`) : le nom du geste dans la salle (`<marque>-<compteur>`, celui
+    /// **L'écrit d'une IA sur un geste** (fiche 269) :
+    /// le nom du geste dans la salle (`<marque>-<compteur>`, celui
     /// de sa lettre) et ce qu'elle en écrit. Gardée et numérotée comme un geste : celui qui entre
     /// plus tard la reçoit après lui. Une version qui ne la connaît pas la dit illisible, sans
     /// rien perdre d'autre.
@@ -109,7 +109,7 @@ pub struct Lettre {
     pub nom: String,
     /// Sa couleur : un rang dans la palette des participants (les dix de Glucose Tauri).
     pub couleur: u8,
-    /// **La main** : `Humain` pour lui, `Agent` pour une IA qui travaille dans son Glucose. Chez
+    /// **La main** : `Humain` pour lui, `Agent` pour une IA qui travaille dans le Glucose installé. Chez
     /// celui qui reçoit, l'humain devient un participant ([`Lettre::main_chez_moi`]).
     pub main: Main,
     pub corps: Corps,

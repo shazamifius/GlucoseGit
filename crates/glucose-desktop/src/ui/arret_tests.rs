@@ -1,4 +1,4 @@
-//! L'avertissement de Mary, à l'écran (fiche 314).
+//! L'avertissement, à l'écran (fiche 314).
 
 use crate::app::GlucoseApp;
 use glucose_core::geometry::Rect;
@@ -110,7 +110,7 @@ fn fabrique_l_etiree_arretee() {
     app.save_to(std::path::PathBuf::from(sortie));
 }
 
-/// **Au jaune d'emphase, jamais en fond** (`docs/style.md`, le chef, 10/12 19 h 44) : l'anneau et le
+/// **Au jaune d'emphase, jamais en fond** (`docs/style.md`) : l'anneau et le
 /// bord de l'étiquette prennent le jeton `accent_primary` du thème ; le fond de l'étiquette, non.
 #[test]
 fn arret_ecran_3_la_couleur_est_le_jeton_de_l_accent() {

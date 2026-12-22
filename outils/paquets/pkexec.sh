@@ -1,4 +1,4 @@
-# Le vrai `pkexec` dans un conteneur (🐞 158, la 2e condition du chef, fiche 391 § 4) — lu par
+# Le vrai `pkexec` dans un conteneur (🐞 158, la 2e condition, fiche 391 § 4) — lu par
 # une_forme.sh pour le .deb et le .rpm. Un conteneur n'a ni systemd ni bus système : on démarre
 # le bus et polkitd à la main, on crée un compte ordinaire « essai », et `autoriser_essai` lui
 # donne l'accord de polkit pour `pkexec` (l'action par défaut, org.freedesktop.policykit.exec),

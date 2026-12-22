@@ -62,7 +62,7 @@
 //!   cette file depuis l'état de départ redonne le document, et rien d'autre ne le modifie.
 //! - **MAIN-1** (fiche 108) — chaque transaction de la file porte **la main qui l'a faite**
 //!   ([`Main`]) : l'humain, ou un agent sous le nom que son client se donne. L'histoire signe
-//!   ainsi chaque geste, et une IA qui la relit sait qui a fait quoi (sa parole du 12/11/2026 :
+//!   ainsi chaque geste, et une IA qui la relit sait qui a fait quoi (demande du 12/11/2026 :
 //!   tout le système d'IA repose sur la Time Machine). Défaire le geste d'un agent est un geste
 //!   de l'humain.
 //! - **CLIENT-1** (fiche 117) — sur un canevas partagé, la pile d'annulation n'est plus celle-ci :
@@ -268,7 +268,7 @@ pub struct Journal {
     pub main: Main,
     /// **Les nœuds qu'un agent a posés et que l'humain n'a pas touchés depuis** (MAIN-1, fiche
     /// 108) : ce que l'IA de Glucose a le droit de juger. Une flèche que l'humain tire n'est jamais
-    /// jugée (sa parole du 12/11/2026 : *« il ne faut pas que l'IA juge les flèches, mais qu'elle
+    /// jugée (demande du 12/11/2026 : *« il ne faut pas que l'IA juge les flèches, mais qu'elle
     /// comprenne leur importance »*). Suivi geste après geste ([`suivre_les_mains`]), relu dans
     /// l'histoire à l'ouverture.
     pub des_agents: HashSet<String>,

@@ -1,4 +1,4 @@
-//! **Collaborer, une seule fenêtre** (sa parole du 26/11, `text-c80i-2481` : « interface
+//! **Collaborer, une seule fenêtre** (demande du 26/11 : « interface
 //! vraiment bordélique […] il faut que ce soit compréhensible » ; fiche 192). Les trois portes de
 //! la fiche 154 faisaient un labyrinthe de trois étages, chacun avec « Retour » et « Fermer », et
 //! Sécurité répétait les deux autres. Comme la fenêtre Partager de Figma, Miro ou Notion, tout ce

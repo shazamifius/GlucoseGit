@@ -1,4 +1,4 @@
-//! **Enjamber une entrée abîmée** (le chef, 11/12 7 h 58 ; fiche 328) : un octet changé à
+//! **Enjamber une entrée abîmée** (fiche 328) : un octet changé à
 //! n'importe quelle place du premier geste — son contenu, sa somme, sa nature, sa longueur —,
 //! suivi d'un instantané, et le fichier s'ouvre dans le même état que sa copie intacte.
 

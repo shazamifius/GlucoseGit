@@ -237,7 +237,7 @@ fn test_r51_accented_text_is_drawn_on_the_card() {
 }
 
 /// **Sous le seuil, aucune lettre ne se rastérise — et le texte montre le gris de ses lignes**
-/// (GRIS-1, fiche 95). Le nœud y posait son cadre vide (SCALE-2) ; sa parole du 8/11 : *« pas de
+/// (GRIS-1, fiche 95). Le nœud y posait son cadre vide (SCALE-2) ; demande du 8/11 : *« pas de
 /// LOD, pas de simplification »*, puis *« carrément d'accord pour le gris des lignes »*.
 #[test]
 fn test_scale_2_below_the_threshold_no_glyph_is_rasterized_and_the_lines_show_their_grey() {

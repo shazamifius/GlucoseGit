@@ -1,4 +1,4 @@
-//! **La taille de la minicarte, qu'il choisit** (sa demande du 11/12, `text-pjur-3431` ; fiche 455).
+//! **La taille de la minicarte, qu'il choisit** (demande du 11/12 ; fiche 455).
 //!
 //! Un nombre de crans autour de la taille d'origine, chacun un quart de plus que le précédent. Il
 //! n'y a ni plus petite ni plus grande taille écrite ici : l'écran les donne. La minicarte ne passe
@@ -78,7 +78,7 @@ mod tests {
         }
     }
 
-    /// Les écrans : un ordinateur, son téléphone debout puis couché, une fenêtre minuscule.
+    /// Les écrans : un ordinateur, un téléphone debout puis couché, une fenêtre minuscule.
     const ECRANS: [((f32, f32), f32); 4] = [
         ((1_440.0, 900.0), 1.0),
         ((1_080.0, 2_400.0), 2.75),

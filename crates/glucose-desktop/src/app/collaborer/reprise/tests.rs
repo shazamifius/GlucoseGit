@@ -605,7 +605,7 @@ fn partage_survit_une_seconde_fenetre_ne_reprend_pas_la_salle() {
     );
 }
 
-/// **SYNCHRO-1** (sa note du 25/11, `text-utzs-2464` : *« je note plein de trucs dans le vide »*) :
+/// **SYNCHRO-1** (demande du 25/11 : *« je note plein de trucs dans le vide »*) :
 /// la rangée des onglets dit le lien — relié ; coupé, et ce qui attend d'en partir ; rien hors
 /// d'un partage.
 #[test]

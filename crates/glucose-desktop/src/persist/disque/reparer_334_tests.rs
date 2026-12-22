@@ -1,4 +1,4 @@
-//! **La réparation qui demande** (le chef, 11/12 ; sa note `text-pjur-3447` ; fiche 334) : un
+//! **La réparation qui demande** (fiche 334) : un
 //! en-tête abîmé retrouvé entier ne se répare plus seul. La question vient, rien n'est touché
 //! avant sa réponse ; « Réparer » range l'original et récrit les seize octets ; `Ctrl+Z` la défait
 //! tant qu'aucun geste n'est venu après elle ; « Ne plus jamais me demander » ne répond qu'après

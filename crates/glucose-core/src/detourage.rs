@@ -1,6 +1,6 @@
 //! **DETOURER-1 — la forme principale d'une image, seule, en transparence** (fiche 121).
 //!
-//! Sa parole du 18/11/2026 : *« il n'y a pas de système qui permet de passer une image à fond uni
+//! Demande du 18/11/2026 : *« il n'y a pas de système qui permet de passer une image à fond uni
 //! blanc ou complexe à juste la forme principale — par exemple une boule sur un fond multicolore, et
 //! qu'on souhaite avoir juste en transparence que la boule […]. Pour l'instant, on sort la version en
 //! beta en utilisant la création de quelqu'un — à voir quel est le meilleur algorithme […] ; attention

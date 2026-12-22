@@ -152,7 +152,7 @@ mod tests {
     #[test]
     fn identite_2_choisie_se_relit_choisie_et_l_ancienne_tiree() {
         let moi = Identite {
-            nom: "Shaza".into(),
+            nom: "Alice".into(),
             couleur: 4,
             choisie: true,
         };
@@ -161,7 +161,7 @@ mod tests {
         assert!(!ancienne.choisie, "un fichier d'avant : tirée");
         let mut lignes = moi.ecrire().lines().map(str::to_string).collect::<Vec<_>>();
         lignes.truncate(2);
-        assert_eq!(lignes, ["Shaza", "4"], "ce qu'une version d'avant lit");
+        assert_eq!(lignes, ["Alice", "4"], "ce qu'une version d'avant lit");
     }
 
     #[test]

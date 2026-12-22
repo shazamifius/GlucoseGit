@@ -2,7 +2,7 @@
 //! pose, et celui qui les lit à travers tous les fichiers. Le noyau décide
 //! (`store/agents/domaines.rs`, `recensement`) ; ici, on lit les arguments et on écrit le JSON.
 //!
-//! Sa règle du 7/11/2026 vit ici pour un agent : deux domaines ne portent jamais le même nom, et
+//! Règle du 7/11/2026 vit ici pour un agent : deux domaines ne portent jamais le même nom, et
 //! Glucose **demande** au lieu de deviner. La question arrive dans la réponse à l'appel, avec un
 //! exemple de ce que le nom désigne déjà, pour que l'agent sache de quel sujet on parle.
 
@@ -152,7 +152,7 @@ impl GlucoseApp {
             .map_or_else(String::new, |p| format!(", par exemple « {p} »"))
     }
 
-    /// **La question d'un nom déjà pris** (sa règle) : ce qu'il désigne, et les deux réponses.
+    /// **La question d'un nom déjà pris** (DOM-4) : ce qu'il désigne, et les deux réponses.
     fn question_du_nom_pris(&self, courant: &DocumentRecense, connu: &DomaineConnu) -> String {
         let nom = &connu.definition.name;
         format!(

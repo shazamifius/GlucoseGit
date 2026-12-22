@@ -11,7 +11,7 @@ use glucose_core::hit_priority::{
 pub const RUBBERBAND_MIN_PX: f64 = 4.0;
 
 /// **Ce qu'un rectangle fait de ce qu'il prend** — et un clic court, du nœud qu'il vise (🐞 121,
-/// la règle du chef du 15/12, `racc-121`) : la touche tenue **à l'appui** le dit, comme Blender
+/// la règle, `racc-121`) : la touche tenue **à l'appui** le dit, comme Blender
 /// (`Maj` ajoute, `Ctrl` retire) ; sans touche, il remplace la sélection.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Sens {
@@ -38,7 +38,7 @@ impl GlucoseApp {
     }
 
     /// **🐞 121 — `Maj` ou `Ctrl` tenu à l'appui, c'est toujours une sélection, et rien ne bouge**
-    /// (sa demande du 15/12, `text-ueph-3477`) : sur un nœud, une membrane ou le vide, l'appui
+    /// (demande du 15/12) : sur un nœud, une membrane ou le vide, l'appui
     /// commence un rectangle ; relâché sans avoir bougé, c'est un clic, qui ajoute (`Maj`) ou
     /// retire (`Ctrl`) le seul nœud visé. Ce qui précède l'a déjà pris : les poignées (elles
     /// gardent leurs sens), un lien qu'on ouvre, une flèche qu'on suit — la cible dit le sens,
@@ -80,7 +80,7 @@ impl GlucoseApp {
 
     /// Applique la sélection élastique : tout élément dont la boîte croise le rectangle est
     /// sélectionné — et pour une flèche, la boîte est l'enveloppe de son tracé. **Les dossiers
-    /// aussi** (DOSSIER-2, fiche 130) : sa note du 22/11, *« lorsqu'on maintient l'outil
+    /// aussi** (DOSSIER-2, fiche 130) : demande du 22/11, *« lorsqu'on maintient l'outil
     /// sélectionner, certains nœuds ne sont pas compris dedans, comme les dossiers »*.
     pub fn finish_selection_box(&mut self) {
         let Cadre { vise, sens } = std::mem::take(&mut self.cadre);
@@ -138,7 +138,7 @@ impl GlucoseApp {
     }
 
     /// **MEMB-SEL-1 — dans le vide d'une membrane qu'on n'a pas choisie, le glisser trace le
-    /// rectangle de sélection** (sa note du 24/11, `text-g420-2316` : *« au sein d'une membrane,
+    /// rectangle de sélection** (demande du 24/11 : *« au sein d'une membrane,
     /// si on veut faire un maintien du clic pour effectuer une sélection, c'est impossible car ça
     /// sélectionne la membrane »*). Un clic sans bouger la choisit, au relâchement ; choisie, elle
     /// se glisse par son vide ; son titre et son bord la prennent toujours d'un geste. Aucune durée
@@ -261,8 +261,7 @@ impl GlucoseApp {
             dedans.splice(0..0, ici);
         }
         dedans.extend(candidats);
-        // **Dans la bande de son bord, une minimisée passe avant son propre contenu** (L4, règle du
-        // chef du 09/12), où que soit ce contenu : ce qui est dessiné au bord est ce qu'on attrape.
+        // **Dans la bande de son bord, une minimisée passe avant son propre contenu** (L4), où que soit ce contenu : ce qui est dessiné au bord est ce qu'on attrape.
         for (i, r) in reduites
             .carte()
             .map_or(&[][..], |c| &c.reductions)

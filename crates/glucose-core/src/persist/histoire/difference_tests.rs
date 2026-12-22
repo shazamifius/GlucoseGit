@@ -72,7 +72,7 @@ fn difference_1_chaque_forme_se_refait_a_l_octet() {
     }
 }
 
-/// **L'épreuve du chef** : changer la hauteur d'un texte coûte le même petit surcoût, qu'il ait
+/// **L'épreuve du coût** : changer la hauteur d'un texte coûte le même petit surcoût, qu'il ait
 /// dix lettres ou cent mille — l'avant reste entier, l'après ne coûte que ce qui change.
 #[test]
 fn difference_2_le_surcout_de_l_apres_ne_depend_pas_de_la_longueur() {
@@ -107,7 +107,7 @@ fn difference_3_un_noeud_pose_ou_retire_reste_au_plus_petit_schema() {
 }
 
 /// **La salle garde la forme entière** : sa lettre ne monte pas au schéma de la différence, et
-/// l'après y est entier — la bêta 6 de son téléphone la lit encore.
+/// l'après y est entier — la bêta 6 d'un téléphone la lit encore.
 #[test]
 fn difference_4_la_salle_garde_l_apres_entier() {
     let g = geste(Some(texte(10_000, 50.0)), Some(texte(10_000, 72.0)));

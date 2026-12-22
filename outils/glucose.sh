@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `glucose` : lance TOUJOURS le Glucose compilé dans son dépôt, jamais une app installée
-# (sa demande du 2026-11-22). Recompiler suffit : il n'y a pas d'étape de mise à jour.
+# (demande du 2026-11-22). Recompiler suffit : il n'y a pas d'étape de mise à jour.
 #
 #   glucose                    la fenêtre ; sa sortie va dans ~/sortie-glucose.txt
 #   glucose doc.glucose        ouvre ce document (même chose)

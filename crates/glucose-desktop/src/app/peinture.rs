@@ -397,7 +397,7 @@ fn confier_les_docks(
     // l'autre -- et aucune duree ne les distingue.
     // **Le mode référence n'a pas de panneaux** (fiche 51 § 5), sur cette voie comme sur celle
     // du processeur. Elle les posait quand même : visibles, et morts, puisque leurs clics, eux,
-    // partaient avec le mode — son essai du 07/10, Ordonner et la Time Machine par-dessus sa
+    // partaient avec le mode — essai du 07/10, Ordonner et la Time Machine par-dessus sa
     // référence. Ils reviennent tels quels quand le mode se défait.
     if ui.sans_interface() {
         return Vec::new();

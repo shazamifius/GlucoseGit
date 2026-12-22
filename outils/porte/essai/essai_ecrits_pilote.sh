@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # **L'essai réel des écrits qui voyagent** (fiche 269) : deux vrais Glucose hors écran contre la salle
 # d'un relais (local : `npx wrangler dev --ip 127.0.0.1 --port 8787` dans `outils/porte` ; ou en ligne).
-# Une IA d'Alice — la commande `glucose`, par la porte des agents de SON Glucose piloté — pose un texte
+# Une IA d'Alice — la commande `glucose`, par la porte des agents du sien, piloté — pose un texte
 # puis écrit sur ce geste ; Bob doit relire cet écrit dans son histoire, sur le même geste, signé de
 # l'agent, et voir sa marque sur la réglette de sa Time Machine. Regarder chaque image.
 #

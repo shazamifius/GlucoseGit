@@ -14,10 +14,10 @@
 #   4. une photo glissée depuis dragon se pose dans Glucose ;
 #   5. une photo glissée hors de Glucose arrive dans dragon, au pixel près.
 #
-# Sort en erreur si un geste tombe. Rien ne se voit sur son écran.
+# Sort en erreur si un geste tombe. Rien ne se voit à l'écran.
 #
 # `PILOTE_COMPOSITEUR=niri bash outils/pilote/essai_wayland.sh <dossier>` (fiche 100 § 10) : les mêmes cinq
-# gestes dans un vrai niri, le compositeur de son VivoBook, imbriqué dans le sway sans écran ;
+# gestes dans un vrai niri, le compositeur d'un portable, imbriqué dans le sway sans écran ;
 # `dragon` y est une colonne à droite de Glucose, comme sway le pose en mosaïque (`niri.kdl`). `PILOTE_ECHELLE=2` : l'échelle de
 # un écran à haute densité (le sien est à 1) ; ce qui se vise dans dragon suit l'échelle.
 #

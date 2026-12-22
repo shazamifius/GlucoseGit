@@ -1,5 +1,5 @@
 //! **Le banc de l'IA interne** (fiche 317) : ce que valent les familles de sens, sur des textes dont
-//! on connaît les groupes. Le chef, 10/12 21 h 33 et 21 h 41 : *« un jeu public en français déjà
+//! on connaît les groupes. Le principe : *« un jeu public en français déjà
 //! étiqueté, ses notes, que j'étiquette moi-même ; la précision et le rappel des paires, et la part
 //! des textes sans famille ; un outil qui rejoue tout en une commande »* ; et le 🐞 95 : *« ses deux
 //! pistes de remède sont essayées DANS le banc, pas dans Glucose »*.

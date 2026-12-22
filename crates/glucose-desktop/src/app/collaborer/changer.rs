@@ -1,4 +1,4 @@
-//! **Changer les codes** (sa note du 26/11, `text-c80i-2481`, et `relais-rep-admin-grades` :
+//! **Changer les codes** (demande du 26/11 :
 //! *« Changer les codes »* ; fiche 194). Un code donné se reprend : celui qui partage ouvre une
 //! salle neuve, sous deux codes neufs, avec le canevas tel qu'il est ; l'ancienne salle reste à
 //! ceux qui y sont — ils n'y voient plus rien venir de lui. Il redonne les nouveaux codes à qui doit

@@ -174,7 +174,7 @@ pub enum MenuAction {
     /// Des images de l'appareil : le sélecteur de fichiers du bureau, celui des photos du
     /// téléphone (fiche 56).
     AjouterDesImages,
-    /// Un dossier de son PC, en miroir (DISQUE-1).
+    /// Un dossier d'un PC, en miroir (DISQUE-1).
     DossierDuDisque,
     /// La sélection entière vers le presse-papiers (fiche 51 § 2).
     Copier,

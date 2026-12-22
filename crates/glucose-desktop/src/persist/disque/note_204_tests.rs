@@ -1,4 +1,4 @@
-//! **Une note sur un geste, à sa main** (fiche 204 ; sa note 19, « les mêmes droits ») : ce que
+//! **Une note sur un geste, à sa main** (fiche 204 ; demandé : « les mêmes droits ») : ce que
 //! `glucose_noter` donne à une IA, le pied de la Time Machine le donne à sa main — sur le geste
 //! regardé, signée de sa main, relue par les IA dans l'histoire.
 

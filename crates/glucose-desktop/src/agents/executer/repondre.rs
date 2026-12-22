@@ -1,4 +1,4 @@
-//! **`glucose_repondre`** (MCP-REPONDRE, sa liste du 24/11, `relais-rep-mcp` point 4) : répondre à
+//! **`glucose_repondre`** (MCP-REPONDRE) : répondre à
 //! un nœud en un seul geste — le texte posé à la place libre la plus proche
 //! ([`glucose_core::store::Store::place_pour_une_reponse`]), dans la membrane de ce nœud, et la
 //! flèche « réponse » qui va de lui à ce nœud. Un seul `Ctrl+Z` défait les deux. Le même `id`

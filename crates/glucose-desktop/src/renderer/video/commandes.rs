@@ -1,6 +1,6 @@
 //! **Les commandes d'une vidéo sur son nœud** (VIDEO-1, fiche 169) : ▶ au milieu tant qu'elle ne
 //! joue pas, et l'icône du son en bas à gauche dès qu'elle est lancée — coupé par défaut, barré
-//! (sa réponse du 25/11). Une seule géométrie pour les dessiner et pour les prendre : ce qu'on voit
+//! (demande du 25/11). Une seule géométrie pour les dessiner et pour les prendre : ce qu'on voit
 //! est ce qu'on touche.
 //!
 //! Elles se posent par-dessus tout, sur les deux voies, comme les ornements des photos

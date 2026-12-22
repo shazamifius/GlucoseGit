@@ -12,7 +12,7 @@ pub const PICK_RANK_ARROW: i32 = 20;
 //
 // Tauri classait les contenus par « intention » — l'image avant la note, la note avant le
 // texte — et mettait le texte toujours dernier, pour que le cycle de profondeur s'y arrête et
-// laisse le double-clic d'édition intact. Sa plainte : *« une image SOUS un texte : même la
+// laisse le double-clic d'édition intact. Un retour : *« une image SOUS un texte : même la
 // souris sur le texte sélectionne l'image — c'est faux »*, et le cycle ne passait plus rien
 // dessous. Ce qu'il demande, c'est **ce qu'on voit sous la souris** : les affordances fines
 // d'abord (poignée, bord d'un conteneur, trait d'une flèche), puis le contenu peint au-dessus
@@ -135,7 +135,7 @@ pub struct PickCandidate {
 /// ([`handle_side_px`]) : quand le nœud rapetisse à l'écran, prise et carré rapetissent
 /// ensemble, et ce qui se voit est ce qui s'attrape. Ils gardaient 9 px et 6 px de plancher
 /// quel que soit le zoom : au dézoom, huit carrés blancs plus gros que la photo qu'ils
-/// entouraient (son retour du 07/10), et un nœud minuscule tout entier couvert de prises, qu'on
+/// entouraient (retour du 07/10), et un nœud minuscule tout entier couvert de prises, qu'on
 /// redimensionnait en voulant le déplacer. Quand le carré n'a plus la place d'être un carré, la
 /// poignée disparaît — du dessin et du clic à la fois ; le cadre de la sélection reste.
 pub fn handle_reach_px(petit_cote: f64) -> Option<f64> {
@@ -150,7 +150,7 @@ pub fn handle_reach_px(petit_cote: f64) -> Option<f64> {
 ///
 /// C'est la prise effective rapportée à la prise pleine : 1 tant que le nœud a toute la place,
 /// puis proportionnelle à sa taille. Le cadre de sélection gardait 3 px de débord et 1,25 px
-/// de trait autour de vignettes de huit pixels : une grille blanche, son retour du 07/10.
+/// de trait autour de vignettes de huit pixels : une grille blanche, retour du 07/10.
 pub fn chrome_ratio(petit_cote: f64) -> f64 {
     use pick_consts::*;
     HANDLE_SLOP_PX.min(petit_cote.abs() * HANDLE_SLOP_MAX_RATIO) / HANDLE_SLOP_PX

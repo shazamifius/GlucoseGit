@@ -490,7 +490,7 @@ impl GlucoseApp {
     /// un. L'utilisateur l'a dit sans détour : « ça ne ramène qu'au point 0 de la map, alors
     /// qu'il NE DEVRAIT PAS Y AVOIR DE POINT 0, c'est un canva infini ». Ce que la touche doit
     /// répondre est « où sont mes affaires » — le cadrage du contenu, atteint par un vol pour
-    /// qu'on voie d'où l'on vient. Le 07/10, il a demandé que `F` regarde **ce qu'on a choisi**,
+    /// qu'on voie d'où l'on vient. Le 07/10, il a été demandé que `F` regarde **ce qu'on a choisi**,
     /// comme le « cadrer la sélection » de Maya et d'Unity, et que tout cadrer passe à `Ctrl+F` —
     /// puis à `Alt+F` le 13/10, `Ctrl+F` revenant à la recherche.
     ///

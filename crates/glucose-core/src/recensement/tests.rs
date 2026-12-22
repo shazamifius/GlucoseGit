@@ -79,7 +79,7 @@ fn un_domaine_relie_les_noeuds_de_deux_fichiers() {
     );
 }
 
-/// **RECENSE-1, sa règle** : deux créations séparées du même nom ne se réunissent pas en silence.
+/// **RECENSE-1, la règle** : deux créations séparées du même nom ne se réunissent pas en silence.
 /// La preuve à l'envers : le même domaine adopté, lui, n'en fait qu'un.
 #[test]
 fn deux_creations_du_meme_nom_sont_deux_homonymes() {

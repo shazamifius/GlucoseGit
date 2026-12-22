@@ -2,7 +2,7 @@
 //!
 //! Le champ n'était rempli que par le clavier du téléphone (le miroir, CLAVIER-1) : au PC, la
 //! question jetait toute touche autre que Tab, les flèches, Entrée et Échap — *« le bouton
-//! Décrire ne fonctionne absolument pas, la zone de texte n'écrit rien »* (son retour du
+//! Décrire ne fonctionne absolument pas, la zone de texte n'écrit rien »* (retour du
 //! 13/10). Et l'épreuve qui la gardait écrivait dans le champ à la main, sans passer par une
 //! seule touche.
 //!

@@ -116,7 +116,7 @@ fn rideau_sans_rideau_pas_de_bande() {
     );
 }
 
-/// **La bande nomme l'autre espace** : en focus, « rideau de Mary » à sa couleur ; dans le rideau,
+/// **La bande nomme l'autre espace** : en focus, « rideau de Lina » à sa couleur ; dans le rideau,
 /// le titre de la membrane.
 #[test]
 fn rideau_bande_nomme_l_autre_espace() {
@@ -130,8 +130,8 @@ fn rideau_bande_nomme_l_autre_espace() {
     }
     store.add_annotation(&tableau, m);
     let moi = CurtainOwner {
-        id: "mary".into(),
-        name: "Mary".into(),
+        id: "lina".into(),
+        name: "Lina".into(),
         color: "#ff0d4b".into(),
     };
     let rideau = store.creer_un_rideau("m", moi, 7).expect("la membrane");
@@ -141,7 +141,7 @@ fn rideau_bande_nomme_l_autre_espace() {
     let r = ui.rideaux.as_ref().expect("la bande");
     assert_eq!(
         r.autre,
-        Some(("rideau de Mary".into(), Some((255, 13, 75))))
+        Some(("rideau de Lina".into(), Some((255, 13, 75))))
     );
     store.set_active_board_id(&rideau);
     decider(&mut ui, &store, None);
@@ -149,7 +149,7 @@ fn rideau_bande_nomme_l_autre_espace() {
     assert_eq!(r.autre.as_ref().map(|a| a.0.as_str()), Some("Chimie"));
 }
 
-/// **Une languette de mode dit son état à sa forme** (ordre du chef du 09/12) : le mode présent a
+/// **Une languette de mode dit son état à sa forme** : le mode présent a
 /// son signe plein, l'autre un contour — le nombre de pixels d'encre de sa languette change dès
 /// que le mode change, et le signe éteint redevient creux.
 #[test]
@@ -269,7 +269,7 @@ fn rideau_85_la_languette_survolee_dit_son_nom_et_son_effet() {
     );
 }
 
-/// **🐞 104 : la bulle n'est plus « écrasée »** (le chef, 11/12) : le nom et la phrase, lus dans
+/// **🐞 104 : la bulle n'est plus « écrasée »** : le nom et la phrase, lus dans
 /// les pixels de la bulle, sont deux bandes d'encre. Mesuré le 11/12 : avant, 6 pixels d'air et
 /// un nom de 12 pixels d'encre (corps 13), une phrase de 13 (corps 12) ; après, 10, 13 et 14.
 #[test]

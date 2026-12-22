@@ -11,7 +11,7 @@
 //! approximation de « une photo du lot », qui oubliait la chrome. Pendant un déplacement au clic
 //! molette, la minimap change à chaque pas, sa texture se remplace, et le remplacement défaisait
 //! le lot : l'image suivante, qui croyait la carte garnie, n'envoyait aucune photo, et la carte
-//! n'en avait plus — **toutes les photos disparaissaient une image sur deux** (son essai du 9/11
+//! n'en avait plus — **toutes les photos disparaissaient une image sur deux** (essai du 9/11
 //! sous niri, reproduit au pilote : 302 poses, puis 2, puis 302). La loi exacte remplace
 //! l'approximation : le lot retient les identités qu'il pose, et seule la perte de l'une d'elles
 //! le défait.

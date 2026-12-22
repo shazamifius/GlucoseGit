@@ -69,7 +69,7 @@ fn sans_maj_il_suit_la_main() {
 }
 
 /// `Maj` tenu **dès l'appui** ne glisse plus : c'est le rectangle qui ajoute (🐞 121, `racc-121`,
-/// sa décision du 15/12) — l'axe se prend en pressant `Maj` en route (`bug_121_tests`).
+/// décision du 15/12) — l'axe se prend en pressant `Maj` en route (`bug_121_tests`).
 #[test]
 fn maj_tenu_des_l_appui_ne_glisse_plus() {
     let mut app = app();

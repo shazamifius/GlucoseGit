@@ -57,7 +57,7 @@ fn ecart(a: f64, b: f64) -> f64 {
 /// Chaque groupe est une famille, et ses membres y sont sûrs ; les deux parents prennent des teintes
 /// plus proches qu'avec le troisième. Un texte du hasard peut y entrer — le seuil d'une paire n'est
 /// pas corrigé du nombre de comparaisons, il propose —, mais il n'y est pas sûr : son halo, pâle, ne
-/// lie pas (sa règle : *« si l'IA n'est pas sûre, pas de liaison de couleur »*).
+/// lie pas (la règle : *« si l'IA n'est pas sûre, pas de liaison de couleur »*).
 #[test]
 fn parente_1_les_familles_plantees_se_retrouvent() {
     let d = 70;

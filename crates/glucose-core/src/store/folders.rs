@@ -358,7 +358,7 @@ impl Store {
         Some((f.id.as_str(), f.name.as_str()))
     }
 
-    /// **RENOMMER-1 — nomme ce dossier** de ce tableau (sa parole du 18/11 : *« il n'y a pas de
+    /// **RENOMMER-1 — nomme ce dossier** de ce tableau (demande du 18/11 : *« il n'y a pas de
     /// système pour nommer un dossier »*) : un seul geste, que `Ctrl+Z` défait et que le
     /// co-working porte. Un nom vide, ou le même, ne nomme rien. Rend `true` s'il a changé.
     ///
@@ -421,7 +421,7 @@ impl Store {
         r
     }
 
-    /// **MCP-DOSSIER-2 — un agent renomme un dossier ou un onglet** (sa note du 23/11 : *« lorsque
+    /// **MCP-DOSSIER-2 — un agent renomme un dossier ou un onglet** (demande du 23/11 : *« lorsque
     /// tu auras réparé le MCP, on pourra renommer archive »* ; une IA, le 22/11 : *« aucun outil
     /// ne permet de renommer un dossier ou un onglet »*). `id` est un dossier de ce tableau, ou un
     /// tableau : le tableau d'un dossier se renomme avec lui (RENOMMER-2). Rend la sorte renommée.

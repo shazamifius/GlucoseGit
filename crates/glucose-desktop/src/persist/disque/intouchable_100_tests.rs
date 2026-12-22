@@ -1,5 +1,5 @@
 //! **🐞 100 : un document qu'on ne peut pas écrire sur place n'a pas de chemin où enregistrer**
-//! (fiche 327 ; les épreuves du chef, 11/12 7 h 10). Ctrl+S copiait le brouillon par-dessus un
+//! (fiche 327 ; les épreuves, 11/12 7 h 10). Ctrl+S copiait le brouillon par-dessus un
 //! document dont un geste ne se rejoue pas : ce que le fichier gardait après lui était perdu.
 
 use super::futur_tests::{ajouter, document, poser};

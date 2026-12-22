@@ -1,4 +1,4 @@
-//! **Ce que dit une languette au survol** (🐞 85, le chef, 10/12 : « les boutons du bord ne disent
+//! **Ce que dit une languette au survol** (🐞 85 : « les boutons du bord ne disent
 //! pas ce qu'ils font ») : son nom, puis une phrase qui dit l'effet. Une bulle, à gauche de la
 //! languette survolée, dessinée dans son propre tampon et tenue par son cache comme les languettes.
 
@@ -12,8 +12,8 @@ use glucose_core::types::MembraneMode;
 use tiny_skia::{Pixmap, Rect};
 
 /// Le corps du nom et celui de la phrase, la marge, l'air entre les deux lignes et l'écart à la
-/// languette (points d'interface). 14 et 13, de l'air entre les lignes : le chef, 11/12 (🐞 104,
-/// « écrasée »).
+/// languette (points d'interface). 14 et 13, de l'air entre les lignes : sans lui, la bulle
+/// paraissait « écrasée » (🐞 104).
 const NOM: f32 = 14.0;
 const PHRASE: f32 = 13.0;
 const MARGE: f32 = 10.0;

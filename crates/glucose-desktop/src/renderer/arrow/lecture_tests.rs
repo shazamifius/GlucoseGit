@@ -1,6 +1,6 @@
 //! **LIEN-1 — de loin, un lien rétrécit avec le monde ; ceux qu'on regarde restent pleins.**
 //!
-//! Sa parole du 9/11 : *« de base, les liens sont très transparents ; dès qu'on s'approche d'un
+//! Demande du 9/11 : *« de base, les liens sont très transparents ; dès qu'on s'approche d'un
 //! bloc de texte, ils apparaissent »* — la seule exception de niveau de détail qu'il ait donnée.
 //! Éprouvé dans la loi (le champ, en nombres exacts), dans l'encre que le processeur peint, par
 //! la carte graphique (ce qu'elle reçoit), dans l'export SVG, et par la vraie souris.

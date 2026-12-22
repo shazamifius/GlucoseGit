@@ -289,7 +289,7 @@ fn test_vue_1_une_reponse_que_personne_n_a_vue_ne_compte_pas_au_telephone() {
 
 /// **QUESTION-1, au doigt** : la question se dessine — partout, désormais (POPUP-1) — et
 /// attend ; ce qui touche à côté n'y répond pas ; « Oui », touché, l'accorde — et la question
-/// s'en va. C'est le chemin de son téléphone, joué par la vraie souris de Glucose.
+/// s'en va. C'est le chemin d'un téléphone, joué par la vraie souris de Glucose.
 #[test]
 fn test_question_1_la_question_dessinee_repond_au_toucher() {
     use crate::ui::question::{placer, Reponse};

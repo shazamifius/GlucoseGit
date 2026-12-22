@@ -227,7 +227,7 @@ pub(super) fn cles_qui_manquent(projet: &Project, objets: &Objets) -> Vec<String
     cles
 }
 
-/// **Q18 — les photos qui attendent quelqu'un qui les a** (sa réponse : *« une fonctionnalité
+/// **Q18 — les photos qui attendent quelqu'un qui les a** (demandé : *« une fonctionnalité
 /// super intéressante et visible »*) : la salle ne garde aucune photo ; tant que personne qui l'a
 /// n'est là, son cadre reste gris. Collaborer le dit, avec ce qui la fera venir.
 pub(super) fn en_attente(projet: &Project, objets: &Objets) -> Option<String> {

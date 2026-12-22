@@ -90,7 +90,7 @@ pub enum Enregistrement {
     PremierPlan { instant_ms: u64 },
     /// **Ce que Glucose occupe, et ce que la machine laisse** (MEMOIRE-1, fiche 66) : un record
     /// — l'empreinte la plus haute de la session, ou ce qui reste le plus bas —, comme
-    /// [`Self::Pire`] pour les images. Son téléphone s'est figé sans qu'aucune ligne ne dise la
+    /// [`Self::Pire`] pour les images. Un téléphone s'est figé sans qu'aucune ligne ne dise la
     /// mémoire.
     Memoire {
         instant_ms: u64,

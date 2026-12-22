@@ -5,7 +5,7 @@
 //! ```
 //!
 //! Il sert la porte jusqu'à ce que le fichier `<arrêt>` existe, puis écrit dans `<dossier>` le
-//! tableau entier et chacune de ses membranes en PNG (2560 × 1600, l'écran de son PC). Un agent
+//! tableau entier et chacune de ses membranes en PNG (2560 × 1600, l'écran d'un PC). Un agent
 //! s'y branche par `glucose --mcp`, avec `GLUCOSE_PORTE=<porte>`. Rien ne s'ouvre à l'écran.
 
 fn main() {

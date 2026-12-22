@@ -255,7 +255,7 @@ fn refus(statut: u16, revenir_dans: Option<Duration>) -> Issue {
 
 const MIDI: u64 = 1_800_000_000_000;
 
-/// **BASCULE-1 et 2, sa demande du 21/11** : le premier atteint sa limite, le second prend le
+/// **BASCULE-1 et 2, demande du 21/11** : le premier atteint sa limite, le second prend le
 /// relais **et le dit** ; quand le premier se réveille — à l'heure que Google a donnée —, il
 /// reprend la main, **et c'est dit aussi**.
 #[test]

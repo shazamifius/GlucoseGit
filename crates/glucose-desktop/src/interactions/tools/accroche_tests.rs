@@ -131,7 +131,7 @@ fn test_snap_3_la_pointe_n_accroche_pas_sa_source() {
 }
 
 /// **ARROW-4, par le vrai chemin** (fiche 130) : une flèche tirée à l'outil, à la souris, du vide
-/// d'une membrane vers un texte posé en elle — sa parole du 22/11 : *« impossible de placer une
+/// d'une membrane vers un texte posé en elle — demande du 22/11 : *« impossible de placer une
 /// flèche […] à l'intérieur d'une membrane, car celle-ci se rattache automatiquement à la
 /// membrane »*. Le départ reste libre, l'arrivée accroche le texte.
 #[test]

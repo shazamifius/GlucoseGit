@@ -1,4 +1,4 @@
-//! **Le fil qui dessine ne calcule aucune différence** (fiche 326 ; le chef, 11/12 6 h 06).
+//! **Le fil qui dessine ne calcule aucune différence** (fiche 326).
 //!
 //! Le travail d'une image se compte en ce qui se voit ; écrire le fichier ne se voit pas. Le
 //! geste part brut au scribe, qui l'encode : l'épreuve compte ce travail sur le fil de l'épreuve

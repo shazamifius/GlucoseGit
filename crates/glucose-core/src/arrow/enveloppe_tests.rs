@@ -1,5 +1,5 @@
 //! ANCRE-1 — une flèche se trouve là où elle se dessine, jamais à la copie de ses bouts (fiche 135 ;
-//! sa note du 23/11, `text-kpll-375`).
+//! demande du 23/11).
 
 use super::*;
 use crate::arrow::{emprise, node_rect};

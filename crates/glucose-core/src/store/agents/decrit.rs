@@ -183,7 +183,7 @@ fn decrire_une_annotation(a: &Annotation, catalogue: &[Domain]) -> Decrit {
     }
 }
 
-/// **MCP-DOSSIER-1 — un dossier, tel qu'un agent le lit** (sa note du 23/11 : *« réparer le MCP »* ;
+/// **MCP-DOSSIER-1 — un dossier, tel qu'un agent le lit** (demande du 23/11 : *« réparer le MCP »* ;
 /// celle d'une IA, le 22/11 : *« les dossiers sont invisibles pour une IA ; ça va contre ta règle
 /// "lu par un humain ET par une IA de la même façon" »*). Ce que l'humain voit d'un dossier : sa
 /// boîte, son nom, sa couleur s'il en a reçu une ; et ce qu'il ouvre, où l'agent entre comme

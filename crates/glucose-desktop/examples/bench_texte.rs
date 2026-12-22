@@ -10,7 +10,7 @@
 //! La chronique de terrain du 21/09, sur 482 nœuds, donnait `annotations` à 1 ms en médiane
 //! — et à **19 ms au p99 pendant un glissement, 27 pendant un zoom, 81 au pire**. Un poste
 //! dont le p99 vaut vingt fois la médiane n'est pas un poste lent : c'est un poste qui, une
-//! image sur cent, refait tout. L'utilisateur l'a dit dans ses mots : « le problème c'est
+//! image sur cent, refait tout. Un retour l'a dit : « le problème c'est
 //! clairement le texte, ça fait que lag ».
 //!
 //! Deux hypothèses, et ce banc les sépare parce qu'il **compte** au lieu de chronométrer :

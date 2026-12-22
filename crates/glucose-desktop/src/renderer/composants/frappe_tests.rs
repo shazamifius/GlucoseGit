@@ -330,7 +330,7 @@ fn apres(app: &mut crate::app::GlucoseApp, id: &str, geste: &str) -> bool {
     }
 }
 
-/// **🐞 185, A1, par le vrai chemin** (l'ordre du chef de 3 h 45) : après chaque geste — une
+/// **🐞 185, A1, par le vrai chemin** : après chaque geste — une
 /// frappe, une ligne, Ctrl+Z, Ctrl+Y, un collage, un zoom, un thème, une largeur, une autre carte
 /// qui entre en saisie puis revient, un texte récrit de loin pendant la saisie —, la texture que
 /// `Confie::pixels` rend est identique au pixel à la texture rendue en entier. Ce qui ne change

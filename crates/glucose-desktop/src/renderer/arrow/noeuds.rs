@@ -28,7 +28,7 @@ pub struct Contournement<'a> {
     pub geste: &'a SuiviDuGeste,
     /// **La boîte du texte qu'on écrit** (FLECHE-EDITION) : il grandit à chaque ligne, et le
     /// document ne l'apprend qu'à la fin de la saisie. Ses flèches partent du bord qu'on voit
-    /// ([`crate::renderer::card::boite_montree`]), pas de l'ancien — sa note du 23/11.
+    /// ([`crate::renderer::card::boite_montree`]), pas de l'ancien — demande du 23/11.
     pub vivante: Option<&'a (String, Rect)>,
     /// Les membranes minimisées, et le cadre où cette flèche se dessine (fiche 278) : ses bouts
     /// et ses obstacles s'y lisent là où ils se voient.

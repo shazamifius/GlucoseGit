@@ -181,7 +181,7 @@ fn test_bas_2_sur_un_bureau_les_barres_restent_en_bas_sur_une_rangee() {
     assert_eq!(couleur.rect.3, cote + 2.0 * action_bar::PAD_Y, "une rangée");
 }
 
-/// **Sur son téléphone, la couleur passe à la ligne et monte au-dessus de la minimap** : 1 080
+/// **Sur un téléphone, la couleur passe à la ligne et monte au-dessus de la minimap** : 1 080
 /// pixels à 2,75 — le nuancier sur une rangée, « Par défaut » et la roue sur la suivante.
 #[test]
 fn test_bas_3_sur_son_telephone_la_couleur_passe_a_la_ligne_au_dessus_de_la_minimap() {

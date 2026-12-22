@@ -1,5 +1,5 @@
-//! **Les deux voies : chaque outil des IA, avec son geste en face** (sa note 19 du 24/11, dans
-//! `relais-bugs-liste` ; fiche 150). Ce qu'une IA fait par un outil, sa main le fait aussi — par
+//! **Les deux voies : chaque outil des IA, avec son geste en face** (demande du 24/11,
+//! fiche 150). Ce qu'une IA fait par un outil, sa main le fait aussi — par
 //! une commande de Glucose (son identifiant, `commandes.rs` : sa touche, la palette), par un geste
 //! qu'aucune commande ne nomme. Depuis la fiche 204, aucun ne manque : un outil neuf sans son geste
 //! en face ne passe pas ; une commande renommée sans la table non plus.

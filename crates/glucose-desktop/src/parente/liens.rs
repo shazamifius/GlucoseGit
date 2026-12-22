@@ -7,7 +7,7 @@
 //! photo, un post-it, rien) n'est pas jugée.
 //!
 //! **Seules se jugent les flèches qu'un agent ou un script a posées** et que l'humain n'a pas
-//! touchées depuis (MAIN-1, fiche 108) : sa parole du 12/11/2026, *« il ne faut pas que l'IA juge
+//! touchées depuis (MAIN-1, fiche 108) : demande du 12/11/2026, *« il ne faut pas que l'IA juge
 //! les flèches, mais qu'elle comprenne leur importance, afin de capter la méta derrière un
 //! document »*. Une flèche qu'il tire est sa parole ; l'IA la laisse entière.
 

@@ -1,4 +1,4 @@
-//! **La flèche en double, vue du store** (sa note du 24/11 ; fiche 149 § 2).
+//! **La flèche en double, vue du store** (demande du 24/11 ; fiche 149 § 2).
 
 use super::Store;
 use crate::types::Annotation;

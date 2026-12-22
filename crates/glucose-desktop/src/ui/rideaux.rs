@@ -35,7 +35,7 @@ pub enum Geste {
     Creer,
     /// Revenir du rideau à sa membrane.
     Revenir,
-    /// **Le mode de la membrane du focus** (fiche 278, Mary) : minimisée ou étirée. L'enfoncée est
+    /// **Le mode de la membrane du focus** (fiche 278) : minimisée ou étirée. L'enfoncée est
     /// celle du mode présent ; on passe de l'une à l'autre, jamais vers classique.
     Mode(MembraneMode),
 }
@@ -45,12 +45,12 @@ pub enum Geste {
 pub struct Rideaux {
     /// Chaque languette, de haut en bas : son geste et la couleur de son propriétaire.
     pub languettes: Vec<(Geste, Couleur)>,
-    /// La part de la fenêtre que prend la bande (le « 1/10e » de Mary) ; 0 : celle des languettes.
+    /// La part de la fenêtre que prend la bande (le « 1/10e ») ; 0 : celle des languettes.
     pub part: f32,
     /// La membrane dont la bande règle la part (la sienne en focus, celle du rideau dedans).
     pub membrane: Option<String>,
     /// **L'autre espace**, que la bande nomme : son titre et la couleur qui le porte (le rideau
-    /// de Mary, ou la membrane quand on est dans un rideau).
+    /// de Lina, ou la membrane quand on est dans un rideau).
     pub autre: Option<(String, Couleur)>,
     /// Le mode de la membrane du focus, quand les languettes en portent les boutons.
     pub mode: Option<MembraneMode>,
@@ -544,7 +544,7 @@ fn signe_du_mode(
             }
         }
     };
-    // **L'état se dit à la forme** (ordre du chef, 09/12) : le mode présent a son signe plein ;
+    // **L'état se dit à la forme** (ordre, 09/12) : le mode présent a son signe plein ;
     // l'autre n'est qu'un contour. La couleur du fond n'est qu'un renfort.
     let plein = |tampon: &mut PixmapMut, (lw, lh): (f32, f32)| {
         if let Some(r) = Rect::from_xywh(cx - lw / 2.0, cy - lh / 2.0, lw, lh) {

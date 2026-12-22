@@ -68,7 +68,7 @@ fn test_the_collab_button_opens_collaboration_and_the_public_door() {
     assert!(porte.texte.starts_with("Fermée."));
 }
 
-/// Trans-domaines n'a pas encore de fonction — de la recherche, à sa parole du 15/10 : le clic
+/// Trans-domaines n'a pas encore de fonction — de la recherche, à une demande du 15/10 : le clic
 /// ne l'allume pas, et **il dit qu'il viendra** (fiche 71 ; avant, il se
 /// taisait, fiche 29 § 3.1 — le seul bouton qui ne disait pas qu'il ne faisait rien). Le test
 /// passe par la souris, pas par l'état : c'est l'état posé à la main qui a caché, une session
@@ -877,7 +877,7 @@ fn test_tiroir_4_chaque_tiroir_s_ouvre_du_cote_de_son_bouton() {
     }
 }
 
-/// **DOSSIER-2 — le rectangle de sélection prend aussi les dossiers** (sa note 🐞 du 22/11 : *« le
+/// **DOSSIER-2 — le rectangle de sélection prend aussi les dossiers** (demande du 22/11 : *« le
 /// rectangle de sélection oublie les dossiers »*), par la vraie souris : presser sur le vide,
 /// glisser par-dessus un dossier et un texte, relâcher — les deux sont choisis.
 #[test]

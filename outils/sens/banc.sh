@@ -8,8 +8,8 @@ racine="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$racine"
 timeout 1500 python3 -I outils/sens/banc_tirer.py
 python3 -I outils/sens/banc_vision.py
-# Ses membranes (fiche 319) : lues par sa porte, si son Glucose est ouvert ; sinon le jeu d'avant reste.
-timeout 120 python3 -I outils/sens/banc_membranes.py || echo "ses membranes : son Glucose ne répond pas"
+# Ses membranes (fiche 319) : lues par sa porte, si le Glucose installé est ouvert ; sinon le jeu d'avant reste.
+timeout 120 python3 -I outils/sens/banc_membranes.py || echo "ses membranes : le Glucose installé ne répond pas"
 cache="$HOME/.cache/glucose-banc"
 source_modele="https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1/resolve/main/0_StaticEmbedding"
 mkdir -p "$cache/0_StaticEmbedding"
@@ -35,8 +35,8 @@ for f in model.onnx tokenizer.json; do
 done
 timeout 1200 nix-shell -p "python3.withPackages(p:[p.numpy p.safetensors p.tokenizers p.onnxruntime])" \
   --run "python3 -I outils/sens/banc_vecteurs.py"
-# Les textes et les familles de son tableau (fiche 321), lus par sa porte si son Glucose répond.
-timeout 120 python3 -I outils/sens/banc_familles.py || echo "son tableau : son Glucose ne répond pas"
+# Les textes et les familles de son tableau (fiche 321), lus par sa porte si le Glucose installé répond.
+timeout 120 python3 -I outils/sens/banc_familles.py || echo "son tableau : le Glucose installé ne répond pas"
 BANC_MODELES="$(IFS=:; echo "${modeles[*]}")" SORTIE_BRUTE=1 timeout 1800 bash outils/borne.sh \
   nix develop -c cargo test -p glucose-core --test banc_ia_suite -- --ignored --nocapture --exact banc_ia banc_ia::teintes::teintes_stables banc_ia::agents::familles_des_agents
 echo "Les chiffres : $racine/docs/banc-ia/resultats.md"

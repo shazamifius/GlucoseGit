@@ -114,7 +114,7 @@ fn melange(fond: Color, encre: Color, t: f32) -> Color {
 /// **Ce que la minimap montre du contenu** (🐞 67, fiche 297) : elle sert à se déplacer, donc à
 /// reconnaître ses régions.
 ///
-/// Diagnostic sur le tableau du chef : les membranes se peignaient en un gris opaque (le même
+/// Diagnostic sur le tableau d'essai : les membranes se peignaient en un gris opaque (le même
 /// que les photos), et les textes, un gris plus sombre (`text_muted`), par-dessus — ou
 /// dessous, selon l'ordre du document. Sur un tableau étalé sur 14 000 unités, une grande
 /// membrane devenait un aplat gris où les textes, de deux pixels, disparaissaient ; ses couleurs
@@ -136,7 +136,7 @@ fn dessine_le_contenu(
     (pad, s): (f32, f32),
 ) {
     let fond = theme.minimap_bg;
-    // **La place dessinée** (fiche 299, décision du chef du 10/12) : ce qu'une minimisée réduit se voit
+    // **La place dessinée** (fiche 299, décision) : ce qu'une minimisée réduit se voit
     // dans sa boîte, pas à sa place vraie — la carte montre ce que l'œil voit, focus compris (🐞 229).
     let carte = glucose_core::membrane_reduite::carte_des_reductions(board, focus);
     let vue = |id: &str, r| crate::renderer::reduites::boite_dessinee(carte.as_ref(), id, r);

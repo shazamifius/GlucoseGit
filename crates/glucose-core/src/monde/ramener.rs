@@ -184,7 +184,7 @@ fn nombres_d_une_annotation(a: &mut Annotation) -> (Option<f64>, Option<(f64, f6
     (loin, None)
 }
 
-/// **Ce qu'une lecture a ramené**, chacun avec ses mots (🐞 188, le chef du 18/12 à 9 h 01) : un nœud
+/// **Ce qu'une lecture a ramené**, chacun avec ses mots (🐞 188) : un nœud
 /// hors du monde ou de taille impossible, et ce qu'il avait de plus loin ; une flèche d'une
 /// épaisseur qu'aucun geste ne pose, celle qu'elle avait et celle où elle est dessinée ; un domaine
 /// d'un poids qui n'en est pas un, retiré.

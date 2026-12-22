@@ -1,4 +1,4 @@
-//! **Les flèches d'un texte qu'on écrit partent du bord qu'on voit** (FLECHE-EDITION, sa note du
+//! **Les flèches d'un texte qu'on écrit partent du bord qu'on voit** (FLECHE-EDITION, demande du
 //! 23/11 au soir : *« toujours et encore le même problème »*). Pendant la saisie, le texte
 //! grandit à chaque ligne et le document ne l'apprend qu'à la fin : ses flèches partaient de
 //! l'ancien bord et traversaient le texte.

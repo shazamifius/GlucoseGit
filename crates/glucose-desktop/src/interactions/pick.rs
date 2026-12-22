@@ -208,8 +208,8 @@ impl GlucoseApp {
         picked
     }
 
-    /// **EDIT-PRISE — en écriture, l'appui dans le texte qu'on écrit est au texte** (sa note du
-    /// 23/11, `text-kpll-370` : *« parfois on ne peut pas sélectionner à la souris une partie du
+    /// **EDIT-PRISE — en écriture, l'appui dans le texte qu'on écrit est au texte** (demande du
+    /// 23/11 : *« parfois on ne peut pas sélectionner à la souris une partie du
     /// texte, car… ça quitte le bloc texte carrément »*). Une poignée de son bord (24 px de prise,
     /// la première et la dernière ligne d'un petit texte dedans) et une flèche qui passe dessus
     /// (rang 20 contre 40) prenaient l'appui avant lui : le glisser redimensionnait, ou validait la
@@ -321,7 +321,7 @@ impl GlucoseApp {
         if top.owner == PickOwner::Image && self.ouvrir_la_page_d_une_photo(&top.id) {
             return true;
         }
-        // **Le vide d'une membrane y fait entrer** (FOCUS-2, sa réponse du 07/12) : son titre se
+        // **Le vide d'une membrane y fait entrer** (FOCUS-2, demande du 07/12) : son titre se
         // modifie toujours d'un double-clic sur le titre (son bord, `MembraneEdge`) ; le vide le
         // faisait aussi, un doublon. Entrer reste un geste choisi — jamais au zoom (le 8/11).
         if top.kind == PickKind::MembraneBody {

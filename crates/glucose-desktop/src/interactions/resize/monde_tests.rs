@@ -1,4 +1,4 @@
-//! **La poignée bute sur le bord du monde** (🐞 182, le chef du 18/12 à 7 h 58 : « la même loi »),
+//! **La poignée bute sur le bord du monde** (🐞 182 : « la même loi »),
 //! jouée par la vraie poignée : le bord est un mur comme une photo verrouillée — ni le nœud tiré, ni
 //! ce qu'il pousse n'en sortent.
 

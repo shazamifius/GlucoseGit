@@ -79,7 +79,7 @@ fn test_bug_158_le_poseur_refuse_un_compte_ordinaire() {
     assert!(refus.contains("administrateur"), "{refus}");
 }
 
-/// **L'administrateur n'atteint rien avant le poseur** (🐞 158, la condition du chef) : la
+/// **L'administrateur n'atteint rien avant le poseur** (🐞 158, la condition) : la
 /// première instruction de `main` l'aiguille, avant les greffons, la fenêtre, la carte
 /// graphique, les réglages et la télémétrie.
 #[test]

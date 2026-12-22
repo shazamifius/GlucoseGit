@@ -136,7 +136,7 @@ fn test_snap_5_en_focus_les_soeurs_aimantent() {
 }
 
 /// **Une membrane pleine, prise par la main et menée sur une autre** : seule l'autre l'aimante, jamais ce qu'elles
-/// portent (sa note `text-316`).
+/// portent.
 #[test]
 fn test_snap_5_une_membrane_pleine_s_aligne_sur_l_autre_seule() {
     let mut app = app(1.0);

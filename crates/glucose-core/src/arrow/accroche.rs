@@ -6,7 +6,7 @@
 //! Une membrane est une **région** : elle contient d'autres nœuds, et de l'espace pour en poser.
 //! Jugée comme une boîte pleine, elle était à distance nulle de tout point de son intérieur — elle
 //! gagnait donc partout dedans, et même sur un texte posé en elle (deux distances nulles, et la
-//! membrane vient d'abord dans l'ordre du tableau). Sa parole du 22/11 : *« impossible de placer
+//! membrane vient d'abord dans l'ordre du tableau). Demande du 22/11 : *« impossible de placer
 //! une flèche en tant qu'utilisateur à l'intérieur d'une membrane, car celle-ci se rattache
 //! automatiquement à la membrane »*. Glucose Tauri ne visait jamais une membrane ; on garde la
 //! possibilité de la relier, mais par ce qu'on voit d'elle : **sa frontière**. Dedans, on vise ce

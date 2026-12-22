@@ -5,7 +5,7 @@
 //! La couleur en un point est celle de **la plus petite région qui le contient**, et non le mélange
 //! de toutes — la règle des cartes (GMap, Gansner, Hu et Kobourov, 2010 ; Imhof). Chaque membrane
 //! posait un voile de sa teinte sur ses mères : cinq membranes emboîtées faisaient une boue de cinq
-//! teintes, sous des lettres qui pâlissaient (fiche 103 § 5 ; sa parole du 10/11/2026, *« c'est
+//! teintes, sous des lettres qui pâlissaient (fiche 103 § 5 ; demande du 10/11/2026, *« c'est
 //! vraiment pas beau »*). Les régions se posent désormais de la plus grande à la plus petite, et le
 //! corps de chacune est **opaque** : il efface ce qui est dessous.
 //!

@@ -1,6 +1,6 @@
 //! **IDENTITE-2 — son nom et sa couleur, demandés une fois** (Q19, fiche 140).
 //!
-//! Sa réponse du 23/11 : *« carrément, je suis plutôt d'accord : on demande le pseudo ainsi que la
+//! Demande du 23/11 : *« carrément, je suis plutôt d'accord : on demande le pseudo ainsi que la
 //! couleur d'affichage »*. Jusque-là, un nom tiré au sort (« Aigle Émeraude ») qu'on ne changeait
 //! que dans un fichier. Désormais, **la première fois** qu'il partage ou rejoint un canevas, Glucose
 //! les lui demande — un champ, et les dix pastilles —, puis fait ce qu'il demandait ; ensuite,

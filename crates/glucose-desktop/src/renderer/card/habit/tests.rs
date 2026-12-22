@@ -43,7 +43,7 @@ fn rendre(couleur: Option<&str>, membrane: Option<&str>) -> [(u8, u8, u8); 2] {
 }
 
 /// **PAPIER-1 — le papier d'un texte est le gris sombre et neutre des blocs, partout** (fiche 105 ;
-/// sa parole du 11/11/2026, *« TOUJOURS gris »*). Sur le canevas nu, dans une membrane verte, avec
+/// demande du 11/11/2026, *« TOUJOURS gris »*). Sur le canevas nu, dans une membrane verte, avec
 /// une couleur choisie, les deux à la fois : le même gris, au niveau près.
 ///
 /// **La preuve à l'envers** : là où le texte est posé, la membrane est vraiment colorée — l'ancienne
@@ -111,7 +111,7 @@ fn lueur_rendue(couleur: Option<&str>) -> (u8, u8, u8) {
     (p.red(), p.green(), p.blue())
 }
 
-/// **COULEUR-4 — la couleur choisie d'un texte va à sa lueur** (fiche 106 ; sa parole du 11/11/2026 :
+/// **COULEUR-4 — la couleur choisie d'un texte va à sa lueur** (fiche 106 ; demande du 11/11/2026 :
 /// le geste qui colore un texte change *« le halo lumineux autour du bloc — PAS son background »*).
 /// Rose, la lueur sous le bloc tire vers le rose : son rouge passe devant son vert. **La preuve à
 /// l'envers** : sans couleur choisie, ce texte seul garde la lueur grise de son bloc — l'IA ne lui

@@ -260,7 +260,7 @@ fn test_table_3_en_edition_une_rangee_est_sa_source() {
     }
 }
 
-/// **TABLE-5 — seul le mot trop long se coupe** (sa capture du 22/11, `text-wiov-330`) : un
+/// **TABLE-5 — seul le mot trop long se coupe** (sa capture du 22/11) : un
 /// tableau de SUITE dans un nœud étroit, où une adresse de fichier de 59 signes ne tient pas.
 /// Réduites en proportion, toutes les colonnes passaient sous leur mot le plus long : « [~] »
 /// sur trois lignes, « télémétri-e ». Ici, l'adresse se coupe (le cas est exercé), aucun autre

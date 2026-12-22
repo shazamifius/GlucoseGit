@@ -5,8 +5,8 @@ use crate::types::Annotation;
 
 fn moi() -> CurtainOwner {
     CurtainOwner {
-        id: "mary".into(),
-        name: "Mary".into(),
+        id: "lina".into(),
+        name: "Lina".into(),
         color: "#ff0d4b".into(),
     }
 }
@@ -28,7 +28,7 @@ fn onglets(store: &Store) -> Vec<String> {
 }
 
 /// **Créer un rideau** : un tableau neuf, qui n'est pas un onglet, que la membrane porte et qui
-/// dit sa membrane ; à Mary, privé ; un `Ctrl+Z` retire tout, `Ctrl+Maj+Z` rend tout.
+/// dit sa membrane ; à Lina, privé ; un `Ctrl+Z` retire tout, `Ctrl+Maj+Z` rend tout.
 #[test]
 fn rideau_1_creer_un_rideau_hors_des_onglets_et_annulable() {
     let (mut store, tableau) = avec_une_membrane();
@@ -43,7 +43,7 @@ fn rideau_1_creer_un_rideau_hors_des_onglets_et_annulable() {
         .map(|c| c.board_id.clone())
         .collect();
     assert_eq!(porte, vec![Some(rideau.clone())]);
-    assert_eq!(store.rideaux_de("m")[0].owner_name, "Mary");
+    assert_eq!(store.rideaux_de("m")[0].owner_name, "Lina");
     assert_eq!(
         store.membrane_du_rideau(&rideau),
         Some((tableau.as_str(), "m"))
@@ -137,7 +137,7 @@ fn rideau_1_une_membrane_collee_n_emporte_pas_ses_rideaux() {
 }
 
 /// **Un rideau s'ouvre de sa membrane comme un dossier de son tableau** (RIDEAU-2) : dedans, le
-/// fil dit « P › rideau de Mary · Idées », l'onglet allumé est celui de sa membrane, et le « où »
+/// fil dit « P › rideau de Lina · Idées », l'onglet allumé est celui de sa membrane, et le « où »
 /// d'un agent le dit aussi ; remonter d'un cran ramène au tableau de la membrane.
 #[test]
 fn rideau_2_le_fil_d_ariane_suit_le_rideau() {
@@ -153,14 +153,14 @@ fn rideau_2_le_fil_d_ariane_suit_le_rideau() {
     }
     let rideau = store.creer_un_rideau("m", moi(), 7).expect("la membrane");
     store.set_active_board_id(&rideau);
-    assert_eq!(store.folder_path(), ["P", "rideau de Mary · Idées"]);
+    assert_eq!(store.folder_path(), ["P", "rideau de Lina · Idées"]);
     assert_eq!(store.racine_de(&rideau), tableau, "l'onglet de sa membrane");
     let allume: Vec<_> = store.onglets().filter(|o| o.2).map(|o| o.0).collect();
     assert_eq!(allume, [tableau.as_str()]);
     let onglet = store.board(&tableau).expect("le tableau").name.clone();
     assert_eq!(
         store.chemin_du_tableau(&rideau),
-        [onglet.as_str(), "rideau de Mary · Idées"]
+        [onglet.as_str(), "rideau de Lina · Idées"]
     );
     assert!(store.exit_to_depth(0));
     assert_eq!(store.active_board_id(), tableau);
@@ -247,7 +247,7 @@ fn rideau_82_changer_de_nom_et_de_couleur_met_ses_rideaux_a_jour() {
         name: "UWU".into(),
         color: "#00ff00".into(),
     };
-    assert_eq!(store.changer_le_proprietaire("mary", &nouveau), 2);
+    assert_eq!(store.changer_le_proprietaire("lina", &nouveau), 2);
     let lus: Vec<_> = store
         .rideaux_de("m")
         .iter()
@@ -261,7 +261,7 @@ fn rideau_82_changer_de_nom_et_de_couleur_met_ses_rideaux_a_jour() {
         "celui de Luc reste"
     );
     assert_eq!(
-        store.changer_le_proprietaire("mary", &nouveau),
+        store.changer_le_proprietaire("lina", &nouveau),
         0,
         "plus personne sous l'ancien nom"
     );
@@ -274,7 +274,7 @@ fn rideau_82_changer_de_nom_et_de_couleur_met_ses_rideaux_a_jour() {
     assert!(
         store.rideaux_de("m")[..2]
             .iter()
-            .all(|c| c.owner_name == "Mary" && c.owner_color == "#ff0d4b"),
+            .all(|c| c.owner_name == "Lina" && c.owner_color == "#ff0d4b"),
         "un Ctrl+Z rend les deux d'un coup"
     );
 }

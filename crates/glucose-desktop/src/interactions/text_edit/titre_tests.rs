@@ -1,4 +1,4 @@
-//! **Le titre d'une membrane s'annule** (sa note du 27/11, `text-n3rk-2584` : *« il est enregistré
+//! **Le titre d'une membrane s'annule** (demande du 27/11 : *« il est enregistré
 //! dans la Time Machine mais ne possède pas de Ctrl+Z »*).
 
 use crate::app::GlucoseApp;
@@ -49,7 +49,7 @@ fn test_un_premier_titre_s_annule() {
     assert_eq!(titre(&app), "");
 }
 
-/// **Au début d'une saisie, `Ctrl+Z` remonte au geste d'avant** (sa note `text-n3rk-2584` : « un
+/// **Au début d'une saisie, `Ctrl+Z` remonte au geste d'avant** (demandé : « un
 /// Ctrl+Z interne en mode édition, mais c'est tout ») : rouvrir le titre puis `Ctrl+Z` défait le
 /// titre d'avant et ferme la saisie ; ce qu'on a tapé, lui, se défait d'abord.
 #[test]

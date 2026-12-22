@@ -1,4 +1,4 @@
-//! **Les commandes de Glucose au terminal** (fiche 90) — sa demande du 7/11/2026 : *« des
+//! **Les commandes de Glucose au terminal** (fiche 90) — demande du 7/11/2026 : *« des
 //! commandes Linux directement pour faire des trucs avec Glucose, plein plein de commandes, dont
 //! l'ouvrir »*.
 //!

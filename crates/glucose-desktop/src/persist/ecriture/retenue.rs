@@ -1,4 +1,4 @@
-//! **Une saisie, un seul geste dans le fichier** (fiche 326 ; accepté par le chef le 11/12).
+//! **Une saisie, un seul geste dans le fichier** (fiche 326 ; accepté le 11/12).
 //!
 //! Chaque ligne gagnée en tapant est un pas : la hauteur du texte, ce qu'elle écarte (FONDRE-145).
 //! La pile d'annulation les fondait déjà en un Ctrl+Z ; le fichier les gardait tous — une note

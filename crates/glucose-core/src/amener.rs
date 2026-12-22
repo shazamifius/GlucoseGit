@@ -2,7 +2,7 @@
 //! & Go (Moscovich, Chevalier, Henry, Pietriga et Fekete, *Topology-Aware Navigation in Large
 //! Networks*, CHI 2009).
 //!
-//! Sa parole du 9/11 : *« une fenêtre temporaire qui rassemble le nœud et tous ses liens, les blocs
+//! Demande du 9/11 : *« une fenêtre temporaire qui rassemble le nœud et tous ses liens, les blocs
 //! de texte placés à côté, automatiquement, même s'ils sont à des kilomètres »*. L'article : les
 //! voisins *« sont placés sur des cercles concentriques autour du nœud choisi […] triés par distance,
 //! le plus proche d'abord ; chacun cherche, depuis le cercle intérieur, le premier où il se pose

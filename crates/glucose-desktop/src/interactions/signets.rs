@@ -21,7 +21,7 @@ impl GlucoseApp {
     /// Le signet retenait la vue telle quelle : le décalage du coin haut-gauche du monde à
     /// l'écran. Rappelé dans une fenêtre plus petite — le mode référence, sans bande, réduit à
     /// une vignette —, ce qui était au centre partait sur le côté, et l'on « tombait dans le
-    /// vide » (son essai du 07/10). Il retient désormais le décalage **par rapport au centre du
+    /// vide » (essai du 07/10). Il retient désormais le décalage **par rapport au centre du
     /// canevas**, et se rappelle autour du centre du canevas d'aujourd'hui : même lieu, même
     /// échelle, quelle que soit la fenêtre. Le format du fichier ne change pas ; seuls les
     /// signets posés avant se rappellent décalés d'une demi-fenêtre.

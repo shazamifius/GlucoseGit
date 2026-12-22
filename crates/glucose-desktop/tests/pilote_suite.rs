@@ -1,7 +1,7 @@
 //! **🐞 112 — un outil du pilote n'ouvre jamais un Glucose sur son dossier** (fiche 339).
 //!
 //! Le 11/12, une `porte` du pilote appelée trop tôt a lancé un Glucose avec SON `HOME` : il a
-//! laissé un brouillon dans `~/.local/state/glucose`, que la relance suivante de son Glucose a
+//! laissé un brouillon dans `~/.local/state/glucose`, que la relance suivante du Glucose installé a
 //! rouvert à la place de son document. Ce que la porte lance hérite de son environnement : un faux
 //! Glucose (un script qui note le sien) prend la place du programme, et l'épreuve exige qu'aucun
 //! chemin de « son » dossier — un HOME d'essai — n'y paraisse ; qu'une maison inconnue, ou qui

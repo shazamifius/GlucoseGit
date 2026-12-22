@@ -1,4 +1,4 @@
-//! **Les lecteurs de la place vraie** (fiche 299, point 2 du chef du 09/12) : un texte dont la place
+//! **Les lecteurs de la place vraie** (fiche 299 du 09/12) : un texte dont la place
 //! vraie est loin (1 500, 1 500), dans une minimisée de 100 × 100 en (100, 100) — chaque lecteur
 //! dit ce qu'il rend, et la liste est figée ici. Un lecteur nouveau qui lirait la place vraie sans
 //! la conversion fait tomber la ligne qui le nomme.
@@ -91,7 +91,7 @@ fn lecteurs_1_chacun_dit_ou_se_voit_un_noeud_reduit() {
     );
 }
 
-/// **L'accroche d'une flèche** (fiche 299, décision du chef du 10/12) : le bout qu'on tire s'accroche
+/// **L'accroche d'une flèche** (fiche 299, décision) : le bout qu'on tire s'accroche
 /// à un nœud réduit là où il est dessiné — jamais à sa place vraie, que l'œil ne voit pas.
 #[test]
 fn lecteurs_2_l_accroche_d_une_fleche_vise_le_reduit_la_ou_il_se_voit() {
@@ -208,8 +208,8 @@ fn lecteurs_5_cadrer_la_selection_vole_vers_le_reduit_la_ou_il_se_voit() {
     );
 }
 
-/// **En focus, une minimisée se montre comme si elle ne l'était pas** (le chef, 10/12, sur la note
-/// de Mary : « en mode focus on s'apercevra de rien ») : son cadre dessiné est sa boîte vue de
+/// **En focus, une minimisée se montre comme si elle ne l'était pas** (sur
+/// un retour d'usage : « en mode focus on s'apercevra de rien ») : son cadre dessiné est sa boîte vue de
 /// l'intérieur, son contenu à l'échelle 1 tient dedans — rien ne déborde — et la caméra le cadre.
 #[test]
 fn lecteurs_6_en_focus_le_contenu_d_une_minimisee_tient_dans_son_cadre() {

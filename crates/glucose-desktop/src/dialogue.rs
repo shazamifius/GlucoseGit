@@ -65,7 +65,7 @@ impl GlucoseApp {
 ///
 /// # DIAL-3 — une épreuve n'ouvre jamais de vraie boîte
 ///
-/// Une épreuve qui atteindrait ce dialogue l'ouvrirait **sur son écran**, au milieu de son
+/// Une épreuve qui atteindrait ce dialogue l'ouvrirait **à l'écran**, au milieu de son
 /// travail, et attendrait une réponse que personne ne donnera. Sous `cfg(test)`, la réponse
 /// vient donc de l'épreuve ([`epreuve::repondre`]) ; une épreuve qui n'en a pas donné tombe,
 /// en nommant le dialogue, au lieu de l'afficher.

@@ -9,7 +9,7 @@
 //! * **Un nœud qu'il retire ne revient pas** : un fichier que le miroir avait vu et qu'aucun nœud ne
 //!   montre plus a été refusé — tant que le fichier ne change pas. Un rendu refait sous le même nom
 //!   est une autre image, et revient.
-//! * **Un seul sens** (la réponse proposée dans `relais-q-dossier-disque`) : un texte qu'il a récrit
+//! * **Un seul sens** (la réponse proposée) : un texte qu'il a récrit
 //!   n'est plus celui que le fichier donnait — le miroir le reconnaît à l'empreinte de ce qu'il y
 //!   avait posé, et ne le touche plus jamais.
 //!

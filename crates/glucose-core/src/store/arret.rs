@@ -1,4 +1,4 @@
-//! **La membrane arrêtée par un mur** (l'avertissement de Mary, le chef, 10/12 ; fiches 314 et 315 :
+//! **La membrane arrêtée par un mur** (l'avertissement ; fiches 314 et 315 :
 //! l'étirée, puis toute membrane qui grandit). Une membrane grandit pour contenir son contenu, mais
 //! **bute sur une photo verrouillée** comme la poignée (🐞 78) : elle ne passe jamais par-dessus. Arrêtée, elle le dit — et dit **quel** mur
 //! ([`Store::membranes_arretees`]) ; l'écran l'entoure. Quand plus rien ne l'arrête (la photo
@@ -54,8 +54,8 @@ impl Store {
         trop_courtes
     }
 
-    /// **Les membranes arrêtées par un mur**, et lequel (l'avertissement de Mary) : l'étirée comme
-    /// la classique (fiche 315, le chef 10/12 20 h 08 : même loi, même avertissement) ; ce que
+    /// **Les membranes arrêtées par un mur**, et lequel (l'avertissement) : l'étirée comme
+    /// la classique (fiche 315 : même loi, même avertissement) ; ce que
     /// l'écran entoure. Vide sur un tableau sans membrane trop courte.
     pub fn membranes_arretees(&self, board_id: &str) -> Vec<Arret> {
         (self.membranes_trop_courtes(board_id).into_iter())
@@ -88,9 +88,9 @@ impl Store {
         self.arretees = Some((self.version, self.toutes_les_arretees()));
     }
 
-    /// **Les étirées que le geste vient de libérer finissent de grandir, dans un geste à part** (le
-    /// chef, 10/12 : « l'étirée qui finit de grandir est un geste à part, avec son propre Ctrl+Z »).
-    /// **Un événement, pas un état** (le chef, 18 h 57) : seule une étirée arrêtée avant le geste
+    /// **Les étirées que le geste vient de libérer finissent de grandir, dans un geste à part**
+    /// (« l'étirée qui finit de grandir est un geste à part, avec son propre Ctrl+Z »).
+    /// **Un événement, pas un état** : seule une étirée arrêtée avant le geste
     /// (`avant`) et libre après reprend — une croissance défaite par Ctrl+Z ne revient pas au geste
     /// suivant. Libre tout entière, jamais par bouts. Rend vrai si une boîte a changé.
     fn reprendre_les_arretees(&mut self, avant: &[(String, String)]) -> bool {

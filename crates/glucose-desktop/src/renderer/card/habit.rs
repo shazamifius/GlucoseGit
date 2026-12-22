@@ -15,7 +15,7 @@ use tiny_skia::PixmapMut;
 /// ([`Theme::card_paper`]).
 ///
 /// Il était le fond vu au travers des membranes qui contiennent la carte (LUEUR-3), puis teinté de
-/// la couleur choisie (COULEUR-3, fiche 99). Sa parole du 11/11/2026 : *« il faudrait abandonner
+/// la couleur choisie (COULEUR-3, fiche 99). Demande du 11/11/2026 : *« il faudrait abandonner
 /// l'idée du background d'un texte : je préfère qu'il soit TOUJOURS gris »* — le geste qui colore
 /// un texte devait changer le halo autour du bloc, *« PAS son background ! »*. Une membrane se lit
 /// maintenant autour de ses blocs, et le papier ne dépend plus de ce qu'il y a dessous : la
@@ -42,7 +42,7 @@ pub(crate) fn papier(theme: &Theme) -> (u8, u8, u8) {
 /// # Neutre (PAPIER-1)
 ///
 /// Les 3 % de la teinte de la carte s'y mêlaient encore — la teinte symbiotique, une couleur que le
-/// voisinage décide. Sa parole du 11/11/2026 : le fond d'un texte est *« TOUJOURS gris »*, *« neutre »*.
+/// voisinage décide. Demande du 11/11/2026 : le fond d'un texte est *« TOUJOURS gris »*, *« neutre »*.
 /// Le papier est le jeton du thème, et rien d'autre ; la constante des 3 % disparaît.
 ///
 /// L'anneau qui désigne une carte sélectionnée ou éditée n'est pas ici : c'est une

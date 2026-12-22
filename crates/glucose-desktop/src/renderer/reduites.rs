@@ -89,7 +89,7 @@ pub struct ReduitesDuRendu {
     k_vrai: HashMap<String, f64>,
     /// Les échelles qui s'animent encore.
     echelles: HashMap<String, EchelleAnimee>,
-    /// **Ce qu'on tient entre deux espaces** (fiche 278, l'entrée animée de Mary) : l'objet prend la
+    /// **Ce qu'on tient entre deux espaces** (fiche 278, l'entrée animée) : l'objet prend la
     /// taille de son nouvel espace en 200 ms, sous la main.
     entree: Option<Entree>,
     /// Les rangs de ce que l'entrée dessine elle-même : ni le monde ni la minimisée ne le dessinent.

@@ -1,6 +1,6 @@
 //! **DEFILE-1 — le canevas défile quand on tient un nœud près du bord** (fiche 59).
 //!
-//! Sa demande, le 09/10 : glisser une image pour la poser loin, hors de ce que l'écran montre,
+//! La demande, le 09/10 : glisser une image pour la poser loin, hors de ce que l'écran montre,
 //! et que le canevas suive le mouvement — « comme dans les suites (Word) : le canevas fait
 //! dérouler les choses ». Il pensait à la boucle de Blender, et a vu lui-même qu'elle
 //! empêcherait de passer d'un Glucose à l'autre : on ne pourrait plus quitter la fenêtre.
@@ -27,7 +27,7 @@
 //!
 //! La largeur de la bande ne se choisit pas : c'est la cible d'un doigt
 //! ([`crate::theme::CIBLE_DU_DOIGT`]), la mesure qu'un doigt sait viser — et qui suffit à une
-//! souris. La vitesse, elle, est un **nombre de ressenti**, à juger à son écran : au plus profond
+//! souris. La vitesse, elle, est un **nombre de ressenti**, à juger à l'écran : au plus profond
 //! de la bande, la vue parcourt **une étendue du canevas par seconde**, et la vitesse croît comme
 //! le **carré** de l'enfoncement — l'entrée de la bande reste douce, et poser un nœud près du
 //! bord ne fait presque rien bouger.

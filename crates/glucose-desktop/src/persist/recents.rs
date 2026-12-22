@@ -1,4 +1,4 @@
-//! **RECENTS-1 — les documents, à la Blender** (fiche 174 ; sa note du 25/11, `text-f5fn-348`).
+//! **RECENTS-1 — les documents, à la Blender** (fiche 174 ; demande du 25/11).
 //!
 //! `Ctrl+O` ouvre la palette sur les documents ([`crate::commandes::palette::But::Ouvrir`]) : une
 //! recherche, et dessous **tous** ses documents, dans cet ordre —

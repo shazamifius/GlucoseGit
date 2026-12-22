@@ -1,7 +1,7 @@
 //! **PARENTE-4 — la sûreté d'un lien** (fiche 107) : qu'une flèche relie deux choses qui parlent
 //! de la même chose.
 //!
-//! Ses mots du 11/11/2026, sur la carte de Wikipédia : *« trop de flèches partout »*, *« on a juste
+//! Demande du 11/11/2026, sur la carte de Wikipédia : *« trop de flèches partout »*, *« on a juste
 //! des flèches random »*, et *« passer par l'intelligence artificielle pour que ça fasse sens »*.
 //! Les lecteurs de Wikipédia font ce tri d'eux-mêmes : ils suivent surtout les liens vers des
 //! articles proches par le sens (Dimitrov, Singer, Lemmerich et Strohmaier, WWW 2017), et beaucoup

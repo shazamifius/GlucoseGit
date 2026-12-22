@@ -168,8 +168,8 @@ fn membranes_poussees(annotations: &[Annotation], id: &str, bas: f64) -> Vec<(us
     poussees
 }
 
-/// **Les voisins que pousse le nœud `id` pendant qu'on l'écrit** (fiche 145 ; sa réponse sur
-/// `relais-rep-327`) : `depart` est son tableau au début de l'écriture, `neuve` sa boîte courante.
+/// **Les voisins que pousse le nœud `id` pendant qu'on l'écrit** (fiche 145) :
+/// `depart` est son tableau au début de l'écriture, `neuve` sa boîte courante.
 /// À son niveau (même membrane), ce qui était dessous s'écarte vers le bas ; ce qui était à sa
 /// droite, à sa hauteur, s'écarte vers la droite quand un texte libre s'élargit (fiche 198) ; vers
 /// le haut et la gauche quand une poignée l'y tire — la loi des quatre côtés, et sa garantie

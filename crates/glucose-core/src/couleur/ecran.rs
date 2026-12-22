@@ -4,7 +4,7 @@
 //! La moitié aller (sRGB → Oklab) servait à ranger les images par leur couleur (ORDONNER-2). La roue
 //! de couleur et la membrane neutre demandent le retour : choisir une teinte et une clarté perçues,
 //! puis savoir quels pixels les montrent. (Le papier d'un texte teinté de sa couleur, COULEUR-3, est
-//! parti avec sa parole du 11/11/2026 : le fond d'un texte est toujours gris, fiche 105.)
+//! parti avec une demande du 11/11/2026 : le fond d'un texte est toujours gris, fiche 105.)
 
 use super::{oklab, Oklch};
 

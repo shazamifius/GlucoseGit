@@ -15,7 +15,7 @@
 //!
 //! Une membrane sans couleur prenait le bleu de Glucose Tauri, `#60a5fa`, qui ne dit rien de ce
 //! qu'elle porte : sur la carte de Wikipédia, le grand cadre de la racine devenait la surface la
-//! plus vive de l'écran (fiche 104). Elle prend désormais le **gris de même clarté** — sa parole du
+//! plus vive de l'écran (fiche 104). Elle prend désormais le **gris de même clarté** — demande du
 //! 11/11/2026, *« oui aussi »*. Ce qui n'a pas de sens ne prend pas de couleur (*« il faut que TOUT
 //! ait une signification »*).
 
@@ -57,10 +57,10 @@ pub(crate) fn sans_couleur() -> (u8, u8, u8) {
 /// intérieur), écrit avec ses constantes, sans en ajouter : le ton exact qu'avait une membrane
 /// posée sur le canevas dans la référence.
 ///
-/// # Un nombre de ressenti, ancré à sa parole
+/// # Un nombre de ressenti, ancré à une demande
 ///
 /// Aucune lecture ne la borne depuis que le papier d'un texte est toujours le gris des blocs
-/// (PAPIER-1) ; elle suit donc ce qu'il a regardé. Sa parole du 11/11/2026 au soir, devant les
+/// (PAPIER-1) ; elle suit donc ce qu'il a regardé. Demande du 11/11/2026 au soir, devant les
 /// halos de la parenté posés sur les régions : *« les membranes ne sont pas encore assez
 /// transparentes »*. La perception lui donne raison : une grande surface veut une couleur sourde et
 /// une petite marque une couleur vive (Stone ; Szafir, 2018). Mesuré sur sa carte, au fond de
@@ -73,13 +73,13 @@ pub(crate) fn sans_couleur() -> (u8, u8, u8) {
 /// fiche 104) — approuvé (11/11) ; 21,3 % (le voile posé deux fois) — la même chose à l'œil (fiche
 /// 105), puis « pas encore assez transparentes » ; **11,3 % (le voile simple)** — deux fois plus
 /// transparent, les régions se lisent encore de loin, les familles ressortent, et le bord de
-/// chaque région, que ses halos éclairent, se dessine mieux que son corps (fiche 107) ; sa parole
+/// chaque région, que ses halos éclairent, se dessine mieux que son corps (fiche 107) ; la demande
 /// devant les trois forces : *« c'est vraiment vraiment parfait, 11 % ! on garde »* ; 8 % et 6 %
 /// — de loin, les régions s'éteignent et la toile des flèches domine (fiche 107). Le « s'éteint »
 /// que la fiche 103 prêtait à 11,3 % jugeait un prototype où le papier des textes prenait encore la
 /// teinte de sa région.
 ///
-/// L'opacité d'une membrane, quand le modèle la portera (l'appartenance, sa parole du 9/11), la
+/// L'opacité d'une membrane, quand le modèle la portera (l'appartenance, demande du 9/11), la
 /// multipliera — jamais au-dessus.
 fn force() -> f32 {
     let alpha = |a: u8| f32::from(a) / 255.0;

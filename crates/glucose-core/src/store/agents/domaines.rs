@@ -6,7 +6,7 @@
 //!
 //! # AGENT-5 — un agent dit s'il prend un domaine ou s'il en crée un
 //!
-//! DOM-4 (`store/domains/nom.rs`) interdit deux domaines du même nom, et sa règle exige de
+//! DOM-4 (`store/domains/nom.rs`) interdit deux domaines du même nom, et la règle exige de
 //! **demander** au lieu de deviner. Si « poser python » créait le domaine quand il manque et le
 //! prenait quand il existe, l'agent mélangerait le serpent et le langage sans jamais le savoir. Il
 //! choisit donc : [`Voulu::Existant`] ou [`Voulu::Nouveau`], et un nouveau nom déjà pris est refusé

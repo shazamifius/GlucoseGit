@@ -193,7 +193,7 @@ impl Cadence {
     /// milliseconde de l'image. À 60 Hz, la période laissait 16,7 ms moins le rendu, et chaque
     /// cran de molette finissait à 15 ou 16 ms — aucun battement raté sur cet écran, mais la
     /// charte dit 10, et la doc de [`Self::tranche_de_fond`] le disait déjà : la borne vient
-    /// d'elle, ni de l'écran ni du retard. La décision est la sienne (le chef, 08/12 : « A »).
+    /// d'elle, ni de l'écran ni du retard. La décision est la sienne (« A »).
     ///
     /// Ce qui n'y tient pas attend l'image suivante, ancien palier posé (CASCADE-2) ; « au
     /// moins une par image » fait finir la scène même quand ceci rend zéro.

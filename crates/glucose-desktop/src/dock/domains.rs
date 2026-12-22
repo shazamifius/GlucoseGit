@@ -34,7 +34,7 @@
 //! connaît d'ailleurs. [`Connus`] est une vue **déduite** du recensement, refaite quand il change : ce
 //! n'est pas une copie du document, et DOM-UI-1 tient. Un domaine dont le nom désigne aussi un autre
 //! sujet ailleurs ne reçoit plus aucun palier tant qu'on n'a pas répondu : **même sujet, ou mot à
-//! préciser** (sa règle du 7/11/2026).
+//! préciser** (règle du 7/11/2026).
 
 use crate::interactions::text_entry::TextEntry;
 use crate::params::ScaledRect;

@@ -1,6 +1,6 @@
 [
  {
-  "nom": "COUVERTURE — une épreuve ordinaire cassée fait échouer la mesure (le chef, 10/12 : aucun --ignore-run-fail)",
+  "nom": "COUVERTURE — une épreuve ordinaire cassée fait échouer la mesure (jamais --ignore-run-fail)",
   "fichier": "crates/glucose-core/src/store/pousser/tests.rs",
   "avant": "lectures <= 1_000_000,",
   "apres": "lectures <= 1,",

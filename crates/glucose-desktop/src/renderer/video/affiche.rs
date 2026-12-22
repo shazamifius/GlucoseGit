@@ -1,4 +1,4 @@
-//! **L'affiche d'une vidéo gardée à côté** (fiche 195 ; sa réponse à `relais-q-video-a-cote` :
+//! **L'affiche d'une vidéo gardée à côté** (fiche 195 ; demandé :
 //! « effectivement je valide »). Le fichier reste sur son disque ; sa première image, réduite à
 //! [`COTE`] pixels au plus et encodée en PNG — quelques dizaines de Ko —, entre au document comme
 //! une photo. Elle voyage par la salle, et se montre là où le fichier ne se lit pas : un autre

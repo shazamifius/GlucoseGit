@@ -19,7 +19,7 @@
 //! **remplissage** de soixante-douze rectangles arrondis anti-aliasés à chaque image, pour des
 //! pixels qui n'ont pas changé depuis l'image d'avant.
 //!
-//! L'utilisateur l'avait dit dans ses mots : comprendre « ce bloc texte comme un composant,
+//! Un retour l'avait dit : comprendre « ce bloc texte comme un composant,
 //! pas comme une image ». Un composant est mis en page une fois, rendu une fois, et composé à
 //! chaque image — c'est ce que fait un navigateur d'un bloc qui n'a pas changé, et c'est de
 //! là que Glucose Tauri tenait sa netteté et sa légèreté.

@@ -1,4 +1,4 @@
-//! **RENOMMER-1 — nommer un dossier** (fiche 120) : sa parole du 18/11, *« il n'y a pas de système
+//! **RENOMMER-1 — nommer un dossier** (fiche 120) : demande du 18/11, *« il n'y a pas de système
 //! pour nommer un dossier »*. `F2` — la touche de l'explorateur de Windows et de VS Code —, le menu
 //! d'un dossier et la palette ouvrent la question de Glucose, son nom dans le champ, choisi tout
 //! entier : on tape, Entrée renomme. La loi vit dans le noyau

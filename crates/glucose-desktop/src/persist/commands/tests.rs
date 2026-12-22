@@ -236,7 +236,7 @@ fn test_save_and_open_messages_stay_honest() {
     assert!(abime.contains("tapais"), "{abime}");
 }
 
-/// **Ce que dit chaque abîme** (fiche 328 ; le chef, 11/12 7 h 58 : en français simple, et
+/// **Ce que dit chaque abîme** (fiche 328 : en français simple, et
 /// combien de changements ne sont pas montrés). Un fichier intact et inscriptible ne dit rien ;
 /// un endroit sauté le dit sans demander de nouveau fichier ; un rejeu arrêté compte ce qu'il ne
 /// montre pas.

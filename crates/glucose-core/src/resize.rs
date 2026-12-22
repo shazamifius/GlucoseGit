@@ -307,7 +307,7 @@ fn place_from_anchor(
     AlignRect::new(left, top, width, height)
 }
 
-/// **RESIZE-4 — depuis le centre** (sa note du 27/11, `text-n3rk-2536`, « comme dans
+/// **RESIZE-4 — depuis le centre** (demande du 27/11, « comme dans
 /// Adobe ») : le bord d'en face suit le bord tiré en miroir, et le nœud grandit autour de son
 /// centre de départ.
 ///

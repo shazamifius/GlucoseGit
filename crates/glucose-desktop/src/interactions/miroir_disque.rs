@@ -1,4 +1,4 @@
-//! **Un dossier de son PC dans Glucose** (DISQUE-1 et DISQUE-2, fiche 164) : lâché sur la fenêtre, il
+//! **Un dossier d'un PC dans Glucose** (DISQUE-1 et DISQUE-2, fiche 164) : lâché sur la fenêtre, il
 //! devient un dossier de Glucose qui montre ce qu'il contient — ses sous-dossiers, ses photos, ses
 //! textes, ses fichiers en tuiles —, **un niveau à la fois**, lu quand on y entre ; et **vivant** :
 //! relu à chaque entrée, et quand la fenêtre reprend la main.

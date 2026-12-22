@@ -1,4 +1,4 @@
-//! **Étirer, c'est pousser, à la souris** (fiche 278, Mary) : la poignée d'une étirée pousse ses
+//! **Étirer, c'est pousser, à la souris** (fiche 278) : la poignée d'une étirée pousse ses
 //! voisins pas à pas ; un contenu lâché ou tiré hors de sa boîte l'étire ; un seul `Ctrl+Z`.
 
 use super::tests::{app, drag_by, press_handle, release, render};

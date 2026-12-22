@@ -241,7 +241,7 @@ fn rangees(app: &GlucoseApp) -> Vec<(String, crate::ui::question::Reponse)> {
     app.ui.question.clone().expect("la palette").0.choix
 }
 
-/// **Tout se voit, en défilant** (sa demande du 15/10) — au clavier : la flèche vers le bas
+/// **Tout se voit, en défilant** (demande du 15/10) — au clavier : la flèche vers le bas
 /// passe le bas de la fenêtre, la fenêtre suit, une rangée « ↑ 1 plus haut » paraît, et Entrée
 /// lance la commande en évidence, la onzième.
 #[test]

@@ -100,8 +100,8 @@ fn grouper_1_rien_sans_boite() {
     assert_eq!(store.undo_depth(), profondeur, "rien n'est écrit");
 }
 
-/// **Ce que le cadre entoure sans avoir été choisi y entre** (fiche 187 ; sa note du 27/11,
-/// `text-n3rk-2526` : « la position est le seul facteur ») : un texte « c » entre « a » et « b »,
+/// **Ce que le cadre entoure sans avoir été choisi y entre** (fiche 187 ; demande du 27/11 :
+/// « la position est le seul facteur ») : un texte « c » entre « a » et « b »,
 /// non choisi, était dedans pour l'œil et dehors pour l'IA. Celui qui reste dehors, dehors.
 #[test]
 fn grouper_1_ce_que_le_cadre_entoure_y_entre() {

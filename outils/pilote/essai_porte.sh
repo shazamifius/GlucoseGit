@@ -17,7 +17,7 @@ essai() { # essai <nom> <compo> <attendu : ok|refus>
   elif [ "$3" = refus ] && [ $code -ne 0 ] && ! printf '%s' "$sortie" | grep -q "prise="; then echo "ok   $1"
   else echo "ÉCHEC $1 (code $code) : $sortie"; echec=1; fi
 }
-essai "la prise de son Glucose est refusée" "$reel" refus
+essai "la prise du Glucose installé est refusée" "$reel" refus
 essai "un chemin qui y mène par .. est refusé" "$bon/../../run/user/$(id -u)" refus
 essai "un lien qui y mène est refusé" "$t/lien" refus
 essai "un dossier hors /tmp/gp.* est refusé" "$HOME" refus

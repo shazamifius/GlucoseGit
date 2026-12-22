@@ -102,7 +102,7 @@ pub fn translations_au_depot(
     out
 }
 
-/// **La sélection en transit est un seul objet, et le curseur décide** (fiche 278, règle du chef
+/// **La sélection en transit est un seul objet, et le curseur décide** (fiche 278, règle
 /// du 09/12) : la membrane qui la reçoit est la plus petite dont la boîte, telle qu'on la voit,
 /// contient `point` — sans jamais être l'un des nœuds tenus ni descendre d'eux. Chaque nœud tenu
 /// qui n'y est pas encore y entre (ou devient libre, si aucune ne reçoit) ; **celui qu'une membrane

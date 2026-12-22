@@ -14,7 +14,7 @@
 //!
 //! # BADGE-2 — chaque sigle dit son mot
 //!
-//! Son essai du 26/09 : *« on a plein de logos, plein de couleurs, mais absolument rien qui nous
+//! Essai du 26/09 : *« on a plein de logos, plein de couleurs, mais absolument rien qui nous
 //! dit que ça, ça dépend de ça, ou que ça contredit »*. La liste de Tauri portait ces mots ; les
 //! sigles seuls les avaient perdus, et le noyau les avait pourtant (`ArrowPredicate::label`),
 //! lus par personne. Chaque bouton de relation montre désormais son sigle **et** son mot. Si la
@@ -199,7 +199,7 @@ fn groupes_de_boutons(store: &Store, avec_mots: bool) -> Option<Vec<Vec<(Contenu
     // pas comme un bouton ; il dit maintenant ce qu'il fait, en entier, avec son crayon — et
     // s'allume quand la flèche désigne déjà un passage.
     //
-    // **GESTE-19 — écrire sur une flèche se voit** (sa note du 24/11 : *« le truc réponse existe
+    // **GESTE-19 — écrire sur une flèche se voit** (demande du 24/11 : *« le truc réponse existe
     // pas »*). Le double-clic l'ouvrait depuis toujours, mais rien ne le disait : il voyait les
     // flèches des IA porter « réponse », et croyait ce geste réservé à elles. Le bouton le montre
     // à qui choisit une flèche ; le double-clic reste.

@@ -45,7 +45,7 @@ pub use toast::{Toast, ToastRepaint};
 pub const TABS_HEIGHT: f32 = 34.0;
 pub const TOTAL_HEADER_HEIGHT: f32 = TOPBAR_HEIGHT + TABS_HEIGHT;
 
-/// **Le témoin du partage** (SYNCHRO-1, sa note du 25/11, `text-utzs-2464` : *« je perds la
+/// **Le témoin du partage** (SYNCHRO-1, demande du 25/11 : *« je perds la
 /// synchronisation […] je note plein de trucs dans le vide »*) : ce que la rangée des onglets dit
 /// d'un canevas partagé. Le lien coupé ne perdait rien — ses gestes attendent dans le fichier et
 /// partent au retour —, mais rien ne le disait : il écrivait en se croyant entendu.
@@ -298,7 +298,7 @@ pub struct UiState {
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
     pub bande_tenue: bool,
     rideaux_vus: Option<rideaux::Vu>,
-    /// Les étirées arrêtées par un mur, lues une fois par version (l'avertissement de Mary).
+    /// Les étirées arrêtées par un mur, lues une fois par version (l'avertissement).
     pub arrets: Option<arret::Vus>,
     /// Le rideau que la bande montre, par membrane, quand un onglet l'a choisi (🐞 88) : un regard.
     pub rideaux_choisis: std::collections::HashMap<String, String>,
@@ -485,7 +485,7 @@ impl UiState {
     }
 }
 
-/// Ce que dit Trans-domaines tant que sa fonction est en recherche (sa parole du 15/10 :
+/// Ce que dit Trans-domaines tant que sa fonction est en recherche (demande du 15/10 :
 /// « j'ai une intention, mais je n'ai pas fini mon raisonnement sur ce que j'entends par
 /// domaine ») — un bouton ne fait jamais semblant (R1, fiche 71).
 pub const NOT_YET_TRANS_DOMAINES: &str = "Trans-domaines : bientôt — en recherche";

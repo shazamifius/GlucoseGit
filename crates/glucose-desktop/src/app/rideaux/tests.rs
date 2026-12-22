@@ -297,7 +297,7 @@ fn bande_vivante_7_une_image_collee_se_lit_dans_la_bande() {
 }
 
 /// **Un clic sur la languette d'un mode change le mode de la membrane du focus, et `Ctrl+Z` le
-/// rend** (fiche 278, Mary) ; la languette enfoncée suit le mode.
+/// rend** (fiche 278) ; la languette enfoncée suit le mode.
 #[test]
 fn rideau_mode_1_la_languette_change_le_mode_et_s_annule() {
     let (mut app, _porteur) = en_focus_sur_m();
@@ -320,7 +320,7 @@ fn rideau_mode_1_la_languette_change_le_mode_et_s_annule() {
     );
 }
 
-/// **Étirer, c'est pousser** (fiche 278, Mary) : le clic sur « étirer » d'une membrane dont un
+/// **Étirer, c'est pousser** (fiche 278) : le clic sur « étirer » d'une membrane dont un
 /// contenu dépasse la fait grandir pour le contenir ; le voisin qu'elle rencontre s'écarte et
 /// glisse ; un seul `Ctrl+Z` rend le mode, la boîte et la place du voisin.
 #[test]
@@ -364,7 +364,7 @@ fn rideau_mode_3_etirer_pousse_le_voisin_et_s_annule_d_un_coup() {
     assert_eq!(boite(&app, "voisin"), v0, "…et la place du voisin");
 }
 
-/// **🐞 86 et 109 — le bord de la bande suit la main au pixel près, et se voit à chaque pas** (le chef, 10/12 : « elle saute par
+/// **🐞 86 et 109 — le bord de la bande suit la main au pixel près, et se voit à chaque pas** (« elle saute par
 /// paliers, 1/4, 1/10 »), entre 1/20 et 1/2 ; la taille lâchée est retenue, exactement.
 #[test]
 fn rideau_86_le_bord_suit_la_main_au_pixel_pres_et_la_taille_lachee_est_retenue() {
@@ -460,8 +460,8 @@ fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
         };
         (app.store.creer_un_rideau("M", qui, 0)).expect("un rideau")
     };
-    let (mary, paul) = (
-        rideau(&mut app, "Mary", "#e04030"),
+    let (lina, paul) = (
+        rideau(&mut app, "Lina", "#e04030"),
         rideau(&mut app, "Paul", "#3050e0"),
     );
     // Deux rideaux partagés : ceux des autres ne se montrent qu'ainsi (🐞 145).
@@ -480,10 +480,10 @@ fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
     let montre = |app: &GlucoseApp| app.ui.rideaux.as_ref().and_then(|r| r.tableau.clone());
     let r = app.ui.rideaux.clone().expect("la bande");
     let noms: Vec<_> = r.onglets.iter().map(|o| o.1.as_str()).collect();
-    assert_eq!(noms, ["Mary", "Paul"], "un onglet par rideau, à son nom");
+    assert_eq!(noms, ["Lina", "Paul"], "un onglet par rideau, à son nom");
     assert_eq!(
         montre(&app),
-        Some((mary.clone(), None)),
+        Some((lina.clone(), None)),
         "le premier d'abord"
     );
     let clic = |app: &mut GlucoseApp, (x, y): (f32, f32)| {
@@ -526,14 +526,14 @@ fn rideau_88_un_onglet_par_rideau_montre_celui_qu_on_choisit() {
 fn rideau_88_deux_rideaux_du_meme_nom_se_distinguent() {
     let r = |t: &str, n: &str| (t.to_string(), n.to_string(), None);
     let noms: Vec<_> =
-        crate::ui::rideaux::onglets::nommer(vec![r("a", "Mary"), r("b", "Paul"), r("c", "Mary")])
+        crate::ui::rideaux::onglets::nommer(vec![r("a", "Lina"), r("b", "Paul"), r("c", "Lina")])
             .into_iter()
             .map(|o| o.1)
             .collect();
-    assert_eq!(noms, ["Mary", "Paul", "Mary · 2"]);
+    assert_eq!(noms, ["Lina", "Paul", "Lina · 2"]);
 }
 
-/// **🐞 126 — Échap pendant un glisser le rend, et rien d'autre** (le chef, `bug-126`) : dans un
+/// **🐞 126 — Échap pendant un glisser le rend, et rien d'autre** : dans un
 /// rideau, une image saisie et menée plus loin ; Échap la rend à sa place, arrête le glisser,
 /// garde la sélection et le même tableau — avant, rien ne l'y branchait : Échap remontait au
 /// focus de la membrane, l'image encore dans la main.

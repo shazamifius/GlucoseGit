@@ -1,7 +1,7 @@
 //! **L'éditeur du texte lié d'une flèche** (FLECHE-4, ANCRE-UX) — son état, et la fenêtre qui
 //! le porte.
 //!
-//! # Ce qu'il a demandé
+//! # La demande
 //!
 //! La première version guidait par une petite barre, et l'on choisissait le passage dans la
 //! carte, sur le canevas. Il l'a jugée à l'écran : un bouton qu'on ne reconnaît pas comme un

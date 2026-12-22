@@ -724,7 +724,7 @@ fn test_le_meme_fichier_par_un_autre_chemin_est_refuse() {
     }
 }
 
-/// **Piste du chef (🐞 56) : le verrou survit aux enregistrements.** A enregistre plusieurs fois
+/// **🐞 56 : le verrou survit aux enregistrements.** A enregistre plusieurs fois
 /// (Ctrl+S, l'écriture de chaque image) : B ne peut toujours pas prendre le document. Après un
 /// « Enregistrer sous » de A, l'ancien fichier est rendu et le nouveau est pris.
 #[test]

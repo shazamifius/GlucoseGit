@@ -1,5 +1,5 @@
 //! **🐞 121 — `Maj` et `Ctrl` tenus à l'appui sélectionnent toujours, comme Blender** (sa demande
-//! du 15/12, `text-ueph-3477` ; ses gestes décidés dans `racc-121`). `Maj` ajoute, `Ctrl` retire ;
+//! du 15/12 ; ses gestes décidés dans `racc-121`). `Maj` ajoute, `Ctrl` retire ;
 //! parti d'un nœud ou du vide, rien ne bouge. Ce que la règle garde : `Maj` pressé **pendant** un
 //! glisser donne l'axe, `Ctrl`+clic ouvre un lien et suit une flèche (`suivre/tests.rs`), le clic
 //! du milieu refait la fenêtre des liens (`fenetre/tests.rs`).

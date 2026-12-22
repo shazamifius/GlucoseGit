@@ -1,6 +1,6 @@
 //! **LIEN-4 — la présence d'un lien : leur nombre à l'écran, et la souris** (fiche 102).
 //!
-//! Sa parole du 10/11 au soir, devant la carte de Wikipédia lue de près : *« s'il y a une abondance
+//! Demande du 10/11 au soir, devant la carte de Wikipédia lue de près : *« s'il y a une abondance
 //! de liens au sein d'un espace, même zoomé, alors en fonction du placement de la souris — si elle
 //! se rapproche d'un nœud possédant des liens… »*, et ses deux formules :
 //!
@@ -29,7 +29,7 @@
 //!
 //! # PARENTE-4 — la souris ne rapproche que les liens de sens (fiche 107)
 //!
-//! Ses mots du 11/11/2026 : *« trop de flèches partout, impossible de pouvoir naviguer »*, *« on a
+//! Demande du 11/11/2026 : *« trop de flèches partout, impossible de pouvoir naviguer »*, *« on a
 //! juste des flèches random »*, *« passer par l'intelligence artificielle pour que ça fasse
 //! sens »* ; et le soir, *« l'IA doit pouvoir aider l'humain, et l'humain doit corriger l'IA »*.
 //!
@@ -68,7 +68,7 @@ impl<'a> Main<'a> {
     }
 }
 
-/// *« Je n'aimerais jamais tomber en dessous de 8 % »* (sa parole du 10/11).
+/// *« Je n'aimerais jamais tomber en dessous de 8 % »* (demande du 10/11).
 pub(crate) const PLANCHER: f32 = 0.08;
 
 /// **Un niveau d'écran** : la plus petite différence d'opacité qu'un écran à huit bits par canal

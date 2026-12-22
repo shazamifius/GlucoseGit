@@ -31,7 +31,7 @@ fn coin(images: &[BoardImage]) -> (f64, f64) {
 ///
 /// Le point de depart valait `avg_x - len * target_size * 0.3` : il reculait avec le nombre
 /// d'images, donc quatre cents images de deux cents unites de large partaient vingt-quatre
-/// mille unites a gauche de leur centre. L'utilisateur l'a dit dans ses mots, le 22/09 :
+/// mille unites a gauche de leur centre. Un retour l'a dit, le 22/09 :
 /// « les image parte super loin alors que on les a organiser a une telle coordoner ».
 ///
 /// Ce test porte sa preuve : il rejoue l'ancienne formule sur les memes images et verifie

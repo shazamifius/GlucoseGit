@@ -24,7 +24,7 @@ use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::types::{Annotation, MembraneMode};
 
 /// **La marge d'une membrane**, par son mode : la même pour la classique et l'étirée, des quatre
-/// côtés ([`MARGE_DE_MEMBRANE`], une seule, le chef 10/12 20 h 08) ; aucune pour une minimisée.
+/// côtés ([`MARGE_DE_MEMBRANE`], une seule) ; aucune pour une minimisée.
 pub(crate) fn marge_du_cadre(mode: MembraneMode) -> Option<f64> {
     (mode != MembraneMode::Minimized).then_some(MARGE_DE_MEMBRANE)
 }

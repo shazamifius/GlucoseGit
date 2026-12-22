@@ -1,4 +1,4 @@
-//! **Étirer, c'est pousser** (fiche 278, Mary ; tranché le 08/12) : une membrane étirée grandit pour
+//! **Étirer, c'est pousser** (fiche 278 ; tranché le 08/12) : une membrane étirée grandit pour
 //! contenir son contenu — le bas et la droite de ce qu'elle porte, plus `MARGE_DE_MEMBRANE` — et
 //! **pousse ce qu'elle rencontre** par la loi de la fiche 145 ([`Store::pousser_en_ecrivant`]) :
 //! ses voisins s'écartent, la membrane qui la contient grandit à son tour. Rien n'est avalé,
@@ -95,7 +95,7 @@ impl Store {
         else {
             return false;
         };
-        // **Elle bute au mur** (l'avertissement de Mary, le chef, 10/12) : par la loi de la poignée
+        // **Elle bute au mur** (l'avertissement) : par la loi de la poignée
         // (🐞 78), jamais par-dessus une photo verrouillée — `murs_d_une_membrane` dit laquelle.
         let voulue = self.borner_au_mur(board_id, origines, membrane, voulue);
         if voulue == avant {

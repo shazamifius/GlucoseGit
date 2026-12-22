@@ -1,4 +1,4 @@
-//! **🐞 122 — l'accord « Toujours » oublié** (le chef, 15/12 18 h 08 ; fiche 346) : il a dû cliquer
+//! **🐞 122 — l'accord « Toujours » oublié** (fiche 346) : il a dû cliquer
 //! « Autoriser » à chaque relance, alors que son document était retenu. La Time Machine rechargeait
 //! le passé, puis le présent, comme un autre document : l'identité du document devenait celle d'un
 //! instant, et l'accord, attaché à son chemin, ne valait plus — jusqu'à la fermeture. Un agent qui

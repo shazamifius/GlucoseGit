@@ -264,7 +264,7 @@ fn couleur(h: &mut Hasard) -> String {
 }
 
 /// **Ce qu'un document porte, une fois lu, ne fait jamais paniquer ce qui s'en sert** (🐞 171,
-/// l'ordre du chef de 10 h 53). Les autres fuzz s'arrêtaient au décodage : un document qui se
+/// l'ordre de 10 h 53). Les autres fuzz s'arrêtaient au décodage : un document qui se
 /// lit n'était jamais **utilisé**. Ici, des couleurs au hasard vont sur une membrane, sur un texte
 /// et dans un gabarit ; le document s'écrit, se relit comme un fichier ou une base de canevas
 /// partagé, et chaque lecteur de couleur du noyau reçoit ce qu'il porte.

@@ -196,7 +196,7 @@ impl Default for DockManager {
 
 impl DockManager {
     /// **Aucun panneau ouvert au lancement** (fiche 59) : Glucose Tauri ouvrait Ordonner et
-    /// Pomodoro, et sur son téléphone ils couvraient la question du journal technique —
+    /// Pomodoro, et sur un téléphone ils couvraient la question du journal technique —
     /// « commencer Glucose avec deux menus déroulés, c'est un peu chiant ». Un panneau s'ouvre
     /// quand on le demande.
     pub fn new() -> Self {

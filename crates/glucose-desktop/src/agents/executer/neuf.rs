@@ -1,4 +1,4 @@
-//! **Quoi de neuf** (MCP-NEUF, fiche 144 ; sa liste du 24/11, `relais-rep-mcp` point 2 : *« ce qui
+//! **Quoi de neuf** (MCP-NEUF, fiche 144 : *« ce qui
 //! a changé depuis ma dernière lecture, qui l'a fait (toi, ton autre appareil, une IA), où et
 //! quand »*). La Time Machine rend des gestes ; une IA qui revient veut des **nœuds** : chacun une
 //! fois, posé, changé ou retiré, par qui, quand, où, et sa première phrase — de quoi choisir ce
@@ -213,7 +213,7 @@ impl GlucoseApp {
     }
 }
 
-/// **Ce qui a changé dans son texte** (MCP-CHANGE, fiche 180 ; `relais-rep-mcp`, point 6) :
+/// **Ce qui a changé dans son texte** (MCP-CHANGE, fiche 180) :
 /// chaque changement à sa ligne, ce qu'elle disait et ce qu'elle dit — sa réponse sous une
 /// question se lit seule. Plus long que le texte, il se relit entier.
 fn changements(avant: &str, apres: &str) -> Json {

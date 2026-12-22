@@ -1,5 +1,5 @@
-//! **EDIT-PRISE — en écriture, l'appui dans le texte qu'on écrit est au texte** (sa note du
-//! 23/11, `text-kpll-370` : *« parfois on ne peut pas sélectionner à la souris une partie du
+//! **EDIT-PRISE — en écriture, l'appui dans le texte qu'on écrit est au texte** (demande du
+//! 23/11 : *« parfois on ne peut pas sélectionner à la souris une partie du
 //! texte, car… ça quitte le bloc texte carrément »*).
 //!
 //! Trois voleurs, joués par le vrai chemin de la souris : la partie d'un texte qui a grandi

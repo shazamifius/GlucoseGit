@@ -1,5 +1,5 @@
-//! **Abîmer une copie d'un document, exprès** — pour voir ce que Glucose en dit (le point 4 du
-//! chef, 11/12 ; fiche 327). Ne touche jamais la source : écrit une copie abîmée à `destination`.
+//! **Abîmer une copie d'un document, exprès** — pour voir ce que Glucose en dit (fiche
+//! 327). Ne touche jamais la source : écrit une copie abîmée à `destination`.
 //!
 //! ```text
 //! cargo run -p glucose-desktop --example abimer_un_document -- <source> <destination> <sorte>

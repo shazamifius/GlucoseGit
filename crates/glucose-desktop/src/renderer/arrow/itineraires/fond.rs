@@ -2,7 +2,7 @@
 //!
 //! La répartition des voies (🐞 140) ne voyait que les chemins que l'écran avait déjà demandés :
 //! une flèche glissait de quelques unités selon que sa voisine de couloir avait été dessinée ou
-//! non — sur sa copie du 16/12, à l'échelle 2, `relais-rep-rectif-2-fleche` dans 78 vues sur
+//! non — sur sa copie du 16/12, à l'échelle 2 dans 78 vues sur
 //! 15 129, jusqu'à 8,1 unités. Le tracé dépendait de la caméra.
 //!
 //! Désormais, toute flèche du tableau qui n'est pas connue fraîche est **due au fond** : le
@@ -113,7 +113,7 @@ pub(super) fn chercher_dans_son_cadre(
 /// **Paie le fond** : de son curseur à la fin de la liste du tableau, chaque flèche que la
 /// mémoire ne connaît pas fraîche, cherchée dans son cadre ; la passe qui atteint la fin le solde.
 ///
-/// **Un itinéraire par tour du réveil** (le doute du chef, 17 h 09) : un geste qui arrive pendant
+/// **Un itinéraire par tour du réveil** : un geste qui arrive pendant
 /// le fond attend la fin de ce que le rattrapage fait — avec la tranche entière, jusqu'à 10 ms,
 /// une image. Le fond rend donc la main dès qu'un itinéraire est cherché dans ce tour (celui des
 /// dettes de l'image compris) : le geste n'attend qu'un itinéraire. Le parcours des nœuds qui ne

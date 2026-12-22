@@ -201,7 +201,7 @@ pub struct Storyboard {
     pub numerotation: Numerotation,
 }
 
-/// **Où s'écrit le numéro d'une case** (fiche 206 ; sa réponse du 15/10, fiche 71 : « dans la
+/// **Où s'écrit le numéro d'une case** (fiche 206 ; demande du 15/10, fiche 71 : « dans la
 /// bande ou dans le coin : les deux, au choix »). Dans la bande à la naissance, devant la
 /// description — là où Boords et Storyboarder l'écrivent, et où une image posée dans la case ne
 /// le couvre jamais ; dans le coin, en haut à gauche du cadre, par-dessus l'image, comme Tauri.
@@ -233,7 +233,7 @@ impl PlaceDuNumero {
     }
 }
 
-/// **Comment se compte une case** (fiche 206 ; sa réponse du 15/10 : « 2.3 : non, mais pouvoir
+/// **Comment se compte une case** (fiche 206 ; demande du 15/10 : « 2.3 : non, mais pouvoir
 /// choisir »). Seule à la naissance : 1, 2, 3 dans chaque storyboard. En séquence : le rang du
 /// storyboard dans son tableau, puis celui de la case — 2.1, 2.2 —, la règle de StoryTribe et du
 /// « prep number » d'un plan de tournage (la scène, puis le plan).
@@ -295,7 +295,7 @@ impl Reglage {
     }
 }
 
-/// **Le papier d'une planche exportée** (fiche 205 ; sa réponse du 15/10, fiche 71 : « claires
+/// **Le papier d'une planche exportée** (fiche 205 ; demande du 15/10, fiche 71 : « claires
 /// ou sombres, au choix de l'utilisateur »). Claire à la naissance : une planche s'imprime ou
 /// s'envoie, et c'est sur blanc que Storyboarder, Boords et Toon Boom la sortent — le fond noir
 /// du canevas y serait une encre lourde. Sombre, elle est le canevas tel qu'on le voit.

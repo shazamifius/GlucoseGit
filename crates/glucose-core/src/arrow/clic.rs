@@ -33,7 +33,7 @@ pub fn at(
     // parce qu'on s'est éloigné. C'est la même exception que les poignées (SCALE-1).
     let portee = BAND_PX / 2.0 / crate::types::Viewport::echelle_admise(scale);
     // On vise exactement ce qu'on voit : la même ligne brisée que le dessin, à sa tolérance,
-    // coupée à son écran ; seule la bande est regardée (🐞 177, 🐞 179).
+    // coupée à l'écran ; seule la bande est regardée (🐞 177, 🐞 179).
     let (tolerance, ecran) = match regard {
         Some(r) => (
             trace::quart_de_pixel(r.echelle),

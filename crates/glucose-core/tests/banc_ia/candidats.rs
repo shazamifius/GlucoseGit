@@ -1,4 +1,4 @@
-//! **Les candidats** (le chef, 10/12 22 h 06 ; fiche 318) : chacun donne les ressemblances des textes
+//! **Les candidats** (fiche 318) : chacun donne les ressemblances des textes
 //! d'un jeu, sa taille sur le disque et son temps pour 1 000 textes ; la même loi (celle
 //! d'aujourd'hui) en tire les familles.
 

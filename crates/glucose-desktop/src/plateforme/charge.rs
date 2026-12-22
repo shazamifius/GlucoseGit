@@ -1,4 +1,4 @@
-//! **Ce que la machine fait, et ce que Glucose y prend** (CHARGE-1, fiche 86). Sa demande du 6/11 :
+//! **Ce que la machine fait, et ce que Glucose y prend** (CHARGE-1, fiche 86). Demande du 6/11 :
 //! « dans les logs on ne voit pas l'utilisation actuelle du PC ».
 //!
 //! Trois parts, qui répondent à des questions différentes :
@@ -170,7 +170,7 @@ mod tests {
         }
     }
 
-    /// **Le cas de son essai** : un fil à fond sur douze cœurs, c'est 8 % de la machine.
+    /// **Le cas mesuré** : un fil à fond sur douze cœurs, c'est 8 % de la machine.
     #[test]
     fn test_charge_1_un_fil_a_fond_se_voit_meme_a_huit_pour_cent_de_la_machine() {
         let t = Instant::now();

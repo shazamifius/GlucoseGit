@@ -113,7 +113,7 @@ fn carte(membranes: &[Posee<'_>]) -> CarteDesMembranes {
     CarteDesMembranes::du_tableau(&board)
 }
 
-/// **FOCUS-1 — zoomer ne fait plus entrer** (fiche 95, sa parole : un geste choisi). La vue qui
+/// **FOCUS-1 — zoomer ne fait plus entrer** (fiche 95, demandé : un geste choisi). La vue qui
 /// faisait entrer — une membrane qui couvre l'écran, son centre dedans — reste hors du focus.
 #[test]
 fn test_focus_1_zoomer_ne_fait_plus_entrer() {

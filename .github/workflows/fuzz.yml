@@ -1,4 +1,4 @@
-# Le fuzz des fichiers lus, chaque nuit (décision du chef, 16/12 ; fiche 392 § 3). La suite le joue
+# Le fuzz des fichiers lus, chaque nuit (décision ; fiche 392 § 3). La suite le joue
 # à graine fixe, en quelques secondes ; ici, une graine tirée au hasard, trois mille fois plus de
 # tours, et la mémoire bornée à celle de la plus petite machine de la charte : une bombe qui
 # remplirait la mémoire fait tomber la tâche au lieu de passer. La graine s'écrit avant de tourner :

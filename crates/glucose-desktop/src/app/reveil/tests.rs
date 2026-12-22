@@ -139,7 +139,7 @@ fn test_100_un_message_pas_encore_vu_demande_une_image_sans_reveil() {
     );
 }
 
-/// **Un appui de la main lit le message à lire** (le chef, 11/12 7 h 58) : il tombe au premier
+/// **Un appui de la main lit le message à lire** : il tombe au premier
 /// appui, sans minuterie.
 #[test]
 fn test_100_un_appui_lit_le_message() {
@@ -210,7 +210,7 @@ fn demande_t_on_une_image_a_repeindre(app: &mut GlucoseApp) -> bool {
 /// est une image de **mouvement** — les textes rendus au palier dyadique le plus proche et
 /// agrandis par la carte jusqu'à √2, la scène que la voie processeur a le droit d'abîmer. Rien
 /// ne demandait l'image suivante, et Glucose s'endormait sur elle : le texte restait flou à
-/// tous les zooms éloignés d'une puissance de deux, jusqu'au prochain geste (son retour du
+/// tous les zooms éloignés d'une puissance de deux, jusqu'au prochain geste (retour du
 /// 12/10 : « des niveaux de zoom qui restent ultra floutés, même pour du texte »).
 #[test]
 fn test_nettete_1_la_derniere_image_d_un_geste_appelle_son_image_d_arret() {

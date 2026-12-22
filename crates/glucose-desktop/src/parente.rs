@@ -201,8 +201,7 @@ impl Calcul {
         if !self.la_memoire_suffit(vecteurs.len()) {
             return Avis::new();
         }
-        // La loi d'aujourd'hui, sur le mélange du sens et des lettres pesées par le document (le chef,
-        // 10/12 23 h 59 et 11/12 0 h 22).
+        // La loi d'aujourd'hui, sur le mélange du sens et des lettres pesées par le document.
         let melange = lettres::ressemblances(&vecteurs, &lettres::peser(&creux));
         let mut parente = familles::parente_selon(&vecteurs, melange, None);
         parente.orienter(0.0);

@@ -5,7 +5,7 @@
 //!
 //! Le magasin borne ce qu'il **garde** : la moitié de ce que le système laisse, relu à chaque
 //! image (ADAPT-1). Mais un décodage prend sa mémoire **avant** d'entrer au magasin, et l'atelier
-//! en lançait autant que la machine a de cœurs moins un — sept sur son téléphone. Sept photos de
+//! en lançait autant que la machine a de cœurs moins un — sept sur un téléphone. Sept photos de
 //! cinquante mégapixels demandaient ensemble plus de trois gigaoctets, sans regarder ce qui
 //! restait. Un téléphone qui manque de mémoire ne tue pas l'application qu'on regarde : il
 //! compresse, il ralentit, puis il se fige — le récit exact du 13/10, à prouver par le

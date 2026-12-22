@@ -91,7 +91,7 @@ fn titre_1_un_titre_tient_dans_la_largeur_de_sa_membrane() {
     );
 }
 
-/// **Aucun titre ne se cache selon la distance** (sa parole du 8/11/2026). Une région cent fois
+/// **Aucun titre ne se cache selon la distance** (demande du 8/11/2026). Une région cent fois
 /// plus large qu'une membrane neuve, vue à 1 % : son titre fait seize pixels, et se dessine. Avant
 /// TITRE-1, sous 20 % de zoom, aucun titre ne se dessinait — et celui-ci, au corps fixe de 16,
 /// n'aurait fait qu'un sixième de pixel.

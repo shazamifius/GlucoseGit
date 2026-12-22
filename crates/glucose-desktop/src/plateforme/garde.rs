@@ -11,7 +11,7 @@
 //! range la porte fermée comme le menu ([`fermeture_demandee`]).
 //! Ailleurs, rien n'est branché : un ordinateur ne gèle pas une fenêtre qu'on quitte.
 //!
-//! **Seulement pendant que la porte est ouverte, jamais au-delà** (décidé par le chef) : la garde
+//! **Seulement pendant que la porte est ouverte, jamais au-delà** (décidé) : la garde
 //! naît à l'ouverture, et part à la fermeture.
 
 use std::sync::atomic::{AtomicBool, Ordering};
