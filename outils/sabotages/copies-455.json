@@ -1,0 +1,442 @@
+[
+ {
+  "nom": "455 — Échap supprime",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "            _ => return,\n        }\n        self.relire_les_copies();",
+  "apres": "            _ => self.supprimer_la_copie(&copie),\n        }\n        self.relire_les_copies();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — l'enregistrer ailleurs supprime celle d'ici",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        self.noter_pour_la_copie(&e.copie, dit);",
+  "apres": "        let _ = std::fs::remove_file(&e.copie);\n        self.noter_pour_la_copie(&e.copie, dit);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — supprimer ne supprime pas",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "            match std::fs::remove_file(copie) {",
+  "apres": "            match std::fs::metadata(copie).map(|_| ()) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — une copie ouverte se supprime",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        let fait = if self.project_path.as_deref() == Some(copie) {",
+  "apres": "        let fait = if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — garder ne retient rien",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "    !copie.exists() || std::fs::write(garde(copie), rappel.to_string()).is_ok()",
+  "apres": "    !copie.exists() || rappel > 0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — trois jours en valent un",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "const TROIS_JOURS: i64 = 3 * 24",
+  "apres": "const TROIS_JOURS: i64 = 24",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — l'horloge qui recule fait attendre des années",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        .filter(|&r| r <= maintenant.saturating_add(TROIS_JOURS))\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — la question passe sur ce qu'il écrit",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "            || self.editing_session.is_some()\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — l'évidence va à ce qui détruit",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "            texte: note.map_or(etat.clone(), |n| format!(\"{n}\\n\\n{etat}\")),",
+  "apres": "            texte: note.map_or(etat.clone(), |n| format!(\"{n}\\n\\n{etat}\")),\n            focus: 2,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — un double-clic emporte la suivante",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "            retenue: Some(Retenue::des_maintenant(SUPPRIMER)),\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — une fin plus courte se dit pareille",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "    if a.metadata()?.len() != b.metadata()?.len() {\n        return Ok(false);\n    }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — un octet changé se dit pareil",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        if x[..n] != y[..n] {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — ailleurs, c'est ici",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        if dossier(&vers) == dossier(&copie) {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — la copie porte .glucose",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "pub const EXTENSION: &str = \"glucose-copie\";",
+  "apres": "pub const EXTENSION: &str = \"glucose\";",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — celles d'avant s'oublient",
+  "fichier": "crates/glucose-desktop/src/persist/copies.rs",
+  "avant": "        .or_else(|| nom.strip_suffix(&ancienne))?;",
+  "apres": "        .or_else(|| nom.strip_suffix(&ancienne).filter(|_| false))?;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — une copie ouverte s'écrit",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "        if super::copies::est_une_copie(&chemin) {",
+  "apres": "        if false && super::copies::est_une_copie(&chemin) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — alléger ne demande rien",
+  "fichier": "crates/glucose-desktop/src/persist/alleger.rs",
+  "avant": "        if matches!(&fait, Ok(a) if a.copie.is_some()) {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — le lancement ne demande rien",
+  "fichier": "crates/glucose-desktop/src/persist/reprise.rs",
+  "avant": "        self.relire_les_copies();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — renoncer au sélecteur l'oublie",
+  "fichier": "crates/glucose-desktop/src/persist/choix.rs",
+  "avant": "            if matches!(demande, Demande::CopieDeSecours(_)) {",
+  "apres": "            if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — les onglets la refusent",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "    crate::persist::copies::est_une_copie(chemin)\n        || chemin",
+  "apres": "    chemin",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "copies_455"
+  ]
+ },
+ {
+  "nom": "455 — réparer ne demande rien",
+  "fichier": "crates/glucose-desktop/src/persist/reparer.rs",
+  "avant": "                self.relire_les_copies();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_334_jamais"
+  ]
+ },
+ {
+  "nom": "455 — réparé seul, rien ne se demande",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "                    self.relire_les_copies();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_334_jamais"
+  ]
+ }
+]

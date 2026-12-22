@@ -31,6 +31,8 @@ pub enum Demande {
     EnregistrerLeScript(crate::interactions::script_disque::Script),
     /// Relier ce nœud, dont le fichier lié est introuvable, à celui-ci (ABSENT-1).
     Retrouver { board: String, id: String },
+    /// Écrire ailleurs cette copie de secours (fiche 455).
+    CopieDeSecours(PathBuf),
     /// Exporter le tableau ici.
     Exporter,
     /// Exporter le storyboard courant en planches ici — un PDF, ou des images (fiche 68).
@@ -51,6 +53,7 @@ impl Demande {
                 crate::interactions::clipboard::fichier_de_l_image(choisi, extension),
             ),
             Demande::EnregistrerLeScript(s) => Some(s.fichier(choisi)),
+            Demande::CopieDeSecours(_) => Some(crate::persist::copies::fichier_ailleurs(choisi)),
             Demande::Exporter => Some(crate::persist::export::destination(choisi).0),
             Demande::Planches => Some(crate::persist::export::planches::fichier_des_planches(
                 choisi,
@@ -70,6 +73,10 @@ impl GlucoseApp {
                 Demande::Enregistrer(Puis::Fermer(Apres::Installer(_)))
             ) {
                 self.reporter_la_mise_a_jour();
+            }
+            // Rien n'est décidé pour cette copie : sa question revient.
+            if matches!(demande, Demande::CopieDeSecours(_)) {
+                self.relire_les_copies();
             }
             return;
         };
@@ -99,6 +106,7 @@ impl GlucoseApp {
                 self.ecrire_l_image_choisie(premier, &octets, extension);
             }
             Demande::EnregistrerLeScript(script) => self.ecrire_le_script_choisi(&script, premier),
+            Demande::CopieDeSecours(copie) => self.ecrire_la_copie_ailleurs(copie, premier),
             Demande::Exporter => self.exporter_vers(premier),
             Demande::Planches => self.exporter_les_planches_vers(premier),
         }

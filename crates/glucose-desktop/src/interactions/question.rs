@@ -216,6 +216,7 @@ impl GlucoseApp {
                 self.suivre_un_reglage(&suite, reponse)
             }
             Suite::Reparer => self.repondre_a_la_reparation(reponse),
+            Suite::CopieDeSecours(copie) => self.repondre_a_la_copie(copie, reponse),
             Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
             Suite::ApiPublique => self.repondre_a_l_api_publique(reponse),
@@ -225,10 +226,7 @@ impl GlucoseApp {
             Suite::AccordPublic(demande) => self.repondre_a_l_ia(&demande, reponse),
             Suite::Gerer(chemin) => self.suivre_la_gestion(chemin, reponse),
             Suite::Oublier(chemin) => self.repondre_a_l_oubli(&chemin, oui),
-            Suite::Renommer(chemin) => match (reponse, champ) {
-                (Reponse::Oui, Some(nom)) => self.renommer_le_document(&chemin, &nom),
-                _ => self.choisir_un_document(),
-            },
+            Suite::Renommer(chemin) => self.repondre_au_nouveau_nom(&chemin, reponse, champ),
             Suite::Supprimer(chemin) if oui => self.supprimer_le_document(&chemin),
             Suite::Supprimer(_) => self.choisir_un_document(),
             Suite::Fermer(apres) => self.repondre_a_la_fermeture(reponse, apres),
@@ -295,6 +293,19 @@ impl GlucoseApp {
         if let Some(ecrit) = ecrit {
             self.store.ecrire_dans_la_case(board, case, texte, &ecrit);
             self.sonder();
+        }
+    }
+
+    /// Le nouveau nom d'un document ; y renoncer rend la liste.
+    fn repondre_au_nouveau_nom(
+        &mut self,
+        chemin: &std::path::Path,
+        reponse: Reponse,
+        champ: Option<String>,
+    ) {
+        match (reponse, champ) {
+            (Reponse::Oui, Some(nom)) => self.renommer_le_document(chemin, &nom),
+            _ => self.choisir_un_document(),
         }
     }
 

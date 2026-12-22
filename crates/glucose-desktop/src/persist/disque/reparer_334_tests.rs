@@ -80,6 +80,16 @@ fn la_question(app: &mut GlucoseApp) -> &mut Question {
     }
 }
 
+/// Au tour suivant de la boucle, Glucose demande que faire de l'original rangé (fiche 455).
+fn la_copie_se_demande(app: &mut GlucoseApp) {
+    app.suivre_les_copies();
+    let question = app.ui.question.as_ref().map(|(_, suite)| suite);
+    assert!(
+        matches!(question, Some(Suite::CopieDeSecours(_))),
+        "{question:?}"
+    );
+}
+
 /// Répond, puis attend le scribe comme la boucle l'attend.
 fn repondre(app: &mut GlucoseApp, reponse: Reponse) {
     app.repondre_a_la_question(Some(reponse));
@@ -255,14 +265,16 @@ fn test_334_jamais_repare_puis_repare_seul() {
     repondre(&mut app, JAMAIS);
     assert_eq!(c.sur_le_disque(&app), c.octets);
     assert!(sans_demander(&c.d.join("reglages")));
+    la_copie_se_demande(&mut app);
     drop(app);
 
     std::fs::write(&c.chemin, &c.abime).unwrap();
-    let app = c.ouvrir();
+    let mut app = c.ouvrir();
     assert!(app.ui.question.is_none(), "plus de question");
     assert_eq!(c.sur_le_disque(&app), c.octets, "réparé seul");
     assert_eq!(ranges(&c.d).len(), 2, "l'original rangé, chaque fois");
     assert!(message(&app).contains("a été réparé"), "{}", message(&app));
+    la_copie_se_demande(&mut app);
 }
 
 /// **« Réglages… » fait revenir la question** : le bouton n'est là que s'il répare seul.

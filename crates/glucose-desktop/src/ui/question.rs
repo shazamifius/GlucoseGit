@@ -115,6 +115,8 @@ pub enum Suite {
     Reglages,
     /// **Réparer un fichier abîmé ?** (fiche 334)
     Reparer,
+    /// **Garder, enregistrer ailleurs ou supprimer cette copie de secours ?** (fiche 455)
+    CopieDeSecours(std::path::PathBuf),
     /// **Rejoindre un canevas** par le code écrit dans le champ (REJOINDRE-1).
     Rejoindre,
     /// **Son nom et sa couleur** dans un canevas partagé (Q19, IDENTITE-2) : le champ et les
