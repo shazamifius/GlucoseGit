@@ -6,7 +6,7 @@
 
 **Natif. Écrit en Rust. Sans navigateur. Fluide sur n'importe quelle machine.**
 
-[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose)
+[**Télécharger**](#télécharger) · [Guide](GUIDE.md) · [Discussions](https://github.com/shazamifius/GlucoseGit/discussions) · [Signaler un bug](https://github.com/shazamifius/GlucoseGit/issues/new/choose) · [Soutenir](#contribuer-soutenir)
 
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI : formatage, clippy strict, épreuves sous Linux, Windows et macOS"></a>
 <a href="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml"><img src="https://github.com/shazamifius/GlucoseGit/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL : analyse de sécurité du code"></a>
@@ -109,9 +109,19 @@ Nix neuf, sur n'importe quelle distribution) :
 nix --extra-experimental-features 'nix-command flakes' run github:shazamifius/GlucoseGit
 ```
 
-Sous Windows, un avertissement peut paraître (« Windows a protégé votre ordinateur ») : Glucose
-n'est pas signé par un certificat payant. « Informations complémentaires », puis « Exécuter quand
-même ».
+**Sous Windows, un avertissement peut paraître** (« Windows a protégé votre ordinateur »). Il dit que
+Windows ne connaît pas l'éditeur : Glucose n'a pas encore la signature que Windows reconnaît, qui passe par
+un certificat. Il ne dit pas que le fichier est dangereux, ni qu'il est sûr. **Avant de passer outre,
+vérifiez le fichier** : chaque version porte une preuve publique qu'elle a été construite par GitHub, depuis
+ce dépôt. Avec l'[outil de GitHub](https://cli.github.com), connecté à un compte :
+
+```
+gh attestation verify Glucose_…_x64-setup.exe --repo shazamifius/GlucoseGit
+```
+
+Un fichier changé d'un seul octet est refusé. S'il est accepté : « Informations complémentaires », puis
+« Exécuter quand même ». Sur le poste d'une institution, demandez d'abord à votre service informatique : la
+page [**Pour une institution**](INSTITUTION.md) est écrite pour lui.
 
 **Pas encore** : macOS (la vérification automatique le compile et le teste, mais aucune version n'est
 publiée) et l'iPad. **Mettez à jour toutes vos machines à la fois** : un document écrit par une version
@@ -149,9 +159,9 @@ Aujourd'hui, il en prend une quand il ne peut pas faire sans, et chacune se déf
   hors de Windows (`ureq`, par `rustls`), et ce que chaque système demande pour lui parler
   (`windows`, `x11rb`, `wayland-client`, `libc`).
 
-Avec ce qu'elles tirent elles-mêmes, l'application compile **269 caisses sous Linux, 141 sous
-Windows, 155 sous macOS et 162 sous Android** (9/11/2026 ; `cargo tree -p glucose-desktop -e normal
---target <système>`). Le chemin vers zéro est long ; il est mesuré, pas caché.
+Avec ce qu'elles tirent elles-mêmes, l'application compile **190 caisses sous Linux, 147 sous
+Windows, 165 sous macOS et 168 sous Android**, les trois nôtres comprises (23/12/2026 ; `cargo tree -p
+glucose-desktop -e normal --target <système>`, chaque caisse comptée une fois). Le chemin vers zéro est long ; il est mesuré, pas caché.
 
 ## Compiler soi-même
 
@@ -180,7 +190,25 @@ crates/
 └── glucose-android/   l'entrée d'Android
 ```
 
-Ce que Glucose envoie quand on l'accepte, et rien d'autre : [`TELEMETRIE.md`](TELEMETRIE.md).
+- **`glucose-core`** décide : ce qu'est un document, ce que fait un geste, comment il s'annule, comment il
+  s'écrit sur le disque. Il ne connaît ni l'écran, ni le réseau, ni le système.
+- **`glucose-math`** transforme une formule LaTeX en traits et en lettres placés.
+- **`glucose-desktop`** montre et relie : la fenêtre, le dessin (`renderer/`, `present/`), les gestes
+  (`interactions/`), l'interface (`ui/`), le disque (`persist/`), les IA (`agents/`) et tout ce qui parle au
+  système et au réseau (`plateforme/`).
+- **`glucose-android`** lance la même application sur un téléphone ; ce qu'Android demande en Java est dans
+  `android/`.
+
+À côté : `outils/porte/` et `outils/telemetrie/` sont le code des deux serveurs, `fuzz/` celui des essais au
+hasard.
+
+## Sécurité et vie privée
+
+- **Une faille** se signale en privé : [la politique de sécurité](.github/SECURITY.md) dit comment, et ce qui
+  se connecte à Internet.
+- **Le journal technique**, éteint tant qu'on ne l'accepte pas : [`TELEMETRIE.md`](TELEMETRIE.md).
+- **Un parc de machines** : ce qui sort, comment le couper, comment vérifier un fichier, ce que nous ne
+  garantissons pas — [**Pour une institution**](INSTITUTION.md).
 
 ## Glucose 1 (Tauri)
 
