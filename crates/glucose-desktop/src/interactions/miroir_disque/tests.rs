@@ -228,7 +228,7 @@ fn test_un_dossier_illisible_reste_une_tuile_qui_y_mene() {
 /// — sans quoi elle ne vivrait que dans un fichier qu'il peut effacer.
 #[test]
 fn test_une_photo_liee_ne_se_scelle_pas_dans_le_document() {
-    use crate::persist::disque::tests::{application, dossier, image_suivante};
+    use crate::persist::disque::tests::{application, cle_posee, dossier, image_suivante};
     let bac = Bac::garni("scelle");
     let seule = bac.png("seule/seule.png");
     let dedans = bac.png("ailleurs/lachee-dedans.png");
@@ -249,9 +249,10 @@ fn test_une_photo_liee_ne_se_scelle_pas_dans_le_document() {
         .images
         .iter()
         .any(|i| i.src.as_deref() == liee.to_str()));
-    assert!(scellee(&app, &seule), "la photo lâchée seule se scelle");
+    let posee = |app: &GlucoseApp, p: &Path| app.disque.objets.est_scellee(&cle_posee(app, p));
+    assert!(posee(&app, &seule), "la photo lâchée seule se scelle");
     assert!(
-        scellee(&app, &dedans),
+        posee(&app, &dedans),
         "lâchée dans le miroir, elle est sienne"
     );
     assert!(!scellee(&app, &liee), "la photo du miroir reste liée");

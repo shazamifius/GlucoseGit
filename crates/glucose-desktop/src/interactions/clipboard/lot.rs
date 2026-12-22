@@ -175,7 +175,7 @@ impl GlucoseApp {
         let formes =
             super::formes::rassembler(&depart.lot, &self.disque.objets, (depart.texte, false));
         if let Some(change) = super::formes::ce_qui_change(&depart.lot) {
-            self.ui.show_toast(change);
+            self.dire_le_depot(change);
         }
         let ombre = prise
             .filter(|_| crate::plateforme::sait_montrer_une_ombre())

@@ -56,8 +56,9 @@ pub struct Arrivees {
     /// l'utilisateur, Glucose n'y efface rien. Comme [`Self::telechargements`], seul le vrai
     /// lancement le donne.
     pub recues: Option<std::path::PathBuf>,
-    /// Les copies reçues mises dans le document : elles se retirent une fois scellées.
-    pub a_retirer: Vec<std::path::PathBuf>,
+    /// Les copies reçues mises dans le document, chacune sous sa clé : elles se retirent une fois
+    /// scellées.
+    pub a_retirer: Vec<(String, std::path::PathBuf)>,
     /// **Les liens qui repartent chercher leur image** (DEPOT-WEB-6), au clic droit.
     pub relances: Relances,
     /// Les images que le dernier dépôt a posées, dans l'ordre : ce que la pose rend.

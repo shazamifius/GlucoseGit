@@ -101,9 +101,11 @@ impl GlucoseApp {
             }
             p => {
                 if let Some(chemin) = crate::tauri::localiser(p, dossier, magasin) {
-                    let cle = chemin.to_string_lossy().into_owned();
-                    self.disque.objets.poser_un_fichier(&cle);
-                    return Some(cle);
+                    return Some(
+                        self.disque
+                            .objets
+                            .poser_un_fichier(&chemin.to_string_lossy()),
+                    );
                 }
                 // Le fichier que le document nomme : l'image le garde, et se retrouve à la main.
                 match p {

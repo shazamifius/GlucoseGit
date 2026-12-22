@@ -126,8 +126,7 @@ fn test_resize_proof_an_image_pulled_by_a_corner_keeps_its_ratio_on_screen() {
         b.viewport.y = 400.0;
     }
     let mut img = BoardImage::new("probe", 0.0, 0.0, 200.0, 100.0);
-    app.disque.objets.poser_un_fichier(&src);
-    img.src = Some(src);
+    img.src = Some(app.disque.objets.poser_un_fichier(&src));
     app.store.add_image(&board, img);
 
     let before = render_frame(&mut app);

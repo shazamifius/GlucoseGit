@@ -6,7 +6,7 @@
 //! eux, étaient entiers. Désormais l'ouvrier pose le PNG d'un bloc, l'écriture n'attend qu'un
 //! fichier non vide, le scribe refuse le vide — et ce que le défaut a laissé se retrouve à la main.
 
-use super::tests::{application, dossier, image_suivante, png, rouvrir};
+use super::tests::{application, cle_posee, dossier, image_suivante, png, rouvrir};
 use glucose_core::hash::sha256;
 use glucose_core::persist::histoire;
 use glucose_core::types::BoardImage;
@@ -42,13 +42,15 @@ pub(crate) fn sceller_du_vide(document: &Path, cle: &str) {
 }
 
 /// Le geste « Retrouver le fichier… » : l'image de cette clé suit le fichier qu'on lui montre.
-pub(crate) fn retrouver(app: &mut crate::app::GlucoseApp, cle: &str) {
+/// Rend sa clé neuve.
+pub(crate) fn retrouver(app: &mut crate::app::GlucoseApp, cle: &str, fichier: &Path) -> String {
     let b = app.store.project.active_board_id.clone();
     let id = (app.store.project.toutes_les_images())
         .find(|i| i.src.as_deref() == Some(cle))
         .map(|i| i.id.clone())
         .expect("l'image est là");
-    app.relier_au_fichier(&b, &id, Path::new(cle));
+    app.relier_au_fichier(&b, &id, fichier);
+    cle_posee(app, fichier)
 }
 
 /// **Un document où une image s'est scellée vide se répare à la main** : à l'ouverture, elle est
@@ -77,7 +79,7 @@ fn test_une_image_scellee_vide_se_rescelle_une_fois_retrouvee() {
     let octets = std::fs::read(png(&d, "colle.png", 70)).unwrap();
     let mut autre = rouvrir(&d, &chemin);
     assert!(autre.disque.objets.introuvable(&cle), "ni vide, ni devinée");
-    retrouver(&mut autre, &cle);
+    let cle = retrouver(&mut autre, &cle, &d.join("colle.png"));
     image_suivante(&mut autre);
     assert!(autre.disque.objets.est_scellee(&cle), "et se rescelle");
     assert!(autre.fermer_le_document());
@@ -104,7 +106,7 @@ fn test_un_fichier_vide_ne_se_scelle_pas() {
     let mut app = application(&d);
     app.save_to(chemin.clone());
     std::fs::File::create(&fichier).expect("créé, encore vide");
-    app.disque.objets.poser_un_fichier(&cle);
+    let cle = app.disque.objets.poser_un_fichier(&cle);
     poser_l_image(&mut app, &cle);
     image_suivante(&mut app);
     assert!(
@@ -116,7 +118,7 @@ fn test_un_fichier_vide_ne_se_scelle_pas() {
 
     let octets = std::fs::read(png(&d, "en-cours.png", 30)).unwrap();
     let mut autre = rouvrir(&d, &chemin);
-    retrouver(&mut autre, &cle);
+    let cle = retrouver(&mut autre, &cle, &fichier);
     image_suivante(&mut autre);
     assert!(
         autre.disque.objets.est_scellee(&cle),

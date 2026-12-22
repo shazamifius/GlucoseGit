@@ -29,7 +29,10 @@ impl GlucoseApp {
         if !self.fermer_le_document() {
             self.disque.ecriture = None;
         }
-        self.disque.objets.vider();
+        // Ses pixels s'en vont avec lui (🐞 223) : le suivant peut nommer un même chemin.
+        for cle in self.disque.objets.vider() {
+            self.renderer.magasin.quitter(&cle);
+        }
     }
 
     /// **Fait de `projet` le document courant**, et rend le nombre de réparations du chargement.

@@ -33,17 +33,18 @@ fn decoder_unie(app: &mut GlucoseApp, src: &str, [r, g, b]: [u8; 3]) {
     );
 }
 
-/// Pose une image carrée qui porte ce fichier, sur une rangée, à l'abscisse `x`.
-fn poser(app: &mut GlucoseApp, id: &str, src: &str, x: f64) {
+/// Pose une image carrée qui porte ce fichier, sur une rangée, à l'abscisse `x` ; rend sa clé.
+fn poser(app: &mut GlucoseApp, id: &str, src: &str, x: f64) -> String {
     let board = app.store.project.active_board_id.clone();
     let mut img = BoardImage::new(id, x, 0.0, 200.0, 200.0);
     img.original_width = 200.0;
     img.original_height = 200.0;
-    app.disque.objets.poser_un_fichier(src);
-    img.src = Some(src.to_string());
+    let cle = app.disque.objets.poser_un_fichier(src);
+    img.src = Some(cle.clone());
     app.store.add_image(&board, img);
     // Poser choisit l'image ; sans choix, Ordonner range tout le tableau.
     app.store.selected_image_ids.clear();
+    cle
 }
 
 /// Une seule rangée de grille, dans l'ordre qu'on lui donne.
@@ -77,8 +78,8 @@ fn quatre_couleurs() -> GlucoseApp {
     .enumerate()
     {
         let src = format!("{id}.png");
-        decoder_unie(&mut app, &src, rgb);
-        poser(&mut app, id, &src, k as f64 * 300.0);
+        let cle = poser(&mut app, id, &src, k as f64 * 300.0);
+        decoder_unie(&mut app, &cle, rgb);
     }
     app.store.journal.clear();
     app
@@ -122,8 +123,8 @@ fn test_ordonner_2_un_rangement_s_annule_d_un_coup() {
 #[test]
 fn test_ordonner_2_une_image_illisible_va_a_la_fin_et_se_dit() {
     let mut app = quatre_couleurs();
-    poser(&mut app, "perdue", "perdue.png", -300.0);
-    app.renderer.magasin.echecs.insert("perdue.png".to_string());
+    let perdue = poser(&mut app, "perdue", "perdue.png", -300.0);
+    app.renderer.magasin.echecs.insert(perdue);
     app.apply_dock_layout(&en_une_rangee(SortType::LumAsc, 5));
     assert_eq!(
         de_gauche_a_droite(&app),

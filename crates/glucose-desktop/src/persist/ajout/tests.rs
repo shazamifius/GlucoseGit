@@ -2,8 +2,11 @@
 //! images se lisent, ce qui reste après que le document d'origine a disparu.
 
 use crate::app::GlucoseApp;
-use crate::persist::disque::tests::{application, dossier, image_suivante, noter, png, rouvrir};
-use glucose_core::types::Annotation;
+use crate::persist::disque::tests::{
+    application, cle_posee, dossier, image_suivante, noter, png, rouvrir,
+};
+use crate::persist::objets::Source;
+use glucose_core::types::{Annotation, BoardImage};
 use std::path::{Path, PathBuf};
 
 /// Un document enregistré — une carte, une image scellée — puis fermé. Rend son chemin, les
@@ -17,8 +20,9 @@ fn un_ancien_document(d: &Path) -> (PathBuf, Vec<u8>, String) {
     app.save_to(chemin.clone());
     app.importer_des_fichiers(std::slice::from_ref(&photo));
     image_suivante(&mut app);
+    let cle = cle_posee(&app, &photo);
     assert!(app.fermer_le_document());
-    (chemin, octets, photo.to_string_lossy().into_owned())
+    (chemin, octets, cle)
 }
 
 fn onglets(app: &GlucoseApp) -> Vec<String> {
@@ -44,14 +48,20 @@ fn contenu_actif(app: &GlucoseApp) -> (Option<String>, Vec<String>) {
 fn test_un_document_ajoute_emporte_ses_images_meme_sous_une_cle_prise() {
     let d = dossier("ajout-cle-prise");
     let (ancien, octets_anciens, cle) = un_ancien_document(&d);
-    // Le document courant : la même clé — le même chemin —, d'autres octets.
+    // Le document courant : la même clé, d'autres octets. Deux fichiers posés n'ont plus la même
+    // clé (🐞 223) ; deux documents d'avant, ou écrits par un agent, peuvent l'avoir.
     let photo = png(&d, "photo.png", 200);
     let octets_courants = std::fs::read(&photo).expect("la photo");
     let courant = d.join("courant.glucose");
     let mut app = application(&d);
     app.save_to(courant.clone());
-    app.importer_des_fichiers(std::slice::from_ref(&photo));
+    app.disque.objets.poser(&cle, Source::Fichier(photo));
+    let mut image = BoardImage::new("img-prise", 0.0, 0.0, 200.0, 200.0);
+    image.src = Some(cle.clone());
+    let tableau = app.store.project.active_board_id.clone();
+    app.store.add_image(&tableau, image);
     image_suivante(&mut app);
+    assert!(app.disque.objets.est_scellee(&cle), "le témoin : prise ici");
 
     app.ajouter_un_document(&ancien);
     assert_eq!(onglets(&app), ["Canvas Principal", "ancien"]);
@@ -89,15 +99,15 @@ fn test_un_document_ajoute_emporte_ses_images_meme_sous_une_cle_prise() {
     );
 }
 
-/// **Une même image n'entre qu'une fois** : sa clé est déjà là avec les mêmes octets, elle
-/// se garde. Et l'ajout est un geste, qu'un `Ctrl+Z` retire.
+/// **Une même image n'entre qu'une fois** : le document ajouté deux fois, sa clé est déjà là avec
+/// les mêmes octets, elle se garde. Et l'ajout est un geste, qu'un `Ctrl+Z` retire.
 #[test]
 fn test_une_meme_image_garde_sa_cle_et_l_ajout_se_defait() {
     let d = dossier("ajout-meme-image");
     let (ancien, _, cle) = un_ancien_document(&d);
     let mut app = application(&d);
     app.save_to(d.join("courant.glucose"));
-    app.importer_des_fichiers(&[PathBuf::from(&cle)]);
+    app.ajouter_un_document(&ancien);
     image_suivante(&mut app);
 
     app.ajouter_un_document(&ancien);
@@ -108,7 +118,7 @@ fn test_une_meme_image_garde_sa_cle_et_l_ajout_se_defait() {
     );
     assert!(app.ui.toast_message().is_some_and(|m| m.contains("ajouté")));
     assert!(app.store.undo(), "un geste");
-    assert_eq!(onglets(&app), ["Canvas Principal"]);
+    assert_eq!(onglets(&app), ["Canvas Principal", "ancien"]);
 }
 
 /// **Le document courant s'ajoute à lui-même** — le lire ne demande pas de l'écrire — et un
@@ -244,7 +254,7 @@ fn test_un_document_a_l_image_scellee_vide_s_ajoute_entier() {
     let (venue, _) = contenu_actif(&app);
     let venue = venue.expect("l'image est venue");
     assert!(app.disque.objets.introuvable(&venue), "ni vide, ni devinée");
-    retrouver(&mut app, &venue);
+    let venue = retrouver(&mut app, &venue, &d.join("colle.png"));
     image_suivante(&mut app);
     assert!(app.disque.objets.est_scellee(&venue), "et scellée ici");
     assert_eq!(app.disque.objets.lire(&venue).as_deref(), Some(&octets[..]));

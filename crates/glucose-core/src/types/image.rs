@@ -168,6 +168,19 @@ impl BoardImage {
         src.into_iter().chain(self.affiche.as_deref())
     }
 
+    /// **Le dossier d'où elle vient, sans son nom** (fiche 474) : ce que la clé d'un fichier posé
+    /// (`fichier:<dossier>/<empreinte>/<nom>`) en garde. Deux photos du même dossier disent le même.
+    pub fn dossier_d_origine(&self) -> Option<&str> {
+        let suite = self
+            .src
+            .as_deref()?
+            .strip_prefix(Self::PREFIXE_D_UN_FICHIER)?;
+        suite.split_once('/').map(|(dossier, _)| dossier)
+    }
+
+    /// Ce qui ouvre la clé d'un fichier posé.
+    pub const PREFIXE_D_UN_FICHIER: &str = "fichier:";
+
     /// **Son nom** (fiche 225) : le nom du fichier d'où elle vient, le dernier morceau de son
     /// chemin ou de son adresse. Une clé qui n'est pas un chemin — une image collée
     /// (`collee:…`), détourée (`detouree:…`) — n'en a pas : elle n'est venue d'aucun fichier.

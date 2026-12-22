@@ -54,6 +54,17 @@ pub(crate) fn png(d: &Path, nom: &str, teinte: u8) -> PathBuf {
     chemin
 }
 
+/// **La clé de ce fichier déposé** (🐞 223) : celle que porte la dernière photo posée sous son nom.
+pub(crate) fn cle_posee(app: &GlucoseApp, chemin: &Path) -> String {
+    let nom = chemin.file_name().and_then(|n| n.to_str());
+    let images = app.store.project.toutes_les_images();
+    (images.filter_map(|i| i.src.as_deref()))
+        .filter(|c| c.starts_with("fichier:") && crate::persist::objets::nom_garde(c) == nom)
+        .last()
+        .map(str::to_string)
+        .expect("ce fichier est posé")
+}
+
 pub(crate) fn rouvrir(d: &Path, chemin: &Path) -> GlucoseApp {
     let mut autre = application(d);
     autre.open_from(chemin.to_path_buf());
@@ -92,7 +103,7 @@ fn test_une_image_deposee_est_scellee_et_survit_a_son_fichier() {
     app.save_to(chemin.clone());
     app.importer_des_fichiers(std::slice::from_ref(&source));
     image_suivante(&mut app);
-    let cle = source.to_string_lossy().into_owned();
+    let cle = cle_posee(&app, &source);
     assert!(
         app.disque.objets.est_scellee(&cle),
         "l'image est dans le document"

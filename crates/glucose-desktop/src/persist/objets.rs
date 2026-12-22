@@ -25,8 +25,8 @@
 use glucose_core::hash::sha256;
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::PathBuf;
-use std::sync::{Arc, Condvar, Mutex, RwLock};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock};
 
 /// D'où lire les octets d'une image.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -171,6 +171,8 @@ pub struct Objets {
     table: RwLock<HashMap<String, Source>>,
     /// Le fichier qui porte les tranches : le document ouvert, ou son brouillon.
     document: RwLock<Option<PathBuf>>,
+    /// Ce que ce lancement mêle à la clé de chaque fichier posé ([`cle_d_un_fichier`]).
+    sel: OnceLock<[u8; 32]>,
 }
 
 impl Objets {
@@ -178,12 +180,12 @@ impl Objets {
         Arc::new(Self::default())
     }
 
-    /// Oublie tout : un autre document s'ouvre.
-    pub fn vider(&self) {
-        if let Ok(mut t) = self.table.write() {
-            t.clear();
-        }
+    /// Oublie tout, et rend les clés oubliées : un autre document s'ouvre, qui peut porter les
+    /// mêmes pour d'autres octets.
+    pub fn vider(&self) -> Vec<String> {
         self.porter(None);
+        let table = self.table.write().map(|mut t| std::mem::take(&mut *t));
+        table.unwrap_or_default().into_keys().collect()
     }
 
     /// Le fichier dont les tranches sont lues désormais. Un « Enregistrer sous » copie le
@@ -243,10 +245,14 @@ impl Objets {
         }
     }
 
-    /// **Un fichier que la main d'ici vient de poser** : sa clé est son chemin. Une clé que le
-    /// registre ne connaît pas n'est jamais un chemin : rien ne se lit sur la foi du document.
-    pub fn poser_un_fichier(&self, cle: &str) {
-        self.poser_s_il_manque(cle, Source::Fichier(PathBuf::from(cle)));
+    /// **Un fichier que la main d'ici vient de poser**, et la clé que son nœud portera (🐞 223).
+    /// Une clé que le registre ne connaît pas ne se lit jamais : rien ne se lit sur la foi du
+    /// document.
+    #[must_use = "la clé du fichier posé : le nœud la porte"]
+    pub fn poser_un_fichier(&self, chemin: &str) -> String {
+        let cle = cle_d_un_fichier(self.sel.get_or_init(un_sel), Path::new(chemin));
+        self.poser_s_il_manque(&cle, Source::Fichier(PathBuf::from(chemin)));
+        cle
     }
 
     /// Le même, qui reste dehors ([`Source::Dehors`]).
@@ -374,6 +380,63 @@ impl Objets {
     }
 }
 
+/// **La clé d'un fichier posé** (🐞 223) : `fichier:<dossier>/<empreinte>/<nom>`.
+///
+/// Elle était son chemin. Une image retouchée puis redéposée gardait donc sa clé, et montrait
+/// l'ancienne ; deux appareils aux mêmes chemins partageaient une clé pour deux images ; et le nom
+/// de ses dossiers partait chez les autres. L'empreinte mêle le chemin, la taille, la date et le sel
+/// du lancement : le même fichier posé deux fois garde sa clé, retouché il en prend une autre, et
+/// aucun autre appareil ne la refait. **Aucun octet du fichier ne se lit** : une vidéo de plusieurs
+/// gigaoctets se pose aussi vite. Les octets pareils ne s'écrivent toujours qu'une fois : le scribe
+/// les reconnaît à leur empreinte.
+///
+/// `<dossier>` est l'empreinte salée de son dossier : « Ordonner » par chemin garde ensemble les
+/// photos d'un même dossier, sans que la clé en dise le nom.
+fn cle_d_un_fichier(sel: &[u8; 32], chemin: &Path) -> String {
+    let fiche = std::fs::metadata(chemin).ok();
+    let date = (fiche.as_ref())
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    let mut graine = sel.to_vec();
+    graine.extend(fiche.map_or(0, |m| m.len()).to_le_bytes());
+    graine.extend(date.to_le_bytes());
+    graine.extend(chemin.to_string_lossy().as_bytes());
+    let hexa = |graine: &[u8], n: usize| -> String {
+        let empreinte = sha256(graine);
+        empreinte[..n].iter().map(|o| format!("{o:02x}")).collect()
+    };
+    let empreinte = hexa(&graine, 16);
+    let mut dossier = sel.to_vec();
+    let parent = chemin.parent().unwrap_or(Path::new(""));
+    dossier.extend(parent.to_string_lossy().as_bytes());
+    let dossier = hexa(&dossier, 4);
+    let nom = chemin.file_name().and_then(|n| n.to_str());
+    format!(
+        "{PREFIXE_D_UN_FICHIER}{dossier}/{empreinte}/{}",
+        nom.unwrap_or("image")
+    )
+}
+
+/// Ce qui ouvre la clé d'un fichier posé.
+const PREFIXE_D_UN_FICHIER: &str = glucose_core::types::BoardImage::PREFIXE_D_UN_FICHIER;
+
+/// **Le nom du fichier que cette clé garde** : celui d'un fichier posé, ou d'un chemin d'avant.
+/// Une image collée ou détourée n'en a pas.
+pub fn nom_garde(cle: &str) -> Option<&str> {
+    let nomme = cle.starts_with(PREFIXE_D_UN_FICHIER) || Path::new(cle).is_absolute();
+    nomme.then(|| cle.rsplit(['/', '\\']).next()).flatten()
+}
+
+/// Le sel d'un lancement. Sans hasard du système, l'heure et le processus : il sépare deux
+/// lancements, il ne garde aucun secret.
+fn un_sel() -> [u8; 32] {
+    crate::plateforme::hasard::octets().unwrap_or_else(|_| {
+        let heure = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+        sha256(format!("{}:{}", heure.as_nanos(), std::process::id()).as_bytes())
+    })
+}
+
 /// **Les octets d'une tranche de ce fichier**, s'ils ont l'empreinte annoncée — `None` sinon :
 /// une tranche abîmée se dessine introuvable, jamais avec les octets d'une autre image.
 pub fn lire_une_tranche(
@@ -388,3 +451,6 @@ pub fn lire_une_tranche(
     f.read_exact(&mut octets).ok()?;
     (sha256(&octets) == *empreinte).then_some(octets)
 }
+
+#[cfg(test)]
+mod tests;

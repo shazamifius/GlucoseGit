@@ -116,10 +116,8 @@ pub(super) fn ce_qui_change(lot: &Project) -> Option<String> {
 /// « image » ; et l'extension que la signature de ses octets dit — un PNG nommé `.jpg` serait
 /// refusé par plus d'une application.
 fn nom_du_fichier(cle: &str, octets: &[u8]) -> String {
-    let base = Path::new(cle)
-        .is_absolute()
-        .then(|| Path::new(cle).file_stem().and_then(|s| s.to_str()))
-        .flatten()
+    let base = crate::persist::objets::nom_garde(cle)
+        .and_then(|nom| Path::new(nom).file_stem()?.to_str())
         .unwrap_or("image");
     format!("{base}.{}", extension_de(octets).0)
 }

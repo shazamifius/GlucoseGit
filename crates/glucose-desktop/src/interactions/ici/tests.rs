@@ -3,7 +3,9 @@
 
 use super::est_dans;
 use crate::app::GlucoseApp;
-use crate::persist::disque::tests::{application, dossier, image_suivante, png, rouvrir};
+use crate::persist::disque::tests::{
+    application, cle_posee, dossier, image_suivante, png, rouvrir,
+};
 use crate::persist::objets::Source;
 use crate::ui::question::Reponse;
 use glucose_core::types::BoardImage;
@@ -34,7 +36,7 @@ fn ici_1_un_document_recu_ne_lit_pas_le_fichier_qu_il_nomme() {
     app.drop_files(std::slice::from_ref(&posee));
     image_suivante(&mut app);
     assert!(
-        app.disque.objets.est_scellee(&cle(&posee)),
+        app.disque.objets.est_scellee(&cle_posee(&app, &posee)),
         "le témoin du dépôt"
     );
     drop(app);
@@ -67,7 +69,7 @@ fn ici_1_un_document_recu_ne_lit_pas_le_fichier_qu_il_nomme() {
     app.relier_au_fichier(&board, "nommee", &temoin);
     image_suivante(&mut app);
     assert!(
-        objets.est_scellee(&cle(&temoin)),
+        objets.est_scellee(&cle_posee(&app, &temoin)),
         "choisi à la main, il entre"
     );
     assert!(porte(&document));
@@ -230,7 +232,7 @@ fn ici_9_ce_qui_est_pose_ne_vaut_que_dans_son_document() {
     assert!(sert(&app), "avant tout fichier");
     app.save_to(a.clone());
     image_suivante(&mut app);
-    assert!(app.disque.objets.est_scellee(&cle(&photo)) && sert(&app));
+    assert!(app.disque.objets.est_scellee(&cle_posee(&app, &photo)) && sert(&app));
 
     app.adopter_un_document_vierge();
     nommer(&mut app, &photo);
@@ -298,12 +300,12 @@ fn ici_7_seul_ce_qui_se_montre_entre_au_document() {
     std::fs::write(&texte, b"rien qu'un texte").expect("un fichier");
     let mut app = application(&d);
     app.save_to(d.join("a.glucose"));
-    app.disque.objets.poser_un_fichier(&cle(&texte));
-    nommer(&mut app, &texte);
+    let posee = app.disque.objets.poser_un_fichier(&cle(&texte));
+    nommer(&mut app, Path::new(&posee));
     image_suivante(&mut app);
-    assert!(!app.disque.objets.est_scellee(&cle(&texte)));
+    assert!(!app.disque.objets.est_scellee(&posee));
     let bonne = png(&d, "bonne.png", 5);
     app.drop_files(std::slice::from_ref(&bonne));
     image_suivante(&mut app);
-    assert!(app.disque.objets.est_scellee(&cle(&bonne)));
+    assert!(app.disque.objets.est_scellee(&cle_posee(&app, &bonne)));
 }

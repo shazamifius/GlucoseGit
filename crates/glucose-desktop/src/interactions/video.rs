@@ -100,17 +100,13 @@ impl GlucoseApp {
         };
         self.store.begin_live_edit();
         for (path, (x, y)) in poses {
-            self.poser_la_video(board, path, (x.to_f64(), y.to_f64()), a_cote);
+            let cle = self.poser_la_video(board, path, (x.to_f64(), y.to_f64()), a_cote);
+            // Dans le document, une copie reçue y est deux fois : elle se retire une fois scellée.
+            if let Some(cle) = cle.filter(|_| !a_cote && self.est_recue(path)) {
+                self.depot.a_retirer.push((cle, path.clone()));
+            }
         }
         self.store.end_live_edit();
-        // Dans le document, une copie reçue y est deux fois : elle se retire une fois scellée.
-        if !a_cote {
-            let recues: Vec<PathBuf> = (poses.iter().map(|(p, _)| p))
-                .filter(|p| self.est_recue(p))
-                .cloned()
-                .collect();
-            self.depot.a_retirer.extend(recues);
-        }
         self.sonder();
     }
 
@@ -138,8 +134,8 @@ impl GlucoseApp {
     /// document ne dépend plus d'elles. Une copie dont le document s'est fermé avant reste.
     pub(crate) fn retirer_les_copies_scellees(&mut self) {
         let objets = &self.disque.objets;
-        self.depot.a_retirer.retain(|chemin| {
-            let scellee = chemin.to_str().is_some_and(|cle| objets.est_scellee(cle));
+        self.depot.a_retirer.retain(|(cle, chemin)| {
+            let scellee = objets.est_scellee(cle);
             if scellee {
                 retirer(chemin);
             }
@@ -152,9 +148,18 @@ impl GlucoseApp {
         (self.depot.recues.as_deref()).is_some_and(|dossier| chemin.starts_with(dossier))
     }
 
-    fn poser_la_video(&mut self, board: &str, path: &Path, ou: (f64, f64), a_cote: bool) {
-        let Some(src) = path.to_str().map(str::to_string) else {
-            return;
+    /// Pose cette vidéo, et rend sa clé : son chemin à côté, celle d'un fichier posé sinon.
+    fn poser_la_video(
+        &mut self,
+        board: &str,
+        path: &Path,
+        ou: (f64, f64),
+        a_cote: bool,
+    ) -> Option<String> {
+        let chemin = path.to_str()?;
+        let src = match a_cote {
+            true => chemin.to_string(),
+            false => self.disque.objets.poser_un_fichier(chemin),
         };
         let taille = crate::interactions::clipboard::taille_posee(FORME_D_ATTENTE);
         let id = self.store.generate_id("img");
@@ -167,18 +172,16 @@ impl GlucoseApp {
                 size_bytes: std::fs::metadata(path).ok().map(|m| m.len()),
             });
         }
-        if !a_cote {
-            self.disque.objets.poser_un_fichier(&src);
-        }
         if a_cote {
             img.affiche = Some(self.promettre_l_affiche(&img.id, &src));
             self.retenir_une_video_posee(&src);
         }
-        img.src = Some(src);
+        img.src = Some(src.clone());
         (img.original_width, img.original_height) = FORME_D_ATTENTE;
         img.is_video = true;
         img.video.a_cote = a_cote;
         self.store.add_image(board, img);
+        Some(src)
     }
 
     /// **L'affiche d'une vidéo gardée à côté** (fiche 195) : sa clé, promise au registre avant le

@@ -138,8 +138,8 @@ impl GlucoseApp {
                 });
             }
         };
-        self.disque.objets.poser_un_fichier(path_str);
-        Ok(self.poser_une_image(board, path_str.to_string(), (w, h), (x, y)))
+        let cle = self.disque.objets.poser_un_fichier(path_str);
+        Ok(self.poser_une_image(board, cle, (w, h), (x, y)))
     }
 
     /// **Pose une image de dimensions connues** sous cette clé, et rend sa largeur : un fichier

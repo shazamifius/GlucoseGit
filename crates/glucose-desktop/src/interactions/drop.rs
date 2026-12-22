@@ -335,7 +335,8 @@ impl GlucoseApp {
         placed
     }
 
-    /// **Le seul message d'un dépôt**, quel qu'il soit : posé, raté, ou remplacé.
+    /// **Le seul message d'un dépôt**, quel qu'il soit : posé, raté, ou remplacé ; et d'un départ qui
+    /// change un fichier.
     pub(crate) fn dire_le_depot(&mut self, message: String) {
         self.ui.show_toast(message);
     }

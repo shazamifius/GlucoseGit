@@ -17,4 +17,12 @@ impl Magasin {
         self.echecs.remove(src);
         self.tournees.remove(src);
     }
+
+    /// **Le document qui portait cette clé se quitte** : ses pixels s'oublient, et sa vidéo s'arrête.
+    pub fn quitter(&mut self, src: &str) {
+        self.oublier(src);
+        self.introuvables.remove(src);
+        self.videos.remove(src);
+        self.videos_muettes.remove(src);
+    }
 }

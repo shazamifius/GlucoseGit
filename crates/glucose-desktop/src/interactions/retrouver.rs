@@ -66,19 +66,23 @@ impl GlucoseApp {
         };
         let taille = std::fs::metadata(chemin).ok().map(|m| m.len());
         let a_cote = self.store.image(board, id).is_some_and(|i| i.video.a_cote);
-        match a_cote {
-            true => self.retenir_une_video_posee(texte),
+        // À côté, elle reste liée à son chemin ; sinon elle entre au document sous sa clé.
+        let cle = match a_cote {
+            true => {
+                self.retenir_une_video_posee(texte);
+                texte.to_string()
+            }
             false => self.disque.objets.poser_un_fichier(texte),
-        }
+        };
         let avant = (self.store.image(board, id)).and_then(|i| i.src.clone());
-        let perdue = avant.is_some_and(|c| c == texte || self.disque.objets.introuvable(&c));
+        let perdue = avant.is_some_and(|c| c == cle || self.disque.objets.introuvable(&c));
         // Une image qui n'est pas liée suit aussi le fichier qu'on lui montre, s'il lui en manque un.
-        if !self.store.relier_au_fichier(board, id, texte, taille) && perdue {
+        if !self.store.relier_au_fichier(board, id, &cle, taille) && perdue {
             self.store
-                .update_image(board, id, |i| i.src = Some(texte.to_string()));
+                .update_image(board, id, |i| i.src = Some(cle.clone()));
         }
         self.sceller_ce_qui_attend();
-        self.renderer.magasin.octets_arrives(texte);
+        self.renderer.magasin.octets_arrives(&cle);
         self.sonder();
     }
 }

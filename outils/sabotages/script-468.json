@@ -2,8 +2,8 @@
  {
   "nom": "468 — le langage du bloc ne compte plus",
   "fichier": "crates/glucose-core/src/file_kind.rs",
-  "avant": "strip_prefix(\"```\")? != langage",
-  "apres": "strip_prefix(\"```\")?.is_empty()",
+  "avant": "        .strip_prefix(langage)?\n",
+  "apres": "        .trim_start_matches(char::is_alphanumeric)\n",
   "cmd": [
    "nix",
    "develop",

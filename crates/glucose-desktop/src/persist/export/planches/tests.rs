@@ -18,10 +18,7 @@ fn poser(app: &mut GlucoseApp, dossier: &Dossier, (id, rvb): (&str, [u8; 3]), ce
     let mut img = BoardImage::new(id, centre.0, centre.1, 60.0, 60.0);
     img.original_width = 100.0;
     img.original_height = 100.0;
-    app.disque
-        .objets
-        .poser_un_fichier(&fichier.to_string_lossy());
-    img.src = Some(fichier.to_string_lossy().into_owned());
+    img.src = Some((app.disque.objets).poser_un_fichier(&fichier.to_string_lossy()));
     app.store.add_image(&board, img);
 }
 

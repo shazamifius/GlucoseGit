@@ -96,8 +96,15 @@ fn b1_ce_qui_manque_se_reconnait() {
         manque(&app.disque.objets, &cle),
         "un fichier que nul n'a posé"
     );
-    app.disque.objets.poser_un_fichier(&cle);
-    assert!(!manque(&app.disque.objets, &cle), "un fichier posé se lit");
+    let posee = app.disque.objets.poser_un_fichier(&cle);
+    assert!(
+        !manque(&app.disque.objets, &posee),
+        "un fichier posé se lit"
+    );
+    assert!(
+        manque(&app.disque.objets, &cle),
+        "sous sa clé, pas son chemin"
+    );
     let _ = std::fs::remove_file(fichier);
 }
 
@@ -603,7 +610,7 @@ fn ici_5_la_cle_d_un_autre_n_est_pas_un_chemin_d_ici() {
     assert!(objets.lire(&temoin).is_none(), "ni lu");
     assert!(manque(&objets, &temoin), "ses octets s'attendent d'elle");
 
-    objets.poser_un_fichier(&posee);
+    let posee = objets.poser_un_fichier(&posee);
     while ordres.try_recv().is_ok() {}
     app.une_lettre_qui_passe(d_alice(demande(&[&temoin, &dehors, &posee], false)));
     let partie = std::iter::from_fn(|| lettre_partie(&ordres, AU_PLUS))

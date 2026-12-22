@@ -41,9 +41,17 @@ fn par_nom(a: &BoardImage, b: &BoardImage) -> Ordering {
 }
 
 /// Par le chemin entier, comme un explorateur ; une image sans fichier après, dans l'ordre d'ajout.
+/// La clé d'un fichier posé ne nomme pas son dossier (fiche 474) : les photos d'un même dossier
+/// restent ensemble, rangées par leur nom. Celles d'un document d'avant, dont la clé est le chemin,
+/// se rangent comme hier, devant : mêlées aux autres, les deux ordres se contrediraient.
 fn par_chemin(a: &BoardImage, b: &BoardImage) -> Ordering {
     match (chemin(a), chemin(b)) {
-        (Some(x), Some(y)) => comparer_les_noms(x, y),
+        (Some(x), Some(y)) => match (a.dossier_d_origine(), b.dossier_d_origine()) {
+            (Some(d), Some(e)) => d.cmp(e).then_with(|| par_nom(a, b)),
+            (None, Some(_)) => Ordering::Less,
+            (Some(_), None) => Ordering::Greater,
+            (None, None) => comparer_les_noms(x, y),
+        },
         (Some(_), None) => Ordering::Less,
         (None, Some(_)) => Ordering::Greater,
         (None, None) => par_ajout(a, b),
@@ -158,6 +166,57 @@ mod tests {
             ids(&triees),
             ["img-4", "img-3", "img-1", "img-2", "img-9"],
             "le nom seul dirait a, b, z ; sans fichier, par ajout"
+        );
+    }
+
+    #[test]
+    fn par_chemin_un_dossier_qui_ne_dit_pas_son_nom() {
+        let images = [
+            image("img-1", Some("fichier:b7/11/a.png")),
+            image("img-2", Some("fichier:a3/99/photo 10.png")),
+            image("img-3", Some("fichier:b7/00/z.png")),
+            image("img-4", Some("fichier:a3/ff/photo 2.png")),
+        ];
+        let triees = trier(&images, OrganizeSort::Chemin);
+        assert_eq!(
+            ids(&triees),
+            ["img-4", "img-2", "img-1", "img-3"],
+            "chaque dossier ensemble, par le nom dedans"
+        );
+    }
+
+    #[test]
+    fn par_chemin_un_document_d_avant_se_range_comme_hier() {
+        let images = [
+            image("img-1", Some("fichier:b7/11/a.png")),
+            image("img-2", Some("https://un.site/a.png")),
+            image("img-3", Some("fichier:a3/99/b.png")),
+            image("img-4", Some("/photos/10/a.png")),
+            image("img-5", Some("C:\\Images\\a.png")),
+            image("img-6", Some("fichier:sans\\a.png")),
+            image("img-7", Some("/photos/2/z.png")),
+            image("img-8", Some("collee:9")),
+        ];
+        let hier = |a: &&BoardImage, b: &&BoardImage| {
+            comparer_les_noms(a.src.as_deref().unwrap(), b.src.as_deref().unwrap())
+        };
+        let mut avant: Vec<_> = images.iter().filter(|i| chemin(i).is_some()).collect();
+        avant.retain(|i| i.dossier_d_origine().is_none());
+        avant.sort_by(hier);
+        let mut attendu: Vec<_> = avant.iter().map(|i| i.id.as_str()).collect();
+        attendu.extend(["img-3", "img-1", "img-8"]);
+        for tour in 0..images.len() {
+            let mut images = images.clone();
+            images.rotate_left(tour);
+            assert_eq!(
+                ids(&trier(&images, OrganizeSort::Chemin)),
+                attendu,
+                "les chemins d'avant comme hier, puis dossier par dossier, puis les collées"
+            );
+        }
+        assert!(
+            attendu.iter().position(|i| *i == "img-7") < attendu.iter().position(|i| *i == "img-4"),
+            "le dossier 2 avant le dossier 10"
         );
     }
 

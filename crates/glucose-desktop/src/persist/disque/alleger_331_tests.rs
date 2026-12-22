@@ -67,7 +67,7 @@ fn un_document(d: &Path, nom: &str) -> (GlucoseApp, PathBuf, (String, Vec<u8>)) 
     // Après ce qui rapetisse : l'image change de place dans le fichier allégé.
     app.importer_des_fichiers(std::slice::from_ref(&source));
     image_suivante(&mut app);
-    let cle = source.to_string_lossy().into_owned();
+    let cle = super::tests::cle_posee(&app, &source);
     std::fs::remove_file(&source).unwrap();
     (app, chemin, (cle, octets))
 }

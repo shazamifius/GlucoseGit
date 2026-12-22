@@ -72,7 +72,8 @@ impl SortType {
             Self::LumDesc => "Clair → Sombre",
             Self::Name => "Nom",
             Self::Added => "Ordre d'ajout",
-            Self::Path => "Chemin",
+            // La clé d'un fichier posé ne nomme pas son dossier (fiche 474) : ce tri les garde ensemble.
+            Self::Path => "Dossier",
             Self::Random => "Hasard",
         }
     }

@@ -236,10 +236,7 @@ fn test_p5_une_photo_porte_ses_octets_d_origine() {
     let board = app.store.project.active_board_id.clone();
     let mut img = BoardImage::new("rouge", 0.0, 0.0, 100.0, 100.0);
     (img.original_width, img.original_height) = (10.0, 10.0);
-    app.disque
-        .objets
-        .poser_un_fichier(&fichier.to_string_lossy());
-    img.src = Some(fichier.to_string_lossy().into_owned());
+    img.src = Some((app.disque.objets).poser_un_fichier(&fichier.to_string_lossy()));
     app.store.add_image(&board, img);
     app.store.clear_selection();
     let svg = app
