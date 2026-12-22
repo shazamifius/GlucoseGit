@@ -195,6 +195,7 @@ class SaboteurInterrompu(unittest.TestCase):
         p = self.saboteur()
         self.assertTrue(attendre(lambda: "SABOTE" in self.lire()))
         gardien = next(int(n) for n in filter(str.isdigit, os.listdir("/proc")) if self.est_le_gardien(n, p.pid))
+        self.addCleanup(self.finir, gardien)
         os.kill(gardien, signal.SIGSTOP)
         os.kill(p.pid, signal.SIGKILL)
         p.wait()
@@ -207,6 +208,15 @@ class SaboteurInterrompu(unittest.TestCase):
         os.kill(gardien, signal.SIGCONT)
         self.assertIn("TÉMOIN QUI TIENT", suivant.communicate(timeout=20)[0])
         self.assertEqual(self.lire(), INTACT)
+
+    @staticmethod
+    def finir(gardien):
+        """Une assertion qui tombe avant le SIGCONT laisserait un gardien arrêté pour toujours."""
+        for s in (signal.SIGCONT, signal.SIGKILL):
+            try:
+                os.kill(gardien, s)
+            except ProcessLookupError:
+                return
 
     @staticmethod
     def est_le_gardien(pid, pere):

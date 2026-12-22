@@ -15,8 +15,8 @@ session, attend la mort du saboteur — fin normale, erreur, signal, SIGKILL com
 le journal garde. Un gardien tué lui aussi laisse le journal : le saboteur suivant le remet en
 premier, avant tout autre geste.
 
-**Un seul saboteur par arbre** (fiche 455) : le 22/12, un second a pris le code saboté du premier pour
-l'original, et l'a remis. Le second refuse maintenant, et dit lequel tourne. Le verrou est celui du noyau
+**Un seul saboteur par arbre** (fiche 455) : un second avait pris le code saboté du premier pour
+l'original, et l'avait remis. Le second refuse maintenant, et dit lequel tourne. Le verrou est celui du noyau
 (`flock`) sur `target/saboteur.pid` : il se rend à la mort du programme, le fichier qui reste ne verrouille
 rien. **Le gardien le tient aussi** : un saboteur tué puis relancé attend que le code soit remis.
 """

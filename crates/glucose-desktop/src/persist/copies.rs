@@ -1,4 +1,4 @@
-//! **Les copies de secours se demandent** (sa réponse `text-ueph-3479`, 15/12 ; fiche 455).
+//! **Les copies de secours se demandent** (fiche 455).
 //!
 //! « Alléger » et « Réparer » rangent d'abord le fichier d'avant, entier, dans `recuperation/`.
 //! Elles y restaient pour toujours, sans un mot. Désormais Glucose demande : la garder trois
@@ -20,7 +20,7 @@
 //!
 //! # Pas en `.glucose`
 //!
-//! « quand utilisateur voudra faire ctrl O il poura semeler les pinceaux » : elle porte
+//! Dans la liste de Ctrl+O, une copie se prendrait pour le document lui-même : elle porte
 //! `.glucose-copie`. Déposée sur les onglets, elle s'ajoute comme un document ; ouverte, elle ne
 //! s'écrit jamais sur place.
 
@@ -32,7 +32,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 
 /// L'extension d'une copie de secours.
 pub const EXTENSION: &str = "glucose-copie";
-/// Trois jours, en millisecondes : son mot.
+/// Trois jours, en millisecondes : le temps de voir si le document neuf convient.
 const TROIS_JOURS: i64 = 3 * 24 * 3600 * 1000;
 
 pub(crate) const GARDER: Reponse = Reponse::Choix(0);

@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 
+mod derriere_une_copie;
 mod passage;
 
 /// Une application dont la boîte reçoit ce qu'une épreuve y dépose.

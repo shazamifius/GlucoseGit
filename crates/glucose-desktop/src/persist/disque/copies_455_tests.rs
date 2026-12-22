@@ -1,4 +1,4 @@
-//! **Les copies de secours se demandent** (sa réponse `text-ueph-3479` ; fiche 455) : après un
+//! **Les copies de secours se demandent** (fiche 455) : après un
 //! allègement ou une réparation, la question ; aucune copie ne part sans « Supprimer » ; gardée,
 //! elle revient au bout de trois jours ; ailleurs, elle s'écrit entière et celle d'ici reste.
 
