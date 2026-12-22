@@ -3,7 +3,7 @@
 //! hors du journal — sorti de `resize.rs`, qui passait les 600 lignes (fiche 124).
 
 use crate::app::GlucoseApp;
-use crate::renderer::card::text_card_fit_height;
+use crate::renderer::Renderer;
 use glucose_core::types::Annotation;
 
 impl GlucoseApp {
@@ -11,8 +11,7 @@ impl GlucoseApp {
     /// son texte. C'est une normalisation de chargement, pas une action de l'utilisateur —
     /// elle n'entre pas dans la pile d'undo, que `load_project` vient de vider.
     pub fn fit_all_text_cards(&mut self) {
-        let (typography, math) = (&self.renderer.typography, &self.renderer.math);
-        ajuster_les_cartes(&mut self.store.project.boards, typography, math);
+        ajuster_les_cartes(&mut self.store.project.boards, &self.renderer);
     }
 }
 
@@ -20,12 +19,13 @@ impl GlucoseApp {
 /// mesure l'élève si le texte en demande plus — et une carte qui grandit pousse sa membrane
 /// (TEXT-FIT-2). Hors journal : c'est ce que fait un document qu'on lit, avant qu'il ne devienne
 /// un geste (BOARDS-2) ou le document courant.
-pub(crate) fn ajuster_les_cartes(
-    boards: &mut [glucose_core::types::Board],
-    typography: &crate::typography::Typography,
-    math: &crate::renderer::math::MathRenderer,
-) {
+///
+/// **Chaque mesure est retenue** ([`crate::renderer::card::MisesEnPage::besoin`], 🐞 206) : le
+/// premier ordre d'un agent et la première copie de secours redemandent celle de tous les textes, et
+/// la refaisaient sur le fil de l'interface.
+pub(crate) fn ajuster_les_cartes(boards: &mut [glucose_core::types::Board], renderer: &Renderer) {
     use glucose_core::store::pousser::{hauteur_montree, murs_du_tableau, pousser_dans_le_tableau};
+    let polices = (&renderer.typography, &renderer.math);
     for board in boards {
         let mut grandies = Vec::new();
         // Les murs du dessin (🐞 202) : sans eux, la carte rouverte traversait la photo verrouillée
@@ -48,7 +48,7 @@ pub(crate) fn ajuster_les_cartes(
             *width = Some(w);
             // Au chargement aussi, la hauteur écrite dans le fichier est un plancher :
             // écraser détruirait à l'ouverture ce que l'utilisateur avait tiré en fermant.
-            let fit = text_card_fit_height(typography, math, text, w);
+            let fit = renderer.mises_en_page.besoin(polices, id, text, w);
             let ecrite = *height;
             // Jusqu'au premier mur sous lui, sans bouger (🐞 202, fiche 441) : ce qui dépasse
             // défile, comme le dessin le montre (192 A). La boîte que lit une IA est celle que

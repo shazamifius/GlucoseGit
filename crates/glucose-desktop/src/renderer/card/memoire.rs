@@ -51,6 +51,9 @@ pub struct MisesEnPage {
     image: Cell<u64>,
     /// La hauteur que demande chaque texte, par nœud : elle survit aux images ([`Self::besoin`]).
     besoins: RefCell<HashMap<Box<str>, Besoin>>,
+    /// Combien de fois un texte s'est vraiment mesuré ([`Self::besoin`]).
+    #[cfg(test)]
+    pub mesures: Cell<usize>,
 }
 
 /// La hauteur qu'un nœud demande, et pour quoi elle a été mesurée : l'empreinte de son texte, sa
@@ -122,6 +125,8 @@ impl MisesEnPage {
         if let Some(b) = connu.filter(|b| (b.texte, b.largeur) == cle) {
             return b.hauteur;
         }
+        #[cfg(test)]
+        self.mesures.set(self.mesures.get() + 1);
         let hauteur = super::text_card_fit_height(typographie, math, texte, largeur);
         let besoin = Besoin {
             texte: cle.0,

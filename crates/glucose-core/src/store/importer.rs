@@ -81,9 +81,17 @@ impl Store {
     ///
     /// Un document d'un seul onglet prend le nom `nom` ; ceux d'un document qui en a plusieurs
     /// s'appellent « `nom` — leur nom ».
-    pub fn importer_un_document(&mut self, mut doc: Project, nom: &str) -> Vec<String> {
+    ///
+    /// `preparer` reçoit ses tableaux sous leurs noms définitifs, avant que le geste ne les scelle.
+    pub fn importer_un_document(
+        &mut self,
+        mut doc: Project,
+        nom: &str,
+        preparer: impl FnOnce(&mut [Board]),
+    ) -> Vec<String> {
         let onglets_du_doc = racines(&doc.boards);
         let renommage = self.renommer_le_document(&mut doc);
+        preparer(&mut doc.boards);
         let onglets: Vec<String> = onglets_du_doc
             .iter()
             .filter_map(|id| renommage.0.get(id).cloned())

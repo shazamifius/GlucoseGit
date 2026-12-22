@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "🐞 206 — l'ouverture ne retient plus ses mesures",
+    "fichier": "crates/glucose-desktop/src/interactions/resize/ajuster.rs",
+    "avant": "let fit = renderer.mises_en_page.besoin(polices, id, text, w);",
+    "apres": "let fit = { let _ = &id; crate::renderer::card::text_card_fit_height(polices.0, polices.1, text, w) };",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_206"
+    ]
+  },
+  {
+    "nom": "🐞 206 — la mesure ne se retrouve jamais",
+    "fichier": "crates/glucose-desktop/src/renderer/card/memoire.rs",
+    "avant": "connu.filter(|b| (b.texte, b.largeur) == cle)",
+    "apres": "connu.filter(|b| (b.texte, b.largeur) == cle && b.hauteur < 0.0)",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_206"
+    ]
+  },
+  {
+    "nom": "🐞 206 — un document ajouté se mesure sous ses anciens noms",
+    "fichier": "crates/glucose-core/src/store/importer.rs",
+    "avant": "        let renommage = self.renommer_le_document(&mut doc);\n        preparer(&mut doc.boards);\n",
+    "apres": "        preparer(&mut doc.boards);\n        let renommage = self.renommer_le_document(&mut doc);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "test_un_document_tauri_s_ajoute_mesure_et_scelle"
+    ]
+  }
+]

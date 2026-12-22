@@ -122,7 +122,7 @@ fn test_chaque_reference_suit_sa_copie_et_aucun_identifiant_ne_se_heurte() {
     store.load_project(doc.clone());
     let n = store.project.boards.len();
     let d = store.project.domains.len();
-    store.importer_un_document(doc.clone(), "Import");
+    store.importer_un_document(doc.clone(), "Import", |_| {});
 
     let copie = &store.project.boards[n..];
     let (avant, apres) = (ids_des_tableaux(&doc.boards), ids_des_tableaux(copie));
@@ -154,7 +154,7 @@ fn test_l_import_est_un_seul_geste() {
     let doc = document_riche();
     let mut store = Store::new("courant");
     let avant = store.project.clone();
-    let onglets = store.importer_un_document(doc, "Ancien projet");
+    let onglets = store.importer_un_document(doc, "Ancien projet", |_| {});
     assert_eq!(
         onglets.len(),
         1,
@@ -176,7 +176,7 @@ fn test_plusieurs_onglets_gardent_leur_nom() {
     autre.rename_board(&premier, "Idées");
     autre.add_board("Sources");
     let mut store = Store::new("courant");
-    store.importer_un_document(autre.project, "Thèse");
+    store.importer_un_document(autre.project, "Thèse", |_| {});
     let noms: Vec<&str> = store.onglets().map(|(_, n, _)| n).collect();
     assert_eq!(
         noms,
@@ -198,7 +198,7 @@ fn test_une_reference_vers_un_absent_disparait() {
         *target_id = Some("t-orpheline".into());
     }
     autre.add_annotation(&ab, fleche);
-    store.importer_un_document(autre.project, "Autre");
+    store.importer_un_document(autre.project, "Autre", |_| {});
     let importee = store
         .project
         .boards
@@ -224,7 +224,7 @@ fn test_les_identifiants_importes_gardent_le_prefixe_de_leur_sorte() {
     doc.add_annotation(&b, Annotation::arrow("a", 0.0, 0.0, 5.0, 5.0));
     doc.add_annotation(&b, Annotation::membrane("m", 5000.0, 5000.0, 10.0, 10.0));
     let mut ici = Store::new("ici");
-    let onglets = ici.importer_un_document(doc.project.clone(), "importé");
+    let onglets = ici.importer_un_document(doc.project.clone(), "importé", |_| {});
     let neuf = ici
         .project
         .boards

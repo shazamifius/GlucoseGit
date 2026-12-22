@@ -47,11 +47,7 @@ pub const BUDGET_MS: f64 = 10.0;
 /// ne voit jamais —, et c'est la lueur découpée à la boîte (LUEUR-1) qui l'a révélé.
 pub fn ouvert(mut store: Store) -> Store {
     let renderer = Renderer::new();
-    crate::interactions::resize::ajuster_les_cartes(
-        &mut store.project.boards,
-        &renderer.typography,
-        &renderer.math,
-    );
+    crate::interactions::resize::ajuster_les_cartes(&mut store.project.boards, &renderer);
     store
 }
 

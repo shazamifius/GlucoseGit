@@ -24,8 +24,7 @@ fn contenu(boards: &[Board]) -> Vec<Board> {
 /// Ce que l'ajustement en fait, mesuré à part.
 fn ajuste(app: &crate::app::GlucoseApp) -> Vec<Board> {
     let mut boards = temoin().boards;
-    let (typo, math) = (&app.renderer.typography, &app.renderer.math);
-    crate::interactions::resize::ajuster_les_cartes(&mut boards, typo, math);
+    crate::interactions::resize::ajuster_les_cartes(&mut boards, &app.renderer);
     contenu(&boards)
 }
 
@@ -123,4 +122,35 @@ fn bug_202_rouvert_le_texte_s_arrete_au_mur_sans_bouger() {
         (boite.bottom() - (300.0 - ECART)).abs() < 1e-6,
         "il ne s'arrête pas au mur : {boite:?}"
     );
+}
+
+/// **🐞 206 — l'ouverture mesure chaque texte une fois, et c'est la dernière** : le premier ordre
+/// d'un agent et la première copie de secours, sur le fil de l'interface, n'en remesurent aucun.
+#[test]
+fn test_206_l_ouverture_mesure_chaque_texte_une_seule_fois() {
+    let d = dossier("adopter-206");
+    let mut app = application(&d);
+    let mesures = |app: &crate::app::GlucoseApp| app.renderer.mises_en_page.mesures.take();
+    mesures(&app);
+    app.adopter_le_projet(temoin(), Memoire::default());
+    let textes = (app.store.project.boards.iter())
+        .flat_map(|b| &b.annotations)
+        .filter(|a| matches!(a, glucose_core::types::Annotation::Text { .. }))
+        .count();
+    assert!(textes > 0, "le témoin a des textes");
+    assert_eq!(mesures(&app), textes, "à l'ouverture, chacun une fois");
+
+    // Des images passent, qui oublient les mises en page hors de l'écran.
+    app.renderer.mises_en_page.nouvelle_image();
+    app.renderer.mises_en_page.nouvelle_image();
+    let tableaux: Vec<String> = (app.store.project.boards.iter())
+        .map(|b| b.id.clone())
+        .collect();
+    for b in &tableaux {
+        app.poser_les_hauteurs_montrees(b);
+    }
+    assert_eq!(mesures(&app), 0, "le premier ordre d'un agent");
+    app.renderer.projet_tel_que_montre(&app.store.project);
+    assert_eq!(mesures(&app), 0, "la première copie de secours");
+    let _ = std::fs::remove_dir_all(&d);
 }

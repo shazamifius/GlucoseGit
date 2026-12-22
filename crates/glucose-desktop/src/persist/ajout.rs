@@ -12,7 +12,8 @@
 //!   empreinte — jusqu'à ce que le scribe les copie dans celui-ci, au geste. Une clé déjà
 //!   prise ici par d'autres octets est renommée d'après leur empreinte : deux images ne se
 //!   confondent jamais, et une même image n'entre qu'une fois ;
-//! * **ses cartes** se mesurent avant le geste, pour qu'il porte déjà leur hauteur.
+//! * **ses cartes** se mesurent avant le geste, pour qu'il porte déjà leur hauteur, et sous leurs
+//!   noms d'ici, pour que cette mesure soit la dernière (🐞 206).
 
 use super::objets::Source;
 use crate::app::GlucoseApp;
@@ -43,10 +44,11 @@ impl GlucoseApp {
             |n| n.to_string_lossy().into_owned(),
         );
         let message = match self.lire_un_document_a_ajouter(chemin) {
-            Ok((mut projet, manquantes)) => {
-                let (typo, math) = (&self.renderer.typography, &self.renderer.math);
-                crate::interactions::resize::ajuster_les_cartes(&mut projet.boards, typo, math);
-                let onglets = self.store.importer_un_document(projet, &nom);
+            Ok((projet, manquantes)) => {
+                let renderer = &self.renderer;
+                let onglets = (self.store).importer_un_document(projet, &nom, |tableaux| {
+                    crate::interactions::resize::ajuster_les_cartes(tableaux, renderer);
+                });
                 let mut m = format!("« {nom} » ajouté — {} onglet(s)", onglets.len());
                 if manquantes > 0 {
                     m.push_str(&format!(

@@ -173,12 +173,17 @@ fn test_un_document_tauri_s_ajoute_mesure_et_scelle() {
         hauteur.is_some_and(|h| h > 0.0),
         "la carte est mesurée : {hauteur:?}"
     );
+    let id = b.id.clone();
     let cle = b.images[0].src.clone().expect("l'image a une clé");
     image_suivante(&mut app);
     assert!(
         app.disque.objets.est_scellee(&cle),
         "scellée dans ce document"
     );
+    // Mesurée sous son nom d'ici : le premier ordre d'un agent ne la remesure pas (🐞 206).
+    app.renderer.mises_en_page.mesures.set(0);
+    app.poser_les_hauteurs_montrees(&id);
+    assert_eq!(app.renderer.mises_en_page.mesures.get(), 0, "remesurée");
 }
 
 /// **Lâché sur la barre d'onglets, un document s'ajoute** ; lâché sur le canevas, il se pose

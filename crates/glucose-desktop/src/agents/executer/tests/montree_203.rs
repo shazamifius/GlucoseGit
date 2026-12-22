@@ -102,7 +102,8 @@ fn bug_203_un_texte_grandi_se_deplace_a_sa_taille_montree() {
     assert!(!t.overlaps(voisin), "{t:?} sur {voisin:?}");
 }
 
-/// **Ce que coûte la pose des hauteurs, par ordre** : 10 000 textes différents, 25 murs.
+/// **Ce que coûte la pose des hauteurs, par ordre**, sur un document qu'on vient d'ouvrir (🐞 206) :
+/// 10 000 textes différents, 25 murs.
 /// `cargo test --release -p glucose-desktop --lib -- --ignored --nocapture mesure_203`.
 #[test]
 #[ignore = "une mesure, en version optimisée"]
@@ -121,6 +122,9 @@ fn mesure_203_le_cout_par_ordre() {
         mur.locked = true;
         app.store.add_image(&b, mur);
     }
+    let d = std::time::Instant::now();
+    app.fit_all_text_cards();
+    let ouverture = d.elapsed().as_secs_f64() * 1e3;
     let mut temps: Vec<f64> = (0..101)
         .map(|_| {
             // Une image passe entre deux ordres : elle oublie les mises en page hors de l'écran.
@@ -137,7 +141,7 @@ fn mesure_203_le_cout_par_ordre() {
     appeler(&mut app, "glucose_lire", r#"{"ids":["t5"]}"#);
     let lire = d.elapsed().as_secs_f64() * 1e3;
     println!(
-        "première {premiere:.2} ms, médiane {:.2} ms, p99 {:.2} ms ; un glucose_lire entier {lire:.2} ms",
+        "ouverture {ouverture:.2} ms, premier ordre {premiere:.2} ms, médiane {:.2} ms, p99 {:.2} ms ; un glucose_lire entier {lire:.2} ms",
         temps[50], temps[98]
     );
 }
