@@ -6,8 +6,11 @@
 # cibles, en une minute environ chacune (66 s pour Windows, 35 s pour le Mac, 45 s pour Android, le
 # 25/11, à froid).
 #
-#   bash outils/verifier_cibles.sh             # Windows, le Mac, puis Android
-#   bash outils/verifier_cibles.sh windows     # une seule : windows, mac, android
+#   bash outils/verifier_cibles.sh             # toutes
+#   bash outils/verifier_cibles.sh windows     # une seule : windows, mac, android, arm32, web
+#
+# `arm32` et `web` ne prennent que le noyau, comme la CI : leurs entiers de machine font 32 bits, et un
+# nombre trop grand pour eux passe partout ailleurs (22/12 : `main` rouge pour une épreuve).
 #
 # **Ce qu'il prouve** : que le code de ces cibles se compile et passe `clippy`, épreuves comprises.
 # **Ce qu'il ne prouve pas** : qu'il marche. Rien ne s'y lie ni ne s'y lance ; leurs épreuves ne
@@ -36,7 +39,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 2
 cibles=("$@")
-[ ${#cibles[@]} -eq 0 ] && cibles=(windows mac android)
+[ ${#cibles[@]} -eq 0 ] && cibles=(arm32 web windows mac android)
 
 nixpkgs() { nix build --inputs-from . "nixpkgs#$1" --print-out-paths --no-link; }
 ndk() {
@@ -53,6 +56,7 @@ tombees=0
 for nom in "${cibles[@]}"; do
   extra=()
   regles=()
+  quoi=(--workspace)
   case "$nom" in
     windows) triple=x86_64-pc-windows-msvc ;;
     mac)
@@ -70,12 +74,18 @@ for nom in "${cibles[@]}"; do
         "AR_aarch64_linux_android=$chaine/llvm-ar")
       regles=(-A clippy::missing_const_for_thread_local)
       ;;
-    *) echo "cible inconnue : $nom (windows, mac, android)" >&2; exit 2 ;;
+    arm32)
+      triple=armv7-linux-androideabi
+      quoi=(-p glucose-core -p glucose-math)
+      regles=(-A clippy::missing_const_for_thread_local)
+      ;;
+    web) triple=wasm32-unknown-unknown; quoi=(-p glucose-core -p glucose-math) ;;
+    *) echo "cible inconnue : $nom (windows, mac, android, arm32, web)" >&2; exit 2 ;;
   esac
   debut=$(date +%s)
   bash outils/borne.sh nix develop -c env __CARGO_TESTS_ONLY_SRC_ROOT="$sources" RUSTC_BOOTSTRAP=1 \
     "${extra[@]}" cargo clippy -Zbuild-std=std,panic_abort --target "$triple" --target-dir target/autres \
-    --workspace --all-targets -- -D warnings "${regles[@]}"
+    "${quoi[@]}" --all-targets -- -D warnings "${regles[@]}"
   code=$?
   duree=$(( $(date +%s) - debut ))
   if [ $code -eq 0 ]; then

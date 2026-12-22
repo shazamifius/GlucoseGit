@@ -68,14 +68,14 @@ fn code_4_n_importe_quoi_se_lit() {
     let signes = [
         "'", "\"", "\\", "\n", "#", "/*", "*/", "é", "1", "if", "`", " ", "😀", "\"\"\"",
     ];
-    let mut graine = 7usize;
+    let mut graine = 7u64;
     for _ in 0..3_000 {
         let code: String = (0..12)
             .map(|_| {
                 graine = graine
                     .wrapping_mul(6_364_136_223_846_793_005)
                     .wrapping_add(1);
-                signes[(graine >> 33) % signes.len()]
+                signes[(graine >> 33) as usize % signes.len()]
             })
             .collect();
         for langage in ["python", "c", "javascript", "lua"] {
