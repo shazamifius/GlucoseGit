@@ -64,6 +64,10 @@ predicates.herite_de      la relation « hérite de »
 predicates.inspire        la relation « inspire »
 predicates.depend_de      la relation « dépend de »
 predicates.illustre       la relation « illustre »
+code.commentaire          les commentaires du code
+code.chaine               les textes entre guillemets du code
+code.nombre               les nombres du code
+code.mot                  les mots du langage dans le code
 temps.ambre               la Time Machine : l'ambre
 temps.voile               la Time Machine : le voile
 temps.encre               la Time Machine : l'encre

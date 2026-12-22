@@ -2,7 +2,7 @@
 //! chacune à part.
 //!
 //! ```text
-//! cargo run --release -p glucose-desktop --example bench_frappe [signes] [document]
+//! cargo run --release -p glucose-desktop --example bench_frappe [signes] [document] [script]
 //! ```
 //!
 //! La fiche 414 a mesuré la carte entière : 5 000 signes, 7,8 ms en médiane par frappe au
@@ -34,6 +34,9 @@ const FRAPPES: usize = 200;
 const LARGEUR: f32 = 420.0;
 
 fn texte(signes: usize) -> String {
+    if std::env::args().any(|a| a == "script") {
+        return script(signes);
+    }
     let phrase =
         "Une phrase ordinaire, avec **du gras** et un peu de *penché*, qui revient à la ligne. ";
     let mut t = String::new();
@@ -44,6 +47,15 @@ fn texte(signes: usize) -> String {
         }
     }
     t
+}
+
+/// Un script de Maya d'autant de signes : `script`, pour les numéros de ligne et les couleurs (fiches 470 et 472).
+fn script(signes: usize) -> String {
+    let bout =
+        "def range(noms, pas=2.5):\n    # les joints de l'épaule\n    for nom in noms:\n        \
+                cmds.setAttr(nom + '.radius', pas * 10)\n    return None\n\n";
+    let code = bout.repeat(signes.div_ceil(bout.len()));
+    glucose_core::file_kind::as_markdown("joints.py", &code, false)
 }
 
 /// Les centiles des frappes, **la première écartée** : le banc n'a rendu aucune image en saisie
@@ -74,13 +86,15 @@ fn frappe(cas: &str, corps: &str, i: usize) -> (usize, usize, &'static str) {
             .find(|&k| corps.is_char_boundary(k))
             .unwrap_or(0)
     };
+    // Dans un script, la frappe tombe dans son code.
+    let ici = glucose_core::file_kind::code_range(corps).unwrap_or(0..corps.len());
     match cas {
-        "fin" => (corps.len(), 0, lettre),
+        "fin" => (ici.end, 0, lettre),
         "milieu" => (bord(corps.len() / 2), 0, lettre),
         // Un paragraphe vide ajouté puis retiré tout en haut : le compte des lignes change à
         // chaque frappe, et tout ce qui suit se décale — le pire cas.
-        _ if i.is_multiple_of(2) => (0, 0, "\n\n"),
-        _ => (0, 2, ""),
+        _ if i.is_multiple_of(2) => (ici.start, 0, "\n\n"),
+        _ => (ici.start, 2, ""),
     }
 }
 

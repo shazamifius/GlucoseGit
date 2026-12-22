@@ -6,6 +6,8 @@
 //! **Le script décide de ses signes** : sa propre unité de retrait, ses propres fins de ligne. Un fichier tabulé reste
 //! tabulé, un fichier de Windows reste de Windows.
 
+pub mod couleurs;
+
 use super::selection::{line_start, replace, Selection};
 use crate::file_kind;
 use std::ops::Range;

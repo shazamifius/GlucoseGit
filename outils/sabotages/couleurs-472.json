@@ -1,0 +1,164 @@
+[
+ {
+  "nom": "472 — une apostrophe oubliée teinte tout le fichier",
+  "fichier": "crates/glucose-core/src/text/code/couleurs.rs",
+  "avant": "if signe == '\\n' && une_ligne {",
+  "apres": "if false && une_ligne {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un guillemet échappé ferme la chaîne",
+  "fichier": "crates/glucose-core/src/text/code/couleurs.rs",
+  "avant": "if signe == '\\\\' {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un dièse collé à un mot ouvre un commentaire",
+  "fichier": "crates/glucose-core/src/text/code/couleurs.rs",
+  "avant": "*marque == \"#\" && avant",
+  "apres": "false && avant",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un morceau de mot est un mot du langage",
+  "fichier": "crates/glucose-core/src/text/code/couleurs.rs",
+  "avant": "g.mots.contains(&&reste[..long])",
+  "apres": "g.mots.iter().any(|m| reste.starts_with(m))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un commentaire de plusieurs lignes s'arrête à la première",
+  "fichier": "crates/glucose-core/src/text/code/couleurs.rs",
+  "avant": "let fin = reste[ouvre.len()..].find(ferme);",
+  "apres": "let fin = reste[ouvre.len()..].find('\\n');",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un texte hors d'un bloc se colore",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/tons.rs",
+  "avant": "for bloc in blocks(source).filter(|b| b.kind == BlockKind::Fence) {",
+  "apres": "for bloc in blocks(source).filter(|_| true) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un bloc pas encore fermé reste sans couleur",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/tons.rs",
+  "avant": "    if let Some(o) = ouvert {\n",
+  "apres": "    if let Some(o) = ouvert.filter(|_| false) {\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un fragment coupé perd ses lettres sans ton",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/tons.rs",
+  "avant": "        poser(ou, debut, None);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ },
+ {
+  "nom": "472 — un vieux script qui retient son encodage reste sans couleur",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/tons.rs",
+  "avant": "mots.split_whitespace().next().unwrap_or(\"\")",
+  "apres": "mots",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_4"
+  ]
+ }
+]

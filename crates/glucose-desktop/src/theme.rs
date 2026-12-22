@@ -4,7 +4,9 @@
 use glucose_core::types::StickyOperator;
 use tiny_skia::Color;
 
+mod code;
 mod couche;
+pub use code::EncresDuCode;
 pub use couche::{avec_la_couleur, hexadecimal, les_couleurs_dites, Faute};
 
 /// **La couche du thème de Glucose** (THEME-1, fiche 218) : chaque couleur de la chrome, nommée.
@@ -202,6 +204,8 @@ pub struct Theme {
     /// Le code n'a pas d'encre à lui — il hérite de celle de sa ligne, comme dans la
     /// référence, et sa chasse fixe suffit à le distinguer.
     pub code_bg: Color,
+    /// Les encres d'un bloc de code (CODE-4).
+    pub code: EncresDuCode,
 
     // ── Minimap (§ 9) ──────────────────────────────────────────────────────
     pub minimap_bg: Color,

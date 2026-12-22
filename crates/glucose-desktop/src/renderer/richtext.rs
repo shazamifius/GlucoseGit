@@ -40,19 +40,22 @@
 mod atome;
 pub mod brut;
 pub mod draw;
+mod encre;
 mod genre;
 pub mod hit;
 mod numeros;
 pub(crate) mod place;
 pub mod table;
+mod tons;
 
+pub use encre::{fragment_style, Ink};
 pub use genre::{emphasis_of, font_of, indent_of, ink_of, retrait_d_ornement};
 
 use super::math::MathRenderer;
 use super::wrap::wrap_avec_atomes;
-use crate::theme::Theme;
-use crate::typography::{Face, TextStyle, Typography};
+use crate::typography::{Face, Typography};
 use atome::Atomes;
+use glucose_core::text::code::couleurs::Ton;
 use glucose_core::text::{blocks, inline_spans, Block, BlockKind, Emphasis, Span, SpanRole};
 
 /// Interligne, en multiples du corps (fiche 06 § 5.1 : `lineHeight: 1.4`).
@@ -126,6 +129,8 @@ pub struct Fragment {
     pub formule: Option<f32>,
     /// D'une formule en ligne qui ne se lit pas (FORMULE-4) : sa source, en rouge.
     pub fausse: bool,
+    /// Ce que ce morceau est dans le code qu'il écrit (CODE-4) ; rien hors d'un bloc de code.
+    pub ton: Option<Ton>,
 }
 
 impl Fragment {
@@ -334,6 +339,7 @@ pub fn layout_rich_text(
         }
     }
     numeros::numeroter(&mut out, source);
+    tons::teinter(&mut out, source);
     out
 }
 
@@ -440,6 +446,7 @@ fn poser_les_tranches(
             eclaire: false,
             formule: atomes.largeur_a(span.start),
             fausse: atomes.fausse(span.start),
+            ton: None,
             start: block.start + span.start.max(s),
             end: block.start + span.end.min(e),
             // Un signe ne porte jamais l'emphase qu'il commande — et le `# ` d'un
@@ -508,6 +515,7 @@ fn layout_formula(
                 eclaire: false,
                 formule: None,
                 fausse: false,
+                ton: None,
                 start: block.start,
                 end: block.end,
                 emphasis: Emphasis::NONE,
@@ -537,58 +545,6 @@ pub fn mode_of(display: bool) -> glucose_math::Mode {
         glucose_math::Mode::Display
     } else {
         glucose_math::Mode::Inline
-    }
-}
-
-/// Les deux encres d'une ligne : celle de son texte, celle de ses signes.
-///
-/// Deux plutôt qu'une, parce qu'une ligne de formule colore ses `$` pendant l'édition selon
-/// que la formule compile. Le gris des signes ordinaires ne dit rien ; le vert et le rouge
-/// disent quelque chose, et ils le disent à l'endroit exact où l'auteur corrige.
-#[derive(Clone, Copy, Debug)]
-pub struct Ink {
-    pub text: tiny_skia::Color,
-    pub marker: tiny_skia::Color,
-    pub link: tiny_skia::Color,
-    /// L'encre d'un passage qui brille (PASSAGE-2) : la teinte de sa carte.
-    pub eclat: tiny_skia::Color,
-    /// L'encre d'une formule fausse.
-    pub erreur: tiny_skia::Color,
-}
-
-impl Ink {
-    /// Les encres ordinaires d'un genre de bloc : son encre de texte, et le gris des signes.
-    pub fn of(kind: BlockKind, theme: &Theme) -> Self {
-        let text = ink_of(kind, theme);
-        Self {
-            text,
-            marker: theme.card_marker,
-            link: theme.link,
-            eclat: text,
-            erreur: theme.danger,
-        }
-    }
-}
-
-/// Le style d'un fragment : son visage, son corps, son encre.
-///
-/// Le code garde l'encre de sa ligne : c'est son fond et sa chasse fixe qui le détachent
-/// (comme dans la référence), pas une couleur de plus.
-pub fn fragment_style(fragment: &Fragment, font: f32, ink: Ink) -> TextStyle {
-    TextStyle {
-        size: font,
-        color: match fragment.role {
-            // Un passage qui brille prend la teinte de sa carte, comme le `<mark>` de Tauri —
-            // lien compris : c'est le passage qu'on désigne, plus le lien.
-            SpanRole::Text if fragment.eclaire => ink.eclat,
-            SpanRole::Text if fragment.fausse => ink.erreur,
-            SpanRole::Marker => ink.marker,
-            // Un lien porte sa propre couleur : c'est ce qui dit qu'il mène ailleurs, et le
-            // trait sous lui n'en est que la confirmation.
-            SpanRole::Text if fragment.emphasis.link() => ink.link,
-            SpanRole::Text => ink.text,
-        },
-        face: fragment.face(),
     }
 }
 

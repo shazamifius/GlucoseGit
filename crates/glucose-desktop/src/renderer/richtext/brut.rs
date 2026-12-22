@@ -41,6 +41,7 @@ pub fn layout_brut(
                 eclaire: false,
                 formule: None,
                 fausse: false,
+                ton: None,
             });
             let lettres = paragraphe[s..e].chars().map(|ch| (ch, Some(face)));
             let (largeur, encre) = typography.gris(lettres, bx.body);

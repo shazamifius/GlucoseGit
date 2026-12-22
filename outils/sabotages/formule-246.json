@@ -225,7 +225,7 @@
  },
  {
   "nom": "la fausse n'est pas rouge",
-  "fichier": "crates/glucose-desktop/src/renderer/richtext.rs",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/encre.rs",
   "avant": "            SpanRole::Text if fragment.fausse => ink.erreur,\n",
   "apres": "",
   "cmd": [

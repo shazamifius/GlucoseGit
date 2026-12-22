@@ -63,6 +63,10 @@ text_selection          #4a7fb573
 card_marker             #7a8296
 link                    #a8cfff
 code_bg                 #ffffff14
+code.commentaire        #b0b8cb
+code.chaine             #a7dbb1
+code.nombre             #edc393
+code.mot                #dcbef3
 
 # La minimap (§ 9)
 minimap_bg              #0d0d0deb

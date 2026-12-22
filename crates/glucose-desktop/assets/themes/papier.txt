@@ -10,6 +10,10 @@ card_paper              #ffffff
 card_marker             #666666
 link                    #1d4ed8
 code_bg                 #00000014
+code.commentaire        #666666
+code.chaine             #017433
+code.nombre             #855301
+code.mot                #8524b8
 storyboard.cadre        #f2f2f2
 storyboard.bord         #999999cc
 storyboard.bande        #ffffff

@@ -335,6 +335,7 @@ fn poser_un_morceau(
             eclaire: false,
             formule: cellule.atomes.largeur_a(span.start),
             fausse: cellule.atomes.fausse(span.start),
+            ton: None,
             start: cellule.plage.start + span.start.max(morceau.start),
             end: cellule.plage.start + span.end.min(morceau.end),
             emphasis: cellule.emphase(span),
