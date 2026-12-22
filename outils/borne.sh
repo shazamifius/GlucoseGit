@@ -61,7 +61,14 @@ racine="$(cd "$(dirname "$0")/.." && pwd)"
 # et le singe (`outils/relais/nuit.py`) ; toute commande bornée qui n'est pas la sienne (marquée
 # GLUCOSE_NUIT), c'est-à-dire une compilation ou une suite de l'atelier, l'arrête d'abord. Sa partie
 # en cours ne compte pas ; il le sait (TERM). Le groupe a cinq secondes pour partir, puis il est tué.
-nuit="$racine/target/nuit/pid"
+# **Une seule commande bornée à la fois, d'un arbre à l'autre** (fiche 454) : le second atelier compile dans sa
+# copie, avec son `target/`, donc sans le verrou de Cargo. Deux bornes prises ensemble promettraient à elles
+# deux plus de mémoire que la machine n'en a, et un banc de vitesse mesurerait l'autre atelier. Le verrou et
+# la nuit sont ceux du dépôt principal ; le noyau rend le verrou si la commande est tuée.
+principal=$(git -C "$racine" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+principal=${principal%/.git}
+[ -d "$principal" ] || principal=$racine
+nuit="$principal/target/nuit/pid"
 # Un numéro laissé par une nuit tuée peut désigner un autre groupe : seul celui de nuit.py est visé.
 # Un numéro dont le processus est parti n'écrit rien (🐞 200, fiche 437) : la redirection qui échoue
 # parle avant `2>/dev/null` si elle le précède — l'ordre compte.
@@ -71,6 +78,15 @@ if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$gro
     echo "borne.sh : la nuit de ce poste cède la place (fiche 430)" >&2
     for _ in $(seq 50); do kill -0 -- "-$groupe" 2>/dev/null || break; sleep 0.1; done
     kill -KILL -- "-$groupe" 2>/dev/null
+fi
+if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une autre : le verrou est déjà le sien
+    mkdir -p "$principal/target"
+    exec 9> "$principal/target/.borne-verrou"
+    if ! flock -n 9; then
+        echo "borne.sh : une autre commande bornée tourne (l'autre atelier ?) ; celle-ci attend son tour" >&2
+        flock 9
+    fi
+    export GLUCOSE_BORNE_TENUE=1
 fi
 for profil in "$racine"/target/*/; do
     [ -d "$profil.fingerprint" ] && garder_le_plus_recent "${profil%/}"
@@ -130,10 +146,10 @@ echo "$libre_avant" > "$plus_bas"
         [ "$l" -lt "$(cat "$plus_bas")" ] && echo "$l" > "$plus_bas"
         sleep 1
     done
-) &
+) 9>&- &
 veilleur=$!
 systemd-run --user --scope --quiet -p MemoryMax="${borne_ko}K" -p MemorySwapMax=0 \
-    nice -n 10 "$@"
+    nice -n 10 "$@" 9>&-
 code=$?
 kill "$veilleur" 2>/dev/null
 pris_ko=$(( libre_avant - $(cat "$plus_bas") ))

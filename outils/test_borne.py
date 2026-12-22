@@ -141,6 +141,38 @@ class Borne(unittest.TestCase):
         self.assertEqual(self.borner("true").returncode, 0)
         self.assertIsNone(autre.poll(), "un numéro laissé qui désigne un autre groupe ne tue rien")
 
+    def test_deux_arbres_une_seule_commande_a_la_fois(self):
+        """Fiche 454 : la copie du second atelier (un arbre Git du même dépôt) attend la commande de
+        l'autre ; une commande bornée en lance une autre sans s'attendre ; ce qu'elle laisse en fond ne
+        garde pas le verrou."""
+        def git(*a):
+            subprocess.run(["git", "-C", self.racine, "-c", "user.name=x", "-c", "user.email=x@x",
+                            "-c", "commit.gpgsign=false", *a], check=True, capture_output=True)
+        git("init", "-q", "-b", "main")
+        git("add", "outils")
+        git("commit", "-q", "-m", "x")
+        copie = tempfile.mkdtemp(prefix="borne-copie-")
+        self.addCleanup(shutil.rmtree, copie, ignore_errors=True)
+        git("worktree", "add", "-q", os.path.join(copie, "a"), "-b", "second")
+        trace = self.chemin("trace")
+        ecrit = f"echo debut-$0 >> {trace}; sleep 1; echo fin-$0 >> {trace}"
+        premiere = subprocess.Popen(["bash", self.chemin("outils/borne.sh"), "bash", "-c", ecrit, "ici"],
+                                    env=self.env, stderr=subprocess.DEVNULL)
+        while not os.path.exists(trace):
+            time.sleep(0.02)
+        seconde = subprocess.run(["bash", os.path.join(copie, "a/outils/borne.sh"), "bash", "-c", ecrit, "la"],
+                                 env=self.env, capture_output=True, text=True, timeout=30)
+        premiere.wait()
+        with open(trace) as f:
+            self.assertEqual(f.read().split(), ["debut-ici", "fin-ici", "debut-la", "fin-la"])
+        self.assertIn("attend son tour", seconde.stderr)
+        borne = self.chemin("outils/borne.sh")
+        self.assertEqual(self.borner("bash", borne, "bash", "-c", "exit 4").returncode, 4, "l'une dans l'autre")
+        self.borner("bash", "-c", "sleep 20 > /dev/null 2>&1 &")
+        depuis = time.time()
+        self.assertEqual(self.borner("true").returncode, 0)
+        self.assertLess(time.time() - depuis, 10, "un reste en fond ne garde pas le verrou")
+
     def test_un_numero_parti_n_ecrit_rien(self):
         """🐞 200 (fiche 437) : un processus parti entre la liste et la lecture n'écrit rien sur la
         sortie d'erreur, à chaque commande ; une vraie nuit est toujours reconnue, et le dit."""
