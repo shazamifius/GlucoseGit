@@ -72,5 +72,24 @@
    "--",
    "bug_84"
   ]
+ },
+ {
+  "nom": "84 — les sous-vues ignorent le focus : flèches, titres et post-it s'en vont",
+  "fichier": "crates/glucose-desktop/src/renderer/reduites.rs",
+  "avant": "            (store, self.cible(store)),\n            self.focus.membrane(),",
+  "apres": "            (store, self.cible(store)),\n            None,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "focus_suite",
+   "--",
+   "bug_84"
+  ]
  }
 ]

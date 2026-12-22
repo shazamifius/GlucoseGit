@@ -17,45 +17,67 @@ use tiny_skia::Pixmap;
 
 const TAILLE: (u32, u32) = (900, 600);
 
-/// Les nœuds, en unités du monde, avec leur hauteur : textes et post-it, dans la membrane et dehors.
-const NOEUDS: [(&str, f64, f64, f64); 5] = [
-    ("court", 600.0, 900.0, 90.0),
-    ("long", 1800.0, 900.0, 400.0),
-    ("post-it", 600.0, 1300.0, 300.0),
-    ("dehors", 3600.0, 900.0, 90.0),
-    ("post-it dehors", 3600.0, 1300.0, 300.0),
+/// Où regarder, en unités du monde : les textes et les post-it, dans la membrane et dehors ; puis, dans
+/// la membrane, le trait d'une flèche, le mot d'une autre, le titre d'une sous-membrane.
+const NOEUDS: [(&str, [f64; 4]); 8] = [
+    ("court", [600.0, 900.0, 600.0, 90.0]),
+    ("long", [1800.0, 900.0, 600.0, 400.0]),
+    ("post-it", [600.0, 1300.0, 600.0, 300.0]),
+    ("dehors", [3600.0, 900.0, 600.0, 90.0]),
+    ("post-it dehors", [3600.0, 1300.0, 600.0, 300.0]),
+    ("trait", [1500.0, 1450.0, 800.0, 100.0]),
+    ("mot", [1700.0, 1650.0, 400.0, 100.0]),
+    ("titre", [600.0, 1850.0, 800.0, 250.0]),
 ];
+
+/// Un nœud de la liste, avec ce que l'épreuve en guette ou sans.
+fn noeud(id: &str, [x, y, large, haut]: [f64; 4], mots: bool) -> Annotation {
+    let phrase = "Une phrase qui revient à la ligne. ";
+    let corps = phrase.repeat(match (mots, id) {
+        (false, _) => 0,
+        (true, "long") => 12,
+        (true, _) => 1,
+    });
+    let mut n = match id {
+        // Sans elle, le trait est réduit à rien ; l'autre garde son trait, et perd son mot.
+        "trait" => Annotation::arrow(
+            id,
+            1400.0,
+            1500.0,
+            if mots { 2400.0 } else { 1401.0 },
+            1500.0,
+        ),
+        "mot" => Annotation::arrow(id, 1400.0, 1700.0, 2400.0, 1700.0),
+        "titre" => Annotation::membrane(id, x, 2000.0, large, 400.0),
+        _ if id.starts_with("post-it") => Annotation::sticky(id, x, y, corps),
+        _ => Annotation::text(id, x, y, corps),
+    };
+    match &mut n {
+        Annotation::Text { width, height, .. } | Annotation::Sticky { width, height, .. } => {
+            (*width, *height) = (Some(large), Some(haut));
+        }
+        Annotation::Arrow { text, .. } | Annotation::Membrane { text, .. } => {
+            *text = (mots && id != "trait").then(|| "un mot".into());
+        }
+    }
+    if !id.ends_with("dehors") {
+        n.set_membrane_id(Some("m".into()));
+    }
+    n
+}
 
 /// Le même document, avec ses mots ou sans.
 fn document(mode: MembraneMode, echelle: f64, mots: bool) -> Store {
     let mut store = Store::new("focus");
     let b = store.project.active_board_id.clone();
-    let mut m = Annotation::membrane("m", 200.0, 600.0, 3000.0, 2000.0);
+    // Plus petite que ce qu'elle porte : minimisée, elle le réduit, et rien n'est à sa place vraie sans y entrer.
+    let mut m = Annotation::membrane("m", 200.0, 600.0, 1000.0, 700.0);
     if let Annotation::Membrane { mode: le_sien, .. } = &mut m {
         *le_sien = mode;
     }
     store.add_annotation(&b, m);
-    for (id, x, y, haut) in NOEUDS {
-        let fois = match (mots, id) {
-            (false, _) => 0,
-            (true, "long") => 12,
-            (true, _) => 1,
-        };
-        let corps = "Une phrase qui revient à la ligne. ".repeat(fois);
-        let mut n = if id.starts_with("post-it") {
-            Annotation::sticky(id, x, y, corps)
-        } else {
-            Annotation::text(id, x, y, corps)
-        };
-        if let Annotation::Text { width, height, .. } | Annotation::Sticky { width, height, .. } =
-            &mut n
-        {
-            (*width, *height) = (Some(600.0), Some(haut));
-        }
-        if !id.ends_with("dehors") {
-            n.set_membrane_id(Some("m".into()));
-        }
-        store.add_annotation(&b, n);
+    for (id, boite) in NOEUDS {
+        store.add_annotation(&b, noeud(id, boite, mots));
     }
     store.clear_selection();
     store.set_viewport(
@@ -96,8 +118,8 @@ fn image(
 }
 
 /// Combien de pixels de cette boîte du monde changent quand le document perd ses mots.
-fn encre((avec, sans): (&Pixmap, &Pixmap), (x, y): (f64, f64), haut: f64, echelle: f64) -> usize {
-    let colonnes = (x * echelle) as u32..((x + 600.0) * echelle) as u32;
+fn encre((avec, sans): (&Pixmap, &Pixmap), [x, y, large, haut]: [f64; 4], echelle: f64) -> usize {
+    let colonnes = (x * echelle) as u32..((x + large) * echelle) as u32;
     let lignes = (y * echelle) as u32..((y + haut) * echelle) as u32;
     lignes
         .flat_map(|l| colonnes.clone().map(move |c| (c, l)))
@@ -127,10 +149,14 @@ fn bug_84_aucun_texte_ne_disparait_quand_on_entre_dans_une_membrane() {
                     }
                     vue.expect("la carte compose")
                 });
-                for (id, x, y, haut) in NOEUDS {
+                let a_leur_place = focus.is_some() || mode == MembraneMode::Stretched;
+                for (id, boite) in NOEUDS {
+                    if !a_leur_place && !id.ends_with("dehors") {
+                        continue;
+                    }
                     assert!(
-                        encre((&avec, &sans), (x, y), haut, echelle) > 0,
-                        "les mots de « {id} » ont disparu : mode {mode:?}, zoom {echelle}, focus {focus:?}"
+                        encre((&avec, &sans), boite, echelle) > 0,
+                        "« {id} » a disparu : mode {mode:?}, zoom {echelle}, focus {focus:?}"
                     );
                 }
             }
