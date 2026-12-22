@@ -1,6 +1,6 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.21** — la minicarte ne saute plus quand on se déplace ou qu'on zoome ; l'aimant propose une place au lieu de tirer la main ; les scripts ont des numéros de ligne et des couleurs, et s'enregistrent dans leur fichier.
+**Ce qui change depuis la 2.0.4-beta.21** — la minicarte ne saute plus quand on se déplace ou qu'on zoome ; l'aimant propose une place au lieu de tirer la main ; les scripts ont des numéros de ligne et des couleurs, et s'enregistrent dans leur fichier ; les copies de secours se demandent.
 
 * **La minicarte ne bouge plus.** Elle montre tout le tableau, au milieu, et reste en place ; seul le rectangle de ce que vous regardez se déplace. Loin de tout, une marque au bord dit de quel côté vous êtes, et un clic dessus vous ramène.
 * **L'aimant propose, vous décidez.** Ce que vous déplacez ou agrandissez suit la main au pixel près. Près d'une ligne, une silhouette pâle montre la place alignée : lâcher l'accepte. Pour la refuser, arrêtez-vous, voyez-la, puis bougez encore.
@@ -10,6 +10,10 @@
 * **« Disposer en colonnes »** range tout le tableau quand rien n'est choisi, et une membrane rangée écarte ses voisins au lieu de monter dessus.
 * **Entré dans une membrane minimisée**, la minicarte la montre à sa taille vraie. Un nœud lâché dans une membrane minimisée n'en couvre plus un autre.
 * **Ranger une note dans un dossier** garde le nom de qui l'a écrite.
+* **Les copies de secours se demandent.** Alléger ou réparer un document garde d'abord une copie entière du fichier d'avant. Glucose demande maintenant ce qu'elle devient : la garder trois jours, l'enregistrer ailleurs, ou la supprimer. Si une ancienne copie attend, la question paraît au lancement ; elle peut attendre, et rien ne se supprime sans votre réponse.
+* **Le tiroir « Plugins » ne montre plus que ce qui marche** : installer un plugin, voir ceux qui le sont.
+* **Sous Windows, `glucose.exe` dit son nom et sa version** dans ses propriétés.
+* **La demande d'accès d'une IA est mieux protégée** : si vous avez ouvert la porte des IA, mettez à jour.
 * **Une IA que vous laissez travailler** ne se trompe plus de place dans une membrane minimisée, peut retirer un dossier, et voit la première image d'une vidéo.
 
 **Vous venez de la beta.19 ou d'avant ? Une faille de sécurité des canevas partagés est corrigée depuis la [2.0.4-beta.20](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.20) : mettez à jour toutes vos machines.** Cette correction vous demande, une seule fois, de poser à nouveau vos dossiers du disque et vos vidéos gardées à côté ; la page de la beta.20 dit le détail.
