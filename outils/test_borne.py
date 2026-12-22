@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 
@@ -112,13 +113,15 @@ class Borne(unittest.TestCase):
     def test_le_code_de_la_commande_est_rendu(self):
         self.assertEqual(self.borner("bash", "-c", "exit 3").returncode, 3)
 
-    def nuit(self, nom="nuit.py"):
+    def nuit(self, nom="nuit.py", *mode):
         """Une fausse nuit, dans son propre groupe (comme `nuit.demarrer`), qui dort ; son numéro écrit
         là où `nuit.py` l'écrit."""
         script = self.chemin(nom)
         with open(script, "w") as f:
             f.write("import time\ntime.sleep(60)\n")
-        p = subprocess.Popen(["python3", script, "jouer"], start_new_session=True)
+        p = subprocess.Popen(["python3", script, "jouer", *mode], start_new_session=True)
+        # Ramassée dès qu'elle meurt : un zombie passe pour vivant, et la borne l'attendrait cinq secondes.
+        threading.Thread(target=p.wait, daemon=True).start()
         self.addCleanup(lambda: (p.kill(), p.wait()))
         os.makedirs(self.chemin("target/nuit"), exist_ok=True)
         with open(self.chemin("target/nuit/pid"), "w") as f:
@@ -140,6 +143,23 @@ class Borne(unittest.TestCase):
         autre = self.nuit("autre.py")
         self.assertEqual(self.borner("true").returncode, 0)
         self.assertIsNone(autre.poll(), "un numéro laissé qui désigne un autre groupe ne tue rien")
+
+    def test_les_singes_de_jour_ne_cedent_qu_a_une_mesure(self):
+        """Fiche 460 : de jour, une compilation, une épreuve ou un sabotage les laissent jouer ; un banc, la
+        suite entière et tout script inconnu les arrêtent. La nuit, elle, cède à tout."""
+        jour = self.nuit("nuit.py", "jour")
+        for commande in (["cargo", "test", "-p", "x"], ["cargo", "build", "--release"], ["cargo", "clippy", "-q"],
+                         ["python3", "outils/saboter.py", "x.json"]):
+            self.assertEqual(self.borner("true", *commande).returncode, 0)
+            self.assertIsNone(jour.poll(), commande)
+        for commande in (["bash", "outils/suite.sh"], ["cargo", "run", "--example", "x"],
+                         ["cargo", "build", "--example", "bench_frappe"], []):
+            self.borner("true", *commande)
+            self.assertIsNotNone(jour.poll(), commande)
+            jour = self.nuit("nuit.py", "jour")
+        nuit = self.nuit()
+        self.borner("true", "cargo", "test", "-p", "x")
+        self.assertIsNotNone(nuit.poll(), "la nuit cède à une compilation")
 
     def test_deux_arbres_une_seule_commande_a_la_fois(self):
         """Fiche 454 : la copie du second atelier (un arbre Git du même dépôt) attend la commande de

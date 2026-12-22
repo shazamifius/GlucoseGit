@@ -123,6 +123,10 @@ demarrer)
   if [ -s "$etat/compo" ] && [ -n "$(vivants_de "$(cat "$etat/compo")")" ]; then
     echo "demarrer : un pilote vit encore ($(cat "$etat/compo")) — piloter.sh arreter d'abord" >&2; exit 1
   fi
+  # Un pilote mesure et regarde : les singes de jour lui cèdent la place (fiche 460).
+  principal=$(git -C "$ici" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  joueur="${principal%/.git}/outils/relais/nuit.py"
+  [ -f "$joueur" ] && python3 -I "$joueur" arreter
   mkdir -p "$etat" "$sortie" "$maison/state/glucose"
   sortie=$(cd "$sortie" && pwd)
   echo "$sortie" > "$etat/sortie"

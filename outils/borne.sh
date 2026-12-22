@@ -72,8 +72,17 @@ nuit="$principal/target/nuit/pid"
 # Un numéro laissé par une nuit tuée peut désigner un autre groupe : seul celui de nuit.py est visé.
 # Un numéro dont le processus est parti n'écrit rien (🐞 200, fiche 437) : la redirection qui échoue
 # parle avant `2>/dev/null` si elle le précède — l'ordre compte.
+# **De jour, elle ne cède qu'à une mesure** (fiche 460) : lancée par `nuit.py jouer jour`, elle ne compile
+# rien et ne prend que le temps dont personne ne veut, sur une part des cœurs. Une compilation, une
+# épreuve ou un sabotage la laissent tourner ; tout le reste (un banc, la suite entière, un script qui
+# peut mesurer) l'arrête.
+cede='nuit\.py jouer'
+case " $* " in
+*bench*|*banc*|*singe*) ;;
+*" cargo build "*|*" cargo check "*|*" cargo clippy "*|*" cargo test "*|*saboter.py*) cede='nuit\.py jouer $' ;;
+esac
 if [ -z "${GLUCOSE_NUIT:-}" ] && groupe=$(cat "$nuit" 2>/dev/null) && [ -n "$groupe" ] \
-    && tr '\0' ' ' 2>/dev/null < "/proc/$groupe/cmdline" | grep -q 'nuit\.py jouer' \
+    && tr '\0' ' ' 2>/dev/null < "/proc/$groupe/cmdline" | grep -q "$cede" \
     && kill -TERM -- "-$groupe" 2>/dev/null; then
     echo "borne.sh : la nuit de ce poste cède la place (fiche 430)" >&2
     for _ in $(seq 50); do kill -0 -- "-$groupe" 2>/dev/null || break; sleep 0.1; done
