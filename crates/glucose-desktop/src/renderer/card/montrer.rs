@@ -41,6 +41,16 @@ impl Renderer {
             .collect()
     }
 
+    /// La hauteur que demande ce texte, comme on le lit ; `None` si ce n'est pas un texte.
+    pub(crate) fn besoin_d_un_texte(&self, texte: &Annotation) -> Option<f64> {
+        let Annotation::Text { text, .. } = texte else {
+            return None;
+        };
+        let polices = (&self.typography, &self.math);
+        let largeur = texte.rect()?.width;
+        Some((self.mises_en_page).besoin(polices, texte.id(), text, largeur))
+    }
+
     /// **La copie d'un document pour un export, ses textes à la hauteur qu'ils y montrent** : la
     /// hauteur s'écrit dans la copie, que l'on jette ensuite ; le document n'est jamais touché. Le
     /// cadre, l'index qui choisit ce qu'une bande dessine et les flèches lisent alors tous la même

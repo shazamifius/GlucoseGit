@@ -1,0 +1,102 @@
+[
+  {
+    "nom": "201 — une voisine aimante par sa boîte enregistrée",
+    "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+    "avant": "noeuds.boite_montree(a).or_else(|| a.rect())",
+    "apres": "a.rect()",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "interactions::aimant"
+    ]
+  },
+  {
+    "nom": "201 — le texte glissé s'aligne par sa boîte enregistrée",
+    "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+    "avant": "(besoin > boite.height).then_some((boite, besoin))",
+    "apres": "(besoin < 0.0 && boite.height < 0.0).then_some((boite, besoin))",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "interactions::aimant"
+    ]
+  },
+  {
+    "nom": "201 — l'aimant tient un bas qui a bougé à l'arrivée",
+    "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+    "avant": "if base.hauteurs(arrivee, self.renderer.defilement.murs()) == hauteurs {",
+    "apres": "if base.hauteurs(arrivee, self.renderer.defilement.murs()).len() == hauteurs.len() {",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "interactions::aimant"
+    ]
+  },
+  {
+    "nom": "201 — la hauteur du texte glissé reste celle de l'appui",
+    "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+    "avant": "let hauteurs = base.hauteurs(brut, self.renderer.defilement.murs());",
+    "apres": "let hauteurs = base.hauteurs((0.0, 0.0), self.renderer.defilement.murs());",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "interactions::aimant"
+    ]
+  },
+  {
+    "nom": "201 — la hauteur du texte glissé suit l'image d'avant",
+    "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+    "avant": "let hauteurs = base.hauteurs(brut, self.renderer.defilement.murs());",
+    "apres": "let hauteurs = base.hauteurs(self.glisser.applique, self.renderer.defilement.murs());",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "interactions::aimant"
+    ]
+  }
+]

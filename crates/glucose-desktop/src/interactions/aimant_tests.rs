@@ -96,3 +96,145 @@ fn test_snap_4_ce_que_le_focus_cache_n_aimante_pas() {
     assert!(!app.renderer.focus.laisse_voir("dehors"));
     assert_eq!(tire(&mut app, rect, &[]), (0.0, 0.0), "en focus sur M");
 }
+
+/// Un texte de vingt lignes dans une boîte enregistrée de 48 de haut : il en montre bien plus.
+fn long(app: &mut GlucoseApp, id: &str, (x, y): (f64, f64)) {
+    let b = app.store.project.active_board_id.clone();
+    let corps: Vec<String> = (1..=20).map(|i| format!("ligne {i}")).collect();
+    let mut t = Annotation::text(id, x, y, corps.join("\n\n"));
+    if let Annotation::Text { width, height, .. } = &mut t {
+        (*width, *height) = (Some(240.0), Some(48.0));
+    }
+    app.store.add_annotation(&b, t);
+    app.renderer.sync_spatial_index(&app.store);
+}
+
+/// Le bas que montre un texte, posé là où il est.
+fn bas_montre(app: &GlucoseApp, id: &str) -> f64 {
+    use glucose_core::arrow::Noeuds;
+    let board = app.store.active_board().expect("un tableau");
+    let boite = app.renderer.noeuds_du_rendu(board).boite(id);
+    boite.expect("le texte").bottom()
+}
+
+/// Prend le texte `id` comme la main le prend, au point `(0, 0)` du monde.
+fn prendre(app: &mut GlucoseApp, id: &str) {
+    app.ui.smart_align = true;
+    app.store.select_annotation(id.into(), false);
+    app.init_item_drag(0.0, 0.0);
+}
+
+/// Mène la main en `(x, y)` du monde, et rend le déplacement appliqué.
+fn mener(app: &mut GlucoseApp, (x, y): (f64, f64)) -> (f64, f64) {
+    let (sx, sy) = app.store.viewport().vers_l_ecran((x, y));
+    app.handle_item_drag_move(sx, sy);
+    app.glisser.applique
+}
+
+/// **Une voisine s'aligne sur le bas qu'on voit** (🐞 201) : le bas d'une photo, à trois unités du bas
+/// que montre un texte plus long que sa boîte, y est tiré ; au bas de la boîte enregistrée, rien.
+#[test]
+fn bug_201_l_aimant_lit_le_bas_qu_un_texte_montre() {
+    let mut app = app(0.5);
+    long(&mut app, "t", (0.0, 0.0));
+    let bas = bas_montre(&app, "t");
+    assert!(bas > 300.0, "le cas n'est pas exercé : {bas}");
+    let (_, dy) = tire(
+        &mut app,
+        AlignRect::new(300.0, 20.0, 100.0, bas - 17.0),
+        &[],
+    );
+    assert!((dy + 3.0).abs() < 1e-6, "tiré de {dy}");
+    let sous_l_enregistree = AlignRect::new(300.0, 51.0, 100.0, 200.0);
+    assert_eq!(tire(&mut app, sous_l_enregistree, &[]).1, 0.0);
+}
+
+/// **Le texte qu'on glisse s'aligne par le bas qu'on voit**, et l'aimant s'éteint loin de là.
+#[test]
+fn bug_201_le_texte_glisse_s_aligne_par_le_bas_qu_il_montre() {
+    let mut app = app(0.5);
+    long(&mut app, "t", (0.0, 0.0));
+    let bas = bas_montre(&app, "t");
+    photo(&mut app, "p", (300.0, bas + 40.0 - 100.0));
+    prendre(&mut app, "t");
+    let (_, dy) = mener(&mut app, (0.0, 36.0));
+    assert!(
+        (dy - 40.0).abs() < 1e-6,
+        "son bas au bas de la photo : {dy}"
+    );
+    assert!((bas_montre(&app, "t") - (bas + 40.0)).abs() < 1e-6);
+    assert_eq!(mener(&mut app, (0.0, 100.0)).1, 100.0, "loin de là, rien");
+}
+
+/// **Près d'un mur, rien n'oscille** : la hauteur du texte change à chaque place. La main immobile, deux
+/// images de suite posent le texte au même endroit ; revenue au même point par un autre chemin, aussi.
+/// Et ce que l'aimant tient est son haut, le seul bord qui reste où il l'a mis.
+#[test]
+fn bug_201_pres_d_un_mur_l_aimant_ne_tient_que_le_haut() {
+    let mut app = app(0.5);
+    long(&mut app, "t", (400.0, 0.0));
+    let b = app.store.project.active_board_id.clone();
+    let mut mur = BoardImage::new("mur", 520.0, 550.0, 400.0, 100.0);
+    mur.locked = true;
+    app.store.add_image(&b, mur);
+    // Son haut, à portée de ce que la main propose.
+    photo(&mut app, "haut", (900.0, 64.0));
+    app.renderer.sync_spatial_index(&app.store);
+    let plafond = bas_montre(&app, "t");
+    assert!(
+        (400.0..500.0).contains(&plafond),
+        "le mur l'arrête : {plafond}"
+    );
+    // Son bas, que le mur tient, à trois unités du milieu d'une autre photo : l'aimant ne doit pas l'y
+    // mener, il n'y serait plus une fois le texte déplacé.
+    photo(&mut app, "bas", (100.0, plafond + 3.0 - 50.0));
+    app.renderer.sync_spatial_index(&app.store);
+    prendre(&mut app, "t");
+    let mut places = Vec::new();
+    for y in 20..120 {
+        let un = mener(&mut app, (0.0, f64::from(y)));
+        assert_eq!(
+            mener(&mut app, (0.0, f64::from(y))),
+            un,
+            "la main immobile, y = {y}"
+        );
+        places.push(un);
+        let tenu = app.active_guides.y.is_some();
+        let sur_une_ligne = [64.0, 114.0, 164.0].iter().any(|l| (un.1 - l).abs() < 1e-6);
+        assert!(
+            !tenu || sur_une_ligne,
+            "tenu ailleurs que par son haut : {un:?}"
+        );
+    }
+    assert!(
+        places.iter().any(|p| (p.1 - 64.0).abs() < 1e-6),
+        "son haut s'aligne"
+    );
+    for (k, y) in (20..120).enumerate().rev() {
+        assert_eq!(
+            mener(&mut app, (0.0, f64::from(y))),
+            places[k],
+            "au retour, y = {y}"
+        );
+    }
+}
+
+/// **Sorti de sous un mur, le texte s'aligne par le bas qu'il montre là**, dès la première image : sa
+/// hauteur est celle de la place où la main le tient, pas celle de l'appui ni celle de l'image d'avant.
+#[test]
+fn bug_201_loin_du_mur_l_aimant_lit_la_hauteur_d_ici() {
+    let mut app = app(0.5);
+    long(&mut app, "t", (0.0, 0.0));
+    let libre = bas_montre(&app, "t");
+    let b = app.store.project.active_board_id.clone();
+    let mut mur = BoardImage::new("mur", 120.0, 330.0, 400.0, 100.0);
+    mur.locked = true;
+    app.store.add_image(&b, mur);
+    photo(&mut app, "p", (800.0, libre + 3.0 - 100.0));
+    app.renderer.sync_spatial_index(&app.store);
+    assert!(bas_montre(&app, "t") < libre - 100.0, "le mur l'arrête");
+    prendre(&mut app, "t");
+    let (_, dy) = mener(&mut app, (400.0, 0.0));
+    assert!((dy - 3.0).abs() < 1e-6, "son bas au bas de la photo : {dy}");
+    assert!((bas_montre(&app, "t") - (libre + 3.0)).abs() < 1e-6);
+}

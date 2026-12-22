@@ -1,18 +1,11 @@
 //! Gestion du glisser-déplacer d'éléments avec alignement intelligent (SNAP-1).
 
+use super::aimant::BaseDuGlisser;
 use crate::app::GlucoseApp;
 use glucose_core::geometry::Rect;
 use glucose_core::hit_priority::PickOwner;
-use glucose_core::smart_align::{snap_move_sur, union_rect, AlignRect, SnapGuides};
+use glucose_core::smart_align::SnapGuides;
 use std::collections::HashSet;
-
-/// **La base d'un glisser**, notée à l'appui : ce que l'aimant regarde — les boîtes de ce qui est
-/// emporté. Ce que chaque pas salit, la sonde de la scène le trouve (fiche 281) : l'encre de ce
-/// qui bouge, le titre des membranes et les flèches qui s'y accrochent compris.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct BaseDuGlisser {
-    pub boite: AlignRect,
-}
 
 /// **GLISSER-2 — ce qu'on glisse avance de pixels entiers.** Le déplacement du geste, en unités
 /// monde, arrondi au pixel entier de l'écran où il se fait (`echelle` : pixels par unité).
@@ -116,7 +109,7 @@ impl GlucoseApp {
                 exclude.insert(f.id.clone());
                 rects.push(f.rect());
             }
-            self.glisser.base = union_rect(&rects).map(|boite| BaseDuGlisser { boite });
+            self.glisser.base = self.base_du_glisser(&rects);
             self.glisser.exclus = exclude;
         }
     }
@@ -200,18 +193,7 @@ impl GlucoseApp {
 
         // L'aimant regarde les voisines du monde : rien à aligner dans une minimisée.
         if self.ui.smart_align && self.glisser.reduction.is_none() {
-            if let Some(base) = self.glisser.base.map(|b| b.boite) {
-                let proposed = AlignRect {
-                    left: base.left + raw_dx,
-                    top: base.top + raw_dy,
-                    width: base.width,
-                    height: base.height,
-                };
-                // Les voisines de la sélection, parmi ce que l'écran montre (SNAP-4).
-                let exclus = std::mem::take(&mut self.glisser.exclus);
-                let lignes = self.lignes_d_aimant(proposed, &exclus);
-                self.glisser.exclus = exclus;
-                let snap = snap_move_sur(proposed, &lignes, self.options_d_aimant());
+            if let Some(snap) = self.aimanter_le_glisser((raw_dx, raw_dy)) {
                 target_dx += snap.dx;
                 target_dy += snap.dy;
                 self.active_guides = snap.guides;

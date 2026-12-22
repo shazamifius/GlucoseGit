@@ -15,15 +15,103 @@
 //!   directions — sont les seules qui aimantent : quatre boîtes au plus, douze lignes par axe,
 //!   quel que soit le nombre de nœuds à l'écran.
 //!
+//! **Un texte aimante, et s'aimante, à la hauteur qu'il montre** (🐞 201, fiche 456) : ses voisines
+//! s'alignent sur le bord qu'on voit, et le sien suit la place où la main le tient.
+//!
 //! Le coût d'un mouvement est celui de deux requêtes de l'index sur une bande de l'écran : il
 //! ne dépend ni du document, ni de ce qu'on voit hors de la colonne et de la rangée.
 
 use crate::app::GlucoseApp;
+use glucose_core::arrow::Noeuds;
 use glucose_core::quadtree::noeud_au_rang;
-use glucose_core::smart_align::{AlignRect, Lignes, SnapOptions};
+use glucose_core::quadtree::Noeud;
+use glucose_core::smart_align::{
+    snap_move_sur, union_rect, AlignRect, Lignes, MoveSnap, SnapOptions,
+};
+use glucose_core::store::pousser::hauteur_montree;
 use std::collections::HashSet;
 
+/// **La base d'un glisser**, notée à l'appui : ce que l'aimant regarde — les boîtes de ce qui est
+/// emporté. Ce que chaque pas salit, la sonde de la scène le trouve (fiche 281) : l'encre de ce
+/// qui bouge, le titre des membranes et les flèches qui s'y accrochent compris.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BaseDuGlisser {
+    /// Les boîtes enregistrées, réunies.
+    boite: AlignRect,
+    /// Les textes choisis qui demandent plus que leur boîte : leur boîte, et leur besoin.
+    debordent: Vec<(AlignRect, f64)>,
+}
+
+impl BaseDuGlisser {
+    /// La hauteur que montrera chaque texte qui déborde, une fois déplacé de `(dx, dy)` : un mur
+    /// l'arrête plus ou moins haut selon la place.
+    fn hauteurs(&self, (dx, dy): (f64, f64), murs: &[AlignRect]) -> Vec<f64> {
+        (self.debordent.iter())
+            .map(|(r, besoin)| {
+                let la = AlignRect {
+                    left: r.left + dx,
+                    top: r.top + dy,
+                    ..*r
+                };
+                hauteur_montree(la, *besoin, murs)
+            })
+            .collect()
+    }
+
+    /// Ce qu'on verra de la sélection déplacée de `(dx, dy)`, ses textes à ces hauteurs.
+    fn montree(&self, (dx, dy): (f64, f64), hauteurs: &[f64]) -> AlignRect {
+        let bas = (self.debordent.iter().zip(hauteurs))
+            .map(|((r, _), h)| r.top + h - self.boite.top)
+            .fold(self.boite.height, f64::max);
+        AlignRect {
+            left: self.boite.left + dx,
+            top: self.boite.top + dy,
+            width: self.boite.width,
+            height: bas,
+        }
+    }
+}
+
 impl GlucoseApp {
+    /// La base d'un glisser qui emporte ces boîtes. Un texte y montre peut-être plus que la sienne ;
+    /// le contenu d'une membrane n'y compte pas : c'est elle qu'on aligne.
+    pub(crate) fn base_du_glisser(&self, boites: &[AlignRect]) -> Option<BaseDuGlisser> {
+        let choisis = &self.store.selected_annotation_ids;
+        let debordent = (self.store.active_board().into_iter())
+            .flat_map(|b| choisis.iter().filter_map(|id| b.annotation(id)))
+            .filter_map(|a| {
+                let (boite, besoin) = (a.rect()?, self.renderer.besoin_d_un_texte(a)?);
+                (besoin > boite.height).then_some((boite, besoin))
+            })
+            .collect();
+        union_rect(boites).map(|boite| BaseDuGlisser { boite, debordent })
+    }
+
+    /// **Où l'aimant tire la sélection, déplacée de `brut` par la main** (SNAP-1). Une fonction de la
+    /// main seule, jamais de l'image d'avant : le même point tire toujours pareil, même près d'un mur
+    /// où la hauteur d'un texte change avec sa place. Si elle change encore à l'arrivée, son bas et
+    /// son milieu ne seraient plus où l'aimant les a mis : son haut seul s'aligne en hauteur.
+    pub(crate) fn aimanter_le_glisser(&mut self, brut: (f64, f64)) -> Option<MoveSnap> {
+        let base = self.glisser.base.clone()?;
+        let hauteurs = base.hauteurs(brut, self.renderer.defilement.murs());
+        let propose = base.montree(brut, &hauteurs);
+        // Les voisines de la sélection, parmi ce que l'écran montre (SNAP-4).
+        let exclus = std::mem::take(&mut self.glisser.exclus);
+        let lignes = self.lignes_d_aimant(propose, &exclus);
+        self.glisser.exclus = exclus;
+        let options = self.options_d_aimant();
+        let snap = snap_move_sur(propose, &lignes, options);
+        let arrivee = (brut.0 + snap.dx, brut.1 + snap.dy);
+        if base.hauteurs(arrivee, self.renderer.defilement.murs()) == hauteurs {
+            return Some(snap);
+        }
+        let haut_seul = AlignRect {
+            height: 0.0,
+            ..propose
+        };
+        Some(snap_move_sur(haut_seul, &lignes, options))
+    }
+
     /// Les options de l'aimant à l'échelle présente : son seuil est en pixels logiques (DPI-1).
     pub(crate) fn options_d_aimant(&self) -> SnapOptions {
         SnapOptions {
@@ -66,11 +154,17 @@ impl GlucoseApp {
         };
         // Ce qui a une boîte — photo, carte, note, membrane, dossier ; une flèche n'en a pas —,
         // sans ce que le geste emporte.
+        let noeuds = self.renderer.noeuds_du_rendu(board);
         let cibles: Vec<AlignRect> = rangs
             .into_iter()
             .filter_map(|k| noeud_au_rang(board, k))
             .filter(|noeud| !exclus.contains(noeud.id()))
-            .filter_map(|noeud| noeud.rect())
+            // La boîte qu'on voit. L'index range l'enregistrée : une voisine dont seule la partie qui
+            // dépasse est dans la rangée n'y est pas (🐞 215).
+            .filter_map(|noeud| match noeud {
+                Noeud::Annotation(a) => noeuds.boite_montree(a).or_else(|| a.rect()),
+                _ => noeud.rect(),
+            })
             .collect();
         Lignes::des_voisines(rect, &cibles, seuil)
     }
