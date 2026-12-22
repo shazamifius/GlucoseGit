@@ -6,8 +6,8 @@
 //! Sans cela, un nœud lâché sur une minimisée gardait sa place du monde, que l'échelle du contenu
 //! (autour du coin de la membrane) envoyait ailleurs : il sautait au lâcher.
 
-use super::{descend_de, parent_map, MembershipChange, ResolvedItem, SpaceItem, SpaceItemKind};
-use std::collections::HashMap;
+use super::{parent_map, MembershipChange, ResolvedItem, SpaceItem, SpaceItemKind};
+use std::collections::{HashMap, HashSet};
 
 /// **La place vraie, dans la membrane `m` (résolue en `rm`), du point qui s'y voit en `vu`** : sa
 /// réduction défaite autour du point fixe (`Marche::pas`) ; `None` à une échelle nulle.
@@ -90,7 +90,7 @@ pub fn translations_au_depot(
             continue;
         }
         // Un descendant suit son plus proche ancêtre qui bouge.
-        let (mut vus_id, mut ici) = (std::collections::HashSet::new(), parents.get(&it.id));
+        let (mut vus_id, mut ici) = (HashSet::new(), parents.get(&it.id));
         while let Some(a) = ici.filter(|a| vus_id.insert(a.as_str())) {
             if let Some((dx, dy)) = propres.get(a.as_str()) {
                 out.push((it.id.clone(), *dx, *dy));
@@ -105,7 +105,9 @@ pub fn translations_au_depot(
 /// **La sélection en transit est un seul objet, et le curseur décide** (fiche 278, règle du chef
 /// du 09/12) : la membrane qui la reçoit est la plus petite dont la boîte, telle qu'on la voit,
 /// contient `point` — sans jamais être l'un des nœuds tenus ni descendre d'eux. Chaque nœud tenu
-/// qui n'y est pas encore y entre (ou devient libre, si aucune ne reçoit).
+/// qui n'y est pas encore y entre (ou devient libre, si aucune ne reçoit) ; **celui qu'une membrane
+/// tenue contient reste dans la sienne** (🐞 224) : elle l'emporte, il n'a rien à décider. Un
+/// rectangle prend une membrane avec tout son contenu, et la glisser la vidait.
 pub fn changements_sous_le_point(
     items: &[SpaceItem],
     vus: &HashMap<String, ResolvedItem>,
@@ -113,14 +115,16 @@ pub fn changements_sous_le_point(
     point: (f64, f64),
 ) -> Vec<MembershipChange> {
     let parents = parent_map(items);
+    let en_main: HashSet<&str> = tenus.iter().map(String::as_str).collect();
+    // `parent_map` ne garde aucune boucle : la remontée finit.
+    let emporte = |id: &str| {
+        std::iter::successors(parents.get(id), |p| parents.get(*p))
+            .any(|p| en_main.contains(p.as_str()))
+    };
     let cible = items
         .iter()
         .filter(|m| m.kind == SpaceItemKind::Membrane)
-        .filter(|m| {
-            !tenus
-                .iter()
-                .any(|t| *t == m.id || descend_de(&parents, &m.id, t))
-        })
+        .filter(|m| !en_main.contains(m.id.as_str()) && !emporte(&m.id))
         .filter_map(|m| Some((m, vus.get(&m.id)?)))
         .filter(|(_, r)| {
             (r.x..=r.x + r.width).contains(&point.0) && (r.y..=r.y + r.height).contains(&point.1)
@@ -131,6 +135,7 @@ pub fn changements_sous_le_point(
         .iter()
         .filter(|t| items.iter().any(|i| &i.id == *t))
         .filter(|t| parents.get(*t) != cible.as_ref())
+        .filter(|t| !emporte(t))
         .map(|t| MembershipChange {
             id: t.clone(),
             membrane_id: cible.clone(),

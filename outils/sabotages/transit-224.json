@@ -1,0 +1,5 @@
+[
+{"nom": "224 — un nœud emporté change de membrane", "fichier": "crates/glucose-core/src/membrane_space/depot.rs", "avant": "        .filter(|t| !emporte(t))\n", "apres": "", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_224"]},
+{"nom": "224 — une membrane tenue se reçoit elle-même", "fichier": "crates/glucose-core/src/membrane_space/depot.rs", "avant": "!en_main.contains(m.id.as_str()) && !emporte(&m.id)", "apres": "!emporte(&m.id)", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_224"]},
+{"nom": "224 — une sous-membrane emportée reçoit la sélection", "fichier": "crates/glucose-core/src/membrane_space/depot.rs", "avant": "!en_main.contains(m.id.as_str()) && !emporte(&m.id)", "apres": "!en_main.contains(m.id.as_str())", "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "bug_224"]}
+]
