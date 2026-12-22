@@ -186,11 +186,20 @@ fn prendre(app: &mut GlucoseApp, id: &str) {
     app.init_item_drag(0.0, 0.0);
 }
 
-/// Mène la main en `(x, y)` du monde, et rend le déplacement appliqué.
+/// Mène la main en `(x, y)` du monde, et rend le déplacement que le lâcher donnerait. Chaque pas est
+/// celui d'une main neuve : ce qu'elle a refusé avant ne compte pas, ni la vitesse de la machine.
 fn mener(app: &mut GlucoseApp, (x, y): (f64, f64)) -> (f64, f64) {
     let (sx, sy) = app.store.viewport().vers_l_ecran((x, y));
+    app.glisser.propose = Default::default();
     app.handle_item_drag_move(sx, sy);
-    app.glisser.applique
+    let brut = app.glisser.applique;
+    let pixel = 1.0 / app.store.viewport().scale;
+    assert!(
+        (brut.0 - x).abs() < pixel && (brut.1 - y).abs() < pixel,
+        "ce qu'on tient suit la main, au pixel près : {brut:?}"
+    );
+    let (la_x, la_y) = app.glisser.propose.au_lacher(None);
+    (la_x.unwrap_or(brut.0), la_y.unwrap_or(brut.1))
 }
 
 /// **Une voisine s'aligne sur le bas qu'on voit** (🐞 201) : le bas d'une photo, à trois unités du bas
@@ -224,8 +233,10 @@ fn bug_201_le_texte_glisse_s_aligne_par_le_bas_qu_il_montre() {
         (dy - 40.0).abs() < 1e-6,
         "son bas au bas de la photo : {dy}"
     );
-    assert!((bas_montre(&app, "t") - (bas + 40.0)).abs() < 1e-6);
     assert_eq!(mener(&mut app, (0.0, 100.0)).1, 100.0, "loin de là, rien");
+    mener(&mut app, (0.0, 36.0));
+    app.finish_item_drag();
+    assert!((bas_montre(&app, "t") - (bas + 40.0)).abs() < 1e-6);
 }
 
 /// **Près d'un mur, rien n'oscille** : la hauteur du texte change à chaque place. La main immobile, deux
@@ -298,6 +309,7 @@ fn bug_201_loin_du_mur_l_aimant_lit_la_hauteur_d_ici() {
     prendre(&mut app, "t");
     let (_, dy) = mener(&mut app, (400.0, 0.0));
     assert!((dy - 3.0).abs() < 1e-6, "son bas au bas de la photo : {dy}");
+    app.finish_item_drag();
     assert!((bas_montre(&app, "t") - (libre + 3.0)).abs() < 1e-6);
 }
 

@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::params::{Pointer, SceneOverlay};
+use crate::renderer::card::text_card_fit_height;
 use glucose_core::types::BoardImage;
 use tiny_skia::Pixmap;
 use winit::dpi::PhysicalPosition;
@@ -68,7 +69,7 @@ pub(super) fn with_image(app: &mut GlucoseApp, id: &str, cx: f64, cy: f64, w: f6
     render(app);
 }
 
-pub(super) fn image_box(app: &GlucoseApp, id: &str) -> AlignRect {
+pub(in crate::interactions) fn image_box(app: &GlucoseApp, id: &str) -> AlignRect {
     let img = app
         .store
         .active_board()
@@ -107,7 +108,7 @@ pub(super) fn ann_box(app: &GlucoseApp, id: &str) -> AlignRect {
 }
 
 /// Appuie exactement sur `handle` du rectangle monde `rect`.
-pub(super) fn press_handle(app: &mut GlucoseApp, rect: AlignRect, handle: Handle) {
+pub(in crate::interactions) fn press_handle(app: &mut GlucoseApp, rect: AlignRect, handle: Handle) {
     let vp = app.store.viewport();
     let (hx, hy) = handle.position_on(rect);
     let (sx, sy) = vp.vers_l_ecran((hx, hy));
@@ -585,10 +586,10 @@ fn test_snap_1_the_pulled_edge_snaps_to_a_neighbour_and_shows_a_guide() {
     let start = image_box(&app, "I1");
     app.modifiers = ModifiersState::SHIFT;
     press_handle(&mut app, start, Handle::Right);
-    // Le bord droit va de 100 à 346 : à 4 unités du bord de REF, il s'y colle.
+    // Le bord droit va de 100 à 346 : à 4 unités du bord de REF, le lâcher l'y posera.
     drag_by(&mut app, 246.0, 0.0, 3);
     let during = image_box(&app, "I1");
-    assert!(approx(during.left + during.width, 350.0), "{during:?}");
+    assert!(approx(during.left + during.width, 346.0), "{during:?}");
     assert_eq!(
         app.active_guides.x,
         Some(vec![350.0]),
@@ -600,6 +601,8 @@ fn test_snap_1_the_pulled_edge_snaps_to_a_neighbour_and_shows_a_guide() {
         SnapGuides::default(),
         "et disparaît après"
     );
+    let after = image_box(&app, "I1");
+    assert!(approx(after.left + after.width, 350.0), "{after:?}");
 
     app.ui.smart_align = false;
     render(&mut app);

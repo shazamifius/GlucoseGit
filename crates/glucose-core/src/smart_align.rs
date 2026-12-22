@@ -3,6 +3,8 @@
 use crate::types::{Annotation, Board};
 use std::collections::HashSet;
 
+pub mod proposition;
+
 /// La boîte que le magnétisme aligne : celle du modèle, et aucune autre. Le nom survit parce
 /// que les appelants et les tests le connaissent ; le type est [`crate::geometry::Rect`].
 pub type AlignRect = crate::geometry::Rect;
@@ -179,6 +181,14 @@ impl Lignes {
         x: Vec::new(),
         y: Vec::new(),
     };
+
+    /// Une ligne au plus par axe : celles qu'un geste a retenues.
+    pub fn retenues((x, y): (Option<f64>, Option<f64>)) -> Self {
+        Self {
+            x: x.into_iter().collect(),
+            y: y.into_iter().collect(),
+        }
+    }
 
     /// Les lignes de ces cibles : bords et milieux, sur chaque axe, triés.
     pub fn des(targets: &[AlignTarget]) -> Self {

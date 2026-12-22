@@ -30,7 +30,7 @@ use glucose_core::arrow::Noeuds;
 use glucose_core::quadtree::noeud_au_rang;
 use glucose_core::quadtree::Noeud;
 use glucose_core::smart_align::{
-    snap_move_sur, union_rect, AlignRect, Lignes, MoveSnap, SnapOptions,
+    snap_move_sur, union_rect, AlignRect, Lignes, MoveSnap, SnapGuides, SnapOptions,
 };
 use glucose_core::store::pousser::hauteur_montree;
 use glucose_core::types::Annotation;
@@ -115,6 +115,71 @@ impl GlucoseApp {
             ..propose
         };
         Some(snap_move_sur(haut_seul, &lignes, options))
+    }
+
+    /// **Ce que l'aimant propose à la main qui a mené la sélection en `brut`** : un fantôme et ses
+    /// guides ; ce qu'elle tient ne bouge pas d'un pixel. Rien au point de départ : ce qui n'a pas
+    /// bougé n'a rien à aligner. Rien non plus au-dessus d'un dossier, qui va la ranger.
+    pub(crate) fn proposer_une_place(&mut self, brut: (f64, f64), axe: Option<super::drag::Axe>) {
+        self.active_guides = SnapGuides::default();
+        self.glisser.fantome = None;
+        // L'aimant regarde les voisines du monde : rien à aligner dans une minimisée.
+        if !self.ui.smart_align || self.glisser.reduction.is_some() {
+            return;
+        }
+        let Some(snap) = self.aimanter_le_glisser(brut) else {
+            return;
+        };
+        let libre = brut != (0.0, 0.0) && self.glisser.depot.is_none();
+        // `Maj` tenu, l'aimant ne ramène pas sur l'axe qu'on a quitté.
+        let sur = |a| libre && axe.is_none_or(|tenu| tenu == a);
+        let lignes = (
+            (snap.guides.x.is_some() && sur(super::drag::Axe::Horizontal))
+                .then_some(brut.0 + snap.dx),
+            (snap.guides.y.is_some() && sur(super::drag::Axe::Vertical))
+                .then_some(brut.1 + snap.dy),
+        );
+        let instant = (self.options_d_aimant().seuil(), self.horloge_ms());
+        let montre = self.glisser.propose.suivre(brut, lignes, instant, false);
+        if montre == (None, None) {
+            return;
+        }
+        self.active_guides = SnapGuides {
+            x: snap.guides.x.filter(|_| montre.0.is_some()),
+            y: snap.guides.y.filter(|_| montre.1.is_some()),
+        };
+        let la = (montre.0.unwrap_or(brut.0), montre.1.unwrap_or(brut.1));
+        let murs = self.renderer.defilement.murs();
+        self.glisser.fantome =
+            (self.glisser.base.as_ref()).map(|b| b.montree(la, &b.hauteurs(la, murs)));
+    }
+
+    /// **Le lâcher accepte le fantôme** : la sélection y glisse, dans le même geste.
+    pub(crate) fn poser_sur_le_fantome(&mut self, board: &str) {
+        let brut = self.glisser.applique;
+        let (x, y) = self.glisser.propose.au_lacher(self.doigt_qui_se_leve());
+        let la = (x.unwrap_or(brut.0), y.unwrap_or(brut.1));
+        if la == brut {
+            return;
+        }
+        self.en_glissant(board, |app| {
+            app.store.glisser_la_selection(board, la);
+        });
+        self.glisser.applique = la;
+    }
+
+    /// L'heure, si le geste finit parce qu'un doigt se lève : il glisse un peu en partant.
+    pub(crate) fn doigt_qui_se_leve(&self) -> Option<f64> {
+        self.toucher.se_leve.then(|| self.horloge_ms())
+    }
+
+    /// **Le fantôme du geste en cours** : où le lâcher poserait ce que la main tient.
+    pub(crate) fn fantome_du_geste(&self) -> Option<super::placement::Fantome> {
+        let tire = self.resize_session.as_ref().and_then(|s| s.fantome);
+        Some(super::placement::Fantome {
+            rect: self.glisser.fantome.or(tire)?,
+            guides: self.active_guides.clone(),
+        })
     }
 
     /// Les options de l'aimant à l'échelle présente : son seuil est en pixels logiques (DPI-1).

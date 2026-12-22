@@ -89,9 +89,9 @@
  },
  {
   "nom": "RESIZE-4 — Ctrl n'est pas lu",
-  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "let au_centre = self.modifiers.control_key();",
-  "apres": "let au_centre = false;",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": "match self.modifiers.control_key() {",
+  "apres": "match false {",
   "cmd": [
    "bash",
    "-c",
@@ -111,8 +111,8 @@
  },
  {
   "nom": "RESIZE-4 — le plancher du texte se mesure à la largeur de l'ancre",
-  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "                let essai = centre(essai, rule);\n",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": "        let essai = self.depuis_le_centre(s, essai, rule);\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -122,8 +122,8 @@
  },
  {
   "nom": "RESIZE-4 — le reflet n'est jamais posé",
-  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "        rect = centre(rect, rule);\n",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": "        rect = self.depuis_le_centre(s, rect, rule);\n",
   "apres": "",
   "cmd": [
    "bash",

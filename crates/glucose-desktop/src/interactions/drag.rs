@@ -4,7 +4,8 @@ use super::aimant::BaseDuGlisser;
 use crate::app::GlucoseApp;
 use glucose_core::geometry::Rect;
 use glucose_core::hit_priority::PickOwner;
-use glucose_core::smart_align::SnapGuides;
+use glucose_core::smart_align::proposition::Proposition;
+use glucose_core::smart_align::{AlignRect, SnapGuides};
 use std::collections::HashSet;
 
 /// **GLISSER-2 — ce qu'on glisse avance de pixels entiers.** Le déplacement du geste, en unités
@@ -58,8 +59,12 @@ pub struct Glisser {
     pub base: Option<BaseDuGlisser>,
     /// Ce que le glisser emporte, que l'aimant ne regarde pas (SNAP-4).
     pub exclus: HashSet<String>,
-    /// Le déplacement déjà appliqué, aimant compris.
+    /// Le déplacement déjà appliqué : celui de la main, au pixel près.
     pub applique: (f64, f64),
+    /// Ce que l'aimant propose, et ce que la main en a refusé.
+    pub propose: Proposition,
+    /// Où le lâcher poserait la sélection, si l'aimant propose une place.
+    pub fantome: Option<AlignRect>,
     /// **Le dossier sous ce qu'on glisse** : le lâcher l'y range (RANGER-2, fiche 134).
     pub depot: Option<String>,
     /// **Un glisser qui règle l'opacité des images** plutôt que leur place (fiche 216).
@@ -148,9 +153,12 @@ impl GlucoseApp {
     /// **Un nœud tenu change de membrane sous la main** (fiche 278) : le dépôt a posé son
     /// appartenance et sa place (centre vu gardé) ; le geste repart de la main, à l'échelle de sa
     /// nouvelle membrane — la réduite en y entrant, la vraie en en sortant.
-    fn reprendre_le_glisser(&mut self, (wx, wy): (f64, f64)) {
+    pub(super) fn reprendre_le_glisser(&mut self, (wx, wy): (f64, f64)) {
         self.glisser.depart = (wx, wy);
         self.glisser.applique = (0.0, 0.0);
+        self.glisser.propose = Proposition::default();
+        self.glisser.fantome = None;
+        self.active_guides = SnapGuides::default();
         self.renderer.reduites.invalider();
         let de = self.glisser.reduction.unwrap_or(1.0);
         self.glisser.reduction = self.echelle_en_transit();
@@ -167,7 +175,7 @@ impl GlucoseApp {
         self.preparer_la_base_du_glisser();
     }
 
-    /// Déplace les éléments sélectionnés avec magnétisme en évitant toute dérive de curseur.
+    /// **Ce que la main tient la suit**, au pixel près et sans dérive ; l'aimant ne fait que proposer.
     pub fn handle_item_drag_move(&mut self, screen_x: f64, screen_y: f64) {
         let active_bid = self.store.project.active_board_id.clone();
         let vp = self.store.viewport();
@@ -186,30 +194,14 @@ impl GlucoseApp {
             .modifiers
             .shift_key()
             .then(|| Axe::du((raw_dx, raw_dy)));
-        let (raw_dx, raw_dy) = axe.map_or((raw_dx, raw_dy), |a| a.garder((raw_dx, raw_dy)));
-        let mut target_dx = raw_dx;
-        let mut target_dy = raw_dy;
-        self.active_guides = SnapGuides::default();
-
-        // L'aimant regarde les voisines du monde : rien à aligner dans une minimisée.
-        if self.ui.smart_align && self.glisser.reduction.is_none() {
-            if let Some(snap) = self.aimanter_le_glisser((raw_dx, raw_dy)) {
-                target_dx += snap.dx;
-                target_dy += snap.dy;
-                self.active_guides = snap.guides;
-            }
-        }
-
-        // L'aimant ne ramène pas sur l'axe qu'on a quitté.
-        if let Some(a) = axe {
-            (target_dx, target_dy) = a.garder((target_dx, target_dy));
-        }
-        self.glisser.applique = (target_dx, target_dy);
+        let brut = axe.map_or((raw_dx, raw_dy), |a| a.garder((raw_dx, raw_dy)));
+        self.glisser.depot = self.dossier_sous(screen_x, screen_y);
+        self.proposer_une_place(brut, axe);
+        self.glisser.applique = brut;
 
         // Chaque position devient son départ plus le déplacement **total** du geste : le geste
         // s'écrira en une seule translation, que le fichier rejoue au bit près (GLISSER-1).
-        self.store
-            .glisser_la_selection(&active_bid, (target_dx, target_dy));
+        self.store.glisser_la_selection(&active_bid, brut);
         self.glisser.deplace = true;
         self.glisser.main = (wx, wy);
         // Le dépôt suit la main : dedans, le nœud prend la taille réduite ; il franchit la boîte,
@@ -219,7 +211,6 @@ impl GlucoseApp {
         {
             self.reprendre_le_glisser((wx, wy));
         }
-        self.glisser.depot = self.dossier_sous(screen_x, screen_y);
         // Ce qui a bougé — la sélection, ses flèches, les guides, le dossier où lâcher —, la
         // sonde le trouve en comparant l'image à la précédente (fiche 281).
         self.sonder();
@@ -284,6 +275,7 @@ impl GlucoseApp {
             // geste que le déplacement, qu'un seul `Ctrl+Z` défait.
             if self.glisser.applique != (0.0, 0.0) || self.glisser.deplace {
                 let board = self.store.project.active_board_id.clone();
+                self.poser_sur_le_fantome(&board);
                 if self.store.k_fige.is_some() {
                     self.store
                         .deposer_la_selection_sous(&board, self.glisser.main);
@@ -325,4 +317,4 @@ mod bug_224_tests;
 #[cfg(test)]
 mod ranger_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

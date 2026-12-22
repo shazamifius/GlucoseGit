@@ -81,9 +81,9 @@
  },
  {
   "nom": "197 — tirer le bord ne fixe pas",
-  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "                        self.store.poser_libre(&board, id, false);",
-  "apres": "                        let _ = (&board, id);",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": "                self.store.poser_libre(&board, id, false);",
+  "apres": "                let _ = (&board, id);",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -101,8 +101,8 @@
  },
  {
   "nom": "197 — tirer le bas fixe aussi",
-  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
-  "avant": "if (rect.width - session.start.width).abs() > 1e-9 {",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": "if (rect.width - s.start.width).abs() > 1e-9 {",
   "apres": "if rect.width.is_finite() {",
   "cmd": [
    "bash",

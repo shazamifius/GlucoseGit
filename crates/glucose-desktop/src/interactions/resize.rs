@@ -21,17 +21,17 @@
 //! qu'elle sait faire, et le même modificateur dit « pas la taille, autre chose ».
 
 use crate::app::GlucoseApp;
-use crate::renderer::card::text_card_fit_height;
 use glucose_core::hit_priority::{handle_cursor, PickCandidate, PickKind, PickOwner};
-use glucose_core::resize::{depuis_le_centre, resize_rect, snap_resized_rect, Handle, ResizeRule};
+use glucose_core::resize::{Handle, ResizeRule};
+use glucose_core::smart_align::proposition::Proposition;
 use glucose_core::smart_align::{AlignRect, SnapGuides};
 use glucose_core::types::Annotation;
-use std::collections::HashSet;
 use winit::window::CursorIcon;
 
 pub(crate) use ajuster::ajuster_les_cartes;
 
 mod ajuster;
+mod boite;
 #[cfg(test)]
 mod centre_tests;
 #[cfg(test)]
@@ -114,6 +114,12 @@ pub struct ResizeSession {
     pub reduction: Option<glucose_core::membrane_reduite::Reduction>,
     /// Ce qu'une étirée tirée a poussé, depuis sa place d'origine (fiche 278).
     pub pousses: Vec<(String, AlignRect)>,
+    /// Où la main en est, depuis l'appui.
+    pub delta: (f64, f64),
+    /// Ce que l'aimant propose, et ce que la main en a refusé.
+    pub propose: Proposition,
+    /// La boîte que le lâcher donnerait, si l'aimant propose une taille.
+    pub fantome: Option<AlignRect>,
 }
 
 /// Ce qu'une poignée tirée fait au nœud.
@@ -191,6 +197,9 @@ impl GlucoseApp {
             crop_start,
             reduction,
             pousses: Vec::new(),
+            delta: (0.0, 0.0),
+            propose: Proposition::default(),
+            fantome: None,
         });
         true
     }
@@ -257,6 +266,7 @@ impl GlucoseApp {
             return;
         }
         session.moved = true;
+        session.delta = delta;
         let session = session.clone();
         if let ResizeTarget::Groupe { departs } = &session.target {
             self.transformer_le_groupe(&session, departs, (wx, wy), delta);
@@ -267,19 +277,9 @@ impl GlucoseApp {
             Geste::Tourner => self.write_rotation(&session, (wx, wy)),
             Geste::Recadrer => self.write_crop(&session, delta),
             Geste::Redimensionner => {
-                let rule = self.rule_of(&session.target);
-                let (rect, guides) = self.resized_box(&session, rule, delta);
-                let rect = self.borner_au_mur(&session.target, rect);
-                self.write_resized_box(&session.target, rect);
-                // TEXT-FIT-3 : un texte dont on tire la largeur la garde (fiche 197).
-                if let ResizeTarget::TextCard { id } = &session.target {
-                    if (rect.width - session.start.width).abs() > 1e-9 {
-                        let board = self.store.project.active_board_id.clone();
-                        self.store.poser_libre(&board, id, false);
-                    }
-                }
-                self.active_guides = guides;
-                self.etirer_pendant_le_tirage(&session.target, session.start);
+                self.proposer_une_taille(&session);
+                let rect = self.boite_tiree(&session, (None, None));
+                self.poser_la_taille(&session, rect);
             }
         }
         self.sonder();
@@ -391,89 +391,6 @@ impl GlucoseApp {
             .update_image(&board, id, |img| img.rotation = angle);
     }
 
-    /// La règle du geste à cet instant : `Shift` libère le rapport d'une image.
-    fn rule_of(&self, target: &ResizeTarget) -> ResizeRule {
-        match target {
-            ResizeTarget::Image { .. } => ResizeRule::image(self.modifiers.shift_key()),
-            ResizeTarget::TextCard { .. } => ResizeRule::text_card(),
-            ResizeTarget::Annotation { rule, .. } => *rule,
-            ResizeTarget::Folder { .. } => ResizeRule::folder(),
-            // Un groupe garde toujours son rapport (`glucose_core::groupe::echelle_du_coin`).
-            ResizeTarget::Groupe { .. } => ResizeRule::image(false),
-        }
-    }
-
-    /// La boîte que le pointeur demande, ancrée, bornée, aimantée, puis adaptée au nœud.
-    fn resized_box(
-        &mut self,
-        session: &ResizeSession,
-        rule: ResizeRule,
-        delta: (f64, f64),
-    ) -> (AlignRect, SnapGuides) {
-        let rotation = match session.target {
-            ResizeTarget::Image { rotation, .. } => rotation,
-            _ => 0.0,
-        };
-        // Une image tournée se redimensionne dans son propre repère : le pointeur y est ramené.
-        let delta = rotate(delta, -rotation);
-        // Une carte de texte se tire dans les deux sens — mais sa hauteur ne descend jamais
-        // sous celle de son texte : **la liberté n'empêche pas la contrainte**. Le plancher
-        // s'exprime comme la hauteur minimale de la règle, et non par une correction du
-        // rectangle après coup : c'est [`resize_rect`] qui sait quel bord est tenu, et lui
-        // seul peut faire céder l'autre sans déplacer la main.
-        //
-        // Le plancher dépend de la largeur atteinte, puisqu'un texte reflue : il se calcule
-        // donc sur une première passe, celle qui dit où la largeur arrive.
-        // RESIZE-4 : `Ctrl` tenu, le bord d'en face suit en miroir (sa note `text-n3rk-2536`) ;
-        // lu à chaque mouvement, comme `Maj`, il se prend et se lâche en cours de geste.
-        let au_centre = self.modifiers.control_key();
-        let centre = |rect: AlignRect, rule: ResizeRule| match au_centre {
-            true => depuis_le_centre(session.start, session.handle, rect, rule),
-            false => rect,
-        };
-        let rule = match &session.target {
-            ResizeTarget::TextCard { id } => {
-                let essai = resize_rect(session.start, session.handle, delta, rule);
-                let essai = centre(essai, rule);
-                ResizeRule {
-                    min_height: self.fitted_height_of(id, essai.width),
-                    ..rule
-                }
-            }
-            _ => rule,
-        };
-
-        let free = resize_rect(session.start, session.handle, delta, rule);
-        let (mut rect, guides) = if self.ui.smart_align && rotation == 0.0 {
-            // Les voisines de la boîte tirée, parmi ce que l'écran montre (SNAP-4).
-            let exclus = HashSet::from([session.target.id().to_string()]);
-            let lignes = self.lignes_d_aimant(free, &exclus);
-            let opts = self.options_d_aimant();
-            let snapped =
-                snap_resized_rect(session.start, session.handle, free, &lignes, opts, rule);
-            (snapped.rect, snapped.guides)
-        } else {
-            (free, SnapGuides::default())
-        };
-
-        // Une poignée latérale ne touche pas la hauteur — mais rétrécir la largeur fait
-        // refluer le texte, donc monter le plancher. Le bord haut est celui qu'on tient,
-        // c'est donc le bas qui cède. Les poignées verticales, elles, sont déjà servies par
-        // `min_height` ci-dessus, qui sait laquelle des deux arêtes est ancrée.
-        if let ResizeTarget::TextCard { id } = &session.target {
-            if matches!(session.handle, Handle::Left | Handle::Right) {
-                rect.height = rect.height.max(self.fitted_height_of(id, rect.width));
-            }
-        }
-        // Depuis le centre, le reflet se pose en dernier : la règle porte déjà le plancher du
-        // texte à la largeur reflétée, et il le recentre — la hauteur gagnée se partage.
-        rect = centre(rect, rule);
-        if rotation != 0.0 {
-            rect = recenter_rotated(session.start, rect, rotation);
-        }
-        (rect, guides)
-    }
-
     fn write_resized_box(&mut self, target: &ResizeTarget, rect: AlignRect) {
         let board = self.store.project.active_board_id.clone();
         match target {
@@ -506,27 +423,10 @@ impl GlucoseApp {
         true
     }
 
-    /// TEXT-FIT-1 — la hauteur qu'une carte doit avoir à `width` pour son texte (celui en
-    /// cours de saisie si elle est en édition).
-    fn fitted_height_of(&self, id: &str, width: f64) -> f64 {
-        let text = match self.editing_session.as_ref().filter(|s| s.ann_id == id) {
-            Some(session) => session.buffer.clone(),
-            None => self
-                .store
-                .active_board()
-                .and_then(|b| b.annotations.iter().find(|a| a.id() == id))
-                .and_then(|a| match a {
-                    Annotation::Text { text, .. } => Some(text.clone()),
-                    _ => None,
-                })
-                .unwrap_or_default(),
-        };
-        text_card_fit_height(&self.renderer.typography, &self.renderer.math, &text, width)
-    }
-
     /// Relâchement : le geste se referme sur une seule entrée d'undo, ou sur aucune s'il
     /// n'a pas bougé.
     pub fn finish_resize(&mut self) {
+        self.prendre_la_taille_du_fantome();
         let Some(session) = self.resize_session.take() else {
             return;
         };

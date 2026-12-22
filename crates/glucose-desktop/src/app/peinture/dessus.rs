@@ -8,10 +8,11 @@ use glucose_core::smart_align::SnapGuides;
 
 impl GlucoseApp {
     /// **Ce qui se pose par-dessus la scène à cette image** : les passages qui brillent, les
-    /// cartes désignées, et le fantôme d'un outil de création armé.
+    /// cartes désignées, et le fantôme : celui d'un outil de création armé, ou celui que l'aimant
+    /// propose à la main qui déplace ou agrandit.
     ///
-    /// Le fantôme porte ses propres guides d'alignement (PLACEMENT-1) : ceux d'un glisser
-    /// n'existent pas en même temps, puisqu'un outil de création n'est armé qu'entre deux gestes.
+    /// Le fantôme porte ses propres guides d'alignement : un outil de création n'est armé qu'entre
+    /// deux gestes, donc les deux n'existent jamais en même temps.
     pub(super) fn ce_qui_se_pose_dessus(&mut self) -> Dessus {
         // Sur le passé, rien du présent ne se pose : ni ses lueurs, ni ce que la main viserait.
         if self.disque.voyage.is_some() {
@@ -25,7 +26,7 @@ impl GlucoseApp {
             eclairages: self.eclairages(),
             badges: self.suivre_les_badges(),
             designees: self.suivre_la_designation(),
-            fantome: self.fantome_montre(),
+            fantome: self.fantome_montre().or_else(|| self.fantome_du_geste()),
             gabarit: [self.fantome_du_gabarit(), self.fantome_du_storyboard()].concat(),
             survole: self.ui.noeud_survole.clone(),
             souris: self.souris_dans_le_monde(),

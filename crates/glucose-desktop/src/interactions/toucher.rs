@@ -53,6 +53,8 @@ pub struct Toucher {
     pub(crate) appui: Option<Appui>,
     /// **Un toucher à plusieurs doigts qui se décide** (GESTES-1) : annuler, rétablir.
     pub(crate) bref: Option<plusieurs::Bref>,
+    /// Le geste finit parce que son doigt se lève : ce qu'il glisse en partant n'est pas voulu.
+    pub(crate) se_leve: bool,
     /// **L'appui long a pris**, et ce qui le suit décide (GESTES-1).
     pub(crate) pris: Option<plusieurs::Pris>,
 }
@@ -210,7 +212,9 @@ impl GlucoseApp {
         if doigts.poses.is_empty() {
             let seul = std::mem::take(&mut doigts.seul);
             if seul {
+                self.toucher.se_leve = true;
                 self.handle_mouse_up(MouseButton::Left);
+                self.toucher.se_leve = false;
             }
             self.plusieurs_tous_leves();
         }

@@ -198,8 +198,9 @@ fn mode_3_un_noeud_reduit_suit_la_souris() {
     use winit::event::MouseButton;
     let mut app = app_minimisee();
     // Une voisine du monde dont le bord tombe à 4 unités de la place vraie d'arrivée : l'aimant,
-    // qui regarde le monde, l'y collerait — il n'a rien à faire dans une minimisée.
-    let mut voisine = Annotation::text("voisine", 584.0, 560.0, "Voisine");
+    // qui regarde le monde, l'y collerait — il n'a rien à faire dans une minimisée. Son bas, à 592,
+    // fait face au haut de la petite, à 600 : sans cela, elle n'en serait pas une voisine.
+    let mut voisine = Annotation::text("voisine", 584.0, 540.0, "Voisine");
     if let Annotation::Text { width, height, .. } = &mut voisine {
         (*width, *height) = (Some(100.0), Some(30.0));
     }

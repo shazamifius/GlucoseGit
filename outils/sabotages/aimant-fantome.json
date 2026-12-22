@@ -1,0 +1,347 @@
+[
+ {
+  "nom": "FANTÔME — une réaction trop courte compte comme un refus",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "            if i.ms - depuis >= VOIR_MS {",
+  "apres": "            if i.ms - depuis >= 0.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — le refus se mesure de la première place, pas de celle où la main s'arrête",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "if ms - quand > self.tenue_ms {",
+  "apres": "if ms - quand > self.tenue_ms && false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un fantôme à peine apparu se refuse",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": ".filter(|(_, vu)| i.ms - vu >= VOIR_MS)",
+  "apres": ".filter(|(_, vu)| i.ms >= *vu)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — la main qui frémit refuse",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "if (i.main - pose).abs() > fremir {",
+  "apres": "if (i.main - pose).abs() > 0.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — bouger encore ne refuse rien",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "                    self.refus = Some(lieu);",
+  "apres": "                    let _ = lieu;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un refus ne s'oublie jamais",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "(i.main - r).abs() > 2.0 * i.seuil)",
+  "apres": "(i.main - r).abs() > 2.0 * i.seuil && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un refus cache toutes les lignes",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "(lieu - r).abs() > i.seuil)",
+  "apres": "(lieu - r).abs() > i.seuil && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un fantôme qui saute garde l'âge de l'ancien",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "(la - lieu).abs() <= fremir)",
+  "apres": "(la - lieu).abs() <= f64::MAX)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un doigt levé tard vaut encore pour sa place d'avant",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "(ms - d.ms < VOIR_MS && ",
+  "apres": "(ms - d.ms < f64::MAX && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un doigt levé loin vaut encore pour sa place d'avant",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "(main - d.pose).abs() <= seuil)",
+  "apres": "(main - d.pose).abs() <= f64::MAX)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — le doigt qui glisse sans fantôme déplace",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "lieu: avant.map_or(pose, |(lieu, _)| lieu),",
+  "apres": "lieu: avant.map_or(i.main, |(lieu, _)| lieu),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — la portée ne suit pas le zoom",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "let fremir = i.seuil * (FREMIR_PX / super::SNAP_SCREEN_PX);",
+  "apres": "let fremir = FREMIR_PX;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — deux lignes à la fois malgré les proportions",
+  "fichier": "crates/glucose-core/src/smart_align/proposition.rs",
+  "avant": "!(lies && x.is_some())",
+  "apres": "!(lies && false)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "proposition"
+  ]
+ },
+ {
+  "nom": "FANTÔME — le lâcher ignore le fantôme",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "        if la == brut {\n            return;",
+  "apres": "        if la == brut || la != brut {\n            return;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — le lâcher ne connaît pas le doigt",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "self.toucher.se_leve.then(||",
+  "apres": "false.then(||",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — un simple clic se propose une place",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "let libre = brut != (0.0, 0.0) && ",
+  "apres": "let libre = ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — au-dessus d'un dossier, l'aimant propose encore",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": " && self.glisser.depot.is_none();",
+  "apres": ";",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — les guides d'un axe refusé restent",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "x: snap.guides.x.filter(|_| montre.0.is_some()),",
+  "apres": "x: snap.guides.x,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — la poignée lâchée ignore le fantôme",
+  "fichier": "crates/glucose-desktop/src/interactions/resize.rs",
+  "avant": "        self.prendre_la_taille_du_fantome();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — la mémoire du geste se perd à chaque pas d'une poignée",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": "(session.propose, session.fantome) = (propose, fantome);",
+  "apres": "session.fantome = fantome; let _ = propose;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — une photo tournée se propose une taille",
+  "fichier": "crates/glucose-desktop/src/interactions/resize/boite.rs",
+  "avant": " || angle(&s.target) != 0.0 {",
+  "apres": " {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — passé dans une autre membrane, le geste garde son refus",
+  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
+  "avant": "        self.glisser.propose = Proposition::default();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "fantome"
+  ]
+ },
+ {
+  "nom": "FANTÔME — le fantôme du geste ne se peint pas",
+  "fichier": "crates/glucose-desktop/src/app/peinture/dessus.rs",
+  "avant": ".or_else(|| self.fantome_du_geste())",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "le_fantome_de_l_aimant"
+  ]
+ }
+]

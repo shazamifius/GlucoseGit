@@ -16,9 +16,9 @@
  },
  {
   "nom": "AXE — l'aimant ramène sur l'axe quitté",
-  "fichier": "crates/glucose-desktop/src/interactions/drag.rs",
-  "avant": "            (target_dx, target_dy) = a.garder((target_dx, target_dy));",
-  "apres": "            let _ = a;",
+  "fichier": "crates/glucose-desktop/src/interactions/aimant.rs",
+  "avant": "let sur = |a| libre && axe.is_none_or(|tenu| tenu == a);",
+  "apres": "let sur = |a| { let _ = (a == super::drag::Axe::Vertical, axe); libre };",
   "cmd": [
    "cargo",
    "test",

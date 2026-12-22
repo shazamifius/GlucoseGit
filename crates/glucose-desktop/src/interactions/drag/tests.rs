@@ -15,7 +15,7 @@ use winit::event::MouseButton;
 const SCREEN: (f32, f32) = (1440.0, 900.0);
 
 /// Rend une frame : c'est ce qui remplit l'index spatial dont le test de clic dépend.
-pub(super) fn render(app: &mut GlucoseApp) {
+pub(in crate::interactions) fn render(app: &mut GlucoseApp) {
     let mut pixmap = Pixmap::new(SCREEN.0 as u32, SCREEN.1 as u32).expect("pixmap");
     let mut view = pixmap.as_mut();
     let overlay = SceneOverlay::sans_rien(&app.active_guides);
@@ -30,7 +30,7 @@ pub(super) fn render(app: &mut GlucoseApp) {
 }
 
 /// Une application dont la caméra place l'origine du monde au milieu du canevas.
-pub(super) fn app() -> GlucoseApp {
+pub(in crate::interactions) fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     if let Some(b) = app.store.active_board_mut() {
         b.annotations.clear();
@@ -40,14 +40,14 @@ pub(super) fn app() -> GlucoseApp {
     app
 }
 
-pub(super) fn with_image(app: &mut GlucoseApp, id: &str, cx: f64, cy: f64) {
+pub(in crate::interactions) fn with_image(app: &mut GlucoseApp, id: &str, cx: f64, cy: f64) {
     let board = app.store.project.active_board_id.clone();
     app.store
         .add_image(&board, BoardImage::new(id, cx, cy, 200.0, 100.0));
     render(app);
 }
 
-pub(super) fn image_x(app: &GlucoseApp, id: &str) -> f64 {
+pub(in crate::interactions) fn image_x(app: &GlucoseApp, id: &str) -> f64 {
     app.store
         .active_board()
         .and_then(|b| b.images.iter().find(|i| i.id == id))
@@ -56,7 +56,7 @@ pub(super) fn image_x(app: &GlucoseApp, id: &str) -> f64 {
 }
 
 /// Appuie au centre de l'image `id`, là où elle est dessinée.
-pub(super) fn press_on(app: &mut GlucoseApp, id: &str) {
+pub(in crate::interactions) fn press_on(app: &mut GlucoseApp, id: &str) {
     let vp = app.store.viewport();
     let img = app
         .store
@@ -68,7 +68,7 @@ pub(super) fn press_on(app: &mut GlucoseApp, id: &str) {
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
 }
 
-pub(super) fn drag_by(app: &mut GlucoseApp, dx: f64, steps: usize) {
+pub(in crate::interactions) fn drag_by(app: &mut GlucoseApp, dx: f64, steps: usize) {
     let vp = app.store.viewport();
     let (x0, y0) = app.mouse_pos;
     for i in 1..=steps {
@@ -77,7 +77,7 @@ pub(super) fn drag_by(app: &mut GlucoseApp, dx: f64, steps: usize) {
     }
 }
 
-pub(super) fn release(app: &mut GlucoseApp) {
+pub(in crate::interactions) fn release(app: &mut GlucoseApp) {
     app.handle_mouse_up(MouseButton::Left);
 }
 
@@ -143,7 +143,7 @@ fn test_live_2_clicking_a_card_without_moving_it_keeps_the_pending_redo() {
 /// un geste de l'utilisateur. Sans cela, Ctrl+Z était actif dès le lancement.
 /// **SNAP-2 — l'aimant du glisser, par la vraie souris** : une photo tirée à trois unités de
 /// l'alignement avec sa voisine (sous le seuil de huit pixels à l'échelle 1) s'y pose
-/// exactement, et le guide le dit. Les photos se posent par leur centre.
+/// exactement au lâcher, et le guide le dit. Les photos se posent par leur centre.
 #[test]
 fn test_snap_2_le_glisser_s_aimante_sur_une_voisine() {
     let mut app = app();
@@ -156,6 +156,7 @@ fn test_snap_2_le_glisser_s_aimante_sur_une_voisine() {
     drag_by(&mut app, 3.0, 3);
     // Bords et centre sont tous à trois unités : à égalité, le centre — la première ligne.
     assert_eq!(app.active_guides.x, Some(vec![x2]), "le guide des centres");
+    assert_eq!(image_x(&app, "I1"), x1 + 3.0, "elle, suit la main");
     release(&mut app);
     assert_eq!(image_x(&app, "I1"), x2, "aimantée : trois unités reprises");
 }

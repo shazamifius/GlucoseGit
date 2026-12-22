@@ -545,3 +545,29 @@ fn test_grille_1_un_panneau_s_ecrit_par_la_typographie_de_l_ecran() {
         "la typographie du canevas écrirait un autre panneau : l'épreuve distingue"
     );
 }
+
+/// **Le fantôme de l'aimant se peint** : l'image du geste le porte, avec ses guides, et plus rien après.
+#[test]
+fn le_fantome_de_l_aimant_arrive_a_la_scene() {
+    let mut app = application();
+    app.ui.smart_align = true;
+    regarder(&mut app, 0.0);
+    let board = app.store.project.active_board_id.clone();
+    app.store.add_annotation(
+        &board,
+        Annotation::membrane("tenue", 103.0, 500.0, 200.0, 80.0),
+    );
+    app.store.select_annotation("tenue".into(), false);
+    app.suivre_avant_l_image();
+    app.renderer.sync_spatial_index(&app.store);
+    app.init_item_drag(110.0, 510.0);
+    app.handle_item_drag_move(110.0, 530.0);
+    let dessus = app.ce_qui_se_pose_dessus();
+    let scene = dessus.scene(&app.active_guides);
+    let fantome = scene.fantome.expect("un fantôme");
+    assert_eq!((fantome.left, fantome.top), (100.0, 520.0));
+    assert_eq!(scene.guides.x.as_deref(), Some(&[100.0][..]));
+    app.finish_item_drag();
+    let dessus = app.ce_qui_se_pose_dessus();
+    assert!(dessus.scene(&app.active_guides).fantome.is_none());
+}
