@@ -53,7 +53,6 @@ pub use cache::{DockCache, Raison as RaisonDuPanneau};
 pub use clic::{handle_dock_click, PanelClickResult};
 pub use disposition::Disposition;
 pub use organize::{apply_organize_layout, LayoutMode, LayoutResult, OrganizeState, SortType};
-pub use plugins::OLLAMA_STATUS;
 pub use pomodoro::PomodoroState;
 pub use rangement::compute_panel_layouts;
 pub use render::{confier_les_docks, lisere, lisere_du_passe, render_docks, DockPass};
@@ -172,7 +171,6 @@ pub struct DockManager {
     pub organize: OrganizeState,
     pub pomodoro: PomodoroState,
     pub storyboard: StoryboardState,
-    pub plugins: plugins::PluginsState,
     /// L'état d'**interaction** du panneau DOMAINES : ce qui attend une confirmation, ce qui
     /// est en cours de frappe. Aucune donnée de domaine — celles-ci vivent dans le document
     /// (DOM-UI-1, `dock::domains`).
@@ -208,7 +206,6 @@ impl DockManager {
             organize: OrganizeState::default(),
             pomodoro: PomodoroState::default(),
             storyboard: StoryboardState::default(),
-            plugins: plugins::PluginsState::default(),
             domains: domains::DomainsUi::default(),
             temps: temps::TempsUi::default(),
             discussion: discussion::DiscussionUi::default(),

@@ -40,10 +40,6 @@ pub struct Boutons {
     pub mouvement_en_attente: Option<(f64, f64)>,
 }
 
-/// Ce que disent les boutons dont la fonction n'existe pas encore. Un bouton qui annonce ce
-/// qu'il n'a pas fait est un bouton qui ment ; celui-ci dit ce qu'il en est.
-pub const NOT_YET_AI: &str = "IA locale : pas encore disponible";
-
 impl GlucoseApp {
     /// La position du curseur, en unités logiques d'écran.
     pub fn pointer(&self) -> Pointer {

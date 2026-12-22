@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "tiroir Plugins — « Installés » ne se clique plus",
+  "fichier": "crates/glucose-desktop/src/dock/plugins.rs",
+  "avant": "} else if hit(&layout.manage_button) {",
+  "apres": "} else if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plugins_236"
+  ]
+ },
+ {
+  "nom": "tiroir Plugins — « Installer » ouvre la liste",
+  "fichier": "crates/glucose-desktop/src/dock/plugins.rs",
+  "avant": "    if hit(&layout.install_button) {",
+  "apres": "    if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plugins_236"
+  ]
+ },
+ {
+  "nom": "tiroir Plugins — la phrase déborde du panneau",
+  "fichier": "crates/glucose-desktop/src/dock/plugins.rs",
+  "avant": "raccourcis, couleurs,\"",
+  "apres": "raccourcis, couleurs, tiroirs, et le reste\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "plugins_236"
+  ]
+ }
+]

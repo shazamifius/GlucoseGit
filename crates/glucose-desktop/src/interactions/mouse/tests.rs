@@ -181,7 +181,7 @@ fn test_storyboard_1_activer_puis_poser_la_grille() {
 }
 
 #[test]
-fn test_the_download_model_button_does_not_pretend_to_download() {
+fn plugins_236_le_bouton_installer_demande_l_adresse() {
     let mut app = GlucoseApp::new();
     click_topbar(&mut app, UiAction::TogglePlugins);
     assert!(
@@ -203,19 +203,15 @@ fn test_the_download_model_button_does_not_pretend_to_download() {
     .expect("le panneau ouvert a un cadre");
     let layout = plugins::layout_plugins_panel(cadre_de(&frame, s));
     let (cx, cy) = (
-        (layout.download_button.x + layout.download_button.w / 2.0) as f64,
-        (layout.download_button.y + layout.download_button.h / 2.0) as f64,
+        (layout.install_button.x + layout.install_button.w / 2.0) as f64,
+        (layout.install_button.y + layout.install_button.h / 2.0) as f64,
     );
     app.handle_cursor_moved(PhysicalPosition::new(cx, cy));
     app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
     app.handle_mouse_up(MouseButton::Left);
 
-    assert_eq!(app.ui.toast_message(), Some(NOT_YET_AI));
-    assert_eq!(
-        crate::dock::OLLAMA_STATUS,
-        "Ollama : non détecté",
-        "et le panneau ne dit pas « actif »"
-    );
+    let question = app.ui.question.as_ref().expect("il demande l'adresse");
+    assert_eq!(question.0.titre, "Installer un plugin");
 }
 
 // ── Fiche 07 — la gestuelle, chiffre par chiffre, sur le vrai GlucoseApp ────────────

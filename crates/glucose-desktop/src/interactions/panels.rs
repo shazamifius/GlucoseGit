@@ -3,7 +3,6 @@
 
 use crate::app::GlucoseApp;
 use crate::dock::{compute_panel_layouts, handle_dock_click, DragSession, PanelClickResult};
-use crate::interactions::mouse::NOT_YET_AI;
 use crate::params::{Pointer, ScreenFrame};
 
 impl GlucoseApp {
@@ -128,7 +127,6 @@ impl GlucoseApp {
             PanelClickResult::Gabarit(intent) => self.suivre_le_panneau_des_presets(intent),
             PanelClickResult::Storyboard(intent) => self.suivre_le_panneau_du_storyboard(intent),
             // Fiche 09 § 10.3 : pas de moteur, pas de téléchargement.
-            PanelClickResult::DownloadModel => self.ui.show_toast(NOT_YET_AI),
             PanelClickResult::InstallPlugin => self.demander_un_plugin(String::new(), None),
             PanelClickResult::ManagePlugins => self.demander_les_plugins_installes(),
             // Le panneau a déjà changé son propre état — un tri, une densité, le minuteur ;

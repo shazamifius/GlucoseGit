@@ -343,20 +343,6 @@ impl<'a> Brush<'a> {
         );
     }
 
-    /// Un bouton radio : un anneau, plein quand il est coché.
-    pub fn radio(&self, pixmap: &mut PixmapMut, center: (f32, f32), checked: bool) {
-        let theme = self.theme;
-        let color = if checked {
-            theme.text_primary
-        } else {
-            theme.border_medium
-        };
-        self.ring(pixmap, center, self.px(4.5), color, self.px(1.2));
-        if checked {
-            self.circle(pixmap, center, self.px(2.2), color);
-        }
-    }
-
     /// La poignée `⠿⠿` d'un panneau : deux colonnes de trois points, centrées.
     pub fn grip(&self, pixmap: &mut PixmapMut, center: (f32, f32), active: bool) {
         let color = if active {

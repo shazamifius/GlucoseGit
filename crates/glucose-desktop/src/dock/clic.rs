@@ -20,8 +20,6 @@ pub enum PanelClickResult {
     ApplyLayout(OrganizeState),
     /// Un geste du panneau STORYBOARD, à faire par `interactions::storyboard` (STORYBOARD-1).
     Storyboard(storyboard::StoryboardIntent),
-    /// Le bouton « Télécharger » du panneau PLUGINS, sans moteur derrière (fiche 09 § 10.3).
-    DownloadModel,
     /// « Installer un plugin… » du panneau Plugins.
     InstallPlugin,
     ManagePlugins,
@@ -44,7 +42,7 @@ impl PanelClickResult {
     pub fn se_fait_dans_le_passe(&self) -> bool {
         match self {
             Self::Handled | Self::Temps(_) | Self::Arbre(_) | Self::Discussion(_) => true,
-            Self::DownloadModel | Self::InstallPlugin | Self::ManagePlugins => true,
+            Self::InstallPlugin | Self::ManagePlugins => true,
             Self::ApplyLayout(_) | Self::Storyboard(_) | Self::Domain(_) | Self::Gabarit(_) => {
                 false
             }
@@ -94,11 +92,10 @@ fn click_panel(
         }
         TabId::Plugins => {
             let layout = plugins::layout_plugins_panel(frame);
-            match plugins::click_plugins_panel(&mut dock.plugins, &layout, pointer) {
-                plugins::PluginsClick::DownloadRequested => PanelClickResult::DownloadModel,
+            match plugins::click_plugins_panel(&layout, pointer) {
                 plugins::PluginsClick::InstallRequested => PanelClickResult::InstallPlugin,
                 plugins::PluginsClick::ManageRequested => PanelClickResult::ManagePlugins,
-                _ => PanelClickResult::Handled,
+                plugins::PluginsClick::Handled => PanelClickResult::Handled,
             }
         }
         // Un clic arme un gabarit, ou retire celui que le tableau suit ; ailleurs, il est

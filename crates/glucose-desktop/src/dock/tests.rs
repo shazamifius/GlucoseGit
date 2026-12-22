@@ -576,43 +576,39 @@ fn test_the_pomodoro_counts_down_and_stops_at_zero() {
     assert!(!state.tick(), "à l'arrêt, rien ne change plus");
 }
 
-// ── PLUGINS : une façade honnête ─────────────────────────────────────────────
+// ── PLUGINS ──────────────────────────────────────────────────────────────────
 
-/// Fiche 09 § 10.3 — pas de moteur, pas de téléchargement. Les réglages, eux, sont un état
-/// d'interface : ils se cochent.
+/// **Le panneau PLUGINS n'a que ses deux boutons**, et chacun fait ce qu'il dit : partout ailleurs, un clic ne fait rien.
 #[test]
-fn test_the_plugins_panel_selects_settings_but_downloads_nothing() {
+fn plugins_236_le_panneau_n_a_que_des_boutons_qui_marchent() {
     let typo = Typography::new();
     let store = Store::new("Clic");
     let mut dock = dock_with(TabId::Plugins);
     let frame = frame_of(&dock, TabId::Plugins, SCREEN);
     let layout = plugins::layout_plugins_panel(frame);
+    let mut clic = |ou: Pointer| handle_dock_click(&mut dock, &store, &typo, SCREEN, ou);
+    let installer = clic(center(layout.install_button));
+    assert_eq!(installer, Some(PanelClickResult::InstallPlugin));
+    let gerer = clic(center(layout.manage_button));
+    assert_eq!(gerer, Some(PanelClickResult::ManagePlugins));
+    let texte = Pointer {
+        x: frame.x + frame.w / 2.0,
+        y: layout.lignes[0],
+    };
+    assert_eq!(clic(texte), Some(PanelClickResult::Handled));
+}
 
-    let result = handle_dock_click(
-        &mut dock,
-        &store,
-        &typo,
-        SCREEN,
-        center(layout.download_button),
-    );
-    assert_eq!(result, Some(PanelClickResult::DownloadModel));
-
-    handle_dock_click(
-        &mut dock,
-        &store,
-        &typo,
-        SCREEN,
-        center(layout.density_options[2]),
-    );
-    assert_eq!(dock.plugins.density_idx, 2);
-    handle_dock_click(
-        &mut dock,
-        &store,
-        &typo,
-        SCREEN,
-        center(layout.disposition_options[1]),
-    );
-    assert_eq!(dock.plugins.disposition_idx, 1);
+/// Ce que le panneau dit d'un plugin tient dans sa largeur.
+#[test]
+fn plugins_236_ce_que_c_est_tient_dans_le_panneau() {
+    let typo = Typography::new();
+    let place = TabId::Plugins.default_width() - 28.0;
+    for ligne in plugins::CE_QUE_C_EST {
+        let large = typo
+            .measure_text(ligne, 10.5, crate::typography::Face::Regular)
+            .0;
+        assert!(large <= place, "« {ligne} » : {large} pour {place}");
+    }
 }
 
 /// Un clic dans un panneau ne traverse jamais jusqu'au canevas, même là où il ne fait rien.
@@ -910,17 +906,19 @@ fn test_a_pointer_outside_the_panels_invalidates_nothing() {
     let cache = DockCache::new();
     rendu_dock(&dock, Some(&cache), Pointer { x: -1.0, y: -1.0 });
     let apres_la_premiere = cache.rendus();
+    let store = Store::new("Cache");
+    let (l, h, tete) = (SCREEN.width, SCREEN.height, SCREEN.header_h);
+    let cadres = compute_panel_layouts(&dock, &store, l, h, tete, SCREEN.scale);
     for i in 0..200 {
-        // À droite des deux docks : avec six panneaux ouverts, celui du haut court
-        // jusqu'à x ≈ 972, et le milieu de l'écran est encore dedans.
-        rendu_dock(
-            &dock,
-            Some(&cache),
-            Pointer {
-                x: 1100.0 + i as f32 * 0.5,
-                y: 400.0,
-            },
-        );
+        // Entre les deux docks, où qu'ils s'arrêtent.
+        let milieu = Pointer {
+            x: 650.0 + i as f32 * 0.5,
+            y: 400.0,
+        };
+        assert!(cadres
+            .iter()
+            .all(|c| milieu.x < c.x || milieu.x > c.x + c.width));
+        rendu_dock(&dock, Some(&cache), milieu);
     }
     assert_eq!(
         cache.rendus(),
@@ -946,12 +944,12 @@ fn test_a_state_change_redraws_only_its_own_panel() {
         "changer ORDONNER devait refaire ORDONNER, et rien d'autre"
     );
 
-    dock.plugins.density_idx = 0;
+    dock.pomodoro.left_seconds = 60;
     rendu_dock(&dock, Some(&cache), dehors);
     assert_eq!(
         cache.rendus(),
         8,
-        "changer PLUGINS devait refaire PLUGINS, et rien d'autre"
+        "changer le minuteur devait refaire le minuteur, et rien d'autre"
     );
 }
 

@@ -32,8 +32,8 @@ use super::champ::Saisie;
 use super::paint::Brush;
 use super::render::draw_panel;
 use super::{
-    domains, plugins, DockManager, DockPass, OrganizeState, PanelLayoutBox, PomodoroState,
-    StoryboardState, TabId,
+    domains, DockManager, DockPass, OrganizeState, PanelLayoutBox, PomodoroState, StoryboardState,
+    TabId,
 };
 use crate::composition::poser;
 use crate::dock::WidgetRect;
@@ -55,9 +55,10 @@ enum EtatPanneau {
     Organize(OrganizeState, Option<Saisie>),
     Pomodoro(PomodoroState),
     Storyboard(Box<StoryboardState>, Option<Saisie>),
-    Plugins(plugins::PluginsState),
-    /// Le panneau des Presets ne tient aucun état : tout ce qu'il montre se lit dans le
-    /// document, dont la version est déjà dans la clé.
+    /// Celui-ci ne tient aucun état.
+    Plugins,
+    /// Le panneau des Presets non plus : tout ce qu'il montre se lit dans le document, dont la
+    /// version est déjà dans la clé.
     Preset,
     Domains(domains::DomainsUi),
     Temps(super::temps::TempsUi),
@@ -73,7 +74,7 @@ impl EtatPanneau {
             TabId::Storyboard => {
                 Self::Storyboard(Box::new(dock.storyboard.clone()), dock.saisie_du(tab))
             }
-            TabId::Plugins => Self::Plugins(dock.plugins.clone()),
+            TabId::Plugins => Self::Plugins,
             TabId::Preset => Self::Preset,
             TabId::Domains => Self::Domains(dock.domains.clone()),
             TabId::Temps => Self::Temps(dock.temps.clone()),

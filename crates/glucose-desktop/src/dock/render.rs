@@ -333,7 +333,7 @@ fn draw_content(
             storyboard::paint::render_storyboard_panel(pixmap, brush, frame, dock);
         }
         TabId::Plugins => {
-            plugins::paint::render_plugins_panel(pixmap, brush, frame, &dock.plugins);
+            plugins::paint::render_plugins_panel(pixmap, brush, frame);
         }
         TabId::Preset => preset::paint::render_presets_panel(pixmap, brush, frame, store),
         TabId::Domains => {
