@@ -103,6 +103,46 @@ class SaboteurInterrompu(unittest.TestCase):
         self.assertEqual(self.lire(), INTACT)
         self.assertFalse(os.path.exists(self.journal))
 
+    def test_arreter_ne_vise_que_son_arbre_et_emporte_sa_commande(self):
+        """Le 22/12, un arrêt trop large a tué le saboteur de l'autre atelier ; et un saboteur tué laissait sa
+        commande attendre dans la file de la borne, pour personne."""
+        autre = SaboteurInterrompu("lire")
+        autre.setUp()
+        self.addCleanup(autre.tearDown)
+        lui, voisin = self.saboteur(), autre.saboteur()
+        self.addCleanup(lambda: (voisin.kill(), voisin.wait()))
+        for qui in (self, autre):
+            self.assertTrue(attendre(lambda qui=qui: "SABOTE" in qui.lire()))
+        def commandes(racine):
+            vues = []
+            for pid in filter(str.isdigit, os.listdir("/proc")):
+                try:
+                    with open(f"/proc/{pid}/cmdline", "rb") as f:
+                        mots = f.read()
+                    if b"garde.rs" in mots and os.readlink(f"/proc/{pid}/cwd") == os.path.realpath(racine):
+                        vues.append(pid)
+                except OSError:
+                    continue
+            return vues
+        self.assertTrue(attendre(lambda: commandes(self.racine) and commandes(autre.racine)))
+        r = subprocess.run([sys.executable, "-I", os.path.join(self.racine, "outils", "saboter.py"), "--arreter"],
+                           cwd="/", capture_output=True, text=True, timeout=20)
+        self.assertIn("arrêté", r.stdout)
+        lui.wait(timeout=20)
+        self.assertTrue(attendre(lambda: self.lire() == INTACT and not commandes(self.racine)))
+        self.assertIsNone(voisin.poll(), "l'autre arbre continue")
+        self.assertTrue(commandes(autre.racine))
+        self.assertIn("SABOTE", autre.lire())
+        # Un numéro se redonne : celui d'un autre programme ne s'arrête pas.
+        etranger = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.addCleanup(lambda: (etranger.kill(), etranger.wait()))
+        with open(os.path.join(self.racine, "target", "saboteur.pid"), "w", encoding="utf-8") as f:
+            f.write(str(etranger.pid))
+        r = subprocess.run([sys.executable, "-I", os.path.join(self.racine, "outils", "saboter.py"), "--arreter"],
+                           cwd="/", capture_output=True, text=True, timeout=20)
+        self.assertIn("aucun saboteur", r.stdout)
+        time.sleep(0.2)
+        self.assertIsNone(etranger.poll())
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@
 
 Usage : python saboter.py <fichier_json>
         python saboter.py --temoins <fichier_json>…   (le code intact seul, chaque commande une fois)
+        python saboter.py --arreter   (arrête celui de cet arbre, et lui seul : jamais un « pkill », fiche 456)
 Chaque commande se joue d'abord sur le code intact (le témoin, fiche 125) : si elle tombe déjà, ou si
 aucune épreuve ne répond à son filtre, ses sabotages ne sont pas joués (fiche 126).
 Le JSON : [{"nom":..., "fichier":..., "avant":..., "apres":..., "cmd":[...]}]
@@ -27,6 +28,7 @@ import tempfile
 # La racine du dépôt : le dossier parent de celui-ci.
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JOURNAL = os.path.join(RACINE, "target", "sabotage-en-cours.json")
+VIVANT = os.path.join(RACINE, "target", "saboteur.pid")
 
 
 def ecrire(chemin, texte):
@@ -61,14 +63,44 @@ def gardien():
     quelle qu'elle soit. Il ignore les signaux d'un terminal qui se ferme (SIGHUP, SIGINT) ; tué
     lui-même (SIGTERM, l'arbre des processus qu'on abat), il remet avant de partir : au pire, un
     saboteur encore vivant voit son sabotage défait et dit « aveugle » — une fausse alerte, jamais
-    du code saboté qui reste."""
+    du code saboté qui reste.
+    Par le tuyau, le saboteur dit aussi quelle commande il joue : à sa mort, elle s'arrête avec lui, au lieu
+    de garder sa place dans la file de la borne (le 22/12, deux y attendaient pour personne)."""
     for s in (signal.SIGHUP, signal.SIGINT):
         signal.signal(s, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
-        sys.stdin.buffer.read()
+        dites = sys.stdin.buffer.read().split()
+        if dites and int(dites[-1]):
+            arreter_le_groupe(int(dites[-1]))
     finally:
         remettre()
+
+
+def arreter_le_groupe(groupe):
+    try:
+        os.killpg(groupe, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def arreter():
+    """Arrête le saboteur de cet arbre : son numéro est dans `target/`, et son dossier le confirme (un
+    numéro se redonne)."""
+    try:
+        with open(VIVANT, encoding="utf-8") as f:
+            pid = int(f.read())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            mots = f.read().decode("utf-8", "replace").split("\0")
+        ici = os.readlink(f"/proc/{pid}/cwd")
+        c_est_lui = any(os.path.realpath(os.path.join(ici, m)) == os.path.realpath(__file__) for m in mots if m)
+    except (OSError, ValueError):
+        c_est_lui = False
+    if not c_est_lui:
+        print("aucun saboteur ne tourne dans cet arbre")
+        return
+    os.kill(pid, signal.SIGTERM)
+    print(f"saboteur {pid} arrêté : le gardien arrête sa commande et remet le code")
 
 
 GARDIEN = []
@@ -109,12 +141,21 @@ def bornee(cmd):
     return ["bash", "outils/borne.sh", "nix", "develop", "-c", *cmd] if cmd[:1] == ["cargo"] else cmd
 
 
+def dire_au_gardien(groupe):
+    poster_le_gardien()
+    GARDIEN[0].stdin.write(b"%d\n" % groupe)
+    GARDIEN[0].stdin.flush()
+
+
 def jouer_une_fois(cmd, env):
     with tempfile.TemporaryDirectory() as vierge:
-        r = subprocess.run(bornee(cmd), cwd=RACINE, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace",
-                           env={**os.environ, **env, "PYTHONPYCACHEPREFIX": vierge})
-    return r.returncode, r.stdout + r.stderr
+        p = subprocess.Popen(bornee(cmd), cwd=RACINE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             encoding="utf-8", errors="replace", start_new_session=True,
+                             env={**os.environ, **env, "PYTHONPYCACHEPREFIX": vierge})
+        dire_au_gardien(p.pid)
+        sortie, erreurs = p.communicate()
+        dire_au_gardien(0)
+    return p.returncode, sortie + erreurs
 
 
 def tombees(sortie):
@@ -217,9 +258,14 @@ def temoin(cmd):
 def main():
     if sys.argv[1:] == ["--gardien"]:
         return gardien()
+    if sys.argv[1:] == ["--arreter"]:
+        return arreter()
     for chemin in remettre():
         print(f"REMIS — un saboteur d'avant était mort en laissant {os.path.relpath(chemin, RACINE)} saboté",
               flush=True)
+    os.makedirs(os.path.dirname(VIVANT), exist_ok=True)
+    with open(VIVANT, "w", encoding="utf-8") as f:
+        f.write(str(os.getpid()))
     seulement_les_temoins = sys.argv[1] == "--temoins"
     fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:2]
     sabotages = []
