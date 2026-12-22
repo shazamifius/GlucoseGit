@@ -141,3 +141,14 @@ fn bug_224_au_doigt_rien_ne_se_vide() {
     assert!(super::tests::image_x(&app, "I") > avant, "elle a glissé");
     assert_eq!(parents(&app), attendus(None));
 }
+
+/// **Une membrane n'entre jamais dans ce qu'elle emporte** : `dehors` est choisie sans `dedans`, et
+/// la main reste au-dessus de `dedans` pendant tout le geste. L'y ranger ferait une boucle.
+#[test]
+fn bug_224_une_membrane_n_entre_pas_dans_ce_qu_elle_emporte() {
+    let mut app = choisir(&["dehors"]);
+    press_on(&mut app, "I");
+    drag_by(&mut app, 300.0, 6);
+    release(&mut app);
+    assert_eq!(parents(&app), attendus(None));
+}
