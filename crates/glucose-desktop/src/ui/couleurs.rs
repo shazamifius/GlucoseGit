@@ -26,6 +26,7 @@
 use super::action_bar::{
     bouton, dans, fond_arrondi, pastille, BTN_PAD_X, BTN_PAD_Y, FONT, GAP, PAD_X, PAD_Y,
 };
+use super::visible::Visible;
 use crate::portee::Portee;
 use crate::theme::{Theme, DOMAIN_PALETTE};
 use crate::typography::{Face, TextStyle, Typography};
@@ -81,7 +82,7 @@ pub fn teinte(rang: u8) -> Option<&'static str> {
 fn haut_de_ce_qui_porte(
     store: &Store,
     typography: &Typography,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
 ) -> Option<f32> {
     let fleches =
         super::options_de_fleche::layout_options_de_fleche(store, typography, screen, scale);
@@ -97,7 +98,7 @@ fn haut_de_ce_qui_porte(
 pub fn sommet_des_barres(
     store: &Store,
     typography: &Typography,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
 ) -> Option<f32> {
     layout_barre_de_couleur(store, typography, screen, scale)
         .map(|b| b.rect.1)
@@ -110,7 +111,7 @@ pub fn sommet_des_barres(
 pub fn layout_barre_de_couleur(
     store: &Store,
     typography: &Typography,
-    screen: (f32, f32),
+    screen: Visible,
     scale: f32,
 ) -> Option<BarreDeCouleur> {
     let couleurs = store.couleurs_choisies();
@@ -207,7 +208,7 @@ pub fn draw_barre_de_couleur(
     store: &Store,
     typography: &Typography,
     theme: &Theme,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
 ) {
     let Some(barre) = layout_barre_de_couleur(store, typography, screen, scale) else {
         return;

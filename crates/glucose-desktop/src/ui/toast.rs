@@ -4,6 +4,7 @@
 //! sites d'émission pour que cette règle ne se perde pas. Un bouton dont l'action n'existe
 //! pas est absent ou grisé (fiche 05 § 5.4) ; il n'annonce jamais ce qu'il ne fait pas.
 
+use super::visible::Visible;
 use crate::portee::Portee;
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -212,12 +213,12 @@ pub(crate) fn pilule(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia
 pub(crate) fn bas_du_toast(
     store: &Store,
     typo: &Typography,
-    (visible, scale): ((f32, f32), f32),
+    (visible, scale): (Visible, f32),
 ) -> f32 {
     let s = crate::theme::clamp_ui_scale(scale);
     match super::couleurs::sommet_des_barres(store, typo, (visible, scale)) {
         Some(sommet) => sommet - super::bas::AU_DESSUS * s,
-        None => visible.1 - 28.0 * s,
+        None => visible.h - 28.0 * s,
     }
 }
 
@@ -233,10 +234,10 @@ pub(crate) fn bas_du_toast(
 pub(crate) fn placer_le_toast(
     message: &str,
     typo: &Typography,
-    (visible, bas): ((f32, f32), f32),
+    (visible, bas): (Visible, f32),
     scale: f32,
 ) -> (crate::ui::question::Rangee, Vec<(String, f32)>) {
-    let w = visible.0;
+    let w = visible.w;
     let s = crate::theme::clamp_ui_scale(scale);
     let (corps, pad_x, une_ligne) = (13.0 * s, 20.0 * s, 36.0 * s);
     let largeur_max = (w - 2.0 * (16.0 * s + pad_x)).max(corps);
@@ -269,7 +270,7 @@ pub fn render_toast(
     toast: &Toast,
     typo: &Typography,
     theme: &Theme,
-    visible: (f32, f32),
+    visible: Visible,
     bas: f32,
     scale: f32,
 ) {
@@ -348,8 +349,12 @@ mod tests {
     fn test_le_toast_se_coupe_plutot_que_de_sortir_de_l_ecran() {
         let typo = Typography::new();
         let message = crate::plateforme::partage::RIEN;
-        let (pilule, lignes) =
-            placer_le_toast(message, &typo, ((1440.0, 900.0), 900.0 - 28.0), 1.0);
+        let (pilule, lignes) = placer_le_toast(
+            message,
+            &typo,
+            (Visible::nu((1440.0, 900.0)), 900.0 - 28.0),
+            1.0,
+        );
         assert_eq!(lignes.len(), 1, "au bureau, une ligne");
         assert_eq!(
             (pilule.1, pilule.3),
@@ -358,7 +363,8 @@ mod tests {
         );
 
         let ecran = (720.0, 1600.0);
-        let ((x, _, w, _), lignes) = placer_le_toast(message, &typo, (ecran, ecran.1), 2.0);
+        let ((x, _, w, _), lignes) =
+            placer_le_toast(message, &typo, (Visible::nu(ecran), ecran.1), 2.0);
         assert!(lignes.len() >= 2, "au téléphone, le message se coupe");
         assert!(
             x >= 32.0 && x + w <= ecran.0 - 32.0,
@@ -384,12 +390,13 @@ mod tests {
         let message = "Ton travail non enregistré est revenu. « Enregistrer » (menu) pour lui \
                        donner un nom.";
         let bas = ecran.1 - 28.0 * s;
-        let ((x, y, w, h), lignes) = placer_le_toast(message, &typo, (ecran, bas), echelle);
+        let ((x, y, w, h), lignes) =
+            placer_le_toast(message, &typo, (Visible::nu(ecran), bas), echelle);
         assert!(
             lignes.len() >= 2,
             "il se coupe, et s'élargit vers les bords"
         );
-        let (mx, my, mw, mh) = crate::ui::minimap::emprise(ecran, s);
+        let (mx, my, mw, mh) = crate::ui::minimap::emprise(Visible::nu(ecran), s);
         let croise = x < mx + mw && x + w > mx && y < my + mh && y + h > my;
         assert!(
             !croise,

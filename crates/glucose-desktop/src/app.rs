@@ -17,6 +17,7 @@ mod fin;
 pub mod focus;
 pub mod lancement;
 mod memoire;
+mod minicarte_reglage;
 mod mises_a_jour_reglage;
 mod mouvement;
 mod peinture;

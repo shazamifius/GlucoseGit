@@ -109,6 +109,8 @@ pub enum Suite {
     CopieMd,
     /// La fenêtre « Mises à jour… ».
     MisesAJour,
+    /// La fenêtre « Minicarte… » : sa taille (fiche 455).
+    Minicarte,
     /// La fenêtre « Réglages… ».
     Reglages,
     /// **Réparer un fichier abîmé ?** (fiche 334)

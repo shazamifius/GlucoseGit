@@ -295,8 +295,14 @@ fn test_gris_2_de_loin_un_dossier_choisi_garde_sa_lueur() {
 #[test]
 fn test_un_tableau_de_dossiers_seuls_a_une_minimap() {
     let store = store_avec_dossier(1_000.0, 800.0, 300.0, 200.0);
-    let mm = crate::ui::layout_minimap(&store, 1440.0, 900.0, 1.0, (0.0, 0.0))
-        .expect("un tableau de dossiers doit avoir une minimap");
+    let mm = crate::ui::layout_minimap(
+        &store,
+        1440.0,
+        900.0,
+        1.0,
+        crate::ui::visible::Visible::nu((1440.0, 900.0)),
+    )
+    .expect("un tableau de dossiers doit avoir une minimap");
     // Les bornes englobent le dossier, marge de 200 px comprise.
     assert!(
         mm.min_x <= 1_000.0 && mm.max_x >= 1_300.0,
@@ -325,7 +331,7 @@ fn test_un_dossier_laisse_une_trace_coloree_dans_la_minimap() {
             store,
             (&theme, &crate::renderer::sens::SensDesTextes::default()),
             (1_440.0, 900.0),
-            (1.0, (0.0, 0.0)),
+            (1.0, crate::ui::visible::Visible::nu((1_440.0, 900.0))),
             &mut None,
         );
         // La minimap occupe le coin bas-droit : on n'y regarde que là.

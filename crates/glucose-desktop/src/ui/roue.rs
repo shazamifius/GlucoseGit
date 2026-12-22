@@ -74,10 +74,10 @@ pub fn sous_la_roue(
     roue: &RoueOuverte,
     store: &glucose_core::store::Store,
     typo: &Typography,
-    (visible, scale): ((f32, f32), f32),
+    (visible, scale): (super::visible::Visible, f32),
 ) -> Option<(f32, f32, f32, f32)> {
     if roue.interface.is_some() {
-        return Some((0.0, visible.1, visible.0, 0.0));
+        return Some((0.0, visible.h, visible.w, 0.0));
     }
     super::couleurs::layout_barre_de_couleur(store, typo, visible, scale).map(|b| b.rect)
 }

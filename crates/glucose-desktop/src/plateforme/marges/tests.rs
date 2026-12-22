@@ -82,8 +82,22 @@ fn test_bord_1_le_rail_la_minimap_et_le_message_s_ecartent_des_bords() {
         &board,
         glucose_core::types::BoardImage::new("a", 0.0, 0.0, 100.0, 100.0),
     );
-    let sans = crate::ui::layout_minimap(&store, 1440.0, 900.0, 1.0, (0.0, 0.0)).unwrap();
-    let avec = crate::ui::layout_minimap(&store, 1440.0, 900.0, 1.0, (20.0, 96.0)).unwrap();
+    let sans = crate::ui::layout_minimap(
+        &store,
+        1440.0,
+        900.0,
+        1.0,
+        crate::ui::visible::Visible::nu((1440.0, 900.0)),
+    )
+    .unwrap();
+    let avec = crate::ui::layout_minimap(
+        &store,
+        1440.0,
+        900.0,
+        1.0,
+        crate::ui::visible::Visible::nu((1420.0, 804.0)),
+    )
+    .unwrap();
     assert_eq!((avec.mm_x, avec.mm_y), (sans.mm_x - 20.0, sans.mm_y - 96.0));
     assert_eq!(
         avec.vp_h, sans.vp_h,
@@ -91,11 +105,14 @@ fn test_bord_1_le_rail_la_minimap_et_le_message_s_ecartent_des_bords() {
     );
 
     ui.marges = telephone();
-    assert_eq!(ui.ecran_visible((720.0, 1600.0)), (720.0, 1504.0));
+    assert_eq!(
+        ui.ecran_visible((720.0, 1600.0)),
+        crate::ui::visible::Visible::nu((720.0, 1504.0))
+    );
     ui.marges.clavier = 700.0;
     assert_eq!(
         ui.ecran_visible((720.0, 1600.0)),
-        (720.0, 900.0),
+        crate::ui::visible::Visible::nu((720.0, 900.0)),
         "le clavier recouvre la navigation"
     );
 }
@@ -112,7 +129,7 @@ fn test_bord_1_la_question_reste_au_dessus_du_clavier() {
     app.nouveau_document();
     let (question, _) = app.ui.question.clone().expect("la question");
     let (w, h) = app.taille_de_la_fenetre();
-    let visible = app.ui.ecran_visible((w, h));
+    let visible = app.ui.ecran_visible((w, h)).cotes();
     let placee = placer(
         &question,
         &app.renderer.typography,

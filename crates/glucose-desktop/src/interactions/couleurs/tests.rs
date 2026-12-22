@@ -53,7 +53,7 @@ fn couleur_1_un_clic_colore_la_selection() {
     let b = layout_barre_de_couleur(
         &app.store,
         &app.renderer.typography,
-        ECRAN,
+        crate::ui::visible::Visible::nu(ECRAN),
         app.ui.scale_factor,
     )
     .expect("la barre");

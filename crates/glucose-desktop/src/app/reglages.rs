@@ -8,8 +8,15 @@ use crate::ui::question::{Question, Reponse, Suite};
 const MISES_A_JOUR: Reponse = Reponse::Choix(0);
 const COPIE: Reponse = Reponse::Choix(1);
 const REDEMANDER: Reponse = Reponse::Choix(2);
+pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
 
 impl GlucoseApp {
+    /// **Au lancement** : le dossier des réglages, et ceux que l'image lit.
+    pub(crate) fn retrouver_les_reglages(&mut self, dossier: std::path::PathBuf) {
+        self.ui.taille_minicarte = super::minicarte_reglage::retenue(&dossier);
+        self.lancement.reglages = dossier;
+    }
+
     /// La fenêtre : une ligne d'état par réglage, un bouton pour chacun.
     pub(crate) fn montrer_les_reglages(&mut self) {
         let maj = if cycle::retenue_coupee(&self.lancement.reglages) {
@@ -30,7 +37,9 @@ impl GlucoseApp {
             true => "Fichier abîmé : Glucose le répare sans demander (l'original est gardé).",
             false => "Fichier abîmé : Glucose demande avant de le réparer.",
         };
+        let minicarte = self.pour_cent_de_la_minicarte();
         let mut choix = vec![
+            ("Taille de la minicarte…".to_string(), MINICARTE),
             ("Mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
@@ -40,7 +49,9 @@ impl GlucoseApp {
         choix.push(("Fermer".to_string(), Reponse::Annuler));
         let question = Question {
             titre: "Réglages".into(),
-            texte: format!("{maj}\n{copie}\n{reparer}"),
+            texte: format!(
+                "Minicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}"
+            ),
             choix,
             ..Default::default()
         };
@@ -52,6 +63,7 @@ impl GlucoseApp {
         match reponse {
             MISES_A_JOUR => self.montrer_les_mises_a_jour(None),
             COPIE => self.montrer_la_copie_md(None),
+            MINICARTE => self.montrer_la_minicarte(None),
             // La fenêtre revient : sa ligne dit le choix retenu (pas de message de plus).
             REDEMANDER => {
                 let reglages = self.lancement.reglages.clone();

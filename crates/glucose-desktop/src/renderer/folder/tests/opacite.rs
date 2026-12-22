@@ -101,7 +101,7 @@ fn opacite_1_la_mini_carte_lit_la_teinte() {
             &crate::renderer::sens::SensDesTextes::default(),
         ),
         (1_440.0, 900.0),
-        (1.0, (0.0, 0.0)),
+        (1.0, crate::ui::visible::Visible::nu((1_440.0, 900.0))),
         &mut None,
     );
     let mut bleus = 0usize;

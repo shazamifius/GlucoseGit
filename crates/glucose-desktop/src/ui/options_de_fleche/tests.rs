@@ -30,7 +30,12 @@ fn choisir(store: &mut Store, ids: &[&str]) {
 }
 
 fn barre(store: &Store) -> Option<OptionsDeFleche> {
-    layout_options_de_fleche(store, &Typography::new(), ECRAN, 1.0)
+    layout_options_de_fleche(
+        store,
+        &Typography::new(),
+        crate::ui::visible::Visible::nu(ECRAN),
+        1.0,
+    )
 }
 
 fn bouton(b: &OptionsDeFleche, contenu: Contenu) -> &Bouton {
@@ -59,7 +64,7 @@ fn test_fleche_3_elle_surmonte_la_barre_d_action() {
     let action = crate::ui::action_bar::layout_action_bar(
         &store,
         &Typography::new(),
-        (ECRAN, 1.0),
+        (crate::ui::visible::Visible::nu(ECRAN), 1.0),
         glucose_core::groupe::Origine::Commune,
     )
     .expect("la barre d'action");
@@ -163,7 +168,7 @@ fn test_fleche_3_un_clic_de_la_souris_regle_la_fleche() {
     let b = layout_options_de_fleche(
         &app.store,
         &app.renderer.typography,
-        ECRAN,
+        crate::ui::visible::Visible::nu(ECRAN),
         app.ui.scale_factor,
     )
     .expect("la barre");
@@ -220,6 +225,7 @@ fn test_badge_2_trop_etroit_les_sigles_seuls() {
     choisir(&mut store, &["f1"]);
     let large = barre(&store).expect("une barre").rect.2;
     let ecran = (large - 1.0, 900.0);
+    let ecran = crate::ui::visible::Visible::nu(ecran);
     let b = layout_options_de_fleche(&store, &Typography::new(), ecran, 1.0).expect("une barre");
     assert!(b
         .boutons
@@ -230,7 +236,7 @@ fn test_badge_2_trop_etroit_les_sigles_seuls() {
         .iter()
         .any(|x| x.contenu == Contenu::Sigle(ArrowPredicate::Contredit)));
     assert!(
-        b.rect.2 <= ecran.0,
+        b.rect.2 <= ecran.w,
         "les sigles seuls tiennent : {}",
         b.rect.2
     );

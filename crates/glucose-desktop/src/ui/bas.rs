@@ -21,21 +21,22 @@
 //! entre deux barres celui qui les séparait déjà ([`AU_DESSUS`]).
 
 use super::minimap;
+use super::visible::Visible;
 
 /// L'écart, en points, entre deux barres posées l'une sur l'autre — et entre une barre et la
 /// minimap qu'elle enjambe.
 pub const AU_DESSUS: f32 = 8.0;
 
 /// **La largeur qu'une barre peut prendre** : l'écran visible, moins le bord de chaque côté.
-pub fn largeur_utile(visible: (f32, f32), s: f32) -> f32 {
-    visible.0 - 2.0 * minimap::BORD * s
+pub fn largeur_utile(visible: Visible, s: f32) -> f32 {
+    visible.w - 2.0 * minimap::BORD * s
 }
 
 /// **Pose une barre** de cette taille, son bas sur `sol` — le bord de l'écran, ou le haut de la
 /// barre qu'elle surmonte : centrée sur l'écran visible et, si elle rencontrerait la minimap,
 /// juste au-dessus d'elle. Rend son coin haut-gauche.
-pub fn poser(visible: (f32, f32), s: f32, (largeur, hauteur): (f32, f32), sol: f32) -> (f32, f32) {
-    let x = (visible.0 - largeur) / 2.0;
+pub fn poser(visible: Visible, s: f32, (largeur, hauteur): (f32, f32), sol: f32) -> (f32, f32) {
+    let x = (visible.w - largeur) / 2.0;
     let (mx, my, mw, mh) = minimap::emprise(visible, s);
     let rencontre = x < mx + mw && x + largeur > mx && sol - hauteur < my + mh && sol > my;
     let bas = if rencontre {

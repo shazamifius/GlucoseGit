@@ -1,0 +1,202 @@
+[
+ {
+  "nom": "455 — elle sort de l'écran",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/taille.rs",
+  "avant": "en_large.min(en_haut).max(1.0)",
+  "apres": "en_large.max(en_haut).max(1.0)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — elle prend tout le canevas",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/taille.rs",
+  "avant": "let en_haut = visible.h / 2.0 / h;",
+  "apres": "let en_haut = visible.h / h;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — trop petite pour le doigt",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/taille.rs",
+  "avant": "let plancher = CIBLE_DU_DOIGT / ORIGINE.1;",
+  "apres": "let plancher = 0.1;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — un bouton qui ne change rien",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/taille.rs",
+  "avant": "Sens::PlusGrande => la > ici,",
+  "apres": "Sens::PlusGrande => la >= ici,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — l'image ne lit pas la taille",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "    let (w, h) = taille::cotes(visible, s);",
+  "apres": "    let (w, h) = taille::cotes(\n        Visible {\n            minicarte: taille::Taille::default(),\n            ..visible\n        },\n        s,\n    );",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — les barres l'oublient",
+  "fichier": "crates/glucose-desktop/src/ui/bas.rs",
+  "avant": "    let (mx, my, mw, mh) = minimap::emprise(visible, s);",
+  "apres": "    let (mx, my, mw, mh) = minimap::emprise(\n        Visible {\n            minicarte: Default::default(),\n            ..visible\n        },\n        s,\n    );",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — l'écran visible l'oublie",
+  "fichier": "crates/glucose-desktop/src/ui/visible.rs",
+  "avant": "            minicarte: self.taille_minicarte,",
+  "apres": "            minicarte: Taille::default(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — la taille ne s'écrit pas",
+  "fichier": "crates/glucose-desktop/src/app/minicarte_reglage.rs",
+  "avant": "    std::fs::write(reglages.join(FICHIER), taille.0.to_string())",
+  "apres": "    let _ = taille;\n    Ok(())",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — le lancement ne la relit pas",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "        self.ui.taille_minicarte = super::minicarte_reglage::retenue(&dossier);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ },
+ {
+  "nom": "455 — Entrée ne la redonne pas",
+  "fichier": "crates/glucose-desktop/src/app/minicarte_reglage.rs",
+  "avant": "            focus: focus.unwrap_or(0),",
+  "apres": "            focus: focus.map_or(0, |_| 0),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "minicarte_455"
+  ]
+ }
+]

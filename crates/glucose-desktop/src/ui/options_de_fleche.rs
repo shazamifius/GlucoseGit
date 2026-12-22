@@ -30,6 +30,7 @@ use super::action_bar::{
     bouton, dans, filet_vertical, pastille, BTN_PAD_X, BTN_PAD_Y, FONT, GAP, ICON, ICON_GAP,
     ICON_STROKE, PAD_X, PAD_Y,
 };
+use super::visible::Visible;
 use crate::icons::{draw_icon_scaled, IconType};
 use crate::theme::Theme;
 use crate::typography::{Face, TextStyle, Typography};
@@ -228,7 +229,7 @@ fn groupes_de_boutons(store: &Store, avec_mots: bool) -> Option<Vec<Vec<(Contenu
 pub fn layout_options_de_fleche(
     store: &Store,
     typography: &Typography,
-    screen: (f32, f32),
+    screen: Visible,
     scale: f32,
 ) -> Option<OptionsDeFleche> {
     let utile = super::bas::largeur_utile(screen, crate::theme::clamp_ui_scale(scale));
@@ -248,7 +249,7 @@ pub fn layout_options_de_fleche(
 fn poser_la_barre(
     store: &Store,
     typography: &Typography,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
     (avec_mots, rangee_max): (bool, f32),
 ) -> Option<OptionsDeFleche> {
     let groupes = groupes_de_boutons(store, avec_mots)?;
@@ -407,7 +408,7 @@ pub fn draw_options_de_fleche(
     store: &Store,
     typography: &Typography,
     theme: &Theme,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
 ) {
     let Some(barre) = layout_options_de_fleche(store, typography, screen, scale) else {
         return;

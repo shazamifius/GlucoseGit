@@ -22,6 +22,7 @@
 //! un champ de saisie, entre le verrou et la suppression. Le modèle porte `tags`, rien ne les
 //! montre — c'est un chantier à part, pas un oubli de celui-ci.
 
+use super::visible::Visible;
 use crate::icons::{draw_icon_scaled, IconType};
 use crate::portee::Portee;
 use crate::theme::Theme;
@@ -108,7 +109,7 @@ pub struct ActionBar {
 pub fn layout_action_bar(
     store: &Store,
     typography: &Typography,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
     origine: Origine,
 ) -> Option<ActionBar> {
     let board = store.active_board()?;
@@ -154,7 +155,7 @@ pub fn layout_action_bar(
     let rangees = places.last().map_or(1, |&(r, _)| r + 1) as f32;
     let largeur = plus_longue + PAD_X * s * 2.0;
     let hauteur = rangees * hauteur_btn + (rangees - 1.0) * GAP * s + PAD_Y * s * 2.0;
-    let (x, y) = super::bas::poser(screen, s, (largeur, hauteur), screen.1 - BOTTOM * s);
+    let (x, y) = super::bas::poser(screen, s, (largeur, hauteur), screen.h - BOTTOM * s);
     let a = |(rangee, dx): (usize, f32)| {
         let haut = y + PAD_Y * s + rangee as f32 * (hauteur_btn + GAP * s);
         (x + PAD_X * s + dx, haut)
@@ -255,7 +256,7 @@ pub fn draw_action_bar(
     store: &Store,
     typography: &Typography,
     theme: &Theme,
-    (screen, scale): ((f32, f32), f32),
+    (screen, scale): (Visible, f32),
     origine: Origine,
 ) {
     let Some(bar) = layout_action_bar(store, typography, (screen, scale), origine) else {

@@ -147,8 +147,7 @@ pub fn parcourir(
     // marque de ce dépôt à absorber ce qui la précède (fiche 19 § 4.4, 22 § 5.4, 23 § 2).
     crate::perf::stage("ariane");
 
-    let retrait = (ui.marges.droite, ui.sous());
-    let mise = (ui.scale_factor, retrait);
+    let mise = (ui.scale_factor, ui.ecran_visible(taille));
     if let Some(mb) =
         minimap::tenir_la_minimap(store, (theme, sens), taille, mise, &mut ui.minimap_cache)
     {

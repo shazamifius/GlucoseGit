@@ -26,7 +26,12 @@ fn choisir(store: &mut Store, ids: &[&str]) {
 }
 
 fn barre(store: &Store) -> Option<BarreDeCouleur> {
-    layout_barre_de_couleur(store, &Typography::new(), ECRAN, 1.0)
+    layout_barre_de_couleur(
+        store,
+        &Typography::new(),
+        crate::ui::visible::Visible::nu(ECRAN),
+        1.0,
+    )
 }
 
 /// **Rien de colorable, pas de barre** : ni une flèche (sa couleur est sa relation), ni une
@@ -105,7 +110,7 @@ fn test_couleur_1_elle_se_pose_au_dessus_des_autres_barres() {
     let action = crate::ui::action_bar::layout_action_bar(
         &store,
         &Typography::new(),
-        (ECRAN, 1.0),
+        (crate::ui::visible::Visible::nu(ECRAN), 1.0),
         glucose_core::groupe::Origine::Commune,
     )
     .expect("la barre d'action");
@@ -128,7 +133,7 @@ fn test_couleur_1_elle_se_pose_au_dessus_des_autres_barres() {
     let fleches = crate::ui::options_de_fleche::layout_options_de_fleche(
         &store,
         &Typography::new(),
-        ECRAN,
+        crate::ui::visible::Visible::nu(ECRAN),
         1.0,
     )
     .expect("la barre des flèches");
@@ -144,11 +149,18 @@ fn test_couleur_1_elle_se_pose_au_dessus_des_autres_barres() {
 fn test_toast_36_il_se_pose_au_dessus_des_barres() {
     let typo = Typography::new();
     let mut store = tableau();
-    let bas = |s: &Store| crate::ui::toast::bas_du_toast(s, &typo, (ECRAN, 1.0));
+    let bas = |s: &Store| {
+        crate::ui::toast::bas_du_toast(s, &typo, (crate::ui::visible::Visible::nu(ECRAN), 1.0))
+    };
     assert_eq!(bas(&store), ECRAN.1 - 28.0, "rien de choisi");
     store.set_selected_image_ids(vec!["i".into()]);
     let origine = glucose_core::groupe::Origine::Commune;
-    let action = crate::ui::action_bar::layout_action_bar(&store, &typo, (ECRAN, 1.0), origine);
+    let action = crate::ui::action_bar::layout_action_bar(
+        &store,
+        &typo,
+        (crate::ui::visible::Visible::nu(ECRAN), 1.0),
+        origine,
+    );
     assert!(bas(&store) < action.expect("barre").rect.1, "la photo");
     choisir(&mut store, &["t"]);
     assert!(

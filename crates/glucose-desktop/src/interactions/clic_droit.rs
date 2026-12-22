@@ -38,13 +38,14 @@ impl GlucoseApp {
         let (w, h) = self.taille_de_la_fenetre();
         let ecran = self.screen_frame(w, h);
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
+        let visible = self.ui.ecran_visible((w, h));
         let barres = crate::ui::couleurs::sommet_des_barres(
             &self.store,
             &self.renderer.typography,
-            ((w, h), ecran.scale),
+            (visible, ecran.scale),
         );
         let s = crate::theme::clamp_ui_scale(ecran.scale);
-        let (mx, my, mw, mh) = crate::ui::minimap::emprise((w, h), s);
+        let (mx, my, mw, mh) = crate::ui::minimap::emprise(visible, s);
         y < ecran.header_h
             || barres.is_some_and(|sommet| y >= sommet)
             || (x >= mx && x <= mx + mw && y >= my && y <= my + mh)

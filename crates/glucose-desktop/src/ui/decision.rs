@@ -90,6 +90,7 @@ pub fn poser_les_barres(
         if let Some(roue) = &ui.roue {
             let lieu = (visible, ui.scale_factor);
             if let Some(sous) = super::roue::sous_la_roue(roue, store, typo, lieu) {
+                let lieu = (visible.cotes(), ui.scale_factor);
                 super::roue::draw_roue(pixmap, roue, sous, (typo, theme), lieu);
             }
         }
@@ -122,7 +123,7 @@ pub fn poser_les_reponses_attendues(
     }
     dessiner_le_menu(pixmap, (ui, store), (typo, theme), (w, h), pointer);
     if let Some((q, _)) = &ui.question {
-        let placee = question::placer(q, typo, visible, ui.scale_factor);
+        let placee = question::placer(q, typo, visible.cotes(), ui.scale_factor);
         let ou = (pointer.x, pointer.y);
         question::dessiner(pixmap, &placee, (typo, theme), ou, ui.scale_factor);
     }

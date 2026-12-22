@@ -192,6 +192,8 @@ pub enum Commande {
     CopieMd,
     /// **« Mises à jour… »** : couper ou rétablir la recherche d'une version neuve.
     MisesAJour,
+    /// La taille de la minicarte (fiche 455).
+    Minicarte,
     /// **« Réglages… »** : la fenêtre qui regroupe les réglages, avec leur état.
     Reglages,
     /// **Répondre au nœud choisi**, en un geste : un texte à côté, et la flèche « réponse » (fiche 201).
@@ -384,7 +386,9 @@ impl Commande {
             C::CadrerLaSelection | C::SuivreLeLien | C::AllerAuNoeud | C::ModeReference => true,
             C::BarreDuSysteme | C::PleinEcran | C::Echelle(_) | C::ModeZen | C::Naviguer => true,
             C::Echap | C::PoserLeSignet(_) | C::AllerAuSignet(_) | C::Signets => true,
-            C::MisesAJour | C::Reglages | C::QuoiDeNeuf | C::JournalTechnique => true,
+            C::MisesAJour | C::Minicarte | C::Reglages | C::QuoiDeNeuf | C::JournalTechnique => {
+                true
+            }
             C::VoirCeQuiPart | C::Chercher | C::ResultatSuivant | C::ResultatPrecedent => true,
             C::Palette | C::ChangerUnRaccourci | C::RetablirLesRaccourcis => true,
             C::RemettreLesTiroirs | C::CouleurDeLInterface | C::GererLesPlugins => true,

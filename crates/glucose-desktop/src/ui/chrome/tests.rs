@@ -183,8 +183,14 @@ fn test_le_rectangle_de_la_vue_en_filets() {
     let membrane = glucose_core::types::Annotation::membrane("m", 0.0, 0.0, 6000.0, 4000.0);
     store.add_annotation(&board, membrane);
     for echelle in [1.0f32, 1.5, 2.75] {
-        let mb = minimap::layout_minimap(&store, 1440.0, 900.0, echelle, (0.0, 0.0))
-            .expect("une minimap");
+        let mb = minimap::layout_minimap(
+            &store,
+            1440.0,
+            900.0,
+            echelle,
+            crate::ui::visible::Visible::nu((1440.0, 900.0)),
+        )
+        .expect("une minimap");
         let filets = minimap::cadre_de_la_vue(&theme, &mb, echelle);
         assert_eq!(filets.len(), 5, "quatre filets et le voile");
         let epaisseur = filets[0].rect.height();
@@ -254,9 +260,14 @@ fn bug_113_la_carte_pose_le_contenu_etire_sans_l_arrondir() {
         .iter()
         .find(|t| t.identite.nom() == Some("chrome:minimap-contenu"))
         .expect("le contenu de la minimap");
-    let retrait = (ui.marges.droite, ui.sous());
-    let mb = minimap::layout_minimap(&store, TELEPHONE.0, TELEPHONE.1, ui.scale_factor, retrait)
-        .expect("la carte");
+    let mb = minimap::layout_minimap(
+        &store,
+        TELEPHONE.0,
+        TELEPHONE.1,
+        ui.scale_factor,
+        ui.ecran_visible(TELEPHONE),
+    )
+    .expect("la carte");
     let cache = ui.minimap_cache.as_ref().expect("le fond");
     let (k, (ox, oy)) = minimap::pose_du_contenu(&mb, cache.cadrage(), ui.scale_factor);
     assert!(k < 0.5, "la carte doit s'être réduite : {k}");

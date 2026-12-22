@@ -166,7 +166,7 @@
   },
   {
     "nom": "FRISE-1 : le bas ne lui revient pas",
-    "fichier": "crates/glucose-desktop/src/ui.rs",
+    "fichier": "crates/glucose-desktop/src/ui/visible.rs",
     "avant": "        let frise = self.frise.is_some() && !self.sans_interface();",
     "apres": "        let frise = false && self.frise.is_some() && !self.sans_interface();",
     "cmd": [

@@ -136,9 +136,9 @@
  },
  {
   "nom": "L'ecran visible oublie la navigation de droite",
-  "fichier": "crates/glucose-desktop/src/ui.rs",
-  "avant": "        (w - self.marges.droite, h - self.marges.sous())",
-  "apres": "        (w, h - self.marges.sous())",
+  "fichier": "crates/glucose-desktop/src/ui/visible.rs",
+  "avant": "            w: w - self.marges.droite,",
+  "apres": "            w,",
   "cmd": [
    "cargo",
    "test",

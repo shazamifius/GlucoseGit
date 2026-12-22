@@ -35,7 +35,7 @@ fn dessinee(store: &Store, theme: &Theme) -> (Pixmap, MinimapBounds) {
 /// Les bornes rendues sont celles de la vignette (son coin en 0, 0).
 fn dessinee_avec(store: &Store, kit: (&Theme, &SensDesTextes)) -> (Pixmap, MinimapBounds) {
     let mut cache = None;
-    let vue = (1.0, (0.0, 0.0));
+    let vue = (1.0, Visible::nu((1_440.0, 900.0)));
     let mb = tenir_la_minimap(store, kit, (1_440.0, 900.0), vue, &mut cache).expect("minimap");
     let cache = cache.expect("le fond dessiné");
     // Le cadre, puis le contenu par-dessus : la vue est dans le document, il se pose tel quel.
@@ -205,7 +205,7 @@ fn bug_114_un_avis_neuf_refait_la_carte_le_meme_non() {
     let mut sens = SensDesTextes::avec_l_avis(&tableau, avis(0.0));
     let mut cache = None;
     let mut tenir = |sens: &SensDesTextes| {
-        let mise = (1.0, (0.0, 0.0));
+        let mise = (1.0, Visible::nu((1_440.0, 900.0)));
         tenir_la_minimap(&store, (&theme, sens), (1_440.0, 900.0), mise, &mut cache);
         cache.as_ref().map_or(0, |c| c.dessins)
     };
@@ -231,7 +231,7 @@ fn une_image(
     let vp = &mut store.project.boards[0].viewport;
     (vp.scale, vp.x, vp.y) = (zoom, cx - 7_000.0 * zoom, cy - 5_000.0 * zoom);
     let (theme, sens) = (Theme::dark(), SensDesTextes::default());
-    let mise = (ECHELLE_TELEPHONE, (0.0, 0.0));
+    let mise = (ECHELLE_TELEPHONE, Visible::nu(TELEPHONE));
     let mb = tenir_la_minimap(store, (&theme, &sens), TELEPHONE, mise, cache).expect("la carte");
     (mb, cache.as_ref().map_or(0, |c| c.dessins))
 }
@@ -339,7 +339,7 @@ fn bug_113_le_contenu_etire_tombe_sous_la_vue_et_glisse() {
 #[test]
 fn bug_123_un_clic_sur_la_carte_vise_le_point_dessine() {
     let store = tableau(12);
-    let (ecran, vue) = ((1_440.0, 900.0), (1.0, (0.0, 0.0)));
+    let (ecran, vue) = ((1_440.0, 900.0), (1.0, Visible::nu((1_440.0, 900.0))));
     let mb = layout_minimap(&store, ecran.0, ecran.1, vue.0, vue.1).expect("la carte");
     for &(x, y) in &[(13_000.0, 9_000.0), (1_000.0, 500.0), (7_000.0, 5_000.0)] {
         let px = mb.mm_x + 6.0 + (x - mb.min_x) as f32 * mb.scale;
@@ -383,8 +383,14 @@ fn bug_184_une_lettre_ne_redessine_la_minicarte_qu_une_fois() {
             let _ = app.prendre_la_salissure();
         }
         let (ui, s) = (&app.ui, app.ui.scale_factor);
-        let retrait = (ui.marges.droite, ui.sous());
-        let mb = layout_minimap(&app.store, 1_080.0, 2_400.0, s, retrait).expect("la carte");
+        let mb = layout_minimap(
+            &app.store,
+            1_080.0,
+            2_400.0,
+            s,
+            ui.ecran_visible((1_080.0, 2_400.0)),
+        )
+        .expect("la carte");
         let marques = super::morceaux(&ui.minimap_cache, &Theme::dark(), (&mb, s)).map(|m| {
             m.and_then(|m| match m {
                 crate::ui::chrome::Morceau::Tampon { dessins, .. } => Some(dessins),

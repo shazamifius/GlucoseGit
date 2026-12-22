@@ -97,13 +97,13 @@ fn frise_1_maj_r_l_ouvre_sur_les_dates_puis_la_ferme() {
     );
     assert_eq!(app.store.temporal_filter, Some(v), "rien d'estompé");
     assert!(
-        app.ui.ecran_visible(ECRAN).1 < ECRAN.1 - placee(&app).rect.3,
+        app.ui.ecran_visible(ECRAN).h < ECRAN.1 - placee(&app).rect.3,
         "le bas lui revient"
     );
     maj_r(&mut app);
     assert!(app.ui.frise.is_none());
     assert_eq!(app.store.temporal_filter, None);
-    assert_eq!(app.ui.ecran_visible(ECRAN).1, ECRAN.1, "le bas rendu");
+    assert_eq!(app.ui.ecran_visible(ECRAN).h, ECRAN.1, "le bas rendu");
 }
 
 /// **Sans aucune date, la vue de Tauri.**

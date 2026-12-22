@@ -28,7 +28,7 @@ fn bar(store: &Store, typo: &Typography) -> Option<ActionBar> {
     layout_action_bar(
         store,
         typo,
-        (SCREEN, 1.0),
+        (crate::ui::visible::Visible::nu(SCREEN), 1.0),
         glucose_core::groupe::Origine::Commune,
     )
 }
@@ -113,8 +113,20 @@ fn test_le_bouton_de_l_origine_dit_l_origine_et_n_existe_qu_en_groupe() {
         .iter()
         .all(|b| b.click != ActionBarClick::BasculerLOrigine));
     let deux = store_with(2, 0);
-    let commune = layout_action_bar(&deux, &typo, (SCREEN, 1.0), Origine::Commune).expect("");
-    let chacune = layout_action_bar(&deux, &typo, (SCREEN, 1.0), Origine::Individuelle).expect("");
+    let commune = layout_action_bar(
+        &deux,
+        &typo,
+        (crate::ui::visible::Visible::nu(SCREEN), 1.0),
+        Origine::Commune,
+    )
+    .expect("");
+    let chacune = layout_action_bar(
+        &deux,
+        &typo,
+        (crate::ui::visible::Visible::nu(SCREEN), 1.0),
+        Origine::Individuelle,
+    )
+    .expect("");
     let bouton = |b: &ActionBar| {
         b.buttons
             .iter()
@@ -240,7 +252,7 @@ fn test_the_action_bar_keeps_its_margin_below() {
             let Some(bar) = layout_action_bar(
                 &store,
                 &typo,
-                ((w, h), s),
+                (crate::ui::visible::Visible::nu((w, h)), s),
                 glucose_core::groupe::Origine::Commune,
             ) else {
                 panic!("une barre pour 4 éléments");

@@ -191,7 +191,7 @@ impl GlucoseApp {
             position.x as f32,
             position.y as f32,
             (w, h),
-            (echelle, (self.ui.marges.droite, self.ui.sous())),
+            (echelle, self.ui.ecran_visible((w, h))),
         ) else {
             // Sorti de la minimap en glissant : la derniere destination reste la bonne, et
             // le vol l'atteint. Relacher le bouton est ce qui termine le geste, pas le bord.

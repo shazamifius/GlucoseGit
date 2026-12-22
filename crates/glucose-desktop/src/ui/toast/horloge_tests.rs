@@ -32,7 +32,7 @@ fn la_premiere_image_fait_partir_l_horloge_une_seule_fois() {
         &t,
         &typo,
         &theme,
-        (800.0, 600.0),
+        crate::ui::visible::Visible::nu((800.0, 600.0)),
         572.0,
         1.0,
     );
@@ -45,7 +45,7 @@ fn la_premiere_image_fait_partir_l_horloge_une_seule_fois() {
         &t,
         &typo,
         &theme,
-        (800.0, 600.0),
+        crate::ui::visible::Visible::nu((800.0, 600.0)),
         572.0,
         1.0,
     );
@@ -130,7 +130,7 @@ fn l_alerte_est_au_jaune() {
             t,
             &typo,
             &theme,
-            (800.0, 600.0),
+            crate::ui::visible::Visible::nu((800.0, 600.0)),
             572.0,
             1.0,
         );

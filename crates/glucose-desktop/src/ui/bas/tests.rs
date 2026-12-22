@@ -49,7 +49,12 @@ fn barres(
 ) -> Vec<(&'static str, Rect, Vec<Rect>)> {
     let mut v = Vec::new();
     for origine in [Origine::Commune, Origine::Individuelle] {
-        if let Some(b) = action_bar::layout_action_bar(store, typo, (ecran, k), origine) {
+        if let Some(b) = action_bar::layout_action_bar(
+            store,
+            typo,
+            (crate::ui::visible::Visible::nu(ecran), k),
+            origine,
+        ) {
             v.push((
                 "l'action",
                 b.rect,
@@ -57,14 +62,21 @@ fn barres(
             ));
         }
     }
-    if let Some(b) = options_de_fleche::layout_options_de_fleche(store, typo, ecran, k) {
+    if let Some(b) = options_de_fleche::layout_options_de_fleche(
+        store,
+        typo,
+        crate::ui::visible::Visible::nu(ecran),
+        k,
+    ) {
         v.push((
             "les flèches",
             b.rect,
             b.boutons.iter().map(|b| b.rect).collect(),
         ));
     }
-    if let Some(b) = couleurs::layout_barre_de_couleur(store, typo, ecran, k) {
+    if let Some(b) =
+        couleurs::layout_barre_de_couleur(store, typo, crate::ui::visible::Visible::nu(ecran), k)
+    {
         v.push((
             "la couleur",
             b.rect,
@@ -95,7 +107,7 @@ fn test_bas_1_aucune_barre_ne_sort_de_l_ecran_ni_ne_couvre_la_minimap() {
         for k in [1.0_f32, 1.25, 2.0, 2.75] {
             for points in (320..=2560).step_by(16) {
                 let ecran = (points as f32 * k, 900.0 * k);
-                let minimap = minimap::emprise(ecran, k);
+                let minimap = minimap::emprise(crate::ui::visible::Visible::nu(ecran), k);
                 let posees = barres(&store, &typo, ecran, k);
                 assert!(!posees.is_empty(), "{nom} : aucune barre");
                 for (i, (barre, rect, boutons)) in posees.iter().enumerate() {
@@ -136,8 +148,13 @@ fn test_bas_2_sur_un_bureau_les_barres_restent_en_bas_sur_une_rangee() {
     let typo = Typography::new();
     let (_, store) = selections().remove(0);
     let ecran = (1440.0, 900.0);
-    let action = action_bar::layout_action_bar(&store, &typo, (ecran, 1.0), Origine::Commune)
-        .expect("la barre d'action");
+    let action = action_bar::layout_action_bar(
+        &store,
+        &typo,
+        (crate::ui::visible::Visible::nu(ecran), 1.0),
+        Origine::Commune,
+    )
+    .expect("la barre d'action");
     assert_eq!(
         action.rect.1 + action.rect.3,
         900.0 - 14.0,
@@ -148,8 +165,13 @@ fn test_bas_2_sur_un_bureau_les_barres_restent_en_bas_sur_une_rangee() {
         action.rangee + 2.0 * action_bar::PAD_Y,
         "une rangée"
     );
-    let couleur =
-        couleurs::layout_barre_de_couleur(&store, &typo, ecran, 1.0).expect("la barre de couleur");
+    let couleur = couleurs::layout_barre_de_couleur(
+        &store,
+        &typo,
+        crate::ui::visible::Visible::nu(ecran),
+        1.0,
+    )
+    .expect("la barre de couleur");
     assert_eq!(
         couleur.rect.1 + couleur.rect.3,
         action.rect.1 - AU_DESSUS,
@@ -167,7 +189,9 @@ fn test_bas_3_sur_son_telephone_la_couleur_passe_a_la_ligne_au_dessus_de_la_mini
     let (_, store) = selections().remove(0);
     let k = 2.75;
     let ecran = (1080.0, 2400.0);
-    let couleur = couleurs::layout_barre_de_couleur(&store, &typo, ecran, k).expect("la barre");
+    let couleur =
+        couleurs::layout_barre_de_couleur(&store, &typo, crate::ui::visible::Visible::nu(ecran), k)
+            .expect("la barre");
     let rangees: std::collections::BTreeSet<u32> = couleur
         .cases
         .iter()
@@ -182,9 +206,14 @@ fn test_bas_3_sur_son_telephone_la_couleur_passe_a_la_ligne_au_dessus_de_la_mini
         "le mot {:?} hors de la première rangée {premiere:?}",
         couleur.mot
     );
-    let (_, my, _, _) = minimap::emprise(ecran, k);
-    let action = action_bar::layout_action_bar(&store, &typo, (ecran, k), Origine::Commune)
-        .expect("la barre d'action");
+    let (_, my, _, _) = minimap::emprise(crate::ui::visible::Visible::nu(ecran), k);
+    let action = action_bar::layout_action_bar(
+        &store,
+        &typo,
+        (crate::ui::visible::Visible::nu(ecran), k),
+        Origine::Commune,
+    )
+    .expect("la barre d'action");
     assert!(
         action.rect.1 + action.rect.3 <= my - AU_DESSUS * k + 0.01,
         "au-dessus de la minimap"
@@ -199,7 +228,13 @@ fn test_bas_4_un_bouton_a_deux_etats_ne_bouge_pas_quand_on_le_bascule() {
     let (_, mut store) = selections().remove(1);
     for ecran in [(1440.0, 900.0), (393.0, 873.0)] {
         let poser = |store: &Store, origine| {
-            action_bar::layout_action_bar(store, &typo, (ecran, 1.0), origine).expect("la barre")
+            action_bar::layout_action_bar(
+                store,
+                &typo,
+                (crate::ui::visible::Visible::nu(ecran), 1.0),
+                origine,
+            )
+            .expect("la barre")
         };
         let commune = poser(&store, Origine::Commune);
         let individuelle = poser(&store, Origine::Individuelle);
@@ -270,10 +305,15 @@ fn test_bas_6_couche_les_barres_evitent_la_minimap_decalee_par_la_navigation() {
     for points in (560..=1000).step_by(8) {
         let ecran = (points as f32 * k, 393.0 * k);
         let visible = ui.ecran_visible(ecran);
-        let retrait = (ui.marges.droite, ui.marges.sous());
-        let mm = crate::ui::layout_minimap(&store, ecran.0, ecran.1, k, retrait).expect("la carte");
+        let mm = crate::ui::layout_minimap(&store, ecran.0, ecran.1, k, visible).expect("la carte");
         let minimap = (mm.mm_x, mm.mm_y, mm.mm_w, mm.mm_h);
-        for (barre, rect, _) in barres(&store, &typo, visible, k) {
+        // Mesurée sur l'écran entier, pas sur `visible` : c'est lui qu'on éprouve.
+        let au_bord = ecran.0 - ui.marges.droite - super::minimap::BORD * k;
+        assert!(
+            (mm.mm_x + mm.mm_w - au_bord).abs() < 0.01,
+            "{points} points : la minicarte passe sous la navigation de droite"
+        );
+        for (barre, rect, _) in barres(&store, &typo, visible.cotes(), k) {
             let ou = format!("{points} points couché : {barre} {rect:?}");
             assert!(
                 !croisent(rect, minimap),
@@ -296,8 +336,13 @@ fn test_bas_7_aucun_filet_n_ouvre_une_rangee() {
     let (_, store) = selections().remove(2);
     for (points, k) in [(320.0, 2.0), (393.0, 2.75), (480.0, 1.0)] {
         let ecran = (points * k, 900.0 * k);
-        let b = options_de_fleche::layout_options_de_fleche(&store, &typo, ecran, k)
-            .expect("la barre des flèches");
+        let b = options_de_fleche::layout_options_de_fleche(
+            &store,
+            &typo,
+            crate::ui::visible::Visible::nu(ecran),
+            k,
+        )
+        .expect("la barre des flèches");
         let rangees: std::collections::BTreeSet<u32> =
             b.boutons.iter().map(|b| b.rect.1.round() as u32).collect();
         assert!(

@@ -74,7 +74,7 @@ fn ouvrir(app: &mut GlucoseApp) {
     let barre = crate::ui::options_de_fleche::layout_options_de_fleche(
         &app.store,
         &app.renderer.typography,
-        ECRAN,
+        crate::ui::visible::Visible::nu(ECRAN),
         app.ui.scale_factor,
     )
     .expect("la barre");
@@ -430,7 +430,7 @@ fn test_geste_19_ecrire_sur_la_fleche_depuis_sa_barre() {
     let barre = crate::ui::options_de_fleche::layout_options_de_fleche(
         &app.store,
         &app.renderer.typography,
-        ECRAN,
+        crate::ui::visible::Visible::nu(ECRAN),
         app.ui.scale_factor,
     )
     .expect("la barre");
@@ -473,7 +473,7 @@ fn test_parite_19_deux_fleches_choisies_pas_d_ecrire() {
     let barre = crate::ui::options_de_fleche::layout_options_de_fleche(
         &app.store,
         &app.renderer.typography,
-        ECRAN,
+        crate::ui::visible::Visible::nu(ECRAN),
         app.ui.scale_factor,
     )
     .expect("la barre, pour régler les deux");

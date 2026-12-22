@@ -32,6 +32,7 @@ pub mod rail;
 pub mod rideaux;
 pub mod roue;
 pub mod toast;
+pub mod visible;
 pub mod zen;
 
 pub use boutons::{
@@ -254,6 +255,8 @@ pub struct UiState {
     pub echelle_choisie: u16,
     /// Le fond de la minimap, déjà dessiné (voir [`MinimapCache`]).
     pub minimap_cache: Option<MinimapCache>,
+    /// Sa taille, qu'il a choisie (fiche 455).
+    pub taille_minicarte: minimap::taille::Taille,
     /// La barre et les onglets, déjà dessinés (voir [`bande::BandeCache`]).
     pub bande_cache: Option<bande::BandeCache>,
     /// Le fil d'Ariane, déjà dessiné (voir [`breadcrumb::ArianeCache`]).
@@ -365,6 +368,7 @@ impl UiState {
             scale_factor: 1.0,
             echelle_choisie: 100,
             minimap_cache: None,
+            taille_minicarte: Default::default(),
             bande_cache: None,
             ariane_cache: None,
             onglets: onglets::EtatDesOnglets::default(),
@@ -406,36 +410,6 @@ impl UiState {
     #[inline]
     pub fn marge_du_haut(&self) -> f32 {
         self.chrome() * self.marges.haut
-    }
-
-    /// **L'écran que le bas de l'interface peut occuper** (BORD-1) : sans la navigation du
-    /// système — en bas, ou à droite d'un téléphone couché —, ni le clavier quand il est sorti.
-    /// Le message, la question, les barres du bas et la minimap s'y posent ; le canevas, lui, va
-    /// jusqu'au bord. Son coin bas-droit est celui de la minimap ([`minimap::emprise`]) : la
-    /// marge de droite manquait ici, et les barres du bas n'auraient pas su où elle est.
-    #[inline]
-    pub fn ecran_visible(&self, (w, h): (f32, f32)) -> (f32, f32) {
-        (w - self.marges.droite, h - self.sous())
-    }
-
-    /// **Ce que le bas de l'écran cache** : la navigation du système ou son clavier, et la frise
-    /// chronologique quand elle est ouverte — une bande du bas, comme le clavier (FRISE-1). La seule
-    /// source de cette grandeur : l'écran visible, la minimap et ses gestes la lisent.
-    #[inline]
-    pub fn sous(&self) -> f32 {
-        let frise = self.frise.is_some() && !self.sans_interface();
-        self.marges.sous()
-            + if frise {
-                frise::prise_au_bas(self.scale())
-            } else {
-                0.0
-            }
-    }
-
-    /// **L'écran que le système laisse voir**, sans la frise : celui où elle se pose.
-    #[inline]
-    pub fn ecran_du_systeme(&self, (w, h): (f32, f32)) -> (f32, f32) {
-        (w - self.marges.droite, h - self.marges.sous())
     }
 
     #[inline]
@@ -584,7 +558,7 @@ pub fn handle_ui_click(
         x,
         y,
         (screen_w, screen_h),
-        (s, (ui.marges.droite, ui.sous())),
+        (s, ui.ecran_visible((screen_w, screen_h))),
     ) {
         return Some(UiAction::MinimapPan(wx, wy));
     }
@@ -615,7 +589,14 @@ mod tests {
             .expect("un outil");
         assert_eq!((tool.w, tool.h), (30.0, 30.0));
         let store = Store::new("m");
-        let mm = layout_minimap(&store, 1440.0, 900.0, 1.0, (0.0, 0.0)).expect("la minimap");
+        let mm = layout_minimap(
+            &store,
+            1440.0,
+            900.0,
+            1.0,
+            crate::ui::visible::Visible::nu((1440.0, 900.0)),
+        )
+        .expect("la minimap");
         assert_eq!((mm.mm_w, mm.mm_h), (180.0, 120.0));
         assert_eq!(
             (mm.mm_x + mm.mm_w, mm.mm_y + mm.mm_h),
@@ -766,8 +747,14 @@ mod tests {
         let mut ui = UiState::new();
         let typo = Typography::new();
 
-        let mb = layout_minimap(&store, 1440.0, 900.0, ui.scale(), (0.0, 0.0))
-            .expect("Minimap should have valid layout");
+        let mb = layout_minimap(
+            &store,
+            1440.0,
+            900.0,
+            ui.scale(),
+            ui.ecran_visible((1440.0, 900.0)),
+        )
+        .expect("Minimap should have valid layout");
 
         // Clic au centre de la minimap
         let click_x = mb.mm_x + mb.mm_w / 2.0;
@@ -838,8 +825,14 @@ mod tests {
         assert_eq!(tab_act, Some(UiAction::SelectBoard(b1)));
 
         // 3. Minimap à 150 %
-        let mb = layout_minimap(&store, 1920.0, 1080.0, ui.scale(), (0.0, 0.0))
-            .expect("Minimap valid layout");
+        let mb = layout_minimap(
+            &store,
+            1920.0,
+            1080.0,
+            ui.scale(),
+            ui.ecran_visible((1920.0, 1080.0)),
+        )
+        .expect("Minimap valid layout");
         assert_eq!(mb.mm_w, 180.0 * 1.5);
         assert_eq!(mb.mm_h, 120.0 * 1.5);
 

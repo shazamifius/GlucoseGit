@@ -36,7 +36,7 @@ impl GlucoseApp {
     /// derrière attend. L'appui retient la réponse pressée ; elle part au relâchement
     /// ([`Self::relacher_la_question`]).
     pub(crate) fn cliquer_la_question(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
-        let ecran = self.ui.ecran_visible((screen.width, screen.height));
+        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
         let Some((question, _)) = &mut self.ui.question else {
             return false;
         };
@@ -66,7 +66,7 @@ impl GlucoseApp {
     pub(crate) fn relacher_la_question(&mut self) -> bool {
         let (pointer, (largeur, hauteur)) = (self.pointer(), self.taille_de_la_fenetre());
         let screen = self.screen_frame(largeur, hauteur);
-        let ecran = self.ui.ecran_visible((screen.width, screen.height));
+        let ecran = self.ui.ecran_visible((screen.width, screen.height)).cotes();
         let Some((question, _)) = &mut self.ui.question else {
             return false;
         };
@@ -212,9 +212,9 @@ impl GlucoseApp {
             Suite::Agent(client) => self.repondre_a_l_agent(client, reponse),
             Suite::OublierLesAgents => self.repondre_aux_agents(reponse),
             Suite::Collaborer => self.repondre_a_collaborer(reponse),
-            Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
-            Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
-            Suite::Reglages => self.repondre_aux_reglages(reponse),
+            Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
+                self.suivre_un_reglage(&suite, reponse)
+            }
             Suite::Reparer => self.repondre_a_la_reparation(reponse),
             Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),
             Suite::Identite(puis) => self.repondre_a_l_identite(reponse, (champ, pastille), puis),
@@ -282,6 +282,18 @@ impl GlucoseApp {
             }
             Suite::Chemin(attente) => self.repondre_au_chemin(attente, reponse, champ),
             Suite::NouveauDocument | Suite::RetablirLesRaccourcis => {}
+        }
+    }
+}
+
+impl GlucoseApp {
+    /// **Les fenêtres des réglages** : chacune revient, avec son état neuf, après sa réponse.
+    fn suivre_un_reglage(&mut self, suite: &Suite, reponse: Reponse) {
+        match suite {
+            Suite::CopieMd => self.repondre_a_la_copie_md(reponse),
+            Suite::MisesAJour => self.repondre_aux_mises_a_jour(reponse),
+            Suite::Minicarte => self.repondre_a_la_minicarte(reponse),
+            _ => self.repondre_aux_reglages(reponse),
         }
     }
 }

@@ -43,11 +43,11 @@ fn frise_1_elle_tient_le_bas_et_pousse_la_minimap() {
         ui.ecran_visible(ECRAN),
         s,
         (300.0, 37.0),
-        ui.ecran_visible(ECRAN).1,
+        ui.ecran_visible(ECRAN).h,
     );
     assert!(barre.1 + 37.0 <= y, "une barre au-dessus");
     // Fermée, le bas revient au système.
-    assert_eq!(UiState::new().ecran_visible(ECRAN), ECRAN);
+    assert_eq!(UiState::new().ecran_visible(ECRAN).cotes(), ECRAN);
 }
 
 /// **La main trouve la poignée la plus proche**, de loin comme au doigt (24 points) ; entre les

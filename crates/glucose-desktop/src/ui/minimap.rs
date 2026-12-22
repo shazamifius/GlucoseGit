@@ -9,6 +9,7 @@
 //! Avant ce partage, la minimap dessinait un rectangle par nœud à chaque image : 5,1 ms sur
 //! les 9,4 d'une image à dix mille nœuds, pour redessiner à l'identique ce qui était déjà là.
 
+use super::visible::Visible;
 use super::TOTAL_HEADER_HEIGHT;
 use crate::renderer::sens::SensDesTextes;
 use crate::theme::Theme;
@@ -16,6 +17,7 @@ use glucose_core::store::Store;
 use tiny_skia::{Pixmap, Rect};
 
 mod fond;
+pub mod taille;
 
 /// Le fond de la minimap, gardé d'une image à l'autre.
 ///
@@ -143,26 +145,26 @@ fn cadrer(
 /// `right: 12px`) — et celui qu'une barre du bas garde avec les côtés ([`super::bas`]).
 pub const BORD: f32 = 12.0;
 
-/// **L'emprise de la minimap** `(x, y, largeur, hauteur)` : 180 × 120 points, calés sur `coin`, le
-/// coin bas-droit de ce que le système laisse voir ([`super::UiState::ecran_visible`]). La minimap
-/// s'y dessine, et les barres du bas l'évitent ([`super::bas::poser`]) : une seule géométrie.
-pub fn emprise(coin: (f32, f32), s: f32) -> (f32, f32, f32, f32) {
-    let (w, h) = (180.0 * s, 120.0 * s);
-    (coin.0 - w - BORD * s, coin.1 - h - BORD * s, w, h)
+/// **L'emprise de la minimap** `(x, y, largeur, hauteur)` : la taille choisie ([`taille::cotes`]),
+/// calée au coin bas-droit de ce que le système laisse voir ([`super::UiState::ecran_visible`]). La
+/// minimap s'y dessine, et les barres du bas l'évitent ([`super::bas::poser`]) : une seule géométrie.
+pub fn emprise(visible: Visible, s: f32) -> (f32, f32, f32, f32) {
+    let (w, h) = taille::cotes(visible, s);
+    (visible.w - w - BORD * s, visible.h - h - BORD * s, w, h)
 }
 
-/// `retrait` : ce que le système prend à droite et en bas (BORD-1) — la minimap s'accroche
-/// au coin qu'il laisse ; le cadre de la caméra, lui, se mesure sur l'écran entier.
+/// `visible` : ce que le système laisse voir (BORD-1) — la minimap s'accroche à son coin ; le
+/// cadre de la caméra, lui, se mesure sur l'écran entier.
 pub fn layout_minimap(
     store: &Store,
     screen_w: f32,
     screen_h: f32,
     scale: f32,
-    retrait: (f32, f32),
+    visible: Visible,
 ) -> Option<MinimapBounds> {
     let board = store.active_board()?;
     let s = crate::theme::clamp_ui_scale(scale);
-    let (mm_x, mm_y, mm_w, mm_h) = emprise((screen_w - retrait.0, screen_h - retrait.1), s);
+    let (mm_x, mm_y, mm_w, mm_h) = emprise(visible, s);
     let header_h = TOTAL_HEADER_HEIGHT * s;
 
     // Les bornes du contenu sont une question qu'on pose au document ; la minimap n'a pas à
@@ -226,11 +228,11 @@ pub(super) fn tenir_la_minimap(
     store: &Store,
     (theme, sens): (&Theme, &SensDesTextes),
     (w, h): (f32, f32),
-    (scale, retrait): (f32, (f32, f32)),
+    (scale, visible): (f32, Visible),
     cache: &mut Option<MinimapCache>,
 ) -> Option<MinimapBounds> {
     let s = crate::theme::clamp_ui_scale(scale);
-    let mb = layout_minimap(store, w, h, s, retrait)?;
+    let mb = layout_minimap(store, w, h, s, visible)?;
     store.active_board()?;
     let cle = MinimapKey {
         version: store.version,
@@ -295,10 +297,10 @@ pub fn render_minimap(
     store: &Store,
     (theme, sens): (&Theme, &SensDesTextes),
     (w, h): (f32, f32),
-    (scale, retrait): (f32, (f32, f32)),
+    (scale, visible): (f32, Visible),
     cache: &mut Option<MinimapCache>,
 ) {
-    let Some(mb) = tenir_la_minimap(store, (theme, sens), (w, h), (scale, retrait), cache) else {
+    let Some(mb) = tenir_la_minimap(store, (theme, sens), (w, h), (scale, visible), cache) else {
         return;
     };
     for m in morceaux(cache, theme, (&mb, scale)).into_iter().flatten() {
@@ -438,9 +440,9 @@ pub fn point_minimap(
     x: f32,
     y: f32,
     (screen_w, screen_h): (f32, f32),
-    (s, retrait): (f32, (f32, f32)),
+    (s, visible): (f32, Visible),
 ) -> Option<(f64, f64)> {
-    let mb = layout_minimap(store, screen_w, screen_h, s, retrait)?;
+    let mb = layout_minimap(store, screen_w, screen_h, s, visible)?;
     let pad = 6.0 * s;
     if x < mb.mm_x || x > mb.mm_x + mb.mm_w || y < mb.mm_y || y > mb.mm_y + mb.mm_h {
         return None;

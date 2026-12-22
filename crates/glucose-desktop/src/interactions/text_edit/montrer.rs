@@ -146,8 +146,8 @@ impl GlucoseApp {
         let barre =
             crate::ui::couleurs::layout_barre_de_couleur(&self.store, typo, visible, echelle);
         (
-            visible.0,
-            barre.map_or(visible.1, |b| visible.1.min(b.rect.1)),
+            visible.w,
+            barre.map_or(visible.h, |b| visible.h.min(b.rect.1)),
         )
     }
 }
@@ -383,7 +383,7 @@ mod tests {
             bas_avant > plancher,
             "l'envers : cachée sous la vue d'avant"
         );
-        let fenetre = f64::from(app.ui.ecran_visible(app.taille_de_la_fenetre()).1);
+        let fenetre = f64::from(app.ui.ecran_visible(app.taille_de_la_fenetre()).h);
         assert!(
             plancher < fenetre,
             "la barre de couleur couvre le bas pendant qu'on écrit"

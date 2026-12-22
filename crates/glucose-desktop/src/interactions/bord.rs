@@ -83,7 +83,7 @@ impl GlucoseApp {
         if !self.un_geste_suit_le_curseur() {
             return (0.0, 0.0);
         }
-        let (_, bas) = self.ui.ecran_visible((largeur, hauteur));
+        let bas = self.ui.ecran_visible((largeur, hauteur)).h;
         let cadre = Cadre {
             gauche: 0.0,
             haut: f64::from(self.ui.header_height()),

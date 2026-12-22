@@ -272,8 +272,8 @@
  {
   "nom": "THEME-2 — sans sélection, la roue de l'interface n'a pas de place",
   "fichier": "crates/glucose-desktop/src/ui/roue.rs",
-  "avant": "    if roue.interface.is_some() {\n        return Some((0.0, visible.1, visible.0, 0.0));\n    }\n",
-  "apres": "",
+  "avant": "        return Some((0.0, visible.h, visible.w, 0.0));",
+  "apres": "        return None;",
   "cmd": [
    "cargo",
    "test",
