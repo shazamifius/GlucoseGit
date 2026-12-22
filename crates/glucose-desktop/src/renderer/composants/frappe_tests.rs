@@ -430,3 +430,54 @@ fn bug_185_la_texture_gardee_suit_chaque_geste() {
         "la saisie fermée libère la texture gardée"
     );
 }
+
+/// **Une ligne insérée renumérote celles d'après** (CODE-3) : leur code n'a pas changé, leur numéro si — et la centième ligne
+/// resserre aussi les numéros d'avant. La texture repeinte en partie est l'entière.
+///
+/// Le cas qui compte est Entrée dans une ligne **repliée** : autant de rangées avant qu'après, donc rien ne se décale et la
+/// suite se garderait telle quelle, ses anciens numéros dessous. Quand le compte change, tout le bas se repeint de toute façon.
+#[test]
+fn code_3_une_ligne_inseree_renumerote_la_suite() {
+    let renderer = Renderer::new();
+    let kit = renderer.kit();
+    let vp = Viewport {
+        scale: 1.0,
+        x: 20.0,
+        y: 10.0,
+    };
+    let regime = Regime::de((vp, 1.0), Regard::immobile(), (1080, 4000), 0.0);
+    let replie = format!("{} {}", "a".repeat(30), "b".repeat(30));
+    for (lignes, insere, repliee) in [
+        (20, "\ny = 00", false),
+        (99, "\ny = 00", false),
+        (20, "\n", true),
+    ] {
+        // Toutes différentes : pareilles, une ligne insérée au milieu ne se distinguerait pas d'une ajoutée à la fin.
+        let mut script: Vec<String> = (0..lignes).map(|k| format!("x = {k:02}")).collect();
+        if repliee {
+            script[10].clone_from(&replie);
+        }
+        let mut corps = format!("### a.py\n\n```python\n{}\n```", script.join("\n"));
+        let ancien = carte(&renderer, &regime, &corps);
+        let mut pixels = ancien.rendre(kit).expect("une texture");
+        if repliee {
+            let espace = corps.find(" b").expect("le pli");
+            corps.replace_range(espace..=espace, insere);
+        } else {
+            let milieu = corps.find("\nx = 10").expect("la onzième ligne");
+            corps.insert_str(milieu, insere);
+        }
+        let neuf = carte(&renderer, &regime, &corps);
+        assert_eq!(
+            ancien.pixels == neuf.pixels,
+            repliee,
+            "seule la ligne repliée garde le compte des rangées"
+        );
+        assert!(repeindre(kit, &ancien, &mut pixels, &neuf));
+        let entiere = neuf.rendre(kit).expect("la texture entière");
+        assert!(
+            pixels.data() == entiere.data(),
+            "à {lignes} lignes, repliée : {repliee}"
+        );
+    }
+}

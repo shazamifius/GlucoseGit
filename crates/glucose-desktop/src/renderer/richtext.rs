@@ -42,6 +42,7 @@ pub mod brut;
 pub mod draw;
 mod genre;
 pub mod hit;
+mod numeros;
 pub(crate) mod place;
 pub mod table;
 
@@ -151,6 +152,9 @@ pub struct VisualLine {
     /// surface que ses lettres couvrent ([`Typography::encre`]). Son gris est l'encre sur la place.
     pub largeur: f32,
     pub encre: f32,
+    /// **Son numéro dans le script** (CODE-3) : `1` à la première ligne du fichier, sur la première ligne visuelle de
+    /// chacune ; `0` partout ailleurs. Porté par la ligne : une carte serrée n'en montre qu'une fenêtre.
+    pub numero: u32,
 }
 
 /// Le texte d'une boîte, mis en page : des lignes, et les fragments qu'elles portent.
@@ -162,6 +166,8 @@ pub struct VisualLine {
 pub struct TextLayout {
     pub lines: Vec<VisualLine>,
     pub fragments: Vec<Fragment>,
+    /// Combien de lignes numérotées a le script entier (CODE-3) ; `0` si ce n'en est pas un.
+    pub numeros: u32,
 }
 
 impl TextLayout {
@@ -327,6 +333,7 @@ pub fn layout_rich_text(
             _ => layout_paragraph(&mut out, (typography, math), source, block, bx, mode),
         }
     }
+    numeros::numeroter(&mut out, source);
     out
 }
 
@@ -341,6 +348,7 @@ fn bare_line(block: Block, kind: BlockKind) -> VisualLine {
         fragments: 0..0,
         largeur: 0.0,
         encre: 0.0,
+        numero: 0,
     }
 }
 
@@ -406,6 +414,7 @@ fn layout_paragraph(
             fragments: from..out.fragments.len(),
             largeur,
             encre,
+            numero: 0,
         });
         out.lines
             .extend((0..dessous).map(|_| rang_vide(block.start + e)));
@@ -514,6 +523,7 @@ fn layout_formula(
             fragments: from..out.fragments.len(),
             largeur,
             encre,
+            numero: 0,
         });
     }
 }

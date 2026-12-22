@@ -53,6 +53,7 @@ pub fn layout_brut(
                 fragments: fragment..fragment + 1,
                 largeur,
                 encre,
+                numero: 0,
             });
         }
         debut += paragraphe.len() + 1;

@@ -1,0 +1,218 @@
+[
+ {
+  "nom": "470 — un bloc de code dans un texte a des numéros",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/numeros.rs",
+  "avant": "if file_kind::code_range(source).is_none() {",
+  "apres": "if false && file_kind::code_range(source).is_none() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — une ligne repliée prend plusieurs numéros",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/numeros.rs",
+  "avant": "l.kind == BlockKind::Code && l.first",
+  "apres": "l.kind == BlockKind::Code",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — une carte qui défile oublie combien de lignes a le script",
+  "fichier": "crates/glucose-desktop/src/renderer/card/defile.rs",
+  "avant": "numeros: texte.numeros,",
+  "apres": "numeros: 0,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — un grand numéro sort de la marge",
+  "fichier": "crates/glucose-desktop/src/renderer/card/numeros.rs",
+  "avant": ".min(layout.pad_x / place)",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — chaque numéro a son propre corps",
+  "fichier": "crates/glucose-desktop/src/renderer/card/numeros.rs",
+  "avant": "text.numeros.ilog10()",
+  "apres": "line.numero.ilog10()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — le numéro se cadre à gauche",
+  "fichier": "crates/glucose-desktop/src/renderer/card/numeros.rs",
+  "avant": "(label.len() + 1) as f32",
+  "apres": "4.0_f32",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — le numéro ne suit pas la ligne de base du code",
+  "fichier": "crates/glucose-desktop/src/renderer/card/numeros.rs",
+  "avant": "y + layout.font - corps",
+  "apres": "y",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — le canevas ne montre pas les numéros",
+  "fichier": "crates/glucose-desktop/src/renderer/card.rs",
+  "avant": "if let Some((numero, (x, y), style)) = marge {",
+  "apres": "if let Some((numero, (x, y), style)) = marge.filter(|_| false) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — la carte graphique et le SVG ne montrent pas les numéros",
+  "fichier": "crates/glucose-desktop/src/renderer/card/vecteurs.rs",
+  "avant": "if let Some((numero, place, style)) = marge {",
+  "apres": "if let Some((numero, place, style)) = marge.filter(|_| false) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — une ligne insérée laisse les anciens numéros dessous",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "la.numero == lb.numero",
+  "apres": "true",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — la centième ligne ne resserre pas les autres",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/frappe.rs",
+  "avant": "a.0.numeros.ilog10() == b.0.numeros.ilog10()",
+  "apres": "true",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ },
+ {
+  "nom": "470 — un numéro illisible se dessine quand même",
+  "fichier": "crates/glucose-desktop/src/renderer/card/numeros.rs",
+  "avant": "if corps < LETTRE_LISIBLE {",
+  "apres": "if corps < 0.0 {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_3"
+  ]
+ }
+]

@@ -59,6 +59,9 @@ fn meme_ligne(
     a.1.get(la.start..la.end) == b.1.get(lb.start..lb.end)
         && la.kind == lb.kind
         && la.first == lb.first
+        && la.numero == lb.numero
+        // Un numéro de plus de chiffres rétrécit tous les autres (CODE-3).
+        && (la.numero == 0 || a.0.numeros.ilog10() == b.0.numeros.ilog10())
         && fa.len() == fb.len()
         && fa
             .iter()

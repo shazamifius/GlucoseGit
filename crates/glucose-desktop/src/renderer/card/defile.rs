@@ -351,6 +351,7 @@ pub(crate) fn fenetree(
     std::borrow::Cow::Owned(super::TextLayout {
         lines,
         fragments: texte.fragments[debut..fin].to_vec(),
+        numeros: texte.numeros,
     })
 }
 

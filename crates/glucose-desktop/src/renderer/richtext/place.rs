@@ -60,6 +60,7 @@ pub(crate) fn ouvrir_la_place(
     let mut ouverte = TextLayout {
         lines: Vec::with_capacity(mise_en_page.lines.len()),
         fragments: Vec::with_capacity(mise_en_page.fragments.len() + 2 * plages.len()),
+        numeros: mise_en_page.numeros,
     };
     for ligne in &mise_en_page.lines {
         let debut = ouverte.fragments.len();

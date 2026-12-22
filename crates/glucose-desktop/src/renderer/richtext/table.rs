@@ -305,6 +305,7 @@ fn ligne_de_la_rangee(
         fragments,
         largeur,
         encre,
+        numero: 0,
     }
 }
 

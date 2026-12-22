@@ -11,7 +11,8 @@
 //! pas (LIGNE-1).
 
 use super::habit::{boite_de_la_carte, voile_de_la_carte};
-use super::ornament::{ornement_en_vecteurs, plaque_de_code, separation_de_rangee};
+use super::numeros::numero_de_ligne;
+use super::ornament::{ornement_en_vecteurs, plaque_de_code, separation_de_rangee, ORDINAL_MAX};
 use super::{encre_de_la_ligne, poser, CardLayout, TextCard};
 use crate::renderer::pass::Pass;
 use crate::renderer::richtext::draw::{boite_de_la_selection, ligne_en_vecteurs};
@@ -156,6 +157,11 @@ fn ligne_en_vecteurs_de_carte<V: Vectoriel>(
     let debut = gauche + indent_of(line.kind, layout.indent);
     if line.kind == BlockKind::Code {
         v.rectangle_net(plaque_de_code((gauche, y), layout), ctx.theme.code_bg);
+        let mut buf = [0u8; ORDINAL_MAX];
+        let marge = numero_de_ligne(ctx, (gauche, y), layout, (text, line), &mut buf);
+        if let Some((numero, place, style)) = marge {
+            v.texte(ctx.typography, place, numero, style);
+        }
     }
     if card.editing.is_none()
         && ornement_en_vecteurs(ctx, v, (gauche, debut, y), layout, (line, card))

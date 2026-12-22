@@ -81,6 +81,7 @@ pub use memoire::MisesEnPage;
 pub(in crate::renderer) mod vecteurs;
 use crate::theme::Theme;
 mod montrer;
+mod numeros;
 pub(crate) use defile::{boite_montree, hauteur_poussee};
 use dessus::dessiner_les_ornements;
 use glucose_core::text::{BlockKind, Selection};
@@ -462,6 +463,11 @@ fn draw_text_line(
     // écrit dedans, là où puce, numéro et barre s'effacent au profit de leur signe.
     if line.kind == BlockKind::Code {
         draw_code_plate(ctx, pixmap, (text_left, y), layout);
+        let mut buf = [0u8; ornament::ORDINAL_MAX];
+        let marge = numeros::numero_de_ligne(ctx, (text_left, y), layout, (text, line), &mut buf);
+        if let Some((numero, (x, y), style)) = marge {
+            ctx.typography.draw_text(pixmap, numero, x, y, style);
+        }
     }
 
     // Les ornements **remplacent** un signe que le repos efface ; pendant l'édition, c'est le

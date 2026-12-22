@@ -203,13 +203,13 @@ pub(super) fn draw_separation(
 }
 
 /// Dix chiffres d'un `u32`, et le point qui les suit.
-const ORDINAL_MAX: usize = 11;
+pub(super) const ORDINAL_MAX: usize = 11;
 
 /// « 12. » écrit dans un tampon de pile.
 ///
 /// Un élément de liste par image et par carte visible ne mérite pas une allocation, et le
 /// nombre de chiffres d'un `u32` est connu à la compilation.
-fn ordinal_label(n: u32, buf: &mut [u8; ORDINAL_MAX]) -> &str {
+pub(super) fn ordinal_label(n: u32, buf: &mut [u8; ORDINAL_MAX]) -> &str {
     buf[ORDINAL_MAX - 1] = b'.';
     let mut i = ORDINAL_MAX - 1;
     let mut rest = n;
