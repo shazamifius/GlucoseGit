@@ -104,7 +104,8 @@ fn main() {
     fichiers_designes(&ouvert.projet);
 }
 
-/// **Les nœuds qui désignent un fichier** — une tuile qui y mène, une carte née de son texte —
+/// **Les nœuds qui désignent un fichier** — une tuile qui y mène, une carte née de son texte,
+/// un dossier du disque, une vidéo gardée à côté —
 /// et ce qu'il en reste sur le disque. Une tuile ne porte que le chemin : si le fichier
 /// disparaît, elle ne mène plus à rien. Ceux du dossier temporaire du système sont nommés, car
 /// Windows peut le vider.
@@ -137,6 +138,23 @@ fn fichiers_designes(projet: &glucose_core::types::Project) {
                 "  {sorte} {}  [{}]  {etat}\n    {chemin}",
                 a.id(),
                 tableau.name
+            ));
+        }
+    }
+    for tableau in &projet.boards {
+        for d in &tableau.folders {
+            if let Some(s) = &d.mirror_source {
+                lignes.push(format!(
+                    "  dossier {}  [{}]\n    {}",
+                    d.id, tableau.name, s.root_path
+                ));
+            }
+        }
+        for i in tableau.images.iter().filter(|i| i.video.a_cote) {
+            let chemin = i.src.as_deref().unwrap_or_default();
+            lignes.push(format!(
+                "  vidéo à côté {}  [{}]\n    {chemin}",
+                i.id, tableau.name
             ));
         }
     }
