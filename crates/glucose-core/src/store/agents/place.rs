@@ -10,12 +10,13 @@
 //! chevauchement, ni membrane à cheval, ni membrane qui le contiendrait à l'œil sans être la
 //! sienne, ni membrane qui grandirait pour lui sur un voisin.
 
+use super::cadres::Cadres;
 use super::{Refus, Sorte, ECART};
 use crate::geometry::Rect;
 use crate::membrane_space::MARGE_DE_MEMBRANE;
 use crate::store::membranes::Emport;
 use crate::store::Store;
-use crate::types::Annotation;
+use crate::types::{Annotation, MembraneMode};
 
 /// **Où le nœud habitera** — ce qui décide quelles membranes il peut avoir autour de lui.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -282,6 +283,14 @@ impl Store {
         bougent: &[&str],
     ) -> Result<Terrain, Refus> {
         let decrits = self.decrire_pour_un_agent(board_id)?;
+        let cadres = self.cadres(board_id)?;
+        // Une place se cherche dans le cadre où le nœud vivra : ce qui a sa place ailleurs n'y gêne pas (🐞 231).
+        let le_sien = match maison {
+            Maison::Dite(m) => cadres.du_contenu(m),
+            Maison::Aucune | Maison::OuIlTombe => {
+                bougent.first().and_then(|id| cadres.du_noeud(id))
+            }
+        };
         let chaine = match maison {
             Maison::Dite(m) => self.cadres_autour_de(board_id, Some(m)),
             Maison::Aucune | Maison::OuIlTombe => Vec::new(),
@@ -289,6 +298,7 @@ impl Store {
         let emportes = self.ce_que_bougent(board_id, bougent);
         let obstacles = (decrits.iter())
             .filter(|d| d.sorte != Sorte::Fleche && !emportes.contient(&d.id))
+            .filter(|d| cadres.du_noeud(&d.id) == le_sien)
             .filter(|d| !chaine.iter().any(|(id, _)| *id == d.id))
             .map(|d| Obstacle {
                 boite: d.vue(),
@@ -302,6 +312,19 @@ impl Store {
             chaine: chaine.into_iter().map(|(_, cadre)| cadre).collect(),
             accueille: maison == Maison::OuIlTombe,
         })
+    }
+
+    /// Les cadres de ce tableau (🐞 231).
+    pub(super) fn cadres(&self, board_id: &str) -> Result<Cadres, Refus> {
+        (self.project.boards.iter())
+            .find(|b| b.id == board_id)
+            .map(Cadres::de)
+            .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))
+    }
+
+    pub(super) fn est_minimisee(&self, board_id: &str, membrane: &str) -> bool {
+        let mode = self.project.annotation(board_id, membrane);
+        matches!(mode, Some(Annotation::Membrane { mode, .. }) if *mode == MembraneMode::Minimized)
     }
 
     /// Ces nœuds, et tout ce que leurs membranes emportent.
@@ -319,7 +342,11 @@ impl Store {
     /// mesurée sur ce que l'œil en voit, titres compris (🐞 94).
     /// Le 27/11, un cadre posé à la main avec 15 d'écart au lieu de 30 a fait grandir la bulle sur
     /// ses voisines à la pose suivante : un cadre trop serré se paie plus tard.
+    /// Une minimisée garde la boîte voulue : son contenu s'y montre plus petit.
     pub fn cadre_tenu(&self, board_id: &str, membrane: &str, voulue: Rect) -> Result<Rect, Refus> {
+        if self.est_minimisee(board_id, membrane) {
+            return Ok(voulue);
+        }
         let contenu = (self.decrire_pour_un_agent(board_id)?.into_iter())
             .filter(|d| d.sorte != Sorte::Fleche && d.membrane.as_deref() == Some(membrane))
             .map(|d| d.vue())
@@ -340,6 +367,10 @@ impl Store {
             let Ok(cadre) = self.boite_d_un_noeud(board_id, &m) else {
                 break;
             };
+            // Une minimisée ne grandit pas, donc celles qui la portent non plus.
+            if self.est_minimisee(board_id, &m) {
+                break;
+            }
             suivante = (self.project.annotation(board_id, &m))
                 .and_then(crate::types::Annotation::membrane_id)
                 .map(str::to_string);

@@ -14,6 +14,7 @@ fn texte(id: &str, membrane: Option<&str>, t: &str) -> Decrit {
         relation: None,
         operateur: None,
         couleur: None,
+        minimisee: false,
         adresse: None,
         ouvre: None,
         domaines: Vec::new(),

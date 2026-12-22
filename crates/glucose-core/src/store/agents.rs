@@ -35,6 +35,7 @@
 //! un identifiant déjà porté par un nœud de même sorte le remplace. Le serveur MCP de tldraw
 //! ne le garantit pas, et ses écritures retentées dupliquent les formes.
 
+mod cadres;
 mod decrit;
 mod deplacer;
 pub mod domaines;
@@ -250,8 +251,13 @@ impl Store {
             .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))?;
         let mut decrits = decrit::decrire_le_tableau(board, &self.project.domains);
         // Un texte se dit tel qu'on le voit (🐞 203) : sa hauteur montrée, posée par le bureau.
-        for d in decrits.iter_mut().filter(|d| d.sorte == Sorte::Texte) {
-            d.boite = self.telle_que_montree(&d.id, d.boite);
+        let cadres = cadres::Cadres::de(board);
+        for d in &mut decrits {
+            match d.sorte {
+                Sorte::Texte => d.boite = self.telle_que_montree(&d.id, d.boite),
+                Sorte::Membrane => d.minimisee = cadres.reduit(&d.id),
+                _ => {}
+            }
         }
         Ok(decrits)
     }
@@ -409,9 +415,11 @@ impl Store {
     ) -> Result<(f64, f64), Refus> {
         let decrits = self.decrire_pour_un_agent(board_id)?;
         let Some(m) = dans else {
+            // Ce qu'une minimisée porte se voit dans sa boîte : sa place à lui n'en prend aucune dans le monde.
+            let cadres = self.cadres(board_id)?;
             let tout = decrits
                 .iter()
-                .filter(|d| d.sorte != Sorte::Fleche)
+                .filter(|d| d.sorte != Sorte::Fleche && cadres.du_noeud(&d.id).is_none())
                 .map(|d| d.vue())
                 .reduce(|a, b| a.union(b));
             return Ok(tout.map_or((0.0, 0.0), |b| (b.right() + ECART, b.top)));
@@ -459,6 +467,10 @@ impl Store {
             let Ok(cadre) = self.boite_d_un_noeud(board_id, &membrane) else {
                 return;
             };
+            // Une minimisée garde sa taille : c'est son contenu qui rapetisse (MEMB-1).
+            if self.est_minimisee(board_id, &membrane) {
+                return;
+            }
             // La loi du cadre, une seule (GROUPER-1) : un écart autour, un titre au-dessus.
             let neuf = cadre.union(Self::cadre_autour(boite));
             if neuf == cadre {

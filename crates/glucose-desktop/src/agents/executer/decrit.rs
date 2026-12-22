@@ -104,6 +104,10 @@ pub(super) fn decrit_en_json(d: &Decrit, rendu: &Rendu) -> Json {
             .into_iter()
             .filter_map(|(cle, v)| v.map(|v| (cle, Json::from(v)))),
     );
+    // Seulement quand c'est vrai : une lecture ordinaire ne grossit pas d'un octet (🐞 231).
+    if d.minimisee {
+        champs.push(("minimisee", Json::Bool(true)));
+    }
     if !d.domaines.is_empty() {
         champs.push(("domaines", domaines::domaines_en_json(&d.domaines)));
     }

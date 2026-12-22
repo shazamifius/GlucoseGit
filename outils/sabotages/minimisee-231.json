@@ -1,0 +1,200 @@
+[
+ {
+  "nom": "231 — la lecture ne dit plus la minimisée",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
+  "avant": "    if d.minimisee {",
+  "apres": "    if false && d.minimisee {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — une lecture ordinaire dit le mot aussi",
+  "fichier": "crates/glucose-desktop/src/agents/executer/decrit.rs",
+  "avant": "    if d.minimisee {\n        champs.push((\"minimisee\", Json::Bool(true)));\n    }",
+  "apres": "    champs.push((\"minimisee\", Json::Bool(d.minimisee)));",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — une minimisée assez large se dit tassée",
+  "fichier": "crates/glucose-core/src/store/agents/cadres.rs",
+  "avant": ".is_some_and(|r| r.k < 1.0)",
+  "apres": ".is_some()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — le contrôleur compare tous les cadres ensemble",
+  "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
+  "avant": "                .filter(|d| cadres.du_noeud(&d.id) == cadre)\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — le dedans oublie la membrane qui le porte",
+  "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
+  "avant": "            .or(porteuse)\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — une flèche va à la place vraie de son bout",
+  "fichier": "crates/glucose-core/src/store/agents/verifier.rs",
+  "avant": ".map(|r| self.cadres.vue_de(self.cadre, id, r))",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — une place libre contourne ce qui vit ailleurs",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "            .filter(|d| cadres.du_noeud(&d.id) == le_sien)\n",
+  "apres": "            .filter(|_| { let _ = (&cadres, &le_sien); true })\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — une minimisée grandit pour ce qu'on y pose",
+  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "avant": "            if self.est_minimisee(board_id, &membrane) {",
+  "apres": "            if false && self.est_minimisee(board_id, &membrane) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — le cadre tenu d'une minimisée suit son contenu",
+  "fichier": "crates/glucose-core/src/store/agents/place.rs",
+  "avant": "        if self.est_minimisee(board_id, membrane) {",
+  "apres": "        if false && self.est_minimisee(board_id, membrane) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — à droite de tout compte la place vraie du dedans",
+  "fichier": "crates/glucose-core/src/store/agents.rs",
+  "avant": " && cadres.du_noeud(&d.id).is_none())",
+  "apres": " && (cadres.du_noeud(&d.id).is_none() || true))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ },
+ {
+  "nom": "231 — la place rendue n'est pas celle qu'on relira",
+  "fichier": "crates/glucose-core/src/store/agents/deplacer.rs",
+  "avant": "            x: la.left,\n            y: la.top,\n            ..place",
+  "apres": "            x: place.x + 0.0 * la.left,\n            ..place",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_231"
+  ]
+ }
+]

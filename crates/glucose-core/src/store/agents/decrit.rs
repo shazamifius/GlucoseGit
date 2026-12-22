@@ -34,6 +34,9 @@ pub struct Decrit {
     /// **Sa couleur à lui** — celle que l'humain lui a donnée par la barre de couleur, ou un agent
     /// (COULEUR-2, fiche 98) : le papier d'un post-it, la teinte d'un texte ou d'une membrane.
     pub couleur: Option<String>,
+    /// **Pour une membrane : elle montre son contenu plus petit, dans sa boîte** (🐞 231) — la place de ce qu'elle porte est
+    /// celle du dedans, pas celle que l'humain voit.
+    pub minimisee: bool,
     /// Pour une photo : l'adresse d'où elle vient — la page qu'elle montre.
     pub adresse: Option<String>,
     /// **Pour un dossier : le tableau qu'il ouvre** (MCP-DOSSIER-1) — celui qu'un agent lit pour
@@ -91,6 +94,7 @@ pub(crate) fn decrire_le_tableau(board: &Board, catalogue: &[Domain]) -> Vec<Dec
         relation: None,
         operateur: None,
         couleur: None,
+        minimisee: false,
         adresse: i.source_url.clone(),
         ouvre: None,
         domaines: decrire_les_domaines(catalogue, &i.domains),
@@ -170,6 +174,7 @@ fn decrire_une_annotation(a: &Annotation, catalogue: &[Domain]) -> Decrit {
         relation,
         operateur,
         couleur: a.couleur_propre().map(str::to_string),
+        minimisee: false,
         adresse: None,
         ouvre: None,
         domaines: decrire_les_domaines(catalogue, a.domains()),
@@ -198,6 +203,7 @@ fn decrire_un_dossier(f: &crate::types::CanvasFolder) -> Decrit {
         relation: None,
         operateur: None,
         couleur,
+        minimisee: false,
         adresse: None,
         ouvre: Some(f.child_board_id.clone()),
         domaines: Vec::new(),

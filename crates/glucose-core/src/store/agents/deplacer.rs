@@ -61,7 +61,15 @@ impl Store {
         };
         self.move_selected(board_id, place.x - boite.left, place.y - boite.top);
         self.rattacher_la_selection(board_id);
-        Ok(place)
+        // Tombé dans une minimisée, il garde la place où on le voit, et la sienne se dit dans le cadre du dedans (🐞 231).
+        let la = (self.image(board_id, id).map(|i| i.rect()))
+            .or_else(|| self.boite_d_un_dossier(board_id, id))
+            .map_or_else(|| self.boite_d_un_noeud(board_id, id), Ok)?;
+        Ok(Place {
+            x: la.left,
+            y: la.top,
+            ..place
+        })
     }
 
     /// La boîte d'un dossier de ce tableau, s'il en est un.

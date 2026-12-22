@@ -19,6 +19,7 @@
 //! flèche sur sa voie — la répartition du noyau ([`voies::repartir`]), celle que le rendu appelle,
 //! pas une copie de son calcul. Il lui faut tous les chemins à la fois : deux passes.
 
+use super::cadres::{Cadre, Cadres};
 use super::{Decrit, Refus, Sorte};
 use crate::arrow::contour::voies::{self, Chemin, Repartition, Retenu};
 use crate::arrow::{self, trace, Itineraire, Noeuds};
@@ -67,37 +68,64 @@ pub const TOLERANCE: f64 = 1.0;
 
 impl Store {
     /// **Contrôle le tableau `board_id`** : ses chevauchements, ses appartenances contredites, ses
-    /// flèches qui traversent, ses flèches superposées.
+    /// flèches qui traversent, ses flèches superposées. Chaque cadre se juge à part (🐞 231) : ce qu'une minimisée porte
+    /// n'est, à l'œil, ni sorti d'elle, ni sur les nœuds du monde qui sont à la même place.
     pub fn verifier_le_tableau(&self, board_id: &str) -> Result<Constat, Refus> {
         let decrits = self.decrire_pour_un_agent(board_id)?;
         let noeuds: Vec<&Decrit> = (decrits.iter())
             .filter(|d| d.sorte != Sorte::Fleche)
             .collect();
-        let brisees = self.traces_juges(board_id)?;
-        let mut constat = Constat {
-            chevauchements: chevauchements(&noeuds),
-            appartenances: appartenances(&noeuds),
-            traversees: Vec::new(),
-            superpositions: superpositions(&brisees),
-        };
-        for (id, brisee) in &brisees {
-            let traverses = traverses(brisee, &noeuds);
-            if !traverses.is_empty() {
-                constat.traversees.push((id.clone(), traverses));
+        let board = self.tableau_a_verifier(board_id)?;
+        let cadres = Cadres::de(board);
+        let mut constat = Constat::default();
+        for cadre in cadres.tous() {
+            let siens: Vec<&Decrit> = (noeuds.iter().copied())
+                .filter(|d| cadres.du_noeud(&d.id) == cadre)
+                .collect();
+            let brisees = traces_du_cadre(board, &cadres, cadre);
+            constat.chevauchements.extend(chevauchements(&siens));
+            let porteuse = cadres.membrane(cadre);
+            constat
+                .appartenances
+                .extend(appartenances(&siens, porteuse));
+            constat.superpositions.extend(superpositions(&brisees));
+            for (id, brisee) in &brisees {
+                let traverses = traverses(brisee, &siens);
+                if !traverses.is_empty() {
+                    constat.traversees.push((id.clone(), traverses));
+                }
             }
         }
         Ok(constat)
     }
 
-    /// **Les tracés que le contrôleur juge** : chaque flèche du tableau en ligne brisée, sur sa
-    /// voie — ceux que l'écran dessine quand il les a toutes vues.
-    pub fn traces_juges(&self, board_id: &str) -> Result<Vec<(String, Vec<trace::Point>)>, Refus> {
-        let board = (self.project.boards.iter())
+    fn tableau_a_verifier(&self, board_id: &str) -> Result<&Board, Refus> {
+        (self.project.boards.iter())
             .find(|b| b.id == board_id)
-            .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))?;
-        let fleches: Vec<&Annotation> = board.fleches().collect();
-        Ok(Regard::de(board).brisees(&fleches))
+            .ok_or_else(|| Refus::TableauInconnu(board_id.to_string()))
     }
+
+    /// **Les tracés que le contrôleur juge** : chaque flèche du tableau en ligne brisée, sur sa
+    /// voie — ceux que l'écran dessine quand il les a toutes vues. Chacune dans le cadre où elle se dessine.
+    pub fn traces_juges(&self, board_id: &str) -> Result<Vec<(String, Vec<trace::Point>)>, Refus> {
+        let board = self.tableau_a_verifier(board_id)?;
+        let cadres = Cadres::de(board);
+        Ok((cadres.tous())
+            .flat_map(|cadre| traces_du_cadre(board, &cadres, cadre))
+            .collect())
+    }
+}
+
+/// Les tracés des flèches de ce cadre.
+fn traces_du_cadre(
+    board: &Board,
+    cadres: &Cadres,
+    cadre: Cadre,
+) -> Vec<(String, Vec<trace::Point>)> {
+    let fleches: Vec<&Annotation> = (board.fleches())
+        .filter(|f| cadres.du_noeud(f.id()) == cadre)
+        .collect();
+    Regard::de(board, cadres, cadre).brisees(&fleches)
 }
 
 /// Les paires de flèches dont les tracés partagent un trait, chacune une fois.
@@ -113,13 +141,15 @@ fn superpositions(brisees: &[(String, Vec<trace::Point>)]) -> Vec<(String, Strin
         .collect()
 }
 
-/// **Le tableau tel que le dessin le voit** pour tracer une flèche : les boîtes de ses nœuds, et
+/// **Un cadre du tableau tel que le dessin le voit** pour tracer une flèche : les boîtes de ses nœuds, et
 /// ce qu'elle contourne ([`arrow::obstacle`], la règle du dessin). Sans obstacles, le tracé du
 /// noyau allait droit là où l'écran contourne, et le contrôleur aurait compté des traversées que
 /// personne ne voit. Une flèche ancrée à un passage d'un texte part, ici, de son bord : la
 /// hauteur du passage demande la typographie, qui vit au bureau.
 struct Regard<'a> {
     board: &'a Board,
+    cadres: &'a Cadres,
+    cadre: Cadre,
     obstacles: Vec<Rect>,
     /// Chaque chemin cherché à la première passe, par flèche.
     cherches: RefCell<BTreeMap<String, Cherche>>,
@@ -137,13 +167,17 @@ struct Cherche {
 }
 
 impl<'a> Regard<'a> {
-    fn de(board: &'a Board) -> Self {
+    fn de(board: &'a Board, cadres: &'a Cadres, cadre: Cadre) -> Self {
         let noeuds = (board.images.iter().map(Noeud::Image))
             .chain(board.annotations.iter().map(Noeud::Annotation))
             .chain(board.folders.iter().map(Noeud::Dossier));
         Self {
             board,
-            obstacles: noeuds.filter_map(arrow::barre_le_chemin).collect(),
+            cadres,
+            cadre,
+            obstacles: (noeuds.filter(|n| cadres.du_noeud(n.id()) == cadre))
+                .filter_map(arrow::barre_le_chemin)
+                .collect(),
             cherches: RefCell::default(),
             voies: None,
         }
@@ -178,7 +212,8 @@ impl<'a> Regard<'a> {
 
 impl Noeuds for Regard<'_> {
     fn boite(&self, id: &str) -> Option<Rect> {
-        arrow::node_rect(self.board, id)
+        // Un bout dans un autre cadre est là où celui-ci le voit, pas à sa place vraie.
+        arrow::node_rect(self.board, id).map(|r| self.cadres.vue_de(self.cadre, id, r))
     }
 
     fn obstacles(&self, zone: Rect, sortie: &mut Vec<Rect>) {
@@ -234,8 +269,9 @@ fn chevauchements(noeuds: &[&Decrit]) -> Vec<(String, String)> {
     paires
 }
 
-/// Les nœuds dont la plus petite membrane qui les contient n'est pas celle du document.
-fn appartenances(noeuds: &[&Decrit]) -> Vec<Appartenance> {
+/// Les nœuds dont la plus petite membrane qui les contient n'est pas celle du document. Dans le dedans d'une minimisée,
+/// c'est elle, la `porteuse`, qui contient ce qu'aucune autre ne contient.
+fn appartenances(noeuds: &[&Decrit], porteuse: Option<&str>) -> Vec<Appartenance> {
     let membranes: Vec<&&Decrit> = (noeuds.iter())
         .filter(|d| d.sorte == Sorte::Membrane)
         .collect();
@@ -246,7 +282,9 @@ fn appartenances(noeuds: &[&Decrit]) -> Vec<Appartenance> {
                 m.id != n.id && m.boite.contains_rect(n.boite) && !n.boite.contains_rect(m.boite)
             })
             .min_by(|a, b| a.boite.area().total_cmp(&b.boite.area()))
-            .map(|m| m.id.clone());
+            .map(|m| m.id.as_str())
+            .or(porteuse)
+            .map(str::to_string);
         if a_l_oeil != n.membrane {
             contredites.push(Appartenance {
                 id: n.id.clone(),

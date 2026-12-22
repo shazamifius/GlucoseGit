@@ -62,8 +62,8 @@
  {
   "nom": "CADRE-94 : à droite de tout, sur les traits",
   "fichier": "crates/glucose-core/src/store/agents.rs",
-  "avant": "                .filter(|d| d.sorte != Sorte::Fleche)\n                .map(|d| d.vue())",
-  "apres": "                .filter(|d| d.sorte != Sorte::Fleche)\n                .map(|d| d.boite)",
+  "avant": "du_noeud(&d.id).is_none())\n                .map(|d| d.vue())",
+  "apres": "du_noeud(&d.id).is_none())\n                .map(|d| d.boite)",
   "cmd": [
    "bash",
    "outils/borne.sh",

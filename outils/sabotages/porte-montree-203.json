@@ -2,8 +2,8 @@
  {
   "nom": "203 — la porte dit la boîte enregistrée",
   "fichier": "crates/glucose-core/src/store/agents.rs",
-  "avant": "            d.boite = self.telle_que_montree(&d.id, d.boite);",
-  "apres": "            d.boite = self.telle_que_montree(\"\", d.boite);",
+  "avant": "d.boite = self.telle_que_montree(&d.id, d.boite)",
+  "apres": "d.boite = self.telle_que_montree(\"\", d.boite)",
   "cmd": [
    "bash",
    "outils/borne.sh",

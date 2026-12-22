@@ -1,5 +1,5 @@
 use super::super::Lien;
-use super::{segment_traverse, Appartenance};
+use super::{segment_traverse, Appartenance, Cadres};
 use crate::geometry::Rect;
 use crate::store::Store;
 use crate::types::{Annotation, Point2D};
@@ -147,7 +147,9 @@ fn verifier_une_fleche_qui_sort_de_sa_membrane() {
         .find(|a| a.id() == "f")
         .cloned()
         .expect("la flèche");
-    let regard = super::Regard::de(store.active_board().expect("le tableau"));
+    let tableau = store.active_board().expect("le tableau");
+    let cadres = Cadres::de(tableau);
+    let regard = super::Regard::de(tableau, &cadres, None);
     let morceaux =
         crate::arrow::morceaux_with(&fleche, &regard as &dyn crate::arrow::Noeuds).expect("tracé");
     let brisee = crate::arrow::trace::aplatir(&morceaux, 1.0);
@@ -182,7 +184,8 @@ fn verifier_une_fleche_entre_un_noeud_et_sa_membrane() {
         let fleche = (tableau.annotations.iter())
             .find(|n| matches!(n, Annotation::Arrow { .. }))
             .expect("la flèche");
-        let regard = super::Regard::de(tableau);
+        let cadres = Cadres::de(tableau);
+        let regard = super::Regard::de(tableau, &cadres, None);
         let points =
             crate::arrow::path_with(fleche, &regard as &dyn crate::arrow::Noeuds).expect("tracé");
         // Les deux bouts du même côté du texte : entre son bord droit et celui de la membrane.
@@ -279,6 +282,7 @@ fn verifier_les_obstacles_du_regard_touchent_la_zone_bords_compris() {
     let en_haut = Rect::new(120.0, 0.0, 10.0, 99.0);
     let a_droite = Rect::new(201.0, 120.0, 10.0, 10.0);
     let en_bas = Rect::new(120.0, 201.0, 10.0, 10.0);
+    let cadres = Cadres::de(&board);
     let regard = Regard {
         board: &board,
         obstacles: vec![
@@ -292,7 +296,7 @@ fn verifier_les_obstacles_du_regard_touchent_la_zone_bords_compris() {
             a_droite,
             en_bas,
         ],
-        ..Regard::de(&board)
+        ..Regard::de(&board, &cadres, None)
     };
     let mut sortie = Vec::new();
     regard.obstacles(zone, &mut sortie);

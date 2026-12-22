@@ -12,6 +12,7 @@ mod grouper_1;
 mod heritage;
 mod libre_198;
 mod mcp_dossier;
+mod minimisee_231;
 mod monde_409;
 mod montree_203;
 mod neuf;
