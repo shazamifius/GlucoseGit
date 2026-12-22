@@ -56,6 +56,8 @@ struct Repere {
     /// Les annotations que le geste en cours a touchées (🐞 102) : la version du document n'avance
     /// qu'à sa fin, et la tuile gardait la lueur d'un texte qu'on glisse à sa place de départ.
     en_geste: Vec<u32>,
+    /// La membrane du focus : son contenu se montre à sa place vraie, même minimisée (🐞 84).
+    focus: Option<String>,
 }
 
 /// Une tuile : le gris de ses nœuds, en unités du monde relatives à son origine.
@@ -90,12 +92,12 @@ pub(in crate::renderer) struct Pavage {
 }
 
 /// Ce que le monde lit hors du document : les passages qui brillent, les lueurs désignées, la saisie,
-/// les annotations que le geste en cours a touchées.
+/// les annotations que le geste en cours a touchées, la membrane du focus.
 pub(in crate::renderer) type Reglages<'a> = (
     &'a [Eclairage],
     &'a [(String, f32)],
     Option<&'a TextEditSession>,
-    &'a [u32],
+    (&'a [u32], Option<&'a str>),
 );
 
 /// Ce que le gris d'un nœud lit, hors de lui : tout le reste d'une image à l'autre.
@@ -270,9 +272,10 @@ impl Pavage {
         // Les lueurs vivent dans les tuiles à toute échelle (leur géométrie est homogène à
         // l'échelle) ; les formes, seulement au gris : au-dessus, chaque texte a sa texture.
         let formes = if gris { formes } else { Default::default() };
+        let (_, _, _, (en_geste, _)) = lecture;
         let retard = Retard {
             cellules: self.perimees.clone(),
-            en_geste: lecture.3.to_vec(),
+            en_geste: en_geste.to_vec(),
         };
         (formes, lueurs, Some(retard))
     }
@@ -384,8 +387,11 @@ impl Chantier {
         let volants: HashSet<&str> = repere.volants.iter().map(String::as_str).collect();
         let en_geste = |rang: usize| repere.en_geste.binary_search(&(rang as u32)).is_ok();
         let mut par_cellule: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
-        // Le contenu d'une minimisée se dessine par ses sous-vues, à son échelle : jamais à sa place vraie.
-        let reduites = glucose_core::membrane_reduite::carte_des_reductions(board, None);
+        // Le contenu d'une minimisée se dessine par ses sous-vues, à son échelle : jamais à sa place vraie —
+        // **sauf en focus sur elle** (🐞 84). Lue sans le focus, cette carte en privait les tuiles, que
+        // personne ne remplaçait : ses textes disparaissaient de loin, et leurs lueurs à tout zoom.
+        let focus = repere.focus.as_deref();
+        let reduites = glucose_core::membrane_reduite::carte_des_reductions(board, focus);
         for (rang, ann) in board.annotations_avec_rang() {
             let Some(cellule) = cellule_de(ann) else {
                 continue;
@@ -430,7 +436,7 @@ fn repere_de(
     board: &Board,
     (store, kit): (&Store, PaintKit<'_>),
     (pass, eclairages, designees, edition): DeLImage<'_>,
-    en_geste: &[u32],
+    (en_geste, focus): (&[u32], Option<&str>),
 ) -> Repere {
     let mut volants: Vec<String> = pass.vues.iter().map(|(_, v)| v.id().to_string()).collect();
     volants.extend(edition.map(|e| e.ann_id.clone()));
@@ -446,6 +452,7 @@ fn repere_de(
         designees: designees.to_vec(),
         volants,
         en_geste: en_geste.to_vec(),
+        focus: focus.map(str::to_string),
     }
 }
 

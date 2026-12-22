@@ -33,7 +33,7 @@
   "nom": "GLISSER-102 le rendu ne dit pas le geste",
   "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
   "avant": "let lecture = (overlay.eclairages, overlay.designees, edition, en_geste);",
-  "apres": "let lecture = (overlay.eclairages, overlay.designees, edition, { let _ = en_geste; &[][..] });",
+  "apres": "let lecture = (overlay.eclairages, overlay.designees, edition, (&[][..], en_geste.1));",
   "cmd": [
    "cargo",
    "test",

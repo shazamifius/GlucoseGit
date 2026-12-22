@@ -1,0 +1,76 @@
+[
+ {
+  "nom": "84 — les tuiles ignorent le focus (la bêta 20)",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "let focus = repere.focus.as_deref();",
+  "apres": "let focus: Option<&str> = None;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "focus_suite",
+   "--",
+   "bug_84"
+  ]
+ },
+ {
+  "nom": "84 — les tuiles ignorent le focus, sans carte graphique",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "let focus = repere.focus.as_deref();",
+  "apres": "let focus: Option<&str> = None;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_le_contenu"
+  ]
+ },
+ {
+  "nom": "84 — entrer ou sortir ne refait pas les tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/monde.rs",
+  "avant": "focus: focus.map(str::to_string),",
+  "apres": "focus: focus.map(str::to_string).filter(|_| false),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_305_le_contenu"
+  ]
+ },
+ {
+  "nom": "84 — le rendu ne dit pas le focus aux tuiles",
+  "fichier": "crates/glucose-desktop/src/renderer/voies.rs",
+  "avant": "(en_geste, self.focus.membrane());",
+  "apres": "(en_geste, None);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "focus_suite",
+   "--",
+   "bug_84"
+  ]
+ }
+]

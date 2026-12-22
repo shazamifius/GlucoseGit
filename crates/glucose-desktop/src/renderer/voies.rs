@@ -541,7 +541,9 @@ impl Renderer {
         // (fiche 301) : les boucles ne gardent que ce qui n'est pas à sa place du document
         // (glissade, saisie) et ce dont la tuile n'est pas encore prête (`retard`).
         let gris = regime.est_au_gris();
+        // Le focus aussi : le contenu d'une minimisée où l'on est entré revient à sa place vraie (🐞 84).
         let en_geste = self.suivi_du_geste.annotations_touchees();
+        let en_geste = (en_geste, self.focus.membrane());
         let lecture = (overlay.eclairages, overlay.designees, edition, en_geste);
         let (monde, monde_lueurs, retard) =
             self.pavage

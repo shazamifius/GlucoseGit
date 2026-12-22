@@ -176,7 +176,7 @@ fn test_53_les_tuiles_se_batissent_sous_budget_et_le_retard_se_dessine_a_l_ancie
     let avancer = |p: &mut Pavage| {
         p.avancer(
             (kit, &store, pass),
-            (&[], &[], None, &[]),
+            (&[], &[], None, (&[], None)),
             (Duration::ZERO, ecran),
         );
     };
@@ -243,7 +243,11 @@ fn test_53_une_tuile_perimee_n_est_pas_posee() {
             header_h: 0.0,
             densite: 1.0,
         };
-        p.avancer((kit, store, pass), (&[], &[], None, &[]), (budget, ecran));
+        p.avancer(
+            (kit, store, pass),
+            (&[], &[], None, (&[], None)),
+            (budget, ecran),
+        );
     };
     avancer(&store, Duration::from_secs(60), &mut pavage);
     assert_eq!(pavage.tuiles.len(), 3);
@@ -313,7 +317,7 @@ fn test_305_l_ordre_de_dessin_du_monde_est_celui_du_tableau() {
     let mut pavage = Pavage::default();
     pavage.avancer(
         (renderer.kit(), &store, pass),
-        (&[], &[], None, &[]),
+        (&[], &[], None, (&[], None)),
         (Duration::from_secs(60), ecran_du_monde(&regime)),
     );
     let (formes, lueurs) = pavage.a_poser(&regime);
@@ -398,7 +402,7 @@ fn test_305_la_lueur_de_la_tuile_est_celle_de_l_ancien_chemin_a_toute_echelle() 
         let mut pavage = Pavage::default();
         pavage.avancer(
             (kit, &store, pass),
-            (&[], &[], None, &[]),
+            (&[], &[], None, (&[], None)),
             (Duration::from_secs(60), ecran_du_monde(&regime)),
         );
         let (_, monde) = pavage.a_poser(&regime);
@@ -487,14 +491,25 @@ fn test_305_le_contenu_d_une_minimisee_n_a_pas_de_tuile() {
         densite: 1.0,
     };
     let mut pavage = Pavage::default();
-    pavage.avancer(
-        (renderer.kit(), &store, pass),
-        (&[], &[], None, &[]),
-        (Duration::from_secs(60), ecran_du_monde(&regime)),
+    let mut tuiles_en_focus = |focus: Option<&str>| {
+        pavage.avancer(
+            (renderer.kit(), &store, pass),
+            (&[], &[], None, (&[], focus)),
+            (Duration::from_secs(60), ecran_du_monde(&regime)),
+        );
+        let mut cellules: Vec<(i32, i32)> = pavage.tuiles.keys().copied().collect();
+        cellules.sort_unstable();
+        cellules
+    };
+    assert_eq!(
+        tuiles_en_focus(None),
+        [(5, 0)],
+        "seul le texte libre a sa tuile"
     );
-    assert_eq!(pavage.tuiles.len(), 1, "seul le texte libre a sa tuile");
-    assert!(pavage.tuiles.contains_key(&(5, 0)));
-    let _ = regime;
+    // **🐞 84 — en focus sur elle, son contenu est à sa place vraie** : ses sous-vues ne le dessinent
+    // plus, les tuiles le reprennent ; et le rendent quand on en sort.
+    assert_eq!(tuiles_en_focus(Some("m")), [(0, 0), (5, 0)]);
+    assert_eq!(tuiles_en_focus(None), [(5, 0)]);
 }
 
 /// **Les nœuds en glissade qui se voient, et eux seuls, se dessinent à part** (🐞 69, 10/12) : poussée,
@@ -594,7 +609,11 @@ fn test_69_sept_tuiles_perimees_une_seule_se_releve_sous_un_budget_epuise() {
             header_h: 0.0,
             densite: 1.0,
         };
-        p.avancer((kit, store, pass), (&[], &[], None, &[]), (budget, ecran));
+        p.avancer(
+            (kit, store, pass),
+            (&[], &[], None, (&[], None)),
+            (budget, ecran),
+        );
     };
     avancer(&store, Duration::from_secs(60), &mut pavage);
     assert_eq!(pavage.tuiles.len(), 7, "sept tuiles prêtes");
