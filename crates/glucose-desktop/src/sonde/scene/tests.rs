@@ -395,3 +395,71 @@ fn bug_191_ecrire_contre_le_bord_ne_repeint_pas_tout() {
     assert!(glisse > 10, "l'envers : la vue suit la ligne ({glisse})");
     assert_eq!(tout, 0, "{tout} lettres sur {glisse} ont tout repeint");
 }
+
+/// Le texte « a », long et serré au-dessus d'une photo verrouillée, et une flèche qui vise sa
+/// dernière ligne : ce qu'il montre dépasse sa boîte enregistrée, et le reste défile.
+fn application_au_texte_serre() -> GlucoseApp {
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    let corps: Vec<String> = (1..=30).map(|i| format!("ligne {i}")).collect();
+    let texte = corps.join("\n\n");
+    let debut = texte.find("ligne 30").expect("la dernière ligne");
+    let ancre = glucose_core::text_anchors::create_anchor(&texte, debut, debut + 8);
+    let b = app.store.active_board_mut().expect("un tableau");
+    for ann in &mut b.annotations {
+        match ann {
+            Annotation::Text { id, text, .. } if id == "a" => text.clone_from(&texte),
+            Annotation::Arrow {
+                source_text_sel, ..
+            } => {
+                let ancres = ancre.iter().cloned().collect();
+                *source_text_sel = Some(glucose_core::types::TextSelection::Anchors(ancres));
+            }
+            _ => {}
+        }
+    }
+    let mut mur = glucose_core::types::BoardImage::new("bas", 200.0, 750.0, 400.0, 100.0);
+    mur.locked = true;
+    app.store.add_image(&board, mur);
+    app.store.clear_selection();
+    app
+}
+
+/// **Un texte serré qui défile salit tout ce qu'il montre, et la flèche qui vise sa ligne**
+/// (🐞 214, fiche 450) : ni le document, ni la vue n'ont changé, sa fenêtre seule.
+#[test]
+fn bug_214_un_texte_qui_defile_se_repeint() {
+    let mut app = application_au_texte_serre();
+    let mut sonde = sonde_au_repos(&mut app);
+    let ann = (app.store.active_board()).and_then(|b| b.annotation("a").cloned());
+    let ann = ann.expect("le texte");
+    let boite = ann.rect().expect("sa boîte");
+    let f = (app.renderer.mise_en_place(&ann, None).expect("un texte")).fenetre;
+    let bas = boite.top + 300.0;
+    assert!(
+        f.coupee() && bas > boite.bottom(),
+        "le cas n'est pas exercé"
+    );
+    let trace = |app: &GlucoseApp| {
+        let fleche = (app.store.active_board()).and_then(|b| b.annotation("f").cloned());
+        let noeuds = (app.renderer).noeuds_du_rendu(app.store.active_board().expect("un tableau"));
+        glucose_core::arrow::path_with(&fleche.expect("la flèche"), noeuds).expect("un chemin")
+    };
+    let avant = trace(&app);
+    (app.renderer.defilement).montrer("a", f, f.defilee(f.lignes as isize));
+    let apres = trace(&app);
+    assert!(
+        avant[0] != apres[0],
+        "la flèche a suivi sa ligne : {avant:?}"
+    );
+    let zones = zones(sonder(&mut app, &mut sonde));
+    assert!(
+        couvre(&zones, (boite.left + 20.0, bas)),
+        "le bas montré : {zones:?}"
+    );
+    assert!(
+        couvre(&zones, avant[0]) && couvre(&zones, apres[0]),
+        "{zones:?}"
+    );
+    assert_eq!(sonder(&mut app, &mut sonde), Salissure::Rien);
+}

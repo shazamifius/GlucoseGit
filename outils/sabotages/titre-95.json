@@ -291,8 +291,8 @@
  {
   "nom": "TITRE-1 / fiche 281 : la sonde place une membrane à sa boîte, sans son titre",
   "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
-  "avant": "            Noeud::Annotation(a) => glucose_core::arrow::encre_vue(a, self.noeuds),",
-  "apres": "            Noeud::Annotation(a) => a.rect().unwrap_or_else(|| glucose_core::arrow::encre_vue(a, self.noeuds)),",
+  "avant": "                .unwrap_or_else(|| glucose_core::arrow::encre_vue(a, self.noeuds)),",
+  "apres": "                .or(a.rect())\n                .unwrap_or_else(|| glucose_core::arrow::encre_vue(a, self.noeuds)),",
   "cmd": [
    "bash",
    "outils/borne.sh",

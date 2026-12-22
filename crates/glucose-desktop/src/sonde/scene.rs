@@ -10,7 +10,8 @@
 //!   document la tient : tout champ ajouté demain compte sans qu'on y pense) et à son état —
 //!   ce que la scène lit ailleurs que dans sa donnée : choisi, survolé, écrit, allumé (une
 //!   flèche dont un bout est choisi ou survolé, `en_lumiere`, la même fonction que le dessin),
-//!   estompé par une lentille, désigné, éclairé, sa pastille effacée, son rang — et, s'il est
+//!   estompé par une lentille, désigné, éclairé, sa pastille effacée, son rang, la première ligne
+//!   qu'il montre — et, s'il est
 //!   le texte qu'on écrit, ce qu'il porte, sa sélection et son curseur. Sa place est son
 //!   encre — une flèche, son tracé ancré ; dans une minimisée, là où elle le montre : le texte
 //!   qu'on écrit dans un nœud réduit se repeint là où il se voit, pas à sa place vraie.
@@ -30,6 +31,7 @@ use crate::params::SceneOverlay;
 use crate::renderer::{Regard, Renderer};
 use crate::salissure::Salissure;
 use crate::ui::UiState;
+use glucose_core::arrow::Noeuds;
 use glucose_core::geometry::Rect;
 use glucose_core::quadtree::Noeud;
 use glucose_core::store::Store;
@@ -156,6 +158,8 @@ struct Etat {
     badge: Option<f32>,
     /// L'empreinte des passages qui le font briller, s'il y en a.
     eclaire: Option<u64>,
+    /// La première ligne qu'un texte serré montre (🐞 214) : la molette la change, le document non.
+    premiere_ligne: usize,
 }
 
 /// Un morceau de ce qui se pose sur la scène.
@@ -300,6 +304,7 @@ struct Lecteur<'a> {
     ecran: (&'a crate::typography::Typography, f32),
     /// Ce que l'IA dit de chaque lien : sa sûreté pèse sur sa présence (LIEN-4).
     sens: &'a crate::renderer::sens::SensDesTextes,
+    defilement: &'a crate::renderer::card::defile::Defilement,
     /// La densité du tampon, comme le rendu la prend (`UiState::scale`).
     densite: f32,
 }
@@ -322,6 +327,7 @@ impl<'a> Lecteur<'a> {
             fenetre: vue.fenetre,
             ecran: (&renderer.typography, vue.ui.scale_factor),
             sens: &renderer.sens_des_textes,
+            defilement: &renderer.defilement,
             densite: vue.ui.scale(),
         }
     }
@@ -350,12 +356,14 @@ impl<'a> Lecteur<'a> {
         liste.noter(n.id(), place, (meme, neuf), &mut |z| sale.salir(z));
     }
 
-    /// Ce que le nœud montre : sa boîte, l'encre d'une membrane (son titre), le tracé d'une
+    /// Ce que le nœud montre : sa boîte — d'un texte, celle qu'on voit —, l'encre d'une membrane (son titre), le tracé d'une
     /// flèche — et la boîte vivante du texte qu'on écrit, qui grandit avant le document.
     fn encre(&self, n: Noeud<'_>) -> Rect {
         let encre = match n {
             Noeud::Image(i) => i.rect(),
-            Noeud::Annotation(a) => glucose_core::arrow::encre_vue(a, self.noeuds),
+            // Un texte, à la hauteur qu'il montre (🐞 214) : `None` pour les autres.
+            Noeud::Annotation(a) => (self.noeuds.boite_montree(a))
+                .unwrap_or_else(|| glucose_core::arrow::encre_vue(a, self.noeuds)),
             Noeud::Dossier(f) => f.rect(),
         };
         match self.vivante {
@@ -411,6 +419,7 @@ impl<'a> Lecteur<'a> {
             designe: valeur(o.designees),
             badge: valeur(o.badges),
             eclaire: empreinte_des_eclairages(o.eclairages, id),
+            premiere_ligne: self.defilement.premiere_ligne(id),
         }
     }
 

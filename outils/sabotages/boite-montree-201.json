@@ -198,5 +198,45 @@
    "--",
    "bug_201"
   ]
+ },
+ {
+  "nom": "214 — la sonde salit la boîte enregistrée",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "Noeud::Annotation(a) => (self.noeuds.boite_montree(a))",
+  "apres": "Noeud::Annotation(a) => (self.noeuds.boite_montree(a).filter(|_| false))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_214"
+  ]
+ },
+ {
+  "nom": "214 — la sonde ignore la première ligne",
+  "fichier": "crates/glucose-desktop/src/sonde/scene.rs",
+  "avant": "            premiere_ligne: self.defilement.premiere_ligne(id),",
+  "apres": "            premiere_ligne: self.defilement.premiere_ligne(\"\"),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_214"
+  ]
  }
 ]
