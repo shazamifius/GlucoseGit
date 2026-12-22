@@ -119,6 +119,59 @@ fn minimap_2_un_noeud_reduit_laisse_sa_marque_dans_sa_minimisee() {
     );
 }
 
+/// **🐞 229 — la carte voit d'où l'on regarde** : entré dans la minimisée, son texte a sa marque à sa
+/// place vraie, comme à l'écran ; ressorti, dans sa boîte. Le document n'a pas changé entre les deux.
+#[test]
+fn bug_229_entre_dans_une_minimisee_la_carte_la_montre_en_grand() {
+    entrer_montre_en_grand(false);
+}
+
+/// La même, dans un tableau plus grand que ce que la membrane porte : y entrer n'en change pas les bornes, donc pas le
+/// cadrage, et la carte se redessine quand même.
+#[test]
+fn bug_229_la_carte_se_redessine_meme_a_cadrage_egal() {
+    entrer_montre_en_grand(true);
+}
+
+fn entrer_montre_en_grand(plus_grand: bool) {
+    let mut store = Store::new("test");
+    let board = store.project.boards.first_mut().expect("tableau");
+    let mut m = Annotation::membrane("m", 100.0, 100.0, 400.0, 400.0);
+    if let Annotation::Membrane { mode, .. } = &mut m {
+        *mode = glucose_core::types::MembraneMode::Minimized;
+    }
+    board.annotations.push(m);
+    let mut t = Annotation::text("t", 3_000.0, 3_000.0, "loin");
+    t.set_membrane_id(Some("m".into()));
+    let vraie = t.rect().expect("boîte");
+    board.annotations.push(t);
+    if plus_grand {
+        let bords = [("nord-ouest", -500.0), ("sud-est", 6_000.0)];
+        let bords = bords.map(|(id, x)| Annotation::text(id, x, x, "un bord"));
+        board.annotations.extend(bords);
+    }
+    let (theme, sens) = (Theme::dark(), SensDesTextes::default());
+    let vue = (1.0, Visible::nu((1_440.0, 900.0)));
+    let mut cache = None;
+    let mut marque = |store: &Store| {
+        // Deux images : le cadrage posé, la vignette se redessine.
+        let mut poser =
+            || tenir_la_minimap(store, (&theme, &sens), (1_440.0, 900.0), vue, &mut cache);
+        poser();
+        let mb = poser().expect("minimap");
+        let contenu = &cache.as_ref().expect("le fond dessiné").contenu;
+        let (x, y, w, h) = fond::place_dans_la_carte(&Cadrage::de(&mb), vraie, 6.0, 3.0);
+        contenu
+            .pixel((x + w / 2.0) as u32, (y + h / 2.0) as u32)
+            .is_some_and(|p| p.alpha() > 0 && p.red().abs_diff(gris().0) <= 2)
+    };
+    assert!(!marque(&store), "du dehors, rien à sa place vraie");
+    store.focus = Some("m".into());
+    assert!(marque(&store), "du dedans, sa marque est à sa place vraie");
+    store.focus = None;
+    assert!(!marque(&store), "ressorti, elle n'y est plus");
+}
+
 /// Le gris d'un texte dont l'IA ne dit rien.
 fn gris() -> (u8, u8, u8) {
     SensDesTextes::default().gris()

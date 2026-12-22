@@ -120,6 +120,10 @@ pub struct Store {
     /// n'appartient à aucune étendue ; le contenu des minimisées garde son échelle sous la main.
     /// Posé à l'appui, levé au lâcher (qui les recalcule d'un coup).
     pub k_fige: Option<std::collections::HashMap<String, f64>>,
+    /// **La membrane où l'on est entré** (🐞 229) : un regard, jamais dans le document ni dans le journal,
+    /// comme la caméra. Une minimisée s'y montre à sa taille vraie : ce qui dit où l'œil voit un nœud
+    /// hors du rendu — la minicarte, [`Store::bornes_vues`] — le lit ici.
+    pub focus: Option<String>,
     pub folder_stack: Vec<(String, String)>,
     /// **La plage que la frise chronologique garde** (ESTOMPE-1, fiche 114) : une lentille sur ce
     /// qu'on regarde, jamais dans le document ni dans le journal — comme la caméra.
@@ -201,6 +205,7 @@ impl Store {
             selected_annotation_ids: choix::Choix::default(),
             selected_folder_ids: choix::Choix::default(),
             k_fige: None,
+            focus: None,
             folder_stack: Vec::new(),
             temporal_filter: None,
             domaine_regarde: None,

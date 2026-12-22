@@ -52,6 +52,23 @@ fn entrer_dans_m(app: &mut GlucoseApp) {
     app.executer(crate::commandes::Commande::EntrerDansLaMembrane);
 }
 
+/// **🐞 229 — où l'on est entré se dit une fois, à tous** : le document regardé (la minicarte le lit) et
+/// le rendu l'apprennent ensemble, à l'entrée comme à la sortie.
+#[test]
+fn bug_229_le_document_regarde_sait_ou_l_on_est_entre() {
+    let mut app = app();
+    regarder_m(&mut app, 1.0);
+    let dits = |app: &GlucoseApp| {
+        let rendu = app.renderer.focus.membrane().map(str::to_string);
+        (app.store.focus.clone(), rendu)
+    };
+    assert_eq!(dits(&app), (None, None));
+    entrer_dans_m(&mut app);
+    assert_eq!(dits(&app), (Some("M".into()), Some("M".into())));
+    assert!(app.sortir_de_la_membrane());
+    assert_eq!(dits(&app), (None, None));
+}
+
 /// **FOCUS-1 — remplir l'écran d'une membrane n'y fait plus entrer** ; le geste choisi y entre, et
 /// ne montre qu'elle.
 #[test]

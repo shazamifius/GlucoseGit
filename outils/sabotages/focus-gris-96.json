@@ -105,7 +105,7 @@
  {
   "nom": "FOCUS-1 entrer ne dit pas au rendu ce qui se voit",
   "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "            self.appliquer_le_focus(action, bandeau);\n            let membrane = self.focus.membrane().map(str::to_string);\n            self.renderer\n                .regler_le_focus(&self.store, membrane.as_deref());",
+  "avant": "            self.appliquer_le_focus(action, bandeau);\n            self.dire_le_focus();",
   "apres": "            self.appliquer_le_focus(action, bandeau);",
   "cmd": [
    "cargo",
@@ -120,7 +120,7 @@
  {
   "nom": "FOCUS-1 sortir ne rend pas tout au rendu",
   "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "        self.appliquer_le_focus(sortie, 0.0);\n        self.renderer.regler_le_focus(&self.store, None);",
+  "avant": "        self.appliquer_le_focus(sortie, 0.0);\n        self.dire_le_focus();",
   "apres": "        self.appliquer_le_focus(sortie, 0.0);",
   "cmd": [
    "cargo",

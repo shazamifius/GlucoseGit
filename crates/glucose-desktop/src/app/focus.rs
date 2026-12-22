@@ -44,10 +44,16 @@ impl GlucoseApp {
     /// vue, le tableau ou le document ont changé —, puis dit au rendu ce qui se voit.
     pub(super) fn suivre_le_focus(&mut self, (largeur, hauteur): (u32, u32)) {
         self.decider_le_focus((largeur, hauteur));
-        let membrane = self.focus.membrane().map(str::to_string);
+        self.dire_le_focus();
+        crate::ui::rideaux::decider(&mut self.ui, &self.store, self.focus.membrane());
+    }
+
+    /// **Dit à tous où l'on est entré** : au regard du document, que la minicarte lit (🐞 229), et au
+    /// rendu. Le seul endroit qui le dit : les deux ne peuvent pas se contredire.
+    fn dire_le_focus(&mut self) {
+        self.store.focus = self.focus.membrane().map(str::to_string);
         self.renderer
-            .regler_le_focus(&self.store, membrane.as_deref());
-        crate::ui::rideaux::decider(&mut self.ui, &self.store, membrane.as_deref());
+            .regler_le_focus(&self.store, self.store.focus.as_deref());
     }
 
     fn decider_le_focus(&mut self, (largeur, hauteur): (u32, u32)) {
@@ -136,9 +142,7 @@ impl GlucoseApp {
         };
         if let Some(action) = entrer(&carte, id, ecran, crate::persist::now_millis()) {
             self.appliquer_le_focus(action, bandeau);
-            let membrane = self.focus.membrane().map(str::to_string);
-            self.renderer
-                .regler_le_focus(&self.store, membrane.as_deref());
+            self.dire_le_focus();
         }
     }
 
@@ -149,7 +153,7 @@ impl GlucoseApp {
         }
         let sortie = FocusAction::Exit(hors_focus(crate::persist::now_millis()));
         self.appliquer_le_focus(sortie, 0.0);
-        self.renderer.regler_le_focus(&self.store, None);
+        self.dire_le_focus();
         true
     }
 }

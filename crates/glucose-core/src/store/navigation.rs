@@ -329,17 +329,31 @@ impl Store {
     /// demanderait un multiset ordonné — un O(log n) par mutation pour économiser un O(n) par
     /// mutation, ce qui n'est pas un gain. Le calcul paresseux est exact et n'invente rien.
     pub fn content_bounds(&self, board_id: &str) -> Option<crate::geometry::Rect> {
+        self.bornes_sous(board_id, None)
+    }
+
+    /// **Les bornes de ce que l'œil voit**, de la membrane où l'on est entré (🐞 229) : une minimisée y
+    /// montre son contenu à sa taille vraie. [`Self::content_bounds`], elle, borne le document tel qu'on
+    /// le voit du dehors : ce qu'on cadre et ce qu'on exporte.
+    pub fn bornes_vues(&self, board_id: &str) -> Option<crate::geometry::Rect> {
+        self.bornes_sous(board_id, self.focus.as_deref())
+    }
+
+    fn bornes_sous(&self, board_id: &str, focus: Option<&str>) -> Option<crate::geometry::Rect> {
         let mut cache = self.bornes.borrow_mut();
         if cache.version != self.version {
             cache.version = self.version;
             cache.valeurs.clear();
         }
-        if let Some((_, v)) = cache.valeurs.iter().find(|(id, _)| id == board_id) {
+        let connue =
+            |(id, f, _): &&(String, Option<String>, _)| id == board_id && f.as_deref() == focus;
+        if let Some((.., v)) = cache.valeurs.iter().find(connue) {
             return *v;
         }
         cache.parcours += 1;
-        let valeur = self.calculer_les_bornes(board_id);
-        cache.valeurs.push((board_id.to_string(), valeur));
+        let valeur = self.calculer_les_bornes(board_id, focus);
+        let focus = focus.map(str::to_string);
+        cache.valeurs.push((board_id.to_string(), focus, valeur));
         valeur
     }
 
@@ -401,7 +415,11 @@ impl Store {
             .reduce(|acc, r| acc.union(r))
     }
 
-    fn calculer_les_bornes(&self, board_id: &str) -> Option<crate::geometry::Rect> {
+    fn calculer_les_bornes(
+        &self,
+        board_id: &str,
+        focus: Option<&str>,
+    ) -> Option<crate::geometry::Rect> {
         let board = self.project.boards.iter().find(|b| b.id == board_id)?;
         // Une flèche compte là où elle se dessine, jamais à la copie de ses bouts (ANCRE-1) : une
         // copie partie au loin faisait cadrer, et exporter, un grand vide.
@@ -410,8 +428,15 @@ impl Store {
         // **Ce qu'une minimisée porte se voit dans sa boîte** (fiche 278, BORNES-3) : sa place vraie
         // n'est pas où l'œil le trouve. Cadrer tout, la minicarte et l'export lisaient ce contenu
         // à 1 600 alors qu'il se dessine dans une boîte de 400. La membrane, elle, compte par la
-        // sienne. (Sans focus : un tableau regardé de l'intérieur d'une minimisée n'en réduit rien.)
-        let carte = crate::membrane_reduite::carte_des_reductions(board, None);
+        // sienne — et celle où l'on est entré, par son cadre vu de l'intérieur.
+        let carte = crate::membrane_reduite::carte_des_reductions(board, focus);
+        let encre = |a: &Annotation| match (a, a.rect()) {
+            (Annotation::Membrane { .. }, Some(r)) => {
+                let cadre = crate::membrane_reduite::boite_dessinee(carte.as_ref(), a.id(), r);
+                encre(a).union(cadre)
+            }
+            _ => encre(a),
+        };
         let vu = |rang: usize| {
             carte
                 .as_ref()
@@ -448,7 +473,7 @@ impl Store {
 }
 
 /// Les réponses de [`Store::content_bounds`] pour la version courante du document, **une par
-/// tableau interrogé** : deux rendus (la scène, la bande des rideaux) interrogent deux tableaux
+/// tableau interrogé** et par focus : deux rendus (la scène, la bande des rideaux) interrogent deux tableaux
 /// à chaque image, et une réponse unique se serait écrasée à chaque fois.
 ///
 /// Voir l'invariant BORNES-1 sur [`Store::content_bounds`].
@@ -456,7 +481,7 @@ impl Store {
 pub(super) struct BornesDuContenu {
     /// La version du document pour laquelle `valeurs` vaut ; elle se vide quand elle change.
     version: u64,
-    valeurs: Vec<(String, Option<crate::geometry::Rect>)>,
+    valeurs: Vec<(String, Option<String>, Option<crate::geometry::Rect>)>,
     /// Compte les parcours réels : ce qui rend la garde testable au lieu de supposée.
     parcours: usize,
 }

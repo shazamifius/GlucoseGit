@@ -234,6 +234,7 @@ impl GlucoseApp {
     pub(crate) fn suivre_la_camera_du_passe(&mut self) {
         if let Some(v) = self.disque.voyage.as_mut() {
             Vue::de(&self.store.project).poser(&mut v.passe.project);
+            v.passe.focus.clone_from(&self.store.focus);
         }
     }
 

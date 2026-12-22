@@ -102,7 +102,7 @@
  {
   "nom": "RIDEAU-2 : le focus ne décide plus les languettes",
   "fichier": "crates/glucose-desktop/src/app/focus.rs",
-  "avant": "        crate::ui::rideaux::decider(&mut self.ui, &self.store, membrane.as_deref());\n",
+  "avant": "        crate::ui::rideaux::decider(&mut self.ui, &self.store, self.focus.membrane());\n",
   "apres": "",
   "cmd": [
    "bash",

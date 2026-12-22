@@ -73,7 +73,7 @@ pub struct MinimapCache {
 }
 
 /// Ce qui, s'il change, oblige à refaire le fond de la minimap.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct MinimapKey {
     /// La version du document : toute modification la fait avancer.
     version: u64,
@@ -83,6 +83,8 @@ struct MinimapKey {
     theme: u64,
     /// **Les couleurs des textes** (🐞 114) : une famille qui change de teinte refait le fond.
     sens: u64,
+    /// **La membrane où l'on est entré** (🐞 229) : une minimisée s'y montre à sa taille vraie.
+    focus: Option<String>,
 }
 
 /// Le mot d'accueil, posé par l'application au démarrage — pas par le constructeur.
@@ -170,7 +172,7 @@ pub fn layout_minimap(
     // Les bornes du contenu sont une question qu'on pose au document ; la minimap n'a pas à
     // les recalculer avec ses propres tailles. Un tableau vide n'en a pas : la caméra seule
     // fait alors la carte.
-    let contenu = store.content_bounds(&board.id);
+    let contenu = store.bornes_vues(&board.id);
     let (min_x, min_y, max_x, max_y) = match contenu {
         Some(r) => (r.left, r.top, r.right(), r.bottom()),
         None => (
@@ -239,6 +241,7 @@ pub(super) fn tenir_la_minimap(
         size: (mb.mm_w.ceil() as u32, mb.mm_h.ceil() as u32),
         theme: theme.empreinte(),
         sens: sens.revision(),
+        focus: store.focus.clone(),
     };
     // **Garder le dessin** : le document est le même, et soit le cadrage aussi, soit il bouge
     // encore — il a changé depuis l'image d'avant. Au repos, un cadrage qui a changé se redessine.

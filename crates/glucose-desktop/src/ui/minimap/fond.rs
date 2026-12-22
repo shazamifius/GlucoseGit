@@ -130,15 +130,15 @@ fn melange(fond: Color, encre: Color, t: f32) -> Color {
 /// la même source) ; une note, son papier ([`crate::renderer::note::papier`]).
 fn dessine_le_contenu(
     pixmap: &mut PixmapMut,
-    board: &glucose_core::types::Board,
+    (board, focus): (&glucose_core::types::Board, Option<&str>),
     (theme, sens): (&Theme, &SensDesTextes),
     mb: &Cadrage,
     (pad, s): (f32, f32),
 ) {
     let fond = theme.minimap_bg;
     // **La place dessinée** (fiche 299, décision du chef du 10/12) : ce qu'une minimisée réduit se voit
-    // dans sa boîte, pas à sa place vraie — la carte montre ce que l'œil voit.
-    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, None);
+    // dans sa boîte, pas à sa place vraie — la carte montre ce que l'œil voit, focus compris (🐞 229).
+    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, focus);
     let vue = |id: &str, r| crate::renderer::reduites::boite_dessinee(carte.as_ref(), id, r);
     let mut membranes: Vec<(&Annotation, glucose_core::geometry::Rect)> = board
         .annotations
@@ -198,7 +198,7 @@ fn dessine_le_contenu(
 /// du contenu. C'est ce qui les distingue d'une membrane à l'œil, sur une carte de 180 px.
 fn dessine_les_dossiers(
     pixmap: &mut PixmapMut,
-    board: &glucose_core::types::Board,
+    (board, focus): (&glucose_core::types::Board, Option<&str>),
     mb: &Cadrage,
     (pad, s): (f32, f32),
 ) {
@@ -207,7 +207,7 @@ fn dessine_les_dossiers(
         dash: tiny_skia::StrokeDash::new(vec![2.0 * s, 2.0 * s], 0.0),
         ..Default::default()
     };
-    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, None);
+    let carte = glucose_core::membrane_reduite::carte_des_reductions(board, focus);
     for f in &board.folders {
         let boite = glucose_core::geometry::Rect::new(f.x, f.y, f.width, f.height);
         let boite = crate::renderer::reduites::boite_dessinee(carte.as_ref(), &f.id, boite);
@@ -251,7 +251,8 @@ pub(super) fn dessine_fond(
     dessine_le_cadre(&mut cadre.as_mut(), theme, &coin, s);
     let pad = 6.0 * s;
     let toile = &mut contenu.as_mut();
-    dessine_le_contenu(toile, board, (theme, sens), &Cadrage::de(mb), (pad, s));
-    dessine_les_dossiers(toile, board, &Cadrage::de(mb), (pad, s));
+    let vu = (board, store.focus.as_deref());
+    dessine_le_contenu(toile, vu, (theme, sens), &Cadrage::de(mb), (pad, s));
+    dessine_les_dossiers(toile, vu, &Cadrage::de(mb), (pad, s));
     Some((cadre, contenu))
 }

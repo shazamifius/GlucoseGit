@@ -1,0 +1,128 @@
+[
+ {
+  "nom": "229 — les bornes vues ignorent le focus",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "self.bornes_sous(board_id, self.focus.as_deref())",
+  "apres": "self.bornes_sous(board_id, None)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ },
+ {
+  "nom": "229 — le cadre vu de l'intérieur ne compte pas",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "                encre(a).union(cadre)",
+  "apres": "                let _ = cadre;\n                encre(a)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ },
+ {
+  "nom": "229 — les bornes d'un focus servent à l'autre",
+  "fichier": "crates/glucose-core/src/store/navigation.rs",
+  "avant": "id == board_id && f.as_deref() == focus",
+  "apres": "id == board_id && (f.as_deref() == focus || true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ },
+ {
+  "nom": "229 — la carte dessine sans le focus",
+  "fichier": "crates/glucose-desktop/src/ui/minimap/fond.rs",
+  "avant": "let vu = (board, store.focus.as_deref());",
+  "apres": "let vu = (board, None);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ },
+ {
+  "nom": "229 — entrer ne refait pas la carte",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "        focus: store.focus.clone(),",
+  "apres": "        focus: None,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ },
+ {
+  "nom": "229 — le document regardé n'apprend pas le focus",
+  "fichier": "crates/glucose-desktop/src/app/focus.rs",
+  "avant": "self.store.focus = self.focus.membrane().map(str::to_string);",
+  "apres": "self.store.focus = None;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ },
+ {
+  "nom": "229 — la carte borne le tableau vu du dehors",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "store.bornes_vues(&board.id)",
+  "apres": "store.content_bounds(&board.id)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_229"
+  ]
+ }
+]
