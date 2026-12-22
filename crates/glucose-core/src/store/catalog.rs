@@ -32,17 +32,6 @@ impl Store {
     }
 
     /// **Site migré vers le journal.**
-    pub fn remove_preset(&mut self, id: &str) {
-        let Some(i) = self.project.presets.iter().position(|p| p.id == id) else {
-            return;
-        };
-        let removed = self.project.presets.remove(i);
-        self.record_edit(Edit::Preset {
-            slot: Slot::removed(i, removed),
-        });
-    }
-
-    /// **Site migré vers le journal.**
     pub fn set_project_name(&mut self, name: impl Into<String>) {
         let before = self.project.name.clone();
         self.project.name = name.into();

@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "gabarits — poser un gabarit ne s'écrit pas au journal",
+  "fichier": "crates/glucose-core/src/store/catalog.rs",
+  "avant": "        self.record_edit(Edit::Preset {\n            slot: Slot::inserted(index, preset),\n        });",
+  "apres": "        let _ = Edit::Preset {\n            slot: Slot::inserted(index, preset),\n        };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "undo_redo_suite",
+   "--test",
+   "histoire_suite"
+  ]
+ },
+ {
+  "nom": "gabarits — renommer un gabarit ne s'écrit pas au journal",
+  "fichier": "crates/glucose-core/src/store/catalog.rs",
+  "avant": "        self.record_edit(Edit::Preset {\n            slot: Slot::changed(i, before, after),\n        });",
+  "apres": "        let _ = Edit::Preset {\n            slot: Slot::changed(i, before, after),\n        };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "undo_redo_suite",
+   "--test",
+   "histoire_suite"
+  ]
+ }
+]
