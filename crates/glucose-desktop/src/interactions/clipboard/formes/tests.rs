@@ -2,7 +2,8 @@
 
 use super::*;
 use crate::persist::disque::tests::{application, dossier};
-use crate::plateforme::selection::ImagePosee;
+use crate::plateforme::copies::{dossier_des_copies, EnFichiers};
+use crate::plateforme::selection::{ImagePosee, Pour};
 
 /// Un PNG de quatre sur trois, de cette teinte : deux teintes, deux images différentes.
 fn png(teinte: u8) -> Vec<u8> {
@@ -72,6 +73,70 @@ fn test_plusieurs_images_partent_en_fichiers() {
     let glisser = rassembler(&lot, &app.disque.objets, (None, false));
     assert!(glisser.image.is_none(), "le glisser ne la demande pas");
     assert_eq!(glisser.fichiers.len(), 1);
+}
+
+/// Ce fichier déposé dans ce tableau, choisi, et le lot qui part.
+fn lot_du_script(app: &mut crate::app::GlucoseApp, chemin: &Path, texte: &str) -> Project {
+    let b = app.store.project.active_board_id.clone();
+    let mut carte = app
+        .carte_lisible(chemin, "joints.py", (0.0, 0.0))
+        .expect("un script se lit");
+    if let Annotation::Text { text, .. } = &mut carte {
+        *text = text.replace("import maya", texte);
+    }
+    let note = Annotation::text("note", 900.0, 0.0, "une note");
+    let ids = vec![carte.id().to_string(), note.id().to_string()];
+    app.store.add_annotation(&b, carte);
+    app.store.add_annotation(&b, note);
+    app.store.set_selected_annotation_ids(ids);
+    app.store.extraire_la_selection(&b).expect("un lot")
+}
+
+/// **Un script glissé dehors est son fichier** (CODE-1) : pas touché, il ressort au bit près, même relu d'un document ;
+/// changé dans Glucose, c'est cette version qui sort. Celui du disque n'est jamais écrit. `Ctrl+C` d'un script reste du
+/// texte : coller un script, c'est coller ses lignes.
+#[test]
+fn code_1_un_script_se_glisse_comme_son_fichier() {
+    let d = dossier("formes-script");
+    let mut app = application(&d);
+    let chemin = d.join("joints.py");
+    let original = "\u{feff}import maya\r\n\tx = '```'\r\n\r\n";
+    std::fs::write(&chemin, original).expect("écrit");
+    let partis = |lot: &Project, app: &crate::app::GlucoseApp| -> Vec<_> {
+        let formes = rassembler(lot, &app.disque.objets, (None, false));
+        let date = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as i64);
+        let ecrits = EnFichiers::pour(date, Pour::Glisser)
+            .ecrits(&formes.fichiers)
+            .expect("écrits");
+        let sortis = (ecrits.iter())
+            .map(|c| {
+                assert_ne!(*c, chemin);
+                let nom = c.file_name().expect("un nom").to_owned();
+                (nom, std::fs::read(c).expect("lu"))
+            })
+            .collect();
+        let _ = std::fs::remove_dir_all(dossier_des_copies().join(date.to_string()));
+        sortis
+    };
+
+    let lot = lot_du_script(&mut app, &chemin, "import maya");
+    let attendu = |o: &str| vec![("joints.py".into(), o.as_bytes().to_vec())];
+    assert_eq!(partis(&lot, &app), attendu(original));
+    let copie = rassembler(&lot, &app.disque.objets, (None, true));
+    assert!(copie.fichiers.is_empty());
+    let relu = glucose_core::persist::decode(&copie.lot).expect("le lot se relit");
+    assert_eq!(partis(&relu.project, &app), attendu(original));
+
+    let texte = original.replace("import maya", "import maya.cmds");
+    let lot = lot_du_script(&mut app, &chemin, "import maya.cmds");
+    std::fs::write(&chemin, "changé depuis").expect("écrit");
+    assert_eq!(partis(&lot, &app), attendu(&texte));
+    assert_eq!(
+        std::fs::read(&chemin).expect("lu"),
+        "changé depuis".as_bytes()
+    );
 }
 
 /// **Le nom d'une image sans fichier d'origine** : « image », et l'extension que ses octets disent.

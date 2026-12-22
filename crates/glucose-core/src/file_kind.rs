@@ -72,6 +72,7 @@ const READABLE: &[(&str, Readable)] = &[
     ("lua", Readable::Fenced("lua")),
     ("markdown", Readable::Markdown),
     ("md", Readable::Markdown),
+    ("mel", Readable::Fenced("mel")),
     ("mjs", Readable::Fenced("javascript")),
     ("nim", Readable::Fenced("nim")),
     ("php", Readable::Fenced("php")),
@@ -156,6 +157,41 @@ pub fn as_markdown(name: &str, content: &str, truncated: bool) -> String {
         String::new()
     };
     format!("### {name}\n\n{body}{footer}")
+}
+
+/// **Le fichier qu'une carte porte** (CODE-1, fiche 468) : son nom et son contenu, l'exact inverse de [`as_markdown`] pour
+/// tout ce qui se pose dans un bloc de code — ses changements d'ici compris.
+///
+/// `None` si la carte n'est pas un fichier entier et lui seul : un pied de coupure, un mot ajouté autour du bloc, un nom
+/// d'un autre langage, ou un signe que l'entrée n'a pas su lire (un fichier qui n'était pas en UTF-8) : une moitié de
+/// script s'exécuterait à moitié.
+pub fn from_markdown(text: &str) -> Option<(String, &str)> {
+    let (titre, corps) = text.strip_prefix("### ")?.split_once('\n')?;
+    let nom = titre.trim();
+    let Some(Readable::Fenced(langage)) = readable(nom) else {
+        return None;
+    };
+    let (ouvre, contenu) = corps.trim_start().split_once('\n')?;
+    if ouvre.trim_end().strip_prefix("```")? != langage {
+        return None;
+    }
+    let contenu = contenu.trim_end().strip_suffix("```")?;
+    let contenu = match contenu {
+        "" => "",
+        c => c.strip_suffix('\n')?,
+    };
+    (!contenu.contains('\u{FFFD}')).then(|| (safe_name(nom), contenu))
+}
+
+/// Le nom sous lequel ce fichier s'écrit. Il vient du document, parfois de celui d'un autre : il ne sort jamais de son
+/// dossier, et tout système l'accepte. L'extension est dans la table : elle est sûre, et se garde.
+fn safe_name(nom: &str) -> String {
+    match nom.rsplit_once('.') {
+        Some((base, ext)) if !base.is_empty() => {
+            format!("{}.{ext}", crate::copie_md::nom_sur(base))
+        }
+        _ => nom.to_string(),
+    }
 }
 
 #[cfg(test)]

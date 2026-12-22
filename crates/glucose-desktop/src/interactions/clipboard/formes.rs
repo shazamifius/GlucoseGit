@@ -12,11 +12,15 @@
 //! dans `plateforme` (`selection_windows`, `selection_x11`).
 //!
 //! Les images se lisent **une fois**, et servent au lot comme aux fichiers.
+//!
+//! **Un script se glisse comme son fichier** (CODE-1, `text-f5fn-350`) : lâché dans Maya ou dans un dossier, c'est
+//! `joints.py`, tel qu'il est écrit ici. Au presse-papiers, il reste du texte : coller un script, c'est coller ses lignes.
 
 use super::menu_image::{extension_de, preparer};
 use super::{Fichier, Formes};
 use crate::persist::objets::Objets;
-use glucose_core::types::{AssetStore, Project};
+use glucose_core::file_kind;
+use glucose_core::types::{Annotation, AssetStore, Project};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -64,6 +68,9 @@ pub fn rassembler(
             octets,
         });
     }
+    if !avec_l_image_seule {
+        fichiers.extend(scripts(lot));
+    }
     let image = match (avec_l_image_seule, fichiers.as_slice()) {
         (true, [seul]) => preparer(&seul.octets).ok(),
         _ => None,
@@ -75,6 +82,21 @@ pub fn rassembler(
         fichiers,
         date: lot.created_at,
     }
+}
+
+/// Les scripts du lot, chacun en fichier.
+fn scripts(lot: &Project) -> impl Iterator<Item = Fichier> + '_ {
+    let annotations = lot.boards.iter().flat_map(|b| b.annotations.iter());
+    annotations.filter_map(|a| {
+        let Annotation::Text { text, .. } = a else {
+            return None;
+        };
+        let (nom, contenu) = file_kind::from_markdown(text)?;
+        Some(Fichier {
+            nom,
+            octets: Arc::new(contenu.as_bytes().to_vec()),
+        })
+    })
 }
 
 /// **Le nom d'une image en fichier** : celui du fichier d'où elle vient quand on le connaît, sinon

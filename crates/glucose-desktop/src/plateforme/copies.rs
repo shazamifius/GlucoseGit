@@ -13,7 +13,8 @@
 //! Dans `glucose-copies/<la date du lot>/`, sous le dossier temporaire du système, au nom de
 //! chaque image. Le dossier d'une sélection partie s'efface quand la suivante part **de la même
 //! façon** : le presse-papiers ne portait plus que la nouvelle. Un glisser n'efface pas ce qu'un
-//! collage lira encore. Ce que la fermeture laisse, le nettoyage du système le reprend.
+//! collage lira encore. Une application peut donc relire son fichier après le lâcher. Ce qu'une fermeture laisse, le
+//! premier départ d'une session d'après l'efface, un jour plus tard : le système ne nettoie pas partout.
 
 use super::selection::{Fichier, Pour};
 use std::cell::RefCell;
@@ -44,6 +45,10 @@ impl EnFichiers {
     /// **Le dossier d'un lot qui part** ; celui du lot parti avant lui de la même façon s'efface.
     pub fn pour(date: i64, pour: Pour) -> Self {
         let dossier = dossier_des_copies().join(date.to_string());
+        static BALAYE: std::sync::Once = std::sync::Once::new();
+        BALAYE.call_once(|| {
+            std::thread::spawn(move || balayer(&dossier_des_copies(), date));
+        });
         DERNIERS_DOSSIERS.with(|d| {
             let precedent = d.borrow_mut()[pour as usize].replace(dossier.clone());
             if let Some(ancien) = precedent.filter(|a| *a != dossier) {
@@ -61,6 +66,18 @@ impl EnFichiers {
         self.ecrits
             .get_or_init(|| ecrire_les_fichiers(fichiers, &self.dossier))
             .clone()
+    }
+}
+
+/// **Efface les lots de plus d'un jour** : ceux de sessions fermées. Un autre Glucose ouvert garde donc le sien, et
+/// rien d'autre que ces dossiers, nommés par leur date, ne se touche.
+fn balayer(racine: &Path, maintenant: i64) {
+    const UN_JOUR: i64 = 24 * 3600 * 1_000_000_000;
+    for lot in std::fs::read_dir(racine).into_iter().flatten().flatten() {
+        let date = lot.file_name().to_str().and_then(|n| n.parse::<i64>().ok());
+        if date.is_some_and(|d| maintenant.saturating_sub(d) > UN_JOUR) {
+            let _ = std::fs::remove_dir_all(lot.path());
+        }
     }
 }
 
@@ -147,5 +164,23 @@ mod tests {
         assert_eq!(en_fichiers.ecrits(&fichiers).expect("relus"), premiers);
         assert_eq!(std::fs::read(&premiers[1]).expect("lu"), b"retouche");
         let _ = std::fs::remove_dir_all(dossier);
+    }
+
+    /// **Les lots d'une session fermée s'effacent un jour après** ; celui d'un autre Glucose ouvert reste, et tout ce
+    /// qui n'est pas un lot aussi.
+    #[test]
+    fn code_1_les_vieux_lots_ne_s_entassent_pas() {
+        let maintenant = date();
+        let racine = std::env::temp_dir().join(format!("glucose-balayer-{maintenant}"));
+        let heure = 3600 * 1_000_000_000;
+        let lots = [23, 25, 900].map(|h| (maintenant - h * heure).to_string());
+        for nom in lots.iter().map(String::as_str).chain(["à lui"]) {
+            std::fs::create_dir_all(racine.join(nom)).expect("créé");
+            std::fs::write(racine.join(nom).join("a.py"), b"x").expect("écrit");
+        }
+        balayer(&racine, maintenant);
+        let reste = [&lots[0], &lots[1], &lots[2], "à lui"].map(|n| racine.join(n).exists());
+        assert_eq!(reste, [true, false, false, true]);
+        let _ = std::fs::remove_dir_all(racine);
     }
 }

@@ -1,0 +1,164 @@
+[
+ {
+  "nom": "468 — le langage du bloc ne compte plus",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "strip_prefix(\"```\")? != langage",
+  "apres": "strip_prefix(\"```\")?.is_empty()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — un mot sous le bloc part quand même",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "let contenu = contenu.trim_end().strip_suffix(\"```\")?;",
+  "apres": "let contenu = contenu.rsplit_once(\"```\")?.0;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — un script copié part en fichier",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "if !avec_l_image_seule {",
+  "apres": "if avec_l_image_seule || !avec_l_image_seule {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — un script glissé reste du texte",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/formes.rs",
+  "avant": "if !avec_l_image_seule {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — le nom sort tel que le document le dit",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "format!(\"{}.{ext}\", crate::copie_md::nom_sur(base))",
+  "apres": "format!(\"{base}.{ext}\")",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — la dernière ligne vide se perd",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "c => c.strip_suffix('\\n')?,",
+  "apres": "c => c.trim_end(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — un fichier mal lu part quand même",
+  "fichier": "crates/glucose-core/src/file_kind.rs",
+  "avant": "(!contenu.contains('\\u{FFFD}'))",
+  "apres": "(!contenu.contains('\\u{FFFE}'))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — les vieux lots restent",
+  "fichier": "crates/glucose-desktop/src/plateforme/copies.rs",
+  "avant": "> UN_JOUR",
+  "apres": ">= i64::MAX",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ },
+ {
+  "nom": "468 — un lot récent s'efface",
+  "fichier": "crates/glucose-desktop/src/plateforme/copies.rs",
+  "avant": "> UN_JOUR",
+  "apres": "> 0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "code_1"
+  ]
+ }
+]

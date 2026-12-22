@@ -122,3 +122,75 @@ fn test_an_unknown_file_keeps_its_content() {
     let rendu = as_markdown("chose.inconnue", "du contenu", false);
     assert!(rendu.contains("du contenu"));
 }
+
+/// **CODE-1 — la carte d'un script rend son fichier, octet pour octet** : fins de ligne de Windows, marque UTF-8 du début,
+/// tabulations, lignes vides de la fin, et un bloc de code dans le script même.
+#[test]
+fn code_1_la_carte_d_un_script_rend_son_fichier() {
+    for (nom, contenu) in [
+        (
+            "joints.py",
+            "import maya.cmds as cmds\n\ndef f():\n\tpass\n",
+        ),
+        ("joints.mel", "\u{feff}// é\r\nselect -all;\r\n\r\n\r\n"),
+        ("sans fin.py", "x = 1"),
+        ("vide.py", ""),
+        ("ligne.py", "\n"),
+        ("espaces.py", "\n  x = 1  \n  "),
+        ("doc.py", "\"\"\"\n```\nexemple\n```\n\"\"\"\n"),
+        ("bloc.py", "```python\nx\n```"),
+        ("Joints.PY", "x"),
+        (".gitignore", "\n\ntarget\n"),
+    ] {
+        let carte = as_markdown(nom, contenu, false);
+        assert_eq!(from_markdown(&carte), Some((nom.into(), contenu)), "{nom}");
+    }
+}
+
+/// **Ce qui n'est pas un fichier entier ne part pas en fichier** : une moitié de script s'exécuterait à moitié.
+#[test]
+fn code_1_ce_qui_n_est_pas_un_fichier_entier_n_en_est_pas_un() {
+    let bloc = "\n\n```python\nx = 1\n```";
+    assert!(from_markdown(&format!("### a.py{bloc}")).is_some());
+    assert_eq!(from_markdown(&as_markdown("a.py", "x = 1", true)), None);
+    assert_eq!(
+        from_markdown(&as_markdown("a.py", "# \u{fffd}", false)),
+        None
+    );
+    for carte in [
+        format!("### a.py{bloc}\n\nune note"),
+        format!("### a.py\n\nune note{bloc}"),
+        format!("### a.rs{bloc}"),
+        format!("### a.inconnu{bloc}"),
+        format!("### a.py/b{bloc}"),
+        format!("# a.py{bloc}"),
+        "### a.py\n\n```python\nx = 1".into(),
+        "### notes.md\n\nun texte".into(),
+        "un texte".into(),
+    ] {
+        assert_eq!(from_markdown(&carte), None, "{carte}");
+    }
+}
+
+/// **Le titre vient du document, parfois de celui d'un autre** : le nom ne sort jamais du dossier, et Windows l'accepte.
+#[test]
+fn code_1_un_nom_venu_d_un_autre_reste_dans_son_dossier() {
+    for (titre, attendu) in [
+        ("../../.bashrc.py", "-..-.bashrc.py"),
+        ("/etc/a.py", "-etc-a.py"),
+        ("C:\\Windows\\a.py", "C--Windows-a.py"),
+        ("con.py", "_con.py"),
+        ("a\rb\0.py", "a b.py"),
+        ("a?.py", "a-.py"),
+    ] {
+        let carte = format!("### {titre}\n\n```python\nx\n```");
+        assert_eq!(
+            from_markdown(&carte),
+            Some((attendu.into(), "x")),
+            "{titre:?}"
+        );
+    }
+    let carte = as_markdown(&format!("{}.py", "a".repeat(500)), "x", false);
+    let (long, _) = from_markdown(&carte).expect("un script");
+    assert!(long.len() < 100 && long.ends_with(".py"));
+}
