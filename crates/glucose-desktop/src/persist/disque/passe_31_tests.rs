@@ -111,6 +111,34 @@ fn passe_31_restaurer_puis_ctrl_z() {
     assert_eq!(ids(&app), etats[3], "Ctrl+Z le défait");
 }
 
+/// **Restaurer un état hors du monde le ramène, et le dit** (fiche 436) : l'histoire du fichier garde
+/// le geste tel quel ; `Ctrl+Z` puis `Ctrl+Y` ne rendent que des places du monde.
+#[test]
+fn passe_31_restaurer_hors_du_monde_ramene_et_le_dit() {
+    use glucose_core::monde::MONDE;
+    use glucose_core::types::Annotation;
+    let (mut app, _, _) = trois_gestes("passe-31-hors-du-monde");
+    let b = app.store.project.active_board_id.clone();
+    app.store
+        .add_annotation(&b, Annotation::sticky("loin", 1e300, 0.0, "x"));
+    image_suivante(&mut app);
+    app.store.remove_annotations(&b, &["loin"]);
+    image_suivante(&mut app);
+    app.agir_dans_le_temps(TempsIntent::Voir(4));
+    app.store.ramenes_au_monde.clear();
+    app.agir_dans_le_temps(TempsIntent::Restaurer);
+    assert_eq!(app.store.ramenes_au_monde.len(), 1, "dit");
+    let place = |app: &GlucoseApp| {
+        glucose_core::arrow::emprise(&app.store.project.boards[0], "loin").map(|r| r.left)
+    };
+    let la = place(&app).expect("le nœud est revenu");
+    assert!(la > MONDE / 2.0 && la <= MONDE, "au bord : {la}");
+    assert!(app.executer(Commande::Annuler));
+    assert_eq!(place(&app), None);
+    assert!(app.executer(Commande::Retablir));
+    assert_eq!(place(&app), Some(la));
+}
+
 /// **`Ctrl+S` pendant le passé écrit le présent** : son contenu et sa vue (l'onglet actif, qui
 /// n'existait pas au geste regardé). Le fichier relu sans fermer — un plantage après `Ctrl+S`.
 #[test]

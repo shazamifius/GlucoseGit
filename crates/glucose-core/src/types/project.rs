@@ -92,6 +92,8 @@ pub struct Project {
     pub asset_channel_url: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
+    /// Ce que la lecture a ramené dans le monde, jusqu'à ce qu'une porte le dise : jamais écrit.
+    pub ramenes: crate::monde::Ramenes,
 }
 
 impl Project {
@@ -145,6 +147,7 @@ impl Project {
             asset_channel_url: None,
             created_at: 0,
             updated_at: 0,
+            ramenes: Default::default(),
         }
     }
 }

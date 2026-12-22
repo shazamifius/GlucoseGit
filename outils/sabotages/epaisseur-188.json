@@ -1,7 +1,7 @@
 [
   {
     "nom": "188 — la lecture ne ramène pas l'épaisseur",
-    "fichier": "crates/glucose-core/src/monde.rs",
+    "fichier": "crates/glucose-core/src/monde/ramener.rs",
     "avant": "crate::arrow::aspect::epaisseur_permise(*e));",
     "apres": "*e);",
     "cmd": [
@@ -61,9 +61,9 @@
   },
   {
     "nom": "188 — ramenée sans le dire",
-    "fichier": "crates/glucose-core/src/monde.rs",
-    "avant": "ramenes.push(Ramene::Epaisseur { id, avant, apres });",
-    "apres": "let _ = (id, avant, apres);",
+    "fichier": "crates/glucose-core/src/monde/ramener.rs",
+    "avant": "ramener(&mut [e], &[permise]).map(|_| (avant, permise))",
+    "apres": "ramener(&mut [e], &[permise]).map(|_| (avant, permise)).filter(|_| false)",
     "cmd": [
       "bash",
       "outils/borne.sh",

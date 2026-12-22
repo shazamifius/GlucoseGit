@@ -1,0 +1,744 @@
+[
+ {
+  "nom": "436 — un centre permis passe par le coin",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "let (nx, ny) = (garde(*x, nx, *l, nl), garde(*y, ny, *h, nh));",
+  "apres": "let _ = garde;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un centre hors du monde se garde",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "if t0.to_bits() == t1.to_bits() && tient(avant - t0 / 2.0, t0) {",
+  "apres": "if t0.to_bits() == t1.to_bits() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le point d'une flèche sort",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        coordonnee(v)\n    }\n}",
+  "apres": "        v\n    }\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un point permis bouge",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "if tient(v, 0.0) {",
+  "apres": "if v.abs() < 1.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la police reste démesurée",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "    let permise = taille(*t);",
+  "apres": "    let permise = *t;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — une dimension d'origine sans plafond",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "d.min(TAILLE_MAX)",
+  "apres": "d",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — une dimension négative reste",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "    } else {\n        0.0\n    }",
+  "apres": "    } else {\n        d\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un angle démesuré reste",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        crate::rotate::normalize(a)",
+  "apres": "        a",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un angle perd ses tours",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "if a.abs() <= MONDE {",
+  "apres": "if a.abs() <= 3.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un rideau hors de sa membrane",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "{ 0.0 } else { p.clamp(0.0, 1.0) }",
+  "apres": "{ 0.0 } else { *p }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un texte garde sa largeur",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            *width = width.map(|_| l);\n",
+  "apres": "            let _ = l;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un texte garde sa hauteur",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            *height = height.map(|_| h);\n",
+  "apres": "            let _ = h;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un poids impossible reste",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "domaines.retain(|d| poids_permis(d.weight));",
+  "apres": "domaines.retain(|d| poids_permis(d.weight) || true);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'écart d'un storyboard reste",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "{ 0.0 } else { e.clamp(0.0, MONDE) }",
+  "apres": "{ 0.0 } else { *e }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la largeur d'une case reste",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            taille(*l),\n",
+  "apres": "            *l,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le tableau oublie images",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.images.iter_mut().for_each(|n| n.ramener(notes));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le tableau oublie folders",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.folders.iter_mut().for_each(|n| n.ramener(notes));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le tableau oublie panels",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.panels.iter_mut().for_each(|n| n.ramener(notes));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le tableau oublie zones",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.zones.iter_mut().for_each(|n| n.ramener(notes));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le tableau oublie annotations",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.annotations.iter_mut().for_each(|n| n.ramener(notes));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le tableau oublie storyboards",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.storyboards.iter_mut().for_each(|n| n.ramener(notes));\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la vue du tableau",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.viewport = self.viewport.normalized();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — les signets",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            *vue = vue.normalized();",
+  "apres": "            let _ = vue;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'avant d'une case brut",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "in [&mut case.before, &mut case.after]",
+  "apres": "in [&mut case.after]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'après d'une case brut",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "in [&mut case.before, &mut case.after]",
+  "apres": "in [&mut case.before]",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'édition Image brute",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "Self::Image { slot, .. } => une_case(slot, notes),",
+  "apres": "Self::Image { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'édition Annotation brute",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "Self::Annotation { slot, .. } => une_case(slot, notes),",
+  "apres": "Self::Annotation { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'édition Folder brute",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "Self::Folder { slot, .. } => une_case(slot, notes),",
+  "apres": "Self::Folder { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'édition Panel brute",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "Self::Panel { slot, .. } => une_case(slot, notes),",
+  "apres": "Self::Panel { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'édition Storyboard brute",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "Self::Storyboard { slot, .. } => une_case(slot, notes),",
+  "apres": "Self::Storyboard { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'édition Board brute",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "Self::Board { slot } => une_case(slot, notes),",
+  "apres": "Self::Board { .. } => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'avant des zones brut",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "whole.before.iter_mut().chain(&mut whole.after)",
+  "apres": "whole.after.iter_mut()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'après des zones brut",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "whole.before.iter_mut().chain(&mut whole.after)",
+  "apres": "whole.before.iter_mut()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un nœud corrigé depuis se dit encore",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            self.0.remove(id);",
+  "apres": "            let _ = id;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un nœud ramené en silence",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            self.0.insert(id.to_string(), lus);",
+  "apres": "            let _ = lus;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — ce que la lecture a ramené se perd",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.ramenes.joindre(ici);",
+  "apres": "        self.ramenes = ici;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un geste rejoué ne laisse rien à dire",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "        self.project.ramenes.joindre(ramenes);\n        let",
+  "apres": "        let _ = ramenes;\n        let",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la translation d'une photo sort",
+  "fichier": "crates/glucose-core/src/store/journal/edit.rs",
+  "avant": "        img.ramener(notes);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la translation d'une annotation sort",
+  "fichier": "crates/glucose-core/src/store/journal/edit.rs",
+  "avant": "        ann.translate(dx, dy);\n        ann.ramener(notes);\n",
+  "apres": "        ann.translate(dx, dy);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la translation d'un dossier sort",
+  "fichier": "crates/glucose-core/src/store/journal/edit.rs",
+  "avant": "        f.ramener(notes);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — la translation d'un bout sort",
+  "fichier": "crates/glucose-core/src/store/journal/edit.rs",
+  "avant": "            }\n        }\n        ann.ramener(notes);\n",
+  "apres": "            }\n        }\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un nœud contre le bord s'en dit sorti",
+  "fichier": "crates/glucose-core/src/monde.rs",
+  "avant": "let bord = MONDE + GRAIN / 2.0;",
+  "apres": "let bord = MONDE;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — une boîte permise se recalcule",
+  "fichier": "crates/glucose-core/src/monde.rs",
+  "avant": "    if tient(debut, l) {\n        return (debut, l);\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un geste lu reste brut",
+  "fichier": "crates/glucose-core/src/persist/histoire.rs",
+  "avant": "    g.transaction.ramener(notes);\n",
+  "apres": "    let _ = (&mut g, notes);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — le retour reste brut",
+  "fichier": "crates/glucose-core/src/persist/histoire/ouvrir/retour.rs",
+  "avant": "    retour.ramener(&mut notes);\n",
+  "apres": "    let _ = &mut notes;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — un document lu reste brut",
+  "fichier": "crates/glucose-core/src/persist.rs",
+  "avant": "    project.ramener_en_lisant();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — l'état d'un pair reste brut",
+  "fichier": "crates/glucose-core/src/store/journal/partage.rs",
+  "avant": "                    e.ramener(&mut projet.ramenes);\n",
+  "apres": "                    let _ = &mut e;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "nombre_436"
+  ]
+ },
+ {
+  "nom": "436 — le curseur d'un pair sort en x",
+  "fichier": "crates/glucose-core/src/salle/lettre.rs",
+  "avant": "x: crate::monde::coordonnee(r.f64()?),",
+  "apres": "x: r.f64()?,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "nombre_436"
+  ]
+ },
+ {
+  "nom": "436 — le curseur d'un pair sort en y",
+  "fichier": "crates/glucose-core/src/salle/lettre.rs",
+  "avant": "y: crate::monde::coordonnee(r.f64()?),",
+  "apres": "y: r.f64()?,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "nombre_436"
+  ]
+ },
+ {
+  "nom": "436 — un JSON lit l'infini",
+  "fichier": "crates/glucose-core/src/persist/tauri/json.rs",
+  "avant": "Ok(n) if n.is_finite() => Ok(Valeur::Flottant(n)),",
+  "apres": "Ok(n) => Ok(Valeur::Flottant(n)),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "json"
+  ]
+ },
+ {
+  "nom": "436 — un geste d'ailleurs ramène en silence",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.project = essai;\n        self.laisser_a_dire(Ramenes::default());\n",
+  "apres": "        self.project = essai;\n        let _ = Ramenes::default();\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — défaire ramène en silence",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.laisser_a_dire(Ramenes::default());\n        self.settle_navigation();",
+  "apres": "        self.settle_navigation();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--test",
+   "chaque_nombre_a_sa_loi_suite"
+  ]
+ },
+ {
+  "nom": "436 — restaurer ramène en silence",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "                    self.store.laisser_a_dire(ramenes);\n",
+  "apres": "                    let _ = ramenes;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "passe_31"
+  ]
+ }
+]

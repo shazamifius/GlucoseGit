@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::store::Store;
-use crate::types::{BoardImage, Point2D, Viewport};
+use crate::types::{Annotation, BoardImage, Point2D, Viewport};
 
 /// Un document qui sort du monde de toutes les façons qu'un fichier peut porter.
 fn hors_du_monde() -> Store {
@@ -44,7 +44,7 @@ fn test_409_un_document_hors_du_monde_y_revient_et_le_dit() {
     let loin = (ramenes.iter())
         .map(|r| match r {
             Ramene::Monde { loin, .. } => *loin,
-            Ramene::Epaisseur { .. } => 0.0,
+            _ => 0.0,
         })
         .fold(0.0, f64::max);
     assert_eq!(

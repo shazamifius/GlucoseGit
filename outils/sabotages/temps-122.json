@@ -2,8 +2,8 @@
  {
   "nom": "🐞 122 revoir change l'identité",
   "fichier": "crates/glucose-core/src/store/ids.rs",
-  "avant": "        self.project = project;\n        // Un document qui sort du monde",
-  "apres": "        self.project = project;\n        self.identite = identite_d_instant();\n        // Un document qui sort du monde",
+  "avant": "        self.project = project;\n        // L'état a changé : la fenêtre des liens",
+  "apres": "        self.project = project;\n        self.identite = identite_d_instant();\n        // L'état a changé : la fenêtre des liens",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -21,8 +21,8 @@
  {
   "nom": "🐞 122 revoir oublie les lieux",
   "fichier": "crates/glucose-core/src/store/ids.rs",
-  "avant": "        self.project = project;\n        // Un document qui sort du monde",
-  "apres": "        self.project = project;\n        self.histoire_de_la_vue.oublier();\n        // Un document qui sort du monde",
+  "avant": "        self.project = project;\n        // L'état a changé : la fenêtre des liens",
+  "apres": "        self.project = project;\n        self.histoire_de_la_vue.oublier();\n        // L'état a changé : la fenêtre des liens",
   "cmd": [
    "bash",
    "outils/borne.sh",

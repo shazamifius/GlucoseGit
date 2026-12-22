@@ -1647,9 +1647,6 @@ fn test_le_lecteur_des_bornes_voit_une_etendue_et_pas_un_plancher() {
 #[test]
 fn test_le_monde_n_a_qu_une_borne() {
     let admises = [
-        // Le plus grand nombre qu'un fichier porte, quel qu'il soit (une police, un trait) : ce
-        // que le dessin en `f32` sait additionner. Une capacité de nombre, pas une étendue.
-        "NOMBRE_PORTE",
         // La hauteur d'une mise en page qu'on mesure sans la couper : un espace de texte.
         "HAUTEUR_DE_MESURE",
         // Un relevé de l'écran qui ne rogne rien : un espace d'écran, en `f32`.

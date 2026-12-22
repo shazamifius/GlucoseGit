@@ -260,10 +260,10 @@ impl Lecteur<'_> {
                 return Ok(Valeur::Entier(n));
             }
         }
-        // Le même seuil que le décodeur d'octets : `1e999` se lit comme l'infini, et une boîte à
-        // l'infini n'entre pas dans un document (`persist::bytes::NOMBRE_PORTE`).
+        // Comme le décodeur d'octets : `1e999` se lit comme l'infini, et n'entre pas dans un
+        // document ; le reste se ramène à l'adoption (`monde/ramener.rs`).
         match texte.parse::<f64>() {
-            Ok(n) if n.abs() <= crate::persist::bytes::NOMBRE_PORTE => Ok(Valeur::Flottant(n)),
+            Ok(n) if n.is_finite() => Ok(Valeur::Flottant(n)),
             _ => Err(self.faute("nombre invalide ou démesuré")),
         }
     }
@@ -273,14 +273,14 @@ impl Lecteur<'_> {
 mod tests {
     use super::lire;
 
-    /// Un projet Tauri aux nombres démesurés (`1e999` se lit comme l'infini) est refusé : une
-    /// boîte à l'infini n'entre pas dans un document importé.
+    /// `1e999` se lit comme l'infini : refusé, il n'entre pas dans un document importé. Un nombre
+    /// démesuré mais fini se lit, et se ramène à l'adoption (fiche 436).
     #[test]
     fn un_nombre_demesure_d_un_projet_tauri_est_refuse() {
-        for texte in ["1e999", "-1e999", "[1, 1e400]", r#"{"x": 1e308}"#] {
+        for texte in ["1e999", "-1e999", "[1, 1e400]"] {
             assert!(lire(texte).is_err(), "{texte} accepté");
         }
-        for texte in ["1.5", "-12", "1e10", "[0.1, 2e3]"] {
+        for texte in ["1.5", "-12", "1e10", "[0.1, 2e3]", r#"{"x": 1e308}"#] {
             assert!(lire(texte).is_ok(), "{texte} refusé");
         }
     }

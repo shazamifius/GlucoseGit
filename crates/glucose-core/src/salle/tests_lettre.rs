@@ -58,3 +58,30 @@ fn fusion_132_un_geste_reste_lisible_d_une_version_d_avant() {
         Some(SCHEMA_ECRIT_AU_MOINS)
     );
 }
+
+/// **Le curseur d'un pair suit la loi d'une place** (fiche 436) : au bord s'il sort du monde, tel
+/// quel sinon. Son schéma et son en-tête n'y changent rien.
+#[test]
+fn nombre_436_le_curseur_d_un_pair_reste_dans_le_monde() {
+    use crate::monde::MONDE;
+    let lu = |x: f64, y: f64| {
+        let lettre = Lettre {
+            marque: "m".into(),
+            nom: "N".into(),
+            couleur: 1,
+            main: Main::Humain,
+            corps: Corps::Curseur {
+                tableau: "main".into(),
+                x,
+                y,
+            },
+        };
+        match Lettre::lire(&lettre.ecrire()).expect("elle se lit").corps {
+            Corps::Curseur { x, y, .. } => (x, y),
+            autre => panic!("un curseur, pas {autre:?}"),
+        }
+    };
+    assert_eq!(lu(1e300, -1e300), (MONDE, -MONDE));
+    assert_eq!(lu(-MONDE - 1.0, MONDE + 1.0), (-MONDE, MONDE));
+    assert_eq!(lu(1.0 / 3.0, -7.25), (1.0 / 3.0, -7.25));
+}

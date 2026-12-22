@@ -22,7 +22,9 @@ use crate::dock::temps::{JalonVu, TempsIntent};
 use crate::dock::TabId;
 use crate::interactions::text_entry::TextEntry;
 use crate::persist::now_millis;
+use glucose_core::monde::Ramenes;
 use glucose_core::persist::histoire::{self, Genre, Ouvert, Vue};
+use glucose_core::store::journal::Transaction;
 use glucose_core::store::Store;
 use glucose_core::types::Project;
 use std::sync::Arc;
@@ -265,8 +267,9 @@ impl GlucoseApp {
     pub fn restaurer_le_geste(&mut self, k: usize) {
         self.revenir_au_present();
         let message = match self.retour_au(k) {
-            Some(retour) => {
+            Some((retour, ramenes)) => {
                 if self.store.appliquer_comme_un_geste(retour) {
+                    self.store.laisser_a_dire(ramenes);
                     format!("État du geste {k} restauré — Ctrl+Z pour revenir à celui d'avant")
                 } else {
                     "Cet état ne se restaure pas : un geste de l'histoire ne se défait pas — le \
@@ -280,7 +283,7 @@ impl GlucoseApp {
         self.lire_l_histoire();
     }
 
-    fn retour_au(&mut self, k: usize) -> Option<glucose_core::store::journal::Transaction> {
+    fn retour_au(&mut self, k: usize) -> Option<(Transaction, Ramenes)> {
         let ouvert = self.lire_l_histoire()?;
         let chemin = self.disque.ecriture.as_ref()?.chemin.clone();
         let fichier = std::fs::File::open(chemin).ok()?;

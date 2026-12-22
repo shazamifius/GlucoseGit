@@ -220,8 +220,8 @@ fn lire_corps(r: &mut Reader<'_>, schema: u16) -> CoreResult<Corps> {
         GESTE => Corps::Geste(lire_partage(r, schema)?),
         CURSEUR => Corps::Curseur {
             tableau: r.text()?,
-            x: r.f64()?,
-            y: r.f64()?,
+            x: crate::monde::coordonnee(r.f64()?),
+            y: crate::monde::coordonnee(r.f64()?),
         },
         OBJET => Corps::Objet {
             cle: r.text()?,

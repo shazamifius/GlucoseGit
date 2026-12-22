@@ -707,8 +707,9 @@ fn test_chaque_point_du_passe_se_relit_se_restaure_et_se_defait() {
     }
     for k in [0, 2, 4] {
         let mut essai = store.clone();
-        let retour = histoire::retour_au_geste(&mut std::io::Cursor::new(&disque.octets), &o, k)
-            .expect("le retour se construit");
+        let (retour, _) =
+            histoire::retour_au_geste(&mut std::io::Cursor::new(&disque.octets), &o, k)
+                .expect("le retour se construit");
         let profondeur = essai.undo_depth();
         // Un nœud choisi avant la restauration ne reste pas choisi s'il n'existe plus après.
         essai.select_annotation("t".into(), true);

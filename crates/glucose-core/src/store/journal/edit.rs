@@ -13,6 +13,7 @@
 //! quelques millisecondes.
 
 use super::{Slot, Whole};
+use crate::monde::{AuMonde, Ramenes};
 use crate::types::{
     Annotation, Board, BoardImage, BoardZone, CanvasFolder, Domain, Preset, Project, Storyboard,
     StoryboardPanel,
@@ -224,7 +225,10 @@ impl Edit {
                 folders,
                 bouts,
                 ..
-            } => appliquer_translation(board, *delta, images, annotations, folders, bouts),
+            } => {
+                let emporte = (&images[..], &annotations[..], &folders[..], &bouts[..]);
+                appliquer_translation(board, *delta, emporte, &mut project.ramenes)
+            }
             // Traitées plus haut : `board_id()` les a déjà écartées en rendant `None`.
             _ => false,
         }
@@ -339,19 +343,25 @@ pub(crate) fn ranger(boards: &mut [Board], ordre: &[String]) -> bool {
     true
 }
 
+/// Ce qu'une translation emporte : les rangs des photos, des annotations, des dossiers, et les bouts
+/// de flèche.
+type Emporte<'a> = (&'a [u32], &'a [u32], &'a [u32], &'a [(u32, Bouts)]);
+
 /// Applique un déplacement aux rangs qu'il désigne (JRN-4).
 ///
 /// Chaque rang est vérifié avant d'être suivi : un rang hors bornes signifie qu'une édition a
 /// contourné le journal et que la liste a changé sous lui (JRN-2). La fonction rend alors
 /// `false` **sans rien avoir écrit** — reprendre à moitié laisserait le document dans un état
 /// que ni l'avant ni l'après ne décrit.
+///
+/// **Ce qui sortirait du monde s'arrête à son bord** (fiche 436) : une translation ne porte pas de
+/// boîte, rien ne peut donc la juger à la lecture. Un geste d'ici ne l'atteint jamais
+/// (`monde::borner_le_deplacement`) ; un geste abîmé, ou deux déplacements croisés dans une salle, si.
 fn appliquer_translation(
     board: &mut Board,
     (dx, dy): (f64, f64),
-    images: &[u32],
-    annotations: &[u32],
-    folders: &[u32],
-    bouts: &[(u32, Bouts)],
+    (images, annotations, folders, bouts): Emporte<'_>,
+    notes: &mut Ramenes,
 ) -> bool {
     let dans = |rangs: &[u32], taille: usize| rangs.iter().all(|&i| (i as usize) < taille);
     if !dans(images, board.images.len())
@@ -368,17 +378,22 @@ fn appliquer_translation(
         let img = &mut board.images[i as usize];
         img.x += dx;
         img.y += dy;
+        img.ramener(notes);
     }
     for &i in annotations {
-        board.annotations[i as usize].translate(dx, dy);
+        let ann = &mut board.annotations[i as usize];
+        ann.translate(dx, dy);
+        ann.ramener(notes);
     }
     for &i in folders {
         let f = &mut board.folders[i as usize];
         f.x += dx;
         f.y += dy;
+        f.ramener(notes);
     }
     for &(i, quels) in bouts {
-        if let Annotation::Arrow { x, y, x2, y2, .. } = &mut board.annotations[i as usize] {
+        let ann = &mut board.annotations[i as usize];
+        if let Annotation::Arrow { x, y, x2, y2, .. } = ann {
             if quels.origine {
                 *x += dx;
                 *y += dy;
@@ -388,6 +403,7 @@ fn appliquer_translation(
                 *y2 += dy;
             }
         }
+        ann.ramener(notes);
     }
     true
 }

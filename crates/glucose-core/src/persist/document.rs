@@ -40,6 +40,8 @@ pub fn write_project(w: &mut Writer, project: &Project) {
         asset_channel_url,
         created_at,
         updated_at,
+        // Ce que la lecture a ramené n'est pas du document.
+        ramenes: _,
     } = project;
 
     w.text(version);
@@ -71,6 +73,7 @@ pub fn read_project(r: &mut Reader<'_>, version: u16) -> CoreResult<Project> {
         asset_channel_url: r.opt_text()?,
         created_at: r.i64()?,
         updated_at: r.i64()?,
+        ramenes: Default::default(),
     })
 }
 

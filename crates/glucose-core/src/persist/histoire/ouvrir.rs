@@ -526,7 +526,7 @@ fn rejouer(o: &mut Ouvert, a_rejouer: Vec<ARejouer>) {
                 return;
             }
             ARejouer::Geste(rang, contenu) => {
-                let applique = lire_geste(&contenu)
+                let applique = super::lire_geste_en_notant(&contenu, &mut o.projet.ramenes)
                     .map(|g| g.transaction.apply(&mut o.projet))
                     .unwrap_or(false);
                 if !applique {
@@ -566,7 +566,8 @@ pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreRes
     };
     for (rang, repere) in o.gestes.iter().enumerate().take(k).skip(premier) {
         enjamber::abime(o, rang)?;
-        let g = lire_geste(&lire_la_tranche(r, repere.tranche)?)?;
+        let contenu = lire_la_tranche(r, repere.tranche)?;
+        let g = super::lire_geste_en_notant(&contenu, &mut projet.ramenes)?;
         if !g.transaction.apply(&mut projet) {
             return Err(CoreError::DeserializationError(
                 "un geste de l'histoire ne se rejoue pas : ce point du passé est inaccessible"
@@ -577,23 +578,8 @@ pub fn etat_au_geste<R: Read + Seek>(r: &mut R, o: &Ouvert, k: usize) -> CoreRes
     Ok(projet)
 }
 
-/// **Le geste qui ramène l'état présent à celui d'après les `k` premiers gestes** : les gestes
-/// qui ont suivi, chacun retourné, du plus récent au plus ancien. Rien n'est recalculé —
-/// chaque geste porte son avant et son après, et c'est exactement ce qu'il faut pour
-/// revenir.
-pub fn retour_au_geste<R: Read + Seek>(
-    r: &mut R,
-    o: &Ouvert,
-    k: usize,
-) -> CoreResult<crate::store::journal::Transaction> {
-    let mut retour = crate::store::journal::Transaction::default();
-    for (rang, repere) in o.gestes.iter().enumerate().skip(k).rev() {
-        enjamber::abime(o, rang)?;
-        let g = lire_geste(&lire_la_tranche(r, repere.tranche)?)?;
-        retour.edits.extend(g.transaction.inverse().edits);
-    }
-    Ok(retour)
-}
+mod retour;
+pub use retour::retour_au_geste;
 
 mod enjamber;
 pub use enjamber::{Abimee, EnTeteRefait};

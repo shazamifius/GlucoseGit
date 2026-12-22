@@ -19,6 +19,7 @@
 
 use super::journal::{Edit, Transaction};
 use super::{build_folder_stack, Store};
+use crate::monde::Ramenes;
 
 /// **SELECTION-1 — ce qu'un geste appliqué retire sort de la sélection** (fiche 117). Un pas
 /// d'annulation, ou le geste d'un autre participant, peut retirer le nœud qu'on avait choisi : la
@@ -286,6 +287,7 @@ impl Store {
             return false;
         }
         self.project = essai;
+        self.laisser_a_dire(Ramenes::default());
         // Restaurer peut retirer ce qu'on avait choisi : la sélection ne pointe jamais dans le
         // vide, comme après un Ctrl+Z (sinon « 1 sélectionné » reste affiché sur un fantôme).
         oublier_les_retires(self, &t);
@@ -327,6 +329,7 @@ impl Store {
         if let Some(geste) = self.journal.dernier_publie().cloned() {
             oublier_les_retires(self, &geste);
         }
+        self.laisser_a_dire(Ramenes::default());
         self.settle_navigation();
         self.bump_version();
         // Défaire une reprise laisse l'étirée comme on l'a voulue : elle n'est plus arrêtée.

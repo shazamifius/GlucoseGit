@@ -666,3 +666,43 @@ fn monde_409_un_geste_recu_hors_du_monde_y_revient() {
     assert_eq!(bas, crate::monde::MONDE, "au bord");
     assert_eq!(bob.ramenes_au_monde.len(), 1, "laissé à dire");
 }
+
+/// **Un pair resté sur une ancienne version** garde la valeur brute dans son geste ; les deux tableaux
+/// finissent pareils (fiche 436). L'ancien applique l'état tel quel, puis ramène son document
+/// (`Project::ramener_au_monde`, fiche 409) ; le neuf ramène l'état lu. Une loi, un résultat.
+#[test]
+fn nombre_436_un_ancien_pair_et_un_neuf_finissent_pareils() {
+    for y in [1e20, 1e300, -1e300, crate::monde::MONDE + 7.0] {
+        let (mut salle, mut alice, mut bob) = depart();
+        let mut ancien = bob.project.clone();
+        alice.update_image(T, "b", |i| (i.y, i.rotation) = (y, 0.25));
+        salle.poster(&mut alice);
+        salle.livrer(&mut bob);
+        let i = ancien.boards[0].images.iter_mut().find(|i| i.id == "b");
+        let i = i.expect("la photo");
+        (i.y, i.rotation) = (y, 0.25);
+        ancien.ramener_au_monde();
+        assert_eq!(bob.project.boards, ancien.boards, "à {y:e}");
+        assert_eq!(bob.ramenes_au_monde.len(), 1, "dit une seule fois");
+    }
+}
+
+/// **Chaque état reçu se ramène en s'appliquant**, avant de se fondre avec un geste d'ici (fiche
+/// 436) : ramené seulement à la fin de la réception, le bord dépendrait de la largeur que chacun a à
+/// cet instant, et du paquet où la lettre est arrivée. Bob rétrécit la photo pendant que Carole reçoit
+/// déjà sa place hors du monde : les deux finissent pareils.
+#[test]
+fn nombre_436_la_place_ramenee_ne_depend_pas_de_l_ordre_de_reception() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let mut carole = salle.rejoindre("c9", true);
+    alice.update_image(T, "b", |i| i.x = 1e300);
+    bob.update_image(T, "b", |i| i.width = 40.0);
+    salle.poster(&mut alice);
+    salle.livrer(&mut carole);
+    salle.poster(&mut bob);
+    tous(&salle, [&mut bob, &mut carole]);
+    let photo = |s: &Store| s.project.boards[0].images[1].clone();
+    assert_eq!(photo(&bob).width, 40.0, "le cas est exercé");
+    assert_eq!(x_de(&bob, "b"), Some(crate::monde::MONDE - 50.0));
+    assert_eq!(photo(&bob), photo(&carole));
+}

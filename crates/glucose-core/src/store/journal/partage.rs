@@ -203,7 +203,11 @@ impl GestePartage {
         for edition in &self.editions {
             let realisee = match edition {
                 EditionPartagee::Telle(e) => {
-                    appliquer_par_nom(e, projet, &mut a.rencontres, lecture)
+                    // Un pair d'une autre version peut porter un état hors du monde : ramené avant de se
+                    // fondre, sa place ne dépend pas de ce que chacun a changé entre-temps.
+                    let mut e = e.clone();
+                    e.ramener(&mut projet.ramenes);
+                    appliquer_par_nom(&e, projet, &mut a.rencontres, lecture)
                 }
                 EditionPartagee::Deplacement(d) => {
                     let realise = projet

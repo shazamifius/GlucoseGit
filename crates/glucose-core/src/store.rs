@@ -46,7 +46,7 @@ mod catalog;
 pub mod choix;
 mod colonnes;
 mod dates;
-mod domains;
+pub(crate) mod domains;
 mod double;
 pub mod fenetre;
 mod folders;

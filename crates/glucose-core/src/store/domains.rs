@@ -133,10 +133,15 @@ fn each_assignment_list(project: &Project) -> impl Iterator<Item = &[DomainAssig
     })
 }
 
+/// Le poids d'un domaine : un nombre, de [`WEIGHT_MIN`] à [`WEIGHT_MAX`].
+pub(crate) fn poids_permis(poids: f64) -> bool {
+    poids.is_finite() && (WEIGHT_MIN..=WEIGHT_MAX).contains(&poids)
+}
+
 /// Une pondération est-elle acceptable ? `NaN` et `±∞` ne le sont pas : écrits dans le modèle,
 /// ils partent tels quels dans le fichier, et rien en aval ne sait plus quoi en faire.
 fn check_weight(weight: f64) -> CoreResult<()> {
-    if weight.is_finite() && (WEIGHT_MIN..=WEIGHT_MAX).contains(&weight) {
+    if poids_permis(weight) {
         Ok(())
     } else {
         Err(CoreError::InvalidWeight(weight))

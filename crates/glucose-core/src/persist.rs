@@ -214,8 +214,9 @@ pub fn decode_document(payload: &[u8]) -> CoreResult<Project> {
 /// Relit un document nu écrit au schéma `version`.
 pub fn decode_document_v(payload: &[u8], version: u16) -> CoreResult<Project> {
     let mut r = Reader::new(payload);
-    let project = document::read_project(&mut r, version)?;
+    let mut project = document::read_project(&mut r, version)?;
     r.finish()?;
+    project.ramener_en_lisant();
     Ok(project)
 }
 

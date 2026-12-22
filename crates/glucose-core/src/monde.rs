@@ -10,13 +10,16 @@
 //! (🐞 178, fiche 408).
 //!
 //! Chaque porte fait ce que dit le chef : un fichier, une salle, un collage sont **ramenés** et le
-//! disent ([`Project::ramener_au_monde`]) ; une IA est **refusée**, la règle dans le refus
+//! disent ([`Project::ramener_au_monde`](crate::types::Project::ramener_au_monde), `monde/ramener.rs`) ; une IA est **refusée**, la règle dans le refus
 //! ([`hors_du_monde`], [`taille_impossible`]) ; un déplacement relatif **s'arrête au bord**
 //! ([`borner_le_deplacement`]) ; la vue aussi (`Viewport::normalized`).
 
 use crate::fixed::{Fx, FRAC_BITS};
 use crate::geometry::Rect;
-use crate::types::{Annotation, Board, Project};
+
+mod ramener;
+pub(crate) use ramener::AuMonde;
+pub use ramener::{Ramene, Ramenes};
 
 /// La moitié du monde : une coordonnée vit dans `[-MONDE, MONDE]`.
 pub const MONDE: f64 = Fx::SPAN;
@@ -46,6 +49,13 @@ pub fn taille(t: f64) -> f64 {
     }
 }
 
+/// **Ce segment tient-il déjà dans le monde ?** À un demi-grain près, ce que le monde ne distingue
+/// pas : un nœud poussé contre le bord peut en dépasser d'un arrondi, et n'en est pas sorti.
+fn tient(debut: f64, longueur: f64) -> bool {
+    let bord = MONDE + GRAIN / 2.0;
+    debut >= -bord && debut + longueur <= bord
+}
+
 /// **Un côté d'une boîte ramené** : une taille négative est la même boîte décrite depuis son
 /// autre coin, puis la boîte entière glisse dans le monde.
 fn cote(debut: f64, longueur: f64) -> (f64, f64) {
@@ -55,6 +65,9 @@ fn cote(debut: f64, longueur: f64) -> (f64, f64) {
         (debut, longueur)
     };
     let l = taille(longueur);
+    if tient(debut, l) {
+        return (debut, l);
+    }
     (coordonnee(debut).clamp(-MONDE, MONDE - l), l)
 }
 
@@ -112,203 +125,29 @@ pub fn borner_le_deplacement(emporte: Rect, (dx, dy): (f64, f64)) -> (f64, f64) 
     )
 }
 
-/// Ce qu'un nœud ramené avait de plus loin : sa plus grande coordonnée ou taille d'avant, en
-/// valeur absolue (l'infini pour ce qui n'était pas un nombre).
-fn le_plus_loin(avant: &[f64]) -> f64 {
-    avant
-        .iter()
-        .map(|v| if v.is_nan() { f64::INFINITY } else { v.abs() })
-        .fold(0.0, f64::max)
-}
-
-/// Ramène ces nombres ; rend ce qu'ils avaient de plus loin s'ils ont changé.
-fn ramener(valeurs: &mut [&mut f64], nouvelles: &[f64]) -> Option<f64> {
-    let avant: Vec<f64> = valeurs.iter().map(|v| **v).collect();
-    let change = avant
-        .iter()
-        .zip(nouvelles)
-        .any(|(a, n)| a.to_bits() != n.to_bits());
-    for (v, n) in valeurs.iter_mut().zip(nouvelles) {
-        **v = *n;
-    }
-    change.then(|| le_plus_loin(&avant))
-}
-
-/// Une boîte de quatre champs, ramenée.
-fn ramener_la_boite(x: &mut f64, y: &mut f64, l: &mut f64, h: &mut f64) -> Option<f64> {
-    let (nx, ny, nl, nh) = boite((*x, *y, *l, *h));
-    ramener(&mut [x, y, l, h], &[nx, ny, nl, nh])
-}
-
-/// Une boîte portée par son **centre** (une photo, `BoardImage::rect`), ramenée.
-fn ramener_par_le_centre(x: &mut f64, y: &mut f64, l: &mut f64, h: &mut f64) -> Option<f64> {
-    let (gx, gy, nl, nh) = boite((*x - *l / 2.0, *y - *h / 2.0, *l, *h));
-    let (nx, ny) = (gx + nl / 2.0, gy + nh / 2.0);
-    // Un centre déjà dans le monde, de même taille, ne bouge pas d'un bit (l'aller-retour par le
-    // coin pourrait l'arrondir).
-    let garde = |avant: f64, apres: f64, t0: f64, t1: f64| {
-        let coin = avant - t0 / 2.0;
-        if t0.to_bits() == t1.to_bits() && coin >= -MONDE && coin + t0 <= MONDE {
-            avant
-        } else {
-            apres
-        }
-    };
-    let (nx, ny) = (garde(*x, nx, *l, nl), garde(*y, ny, *h, nh));
-    ramener(&mut [x, y, l, h], &[nx, ny, nl, nh])
-}
-
-/// Une annotation ramenée : sa boîte, ou, pour une flèche, chacun de ses points — ce qu'elle avait
-/// de plus loin — et son épaisseur (celle d'avant, celle où elle est dessinée, 🐞 188).
-fn ramener_l_annotation(a: &mut Annotation) -> (Option<f64>, Option<(f64, f64)>) {
-    let loin = match a {
-        Annotation::Membrane {
-            x,
-            y,
-            width,
-            height,
-            ..
-        } => ramener_la_boite(x, y, width, height),
-        Annotation::Text {
-            x,
-            y,
-            width,
-            height,
-            ..
-        }
-        | Annotation::Sticky {
-            x,
-            y,
-            width,
-            height,
-            ..
-        } => {
-            // Une taille absente se mesure au texte : seule une taille donnée se ramène.
-            let (mut l, mut h) = (width.unwrap_or(GRAIN), height.unwrap_or(GRAIN));
-            let loin = ramener_la_boite(x, y, &mut l, &mut h);
-            *width = width.map(|_| l);
-            *height = height.map(|_| h);
-            loin
-        }
-        Annotation::Arrow {
-            x,
-            y,
-            x2,
-            y2,
-            waypoints,
-            stroke_width,
-            ..
-        } => {
-            let mut points: Vec<&mut f64> = vec![x, y, x2, y2];
-            points.extend(waypoints.iter_mut().flat_map(|p| [&mut p.x, &mut p.y]));
-            let nouvelles: Vec<f64> = points.iter().map(|v| coordonnee(**v)).collect();
-            let loin = ramener(&mut points, &nouvelles);
-            // Son épaisseur, à ce qu'un geste pose (🐞 188) : sa pastille ne cache plus le tableau.
-            let epaisse = stroke_width.as_mut().and_then(|e| {
-                let (avant, permise) = (*e, crate::arrow::aspect::epaisseur_permise(*e));
-                ramener(&mut [e], &[permise]).map(|_| (avant, permise))
-            });
-            return (loin, epaisse);
-        }
-    };
-    (loin, None)
-}
-
-/// **Ce qu'une lecture a ramené**, chacun avec ses mots (🐞 188, le chef du 18/12 à 9 h 01) : un nœud
-/// hors du monde ou de taille impossible, et ce qu'il avait de plus loin ; ou une flèche d'une
-/// épaisseur qu'aucun geste ne pose, celle qu'elle avait et celle où elle est dessinée.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Ramene {
-    Monde { id: String, loin: f64 },
-    Epaisseur { id: String, avant: f64, apres: f64 },
-}
-
-impl Ramene {
-    /// Le nœud ramené.
-    pub fn id(&self) -> &str {
-        match self {
-            Self::Monde { id, .. } | Self::Epaisseur { id, .. } => id,
-        }
-    }
-}
-
-/// Les nœuds d'un tableau ramenés.
-fn ramener_le_tableau(b: &mut Board) -> Vec<Ramene> {
-    let mut ramenes = Vec::new();
-    let mut noter = |id: &str, loin: Option<f64>, epaisse: Option<(f64, f64)>| {
-        if let Some(loin) = loin {
-            let id = id.to_string();
-            ramenes.push(Ramene::Monde { id, loin });
-        }
-        if let Some((avant, apres)) = epaisse {
-            let id = id.to_string();
-            ramenes.push(Ramene::Epaisseur { id, avant, apres });
-        }
-    };
-    for i in &mut b.images {
-        let loin = ramener_par_le_centre(&mut i.x, &mut i.y, &mut i.width, &mut i.height);
-        noter(&i.id, loin, None);
-    }
-    for f in &mut b.folders {
-        let loin = ramener_la_boite(&mut f.x, &mut f.y, &mut f.width, &mut f.height);
-        noter(&f.id, loin, None);
-    }
-    for p in &mut b.panels {
-        let loin = ramener_la_boite(&mut p.x, &mut p.y, &mut p.width, &mut p.height);
-        noter(&p.id, loin, None);
-    }
-    for z in &mut b.zones {
-        let loin = ramener_la_boite(&mut z.x, &mut z.y, &mut z.width, &mut z.height);
-        noter(&z.slot_id, loin, None);
-    }
-    for a in &mut b.annotations {
-        let (loin, epaisse) = ramener_l_annotation(a);
-        noter(a.id(), loin, epaisse);
-    }
-    b.viewport = b.viewport.normalized();
-    for vue in b.bookmarks.values_mut() {
-        *vue = vue.normalized();
-    }
-    ramenes
-}
-
-impl Project {
-    /// **Ramène dans le monde tout ce qui en sort** — position, taille comprise —, au bord le plus
-    /// proche, sans toucher à rien d'autre. Rend chaque nœud ramené et ce qu'il avait de plus
-    /// loin : la porte qui l'appelle le dit (« 3 nœuds hors du monde, le plus loin à 1,2 × 10²⁰
-    /// px : ramenés à son bord »). Idempotent : un document du monde n'y change pas d'un bit.
-    pub fn ramener_au_monde(&mut self) -> Vec<Ramene> {
-        self.boards
-            .iter_mut()
-            .flat_map(ramener_le_tableau)
-            .collect()
-    }
-}
-
-impl crate::store::Store {
-    /// Ramène le document dans le monde, hors du journal, et garde ce qui l'a été pour l'unique
-    /// endroit du bureau qui le dit (`Store::ramenes_au_monde`).
-    pub(crate) fn ramener_au_monde(&mut self) {
-        let ramenes = self.project.ramener_au_monde();
-        self.ramenes_au_monde.extend(ramenes);
-    }
-}
-
 /// **Ce qu'une porte dit d'un document ramené** ; `None` s'il n'y avait rien. Le monde a sa phrase
 /// (fiche 409), l'épaisseur la sienne (🐞 188) : chacun dit ce qui s'est passé avec ses mots.
 pub fn phrase_du_monde(ramenes: &[Ramene]) -> Option<String> {
     let loins: Vec<f64> = (ramenes.iter())
         .filter_map(|r| match r {
             Ramene::Monde { loin, .. } => Some(*loin),
-            Ramene::Epaisseur { .. } => None,
+            Ramene::Epaisseur { .. } | Ramene::Poids { .. } => None,
         })
         .collect();
     let epaisseurs: Vec<(f64, f64)> = (ramenes.iter())
         .filter_map(|r| match r {
             Ramene::Epaisseur { avant, apres, .. } => Some((*avant, *apres)),
-            Ramene::Monde { .. } => None,
+            Ramene::Monde { .. } | Ramene::Poids { .. } => None,
         })
         .collect();
+    let poids = (ramenes.iter())
+        .filter(|r| matches!(r, Ramene::Poids { .. }))
+        .count();
+    let poids = (poids > 0).then(|| {
+        format!(
+            "{poids} nœud(s) portaient un domaine d'un poids impossible (il va de 0 à 1) : retiré"
+        )
+    });
     let monde = (!loins.is_empty()).then(|| {
         let loin = loins.iter().copied().fold(0.0, f64::max);
         format!(
@@ -320,6 +159,7 @@ pub fn phrase_du_monde(ramenes: &[Ramene]) -> Option<String> {
     let phrases: Vec<String> = monde
         .into_iter()
         .chain(phrase_des_epaisseurs(&epaisseurs))
+        .chain(poids)
         .collect();
     (!phrases.is_empty()).then(|| phrases.join(" ; "))
 }

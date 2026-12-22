@@ -210,22 +210,17 @@
   ]
  },
  {
-  "nom": "409 — les octets n'ont plus de limite de nombre",
+  "nom": "436 — les octets laissent passer ce qui n'est pas un nombre",
   "fichier": "crates/glucose-core/src/persist/bytes.rs",
-  "avant": "if v.abs() > NOMBRE_PORTE || v.is_nan() {",
-  "apres": "if !v.is_finite() {",
+  "avant": "if !v.is_finite() {\n            return",
+  "apres": "if false {\n            return",
   "cmd": [
-   "bash",
-   "outils/borne.sh",
-   "nix",
-   "develop",
-   "-c",
    "cargo",
    "test",
    "-p",
    "glucose-core",
    "--lib",
-   "test_un_nombre_hors_du_monde_est_refuse_a_la_lecture"
+   "test_ce_qui_n_est_pas_un_nombre"
   ]
  }
 ]

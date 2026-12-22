@@ -101,12 +101,12 @@ fn bug_188_l_epaisseur_absurde_est_ramenee_dite_et_les_noeuds_se_voient() {
     assert!(rouvert.fermer_le_document());
     // Fermé, le fichier porte toujours l'épaisseur d'origine : la ramenée n'y est pas écrite en
     // silence (la fermeture y ajoute la vue, comme toujours).
-    let relu = histoire::ouvrir(&mut std::fs::File::open(&chemin).expect("le fichier"))
+    // La lecture la ramène (fiche 436) : c'est ce qu'elle dit avoir lu qui en témoigne.
+    let mut relu = histoire::ouvrir(&mut std::fs::File::open(&chemin).expect("le fichier"))
         .expect("le fichier se relit");
-    let ecrite =
-        (relu.projet.boards.iter().flat_map(|b| b.annotations.iter())).find_map(|a| match a {
-            Annotation::Arrow { stroke_width, .. } => *stroke_width,
-            _ => None,
-        });
+    let ecrite = (relu.projet.ramener_au_monde().iter()).find_map(|r| match r {
+        glucose_core::monde::Ramene::Epaisseur { avant, .. } => Some(*avant),
+        _ => None,
+    });
     assert_eq!(ecrite, Some(1.0e12), "le fichier n'a pas été récrit");
 }
