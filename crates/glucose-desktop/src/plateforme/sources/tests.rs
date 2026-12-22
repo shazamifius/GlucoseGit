@@ -33,6 +33,24 @@ fn test_une_adresse_se_decoupe_et_les_schemas_etrangers_sont_refuses() {
     }
 }
 
+/// **Une redirection se lit depuis l'adresse qui l'a rendue** (🐞 220) : Glucose suit les siennes lui-même.
+#[test]
+fn piste_220_une_redirection_se_lit_depuis_son_adresse() {
+    let de = decouper("https://ex.org:444/a/b.jpg?x=1").unwrap();
+    for (vers, attendue) in [
+        ("http://192.168.1.1/c", "http://192.168.1.1/c"),
+        ("//cdn.org/c", "https://cdn.org/c"),
+        ("/c/d", "https://ex.org:444/c/d"),
+        ("d.jpg", "https://ex.org:444/a/d.jpg"),
+        ("d?u=http://e", "https://ex.org:444/a/d?u=http://e"),
+        ("?y=2", "https://ex.org:444/a/b.jpg?y=2"),
+    ] {
+        assert_eq!(suite(&de, vers), decouper(attendue), "{vers}");
+    }
+    assert_eq!(suite(&de, "file:///etc/passwd"), None);
+    assert_eq!(suite(&de, "javascript:alert(1)"), None);
+}
+
 /// **L'original de Pinterest passe avant la copie reçue** — c'est la « qualité optimale » que
 /// l'utilisateur demande, et Pinterest la garde sous le même chemin.
 #[test]

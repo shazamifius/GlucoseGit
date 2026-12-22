@@ -53,6 +53,7 @@ pub mod offre;
 pub mod partage;
 pub mod partager;
 pub mod pave;
+pub mod piste;
 pub mod place;
 pub mod presse_papiers;
 pub mod priorite;
@@ -113,12 +114,18 @@ pub fn telecharger(url: &str, limite: usize) -> Result<Vec<u8>, String> {
 /// [`telecharger`], qui dit si le serveur a répondu (🐞 189) : la mise à jour ne dit pas « pas
 /// de réseau » à un serveur qui répond 404.
 pub fn telecharger_ou_refus(url: &str, limite: usize) -> Result<Vec<u8>, Refus> {
+    telecharger_sur(url, limite, &piste::Piste::neuve())
+}
+
+/// [`telecharger_ou_refus`], au bout d'une piste : une adresse qu'un site du dehors a donnée ne mène pas à un appareil
+/// de la maison (🐞 220).
+pub fn telecharger_sur(url: &str, limite: usize, piste: &piste::Piste) -> Result<Vec<u8>, Refus> {
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
     #[cfg(windows)]
     let voie = telechargement_windows::telecharger;
     #[cfg(not(windows))]
     let voie = telechargement::telecharger;
-    voie(&adresse, limite)
+    piste::suivre(adresse, piste, |a| voie(a, limite))
 }
 
 /// **Pourquoi une adresse n'a pas rendu ses octets** : le serveur a répondu autre chose que

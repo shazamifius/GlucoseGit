@@ -1,0 +1,123 @@
+//! **Une adresse du dehors ne mène jamais à la maison** (🐞 220, fiche 467).
+//!
+//! Une page web choisit ce que Glucose va chercher : l'image qu'elle déclare comme la sienne, l'endroit où son serveur
+//! redirige. Elle pouvait donc lui faire demander `http://192.168.1.1/…`, une box, une imprimante, un programme de ce
+//! PC — ce que Chrome refuse désormais à la page elle-même sans l'accord de l'utilisateur (Local Network Access).
+//!
+//! **La règle tient en un sens** : une [`Piste`] part de ce que l'utilisateur a désigné, la maison comprise — l'image
+//! glissée depuis son NAS arrive —, et suit les redirections et les annonces. Dès qu'elle est passée par le dehors, elle
+//! ne rentre plus.
+//!
+//! Le jugement porte sur les adresses où le **nom** mène, pas sur le nom : `localtest.me` est un nom public qui désigne
+//! ce PC. Un nom qui ne se résout pas ici passe : derrière un mandataire, c'est lui qui le connaît.
+
+use super::sources::{self, Adresse};
+use super::Refus;
+use std::net::{IpAddr, Ipv4Addr, ToSocketAddrs};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+/// Combien de redirections se suivent, au plus : autant qu'`ureq` et WinHTTP.
+const REDIRECTIONS: usize = 10;
+
+/// Ce que dit une adresse du dehors qui voulait rentrer.
+const RIEN_A_LA_MAISON: &str = "le site renvoie vers un appareil de chez toi, Glucose n'y va pas";
+
+/// **Par où une recherche est passée.** Ses clones sont la même piste ; [`Self::fourche`] en ouvre une autre.
+#[derive(Debug, Clone, Default)]
+pub struct Piste(Arc<AtomicBool>);
+
+impl Piste {
+    /// Une piste qui part de ce que l'utilisateur a désigné.
+    pub fn neuve() -> Self {
+        Self::default()
+    }
+
+    /// Une piste qui part d'où celle-ci en est, et n'y change plus rien.
+    pub fn fourche(&self) -> Self {
+        Self(Arc::new(AtomicBool::new(self.0.load(Ordering::SeqCst))))
+    }
+
+    /// **Peut-elle aller là ?** Et si c'est dehors, elle s'en souvient.
+    fn admet(&self, ou: &[IpAddr]) -> bool {
+        let dehors = ou.iter().any(|ip| !est_de_la_maison(*ip));
+        let sortie = self.0.fetch_or(dehors, Ordering::SeqCst);
+        !(sortie && ou.iter().any(|ip| est_de_la_maison(*ip)))
+    }
+}
+
+/// Les adresses où mène ce serveur ; aucune quand son nom ne se résout pas ici.
+fn ou_mene(adresse: &Adresse) -> Vec<IpAddr> {
+    #[cfg(test)]
+    if tests::joue_le_dehors(adresse.port) {
+        return vec![IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))];
+    }
+    let hote = adresse.hote.trim_matches(['[', ']']);
+    (hote, adresse.port)
+        .to_socket_addrs()
+        .map(|a| a.map(|a| a.ip()).collect())
+        .unwrap_or_default()
+}
+
+/// Ce que rend **une** demande : les octets, ou l'adresse où le serveur renvoie.
+pub(super) enum Etape {
+    Octets(Vec<u8>),
+    Ailleurs(String),
+}
+
+/// Ce code est-il une redirection ?
+pub(super) fn redirige(statut: u16) -> bool {
+    matches!(statut, 301 | 302 | 303 | 307 | 308)
+}
+
+/// **Les octets au bout de la piste**, chaque pas demandé par `voie` et admis avant de l'être.
+pub(super) fn suivre(
+    depart: Adresse,
+    piste: &Piste,
+    voie: impl Fn(&Adresse) -> Result<Etape, Refus>,
+) -> Result<Vec<u8>, Refus> {
+    let mut adresse = depart;
+    for _ in 0..=REDIRECTIONS {
+        if !piste.admet(&ou_mene(&adresse)) {
+            return Err(Refus::Autre(RIEN_A_LA_MAISON.into()));
+        }
+        match voie(&adresse)? {
+            Etape::Octets(octets) => return Ok(octets),
+            Etape::Ailleurs(vers) => {
+                adresse = sources::suite(&adresse, &vers)
+                    .ok_or_else(|| Refus::Autre(format!("redirection refusee : {vers}")))?;
+            }
+        }
+    }
+    Err(Refus::Autre("trop de redirections".into()))
+}
+
+/// **Cette adresse est-elle de la maison** : ce PC, le réseau local, un réseau privé (Tailscale compris) ? Une IPv4
+/// écrite en IPv6 se juge comme l'IPv4 qu'elle porte.
+fn est_de_la_maison(ip: IpAddr) -> bool {
+    let v6 = match ip {
+        IpAddr::V4(v4) => return est_de_la_maison_v4(v4),
+        IpAddr::V6(v6) => v6,
+    };
+    if let Some(v4) = v6.to_ipv4_mapped() {
+        return est_de_la_maison_v4(v4);
+    }
+    let s = v6.segments();
+    if s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
+        let [a, b, c, d] = ((u32::from(s[6]) << 16) | u32::from(s[7])).to_be_bytes();
+        return est_de_la_maison_v4(Ipv4Addr::new(a, b, c, d));
+    }
+    v6.is_loopback() || v6.is_unspecified() || s[0] & 0xfe00 == 0xfc00 || s[0] & 0xffc0 == 0xfe80
+}
+
+fn est_de_la_maison_v4(ip: Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    a == 0
+        || ip.is_loopback()
+        || ip.is_private()
+        || ip.is_link_local()
+        || (a == 100 && b & 0xc0 == 64)
+}
+
+#[cfg(test)]
+pub(super) mod tests;

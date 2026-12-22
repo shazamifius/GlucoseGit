@@ -1,0 +1,164 @@
+[
+ {
+  "nom": "467 — rien ne se refuse",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "!(sortie && ou.iter().any(|ip| est_de_la_maison(*ip)))",
+  "apres": "sortie || !sortie",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — la maison se refuse toujours",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "!(sortie && ou.iter()",
+  "apres": "!((sortie || !sortie) && ou.iter()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — une IPv4 mappée passe pour du dehors",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "if let Some(v4) = v6.to_ipv4_mapped() {",
+  "apres": "if let Some(v4) = v6.to_ipv4_mapped().filter(|_| false) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — la fourche oublie d'où elle part",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "AtomicBool::new(self.0.load(Ordering::SeqCst))",
+  "apres": "AtomicBool::new(false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — ce qu'une page annonce repart à neuf",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "if deposees.contains(&candidat) || matches!(candidat, Candidat::Page(_)) {",
+  "apres": "if deposees.contains(&candidat) || matches!(candidat, Candidat::Page(_) | Candidat::Image(_)) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — ce qu'on a glissé suit la page d'avant",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "if deposees.contains(&candidat) || matches!(candidat, Candidat::Page(_)) {",
+  "apres": "if matches!(candidat, Candidat::Page(_)) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — la page collée ne laisse pas sa piste",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "chercher_parmi(file, &piste, None)",
+  "apres": "chercher_parmi(file, &Piste::neuve(), None)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — ureq suit lui-même",
+  "fichier": "crates/glucose-desktop/src/plateforme/telechargement.rs",
+  "avant": ".max_redirects(0)",
+  "apres": ".max_redirects(10)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "467 — une redirection relative se lit à la racine",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources.rs",
+  "avant": "format!(\"{dossier}{vers}\")",
+  "apres": "format!(\"/{vers}\")",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_"
+  ]
+ }
+]

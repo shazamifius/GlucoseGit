@@ -1,6 +1,8 @@
 //! L'image livrée et la plus grande que le site garde, par un vrai serveur de cette machine (fiche 462).
 
+use super::super::chercher_la_page;
 use super::*;
+use crate::plateforme::piste::tests::mettre_dehors;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -56,7 +58,7 @@ fn page_vers(image: &str) -> Vec<u8> {
 }
 
 fn trouver(file: Vec<Candidat>) -> Option<Vec<u8>> {
-    match chercher_parmi(file.into(), None) {
+    match chercher_parmi(file.into(), &Piste::neuve(), None) {
         Ok(Arrivee::Nouvelle(r) | Arrivee::Meilleure(r)) => Some(r.octets),
         _ => None,
     }
@@ -123,7 +125,7 @@ fn glisser_462_une_plus_grande_prend_la_place_de_la_livree() {
 fn glisser_464_un_refus_se_dit_en_mots() {
     let (ici, _) = site(&[]);
     let file = vec![Candidat::Image(format!("{ici}/partie.png"))];
-    let Err(raison) = chercher_parmi(file.into(), None) else {
+    let Err(raison) = chercher_parmi(file.into(), &Piste::neuve(), None) else {
         panic!("rien à cette adresse");
     };
     assert_eq!(raison, "127.0.0.1 : l'adresse ne mène à rien (404)");
@@ -131,4 +133,27 @@ fn glisser_464_un_refus_se_dit_en_mots() {
     assert!(phrase(429).starts_with("le site refuse, trop de demandes"));
     assert!(phrase(403).starts_with("le site refuse"));
     assert_eq!(phrase(503), "le site répond de travers (503)");
+}
+
+/// **Ce qu'une page annonce suit la piste de la page** (🐞 220) : une page du dehors n'envoie pas Glucose vers un
+/// appareil de la maison ; une page de la maison rend son image, et ce que l'utilisateur a glissé lui-même s'essaie
+/// toujours, même après une page du dehors.
+#[test]
+fn piste_220_une_page_du_dehors_n_annonce_pas_la_maison() {
+    let (maison, demandes) = site(&[("/i.png", png(7)), ("/page", page_vers("/i.png"))]);
+    let annonce = format!(r#"<meta property="og:image" content="{maison}/i.png">"#);
+    let (dehors, _) = site(&[("/page", annonce.into_bytes())]);
+    mettre_dehors(&dehors);
+    let page = |ici: &str| Candidat::Page(format!("{ici}/page"));
+
+    assert!(trouver(vec![page(&dehors)]).is_none());
+    assert!(chercher_la_page(&[format!("{dehors}/page")])
+        .expect("la page se lit")
+        .recus
+        .is_empty());
+    assert!(demandes.lock().expect("les demandes").is_empty());
+
+    assert_eq!(trouver(vec![page(&maison)]), Some(png(7)));
+    let glissee = Candidat::Image(format!("{maison}/i.png"));
+    assert_eq!(trouver(vec![page(&dehors), glissee]), Some(png(7)));
 }

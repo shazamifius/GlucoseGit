@@ -78,6 +78,30 @@ pub fn decouper(url: &str) -> Option<Adresse> {
     })
 }
 
+/// **Où une redirection mène** : l'en-tête `Location` d'une réponse, lu depuis l'adresse qui l'a rendue — entier, ou
+/// relatif au schéma, au serveur ou au dossier de celle-ci.
+pub fn suite(de: &Adresse, vers: &str) -> Option<Adresse> {
+    let vers = vers.trim();
+    let schema = if de.securise { "https" } else { "http" };
+    if vers.starts_with("//") {
+        return decouper(&format!("{schema}:{vers}"));
+    }
+    let fin = vers.find(['/', '?', '#']).unwrap_or(vers.len());
+    if vers[..fin].contains(':') {
+        return decouper(vers);
+    }
+    let sans_requete = de.chemin.split('?').next().unwrap_or("/");
+    let chemin = if vers.starts_with('/') {
+        vers.to_string()
+    } else if vers.starts_with('?') {
+        format!("{sans_requete}{vers}")
+    } else {
+        let dossier = sans_requete.rfind('/').map_or("/", |i| &sans_requete[..=i]);
+        format!("{dossier}{vers}")
+    };
+    decouper(&format!("{schema}://{}:{}{chemin}", de.hote, de.port))
+}
+
 /// Ce qu'on essaie de télécharger, et ce qu'on en attend.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Candidat {

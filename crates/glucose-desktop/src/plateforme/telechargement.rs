@@ -11,23 +11,32 @@
 //! Ce module ne décide de rien, comme celui de Windows : il reçoit une adresse déjà découpée et
 //! jugée par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
+use super::piste::{redirige, Etape};
 use super::sources::Adresse;
 use super::{DELAI, NAVIGATEUR};
 
 /// **Les octets que cette adresse rend**, au plus `limite`, ou la raison de n'en pas rendre.
 ///
-/// Seul un `200` compte : une redirection est suivie par `ureq` lui-même, et tout le reste —
+/// Seul un `200` compte : une redirection se rend à [`super::piste`], qui juge où elle mène (🐞 220), et tout le reste —
 /// une page introuvable, un refus — n'est pas ce qu'on demandait.
-pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, super::Refus> {
+pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Etape, super::Refus> {
     let mut reponse = agent()
         .get(&url(adresse))
+        .config()
+        .max_redirects(0)
+        .build()
         .call()
         .map_err(|e| format!("requete : {e}"))?;
     let statut = reponse.status().as_u16();
+    let vers = reponse.headers().get("location");
+    if let (true, Some(vers)) = (redirige(statut), vers) {
+        let vers = String::from_utf8_lossy(vers.as_bytes()).into_owned();
+        return Ok(Etape::Ailleurs(vers));
+    }
     if statut != 200 {
         return Err(super::Refus::Statut(statut));
     }
-    Ok(reponse
+    let octets = reponse
         .body_mut()
         .with_config()
         .limit(limite as u64)
@@ -35,7 +44,8 @@ pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, s
         .map_err(|e| match e {
             ureq::Error::BodyExceedsLimit(_) => format!("plus de {} Mo", limite / (1024 * 1024)),
             autre => format!("lecture : {autre}"),
-        })?)
+        })?;
+    Ok(Etape::Octets(octets))
 }
 
 /// L'adresse entière, telle qu'`ureq` la prend.

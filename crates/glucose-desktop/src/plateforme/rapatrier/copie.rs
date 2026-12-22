@@ -4,6 +4,7 @@
 //! une plus grande, si le site en donne une, prend sa place. Un site qui refuse ne coûte donc rien.
 
 use super::super::moisson::{Depot, Moisson, Recu};
+use super::super::piste::Piste;
 use super::{chercher_parmi, hote_de, numero_suivant, Arrivee, Candidat};
 use crate::dimensions::dimensions_des_octets;
 use std::sync::mpsc::Sender;
@@ -35,7 +36,7 @@ pub fn ameliorer(
     }
     reveil();
     std::thread::spawn(move || {
-        let trouvee = match chercher_parmi(file.into(), None) {
+        let trouvee = match chercher_parmi(file.into(), &Piste::neuve(), None) {
             Ok(Arrivee::Nouvelle(recu) | Arrivee::Meilleure(recu)) => Some(recu),
             _ => None,
         };

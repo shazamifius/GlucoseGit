@@ -12,6 +12,7 @@
 //! dit le reste. Ce module ne décide de rien : il reçoit une adresse déjà découpée et jugée
 //! par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
+use super::piste::{redirige, Etape};
 use super::sources::Adresse;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::{
@@ -19,7 +20,8 @@ use windows::Win32::Networking::WinHttp::{
     WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
     WinHttpSetOption, WinHttpSetTimeouts, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
     WINHTTP_DECOMPRESSION_FLAG_DEFLATE, WINHTTP_DECOMPRESSION_FLAG_GZIP, WINHTTP_FLAG_SECURE,
-    WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_DECOMPRESSION, WINHTTP_QUERY_FLAG_NUMBER,
+    WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_DECOMPRESSION, WINHTTP_OPTION_REDIRECT_POLICY,
+    WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_LOCATION,
     WINHTTP_QUERY_STATUS_CODE,
 };
 
@@ -52,23 +54,54 @@ impl Poignee {
 
 /// **Les octets que cette adresse rend**, au plus `limite`, ou la raison de n'en pas rendre.
 ///
-/// Seul un `200` compte : une redirection est suivie par WinHTTP lui-même, et tout le reste —
+/// Seul un `200` compte : une redirection se rend à [`super::piste`], qui juge où elle mène (🐞 220), et tout le reste —
 /// une page introuvable, un refus — n'est pas une image.
-pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Vec<u8>, super::Refus> {
+pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Etape, super::Refus> {
     let requete = ouvrir(adresse, "GET")?;
+    let jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
     unsafe {
+        WinHttpSetOption(
+            Some(requete.requete.0),
+            WINHTTP_OPTION_REDIRECT_POLICY,
+            Some(&jamais),
+        )
+        .map_err(|e| raison("redirections", &e))?;
         WinHttpSendRequest(requete.requete.0, None, None, 0, 0, 0)
             .map_err(|e| raison("envoi", &e))?;
         WinHttpReceiveResponse(requete.requete.0, core::ptr::null_mut())
             .map_err(|e| raison("reponse", &e))?;
     }
-    let statut = statut(&requete.requete)?;
-    if statut != 200 {
-        return Err(super::Refus::Statut(
-            u16::try_from(statut).unwrap_or(u16::MAX),
-        ));
+    let statut = u16::try_from(statut(&requete.requete)?).unwrap_or(u16::MAX);
+    if redirige(statut) {
+        if let Some(vers) = renvoi(&requete.requete) {
+            return Ok(Etape::Ailleurs(vers));
+        }
     }
-    Ok(lire_le_corps(&requete.requete, limite)?)
+    if statut != 200 {
+        return Err(super::Refus::Statut(statut));
+    }
+    Ok(Etape::Octets(lire_le_corps(&requete.requete, limite)?))
+}
+
+/// Où la réponse renvoie : son en-tête `Location`. WinHTTP dit d'abord sa taille, en octets, puis l'écrit.
+fn renvoi(requete: &Poignee) -> Option<String> {
+    let mut taille = 0u32;
+    let lire = |tampon: Option<*mut core::ffi::c_void>, taille: &mut u32| unsafe {
+        WinHttpQueryHeaders(
+            requete.0,
+            WINHTTP_QUERY_LOCATION,
+            PCWSTR::null(),
+            tampon,
+            taille,
+            core::ptr::null_mut(),
+        )
+    };
+    let _ = lire(None, &mut taille);
+    let mut texte = vec![0u16; taille as usize / 2 + 1];
+    taille = (texte.len() * 2) as u32;
+    lire(Some(texte.as_mut_ptr().cast()), &mut taille).ok()?;
+    texte.truncate(taille as usize / 2);
+    String::from_utf16(&texte).ok().filter(|t| !t.is_empty())
 }
 
 /// **Envoie `corps` à cette adresse** (`POST`, en JSON) ou l'efface (`DELETE`), et rend le code

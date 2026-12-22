@@ -25,6 +25,7 @@ mod copie;
 pub use copie::ameliorer;
 
 use super::moisson::{Depot, Moisson, Recu, OCTETS_MAX};
+use super::piste::Piste;
 use super::sources::{self, Candidat};
 use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -82,7 +83,7 @@ pub fn rapatrier(
         };
         // Toujours une livraison, même vide : c'est ce qui retire l'annonce. La fenêtre a pu
         // se fermer pendant le téléchargement, et ce n'est pas une panne.
-        match chercher_parmi(file.into(), Some(&mut montrer)) {
+        match chercher_parmi(file.into(), &Piste::neuve(), Some(&mut montrer)) {
             Ok(Arrivee::Nouvelle(recu)) => livrer(Depot::Pose {
                 numero: Some(numero),
                 moisson: venue(recu).into(),
@@ -176,19 +177,26 @@ pub fn chercher_par_etapes<'m>(
     adresses: &[String],
     montrer: Option<&mut (dyn FnMut(Recu) + 'm)>,
 ) -> Result<Arrivee, String> {
-    chercher_parmi(sources::candidats(adresses).into(), montrer)
+    let candidats = sources::candidats(adresses).into();
+    chercher_parmi(candidats, &Piste::neuve(), montrer)
 }
 
-/// [`chercher_par_etapes`], ces candidats déjà rangés.
+/// [`chercher_par_etapes`], ces candidats déjà rangés, tous venus d'`origine` : chacun en repart, et ce qu'une page
+/// annonce suit la piste de cette page (🐞 220).
 fn chercher_parmi<'m>(
     mut file: VecDeque<Candidat>,
+    origine: &Piste,
     mut montrer: Option<&mut (dyn FnMut(Recu) + 'm)>,
 ) -> Result<Arrivee, String> {
     let mut echec = (String::new(), String::from("aucune adresse a essayer"));
     let (depart, mut pages) = (std::time::Instant::now(), 0);
     // Celles du dépôt seules peuvent se révéler des pages : ce qu'une page annonce ne se suit pas.
     let mut deposees: HashSet<Candidat> = file.iter().cloned().collect();
+    let mut piste = origine.fourche();
     while let Some(candidat) = file.pop_front() {
+        if deposees.contains(&candidat) || matches!(candidat, Candidat::Page(_)) {
+            piste = origine.fourche();
+        }
         match candidat {
             Candidat::Image(url) => {
                 // Les variantes d'une même image — l'original sous ses extensions, la grande
@@ -201,7 +209,7 @@ fn chercher_parmi<'m>(
                     groupe.push(suivante.clone());
                     file.pop_front();
                 }
-                match course(groupe, montrer.as_deref_mut()) {
+                match course(groupe, &piste, montrer.as_deref_mut()) {
                     Ok((url, arrivee)) => {
                         crate::dire!(
                             "[Glucose] depot : image rapatriee depuis {url} en {} ms, {pages} page(s) lue(s)",
@@ -223,7 +231,7 @@ fn chercher_parmi<'m>(
             }
             Candidat::Page(url) => {
                 pages += 1;
-                let html = match super::telecharger(&url, OCTETS_MAX) {
+                let html = match prendre(&url, &piste) {
                     Ok(octets) if sources::est_une_image(&octets) => {
                         return Recu::nouveau(&sources::nom_pour(&url), octets)
                             .map(Arrivee::Nouvelle)
@@ -264,14 +272,17 @@ fn chercher_parmi<'m>(
 /// quand même — son titre et son adresse, comme une IA qui la pose sans capture.
 pub fn chercher_la_page(adresses: &[String]) -> Result<Moisson, String> {
     let adresse = adresses.first().ok_or("aucune adresse a essayer")?;
-    let octets = super::telecharger(adresse, OCTETS_MAX).map_err(|e| {
+    let piste = Piste::neuve();
+    let octets = prendre(adresse, &piste).map_err(|e| {
         // Toujours dit, comme l'image qui ne vient pas : le message à l'écran s'efface.
         crate::dire_erreur!("[Glucose] page : {adresse} -- {e}");
         format!("{} : {e}", hote(adresse))
     })?;
-    page_de(adresse, octets, |file| match chercher_parmi(file, None) {
-        Ok(Arrivee::Nouvelle(recu) | Arrivee::Meilleure(recu)) => Some(recu),
-        _ => None,
+    page_de(adresse, octets, |file| {
+        match chercher_parmi(file, &piste, None) {
+            Ok(Arrivee::Nouvelle(recu) | Arrivee::Meilleure(recu)) => Some(recu),
+            _ => None,
+        }
     })
 }
 
@@ -310,14 +321,15 @@ fn page_de(
 /// réponse se perd.
 fn course<'m>(
     groupe: Vec<String>,
+    piste: &Piste,
     mut montrer: Option<&mut (dyn FnMut(Recu) + 'm)>,
 ) -> Result<(String, Arrivee), (String, String)> {
     let (envoi, recu) = std::sync::mpsc::channel();
     let partir = |rangs: std::ops::Range<usize>| {
         for rang in rangs {
-            let (envoi, url) = (envoi.clone(), groupe[rang].clone());
+            let (envoi, url, piste) = (envoi.clone(), groupe[rang].clone(), piste.clone());
             std::thread::spawn(move || {
-                let _ = envoi.send((rang, rapatrier_l_image(&url)));
+                let _ = envoi.send((rang, rapatrier_l_image(&url, &piste)));
             });
         }
     };
@@ -467,10 +479,15 @@ fn hote_de(file: &[Candidat]) -> String {
 /// Ce que dit une adresse d'image qui rend autre chose : peut-être une page.
 const PAS_UNE_IMAGE: &str = "la reponse n'est pas une image";
 
+/// Les octets de cette adresse, au bout de cette piste.
+fn prendre(url: &str, piste: &Piste) -> Result<Vec<u8>, String> {
+    super::telecharger_sur(url, OCTETS_MAX, piste).map_err(String::from)
+}
+
 /// Télécharge cette adresse, et la rend si ce sont bien les octets d'une image — en mémoire :
 /// rien ne passe plus par le dossier temporaire (DEPOT-4).
-fn rapatrier_l_image(url: &str) -> Result<Recu, String> {
-    let octets = super::telecharger(url, OCTETS_MAX).inspect_err(|e| dire(url, e))?;
+fn rapatrier_l_image(url: &str, piste: &Piste) -> Result<Recu, String> {
+    let octets = prendre(url, piste).inspect_err(|e| dire(url, e))?;
     if !sources::est_une_image(&octets) {
         dire(url, PAS_UNE_IMAGE);
         return Err(PAS_UNE_IMAGE.into());
@@ -487,104 +504,4 @@ fn dire(url: &str, raison: &str) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{page_de, vainqueur, Arrivee, Candidat, Course, Decision, Issue, Recu};
-
-    /// **Une adresse collée rend sa page : l'aperçu et l'image déclarée** (fiche 202), la page
-    /// lue une seule fois ; sans image annoncée, la page quand même ; une image directe, elle.
-    #[test]
-    fn page_202_une_adresse_rend_sa_page_et_son_image() {
-        let html = br#"<meta property="og:title" content="Titre"><meta property="og:image" content="https://cdn.exemple.fr/apercu?id=7">"#;
-        let mut demandees = Vec::new();
-        let m = page_de("https://exemple.fr/a", html.to_vec(), |file| {
-            demandees = file.into_iter().collect();
-            Recu::nouveau("apercu", vec![0xFF, 0xD8, 0xFF])
-        })
-        .unwrap();
-        // Sans extension, l'image annoncée s'essaie quand même : la page l'a dite sienne.
-        assert_eq!(
-            demandees,
-            [Candidat::Image("https://cdn.exemple.fr/apercu?id=7".into())]
-        );
-        assert_eq!(m.recus.len(), 1);
-        let page = m.page.unwrap();
-        assert_eq!(
-            (page.adresse.as_str(), page.titre.as_deref()),
-            ("https://exemple.fr/a", Some("Titre"))
-        );
-
-        let muette = page_de("https://exemple.fr/b", b"<title>B</title>".to_vec(), |_| {
-            panic!("aucune image annoncée : rien ne se cherche")
-        })
-        .unwrap();
-        assert!(muette.recus.is_empty());
-        assert_eq!(muette.page.unwrap().titre.as_deref(), Some("B"));
-
-        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0];
-        let directe = page_de("https://exemple.fr/c.jpg", jpeg, |_| None).unwrap();
-        assert_eq!((directe.recus.len(), directe.page), (1, None));
-    }
-
-    fn image(nom: &str) -> Result<Recu, String> {
-        Recu::nouveau(nom, vec![1, 2, 3]).ok_or_else(|| "vide".into())
-    }
-
-    fn nom(decision: &Decision) -> String {
-        match decision {
-            Decision::Attendre => "attendre".into(),
-            Decision::Montrer(r) => format!("montrer {}", r.nom),
-            Decision::Gagne(i, Arrivee::Nouvelle(r)) => format!("gagne {i} nouvelle {}", r.nom),
-            Decision::Gagne(i, Arrivee::Meilleure(r)) => format!("gagne {i} meilleure {}", r.nom),
-            Decision::Gagne(i, Arrivee::DejaMontree) => format!("gagne {i} deja montree"),
-            Decision::Perdu(i, raison) => format!("perdu {i} {raison}"),
-        }
-    }
-
-    /// **La copie se montre tout de suite, et l'original la remplace** (fiche 53 § 9) : la
-    /// copie reçue arrive la première pendant que l'original se fait attendre — elle se
-    /// montre ; l'original absent sous `.jpg` échoue, celui en `.png` arrive — il gagne,
-    /// comme « meilleure ».
-    #[test]
-    fn test_la_copie_se_montre_puis_l_original_la_remplace() {
-        let mut c = Course::nouvelle(3, true);
-        assert_eq!(nom(&c.recevoir(2, image("236x.jpg"))), "montrer 236x.jpg");
-        assert_eq!(nom(&c.recevoir(0, Err("403".into()))), "attendre");
-        assert_eq!(
-            nom(&c.recevoir(1, image("o.png"))),
-            "gagne 1 meilleure o.png"
-        );
-    }
-
-    /// **Quand la copie montrée était la meilleure, rien ne la remplace** ; et sans droit de
-    /// montrer, aucune copie ne se montre — le vainqueur arrive d'un tenant.
-    #[test]
-    fn test_la_copie_deja_meilleure_reste_et_sans_droit_rien_ne_se_montre() {
-        let mut c = Course::nouvelle(2, true);
-        assert_eq!(nom(&c.recevoir(1, image("736x.jpg"))), "montrer 736x.jpg");
-        assert_eq!(
-            nom(&c.recevoir(0, Err("403".into()))),
-            "gagne 1 deja montree"
-        );
-
-        let mut c = Course::nouvelle(2, false);
-        assert_eq!(nom(&c.recevoir(1, image("736x.jpg"))), "attendre");
-        assert_eq!(
-            nom(&c.recevoir(0, Err("403".into()))),
-            "gagne 1 nouvelle 736x.jpg"
-        );
-    }
-
-    /// **La meilleure variante gagne dès qu'elle le peut, et jamais avant** : une copie qui
-    /// répond pendant que l'original n'a rien dit attend ; l'original qui répond gagne sans
-    /// attendre les autres ; un original absent cède à la suivante.
-    #[test]
-    fn test_la_course_rend_la_meilleure_variante_des_qu_elle_le_peut() {
-        let ok = || Some(Ok::<(), ()>(()));
-        let ko = || Some(Err::<(), ()>(()));
-        assert_eq!(vainqueur(&[None, ok(), ok()]), Issue::Attendre);
-        assert_eq!(vainqueur(&[ok(), None, None]), Issue::Gagne(0));
-        assert_eq!(vainqueur(&[ko(), ko(), ok(), None]), Issue::Gagne(2));
-        assert_eq!(vainqueur(&[ko(), None, ok()]), Issue::Attendre);
-        assert_eq!(vainqueur(&[ko(), ko()]), Issue::Perdu);
-    }
-}
+mod tests;
