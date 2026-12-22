@@ -1,16 +1,16 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.20** — une membrane choisie avec son contenu ne se vide plus quand on la glisse ; les textes restent à l'écran quand on entre de loin dans une membrane ; une image retouchée puis reposée se montre.
+**Ce qui change depuis la 2.0.4-beta.21** — la minicarte ne saute plus quand on se déplace ou qu'on zoome ; les scripts ont des numéros de ligne et des couleurs.
 
-* **Une membrane garde ce qu'elle contient.** Tracer un rectangle autour d'une membrane, puis glisser le tout, faisait sortir ses éléments : ils restaient à leur place, mais ne la suivaient plus. Ils y restent maintenant, sous-membranes comprises. Un élément sorti ainsi avec une version d'avant est à remettre : glissez-le un peu, dans sa membrane.
-* **Entrer de loin dans une membrane n'efface plus ses textes.** Vue de très loin, une membrane minimisée où l'on entrait n'affichait plus aucun de ses textes. Ils n'étaient pas perdus : zoomer les ramenait.
-* **Une image retouchée se montre.** Reposer un fichier du même nom, changé entre-temps, montrait encore l'ancienne image. Les deux sont là, chacune la sienne.
-* **Le nom de vos dossiers ne part plus** avec les images que vous posez dans un canevas partagé. Le tri « Chemin » d'« Ordonner » s'appelle donc « Dossier » : il garde ensemble les images d'un même dossier, sans suivre l'ordre alphabétique des dossiers.
-* **Un vieux script ressort identique à son fichier**, même s'il n'est pas en UTF-8 et ne le dit pas. Un signe que son encodage n'a pas le fait passer en UTF-8, et Glucose le dit.
+* **La minicarte ne bouge plus.** Elle montre tout le tableau, au milieu, et reste en place ; seul le rectangle de ce que vous regardez se déplace. Loin de tout, une marque au bord dit de quel côté vous êtes, et un clic dessus vous ramène.
+* **Les scripts se lisent mieux.** Chaque ligne a son numéro, et le code a des couleurs. Le fond d'un script est d'un seul tenant, sans filets entre les lignes.
+* **Entré dans une membrane minimisée**, la minicarte la montre à sa taille vraie.
+* **Ranger une note dans un dossier** garde le nom de qui l'a écrite.
+* **Une IA que vous laissez travailler** ne se trompe plus de place dans une membrane minimisée, peut retirer un dossier, et voit la première image d'une vidéo.
 
 **Vous venez de la beta.19 ou d'avant ? Une faille de sécurité des canevas partagés est corrigée depuis la [2.0.4-beta.20](https://github.com/shazamifius/GlucoseGit/releases/tag/v2.0.4-beta.20) : mettez à jour toutes vos machines.** Cette correction vous demande, une seule fois, de poser à nouveau vos dossiers du disque et vos vidéos gardées à côté ; la page de la beta.20 dit le détail.
 
-**À essayer, si vous le pouvez** : tracer un rectangle autour d'une membrane et de son contenu, glisser le tout, puis déplacer la membrane seule, et dire si tout la suit. Dézoomer beaucoup, entrer dans une membrane minimisée, et dire si ses textes restent. Et retoucher une image, la reposer sous le même nom, et dire si la nouvelle se montre.
+**À essayer, si vous le pouvez** : au téléphone et à l'ordinateur, se déplacer et zoomer loin, dedans et hors du tableau, et dire si la minicarte reste en place. Et ouvrir un script, et dire si ses couleurs se lisent bien.
 
 **Une fenêtre d'avant la bêta 14 et une d'après ne se préviennent pas** quand elles ouvrent le même document : mettez à jour toutes vos machines.
 
