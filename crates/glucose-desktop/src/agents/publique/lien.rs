@@ -8,6 +8,8 @@ use super::http::{self, Contexte, Reponse, Requete};
 use super::oauth::Guichet;
 use super::Adresses;
 use crate::agents::Boite;
+use crate::plateforme::piste::Piste;
+use crate::plateforme::telecharger_sur;
 use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use std::path::PathBuf;
@@ -41,7 +43,7 @@ pub struct Lien {
     fichier: PathBuf,
 }
 
-/// **De quoi fermer la porte depuis n'importe quel fil** (fiche 376) : arrêter le lien et écrire
+/// **De quoi fermer la porte depuis n'importe quel fil** : arrêter le lien et écrire
 /// la porte fermée. Le menu s'en sert ; la notification d'Android aussi, depuis son propre fil —
 /// la boucle de Glucose, en pause derrière une autre appli, n'entendrait pas son réveil.
 /// Refermer une porte fermée ne change rien.
@@ -225,8 +227,9 @@ fn contexte<'a>(
     }
 }
 
-/// Le document d'identité d'un client : une adresse `https://`, quelques kilo-octets de JSON.
-fn chercher(adresse: &str) -> Result<String, String> {
-    let octets = crate::plateforme::telecharger(adresse, DOCUMENT_MAX)?;
+/// Le document d'identité d'un client : une adresse `https://`, quelques kilo-octets de JSON. Elle vient du client,
+/// avant tout accord : elle se lit comme celle d'un inconnu.
+pub(super) fn chercher(adresse: &str) -> Result<String, String> {
+    let octets = telecharger_sur(adresse, DOCUMENT_MAX, &Piste::d_un_inconnu())?;
     String::from_utf8(octets).map_err(|_| "pas du texte".to_string())
 }

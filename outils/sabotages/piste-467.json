@@ -56,7 +56,7 @@
  {
   "nom": "467 — la fourche oublie d'où elle part",
   "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
-  "avant": "AtomicBool::new(self.0.load(Ordering::SeqCst))",
+  "avant": "AtomicBool::new(self.sortie.load(Ordering::SeqCst))",
   "apres": "AtomicBool::new(false)",
   "cmd": [
    "nix",
@@ -159,6 +159,51 @@
    "--lib",
    "--",
    "piste_"
+  ]
+ },
+ {
+  "nom": "inconnu — la maison lui est ouverte",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "sortie: Arc::new(AtomicBool::new(true)),",
+  "apres": "sortie: Arc::default(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_l_adresse"
+  ]
+ },
+ {
+  "nom": "inconnu — ses redirections se suivent",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "redirections: 0,",
+  "apres": "redirections: REDIRECTIONS,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "piste_l_adresse"
+  ]
+ },
+ {
+  "nom": "inconnu — l'identité d'une IA se lit comme une adresse de l'utilisateur",
+  "fichier": "crates/glucose-desktop/src/agents/publique/lien.rs",
+  "avant": "&Piste::d_un_inconnu()",
+  "apres": "&Piste::neuve()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "identite_une_ia"
   ]
  }
 ]

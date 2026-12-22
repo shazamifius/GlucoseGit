@@ -114,6 +114,25 @@ fn piste_220_une_redirection_du_dehors_n_atteint_pas_la_maison() {
     assert_eq!(demandes.load(Ordering::SeqCst), 0);
 }
 
+/// **L'adresse d'un inconnu ne va que là où elle dit** : jamais à la maison, et une redirection, même du dehors vers le
+/// dehors, ne se suit pas. Ce qui répond tout de suite se lit.
+#[test]
+fn piste_l_adresse_d_un_inconnu_ne_va_que_la_ou_elle_dit() {
+    let lire = |url: &str| telecharger_sur(url, 100, &Piste::d_un_inconnu());
+    let (nas, a_la_maison) = serveur(image());
+    assert!(lire(&nas).is_err());
+    assert_eq!(a_la_maison.load(Ordering::SeqCst), 0);
+
+    let (suivant, demandes) = serveur(image());
+    let (site, vus) = serveur(renvoi(&suivant));
+    mettre_dehors(&suivant);
+    mettre_dehors(&site);
+    assert!(lire(&site).is_err());
+    assert_eq!(vus.load(Ordering::SeqCst), 1);
+    assert_eq!(demandes.load(Ordering::SeqCst), 0);
+    assert_eq!(lire(&suivant).expect("il répond lui-même"), b"GIF89");
+}
+
 /// Un serveur qui se renvoie à lui-même ne retient pas Glucose.
 #[test]
 fn piste_220_une_ronde_de_redirections_finit() {

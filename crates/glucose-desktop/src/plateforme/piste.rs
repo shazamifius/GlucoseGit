@@ -1,4 +1,4 @@
-//! **Une adresse du dehors ne mène jamais à la maison** (🐞 220, fiche 467).
+//! **Une adresse du dehors ne mène jamais à la maison**.
 //!
 //! Une page web choisit ce que Glucose va chercher : l'image qu'elle déclare comme la sienne, l'endroit où son serveur
 //! redirige. Elle pouvait donc lui faire demander `http://192.168.1.1/…`, une box, une imprimante, un programme de ce
@@ -7,6 +7,8 @@
 //! **La règle tient en un sens** : une [`Piste`] part de ce que l'utilisateur a désigné, la maison comprise — l'image
 //! glissée depuis son NAS arrive —, et suit les redirections et les annonces. Dès qu'elle est passée par le dehors, elle
 //! ne rentre plus.
+//!
+//! Une adresse qu'un inconnu donne ([`Piste::d_un_inconnu`]) est déjà dehors, et ne va que là où elle dit.
 //!
 //! Le jugement porte sur les adresses où le **nom** mène, pas sur le nom : `localtest.me` est un nom public qui désigne
 //! ce PC. Un nom qui ne se résout pas ici passe : derrière un mandataire, c'est lui qui le connaît.
@@ -24,24 +26,43 @@ const REDIRECTIONS: usize = 10;
 const RIEN_A_LA_MAISON: &str = "le site renvoie vers un appareil de chez toi, Glucose n'y va pas";
 
 /// **Par où une recherche est passée.** Ses clones sont la même piste ; [`Self::fourche`] en ouvre une autre.
-#[derive(Debug, Clone, Default)]
-pub struct Piste(Arc<AtomicBool>);
+#[derive(Debug, Clone)]
+pub struct Piste {
+    sortie: Arc<AtomicBool>,
+    /// Combien de redirections elle suit.
+    redirections: usize,
+}
 
 impl Piste {
     /// Une piste qui part de ce que l'utilisateur a désigné.
     pub fn neuve() -> Self {
-        Self::default()
+        Self {
+            sortie: Arc::default(),
+            redirections: REDIRECTIONS,
+        }
+    }
+
+    /// **Une piste qui part d'une adresse qu'un inconnu a donnée** : la maison lui est fermée dès le premier pas, et
+    /// aucune redirection ne se suit — la norme des documents d'identité (IETF, Client ID Metadata Document) l'interdit.
+    pub fn d_un_inconnu() -> Self {
+        Self {
+            sortie: Arc::new(AtomicBool::new(true)),
+            redirections: 0,
+        }
     }
 
     /// Une piste qui part d'où celle-ci en est, et n'y change plus rien.
     pub fn fourche(&self) -> Self {
-        Self(Arc::new(AtomicBool::new(self.0.load(Ordering::SeqCst))))
+        Self {
+            sortie: Arc::new(AtomicBool::new(self.sortie.load(Ordering::SeqCst))),
+            ..*self
+        }
     }
 
     /// **Peut-elle aller là ?** Et si c'est dehors, elle s'en souvient.
     fn admet(&self, ou: &[IpAddr]) -> bool {
         let dehors = ou.iter().any(|ip| !est_de_la_maison(*ip));
-        let sortie = self.0.fetch_or(dehors, Ordering::SeqCst);
+        let sortie = self.sortie.fetch_or(dehors, Ordering::SeqCst);
         !(sortie && ou.iter().any(|ip| est_de_la_maison(*ip)))
     }
 }
@@ -77,7 +98,7 @@ pub(super) fn suivre(
     voie: impl Fn(&Adresse) -> Result<Etape, Refus>,
 ) -> Result<Vec<u8>, Refus> {
     let mut adresse = depart;
-    for _ in 0..=REDIRECTIONS {
+    for _ in 0..=piste.redirections {
         if !piste.admet(&ou_mene(&adresse)) {
             return Err(Refus::Autre(RIEN_A_LA_MAISON.into()));
         }

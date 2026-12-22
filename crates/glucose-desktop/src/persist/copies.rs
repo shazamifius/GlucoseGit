@@ -1,4 +1,4 @@
-//! **Les copies de secours se demandent** (fiche 455).
+//! **Les copies de secours se demandent**.
 //!
 //! « Alléger » et « Réparer » rangent d'abord le fichier d'avant, entier, dans `recuperation/`.
 //! Elles y restaient pour toujours, sans un mot. Désormais Glucose demande : la garder trois
