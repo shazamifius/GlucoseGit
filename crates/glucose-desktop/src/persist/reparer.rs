@@ -157,6 +157,7 @@ impl GlucoseApp {
                     profondeur,
                     defaite: false,
                 });
+                self.relire_les_copies();
             }
             Err(e) => self.ui.show_alerte(format!(
                 "Le fichier n'a pas été réparé : {e}. Rien n'est touché."

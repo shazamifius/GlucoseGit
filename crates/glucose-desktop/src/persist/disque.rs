@@ -72,6 +72,8 @@ pub struct Disque {
     pub allegement: Option<super::alleger::EnCours>,
     /// **La réparation qui demande** (fiche 334) : celle en cours, puis celle faite, que `Ctrl+Z` défait.
     pub reparation: super::reparer::Reparations,
+    /// **Les copies de secours à demander** (fiche 455).
+    pub copies: super::copies::Copies,
     /// Où naissent les brouillons, où se gardent les textes en cours de frappe et le souvenir
     /// du dernier document.
     ///
@@ -152,6 +154,7 @@ impl Disque {
             voyage: None,
             allegement: None,
             reparation: Default::default(),
+            copies: Default::default(),
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
             partages: PathBuf::new(),
@@ -452,6 +455,9 @@ impl GlucoseApp {
                 let texte_rendu = saisie.is_some_and(|s| self.rendre_la_saisie(s));
                 self.suivre_le_document();
                 self.proposer_la_reparation();
+                if repare.is_some() {
+                    self.relire_les_copies();
+                }
                 Adoption {
                     repares,
                     refus: None,
@@ -490,6 +496,10 @@ impl GlucoseApp {
         // laissait écrire un instantané de l'état lu, qui recouvrait pour toujours ce qui le
         // suivait — le travail d'une version plus récente, ou ce qu'une version réparée saurait
         // relire. Le fichier reste tel quel ; ce qu'on change part dans un brouillon.
+        // Une copie de secours se regarde, elle ne s'écrit pas (fiche 455).
+        if super::copies::est_une_copie(&chemin) {
+            return Err("c'est une copie de secours".to_string());
+        }
         match ouvert.geste_en_echec {
             Some(rang) => Err(format!(
                 "rien ne s'écrit après son geste n° {rang}, qui ne se rejoue pas"
@@ -548,6 +558,8 @@ mod alleger_331_tests;
 #[cfg(test)]
 #[path = "disque/coller_tests.rs"]
 pub(crate) mod coller_tests;
+#[cfg(test)]
+mod copies_455_tests;
 #[cfg(test)]
 #[path = "disque/en_tete_330_tests.rs"]
 mod en_tete_330_tests;

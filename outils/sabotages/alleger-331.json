@@ -137,7 +137,7 @@
  {
   "nom": "ALLEGER-331 l'original n'est pas rangé",
   "fichier": "crates/glucose-desktop/src/persist/scribe/alleger.rs",
-  "avant": "        let copie = super::super::recuperation::ranger_une_copie(\n            &mut self.fichier,\n            &self.chemin,\n            &self.saisies,\n            \"avant-allegement\",\n        )\n",
+  "avant": "        let copie = super::super::recuperation::ranger_une_copie(\n            &mut self.fichier,\n            &self.chemin,\n            &self.saisies,\n            super::super::copies::Raison::Allegement,\n        )\n",
   "apres": "        let copie = Ok::<PathBuf, std::io::Error>(self.chemin.clone())\n",
   "cmd": [
    "cargo",

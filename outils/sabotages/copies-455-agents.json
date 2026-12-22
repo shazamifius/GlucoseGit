@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "455 seul : un agent chasse la question de la copie",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "                    if self.ui.question.is_none() {\n                        let durable",
+  "apres": "                    if true {\n                        let durable",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "derriere_une_copie"
+  ]
+ },
+ {
+  "nom": "455 seul : rien ne se sert derrière une question",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "                Prochaine::Servir(i) => self.servir(i),",
+  "apres": "                Prochaine::Servir(_) if self.ui.question.is_some() => return,\n                Prochaine::Servir(i) => self.servir(i),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "derriere_une_copie"
+  ]
+ },
+ {
+  "nom": "455 seul : un nom neuf redemande, même dans un document « Toujours »",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "if !d.appel.portee.machine || toujours {",
+  "apres": "if !d.appel.portee.machine {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "derriere_une_copie"
+  ]
+ },
+ {
+  "nom": "455 seul : il ne lit pas qu'une autre question attend",
+  "fichier": "crates/glucose-desktop/src/app/agents.rs",
+  "avant": "                            ATTENTE_D_UNE_AUTRE_QUESTION\n",
+  "apres": "                            ATTENTE_DE_L_ACCORD\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "derriere_une_copie"
+  ]
+ }
+]

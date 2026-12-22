@@ -14,7 +14,13 @@ les originaux vont au journal (`target/sabotage-en-cours.json`) ; un gardien, d�
 session, attend la mort du saboteur — fin normale, erreur, signal, SIGKILL compris — et remet ce que
 le journal garde. Un gardien tué lui aussi laisse le journal : le saboteur suivant le remet en
 premier, avant tout autre geste.
+
+**Un seul saboteur par arbre** (fiche 455) : un second avait pris le code saboté du premier pour
+l'original, et l'avait remis. Le second refuse maintenant, et dit lequel tourne. Le verrou est celui du noyau
+(`flock`) sur `target/saboteur.pid` : il se rend à la mort du programme, le fichier qui reste ne verrouille
+rien. **Le gardien le tient aussi** : un saboteur tué puis relancé attend que le code soit remis.
 """
+import fcntl
 import glob
 import json
 import os
@@ -24,6 +30,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 # La racine du dépôt : le dossier parent de celui-ci.
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -84,23 +91,53 @@ def arreter_le_groupe(groupe):
         pass
 
 
-def arreter():
-    """Arrête le saboteur de cet arbre : son numéro est dans `target/`, et son dossier le confirme (un
-    numéro se redonne)."""
+def celui_qui_tourne():
+    """Le saboteur vivant de cet arbre : `(son numéro, ce qu'il joue)`, ou rien. Son numéro est dans `target/`, et son
+    dossier le confirme (un numéro se redonne)."""
     try:
         with open(VIVANT, encoding="utf-8") as f:
-            pid = int(f.read())
+            numero, _, joue = f.read().partition("\n")
+        pid = int(numero)
         with open(f"/proc/{pid}/cmdline", "rb") as f:
             mots = f.read().decode("utf-8", "replace").split("\0")
         ici = os.readlink(f"/proc/{pid}/cwd")
-        c_est_lui = any(os.path.realpath(os.path.join(ici, m)) == os.path.realpath(__file__) for m in mots if m)
     except (OSError, ValueError):
-        c_est_lui = False
-    if not c_est_lui:
+        return None
+    c_est_lui = any(os.path.realpath(os.path.join(ici, m)) == os.path.realpath(__file__) for m in mots if m)
+    return (pid, joue.strip()) if c_est_lui else None
+
+
+def arreter():
+    """Arrête le saboteur de cet arbre."""
+    lui = celui_qui_tourne()
+    if lui is None:
         print("aucun saboteur ne tourne dans cet arbre")
         return
-    os.kill(pid, signal.SIGTERM)
-    print(f"saboteur {pid} arrêté : le gardien arrête sa commande et remet le code")
+    os.kill(lui[0], signal.SIGTERM)
+    print(f"saboteur {lui[0]} arrêté : le gardien arrête sa commande et remet le code")
+
+
+VERROU = []
+
+
+def prendre_l_arbre(fichiers):
+    """Le verrou de cet arbre, gardé jusqu'à la mort. Tenu par un saboteur vivant : refuser. Tenu par le gardien d'un mort :
+    attendre qu'il ait remis le code."""
+    os.makedirs(os.path.dirname(VIVANT), exist_ok=True)
+    fichier = open(VIVANT, "a", encoding="utf-8")
+    while True:
+        try:
+            fcntl.flock(fichier, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            if lui := celui_qui_tourne():
+                sys.exit(f"REFUSÉ — le saboteur {lui[0]} tourne déjà dans cet arbre, sur {lui[1]} ; "
+                         "attendre qu'il finisse, ou l'arrêter : saboter.py --arreter")
+            time.sleep(0.05)
+    fichier.truncate(0)
+    fichier.write(f"{os.getpid()}\n{', '.join(os.path.basename(f) for f in fichiers)}\n")
+    fichier.flush()
+    VERROU.append(fichier)
 
 
 GARDIEN = []
@@ -110,7 +147,7 @@ def poster_le_gardien():
     if not GARDIEN:
         GARDIEN.append(subprocess.Popen(
             [sys.executable, "-I", os.path.abspath(__file__), "--gardien"], stdin=subprocess.PIPE,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, pass_fds=[v.fileno() for v in VERROU]))
 
 
 def jouer(cmd):
@@ -260,14 +297,12 @@ def main():
         return gardien()
     if sys.argv[1:] == ["--arreter"]:
         return arreter()
+    seulement_les_temoins = sys.argv[1] == "--temoins"
+    fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:2]
+    prendre_l_arbre(fichiers)
     for chemin in remettre():
         print(f"REMIS — un saboteur d'avant était mort en laissant {os.path.relpath(chemin, RACINE)} saboté",
               flush=True)
-    os.makedirs(os.path.dirname(VIVANT), exist_ok=True)
-    with open(VIVANT, "w", encoding="utf-8") as f:
-        f.write(str(os.getpid()))
-    seulement_les_temoins = sys.argv[1] == "--temoins"
-    fichiers = sys.argv[2:] if seulement_les_temoins else sys.argv[1:2]
     sabotages = []
     for fichier in fichiers:
         with open(fichier, encoding="utf-8") as f:

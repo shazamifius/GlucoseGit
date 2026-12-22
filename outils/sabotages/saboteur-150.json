@@ -18,9 +18,9 @@
   "avant": "        if dites and int(dites[-1]):", "apres": "        if dites and int(dites[-1]) < 0:",
   "cmd": ["python3", "outils/test_saboter.py"]},
  {"nom": "456 — l'arrêt vise un numéro qui n'est plus le sien", "fichier": "outils/saboter.py",
-  "avant": "        c_est_lui = any(os.path", "apres": "        c_est_lui = True or any(os.path",
+  "avant": "    c_est_lui = any(os.path", "apres": "    c_est_lui = True or any(os.path",
   "cmd": ["python3", "outils/test_saboter.py"]},
  {"nom": "456 — l'arrêt ne dit pas à qui il s'adresse", "fichier": "outils/saboter.py",
-  "avant": "        f.write(str(os.getpid()))", "apres": "        f.write(str(os.getppid()))",
+  "avant": "{os.getpid()}", "apres": "{os.getppid()}",
   "cmd": ["python3", "outils/test_saboter.py"]}
 ]

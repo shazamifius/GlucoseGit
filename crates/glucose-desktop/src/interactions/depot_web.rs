@@ -182,9 +182,11 @@ impl GlucoseApp {
     }
 }
 
-/// Un document de Glucose — de Glucose Rust ou de Glucose Tauri, qui partagent l'extension.
+/// Un document de Glucose — de Glucose Rust ou de Glucose Tauri, qui partagent l'extension —, ou
+/// une copie de secours : l'ajouter en onglets la lit sans l'écrire (fiche 455).
 fn est_un_document(chemin: &std::path::Path) -> bool {
-    chemin
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case(glucose_core::persist::FILE_EXTENSION))
+    crate::persist::copies::est_une_copie(chemin)
+        || chemin
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case(glucose_core::persist::FILE_EXTENSION))
 }

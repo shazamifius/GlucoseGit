@@ -30,6 +30,7 @@ pub mod attention;
 pub mod choix;
 pub mod close;
 pub mod commands;
+pub mod copies;
 pub mod disque;
 pub(crate) mod documents;
 pub mod ecriture;

@@ -23,8 +23,8 @@ existe aussi dans Glucose Rust.
 
 ## Compiler et lancer
 
-Il faut [Rust](https://rustup.rs) (version stable), et rien d'autre : ni Node.js, ni outil
-tiers. Sous Linux, les dialogues de fichiers demandent GTK 3 (`libgtk-3-dev`).
+Il faut [Rust](https://rustup.rs) 1.98 ou plus récent et un compilateur C, et rien d'autre : ni
+Node.js, ni outil tiers.
 
 ```bash
 cargo run -p glucose-desktop --release

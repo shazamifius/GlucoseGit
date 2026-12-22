@@ -74,6 +74,9 @@ impl GlucoseApp {
         };
         let nom = en_cours.nom.clone();
         self.disque.allegement = None;
+        if matches!(&fait, Ok(a) if a.copie.is_some()) {
+            self.relire_les_copies();
+        }
         let message = dire_l_allegement(&nom, &fait);
         match fait {
             Ok(_) => self.ui.show_toast_a_lire(message),
@@ -110,7 +113,7 @@ pub(super) fn dire_l_allegement(nom: &str, fait: &Result<Allege, String>) -> Str
 }
 
 /// Un poids dit comme on le lit : « 106 Mo », « 840 Ko ».
-fn mo(octets: u64) -> String {
+pub(super) fn mo(octets: u64) -> String {
     if octets >= 1_000_000 {
         format!("{} Mo", (octets + 500_000) / 1_000_000)
     } else {

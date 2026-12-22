@@ -72,7 +72,7 @@ fn sur_un_axe(x: f64, (debut, fin): (f64, f64), bande: f64) -> f64 {
 impl GlucoseApp {
     /// Un geste qui suit le curseur est-il en cours : glisser des nœuds, tracer un rectangle de
     /// sélection, redimensionner ?
-    fn un_geste_suit_le_curseur(&self) -> bool {
+    pub(crate) fn un_geste_suit_le_curseur(&self) -> bool {
         self.is_dragging_item || self.selection_box.is_some() || self.resize_session.is_some()
     }
 

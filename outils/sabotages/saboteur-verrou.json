@@ -1,0 +1,72 @@
+[
+ {
+  "nom": "verrou : le verrou ne refuse personne",
+  "fichier": "outils/saboter.py",
+  "avant": "            fcntl.flock(fichier, fcntl.LOCK_EX | fcntl.LOCK_NB)\n",
+  "apres": "            pass\n",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "verrou : le verrou est partagé",
+  "fichier": "outils/saboter.py",
+  "avant": "fcntl.LOCK_EX |",
+  "apres": "fcntl.LOCK_SH |",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "verrou : le gardien ne tient pas l'arbre",
+  "fichier": "outils/saboter.py",
+  "avant": "pass_fds=[v.fileno() for v in VERROU]",
+  "apres": "pass_fds=[]",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "verrou : le second attend au lieu de refuser",
+  "fichier": "outils/saboter.py",
+  "avant": "            if lui := celui_qui_tourne():\n                sys.exit(",
+  "apres": "            if lui := None:\n                sys.exit(",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "verrou : le second ne dit pas lequel tourne",
+  "fichier": "outils/saboter.py",
+  "avant": "le saboteur {lui[0]} tourne déjà",
+  "apres": "un saboteur tourne déjà",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "verrou : le code se remet avant de prendre l'arbre",
+  "fichier": "outils/saboter.py",
+  "avant": "    prendre_l_arbre(fichiers)\n    for chemin in remettre():",
+  "apres": "    remis = remettre()\n    prendre_l_arbre(fichiers)\n    for chemin in remis:",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ },
+ {
+  "nom": "verrou : un verrou pour toute la machine",
+  "fichier": "outils/saboter.py",
+  "avant": "VIVANT = os.path.join(RACINE, \"target\", \"saboteur.pid\")",
+  "apres": "VIVANT = \"/tmp/glucose-saboteur-essai.pid\"",
+  "cmd": [
+   "python3",
+   "outils/test_saboter.py"
+  ]
+ }
+]

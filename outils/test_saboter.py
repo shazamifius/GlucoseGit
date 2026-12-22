@@ -144,5 +144,90 @@ class SaboteurInterrompu(unittest.TestCase):
         time.sleep(0.2)
         self.assertIsNone(etranger.poll())
 
+    def lancer(self, *arguments):
+        return subprocess.run([sys.executable, "-I", os.path.join(self.racine, "outils", "saboter.py"), *arguments],
+                              cwd=self.racine, capture_output=True, text=True, timeout=30)
+
+    def test_verrou_un_second_dans_le_meme_arbre_refuse_et_dit_lequel_tourne(self):
+        premier = self.saboteur()
+        self.addCleanup(lambda: (premier.kill(), premier.wait()))
+        self.assertTrue(attendre(lambda: "SABOTE" in self.lire()))
+        for arguments in ([self.sabotages], ["--temoins", self.sabotages]):
+            r = self.lancer(*arguments)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn(f"le saboteur {premier.pid} tourne déjà", r.stderr)
+            self.assertIn("sur s.json", r.stderr)
+        self.assertIsNone(premier.poll(), "le premier continue")
+        self.assertIn("SABOTE", self.lire(), "le second n'a rien remis")
+        self.assertTrue(os.path.exists(self.journal))
+
+    def test_verrou_deux_lances_au_meme_instant_un_seul_joue(self):
+        deux = [self.saboteur() for _ in range(2)]
+        self.addCleanup(lambda: [(p.kill(), p.wait()) for p in deux])
+        self.assertTrue(attendre(lambda: any(p.poll() is not None for p in deux)), "aucun n'a refusé")
+        self.assertTrue(attendre(lambda: "SABOTE" in self.lire()))
+        self.assertEqual(sum(p.poll() is None for p in deux), 1)
+
+    def test_verrou_deux_arbres_jouent_ensemble(self):
+        autre = SaboteurInterrompu("lire")
+        autre.setUp()
+        self.addCleanup(autre.tearDown)
+        deux = [self.saboteur(), autre.saboteur()]
+        self.addCleanup(lambda: [(p.kill(), p.wait()) for p in deux])
+        for qui in (self, autre):
+            self.assertTrue(attendre(lambda qui=qui: "SABOTE" in qui.lire()))
+        self.assertEqual([p.poll() for p in deux], [None, None])
+
+    def test_verrou_tue_en_plein_passage_puis_relance(self):
+        """Le gardien du mort tient encore l'arbre : le suivant attend le code remis, puis joue."""
+        for _ in range(3):
+            p = self.saboteur()
+            self.assertTrue(attendre(lambda: "SABOTE" in self.lire()))
+            os.kill(p.pid, signal.SIGKILL)
+            p.wait()
+            r = self.lancer("--temoins", self.sabotages)
+            self.assertIn("TÉMOIN QUI TIENT", r.stdout, r.stderr)
+            self.assertNotIn("REMIS", r.stdout, "le gardien avait fini avant")
+            self.assertEqual(self.lire(), INTACT)
+
+    def test_verrou_le_suivant_attend_le_gardien(self):
+        """Un gardien arrêté net (SIGSTOP) garde l'arbre : le suivant attend, sans toucher au code."""
+        p = self.saboteur()
+        self.assertTrue(attendre(lambda: "SABOTE" in self.lire()))
+        gardien = next(int(n) for n in filter(str.isdigit, os.listdir("/proc")) if self.est_le_gardien(n, p.pid))
+        self.addCleanup(self.finir, gardien)
+        os.kill(gardien, signal.SIGSTOP)
+        os.kill(p.pid, signal.SIGKILL)
+        p.wait()
+        suivant = subprocess.Popen([sys.executable, "-I", os.path.join(self.racine, "outils", "saboter.py"), "--temoins",
+                                    self.sabotages], cwd=self.racine, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (suivant.kill(), suivant.wait(), suivant.stdout.close()))
+        time.sleep(1)
+        self.assertIsNone(suivant.poll())
+        self.assertIn("SABOTE", self.lire())
+        os.kill(gardien, signal.SIGCONT)
+        self.assertIn("TÉMOIN QUI TIENT", suivant.communicate(timeout=20)[0])
+        self.assertEqual(self.lire(), INTACT)
+
+    @staticmethod
+    def finir(gardien):
+        """Une assertion qui tombe avant le SIGCONT laisserait un gardien arrêté pour toujours."""
+        for s in (signal.SIGCONT, signal.SIGKILL):
+            try:
+                os.kill(gardien, s)
+            except ProcessLookupError:
+                return
+
+    @staticmethod
+    def est_le_gardien(pid, pere):
+        try:
+            with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
+                son_pere = f.read().rpartition(")")[2].split()[1]
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                return son_pere == str(pere) and b"--gardien" in f.read()
+        except OSError:
+            return False
+
+
 if __name__ == "__main__":
     unittest.main()

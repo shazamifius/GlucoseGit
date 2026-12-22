@@ -117,6 +117,8 @@ impl GlucoseApp {
         // il était abîmé — c'est une alerte sur ses données (🐞 100 ; fiche 328).
         let alerte = self.disque.intouchable.is_some() || self.disque.abime != Abime::Intact;
         self.dire_la_reprise(&dit, alerte);
+        // Les copies de secours dont le délai est passé (fiche 455).
+        self.relire_les_copies();
     }
 
     /// **🐞 100 : un brouillon abîmé se range dès que son remplaçant est né.** Il garde son

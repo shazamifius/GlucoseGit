@@ -73,7 +73,7 @@ impl Plume {
             &mut self.fichier,
             &self.chemin,
             &self.saisies,
-            "avant-allegement",
+            super::super::copies::Raison::Allegement,
         )
         .map_err(|e| {
             let _ = std::fs::remove_file(&voisin);
