@@ -1,0 +1,58 @@
+[
+ {
+  "nom": "482 — un autre arbre passe",
+  "fichier": "outils/borne.sh",
+  "avant": "[ \"$autre\" != \"$arbre\" ]",
+  "apres": "false",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "un_dossier_de_compilation",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "482 — la marque ne s'écrit pas",
+  "fichier": "outils/borne.sh",
+  "avant": "printf '%s\\n' \"$arbre\" > \"$cible/.borne-arbre\"",
+  "apres": "true",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "un_dossier_de_compilation",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "482 — le dossier vidé reste à l'autre",
+  "fichier": "outils/borne.sh",
+  "avant": "{ compgen -G \"$cible/*/.fingerprint/glucose-*\" || compgen -G \"$cible/*/*/.fingerprint/glucose-*\"; } >/dev/null",
+  "apres": "true",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "un_dossier_de_compilation",
+   "outils/test_borne.py"
+  ]
+ },
+ {
+  "nom": "482 — l'arbre est celui de l'outil, pas celui qui compile",
+  "fichier": "outils/borne.sh",
+  "avant": "arbre=$(git rev-parse --show-toplevel 2>/dev/null) || arbre=$racine",
+  "apres": "arbre=$racine",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "-k",
+   "un_dossier_de_compilation",
+   "outils/test_borne.py"
+  ]
+ }
+]

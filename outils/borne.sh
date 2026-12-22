@@ -97,6 +97,21 @@ if [ -z "${GLUCOSE_BORNE_TENUE:-}" ]; then  # une commande bornée en lance une 
     fi
     export GLUCOSE_BORNE_TENUE=1
 fi
+# **Un dossier de compilation, un seul arbre** (fiche 482). Cargo nomme nos caisses pareil d'un arbre à l'autre
+# et juge leur fraîcheur aux dates : le code d'un arbre passe pour celui de l'autre, sans un mot. Le 22/12, des
+# épreuves ont ainsi jugé un mélange. L'arbre s'écrit avant la commande (tuée, elle l'aura dit) ; la marque ne
+# vaut que tant qu'il reste une de nos caisses compilées : `cargo clean -p` rend le dossier.
+arbre=$(git rev-parse --show-toplevel 2>/dev/null) || arbre=$racine
+cible=${CARGO_TARGET_DIR:-$arbre/target}
+autre=$(cat "$cible/.borne-arbre" 2>/dev/null)
+if [ -n "$autre" ] && [ "$autre" != "$arbre" ] \
+    && { compgen -G "$cible/*/.fingerprint/glucose-*" || compgen -G "$cible/*/*/.fingerprint/glucose-*"; } >/dev/null; then
+    echo "borne.sh : $cible porte le code compilé de $autre ; celui de $arbre s'y mélangerait (fiche 482)." \
+         "Rien n'est lancé : prendre un autre CARGO_TARGET_DIR, ou d'abord, sans la borne :" \
+         "cargo clean -p glucose-core -p glucose-math -p glucose-desktop" >&2
+    exit 75
+fi
+mkdir -p "$cible" && printf '%s\n' "$arbre" > "$cible/.borne-arbre"
 for profil in "$racine"/target/*/; do
     [ -d "$profil.fingerprint" ] && garder_le_plus_recent "${profil%/}"
 done

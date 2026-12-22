@@ -29,7 +29,7 @@ exec "$@"
 
 class Borne(unittest.TestCase):
     def setUp(self):
-        self.racine = tempfile.mkdtemp(prefix="borne-")
+        self.racine = os.path.realpath(tempfile.mkdtemp(prefix="borne-"))
         os.makedirs(os.path.join(self.racine, "outils"))
         shutil.copy(os.path.join(ICI, "borne.sh"), os.path.join(self.racine, "outils"))
         faux = os.path.join(self.racine, "faux")
@@ -44,6 +44,7 @@ class Borne(unittest.TestCase):
         self.dicter(10**9)
         self.env = {**os.environ, "PATH": f"{faux}:{os.environ['PATH']}", "HOME": self.maison,
                     "LIBRE_KO": self.libre}
+        self.env.pop("CARGO_TARGET_DIR", None)  # sinon la borne marquerait le vrai dossier de l'atelier
         os.makedirs(os.path.join(self.racine, "target/debug"))
 
     def tearDown(self):
@@ -58,7 +59,7 @@ class Borne(unittest.TestCase):
 
     def borner(self, *commande):
         return subprocess.run(["bash", self.chemin("outils/borne.sh"), *commande], env=self.env,
-                              capture_output=True, text=True, timeout=60)
+                              cwd=self.racine, capture_output=True, text=True, timeout=60)
 
     def dossier_ne_le(self, chemin, quand):
         os.makedirs(chemin)
@@ -192,6 +193,29 @@ class Borne(unittest.TestCase):
         depuis = time.time()
         self.assertEqual(self.borner("true").returncode, 0)
         self.assertLess(time.time() - depuis, 10, "un reste en fond ne garde pas le verrou")
+
+    def test_un_dossier_de_compilation_n_a_qu_un_arbre(self):
+        """Fiche 482 : un dossier qui porte nos caisses compilées par un autre arbre ne lance rien, et dit
+        lequel ; le même arbre y revient ; vidé de nos caisses, il change de main."""
+        cible, caisse = self.chemin("commune"), self.chemin("commune/debug/.fingerprint/glucose-core-0123456789abcdef")
+        self.env["CARGO_TARGET_DIR"] = cible
+        self.assertEqual(self.borner("mkdir", "-p", caisse).returncode, 0)
+        self.assertEqual(self.borner("true").returncode, 0, "le même arbre y revient")
+        copie = os.path.realpath(tempfile.mkdtemp(prefix="borne-copie-"))
+        self.addCleanup(shutil.rmtree, copie, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", copie], check=True)
+        trace = self.chemin("trace")
+        ailleurs = lambda: subprocess.run(["bash", self.chemin("outils/borne.sh"), "touch", trace], cwd=copie,
+                                          env=self.env, capture_output=True, text=True, timeout=30)
+        refus = ailleurs()
+        self.assertEqual(refus.returncode, 75)
+        self.assertFalse(os.path.exists(trace), "rien n'est lancé")
+        self.assertIn(f"porte le code compilé de {self.racine} ;", refus.stderr)
+        self.assertEqual(self.borner("true").returncode, 0, "un refus ne prend pas le dossier")
+        os.rmdir(caisse)
+        self.assertEqual(ailleurs().returncode, 0, "sans nos caisses, il change de main")
+        os.makedirs(caisse)
+        self.assertEqual(self.borner("true").returncode, 75, "et il est à l'autre")
 
     def test_un_numero_parti_n_ecrit_rien(self):
         """🐞 200 (fiche 437) : un processus parti entre la liste et la lecture n'écrit rien sur la
