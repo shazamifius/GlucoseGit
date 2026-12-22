@@ -269,120 +269,189 @@ fn bug_114_un_avis_neuf_refait_la_carte_le_meme_non() {
     assert_eq!(tenir(&sens), 2, "une teinte qui change refait la carte");
 }
 
-/// Son téléphone (le moto g54) : 1080 × 2400 pixels à 2,75.
-const TELEPHONE: (f32, f32) = (1_080.0, 2_400.0);
-const ECHELLE_TELEPHONE: f32 = 2.75;
+/// Son téléphone (le moto g54), 1080 × 2400 pixels à 2,75, et un écran d'ordinateur.
+const ECRANS: [((f32, f32), f32); 2] = [((1_080.0, 2_400.0), 2.75), ((1_440.0, 900.0), 1.0)];
 
-/// Une image au téléphone, la vue au zoom `zoom`, centrée sur le milieu du document : la carte, et
-/// le nombre de dessins de son fond.
+/// Ce que l'écran reçoit de la carte pour une vue : son cadrage, ses deux tampons (leurs pixels,
+/// leur place), et les boîtes du rectangle de la vue.
+struct Image {
+    mb: MinimapBounds,
+    tampons: Vec<(std::rc::Rc<Pixmap>, (f32, f32))>,
+    vue: Vec<Rect>,
+}
+
+/// Une image de la carte, la vue au zoom `zoom`, centrée sur le point `(x, y)` du monde.
 fn une_image(
     store: &mut Store,
-    zoom: f64,
+    (ecran, s): ((f32, f32), f32),
+    (zoom, x, y): (f64, f64, f64),
     cache: &mut Option<MinimapCache>,
-) -> (MinimapBounds, u64) {
-    let (cx, cy) = (f64::from(TELEPHONE.0) / 2.0, f64::from(TELEPHONE.1) / 2.0);
+) -> Image {
+    let (cx, cy) = (f64::from(ecran.0) / 2.0, f64::from(ecran.1) / 2.0);
     let vp = &mut store.project.boards[0].viewport;
-    (vp.scale, vp.x, vp.y) = (zoom, cx - 7_000.0 * zoom, cy - 5_000.0 * zoom);
+    (vp.scale, vp.x, vp.y) = (zoom, cx - x * zoom, cy - y * zoom);
     let (theme, sens) = (Theme::dark(), SensDesTextes::default());
-    let mise = (ECHELLE_TELEPHONE, Visible::nu(TELEPHONE));
-    let mb = tenir_la_minimap(store, (&theme, &sens), TELEPHONE, mise, cache).expect("la carte");
-    (mb, cache.as_ref().map_or(0, |c| c.dessins))
-}
-
-/// **Un zoom au doigt** : `pas` images, chacune multipliant le zoom par `facteur`, après une image
-/// de repos au zoom `depart`. Rend chaque image de mouvement, avec le cadrage de son dessin.
-fn zoomer(
-    store: &mut Store,
-    (depart, facteur, pas): (f64, f64, usize),
-    cache: &mut Option<MinimapCache>,
-) -> Vec<(MinimapBounds, u64, Cadrage)> {
-    une_image(store, depart, cache);
-    let (mut zoom, mut images) = (depart, Vec::new());
-    for _ in 0..pas {
-        zoom *= facteur;
-        let (mb, dessins) = une_image(store, zoom, cache);
-        let c = *cache.as_ref().expect("le fond").cadrage();
-        images.push((mb, dessins, c));
-    }
-    images
-}
-
-/// **🐞 113 : un dézoom ne refait pas la carte ; le repos la refait nette.** Au téléphone, chaque
-/// pas de zoom qui faisait déborder la vue du document redessinait tout le fond — un dessin par
-/// nœud, à chaque image. En mouvement, la carte étire son dessin ; à l'image d'arrêt (la même vue
-/// deux fois), elle se redessine une fois, au cadrage d'aujourd'hui : pixel pour pixel.
-#[test]
-fn bug_113_un_dezoom_au_telephone_ne_refait_pas_la_carte() {
-    let mut store = tableau(12);
-    let mut cache = None;
-    let images = zoomer(&mut store, (0.5, 0.97, 60), &mut cache);
-    let (premiere, derniere) = (&images[0].0, &images[images.len() - 1].0);
-    assert!(
-        derniere.scale < premiere.scale / 2.0,
-        "l'épreuve doit faire déborder la vue du document : {} puis {}",
-        premiere.scale,
-        derniere.scale
-    );
-    let dessins: Vec<u64> = images.iter().map(|(_, d, _)| *d).collect();
-    assert!(
-        dessins.iter().all(|d| *d == 1),
-        "un seul dessin : {dessins:?}"
-    );
-    assert!(cache.as_ref().is_some_and(MinimapCache::etire), "étirée");
-    let zoom = store.project.boards[0].viewport.scale;
-    let (mb, dessins) = une_image(&mut store, zoom, &mut cache);
-    assert_eq!(dessins, 2, "l'image d'arrêt redessine la carte");
-    let c = cache.as_ref().expect("le fond");
-    assert!(!c.etire(), "nette");
-    assert_eq!(
-        pose_du_contenu(&mb, c.cadrage(), ECHELLE_TELEPHONE),
-        (1.0, (0.0, 0.0))
-    );
-}
-
-/// **🐞 113 : le contenu étiré tombe sous le rectangle de la vue, reste dans la carte, et
-/// glisse.** Un point du monde doit tomber au même endroit par la pose du contenu et par le
-/// cadrage où se place le rectangle de la vue ([`cadre_de_la_vue`]), au centième de pixel près —
-/// en dézoomant comme en zoomant depuis une vue qui déborde (le contenu s'agrandit alors). Et d'un
-/// pas au suivant (×0,999, un pincement lent), aucun nœud ne bouge de plus d'un pixel : il glisse,
-/// sans l'arrondi qui le faisait sauter.
-#[test]
-fn bug_113_le_contenu_etire_tombe_sous_la_vue_et_glisse() {
-    let s = ECHELLE_TELEPHONE;
-    let pad = 6.0 * s;
-    let points = [(0.0, 0.0), (14_000.0, 10_000.0), (5_100.0, 2_700.0)];
-    for geste in [(0.5, 0.999, 1_400), (0.02, 1.001, 1_400)] {
-        let (mut store, mut cache) = (tableau(12), None);
-        let mut avant: Option<Vec<(f32, f32)>> = None;
-        for (mb, _, c) in zoomer(&mut store, geste, &mut cache) {
-            let (k, (ox, oy)) = pose_du_contenu(&mb, &c, s);
-            let ici: Vec<(f32, f32)> = points
-                .iter()
-                .map(|&(x, y)| {
-                    let tampon = |p: f64, min: f64| pad + (p - min) as f32 * c.scale;
-                    let pose = (ox + k * tampon(x, c.min_x), oy + k * tampon(y, c.min_y));
-                    let vue = (
-                        pad + (x - mb.min_x) as f32 * mb.scale,
-                        pad + (y - mb.min_y) as f32 * mb.scale,
-                    );
-                    let ecart = (pose.0 - vue.0).abs().max((pose.1 - vue.1).abs());
-                    assert!(ecart < 0.01, "{ecart} px entre le contenu et la vue");
-                    assert!(
-                        pose.0 >= 0.0 && pose.0 <= mb.mm_w && pose.1 <= mb.mm_h,
-                        "hors carte"
-                    );
-                    pose
-                })
-                .collect();
-            if let Some(avant) = &avant {
-                for (a, b) in avant.iter().zip(&ici) {
-                    let saut = (a.0 - b.0).abs().max((a.1 - b.1).abs());
-                    assert!(saut <= 1.0, "un nœud saute de {saut} px en un pas");
-                }
-            }
-            avant = Some(ici);
+    let mise = (s, Visible::nu(ecran));
+    let mb = tenir_la_minimap(store, (&theme, &sens), ecran, mise, cache).expect("la carte");
+    let (mut tampons, mut vue) = (Vec::new(), Vec::new());
+    for m in super::morceaux(cache, &theme, (&mb, s))
+        .into_iter()
+        .flatten()
+    {
+        match m {
+            crate::ui::chrome::Morceau::Tampon {
+                pixmap, origine, ..
+            } => tampons.push((std::rc::Rc::clone(pixmap), origine)),
+            crate::ui::chrome::Morceau::Cadre(r) => vue.extend(r.iter().map(|r| r.rect)),
         }
     }
+    Image { mb, tampons, vue }
+}
+
+/// La boîte qui tient toutes celles de la vue : gauche, haut, droite, bas.
+fn autour(vue: &[Rect]) -> (f32, f32, f32, f32) {
+    let depart = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    vue.iter().fold(depart, |a, r| {
+        (
+            a.0.min(r.left()),
+            a.1.min(r.top()),
+            a.2.max(r.right()),
+            a.3.max(r.bottom()),
+        )
+    })
+}
+
+/// **🐞 232 — se déplacer et zoomer ne bougent pas la carte.** « elle ne fait que de sauter » : la
+/// vue entrait dans le cadrage, et toute la carte changeait d'échelle dès qu'elle dépassait du
+/// contenu. Un long glissé, puis un long zoom, dedans, au bord et très loin : les deux tampons
+/// restent les mêmes, au même pixel, et le rectangle de la vue ne sort jamais de la carte.
+#[test]
+fn bug_232_se_deplacer_et_zoomer_ne_bougent_pas_la_carte() {
+    for ecran in ECRANS {
+        let (mut store, mut cache) = (tableau(12), None);
+        let glisse = (0..200).map(|i| (0.3, -60_000.0 + f64::from(i) * 700.0, 5_000.0));
+        let zoome = (0..200).map(|i| (3.0 * 0.96_f64.powi(i), 13_500.0, 9_500.0));
+        let depart = une_image(&mut store, ecran, (0.3, 7_000.0, 5_000.0), &mut cache);
+        let (mut places, mut avant) = (0, autour(&depart.vue));
+        for vue in glisse.chain(zoome) {
+            let ici = une_image(&mut store, ecran, vue, &mut cache);
+            assert_eq!(ici.tampons.len(), 2, "le cadre et le contenu");
+            for (a, b) in depart.tampons.iter().zip(&ici.tampons) {
+                assert!(std::rc::Rc::ptr_eq(&a.0, &b.0), "{vue:?} : redessinée");
+                assert_eq!(a.1, b.1, "{vue:?} : déplacée");
+            }
+            let (a, b) = (&depart.mb, &ici.mb);
+            assert_eq!(Cadrage::de(a), Cadrage::de(b), "{vue:?} : recadrée");
+            let (g, h, d, bas) = autour(&ici.vue);
+            let dedans = g >= b.mm_x.floor() && d <= (b.mm_x + b.mm_w).ceil();
+            let dedans = dedans && h >= b.mm_y.floor() && bas <= (b.mm_y + b.mm_h).ceil();
+            assert!(dedans, "{vue:?} : la vue sort de la carte");
+            places += usize::from((g, h, d, bas) != avant);
+            avant = (g, h, d, bas);
+        }
+        assert!(places > 50, "le rectangle de la vue, lui, bouge : {places}");
+    }
+}
+
+/// **🐞 232 — loin du document, la carte dit encore où l'on est.** La vue toute dehors laisse une
+/// marque pleine au bord, du côté où elle est ; un clic dessus vise ce côté. La vue plus grande que
+/// tout le contenu fait le tour de la carte.
+#[test]
+fn bug_232_une_vue_dehors_laisse_sa_marque_au_bord() {
+    for ecran in ECRANS {
+        let (mut store, mut cache) = (tableau(12), None);
+        let loin = 400_000.0;
+        for (x, y) in [
+            (-loin, 5_000.0),
+            (loin, 5_000.0),
+            (7_000.0, -loin),
+            (7_000.0, loin),
+            (loin, -loin),
+        ] {
+            let Image { mb, vue, .. } = une_image(&mut store, ecran, (0.3, x, y), &mut cache);
+            assert_eq!(vue.len(), 1, "({x}, {y}) : une marque pleine");
+            let (g, h, d, b) = autour(&vue);
+            let (cx, cy) = ((g + d) / 2.0, (h + b) / 2.0);
+            // De quel côté : -1, 0 ou 1 sur chaque axe, pour la vue et pour sa marque.
+            let cote = |v: f32, bord: f32, taille: f32| ((v - bord) / taille * 3.0).floor() - 1.0;
+            let voulu = |v: f64| {
+                if v.abs() < loin {
+                    0.0
+                } else {
+                    v.signum() as f32
+                }
+            };
+            assert_eq!(
+                (cote(cx, mb.mm_x, mb.mm_w), cote(cy, mb.mm_y, mb.mm_h)),
+                (voulu(x), voulu(y)),
+                "({x}, {y}) : la marque est du mauvais côté"
+            );
+            let mise = (ecran.1, Visible::nu(ecran.0));
+            let (wx, wy) = point_minimap(&store, cx, cy, ecran.0, mise).expect("sur la carte");
+            let vise = |w: f64, min: f64, max: f64| ((w - min) / (max - min) * 3.0).floor() - 1.0;
+            let vise = |w, min, max| vise(w, min, max).clamp(-1.0, 1.0) as f32;
+            assert_eq!(
+                (vise(wx, mb.min_x, mb.max_x), vise(wy, mb.min_y, mb.max_y)),
+                (voulu(x), voulu(y)),
+                "({x}, {y}) : le clic sur la marque vise ailleurs"
+            );
+        }
+        let Image { mb, vue, .. } =
+            une_image(&mut store, ecran, (0.002, 7_000.0, 5_000.0), &mut cache);
+        let (g, h, d, b) = autour(&vue);
+        let jeu = 2.0 * ecran.1;
+        assert!(vue.len() > 1, "un tour, pas une marque pleine");
+        assert!(
+            g - mb.mm_x < jeu
+                && h - mb.mm_y < jeu
+                && mb.mm_x + mb.mm_w - d < jeu
+                && mb.mm_y + mb.mm_h - b < jeu,
+            "la vue plus grande que tout fait le tour de la carte : {:?}",
+            (g, h, d, b)
+        );
+    }
+}
+
+/// **🐞 232 — le contenu tient au milieu de la carte, en entier**, large, haut ou d'un seul nœud.
+#[test]
+fn bug_232_le_contenu_est_au_milieu_de_la_carte() {
+    for (l, h) in [(40_000.0, 300.0), (300.0, 40_000.0), (200.0, 80.0)] {
+        for ecran in ECRANS {
+            let mut store = Store::new("test");
+            let m = Annotation::membrane("m", 900.0, -700.0, l, h);
+            store.project.boards[0].annotations.push(m);
+            let b = store.bornes_vues("main").expect("des bornes");
+            let mb = une_image(&mut store, ecran, (0.3, 0.0, 0.0), &mut None).mb;
+            let (px, un) = (f64::from(mb.scale), 0.01);
+            let marges = [
+                (b.left - mb.min_x, mb.max_x - b.right()),
+                (b.top - mb.min_y, mb.max_y - b.bottom()),
+            ];
+            for (avant, apres) in marges {
+                assert!(avant > 0.0, "{l} × {h} : coupé au bord");
+                assert!(((avant - apres) * px).abs() < un, "{l} × {h} : de travers");
+            }
+        }
+    }
+}
+
+/// **🐞 232 — un autre tableau a sa carte**, même à document égal : le cadrage n'est plus dans la
+/// clé, le tableau l'est.
+#[test]
+fn bug_232_un_autre_tableau_refait_la_carte() {
+    let (mut store, mut cache) = (tableau(12), None);
+    let mut autre = store.project.boards[0].clone();
+    autre.id = "autre".into();
+    autre.annotations.truncate(3);
+    store.project.boards.push(autre);
+    let vue = (0.3, 7_000.0, 5_000.0);
+    let ici = une_image(&mut store, ECRANS[1], vue, &mut cache);
+    store.project.active_board_id = "autre".into();
+    let la = une_image(&mut store, ECRANS[1], vue, &mut cache);
+    assert!(
+        ici.tampons[1].0.data() != la.tampons[1].0.data(),
+        "la carte montre encore l'autre tableau"
+    );
 }
 
 /// **🐞 123 : un clic sur la carte vise ce qu'elle montre.** La carte place un point avec une seule

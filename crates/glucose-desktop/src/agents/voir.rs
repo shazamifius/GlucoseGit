@@ -57,23 +57,50 @@ pub fn image_pour_une_ia(
     objets: &Objets,
     cote: Option<u32>,
 ) -> Result<(Json, Vec<u8>, &'static str), String> {
-    let porte = crate::renderer::atelier::admission::de_la_machine();
-    let pyramide = crate::renderer::atelier::decoder(src, Some(objets), porte).ok_or(
-        "cette photo ne se lit pas : son fichier manque, ou Glucose ne sait pas la décoder",
-    )?;
+    use crate::renderer::atelier;
+    let porte = atelier::admission::de_la_machine();
+    let video = atelier::est_une_video(src, Some(objets));
+    let pyramide = match video {
+        true => atelier::par_son_image_fixe(src, Some(objets), porte),
+        false => atelier::decoder(src, Some(objets), porte),
+    }
+    .ok_or_else(|| pourquoi_illisible(src, objets, video))?;
     let (nl, nh) = pyramide.dimensions_natives();
     let (l, h) = taille_pour((nl, nh), cote);
     let reduite = reduire(&pyramide, (l, h)).ok_or("cette photo ne se réduit pas")?;
     let (octets, sorte) =
         encoder(&reduite, pyramide.opaque()).ok_or("cette photo ne s'encode pas")?;
     let n = |x: u32| Json::Nombre(f64::from(x));
-    let dit = Json::objet([
+    let mut dit = vec![
         ("largeur", n(l)),
         ("hauteur", n(h)),
         ("native", Json::Liste(vec![n(nl), n(nh)])),
         ("type", Json::from(sorte)),
-    ]);
-    Ok((dit, octets, sorte))
+    ];
+    if video {
+        dit.push(("video", Json::from("ceci est sa première image")));
+    }
+    Ok((Json::objet(dit), octets, sorte))
+}
+
+/// **Pourquoi elle ne se voit pas** (🐞 233) : ses octets manquent sur cet appareil, ou ils y sont et
+/// ne se décodent pas. Les deux dits d'une seule phrase, une vidéo de son téléphone, arrivée
+/// entière, passait pour une photo perdue.
+fn pourquoi_illisible(src: &str, objets: &Objets, video: bool) -> String {
+    let Some(octets) = objets.lire(src).map(|o| o.len()) else {
+        return "ses octets ne sont pas sur cet appareil : son fichier manque, ou ils ne sont pas \
+                encore arrivés"
+            .into();
+    };
+    match video {
+        true => format!(
+            "c'est une vidéo, là en entier ({octets} octets), mais cet appareil ne sait pas en lire \
+             la première image"
+        ),
+        false => format!(
+            "ses octets sont là ({octets}), mais Glucose ne sait pas les décoder en image"
+        ),
+    }
 }
 
 /// Réduite à `(l, h)` depuis le plus petit niveau de la pyramide qui la couvre : moins de pixels à

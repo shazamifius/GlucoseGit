@@ -242,7 +242,8 @@ const OUTILS: &[(&str, &str, &str)] = &[
         "Montre une photo du tableau (id) : l'image elle-même, à la taille qu'un modèle de Claude \
          lit sans la réduire (au plus 1 568 px de long et 1 568 jetons), avec sa taille vraie \
          (native). « cote » en demande une autre, en pixels de son plus long côté — plus petite \
-         pour un coup d'œil. Pour une capture d'écran, un schéma, ce qu'un texte ne dit pas.",
+         pour un coup d'œil. D'une vidéo, sa première image (video). Pour une capture d'écran, un \
+         schéma, ce qu'un texte ne dit pas.",
         r##"{"type":"object","properties":{"id":{"type":"string","description":"la photo à voir"},"tableau":{"type":"string","description":"identifiant d'un tableau ; par défaut celui qu'il regarde"},"cote":{"type":"number","description":"le plus long côté voulu, en pixels"}},"required":["id"]}"##,
     ),
     (

@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "🐞 232 la vue rentre dans le cadrage",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": ".unwrap_or_else(|| MondeRect::new(cam_left, cam_top, vp_w, vp_h));",
+  "apres": ".unwrap_or_else(|| MondeRect::new(cam_left, cam_top, vp_w, vp_h))\n        .union(MondeRect::new(cam_left, cam_top, vp_w, vp_h));",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_232"
+  ]
+ },
+ {
+  "nom": "🐞 232 le rectangle de la vue sort de la carte",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "let coupe = |v: f64| v.clamp(f64::from(min), f64::from(max)) as f32;",
+  "apres": "let coupe = |v: f64| v as f32;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_232"
+  ]
+ },
+ {
+  "nom": "🐞 232 une vue dehors n'a pas sa marque pleine",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "let boites = if a_cote || au_dela || ",
+  "apres": "let boites = if (a_cote && au_dela && false) || ",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_232"
+  ]
+ },
+ {
+  "nom": "🐞 232 un autre tableau garde l'ancienne carte",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "tableau: store.active_board()?.id.clone(),",
+  "apres": "tableau: String::new(),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_232"
+  ]
+ },
+ {
+  "nom": "🐞 232 le contenu n'est plus au milieu",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "let gauche = contenu.left - (large - contenu.width) / 2.0;",
+  "apres": "let gauche = contenu.left - (large - contenu.width);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_232"
+  ]
+ },
+ {
+  "nom": "🐞 123 le clic étire l'axe qui a du jeu",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "(min + f64::from((v - bord - pad) / mb.scale)).clamp(min, max)",
+  "apres": "(min + f64::from((v - bord - pad) / mb.scale) * 1.1).clamp(min, max)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_123"
+  ]
+ },
+ {
+  "nom": "🐞 233 une vidéo ne se dit plus vidéo",
+  "fichier": "crates/glucose-desktop/src/agents/voir.rs",
+  "avant": "let video = atelier::est_une_video(src, Some(objets));",
+  "apres": "let video = atelier::est_une_video(src, Some(objets)) && false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_233"
+  ]
+ },
+ {
+  "nom": "🐞 233 une absente passe pour illisible",
+  "fichier": "crates/glucose-desktop/src/agents/voir.rs",
+  "avant": "objets.lire(src).map(|o| o.len())",
+  "apres": "Some(objets.lire(src).map_or(0, |o| o.len()))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "bug_233"
+  ]
+ }
+]

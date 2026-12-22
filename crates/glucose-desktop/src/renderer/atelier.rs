@@ -55,7 +55,7 @@ use super::photo::{Pyramide, Retour, Transit};
 use crate::persist::objets::Parole;
 pub use ouvrier::decoder_les_octets;
 use ouvrier::ouvrier;
-pub(crate) use ouvrier::{decoder, encoder_en_png};
+pub(crate) use ouvrier::{decoder, encoder_en_png, est_une_video, par_son_image_fixe};
 
 /// Ce qu'un atelier prête à un autre : où lire les octets des images, et ses aperçus.
 #[derive(Clone, Default)]

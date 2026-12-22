@@ -31,7 +31,6 @@
 
 use super::{breadcrumb, minimap, rail, UiState};
 use crate::params::Pointer;
-use crate::portee::Portee;
 use crate::present::scene_gpu::Pose;
 use crate::renderer::voies::APoser;
 use crate::renderer::zone::Rectangle;
@@ -51,10 +50,6 @@ pub enum Morceau<'a> {
         dessins: u64,
         pixmap: &'a Rc<Pixmap>,
         origine: (f32, f32),
-        /// **Son échelle à la pose** : 1, il se pose pixel pour pixel ; moins, réduit — le contenu
-        /// de la minimap quand la vue déborde du document (🐞 113) —, lissé, à une position qui
-        /// n'est pas arrondie : il glisse au lieu de sauter d'un pixel à l'autre.
-        echelle: f32,
         melange: Melange,
     },
     /// Des filets sur la grille de pixels : le rectangle de la vue, sur la minimap.
@@ -65,27 +60,6 @@ impl Morceau<'_> {
     /// **La voie processeur** : le morceau composé dans le tampon de l'image.
     pub fn poser(&self, pixmap: &mut PixmapMut) {
         match self {
-            Self::Tampon {
-                pixmap: tampon,
-                origine,
-                echelle,
-                melange,
-                ..
-            } if *echelle != 1.0 => {
-                let mode = match melange {
-                    Melange::Remplacer => tiny_skia::BlendMode::Source,
-                    Melange::Composer => tiny_skia::BlendMode::SourceOver,
-                };
-                let paint = tiny_skia::PixmapPaint {
-                    quality: tiny_skia::FilterQuality::Bilinear,
-                    blend_mode: mode,
-                    ..Default::default()
-                };
-                let (k, (x, y)) = (*echelle, *origine);
-                let t = tiny_skia::Transform::from_row(k, 0.0, 0.0, k, x, y);
-                let source: &Pixmap = tampon;
-                pixmap.poser((0, 0), source.as_ref(), &paint, t);
-            }
             Self::Tampon {
                 pixmap: tampon,
                 origine,
@@ -207,22 +181,19 @@ impl ChromeConfiee {
                 dessins,
                 pixmap,
                 origine,
-                echelle,
                 ..
             } => {
                 let cle = format!("chrome:{nom}@{dessins}");
-                // Réduit (🐞 113), il se pose où il tombe : arrondir le ferait sauter d'un pixel.
-                let place = |v: f32| if echelle == 1.0 { v.round() } else { v };
                 // La position que la voie processeur emploie : arrondie, d'où le chemin exact
                 // (`composition::poser`). Le mélange n'a pas à suivre : la carte compose tout,
                 // et la bande, qui remplace, est opaque.
                 let pose = Pose {
                     net: false,
                     gris: false,
-                    x: place(origine.0),
-                    y: place(origine.1),
-                    largeur: pixmap.width() as f32 * echelle,
-                    hauteur: pixmap.height() as f32 * echelle,
+                    x: origine.0.round(),
+                    y: origine.1.round(),
+                    largeur: pixmap.width() as f32,
+                    hauteur: pixmap.height() as f32,
                     opacite: 1.0,
                     angle: 0.0,
                     fenetre: Pose::TOUT,

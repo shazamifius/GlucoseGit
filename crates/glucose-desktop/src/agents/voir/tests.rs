@@ -126,6 +126,31 @@ fn mcp_voir_l_image_envoyee_est_la_photo() {
     assert!(image_pour_une_ia("collee:absente", &objets, None).is_err());
 }
 
+/// **🐞 233 — une photo qui ne se voit pas dit pourquoi** : absente de cet appareil, ou là et
+/// illisible ; et une vidéo se dit vidéo. Sa capture du 22/12 était une vidéo de 20 Mo, entière :
+/// « son fichier manque, ou Glucose ne sait pas la décoder » la faisait chercher comme perdue.
+#[test]
+fn bug_233_une_photo_illisible_dit_pourquoi() {
+    let faute = |octets: Option<&[u8]>| {
+        let objets = octets.map_or_else(Objets::nouveau, |o| objets_avec("collee:x", o.to_vec()));
+        image_pour_une_ia("collee:x", &objets, None).expect_err("rien à voir")
+    };
+    let absente = faute(None);
+    assert!(
+        absente.contains("ne sont pas sur cet appareil"),
+        "{absente}"
+    );
+    let abimee = faute(Some(b"ni une photo, ni rien"));
+    assert!(abimee.contains("sont là (21)"), "{abimee}");
+    assert!(!abimee.contains("vidéo"), "{abimee}");
+    // L'en-tête d'une vidéo, et rien derrière : aucun système n'en lit d'image.
+    let video = faute(Some(b"\0\0\0\x18ftypmp42\0\0\0\0isommp42"));
+    assert!(
+        video.contains("c'est une vidéo, là en entier (24 octets)"),
+        "{video}"
+    );
+}
+
 /// **Par la porte, comme un agent** : l'appel passe par la boîte et son accord, la photo se lit
 /// sur un fil, et la réponse porte ce qu'elle est puis l'image elle-même.
 #[test]

@@ -1,5 +1,5 @@
 //! **Le fond de la minimap** : son cadre, puis ce qu'elle montre du contenu, chacun dans son tampon
-//! (🐞 113, fiche 345) : le contenu, étiré pendant un mouvement, ne refait pas le cadre.
+//! (🐞 184) : un contenu qui change ne refait pas le cadre.
 
 use super::{Cadrage, MinimapBounds};
 use crate::portee::Portee;
@@ -232,8 +232,7 @@ fn dessine_les_dossiers(
 
 /// **Dessine le fond de la minimap** — tout sauf le rectangle de la vue — en deux tampons de la
 /// taille de la vignette, aux coordonnées de son coin : le cadre (son fond plein, sa bordure), qui se
-/// pose tel quel ; le contenu, sur un fond transparent, au cadrage de `mb`, que la pose étire vers
-/// celui de la carte tant qu'elle bouge ([`super::pose_du_contenu`]).
+/// pose tel quel ; le contenu, sur un fond transparent, au cadrage de `mb`.
 pub(super) fn dessine_fond(
     store: &Store,
     (theme, sens): (&Theme, &SensDesTextes),

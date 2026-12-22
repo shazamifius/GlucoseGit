@@ -297,7 +297,9 @@ fn test_les_definitions_de_reference_incluent_la_4k() {
 /// niveau sur 255 au plus (1688-1710 × 826-841) ; mesuré, pas supposé.
 /// **Puis, le 22/12** (🐞 230, fiche 483) : la barre de la citation est d'un seul tenant, son filet a disparu et son bas
 /// tombe sur un pixel entier — 4 pixels (1284-1285 × 169 et 208) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN: &str = "f3aa2edc6ee41121";
+/// **Puis, le 22/12** (🐞 232, fiche 487) : la mini-carte ne cadre que le contenu, au milieu — 6 448 pixels, tous
+/// dans la mini-carte (1619-1785 × 784-863) ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN: &str = "626845e43a495e6d";
 
 #[test]
 fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
@@ -436,7 +438,9 @@ fn test_l_empreinte_de_la_scene_temoin_n_a_pas_change() {
 /// dans la mini-carte (1645-1744 × 798-855) ; regardée avant/après.
 /// **Puis, le 22/12** (🐞 230, fiche 483) : la barre de la citation est d'un seul tenant, son filet a disparu et son bas
 /// tombe sur un pixel entier — 4 pixels (1284-1285 × 169 et 208) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN_SELECTION: &str = "f6bf748976d8ecd1";
+/// **Puis, le 22/12** (🐞 232, fiche 487) : la mini-carte ne cadre que le contenu, au milieu — 6 743 pixels, tous
+/// dans la mini-carte (1619-1785 × 784-863) ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN_SELECTION: &str = "2ac6f3bbe9fd3267";
 
 #[test]
 fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
@@ -571,7 +575,9 @@ fn test_l_empreinte_de_la_scene_selectionnee_n_a_pas_change() {
 /// distance du bord droit que le libellé du gauche. Regardé.
 /// **Puis, le 22/12** (🐞 230, fiche 483) : la barre de la citation est d'un seul tenant, son filet a disparu et son bas
 /// tombe sur un pixel entier — 4 pixels (1284-1285 × 169 et 208) ; regardée avant/après, agrandie.
-const EMPREINTE_TEMOIN_MENU: &str = "9372fb1e9364eb96";
+/// **Puis, le 22/12** (🐞 232, fiche 487) : la mini-carte ne cadre que le contenu, au milieu — 6 743 pixels, tous
+/// dans la mini-carte (1619-1785 × 784-863) ; regardée avant/après, agrandie.
+const EMPREINTE_TEMOIN_MENU: &str = "4e9008d4e51e5531";
 
 #[test]
 fn test_l_empreinte_du_menu_contextuel_n_a_pas_change() {

@@ -206,7 +206,7 @@ fn debut(src: &str, objets: Option<&crate::persist::objets::Objets>, n: usize) -
 }
 
 /// **Ces octets sont-ils une vidéo ?** À leur début seulement (VIDEO-1, fiche 169).
-fn est_une_video(src: &str, objets: Option<&crate::persist::objets::Objets>) -> bool {
+pub(crate) fn est_une_video(src: &str, objets: Option<&crate::persist::objets::Objets>) -> bool {
     use crate::renderer::video::signature;
     debut(src, objets, signature::LONGUEUR).is_some_and(|d| signature::est_video(&d))
 }
@@ -214,7 +214,7 @@ fn est_une_video(src: &str, objets: Option<&crate::persist::objets::Objets>) -> 
 /// **L'image fixe d'une vidéo**, en pyramide : sa première image, décodée par le système. La
 /// pyramide entre par l'admission, comme un décodage ; le décodeur du système, lui, n'y passe
 /// pas — il ne dit sa taille qu'en ayant décodé.
-fn par_son_image_fixe(
+pub(crate) fn par_son_image_fixe(
     src: &str,
     objets: Option<&crate::persist::objets::Objets>,
     porte: &admission::Admission,

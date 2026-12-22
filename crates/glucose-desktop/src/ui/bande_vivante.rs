@@ -151,7 +151,6 @@ pub(super) fn morceau(ui: &UiState) -> Option<super::chrome::Morceau<'_>> {
         dessins: bv.dessins,
         pixmap: bv.pixmap.as_ref()?,
         origine: bv.origine,
-        echelle: 1.0,
         melange: glucose_core::report::Melange::Composer,
     })
 }

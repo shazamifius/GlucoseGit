@@ -426,7 +426,6 @@ pub(super) fn morceau(ui: &UiState) -> Option<super::chrome::Morceau<'_>> {
         dessins: cache.dessins,
         pixmap: &cache.pixmap,
         origine: cache.origine,
-        echelle: 1.0,
         melange: Melange::Composer,
     })
 }

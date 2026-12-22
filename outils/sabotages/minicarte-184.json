@@ -22,8 +22,8 @@
   {
     "nom": "🐞 184 — le cadre suit le compteur du contenu",
     "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
-    "avant": "\"minimap\",\n            c.dessins_du_cadre,",
-    "apres": "\"minimap\",\n            c.dessins,",
+    "avant": "tampon(\"minimap\", c.dessins_du_cadre,",
+    "apres": "tampon(\"minimap\", c.dessins,",
     "cmd": [
       "bash",
       "outils/borne.sh",
