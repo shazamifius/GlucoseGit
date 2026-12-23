@@ -36,6 +36,7 @@ const SANS_LES_LIRE: Reponse = Reponse::Choix(1);
 const INTROUVABLE: &str = "fichier introuvable";
 const DEHORS: &str = "fichier hors du dossier choisi, pas ouvert";
 const TROP_DE_TEXTE: &str = "fichier de trop pour la mémoire, pas ouvert";
+const PARTIE_INTROUVABLE: &str = "section introuvable, le fichier vient en entier";
 
 /// Est-ce un canevas, à son nom ?
 pub fn est_un_canevas(chemin: &Path) -> bool {
@@ -92,14 +93,13 @@ fn resoudre(dossier: &Path, nomme: &str) -> Result<PathBuf, &'static str> {
 /// Ce que porte un fichier du canevas.
 #[derive(Clone)]
 enum Lu {
-    /// Son texte, et le premier nœud qui le porte : les suivants sont ses miroirs.
-    Texte(String, String),
+    Texte(String),
     Photo(u32, u32),
     /// Rien qui se montre : une tuile y mènera.
     Autre,
 }
 
-fn lire_un_fichier(chemin: &Path, id: &str) -> Lu {
+fn lire_un_fichier(chemin: &Path) -> Lu {
     let nom = file_name_of(chemin);
     let texte = match file_kind::readable(&nom) {
         // Une note entre telle quelle : ni le nom de son fichier, ni l'en-tête de notre copie.
@@ -108,7 +108,7 @@ fn lire_un_fichier(chemin: &Path, id: &str) -> Lu {
         None => None,
     };
     match (texte, crate::dimensions::dimensions_du_fichier(chemin)) {
-        (Some(t), _) => Lu::Texte(t, id.to_string()),
+        (Some(t), _) => Lu::Texte(t),
         (None, Ok((l, h))) => Lu::Photo(l, h),
         (None, Err(_)) => Lu::Autre,
     }
@@ -130,18 +130,37 @@ fn note_du_fichier(chemin: &Path) -> Option<String> {
     })
 }
 
+/// **Ce que ce nœud montre de son fichier** : la partie qu'il nomme, elle seule. Introuvable — la note a
+/// changé, ou ce n'est pas une note —, tout vient, et se compte.
+fn prendre_la_partie(lu: Lu, f: &mut FichierNomme, c: &mut Canevas) -> Lu {
+    let Some(sous) = &f.partie else {
+        return lu;
+    };
+    let prise = match &lu {
+        Lu::Texte(t) => json_canvas::partie(t, sous),
+        _ => None,
+    };
+    prise.map(Lu::Texte).unwrap_or_else(|| {
+        f.partie = None;
+        *c.omis.entry(PARTIE_INTROUVABLE).or_insert(0) += 1;
+        lu
+    })
+}
+
 /// **Les fichiers du canevas, lus** dans ce dossier (`None` : aucun ne se lit) — chacun une fois.
 fn lire_les_fichiers(c: &mut Canevas, dossier: Option<&Path>) -> Vec<Ne> {
     let mut lus: HashMap<PathBuf, Lu> = HashMap::new();
+    // Le premier nœud qui montre ce texte, tout ou partie : les suivants sont ses miroirs.
+    let mut premiers: HashMap<(PathBuf, Option<String>), String> = HashMap::new();
     let mut texte = 0usize;
     let mut nes = Vec::new();
-    for f in std::mem::take(&mut c.fichiers) {
+    for mut f in std::mem::take(&mut c.fichiers) {
         let place = dossier.map(|d| resoudre(d, &f.chemin));
         let lu = place.map(|p| {
             let chemin = p?;
-            let neuf = || lire_un_fichier(&chemin, f.carte.id());
+            let neuf = || lire_un_fichier(&chemin);
             let lu = lus.entry(chemin.clone()).or_insert_with(neuf);
-            if let Lu::Texte(t, _) = &*lu {
+            if let Lu::Texte(t) = &*lu {
                 texte = texte.saturating_add(t.len());
                 if texte > TEXTE_MAX {
                     return Err(TROP_DE_TEXTE);
@@ -150,13 +169,19 @@ fn lire_les_fichiers(c: &mut Canevas, dossier: Option<&Path>) -> Vec<Ne> {
             Ok((chemin, lu.clone()))
         });
         nes.push(match lu {
-            Some(Ok((chemin, lu))) => poser(f, &chemin, lu),
+            Some(Ok((chemin, lu))) => {
+                let lu = prendre_la_partie(lu, &mut f, c);
+                let id = f.carte.id().to_string();
+                let premier = premiers.entry((chemin.clone(), f.partie.clone()));
+                let premier = premier.or_insert_with(|| id.clone()).clone();
+                poser(f, &chemin, lu, Some(premier).filter(|p| *p != id))
+            }
             // Son nom, à sa place : ses flèches tiennent.
             pas_ouvert => {
                 if let Some(Err(pourquoi)) = pas_ouvert {
                     *c.omis.entry(pourquoi).or_insert(0) += 1;
                 }
-                let nom = f.chemin.clone();
+                let nom = f.chemin.clone() + f.partie.as_deref().unwrap_or_default();
                 f.en_tuile(nom, None, HABIT)
             }
         });
@@ -167,7 +192,7 @@ fn lire_les_fichiers(c: &mut Canevas, dossier: Option<&Path>) -> Vec<Ne> {
 /// L'habit d'une tuile, son fond et son encre : le neutre d'un fichier qu'on dépose.
 const HABIT: (&str, &str) = ("#1a1a2e", "#cccccc");
 
-fn poser(f: FichierNomme, chemin: &Path, lu: Lu) -> Ne {
+fn poser(f: FichierNomme, chemin: &Path, lu: Lu, miroir: Option<String>) -> Ne {
     // Le chemin d'abord ; le registre des objets donnera sa clé à une photo (`poser_le_canevas`).
     let source = chemin.to_string_lossy().into_owned();
     match lu {
@@ -176,10 +201,7 @@ fn poser(f: FichierNomme, chemin: &Path, lu: Lu) -> Ne {
             let nom = file_name_of(chemin);
             f.en_tuile(nom, Some(source), HABIT)
         }
-        Lu::Texte(t, premier) => {
-            let miroir = Some(premier).filter(|p| p != f.carte.id());
-            f.en_texte(t, miroir)
-        }
+        Lu::Texte(t) => f.en_texte(t, miroir),
     }
 }
 

@@ -10,7 +10,8 @@
 //! | `text`, `link` | un texte ; un post-it si Glucose l'a écrit ainsi (`glucose.sorte`) |
 //! | `file` | [`FichierNomme`] : l'application y met son texte, sa photo ou sa tuile |
 //! | `group` | une membrane ; ce qu'elle entoure en entier est dedans |
-//! | arête | une flèche ; pointe aux deux bouts, elle est à double sens |
+//! | arête | une flèche ; pointe aux deux bouts, elle est à double sens. Le côté où elle s'attache
+//!   (`fromSide`, `toSide`) ne se garde ni ne se compte : Glucose le choisit, ses deux bouts restent |
 //! | couleur `"1"` à `"6"` | la teinte qu'Obsidian leur donne (la norme n'en fixe aucune) |
 //!
 //! Le fichier vient d'un inconnu possible : rien ici ne panique ni ne descend la pile, et un nœud
@@ -25,11 +26,16 @@ use crate::types::{
 };
 use std::collections::{BTreeMap, HashMap};
 
+mod partie;
+pub use partie::partie;
+
 /// **Un fichier que le canevas nomme**, et la carte vide qui tient sa place. Le chemin est tel
 /// qu'écrit : c'est à qui l'ouvre de vérifier qu'il reste dans le dossier choisi.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FichierNomme {
     pub chemin: String,
+    /// La partie de la note qu'il montre ([`partie`](partie())), telle qu'écrite ; `None` : tout.
+    pub partie: Option<String>,
     pub carte: Annotation,
 }
 
@@ -109,8 +115,7 @@ pub const SANS_BOUTS: &str = "flèche dont un bout n'existe pas";
 pub const SANS_POINTE: &str = "trait sans pointe, devenu une flèche";
 pub const COULEUR_INCONNUE: &str = "couleur illisible";
 pub const FOND_DE_GROUPE: &str = "image de fond d'un groupe";
-pub const PARTIE_DE_FICHIER: &str = "renvoi à une partie d'un fichier (il est lu en entier)";
-pub const COTE_D_ATTACHE: &str = "côté d'attache d'une flèche (Glucose le choisit)";
+pub const MISE_EN_FORME: &str = "mise en forme ajoutée par un greffon d'Obsidian";
 
 /// **Ce qu'un fichier nommé est devenu** : une carte, ou une photo dont `src` dit où la lire.
 #[derive(Debug, Clone, PartialEq)]
@@ -169,6 +174,16 @@ fn couleur(v: &Valeur, omis: &mut Omis) -> Option<String> {
         omettre(omis, COULEUR_INCONNUE);
     }
     lue
+}
+
+/// La forme, le bord ou le trait qu'un greffon a donnés à ce nœud ou à cette arête (Advanced Canvas :
+/// `styleAttributes`). Vide ou tout à `null`, il n'a rien changé : rien ne se perd.
+fn mise_en_forme(v: &Valeur, omis: &mut Omis) {
+    if let Some(Valeur::Carte(m)) = v.champ("styleAttributes") {
+        if m.values().any(|x| !matches!(x, Valeur::Nul)) {
+            omettre(omis, MISE_EN_FORME);
+        }
+    }
 }
 
 /// Ce nom, ou le premier libre qui le suit.
@@ -287,6 +302,7 @@ impl Lecture {
             self.boites.contains_key(n)
         });
         let teinte = couleur(v, &mut self.omis);
+        mise_en_forme(v, &mut self.omis);
         let post_it = de_glucose(v, "sorte") == Some("sticky");
         let une_carte = |texte: String, teinte| {
             let mut a = carte(id, texte, r, teinte, post_it);
@@ -303,11 +319,10 @@ impl Lecture {
                 self.cartes.push((une_carte(t, teinte), r));
             }
             Some("file") => {
-                if v.champ("subpath").is_some() {
-                    omettre(&mut self.omis, PARTIE_DE_FICHIER);
-                }
+                let sous = v.texte("subpath").filter(|s| !s.is_empty());
                 self.fichiers.push(FichierNomme {
                     chemin: v.texte("file").unwrap_or_default().to_string(),
+                    partie: sous.map(str::to_string),
                     carte: une_carte(String::new(), teinte),
                 });
             }
@@ -373,9 +388,7 @@ impl Lecture {
         if !au_debut && !au_bout {
             omettre(&mut self.omis, SANS_POINTE);
         }
-        if v.champ("fromSide").is_some() || v.champ("toSide").is_some() {
-            omettre(&mut self.omis, COTE_D_ATTACHE);
-        }
+        mise_en_forme(v, &mut self.omis);
         // Une pointe au seul départ : la même flèche, lue dans l'autre sens.
         let (de, vers) = if au_debut && !au_bout {
             (vers, de)

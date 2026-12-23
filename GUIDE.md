@@ -43,7 +43,7 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
-| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un onglet neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Ce qui n'a pas d'équivalent est compté et dit |
+| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un onglet neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un nœud qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |
 | **Un domaine en double à l'import** | un document importé peut porter un domaine du même nom qu'un des tiens. Né du même domaine, il le rejoint ; né ailleurs, Glucose demande si c'est le même sujet, et rien n'entre avant ta réponse. « Non » te fait préciser le mot |
 
 Les signets sont propres à chaque tableau et s'enregistrent avec le document. Les chiffres

@@ -1,0 +1,326 @@
+[
+ {
+  "nom": "507 — une section déborde sur la suivante",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "|(_, n, _)| *n <= niveau",
+  "apres": "|(_, n, _)| *n < niveau",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — un titre de code compte",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "(None, Some(_)) => code = barriere,",
+  "apres": "(None, Some(_)) => code = None,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — la ponctuation d'un titre compte",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "titre.chars().filter(|c| c.is_alphanumeric())",
+  "apres": "titre.chars().filter(|c| !c.is_whitespace())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — un titre tout en signes ne se trouve pas",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "        return titre.trim().into();",
+  "apres": "        return String::new();",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — un chemin de titres s'arrête au premier",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "    for voulu in voulus {",
+  "apres": "    for voulu in voulus.take(1) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — une fin de nom suffit à un bloc",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "(reste.is_empty() || reste.ends_with(char::is_whitespace)).then(",
+  "apres": "(!marque.is_empty()).then(",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — un sous-point se perd",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "retrait(l) > retrait(&reste)",
+  "apres": "retrait(l) < retrait(&reste)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — une année est un point de liste",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": "apres_le_nombre.starts_with(['.', ')'])",
+  "apres": "!apres_le_nombre.is_empty()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — un paragraphe perd ses lignes d'avant",
+  "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
+  "avant": ".rev().find(bord).map_or(0, |i| i + 1)",
+  "apres": ".rev().find(bord).map_or(0, |_| fin)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "partie_507"
+  ]
+ },
+ {
+  "nom": "507 — un renvoi vide est une partie",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "v.texte(\"subpath\").filter(|s| !s.is_empty())",
+  "apres": "v.texte(\"subpath\")",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "507 — un greffon qui n'a rien changé se dit",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "m.values().any(|x| !matches!(x, Valeur::Nul))",
+  "apres": "m.values().all(|x| !matches!(x, Valeur::Nul))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "507 — la mise en forme d'une flèche se perd en silence",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "        mise_en_forme(v, &mut self.omis);\n        // Une pointe",
+  "apres": "        // Une pointe",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "507 — la mise en forme d'un nœud se perd en silence",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "        mise_en_forme(v, &mut self.omis);\n        let post_it",
+  "apres": "        let post_it",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "507 — la note vient en entier",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "Lu::Texte(t) => json_canvas::partie(t, sous),",
+  "apres": "Lu::Texte(_) if sous.is_empty() => None,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_507"
+  ]
+ },
+ {
+  "nom": "507 — une section introuvable se tait",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "        *c.omis.entry(PARTIE_INTROUVABLE).or_insert(0) += 1;\n",
+  "apres": "        let _ = &c;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_507"
+  ]
+ },
+ {
+  "nom": "507 — deux sections d'une note sont des miroirs",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "premiers.entry((chemin.clone(), f.partie.clone()))",
+  "apres": "premiers.entry((chemin.clone(), None::<String>))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_507"
+  ]
+ },
+ {
+  "nom": "507 — une section introuvable n'est plus le miroir de sa note",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "        f.partie = None;\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_507"
+  ]
+ },
+ {
+  "nom": "507 — la tuile perd le renvoi",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "f.chemin.clone() + f.partie.as_deref().unwrap_or_default()",
+  "apres": "f.chemin.clone()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_507"
+  ]
+ }
+]

@@ -18,14 +18,14 @@ const D_OBSIDIAN: &str = r##"{
 		{"id":"g1","type":"group","x":-100,"y":-100,"width":1000,"height":800,"label":"Cours","color":"4"},
 		{"id":"g2","type":"group","x":0,"y":0,"width":400,"height":300,"label":"Eau","background":"mer.png"},
 		{"id":"t1","type":"text","text":"# L'eau\n\nH₂O","x":10,"y":20,"width":250,"height":60,"color":"1"},
-		{"id":"t2","type":"text","text":"à cheval","x":700,"y":20,"width":250,"height":60},
+		{"id":"t2","type":"text","text":"à cheval","x":700,"y":20,"width":250,"height":60,"styleAttributes":{}},
 		{"id":"f1","type":"file","file":"notes/eau.md","subpath":"#Cycle","x":10,"y":100,"width":200,"height":100,"color":"#ABC"},
-		{"id":"l1","type":"link","url":"https://exemple.fr/a","x":500,"y":10,"width":300,"height":200},
+		{"id":"l1","type":"link","url":"https://exemple.fr/a","x":500,"y":10,"width":300,"height":200,"styleAttributes":{"shape":"pill","border":null}},
 		{"id":"x1","type":"nouveau","x":0,"y":0,"width":1,"height":1},
 		{"id":"x2","type":"text","text":"sans place"}
 	],
 	"edges":[
-		{"id":"e1","fromNode":"t1","fromSide":"right","toNode":"f1","toSide":"left","label":"voir","color":"6"},
+		{"id":"e1","fromNode":"t1","fromSide":"right","toNode":"f1","toSide":"left","label":"voir","color":"6","styleAttributes":{"path":null}},
 		{"id":"e2","fromNode":"t1","toNode":"t2","fromEnd":"arrow"},
 		{"id":"e3","fromNode":"t1","toNode":"t2","fromEnd":"arrow","toEnd":"none"},
 		{"id":"e4","fromNode":"t1","toNode":"t2","toEnd":"none"},
@@ -68,6 +68,7 @@ fn canevas_1_chaque_sorte_d_obsidian_devient_son_equivalent() {
     assert_eq!(c.fichiers.len(), 1);
     let f = &c.fichiers[0];
     assert_eq!((f.carte.id(), f.chemin.as_str()), ("f1", "notes/eau.md"));
+    assert_eq!(f.partie.as_deref(), Some("#Cycle"));
     assert_eq!(f.carte.couleur_propre(), Some("#ABC"));
 }
 
@@ -127,8 +128,7 @@ fn canevas_4_ce_qui_ne_passe_pas_se_dit() {
         SANS_BOUTS,
         SANS_POINTE,
         FOND_DE_GROUPE,
-        PARTIE_DE_FICHIER,
-        COTE_D_ATTACHE,
+        MISE_EN_FORME,
     ];
     assert_eq!(
         lu(D_OBSIDIAN).omis,
@@ -139,6 +139,23 @@ fn canevas_4_ce_qui_ne_passe_pas_se_dit() {
         {"id":"b","type":"text","text":"","x":0,"y":0,"width":9,"height":9,"color":"7"}]}"##,
     );
     assert_eq!(c.omis, [(COULEUR_INCONNUE, 2)].into());
+}
+
+/// **Un canevas ordinaire ne dit rien** : Obsidian écrit un côté d'attache à chaque flèche, et le dire à
+/// chaque import cachait les vraies pertes (fiche 507). Une flèche qu'un greffon a habillée se compte.
+#[test]
+fn canevas_507_rien_de_perdu_rien_de_dit() {
+    let avec = |habit: &str| {
+        lu(&format!(
+            r#"{{"nodes":[{{"id":"a","type":"file","file":"a.md","subpath":"","x":0,"y":0,"width":9,"height":9}},
+            {{"id":"b","type":"text","text":"","x":0,"y":0,"width":9,"height":9}}],
+            "edges":[{{"id":"e","fromNode":"a","fromSide":"right","toNode":"b","toSide":"left"{habit}}}]}}"#
+        ))
+    };
+    let c = avec("");
+    assert_eq!((c.omis, &c.fichiers[0].partie), (Omis::new(), &None));
+    let habillee = avec(r#","styleAttributes":{"path":"dotted"}"#);
+    assert_eq!(habillee.omis, [(MISE_EN_FORME, 1)].into());
 }
 
 /// Un nom doublé, absent, ou porté par une arête et un nœud : rien n'est perdu, chaque nom est unique.

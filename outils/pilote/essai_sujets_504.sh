@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # **L'essai réel de « Est-ce le même sujet ? »** (fiche 504) : deux canevas qui portent les mêmes noms de domaines, importés l'un après
-# l'autre dans un vrai Glucose hors écran ; puis « choisir tout ce qui est relié », et un dossier de photos gardé. Les captures se regardent.
+# l'autre dans un vrai Glucose hors écran. Les captures se regardent.
 #
 #   GLUCOSE_EXE=target/debug/glucose-desktop bash outils/pilote/essai_sujets_504.sh <dossier neuf>
 set -u
@@ -29,4 +29,3 @@ importer "$D/Cours.canvas"; p capture "$D/1-cours.png" moitie
 importer "$D/Zoo.canvas"; p capture "$D/2-question.png" moitie
 p touche Tab; p touche Return; sleep 1; p capture "$D/3-preciser.png" moitie
 p taper " serpent"; sleep 0.4; p touche Return; sleep 2; p capture "$D/4-importe.png" moitie
-p touche Escape; p ctrl a; sleep 0.3; palette "tout ce qui est relie"; p capture "$D/5-relie.png" moitie

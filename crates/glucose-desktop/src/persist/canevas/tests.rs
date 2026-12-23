@@ -45,7 +45,11 @@ fn nomme(id: &str, chemin: &str) -> FichierNomme {
         (*width, *height) = (Some(9.0), Some(9.0));
     }
     let chemin = chemin.to_string();
-    FichierNomme { chemin, carte }
+    FichierNomme {
+        chemin,
+        partie: None,
+        carte,
+    }
 }
 
 /// La boucle, jusqu'à ce que le fil ait rendu.
@@ -273,6 +277,58 @@ fn canevas_504_un_domaine_du_meme_nom_se_demande() {
         .collect();
     assert_eq!(portes.len(), 2);
     assert_eq!(portes[0], ici);
+}
+
+/// **Un renvoi à une section ne prend que cette section** (fiche 507). La même section deux fois : un miroir.
+/// Introuvable, la note vient en entier et cela se dit ; sans rien ouvrir, la tuile garde le renvoi.
+#[test]
+fn canevas_507_un_renvoi_ne_prend_que_sa_section() {
+    let (racine, canevas) = coffre("canevas-section", "");
+    let note = "# Un\nun\n\n# Deux\ndeux";
+    fs::write(racine.join("bord.md"), note).expect("écrit");
+    let ecrire = |renvois: &[(&str, &str)]| {
+        let un = |(i, (f, sous)): (usize, &(&str, &str))| {
+            format!(
+                r#"{{"id":"f{i}","type":"file","file":"{f}","subpath":"{sous}","x":{},"y":0,"width":300,"height":200}}"#,
+                i * 400
+            )
+        };
+        let tous: Vec<String> = renvois.iter().enumerate().map(un).collect();
+        fs::write(&canevas, format!("{{\"nodes\":[{}]}}", tous.join(","))).expect("écrit");
+    };
+    // Le rang du texte dont chacun est le miroir : l'import donne d'autres noms aux nœuds.
+    let miroirs = |b: &Board| -> Vec<Option<usize>> {
+        let rang = |m: &String| b.annotations.iter().position(|a| a.id() == m);
+        let un = |a: &Annotation| match a {
+            Annotation::Text { mirror_of, .. } => mirror_of.as_ref().and_then(rang),
+            _ => None,
+        };
+        b.annotations.iter().map(un).collect()
+    };
+    let mut app = GlucoseApp::new();
+    ecrire(&[("bord.md", "#Un"), ("bord.md", "#Deux"), ("bord.md", "#Un")]);
+    let b = importer(&mut app, &canevas, LIRE);
+    assert_eq!(textes(&b), ["# Un\nun", "# Deux\ndeux", "# Un\nun"]);
+    assert_eq!(miroirs(&b), [None, None, Some(0)]);
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(!dit.contains('×'), "rien de perdu : {dit}");
+
+    let renvois = [
+        ("bord.md", "#Parti"),
+        ("bord.md", ""),
+        ("eau/mer.png", "#a"),
+    ];
+    ecrire(&renvois);
+    let mut app = GlucoseApp::new();
+    let b = importer(&mut app, &canevas, LIRE);
+    assert_eq!((textes(&b), b.images.len()), (vec![note.to_string(); 2], 1));
+    assert_eq!(miroirs(&b), [None, Some(0)]);
+    let dit = app.ui.toast_message().unwrap_or_default();
+    assert!(dit.contains(&format!("2 × {PARTIE_INTROUVABLE}")), "{dit}");
+
+    let mut app = GlucoseApp::new();
+    let b = importer(&mut app, &canevas, SANS_LES_LIRE);
+    assert_eq!(textes(&b), ["bord.md#Parti", "bord.md", "eau/mer.png#a"]);
 }
 
 /// Un canevas démesuré se refuse à sa taille, sans se lire ; le même fichier nommé sans fin ne remplit
