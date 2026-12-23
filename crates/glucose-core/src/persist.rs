@@ -41,6 +41,7 @@ pub mod bytes;
 pub mod container;
 pub mod histoire;
 pub mod inflate;
+pub mod json_canvas;
 pub mod manifest;
 pub mod tauri;
 

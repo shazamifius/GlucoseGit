@@ -215,6 +215,7 @@ impl GlucoseApp {
             Suite::CopieMd | Suite::MisesAJour | Suite::Minicarte | Suite::Reglages => {
                 self.suivre_un_reglage(&suite, reponse)
             }
+            Suite::Canevas => self.repondre_au_canevas(reponse),
             Suite::Reparer => self.repondre_a_la_reparation(reponse),
             Suite::CopieDeSecours(copie) => self.repondre_a_la_copie(copie, reponse),
             Suite::Rejoindre => self.rejoindre_par_le_code(reponse, champ),

@@ -9,13 +9,16 @@
 //! * une membrane : un nœud `group`, son titre en `label`, sa couleur propre ;
 //! * une flèche entre deux de ces nœuds : une arête, son texte en `label` ; à double sens, une
 //!   pointe à chaque bout. Une flèche vers ce que la copie n'a pas (un point libre) se tait ;
+//! * ce que la norme ne dit pas — un post-it plutôt qu'un texte, la relation d'une flèche, les domaines,
+//!   les dates — tient dans une clé à nous, `glucose` ([`a_nous`]) : les autres l'ignorent,
+//!   [`crate::persist::json_canvas`] la relit ;
 //! * une photo copiée : un nœud `file` vers son fichier (un coffre Obsidian l'affiche).
 //!
 //! La spécification veut des entiers pour les positions : on arrondit. Un groupe n'y contient ses
 //! nœuds que par la géométrie — c'est déjà vrai d'une membrane de Glucose à l'œil.
 
 use crate::geometry::Rect;
-use crate::types::{Annotation, Board};
+use crate::types::{Annotation, Board, Domain, DomainAssignment, TemporalAnchor};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
@@ -38,6 +41,36 @@ fn chaine(s: &str) -> String {
     }
     sortie.push('"');
     sortie
+}
+
+/// **Notre clé, `glucose`**, prête à suivre les autres : rien, si ce nœud n'a rien de plus à dire.
+fn a_nous(
+    mut dits: Vec<String>,
+    domaines: &[DomainAssignment],
+    date: Option<&TemporalAnchor>,
+    catalogue: &[Domain],
+) -> String {
+    let nom = |d: &DomainAssignment| {
+        let n = catalogue.iter().find(|c| c.id == d.domain_id)?;
+        let nom = chaine(&n.name);
+        Some(format!("{{\"nom\":{nom},\"poids\":{}}}", d.weight))
+    };
+    let portes: Vec<String> = domaines.iter().filter_map(nom).collect();
+    if !portes.is_empty() {
+        dits.push(format!("\"domaines\":[{}]", portes.join(",")));
+    }
+    if let Some(d) = date {
+        let mot = d.label.as_deref().map(chaine);
+        let mot = mot.map_or(String::new(), |m| format!(",\"mot\":{m}"));
+        dits.push(format!(
+            "\"date\":{{\"de\":{},\"a\":{}{mot}}}",
+            d.start, d.end
+        ));
+    }
+    match dits.is_empty() {
+        true => String::new(),
+        false => format!(",\"glucose\":{{{}}}", dits.join(",")),
+    }
 }
 
 /// Les champs communs d'un nœud : identifiant, sorte, boîte en entiers.
@@ -75,7 +108,9 @@ fn le_noeud(
     a: &Annotation,
     places: &HashMap<String, Vec<String>>,
     titres: &HashMap<&str, String>,
+    catalogue: &[Domain],
 ) -> Option<String> {
+    let plus = |dits| a_nous(dits, a.domains(), a.temporal_anchor(), catalogue);
     if let Annotation::Membrane { .. } = a {
         let mut n = noeud(a, "group")?;
         let titre = titres.get(a.id()).map(String::as_str).unwrap_or("");
@@ -85,16 +120,25 @@ fn le_noeud(
         if let Some(c) = a.couleur_propre() {
             let _ = write!(n, ",\"color\":{}", chaine(c));
         }
-        return Some(n + "}");
+        return Some(n + &plus(Vec::new()) + "}");
     }
     let chemin = fichier_de(a, places)?;
     let mut n = noeud(a, "file")?;
-    let _ = write!(n, ",\"file\":{}}}", chaine(&chemin.join("/")));
-    Some(n)
+    let _ = write!(n, ",\"file\":{}", chaine(&chemin.join("/")));
+    if let Some(c) = a.couleur_propre() {
+        let _ = write!(n, ",\"color\":{}", chaine(c));
+    }
+    let post_it = matches!(a, Annotation::Sticky { .. });
+    let sorte = post_it.then(|| "\"sorte\":\"sticky\"".to_string());
+    Some(n + &plus(sorte.into_iter().collect()) + "}")
 }
 
 /// Une arête, si la flèche relie deux nœuds de la carte.
-fn l_arete(a: &Annotation, montres: &std::collections::HashSet<&str>) -> Option<String> {
+fn l_arete(
+    a: &Annotation,
+    montres: &std::collections::HashSet<&str>,
+    catalogue: &[Domain],
+) -> Option<String> {
     let Annotation::Arrow {
         id,
         source_id: Some(de),
@@ -102,6 +146,7 @@ fn l_arete(a: &Annotation, montres: &std::collections::HashSet<&str>) -> Option<
         text,
         color,
         arrow_bidirectional,
+        predicate,
         ..
     } = a
     else {
@@ -125,15 +170,22 @@ fn l_arete(a: &Annotation, montres: &std::collections::HashSet<&str>) -> Option<
     if let Some(c) = color {
         let _ = write!(e, ",\"color\":{}", chaine(c));
     }
-    Some(e + "}")
+    let relation = predicate
+        .as_ref()
+        .map(|p| format!("\"relation\":\"{}\"", p.as_str()));
+    let dits = relation.into_iter().collect();
+    Some(e + &a_nous(dits, a.domains(), a.temporal_anchor(), catalogue) + "}")
 }
 
 /// **La carte d'un tableau** : ses groupes d'abord (dessous), puis ses textes, ses photos, ses flèches.
-/// `places` : le `.md` de chaque texte copié ; `titres` : le titre de chaque membrane.
+/// `places` : le `.md` de chaque texte copié ; `titres` : le titre de chaque membrane ; `catalogue` : les
+/// domaines du document, dont le tableau redit l'allure de ceux qu'il porte. Ce que la carte ne sait
+/// pas dire — une flèche vers un point libre, un texte vide — s'y compte (`absents`).
 pub fn du_tableau(
     b: &Board,
     places: &HashMap<String, Vec<String>>,
     titres: &HashMap<&str, String>,
+    catalogue: &[Domain],
 ) -> String {
     let groupes = b
         .annotations
@@ -146,7 +198,7 @@ pub fn du_tableau(
     let mut montres = std::collections::HashSet::new();
     let mut noeuds = Vec::new();
     for a in groupes.chain(textes) {
-        if let Some(n) = le_noeud(a, places, titres) {
+        if let Some(n) = le_noeud(a, places, titres, catalogue) {
             montres.insert(a.id());
             noeuds.push(n);
         }
@@ -154,17 +206,41 @@ pub fn du_tableau(
     for img in &b.images {
         if let Some(chemin) = places.get(&img.id) {
             let n = boite(&img.id, "file", img.rect());
-            noeuds.push(format!("{n},\"file\":{}}}", chaine(&chemin.join("/"))));
+            let date = img.temporal_anchor.as_ref();
+            let plus = a_nous(Vec::new(), &img.domains, date, catalogue);
+            let chemin = chaine(&chemin.join("/"));
+            noeuds.push(format!("{n},\"file\":{chemin}{plus}}}"));
             montres.insert(img.id.as_str());
         }
     }
     let aretes: Vec<String> = b
         .annotations
         .iter()
-        .filter_map(|a| l_arete(a, &montres))
+        .filter_map(|a| l_arete(a, &montres, catalogue))
         .collect();
+    let assignes = |id: &str| {
+        let ici = |l: &[DomainAssignment]| l.iter().any(|d| d.domain_id == id);
+        b.annotations.iter().any(|a| ici(a.domains())) || b.images.iter().any(|i| ici(&i.domains))
+    };
+    let allures: Vec<String> = catalogue
+        .iter()
+        .filter(|d| assignes(&d.id))
+        .map(|d| {
+            let [n, c, s] = [&d.name, &d.color, &d.icon].map(|t| chaine(t));
+            format!("{{\"nom\":{n},\"couleur\":{c},\"signe\":{s}}}")
+        })
+        .collect();
+    let ecrits = noeuds.len() + aretes.len();
+    let absents = b.annotations.len() + b.images.len() - ecrits;
+    let plus = match (allures.is_empty(), absents) {
+        (true, 0) => String::new(),
+        _ => format!(
+            ",\n\"glucose\":{{\"domaines\":[{}],\"absents\":{absents}}}",
+            allures.join(",")
+        ),
+    };
     format!(
-        "{{\"nodes\":[\n{}\n],\"edges\":[\n{}\n]}}\n",
+        "{{\"nodes\":[\n{}\n],\"edges\":[\n{}\n]{plus}}}\n",
         noeuds.join(",\n"),
         aretes.join(",\n")
     )

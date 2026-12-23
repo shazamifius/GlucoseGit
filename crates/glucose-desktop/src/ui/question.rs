@@ -113,6 +113,8 @@ pub enum Suite {
     Minicarte,
     /// La fenêtre « Réglages… ».
     Reglages,
+    /// Où lire les fichiers que nomme un canevas d'Obsidian (fiche 503).
+    Canevas,
     /// **Réparer un fichier abîmé ?** (fiche 334)
     Reparer,
     /// **Garder, enregistrer ailleurs ou supprimer cette copie de secours ?** (fiche 455)
@@ -136,15 +138,13 @@ pub enum Suite {
     Signets,
     /// Les neuf signets pris : celui qui prend la vue d'ici.
     RemplacerUnSignet,
-    /// « Importer un document… » au téléphone : l'un de ces documents rangés, ajouté en
-    /// onglets (ACCES-1).
+    /// « Importer un document… » au téléphone : l'un de ces documents rangés (ACCES-1).
     Ajouter(Vec<std::path::PathBuf>),
     /// Exporter sans sélecteur : le format, puis la feuille de partage (PARTAGE-2).
     Exporter,
     /// **L'image à 100 %, ou aux originaux** (fiche 207) : puis elle s'écrit là.
     ExporterEnImage(std::path::PathBuf),
-    /// **Les photos du SVG ou de la page, à 100 % ou aux originaux** (fiche 210) : puis
-    /// l'export s'écrit là, à ce format.
+    /// Les photos du SVG ou de la page, à 100 % ou aux originaux (fiche 210), puis l'export.
     ExporterLesPhotos(std::path::PathBuf, crate::persist::export::Format),
     /// **Arrêter l'export en cours** (fiche 208) : oui, il est lâché.
     ArreterLExport,

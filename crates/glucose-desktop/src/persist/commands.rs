@@ -28,7 +28,11 @@ fn ou_enregistrer(suggere: &str) -> crate::dialogue::Fichier {
 
 /// Le sélecteur qui choisit un document à ouvrir.
 pub(super) fn un_document() -> crate::dialogue::Fichier {
-    crate::dialogue::fichier().filtre("Projet Glucose", &[FILE_EXTENSION])
+    let canevas = super::canevas::EXTENSION;
+    crate::dialogue::fichier().filtre(
+        "Glucose, ou un canevas d'Obsidian",
+        &[FILE_EXTENSION, canevas],
+    )
 }
 
 // ── Commandes de l'application ──────────────────────────────────────────────
@@ -249,6 +253,10 @@ impl GlucoseApp {
     /// son propre compte rendu — un geste, un compte rendu. Vrai : c'est une alerte sur ses
     /// données — le document ouvert ne s'écrit pas sur place.
     pub(crate) fn ouvrir_et_dire(&mut self, path: PathBuf) -> (String, bool) {
+        if super::canevas::est_un_canevas(&path) {
+            self.importer_un_canevas(&path);
+            return ("Le canevas se lit…".into(), false);
+        }
         let mut alerte = false;
         let message = match self.try_open(&path) {
             Ok(Ouverture::Glucose(report)) => {

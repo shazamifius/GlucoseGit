@@ -39,6 +39,9 @@ impl GlucoseApp {
 
     /// **Ajoute ce document dans de nouveaux onglets**, en un geste, et le dit.
     pub(crate) fn ajouter_un_document(&mut self, chemin: &Path) {
+        if super::canevas::est_un_canevas(chemin) {
+            return self.importer_un_canevas(chemin);
+        }
         let nom = chemin.file_stem().map_or_else(
             || "Document".to_string(),
             |n| n.to_string_lossy().into_owned(),

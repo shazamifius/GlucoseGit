@@ -52,6 +52,23 @@ fn en_tete(d: &Decrit) -> Option<String> {
     Some(s)
 }
 
+/// **Le texte d'un `.md` de la copie, sans l'en-tête que [`en_tete`] lui a mis** : ses domaines, la carte
+/// `.canvas` les dit. L'en-tête de quelqu'un d'autre reste : c'est son texte.
+pub fn sans_en_tete(md: &str) -> &str {
+    let le_notre = |s: &&str| s.starts_with("---\ntags:\n  - \"");
+    let Some((tete, texte)) = Some(md)
+        .filter(le_notre)
+        .and_then(|s| s.split_once("\n---\n\n"))
+    else {
+        return md;
+    };
+    if tete.contains("\ndomaines:\n  - nom: \"") {
+        texte
+    } else {
+        md
+    }
+}
+
 /// **Une étiquette qu'Obsidian accepte** : ni espace ni ponctuation sauf `_`, `-` et `/` (les
 /// lettres de toute langue et les émojis restent), jamais vide ni seulement des chiffres.
 pub(super) fn etiquette(nom: &str) -> String {

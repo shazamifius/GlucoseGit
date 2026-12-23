@@ -43,6 +43,7 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
+| **Importer un canevas d'Obsidian** | ouvrir ou lâcher un `.canvas` : il entre dans un onglet neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Ce qui n'a pas d'équivalent est compté et dit |
 
 Les signets sont propres à chaque tableau et s'enregistrent avec le document. Les chiffres
 se lisent sur la touche elle-même : sur un clavier AZERTY, pas besoin de `Maj`.

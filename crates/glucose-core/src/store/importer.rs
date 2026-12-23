@@ -26,6 +26,7 @@
 //! compilation ici, au lieu de laisser passer un identifiant non renommé.
 
 use super::boards::racines;
+use super::domains::cle_de_domaine;
 use super::journal::{Edit, Slot, Whole};
 use super::Store;
 use crate::types::{
@@ -107,6 +108,9 @@ impl Store {
         }
         let mut edits = Vec::new();
         for domaine in doc.domains {
+            if self.project.domains.iter().any(|d| d.id == domaine.id) {
+                continue; // Il est déjà ici.
+            }
             edits.push(Edit::Domain {
                 slot: Slot::inserted(self.project.domains.len(), domaine.clone()),
             });
@@ -134,12 +138,22 @@ impl Store {
         for d in &mut doc.domains {
             let Domain {
                 id,
-                name: _,
+                name,
                 color: _,
                 icon: _,
                 defini_a: _,
             } = d;
-            r.nommer(self, "domain", id);
+            // Son nom pour toute identité (un canevas, [`crate::persist::json_canvas`]) : c'est celui qui
+            // le porte ici, puisque deux domaines n'ont jamais le même nom (DOM-4).
+            let cle = cle_de_domaine(name);
+            let meme = |x: &&Domain| id == name && cle_de_domaine(&x.name) == cle;
+            match self.project.domains.iter().find(meme) {
+                Some(ici) => {
+                    let ici = ici.id.clone();
+                    r.0.insert(std::mem::replace(id, ici.clone()), ici);
+                }
+                None => r.nommer(self, "domain", id),
+            }
         }
         for b in &mut doc.boards {
             self.nommer_le_tableau(&mut r, b);

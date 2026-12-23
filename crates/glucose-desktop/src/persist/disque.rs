@@ -74,6 +74,8 @@ pub struct Disque {
     pub reparation: super::reparer::Reparations,
     /// **Les copies de secours à demander** (fiche 455).
     pub copies: super::copies::Copies,
+    /// **Le canevas d'Obsidian qu'on importe** (fiche 503).
+    pub canevas_importe: super::canevas::Import,
     /// Où naissent les brouillons, où se gardent les textes en cours de frappe et le souvenir
     /// du dernier document.
     ///
@@ -155,6 +157,7 @@ impl Disque {
             allegement: None,
             reparation: Default::default(),
             copies: Default::default(),
+            canevas_importe: Default::default(),
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),
             partages: PathBuf::new(),
