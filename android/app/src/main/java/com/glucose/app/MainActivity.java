@@ -125,11 +125,14 @@ public class MainActivity extends GameActivity {
     /**
      * **Entrée d'un vrai clavier va droit à Glucose, sur une ligne** : `InputConnection` en ferait
      * deux actions, à l'appui et au relâchement (lu dans `games-activity` 4.4.0), et la seconde
-     * répondrait à la question d'après.
+     * répondrait à la question d'après. La touche retour, elle, suit le geste retour.
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent touche) {
         int code = touche.getKeyCode();
+        if (code == KeyEvent.KEYCODE_BACK) {
+            return retourAuClavier(touche);
+        }
         boolean entree = code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
         if (!entree || !uneLigne()) {
             return super.dispatchKeyEvent(touche);
@@ -552,12 +555,8 @@ public class MainActivity extends GameActivity {
     }
 
     /** Avant Android 13, le retour est une touche, que `GameActivity` donnerait à `winit`, et qui
-     *  s'y perdrait : elle passe par le même chemin que le geste. */
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent touche) {
-        if (touche.getKeyCode() != KeyEvent.KEYCODE_BACK) {
-            return super.dispatchKeyEvent(touche);
-        }
+     *  s'y perdrait : elle passe par le même chemin que le geste ({@link #dispatchKeyEvent}). */
+    private boolean retourAuClavier(KeyEvent touche) {
         if (touche.getAction() == KeyEvent.ACTION_UP && !touche.isCanceled()) {
             getOnBackPressedDispatcher().onBackPressed();
         }
