@@ -60,8 +60,12 @@ pub fn carte() -> Option<(wgpu::Device, wgpu::Queue)> {
     trouvee
 }
 
+/// Combien de fois une carte s'est cherchée dans ce programme : une seule, quoi qu'il arrive.
+static OUVERTURES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// Le premier moteur qui offre une carte, dans l'ordre de Glucose ou celui que `WGPU_BACKEND` impose.
 fn ouvrir_une_carte() -> Option<(wgpu::Device, wgpu::Queue)> {
+    OUVERTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let ordre = wgpu::Backends::from_env().map_or_else(
         || super::moteurs::ici().map(|(moteur, _)| moteur).collect(),
         |m| vec![m],
@@ -277,19 +281,18 @@ pub fn composer_les_cinq_temps(
 
 #[cfg(test)]
 mod course {
-    /// **COURSE-1 : vingt fils qui demandent la carte reçoivent tous la même**, et elle leur survit.
-    /// Une deuxième, ouverte ou fermée pendant qu'une autre épreuve dessine, rouvrirait la course du
-    /// chargeur de Vulkan.
+    /// **COURSE-1 : vingt fils demandent la carte, elle ne s'ouvre qu'une fois** pour tout le programme d'épreuves. Une
+    /// deuxième, ouverte ou fermée pendant qu'une autre épreuve dessine, rouvrirait la course du chargeur de Vulkan.
+    ///
+    /// Les ouvertures se comptent : comparer les cartes ne dirait rien, `wgpu` numérote depuis le début à chaque
+    /// ouverture, et deux cartes différentes se disent égales.
     #[test]
     fn test_course_1_toutes_les_epreuves_partagent_une_seule_carte() {
-        let Some((premiere, file)) = super::carte() else {
-            return;
-        };
         let fils: Vec<_> = (0..20).map(|_| std::thread::spawn(super::carte)).collect();
         for fil in fils {
-            let (autre, sa_file) = fil.join().expect("le fil").expect("une carte");
-            assert!(autre == premiere, "une deuxième carte s'est ouverte");
-            assert!(sa_file == file, "et une deuxième file");
+            let _ = fil.join().expect("le fil");
         }
+        let ouvertures = super::OUVERTURES.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(ouvertures, 1, "une deuxième carte s'est ouverte");
     }
 }
