@@ -77,6 +77,10 @@ fn terminal_3_une_option_inconnue_est_refusee() {
     let geste = |m: &[&str]| lire(&mots(m));
     assert_eq!(geste(&["--version"]), Ok(Demande::Geste(Geste::Version)));
     assert_eq!(
+        geste(&["--politique"]),
+        Ok(Demande::Geste(Geste::Politique))
+    );
+    assert_eq!(
         geste(&["--mettre-a-jour"]),
         Ok(Demande::Geste(Geste::MettreAJour))
     );
@@ -100,6 +104,7 @@ fn terminal_3_une_option_inconnue_est_refusee() {
     );
     for refuse in [
         &["--vesrion"][..],
+        &["--politique", "x"],
         &["--"],
         &["--mettre-a-jour", "--help"],
         &["--version", "x"],
@@ -343,4 +348,17 @@ fn terminal_2_une_commande_passe_par_la_porte_et_l_accord() {
         app.store.project.annotation(&tableau, "vu").is_none(),
         "Ctrl+Z le défait"
     );
+}
+
+/// **Les IA du poste coupées par l'administrateur** : ni une commande, ni `--mcp`, ne cherche la porte. La commande est
+/// fautive exprès : permise, elle est refusée pour sa faute (2), et rien ici ne joint un Glucose.
+#[test]
+fn terminal_501_les_ia_du_poste_coupees_ne_joignent_personne() {
+    use crate::plateforme::politique::tests::jouer;
+    let fautive = mots(&["lire", "--nimporte-quoi"]);
+    assert_eq!(super::aiguiller(&fautive), Err(2));
+    jouer("ia-du-poste=coupe", || {
+        assert_eq!(super::aiguiller(&fautive), Err(1));
+        assert_eq!(crate::agents::relais::relayer(), 1);
+    });
 }

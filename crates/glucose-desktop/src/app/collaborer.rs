@@ -30,6 +30,7 @@ pub mod videos_posees;
 pub mod videos_venues;
 
 use crate::app::GlucoseApp;
+use crate::plateforme::politique::Sortie;
 #[cfg(test)]
 use crate::salle::lien;
 use crate::salle::lien::{Lien, Nouvelle, Ordre};
@@ -185,6 +186,7 @@ impl GlucoseApp {
     /// Sa réponse à la question de Collaborer.
     pub(crate) fn repondre_a_collaborer(&mut self, reponse: Reponse) {
         match reponse {
+            PARTAGER | REJOINDRE if self.coupe_par_l_organisation(Sortie::Partage) => {}
             // La première fois, son nom et sa couleur d'abord (IDENTITE-2).
             PARTAGER if !self.d_abord_son_nom(nommer::Puis::Partager) => self.partager_ce_canevas(),
             REJOINDRE if !self.d_abord_son_nom(nommer::Puis::Rejoindre) => self.demander_le_code(),

@@ -223,10 +223,15 @@ pub(super) fn serveur_local(code: u16) -> (String, std::sync::mpsc::Receiver<Rec
 /// `DELETE` d'une installation.
 #[test]
 fn test_l_envoi_atteint_le_serveur_tel_qu_il_l_attend() {
-    use crate::plateforme::{envoyer, Verbe};
+    use crate::plateforme::{envoyer, politique::Sortie, Verbe};
     let (racine, recu) = serveur_local(201);
     let corps = br#"{"installation":"x"}"#;
-    let code = envoyer(&format!("{racine}/v1/sessions"), Verbe::Deposer, corps);
+    let code = envoyer(
+        Sortie::Journal,
+        &format!("{racine}/v1/sessions"),
+        Verbe::Deposer,
+        corps,
+    );
     assert_eq!(code, Ok(201));
     let (verbe, chemin, genre, recu_corps) = recu.recv().expect("une requête");
     assert_eq!((verbe.as_str(), chemin.as_str()), ("POST", "/v1/sessions"));
@@ -235,7 +240,7 @@ fn test_l_envoi_atteint_le_serveur_tel_qu_il_l_attend() {
 
     let (racine, recu) = serveur_local(200);
     let url = format!("{racine}/v1/installations/{INSTALLATION}");
-    assert_eq!(envoyer(&url, Verbe::Effacer, &[]), Ok(200));
+    assert_eq!(envoyer(Sortie::Journal, &url, Verbe::Effacer, &[]), Ok(200));
     let (verbe, chemin, _, _) = recu.recv().expect("une requête");
     assert_eq!(verbe, "DELETE");
     assert_eq!(chemin, format!("/v1/installations/{INSTALLATION}"));
@@ -603,4 +608,45 @@ fn test_journal_1_seule_la_session_nommee_part() {
     assert!(recu
         .recv_timeout(std::time::Duration::from_millis(300))
         .is_err());
+}
+
+/// **Coupé par l'administrateur** (fiche 501) : la question ne se pose pas, un accord déjà donné ne fait plus rien
+/// partir, et une demande d'effacement attend qu'il le rouvre.
+#[test]
+fn test_journal_501_coupe_rien_ne_se_demande_ni_ne_part() {
+    use crate::plateforme::politique::tests::jouer;
+    let d = Dossier::nouveau("journal-501");
+    let (serveur, recu) = serveur_local(200);
+    let habiter = || {
+        Telemetrie::habiter_avec(
+            d.to_path_buf(),
+            Some(d.join("a.jsonl")),
+            Some(serveur.clone()),
+        )
+    };
+    assert!(habiter().a_demander(), "permis, il se demande");
+    jouer("journal=coupe", || assert!(!habiter().a_demander()));
+    let accord = Accord {
+        envoyer: Some(true),
+        installation: nouvel_identifiant(),
+    };
+    accord.retenir(&d).expect("retenu");
+    super::effacement::retenir(&d, &nouvel_identifiant()).expect("retenu");
+    jouer("journal=coupe", || {
+        assert_eq!(habiter().a_envoyer_en_partant(), None)
+    });
+    let rien = recu.recv_timeout(std::time::Duration::from_millis(500));
+    assert!(rien.is_err(), "rien n'est venu au serveur");
+    assert_eq!(
+        super::effacement::en_attente(&d).len(),
+        1,
+        "la demande attend"
+    );
+    let mut permis = habiter();
+    assert!(permis.a_envoyer_en_partant().is_some());
+    assert!(
+        recu.recv_timeout(std::time::Duration::from_secs(10))
+            .is_ok(),
+        "rouvert, elle part"
+    );
 }

@@ -12,6 +12,7 @@
 //! jugée par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
 use super::piste::{redirige, Etape};
+use super::politique::Passe;
 use super::sources::Adresse;
 use super::{DELAI, NAVIGATEUR};
 
@@ -19,8 +20,12 @@ use super::{DELAI, NAVIGATEUR};
 ///
 /// Seul un `200` compte : une redirection se rend à [`super::piste`], qui juge où elle mène (🐞 220), et tout le reste —
 /// une page introuvable, un refus — n'est pas ce qu'on demandait.
-pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Etape, super::Refus> {
-    let mut reponse = agent()
+pub(super) fn telecharger(
+    adresse: &Adresse,
+    limite: usize,
+    passe: &Passe,
+) -> Result<Etape, super::Refus> {
+    let mut reponse = agent(DELAI, passe)
         .get(&url(adresse))
         .config()
         .max_redirects(0)
@@ -57,13 +62,13 @@ fn url(adresse: &Adresse) -> String {
     )
 }
 
-/// Un agent, avec les délais de chaque étape ; un code de réponse n'est jamais une erreur ici.
-fn agent() -> ureq::Agent {
+/// Un agent, avec les délais de chaque étape — la réponse s'attend `attente` ; un code de réponse n'est jamais une erreur ici.
+fn agent(attente: std::time::Duration, _: &Passe) -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .timeout_resolve(Some(DELAI))
         .timeout_connect(Some(DELAI))
         .timeout_send_request(Some(DELAI))
-        .timeout_recv_response(Some(DELAI))
+        .timeout_recv_response(Some(attente))
         .user_agent(NAVIGATEUR)
         .http_status_as_error(false)
         .build();
@@ -76,17 +81,9 @@ pub(super) fn echanger(
     adresse: &Adresse,
     requete: &super::Requete,
     limite: usize,
+    passe: &Passe,
 ) -> Result<super::Reponse, String> {
-    let config = ureq::Agent::config_builder()
-        .timeout_resolve(Some(DELAI))
-        .timeout_connect(Some(DELAI))
-        .timeout_send_request(Some(DELAI))
-        .timeout_recv_response(Some(requete.attente))
-        .timeout_recv_body(Some(requete.attente))
-        .user_agent(NAVIGATEUR)
-        .http_status_as_error(false)
-        .build();
-    let agent = ureq::Agent::new_with_config(config);
+    let agent = agent(requete.attente, passe);
     let url = url(adresse);
     let mut reponse = match requete.verbe {
         "GET" => avec(agent.get(&url), requete.en_tetes).call(),
@@ -117,13 +114,18 @@ fn avec<B>(
 
 /// **Envoie `corps` à cette adresse** (`POST`, en JSON) ou l'efface (`DELETE`), et rend le code
 /// de la réponse — la boîte noire qui voyage (fiche 54).
-pub(super) fn envoyer(adresse: &Adresse, verbe: &str, corps: &[u8]) -> Result<u16, String> {
+pub(super) fn envoyer(
+    adresse: &Adresse,
+    verbe: &str,
+    corps: &[u8],
+    passe: &Passe,
+) -> Result<u16, String> {
     let reponse = match verbe {
-        "POST" => agent()
+        "POST" => agent(DELAI, passe)
             .post(&url(adresse))
             .header("content-type", "application/json")
             .send(corps),
-        "DELETE" => agent().delete(&url(adresse)).call(),
+        "DELETE" => agent(DELAI, passe).delete(&url(adresse)).call(),
         autre => return Err(format!("verbe inconnu : {autre}")),
     }
     .map_err(|e| format!("requete : {e}"))?;

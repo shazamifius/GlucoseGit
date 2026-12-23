@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Glucose</displayName>
+  <description>Glucose</description>
+  <resources>
+    <stringTable>
+      <string id="Glucose">Glucose</string>
+      <string id="Glucose_2_0_4">Glucose 2.0.4 or later</string>
+      <string id="Couper_tout">Cut everything</string>
+      <string id="Couper_tout_Aide">Cuts everything that leaves Glucose, including anything a future version adds.</string>
+      <string id="Couper_mises_a_jour">Cut updates</string>
+      <string id="Couper_mises_a_jour_Aide">Glucose no longer asks GitHub for a newer version, and installs none.</string>
+      <string id="Couper_journal">Cut the technical log</string>
+      <string id="Couper_journal_Aide">No measurement or crash report is sent; the question is not asked.</string>
+      <string id="Couper_partage">Cut shared canvases</string>
+      <string id="Couper_partage_Aide">No canvas can be shared or joined.</string>
+      <string id="Couper_ia_du_nuage">Cut cloud AIs</string>
+      <string id="Couper_ia_du_nuage_Aide">The door through which an online AI reads and writes a document stays closed.</string>
+      <string id="Couper_ia_de_google">Cut Google AI</string>
+      <string id="Couper_ia_de_google_Aide">Chatting with Google models is cut.</string>
+      <string id="Couper_ia_du_poste">Cut AIs on this machine</string>
+      <string id="Couper_ia_du_poste_Aide">No program on this machine, AI or terminal, reads or writes a document through Glucose.</string>
+      <string id="Couper_images_du_web">Cut web images</string>
+      <string id="Couper_images_du_web_Aide">An image known only by its address is not fetched.</string>
+      <string id="Couper_plugins">Cut plugins</string>
+      <string id="Couper_plugins_Aide">No plugin is fetched or updated.</string>
+    </stringTable>
+  </resources>
+</policyDefinitionResources>

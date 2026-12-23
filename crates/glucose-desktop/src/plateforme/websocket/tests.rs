@@ -1,3 +1,4 @@
+use super::super::politique::Sortie;
 use super::trames::{self, Decodeur, Trame};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -205,7 +206,12 @@ fn lire_les_entetes(tcp: &mut TcpStream) -> String {
 #[test]
 fn un_websocket_s_ouvre_parle_et_se_ferme_contre_un_relais_local() {
     let (adresse, relais) = relais_local();
-    let mut canal = super::ouvrir(&adresse, &[("Authorization", "Bearer secret")]).expect("ouvert");
+    let mut canal = super::ouvrir(
+        Sortie::Partage,
+        &adresse,
+        &[("Authorization", "Bearer secret")],
+    )
+    .expect("ouvert");
     let long: String = "Glucose ".repeat(40_000);
     for message in ["bonjour", long.as_str()] {
         canal.envoyer(message).expect("envoyé");

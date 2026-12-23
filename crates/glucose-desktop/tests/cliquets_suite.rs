@@ -1197,6 +1197,51 @@ fn test_cliquet_12_rfd_et_arboard_restent_derriere_leur_porte() {
     );
 }
 
+// ── Cliquet 18 : rien ne sort de la machine que par la porte ──
+
+/// **Le réseau ne s'ouvre que dans les voies de `plateforme`**, qui exigent le passe de l'administrateur
+/// (`plateforme::politique`, fiche 501) : une connexion ouverte ailleurs échapperait à ce qu'il a coupé.
+#[test]
+fn test_cliquet_18_le_reseau_ne_s_ouvre_que_par_sa_porte() {
+    const RESEAU: [&str; 6] = [
+        "ureq::",
+        "WinHttpOpen",
+        "TcpStream",
+        "TcpListener",
+        "UdpSocket",
+        "to_socket_addrs",
+    ];
+    const VOIES: [&str; 5] = [
+        "plateforme/piste.rs",
+        "plateforme/telechargement.rs",
+        "plateforme/telechargement_windows.rs",
+        "plateforme/websocket/flux.rs",
+        "plateforme/websocket/windows.rs",
+    ];
+    let mut dans_les_voies = 0;
+    let mut fautes = Vec::new();
+    for s in [src_desktop(), src_core()].iter().flat_map(|d| sources(d)) {
+        let trouve = s
+            .texte
+            .lines()
+            .filter(|l| RESEAU.iter().any(|r| nue(l).contains(r)));
+        if VOIES.iter().any(|v| s.chemin.ends_with(v)) {
+            dans_les_voies += trouve.count();
+        } else {
+            fautes.extend(trouve.map(|l| format!("{} : {}", s.chemin.display(), l.trim())));
+        }
+    }
+    assert!(
+        dans_les_voies > 0,
+        "le lecteur ne voit plus rien : il est aveugle"
+    );
+    assert!(
+        fautes.is_empty(),
+        "le réseau ouvert hors de sa porte — passer par plateforme::telecharger, envoyer, echanger ou \
+         websocket::ouvrir : {fautes:#?}"
+    );
+}
+
 // ── Cliquet 13 : la console ne tue jamais Glucose ──────────────────────────────
 
 /// **Rien n'écrit sur la console que par `dire!` ou `dire_erreur!`** (CONSOLE-1, fiche 88).

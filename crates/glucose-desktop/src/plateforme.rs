@@ -55,6 +55,7 @@ pub mod partager;
 pub mod pave;
 pub mod piste;
 pub mod place;
+pub mod politique;
 pub mod presse_papiers;
 pub mod priorite;
 pub mod rapatrier;
@@ -100,32 +101,41 @@ mod telechargement_windows;
 pub mod veille;
 
 use moisson::Depot;
+use politique::Sortie;
 use std::sync::mpsc::Receiver;
 
 /// **Les octets qu'une adresse web rend**, au plus `limite`, ou la raison de n'en pas rendre
 /// (DEPOT-WEB-4).
 ///
+/// `sortie` dit pourquoi on sort : ce que l'administrateur du poste a coupé ne part pas ([`politique`]).
+///
 /// Seules les adresses `http` et `https` passent ; [`sources::decouper`] refuse le reste. Une
 /// porte, une voie par système : WinHTTP sous Windows, `ureq` ailleurs (decisions/02 et 05).
-pub fn telecharger(url: &str, limite: usize) -> Result<Vec<u8>, String> {
-    telecharger_ou_refus(url, limite).map_err(String::from)
+pub fn telecharger(sortie: Sortie, url: &str, limite: usize) -> Result<Vec<u8>, String> {
+    telecharger_ou_refus(sortie, url, limite).map_err(String::from)
 }
 
 /// [`telecharger`], qui dit si le serveur a répondu (🐞 189) : la mise à jour ne dit pas « pas
 /// de réseau » à un serveur qui répond 404.
-pub fn telecharger_ou_refus(url: &str, limite: usize) -> Result<Vec<u8>, Refus> {
-    telecharger_sur(url, limite, &piste::Piste::neuve())
+pub fn telecharger_ou_refus(sortie: Sortie, url: &str, limite: usize) -> Result<Vec<u8>, Refus> {
+    telecharger_sur(sortie, url, limite, &piste::Piste::neuve())
 }
 
 /// [`telecharger_ou_refus`], au bout d'une piste : une adresse qu'un site du dehors a donnée ne mène pas à un appareil
 /// de la maison (🐞 220).
-pub fn telecharger_sur(url: &str, limite: usize, piste: &piste::Piste) -> Result<Vec<u8>, Refus> {
+pub fn telecharger_sur(
+    sortie: Sortie,
+    url: &str,
+    limite: usize,
+    piste: &piste::Piste,
+) -> Result<Vec<u8>, Refus> {
+    let passe = politique::demander(sortie)?;
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
     #[cfg(windows)]
     let voie = telechargement_windows::telecharger;
     #[cfg(not(windows))]
     let voie = telechargement::telecharger;
-    piste::suivre(adresse, piste, |a| voie(a, limite))
+    piste::suivre(adresse, piste, &passe, |a| voie(a, limite, &passe))
 }
 
 /// **Pourquoi une adresse n'a pas rendu ses octets** : le serveur a répondu autre chose que
@@ -167,7 +177,8 @@ pub enum Verbe {
 
 /// **Envoie à une adresse web**, et rend le code de sa réponse (fiche 54) : la même porte que
 /// [`telecharger`], dans l'autre sens.
-pub fn envoyer(url: &str, verbe: Verbe, corps: &[u8]) -> Result<u16, String> {
+pub fn envoyer(sortie: Sortie, url: &str, verbe: Verbe, corps: &[u8]) -> Result<u16, String> {
+    let passe = politique::demander(sortie)?;
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
     let verbe = match verbe {
         Verbe::Deposer => "POST",
@@ -177,13 +188,15 @@ pub fn envoyer(url: &str, verbe: Verbe, corps: &[u8]) -> Result<u16, String> {
     let voie = telechargement_windows::envoyer;
     #[cfg(not(windows))]
     let voie = telechargement::envoyer;
-    voie(&adresse, verbe, corps)
+    voie(&adresse, verbe, corps, &passe)
 }
 
 /// **Une question à un service web** (fiche 129) : le verbe (`GET` ou `POST`), l'adresse, ses
 /// en-têtes et son corps. [`telecharger`] ne fait que prendre, [`envoyer`] que déposer ; une IA
 /// demande, et sa réponse compte, ses refus compris.
 pub struct Requete<'a> {
+    /// Par où elle sort : l'administrateur du poste peut l'avoir coupée.
+    pub sortie: Sortie,
     pub verbe: &'a str,
     pub url: &'a str,
     pub en_tetes: &'a [(&'a str, &'a str)],
@@ -204,13 +217,14 @@ pub struct Reponse {
 /// **Pose la question et rend la réponse entière**, au plus `limite` octets : la même porte, une
 /// voie par système — WinHTTP sous Windows, `ureq` ailleurs (decisions/02 et 05).
 pub fn echanger(requete: &Requete, limite: usize) -> Result<Reponse, String> {
+    let passe = politique::demander(requete.sortie)?;
     let adresse = sources::decouper(requete.url)
         .ok_or_else(|| format!("adresse refusee : {}", requete.url))?;
     #[cfg(windows)]
     let voie = telechargement_windows::echanger;
     #[cfg(not(windows))]
     let voie = telechargement::echanger;
-    voie(&adresse, requete, limite)
+    voie(&adresse, requete, limite, &passe)
 }
 
 /// **Un glisser montre-t-il l'ombre des nœuds ?** Sous Wayland, par le pont (Q10, fiche 155) ;

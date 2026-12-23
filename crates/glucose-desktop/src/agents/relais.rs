@@ -27,6 +27,7 @@ mod lien;
 use super::json::Json;
 use super::porte;
 use super::protocole::{Connexion, Suite};
+use crate::plateforme::politique;
 pub use lien::Sortie;
 use lien::{Envoi, Lien};
 use std::io::{BufRead, BufReader, Write};
@@ -41,6 +42,10 @@ const ESSAI: Duration = Duration::from_millis(100);
 
 /// **Relaie** jusqu'à ce que le client ferme l'entrée ; rend le code de sortie du processus.
 pub fn relayer() -> i32 {
+    if let Err(e) = politique::demander(politique::Sortie::IaDuPoste) {
+        crate::dire_erreur!("[glucose --mcp] {e}");
+        return 1;
+    }
     let Some((nom, ouvrir)) = porte_a_joindre() else {
         crate::dire_erreur!("[glucose --mcp] aucune porte pour ce compte");
         return 1;

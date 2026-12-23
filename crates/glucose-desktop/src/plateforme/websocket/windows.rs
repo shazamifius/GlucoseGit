@@ -15,6 +15,7 @@
 //! passe bien plus souvent, une connexion vivante ne l'atteint jamais.
 
 use super::Canal;
+use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
 use crate::plateforme::telechargement_windows::{raison, statut, Poignee};
 use crate::plateforme::{DELAI, NAVIGATEUR};
@@ -55,6 +56,7 @@ struct Prise {
 pub(super) fn ouvrir(
     adresse: &Adresse,
     entetes: &[(&str, &str)],
+    _: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
     let ms = |d: Duration| d.as_millis() as i32;
     unsafe {

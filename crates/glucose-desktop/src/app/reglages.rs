@@ -3,6 +3,7 @@
 
 use crate::app::GlucoseApp;
 use crate::mise_a_jour::cycle;
+use crate::plateforme::politique::{self, Sortie};
 use crate::ui::question::{Question, Reponse, Suite};
 
 const MISES_A_JOUR: Reponse = Reponse::Choix(0);
@@ -19,7 +20,10 @@ impl GlucoseApp {
 
     /// La fenêtre : une ligne d'état par réglage, un bouton pour chacun.
     pub(crate) fn montrer_les_reglages(&mut self) {
-        let maj = if cycle::retenue_coupee(&self.lancement.reglages) {
+        let politique = politique::du_poste();
+        let maj = if politique.coupe(Sortie::MisesAJour) {
+            "Mises à jour : coupées par ton organisation."
+        } else if cycle::retenue_coupee(&self.lancement.reglages) {
             "Mises à jour : coupées (aucune recherche à l'ouverture)."
         } else {
             "Mises à jour : actives (une recherche à l'ouverture)."
@@ -47,10 +51,11 @@ impl GlucoseApp {
             choix.push(("Redemander avant de réparer".to_string(), REDEMANDER));
         }
         choix.push(("Fermer".to_string(), Reponse::Annuler));
+        let gere = politique.annonce().map(|a| a + "\n\n").unwrap_or_default();
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "Minicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}"
+                "{gere}Minicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}"
             ),
             choix,
             ..Default::default()

@@ -1,4 +1,4 @@
-use super::super::{sources::decouper, telecharger_sur};
+use super::super::{politique::Sortie, sources::decouper, telecharger_sur};
 use super::{est_de_la_maison, Piste};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -98,7 +98,8 @@ fn piste_220_une_fois_dehors_on_ne_rentre_plus() {
 fn piste_220_un_site_de_la_maison_rend_son_image() {
     let (nas, _) = serveur(image());
     let (porte, _) = serveur(renvoi(&format!("{nas}/i.gif")));
-    let octets = telecharger_sur(&porte, 100, &Piste::neuve()).expect("la maison y mène");
+    let octets = telecharger_sur(Sortie::ImagesDuWeb, &porte, 100, &Piste::neuve())
+        .expect("la maison y mène");
     assert_eq!(octets, b"GIF89");
 }
 
@@ -108,7 +109,8 @@ fn piste_220_une_redirection_du_dehors_n_atteint_pas_la_maison() {
     let (box_, demandes) = serveur(image());
     let (site, vus) = serveur(renvoi(&box_));
     mettre_dehors(&site);
-    let refus = telecharger_sur(&site, 100, &Piste::neuve()).expect_err("rien à la maison");
+    let refus = telecharger_sur(Sortie::ImagesDuWeb, &site, 100, &Piste::neuve())
+        .expect_err("rien à la maison");
     assert!(String::from(refus).contains("chez toi"));
     assert_eq!(vus.load(Ordering::SeqCst), 1);
     assert_eq!(demandes.load(Ordering::SeqCst), 0);
@@ -118,7 +120,7 @@ fn piste_220_une_redirection_du_dehors_n_atteint_pas_la_maison() {
 /// dehors, ne se suit pas. Ce qui répond tout de suite se lit.
 #[test]
 fn piste_l_adresse_d_un_inconnu_ne_va_que_la_ou_elle_dit() {
-    let lire = |url: &str| telecharger_sur(url, 100, &Piste::d_un_inconnu());
+    let lire = |url: &str| telecharger_sur(Sortie::ImagesDuWeb, url, 100, &Piste::d_un_inconnu());
     let (nas, a_la_maison) = serveur(image());
     assert!(lire(&nas).is_err());
     assert_eq!(a_la_maison.load(Ordering::SeqCst), 0);
@@ -137,6 +139,6 @@ fn piste_l_adresse_d_un_inconnu_ne_va_que_la_ou_elle_dit() {
 #[test]
 fn piste_220_une_ronde_de_redirections_finit() {
     let (site, demandes) = serveur(renvoi("/encore"));
-    assert!(telecharger_sur(&site, 100, &Piste::neuve()).is_err());
+    assert!(telecharger_sur(Sortie::ImagesDuWeb, &site, 100, &Piste::neuve()).is_err());
     assert_eq!(demandes.load(Ordering::SeqCst), 11);
 }

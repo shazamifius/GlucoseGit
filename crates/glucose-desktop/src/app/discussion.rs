@@ -19,6 +19,9 @@ impl GlucoseApp {
     /// **« Discuter avec une IA »** : le tiroir s'ouvre, le clavier va au champ. Sans clé, la
     /// question de la clé d'abord.
     pub(crate) fn ouvrir_la_discussion(&mut self) {
+        if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDeGoogle) {
+            return;
+        }
         if !self.dock_manager.is_open(TabId::Discussion) {
             self.dock_manager.toggle_tab(TabId::Discussion);
         }

@@ -20,6 +20,7 @@ pub mod accord;
 pub mod effacement;
 pub mod envoi;
 
+use crate::plateforme::politique::{self, Sortie};
 use accord::Accord;
 use std::path::PathBuf;
 
@@ -35,6 +36,12 @@ pub fn serveur() -> Option<String> {
     } else {
         Some(std::env::var("GLUCOSE_SERVEUR_JOURNAL").unwrap_or_else(|_| ADRESSE.to_string()))
     }
+}
+
+/// L'administrateur du poste l'a-t-il coupé ? Rien ne se demande ni ne part ; une demande d'effacement attend qu'il
+/// le rouvre.
+fn coupe() -> bool {
+    politique::coupe(Sortie::Journal)
 }
 
 /// `glucose --envoyer-le-journal <fichier>` : **la session qui vient de finir**, si l'accord tient
@@ -87,7 +94,9 @@ impl Telemetrie {
 
     /// Faut-il poser la question ? Une fois, s'il y a un serveur et que personne n'a répondu.
     pub fn a_demander(&self) -> bool {
-        self.serveur.is_some() && self.accord.as_ref().is_some_and(|a| a.envoyer.is_none())
+        self.serveur.is_some()
+            && !coupe()
+            && self.accord.as_ref().is_some_and(|a| a.envoyer.is_none())
     }
 
     /// L'accord en cours : `Some(true)` si les sessions partent.
@@ -117,7 +126,7 @@ impl Telemetrie {
 
     /// Demande au serveur, sur un fil à part, d'effacer ce qui attend de l'être.
     fn effacer_si_attend(&self) {
-        if let (Some(adresse), Some(dossier)) = (&self.serveur, &self.dossier) {
+        if let (Some(adresse), Some(dossier), false) = (&self.serveur, &self.dossier, coupe()) {
             effacement::effacer_en_fond(adresse.clone(), dossier.clone());
         }
     }
@@ -129,7 +138,7 @@ impl Telemetrie {
             .accord
             .as_ref()
             .is_some_and(|a| a.envoyer == Some(true));
-        if !accorde || self.serveur.is_none() {
+        if !accorde || self.serveur.is_none() || coupe() {
             return None;
         }
         let courante = self.courante.take()?;
@@ -149,7 +158,7 @@ impl Telemetrie {
         else {
             return;
         };
-        if accord.envoyer == Some(true) {
+        if accord.envoyer == Some(true) && !coupe() {
             envoi::envoyer_en_fond(
                 adresse.clone(),
                 dossier.clone(),
@@ -226,6 +235,9 @@ impl crate::app::GlucoseApp {
 
     /// **Y revenir par le menu** : la question entière si rien ne part, « continuer ? » sinon.
     pub(crate) fn revoir_la_telemetrie(&mut self) {
+        if self.coupe_par_l_organisation(Sortie::Journal) {
+            return;
+        }
         let texte = if self.lancement.telemetrie.accorde() == Some(true) {
             ARRETER
         } else {

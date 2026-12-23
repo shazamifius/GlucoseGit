@@ -11,7 +11,7 @@
 //! ne changerait (`4xx` : l'identifiant qu'il ne reconnaît pas). Le réseau qui manque, ou un
 //! serveur en panne (`5xx`), la laisse pour la fois suivante.
 
-use crate::plateforme::Verbe;
+use crate::plateforme::{politique::Sortie, Verbe};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -95,7 +95,7 @@ pub fn effacer_ce_qui_attend(adresse: &str, dossier: &Path) {
 /// Une demande d'effacement : rend `true` si le serveur y a répondu pour de bon.
 fn demander(adresse: &str, installation: &str) -> bool {
     let url = format!("{adresse}/v1/installations/{installation}");
-    match crate::plateforme::envoyer(&url, Verbe::Effacer, &[]) {
+    match crate::plateforme::envoyer(Sortie::Journal, &url, Verbe::Effacer, &[]) {
         Ok(200..=299) => {
             crate::dire!("[Glucose] journal technique : ce qui est parti est efface");
             true

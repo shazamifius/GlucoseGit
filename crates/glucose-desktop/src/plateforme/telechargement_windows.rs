@@ -13,6 +13,7 @@
 //! par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
 use super::piste::{redirige, Etape};
+use super::politique::Passe;
 use super::sources::Adresse;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Networking::WinHttp::{
@@ -56,8 +57,12 @@ impl Poignee {
 ///
 /// Seul un `200` compte : une redirection se rend à [`super::piste`], qui juge où elle mène (🐞 220), et tout le reste —
 /// une page introuvable, un refus — n'est pas une image.
-pub(super) fn telecharger(adresse: &Adresse, limite: usize) -> Result<Etape, super::Refus> {
-    let requete = ouvrir(adresse, "GET")?;
+pub(super) fn telecharger(
+    adresse: &Adresse,
+    limite: usize,
+    passe: &Passe,
+) -> Result<Etape, super::Refus> {
+    let requete = ouvrir(adresse, "GET", passe)?;
     let jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
     unsafe {
         WinHttpSetOption(
@@ -107,8 +112,13 @@ fn renvoi(requete: &Poignee) -> Option<String> {
 /// **Envoie `corps` à cette adresse** (`POST`, en JSON) ou l'efface (`DELETE`), et rend le code
 /// de la réponse — la boîte noire qui voyage (fiche 54). Le corps de la réponse n'est pas lu :
 /// son code dit tout ce qu'il y a à savoir.
-pub(super) fn envoyer(adresse: &Adresse, verbe: &str, corps: &[u8]) -> Result<u16, String> {
-    let requete = ouvrir(adresse, verbe)?;
+pub(super) fn envoyer(
+    adresse: &Adresse,
+    verbe: &str,
+    corps: &[u8],
+    passe: &Passe,
+) -> Result<u16, String> {
+    let requete = ouvrir(adresse, verbe, passe)?;
     let entetes: Vec<u16> = "Content-Type: application/json
 "
     .encode_utf16()
@@ -137,8 +147,9 @@ pub(super) fn echanger(
     adresse: &Adresse,
     demande: &super::Requete,
     limite: usize,
+    passe: &Passe,
 ) -> Result<super::Reponse, String> {
-    let requete = ouvrir(adresse, demande.verbe)?;
+    let requete = ouvrir(adresse, demande.verbe, passe)?;
     let attente = i32::try_from(demande.attente.as_millis()).unwrap_or(i32::MAX);
     let en_tetes: String = demande
         .en_tetes
@@ -249,7 +260,7 @@ fn ouvrir_la_session() -> Result<Poignee, String> {
 }
 
 /// Ouvre la requête de cette adresse, de ce verbe (`GET`, `POST`…), dans la session de Glucose.
-fn ouvrir(adresse: &Adresse, verbe: &str) -> Result<Requete, String> {
+fn ouvrir(adresse: &Adresse, verbe: &str, _: &Passe) -> Result<Requete, String> {
     let session = session()?;
     unsafe {
         let connexion = Poignee(WinHttpConnect(

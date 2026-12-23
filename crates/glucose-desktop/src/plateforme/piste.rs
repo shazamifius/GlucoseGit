@@ -13,6 +13,7 @@
 //! Le jugement porte sur les adresses où le **nom** mène, pas sur le nom : `localtest.me` est un nom public qui désigne
 //! ce PC. Un nom qui ne se résout pas ici passe : derrière un mandataire, c'est lui qui le connaît.
 
+use super::politique::Passe;
 use super::sources::{self, Adresse};
 use super::Refus;
 use std::net::{IpAddr, Ipv4Addr, ToSocketAddrs};
@@ -67,8 +68,8 @@ impl Piste {
     }
 }
 
-/// Les adresses où mène ce serveur ; aucune quand son nom ne se résout pas ici.
-fn ou_mene(adresse: &Adresse) -> Vec<IpAddr> {
+/// Les adresses où mène ce serveur ; aucune quand son nom ne se résout pas ici. Demander un nom sort déjà de la machine.
+fn ou_mene(adresse: &Adresse, _: &Passe) -> Vec<IpAddr> {
     #[cfg(test)]
     if tests::joue_le_dehors(adresse.port) {
         return vec![IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))];
@@ -95,11 +96,12 @@ pub(super) fn redirige(statut: u16) -> bool {
 pub(super) fn suivre(
     depart: Adresse,
     piste: &Piste,
+    passe: &Passe,
     voie: impl Fn(&Adresse) -> Result<Etape, Refus>,
 ) -> Result<Vec<u8>, Refus> {
     let mut adresse = depart;
     for _ in 0..=piste.redirections {
-        if !piste.admet(&ou_mene(&adresse)) {
+        if !piste.admet(&ou_mene(&adresse, passe)) {
             return Err(Refus::Autre(RIEN_A_LA_MAISON.into()));
         }
         match voie(&adresse)? {

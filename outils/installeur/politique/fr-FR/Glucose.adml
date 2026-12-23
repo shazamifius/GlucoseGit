@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Glucose</displayName>
+  <description>Glucose</description>
+  <resources>
+    <stringTable>
+      <string id="Glucose">Glucose</string>
+      <string id="Glucose_2_0_4">Glucose 2.0.4 ou plus récent</string>
+      <string id="Couper_tout">Tout couper</string>
+      <string id="Couper_tout_Aide">Coupe tout ce qui sort de Glucose, y compris ce qu’une version future ajouterait.</string>
+      <string id="Couper_mises_a_jour">Couper les mises à jour</string>
+      <string id="Couper_mises_a_jour_Aide">Glucose ne demande plus à GitHub s’il existe une version plus récente, et n’en installe aucune.</string>
+      <string id="Couper_journal">Couper le journal technique</string>
+      <string id="Couper_journal_Aide">Aucune mesure ni aucun plantage n’est envoyé ; la question n’est pas posée.</string>
+      <string id="Couper_partage">Couper le canevas partagé</string>
+      <string id="Couper_partage_Aide">Aucun canevas ne se partage ni ne se rejoint.</string>
+      <string id="Couper_ia_du_nuage">Couper les IA du nuage</string>
+      <string id="Couper_ia_du_nuage_Aide">La porte par laquelle une IA en ligne lit et écrit un document reste fermée.</string>
+      <string id="Couper_ia_de_google">Couper l’IA de Google</string>
+      <string id="Couper_ia_de_google_Aide">La discussion avec les modèles de Google est coupée.</string>
+      <string id="Couper_ia_du_poste">Couper les IA de ce poste</string>
+      <string id="Couper_ia_du_poste_Aide">Aucun programme de ce poste, IA ou terminal, ne lit ni n’écrit un document par Glucose.</string>
+      <string id="Couper_images_du_web">Couper les images du web</string>
+      <string id="Couper_images_du_web_Aide">Une image dont Glucose n’a que l’adresse n’est pas cherchée.</string>
+      <string id="Couper_plugins">Couper les plugins</string>
+      <string id="Couper_plugins_Aide">Aucun plugin ne se cherche ni ne se met à jour.</string>
+    </stringTable>
+  </resources>
+</policyDefinitionResources>
