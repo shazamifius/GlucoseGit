@@ -18,6 +18,8 @@ pub(crate) struct Lot {
     pub(super) illisibles: usize,
     /// Ce que ce lot a à dire de lui-même, après le compte de ce qui est posé.
     pub(super) remarque: Option<String>,
+    /// Un texte partagé, sous ce qui l'accompagne (PARTAGE-3).
+    pub(super) texte: Option<String>,
 }
 
 impl Lot {
@@ -41,6 +43,7 @@ impl Lot {
             origine: None,
             illisibles: 0,
             remarque: None,
+            texte: None,
         }
     }
 
@@ -64,7 +67,13 @@ impl Lot {
         Self { remarque, ..self }
     }
 
+    /// Ce lot porte aussi ce texte.
+    pub(crate) fn avec_un_texte(self, texte: Option<String>) -> Self {
+        Self { texte, ..self }
+    }
+
     pub(super) fn attendus(&self) -> usize {
-        self.fichiers.len() + self.recus.len() + self.liens.len() + self.illisibles
+        let textes = usize::from(self.texte.is_some());
+        self.fichiers.len() + self.recus.len() + self.liens.len() + textes + self.illisibles
     }
 }

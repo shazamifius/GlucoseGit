@@ -277,6 +277,15 @@ impl GlucoseApp {
             self.place_link(board, lien, (ox + offset, oy + offset));
             placed += 1;
         }
+        if let Some(texte) = lot.texte {
+            // Sous l'image qui l'accompagne : par-dessus, on ne lirait ni l'une ni l'autre.
+            let image = (self.depot.posees.last()).and_then(|id| self.store.image(board, id));
+            let y = image
+                .filter(|_| placed > 0)
+                .map_or(oy, |i| i.y + i.height + CASCADE);
+            self.poser_une_carte(board, texte, (ox, y));
+            placed += 1;
+        }
         placed
     }
 
@@ -293,6 +302,10 @@ impl GlucoseApp {
     /// resterait du texte que `Ctrl`+clic ignore. Poser un lien qui ne s'ouvre pas serait un
     /// bouton qui ment, sous la forme d'une carte.
     pub(crate) fn place_link(&mut self, board: &str, adresse: &str, (x, y): (f64, f64)) -> String {
+        self.poser_une_carte(board, moisson::lien_markdown(adresse), (x, y))
+    }
+
+    fn poser_une_carte(&mut self, board: &str, texte: String, (x, y): (f64, f64)) -> String {
         let aid = self.store.generate_id("text");
         // La fabrique **mesure** la carte : une adresse longue se dessinerait sur trois lignes
         // et ne se cliquerait que sur une si on posait une hauteur en dur — ce que le collage
@@ -303,7 +316,7 @@ impl GlucoseApp {
             aid,
             x,
             y,
-            moisson::lien_markdown(adresse),
+            texte,
         );
         let id = ann.id().to_string();
         self.store.add_annotation(board, ann);

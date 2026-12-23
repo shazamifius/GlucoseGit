@@ -1,4 +1,6 @@
-use super::{page_de, vainqueur, Arrivee, Candidat, Course, Decision, Issue, Recu};
+use super::{
+    avec_l_image, page_de, vainqueur, Arrivee, Candidat, Course, Decision, Issue, Moisson, Recu,
+};
 
 /// **Une adresse collée rend sa page : l'aperçu et l'image déclarée** (fiche 202), la page
 /// lue une seule fois ; sans image annoncée, la page quand même ; une image directe, elle.
@@ -96,4 +98,24 @@ fn test_la_course_rend_la_meilleure_variante_des_qu_elle_le_peut() {
     assert_eq!(vainqueur(&[ko(), ko(), ok(), None]), Issue::Gagne(2));
     assert_eq!(vainqueur(&[ko(), None, ok()]), Issue::Attendre);
     assert_eq!(vainqueur(&[ko(), ko()]), Issue::Perdu);
+}
+
+/// **Le titre partagé avec une page arrive avec son image** (PARTAGE-3), au même point ; le lien,
+/// lui, ne se pose que si elle ne vient pas.
+#[test]
+fn partage_3_l_image_d_une_page_garde_le_titre_qui_l_annonce() {
+    let repli = Moisson {
+        liens: vec!["https://v.fr/7".into()],
+        origine: Some("https://v.fr/7".into()),
+        texte: Some("Le pain".into()),
+        ou: Some((3.0, 4.0)),
+        ..Moisson::default()
+    };
+    let m = avec_l_image(&repli, image("pain").expect("une image"));
+    assert_eq!(m.recus.len(), 1);
+    assert!(m.liens.is_empty());
+    assert_eq!(
+        (m.texte, m.origine, m.ou),
+        (repli.texte, repli.origine, repli.ou)
+    );
 }

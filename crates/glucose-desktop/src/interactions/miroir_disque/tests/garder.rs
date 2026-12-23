@@ -123,7 +123,10 @@ fn garder_512_un_dossier_jamais_ouvert_se_garde() {
     assert!(app.disque.objets.est_scellee(&cle(&app, &dedans)));
     assert!(dit(&app).contains("1 photo(s)"), "{}", dit(&app));
     assert!(!app.s_applique(Commande::GarderLesPhotos), "c'est fait");
+    // Un collage, entre-temps, fait relire ce qui est d'ici.
+    app.reconnaitre_ce_qui_est_d_ici();
     assert!(app.executer(Commande::Annuler));
+    assert!(app.s_applique(Commande::GarderLesPhotos), "rendu");
     let liee = cle(&app, &dedans);
     assert!(
         matches!(app.disque.objets.source(&liee), Some(Source::Dehors(_))),

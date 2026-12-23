@@ -157,8 +157,8 @@
  {
   "nom": "PRESSE-ANDROID — un partage perd son point",
   "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-  "avant": "            echec: rien.then(|| RIEN.to_string()),\n            ou,\n",
-  "apres": "            echec: rien.then(|| RIEN.to_string()),\n            ou: ou.filter(|_| false),\n",
+  "avant": "            echec: rien.then(|| RIEN.to_string()),\n            texte,\n            ou,\n",
+  "apres": "            echec: rien.then(|| RIEN.to_string()),\n            texte,\n            ou: ou.filter(|_| false),\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

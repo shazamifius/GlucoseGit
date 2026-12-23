@@ -1,0 +1,218 @@
+[
+ {
+  "nom": "PARTAGE-3 — une adresse nue ne se clique pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "let lien = lien_markdown(adresse);",
+  "apres": "let lien = adresse.to_string();",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le passage se montre deux fois",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "let lien = lien.replacen(adresse, page, 1);",
+  "apres": "let _ = page;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — un passage va chercher l'image de sa page",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": " && !une.contains(PASSAGE)",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — une note de deux lignes cherche une image",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "        && !texte.contains('\\n')\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le titre se perd quand l'image vient",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "texte: mots.map(|t| a_poser(&t)),",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le lien se pose deux fois",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "Some(_) => Vec::new(),",
+  "apres": "Some(_) => liens.clone(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — la ponctuation autour du lien tombe",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "pose.extend([avant, &lien, apres,",
+  "apres": "pose.extend([\"\", &lien, \"\",",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le texte couvre l'image",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "i.y + i.height + CASCADE",
+  "apres": "i.y",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le texte partagé se colle comme un chemin",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "            self.poser_une_carte(board, texte, (ox, y));",
+  "apres": "            self.coller_un_texte(board, (ox, y), &texte);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — le texte ne se compte pas",
+  "fichier": "crates/glucose-desktop/src/interactions/drop/lot.rs",
+  "avant": "usize::from(self.texte.is_some())",
+  "apres": "0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — l'image rapatriée oublie son titre",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier.rs",
+  "avant": "        texte: repli.texte.clone(),\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ },
+ {
+  "nom": "PARTAGE-3 — un fichier de texte perd son nom",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "lisible.unwrap_or(NOM)",
+  "apres": "{ let _ = lisible; NOM }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage_3"
+  ]
+ }
+]

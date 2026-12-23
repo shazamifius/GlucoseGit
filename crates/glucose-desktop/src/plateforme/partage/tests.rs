@@ -141,17 +141,18 @@ fn test_a_link_alone_goes_to_fetch_its_image() {
     );
 }
 
-/// **Un texte nu le dit** — un partage sans effet visible serait un bouton qui ment.
+/// **Un partage vide le dit** — un partage sans effet visible serait un bouton qui ment.
 #[test]
-fn test_a_bare_text_says_why_nothing_is_posed() {
+fn test_an_empty_share_says_why_nothing_is_posed() {
     let Route::Poser(moisson) = router(Partage {
-        texte: Some("bonjour".into()),
+        texte: Some(" \n".into()),
         ..Partage::default()
     }) else {
         panic!("rien à rapatrier");
     };
     assert_eq!(moisson.echec.as_deref(), Some(RIEN));
-    // Un partage dont tout est illisible ne dit pas « aucune image » : le compte-rendu
+    assert_eq!(moisson.texte, None);
+    // Un partage dont tout est illisible ne dit pas « vide » : le compte-rendu
     // dira que le fichier n'a pas pu être posé.
     let Route::Poser(moisson) = router(Partage {
         illisibles: 1,
@@ -269,20 +270,6 @@ fn test_shared_images_are_one_gesture_and_the_unreadable_is_counted() {
     assert_eq!(posees(&app), 0, "un seul geste les retire toutes");
 }
 
-/// **Un texte nu dit pourquoi rien ne se pose.**
-#[test]
-fn test_a_bare_shared_text_says_so() {
-    let mut app = application();
-    partager(
-        &mut app,
-        Partage {
-            texte: Some("bonjour".into()),
-            ..Partage::default()
-        },
-    );
-    assert_eq!(message(&app).as_deref(), Some(RIEN));
-}
-
 /// **Un seul fichier illisible le dit au singulier.**
 #[test]
 fn test_a_single_unreadable_file_says_so() {
@@ -319,3 +306,5 @@ fn test_the_photo_picker_opens_when_plugged() {
 }
 
 mod video;
+
+mod texte;

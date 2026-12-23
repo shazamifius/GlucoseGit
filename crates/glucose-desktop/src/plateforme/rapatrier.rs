@@ -54,13 +54,7 @@ pub fn rapatrier(
 ) {
     let numero = numero_suivant();
     let hote = hote_de(&file);
-    let (ou, origine) = (repli.ou, repli.origine.clone());
-    let venue = move |recu: Recu| Moisson {
-        recus: vec![recu],
-        ou,
-        origine: origine.clone(),
-        ..Moisson::default()
-    };
+    let ou = repli.ou;
     if vers.send(Depot::EnChemin { numero, ou, hote }).is_err() {
         return;
     }
@@ -77,7 +71,7 @@ pub fn rapatrier(
                 numero: Some(numero),
                 moisson: Moisson {
                     apercu: Some(numero),
-                    ..venue(recu)
+                    ..avec_l_image(&repli, recu)
                 }
                 .into(),
             });
@@ -87,7 +81,7 @@ pub fn rapatrier(
         match chercher_parmi(file.into(), &Piste::neuve(), Some(&mut montrer)) {
             Ok(Arrivee::Nouvelle(recu)) => livrer(Depot::Pose {
                 numero: Some(numero),
-                moisson: venue(recu).into(),
+                moisson: avec_l_image(&repli, recu).into(),
             }),
             Ok(Arrivee::Meilleure(recu)) => livrer(Depot::Ameliore {
                 numero,
@@ -104,6 +98,18 @@ pub fn rapatrier(
             }),
         }
     });
+}
+
+/// **Ce qu'un repli devient quand son image arrive** : elle, à la même place, sa page, et le titre
+/// qui l'annonçait (PARTAGE-3) ; les liens, eux, ne se posent que sans elle.
+fn avec_l_image(repli: &Moisson, recu: Recu) -> Moisson {
+    Moisson {
+        recus: vec![recu],
+        ou: repli.ou,
+        origine: repli.origine.clone(),
+        texte: repli.texte.clone(),
+        ..Moisson::default()
+    }
 }
 
 /// **Ce qu'une recherche par étapes a rapporté.**

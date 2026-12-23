@@ -304,5 +304,23 @@
    "--",
    "garder_5"
   ]
+ },
+ {
+  "nom": "512 — un dossier rendu ne se propose plus",
+  "fichier": "crates/glucose-desktop/src/persist/objets.rs",
+  "avant": "            d.extend(tableaux.into_iter().map(str::to_string));",
+  "apres": "            *d = tableaux.into_iter().map(str::to_string).collect();",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
  }
 ]

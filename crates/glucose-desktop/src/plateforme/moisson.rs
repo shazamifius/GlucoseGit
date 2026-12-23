@@ -83,6 +83,9 @@ pub struct Moisson {
     /// livrer les octets. Poser le lien est un repli visible ; ne rien faire serait le geste
     /// sans effet qu'on vient de corriger.
     pub liens: Vec<String>,
+    /// **Un texte partagé** (PARTAGE-3) : il se pose tel quel, ses adresses cliquables. Du texte,
+    /// jamais un chemin qu'on ouvre.
+    pub texte: Option<String>,
     /// Où le curseur a lâché, en pixels physiques depuis le coin de la fenêtre — chaque pont le
     /// dit ainsi, Windows en convertissant ses pixels d'écran, Wayland en mettant les siens à
     /// l'échelle.
@@ -150,6 +153,7 @@ impl Moisson {
         self.chemins.is_empty()
             && self.recus.is_empty()
             && self.liens.is_empty()
+            && self.texte.is_none()
             && self.lot.is_none()
             && self.illisibles == 0
     }

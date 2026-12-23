@@ -9,8 +9,9 @@
 //! fichiers — et confie à Rust un descripteur par fichier ; tout le reste est ici.
 //!
 //! Un partage devient une [`Moisson`], et suit **le chemin d'un dépôt** : des images posées en
-//! un geste, ou des adresses que le rapatriement va chercher ([`super::rapatrier`]) — l'image
-//! entière d'une épingle, exactement comme un glisser depuis Pinterest sur un bureau.
+//! un geste, des adresses que le rapatriement va chercher ([`super::rapatrier`]) — l'image
+//! entière d'une épingle, exactement comme un glisser depuis Pinterest sur un bureau —, ou **un
+//! texte, posé tel quel** (PARTAGE-3, fiche 512). Rien d'un texte ne s'ouvre ni ne s'exécute.
 //!
 //! # La boîte aux lettres
 //!
@@ -23,7 +24,7 @@
 //! [`lire`], [`adresses`] et [`router`] ne touchent ni Android ni le réseau : ils s'éprouvent
 //! sur n'importe quelle machine.
 
-use super::moisson::{Depot, Moisson, Recu, OCTETS_MAX};
+use super::moisson::{lien_markdown, Depot, Moisson, Recu, OCTETS_MAX};
 use super::{rapatrier, sources, telechargements, Reveil};
 use crate::renderer::video::signature;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -36,8 +37,8 @@ use std::sync::{Mutex, PoisonError};
 /// vidéo (RECU-2).
 const NOM: &str = "partage";
 
-/// Ce que dit un partage qui n'apporte ni image ni adresse — un texte nu.
-pub const RIEN: &str = "Glucose reçoit les images et les liens : ce partage n'en porte aucun";
+/// Ce que dit un partage vide.
+pub const RIEN: &str = "Ce partage est vide : ni image, ni lien, ni texte";
 
 /// **Un partage**, tel que la frontière le confie.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -105,7 +106,9 @@ pub fn lire(
     if octets.len() > OCTETS_MAX {
         return None;
     }
-    Recu::nouveau(NOM, octets).map(Lu::Octets)
+    // Un fichier de texte garde son nom : c'est lui qui le fait lire, comme au dépôt.
+    let lisible = nom.filter(|n| glucose_core::file_kind::readable(n).is_some());
+    Recu::nouveau(lisible.unwrap_or(NOM), octets).map(Lu::Octets)
 }
 
 /// **Le nom de la copie d'une vidéo reçue** : celui qu'elle portait chez l'application qui la
@@ -169,14 +172,54 @@ impl Partage {
 /// l'accepte — `http` ou `https`, rien d'autre.
 pub fn adresses(texte: &str) -> Vec<String> {
     let mut trouvees: Vec<String> = Vec::new();
-    for mot in texte.split_whitespace() {
-        let mot = mot.trim_matches(|c: char| "<>()[]{}\"'«»,;!?".contains(c));
-        let mot = mot.trim_end_matches('.');
-        if sources::decouper(mot).is_some() && !trouvees.iter().any(|a| a == mot) {
+    for mot in texte.split_whitespace().filter_map(adresse_d_un_mot) {
+        if !trouvees.iter().any(|a| a == mot) {
             trouvees.push(mot.to_string());
         }
     }
     trouvees
+}
+
+/// L'adresse que porte ce mot, débarrassée de ce qui l'entoure.
+fn adresse_d_un_mot(mot: &str) -> Option<&str> {
+    let mot = mot.trim_matches(|c: char| "<>()[]{}\"'«»,;!?".contains(c));
+    let mot = mot.trim_end_matches('.');
+    sources::decouper(mot).map(|_| mot)
+}
+
+/// **La partie d'une adresse qui désigne une phrase de la page** (« text fragment ») : un
+/// navigateur l'ajoute quand on partage un passage choisi.
+const PASSAGE: &str = "#:~:text=";
+
+/// **Le texte tel qu'il se pose** (PARTAGE-3) : ses mots, ses lignes, et ses adresses cliquables
+/// — une adresse nue ne se suit pas ([`crate::interactions::links::url_at`]). Une adresse qui
+/// désigne le passage choisi le garde pour cible, sans le montrer : il est déjà écrit au-dessus.
+fn a_poser(texte: &str) -> String {
+    let mut pose = String::with_capacity(texte.len());
+    for bout in texte.trim().split_inclusive(char::is_whitespace) {
+        let mot = bout.trim_end();
+        let Some(adresse) = adresse_d_un_mot(mot) else {
+            pose.push_str(bout);
+            continue;
+        };
+        let (avant, apres) = mot.split_once(adresse).unwrap_or(("", ""));
+        let lien = lien_markdown(adresse);
+        let page = adresse.split(PASSAGE).next().unwrap_or(adresse);
+        let lien = lien.replacen(adresse, page, 1);
+        pose.extend([avant, &lien, apres, &bout[mot.len()..]]);
+    }
+    pose
+}
+
+/// **Un titre et sa page** : une seule ligne, dont l'adresse est le dernier mot — ce que donnent
+/// une vidéo, un article, une épingle. Son image vient aussi. Un passage choisi dans une page, une
+/// note qui cite des adresses n'en demandent pas.
+fn annonce_une_page(texte: &str, liens: &[String]) -> bool {
+    let texte = texte.trim();
+    let dernier = texte.split_whitespace().next_back();
+    let au_bout = dernier.and_then(adresse_d_un_mot);
+    matches!(liens, [une] if au_bout == Some(une) && !une.contains(PASSAGE))
+        && !texte.contains('\n')
 }
 
 /// **Où va un partage.**
@@ -189,7 +232,8 @@ pub enum Route {
 }
 
 /// **Décide d'un partage** : des images se posent — le texte qui les accompagne n'est qu'une
-/// légende ; sans image, ses adresses vont chercher la leur ; sans rien, il le dit.
+/// légende ; des adresses seules vont chercher leur image ; un texte se pose, avec l'image de sa
+/// page s'il ne fait que l'annoncer ; sans rien, il le dit.
 pub fn router(partage: Partage) -> Route {
     let Partage {
         recus,
@@ -200,13 +244,18 @@ pub fn router(partage: Partage) -> Route {
     } = partage;
     let liens = texte.as_deref().map(adresses).unwrap_or_default();
     let porte = !recus.is_empty() || !chemins.is_empty();
-    if porte || liens.is_empty() {
-        let rien = !porte && illisibles == 0;
+    // Des mots, en plus des adresses : ils se gardent.
+    let mots = texte.filter(|t| (t.split_whitespace()).any(|m| adresse_d_un_mot(m).is_none()));
+    let seul = (mots.as_deref()).is_some_and(|t| !annonce_une_page(t, &liens));
+    if porte || liens.is_empty() || seul {
+        let texte = mots.filter(|_| !porte).map(|t| a_poser(&t));
+        let rien = !porte && illisibles == 0 && texte.is_none();
         return Route::Poser(Moisson {
             chemins,
             recus,
             illisibles,
             echec: rien.then(|| RIEN.to_string()),
+            texte,
             ou,
             ..Moisson::default()
         });
@@ -215,9 +264,14 @@ pub fn router(partage: Partage) -> Route {
         [une] => Some(une.clone()),
         _ => None,
     };
+    // Le texte porte déjà son lien : pas une seconde carte, s'il se pose seul.
     let repli = Moisson {
         origine,
-        liens: liens.clone(),
+        liens: match mots {
+            Some(_) => Vec::new(),
+            None => liens.clone(),
+        },
+        texte: mots.map(|t| a_poser(&t)),
         illisibles,
         ou,
         ..Moisson::default()

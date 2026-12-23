@@ -186,7 +186,9 @@ impl Objets {
     /// mêmes pour d'autres octets.
     pub fn vider(&self) -> Vec<String> {
         self.porter(None);
-        self.retenir_les_dossiers(HashSet::new());
+        if let Ok(mut d) = self.dossiers.write() {
+            d.clear();
+        }
         let table = self.table.write().map(|mut t| std::mem::take(&mut *t));
         table.unwrap_or_default().into_keys().collect()
     }
@@ -267,16 +269,11 @@ impl Objets {
     }
 
     /// **Les dossiers du disque qui se lisent ici**, par tableau : ce que la liste de ce poste en dit,
-    /// gardé en mémoire pour qu'un menu s'ouvre sans rien lire.
-    pub fn retenir_les_dossiers(&self, tableaux: HashSet<String>) {
+    /// gardé en mémoire pour qu'un menu s'ouvre sans rien lire. Un dossier gardé n'est plus un miroir,
+    /// mais un `Ctrl+Z` le refait : il reste su tant que le document est ouvert.
+    pub fn retenir_des_dossiers<'a>(&self, tableaux: impl IntoIterator<Item = &'a str>) {
         if let Ok(mut d) = self.dossiers.write() {
-            *d = tableaux;
-        }
-    }
-
-    pub fn retenir_un_dossier(&self, tableau: &str) {
-        if let Ok(mut d) = self.dossiers.write() {
-            d.insert(tableau.to_string());
+            d.extend(tableaux.into_iter().map(str::to_string));
         }
     }
 
