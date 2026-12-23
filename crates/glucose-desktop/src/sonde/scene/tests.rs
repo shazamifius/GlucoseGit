@@ -273,6 +273,7 @@ fn le_curseur_d_un_participant_et_une_arrivee_salissent_leur_place() {
     let arrivage = Arrivage {
         numero: 1,
         monde: (300.0, 700.0),
+        lien: None,
         hote: "exemple.org".into(),
     };
     let mut avec = |app: &mut GlucoseApp, curseurs: &[CurseurDuPair], arrivages: &[Arrivage]| {

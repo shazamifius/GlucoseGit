@@ -358,5 +358,35 @@
    "--",
    "choix_523"
   ]
+ },
+ {
+  "nom": "525 — le marqueur couvre le lien",
+  "fichier": "crates/glucose-desktop/src/renderer/arrivage.rs",
+  "avant": "h + 8.0 * s)",
+  "apres": "h / 2.0)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivage_525"
+  ]
+ },
+ {
+  "nom": "525 — le marqueur part du coin du lien",
+  "fichier": "crates/glucose-desktop/src/renderer/arrivage.rs",
+  "avant": "(b.center().x, b.top)",
+  "apres": "(b.left, b.top)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arrivage_525"
+  ]
  }
 ]

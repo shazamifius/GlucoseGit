@@ -134,16 +134,16 @@ impl GlucoseApp {
     /// Ce qui manque part se chercher, une fois à la fois.
     fn chercher_pour_la_page(&mut self, rang: usize, voulu: Voulu) {
         let page = &self.ui.pages[rang];
-        let coin = (page.etat(&self.store))
+        let boite = (page.etat(&self.store))
             .and_then(|(_, noeuds)| boite_de(&self.store, &page.board, &noeuds));
-        let (Some(coin), false) = (coin, page.en_route) else {
+        let (Some(boite), false) = (boite, page.en_route) else {
             return;
         };
         let lien = LienChoisi {
             board: page.board.clone(),
             id: page.texte.clone(),
             adresse: page.adresse.clone(),
-            coin: (coin.left, coin.top),
+            boite,
         };
         let photos = match (voulu, &page.lue) {
             (Voulu::Toutes, Some(l)) => l.apercu.photos.clone(),

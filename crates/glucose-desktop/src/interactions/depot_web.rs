@@ -111,6 +111,7 @@ impl GlucoseApp {
         self.depot.en_chemin.push(Arrivage {
             numero,
             monde,
+            lien: None,
             hote,
         });
         self.sonder();

@@ -183,6 +183,8 @@ pub struct Arrivage {
     pub numero: u64,
     /// Le point du monde où l'image se posera.
     pub monde: (f64, f64),
+    /// Le lien qu'elle remplacera : son marqueur se tient au-dessus de lui, sans le couvrir.
+    pub lien: Option<glucose_core::geometry::Rect>,
     /// Le site d'où elle vient : ce que le marqueur dit, et rien qu'il ne sache pas.
     pub hote: String,
 }

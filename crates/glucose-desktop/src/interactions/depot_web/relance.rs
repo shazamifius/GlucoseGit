@@ -95,12 +95,12 @@ fn refusee_en_epreuve(_: &[String]) -> Result<Moisson, String> {
     Err("aucune epreuve n'atteint le reseau".into())
 }
 
-/// Un lien choisi, prêt à remplacer : son tableau, son identifiant, son adresse, son coin.
+/// Un lien choisi, prêt à remplacer : son tableau, son identifiant, son adresse, sa boîte.
 pub struct LienChoisi {
     pub board: String,
     pub id: String,
     pub adresse: String,
-    pub coin: (f64, f64),
+    pub boite: glucose_core::geometry::Rect,
 }
 
 /// **Les nœuds choisis qui ne sont qu'un lien**, dans l'ordre de la sélection. C'est ce que le
@@ -110,16 +110,17 @@ pub fn liens_choisis(store: &Store) -> Vec<LienChoisi> {
     store
         .selected_annotation_ids
         .iter()
-        .filter_map(|id| match store.project.annotation(board, id)? {
-            Annotation::Text { x, y, text, .. } => {
-                moisson::adresse_du_lien(text).map(|adresse| LienChoisi {
-                    board: board.clone(),
-                    id: id.clone(),
-                    adresse,
-                    coin: (*x, *y),
-                })
-            }
-            _ => None,
+        .filter_map(|id| {
+            let lien = store.project.annotation(board, id)?;
+            let Annotation::Text { text, .. } = lien else {
+                return None;
+            };
+            Some(LienChoisi {
+                board: board.clone(),
+                id: id.clone(),
+                adresse: moisson::adresse_du_lien(text)?,
+                boite: lien.rect()?,
+            })
         })
         .collect()
 }
@@ -135,7 +136,7 @@ fn lien_intact(store: &Store, board: &str, id: &str) -> bool {
 
 impl GlucoseApp {
     /// **« Remplacer par l'image »** : chaque lien choisi repart chercher son image, son
-    /// marqueur posé à son coin.
+    /// marqueur au-dessus de lui.
     pub(crate) fn remplacer_les_liens_par_leur_image(&mut self) {
         for lien in liens_choisis(&self.store) {
             self.chercher_pour_le_lien(lien, Vec::new(), Voulu::Image);
@@ -143,7 +144,7 @@ impl GlucoseApp {
         self.sonder();
     }
 
-    /// **Ce lien repart chercher ce qui le remplacera**, son marqueur posé à son coin — à `ailleurs` s'il y en a, à son
+    /// **Ce lien repart chercher ce qui le remplacera**, son marqueur au-dessus de lui — à `ailleurs` s'il y en a, à son
     /// adresse sinon.
     pub(super) fn chercher_pour_le_lien(
         &mut self,
@@ -162,7 +163,8 @@ impl GlucoseApp {
             .unwrap_or_default();
         self.depot.en_chemin.push(Arrivage {
             numero,
-            monde: lien.coin,
+            monde: (lien.boite.left, lien.boite.top),
+            lien: Some(lien.boite),
             hote,
         });
         let relances = &mut self.depot.relances;

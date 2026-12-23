@@ -24,7 +24,8 @@ use crate::typography::{Face, TextStyle};
 use glucose_core::types::Viewport;
 use tiny_skia::{Paint, PixmapMut, Stroke, Transform};
 
-/// Pose le marqueur de chaque image qui arrive, centré sur le point où elle se posera.
+/// Pose le marqueur de chaque image qui arrive : centré sur le point où elle se posera, ou au-dessus du lien qu'elle
+/// remplacera.
 pub(super) fn dessiner_les_arrivages(
     kit: PaintKit<'_>,
     pixmap: &mut PixmapMut,
@@ -76,8 +77,12 @@ pub(crate) fn marqueur(
     let texte = legende(&arrivage.hote);
     let (tw, _) = typographie.measure_text(&texte, 13.0 * s, Face::Regular);
     let (w, h) = (tw + 40.0 * s, 36.0 * s);
-    let (cx, cy) = vp.vers_l_ecran((arrivage.monde.0, arrivage.monde.1));
-    (texte, (cx as f32 - w / 2.0, cy as f32 - h / 2.0, w, h))
+    let (vise, dessus) = match arrivage.lien {
+        Some(b) => ((b.center().x, b.top), h + 8.0 * s),
+        None => (arrivage.monde, h / 2.0),
+    };
+    let (cx, cy) = vp.vers_l_ecran(vise);
+    (texte, (cx as f32 - w / 2.0, cy as f32 - dessus, w, h))
 }
 
 /// Ce que le marqueur dit : d'où l'image vient, s'il le sait.
@@ -103,6 +108,33 @@ mod tests {
         assert_eq!(legende(""), "Téléchargement…");
     }
 
+    /// **Le lien qu'il remplacera reste lisible** (fiche 525) : le marqueur se tient au-dessus, au milieu.
+    #[test]
+    fn arrivage_525_le_marqueur_ne_couvre_pas_son_lien() {
+        let typo = crate::typography::Typography::new();
+        let lien = glucose_core::geometry::Rect::new(100.0, 200.0, 180.0, 40.0);
+        let arrivage = Arrivage {
+            numero: 1,
+            monde: (100.0, 200.0),
+            lien: Some(lien),
+            hote: "www.gnome.org".into(),
+        };
+        for scale in [0.3, 1.0, 2.6] {
+            let vp = Viewport {
+                x: 30.0,
+                y: 40.0,
+                scale,
+            };
+            let (_, (x, y, w, h)) = marqueur(&typo, &arrivage, (&vp, 1.0));
+            let (milieu, haut) = vp.vers_l_ecran((190.0, 200.0));
+            assert!(
+                (x + w / 2.0 - milieu as f32).abs() < 0.01,
+                "au milieu : {x}"
+            );
+            assert!(y + h < haut as f32, "au-dessus : {y}");
+        }
+    }
+
     /// Rend un marqueur sur un fond uni, au point du monde `(100, 50)`.
     fn rendu(vp: Viewport) -> tiny_skia::Pixmap {
         let mut pixmap = tiny_skia::Pixmap::new(400, 200).expect("pixmap");
@@ -123,6 +155,7 @@ mod tests {
         let arrivages = [Arrivage {
             numero: 1,
             monde: (100.0, 50.0),
+            lien: None,
             hote: "fr.pinterest.com".into(),
         }];
         dessiner_les_arrivages(kit, &mut pixmap.as_mut(), &arrivages, (&vp, 1.0));
