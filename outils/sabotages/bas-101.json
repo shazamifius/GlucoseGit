@@ -2,8 +2,8 @@
  {
   "nom": "La barre ne monte pas au-dessus de la minimap",
   "fichier": "crates/glucose-desktop/src/ui/bas.rs",
-  "avant": "    let bas = if rencontre {",
-  "apres": "    let bas = if false && rencontre {",
+  "avant": "rencontree.map_or(sol,",
+  "apres": "rencontree.filter(|_| false).map_or(sol,",
   "cmd": [
    "cargo",
    "test",

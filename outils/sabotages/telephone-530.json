@@ -21,8 +21,8 @@
  {
   "nom": "La barre d'action reste au-dessus du clavier",
   "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
-  "avant": "    if screen.clavier {",
-  "apres": "    if false {",
+  "avant": ".filter(|_| !screen.clavier)?;",
+  "apres": "?;",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -281,7 +281,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "rejoint_530"
+   "rejoint_269"
   ]
  }
 ]

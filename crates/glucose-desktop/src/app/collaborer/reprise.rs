@@ -209,7 +209,7 @@ impl GlucoseApp {
         }
     }
 
-    /// **Le document a changé de fichier : sa salle le suit** (fiche 530). Relié, il la retient en se
+    /// **Le document a changé de fichier : sa salle le suit** (🐞 269, fiche 530). Relié, il la retient en se
     /// fermant ; mais tant qu'elle ne répond pas, un nom donné à ce moment-là oubliait le code.
     pub(crate) fn la_salle_suit(&mut self, ancien: Option<String>) {
         let souvenir = ancien.and_then(|d| lire(&self.disque.canevas, &d));

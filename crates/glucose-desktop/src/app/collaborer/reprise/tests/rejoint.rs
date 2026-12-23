@@ -137,6 +137,46 @@ fn rejoint_530_un_mot_ecrit_et_le_bureau_demande() {
     assert!(matches!(question, Some(Suite::Laisser(_))));
 }
 
+/// **🐞 269 — un nom donné pendant que des lettres attendent les garde, et la salle avec elles** :
+/// au bureau comme au téléphone, relié à une salle muette ou tout juste relancé. Ce qui attend est
+/// dans le fichier ; la borne ne monte pas, donc le retour dans la salle les y portera.
+#[test]
+fn rejoint_269_un_nom_donne_hors_ligne_garde_la_salle_et_ce_qui_attend() {
+    for (relance, telephone) in [(false, false), (false, true), (true, false), (true, true)] {
+        let d = dossier(&format!("canevas-269-{relance}-{telephone}"));
+        let mut app = entre(&d);
+        let code = code_en_cours(&app).expect("dans la salle");
+        noter(&mut app, "m1", "une lettre qui attend");
+        app.suivre_le_canevas_partage();
+        image_suivante(&mut app);
+        if relance {
+            drop(app);
+            app = relancer(&d);
+        }
+        app.disque.documents = d.join("documents");
+        let chemin = match telephone {
+            true => {
+                assert!(app.ranger_dans_les_documents());
+                app.project_path.clone().expect("rangé")
+            }
+            false => {
+                app.save_to(d.join("nomme.glucose"));
+                d.join("nomme.glucose")
+            }
+        };
+        image_suivante(&mut app);
+        drop(app);
+        let s = souvenir(&d, &chemin).expect("la salle suit le nom");
+        assert!(s.dedans && s.retenu <= 3, "la borne n'a pas monté : {s:?}");
+        let revenu = relancer(&d);
+        assert_eq!(revenu.project_path.as_deref(), Some(chemin.as_path()));
+        assert_eq!(entree(&revenu), Some(Entree::Revient));
+        assert_eq!(code_en_cours(&revenu), Some(code), "la même salle");
+        let attend = texte_de(&revenu, "m1");
+        assert_eq!(attend.as_deref(), Some("une lettre qui attend"));
+    }
+}
+
 /// Partager un document où rien n'est écrit, tué aussitôt : la salle ne s'oublie pas non plus.
 #[test]
 fn rejoint_263_un_document_vierge_partage_revient_dans_sa_salle() {

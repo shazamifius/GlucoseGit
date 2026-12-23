@@ -102,8 +102,8 @@
  {
   "nom": "455 — les barres l'oublient",
   "fichier": "crates/glucose-desktop/src/ui/bas.rs",
-  "avant": "    let (mx, my, mw, mh) = minimap::emprise(visible, s);",
-  "apres": "    let (mx, my, mw, mh) = minimap::emprise(\n        Visible {\n            minicarte: Default::default(),\n            ..visible\n        },\n        s,\n    );",
+  "avant": "minimap::emprise(visible, s).filter",
+  "apres": "minimap::emprise(\n        Visible {\n            minicarte: Default::default(),\n            ..visible\n        },\n        s,\n    )\n    .filter",
   "cmd": [
    "bash",
    "outils/borne.sh",

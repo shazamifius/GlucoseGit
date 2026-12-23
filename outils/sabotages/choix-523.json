@@ -62,8 +62,8 @@
  {
   "nom": "523 — hors de vue, elle reste",
   "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
-  "avant": "if x1 < 0.0 || y1 < haut || x0 > visible.w || y0 > visible.h",
-  "apres": "if y1 < haut && x1 < 0.0 && x0 > visible.w",
+  "avant": "if visible.clavier || x1 < 0.0 || y1 < haut || x0 > visible.w || y0 > visible.h",
+  "apres": "if visible.clavier || y1 < haut && x1 < 0.0 && x0 > visible.w",
   "cmd": [
    "cargo",
    "test",

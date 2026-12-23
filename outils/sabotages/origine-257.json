@@ -92,8 +92,8 @@
  {
   "nom": "257 — Nix ne se reconnaît plus",
   "fichier": "crates/glucose-desktop/src/mise_a_jour/installation.rs",
-  "avant": "exe.starts_with(\"/nix/store\")",
-  "apres": "exe.starts_with(\"/nix/magasin\")",
+  "avant": "const MAGASIN_DE_NIX: &str = \"/nix/store\";",
+  "apres": "const MAGASIN_DE_NIX: &str = \"/nix/magasin\";",
   "cmd": [
    "cargo",
    "test",
