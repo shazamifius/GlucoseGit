@@ -1194,6 +1194,33 @@ fn test_cliquet_12_rfd_et_arboard_restent_derriere_leur_porte() {
     );
 }
 
+// ── Cliquet 19 : la boucle ne se réveille pas elle-même ──
+
+/// **Un mandataire de la boucle ne se copie pas, il se partage** : sous Wayland, en lâcher une
+/// copie réveille la boucle, et un cœur tournait à vide dès qu'un texte était en saisie.
+#[test]
+fn test_cliquet_19_le_mandataire_de_la_boucle_se_partage() {
+    let nomme: Vec<(String, String)> = sources(&src_desktop())
+        .iter()
+        .flat_map(|s| {
+            let chemin = court(&s.chemin);
+            code_seul(&s.texte)
+                .lines()
+                .filter(|l| l.contains("EventLoopProxy"))
+                .map(|l| (chemin.clone(), l.trim().to_string()))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let [(chemin, ligne)] = nomme.as_slice() else {
+        panic!("un seul nom pour lui, `lancement::Mandataire` : {nomme:?}");
+    };
+    assert!(chemin.ends_with("app/lancement.rs"), "{chemin}");
+    assert!(
+        ligne.contains("Arc<winit::event_loop::EventLoopProxy"),
+        "{ligne}"
+    );
+}
+
 // ── Cliquet 18 : rien ne sort de la machine que par la porte ──
 
 /// **Le réseau ne s'ouvre que dans les voies de `plateforme`**, qui exigent le passe de l'administrateur

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # **Toute la suite, en parts simultanées** (fiche 458) : le clippy strict, une seule compilation, puis les épreuves
-# en trois parts qui ne dépendent pas l'une de l'autre, chacune une fois. Rend un code et un compte par part ; les
+# en trois parts qui ne dépendent pas l'une de l'autre, chacune une fois, et la garde du repos. Rend un code et un compte par part ; les
 # échecs en entier. À lancer nu, dans une borne :
 #   bash outils/borne.sh nix develop -c bash outils/suite.sh [dossier des sorties]
 set -u
@@ -25,12 +25,14 @@ if [ "$(cat "$D/part-compile.code")" = 0 ]; then
   part autres cargo test --workspace --exclude glucose-desktop --no-fail-fast &
   wait
   part doc cargo test -p glucose-desktop --doc
+  # Seule, après les autres : elle mesure le processeur du vrai programme quand rien ne change.
+  part repos bash outils/pilote/essai_repos.sh "$(mktemp -d)/repos" "$PWD/target/debug/glucose-desktop"
 fi
 mauvais=0
 for c in "$D"/part-*.code; do
   [ "$(cat "$c")" = 0 ] && continue
   mauvais=1; echo "== ${c%.code}.txt"
-  grep -hE -A12 '^error|^---- .* stdout ----|^test .* FAILED' "${c%.code}.txt" | head -80
+  grep -hE -A12 '^error|^---- .* stdout ----|^test .* FAILED|TOMBE$|pas parti$' "${c%.code}.txt" | head -80
 done
 [ "$mauvais" = 0 ] && [ -n "$avant" ] && python3 -I "$singes" adopter "$avant" "$D/part-compile.txt"
 echo "sorties : $D"; exit $mauvais

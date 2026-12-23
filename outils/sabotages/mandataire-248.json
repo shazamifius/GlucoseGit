@@ -1,0 +1,9 @@
+[
+ {
+  "nom": "248 — un second nom pour le mandataire, qu'on copierait",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "pub type Mandataire = std::sync::Arc<winit::event_loop::EventLoopProxy<()>>;\n",
+  "apres": "pub type Mandataire = std::sync::Arc<winit::event_loop::EventLoopProxy<()>>;\npub type Nu = winit::event_loop::EventLoopProxy<()>;\n",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--test", "cliquets_suite", "--", "cliquet_19"]
+ }
+]

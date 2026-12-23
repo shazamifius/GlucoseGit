@@ -26,6 +26,12 @@ use crate::ui::ligne_de_mise_a_jour::Ligne;
 use crate::ui::question::Reponse;
 use std::path::Path;
 
+/// **De quoi réveiller la boucle : un seul mandataire, partagé.** Sous Wayland, en abandonner un
+/// réveille la boucle (le `Drop` du canal de `calloop` 0.13). Copié puis lâché à chaque tour, il
+/// la faisait tourner sans fin dès qu'une échéance l'attendait : un curseur qui clignote occupait
+/// un cœur entier.
+pub type Mandataire = std::sync::Arc<winit::event_loop::EventLoopProxy<()>>;
+
 /// Ce que `main` donne à l'application, et rien d'autre.
 #[derive(Default)]
 pub struct Lancement {
@@ -38,7 +44,7 @@ pub struct Lancement {
     pub accueil_a_montrer: bool,
     /// De quoi réveiller la boucle depuis un autre fil : le veilleur du budget de la carte
     /// (ETAGES-2). `main` seul tient la boucle avant qu'elle tourne.
-    pub reveil: Option<winit::event_loop::EventLoopProxy<()>>,
+    pub reveil: Option<Mandataire>,
     /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
     pub reglages: std::path::PathBuf,
     /// La veille des mises à jour.

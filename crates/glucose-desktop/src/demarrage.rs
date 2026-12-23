@@ -77,7 +77,7 @@ fn ouvrir(
     // Ce qui réveillera la boucle quand le système changera le budget de la carte, même si
     // Glucose dort (ETAGES-2) — quand la veille des mises à jour aura du neuf, et quand un
     // brouillon tenu au lancement se libérera (LIBERE-1) : avant la reprise, donc.
-    app.lancement.reveil = Some(event_loop.create_proxy());
+    app.lancement.reveil = Some(event_loop.create_proxy().into());
     // `SIGTERM`, `Ctrl+C`, le terminal qui se ferme : Glucose finit au lieu d'être tué — sous
     // Linux (FIN-SESSION-1).
     app.lancement.signaux = crate::plateforme::fin::ecouter_les_signaux(reveil_de(&event_loop));

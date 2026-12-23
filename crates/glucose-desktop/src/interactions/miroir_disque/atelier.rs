@@ -56,7 +56,7 @@ pub(crate) struct Atelier {
 
 impl Atelier {
     /// Ouvre le fil ; `reveil` réveille la boucle quand une lecture revient.
-    pub fn ouvrir(reveil: Option<winit::event_loop::EventLoopProxy<()>>) -> Option<Self> {
+    pub fn ouvrir(reveil: Option<crate::app::lancement::Mandataire>) -> Option<Self> {
         let (envoi, travaux) = channel::<Travail>();
         let (rendu, recu) = channel();
         std::thread::Builder::new()
