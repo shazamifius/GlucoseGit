@@ -11,6 +11,7 @@
 //! Ce module ne décide de rien, comme celui de Windows : il reçoit une adresse déjà découpée et
 //! jugée par [`super::sources`], et rend des octets ou la raison de n'en pas rendre.
 
+use super::mandataire::{self, Mandataire};
 use super::piste::{redirige, Etape};
 use super::politique::Passe;
 use super::sources::Adresse;
@@ -25,7 +26,7 @@ pub(super) fn telecharger(
     limite: usize,
     passe: &Passe,
 ) -> Result<Etape, super::Refus> {
-    let mut reponse = agent(DELAI, passe)
+    let mut reponse = agent(adresse, DELAI, passe)?
         .get(&url(adresse))
         .config()
         .max_redirects(0)
@@ -62,8 +63,28 @@ fn url(adresse: &Adresse) -> String {
     )
 }
 
-/// Un agent, avec les délais de chaque étape — la réponse s'attend `attente` ; un code de réponse n'est jamais une erreur ici.
-fn agent(attente: std::time::Duration, _: &Passe) -> ureq::Agent {
+/// Ce mandataire, tel que la bibliothèque le prend : la décision est déjà prise.
+pub(super) fn relayer(m: &Mandataire) -> Result<ureq::Proxy, String> {
+    let sorte = match m.securise {
+        true => ureq::ProxyProtocol::Https,
+        false => ureq::ProxyProtocol::Http,
+    };
+    let mut p = ureq::Proxy::builder(sorte).host(&m.hote).port(m.port);
+    if let Some((nom, mot)) = m.identite() {
+        p = p.username(nom).password(mot);
+    }
+    p.build()
+        .map_err(|_| format!("le mandataire {m:?} ne se règle pas"))
+}
+
+/// Un agent pour cette adresse, par le mandataire du poste s'il y en a un, avec les délais de chaque étape — la réponse
+/// s'attend `attente` ; un code de réponse n'est jamais une erreur ici.
+fn agent(
+    adresse: &Adresse,
+    attente: std::time::Duration,
+    _: &Passe,
+) -> Result<ureq::Agent, String> {
+    let par = mandataire::pour(adresse)?;
     let config = ureq::Agent::config_builder()
         .timeout_resolve(Some(DELAI))
         .timeout_connect(Some(DELAI))
@@ -71,8 +92,10 @@ fn agent(attente: std::time::Duration, _: &Passe) -> ureq::Agent {
         .timeout_recv_response(Some(attente))
         .user_agent(NAVIGATEUR)
         .http_status_as_error(false)
+        // Toujours dit, même sans mandataire : sinon la bibliothèque relit l'environnement à sa façon.
+        .proxy(par.as_ref().map(relayer).transpose()?)
         .build();
-    ureq::Agent::new_with_config(config)
+    Ok(ureq::Agent::new_with_config(config))
 }
 
 /// **Pose une question à cette adresse et rend la réponse entière** : son code et
@@ -83,7 +106,7 @@ pub(super) fn echanger(
     limite: usize,
     passe: &Passe,
 ) -> Result<super::Reponse, String> {
-    let agent = agent(requete.attente, passe);
+    let agent = agent(adresse, requete.attente, passe)?;
     let url = url(adresse);
     let mut reponse = match requete.verbe {
         "GET" => avec(agent.get(&url), requete.en_tetes).call(),
@@ -121,11 +144,11 @@ pub(super) fn envoyer(
     passe: &Passe,
 ) -> Result<u16, String> {
     let reponse = match verbe {
-        "POST" => agent(DELAI, passe)
+        "POST" => agent(adresse, DELAI, passe)?
             .post(&url(adresse))
             .header("content-type", "application/json")
             .send(corps),
-        "DELETE" => agent(DELAI, passe).delete(&url(adresse)).call(),
+        "DELETE" => agent(adresse, DELAI, passe)?.delete(&url(adresse)).call(),
         autre => return Err(format!("verbe inconnu : {autre}")),
     }
     .map_err(|e| format!("requete : {e}"))?;

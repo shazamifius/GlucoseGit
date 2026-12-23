@@ -131,7 +131,11 @@ fn la_reponse_d_ouverture_se_lit_et_se_juge() {
 /// **Un petit relais** sur cette machine, en clair : il exige l'autorisation, renvoie chaque
 /// message, pingue une fois (le client doit répondre seul), puis ferme sur « fin ».
 fn relais_local() -> (String, std::thread::JoinHandle<Vec<String>>) {
-    let ecoute = TcpListener::bind("127.0.0.1:0").expect("un port local");
+    relais_sur("127.0.0.1")
+}
+
+fn relais_sur(ip: &str) -> (String, std::thread::JoinHandle<Vec<String>>) {
+    let ecoute = TcpListener::bind((ip, 0)).expect("un port local");
     let adresse = format!(
         "ws://{}/g/abc/glucose",
         ecoute.local_addr().expect("son adresse")
@@ -198,6 +202,44 @@ fn lire_les_entetes(tcp: &mut TcpStream) -> String {
         lus.push(octet[0]);
     }
     String::from_utf8_lossy(&lus).into_owned()
+}
+
+/// **Par un vrai mandataire** (fiche 523), avec et sans mot de passe : la liaison et une demande web. À lancer par
+/// `outils/essai_mandataire_523.sh`, qui en démarre deux et donne l'adresse de cette machine sur son réseau — la boucle
+/// locale se joint toujours en direct.
+#[cfg(not(windows))]
+#[test]
+#[ignore = "demande un mandataire : outils/essai_mandataire_523.sh"]
+fn mandataire_523_un_websocket_passe_par_un_vrai_mandataire() {
+    let ip = std::env::var("ESSAI_IP").expect("l'adresse de cette machine");
+    let attendu = std::env::var("ESSAI_REFUS").ok();
+    let (adresse, relais) = relais_sur(&ip);
+    let secret = [("Authorization", "Bearer secret")];
+    let canal = super::ouvrir(Sortie::Partage, &adresse, &secret);
+    if let Some(attendu) = attendu {
+        let refus = canal.err().expect("refusé");
+        assert!(refus.contains(&attendu), "{refus}");
+        return;
+    }
+    let mut canal = canal.expect("ouvert par le mandataire");
+    canal.envoyer("bonjour").expect("envoyé");
+    let recu = canal.recevoir(Duration::from_secs(10)).expect("vit");
+    assert_eq!(recu.as_deref(), Some("bonjour"));
+    canal.envoyer("fin").expect("envoyé");
+    assert!(relais
+        .join()
+        .expect("fini")
+        .contains(&"bonjour".to_string()));
+    // Chiffrée de bout en bout, dans le tunnel, avec un vrai serveur qui se présente en premier.
+    let mut chiffre = super::ouvrir(Sortie::Partage, "wss://echo.websocket.org/", &[])
+        .expect("un vrai serveur, par le mandataire");
+    let salut = chiffre.recevoir(Duration::from_secs(10)).expect("vit");
+    assert!(salut.is_some(), "il parle");
+    let page = crate::plateforme::telecharger(Sortie::ImagesDuWeb, "https://example.com/", 1 << 20);
+    assert!(
+        page.is_ok_and(|p| !p.is_empty()),
+        "une demande web, par le même"
+    );
 }
 
 /// **Le vrai chemin** — la voie du système (WinHTTP sous Windows, la nôtre ailleurs) contre un

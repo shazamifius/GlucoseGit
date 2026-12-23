@@ -42,8 +42,17 @@ rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` es
 `plateforme/websocket.rs` celle des deux liaisons continues (partage, IA). Les adresses sont écrites dans
 `mise_a_jour/cycle.rs`, `telemetrie.rs`, `agents/publique.rs`, `ia/gemini.rs` et `plugins.rs`.
 
-**Le mandataire (proxy)** : sous Windows, Glucose suit celui du système. Ailleurs, les demandes web suivent
-les variables habituelles (`HTTPS_PROXY`…), mais le partage et la porte aux IA se connectent en direct.
+**Le mandataire (proxy)** : tout ce qui sort le suit, les demandes web comme le partage et la porte aux IA.
+
+- **Sous Windows**, c'est celui du système.
+- **Ailleurs**, ce sont les variables habituelles, avec les règles de `curl` : `HTTPS_PROXY`, sinon `ALL_PROXY` ;
+  `NO_PROXY` nomme ce qui se joint en direct (`intranet.exemple.fr`, `10.0.0.0/8`, `*`). Un nom et un mot de passe
+  s'écrivent dans l'adresse : `http://nom:motdepasse@mandataire.exemple.fr:3128`.
+- **Il doit laisser passer un tunnel** (`CONNECT`) vers le port 443 des adresses du tableau. Le chiffrement se fait
+  dedans, avec le serveur : le mandataire ne lit rien. S'il ouvre lui-même le chiffrement pour l'inspecter, Glucose
+  refuse la connexion, car il ne reconnaît que les autorités publiques.
+- **Ce que Glucose ne sait pas suivre, il le dit et ne sort pas** : un mandataire SOCKS, une identité NTLM ou Kerberos.
+  Il ne lit pas les réglages du bureau (GNOME, KDE, macOS), ceux d'Android, ni un fichier de configuration automatique (PAC).
 
 ## Le couper pour tout le poste
 

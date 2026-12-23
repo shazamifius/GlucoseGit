@@ -7,6 +7,7 @@
 
 use super::trames::{self, Decodeur, Trame};
 use super::Canal;
+use crate::plateforme::mandataire;
 use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
 use crate::plateforme::DELAI;
@@ -32,17 +33,26 @@ pub(super) fn ouvrir(
     entetes: &[(&str, &str)],
     passe: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
-    let tcp = connecter(&adresse.hote, adresse.port, passe)?;
-    let horloge = tcp.try_clone().map_err(|e| format!("connexion : {e}"))?;
-    let flux: Box<dyn LireEcrire> = if adresse.securise {
-        let nom = rustls::pki_types::ServerName::try_from(adresse.hote.clone())
-            .map_err(|e| format!("nom du serveur : {e}"))?;
-        let client = rustls::ClientConnection::new(configuration()?, nom)
-            .map_err(|e| format!("chiffrement : {e}"))?;
-        Box::new(rustls::StreamOwned::new(client, tcp))
-    } else {
-        Box::new(tcp)
+    // Le mandataire de l'entreprise, s'il y en a un : la connexion va jusqu'à lui, il perce un tunnel, et le
+    // chiffrement se fait dedans, avec le relais — il ne lit rien.
+    let mandataire = mandataire::pour(adresse)?;
+    let (hote, port) = match &mandataire {
+        Some(m) => (m.hote.as_str(), m.port),
+        None => (adresse.hote.as_str(), adresse.port),
     };
+    let tcp = connecter(hote, port, passe)?;
+    let horloge = tcp.try_clone().map_err(|e| format!("connexion : {e}"))?;
+    let mut flux: Box<dyn LireEcrire> = Box::new(tcp);
+    if let Some(m) = &mandataire {
+        horloge.set_read_timeout(Some(DELAI)).ok();
+        if m.securise {
+            flux = chiffrer(flux, &m.hote)?;
+        }
+        m.percer(&mut *flux, (&adresse.hote, adresse.port))?;
+    }
+    if adresse.securise {
+        flux = chiffrer(flux, &adresse.hote)?;
+    }
     let mut f = Flux {
         flux,
         tcp: horloge,
@@ -50,6 +60,15 @@ pub(super) fn ouvrir(
     };
     f.poignee_de_main(adresse, entetes)?;
     Ok(Box::new(f))
+}
+
+/// Ce flux, chiffré vers `hote`.
+fn chiffrer(flux: Box<dyn LireEcrire>, hote: &str) -> Result<Box<dyn LireEcrire>, String> {
+    let nom = rustls::pki_types::ServerName::try_from(hote.to_string())
+        .map_err(|e| format!("nom du serveur : {e}"))?;
+    let client = rustls::ClientConnection::new(configuration()?, nom)
+        .map_err(|e| format!("chiffrement : {e}"))?;
+    Ok(Box::new(rustls::StreamOwned::new(client, flux)))
 }
 
 /// La première adresse du nom qui réponde, dans le délai de chaque étape.

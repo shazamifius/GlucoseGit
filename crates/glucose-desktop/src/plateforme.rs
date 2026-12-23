@@ -45,6 +45,8 @@ pub mod heure;
 pub mod identite;
 pub mod installation;
 pub mod journal;
+#[cfg(not(windows))]
+mod mandataire;
 pub mod marges;
 pub mod moisson;
 pub mod mouvement;

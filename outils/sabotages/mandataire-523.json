@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "523 — les majuscules passent devant",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "&[\"https_proxy\", \"HTTPS_PROXY\", ",
+  "apres": "&[\"HTTPS_PROXY\", \"https_proxy\", ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — HTTP_PROXY en majuscules se lit",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "&[\"http_proxy\", \"all_proxy\"",
+  "apres": "&[\"http_proxy\", \"HTTP_PROXY\", \"all_proxy\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — cette machine passe par lui",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": " || est_ici(&adresse.hote)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — NO_PROXY ne se lit plus",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": " || exclu(&sauf, adresse)",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — un nom exclut son voisin",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "a.is_empty() || a.ends_with('.')",
+  "apres": "true",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — le port ne compte plus",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "port.is_some_and(|p| p != adresse.port)",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — une plage exclut tout",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "(a ^ b).checked_shr(bits - taille).unwrap_or(0) == 0",
+  "apres": "a == a",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — un type inconnu sort en direct",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "    lire_une_adresse(valeur.trim()).map(Some)",
+  "apres": "    Ok(lire_une_adresse(valeur.trim()).ok())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — le mot de passe se redit",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "write!(f, \"{}:{}\", self.hote, self.port)",
+  "apres": "write!(f, \"{:?}{}:{}\", self.identite, self.hote, self.port)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — les % restent",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "if o != b'%' {",
+  "apres": "if o != b'%' || true {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — un refus ouvre le tunnel",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "Some(200..=299) => Ok(())",
+  "apres": "Some(200..=499) => Ok(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — une réponse sans fin",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "Ok(1) if recu.len() < REPONSE_MAX",
+  "apres": "Ok(1) if recu.len() < usize::MAX",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — NTLM passe pour un mot de passe",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": ".starts_with(\"basic\")",
+  "apres": ".starts_with(\"\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ },
+ {
+  "nom": "523 — la preuve d'identité ne part pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/mandataire.rs",
+  "avant": "d.push_str(&format!(\"Proxy-Authorization: Basic {cle}\\r\\n\"));",
+  "apres": "let _ = cle;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "mandataire_523"
+  ]
+ }
+]
