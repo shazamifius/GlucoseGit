@@ -208,5 +208,20 @@
    "--",
    "accueil_523"
   ]
+ },
+ {
+  "nom": "523 — la barre d'état rétrécit la carte",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "(haut - f64::from(self.ui.marge_du_haut())) / 2.0",
+  "apres": "haut / 2.0",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
  }
 ]

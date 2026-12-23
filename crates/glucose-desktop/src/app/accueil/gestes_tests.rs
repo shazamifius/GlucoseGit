@@ -306,3 +306,44 @@ fn accueil_523_le_menu_du_vide_commence_par_ecrire_relier_entourer() {
     app.store.select_annotation("un".into(), false);
     assert!(!premieres(&app)[0].contains("Écrire"));
 }
+
+/// **Ouvrir la carte pour l'écrire, puis en sortir sans rien changer, la rend telle qu'elle était** : au doigt, elle
+/// restait trop haute.
+#[test]
+fn accueil_523_en_sortir_sans_ecrire_rend_la_carte_telle_qu_elle_etait() {
+    use crate::interactions::tools::text_card;
+    let mut app = feuille();
+    let board = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&board, &["un", "deux"]);
+    let r = &app.renderer;
+    let carte = text_card(
+        &r.typography,
+        &r.math,
+        "welcome-card",
+        100.0,
+        150.0,
+        bienvenue(true),
+    );
+    app.store.add_annotation(&board, carte);
+    app.store.clear_selection();
+    let boite = |app: &GlucoseApp| {
+        let carte = annotation(app, |a| a.id() == "welcome-card").expect("la carte");
+        carte.rect().expect("sa boîte")
+    };
+    let avant = boite(&app);
+    let dedans = (avant.left + 60.0, avant.top + 60.0);
+    for tour in 0..2 {
+        toucher(&mut app, dedans);
+        toucher(&mut app, dedans);
+        assert!(app.editing_session.is_some(), "deux touchers l'ouvrent");
+        app.suivre_la_hauteur();
+        toucher(&mut app, dedans);
+        toucher(&mut app, dedans);
+        app.suivre_la_hauteur();
+        toucher(&mut app, (1200.0, 700.0));
+        assert!(app.editing_session.is_none(), "toucher le vide en sort");
+        assert_eq!(boite(&app), avant, "tour {tour}");
+        // Le temps que deux touchers ne se comptent plus avec les suivants.
+        std::thread::sleep(std::time::Duration::from_millis(600));
+    }
+}

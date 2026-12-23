@@ -113,6 +113,16 @@ fn accueil_523_la_carte_se_lit_a_chaque_densite() {
         assert!(entiere || serree, "{densite} : trop petite, {}", vue.scale);
         assert!(densite > 1.0 || entiere, "au bureau, la taille d'avant");
     }
+    // Une barre d'état en haut de l'écran ne rétrécit pas ses lettres.
+    let vue = |barre: f32| {
+        let mut app = crate::app::GlucoseApp::new();
+        (app.ui.scale_factor, app.ui.marges.haut) = (2.625, barre);
+        app.montrer_l_accueil((1080.0, 2400.0));
+        app.store.viewport()
+    };
+    let (sans, avec) = (vue(0.0), vue(128.0));
+    assert_eq!((sans.scale, sans.x), (avec.scale, avec.x));
+    assert_eq!(sans.y + 128.0, avec.y);
 }
 
 #[test]

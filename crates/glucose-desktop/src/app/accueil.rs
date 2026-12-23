@@ -99,7 +99,8 @@ impl super::GlucoseApp {
             return;
         };
         let haut = f64::from(self.ui.header_height());
-        let marge = haut / 2.0;
+        // Ce que la barre d'état du téléphone prend en haut n'est pas une marge de côté.
+        let marge = (haut - f64::from(self.ui.marge_du_haut())) / 2.0;
         let (w, h) = self.ui.ecran_visible(fenetre).cotes();
         let mut vue = self.store.viewport();
         vue.scale = f64::from(self.ui.scale());
