@@ -16,10 +16,12 @@
 //!   noms d'ici, pour que cette mesure soit la dernière (🐞 206).
 
 use super::objets::Source;
+use super::sujets::Contenu;
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
 use glucose_core::persist::histoire::{self, Ouvert};
 use glucose_core::persist::tauri;
+use glucose_core::store::Reponses;
 use glucose_core::types::Project;
 use std::io::Read;
 use std::path::Path;
@@ -39,16 +41,33 @@ impl GlucoseApp {
 
     /// **Ajoute ce document dans de nouveaux onglets**, en un geste, et le dit.
     pub(crate) fn ajouter_un_document(&mut self, chemin: &Path) {
+        if super::canevas::est_un_canevas(chemin) {
+            return self.importer_un_canevas(chemin);
+        }
         let nom = chemin.file_stem().map_or_else(
             || "Document".to_string(),
             |n| n.to_string_lossy().into_owned(),
         );
-        let message = match self.lire_un_document_a_ajouter(chemin) {
-            Ok((projet, manquantes)) => {
-                let renderer = &self.renderer;
-                let onglets = (self.store).importer_un_document(projet, &nom, |tableaux| {
-                    crate::interactions::resize::ajuster_les_cartes(tableaux, renderer);
-                });
+        match lire_un_document_a_ajouter(chemin) {
+            Ok(contenu) => self.faire_entrer(nom, contenu),
+            Err(e) => self.dire_l_ajout(format!("« {nom} » n'a pas pu s'ajouter : {e}")),
+        }
+    }
+
+    /// **Le pose dans des onglets neufs**, ses images placées ; `manquantes` : celles dont les octets
+    /// ne sont pas sur cette machine.
+    pub(super) fn poser_un_document(
+        &mut self,
+        (projet, manquantes): (Project, usize),
+        nom: &str,
+        reponses: &Reponses,
+    ) {
+        let renderer = &self.renderer;
+        let entres = (self.store).importer_un_document(projet, nom, reponses, |tableaux| {
+            crate::interactions::resize::ajuster_les_cartes(tableaux, renderer);
+        });
+        let message = match entres {
+            Ok(onglets) => {
                 let mut m = format!("« {nom} » ajouté — {} onglet(s)", onglets.len());
                 if manquantes > 0 {
                     m.push_str(&format!(
@@ -57,36 +76,14 @@ impl GlucoseApp {
                 }
                 m + " — Ctrl+Z pour le retirer"
             }
-            Err(e) => format!("« {nom} » n'a pas pu s'ajouter : {e}"),
+            Err(_) => super::sujets::pas_entre(nom),
         };
-        self.ui.show_toast(message);
-        self.sonder();
+        self.dire_l_ajout(message);
     }
 
-    /// Lit le présent d'un document — de Glucose Rust ou de Glucose Tauri — et place ses
-    /// images. Rend aussi le nombre d'images dont les octets manquent.
-    fn lire_un_document_a_ajouter(&mut self, chemin: &Path) -> DesktopResult<(Project, usize)> {
-        let ouvrir_err = |e: std::io::Error| DesktopError::OpenFailed {
-            path: chemin.display().to_string(),
-            reason: e.to_string(),
-        };
-        let mut f = std::fs::File::open(chemin).map_err(ouvrir_err)?;
-        let mut tete = [0u8; 16];
-        let lus = f.read(&mut tete).map_err(ouvrir_err)?;
-        if tauri::reconnaitre(&tete[..lus]).is_some() {
-            let octets = std::fs::read(chemin).map_err(ouvrir_err)?;
-            let lu = tauri::lire(&octets).map_err(DesktopError::from)?;
-            let (projet, importe) = self.placer_un_document_tauri(chemin, lu);
-            return Ok((projet, importe.manquantes));
-        }
-        // Lu sans verrou d'écriture : un document qu'une autre fenêtre tient s'ajoute aussi,
-        // et le document courant peut s'ajouter à lui-même.
-        let f = std::fs::File::open(chemin).map_err(ouvrir_err)?;
-        let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
-        let mut projet = ouvert.projet.clone();
-        self.placer_les_images(&mut projet, &ouvert, chemin);
-        self.reprendre_ses_videos(&projet, chemin);
-        Ok((projet, 0))
+    fn dire_l_ajout(&mut self, message: String) {
+        self.ui.show_toast(message);
+        self.sonder();
     }
 
     /// **Chaque image se lira dans son document d'origine** jusqu'à ce que le scribe la copie
@@ -96,7 +93,7 @@ impl GlucoseApp {
     /// comme là-bas, par son chemin. Une image qu'il avait scellée **vide** aussi : un objet
     /// vide n'est jamais une image (COLLER-2), et l'ouverture le savait déjà — l'ajout, lui,
     /// reprenait le vide (AJOUT-1).
-    fn placer_les_images(&self, projet: &mut Project, ouvert: &Ouvert, chemin: &Path) {
+    pub(super) fn placer_les_images(&self, projet: &mut Project, ouvert: &Ouvert, chemin: &Path) {
         for img in projet.toutes_les_images_mut() {
             let Some(cle) = img.src.clone() else {
                 continue;
@@ -133,6 +130,30 @@ impl GlucoseApp {
             img.src = Some(cle);
         }
     }
+}
+
+/// Lit le présent d'un document — de Glucose Rust ou de Glucose Tauri. Rien n'est placé encore : une
+/// question peut attendre avant qu'il entre ([`super::sujets`]).
+fn lire_un_document_a_ajouter(chemin: &Path) -> DesktopResult<Contenu> {
+    let ouvrir_err = |e: std::io::Error| DesktopError::OpenFailed {
+        path: chemin.display().to_string(),
+        reason: e.to_string(),
+    };
+    let mut f = std::fs::File::open(chemin).map_err(ouvrir_err)?;
+    let mut tete = [0u8; 16];
+    let lus = f.read(&mut tete).map_err(ouvrir_err)?;
+    let ou = chemin.to_path_buf();
+    if tauri::reconnaitre(&tete[..lus]).is_some() {
+        let octets = std::fs::read(chemin).map_err(ouvrir_err)?;
+        let lu = tauri::lire(&octets).map_err(DesktopError::from)?;
+        let (projet, _) = tauri::projet::traduire(&lu.0);
+        return Ok(Contenu::Tauri(ou, lu, Box::new(projet)));
+    }
+    // Lu sans verrou d'écriture : un document qu'une autre fenêtre tient s'ajoute aussi,
+    // et le document courant peut s'ajouter à lui-même.
+    let f = std::fs::File::open(chemin).map_err(ouvrir_err)?;
+    let ouvert = histoire::ouvrir(&mut std::io::BufReader::new(f))?;
+    Ok(Contenu::Glucose(ou, Box::new(ouvert)))
 }
 
 #[cfg(test)]

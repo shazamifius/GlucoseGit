@@ -1,0 +1,470 @@
+[
+ {
+  "nom": "504 — la même naissance se redemande",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "ici.iter().find(|x| ne && lignee_de(x) == lignee)",
+  "apres": "ici.iter().find(|x| ne && x.id == lignee)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un nom sans naissance rejoint par son identifiant",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "let ne = !sans_naissance(d);",
+  "apres": "let ne = true;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un homonyme sans réponse rejoint celui d'ici",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "(Some(_), None) => Err(None),",
+  "apres": "(Some(x), None) => {\n                    sorts.push(Accueil::Rejoint(x.id.clone()));\n                    continue;\n                }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un nom précisé peut être pris dans le même document",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "ici.iter().chain(autres)",
+  "apres": "ici.iter().chain(autres.take(0))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un nom précisé peut être vide",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "    if cle.is_empty() {\n        return Err(CoreError::NomDeDomaineVide);\n    }\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — le nom précisé n'est pas daté",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "        defini_a: instant,\n        ..d.clone()",
+  "apres": "        ..d.clone()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un entrant perd sa naissance",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "true => lignee,",
+  "apres": "true => entrant.id.clone(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — deux naissances au même instant se confondent",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "let libre = |i: &i64| !ici.iter().any(|x| x.id == format!(\"{cle}@{i}\"));",
+  "apres": "let libre = |_: &i64| true;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — deux domaines sans nom se confondent",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "memes.next().filter(|_| !cle.is_empty())",
+  "apres": "memes.next()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un entrant ne compte pas pour les suivants",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "                    ici.push(entrant.clone());\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un nœud porte deux fois le même domaine",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "    portes.dedup_by(|suivant, garde| suivant.domain_id == garde.domain_id);\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — le plus faible des deux poids reste",
+  "fichier": "crates/glucose-core/src/store/importer/sujets.rs",
+  "avant": "b.weight.total_cmp(&a.weight)",
+  "apres": "a.weight.total_cmp(&b.weight)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — les domaines réunis perdent l'ordre du catalogue",
+  "fichier": "crates/glucose-core/src/store/importer.rs",
+  "avant": "        for_each_assignment_list(doc, |portes| ranger(portes, &catalogue));\n",
+  "apres": "        let _ = (&catalogue, ranger);\n        for_each_assignment_list(doc, |_| {});\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — la naissance ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "let dite = d.texte(\"naissance\").filter(|n| !n.is_empty());",
+  "apres": "let dite = d.texte(\"naissance\").filter(|n| n.is_empty());",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "504 — la date d'un domaine ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "d.entier(\"le\").unwrap_or(0)",
+  "apres": "0",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "504 — la carte écrit l'identifiant d'avant",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "&lignee_de(n)]",
+  "apres": "&n.id.clone()]",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_504"
+  ]
+ },
+ {
+  "nom": "504 — l'import n'attend pas la réponse",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "        if homonymes.is_empty() {\n            return self.poser_l_import(&nom, contenu, &sans_reponse);",
+  "apres": "        if homonymes.is_empty() || !homonymes.is_empty() {\n            return self.poser_l_import(&nom, contenu, &sans_reponse);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — « Ne pas importer » garde l'import",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "            _ => return self.sonder(),",
+  "apres": "            _ => Err(()),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un nom né pendant la question se réunit",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "                e.homonymes = self.store.homonymes_a_l_import(domaines, &sans_reponse);\n",
+  "apres": "                let _ = (domaines, sans_reponse);\n                e.homonymes = restent;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — « Non » sans rien changer passe",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "    if sujets.iter().all(|s| *s == Sujet::LeMeme) {",
+  "apres": "    if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — ce qu'on avait tapé se perd",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "e.precise = Some((tape, lus.as_ref().err().cloned()));",
+  "apres": "e.precise = Some((String::new(), lus.as_ref().err().cloned()));",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — un nom manquant décale les autres",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "    if noms.len() != homonymes.len() {",
+  "apres": "    if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — le séparateur est dans un nom",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "let libre = |c: &char| !homonymes.iter().any(|h| h.nom.contains(*c));",
+  "apres": "let libre = |_: &char| true;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sujets_504"
+  ]
+ },
+ {
+  "nom": "504 — le bouton se montre face à un relais d'avant",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "cp.code.peut_administrer() && cp.qui_entre.sait_effacer",
+  "apres": "cp.code.peut_administrer()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_50"
+  ]
+ },
+ {
+  "nom": "504 — un relais qui se tait sait effacer",
+  "fichier": "crates/glucose-desktop/src/salle/lien/appareils.rs",
+  "avant": "oui(\"efface\").unwrap_or(false)",
+  "apres": "oui(\"efface\").unwrap_or(true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_50"
+  ]
+ },
+ {
+  "nom": "504 — le bouton se montre à un travailleur",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "cp.code.peut_administrer() && cp.qui_entre.sait_effacer",
+  "apres": "cp.qui_entre.sait_effacer",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_50"
+  ]
+ }
+]

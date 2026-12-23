@@ -217,6 +217,42 @@ fn des_json_de_tauri_abimes_ne_font_jamais_paniquer() {
     }
 }
 
+/// **Un canevas d'Obsidian abîmé** (fiche 503) : celui d'un inconnu. Lu, chacun de ses noms est unique
+/// et chaque flèche tient à deux nœuds qui existent.
+#[test]
+fn des_canevas_abimes_ne_font_jamais_paniquer() {
+    let lire = |t: &str| persist::json_canvas::lire(t, str::to_string);
+    let bon = include_str!("../../../fuzz/graines/canevas/obsidian.canvas");
+    assert!(lire(bon).is_ok(), "témoin : le canevas intact se lit");
+    let mut h = Hasard(graine(0xC2B2_AE3D_27D4_EB4F));
+    let mut lus = 0;
+    for _ in 0..tours(40_000) {
+        let o = abimer(&mut h, bon.as_bytes().to_vec());
+        let Ok(c) = lire(&String::from_utf8_lossy(&o)) else {
+            continue;
+        };
+        lus += 1;
+        let notes = c.tableau.annotations.iter().map(|a| a.id());
+        let fichiers = c.fichiers.iter().map(|f| f.carte.id());
+        let mut noms = std::collections::HashSet::new();
+        assert!(
+            notes.chain(fichiers).all(|n| noms.insert(n)),
+            "un nom double"
+        );
+        for a in &c.tableau.annotations {
+            if let glucose_core::types::Annotation::Arrow {
+                source_id: Some(s),
+                target_id: Some(t),
+                ..
+            } = a
+            {
+                assert!(noms.contains(s.as_str()) && noms.contains(t.as_str()));
+            }
+        }
+    }
+    assert!(lus > 1_000, "seulement {lus} canevas relus : tourne à vide");
+}
+
 #[test]
 fn des_documents_et_des_gestes_abimes_ne_font_jamais_paniquer() {
     let fichier = persist::decode(include_bytes!("persist_fixture/riche-v5.glucose"))

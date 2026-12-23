@@ -27,6 +27,7 @@ pub mod ajout;
 mod alleger;
 pub mod atomic;
 pub mod attention;
+pub mod canevas;
 pub mod choix;
 pub mod close;
 pub mod commands;
@@ -45,6 +46,7 @@ pub mod recuperation;
 pub mod reparer;
 pub mod reprise;
 pub mod scribe;
+pub mod sujets;
 pub mod verrou;
 
 use crate::error::{DesktopError, DesktopResult};

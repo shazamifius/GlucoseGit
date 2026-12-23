@@ -99,6 +99,8 @@ pub enum Commande {
     Dupliquer,
     Grouper,
     ToutChoisir,
+    /// Tout ce que les flèches relient à ce qui est choisi (fiche 504).
+    ChoisirLesRelies,
     Supprimer,
     PremierPlan,
     ArrierePlan,
@@ -163,6 +165,8 @@ pub enum Commande {
     ModeReference,
     /// **Renommer le dossier choisi** (`F2`, RENOMMER-1, fiche 120).
     RenommerLeDossier,
+    /// Un dossier du disque devient un dossier du document, photos comprises (fiche 504).
+    GarderLesPhotos,
     /// **La barre de Windows** à la place de la bande, ou la bande de nouveau (BARRE-3, fiche 120).
     BarreDuSysteme,
     /// **Le plein écran** (`F11`, FENETRE-1, fiche 120) : la fenêtre couvre l'écran, l'interface
@@ -417,7 +421,7 @@ impl Commande {
             C::MontrerLAncienScript => false,
             C::StoryboardDeLaSelection | C::LireLeStoryboard | C::ExporterLesPlanches => false,
             C::NouvelOnglet | C::ImporterUnDocument | C::ChoisirUnPreset => false,
-            C::EnregistrerUnPreset => false,
+            C::EnregistrerUnPreset | C::ChoisirLesRelies | C::GarderLesPhotos => false,
         }
     }
 

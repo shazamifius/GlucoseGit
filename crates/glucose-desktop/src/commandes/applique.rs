@@ -22,6 +22,7 @@ use crate::app::GlucoseApp;
 use crate::interactions::depot_web::liens_choisis;
 use crate::interactions::echelle::cran_vers;
 use crate::interactions::fenetre::{candidats_a_montrer, noeud_montre_choisi};
+use crate::interactions::miroir_disque::garder::peut_garder;
 use crate::interactions::suivre::une_fleche_seule;
 use crate::interactions::video::Choix;
 use crate::interactions::zoom_clavier::Zoom;
@@ -77,6 +78,7 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::Pousser(..)
         | C::Aligner(_)
         | C::Grouper
+        | C::ChoisirLesRelies
         | C::RetirerLesBordures
         | C::Retourner(_)
         | C::Remettre(_)
@@ -117,9 +119,10 @@ pub(crate) fn s_applique(store: &Store, ui: &UiState, commande: Commande) -> boo
         | C::BarreDuSysteme
         | C::DossierDuDisque
         | C::RenommerLeDossier
+        | C::GarderLesPhotos
         | C::JournalTechnique
         | C::VoirCeQuiPart
-        | C::NePlusRegarder => selon_le_document(store, commande),
+        | C::NePlusRegarder => selon_le_document(store, ui, commande),
         C::Echelle(vers) => cran_vers(ui, vers).is_some(),
         // Rien de choisi, elle range le tableau : elle ne dépend pas du choix seul (fiche 488).
         C::DisposerEnColonnes => store.a_disposer() != ADisposer::Rien,
@@ -163,6 +166,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
         // Deux nœuds au moins, l'un pas encore sur le bord (fiche 223).
         C::Aligner(s) => store.peut_aligner_la_selection(&store.project.active_board_id, s.bord()),
         C::Grouper => store.peut_grouper_la_selection(),
+        C::ChoisirLesRelies => store.peut_choisir_les_relies(),
         C::RetirerLesBordures
         | C::Retourner(_)
         | C::Affichage(_)
@@ -224,7 +228,7 @@ fn selon_le_choix(store: &Store, ui: &UiState, commande: Commande) -> bool {
 }
 
 /// **Ce que le document décide**, pour les commandes qui ne regardent pas le choix.
-fn selon_le_document(store: &Store, commande: Commande) -> bool {
+fn selon_le_document(store: &Store, ui: &UiState, commande: Commande) -> bool {
     match commande {
         // Un choix se défait aussi : il n'est pas dans la pile du document (CHOIX-2, 🐞 105).
         C::Annuler => store.can_undo() || store.peut_passer_par_les_choix(true),
@@ -244,6 +248,7 @@ fn selon_le_document(store: &Store, commande: Commande) -> bool {
         // Le plein écran non plus : l'application y est déjà (FENETRE-1).
         C::ModeReference | C::PleinEcran => !cfg!(target_os = "android"),
         C::RenommerLeDossier => store.dossier_choisi_et_son_nom().is_some(),
+        C::GarderLesPhotos => peut_garder(store, &ui.objets),
         // La barre blanche n'existe que sous Windows, où la bande la remplace (BARRE-1).
         C::BarreDuSysteme => cfg!(windows),
         // Le téléphone choisira un dossier par le sien (le SAF), plus tard (fiche 164 § 4).

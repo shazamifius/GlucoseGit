@@ -110,7 +110,7 @@ impl GlucoseApp {
 
     /// **La question d'un nom déjà pris** (DOM-4, la règle), ou rien s'il est libre. `sauf` est le
     /// domaine qu'on renomme : changer sa casse n'est pas prendre un nom.
-    pub(super) fn question_du_nom(&self, nom: &str, sauf: Option<&str>) -> Option<String> {
+    pub(crate) fn question_du_nom(&self, nom: &str, sauf: Option<&str>) -> Option<String> {
         let vue = self.vue_du_catalogue();
         let sa_lignee = sauf.and_then(|id| self.store.domain(id)).map(lignee_de);
         let h = homonymes(&vue, nom);

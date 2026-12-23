@@ -52,10 +52,9 @@ impl GlucoseApp {
             Commande::Annuler => self.annuler(),
             Commande::Retablir => self.retablir(),
             C::Copier | C::Couper | C::Coller => self.sur_le_presse_papiers(commande),
-            Commande::Dupliquer => self.duplicate_selection(),
             Commande::Grouper => return self.grouper_la_selection(),
-            Commande::ToutChoisir => self.select_all(),
-            Commande::Supprimer => self.delete_selection(),
+            C::ToutChoisir | C::ChoisirLesRelies => self.sur_la_selection(commande),
+            C::Dupliquer | C::Supprimer => self.sur_la_selection(commande),
             Commande::PremierPlan => self.restack(StackMove::Front),
             Commande::ArrierePlan => self.restack(StackMove::Back),
             // Les gestes sur les images choisies, faits à part (le cliquet des 80 lignes).
@@ -85,6 +84,7 @@ impl GlucoseApp {
             Commande::PleinEcran => self.basculer_le_plein_ecran(),
             Commande::BarreDuSysteme => self.basculer_la_barre_du_systeme(),
             Commande::RenommerLeDossier => self.renommer_le_dossier(),
+            Commande::GarderLesPhotos => self.garder_les_photos(),
             Commande::ModeZen => self.basculer_le_mode_zen(),
             Commande::Naviguer => self.enter_pan_mode(),
             Commande::Echap => self.escape_gesture(),
@@ -112,6 +112,16 @@ impl GlucoseApp {
         }
         self.sonder();
         true
+    }
+
+    /// **Ce qu'on choisit, et ce qu'on fait de tout ce qui est choisi.**
+    fn sur_la_selection(&mut self, commande: Commande) {
+        match commande {
+            Commande::ToutChoisir => self.select_all(),
+            Commande::ChoisirLesRelies => _ = self.store.choisir_les_relies(),
+            Commande::Dupliquer => self.duplicate_selection(),
+            _ => self.delete_selection(),
+        }
     }
 
     /// **Le script choisi et son fichier** (SCRIPT-DISQUE-1).

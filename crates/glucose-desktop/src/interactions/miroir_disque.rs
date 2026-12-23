@@ -34,6 +34,7 @@ use std::time::UNIX_EPOCH;
 
 mod appliquer;
 pub(crate) mod atelier;
+pub(crate) mod garder;
 
 /// **Les miroirs, vus du fil de l'image.**
 #[derive(Debug, Default)]

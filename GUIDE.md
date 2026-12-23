@@ -43,6 +43,8 @@ un geste entier à la fois (un glisser, une saisie, un lot d'images déposées).
 | **Voyager par la minimap** | cliquer dedans, ou **maintenir et glisser** : la vue suit en douceur |
 | **Changer de tableau** | cliquer un onglet ; `+` crée un nouveau tableau |
 | **Gérer les onglets** | double-clic pour renommer ; glisser pour ranger ; la croix supprime (`Ctrl+Z` le rend) ; clic droit : renommer, supprimer, nouveau tableau, **importer un document** dans un onglet neuf. Un fichier `.glucose` lâché sur la barre d'onglets s'y ajoute aussi |
+| **Importer un canevas d'Obsidian** | `Ctrl+O`, ou clic droit sur les onglets › importer un document, et choisir un `.canvas` : il entre dans un onglet neuf. S'il nomme des fichiers, Glucose demande le dossier où les lire, et n'ouvre rien ailleurs. Un nœud qui montre une section d'une note ne prend que cette section. Une flèche garde ses deux bouts ; Glucose choisit de quel côté elle s'attache. Ce qui n'a pas d'équivalent est compté et dit |
+| **Un domaine en double à l'import** | un document importé peut porter un domaine du même nom qu'un des tiens. Né du même domaine, il le rejoint ; né ailleurs, Glucose demande si c'est le même sujet, et rien n'entre avant ta réponse. « Non » te fait préciser le mot |
 
 Les signets sont propres à chaque tableau et s'enregistrent avec le document. Les chiffres
 se lisent sur la touche elle-même : sur un clavier AZERTY, pas besoin de `Maj`.
@@ -86,7 +88,11 @@ Formats lus : PNG, JPEG, WebP, GIF et BMP.
 Déposer autre chose qu'une image marche aussi :
 
 - un **fichier texte ou de code** devient une carte, son contenu mis en forme ;
-- **tout autre fichier**, ou un dossier, devient une **tuile** à son nom. Un double-clic sur
+- un **dossier** devient un dossier de Glucose qui montre ce qu'il contient — ses photos, ses textes, ses
+  sous-dossiers —, relu à chaque entrée. Ses photos restent sur le disque : le document ne grossit pas.
+  Pour les emporter avec lui, clic droit sur le dossier, ou dedans, dans le vide : **Garder ses photos dans
+  le document** ;
+- **tout autre fichier** devient une **tuile** à son nom. Un double-clic sur
   la tuile ouvre l'explorateur **sur** ce fichier, sans le lancer ;
 - un **lien** glissé depuis la barre d'adresse *(Windows)* devient une carte qui porte
   l'adresse, cliquable.
@@ -102,6 +108,7 @@ Déposer autre chose qu'une image marche aussi :
 | **Retirer de la sélection** | `Ctrl` + clic ; `Ctrl` tenu puis glisser : un rectangle qui retire, même parti d'un nœud. Sur un lien, `Ctrl` + clic l'ouvre ; sur une flèche, il la suit |
 | **Sélectionner une zone** | glisser dans le vide : un rectangle se dessine |
 | **Tout sélectionner** | `Ctrl+A` |
+| **Choisir tout ce qui est relié** | clic droit sur un nœud ou une flèche, ou la palette (`Ctrl+Maj+P`) : tout ce que les flèches relient, de proche en proche. Absent si rien n'est relié |
 | **Atteindre l'élément du dessous** | recliquer au même endroit : chaque clic descend d'un cran dans la pile |
 | **Déplacer** | glisser. L'aimant aligne sur les bords et les centres des voisins, avec des guides. **`Maj` pressé en route** : sur un seul axe, celui où la main va le plus. Sortir de la fenêtre — ou presser `Ctrl` en route — emporte les nœuds vers un autre logiciel |
 | **Déplacer au clavier** | les flèches `← ↑ → ↓` ; avec `Maj`, dix fois plus loin |

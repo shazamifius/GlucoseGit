@@ -1,0 +1,236 @@
+[
+ {
+  "nom": "503 — le code n'est pas oublié",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "if let Some(document) = self.disque.objets.document() {",
+  "apres": "if let Some(document) = self.disque.objets.document().filter(|_| false) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — on sort pendant un geste ouvert",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "if self.store.des_arrivees_attendent() {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — l'ordre part hors ligne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "if cp.lien.etat() != EtatDuLien::Relie {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — l'ordre part pendant que le canevas arrive",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "if cp.entree.attend() {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — un travailleur l'ordonne",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "if !peut_effacer(cp) {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — un relais d'avant se tait",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "self.dire_dans_collaborer(NE_SAIT_PAS);",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — on oublie qui l'a demandé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "cp.effacement = Effacement::Demande;",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — la fenêtre ouverte garde ses boutons d'avant",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "if matches!(self.ui.question, Some((_, Suite::Collaborer))) {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — le bouton paraît à tous",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/portes.rs",
+  "avant": "                    liste.push(choix(\"Effacer ce canevas du relais…\", effacer::EFFACER));\n                }",
+  "apres": "                }\n                liste.push(choix(\"Effacer ce canevas du relais…\", effacer::EFFACER));",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — la sortie avant ce qui est arrivé",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "            Nouvelle::Effacee => self.la_salle_est_effacee(),",
+  "apres": "            Nouvelle::Effacee => { self.la_salle_est_effacee(); self.quitter_le_canevas_partage(); }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — toute panne au nombre 410 efface",
+  "fichier": "crates/glucose-desktop/src/salle/lien/mots.rs",
+  "avant": ".strip_prefix(\"le relais refuse l'ouverture : \")\n        .is_some_and(",
+  "apres": ".split_once(\" : \").map(|(_, s)| s)\n        .is_some_and(",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — le fil insiste devant un 410",
+  "fichier": "crates/glucose-desktop/src/salle/lien.rs",
+  "avant": "Err(e) if mots::dit_effacee(&e) => return self.dire(Nouvelle::Effacee),",
+  "apres": "Err(e) if mots::dit_effacee(&e) => self.dire(Nouvelle::Effacee),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ },
+ {
+  "nom": "503 — Entrée efface",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/effacer.rs",
+  "avant": "            focus: 1,",
+  "apres": "            focus: 0,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "effacer_503"
+  ]
+ }
+]

@@ -2,7 +2,8 @@
 //! meure jamais ») : tout le texte d'un document, en fichiers Markdown lisibles partout — un dossier
 //! par tableau, puis un dossier par membrane, un fichier par texte ou post-it. La loi pure : le
 //! noyau ne lit ni n'écrit aucun disque, il dit quels fichiers existeraient. L'application les écrit
-//! (sens unique : Glucose écrit, ne relit jamais).
+//! (sens unique : ce qu'on y change ne revient pas dans le document ; on
+//! peut en revanche importer une carte `.canvas` dans un onglet neuf, [`crate::persist::json_canvas`]).
 //!
 //! Les photos sont copiées aussi (07/12) : une photo collée ne vit que dans le `.glucose`. Un nœud
 //! qui n'est que le miroir d'un autre n'est pas copié deux fois.
@@ -295,7 +296,7 @@ pub fn arbre(projet: &Project) -> Vec<Fichier> {
         let titres: HashMap<&str, String> = titres.collect();
         sortie.push(Fichier {
             chemin: vec![t.racine.clone(), format!("{}.canvas", t.racine)],
-            contenu: Contenu::Texte(canvas::du_tableau(b, &t.places, &titres)),
+            contenu: Contenu::Texte(canvas::du_tableau(b, &t.places, &titres, &projet.domains)),
         });
     }
     sortie
@@ -309,8 +310,9 @@ flèches. Glucose récrit le tout à chaque enregistrement ; il ne relit jamais 
 (modifie plutôt dans Glucose). Les photos y sont, à côté des textes de leur membrane. En tête d'un texte, ses domaines (les \
 sujets qui traversent les membranes) : `tags` pour Obsidian, `domaines` avec leur poids.\n";
 
-mod canvas;
+pub(crate) mod canvas;
 mod domaines;
+pub use domaines::sans_en_tete;
 
 #[cfg(test)]
 #[path = "copie_md_tests.rs"]

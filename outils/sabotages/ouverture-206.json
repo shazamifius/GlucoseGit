@@ -42,8 +42,8 @@
   {
     "nom": "🐞 206 — un document ajouté se mesure sous ses anciens noms",
     "fichier": "crates/glucose-core/src/store/importer.rs",
-    "avant": "        let renommage = self.renommer_le_document(&mut doc);\n        preparer(&mut doc.boards);\n",
-    "apres": "        preparer(&mut doc.boards);\n        let renommage = self.renommer_le_document(&mut doc);\n",
+    "avant": "        let (renommage, entrants) = self.renommer_le_document(&mut doc, sorts);\n        preparer(&mut doc.boards);\n",
+    "apres": "        preparer(&mut doc.boards);\n        let (renommage, entrants) = self.renommer_le_document(&mut doc, sorts);\n",
     "cmd": [
       "bash",
       "outils/borne.sh",

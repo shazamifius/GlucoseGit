@@ -220,7 +220,7 @@ jobs:
       # 🐞 199 : le recalage des sabotages ne dit plus disparu un fichier présent (fiche 433).
       - name: Le saboteur rend le code, la borne garde le disque
         working-directory: outils
-        run: python3 -m unittest -v test_saboter test_borne test_commit_msg test_recaler test_options
+        run: python3 -m unittest -v test_saboter test_borne test_commit_msg test_recaler test_options test_comparer
 
   android:
     name: Android et le web, le noyau

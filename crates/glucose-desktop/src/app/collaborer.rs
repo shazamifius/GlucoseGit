@@ -12,6 +12,7 @@ mod appareils;
 mod changer;
 mod croisements;
 mod ecrits;
+mod effacer;
 pub mod identite;
 mod lecture;
 mod limiter;
@@ -118,6 +119,8 @@ pub struct CanevasPartage {
     etat_affiche: String,
     /// Qui est entré, pour l'administrateur.
     qui_entre: appareils::QuiEntre,
+    /// La salle s'efface du relais (fiche 503).
+    effacement: effacer::Effacement,
 }
 
 impl CanevasPartage {
@@ -148,6 +151,7 @@ impl CanevasPartage {
             remplit: false,
             etat_affiche: String::new(),
             qui_entre: Default::default(),
+            effacement: Default::default(),
         }
     }
 }
@@ -340,6 +344,7 @@ impl GlucoseApp {
         if self.store.version != version {
             self.sonder();
         }
+        self.sortir_du_canevas_efface();
     }
 
     /// **Le témoin du partage** (SYNCHRO-1) : ce que le fil et la salle disent, posé dans la
@@ -390,6 +395,7 @@ impl GlucoseApp {
             Nouvelle::Salle(mot) => self.la_salle_dit(mot),
             // Un lecteur ne fait rien partir, et une lettre se découpe : un refus dit un défaut.
             Nouvelle::Refus(pourquoi) => self.la_salle_refuse(&pourquoi),
+            Nouvelle::Effacee => self.la_salle_est_effacee(),
             Nouvelle::Illisible(e) => crate::dire_erreur!("[Glucose] canevas partagé : {e}"),
             // 🐞 133 : ce document ne contiendra pas cette lettre ; sa borne s'arrête avant.
             Nouvelle::Trou(n) => self.store.un_trou(n),

@@ -1,6 +1,6 @@
 //! Le projet : ses tableaux, ses domaines, ses presets, ses zones — et le magasin des actifs.
 
-use super::{Board, Domain, Id};
+use super::{Annotation, Board, Domain, Id};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -126,6 +126,11 @@ impl Project {
             .find(|b| b.id == tableau)?
             .annotations
             .get(rang)
+    }
+
+    /// Les annotations de tous les tableaux, dans leur ordre.
+    pub fn toutes_les_annotations(&self) -> impl Iterator<Item = &Annotation> {
+        self.boards.iter().flat_map(|b| &b.annotations)
     }
 
     /// Le nombre d'annotations de tous les tableaux.

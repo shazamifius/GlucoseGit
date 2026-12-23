@@ -1,0 +1,74 @@
+[
+ {
+  "nom": "503 — neuf copies sur dix passent pour toutes",
+  "fichier": "crates/glucose-desktop/src/persist/documents/sortir.rs",
+  "avant": "        copier_d_un_bloc(&de, &vers).map_err(|e| {\n            let nom = super::nom_de(&de);\n            std::io::Error::new(e.kind(), format!(\"« {nom} » : {e}\"))\n        })?;\n        faites.push(vers);",
+  "apres": "        if copier_d_un_bloc(&de, &vers).is_ok() {\n            faites.push(vers);\n        }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortir_503"
+  ]
+ },
+ {
+  "nom": "503 — le bouton paraît sans feuille de partage",
+  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+  "avant": "if crate::plateforme::partager::disponible() {",
+  "apres": "if true {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortir_503"
+  ]
+ },
+ {
+  "nom": "503 — le dernier geste ne part pas",
+  "fichier": "crates/glucose-desktop/src/persist/documents/sortir.rs",
+  "avant": "        self.consigner();\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortir_503"
+  ]
+ },
+ {
+  "nom": "503 — un seul des documents part",
+  "fichier": "crates/glucose-desktop/src/plateforme/partager.rs",
+  "avant": "&chemins.join(\"\\n\")",
+  "apres": "&chemins[0]",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortir_503"
+  ]
+ }
+]

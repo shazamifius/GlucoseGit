@@ -61,6 +61,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 outils/publication/verifier_ci.py "$GITHUB_SHA"
+      # GitHub efface les journaux après un temps : leur compte part avec la version (reproche 29).
+      - name: Le compte de ses épreuves
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 outils/publication/compter_epreuves.py "$GITHUB_SHA" "$VERSION" "$RUNNER_TEMP/Glucose_${VERSION}_epreuves.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: epreuves
+          path: ${{ runner.temp }}/Glucose_*_epreuves.txt
+          if-no-files-found: error
       # Les dépendances et le code (fiche 491) : verts sur ce que ce commit contient, et aucune alerte ouverte.
       - name: Aucune alerte de sécurité
         env:

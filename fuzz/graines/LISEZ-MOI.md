@@ -5,6 +5,7 @@ Le point de départ de chaque cible : de vrais fichiers, en copie.
 - `automerge_tauri/` : les fichiers d'épreuve de la caisse `automerge` 0.12.0 (`tests/fixtures` et
   `tests/fuzz-crashers`, licence MIT, © les auteurs d'Automerge), précédés d'un octet nul (la cible
   les lit alors tels quels).
+- `canevas/` : un canevas d'Obsidian (JSON Canvas 1.0), avec les clés que Glucose y ajoute.
 - `json_tauri/` : un projet de Glucose Tauri en JSON, celui des épreuves du fuzz maison.
 - `fichier_glucose/` et `geste/` : les fichiers écrits par Glucose que gardent les épreuves
   (`crates/glucose-core/tests/persist_fixture/`).

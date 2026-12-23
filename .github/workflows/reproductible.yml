@@ -1,0 +1,62 @@
+# **Deux constructions du même commit donnent-elles le même programme ?** (reproche 26 de la fiche 495). Lancé à la main :
+# `gh workflow run reproductible`. Deux machines neuves, deux dossiers de noms différents, le même commit, les options de
+# `publier.yml` ; puis les empreintes se comparent. Différents, la tâche tombe et dit où : la page `INSTITUTION.md` ne promet rien
+# tant qu'elle n'est pas verte.
+name: reproductible
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  construire:
+    name: ${{ matrix.systeme }}, ${{ matrix.fois }}
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [ubuntu-22.04, windows-latest]
+        fois: [une, deux]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          path: ${{ matrix.fois }}
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      # Aucun cache : il apporterait la même compilation aux deux.
+      - name: Construire
+        working-directory: ${{ matrix.fois }}
+        run: cargo build --release --locked -p glucose-desktop --bin glucose-desktop
+      - name: Le programme
+        shell: bash
+        run: |
+          mkdir programme
+          cp "${{ matrix.fois }}"/target/release/glucose-desktop{,.exe} programme/ 2>/dev/null || true
+          rustc -V > programme/rustc.txt
+          ls programme/glucose-desktop*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.systeme }}-${{ matrix.fois }}
+          path: programme
+          if-no-files-found: error
+  comparer:
+    name: Les deux sont-ils le même ?
+    needs: construire
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: programmes
+      - name: Comparer
+        run: |
+          mauvais=0
+          for systeme in ubuntu-22.04 windows-latest; do
+            python3 outils/comparer_constructions.py "programmes/$systeme-une" "programmes/$systeme-deux" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "${PIPESTATUS[0]}" = 0 ] || mauvais=1
+          done
+          exit $mauvais

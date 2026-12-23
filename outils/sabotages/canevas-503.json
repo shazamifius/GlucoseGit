@@ -1,0 +1,326 @@
+[
+ {
+  "nom": "503 — une pointe manquante se devine à l'envers",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "pointe(\"toEnd\", true)",
+  "apres": "pointe(\"toEnd\", false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — un groupe prend ce qu'il touche",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "g.contains_rect(r)",
+  "apres": "g.contains_center(r)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — deux groupes égaux se contiennent",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "dans(rang + 1, r)",
+  "apres": "dans(0, r)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — un nom double se perd",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "|n| {\n            self.boites.contains_key(n)\n        }",
+  "apres": "|_| false",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — le sens de Glucose ne se relit pas",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "let Some(g) = v.champ(\"glucose\") else {",
+  "apres": "let Some(g) = v.champ(\"autre\") else {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — les domaines ne s'écrivent plus",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "if !portes.is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — ce que la carte ne porte pas se tait",
+  "fichier": "crates/glucose-core/src/copie_md/canvas.rs",
+  "avant": "(true, 0) => String::new(),",
+  "apres": "(true, _) => String::new(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — l'en-tête d'un autre se retire",
+  "fichier": "crates/glucose-core/src/copie_md/domaines.rs",
+  "avant": "if tete.contains(\"\\ndomaines:\\n  - nom: \\\"\") {",
+  "apres": "if true {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ },
+ {
+  "nom": "503 — un chemin sort du dossier",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "if nomme.is_empty() || !relatif.components().all(permis) {",
+  "apres": "if nomme.is_empty() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — un lien sort du dossier",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "if !vrai.starts_with(&racine) {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — un fichier caché s'ouvre",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "!n.starts_with('.') && ",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — sans accord, les fichiers se lisent",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "SANS_LES_LIRE => None,",
+  "apres": "SANS_LES_LIRE => Some(propose),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — un canevas démesuré se lit",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "if taille > OCTETS_MAX {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — le même fichier remplit la mémoire",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "if texte > TEXTE_MAX {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — la racine d'une copie ne se reconnaît pas",
+  "fichier": "crates/glucose-desktop/src/persist/canevas.rs",
+  "avant": "coffre.or_else(|| sien.ancestors().find(y_est))",
+  "apres": "coffre.or_else(|| sien.ancestors().find(y_est).filter(|_| false))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — ouvrir quitte le document",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "if super::canevas::est_un_canevas(chemin) {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — importer passe par Tauri",
+  "fichier": "crates/glucose-desktop/src/persist/ajout.rs",
+  "avant": "if super::canevas::est_un_canevas(chemin) {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas_503"
+  ]
+ },
+ {
+  "nom": "503 — la photo se pose par son coin",
+  "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
+  "avant": "c.x, c.y, r.width",
+  "apres": "r.left, r.top, r.width",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "canevas_"
+  ]
+ }
+]

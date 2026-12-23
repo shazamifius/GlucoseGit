@@ -1,0 +1,110 @@
+[
+ {
+  "nom": "504 — une flèche ne se suit que dans son sens",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "        for l in &liens {\n            for bout in l.bouts {",
+  "apres": "        for l in &liens {\n            for bout in [l.bouts[0]] {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relies_504"
+  ]
+ },
+ {
+  "nom": "504 — on s'arrête au premier voisin",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "                a_voir.extend(l.bouts);\n",
+  "apres": "                relies.extend(l.bouts);\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relies_504"
+  ]
+ },
+ {
+  "nom": "504 — une flèche vers un absent relie",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "if ici.contains(s.as_str()) && ici.contains(c.as_str()) =>",
+  "apres": "if ici.contains(s.as_str()) || ici.contains(c.as_str()) =>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relies_504"
+  ]
+ },
+ {
+  "nom": "504 — depuis une flèche, rien",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "let depart = |l: &&Lien| self.est_choisi(l.fleche);",
+  "apres": "let depart = |_: &&Lien| false;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relies_504"
+  ]
+ },
+ {
+  "nom": "504 — un dossier relié s'oublie",
+  "fichier": "crates/glucose-core/src/store/relies.rs",
+  "avant": "images.chain(dossiers).chain(cartes)",
+  "apres": "images.chain(dossiers.take(0)).chain(cartes)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "relies_504"
+  ]
+ },
+ {
+  "nom": "504 — la commande s'offre sans rien de relié",
+  "fichier": "crates/glucose-desktop/src/commandes/applique.rs",
+  "avant": "C::ChoisirLesRelies => store.peut_choisir_les_relies(),",
+  "apres": "C::ChoisirLesRelies => noeuds,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "applique"
+  ]
+ }
+]

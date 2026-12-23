@@ -5,7 +5,7 @@ use super::Commande;
 use glucose_core::types::{Affichage, Mesure, Remise, Retournement};
 
 /// Les commandes sans paramètre : leur identifiant et leur nom.
-pub(super) const SIMPLES: [(Commande, &str, &str); 98] = [
+pub(super) const SIMPLES: [(Commande, &str, &str); 100] = [
     (
         Commande::NouveauDocument,
         "nouveau-document",
@@ -49,6 +49,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 98] = [
     (Commande::Dupliquer, "dupliquer", "Dupliquer"),
     (Commande::Grouper, "grouper", "Grouper dans une membrane"),
     (Commande::ToutChoisir, "tout-choisir", "Tout choisir"),
+    (
+        Commande::ChoisirLesRelies,
+        "choisir-les-relies",
+        "Choisir tout ce qui est relié",
+    ),
     (Commande::Supprimer, "supprimer", "Supprimer"),
     (Commande::PremierPlan, "premier-plan", "Premier plan"),
     (Commande::ArrierePlan, "arriere-plan", "Arrière-plan"),
@@ -192,6 +197,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 98] = [
         Commande::RenommerLeDossier,
         "renommer-le-dossier",
         "Renommer le dossier…",
+    ),
+    (
+        Commande::GarderLesPhotos,
+        "garder-les-photos",
+        "Garder ses photos dans le document",
     ),
     (Commande::ModeZen, "mode-zen", "Mode zen"),
     (

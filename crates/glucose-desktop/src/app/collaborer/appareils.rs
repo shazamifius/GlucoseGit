@@ -37,6 +37,8 @@ const MONTRES: usize = 12;
 pub struct QuiEntre {
     /// La salle a un administrateur : les codes sont son affaire.
     pub(super) administree: bool,
+    /// Ce relais sait effacer un canevas : il l'a dit à l'entrée (fiche 503).
+    pub(super) sait_effacer: bool,
     /// L'administrateur n'a pas autorisé d'IA sur cet appareil.
     ia_refusee: bool,
     /// La demande est partie : une seule par séance.
@@ -171,8 +173,10 @@ impl GlucoseApp {
                 administree,
                 ia,
                 demandes,
+                efface,
             } => {
                 cp.qui_entre.administree = administree;
+                cp.qui_entre.sait_effacer = efface;
                 cp.qui_entre.ia_refusee = !ia;
                 (admin && demandes > 0).then_some(DEMANDE_RECUE)
             }

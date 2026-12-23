@@ -379,3 +379,47 @@ fn bug_83_une_lettre_revenue_se_reconnait_par_son_nom() {
     let gardees: Vec<&str> = fil.envoyes.iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(gardees, ["g3"], "g2 revenue, g1 sautée : seule g3 attend");
 }
+
+/// **Fiche 503 — seul le 410 du relais dit qu'une salle est effacée** : tout autre refus, et une
+/// panne dont le texte porte ce nombre, se réessaient.
+#[test]
+fn effacer_503_seul_le_410_du_relais_dit_effacee() {
+    for (raison, effacee) in [
+        ("le relais refuse l'ouverture : HTTP/1.1 410 Gone", true),
+        ("le relais refuse l'ouverture : 410", true),
+        (
+            "le relais refuse l'ouverture : HTTP/1.1 403 Forbidden",
+            false,
+        ),
+        (
+            "le relais refuse l'ouverture : HTTP/1.1 503 dans 410 s",
+            false,
+        ),
+        ("connexion : 410", false),
+    ] {
+        assert_eq!(mots::dit_effacee(raison), effacee, "{raison}");
+    }
+}
+
+/// **Et ce 410 finit le fil**, contre un vrai relais local : une seule visite, puis plus aucune.
+#[test]
+fn effacer_503_le_410_d_un_relais_local_finit_le_fil() {
+    use std::io::{Read, Write};
+    let porte = std::net::TcpListener::bind("127.0.0.1:0").expect("un port");
+    let racine = format!("http://{}", porte.local_addr().expect("son adresse"));
+    let boite = Boite::nouvelle(Arc::new(|| {}));
+    let (lien, mut fil) = relier(&racine, Code::neuf([3; 32]), 0, boite);
+    let etat = Arc::clone(&lien.etat);
+    let tourne = std::thread::spawn(move || fil.tourner(&etat));
+    let (mut visite, _) = porte.accept().expect("une visite");
+    let _ = visite.read(&mut [0; 4096]);
+    visite
+        .write_all(b"HTTP/1.1 410 Gone\r\nContent-Length: 0\r\n\r\n")
+        .expect("la réponse");
+    assert!(matches!(lien.nouvelles.recv(), Ok(Nouvelle::Effacee)));
+    let limite = Instant::now() + Duration::from_secs(10);
+    while !tourne.is_finished() && Instant::now() < limite {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(tourne.is_finished(), "le fil finit de lui-même");
+}

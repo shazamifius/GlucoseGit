@@ -183,6 +183,12 @@ impl GlucoseApp {
     /// Un document nommé s'écrit geste après geste (HISTOIRE-1) : il n'est pas « modifié » ici,
     /// et se quitte sans un mot.
     pub(crate) fn laisser_puis(&mut self, ensuite: Ensuite) {
+        // Un canevas entre dans un onglet neuf : le document ouvert ne se quitte pas.
+        if let Ensuite::Ouvrir(chemin) = &ensuite {
+            if super::canevas::est_un_canevas(chemin) {
+                return self.importer_un_canevas(chemin);
+            }
+        }
         self.terminer_les_gestes_en_cours();
         self.consigner();
         let laisse = if !self.is_dirty() {

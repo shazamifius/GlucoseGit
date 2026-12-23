@@ -1,0 +1,50 @@
+# **Glucose sans carte graphique, mesuré** (reproche 43 de la fiche 495) : les machines de GitHub n'en ont pas. Lancé à la main :
+# `gh workflow run sans-carte`. Deux voies : « processeur », sans aucun pilote graphique, comme un vieux PC nu ; « lavapipe »,
+# le Vulkan que Mesa calcule au processeur, celui d'un Linux ordinaire. Le résultat est au résumé de la tâche.
+name: sans-carte
+on:
+  workflow_dispatch:
+    inputs:
+      photos: { description: "Combien de photos", required: true, default: "600" }
+permissions:
+  contents: read
+jobs:
+  mesurer:
+    name: ${{ matrix.voie }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { voie: processeur, paquets: xvfb }
+          - { voie: lavapipe, paquets: xvfb mesa-vulkan-drivers libvulkan1 }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - name: Dépendances
+        env:
+          PAQUETS: ${{ matrix.paquets }}
+        run: |
+          sudo apt-get update
+          # shellcheck disable=SC2086 # plusieurs paquets, exprès
+          sudo apt-get install -y $PAQUETS
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Le programme et le document
+        env:
+          PHOTOS: ${{ inputs.photos }}
+        run: |
+          cargo build --release -p glucose-desktop --bins --example fabriquer_un_grand_tableau
+          target/release/examples/fabriquer_un_grand_tableau "$RUNNER_TEMP/tableau.glucose" "$PHOTOS"
+      - name: La mesure
+        run: |
+          bash outils/mesurer_sans_carte.sh target/release/glucose-desktop "$RUNNER_TEMP/tableau.glucose" "$RUNNER_TEMP/mesure" | tee "$RUNNER_TEMP/resultat.txt"
+          exit "${PIPESTATUS[0]}"
+      - name: Le résultat, en résumé
+        if: always()
+        run: |
+          { echo '```text'; cat "$RUNNER_TEMP/resultat.txt" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

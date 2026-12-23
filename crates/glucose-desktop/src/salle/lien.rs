@@ -10,6 +10,7 @@
 
 pub mod appareils;
 mod coupure;
+mod mots;
 
 use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
@@ -26,6 +27,7 @@ use std::sync::{mpsc, Arc, Mutex, PoisonError};
 
 pub use appareils::Moi;
 use coupure::Coupure;
+use mots::{depuis, geste, message};
 
 /// **Ce que la boucle demande au fil.**
 pub enum Ordre {
@@ -83,6 +85,8 @@ pub enum Nouvelle {
     /// **Une lettre numérotée qui ne s'appliquera pas** : refusée (plus neuve)
     /// ou illisible — son numéro, avant l'explication. Le document ne la contient pas.
     Trou(u64),
+    /// **La salle n'existe plus** (fiche 503) : son administrateur l'a effacée du relais. Le fil s'arrête.
+    Effacee,
 }
 
 /// **Le fil en marche** : le lâcher l'arrête.
@@ -236,25 +240,6 @@ fn relier(racine: &str, code: Code, depuis: u64, boite: Boite) -> (Lien, Fil) {
     (lien, fil)
 }
 
-fn message(paires: Vec<(&str, Json)>) -> String {
-    Json::objet(paires).ecrire()
-}
-
-fn depuis(n: u64) -> String {
-    message(vec![
-        ("t", Json::texte("depuis")),
-        ("n", Json::Nombre(n as f64)),
-    ])
-}
-
-fn geste(l: &str, o: &str) -> String {
-    message(vec![
-        ("t", Json::texte("geste")),
-        ("l", Json::texte(l)),
-        ("o", Json::texte(o)),
-    ])
-}
-
 impl Fil {
     fn dire(&self, nouvelle: Nouvelle) {
         let _ = self.nouvelles.send(nouvelle);
@@ -292,6 +277,7 @@ impl Fil {
                     coupure.perdue();
                     self.dire_l_etat(etat, EtatDuLien::Hors(raison));
                 }
+                Err(e) if mots::dit_effacee(&e) => return self.dire(Nouvelle::Effacee),
                 Err(e) => {
                     if let Some(echec) = coupure.echec(&e) {
                         crate::dire!("[Glucose] canevas partagé : {echec}");
