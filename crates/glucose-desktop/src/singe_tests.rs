@@ -5,7 +5,8 @@
 //! * **Ses règles** : jamais de plantage ; le document cohérent après chaque geste (aucun
 //!   identifiant en double, chaque flèche vise un nœud qui existe) ; enregistrer puis relire
 //!   rend le même document ; `Ctrl+Z` jusqu'au bout rend celui de départ (là où son histoire
-//!   commence), et autant de `Ctrl+Y` celui d'arrivée.
+//!   commence), et chaque `Ctrl+Y` l'état d'où son `Ctrl+Z` était parti : rien ne change hors d'un
+//!   geste.
 //! * **Rejouable** : une partie naît d'une graine ; celle qui tombe se réduit seule aux
 //!   quelques gestes qui suffisent ([`reduire_tests`], le *delta debugging* de Zeller).
 //! * **Dans une maison à part** : des touches au hasard ouvrent « Couleur de l'interface… » ou
@@ -203,21 +204,32 @@ fn regles_de_fin(app: &mut GlucoseApp, depart: Option<&Contenu>) -> Option<Chute
         return Some(chute(None, "enregistrer puis relire", vu));
     }
     // Autant de Ctrl+Y que de Ctrl+Z : ce que la partie avait déjà défait reste défait.
-    let mut defaits = 0;
-    while app.store.undo() {
-        defaits += 1;
+    let mut passes = Vec::new();
+    loop {
+        let present = contenu(&app.store.project);
+        if !app.store.undo() {
+            break;
+        }
+        passes.push(present);
     }
+    let defaits = passes.len();
     // La pile ne garde que `UNDO_DEPTH` niveaux : une partie qui en a fait plus a perdu son
     // début, que Ctrl+Z n'atteint plus (graine 40173) — la règle du départ ne s'y juge pas.
     let depart = depart.filter(|_| defaits < glucose_core::store::UNDO_DEPTH);
     if let Some(vu) = depart.and_then(|d| difference(d, &contenu(&app.store.project))) {
         return Some(chute(None, "Ctrl+Z jusqu'au bout rend le départ", vu));
     }
-    for _ in 0..defaits {
+    // Chaque pas, et pas seulement l'arrivée : un nœud changé hors d'un geste se remettrait d'aplomb au geste
+    // suivant, et les deux bouts n'en diraient rien.
+    while let Some(attendu) = passes.pop() {
         app.store.redo();
+        if let Some(vu) = difference(&attendu, &contenu(&app.store.project)) {
+            let pas = defaits - passes.len();
+            let detail = format!("au pas {pas} sur {defaits} : {vu}");
+            return Some(chute(None, "rien ne change hors d'un geste", detail));
+        }
     }
-    let vu = difference(&arrivee, &contenu(&app.store.project))?;
-    Some(chute(None, "Ctrl+Y autant que Ctrl+Z rend l'arrivée", vu))
+    None
 }
 
 /// **Une partie entière** : tirée, jouée ; si elle tombe, réduite, et le rapport en clair.

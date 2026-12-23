@@ -38,18 +38,20 @@
 //! geste. Un écrit s'attache à un geste par son rang ([`Ecriture::noter`]) : la Time Machine
 //! devient le socle de l'IA de Glucose (demande du 12/11/2026).
 
+mod ajuste;
 mod noms;
 mod reparer;
 mod retenue;
+mod sceller;
 
-use super::objets::{Objets, Source};
-use super::scribe::{chemin_de_saisie, Depart, Octets, Ordre, Scribe};
-use glucose_core::miroir_disque::{images_hors_du_disque, reste_dehors, tableaux_du_disque};
+use super::objets::Objets;
+use super::scribe::{chemin_de_saisie, Depart, Ordre, Scribe};
+use glucose_core::miroir_disque::{reste_dehors, tableaux_du_disque};
 use glucose_core::persist::histoire::{self, nature, Genre, Jalon, Ouvert, Saisie, Vue};
 use glucose_core::persist::histoire::{Auteur, Note, NoteVisee, Retrait};
 use glucose_core::store::journal::{Ecrit, Main};
 use glucose_core::text::Selection;
-use glucose_core::types::{BoardImage, Project};
+use glucose_core::types::Project;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -87,6 +89,8 @@ pub struct Ecriture {
     retenue: Option<retenue::Retenue>,
     /// Les gestes écrits que la réglette de la Time Machine ne compte pas encore.
     a_noter: usize,
+    /// L'état affiché à l'ouverture, quand il diffère du fichier ([`ajuste`]).
+    ajuste: Option<Vec<u8>>,
 }
 
 impl Ecriture {
@@ -186,6 +190,7 @@ impl Ecriture {
             noms: noms::Noms::default(),
             retenue: None,
             a_noter: 0,
+            ajuste: None,
         }
     }
 
@@ -269,6 +274,7 @@ impl Ecriture {
     pub fn instantane(&mut self, projet: &Project) {
         // Il contient déjà ce que les pas retenus ont changé : ils s'écrivent avant lui.
         self.liberer();
+        self.ajuste = None;
         let contenu = histoire::contenu_instantane(projet);
         self.envoyer(nature::INSTANTANE, contenu);
     }
@@ -371,57 +377,6 @@ impl Ecriture {
 
     fn envoyer(&self, nature: u8, contenu: Vec<u8>) {
         self.scribe.envoyer(Ordre::Entree { nature, contenu });
-    }
-
-    /// Confie au scribe les octets d'une image qui n'est pas encore dans le document.
-    fn sceller(&mut self, img: &BoardImage, objets: &Objets) {
-        if let Some(cle) = img.src.as_deref() {
-            self.sceller_la_cle(cle, objets);
-        }
-    }
-
-    /// **L'affiche d'une vidéo gardée à côté** se scelle, elle : la vidéo reste dehors, sa
-    /// première image entre au document (fiche 195).
-    fn sceller_l_affiche(&mut self, img: &BoardImage, objets: &Objets) {
-        if let Some(cle) = img.affiche.as_deref() {
-            self.sceller_la_cle(cle, objets);
-        }
-    }
-
-    fn sceller_la_cle(&mut self, cle: &str, objets: &Objets) {
-        if self.confiees.contains(cle) || objets.est_scellee(cle) {
-            return;
-        }
-        let Some(octets) = octets_a_sceller(cle, objets) else {
-            return;
-        };
-        self.confiees.insert(cle.to_string());
-        self.scribe.envoyer(Ordre::Sceller {
-            cle: cle.to_string(),
-            octets,
-        });
-    }
-
-    /// Scelle des octets qui ne viennent d'aucun fichier — une image d'un vieux document
-    /// Tauri, portée en base64 par le document lui-même.
-    pub fn sceller_des_octets(&mut self, cle: &str, octets: Arc<Vec<u8>>) {
-        self.confiees.insert(cle.to_string());
-        self.scribe.envoyer(Ordre::Sceller {
-            cle: cle.to_string(),
-            octets: Octets::Memoire(octets),
-        });
-    }
-
-    /// Scelle chaque image du projet qui ne l'est pas encore : un document ouvert dont
-    /// certaines images vivaient encore hors de lui, un document importé.
-    pub fn sceller_tout(&mut self, projet: &Project, objets: &Objets) {
-        // Une photo d'un miroir du disque y reste (DISQUE-1, fiche 164).
-        for img in images_hors_du_disque(projet) {
-            self.sceller(img, objets);
-        }
-        for img in projet.toutes_les_images() {
-            self.sceller_l_affiche(img, objets);
-        }
     }
 
     /// Pose un jalon, écrit la vue, et attend que tout soit sur le disque.
@@ -561,40 +516,6 @@ fn auteur_de_ce_lancement() -> u64 {
     x ^= x >> 33;
     x = x.wrapping_mul(0xff51_afd7_ed55_8ccd);
     x ^ (x >> 33)
-}
-
-/// **D'où le scribe lira les octets de cette clé**, selon ce que le registre en sait — ou
-/// rien : une image déjà scellée, introuvable, ou un fichier vide, qui n'est jamais une image
-/// (COLLER-2).
-fn octets_a_sceller(cle: &str, objets: &Objets) -> Option<Octets> {
-    Some(match objets.source(cle) {
-        Some(Source::Tranche { .. }) => return None,
-        // Les octets d'une image importée : dans son document d'origine (BOARDS-2).
-        Some(Source::Ailleurs {
-            fichier,
-            empreinte,
-            offset,
-            longueur,
-        }) => Octets::Tranche {
-            fichier,
-            empreinte,
-            offset,
-            longueur,
-        },
-        // Des octets qu'un document de Tauri portait en base64.
-        Some(Source::Memoire(octets)) => Octets::Memoire(octets),
-        // Une image collée : le scribe attend ses octets à leur place dans la file (COLLER-3).
-        Some(Source::Promise(p)) => Octets::Promis(p),
-        Some(Source::Fichier(chemin)) => return fichier_non_vide(chemin),
-        // Il reste dehors ; et une clé inconnue n'est jamais un chemin.
-        Some(Source::Dehors(_)) | None => return None,
-    })
-}
-
-fn fichier_non_vide(chemin: PathBuf) -> Option<Octets> {
-    std::fs::metadata(&chemin)
-        .is_ok_and(|m| m.is_file() && m.len() > 0)
-        .then_some(Octets::Chemin(chemin))
 }
 
 /// **Un nom de brouillon neuf**, dans ce dossier : l'instant, le programme, et le rang du

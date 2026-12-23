@@ -447,7 +447,8 @@ impl GlucoseApp {
         self.disque.abime = Abime::de(ouvert);
         let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
-            Ok((e, saisie)) => {
+            Ok((mut e, saisie)) => {
+                e.partir_de(&ouvert.projet, &self.store.project);
                 let mise_de_cote = e.mise_de_cote().map(std::path::Path::to_path_buf);
                 let repare = e.repare().map(std::path::Path::to_path_buf);
                 self.disque.ecriture = Some(e);
@@ -552,6 +553,8 @@ pub(crate) struct Adoption {
     pub repare: Option<PathBuf>,
 }
 
+#[cfg(test)]
+mod ajuste_239_tests;
 #[cfg(test)]
 #[path = "disque/alleger_331_tests.rs"]
 mod alleger_331_tests;

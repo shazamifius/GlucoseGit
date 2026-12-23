@@ -85,7 +85,7 @@
  },
  {
   "nom": "195 AFFICHE-1 — l'affiche ne se scelle pas",
-  "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/sceller.rs",
   "avant": "        if let Some(cle) = img.affiche.as_deref() {\n            self.sceller_la_cle(cle, objets);",
   "apres": "        if let Some(_cle) = img.affiche.as_deref() {",
   "cmd": [

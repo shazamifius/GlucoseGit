@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "239 — l'état ajusté ne s'écrit jamais",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/retenue.rs",
+  "avant": "        self.ecrire_l_ajuste();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_239_"
+  ]
+ },
+ {
+  "nom": "239 — l'état s'écrit même quand rien n'a été ajusté",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/ajuste.rs",
+  "avant": "(lu != affiche).then(",
+  "apres": "(lu != affiche || true).then(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_239_"
+  ]
+ },
+ {
+  "nom": "239 — l'état s'écrit dès l'ouverture, sans qu'on touche",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "                e.partir_de(&ouvert.projet, &self.store.project);\n",
+  "apres": "                e.partir_de(&ouvert.projet, &self.store.project);\n                e.instantane(&self.store.project);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_239_"
+  ]
+ },
+ {
+  "nom": "singe — valider une saisie change une hauteur hors de tout geste",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
+  "avant": "            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n    }",
+  "apres": "            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n        if let Some(b) = self.store.active_board_mut() {\n            for a in &mut b.annotations {\n                if let Annotation::Text { height: Some(h), .. } = a {\n                    *h += 1.0;\n                }\n            }\n        }\n    }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "singe_les_graines_fixes"
+  ]
+ }
+]

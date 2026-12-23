@@ -114,6 +114,7 @@ impl Ecriture {
         instant: i64,
         nom: Option<String>,
     ) {
+        self.ecrire_l_ajuste();
         let auteur = self.signer(main);
         self.derniers.insert(auteur, self.gestes);
         if let Some(nom) = nom {

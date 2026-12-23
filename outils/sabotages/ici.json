@@ -37,7 +37,7 @@
   },
   {
     "nom": "ici — une clé inconnue se scelle",
-    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/sceller.rs",
     "avant": "        Some(Source::Dehors(_)) | None => return None,",
     "apres": "        Some(Source::Dehors(_)) => return None,\n        None => return fichier_non_vide(PathBuf::from(cle)),",
     "cmd": [
@@ -55,7 +55,7 @@
   },
   {
     "nom": "ici — ce qui reste dehors se scelle",
-    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/sceller.rs",
     "avant": "        Some(Source::Dehors(_)) | None => return None,",
     "apres": "        Some(Source::Dehors(c)) => return fichier_non_vide(c),\n        None => return None,",
     "cmd": [
