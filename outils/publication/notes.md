@@ -6,12 +6,15 @@
 * **L'aimant propose, vous décidez.** Ce que vous déplacez ou agrandissez suit la main au pixel près. Près d'une ligne, une silhouette pâle montre la place alignée : lâcher l'accepte. Pour la refuser, arrêtez-vous, voyez-la, puis bougez encore.
 * **Les scripts se lisent mieux.** Chaque ligne a son numéro, et le code a des couleurs. Le fond d'un script est d'un seul tenant, sans filets entre les lignes.
 * **Un script s'enregistre dans son fichier.** « Enregistrer le script… » écrit dans le fichier d'où il vient, ou là où vous choisissez. Glucose demande la première fois, puis chaque fois que quelqu'un d'autre a changé le texte ou le fichier, et garde l'ancien contenu.
+* **Un fichier se glisse depuis VS Code**, sous Linux et sous Windows : il se pose en script, sous son vrai chemin. Sous Windows, VS Code n'en donne qu'un à la fois ; pour un dossier ou un onglet, Glucose dit quoi faire.
+* **Une organisation peut couper ce qui sort de Glucose** (mises à jour, partage, IA, images du web…), en tout ou en partie, pour tout un poste, et l'utilisateur ne peut pas le rallumer : [le mode d'emploi](https://github.com/shazamifius/GlucoseGit/blob/main/INSTITUTION.md).
 * **Une IA peut recevoir l'accès « pour cette fois »**, en lecture seule ou en écriture : fermer Glucose le termine. La liste des accès dit les droits et la durée de chacun.
 * **« Disposer en colonnes »** range tout le tableau quand rien n'est choisi, et une membrane rangée écarte ses voisins au lieu de monter dessus.
 * **Entré dans une membrane minimisée**, la minicarte la montre à sa taille vraie. Un nœud lâché dans une membrane minimisée n'en couvre plus un autre.
 * **Ranger une note dans un dossier** garde le nom de qui l'a écrite.
 * **Les copies de secours se demandent.** Alléger ou réparer un document garde d'abord une copie entière du fichier d'avant. Glucose demande maintenant ce qu'elle devient : la garder trois jours, l'enregistrer ailleurs, ou la supprimer. Si une ancienne copie attend, la question paraît au lancement ; elle peut attendre, et rien ne se supprime sans votre réponse.
 * **Le tiroir « Plugins » ne montre plus que ce qui marche** : installer un plugin, voir ceux qui le sont.
+* **Sous Windows, un lien glissé de Firefox** ne pose plus une deuxième tuile, « Zone.Identifier ».
 * **Sous Windows, `glucose.exe` dit son nom et sa version** dans ses propriétés.
 * **La demande d'accès d'une IA est mieux protégée** : si vous avez ouvert la porte des IA, mettez à jour.
 * **Une IA que vous laissez travailler** ne se trompe plus de place dans une membrane minimisée, peut retirer un dossier, et voit la première image d'une vidéo.
