@@ -1,8 +1,8 @@
-//! **La boîte noire qui voyage** (fiches 49 et 54) : avec l'accord de chacun, les sessions closes
+//! **La boîte noire qui voyage** : avec l'accord de chacun, les sessions closes
 //! de la boîte noire partent au lancement suivant vers le serveur de l'utilisateur — un Worker
 //! de Cloudflare dans son compte (`outils/telemetrie/`).
 //!
-//! # Les règles de la fiche 49 § 2, et où chacune se tient
+//! # Les règles, et où chacune se tient
 //!
 //! 1. **Éteinte par défaut** : rien ne part sans un « oui » ([`accord`]), demandé une fois, en
 //!    français simple ; « non » ne change rien au programme, et le choix se reprend au menu.
@@ -11,7 +11,7 @@
 //! 3. **Aucun mot de l'utilisateur** : vrai par le type des lignes
 //!    ([`crate::boite_noire::enregistrement`]), et le serveur refuse toute autre valeur.
 //! 4. **À la fin de la session**, par un processus à part, et ce qui n'a pas pu partir **au
-//!    lancement suivant**, sur un fil à part : jamais pendant qu'on dessine (JOURNAL-1, fiche 87).
+//!    lancement suivant**, sur un fil à part : jamais pendant qu'on dessine.
 //! 5. **Un identifiant tiré au hasard**, renouvelé quand on efface ce qui est parti — et
 //!    l'effacement se refait à chaque lancement jusqu'à la réponse du serveur ([`effacement`]).
 //! 6. **Aucune adresse IP gardée**, et une page publique qui dit tout : `TELEMETRIE.md`.
@@ -24,7 +24,7 @@ use crate::plateforme::politique::{self, Sortie};
 use accord::Accord;
 use std::path::PathBuf;
 
-/// **L'adresse du serveur**, dans son compte Cloudflare (déployé le 08/10, fiche 54 § 6).
+/// **L'adresse du serveur**, dans son compte Cloudflare (déployé le 08/10).
 pub const ADRESSE: &str = "https://glucose-boite-noire.telemetrie.workers.dev";
 
 /// **Le serveur du programme** — jamais celui d'une épreuve : aucune épreuve n'atteint le réseau

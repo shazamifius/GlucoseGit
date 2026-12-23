@@ -1,11 +1,11 @@
-//! **La discussion** (fiche 129), demande du 21/11 : *« n'oublie pas de créer une fenêtre de
+//! **La discussion**, demande du 21/11 : *« n'oublie pas de créer une fenêtre de
 //! chat qui demande [à] utiliser le MCP »*. Le fil qui parle à Gemini, sur la porte réseau commune
 //! — WinHTTP sous Windows, `ureq` ailleurs : elle répond aussi sur un PC de l'école.
 //!
 //! # DISCUSSION-1 — une IA du nuage comme les autres
 //!
 //! Gemini lit et écrit par **les outils de la porte**, à la portée d'une IA du nuage : le document
-//! ouvert seulement (C1, fiche 116) — ce qu'il lit part chez Google ; ni les autres fichiers ni le
+//! ouvert seulement — ce qu'il lit part chez Google ; ni les autres fichiers ni le
 //! disque n'y vont. Chaque appel entre par **la boîte des agents**, comme ceux de Claude.ai, de
 //! Mistral et du terminal : la boucle l'exécute en un geste signé du nom du modèle, annulable par
 //! `Ctrl+Z`, et le témoin dit l'onglet. Rien de l'exécution n'est réécrit ici.

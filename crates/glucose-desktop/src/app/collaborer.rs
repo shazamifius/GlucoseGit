@@ -1,4 +1,4 @@
-//! **Collaborer** (CLIENT-1, fiche 117) : le bouton ouvre la question — partager ce canevas,
+//! **Collaborer** : le bouton ouvre la question — partager ce canevas,
 //! rejoindre par son code (REJOINDRE-1), la porte aux IA publiques —, et à chaque tour de la boucle, ce qui
 //! arrive de la salle entre au magasin, ce que le magasin fait partir va au fil.
 //!
@@ -52,7 +52,7 @@ const COPIER_LIRE: Reponse = Reponse::Choix(4);
 const COPIER_ADMIN: Reponse = Reponse::Choix(18);
 const QUITTER: Reponse = Reponse::Choix(5);
 const NOMMER: Reponse = Reponse::Choix(6);
-/// Un curseur part au plus toutes les tant : une dizaine par seconde, comme la page de la fiche 113.
+/// Un curseur part au plus toutes les tant : une dizaine par seconde.
 const CURSEUR: Duration = Duration::from_millis(100);
 /// Un participant dont rien n'est venu depuis ne montre plus son curseur.
 const SILENCE: Duration = Duration::from_secs(30);
@@ -116,7 +116,7 @@ pub struct CanevasPartage {
     remplit: bool,
     /// Ce que la fenêtre Collaborer dit de l'état du partage (🐞 43) : elle se récrit quand il change.
     etat_affiche: String,
-    /// Qui est entré, pour l'administrateur (fiche 262).
+    /// Qui est entré, pour l'administrateur.
     qui_entre: appareils::QuiEntre,
 }
 

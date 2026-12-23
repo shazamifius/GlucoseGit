@@ -2,7 +2,7 @@
 //!
 //! # Pourquoi ce module existe, et pourquoi il est seul
 //!
-//! La fiche 05 § 8.4 demande que le `unsafe` vive dans **un** endroit nommé. Ce module l'est :
+//! Le `unsafe` vit dans **un** endroit nommé, pour se relire d'un coup. Ce module l'est :
 //! tout ce qui appelle Windows directement y est, et le reste de l'application ne connaît de
 //! lui qu'un canal et un type de message.
 //!
@@ -89,10 +89,10 @@ pub mod pave_wayland;
 mod pave_windows;
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 mod presentation_wayland;
-/// La table des types de la sélection, commune à X11 et à Wayland (fiche 100).
+/// La table des types de la sélection, commune à X11 et à Wayland.
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 mod selection_unix;
-/// Le presse-papiers et le glisser-déposer de Wayland, servis par Glucose (fiche 100).
+/// Le presse-papiers et le glisser-déposer de Wayland, servis par Glucose.
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 mod selection_wayland;
 #[cfg(windows)]
@@ -181,7 +181,7 @@ pub enum Verbe {
     Effacer,
 }
 
-/// **Envoie à une adresse web**, et rend le code de sa réponse (fiche 54) : la même porte que
+/// **Envoie à une adresse web**, et rend le code de sa réponse : la même porte que
 /// [`telecharger`], dans l'autre sens.
 pub fn envoyer(sortie: Sortie, url: &str, verbe: Verbe, corps: &[u8]) -> Result<u16, String> {
     let passe = politique::demander(sortie)?;
@@ -197,7 +197,7 @@ pub fn envoyer(sortie: Sortie, url: &str, verbe: Verbe, corps: &[u8]) -> Result<
     voie(&adresse, verbe, corps, &passe)
 }
 
-/// **Une question à un service web** (fiche 129) : le verbe (`GET` ou `POST`), l'adresse, ses
+/// **Une question à un service web** : le verbe (`GET` ou `POST`), l'adresse, ses
 /// en-têtes et son corps. [`telecharger`] ne fait que prendre, [`envoyer`] que déposer ; une IA
 /// demande, et sa réponse compte, ses refus compris.
 pub struct Requete<'a> {
@@ -233,8 +233,8 @@ pub fn echanger(requete: &Requete, limite: usize) -> Result<Reponse, String> {
     voie(&adresse, requete, limite, &passe)
 }
 
-/// **Un glisser montre-t-il l'ombre des nœuds ?** Sous Wayland, par le pont (Q10, fiche 155) ;
-/// sous Windows (fiche 156) ; ailleurs, pas encore : la dessiner serait du travail perdu.
+/// **Un glisser montre-t-il l'ombre des nœuds ?** Sous Wayland, par le pont ;
+/// sous Windows ; ailleurs, pas encore : la dessiner serait du travail perdu.
 pub fn sait_montrer_une_ombre() -> bool {
     #[cfg(windows)]
     return true;
@@ -249,7 +249,7 @@ pub fn sait_montrer_une_ombre() -> bool {
 
 /// **Combien de pixels de l'ombre font un point de l'écran**, dont l'échelle est `facteur`.
 /// Wayland ne prend d'une surface qu'une échelle entière, et le compositeur réduit : l'entier
-/// d'au-dessus. Windows montre l'image du glisser pixel pour pixel (fiche 156) : l'échelle même.
+/// d'au-dessus. Windows montre l'image du glisser pixel pour pixel : l'échelle même.
 pub fn densite_de_l_ombre(facteur: f64) -> f64 {
     if cfg!(windows) {
         facteur
@@ -258,7 +258,7 @@ pub fn densite_de_l_ombre(facteur: f64) -> f64 {
     }
 }
 
-/// **L'ombre des nœuds qu'un glisser emporte** (Q10, fiche 155) : leurs pixels, rouge, vert, bleu
+/// **L'ombre des nœuds qu'un glisser emporte** : leurs pixels, rouge, vert, bleu
 /// et alpha prémultipliés, rangée après rangée ; le point sous la main, en pixels de l'ombre ; et
 /// combien de ses pixels font un point de l'écran quand c'est un entier — l'échelle d'une surface de
 /// Wayland, qui l'exige ([`densite_de_l_ombre`]) ; 1 sinon (sous Windows à 150 %).
@@ -270,14 +270,14 @@ pub struct Ombre {
     pub densite: u32,
 }
 
-/// **Glisse la sélection hors de cette fenêtre** (fiche 51 § 2), sous toutes ses formes
+/// **Glisse la sélection hors de cette fenêtre**, sous toutes ses formes
 /// (COPIER-1) — le lot pour Glucose, les images en fichiers pour tout le reste —, jusqu'au
 /// lâcher : rend vrai s'il a été déposé quelque part. La fenêtre vient d'être peinte : rien ne s'y redessine
-/// pendant le geste. Sous Windows, et sous Wayland par le pont du presse-papiers (fiche 100) —
+/// pendant le geste. Sous Windows, et sous Wayland par le pont du presse-papiers —
 /// où le compositeur mène le glisser et rend la main aussitôt : vrai y dit « parti ». Ailleurs,
 /// le glisser de `winit` ne sait porter que des fichiers, et rien ne part.
 ///
-/// `ombre` : les nœuds emportés, dessinés sous la main (Q10, fiches 155 et 156).
+/// `ombre` : les nœuds emportés, dessinés sous la main.
 pub fn glisser_la_selection(
     fenetre: &winit::window::Window,
     formes: crate::plateforme::selection::Formes,
@@ -292,7 +292,7 @@ pub fn glisser_la_selection(
         };
         glisser_windows::glisser(w.hwnd.get() as *mut core::ffi::c_void, formes, ombre)
     }
-    // Sous Wayland, le pont du presse-papiers glisse aussi (fiche 100).
+    // Sous Wayland, le pont du presse-papiers glisse aussi.
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     if selection_wayland::actif() {
         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -310,7 +310,7 @@ pub fn glisser_la_selection(
 }
 
 /// **Un glisser sait-il partir vers une autre fenêtre ?** Sous Windows, toujours ; sous Wayland,
-/// quand le pont du presse-papiers est posé (fiche 100) ; ailleurs, pas encore.
+/// quand le pont du presse-papiers est posé ; ailleurs, pas encore.
 pub fn sait_glisser_dehors() -> bool {
     #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
     return selection_wayland::actif();
@@ -406,7 +406,7 @@ fn poser_le_pont(
     depot_windows::installer(w.hwnd.get(), vers, reveil)
 }
 
-/// **Windows simule-t-il encore la souris des doigts ?** (DOIGTS-WINDOWS-1, fiche 212) Sous
+/// **Windows simule-t-il encore la souris des doigts ?** Sous
 /// Windows, une procédure glissée devant celle de `winit` l'écarte : faux, sauf si Windows la
 /// refuse. Ailleurs, aucun système ne la simule.
 pub fn souris_simulee_pour_les_doigts(fenetre: &winit::window::Window) -> bool {
@@ -426,7 +426,7 @@ pub fn souris_simulee_pour_les_doigts(fenetre: &winit::window::Window) -> bool {
     }
 }
 
-/// **Le pavé de précision tel que le doigt le fait** (fiche 53) : *Direct Manipulation* sous
+/// **Le pavé de précision tel que le doigt le fait** : *Direct Manipulation* sous
 /// Windows. Rend `None` ailleurs, ou si Windows refuse — le pavé reste alors ce qu'il était,
 /// des défilements de molette.
 #[cfg(windows)]
@@ -444,7 +444,7 @@ pub fn installer_le_pave(
     Some(Box::new(pave))
 }
 
-/// **Le pincement du pavé sous Wayland** (fiche 93) : `winit` ne le transmet pas, le protocole
+/// **Le pincement du pavé sous Wayland** : `winit` ne le transmet pas, le protocole
 /// `pointer-gestures` le donne. Sous X11, ou sans ce protocole, `None` : le pavé reste ce que
 /// `winit` en dit.
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
@@ -478,7 +478,7 @@ pub fn installer_le_pave(
     None
 }
 
-/// **Sous Wayland, le pont du presse-papiers et du dépôt** (fiche 100) : `winit` 0.30 n'y transmet
+/// **Sous Wayland, le pont du presse-papiers et du dépôt** : `winit` 0.30 n'y transmet
 /// aucun glisser-déposer, et le presse-papiers de X11 n'y arrive que si le bureau le relaie — niri
 /// ne le fait pas. Sous X11, `winit` garde son dépôt de fichiers, et le presse-papiers reste celui de
 /// X11.
@@ -517,7 +517,7 @@ fn poser_le_pont(
     false
 }
 
-/// **Ce que l'écran montre vraiment** (PARU-1, fiche 112) : sous Wayland, le compositeur le dit
+/// **Ce que l'écran montre vraiment** : sous Wayland, le compositeur le dit
 /// par `wp_presentation`. Ailleurs, `None` — la chronique se tait plutôt que d'inventer.
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
 pub fn installer_la_sonde(
@@ -548,7 +548,7 @@ pub fn installer_la_sonde(
     None
 }
 
-/// **Une fenêtre d'épreuve à la fois** (fiche 212 § 3) : sous Wine, des fenêtres créées et
+/// **Une fenêtre d'épreuve à la fois** : sous Wine, des fenêtres créées et
 /// détruites sur plusieurs fils à la fois font tomber le processus (« free(): invalid pointer »,
 /// deux fois sur cinq pour celles de la fin de session) ; sur un seul fil, jamais. Chaque épreuve
 /// qui crée une fenêtre tient ce verrou jusqu'à sa fin.

@@ -1,11 +1,11 @@
 //! **Ce qui part, et comment** : les sessions closes de la boîte noire, une à une, sur un fil à
-//! part, au lancement — jamais pendant qu'on dessine (fiche 49 § 2.4).
+//! part, au lancement — jamais pendant qu'on dessine.
 //!
 //! Une session partie se retient dans un fichier à côté de l'accord ; une session que le serveur
 //! refuse aussi — la renvoyer à chaque lancement ne la ferait pas accepter. Un réseau absent, en
 //! revanche, n'est qu'un report : on réessaiera au lancement suivant.
 //!
-//! # Une longue session part toujours (POIDS-1, fiche 72)
+//! # Une longue session part toujours
 //!
 //! Le serveur refuse une session de plus de 512 Kio, et une session de trois minutes au
 //! téléphone en pèse 72 : chaque longue session — celles qui comptent, celle de ses 6 000 images
@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 /// Les sessions déjà parties (ou refusées), une par ligne, à côté de l'accord : sa clé, puis
 /// le verdict (`partie`, ou `refusee` et la version qui l'a envoyée) — seule, sans verdict, la
-/// clé vient d'un Glucose d'avant la fiche 72, qui retenait de la même façon une session reçue
+/// clé vient d'un Glucose d'avant le tri par poids, qui retenait de la même façon une session reçue
 /// et une session refusée.
 pub const ENVOYEES: &str = "telemetrie-envoyees.txt";
 
@@ -41,7 +41,7 @@ pub type Session = (String, String);
 
 /// **Les sessions à envoyer** : celles du journal, sauf celle qui s'écrit et celles déjà
 /// parties — reconnues par leur clé, que le nom du fichier peut changer sans elle —, des plus
-/// anciennes aux plus récentes. Une session retenue par un Glucose d'avant la fiche 72 repart si
+/// anciennes aux plus récentes. Une session retenue par un Glucose d'avant le tri par poids repart si
 /// elle est `lourde` : il l'a envoyée entière, et le serveur l'a refusée pour son poids. Une
 /// session refusée par une autre `version` que celle-ci repart aussi.
 pub fn a_envoyer(
@@ -69,7 +69,7 @@ enum Deja {
     Non,
     /// Retenue avec son verdict.
     Retenue,
-    /// Retenue sans verdict, par un Glucose d'avant la fiche 72.
+    /// Retenue sans verdict, par un Glucose d'avant le tri par poids.
     RetenueAvant,
 }
 
@@ -105,7 +105,7 @@ fn lignes_entieres(texte: &str) -> Option<Vec<(&str, String)>> {
     (lignes.first()?.1 == "debut").then_some(lignes)
 }
 
-/// **Le poids d'une session telle qu'un Glucose d'avant la fiche 72 l'envoyait** : ses lignes
+/// **Le poids d'une session telle qu'un Glucose d'avant le tri par poids l'envoyait** : ses lignes
 /// entières, sans rien retirer.
 pub fn poids_entier(texte: &str) -> usize {
     lignes_entieres(texte).map_or(0, |l| l.iter().map(|(l, _)| l.len() + 1).sum())
@@ -299,7 +299,7 @@ fn retenir(dossier: &Path, nom: &str, comment: &str) {
 /// **La liste de ce qui est parti, sans ce que le journal a déjà effacé** : elle ne grandit
 /// pas plus que le dossier. Elle ne s'oublie jamais autrement — une session partie sous un
 /// ancien identifiant ne doit pas repartir sous le nouveau. Elle retient des clés, qui sont
-/// les anciens noms des fichiers : celle d'avant le renommage vaut telle quelle (fiche 58).
+/// les anciens noms des fichiers : celle d'avant le renommage vaut telle quelle.
 fn elaguer(dossier: &Path, sessions: &[Session]) -> String {
     let chemin = dossier.join(ENVOYEES);
     let envoyees = std::fs::read_to_string(&chemin).unwrap_or_default();

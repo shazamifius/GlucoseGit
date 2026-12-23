@@ -1,4 +1,4 @@
-//! **Le cycle d'une mise à jour** : chercher, préparer, poser, relancer (fiche 48).
+//! **Le cycle d'une mise à jour** : chercher, préparer, poser, relancer.
 //!
 //! Le cœur ([`super`]) lit le fichier des versions et vérifie une signature, sans réseau. Ici,
 //! ce qui touche au réseau et au système — exactement ce que fait le programme de mise à jour
@@ -93,7 +93,7 @@ pub const CLE: &str = match option_env!("GLUCOSE_CLE_PUBLIQUE") {
 /// dizaine de mégaoctets) ne frôle pas, et qu'une réponse sans fin ne dépasse pas.
 pub(crate) const OCTETS_MAX: usize = crate::plateforme::moisson::OCTETS_MAX;
 
-/// **Ce qui a déclenché une vérification** (🐞 189, fiche 423) : le lancement, le retour au
+/// **Ce qui a déclenché une vérification** : le lancement, le retour au
 /// premier plan d'un processus qui vivait derrière, ou sa main sur la ligne de la mise à jour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Declencheur {
@@ -284,7 +284,7 @@ fn mettre_a_jour_en_silence(installeurs: &Path) -> Result<Version, String> {
     Ok(p.version)
 }
 
-/// **Au plus une vérification par heure au retour au premier plan** (🐞 189, fiche 423). La
+/// **Au plus une vérification par heure au retour au premier plan**. La
 /// source : Sparkle, la mise à jour des applications du Mac, impose cette borne à son intervalle
 /// « pour ne pas surcharger vos serveurs » (sparkle-project.org/documentation/customization) ;
 /// Firefox vérifie toutes les 12 heures, Chromium toutes les 5 ; Android ne donne aucun chiffre.
@@ -388,7 +388,7 @@ impl Veille {
     /// **Glucose revient au premier plan** : il vérifie de nouveau si la dernière vérification a
     /// commencé il y a plus de [`ENTRE_DEUX_RETOURS`]. Sous Android, un processus vit des heures
     /// derrière sans être relancé : vérifier au seul lancement laissait passer les versions (la
-    /// 13 sautée, la 15 manquée, la 16 prise en tuant Glucose : fiche 423). Rend `true` s'il
+    /// 13 sautée, la 15 manquée, la 16 prise en tuant Glucose). Rend `true` s'il
     /// vérifie.
     pub fn revenir(&self) -> bool {
         let due = self.derniere.get().elapsed() >= ENTRE_DEUX_RETOURS;

@@ -1,4 +1,4 @@
-//! **La discussion, vue de la boucle** (fiche 129) : ouvrir le tiroir, envoyer une question,
+//! **La discussion, vue de la boucle** : ouvrir le tiroir, envoyer une question,
 //! recevoir ce que le fil rapporte, le clavier du champ. Le réseau et la bascule vivent dans
 //! [`crate::ia::discussion`] ; ici, rien que les relier — et le dire.
 

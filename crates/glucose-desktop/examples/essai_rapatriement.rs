@@ -1,7 +1,7 @@
 //! **Essaie de rapatrier l'image d'une adresse**, exactement comme un dépôt le ferait.
 //!
 //! Le téléchargement ne se teste pas dans `cargo test` : un test qui dépend du réseau échoue
-//! le jour où le réseau manque, et un test instable est pire qu'aucun test (fiche 17 § 5).
+//! le jour où le réseau manque, et un test instable est pire qu'aucun test.
 //! Ce banc le vérifie **sur la machine**, sur des adresses réelles — celles que l'utilisateur
 //! a glissées —, et dit laquelle des variantes a répondu.
 //!
@@ -14,7 +14,7 @@
 //! chronométrée : le 07/10, une page d'épingle mettait 20 s à venir nue, et c'est ce détail qui
 //! a montré où le temps passait. Avec `--a-la-suite`, chaque adresse est **un dépôt de plus**,
 //! dans le même processus — comme une série d'épingles glissées l'une après l'autre, où les
-//! connexions déjà ouvertes servent encore (fiche 53 § 7).
+//! connexions déjà ouvertes servent encore.
 
 use glucose_desktop::plateforme::{politique::Sortie, rapatrier, sources};
 
@@ -53,7 +53,7 @@ fn main() {
 }
 
 /// Un dépôt : la recherche entière, chronométrée, comme un dépôt la fait — la copie montrée
-/// d'abord s'il y en a une, puis l'original (fiche 53 § 9). L'image arrive en mémoire
+/// d'abord s'il y en a une, puis l'original. L'image arrive en mémoire
 /// (DEPOT-4) : le banc dit son nom, son poids et sa taille.
 fn chercher(adresses: &[String]) {
     let depart = std::time::Instant::now();

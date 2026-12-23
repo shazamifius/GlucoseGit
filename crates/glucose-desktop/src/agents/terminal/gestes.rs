@@ -15,17 +15,17 @@ use std::path::{Path, PathBuf};
 pub enum Geste {
     /// `--version`.
     Version,
-    /// `--politique` : ce que l'administrateur de ce poste a coupé (fiche 501).
+    /// `--politique` : ce que l'administrateur de ce poste a coupé.
     Politique,
     /// `--mettre-a-jour` : cherche, prépare et pose, sans question ni relance.
     MettreAJour,
-    /// `--sonder-moteur <nom>` : un moteur écarté survit-il ? (MOTEUR-1, fiche 84).
+    /// `--sonder-moteur <nom>` : un moteur écarté survit-il ?
     SonderMoteur(String),
-    /// `--envoyer-le-journal <fichier>` : la session qui vient de finir (JOURNAL-1, fiche 87).
+    /// `--envoyer-le-journal <fichier>` : la session qui vient de finir.
     EnvoyerLeJournal(String),
-    /// `--rendre-la-main [document]` : faut-il ouvrir une fenêtre ? (🐞 210, fiche 446).
+    /// `--rendre-la-main [document]` : faut-il ouvrir une fenêtre ?
     RendreLaMain(Option<PathBuf>),
-    /// `--attendre-son-tour [document]` : attend qu'il faille en ouvrir une (🐞 209, fiche 446).
+    /// `--attendre-son-tour [document]` : attend qu'il faille en ouvrir une.
     AttendreSonTour(Option<PathBuf>),
 }
 

@@ -1,4 +1,4 @@
-//! **Installer un plugin** (fiche 258) : l'adresse, un fil qui va chercher, la
+//! **Installer un plugin** : l'adresse, un fil qui va chercher, la
 //! question qui montre ce qui changerait, puis l'installation dans les presets. Rien ne s'écrit
 //! avant son oui.
 
@@ -163,7 +163,7 @@ impl GlucoseApp {
         }
         let message = format!("Plugin « {} » installé et choisi", paquet.preset.nom);
         self.prendre_le_preset(paquet.preset, message);
-        // Un module dessine ce qu'il veut : la sonde ne le voit pas (fiche 281).
+        // Un module dessine ce qu'il veut : la sonde ne le voit pas.
         self.tout_repeindre();
     }
 }

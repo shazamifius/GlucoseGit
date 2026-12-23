@@ -1,4 +1,4 @@
-//! **« L'API publique »** (fiches 128 et 129) : Collaborer ouvre la discussion avec une IA
+//! **« L'API publique »** : Collaborer ouvre la discussion avec une IA
 //! gratuite, l'essai des modèles, et la clé. Le réseau tourne sur un fil à part
 //! ([`crate::ia::discussion`]) ; ce que l'essai trouve se lit dans le tiroir de la discussion,
 //! ligne à ligne.

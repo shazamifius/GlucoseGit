@@ -1,4 +1,4 @@
-//! **Ce que l'administrateur de ce poste coupe** (fiche 501) : une institution peut couper tout ce qui sort de Glucose,
+//! **Ce que l'administrateur de ce poste coupe** : une institution peut couper tout ce qui sort de Glucose,
 //! et le verrouiller.
 //!
 //! **Une seule loi : ce que l'administrateur coupe, rien ne le rallume** — ni un réglage, ni une variable

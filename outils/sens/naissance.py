@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""**À sa naissance, une note dit-elle déjà où elle finira ?** (fiche 501)
+"""**À sa naissance, une note dit-elle déjà où elle finira ?**
 
     cargo run -p glucose-core --example notes_a_la_naissance -- <copie.glucose> <membrane à exclure>… > naissances.tsv
     python3 -I outils/sens/naissance.py naissances.tsv

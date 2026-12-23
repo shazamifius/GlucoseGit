@@ -1,4 +1,4 @@
-//! **Le fil relié à la salle** (CLIENT-1, fiche 117) — comme celui de la porte publique
+//! **Le fil relié à la salle** — comme celui de la porte publique
 //! (`agents/publique/lien.rs`) : il tient un WebSocket vers le relais, s'y relie encore quand le
 //! réseau revient et vérifie qu'il vit, par la même loi ([`websocket::relance`]).
 //!
@@ -37,7 +37,7 @@ pub enum Ordre {
     Admin(String),
 }
 
-/// **Ce qui passe** (B1, fiche 117) : les octets d'une photo (`photo`), ou une demande — scellés en
+/// **Ce qui passe** : les octets d'une photo (`photo`), ou une demande — scellés en
 /// morceaux comme une lettre, mais ni numérotés ni gardés ; perdus si la salle n'est pas à jour,
 /// ils se redemandent au « bonjour » suivant. La salle ne lit pas ce qu'ils portent : la sorte se
 /// dit en clair, pour qu'elle refuse les octets d'un lecteur.
@@ -49,7 +49,7 @@ pub struct Passe {
     pub id: String,
     pub clair: Vec<u8>,
     pub photo: bool,
-    /// **À qui** : le « de » d'une demande ; sans lui, la lettre part à tous (fiche 239).
+    /// **À qui** : le « de » d'une demande ; sans lui, la lettre part à tous.
     pub a: Option<String>,
 }
 
@@ -69,9 +69,9 @@ pub enum Nouvelle {
     Passe(Box<Lettre>, Option<String>),
     /// Tout ce que la salle gardait est arrivé ; ce qui suit vient en direct.
     AJour(u64),
-    /// Qui est entré dans la salle, pour son administrateur (fiche 262).
+    /// Qui est entré dans la salle, pour son administrateur.
     Appareils(appareils::Liste),
-    /// Ce que la salle dit d'elle et de ses accords (fiche 262).
+    /// Ce que la salle dit d'elle et de ses accords.
     Salle(appareils::Mot),
     /// La salle a refusé (un code qui ne fait que lire, un message trop gros).
     Refus(String),
@@ -80,7 +80,7 @@ pub enum Nouvelle {
     /// Une lettre d'un schéma plus récent que le nôtre : l'autre appareil a une version de Glucose
     /// plus neuve que celle-ci (BETA6-2). Ce n'est pas un défaut : il faut mettre celui-ci à jour.
     TropRecent(u16),
-    /// **Une lettre numérotée qui ne s'appliquera pas** (🐞 133, fiche 366) : refusée (plus neuve)
+    /// **Une lettre numérotée qui ne s'appliquera pas** : refusée (plus neuve)
     /// ou illisible — son numéro, avant l'explication. Le document ne la contient pas.
     Trou(u64),
 }
@@ -146,7 +146,7 @@ impl Lien {
 
 /// Ce que le fil garde d'une connexion à l'autre.
 struct Fil {
-    /// Cet appareil, tel qu'il se présente (fiche 262).
+    /// Cet appareil, tel qu'il se présente.
     moi: Moi,
     adresse: String,
     code: Code,
@@ -313,7 +313,7 @@ impl Fil {
         let mut pouls = Battement::default();
         loop {
             if self.signaux.arrete() {
-                // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle (fiche 255).
+                // Ce qu'on a ordonné avant de partir part d'abord : fermer la salle.
                 let _ = self.faire_partir(canal.as_mut(), a_jour);
                 return "quitté".into();
             }
@@ -339,7 +339,7 @@ impl Fil {
     /// **Les ordres de la boucle** : chaque lettre scellée, gardée jusqu'à son retour — envoyée tout
     /// de suite si la salle est à jour, sinon à son « à jour ».
     ///
-    /// **Une lettre se garde avant de partir, et une panne n'arrête que l'envoi** (🐞 83, fiche 337) :
+    /// **Une lettre se garde avant de partir, et une panne n'arrête que l'envoi** :
     /// la connexion qui tombait au milieu d'un lot jetait la lettre qu'on envoyait et tout ce qui la
     /// suivait. Le magasin, lui, les attendait encore : la première perdue restait pour toujours en
     /// tête de ses gestes en attente, et plus aucun de ses gestes revenus ne se reconnaissait.
@@ -557,7 +557,7 @@ impl Fil {
             }
             Ok(None) => {}
             Ok(Some((id, clair))) => {
-                // Revenue, reconnue par son nom (🐞 83, fiche 337) : celles d'avant, la salle ne
+                // Revenue, reconnue par son nom : celles d'avant, la salle ne
                 // les a pas reçues ; le magasin les renvoie lui-même, le fil ne les garde plus.
                 if let Some(i) = self.envoyes.iter().position(|(e, _)| *e == id) {
                     self.envoyes.drain(..=i);

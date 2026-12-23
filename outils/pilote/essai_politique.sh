@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# **Tout verrouillé par l'administrateur, Glucose ne se connecte à personne** (fiche 501) : compté sur le réseau, pas dans
+# **Tout verrouillé par l'administrateur, Glucose ne se connecte à personne** : compté sur le réseau, pas dans
 # le code. Deux vrais Glucose, hors écran, au même moment, dans la même maison d'essai : l'un sous un `/etc` où
 # l'administrateur a écrit `tout=coupe`, l'autre sans rien. Tout ce qui sort de soi-même y est allumé — le journal
 # accordé, la porte aux IA laissée ouverte, la recherche de mise à jour —, et l'on y colle l'adresse d'une image.

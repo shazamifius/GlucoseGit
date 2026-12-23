@@ -1,4 +1,4 @@
-//! **Tout effacer, même hors ligne** (🐞 155, fiche 391).
+//! **Tout effacer, même hors ligne**.
 //!
 //! Répondre « non » après « oui » efface du serveur ce qui est parti, et tire un nouvel
 //! identifiant. Avant, la demande partait une fois : hors ligne, elle échouait, l'ancien

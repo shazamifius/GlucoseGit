@@ -136,7 +136,7 @@ pub struct GlucoseApp {
     /// tampon ou elle se rend alors (voir [`crate::resolution`]).
     pub resolution: crate::resolution::Resolution,
     pub tampons: Tampons,
-    /// Ou chaque photo se pose, pour la voie graphique (fiche 21, etape 1).
+    /// Ou chaque photo se pose, pour la voie graphique.
     pub confie: crate::renderer::Confie,
     pub pixmap: Option<Pixmap>,
     pub ui: UiState,
@@ -236,8 +236,7 @@ pub struct GlucoseApp {
     pub selection_box: Option<(f64, f64, f64, f64)>,
     /// Le rectangle en cours, au-delà de ses coins : ce qu'il vise et son sens (🐞 121).
     pub cadre: crate::interactions::selection::Cadre,
-    /// Ce que le mode référence fait à la fenêtre : la déplacer, la redimensionner (fiche 51
-    /// § 5, fiche 52 § 10).
+    /// Ce que le mode référence fait à la fenêtre : la déplacer, la redimensionner.
     pub fenetre_de_reference: crate::interactions::reference::FenetreDeReference,
 
     // Session d'édition de texte in-place (double-clic)
@@ -250,8 +249,7 @@ pub struct GlucoseApp {
     pub depot: crate::interactions::depot_web::Arrivees,
     /// Le tableau regardé à l'image d'avant : un dossier miroir se lit quand on y entre (DISQUE-1).
     pub miroirs: crate::interactions::miroir_disque::Miroirs,
-    /// **Les entrées au doigt** : le pavé de précision (fiche 53) et les doigts sur un écran
-    /// (fiche 54).
+    /// **Les entrées au doigt** : le pavé de précision et les doigts sur un écran.
     pub toucher: crate::interactions::toucher::Toucher,
     /// Les lots de nœuds qui se préparent pour le presse-papiers, ou en reviennent.
     pub echanges: crate::interactions::clipboard::Echanges,
@@ -318,7 +316,7 @@ pub struct GlucoseApp {
     ///
     /// En `Cell` pour la même raison que la salissure : `sonder` ne prend que `&self`.
     image_due: std::cell::Cell<Option<std::time::Instant>>,
-    /// **Un geste a demandé qu'on regarde ce qui a changé** (fiche 281) : la prochaine image
+    /// **Un geste a demandé qu'on regarde ce qui a changé** : la prochaine image
     /// compare la scène et la chrome à celles d'avant, même si rien n'a été déclaré sale.
     sonde_demandee: std::cell::Cell<bool>,
 }
@@ -348,13 +346,13 @@ pub struct Tampons {
     /// d'en recopier les seules régions (🐞 50, `peinture::regions`).
     pub brouillon: Option<Pixmap>,
     /// Chaque morceau de chrome à la dernière image : sa clé, neuve quand il change, et sa
-    /// place (`peinture::regions`) — la même liste que celle de la scène (fiche 281).
+    /// place (`peinture::regions`) — la même liste que celle de la scène.
     pub chrome_posee: crate::sonde::Liste<
         (crate::present::scene_gpu::Cle, crate::salissure::Region),
         (),
         crate::salissure::Region,
     >,
-    /// Ce que la scène a montré à la dernière image (fiche 281).
+    /// Ce que la scène a montré à la dernière image.
     pub scene_sondee: crate::sonde::scene::SondeDeLaScene,
     /// Ce qui attend une décision, peint à part pour la sonde : sa clé suit ses pixels.
     pub decision_sondee: decision::Decision,

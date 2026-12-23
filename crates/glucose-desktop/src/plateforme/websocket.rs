@@ -1,5 +1,5 @@
 //! **Un WebSocket sortant** (RFC 6455) — la connexion par laquelle un Glucose se relie lui-même à
-//! son relais (la porte publique, fiche 116), comme un navigateur ouvre une page : aucun port de
+//! son relais (la porte publique), comme un navigateur ouvre une page : aucun port de
 //! la box ne s'ouvre.
 //!
 //! Une porte, une voie par système, comme [`super::telecharger`] : **WinHTTP** sous Windows, qui

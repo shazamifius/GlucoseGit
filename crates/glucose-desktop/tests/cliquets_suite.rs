@@ -2,11 +2,11 @@
 //!
 //! # Pourquoi ce test existe
 //!
-//! Chaque dérive de ce dépôt a été constatée, écrite dans une fiche, et s'est reproduite :
+//! Chaque dérive de ce dépôt a été constatée, écrite, et s'est reproduite :
 //! les toasts sont passés de 24 à 46 pendant qu'un audit demandait de les réduire ;
 //! `window_event` a atteint 728 lignes, a été éclaté, et sa masse s'est reposée dans
 //! `handle_mouse_down` ; des modules du noyau ont été écrits, testés, et jamais appelés,
-//! pendant que d'autres naissaient. La fiche 11 (§ 4, étape A) en a tiré la seule conclusion
+//! pendant que d'autres naissaient. Il n'en reste qu'une conclusion
 //! qui tienne : **une règle qu'on ne mesure pas est une règle qu'on perd.**
 //!
 //! # La mécanique
@@ -310,7 +310,7 @@ const CHAMPS: &[&str] = &[".annotations", ".images", ".folders", ".boards"];
 /// Ce n'est pas un objectif de qualité mais un cliquet : chaque fonctionnalité neuve qui passe
 /// par l'API du `Store` laisse ce nombre où il est, et chaque conversion d'un site existant le
 /// fait baisser. Le jour où il atteint zéro, la substitution de l'arène ne touche plus que le
-/// `store` (fiche 12 § 3).
+/// `store`.
 ///
 /// Il valait 66 quand il comptait aussi les tests en ligne des fichiers de production ; il n'en
 /// compte plus que le code, et trente accès directs vivaient dans ces tests.
@@ -331,7 +331,7 @@ const CHAMPS: &[&str] = &[".annotations", ".images", ".folders", ".boards"];
 ///
 /// Le reste est nommé : la minimap lit les trois collections d'un tableau pour les dessiner,
 /// et le redimensionnement cherche un nœud par son identifiant. Les deux demandent une API de
-/// lecture que le `Store` n'a pas encore, et c'est le chantier de la règle S (fiche 12 § 3).
+/// lecture que le `Store` n'a pas encore, et c'est le chantier de la règle S.
 ///
 /// **38 depuis le 24/09/2026 (HISTOIRE-1)** : l'enregistrement relisait chaque image du
 /// document, tableau par tableau, pour la réécrire ; il écrit désormais le geste, et c'est le
@@ -420,7 +420,7 @@ fn test_cliquet_1_le_couplage_du_desktop_au_modele_ne_grandit_pas() {
     assert!(
         compte <= PLAFOND_COUPLAGE,
         "le couplage au modèle a monté : {compte} accès directs contre {PLAFOND_COUPLAGE} \
-         autorisés. Passer par l'API du Store (règle S, fiche 12 § 3) plutôt que par les \
+         autorisés. Passer par l'API du Store (qui date et journalise le changement) plutôt que par les \
          champs du modèle."
     );
     assert!(
@@ -456,12 +456,12 @@ fn test_cliquet_1_le_couplage_du_desktop_au_modele_ne_grandit_pas() {
 /// deux sites de `handle_ui_click` n'étaient pas comptés. Ils existaient depuis toujours.
 ///
 /// Et l'un des deux est exactement ce que ce cliquet défend : `NOT_YET_COLLAB` annonce une
-/// fonctionnalité qui n'existe pas, ce que la fiche 05 § 5.4 interdit — un bouton dont
+/// fonctionnalité qui n'existe pas — un bouton dont
 /// l'action n'existe pas est **absent ou grisé**, jamais un message qui simule. Le retirer
 /// change ce que l'utilisateur voit, donc cela lui revient ; la dette est nommée ici en
 /// attendant, et ce plafond descendra d'un cran ce jour-là.
 ///
-/// # De 48 à 46 (fiche 74)
+/// # De 48 à 46
 ///
 /// La couche des raccourcis de l'utilisateur en ajoute **deux** : ce que le lancement trouve dans
 /// son fichier, et chaque changement — protégé, écrit ou refusé par le disque, une seule phrase
@@ -469,7 +469,7 @@ fn test_cliquet_1_le_couplage_du_desktop_au_modele_ne_grandit_pas() {
 /// supprimé (avec ou sans nœuds) ou refusé, assigné ou refusé, chacun disait le même évènement
 /// en deux ou trois sites.
 ///
-/// # 46, et la dette de Collaborer payée (fiche 116)
+/// # 46, et la dette de Collaborer payée
 ///
 /// `NOT_YET_COLLAB` est parti : Collaborer ouvre la porte aux IA publiques. Son site est repris
 /// par un seul message qui dit ce qui vient d'avoir lieu — une IA du nuage s'est mise à travailler
@@ -490,8 +490,7 @@ fn compte_toasts() -> usize {
 ///
 /// Un échec à la hausse veut dire qu'un nouveau message a été ajouté. Avant de relever quoi
 /// que ce soit : ce message décrit-il une action qui vient d'avoir lieu ? Si oui, un autre
-/// toast peut sans doute disparaître à la place ; si non, c'est un bouton qui ment (fiche 05
-/// § 5.4), et il ne passe pas.
+/// toast peut sans doute disparaître à la place ; si non, c'est un bouton qui ment, et il ne passe pas.
 #[test]
 fn test_cliquet_2_le_nombre_de_toasts_ne_grandit_pas() {
     let compte = compte_toasts();
@@ -509,7 +508,7 @@ fn test_cliquet_2_le_nombre_de_toasts_ne_grandit_pas() {
 // ── Cliquet 3 : les modules du noyau sans appelant ──────────────────────────
 
 /// Les modules de `glucose-core` qu'aucun chemin de production n'atteint, **admis** tels quels
-/// au commit qui a introduit ce cliquet. Chacun a son chantier dans la fiche 12 ; aucun autre
+/// au commit qui a introduit ce cliquet. Chacun attend son chantier ; aucun autre
 /// ne doit les rejoindre, et chacun doit être retiré d'ici le jour où il est branché.
 ///
 /// « Atteint » se calcule, il ne s'affirme pas : un module est atteint s'il est nommé par le
@@ -518,9 +517,9 @@ fn test_cliquet_2_le_nombre_de_toasts_ne_grandit_pas() {
 /// de la règle R1 (visible, annulable, enregistré) : ce cliquet mesure le graphe d'appel,
 /// pas l'expérience de l'utilisateur.
 const MODULES_SANS_APPELANT_ADMIS: &[&str] = &[
-    // La fondation 10⁷ (fiche 11, étape B), en attente de sa substitution (fiche 12, vague 4).
+    // La fondation pour dix millions de nœuds, en attente de prendre la place de l'ancienne.
     "arena",
-    // Écrits et testés, en attente de leur geste (fiche 12 § 4).
+    // Écrits et testés, en attente de leur geste.
     "membrane_stretch",
     "mirror_graph",
     // Outillage de mesure : les documents synthétiques des bancs et de la capture témoin. Il
@@ -721,7 +720,7 @@ fn modules_sans_appelant() -> BTreeSet<String> {
 /// **Aucun module du noyau ne rejoint les modules sans appelant, et chacun en sort un jour.**
 ///
 /// À la hausse : un module vient d'être écrit sans son appelant. C'est R-18, la maladie
-/// chronique de ce dépôt (fiche 05 § 7.6 : *aucun module n'est mergé sans son appelant*). Le
+/// chronique de ce dépôt (*aucun module n'est mergé sans son appelant*). Le
 /// correctif est de brancher le module, pas de l'ajouter à la liste.
 ///
 /// À la baisse : un module admis vient d'être atteint — le retirer de la liste, pour qu'il ne
@@ -738,7 +737,7 @@ fn test_cliquet_3_aucun_module_du_noyau_ne_rejoint_les_sans_appelant() {
     assert!(
         nouveaux.is_empty(),
         "module(s) du noyau sans appelant depuis l'application : {nouveaux:?}. Un module \
-         arrive avec son appelant (fiche 05 § 7.6) — le brancher, pas l'admettre."
+         arrive avec son appelant — le brancher, pas l'admettre."
     );
 
     let branches: Vec<&String> = admis.difference(&mesures).collect();
@@ -751,10 +750,9 @@ fn test_cliquet_3_aucun_module_du_noyau_ne_rejoint_les_sans_appelant() {
 
 // ── Cliquet 4 : les tailles ─────────────────────────────────────────────────
 
-/// Au-delà de cette longueur, une fonction est une dette nommée (fiche 11, A.4 : 80 lignes ;
-/// la fiche 05 en demande 60 — le cliquet part de la limite la plus indulgente et descendra).
+/// Au-delà de cette longueur, une fonction est une dette nommée.
 const FONCTION_MAX: usize = 80;
-/// Au-delà de cette taille, un fichier est une dette nommée (fiche 11, A.4 : 600 lignes).
+/// Au-delà de cette taille, un fichier est une dette nommée.
 const FICHIER_MAX: usize = 600;
 
 /// Les fonctions de production plus longues que [`FONCTION_MAX`], **admises** telles quelles
@@ -762,7 +760,7 @@ const FICHIER_MAX: usize = 600;
 /// raccourcir ; aucune autre ne doit les rejoindre.
 ///
 /// C'est la dette de structure de ce dépôt, nommée fonction par fonction. La plus lourde
-/// était `handle_mouse_down`, 471 lignes — l'ancien `window_event` (fiche 01, R-19) qui avait
+/// était `handle_mouse_down`, 471 lignes — l'ancien `window_event` qui avait
 /// changé d'adresse ; elle est devenue une chaîne de preneurs et n'est plus dans cette liste.
 /// Les suivantes sont dans le noyau : les mises en page, les encodages, et le projeteur des
 /// membranes.
@@ -820,7 +818,7 @@ fn mesure_fichiers_longs() -> BTreeMap<String, usize> {
 /// grandissent pas.**
 ///
 /// À la hausse : soit une fonction neuve dépasse la limite, soit une fonction admise a
-/// grossi. Dans les deux cas, la réponse est la règle 1.7 de la fiche 05 — extraire, traduire
+/// grossi. Dans les deux cas, la réponse est la même — extraire, traduire
 /// l'événement en intention, faire une fonction courte de plus — jamais d'allonger la liste.
 ///
 /// À la baisse : une fonction admise est repassée sous la limite, ou a nettement raccourci.
@@ -847,7 +845,7 @@ fn test_cliquet_4a_aucune_fonction_ne_depasse_sa_longueur_admise() {
     }
     assert!(
         fautes.is_empty(),
-        "la structure a dérivé :\n  {}\nExtraire (fiche 05 § 1.1, § 1.7), ne pas admettre.",
+        "la structure a dérivé :\n  {}\nExtraire, ne pas admettre.",
         fautes.join("\n  ")
     );
 
@@ -896,7 +894,7 @@ fn test_cliquet_4b_aucun_fichier_ne_depasse_sa_taille_admise() {
     }
     assert!(
         fautes.is_empty(),
-        "un fichier a dérivé :\n  {}\nÉclater (fiche 05 § 1.2), ne pas admettre.",
+        "un fichier a dérivé :\n  {}\nÉclater, ne pas admettre.",
         fautes.join("\n  ")
     );
 
@@ -1110,7 +1108,7 @@ fn test_cliquet_10_aucune_marque_de_mesure_n_est_perdue() {
     );
 }
 
-/// **Le serveur connaît chaque marque de mesure** (POSTES-1, fiche 63). La boîte noire écrit le
+/// **Le serveur connaît chaque marque de mesure**. La boîte noire écrit le
 /// nom des postes d'un épisode trop lent, et le serveur refuse une session **entière** pour un
 /// nom absent de sa liste fermée : une marque ajoutée ici sans l'être là-bas ferait perdre, en
 /// silence, chaque session lente de chaque utilisateur. Seule la liste `poste` est lue.
@@ -1135,7 +1133,7 @@ fn test_le_serveur_connait_chaque_marque_de_mesure() {
 // ── Cliquet 11 : un seul endroit pose un fichier à la place d'un autre ──────
 
 /// **Seul `persist::atomic` renomme ou copie un fichier à la place d'un autre** (SAVE-1,
-/// SAUVER-1, fiche 47).
+/// SAUVER-1).
 ///
 /// « Enregistrer sous » renommait sa copie **avant** de l'avoir poussée sur le disque, et les
 /// aperçus de même : une coupure de courant à cet instant laissait sous le nom un fichier
@@ -1168,8 +1166,7 @@ fn test_cliquet_11_un_seul_endroit_pose_un_fichier_a_la_place_d_un_autre() {
 
 // ── Cliquet 12 : les caisses que le téléphone n'a pas restent derrière leur porte ──
 
-/// **`rfd` ne vit que dans `dialogue.rs`, `arboard` que dans les deux modules du presse-papiers**
-/// (DIAL-4, fiche 54). Aucune des deux ne compile pour Android : chaque emploi hors de sa porte
+/// **`rfd` ne vit que dans `dialogue.rs`, `arboard` que dans les deux modules du presse-papiers**. Aucune des deux ne compile pour Android : chaque emploi hors de sa porte
 /// casserait la construction du téléphone, que seule la CI ferait voir — tard, et ailleurs.
 #[test]
 fn test_cliquet_12_rfd_et_arboard_restent_derriere_leur_porte() {
@@ -1200,7 +1197,7 @@ fn test_cliquet_12_rfd_et_arboard_restent_derriere_leur_porte() {
 // ── Cliquet 18 : rien ne sort de la machine que par la porte ──
 
 /// **Le réseau ne s'ouvre que dans les voies de `plateforme`**, qui exigent le passe de l'administrateur
-/// (`plateforme::politique`, fiche 501) : une connexion ouverte ailleurs échapperait à ce qu'il a coupé.
+/// (`plateforme::politique`) : une connexion ouverte ailleurs échapperait à ce qu'il a coupé.
 #[test]
 fn test_cliquet_18_le_reseau_ne_s_ouvre_que_par_sa_porte() {
     const RESEAU: [&str; 6] = [
@@ -1244,7 +1241,7 @@ fn test_cliquet_18_le_reseau_ne_s_ouvre_que_par_sa_porte() {
 
 // ── Cliquet 13 : la console ne tue jamais Glucose ──────────────────────────────
 
-/// **Rien n'écrit sur la console que par `dire!` ou `dire_erreur!`** (CONSOLE-1, fiche 88).
+/// **Rien n'écrit sur la console que par `dire!` ou `dire_erreur!`**.
 /// `println!` panique quand la console a disparu : un terminal fermé suffisait à faire tomber
 /// Glucose, et c'est arrivé, le 5/11/2026 au bout de 21 minutes. La porte, elle, se tait.
 #[test]
@@ -1281,7 +1278,7 @@ fn test_cliquet_13_rien_n_ecrit_sur_la_console_hors_de_sa_porte() {
 /// Chaque sabotage prouve qu'une épreuve voit ce qu'elle garde (MÉTHODE § 4) — tant que son
 /// passage existe : le code récrit, `saboter.py` dit « INTROUVABLE » et la garde n'est plus
 /// prouvée par personne. Le 28/11, 289 visaient du code qui avait changé, sans que rien ne le
-/// dise ; le 03/12, plus aucun (fiche 244). `outils/recaler_sabotages.py` recale ceux dont le
+/// dise ; le 03/12, plus aucun. `outils/recaler_sabotages.py` recale ceux dont le
 /// passage a seulement déménagé ; les autres se réparent à la main. Un passage d'un dépôt privé
 /// est perdu même s'il tient ici : GitHub ne l'a pas.
 fn sabotages_perdus(racine: &Path) -> Vec<String> {
@@ -1327,7 +1324,7 @@ fn sabotages_perdus(racine: &Path) -> Vec<String> {
 
 /// **Les dépôts privés clonés dans celui-ci** (`docs/`, `outils/relais/`) : les dossiers que son
 /// `.gitignore` écarte depuis la racine. Absents sur GitHub, un sabotage public qui les vise y est
-/// perdu, quand il tient ici (fiche 365) : il vit dans leur dépôt.
+/// perdu, quand il tient ici : il vit dans leur dépôt.
 fn depots_prives(racine: &Path) -> Vec<String> {
     let ignores = fs::read_to_string(racine.join(".gitignore")).unwrap_or_default();
     ignores
@@ -1356,7 +1353,7 @@ fn test_cliquet_14_les_sabotages_perdus_ne_remontent_jamais() {
 /// trouvé deux fois, absent, dans un fichier disparu ou dans un dépôt privé (un dossier ignoré, pas un fichier), il est perdu — dans
 /// un sabotage à un passage comme dans un sabotage à plusieurs (`remplacements`). Sur le vrai dépôt, saboter le
 /// compte ne se voit pas proprement : le cliquet compte aussi les sabotages du cliquet, dont le
-/// passage disparaît pendant qu'on le sabote (fiche 217).
+/// passage disparaît pendant qu'on le sabote.
 #[test]
 fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
     let racine = std::env::temp_dir().join(format!("glucose-cliquet-14-{}", std::process::id()));
@@ -1397,12 +1394,12 @@ fn test_cliquet_14_le_compte_des_perdus_sur_un_depot_temoin() {
 
 // ── Cliquet 15 : le bas ne nomme jamais le haut ─────────────────────────────────
 
-/// **Les liens « à rebours » que l'audit de l'architecture a coupés** (11/12/2026, fiche 322) :
+/// **Les liens « à rebours » que l'audit de l'architecture a coupés** (11/12/2026) :
 /// `(bas, haut, sauf)` — aucun fichier de production du module `bas` ne nomme le module `haut`,
 /// sinon pour les noms de `sauf` : ceux qu'un pas suivant retirera (`GlucoseApp`, au pas 2). Un
 /// module du bas (le système, le disque, le dessin) qui va chercher quelque chose en haut (les
 /// gestes, l'application) refermait la grande boucle de 25 modules sur 44 : un greffon ne sort
-/// pas d'une boucle. Chaque pas de la fiche 322 qui coupe un lien l'ajoute ici ; on n'en retire
+/// pas d'une boucle. Chaque pas qui coupe un lien l'ajoute ici ; on n'en retire
 /// jamais, et `sauf` ne fait que rétrécir.
 const LIENS_COUPES: &[(&str, &str, &[&str])] = &[
     ("plateforme", "interactions", &[]),
@@ -1545,11 +1542,11 @@ fn test_cliquet_15_le_bas_ne_nomme_jamais_le_haut() {
     assert!(
         fautes.is_empty(),
         "un module du bas nomme un module du haut — déplacer ce qu'il emprunte dans le bas, ou \
-         dans un module neutre (fiche 322) : {fautes:#?}"
+         dans un module neutre : {fautes:#?}"
     );
 }
 
-// ── Une loi, un endroit : le plancher d'une échelle (fiche 403 § 1 point 5) ──────────────────
+// ── Une loi, un endroit : le plancher d'une échelle ──────────────────
 
 /// **Aucune échelle ne se borne à la main.** Neuf conversions de pixels au monde avaient chacune
 /// leur plancher (`scale.max(1e-6)`, `1e-12`) ; il n'y en a plus qu'un, celui du modèle
@@ -1584,7 +1581,7 @@ fn test_une_echelle_ne_se_borne_que_par_le_modele() {
     );
 }
 
-// ── Une loi, un endroit : l'écran et le monde (fiche 405 § 4) ───────────────────────────────
+// ── Une loi, un endroit : l'écran et le monde ───────────────────────────────
 
 /// Une ligne qui écrit la loi de l'écran et du monde à la main : `(x − vue.x) / vue.scale` (vers
 /// le monde), `x * vue.scale + vue.x` ou `vue.x + x * vue.scale` (vers l'écran). Les longueurs
@@ -1624,7 +1621,7 @@ fn test_le_lecteur_de_la_loi_voit_ses_trois_formes_et_pas_une_longueur() {
     assert!(!copie_de_la_loi("x: vue.x + centre.0 * (vue.scale - 1.0),"));
 }
 
-/// **La loi de l'écran et du monde ne s'écrit qu'une fois** (fiche 405) : sur `Viewport`
+/// **La loi de l'écran et du monde ne s'écrit qu'une fois** : sur `Viewport`
 /// (`vers_le_monde`, `vers_l_ecran`, `boite_a_l_ecran`, `boite_au_monde`), au noyau. Le noyau
 /// et le bureau en avaient neuf copies, dont trois du même centre de l'écran ; une copie à la main
 /// oublie l'échelle admise.
@@ -1653,7 +1650,7 @@ fn test_la_loi_de_l_ecran_et_du_monde_ne_s_ecrit_que_sur_viewport() {
     );
 }
 
-// ── Une seule borne du monde (fiche 405 § 6.5, fiche 409) ───────────────────────────────────
+// ── Une seule borne du monde ───────────────────────────────────
 
 /// Une constante de production qui ressemble à une étendue : elle vaut `f32::MAX` ou `f64::MAX`, ou
 /// un nombre écrit d'un million ou plus (`1e6`, `1.0e38`).
@@ -1719,7 +1716,7 @@ fn test_le_monde_n_a_qu_une_borne() {
 
 // ── Cliquet 16 : tiny-skia ne reçoit un chemin que par sa porte ────────────────
 
-/// **Rien ne remplit, ne trace ni ne pose une image hors de `portee.rs`** (🐞 180, fiche 410).
+/// **Rien ne remplit, ne trace ni ne pose une image hors de `portee.rs`**.
 /// tiny-skia écrit hors de son tampon au-delà de ±2²⁹ pixels, et le monde de Glucose, au zoom
 /// le plus fort, en mesure 2³³ : un chemin remis à tiny-skia sans passer par la porte
 /// (`Portee::remplir`, `tracer`, `poser`) peut faire paniquer Glucose. `fill_rect` sans

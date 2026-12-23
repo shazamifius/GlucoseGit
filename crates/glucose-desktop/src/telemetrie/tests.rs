@@ -1,4 +1,4 @@
-//! La boîte noire qui voyage (fiche 54) : l'accord, ce qui part et sous quelle forme — sans
+//! La boîte noire qui voyage : l'accord, ce qui part et sous quelle forme — sans
 //! réseau, et dans un dossier d'épreuve, jamais celui de l'utilisateur.
 
 use super::accord::{est_un_identifiant, nouvel_identifiant, Accord};
@@ -35,7 +35,7 @@ fn test_deux_identifiants_tires_different() {
 }
 
 /// **Ce qui part** : les sessions du journal, sauf celle qui s'écrit et celles déjà parties —
-/// reconnues par leur **clé**, que le renommage des fichiers ne change pas (fiche 58) : une liste
+/// reconnues par leur **clé**, que le renommage des fichiers ne change pas : une liste
 /// écrite avant lui, qui porte les anciens noms, vaut telle quelle.
 #[test]
 fn test_ce_qui_part_sauf_la_courante_et_les_parties() {
@@ -218,7 +218,7 @@ pub(super) fn serveur_local(code: u16) -> (String, std::sync::mpsc::Receiver<Rec
     (racine, recu)
 }
 
-/// **L'envoi atteint le serveur tel qu'il l'attend** (fiche 54), par la vraie porte réseau —
+/// **L'envoi atteint le serveur tel qu'il l'attend**, par la vraie porte réseau —
 /// WinHTTP sous Windows, `ureq` ailleurs : `POST` du corps en JSON, et le code rendu ; puis
 /// `DELETE` d'une installation.
 #[test]
@@ -348,7 +348,7 @@ fn test_question_1_la_question_dessinee_repond_au_toucher() {
     );
 }
 
-// ── POIDS-1 : une longue session part toujours (fiche 72) ────────────────────────────────
+// ── POIDS-1 : une longue session part toujours ────────────────────────────────
 
 /// Une session de `episodes` épisodes, qui commence et finit comme une vraie : son début, sa
 /// précédente, un record de mémoire, puis ses mesures, et sa fin.
@@ -610,7 +610,7 @@ fn test_journal_1_seule_la_session_nommee_part() {
         .is_err());
 }
 
-/// **Coupé par l'administrateur** (fiche 501) : la question ne se pose pas, un accord déjà donné ne fait plus rien
+/// **Coupé par l'administrateur** : la question ne se pose pas, un accord déjà donné ne fait plus rien
 /// partir, et une demande d'effacement attend qu'il le rouvre.
 #[test]
 fn test_journal_501_coupe_rien_ne_se_demande_ni_ne_part() {

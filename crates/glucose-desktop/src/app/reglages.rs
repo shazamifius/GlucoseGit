@@ -35,7 +35,7 @@ impl GlucoseApp {
             ),
             None => "Copie de secours en .md : éteinte.".to_string(),
         };
-        // Réparer un fichier abîmé (fiche 334) : le bouton n'est là que s'il a quelque chose à faire.
+        // Réparer un fichier abîmé : le bouton n'est là que s'il a quelque chose à faire.
         let seul = crate::persist::reparer::sans_demander(&self.lancement.reglages);
         let reparer = match seul {
             true => "Fichier abîmé : Glucose le répare sans demander (l'original est gardé).",

@@ -1,4 +1,4 @@
-//! **Où naît une note, et où elle finit** (fiche 501) : lu dans une copie, sans y écrire. Une ligne par note ou post-it
+//! **Où naît une note, et où elle finit** : lu dans une copie, sans y écrire. Une ligne par note ou post-it
 //! que l'humain a posé, séparée par des tabulations :
 //!
 //! la note · sa membrane une minute après · sa dernière membrane, aujourd'hui ou avant de partir · celle de son plus proche voisin · celles des nœuds

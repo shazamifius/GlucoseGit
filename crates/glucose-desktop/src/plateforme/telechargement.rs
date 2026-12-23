@@ -75,7 +75,7 @@ fn agent(attente: std::time::Duration, _: &Passe) -> ureq::Agent {
     ureq::Agent::new_with_config(config)
 }
 
-/// **Pose une question à cette adresse et rend la réponse entière** (fiche 129) : son code et
+/// **Pose une question à cette adresse et rend la réponse entière** : son code et
 /// son corps, au plus `limite` octets ; la réponse s'attend `requete.attente`.
 pub(super) fn echanger(
     adresse: &Adresse,
@@ -113,7 +113,7 @@ fn avec<B>(
 }
 
 /// **Envoie `corps` à cette adresse** (`POST`, en JSON) ou l'efface (`DELETE`), et rend le code
-/// de la réponse — la boîte noire qui voyage (fiche 54).
+/// de la réponse — la boîte noire qui voyage.
 pub(super) fn envoyer(
     adresse: &Adresse,
     verbe: &str,

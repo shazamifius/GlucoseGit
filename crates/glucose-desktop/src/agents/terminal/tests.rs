@@ -219,7 +219,7 @@ fn le_resultat_se_lit_de_la_reponse() {
     assert_eq!(resultat_de(erreur), Err("pas d'outil".into()));
 }
 
-/// **Une image rendue s'écrit dans un fichier** que la réponse nomme (MCP-VOIR, fiche 179) : ses
+/// **Une image rendue s'écrit dans un fichier** que la réponse nomme : ses
 /// octets mêmes, sous le nom de la photo, sans qu'un nom puisse sortir du dossier.
 #[test]
 fn mcp_voir_l_image_s_ecrit_dans_un_fichier() {

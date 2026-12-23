@@ -1,4 +1,4 @@
-//! **Les agents, vus de la boucle** (fiche 75) : la porte ouverte au lancement, l'accord de
+//! **Les agents, vus de la boucle** : la porte ouverte au lancement, l'accord de
 //! l'utilisateur (AGENTS-1), et les appels qui attendent leur tour.
 //!
 //! Un appel attend tant que :
@@ -9,7 +9,7 @@
 //!   dans son geste à lui (AGENT-1). Son relâchement réveille la boucle, et l'appel passe. Une
 //!   **lecture**, elle, passe toujours : elle ne peut rien écrire dans ce geste (LECTURE-1).
 //!
-//! **Aucun appel n'attend derrière un autre** (LECTURE-1, fiche 130). La boucle n'a aucun ordre
+//! **Aucun appel n'attend derrière un autre**. La boucle n'a aucun ordre
 //! à garder entre deux appels : chaque connexion attend la réponse avant d'envoyer sa demande
 //! suivante (`porte::servir`, la discussion), et deux requêtes envoyées sans attendre ne se
 //! promettent aucun ordre (JSON-RPC) — un agent lit donc toujours ce qu'il vient d'écrire (*Read
@@ -42,28 +42,28 @@ pub struct Agents {
     /// Le dernier appel servi à un programme de cette machine : son nom, et quand (secondes depuis
     /// 1970). Depuis l'ouverture de Glucose seulement, comme ces accords.
     servis: HashMap<String, u64>,
-    /// **« Toujours, dans ce document »** (AGENTS-TOUJOURS, fiche 131) : les documents où tout
+    /// **« Toujours, dans ce document »** : les documents où tout
     /// programme de la machine travaille sans question — lus au vrai lancement seulement ; une
     /// épreuve qui n'en pose pas ne lit ni n'écrit jamais le dossier de l'utilisateur.
     pub(crate) toujours: crate::agents::toujours::Toujours,
     attente: VecDeque<Demande>,
-    /// **La discussion avec une IA gratuite** (fiche 129) : la question en route, s'il y en a une…
+    /// **La discussion avec une IA gratuite** : la question en route, s'il y en a une…
     pub(crate) discussion: Option<crate::ia::discussion::EnRoute>,
     /// … ou la conversation au repos, qui garde son histoire et ce que la bascule a appris.
     pub(crate) conversation: Option<crate::ia::discussion::Conversation>,
     /// **Le fichier de la clé des IA gratuites** : celui du dossier de Glucose, posé au vrai
     /// lancement seulement. Une épreuve n'en a aucun : elle ne lit jamais la clé de l'utilisateur,
-    /// ne parle jamais à Google, n'écrit jamais dans son dossier (fiche 129).
+    /// ne parle jamais à Google, n'écrit jamais dans son dossier.
     pub(crate) cles: Option<std::path::PathBuf>,
-    /// **La porte aux IA publiques**, quand elle est ouverte (fiche 116).
+    /// **La porte aux IA publiques**, quand elle est ouverte.
     pub(crate) publique: Option<crate::agents::publique::lien::Lien>,
-    /// **Le canevas partagé**, s'il l'est (fiche 117) : le fil vers sa salle, son code, les autres
+    /// **Le canevas partagé**, s'il l'est : le fil vers sa salle, son code, les autres
     /// — Collaborer reçoit les humains comme les IA du nuage, par le même relais.
     pub(crate) partage: Option<crate::app::collaborer::CanevasPartage>,
-    /// **Sa dernière sélection** (REGARD-1, fiche 177) : ce qu'une IA lit de son attention.
+    /// **Sa dernière sélection** : ce qu'une IA lit de son attention.
     pub(crate) regards: crate::app::collaborer::regard::Regards,
     /// **La portée de l'appel en cours** : ce que l'outil peut atteindre — toute la machine, ou
-    /// le document ouvert pour une IA du nuage (C1, fiche 116).
+    /// le document ouvert pour une IA du nuage.
     pub(crate) portee: crate::agents::outils::Portee,
     /// Le dernier geste d'une IA du nuage : son témoin ne se répète pas à chaque geste.
     pub(crate) dernier_geste_public: Option<std::time::Instant>,
@@ -106,14 +106,13 @@ impl Agents {
         }
     }
 
-    /// **La première demande qui peut passer** (LECTURE-1, fiche 130) : aucune n'attend derrière
+    /// **La première demande qui peut passer** : aucune n'attend derrière
     /// une autre ; pendant le geste de l'humain, seule une lecture passe (AGENT-1). `toujours` :
     /// le document a l'accord durable — tout programme de la machine y passe, quel que soit le
     /// nom qu'il se donne (AGENTS-TOUJOURS).
     fn prochaine(&self, geste_ouvert: bool, toujours: bool) -> Prochaine {
         for (i, d) in self.attente.iter().enumerate() {
-            // Une IA du nuage a déjà son accord : la clé que Glucose lui a donnée après son clic
-            // (PUBLIQUE-1, fiche 116).
+            // Une IA du nuage a déjà son accord : la clé que Glucose lui a donnée après son clic.
             let accord = if !d.appel.portee.machine || toujours {
                 Some(true)
             } else {
@@ -150,7 +149,7 @@ enum Prochaine {
 const LECTURE_SEULE: &str =
     "ce canevas est partagé en lecture seule (le code de l'humain ne fait que regarder)";
 
-/// Pourquoi l'IA d'un invité sans accord ne travaille pas (fiche 262).
+/// Pourquoi l'IA d'un invité sans accord ne travaille pas.
 const SANS_ACCORD: &str =
     "l'administrateur de ce canevas partagé n'a pas encore autorisé d'IA sur \
      cet appareil ; la demande lui est envoyée, réessaie après son accord";
@@ -173,7 +172,7 @@ const ATTENTE_D_UNE_AUTRE_QUESTION: &str =
 /// Le titre de la question d'accord.
 const TITRE: &str = "Un agent veut travailler ici";
 
-/// « Toujours, dans ce document » (AGENTS-TOUJOURS, fiche 131).
+/// « Toujours, dans ce document ».
 const TOUJOURS: Reponse = Reponse::Choix(0);
 
 /// La question d'accord ; `durable` : le document vit dans un fichier, et le choix « Toujours »
@@ -216,7 +215,7 @@ impl GlucoseApp {
                 true => Porte::ouvrir_pour(nom, drop),
                 false => Porte::ouvrir(nom, boite.clone()),
             });
-        // Le téléphone n'a pas de porte : le dire tel, et non comme un refus (fiche 83).
+        // Le téléphone n'a pas de porte : le dire tel, et non comme un refus.
         match (&nom, &porte) {
             (None, _) => crate::dire!("[Glucose] porte des agents : aucune sur ce système"),
             (Some(_), None) => crate::dire!(
@@ -238,12 +237,12 @@ impl GlucoseApp {
     /// **Ce qui se rouvre au lancement**, la porte locale tenue ou non.
     pub(crate) fn apres_la_porte(&mut self, tenue: bool) {
         // La porte publique ne se rouvre que chez le Glucose qui tient la porte locale : un
-        // second, ouvert en même temps, prendrait l'adresse au premier (fiche 116).
+        // second, ouvert en même temps, prendrait l'adresse au premier.
         if tenue {
             self.rouvrir_la_porte_publique();
         }
-        // Le document rouvert était partagé : il rejoint sa salle (PARTAGE-SURVIT, fiche 131),
-        // **sans porte aussi** : le téléphone n'en a pas, et n'y revenait donc jamais (fiche 251).
+        // Le document rouvert était partagé : il rejoint sa salle,
+        // **sans porte aussi** : le téléphone n'en a pas, et n'y revenait donc jamais.
         // Une seconde fenêtre n'écrit pas le document : elle n'y revient pas.
         self.reprendre_le_canevas_partage();
     }
@@ -314,7 +313,7 @@ impl GlucoseApp {
             let client = d.appel.client.clone();
             return refuser(d, &client, SANS_ACCORD);
         }
-        // Un lecteur ne modifie rien (LECTEUR-1, fiche 193) : l'IA qu'il a branchée non plus —
+        // Un lecteur ne modifie rien : l'IA qu'il a branchée non plus —
         // et elle le sait, au lieu d'un succès dont rien ne resterait.
         if self.store.lecteur() && !outils::lit_seulement(&d.appel.nom) {
             let client = d.appel.client.clone();

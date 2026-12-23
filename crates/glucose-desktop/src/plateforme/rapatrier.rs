@@ -70,7 +70,7 @@ pub fn rapatrier(
                 reveil();
             }
         };
-        // **La première copie qui arrive se montre tout de suite** (fiche 53 § 9) : l'original
+        // **La première copie qui arrive se montre tout de suite** : l'original
         // d'une épingle peut mettre douze secondes quand une copie en met une demie.
         let mut montrer = |recu: Recu| {
             livrer(Depot::Pose {
@@ -170,7 +170,7 @@ pub fn chercher(adresses: &[String], ou: Option<(f64, f64)>) -> Result<Moisson, 
 /// première copie qui arrive pendant que l'original se fait attendre lui est confiée.
 ///
 /// Une adresse finie en `.jpg` peut mener à une page — celle d'un fichier de Wikimedia : elle se lit alors comme une
-/// page, et une page qui se révèle être une image en est une (fiche 462).
+/// page, et une page qui se révèle être une image en est une.
 ///
 /// Une page ne se lit qu'une fois, et les images qu'elle annonce passent **devant** les
 /// autres pages ; les pages qu'elle cite ne se suivent pas — la recherche est donc finie.
@@ -265,7 +265,7 @@ fn chercher_parmi<'m>(
     Err(raison)
 }
 
-/// **La page d'une adresse collée** (fiche 202) : ce qu'elle dit d'elle-même, et l'image
+/// **La page d'une adresse collée** : ce qu'elle dit d'elle-même, et l'image
 /// qu'elle déclare comme la sienne, rapatriée — ou l'image elle-même, si l'adresse en est une.
 ///
 /// La page se lit **une fois** : son HTML donne et l'aperçu et l'image. Une page qui ne
@@ -313,8 +313,7 @@ fn page_de(
     })
 }
 
-/// **Les variantes d'une image courent ensemble**, et la meilleure qui répond gagne
-/// (fiche 53 § 7).
+/// **Les variantes d'une image courent ensemble**, et la meilleure qui répond gagne.
 ///
 /// Essayées l'une après l'autre, chaque variante absente — l'original en `.jpg` quand il est en
 /// `.png` — coûtait un aller-retour entier avant la suivante. Toutes partent à la fois ; ce que
@@ -334,7 +333,7 @@ fn course<'m>(
             });
         }
     };
-    // **Quand une copie peut se montrer, elle part seule d'abord** (fiche 53 § 9) : la copie
+    // **Quand une copie peut se montrer, elle part seule d'abord** : la copie
     // reçue — la dernière variante, la plus légère — mettait 1,9 à 3,6 s à arriver quand
     // l'original de 2 Mo lui disputait la bande passante, contre 0,4 s seule. Les autres
     // partent dès qu'elle a répondu.

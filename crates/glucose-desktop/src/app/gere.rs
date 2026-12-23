@@ -1,4 +1,4 @@
-//! **Un poste géré par une organisation** (fiche 501) : ce que l'interface dit d'une sortie que l'administrateur a
+//! **Un poste géré par une organisation** : ce que l'interface dit d'une sortie que l'administrateur a
 //! coupée. Le bouton reste — disparu, on croirait à un défaut —, et dit qui l'a coupé au lieu de faire semblant.
 //!
 //! Rien ne se juge ici : la porte du réseau refuse d'elle-même ([`crate::plateforme::politique`]).

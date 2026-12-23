@@ -1,4 +1,4 @@
-//! **Les commandes de Glucose au terminal** (fiche 90) — demande du 7/11/2026 : *« des
+//! **Les commandes de Glucose au terminal** — demande du 7/11/2026 : *« des
 //! commandes Linux directement pour faire des trucs avec Glucose, plein plein de commandes, dont
 //! l'ouvrir »*.
 //!
@@ -252,7 +252,7 @@ pub fn resultat_de(ligne: &str) -> Result<Json, String> {
     Ok(ecrire_l_image(resultat, rendu, &std::env::temp_dir()))
 }
 
-/// **Une image dans la réponse** (`glucose voir`, fiche 179) : une ligne de commande ne la montre
+/// **Une image dans la réponse** (`glucose voir`) : une ligne de commande ne la montre
 /// pas, et ses centaines de Ko en base64 ne se lisent pas. Elle s'écrit dans `dossier`, un fichier
 /// par photo, que la réponse nomme (« fichier ») ; une session de Claude l'ouvre et la voit.
 fn ecrire_l_image(resultat: &Json, mut rendu: Json, dossier: &std::path::Path) -> Json {

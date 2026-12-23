@@ -34,7 +34,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::time::{Duration, Instant};
 
 /// Le temps qu'on laisse à Glucose pour ouvrir sa porte après l'avoir lancé : le lancement le
-/// plus lent mesuré (la reprise d'un gros document, fiche 47) tient en quelques secondes ; au
+/// plus lent mesuré (la reprise d'un gros document) tient en quelques secondes ; au
 /// bout de celui-ci, quelque chose d'autre ne va pas, et le dire vaut mieux qu'attendre.
 const LANCEMENT_MAX: Duration = Duration::from_secs(30);
 /// L'intervalle entre deux essais de la porte, pendant ce lancement.
@@ -144,7 +144,7 @@ pub fn repondre_seul(
 
 /// **La porte à joindre**, et s'il faut ouvrir Glucose quand elle ne répond pas : celle de ce
 /// compte, ou celle que nomme `GLUCOSE_PORTE` — un instrument d'épreuve, qui n'ouvre jamais Glucose.
-/// Le relais et les commandes du terminal (fiche 90) la joignent pareil.
+/// Le relais et les commandes du terminal la joignent pareil.
 pub(super) fn porte_a_joindre() -> Option<(String, bool)> {
     let instrument = std::env::var("GLUCOSE_PORTE")
         .ok()
@@ -204,7 +204,7 @@ fn lancer_glucose() -> Result<(), String> {
         .map_err(|e| format!("Glucose n'a pas pu s'ouvrir : {e}"))
 }
 
-/// **Son service d'abord** (fiche 144 § 4). Sous Linux, un service utilisateur `glucose.service`
+/// **Son service d'abord**. Sous Linux, un service utilisateur `glucose.service`
 /// peut tenir Glucose ouvert jour et nuit (le relais, H24) et le relancer quand il tombe. C'est
 /// alors à lui de l'ouvrir : pendant qu'il le relance, la porte se tait une seconde, et un relais
 /// MCP ou une commande qui lançait Glucose à côté faisait **une seconde fenêtre** sur le même

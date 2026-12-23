@@ -1,4 +1,4 @@
-//! **La porte publique, vue de la boucle** (fiche 116) : le bouton **Collaborer** l'ouvre et la
+//! **La porte publique, vue de la boucle** : le bouton **Collaborer** l'ouvre et la
 //! ferme, la question d'accord montre le code de la page de l'IA, la liste dit qui a la porte et
 //! la retire, et un témoin dit quand une IA du nuage travaille.
 //!
@@ -73,7 +73,7 @@ impl GlucoseApp {
             .unwrap_or_else(crate::agents::publique::relais);
         let lien = lien::lancer(&racine, etat, fichier, boite);
         // Sous Android, la garde la tient ouverte quand on passe à une autre appli, et sa
-        // notification sait la fermer (fiche 376).
+        // notification sait la fermer.
         let fermeture = lien.fermeture();
         crate::plateforme::garde::prendre(Box::new(move || {
             if let Err(e) = fermeture.fermer() {
@@ -106,10 +106,10 @@ impl GlucoseApp {
         self.demander(self.la_question_de_la_porte(), Suite::PortePublique);
     }
 
-    /// **Le dialogue de la porte dit toujours la porte d'à présent** (🐞 143, fiche 379) : à
+    /// **Le dialogue de la porte dit toujours la porte d'à présent** : à
     /// chaque tour où il est ouvert, il se relit par le seul lecteur qui l'écrit à l'ouverture.
     /// « Elle se relie… » devient « reliée » sans qu'on le ferme ; un lien qui tombe ne s'y dit
-    /// plus relié ; une porte fermée ailleurs (la notification, fiche 376) s'y redit « Fermée ».
+    /// plus relié ; une porte fermée ailleurs (par la notification) s'y redit « Fermée ».
     /// Le fil du lien réveille la boucle à chaque changement (`lien.rs`).
     fn redire_la_porte(&mut self) {
         let Some((q, Suite::PortePublique)) = &self.ui.question else {
@@ -156,7 +156,7 @@ impl GlucoseApp {
                 };
                 let ia = self.qui_a_la_porte();
                 // Chacun de ses Glucose a sa porte : le 21/11, son Mistral frappait à celle d'un
-                // autre, éteint (fiche 122 § 6). L'adresse dit donc de quel appareil elle est.
+                // autre, éteint. L'adresse dit donc de quel appareil elle est.
                 let ici =
                     crate::app::collaborer::identite::Identite::la_sienne(&self.disque.identite);
                 Question {
@@ -227,7 +227,7 @@ impl GlucoseApp {
         self.montrer_la_porte_publique();
     }
 
-    /// **« Fermer la porte », touché dans la notification de la garde** (fiche 376) : la porte
+    /// **« Fermer la porte », touché dans la notification de la garde** : la porte
     /// est déjà fermée, sur le fil de la notification ; Glucose, à son retour, la range comme le
     /// menu.
     pub(crate) fn suivre_la_garde(&mut self) {
@@ -248,7 +248,7 @@ impl GlucoseApp {
         if let Err(e) = l.fermeture().fermer() {
             crate::dire_erreur!("[Glucose] porte publique : {e}");
         }
-        // Collaborer reste allumé tant qu'un canevas est partagé (fiche 117).
+        // Collaborer reste allumé tant qu'un canevas est partagé.
         self.ui.porte_ouverte = self.lancement.agents.partage.is_some();
     }
 
@@ -345,7 +345,7 @@ impl GlucoseApp {
 
     /// **Le témoin** : une IA du nuage qui se met à travailler dans le canevas le dit, une fois
     /// par reprise — et **où**, quand c'est dans un autre onglet que celui qu'il regarde, et chaque
-    /// fois qu'elle change d'onglet (TEMOIN-2, fiche 123). Le 19/11, Claude.ai a tout posé dans
+    /// fois qu'elle change d'onglet. Le 19/11, Claude.ai a tout posé dans
     /// un onglet neuf, « Textes optimisés », pendant qu'il regardait le premier ; le témoin disait
     /// « travaille dans ton canevas », et lui : *« mon Glucose n'a juste pas changé du tout »*.
     pub(crate) fn temoigner(&mut self, signature: &str, onglet: &str) {
@@ -373,7 +373,7 @@ impl GlucoseApp {
     }
 
     /// **Ce qu'un autre vient de faire dans ton canevas** — une IA du nuage qui s'y met (le
-    /// témoin), un geste croisé dans un canevas partagé, un geste de lecteur défait (fiche 117) :
+    /// témoin), un geste croisé dans un canevas partagé, un geste de lecteur défait :
     /// une seule sorte d'évènement, dite à un seul endroit.
     pub(crate) fn dire_ce_qui_arrive_au_canevas(&mut self, phrase: String) {
         self.ui.show_toast(phrase);
@@ -401,7 +401,7 @@ fn issue_de(reponse: Reponse) -> Issue {
 
 /// **La question d'accord** : qui, d'où, le code de sa page — et ce que chaque réponse donne.
 /// **Le code est dans le titre**, en tête : au milieu du texte, de la taille du reste, il ne se
-/// voyait pas (sa question « 272 ? » du 19/11, fiche 122) — la page de l'IA l'écrit en grand.
+/// voyait pas (le 19/11, « 272 ? ») — la page de l'IA l'écrit en grand.
 fn question_d_accord(code: &str, nom: &str, hote: &str) -> Question {
     let code: String = code.chars().map(String::from).collect::<Vec<_>>().join(" ");
     Question {

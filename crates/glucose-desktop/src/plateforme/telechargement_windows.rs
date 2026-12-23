@@ -110,7 +110,7 @@ fn renvoi(requete: &Poignee) -> Option<String> {
 }
 
 /// **Envoie `corps` à cette adresse** (`POST`, en JSON) ou l'efface (`DELETE`), et rend le code
-/// de la réponse — la boîte noire qui voyage (fiche 54). Le corps de la réponse n'est pas lu :
+/// de la réponse — la boîte noire qui voyage. Le corps de la réponse n'est pas lu :
 /// son code dit tout ce qu'il y a à savoir.
 pub(super) fn envoyer(
     adresse: &Adresse,
@@ -140,7 +140,7 @@ pub(super) fn envoyer(
     Ok(statut(&requete.requete)? as u16)
 }
 
-/// **Pose une question à cette adresse et rend la réponse entière** (fiche 129) : son code et
+/// **Pose une question à cette adresse et rend la réponse entière** : son code et
 /// son corps, au plus `limite` octets. La réponse s'attend `demande.attente` — une IA pense avant
 /// de répondre ; le délai se pose sur la requête seule, la session garde les siens.
 pub(super) fn echanger(
@@ -208,7 +208,7 @@ struct Requete {
     _connexion: Poignee,
 }
 
-/// **Une session pour tout Glucose**, que rien ne ferme (fiche 53 § 7).
+/// **Une session pour tout Glucose**, que rien ne ferme.
 ///
 /// WinHTTP garde ses connexions ouvertes **par session** : une session par téléchargement
 /// refaisait, à chaque fois, le nom, la connexion et la poignée de main chiffrée — deux fois par
