@@ -8,7 +8,7 @@ impl Participation {
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
     /// saisie (FONDRE-145, fiche 145) : on défait alors le dernier pas d'abord, son inverse devant.
     pub(super) fn empiler(&mut self, inverse: GestePartage, etiquette: Option<Etiquette>) {
-        let meme = etiquette.is_some() && etiquette == self.sommet;
+        let meme = etiquette.is_some_and(|e| e.suit(self.sommet));
         match self.defaire.last_mut().filter(|_| meme) {
             Some(sommet) => {
                 let anciens = std::mem::replace(&mut sommet.editions, inverse.editions);

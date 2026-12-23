@@ -22,7 +22,7 @@
  {
   "nom": "201 — la réponse ne s'ouvre pas en écriture",
   "fichier": "crates/glucose-desktop/src/interactions/repondre.rs",
-  "avant": "Ok(_) => self.start_text_edit_at(id, NEW_TEXT.to_string(), Selection::all(NEW_TEXT)),",
+  "avant": "Ok(_) => self.ecrire_dans_le_noeud_neuf(id, NEW_TEXT),",
   "apres": "Ok(_) => {}",
   "cmd": [
    "bash",

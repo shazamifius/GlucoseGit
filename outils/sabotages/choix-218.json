@@ -10,7 +10,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {
@@ -24,7 +24,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {
@@ -38,7 +38,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {
@@ -52,7 +52,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  }
 ]

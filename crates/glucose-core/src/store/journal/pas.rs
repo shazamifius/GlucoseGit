@@ -15,16 +15,31 @@
 
 use super::{Edit, Journal, Transaction};
 
-/// **Ce que des gestes courts ont en commun** : de quelle suite ils sont les pas. Deux sortes, jamais confondues, même
-/// sous le même numéro.
+/// **Ce que des gestes courts ont en commun** : de quelle suite ils sont les pas. Des sortes jamais confondues,
+/// même sous le même numéro.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Etiquette {
     /// Les pas d'une saisie de texte, par son numéro. Le fichier les attend pour n'en écrire qu'un geste : le texte
     /// tapé est gardé à côté.
     Saisie(u64),
+    /// **La naissance du nœud où cette saisie écrit** (🐞 250) : poser une note et l'écrire se défont d'un seul
+    /// `Ctrl+Z`. Le fichier ne l'attend pas : la saisie gardée à côté s'accroche à un nœud qui existe.
+    Naissance(u64),
     /// Une image glissée et l'original qui la remplace, par le numéro de leur rapatriement (fiche 462). Le fichier
     /// n'attend pas : rien d'autre ne garde la copie si Glucose s'arrête avant l'original.
     Depot(u64),
+}
+
+impl Etiquette {
+    /// Le geste qu'elle nomme est-il la suite de celui du sommet ? Une saisie l'est aussi de la naissance de
+    /// son nœud, qui garde le sommet : rien n'y revient en arrière.
+    pub(in crate::store) fn suit(self, sommet: Option<Self>) -> bool {
+        match (self, sommet) {
+            (Self::Saisie(n), Some(Self::Naissance(m))) => n == m,
+            (Self::Naissance(_), _) => false,
+            (ici, sommet) => Some(ici) == sommet,
+        }
+    }
 }
 
 /// Les étiquettes de la pile : celle du geste qui se ferme, celle de son sommet.
@@ -47,7 +62,7 @@ impl Journal {
     /// Empile un geste validé — ou le fond dans le sommet, s'il porte son étiquette.
     pub(super) fn empiler(&mut self, tx: Transaction) {
         let etiquette = self.etiquettes.prochaine.take();
-        let meme = etiquette.is_some() && etiquette == self.etiquettes.sommet;
+        let meme = etiquette.is_some_and(|e| e.suit(self.etiquettes.sommet));
         // Défaire efface l'étiquette du sommet (`oublier_le_sommet`) : rien de défait n'est refondu.
         if let Some(sommet) = self.done.last_mut().filter(|_| meme) {
             sommet.fondre_le_pas(tx);
@@ -72,6 +87,14 @@ impl Journal {
     pub(super) fn etiqueter_le_dernier_ecrit(&mut self) {
         if let Some(ecrit) = self.ecrits.last_mut() {
             ecrit.etiquette = self.etiquettes.prochaine;
+        }
+    }
+
+    /// **Nomme le geste qui vient de se faire** : la pile et l'écrit, s'il n'est pas encore lu.
+    pub fn etiqueter_le_dernier_geste(&mut self, etiquette: Etiquette) {
+        self.etiquettes.sommet = (!self.done.is_empty()).then_some(etiquette);
+        if let Some(ecrit) = self.ecrits.last_mut() {
+            ecrit.etiquette = Some(etiquette);
         }
     }
 

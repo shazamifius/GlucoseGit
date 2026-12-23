@@ -21,7 +21,6 @@ use crate::renderer::math::MathRenderer;
 use crate::renderer::richtext::TextMode;
 use crate::typography::Typography;
 use crate::ui::ActiveTool;
-use glucose_core::text::Selection;
 use glucose_core::types::{Annotation, CanvasFolder, DEFAULT_TEXT_CARD_WIDTH};
 
 /// Ce qu'une carte de texte fraîche dit.
@@ -33,16 +32,12 @@ pub const NEW_MEMBRANE: &str = "Groupe";
 /// Le nom d'un dossier frais.
 pub const NEW_FOLDER: &str = "Dossier";
 
-/// Le vecteur d'une flèche posée d'un clic, en unités monde — en attendant qu'une flèche se
-/// dessine par glisser (fiche 12, 2.B.1).
-pub const NEW_ARROW_VECTOR: (f64, f64) = (120.0, 80.0);
-
 /// La taille d'une membrane et d'un dossier posés d'un clic, en unités monde — celle du noyau, d'où
 /// la loi du titre des membranes part (TITRE-1).
 pub const NEW_CONTAINER_SIZE: (f64, f64) = glucose_core::membrane_titre::NAISSANCE;
 
 /// En deçà de cette longueur, en unités monde, une flèche tracée est tenue pour un simple
-/// clic et reprend son vecteur de naissance.
+/// clic, et ne se pose pas.
 ///
 /// La valeur n'est pas choisie : c'est la demi-bande qui la désigne au curseur
 /// ([`glucose_core::arrow::BAND_PX`]). Plus courte qu'elle, une flèche tient entièrement
@@ -180,7 +175,7 @@ impl GlucoseApp {
     fn add_and_edit(&mut self, ann: Annotation, id: String, text: &str) {
         let board = self.store.project.active_board_id.clone();
         self.store.add_annotation(&board, ann);
-        self.start_text_edit_at(id, text.to_string(), Selection::all(text));
+        self.ecrire_dans_le_noeud_neuf(id, text);
     }
 
     /// Pose une flèche et ouvre le geste qui l'étire (DRAW-1), **accrochée** à ce qu'elle
@@ -188,12 +183,11 @@ impl GlucoseApp {
     fn place_arrow(&mut self, wx: f64, wy: f64) {
         let board = self.store.project.active_board_id.clone();
         let id = self.store.generate_id("arrow");
-        let (dx, dy) = NEW_ARROW_VECTOR;
         let depart = self.snap_for_arrow((wx, wy), &[]);
         let (sx, sy) = depart.point;
 
         self.store.begin_live_edit();
-        let mut fleche = Annotation::arrow(&id, sx, sy, sx + dx, sy + dy);
+        let mut fleche = Annotation::arrow(&id, sx, sy, sx, sy);
         if let Annotation::Arrow { source_id, .. } = &mut fleche {
             *source_id = depart.node.clone();
         }
@@ -287,23 +281,26 @@ impl GlucoseApp {
 
     /// Ferme le geste de création : une seule entrée d'annulation pour tout le tracé.
     ///
-    /// Une flèche **dégénérée** — celle d'un clic dont la main n'a pas bougé, ou d'un glisser
-    /// revenu à son point de départ — reprend son vecteur de naissance : un trait de longueur
-    /// nulle ne se voit pas, ne se clique pas, et ne s'annule donc plus qu'à l'aveugle.
+    /// **Un clic dont la main n'a pas bougé, ou un glisser revenu à son départ, ne pose rien** (🐞 250) :
+    /// un petit trait qui ne reliait rien naissait sous le doigt. L'outil reste en main.
     pub fn finish_draw(&mut self) {
         let Some(session) = self.draw_session.take() else {
             return;
         };
         let board = self.store.project.active_board_id.clone();
-        let (dx, dy) = NEW_ARROW_VECTOR;
-        self.store.update_annotation(&board, &session.id, |ann| {
-            if let Annotation::Arrow { x, y, x2, y2, .. } = ann {
-                if (*x2 - *x).hypot(*y2 - *y) < MIN_ARROW_LENGTH {
-                    *x2 = *x + dx;
-                    *y2 = *y + dy;
-                }
-            }
-        });
+        let tracee = |a: &Annotation| match a {
+            Annotation::Arrow { x, y, x2, y2, .. } => (x2 - x).hypot(y2 - y) >= MIN_ARROW_LENGTH,
+            _ => false,
+        };
+        if !(self.store.project.annotation(&board, &session.id)).is_some_and(tracee) {
+            self.store.cancel_live_edit();
+            self.store.clear_selection();
+            self.ui.active_tool = ActiveTool::Arrow;
+            // « Flèche ajoutée », annoncé à l'appui, mentirait.
+            self.ui.current_toast = None;
+            self.sonder();
+            return;
+        }
         // Les mêmes bouts qu'une autre : la question, avant que le geste n'existe (fiche 149 § 2).
         if !self.demander_si_en_double(&board, &session.id) {
             self.store.end_live_edit();
@@ -343,6 +340,7 @@ mod accroche_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glucose_core::text::Selection;
     use glucose_core::types::{DEFAULT_STICKY_HEIGHT, DEFAULT_STICKY_WIDTH};
 
     fn app_with_tool(tool: ActiveTool) -> GlucoseApp {

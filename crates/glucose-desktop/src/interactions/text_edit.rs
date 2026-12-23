@@ -69,6 +69,32 @@ impl GlucoseApp {
         self.sonder();
     }
 
+    /// **Autre chose va se poser au milieu de la frappe** (🐞 250) — un partage, un agent : ce qui est
+    /// déjà écrit entre d'abord au document. Sans cela, sa hauteur seule faisait un geste à part, et un
+    /// `Ctrl+Z` ne changeait qu'une taille. La saisie, elle, continue.
+    pub(crate) fn poser_ce_qui_est_ecrit(&mut self) {
+        let Some(s) = self.editing_session.as_ref() else {
+            return;
+        };
+        if s.buffer.trim().is_empty() || self.store.lecteur() || self.store.in_live_edit() {
+            return;
+        }
+        let (id, texte) = (s.ann_id.clone(), s.buffer.clone());
+        self.store.begin_live_edit();
+        self.ecrire_la_saisie(&id, &texte);
+        self.store
+            .end_live_edit_etiquete(self.etiquette_de_la_saisie());
+    }
+
+    /// Le noyau écrit le texte **et** fait suivre les ancres des flèches qui y désignent un passage,
+    /// dans ce même geste (FLECHE-4). Une membrane et une flèche vidées perdent leur texte, qui est
+    /// optionnel ; une carte garde sa chaîne.
+    fn ecrire_la_saisie(&mut self, id: &str, texte: &str) {
+        let board = self.store.project.active_board_id.clone();
+        self.store.ecrire_le_texte(&board, id, texte);
+        self.pas_de_la_saisie(id);
+    }
+
     /// Valide et persiste le texte édité dans le store.
     ///
     /// La saisie entière est **une** entrée d'undo (fiche 09 § 2.2) : `begin_live_edit`
@@ -101,12 +127,7 @@ impl GlucoseApp {
             // Une carte de texte vidée disparaît — une suppression comme une autre.
             self.store.remove_annotations(&board, &[&session.ann_id]);
         } else {
-            // Le noyau écrit le texte **et** fait suivre les ancres des flèches qui y désignent
-            // un passage, dans ce même geste (FLECHE-4). Une membrane et une flèche vidées
-            // perdent leur texte, qui est optionnel ; une carte garde sa chaîne.
-            self.store
-                .ecrire_le_texte(&board, &session.ann_id, &session.buffer);
-            self.pas_de_la_saisie(&session.ann_id);
+            self.ecrire_la_saisie(&session.ann_id, &session.buffer);
         }
         self.store
             .end_live_edit_etiquete(self.etiquette_de_la_saisie());

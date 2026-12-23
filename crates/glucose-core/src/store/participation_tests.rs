@@ -607,6 +607,24 @@ fn fondre_145_les_pas_d_une_saisie_se_defont_ensemble() {
     assert_eq!(x_de(&alice, "a"), Some(0.0), "du dernier pas au premier");
 }
 
+/// **🐞 250 : poser une note et l'écrire se défont ensemble**, sur un canevas partagé aussi ; la saisie
+/// d'une autre note, non.
+#[test]
+fn naissance_250_une_note_partagee_se_defait_avec_ses_mots() {
+    for (numero, reste) in [(7, 0), (8, 1)] {
+        let (_salle, mut alice, _bob) = depart();
+        alice.add_annotation(T, Annotation::text("n", 0.0, 0.0, "Nouveau texte"));
+        (alice.journal).etiqueter_le_dernier_geste(Etiquette::Naissance(7));
+        alice.partager_les_gestes();
+        alice.begin_live_edit();
+        alice.ecrire_le_texte(T, "n", "écrite");
+        alice.end_live_edit_etiquete(Etiquette::Saisie(numero));
+        assert!(alice.undo());
+        let b = alice.board(T).expect("main");
+        assert_eq!(b.annotations.len(), reste, "saisie {numero}");
+    }
+}
+
 /// FONDRE-145 : un pas défait efface l'étiquette du sommet.
 #[test]
 fn fondre_145_un_geste_defait_ne_se_refond_pas() {

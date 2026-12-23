@@ -211,6 +211,7 @@ impl GlucoseApp {
         }
         let board = self.store.project.active_board_id.clone();
         let des_liens = !lot.liens.is_empty();
+        self.poser_ce_qui_est_ecrit();
         let (apercu, page) = (lot.apercu, lot.origine.clone());
         self.store.begin_live_edit();
         self.depot.remarques.clear();
