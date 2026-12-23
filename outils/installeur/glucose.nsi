@@ -1,4 +1,4 @@
-; L'installeur de Glucose Rust sous Windows (fiche 48).
+; L'installeur de Glucose Rust sous Windows.
 ;
 ; Construit par outils/installeur/construire.py :
 ;   makensis /DVERSION=2.0.1 /DVERSION_NUMERIQUE=2.0.1.0 /DEXE=...\glucose-desktop.exe
@@ -137,7 +137,7 @@ Function MontrerLAttente
   !insertmacro MUI_HEADER_TEXT "Glucose est encore ouvert" "L'installation reprend dès qu'il est fermé."
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateLabel} 0 0 100% 60u "Encore ouvert : $R1.$\n$\nFerme-le, et l'installation reprend toute seule. Rien n'a été changé : « Annuler » garde le Glucose d'avant."
+  ${NSD_CreateLabel} 0 0 100% 60u "Encore ouvert : $R1.$\n$\nFerme-le, et l'installation reprend toute seule. Rien n'a été changé : « $(^CancelBtn) » garde le Glucose d'avant."
   Pop $0
   GetDlgItem $0 $HWNDPARENT 1
   EnableWindow $0 0
