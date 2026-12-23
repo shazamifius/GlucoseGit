@@ -260,6 +260,27 @@ pub(crate) mod tests {
         assert_eq!(relance.store.bookmark(&t, "4"), pose);
     }
 
+    /// **Un signet est un geste** (fiche 530) : posé, puis Glucose tué aussitôt, sans jamais passer
+    /// derrière une autre application, il est là.
+    #[test]
+    fn vue_530_un_signet_pose_puis_tue_devant_est_la() {
+        use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
+        let d = dossier("vie-signet");
+        let chemin = d.join("signet.glucose");
+        let mut app = application(&d);
+        noter(&mut app, "c1", "un document");
+        app.save_to(chemin.clone());
+        image_suivante(&mut app);
+        app.poser_le_signet('4');
+        let t = app.store.project.active_board_id.clone();
+        let pose = app.store.bookmark(&t, "4");
+        assert!(pose.is_some());
+        drop(app);
+        let mut relance = application(&d);
+        relance.retrouver_le_travail(Some(chemin));
+        assert_eq!(relance.store.bookmark(&t, "4"), pose);
+    }
+
     /// **BOITE-ANDROID** (fiche 65) : passer derrière s'écrit dans la boîte noire, sur le disque
     /// au retour de l'appel — le système peut tuer Glucose l'instant d'après, et la session doit
     /// alors se lire fermée en arrière-plan, pas interrompue.
