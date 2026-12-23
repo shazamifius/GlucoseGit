@@ -1,7 +1,7 @@
 """Le compte des épreuves vient des journaux, et un journal muet ou une épreuve tombée arrête la publication."""
 import unittest
 
-from compter_epreuves import compter, rapport
+from compter_epreuves import celle_du_commit, compter, rapport
 
 H = "2026-12-23T02:00:00.1234567Z "
 RUST = (H + "test result: ok. 3514 passed; 0 failed; 29 ignored; 0 measured; 0 filtered out; finished in 63.66s\n"
@@ -21,6 +21,11 @@ class LeCompteDesEpreuves(unittest.TestCase):
         self.assertEqual(compter(NODE.replace("#", "ℹ")), (20, 0, 1))
         self.assertEqual(compter(PYTHON), (41, 0, 0))
         self.assertEqual(compter("Ran 5 tests in 1s\nFAILED (failures=2)"), (3, 2, 0))
+
+    def test_la_verte_se_lit_sinon_la_plus_recente(self):
+        rouge, verte = {"id": 2, "conclusion": "failure"}, {"id": 1, "conclusion": "success"}
+        self.assertEqual(celle_du_commit([rouge, verte])["id"], 1)
+        self.assertEqual(celle_du_commit([rouge, {"id": 1, "conclusion": "cancelled"}])["id"], 2)
 
     def test_le_rapport_dit_chaque_machine_et_le_total(self):
         texte = dit(("Linux", RUST), ("Les serveurs", NODE + PYTHON), ("Un paquet", "construit"))

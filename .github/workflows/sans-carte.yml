@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { voie: processeur, paquets: xvfb }
-          - { voie: lavapipe, paquets: xvfb mesa-vulkan-drivers libvulkan1 }
+          - { voie: processeur, paquets: xvfb libxkbcommon-x11-0 }
+          - { voie: lavapipe, paquets: xvfb libxkbcommon-x11-0 mesa-vulkan-drivers libvulkan1 }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

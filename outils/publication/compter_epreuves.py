@@ -9,10 +9,11 @@ un nombre écrit à la main. Rien de lu, ou une épreuve tombée : la publicatio
 import json
 import os
 import re
-import subprocess
 import sys
+import urllib.error
+import urllib.request
 
-from verifier_ci import executions
+from verifier_ci import FLUX
 
 RUST = re.compile(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;")
 NODE = re.compile(r"(?:#|ℹ) (pass|fail|skipped) (\d+)\s*$", re.M)
@@ -59,21 +60,39 @@ def rapport(taches, empreinte, version, adresse, quand):
     ])
 
 
-def gh(chemin):
-    """L'API de GitHub par son outil : lui suit la redirection des journaux sans y porter la clé."""
-    return subprocess.run(["gh", "api", chemin], check=True, capture_output=True, text=True, encoding="utf-8").stdout
+class SansSuivre(urllib.request.HTTPRedirectHandler):
+    """Un journal se lit ailleurs que chez GitHub : on y va soi-même, sans y porter la clé."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+def lire(chemin):
+    requete = urllib.request.Request(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/{chemin}", headers={
+        "Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"})
+    try:
+        reponse = urllib.request.build_opener(SansSuivre).open(requete, timeout=60)
+    except urllib.error.HTTPError as e:
+        if e.code not in (302, 307):
+            raise
+        reponse = urllib.request.urlopen(e.headers["Location"], timeout=60)
+    with reponse as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def celle_du_commit(executions):
+    """La CI verte ; sans elle, la plus récente : la garde d'avant (verifier_ci) l'a excusée, ou n'aurait pas laissé venir ici."""
+    return next((e for e in executions if e.get("conclusion") == "success"), executions[0])
 
 
 def main():
     empreinte, version, sortie = sys.argv[1:4]
-    depot = os.environ["GITHUB_REPOSITORY"]
-    verte = next(e for e in executions(depot, empreinte, os.environ["GH_TOKEN"])
-                 if e["head_sha"] == empreinte and e.get("conclusion") == "success")
-    taches = json.loads(gh(f"repos/{depot}/actions/runs/{verte['id']}/jobs?per_page=100"))["jobs"]
-    journaux = [(t["name"], gh(f"repos/{depot}/actions/jobs/{t['id']}/logs")) for t in taches
-                if t.get("conclusion") == "success"]
+    siennes = json.loads(lire(f"actions/workflows/{FLUX}/runs?head_sha={empreinte}&per_page=50"))["workflow_runs"]
+    sienne = celle_du_commit(siennes)
+    taches = json.loads(lire(f"actions/runs/{sienne['id']}/jobs?per_page=100"))["jobs"]
+    journaux = [(t["name"], lire(f"actions/jobs/{t['id']}/logs")) for t in taches if t.get("conclusion") == "success"]
     try:
-        texte = rapport(journaux, empreinte, version, verte["html_url"], verte["updated_at"])
+        texte = rapport(journaux, empreinte, version, sienne["html_url"], sienne["updated_at"])
     except ValueError as e:
         print(f"::error::{e}")
         sys.exit(1)
