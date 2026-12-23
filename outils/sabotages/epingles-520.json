@@ -23,8 +23,8 @@
  {
   "nom": "EPINGLES — n'importe quel site passe pour Pinterest",
   "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
-  "avant": "    if !est_pinterest(&a.hote) {",
-  "apres": "    if !est_pinterest(&a.hote) && a.hote.is_empty() {",
+  "avant": "if !est_pinterest(&a.hote) ||",
+  "apres": "if (!est_pinterest(&a.hote) && a.hote.is_empty()) ||",
   "cmd": [
    "bash",
    "outils/borne.sh",
