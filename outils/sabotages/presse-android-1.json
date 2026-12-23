@@ -22,7 +22,7 @@
  {
   "nom": "PRESSE-ANDROID — la copie d'avant reste",
   "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
-  "avant": "    oublier_les_copies(&partages);\n",
+  "avant": "    oublier_les_copies(&partages, formes.date);\n",
   "apres": "    let _ = oublier_les_copies;\n",
   "cmd": [
    "bash",
@@ -42,8 +42,8 @@
  {
   "nom": "PRESSE-ANDROID — l'image n'est pas offerte",
   "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
-  "avant": "    porte.ecrire(&etiquette, formes.texte.as_deref(), image.as_deref())\n",
-  "apres": "    let _ = image;\n    porte.ecrire(&etiquette, formes.texte.as_deref(), None)\n",
+  "avant": "    let copie = match porte.ecrire(&etiquette, formes.texte.as_deref(), image.as_deref()) {\n",
+  "apres": "    let copie = match porte.ecrire(&etiquette, formes.texte.as_deref(), None) {\n",
   "cmd": [
    "bash",
    "outils/borne.sh",

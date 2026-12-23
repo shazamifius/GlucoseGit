@@ -52,14 +52,7 @@ fn partie_507_un_titre_prend_sa_section() {
     assert!(autre.starts_with("## Dedans\nailleurs"), "{autre}");
     let signes = p("#!!!").expect("trouvée");
     assert!(signes.starts_with("# !!!\nsignes"), "{signes}");
-    for absent in [
-        "#pas un titre",
-        "#Parti",
-        "#Autre#Parti",
-        "#???",
-        "#",
-        "",
-    ] {
+    for absent in ["#pas un titre", "#Parti", "#Autre#Parti", "#???", "#", ""] {
         assert_eq!(p(absent), None, "{absent}");
     }
 }
