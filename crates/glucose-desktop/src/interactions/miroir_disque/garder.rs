@@ -5,11 +5,12 @@ use crate::app::GlucoseApp;
 use crate::persist::objets::Objets;
 use glucose_core::store::Store;
 
-/// **S'offre-t-il ?** Au moins une photo de ce miroir est un fichier d'ici : un dossier posé par un
-/// autre appareil n'a pas ses octets sur ce disque, et le geste le délierait sans rien garder.
+/// **S'offre-t-il ?** On sait où lire au moins une photo de ce miroir : un dossier posé par un autre
+/// appareil n'a pas ses octets ici, et le geste le délierait sans rien garder. Scellée, elle compte
+/// aussi : après un `Ctrl+Z`, le geste s'offre encore (fiche 507).
 pub(crate) fn peut_garder(store: &Store, objets: &Objets) -> bool {
     let photos = store.photos_a_garder();
-    photos.iter().any(|src| objets.fichier(src).is_some())
+    photos.iter().any(|src| objets.source(src).is_some())
 }
 
 impl GlucoseApp {

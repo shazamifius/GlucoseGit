@@ -18,7 +18,7 @@ const D_OBSIDIAN: &str = r##"{
 		{"id":"g1","type":"group","x":-100,"y":-100,"width":1000,"height":800,"label":"Cours","color":"4"},
 		{"id":"g2","type":"group","x":0,"y":0,"width":400,"height":300,"label":"Eau","background":"mer.png"},
 		{"id":"t1","type":"text","text":"# L'eau\n\nH₂O","x":10,"y":20,"width":250,"height":60,"color":"1"},
-		{"id":"t2","type":"text","text":"à cheval","x":700,"y":20,"width":250,"height":60,"styleAttributes":{}},
+		{"id":"t2","type":"text","text":"à cheval","x":700,"y":20,"width":250,"height":60},
 		{"id":"f1","type":"file","file":"notes/eau.md","subpath":"#Cycle","x":10,"y":100,"width":200,"height":100,"color":"#ABC"},
 		{"id":"l1","type":"link","url":"https://exemple.fr/a","x":500,"y":10,"width":300,"height":200,"styleAttributes":{"shape":"pill","border":null}},
 		{"id":"x1","type":"nouveau","x":0,"y":0,"width":1,"height":1},
@@ -148,7 +148,7 @@ fn canevas_507_rien_de_perdu_rien_de_dit() {
     let avec = |habit: &str| {
         lu(&format!(
             r#"{{"nodes":[{{"id":"a","type":"file","file":"a.md","subpath":"","x":0,"y":0,"width":9,"height":9}},
-            {{"id":"b","type":"text","text":"","x":0,"y":0,"width":9,"height":9}}],
+            {{"id":"b","type":"text","text":"","x":0,"y":0,"width":9,"height":9,"styleAttributes":{{}}}}],
             "edges":[{{"id":"e","fromNode":"a","fromSide":"right","toNode":"b","toSide":"left"{habit}}}]}}"#
         ))
     };

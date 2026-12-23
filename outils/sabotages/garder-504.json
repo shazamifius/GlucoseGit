@@ -92,8 +92,26 @@
  {
   "nom": "504 — le dossier d'un autre appareil se propose",
   "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
-  "avant": "photos.iter().any(|src| objets.fichier(src).is_some())",
-  "apres": "photos.iter().any(|src| objets.fichier(src).is_some() || true)",
+  "avant": "objets.source(src).is_some()",
+  "apres": "objets.source(src).is_some() || true",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ },
+ {
+  "nom": "507 — rendu au disque, le dossier ne se garde plus",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "objets.source(src).is_some()",
+  "apres": "objets.fichier(src).is_some()",
   "cmd": [
    "nix",
    "develop",

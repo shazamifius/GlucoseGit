@@ -31,13 +31,16 @@ palette "importer un document"; chemin "$D/Cours.canvas"
 p clic 360 440; sleep 0.8; p capture "$D/1-un-seul.png" moitie
 palette "tout ce qui est relie"; p capture "$D/2-relie.png" moitie
 p touche Escape; p touche Escape
-palette "nouveau tableau"; p touche Escape; sleep 0.5
-p presse-fichiers "$D/Vacances"; p aller 900 500; sleep 0.4; p ctrl v; sleep 3; p capture "$D/3-dossier.png" moitie
-palette "garder ses photos"; sleep 1.5; p capture "$D/4-garde.png" moitie
-p ctrl z; sleep 1.2; p capture "$D/5-rendu.png" moitie
-p ctrlmaj z; sleep 1.2; p capture "$D/6-refait.png" moitie
-p ctrl s; sleep 1.5; chemin "$D/Essai.glucose"; p capture "$D/7-enregistre.png" moitie
+# Le dossier se colle dans un coin vide. Un miroir se lit quand on y entre : la commande ne s'offre qu'après.
+p presse-fichiers "$D/Vacances"; p aller 1400 640; sleep 0.5; p ctrl v; sleep 3
+p double 1540 780; sleep 3; p capture "$D/3-dedans.png" moitie
+palette "garder ses photos"; p capture "$D/4-garde.png" moitie
+# Un seul Ctrl+Z le rend au disque : la palette offre donc encore la commande, qu'on relance.
+p ctrl z; sleep 1.2; p ctrlmaj p; sleep 0.8; p taper "garder ses photos"; sleep 0.7; p capture "$D/5-rendu.png" moitie
+p touche Return; sleep 1.5; p ctrlmaj p; sleep 0.8; p taper "garder ses photos"; sleep 0.7; p capture "$D/6-refait.png" moitie; p touche Escape; sleep 0.5
+p ctrl s; sleep 3; chemin "$D/Essai.glucose"; p capture "$D/7-enregistre.png" moitie
 p arreter; sleep 2; ls -la "$D"/*.glucose
 mv "$D/Vacances" "$D/parti"
 demarrer deux
-p ctrl o; sleep 1.5; chemin "$D/Essai.glucose"; sleep 1; p capture "$D/8-rouvert.png" moitie
+# « Ouvrir un document » d'abord, puis « Parcourir ce PC… », sa seule réponse ici.
+p ctrl o; sleep 2; p touche Return; sleep 3; chemin "$D/Essai.glucose"; sleep 1; p capture "$D/8-rouvert.png" moitie

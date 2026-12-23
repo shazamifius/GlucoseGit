@@ -126,7 +126,7 @@
   ]
  },
  {
-  "nom": "507 — une année est un point de liste",
+  "nom": "507 — un nombre est un point de liste",
   "fichier": "crates/glucose-core/src/persist/json_canvas/partie.rs",
   "avant": "apres_le_nombre.starts_with(['.', ')'])",
   "apres": "!apres_le_nombre.is_empty()",

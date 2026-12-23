@@ -562,6 +562,11 @@ fn garder_504_le_dossier_parti_le_document_garde_ses_photos() {
     image_suivante(&mut app);
     assert!(app.disque.objets.est_scellee(&photo), "elle est entrée");
     assert!(!app.s_applique(Commande::GarderLesPhotos), "c'est fait");
+    // Rendu au disque d'un seul Ctrl+Z, il se garde encore : ses octets sont déjà là.
+    assert!(app.executer(Commande::Annuler));
+    assert!(app.s_applique(Commande::GarderLesPhotos), "rendu");
+    assert!(app.executer(Commande::GarderLesPhotos));
+    image_suivante(&mut app);
     // Le disque change : ce dossier ne le suit plus.
     let avant = contenu(&app);
     bac.png("tard.png");
