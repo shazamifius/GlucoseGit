@@ -202,8 +202,8 @@
  {
   "nom": "198 § 5 — l'affiche collée garde sa clé d'ailleurs",
   "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
-  "avant": "for cle in [&mut img.src, &mut img.affiche].into_iter().flatten() {",
-  "apres": "for cle in [&mut img.src].into_iter().flatten() {",
+  "avant": "[(&mut img.src, sort), (&mut img.affiche, false)]",
+  "apres": "[(&mut img.src, sort)]",
   "cmd": [
    "bash",
    "outils/borne.sh",

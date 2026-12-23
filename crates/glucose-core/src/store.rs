@@ -87,6 +87,7 @@ mod revenir;
 mod rideaux;
 pub use rideaux::{PART_MAX, PART_MIN};
 mod selection;
+pub mod sorties;
 pub mod storyboard;
 mod textes;
 mod undo;
@@ -149,6 +150,9 @@ pub struct Store {
     /// qu'un agent lit d'un texte, et ce qu'une pose évite, est alors ce que l'humain voit. Vide
     /// sans polices : la boîte enregistrée.
     pub hauteurs_montrees: std::collections::HashMap<String, f64>,
+
+    /// La clé qu'une photo prend en sortant de son dossier du disque ([`sorties`]).
+    pub cles: sorties::Cles,
 
     /// Pile d'annulation. Voir [`journal`] pour la loi de coût JRN-1.
     pub journal: journal::Journal,
@@ -213,6 +217,7 @@ impl Store {
             folder_stack: Vec::new(),
             temporal_filter: None,
             domaine_regarde: None,
+            cles: sorties::Cles::default(),
             journal: journal::Journal::new(UNDO_DEPTH),
             next_id: 1,
             participant: None,

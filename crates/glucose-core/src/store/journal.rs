@@ -186,28 +186,7 @@ impl Transaction {
     /// Les mêmes encore, chacune avec ce qu'elle était sur ce tableau avant le geste — rien, si le
     /// geste l'y pose : une image qui arrive ne se confond pas avec une image qu'on déplace.
     pub fn images_changees(&self) -> Vec<ImageChangee<'_>> {
-        let mut out = Vec::new();
-        for e in &self.edits {
-            match e {
-                Edit::Image { board, slot } => {
-                    let avant = slot.before.as_deref();
-                    out.extend(slot.after.as_deref().map(|i| (board.as_str(), avant, i)));
-                }
-                Edit::Board { slot } => {
-                    let avant: std::collections::HashMap<&str, _> = (slot.before.iter())
-                        .flat_map(|b| b.images.iter().map(|i| (i.id.as_str(), i)))
-                        .collect();
-                    if let Some(b) = slot.after.as_deref() {
-                        out.extend(
-                            (b.images.iter())
-                                .map(|i| (b.id.as_str(), avant.get(i.id.as_str()).copied(), i)),
-                        );
-                    }
-                }
-                _ => {}
-            }
-        }
-        out
+        images_changees(&self.edits)
     }
 
     /// Somme des poids — la taille du geste, au sens de JRN-1.
@@ -252,6 +231,32 @@ impl Transaction {
         }
         false
     }
+}
+
+/// Les images que ces éditions posent ou changent ([`Transaction::images_changees`]).
+pub(crate) fn images_changees(edits: &[Edit]) -> Vec<ImageChangee<'_>> {
+    let mut out = Vec::new();
+    for e in edits {
+        match e {
+            Edit::Image { board, slot } => {
+                let avant = slot.before.as_deref();
+                out.extend(slot.after.as_deref().map(|i| (board.as_str(), avant, i)));
+            }
+            Edit::Board { slot } => {
+                let avant: std::collections::HashMap<&str, _> = (slot.before.iter())
+                    .flat_map(|b| b.images.iter().map(|i| (i.id.as_str(), i)))
+                    .collect();
+                if let Some(b) = slot.after.as_deref() {
+                    out.extend(
+                        (b.images.iter())
+                            .map(|i| (b.id.as_str(), avant.get(i.id.as_str()).copied(), i)),
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 /// La pile d'annulation : deux piles de gestes, et un geste en cours.

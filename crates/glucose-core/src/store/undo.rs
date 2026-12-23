@@ -126,6 +126,7 @@ impl Store {
     pub fn end_live_edit(&mut self) {
         // Les pas d'un glisser deviennent une seule translation, du départ à l'arrivée.
         self.clore_le_glisser();
+        self.donner_leur_cle_aux_sorties();
         if self.journal.end() {
             self.geste_ecrit();
         }
@@ -136,6 +137,7 @@ impl Store {
     /// `Participation::empiler`).
     pub fn end_live_edit_etiquete(&mut self, etiquette: super::journal::Etiquette) {
         self.clore_le_glisser();
+        self.donner_leur_cle_aux_sorties();
         if self.journal.end_etiquete(etiquette) {
             self.geste_ecrit();
         }
@@ -179,6 +181,10 @@ impl Store {
             return;
         }
         if !self.journal.is_open() {
+            // Une photo qui sort du disque prend sa clé dans ce même geste.
+            if matches!(edit, Edit::Image { .. } | Edit::Board { .. }) {
+                return self.record_as_one_gesture(vec![edit]);
+            }
             self.retenir_les_arretees();
         }
         if self.journal.record(edit) {
@@ -203,7 +209,11 @@ impl Store {
         for edit in edits {
             self.journal.record(edit);
         }
-        if !already_open && self.journal.end() {
+        if already_open {
+            return;
+        }
+        self.donner_leur_cle_aux_sorties();
+        if self.journal.end() {
             self.geste_ecrit();
         }
     }

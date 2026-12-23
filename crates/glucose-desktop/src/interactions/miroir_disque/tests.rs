@@ -273,7 +273,8 @@ fn test_une_photo_liee_ne_se_scelle_pas_dans_le_document() {
     copie.id = "copie-sur-son-canevas".to_string();
     app.store.add_image(&canevas, copie);
     image_suivante(&mut app);
-    assert!(scellee(&app, &liee), "sortie du miroir, elle est sienne");
+    assert!(posee(&app, &liee), "sortie du miroir, elle est sienne");
+    assert!(!scellee(&app, &liee), "sous sa clé, pas sous son chemin");
 }
 
 /// Où le contenu du tableau regardé paraît, en pixels de la fenêtre : (gauche, haut, droite, bas).
@@ -543,3 +544,4 @@ fn test_une_lecture_revenue_s_applique_au_reveil() {
 }
 
 mod garder;
+mod sorties;

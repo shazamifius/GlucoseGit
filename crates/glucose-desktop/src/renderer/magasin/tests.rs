@@ -42,7 +42,7 @@ fn attendre(magasin: &mut Magasin, src: &str) -> bool {
 ///
 /// Les tests d'éviction portent sur la **règle**, pas sur le décodage : la fabriquer ici les
 /// rend instantanés et indépendants de ce qu'une machine met à lire un fichier.
-fn poser_entree(magasin: &mut Magasin, nom: &str, cote: u32, cout_ms: u64, vue: u64) {
+pub(crate) fn poser_entree(magasin: &mut Magasin, nom: &str, cote: u32, cout_ms: u64, vue: u64) {
     let pixmap = Pixmap::new(cote, cote).expect("une image");
     magasin.cache.insert(
         nom.to_string(),

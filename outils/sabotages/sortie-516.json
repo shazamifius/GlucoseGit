@@ -1,0 +1,302 @@
+[
+ {
+  "nom": "516 — un geste qui continue ne donne pas de clé",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.clore_le_glisser();\n        self.donner_leur_cle_aux_sorties();\n        if self.journal.end() {",
+  "apres": "        self.clore_le_glisser();\n        if self.journal.end() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — une photo posée seule n'en prend pas",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "if matches!(edit, Edit::Image { .. } | Edit::Board { .. }) {",
+  "apres": "if matches!(edit, Edit::Board { .. }) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — un tableau entier n'en donne pas",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "if matches!(edit, Edit::Image { .. } | Edit::Board { .. }) {",
+  "apres": "if matches!(edit, Edit::Image { .. }) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — un geste de plusieurs éditions n'en donne pas",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.donner_leur_cle_aux_sorties();\n        if self.journal.end() {\n            self.geste_ecrit();\n        }\n    }\n\n    /// Applique une transformation",
+  "apres": "        if self.journal.end() {\n            self.geste_ecrit();\n        }\n    }\n\n    /// Applique une transformation",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — dans son dossier aussi, elle change",
+  "fichier": "crates/glucose-core/src/store/sorties.rs",
+  "avant": "!reste_dehors(&disque, tableau, img)\n                && ",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — déplacer, c'est sortir",
+  "fichier": "crates/glucose-core/src/store/sorties.rs",
+  "avant": "avant.is_none_or(|a| reste_dehors(&disque, tableau, a))",
+  "apres": "{ let _ = avant; true }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — son lien garde le chemin",
+  "fichier": "crates/glucose-core/src/store/sorties.rs",
+  "avant": "(img.src, img.asset) = (Some(cle), None);",
+  "apres": "img.src = Some(cle);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — la clé neuve n'est pas au journal",
+  "fichier": "crates/glucose-core/src/store/sorties.rs",
+  "avant": "                self.journal.record(e);",
+  "apres": "                let _ = e;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — le chemin reste la clé",
+  "fichier": "crates/glucose-desktop/src/persist/objets.rs",
+  "avant": "        Some(neuve)\n    }\n\n    /// Les clés changées",
+  "apres": "        Some(neuve).filter(|_| false)\n    }\n\n    /// Les clés changées",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — les pixels ne suivent pas",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "            self.renderer.magasin.changer_de_cle(&avant, &apres);",
+  "apres": "            let _ = (&avant, &apres);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — collée, elle montre la photo d'après la copie",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "provenance == Provenance::CeDocument && !sort && objets",
+  "apres": "provenance == Provenance::CeDocument && objets",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — collée dans son dossier, elle s'en détache",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "dossier.is_none_or(|racine| !vient_de(src, racine))",
+  "apres": "dossier.is_none_or(|_| true)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — collée, son lien garde le chemin",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            if sort {\n                img.asset = None;",
+  "apres": "            if false {\n                img.asset = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — collée, elle perd son nom",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "(objets.cle_sans_chemin(cle, empreinte))",
+  "apres": "None::<String>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ },
+ {
+  "nom": "516 — un document ajouté garde ses chemins",
+  "fichier": "crates/glucose-desktop/src/persist/ajout.rs",
+  "avant": "(!dehors.contains(&img.id))",
+  "apres": "(dehors.contains(&img.id))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "sortie_516"
+  ]
+ }
+]

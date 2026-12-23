@@ -73,9 +73,9 @@
   },
   {
     "nom": "ici — un autre fait entrer un fichier d'ici",
-    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
-    "avant": "!matches!(ecrit.main, Main::Participant { .. })\n                        && ",
-    "apres": "",
+    "fichier": "crates/glucose-desktop/src/persist/ecriture/sceller.rs",
+    "avant": "        Some(Source::Dehors(_)) | None => return None,",
+    "apres": "        Some(Source::Dehors(c)) => return fichier_non_vide(c),\n        None => return None,",
     "cmd": [
       "nix",
       "develop",
@@ -91,9 +91,9 @@
   },
   {
     "nom": "ici — déplacer le nœud d'un autre fait entrer un fichier d'ici",
-    "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
-    "avant": "avant.is_none_or(|a| reste_dehors(&disque, board, a))",
-    "apres": "true",
+    "fichier": "crates/glucose-core/src/store/sorties.rs",
+    "avant": "avant.is_none_or(|a| reste_dehors(&disque, tableau, a))",
+    "apres": "{ let _ = avant; true }",
     "cmd": [
       "nix",
       "develop",
