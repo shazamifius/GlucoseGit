@@ -49,6 +49,7 @@ pub use gestes::Geste;
 
 use super::json::Json;
 use super::{outils, porte, protocole, relais};
+use crate::plateforme::politique;
 use std::io::{BufReader, IsTerminal, Read, Write};
 use std::path::PathBuf;
 
@@ -143,6 +144,10 @@ pub fn aiguiller(mots: &[String]) -> Result<Option<PathBuf>, i32> {
 /// **Exécute la commande d'un outil** dans le Glucose ouvert ; rend le code de sortie.
 fn executer(outil: &str, mots: &[String]) -> i32 {
     let commande = commande_de(outil);
+    if let Err(e) = politique::demander(politique::Sortie::IaDuPoste) {
+        crate::dire_erreur!("glucose {commande} : {e}");
+        return 1;
+    }
     let schema = outils::schema(outil).unwrap_or(Json::Nul);
     let mut entree = || {
         let mut t = String::new();

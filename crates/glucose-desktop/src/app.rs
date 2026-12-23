@@ -15,6 +15,7 @@ mod evenements;
 pub(crate) mod fenetre;
 mod fin;
 pub mod focus;
+mod gere;
 pub mod lancement;
 mod memoire;
 mod minicarte_reglage;

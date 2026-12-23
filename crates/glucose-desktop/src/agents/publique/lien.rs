@@ -9,6 +9,7 @@ use super::oauth::Guichet;
 use super::Adresses;
 use crate::agents::Boite;
 use crate::plateforme::piste::Piste;
+use crate::plateforme::politique::Sortie;
 use crate::plateforme::telecharger_sur;
 use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
@@ -141,6 +142,7 @@ fn tourner(partage: &Partage, signaux: &Signaux, etat: &Mutex<EtatDuLien>) {
             .secret_texte();
         let autorisation = format!("Bearer {secret}");
         match websocket::ouvrir(
+            Sortie::IaDuNuage,
             &partage.adresses.websocket(),
             &[("Authorization", &autorisation)],
         ) {
@@ -230,6 +232,11 @@ fn contexte<'a>(
 /// Le document d'identité d'un client : une adresse `https://`, quelques kilo-octets de JSON. Elle vient du client,
 /// avant tout accord : elle se lit comme celle d'un inconnu.
 pub(super) fn chercher(adresse: &str) -> Result<String, String> {
-    let octets = telecharger_sur(adresse, DOCUMENT_MAX, &Piste::d_un_inconnu())?;
+    let octets = telecharger_sur(
+        Sortie::IaDuNuage,
+        adresse,
+        DOCUMENT_MAX,
+        &Piste::d_un_inconnu(),
+    )?;
     String::from_utf8(octets).map_err(|_| "pas du texte".to_string())
 }

@@ -23,6 +23,7 @@ use super::modeles::{self, Modele};
 use crate::agents::json::Json;
 use crate::agents::outils::{self, Portee};
 use crate::agents::{protocole, Boite, Demande};
+use crate::plateforme::politique::Sortie;
 use crate::plateforme::{echanger, Requete};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
@@ -259,6 +260,7 @@ fn generer(cle: &str, id: &str, corps: &str) -> Result<Result<Tour, Refus>, Stri
     let url = format!("{}/models/{id}:generateContent", gemini::ADRESSE);
     let reponse = echanger(
         &Requete {
+            sortie: Sortie::IaDeGoogle,
             verbe: "POST",
             url: &url,
             en_tetes: &[
@@ -289,6 +291,7 @@ fn lister(cle: &str) -> Result<Vec<Modele>, String> {
     let url = format!("{}/models?pageSize=200", gemini::ADRESSE);
     let reponse = echanger(
         &Requete {
+            sortie: Sortie::IaDeGoogle,
             verbe: "GET",
             url: &url,
             en_tetes: &[("x-goog-api-key", cle)],

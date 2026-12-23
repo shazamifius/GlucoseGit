@@ -26,6 +26,7 @@ pub use copie::ameliorer;
 
 use super::moisson::{Depot, Moisson, Recu, OCTETS_MAX};
 use super::piste::Piste;
+use super::politique::Sortie;
 use super::sources::{self, Candidat};
 use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -481,7 +482,7 @@ const PAS_UNE_IMAGE: &str = "la reponse n'est pas une image";
 
 /// Les octets de cette adresse, au bout de cette piste.
 fn prendre(url: &str, piste: &Piste) -> Result<Vec<u8>, String> {
-    super::telecharger_sur(url, OCTETS_MAX, piste).map_err(String::from)
+    super::telecharger_sur(Sortie::ImagesDuWeb, url, OCTETS_MAX, piste).map_err(String::from)
 }
 
 /// Télécharge cette adresse, et la rend si ce sont bien les octets d'une image — en mémoire :

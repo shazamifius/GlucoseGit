@@ -25,6 +25,7 @@ use crate::agents::outils;
 use crate::agents::porte::{self, Porte};
 use crate::agents::{protocole, Boite, Demande};
 use crate::app::GlucoseApp;
+use crate::plateforme::politique::{self, Sortie};
 use crate::plateforme::Reveil;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::collections::{HashMap, VecDeque};
@@ -210,7 +211,11 @@ impl GlucoseApp {
         let nom = porte::nom_par_defaut();
         let porte = nom
             .as_deref()
-            .and_then(|nom| Porte::ouvrir(nom, boite.clone()));
+            .and_then(|nom| match politique::coupe(Sortie::IaDuPoste) {
+                // Coupée, elle garde son nom — un seul Glucose le tient — et n'écoute personne.
+                true => Porte::ouvrir_pour(nom, drop),
+                false => Porte::ouvrir(nom, boite.clone()),
+            });
         // Le téléphone n'a pas de porte : le dire tel, et non comme un refus (fiche 83).
         match (&nom, &porte) {
             (None, _) => crate::dire!("[Glucose] porte des agents : aucune sur ce système"),

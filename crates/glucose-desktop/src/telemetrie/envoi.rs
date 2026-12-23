@@ -19,7 +19,7 @@
 //! envoyée**. Une version suivante la retente une fois — le serveur aura peut-être appris la
 //! ligne qui la faisait refuser, et il ignore ce qu'il a déjà reçu.
 
-use crate::plateforme::Verbe;
+use crate::plateforme::{politique::Sortie, Verbe};
 use std::path::{Path, PathBuf};
 
 /// Les sessions déjà parties (ou refusées), une par ligne, à côté de l'accord : sa clé, puis
@@ -244,7 +244,9 @@ fn envoyer_ces(adresse: &str, dossier: &Path, installation: &str, sessions: &[Se
             continue;
         };
         let reponse = match corps(installation, cle, &texte) {
-            Some(c) => crate::plateforme::envoyer(&url, Verbe::Deposer, c.as_bytes()),
+            Some(c) => {
+                crate::plateforme::envoyer(Sortie::Journal, &url, Verbe::Deposer, c.as_bytes())
+            }
             None => Ok(0),
         };
         match reponse {

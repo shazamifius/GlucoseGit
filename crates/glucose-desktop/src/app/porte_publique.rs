@@ -50,6 +50,9 @@ impl GlucoseApp {
     /// **Au lancement** : une porte laissée ouverte se rouvre. Seul le Glucose qui tient la porte
     /// locale le fait : deux Glucose du même compte se disputeraient la même adresse.
     pub(crate) fn rouvrir_la_porte_publique(&mut self) {
+        if crate::plateforme::politique::coupe(crate::plateforme::politique::Sortie::IaDuNuage) {
+            return;
+        }
         match accords::charger(&self.disque.porte_publique) {
             Ok(etat) if etat.ouverte => self.lancer_le_lien(etat),
             Ok(_) => {}
@@ -97,6 +100,9 @@ impl GlucoseApp {
     /// **« Collaborer »** : la porte aux IA publiques — fermée, ce qu'elle ferait ; ouverte, son
     /// adresse, son état et qui l'a.
     pub(crate) fn montrer_la_porte_publique(&mut self) {
+        if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDuNuage) {
+            return;
+        }
         self.demander(self.la_question_de_la_porte(), Suite::PortePublique);
     }
 

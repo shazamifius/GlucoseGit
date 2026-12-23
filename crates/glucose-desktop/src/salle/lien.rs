@@ -15,6 +15,7 @@ use crate::agents::json::Json;
 use crate::agents::publique::lien::EtatDuLien;
 use crate::agents::Boite;
 use crate::plateforme::hasard;
+use crate::plateforme::politique::Sortie;
 use crate::plateforme::websocket::relance::{Battement, Relance, Signaux, ECOUTE};
 use crate::plateforme::websocket::{self, Canal};
 use glucose_core::salle::code::Code;
@@ -279,7 +280,7 @@ impl Fil {
             entetes.extend(admin.as_deref().map(|a| ("x-glucose-admin", a)));
             let appareil = self.moi.graine.map(|g| self.code.secret_d_appareil(&g));
             entetes.extend(appareil.as_deref().map(|a| ("x-glucose-appareil", a)));
-            match websocket::ouvrir(&self.adresse, &entetes) {
+            match websocket::ouvrir(Sortie::Partage, &self.adresse, &entetes) {
                 Ok(canal) => {
                     if let Some(retour) = coupure.relie() {
                         crate::dire!("[Glucose] canevas partagé : {retour}");

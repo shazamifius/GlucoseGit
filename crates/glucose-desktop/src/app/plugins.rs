@@ -3,6 +3,7 @@
 //! avant son oui.
 
 use super::GlucoseApp;
+use crate::plateforme::{politique::Sortie, telecharger};
 use crate::plugins::{self, Paquet};
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -36,6 +37,9 @@ impl GlucoseApp {
     /// **« Installer un plugin… »** : son adresse, dans le champ — et pourquoi la précédente n'a
     /// pas marché.
     pub(crate) fn demander_un_plugin(&mut self, adresse: String, refus: Option<String>) {
+        if self.coupe_par_l_organisation(Sortie::Plugins) {
+            return;
+        }
         let refus = refus
             .map(|r| format!("\n\nPas installé : {r}."))
             .unwrap_or_default();
@@ -90,7 +94,9 @@ impl GlucoseApp {
         let adresse = source.adresse();
         let (envoi, recu) = channel();
         std::thread::spawn(move || {
-            let _ = envoi.send(plugins::chercher(source, &crate::plateforme::telecharger));
+            let _ = envoi.send(plugins::chercher(source, &|url, max| {
+                telecharger(Sortie::Plugins, url, max)
+            }));
         });
         self.echanges.plugin = Some(EnRoute {
             adresse,

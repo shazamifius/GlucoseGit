@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 pub enum Geste {
     /// `--version`.
     Version,
+    /// `--politique` : ce que l'administrateur de ce poste a coupé (fiche 501).
+    Politique,
     /// `--mettre-a-jour` : cherche, prépare et pose, sans question ni relance.
     MettreAJour,
     /// `--sonder-moteur <nom>` : un moteur écarté survit-il ? (MOTEUR-1, fiche 84).
@@ -41,6 +43,7 @@ pub fn lire(mots: &[String]) -> Result<Geste, String> {
     let mots: Vec<&str> = mots.iter().map(String::as_str).collect();
     let geste = match mots.as_slice() {
         ["--version"] => Some(Geste::Version),
+        ["--politique"] => Some(Geste::Politique),
         ["--mettre-a-jour"] => Some(Geste::MettreAJour),
         ["--sonder-moteur", nom] => Some(Geste::SonderMoteur((*nom).into())),
         ["--envoyer-le-journal", nom] => Some(Geste::EnvoyerLeJournal((*nom).into())),
@@ -62,6 +65,11 @@ impl Geste {
         match self {
             Self::Version => {
                 crate::dire!("Glucose {}", cycle::courante());
+                0
+            }
+            Self::Politique => {
+                let politique = crate::plateforme::politique::du_poste();
+                crate::dire!("{}", politique.compte_rendu().trim_end());
                 0
             }
             Self::MettreAJour => cycle::poser_sans_fenetre(&dossier.join("mises-a-jour")),

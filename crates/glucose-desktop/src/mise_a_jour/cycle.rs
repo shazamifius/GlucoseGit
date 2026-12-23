@@ -23,6 +23,7 @@
 use super::installation::Installation;
 use super::version::Version;
 use super::{proposition, verifier, Proposition};
+use crate::plateforme::politique::{self, Sortie};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -48,9 +49,10 @@ pub fn coupee_par(valeur: Option<&std::ffi::OsStr>) -> bool {
     valeur.is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-/// La veille est-elle coupée sur cette machine — par la variable, ou par son réglage ?
+/// La veille est-elle coupée sur cette machine — par son administrateur, par la variable, ou par son réglage ?
 pub fn coupee() -> bool {
-    coupee_par(std::env::var_os(INTERRUPTEUR).as_deref())
+    politique::coupe(Sortie::MisesAJour)
+        || coupee_par(std::env::var_os(INTERRUPTEUR).as_deref())
         || retenue_coupee(&crate::present::souvenir::dossier())
 }
 
@@ -190,7 +192,7 @@ pub fn chercher(
     courante: &Version,
     installation: &Installation,
 ) -> Result<Option<Proposition>, Rate> {
-    let octets = crate::plateforme::telecharger_ou_refus(adresse, OCTETS_MAX)
+    let octets = crate::plateforme::telecharger_ou_refus(Sortie::MisesAJour, adresse, OCTETS_MAX)
         .map_err(Rate::du_telechargement)?;
     let texte = String::from_utf8(octets)
         .map_err(|_| "le fichier des versions n'est pas du texte".to_string())
@@ -207,7 +209,7 @@ pub fn preparer(
     dossier: &Path,
     installation: &Installation,
 ) -> Result<PathBuf, Rate> {
-    let octets = crate::plateforme::telecharger_ou_refus(&p.url, OCTETS_MAX)
+    let octets = crate::plateforme::telecharger_ou_refus(Sortie::MisesAJour, &p.url, OCTETS_MAX)
         .map_err(Rate::du_telechargement)?;
     verifier(&octets, &p.signature, cle).map_err(|r| Rate::par(Cause::Signature)(r.to_string()))?;
     let disque = |e: std::io::Error| Rate::par(Cause::Disque)(e.to_string());

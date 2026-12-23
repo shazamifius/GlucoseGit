@@ -13,8 +13,8 @@ garantissons pas. Tout s'y vérifie dans le code, et chaque ligne dit où.
 - **Les documents sont des fichiers sur le disque.** Sans réseau, Glucose s'ouvre et travaille.
 - **Un poste neuf ne fait qu'une demande de lui-même** : à GitHub, « y a-t-il une version plus récente ? ».
   Elle se coupe. Tout le reste attend un geste ou un accord de l'utilisateur.
-- **Il n'existe pas encore de réglage d'administrateur** qui coupe et verrouille tout. Aujourd'hui, seul le
-  pare-feu le fait : les adresses sont plus bas.
+- **L'administrateur du poste coupe ce qu'il veut, ou tout**, et l'utilisateur ne peut pas le rallumer dans
+  Glucose : [plus bas](#le-couper-pour-tout-le-poste).
 - **Pour un premier essai** : un poste isolé, sans données sensibles.
 
 ## Ce qui sort de la machine
@@ -37,32 +37,69 @@ Une IA installée **sur le poste** (Claude Code, par exemple) peut aussi lire et
 canal local réservé au même compte, après un accord. Glucose n'envoie alors rien lui-même ; ce que cette IA
 transmet à son fournisseur dépend d'elle.
 
-**Où le lire** : `crates/glucose-desktop/src/plateforme.rs` est la porte de toutes les demandes web,
+**Où le lire** : `crates/glucose-desktop/src/plateforme/politique.rs` dit ce que l'administrateur a coupé ;
+rien ne sort sans le lui demander. `crates/glucose-desktop/src/plateforme.rs` est la porte de toutes les demandes web,
 `plateforme/websocket.rs` celle des deux liaisons continues (partage, IA). Les adresses sont écrites dans
 `mise_a_jour/cycle.rs`, `telemetrie.rs`, `agents/publique.rs`, `ia/gemini.rs` et `plugins.rs`.
 
 **Le mandataire (proxy)** : sous Windows, Glucose suit celui du système. Ailleurs, les demandes web suivent
 les variables habituelles (`HTTPS_PROXY`…), mais le partage et la porte aux IA se connectent en direct.
 
-## Comment le couper aujourd'hui
+## Le couper pour tout le poste
 
-- **Les mises à jour** : la variable d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1`, posée pour tout le poste.
-  Ou, par l'utilisateur, « Réglages… », puis « Mises à jour… ».
-- **Le journal technique** : répondre « non ». La réponse vit dans `telemetrie.txt`, dans le dossier de
-  Glucose de chaque compte (`%LOCALAPPDATA%\Glucose` sous Windows, `~/.local/state/glucose` ailleurs). Un
-  déploiement peut y poser d'avance ces deux lignes, et la question ne paraît pas :
+Un réglage que seul un administrateur écrit. Il ne sait que couper : ce qu'il laisse permis attend toujours
+l'accord de l'utilisateur.
+
+- **Sous Linux**, le fichier `/etc/glucose/politique.txt`, une ligne par chose à couper :
 
   ```text
-  envoyer=non
-  vue=oui
+  # tout ce qui sort de Glucose, y compris ce qu'une version future ajouterait
+  tout=coupe
   ```
 
-- **Le reste** ne s'allume pas seul, mais rien n'empêche un utilisateur de l'allumer. **Ce qui l'empêche
-  aujourd'hui, c'est le pare-feu** : bloquer `glucose-porte.telemetrie.workers.dev` coupe le partage et la
-  porte aux IA ; `glucose-boite-noire.telemetrie.workers.dev`, le journal technique ;
-  `generativelanguage.googleapis.com`, l'API de Google.
+- **Sous Windows**, la clé de registre `HKLM\Software\Policies\Glucose` : une valeur de type chaîne
+  (`REG_SZ`) par chose à couper, qui vaut `coupe`. La stratégie de groupe et Intune la posent, avec le modèle
+  fourni : [`outils/installeur/politique/`](outils/installeur/politique/). À la main :
 
-La variable et le fichier ne sont **pas des verrous** : un utilisateur averti peut les changer.
+  ```text
+  reg add HKLM\Software\Policies\Glucose /v tout /d coupe
+  ```
+
+| nom | ce qu'il coupe |
+|---|---|
+| `tout` | tout, et ce qu'une version future ajouterait |
+| `mises-a-jour` | la recherche de mise à jour, et l'installation |
+| `journal` | le journal technique, et la question qui le propose |
+| `partage` | le canevas partagé |
+| `ia-du-nuage` | la porte aux IA du nuage, et la demande de leur identité |
+| `ia-de-google` | l'API de Google |
+| `ia-du-poste` | les IA installées sur le poste, et les commandes du terminal qui lisent ou écrivent un document |
+| `images-du-web` | les images venues du web |
+| `plugins` | la recherche et la mise à jour d'un plugin |
+
+**Une faute ferme tout.** Un nom inconnu, une autre valeur que `coupe`, un fichier vide ou illisible : tout est
+coupé, et « Réglages… » dit la ligne fautive. Seule l'absence du fichier, ou une clé absente ou vide, laisse
+tout permis.
+
+**Ce que voit l'utilisateur** : « Réglages… » dit que le poste est géré, et ce qui est coupé. Un bouton coupé
+reste à sa place, et dit qui l'a coupé.
+
+**Vérifier un poste** : `glucose --politique` écrit chaque nom, `coupe` ou `permis`, et d'où il le tient. Le
+réglage se lit au lancement : après un changement, il faut relancer Glucose.
+
+**Aucune variable d'environnement ne passe devant**, ni celles qui changent l'adresse d'un serveur.
+
+**Ce qu'il ne fait pas** :
+
+- il règle Glucose, pas le poste : qui peut lancer un autre programme peut en lancer un sans ce réglage. **Le
+  pare-feu reste la garde** ; les adresses sont dans le tableau du haut ;
+- un lien ouvert par Ctrl + clic part dans le navigateur du poste : c'est à lui de le retenir ;
+- l'accord donné au journal technique, puis repris, laisse une demande d'effacement : `journal` coupé, elle
+  attend qu'on le rouvre ;
+- il n'existe pas encore pour Android.
+
+**Sans administrateur**, un utilisateur coupe lui-même les mises à jour (« Réglages… », ou la variable
+`GLUCOSE_SANS_MISE_A_JOUR=1`) et le journal technique (répondre « non »). Le reste est éteint au départ.
 
 **Son propre relais** : le code du serveur est dans [`outils/porte/`](outils/porte/), et `GLUCOSE_RELAIS`
 donne son adresse à Glucose. Rien ne passe alors par celui de l'auteur.
@@ -116,7 +153,8 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
 ## Ce que nous ne garantissons pas
 
 - **La stabilité** : c'est une bêta. Un document écrit par une version récente est refusé par une plus
-  ancienne, donc tout le parc se met à jour ensemble.
+  ancienne, donc tout le parc se met à jour ensemble. Le format gelé et un canal stable viendront avec la 2.0,
+  pas avant : d'ici là, le format change encore, et appeler une version « stable » serait faux.
 - **La continuité** : une seule personne tient le projet, et ses serveurs. Si elle s'arrête, il reste le code,
   sous licence [MIT](LICENSE), et les documents, qui vivent sur vos disques et s'exportent en Markdown, en SVG
   et en PNG.

@@ -19,6 +19,9 @@ const ENREGISTRER: Reponse = Reponse::Oui;
 impl GlucoseApp {
     /// **« L'API publique… »** : la clé branchée ou non, et les trois gestes.
     pub(crate) fn montrer_l_api_publique(&mut self, note: Option<String>) {
+        if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDeGoogle) {
+            return;
+        }
         let branchee = self.cle_google().is_some();
         let etat = if branchee {
             "Ta clé Google AI Studio est branchée."

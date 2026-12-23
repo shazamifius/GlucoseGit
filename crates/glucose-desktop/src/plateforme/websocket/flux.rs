@@ -7,6 +7,7 @@
 
 use super::trames::{self, Decodeur, Trame};
 use super::Canal;
+use crate::plateforme::politique::Passe;
 use crate::plateforme::sources::Adresse;
 use crate::plateforme::DELAI;
 use std::io::{ErrorKind, Read, Write};
@@ -29,8 +30,9 @@ struct Flux {
 pub(super) fn ouvrir(
     adresse: &Adresse,
     entetes: &[(&str, &str)],
+    passe: &Passe,
 ) -> Result<Box<dyn Canal>, String> {
-    let tcp = connecter(&adresse.hote, adresse.port)?;
+    let tcp = connecter(&adresse.hote, adresse.port, passe)?;
     let horloge = tcp.try_clone().map_err(|e| format!("connexion : {e}"))?;
     let flux: Box<dyn LireEcrire> = if adresse.securise {
         let nom = rustls::pki_types::ServerName::try_from(adresse.hote.clone())
@@ -51,7 +53,7 @@ pub(super) fn ouvrir(
 }
 
 /// La première adresse du nom qui réponde, dans le délai de chaque étape.
-fn connecter(hote: &str, port: u16) -> Result<TcpStream, String> {
+fn connecter(hote: &str, port: u16, _: &Passe) -> Result<TcpStream, String> {
     let mut derniere = format!("{hote} : aucune adresse");
     for a in (hote, port)
         .to_socket_addrs()

@@ -792,8 +792,8 @@
   {
     "nom": "JOURNAL-1 sans l'accord",
     "fichier": "crates/glucose-desktop/src/telemetrie.rs",
-    "avant": "if !accorde || self.serveur.is_none() {",
-    "apres": "if self.serveur.is_none() {",
+    "avant": "if !accorde || self.serveur.is_none() || coupe() {",
+    "apres": "if self.serveur.is_none() || coupe() {",
     "cmd": [
       "cargo",
       "test",
@@ -806,8 +806,8 @@
   {
     "nom": "JOURNAL-1 sans serveur",
     "fichier": "crates/glucose-desktop/src/telemetrie.rs",
-    "avant": "if !accorde || self.serveur.is_none() {",
-    "apres": "if !accorde {",
+    "avant": "if !accorde || self.serveur.is_none() || coupe() {",
+    "apres": "if !accorde || coupe() {",
     "cmd": [
       "cargo",
       "test",

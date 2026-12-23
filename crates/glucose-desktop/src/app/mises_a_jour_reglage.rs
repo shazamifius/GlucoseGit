@@ -11,6 +11,9 @@ const RETABLIR: Reponse = Reponse::Choix(1);
 impl GlucoseApp {
     /// Sa fenêtre : où en est la veille, de quoi la couper ou la rétablir.
     pub(crate) fn montrer_les_mises_a_jour(&mut self, note: Option<&str>) {
+        if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::MisesAJour) {
+            return;
+        }
         let dossier = &self.lancement.reglages;
         let (mut etat, mut choix) = if cycle::retenue_coupee(dossier) {
             (

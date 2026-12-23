@@ -11,6 +11,7 @@
 //! donné. Le ping et le pong du protocole se répondent tout seuls ; ce qui dit qu'une connexion
 //! vit encore se décide au-dessus (le relais répond `pong` à `ping` sans se réveiller).
 
+use super::politique::{self, Sortie};
 use std::time::Duration;
 
 #[cfg(not(windows))]
@@ -29,8 +30,14 @@ pub trait Canal: Send {
     fn recevoir(&mut self, delai: Duration) -> Result<Option<String>, String>;
 }
 
-/// **Ouvre un WebSocket** vers `ws://` ou `wss://`, avec ces en-têtes en plus (l'autorisation).
-pub fn ouvrir(url: &str, entetes: &[(&str, &str)]) -> Result<Box<dyn Canal>, String> {
+/// **Ouvre un WebSocket** vers `ws://` ou `wss://`, avec ces en-têtes en plus (l'autorisation) — si l'administrateur
+/// du poste n'a pas coupé cette `sortie`.
+pub fn ouvrir(
+    sortie: Sortie,
+    url: &str,
+    entetes: &[(&str, &str)],
+) -> Result<Box<dyn Canal>, String> {
+    let passe = politique::demander(sortie)?;
     let http = if let Some(reste) = url.strip_prefix("wss://") {
         format!("https://{reste}")
     } else if let Some(reste) = url.strip_prefix("ws://") {
@@ -44,7 +51,7 @@ pub fn ouvrir(url: &str, entetes: &[(&str, &str)]) -> Result<Box<dyn Canal>, Str
     let voie = windows::ouvrir;
     #[cfg(not(windows))]
     let voie = flux::ouvrir;
-    voie(&adresse, entetes)
+    voie(&adresse, entetes, &passe)
 }
 
 #[cfg(test)]

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ce que l'administrateur coupe dans Glucose (INSTITUTION.md). Seule la machine se règle, jamais l'utilisateur. -->
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="glucose" namespace="Glucose.Policies" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="Glucose_2_0_4" displayName="$(string.Glucose_2_0_4)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Glucose" displayName="$(string.Glucose)" />
+  </categories>
+  <policies>
+    <policy name="Couper_tout" class="Machine" displayName="$(string.Couper_tout)" explainText="$(string.Couper_tout_Aide)" key="Software\Policies\Glucose" valueName="tout">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_mises_a_jour" class="Machine" displayName="$(string.Couper_mises_a_jour)" explainText="$(string.Couper_mises_a_jour_Aide)" key="Software\Policies\Glucose" valueName="mises-a-jour">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_journal" class="Machine" displayName="$(string.Couper_journal)" explainText="$(string.Couper_journal_Aide)" key="Software\Policies\Glucose" valueName="journal">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_partage" class="Machine" displayName="$(string.Couper_partage)" explainText="$(string.Couper_partage_Aide)" key="Software\Policies\Glucose" valueName="partage">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_ia_du_nuage" class="Machine" displayName="$(string.Couper_ia_du_nuage)" explainText="$(string.Couper_ia_du_nuage_Aide)" key="Software\Policies\Glucose" valueName="ia-du-nuage">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_ia_de_google" class="Machine" displayName="$(string.Couper_ia_de_google)" explainText="$(string.Couper_ia_de_google_Aide)" key="Software\Policies\Glucose" valueName="ia-de-google">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_ia_du_poste" class="Machine" displayName="$(string.Couper_ia_du_poste)" explainText="$(string.Couper_ia_du_poste_Aide)" key="Software\Policies\Glucose" valueName="ia-du-poste">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_images_du_web" class="Machine" displayName="$(string.Couper_images_du_web)" explainText="$(string.Couper_images_du_web_Aide)" key="Software\Policies\Glucose" valueName="images-du-web">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+    <policy name="Couper_plugins" class="Machine" displayName="$(string.Couper_plugins)" explainText="$(string.Couper_plugins_Aide)" key="Software\Policies\Glucose" valueName="plugins">
+      <parentCategory ref="Glucose" />
+      <supportedOn ref="Glucose_2_0_4" />
+      <enabledValue><string>coupe</string></enabledValue>
+      <disabledValue><delete /></disabledValue>
+    </policy>
+  </policies>
+</policyDefinitions>

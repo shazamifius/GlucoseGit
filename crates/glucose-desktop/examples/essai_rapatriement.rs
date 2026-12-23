@@ -16,7 +16,7 @@
 //! dans le même processus — comme une série d'épingles glissées l'une après l'autre, où les
 //! connexions déjà ouvertes servent encore (fiche 53 § 7).
 
-use glucose_desktop::plateforme::{rapatrier, sources};
+use glucose_desktop::plateforme::{politique::Sortie, rapatrier, sources};
 
 fn main() {
     let mut adresses: Vec<String> = std::env::args().skip(1).collect();
@@ -40,7 +40,7 @@ fn main() {
     }
     for a in &adresses {
         let t = std::time::Instant::now();
-        match glucose_desktop::plateforme::telecharger(a, 256 * 1024 * 1024) {
+        match glucose_desktop::plateforme::telecharger(Sortie::ImagesDuWeb, a, 256 * 1024 * 1024) {
             Ok(o) => println!(
                 "  la page seule : {} Ko en {:.0} ms",
                 o.len() / 1024,

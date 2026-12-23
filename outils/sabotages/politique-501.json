@@ -1,0 +1,471 @@
+[
+ {
+  "nom": "501 — un réglage fautif ouvre",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "            tout: true,\n            coupees: Vec::new(),",
+  "apres": "            tout: false,\n            coupees: Vec::new(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — un nom inconnu est ignoré",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "None => {\n                        return Self::fautive(",
+  "apres": "None => {\n                        continue;\n                        #[allow(unreachable_code)]\n                        return Self::fautive(",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — un fichier muet ouvre",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "if !lue.tout && lue.coupees.is_empty() {",
+  "apres": "if !lue.tout && lue.coupees.is_empty() && lue.faute.is_some() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — tout ne coupe rien",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "self.tout || self.coupees.contains(&sortie)",
+  "apres": "self.coupees.contains(&sortie)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — un fichier illisible ouvre",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "            Err(e) => Self::fautive(e),",
+  "apres": "            Err(_) => Self::default(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — un lien rompu passe pour une absence",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "std::fs::symlink_metadata(chemin)",
+  "apres": "std::fs::metadata(chemin)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — le passe se donne toujours",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "    if politique.coupe(sortie) {\n        return Err",
+  "apres": "    if politique.coupe(sortie) && false {\n        return Err",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — la faute se tait",
+  "fichier": "crates/glucose-desktop/src/plateforme/politique.rs",
+  "avant": "                \"Ce poste est géré par ton organisation, mais son réglage est illisible ({f})",
+  "apres": "                \"Ce poste est géré par ton organisation, mais son réglage est fautif",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — le téléchargement demande pour un autre",
+  "fichier": "crates/glucose-desktop/src/plateforme.rs",
+  "avant": ") -> Result<Vec<u8>, Refus> {\n    let passe = politique::demander(sortie)?;",
+  "apres": ") -> Result<Vec<u8>, Refus> {\n    let passe = politique::demander(Sortie::Journal)?;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — l'envoi demande pour un autre",
+  "fichier": "crates/glucose-desktop/src/plateforme.rs",
+  "avant": ") -> Result<u16, String> {\n    let passe = politique::demander(sortie)?;",
+  "apres": ") -> Result<u16, String> {\n    let passe = politique::demander(Sortie::Partage)?;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — l'échange demande pour un autre",
+  "fichier": "crates/glucose-desktop/src/plateforme.rs",
+  "avant": "politique::demander(requete.sortie)?",
+  "apres": "politique::demander(Sortie::Partage)?",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — le WebSocket demande pour un autre",
+  "fichier": "crates/glucose-desktop/src/plateforme/websocket.rs",
+  "avant": "politique::demander(sortie)?",
+  "apres": "politique::demander(Sortie::Journal)?",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "politique_"
+  ]
+ },
+ {
+  "nom": "501 — app/mises_a_jour_reglage.rs ne demande plus",
+  "fichier": "crates/glucose-desktop/src/app/mises_a_jour_reglage.rs",
+  "avant": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::MisesAJour) {",
+  "apres": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::MisesAJour) && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — app/porte_publique.rs ne demande plus",
+  "fichier": "crates/glucose-desktop/src/app/porte_publique.rs",
+  "avant": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDuNuage) {",
+  "apres": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDuNuage) && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — app/collaborer/api.rs ne demande plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/api.rs",
+  "avant": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDeGoogle) {",
+  "apres": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDeGoogle) && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — app/discussion.rs ne demande plus",
+  "fichier": "crates/glucose-desktop/src/app/discussion.rs",
+  "avant": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDeGoogle) {",
+  "apres": "if self.coupe_par_l_organisation(crate::plateforme::politique::Sortie::IaDeGoogle) && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — plugins ne demande plus",
+  "fichier": "crates/glucose-desktop/src/app/plugins.rs",
+  "avant": "if self.coupe_par_l_organisation(Sortie::Plugins) {",
+  "apres": "if self.coupe_par_l_organisation(Sortie::Plugins) && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — Partager ne demande plus",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "PARTAGER | REJOINDRE if self.coupe_par_l_organisation(Sortie::Partage)",
+  "apres": "PARTAGER | REJOINDRE if false && self.coupe_par_l_organisation(Sortie::Partage)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — le journal ne demande plus",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "if self.coupe_par_l_organisation(Sortie::Journal) {",
+  "apres": "if self.coupe_par_l_organisation(Sortie::Journal) && false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — les réglages taisent le poste géré",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "politique.annonce()",
+  "apres": "None::<String>",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — la veille ignore la politique",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/cycle.rs",
+  "avant": "politique::coupe(Sortie::MisesAJour)",
+  "apres": "false",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "gere_"
+  ]
+ },
+ {
+  "nom": "501 — la question du journal se pose",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "            && !coupe()\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "journal_501"
+  ]
+ },
+ {
+  "nom": "501 — la session part en partant",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "self.serveur.is_none() || coupe()",
+  "apres": "self.serveur.is_none()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "journal_501"
+  ]
+ },
+ {
+  "nom": "501 — les sessions closes et l’effacement partent",
+  "fichier": "crates/glucose-desktop/src/telemetrie.rs",
+  "avant": "    politique::coupe(Sortie::Journal)",
+  "apres": "    false",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "journal_501"
+  ]
+ },
+ {
+  "nom": "501 — une commande joint la porte",
+  "fichier": "crates/glucose-desktop/src/agents/terminal.rs",
+  "avant": "if let Err(e) = politique::demander(politique::Sortie::IaDuPoste) {",
+  "apres": "if let (Err(e), true) = (politique::demander(politique::Sortie::IaDuPoste), false) {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "terminal_501"
+  ]
+ },
+ {
+  "nom": "501 — une connexion hors de la porte",
+  "fichier": "crates/glucose-desktop/src/app/gere.rs",
+  "avant": "use super::GlucoseApp;\n",
+  "apres": "use super::GlucoseApp;\n#[allow(unused_imports)]\nuse std::net::TcpStream;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "cliquet_18"
+  ]
+ }
+]
