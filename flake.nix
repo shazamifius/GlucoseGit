@@ -18,13 +18,21 @@
           morceau = builtins.substring;
           date = "${morceau 6 2 jour}/${morceau 4 2 jour}/${morceau 0 4 jour}";
           empreinte = self.shortRev or self.dirtyShortRev or "";
-          suite = nixpkgs.lib.splitString "change depuis la " (builtins.readFile ./outils/publication/notes.md);
-          publiee = builtins.head (nixpkgs.lib.splitString "*" (builtins.elemAt suite 1));
-          connue = builtins.length suite > 1 && builtins.match "[0-9][0-9A-Za-z.-]{0,40}" publiee != null;
         in
         "le code du ${date}"
         + nixpkgs.lib.optionalString (empreinte != "") " (${empreinte})"
-        + nixpkgs.lib.optionalString connue ", plus neuf que la ${publiee}";
+        + nixpkgs.lib.optionalString (nommee != null) ", plus neuf que la ${nommee}";
+      # La dernière version publiée que nomment les notes, ou rien.
+      nommee =
+        let
+          suite = nixpkgs.lib.splitString "change depuis la " (builtins.readFile ./outils/publication/notes.md);
+          version = builtins.head (nixpkgs.lib.splitString "*" (builtins.elemAt suite 1));
+        in
+        if builtins.length suite > 1 && builtins.match "[0-9][0-9A-Za-z.-]{0,40}" version != null then version else null;
+      # Le programme publié, tout fait (fiche 530), que nomme `outils/publication/nix.py` après chaque publication. **En retard sur les notes, il ne sert pas** : on compile, et on le
+      # dit, plutôt que de rendre une vieille version sans un mot.
+      publie = builtins.fromJSON (builtins.readFile ./nix/publie.json);
+      aJour = nommee == null || builtins.compareVersions publie.version nommee >= 0;
       pour = f: nixpkgs.lib.genAttrs systemes (system: f nixpkgs.legacyPackages.${system});
     in
     {
@@ -32,8 +40,19 @@
       # `inputs.glucose.packages.${system}.default` l'installe, et `nix flake update` le met à
       # jour — c'est ainsi que NixOS se met à jour (fiche 44 § 4).
       packages = pour (pkgs: rec {
+        # Le code du jour, compilé ici : `nix run github:shazamifius/GlucoseGit#glucose`.
         glucose = pkgs.callPackage ./nix/glucose.nix { inherit origine; };
-        default = glucose;
+        # La dernière version publiée, téléchargée ; le code du jour là où elle n'existe pas (les ordinateurs ARM).
+        default =
+          if pkgs.stdenv.hostPlatform.system != "x86_64-linux" then
+            glucose
+          else if !aJour then
+            nixpkgs.lib.warn "Glucose : la ${nommee} est publiée, mais son paquet tout fait manque encore ; Nix compile le code du jour." glucose
+          else
+            pkgs.callPackage ./nix/publie.nix {
+              inherit publie;
+              recette = pkgs.callPackage ./nix/glucose.nix { };
+            };
       });
 
       # `nix develop` : de quoi construire et éprouver Glucose.

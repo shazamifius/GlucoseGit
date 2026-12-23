@@ -325,7 +325,9 @@ l'éviter sans réglage de votre part : aucun n'est documenté par NVIDIA à ce 
 Au lancement, Glucose demande à GitHub s'il existe une version plus récente (rien d'autre ne part sans
 votre accord). Pour qu'il ne contacte **aucun** serveur à son lancement, définissez la variable
 d'environnement `GLUCOSE_SANS_MISE_A_JOUR=1` avant de le lancer. Les mises à jour ne s'installent alors
-que si vous les posez vous-même.
+que si vous les posez vous-même. **Lancé par Nix, c'est pareil** : une version publiée pose la même question à
+GitHub, obéit aux mêmes réglages, et vous dit quoi taper ; elle n'installe rien elle-même. Le code du jour, compilé
+par Nix, ne demande rien.
 
 Sans terminal : cliquez sur le mot **GLUCOSE**, en haut à gauche — la fenêtre **« Réglages »** dit l'état
 de chaque réglage et ouvre sa fenêtre — ou, dans la palette (Ctrl+Maj+P), **« Version et mises à jour… »** : elle

@@ -36,7 +36,13 @@ pub enum Installation {
     Rpm(PathBuf),
     /// Android : un APK, que le système installe à la place de Glucose.
     Apk,
+    /// Dans le magasin de Nix, une version publiée (fiche 530) : Glucose y dit la suivante, et Nix
+    /// seul la pose.
+    Nix,
 }
+
+/// Où Nix range tout ce qu'il pose.
+const MAGASIN_DE_NIX: &str = "/nix/store";
 
 /// **Un Glucose qui ne se remplace pas lui-même** : qui le met à jour, dit dans ses réglages (🐞 257). Ils
 /// promettaient « une recherche à l'ouverture » à qui n'en a aucune.
@@ -51,7 +57,7 @@ pub enum Ailleurs {
 impl Ailleurs {
     /// D'après la place du programme.
     pub fn de(exe: &Path) -> Self {
-        match exe.starts_with("/nix/store") {
+        match exe.starts_with(MAGASIN_DE_NIX) {
             true => Self::Nix,
             false => Self::Autre,
         }
@@ -101,6 +107,9 @@ impl Installation {
             return Some(Self::AppImage(fichier.into()));
         }
         let exe = std::env::current_exe().ok()?;
+        if exe.starts_with(MAGASIN_DE_NIX) {
+            return Self::de_nix(&super::version::Version::courante());
+        }
         let possede = |outil: &str, option: &str| {
             std::process::Command::new(outil)
                 .arg(option)
@@ -117,6 +126,17 @@ impl Installation {
         } else {
             None
         }
+    }
+
+    /// **Pris dans Nix**, une version publiée demande s'il en existe une plus neuve. Le code du jour,
+    /// compilé par Nix, est toujours plus neuf qu'elle : il ne demande rien.
+    fn de_nix(version: &super::version::Version) -> Option<Self> {
+        (!version.de_travail()).then_some(Self::Nix)
+    }
+
+    /// **Glucose sait-il se remplacer lui-même ?** Sinon, il dit quoi faire.
+    pub fn se_remplace(&self) -> bool {
+        *self != Self::Nix
     }
 
     /// **Sous Windows, posé par son installeur** : le désinstalleur qu'il écrit à côté de
@@ -136,7 +156,8 @@ impl Installation {
         match self {
             Self::Nsis => "nsis",
             Self::AppImage(_) => "appimage",
-            Self::Deb(_) => "deb",
+            // Nix prend le `.deb` publié : c'est sa version qui compte pour lui.
+            Self::Deb(_) | Self::Nix => "deb",
             Self::Rpm(_) => "rpm",
             Self::Apk => "apk",
         }
@@ -147,7 +168,7 @@ impl Installation {
         match self {
             Self::Nsis => ".exe",
             Self::AppImage(_) => ".AppImage",
-            Self::Deb(_) => ".deb",
+            Self::Deb(_) | Self::Nix => ".deb",
             Self::Rpm(_) => ".rpm",
             Self::Apk => ".apk",
         }
@@ -175,6 +196,7 @@ impl Installation {
                 en_administrateur(programme, installeur, signature)
             }
             Self::Apk => crate::plateforme::installation::confier(installeur),
+            Self::Nix => Err("Nix pose lui-même les versions de Glucose".to_string()),
         }
     }
 
@@ -187,7 +209,7 @@ impl Installation {
             Self::AppImage(programme) | Self::Deb(programme) | Self::Rpm(programme) => {
                 Some((programme.clone(), &[]))
             }
-            Self::Apk => None,
+            Self::Apk | Self::Nix => None,
         }
     }
 }
@@ -289,6 +311,19 @@ mod tests {
             None,
             "Android remplace Glucose lui-même"
         );
+    }
+
+    /// **Sous Nix** (fiche 530) : une version publiée veille, le code du jour non ; elle lit la
+    /// version du `.deb`, celui que Nix prend, et ne pose rien elle-même.
+    #[test]
+    fn nix_530_une_version_publiee_veille_sans_rien_poser() {
+        let version = |v| super::super::version::Version::lire(v).unwrap();
+        assert_eq!(Installation::de_nix(&version("2.0.4-dev")), None);
+        let nix = Installation::de_nix(&version("2.0.4-beta.28")).expect("elle veille");
+        assert_eq!(nix.cles("linux-x86_64")[0], "linux-x86_64-deb");
+        assert!(!nix.se_remplace() && nix.poser(Path::new("g.deb"), "").is_err());
+        assert_eq!(nix.relance(Path::new("g.deb")), None);
+        assert!(Installation::Apk.se_remplace());
     }
 
     /// **Sous Android, l'APK et ses clés** (MAJ-ANDROID-1) : `android-aarch64-apk`, puis la

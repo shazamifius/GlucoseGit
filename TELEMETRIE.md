@@ -60,6 +60,9 @@ chose.
 **Ton adresse IP n'est pas gardée** : le serveur ne la lit pas, et sa base n'a aucune place pour
 elle. Seul le jour de réception est noté, pas l'heure.
 
+**À part, et sans rien dire de toi** : au lancement, Glucose demande à GitHub quelle est sa dernière version — lancé
+par Nix aussi. Ce n'est pas ce journal, et cela se coupe à part : « Version et mises à jour… » ([guide](GUIDE.md)).
+
 ## Voir ce qui part
 
 Clic droit sur le canevas, puis **Voir ce qui part** : le dossier du journal s'ouvre. Chaque

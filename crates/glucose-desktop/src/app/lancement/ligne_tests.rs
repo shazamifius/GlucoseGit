@@ -68,6 +68,11 @@ fn manifeste(version: &str, url: &str) -> Vec<u8> {
 /// **Une application de la 14, installée en APK**, qui veille sur `page`, sa boîte noire
 /// ouverte dans `dossier`.
 fn application(page: &Page, dossier: &str) -> (GlucoseApp, PathBuf) {
+    installee(page, dossier, Installation::Apk)
+}
+
+/// La même, installée ainsi.
+fn installee(page: &Page, dossier: &str, par: Installation) -> (GlucoseApp, PathBuf) {
     let dossier = std::env::temp_dir().join(format!("{dossier}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dossier);
     let mut app = GlucoseApp::new();
@@ -78,7 +83,7 @@ fn application(page: &Page, dossier: &str) -> (GlucoseApp, PathBuf) {
         cle: CLE_D_ESSAI.into(),
     };
     let installeurs = dossier.join("installeurs");
-    let veille = Veille::commencer_a(source, installeurs, Arc::new(|| {}), Installation::Apk);
+    let veille = Veille::commencer_a(source, installeurs, Arc::new(|| {}), par);
     app.lancement.mise_a_jour = Some(veille);
     (app, dossier)
 }
@@ -266,5 +271,26 @@ fn bug_189_une_version_parue_derriere_se_voit_au_retour_apres_l_heure_dans_la_li
             "echec/premier_plan"
         ]
     );
+    let _ = std::fs::remove_dir_all(dossier);
+}
+
+/// **Prise dans Nix, la 14 dit que la 15 existe et quoi taper** (fiche 530) : elle n'offre pas
+/// d'installer ce que Nix seul peut poser, et la ligne reste.
+#[cfg(target_os = "linux")]
+#[test]
+fn nix_530_la_version_plus_neuve_se_dit_sans_s_installer() {
+    let page: Page = Arc::new(Mutex::new(Some(QUINZE.into())));
+    let (mut app, dossier) = installee(&page, "glucose-nix-530", Installation::Nix);
+    recolter_jusqu_a(&mut app, "la 15 dite", |a| a.ui.question.is_some());
+    let (q, _) = app.ui.question.as_ref().unwrap();
+    assert!(
+        q.texte.contains(QUINZE) && q.texte.contains("--refresh"),
+        "{}",
+        q.texte
+    );
+    let reponses: Vec<_> = q.choix.iter().map(|(_, r)| *r).collect();
+    assert_eq!(reponses, [Reponse::Annuler], "rien à installer");
+    repondre(&mut app, Reponse::Annuler);
+    assert!(matches!(app.ui.mise_a_jour, Some(Ligne::Proposee(_))));
     let _ = std::fs::remove_dir_all(dossier);
 }

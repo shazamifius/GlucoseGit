@@ -167,13 +167,22 @@ impl GlucoseApp {
 
     /// Une version plus récente existe : on la propose. « Plus tard » : la ligne la garde.
     fn proposer_la_mise_a_jour(&mut self, p: Proposition) {
+        let veille = self.lancement.mise_a_jour.as_ref();
+        let seul = veille.is_none_or(|v| v.installation().se_remplace());
+        let (texte, choix) = match seul {
+            true => (
+                question(&p),
+                vec![
+                    ("Installer".into(), Reponse::Oui),
+                    ("Plus tard".into(), Reponse::Annuler),
+                ],
+            ),
+            false => (par_nix(&p), vec![("Compris".into(), Reponse::Annuler)]),
+        };
         let question = crate::ui::question::Question {
             titre: TITRE.into(),
-            texte: question(&p),
-            choix: vec![
-                ("Installer".into(), Reponse::Oui),
-                ("Plus tard".into(), Reponse::Annuler),
-            ],
+            texte,
+            choix,
             ..Default::default()
         };
         self.demander(question, crate::ui::question::Suite::MiseAJour(p));
@@ -295,16 +304,28 @@ fn ligne_d_android(etat: &crate::plateforme::installation::Etat) -> MiseAJour {
 
 /// Ce qu'on demande : la version, ce qu'elle apporte, et ce qui va se passer.
 fn question(p: &Proposition) -> String {
-    let notes = if p.notes.trim().is_empty() {
-        String::new()
-    } else {
-        format!("\n\n{}", p.notes.trim())
+    let suite = "L'installer maintenant ? Ton travail s'enregistre, Glucose se ferme, s'installe, \
+                 puis se rouvre.";
+    annonce(p, suite)
+}
+
+/// **Sous Nix, quoi taper** (fiche 530) : Glucose n'y installe rien.
+fn par_nix(p: &Proposition) -> String {
+    let suite = "C'est Nix qui met ce Glucose à jour. Ferme Glucose, puis relance-le ainsi :\n\n\
+                 nix run --refresh github:shazamifius/GlucoseGit\n\n\
+                 Installé dans ta configuration NixOS, il suit « nix flake update ». \
+                 Si cette version-ci revient, la nouvelle n'est pas encore arrivée chez Nix : \
+                 réessaie plus tard.";
+    annonce(p, suite)
+}
+
+/// La version, ses notes, et ce qu'on peut en faire.
+fn annonce(p: &Proposition, suite: &str) -> String {
+    let notes = match p.notes.trim() {
+        "" => String::new(),
+        notes => format!("\n\n{notes}"),
     };
-    format!(
-        "Glucose {} est disponible.{notes}\n\nL'installer maintenant ? Ton travail s'enregistre, \
-         Glucose se ferme, s'installe, puis se rouvre.",
-        p.version
-    )
+    format!("Glucose {} est disponible.{notes}\n\n{suite}", p.version)
 }
 
 /// Le titre de la question.
