@@ -37,7 +37,7 @@ impl GlucoseApp {
         let Some(r) = self.toucher.au_bord else {
             let seul = self.toucher.doigts.nombre() == 0;
             let retenu = phase == TouchPhase::Started && seul && self.au_bord(ici);
-            self.toucher.au_bord = retenu.then(|| Retenu {
+            self.toucher.au_bord = retenu.then_some(Retenu {
                 id,
                 depart: ici,
                 de_cote: None,
