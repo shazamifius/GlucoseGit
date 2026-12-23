@@ -55,7 +55,7 @@ impl Porte for DuTelephone {
             },
             "presse-papiers",
         )
-        .ok_or_else(|| "le presse-papiers d'Android a refuse la copie".to_string())
+        .ok_or_else(|| "Android a refusé cette copie, sans doute trop longue".to_string())
     }
 
     fn etiquette(&self) -> Option<String> {

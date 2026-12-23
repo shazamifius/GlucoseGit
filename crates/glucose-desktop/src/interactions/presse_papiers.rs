@@ -10,7 +10,7 @@
 //! **Sous Android**, `arboard` ne sait rien faire : celui du système passe par la porte que Java
 //! branche au lancement (fiche 171) ; sans elle, celui de Glucose seul (fiche 54).
 
-pub(crate) use crate::plateforme::presse_papiers::Lu;
+pub(crate) use crate::plateforme::presse_papiers::{Lu, Prise};
 use crate::plateforme::selection::Pixels;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -141,7 +141,7 @@ impl Acces {
     pub fn ecrire_la_selection(
         &mut self,
         formes: crate::plateforme::selection::Formes,
-    ) -> Result<(), String> {
+    ) -> Result<Prise, String> {
         match self {
             Acces::Systeme => crate::plateforme::presse_papiers::ecrire_la_selection(formes),
             Acces::ASoi => {
@@ -153,7 +153,7 @@ impl Acces {
                     c.lot = Some(formes.lot);
                     c.image = formes.image.map(|i| i.png);
                 });
-                Ok(())
+                Ok(Prise::Entiere)
             }
         }
     }

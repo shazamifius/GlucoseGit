@@ -100,12 +100,20 @@
   ]
  },
  {
-    "nom": "PRESSE-ANDROID — un illisible ne se compte pas",
-    "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
-    "avant": "None => self.illisibles += 1,",
-    "apres": "None => {}",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "presse_android"]
-  },
+  "nom": "PRESSE-ANDROID — un illisible ne se compte pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "None => self.illisibles += 1,",
+  "apres": "None => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presse_android"
+  ]
+ },
  {
   "nom": "PRESSE-ANDROID — un texte seul ne revient pas",
   "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
@@ -204,6 +212,106 @@
    "--lib",
    "--",
    "android_les_modificateurs"
+  ]
+ },
+ {
+  "nom": "PRESSE-ANDROID — un texte trop long empêche la copie",
+  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
+  "avant": "        Err(e) if formes.texte.is_none() => return Err(e),",
+  "apres": "        Err(e) if true => return Err(e),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presse_android"
+  ]
+ },
+ {
+  "nom": "PRESSE-ANDROID — la copie sans texte se dit entière",
+  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
+  "avant": "            Prise::SansTexte\n",
+  "apres": "            Prise::Entiere\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presse_android"
+  ]
+ },
+ {
+  "nom": "PRESSE-ANDROID — l'ancienne copie part avant que la neuve soit prise",
+  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
+  "avant": "    let copie = match porte",
+  "apres": "    oublier_les_copies(&partages, formes.date);\n    let copie = match porte",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presse_android"
+  ]
+ },
+ {
+  "nom": "PRESSE-ANDROID — les anciennes copies restent",
+  "fichier": "crates/glucose-desktop/src/plateforme/presse_papiers/telephone.rs",
+  "avant": "    oublier_les_copies(&partages, formes.date);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presse_android"
+  ]
+ },
+ {
+  "nom": "PRESSE-ANDROID — une copie sans texte ne le dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "        Prise::Entiere => dit,\n",
+  "apres": "        _ if compte > 0 => dit,\n        Prise::Entiere => dit,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "presse_android"
   ]
  }
 ]

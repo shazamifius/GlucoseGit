@@ -23,7 +23,7 @@
 //! liens vers les onglets et les domaines d'ici tiennent. Tout autre lot vient d'ailleurs.
 
 use crate::app::GlucoseApp;
-use crate::interactions::presse_papiers;
+use crate::interactions::presse_papiers::{self, Prise};
 use crate::persist::objets::Source;
 use glucose_core::persist::GlucoseFile;
 use glucose_core::store::{inventaire, Inventaire, Provenance};
@@ -268,19 +268,19 @@ impl GlucoseApp {
         let ecrit = formes
             .ok_or_else(|| "la copie n'a pas abouti".to_string())
             .and_then(|f| presse_papiers::ouvrir().and_then(|mut a| a.ecrire_la_selection(f)));
-        if let Err(e) = ecrit {
-            // Rien n'est retiré : couper sans avoir copié perdrait la sélection.
-            self.echec_presse_papiers(e);
-            return;
-        }
-        let verbe = if copie.a_retirer.is_some() {
-            "coupé"
-        } else {
-            "copié"
+        let prise = match ecrit {
+            Ok(prise) => prise,
+            Err(e) => {
+                // Rien n'est retiré : couper sans avoir copié perdrait la sélection.
+                self.echec_presse_papiers(e);
+                return;
+            }
         };
-        let s = if copie.compte > 1 { "s" } else { "" };
-        self.ui
-            .show_toast(format!("{} nœud{s} {verbe}{s}", copie.compte));
+        let dit = dire_la_copie(copie.compte, copie.a_retirer.is_some(), prise);
+        match prise {
+            Prise::Entiere => self.ui.show_toast(dit),
+            Prise::SansTexte => self.ui.show_toast_a_lire(dit),
+        }
         if let Some((board, images, annotations)) = copie.a_retirer {
             self.store.set_selected_image_ids(images);
             self.store.set_selected_annotation_ids(annotations);
@@ -375,6 +375,29 @@ impl GlucoseApp {
     }
 }
 
+/// Ce qu'une copie dit, une fois prise.
+fn dire_la_copie(compte: usize, coupe: bool, prise: Prise) -> String {
+    let verbe = if coupe { "coupé" } else { "copié" };
+    let s = if compte > 1 { "s" } else { "" };
+    let dit = format!("{compte} nœud{s} {verbe}{s}");
+    match prise {
+        Prise::Entiere => dit,
+        Prise::SansTexte => format!(
+            "{dit} : à coller dans Glucose. Le texte est trop long pour les autres applications."
+        ),
+    }
+}
+
 fn hexa(octets: &[u8; 32]) -> String {
     octets.iter().map(|o| format!("{o:02x}")).collect()
+}
+
+/// Une copie dit ce qu'elle a pris, et où elle se colle s'il en manque.
+#[test]
+fn presse_android_une_copie_sans_son_texte_le_dit() {
+    assert_eq!(dire_la_copie(1, false, Prise::Entiere), "1 nœud copié");
+    assert_eq!(dire_la_copie(3, true, Prise::Entiere), "3 nœuds coupés");
+    let dit = dire_la_copie(3, false, Prise::SansTexte);
+    assert!(dit.starts_with("3 nœuds copiés : à coller dans Glucose."));
+    assert!(dit.contains("trop long"));
 }

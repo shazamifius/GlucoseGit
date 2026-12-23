@@ -13,10 +13,18 @@ type Ecrit = (String, Option<String>, Option<PathBuf>);
 struct PorteDEpreuve {
     ecrits: Mutex<Vec<Ecrit>>,
     a_lire: Mutex<Option<Lu>>,
+    /// Le plus long texte qu'elle prend, en octets, et si elle prend encore quelque chose.
+    limite: Mutex<Option<usize>>,
+    fermee: std::sync::atomic::AtomicBool,
 }
 
 impl Porte for PorteDEpreuve {
     fn ecrire(&self, e: &str, texte: Option<&str>, image: Option<&Path>) -> Result<(), String> {
+        let limite = self.limite.lock().expect("verrou").unwrap_or(usize::MAX);
+        let fermee = self.fermee.load(std::sync::atomic::Ordering::Relaxed);
+        if fermee || texte.is_some_and(|t| t.len() > limite) {
+            return Err("refusé".into());
+        }
         let ecrit = (
             e.to_string(),
             texte.map(str::to_string),
@@ -254,4 +262,39 @@ fn presse_android_coller_par_le_menu_pose_au_point_du_menu() {
         (*x, *y)
     };
     assert_eq!(pose(true), pose(false));
+}
+
+/// **Un texte qu'Android refuse n'empêche pas de copier ses nœuds** : le lot se confie sans lui,
+/// se relit, et la copie dit ce qui manque.
+#[test]
+fn presse_android_un_texte_trop_long_laisse_copier_les_noeuds() {
+    let (porte, partages) = brancher("trop-long");
+    *porte.limite.lock().expect("verrou") = Some(5);
+    let prise = ecrire_la_selection(formes(20, Some("court"), false));
+    assert_eq!(prise, Ok(Prise::Entiere));
+    let prise = ecrire_la_selection(formes(21, Some("trop long"), true));
+    assert_eq!(prise, Ok(Prise::SansTexte));
+    let ecrits = porte.ecrits.lock().expect("verrou").clone();
+    let (etiquette, texte, image) = ecrits.last().expect("une copie").clone();
+    assert_eq!((etiquette.as_str(), texte), ("Glucose 21", None));
+    assert!(image.is_some(), "l'image reste");
+    let lot = lire_un_lot().expect("lisible").expect("un lot")();
+    assert_eq!(lot, Some(b"le lot 21".to_vec()));
+    assert_eq!(noms(&partages).len(), 2, "l'ancienne copie est partie");
+}
+
+/// **Une copie refusée laisse la précédente se coller** : ses fichiers ne partent qu'une fois la
+/// neuve prise.
+#[test]
+fn presse_android_une_copie_refusee_garde_la_precedente() {
+    let (porte, _) = brancher("refusee");
+    ecrire_la_selection(formes(30, Some("la bonne"), false)).expect("copie");
+    porte
+        .fermee
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    for texte in [Some("la neuve"), None] {
+        assert!(ecrire_la_selection(formes(31, texte, false)).is_err());
+    }
+    let lot = lire_un_lot().expect("lisible").expect("un lot")();
+    assert_eq!(lot, Some(b"le lot 30".to_vec()));
 }

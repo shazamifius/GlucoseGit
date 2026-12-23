@@ -12,7 +12,7 @@
 //!   message d'Android 12) ; sinon les adresses, qui suivent le chemin d'un partage — lues sur un
 //!   fil, posées au point du geste ; sinon le texte.
 
-use super::LotALire;
+use super::{LotALire, Prise};
 use crate::plateforme::partage::{self, Partage};
 use crate::plateforme::selection::Formes;
 use std::path::{Path, PathBuf};
@@ -97,7 +97,7 @@ fn branche() -> Option<Branche> {
 }
 
 /// Ce que dit un presse-papiers que Java n'a pas branché.
-pub const PAS_BRANCHE: &str = "le presse-papiers d'Android n'est pas branche";
+pub const PAS_BRANCHE: &str = "le presse-papiers d'Android n'est pas branché";
 
 /// Le presse-papiers d'Android est-il là ?
 pub fn disponible() -> Result<(), String> {
@@ -129,11 +129,14 @@ fn fichier_du_lot(partages: &Path, date: i64) -> PathBuf {
 }
 
 /// **Confie la sélection au presse-papiers d'Android.** Une copie remplace la précédente : ses
-/// fichiers s'effacent, comme au bureau.
-pub fn ecrire_la_selection(formes: Formes) -> Result<(), String> {
+/// fichiers s'effacent, comme au bureau — une fois la neuve prise, sinon l'ancienne ne se
+/// collerait plus.
+///
+/// Un texte de plus d'un mégaoctet environ ne passe pas : Android le refuse, sans dire sa limite.
+/// Le lot, lui, est un fichier : il se confie alors sans son texte.
+pub fn ecrire_la_selection(formes: Formes) -> Result<Prise, String> {
     let (porte, partages) = branche().ok_or(PAS_BRANCHE)?;
     std::fs::create_dir_all(&partages).map_err(|e| e.to_string())?;
-    oublier_les_copies(&partages);
     let ecrire = |chemin: PathBuf, octets: &[u8]| {
         std::fs::write(&chemin, octets)
             .map(|()| chemin)
@@ -144,16 +147,28 @@ pub fn ecrire_la_selection(formes: Formes) -> Result<(), String> {
         .map(|i| ecrire(partages.join(format!("{COPIE}{}.png", formes.date)), &i.png))
         .transpose()?;
     let etiquette = etiquette_du_lot(formes.date);
-    porte.ecrire(&etiquette, formes.texte.as_deref(), image.as_deref())
+    let copie = match porte.ecrire(&etiquette, formes.texte.as_deref(), image.as_deref()) {
+        Ok(()) => Prise::Entiere,
+        Err(e) if formes.texte.is_none() => return Err(e),
+        Err(_) => {
+            porte.ecrire(&etiquette, None, image.as_deref())?;
+            Prise::SansTexte
+        }
+    };
+    oublier_les_copies(&partages, formes.date);
+    Ok(copie)
 }
 
-/// Efface les fichiers des copies précédentes.
-fn oublier_les_copies(partages: &Path) {
+/// Efface les fichiers des copies précédentes, et garde ceux de celle-ci.
+fn oublier_les_copies(partages: &Path, garder: i64) {
+    let garder = format!("{COPIE}{garder}.");
     let Ok(entrees) = std::fs::read_dir(partages) else {
         return;
     };
     for entree in entrees.flatten() {
-        if entree.file_name().to_string_lossy().starts_with(COPIE) {
+        let nom = entree.file_name();
+        let nom = nom.to_string_lossy();
+        if nom.starts_with(COPIE) && !nom.starts_with(&garder) {
             let _ = std::fs::remove_file(entree.path());
         }
     }

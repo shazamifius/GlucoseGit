@@ -27,9 +27,22 @@
 const FORMAT: &str = "Glucose.Lot";
 
 /// **Confie la sélection au presse-papiers du système**, sous toutes les formes qu'il sait
-/// porter (COPIER-1, fiche 59).
-pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Result<(), String> {
-    imp::ecrire_la_selection(formes)
+/// porter (COPIER-1).
+pub fn ecrire_la_selection(formes: crate::plateforme::selection::Formes) -> Result<Prise, String> {
+    let ecrit = imp::ecrire_la_selection(formes);
+    #[cfg(not(target_os = "android"))]
+    let ecrit = ecrit.map(|()| Prise::Entiere);
+    ecrit
+}
+
+/// **Ce que le système a pris d'une copie.**
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Prise {
+    /// Toutes ses formes.
+    Entiere,
+    /// Les nœuds, sans leur texte pour les autres applications : Android refuse un texte trop
+    /// long. Glucose, lui, les colle en entier.
+    SansTexte,
 }
 
 /// **Ce qu'une lecture du presse-papiers rend** (🐞 151, fiche 386) : `Ok(Some(…))` ce qu'il
