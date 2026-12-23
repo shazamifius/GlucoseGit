@@ -119,6 +119,9 @@ jobs:
           sed -i -E "0,/^version = /s/^version = \".*\"/version = \"$VERSION\"/" crates/glucose-desktop/Cargo.toml
 
       - name: Construire
+        env:
+          # Un chemin de cette machine ne s'écrit pas dans le programme : construit ailleurs, il est le même.
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=.
         run: cargo build --release -p glucose-desktop --bins --example publication
 
       - name: La version monte, le programme est publiable

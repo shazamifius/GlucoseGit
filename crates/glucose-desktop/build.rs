@@ -18,4 +18,7 @@ fn main() {
     let ressource = ressource_windows::fichier_res(&var("CARGO_PKG_VERSION"));
     std::fs::write(&fichier, ressource).expect("la ressource de version s'écrit");
     println!("cargo:rustc-link-arg-bins={}", fichier.display());
+    // L'éditeur de liens écrit l'heure dans l'en-tête ; `/Brepro` y met l'empreinte du programme, et le même code
+    // donne le même fichier.
+    println!("cargo:rustc-link-arg-bins=/Brepro");
 }

@@ -28,6 +28,8 @@ jobs:
       # Aucun cache : il apporterait la même compilation aux deux.
       - name: Construire
         working-directory: ${{ matrix.fois }}
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}/${{ matrix.fois }}=.
         run: cargo build --release --locked -p glucose-desktop --bin glucose-desktop
       - name: Le programme
         shell: bash
