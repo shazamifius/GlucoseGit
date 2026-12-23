@@ -126,6 +126,7 @@ fn test_une_position_sans_fichier_n_est_pas_un_depot() {
         apercu: None,
         origine: None,
         illisibles: 0,
+        remarque: None,
         page: None,
     };
     assert!(m.est_vide());
@@ -247,5 +248,16 @@ fn test_un_lien_pose_se_relit_et_une_note_ne_se_relit_pas() {
             None,
             "« {note} » n'est pas un lien seul"
         );
+    }
+}
+
+/// Ce que Firefox promet vraiment avec un lien : le raccourci, et l'annexe qui dit sa provenance.
+#[test]
+fn moisson_238_l_annexe_d_un_raccourci_n_est_pas_un_fichier() {
+    for annexe in ["t.url:Zone.Identifier", r"dossier\a.url:Zone.Identifier"] {
+        assert!(est_une_annexe(annexe), "{annexe}");
+    }
+    for fichier in ["t.url", "image.png", "C:image.png", r"C:\a\image.png", ""] {
+        assert!(!est_une_annexe(fichier), "{fichier}");
     }
 }

@@ -16,20 +16,13 @@
 
 use super::{lire_la_liste, texte_de, LIEN_DE_FIREFOX};
 use crate::agents::json::Json;
+use crate::plateforme::chromium::{self, donnee_de, LISTE_DE_VSCODE};
 use std::path::PathBuf;
 
 /// Ce que Firefox offre avec toute adresse glissée d'une page.
 const MARQUE_DE_FIREFOX: &str = "_NETSCAPE_URL";
 /// Les types qu'une page, ou VS Code, invente : Chromium les range ensemble sous celui-ci.
 pub(super) const DONNEES_DE_CHROMIUM: &str = "chromium/x-web-custom-data";
-/// La liste des fichiers glissés, dans VS Code : un JSON d'adresses.
-const LISTE_DE_VSCODE: &str = "ResourceURLs";
-
-/// Ce que Glucose dit d'un onglet de VS Code.
-const UN_ONGLET: &str = "Un onglet de VS Code ne se prend pas : glisse le fichier depuis la liste \
-                         des fichiers de VS Code, ou copie son texte";
-/// Ce que Glucose dit de données que seule leur page sait lire.
-const ILLISIBLE: &str = "Glucose ne sait pas lire ce que tu viens de glisser";
 
 /// **Les fichiers qu'un éditeur de cet appareil offre** ; aucun, si rien ne prouve que ce n'est pas une page.
 pub(super) fn fichiers(
@@ -70,42 +63,13 @@ pub(super) fn refus(
         return None;
     }
     let donnees = lire(DONNEES_DE_CHROMIUM).unwrap_or_default();
-    let de_vscode = donnee_de(&donnees, LISTE_DE_VSCODE).is_some();
-    Some(if de_vscode { UN_ONGLET } else { ILLISIBLE })
+    Some(chromium::refus(&donnees))
 }
 
 /// Le fichier de la première ligne ; ce qui suit un `#` dit un endroit dedans (un `#` du nom s'écrit `%23`).
 fn un_fichier(adresse: &str) -> Vec<PathBuf> {
     let ligne = adresse.lines().next().unwrap_or_default();
     lire_la_liste(ligne.split('#').next().unwrap_or_default()).0
-}
-
-/// **La valeur d'un type**, dans les données de Chromium : une taille, un compte, puis des paires de textes en UTF-16,
-/// chacun précédé de sa longueur et calé sur quatre octets (`base::Pickle`). Chromium écrit les types en minuscules.
-fn donnee_de(octets: &[u8], cherche: &str) -> Option<String> {
-    let mut reste = octets.get(4..)?;
-    let combien = entier(&mut reste)?;
-    for _ in 0..combien {
-        let (genre, valeur) = (texte_large(&mut reste)?, texte_large(&mut reste)?);
-        if genre.eq_ignore_ascii_case(cherche) {
-            return Some(valeur);
-        }
-    }
-    None
-}
-
-fn entier(reste: &mut &[u8]) -> Option<usize> {
-    let (tete, suite) = reste.split_first_chunk::<4>()?;
-    *reste = suite;
-    usize::try_from(u32::from_le_bytes(*tete)).ok()
-}
-
-fn texte_large(reste: &mut &[u8]) -> Option<String> {
-    let taille = entier(reste)?.checked_mul(2)?;
-    let mots = reste.get(..taille)?.as_chunks::<2>().0;
-    let mots: Vec<u16> = mots.iter().map(|m| u16::from_le_bytes(*m)).collect();
-    *reste = reste.get(taille.next_multiple_of(4)..).unwrap_or_default();
-    Some(String::from_utf16_lossy(&mots))
 }
 
 #[cfg(test)]

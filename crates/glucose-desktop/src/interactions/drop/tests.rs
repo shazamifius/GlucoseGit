@@ -178,7 +178,7 @@ fn test_an_unknown_extension_still_gets_a_launcher() {
     assert_eq!(bg_color.as_deref(), Some("#1a1a2e"));
 }
 
-/// Un **dossier** devient son miroir (DISQUE-1, fiche 164), jamais une carte : c'est `is_dir`
+/// Un **dossier** devient son miroir, jamais une carte : c'est `is_dir`
 /// qui tranche, pas l'extension de son nom.
 #[test]
 fn test_a_folder_becomes_its_mirror_rather_than_a_markdown() {
@@ -359,13 +359,27 @@ fn test_a_web_shortcut_lands_as_a_link_not_as_its_file_name() {
         "la carte ne doit pas porter le nom du fichier : {text}"
     );
     // La preuve va jusqu'a ce que le clic emploie : une chaine bien formee en apparence ne
-    // prouve pas qu'un lien s'ouvre (fiche 25 § 3.2).
+    // prouve pas qu'un lien s'ouvre.
     let debut = text.find("https://").expect("l'adresse est dans la carte");
     assert_eq!(
         crate::interactions::links::url_at(text, debut + 4).as_deref(),
         Some("https://fr.pinterest.com/pin/288441551156395185/"),
         "Ctrl+clic doit suivre l'epingle : {text}"
     );
+}
+
+/// **Un dépôt qui ne porte qu'une partie de ce qui était glissé le dit**, avec ce qui s'est posé.
+#[test]
+fn editeur_234_un_fichier_venu_seul_dit_que_les_autres_manquent() {
+    let mut app = app();
+    let recolte = crate::plateforme::moisson::Moisson {
+        recus: vec![png_livre("main.png")],
+        remarque: Some("les autres manquent".into()),
+        ..Default::default()
+    };
+    app.poser_le_depot(None, &recolte);
+    let dit = app.ui.toast_message();
+    assert_eq!(dit, Some("1 élément posé — les autres manquent"));
 }
 
 // ── DEPOT-WEB-5 : l'annonce d'une image qui arrive ─────────────────────────────────────
@@ -528,7 +542,7 @@ fn test_une_image_livree_se_scelle_dans_le_document() {
 }
 
 /// **P2, proposition 1 — un lot déposé sur une case du storyboard en remplit une par image**,
-/// à la suite, dans le geste du dépôt : un seul `Ctrl+Z` le défait (fiche 66). De vrais PNG,
+/// à la suite, dans le geste du dépôt : un seul `Ctrl+Z` le défait. De vrais PNG,
 /// par le chemin de tout dépôt (`deposer`, au point du monde où la main a lâché).
 #[test]
 fn test_p2_1_un_lot_depose_sur_le_storyboard_remplit_ses_cases() {

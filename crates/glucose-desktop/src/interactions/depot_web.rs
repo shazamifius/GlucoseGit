@@ -51,7 +51,7 @@ pub struct Arrivees {
     /// de l'utilisateur, que **seul le vrai lancement** donne ([`GlucoseApp::habiter`]) — une
     /// épreuve n'écrit jamais chez lui.
     pub telechargements: Option<std::path::PathBuf>,
-    /// **Le dossier des copies reçues** (RECUE-1, fiche 172 § 8) : celui de l'application, sous
+    /// **Le dossier des copies reçues** : celui de l'application, sous
     /// Android, où une vidéo partagée se copie ; aucun sur un bureau — les Téléchargements sont à
     /// l'utilisateur, Glucose n'y efface rien. Comme [`Self::telechargements`], seul le vrai
     /// lancement le donne.
@@ -65,7 +65,7 @@ pub struct Arrivees {
     pub posees: Vec<String>,
     /// Ce que les fichiers du dépôt en cours ont à dire d'eux (🐞 221) : un encodage changé, une coupe.
     pub remarques: Vec<String>,
-    /// **Les copies posées qui attendent leur original** (fiche 53 § 9), par numéro de
+    /// **Les copies posées qui attendent leur original**, par numéro de
     /// rapatriement.
     pub copies: apercu::Copies,
 }
@@ -167,7 +167,8 @@ impl GlucoseApp {
         let lot = crate::interactions::drop::Lot::de(&reste, recolte.recus.clone(), &recolte.liens)
             .en_apercu(recolte.apercu)
             .venu_de(recolte.origine.clone())
-            .avec_des_illisibles(recolte.illisibles);
+            .avec_des_illisibles(recolte.illisibles)
+            .avec_une_remarque(recolte.remarque.clone());
         let posees = self.deposer_le_lot(lot, origine, recolte.echec.as_deref());
         self.sonder();
         posees
@@ -183,7 +184,7 @@ impl GlucoseApp {
 }
 
 /// Un document de Glucose — de Glucose Rust ou de Glucose Tauri, qui partagent l'extension —, ou
-/// une copie de secours : l'ajouter en onglets la lit sans l'écrire (fiche 455).
+/// une copie de secours : l'ajouter en onglets la lit sans l'écrire.
 fn est_un_document(chemin: &std::path::Path) -> bool {
     crate::persist::copies::est_une_copie(chemin)
         || chemin

@@ -1,0 +1,16 @@
+[
+ {
+  "nom": "Un lien de Firefox — l'annexe passe pour un fichier",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": ".is_some_and(|(nom, _)| nom.len() > 1)",
+  "apres": ".is_some_and(|_| false)",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "moisson_238"]
+ },
+ {
+  "nom": "Un lien de Firefox — une lettre de lecteur passe pour une annexe",
+  "fichier": "crates/glucose-desktop/src/plateforme/moisson.rs",
+  "avant": ".is_some_and(|(nom, _)| nom.len() > 1)",
+  "apres": ".is_some()",
+  "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "moisson_238"]
+ }
+]

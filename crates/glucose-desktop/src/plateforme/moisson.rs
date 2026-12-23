@@ -85,14 +85,14 @@ pub struct Moisson {
     pub liens: Vec<String>,
     /// Où le curseur a lâché, en pixels physiques depuis le coin de la fenêtre — chaque pont le
     /// dit ainsi, Windows en convertissant ses pixels d'écran, Wayland en mettant les siens à
-    /// l'échelle (fiche 100).
+    /// l'échelle.
     ///
     /// C'est ce que le glisser-déposer de `winit` ne transmet pas, et pourquoi un fichier
     /// déposé se pose aujourd'hui au centre de l'écran — `interactions::drop` le dit
     /// lui-même : *« la position exacte viendra avec la couche `IDropTarget` propre au
     /// projet »*.
     pub ou: Option<(f64, f64)>,
-    /// **Un lot de nœuds** glissé depuis une autre fenêtre de Glucose (fiche 51 § 2) : il se
+    /// **Un lot de nœuds** glissé depuis une autre fenêtre de Glucose : il se
     /// colle là où l'on lâche, comme un `Ctrl+V`.
     pub lot: Option<Vec<u8>>,
     /// **Pourquoi l'image n'est pas venue**, quand ce dépôt est un repli (DEPOT-WEB-6) : le site
@@ -100,17 +100,17 @@ pub struct Moisson {
     /// liens sans un mot, et le compte-rendu disait même « 1 élément posé » — un échec annoncé
     /// comme une réussite.
     pub echec: Option<String>,
-    /// **Ce que porte cette moisson n'est qu'une copie**, que l'original remplacera s'il arrive
-    /// (fiche 53 § 9) : elle se pose à la taille qu'aura l'original. Le numéro est celui de leur
-    /// rapatriement.
+    /// **Ce que porte cette moisson n'est qu'une copie**, que l'original remplacera s'il arrive : elle se pose à la
+    /// taille qu'aura l'original. Le numéro est celui de leur rapatriement.
     pub apercu: Option<u64>,
-    /// L'adresse que le navigateur donne avec l'image, sa page le plus souvent : la photo la garde, et s'ouvre dessus
-    /// (fiche 462).
+    /// L'adresse que le navigateur donne avec l'image, sa page le plus souvent : la photo la garde, et s'ouvre dessus.
     pub origine: Option<String>,
     /// **Ce que le système a annoncé et qui n'a pas pu être lu** — un fichier partagé que son
     /// application n'a pas laissé ouvrir (PARTAGE-1) : il se compte dans le compte-rendu.
     pub illisibles: usize,
-    /// **La page d'une adresse collée** (fiche 202) : ce qu'elle dit d'elle-même. Son image,
+    /// Ce qu'il faut dire de ce qui est posé : un fichier venu seul quand plusieurs étaient glissés.
+    pub remarque: Option<String>,
+    /// **La page d'une adresse collée** : ce qu'elle dit d'elle-même. Son image,
     /// s'il en vient une, est dans [`Self::recus`].
     pub page: Option<super::sources::Apercu>,
 }
@@ -139,7 +139,7 @@ pub enum Depot {
         numero: Option<u64>,
         moisson: Box<Moisson>,
     },
-    /// **L'original d'une copie déjà posée** sous ce numéro (fiche 53 § 9) — ou rien, quand la
+    /// **L'original d'une copie déjà posée** sous ce numéro — ou rien, quand la
     /// copie était déjà la meilleure : c'est ce qui clôt l'attente.
     Ameliore { numero: u64, recu: Option<Recu> },
 }
@@ -153,6 +153,16 @@ impl Moisson {
             && self.lot.is_none()
             && self.illisibles == 0
     }
+}
+
+/// **Ce nom désigne-t-il l'annexe d'un autre fichier**, et non un fichier ? Firefox promet avec chaque lien un
+/// `titre.url:Zone.Identifier`, où Windows range d'où il vient : ce n'est pas une chose à poser.
+#[cfg(any(windows, test))]
+pub fn est_une_annexe(propose: &str) -> bool {
+    let dernier = propose.rsplit(['/', '\\']).next().unwrap_or(propose);
+    dernier
+        .split_once(':')
+        .is_some_and(|(nom, _)| nom.len() > 1)
 }
 
 /// **Le nom de fichier qu'on accepte de cette page**, et il ne peut désigner qu'un fichier.

@@ -1,17 +1,5 @@
 use super::*;
-
-/// Les données de Chromium, écrites comme il les écrit.
-fn donnees(paires: &[(&str, &str)]) -> Vec<u8> {
-    let mut corps = u32::try_from(paires.len()).unwrap().to_le_bytes().to_vec();
-    for texte in paires.iter().flat_map(|(genre, valeur)| [genre, valeur]) {
-        let mots: Vec<u16> = texte.encode_utf16().collect();
-        corps.extend(u32::try_from(mots.len()).unwrap().to_le_bytes());
-        corps.extend(mots.iter().flat_map(|m| m.to_le_bytes()));
-        corps.resize(corps.len().next_multiple_of(4), 0);
-    }
-    let taille = u32::try_from(corps.len()).unwrap().to_le_bytes();
-    [taille.to_vec(), corps].concat()
-}
+use crate::plateforme::chromium::{tests::donnees, ILLISIBLE, UN_ONGLET};
 
 fn lus(offre: &[(&str, Vec<u8>)]) -> Vec<PathBuf> {
     let offerts: Vec<String> = offre.iter().map(|(t, _)| t.to_string()).collect();
@@ -81,14 +69,4 @@ fn editeur_234_un_onglet_dit_comment_faire() {
     let offerts = un_fichier.each_ref().map(|(t, _)| t.to_string());
     let (m, _) = super::super::recolter(&offerts, |_| Some(un_fichier[0].1.clone()));
     assert_eq!(m.echec, None);
-}
-
-/// Des données coupées, ou qui annoncent plus qu'elles ne portent, ne rendent rien et n'arrêtent pas Glucose.
-#[test]
-fn editeur_234_des_donnees_coupees_ne_rendent_rien() {
-    let entieres = vscode();
-    for fin in 0..entieres.len() - 4 {
-        assert_eq!(donnee_de(&entieres[..fin], LISTE_DE_VSCODE), None, "{fin}");
-    }
-    assert_eq!(donnee_de(&[0xFF; 64], LISTE_DE_VSCODE), None);
 }

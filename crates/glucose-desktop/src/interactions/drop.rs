@@ -18,7 +18,7 @@
 //! 3. **le reste** — un lanceur : une tuile carrée, teintée par son extension, qui mène au
 //!    fichier.
 //!
-//! **Un dossier** devient son miroir ([`super::miroir_disque`], DISQUE-1, fiche 164) — un dossier
+//! **Un dossier** devient son miroir ([`super::miroir_disque`]) — un dossier
 //! de Glucose qui montre ce qu'il contient, lu un niveau à la fois ; un dossier qu'on ne peut pas
 //! lire reste une tuile qui y mène.
 //!
@@ -45,7 +45,9 @@ use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
 
 mod lisible;
+mod lot;
 mod rendu;
+pub(crate) use lot::Lot;
 use rendu::{avec_l_echec, avec_les_remarques, compte_rendu};
 
 /// Décalage entre deux nœuds d'un même lot, en unités monde — la cascade de Glucose Tauri.
@@ -125,64 +127,6 @@ fn accent_of(ext: &str) -> &'static str {
         .map_or("#1a1a2e", |index| ACCENT[index].1)
 }
 
-/// **Un lot à poser** : des fichiers, ce qu'une page a livré, des adresses — les raccourcis
-/// Internet déjà rangés parmi les adresses.
-pub(crate) struct Lot {
-    fichiers: Vec<PathBuf>,
-    recus: Vec<Recu>,
-    liens: Vec<String>,
-    /// Ce que le lot porte n'est qu'une copie, celle de ce rapatriement : elle se pose à la taille de son original.
-    apercu: Option<u64>,
-    /// L'adresse d'où viennent ses images, qu'elles gardent.
-    origine: Option<String>,
-    /// Ce que le système a annoncé et qui n'a pas pu être lu : rien à poser, mais un raté à
-    /// dire (PARTAGE-1).
-    illisibles: usize,
-}
-
-impl Lot {
-    /// **Un raccourci Internet est une adresse**, d'où qu'il vienne (DEPOT-WEB-2) : il rejoint
-    /// les liens, et se pose en carte qu'on peut suivre plutôt qu'en carte qui porte son nom de
-    /// fichier.
-    pub(crate) fn de(paths: &[PathBuf], recus: Vec<Recu>, liens: &[String]) -> Self {
-        let (fichiers, adresses) = moisson::lire_les_raccourcis(paths);
-        let (recus, adresses_recues) = moisson::separer_les_raccourcis(recus);
-        let liens = liens
-            .iter()
-            .cloned()
-            .chain(adresses)
-            .chain(adresses_recues)
-            .collect();
-        Self {
-            fichiers,
-            recus,
-            liens,
-            apercu: None,
-            origine: None,
-            illisibles: 0,
-        }
-    }
-
-    /// Ce lot n'est qu'une copie, que l'original remplacera (fiche 53 § 9).
-    pub(crate) fn en_apercu(self, apercu: Option<u64>) -> Self {
-        Self { apercu, ..self }
-    }
-
-    /// Ces images viennent de cette adresse.
-    pub(crate) fn venu_de(self, origine: Option<String>) -> Self {
-        Self { origine, ..self }
-    }
-
-    /// Ce lot compte aussi ce qui n'a pas pu être lu.
-    pub(crate) fn avec_des_illisibles(self, illisibles: usize) -> Self {
-        Self { illisibles, ..self }
-    }
-
-    fn attendus(&self) -> usize {
-        self.fichiers.len() + self.recus.len() + self.liens.len() + self.illisibles
-    }
-}
-
 /// Le nom d'un fichier, sans son chemin.
 pub(crate) fn file_name_of(path: &Path) -> String {
     path.file_name()
@@ -248,7 +192,7 @@ impl GlucoseApp {
     }
 
     /// **Pose ce lot en un geste**, rend compte, et rend les images posées — c'est par elles
-    /// qu'une copie montrée d'abord se retrouve quand son original arrive (fiche 53 § 9).
+    /// qu'une copie montrée d'abord se retrouve quand son original arrive.
     pub(crate) fn deposer_le_lot(
         &mut self,
         lot: Lot,
@@ -269,13 +213,14 @@ impl GlucoseApp {
         let (apercu, page) = (lot.apercu, lot.origine.clone());
         self.store.begin_live_edit();
         self.depot.remarques.clear();
+        self.depot.remarques.extend(lot.remarque.clone());
         let avant = self.depot.posees.len();
         let deja = self.store.ids_des_images(&board);
         let en_question = self.videos_en_question();
         let placed = self.poser_le_lot(&board, lot, origine);
         let posees = self.depot.posees.split_off(avant);
         self.retenir_l_adresse(&board, &posees, page.as_deref());
-        // Lâché sur un storyboard, le lot le remplit, une image par case vide (P2, fiche 66) —
+        // Lâché sur un storyboard, le lot le remplit, une image par case vide —
         // dans le même geste, qu'un seul `Ctrl+Z` défait.
         let neuves: Vec<String> = self
             .store
@@ -285,7 +230,7 @@ impl GlucoseApp {
             .collect();
         self.store.ajuster_dans_les_cases(&board, &neuves);
         match apercu {
-            // L'original qui prendra sa place sera le même pas : un seul `Ctrl+Z` (fiche 462).
+            // L'original qui prendra sa place sera le même pas : un seul `Ctrl+Z`.
             Some(numero) => self.store.end_live_edit_etiquete(Etiquette::Depot(numero)),
             None => self.store.end_live_edit(),
         }
@@ -346,7 +291,7 @@ impl GlucoseApp {
     /// Elle s'écrit en Markdown `[adresse](adresse)`, et non en texte nu : `links::url_at`
     /// ne suit que ce que la syntaxe désigne comme un lien, et une adresse écrite nue
     /// resterait du texte que `Ctrl`+clic ignore. Poser un lien qui ne s'ouvre pas serait un
-    /// bouton qui ment (fiche 05 § 5.4), sous la forme d'une carte.
+    /// bouton qui ment, sous la forme d'une carte.
     pub(crate) fn place_link(&mut self, board: &str, adresse: &str, (x, y): (f64, f64)) -> String {
         let aid = self.store.generate_id("text");
         // La fabrique **mesure** la carte : une adresse longue se dessinerait sur trois lignes
@@ -369,7 +314,7 @@ impl GlucoseApp {
     fn place_dropped(&mut self, board: &str, path: &Path, (x, y): (f64, f64)) -> bool {
         let name = file_name_of(path);
 
-        // 0. Un dossier : son miroir (DISQUE-1, fiche 164) ; illisible, la tuile qui y mène.
+        // 0. Un dossier : son miroir ; illisible, la tuile qui y mène.
         if path.is_dir() && self.poser_un_miroir(board, path, (x, y)) {
             return true;
         }

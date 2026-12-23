@@ -61,7 +61,7 @@
  },
  {
   "nom": "VS Code — le calage sur quatre octets est oublié",
-  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
   "avant": "taille.next_multiple_of(4)",
   "apres": "taille",
   "cmd": [
@@ -91,9 +91,110 @@
  },
  {
   "nom": "VS Code — toute page passe pour VS Code",
-  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
-  "avant": "if de_vscode { UN_ONGLET }",
-  "apres": "if true { UN_ONGLET }",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
+  "avant": "    if donnee_de(donnees, LISTE_DE_VSCODE).is_some() {",
+  "apres": "    if true || donnee_de(donnees, LISTE_DE_VSCODE).is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — une autre machine se laisse nommer",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
+  "avant": "strip_prefix(\"file:///\")",
+  "apres": "strip_prefix(\"file://\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — une lettre de lecteur n'est plus exigée",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
+  "avant": "(un_lecteur && suite",
+  "apres": "(suite",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — un flux caché dans un nom passe",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
+  "avant": "\":*?\\\"<>|\"",
+  "apres": "\"*?\\\"<>|\"",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — un lien se suit",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
+  "avant": "std::fs::symlink_metadata(etape)",
+  "apres": "std::fs::metadata(etape)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — un autre contenu passe",
+  "fichier": "crates/glucose-desktop/src/plateforme/chromium.rs",
+  "avant": "        && lu == contenu",
+  "apres": "        && lu.len() == contenu.len()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — un lecteur réseau se touche",
+  "fichier": "crates/glucose-desktop/src/plateforme/depot_windows/editeur.rs",
+  "avant": "sur_un_disque_d_ici(chemin) && regarder(chemin)",
+  "apres": "regarder(chemin)",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code, Windows — les fichiers manquants se taisent",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "        self.depot.remarques.extend(lot.remarque.clone());\n",
+  "apres": "",
   "cmd": [
    "cargo",
    "test",

@@ -70,6 +70,7 @@
 //! lit des formats et copie des octets ; il ne juge de rien.
 
 mod bmp;
+mod editeur;
 mod essais;
 mod formats;
 mod image;
@@ -165,9 +166,9 @@ struct Cible {
     vers: Sender<Depot>,
     /// De quoi la réveiller quand une image rapatriée arrive après coup.
     reveil: super::Reveil,
-    /// La fenêtre : la moisson dit où l'on a lâché dans **ses** pixels (fiche 100).
+    /// La fenêtre : la moisson dit où l'on a lâché dans **ses** pixels.
     fenetre: isize,
-    /// L'image du glisser, montrée aussi au-dessus de cette fenêtre (fiche 156).
+    /// L'image du glisser, montrée aussi au-dessus de cette fenêtre.
     image: image::Image,
 }
 
@@ -180,7 +181,7 @@ impl IDropTarget_Impl for Cible_Impl {
         ou: &POINTL,
         effet: *mut DROPEFFECT,
     ) -> WinResult<()> {
-        // Un glisser parti de cette fenêtre n'y revient pas en copie (fiche 51 § 2).
+        // Un glisser parti de cette fenêtre n'y revient pas en copie.
         let accepte = !super::glisser_windows::part_d_ici()
             && donnees.as_ref().is_some_and(porte_quelque_chose);
         let dit = ecrire_effet(effet, accepte);
@@ -227,7 +228,7 @@ impl IDropTarget_Impl for Cible_Impl {
         }
         let (mut recolte, sorte) = recolter(objet);
         // `POINTL` est en pixels de l'écran ; la moisson porte ceux de la fenêtre, comme sous
-        // Wayland (fiche 100) — l'application n'a qu'une grandeur à lire.
+        // Wayland — l'application n'a qu'une grandeur à lire.
         let mut point = POINT { x: ou.x, y: ou.y };
         // SAFETY : la fenêtre de cette cible vit autant qu'elle ; `point` vit pendant l'appel.
         let _ = unsafe { ScreenToClient(HWND(self.this.fenetre as *mut _), &mut point) };
@@ -241,7 +242,7 @@ impl IDropTarget_Impl for Cible_Impl {
             }
             return Ok(());
         }
-        if !recolte.est_vide() {
+        if !recolte.est_vide() || recolte.echec.is_some() {
             // Le récepteur peut avoir disparu si la fenêtre se ferme pendant un dépôt : ce
             // n'est pas une panne, c'est la fin.
             let pose = Depot::Pose {
@@ -316,6 +317,12 @@ fn recolter(objet: &IDataObject) -> (Moisson, Sorte) {
         };
         return (m, Sorte::Contenu);
     }
+    // Un éditeur livre une copie de son fichier, à qui sait la demander ; l'adresse à côté dit où est le vrai.
+    let annonce = editeur::fichier_annonce(objet);
+    let est_annonce = annonce.is_some();
+    if let Some(m) = annonce.and_then(|a| editeur::recolter(objet, a)) {
+        return (m, Sorte::Contenu);
+    }
     // **Un raccourci promis passe APRES le bitmap** (DEPOT-WEB-2). Glisser une epingle depuis
     // Pinterest fait promettre a Chrome un `.url` -- une adresse habillee en fichier, le
     // format le plus pauvre qui soit. Le prendre au deuxieme rang faisait passer une adresse
@@ -333,6 +340,16 @@ fn recolter(objet: &IDataObject) -> (Moisson, Sorte) {
     // taille ou elle l'affichait --, des raccourcis, une adresse. S'il y a mieux a rapatrier,
     // c'est le pont qui le cherchera.
     let bitmap = bitmap_pose(objet);
+    let rien_d_autre = est_annonce || (promis.is_empty() && adresses(objet).is_empty());
+    if bitmap.is_empty() && rien_d_autre {
+        if let Some(raison) = editeur::refus(objet, est_annonce) {
+            let m = Moisson {
+                echec: Some(raison.to_string()),
+                ..Moisson::default()
+            };
+            return (m, Sorte::Contenu);
+        }
+    }
     let repli = if !bitmap.is_empty() {
         Moisson {
             recus: bitmap,
@@ -434,6 +451,7 @@ fn fichiers_promis(objet: &IDataObject) -> Vec<Recu> {
     let contenus = format_enregistre("FileContents");
     noms.into_iter()
         .enumerate()
+        .filter(|(_, nom)| !moisson::est_une_annexe(nom))
         .filter_map(|(rang, nom)| {
             let octets = octets_du_promis(objet, contenus, rang as i32)?;
             Recu::nouveau(&nom, octets)
@@ -528,27 +546,22 @@ fn lire_le_flux(flux: &IStream) -> Option<Vec<u8>> {
 
 /// L'adresse seule, quand la page ne promet aucun contenu.
 fn adresses(objet: &IDataObject) -> Vec<String> {
-    for format in [
+    let formats = [
         format_enregistre("UniformResourceLocatorW"),
         CF_UNICODETEXT.0,
-    ] {
-        if format == 0 {
-            continue;
-        }
-        let Some(mut medium) = tirer(objet, format, TYMED_HGLOBAL, -1) else {
-            continue;
-        };
-        let texte = unsafe {
-            let lu = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.texte_large());
-            ReleaseStgMedium(&mut medium);
-            lu
-        };
-        if let Some(texte) = texte {
-            let net = texte.trim().to_string();
-            if !net.is_empty() {
-                return vec![net];
-            }
-        }
-    }
-    Vec::new()
+    ];
+    let premiere = formats.into_iter().find_map(|f| adresse_large(objet, f));
+    premiere.into_iter().collect()
+}
+
+/// Le texte large de ce format, sans ses blancs autour ; rien, s'il est vide.
+fn adresse_large(objet: &IDataObject, format: u16) -> Option<String> {
+    let mut medium = tirer(objet, format, TYMED_HGLOBAL, -1)?;
+    let texte = unsafe {
+        let lu = Bloc::prendre(medium.u.hGlobal).map(|bloc| bloc.texte_large());
+        ReleaseStgMedium(&mut medium);
+        lu
+    }?;
+    let net = texte.trim();
+    (!net.is_empty()).then(|| net.to_string())
 }

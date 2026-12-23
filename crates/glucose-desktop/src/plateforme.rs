@@ -65,6 +65,12 @@ pub mod telechargements;
 pub mod video;
 pub mod websocket;
 
+/// Ce qu'un programme bâti sur Chromium glisse, commun à Windows et à Linux.
+#[cfg(any(
+    windows,
+    all(unix, not(any(target_os = "macos", target_os = "android")))
+))]
+mod chromium;
 #[cfg(windows)]
 mod depot_windows;
 #[cfg(windows)]

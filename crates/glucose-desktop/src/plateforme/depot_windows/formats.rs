@@ -1,7 +1,7 @@
 //! **Ce qu'un objet de dépôt porte, et comment on le lui demande** (DEPOT-WEB-1).
 //!
 //! Extrait de [`super::depot_windows`], qui portait la cible de dépôt **et** la lecture des
-//! formats : deux raisons de changer, et sept cents lignes là où la fiche 05 en admet six
+//! formats : deux raisons de changer, et sept cents lignes là où un fichier en admet six
 //! cents. La coupure tombe là où la nature du travail change — là-bas on décide ce qu'un dépôt
 //! devient, ici on lit des octets que Windows a posés.
 //!
@@ -88,7 +88,7 @@ fn dire_les_adresses(objet: &IDataObject, format: u16) {
 }
 
 /// Les octets d'un format lisible en mémoire globale, ou rien.
-fn octets_du_format(objet: &IDataObject, format: u16) -> Vec<u8> {
+pub(super) fn octets_du_format(objet: &IDataObject, format: u16) -> Vec<u8> {
     use windows::Win32::System::Com::TYMED_HGLOBAL;
     let Some(mut medium) = tirer(objet, format, TYMED_HGLOBAL, -1) else {
         return Vec::new();
@@ -100,7 +100,7 @@ fn octets_du_format(objet: &IDataObject, format: u16) -> Vec<u8> {
     }
 }
 
-/// **Les adresses de l'image glissée**, que la page a écrites dans sa balise (fiche 464).
+/// **Les adresses de l'image glissée**, que la page a écrites dans sa balise.
 pub(super) fn images_de_la_page(objet: &IDataObject) -> Vec<String> {
     let html = octets_du_format(objet, format_enregistre("HTML Format"));
     sources::image_du_fragment(&sources::fragment_de_windows(&html))
@@ -267,7 +267,7 @@ impl Drop for Bloc {
     }
 }
 
-/// **Le lot de nœuds qu'une autre fenêtre de Glucose glisse** (fiche 51 § 2), sous le format
+/// **Le lot de nœuds qu'une autre fenêtre de Glucose glisse**, sous le format
 /// et dans l'enveloppe du presse-papiers.
 pub(crate) fn lot_porte(objet: &IDataObject) -> Option<Vec<u8>> {
     let format = u16::try_from(crate::plateforme::presse_papiers::format_du_lot().ok()?).ok()?;
