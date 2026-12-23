@@ -8,12 +8,14 @@
 //!   ou un fichier caché ne se lisent pas. Sans fichier nommé, rien ne se demande.
 //! * **Hors du fil de l'écran** : un canevas énorme, ou un disque lent, ne fige rien.
 
+use super::sujets::Contenu;
 use crate::app::GlucoseApp;
 use crate::interactions::drop::file_name_of;
 use crate::interactions::miroir_disque::atelier::markdown_du_fichier;
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::file_kind;
 use glucose_core::persist::json_canvas::{self, Canevas, FichierNomme, Ne};
+use glucose_core::store::Reponses;
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
@@ -251,10 +253,10 @@ impl GlucoseApp {
             import.en_vol = None;
             match rendu {
                 Ok(Rendu::Canevas(c, _)) if c.fichiers.is_empty() => {
-                    self.poser_le_canevas(c, Vec::new());
+                    self.faire_entrer_le_canevas(c, Vec::new());
                 }
                 Ok(Rendu::Canevas(c, d)) => import.en_attente = Some((c, d)),
-                Ok(Rendu::Pret(c, nes)) => self.poser_le_canevas(c, nes),
+                Ok(Rendu::Pret(c, nes)) => self.faire_entrer_le_canevas(c, nes),
                 Err(e) => {
                     let nom = self.nom_du_canevas();
                     self.dire_de_l_import(format!("« {nom} » n'a pas pu s'importer : {e}"));
@@ -310,9 +312,18 @@ impl GlucoseApp {
         });
     }
 
-    /// **Le pose dans un onglet neuf**, en un geste, et dit ce qui est venu et ce qui n'a pas pu.
-    fn poser_le_canevas(&mut self, c: Canevas, mut nes: Vec<Ne>) {
+    fn faire_entrer_le_canevas(&mut self, c: Canevas, nes: Vec<Ne>) {
         let nom = self.nom_du_canevas();
+        self.faire_entrer(nom, Contenu::Canevas(Box::new(c), nes));
+    }
+
+    /// **Le pose dans un onglet neuf**, en un geste, et dit ce qui est venu et ce qui n'a pas pu.
+    pub(super) fn poser_le_canevas(
+        &mut self,
+        (c, mut nes): (Canevas, Vec<Ne>),
+        nom: &str,
+        reponses: &Reponses,
+    ) {
         let mut photos = 0;
         for ne in &mut nes {
             if let Ne::Photo(img) = ne {
@@ -322,12 +333,15 @@ impl GlucoseApp {
             }
         }
         let omis = c.omis.clone();
-        let projet = c.en_document(&nom, nes);
+        let projet = c.en_document(nom, nes);
         let autres = projet.nombre_d_annotations();
         let renderer = &self.renderer;
-        self.store.importer_un_document(projet, &nom, |tableaux| {
+        let entre = (self.store).importer_un_document(projet, nom, reponses, |tableaux| {
             crate::interactions::resize::ajuster_les_cartes(tableaux, renderer);
         });
+        if entre.is_err() {
+            return self.dire_de_l_import(super::sujets::pas_entre(nom));
+        }
         // Un canevas ne dit pas où l'on regardait : on montre tout ce qui vient d'arriver.
         self.cadrer(false);
         let mut m = format!(

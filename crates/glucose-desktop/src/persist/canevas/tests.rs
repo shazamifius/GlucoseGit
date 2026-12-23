@@ -226,9 +226,9 @@ fn canevas_503_la_racine_se_reconnait_a_ses_fichiers() {
     assert_eq!(dossier_propose(&carte, &fichiers[..1]), d.join("Cours"));
 }
 
-/// **Un domaine que le canevas nomme rejoint celui d'ici** : deux domaines n'ont jamais le même nom.
+/// **Un domaine que le canevas nomme ne rejoint celui d'ici qu'après un « oui »** (fiche 504).
 #[test]
-fn canevas_503_un_domaine_rejoint_celui_d_ici() {
+fn canevas_504_un_domaine_du_meme_nom_se_demande() {
     let (racine, _) = coffre("canevas-domaine", "");
     let canevas = racine.join("Domaines.canvas");
     let n = |id: &str, nom: &str| {
@@ -246,8 +246,16 @@ fn canevas_503_un_domaine_rejoint_celui_d_ici() {
     let mut app = GlucoseApp::new();
     let ici = (app.store).creer_un_domaine("eau", ("#123".into(), "E".into()), 5);
     let ici = ici.expect("un domaine");
+    let avant = app.store.project.clone();
     app.importer_un_canevas(&canevas);
     attendre(&mut app);
+    app.suivre_les_imports();
+    let Some((q, Suite::Sujets)) = &app.ui.question else {
+        panic!("la question des sujets");
+    };
+    assert!(q.texte.contains("• Eau") && !q.texte.contains("Feu"));
+    assert_eq!(app.store.project, avant, "rien avant la réponse");
+    app.repondre_a_la_question(Some(Reponse::Oui));
     let noms: Vec<&str> = (app.store.project.domains.iter())
         .map(|d| d.name.as_str())
         .collect();
@@ -290,4 +298,70 @@ fn canevas_503_la_demesure_se_refuse() {
     let nes = lire_les_fichiers(&mut c, Some(&racine));
     assert_eq!(nes.len(), n, "chaque nœud reste");
     assert!(c.omis[TROP_DE_TEXTE] >= 4);
+}
+
+/// **De vrais coffres d'Obsidian** (fiche 504) : `GLUCOSE_COFFRES` nomme un dossier où l'on en a mis, chacun
+/// dans le sien. Chaque canevas s'importe par le vrai chemin ; ce qui entre, et ce qui se dit, s'imprime.
+///
+///   GLUCOSE_COFFRES=<dossier> cargo test -p glucose-desktop --lib -- --ignored --nocapture vrais_coffres
+#[test]
+#[ignore = "lit des coffres qu'on lui donne"]
+fn canevas_504_vrais_coffres() {
+    let racine = PathBuf::from(std::env::var("GLUCOSE_COFFRES").expect("GLUCOSE_COFFRES"));
+    let (mut a_voir, mut canevas) = (vec![racine.clone()], Vec::new());
+    while let Some(d) = a_voir.pop() {
+        for e in fs::read_dir(d).expect("lisible").flatten() {
+            let chemin = e.path();
+            if chemin.is_dir() {
+                a_voir.push(chemin);
+            } else if est_un_canevas(&chemin) {
+                canevas.push(chemin);
+            }
+        }
+    }
+    canevas.sort();
+    for chemin in canevas {
+        let mut app = GlucoseApp::new();
+        let debut = std::time::Instant::now();
+        app.importer_un_canevas(&chemin);
+        attendre(&mut app);
+        let dossier = question(&app).map(|q| q.texte.clone());
+        if dossier.is_some() {
+            app.repondre_a_la_question(Some(LIRE));
+            attendre(&mut app);
+        }
+        let duree = debut.elapsed().as_millis();
+        println!(
+            "== {}",
+            chemin.strip_prefix(&racine).expect("dedans").display()
+        );
+        println!(
+            "   {duree} ms · {}",
+            app.ui.toast_message().unwrap_or("RIEN DIT")
+        );
+        if let Some(d) = dossier.as_deref().and_then(|t| t.lines().nth(2)) {
+            println!(
+                "   lus dans {}",
+                d.trim_start_matches(&*racine.to_string_lossy())
+            );
+        }
+        let b = app.store.active_board().expect("un tableau");
+        let compte = |f: fn(&Annotation) -> bool| b.annotations.iter().filter(|a| f(a)).count();
+        println!(
+            "   {} textes, {} post-it, {} membranes, {} flèches, {} photos",
+            compte(|a| matches!(a, Annotation::Text { .. })),
+            compte(|a| matches!(a, Annotation::Sticky { .. })),
+            compte(|a| matches!(a, Annotation::Membrane { .. })),
+            compte(|a| matches!(a, Annotation::Arrow { .. })),
+            b.images.len()
+        );
+        for a in &b.annotations {
+            if let Annotation::Sticky {
+                text, source_file, ..
+            } = a
+            {
+                println!("   tuile « {text} » → {}", source_file.is_some());
+            }
+        }
+    }
 }

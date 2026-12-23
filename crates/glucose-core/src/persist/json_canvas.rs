@@ -187,16 +187,22 @@ fn de_glucose<'a>(v: &'a Valeur, cle: &str) -> Option<&'a str> {
     v.champ("glucose")?.texte(cle)
 }
 
-/// Les domaines et la date que Glucose a écrits avec ce nœud. Un domaine s'y nomme : son nom lui sert
-/// d'identité jusqu'à ce que le document le reçoive.
+/// **L'identité d'un domaine de la carte** : celle de sa naissance si Glucose l'a écrite (DOM-5), sinon
+/// son nom — il naîtra dans le document qui le reçoit.
+fn identite(d: &Valeur) -> Option<String> {
+    let dite = d.texte("naissance").filter(|n| !n.is_empty());
+    dite.or_else(|| d.texte("nom")).map(str::to_string)
+}
+
+/// Les domaines et la date que Glucose a écrits avec ce nœud.
 fn le_sens(v: &Valeur, a: &mut Annotation) {
     let Some(g) = v.champ("glucose") else {
         return;
     };
     for d in g.liste("domaines") {
-        if let (Some(nom), Some(poids)) = (d.texte("nom"), d.nombre("poids")) {
+        if let (Some(domain_id), Some(poids)) = (identite(d), d.nombre("poids")) {
             a.domains_mut().push(DomainAssignment {
-                domain_id: nom.to_string(),
+                domain_id,
                 weight: poids.clamp(0.0, 1.0),
             });
         }
@@ -214,13 +220,13 @@ fn le_catalogue(v: &Valeur) -> Vec<Domain> {
     let liste = v.champ("glucose").map_or(&[][..], |g| g.liste("domaines"));
     let mut lus = BTreeMap::new();
     for d in liste {
-        if let Some(nom) = d.texte("nom") {
-            lus.entry(nom).or_insert_with(|| Domain {
-                id: nom.to_string(),
+        if let (Some(id), Some(nom)) = (identite(d), d.texte("nom")) {
+            lus.entry(id.clone()).or_insert_with(|| Domain {
+                id,
                 name: nom.to_string(),
                 color: d.texte("couleur").unwrap_or("#888888").to_string(),
                 icon: d.texte("signe").unwrap_or_default().to_string(),
-                defini_a: 0,
+                defini_a: d.entier("le").unwrap_or(0),
             });
         }
     }

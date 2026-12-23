@@ -115,6 +115,8 @@ pub enum Suite {
     Reglages,
     /// Où lire les fichiers que nomme un canevas d'Obsidian (fiche 503).
     Canevas,
+    /// Un domaine importé porte un nom d'ici : le même sujet ? (fiche 504)
+    Sujets,
     /// **Réparer un fichier abîmé ?** (fiche 334)
     Reparer,
     /// **Garder, enregistrer ailleurs ou supprimer cette copie de secours ?** (fiche 455)

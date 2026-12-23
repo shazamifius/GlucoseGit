@@ -306,24 +306,6 @@
   ]
  },
  {
-  "nom": "503 — deux domaines du même nom",
-  "fichier": "crates/glucose-core/src/store/importer.rs",
-  "avant": "id == name && cle_de_domaine",
-  "apres": "false && cle_de_domaine",
-  "cmd": [
-   "nix",
-   "develop",
-   "-c",
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "--",
-   "canevas_503"
-  ]
- },
- {
   "nom": "503 — la photo se pose par son coin",
   "fichier": "crates/glucose-core/src/persist/json_canvas.rs",
   "avant": "c.x, c.y, r.width",

@@ -338,6 +338,7 @@ impl GlucoseApp {
         // Les copies de secours qu'ils ont laissées, à garder ou non (fiche 455).
         self.suivre_les_copies();
         self.suivre_le_canevas_importe();
+        self.suivre_les_imports();
         self.suivre_la_sortie();
     }
 

@@ -18,6 +18,7 @@
 //! nœuds que par la géométrie — c'est déjà vrai d'une membrane de Glucose à l'œil.
 
 use crate::geometry::Rect;
+use crate::store::lignee_de;
 use crate::types::{Annotation, Board, Domain, DomainAssignment, TemporalAnchor};
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -52,8 +53,11 @@ fn a_nous(
 ) -> String {
     let nom = |d: &DomainAssignment| {
         let n = catalogue.iter().find(|c| c.id == d.domain_id)?;
-        let nom = chaine(&n.name);
-        Some(format!("{{\"nom\":{nom},\"poids\":{}}}", d.weight))
+        let [nom, ne] = [&n.name, &lignee_de(n)].map(|t| chaine(t));
+        Some(format!(
+            "{{\"nom\":{nom},\"naissance\":{ne},\"poids\":{}}}",
+            d.weight
+        ))
     };
     let portes: Vec<String> = domaines.iter().filter_map(nom).collect();
     if !portes.is_empty() {
@@ -227,7 +231,8 @@ pub fn du_tableau(
         .filter(|d| assignes(&d.id))
         .map(|d| {
             let [n, c, s] = [&d.name, &d.color, &d.icon].map(|t| chaine(t));
-            format!("{{\"nom\":{n},\"couleur\":{c},\"signe\":{s}}}")
+            let (ne, le) = (chaine(&lignee_de(d)), d.defini_a);
+            format!("{{\"nom\":{n},\"naissance\":{ne},\"le\":{le},\"couleur\":{c},\"signe\":{s}}}")
         })
         .collect();
     let ecrits = noeuds.len() + aretes.len();

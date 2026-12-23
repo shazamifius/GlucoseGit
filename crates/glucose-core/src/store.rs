@@ -95,6 +95,7 @@ pub use aligner::{Bord, Rangee};
 pub use annotations::Reglage;
 pub use domains::{cle_de_domaine, lignee_de, DomainPatch};
 pub use groupe::Depart;
+pub use importer::{Homonyme, Reponses, Sujet};
 pub use journal::UNDO_DEPTH;
 pub use lot::{inventaire, Inventaire, Provenance};
 pub use membranes::Emport;

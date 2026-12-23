@@ -211,11 +211,7 @@ fn canevas_7_ecrit_par_glucose_puis_relu_rien_ne_se_perd() {
         nes.push(f.en_texte(texte, miroir));
     }
     let relu = c.en_document("Cours", nes);
-    // Un domaine s'y nomme : son nom est son identité.
-    for d in &mut p.domains {
-        d.id.clone_from(&d.name);
-        d.defini_a = 0;
-    }
+    // Sa naissance et sa date reviennent avec lui (fiche 504) : c'est le même sujet.
     assert_eq!(relu.domains, p.domains);
     let (b, r) = (&p.boards[0], &relu.boards[0]);
     assert_eq!(b.annotations.len(), r.annotations.len());
@@ -243,14 +239,14 @@ fn canevas_7_ecrit_par_glucose_puis_relu_rien_ne_se_perd() {
 fn un_document() -> Project {
     let mut p = Project::new("Cours");
     p.domains = vec![Domain {
-        id: "eau, \"la\" vraie".into(),
+        id: "eau@7 \"née\"".into(),
         name: "eau, \"la\" vraie".into(),
         color: "#0af".into(),
         icon: "E".into(),
         defini_a: 7,
     }];
     let eau = |weight| {
-        let domain_id = "eau, \"la\" vraie".to_string();
+        let domain_id = "eau@7 \"née\"".to_string();
         vec![DomainAssignment { domain_id, weight }]
     };
     let r = |x, y| Rect::new(x, y, 200.0, 80.0);
@@ -344,4 +340,31 @@ fn canevas_8_seul_notre_en_tete_se_retire() {
     ] {
         assert_eq!(crate::copie_md::sans_en_tete(autre), autre);
     }
+}
+
+/// **Deux domaines du même nom ne se confondent pas dans la carte** : chacun y garde sa naissance. Et une
+/// carte écrite ailleurs, qui ne porte que des noms, se lit toujours.
+#[test]
+fn canevas_504_la_carte_garde_les_naissances() {
+    let mut p = un_document();
+    let mut jumeau = p.domains[0].clone();
+    jumeau.id = "domain-4".into();
+    jumeau.defini_a = 9;
+    p.domains.push(jumeau);
+    p.boards[0].annotations[0].domains_mut()[0].domain_id = "domain-4".into();
+    let ecrit = crate::copie_md::arbre(&p);
+    let carte = ecrit
+        .iter()
+        .find_map(|f| f.contenu.texte().filter(|t| t.starts_with('{')));
+    let c = lu(carte.expect("la carte"));
+    let ids: Vec<&str> = c.domaines.iter().map(|d| d.id.as_str()).collect();
+    let ne_d_avant = "eau, \"la\" vraie@9";
+    assert_eq!(ids, [ne_d_avant, "eau@7 \"née\""]);
+    let m = c.tableau.annotation("m").expect("la membrane");
+    assert_eq!(m.domains()[0].domain_id, ne_d_avant);
+
+    let nu = r##"{"nodes":[{"id":"a","type":"text","text":"t","x":0,"y":0,"width":9,"height":9,"glucose":{"domaines":[{"nom":"Eau","poids":1}]}}],"glucose":{"domaines":[{"nom":"Eau"}]}}"##;
+    let c = lu(nu);
+    assert_eq!((&*c.domaines[0].id, &*c.domaines[0].name), ("Eau", "Eau"));
+    assert_eq!(c.tableau.annotations[0].domains()[0].domain_id, "Eau");
 }

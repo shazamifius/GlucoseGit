@@ -26,7 +26,7 @@
 //! compilation ici, au lieu de laisser passer un identifiant non renommé.
 
 use super::boards::racines;
-use super::domains::cle_de_domaine;
+use super::domains::for_each_assignment_list;
 use super::journal::{Edit, Slot, Whole};
 use super::Store;
 use crate::types::{
@@ -34,6 +34,11 @@ use crate::types::{
     Project, StoryboardPanel,
 };
 use std::collections::HashMap;
+
+mod sujets;
+
+use sujets::{ranger, Accueil};
+pub use sujets::{Homonyme, Reponses, Sujet};
 
 /// L'ancien identifiant de chaque élément importé, et le nouveau.
 ///
@@ -84,14 +89,19 @@ impl Store {
     /// s'appellent « `nom` — leur nom ».
     ///
     /// `preparer` reçoit ses tableaux sous leurs noms définitifs, avant que le geste ne les scelle.
+    ///
+    /// **Rien n'entre tant qu'un nom de domaine attend une réponse** ([`sujets`]) : ces noms sont
+    /// rendus, et le document n'a pas changé.
     pub fn importer_un_document(
         &mut self,
         mut doc: Project,
         nom: &str,
+        reponses: &Reponses,
         preparer: impl FnOnce(&mut [Board]),
-    ) -> Vec<String> {
+    ) -> Result<Vec<String>, Vec<Homonyme>> {
+        let sorts = self.accueillir(&doc.domains, reponses)?;
         let onglets_du_doc = racines(&doc.boards);
-        let renommage = self.renommer_le_document(&mut doc);
+        let (renommage, entrants) = self.renommer_le_document(&mut doc, sorts);
         preparer(&mut doc.boards);
         let onglets: Vec<String> = onglets_du_doc
             .iter()
@@ -107,10 +117,7 @@ impl Store {
             }
         }
         let mut edits = Vec::new();
-        for domaine in doc.domains {
-            if self.project.domains.iter().any(|d| d.id == domaine.id) {
-                continue; // Il est déjà ici.
-            }
+        for domaine in entrants {
             edits.push(Edit::Domain {
                 slot: Slot::inserted(self.project.domains.len(), domaine.clone()),
             });
@@ -129,31 +136,28 @@ impl Store {
             });
         }
         self.record_as_one_gesture(edits);
-        onglets
+        Ok(onglets)
     }
 
-    /// Renomme tout ce que le document porte, puis fait suivre chaque référence.
-    fn renommer_le_document(&mut self, doc: &mut Project) -> Renommage {
+    /// Renomme tout ce que le document porte, puis fait suivre chaque référence. Rend aussi ceux de
+    /// ses domaines qui entrent ici.
+    fn renommer_le_document(
+        &mut self,
+        doc: &mut Project,
+        sorts: Vec<Accueil>,
+    ) -> (Renommage, Vec<Domain>) {
         let mut r = Renommage::default();
-        for d in &mut doc.domains {
-            let Domain {
-                id,
-                name,
-                color: _,
-                icon: _,
-                defini_a: _,
-            } = d;
-            // Son nom pour toute identité (un canevas, [`crate::persist::json_canvas`]) : c'est celui qui
-            // le porte ici, puisque deux domaines n'ont jamais le même nom (DOM-4).
-            let cle = cle_de_domaine(name);
-            let meme = |x: &&Domain| id == name && cle_de_domaine(&x.name) == cle;
-            match self.project.domains.iter().find(meme) {
-                Some(ici) => {
-                    let ici = ici.id.clone();
-                    r.0.insert(std::mem::replace(id, ici.clone()), ici);
+        let mut entrants = Vec::new();
+        for (d, sort) in doc.domains.iter().zip(sorts) {
+            let ici = match sort {
+                Accueil::Rejoint(id) => id,
+                Accueil::Entre(entrant) => {
+                    let id = entrant.id.clone();
+                    entrants.push(entrant);
+                    id
                 }
-                None => r.nommer(self, "domain", id),
-            }
+            };
+            r.0.insert(d.id.clone(), ici);
         }
         for b in &mut doc.boards {
             self.nommer_le_tableau(&mut r, b);
@@ -161,7 +165,10 @@ impl Store {
         for b in &mut doc.boards {
             suivre_dans_le_tableau(&r, b);
         }
-        r
+        let catalogue = self.project.domains.iter().chain(&entrants);
+        let catalogue: Vec<Id> = catalogue.map(|d| d.id.clone()).collect();
+        for_each_assignment_list(doc, |portes| ranger(portes, &catalogue));
+        (r, entrants)
     }
 
     /// Premier passage : un nom neuf pour le tableau et pour chaque élément qu'il porte.

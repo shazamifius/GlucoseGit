@@ -76,6 +76,8 @@ pub struct Disque {
     pub copies: super::copies::Copies,
     /// **Le canevas d'Obsidian qu'on importe** (fiche 503).
     pub canevas_importe: super::canevas::Import,
+    /// Les documents lus, dont un nom de domaine attend une réponse (fiche 504).
+    pub imports: super::sujets::Imports,
     /// Les documents dont une copie part hors de Glucose.
     pub sortie: super::documents::sortir::EnRoute,
     /// Où naissent les brouillons, où se gardent les textes en cours de frappe et le souvenir
@@ -160,6 +162,7 @@ impl Disque {
             reparation: Default::default(),
             copies: Default::default(),
             canevas_importe: Default::default(),
+            imports: Default::default(),
             sortie: None,
             brouillons: PathBuf::new(),
             documents: PathBuf::new(),

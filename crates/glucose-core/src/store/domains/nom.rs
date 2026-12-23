@@ -39,7 +39,7 @@ pub fn cle_de_domaine(nom: &str) -> String {
 }
 
 /// Le nom tel qu'on l'écrit, sans ses blancs en trop.
-fn nom_propre(nom: &str) -> String {
+pub(in crate::store) fn nom_propre(nom: &str) -> String {
     nom.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
@@ -47,6 +47,12 @@ fn nom_propre(nom: &str) -> String {
 pub(super) fn ne_d_avant(id: &str) -> bool {
     id.strip_prefix("domain-")
         .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// **Un domaine dont on ne connaît que le nom**, qui lui sert d'identifiant : un canevas écrit ailleurs
+/// ([`crate::persist::json_canvas`]). Il n'est né nulle part ; deux comme lui ne sont pas le même sujet.
+pub(in crate::store) fn sans_naissance(d: &Domain) -> bool {
+    d.id == d.name && !ne_d_avant(&d.id)
 }
 
 /// **Ce qui fait qu'un domaine est le même d'un fichier à l'autre** (DOM-5).

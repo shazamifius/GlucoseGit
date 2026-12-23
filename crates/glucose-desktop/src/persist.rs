@@ -46,6 +46,7 @@ pub mod recuperation;
 pub mod reparer;
 pub mod reprise;
 pub mod scribe;
+pub mod sujets;
 pub mod verrou;
 
 use crate::error::{DesktopError, DesktopResult};

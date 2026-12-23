@@ -35,6 +35,7 @@ use crate::types::{Board, Domain, DomainAssignment, Project};
 mod nom;
 
 pub use nom::{cle_de_domaine, lignee_de};
+pub(in crate::store) use nom::{nom_propre, sans_naissance};
 
 /// Bornes admises pour une pondération, incluses.
 const WEIGHT_MIN: f64 = 0.0;
@@ -108,7 +109,7 @@ impl DomainPatch {
 }
 
 /// Applique `visit` au vecteur d'assignations de **chaque nœud du projet** (DOM-1).
-fn for_each_assignment_list(
+pub(in crate::store) fn for_each_assignment_list(
     project: &mut Project,
     mut visit: impl FnMut(&mut Vec<DomainAssignment>),
 ) {
