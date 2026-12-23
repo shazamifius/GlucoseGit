@@ -72,7 +72,7 @@ ordre() {
   timeout 5 bash -c 'printf "%s\n" "$1" > "$2"' _ "$texte" "$etat/pointeur" ||
     echo "le pointeur ne répond plus ($texte)" >&2
 }
-# **Les processus d'un pilote** (10/12, ordre : cinq binaires restés vivants après `arreter` avaient
+# **Les processus d'un pilote** (cinq binaires restés vivants après `arreter` avaient
 # faussé une mesure) : ceux dont l'environnement porte `XDG_RUNTIME_DIR=<le dossier /tmp/gp.* du pilote>` —
 # sway, le pointeur, Glucose, ses enveloppes. Jamais le Glucose installé : son XDG_RUNTIME_DIR est /run/user/….
 vivants_de() { # vivants_de <dossier /tmp/gp.*> : un pid par ligne
@@ -89,7 +89,11 @@ tuer_vivants() { # tuer_vivants <dossier>
   [ -n "$pids" ] || return 0
   kill $pids 2>/dev/null
   for _ in $(seq 25); do [ -z "$(vivants_de "$1")" ] && return 0; sleep 0.2; done
-  kill -9 $(vivants_de "$1" | tr '\n' ' ') 2>/dev/null; sleep 0.5
+  # Plusieurs fois : ce qu'un processus lance entre le relevé et sa mort n'est pas dans le relevé.
+  for _ in $(seq 10); do
+    pids=$(vivants_de "$1" | tr '\n' ' '); [ -n "$pids" ] || return 0
+    kill -9 $pids 2>/dev/null; sleep 0.2
+  done
   [ -z "$(vivants_de "$1")" ] || { echo "arreter : des processus du pilote vivent encore : $(vivants_de "$1" | tr '\n' ' ')" >&2; return 1; }
 }
 
@@ -137,6 +141,8 @@ demarrer)
   accord="$maison/state/glucose/telemetrie.txt"
   [ -e "$accord" ] || printf 'envoyer=non\nvue=oui\ninstallation=%032x\n' 3 > "$accord"
   c=$(mktemp -d /tmp/gp.XXXXXX); echo "$c" > "$etat/compo"
+  # Le gardien, dans sa propre session : la commande qui a lancé ce pilote peut être coupée, lui non.
+  setsid bash "$0" garder "$c" $$ > /dev/null 2>&1 < /dev/null &
   ecran=${PILOTE_ECRAN:-1920x1080}; k=${PILOTE_ECHELLE:-1}
   echo "$ecran" > "$etat/ecran"
   # Sous niri, c'est lui qui porte l'échelle ; sway, son hôte, reste à 1.
@@ -179,7 +185,7 @@ demarrer)
     XDG_STATE_HOME="$maison/state" XDG_CONFIG_HOME="$maison/config" XDG_CACHE_HOME="$maison/cache" \
     GLUCOSE_MISE_A_JOUR=non GLUCOSE_SCENARIO="$etat/scenario.txt" "$@" "$exe" \
     > "$sortie/sortie.txt" 2>&1; echo "CODE $?" >> "$sortie/sortie.txt") &
-  echo $! > "$etat/glucose.pid"
+  echo $! | tee "$c/glucose.pid" > "$etat/glucose.pid"
   # **L'empreinte du binaire qui tourne vraiment** (sha256 de /proc/<pid>/exe, le processus lancé, pas
   # l'argument reçu) : `differents` s'en sert pour refuser un essai « deux binaires » qui n'en lance qu'un
   # (le 10/12, GLUCOSE_EXE était ignoré et chaque comparaison jouait le même binaire deux fois).
@@ -190,6 +196,13 @@ demarrer)
      sleep 0.2
    done) &
   ;;
+# **Un compositeur ne survit pas à son Glucose** : `garder <dossier> <pid de demarrer>` attend la fin de l'un, puis de
+# l'autre, et emporte ce qui reste. Trois compositeurs vides, nés de commandes coupées, avaient tourné des heures.
+garder)
+  while kill -0 "$3" 2>/dev/null; do sleep 0.5; done
+  glucose=$(cat "$2/glucose.pid" 2>/dev/null)
+  while [ -n "$glucose" ] && kill -0 "$glucose" 2>/dev/null; do sleep 0.5; done
+  tuer_vivants "$2" && case "$2" in /tmp/gp.*) rm -rf "$2" ;; esac ;;
 # `differents <sortieA> <sortieB>` : les deux essais ont-ils lancé deux binaires différents ? Sinon, le dit et sort en 1.
 differents)
   a=$2/binaire.sha256; b=$3/binaire.sha256
