@@ -124,5 +124,23 @@
    "--",
    "garder_504"
   ]
+ },
+ {
+  "nom": "504 — une photo introuvable se dit gardée",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "            .filter(|src| self.disque.objets.introuvable(src))",
+  "apres": "            .filter(|_| false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
  }
 ]
