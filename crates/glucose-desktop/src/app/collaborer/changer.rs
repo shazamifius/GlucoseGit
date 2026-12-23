@@ -21,7 +21,8 @@ fn ce_que_changer_fera(administre: bool) -> &'static str {
     if administre {
         "Ce canevas passe dans une salle neuve, sous des codes neufs. Ceux qui ont les codes \
          d'aujourd'hui n'y entrent plus, et ne voient plus tes changements : redonne les \
-         nouveaux codes à qui doit rester."
+         nouveaux codes à qui doit rester. L'ancienne salle s'efface du relais quand le dernier \
+         en sort ; chacun garde son fichier."
     } else {
         "Ce canevas passe dans une salle neuve, sous des codes neufs, et tes changements n'iront \
          plus que là. L'ancienne salle reste ouverte à ses codes : seul son administrateur peut \
@@ -103,6 +104,8 @@ mod tests {
     fn changer_1_seul_l_administrateur_promet_la_fermeture() {
         assert!(ce_que_changer_fera(true).contains("n'y entrent plus"));
         assert!(!ce_que_changer_fera(false).contains("n'y entrent plus"));
+        assert!(ce_que_changer_fera(true).contains("s'efface du relais"));
+        assert!(!ce_que_changer_fera(false).contains("s'efface"));
         assert!(ce_que_changer_fera(false).contains("reste ouverte"));
     }
 }
