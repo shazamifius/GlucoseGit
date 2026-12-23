@@ -45,6 +45,7 @@ pub mod operateurs;
 pub(crate) mod page;
 pub mod pan_zoom;
 pub mod panels;
+mod passe_choisi;
 pub mod pave;
 pub mod pick;
 pub mod pincement;

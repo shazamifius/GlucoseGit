@@ -380,6 +380,11 @@ impl Commande {
         )
     }
 
+    /// Ce qui lit le document qu'on voit sans rien y changer : se fait sur le passé regardé comme au présent.
+    pub fn choisit_ou_copie(self) -> bool {
+        matches!(self, Commande::Copier | Commande::ToutChoisir)
+    }
+
     /// **Se fait-elle pendant qu'on regarde le passé ?** (🐞 31, fiche 399) Le passé ne se
     /// modifie pas : on y regarde, on s'y déplace, on enregistre ou quitte le document, on règle
     /// Glucose. Ce qui changerait un nœud, ou arme un geste sur le canevas, attend le présent. Un

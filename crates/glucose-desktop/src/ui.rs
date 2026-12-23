@@ -235,6 +235,8 @@ pub struct UiState {
     /// **Le menu ouvert l'a été au doigt** (fiche 56) : ses entrées prennent la taille d'un
     /// doigt, et taisent les raccourcis d'un clavier qu'on n'a pas.
     pub menu_au_doigt: bool,
+    /// On regarde le passé (la Time Machine) : le menu n'offre que ce qui n'y change rien.
+    pub au_passe: bool,
     /// **La question posée** (QUESTION-1, POPUP-1), et ce que sa réponse déclenchera.
     pub question: Option<(question::Question, question::Suite)>,
     /// **Ce que la molette a parcouru sur la palette sans faire une rangée** : le pavé avance
@@ -372,6 +374,7 @@ impl UiState {
             current_toast: None,
             context_menu_at: None,
             menu_au_doigt: false,
+            au_passe: false,
             question: None,
             molette_de_la_palette: Default::default(),
             derniere_recherche: None,

@@ -198,9 +198,13 @@ impl Store {
     /// Une liste vide ne laisse aucune trace — une suppression qui ne supprime rien n'est pas
     /// un geste.
     pub(super) fn record_as_one_gesture(&mut self, edits: Vec<crate::store::journal::Edit>) {
-        if edits.is_empty() || self.refuser_au_lecteur(&edits) {
-            return;
+        if !edits.is_empty() && !self.refuser_au_lecteur(&edits) {
+            self.enregistrer_un_geste(edits);
         }
+    }
+
+    /// Le même, une fois permis.
+    fn enregistrer_un_geste(&mut self, edits: Vec<crate::store::journal::Edit>) {
         let already_open = self.journal.is_open();
         if !already_open {
             self.retenir_les_arretees();
@@ -287,7 +291,7 @@ impl Store {
     /// retournés, et c'est un geste comme un autre — annulable, écrit dans l'histoire.
     ///
     /// Atomique : la transaction s'applique entièrement, sur une copie du document, ou pas du
-    /// tout. Rend `false` si une de ses éditions ne s'applique pas, ou pendant un geste ouvert.
+    /// tout. Rend `false` si une de ses éditions ne s'applique pas, si un lecteur la demande, ou pendant un geste ouvert.
     #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn appliquer_comme_un_geste(&mut self, t: crate::store::journal::Transaction) -> bool {
         if t.is_empty() || self.journal.is_open() {
@@ -302,9 +306,12 @@ impl Store {
         // Restaurer peut retirer ce qu'on avait choisi : la sélection ne pointe jamais dans le
         // vide, comme après un Ctrl+Z (sinon « 1 sélectionné » reste affiché sur un fantôme).
         oublier_les_retires(self, &t);
-        self.record_as_one_gesture(t.edits);
+        let refuse = self.refuser_au_lecteur(&t.edits);
+        if !refuse {
+            self.enregistrer_un_geste(t.edits);
+        }
         self.settle_navigation();
-        true
+        !refuse
     }
 
     /// **Applique ces éditions par le nom de ce qu'elles touchent**, en un geste : le retour dans la salle. Leurs rangs sont

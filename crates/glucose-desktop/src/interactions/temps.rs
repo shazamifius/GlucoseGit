@@ -42,8 +42,13 @@ pub struct Voyage {
 }
 
 /// Ce qu'un geste dans le passé apprend (`refuser_dans_le_passe`).
-pub(crate) const PASSE_INTOUCHABLE: &str = "C'est le passé : on le regarde, rien ne s'y change. \
+pub(crate) const PASSE_INTOUCHABLE: &str =
+    "C'est le passé : on le regarde, on y choisit et on y copie, rien ne s'y change. \
      « Restaurer cet état » le reprend au présent (Ctrl+Z le défait) ; Échap revient au présent.";
+
+/// Restaurer un état que rien ne sépare d'aujourd'hui : aucun geste ne se fait, et rien ne se dit « restauré ».
+pub(crate) const DEJA_LE_PRESENT: &str =
+    "Cet état est déjà celui d'aujourd'hui — le document est inchangé";
 
 /// **Le Store que l'écran montre** : le passé regardé, sinon le présent. Une fonction de champs,
 /// pas une méthode : le dessin l'emprunte pendant qu'il tient le rendu en écriture.
@@ -219,6 +224,7 @@ impl GlucoseApp {
         self.fermer_la_fenetre_des_liens();
         self.ui.noeud_survole = None;
         self.disque.voyage = Some(Voyage { ouvert, passe });
+        self.ui.au_passe = true;
         self.dock_manager.temps.regarde = Some(k);
     }
 
@@ -259,6 +265,7 @@ impl GlucoseApp {
         if self.disque.voyage.take().is_none() {
             return;
         }
+        self.ui.au_passe = false;
         self.store.bump_version();
         self.dock_manager.temps.regarde = None;
         self.sonder();
@@ -274,14 +281,18 @@ impl GlucoseApp {
     pub fn restaurer_le_geste(&mut self, k: usize) {
         self.revenir_au_present();
         let message = match self.retour_au(k) {
+            Some((retour, _)) if retour.is_empty() => DEJA_LE_PRESENT.to_string(),
             Some((retour, ramenes)) => {
                 if self.store.appliquer_comme_un_geste(retour) {
                     self.store.laisser_a_dire(ramenes);
                     format!("État du geste {k} restauré — Ctrl+Z pour revenir à celui d'avant")
                 } else {
-                    "Cet état ne se restaure pas : un geste de l'histoire ne se défait pas — le \
-                     document est inchangé"
-                        .to_string()
+                    let raison = if self.store.lecteur() {
+                        "ton code ne fait que regarder"
+                    } else {
+                        "un geste de l'histoire ne se défait pas"
+                    };
+                    format!("Cet état ne se restaure pas : {raison} — le document est inchangé")
                 }
             }
             None => "L'histoire du document ne se relit pas — le document est inchangé".to_string(),

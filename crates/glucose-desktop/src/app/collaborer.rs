@@ -590,4 +590,7 @@ impl GlucoseApp {
 }
 
 #[cfg(test)]
+#[path = "collaborer/refus_tests.rs"]
+mod refus_tests;
+#[cfg(test)]
 mod tests;

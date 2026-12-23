@@ -55,7 +55,7 @@ impl GlucoseApp {
             return;
         };
         let bouge = (dx - self.mouse_pos.0).hypot(dy - self.mouse_pos.1);
-        if bouge > self.tremblement() || self.refuser_dans_le_passe() {
+        if bouge > self.tremblement() || self.ouvrir_le_menu_du_passe() {
             return;
         }
         self.choisir_dans_la_fenetre();
@@ -98,7 +98,7 @@ impl GlucoseApp {
         };
         let onglet = self.ui.onglets.menu.take();
         let menu = crate::ui::context_menu::layout_context_menu(
-            &self.store,
+            self.vu(),
             (&self.renderer.typography, &self.ui),
             (at, onglet.as_ref()),
             (screen.width, screen.height),

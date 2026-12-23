@@ -6,7 +6,7 @@ use super::tests::{application, dossier, image_suivante, noter, rouvrir, trois_g
 use crate::app::GlucoseApp;
 use crate::commandes::Commande;
 use crate::dock::temps::TempsIntent;
-use crate::interactions::temps::PASSE_INTOUCHABLE;
+use crate::interactions::temps::{DEJA_LE_PRESENT, PASSE_INTOUCHABLE};
 use winit::dpi::PhysicalPosition;
 use winit::event::MouseButton;
 
@@ -72,7 +72,7 @@ fn passe_31_le_present_ne_change_pas_pendant_tout_un_voyage() {
         "le geste le dit"
     );
     for commande in [
-        Commande::ToutChoisir,
+        Commande::Couper,
         Commande::Supprimer,
         Commande::Annuler,
         Commande::Coller,
@@ -98,6 +98,51 @@ fn passe_31_le_present_ne_change_pas_pendant_tout_un_voyage() {
     assert_eq!(app.store.undo_depth(), annulables, "son annulation aussi");
 }
 
+/// **Un texte du passé se copie sans rien restaurer** : un clic le choisit là-bas, pas au présent ; `Ctrl+C` l'emporte, `Ctrl+A`
+/// prend tout ce qu'on voit, et le menu n'offre rien qui y changerait quelque chose.
+#[test]
+fn passe_copier_choisir_et_copier_ne_changent_rien() {
+    use crate::ui::context_menu::{layout_context_menu, MenuRow};
+    let (mut app, _, etats) = trois_gestes("passe-copier");
+    let present = app.store.project.clone();
+    app.agir_dans_le_temps(TempsIntent::Voir(2));
+    assert!(!app.executer(Commande::Copier), "rien n'est choisi");
+    // Les trois notes sont l'une sur l'autre : au présent, ce clic prendrait « n2 ».
+    tirer_le_noeud(&mut app, "n1");
+    assert_eq!(app.vu().selected_annotation_ids[..], ["n1".to_string()]);
+    assert_eq!(app.store.compte_de_la_selection(), 0);
+    assert_eq!(ids_vus(&app), etats[2]);
+    assert!(app.executer(Commande::Copier));
+    assert_eq!(app.abandonner_la_copie_pour_l_epreuve(), Some(1));
+    assert!(app.executer(Commande::ToutChoisir));
+    assert!(app.executer(Commande::Copier));
+    let tous = app.abandonner_la_copie_pour_l_epreuve();
+    assert_eq!(tous, Some(etats[2].len()), "ce qu'on voit, pas le présent");
+
+    assert!(app.ouvrir_le_menu_du_passe());
+    let at = app.ui.context_menu_at.expect("le menu");
+    let menu = layout_context_menu(
+        app.vu(),
+        (&app.renderer.typography, &app.ui),
+        (at, None),
+        (1440.0, 900.0),
+        1.0,
+        false,
+    );
+    let actions = (menu.expect("le menu").rows.into_iter()).filter_map(|r| match r {
+        MenuRow::Item { action, .. } => action.commande(),
+        MenuRow::Separator { .. } => None,
+    });
+    let actions: Vec<Commande> = actions.collect();
+    assert!(actions.contains(&Commande::Copier), "{actions:?}");
+    for interdit in [Commande::Couper, Commande::Supprimer, Commande::Annuler] {
+        assert!(!actions.contains(&interdit), "{interdit:?}");
+    }
+    app.agir_dans_le_temps(TempsIntent::Maintenant);
+    assert!(!app.ui.au_passe);
+    assert_eq!(sans_camera(&app.store.project), sans_camera(&present));
+}
+
 /// **« Restaurer cet état »** reprend le passé au présent, par un geste que `Ctrl+Z` défait.
 #[test]
 fn passe_31_restaurer_puis_ctrl_z() {
@@ -109,6 +154,31 @@ fn passe_31_restaurer_puis_ctrl_z() {
     assert_eq!(ids(&app), etats[1], "l'état du geste 1, au présent");
     assert!(app.executer(Commande::Annuler));
     assert_eq!(ids(&app), etats[3], "Ctrl+Z le défait");
+}
+
+/// **Restaurer l'état d'aujourd'hui ne fait aucun geste**, et ne se dit ni « restauré », ni une histoire abîmée.
+#[test]
+fn passe_31_restaurer_l_etat_present_le_dit() {
+    let (mut app, _, etats) = trois_gestes("passe-31-present");
+    let gestes = app.store.undo_depth();
+    app.restaurer_le_geste(3);
+    assert_eq!(dit(&app).as_deref(), Some(DEJA_LE_PRESENT));
+    assert_eq!(ids(&app), etats[3]);
+    assert_eq!(app.store.undo_depth(), gestes, "rien à défaire");
+}
+
+/// **Un lecteur ne restaure rien** : le document reste tel quel, et la phrase dit que c'est son code, pas l'histoire.
+#[test]
+fn passe_31_restaurer_a_un_lecteur_dit_pourquoi_pas() {
+    let (mut app, _, etats) = trois_gestes("passe-31-lecteur");
+    assert!(app.store.rejoindre("c9", false, 0));
+    app.restaurer_le_geste(1);
+    assert_eq!(ids(&app), etats[3]);
+    let dit = dit(&app).unwrap_or_default();
+    assert!(
+        dit.contains("ne se restaure pas : ton code ne fait que regarder"),
+        "{dit}"
+    );
 }
 
 /// **Restaurer un état hors du monde le ramène, et le dit** (fiche 436) : l'histoire du fichier garde
@@ -231,18 +301,11 @@ fn passe_31_la_camera_du_passe_suit_le_present() {
     assert_eq!(app.vu().viewport(), app.store.viewport());
 }
 
-/// **Le menu du clic droit et le dépôt d'un fichier**, dans le passé : aucun menu ne s'ouvre,
-/// aucun fichier n'attend d'être posé — chacun le dit.
+/// **Un fichier déposé dans le passé** n'attend pas d'être posé, et on lit pourquoi. Le menu, lui, s'ouvre pour copier.
 #[test]
-fn passe_31_ni_menu_ni_depot_dans_le_passe() {
+fn passe_31_aucun_depot_dans_le_passe() {
     let (mut app, _, _) = trois_gestes("passe-31-menu");
     app.agir_dans_le_temps(TempsIntent::Voir(1));
-    let (l, h) = app.taille_de_la_fenetre();
-    app.handle_cursor_moved(PhysicalPosition::new(400.0, 400.0));
-    app.handle_mouse_down(MouseButton::Right, l, h);
-    app.handle_mouse_up(MouseButton::Right);
-    assert!(app.ui.context_menu_at.is_none(), "aucun menu");
-    assert_eq!(dit(&app).as_deref(), Some(PASSE_INTOUCHABLE));
     app.ui.current_toast = None;
     let depot = winit::event::WindowEvent::DroppedFile("/tmp/une-photo.png".into());
     app.evenement_de_la_main(&depot);

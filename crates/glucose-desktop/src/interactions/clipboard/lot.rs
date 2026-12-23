@@ -276,6 +276,12 @@ impl GlucoseApp {
         }
     }
 
+    /// Combien de nœuds la copie en route emporte ; elle s'arrête là, sans toucher au presse-papiers du poste.
+    #[cfg(test)]
+    pub(crate) fn abandonner_la_copie_pour_l_epreuve(&mut self) -> Option<usize> {
+        self.echanges.copie.take().map(|c| c.compte)
+    }
+
     /// Une copie dont le fil de fond n'a rien rendu — ce qu'une épreuve ne sait pas provoquer
     /// autrement.
     #[cfg(test)]
@@ -298,17 +304,36 @@ impl GlucoseApp {
                 return;
             }
         };
-        let dit = dire_la_copie(copie.compte, copie.a_retirer.is_some(), prise);
-        match prise {
-            Prise::Entiere => self.ui.show_toast(dit),
-            Prise::SansTexte => self.ui.show_toast_a_lire(dit),
+        self.apres_la_copie(&copie, prise);
+    }
+
+    /// **Le presse-papiers a pris la copie** : ce qui se coupait se retire, et le message le dit — ou dit pourquoi rien ne se
+    /// retire, là où l'on ne fait que regarder : la copie, elle, est bien prise.
+    fn apres_la_copie(&mut self, copie: &Copie, prise: Prise) {
+        let a_retirer = copie.a_retirer.as_ref();
+        let reste = a_retirer.is_some() && self.store.lecteur();
+        let coupe = a_retirer.filter(|_| !reste);
+        let mut dit = dire_la_copie(copie.compte, coupe.is_some(), prise);
+        if reste {
+            dit.push_str(". Rien n'est retiré : ton code ne fait que regarder");
         }
-        if let Some((board, images, annotations)) = copie.a_retirer {
-            self.store.set_selected_image_ids(images);
-            self.store.set_selected_annotation_ids(annotations);
-            self.store.delete_selected(&board);
+        match (prise, reste) {
+            (Prise::Entiere, false) => self.ui.show_toast(dit),
+            _ => self.ui.show_toast_a_lire(dit),
+        }
+        if let Some((board, images, annotations)) = coupe {
+            self.store.set_selected_image_ids(images.clone());
+            self.store.set_selected_annotation_ids(annotations.clone());
+            self.store.delete_selected(board);
         }
         self.sonder();
+    }
+
+    /// La copie en route, prise en entier par un presse-papiers qui n'existe pas.
+    #[cfg(test)]
+    pub(crate) fn copie_prise_pour_l_epreuve(&mut self) {
+        let copie = self.echanges.copie.take().expect("une copie en route");
+        self.apres_la_copie(&copie, Prise::Entiere);
     }
 
     fn finir_le_collage(&mut self, fichier: Option<GlucoseFile>) {

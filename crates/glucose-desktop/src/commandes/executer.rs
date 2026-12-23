@@ -16,6 +16,9 @@ impl GlucoseApp {
     /// que la palette et le menu lisent aussi) — rien d'autre n'est alors touché, et l'accord
     /// passe à la suivante de sa liste : sans flèche choisie, un chiffre vole au signet.
     pub(crate) fn executer(&mut self, commande: Commande) -> bool {
+        if let Some(fait) = self.executer_dans_le_passe(commande) {
+            return fait;
+        }
         // Le passé regardé ne se modifie pas : la commande le dit, et l'accord s'arrête là.
         if !commande.se_fait_dans_le_passe() && self.refuser_dans_le_passe() {
             return true;

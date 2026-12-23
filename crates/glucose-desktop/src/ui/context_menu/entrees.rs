@@ -104,7 +104,13 @@ pub(super) fn entrees(
     // son nom et non une commande, restent. Les filets qui ne séparent plus rien, la mise en page
     // les tait d'elle-même : elle ne pose un filet qu'entre deux groupes non vides (`en_colonnes`).
     defs.retain(|def| {
-        def.is_none_or(|(action, ..)| action.commande().is_none_or(|c| s_applique(store, ui, c)))
+        def.is_none_or(|(action, ..)| match action.commande() {
+            Some(c) => {
+                let au_passe = c.se_fait_dans_le_passe() || c.choisit_ou_copie();
+                (!ui.au_passe || au_passe) && s_applique(store, ui, c)
+            }
+            None => !ui.au_passe,
+        })
     });
     Some(
         defs.into_iter()

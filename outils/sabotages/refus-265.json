@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "265 — un retour dans le temps refusé à un lecteur se dit restauré",
+  "fichier": "crates/glucose-core/src/store/undo.rs",
+  "avant": "        self.settle_navigation();\n        !refuse\n",
+  "apres": "        self.settle_navigation();\n        true\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_restaurer"
+  ]
+ },
+ {
+  "nom": "265 — le refus d'un lecteur accuse l'histoire",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "let raison = if self.store.lecteur() {",
+  "apres": "let raison = if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_restaurer"
+  ]
+ },
+ {
+  "nom": "265 — un geste refusé à un lecteur ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+  "avant": "let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits);",
+  "apres": "let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, 0 * defaits);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_265"
+  ]
+ },
+ {
+  "nom": "265 — couper sans pouvoir écrire se dit coupé",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "let reste = a_retirer.is_some() && self.store.lecteur();",
+  "apres": "let reste = a_retirer.is_some() && false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_265"
+  ]
+ },
+ {
+  "nom": "265 — couper ne retire plus rien nulle part",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard/lot.rs",
+  "avant": "            self.store.delete_selected(board);\n",
+  "apres": "            let _ = board;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "refus_265"
+  ]
+ }
+]

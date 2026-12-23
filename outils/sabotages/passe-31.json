@@ -170,7 +170,7 @@
  {
   "nom": "31 — la porte du canevas retirée",
   "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-  "avant": "            || self.refuser_dans_le_passe()\n",
+  "avant": "            || self.choisir_dans_le_passe()\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -329,6 +329,81 @@
    "--lib",
    "--",
    "passe_31_le_passe_se_dessine"
+  ]
+ },
+ {
+  "nom": "PASSE — un clic dans le passé ne choisit rien",
+  "fichier": "crates/glucose-desktop/src/interactions/passe_choisi.rs",
+  "avant": "                app.select_node(&noeud);\n",
+  "apres": "                let _ = &noeud;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_copier"
+  ]
+ },
+ {
+  "nom": "PASSE — Ctrl+C dans le passé copie le présent",
+  "fichier": "crates/glucose-desktop/src/interactions/passe_choisi.rs",
+  "avant": "        self.dans_le_passe(|app| app.executer(commande))",
+  "apres": "        self.disque.voyage.is_some().then(|| self.s_applique(commande) && { self.copy_selection(false); true })",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_copier"
+  ]
+ },
+ {
+  "nom": "PASSE — le menu du passé offre de supprimer",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "(!ui.au_passe || au_passe) && ",
+  "apres": "(!ui.au_passe || au_passe || !au_passe) && ",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_copier"
+  ]
+ },
+ {
+  "nom": "PASSE — le menu reste celui du passé une fois revenu",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "        self.ui.au_passe = false;\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_copier"
+  ]
+ },
+ {
+  "nom": "PASSE-31 — restaurer l'état présent accuse l'histoire",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "Some((retour, _)) if retour.is_empty() =>",
+  "apres": "Some((retour, _)) if retour.is_empty() && k > 1000 =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_restaurer"
   ]
  }
 ]
