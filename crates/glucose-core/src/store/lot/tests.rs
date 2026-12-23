@@ -6,9 +6,18 @@
 //! identifiant neuf par l'ancien, guillemets compris, ne peut toucher que des identifiants.
 
 use super::*;
+use crate::store::Sujet;
 use crate::types::{BoardImage, Domain, DomainAssignment};
 
 const B: &str = "main";
+
+/// Aucune réponse donnée, à cet instant.
+fn ne_a(instant: i64) -> Reponses {
+    Reponses {
+        instant,
+        ..Reponses::default()
+    }
+}
 
 /// Une membrane qui possède une image, un texte qui porte un domaine, une flèche qui relie le
 /// texte à l'image, une autre vers un texte resté dehors.
@@ -113,7 +122,9 @@ fn test_lot_1_coller_rend_le_lot_au_bit_pres() {
                 .map(|a| a.id().to_string()),
         )
         .collect();
-    let poses = cible.coller_un_lot(B, relu, centre, Provenance::Ailleurs);
+    let poses = cible
+        .coller_un_lot(B, relu, centre, Provenance::Ailleurs, &ne_a(7))
+        .expect("collé");
     assert_eq!(
         poses.len(),
         4,
@@ -135,7 +146,8 @@ fn test_lot_2_un_collage_se_defait_d_un_coup() {
     let (lot, _) = lot_et_centre(&mut s, &["m", "t", "b"]);
     let avant = s.project.clone();
     let profondeur = s.undo_depth();
-    s.coller_un_lot(B, lot, (3000.0, 3000.0), Provenance::CeDocument);
+    s.coller_un_lot(B, lot, (3000.0, 3000.0), Provenance::CeDocument, &ne_a(7))
+        .expect("collé");
     assert_eq!(s.undo_depth(), profondeur + 1, "un seul geste");
     assert!(s.undo());
     assert_eq!(s.project, avant, "tout est retiré");
@@ -146,7 +158,8 @@ fn test_lot_2_un_collage_se_defait_d_un_coup() {
 fn test_lot_3_le_lot_se_pose_centre_sur_le_curseur() {
     let mut s = scene();
     let (lot, _) = lot_et_centre(&mut s, &["m", "t"]);
-    s.coller_un_lot(B, lot, (3000.0, -2000.0), Provenance::CeDocument);
+    s.coller_un_lot(B, lot, (3000.0, -2000.0), Provenance::CeDocument, &ne_a(7))
+        .expect("collé");
     let recopie = s.extraire_la_selection(B).expect("sélectionné");
     let c = boite_du_contenu(&recopie.boards[0])
         .expect("boîte")
@@ -171,7 +184,9 @@ fn test_lot_3_le_lot_se_pose_centre_sur_le_curseur() {
 fn test_lot_4_les_fleches_suivent_ce_qu_elles_relient() {
     let mut s = scene();
     let (lot, _) = lot_et_centre(&mut s, &["m", "t", "b"]);
-    let poses = s.coller_un_lot(B, lot, (0.0, 2000.0), Provenance::CeDocument);
+    let poses = s
+        .coller_un_lot(B, lot, (0.0, 2000.0), Provenance::CeDocument, &ne_a(7))
+        .expect("collé");
     let board = &s.project.boards[0];
     let neuf = |ancien_texte: &str| {
         board
@@ -241,7 +256,9 @@ fn test_lot_5_un_lot_venu_d_ailleurs() {
     let domaine_du_lot = lot.domains[0].clone();
 
     let mut vierge = Store::new("autre");
-    vierge.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::Ailleurs);
+    vierge
+        .coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::Ailleurs, &ne_a(7))
+        .expect("collé");
     assert_eq!(vierge.project.domains.len(), 1, "le domaine arrive");
     let assigne = |s: &Store| -> Vec<DomainAssignment> {
         s.project.boards[0].annotations[0].domains().to_vec()
@@ -252,7 +269,9 @@ fn test_lot_5_un_lot_venu_d_ailleurs() {
     jumeau
         .try_add_domain(domaine_du_lot)
         .expect("le même domaine");
-    jumeau.coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs);
+    jumeau
+        .coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs, &ne_a(7))
+        .expect("collé");
     assert_eq!(
         jumeau.project.domains.len(),
         1,
@@ -289,7 +308,9 @@ fn test_lot_7_ce_qui_tombe_dans_une_membrane_lui_appartient_sauf_la_fleche() {
 
     let mut cible = Store::new("cible");
     cible.add_annotation(B, Annotation::membrane("M", 0.0, 0.0, 1000.0, 1000.0));
-    let poses = cible.coller_un_lot(B, lot, (500.0, 500.0), Provenance::Ailleurs);
+    let poses = cible
+        .coller_un_lot(B, lot, (500.0, 500.0), Provenance::Ailleurs, &ne_a(7))
+        .expect("collé");
     assert_eq!(poses.len(), 3);
     let b = &cible.project.boards[0];
     for i in &b.images {
@@ -324,14 +345,17 @@ fn test_lot_8_une_reference_a_un_tableau_suit_la_provenance() {
         _ => panic!("une membrane"),
     };
     let mut ici = Store::new("ici");
-    ici.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::CeDocument);
+    ici.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::CeDocument, &ne_a(7))
+        .expect("collé");
     assert_eq!(
         miroir(&ici).as_deref(),
         Some(B),
         "ce document : le tableau est le même"
     );
     let mut ailleurs = Store::new("ailleurs");
-    ailleurs.coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs);
+    ailleurs
+        .coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs, &ne_a(7))
+        .expect("collé");
     assert_eq!(
         miroir(&ailleurs),
         None,
@@ -359,4 +383,130 @@ fn test_lot_9_l_inventaire_dit_ce_que_le_lot_porte() {
     assert_eq!(images, ["a", "b", "c"]);
     assert_eq!(inv.annotations, ["t"]);
     assert_eq!(inv.cles, ["a.png", "z.png"]);
+}
+
+/// Un document dont le texte « t » porte des domaines nés à ces instants, et le lot de ce texte.
+fn portant(domaines: &[(&str, i64)]) -> (Store, Project) {
+    let mut s = Store::new("autre");
+    s.add_annotation(B, Annotation::text("t", 0.0, 0.0, "Bonjour"));
+    for (nom, instant) in domaines {
+        let allure = ("#0af".to_string(), "X".to_string());
+        let id = s.creer_un_domaine(nom, allure, *instant).expect("libre");
+        s.try_assign_domain_to_node(B, "t", &id, 0.5)
+            .expect("assigné");
+    }
+    let (lot, _) = lot_et_centre(&mut s, &["t"]);
+    (s, lot)
+}
+
+/// Les domaines du dernier texte posé.
+fn portes(s: &Store) -> Vec<&str> {
+    let dernier = s.project.boards[0].annotations.last().expect("posé");
+    let portes = dernier.domains().iter();
+    portes.map(|d| d.domain_id.as_str()).collect()
+}
+
+/// **La même naissance se réunit sans rien demander**, même renommée depuis : l'identité entre avec
+/// le domaine, et un second collage le retrouve.
+#[test]
+fn collage_506_la_meme_naissance_se_reunit() {
+    let (_, lot) = portant(&[("Eau", 5)]);
+    let mut ici = Store::new("ici");
+    let poses = ici.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::Ailleurs, &ne_a(7));
+    assert_eq!(poses.map(|p| p.len()), Ok(1));
+    assert_eq!(portes(&ici), ["eau@5"], "il garde son identité");
+    ici.project.domains[0].name = "Eau douce".into();
+    let poses = ici.coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs, &ne_a(8));
+    assert_eq!(poses.map(|p| p.len()), Ok(1));
+    assert_eq!(ici.project.domains.len(), 1, "pas un second");
+    assert_eq!(portes(&ici), ["eau@5"]);
+}
+
+/// **Deux naissances d'un même nom : rien n'entre avant la réponse.** « Le même » le réunit ; un nom
+/// précisé en fait un autre ; et tout se défait d'un seul geste.
+#[test]
+fn collage_506_deux_naissances_attendent_une_reponse() {
+    let (_, lot) = portant(&[("eau", 6), ("Feu", 6)]);
+    let (ici, _) = portant(&[("Eau", 5)]);
+    let coller = |sujet: Option<Sujet>| {
+        let mut s = ici.clone();
+        let mut reponses = ne_a(7);
+        reponses
+            .sujets
+            .extend(sujet.map(|x| ("eau@6".to_string(), x)));
+        let rendu = s.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::Ailleurs, &reponses);
+        (s, rendu)
+    };
+    let (s, rendu) = coller(None);
+    let noms = rendu.expect_err("il attend");
+    assert_eq!(noms.len(), 1, "« Feu » est libre");
+    assert_eq!((&*noms[0].id, &*noms[0].nom), ("eau@6", "eau"));
+    assert_eq!(s.project, ici.project, "rien n'est entré");
+    for (sujet, attendus) in [
+        (Sujet::LeMeme, ["eau@5", "feu@6"]),
+        (Sujet::Autre("Eau du jeu".into()), ["eau@6", "feu@6"]),
+    ] {
+        let (mut s, rendu) = coller(Some(sujet));
+        assert_eq!(rendu.map(|p| p.len()), Ok(1));
+        assert_eq!(portes(&s), attendus);
+        assert!(s.undo());
+        assert_eq!(s.project, ici.project, "un seul geste");
+    }
+}
+
+/// **Un texte qui portait les deux noms ne porte le domaine réuni qu'une fois**, et chaque domaine
+/// reste à sa place : ceux qu'on reconnaît ne décalent pas les autres.
+#[test]
+fn collage_506_deux_domaines_reunis_se_portent_une_fois() {
+    let (_, lot) = portant(&[("Lac", 5), ("eau", 6)]);
+    let (mut ici, _) = portant(&[("Lac", 5)]);
+    ici.project.domains[0].name = "Eau".into();
+    let mut reponses = ne_a(7);
+    reponses.sujets.insert("eau@6".into(), Sujet::LeMeme);
+    let poses = ici.coller_un_lot(B, lot, (0.0, 0.0), Provenance::Ailleurs, &reponses);
+    assert_eq!(poses.map(|p| p.len()), Ok(1));
+    assert_eq!(portes(&ici), ["lac@5"]);
+}
+
+/// **Coller dans son propre document ne demande rien**, même d'un domaine que rien ne date ; retiré
+/// depuis la copie, il revient avec son identité.
+#[test]
+fn collage_506_dans_son_document_rien_ne_se_demande() {
+    let (mut s, lot) = portant(&[("Eau", 5)]);
+    s.project.domains[0].name = "Eau douce".into();
+    let poses = s.coller_un_lot(B, lot.clone(), (0.0, 0.0), Provenance::CeDocument, &ne_a(7));
+    assert_eq!(poses.map(|p| p.len()), Ok(1));
+    assert_eq!(s.project.domains.len(), 1);
+    s.project.domains.clear();
+    let poses = s.coller_un_lot(B, lot, (0.0, 0.0), Provenance::CeDocument, &ne_a(8));
+    assert_eq!(poses.map(|p| p.len()), Ok(1));
+    assert_eq!(portes(&s), ["eau@5"]);
+}
+
+/// **Un domaine d'un ancien document, qui ne dit pas où il est né, se reconnaît dans le sien** même
+/// renommé ; et celui qu'on reconnaît ne prend pas la place d'un autre qui entre : chacun son poids.
+#[test]
+fn collage_506_un_ancien_domaine_renomme_garde_sa_place() {
+    let mut s = scene();
+    s.project.domains[0].id = "domain-1".into();
+    for a in &mut s.project.boards[0].annotations {
+        a.domains_mut().clear();
+    }
+    s.try_assign_domain_to_node(B, "t", "domain-1", 0.5)
+        .expect("assigné");
+    let allure = ("#0af".to_string(), "X".to_string());
+    let feu = s.creer_un_domaine("Feu", allure, 5).expect("libre");
+    s.try_assign_domain_to_node(B, "t", &feu, 1.0)
+        .expect("assigné");
+    let (lot, _) = lot_et_centre(&mut s, &["t"]);
+    s.project.domains[0].name = "Peinture".into();
+    s.project.domains.pop();
+    let poses = s.coller_un_lot(B, lot, (0.0, 0.0), Provenance::CeDocument, &ne_a(7));
+    assert_eq!(poses.map(|p| p.len()), Ok(1));
+    let noms: Vec<&str> = s.project.domains.iter().map(|d| &*d.name).collect();
+    assert_eq!(noms, ["Peinture", "Feu"]);
+    let dernier = s.project.boards[0].annotations.last().expect("posé");
+    let portes = dernier.domains().iter();
+    let portes: Vec<_> = portes.map(|d| (&*d.domain_id, d.weight)).collect();
+    assert_eq!(portes, [("domain-1", 0.5), ("feu@5", 1.0)]);
 }

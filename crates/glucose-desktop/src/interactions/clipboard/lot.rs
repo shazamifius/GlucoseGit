@@ -20,14 +20,17 @@
 //!
 //! Chaque lot est daté à la nanoseconde de sa copie ([`Project::created_at`], qui ne sert à rien
 //! d'autre dans un lot). Une fenêtre reconnaît ainsi le sien : il vient de **ce document**, et ses
-//! liens vers les onglets et les domaines d'ici tiennent. Tout autre lot vient d'ailleurs.
+//! liens vers les onglets et les domaines d'ici tiennent. Tout autre lot vient d'ailleurs : si un
+//! de ses domaines porte un nom d'ici sans être né avec lui, le collage attend une réponse
+//! ([`crate::persist::sujets`]).
 
 use crate::app::GlucoseApp;
 use crate::interactions::presse_papiers::{self, Prise};
 use crate::persist::objets::Source;
+use crate::persist::sujets::{pas_entre, Contenu};
 use glucose_core::persist::GlucoseFile;
-use glucose_core::store::{inventaire, Inventaire, Provenance};
-use glucose_core::types::{AssetStore, Project};
+use glucose_core::store::{inventaire, Inventaire, Provenance, Reponses};
+use glucose_core::types::{AssetStore, Domain, Project};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -52,6 +55,24 @@ impl Echanges {
     /// Une copie ou un collage se prépare-t-il ?
     pub fn en_cours(&self) -> bool {
         self.copie.is_some() || self.collage.is_some() || self.plugin.is_some()
+    }
+}
+
+/// **Un lot lu, pas encore posé** : ce qu'il porte, où il visait, et d'où il vient.
+pub(crate) struct LotLu {
+    fichier: GlucoseFile,
+    board: String,
+    centre: (f64, f64),
+    pub(crate) provenance: Provenance,
+}
+
+impl LotLu {
+    pub(crate) fn projet(&self) -> &Project {
+        &self.fichier.project
+    }
+
+    pub(crate) fn domaines(&self) -> &[Domain] {
+        &self.fichier.project.domains
     }
 }
 
@@ -298,6 +319,18 @@ impl GlucoseApp {
             return;
         };
         let provenance = self.provenance_du_lot(&fichier.project);
+        let lot = LotLu {
+            fichier,
+            board: collage.board,
+            centre: collage.centre,
+            provenance,
+        };
+        self.faire_entrer("Nœuds copiés".into(), Contenu::Lot(Box::new(lot)));
+    }
+
+    /// **Pose ce lot**, avec ce qu'on a répondu de ses domaines.
+    pub(crate) fn coller_le_lot_lu(&mut self, lu: LotLu, nom: &str, reponses: &Reponses) {
+        let (fichier, provenance) = (lu.fichier, lu.provenance);
         let mut lot = fichier.project;
         let copie_le = lot.created_at;
         // Un lot copié d'ailleurs peut sortir du monde : ramené avant d'entrer, et dit.
@@ -305,8 +338,10 @@ impl GlucoseApp {
         self.store.ramenes_au_monde.extend(ramenes);
         self.accueillir_les_images(&mut lot, &fichier.assets, &fichier.manifest, provenance);
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
-        self.store
-            .coller_un_lot(&collage.board, lot, collage.centre, provenance);
+        let pose = (self.store).coller_un_lot(&lu.board, lot, lu.centre, provenance, reponses);
+        if pose.is_err() {
+            self.ui.show_toast(pas_entre(nom));
+        }
         if (self.echanges.derniere_copie.as_ref()).is_some_and(|(date, _)| *date == copie_le) {
             for src in &self.echanges.ses_videos {
                 self.retenir_une_video_posee(src);

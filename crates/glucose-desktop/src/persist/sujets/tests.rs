@@ -196,3 +196,59 @@ fn sujets_504_un_nom_qui_porte_le_separateur() {
     let lus = lire_les_noms(&deux, "a;b | d");
     assert_eq!(lus, Ok(vec![Sujet::LeMeme, Sujet::Autre("d".into())]));
 }
+
+/// Tout ce que porte l'onglet d'une autre fenêtre, copié ; puis collé dans celle-ci.
+fn coller_depuis(d: &Path, app: &mut GlucoseApp, domaines: &[(&str, &str)]) {
+    let mut autre = application(d);
+    autre.save_to(d.join("Jeu.glucose"));
+    for (domaine, texte) in domaines {
+        poser(&mut autre, domaine, 6, texte);
+    }
+    let textes = domaines.iter().map(|(nom, _)| format!("t-6-{nom}"));
+    autre.store.set_selected_annotation_ids(textes.collect());
+    autre.copy_selection(false);
+    autre.suivre_les_echanges(true);
+    app.paste_from_clipboard();
+    app.suivre_les_echanges(true);
+}
+
+/// **Coller des nœuds d'un autre document pose la même question que l'import** : rien n'est collé
+/// avant la réponse, et renoncer ne laisse rien.
+#[test]
+fn collage_506_un_nom_ne_ailleurs_se_demande_avant_de_coller() {
+    let d = dossier("collage-demande");
+    let mut app = application(&d);
+    let ici = poser(&mut app, "Eau", 5, "L'eau mouille.");
+    let avant = app.store.project.clone();
+    for (reponse, colle) in [(Reponse::Annuler, false), (Reponse::Oui, true)] {
+        coller_depuis(&d, &mut app, &[("eau", "L'eau du jeu ralentit. Suite.")]);
+        let q = question(&mut app).expect("la question");
+        assert_eq!(q.titre, "Coller des nœuds d'un autre document");
+        assert!(
+            q.texte.contains("collé : « L'eau du jeu ralentit. »"),
+            "{}",
+            q.texte
+        );
+        assert_eq!(q.choix.last().expect("un choix").0, "Ne pas coller");
+        assert_eq!(app.store.project, avant, "rien avant la réponse");
+        repondre(&mut app, reponse, None);
+        assert_eq!(question(&mut app), None);
+        assert_eq!(app.store.project != avant, colle);
+    }
+    assert_eq!(noms(&app), ["Eau"]);
+    assert_eq!(portes(&app), [ici.clone(), ici]);
+    assert!(app.store.undo());
+    assert_eq!(app.store.project, avant, "un seul geste");
+}
+
+/// **Rien à régler : le collage ne demande rien.**
+#[test]
+fn collage_506_un_nom_libre_se_colle_sans_question() {
+    let d = dossier("collage-libre");
+    let mut app = application(&d);
+    poser(&mut app, "Eau", 5, "L'eau mouille.");
+    coller_depuis(&d, &mut app, &[("Feu", "Le feu.")]);
+    assert_eq!(question(&mut app), None);
+    assert_eq!(noms(&app), ["Eau", "Feu"]);
+    assert_eq!(portes(&app), ["eau@5", "feu@6"]);
+}

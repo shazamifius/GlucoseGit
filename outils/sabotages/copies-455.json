@@ -382,8 +382,8 @@
  {
   "nom": "455 — les onglets la refusent",
   "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
-  "avant": "    crate::persist::copies::est_une_copie(chemin)\n        || chemin",
-  "apres": "    chemin",
+  "avant": "    crate::persist::copies::est_une_copie(chemin)\n        || crate::persist::canevas::est_un_canevas(chemin)",
+  "apres": "    crate::persist::canevas::est_un_canevas(chemin)",
   "cmd": [
    "bash",
    "outils/borne.sh",

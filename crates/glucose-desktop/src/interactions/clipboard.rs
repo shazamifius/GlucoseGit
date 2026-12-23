@@ -7,7 +7,7 @@ use glucose_core::types::BoardImage;
 use std::path::{Path, PathBuf};
 
 mod formes;
-mod lot;
+pub(crate) mod lot;
 mod menu_image;
 pub(crate) use menu_image::fichier_de_l_image;
 mod ombre;

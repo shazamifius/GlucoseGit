@@ -208,10 +208,22 @@ fn canevas_503_ouvrir_ne_remplace_pas_le_document() {
     attendre(&mut app);
     assert_eq!(app.store.project.boards.len(), onglets + 2);
 
+    // Lâché sur la barre d'onglets, il entre ; sur le tableau, il se pose comme n'importe quel fichier.
+    let moisson = crate::plateforme::moisson::Moisson {
+        chemins: vec![canevas.clone()],
+        ..Default::default()
+    };
+    let y_onglets = f64::from(app.ui.topbar_height() + app.ui.tabs_height() / 2.0);
+    for (ou, de_plus) in [((300.0, y_onglets), 3), ((600.0, 500.0), 3)] {
+        app.poser_une_moisson(&moisson, Some(ou), None);
+        attendre(&mut app);
+        assert_eq!(app.store.project.boards.len(), onglets + de_plus, "{ou:?}");
+    }
+
     fs::write(&canevas, "{\"nodes\":[").expect("abîmé");
     app.ajouter_un_document(&canevas);
     attendre(&mut app);
-    assert_eq!(app.store.project.boards.len(), onglets + 2);
+    assert_eq!(app.store.project.boards.len(), onglets + 3);
     let dit = app.ui.toast_message().unwrap_or_default().to_string();
     assert!(dit.contains("n'a pas pu s'importer"), "{dit}");
 }

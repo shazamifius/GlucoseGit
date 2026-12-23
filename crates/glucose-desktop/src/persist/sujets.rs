@@ -7,9 +7,11 @@
 //! * **Rien n'entre avant la réponse** : ce qu'on a lu attend ici, hors du document. Renoncer n'a donc
 //!   rien à défaire, et accepter reste un seul geste.
 //! * Plusieurs documents lâchés ensemble attendent l'un après l'autre.
+//! * **Coller des nœuds d'un autre document** suit la même règle et pose la même question.
 
 use crate::agents::lecture::premiere_phrase;
 use crate::app::GlucoseApp;
+use crate::interactions::clipboard::lot::LotLu;
 use crate::ui::question::{Champ, Question, Reponse, Suite};
 use glucose_core::persist::histoire::Ouvert;
 use glucose_core::persist::json_canvas::{Canevas, Ne};
@@ -31,6 +33,8 @@ pub(crate) enum Contenu {
     /// Sa valeur telle que lue, et ce que Glucose y comprend.
     Tauri(PathBuf, (tauri::Valeur, usize), Box<Project>),
     Canevas(Box<Canevas>, Vec<Ne>),
+    /// Des nœuds copiés d'un autre document, à coller.
+    Lot(Box<LotLu>),
 }
 
 impl Contenu {
@@ -39,6 +43,15 @@ impl Contenu {
             Self::Glucose(_, o) => &o.projet.domains,
             Self::Tauri(_, _, p) => &p.domains,
             Self::Canevas(c, _) => &c.domaines,
+            Self::Lot(l) => l.domaines(),
+        }
+    }
+
+    /// Ce qu'on en fait : le verbe des boutons, et où en est ce qu'il apporte.
+    fn mots(&self) -> [&'static str; 2] {
+        match self {
+            Self::Lot(_) => ["coller", "collé"],
+            _ => ["importer", "importé"],
         }
     }
 
@@ -47,6 +60,7 @@ impl Contenu {
         match self {
             Self::Glucose(_, o) => exemple(o.projet.toutes_les_annotations(), id),
             Self::Tauri(_, _, p) => exemple(p.toutes_les_annotations(), id),
+            Self::Lot(l) => exemple(l.projet().toutes_les_annotations(), id),
             Self::Canevas(c, nes) => {
                 let lues = nes.iter().filter_map(|ne| match ne {
                     Ne::Carte(a) => Some(&**a),
@@ -82,10 +96,19 @@ pub struct EnAttente {
     precise: Option<(String, Option<String>)>,
 }
 
+impl EnAttente {
+    fn titre(&self) -> String {
+        match self.contenu {
+            Contenu::Lot(_) => "Coller des nœuds d'un autre document".into(),
+            _ => format!("Importer « {} »", self.nom),
+        }
+    }
+}
+
 pub type Imports = VecDeque<EnAttente>;
 
 /// Un nom en double est apparu entre la réponse et le geste : rien n'est entré.
-pub(super) fn pas_entre(nom: &str) -> String {
+pub(crate) fn pas_entre(nom: &str) -> String {
     format!("« {nom} » n'est pas entré : un de ses domaines porte un nom d'ici. Réessaie.")
 }
 
@@ -131,7 +154,7 @@ impl GlucoseApp {
             instant,
             ..Reponses::default()
         };
-        let homonymes = (self.store).homonymes_a_l_import(contenu.domaines(), &sans_reponse);
+        let homonymes = self.homonymes(&contenu, &sans_reponse);
         if homonymes.is_empty() {
             return self.poser_l_import(&nom, contenu, &sans_reponse);
         }
@@ -142,6 +165,15 @@ impl GlucoseApp {
             precise: None,
         });
         self.sonder();
+    }
+
+    /// Les noms de ce contenu qu'il reste à régler.
+    fn homonymes(&self, contenu: &Contenu, reponses: &Reponses) -> Vec<Homonyme> {
+        let domaines = contenu.domaines();
+        match contenu {
+            Contenu::Lot(l) => (self.store).homonymes_au_collage(domaines, l.provenance, reponses),
+            _ => self.store.homonymes_a_l_import(domaines, reponses),
+        }
     }
 
     fn poser_l_import(&mut self, nom: &str, contenu: Contenu, reponses: &Reponses) {
@@ -157,6 +189,7 @@ impl GlucoseApp {
                 self.poser_un_document((projet, importe.manquantes), nom, reponses);
             }
             Contenu::Canevas(c, nes) => self.poser_le_canevas((*c, nes), nom, reponses),
+            Contenu::Lot(lot) => self.coller_le_lot_lu(*lot, nom, reponses),
         }
     }
 
@@ -178,7 +211,7 @@ impl GlucoseApp {
             let ici = self.store.trouver_un_domaine(&h.nom);
             let ici = ici.and_then(|d| exemple(self.store.project.toutes_les_annotations(), &d.id));
             let la_bas = e.contenu.exemple(&h.id);
-            let dits = [("ici", ici), ("importé", la_bas)];
+            let dits = [("ici", ici), (e.contenu.mots()[1], la_bas)];
             let dits = dits.map(|(ou, dit)| dit.map(|d| format!("\n   {ou} : {d}")));
             let dits: String = dits.into_iter().flatten().collect();
             format!("• {}{dits}", h.nom)
@@ -203,12 +236,12 @@ impl GlucoseApp {
             ],
         };
         Question {
-            titre: format!("Importer « {} »", e.nom),
+            titre: e.titre(),
             texte: format!("{quoi}\n\n{}\n\n{demande}", lignes.join("\n")),
             choix: vec![
                 (oui.into(), Reponse::Oui),
                 (non.into(), Reponse::Non),
-                ("Ne pas importer".into(), Reponse::Annuler),
+                (format!("Ne pas {}", e.contenu.mots()[0]), Reponse::Annuler),
             ],
             ..Default::default()
         }
@@ -262,7 +295,7 @@ impl GlucoseApp {
             instant: super::now_millis(),
             sujets: ids.zip(sujets).collect(),
         };
-        let restent = (self.store).homonymes_a_l_import(e.contenu.domaines(), &reponses);
+        let restent = self.homonymes(&e.contenu, &reponses);
         if restent.is_empty() {
             return self.poser_l_import(&e.nom, e.contenu, &reponses);
         }
@@ -273,9 +306,7 @@ impl GlucoseApp {
             (Some(refus), Some((_, dit))) => *dit = Some(refus.to_string()),
             // Un domaine né ici pendant la question (un agent, un autre appareil) : elle se repose, entière.
             _ => {
-                let sans_reponse = Reponses::default();
-                let domaines = e.contenu.domaines();
-                e.homonymes = self.store.homonymes_a_l_import(domaines, &sans_reponse);
+                e.homonymes = self.homonymes(&e.contenu, &Reponses::default());
                 e.precise = None;
             }
         }
@@ -296,17 +327,21 @@ fn question_des_noms(e: &EnAttente, tape: &str, refus: Option<&str>) -> Question
     if let Some(refus) = refus {
         texte = format!("{refus}\n\n{texte}");
     }
+    let accepter = match e.contenu {
+        Contenu::Lot(_) => "Coller",
+        _ => "Importer",
+    };
     Question {
-        titre: format!("Importer « {} »", e.nom),
+        titre: e.titre(),
         texte,
         champ: Some(Champ {
             texte: tape.to_string(),
             selection: Selection::at(tape.len()),
         }),
         choix: vec![
-            ("Importer".into(), Reponse::Oui),
+            (accepter.into(), Reponse::Oui),
             ("Retour".into(), Reponse::Non),
-            ("Ne pas importer".into(), Reponse::Annuler),
+            (format!("Ne pas {}", e.contenu.mots()[0]), Reponse::Annuler),
         ],
         ..Default::default()
     }

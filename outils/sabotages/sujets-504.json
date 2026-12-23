@@ -326,8 +326,8 @@
  {
   "nom": "504 — un nom né pendant la question se réunit",
   "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
-  "avant": "                e.homonymes = self.store.homonymes_a_l_import(domaines, &sans_reponse);\n",
-  "apres": "                let _ = (domaines, sans_reponse);\n                e.homonymes = restent;\n",
+  "avant": "                e.homonymes = self.homonymes(&e.contenu, &Reponses::default());\n",
+  "apres": "                e.homonymes = restent;\n",
   "cmd": [
    "nix",
    "develop",

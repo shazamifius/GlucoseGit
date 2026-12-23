@@ -1,0 +1,128 @@
+[
+ {
+  "nom": "506 — un lot de ce document redemande ses propres domaines",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "Provenance::CeDocument => ici.id == d.id,",
+  "apres": "Provenance::CeDocument => **ici == *d && ici.id.is_empty(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "collage_506"
+  ]
+ },
+ {
+  "nom": "506 — un domaine réuni se porte deux fois",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "for_each_assignment_list(&mut lot, |portes| ranger(portes, &catalogue));",
+  "apres": "for_each_assignment_list(&mut lot, |_| { let _ = (ranger, &catalogue); });",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "collage_506"
+  ]
+ },
+ {
+  "nom": "506 — les domaines collés ne se défont pas",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "edits.push(Edit::Domain {",
+  "apres": "let _ = (Edit::Domain {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "collage_506"
+  ]
+ },
+ {
+  "nom": "506 — un domaine reconnu décale les autres",
+  "fichier": "crates/glucose-core/src/store/lot.rs",
+  "avant": "let tous = connus.into_iter().map(|c| c.or_else(|| sorts.next()));",
+  "apres": "let tous = connus.into_iter().map(|c| sorts.next().or(c));",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "collage_506"
+  ]
+ },
+ {
+  "nom": "506 — le collage ne demande rien",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "Contenu::Lot(l) => (self.store).homonymes_au_collage(domaines, l.provenance, reponses),",
+  "apres": "Contenu::Lot(_) => Vec::new(),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collage_506"
+  ]
+ },
+ {
+  "nom": "506 — la question du collage parle d'un import",
+  "fichier": "crates/glucose-desktop/src/persist/sujets.rs",
+  "avant": "Self::Lot(_) => [\"coller\", \"collé\"],",
+  "apres": "Self::Lot(_) => [\"importer\", \"importé\"],",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "collage_506"
+  ]
+ },
+ {
+  "nom": "506 — un canevas lâché sur les onglets se pose sur le tableau",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "|| crate::persist::canevas::est_un_canevas(chemin)",
+  "apres": "|| false",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "canevas"
+  ]
+ }
+]

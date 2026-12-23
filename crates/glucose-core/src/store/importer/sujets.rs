@@ -43,7 +43,7 @@ pub struct Homonyme {
 
 /// Ce que devient un domaine du document importé.
 #[derive(Debug, PartialEq)]
-pub(super) enum Accueil {
+pub(in crate::store) enum Accueil {
     /// Il est déjà ici, sous cet identifiant.
     Rejoint(Id),
     Entre(Domain),
@@ -56,7 +56,7 @@ impl Store {
     }
 
     /// Le sort de chaque domaine, dans leur ordre — ou les noms qui attendent une réponse.
-    pub(super) fn accueillir(
+    pub(in crate::store) fn accueillir(
         &self,
         domaines: &[Domain],
         r: &Reponses,
@@ -144,7 +144,7 @@ fn naissance(ici: &[Domain], d: &mut Domain, instant: i64) -> Id {
 
 /// **Un nœud qui portait deux domaines devenus un seul le porte une fois**, au plus fort des deux
 /// poids ; et chaque liste suit l'ordre du catalogue (DOM-2).
-pub(super) fn ranger(portes: &mut Vec<DomainAssignment>, catalogue: &[Id]) {
+pub(in crate::store) fn ranger(portes: &mut Vec<DomainAssignment>, catalogue: &[Id]) {
     let rang = |d: &DomainAssignment| catalogue.iter().position(|id| *id == d.domain_id);
     portes.sort_by(|a, b| {
         let poids = b.weight.total_cmp(&a.weight);

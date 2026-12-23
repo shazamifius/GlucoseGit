@@ -35,7 +35,7 @@ use crate::types::{
 };
 use std::collections::HashMap;
 
-mod sujets;
+pub(super) mod sujets;
 
 use sujets::{ranger, Accueil};
 pub use sujets::{Homonyme, Reponses, Sujet};

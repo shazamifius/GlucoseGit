@@ -120,7 +120,9 @@ fn rideau_1_une_membrane_collee_n_emporte_pas_ses_rideaux() {
         lot,
         (900.0, 900.0),
         super::super::lot::Provenance::CeDocument,
+        &Default::default(),
     );
+    let poses = poses.expect("rien à demander");
     let copie = (poses.iter())
         .find(|id| {
             store.project.boards.iter().any(|b| {

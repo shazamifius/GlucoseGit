@@ -24,20 +24,23 @@
 //!
 //! * **un lot de ce document** garde ses liens vers les tableaux et les domaines qui existent
 //!   encore ici — un portail vers un autre onglet, une assignation de domaine ;
-//! * **un lot venu d'ailleurs** retrouve un domaine d'ici quand il lui est identique en tout,
-//!   et apporte le sien sinon.
+//! * **un lot venu d'ailleurs** retrouve un domaine d'ici quand il lui est identique en tout ;
+//!   sinon c'est la règle de l'import : la même naissance se réunit sans rien demander, un même
+//!   nom né deux fois refuse le collage et rend ce nom, tout autre domaine entre.
 //!
 //! Le lot est posé **centré sur le curseur**, ses places relatives intactes, en un seul geste :
 //! un `Ctrl+Z` le retire en entier. Ce qui tombe dans une membrane lui appartient, comme
 //! n'importe quel nœud qui naît là (MEMB-1).
 
-use super::importer::{suivre_dans_le_tableau, Renommage};
+use super::domains::for_each_assignment_list;
+use super::importer::sujets::{ranger, Accueil};
+use super::importer::{suivre_dans_le_tableau, Homonyme, Renommage, Reponses};
 use super::journal::{Edit, Slot};
 use super::membranes::Emport;
 use super::Store;
 use crate::geometry::Rect;
 use crate::membrane_space::{items_of_board, reconcile_membership, resolve_items, ResolveOptions};
-use crate::types::{Annotation, Board, Project};
+use crate::types::{Annotation, Board, Domain, Id, Project};
 use std::collections::HashSet;
 
 /// D'où vient le lot qu'on colle.
@@ -95,20 +98,24 @@ impl Store {
     }
 
     /// **Pose ce lot sur ce tableau**, centré sur `centre`, en un seul geste, et rend les
-    /// identifiants posés — qui deviennent la sélection.
+    /// identifiants posés — qui deviennent la sélection. **Rien n'entre** tant qu'un de ses
+    /// domaines porte un nom d'ici sans qu'on ait répondu : ces noms sont l'erreur.
     pub fn coller_un_lot(
         &mut self,
         board_id: &str,
         mut lot: Project,
         centre: (f64, f64),
         provenance: Provenance,
-    ) -> Vec<String> {
+        reponses: &Reponses,
+    ) -> Result<Vec<String>, Vec<Homonyme>> {
         if !self.project.boards.iter().any(|b| b.id == board_id) {
-            return Vec::new();
+            return Ok(Vec::new());
         }
-        let Some(mut contenu) = lot.boards.drain(..).next() else {
-            return Vec::new();
+        lot.boards.truncate(1);
+        let Some(contenu) = lot.boards.first_mut() else {
+            return Ok(Vec::new());
         };
+        let sorts = self.accueillir_du_lot(&lot.domains, provenance, reponses)?;
         // Un lot ne porte que des nœuds : un dossier y mènerait à un tableau qu'il n'apporte pas.
         contenu.folders.clear();
         contenu.panels.clear();
@@ -126,12 +133,10 @@ impl Store {
                 r.0.insert(b.id.clone(), b.id.clone());
             }
         }
-        for d in std::mem::take(&mut lot.domains) {
-            self.accueillir_le_domaine(&mut r, d, provenance, &mut edits);
-        }
-        self.nommer_le_contenu(&mut r, &mut contenu);
-        suivre_dans_le_tableau(&r, &mut contenu);
-        if let Some(boite) = boite_du_contenu(&contenu) {
+        self.faire_entrer_les_domaines(&mut r, &lot.domains, sorts, &mut edits);
+        self.nommer_le_contenu(&mut r, contenu);
+        suivre_dans_le_tableau(&r, contenu);
+        if let Some(boite) = boite_du_contenu(contenu) {
             let c = boite.center();
             let (dx, dy) = (centre.0 - c.x, centre.1 - c.y);
             for i in &mut contenu.images {
@@ -142,32 +147,75 @@ impl Store {
                 a.translate(dx, dy);
             }
         }
-        let poses = self.poser_le_contenu(board_id, contenu, &mut edits);
+        let catalogue: Vec<Id> = self.project.domains.iter().map(|d| d.id.clone()).collect();
+        for_each_assignment_list(&mut lot, |portes| ranger(portes, &catalogue));
+        let mut poses = Vec::new();
+        for contenu in lot.boards {
+            poses = self.poser_le_contenu(board_id, contenu, &mut edits);
+        }
         self.record_as_one_gesture(edits);
-        poses
+        Ok(poses)
     }
 
-    /// Le domaine du lot devient un domaine d'ici : le même s'il existe déjà, un neuf sinon.
-    fn accueillir_le_domaine(
+    /// **Les noms à régler avant de coller ces domaines**, une fois ces réponses données.
+    pub fn homonymes_au_collage(
+        &self,
+        domaines: &[Domain],
+        provenance: Provenance,
+        reponses: &Reponses,
+    ) -> Vec<Homonyme> {
+        self.accueillir_du_lot(domaines, provenance, reponses)
+            .err()
+            .unwrap_or_default()
+    }
+
+    /// Ce que devient chaque domaine du lot, dans leur ordre. Celui qu'on reconnaît est déjà ici ;
+    /// les autres suivent la règle de l'import.
+    fn accueillir_du_lot(
+        &self,
+        domaines: &[Domain],
+        provenance: Provenance,
+        reponses: &Reponses,
+    ) -> Result<Vec<Accueil>, Vec<Homonyme>> {
+        let reconnu = |d: &Domain| {
+            let mut ici = self.project.domains.iter();
+            let meme = ici.find(|ici| match provenance {
+                Provenance::CeDocument => ici.id == d.id,
+                Provenance::Ailleurs => **ici == *d,
+            });
+            meme.map(|ici| Accueil::Rejoint(ici.id.clone()))
+        };
+        let connus: Vec<Option<Accueil>> = domaines.iter().map(reconnu).collect();
+        let inconnus = domaines.iter().zip(&connus).filter(|(_, c)| c.is_none());
+        let inconnus: Vec<Domain> = inconnus.map(|(d, _)| d.clone()).collect();
+        let mut sorts = self.accueillir(&inconnus, reponses)?.into_iter();
+        let tous = connus.into_iter().map(|c| c.or_else(|| sorts.next()));
+        Ok(tous.flatten().collect())
+    }
+
+    /// Les domaines neufs entrent au catalogue, et chaque nœud du lot suit les siens : une fois
+    /// chacun, dans l'ordre du catalogue.
+    fn faire_entrer_les_domaines(
         &mut self,
         r: &mut Renommage,
-        mut d: crate::types::Domain,
-        provenance: Provenance,
+        domaines: &[Domain],
+        sorts: Vec<Accueil>,
         edits: &mut Vec<Edit>,
     ) {
-        let ici = self.project.domains.iter().find(|ici| match provenance {
-            Provenance::CeDocument => ici.id == d.id,
-            Provenance::Ailleurs => **ici == d,
-        });
-        if let Some(ici) = ici {
-            r.0.insert(d.id.clone(), ici.id.clone());
-            return;
+        for (d, sort) in domaines.iter().zip(sorts) {
+            let id = match sort {
+                Accueil::Rejoint(id) => id,
+                Accueil::Entre(entrant) => {
+                    let id = entrant.id.clone();
+                    edits.push(Edit::Domain {
+                        slot: Slot::inserted(self.project.domains.len(), entrant.clone()),
+                    });
+                    self.project.domains.push(entrant);
+                    id
+                }
+            };
+            r.0.insert(d.id.clone(), id);
         }
-        r.nommer(self, "domain", &mut d.id);
-        edits.push(Edit::Domain {
-            slot: Slot::inserted(self.project.domains.len(), d.clone()),
-        });
-        self.project.domains.push(d);
     }
 
     /// Ajoute le contenu au tableau, donne une membrane d'accueil à ce qui n'en a pas, et
