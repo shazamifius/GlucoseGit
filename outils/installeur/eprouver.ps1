@@ -112,6 +112,7 @@ public static class Fenetre {
         return bouton != IntPtr.Zero && IsWindowVisible(bouton) && IsWindowEnabled(bouton);
     }
     public static string Dit(IntPtr f) {
+        if (f == IntPtr.Zero) return ""; // Pas encore de fenêtre : zéro désignerait toutes celles de l'écran.
         var tout = new StringBuilder();
         EnumChildWindows(f, (enfant, l) => {
             var texte = new StringBuilder(512);
@@ -152,10 +153,15 @@ Intact $sesDonnees 'après une mise à jour reportée'
 Remove-Item $reportee
 $attente = Start-Process $bon -ArgumentList '/P', '/UPDATE' -PassThru
 $null = $attente.Handle
-Start-Sleep -Seconds 5
-$attente.Refresh()
+# Une machine chargée met plus de cinq secondes à montrer la fenêtre : on attend qu'elle parle, trente au plus.
+$dit = ''
+for ($i = 0; $i -lt 60 -and -not $attente.HasExited -and $dit -notmatch "dès qu'il est fermé"; $i++) {
+    Start-Sleep -Milliseconds 500
+    $attente.Refresh()
+    $dit = [Fenetre]::Dit($attente.MainWindowHandle)
+}
 Photographier (Join-Path $env:RUNNER_TEMP 'attente.png')
-Constater ([Fenetre]::Dit($attente.MainWindowHandle) -match "dès qu'il est fermé") 'la fenêtre dit pourquoi elle attend, accents compris'
+Constater ($dit -match "dès qu'il est fermé") "la fenêtre dit pourquoi elle attend, accents compris : $dit"
 $mot = [Fenetre]::MotDuBouton($attente.MainWindowHandle)
 Constater ($mot -and [Fenetre]::Dit($attente.MainWindowHandle).Contains("« $mot »")) "la page nomme le bouton par son mot : « $mot »"
 Constater ([Fenetre]::Annulable($attente.MainWindowHandle)) "« Annuler » marche pendant l'attente"
