@@ -2,12 +2,12 @@
 # **Le nom validé par Entrée, le canevas rejoint, l'endroit regardé, au téléphone virtuel** (fiche 528, 🐞 262, 263, 266).
 # La touche Entrée du clavier garde le nom proposé ; un canevas partagé sans rien y écrire, tué, revient dans sa salle ;
 # le même, rejoint par son code, aussi ; tué derrière une autre application, il se rouvre là où on le regardait.
-# Lance et coupe lui-même une salle locale (`npx wrangler dev`, port 8793). Efface les données de Glucose sur ce téléphone.
+# Lance et coupe lui-même une salle locale (`npx wrangler dev`, port 8793, ou SALLE_PORT). Efface les données de Glucose sur ce téléphone.
 #
 #   GLUCOSE_TELEPHONE=… [GLUCOSE_ANDROID=…] bash outils/android/essai_canevas_528.sh <dossier>
 set -u
 [ $# -eq 1 ] && [ -n "${GLUCOSE_TELEPHONE:-}" ] || { sed -n '2,8p' "$0"; exit 2; }
-D=$1; mkdir -p "$D/salle"; ICI=$(cd "$(dirname "$0")" && pwd); PORT=8793; A=com.glucose.app
+D=$1; mkdir -p "$D/salle"; ICI=$(cd "$(dirname "$0")" && pwd); PORT=${SALLE_PORT:-8793}; A=com.glucose.app
 T() { bash "$ICI/telephone_virtuel.sh" "$@"; }
 sh_() { T adb shell "$@" 2>/dev/null | tr -d '\r'; }
 F=/data/data/$A/files/glucose
