@@ -43,6 +43,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "excalidraw"
+path = "cibles/excalidraw.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "fichier_glucose"
 path = "cibles/fichier_glucose.rs"
 test = false

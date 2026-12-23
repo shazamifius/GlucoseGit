@@ -1,5 +1,6 @@
-//! **Importer un canevas d'Obsidian** (`.canvas`, JSON Canvas 1.0 ; fiche 503). Le noyau traduit
-//! ([`json_canvas`]) ; ici, le disque : lire le fichier, puis ceux qu'il nomme.
+//! **Importer un canevas d'Obsidian** (`.canvas`, JSON Canvas 1.0 ; fiche 503), **ou un dessin
+//! d'Excalidraw** (`.excalidraw` ; fiche 522). Le noyau traduit ([`json_canvas`], [`excalidraw`]) ; ici,
+//! le disque : lire le fichier, puis ceux qu'il nomme. Un dessin n'en nomme aucun ([`dedans`]).
 //!
 //! * **Toujours dans un onglet neuf**, par le chemin d'« Importer un document… » : le document
 //!   ouvert ne se remplace pas, et un seul `Ctrl+Z` retire tout.
@@ -14,6 +15,7 @@ use crate::interactions::drop::file_name_of;
 use crate::interactions::miroir_disque::atelier::markdown_du_fichier;
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::file_kind;
+use glucose_core::persist::excalidraw;
 use glucose_core::persist::json_canvas::{self, Canevas, FichierNomme, Ne};
 use glucose_core::store::Reponses;
 use std::collections::HashMap;
@@ -21,8 +23,10 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
-/// L'extension d'un canevas.
-pub const EXTENSION: &str = "canvas";
+mod dedans;
+
+/// Les extensions d'un canevas : celui d'Obsidian, celui d'Excalidraw.
+pub const EXTENSIONS: [&str; 2] = ["canvas", "excalidraw"];
 /// Au-delà, un canevas ne se lit pas : il tiendrait des centaines de milliers de nœuds. Le plus gros
 /// document de Glucose connu en a dix mille.
 const OCTETS_MAX: u64 = 64 << 20;
@@ -40,7 +44,8 @@ const PARTIE_INTROUVABLE: &str = "section introuvable, le fichier vient en entie
 
 /// Est-ce un canevas, à son nom ?
 pub fn est_un_canevas(chemin: &Path) -> bool {
-    (chemin.extension()).is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION))
+    let porte = |x: &str| (chemin.extension()).is_some_and(|e| e.eq_ignore_ascii_case(x));
+    EXTENSIONS.into_iter().any(porte)
 }
 
 /// Combien de ses fichiers on cherche pour reconnaître la racine : le premier peut avoir disparu.
@@ -217,7 +222,14 @@ fn lire(chemin: &Path) -> Result<Canevas, String> {
     }
     let octets = std::fs::read(chemin).map_err(|e| e.to_string())?;
     let texte = String::from_utf8(octets).map_err(|_| "ce n'est pas du texte".to_string())?;
-    json_canvas::lire(&texte, crate::plateforme::moisson::lien_markdown).map_err(|e| e.to_string())
+    let adresse = crate::plateforme::moisson::lien_markdown;
+    let lu = match chemin.extension() {
+        Some(e) if e.eq_ignore_ascii_case(EXTENSIONS[1]) => {
+            excalidraw::lire(&texte, dedans::mesures(), adresse)
+        }
+        _ => json_canvas::lire(&texte, adresse),
+    };
+    lu.map_err(|e| e.to_string())
 }
 
 /// Ce que le fil rend : le canevas, dont les fichiers attendent une réponse ; ou tout, prêt à poser.
@@ -244,7 +256,11 @@ impl GlucoseApp {
         };
         let chemin = chemin.to_path_buf();
         self.sur_un_fil(move || {
-            let c = lire(&chemin)?;
+            let mut c = lire(&chemin)?;
+            if !c.dedans.is_empty() {
+                let perdues = dedans::preparer(&mut c);
+                return Ok(Rendu::Pret(c, perdues));
+            }
             let dossier = dossier_propose(&chemin, &c.fichiers);
             Ok(Rendu::Canevas(c, dossier))
         });
@@ -342,7 +358,7 @@ impl GlucoseApp {
     /// **Le pose dans un onglet neuf**, en un geste, et dit ce qui est venu et ce qui n'a pas pu.
     pub(super) fn poser_le_canevas(
         &mut self,
-        (c, mut nes): (Canevas, Vec<Ne>),
+        (mut c, mut nes): (Canevas, Vec<Ne>),
         nom: &str,
         reponses: &Reponses,
     ) {
@@ -353,6 +369,12 @@ impl GlucoseApp {
                 let cle = |chemin: String| self.disque.objets.poser_un_fichier(&chemin);
                 img.src = img.src.take().map(cle);
             }
+        }
+        let dedans = dedans::poser(&mut c, &self.disque.objets);
+        photos += dedans.len();
+        nes.extend(dedans);
+        if c.textes_entiers {
+            dedans::tenir_les_textes(&mut c, &self.renderer);
         }
         let omis = c.omis.clone();
         let projet = c.en_document(nom, nes);

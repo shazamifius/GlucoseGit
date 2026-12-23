@@ -19,6 +19,7 @@
 
 use crate::error::CoreError;
 use crate::geometry::Rect;
+use crate::persist::excalidraw::Dedans;
 use crate::persist::tauri::{json, Valeur};
 use crate::types::{
     Annotation, ArrowPredicate, Board, BoardImage, Domain, DomainAssignment, Project,
@@ -98,6 +99,11 @@ impl FichierNomme {
 pub struct Canevas {
     pub tableau: Board,
     pub fichiers: Vec<FichierNomme>,
+    /// Les images qu'il porte en lui : un dessin d'Excalidraw ([`super::excalidraw`]) ; jamais un `.canvas`.
+    pub dedans: Vec<Dedans>,
+    /// Ses post-it grandissent plutôt que de couper leur texte : ils étaient des formes, dont le texte
+    /// tenait. Un `.canvas` garde la taille écrite.
+    pub textes_entiers: bool,
     /// Les domaines que ses nœuds portent, si Glucose l'a écrit.
     pub domaines: Vec<Domain>,
     /// Ce qui n'a pas d'équivalent dans Glucose, et combien de fois.
@@ -130,6 +136,11 @@ impl Canevas {
         self.tableau.annotations.iter()
     }
 
+    /// Les mêmes, à mettre à la mesure des vrais textes.
+    pub fn cartes_a_mesurer(&mut self) -> impl Iterator<Item = &mut Annotation> {
+        self.tableau.annotations.iter_mut()
+    }
+
     /// **Le document d'un seul tableau que ce canevas donne**, une fois ses fichiers devenus des
     /// nœuds. Les flèches se rangent après eux : dessus.
     pub fn en_document(self, nom: &str, nes: Vec<Ne>) -> Project {
@@ -156,9 +167,9 @@ impl Canevas {
 /// Ce que Glucose avait laissé de côté en écrivant cette carte.
 pub const ABSENT: &str = "nœud ou flèche que la copie de Glucose ne portait pas";
 
-type Omis = BTreeMap<&'static str, usize>;
+pub(super) type Omis = BTreeMap<&'static str, usize>;
 
-fn omettre(omis: &mut Omis, quoi: &'static str) {
+pub(super) fn omettre(omis: &mut Omis, quoi: &'static str) {
     *omis.entry(quoi).or_insert(0) += 1;
 }
 
@@ -467,6 +478,8 @@ pub fn lire(texte: &str, adresse: impl Fn(&str) -> String) -> Result<Canevas, Co
     Ok(Canevas {
         tableau,
         fichiers: l.fichiers,
+        dedans: Vec::new(),
+        textes_entiers: false,
         domaines: le_catalogue(&v),
         omis: l.omis,
     })

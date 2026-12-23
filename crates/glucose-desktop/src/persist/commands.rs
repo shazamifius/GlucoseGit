@@ -28,10 +28,10 @@ fn ou_enregistrer(suggere: &str) -> crate::dialogue::Fichier {
 
 /// Le sélecteur qui choisit un document à ouvrir.
 pub(super) fn un_document() -> crate::dialogue::Fichier {
-    let canevas = super::canevas::EXTENSION;
+    let [obsidian, excalidraw] = super::canevas::EXTENSIONS;
     crate::dialogue::fichier().filtre(
-        "Glucose, ou un canevas d'Obsidian",
-        &[FILE_EXTENSION, canevas],
+        "Glucose, Obsidian ou Excalidraw",
+        &[FILE_EXTENSION, obsidian, excalidraw],
     )
 }
 

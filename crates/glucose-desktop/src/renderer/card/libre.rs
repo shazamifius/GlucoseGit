@@ -16,13 +16,23 @@ pub const LARGEUR_LIBRE: f32 = 600.0;
 /// retrait compris (une puce, une citation), plus ses deux marges ; arrondie au-dessus, pour que
 /// la mise en page à cette largeur coupe aux mêmes endroits.
 pub(crate) fn largeur_libre(
-    (typographie, math, mises_en_page): (&Typography, &MathRenderer, &MisesEnPage),
+    polices: (&Typography, &MathRenderer, &MisesEnPage),
     texte: &str,
     mode: TextMode,
 ) -> f64 {
-    let page = mises_en_page.de((typographie, math), texte, LARGEUR_LIBRE, mode);
+    largeur_jusqu_a(polices, texte, mode, LARGEUR_LIBRE)
+}
+
+/// La même, jusqu'à une autre borne : la ligne d'un dessin importé peut être plus longue.
+pub(crate) fn largeur_jusqu_a(
+    (typographie, math, mises_en_page): (&Typography, &MathRenderer, &MisesEnPage),
+    texte: &str,
+    mode: TextMode,
+    borne: f32,
+) -> f64 {
+    let page = mises_en_page.de((typographie, math), texte, borne, mode);
     let ligne = (page.lines.iter())
         .map(|l| l.largeur + indent_of(l.kind, BULLET_INDENT))
         .fold(0.0, f32::max);
-    f64::from((ligne + 2.0 * PAD_X).ceil().min(LARGEUR_LIBRE))
+    f64::from((ligne + 2.0 * PAD_X).ceil().min(borne))
 }

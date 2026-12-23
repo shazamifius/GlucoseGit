@@ -1,0 +1,506 @@
+[
+ {
+  "nom": "522 — un texte posé sur une forme reste à côté",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/ranger.rs",
+  "avant": "Sorte::Texte => boite.area() >= e.r.area() && boite.contains_center(e.r)",
+  "apres": "Sorte::Texte => false && boite.contains_center(e.r)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — le texte vient avec les coupures de sa boîte",
+  "fichier": "crates/glucose-core/src/persist/excalidraw.rs",
+  "avant": "self.v.texte(\"originalText\").filter(|t| !t.is_empty())",
+  "apres": "self.v.texte(\"originalText\").filter(|_| false)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un texte loin du haut nomme la zone",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/ranger.rs",
+  "avant": "en_haut && suite",
+  "apres": "(en_haut || true) && suite",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un titre de plusieurs lignes s'écrase",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/ranger.rs",
+  "avant": "titre.filter(|t| !self.els[*t].ecrit().contains('\\n'))",
+  "apres": "titre.filter(|_| true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — ce qui déborde d'un cadre en sort",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/noeuds.rs",
+  "avant": "(cadre != i && self.els[cadre].sorte == Sorte::Cadre)",
+  "apres": "(cadre == usize::MAX)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un vieux fichier perd sa pointe",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/ranger.rs",
+  "avant": "a(\"endArrowhead\") || !ecrite",
+  "apres": "a(\"endArrowhead\") && ecrite",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une pointe au seul départ se lit à l'envers",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/noeuds.rs",
+  "avant": "if au_debut && !au_bout {",
+  "apres": "if au_debut && au_bout {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une flèche tient au texte, pas à sa forme",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/ranger.rs",
+  "avant": "Role::Dans(autre) => autre,",
+  "apres": "Role::Dans(_) => rang,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — les tracés qui se touchent se séparent",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/dessin.rs",
+  "avant": "a.membrane == b.membrane && se_touchent",
+  "apres": "a.membrane != b.membrane && se_touchent",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — ce qui est loin rejoint quand même",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/dessin.rs",
+  "avant": "if ecart > lettre.max(EPAISSEUR_MAX) {\n        return false;",
+  "apres": "if ecart > lettre.max(EPAISSEUR_MAX) {\n        return true;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une encre noire reste noire",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/dessin.rs",
+  "avant": "if o.l >= CLARTE {",
+  "apres": "if o.l >= 0.0 {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un trait oublie son angle",
+  "fichier": "crates/glucose-core/src/persist/excalidraw.rs",
+  "avant": "tourner(&mut points, (centre.x, centre.y), angle);",
+  "apres": "tourner(&mut points, (centre.x, centre.y), angle * 0.0);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une photo oublie son miroir",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/images.rs",
+  "avant": "is_some_and(|s| s < 0.0)",
+  "apres": "is_some_and(|s| s < -9.0)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une photo oublie son cadrage",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/images.rs",
+  "avant": "image.crop = Recadrage::depuis_les_marges(g, h, d, b);",
+  "apres": "let _ = Recadrage::depuis_les_marges(g, h, d, b);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une photo se décode à chaque copie",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/images.rs",
+  "avant": "lus.entry(f).or_insert_with(lire).clone()",
+  "apres": "{ lus.insert(f, lire()); lus[f].clone() }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une photo perdue ne laisse rien",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/images.rs",
+  "avant": "perdues.push(a);",
+  "apres": "let _ = (&a, &perdues);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — le dessin ne grandit pas",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/noeuds.rs",
+  "avant": "k.min(AGRANDI_MAX)",
+  "apres": "k.min(1.0)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un texte se prend pour du Markdown",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/noeuds.rs",
+  "avant": "\"\\\\*_~`[]$\".contains(c)",
+  "apres": "\"\\\\\".contains(c)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — les lignes empilées restent séparées",
+  "fichier": "crates/glucose-core/src/persist/excalidraw/ranger.rs",
+  "avant": "Some(c) => c.push(i),",
+  "apres": "Some(c) if c.is_empty() => c.push(i),\n                Some(_) => colonnes.push(vec![i]),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un nombre hors du monde se garde",
+  "fichier": "crates/glucose-core/src/persist/excalidraw.rs",
+  "avant": "v.nombre(cle).filter(|n| n.abs() <= LOIN)",
+  "apres": "v.nombre(cle).filter(|n| !n.is_nan())",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — la démesure se lit",
+  "fichier": "crates/glucose-core/src/persist/excalidraw.rs",
+  "avant": "ecrits.len() > ELEMENTS_MAX",
+  "apres": "ecrits.len() > usize::MAX - 1",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une bibliothèque passe pour un dessin",
+  "fichier": "crates/glucose-core/src/persist/excalidraw.rs",
+  "avant": "Some(\"excalidrawlib\") => return",
+  "apres": "Some(\"excalidrawlib_\") => return",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un post-it coupe son texte",
+  "fichier": "crates/glucose-desktop/src/persist/canevas/dedans.rs",
+  "avant": "*h = h.max(hauteur_du_papier(r, text, *l))",
+  "apres": "*h = h.max(0.0 * hauteur_du_papier(r, text, *l))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une étiquette quitte son centre",
+  "fichier": "crates/glucose-desktop/src/persist/canevas/dedans.rs",
+  "avant": "*x += (*l - voulue) / 2.0;",
+  "apres": "*x += (*l - voulue) * 0.0;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — une longue ligne se replie sur ce qui est dessous",
+  "fichier": "crates/glucose-desktop/src/persist/canevas/dedans.rs",
+  "avant": "LARGEUR_LIBRE.max(2.0 * *l as f32)",
+  "apres": "LARGEUR_LIBRE.max(0.0 * *l as f32)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — un tracé immense prend la mémoire",
+  "fichier": "crates/glucose-desktop/src/persist/canevas/dedans.rs",
+  "avant": "finesse.min(COTE_MAX / largeur.max(hauteur))",
+  "apres": "finesse.min(COTE_MAX / hauteur)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — ce qui ne se lit pas se tait",
+  "fichier": "crates/glucose-desktop/src/persist/canevas/dedans.rs",
+  "avant": "*c.omis.entry(ILLISIBLE).or_insert(0) += 1;",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ },
+ {
+  "nom": "522 — deux copies prennent deux clés",
+  "fichier": "crates/glucose-desktop/src/persist/canevas/dedans.rs",
+  "avant": "cles.entry(Arc::as_ptr(&octets))",
+  "apres": "cles.entry((i, Arc::as_ptr(&octets)))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "excalidraw_522"
+  ]
+ }
+]

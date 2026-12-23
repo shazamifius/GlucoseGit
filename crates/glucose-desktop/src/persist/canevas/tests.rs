@@ -360,6 +360,8 @@ fn canevas_503_la_demesure_se_refuse() {
     let mut c = Canevas {
         tableau: Board::new("main", "x"),
         fichiers: fichiers.collect(),
+        dedans: Vec::new(),
+        textes_entiers: false,
         domaines: Vec::new(),
         omis: Default::default(),
     };
