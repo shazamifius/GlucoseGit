@@ -87,8 +87,15 @@ Constater ($r.Sortie -match 'signature') 'pour sa signature'
 Constater ((Demander $exe '--version').Sortie -eq "Glucose $Version") 'rien ne change'
 Constater (-not (Test-Path "$donnees\mises-a-jour\*")) "rien n'est posé sur le disque"
 Copy-Item $bon $servi -Force
+# Un autre programme lit glucose.exe un moment, puis vit encore longtemps, comme l'explorateur qui
+# en prend l'icône : la mise à jour attend le fichier, pas la fin de ce programme.
+$lit = "`$f = [IO.File]::Open('$exe', 'Open', 'Read', 'Read'); Start-Sleep 20; `$f.Close(); Start-Sleep 1200"
+$lecteur = Start-Process powershell -ArgumentList '-NoProfile', '-Command', "`"$lit`"" -PassThru
+Start-Sleep -Seconds 5
 $r = Demander $exe '--mettre-a-jour'
 AttendreSesEnfants $r.Processus
+Constater (-not $lecteur.HasExited) 'la mise à jour finit pendant que vit encore celui qui lisait glucose.exe'
+Stop-Process -Id $lecteur.Id
 Constater ($r.Code -eq 0) "l'installeur signé est accepté : $($r.Sortie)"
 Constater ((Demander $exe '--version').Sortie -eq "Glucose $VersionSuivante") "Glucose est passé à $VersionSuivante"
 $pose = Get-ChildItem "$donnees\mises-a-jour" -File | Select-Object -First 1
