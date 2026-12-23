@@ -29,8 +29,7 @@ fn partage(
 }
 
 /// Ce qu'un relais dit à l'entrée : celui d'avant la fiche 503, puis le neuf.
-const D_AVANT: &str =
-    r#"{"t":"a_jour","n":1,"complet":true,"admin":true,"ia":true,"demandes":0}"#;
+const D_AVANT: &str = r#"{"t":"a_jour","n":1,"complet":true,"admin":true,"ia":true,"demandes":0}"#;
 const NEUF: &str =
     r#"{"t":"a_jour","n":1,"complet":true,"admin":true,"ia":true,"demandes":0,"efface":true}"#;
 

@@ -146,6 +146,11 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
     if store.selected_image_ids.is_empty() && store.selected_annotation_ids.is_empty() {
         return Some(vec![
             Some((MenuAction::RenommerLeDossier, "Renommer…", "")),
+            Some((
+                MenuAction::GarderLesPhotos,
+                "Garder ses photos dans le document",
+                "",
+            )),
             Some((MenuAction::Delete, "Supprimer", "")),
         ]);
     }
@@ -162,6 +167,11 @@ fn entrees_de_selection(store: &Store) -> Option<Vec<Def>> {
         Some((MenuAction::Repondre, "Répondre", "")),
         // Ce qui a des liens les montre, amenés près de lui (LIEN-3).
         Some((MenuAction::MontrerLesLiens, "Montrer ses liens", "")),
+        Some((
+            MenuAction::ChoisirLesRelies,
+            "Choisir tout ce qui est relié",
+            "",
+        )),
         // Une flèche seule se suit jusqu'à son autre bout : au doigt, c'est le seul chemin
         // (LIEN-2).
         Some((MenuAction::SuivreLeLien, "Suivre le lien", "")),
@@ -339,6 +349,12 @@ fn entrees_du_vide() -> Vec<Def> {
             "",
         )),
         Some((MenuAction::DossierDuDisque, "Dossier du disque…", "")),
+        // Dans un dossier du disque : ses photos entrent, et le document peut partir sans lui.
+        Some((
+            MenuAction::GarderLesPhotos,
+            "Garder ses photos dans le document",
+            "",
+        )),
         None,
         Some((MenuAction::Paste, "Coller", "")),
         Some((MenuAction::SelectAll, "Tout sélectionner", "")),

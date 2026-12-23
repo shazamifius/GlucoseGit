@@ -1,0 +1,110 @@
+[
+ {
+  "nom": "504 — le dossier reste un miroir",
+  "fichier": "crates/glucose-core/src/store/garder.rs",
+  "avant": "|f| f.mirror_source = None",
+  "apres": "|_| ()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ },
+ {
+  "nom": "504 — une vidéo laissée à côté se compte",
+  "fichier": "crates/glucose-core/src/store/garder.rs",
+  "avant": "!i.video.a_cote && reste_dehors",
+  "apres": "reste_dehors",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ },
+ {
+  "nom": "504 — de dedans, rien ne se propose",
+  "fichier": "crates/glucose-core/src/store/garder.rs",
+  "avant": "(f.child_board_id == actif).then_some((parent, f))",
+  "apres": "(f.child_board_id != actif).then_some((parent, f))",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ },
+ {
+  "nom": "504 — les octets n'entrent pas",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "        self.sceller_ce_qui_attend();\n",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ },
+ {
+  "nom": "504 — la photo reste au disque",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "            self.disque.objets.faire_entrer(src);\n",
+  "apres": "            let _ = src;\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ },
+ {
+  "nom": "504 — le dossier d'un autre appareil se propose",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "photos.iter().any(|src| objets.fichier(src).is_some())",
+  "apres": "photos.iter().any(|src| objets.fichier(src).is_some() || true)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_504"
+  ]
+ }
+]

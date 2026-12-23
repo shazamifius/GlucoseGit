@@ -55,6 +55,9 @@ impl GlucoseApp {
             Commande::Dupliquer => self.duplicate_selection(),
             Commande::Grouper => return self.grouper_la_selection(),
             Commande::ToutChoisir => self.select_all(),
+            Commande::ChoisirLesRelies => {
+                self.store.choisir_les_relies();
+            }
             Commande::Supprimer => self.delete_selection(),
             Commande::PremierPlan => self.restack(StackMove::Front),
             Commande::ArrierePlan => self.restack(StackMove::Back),
@@ -85,6 +88,7 @@ impl GlucoseApp {
             Commande::PleinEcran => self.basculer_le_plein_ecran(),
             Commande::BarreDuSysteme => self.basculer_la_barre_du_systeme(),
             Commande::RenommerLeDossier => self.renommer_le_dossier(),
+            Commande::GarderLesPhotos => self.garder_les_photos(),
             Commande::ModeZen => self.basculer_le_mode_zen(),
             Commande::Naviguer => self.enter_pan_mode(),
             Commande::Echap => self.escape_gesture(),

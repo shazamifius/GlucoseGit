@@ -78,6 +78,7 @@ impl MenuAction {
             MenuAction::PleinEcran => Commande::PleinEcran,
             MenuAction::BarreDuSysteme => Commande::BarreDuSysteme,
             MenuAction::RenommerLeDossier => Commande::RenommerLeDossier,
+            MenuAction::GarderLesPhotos => Commande::GarderLesPhotos,
             MenuAction::ModeZen => Commande::ModeZen,
             MenuAction::AgrandirLInterface => Commande::Echelle(Vers::PlusGrand),
             MenuAction::ReduireLInterface => Commande::Echelle(Vers::PlusPetit),
@@ -112,6 +113,7 @@ impl MenuAction {
             MenuAction::Delete => Commande::Supprimer,
             MenuAction::Paste => Commande::Coller,
             MenuAction::SelectAll => Commande::ToutChoisir,
+            MenuAction::ChoisirLesRelies => Commande::ChoisirLesRelies,
             MenuAction::NouvelOnglet => Commande::NouvelOnglet,
             MenuAction::AjouterUnDocument => Commande::ImporterUnDocument,
             MenuAction::JournalTechnique => Commande::JournalTechnique,
@@ -190,6 +192,7 @@ pub enum MenuAction {
     BarreDuSysteme,
     /// Le nouveau nom du dossier choisi (RENOMMER-1, fiche 120).
     RenommerLeDossier,
+    GarderLesPhotos,
     /// Entrer dans le mode zen, ou en sortir (ZEN-1, fiche 115).
     ModeZen,
     /// L'interface d'un cran plus grande, ou plus petite (ECHELLE-1, fiche 121).
@@ -261,6 +264,7 @@ pub enum MenuAction {
     Retablir,
     /// Le vol qui montre tout le tableau, ou la sélection (`Alt+F`, `F`).
     ToutCadrer,
+    ChoisirLesRelies,
     /// Revenir au lieu d'où la caméra est partie (`Alt+Z`, RETOUR-1).
     VuePrecedente,
     CadrerLaSelection,
