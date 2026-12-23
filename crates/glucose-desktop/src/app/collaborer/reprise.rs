@@ -52,6 +52,9 @@ pub struct Souvenir {
     /// absente, une version d'avant l'a écrit — ou récrit, après un retour en arrière — et les a
     /// posés nœud entier. L'ancêtre de REVENIR se rebâtit de même.
     pub lecture: Lecture,
+    /// **Rien n'y a été écrit d'ici** (fiche 530) : le quitter ne demande rien. Absent : on ne sait
+    /// pas, et l'on demande.
+    pub intact: bool,
 }
 
 /// Tous les souvenirs, par fichier de document. Absent ou illisible : aucun.
@@ -76,6 +79,7 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
             Some(true) => Lecture::ParChamp,
             _ => Lecture::NoeudEntier,
         },
+        intact: s.get("intact").and_then(Json::as_bool).unwrap_or(false),
     })
 }
 
@@ -91,6 +95,7 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
             ("dedans", Json::Bool(s.dedans)),
             ("salle", Json::texte(s.salle.clone())),
             ("par_champ", Json::Bool(s.lecture == Lecture::ParChamp)),
+            ("intact", Json::Bool(s.intact)),
         ]);
         tous.push((document.to_string(), valeur));
     }
@@ -123,7 +128,7 @@ impl GlucoseApp {
     /// Le document dont cette fenêtre tient le partage — **seulement si elle l'écrit** (fiche 144
     /// § 2) : une seconde fenêtre qui le lit sans le verrou (il est tenu ailleurs) ne reprend pas
     /// sa salle, et ne retient rien — elle retiendrait un numéro que le fichier ne contient pas.
-    pub(super) fn document_du_canevas(&self) -> Option<String> {
+    pub(crate) fn document_du_canevas(&self) -> Option<String> {
         let document = self.disque.objets.document()?;
         let scribe = (self.disque.ecriture.as_ref())
             .is_some_and(|e| crate::persist::verrou::meme_fichier(&e.chemin, &document));
@@ -158,6 +163,7 @@ impl GlucoseApp {
             salle: String::new(),
             dedans: false,
             lecture: Lecture::ParChamp,
+            intact: false,
         };
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
     }
@@ -184,6 +190,7 @@ impl GlucoseApp {
             salle: cp.salle.clone(),
             dedans: true,
             lecture: cp.borne.lecture,
+            intact: self.sans_nom_ni_geste(),
         };
         Some((self.document_du_canevas()?, s))
     }
@@ -202,6 +209,13 @@ impl GlucoseApp {
         }
     }
 
+    /// **Le document a changé de fichier : sa salle le suit** (fiche 530). Relié, il la retient en se
+    /// fermant ; mais tant qu'elle ne répond pas, un nom donné à ce moment-là oubliait le code.
+    pub(crate) fn la_salle_suit(&mut self, ancien: Option<String>) {
+        let souvenir = ancien.and_then(|d| lire(&self.disque.canevas, &d));
+        self.retenir_le_canevas(self.document_du_canevas().zip(souvenir));
+    }
+
     /// **Le partage commence, revient, ou sa borne monte** : son souvenir dit « dedans », à la borne
     /// que le disque a rendue sûre.
     pub(crate) fn retenir_le_canevas_en_cours(&mut self) {
@@ -217,23 +231,30 @@ impl GlucoseApp {
             salle: cp.salle.clone(),
             dedans: true,
             lecture: cp.borne.lecture,
+            intact: self.sans_nom_ni_geste(),
         };
         self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
     }
 
     /// **Un canevas partagé a son fichier dès qu'on y entre** (🐞 263) : sans lui, son code ne se
     /// retenait nulle part, et Glucose tué avant le premier geste oubliait la salle — rejointe, ou
-    /// ouverte depuis un document vierge. C'est du travail sans nom, comme un brouillon rouvert : le
-    /// quitter le range, ou le demande — sinon il passerait devant tout document au lancement
-    /// suivant (BROUILLON-1).
+    /// ouverte depuis un document vierge. **Rien n'y est écrit d'ici, donc rien à enregistrer** : le
+    /// quitter le range sans question (`laisser_puis`) — resté brouillon, il passerait devant tout
+    /// document au lancement suivant (BROUILLON-1) ; fermer Glucose le garde, et l'on y revient.
     pub(super) fn garder_le_canevas_partage(&mut self) {
         if self.disque.objets.document().is_none() {
             if let Err(e) = self.s_assurer_d_un_fichier() {
                 return self.dire_l_echec(&e);
             }
-            self.saved_version = self.store.version.wrapping_sub(1);
+            self.saved_version = self.store.version;
         }
         self.retenir_le_canevas_en_cours();
+    }
+
+    /// Un canevas partagé sans nom, où rien n'est écrit d'ici.
+    fn sans_nom_ni_geste(&self) -> bool {
+        let sans_nom = (self.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
+        sans_nom && !self.is_dirty()
     }
 
     /// **« Quitter le partage »** : le document garde son code, dehors — tout écrit et synchronisé
@@ -316,6 +337,11 @@ impl GlucoseApp {
         let Some(souvenir) = lire(&self.disque.canevas, &document) else {
             return;
         };
+        // Un brouillon rouvert se dit « modifié » ; celui-ci, personne ici n'y a rien écrit.
+        let sans_nom = (self.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
+        if souvenir.intact && sans_nom {
+            self.saved_version = self.store.version;
+        }
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
                 self.revenir_par_le_code(code, (souvenir.retenu, souvenir.lecture), souvenir.salle);

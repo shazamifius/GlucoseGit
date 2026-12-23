@@ -154,6 +154,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         retenu: 2,
         dedans: true,
         lecture: Lecture::ParChamp,
+        intact: false,
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
     drop(app);
@@ -292,6 +293,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
         retenu: 2,
         dedans: false,
         lecture: Lecture::ParChamp,
+        intact: false,
     };
     assert_eq!(
         souvenir(&d, &chemin),

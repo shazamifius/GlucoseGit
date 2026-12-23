@@ -19,10 +19,10 @@
   ]
  },
  {
-  "nom": "Le canevas rejoint se quitte sans se ranger ni se demander",
+  "nom": "Le canevas rejoint se dit à enregistrer quand rien n'y est écrit",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            self.saved_version = self.store.version.wrapping_sub(1);\n        }\n        self.retenir_le_canevas_en_cours();",
-  "apres": "        }\n        self.retenir_le_canevas_en_cours();",
+  "avant": "            self.saved_version = self.store.version;\n        }\n        self.retenir_le_canevas_en_cours();",
+  "apres": "            self.saved_version = self.store.version.wrapping_sub(1);\n        }\n        self.retenir_le_canevas_en_cours();",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -34,7 +34,7 @@
    "-p",
    "glucose-desktop",
    "--lib",
-   "rejoint_263"
+   "rejoint_530"
   ]
  },
  {

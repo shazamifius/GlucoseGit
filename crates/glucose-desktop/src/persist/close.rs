@@ -191,11 +191,14 @@ impl GlucoseApp {
         }
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        let laisse = if !self.is_dirty() {
+        let sans_nom = (self.disque.ecriture.as_ref()).is_some_and(|e| e.brouillon);
+        let laisse = if !self.is_dirty() && !sans_nom {
             true
-        } else if self.ui.documents_ranges {
+        } else if !self.is_dirty() || self.ui.documents_ranges {
             // Au téléphone, rien ne se demande : le travail sans nom se range dans les
-            // documents, sous un nom libre (DOCUMENTS-1).
+            // documents, sous un nom libre (DOCUMENTS-1). **Partout pour un canevas partagé où
+            // l'on n'a rien écrit** (fiche 530) : on ne demande rien à qui n'a rien fait, et sa
+            // salle se retrouve parmi ses documents.
             self.ranger_dans_les_documents()
         } else {
             let question = question_du_travail(&self.document_label());

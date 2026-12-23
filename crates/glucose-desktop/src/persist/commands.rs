@@ -186,6 +186,7 @@ impl GlucoseApp {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.
                 self.consigner();
                 let avant = self.nom_du_document();
+                let partage = self.document_du_canevas();
                 self.disque
                     .ecriture
                     .as_mut()
@@ -193,6 +194,7 @@ impl GlucoseApp {
                     .deplacer(path.to_path_buf(), ecraser)
                     .map_err(echec)?;
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
+                self.la_salle_suit(partage);
             }
             // Sans écriture, il naîtrait par-dessus ce qui porte ce nom.
             None if !ecraser => {

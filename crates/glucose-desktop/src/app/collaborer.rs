@@ -327,7 +327,9 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_ref() else {
             return;
         };
-        for nouvelle in cp.lien.relever() {
+        let nouvelles = cp.lien.relever();
+        let rien_d_ici = !self.is_dirty();
+        for nouvelle in nouvelles {
             self.une_nouvelle(nouvelle);
         }
         if self.lancement.agents.partage.is_none() {
@@ -335,6 +337,10 @@ impl GlucoseApp {
         }
         let version = self.store.version;
         let croises = self.store.appliquer_les_arrivees();
+        // Ce que les autres écrivent n'est pas à enregistrer ici (fiche 530).
+        if rien_d_ici {
+            self.saved_version = self.store.version;
+        }
         self.dire_les_sautees();
         let defaits = self.faire_partir();
         self.dire_qui_ne_lit_pas();

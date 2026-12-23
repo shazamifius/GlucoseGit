@@ -64,39 +64,77 @@ fn rejoint_263_le_mot_tape_juste_avant_revient_avec_la_salle() {
     assert_eq!(entree(&relance), Some(Entree::Revient));
 }
 
-/// Le quitter pour un autre document : au téléphone il se range, son code avec lui ; au bureau,
-/// Glucose demande. Il ne passe donc jamais, sans un mot, devant le document qu'on a ouvert.
-#[test]
-fn rejoint_263_le_quitter_le_range_ou_le_demande() {
-    let d = dossier("canevas-rejoint-quitte");
+/// Le document rangé d'office par [`quitter`], et ce qu'il laisse ouvert.
+fn quitter(app: &mut GlucoseApp, d: &Path) -> PathBuf {
+    app.disque.documents = d.join("documents");
     let avant = d.join("avant.glucose");
-    let mut bureau = entre(&d);
-    bureau.laisser_puis(Ensuite::Ouvrir(avant.clone()));
-    let question = bureau.ui.question.as_ref().map(|(_, s)| s);
+    app.laisser_puis(Ensuite::Ouvrir(avant.clone()));
+    assert!(app.ui.question.is_none(), "rien ne se demande");
+    assert_eq!(app.project_path.as_deref(), Some(avant.as_path()));
+    let ranges = std::fs::read_dir(d.join("documents")).unwrap();
+    let range = ranges.flatten().next().expect("rangé").path();
     assert!(
-        matches!(question, Some(Suite::Laisser(_))),
-        "le bureau demande"
-    );
-    drop(bureau);
-
-    let d = dossier("canevas-rejoint-range");
-    let avant = d.join("avant.glucose");
-    let mut telephone = entre(&d);
-    telephone.ui.documents_ranges = true;
-    telephone.disque.documents = d.join("documents");
-    telephone.laisser_puis(Ensuite::Ouvrir(avant.clone()));
-    assert_eq!(telephone.project_path.as_deref(), Some(avant.as_path()));
-    let range = std::fs::read_dir(d.join("documents"))
-        .unwrap()
-        .flatten()
-        .next();
-    let range = range.expect("rangé dans les documents").path();
-    assert!(
-        souvenir(&d, &range).is_some_and(|s| s.dedans),
+        souvenir(d, &range).is_some_and(|s| s.dedans),
         "son code le suit"
     );
-    drop(telephone);
-    assert_eq!(relancer(&d).project_path.as_deref(), Some(avant.as_path()));
+    range
+}
+
+/// **Rien écrit, rien demandé** (fiche 530) : le quitter pour un autre document le range, son code
+/// avec lui, au bureau comme au téléphone — même quand un autre y a écrit entre-temps, et même
+/// après une relance. Il ne passe jamais devant le document qu'on a ouvert.
+#[test]
+fn rejoint_530_le_quitter_sans_y_avoir_ecrit_le_range_sans_question() {
+    for telephone in [false, true] {
+        let d = dossier(&format!("canevas-rejoint-range-{telephone}"));
+        let mut app = entre(&d);
+        app.ui.documents_ranges = telephone;
+        let geste = geste_de_bob(&app.store.project, "b0b-1");
+        let main = Main::Participant {
+            marque: "b0b".into(),
+            nom: "Bob".into(),
+        };
+        let (n, id) = (4, "b0b-1".into());
+        app.store.recevoir(Arrivee { n, id, main, geste });
+        let version = app.store.version;
+        app.suivre_le_canevas_partage();
+        assert_ne!(app.store.version, version, "Bob a écrit");
+        assert!(!app.is_dirty(), "le geste d'un autre n'est pas le mien");
+        drop(app);
+        let mut app = relancer(&d);
+        app.ui.documents_ranges = telephone;
+        let range = quitter(&mut app, &d);
+        drop(app);
+        let mut relance = relancer(&d);
+        let avant = d.join("avant.glucose");
+        assert_eq!(relance.project_path.as_deref(), Some(avant.as_path()));
+        relance.laisser_puis(Ensuite::Ouvrir(range));
+        drop(relance);
+        assert_eq!(entree(&relancer(&d)), Some(Entree::Revient), "sa salle");
+    }
+}
+
+/// Fermer Glucose non plus ne demande rien, et le lancement suivant y revient.
+#[test]
+fn rejoint_530_fermer_glucose_sans_y_avoir_ecrit_ne_demande_rien() {
+    let d = dossier("canevas-rejoint-ferme");
+    let mut app = entre(&d);
+    app.fermer_puis(crate::persist::close::Apres::Quitter);
+    assert!(app.ui.question.is_none() && app.ui.fermer_la_fenetre);
+    drop(app);
+    assert_eq!(entree(&relancer(&d)), Some(Entree::Revient));
+}
+
+/// Dès qu'un mot est écrit d'ici, la question est à sa place.
+#[test]
+fn rejoint_530_un_mot_ecrit_et_le_bureau_demande() {
+    let d = dossier("canevas-rejoint-ecrit");
+    let mut app = entre(&d);
+    noter(&mut app, "m1", "un mot");
+    app.suivre_le_canevas_partage();
+    app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
+    let question = app.ui.question.as_ref().map(|(_, s)| s);
+    assert!(matches!(question, Some(Suite::Laisser(_))));
 }
 
 /// Partager un document où rien n'est écrit, tué aussitôt : la salle ne s'oublie pas non plus.
