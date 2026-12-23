@@ -1,0 +1,23 @@
+[
+ {"nom": "Le canevas partagé n'a pas de fichier tant qu'on n'y écrit rien", "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "        if self.disque.objets.document().is_none() {\n            if let Err(e)", "apres": "        if false {\n            if let Err(e)",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rejoint_263"]},
+ {"nom": "Le canevas rejoint se quitte sans se ranger ni se demander", "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "            self.saved_version = self.store.version.wrapping_sub(1);\n        }\n        self.retenir_le_canevas_en_cours();", "apres": "        }\n        self.retenir_le_canevas_en_cours();",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rejoint_263"]},
+ {"nom": "Entrer par la base ne garde pas le canevas", "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "            cp.salle = id;\n            self.garder_le_canevas_partage();", "apres": "            cp.salle = id;\n            self.retenir_le_canevas_en_cours();",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rejoint_263"]},
+ {"nom": "Partager un document vierge ne le garde pas", "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "        self.ui.porte_ouverte = true;\n        self.garder_le_canevas_partage();", "apres": "        self.ui.porte_ouverte = true;\n        self.retenir_le_canevas_en_cours();",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "rejoint_263"]},
+ {"nom": "Passer derrière n'écrit pas où l'on regardait", "fichier": "crates/glucose-desktop/src/app/vie.rs",
+  "avant": "        self.garder_la_vue();\n", "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "vue_266"]},
+ {"nom": "La vue s'écrit même quand rien n'a bougé", "fichier": "crates/glucose-desktop/src/persist/ecriture.rs",
+  "avant": "        if self.vue_ecrite.as_ref() != Some(&vue) {", "apres": "        if true {",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-desktop", "--lib", "vue_266"]},
+ {"nom": "Le retour dans la salle prend la vue et les signets de la salle", "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "        Vue::de(&self.project).poser(&mut la_bas);\n", "apres": "",
+  "cmd": ["bash", "outils/borne.sh", "nix", "develop", "-c", "cargo", "test", "-p", "glucose-core", "--lib", "retour_266"]}
+]

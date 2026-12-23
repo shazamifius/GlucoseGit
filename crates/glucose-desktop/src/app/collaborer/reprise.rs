@@ -221,6 +221,21 @@ impl GlucoseApp {
         self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
     }
 
+    /// **Un canevas partagé a son fichier dès qu'on y entre** (🐞 263) : sans lui, son code ne se
+    /// retenait nulle part, et Glucose tué avant le premier geste oubliait la salle — rejointe, ou
+    /// ouverte depuis un document vierge. C'est du travail sans nom, comme un brouillon rouvert : le
+    /// quitter le range, ou le demande — sinon il passerait devant tout document au lancement
+    /// suivant (BROUILLON-1).
+    pub(super) fn garder_le_canevas_partage(&mut self) {
+        if self.disque.objets.document().is_none() {
+            if let Err(e) = self.s_assurer_d_un_fichier() {
+                return self.dire_l_echec(&e);
+            }
+            self.saved_version = self.store.version.wrapping_sub(1);
+        }
+        self.retenir_le_canevas_en_cours();
+    }
+
     /// **« Quitter le partage »** : le document garde son code, dehors — tout écrit et synchronisé
     /// d'abord, pour que la borne soit la plus haute possible.
     pub(crate) fn laisser_le_canevas(&mut self) {

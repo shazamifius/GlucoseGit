@@ -271,7 +271,7 @@ impl GlucoseApp {
             objets,
         ));
         self.ui.porte_ouverte = true;
-        self.retenir_le_canevas_en_cours();
+        self.garder_le_canevas_partage();
         self.retenir_une_salle_sans_ecrire();
         let note = code.texte_ecrire().map(|t| self.copier_un_code(t));
         self.montrer_collaborer_avec(note);
@@ -477,7 +477,7 @@ impl GlucoseApp {
         if self.store.rejoindre(&cp.marque, cp.code.peut_ecrire(), n) {
             cp.entree = Entree::Dedans;
             cp.salle = id;
-            self.retenir_le_canevas_en_cours();
+            self.garder_le_canevas_partage();
         }
     }
 
