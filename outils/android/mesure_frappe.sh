@@ -23,5 +23,6 @@ for doc in "$@"; do
   A shell 'for i in 1 2 3 4 5 6; do input text abcde; sleep 0.4; done'; sleep 1
   nom=$(basename "$(dirname "$doc")")-$(basename "$doc" .glucose); A exec-out screencap -p > "$S/$nom.png"
   A shell input keyevent HOME; sleep 1
-  echo "$nom : $(R 'cat cache/glucose-chronique/derniere-session.txt' | grep -aE '^ +editer du texte +[0-9]+ ' | tr -s ' ')"
+  R 'cat cache/glucose-chronique/derniere-session.txt' > "$S/$nom.txt"   # ses pires images y sont, poste par poste
+  echo "$nom : $(grep -aE '^ +editer du texte +[0-9]+ ' "$S/$nom.txt" | tr -s ' ')"
 done
