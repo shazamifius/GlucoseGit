@@ -40,6 +40,7 @@
 use crate::app::GlucoseApp;
 use crate::plateforme::moisson::{self, Recu};
 use glucose_core::file_kind;
+use glucose_core::store::agents::Maison;
 use glucose_core::store::journal::Etiquette;
 use glucose_core::types::Annotation;
 use std::path::{Path, PathBuf};
@@ -277,6 +278,24 @@ impl GlucoseApp {
             self.place_link(board, lien, (ox + offset, oy + offset));
             placed += 1;
         }
+        if let Some(texte) = lot.texte {
+            // Sous l'image qui l'accompagne : par-dessus, on ne lirait ni l'une ni l'autre.
+            let image = (self.depot.posees.last()).and_then(|id| self.store.image(board, id));
+            let y = image
+                .filter(|_| placed > 0)
+                .map_or(oy, |i| i.y + i.height + CASCADE);
+            // Personne n'a dit où : la place libre la plus proche (PLACE-1), sans quoi deux phrases
+            // partagées à la suite se cachaient l'une l'autre.
+            let mut carte = self.carte_de_texte(texte, (ox, y));
+            let libre = carte
+                .rect()
+                .and_then(|r| (self.store.place_libre(board, r, Maison::OuIlTombe, &[])).ok());
+            if let Some(p) = libre {
+                carte.translate(p.x - ox, p.y - y);
+            }
+            self.store.add_annotation(board, carte);
+            placed += 1;
+        }
         placed
     }
 
@@ -293,21 +312,25 @@ impl GlucoseApp {
     /// resterait du texte que `Ctrl`+clic ignore. Poser un lien qui ne s'ouvre pas serait un
     /// bouton qui ment, sous la forme d'une carte.
     pub(crate) fn place_link(&mut self, board: &str, adresse: &str, (x, y): (f64, f64)) -> String {
+        let ann = self.carte_de_texte(moisson::lien_markdown(adresse), (x, y));
+        let id = ann.id().to_string();
+        self.store.add_annotation(board, ann);
+        id
+    }
+
+    fn carte_de_texte(&mut self, texte: String, (x, y): (f64, f64)) -> Annotation {
         let aid = self.store.generate_id("text");
         // La fabrique **mesure** la carte : une adresse longue se dessinerait sur trois lignes
         // et ne se cliquerait que sur une si on posait une hauteur en dur — ce que le collage
         // de texte a déjà payé une fois.
-        let ann = super::tools::text_card(
+        super::tools::text_card(
             &self.renderer.typography,
             &self.renderer.math,
             aid,
             x,
             y,
-            moisson::lien_markdown(adresse),
-        );
-        let id = ann.id().to_string();
-        self.store.add_annotation(board, ann);
-        id
+            texte,
+        )
     }
 
     /// Pose un fichier au point donné. Rend `false` si rien n'a pu l'être.

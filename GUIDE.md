@@ -95,7 +95,9 @@ Déposer autre chose qu'une image marche aussi :
 - **tout autre fichier** devient une **tuile** à son nom. Un double-clic sur
   la tuile ouvre l'explorateur **sur** ce fichier, sans le lancer ;
 - un **lien** glissé depuis la barre d'adresse *(Windows)* devient une carte qui porte
-  l'adresse, cliquable.
+  l'adresse, cliquable ;
+- **au téléphone** *(Android)*, **Partager → Glucose** depuis une autre application pose l'image, la vidéo,
+  le lien ou le **texte** qu'elle donne : une phrase choisie dans une page garde l'adresse de sa page.
 
 ---
 

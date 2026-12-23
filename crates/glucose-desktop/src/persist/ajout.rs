@@ -19,10 +19,12 @@ use super::objets::Source;
 use super::sujets::Contenu;
 use crate::app::GlucoseApp;
 use crate::error::{DesktopError, DesktopResult};
+use glucose_core::miroir_disque::{images_par_tableau, reste_dehors, tableaux_du_disque};
 use glucose_core::persist::histoire::{self, Ouvert};
 use glucose_core::persist::tauri;
 use glucose_core::store::Reponses;
 use glucose_core::types::Project;
+use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
 
@@ -94,6 +96,13 @@ impl GlucoseApp {
     /// vide n'est jamais une image (COLLER-2), et l'ouverture le savait déjà — l'ajout, lui,
     /// reprenait le vide (AJOUT-1).
     pub(super) fn placer_les_images(&self, projet: &mut Project, ouvert: &Ouvert, chemin: &Path) {
+        let dehors: HashSet<String> = {
+            let disque = tableaux_du_disque(projet);
+            (images_par_tableau(projet))
+                .filter(|(tableau, img)| reste_dehors(&disque, tableau, img))
+                .map(|(_, img)| img.id.clone())
+                .collect()
+        };
         for img in projet.toutes_les_images_mut() {
             let Some(cle) = img.src.clone() else {
                 continue;
@@ -106,6 +115,12 @@ impl GlucoseApp {
             else {
                 continue;
             };
+            // Un chemin n'est une clé que dans son dossier du disque.
+            let neuve = || self.disque.objets.cle_sans_chemin(&cle, &empreinte);
+            let cle = (!dehors.contains(&img.id))
+                .then(neuve)
+                .flatten()
+                .unwrap_or(cle);
             let cle = match self.disque.objets.source(&cle) {
                 None => cle,
                 Some(

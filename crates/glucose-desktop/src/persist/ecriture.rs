@@ -235,14 +235,8 @@ impl Ecriture {
         let disque = tableaux_du_disque(projet);
         let mut rangs = Vec::with_capacity(ecrits.len());
         for ecrit in ecrits {
-            for (board, avant, img) in ecrit.transaction.images_changees() {
+            for (board, img) in ecrit.transaction.images_posees_et_ou() {
                 if !reste_dehors(&disque, board, img) {
-                    // La main d'ici l'a sortie de son dossier ; déplacée, rien n'entre.
-                    let d_ici = !matches!(ecrit.main, Main::Participant { .. })
-                        && avant.is_none_or(|a| reste_dehors(&disque, board, a));
-                    if let Some(cle) = img.src.as_deref().filter(|_| d_ici) {
-                        objets.faire_entrer(cle);
-                    }
                     self.sceller(img, objets);
                 }
                 self.sceller_l_affiche(img, objets);

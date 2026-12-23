@@ -119,6 +119,7 @@ fn test_une_position_sans_fichier_n_est_pas_un_depot() {
     let m = Moisson {
         chemins: Vec::new(),
         recus: Vec::new(),
+        texte: None,
         liens: Vec::new(),
         ou: Some((100.0, 200.0)),
         lot: None,

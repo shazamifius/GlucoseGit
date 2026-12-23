@@ -224,6 +224,9 @@ impl Disque {
 impl GlucoseApp {
     /// **Écrit ce que le journal a appliqué au document** depuis la dernière image.
     pub fn consigner(&mut self) {
+        for (avant, apres) in self.disque.objets.prendre_les_sorties() {
+            self.renderer.magasin.changer_de_cle(&avant, &apres);
+        }
         // Ce qui part à un canevas partagé part d'abord (CLIENT-1) : rien ne quitte la file sans.
         let transactions = self.store.ecrits_a_consigner();
         if !transactions.is_empty() {

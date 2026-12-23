@@ -42,7 +42,7 @@ fn attendre(magasin: &mut Magasin, src: &str) -> bool {
 ///
 /// Les tests d'éviction portent sur la **règle**, pas sur le décodage : la fabriquer ici les
 /// rend instantanés et indépendants de ce qu'une machine met à lire un fichier.
-fn poser_entree(magasin: &mut Magasin, nom: &str, cote: u32, cout_ms: u64, vue: u64) {
+pub(crate) fn poser_entree(magasin: &mut Magasin, nom: &str, cote: u32, cout_ms: u64, vue: u64) {
     let pixmap = Pixmap::new(cote, cote).expect("une image");
     magasin.cache.insert(
         nom.to_string(),
@@ -420,4 +420,25 @@ fn test_98_une_promesse_abandonnee_rend_la_main() {
         "rendue tout de suite"
     );
     assert!(magasin.echecs.contains(&src), "un échec, retenu");
+}
+
+/// **Une photo qui change de clé garde ses pixels** (🐞 242), et l'ancienne clé se redécode : son
+/// fichier a pu changer. Un GIF, dont le joueur tient à sa clé, se décode sous la neuve.
+#[test]
+fn garder_512_les_pixels_suivent_la_photo_sous_sa_cle_neuve() {
+    let mut m = Magasin::nouveau();
+    for (nom, gif) in [("photo", false), ("gif", true)] {
+        poser_entree(&mut m, nom, 8, 1, 0);
+        if gif {
+            m.gifs.insert(nom.into());
+        }
+        let neuve = format!("fichier:{nom}");
+        m.changer_de_cle(nom, &neuve);
+        assert_eq!(m.cache.contains_key(&neuve), !gif, "{nom}");
+        assert_eq!(m.cache.contains_key(nom), gif, "{nom}");
+    }
+    assert!(
+        m.reclamer("fichier:photo", 8.0),
+        "elle se montre tout de suite"
+    );
 }

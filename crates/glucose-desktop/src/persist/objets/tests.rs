@@ -169,8 +169,10 @@ fn retouche_6_un_document_dont_les_cles_sont_des_chemins_s_ouvre() {
     let chemin = photo.to_string_lossy().into_owned();
     let mut app = application(&d);
     app.save_to(document.clone());
-    app.disque.objets.laisser_dehors(&chemin);
-    app.disque.objets.faire_entrer(&chemin);
+    (app.disque.objets).poser(
+        &chemin,
+        crate::persist::objets::Source::Fichier(photo.clone()),
+    );
     let tableau = app.store.project.active_board_id.clone();
     let mut image = glucose_core::types::BoardImage::new("img-1", 0.0, 0.0, 8.0, 6.0);
     image.src = Some(chemin.clone());

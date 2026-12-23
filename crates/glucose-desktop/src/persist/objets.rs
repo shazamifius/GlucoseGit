@@ -23,7 +23,7 @@
 //! octets d'une autre.
 
 use glucose_core::hash::sha256;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock};
@@ -35,7 +35,7 @@ pub enum Source {
     Fichier(PathBuf),
     /// **Un fichier d'ici qui reste dehors** : une photo d'un dossier du disque, une vidéo gardée à
     /// côté. Il se montre ; il ne se scelle ni ne part que si la main d'ici le fait entrer
-    /// ([`Objets::faire_entrer`]).
+    /// ([`Objets::sortir`]).
     Dehors(PathBuf),
     /// Des octets que le document portait lui-même hors d'un fichier — une image en base64
     /// d'un vieux document Tauri —, le temps que le scribe les scelle.
@@ -173,6 +173,10 @@ pub struct Objets {
     document: RwLock<Option<PathBuf>>,
     /// Ce que ce lancement mêle à la clé de chaque fichier posé ([`cle_d_un_fichier`]).
     sel: OnceLock<[u8; 32]>,
+    /// Les tableaux des dossiers du disque qui se lisent ici ([`crate::interactions::ici`]).
+    dossiers: RwLock<HashSet<String>>,
+    /// Les photos sorties de leur dossier dont les pixels n'ont pas encore suivi ([`Self::sortir`]).
+    sorties: Mutex<Vec<(String, String)>>,
 }
 
 impl Objets {
@@ -184,6 +188,9 @@ impl Objets {
     /// mêmes pour d'autres octets.
     pub fn vider(&self) -> Vec<String> {
         self.porter(None);
+        if let Ok(mut d) = self.dossiers.write() {
+            d.clear();
+        }
         let table = self.table.write().map(|mut t| std::mem::take(&mut *t));
         table.unwrap_or_default().into_keys().collect()
     }
@@ -255,6 +262,27 @@ impl Objets {
         cle
     }
 
+    /// **Le même, dont on a déjà lu la taille et la date** : le disque ne se touche pas ici.
+    pub fn poser_un_fichier_lu(&self, chemin: &str, (taille, date): (u64, u128)) -> String {
+        let sel = self.sel.get_or_init(un_sel);
+        let cle = cle_d_un_fichier_lu(sel, Path::new(chemin), (taille, date));
+        self.poser_s_il_manque(&cle, Source::Fichier(PathBuf::from(chemin)));
+        cle
+    }
+
+    /// **Les dossiers du disque qui se lisent ici**, par tableau : ce que la liste de ce poste en dit,
+    /// gardé en mémoire pour qu'un menu s'ouvre sans rien lire. Un dossier gardé n'est plus un miroir,
+    /// mais un `Ctrl+Z` le refait : il reste su tant que le document est ouvert.
+    pub fn retenir_des_dossiers<'a>(&self, tableaux: impl IntoIterator<Item = &'a str>) {
+        if let Ok(mut d) = self.dossiers.write() {
+            d.extend(tableaux.into_iter().map(str::to_string));
+        }
+    }
+
+    pub fn dossier_d_ici(&self, tableau: &str) -> bool {
+        self.dossiers.read().is_ok_and(|d| d.contains(tableau))
+    }
+
     /// Le même, qui reste dehors ([`Source::Dehors`]).
     pub fn laisser_dehors(&self, cle: &str) {
         self.poser_s_il_manque(cle, Source::Dehors(PathBuf::from(cle)));
@@ -268,15 +296,31 @@ impl Objets {
     }
 
     /// **La main d'ici fait entrer au document un fichier resté dehors** : une photo sortie de son
-    /// dossier du disque, une vidéo mise dans le document.
-    pub fn faire_entrer(&self, cle: &str) {
-        if let Ok(mut t) = self.table.write() {
-            if let Some(s) = t.get_mut(cle) {
-                if let Source::Dehors(chemin) = s {
-                    *s = Source::Fichier(std::mem::take(chemin));
-                }
-            }
+    /// dossier du disque, une vidéo mise dans le document. Rend la clé qu'elle y porte
+    /// ([`glucose_core::store::sorties`]) ; le chemin, lui, montre toujours le disque.
+    pub fn sortir(&self, cle: &str) -> Option<String> {
+        let Some(Source::Dehors(chemin)) = self.source(cle) else {
+            return None;
+        };
+        let neuve = self.poser_un_fichier(chemin.to_str()?);
+        if let Ok(mut s) = self.sorties.lock() {
+            s.push((cle.to_string(), neuve.clone()));
         }
+        Some(neuve)
+    }
+
+    /// Les clés changées depuis le dernier appel : l'ancienne, la neuve.
+    pub fn prendre_les_sorties(&self) -> Vec<(String, String)> {
+        let prises = self.sorties.lock().map(|mut s| std::mem::take(&mut *s));
+        prises.unwrap_or_default()
+    }
+
+    /// **Des octets qu'un autre rangeait sous leur chemin** prennent une clé faite d'eux-mêmes : elle
+    /// garde leur nom, pas celui de leurs dossiers. Rien pour une clé qui n'est pas un chemin.
+    pub fn cle_sans_chemin(&self, cle: &str, empreinte: &[u8; 32]) -> Option<String> {
+        let chemin = Path::new(cle);
+        (chemin.is_absolute())
+            .then(|| cle_salee(self.sel.get_or_init(un_sel), chemin, &hexa(empreinte, 16)))
     }
 
     /// Le fichier d'ici que cette clé désigne, s'il y en a un.
@@ -398,19 +442,27 @@ fn cle_d_un_fichier(sel: &[u8; 32], chemin: &Path) -> String {
         .and_then(|m| m.modified().ok())
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |d| d.as_nanos());
+    cle_d_un_fichier_lu(sel, chemin, (fiche.map_or(0, |m| m.len()), date))
+}
+
+fn cle_d_un_fichier_lu(sel: &[u8; 32], chemin: &Path, (taille, date): (u64, u128)) -> String {
     let mut graine = sel.to_vec();
-    graine.extend(fiche.map_or(0, |m| m.len()).to_le_bytes());
+    graine.extend(taille.to_le_bytes());
     graine.extend(date.to_le_bytes());
     graine.extend(chemin.to_string_lossy().as_bytes());
-    let hexa = |graine: &[u8], n: usize| -> String {
-        let empreinte = sha256(graine);
-        empreinte[..n].iter().map(|o| format!("{o:02x}")).collect()
-    };
-    let empreinte = hexa(&graine, 16);
+    cle_salee(sel, chemin, &hexa(&sha256(&graine), 16))
+}
+
+fn hexa(empreinte: &[u8; 32], n: usize) -> String {
+    empreinte[..n].iter().map(|o| format!("{o:02x}")).collect()
+}
+
+/// La clé de ce fichier, sous cette empreinte : son dossier salé, et son nom.
+fn cle_salee(sel: &[u8; 32], chemin: &Path, empreinte: &str) -> String {
     let mut dossier = sel.to_vec();
     let parent = chemin.parent().unwrap_or(Path::new(""));
     dossier.extend(parent.to_string_lossy().as_bytes());
-    let dossier = hexa(&dossier, 4);
+    let dossier = hexa(&sha256(&dossier), 4);
     let nom = chemin.file_name().and_then(|n| n.to_str());
     format!(
         "{PREFIXE_D_UN_FICHIER}{dossier}/{empreinte}/{}",

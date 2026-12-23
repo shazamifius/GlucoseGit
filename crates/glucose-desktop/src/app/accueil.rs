@@ -47,7 +47,7 @@ pub(super) fn document_d_accueil(renderer: &Renderer) -> Store {
 /// brouillon écrira au premier geste.
 pub(super) fn brancher_le_disque(
     renderer: &mut Renderer,
-    store: &Store,
+    store: &mut Store,
 ) -> crate::persist::disque::Disque {
     let disque = crate::persist::disque::Disque::nouveau(store.project.clone());
     // L'atelier lit les octets des images là où le registre les dit : le document, ou le
@@ -56,6 +56,8 @@ pub(super) fn brancher_le_disque(
         .magasin
         .atelier
         .brancher_les_objets(std::sync::Arc::clone(&disque.objets));
+    let objets = std::sync::Arc::clone(&disque.objets);
+    store.cles = glucose_core::store::sorties::Cles::donnees_par(move |cle| objets.sortir(cle));
     disque
 }
 

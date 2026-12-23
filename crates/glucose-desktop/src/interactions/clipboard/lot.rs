@@ -28,11 +28,12 @@ use crate::app::GlucoseApp;
 use crate::interactions::presse_papiers::{self, Prise};
 use crate::persist::objets::Source;
 use crate::persist::sujets::{pas_entre, Contenu};
+use glucose_core::miroir_disque::{reconcilier::vient_de, tableaux_du_disque};
 use glucose_core::persist::GlucoseFile;
 use glucose_core::store::{inventaire, Inventaire, Provenance, Reponses};
 use glucose_core::types::{AssetStore, Domain, Project};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 
@@ -336,7 +337,11 @@ impl GlucoseApp {
         // Un lot copié d'ailleurs peut sortir du monde : ramené avant d'entrer, et dit.
         let ramenes = lot.ramener_au_monde();
         self.store.ramenes_au_monde.extend(ramenes);
-        self.accueillir_les_images(&mut lot, &fichier.assets, &fichier.manifest, provenance);
+        let dossier = tableaux_du_disque(&self.store.project)
+            .get(&*lu.board)
+            .map(|r| r.to_string());
+        let ou = (provenance, dossier.as_deref());
+        self.accueillir_les_images(&mut lot, &fichier.assets, &fichier.manifest, ou);
         // Sans message : le lot apparaît sous le curseur, sélectionné, et cela se regarde.
         let pose = (self.store).coller_un_lot(&lu.board, lot, lu.centre, provenance, reponses);
         if pose.is_err() {
@@ -366,12 +371,15 @@ impl GlucoseApp {
     /// **Chaque image du lot reçoit une clé d'ici.** Une image de ce document garde la sienne ;
     /// des octets que le document porte déjà reprennent la clé qui les porte ; les autres
     /// entrent sous une clé faite de leur empreinte, et le scribe les scellera comme un dépôt.
+    ///
+    /// **Une photo d'un dossier du disque collée hors de lui** (🐞 242) prend aussi la sienne, avec les
+    /// octets du moment où elle a été copiée. `dossier` : celui que le tableau où l'on colle montre.
     fn accueillir_les_images(
         &mut self,
         lot: &mut Project,
         actifs: &AssetStore,
         manifeste: &glucose_core::persist::manifest::Manifest,
-        provenance: Provenance,
+        (provenance, dossier): (Provenance, Option<&str>),
     ) {
         let objets = Arc::clone(&self.disque.objets);
         let empreintes: HashMap<&str, [u8; 32]> = manifeste
@@ -384,15 +392,17 @@ impl GlucoseApp {
             .project
             .toutes_les_images()
             .filter_map(|i| i.src.clone())
+            .filter(|src| !Path::new(src).is_absolute())
             .filter_map(|src| Some((objets.empreinte(&src)?, src)))
             .collect();
-        let accueillir = |cle: &str| {
-            if provenance == Provenance::CeDocument && objets.source(cle).is_some() {
+        let accueillir = |cle: &str, sort: bool| {
+            if provenance == Provenance::CeDocument && !sort && objets.source(cle).is_some() {
                 return None;
             }
             let empreinte = empreintes.get(cle)?;
             Some(ici.get(empreinte).cloned().unwrap_or_else(|| {
-                let nouvelle = format!("lot:{}", hexa(empreinte));
+                let nouvelle = (objets.cle_sans_chemin(cle, empreinte))
+                    .unwrap_or_else(|| format!("lot:{}", hexa(empreinte)));
                 if let (None, Some(octets)) = (objets.source(&nouvelle), actifs.get(cle)) {
                     objets.poser(&nouvelle, Source::Memoire(Arc::new(octets.to_vec())));
                 }
@@ -401,10 +411,18 @@ impl GlucoseApp {
         };
         // Sa photo, et l'affiche d'une vidéo gardée à côté (fiche 198 § 5).
         for img in lot.toutes_les_images_mut() {
-            for cle in [&mut img.src, &mut img.affiche].into_iter().flatten() {
-                if let Some(nouvelle) = accueillir(cle) {
-                    *cle = nouvelle;
+            let sort = !img.video.a_cote
+                && (img.src.as_deref()).is_some_and(|src| {
+                    matches!(objets.source(src), Some(Source::Dehors(_)))
+                        && dossier.is_none_or(|racine| !vient_de(src, racine))
+                });
+            for (cle, sort) in [(&mut img.src, sort), (&mut img.affiche, false)] {
+                if let Some(nouvelle) = cle.as_deref().and_then(|c| accueillir(c, sort)) {
+                    *cle = Some(nouvelle);
                 }
+            }
+            if sort {
+                img.asset = None;
             }
         }
     }

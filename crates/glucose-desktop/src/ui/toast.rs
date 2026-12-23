@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn test_le_toast_se_coupe_plutot_que_de_sortir_de_l_ecran() {
         let typo = Typography::new();
-        let message = crate::plateforme::partage::RIEN;
+        let message = "Glucose reçoit les images et les liens : ce partage n'en porte aucun";
         let (pilule, lignes) = placer_le_toast(
             message,
             &typo,

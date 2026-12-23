@@ -25,8 +25,11 @@ use crate::interactions::vol::cadrage_du_contenu;
 use glucose_core::file_kind;
 use glucose_core::geometry::Rect;
 use glucose_core::membrane_focus::ScreenSize;
-use glucose_core::miroir_disque::reconcilier::{ecrire_les_vus, empreinte, reconcilier, Vus};
+use glucose_core::miroir_disque::reconcilier::{
+    ecrire_les_vus, empreinte, reconcilier, Noeud, Vus,
+};
 use glucose_core::miroir_disque::{masquee, source_en_attente, trier, Entree, Sorte};
+use glucose_core::store::miroir_disque::MiroirOuvert;
 use glucose_core::types::{CanvasFolder, FolderSortMode, Viewport};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -46,6 +49,8 @@ pub struct Miroirs {
     en_lecture: HashSet<String>,
     /// Une lecture revenue pendant un geste ouvert : elle attend qu'il se ferme.
     en_attente: Vec<atelier::Lu>,
+    /// Les tableaux dont les photos se gardent dès que leur lecture revient.
+    a_garder: HashSet<String>,
     /// Ce que chaque miroir de ce document a vu, par tableau.
     vus: HashMap<String, Vus>,
     /// Le document auquel ce qui précède appartient.
@@ -188,10 +193,15 @@ impl GlucoseApp {
                 miroir.source.root_path
             ));
         }
+        if miroir.tableau == self.store.active_board_id() {
+            self.lire_ce_miroir(miroir);
+        }
+    }
+
+    /// Confie ce niveau à l'atelier, sauf si une lecture en est déjà en route.
+    fn lire_ce_miroir(&mut self, miroir: MiroirOuvert) {
         let document = self.document_des_miroirs();
-        if miroir.tableau != self.store.active_board_id()
-            || !self.miroirs.en_lecture.insert(miroir.tableau.clone())
-        {
+        if !self.miroirs.en_lecture.insert(miroir.tableau.clone()) {
             return;
         }
         let demande = atelier::Demande {
@@ -244,6 +254,7 @@ impl GlucoseApp {
         let document = self.fichier_de_ce_document();
         if document != self.miroirs.document {
             self.miroirs.vus.clear();
+            self.miroirs.a_garder.clear();
             self.miroirs.document = document.clone();
         }
         document
@@ -262,12 +273,15 @@ impl GlucoseApp {
     fn appliquer_la_lecture(&mut self, lu: atelier::Lu) {
         let miroir = &lu.demande.miroir;
         self.miroirs.en_lecture.remove(&miroir.tableau);
+        let a_garder = self.miroirs.a_garder.remove(&miroir.tableau);
         if lu.demande.document != self.document_des_miroirs() {
             return;
         }
         let entrees = match &lu.entrees {
             Ok(e) => e,
-            Err(raison) => return self.dire_l_illisible(lu.demande.miroir, lu.vus, raison),
+            Err(raison) => {
+                return self.dire_l_illisible(lu.demande.miroir, lu.vus, (raison, a_garder))
+            }
         };
         let Some(tableau) = self.store.board(&miroir.tableau) else {
             return;
@@ -299,6 +313,11 @@ impl GlucoseApp {
         }
         let change = lu.vus.as_ref() != Some(&plan.vus);
         self.retenir_les_vus(&lu.demande, plan.vus, change);
+        if a_garder {
+            let photo = |n: &&Noeud| matches!(n, Noeud::Photo(_));
+            let parties = plan.partis.iter().filter(photo).count();
+            self.garder_ce_qui_est_lu(miroir, entrees, parties);
+        }
     }
 
     /// Un miroir qui ne se lit pas (un disque débranché, une permission) : ses nœuds restent tels
@@ -308,14 +327,14 @@ impl GlucoseApp {
     /// de plus).
     fn dire_l_illisible(
         &mut self,
-        miroir: glucose_core::store::miroir_disque::MiroirOuvert,
+        miroir: MiroirOuvert,
         vus: Option<Vus>,
-        raison: &str,
+        (raison, demandee): (&str, bool),
     ) {
         if let Some(v) = vus {
             self.miroirs.vus.insert(miroir.tableau.clone(), v);
         }
-        if miroir.source.pending_scan {
+        if miroir.source.pending_scan || demandee {
             let message = format!("« {} » ne se lit pas : {raison}", miroir.source.root_path);
             self.dire_le_depot(message);
         }

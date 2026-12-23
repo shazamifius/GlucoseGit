@@ -604,7 +604,7 @@ fn ici_5_la_cle_d_un_autre_n_est_pas_un_chemin_d_ici() {
     (app.store).update_image(&board, &dehors, |i| i.x += 50.0);
     image_suivante(&mut app);
     assert!(
-        matches!(objets.source(&dehors), Some(Source::Dehors(_))),
+        la(&app, &dehors) && matches!(objets.source(&dehors), Some(Source::Dehors(_))),
         "déplacer son nœud ne fait pas entrer le fichier d'ici"
     );
     assert!(objets.lire(&temoin).is_none(), "ni lu");
