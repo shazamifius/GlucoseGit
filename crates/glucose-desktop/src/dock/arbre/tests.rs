@@ -1,4 +1,4 @@
-//! Les épreuves du tiroir ARBRE (fiche 235) : la liste se relit quand le document change, la
+//! Les épreuves du tiroir ARBRE : la liste se relit quand le document change, la
 //! hauteur est celle de la mise en page, un libellé trop long se coupe, un clic désigne sa ligne.
 
 use super::paint::{libelle, tenir};
@@ -43,9 +43,10 @@ fn test_la_liste_se_relit_quand_le_document_change_et_pas_sinon() {
 #[test]
 fn test_la_hauteur_suit_les_lignes_a_toute_echelle() {
     for s in [0.5, 1.0, 1.25, 3.0] {
-        let h0 = hauteur_naturelle(&ui_de(0), LARGEUR * s, s);
-        let h4 = hauteur_naturelle(&ui_de(4), LARGEUR * s, s);
-        assert!((h4 - h0 - 4.0 * LIGNE * s).abs() < 1e-3, "{s}");
+        let haute = |n| hauteur_naturelle(&ui_de(n), LARGEUR * s, s);
+        assert!((haute(5) - haute(1) - 4.0 * LIGNE * s).abs() < 1e-3, "{s}");
+        // Vide, il garde la place de la ligne qui le dit : la poignée la couvrait.
+        assert_eq!(haute(0), haute(1), "{s}");
     }
 }
 

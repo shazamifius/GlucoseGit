@@ -1221,6 +1221,38 @@ fn test_cliquet_19_le_mandataire_de_la_boucle_se_partage() {
     );
 }
 
+// ── Cliquet 20 : un champ d'une ligne se tape aussi au téléphone ──
+
+/// **Tout ce qui se tape est connu du clavier du téléphone** : le nom d'un onglet s'ouvrait
+/// sans qu'aucun clavier sorte. Un champ neuf s'ajoute à `miroir::champs::Frappe`, à l'épreuve qui les
+/// parcourt tous, puis ici.
+#[test]
+fn test_cliquet_20_chaque_champ_d_une_ligne_a_son_clavier() {
+    let tenus: Vec<String> = sources(&src_desktop())
+        .iter()
+        .flat_map(|s| {
+            let chemin = court(&s.chemin);
+            code_seul(&s.texte)
+                .lines()
+                .map(|l| l.trim().trim_start_matches("pub ").to_string())
+                .filter(|l| l.ends_with(',') && !l.contains("::new") && !l.contains('&'))
+                .filter(|l| l.contains("TextEntry") || l.contains(": crate::ui::question::Champ"))
+                .filter_map(|l| Some(format!("{chemin} {}", l.split_once(": ")?.0)))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let connus = [
+        "dock/champ.rs entree",
+        "dock/discussion.rs entree",
+        "dock/domains.rs entry",
+        "dock/temps.rs nom",
+        "interactions/roue.rs code",
+        "ui/onglets.rs renomme",
+    ];
+    let connus = connus.map(|c| format!("crates/glucose-desktop/src/{c}"));
+    assert_eq!(tenus, connus);
+}
+
 // ── Cliquet 18 : rien ne sort de la machine que par la porte ──
 
 /// **Le réseau ne s'ouvre que dans les voies de `plateforme`**, qui exigent le passe de l'administrateur
@@ -1302,7 +1334,7 @@ fn test_cliquet_13_rien_n_ecrit_sur_la_console_hors_de_sa_porte() {
 /// Les remplacements de `outils/sabotages/` dont le passage « avant » ne se trouve plus
 /// exactement une fois dans son fichier.
 ///
-/// Chaque sabotage prouve qu'une épreuve voit ce qu'elle garde (MÉTHODE § 4) — tant que son
+/// Chaque sabotage prouve qu'une épreuve voit ce qu'elle garde — tant que son
 /// passage existe : le code récrit, `saboter.py` dit « INTROUVABLE » et la garde n'est plus
 /// prouvée par personne. Le 28/11, 289 visaient du code qui avait changé, sans que rien ne le
 /// dise ; le 03/12, plus aucun. `outils/recaler_sabotages.py` recale ceux dont le
@@ -1710,7 +1742,7 @@ fn test_le_lecteur_des_bornes_voit_une_etendue_et_pas_un_plancher() {
 }
 
 /// **Le monde n'a qu'une borne** : `monde::MONDE` (±2²³ px, l'étendue de l'arène). Avant, une seconde
-/// (`BORNE_DU_MONDE`, ≈ 10³⁸) la contredisait, et les 🐞 172 à 174 en venaient. Aucune autre
+/// (`BORNE_DU_MONDE`, ≈ 10³⁸) la contredisait, et trois défauts en venaient. Aucune autre
 /// constante ne vaut une étendue démesurée, sauf celles qui disent pourquoi elles ne sont pas le
 /// monde — chacune nommée ici, avec sa raison.
 #[test]

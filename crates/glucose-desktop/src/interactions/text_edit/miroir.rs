@@ -32,11 +32,14 @@
 //! Le tampon d'Android est borné : le clavier ne tient que les alentours du curseur
 //! ([`fenetre`]), et chaque état lu se comprend dans la fenêtre où il a été écrit.
 
+mod champs;
 mod fenetre;
 
 use super::keys::Command;
 use crate::app::GlucoseApp;
 use crate::plateforme::clavier::{Clavier, EtatDuClavier, Genre};
+use crate::ui::question::Champ;
+use champs::Frappe;
 use fenetre::{Confie, Fenetre, Reecriture};
 use glucose_core::text::selection::{Direction, Motion};
 use glucose_core::text::Selection;
@@ -56,12 +59,14 @@ pub struct Miroir {
     redemande: bool,
 }
 
-/// **Ce que le clavier écrit** : le texte d'un nœud en saisie, ou le champ d'une question —
-/// qui passe devant, puisqu'elle prend tout tant qu'elle est posée (DOCUMENTS-2).
+/// **Ce que le clavier écrit**, dans l'ordre où les touches se prennent : le champ d'une question
+/// — elle prend tout tant qu'elle est posée (DOCUMENTS-2) —, un champ d'une ligne, puis le texte
+/// d'un nœud en saisie.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cible {
     Noeud(String),
     Champ,
+    Frappe(Frappe),
 }
 
 impl Cible {
@@ -69,6 +74,7 @@ impl Cible {
         match self {
             Cible::Noeud(_) => Genre::Texte,
             Cible::Champ => Genre::Ligne,
+            Cible::Frappe(f) => f.genre(),
         }
     }
 }
@@ -217,6 +223,9 @@ impl GlucoseApp {
         if let Some(c) = champ {
             return Some((Cible::Champ, &c.texte, c.selection));
         }
+        if let Some((quoi, texte, selection)) = self.champ_tape() {
+            return Some((Cible::Frappe(quoi), texte, selection));
+        }
         let s = self.editing_session.as_ref()?;
         Some((Cible::Noeud(s.ann_id.clone()), &s.buffer, s.selection))
     }
@@ -234,8 +243,8 @@ impl GlucoseApp {
     }
 
     /// Ce que le clavier a écrit devient la saisie : dans un nœud, une commande d'écriture,
-    /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot. Ce qui
-    /// ne vient pas de ce qu'on lui a confié ne change rien (CLAVIER-5).
+    /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot —, ou les
+    /// touches qui l'écrivent. Ce qui ne vient pas de ce qu'on lui a confié ne change rien (CLAVIER-5).
     fn refleter(&mut self, cible: &Cible, avant: &Avant, lu: &EtatDuClavier) {
         let lire = |texte: &str| {
             (avant.iter().flatten()).find_map(|(tenait, confie)| {
@@ -250,21 +259,21 @@ impl GlucoseApp {
                 ))
             })
         };
-        let confie = if *cible == Cible::Champ {
-            let champ = (self.ui.question.as_mut()).and_then(|(q, _)| q.champ.as_mut());
-            champ.and_then(|champ| {
-                let (r, confie) = lire(&champ.texte)?;
-                champ.texte.replace_range(r.plage, &r.ecrit);
-                champ.selection = r.selection;
-                Some(confie)
-            })
-        } else {
-            let lue = self.editing_session.as_ref().and_then(|s| lire(&s.buffer));
-            lue.map(|(r, confie)| {
-                self.ecrire_dans_le_noeud(r);
-                confie
-            })
-        };
+        let lue = self.saisie().and_then(|(_, texte, _)| lire(texte));
+        let confie = lue.map(|(r, confie)| {
+            match cible {
+                Cible::Noeud(_) => self.ecrire_dans_le_noeud(r),
+                Cible::Champ => {
+                    let champ = (self.ui.question.as_mut()).and_then(|(q, _)| q.champ.as_mut());
+                    ecrire_dans_le_champ(champ, r);
+                }
+                Cible::Frappe(Frappe::Discussion) => {
+                    ecrire_dans_le_champ(Some(&mut self.dock_manager.discussion.entree), r);
+                }
+                Cible::Frappe(_) => self.taper_la_reecriture(&r),
+            }
+            confie
+        });
         let Some(confie) = confie else {
             let texte = self.saisie().map_or("", |(_, texte, _)| texte);
             let illisible = (avant[0].as_ref()).is_some_and(|(t, c)| c.tient_encore(texte, t));
@@ -277,7 +286,7 @@ impl GlucoseApp {
             accord.confie = confie;
         }
         self.sonder();
-        if *cible != Cible::Champ {
+        if matches!(cible, Cible::Noeud(_)) {
             self.garder_la_ligne_en_vue();
         }
     }
@@ -302,6 +311,13 @@ impl GlucoseApp {
             session.selection = r.selection;
             session.goal_x = None;
         }
+    }
+}
+
+fn ecrire_dans_le_champ(champ: Option<&mut Champ>, r: Reecriture) {
+    if let Some(champ) = champ {
+        champ.texte.replace_range(r.plage, &r.ecrit);
+        champ.selection = r.selection;
     }
 }
 

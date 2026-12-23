@@ -46,7 +46,7 @@ pub struct EtatDesOnglets {
 pub enum MenuDesOnglets {
     /// Le menu d'un onglet, ouvert sur lui (clic droit, ou deux touchers).
     Sur(String),
-    /// La liste de tous les onglets, ouverte par « … N » (🐞 190) : ceux que la rangée n'a pas la
+    /// La liste de tous les onglets, ouverte par « … N » : ceux que la rangée n'a pas la
     /// place de montrer s'y atteignent.
     Liste,
 }
@@ -76,7 +76,7 @@ pub enum Bouton {
     /// Un onglet : un tableau racine.
     Onglet,
     /// « … N » : les N onglets que la rangée n'a pas la place de montrer ; il ouvre la liste de
-    /// tous (🐞 190). Il n'existe que s'il en cache.
+    /// tous. Il n'existe que s'il en cache.
     Caches(usize),
     /// « + » : un board de plus.
     Plus,
@@ -110,7 +110,7 @@ pub enum CibleOnglet {
 /// **Pose les onglets**, puis « … N » s'il en cache, puis le bouton « + », dans une fenêtre
 /// large de `largeur` pixels.
 ///
-/// **La rangée s'arrête avant la ligne de la mise à jour, ou avant le témoin du partage** (🐞 190) :
+/// **La rangée s'arrête avant la ligne de la mise à jour, ou avant le témoin du partage** :
 /// au téléphone debout, les onglets d'après passaient dessous ou hors de l'écran, et ne
 /// s'atteignaient plus. Ceux qui ne tiennent pas se cachent derrière « … N », qui ouvre la liste
 /// de tous ; l'onglet ouvert reste toujours dans la rangée.
@@ -149,12 +149,14 @@ pub fn layout_tabs(
 /// commence à `bord`.
 fn retraits(onglets: &[Mesure], ui: &UiState, typo: &Typography, bord: f32) -> Vec<Option<f32>> {
     let s = ui.scale();
+    // L'onglet qu'on renomme passe avant l'onglet ouvert : ce qu'on tape se voit toujours.
+    let renomme = onglets.iter().any(|o| o.renomme);
     let pas: Vec<Pas> = onglets
         .iter()
         .map(|o| Pas {
             plein: o.largeur + ESPACE * s,
             minimum: o.largeur - o.texte + o.texte_minimum + ESPACE * s,
-            ouvert: o.actif,
+            ouvert: if renomme { o.renomme } else { o.actif },
         })
         .collect();
     // « … N » prend au plus la place de « … » suivi du nombre de tous les onglets.
@@ -170,7 +172,7 @@ pub struct Temoin {
     pub bord: f32,
 }
 
-/// **Le témoin du partage, s'il y en a un** (🐞 198) : sa phrase entière tant qu'elle ne coûte
+/// **Le témoin du partage, s'il y en a un** : sa phrase entière tant qu'elle ne coûte
 /// rien aux onglets ; dès qu'elle coupe ou cache un onglet que sa forme courte laisserait voir,
 /// sa forme courte, qui garde le rond, le signe de la coupure et le nombre. C'est la place qui
 /// décide, sans seuil : au téléphone debout, « synchro coupée · 2 en attente » prenait la
@@ -208,6 +210,7 @@ struct Mesure<'a> {
     id: &'a str,
     nom: &'a str,
     actif: bool,
+    renomme: bool,
     largeur: f32,
     texte: f32,
     texte_minimum: f32,
@@ -216,15 +219,15 @@ struct Mesure<'a> {
 
 fn mesurer<'a>(store: &'a Store, ui: &UiState, typo: &Typography) -> Vec<Mesure<'a>> {
     let s = ui.scale();
-    let renomme = ui.onglets.renomme.as_ref().map(|(id, _)| id.as_str());
     let plusieurs = store.onglets().nth(1).is_some();
     store
         .onglets()
         .map(|(id, nom, actif)| {
-            let en_renommage = renomme == Some(id);
+            let renomme = ui.onglets.renomme.as_ref().filter(|(r, _)| r == id);
+            let en_renommage = renomme.is_some();
             let mesure = |t: &str| typo.measure_text(t, CORPS * s, face(actif)).0;
-            let (texte, texte_minimum) = if en_renommage {
-                (CHAMP * s, CHAMP * s)
+            let (texte, texte_minimum) = if let Some((_, tape)) = renomme {
+                (mesure(tape.text()).max(CHAMP * s), CHAMP * s)
             } else {
                 let court = nom.chars().next().map(|c| format!("{c}…"));
                 let texte = mesure(nom);
@@ -234,8 +237,10 @@ fn mesurer<'a>(store: &'a Store, ui: &UiState, typo: &Typography) -> Vec<Mesure<
             let croix_w = if croix { (ECART + CROIX) * s } else { 0.0 };
             Mesure {
                 id,
-                nom,
+                // Ce qu'on tape est à la place du nom, jamais par-dessus.
+                nom: if en_renommage { "" } else { nom },
                 actif,
+                renomme: en_renommage,
                 largeur: texte + 2.0 * MARGE * s + croix_w,
                 texte,
                 texte_minimum,

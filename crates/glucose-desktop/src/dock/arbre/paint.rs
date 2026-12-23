@@ -68,7 +68,7 @@ pub fn render_arbre_panel(
         brush.text(
             pixmap,
             "Ce tableau est vide.",
-            (frame.x + marge, frame.y + brush.px(48.0)),
+            layout.reste,
             10.5,
             theme.text_muted,
             Face::Regular,

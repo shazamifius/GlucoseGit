@@ -1,4 +1,4 @@
-//! **Le tiroir ARBRE** (fiche 235 ; la « Hiérarchie » de PureRef, PUREREF § 2) : les membranes et
+//! **Le tiroir ARBRE** (la « Hiérarchie » de PureRef) : les membranes et
 //! ce qu'elles contiennent, en liste indentée, dans l'ordre de lecture. Une lecture du tableau
 //! (`Store::arbre`) : le tiroir ne tient aucun état du document. Un clic sur une ligne choisit
 //! son nœud et la vue le cadre.
@@ -128,7 +128,12 @@ pub fn hauteur_naturelle(ui: &ArbreUi, largeur: f32, s: f32) -> f32 {
     };
     let s = crate::theme::clamp_ui_scale(s);
     let (_, tues) = ui.montrees();
-    let reste = if tues > 0 { LIGNE } else { 0.0 };
+    // Une ligne de plus : celles qu'on tait, ou « Ce tableau est vide ».
+    let reste = if tues > 0 || ui.lignes.is_empty() {
+        LIGNE
+    } else {
+        0.0
+    };
     layout_arbre_panel(cadre, ui).reste.1 + (reste + PIED) * s - 4.0 * s
 }
 

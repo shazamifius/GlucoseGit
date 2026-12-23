@@ -130,7 +130,7 @@ fn dessiner_le_temoin(
     typo.draw_text(pixmap, mot, x, y + 10.0 * s, style);
 }
 
-/// **Les mots du témoin**, sa phrase entière puis sa forme courte (🐞 198) : la courte garde le
+/// **Les mots du témoin**, sa phrase entière puis sa forme courte : la courte garde le
 /// signe de la coupure et le nombre en attente. Une seule fonction les dit toutes.
 pub(crate) fn mots_du_temoin(synchro: Synchro) -> [String; 2] {
     let pareils = |m: &str| [m.to_string(), m.to_string()];
@@ -181,7 +181,7 @@ fn dessiner_le_champ(
     (s, y_start, tabs_h): (f32, f32, f32),
 ) {
     let (x, h) = (tab.x + 10.0 * s, tabs_h - 14.0 * s);
-    let largeur = onglets::CHAMP * s + 8.0 * s;
+    let largeur = tab.width - 20.0 * s;
     if let Some(r) = Rect::from_xywh(x, y_start + 7.0 * s, largeur, h) {
         fill_crisp(pixmap, r, theme.bg_active);
     }
@@ -201,14 +201,10 @@ fn dessiner_le_champ(
         color: theme.text_primary,
         face: Face::Regular,
     };
-    typo.draw_text(
-        pixmap,
-        entree.text(),
-        x + 4.0 * s,
-        y_start + 10.0 * s,
-        style,
-    );
-    let (avant, _) = typo.measure_text(entree.before_cursor(), corps, Face::Regular);
+    let mesure = |t: &str| typo.measure_text(t, corps, Face::Regular).0;
+    let montre = entree.ce_qui_se_voit(largeur - 8.0 * s, &mesure);
+    typo.draw_text(pixmap, montre.1, x + 4.0 * s, y_start + 10.0 * s, style);
+    let avant = mesure(montre.0);
     if let Some(r) = Rect::from_xywh(x + 4.0 * s + avant, y_start + 10.0 * s, 1.0, corps * 1.2) {
         fill_crisp(pixmap, r, theme.text_primary);
     }

@@ -1,0 +1,162 @@
+[
+ {
+  "nom": "254 — « voir » compte l'échelle deux fois",
+  "fichier": "crates/glucose-desktop/src/dock/domains/paint.rs",
+  "avant": "row.voir, \"voir\", CORPS_DU_PAS, look",
+  "apres": "row.voir, \"voir\", CORPS_DU_PAS * 2.75, look",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_voir_tient"
+  ]
+ },
+ {
+  "nom": "253 — le champ d'un onglet garde sa largeur",
+  "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+  "avant": "(mesure(tape.text()).max(CHAMP * s), CHAMP * s)",
+  "apres": "({ let _ = tape; CHAMP * s }, CHAMP * s)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_l_onglet_qu_on_renomme"
+  ]
+ },
+ {
+  "nom": "253 — l'ancien nom reste sous le champ",
+  "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+  "avant": "nom: if en_renommage { \"\" } else { nom },",
+  "apres": "nom,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_l_onglet_qu_on_renomme"
+  ]
+ },
+ {
+  "nom": "253 — le curseur sort du champ",
+  "fichier": "crates/glucose-desktop/src/interactions/text_entry.rs",
+  "avant": ".find(|&i| tient(i, curseur))",
+  "apres": ".next()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_un_texte_trop_long"
+  ]
+ },
+ {
+  "nom": "253 — un champ de panneau déborde",
+  "fichier": "crates/glucose-desktop/src/dock/paint.rs",
+  "avant": "entree.ce_qui_se_voit(r.w - self.px(16.0), &mesure)",
+  "apres": "entree.ce_qui_se_voit(9e9, &mesure)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_une_longue_saisie"
+  ]
+ },
+ {
+  "nom": "253 — l'onglet qu'on renomme se cache",
+  "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+  "avant": "ouvert: if renomme { o.renomme } else { o.actif },",
+  "apres": "ouvert: { let _ = renomme; o.actif },",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_l_onglet_qu_on_renomme"
+  ]
+ },
+ {
+  "nom": "251 — Entrée ne valide plus le nom d'un jalon",
+  "fichier": "crates/glucose-desktop/src/interactions/temps.rs",
+  "avant": "Key::Named(NamedKey::Enter) => self.poser_la_saisie(),",
+  "apres": "Key::Named(NamedKey::Enter) => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "255 — la phrase sans jalon sort du tiroir",
+  "fichier": "crates/glucose-desktop/src/dock/temps/paint.rs",
+  "avant": "en pose un, le bouton aussi.",
+  "apres": "en pose un, le bouton ci-dessous en nomme un.",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_la_phrase_sans_jalon"
+  ]
+ }
+]

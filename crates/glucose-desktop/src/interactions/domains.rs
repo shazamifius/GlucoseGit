@@ -5,7 +5,7 @@
 //! barre de toasts, jamais en silence (§ 6.4).
 //!
 //! Les messages n'y portent **aucun émoji** : l'interface est monochrome et écrite en Inter
-//! (`docs/style.md`, FONT-1) — les émojis en couleur sont pour ce que l'utilisateur écrit
+//! (FONT-1) — les émojis en couleur sont pour ce que l'utilisateur écrit
 //! (EMOJI-2). Le texte des [`CoreError`](glucose_core::error::CoreError) commence déjà par ce
 //! qui a échoué et finit par ce qu'il faut faire (§ 6.5) : il se suffit.
 //!
@@ -70,9 +70,7 @@ impl GlucoseApp {
     }
 
     /// **Crée un domaine sous le premier nom libre**, « Domaine N », et ouvre aussitôt son nom en
-    /// saisie. Libre dans tout ce qu'on connaît, il ne prend le nom de personne (DOM-4). Il naît tout
-    /// de suite parce qu'au téléphone, le nom d'un domaine ne se tape pas encore (INVENTAIRE) : un
-    /// domaine qui n'existerait qu'une fois nommé ne pourrait jamais y naître.
+    /// saisie. Libre dans tout ce qu'on connaît, il ne prend le nom de personne (DOM-4).
     fn create_domain(&mut self) {
         let vue = self.vue_du_catalogue();
         let nom = (1..)

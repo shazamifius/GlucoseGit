@@ -28,7 +28,7 @@
 //! (loi L2). La pondération d'un nœud se lit là où elle a un sens — sur le canevas, dans sa
 //! réglette. Ce que le panneau affiche de la sélection tient en un `len()`.
 //!
-//! # DOM-UI-4 — le panneau montre aussi ce que les autres fichiers portent (fiche 88)
+//! # DOM-UI-4 — le panneau montre aussi ce que les autres fichiers portent
 //!
 //! Un domaine traverse les fichiers : le panneau liste donc, sous ceux du document, ceux qu'on
 //! connaît d'ailleurs. [`Connus`] est une vue **déduite** du recensement, refaite quand il change : ce
@@ -43,6 +43,9 @@ use glucose_core::store::{lignee_de, Store};
 use glucose_core::types::Domain;
 
 use super::WidgetRect;
+
+/// Le corps d'un palier, de « voir » et de « où », avant l'échelle.
+const CORPS_DU_PAS: f32 = 9.0;
 
 /// Les paliers de pondération offerts par le panneau.
 ///
@@ -102,7 +105,7 @@ impl Metrics {
             name_size: 11.5,
             hint_size: 9.0,
             sigil_size: 9.0,
-            step_size: 9.0,
+            step_size: CORPS_DU_PAS,
         }
     }
 
@@ -206,7 +209,7 @@ pub struct DomainsUi {
     pub ou: Option<Ou>,
     /// La première rangée montrée : la molette fait défiler.
     pub decalage: usize,
-    /// Ce que la molette a parcouru sans faire une rangée (🐞 111).
+    /// Ce que la molette a parcouru sans faire une rangée.
     pub molette: super::molette::Molette,
 }
 
@@ -299,7 +302,7 @@ pub struct DomainsPanelLayout {
     /// Rangées qui ne tiennent pas dans la hauteur du panneau : la molette les amène.
     pub hidden: usize,
     /// La hauteur d'une rangée montrée, son écart compris : ce que le pavé parcourt pour en
-    /// faire passer une (🐞 111).
+    /// faire passer une.
     pub pas: f32,
     /// Les rangées de la liste « où ? », quand elle est ouverte : `.0` est le rang de la première.
     pub ou: Option<(usize, Vec<WidgetRect>)>,
@@ -320,8 +323,7 @@ pub(super) const VIDE: [&str; 3] = [
 /// (sa capture du 17/11 : « le tiroir de domaine a littéralement l'UX sur le bouton pour
 /// refermer le tiroir »).
 ///
-/// Mesurée dans un cadre de hauteur nulle, comme la Time Machine : ce qui manque à un cadre vide
-/// (fiche 127).
+/// Mesurée dans un cadre de hauteur nulle, comme la Time Machine : ce qui manque à un cadre vide.
 pub fn hauteur_naturelle(store: &Store, ui: &DomainsUi, largeur: f32, s: f32) -> f32 {
     let cadre = ScaledRect {
         x: 0.0,
@@ -363,7 +365,7 @@ pub fn layout_domains_panel(
     let pitch = m.row_height + m.row_gap;
     // `k` rangées n'emploient que `k × pas − écart` : la dernière n'a pas besoin de l'écart qui
     // la suivrait. À la hauteur naturelle, qui le garde, le compte tombe loin de l'arrondi
-    // (fiche 127 : compté sans lui, il perdait une rangée à certaines échelles).
+    // (compté sans lui, il perdait une rangée à certaines échelles).
     let room = ((libre + m.row_gap) / pitch).floor().max(0.0) as usize;
     let domaines = store.project.domains.len();
     let total = domaines + ui.connus.ailleurs.len();

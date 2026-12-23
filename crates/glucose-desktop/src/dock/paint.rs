@@ -9,6 +9,7 @@
 //! l'échelle, et la position du curseur — pour que le survol se lise d'un mot.
 
 use super::WidgetRect;
+use crate::interactions::text_entry::TextEntry;
 use crate::params::{Pointer, ScaledRect};
 use crate::portee::Portee;
 use crate::renderer::push_rounded_rect;
@@ -21,8 +22,7 @@ use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Stroke, Transform};
 pub struct ButtonLook {
     /// Le bouton porte l'état courant (un tri choisi, une disposition retenue).
     pub active: bool,
-    /// Le bouton fait quelque chose. Grisé sinon — jamais un toast qui simule (fiche 05
-    /// § 5.4).
+    /// Le bouton fait quelque chose. Grisé sinon — jamais un toast qui simule.
     pub disabled: bool,
     /// Le bouton est transparent au repos, et ne se colore qu'au survol ou actif.
     pub quiet: bool,
@@ -343,6 +343,26 @@ impl<'a> Brush<'a> {
         );
     }
 
+    /// **Ce qu'on tape dans un champ, et son curseur** : un texte trop long défile pour les garder
+    /// dans le champ. Choisi en entier, il porte une bande, et la première touche le remplace.
+    pub fn saisie(&self, pixmap: &mut PixmapMut, r: WidgetRect, entree: &TextEntry, choisi: bool) {
+        let corps = self.px(11.0);
+        let mesure = |t: &str| self.typo.measure_text(t, corps, Face::Regular).0;
+        let (avant, montre) = entree.ce_qui_se_voit(r.w - self.px(16.0), &mesure);
+        let gauche = r.x + self.px(8.0);
+        let haut = r.y + (r.h - corps * 1.6) / 2.0;
+        let bande = |x: f32, w: f32| WidgetRect::new(x, haut, w, corps * 1.6);
+        if choisi {
+            let bande = bande(gauche - self.px(2.0), mesure(montre) + self.px(4.0));
+            self.fill(pixmap, bande, self.px(2.0), self.theme.text_selection);
+        }
+        self.field_text(pixmap, r, montre);
+        if !choisi {
+            let curseur = bande(gauche + mesure(avant), self.px(1.0));
+            self.fill(pixmap, curseur, 0.0, self.theme.text_primary);
+        }
+    }
+
     /// La poignée `⠿⠿` d'un panneau : deux colonnes de trois points, centrées.
     pub fn grip(&self, pixmap: &mut PixmapMut, center: (f32, f32), active: bool) {
         let color = if active {
@@ -381,5 +401,36 @@ fn line(width: f32) -> Stroke {
     Stroke {
         width: width.max(0.5),
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tiny_skia::Pixmap;
+
+    /// **Ce qu'on tape reste dans son champ**, curseur au bout ou au début, tout choisi ou non.
+    #[test]
+    fn test_une_longue_saisie_reste_dans_son_champ() {
+        let (typo, theme) = (Typography::new(), Theme::dark());
+        let dehors = Pointer { x: -1.0, y: -1.0 };
+        let brush = Brush::nouveau((&typo, &theme), 2.0, dehors, (0.0, 0.0));
+        let champ = WidgetRect::new(100.0, 20.0, 120.0, 44.0);
+        let mut au_debut = TextEntry::new("un nom bien plus long que son champ");
+        let au_bout = au_debut.clone();
+        au_debut.home();
+        for (entree, choisi) in [(&au_bout, false), (&au_debut, false), (&au_bout, true)] {
+            let mut image = Pixmap::new(600, 80).expect("image");
+            brush.saisie(&mut image.as_mut(), champ, entree, choisi);
+            let ecrits: Vec<u32> = (0..80 * 600)
+                .filter(|i| image.pixels()[*i as usize].alpha() > 0)
+                .map(|i| i % 600)
+                .collect();
+            let (de, a) = (ecrits.iter().min(), ecrits.iter().max());
+            assert!(
+                de >= Some(&100) && a < Some(&220),
+                "{choisi} : {de:?} à {a:?}"
+            );
+        }
     }
 }

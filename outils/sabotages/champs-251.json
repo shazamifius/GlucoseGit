@@ -1,0 +1,143 @@
+[
+ {
+  "nom": "251 — les champs d'une ligne restent sans clavier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "        if let Some((quoi, texte, selection)) = self.champ_tape() {",
+  "apres": "        if let Some((quoi, texte, selection)) = self.champ_tape().filter(|_| false) {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "251 — un nombre ne se dit plus au clavier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "            Self::Nombre(_) => Genre::Nombre,",
+  "apres": "            Self::Nombre(_) => Genre::Ligne,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "251 — le curseur ne va plus où le clavier l'a mis",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "        if r.selection.is_empty() {",
+  "apres": "        if false && r.selection.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "251 — un nom choisi ne s'efface plus d'un coup",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "            if r.ecrit.is_empty() {",
+  "apres": "            if false && r.ecrit.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "251 — toucher un champ ouvert ne ressort plus le clavier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "            self.lancement.clavier.redemander();",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ },
+ {
+  "nom": "251 — un champ neuf que le clavier du téléphone ignore",
+  "fichier": "crates/glucose-desktop/src/ui/onglets.rs",
+  "avant": "    pub renomme: Option<(String, TextEntry)>,",
+  "apres": "    pub renomme: Option<(String, TextEntry)>,\n    pub neuf: Option<TextEntry>,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "cliquets_suite",
+   "--",
+   "cliquet_20"
+  ]
+ },
+ {
+  "nom": "251 — une valeur choisie se confie au clavier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/champs.rs",
+  "avant": "let texte = if *entiere { \"\" } else { entree.text() };",
+  "apres": "let texte = entree.text();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_251"
+  ]
+ }
+]

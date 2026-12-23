@@ -43,29 +43,8 @@ pub fn peindre(
         }
         return;
     };
-    let gauche = rect.x + brush.px(8.0);
-    let mesure = |t: &str| brush.typo.measure_text(t, brush.px(11.0), Face::Regular).0;
     brush.fill(pixmap, rect, brush.px(3.0), theme.input_bg);
-    if *entiere {
-        let choix = WidgetRect::new(
-            gauche - brush.px(2.0),
-            rect.y + brush.px(3.0),
-            mesure(entree.text()) + brush.px(4.0),
-            rect.h - brush.px(6.0),
-        );
-        brush.fill(pixmap, choix, brush.px(2.0), theme.text_selection);
-    }
-    brush.field_text(pixmap, rect, entree.text());
-    if !*entiere {
-        let x = gauche + mesure(entree.before_cursor());
-        let caret = WidgetRect::new(
-            x,
-            rect.y + brush.px(4.0),
-            brush.px(1.0),
-            rect.h - brush.px(8.0),
-        );
-        brush.fill(pixmap, caret, 0.0, theme.text_primary);
-    }
+    brush.saisie(pixmap, rect, entree, *entiere);
     brush.stroke(
         pixmap,
         rect,

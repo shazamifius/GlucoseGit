@@ -2,7 +2,7 @@
 //! l'aperçu, le détail du geste regardé, les jalons ou les écrits des IA, le pied.
 //!
 //! Deux couleurs seulement disent l'état, comme chez Glucose Tauri : le **vert** du présent
-//! (le succès du thème) et l'**ambre** du passé (fiche 06 § 1 : les jalons de la Time
+//! (le succès du thème) et l'**ambre** du passé (les jalons de la Time
 //! Machine). Pas d'émoji : la police n'en a pas (R-51).
 
 use super::{il_y_a, layout_temps_panel, EcritVu, TempsLayout, TempsUi, RETRAIT};
@@ -108,7 +108,7 @@ fn tenir_dans(brush: &Brush, texte: &str, corps: f32, largeur: f32) -> String {
 }
 
 /// **Les deux onglets de la liste** — « JALONS », « ÉCRITS » et leur nombre —, puis ce
-/// que montre le choisi (RETRAIT-1, fiche 153).
+/// que montre le choisi (RETRAIT-1).
 fn liste(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &TempsUi) {
     let theme = brush.theme;
     let (jalons_, ecrits_) = layout.onglets;
@@ -129,7 +129,7 @@ fn liste(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
         brush.text(pixmap, texte, at, 9.5, couleur, Face::Bold);
     }
     if layout.cachees > 0 {
-        // Ce que la liste cache se dit, et la molette le montre (🐞 108).
+        // Ce que la liste cache se dit, et la molette le montre.
         let at = (ecrits_.x + ecrits_.w + brush.px(4.0), layout.liste_y);
         let plus = format!("{} de plus", layout.cachees);
         brush.text(pixmap, &plus, at, 9.5, theme.text_muted, Face::Regular);
@@ -141,7 +141,7 @@ fn liste(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temps
     }
 }
 
-/// **Les écrits, tous** — ceux des IA et les siens (RETRAIT-1, fiche 204) : qui, sur quel geste, ce qu'il dit, et « Retirer »
+/// **Les écrits, tous** — ceux des IA et les siens (RETRAIT-1) : qui, sur quel geste, ce qu'il dit, et « Retirer »
 /// — un clic sur la ligne regarde son geste.
 fn ecrits(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &TempsUi) {
     let theme = brush.theme;
@@ -268,7 +268,7 @@ fn reglette(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) 
         };
         brush.fill(pixmap, WidgetRect::new(x - 1.0, haut, 2.0, h), 0.0, couleur);
     }
-    // Les gestes qui portent un écrit (fiche 269) — d'une IA, le sien, venu d'un autre Glucose :
+    // Les gestes qui portent un écrit — d'une IA, le sien, venu d'un autre Glucose :
     // un point en tête de leur trait, éteint quand tous leurs écrits sont retirés.
     let c = brush.px(4.0);
     for (point, vivant) in ecrits_sur_la_reglette(ui) {
@@ -296,6 +296,9 @@ fn reglette(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) 
     brush.fill(pixmap, curseur, brush.px(1.5), couleur);
 }
 
+/// Ce que dit la liste sans jalon ; elle tient sur une ligne du tiroir.
+pub(super) const AUCUN_JALON: &str = "Aucun jalon : enregistrer en pose un, le bouton aussi.";
+
 /// Les jalons, du plus récent au plus ancien.
 fn jalons(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &TempsUi) {
     let theme = brush.theme;
@@ -303,7 +306,7 @@ fn jalons(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temp
     if ui.jalons.is_empty() {
         brush.text(
             pixmap,
-            "Aucun jalon : enregistrer en pose un, le bouton ci-dessous en nomme un.",
+            AUCUN_JALON,
             (x, layout.liste_y + brush.px(20.0)),
             9.5,
             theme.text_muted,
@@ -354,7 +357,7 @@ fn jalons(pixmap: &mut PixmapMut, brush: &Brush, layout: &TempsLayout, ui: &Temp
 /// (registre de Tauri, 12), la durée relative seulement quand le système ne donne pas l'heure
 /// locale —, et le geste qu'il désigne.
 pub(super) fn detail_du_jalon(j: &super::JalonVu, maintenant: i64) -> String {
-    // Un jalon que pose l'enregistrement, et non une touche : au doigt, il n'y en a pas (🐞 124).
+    // Un jalon que pose l'enregistrement, et non une touche : au doigt, il n'y en a pas.
     let genre = if j.nomme { "nommé" } else { "enregistré" };
     let quand = j
         .date
@@ -362,13 +365,14 @@ pub(super) fn detail_du_jalon(j: &super::JalonVu, maintenant: i64) -> String {
     format!("{genre} · {quand} · geste {}", j.apres)
 }
 
-/// « + Marquer un jalon » — ou, sur un geste du passé, « + Noter ce geste » (fiche 204) —, ou le
+/// « + Marquer un jalon » — ou, sur un geste du passé, « + Noter ce geste » —, ou le
 /// champ où son nom, sa note, se tape.
 fn pied(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) {
     let (bouton, aide) = ui.ce_que_dit_le_pied();
     match &ui.nom {
         Some(entree) => {
-            brush.field(pixmap, r, entree.text());
+            brush.fill(pixmap, r, brush.px(3.0), brush.theme.input_bg);
+            brush.saisie(pixmap, r, entree, entree.est_choisi());
             brush.stroke(
                 pixmap,
                 r,
@@ -376,14 +380,6 @@ fn pied(pixmap: &mut PixmapMut, brush: &Brush, r: WidgetRect, ui: &TempsUi) {
                 brush.theme.temps.ambre,
                 brush.px(1.0),
             );
-            let (avant, _) =
-                brush
-                    .typo
-                    .measure_text(entree.before_cursor(), brush.px(11.0), Face::Regular);
-            let x = r.x + brush.px(8.0) + avant;
-            let caret =
-                WidgetRect::new(x, r.y + brush.px(7.0), brush.px(1.0), r.h - brush.px(14.0));
-            brush.fill(pixmap, caret, 0.0, brush.theme.text_primary);
             brush.text(
                 pixmap,
                 aide,

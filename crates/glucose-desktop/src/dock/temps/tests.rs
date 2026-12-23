@@ -26,7 +26,7 @@ fn ecrit(geste: usize, texte: &str) -> EcritVu {
     }
 }
 
-/// **RETRAIT-1 — chaque écrit du geste regardé a « Retirer »** (fiche 153) ; retiré, sa ligne
+/// **RETRAIT-1 — chaque écrit du geste regardé a « Retirer »** ; retiré, sa ligne
 /// le dit et reste là.
 #[test]
 fn test_retrait_1_un_ecrit_du_geste_regarde_se_retire() {
@@ -164,7 +164,7 @@ fn test_les_boutons_suivent_l_etat() {
         click_temps_panel(&u, &l, pied),
         Some(TempsIntent::CommencerAuPied)
     );
-    // Sur un geste du passé, le pied le note (fiche 204) ; au présent ou avant le premier
+    // Sur un geste du passé, le pied le note ; au présent ou avant le premier
     // geste, il marque un jalon.
     assert_eq!(u.ce_que_dit_le_pied().0, "+ Noter ce geste");
     u.regarde = Some(0);
@@ -219,7 +219,7 @@ fn test_un_jalon_dit_sa_date_exacte() {
     );
 }
 
-/// **MAIN-1, NOTE-1 — le geste regardé dit qui l'a fait, et ses écrits** (fiche 108) ; le
+/// **MAIN-1, NOTE-1 — le geste regardé dit qui l'a fait, et ses écrits** ; le
 /// présent n'en dit rien, et la liste des jalons descend d'une ligne par ligne du détail.
 #[test]
 fn main_1_le_geste_regarde_dit_qui_l_a_fait_et_ses_ecrits() {
@@ -292,7 +292,7 @@ fn ecrits_269_un_ecrit_se_voit_sur_la_reglette() {
     assert_ne!(pixel(&eteinte, 5), pixel(&nu, 5), "mais toujours là");
 }
 
-/// **« Alléger » est toujours à l'écran** (fiche 331) : sur la ligne du titre, à gauche du badge,
+/// **« Alléger » est toujours à l'écran** : sur la ligne du titre, à gauche du badge,
 /// sans le toucher — en direct comme en aperçu, avec cent jalons ; un clic le demande.
 #[test]
 fn test_331_alleger_sur_la_ligne_du_titre() {
@@ -308,5 +308,22 @@ fn test_331_alleger_sur_la_ligne_du_titre() {
             click_temps_panel(&u, &l, clic(a.x + 2.0, a.y + 2.0)),
             Some(TempsIntent::Alleger)
         );
+    }
+}
+
+/// **Ce que dit la liste vide tient dans le tiroir** : la phrase se coupait au bord, sans « … ».
+#[test]
+fn test_la_phrase_sans_jalon_tient_dans_le_tiroir() {
+    let typo = crate::typography::Typography::new();
+    for s in [1.0, 2.0, 2.75] {
+        let cadre = ScaledRect {
+            w: crate::dock::TabId::Temps.default_width() * s,
+            scale: s,
+            ..cadre()
+        };
+        let place = layout_temps_panel(cadre, &TempsUi::default()).reglette.w;
+        let face = crate::typography::Face::Regular;
+        let (large, _) = typo.measure_text(paint::AUCUN_JALON, 9.5 * s, face);
+        assert!(large <= place, "{large} dans {place}, à {s}");
     }
 }

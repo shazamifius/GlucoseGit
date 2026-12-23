@@ -60,7 +60,7 @@ impl TextEntry {
             Key::Named(NamedKey::End) => self.end(),
             Key::Character(text) => self.insert(text.as_str()),
             // winit nomme la barre d'espace au lieu de l'écrire : sans elle, aucun nom de jalon,
-            // d'onglet ou de domaine n'avait d'espace (vu au pilote, fiche 204).
+            // d'onglet ou de domaine n'avait d'espace (vu à l'usage).
             Key::Named(NamedKey::Space) => self.insert(" "),
             _ => return false,
         }
@@ -98,6 +98,24 @@ impl TextEntry {
     /// Le texte qui précède le curseur — ce qu'il faut mesurer pour poser le caret.
     pub fn before_cursor(&self) -> &str {
         &self.buffer[..self.cursor]
+    }
+
+    /// **La partie d'un texte trop long qui tient dans son champ**, le curseur toujours dedans :
+    /// ce qui se voit avant lui, puis tout ce qui se voit.
+    pub fn ce_qui_se_voit(&self, place: f32, mesure: &dyn Fn(&str) -> f32) -> (&str, &str) {
+        let (texte, curseur) = (self.text(), self.cursor);
+        let bords = || (texte.char_indices().map(|(i, _)| i)).chain([texte.len()]);
+        let tient = |de: usize, a: usize| mesure(&texte[de..a]) <= place;
+        let debut = (bords().take_while(|&i| i <= curseur))
+            .find(|&i| tient(i, curseur))
+            .unwrap_or(curseur);
+        let fin = (bords().filter(|&i| i >= curseur))
+            .take_while(|&i| tient(debut, i))
+            .last();
+        (
+            &texte[debut..curseur],
+            &texte[debut..fin.unwrap_or(curseur)],
+        )
     }
 
     pub fn into_text(self) -> String {
@@ -221,7 +239,20 @@ mod tests {
     }
 
     /// **La barre d'espace écrit une espace** : winit la nomme (`NamedKey::Space`) au lieu de
-    /// l'envoyer en caractère (fiche 204).
+    /// l'envoyer en caractère.
+    /// Dix lettres dans un champ de quatre : on voit toujours le curseur, et jamais plus de quatre.
+    #[test]
+    fn test_un_texte_trop_long_montre_son_curseur() {
+        let mesure = |t: &str| t.chars().count() as f32;
+        let mut entree = TextEntry::new("éabcdefghi");
+        assert_eq!(entree.ce_qui_se_voit(4.0, &mesure), ("fghi", "fghi"));
+        entree.move_left();
+        assert_eq!(entree.ce_qui_se_voit(4.0, &mesure), ("efgh", "efgh"));
+        entree.home();
+        assert_eq!(entree.ce_qui_se_voit(4.0, &mesure), ("", "éabc"));
+        assert_eq!(entree.ce_qui_se_voit(40.0, &mesure).1, "éabcdefghi");
+    }
+
     #[test]
     fn test_la_barre_d_espace_ecrit() {
         use winit::keyboard::{Key, NamedKey};

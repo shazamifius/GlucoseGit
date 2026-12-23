@@ -247,9 +247,9 @@ fn test_clavier_3_la_ligne_ecrite_reste_au_dessus_du_bas() {
     let hauteur = f64::from(text_box(400.0).line_height);
     let bas = 2000.0 + f64::from(TEXT_ORIGIN.1) + hauteur + vue.y;
     // Le bas de ce qui se voit : le haut de la barre de couleur, que la saisie fait naître
-    // (SUIVRE-1, fiche 134 § 15) — la fenêtre entière laissait la ligne sous elle.
+    // (SUIVRE-1) — la fenêtre entière laissait la ligne sous elle.
     let plancher = f64::from(app.ce_qui_se_voit().1);
-    // Au pixel entier près (🐞 191) : la vue glisse de pixels entiers.
+    // Au pixel entier près : la vue glisse de pixels entiers.
     assert!(
         (0.0..1.0).contains(&(plancher - bas)),
         "le bas de la ligne au bas : {bas}"
@@ -388,6 +388,7 @@ fn test_recents_2_le_clavier_attend_qu_on_touche_le_champ() {
     assert!(app.ui.question.is_some(), "et la palette attend toujours");
 }
 
+mod champs;
 mod longs;
 
 /// **Entrée lance ce qu'on vient d'écrire**, sans attendre l'image d'après : le mot et la touche

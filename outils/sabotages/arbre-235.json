@@ -167,8 +167,8 @@
  {
   "nom": "ARBRE — la hauteur oublie la ligne des tues",
   "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
-  "avant": "if tues > 0 { LIGNE } else { 0.0 }",
-  "apres": "0.0",
+  "avant": "if tues > 0 || ui.lignes.is_empty() {",
+  "apres": "if ui.lignes.is_empty() {",
   "cmd": [
    "cargo",
    "test",
@@ -334,6 +334,21 @@
   "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
   "avant": "if !self.pliees.remove(id) {",
   "apres": "if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "arbre"
+  ]
+ },
+ {
+  "nom": "ARBRE — la hauteur oublie la ligne qui dit le tableau vide",
+  "fichier": "crates/glucose-desktop/src/dock/arbre.rs",
+  "avant": "if tues > 0 || ui.lignes.is_empty() {",
+  "apres": "if tues > 0 {",
   "cmd": [
    "cargo",
    "test",

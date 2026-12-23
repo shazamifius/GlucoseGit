@@ -638,3 +638,40 @@ fn test_tiroir_2_vide_le_panneau_garde_la_place_de_ce_qu_il_dit() {
         );
     }
 }
+
+/// **« voir » tient dans son bouton à toute échelle** : l'échelle s'y comptait deux fois, et au
+/// téléphone le mot couvrait le nom du domaine. Tout ce qui change quand il s'allume est dans son
+/// bouton.
+#[test]
+fn test_voir_tient_dans_son_bouton_au_telephone() {
+    let mut store = populated();
+    let dock = dock_with_domains();
+    let (typo, theme) = (Typography::new(), Theme::dark());
+    let frame = ScaledRect {
+        x: 0.0,
+        y: 0.0,
+        w: 260.0 * 2.75,
+        h: 500.0 * 2.75,
+        scale: 2.75,
+    };
+    let rendre = |store: &Store| {
+        let mut pixmap = Pixmap::new(frame.w as u32, frame.h as u32).expect("pixmap");
+        let dehors = Pointer { x: -1.0, y: -1.0 };
+        let brush = Brush::nouveau((&typo, &theme), 2.75, dehors, (0.0, 0.0));
+        render_domains_panel(&mut pixmap.as_mut(), store, &dock.domains, &brush, frame);
+        pixmap
+    };
+    let eteint = rendre(&store);
+    store.set_domaine_regarde(Some("d-1".into()));
+    let allume = rendre(&store);
+    let layout = layout_domains_panel(frame, &store, &dock.domains);
+    let r = layout.rows[0].voir;
+    let sorti = (0..eteint.height())
+        .flat_map(|y| (0..eteint.width()).map(move |x| (x, y)))
+        .filter(|&(x, y)| eteint.pixel(x, y) != allume.pixel(x, y))
+        .find(|&(x, y)| {
+            let (x, y) = (x as f32, y as f32);
+            x < r.x - 3.0 || x > r.x + r.w + 3.0 || y < r.y - 3.0 || y > r.y + r.h + 3.0
+        });
+    assert_eq!(sorti, None, "hors de {r:?}");
+}

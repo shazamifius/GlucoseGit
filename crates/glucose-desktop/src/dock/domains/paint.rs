@@ -5,7 +5,9 @@
 //! ne décide de rien : il lit la liste que [`super::layout_domains_panel`] a produite et le
 //! document, et il peint. Aucune coordonnée n'est recalculée ici (loi L4).
 
-use super::{layout_domains_panel, Cible, DomainRowLayout, DomainsUi, Metrics, WEIGHT_STEPS};
+use super::{
+    layout_domains_panel, Cible, DomainRowLayout, DomainsUi, Metrics, CORPS_DU_PAS, WEIGHT_STEPS,
+};
 use crate::interactions::text_entry::TextEntry;
 use crate::params::ScaledRect;
 use crate::typography::{Face, TextStyle};
@@ -206,8 +208,7 @@ fn draw_voir_button(p: &Painter, pixmap: &mut PixmapMut, row: &DomainRowLayout, 
         quiet: true,
         ..ButtonLook::default()
     };
-    p.brush
-        .button(pixmap, row.voir, "voir", p.m.step_size, look);
+    p.brush.button(pixmap, row.voir, "voir", CORPS_DU_PAS, look);
 }
 
 /// La marque d'un domaine : sa pastille de couleur et son sigle.
@@ -345,7 +346,6 @@ fn compte_de(row: &DomainRowLayout, ui: &DomainsUi) -> String {
 /// Un nom en cours de frappe, dans son cadre, et son curseur.
 fn draw_entry(p: &Painter, pixmap: &mut PixmapMut, rect: WidgetRect, entry: &TextEntry) {
     let m = &p.m;
-    let baseline = rect.y + rect.h / 2.0 - m.name_size * 0.7;
     p.brush
         .fill(pixmap, rect, m.pad / 4.0, p.brush.theme.input_bg);
     p.brush.stroke(
@@ -355,41 +355,7 @@ fn draw_entry(p: &Painter, pixmap: &mut PixmapMut, rect: WidgetRect, entry: &Tex
         p.brush.theme.border_accent,
         m.pad / 12.0,
     );
-    if entry.est_choisi() {
-        // Le texte choisi : une bande d'accent, sous les lettres.
-        let (largeur, _) = p
-            .brush
-            .typo
-            .measure_text(entry.text(), m.name_size, Face::Regular);
-        let bande = WidgetRect::new(rect.x + m.pad / 3.0, baseline, largeur, m.name_size * 1.2);
-        let mut teinte = p.brush.theme.text_accent;
-        teinte.set_alpha(0.35);
-        p.brush.fill(pixmap, bande, 0.0, teinte);
-    }
-    p.brush.text_styled(
-        pixmap,
-        entry.text(),
-        rect.x + m.pad / 3.0,
-        baseline,
-        TextStyle {
-            size: m.name_size,
-            color: p.brush.theme.text_primary,
-            face: Face::Regular,
-        },
-    );
-    // Caret plein, sans clignotement : une animation demanderait un réveil périodique de la
-    // boucle d'événements, et un caret fixe dit exactement la même chose.
-    let (prefix, _) = p
-        .brush
-        .typo
-        .measure_text(entry.before_cursor(), m.name_size, Face::Regular);
-    let caret = WidgetRect::new(
-        rect.x + m.pad / 3.0 + prefix,
-        baseline,
-        (m.pad / 8.0).max(1.0),
-        m.name_size * 1.2,
-    );
-    p.brush.fill(pixmap, caret, 0.0, p.brush.theme.text_accent);
+    p.brush.saisie(pixmap, rect, entry, entry.est_choisi());
 }
 
 /// Les cinq paliers de pondération.

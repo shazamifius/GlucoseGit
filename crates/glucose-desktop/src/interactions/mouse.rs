@@ -8,13 +8,11 @@
 //! panneaux du dock, et enfin le canevas. Chaque couche est un **preneur** — une fonction qui
 //! rend `true` si le clic était pour elle — et le premier qui le prend arrête la descente.
 //!
-//! C'est la règle 1.7 de la fiche 05 : le gestionnaire d'événement ne contient aucune logique.
-//! Il connaît l'ordre des couches, et c'est tout. Ce que chaque couche fait du clic est dans
+//! Le gestionnaire d'événement ne contient aucune logique : il connaît l'ordre des couches. Ce que chaque couche fait du clic est dans
 //! son module : [`chrome`](super::chrome), [`panels`](super::panels), [`pick`](super::pick).
 //!
 //! Le gestionnaire précédent faisait 471 lignes sur sept niveaux : c'était `window_event`
-//! (fiche 01, R-19) qui avait changé d'adresse, et chaque geste nouveau s'y entassait faute
-//! d'un endroit où aller.
+//! qui avait changé d'adresse, et chaque geste nouveau s'y entassait faute d'un endroit où aller.
 
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, ScreenFrame};
@@ -23,7 +21,7 @@ use winit::event::MouseButton;
 
 /// **Les boutons de la souris enfoncés, pour Glucose** — ce que ses appuis et ses
 /// relâchements lui ont dit, qui peut différer de la main : un relâchement se perd (hors de
-/// la fenêtre, avalé par la frise ; fiche 230 § 4).
+/// la fenêtre, avalé par la frise).
 #[derive(Debug, Default)]
 pub struct Boutons {
     /// Le gauche : un appui qui le trouve déjà enfoncé rattrape d'abord le relâchement perdu
@@ -34,7 +32,7 @@ pub struct Boutons {
     /// différence entre déplacer la vue et demander le menu contextuel est que le curseur a
     /// bougé, ou non.
     pub droit_appuye_a: Option<(f64, f64)>,
-    /// **Le dernier mouvement de la main, pas encore lu** (🐞 69, fiche 299) : pendant un
+    /// **Le dernier mouvement de la main, pas encore lu** : pendant un
     /// redimensionnement, les mouvements d'une image se regroupent en un — le travail suit la
     /// cadence de l'écran, pas celle de la souris.
     pub mouvement_en_attente: Option<(f64, f64)>,
@@ -65,7 +63,7 @@ impl GlucoseApp {
         self.mouse_pos = (position.x, position.y);
         self.curseur.vu = true;
         // Une question ou un menu ouverts allument la réponse sous la main : la sonde de la
-        // chrome dit si elle a changé, et ne repeint qu'elle (fiche 281). Rien ne le demandait
+        // chrome dit si elle a changé, et ne repeint qu'elle. Rien ne le demandait
         // quand un bouton était tenu — le singe l'a trouvé : la réponse restait éteinte.
         if self.ui.question.is_some() || self.ui.context_menu_at.is_some() {
             self.sonder();
@@ -124,8 +122,8 @@ impl GlucoseApp {
         } else if self.glisser.opacite.is_some() {
             self.glisser_l_opacite(position.x);
         } else if self.is_dragging_item && self.part_ailleurs(position) {
-            // Les nœuds tenus partent vers une autre fenêtre (fiche 51 § 2) : au bord, ou
-            // dès que `Ctrl` est pressé en route (Q10, 🐞 121).
+            // Les nœuds tenus partent vers une autre fenêtre : au bord, ou
+            // dès que `Ctrl` est pressé en route.
             self.emporter_hors_de_la_fenetre((position.x, position.y));
         } else if self.is_dragging_item {
             self.handle_item_drag_move(position.x, position.y);
@@ -159,7 +157,7 @@ impl GlucoseApp {
     /// Elle se redessinait à chaque mouvement du pointeur au-dessus d'elle — l'image entière,
     /// pour des pixels identiques tant qu'il restait sur le même bouton. Et elle ne se
     /// redessinait pas quand il la quittait, si bien qu'un bouton restait éclairé sous un
-    /// pointeur parti (fiche 29 § 4.4).
+    /// pointeur parti.
     fn suivre_le_survol_de_la_bande(&mut self) {
         let survol = crate::ui::bande::survol_de_la_bande(
             &self.store,
@@ -204,7 +202,7 @@ impl GlucoseApp {
     /// fenêtre en mode référence, la minimap, un onglet, la réglette de la Time Machine. Rend
     /// `true` si l'un d'eux a pris le mouvement.
     fn suivre_ce_qui_est_tenu(&mut self, position: PhysicalPosition<f64>) -> bool {
-        // La fenêtre tenue au bouton droit, en mode référence (fiche 51 § 5).
+        // La fenêtre tenue au bouton droit, en mode référence.
         if self.deplacer_la_fenetre() {
             return true;
         }
@@ -213,7 +211,7 @@ impl GlucoseApp {
             self.suivre_la_minimap(position);
             return true;
         }
-        // Le bord de la bande des rideaux tenu : la part suit la main (fiche 277).
+        // Le bord de la bande des rideaux tenu : la part suit la main.
         if self.ui.bande_tenue {
             self.suivre_la_bande(position.x as f32);
             return true;
@@ -241,16 +239,16 @@ impl GlucoseApp {
 
     /// **Les nœuds tenus partent-ils vers une autre fenêtre ?** Quand la main sort de celle-ci —
     /// la souris tenue continue d'être suivie au-delà de ses bords ; en deçà, la bande du bord fait
-    /// défiler le canevas (DEFILE-1, fiche 59) —, ou dès que `Ctrl` est pressé **pendant** le
+    /// défiler le canevas (DEFILE-1) —, ou dès que `Ctrl` est pressé **pendant** le
     /// glisser (Q10) : une fenêtre posée par-dessus Glucose, Discord ou un
     /// navigateur, ne se rejoint pas en sortant de la sienne, ni un Glucose en plein écran. `Ctrl`
-    /// tenu **à l'appui** ne glisse plus rien : il retire de la sélection (🐞 121, `racc-121`) ; on
+    /// tenu **à l'appui** ne glisse plus rien : il retire de la sélection ; on
     /// n'arrive donc ici avec lui que s'il est venu en route, comme `Maj` y donne l'axe. Alt n'est
     /// pas pris : KDE déplace ses fenêtres par Alt+glisser, Glucose ne recevrait pas le geste (et
     /// GNOME, niri, par la touche du logo — d'où `Ctrl`, que nul bureau ne prend).
     ///
     /// Seulement là où un glisser sait partir vers une autre fenêtre — Windows, et Wayland par
-    /// son pont (fiche 100) ; ailleurs, les nœuds continuent de suivre la main. Et seulement
+    /// son pont ; ailleurs, les nœuds continuent de suivre la main. Et seulement
     /// avec une vraie fenêtre : sans elle, il n'y a nulle part d'où partir.
     fn part_ailleurs(&self, position: PhysicalPosition<f64>) -> bool {
         let (largeur, hauteur) = self.taille_de_la_fenetre();
@@ -278,7 +276,7 @@ impl GlucoseApp {
                 return;
             }
         }
-        // La lecture prend toute la main (fiche 67).
+        // La lecture prend toute la main.
         if self.bouton_pendant_la_lecture(button) {
             return;
         }
@@ -288,7 +286,7 @@ impl GlucoseApp {
             self.valider_le_renommage();
         }
         // De même, le champ de nombre qu'on tape (CHAMP-1) ; et le champ de la discussion rend le
-        // clavier — un clic dans ce champ le lui redonne (fiche 129).
+        // clavier — un clic dans ce champ le lui redonne.
         self.valider_le_champ_quitte(self.screen_frame(screen_w, screen_h));
         self.dock_manager.discussion.tape = false;
         // Une question posée ne répond qu'au bouton gauche : un clic droit derrière son voile
@@ -308,7 +306,7 @@ impl GlucoseApp {
                     self.boutons.droit_appuye_a = Some(self.mouse_pos);
                 } else {
                     // Le clic du milieu sur un nœud de la fenêtre des liens la refait autour de
-                    // lui ; le glisser y déplace la vue, comme partout (🐞 121).
+                    // lui ; le glisser y déplace la vue, comme partout.
                     let vue = self.store.viewport();
                     let (x, y) = (self.mouse_pos.0, self.mouse_pos.1);
                     self.appuyer_dans_la_fenetre(vue.vers_le_monde((x, y)), true);
@@ -318,19 +316,22 @@ impl GlucoseApp {
                 // Un appui gauche alors que le précédent n'a jamais été relâché — un
                 // relâchement perdu hors de la fenêtre, deux dispositifs de pointage : le
                 // relâchement manqué d'abord. Sans lui, le geste en cours restait ouvert, une
-                // flèche à moitié tracée et chaque geste suivant pris dedans (fiche 230 § 4,
-                // trouvé par le singe).
+                // flèche à moitié tracée et chaque geste suivant pris dedans
+                // (trouvé par le singe).
                 if self.boutons.gauche {
                     self.handle_mouse_up(MouseButton::Left);
                 }
                 self.boutons.gauche = true;
                 self.handle_left_down(self.screen_frame(screen_w, screen_h));
+                // Un champ encore ouvert après l'appui ressort le clavier, que le geste retour a
+                // pu rentrer.
+                self.redemander_pour_un_champ();
             }
             _ => return,
         }
         self.update_cursor();
         // Ce que l'appui a changé — une sélection, une poignée, un panneau, un tracé qui commence
-        // —, la sonde le trouve en comparant l'image à la précédente (fiche 281) : il salissait
+        // —, la sonde le trouve en comparant l'image à la précédente : il salissait
         // tout l'écran, quoi qu'il change.
         self.sonder();
     }
@@ -353,13 +354,13 @@ impl GlucoseApp {
             // Un gabarit qui suit le curseur se pose au premier clic sur le canevas
             // (PRESET-1) ; la grille du storyboard, une membrane, un dossier commencent un
             // tracé, que le relâchement pose (TRACE-1).
-            // Le canevas du passé se regarde : aucun geste n'y commence (🐞 31).
+            // Le canevas du passé se regarde : aucun geste n'y commence.
             || self.refuser_dans_le_passe()
             || self.poser_le_gabarit_arme()
             || self.commencer_un_trace();
         if taken {
             // Un clic hors du canevas — l'interface, un outil — ferme la fenêtre des liens : elle
-            // est passagère (LIEN-3, fiche 102).
+            // est passagère (LIEN-3).
             self.fermer_la_fenetre_des_liens();
         } else {
             self.click_canvas(screen);
@@ -459,7 +460,7 @@ impl GlucoseApp {
             _ => return,
         }
         self.update_cursor();
-        // Comme l'appui : la sonde trouve ce que le relâchement a changé (fiche 281).
+        // Comme l'appui : la sonde trouve ce que le relâchement a changé.
         self.sonder();
     }
 }

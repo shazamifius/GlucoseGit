@@ -45,12 +45,38 @@ fn test_l_onglet_qu_on_renomme_prend_la_largeur_du_champ() {
     assert!(t.width >= CHAMP * ui.scale(), "{}", t.width);
 }
 
+/// **Un long nom qu'on tape garde sa place** : l'onglet s'élargit avec lui, l'ancien nom ne reste
+/// pas dessous, et sur un écran étroit le champ s'arrête au bord.
+#[test]
+fn test_l_onglet_qu_on_renomme_suit_ce_qu_on_tape() {
+    let mut store = Store::new("renommer");
+    let b = store.add_board("Un nom");
+    let mut ui = UiState::new();
+    let typo = Typography::new();
+    let long = "Un nom bien plus long que les cent pixels du champ";
+    ui.onglets.renomme = Some((b.clone(), TextEntry::new(long)));
+    let onglet = |largeur: f32| {
+        let tabs = layout_tabs(&store, &ui, &typo, largeur);
+        let t = tabs
+            .into_iter()
+            .find(|t| t.board_id == b)
+            .expect("l'onglet");
+        (t.x, t.width, t.name)
+    };
+    let voulu = typo.measure_text(long, CORPS * ui.scale(), face(true)).0;
+    let (_, large, nom) = onglet(1440.0);
+    assert!(large >= voulu, "{large} pour {voulu}");
+    assert_eq!(nom, "");
+    let (x, etroit, _) = onglet(300.0);
+    assert!(x + etroit <= 300.0, "{x} + {etroit}");
+}
+
 /// Le centre d'une boîte.
 fn centre((x, y, w, h): (f32, f32, f32, f32)) -> (f32, f32) {
     (x + w / 2.0, y + h / 2.0)
 }
 
-/// **🐞 190 : au téléphone debout, avec beaucoup d'onglets, chacun s'atteint** — par la rangée,
+/// **Au téléphone debout, avec beaucoup d'onglets, chacun s'atteint** — par la rangée,
 /// qui s'arrête avant la ligne de la mise à jour (ou le témoin), ou par la liste que « … N »
 /// ouvre ; l'onglet ouvert, quel qu'il soit, reste dans la rangée ; la liste tient dans l'écran.
 #[test]
@@ -232,7 +258,7 @@ fn bug_190_la_liste_ne_prend_rien_sans_onglet_cache() {
     assert_eq!(retraits, vec![None, Some(0.0)]);
 }
 
-/// **🐞 198 : au téléphone, le témoin d'une synchro coupée laisse leur place aux onglets**, et
+/// **Au téléphone, le témoin d'une synchro coupée laisse leur place aux onglets**, et
 /// son nombre en attente se lit encore ; touché, il dit sa phrase entière. Sur un écran large,
 /// il garde sa phrase entière. Au moto g54 (1080 × 2400 à 2,75), la phrase entière prenait la
 /// moitié de la rangée : « Mes idées du moment » devenait « Mes i… » ; avec « Board 2 »

@@ -1,4 +1,4 @@
-//! **Le clavier du système** (CLAVIER-1, fiche 57) : celui qui sort de l'écran d'un téléphone.
+//! **Le clavier du système** (CLAVIER-1) : celui qui sort de l'écran d'un téléphone.
 //!
 //! Sur un bureau, le texte arrive par les touches (`KeyEvent::text`) et rien n'est à demander.
 //! Sous Android, le clavier virtuel ne vient que si on l'appelle, et il **tient lui-même le
@@ -44,8 +44,10 @@ impl EtatDuClavier {
 pub enum Genre {
     /// Un nœud : Entrée va à la ligne, les mots se corrigent, les phrases ont leur majuscule.
     Texte,
-    /// Le champ d'une question : une ligne, rien ne s'y corrige, et Entrée répond.
+    /// Un champ d'une ligne : rien ne s'y corrige, et Entrée répond.
     Ligne,
+    /// Une ligne qui ne prend qu'un nombre : les chiffres d'abord, et la virgule.
+    Nombre,
 }
 
 /// **Un clavier du système.** Chaque demande part dans la file du fil de l'interface d'Android

@@ -1,6 +1,6 @@
-//! **Glucose sur un téléphone, hors écran** (fiche 55) : la taille de son Redmi 9 — 720 × 1600
+//! **Glucose sur un téléphone, hors écran** : la taille de son Redmi 9 — 720 × 1600
 //! pixels, interface à 200 % — debout et couché, le rail replié puis déplié ; et le menu que
-//! deux touchers ouvrent sur le vide, à la taille du doigt (fiche 56). Écrit en PNG pour être
+//! deux touchers ouvrent sur le vide, à la taille du doigt. Écrit en PNG pour être
 //! montré avant qu'il essaie.
 //!
 //! ```text
@@ -13,7 +13,7 @@ use glucose_core::types::BoardImage;
 use glucose_desktop::bench;
 use glucose_desktop::plateforme::marges::Marges;
 
-/// **Les marges d'un Redmi 9 en bord à bord** (BORD-1, fiche 57) : la barre d'état en haut,
+/// **Les marges d'un Redmi 9 en bord à bord** (BORD-1) : la barre d'état en haut,
 /// la navigation en bas ; couché, la barre d'état à gauche de l'encoche n'existe pas.
 fn marges(w: u32, clavier: f32) -> Marges {
     let debout = w < 1000;
@@ -58,7 +58,7 @@ fn main() {
             ecrire(&chemin, &png);
         }
     }
-    // Le menu du vide, ouvert par deux touchers au milieu de l'écran (fiche 56).
+    // Le menu du vide, ouvert par deux touchers au milieu de l'écran.
     let mut store = document();
     bench::frame_document(&mut store, 0.6, 720, 1600);
     let png = bench::capture_with(&store, 720, 1600, |ui| {
@@ -71,8 +71,8 @@ fn main() {
         &format!("{dossier}/telephone-debout-menu-au-doigt.png"),
         &png,
     );
-    // La liste des documents, telle que le téléphone la dessine (fiche 56, DOCUMENTS-1).
-    // Et ce qu'un appui long y demande (fiche 57, DOCUMENTS-2). « Renommer » se rend le clavier
+    // La liste des documents, telle que le téléphone la dessine (DOCUMENTS-1).
+    // Et ce qu'un appui long y demande (DOCUMENTS-2). « Renommer » se rend le clavier
     // sorti : en bord à bord, il recouvre le bas de la fenêtre (740 pixels de Gboard).
     let ecrans = [
         ("documents", liste(), 0.0),
@@ -93,9 +93,10 @@ fn main() {
         ecrire(&format!("{dossier}/telephone-debout-{nom}.png"), &png);
     }
     question_sur_les_panneaux(&dossier);
+    chaque_tiroir(&dossier);
 }
 
-/// **La question du journal technique, Ordonner et Pomodoro ouverts** (DECISION-1, fiche 59) :
+/// **La question du journal technique, Ordonner et Pomodoro ouverts** (DECISION-1) :
 /// un téléphone, le 07/10, montrait les panneaux par-dessus la question. Rendu par le peintre
 /// de l'application, panneaux compris — la capture du banc ne les dessine pas.
 fn question_sur_les_panneaux(dossier: &str) {
@@ -122,6 +123,55 @@ fn question_sur_les_panneaux(dossier: &str) {
         &format!("{dossier}/telephone-question-sur-les-panneaux.png"),
         &png,
     );
+}
+
+/// **Chaque tiroir, à la taille du téléphone** : un mot dessiné trop grand s'y voit d'un coup d'œil.
+/// Celui des domaines porte un nom trop long, en saisie.
+fn chaque_tiroir(dossier: &str) {
+    use glucose_desktop::dock::domains::DomainRename;
+    use glucose_desktop::dock::TabId;
+    use glucose_desktop::interactions::text_entry::TextEntry;
+    let tiroirs = [
+        TabId::Organize,
+        TabId::Pomodoro,
+        TabId::Storyboard,
+        TabId::Plugins,
+        TabId::Preset,
+        TabId::Domains,
+        TabId::Temps,
+        TabId::Discussion,
+        TabId::Arbre,
+    ];
+    for tiroir in tiroirs {
+        let mut app = glucose_desktop::app::GlucoseApp::new();
+        app.store = document();
+        app.ui.scale_factor = 2.0;
+        app.ui.marges = marges(720, 0.0);
+        app.ui.current_toast = None;
+        for id in ["Eau", "Physique"] {
+            let domaine = glucose_core::types::Domain {
+                id: id.into(),
+                name: id.into(),
+                color: "#3b82f6".into(),
+                icon: "◆".into(),
+                defini_a: 0,
+            };
+            let _ = app.store.try_add_domain(domaine);
+        }
+        app.dock_manager.toggle_tab(tiroir);
+        if tiroir == TabId::Domains {
+            let domain_id = "Eau".to_string();
+            app.dock_manager.domains.rename = Some(DomainRename {
+                domain_id,
+                entry: TextEntry::new("Un domaine au nom bien trop long pour sa rangée"),
+            });
+        }
+        app.dock_manager.arbre.lire(&app.store);
+        app.une_image_sans_fenetre((720, 1600));
+        if let Some(png) = app.pixmap.as_ref().and_then(|p| p.encode_png().ok()) {
+            ecrire(&format!("{dossier}/tiroir-{tiroir:?}.png"), &png);
+        }
+    }
 }
 
 /// La question de l'appui long sur un document.

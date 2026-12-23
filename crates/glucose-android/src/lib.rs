@@ -64,7 +64,7 @@ fn android_main(app: AndroidApp) {
     partir()
 }
 
-/// **Le processus part, sans rien défaire** (VIE-3, fiche 173) : `_exit`, et non `exit`, qui
+/// **Le processus part, sans rien défaire** (VIE-3) : `_exit`, et non `exit`, qui
 /// détruit les objets statiques des bibliothèques C++ pendant que leurs fils tournent encore —
 /// `hwuiTask0`, un fil de dessin d'Android, y prenait un verrou détruit, et le processus tombait
 /// en `SIGABRT` : Android comptait un plantage (« APP CRASH(NATIVE) », vu au téléphone virtuel).
@@ -74,7 +74,7 @@ fn partir() -> ! {
     unsafe { libc::_exit(0) }
 }
 
-/// **VIE-3 — `MainActivity.onDestroy`** (fiche 173) : Glucose finit, puis le processus part.
+/// **VIE-3 — `MainActivity.onDestroy`** : Glucose finit, puis le processus part.
 #[no_mangle]
 pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirLaFin(
     _env: jni::EnvUnowned<'_>,
@@ -83,7 +83,7 @@ pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirLaFin(
     glucose_desktop::plateforme::fin::l_activite_finit();
 }
 
-/// **VIE-2 — une activité recréée dans un processus qui vit encore** (fiche 72).
+/// **VIE-2 — une activité recréée dans un processus qui vit encore**.
 ///
 /// Android peut détruire l'activité de Glucose sans tuer son processus, puis en créer une neuve
 /// dans le même : `android_main` est alors appelé une seconde fois. `winit` ne transmet pas la
@@ -102,7 +102,7 @@ fn repartir() -> ! {
     partir()
 }
 
-/// **Le sélecteur de photos du système** (fiche 56) : « Ajouter des images et des vidéos… »
+/// **Le sélecteur de photos du système** : « Ajouter des images et des vidéos… »
 /// appelle `MainActivity.choisirDesImages`, et ce qu'on y choisit revient comme un partage.
 mod selecteur {
     use winit::platform::android::activity::AndroidApp;
@@ -117,7 +117,7 @@ mod selecteur {
     }
 }
 
-/// **La feuille de partage** (PARTAGE-2, fiche 63) : exporter et enregistrer une image écrivent
+/// **La feuille de partage** (PARTAGE-2) : exporter et enregistrer une image écrivent
 /// dans `partages/`, puis `MainActivity.partagerUnFichier` offre le fichier aux autres
 /// applications.
 mod feuille {
@@ -138,7 +138,7 @@ mod feuille {
     }
 }
 
-/// **La mise à jour confiée à Android** (MAJ-ANDROID-1, fiche 58) : l'APK vérifié par la clé de
+/// **La mise à jour confiée à Android** (MAJ-ANDROID-1) : l'APK vérifié par la clé de
 /// Glucose part à `MainActivity.installerUnApk` ; ce qu'Android en dit revient par
 /// `recevoirLInstallation`, et Glucose le dit dans ses mots.
 mod installation {
@@ -181,7 +181,7 @@ mod installation {
     }
 }
 
-/// **La batterie** (fiche 58) : Android ferme `/sys` aux applications ; `MainActivity` la lit
+/// **La batterie** : Android ferme `/sys` aux applications ; `MainActivity` la lit
 /// dans l'intention qu'il garde pour tous, et Rust en fait un pourcentage.
 mod batterie {
     use glucose_desktop::plateforme::batterie::{installer, Brut};
@@ -220,7 +220,7 @@ mod batterie {
     }
 }
 
-/// **La place du dossier privé** (REPRISE-1, fiche 72) : `MainActivity.lireLaPlace`, les
+/// **La place du dossier privé** (REPRISE-1) : `MainActivity.lireLaPlace`, les
 /// octets libres puis le total.
 mod place {
     use glucose_desktop::plateforme::place::{depuis_le_tableau, installer};
@@ -255,7 +255,7 @@ mod place {
     }
 }
 
-/// **Comment Android a fermé les derniers processus de Glucose** (SORTIE-1, fiche 72) :
+/// **Comment Android a fermé les derniers processus de Glucose** (SORTIE-1) :
 /// `MainActivity.lireLesSorties`, sept nombres par mort, lus par la boîte noire au lancement.
 mod sortie {
     use glucose_desktop::plateforme::sortie::{depuis_le_tableau, installer};
@@ -290,7 +290,7 @@ mod sortie {
     }
 }
 
-/// **Les marges du système** (BORD-1, fiche 57) : ce que `MainActivity.onApplyWindowInsets`
+/// **Les marges du système** (BORD-1) : ce que `MainActivity.onApplyWindowInsets`
 /// voit, en pixels de la fenêtre — sur le fil de l'interface d'Android, qui n'attend pas.
 mod marges {
     use glucose_desktop::plateforme::marges::{recevoir, Marges};
@@ -319,7 +319,7 @@ mod marges {
     }
 }
 
-/// **Ce qu'Android dit du doigt** (APPUI-1, fiche 57) : le délai de l'appui long que chacun
+/// **Ce qu'Android dit du doigt** (APPUI-1) : le délai de l'appui long que chacun
 /// règle dans l'accessibilité, et la vibration qui dit qu'il a pris.
 mod doigt {
     use glucose_desktop::plateforme::doigt::Doigt;
@@ -354,7 +354,7 @@ mod doigt {
     }
 }
 
-/// **Moins de mouvement** (GIF-3, fiche 159 § 8) : « Supprimer les animations » (accessibilité),
+/// **Moins de mouvement** (GIF-3) : « Supprimer les animations » (accessibilité),
 /// ou l'échelle des animations à zéro (options pour les développeurs) — `areAnimatorsEnabled`,
 /// Android 8 et plus. Avant lui, la méthode manque : son exception est rendue, et rien ne se lit.
 fn mouvement_reduit() -> Option<bool> {
@@ -479,7 +479,7 @@ mod java {
     }
 }
 
-/// **Le clavier virtuel** (CLAVIER-1, fiche 57) : `GameActivity` tient le texte qu'il réécrit,
+/// **Le clavier virtuel** (CLAVIER-1) : `GameActivity` tient le texte qu'il réécrit,
 /// `winit` jette l'évènement qui le dit ; Glucose relit et réécrit cet état par `AndroidApp`.
 /// Les positions restent en unités UTF-16, celles de Java : le miroir les convertit.
 mod clavier {
@@ -509,6 +509,11 @@ mod clavier {
                     options | ImeOptions::IME_FLAG_NO_ENTER_ACTION,
                 ),
                 Genre::Ligne => (InputType::TYPE_CLASS_TEXT, TextInputAction::Done, options),
+                Genre::Nombre => (
+                    InputType::TYPE_CLASS_NUMBER | InputType::TYPE_NUMBER_FLAG_DECIMAL,
+                    TextInputAction::Done,
+                    options,
+                ),
             };
             self.0.set_ime_editor_info(genre, action, options);
             self.ecrire(etat);
