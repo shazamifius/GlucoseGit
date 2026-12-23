@@ -121,6 +121,11 @@ public static class Fenetre {
         }, IntPtr.Zero);
         return tout.ToString();
     }
+    public static string MotDuBouton(IntPtr f) {
+        var texte = new StringBuilder(512);
+        GetWindowText(GetDlgItem(f, 2), texte, texte.Capacity);
+        return texte.ToString();
+    }
     public static void Annuler(IntPtr f) { PostMessage(GetDlgItem(f, 2), 0x00F5, IntPtr.Zero, IntPtr.Zero); }
 }
 '@
@@ -151,6 +156,8 @@ Start-Sleep -Seconds 5
 $attente.Refresh()
 Photographier (Join-Path $env:RUNNER_TEMP 'attente.png')
 Constater ([Fenetre]::Dit($attente.MainWindowHandle) -match "dès qu'il est fermé") 'la fenêtre dit pourquoi elle attend, accents compris'
+$mot = [Fenetre]::MotDuBouton($attente.MainWindowHandle)
+Constater ($mot -and [Fenetre]::Dit($attente.MainWindowHandle).Contains("« $mot »")) "la page nomme le bouton par son mot : « $mot »"
 Constater ([Fenetre]::Annulable($attente.MainWindowHandle)) "« Annuler » marche pendant l'attente"
 [Fenetre]::Annuler($attente.MainWindowHandle)
 Constater ($attente.WaitForExit(10000)) "et ferme l'installeur"
