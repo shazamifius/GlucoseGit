@@ -17,8 +17,8 @@
  {
   "nom": "SINGE-A-DEUX — un geste défait part aux autres",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "        let nom = p.envoyer(Main::Humain, fait, (project, proprietaire.as_deref()));\n",
-  "apres": "        let nom = {\n            let _ = (fait, proprietaire);\n            None\n        };\n",
+  "avant": "        let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));\n",
+  "apres": "        let _ = (&ici, &proprietaire);\n        let nom = None;\n",
   "cmd": [
    "cargo",
    "test",

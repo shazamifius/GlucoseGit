@@ -2,7 +2,7 @@
  {
   "nom": "la lettre porte le geste entier (l'ancien code)",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "let part = super::journal::reste_ici::pour_la_salle(&geste, projet, moi);",
+  "avant": "let part = pour_la_salle(&geste, ici, moi);",
   "apres": "let part = {\n            let _ = moi;\n            geste.clone()\n        };",
   "cmd": [
    "cargo",
@@ -30,8 +30,8 @@
  {
   "nom": "un rideau retiré n'est plus reconnu à sa fiche",
   "fichier": "crates/glucose-core/src/store/journal/reste_ici.rs",
-  "avant": "    ici.extend(retires.filter_map(|c| c.board_id.clone()));\n",
-  "apres": "    let _ = retires;\n",
+  "avant": "        portes.extend(retires.filter_map(|c| c.board_id.clone()));\n",
+  "apres": "        let _ = retires;\n",
   "cmd": [
    "cargo",
    "test",

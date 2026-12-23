@@ -1,7 +1,7 @@
 [
  {
   "nom": "SINGE-A-DEUX — un geste se défait là où il s'est réellement refait",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/file.rs",
   "avant": "realises.get(id).unwrap_or(g)",
   "apres": "g",
   "cmd": [

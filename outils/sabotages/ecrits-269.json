@@ -2,8 +2,8 @@
  {
   "nom": "ECRITS-269 — mon geste partagé n'est pas nommé",
   "fichier": "crates/glucose-core/src/store/participation.rs",
-  "avant": "            if let Some(nom) = p.envoyer(main, geste, (project, proprietaire.as_deref())) {\n                journal.nommer_dans_la_salle(place, nom);\n            }\n",
-  "apres": "            p.envoyer(main, geste, (project, proprietaire.as_deref()));\n",
+  "avant": "            if let Some(nom) = p.envoyer(main, geste, (&ici, proprietaire.as_deref())) {\n                journal.nommer_dans_la_salle(place, nom);\n            }\n",
+  "apres": "            let _ = (place, p.envoyer(main, geste, (&ici, proprietaire.as_deref())));\n",
   "cmd": [
    "bash",
    "-c",

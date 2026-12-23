@@ -29,13 +29,16 @@
 //! divergeraient. Même règle pour le disque ([`Store::ecrits_a_consigner`]) : aucun geste ne quitte
 //! la file sans être parti.
 
+mod file;
 mod pile;
 pub(super) mod portes;
 
-use super::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
+use super::journal::partage::{GestePartage, Rencontre};
+use super::journal::reste_ici::{pour_la_salle, sans_les_retraits_d_ici, tableaux_qui_restent};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
 use crate::types::Project;
+use file::{etat_present_de, rebaser, EnAttente};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
@@ -135,22 +138,25 @@ impl Participation {
 
     /// Un geste fait ici part : en attente jusqu'à son retour, puis à la salle. Rend son nom.
     ///
-    /// **Ce qui ne regarde qu'un tableau d'ici ne part pas** (PARTAGE-3, 🐞 137) : la lettre porte
-    /// le reste ; le geste entier attend son retour, et se rejoue tel quel par-dessus ceux des
-    /// autres. Un geste tout entier d'ici ne part pas du tout : rien à attendre, aucun nom.
+    /// **Ce qui ne regarde qu'un tableau d'ici ne part pas** (PARTAGE-3, 🐞 137), et n'attend pas non plus : la file ne se
+    /// défait et ne se refait que de ce que la salle reçoit. Un geste tout entier d'ici n'a aucun nom.
     fn envoyer(
         &mut self,
         main: Main,
         geste: GestePartage,
-        (projet, moi): (&Project, Option<&str>),
+        (ici, moi): (&HashSet<String>, Option<&str>),
     ) -> Option<String> {
-        let part = super::journal::reste_ici::pour_la_salle(&geste, projet, moi);
+        let part = pour_la_salle(&geste, ici, moi);
         if part.editions.is_empty() {
             return None;
         }
         let id = self.nouvel_id();
-        self.en_attente
-            .push_back((id.clone(), main.clone(), Some(geste)));
+        self.en_attente.push_back((
+            id.clone(),
+            main.clone(),
+            Some(sans_les_retraits_d_ici(&part, ici)),
+            part.clone(),
+        ));
         self.sortants.push(Sortant {
             id: id.clone(),
             main,
@@ -180,16 +186,19 @@ impl Participation {
     /// été appliqué ; les rencontres de ce rejeu sont entre mes propres gestes : elles se taisent.
     fn reprendre_les_sautees(
         &mut self,
-        projet: &mut Project,
+        (projet, moi): (&mut Project, Option<&str>),
         i: usize,
         revenu: &GestePartage,
     ) -> Transaction {
         let poses = self.en_attente.clone();
         let sautees: Vec<EnAttente> = self.en_attente.drain(..i).collect();
-        if let Some((id, ..)) = self.en_attente.pop_front() {
-            self.renvoyees.remove(&id);
+        // La mienne se refait telle qu'elle attendait, sans rien de mes rideaux personnels.
+        let revenue = self.en_attente.pop_front();
+        let revenu = (revenue.as_ref()).map_or(revenu, |l| l.2.as_ref().unwrap_or(revenu));
+        if let Some((id, ..)) = &revenue {
+            self.renvoyees.remove(id);
         }
-        for (id, main, geste) in sautees {
+        for (id, main, geste, part) in sautees {
             let Some(g) = geste else {
                 self.sautees_a_dire.1 += 1; // La base : rien d'ici ne la refait.
                 continue;
@@ -197,19 +206,23 @@ impl Participation {
             // Sautée une fois : elle repart sous son nom. Sautée encore, sans refus (un refus
             // fait de ce Glucose un lecteur : `la_salle_refuse_d_ecrire`), c'est une panne :
             // l'état d'ici reste, et repart comme un geste neuf, sous un nom neuf.
-            let (id, g) = match self.renvoyees.insert(id.clone()) {
-                true => (id, g),
+            let (id, g, part) = match self.renvoyees.insert(id.clone()) {
+                true => (id, g, part),
                 false => {
                     self.renvoyees.remove(&id);
-                    (self.nouvel_id(), etat_present_de(&g, projet))
+                    let g = etat_present_de(&g, projet);
+                    let ici = tableaux_qui_restent([&g].into_iter(), projet);
+                    let part = pour_la_salle(&g, &ici, moi);
+                    (self.nouvel_id(), part.clone(), part)
                 }
             };
             self.sortants.push(Sortant {
                 id: id.clone(),
                 main: main.clone(),
-                envoi: Envoi::Geste(g.clone()),
+                // Ce qui ne regarde qu'ici ne part pas davantage la seconde fois (PARTAGE-3).
+                envoi: Envoi::Geste(part.clone()),
             });
-            self.en_attente.push_back((id, main, Some(g)));
+            self.en_attente.push_back((id, main, Some(g), part));
             self.sautees_a_dire.0 += 1;
         }
         let file = (&poses, &self.en_attente);
@@ -225,56 +238,6 @@ impl Participation {
     }
 }
 
-/// **L'état présent de ce que ce geste touche, en geste** (🐞 83, fiche 337) : ce qui, appliqué là
-/// où il n'a jamais été, y pose ce qu'on voit ici. Défait sur une copie, le geste rend ce qu'il
-/// avait changé ; l'inverse de ce défait part de là où le geste n'était pas, et arrive ici.
-fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePartage {
-    let mut copie = projet.clone();
-    let defait = geste.inverse().appliquer_sans_balai(&mut copie).realisee;
-    defait.a_partager(&copie).inverse()
-}
-
-/// Une lettre en attente : son nom, sa main, et son geste d'origine (absent s'il n'a rien fait).
-type EnAttente = (String, Main, Option<GestePartage>);
-
-/// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, le sien appliqué, les miens
-/// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres :
-/// celles du geste arrivé (il a pris quelque chose d'ici), puis celles de mes gestes refaits par-dessus
-/// (ils lui ont pris quelque chose : numérotés après lui, ils l'emportent partout).
-///
-/// Mes gestes se défont **là où ils se sont réellement refaits** (`realises`), pas aux rangs de
-/// leur naissance : défaits ailleurs que là où ils sont, ils remettaient les piles dans un autre
-/// ordre (graine 4 du singe à deux) ; refaits, c'est toujours leur intention qui compte — un geste
-/// qui n'a rien trouvé à faire hier peut le faire demain (graine 6).
-fn rebaser(
-    projet: &mut Project,
-    (poses, a_refaire): (&VecDeque<EnAttente>, &VecDeque<EnAttente>),
-    realises: &mut HashMap<String, GestePartage>,
-    geste: &GestePartage,
-) -> (Transaction, Vec<Rencontre>, Vec<Rencontre>) {
-    let mut tx = Transaction::default();
-    for (id, _, g) in poses.iter().rev() {
-        let Some(g) = g else { continue };
-        let pose = realises.get(id).unwrap_or(g);
-        tx.edits
-            .extend(pose.inverse().appliquer_sans_balai(projet).realisee.edits);
-    }
-    let a = geste.appliquer(projet);
-    tx.edits.extend(a.realisee.edits);
-    let chez_moi = a.rencontres;
-    let mut les_miens = Vec::new();
-    for (id, _, g) in a_refaire.iter() {
-        let Some(g) = g else { continue };
-        let a = g.appliquer(projet);
-        realises.insert(id.clone(), a.realisee.a_partager(projet));
-        tx.edits.extend(a.realisee.edits);
-        les_miens.extend(a.rencontres);
-    }
-    // Au bout, quel qu'ait été le chemin : aucune flèche ne reste sur un bout qui n'est plus là.
-    emporter_les_fleches_orphelines(projet, &mut tx);
-    (tx, chez_moi, les_miens)
-}
-
 impl Store {
     /// **Partage ce canevas** sous cette marque : la base part la première, puis chaque geste.
     #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
@@ -284,7 +247,8 @@ impl Store {
         }
         let mut p = Participation::nouvelle(marque, true, 0);
         let id = p.nouvel_id();
-        p.en_attente.push_back((id.clone(), Main::Humain, None));
+        p.en_attente
+            .push_back((id.clone(), Main::Humain, None, GestePartage::default()));
         p.sortants.push(Sortant {
             id,
             main: Main::Humain,
@@ -349,7 +313,9 @@ impl Store {
             return;
         };
         let mut refuses = 0;
-        for (place, geste, main, etiquette) in journal.nommer_ce_qui_part(project) {
+        let faits = journal.nommer_ce_qui_part(project);
+        let ici = tableaux_qui_restent(faits.iter().map(|f| &f.1), project);
+        for (place, geste, main, etiquette) in faits {
             if geste.editions.is_empty() {
                 continue;
             }
@@ -362,7 +328,7 @@ impl Store {
                 continue;
             }
             p.empiler(geste.inverse(), etiquette);
-            if let Some(nom) = p.envoyer(main, geste, (project, proprietaire.as_deref())) {
+            if let Some(nom) = p.envoyer(main, geste, (&ici, proprietaire.as_deref())) {
                 journal.nommer_dans_la_salle(place, nom);
             }
         }
@@ -436,9 +402,11 @@ impl Store {
         else {
             return Vec::new();
         };
-        if journal.is_open() {
+        if journal.is_open() || p.arrivees.is_empty() {
             return Vec::new();
         }
+        // Rien de ce qui arrive ne ferme la porte d'un de mes rideaux personnels.
+        let portes = portes::portes_de(project);
         let mut rencontres = Vec::new();
         let mut change = false;
         let mut retires = Transaction::default();
@@ -455,7 +423,8 @@ impl Store {
                     p.renvoyees.remove(&a.id);
                 }
                 Some(i) => {
-                    let tx = p.reprendre_les_sautees(project, i, &a.geste);
+                    let tx =
+                        p.reprendre_les_sautees((project, proprietaire.as_deref()), i, &a.geste);
                     retires.edits.extend(tx.edits.iter().cloned());
                     journal.publier_tel(tx, a.main, Some(a.id));
                     change = true;
@@ -480,7 +449,7 @@ impl Store {
             }
         }
         super::undo::oublier_les_retires(self, &retires);
-        self.reposer_mes_portes(portes::portes_perdues(&retires));
+        self.reposer_mes_portes(portes);
         if change {
             // Un pair d'une autre version peut sortir du monde : ramené, dit (fiche 405 § 6.4).
             self.ramener_au_monde();
@@ -506,7 +475,7 @@ impl Store {
         };
         p.ecrivain = false;
         let mut defait = Transaction::default();
-        for (id, _, g) in std::mem::take(&mut p.en_attente).iter().rev() {
+        for (id, _, g, _) in std::mem::take(&mut p.en_attente).iter().rev() {
             let Some(g) = g else { continue };
             let pose = p.realises.remove(id).unwrap_or_else(|| g.clone());
             defait
@@ -555,30 +524,27 @@ impl Store {
             return false;
         };
         p.sommet = None;
+        let mut portes = portes::portes_de(project);
         let realisee = geste.appliquer(project).realisee;
         if realisee.is_empty() {
             return false;
         }
         let fait = realisee.a_partager(project);
-        let retour = fait.inverse();
+        let retour = portes::avec_ses_portes(&fait, &geste).inverse();
         if en_arriere {
             p.refaire.push(retour);
         } else {
             p.defaire.push(retour);
         }
-        let nom = p.envoyer(Main::Humain, fait, (project, proprietaire.as_deref()));
+        let ici = tableaux_qui_restent([&geste, &fait].into_iter(), project);
+        let nom = p.envoyer(Main::Humain, fait, (&ici, proprietaire.as_deref()));
         journal.publier_tel(realisee.clone(), Main::Humain, nom);
         super::undo::oublier_les_retires(self, &realisee);
+        portes.extend(portes::portes_voulues(&geste));
+        self.reposer_mes_portes(portes);
         self.settle_navigation();
         self.bump_version();
         true
-    }
-
-    /// Combien de mes gestes je peux défaire, et refaire, sur ce canevas partagé.
-    pub(super) fn profondeurs_partagees(&self) -> Option<(usize, usize)> {
-        self.partage
-            .as_ref()
-            .map(|p| (p.defaire.len(), p.refaire.len()))
     }
 }
 
@@ -617,3 +583,7 @@ mod rideaux;
 #[cfg(test)]
 #[path = "participation_retour_tests.rs"]
 mod retour_tests;
+
+#[cfg(test)]
+#[path = "participation_secret_singe_tests.rs"]
+mod secret_singe;

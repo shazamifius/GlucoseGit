@@ -45,8 +45,9 @@ pub(super) fn lire(
         });
     }
     drop(envoi);
-    let reste = || limite.saturating_duration_since(Instant::now());
-    while let Ok((cle, photo)) = recu.recv_timeout(reste()) {
+    // L'heure passée, plus rien n'entre : ce qu'on voit ne dépend pas de qui a couru le plus vite.
+    let reste = || limite.checked_duration_since(Instant::now());
+    while let Some(Ok((cle, photo))) = reste().map(|r| recu.recv_timeout(r)) {
         rendues.insert(cle, photo);
     }
     rendues

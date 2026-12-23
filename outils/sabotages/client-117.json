@@ -47,8 +47,8 @@
   {
     "nom": "CLIENT-1 — un geste reçu s'applique pendant un geste ouvert",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "        if journal.is_open() {\n            return Vec::new();\n        }",
-    "apres": "        if false {\n            return Vec::new();\n        }",
+    "avant": "if journal.is_open() || p.arrivees.is_empty() {",
+    "apres": "if p.arrivees.is_empty() {",
     "cmd": [
       "cargo",
       "test",
@@ -122,8 +122,8 @@
   {
     "nom": "CLIENT-1 — rétablir rend mon geste, pas ce que l'annulation a remplacé",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "        let retour = fait.inverse();",
-    "apres": "        let retour = geste.inverse();",
+    "avant": "let retour = portes::avec_ses_portes(&fait, &geste).inverse();",
+    "apres": "let retour = geste.inverse();",
     "cmd": [
       "cargo",
       "test",

@@ -1,0 +1,57 @@
+//! **La file des lettres en attente** : ce qui attend son numéro de la salle, et comment elle se rejoue.
+
+use crate::store::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
+use crate::store::journal::{Main, Transaction};
+use crate::types::Project;
+use std::collections::{HashMap, VecDeque};
+
+/// **L'état présent de ce que ce geste touche, en geste** (🐞 83, fiche 337) : ce qui, appliqué là
+/// où il n'a jamais été, y pose ce qu'on voit ici. Défait sur une copie, le geste rend ce qu'il
+/// avait changé ; l'inverse de ce défait part de là où le geste n'était pas, et arrive ici.
+pub(super) fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePartage {
+    let mut copie = projet.clone();
+    let defait = geste.inverse().appliquer_sans_balai(&mut copie).realisee;
+    defait.a_partager(&copie).inverse()
+}
+
+/// Une lettre en attente : son nom, sa main, ce qui s'en défait et s'en refait ici (absent s'il n'a rien
+/// fait), et ce que la salle en reçoit.
+pub(super) type EnAttente = (String, Main, Option<GestePartage>, GestePartage);
+
+/// **Rejoue l'ordre de la salle** : mes gestes en attente défaits, le sien appliqué, les miens
+/// refaits — par le nom. Rend tout ce qui a été appliqué, en une transaction, et les rencontres :
+/// celles du geste arrivé (il a pris quelque chose d'ici), puis celles de mes gestes refaits par-dessus
+/// (ils lui ont pris quelque chose : numérotés après lui, ils l'emportent partout).
+///
+/// Mes gestes se défont **là où ils se sont réellement refaits** (`realises`), pas aux rangs de
+/// leur naissance : défaits ailleurs que là où ils sont, ils remettaient les piles dans un autre
+/// ordre (graine 4 du singe à deux) ; refaits, c'est toujours leur intention qui compte — un geste
+/// qui n'a rien trouvé à faire hier peut le faire demain (graine 6).
+pub(super) fn rebaser(
+    projet: &mut Project,
+    (poses, a_refaire): (&VecDeque<EnAttente>, &VecDeque<EnAttente>),
+    realises: &mut HashMap<String, GestePartage>,
+    geste: &GestePartage,
+) -> (Transaction, Vec<Rencontre>, Vec<Rencontre>) {
+    let mut tx = Transaction::default();
+    for (id, _, g, _) in poses.iter().rev() {
+        let Some(g) = g else { continue };
+        let pose = realises.get(id).unwrap_or(g);
+        tx.edits
+            .extend(pose.inverse().appliquer_sans_balai(projet).realisee.edits);
+    }
+    let a = geste.appliquer(projet);
+    tx.edits.extend(a.realisee.edits);
+    let chez_moi = a.rencontres;
+    let mut les_miens = Vec::new();
+    for (id, _, g, _) in a_refaire.iter() {
+        let Some(g) = g else { continue };
+        let a = g.appliquer(projet);
+        realises.insert(id.clone(), a.realisee.a_partager(projet));
+        tx.edits.extend(a.realisee.edits);
+        les_miens.extend(a.rencontres);
+    }
+    // Au bout, quel qu'ait été le chemin : aucune flèche ne reste sur un bout qui n'est plus là.
+    emporter_les_fleches_orphelines(projet, &mut tx);
+    (tx, chez_moi, les_miens)
+}

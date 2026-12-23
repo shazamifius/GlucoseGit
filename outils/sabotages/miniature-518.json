@@ -51,8 +51,8 @@
  {
   "nom": "518 — les photos s'attendent sans fin",
   "fichier": "crates/glucose-desktop/src/persist/miniature/photos.rs",
-  "avant": "recu.recv_timeout(reste())",
-  "apres": "recu.recv_timeout(reste() + std::time::Duration::from_secs(60))",
+  "avant": "let reste = || limite.checked_duration_since(Instant::now());",
+  "apres": "let reste = || Some(limite.saturating_duration_since(Instant::now()) + std::time::Duration::from_secs(60));",
   "cmd": [
    "bash",
    "outils/borne.sh",

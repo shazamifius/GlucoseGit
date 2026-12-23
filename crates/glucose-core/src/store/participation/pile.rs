@@ -3,6 +3,7 @@
 use super::Participation;
 use crate::store::journal::partage::GestePartage;
 use crate::store::journal::{Etiquette, Signer};
+use crate::store::Store;
 
 impl Participation {
     /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
@@ -45,5 +46,14 @@ impl Participation {
             self.sommet = None;
         }
         self.refaire = refaisable;
+    }
+}
+
+impl Store {
+    /// Combien de mes gestes je peux défaire, et refaire, sur ce canevas partagé.
+    pub(in crate::store) fn profondeurs_partagees(&self) -> Option<(usize, usize)> {
+        self.partage
+            .as_ref()
+            .map(|p| (p.defaire.len(), p.refaire.len()))
     }
 }

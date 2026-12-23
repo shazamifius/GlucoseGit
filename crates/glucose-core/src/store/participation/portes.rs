@@ -1,8 +1,9 @@
 //! **La porte d'un rideau personnel** : la membrane où il vit. Les autres ont la membrane sans savoir qu'il y est ; s'ils la
 //! retirent, il ne doit ni disparaître, ni se montrer.
 
+use crate::store::journal::partage::{EditionPartagee, GestePartage};
 use crate::store::journal::reste_ici::rideaux_personnels;
-use crate::store::journal::{Edit, Slot, Transaction};
+use crate::store::journal::{Edit, Slot};
 use crate::store::Store;
 use crate::types::{Annotation, MembraneCurtain, Project};
 use std::collections::HashSet;
@@ -18,24 +19,30 @@ pub(in crate::store) fn portes_de(p: &Project) -> Vec<Porte> {
         .collect()
 }
 
-/// Celles que ces éditions retirent.
-pub(super) fn portes_perdues(tx: &Transaction) -> Vec<Porte> {
-    let mut perdues: Vec<Porte> = Vec::new();
-    for e in &tx.edits {
-        match e {
-            Edit::Annotation { board, slot } if slot.after.is_none() => {
-                perdues.extend(slot.before.iter().map(|a| (board.clone(), (**a).clone())));
-            }
-            Edit::Board { slot } if slot.after.is_none() => {
-                if let Some(b) = &slot.before {
-                    perdues.extend(b.annotations.iter().map(|a| (b.id.clone(), a.clone())));
-                }
-            }
-            _ => {}
-        }
-    }
-    perdues.retain(|(_, a)| porte_un_rideau(a));
-    perdues
+/// Celles que ce geste veut poser. **Il se refait morceau par morceau** : la membrane retirée entre-temps par un autre, le
+/// tableau du rideau revient sans sa fiche — un onglet de plus, qui partait chez tous.
+pub(super) fn portes_voulues(geste: &GestePartage) -> impl Iterator<Item = Porte> + '_ {
+    (geste.editions.iter()).filter_map(|e| porte_voulue(e).map(|(b, a)| (b.to_string(), a.clone())))
+}
+
+fn porte_voulue(e: &EditionPartagee) -> Option<(&str, &Annotation)> {
+    let EditionPartagee::Telle(Edit::Annotation { board, slot }) = e else {
+        return None;
+    };
+    let note = slot.after.as_deref().filter(|a| porte_un_rideau(a))?;
+    Some((board, note))
+}
+
+/// **Ce qui se défera de ce geste, ses portes comprises** : celle qui n'a pas pu se poser (la membrane n'était plus là) reste
+/// voulue. Sans elle, défaire puis refaire rendait le tableau du rideau seul.
+pub(super) fn avec_ses_portes(fait: &GestePartage, voulu: &GestePartage) -> GestePartage {
+    let mut entier = fait.clone();
+    let posee = |id: &str| portes_voulues(fait).any(|(_, a)| a.id() == id);
+    let manquent = (voulu.editions.iter())
+        .filter(|e| porte_voulue(e).is_some_and(|(_, a)| !posee(a.id())))
+        .cloned();
+    entier.editions.extend(manquent);
+    entier
 }
 
 fn porte_un_rideau(a: &Annotation) -> bool {

@@ -483,3 +483,137 @@ fn rideau_145_la_fiche_d_un_autre_repart() {
     );
     assert!(!parti.contains("#0000ff"), "pas la sienne : {parti}");
 }
+
+/// Ce que ce Glucose a fait part, et les `perdues` premières lettres se perdent en route.
+fn poster_sauf(perdues: usize, salle: &mut Salle, qui: &mut Store) {
+    qui.partager_les_gestes();
+    for s in qui.prendre_les_sortants().into_iter().skip(perdues) {
+        let n = salle.lettres.len() as u64 + 1;
+        salle.lettres.push((n, s));
+    }
+}
+
+/// Alice a écrit « à moi seule » dans son rideau personnel, dans la membrane « m » ; la salle n'en sait rien.
+fn avec_un_secret() -> (Salle, Store, Store, String) {
+    let (mut salle, mut alice, bob) = avec_une_membrane();
+    let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
+    alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "à moi seule"));
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    (salle, alice, bob, t)
+}
+
+/// **Une lettre sautée repart sans ce qui n'est qu'ici** : Alice retire la membrane où vit son rideau personnel, la lettre se
+/// perd, elle est renvoyée. Ce qu'elle avait écrit dans son rideau n'y est pas.
+#[test]
+fn rideau_261_une_lettre_sautee_ne_dit_pas_le_rideau() {
+    let (mut salle, mut alice, _bob, _t) = avec_un_secret();
+    alice.remove_annotations("main", &["m"]);
+    alice.partager_les_gestes();
+    alice.update_image("main", "a", |i| i.x = 40.0);
+    poster_sauf(1, &mut salle, &mut alice);
+    salle.livrer(&mut alice);
+    assert_eq!(alice.prendre_les_sautees(), (1, 0), "elle repart");
+    salle.poster(&mut alice);
+    let parti = format!("{:?}", editions(&salle, 0));
+    assert!(!parti.contains("à moi seule"), "{parti}");
+}
+
+/// **Une lettre d'avant se perd, la mienne revient** : ce qu'elle a fait chez moi seul reste fait. Alice rend par `Ctrl+Z` la
+/// membrane où vit son rideau personnel ; il est encore là, son texte aussi.
+#[test]
+fn rideau_261_une_lettre_sautee_ne_retire_pas_le_rideau() {
+    let (mut salle, mut alice, _bob, t) = avec_un_secret();
+    alice.remove_annotations("main", &["m"]);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    alice.update_image("main", "a", |i| i.x = 40.0);
+    alice.partager_les_gestes();
+    assert!(alice.undo() && alice.undo());
+    let mots = |s: &Store| {
+        let b = s.project.boards.iter().find(|b| b.id == t);
+        b.map_or(0, |b| b.annotations.len())
+    };
+    assert_eq!((mots(&alice), alice.rideaux_de("m").len()), (1, 1));
+    poster_sauf(2, &mut salle, &mut alice);
+    salle.livrer(&mut alice);
+    assert_eq!((mots(&alice), alice.rideaux_de("m").len()), (1, 1));
+}
+
+/// **Des heures sans réseau, Glucose ouvert** : Alice retire la membrane où vit son rideau personnel, la rend, y écrit
+/// encore. Bob écrit pendant ce temps. Au retour du réseau, tout ce qu'elle a écrit dans son rideau y est, et rien n'en part.
+#[test]
+fn rideau_261_ce_qu_on_y_ecrit_sans_reseau_y_reste() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_secret();
+    alice.remove_annotations("main", &["m"]);
+    alice.partager_les_gestes();
+    assert!(alice.undo(), "la membrane revient");
+    alice.partager_les_gestes();
+    for id in ["une", "deux"] {
+        alice.add_annotation(&t, Annotation::text(id, 0.0, 0.0, "à moi seule"));
+        alice.partager_les_gestes();
+    }
+    bob.add_annotation("main", Annotation::text("de-bob", 0.0, 0.0, "bonjour"));
+    salle.poster(&mut bob);
+    let mots = |s: &Store| -> Vec<String> {
+        let b = s.project.boards.iter().find(|b| b.id == t);
+        (b.into_iter().flat_map(|b| &b.annotations))
+            .map(|a| a.id().to_string())
+            .collect()
+    };
+    for quand in ["le geste de Bob d'abord", "puis les siens"] {
+        salle.livrer(&mut alice);
+        assert_eq!(mots(&alice), ["secret", "une", "deux"], "{quand}");
+        salle.poster(&mut alice);
+    }
+    let parti = format!("{:?}", salle.lettres);
+    assert!(!parti.contains("à moi seule"), "{parti}");
+}
+
+/// **Un dossier dans un rideau personnel** : retirer la membrane ne dit rien de ce qu'il contient, ni sur le moment, ni quand
+/// les deux gestes se font dans la même image.
+#[test]
+fn rideau_261_un_dossier_du_rideau_retire_ne_part_pas() {
+    for d_un_coup in [false, true] {
+        let (mut salle, mut alice, _bob, t) = avec_un_secret();
+        alice.create_folder(&t, CanvasFolder::new("dossier", "à moi seule", ""));
+        let la = alice.project.boards.iter().find(|b| b.id == t).unwrap();
+        let dedans = la.folders[0].child_board_id.clone();
+        if !d_un_coup {
+            salle.poster(&mut alice);
+        }
+        let avant = salle.lettres.len();
+        alice.add_annotation(
+            &dedans,
+            Annotation::text("au-fond", 0.0, 0.0, "à moi seule"),
+        );
+        alice.remove_annotations("main", &["m"]);
+        salle.poster(&mut alice);
+        let parti = format!("{:?}", editions(&salle, avant));
+        assert!(!parti.contains("à moi seule"), "{d_un_coup} : {parti}");
+    }
+}
+
+/// **Refaire deux fois un rideau dont la membrane est partie** : il revient avec sa porte chaque fois, sinon ce qu'on y écrit
+/// partirait.
+#[test]
+fn rideau_261_refaire_un_rideau_lui_rend_sa_porte() {
+    let (mut salle, mut alice, mut bob) = avec_une_membrane();
+    let t = alice.creer_un_rideau("m", alice_proprietaire(), 1).unwrap();
+    alice.partager_les_gestes();
+    assert!(alice.undo());
+    for fois in 1..=2 {
+        salle.poster(&mut alice);
+        salle.livrer(&mut bob);
+        bob.remove_annotations("main", &["m"]);
+        salle.poster(&mut bob);
+        salle.livrer(&mut alice);
+        assert!(alice.redo(), "{fois}");
+        assert!(tableau(&alice, &t));
+        assert!(
+            alice.membrane_du_rideau(&t).is_some(),
+            "sans porte ({fois})"
+        );
+        assert!(alice.undo(), "{fois}");
+    }
+}

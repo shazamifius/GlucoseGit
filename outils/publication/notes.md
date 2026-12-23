@@ -18,7 +18,7 @@
 **Ce qui est réparé**
 
 * **Dans un canevas partagé, le travail fait sans réseau pouvait disparaître au retour.** Il suffisait d'avoir mis un élément devant ou derrière un autre, hors ligne. C'est réparé, et si Glucose ne sait pas remettre un élément à sa place, il le garde et vous le dit. Un travail disparu ainsi est encore dans la Time Machine (`Ctrl+H`) de l'appareil où il a été écrit : reculez jusqu'au geste d'avant le retour du réseau, puis « Restaurer cet état ». Restaurer défait aussi ce que les autres ont fait depuis : copiez vos textes, annulez jusqu'à ce qu'ils repartent, et collez-les. Encore connu : l'ordre changé hors ligne n'est pas gardé, l'élément revient devant ou derrière comme avant.
-* **Dans un canevas partagé, un rideau personnel pouvait partir chez les autres participants** : après un travail sans réseau, ou quand l'un d'eux retirait la membrane où il vit, sans savoir qu'il y était. C'est réparé, et la membrane revient : si vous partagez des canevas, mettez à jour tous vos appareils.
+* **Dans un canevas partagé, un rideau personnel pouvait partir chez les autres participants** : après un travail sans réseau, quand un envoi se perdait en route, ou quand l'un d'eux retirait la membrane où il vit, sans savoir qu'il y était. Plus rarement, ce qu'on y avait écrit sans réseau pouvait disparaître ; c'est encore dans la Time Machine. C'est réparé, et la membrane revient : si vous partagez des canevas, mettez à jour tous vos appareils.
 
 **À essayer, si vous le pouvez** : coller l'adresse d'un de vos tableaux Pinterest dans Glucose.
 

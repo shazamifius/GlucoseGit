@@ -2,8 +2,8 @@
   {
     "nom": "la membrane retirée ne revient pas",
     "fichier": "crates/glucose-core/src/store/participation.rs",
-    "avant": "        self.reposer_mes_portes(portes::portes_perdues(&retires));\n",
-    "apres": "",
+    "avant": "        self.reposer_mes_portes(portes);\n        if change {",
+    "apres": "        let _ = portes;\n        if change {",
     "cmd": [
       "cargo",
       "test",
