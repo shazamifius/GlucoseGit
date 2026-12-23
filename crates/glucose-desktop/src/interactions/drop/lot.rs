@@ -20,6 +20,8 @@ pub(crate) struct Lot {
     pub(super) remarque: Option<String>,
     /// Un texte partagé, sous ce qui l'accompagne (PARTAGE-3).
     pub(super) texte: Option<String>,
+    /// Le nom de la membrane où ses images se rangent, si elles forment un tout.
+    pub(super) ensemble: Option<String>,
 }
 
 impl Lot {
@@ -44,6 +46,7 @@ impl Lot {
             illisibles: 0,
             remarque: None,
             texte: None,
+            ensemble: None,
         }
     }
 
@@ -70,6 +73,11 @@ impl Lot {
     /// Ce lot porte aussi ce texte.
     pub(crate) fn avec_un_texte(self, texte: Option<String>) -> Self {
         Self { texte, ..self }
+    }
+
+    /// Ses images forment un tout, qui porte ce nom.
+    pub(crate) fn en_ensemble(self, ensemble: Option<String>) -> Self {
+        Self { ensemble, ..self }
     }
 
     pub(super) fn attendus(&self) -> usize {

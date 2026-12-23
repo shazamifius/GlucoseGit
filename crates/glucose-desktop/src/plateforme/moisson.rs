@@ -48,6 +48,8 @@ const SANS_NOM: &str = "depose";
 pub struct Recu {
     pub nom: String,
     pub octets: Vec<u8>,
+    /// Sa page à elle, quand la livraison porte plusieurs images qui ont chacune la leur.
+    pub page: Option<String>,
 }
 
 impl Recu {
@@ -57,7 +59,13 @@ impl Recu {
         (!octets.is_empty()).then(|| Self {
             nom: nom_sur(propose),
             octets,
+            page: None,
         })
+    }
+
+    /// Cette image s'ouvre sur cette page.
+    pub fn venu_de(self, page: Option<String>) -> Self {
+        Self { page, ..self }
     }
 
     /// Un raccourci Internet — une adresse dans un habit de fichier ?
@@ -116,6 +124,9 @@ pub struct Moisson {
     /// **La page d'une adresse collée** : ce qu'elle dit d'elle-même. Son image,
     /// s'il en vient une, est dans [`Self::recus`].
     pub page: Option<super::sources::Apercu>,
+    /// **Le nom de ce que ces images forment** — un tableau de Pinterest : elles se posent rangées, dans une membrane
+    /// qui le porte.
+    pub ensemble: Option<String>,
 }
 
 /// **Ce qu'un dépôt fait parvenir à la boucle d'images**, dans l'ordre où cela arrive.

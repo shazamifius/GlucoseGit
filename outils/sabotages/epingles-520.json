@@ -1,0 +1,332 @@
+[
+ {
+  "nom": "EPINGLES — une épingle passe pour un tableau",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": " || qui == \"pin\"",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "EPINGLES — n'importe quel site passe pour Pinterest",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": "    if !est_pinterest(&a.hote) {",
+  "apres": "    if !est_pinterest(&a.hote) && a.hote.is_empty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "EPINGLES — la page d'une épingle n'est plus vérifiée",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": ".filter(|l| decouper(l).is_some())",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — une image qui manque ne se compte plus",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier/ensemble.rs",
+  "avant": "illisibles: epingles.len() - n,",
+  "apres": "illisibles: 0,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — tout se demande d'un coup",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier/ensemble.rs",
+  "avant": "0..A_LA_FOIS.min(epingles.len())",
+  "apres": "0..epingles.len()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — aucune image fait une livraison vide",
+  "fichier": "crates/glucose-desktop/src/plateforme/rapatrier/ensemble.rs",
+  "avant": "(n > 0).then(",
+  "apres": "(n < usize::MAX).then(",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — un tableau glissé reste en tas",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web.rs",
+  "avant": "            .en_ensemble(recolte.ensemble.clone())",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — un tableau collé reste en tas",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
+  "avant": ".en_ensemble(moisson.ensemble.clone())",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — la photo oublie sa page",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "        let page = recu.page.clone();",
+  "apres": "        let page: Option<String> = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ },
+ {
+  "nom": "RASSEMBLER — la membrane perd son nom",
+  "fichier": "crates/glucose-core/src/store/rassembler.rs",
+  "avant": "            *text = Some(titre.to_string());",
+  "apres": "            *text = None;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rassembler"
+  ]
+ },
+ {
+  "nom": "RASSEMBLER — rien ne se range",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "        self.poser_tout(board_id, poses);\n        let boite",
+  "apres": "        let boite",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rassembler"
+  ]
+ },
+ {
+  "nom": "RASSEMBLER — elle emporte ce qui était là",
+  "fichier": "crates/glucose-core/src/store/rassembler.rs",
+  "avant": "        let maison = parent",
+  "apres": "        self.adopter_ce_qu_elle_entoure(board_id, &id);\n        let maison = parent",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rassembler"
+  ]
+ },
+ {
+  "nom": "RASSEMBLER — elle se pose sur ce qui était là",
+  "fichier": "crates/glucose-core/src/store/colonnes.rs",
+  "avant": "(place.x - voulu.left, place.y - voulu.top);",
+  "apres": "(0.0, 0.0);\n        let place = crate::geometry::Point { x: voulu.left + 0.0 * place.x, y: voulu.top };",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rassembler"
+  ]
+ },
+ {
+  "nom": "RASSEMBLER — la membrane qui l'accueille ne grandit pas",
+  "fichier": "crates/glucose-core/src/store/rassembler.rs",
+  "avant": "            self.faire_grandir(board_id, &parent, boite);",
+  "apres": "            let _ = (parent, boite);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rassembler"
+  ]
+ },
+ {
+  "nom": "RASSEMBLER — elle naît hors de la membrane visée",
+  "fichier": "crates/glucose-core/src/store/rassembler.rs",
+  "avant": "(&id, parent.clone())",
+  "apres": "(&id, None)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rassembler"
+  ]
+ },
+ {
+  "nom": "ENSEMBLE — la vue reste où elle était",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "                self.voler_vers_le_noeud(&m);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ensemble_",
+   "epingles_"
+  ]
+ }
+]

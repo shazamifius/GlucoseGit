@@ -49,6 +49,7 @@ mod lisible;
 mod lot;
 mod rendu;
 pub(crate) use lot::Lot;
+pub(crate) use rendu::rendu_d_un_ensemble;
 use rendu::{avec_l_echec, avec_les_remarques, compte_rendu};
 
 /// Décalage entre deux nœuds d'un même lot, en unités monde — la cascade de Glucose Tauri.
@@ -257,6 +258,7 @@ impl GlucoseApp {
     /// d'un lien par son image y retire aussi le lien (DEPOT-WEB-6).
     pub(crate) fn poser_le_lot(&mut self, board: &str, lot: Lot, (ox, oy): (f64, f64)) -> usize {
         let mut placed = 0usize;
+        let deja = self.depot.posees.len();
         for path in &lot.fichiers {
             let offset = placed as f64 * CASCADE;
             if self.place_dropped(board, path, (ox + offset, oy + offset)) {
@@ -296,6 +298,15 @@ impl GlucoseApp {
             }
             self.store.add_annotation(board, carte);
             placed += 1;
+        }
+        if let Some(nom) = &lot.ensemble {
+            let (posees, proportion) = (&self.depot.posees[deja..], self.proportion_de_l_ecran());
+            if let Some(m) = self.store.rassembler(board, posees, nom, proportion) {
+                // Elle a pris la place libre, peut-être hors de l'écran : la vue y va.
+                self.store.clear_selection();
+                self.store.select_annotation(m.clone(), false);
+                self.voler_vers_le_noeud(&m);
+            }
         }
         placed
     }
@@ -372,6 +383,7 @@ impl GlucoseApp {
         (rang, apercu): (usize, bool),
         ou: (f64, f64),
     ) -> bool {
+        let page = recu.page.clone();
         let recu = match self.sceller_une_image(recu, rang) {
             Ok((cle, dimensions)) => {
                 let taille = if apercu {
@@ -380,6 +392,7 @@ impl GlucoseApp {
                     crate::interactions::clipboard::taille_posee(dimensions)
                 };
                 let id = self.poser_une_image_a(board, cle, dimensions, taille, ou);
+                self.retenir_l_adresse(board, std::slice::from_ref(&id), page.as_deref());
                 self.depot.posees.push(id);
                 return true;
             }

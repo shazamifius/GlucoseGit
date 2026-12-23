@@ -78,7 +78,8 @@ déjà sélectionné : tapez pour le remplacer.
 |---|---|
 | **Choisir des images sur le disque** | `Ctrl+I`, ou le bouton `Images` |
 | **Déposer depuis l'explorateur** | glissez un ou plusieurs fichiers sur la feuille |
-| **Déposer depuis un navigateur** *(Windows)* | glissez l'image depuis la page : Glucose la **télécharge** lui-même. Une épingle Pinterest arrive dans sa pleine résolution d'origine |
+| **Déposer depuis un navigateur** *(Windows, Linux)* | glissez l'image depuis la page : Glucose la **télécharge** lui-même. Une épingle Pinterest arrive dans sa pleine résolution d'origine |
+| **Un tableau Pinterest entier** | collez son adresse, ou glissez-la depuis la barre du navigateur : ses épingles les plus récentes (Pinterest n'en publie qu'environ 25) arrivent rangées dans une membrane à son nom, chacune ouvrant sa page. Le tableau doit être public |
 | **Coller** | `Ctrl+V` : une image copiée, une capture d'écran, ou du texte (qui devient une carte) |
 
 Formats lus : PNG, JPEG, WebP, GIF et BMP.

@@ -22,6 +22,7 @@
 //! Le geste n'est pas ouvert ici : l'humain l'enveloppe dans le sien, un agent dans
 //! `geste_d_agent` (AGENT-1). Un seul `Ctrl+Z` défait tout.
 
+use super::agents::Maison;
 use super::Store;
 use crate::geometry::Rect;
 use crate::layout::colonnes::{disposer, Marges};
@@ -68,6 +69,31 @@ impl Store {
             self.pousser_en_ecrivant(board_id, &mut origines, membrane);
         }
         n
+    }
+
+    /// **Dispose en colonnes une membrane qui arrive**, et la met, à sa taille finale, à la place libre la plus proche de la
+    /// sienne : ce qui était là ne bouge pas. Rend sa boîte neuve, ou rien si elle ne porte rien.
+    pub(super) fn disposer_a_une_place_libre(
+        &mut self,
+        board_id: &str,
+        membrane: &str,
+        maison: Maison<'_>,
+        proportion: f64,
+    ) -> Option<Rect> {
+        let (_, voulu, mut poses) = self.membrane_rangee(board_id, membrane, proportion)?;
+        let bougent: Vec<&str> = (poses.iter().map(|p| p.id.as_str()))
+            .chain([membrane])
+            .collect();
+        let place = (self.place_libre(board_id, voulu, maison, &bougent)).ok()?;
+        let (dx, dy) = (place.x - voulu.left, place.y - voulu.top);
+        for p in &mut poses {
+            p.vers.left += dx;
+            p.vers.top += dy;
+        }
+        self.poser_tout(board_id, poses);
+        let boite = Rect::new(place.x, place.y, voulu.width, voulu.height);
+        self.poser_le_cadre(board_id, membrane, boite);
+        Some(boite)
     }
 
     /// **Dispose en colonnes tout le tableau** : ce qui n'est dans aucune membrane, et les membranes de premier niveau, leur

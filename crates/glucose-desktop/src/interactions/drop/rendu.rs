@@ -1,5 +1,7 @@
 //! **Ce qu'un dépôt dit**, en une phrase pour tout le lot.
 
+use crate::plateforme::moisson::Moisson;
+
 /// Ce qu'un lot déposé a donné, en une phrase.
 ///
 /// Pure, donc testable sans fenêtre : la formulation d'un message est exactement le genre
@@ -16,6 +18,12 @@ pub(super) fn compte_rendu(poses: usize, rates: usize) -> String {
             if n > 1 { "s" } else { "" }
         ),
     }
+}
+
+/// **Ce que dit un lien devenu plusieurs images** : combien sont posées, combien manquent, et ce que la livraison ajoute.
+pub(crate) fn rendu_d_un_ensemble(poses: usize, moisson: &Moisson) -> String {
+    let manquent = moisson.recus.len() + moisson.illisibles - poses;
+    avec_les_remarques(compte_rendu(poses, manquent), moisson.remarque.as_slice())
 }
 
 /// **Ce que dit un dépôt qui s'est replié** (DEPOT-WEB-6) : un lien posé à la place d'une image

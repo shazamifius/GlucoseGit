@@ -71,6 +71,7 @@ mod ordonner;
 pub mod participation;
 pub mod pousser;
 mod ranger;
+mod rassembler;
 pub mod redresser;
 mod relies;
 mod retrouver;

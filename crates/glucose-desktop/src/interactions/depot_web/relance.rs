@@ -22,7 +22,7 @@
 //! ne dépend d'aucun pont : un lien de Windows se rattrape aussi sous Linux.
 
 use crate::app::GlucoseApp;
-use crate::interactions::drop::Lot;
+use crate::interactions::drop::{rendu_d_un_ensemble, Lot};
 use crate::params::Arrivage;
 use crate::plateforme::moisson::{self, Depot, Moisson};
 use crate::plateforme::rapatrier::{self, Recherche};
@@ -205,9 +205,13 @@ impl GlucoseApp {
         let coin = coin.unwrap_or((0.0, 0.0));
         self.store.begin_live_edit();
         self.store.remove_annotations(&board, &[id.as_str()]);
-        let lot = Lot::de(&[], moisson.recus.clone(), &[]);
-        if self.poser_le_lot(&board, lot, coin) > 0 {
+        let lot = Lot::de(&[], moisson.recus.clone(), &[]).en_ensemble(moisson.ensemble.clone());
+        let poses = self.poser_le_lot(&board, lot, coin);
+        if poses > 0 {
             self.store.end_live_edit();
+            if moisson.ensemble.is_some() {
+                self.dire_le_depot(rendu_d_un_ensemble(poses, moisson));
+            }
         } else {
             self.store.cancel_live_edit();
             self.dire_le_depot("L'image venue ne se lit pas : le lien reste".to_string());

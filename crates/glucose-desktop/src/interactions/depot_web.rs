@@ -169,7 +169,8 @@ impl GlucoseApp {
             .venu_de(recolte.origine.clone())
             .avec_des_illisibles(recolte.illisibles)
             .avec_une_remarque(recolte.remarque.clone())
-            .avec_un_texte(recolte.texte.clone());
+            .avec_un_texte(recolte.texte.clone())
+            .en_ensemble(recolte.ensemble.clone());
         let posees = self.deposer_le_lot(lot, origine, recolte.echec.as_deref());
         self.sonder();
         posees

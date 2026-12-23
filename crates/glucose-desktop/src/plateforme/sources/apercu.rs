@@ -68,7 +68,7 @@ fn titre_du_document(html: &str) -> Option<String> {
 }
 
 /// Les entités HTML rendues à leurs signes, les blancs réduits à un seul.
-fn propre(brut: &str) -> String {
+pub(super) fn propre(brut: &str) -> String {
     let mut s = String::with_capacity(brut.len());
     let mut reste = brut;
     while let Some(i) = reste.find('&') {

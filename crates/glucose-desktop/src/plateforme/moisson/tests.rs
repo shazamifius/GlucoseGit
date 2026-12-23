@@ -129,6 +129,7 @@ fn test_une_position_sans_fichier_n_est_pas_un_depot() {
         illisibles: 0,
         remarque: None,
         page: None,
+        ensemble: None,
     };
     assert!(m.est_vide());
     let avec_un_lot = Moisson {

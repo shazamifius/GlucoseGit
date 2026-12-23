@@ -22,6 +22,7 @@
 //! « Remplacer par l'image » de [`crate::interactions::depot_web`].
 
 mod copie;
+mod ensemble;
 pub use copie::ameliorer;
 
 use super::moisson::{Depot, Moisson, Recu, OCTETS_MAX};
@@ -76,6 +77,16 @@ pub fn rapatrier(
                 .into(),
             });
         };
+        let pages = file.iter().filter_map(|c| match c {
+            Candidat::Page(url) => Some(url.as_str()),
+            Candidat::Image(_) => None,
+        });
+        if let Some(moisson) = ensemble::epingles_de(pages) {
+            return livrer(Depot::Pose {
+                numero: Some(numero),
+                moisson: Moisson { ou, ..moisson }.into(),
+            });
+        }
         // Toujours une livraison, même vide : c'est ce qui retire l'annonce. La fenêtre a pu
         // se fermer pendant le téléchargement, et ce n'est pas une panne.
         match chercher_parmi(file.into(), &Piste::neuve(), Some(&mut montrer)) {
@@ -161,6 +172,9 @@ pub fn chercher_sur_le_reseau(adresses: &[String]) -> Result<Moisson, String> {
 /// **La meilleure image de ces adresses**, d'un seul tenant — sans rien montrer avant : un lien
 /// qu'on relance, un banc.
 pub fn chercher(adresses: &[String], ou: Option<(f64, f64)>) -> Result<Moisson, String> {
+    if let Some(moisson) = ensemble::epingles_de(adresses.iter().map(String::as_str)) {
+        return Ok(Moisson { ou, ..moisson });
+    }
     match chercher_par_etapes(adresses, None)? {
         Arrivee::Nouvelle(recu) | Arrivee::Meilleure(recu) => Ok(Moisson {
             recus: vec![recu],
@@ -279,6 +293,9 @@ fn chercher_parmi<'m>(
 /// quand même — son titre et son adresse, comme une IA qui la pose sans capture.
 pub fn chercher_la_page(adresses: &[String]) -> Result<Moisson, String> {
     let adresse = adresses.first().ok_or("aucune adresse a essayer")?;
+    if let Some(moisson) = ensemble::epingles_de([adresse.as_str()]) {
+        return Ok(moisson);
+    }
     let piste = Piste::neuve();
     let octets = prendre(adresse, &piste).map_err(|e| {
         // Toujours dit, comme l'image qui ne vient pas : le message à l'écran s'efface.

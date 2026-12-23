@@ -86,6 +86,8 @@ mod aligner_tests;
 #[cfg(test)]
 mod arbre_tests;
 #[cfg(test)]
+mod ensemble_tests;
+#[cfg(test)]
 mod fantome_tests;
 #[cfg(test)]
 mod image_voisine_tests;
