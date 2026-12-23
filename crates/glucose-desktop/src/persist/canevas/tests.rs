@@ -133,7 +133,7 @@ fn canevas_503_un_coffre_entre_dans_un_onglet_neuf() {
 fn canevas_503_rien_ne_s_ouvre_hors_du_dossier_choisi() {
     let (racine, _) = coffre("canevas-dehors", "");
     let dehors = racine.parent().expect("au-dessus").join("secret.md");
-    let mut noms = vec![
+    let noms = vec![
         "../secret.md".to_string(),
         "eau/../../secret.md".to_string(),
         dehors.display().to_string(),
@@ -141,10 +141,10 @@ fn canevas_503_rien_ne_s_ouvre_hors_du_dossier_choisi() {
         String::new(),
     ];
     #[cfg(unix)]
-    {
+    let noms = {
         std::os::unix::fs::symlink(&dehors, racine.join("lien.md")).expect("un lien");
-        noms.push("lien.md".into());
-    }
+        [noms, vec!["lien.md".to_string()]].concat()
+    };
     for nom in &noms {
         assert_eq!(resoudre(&racine, nom), Err(DEHORS), "{nom}");
     }
