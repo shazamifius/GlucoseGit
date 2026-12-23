@@ -90,7 +90,7 @@ fn sortir_503_un_document_part_de_son_menu() {
     attendre(&mut app);
     assert_eq!(
         *offerts.lock().expect("libre"),
-        [d.join("partages/Un.glucose").display().to_string()]
+        [d.join("partages").join("Un.glucose").display().to_string()]
     );
 
     // Une autre épreuve, un autre fil : aucune feuille n'y est branchée.
