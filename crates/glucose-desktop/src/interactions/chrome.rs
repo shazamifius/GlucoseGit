@@ -27,9 +27,15 @@ impl GlucoseApp {
         ) else {
             return false;
         };
+        self.remonter_au_niveau(depth, screen);
+        true
+    }
+
+    /// **Remonte à cette profondeur** : le fil d'Ariane, et le geste retour d'Android.
+    pub(crate) fn remonter_au_niveau(&mut self, depth: usize, screen: ScreenFrame) {
         // D'un rideau au tableau de sa membrane : en focus sur elle, comme sa languette (RIDEAU-2).
         if depth + 1 == self.store.folder_stack.len() && self.revenir_a_la_membrane() {
-            return true;
+            return;
         }
         fly_out_to_depth(
             &mut self.store,
@@ -37,7 +43,6 @@ impl GlucoseApp {
             depth,
             screen_size(screen),
         );
-        true
     }
 
     /// Un clic droit relâché **sur place** ouvre le menu contextuel ; un clic droit qui a

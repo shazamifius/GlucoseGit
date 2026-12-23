@@ -669,7 +669,7 @@ fn test_bord_le_menu_evite_les_barres_du_systeme() {
             haut: 120.0,
             droite: 40.0,
             bas: 90.0,
-            clavier: 0.0,
+            ..Default::default()
         },
         ..Default::default()
     };

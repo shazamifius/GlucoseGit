@@ -269,9 +269,9 @@
  },
  {
   "nom": "Echap ne renonce pas au trace",
-  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-  "avant": "if self.renoncer_au_trace() || self.renoncer_au_gabarit()",
-  "apres": "if self.renoncer_au_gabarit()",
+  "fichier": "crates/glucose-desktop/src/interactions/placement.rs",
+  "avant": "self.renoncer_au_trace() || self.renoncer_au_gabarit()",
+  "apres": "self.renoncer_au_gabarit()",
   "cmd": [
    "cargo",
    "test",

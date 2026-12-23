@@ -16,6 +16,7 @@ pub(crate) mod fenetre;
 mod fin;
 pub mod focus;
 mod gere;
+pub(crate) mod geste_retour;
 pub mod lancement;
 mod memoire;
 mod minicarte_reglage;

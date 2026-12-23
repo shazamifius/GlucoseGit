@@ -31,6 +31,7 @@ fn android_main(app: AndroidApp) {
     sortie::brancher(&app);
     place::brancher(&app);
     video::brancher(&app);
+    retour::brancher(&app);
     glucose_desktop::plateforme::clavier::installer(Box::new(clavier::DuTelephone(app.clone())));
     glucose_desktop::plateforme::doigt::installer(Box::new(doigt::DuTelephone(
         java::Activite::de(&app),
@@ -307,6 +308,8 @@ mod marges {
         droite: jint,
         bas: jint,
         clavier: jint,
+        geste_gauche: jint,
+        geste_droite: jint,
     ) {
         let px = |v: jint| v.max(0) as f32;
         recevoir(Marges {
@@ -315,7 +318,34 @@ mod marges {
             droite: px(droite),
             bas: px(bas),
             clavier: px(clavier),
+            gestes: (px(geste_gauche), px(geste_droite)),
         });
+    }
+}
+
+/// **Le geste retour** (🐞 249) : Glucose dit d'avance s'il le prend, et `MainActivity` le lui rend.
+mod retour {
+    use jni::objects::JClass;
+    use jni::EnvUnowned;
+    use winit::platform::android::activity::AndroidApp;
+
+    pub fn brancher(app: &AndroidApp) {
+        let activite = super::java::Activite::de(app);
+        glucose_desktop::plateforme::retour::installer(Box::new(move |oui| {
+            let methode = match oui {
+                true => jni::jni_str!("prendreLeRetour"),
+                false => jni::jni_str!("laisserLeRetour"),
+            };
+            activite.appeler(methode, "geste retour");
+        }));
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_com_glucose_app_MainActivity_recevoirLeRetour<'l>(
+        _env: EnvUnowned<'l>,
+        _classe: JClass<'l>,
+    ) {
+        glucose_desktop::plateforme::retour::recevoir();
     }
 }
 

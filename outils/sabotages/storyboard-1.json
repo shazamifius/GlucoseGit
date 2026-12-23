@@ -188,9 +188,9 @@
   },
   {
     "nom": "Echap ne renonce pas a la grille",
-    "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
-    "avant": "if self.renoncer_au_trace() || self.renoncer_au_gabarit() || self.renoncer_au_storyboard() {",
-    "apres": "if self.renoncer_au_trace() || self.renoncer_au_gabarit() {",
+    "fichier": "crates/glucose-desktop/src/interactions/placement.rs",
+    "avant": "self.renoncer_au_trace() || self.renoncer_au_gabarit() || self.renoncer_au_storyboard()",
+    "apres": "self.renoncer_au_trace() || self.renoncer_au_gabarit()",
     "cmd": [
       "cargo",
       "test",

@@ -26,6 +26,7 @@
 //! fiche 212, `plateforme::doigts_windows`) ; si Windows la refuse, les doigts restent à elle
 //! ([`Toucher::souris_simulee`]).
 
+mod bord;
 mod plusieurs;
 
 use crate::app::GlucoseApp;
@@ -35,9 +36,13 @@ use winit::event::{MouseButton, Touch, TouchPhase};
 /// Les entrées au doigt : le pavé de précision, et les doigts posés sur l'écran.
 #[derive(Default)]
 pub struct Toucher {
+    /// Ce que le geste retour d'Android refermerait (🐞 249).
+    pub(crate) retour: crate::app::geste_retour::Retour,
     /// **Le pavé de précision par *Direct Manipulation*** (fiche 53), quand le système le donne.
     pub pave: Option<Box<dyn Pave>>,
     pub doigts: Doigts,
+    /// Le doigt posé dans la bande du geste retour, qui attend.
+    au_bord: Option<bord::Retenu>,
     /// **Le système simule-t-il encore la souris des doigts ?** Vrai sous Windows quand la
     /// procédure qui l'écarte n'a pas pu se poser (fiche 212) : les doigts ne passent alors pas
     /// par ici, sinon tout arriverait deux fois.
@@ -141,13 +146,20 @@ impl Doigts {
 impl GlucoseApp {
     /// **Un doigt** se pose, bouge, se lève — ou le système l'annule.
     pub(crate) fn toucher(&mut self, t: &Touch) {
-        let ici = (t.location.x, t.location.y);
-        match t.phase {
-            TouchPhase::Started => self.poser_un_doigt(t.id, ici),
-            TouchPhase::Moved => self.bouger_un_doigt(t.id, ici),
-            TouchPhase::Ended | TouchPhase::Cancelled => self.lever_un_doigt(t.id),
-        }
+        self.un_doigt(t.id, t.phase, (t.location.x, t.location.y));
         self.sonder();
+    }
+
+    /// Le même, sans le `Touch` de winit, qui ne se construit pas hors de la boucle.
+    fn un_doigt(&mut self, id: u64, phase: TouchPhase, ici: (f64, f64)) {
+        if self.retenir_au_bord(id, phase, ici) {
+            return;
+        }
+        match phase {
+            TouchPhase::Started => self.poser_un_doigt(id, ici),
+            TouchPhase::Moved => self.bouger_un_doigt(id, ici),
+            TouchPhase::Ended | TouchPhase::Cancelled => self.lever_un_doigt(id),
+        }
     }
 
     fn poser_un_doigt(&mut self, id: u64, ici: (f64, f64)) {

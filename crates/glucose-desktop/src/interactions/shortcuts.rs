@@ -208,6 +208,17 @@ impl GlucoseApp {
             .collect()
     }
 
+    /// Rend l'outil Sélection. `false` : c'était déjà lui.
+    pub(crate) fn lacher_l_outil(&mut self) -> bool {
+        if self.ui.active_tool == ActiveTool::Select {
+            return false;
+        }
+        self.ui.active_tool = ActiveTool::Select;
+        self.update_cursor();
+        self.sonder();
+        true
+    }
+
     /// `Échap` annule le geste en cours, le plus récent d'abord : un glisser, un menu, un tracé,
     /// un rideau, un focus, le mode zen, l'outil, l'opacité, un redimensionnement ; puis, rien
     /// d'autre à renoncer, la sélection (fiche 03 § 19.6).
@@ -230,7 +241,7 @@ impl GlucoseApp {
         }
         // Un rectangle qu'on trace, puis un gabarit ou une grille qui suivent le curseur
         // attendent encore qu'on les pose : Échap y renonce, un à la fois (TRACE-1).
-        if self.renoncer_au_trace() || self.renoncer_au_gabarit() || self.renoncer_au_storyboard() {
+        if self.renoncer_a_poser() {
             return;
         }
         // Puis le rideau, qui ramène au focus de sa membrane (RIDEAU-2) ; puis le focus, où l'on
@@ -246,10 +257,7 @@ impl GlucoseApp {
         // Échap rend toujours l'outil Sélection, comme dans Glucose Tauri : c'est la
         // sortie du mode Pan où la barre d'espace fait entrer, et le seul geste qui ramène
         // à un état connu quel que soit l'outil courant.
-        if self.ui.active_tool != ActiveTool::Select {
-            self.ui.active_tool = ActiveTool::Select;
-            self.update_cursor();
-            self.sonder();
+        if self.lacher_l_outil() {
             return;
         }
         // Sans toast : la boîte reprend sa taille de départ sous les yeux de celui qui

@@ -27,6 +27,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -192,7 +193,7 @@ public class MainActivity extends GameActivity {
 
     /** Les marges du système, en pixels : les barres et l'encoche, puis le clavier (BORD-1). */
     private static native void recevoirLesMarges(
-            int gauche, int haut, int droite, int bas, int clavier);
+            int gauche, int haut, int droite, int bas, int clavier, int gesteGauche, int gesteDroite);
 
     /**
      * **Le sélecteur de photos du système** (fiche 56) : celui d'Android 13 et après, ou celui
@@ -518,6 +519,7 @@ public class MainActivity extends GameActivity {
         presse = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         connaitreLeDossier(getFilesDir().getPath());
         super.onCreate(etat);
+        getOnBackPressedDispatcher().addCallback(this, retour);
         // Une activité recréée (le système avait tué Glucose), ou rouverte depuis les
         // applications récentes, reçoit l'intention d'origine une seconde fois : le partage
         // ne doit pas se poser deux fois.
@@ -525,6 +527,41 @@ public class MainActivity extends GameActivity {
         if (etat == null && !rejouee) {
             recevoir(getIntent());
         }
+    }
+
+    /** Un geste retour que Glucose prend : il referme ce qui est ouvert, au tour de boucle suivant. */
+    private static native void recevoirLeRetour();
+
+    /** **Le geste retour** (🐞 249). Actif, Android l'appelle ; inactif, c'est Android qui quitte
+     *  Glucose, et l'annonce sous le doigt. Glucose le dit d'avance, à chaque fois que cela change. */
+    private final OnBackPressedCallback retour = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+            recevoirLeRetour();
+        }
+    };
+
+    /** Appelé par Glucose, de son fil : quelque chose est ouvert. */
+    public void prendreLeRetour() {
+        runOnUiThread(() -> retour.setEnabled(true));
+    }
+
+    /** Appelé par Glucose, de son fil : plus rien n'est ouvert. */
+    public void laisserLeRetour() {
+        runOnUiThread(() -> retour.setEnabled(false));
+    }
+
+    /** Avant Android 13, le retour est une touche, que `GameActivity` donnerait à `winit`, et qui
+     *  s'y perdrait : elle passe par le même chemin que le geste. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent touche) {
+        if (touche.getKeyCode() != KeyEvent.KEYCODE_BACK) {
+            return super.dispatchKeyEvent(touche);
+        }
+        if (touche.getAction() == KeyEvent.ACTION_UP && !touche.isCanceled()) {
+            getOnBackPressedDispatcher().onBackPressed();
+        }
+        return true;
     }
 
     /** **Les marges du système** (BORD-1) : `GameActivity` en fait ce qu'elle en fait, et Rust
@@ -536,7 +573,11 @@ public class MainActivity extends GameActivity {
         Insets barres = marges.getInsets(
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
         Insets clavier = marges.getInsets(WindowInsetsCompat.Type.ime());
-        recevoirLesMarges(barres.left, barres.top, barres.right, barres.bottom, clavier.bottom);
+        // La bande d'où part le geste retour (🐞 249) : zéro quand le retour est un bouton.
+        Insets gestes = marges.getInsets(WindowInsetsCompat.Type.systemGestures());
+        recevoirLesMarges(
+                barres.left, barres.top, barres.right, barres.bottom, clavier.bottom,
+                gestes.left, gestes.right);
         return rendu;
     }
 
