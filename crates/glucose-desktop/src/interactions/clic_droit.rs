@@ -39,11 +39,10 @@ impl GlucoseApp {
         let ecran = self.screen_frame(w, h);
         let (x, y) = (self.mouse_pos.0 as f32, self.mouse_pos.1 as f32);
         let visible = self.ui.ecran_visible((w, h));
-        let barres = crate::ui::couleurs::sommet_des_barres(
-            &self.store,
-            &self.renderer.typography,
-            (visible, ecran.scale),
-        );
+        let typo = &self.renderer.typography;
+        let barres = (self.ui.sous_les_barres(&self.store)).and_then(|store| {
+            crate::ui::couleurs::sommet_des_barres(store, typo, (visible, ecran.scale))
+        });
         let s = crate::theme::clamp_ui_scale(ecran.scale);
         let (mx, my, mw, mh) = crate::ui::minimap::emprise(visible, s);
         y < ecran.header_h

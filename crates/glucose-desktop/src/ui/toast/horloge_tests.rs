@@ -83,7 +83,11 @@ fn un_geste_ferme_le_message_a_lire() {
             .set(Some(Instant::now() - Duration::from_secs(3600)));
     };
     vu(&ui);
-    let bas = super::bas_du_toast(&store, &typo, (ui.ecran_visible(ecran), ui.scale_factor));
+    let bas = super::bas_du_toast(
+        Some(&store),
+        &typo,
+        (ui.ecran_visible(ecran), ui.scale_factor),
+    );
     let message = &ui.current_toast.as_ref().expect("il est là").message;
     let ((x, y, l, h), _) = super::placer_le_toast(
         message,

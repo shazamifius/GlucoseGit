@@ -157,7 +157,11 @@ impl super::UiState {
         let t = self.current_toast.as_ref().filter(|t| t.tombe_au_geste())?;
         let dessus = appui.is_some_and(|((x, y), ecran)| {
             let visible = self.ecran_visible(ecran);
-            let bas = bas_du_toast(store, typo, (visible, self.scale_factor));
+            let bas = bas_du_toast(
+                self.sous_les_barres(store),
+                typo,
+                (visible, self.scale_factor),
+            );
             let ((gauche, haut, l, h), _) =
                 placer_le_toast(&t.message, typo, (visible, bas), self.scale_factor);
             (gauche..=gauche + l).contains(&x) && (haut..=haut + h).contains(&y)
@@ -209,14 +213,14 @@ pub(crate) fn pilule(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia
 
 /// **Où se pose le bas du toast** : à sa place, près du bord — ou au-dessus des barres d'une
 /// sélection, qu'il recouvrait (🐞 36). Ce qui ne fait que passer ne déplace pas ce qui reste
-/// ([`super::bas`]).
+/// ([`super::bas`]). `sous` : le document dont la sélection porte des barres ([`super::UiState::sous_les_barres`]).
 pub(crate) fn bas_du_toast(
-    store: &Store,
+    sous: Option<&Store>,
     typo: &Typography,
     (visible, scale): (Visible, f32),
 ) -> f32 {
     let s = crate::theme::clamp_ui_scale(scale);
-    match super::couleurs::sommet_des_barres(store, typo, (visible, scale)) {
+    match sous.and_then(|store| super::couleurs::sommet_des_barres(store, typo, (visible, scale))) {
         Some(sommet) => sommet - super::bas::AU_DESSUS * s,
         None => visible.h - 28.0 * s,
     }

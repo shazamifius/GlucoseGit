@@ -39,6 +39,11 @@ impl UiState {
             || self.roue.is_some()
             || self.arrets.as_ref().is_some_and(super::arret::Vus::avertit)
     }
+
+    /// **Le document dont la sélection porte des barres** ; aucun devant le passé, où elles ne se montrent pas.
+    pub fn sous_les_barres<'a>(&self, store: &'a Store) -> Option<&'a Store> {
+        (!self.au_passe).then_some(store)
+    }
 }
 
 /// La barre d'action, les options de flèche et la barre de couleur — ce que la fenêtre des
@@ -59,6 +64,10 @@ pub fn poser_les_barres(
         let placee = super::frise::placer(ui.ecran_du_systeme((w, h)), ui.scale());
         let fenetre = store.temporal_filter.unwrap_or(r.vue);
         super::frise::dessiner(pixmap, store, (r, fenetre), (typo, theme), &placee);
+    }
+    // Tout ce qu'elles offrent change le document : devant le passé, rien n'y marcherait.
+    if ui.au_passe {
+        return;
     }
     let visible = ui.ecran_visible((w, h));
     action_bar::draw_action_bar(
@@ -115,7 +124,7 @@ pub fn poser_les_reponses_attendues(
     let visible = ui.ecran_visible((w, h));
     super::arret::dessiner(pixmap, store, ui, (typo, theme));
     if let Some(ref t) = ui.current_toast {
-        let bas = toast::bas_du_toast(store, typo, (visible, ui.scale_factor));
+        let bas = toast::bas_du_toast(ui.sous_les_barres(store), typo, (visible, ui.scale_factor));
         toast::render_toast(pixmap, t, typo, theme, visible, bas, ui.scale_factor);
     }
     if ui.zen {

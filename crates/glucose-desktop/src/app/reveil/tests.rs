@@ -164,7 +164,7 @@ fn test_100_un_appui_sur_le_message_s_arrete_a_lui() {
     let t = app.ui.current_toast.as_ref().expect("il est là");
     t.montrer();
     let bas = crate::ui::toast::bas_du_toast(
-        &app.store,
+        Some(&app.store),
         &app.renderer.typography,
         (app.ui.ecran_visible(ecran), app.ui.scale_factor),
     );

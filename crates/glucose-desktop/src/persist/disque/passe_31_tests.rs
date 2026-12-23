@@ -167,6 +167,40 @@ fn passe_31_restaurer_l_etat_present_le_dit() {
     assert_eq!(app.store.undo_depth(), gestes, "rien à défaire");
 }
 
+/// **Devant le passé, aucune barre de sélection** : ni à l'écran, ni sous la main. Celle du présent, qu'on ne voyait plus,
+/// prenait le clic : son « Supprimer » retirait une note du présent.
+#[test]
+fn passe_31_aucune_barre_de_selection_devant_le_passe() {
+    use crate::ui::action_bar::{layout_action_bar, ActionBarClick};
+    let (mut app, _, etats) = trois_gestes("passe-31-barres");
+    app.store.set_selected_annotation_ids(vec!["n2".into()]);
+    let (l, h) = app.taille_de_la_fenetre();
+    let visible = app.ui.ecran_visible((l, h));
+    let barre = layout_action_bar(
+        &app.store,
+        &app.renderer.typography,
+        (visible, app.ui.scale_factor),
+        app.ui.origine_du_groupe,
+    );
+    let boutons = barre.expect("la barre du présent").buttons;
+    let supprimer = (boutons.iter()).find(|b| b.click == ActionBarClick::Delete);
+    let (x, y, bl, bh) = supprimer.expect("son bouton").rect;
+    let dessine = |app: &GlucoseApp| {
+        let mut toile = tiny_skia::Pixmap::new(l as u32, h as u32).expect("une toile");
+        let encre = (&app.renderer.typography, &app.renderer.theme);
+        crate::ui::decision::poser_les_barres(&mut toile.as_mut(), &app.store, &app.ui, encre);
+        toile.data().iter().any(|&o| o != 0)
+    };
+    assert!(dessine(&app), "au présent, elle se voit");
+    app.agir_dans_le_temps(TempsIntent::Voir(2));
+    assert!(!dessine(&app), "devant le passé, non");
+    let ici = PhysicalPosition::new(f64::from(x + bl / 2.0), f64::from(y + bh / 2.0));
+    app.handle_cursor_moved(ici);
+    app.handle_mouse_down(MouseButton::Left, l, h);
+    app.handle_mouse_up(MouseButton::Left);
+    assert_eq!(ids(&app), etats[3], "le présent garde sa note");
+}
+
 /// **Un lecteur ne restaure rien** : le document reste tel quel, et la phrase dit que c'est son code, pas l'histoire.
 #[test]
 fn passe_31_restaurer_a_un_lecteur_dit_pourquoi_pas() {

@@ -405,5 +405,35 @@
    "--",
    "passe_31_restaurer"
   ]
+ },
+ {
+  "nom": "PASSE — la barre invisible du présent prend le clic",
+  "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
+  "avant": "|| !self.ui.au_passe && self.click_les_barres(",
+  "apres": "|| self.click_les_barres(",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_aucune_barre"
+  ]
+ },
+ {
+  "nom": "PASSE — les barres se dessinent devant le passé",
+  "fichier": "crates/glucose-desktop/src/ui/decision.rs",
+  "avant": "    if ui.au_passe {\n        return;\n    }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "passe_31_aucune_barre"
+  ]
  }
 ]

@@ -150,7 +150,11 @@ fn test_toast_36_il_se_pose_au_dessus_des_barres() {
     let typo = Typography::new();
     let mut store = tableau();
     let bas = |s: &Store| {
-        crate::ui::toast::bas_du_toast(s, &typo, (crate::ui::visible::Visible::nu(ECRAN), 1.0))
+        crate::ui::toast::bas_du_toast(
+            Some(s),
+            &typo,
+            (crate::ui::visible::Visible::nu(ECRAN), 1.0),
+        )
     };
     assert_eq!(bas(&store), ECRAN.1 - 28.0, "rien de choisi");
     store.set_selected_image_ids(vec!["i".into()]);

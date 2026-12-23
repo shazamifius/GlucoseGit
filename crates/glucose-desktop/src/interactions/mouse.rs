@@ -372,13 +372,18 @@ impl GlucoseApp {
     /// L'interface : ce que le mode référence retire, et dont les clics partent avec elle.
     fn click_l_interface(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
         self.click_breadcrumb(pointer, screen)
-            || self.click_barre_de_couleur(pointer, screen)
-            || self.click_choix_de_page(pointer, screen)
-            || self.click_options_de_fleche(pointer, screen)
-            || self.click_action_bar(pointer, screen)
+            || !self.ui.au_passe && self.click_les_barres(pointer, screen)
             || self.click_frise(pointer, screen)
             || self.click_chrome(pointer, screen)
             || self.click_dock(pointer, screen)
+    }
+
+    /// Les barres d'une sélection : elles changent le document, et n'existent pas devant le passé.
+    fn click_les_barres(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
+        self.click_barre_de_couleur(pointer, screen)
+            || self.click_choix_de_page(pointer, screen)
+            || self.click_options_de_fleche(pointer, screen)
+            || self.click_action_bar(pointer, screen)
     }
 
     /// Un clic pendant une plongée l'abrège : on arrive tout de suite. Le clic est consommé —
