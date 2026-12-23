@@ -60,6 +60,9 @@ fn partage_3_un_passage_garde_l_adresse_de_sa_page() {
     let posee = pose(&format!("\"L'eau dort\"\n {page}#:~:text=L%27eau%20dort"));
     let debut = format!("\"L'eau dort\"\n [{page}](");
     assert!(posee.starts_with(&debut), "{posee}");
+    // Chrome les joint d'une espace : une seule ligne, l'adresse au bout, et toujours pas un titre.
+    let ligne = pose(&format!("\"L'eau dort\" {page}#:~:text=L%27eau%20dort"));
+    assert!(ligne.starts_with("\"L'eau dort\" ["), "{ligne}");
     let ou = posee.find("wikipedia").expect("le lien");
     let suivie = crate::interactions::links::url_at(&posee, ou).expect("il se clique");
     assert!(suivie.ends_with("#:~:text=L%27eau%20dort"), "{suivie}");

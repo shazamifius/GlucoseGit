@@ -168,13 +168,23 @@ fn garder_512_le_dossier_se_lit_sur_un_fil_a_part() {
     assert!(fait.is_ok_and(|s| s.success()), "un tube nommé");
     let mut app = app();
     lache_et_choisit(&mut app, &bac.0);
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(600));
-        while std::fs::OpenOptions::new().write(true).open(&tube).is_ok() {}
+    // Personne n'ouvre le tube avant qu'on le dise — ou cinq secondes : figée, l'épreuve tombe.
+    let (dire, ouvrir) = std::sync::mpsc::channel::<()>();
+    let fige = std::thread::spawn(move || {
+        let trop_tard = ouvrir.recv_timeout(std::time::Duration::from_secs(5));
+        std::thread::spawn(
+            move || while std::fs::OpenOptions::new().write(true).open(&tube).is_ok() {},
+        );
+        trop_tard.is_err()
     });
     assert!(app.s_applique(Commande::GarderLesPhotos));
     assert!(app.executer(Commande::GarderLesPhotos));
-    assert!(app.miroirs.lit(), "le fil de l'image a attendu le disque");
+    let _ = dire.send(());
+    assert!(
+        !fige.join().expect("le fil"),
+        "le fil de l'image a attendu le disque"
+    );
+    assert!(app.miroirs.lit(), "la lecture est en route");
     assert!(dit(&app).starts_with("Lecture de"), "{}", dit(&app));
     attendre(&mut app);
     assert!(dit(&app).contains("1 photo(s)"), "{}", dit(&app));
