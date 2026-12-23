@@ -520,6 +520,11 @@ mod clavier {
                     options,
                 ),
             };
+            // **L'action se dit deux fois** (🐞 262) : `GameActivity` ne la range que dans
+            // `actionId`, or un clavier la lit dans `imeOptions`. Sans elle, il croit qu'Entrée va
+            // à la ligne, et efface d'abord ce qui est choisi : le nom proposé partait.
+            let mut options = options;
+            options.set_action(action);
             self.0.set_ime_editor_info(genre, action, options);
             self.ecrire(etat);
             // `false` : une demande explicite — l'utilisateur a touché le texte.
