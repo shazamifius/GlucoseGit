@@ -179,3 +179,17 @@ fn partage_3_un_fichier_de_texte_se_lit() {
     assert_eq!(posees.len(), 1);
     assert!(posees[0].contains("Une phrase d'un fichier."), "{posees:?}");
 }
+
+/// **Deux phrases partagées à la suite se voient toutes les deux** : l'une ne se pose pas sur l'autre.
+#[test]
+fn partage_3_deux_phrases_a_la_suite_se_voient_toutes_les_deux() {
+    let mut app = application();
+    donner(&mut app, "Une première phrase");
+    donner(&mut app, "Une seconde, un peu plus longue");
+    let b = app.store.active_board().expect("ici");
+    let boites: Vec<_> = (b.annotations.iter()).filter_map(|a| a.rect()).collect();
+    let [a, b] = boites[..] else {
+        panic!("deux cartes : {boites:?}");
+    };
+    assert!(!a.overlaps(b), "{a:?} sous {b:?}");
+}
