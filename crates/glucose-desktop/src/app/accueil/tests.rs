@@ -6,6 +6,8 @@
 
 use crate::app::GlucoseApp;
 
+const ECRAN: (f32, f32) = (1080.0, 1400.0);
+
 #[test]
 fn test_une_application_hors_lancement_n_ecrit_rien_chez_l_utilisateur() {
     let app = GlucoseApp::new();
@@ -73,7 +75,7 @@ fn test_habiter_place_tout_dans_le_meme_dossier() {
 #[test]
 fn test_accueil_2_le_noeud_de_bienvenue_ne_nait_pas_sous_la_barre() {
     let mut app = crate::app::GlucoseApp::new();
-    app.montrer_l_accueil();
+    app.montrer_l_accueil(ECRAN);
     let vue = app.store.viewport();
     let haut = f64::from(app.ui.header_height());
     assert!(
@@ -86,6 +88,31 @@ fn test_accueil_2_le_noeud_de_bienvenue_ne_nait_pas_sous_la_barre() {
         !app.store.journal.can_undo(),
         "regarder ailleurs n'est pas un geste à défaire"
     );
+}
+
+/// **La carte se lit au téléphone** : ses lettres à la taille de l'interface, ou moins pour tenir dans l'écran — debout,
+/// couché ; au bureau, rien ne change.
+#[test]
+fn accueil_523_la_carte_se_lit_a_chaque_densite() {
+    for densite in [1.0_f32, 1.5, 2.625, 5.0] {
+        let mut app = crate::app::GlucoseApp::new();
+        app.ui.scale_factor = densite;
+        app.montrer_l_accueil(ECRAN);
+        let vue = app.store.viewport();
+        let b = app.store.project.active_board_id.clone();
+        let carte = app.store.content_bounds(&b).expect("la carte");
+        let (w, h) = ECRAN;
+        let (x, y) = vue.vers_l_ecran((carte.right(), carte.bottom()));
+        assert!(
+            x <= f64::from(w) && y <= f64::from(h),
+            "{densite} : {x} {y}"
+        );
+        let voulue = f64::from(app.ui.scale());
+        let entiere = (vue.scale - voulue).abs() < 1e-9;
+        let serree = x > f64::from(w) * 0.8 || y > f64::from(h) * 0.8;
+        assert!(entiere || serree, "{densite} : trop petite, {}", vue.scale);
+        assert!(densite > 1.0 || entiere, "au bureau, la taille d'avant");
+    }
 }
 
 #[test]

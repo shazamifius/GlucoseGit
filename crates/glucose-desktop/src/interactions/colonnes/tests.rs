@@ -8,6 +8,9 @@ use glucose_core::geometry::Rect;
 /// Une membrane qui porte six textes empilés, posés comme par un agent.
 fn app() -> GlucoseApp {
     let mut app = GlucoseApp::new();
+    // La carte d'accueil prendrait la place voulue.
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["welcome-card"]);
     let poser = |app: &mut GlucoseApp, outil: &str, a: &str| {
         let a = Json::lire(a).expect("JSON");
         app.executer_pour_un_agent(outil, &a).expect("posé");

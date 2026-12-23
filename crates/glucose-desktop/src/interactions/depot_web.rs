@@ -83,7 +83,7 @@ impl GlucoseApp {
     /// qui ouvre et ferme son propre geste, refermait ce glisser-là. Elle attend dans son
     /// canal que la main ait fini.
     pub(crate) fn relever_les_depots(&mut self) {
-        if self.store.in_live_edit() {
+        if self.store.in_live_edit() || self.sans_surface() {
             return;
         }
         let du_pont = self.depot.pont.as_ref().map(|d| d.recolter());

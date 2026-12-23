@@ -31,6 +31,7 @@
 //! d'action, qui est la surface flottante voisine, et n'ont pas à être défendues comme une
 //! parité.
 
+use super::ActiveTool;
 use crate::commandes::Commande;
 use crate::interactions::echelle::Vers;
 use crate::interactions::video::Choix;
@@ -69,6 +70,9 @@ impl MenuAction {
     /// qui portent son nom.
     pub fn commande(self) -> Option<Commande> {
         Some(match self {
+            MenuAction::Ecrire => Commande::Outil(ActiveTool::Text),
+            MenuAction::Relier => Commande::Outil(ActiveTool::Arrow),
+            MenuAction::Entourer => Commande::Outil(ActiveTool::Membrane),
             MenuAction::AjouterDesImages => Commande::ImporterDesImages,
             MenuAction::DossierDuDisque => Commande::DossierDuDisque,
             MenuAction::Copier => Commande::Copier,
@@ -175,6 +179,11 @@ const SEPARATOR: f32 = 7.0;
 pub enum MenuAction {
     /// Des images de l'appareil : le sélecteur de fichiers du bureau, celui des photos du
     /// téléphone (fiche 56).
+    /// Un texte, là où le menu s'est ouvert, prêt à recevoir ses mots.
+    Ecrire,
+    /// L'outil Flèche, puis l'outil Membrane : le geste suivant les pose.
+    Relier,
+    Entourer,
     AjouterDesImages,
     /// Un dossier d'un PC, en miroir (DISQUE-1).
     DossierDuDisque,

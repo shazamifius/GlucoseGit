@@ -12,6 +12,8 @@ const BOITE_M: (f64, f64, f64, f64) = (100.0, 100.0, 100.0, 100.0);
 fn minimisee_et_deux_textes() -> GlucoseApp {
     let mut app = GlucoseApp::new();
     let b = app.store.project.active_board_id.clone();
+    // La carte d'accueil couvrirait la boîte qu'on regarde.
+    app.store.remove_annotations(&b, &["welcome-card"]);
     let mut m = Annotation::membrane("m", BOITE_M.0, BOITE_M.1, BOITE_M.2, BOITE_M.3);
     if let Annotation::Membrane { mode, .. } = &mut m {
         *mode = MembraneMode::Minimized;

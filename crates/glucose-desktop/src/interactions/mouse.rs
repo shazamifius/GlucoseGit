@@ -143,6 +143,7 @@ impl GlucoseApp {
         let bande = f64::from(self.ui.header_height());
         if y < bande || y_avant < bande {
             self.suivre_le_survol_de_la_bande();
+            self.suivre_le_nom_du_bouton();
         }
         self.suivre_le_survol();
         self.suivre_le_noeud_pressenti();
@@ -263,6 +264,7 @@ impl GlucoseApp {
 
     /// Enfoncement d'un bouton de la souris.
     pub fn handle_mouse_down(&mut self, button: MouseButton, screen_w: f32, screen_h: f32) {
+        self.taire_le_nom_du_bouton();
         // Un message à lire tombe au premier appui ; appuyer sur lui le ferme, et l'appui ne va
         // pas plus loin.
         let p = self.pointer();

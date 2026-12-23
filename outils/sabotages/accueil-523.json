@@ -1,0 +1,212 @@
+[
+ {
+  "nom": "523 — la bulle ne vient jamais",
+  "fichier": "crates/glucose-desktop/src/interactions/nom_du_bouton.rs",
+  "avant": "            self.ui.nom_du_bouton.parler();",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — elle parle en passant",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "self.sous.as_ref().filter(|_| self.dit && !self.tu)",
+  "apres": "self.sous.as_ref().filter(|_| !self.tu)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — l'attente ne recommence pas",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "if b.action == ici.action => ici.depuis = maintenant",
+  "apres": "if b.action == ici.action => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — elle reste après la souris",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "(None, _) => (self.sous, self.dit) = (None, false)",
+  "apres": "(None, _) => {}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — un clic ne la fait pas taire",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "        (self.tu, self.dit) = (true, false);",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — un bouton écrit se répète",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "        .filter(|b| b.label.is_empty())",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — sa touche ne vient plus du clavier",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "ui.clavier.accords_de(&c.id()).into_iter().next()",
+  "apres": "crate::commandes::clavier_de_glucose().0.accords_de(&c.id()).into_iter().next()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — la bulle couvre l'icône",
+  "fichier": "crates/glucose-desktop/src/ui/nom_du_bouton.rs",
+  "avant": "(by + bh + ECART * s).round()",
+  "apres": "by",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "nom_523"
+  ]
+ },
+ {
+  "nom": "523 — le menu du vide ne commence plus par écrire",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
+  "avant": "            0 => entrees_pour_commencer(),",
+  "apres": "            0 => Vec::new(),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
+ },
+ {
+  "nom": "523 — écrire attend un clic de plus",
+  "fichier": "crates/glucose-desktop/src/interactions/chrome.rs",
+  "avant": "if action == MenuAction::Ecrire {",
+  "apres": "if action == MenuAction::Ecrire && self.ui.zen {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
+ },
+ {
+  "nom": "523 — relier prend l'outil d'à côté",
+  "fichier": "crates/glucose-desktop/src/ui/context_menu.rs",
+  "avant": "MenuAction::Relier => Commande::Outil(ActiveTool::Arrow)",
+  "apres": "MenuAction::Relier => Commande::Outil(ActiveTool::Sticky)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
+ },
+ {
+  "nom": "523 — la carte nomme une fausse touche",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "**Relier** : `A`",
+  "apres": "**Relier** : `R`",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
+ },
+ {
+  "nom": "523 — la carte du doigt nomme une entrée qui n'existe pas",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "**Écrire ici**",
+  "apres": "**Écrire**",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
+ },
+ {
+  "nom": "523 — la carte ne rassure plus",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "         Tout se garde au fur et à mesure.\"\n    } else {",
+  "apres": "         Voilà.\"\n    } else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
+ }
+]

@@ -86,46 +86,10 @@ pub(in crate::ui) fn tenir(
     if ui.infobulle_cache.as_ref().is_some_and(|c| c.cle == cle) {
         return;
     }
-    let (lw_nom, h_nom) = typo.measure_text(nom, NOM * s, Face::Bold);
-    let (lw_phrase, h_phrase) = typo.measure_text(phrase, PHRASE * s, Face::Regular);
-    let largeur = lw_nom.max(lw_phrase) + 2.0 * MARGE * s;
-    // Autant de marge en haut qu'en bas ; entre les deux lignes, leur air.
-    let haut = MARGE * s * 0.75;
-    let hauteur = h_nom + ENTRE * s + h_phrase + 2.0 * haut;
-    let Some(mut tampon) = Pixmap::new(largeur.ceil() as u32, hauteur.ceil() as u32) else {
+    let Some(tampon) = peindre((nom, phrase), s, (typo, theme)) else {
         return;
     };
-    let (w, h) = (largeur.ceil(), hauteur.ceil());
-    if let Some(r) = Rect::from_xywh(0.0, 0.0, w, h) {
-        fill_crisp(&mut tampon.as_mut(), r, theme.border_subtle);
-    }
-    if let Some(r) = Rect::from_xywh(
-        s.max(1.0),
-        s.max(1.0),
-        w - 2.0 * s.max(1.0),
-        h - 2.0 * s.max(1.0),
-    ) {
-        fill_crisp(&mut tampon.as_mut(), r, theme.bg_header);
-    }
-    let style = |taille: f32, face| TextStyle {
-        size: taille * s,
-        color: theme.text_primary,
-        face,
-    };
-    typo.draw_text(
-        &mut tampon.as_mut(),
-        nom,
-        MARGE * s,
-        haut,
-        style(NOM, Face::Bold),
-    );
-    typo.draw_text(
-        &mut tampon.as_mut(),
-        phrase,
-        MARGE * s,
-        haut + h_nom + ENTRE * s,
-        style(PHRASE, Face::Regular),
-    );
+    let (w, h) = (tampon.width() as f32, tampon.height() as f32);
     // À gauche de la languette, centrée sur elle, sans sortir de l'écran.
     let (lx, ly, _, lh) = places(ui, ecran)[i];
     let x = (lx - ECART * s - w).max(0.0);
@@ -137,6 +101,43 @@ pub(in crate::ui) fn tenir(
         origine: (x, y),
         dessins,
     });
+}
+
+/// **Peint une bulle** : un nom, et sous lui ce qu'il faut en savoir — s'il y a quelque chose à en dire.
+pub(in crate::ui) fn peindre(
+    (nom, phrase): (&str, &str),
+    s: f32,
+    (typo, theme): (&Typography, &Theme),
+) -> Option<Pixmap> {
+    let (lw_nom, h_nom) = typo.measure_text(nom, NOM * s, Face::Bold);
+    let (lw_phrase, h_phrase) = match phrase {
+        "" => (0.0, 0.0),
+        _ => typo.measure_text(phrase, PHRASE * s, Face::Regular),
+    };
+    let largeur = lw_nom.max(lw_phrase) + 2.0 * MARGE * s;
+    // Autant de marge en haut qu'en bas ; entre les deux lignes, leur air.
+    let haut = MARGE * s * 0.75;
+    let entre = if phrase.is_empty() { 0.0 } else { ENTRE * s };
+    let hauteur = h_nom + entre + h_phrase + 2.0 * haut;
+    let mut tampon = Pixmap::new(largeur.ceil() as u32, hauteur.ceil() as u32)?;
+    let (w, h) = (largeur.ceil(), hauteur.ceil());
+    if let Some(r) = Rect::from_xywh(0.0, 0.0, w, h) {
+        fill_crisp(&mut tampon.as_mut(), r, theme.border_subtle);
+    }
+    let bord = s.max(1.0);
+    if let Some(r) = Rect::from_xywh(bord, bord, w - 2.0 * bord, h - 2.0 * bord) {
+        fill_crisp(&mut tampon.as_mut(), r, theme.bg_header);
+    }
+    let style = |taille: f32, face| TextStyle {
+        size: taille * s,
+        color: theme.text_primary,
+        face,
+    };
+    let (x, vue) = (MARGE * s, &mut tampon.as_mut());
+    typo.draw_text(vue, nom, x, haut, style(NOM, Face::Bold));
+    let y = haut + h_nom + entre;
+    typo.draw_text(vue, phrase, x, y, style(PHRASE, Face::Regular));
+    Some(tampon)
 }
 
 /// **Ce que la bulle donne à poser**, quand une languette est survolée.

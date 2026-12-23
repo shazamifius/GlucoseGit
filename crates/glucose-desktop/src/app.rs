@@ -51,9 +51,6 @@ use winit::event::ElementState;
 use winit::keyboard::ModifiersState;
 use winit::window::Window;
 
-/// Ce que dit la carte d'accueil d'un document neuf.
-const WELCOME_TEXT: &str = "# Bienvenue dans Glucose !\n- 100% Rust ultra-rapide\n- Teintes symbiotiques dynamiques\n- Double-cliquez pour éditer";
-
 pub struct LastClickInfo {
     /// L'instant du clic, en millisecondes depuis [`GlucoseApp::click_epoch`].
     ///

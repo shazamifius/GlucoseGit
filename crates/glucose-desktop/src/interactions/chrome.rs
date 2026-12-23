@@ -132,6 +132,11 @@ impl GlucoseApp {
         // et la palette appellent le même geste. Seuls ceux d'un onglet portent son nom.
         if let Some(commande) = action.commande() {
             self.executer(commande);
+            // Le menu s'est ouvert à un endroit : le texte y naît, sans un clic de plus.
+            if action == MenuAction::Ecrire {
+                let (x, y) = self.store.viewport().vers_le_monde(self.mouse_pos);
+                self.place_with_tool(x, y);
+            }
             return;
         }
         match (action, onglet) {

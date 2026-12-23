@@ -38,6 +38,7 @@ pub mod lecture;
 pub mod links;
 pub mod miroir_disque;
 pub mod mouse;
+pub mod nom_du_bouton;
 pub mod onglets;
 pub mod opacite_image;
 pub mod operateurs;

@@ -142,7 +142,7 @@
  {
   "nom": "ACCUEIL-2 le noeud de bienvenue retourne sous la barre",
   "fichier": "crates/glucose-desktop/src/app/accueil.rs",
-  "avant": "        vue.y = haut * 1.5;\n",
+  "avant": "        vue.y = haut + marge;\n",
   "apres": "        vue.y = 0.0;\n",
   "cmd": [
    "cargo",

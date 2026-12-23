@@ -57,6 +57,9 @@ fn test_sur_le_vide_le_menu_ne_propose_que_ce_qui_a_du_sens() {
     assert_eq!(
         actions(&menu(&store, (100.0, 100.0))),
         [
+            MenuAction::Ecrire,
+            MenuAction::Relier,
+            MenuAction::Entourer,
             MenuAction::Annuler,
             MenuAction::AjouterDesImages,
             MenuAction::DossierDuDisque,

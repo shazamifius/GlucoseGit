@@ -133,7 +133,8 @@ Déposer autre chose qu'une image marche aussi :
 
 **Le menu du clic droit.** Un clic droit *sans glisser* ouvre un menu sur place. Sur une
 sélection : dupliquer, verrouiller, retirer les bordures, premier plan, arrière-plan,
-supprimer. Dans le vide : coller, tout sélectionner. `Échap` ou un clic ailleurs le referme.
+supprimer. Dans le vide : écrire ici, relier deux nœuds, entourer des nœuds, puis coller, tout
+sélectionner. `Échap` ou un clic ailleurs le referme.
 
 **La barre d'action.** Quand quelque chose est sélectionné, une barre apparaît en bas de
 l'écran : le nombre d'éléments, verrouiller, supprimer.

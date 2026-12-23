@@ -3,9 +3,35 @@
 //! Un sujet à part entière, et pas une ligne du constructeur : ce que l'on trouve en ouvrant
 //! le logiciel est une décision sur le **document**, qui se lit et se change seule.
 
-use super::{text_card, Renderer, Store, WELCOME_TEXT};
+use super::{text_card, Renderer, Store};
 
 use crate::chemins::NOM_D_UN_DOCUMENT_NEUF;
+
+/// **Ce que dit la carte d'accueil** : les gestes, ceux de la main qui la lit. Chacun est
+/// joué par une épreuve (`accueil/gestes_tests.rs`) : une carte qui ment serait pire que pas de carte.
+fn bienvenue(doigt: bool) -> &'static str {
+    if doigt {
+        "# Bienvenue dans Glucose !\n\
+         **Deux touchers dans le vide** ouvrent le menu :\n\
+         - **Écrire ici**\n\
+         - **Relier deux nœuds**, puis glisser de l'un à l'autre\n\
+         - **Entourer des nœuds**, puis glisser autour\n\
+         - **Chercher…**, pour retrouver\n\n\
+         **Se déplacer** : un doigt glisse, deux doigts zooment.\n\
+         **Revenir en arrière** : toucher l'écran à deux doigts.\n\n\
+         Tout se garde au fur et à mesure."
+    } else {
+        "# Bienvenue dans Glucose !\n\
+         - **Écrire** : `T` puis un clic\n\
+         - **Relier** : `A` puis glisser d'un nœud à l'autre\n\
+         - **Entourer** : `M` puis glisser autour\n\
+         - **Se déplacer** : la molette zoome, le clic droit maintenu déplace\n\
+         - **Retrouver** : `Ctrl+F`\n\
+         - **Revenir en arrière** : `Ctrl+Z`\n\n\
+         Un clic droit dans le vide ouvre le menu.\n\n\
+         Tout se garde au fur et à mesure."
+    }
+}
 
 /// Le document qu'on trouve au lancement : une carte d'accueil, et rien à défaire.
 ///
@@ -22,7 +48,7 @@ pub(super) fn document_d_accueil(renderer: &Renderer) -> Store {
         "welcome-card",
         0.0,
         0.0,
-        WELCOME_TEXT,
+        bienvenue(cfg!(target_os = "android")),
     );
     store.add_annotation(&active_bid, welcome);
     // La carte d'accueil n'est pas une modification de l'utilisateur : le document part
@@ -65,14 +91,30 @@ impl super::GlucoseApp {
     /// **ACCUEIL-2 — le nœud de bienvenue se voit au premier lancement.** Il naît à l'origine,
     /// et l'origine tombait sous la barre : on lisait sa fin, jamais son titre. Le retrait suit
     /// la hauteur réelle de la bande, à l'échelle de cet écran : aucun nombre à régler.
-    pub(super) fn montrer_l_accueil(&mut self) {
+    ///
+    /// **Et il se lit** (fiche 523) : ses lettres ont la taille de celles de l'interface, moins s'il ne tenait pas dans
+    /// `fenetre`, qui vient de naître. Au téléphone, il s'écrivait trois fois trop petit.
+    pub(super) fn montrer_l_accueil(&mut self, fenetre: (f32, f32)) {
         let Some(tableau) = self.store.active_board().map(|t| t.id.clone()) else {
             return;
         };
         let haut = f64::from(self.ui.header_height());
+        let marge = haut / 2.0;
+        let (w, h) = self.ui.ecran_visible(fenetre).cotes();
         let mut vue = self.store.viewport();
-        vue.x = haut / 2.0;
-        vue.y = haut * 1.5;
+        vue.scale = f64::from(self.ui.scale());
+        if let Some(boite) = self.store.content_bounds(&tableau) {
+            let place = (
+                f64::from(w) - 2.0 * marge,
+                f64::from(h) - haut - 2.0 * marge,
+            );
+            if place.0 > 0.0 && place.1 > 0.0 {
+                let tient = (place.0 / boite.width).min(place.1 / boite.height);
+                vue.scale = vue.scale.min(tient);
+            }
+        }
+        vue.x = marge;
+        vue.y = haut + marge;
         self.store.set_viewport(&tableau, vue);
     }
 
@@ -120,5 +162,7 @@ pub(super) fn interface_d_accueil(disque: &crate::persist::disque::Disque) -> cr
     ui
 }
 
+#[cfg(test)]
+mod gestes_tests;
 #[cfg(test)]
 mod tests;

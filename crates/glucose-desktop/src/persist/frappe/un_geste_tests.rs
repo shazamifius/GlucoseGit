@@ -50,6 +50,9 @@ fn note(app: &GlucoseApp) -> (String, Rect) {
 /// saisie.
 fn taper_une_note(d: &Path, lignes: usize) -> (GlucoseApp, usize) {
     let mut app = application(d);
+    // Ces épreuves comptent des octets : ceux de la carte d'accueil n'en sont pas.
+    let b = app.store.project.active_board_id.clone();
+    app.store.remove_annotations(&b, &["welcome-card"]);
     app.save_to(d.join("note.glucose"));
     noter(&mut app, "neuve", "titre");
     image_suivante(&mut app);

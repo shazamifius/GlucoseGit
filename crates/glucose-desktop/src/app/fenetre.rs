@@ -217,6 +217,12 @@ impl GlucoseApp {
             })
     }
 
+    /// **Une fenêtre qui n'a pas encore de surface** : Android la rend sans taille, le temps de revenir au premier plan.
+    /// Ce qui se poserait « au centre » tomberait dans son coin.
+    pub(crate) fn sans_surface(&self) -> bool {
+        self.window.is_some() && self.taille_de_la_fenetre().0 < 1.0
+    }
+
     /// **Le centre du canevas**, en pixels de la fenêtre : sous la bande, au milieu de ce qui
     /// reste — la bande vaut zéro en mode référence (SIGNET-2).
     pub(crate) fn centre_du_canevas(&self) -> (f64, f64) {
@@ -296,11 +302,11 @@ impl GlucoseApp {
         let scale_factor = window.scale_factor();
         self.scale_factor = scale_factor;
         self.poser_l_echelle();
+        let size = window.inner_size();
         if std::mem::take(&mut self.lancement.accueil_a_montrer) {
-            self.montrer_l_accueil();
+            self.montrer_l_accueil((size.width as f32, size.height as f32));
         }
 
-        let size = window.inner_size();
         let width = size.width.max(1);
         let height = size.height.max(1);
         let (w, h) = (

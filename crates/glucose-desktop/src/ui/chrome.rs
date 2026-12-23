@@ -145,6 +145,10 @@ pub fn parcourir(
     if let Some(m) = super::rideaux::infobulle::morceau(ui) {
         recevoir(m);
     }
+    super::nom_du_bouton::tenir(ui, typo, theme, taille);
+    if let Some(m) = super::nom_du_bouton::morceau(ui) {
+        recevoir(m);
+    }
     crate::perf::stage("minimap");
 }
 

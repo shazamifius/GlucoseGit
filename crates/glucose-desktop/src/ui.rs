@@ -26,6 +26,7 @@ pub mod fenetre;
 pub mod frise;
 pub mod ligne_de_mise_a_jour;
 pub mod minimap;
+pub mod nom_du_bouton;
 pub mod onglets;
 pub mod options_de_fleche;
 pub mod question;
@@ -296,6 +297,8 @@ pub struct UiState {
     pub rideaux_cache: Option<rideaux::RideauxCache>,
     /// La bulle de la languette survolée (🐞 85).
     pub infobulle_cache: Option<rideaux::infobulle::InfobulleCache>,
+    /// Le bouton muet que la souris survole, et sa bulle (fiche 523).
+    pub nom_du_bouton: nom_du_bouton::NomDuBouton,
     /// L'autre espace, vivant, dans la bande (fiche 277, chantier B).
     pub bande_vivante: bande_vivante::BandeVivante,
     /// Le bord de la bande tenu : la part suit la main, le noyau la reçoit au relâchement.
@@ -396,6 +399,7 @@ impl UiState {
             rideaux: None,
             rideaux_cache: None,
             infobulle_cache: None,
+            nom_du_bouton: Default::default(),
             bande_vivante: Default::default(),
             bande_tenue: false,
             rideaux_vus: None,

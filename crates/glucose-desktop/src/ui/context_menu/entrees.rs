@@ -79,7 +79,11 @@ pub(super) fn entrees(
     } else if store.fenetre_des_liens().is_some() {
         entrees_de_la_fenetre()
     } else {
-        let mut defs = entrees_de_l_historique();
+        let mut defs = match store.compte_de_la_selection() {
+            0 => entrees_pour_commencer(),
+            _ => Vec::new(),
+        };
+        defs.extend(entrees_de_l_historique());
         if store.compte_de_la_selection() > 0 {
             // Le coude sous le clic droit passe avant tout (COUDE-1).
             if ui.coude_vise.is_some() {
@@ -337,6 +341,17 @@ fn entrees_des_operateurs() -> [Def; 6] {
             "",
         )),
         Some((MenuAction::Operateur(None), "Post-it ordinaire", "")),
+    ]
+}
+
+/// **Ce qu'on vient faire sur une feuille vide**, avant tout le reste : au doigt, il n'y a
+/// ni touche ni barre pour le trouver.
+fn entrees_pour_commencer() -> Vec<Def> {
+    vec![
+        Some((MenuAction::Ecrire, "Écrire ici", "")),
+        Some((MenuAction::Relier, "Relier deux nœuds", "")),
+        Some((MenuAction::Entourer, "Entourer des nœuds", "")),
+        None,
     ]
 }
 

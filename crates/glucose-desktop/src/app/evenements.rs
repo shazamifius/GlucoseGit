@@ -64,6 +64,7 @@ impl GlucoseApp {
                 self.mouvement_de_la_main(*position);
                 crate::perf::event("souris", debut);
             }
+            WindowEvent::CursorLeft { .. } => self.taire_le_nom_du_bouton(),
             WindowEvent::MouseWheel { delta, .. } => self.handle_mouse_wheel(*delta),
             // Le pincement de macOS et d'iOS ; sous Wayland, il arrive par le pavé natif (fiche 93).
             WindowEvent::PinchGesture { delta, .. } => self.pincement_du_systeme(*delta),
