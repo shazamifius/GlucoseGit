@@ -164,12 +164,13 @@ pub fn couper_le_texte(texte: &str, mesure: &dyn Fn(&str) -> f32, largeur: f32) 
     lignes
 }
 
-/// Où couper un mot trop long : après le plus long début qui tient — un caractère au moins, pour
+/// Où couper un mot trop long : après le plus long début qui tient — une lettre au moins, pour
 /// que la coupe avance toujours.
 fn premiere_coupe(mot: &str, mesure: &dyn Fn(&str) -> f32, largeur: f32) -> usize {
-    let fins = mot.char_indices().map(|(i, c)| i + c.len_utf8());
-    let premiere = fins.clone().next().unwrap_or(mot.len());
-    fins.take_while(|&i| mesure(&mot[..i]) <= largeur)
+    let fins = || glucose_core::text::lettres(mot).map(|(i, l)| i + l.len());
+    let premiere = fins().next().unwrap_or(mot.len());
+    fins()
+        .take_while(|&i| mesure(&mot[..i]) <= largeur)
         .last()
         .unwrap_or(premiere)
 }

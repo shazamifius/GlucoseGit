@@ -513,20 +513,15 @@ fn dessiner_le_champ(
 }
 
 /// **La part du texte qui tient dans `place` et montre la tête** : on retire au début ce qui
-/// pousse la tête hors du champ, puis à la fin ce qui dépasse. Des bornes de caractères.
+/// pousse la tête hors du champ, puis à la fin ce qui dépasse. Des bornes de lettres.
 pub fn fenetre(
     texte: &str,
     tete: usize,
     place: f32,
     mesure: impl Fn(usize, usize) -> f32,
 ) -> (usize, usize) {
-    let suivant = |i: usize| texte[i..].chars().next().map_or(i, |c| i + c.len_utf8());
-    let precedent = |i: usize| {
-        texte[..i]
-            .chars()
-            .next_back()
-            .map_or(i, |c| i - c.len_utf8())
-    };
+    let suivant = |i: usize| glucose_core::text::selection::next_char(texte, i);
+    let precedent = |i: usize| glucose_core::text::selection::prev_char(texte, i);
     let mut debut = 0;
     while debut < tete && mesure(debut, tete) > place {
         debut = suivant(debut);

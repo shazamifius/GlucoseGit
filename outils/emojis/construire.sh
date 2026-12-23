@@ -6,7 +6,7 @@
 #   bash outils/emojis/construire.sh <dossier de travail> <dossier de sortie>
 #
 # Le dossier de travail garde l'archive téléchargée et la construction (environ 150 Mo) ; la sortie
-# reçoit GlucoseEmoji-Couleur.ttf, NotoEmoji-Reste.ttf et la licence des dessins.
+# reçoit GlucoseEmoji-Couleur.ttf, NotoEmoji-Reste.ttf, la liste des émojis composés et la licence des dessins.
 set -eu
 [ $# -eq 2 ] || { echo "usage : construire.sh <travail> <sortie>" >&2; exit 2; }
 ici=$(cd "$(dirname "$0")" && pwd)
@@ -16,4 +16,4 @@ travail=$(cd "$1" && pwd); sortie=$(cd "$2" && pwd)
 outils='(import (builtins.getFlake "nixpkgs") {}).python3.withPackages (p: [ p.nanoemoji p.fonttools p.picosvg ])'
 exec nix shell --impure --expr "$outils" -c \
     python3 -I "$ici/construire.py" "$travail" "$ici/NotoEmoji-Regular.ttf" \
-    "$sortie/GlucoseEmoji-Couleur.ttf" "$sortie/NotoEmoji-Reste.ttf"
+    "$sortie/GlucoseEmoji-Couleur.ttf" "$sortie/NotoEmoji-Reste.ttf" "$sortie/emojis-composes.txt"

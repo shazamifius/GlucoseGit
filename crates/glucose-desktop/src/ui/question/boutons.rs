@@ -166,15 +166,17 @@ pub(super) fn rapprochee(
     interieur: f32,
     avance: impl Fn(char) -> f32,
 ) -> (String, Vec<(usize, usize)>) {
+    use crate::typography::signes::signes;
     let Some(&(debut, _)) = eclats.first() else {
         return (nom.to_string(), Vec::new());
     };
     let contexte = interieur / 3.0;
-    if nom[..debut].chars().map(&avance).sum::<f32>() <= contexte {
+    if signes(&nom[..debut]).map(|(_, c)| avance(c)).sum::<f32>() <= contexte {
         return (nom.to_string(), eclats.to_vec());
     }
     let (mut depart, mut cumul) = (debut, 0.0);
-    for (i, c) in nom[..debut].char_indices().rev() {
+    let avant: Vec<(usize, char)> = signes(&nom[..debut]).collect();
+    for (i, c) in avant.into_iter().rev() {
         cumul += avance(c);
         if cumul > contexte {
             break;

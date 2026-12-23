@@ -21,6 +21,7 @@
 use crate::app::GlucoseApp;
 use crate::renderer::richtext;
 use crate::renderer::richtext::hit::{line_of_offset, offset_to_x, x_to_offset};
+use glucose_core::text::lettres;
 use glucose_core::text::selection::{
     delete, line_end, line_start, move_offset, replace, Direction, Motion, Selection,
 };
@@ -398,7 +399,7 @@ impl GlucoseApp {
         };
         let texte = &session.buffer;
         let debut = line_start(texte, selection.head);
-        let colonne = texte[debut..selection.head].chars().count();
+        let colonne = lettres(&texte[debut..selection.head]).count();
         let voisin = match dir {
             Direction::Backward if debut == 0 => return 0,
             Direction::Backward => line_start(texte, debut - 1),
@@ -411,8 +412,7 @@ impl GlucoseApp {
             }
         };
         let fin_voisin = line_end(texte, voisin);
-        texte[voisin..fin_voisin]
-            .char_indices()
+        lettres(&texte[voisin..fin_voisin])
             .nth(colonne)
             .map_or(fin_voisin, |(i, _)| voisin + i)
     }

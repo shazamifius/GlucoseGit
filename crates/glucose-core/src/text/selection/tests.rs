@@ -443,7 +443,7 @@ fn test_expanding_stays_inside_the_text() {
 /// suppression laisse un texte valide et un curseur posé.
 #[test]
 fn test_les_mouvements_et_les_suppressions_tiennent_sur_toutes_les_chaines_courtes() {
-    const SIGNES: [&str; 6] = ["a", " ", "\n", "-", "é", "👍"];
+    const SIGNES: [&str; 7] = ["a", " ", "\n", "-", "é", "👍", "\u{1F3FD}"];
     const LONGUEUR: u32 = 5;
     let bon = |t: &str, o: usize| o <= t.len() && t.is_char_boundary(o);
     for n in 0..SIGNES.len().pow(LONGUEUR) {
@@ -487,6 +487,46 @@ fn test_les_mouvements_et_les_suppressions_tiennent_sur_toutes_les_chaines_court
                     );
                 }
             }
+        }
+    }
+}
+
+/// **Le curseur ne se pose jamais au milieu d'une lettre**, et l'effacement la retire entière : une
+/// famille, un drapeau, un ton de peau.
+#[test]
+fn test_lettre_3_le_curseur_franchit_une_famille_d_un_pas() {
+    for lettre in ["👨\u{200D}👩\u{200D}👧", "🇫🇷", "👍🏽", "e\u{301}"] {
+        let texte = format!("a{lettre}b");
+        let fin = 1 + lettre.len();
+        for au_milieu in 1..fin {
+            assert_eq!(
+                next_char(&texte, au_milieu),
+                fin,
+                "{lettre} depuis {au_milieu}"
+            );
+        }
+        for (depart, dir) in [(fin, Direction::Backward), (1, Direction::Forward)] {
+            let mut t = texte.clone();
+            let sel = delete(&mut t, Selection::at(depart), Motion::Char, dir);
+            assert_eq!((&*t, sel.head), ("ab", 1), "{lettre} {dir:?}");
+        }
+        for motion in [Motion::Char, Motion::Word] {
+            for depart in [0, 1, fin, texte.len()] {
+                for dir in [Direction::Backward, Direction::Forward] {
+                    let o = move_offset(&texte, depart, motion, dir);
+                    assert!(
+                        o <= 1 || o >= fin,
+                        "{lettre} : {motion:?} {dir:?} de {depart} : {o}"
+                    );
+                }
+            }
+        }
+        for a in 0..=texte.len() {
+            let (debut, fini) = word_at(&texte, a);
+            assert!(
+                (debut <= 1 || debut >= fin) && (fini <= 1 || fini >= fin),
+                "{lettre} {a}"
+            );
         }
     }
 }

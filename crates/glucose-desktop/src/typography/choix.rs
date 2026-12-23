@@ -23,6 +23,13 @@ pub(crate) const RESTE: usize = COULEUR + 1;
 impl Typography {
     /// **Le glyphe qui dessine `ch` dans ce visage** : le rang de sa police, et son indice.
     pub(super) fn choix(&self, ch: char, face: Face) -> Glyphe {
+        // « ❤️ », demandé en émoji : la couleur d'abord ; un signe qu'elle n'a pas reste une lettre.
+        if let Some(signe) = super::signes::en_emoji(ch) {
+            return match self.contours.indice(COULEUR, signe) {
+                Some(indice) => (COULEUR, indice),
+                None => self.choix(signe, face),
+            };
+        }
         let indice = self.font(face).lookup_glyph_index(ch);
         if indice != 0 {
             return (face.index(), indice);

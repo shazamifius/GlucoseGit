@@ -156,7 +156,7 @@ pub fn x_to_offset(
             continue;
         }
         let face = fragment.face();
-        for (i, ch) in source[fragment.start..fragment.end].char_indices() {
+        for (i, ch) in crate::typography::signes::signes(&source[fragment.start..fragment.end]) {
             let w = typography.advance(ch, font, face);
             if x < at + w / 2.0 {
                 return fragment.start + i;

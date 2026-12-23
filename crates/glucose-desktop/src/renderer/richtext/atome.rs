@@ -118,14 +118,14 @@ impl Atomes {
     ) -> (f32, f32) {
         let (typo, corps) = outils;
         let (mut avance, mut largeur) = (0.0f32, 0.0f32);
-        for (i, ch) in texte[s..e].char_indices() {
+        for (i, ch) in crate::typography::signes::signes(&texte[s..e]) {
             let face = face_de(s + i);
             avance += self.avance(outils, s + i, (ch, face));
             if face.is_some() && !ch.is_whitespace() {
                 largeur = avance;
             }
         }
-        let lettres = texte[s..e].char_indices().map(|(i, ch)| {
+        let lettres = crate::typography::signes::signes(&texte[s..e]).map(|(i, ch)| {
             let face = face_de(s + i).filter(|_| self.autour(s + i).is_none());
             (ch, face)
         });

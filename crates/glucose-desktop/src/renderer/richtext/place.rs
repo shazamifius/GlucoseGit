@@ -158,7 +158,7 @@ impl Parcours<'_> {
             return;
         }
         let face = f.face();
-        for (i, ch) in self.source[f.start..f.end].char_indices() {
+        for (i, ch) in crate::typography::signes::signes(&self.source[f.start..f.end]) {
             let o = f.start + i;
             let dedans = self.dans_une_plage(o);
             // Tout bord de plage coupe : l'éclairage ne change qu'à un bord, et un fragment qui

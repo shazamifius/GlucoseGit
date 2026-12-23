@@ -138,16 +138,15 @@ pub fn visible<'a>(
     large: &dyn Fn(&str) -> f32,
     place: f32,
 ) -> (&'a str, &'a str) {
-    let debut = avant
-        .char_indices()
+    use glucose_core::text::lettres;
+    let debut = lettres(avant)
         .map(|(i, _)| i)
         .find(|&i| large(&avant[i..]) <= place)
         .unwrap_or(avant.len());
     let vu = &avant[debut..];
     let reste = &tout[avant.len()..];
-    let fin = reste
-        .char_indices()
-        .map(|(i, c)| i + c.len_utf8())
+    let fin = lettres(reste)
+        .map(|(i, l)| i + l.len())
         .take_while(|&i| large(vu) + large(&reste[..i]) <= place)
         .last()
         .unwrap_or(0);

@@ -9,6 +9,8 @@
 //! tous les zooms. `Typography::measure_text` additionne les avances des glyphes sans
 //! crénage, donc mesurer caractère par caractère est exact, et le coût est linéaire.
 
+use crate::typography::signes::signes;
+
 /// Découpe `body` en lignes d'au plus `max_width`, coupées de préférence aux espaces.
 ///
 /// `advance` reçoit **la position de l'octet** en plus du caractère : depuis le Markdown en
@@ -39,7 +41,7 @@ pub(crate) fn wrap_avec_atomes(
     // Dernier espace de la ligne courante : l'endroit où l'on préfère couper.
     let mut last_space: Option<usize> = None;
 
-    for (i, ch) in body.char_indices() {
+    for (i, ch) in signes(body) {
         let w = advance(i, ch);
         if colle(i) {
             width += w;
@@ -63,8 +65,7 @@ pub(crate) fn wrap_avec_atomes(
                 lines.push((line_start, sp));
                 line_start = sp + 1;
                 last_space = None;
-                width = body[line_start..i]
-                    .char_indices()
+                width = signes(&body[line_start..i])
                     .map(|(at, c)| advance(line_start + at, c))
                     .sum::<f32>();
                 // Ce qui reste après la coupe peut ne pas laisser place à ce qui vient — une
@@ -93,13 +94,12 @@ pub(crate) fn wrap_avec_atomes(
 /// description d'un plan du Storyboard — s'arrête au dernier caractère qui laisse place aux points
 /// de suspension. Linéaire, comme le découpage : chaque caractère se mesure une fois.
 pub(crate) fn tronquer(texte: &str, largeur: f32, avance: impl Fn(char) -> f32) -> String {
-    if texte.chars().map(&avance).sum::<f32>() <= largeur {
+    if signes(texte).map(|(_, c)| avance(c)).sum::<f32>() <= largeur {
         return texte.to_string();
     }
     let place = largeur - avance('…');
     let mut cumul = 0.0;
-    let fin = texte
-        .char_indices()
+    let fin = signes(texte)
         .find(|&(_, c)| {
             cumul += avance(c);
             cumul > place

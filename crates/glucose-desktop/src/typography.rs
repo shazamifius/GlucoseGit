@@ -59,6 +59,7 @@ pub(crate) mod coverage;
 mod detoure;
 mod ecran;
 mod encre;
+pub mod signes;
 pub use encre::{forme_grise, peindre_exact, Trace, LETTRE_LISIBLE};
 pub mod glyph;
 pub(crate) mod trace;
@@ -440,7 +441,7 @@ impl Typography {
         }
         let size = clamp_font_size(style.size);
         // La ligne de base porte la même phase pour toute la ligne (GLYPH-1) : `poser` la relit.
-        for ch in text.chars().filter(|&ch| ch != '\n') {
+        for (_, ch) in signes::signes(text).filter(|s| s.1 != '\n') {
             x += self.poser(
                 pixmap,
                 (ch, size, style.face),
@@ -505,7 +506,7 @@ impl Typography {
             .map(|m| m.new_line_size)
             .unwrap_or(size * 1.2);
         let mut width = 0.0;
-        for ch in text.chars() {
+        for (_, ch) in signes::signes(text) {
             if ch == '\n' {
                 continue;
             }

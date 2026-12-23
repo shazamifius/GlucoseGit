@@ -95,7 +95,10 @@ impl Typography {
         style: TextStyle,
     ) -> (Option<(Arrondi, Color)>, f32) {
         let corps = style.size.max(0.0);
-        let lettres = || text.chars().filter(|&c| c != '\n');
+        let lettres = || {
+            let signes = super::signes::signes(text).map(|(_, c)| c);
+            signes.filter(|&c| c != '\n')
+        };
         let (largeur, encre) = self.gris(lettres().map(|c| (c, Some(style.face))), corps);
         let boite = (x, y, largeur, corps);
         let forme = forme_grise(boite, (encre, largeur * corps), style.color);

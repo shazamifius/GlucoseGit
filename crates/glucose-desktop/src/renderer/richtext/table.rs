@@ -91,7 +91,7 @@ impl Cellule<'_> {
     /// minimum ne coupe aucun mot.
     fn largeurs(&self, outils: (&Typography, f32, TextMode)) -> (f32, f32) {
         let (mut mot, mut minimale, mut naturelle) = (0.0f32, 0.0f32, 0.0f32);
-        for (at, ch) in self.texte.char_indices() {
+        for (at, ch) in crate::typography::signes::signes(self.texte) {
             let a = self.avance(outils, at, ch);
             naturelle += a;
             mot = if ch == ' ' && !self.atomes.colle(at) {

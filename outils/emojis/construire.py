@@ -1,6 +1,6 @@
 """**Construire les polices d'émojis de Glucose** (EMOJI-2, fiche 125, `decisions/18`).
 
-    python3 -I construire.py <travail> <noto> <couleur.ttf> <reste.ttf>
+    python3 -I construire.py <travail> <noto> <couleur.ttf> <reste.ttf> <composes.txt>
 
 * `<travail>` : un dossier à soi (la source téléchargée, la construction de nanoemoji) ;
 * `<noto>` : `outils/emojis/NotoEmoji-Regular.ttf`, la police monochrome d'avant (EMOJI-1, `decisions/10`) —
@@ -8,7 +8,11 @@
 * `<couleur.ttf>` : l'écrite, Twemoji 17 en **COLRv0** — chaque émoji, une pile de glyphes ordinaires
   chacun d'une couleur de la palette ;
 * `<reste.ttf>` : l'écrite, **ce que Twemoji n'a pas**, tiré de Noto (le cadre de touche U+20E3, les
-  joints et sélecteurs invisibles) — monochrome, à l'encre du texte, comme aujourd'hui.
+  joints et sélecteurs invisibles) — monochrome, à l'encre du texte, comme aujourd'hui ;
+* `<composes.txt>` : l'écrite, **les émojis faits de plusieurs caractères** (une famille, un drapeau, un
+  ton de peau), un par ligne, dans l'ordre. Glucose pose un caractère à la fois, sans moteur de mise en
+  forme : le n-ième dessin répond donc au caractère d'usage privé U+F0000 + n, et `typography/signes.rs`
+  met ce caractère à la place de la suite.
 
 Rien n'est choisi à la main : la source est épinglée par son empreinte ; l'em, l'avance, la montante
 et la descendante sont celles de Noto ; l'échelle et le centre sont ceux du 😀 de Noto, pour qu'un
@@ -27,6 +31,7 @@ import urllib.request
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 from fontTools.ttLib.tables.C_P_A_L_ import Color
 from picosvg.svg import SVG
 
@@ -37,6 +42,7 @@ ADRESSE = f"https://github.com/jdecked/twemoji/archive/refs/tags/v{VERSION}.tar.
 EMPREINTE = "a0855654b633045ae2337537e77f1bb4361162f7fcd910e613eaab1d6d9c5fca"
 SOURIRE = 0x1F600  # 😀 : la mesure commune aux deux polices
 SELECTEUR = 0xFE0F  # le sélecteur « en émoji », que Twemoji garde dans certains noms
+COMPOSES = 0xF0000  # le premier caractère d'usage privé des émojis composés ; le même dans `signes.rs`
 
 # **Le papier et l'encre d'un texte de Glucose** (`theme.rs` : `card_paper`, `card_body`) : la palette
 # du fond sombre se construit pour eux (EMOJI-3, fiche 126), et l'épreuve EMOJI-3 du bureau vérifie
@@ -147,27 +153,52 @@ def la_source(travail):
     return os.path.join(racine, "assets", "svg"), os.path.join(racine, "LICENSE-GRAPHICS")
 
 
-def les_dessins_seuls(svg, travail):
-    """**Un émoji par caractère** : Glucose dessine caractère par caractère, sans moteur de mise en
-    forme (`decisions/10`) — une séquence (famille, drapeau, ton de peau) ne serait jamais appelée."""
+def les_dessins(svg, travail):
+    """Chaque dessin, rangé par la suite de caractères qui l'appelle, sélecteurs ôtés."""
     choisis = os.path.join(travail, "choisis")
     os.makedirs(choisis, exist_ok=True)
     pris = {}
     for nom in sorted(os.listdir(svg)):
-        parts = [int(p, 16) for p in nom[:-4].split("-") if int(p, 16) != SELECTEUR]
-        if len(parts) == 1 and not usage_prive(parts[0]):
-            cible = os.path.join(choisis, f"{parts[0]:x}.svg")
+        suite = tuple(p for p in (int(x, 16) for x in nom[:-4].split("-")) if p != SELECTEUR)
+        if suite and not any(usage_prive(p) for p in suite):
+            cible = os.path.join(choisis, "-".join(f"{p:x}" for p in suite) + ".svg")
             with open(os.path.join(svg, nom), encoding="utf-8") as f:
                 dessin = au_carre(f.read())
             # Réécrit seulement s'il change : ninja garde alors ce qu'il a déjà fait.
             if not os.path.exists(cible) or open(cible, encoding="utf-8").read() != dessin:
                 with open(cible, "w", encoding="utf-8") as f:
                     f.write(dessin)
-            pris[parts[0]] = cible
+            pris[suite] = cible
+    gardes = set(pris.values())
     for nom in os.listdir(choisis):
-        if os.path.join(choisis, nom) not in pris.values():
+        if os.path.join(choisis, nom) not in gardes:
             os.remove(os.path.join(choisis, nom))
     return pris
+
+
+def donner_un_caractere_aux_composes(police, pris):
+    """**Un caractère par dessin composé.** nanoemoji les écrit en ligatures, que seul un moteur de mise
+    en forme sait suivre : chacun reçoit son caractère d'usage privé, et les ligatures s'en vont, avec les
+    caractères vides qui ne servaient qu'à elles (le « 1 » d'une touche, le joint). Rend les suites."""
+    cmap = police.getBestCmap()
+    par_nom = {g: cp for cp, g in cmap.items()}
+    composes = {}
+    for recherche in police["GSUB"].table.LookupList.Lookup:
+        for table in recherche.SubTable:
+            table = getattr(table, "ExtSubTable", table)
+            for premier, ligatures in table.ligatures.items():
+                for l in ligatures:
+                    composes[tuple(par_nom[g] for g in [premier, *l.Component])] = l.LigGlyph
+    suites = sorted(composes)
+    if suites != sorted(s for s in pris if len(s) > 1):
+        sys.exit("les ligatures de la police ne sont pas les suites de la source")
+    del police["GSUB"]
+    garde = {cp: g for cp, g in cmap.items() if (cp,) in pris}
+    garde.update((COMPOSES + n, composes[s]) for n, s in enumerate(suites))
+    table = CmapSubtable.newSubtable(12)
+    table.platformID, table.platEncID, table.language, table.cmap = 3, 10, 0, garde
+    police["cmap"].tables = [table]
+    return suites
 
 
 def au_carre(dessin):
@@ -273,8 +304,8 @@ def la_palette_du_fond_sombre(police):
 
 
 def construire_la_couleur(pris, travail, metriques, transformation, sortie):
-    """nanoemoji écrit son plan ; ninja l'exécute à deux tâches, pour ne pas étouffer la machine
-    (la règle des compilations bornées, `outils/borne.sh`)."""
+    """nanoemoji écrit son plan ; ninja l'exécute sur la moitié des cœurs, pour laisser l'autre à la
+    machine. Rend les suites des émojis composés, dans l'ordre de leurs caractères."""
     em, avance, montante, descendante = metriques
     construction = os.path.join(travail, "construction")
     os.makedirs(construction, exist_ok=True)
@@ -289,11 +320,13 @@ def construire_la_couleur(pris, travail, metriques, transformation, sortie):
     # La police s'écrit à chaque fois (son heure est celle de la source, que ninja ne voit pas).
     if os.path.exists(os.path.join(construction, nom)):
         os.remove(os.path.join(construction, nom))
-    subprocess.run(["ninja", "-j", "2", "-C", construction], check=True, cwd=travail)
+    subprocess.run(["ninja", "-j", str(max(1, os.cpu_count() // 2)), "-C", construction], check=True, cwd=travail)
     police = TTFont(os.path.join(construction, nom))
+    suites = donner_un_caractere_aux_composes(police, pris)
     touches = la_palette_du_fond_sombre(police)
     attribuer(police, len(touches))
     police.save(sortie)
+    return suites
 
 
 def attribuer(police, eclaircis):
@@ -304,7 +337,7 @@ def attribuer(police, eclaircis):
         (0, "Twemoji graphics Copyright 2019-2026 Twitter, Inc and other contributors "
             "(github.com/jdecked/twemoji). Converted to COLRv0 for Glucose."),
         (13, "Twemoji graphics licensed under CC-BY 4.0; converted to a COLRv0 font by "
-             "nanoemoji, scaled to the metrics of Noto Emoji, one glyph per character; "
+             "nanoemoji, scaled to the metrics of Noto Emoji, one glyph per character or sequence; "
              f"a second palette, for dark backgrounds, lightens the {eclaircis} glyphs "
              "that no colour would show there."),
         (14, "https://creativecommons.org/licenses/by/4.0/"),
@@ -390,16 +423,23 @@ def verifier_le_fond_sombre(police, cmap):
     return fautes
 
 
+def ecrire_les_composes(suites, sortie):
+    """Une suite par ligne, sans sélecteur ; le rang d'une ligne est celui de son caractère."""
+    with open(sortie, "w", encoding="utf-8", newline="\n") as f:
+        f.writelines("".join(map(chr, s)) + "\n" for s in suites)
+
+
 def main():
-    travail, noto, couleur, reste = (os.path.abspath(a) for a in sys.argv[1:5])
+    travail, noto, couleur, reste, composes = (os.path.abspath(a) for a in sys.argv[1:6])
     os.makedirs(travail, exist_ok=True)
     svg, licence = la_source(travail)
-    pris = les_dessins_seuls(svg, travail)
-    metriques, transformation, boite = la_mesure(noto, pris[SOURIRE])
-    print(f"{len(pris)} dessins seuls ; em {metriques[0]}, avance {metriques[1]}, "
+    pris = les_dessins(svg, travail)
+    metriques, transformation, boite = la_mesure(noto, pris[(SOURIRE,)])
+    print(f"{len(pris)} dessins ; em {metriques[0]}, avance {metriques[1]}, "
           f"montante {metriques[2]}, descendante {metriques[3]} ; 😀 de Noto {boite} ; {transformation}")
-    construire_la_couleur(pris, travail, metriques, transformation, couleur)
-    construire_le_reste(noto, set(pris), reste)
+    suites = construire_la_couleur(pris, travail, metriques, transformation, couleur)
+    ecrire_les_composes(suites, composes)
+    construire_le_reste(noto, {s[0] for s in pris if len(s) == 1}, reste)
     shutil.copyfile(licence, os.path.join(os.path.dirname(couleur), "LICENSE-Twemoji-graphics.txt"))
     fautes = verifier(noto, couleur, reste)
     for faute in fautes:

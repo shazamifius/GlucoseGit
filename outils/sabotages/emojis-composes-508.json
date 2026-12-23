@@ -1,0 +1,218 @@
+[
+ {
+  "nom": "508 — les drapeaux s'enchaînent sans fin",
+  "fichier": "crates/glucose-core/src/text/lettre.rs",
+  "avant": "attend_un_drapeau = false;",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_lettre_"
+  ]
+ },
+ {
+  "nom": "508 — deux lettres se joignent",
+  "fichier": "crates/glucose-core/src/text/lettre.rs",
+  "avant": "(dessin && avant == JOINT && est_un_dessin(c))",
+  "apres": "(avant == JOINT)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_lettre_"
+  ]
+ },
+ {
+  "nom": "508 — le début se cherche sans remonter les drapeaux",
+  "fichier": "crates/glucose-core/src/text/lettre.rs",
+  "avant": "|| (est_un_demi_drapeau(c) && est_un_demi_drapeau(avant))",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_lettre_"
+  ]
+ },
+ {
+  "nom": "508 — une ligne prend l'accent de la suivante",
+  "fichier": "crates/glucose-core/src/text/lettre.rs",
+  "avant": "if !suit || premier == '\\n' {",
+  "apres": "if !suit {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_lettre_"
+  ]
+ },
+ {
+  "nom": "508 — un mot s'arrête au milieu d'une famille",
+  "fichier": "crates/glucose-core/src/text/selection.rs",
+  "avant": "Direction::Forward if debut < at => lettre::fin_de_lettre(text, debut),",
+  "apres": "Direction::Forward if debut < at => at,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_lettre_"
+  ]
+ },
+ {
+  "nom": "508 — le sélecteur change la suite",
+  "fichier": "crates/glucose-desktop/src/typography/signes.rs",
+  "avant": "match suite.contains(SELECTEUR) {",
+  "apres": "match suite.is_empty() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ },
+ {
+  "nom": "508 — la liste et la police sont décalées",
+  "fichier": "crates/glucose-desktop/src/typography/signes.rs",
+  "avant": "char::from_u32(PREMIER + u32::try_from(rang).ok()?)",
+  "apres": "char::from_u32(PREMIER + 1 + u32::try_from(rang).ok()?)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ },
+ {
+  "nom": "508 — un caractère privé se déguise en drapeau",
+  "fichier": "crates/glucose-desktop/src/typography/signes.rs",
+  "avant": "    if c as u32 >= PREMIER {",
+  "apres": "    if c as u32 >= PREMIER && c == ' ' {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ },
+ {
+  "nom": "508 — une suite inconnue perd ses caractères",
+  "fichier": "crates/glucose-desktop/src/typography/signes.rs",
+  "avant": "self.separes = fin;",
+  "apres": "self.ou = fin;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ },
+ {
+  "nom": "508 — une ligne se coupe dans une famille",
+  "fichier": "crates/glucose-desktop/src/renderer/wrap.rs",
+  "avant": "for (i, ch) in signes(body) {",
+  "apres": "for (i, ch) in body.char_indices() {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ },
+ {
+  "nom": "508 — un mot tronqué coupe une famille",
+  "fichier": "crates/glucose-desktop/src/renderer/wrap.rs",
+  "avant": "    let fin = signes(texte)\n",
+  "apres": "    let fin = texte\n        .char_indices()\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ },
+ {
+  "nom": "508 — le cœur demandé en émoji reste une lettre",
+  "fichier": "crates/glucose-desktop/src/typography/choix.rs",
+  "avant": "Some(indice) => (COULEUR, indice),\n                None => self.choix(signe, face),",
+  "apres": "_ => self.choix(signe, face),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_signes_"
+  ]
+ }
+]

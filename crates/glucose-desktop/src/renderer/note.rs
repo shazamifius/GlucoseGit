@@ -235,9 +235,8 @@ fn draw_paper_gris(
         if y + layout.line_height > floor + 1e-3 {
             break;
         }
-        let lettres = paper.text[start..end]
-            .chars()
-            .map(|c| (c, Some(Face::Regular)));
+        let lettres = crate::typography::signes::signes(&paper.text[start..end])
+            .map(|(_, c)| (c, Some(Face::Regular)));
         let (largeur, encre) = ctx.typography.gris(lettres, STICKY_FONT);
         let boite = (at.0 + layout.pad, y, largeur * zoom, layout.line_height);
         let place = largeur * layout.line_height / zoom;

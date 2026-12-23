@@ -43,7 +43,8 @@ pub fn layout_brut(
                 fausse: false,
                 ton: None,
             });
-            let lettres = paragraphe[s..e].chars().map(|ch| (ch, Some(face)));
+            let lettres = crate::typography::signes::signes(&paragraphe[s..e])
+                .map(|(_, ch)| (ch, Some(face)));
             let (largeur, encre) = typography.gris(lettres, bx.body);
             out.lines.push(VisualLine {
                 start,

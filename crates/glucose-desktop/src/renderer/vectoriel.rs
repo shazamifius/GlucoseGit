@@ -139,7 +139,7 @@ pub(crate) trait Vectoriel {
         self.groupe(texte, style.color);
         let mut plume = x;
         let polices = crate::typography::toutes_les_polices();
-        for ch in texte.chars().filter(|&ch| ch != '\n') {
+        for (_, ch) in crate::typography::signes::signes(texte).filter(|s| s.1 != '\n') {
             // Un émoji pose ses couches, chacune dans un groupe de sa couleur (EMOJI-2) ; une
             // lettre, son glyphe, à l'encre de la ligne.
             for couche in typographie.couches(ch, style.face).iter() {

@@ -27,6 +27,7 @@
 //! langue à alphabet, et qui se lisent en dix lignes au lieu d'une table de six cents entrées.
 //! Le jour où le thaï comptera, ce sera un remplacement local, derrière [`class_of`].
 
+use super::lettre;
 use std::cmp::Ordering;
 
 /// À quelle famille appartient un caractère, pour le découpage en mots.
@@ -171,30 +172,38 @@ fn nearest_boundary(text: &str, offset: usize) -> usize {
     at
 }
 
-/// La frontière de caractère qui précède `offset`, ou `0`.
-pub fn prev_char(text: &str, offset: usize) -> usize {
+/// Le début du caractère qui précède `offset`, ou `0`.
+fn char_d_avant(text: &str, offset: usize) -> usize {
     let at = nearest_boundary(text, offset);
-    if at == 0 {
-        return 0;
-    }
-    let mut prev = at - 1;
-    while prev > 0 && !text.is_char_boundary(prev) {
-        prev -= 1;
-    }
-    prev
+    nearest_boundary(text, at.saturating_sub(1))
 }
 
-/// La frontière de caractère qui suit `offset`, ou la fin du texte.
-pub fn next_char(text: &str, offset: usize) -> usize {
+/// La fin du caractère qui commence à `offset`, ou celle du texte.
+fn char_d_apres(text: &str, offset: usize) -> usize {
     let at = nearest_boundary(text, offset);
-    if at >= text.len() {
-        return text.len();
+    at + char_at(text, at).map_or(0, char::len_utf8)
+}
+
+/// La frontière entre deux lettres qui précède `offset`, ou `0` : une famille d'émojis se franchit
+/// d'un pas ([`lettre`]).
+pub fn prev_char(text: &str, offset: usize) -> usize {
+    lettre::debut_de_lettre(text, char_d_avant(text, offset))
+}
+
+/// La frontière entre deux lettres qui suit `offset`, ou la fin du texte.
+pub fn next_char(text: &str, offset: usize) -> usize {
+    let at = lettre::debut_de_lettre(text, nearest_boundary(text, offset));
+    lettre::fin_de_lettre(text, at)
+}
+
+/// Où se pose un parcours de caractères qui s'arrête en `at` : jamais au milieu d'une lettre. Vers
+/// la fin du texte, il prend la lettre entière ; vers le début, aussi.
+fn hors_d_une_lettre(text: &str, at: usize, dir: Direction) -> usize {
+    let debut = lettre::debut_de_lettre(text, at);
+    match dir {
+        Direction::Forward if debut < at => lettre::fin_de_lettre(text, debut),
+        _ => debut,
     }
-    let mut next = at + 1;
-    while next < text.len() && !text.is_char_boundary(next) {
-        next += 1;
-    }
-    next
 }
 
 /// Le caractère qui précède `offset`, s'il existe.
@@ -229,15 +238,15 @@ pub fn move_offset(text: &str, from: usize, motion: Motion, dir: Direction) -> u
 fn word_backward(text: &str, from: usize) -> usize {
     let mut at = nearest_boundary(text, from);
     while at > 0 && char_before(text, at).map(class_of) == Some(CharClass::Space) {
-        at = prev_char(text, at);
+        at = char_d_avant(text, at);
     }
     let Some(class) = char_before(text, at).map(class_of) else {
         return at;
     };
     while at > 0 && char_before(text, at).map(class_of) == Some(class) {
-        at = prev_char(text, at);
+        at = char_d_avant(text, at);
     }
-    at
+    hors_d_une_lettre(text, at, Direction::Backward)
 }
 
 /// Le début du mot suivant : la classe courante se franchit, puis les espaces.
@@ -249,7 +258,7 @@ fn word_forward(text: &str, from: usize) -> usize {
     if let Some(class) = char_at(text, at).map(class_of) {
         if class != CharClass::Space {
             while at < text.len() && char_at(text, at).map(class_of) == Some(class) {
-                at = next_char(text, at);
+                at = char_d_apres(text, at);
             }
         }
     }
@@ -257,9 +266,9 @@ fn word_forward(text: &str, from: usize) -> usize {
     // arrêt, `Ctrl+→` traverserait les paragraphes sans jamais se poser sur la ligne vide
     // qui les sépare, et il deviendrait impossible d'y écrire.
     while matches!(char_at(text, at), Some(' ') | Some('\t')) {
-        at = next_char(text, at);
+        at = char_d_apres(text, at);
     }
-    at
+    hors_d_une_lettre(text, at, Direction::Forward)
 }
 
 /// Le début de la ligne logique qui porte `offset`.
@@ -291,13 +300,16 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
     };
     let mut start = at;
     while start > 0 && char_before(text, start).map(class_of) == Some(class) {
-        start = prev_char(text, start);
+        start = char_d_avant(text, start);
     }
     let mut end = at;
     while end < text.len() && char_at(text, end).map(class_of) == Some(class) {
-        end = next_char(text, end);
+        end = char_d_apres(text, end);
     }
-    (start, end)
+    (
+        hors_d_une_lettre(text, start, Direction::Backward),
+        hors_d_une_lettre(text, end, Direction::Forward),
+    )
 }
 
 /// Les bornes du paragraphe qui porte `offset` — ce qu'un triple-clic sélectionne.

@@ -32,10 +32,12 @@
 pub mod block;
 pub mod code;
 pub mod inline;
+pub mod lettre;
 pub mod selection;
 
 pub use block::{blocks, Block, BlockKind};
 pub use inline::inline_spans;
+pub use lettre::lettres;
 pub use selection::{Direction, Motion, Selection};
 
 /// Les emphases d'un fragment de texte, cumulables.

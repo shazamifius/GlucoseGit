@@ -464,14 +464,18 @@ fn dire_qu_il_est_vide(p: &mut impl Surface, at: (f32, f32), layout: &Layout, sc
 
 /// Tronque un titre à `max` caractères, ellipse comprise.
 ///
-/// Le compte porte sur les **caractères** et non sur les octets : un titre accentué serait
-/// coupé au milieu d'un caractère par une troncature sur les octets, et la chaîne cesserait
-/// d'être du texte.
+/// Le compte porte sur les **lettres** ([`glucose_core::text::lettre`]) : un titre qui finit par une
+/// famille d'émojis la garde ou la perd entière.
 pub(crate) fn truncate(s: &str, max: usize) -> String {
-    if s.chars().count() <= max {
+    use glucose_core::text::lettres;
+    if lettres(s).count() <= max {
         return s.to_string();
     }
-    s.chars().take(max.saturating_sub(1)).collect::<String>() + "…"
+    lettres(s)
+        .take(max.saturating_sub(1))
+        .map(|(_, l)| l)
+        .collect::<String>()
+        + "…"
 }
 
 #[cfg(test)]

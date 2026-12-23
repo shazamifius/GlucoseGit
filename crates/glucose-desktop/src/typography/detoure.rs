@@ -47,7 +47,7 @@ impl Typography {
         let out_b = outline_color.blue() * 255.0;
         let out_a = outline_color.alpha();
 
-        for ch in text.chars() {
+        for (_, ch) in super::signes::signes(text) {
             if ch == '\n' {
                 continue;
             }
@@ -118,7 +118,7 @@ impl Typography {
     fn mesurer_la_ligne(&self, text: &str, size: f32, face: Face) -> LigneDetouree {
         let (mut g, mut h, mut d, mut b) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
         let mut plume = 0.0;
-        for ch in text.chars().filter(|&ch| ch != '\n') {
+        for (_, ch) in super::signes::signes(text).filter(|s| s.1 != '\n') {
             let m = self.metriques(self.choix(ch, face), size);
             g = g.min(plume + m.xmin as f32);
             d = d.max(plume + m.xmin as f32 + m.width as f32);

@@ -28,12 +28,12 @@ pub fn tenir(texte: &str, place: f32, large: &dyn Fn(&str) -> f32) -> String {
         return texte.to_string();
     }
     let mut fin = 0;
-    for (i, c) in texte.char_indices() {
-        let essai = format!("{}…", &texte[..i + c.len_utf8()]);
+    for (i, l) in glucose_core::text::lettres(texte) {
+        let essai = format!("{}…", &texte[..i + l.len()]);
         if large(&essai) > place {
             break;
         }
-        fin = i + c.len_utf8();
+        fin = i + l.len();
     }
     format!("{}…", &texte[..fin])
 }
