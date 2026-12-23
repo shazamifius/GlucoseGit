@@ -162,7 +162,10 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
 - **Un cadre juridique** : aucun accord de sous-traitance des données (RGPD), aucun délai de réponse promis.
 - **L'effacement d'un canevas partagé** : le relais garde ses gestes chiffrés sans limite de durée. On peut
   fermer la salle aux nouveaux venus, pas encore l'effacer.
-- **Des constructions reproductibles** : nous n'avons pas vérifié que deux compilations donnent le même fichier.
+- **Des constructions reproductibles, en partie** : pour Linux et Windows, deux compilations du même commit,
+  sur deux machines neuves et dans deux dossiers différents, donnent le même programme, à l'octet près (vérifié
+  le 23 décembre 2026 ; tout le monde peut le refaire : `.github/workflows/reproductible.yml`). Nous ne l'avons
+  pas vérifié pour les installeurs et les paquets qui le contiennent, ni pour macOS et Android.
 
 Une question, un manque dans cette page : les
 [Discussions](https://github.com/shazamifius/GlucoseGit/discussions).
