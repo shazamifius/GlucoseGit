@@ -43,22 +43,39 @@ impl Faux {
     fn servir(&self) {
         let mut c = self.0.lock().unwrap();
         if let Some(dernier) = std::mem::take(&mut c.file).pop() {
-            c.tient = dernier;
+            c.tient = au_tampon(dernier);
         }
     }
     /// L'utilisateur tape, ou une suggestion réécrit : le clavier tient un autre état.
     fn taper(&self, texte: &str, curseur: usize) {
-        self.0.lock().unwrap().tient = EtatDuClavier {
+        self.0.lock().unwrap().tient = au_tampon(EtatDuClavier {
             texte: texte.into(),
             selection: (curseur, curseur),
             composition: None,
-        };
+        });
     }
     fn tient(&self) -> EtatDuClavier {
         self.0.lock().unwrap().tient.clone()
     }
     fn sorti(&self) -> bool {
         self.0.lock().unwrap().sorti
+    }
+}
+
+/// Le tampon de `GameTextInput` : 65 536 octets de l'UTF-8 de Java, zéro final compris. Ce qui n'y
+/// tient pas se relit vide (vu au téléphone virtuel).
+fn au_tampon(etat: EtatDuClavier) -> EtatDuClavier {
+    let java: usize = (etat.texte.chars())
+        .map(|c| match c {
+            '\0' => 2,
+            c if c.len_utf8() == 4 => 6,
+            c => c.len_utf8(),
+        })
+        .sum();
+    if java < 65_536 {
+        etat
+    } else {
+        EtatDuClavier::default()
     }
 }
 
@@ -364,3 +381,5 @@ fn test_recents_2_le_clavier_attend_qu_on_touche_le_champ() {
     assert!(faux.sorti(), "touché, le champ le sort");
     assert!(app.ui.question.is_some(), "et la palette attend toujours");
 }
+
+mod longs;
