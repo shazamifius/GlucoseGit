@@ -39,6 +39,7 @@
 
 pub mod bytes;
 pub mod container;
+pub mod excalidraw;
 pub mod histoire;
 pub mod inflate;
 pub mod json_canvas;

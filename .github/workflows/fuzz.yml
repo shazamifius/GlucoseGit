@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cible: [automerge_tauri, json_tauri, canevas, fichier_glucose, geste, dbus, image, miniature]
+        cible: [automerge_tauri, json_tauri, canevas, excalidraw, fichier_glucose, geste, dbus, image, miniature]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

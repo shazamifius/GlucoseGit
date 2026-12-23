@@ -253,6 +253,68 @@ fn des_canevas_abimes_ne_font_jamais_paniquer() {
     assert!(lus > 1_000, "seulement {lus} canevas relus : tourne à vide");
 }
 
+/// **Un dessin d'Excalidraw abîmé** (fiche 522) : celui d'un inconnu. Lu, ses noms sont uniques, chaque
+/// flèche et chaque membrane tiennent à ce qui existe, et rien n'est posé hors du monde.
+#[test]
+fn des_dessins_abimes_ne_font_jamais_paniquer() {
+    use glucose_core::persist::excalidraw::{self, Mesure, Mesures};
+    let mesures = Mesures {
+        note: Mesure {
+            corps: 13.0,
+            ligne: 16.9,
+            marge: (10.0, 10.0),
+        },
+        texte: Mesure {
+            corps: 14.0,
+            ligne: 19.6,
+            marge: (24.0, 16.0),
+        },
+    };
+    let lire = |t: &str| excalidraw::lire(t, mesures, str::to_string);
+    let bon = include_str!("../../../fuzz/graines/excalidraw/dessin.excalidraw");
+    assert!(lire(bon).is_ok(), "témoin : le dessin intact se lit");
+    let mut h = Hasard(graine(0x9FB2_1C65_1E98_DF25));
+    let mut lus = 0;
+    for _ in 0..tours(40_000) {
+        let o = abimer(&mut h, bon.as_bytes().to_vec());
+        let Ok(c) = lire(&String::from_utf8_lossy(&o)) else {
+            continue;
+        };
+        lus += 1;
+        let notes = &c.tableau.annotations;
+        let mut noms = std::collections::HashSet::new();
+        let images = c.dedans.iter().map(|d| d.image.id.as_str());
+        assert!(
+            (notes.iter().map(|a| a.id()).chain(images)).all(|n| noms.insert(n)),
+            "un nom double"
+        );
+        let dans = c.dedans.iter().map(|d| d.image.membrane_id.as_deref());
+        for m in notes.iter().map(|a| a.membrane_id()).chain(dans).flatten() {
+            assert!(noms.contains(m), "une membrane qui n'est pas là");
+        }
+        for r in notes.iter().filter_map(|a| a.rect()) {
+            let monde = glucose_core::monde::MONDE;
+            let bords = [r.left, r.top, r.right(), r.bottom()];
+            assert!(
+                bords.iter().all(|n| n.abs() <= monde),
+                "hors du monde : {r:?}"
+            );
+        }
+        for a in notes {
+            if let glucose_core::types::Annotation::Arrow {
+                source_id,
+                target_id,
+                ..
+            } = a
+            {
+                let bouts = [source_id, target_id].into_iter().flatten();
+                assert!(bouts.into_iter().all(|b| noms.contains(b.as_str())));
+            }
+        }
+    }
+    assert!(lus > 1_000, "seulement {lus} dessins relus : tourne à vide");
+}
+
 #[test]
 fn des_documents_et_des_gestes_abimes_ne_font_jamais_paniquer() {
     let fichier = persist::decode(include_bytes!("persist_fixture/riche-v5.glucose"))
