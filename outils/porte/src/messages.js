@@ -20,8 +20,6 @@ export function lireUnMessage(texte) {
   if (m?.t === "geste" && scelle && LOCAL.test(m.l ?? "")) return { t: "geste", l: m.l, o: m.o };
   // L'administrateur ferme la salle, ou fixe l'heure de fin du lien (ms Unix) ; la salle vérifie son grade.
   if (m?.t === "fermer") return { t: "fermer" };
-  // Il efface la salle pour de bon (fiche 503) : le même grade.
-  if (m?.t === "effacer") return { t: "effacer" };
   if (m?.t === "expire" && Number.isSafeInteger(m.a) && m.a > 0) return { t: "expire", a: m.a };
   // Les appareils (fiche 262) : chacun dit son nom scellé ; l'administrateur liste et ferme.
   if (m?.t === "moi" && scelle && m.o.length <= 1024) return { t: "moi", o: m.o };
