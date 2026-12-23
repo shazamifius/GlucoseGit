@@ -50,6 +50,14 @@ jobs:
             echo "== la carte imitée, tour $tour"
             GLUCOSE_CARTE=rapide bash outils/mesurer_sans_carte.sh "$exe" "$RUNNER_TEMP/tableau.glucose" "$RUNNER_TEMP/imitee-$tour"
           done | tee "$RUNNER_TEMP/resultat.txt"
+      - name: Le repos, sur un vrai Windows
+        if: always() && runner.os == 'Windows'
+        run: pwsh outils/repos_windows.ps1 "$PWD/target/release/glucose-desktop.exe" "$RUNNER_TEMP/repos" | tee -a "$RUNNER_TEMP/resultat.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && runner.os == 'Windows'
+        with:
+          name: repos-windows
+          path: ${{ runner.temp }}/repos/*.png
       - name: Le résultat, en résumé
         if: always()
         run: |
