@@ -17,7 +17,7 @@
 
 **Ce qui est réparé**
 
-* **Un rideau personnel ne part plus chez les autres.** Dans un canevas partagé, une membrane et son rideau créés sans réseau, puis retirés par `Ctrl+Z` au retour, laissaient derrière eux un onglet, que les autres pouvaient recevoir.
+* **Dans un canevas partagé, un rideau personnel pouvait partir chez les autres participants**, dans un cas rare, après un travail sans réseau. C'est réparé : si vous partagez des canevas, mettez à jour tous vos appareils.
 
 **À essayer, si vous le pouvez** : coller l'adresse d'un de vos tableaux Pinterest dans Glucose.
 
