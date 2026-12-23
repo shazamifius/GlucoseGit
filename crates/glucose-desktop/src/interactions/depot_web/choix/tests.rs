@@ -272,12 +272,15 @@ fn choix_523_ce_qu_il_a_ecrit_ou_efface_ne_se_remplace_pas() {
     app.store.ecrire_le_texte(&board, &texte, "mes mots");
     app.store.select_annotation(texte.clone(), false);
     assert!(barre(&app).is_empty());
-    let mut app = self::app(riche);
-    coller(&mut app);
-    let texte = app.ui.pages[0].texte.clone();
-    app.store.remove_annotations(&board, &[&texte]);
-    attendre(&mut app);
-    assert_eq!(compte(&app), (0, vec![], 0));
+    // Une page, ou une adresse qui se révèle être celle d'une image : l'une et l'autre ont leur chemin.
+    for recherche in [riche, une_seule] {
+        let mut app = self::app(recherche);
+        coller(&mut app);
+        let texte = app.ui.pages[0].texte.clone();
+        app.store.remove_annotations(&board, &[&texte]);
+        attendre(&mut app);
+        assert_eq!(compte(&app), (0, vec![], 0));
+    }
 }
 
 /// **Le dernier choix se retient**, d'une adresse à l'autre et d'un lancement à l'autre. « Lien » ne contacte plus

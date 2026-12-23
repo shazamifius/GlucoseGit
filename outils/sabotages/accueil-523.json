@@ -223,5 +223,20 @@
    "--",
    "accueil_523"
   ]
+ },
+ {
+  "nom": "525 — sortir de la carte la laisse large",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "            (true, false) => largeur_libre(mesure, &texte, mode),",
+  "apres": "            (true, false) => rect.width,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "accueil_523"
+  ]
  }
 ]
