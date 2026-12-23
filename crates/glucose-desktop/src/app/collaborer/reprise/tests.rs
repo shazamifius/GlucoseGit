@@ -39,7 +39,11 @@ fn document_partage(d: &Path) -> (GlucoseApp, PathBuf, Code) {
 }
 
 /// Le même, par ce fil.
-fn document_partage_par(d: &Path, lien: lien::Lien, code: Code) -> (GlucoseApp, PathBuf, Code) {
+pub(in crate::app::collaborer) fn document_partage_par(
+    d: &Path,
+    lien: lien::Lien,
+    code: Code,
+) -> (GlucoseApp, PathBuf, Code) {
     let chemin = d.join("partagé.glucose");
     let mut app = lancer(d);
     noter(&mut app, "c1", "à plusieurs");
@@ -84,7 +88,10 @@ fn arrive(app: &mut GlucoseApp, n: u64, id: &str) {
 }
 
 /// Le geste que Bob fait chez lui, dans le même canevas : il pose un texte.
-fn geste_de_bob(projet: &glucose_core::types::Project, id: &str) -> GestePartage {
+pub(in crate::app::collaborer) fn geste_de_bob(
+    projet: &glucose_core::types::Project,
+    id: &str,
+) -> GestePartage {
     let mut bob = glucose_core::store::Store::new("bob");
     bob.load_project(projet.clone());
     assert!(bob.rejoindre("b0b", true, 1));
@@ -98,12 +105,12 @@ fn geste_de_bob(projet: &glucose_core::types::Project, id: &str) -> GestePartage
     }
 }
 
-fn souvenir(d: &Path, chemin: &Path) -> Option<Souvenir> {
+pub(in crate::app::collaborer) fn souvenir(d: &Path, chemin: &Path) -> Option<Souvenir> {
     lire(&d.join(FICHIER), &chemin.display().to_string())
 }
 
 /// Le document de ce dossier, relancé : il revient dans sa salle, s'il y était.
-fn relancer(d: &Path) -> GlucoseApp {
+pub(in crate::app::collaborer) fn relancer(d: &Path) -> GlucoseApp {
     let mut relance = lancer(d);
     relance.retrouver_le_travail(None);
     relance.reprendre_le_canevas_partage();

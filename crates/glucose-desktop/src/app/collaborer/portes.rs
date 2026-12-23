@@ -8,8 +8,8 @@
 //! par [`GlucoseApp::repondre_a_collaborer`], « Retour » remonte.
 
 use super::{
-    acces, appareils, changer, limiter, photos, CanevasPartage, COPIER_ADMIN, COPIER_ECRIRE,
-    COPIER_LIRE, NOMMER, PORTE, QUITTER,
+    acces, appareils, changer, effacer, limiter, photos, CanevasPartage, COPIER_ADMIN,
+    COPIER_ECRIRE, COPIER_LIRE, NOMMER, PORTE, QUITTER,
 };
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
@@ -54,6 +54,7 @@ impl GlucoseApp {
                 }
                 if cp.code.peut_administrer() {
                     liste.push(choix("Limiter le lien…", limiter::LIMITER));
+                    liste.push(choix("Effacer ce canevas du relais…", effacer::EFFACER));
                 }
                 liste.push(choix("Quitter le partage", QUITTER));
                 (self.etat_du_partage(cp), liste)
@@ -157,6 +158,7 @@ impl GlucoseApp {
             changer::CHANGER_VRAIMENT => self.changer_les_codes(),
             limiter::LIMITER => self.demander_de_limiter_le_lien(),
             autre if self.limiter_le_lien(autre) => {}
+            autre if self.effacer_du_relais(autre) => {}
             RETOUR => self.montrer_collaborer(),
             LES_IA_DU_NUAGE => self.montrer_les_ia(),
             LES_PROGRAMMES => self.demander_a_oublier_les_agents(),

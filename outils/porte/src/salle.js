@@ -13,6 +13,9 @@
 //   aux autres sans les garder (5 Go pour tous les canevas de l'offre gratuite). Une demande vient de
 //   n'importe qui ; des octets, seulement d'un écrivain — sans quoi un lecteur glisserait une autre
 //   image à la place d'une photo qui manque.
+// * **Ce qui ne sert plus à personne s'efface** (fiche 503) : une salle fermée, une fois son dernier
+//   participant parti ; une salle que son administrateur efface, tout de suite. Il en reste un mot,
+//   sans lequel le premier revenu avec l'ancien code ouvrirait une salle vide et l'administrerait.
 //
 // Messages (JSON, texte) :
 //   → {"t":"depuis","n":k}                 ← {"t":"geste","n":i,"l":…,"o":"<scellé base64>"}…, {"t":"a_jour","n":dernier}
@@ -22,6 +25,7 @@
 //   → {"t":"photo","l":…,"o":…}             ← aux autres, tel quel (un lecteur : refus)
 //   → {"t":"moi","o":…}                      le nom de cet appareil, scellé, gardé (fiche 262)
 //   → {"t":"qui"|"bannir"|"pardonner"|"nouveaux"} (administrateur) ← {"t":"qui","nouveaux":…,"a":[…]}
+//   → {"t":"effacer"} (administrateur)      ← chaque connexion se ferme ; à qui revient, 410 : tous l'apprennent ainsi
 //   → ping                                  ← pong (sans réveiller la salle)
 //                                           ← {"t":"refus","pourquoi":…} (lecteur qui écrit, message trop gros)
 
@@ -49,13 +53,19 @@ export class Salle extends DurableObject {
   async fetch(requete) {
     const reglage = (cle) => this.sql.exec("SELECT valeur FROM reglages WHERE cle = ?", cle).toArray()[0]?.valeur;
     // Une salle fermée, ou dont le lien a expiré, n'accepte plus personne (fiche 255).
-    if (reglage("fermee")) return new Response("cette salle est fermée", { status: 403 });
-    const fin = Number(reglage("fin") ?? 0);
-    if (fin && Date.now() > fin) return new Response("ce lien a expiré", { status: 403 });
+    if (reglage("effacee")) return new Response("ce canevas a été effacé du relais", { status: 410 });
+    if (reglage("fermee")) {
+      this.viderSiFermee(null);
+      return new Response("cette salle est fermée", { status: 403 });
+    }
     const empreinte = requete.headers.get("x-glucose-ecrire");
     let ecrivain = false;
     let admin = false;
     const voulue = requete.headers.get("x-glucose-admin-empreinte");
+    // Son administrateur, lui, passe l'heure : sans quoi il ne pourrait ni changer les codes, ni l'effacer.
+    // Qui se dit administrateur sans l'être est refusé juste après.
+    const fin = Number(reglage("fin") ?? 0);
+    if (fin && Date.now() > fin && !voulue) return new Response("ce lien a expiré", { status: 403 });
     if (empreinte) {
       const connue = reglage("ecrire");
       if (voulue) {
@@ -101,8 +111,9 @@ export class Salle extends DurableObject {
       if (qui?.appareil && this.appareils.demanderIa(qui.appareil)) this.direAuxAdmins({ t: "ia_demandee" });
       return;
     }
-    if (["qui", "bannir", "pardonner", "nouveaux", "ia_accord", "ia_libre"].includes(m.t)) {
+    if (["qui", "bannir", "pardonner", "nouveaux", "ia_accord", "ia_libre", "effacer"].includes(m.t)) {
       if (!qui?.admin) return dire({ t: "refus", pourquoi: "seul l'administrateur peut faire cela" });
+      if (m.t === "effacer") return this.effacer();
       if (m.t === "bannir" && this.appareils.bannir(m.i)) this.mettreDehors(m.i);
       if (m.t === "pardonner") this.appareils.pardonner(m.i);
       if (m.t === "nouveaux") this.appareils.ouvrirAuxNouveaux(m.ouvert);
@@ -183,9 +194,42 @@ export class Salle extends DurableObject {
     }
   }
 
+  /** **Tout s'efface d'un coup, sauf ce mot** : « fermee » ou « effacee ». Coupé au milieu, rien n'a changé. */
+  neGarderQue(mot) {
+    this.ctx.storage.transactionSync(() => {
+      for (const table of ["gestes", "appareils", "reglages"]) this.sql.exec(`DELETE FROM ${table}`);
+      this.sql.exec("INSERT INTO reglages (cle, valeur) VALUES (?, '1')", mot);
+    });
+  }
+
+  /** **L'administrateur efface la salle** : chacun l'apprend, garde son fichier, et sort. */
+  effacer() {
+    this.neGarderQue("effacee");
+    for (const prise of this.ouvertes()) {
+      prise.serializeAttachment({ ...prise.deserializeAttachment(), dehors: true });
+      prise.close(4004, "canevas effacé du relais");
+    }
+  }
+
+  /**
+   * **Une salle fermée se vide quand plus personne n'y est** (`partant` : la connexion qui se
+   * ferme). Tant qu'il en reste un, ses gestes servent encore ; après, nul ne peut plus y entrer.
+   */
+  viderSiFermee(partant) {
+    if (!this.appareils.reglage("fermee")) return;
+    const id = partant?.deserializeAttachment()?.id;
+    if (this.ouvertes().some((p) => p.deserializeAttachment()?.id !== id)) return;
+    this.neGarderQue("fermee");
+  }
+
+  webSocketError(ws) {
+    this.viderSiFermee(ws);
+  }
+
   webSocketClose(ws, code) {
     const lui = ws.deserializeAttachment();
     if (lui?.appareil) this.appareils.vu(lui.appareil, Date.now());
+    this.viderSiFermee(ws);
     try {
       ws.close(code === 1005 ? 1000 : code, "au revoir");
     } catch {

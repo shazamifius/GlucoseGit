@@ -15,6 +15,9 @@ impl GlucoseApp {
             self.store.la_salle_refuse_d_ecrire();
             self.sonder();
         }
+        if pourquoi.starts_with("message inconnu") {
+            self.le_relais_n_efface_pas();
+        }
     }
 
     /// **Mes gestes que la salle a sautés** (🐞 83, fiche 337) : ceux qui repartent se disent dans la
