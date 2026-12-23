@@ -104,6 +104,36 @@ fn partage_3_un_titre_et_sa_page_gardent_le_titre() {
     assert!(!app.store.undo(), "un seul geste");
 }
 
+/// **La même, avec une photo qui ne se lit pas** : l'image de la page vient à sa place, le titre dessous, une seule fois.
+#[test]
+fn partage_3_un_titre_et_une_photo_illisible_gardent_le_titre() {
+    let Route::Rapatrier(liens, repli) = router(Partage {
+        texte: Some("Le pain, en vidéo : https://v.fr/7".into()),
+        illisibles: 1,
+        ..Partage::default()
+    }) else {
+        panic!("la page a une image");
+    };
+    assert_eq!(liens, ["https://v.fr/7"]);
+    assert!(repli.liens.is_empty(), "une seule carte");
+    let titre = "Le pain, en vidéo : [https://v.fr/7](https://v.fr/7)";
+    assert_eq!(repli.texte.as_deref(), Some(titre));
+    let mut app = application();
+    let recu = en_memoire(Cursor::new(png()), 0, None).expect("l'image");
+    app.poser_le_depot(
+        None,
+        &Moisson {
+            recus: vec![recu],
+            ..repli
+        },
+    );
+    assert_eq!(textes(&app), [titre]);
+    let b = app.store.active_board().expect("ici");
+    let bas = b.images[0].y + b.images[0].height;
+    let haut = b.annotations[0].rect().expect("sa boîte").top;
+    assert!(haut > bas, "le titre couvre l'image : {haut} sous {bas}");
+}
+
 /// **Du texte, jamais un chemin ni un ordre** : collé, le chemin d'une image existante la pose ;
 /// partagé, il reste ses lettres.
 #[test]
