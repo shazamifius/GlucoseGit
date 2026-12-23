@@ -124,7 +124,7 @@ impl Etat {
                 rapatrier::ameliorer(essais, moisson, sorties);
             } else if !essais.is_empty() {
                 rapatrier::rapatrier(essais, moisson, sorties);
-            } else if !moisson.est_vide()
+            } else if (!moisson.est_vide() || moisson.echec.is_some())
                 && vers
                     .send(Depot::Pose {
                         numero: None,

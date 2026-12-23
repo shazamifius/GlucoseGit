@@ -1,0 +1,107 @@
+[
+ {
+  "nom": "VS Code — une adresse de Firefox ouvre un fichier",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "avant": "if offert(MARQUE_DE_FIREFOX) || !offert",
+  "apres": "if !offert",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code — la liste se croit sans preuve",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "avant": "if chemins.is_empty() || !offert(DONNEES_DE_CHROMIUM)",
+  "apres": "if !offert(DONNEES_DE_CHROMIUM)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code — la liste entière est oubliée",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "avant": "        if !chemins.contains(&chemin) {",
+  "apres": "        if false {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code — l'endroit dans le fichier reste dans son nom",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "avant": "ligne.split('#').next().unwrap_or_default()",
+  "apres": "ligne",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code — le calage sur quatre octets est oublié",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "avant": "taille.next_multiple_of(4)",
+  "apres": "taille",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code — un onglet reste muet",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot.rs",
+  "avant": "        .chain([editeur::DONNEES_DE_CHROMIUM]);",
+  "apres": "        .chain([]);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ },
+ {
+  "nom": "VS Code — toute page passe pour VS Code",
+  "fichier": "crates/glucose-desktop/src/plateforme/selection_wayland/depot/editeur.rs",
+  "avant": "if de_vscode { UN_ONGLET }",
+  "apres": "if true { UN_ONGLET }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "editeur_234"
+  ]
+ }
+]

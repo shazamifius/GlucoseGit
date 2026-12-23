@@ -3,10 +3,10 @@
 //! pauvre :
 //!
 //! 1. **un lot de Glucose** (`application/x-glucose-lot`) — un bloc glissé d'un autre Glucose ;
-//! 2. **des fichiers** (`text/uri-list`) — Nautilus, Dolphin, un bureau ;
+//! 2. **des fichiers** (`text/uri-list`) — Nautilus, Dolphin, un bureau ; ou ceux d'un éditeur ([`editeur`]) ;
 //! 3. **l'image elle-même** — `image/png`, puis tout `image/*` (Firefox), ou un fichier nommé,
 //!    `application/octet-stream;name="chat.jpg"` (Chromium) : elle se pose tout de suite, et une plus
-//!    grande prend sa place si le site en donne une ([`super::super::rapatrier::ameliorer`], fiche 462) ;
+//!    grande prend sa place si le site en donne une ([`super::super::rapatrier::ameliorer`]) ;
 //! 4. **l'adresse seule** — une page qui ne livre rien d'autre (un lien, Pinterest) : elle part se
 //!    faire rapatrier ([`super::super::rapatrier`]), et se pose en lien si rien ne vient.
 //!
@@ -19,6 +19,8 @@ use super::super::moisson::{adresses_dans, Moisson, Recu};
 use super::super::selection_unix::{lire_la_liste, LISTE_D_URI, LOT, PNG, TEXTES};
 use super::super::sources::{candidats_du_depot, image_du_fragment, Candidat};
 use crate::dimensions::dimensions_des_octets;
+
+mod editeur;
 
 /// Les types d'image que le décodeur sait lire, dans l'ordre où on les préfère : le PNG est sans
 /// perte, et c'est ce que les navigateurs donnent d'abord.
@@ -47,7 +49,8 @@ pub(super) fn type_accepte(offerts: &[String]) -> Option<&String> {
         .into_iter()
         .chain(IMAGES)
         .chain([LIEN_DE_FIREFOX])
-        .chain(TEXTES);
+        .chain(TEXTES)
+        .chain([editeur::DONNEES_DE_CHROMIUM]);
     preferes
         .into_iter()
         .find_map(|t| offerts.iter().find(|o| o.as_str() == t))
@@ -80,6 +83,9 @@ pub(super) fn recolter(
             moisson.chemins = chemins.into_iter().filter(|c| c.exists()).collect();
             adresses = web;
         }
+    } else {
+        let chemins = editeur::fichiers(offerts, &mut lire);
+        moisson.chemins = chemins.into_iter().filter(|c| c.exists()).collect();
     }
     if !moisson.chemins.is_empty() {
         return (moisson, Vec::new());
@@ -97,6 +103,7 @@ pub(super) fn recolter(
     let html = offert(HTML).then(|| lire(HTML)).flatten();
     let images = html.map_or_else(Vec::new, |h| image_du_fragment(&texte_de(&h)));
     let mut essais = candidats_du_depot(&images, &adresses);
+    moisson.echec = editeur::refus(offerts, &mut lire).map(str::to_string);
     moisson.origine = adresses.first().cloned();
     if moisson.recus.is_empty() {
         // Rien ne viendra peut-être : le lien reste, visible et suivable.
