@@ -196,7 +196,7 @@
  },
  {
   "nom": "ANDROID — un modificateur relâché reste appuyé",
-  "fichier": "crates/glucose-desktop/src/app/evenements.rs",
+  "fichier": "crates/glucose-desktop/src/app/touches.rs",
   "avant": "    etat.set(drapeau, appui == ElementState::Pressed);\n",
   "apres": "    etat.set(drapeau, etat.contains(drapeau) || appui == ElementState::Pressed);\n",
   "cmd": [

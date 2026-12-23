@@ -1,9 +1,9 @@
 [
  {
-  "nom": "244 — Entrée du téléphone écrit un saut de ligne dans le champ",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "                entree = r.ecrit == \"\\n\";\n",
-  "apres": "                entree = false;\n",
+  "nom": "244 — Entrée part avant ce que le clavier du téléphone vient d'écrire",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "            self.suivre_le_clavier();\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -20,9 +20,9 @@
   ]
  },
  {
-  "nom": "244 — Entrée du téléphone efface le nom sélectionné",
-  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
-  "avant": "                if entree {\n                    return Some(confie);\n                }\n",
+  "nom": "244 — Entrée vise la rangée d'avant l'image",
+  "fichier": "crates/glucose-desktop/src/interactions/shortcuts.rs",
+  "avant": "            self.suivre_la_palette();\n",
   "apres": "",
   "cmd": [
    "bash",
@@ -37,6 +37,66 @@
    "--lib",
    "--",
    "clavier_244"
+  ]
+ },
+ {
+  "nom": "244 — un champ se dit de plusieurs lignes",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "            Cible::Champ => Genre::Ligne,\n",
+  "apres": "            Cible::Champ => Genre::Texte,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_244"
+  ]
+ },
+ {
+  "nom": "244 — un champ qu'on touche oublie son genre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "            clavier.montrer(&accord.tient, accord.cible.genre());\n",
+  "apres": "            clavier.montrer(&accord.tient, Genre::Texte);\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_244"
+  ]
+ },
+ {
+  "nom": "246 — l'Entrée d'un clavier branché au téléphone est une lettre",
+  "fichier": "crates/glucose-desktop/src/app/touches.rs",
+  "avant": "        \"\\n\" | \"\\r\" => NamedKey::Enter,\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "touche_246"
   ]
  }
 ]

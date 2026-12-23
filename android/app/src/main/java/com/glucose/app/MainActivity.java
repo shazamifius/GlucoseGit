@@ -19,8 +19,13 @@ import android.os.Bundle;
 import android.os.StatFs;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.Spanned;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.activity.result.ActivityResultLauncher;
@@ -32,6 +37,7 @@ import androidx.core.content.IntentCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.androidgamesdk.GameActivity;
+import com.google.androidgamesdk.gametextinput.InputConnection;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -69,6 +75,68 @@ public class MainActivity extends GameActivity {
      * le fil de Glucose : un partage qui arrive avec le lancement le trouve déjà.
      */
     private static native void connaitreLeDossier(String dossier);
+
+    /**
+     * **« OK » du clavier, sur une ligne, est la touche Entrée** : winit jette l'action que
+     * `GameActivity` lui en dit. Elle repart donc comme une touche, par le chemin de toutes.
+     */
+    @Override
+    public void onEditorAction(int action) {
+        onKeyDown(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+        onKeyUp(KeyEvent.KEYCODE_ENTER, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+    }
+
+    /** Ce que le clavier écrit va-t-il dans un champ d'une ligne ? */
+    private boolean uneLigne() {
+        return (getImeEditorInfo().inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0;
+    }
+
+    /**
+     * **Un clavier qui ignore la déclaration valide quand même** : il écrit un saut de ligne, que
+     * `games-activity` filtrait sans rien en dire. Seul, c'est la touche Entrée ; au milieu d'un
+     * texte collé, une espace.
+     */
+    @Override
+    protected InputEnabledSurfaceView createSurfaceView() {
+        return new InputEnabledSurfaceView(this) {
+            @Override
+            public InputConnection onCreateInputConnection(EditorInfo champ) {
+                InputConnection lien = super.onCreateInputConnection(champ);
+                if (lien != null && uneLigne()) {
+                    lien.getEditable().setFilters(new InputFilter[] {MainActivity.this::surUneLigne});
+                }
+                return lien;
+            }
+        };
+    }
+
+    private CharSequence surUneLigne(
+            CharSequence ecrit, int debut, int fin, Spanned avant, int de, int a) {
+        String texte = ecrit.subSequence(debut, fin).toString();
+        if (texte.equals("\n")) {
+            onEditorAction(EditorInfo.IME_ACTION_DONE);
+            // Rien ne s'écrit, et ce qui était choisi le reste.
+            return avant.subSequence(de, a);
+        }
+        return texte.indexOf('\n') < 0 ? null : texte.replace('\n', ' ');
+    }
+
+    /**
+     * **Entrée d'un vrai clavier va droit à Glucose, sur une ligne** : `InputConnection` en ferait
+     * deux actions, à l'appui et au relâchement (lu dans `games-activity` 4.4.0), et la seconde
+     * répondrait à la question d'après.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent touche) {
+        int code = touche.getKeyCode();
+        boolean entree = code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+        if (!entree || !uneLigne()) {
+            return super.dispatchKeyEvent(touche);
+        }
+        return touche.getAction() == KeyEvent.ACTION_DOWN
+                ? onKeyDown(code, touche)
+                : onKeyUp(code, touche);
+    }
 
     /** **VIE-3** (fiche 173) : l'activité est détruite — Glucose finit, puis son processus part. */
     private static native void recevoirLaFin();

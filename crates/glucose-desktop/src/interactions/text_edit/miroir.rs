@@ -36,12 +36,11 @@ mod fenetre;
 
 use super::keys::Command;
 use crate::app::GlucoseApp;
-use crate::plateforme::clavier::{Clavier, EtatDuClavier};
+use crate::plateforme::clavier::{Clavier, EtatDuClavier, Genre};
 use fenetre::{Confie, Fenetre, Reecriture};
 use glucose_core::text::selection::{Direction, Motion};
 use glucose_core::text::Selection;
 use std::ops::Range;
-use winit::keyboard::{Key, NamedKey};
 
 /// Ce qui se dit quand le clavier rend un texte qui n'est pas celui qu'on lui a confié.
 const REFUS: &str = "Le clavier n'a pas pu rendre ce texte : rien n'a changé ici. \
@@ -63,6 +62,15 @@ pub struct Miroir {
 enum Cible {
     Noeud(String),
     Champ,
+}
+
+impl Cible {
+    fn genre(&self) -> Genre {
+        match self {
+            Cible::Noeud(_) => Genre::Texte,
+            Cible::Champ => Genre::Ligne,
+        }
+    }
 }
 
 /// Ce que le clavier tient pour une saisie.
@@ -106,7 +114,7 @@ impl Miroir {
     fn ouvrir(&mut self, cible: Cible, confie: Confie, etat: EtatDuClavier, sortir: bool) {
         let avant = self.lire();
         if let Some(c) = self.systeme.as_ref().filter(|_| sortir) {
-            c.montrer(&etat);
+            c.montrer(&etat, cible.genre());
         }
         let perime = (!avant.meme_saisie(&etat)).then_some((avant, None));
         self.accord = Some(Accord {
@@ -172,7 +180,7 @@ impl Miroir {
         }
         accord.confie = confie;
         if std::mem::take(&mut self.redemande) {
-            clavier.montrer(&accord.tient);
+            clavier.montrer(&accord.tient, accord.cible.genre());
         }
     }
 }
@@ -226,8 +234,7 @@ impl GlucoseApp {
     }
 
     /// Ce que le clavier a écrit devient la saisie : dans un nœud, une commande d'écriture,
-    /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot —, et
-    /// Entrée y répond à la question, comme au bureau. Ce qui
+    /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot. Ce qui
     /// ne vient pas de ce qu'on lui a confié ne change rien (CLAVIER-5).
     fn refleter(&mut self, cible: &Cible, avant: &Avant, lu: &EtatDuClavier) {
         let lire = |texte: &str| {
@@ -243,16 +250,10 @@ impl GlucoseApp {
                 ))
             })
         };
-        // Le clavier d'Android n'envoie pas sa touche Entrée : il écrit un saut de ligne.
-        let mut entree = false;
         let confie = if *cible == Cible::Champ {
             let champ = (self.ui.question.as_mut()).and_then(|(q, _)| q.champ.as_mut());
             champ.and_then(|champ| {
                 let (r, confie) = lire(&champ.texte)?;
-                entree = r.ecrit == "\n";
-                if entree {
-                    return Some(confie);
-                }
                 champ.texte.replace_range(r.plage, &r.ecrit);
                 champ.selection = r.selection;
                 Some(confie)
@@ -264,11 +265,6 @@ impl GlucoseApp {
                 confie
             })
         };
-        if entree {
-            // Le champ n'a pas changé : le prochain tour le rend au clavier, sans ce saut de ligne.
-            self.touche_de_la_question(&Key::Named(NamedKey::Enter), true, None);
-            return;
-        }
         let Some(confie) = confie else {
             let texte = self.saisie().map_or("", |(_, texte, _)| texte);
             let illisible = (avant[0].as_ref()).is_some_and(|(t, c)| c.tient_encore(texte, t));

@@ -483,7 +483,7 @@ mod java {
 /// `winit` jette l'évènement qui le dit ; Glucose relit et réécrit cet état par `AndroidApp`.
 /// Les positions restent en unités UTF-16, celles de Java : le miroir les convertit.
 mod clavier {
-    use glucose_desktop::plateforme::clavier::{Clavier, EtatDuClavier};
+    use glucose_desktop::plateforme::clavier::{Clavier, EtatDuClavier, Genre};
     use winit::platform::android::activity::input::{
         ImeOptions, InputType, TextInputAction, TextInputState, TextSpan,
     };
@@ -492,18 +492,25 @@ mod clavier {
     pub struct DuTelephone(pub AndroidApp);
 
     impl Clavier for DuTelephone {
-        fn montrer(&self, etat: &EtatDuClavier) {
+        fn montrer(&self, etat: &EtatDuClavier, genre: Genre) {
+            // Jamais le clavier plein écran du paysage : il cacherait ce qu'on écrit.
+            let options = ImeOptions::IME_FLAG_NO_FULLSCREEN;
             // **Multiligne** : sans ce drapeau, `GameTextInput` change Entrée en « action » et
-            // filtre les sauts de ligne (lu dans `InputConnection`, `games-activity` 4.4.0) — or
-            // Entrée va à la ligne dans un nœud, comme au bureau.
-            let genre = InputType::TYPE_CLASS_TEXT
-                | InputType::TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType::TYPE_TEXT_FLAG_CAP_SENTENCES
-                | InputType::TYPE_TEXT_FLAG_AUTO_CORRECT;
-            // Jamais le clavier plein écran du paysage : il cacherait le nœud qu'on écrit.
-            let options = ImeOptions::IME_FLAG_NO_FULLSCREEN | ImeOptions::IME_FLAG_NO_ENTER_ACTION;
-            self.0
-                .set_ime_editor_info(genre, TextInputAction::None, options);
+            // filtre les sauts de ligne (lu dans `InputConnection`, `games-activity` 4.4.0). C'est
+            // ce qu'il faut à une ligne, dont `MainActivity.onEditorAction` refait la touche
+            // Entrée ; dans un nœud, Entrée va à la ligne, comme au bureau.
+            let (genre, action, options) = match genre {
+                Genre::Texte => (
+                    InputType::TYPE_CLASS_TEXT
+                        | InputType::TYPE_TEXT_FLAG_MULTI_LINE
+                        | InputType::TYPE_TEXT_FLAG_CAP_SENTENCES
+                        | InputType::TYPE_TEXT_FLAG_AUTO_CORRECT,
+                    TextInputAction::None,
+                    options | ImeOptions::IME_FLAG_NO_ENTER_ACTION,
+                ),
+                Genre::Ligne => (InputType::TYPE_CLASS_TEXT, TextInputAction::Done, options),
+            };
+            self.0.set_ime_editor_info(genre, action, options);
             self.ecrire(etat);
             // `false` : une demande explicite — l'utilisateur a touché le texte.
             self.0.show_soft_input(false);

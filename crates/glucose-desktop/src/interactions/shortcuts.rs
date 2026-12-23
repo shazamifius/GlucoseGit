@@ -81,9 +81,10 @@ pub(crate) struct Frappe<'a> {
 impl GlucoseApp {
     /// Une touche arrive de la fenêtre : lue une fois en [`Frappe`], puis [`Self::frapper`].
     pub fn handle_key(&mut self, event: &KeyEvent) {
+        let logique = crate::app::touches::touche_nommee(&event.logical_key);
         self.frapper(&Frappe {
-            logique: &event.logical_key,
-            raccourci: touche_des_raccourcis(event),
+            logique: &logique,
+            raccourci: touche_des_raccourcis(event.physical_key, &logique),
             appuyee: event.state == ElementState::Pressed,
             texte: event.text.as_ref().map(|t| t.as_str()),
             repetee: event.repeat,
@@ -95,6 +96,11 @@ impl GlucoseApp {
     /// annotation, puis les raccourcis globaux. Chacun rend `false` quand la touche ne le
     /// concerne pas ; aucun ne contient de logique (§ 1.7).
     pub(crate) fn frapper(&mut self, f: &Frappe<'_>) {
+        if f.appuyee {
+            // Ce qui s'est écrit avant elle compte d'abord : Entrée vise la rangée d'à présent.
+            self.suivre_le_clavier();
+            self.suivre_la_palette();
+        }
         if self.prendre_avant_tout((f.logique, &f.raccourci), f.appuyee, f.texte) {
             return;
         }
@@ -525,10 +531,10 @@ impl GlucoseApp {
 /// porte. Une touche que Glucose ne lie pas (une touche multimédia) n'en a pas.
 /// **La touche telle que les raccourcis la lisent** : les chiffres sur la touche **physique**,
 /// et c'est tout l'objet de [`chiffre_de_la_touche`] — un raccourci numérique est positionnel.
-fn touche_des_raccourcis(event: &KeyEvent) -> Key {
-    match chiffre_de_la_touche(event.physical_key) {
+fn touche_des_raccourcis(physique: PhysicalKey, logique: &Key) -> Key {
+    match chiffre_de_la_touche(physique) {
         Some(chiffre) => Key::Character(SmolStr::new(chiffre.to_string())),
-        None => event.logical_key.clone(),
+        None => logique.clone(),
     }
 }
 

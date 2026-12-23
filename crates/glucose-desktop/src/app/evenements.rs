@@ -71,8 +71,11 @@ impl GlucoseApp {
             WindowEvent::KeyboardInput { event, .. } => {
                 #[cfg(target_os = "android")]
                 {
-                    self.modifiers =
-                        modificateurs_suivis(self.modifiers, &event.physical_key, event.state);
+                    self.modifiers = super::touches::modificateurs_suivis(
+                        self.modifiers,
+                        &event.physical_key,
+                        event.state,
+                    );
                 }
                 if event.state == ElementState::Pressed && !event.repeat {
                     self.un_geste_lit_le_message();
@@ -356,55 +359,9 @@ impl GlucoseApp {
     }
 }
 
-/// **Les modificateurs qu'une touche fait changer** (fiche 171 § 4). Sous Android, winit 0.30
-/// n'envoie jamais `ModifiersChanged` : Ctrl, Maj, Alt et Méta n'y existaient pas, et aucun
-/// raccourci ne marchait d'un clavier branché à une tablette — Ctrl+V tapait un « v ». Leurs
-/// appuis et relâchements les disent ; le focus perdu les efface, comme ailleurs.
-#[cfg(any(target_os = "android", test))]
-pub(crate) fn modificateurs_suivis(
-    etat: winit::keyboard::ModifiersState,
-    touche: &winit::keyboard::PhysicalKey,
-    appui: ElementState,
-) -> winit::keyboard::ModifiersState {
-    use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
-    let drapeau = match touche {
-        PhysicalKey::Code(KeyCode::ControlLeft | KeyCode::ControlRight) => ModifiersState::CONTROL,
-        PhysicalKey::Code(KeyCode::ShiftLeft | KeyCode::ShiftRight) => ModifiersState::SHIFT,
-        PhysicalKey::Code(KeyCode::AltLeft | KeyCode::AltRight) => ModifiersState::ALT,
-        PhysicalKey::Code(KeyCode::SuperLeft | KeyCode::SuperRight) => ModifiersState::SUPER,
-        _ => return etat,
-    };
-    let mut etat = etat;
-    etat.set(drapeau, appui == ElementState::Pressed);
-    etat
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
-
-    /// **Ctrl, Maj, Alt et Méta se suivent à leurs touches**, et rien d'autre ne les change :
-    /// Ctrl appuyé puis V, c'est Ctrl+V au téléphone (fiche 171 § 4).
-    #[test]
-    fn android_les_modificateurs_se_suivent_a_leurs_touches() {
-        let touche =
-            |etat, code, appui| modificateurs_suivis(etat, &PhysicalKey::Code(code), appui);
-        let vide = ModifiersState::empty();
-        let ctrl = touche(vide, KeyCode::ControlRight, ElementState::Pressed);
-        assert_eq!(ctrl, ModifiersState::CONTROL);
-        assert_eq!(touche(ctrl, KeyCode::KeyV, ElementState::Pressed), ctrl);
-        let maj = touche(ctrl, KeyCode::ShiftLeft, ElementState::Pressed);
-        assert_eq!(maj, ModifiersState::CONTROL | ModifiersState::SHIFT);
-        assert_eq!(
-            touche(maj, KeyCode::ControlLeft, ElementState::Released),
-            ModifiersState::SHIFT
-        );
-        let tout = [KeyCode::AltLeft, KeyCode::SuperRight]
-            .into_iter()
-            .fold(vide, |e, c| touche(e, c, ElementState::Pressed));
-        assert_eq!(tout, ModifiersState::ALT | ModifiersState::SUPER);
-    }
 
     /// **DOIGTS-WINDOWS-1 : un doigt n'arrive jamais deux fois** (fiche 212). Là où le système
     /// simule encore sa souris, le toucher l'ignore ; sinon il le prend — sous Windows aussi.

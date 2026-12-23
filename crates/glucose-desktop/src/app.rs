@@ -32,6 +32,7 @@ pub mod reveil;
 mod rideaux;
 pub mod scenario;
 mod terrain;
+pub(crate) mod touches;
 mod vie;
 
 use crate::dock::{DockCache, DockManager};

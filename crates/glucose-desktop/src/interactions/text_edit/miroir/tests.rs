@@ -5,16 +5,18 @@
 
 use super::*;
 use crate::app::GlucoseApp;
-use crate::plateforme::clavier::{Clavier, EtatDuClavier};
+use crate::plateforme::clavier::{Clavier, EtatDuClavier, Genre};
 use crate::renderer::card::{text_box, TEXT_ORIGIN};
 use glucose_core::types::{Annotation, Viewport};
 use std::sync::{Arc, Mutex};
+use winit::keyboard::{Key, NamedKey};
 
 #[derive(Default)]
 struct Interieur {
     tient: EtatDuClavier,
     file: Vec<EtatDuClavier>,
     sorti: bool,
+    genre: Option<Genre>,
 }
 
 /// Un clavier dont les écritures attendent qu'on serve sa file.
@@ -22,10 +24,11 @@ struct Interieur {
 struct Faux(Arc<Mutex<Interieur>>);
 
 impl Clavier for Faux {
-    fn montrer(&self, etat: &EtatDuClavier) {
+    fn montrer(&self, etat: &EtatDuClavier, genre: Genre) {
         let mut c = self.0.lock().unwrap();
         c.file.push(etat.clone());
         c.sorti = true;
+        c.genre = Some(genre);
     }
     fn ecrire(&self, etat: &EtatDuClavier) {
         self.0.lock().unwrap().file.push(etat.clone());
@@ -56,6 +59,9 @@ impl Faux {
     }
     fn tient(&self) -> EtatDuClavier {
         self.0.lock().unwrap().tient.clone()
+    }
+    fn genre(&self) -> Option<Genre> {
+        self.0.lock().unwrap().genre
     }
     fn sorti(&self) -> bool {
         self.0.lock().unwrap().sorti
@@ -384,51 +390,39 @@ fn test_recents_2_le_clavier_attend_qu_on_touche_le_champ() {
 
 mod longs;
 
-/// **Entrée répond à la question, au téléphone aussi** : son clavier l'écrit comme un saut de ligne.
+/// **Entrée lance ce qu'on vient d'écrire**, sans attendre l'image d'après : le mot et la touche
+/// arrivent souvent ensemble.
 #[test]
-fn clavier_244_entree_lance_la_commande_en_evidence() {
+fn clavier_244_entree_vise_ce_que_le_clavier_vient_d_ecrire() {
     let (mut app, faux) = au_telephone("le chat dort", 0.0);
     app.ouvrir_la_palette(crate::commandes::palette::But::Lancer);
     app.suivre_le_clavier();
     faux.servir();
     faux.taper("changer un raccourci", 20);
-    app.suivre_le_clavier();
-    app.suivre_la_palette();
-    faux.taper("changer un raccourci\n", 21);
-    app.suivre_le_clavier();
+    let entree = Key::Named(NamedKey::Enter);
+    app.frapper(&crate::interactions::shortcuts::Frappe {
+        logique: &entree,
+        raccourci: entree.clone(),
+        appuyee: true,
+        texte: None,
+        repetee: false,
+    });
     let (question, _) = app.ui.question.as_ref().expect("la suite");
     assert_eq!(question.titre, "Changer un raccourci");
-    faux.servir();
-    app.suivre_le_clavier();
-    faux.servir();
-    assert_eq!(faux.tient().texte, "", "le champ neuf, sans saut de ligne");
 }
 
-/// **Entrée sur un nom tout sélectionné le garde** : le saut de ligne du clavier le remplaçait.
+/// **Un champ dit au clavier qu'il n'a qu'une ligne**, au toucher aussi ; un nœud, qu'il en a
+/// plusieurs. Android tire de là sa touche Entrée et sa correction.
 #[test]
-fn clavier_244_entree_garde_un_nom_tout_selectionne() {
-    use crate::ui::question::{Champ, Question, Reponse, Suite};
-    let dossier = std::env::temp_dir().join(format!("glucose-entree-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dossier);
-    std::fs::create_dir_all(&dossier).expect("dossier d'épreuve");
-    let avant = dossier.join("Avant.glucose");
-    std::fs::write(&avant, b"x").expect("écrit");
+fn clavier_244_un_champ_se_dit_d_une_ligne() {
     let (mut app, faux) = au_telephone("le chat dort", 0.0);
-    let question = Question {
-        titre: "Renommer".into(),
-        choix: vec![("Renommer".into(), Reponse::Oui)],
-        champ: Some(Champ {
-            texte: "Canevas 1".into(),
-            selection: Selection::all("Canevas 1"),
-        }),
-        ..Default::default()
-    };
-    app.demander(question, Suite::Renommer(avant));
     app.suivre_le_clavier();
-    faux.servir();
-    faux.taper("\n", 1);
+    assert_eq!(faux.genre(), Some(Genre::Texte), "un nœud");
+    app.ouvrir_la_palette(crate::commandes::palette::But::Lancer);
     app.suivre_le_clavier();
-    let renomme = dossier.join("Canevas 1.glucose").is_file();
-    let _ = std::fs::remove_dir_all(&dossier);
-    assert!(renomme, "le document porte le nom proposé");
+    assert_eq!(faux.genre(), Some(Genre::Ligne), "un champ qui s'ouvre");
+    faux.0.lock().unwrap().genre = None;
+    app.lancement.clavier.redemander();
+    app.suivre_le_clavier();
+    assert_eq!(faux.genre(), Some(Genre::Ligne), "un champ qu'on touche");
 }

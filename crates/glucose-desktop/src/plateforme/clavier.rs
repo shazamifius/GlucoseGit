@@ -39,11 +39,20 @@ impl EtatDuClavier {
     }
 }
 
+/// **Ce qu'on écrit** : le clavier s'y règle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Genre {
+    /// Un nœud : Entrée va à la ligne, les mots se corrigent, les phrases ont leur majuscule.
+    Texte,
+    /// Le champ d'une question : une ligne, rien ne s'y corrige, et Entrée répond.
+    Ligne,
+}
+
 /// **Un clavier du système.** Chaque demande part dans la file du fil de l'interface d'Android
 /// (`write_work`, lu dans `GameActivity.cpp`) : elle n'est pas faite quand l'appel rend la main.
 pub trait Clavier: Send {
     /// Sortir le clavier, sur cette saisie.
-    fn montrer(&self, etat: &EtatDuClavier);
+    fn montrer(&self, etat: &EtatDuClavier, genre: Genre);
     /// Remplacer ce qu'il tient, sans le sortir : Glucose a changé la saisie lui-même.
     fn ecrire(&self, etat: &EtatDuClavier);
     /// Le rentrer : la saisie est finie.
