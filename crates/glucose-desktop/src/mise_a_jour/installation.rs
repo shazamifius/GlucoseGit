@@ -38,6 +38,53 @@ pub enum Installation {
     Apk,
 }
 
+/// **Un Glucose qui ne se remplace pas lui-même** : qui le met à jour, dit dans ses réglages (🐞 257). Ils
+/// promettaient « une recherche à l'ouverture » à qui n'en a aucune.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ailleurs {
+    /// Dans le magasin de Nix.
+    Nix,
+    /// Une construction de travail, un système sans installeur.
+    Autre,
+}
+
+impl Ailleurs {
+    /// D'après la place du programme.
+    pub fn de(exe: &Path) -> Self {
+        match exe.starts_with("/nix/store") {
+            true => Self::Nix,
+            false => Self::Autre,
+        }
+    }
+
+    /// Celui-ci.
+    pub fn de_ce_programme() -> Self {
+        std::env::current_exe().map_or(Self::Autre, |exe| Self::de(&exe))
+    }
+
+    /// Sa ligne dans « Réglages ».
+    pub fn en_bref(self) -> &'static str {
+        match self {
+            Self::Nix => "Mises à jour : par Nix, qui a installé ce Glucose.",
+            Self::Autre => "Mises à jour : à la main, ce Glucose ne se remplace pas lui-même.",
+        }
+    }
+
+    /// Sa fenêtre : quoi faire pour avoir la plus neuve.
+    pub fn quoi_faire(self) -> &'static str {
+        match self {
+            Self::Nix => {
+                "C'est Nix qui met ce Glucose à jour. Lancé par « nix run », ajoute « --refresh » : \
+                 sans lui, Nix peut redonner pendant une heure le code qu'il a déjà pris."
+            }
+            Self::Autre => {
+                "Ce Glucose ne se remplace pas lui-même et ne cherche aucune version : la plus \
+                 neuve se prend sur sa page GitHub."
+            }
+        }
+    }
+}
+
 impl Installation {
     /// **L'installation de ce programme**, ou rien s'il ne sait pas se remplacer.
     pub fn de_ce_programme() -> Option<Self> {

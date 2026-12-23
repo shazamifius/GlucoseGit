@@ -334,7 +334,11 @@ pub(super) const SIMPLES: [(Commande, &str, &str); 100] = [
         "Retirer l'accord des agents…",
     ),
     (Commande::CopieMd, "copie.md", "Copie de secours en .md…"),
-    (Commande::MisesAJour, "mises.a.jour", "Mises à jour…"),
+    (
+        Commande::MisesAJour,
+        "mises.a.jour",
+        "Version et mises à jour…",
+    ),
     (Commande::Minicarte, "minicarte", "Taille de la minicarte…"),
     (Commande::Reglages, "reglages", "Réglages…"),
     (

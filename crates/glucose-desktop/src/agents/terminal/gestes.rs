@@ -69,7 +69,7 @@ impl Geste {
     pub fn executer(self, dossier: &Path) -> i32 {
         match self {
             Self::Version => {
-                crate::dire!("Glucose {}", cycle::courante());
+                crate::dire!("{}", crate::mise_a_jour::origine::pour_un_terminal());
                 0
             }
             Self::Politique => {

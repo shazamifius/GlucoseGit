@@ -15,7 +15,9 @@ impl GlucoseApp {
             return;
         }
         let dossier = &self.lancement.reglages;
-        let (mut etat, mut choix) = if cycle::retenue_coupee(dossier) {
+        let (mut etat, mut choix) = if let Some(ailleurs) = self.lancement.mis_a_jour_ailleurs {
+            (ailleurs.quoi_faire().to_string(), Vec::new())
+        } else if cycle::retenue_coupee(dossier) {
             (
                 "Coupées : Glucose n'interroge aucun serveur de versions à son lancement."
                     .to_string(),
@@ -32,9 +34,10 @@ impl GlucoseApp {
         if let Some(n) = note {
             etat = format!("{n}\n\n{etat}");
         }
+        etat = format!("{}.\n\n{etat}", crate::mise_a_jour::origine::dite());
         choix.push(("Fermer".to_string(), Reponse::Annuler));
         let question = Question {
-            titre: "Mises à jour".into(),
+            titre: "Version et mises à jour".into(),
             texte: etat,
             choix,
             ..Default::default()
@@ -79,5 +82,42 @@ mod tests {
         app.repondre_aux_mises_a_jour(RETABLIR);
         assert!(!cycle::retenue_coupee(&d));
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// 🐞 257 : un Glucose de Nix ne cherche rien ; il ne promet pas de chercher, et dit quoi faire.
+    #[test]
+    fn origine_257_un_glucose_de_nix_dit_sa_version_et_comment_en_changer() {
+        use crate::mise_a_jour::installation::Ailleurs;
+        let texte = |app: &GlucoseApp| app.ui.question.as_ref().expect("la fenêtre").0.clone();
+        let mut app = GlucoseApp::new();
+        app.montrer_les_mises_a_jour(None);
+        let version = crate::mise_a_jour::origine::dite();
+        assert!(texte(&app).texte.starts_with(&version));
+        assert!(texte(&app).texte.contains("Actives"));
+        let nix = std::path::Path::new("/nix/store/abc-glucose/bin/glucose-desktop");
+        app.lancement.mis_a_jour_ailleurs = Some(Ailleurs::de(nix));
+        app.montrer_les_mises_a_jour(None);
+        let q = texte(&app);
+        assert!(
+            q.texte.starts_with(&version) && q.texte.contains("--refresh"),
+            "{}",
+            q.texte
+        );
+        assert!(
+            !q.texte.contains("Actives") && q.choix.len() == 1,
+            "{:?}",
+            q.choix
+        );
+        app.montrer_les_reglages();
+        let q = texte(&app);
+        assert!(
+            q.texte.contains("par Nix") && !q.texte.contains("à l'ouverture"),
+            "{}",
+            q.texte
+        );
+        assert_eq!(
+            Ailleurs::de(std::path::Path::new("/home/a/glucose")),
+            Ailleurs::Autre
+        );
     }
 }

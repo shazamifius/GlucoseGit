@@ -50,6 +50,11 @@ impl Version {
         Some(Self { noyau, preversion })
     }
 
+    /// Construite entre deux publications : « -dev », le nom que porte `Cargo.toml` hors d'une publication.
+    pub fn de_travail(&self) -> bool {
+        self.preversion.first() == Some(&Identifiant::Mot("dev".into()))
+    }
+
     /// La version de ce programme.
     pub fn courante() -> Self {
         Self::lire(env!("CARGO_PKG_VERSION")).expect("la version du paquet est une version")

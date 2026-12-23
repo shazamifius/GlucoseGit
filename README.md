@@ -103,14 +103,14 @@ signé, et Glucose vérifie la signature de ses mises à jour avant de les insta
 | Linux, toute distribution | `Glucose_…_amd64.AppImage` |
 | Debian, Ubuntu | `Glucose_…_amd64.deb` |
 | Fedora | `Glucose-…x86_64.rpm` |
-| NixOS | `nix run github:shazamifius/GlucoseGit` |
+| NixOS | `nix run --refresh github:shazamifius/GlucoseGit` — sans `--refresh`, Nix peut relancer pendant une heure le code qu'il a déjà pris |
 | Android | `Glucose_…_android.apk` — à installer **par-dessus** l'ancien, jamais après l'avoir désinstallé : vos documents vivent dans l'application. Pour en garder une copie ailleurs : « Glucose » (en haut à gauche) › « Garder mes documents hors de Glucose… » |
 
 Si Nix répond « experimental Nix feature 'nix-command' is disabled » (un NixOS ou un
 Nix neuf, sur n'importe quelle distribution) :
 
 ```
-nix --extra-experimental-features 'nix-command flakes' run github:shazamifius/GlucoseGit
+nix --extra-experimental-features 'nix-command flakes' run --refresh github:shazamifius/GlucoseGit
 ```
 
 **Sous Windows, un avertissement peut paraître** (« Windows a protégé votre ordinateur »). Il dit que

@@ -19,7 +19,7 @@
 use crate::app::GlucoseApp;
 use crate::boite_noire::enregistrement::mise_a_jour::{Etape, MiseAJour};
 use crate::mise_a_jour::cycle::{self, Nouvelle, Veille};
-use crate::mise_a_jour::installation::Installation;
+use crate::mise_a_jour::installation::{Ailleurs, Installation};
 use crate::mise_a_jour::Proposition;
 use crate::persist::close::Apres;
 use crate::ui::ligne_de_mise_a_jour::Ligne;
@@ -47,6 +47,8 @@ pub struct Lancement {
     pub reveil: Option<Mandataire>,
     /// Le dossier de ses réglages (vide dans les épreuves, qui posent le leur).
     pub reglages: std::path::PathBuf,
+    /// Qui met ce Glucose à jour, quand ce n'est pas lui (🐞 257).
+    pub mis_a_jour_ailleurs: Option<Ailleurs>,
     /// La veille des mises à jour.
     pub mise_a_jour: Option<Veille>,
     /// La copie de secours en `.md` (conformité NASA) : éteinte tant qu'il ne l'a pas allumée.

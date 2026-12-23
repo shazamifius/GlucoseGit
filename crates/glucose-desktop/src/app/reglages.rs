@@ -24,6 +24,8 @@ impl GlucoseApp {
         let politique = politique::du_poste();
         let maj = if politique.coupe(Sortie::MisesAJour) {
             "Mises à jour : coupées par ton organisation."
+        } else if let Some(ailleurs) = self.lancement.mis_a_jour_ailleurs {
+            ailleurs.en_bref()
         } else if cycle::retenue_coupee(&self.lancement.reglages) {
             "Mises à jour : coupées (aucune recherche à l'ouverture)."
         } else {
@@ -45,7 +47,7 @@ impl GlucoseApp {
         let minicarte = self.pour_cent_de_la_minicarte();
         let mut choix = vec![
             ("Taille de la minicarte…".to_string(), MINICARTE),
-            ("Mises à jour…".to_string(), MISES_A_JOUR),
+            ("Version et mises à jour…".to_string(), MISES_A_JOUR),
             ("Copie de secours en .md…".to_string(), COPIE),
         ];
         if seul {
@@ -60,11 +62,12 @@ impl GlucoseApp {
             choix.push(("Garder mes documents hors de Glucose…".to_string(), SORTIR));
         }
         choix.push(("Fermer".to_string(), Reponse::Annuler));
+        let version = crate::mise_a_jour::origine::dite();
         let gere = politique.annonce().map(|a| a + "\n\n").unwrap_or_default();
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}Minicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}{documents}"
+                "{gere}{version}.\nMinicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}{documents}"
             ),
             choix,
             ..Default::default()
@@ -108,6 +111,8 @@ mod tests {
             panic!("la fenêtre des réglages");
         };
         assert!(q.texte.contains("Mises à jour : actives"), "{}", q.texte);
+        let version = crate::mise_a_jour::origine::dite();
+        assert!(q.texte.starts_with(&version), "{}", q.texte);
         assert!(
             q.texte.contains("Copie de secours en .md : éteinte"),
             "{}",

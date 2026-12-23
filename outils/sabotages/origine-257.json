@@ -1,0 +1,182 @@
+[
+ {
+  "nom": "257 — une version publiée dit aussi son origine",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/origine.rs",
+  "avant": "        _ if !version.de_travail() => format!(\"Glucose {version}\"),\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — l'origine se tait",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/origine.rs",
+  "avant": "format!(\"Glucose entre deux versions : {o}\")",
+  "apres": "{ let _ = o; format!(\"Glucose {version}\") }",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — un dossier voisin quelconque passe pour le sien",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/origine.rs",
+  "avant": "exe.parent().filter(|d| d.ends_with(\"bin\"))?",
+  "apres": "exe.parent()?",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — une origine vide se dit",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/origine.rs",
+  "avant": "(!ligne.is_empty()).then_some(ligne)",
+  "apres": "Some(ligne)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — une origine sans fin",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/origine.rs",
+  "avant": ".take(LONGUEUR_LUE)",
+  "apres": ".take(usize::MAX)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — tout est une version de travail",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/version.rs",
+  "avant": "self.preversion.first() == Some(&Identifiant::Mot(\"dev\".into()))",
+  "apres": "!self.preversion.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — Nix ne se reconnaît plus",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/installation.rs",
+  "avant": "exe.starts_with(\"/nix/store\")",
+  "apres": "exe.starts_with(\"/nix/magasin\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — la fenêtre promet de chercher",
+  "fichier": "crates/glucose-desktop/src/app/mises_a_jour_reglage.rs",
+  "avant": "self.lancement.mis_a_jour_ailleurs {",
+  "apres": "None::<crate::mise_a_jour::installation::Ailleurs> {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — la fenêtre ne dit plus sa version",
+  "fichier": "crates/glucose-desktop/src/app/mises_a_jour_reglage.rs",
+  "avant": "format!(\"{}.\\n\\n{etat}\", crate::mise_a_jour::origine::dite())",
+  "apres": "etat.to_string()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — les réglages ne disent plus la version",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "{gere}{version}.\\nMinicarte",
+  "apres": "{gere}Minicarte{version:.0}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "la_fenetre_dit_l_etat"
+  ]
+ },
+ {
+  "nom": "257 — les réglages promettent de chercher",
+  "fichier": "crates/glucose-desktop/src/app/reglages.rs",
+  "avant": "self.lancement.mis_a_jour_ailleurs {",
+  "apres": "None::<crate::mise_a_jour::installation::Ailleurs> {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "origine_257"
+  ]
+ },
+ {
+  "nom": "257 — le message nomme une bêta",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/lecture.rs",
+  "avant": "ne voit peut-être pas ce que",
+  "apres": "a encore la bêta 6 et ne voit pas ce que",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_99"
+  ]
+ }
+]

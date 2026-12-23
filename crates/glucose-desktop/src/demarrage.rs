@@ -4,7 +4,7 @@
 
 use crate::app::GlucoseApp;
 use crate::mise_a_jour::cycle;
-use crate::mise_a_jour::installation::Installation;
+use crate::mise_a_jour::installation::{Ailleurs, Installation};
 #[cfg(not(target_os = "android"))]
 use crate::persist::reprise::seconde::{self, Lancement};
 use std::path::Path;
@@ -67,6 +67,7 @@ fn ouvrir(
     // un téléphone) ne cherche aucune mise à jour. Après une session qui a mal fini, elle se
     // cherche AVANT tout ce qui peut tomber — la carte graphique, le document (fiche 48).
     let installation = Installation::de_ce_programme();
+    app.lancement.mis_a_jour_ailleurs = (installation.is_none()).then(Ailleurs::de_ce_programme);
     let a_mal_fini = precedente.is_some_and(|p| !p.fin.est_ordinaire());
     if let (true, Some(i)) = (a_mal_fini, &installation) {
         if app.mettre_a_jour_avant_tout(&installeurs, i) {

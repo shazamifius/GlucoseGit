@@ -13,6 +13,7 @@
 
 pub mod cycle;
 pub mod installation;
+pub mod origine;
 #[cfg(target_os = "linux")]
 pub mod paquet;
 pub mod version;

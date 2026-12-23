@@ -3,7 +3,8 @@
 //! Une version plus ancienne saute en silence une lettre d'un schéma qu'elle ne connaît pas, et on
 //! ne la corrige plus : c'est l'appareil à jour qui le dit, par le nom de l'autre, une fois. Ce
 //! qu'il sait de l'autre vient de ses lettres ([`Lecteur`]) : quand c'est sûr, il le dit sûr ; sinon,
-//! il dit seulement ce qui est vrai (« si … a encore la bêta 6 »). Jamais pour un appareil qui lit.
+//! il dit seulement ce qui est vrai (« … ne voit peut-être pas ») — jamais un numéro : lu sur le portable, « la bêta 6 »
+//! passait pour la sienne (🐞 257). Jamais pour un appareil qui lit.
 //!
 //! Il le dit quand aucun texte n'est en cours de frappe : un message qui attend le geste suivant
 //! tomberait à la lettre tapée juste après.
@@ -95,8 +96,8 @@ fn phrase(nom: &str, sur: bool) -> String {
         )
     } else {
         format!(
-            "Si « {nom} » a encore la bêta 6 de Glucose, il ne voit pas ce que tu viens de poser : \
-             mets Glucose à jour sur cet appareil."
+            "« {nom} » ne voit peut-être pas ce que tu viens de poser : si son Glucose est ancien, \
+             c'est lui qu'il faut mettre à jour, pas celui-ci."
         )
     }
 }

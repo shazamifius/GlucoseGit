@@ -120,7 +120,10 @@ fn test_99_un_texte_neuf_nomme_seulement_qui_peut_ne_pas_le_lire() {
     let mut app = app_partagee();
     poser_un_texte(&mut app, "t1");
     let dit = message(&app);
-    assert!(dit.contains("Si « Téléphone » a encore la bêta 6"), "{dit}");
+    assert!(
+        dit.contains("« Téléphone » ne voit peut-être pas") && !dit.contains("bêta"),
+        "{dit}"
+    );
     assert!(
         !dit.contains("Portable") && !dit.contains("Bureau"),
         "{dit}"

@@ -332,6 +332,12 @@ jobs:
             echo "$chemins" | grep -q "$lib" || { echo "manque : $lib"; exit 1; }
           done
 
+      # Lancé par `nix run`, il doit dire de quel code il vient (🐞 257).
+      - name: Le paquet dit de quel code il vient
+        run: |
+          dit=$(result/bin/glucose --version); echo "$dit"
+          case "$dit" in *"$(git rev-parse --short=7 HEAD)"*"plus neuf que la "*) ;; *) exit 1 ;; esac
+
       # Le verrou des entrées est dans le dépôt : la construction est reproductible, et ne doit
       # pas le changer.
       - name: Le verrou n'a pas bougé

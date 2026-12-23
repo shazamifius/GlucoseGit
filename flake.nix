@@ -10,6 +10,21 @@
         "x86_64-linux"
         "aarch64-linux"
       ];
+      # De quel code vient ce paquet (🐞 257) : le jour et l'empreinte, que Nix connaît, et la dernière version
+      # publiée, que nomment les notes de la suivante (« Ce qui change depuis la … », vérifié à la publication).
+      origine =
+        let
+          jour = self.lastModifiedDate or "";
+          morceau = builtins.substring;
+          date = "${morceau 6 2 jour}/${morceau 4 2 jour}/${morceau 0 4 jour}";
+          empreinte = self.shortRev or self.dirtyShortRev or "";
+          suite = nixpkgs.lib.splitString "change depuis la " (builtins.readFile ./outils/publication/notes.md);
+          publiee = builtins.head (nixpkgs.lib.splitString "*" (builtins.elemAt suite 1));
+          connue = builtins.length suite > 1 && builtins.match "[0-9][0-9A-Za-z.-]{0,40}" publiee != null;
+        in
+        "le code du ${date}"
+        + nixpkgs.lib.optionalString (empreinte != "") " (${empreinte})"
+        + nixpkgs.lib.optionalString connue ", plus neuf que la ${publiee}";
       pour = f: nixpkgs.lib.genAttrs systemes (system: f nixpkgs.legacyPackages.${system});
     in
     {
@@ -17,13 +32,14 @@
       # `inputs.glucose.packages.${system}.default` l'installe, et `nix flake update` le met à
       # jour — c'est ainsi que NixOS se met à jour (fiche 44 § 4).
       packages = pour (pkgs: rec {
-        glucose = pkgs.callPackage ./nix/glucose.nix { };
+        glucose = pkgs.callPackage ./nix/glucose.nix { inherit origine; };
         default = glucose;
       });
 
       # `nix develop` : de quoi construire et éprouver Glucose.
       devShells = pour (pkgs: let
-        recette = self.packages.${pkgs.stdenv.hostPlatform.system}.glucose;
+        # Le programme seul, sans son origine : elle change à chaque commit.
+        recette = pkgs.callPackage ./nix/glucose.nix { };
       in {
         default = pkgs.mkShell {
           inputsFrom = [ recette ];
