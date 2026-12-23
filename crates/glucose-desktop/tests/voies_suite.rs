@@ -2048,6 +2048,16 @@ fn test_titre_3_un_titre_plus_grand_que_la_fenetre_se_dessine_en_formes() {
         let titres: Vec<_> = suites.filter(|s| s.tranche == Tranche::Titres).collect();
         assert_eq!(titres.len(), 1, "×{echelle} : le grand titre");
         assert_eq!(titres[0].avant, 0, "×{echelle} : sous le petit");
+        // Le contour a la couleur du canevas : sur lui, aucune image ne dit s'il manque. Il se compte :
+        // huit copies de chaque lettre et de chaque couche de l'insecte, d'une seule couleur, dessous.
+        let formes = &confie.formes.primitives[titres[0].primitives.clone()];
+        let contour = formes[0].couleur;
+        let dessous = formes.iter().take_while(|p| p.couleur == contour).count();
+        let dessus = formes.len() - dessous;
+        assert!(
+            dessous > 6 * dessus && dessus > 0,
+            "×{echelle} : {dessous} formes de contour pour {dessus} de titre"
+        );
         assert_eq!(
             confie.a_preparer.len(),
             1,
