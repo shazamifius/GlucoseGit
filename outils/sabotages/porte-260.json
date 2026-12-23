@@ -1,0 +1,107 @@
+[
+  {
+    "nom": "la membrane retirée ne revient pas",
+    "fichier": "crates/glucose-core/src/store/participation.rs",
+    "avant": "        self.reposer_mes_portes(portes::portes_perdues(&retires));\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  },
+  {
+    "nom": "au retour, elle ne revient pas",
+    "fichier": "crates/glucose-core/src/store/revenir.rs",
+    "avant": "        self.reposer_mes_portes(portes);\n",
+    "apres": "        drop(portes);\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  },
+  {
+    "nom": "une membrane posée sur la mienne efface mes rideaux",
+    "fichier": "crates/glucose-core/src/store/journal/par_propriete.rs",
+    "avant": "            *curtains = fondu;\n",
+    "apres": "            drop(fondu);\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  },
+  {
+    "nom": "rendue entre-temps, elle se double",
+    "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+    "avant": "position(|a| a.id() == note.id()) else {",
+    "apres": "position(|a| a.id() == note.id() && miens.is_empty()) else {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  },
+  {
+    "nom": "son dossier retiré, elle ne revient pas",
+    "fichier": "crates/glucose-core/src/store/participation/portes.rs",
+    "avant": "position(|b| b.id == tableau).unwrap_or(0);",
+    "apres": "position(|b| b.id == tableau).unwrap_or(usize::MAX);",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  },
+  {
+    "nom": "la membrane revenue ne se dit pas",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+    "avant": "let porte = (!revenues.is_empty())",
+    "apres": "let porte = false",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  },
+  {
+    "nom": "la phrase du retrait recouvre celle du retour",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/sautees.rs",
+    "avant": "if revenues.contains(nom))",
+    "apres": "if nom.is_empty())",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "porte_260"
+    ]
+  }
+]

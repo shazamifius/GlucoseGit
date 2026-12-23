@@ -7,11 +7,13 @@
 //! devient mon geste**, qui part comme les autres et se défait par `Ctrl+Z`. Le document montré est
 //! alors exactement *la salle, plus mes gestes en attente* (CLIENT-1).
 
+mod garde;
+
 use super::images::ECART_D_UNE_COPIE;
 use super::journal::fusion_projet::{fondre_le_document, rebatir, sans_ancetre};
 use super::journal::par_propriete::{self, Lecture};
 use super::journal::partage::{EditionPartagee, GestePartage, Nomme};
-use super::journal::{Edit, Slot, Transaction};
+use super::journal::{Edit, Slot};
 use super::Store;
 use crate::types::{Annotation, BoardImage, Project};
 
@@ -41,6 +43,10 @@ pub struct Revenu {
     /// partis avant PARTAGE-3) : retirés de chez les autres, gardés ici sous un nom neuf (🐞 137,
     /// 🐞 145).
     pub rapatries: usize,
+    /// Combien d'éléments d'ici le document avait refusés, et qui se sont posés quand même. Zéro, sauf défaut de Glucose.
+    pub gardes: usize,
+    /// Combien de tableaux ont dû prendre d'un bloc l'état de la salle : le plus souvent, un ordre changé loin d'elle.
+    pub pris_entiers: usize,
 }
 
 impl CeQueLaSalleGarde<'_> {
@@ -75,6 +81,7 @@ impl Store {
     /// laquelle le fichier a vécu (fiche 367) : l'ancêtre se rebâtit comme il l'a lu.
     /// Rend ce qui s'est rencontré ([`Revenu`]) — `None` si l'on n'a pas pu participer : le
     /// document garde alors la fusion, à soi seul. Jamais pendant un geste ouvert : rien ne se fait.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn revenir_dans_la_salle(
         &mut self,
         salle: CeQueLaSalleGarde,
@@ -97,25 +104,28 @@ impl Store {
         let versions = versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>());
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
         let vue = self.project.active_board_id.clone();
-        let vers_la_salle = fondre_le_document(&self.project, &la_bas, &self.project).a_envoyer;
-        self.appliquer_comme_un_geste(Transaction {
-            edits: vers_la_salle,
-        });
+        let portes = super::participation::portes::portes_de(&self.project);
+        let pris_entiers = self.devenir_la_salle(&la_bas);
         self.resync_next_id();
         let entre = self.rejoindre(marque, ecrivain, salle.n);
+        let mut voulu = fusion.projet;
+        let a_cote_poses = self.poser_a_cote(versions, &mut voulu);
         let mut edits = fusion.a_envoyer;
-        edits.extend(self.poser_a_cote(versions, &fusion.projet));
-        self.appliquer_comme_un_geste(Transaction { edits });
+        edits.extend(a_cote_poses);
+        let gardes = self.poser_mon_travail(edits, voulu);
         // Le tableau regardé, né loin de la salle, s'est retiré puis reposé : on le regarde encore.
         if self.project.active_board_id != vue {
             self.set_active_board_id(vue);
         }
+        self.reposer_mes_portes(portes);
         let rapatries = self.rapatrier_mes_rideaux(&partis);
         entre.then_some(Revenu {
             conflits: fusion.conflits,
             croises: fusion.croises,
             a_cote,
             rapatries,
+            gardes,
+            pris_entiers,
         })
     }
 
@@ -183,40 +193,29 @@ impl Store {
     /// **Les versions d'ici, posées à côté** — sous un nom neuf (celui de ma marque : rien ne s'y
     /// mêle), à la fin de leur liste dans le document fusionné, à droite du nœud que la salle a
     /// emporté, de l'écart d'un nœud dupliqué.
-    fn poser_a_cote(&mut self, versions: Vec<VersionDIci>, fusionne: &Project) -> Vec<Edit> {
-        let mut poses: Vec<(String, bool)> = Vec::new();
+    fn poser_a_cote(&mut self, versions: Vec<VersionDIci>, fusionne: &mut Project) -> Vec<Edit> {
         let mut edits = Vec::new();
         for (board, version) in versions {
-            let Some(b) = fusionne.boards.iter().find(|b| b.id == board) else {
+            let Some(b) = fusionne.boards.iter_mut().find(|b| b.id == board) else {
                 continue;
             };
-            let photo = matches!(version, Version::Photo(_));
-            let deja = poses
-                .iter()
-                .filter(|p| p.0 == board && p.1 == photo)
-                .count();
-            let index = deja
-                + if photo {
-                    b.images.len()
-                } else {
-                    b.annotations.len()
-                };
-            poses.push((board.clone(), photo));
             edits.push(match version {
                 Version::Photo(mut img) => {
                     img.id = self.generate_id("img");
                     img.x += img.width + ECART_D_UNE_COPIE;
+                    b.images.push(img.clone());
                     Edit::Image {
                         board,
-                        slot: Slot::inserted(index, img),
+                        slot: Slot::inserted(b.images.len() - 1, img),
                     }
                 }
                 Version::Note(mut note) => {
                     note.set_id(self.generate_id("ann"));
                     note.translate(note.bounds().width + ECART_D_UNE_COPIE, 0.0);
+                    b.annotations.push(note.clone());
                     Edit::Annotation {
                         board,
-                        slot: Slot::inserted(index, note),
+                        slot: Slot::inserted(b.annotations.len() - 1, note),
                     }
                 }
             });

@@ -1,0 +1,17 @@
+[
+  {
+    "nom": "une cible de fuzz hors de la nuit",
+    "fichier": ".github/workflows/fuzz.yml",
+    "avant": "dbus, image, miniature]",
+    "apres": "dbus, image]",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--test",
+      "cliquets_suite",
+      "cliquet_21"
+    ]
+  }
+]

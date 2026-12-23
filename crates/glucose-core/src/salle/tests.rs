@@ -522,7 +522,7 @@ fn salle_un_geste_recu_ne_pose_jamais_une_boite_non_finie() {
             };
             let mut projet = Project::new("p");
             projet.boards[0].id = "main".into();
-            g.appliquer(&mut projet);
+            let _ = g.appliquer(&mut projet);
             for i in &projet.boards[0].images {
                 let sain = i.x.is_finite()
                     && i.y.is_finite()

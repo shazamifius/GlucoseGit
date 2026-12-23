@@ -36,7 +36,6 @@ use crate::plateforme::politique::Sortie;
 use crate::salle::lien;
 use crate::salle::lien::{Lien, Nouvelle, Ordre};
 use crate::ui::question::{Reponse, Suite};
-use croisements::ce_qui_n_a_pas_tenu;
 use glucose_core::salle::code::Code;
 use glucose_core::salle::lettre::{Corps, Lettre};
 use glucose_core::store::journal::Main;
@@ -157,6 +156,7 @@ impl CanevasPartage {
 }
 
 const PAS_DE_RESEAU: &str = "Ce Glucose n'a pas de réseau ici.";
+const PAS_PARTAGE: &str = "Ce canevas n'a pas pu se partager : il reste ici, à toi seul.";
 const SALLE_VIDE: &str = "Ce code ne mène encore à aucun canevas : vérifie qu'il est entier, ou \
                           demande-en un autre. Glucose attend qu'il arrive.";
 
@@ -257,7 +257,9 @@ impl GlucoseApp {
     fn ouvrir_la_salle(&mut self, (marque, code, lien): (String, Code, Lien)) {
         self.terminer_les_gestes_en_cours();
         self.consigner();
-        self.store.partager_ce_canevas(&marque);
+        if !self.store.partager_ce_canevas(&marque) {
+            return self.dire_ce_qui_arrive_au_canevas(PAS_PARTAGE.into());
+        }
         let moi = identite::Identite::la_sienne(&self.disque.identite);
         let qui = (marque, moi.nom, moi.couleur as u8);
         let objets = std::sync::Arc::clone(&self.disque.objets);
@@ -338,9 +340,7 @@ impl GlucoseApp {
         self.dire_qui_ne_lit_pas();
         self.demander_ce_qui_manque();
         self.tenir_la_borne();
-        if let Some(phrase) = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits) {
-            self.ui.show_toast_a_lire(phrase);
-        }
+        self.dire_les_croisements(croises, defaits);
         if self.store.version != version {
             self.sonder();
         }

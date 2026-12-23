@@ -170,6 +170,7 @@ fn noms_de<T: Nomme>(liste: Option<&[T]>, rangs: &[u32]) -> Vec<String> {
 }
 
 /// **Ce qu'un geste partagé a fait chez celui qui le reçoit.**
+#[must_use = "ce qui a été refusé est dans `rencontres`"]
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Application {
     /// **La transaction réalisée**, avec les rangs de l'instant : le journal la reçoit comme les
@@ -287,11 +288,12 @@ impl<T: Nomme + ParPropriete> Slot<T> {
             (None, Some(v)) => match trouver(liste, v.nom(), self.index) {
                 // Déjà là : un autre l'a posé sous le même nom ; le dernier gagne.
                 Some(i) => {
-                    let ancien = std::mem::replace(&mut liste[i], (**v).clone());
-                    let conflit = ancien != **v;
+                    let pose = T::poser_sur(&liste[i], v);
+                    let ancien = std::mem::replace(&mut liste[i], pose.clone());
+                    let conflit = ancien != pose;
                     let r =
                         conflit.then(|| Rencontre::Conflit(v.nom().to_string(), vec!["le tout"]));
-                    (conflit.then(|| Slot::changed(i, ancien, (**v).clone())), r)
+                    (conflit.then(|| Slot::changed(i, ancien, pose)), r)
                 }
                 None => {
                     let i = self.index.min(liste.len());

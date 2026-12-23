@@ -30,6 +30,7 @@
 //! la file sans être parti.
 
 mod pile;
+pub(super) mod portes;
 
 use super::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
@@ -106,6 +107,8 @@ pub struct Participation {
     arrivees: VecDeque<Arrivee>,
     /// Les gestes d'un lecteur, défaits aussitôt depuis la dernière lecture : ce qu'on lui dit.
     pub defaits_au_lecteur: usize,
+    /// Les membranes, qu'un autre avait retirées, qui sont revenues : mon rideau personnel y vit.
+    pub portes_reposees: Vec<String>,
     /// Mes lettres que la salle a sautées, renvoyées une fois sous leur nom (🐞 83) : sautée encore,
     /// l'état d'ici repart sous un nom neuf.
     renvoyees: HashSet<String>,
@@ -274,6 +277,7 @@ fn rebaser(
 
 impl Store {
     /// **Partage ce canevas** sous cette marque : la base part la première, puis chaque geste.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn partager_ce_canevas(&mut self, marque: &str) -> bool {
         if !self.participer(marque) {
             return false;
@@ -296,6 +300,7 @@ impl Store {
 
     /// **Rejoint un canevas** dont la base vient d'être chargée (`load_project`), arrivée au numéro
     /// `n` de la salle ; les gestes suivants viendront.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn rejoindre(&mut self, marque: &str, ecrivain: bool, n: u64) -> bool {
         if !self.participer(marque) {
             return false;
@@ -475,6 +480,7 @@ impl Store {
             }
         }
         super::undo::oublier_les_retires(self, &retires);
+        self.reposer_mes_portes(portes::portes_perdues(&retires));
         if change {
             // Un pair d'une autre version peut sortir du monde : ramené, dit (fiche 405 § 6.4).
             self.ramener_au_monde();

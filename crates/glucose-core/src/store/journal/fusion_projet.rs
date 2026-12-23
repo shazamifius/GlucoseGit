@@ -73,7 +73,8 @@ pub fn rebatir(
 ) -> Project {
     let mut projet = base.clone();
     for (_, geste) in gestes.iter().filter(|(n, _)| *n <= jusqu_a) {
-        geste.appliquer_lu(&mut projet, lecture);
+        // Un geste venu trop tard pour ce qu'il touchait ne fait rien chez personne : c'est ainsi que la salle l'a lu.
+        let _ = geste.appliquer_lu(&mut projet, lecture);
     }
     projet
 }

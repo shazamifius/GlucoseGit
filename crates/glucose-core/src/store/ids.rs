@@ -111,6 +111,7 @@ impl Store {
 
     /// **Partager sous cette marque** (ID-2) : quelques lettres et chiffres, au moins une lettre — le
     /// dernier morceau d'un identifiant reste son numéro, et ID-1 le relit après un chargement.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn participer(&mut self, marque: &str) -> bool {
         let valable = (1..=8).contains(&marque.len())
             && marque

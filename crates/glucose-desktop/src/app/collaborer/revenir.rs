@@ -212,9 +212,12 @@ impl GlucoseApp {
             cp.borne.lecture = Lecture::ParChamp;
         }
         crate::dire!(
-            "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s)",
+            "[Glucose] canevas partagé : revenu au n° {n}, {} conflit(s), {} croisé(s), \
+             {} tableau(x) pris entier(s), {} élément(s) refusé(s) et gardé(s)",
             revenu.conflits.len(),
-            revenu.croises.len()
+            revenu.croises.len(),
+            revenu.pris_entiers,
+            revenu.gardes
         );
         let salle = CeQueLaSalleGarde {
             base,
@@ -277,10 +280,21 @@ fn au_retour(revenu: &Revenu) -> Vec<String> {
     let mut phrases: Vec<String> = les_conflits(revenu.conflits.len(), poses)
         .into_iter()
         .collect();
+    if revenu.gardes > 0 {
+        phrases.push(les_gardes(revenu.gardes));
+    }
     if revenu.rapatries > 0 {
         phrases.push(RAPATRIES.into());
     }
     phrases
+}
+
+/// Le document a refusé une partie de ce qui s'était écrit loin de la salle : c'est un défaut de Glucose, et rien n'est perdu.
+fn les_gardes(combien: usize) -> String {
+    format!(
+        "{combien} élément(s) écrit(s) sans réseau n'ont pas retrouvé leur place : ils sont gardés, à la fin de leur \
+         tableau ou à côté. Ton document d'avant est dans la Time Machine (Ctrl+H)"
+    )
 }
 
 fn les_conflits(conflits: usize, poses: usize) -> Option<String> {
@@ -331,9 +345,17 @@ mod au_retour_tests {
             croises: Vec::new(),
             a_cote: Vec::new(),
             rapatries: 0,
+            gardes: 0,
+            pris_entiers: 1,
         };
         assert!(au_retour(&revenu).is_empty());
         revenu.rapatries = 2;
         assert_eq!(au_retour(&revenu), [RAPATRIES]);
+        revenu.gardes = 3;
+        let phrases = au_retour(&revenu);
+        assert!(
+            phrases[0].starts_with("3 élément(s)") && phrases[0].contains("gardés"),
+            "{phrases:?}"
+        );
     }
 }

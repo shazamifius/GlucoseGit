@@ -220,6 +220,7 @@ impl Transaction {
     /// Ouverte au reste du noyau pour **rejouer** l'histoire écrite sur le disque
     /// (`persist::histoire`), qui n'est rien d'autre que la suite des transactions appliquées
     /// au document, dans l'ordre.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub(crate) fn apply(&self, project: &mut Project) -> bool {
         let Some(manquee) = self.edits.iter().position(|edit| !edit.apply(project)) else {
             return true;
@@ -227,7 +228,8 @@ impl Transaction {
         for edit in self.edits[..manquee].iter().rev() {
             let mut retour = edit.clone();
             retour.flip();
-            retour.apply(project);
+            let defaite = retour.apply(project);
+            debug_assert!(defaite, "défaire ce qu'on vient d'écrire a manqué sa case");
         }
         false
     }
@@ -498,6 +500,7 @@ impl Journal {
 
     /// Abandonne la transaction ouverte en défaisant ce qu'elle a déjà écrit.
     /// Rend `false` hors transaction.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn cancel(&mut self, project: &mut Project) -> bool {
         let Some(mut tx) = self.open.take() else {
             return false;

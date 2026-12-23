@@ -104,7 +104,7 @@ impl Store {
             return 0;
         };
         let rien = Choix::default();
-        let edits: Vec<_> = deplacements
+        let mut edits: Vec<_> = deplacements
             .iter()
             .filter_map(|(unite, delta)| {
                 let dossier;
@@ -119,14 +119,13 @@ impl Store {
                 self.translation_de(board_id, &emport, dossiers, *delta)
             })
             .collect();
-        let n = edits.len();
-        if n == 0 {
+        if edits.is_empty() {
             return 0;
         }
         self.begin_live_edit();
-        for edit in &edits {
-            edit.apply(&mut self.project);
-        }
+        // L'histoire n'écrit que ce que le document a pris.
+        edits.retain(|edit| edit.apply(&mut self.project));
+        let n = edits.len();
         self.record_as_one_gesture(edits);
         self.rattacher_la_selection(board_id);
         self.end_live_edit();

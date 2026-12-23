@@ -39,6 +39,11 @@ pub trait ParPropriete: Clone + PartialEq {
     fn fondre(present: &Self, avant: &Self, apres: &Self) -> Fondu<Self> {
         entier(present, avant, apres)
     }
+
+    /// Posé là où un autre du même nom est déjà : ce qui en reste. Par défaut, rien.
+    fn poser_sur(_present: &Self, pose: &Self) -> Self {
+        pose.clone()
+    }
 }
 
 /// **Comment se lit un geste reçu** (fiche 367) : par champ (cette version), ou nœud entier (une
@@ -269,6 +274,18 @@ impl ParPropriete for Annotation {
             }
         }
         (fondu, pris)
+    }
+
+    /// Les rideaux que la membrane posée ne nomme pas restent : elle ne les connaît pas.
+    fn poser_sur(present: &Self, pose: &Self) -> Self {
+        let mut pose = pose.clone();
+        if let (Annotation::Membrane { curtains: p, .. }, Annotation::Membrane { curtains, .. }) =
+            (present, &mut pose)
+        {
+            let (fondu, _) = super::rideaux_par_id::fondre_les_rideaux(p, &[], curtains);
+            *curtains = fondu;
+        }
+        pose
     }
 }
 

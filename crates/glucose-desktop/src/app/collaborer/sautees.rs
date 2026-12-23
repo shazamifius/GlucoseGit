@@ -1,10 +1,17 @@
 //! Ce que le canevas partagé dit des gestes que la salle a sautés (🐞 83, fiche 337).
 
+use super::croisements::ce_qui_n_a_pas_tenu;
 use crate::app::GlucoseApp;
+use glucose_core::store::journal::partage::Rencontre;
+use glucose_core::store::Croisement;
 
 /// **Le refus de la salle à un code qui ne fait que lire** (`outils/porte/src/salle.js`) : le seul
 /// qu'un geste valide puisse recevoir, et il vaut pour tous les suivants.
 const REFUS_DU_LECTEUR: &str = "ce code ne fait que lire";
+
+/// Ce que l'écran dit d'une membrane revenue.
+const PORTE_REPOSEE: &str =
+    "Un autre avait retiré la membrane où vit ton rideau personnel : elle est revenue.";
 
 impl GlucoseApp {
     /// **La salle refuse** : la raison se dit ; si c'est qu'on ne peut plus écrire, ce Glucose
@@ -36,6 +43,22 @@ impl GlucoseApp {
             self.dire_ce_qui_arrive_au_canevas(format!(
                 "{perdues} geste(s) n'ont pas atteint tes autres appareils"
             ));
+        }
+    }
+
+    /// **Ce que les autres viennent de changer ici** : une membrane revenue parce qu'un de mes rideaux personnels y vit,
+    /// puis ce qui n'a pas tenu. D'elle, la rencontre dirait qu'on l'a remplacée : elle se tait.
+    pub(super) fn dire_les_croisements(&mut self, mut croises: Vec<Croisement>, defaits: usize) {
+        let p = self.store.partage.as_mut();
+        let revenues = p.map_or_else(Vec::new, |p| std::mem::take(&mut p.portes_reposees));
+        croises.retain(
+            |c| !matches!(&c.rencontre, Rencontre::Conflit(nom, _) if revenues.contains(nom)),
+        );
+        let porte = (!revenues.is_empty()).then(|| PORTE_REPOSEE.to_string());
+        let reste = ce_qui_n_a_pas_tenu(&croises, &self.store.project, defaits);
+        let phrases: Vec<String> = porte.into_iter().chain(reste).collect();
+        if !phrases.is_empty() {
+            self.ui.show_toast_a_lire(phrases.join("\n"));
         }
     }
 }

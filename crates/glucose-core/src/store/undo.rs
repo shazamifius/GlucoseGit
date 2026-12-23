@@ -164,9 +164,9 @@ impl Store {
         // attrapé test_cancel_live_edit_restores_the_document_and_leaves_no_undo_entry.
         // Un glisser rend d'abord chaque départ exact ; le journal défait le reste.
         self.abandonner_le_glisser();
-        self.journal.cancel(&mut self.project);
+        let abandonne = self.journal.cancel(&mut self.project);
         self.settle_navigation();
-        true
+        abandonne
     }
 
     /// Consigne une édition, et publie la nouvelle version du document — si l'édition change
@@ -288,6 +288,7 @@ impl Store {
     ///
     /// Atomique : la transaction s'applique entièrement, sur une copie du document, ou pas du
     /// tout. Rend `false` si une de ses éditions ne s'applique pas, ou pendant un geste ouvert.
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub fn appliquer_comme_un_geste(&mut self, t: crate::store::journal::Transaction) -> bool {
         if t.is_empty() || self.journal.is_open() {
             return false;
@@ -304,6 +305,21 @@ impl Store {
         self.record_as_one_gesture(t.edits);
         self.settle_navigation();
         true
+    }
+
+    /// **Applique ces éditions par le nom de ce qu'elles touchent**, en un geste : le retour dans la salle. Leurs rangs sont
+    /// ceux d'un document où deux nœuds posés en même temps ont pu se ranger autrement qu'ici ; par le rang, une seule qui
+    /// ne trouvait pas son nœud faisait rejeter tout ce qu'on avait écrit loin d'elle (🐞 259).
+    pub(super) fn appliquer_par_le_nom(&mut self, edits: Vec<crate::store::journal::Edit>) {
+        use crate::store::journal::partage::{EditionPartagee, GestePartage};
+        let editions = edits.into_iter().map(EditionPartagee::Telle).collect();
+        let faite = GestePartage { editions }
+            .appliquer(&mut self.project)
+            .realisee;
+        self.laisser_a_dire(Ramenes::default());
+        oublier_les_retires(self, &faite);
+        self.record_as_one_gesture(faite.edits);
+        self.settle_navigation();
     }
 
     pub fn can_undo(&self) -> bool {

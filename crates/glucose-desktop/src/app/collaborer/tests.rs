@@ -4,7 +4,9 @@ use super::*;
 use crate::ui::question::Question;
 use glucose_core::salle::lettre::Corps;
 use glucose_core::store::journal::par_propriete::Lecture;
+use glucose_core::store::journal::partage::Rencontre;
 use glucose_core::store::journal::Main;
+use glucose_core::store::Croisement;
 
 fn pair(nom: &str, couleur: u8, curseur: Option<(&str, f64, f64)>) -> Pair {
     Pair {
@@ -92,6 +94,32 @@ fn bug_133_le_trou_arrete_la_borne() {
     }
     app.une_nouvelle(Nouvelle::Trou(5));
     assert_eq!(app.store.borne_sure(), Some(4));
+}
+
+/// **Une membrane revenue parce que mon rideau personnel y vit se dit**, une fois, et rien ne recouvre la phrase : ni la
+/// rencontre que son retrait a faite, qui la dirait remplacée, ni ce qu'un autre a changé au même instant, qui se dit aussi.
+#[test]
+fn porte_260_la_membrane_revenue_se_dit_une_fois() {
+    let mut app = GlucoseApp::new();
+    assert!(app.store.partager_ce_canevas("moi"));
+    let rencontre = |nom: &str, champ| Croisement {
+        rencontre: Rencontre::Conflit(nom.into(), vec![champ]),
+        par: Main::Humain,
+        ici_l_emporte: false,
+    };
+    let dit = |app: &GlucoseApp| app.ui.toast_message().unwrap_or_default().to_string();
+    app.dire_les_croisements(vec![rencontre("m", "le tout")], 0);
+    assert!(!dit(&app).contains("rideau personnel"), "{}", dit(&app));
+    assert!(dit(&app).contains("le tout"), "{}", dit(&app));
+    if let Some(p) = app.store.partage.as_mut() {
+        p.portes_reposees = vec!["m".into()];
+    }
+    app.dire_les_croisements(vec![rencontre("m", "le tout"), rencontre("f", "color")], 0);
+    assert!(dit(&app).contains("rideau personnel"), "{}", dit(&app));
+    assert!(!dit(&app).contains("le tout"), "{}", dit(&app));
+    assert!(dit(&app).contains("la couleur"), "{}", dit(&app));
+    app.dire_les_croisements(vec![rencontre("f", "color")], 0);
+    assert!(!dit(&app).contains("rideau personnel"), "{}", dit(&app));
 }
 
 /// **🐞 42 : revenir dans une salle VIDE la remplit** (un autre serveur, une salle effacée) : celui
@@ -308,9 +336,8 @@ fn fusion_132_le_souvenir_d_une_version_d_avant_se_lit_noeud_entier() {
 /// dans le noyau) : le nœud, le champ, et qui.
 #[test]
 fn revenir_le_champ_perdu_se_dit_comme_en_direct() {
-    use glucose_core::store::journal::partage::{EditionPartagee, GestePartage, Rencontre};
+    use glucose_core::store::journal::partage::{EditionPartagee, GestePartage};
     use glucose_core::store::journal::{Edit, Slot};
-    use glucose_core::store::Croisement;
     use glucose_core::types::Annotation;
     let fleche = |c: Option<&str>| {
         let mut f = Annotation::arrow("f", 0.0, 0.0, 10.0, 0.0);

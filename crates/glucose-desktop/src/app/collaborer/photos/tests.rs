@@ -300,7 +300,7 @@ fn b1_ma_photo_part_avec_mon_geste() {
         .objets
         .poser(CLE, Source::Memoire(Arc::new(vec![7])));
     let ordres = partage(&mut app, ecrivain(), Entree::Partage);
-    app.store.partager_ce_canevas("b0b");
+    assert!(app.store.partager_ce_canevas("b0b"));
     let board = app.store.project.active_board_id.clone();
     let mut img = BoardImage::new("chat", 0.0, 0.0, 10.0, 10.0);
     img.src = Some(CLE.into());

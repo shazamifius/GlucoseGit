@@ -1955,3 +1955,40 @@ fn test_le_lecteur_des_mots_personnels_ne_confond_pas_une_reponse_attendue_et_un
         assert!(!parle_d_une_personne(l), "vue à tort : {l}");
     }
 }
+
+/// Cliquet 21 : une cible de fuzz est complète, ou n'est pas. Sans graines, `cargo fuzz` s'arrête avant
+/// d'essayer un seul fichier ; hors de la matrice, personne ne la lance.
+#[test]
+fn test_cliquet_21_chaque_cible_de_fuzz_a_ses_graines_et_tourne_la_nuit() {
+    let racine = racine_du_workspace();
+    let nuit = fs::read_to_string(racine.join(".github/workflows/fuzz.yml")).expect("fuzz.yml");
+    let matrice = nuit
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("cible: ["))
+        .and_then(|l| l.split(']').next())
+        .expect("la matrice des cibles");
+    let matrice: BTreeSet<String> = matrice.split(',').map(|c| c.trim().to_owned()).collect();
+    let cibles: BTreeSet<String> = fs::read_dir(racine.join("fuzz/cibles"))
+        .expect("les cibles")
+        .map(|c| c.expect("une cible").path())
+        .map(|c| {
+            c.file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    assert_eq!(
+        cibles, matrice,
+        "les cibles écrites et celles que la nuit joue"
+    );
+    for cible in &cibles {
+        let graines = racine.join("fuzz/graines").join(cible);
+        let combien = fs::read_dir(&graines).map_or(0, |d| d.count());
+        assert!(
+            combien > 0,
+            "{cible} n'a aucune graine dans {}",
+            graines.display()
+        );
+    }
+}

@@ -42,7 +42,8 @@ impl Store {
         for edit in edits.iter().rev() {
             let mut inverse = edit.clone();
             inverse.flip();
-            inverse.apply(&mut self.project);
+            let defaite = inverse.apply(&mut self.project);
+            debug_assert!(defaite, "un geste de lecteur est resté");
         }
         self.settle_navigation();
         self.lecteur_refuse_un_geste()

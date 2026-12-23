@@ -180,6 +180,7 @@ impl Edit {
     }
 
     /// Écrit l'état `after` dans le projet. Rend `false` si la cible est introuvable (JRN-2).
+    #[must_use = "un refus se lit : ce qui n'a pas pu s'appliquer serait perdu sans un mot"]
     pub(crate) fn apply(&self, project: &mut Project) -> bool {
         // Ce qui porte sur le projet lui-même n'a pas de board à retrouver.
         match self {

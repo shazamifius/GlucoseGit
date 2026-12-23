@@ -1,0 +1,77 @@
+[
+  {
+    "nom": "ce qu'on a fait au loin s'applique par le rang",
+    "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+    "avant": "        self.appliquer_par_le_nom(edits);\n",
+    "apres": "        let _ = self.appliquer_comme_un_geste(crate::store::journal::Transaction { edits });\n",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "retour_259"
+    ]
+  },
+  {
+    "nom": "ce que le document refuse se perd",
+    "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+    "avant": ".filter_map(|e| self.garder(e))",
+    "apres": ".filter_map(|e| self.garder(e).filter(|_| false))",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "retour_un_refus"
+    ]
+  },
+  {
+    "nom": "la version d'ici remplace le nœud au lieu d'aller à côté",
+    "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+    "avant": "                    note.set_id(self.generate_id(\"ann\"));\n",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "retour_un_refus"
+    ]
+  },
+  {
+    "nom": "l'ordre de la salle n'est pas pris",
+    "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+    "avant": "            if ici != voulu {",
+    "apres": "            if false && ici != voulu {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "retour_"
+    ]
+  },
+  {
+    "nom": "ce qui a été gardé ne se dit pas",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+    "avant": "    if revenu.gardes > 0 {",
+    "apres": "    if revenu.gardes > usize::MAX - 1 {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "le_retour_dit"
+    ]
+  }
+]

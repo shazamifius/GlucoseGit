@@ -17,8 +17,8 @@
  {
   "nom": "SINGE-230 — un geste raté n'est plus défait",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "        self.journal.cancel(&mut self.project);",
-  "apres": "        let _ = &self.journal;",
+  "avant": "self.journal.cancel(&mut self.project);",
+  "apres": "self.journal.is_open();",
   "cmd": [
    "cargo",
    "test",

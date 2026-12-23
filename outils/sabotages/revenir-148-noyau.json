@@ -112,8 +112,8 @@
  {
   "nom": "REVENIR-2 — les copies ne partent pas",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "        edits.extend(self.poser_a_cote(versions, &fusion.projet));",
-  "apres": "        let _ = self.poser_a_cote(versions, &fusion.projet);",
+  "avant": "let a_cote_poses = self.poser_a_cote(versions, &mut voulu);",
+  "apres": "let a_cote_poses: Vec<Edit> = Vec::new();\n        drop(versions);",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",

@@ -213,7 +213,7 @@ impl Store {
 
     /// Écrit ces éditions dans l'histoire, et les fait partir si le canevas est partagé, sans que
     /// `Ctrl+Z` les défasse ni que `Ctrl+Y` oublie rien. Dans un geste ouvert, elles en sont.
-    fn ecrire_hors_de_la_pile(&mut self, edits: Vec<Edit>) {
+    pub(super) fn ecrire_hors_de_la_pile(&mut self, edits: Vec<Edit>) {
         if edits.is_empty() || self.journal.is_open() {
             return self.record_as_one_gesture(edits);
         }

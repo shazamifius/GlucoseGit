@@ -99,7 +99,7 @@ fn revenir_2_les_versions_se_posent_a_la_suite_chacune_dans_sa_liste() {
         n(&principal),
     ];
     let rangs: Vec<(String, bool, usize)> = Store::new("x")
-        .poser_a_cote(versions, &fusionne)
+        .poser_a_cote(versions, &mut fusionne)
         .into_iter()
         .map(|e| match e {
             Edit::Image { board, slot } => (board, true, slot.index),

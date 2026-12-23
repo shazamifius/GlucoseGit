@@ -40,7 +40,7 @@ fn faire(p: &mut Project, g: &Transaction) -> GestePartage {
 /// **Le rebase** : il défait son geste en attente, applique celui que la salle a numéroté avant,
 /// puis refait le sien — tout par le nom.
 fn rebaser(p: &mut Project, le_mien: &GestePartage, l_autre: &GestePartage) -> Vec<Rencontre> {
-    le_mien.inverse().appliquer(p);
+    let _ = le_mien.inverse().appliquer(p);
     let mut r = l_autre.appliquer(p).rencontres;
     r.extend(le_mien.appliquer(p).rencontres);
     r
@@ -176,7 +176,7 @@ fn partage_1_un_deplacement_part_nomme() {
     let pa = faire(&mut alice, &ga);
     let pb = faire(&mut bob, &gb);
     rebaser(&mut alice, &pa, &pb);
-    pa.appliquer(&mut bob);
+    let _ = pa.appliquer(&mut bob);
     assert_eq!(alice, bob);
     let t = &bob.boards[0];
     assert_eq!(xs(&bob)[2], ("c".into(), 12.0));
@@ -204,7 +204,7 @@ fn partage_1_l_onglet_regarde_ne_part_pas() {
     let mut p = depart();
     let partage = g.a_partager(&p);
     assert_eq!(partage.editions.len(), 1);
-    partage.appliquer(&mut p);
+    let _ = partage.appliquer(&mut p);
     assert_eq!(p.active_board_id, "main");
 }
 

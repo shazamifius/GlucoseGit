@@ -35,7 +35,9 @@ pub(super) fn rentrer(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> 
     };
     let lecture = crate::store::journal::par_propriete::Lecture::ParChamp;
     let revenu = s.revenir_dans_la_salle(garde, Some((vu as u64, lecture)), marque, true);
-    revenu.unwrap().conflits
+    let revenu = revenu.unwrap();
+    assert_eq!(revenu.gardes, 0, "une édition du retour a été refusée");
+    revenu.conflits
 }
 
 /// Les notes du premier tableau, par leur nom : leur ordre n'est pas comparé.
@@ -46,7 +48,14 @@ fn notes(s: &Store) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// **Le singe du retour** : Alice et Bob posent, glissent, retirent, la salle livre quand elle veut ; Bob ferme
+/// Les notes du premier tableau, de la plus au fond à la plus devant.
+fn ordre(s: &Store) -> Vec<String> {
+    (s.project.boards[0].annotations.iter())
+        .map(|a| a.id().to_string())
+        .collect()
+}
+
+/// **Le singe du retour** : Alice et Bob posent, glissent, retirent, mettent devant, la salle livre quand elle veut ; Bob ferme
 /// Glucose, continue seul, et revient. **Rien de ce qu'il a fait là ne se perd**, et les deux finissent pareils.
 #[test]
 fn revenir_3_singe_rien_de_ce_qui_s_ecrit_loin_de_la_salle_ne_se_perd() {
@@ -91,19 +100,24 @@ fn revenir_3_singe_rien_de_ce_qui_s_ecrit_loin_de_la_salle_ne_se_perd() {
             assert!(notes(&bob).contains_key(&id), "graine {graine} : {id}");
         }
         assert_eq!(notes(&alice), notes(&bob), "graine {graine}");
+        assert_eq!(ordre(&alice), ordre(&bob), "graine {graine}");
     }
 }
 
 /// Pose une note, en glisse une, ou en retire une.
 fn un_geste(s: &mut Store, tableau: &str, id: &str, h: &mut Hasard) {
     let la: Vec<String> = notes(s).into_keys().collect();
-    match (h.sous(5), la.get(h.sous(la.len().max(1)))) {
+    match (h.sous(6), la.get(h.sous(la.len().max(1)))) {
         (0, Some(un)) => {
             s.remove_annotations(tableau, &[un.as_str()]);
         }
         (1, Some(un)) => {
             s.set_selected_annotation_ids(vec![un.clone()]);
             s.move_selected(tableau, 10.0, 5.0);
+        }
+        (2, Some(un)) => {
+            s.set_selected_annotation_ids(vec![un.clone()]);
+            s.move_selection_in_stack(tableau, crate::store::StackMove::Front);
         }
         _ => {
             s.add_annotation(tableau, Annotation::text(id, 0.0, 0.0, id));
@@ -147,4 +161,202 @@ fn revenir_3_ne_loin_de_la_salle_un_rideau_personnel_ne_part_jamais() {
     salle.poster(&mut alice);
     salle.livrer(&mut bob);
     assert_eq!((bob.onglets().count(), porte(&bob)), (1, None));
+}
+
+/// **Loin de la salle, une note passe devant une autre** : l'ordre n'est plus le même ici et là-bas, et ce que Bob a écrit
+/// revient quand même, tout entier — la note qu'il pose, celle qu'il glisse.
+#[test]
+fn retour_259_une_note_passee_devant_ne_fait_rien_perdre() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let main = alice.project.boards[0].id.clone();
+    bob.add_annotation(&main, Annotation::text("fond", 0.0, 0.0, "fond"));
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    // Chacun pose la sienne sans avoir reçu l'autre : la salle met celle d'Alice d'abord.
+    bob.add_annotation(&main, Annotation::text("de-bob", 0.0, 0.0, "x"));
+    bob.ecrits_a_consigner();
+    alice.add_annotation(&main, Annotation::text("d-alice", 0.0, 0.0, "x"));
+    salle.poster(&mut alice);
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    let vu = salle.lettres.len();
+    let mut bob = ferme(&bob);
+    bob.set_selected_annotation_ids(vec!["de-bob".into()]);
+    bob.move_selection_in_stack(&main, crate::store::StackMove::Front);
+    bob.add_annotation(
+        &main,
+        Annotation::text("au-loin", 9.0, 9.0, "deux heures de travail"),
+    );
+    bob.set_selected_annotation_ids(vec!["de-bob".into()]);
+    bob.move_selected(&main, 40.0, 0.0);
+    rentrer(&salle, &mut bob, vu, "k9");
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    assert!(
+        ordre(&bob).contains(&"au-loin".to_string()),
+        "{:?}",
+        ordre(&bob)
+    );
+    assert_eq!(notes(&bob), notes(&alice));
+    assert_eq!(ordre(&bob), ordre(&alice), "la même note devant");
+}
+
+/// Alice et Bob dans la salle ; une membrane « m », où vit le rideau personnel d'Alice.
+fn avec_un_rideau_personnel() -> (Salle, Store, Store, String) {
+    let (mut salle, mut alice, mut bob) = depart();
+    alice.proprietaire = Some("Alice".into());
+    bob.proprietaire = Some("Bob".into());
+    let main = alice.project.boards[0].id.clone();
+    alice.add_annotation(&main, Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0));
+    let elle = CurtainOwner {
+        id: "Alice".into(),
+        name: "Alice".into(),
+        color: "#ff0000".into(),
+    };
+    let t = alice.creer_un_rideau("m", elle, 1).unwrap();
+    alice.add_annotation(&t, Annotation::text("secret", 0.0, 0.0, "secret"));
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    (salle, alice, bob, t)
+}
+
+/// **Bob retire la membrane où vit le rideau personnel d'Alice**, qu'il ne voit pas : elle revient chez elle avec lui, en
+/// ligne comme à son retour ; le rideau ne devient pas un onglet, et ne part jamais.
+#[test]
+fn porte_260_retirer_une_membrane_ne_montre_pas_le_rideau_personnel_qui_y_vit() {
+    for au_loin in [false, true] {
+        let (mut salle, mut alice, mut bob, t) = avec_un_rideau_personnel();
+        let main = alice.project.boards[0].id.clone();
+        let vu = salle.lettres.len();
+        if au_loin {
+            alice = ferme(&alice);
+        }
+        bob.remove_annotations(&main, &["m"]);
+        salle.poster(&mut bob);
+        if au_loin {
+            rentrer(&salle, &mut alice, vu, "a4");
+        }
+        salle.livrer(&mut alice);
+        alice.add_annotation(&t, Annotation::text("encore", 0.0, 0.0, "encore"));
+        salle.poster(&mut alice);
+        let mut alice = ferme(&alice);
+        rentrer(&salle, &mut alice, salle.lettres.len(), "a5");
+        salle.poster(&mut alice);
+        salle.livrer(&mut bob);
+        let parti = format!("{:?}", salle.lettres);
+        assert!(
+            !parti.contains("secret") && !parti.contains("encore"),
+            "il part ({au_loin})"
+        );
+        assert_eq!(bob.onglets().count(), 1);
+        assert_eq!(
+            alice.onglets().count(),
+            1,
+            "il devient un onglet ({au_loin})"
+        );
+        let (_, porte) = alice.membrane_du_rideau(&t).expect("sa porte");
+        assert_eq!(alice.rideaux_montrables(porte).len(), 1);
+        assert_eq!(ordre(&alice), ordre(&bob), "une seule membrane");
+    }
+}
+
+/// **Bob a une version d'avant** : il ne sait rien des portes, et n'en a pas. La membrane revient une fois par retrait, sans
+/// aller-retour, et rien de ce qu'il reçoit ne dit qu'un rideau personnel y vit.
+#[test]
+fn porte_260_une_version_d_avant_retire_la_membrane_elle_revient_une_fois() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_personnel();
+    let main = alice.project.boards[0].id.clone();
+    for retrait in 1..=2 {
+        bob.remove_annotations(&main, &["m"]);
+        salle.poster(&mut bob);
+        let avant = salle.lettres.len();
+        for _ in 0..4 {
+            salle.livrer(&mut alice);
+            salle.poster(&mut alice);
+            salle.livrer(&mut bob);
+            salle.poster(&mut bob);
+        }
+        assert_eq!(salle.lettres.len(), avant + 1, "une seule lettre la rend");
+        assert_eq!(
+            alice.partage.as_ref().unwrap().portes_reposees.len(),
+            retrait
+        );
+        assert_eq!(notes(&bob).len(), 1);
+        assert!(bob.rideaux_de("m").is_empty(), "Bob voit le rideau");
+        let chez_bob = format!("{:?}", bob.project);
+        assert!(!chez_bob.contains(&t) && !chez_bob.contains("Alice"));
+        assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m")));
+    }
+}
+
+/// **Bob défait son retrait pendant que la membrane revient** : elle n'est pas en double, et le rideau y est encore.
+#[test]
+fn porte_260_ctrl_z_du_retrait_ne_prend_pas_le_rideau() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_personnel();
+    let main = alice.project.boards[0].id.clone();
+    bob.remove_annotations(&main, &["m"]);
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    assert_eq!(alice.partage.as_ref().unwrap().portes_reposees.len(), 1);
+    assert!(bob.undo());
+    salle.poster(&mut alice);
+    salle.poster(&mut bob);
+    for _ in 0..2 {
+        salle.livrer(&mut alice);
+        salle.livrer(&mut bob);
+        salle.poster(&mut alice);
+    }
+    assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m")));
+    assert_eq!(alice.rideaux_montrables("m").len(), 1);
+    assert_eq!(ordre(&alice), ordre(&bob));
+}
+
+/// **Retirée puis rendue avant qu'Alice ne reçoive rien** : ses rideaux retrouvent leur membrane, sans en faire une seconde.
+#[test]
+fn porte_260_retiree_puis_rendue_d_un_coup_elle_reste_seule() {
+    let (mut salle, mut alice, mut bob, t) = avec_un_rideau_personnel();
+    let main = alice.project.boards[0].id.clone();
+    let vu = salle.lettres.len();
+    bob.remove_annotations(&main, &["m"]);
+    salle.poster(&mut bob);
+    assert!(bob.undo());
+    salle.poster(&mut bob);
+    assert_eq!(
+        salle.lettres.len(),
+        vu + 2,
+        "le retrait et son retour partent"
+    );
+    salle.livrer(&mut alice);
+    assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m")));
+    assert_eq!(ordre(&alice), ["m"]);
+    assert_eq!(alice.onglets().count(), 1);
+}
+
+/// **Bob retire le dossier qui contenait la membrane** : elle revient sur le premier tableau.
+#[test]
+fn porte_260_le_dossier_retire_la_membrane_revient_ailleurs() {
+    let (mut salle, mut alice, mut bob, _) = avec_un_rideau_personnel();
+    let main = alice.project.boards[0].id.clone();
+    alice.create_folder(&main, crate::types::CanvasFolder::new("f", "Dossier", ""));
+    let dedans = alice.project.boards.last().unwrap().id.clone();
+    alice.add_annotation(&dedans, Annotation::membrane("m2", 0.0, 0.0, 400.0, 300.0));
+    let elle = alice.rideaux_de("m")[0].clone();
+    let elle = CurtainOwner {
+        id: elle.owner_id,
+        name: elle.owner_name,
+        color: elle.owner_color,
+    };
+    let t = alice.creer_un_rideau("m2", elle, 2).unwrap();
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    bob.remove_folders(&main, &["f"]);
+    salle.poster(&mut bob);
+    salle.livrer(&mut alice);
+    assert!(alice.project.boards.iter().all(|b| b.id != dedans));
+    assert_eq!(alice.membrane_du_rideau(&t), Some((main.as_str(), "m2")));
+    assert_eq!(alice.onglets().count(), 1);
 }

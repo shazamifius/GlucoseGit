@@ -75,7 +75,7 @@ fn app_partagee() -> GlucoseApp {
         Arc::clone(&app.disque.objets),
     );
     app.lancement.agents.partage = Some(cp);
-    app.store.partager_ce_canevas("moi");
+    assert!(app.store.partager_ce_canevas("moi"));
     // La base part avant que quiconque entre : les pairs la recevront entière en entrant.
     app.faire_partir();
     for l in les_trois() {

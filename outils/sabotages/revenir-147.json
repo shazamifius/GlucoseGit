@@ -266,8 +266,8 @@
  {
   "nom": "REVENIR — le document d'ici ne devient pas la salle",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
-  "avant": "        self.appliquer_comme_un_geste(Transaction {\n            edits: vers_la_salle,\n        });\n",
-  "apres": "",
+  "avant": "self.devenir_la_salle(&la_bas);",
+  "apres": "0;",
   "cmd": [
    "env",
    "CARGO_INCREMENTAL=0",
@@ -308,12 +308,20 @@
   ]
  },
  {
-    "nom": "REVENIR — le travail d'ici ne part pas",
-    "fichier": "crates/glucose-core/src/store/revenir.rs",
-    "avant": "        self.appliquer_comme_un_geste(Transaction { edits });\n",
-    "apres": "        drop(edits);\n",
-    "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "revenir"]
-  },
+  "nom": "REVENIR — le travail d'ici ne part pas",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "        self.appliquer_par_le_nom(edits);\n",
+  "apres": "        drop(edits);\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir"
+  ]
+ },
  {
   "nom": "REVENIR — l'ancêtre pris à la salle d'aujourd'hui",
   "fichier": "crates/glucose-core/src/store/revenir.rs",
