@@ -160,7 +160,7 @@ fn mesurer(device: &wgpu::Device, queue: &wgpu::Queue) {
                     (&octets[depart..], w as usize * 4),
                 );
             }
-            envoi.soumettre();
+            envoi.soumettre(None);
         });
         println!("    {:<36} {direct:>11.2} ms {persistant:>15.2} ms", c.nom);
     }

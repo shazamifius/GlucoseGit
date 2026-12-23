@@ -413,7 +413,7 @@ impl Presenter for GpuPresenter {
             // L'image ne s'affichera pas, mais ce qui a été préparé part : un envoi retenu
             // partirait avec l'image suivante, derrière elle.
             Err(issue) => {
-                self.envoi.soumettre();
+                self.envoi.soumettre(None);
                 return Ok(issue);
             }
         };
@@ -449,14 +449,14 @@ impl Presenter for GpuPresenter {
             passe.set_bind_group(0, bind, &[]);
             passe.draw(0..3, 0..1);
         }
+        let image = encodeur.finish();
         crate::perf::stage("encoder");
         // Les deux dernières moitiés se mesurent séparément, parce qu'elles n'attendent pas la
         // même chose : **soumettre** peut buter sur une file de commandes pleine, **présenter**
         // sur le compositeur qui ne rend pas la main. Mesurées ensemble, elles ont annoncé des
         // pics de quatre cent quarante millisecondes sur des images sans une seule photo, sans
         // jamais dire laquelle les portait. L'image part d'abord, puis ce qui la dessine.
-        self.envoi.soumettre();
-        self.queue.submit(Some(encodeur.finish()));
+        self.envoi.soumettre(Some(image));
         crate::perf::stage("soumettre");
         // La vue sur l'image de la surface doit être relâchée avant de la rendre au
         // compositeur : elle l'emprunte.

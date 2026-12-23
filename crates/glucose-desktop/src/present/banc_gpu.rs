@@ -280,8 +280,7 @@ pub fn composer_les_cinq_temps(
     let mut encodeur = peripherique.create_command_encoder(&Default::default());
     let temps = passes.temps((&deux, &scene, &retenues), confie);
     couches::composer(&mut encodeur, &vue, temps);
-    envoi.soumettre();
-    file.submit(Some(encodeur.finish()));
+    envoi.soumettre(Some(encodeur.finish()));
     relire(peripherique, file, &cible, taille)
 }
 

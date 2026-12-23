@@ -46,7 +46,7 @@ fn test_envoi_1_un_rectangle_arrive_ou_on_l_envoie_et_rien_d_autre_ne_bouge() {
     let mut envoi = Envoi::nouveau(&peripherique, &file);
     let fond = motif((l, h), 7);
     envoi.texture(&cible, (0, 0), (l, h), (&fond, l as usize * 4));
-    envoi.soumettre();
+    envoi.soumettre(None);
 
     // Un rectangle de 12 × 8, pris au coin (2, 1) d'une source de 50 texels de large, posé en
     // (5, 3) : la source a son propre pas de rangée, et l'origine porte le décalage.
@@ -59,7 +59,7 @@ fn test_envoi_1_un_rectangle_arrive_ou_on_l_envoie_et_rien_d_autre_ne_bouge() {
         (12, 8),
         (&source[depart..], sl as usize * 4),
     );
-    envoi.soumettre();
+    envoi.soumettre(None);
 
     let lu = banc_gpu::relire(&peripherique, &file, &cible, (l, h)).expect("relue");
     for y in 0..h {
@@ -74,4 +74,42 @@ fn test_envoi_1_un_rectangle_arrive_ou_on_l_envoie_et_rien_d_autre_ne_bouge() {
             assert_eq!(lu.data()[i..i + 4], attendu, "le texel ({x}, {y})");
         }
     }
+}
+
+#[test]
+fn test_envoi_2_l_image_de_la_meme_soumission_voit_ce_qui_vient_d_etre_envoye() {
+    let Some((peripherique, file)) = banc_gpu::carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let taille = (9, 5);
+    let (source, image) = (
+        texture(&peripherique, taille),
+        texture(&peripherique, taille),
+    );
+    let mut envoi = Envoi::nouveau(&peripherique, &file);
+    // Deux images de suite : la seconde lit ce que la seconde a envoyé, jamais la première.
+    for marque in [7, 200] {
+        let octets = motif(taille, marque);
+        envoi.texture(&source, (0, 0), taille, (&octets, taille.0 as usize * 4));
+        let mut encodeur = peripherique.create_command_encoder(&Default::default());
+        encodeur.copy_texture_to_texture(
+            source.as_image_copy(),
+            image.as_image_copy(),
+            image.size(),
+        );
+        envoi.soumettre(Some(encodeur.finish()));
+        let lu = banc_gpu::relire(&peripherique, &file, &image, taille).expect("relue");
+        assert!(lu.data() == octets, "l'image d'après l'envoi {marque}");
+    }
+    // Sans rien d'envoyé, l'image part quand même.
+    let vide = texture(&peripherique, taille);
+    let mut encodeur = peripherique.create_command_encoder(&Default::default());
+    encodeur.copy_texture_to_texture(vide.as_image_copy(), image.as_image_copy(), image.size());
+    envoi.soumettre(Some(encodeur.finish()));
+    let lu = banc_gpu::relire(&peripherique, &file, &image, taille).expect("relue");
+    assert!(
+        lu.data().iter().all(|o| *o == 0),
+        "une image sans envoi part aussi"
+    );
 }

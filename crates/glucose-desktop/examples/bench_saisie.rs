@@ -273,7 +273,7 @@ fn par_la_carte() {
                 (&textures, &confie.a_preparer, std::time::Duration::MAX),
                 &|cle| confie.pixels(&renderer, cle),
             );
-            envoi.soumettre();
+            envoi.soumettre(None);
             temps.push(debut.elapsed().as_secs_f64() * 1000.0);
             scene.preparer(
                 &peripherique,

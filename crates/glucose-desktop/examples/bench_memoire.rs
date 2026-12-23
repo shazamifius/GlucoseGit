@@ -364,7 +364,7 @@ mod windows_seulement {
             let identite = glucose_desktop::present::scene_gpu::Cle::from(src);
             scene.televerser(peripherique, &mut envoi, (&identite, &cle.into()), niveau);
         }
-        envoi.soumettre();
+        envoi.soumettre(None);
         file.submit([]);
     }
 }

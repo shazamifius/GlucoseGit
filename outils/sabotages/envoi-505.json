@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "l'image part avant ce qu'elle lit",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "self.file.submit(copies.into_iter().chain(image));",
+  "apres": "self.file.submit(image.into_iter().chain(copies));",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_envoi"
+  ]
+ },
+ {
+  "nom": "une image sans envoi ne part pas",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "if copies.is_some() || image.is_some() {",
+  "apres": "if copies.is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_envoi"
+  ]
+ },
+ {
+  "nom": "ce qui est envoyé seul ne part pas",
+  "fichier": "crates/glucose-desktop/src/present/envoi.rs",
+  "avant": "if copies.is_some() || image.is_some() {",
+  "apres": "if image.is_some() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_envoi"
+  ]
+ }
+]

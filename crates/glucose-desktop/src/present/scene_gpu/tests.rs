@@ -85,7 +85,7 @@ fn dessiner_la_scene(
 /// Dessine cette tranche de ce que la scène a retenu dans une cible de `cote` pixels, et rend ses
 /// octets RGBA.
 fn dessiner_la_tranche(
-    (peripherique, file): (&wgpu::Device, &wgpu::Queue),
+    (peripherique, _): (&wgpu::Device, &wgpu::Queue),
     envoi: &mut crate::present::envoi::Envoi,
     (scene, retenues, tranche): (&SceneGpu, &Retenues, std::ops::Range<usize>),
     cote: u32,
@@ -159,8 +159,7 @@ fn dessiner_la_tranche(
         },
         taille,
     );
-    envoi.soumettre();
-    file.submit(Some(encodeur.finish()));
+    envoi.soumettre(Some(encodeur.finish()));
     lecture.slice(..).map_async(wgpu::MapMode::Read, |_| {});
     let _ = peripherique.poll(wgpu::PollType::Wait {
         submission_index: None,

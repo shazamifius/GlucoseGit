@@ -44,7 +44,7 @@ pub(super) fn presenter(
         // est vrai, elle a été préparée — et on dit à l'appelant ce qui s'est passé. Sans
         // cette distinction, il croirait l'image faite et s'endormirait sur un canevas figé.
         Err(issue) => {
-            p.envoi.soumettre();
+            p.envoi.soumettre(None);
             fermer_la_scene(p);
             return Ok(issue);
         }
@@ -62,10 +62,11 @@ pub(super) fn presenter(
         });
     let temps = p.passes.temps((&p.couches, &p.scene, &retenues), confie);
     couches::composer(&mut encodeur, &cible, temps);
+    // La commande ne se traduit pour le pilote qu'ici : c'est encore l'écrire, pas la soumettre.
+    let image = encodeur.finish();
     crate::perf::stage("encoder");
     // Ce qui a été envoyé part d'abord, puis l'image qui s'en sert (ENVOI-1).
-    p.envoi.soumettre();
-    p.queue.submit(Some(encodeur.finish()));
+    p.envoi.soumettre(Some(image));
     crate::perf::stage("soumettre");
     drop(cible);
     p.queue.present(frame);

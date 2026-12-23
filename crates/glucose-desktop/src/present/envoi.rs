@@ -23,8 +23,8 @@
 //! dans la mémoire du système, pas dans celle de la carte : la raison d'ETAGES-1 tient.
 //!
 //! Les copies s'enregistrent dans une commande à part, confiée à la carte d'un bloc
-//! ([`Envoi::soumettre`]) **avant** la commande de l'image qui s'en sert : sur une même file, la
-//! carte exécute les soumissions dans l'ordre.
+//! ([`Envoi::soumettre`]) **avant** la commande de l'image qui s'en sert, dans la même soumission :
+//! la carte exécute les commandes d'une soumission dans l'ordre.
 
 /// Où une copie vers une texture peut commencer dans un tampon : au début d'un texel, soit
 /// quatre octets pour les textures RGBA de huit bits que Glucose envoie.
@@ -117,14 +117,17 @@ impl Envoi {
         );
     }
 
-    /// **Confie à la carte tout ce qui a été préparé**, d'un bloc — à faire avant de soumettre
-    /// ce qui s'en sert. Les tampons reviennent d'eux-mêmes quand la carte les a lus.
-    pub fn soumettre(&mut self) {
-        let Some(copies) = self.copies.take() else {
-            return;
-        };
-        self.tapis.finish_and_recall_on_submit(&copies);
-        self.file.submit(Some(copies.finish()));
+    /// **Confie à la carte tout ce qui a été préparé, puis `image`, qui s'en sert**, d'une seule
+    /// soumission : chacune réveille le pilote de la carte, et sur un téléphone ce réveil se compte
+    /// en millisecondes. Les tampons reviennent d'eux-mêmes quand la carte les a lus.
+    pub fn soumettre(&mut self, image: Option<wgpu::CommandBuffer>) {
+        let copies = self.copies.take().map(|copies| {
+            self.tapis.finish_and_recall_on_submit(&copies);
+            copies.finish()
+        });
+        if copies.is_some() || image.is_some() {
+            self.file.submit(copies.into_iter().chain(image));
+        }
     }
 }
 
