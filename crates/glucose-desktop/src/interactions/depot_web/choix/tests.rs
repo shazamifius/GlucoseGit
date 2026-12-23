@@ -252,6 +252,12 @@ fn choix_523_changer_de_choix_ne_perd_aucune_fleche() {
             panic!("la flèche est partie avec {choix:?}");
         };
         assert!(app.store.id_exists(vers), "elle tient un nœud : {choix:?}");
+        // Toutes les photos : elle tient leur membrane, pas la première d'entre elles.
+        let membrane = matches!(
+            app.store.project.annotation(&board, vers),
+            Some(Annotation::Membrane { .. })
+        );
+        assert_eq!(membrane, choix == Choix::Toutes, "{choix:?}");
     }
 }
 
