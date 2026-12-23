@@ -5,10 +5,11 @@
 //!
 //! [`super`] présente des images ; celui-ci n'en présente aucune. Il s'exécute une fois, au
 //! démarrage, et ce qu'il décide ne change plus ensuite — l'adaptateur, le périphérique, les
-//! limites. Les garder ensemble faisait passer `gpu.rs` les six cents lignes que la fiche 05
-//! admet, et le cliquet a eu raison de le dire.
+//! limites. Les garder ensemble faisait passer `gpu.rs` les six cents lignes par fichier
+//! que Glucose s'accorde, et le cliquet a eu raison de le dire.
 
 use super::super::{DesktopError, DesktopResult};
+use super::succession::carte_imposee;
 use crate::boite_noire::enregistrement::Carte;
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -20,10 +21,9 @@ pub(super) type Ouverte = (wgpu::Adapter, wgpu::Device, wgpu::Queue, String, Car
 /// [`crate::present::moteurs`], [`crate::present::echelle`]) : l'instance, la surface de la
 /// fenêtre, et l'ouverture.
 ///
-/// **Une carte logicielle (llvmpipe, WARP) n'est prise qu'à défaut** : ouvrir tous les moteurs
-/// ensemble laissait `wgpu` préférer une vraie carte, et un Vulkan logiciel ne doit pas masquer
-/// un Direct3D 12 matériel. Elle se rouvre alors, plutôt que de tenir deux surfaces sur une même
-/// fenêtre pendant qu'on essaie les suivants.
+/// **Une carte logicielle (llvmpipe, WARP) ne masque jamais une vraie** : tous les moteurs
+/// s'essaient avant elle. S'il n'y a qu'elle, [`vaut_une_imitee`] dit si on la prend ; elle se
+/// rouvre alors, plutôt que de tenir deux surfaces sur une même fenêtre pendant l'essai.
 pub(super) fn par_le_premier_moteur(
     window: &Arc<winit::window::Window>,
     width: NonZeroU32,
@@ -54,7 +54,10 @@ pub(super) fn par_le_premier_moteur(
         }
     }
     if let Some((moteur, nom)) = logicielle {
-        return essayer(moteur, nom);
+        if vaut_une_imitee(cfg!(target_os = "android"), carte_imposee().is_some()) {
+            return essayer(moteur, nom);
+        }
+        refus.push(format!("{nom} : une carte imitée par le processeur"));
     }
     Err(DesktopError::WindowError(format!(
         "aucun moteur n'offre de carte — {}",
@@ -62,8 +65,18 @@ pub(super) fn par_le_premier_moteur(
     )))
 }
 
+/// **Prend-on une carte imitée par le processeur ?** Non : Glucose dessine lui-même au processeur,
+/// et ne calcule que ce qui a changé, quand l'imitation recalcule l'écran entier à chaque image.
+///
+/// Sauf si quelqu'un a choisi sa carte (`GLUCOSE_CARTE`) : il la garde. Et sauf sous Android, où
+/// seul le téléphone virtuel en a une : il doit essayer la voie des vrais téléphones. C'est la carte
+/// qui se déclare processeur ; une vraie carte lente reste prise.
+fn vaut_une_imitee(android: bool, imposee: bool) -> bool {
+    android || imposee
+}
+
 /// **ARBITRE-6 — l'autre préférence ouvrirait-elle une autre carte ?** Sinon, il n'y a rien à
-/// arbitrer (fiche 139).
+/// arbitrer.
 ///
 /// Son poste n'a qu'une carte visible sous Vulkan, la RTX : « économe » et « rapide » ouvrent
 /// la même, et l'arbitre y écrivait pourtant « cette carte gèle — l'autre s'ouvrira au prochain
@@ -120,7 +133,7 @@ pub(super) fn ouvrir(
     // large — une garantie de portabilité transformée en refus de fonctionner.
     let limites = adapter.limits();
     let plafond = limites.max_texture_dimension_2d;
-    // **Ce que le journal du téléphone doit dire** (fiche 59) : ses rayures ne se reproduisent
+    // **Ce que le journal du téléphone doit dire** : ses rayures ne se reproduisent
     // sur aucun moteur de ce PC ; le moteur et le plafond de sa carte sont la première question.
     let info = adapter.get_info();
     crate::dire!(
@@ -130,7 +143,7 @@ pub(super) fn ouvrir(
         info.driver,
         info.driver_info
     );
-    // Ce que le journal technique en dira : ses numéros, jamais son nom (fiche 60).
+    // Ce que le journal technique en dira : ses numéros, jamais son nom.
     let numeros = Carte::de(&info, plafond);
     if width.get() > plafond || height.get() > plafond {
         return Err(DesktopError::WindowError(format!(
@@ -175,7 +188,7 @@ pub(super) fn ouvrir(
 /// **Ce que cette surface accepte**, une fois choisis son format, sa cadence et sa profondeur.
 ///
 /// Extraite d'`avec_cadence`, qui ouvrait le périphérique, accordait la surface ET bâtissait
-/// les quatre passes : trois raisons de changer, et quatre-vingt-six lignes là où la fiche 05
+/// les quatre passes : trois raisons de changer, et quatre-vingt-six lignes là où la règle
 /// en admet quatre-vingts. La coupure tombe là où la nature du travail change — ici on
 /// s'accorde à ce que la fenêtre offre, là-bas on construit ce qui dessinera dessus.
 pub(super) fn accorder_la_surface(
