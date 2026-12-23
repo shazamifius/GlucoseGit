@@ -41,7 +41,7 @@ fn garder_504_le_miroir_devient_un_dossier_du_document() {
         if dedans {
             s.clear_selection();
             assert!(s.photos_a_garder().is_empty(), "rien de choisi, dehors");
-            s.enter_folder("f");
+            s.try_enter_folder("f").expect("un dossier");
             assert_eq!(s.active_board_id(), enfant);
         }
         let avant = s.project.clone();

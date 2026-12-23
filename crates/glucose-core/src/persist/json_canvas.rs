@@ -120,6 +120,11 @@ pub enum Ne {
 }
 
 impl Canevas {
+    /// Ses nœuds et ses flèches, sans les fichiers qu'il nomme.
+    pub fn cartes(&self) -> impl Iterator<Item = &Annotation> {
+        self.tableau.annotations.iter()
+    }
+
     /// **Le document d'un seul tableau que ce canevas donne**, une fois ses fichiers devenus des
     /// nœuds. Les flèches se rangent après eux : dessus.
     pub fn en_document(self, nom: &str, nes: Vec<Ne>) -> Project {

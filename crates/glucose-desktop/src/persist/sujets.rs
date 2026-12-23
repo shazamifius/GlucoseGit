@@ -45,21 +45,17 @@ impl Contenu {
     /// Ce que dit le premier texte qui porte ce domaine.
     fn exemple(&self, id: &str) -> Option<String> {
         match self {
-            Self::Glucose(_, o) => exemple(du_projet(&o.projet), id),
-            Self::Tauri(_, _, p) => exemple(du_projet(p), id),
+            Self::Glucose(_, o) => exemple(o.projet.toutes_les_annotations(), id),
+            Self::Tauri(_, _, p) => exemple(p.toutes_les_annotations(), id),
             Self::Canevas(c, nes) => {
                 let lues = nes.iter().filter_map(|ne| match ne {
                     Ne::Carte(a) => Some(&**a),
                     Ne::Photo(_) => None,
                 });
-                exemple(c.tableau.annotations.iter().chain(lues), id)
+                exemple(c.cartes().chain(lues), id)
             }
         }
     }
-}
-
-fn du_projet(p: &Project) -> impl Iterator<Item = &Annotation> {
-    p.boards.iter().flat_map(|b| &b.annotations)
 }
 
 fn exemple<'a>(mut parmi: impl Iterator<Item = &'a Annotation>, id: &str) -> Option<String> {
@@ -180,7 +176,7 @@ impl GlucoseApp {
     fn question_des_sujets(&self, e: &EnAttente) -> Question {
         let ligne = |h: &Homonyme| {
             let ici = self.store.trouver_un_domaine(&h.nom);
-            let ici = ici.and_then(|d| exemple(du_projet(&self.store.project), &d.id));
+            let ici = ici.and_then(|d| exemple(self.store.project.toutes_les_annotations(), &d.id));
             let la_bas = e.contenu.exemple(&h.id);
             let dits = [("ici", ici), ("importé", la_bas)];
             let dits = dits.map(|(ou, dit)| dit.map(|d| format!("\n   {ou} : {d}")));
