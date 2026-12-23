@@ -4,48 +4,298 @@
   "fichier": "outils/publication/verifier_ci.py",
   "avant": "siennes = [e for e in executions if e.get(\"head_sha\") == empreinte]",
   "apres": "siennes = list(executions)",
-  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_ci.py"]
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
  },
  {
   "nom": "Une CI en cours ou rouge suffit",
   "fichier": "outils/publication/verifier_ci.py",
   "avant": "e.get(\"status\") == \"completed\" and e.get(\"conclusion\") == \"success\"",
   "apres": "True",
-  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_ci.py"]
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
  },
  {
   "nom": "Le déploiement accepte un dossier non commité",
   "fichier": "outils/publication/verifier_porte.py",
   "avant": "    if git(racine, \"status\", \"--porcelain\", \"--\", *DEPLOYE).stdout.strip():",
   "apres": "    if False:",
-  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_porte.py"
+  ]
  },
  {
   "nom": "Le déploiement accepte un commit absent d'origin/main",
   "fichier": "outils/publication/verifier_porte.py",
   "avant": "    if git(racine, \"merge-base\", \"--is-ancestor\", \"HEAD\", distant).returncode != 0:",
   "apres": "    if False:",
-  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_porte.py"
+  ]
  },
  {
   "nom": "L'empreinte oublie la configuration du worker",
   "fichier": "outils/publication/verifier_porte.py",
   "avant": "DEPLOYE = [\"outils/porte/src\", \"outils/porte/wrangler.jsonc\"]",
   "apres": "DEPLOYE = [\"outils/porte/src\"]",
-  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_porte.py"
+  ]
  },
  {
   "nom": "Une porte muette passe à la publication",
   "fichier": "outils/publication/verifier_porte.py",
   "avant": "    if en_ligne == attendue:",
   "apres": "    if en_ligne in (attendue, \"\"):",
-  "cmd": ["python3", "-m", "unittest", "discover", "-s", "outils/publication", "-p", "test_verifier_porte.py"]
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_porte.py"
+  ]
  },
  {
   "nom": "Une épreuve Node cassée : la commande de la CI sort en échec",
   "fichier": "outils/porte/src/aiguillage.js",
   "avant": "    total += value.byteLength;",
   "apres": "    total += 0;",
-  "cmd": ["node", "--test", "outils/porte/test/*.test.js"]
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/*.test.js"
+  ]
+ },
+ {
+  "nom": "Tombée après avoir démarré, elle s'excuse",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if any(t.get(\"runner_id\") or",
+  "apres": "if False and any(t.get(\"runner_id\") or",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Seul le dernier essai du Mac compte",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "rares = [t for t in taches if t[\"name\"] == RARE]",
+  "apres": "rares = [t for t in taches if t[\"name\"] == RARE and t[\"run_attempt\"] == dernier]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Une autre tâche s'excuse aussi",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "    if autres:\n",
+  "apres": "    if False:\n",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Une machine qu'on attend encore s'excuse",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if any(t[\"status\"] != \"completed\" for t in rares):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Le Mac absent s'excuse",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if not any(t[\"run_attempt\"] == dernier for t in rares):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Une livraison différente passe",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "    if changes:\n",
+  "apres": "    if False:\n",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Un module d'épreuve se croit sur son nom",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "return bool(declares) and all(d.group(1).strip() == \"#[cfg(test)]\" for d in declares)",
+  "apres": "return True",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Un fichier livré se cache sous un nouveau nom",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "(f[\"filename\"], f.get(\"previous_filename\"))",
+  "apres": "(f[\"filename\"],)",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Un commit d'ailleurs prouve quelque chose",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if comparaison.get(\"status\") not in (\"ahead\", \"identical\"):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Une comparaison coupée se croit entière",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if len(fichiers) >= FICHIERS_RENDUS:",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Le commit d'avant n'avait pas de Mac non plus",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if not any(t[\"name\"] == RARE and t[\"conclusion\"] == \"success\" for t in faites):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
+ },
+ {
+  "nom": "Un essai qu'on ne voit pas ne gêne pas",
+  "fichier": "outils/publication/verifier_ci.py",
+  "avant": "if essais[\"total_count\"] > len(essais[\"jobs\"]):",
+  "apres": "if False:",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_ci.py"
+  ]
  }
 ]
