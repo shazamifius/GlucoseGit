@@ -60,7 +60,10 @@ impl GlucoseApp {
         ou: Option<(f64, f64)>,
     ) {
         let board = self.store.project.active_board_id.clone();
-        let ou = self.drop_origin(ou);
+        // Personne n'a dit où : au milieu de l'écran, la page centrée — au téléphone, son coin au centre la coupait en deux.
+        let a_gauche = ou.map_or(DEFAULT_TEXT_CARD_WIDTH / 2.0, |_| 0.0);
+        let (x, y) = self.drop_origin(ou);
+        let ou = (x - a_gauche, y);
         let texte = (mots.as_ref()).map_or_else(|| lien_markdown(adresse), |m| m.poses.clone());
         self.poser_une_adresse(&board, (adresse, mots), |app| {
             app.poser_une_carte_au_large(&board, texte, ou)

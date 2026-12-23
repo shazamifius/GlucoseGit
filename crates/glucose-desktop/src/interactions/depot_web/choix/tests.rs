@@ -361,6 +361,14 @@ fn choix_523_une_adresse_partagee_suit_la_meme_loi() {
         barre(&nue),
         ["[Aperçu]", "Photo", "Toutes les photos", "Lien"]
     );
+    // La page se centre dans l'écran, au lieu d'y commencer.
+    let page = boite_de(
+        &nue.store,
+        &nue.ui.pages[0].board,
+        &[nue.ui.pages[0].photo.clone()],
+    );
+    let milieu = nue.drop_origin(None).0;
+    assert!((page.expect("la page").center().x - milieu).abs() < 1.0);
     let meme_titre = partager(&format!("Un voyage {ADRESSE}"));
     assert_eq!(
         compte(&nue).1,

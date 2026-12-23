@@ -343,5 +343,20 @@
    "--",
    "choix_523"
   ]
+ },
+ {
+  "nom": "523 — la page partagée commence au milieu",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "let ou = (x - a_gauche, y);",
+  "apres": "let _ = a_gauche;\n        let ou = (x, y);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
  }
 ]
