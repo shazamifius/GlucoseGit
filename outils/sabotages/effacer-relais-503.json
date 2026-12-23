@@ -1,0 +1,167 @@
+[
+ {
+  "nom": "503 — une salle effacée se rouvre",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "if (reglage(\"effacee\")) return",
+  "apres": "if (false) return",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — n'importe qui efface",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "if (!qui?.admin) return dire",
+  "apres": "if (!qui?.admin && m.t !== \"effacer\") return dire",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — les gestes restent",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "[\"gestes\", \"appareils\", \"reglages\"]",
+  "apres": "[\"appareils\", \"reglages\"]",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — les appareils restent",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "[\"gestes\", \"appareils\", \"reglages\"]",
+  "apres": "[\"gestes\", \"reglages\"]",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — rien ne dit plus que la salle est effacée",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "this.sql.exec(\"INSERT INTO reglages (cle, valeur) VALUES (?, '1')\", mot);",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — l'effacement se coupe au milieu",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "this.ctx.storage.transactionSync(() => {",
+  "apres": "(f => f())(() => {",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — effacée, on y reste relié",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "prise.close(4004, \"canevas effacé du relais\");",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — mis dehors, on y écrit encore",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "prise.serializeAttachment({ ...prise.deserializeAttachment(), dehors: true });\n      prise.close(4004",
+  "apres": "prise.close(4004",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — fermée, elle se vide sous celui qui y est",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "if (this.ouvertes().some((p) => p.deserializeAttachment()?.id !== id)) return;",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — le partant compte encore",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "p.deserializeAttachment()?.id !== id)) return;",
+  "apres": "p)) return;",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — une salle ouverte se vide",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "if (!this.appareils.reglage(\"fermee\")) return;",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — une panne de connexion ne vide pas",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "webSocketError(ws) {\n    this.viderSiFermee(ws);",
+  "apres": "webSocketError(ws) {",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — une salle fermée d'avant reste pleine",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "this.viderSiFermee(null);\n",
+  "apres": "\n",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — l'administrateur reste devant un lien expiré",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "&& !voulue) return",
+  "apres": "&& true) return",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ },
+ {
+  "nom": "503 — un faux administrateur passe l'heure",
+  "fichier": "outils/porte/src/salle.js",
+  "avant": "          return new Response(\"ce secret n'administre pas cette salle\", { status: 403 });",
+  "apres": "",
+  "cmd": [
+   "node",
+   "--test",
+   "outils/porte/test/effacer.test.js"
+  ]
+ }
+]
