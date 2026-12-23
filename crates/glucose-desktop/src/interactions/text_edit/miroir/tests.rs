@@ -383,3 +383,52 @@ fn test_recents_2_le_clavier_attend_qu_on_touche_le_champ() {
 }
 
 mod longs;
+
+/// **Entrée répond à la question, au téléphone aussi** : son clavier l'écrit comme un saut de ligne.
+#[test]
+fn clavier_244_entree_lance_la_commande_en_evidence() {
+    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    app.ouvrir_la_palette(crate::commandes::palette::But::Lancer);
+    app.suivre_le_clavier();
+    faux.servir();
+    faux.taper("changer un raccourci", 20);
+    app.suivre_le_clavier();
+    app.suivre_la_palette();
+    faux.taper("changer un raccourci\n", 21);
+    app.suivre_le_clavier();
+    let (question, _) = app.ui.question.as_ref().expect("la suite");
+    assert_eq!(question.titre, "Changer un raccourci");
+    faux.servir();
+    app.suivre_le_clavier();
+    faux.servir();
+    assert_eq!(faux.tient().texte, "", "le champ neuf, sans saut de ligne");
+}
+
+/// **Entrée sur un nom tout sélectionné le garde** : le saut de ligne du clavier le remplaçait.
+#[test]
+fn clavier_244_entree_garde_un_nom_tout_selectionne() {
+    use crate::ui::question::{Champ, Question, Reponse, Suite};
+    let dossier = std::env::temp_dir().join(format!("glucose-entree-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dossier);
+    std::fs::create_dir_all(&dossier).expect("dossier d'épreuve");
+    let avant = dossier.join("Avant.glucose");
+    std::fs::write(&avant, b"x").expect("écrit");
+    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let question = Question {
+        titre: "Renommer".into(),
+        choix: vec![("Renommer".into(), Reponse::Oui)],
+        champ: Some(Champ {
+            texte: "Canevas 1".into(),
+            selection: Selection::all("Canevas 1"),
+        }),
+        ..Default::default()
+    };
+    app.demander(question, Suite::Renommer(avant));
+    app.suivre_le_clavier();
+    faux.servir();
+    faux.taper("\n", 1);
+    app.suivre_le_clavier();
+    let renomme = dossier.join("Canevas 1.glucose").is_file();
+    let _ = std::fs::remove_dir_all(&dossier);
+    assert!(renomme, "le document porte le nom proposé");
+}

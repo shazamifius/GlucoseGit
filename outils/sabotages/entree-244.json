@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "244 — Entrée du téléphone écrit un saut de ligne dans le champ",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "                entree = r.ecrit == \"\\n\";\n",
+  "apres": "                entree = false;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_244"
+  ]
+ },
+ {
+  "nom": "244 — Entrée du téléphone efface le nom sélectionné",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "                if entree {\n                    return Some(confie);\n                }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "clavier_244"
+  ]
+ }
+]
