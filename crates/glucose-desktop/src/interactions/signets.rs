@@ -47,6 +47,8 @@ impl GlucoseApp {
             ..vue
         };
         self.store.set_bookmark(&tableau, &cle.to_string(), vue);
+        // Un geste voulu s'écrit quand on le fait (fiche 530) : Glucose peut être tué aussitôt.
+        self.garder_la_vue();
         Some(format!("Signet {cle} posé ici"))
     }
 

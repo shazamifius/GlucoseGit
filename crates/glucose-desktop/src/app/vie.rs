@@ -40,8 +40,9 @@ impl GlucoseApp {
     }
 
     /// **Où l'on regarde s'écrit dans le document** (🐞 266), sans attendre le disque : personne ne
-    /// voit plus Glucose, mais le système attend qu'il rende la surface.
-    fn garder_la_vue(&mut self) {
+    /// voit plus Glucose, mais le système attend qu'il rende la surface. Un signet posé aussi, sur
+    /// le moment : c'est un geste.
+    pub(crate) fn garder_la_vue(&mut self) {
         self.consigner();
         if let Some(e) = self.disque.ecriture.as_mut() {
             e.vue_si_elle_a_change(&self.store.project);
@@ -236,6 +237,27 @@ pub(crate) mod tests {
         relance.retrouver_le_travail(None);
         assert_eq!(relance.project_path.as_deref(), Some(chemin.as_path()));
         assert_eq!(relance.store.viewport(), ici);
+    }
+
+    /// **Un signet est un geste** (fiche 530) : posé, puis Glucose tué aussitôt, sans jamais passer
+    /// derrière une autre application, il est là.
+    #[test]
+    fn vue_530_un_signet_pose_puis_tue_devant_est_la() {
+        use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
+        let d = dossier("vie-signet");
+        let chemin = d.join("signet.glucose");
+        let mut app = application(&d);
+        noter(&mut app, "c1", "un document");
+        app.save_to(chemin.clone());
+        image_suivante(&mut app);
+        app.poser_le_signet('4');
+        let t = app.store.project.active_board_id.clone();
+        let pose = app.store.bookmark(&t, "4");
+        assert!(pose.is_some());
+        drop(app);
+        let mut relance = application(&d);
+        relance.retrouver_le_travail(Some(chemin));
+        assert_eq!(relance.store.bookmark(&t, "4"), pose);
     }
 
     /// **BOITE-ANDROID** (fiche 65) : passer derrière s'écrit dans la boîte noire, sur le disque
