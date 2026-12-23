@@ -89,6 +89,11 @@ impl GlucoseApp {
         Some((quoi, r.entry.text(), choix(&r.entry)))
     }
 
+    /// Écrit-on dans un champ d'une ligne ?
+    pub(crate) fn un_champ_est_ouvert(&self) -> bool {
+        self.champ_tape().is_some()
+    }
+
     /// Ressort le clavier, si un champ d'une ligne est ouvert.
     pub(crate) fn redemander_pour_un_champ(&mut self) {
         if self.champ_tape().is_some() {

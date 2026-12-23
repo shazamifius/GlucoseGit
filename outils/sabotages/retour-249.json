@@ -278,5 +278,25 @@
    "--",
    "retour_249"
   ]
+ },
+ {
+  "nom": "249 — un champ d'un tiroir fermé retient le retour",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            || self.un_champ_est_ouvert()\n",
+  "apres": "            || self.un_champ_est_ouvert()\n            || self.dock_manager.discussion.tape\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
  }
 ]

@@ -122,19 +122,15 @@ impl GlucoseApp {
         ici
     }
 
-    /// Une frappe irait-elle d'abord ailleurs qu'au canevas ? Les mêmes que
-    /// [`Self::prendre_la_touche`], puis le nom d'un domaine et le texte qu'on écrit.
+    /// Une frappe irait-elle d'abord ailleurs qu'au canevas ? Les champs se demandent là où le clavier
+    /// les lit : un champ dont le tiroir s'est fermé n'en est plus un, et rien ne le refermerait.
     fn le_clavier_est_tenu(&self) -> bool {
-        let (ui, dock) = (&self.ui, &self.dock_manager);
+        let ui = &self.ui;
         ui.lecture.is_some()
             || ui.question.is_some()
             || ui.roue.is_some()
             || ui.ancrage.is_some()
-            || ui.onglets.renomme.is_some()
-            || dock.temps.nom.is_some()
-            || dock.discussion.tape
-            || dock.champ.is_some()
-            || dock.domains.rename.is_some()
+            || self.un_champ_est_ouvert()
             || self.editing_session.is_some()
     }
 

@@ -129,3 +129,16 @@ fn retour_249_android_sait_d_avance_si_le_retour_se_prend() {
     assert!(!app.ui.rail.ouvert, "refermé");
     assert_eq!(*dits.lock().expect("la liste"), [false, true, false]);
 }
+
+/// **Un tiroir fermé pendant qu'on y écrit** ne retient pas le retour : Échap ne va plus à son champ,
+/// et Glucose ne se quittait plus.
+#[test]
+fn retour_249_un_champ_dont_le_tiroir_s_est_ferme_ne_retient_rien() {
+    let mut app = app();
+    app.dock_manager.toggle_tab(TabId::Discussion);
+    app.dock_manager.discussion.tape = true;
+    app.suivre_le_retour();
+    assert!(app.toucher.retour.ouverts.contains(&Ouvert::Clavier));
+    app.dock_manager.dismiss_tab(TabId::Discussion);
+    assert_eq!(tous(&mut app), []);
+}
