@@ -29,7 +29,10 @@ mod epingles;
 mod fragment;
 
 pub use apercu::{apercu_de_la_page, Apercu};
-pub use epingles::{epingles_du_flux, flux_des_epingles, Epingle, Epingles};
+pub use epingles::{
+    au_bout_du_raccourci, epingles_du_flux, est_un_raccourci_d_epingles, flux_des_epingles,
+    Epingle, Epingles,
+};
 #[cfg_attr(not(windows), allow(unused_imports))]
 pub use fragment::fragment_de_windows;
 pub use fragment::image_du_fragment;

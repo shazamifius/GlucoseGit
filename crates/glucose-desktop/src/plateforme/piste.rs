@@ -115,6 +115,42 @@ pub(super) fn suivre(
     Err(Refus::Autre("trop de redirections".into()))
 }
 
+/// Ce qu'on fait d'une adresse, le long des renvois.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pas<T> {
+    /// C'est ce qu'on cherchait : elle ne se demande pas.
+    Arrive(T),
+    /// Un serveur qui renvoie ailleurs : lui demander où.
+    Demander,
+    /// Elle ne mène à rien de connu : on ne lui demande rien.
+    Assez,
+}
+
+/// **Où mènent les renvois de cette adresse**, chaque pas jugé avant d'être fait : aucun serveur que `juger` ne connaît
+/// n'est demandé, et ce qu'on trouve au bout n'est pas téléchargé.
+pub(super) fn reconnaitre<T>(
+    depart: Adresse,
+    piste: &Piste,
+    passe: &Passe,
+    juger: impl Fn(&Adresse) -> Pas<T>,
+    voie: impl Fn(&Adresse) -> Result<Etape, Refus>,
+) -> Option<T> {
+    let mut adresse = depart;
+    for _ in 0..=piste.redirections {
+        match juger(&adresse) {
+            Pas::Arrive(trouve) => return Some(trouve),
+            Pas::Assez => return None,
+            Pas::Demander if !piste.admet(&ou_mene(&adresse, passe)) => return None,
+            Pas::Demander => {}
+        }
+        let Ok(Etape::Ailleurs(vers)) = voie(&adresse) else {
+            return None;
+        };
+        adresse = sources::suite(&adresse, &vers)?;
+    }
+    None
+}
+
 /// **Cette adresse est-elle de la maison** : ce PC, le réseau local, un réseau privé (Tailscale compris) ? Une IPv4
 /// écrite en IPv6 se juge comme l'IPv4 qu'elle porte.
 fn est_de_la_maison(ip: IpAddr) -> bool {

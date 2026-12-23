@@ -4,7 +4,8 @@
 //! Tout tableau public a le sien, à son adresse suivie de `.rss`, sans compte ni clé. Un tableau secret n'en a pas : son
 //! adresse se lit alors comme celle de n'importe quelle page. Pur : ce qui télécharge est ailleurs.
 
-use super::{apercu::propre, decouper};
+use super::{apercu::propre, decouper, Adresse};
+use crate::plateforme::piste::Pas;
 
 /// Ce qu'un tableau publie de lui-même.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,8 +24,31 @@ pub struct Epingle {
 /// **Le flux du tableau que désigne cette adresse**, ou rien si ce n'en est pas une : un site de Pinterest, puis
 /// exactement quelqu'un et son tableau. Il se demande toujours au même serveur, quel que soit le pays de l'adresse.
 pub fn flux_des_epingles(url: &str) -> Option<String> {
-    let a = decouper(url)?;
-    if !est_pinterest(&a.hote) {
+    flux_de(&decouper(url)?)
+}
+
+/// **L'adresse courte que donne l'application du téléphone** (`pin.it/…`) ?
+pub fn est_un_raccourci_d_epingles(url: &str) -> bool {
+    decouper(url).is_some_and(|a| a.hote.eq_ignore_ascii_case("pin.it"))
+}
+
+/// **Ce que vaut une adresse sur le chemin d'un raccourci** : le flux du tableau où il mène ; ou l'un des deux serveurs de
+/// Pinterest qui renvoient ailleurs. Toute autre adresse ne se demande pas : une épingle, un autre site.
+pub fn au_bout_du_raccourci(a: &Adresse) -> Pas<String> {
+    if let Some(flux) = flux_de(a) {
+        return Pas::Arrive(flux);
+    }
+    let hote = a.hote.to_ascii_lowercase();
+    let renvoie = hote == "pin.it"
+        || (hote == "api.pinterest.com" && a.chemin.starts_with("/url_shortener/"));
+    match renvoie {
+        true => Pas::Demander,
+        false => Pas::Assez,
+    }
+}
+
+fn flux_de(a: &Adresse) -> Option<String> {
+    if !est_pinterest(&a.hote) || a.hote.to_ascii_lowercase().starts_with("api.") {
         return None;
     }
     let chemin = a.chemin.split(['?', '#']).next()?;

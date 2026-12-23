@@ -1,0 +1,130 @@
+[
+ {
+  "nom": "RACCOURCI — un raccourci n'en est jamais un",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": "a.hote.eq_ignore_ascii_case(\"pin.it\")",
+  "apres": "false",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — un site au nom voisin passe pour le raccourci",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": "a.hote.eq_ignore_ascii_case(\"pin.it\")",
+  "apres": "a.hote.starts_with(\"pin.it\")",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — toute l'API de Pinterest se demande",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": "a.chemin.starts_with(\"/url_shortener/\")",
+  "apres": "!a.chemin.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — n'importe quel site se demande",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": "        false => Pas::Assez,\n",
+  "apres": "        false => Pas::Demander,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — l'API passe pour un tableau",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/epingles.rs",
+  "avant": " || a.hote.to_ascii_lowercase().starts_with(\"api.\")",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — le bout se demande quand même",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "            Pas::Assez => return None,\n",
+  "apres": "            Pas::Assez => {}\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — les renvois ne sont plus bornés à dix",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "    let mut adresse = depart;\n    for _ in 0..=piste.redirections {\n        match juger",
+  "apres": "    let mut adresse = depart;\n    for _ in 0..=piste.redirections + 5 {\n        match juger",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ },
+ {
+  "nom": "RACCOURCI — un site du dehors ramène à la maison",
+  "fichier": "crates/glucose-desktop/src/plateforme/piste.rs",
+  "avant": "            Pas::Demander if !piste.admet(&ou_mene(&adresse, passe)) => return None,\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "epingles_",
+   "piste_"
+  ]
+ }
+]

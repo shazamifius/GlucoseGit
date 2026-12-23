@@ -1,5 +1,5 @@
-use super::super::{politique::Sortie, sources::decouper, telecharger_sur};
-use super::{est_de_la_maison, Piste};
+use super::super::{politique::Sortie, reconnaitre, sources::decouper, telecharger_sur};
+use super::{est_de_la_maison, Pas, Piste};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -141,4 +141,47 @@ fn piste_220_une_ronde_de_redirections_finit() {
     let (site, demandes) = serveur(renvoi("/encore"));
     assert!(telecharger_sur(Sortie::ImagesDuWeb, &site, 100, &Piste::neuve()).is_err());
     assert_eq!(demandes.load(Ordering::SeqCst), 11);
+}
+
+/// **Une adresse courte se suit pas à pas, et le bout ne se demande pas** : ni ce qu'on cherchait, ni un serveur inconnu.
+#[test]
+fn piste_les_renvois_se_jugent_avant_d_etre_suivis() {
+    let (bout, au_bout) = serveur(image());
+    let (milieu, au_milieu) = serveur(renvoi(&format!("{bout}/tableau")));
+    let (court, au_depart) = serveur(renvoi(&format!("{milieu}/encore")));
+    let port = |url: &str| decouper(url).unwrap().port;
+    let connus = [port(&court), port(&milieu)];
+    let suivre = |arrive: bool| {
+        reconnaitre(Sortie::ImagesDuWeb, &court, &Piste::neuve(), |a| match a {
+            a if connus.contains(&a.port) => Pas::Demander,
+            a if arrive => Pas::Arrive(a.chemin.clone()),
+            _ => Pas::Assez,
+        })
+    };
+    assert_eq!(suivre(true).as_deref(), Some("/tableau"));
+    assert_eq!(suivre(false), None);
+    let demandes = [&au_depart, &au_milieu, &au_bout].map(|n| n.load(Ordering::SeqCst));
+    assert_eq!(demandes, [2, 2, 0]);
+}
+
+/// **Un renvoi qui tourne en rond s'arrête**, et un site du dehors ne mène pas à la maison.
+#[test]
+fn piste_les_renvois_sont_bornes_et_ne_rentrent_pas() {
+    let (rond, tours) = serveur(renvoi("/encore"));
+    let sans_fin = |_: &_| Pas::<()>::Demander;
+    let piste = Piste::neuve();
+    assert_eq!(
+        reconnaitre(Sortie::ImagesDuWeb, &rond, &piste, sans_fin),
+        None
+    );
+    assert_eq!(tours.load(Ordering::SeqCst), super::REDIRECTIONS + 1);
+    let (maison, visites) = serveur(image());
+    let (dehors, _) = serveur(renvoi(&maison));
+    mettre_dehors(&dehors);
+    let piste = Piste::neuve();
+    assert_eq!(
+        reconnaitre(Sortie::ImagesDuWeb, &dehors, &piste, sans_fin),
+        None
+    );
+    assert_eq!(visites.load(Ordering::SeqCst), 0, "elle n'est pas demandée");
 }

@@ -1,6 +1,8 @@
 //! **Un tableau de Pinterest, rapatrié d'un coup** : son flux, puis l'image de chaque épingle, en une seule livraison.
 
 use super::{chercher_parmi, dire, prendre, Arrivee, Moisson, Piste, Recu};
+use crate::plateforme::politique::Sortie;
+use crate::plateforme::reconnaitre;
 use crate::plateforme::sources::{self, Epingle, Epingles};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -12,8 +14,9 @@ const A_LA_FOIS: usize = 4;
 /// **Les épingles du tableau que l'une de ces adresses désigne**, ou rien : aucune n'est un tableau, il est secret ou
 /// vide, ou aucune image n'est venue. L'appelant fait alors comme pour n'importe quelle adresse.
 pub(super) fn epingles_de<'a>(adresses: impl IntoIterator<Item = &'a str>) -> Option<Moisson> {
-    let flux = (adresses.into_iter()).find_map(sources::flux_des_epingles)?;
     let piste = Piste::neuve();
+    let flux = (adresses.into_iter())
+        .find_map(|a| sources::flux_des_epingles(a).or_else(|| flux_du_raccourci(a, &piste)))?;
     let octets = prendre(&flux, &piste)
         .inspect_err(|e| dire(&flux, e))
         .ok()?;
@@ -25,6 +28,15 @@ pub(super) fn epingles_de<'a>(adresses: impl IntoIterator<Item = &'a str>) -> Op
             _ => None,
         }
     })
+}
+
+/// Le flux du tableau où mène cette adresse courte ; rien si elle n'en est pas une, ou mène à une épingle seule.
+fn flux_du_raccourci(url: &str, piste: &Piste) -> Option<String> {
+    if !sources::est_un_raccourci_d_epingles(url) {
+        return None;
+    }
+    let sortie = Sortie::ImagesDuWeb;
+    reconnaitre(sortie, url, piste, sources::au_bout_du_raccourci)
 }
 
 /// **Une moisson de toutes les images que `chercher` ramène**, dans l'ordre du tableau, à part du réseau pour qu'une

@@ -139,12 +139,27 @@ pub fn telecharger_sur(
 ) -> Result<Vec<u8>, Refus> {
     let passe = politique::demander(sortie)?;
     let adresse = sources::decouper(url).ok_or_else(|| format!("adresse refusee : {url}"))?;
-    #[cfg(windows)]
-    let voie = telechargement_windows::telecharger;
-    #[cfg(not(windows))]
-    let voie = telechargement::telecharger;
     piste::suivre(adresse, piste, &passe, |a| voie(a, limite, &passe))
 }
+
+/// **Où mène une adresse courte**, sans télécharger ce qu'il y a au bout ([`piste::reconnaitre`]).
+pub fn reconnaitre<T>(
+    sortie: Sortie,
+    url: &str,
+    piste: &piste::Piste,
+    juger: impl Fn(&sources::Adresse) -> piste::Pas<T>,
+) -> Option<T> {
+    /// Ce qu'on lit d'un serveur qui ne renvoie nulle part : assez pour finir sa réponse.
+    const PEU: usize = 64 * 1024;
+    let passe = politique::demander(sortie).ok()?;
+    let adresse = sources::decouper(url)?;
+    piste::reconnaitre(adresse, piste, &passe, juger, |a| voie(a, PEU, &passe))
+}
+
+#[cfg(not(windows))]
+use telechargement::telecharger as voie;
+#[cfg(windows)]
+use telechargement_windows::telecharger as voie;
 
 /// **Pourquoi une adresse n'a pas rendu ses octets** : le serveur a répondu autre chose que
 /// `200`, ou rien n'est venu de lui comme il fallait (pas de réseau, un délai, une coupure).

@@ -67,3 +67,31 @@ fn epingles_une_page_ordinaire_n_en_porte_aucune() {
     );
     assert_eq!(epingles_du_flux(""), None);
 }
+
+/// **L'adresse courte mène au flux du tableau**, par les deux serveurs de Pinterest qui la renvoient, et à rien d'autre.
+#[test]
+fn epingles_un_raccourci_se_suit_chez_pinterest_seulement() {
+    let juger = |url: &str| au_bout_du_raccourci(&decouper(url).expect("une adresse"));
+    assert!(est_un_raccourci_d_epingles("https://pin.it/6Xq9Yzv0A"));
+    assert!(!est_un_raccourci_d_epingles(
+        "https://pin.it.exemple.fr/6Xq9Yzv0A"
+    ));
+    for renvoie in [
+        "https://pin.it/6Xq9Yzv0A",
+        "https://api.pinterest.com/url_shortener/6Xq9Yzv0A/redirect/",
+    ] {
+        assert_eq!(juger(renvoie), Pas::Demander, "{renvoie}");
+    }
+    let flux = "https://www.pinterest.com/ana/salon.rss".to_string();
+    let tableau = "https://www.pinterest.com/ana/salon/?invite_code=x&sender=1";
+    assert_eq!(juger(tableau), Pas::Arrive(flux));
+    for ailleurs in [
+        "https://www.pinterest.com",
+        "https://www.pinterest.com/pin/123/sent/?invite_code=x",
+        "https://api.pinterest.com/v5/boards",
+        "https://exemple.fr/ana/salon/",
+        "http://192.168.1.1/ana/salon",
+    ] {
+        assert_eq!(juger(ailleurs), Pas::Assez, "{ailleurs}");
+    }
+}
