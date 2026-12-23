@@ -1,0 +1,347 @@
+[
+ {
+  "nom": "523 — un choix impossible se montre",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": ".filter(|c| ui.pages[rang].possible(*c))",
+  "apres": ".filter(|_| true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — « toutes » dès une seule photo",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "l.apercu.photos.len() > 1",
+  "apres": "!l.apercu.photos.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — la barre ailleurs que sur sa page",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "noeuds.contains(i)",
+  "apres": "!noeuds.is_empty() || i.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — la barre passe sous le bord du bas",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": ".min(sol - ecart - hauteur)",
+  "apres": ".min(99999.0 + sol)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — hors de vue, elle reste",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "if x1 < 0.0 || y1 < haut || x0 > visible.w || y0 > visible.h",
+  "apres": "if y1 < haut && x1 < 0.0 && x0 > visible.w",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — une légende récrite se remplace",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "            _ => None,\n        }\n    }\n}",
+  "apres": "            _ => Some((Choix::Page, deux())),\n        }\n    }\n}",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — les mots partagés se perdent",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "let texte: Vec<&str> = mots.into_iter().chain",
+  "apres": "let _ = mots;\n        let texte: Vec<&str> = None.into_iter().chain",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — le titre se dit deux fois",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "titre.is_empty() || !(titre.contains(&m) || m.contains(&titre))",
+  "apres": "titre.is_empty() || !m.is_empty()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — chaque choix est un geste de plus",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "            .end_live_edit_etiquete(Etiquette::Depot(page.geste));",
+  "apres": "            .end_live_edit();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — le choix ne se retient pas",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "    std::fs::write(reglages.join(FICHIER), choix.nom())",
+  "apres": "    Ok(())",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — « lien » contacte le site",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "if retenu(&self.lancement.reglages) != Choix::Lien",
+  "apres": "if retenu(&self.lancement.reglages) == retenu(&self.lancement.reglages)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — les flèches partent",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "            s.rebrancher_les_fleches(board, &partent, premier);",
+  "apres": "            let _ = premier;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — la membrane ne prend pas les flèches",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "        s.rebrancher_les_fleches(board, &neufs[..1], &membrane);",
+  "apres": "        let _ = &membrane;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — toutes se redemandent à chaque fois",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "if l.toutes.is_empty() =>",
+  "apres": "if l.toutes.len() < 99 =>",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — la frappe perd son choix",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "if self.editing_session.is_none() {",
+  "apres": "if self.editing_session.is_none() || !texte.is_empty() {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — ce qui est effacé revient",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "        if self.ui.pages[rang].etat(&self.store).is_none() {\n            return true;\n        }\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — une adresse partagée prend l'ancien chemin",
+  "fichier": "crates/glucose-desktop/src/plateforme/partage.rs",
+  "avant": "if let ([une], 0) = (liens.as_slice(), illisibles)",
+  "apres": "if let ([une], 7) = (liens.as_slice(), illisibles)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "partage"
+  ]
+ },
+ {
+  "nom": "523 — une petite image compte",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/photos.rs",
+  "avant": "w.min(h) >= COTE_MIN",
+  "apres": "w.max(h) >= COTE_MIN",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — la première du srcset",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/photos.rs",
+  "avant": "taille > t)",
+  "apres": "taille < t)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — un dessin compte",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/photos.rs",
+  "avant": " || chemin.ends_with(\".svg\")",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — une photo deux fois",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/photos.rs",
+  "avant": "vues.insert(famille(url))",
+  "apres": "vues.insert(format!(\"{url}{}\", vues.len()))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — une page sans fin",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/photos.rs",
+  "avant": ".take(PHOTOS_MAX)",
+  "apres": ".take(9999)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ },
+ {
+  "nom": "523 — la même image, recadrée ailleurs, compte deux fois",
+  "fichier": "crates/glucose-desktop/src/plateforme/sources/photos.rs",
+  "avant": "    if siennes.is_empty() {\n        siennes =",
+  "apres": "    {\n        siennes.extend(declarees(html, \"twitter:image\"));\n    }\n    if siennes.is_empty() {\n        siennes =",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "choix_523"
+  ]
+ }
+]

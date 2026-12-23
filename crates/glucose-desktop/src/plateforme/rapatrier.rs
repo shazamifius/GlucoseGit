@@ -24,6 +24,7 @@
 mod copie;
 mod ensemble;
 pub use copie::ameliorer;
+pub use ensemble::photos_de;
 
 use super::moisson::{Depot, Moisson, Recu, OCTETS_MAX};
 use super::piste::Piste;
@@ -142,13 +143,13 @@ pub type Recherche = fn(&[String]) -> Result<Moisson, String>;
 /// La recherche est **reçue** plutôt qu'appelée : une épreuve passe la sienne, et aucune
 /// n'atteint jamais le réseau.
 pub fn relancer(
-    adresse: String,
+    adresses: Vec<String>,
     numero: u64,
     recherche: Recherche,
     (vers, reveil): (Sender<Depot>, Option<super::Reveil>),
 ) {
     std::thread::spawn(move || {
-        let moisson = recherche(&[adresse]).unwrap_or_else(|raison| Moisson {
+        let moisson = recherche(&adresses).unwrap_or_else(|raison| Moisson {
             echec: Some(raison),
             ..Moisson::default()
         });

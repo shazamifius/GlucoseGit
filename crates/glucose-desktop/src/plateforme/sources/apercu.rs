@@ -12,6 +12,8 @@ pub struct Apercu {
     pub adresse: String,
     pub titre: Option<String>,
     pub description: Option<String>,
+    /// Les adresses de toutes ses photos, la sienne d'abord (fiche 523).
+    pub photos: Vec<String>,
 }
 
 /// Au-delà, une description se coupe : sous un nœud, elle annonce la page, elle ne la
@@ -31,6 +33,7 @@ pub fn apercu_de_la_page(adresse: &str, html: &str) -> Apercu {
         adresse: adresse.trim().to_string(),
         titre,
         description,
+        photos: super::photos::photos_de_la_page(html, adresse.trim()),
     }
 }
 

@@ -86,6 +86,7 @@ pub fn poser_les_barres(
             theme,
             (visible, ui.scale_factor),
         );
+        super::choix_de_page::dessiner(pixmap, store, ui, (typo, theme));
         // La roue, au-dessus de la barre de couleur qu'elle prolonge (ROUE-1).
         if let Some(roue) = &ui.roue {
             let lieu = (visible, ui.scale_factor);

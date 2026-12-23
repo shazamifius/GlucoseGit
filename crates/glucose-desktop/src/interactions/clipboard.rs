@@ -255,18 +255,11 @@ impl GlucoseApp {
         }
 
         // **Une adresse seule pose sa page** (fiche 202) : son lien tout de suite, cliquable, et
-        // la page à sa place quand elle vient — l'image qu'elle déclare, son titre, son adresse.
+        // la page à sa place quand elle vient, sous la forme qu'il a choisie (fiche 523).
         if crate::plateforme::sources::decouper(trimmed).is_some()
             && !trimmed.contains(char::is_whitespace)
         {
-            let id = self.place_link(board, trimmed, (wx, wy));
-            let lien = crate::interactions::depot_web::LienChoisi {
-                board: board.to_string(),
-                id,
-                adresse: trimmed.to_string(),
-                coin: (wx, wy),
-            };
-            self.relancer_le_lien(lien, crate::interactions::depot_web::Voulu::Page);
+            self.coller_une_adresse(board, (wx, wy), trimmed);
             return;
         }
 

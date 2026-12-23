@@ -27,6 +27,7 @@
 use super::moisson::{lien_markdown, Depot, Moisson, Recu, OCTETS_MAX};
 use super::{rapatrier, sources, telechargements, Reveil};
 use crate::renderer::video::signature;
+use crate::ui::choix_de_page::Mots;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -227,12 +228,14 @@ fn annonce_une_page(texte: &str, liens: &[String]) -> bool {
 pub enum Route {
     /// Ce qu'il porte se pose tel quel.
     Poser(Moisson),
+    /// Une seule adresse, et les mots qui l'annoncent : elle se pose comme si on la collait (fiche 523).
+    Adresse(String, Option<Mots>, Option<(f64, f64)>),
     /// Ses adresses partent chercher leur image ; la moisson est le repli, les liens.
     Rapatrier(Vec<String>, Moisson),
 }
 
 /// **Décide d'un partage** : des images se posent — le texte qui les accompagne n'est qu'une
-/// légende ; des adresses seules vont chercher leur image ; un texte se pose, avec l'image de sa
+/// légende ; une adresse se pose comme si on la collait, plusieurs vont chercher leur image ; un texte se pose, avec l'image de sa
 /// page s'il ne fait que l'annoncer ; sans rien, il le dit.
 pub fn router(partage: Partage) -> Route {
     let Partage {
@@ -260,13 +263,15 @@ pub fn router(partage: Partage) -> Route {
             ..Moisson::default()
         });
     }
-    let origine = match liens.as_slice() {
-        [une] => Some(une.clone()),
-        _ => None,
-    };
+    if let ([une], 0) = (liens.as_slice(), illisibles) {
+        let mots = mots.map(|t| Mots {
+            poses: a_poser(&t),
+            seuls: t.replace(une.as_str(), "").trim().to_string(),
+        });
+        return Route::Adresse(une.clone(), mots, ou);
+    }
     // Le texte porte déjà son lien : pas une seconde carte, s'il se pose seul.
     let repli = Moisson {
-        origine,
         liens: match mots {
             Some(_) => Vec::new(),
             None => liens.clone(),
@@ -353,6 +358,11 @@ fn livrer(partage: Partage, (vers, reveil): (Sender<Depot>, Reveil)) {
                 })
                 .is_err()
             {
+                return;
+            }
+        }
+        Route::Adresse(adresse, mots, ou) => {
+            if vers.send(Depot::Adresse { adresse, mots, ou }).is_err() {
                 return;
             }
         }

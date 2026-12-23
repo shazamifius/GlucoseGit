@@ -72,8 +72,8 @@ fn ensemble_un_tableau_colle_pose_ses_epingles_rangees_en_un_geste() {
     let mut app = app();
     app.depot.relances.recherche_de_page = recherche;
     let board = app.store.project.active_board_id.clone();
-    app.coller_un_texte(&board, (100.0, 200.0), TABLEAU);
     let gestes = app.store.undo_depth();
+    app.coller_un_texte(&board, (100.0, 200.0), TABLEAU);
     let fin = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !app.depot.en_chemin.is_empty() {
         assert!(std::time::Instant::now() < fin, "rien n'arrive");
@@ -84,10 +84,9 @@ fn ensemble_un_tableau_colle_pose_ses_epingles_rangees_en_un_geste() {
     assert_eq!(app.store.undo_depth(), gestes + 1, "un seul geste");
     assert!(app.store.undo());
     let b = app.store.active_board().expect("un tableau");
-    assert!(b.images.is_empty());
     assert!(
-        matches!(&b.annotations[..], [Annotation::Text { text, .. }] if text.contains(TABLEAU)),
-        "Ctrl+Z rend le lien, et lui seul"
+        b.images.is_empty() && b.annotations.is_empty(),
+        "un collage, un Ctrl+Z (fiche 523)"
     );
 }
 

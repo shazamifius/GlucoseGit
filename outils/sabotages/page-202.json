@@ -41,9 +41,9 @@
  },
  {
   "nom": "202 — la page venue ne remplace pas le lien",
-  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
-  "avant": "if !self.remplacer_le_lien_par_sa_page((&board, &id), apercu, recu) {",
-  "apres": "if !true {",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "choix => self.poser_le_choix(rang, choix),",
+  "apres": "choix => drop(choix),",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -61,9 +61,9 @@
  },
  {
   "nom": "202 — une page introuvable se dit image introuvable",
-  "fichier": "crates/glucose-desktop/src/interactions/depot_web/relance.rs",
-  "avant": "if voulu == Voulu::Page {",
-  "apres": "if false {",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "\"Page introuvable ({raison}) : le lien reste\"",
+  "apres": "\"Image introuvable ({raison})\"",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -101,9 +101,9 @@
  },
  {
   "nom": "202 — la page quitte la membrane du lien",
-  "fichier": "crates/glucose-desktop/src/interactions/page.rs",
-  "avant": "ann.membrane_id().map(str::to_string)",
-  "apres": "None::<String>",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/choix.rs",
+  "avant": "let dans = membrane_de(s, board, premier);",
+  "apres": "let dans = membrane_de(s, board, premier).and(None::<String>);",
   "cmd": [
    "bash",
    "outils/borne.sh",

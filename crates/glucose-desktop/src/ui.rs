@@ -17,6 +17,7 @@ pub mod bas;
 pub mod boutons;
 pub mod breadcrumb;
 pub mod cadre;
+pub mod choix_de_page;
 pub mod chrome;
 pub mod context_menu;
 pub mod couleurs;
@@ -220,6 +221,8 @@ pub struct UiState {
     pub ancrage: Option<ancrage::Ancrage>,
     /// La roue de couleur, quand elle est ouverte (ROUE-1, fiche 99).
     pub roue: Option<crate::interactions::roue::RoueOuverte>,
+    /// Les adresses posées depuis l'ouverture, et ce qu'on peut en faire (fiche 523).
+    pub pages: Vec<choix_de_page::PagePosee>,
     /// **La frise chronologique**, quand elle est ouverte (FRISE-1, fiche 114).
     pub frise: Option<frise::Frise>,
     pub current_toast: Option<Toast>,
@@ -361,6 +364,7 @@ impl UiState {
             lecture: None,
             ancrage: None,
             roue: None,
+            pages: Vec::new(),
             frise: None,
             current_toast: None,
             context_menu_at: None,

@@ -4,7 +4,7 @@
 
 use super::Store;
 use crate::arrow::Extremite;
-use crate::types::Annotation;
+use crate::types::{Annotation, Id};
 
 impl Store {
     /// **Rebranche un bout de flèche** (BOUT-1) : sur un nœud, ou libre en un point du monde.
@@ -44,6 +44,47 @@ impl Store {
             *id = noeud.map(str::to_string);
             (*px, *py) = point;
         });
+    }
+
+    /// **Les flèches qui tenaient l'un de ces nœuds tiennent maintenant celui-ci** : le remplacer n'en perd aucune.
+    /// Le bloc et le passage qu'elles désignaient partent avec lui. Le geste est à l'appelant.
+    pub fn rebrancher_les_fleches(&mut self, board_id: &str, de: &[Id], vers: &str) {
+        let tient = |bout: &Option<Id>| bout.as_ref().is_some_and(|b| de.contains(b));
+        let Some(b) = self.board(board_id) else {
+            return;
+        };
+        let touchees: Vec<Id> = (b.annotations.iter())
+            .filter(|a| {
+                matches!(a, Annotation::Arrow { source_id, target_id, .. }
+                    if tient(source_id) || tient(target_id))
+            })
+            .map(|a| a.id().to_string())
+            .collect();
+        for fleche in touchees {
+            self.update_annotation(board_id, &fleche, |a| {
+                let Annotation::Arrow {
+                    source_id,
+                    target_id,
+                    source_block_id,
+                    target_block_id,
+                    source_text_sel,
+                    target_text_sel,
+                    ..
+                } = a
+                else {
+                    return;
+                };
+                for (bout, bloc, passage) in [
+                    (source_id, source_block_id, source_text_sel),
+                    (target_id, target_block_id, target_text_sel),
+                ] {
+                    if tient(bout) {
+                        *bout = Some(vers.to_string());
+                        (*bloc, *passage) = (None, None);
+                    }
+                }
+            });
+        }
     }
 
     /// **Le nœud que tient l'autre bout de cette flèche**, sur le tableau ouvert : celui qu'un

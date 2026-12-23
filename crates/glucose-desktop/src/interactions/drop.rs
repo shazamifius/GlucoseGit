@@ -287,16 +287,7 @@ impl GlucoseApp {
             let y = image
                 .filter(|_| placed > 0)
                 .map_or(oy, |i| i.y + i.height + CASCADE);
-            // Personne n'a dit où : la place libre la plus proche (PLACE-1), sans quoi deux phrases
-            // partagées à la suite se cachaient l'une l'autre.
-            let mut carte = self.carte_de_texte(texte, (ox, y));
-            let libre = carte
-                .rect()
-                .and_then(|r| (self.store.place_libre(board, r, Maison::OuIlTombe, &[])).ok());
-            if let Some(p) = libre {
-                carte.translate(p.x - ox, p.y - y);
-            }
-            self.store.add_annotation(board, carte);
+            self.poser_une_carte_au_large(board, texte, (ox, y));
             placed += 1;
         }
         if let Some(nom) = &lot.ensemble {
@@ -324,9 +315,34 @@ impl GlucoseApp {
     /// resterait du texte que `Ctrl`+clic ignore. Poser un lien qui ne s'ouvre pas serait un
     /// bouton qui ment, sous la forme d'une carte.
     pub(crate) fn place_link(&mut self, board: &str, adresse: &str, (x, y): (f64, f64)) -> String {
-        let ann = self.carte_de_texte(moisson::lien_markdown(adresse), (x, y));
-        let id = ann.id().to_string();
-        self.store.add_annotation(board, ann);
+        self.poser_une_carte(board, moisson::lien_markdown(adresse), (x, y))
+    }
+
+    /// Pose ce texte en carte, et rend son nœud.
+    pub(crate) fn poser_une_carte(&mut self, board: &str, texte: String, ou: (f64, f64)) -> String {
+        let carte = self.carte_de_texte(texte, ou);
+        let id = carte.id().to_string();
+        self.store.add_annotation(board, carte);
+        id
+    }
+
+    /// La même, quand personne n'a dit où : à la place libre la plus proche (PLACE-1), sans quoi deux phrases partagées
+    /// à la suite se cachaient l'une l'autre.
+    pub(crate) fn poser_une_carte_au_large(
+        &mut self,
+        board: &str,
+        texte: String,
+        (x, y): (f64, f64),
+    ) -> String {
+        let mut carte = self.carte_de_texte(texte, (x, y));
+        let libre = carte
+            .rect()
+            .and_then(|r| (self.store.place_libre(board, r, Maison::OuIlTombe, &[])).ok());
+        if let Some(p) = libre {
+            carte.translate(p.x - x, p.y - y);
+        }
+        let id = carte.id().to_string();
+        self.store.add_annotation(board, carte);
         id
     }
 

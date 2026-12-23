@@ -31,6 +31,7 @@ fn apercu() -> Apercu {
         adresse: ADRESSE.into(),
         titre: Some("Le titre".into()),
         description: Some("Ce que la page dit.".into()),
+        photos: Vec::new(),
     }
 }
 
@@ -83,9 +84,9 @@ fn coller(app: &mut GlucoseApp, texte: &str) -> usize {
     gestes
 }
 
-/// **Le lien tout de suite, la page à sa place quand elle vient, en un geste** : l'image à son
+/// **Le lien tout de suite, la page à sa place quand elle vient, dans le même geste** : l'image à son
 /// coin, qui garde l'adresse, et sous elle la légende d'une IA — titre, domaine en lien, ce que
-/// la page dit ; un `Ctrl+Z` rend le lien.
+/// la page dit ; un `Ctrl+Z` retire le tout (fiche 523 : le lien seul est devenu un choix).
 #[test]
 fn page_202_une_adresse_collee_pose_son_lien_puis_sa_page() {
     let mut app = app();
@@ -122,16 +123,12 @@ fn page_202_une_adresse_collee_pose_son_lien_puis_sa_page() {
     assert!(*y > r.bottom(), "la légende sous l'image");
     assert_eq!(
         app.store.undo_depth(),
-        gestes + 2,
-        "le collage, puis la page"
+        gestes + 1,
+        "le lien puis sa page : un seul collage (fiche 523)"
     );
 
     assert!(app.store.undo());
-    assert_eq!(
-        textes(&app),
-        [format!("[{ADRESSE}]({ADRESSE})")],
-        "Ctrl+Z rend le lien"
-    );
+    assert!(textes(&app).is_empty(), "un seul Ctrl+Z retire tout");
     assert!(app.store.active_board().expect("").images.is_empty());
 }
 

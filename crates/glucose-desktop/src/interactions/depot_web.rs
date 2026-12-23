@@ -19,6 +19,7 @@
 //! `https://`, donc rien de ce qu'une page dépose ici ne peut faire exécuter quoi que ce soit.
 
 mod apercu;
+mod choix;
 mod relance;
 
 pub use relance::{liens_choisis, LienChoisi, Relances, Voulu};
@@ -99,6 +100,7 @@ impl GlucoseApp {
             Depot::EnChemin { numero, ou, hote } => self.annoncer_l_arrivage(numero, ou, hote),
             Depot::Pose { numero, moisson } => self.poser_le_depot(numero, &moisson),
             Depot::Ameliore { numero, recu } => self.remplacer_la_copie(numero, recu),
+            Depot::Adresse { adresse, mots, ou } => self.recevoir_une_adresse(&adresse, mots, ou),
         }
     }
 

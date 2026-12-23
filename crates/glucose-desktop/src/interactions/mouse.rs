@@ -371,6 +371,7 @@ impl GlucoseApp {
     fn click_l_interface(&mut self, pointer: Pointer, screen: ScreenFrame) -> bool {
         self.click_breadcrumb(pointer, screen)
             || self.click_barre_de_couleur(pointer, screen)
+            || self.click_choix_de_page(pointer, screen)
             || self.click_options_de_fleche(pointer, screen)
             || self.click_action_bar(pointer, screen)
             || self.click_frise(pointer, screen)

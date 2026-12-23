@@ -15,7 +15,9 @@ fn route(texte: &str) -> Route {
 fn pose(texte: &str) -> String {
     match route(texte) {
         Route::Poser(m) => m.texte.expect("un texte"),
-        Route::Rapatrier(..) => panic!("« {texte} » se pose sans rien chercher"),
+        Route::Adresse(..) | Route::Rapatrier(..) => {
+            panic!("« {texte} » se pose sans rien chercher")
+        }
     }
 }
 
@@ -81,32 +83,23 @@ fn partage_3_les_adresses_d_une_note_se_cliquent() {
     );
 }
 
-/// **Un titre et sa page** : l'image de la page vient, comme avant, et le titre se garde. Sans
-/// image, le titre porte son lien, une fois.
+/// **Un titre et sa page** : l'adresse se pose comme si on la collait, et le titre se garde (fiche 523) — son lien
+/// dedans, et sans lui pour la légende.
 #[test]
 fn partage_3_un_titre_et_sa_page_gardent_le_titre() {
-    let Route::Rapatrier(liens, repli) = route("Le pain, en vidéo : https://v.fr/7") else {
-        panic!("la page a une image");
+    let Route::Adresse(adresse, Some(mots), None) = route("Le pain, en vidéo : https://v.fr/7")
+    else {
+        panic!("une adresse, et ses mots");
     };
-    assert_eq!(liens, ["https://v.fr/7"]);
-    assert!(repli.liens.is_empty(), "une seule carte");
-    let titre = "Le pain, en vidéo : [https://v.fr/7](https://v.fr/7)";
-    assert_eq!(repli.texte.as_deref(), Some(titre));
-    // L'image venue, le titre se pose dessous, dans le même geste.
-    let mut app = application();
-    let recu = en_memoire(Cursor::new(png()), 0, None).expect("l'image");
-    app.poser_le_depot(
-        None,
-        &Moisson {
-            recus: vec![recu],
-            ..repli
-        },
+    assert_eq!(adresse, "https://v.fr/7");
+    assert_eq!(
+        mots.poses,
+        "Le pain, en vidéo : [https://v.fr/7](https://v.fr/7)"
     );
-    assert_eq!(textes(&app), [titre]);
-    let b = app.store.active_board().expect("ici");
-    let bas = b.images[0].y + b.images[0].height;
-    let haut = b.annotations[0].rect().expect("sa boîte").top;
-    assert!(haut > bas, "le titre couvre l'image : {haut} sous {bas}");
+    assert_eq!(mots.seuls, "Le pain, en vidéo :");
+    let mut app = application();
+    donner(&mut app, "Le pain, en vidéo : https://v.fr/7");
+    assert_eq!(textes(&app), [mots.poses]);
     assert!(app.store.undo());
     assert!(!app.store.undo(), "un seul geste");
 }

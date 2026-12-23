@@ -4,14 +4,15 @@
 //! (`glucose_poser_page`) ; la main, en collant la même adresse, n'avait qu'un texte nu. C'est
 //! désormais **une seule loi** pour les deux, [`poser_une_page`] : ce qui diffère est d'où
 //! viennent l'image et le titre — la capture et les mots de l'IA ; pour la main, ce que la page
-//! déclare d'elle-même ([`crate::plateforme::sources::Apercu`]).
+//! déclare d'elle-même (`crate::plateforme::sources::Apercu`).
 //!
 //! # La main : le lien d'abord, la page ensuite
 //!
 //! `Ctrl+V` d'une adresse seule pose **tout de suite** son lien, cliquable — rien n'attend le
 //! réseau, et hors ligne il reste. La page est cherchée sur un fil, le marqueur au coin du lien
 //! (le chemin de « Remplacer par l'image », DEPOT-WEB-6) ; ce qu'elle rapporte prend la place
-//! du lien **en un geste** : un `Ctrl+Z` rend le lien.
+//! du lien, sous la forme qu'il a choisie ([`super::depot_web`], fiche 523) ; un seul `Ctrl+Z`
+//! retire le tout, et le lien seul est l'un des choix.
 //!
 //! # Qui contacte le site
 //!
@@ -19,17 +20,14 @@
 //! ne contactent jamais le site. C'est l'aperçu « côté envoyeur » d'iMessage et de Signal, celui
 //! que la recherche de Mysk (25/10/2020) tient pour le plus sûr après « aucun aperçu ».
 
-use crate::app::GlucoseApp;
-use crate::plateforme::moisson::Recu;
-use crate::plateforme::sources::Apercu;
 use crate::renderer::card::text_card_fit_height;
 use crate::renderer::math::MathRenderer;
 use crate::typography::Typography;
 use glucose_core::geometry::Rect;
-use glucose_core::store::agents::{Maison, Refus};
+use glucose_core::store::agents::Refus;
 use glucose_core::store::zones::MARGE;
 use glucose_core::store::Store;
-use glucose_core::types::{Annotation, BoardImage, DEFAULT_TEXT_CARD_WIDTH};
+use glucose_core::types::{Annotation, BoardImage};
 
 /// **Ce qu'une page dit sous son image** : son titre en gras, son adresse en lien (`Ctrl`+clic
 /// l'ouvre), puis ce qu'on y a lu.
@@ -128,57 +126,6 @@ pub(crate) fn poser_une_page(
     }
     s.poser_pour_un_agent(board, ann, dans)?;
     Ok(boite)
-}
-
-impl GlucoseApp {
-    /// **La page d'un lien collé est venue** : elle prend sa place en un geste, à la place libre
-    /// la plus proche de son coin, dans sa membrane. Rend `false` si rien n'a pu se poser — le
-    /// lien reste alors, comme il était.
-    pub(crate) fn remplacer_le_lien_par_sa_page(
-        &mut self,
-        (board, lien): (&str, &str),
-        apercu: &Apercu,
-        recu: Option<Recu>,
-    ) -> bool {
-        let Some(ann @ Annotation::Text { x, y, .. }) = self.store.project.annotation(board, lien)
-        else {
-            return false;
-        };
-        let (coin, dans) = ((*x, *y), ann.membrane_id().map(str::to_string));
-        let page = Page {
-            adresse: &apercu.adresse,
-            legende: legende_d_une_page(
-                apercu.titre.as_deref(),
-                &apercu.adresse,
-                apercu.description.as_deref(),
-            ),
-            image: recu.and_then(|r| self.sceller_une_image(r, 0).ok()),
-        };
-        let typo = (&self.renderer.typography, &self.renderer.math);
-        let mise = Mise::de(typo, &page, DEFAULT_TEXT_CARD_WIDTH);
-        let (photo, legende) = (
-            self.store.generate_id("img"),
-            self.store.generate_id("text"),
-        );
-        let pose = self.store.geste_d_agent(|s| {
-            s.remove_annotations(board, &[lien]);
-            let (l, h) = mise.taille();
-            let maison = dans.as_deref().map_or(Maison::OuIlTombe, Maison::Dite);
-            let p = s.place_libre(board, Rect::new(coin.0, coin.1, l, h), maison, &[])?;
-            let ou = (p.x, p.y);
-            poser_une_page(
-                s,
-                board,
-                (&photo, &legende),
-                (page, &mise),
-                ou,
-                dans.as_deref(),
-            )
-        });
-        self.sonder();
-        pose.inspect_err(|r| crate::dire!("[page] refusée : {r}"))
-            .is_ok()
-    }
 }
 
 #[cfg(test)]

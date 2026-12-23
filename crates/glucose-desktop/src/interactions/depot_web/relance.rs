@@ -26,6 +26,7 @@ use crate::interactions::drop::{rendu_d_un_ensemble, Lot};
 use crate::params::Arrivage;
 use crate::plateforme::moisson::{self, Depot, Moisson};
 use crate::plateforme::rapatrier::{self, Recherche};
+use glucose_core::store::journal::Etiquette;
 use glucose_core::store::Store;
 use glucose_core::types::Annotation;
 use std::collections::HashMap;
@@ -42,6 +43,8 @@ pub struct Relances {
     pub(crate) recherche: Recherche,
     /// La recherche d'une page (fiche 202), reçue de même.
     pub(crate) recherche_de_page: Recherche,
+    /// Celle de toutes ses photos (fiche 523) : elle reçoit leurs adresses.
+    pub(crate) recherche_de_photos: Recherche,
 }
 
 /// **Ce qui remplacera le lien** : son image (« Remplacer par l'image »), ou sa page — l'image
@@ -50,6 +53,8 @@ pub struct Relances {
 pub enum Voulu {
     Image,
     Page,
+    /// Toutes les photos de la page (fiche 523).
+    Toutes,
 }
 
 impl Default for Relances {
@@ -68,6 +73,11 @@ impl Default for Relances {
                 refusee_en_epreuve
             } else {
                 rapatrier::chercher_la_page
+            },
+            recherche_de_photos: if cfg!(test) {
+                refusee_en_epreuve
+            } else {
+                rapatrier::photos_de
             },
         }
     }
@@ -128,13 +138,19 @@ impl GlucoseApp {
     /// marqueur posé à son coin.
     pub(crate) fn remplacer_les_liens_par_leur_image(&mut self) {
         for lien in liens_choisis(&self.store) {
-            self.relancer_le_lien(lien, Voulu::Image);
+            self.chercher_pour_le_lien(lien, Vec::new(), Voulu::Image);
         }
         self.sonder();
     }
 
-    /// **Ce lien repart chercher ce qui le remplacera**, son marqueur posé à son coin.
-    pub(crate) fn relancer_le_lien(&mut self, lien: LienChoisi, voulu: Voulu) {
+    /// **Ce lien repart chercher ce qui le remplacera**, son marqueur posé à son coin — à `ailleurs` s'il y en a, à son
+    /// adresse sinon.
+    pub(super) fn chercher_pour_le_lien(
+        &mut self,
+        lien: LienChoisi,
+        ailleurs: Vec<String>,
+        voulu: Voulu,
+    ) {
         let reveil = self.window.clone().map(|fenetre| {
             let reveil: crate::plateforme::Reveil =
                 std::sync::Arc::new(move || fenetre.request_redraw());
@@ -154,9 +170,14 @@ impl GlucoseApp {
         let recherche = match voulu {
             Voulu::Image => relances.recherche,
             Voulu::Page => relances.recherche_de_page,
+            Voulu::Toutes => relances.recherche_de_photos,
+        };
+        let adresses = match ailleurs.is_empty() {
+            true => vec![lien.adresse],
+            false => ailleurs,
         };
         rapatrier::relancer(
-            lien.adresse,
+            adresses,
             numero,
             recherche,
             (relances.envoi.clone(), reveil),
@@ -177,22 +198,16 @@ impl GlucoseApp {
         else {
             return false;
         };
-        if !lien_intact(&self.store, &board, &id) {
+        if self.livrer_a_la_page((&board, &id), voulu, moisson) {
             return true;
         }
-        if let Some(apercu) = &moisson.page {
-            let recu = moisson.recus.first().cloned();
-            if !self.remplacer_le_lien_par_sa_page((&board, &id), apercu, recu) {
-                self.dire_le_depot("La page venue ne se pose pas : le lien reste".to_string());
-            }
+        // L'adresse collée était celle d'une image, ou d'un tableau de Pinterest : elle n'a rien à choisir.
+        let rang = (self.ui.pages.iter()).position(|p| p.board == board && p.texte == id);
+        let posee = rang.map(|r| self.ui.pages.remove(r));
+        if posee.is_none() && !lien_intact(&self.store, &board, &id) {
             return true;
         }
         if moisson.recus.is_empty() {
-            if voulu == Voulu::Page {
-                let raison = moisson.echec.as_deref().unwrap_or("rien n'est venu");
-                self.dire_le_depot(format!("Page introuvable ({raison}) : le lien reste"));
-                return true;
-            }
             let raison = moisson.echec.as_deref().unwrap_or("rien n'est venu");
             self.dire_le_depot(format!(
                 "Image toujours introuvable ({raison}) : le lien reste"
@@ -205,10 +220,16 @@ impl GlucoseApp {
         let coin = coin.unwrap_or((0.0, 0.0));
         self.store.begin_live_edit();
         self.store.remove_annotations(&board, &[id.as_str()]);
-        let lot = Lot::de(&[], moisson.recus.clone(), &[]).en_ensemble(moisson.ensemble.clone());
+        let mots = posee.as_ref().and_then(|p| p.mots.clone());
+        let lot = Lot::de(&[], moisson.recus.clone(), &[])
+            .avec_un_texte(mots.map(|m| m.poses))
+            .en_ensemble(moisson.ensemble.clone());
         let poses = self.poser_le_lot(&board, lot, coin);
         if poses > 0 {
-            self.store.end_live_edit();
+            match &posee {
+                Some(p) => self.store.end_live_edit_etiquete(Etiquette::Depot(p.geste)),
+                None => self.store.end_live_edit(),
+            }
             if moisson.ensemble.is_some() {
                 self.dire_le_depot(rendu_d_un_ensemble(poses, moisson));
             }

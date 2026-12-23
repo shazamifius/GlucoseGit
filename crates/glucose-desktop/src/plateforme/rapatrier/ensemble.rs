@@ -76,6 +76,48 @@ fn rassembler(
     })
 }
 
+/// **Toutes ces photos**, celles d'une page (fiche 523), dans son ordre. Ce qui n'est qu'un pictogramme s'écarte sans se
+/// compter ; ce qui ne vient pas se compte.
+pub fn photos_de(photos: &[String]) -> Result<Moisson, String> {
+    let piste = Piste::neuve();
+    assembler(photos, |url| {
+        match chercher_parmi(sources::en_images(url.to_string()).into(), &piste, None) {
+            Ok(Arrivee::Nouvelle(recu) | Arrivee::Meilleure(recu)) => Some(recu),
+            _ => None,
+        }
+    })
+}
+
+/// [`photos_de`], à part du réseau.
+fn assembler(
+    photos: &[String],
+    chercher: impl Fn(&str) -> Option<Recu> + Sync,
+) -> Result<Moisson, String> {
+    let epingles = (photos.iter())
+        .map(|p| Epingle {
+            image: p.clone(),
+            page: None,
+        })
+        .collect();
+    let lues = Epingles {
+        titre: None,
+        epingles,
+    };
+    let venues = rassembler(lues, |e| chercher(&e.image)).ok_or("aucune photo n'est venue")?;
+    let taille = |r: &Recu| {
+        let lecteur = image::ImageReader::new(std::io::Cursor::new(&r.octets));
+        lecteur.with_guessed_format().ok()?.into_dimensions().ok()
+    };
+    let recus = (venues.recus.into_iter())
+        .filter(|r| taille(r).is_some_and(sources::assez_grande))
+        .collect();
+    Ok(Moisson {
+        recus,
+        illisibles: venues.illisibles,
+        ..Moisson::default()
+    })
+}
+
 #[cfg(test)]
 #[path = "ensemble_tests.rs"]
 mod tests;

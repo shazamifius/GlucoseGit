@@ -27,6 +27,7 @@
 mod apercu;
 mod epingles;
 mod fragment;
+mod photos;
 
 pub use apercu::{apercu_de_la_page, Apercu};
 pub use epingles::{
@@ -36,6 +37,7 @@ pub use epingles::{
 #[cfg_attr(not(windows), allow(unused_imports))]
 pub use fragment::fragment_de_windows;
 pub use fragment::image_du_fragment;
+pub use photos::assez_grande;
 
 /// Une adresse web, découpée comme un client HTTP en a besoin.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -240,16 +242,25 @@ fn designe_une_image(url: &str) -> bool {
 /// Pinterest c'est une copie de 736 pixels, que [`candidats`] décline ensuite jusqu'à
 /// l'original — sous le même chemin, donc la même image.
 pub fn images_de_la_page(html: &str) -> Vec<String> {
+    let mut trouvees = declarees(html, "og:image");
+    for autre in declarees(html, "twitter:image") {
+        if !trouvees.contains(&autre) {
+            trouvees.push(autre);
+        }
+    }
+    trouvees
+}
+
+/// Les images que ces balises déclarent, chacune une fois.
+fn declarees(html: &str, propriete: &str) -> Vec<String> {
     let mut trouvees = Vec::new();
-    for propriete in ["og:image", "twitter:image"] {
-        for (i, _) in html.match_indices(propriete) {
-            let debut = html[..i].rfind('<').unwrap_or(0);
-            let fin = html[i..].find('>').map_or(html.len(), |f| i + f);
-            // `og:image:width` porte aussi le nom : seul un contenu qui est une adresse compte.
-            if let Some(contenu) = attribut(&html[debut..fin], "content") {
-                if decouper(&contenu).is_some() && !trouvees.contains(&contenu) {
-                    trouvees.push(contenu);
-                }
+    for (i, _) in html.match_indices(propriete) {
+        let debut = html[..i].rfind('<').unwrap_or(0);
+        let fin = html[i..].find('>').map_or(html.len(), |f| i + f);
+        // `og:image:width` porte aussi le nom : seul un contenu qui est une adresse compte.
+        if let Some(contenu) = attribut(&html[debut..fin], "content") {
+            if decouper(&contenu).is_some() && !trouvees.contains(&contenu) {
+                trouvees.push(contenu);
             }
         }
     }
@@ -262,15 +273,18 @@ pub fn images_de_la_page(html: &str) -> Vec<String> {
 /// `rapatrier_l_image` vérifie les octets qui reviennent (fiche 202).
 pub fn images_annoncees(html: &str) -> Vec<Candidat> {
     let mut v = Vec::new();
-    for url in images_de_la_page(html) {
-        for u in variantes_pinterest(&url).unwrap_or_else(|| vec![url]) {
-            let c = Candidat::Image(u);
-            if !v.contains(&c) {
-                v.push(c);
-            }
+    for c in images_de_la_page(html).into_iter().flat_map(en_images) {
+        if !v.contains(&c) {
+            v.push(c);
         }
     }
     v
+}
+
+/// Les variantes d'une adresse qu'on sait être celle d'une image, à essayer dans l'ordre.
+pub fn en_images(url: String) -> Vec<Candidat> {
+    let variantes = variantes_pinterest(&url).unwrap_or_else(|| vec![url]);
+    variantes.into_iter().map(Candidat::Image).collect()
 }
 
 /// La valeur d'un attribut dans une balise, entre guillemets doubles ou simples.

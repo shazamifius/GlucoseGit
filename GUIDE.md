@@ -82,6 +82,7 @@ déjà sélectionné : tapez pour le remplacer.
 | **Déposer depuis un navigateur** *(Windows, Linux)* | glissez l'image depuis la page : Glucose la **télécharge** lui-même. Une épingle Pinterest arrive dans sa pleine résolution d'origine |
 | **Un tableau Pinterest entier** | collez son adresse, ou glissez-la depuis la barre du navigateur ; l'adresse courte de l'application, `pin.it/…`, marche aussi : ses épingles les plus récentes (Pinterest n'en publie qu'environ 25) arrivent rangées dans une membrane à son nom, chacune ouvrant sa page. Le tableau doit être public |
 | **Coller** | `Ctrl+V` : une image copiée, une capture d'écran, ou du texte (qui devient une carte) |
+| **Une adresse web** | collez-la, ou partagez-la vers Glucose depuis le téléphone : l'aperçu de sa page se pose. Sous lui, une petite barre laisse choisir : **Aperçu**, **Photo**, **Toutes les photos**, **Lien**. Elle revient quand vous rechoisissez la page ; le dernier choix vaut pour la suivante |
 
 Formats lus : PNG, JPEG, WebP, GIF et BMP.
 

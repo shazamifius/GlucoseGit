@@ -156,6 +156,12 @@ pub enum Depot {
     /// **L'original d'une copie déjà posée** sous ce numéro — ou rien, quand la
     /// copie était déjà la meilleure : c'est ce qui clôt l'attente.
     Ameliore { numero: u64, recu: Option<Recu> },
+    /// **Une adresse partagée**, et les mots qui l'annoncent : elle se pose comme si on la collait (fiche 523).
+    Adresse {
+        adresse: String,
+        mots: Option<crate::ui::choix_de_page::Mots>,
+        ou: Option<(f64, f64)>,
+    },
 }
 
 impl Moisson {

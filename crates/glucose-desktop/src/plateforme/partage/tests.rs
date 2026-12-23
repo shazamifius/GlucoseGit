@@ -122,22 +122,15 @@ fn test_presse_android_un_partage_porte_son_point_jusqu_au_depot() {
 /// **Sans image, les adresses vont chercher la leur**, et se posent en liens si elles ne la
 /// trouvent pas.
 #[test]
-fn test_a_link_alone_goes_to_fetch_its_image() {
+fn test_a_link_alone_goes_to_fetch_its_page() {
     let route = router(Partage {
         texte: Some("https://pin.it/4xYz".into()),
         ..Partage::default()
     });
-    let liens = vec!["https://pin.it/4xYz".to_string()];
     assert_eq!(
         route,
-        Route::Rapatrier(
-            liens.clone(),
-            Moisson {
-                origine: liens.first().cloned(),
-                liens,
-                ..Moisson::default()
-            }
-        )
+        Route::Adresse("https://pin.it/4xYz".into(), None, None),
+        "comme si on la collait (fiche 523)"
     );
 }
 
@@ -232,12 +225,13 @@ fn application() -> crate::app::GlucoseApp {
 
 /// Ce qu'un partage devient dans l'application : le chemin du dépôt, par la route qu'il prend.
 fn partager(app: &mut crate::app::GlucoseApp, partage: Partage) {
-    let Route::Poser(moisson) = router(partage) else {
-        panic!("ce partage se pose sans réseau");
-    };
-    app.recevoir_le_depot(Depot::Pose {
-        numero: None,
-        moisson: moisson.into(),
+    app.recevoir_le_depot(match router(partage) {
+        Route::Poser(moisson) => Depot::Pose {
+            numero: None,
+            moisson: moisson.into(),
+        },
+        Route::Adresse(adresse, mots, ou) => Depot::Adresse { adresse, mots, ou },
+        Route::Rapatrier(..) => panic!("ce partage se pose sans réseau"),
     });
 }
 

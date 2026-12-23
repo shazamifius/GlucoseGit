@@ -146,8 +146,8 @@
  {
   "nom": "PARTAGE-3 — le texte partagé se colle comme un chemin",
   "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-  "avant": "            self.store.add_annotation(board, carte);\n",
-  "apres": "            if let Annotation::Text { text, .. } = &carte { let t = text.clone(); self.coller_un_texte(board, (ox, y), &t); }\n",
+  "avant": "            self.poser_une_carte_au_large(board, texte, (ox, y));",
+  "apres": "            self.coller_un_texte(board, (ox, y), &texte);",
   "cmd": [
    "nix",
    "develop",
@@ -218,7 +218,7 @@
  {
   "nom": "PARTAGE-3 — deux phrases se cachent",
   "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
-  "avant": "carte.translate(p.x - ox, p.y - y);",
+  "avant": "carte.translate(p.x - x, p.y - y);",
   "apres": "let _ = p;",
   "cmd": [
    "nix",
