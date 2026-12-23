@@ -44,10 +44,11 @@ impl GlucoseApp {
             crate::ui::couleurs::sommet_des_barres(store, typo, (visible, ecran.scale))
         });
         let s = crate::theme::clamp_ui_scale(ecran.scale);
-        let (mx, my, mw, mh) = crate::ui::minimap::emprise(visible, s);
+        let carte = crate::ui::minimap::emprise(visible, s);
         y < ecran.header_h
             || barres.is_some_and(|sommet| y >= sommet)
-            || (x >= mx && x <= mx + mw && y >= my && y <= my + mh)
+            || carte
+                .is_some_and(|(mx, my, mw, mh)| x >= mx && x <= mx + mw && y >= my && y <= my + mh)
             || crate::dock::places(&self.dock_manager, &self.store, ecran)
                 .iter()
                 .any(|b| b.contains_point(x, y))

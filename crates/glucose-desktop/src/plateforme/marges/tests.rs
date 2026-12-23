@@ -112,7 +112,10 @@ fn test_bord_1_le_rail_la_minimap_et_le_message_s_ecartent_des_bords() {
     ui.marges.clavier = 700.0;
     assert_eq!(
         ui.ecran_visible((720.0, 1600.0)),
-        crate::ui::visible::Visible::nu((720.0, 900.0)),
+        crate::ui::visible::Visible {
+            clavier: true,
+            ..crate::ui::visible::Visible::nu((720.0, 900.0))
+        },
         "le clavier recouvre la navigation"
     );
 }
@@ -185,6 +188,48 @@ fn test_bord_1_le_clavier_qui_sort_remonte_la_ligne() {
         "la ligne au-dessus du clavier : {bas} > {plancher}"
     );
     assert_eq!(app.ui.marges.clavier, 500.0);
+}
+
+/// **Le clavier sorti, rien d'autre ne tient le bas** (🐞 267) : ni les barres de ce qui est
+/// choisi, ni la minicarte — tout ce qu'il laisse montre le texte qu'on écrit. Rentré, elles
+/// reviennent. La scène a une flèche choisie avec le texte : les trois barres à la fois.
+#[test]
+fn test_bord_1_le_clavier_sorti_les_barres_et_la_minicarte_s_effacent() {
+    use crate::ui::{action_bar, couleurs, options_de_fleche};
+    use glucose_core::types::Annotation;
+    let mut app = GlucoseApp::new();
+    let board = app.store.project.active_board_id.clone();
+    let texte = Annotation::text("c", 0.0, 300.0, "un mot");
+    app.store.add_annotation(&board, texte);
+    let fleche = Annotation::arrow("f", 0.0, 0.0, 100.0, 0.0);
+    app.store.add_annotation(&board, fleche);
+    app.start_text_edit("c".into(), "un mot".into());
+    app.store
+        .set_selected_annotation_ids(vec!["c".into(), "f".into()]);
+    let en_bas = |app: &GlucoseApp| {
+        let (store, typo) = (&app.store, &app.renderer.typography);
+        let (w, h) = app.taille_de_la_fenetre();
+        let (visible, s) = (app.ui.ecran_visible((w, h)), app.ui.scale_factor);
+        let commune = glucose_core::groupe::Origine::Commune;
+        [
+            action_bar::layout_action_bar(store, typo, (visible, s), commune).is_some(),
+            options_de_fleche::layout_options_de_fleche(store, typo, visible, s).is_some(),
+            couleurs::layout_barre_de_couleur(store, typo, visible, s).is_some(),
+            crate::ui::layout_minimap(store, w, h, s, visible).is_some(),
+        ]
+    };
+    app.adopter_les_marges(telephone());
+    assert_eq!(en_bas(&app), [true; 4], "le clavier rentré, tout est là");
+    let sorti = Marges {
+        clavier: 300.0,
+        ..telephone()
+    };
+    app.adopter_les_marges(sorti);
+    assert_eq!(en_bas(&app), [false; 4], "le clavier sorti, rien d'autre");
+    let bas = app.taille_de_la_fenetre().1 - 300.0;
+    assert_eq!(app.ce_qui_se_voit().1, bas, "tout ce que le clavier laisse");
+    app.adopter_les_marges(telephone());
+    assert_eq!(en_bas(&app), [true; 4], "le clavier rentré, tout revient");
 }
 
 /// **Rien du message ni de la barre d'action ne se dessine sous la navigation** : l'écran

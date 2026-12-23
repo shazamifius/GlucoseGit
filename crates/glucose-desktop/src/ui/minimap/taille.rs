@@ -117,7 +117,9 @@ mod tests {
             sol - barre.1,
             "d'origine, elle ne la touche pas"
         );
-        let haut = crate::ui::minimap::emprise(a((1_440.0, 900.0), 6), 1.0).1;
+        let haut = crate::ui::minimap::emprise(a((1_440.0, 900.0), 6), 1.0)
+            .expect("la carte")
+            .1;
         assert!(poser(6).1 + barre.1 < haut, "agrandie, elle la cachait");
     }
 

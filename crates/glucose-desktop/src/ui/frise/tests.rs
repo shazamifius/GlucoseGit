@@ -33,7 +33,7 @@ fn frise_1_elle_tient_le_bas_et_pousse_la_minimap() {
         p.rect
     );
     assert_eq!(ECRAN.1 - (y + h), BORD * s, "au bord du bas");
-    let (_, my, _, mh) = crate::ui::minimap::emprise(ui.ecran_visible(ECRAN), s);
+    let (_, my, _, mh) = crate::ui::minimap::emprise(ui.ecran_visible(ECRAN), s).expect("la carte");
     assert!(
         my + mh <= y,
         "la minimap au-dessus : {} contre {y}",

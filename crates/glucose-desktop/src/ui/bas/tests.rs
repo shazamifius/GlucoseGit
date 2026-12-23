@@ -107,7 +107,8 @@ fn test_bas_1_aucune_barre_ne_sort_de_l_ecran_ni_ne_couvre_la_minimap() {
         for k in [1.0_f32, 1.25, 2.0, 2.75] {
             for points in (320..=2560).step_by(16) {
                 let ecran = (points as f32 * k, 900.0 * k);
-                let minimap = minimap::emprise(crate::ui::visible::Visible::nu(ecran), k);
+                let minimap =
+                    minimap::emprise(crate::ui::visible::Visible::nu(ecran), k).expect("la carte");
                 let posees = barres(&store, &typo, ecran, k);
                 assert!(!posees.is_empty(), "{nom} : aucune barre");
                 for (i, (barre, rect, boutons)) in posees.iter().enumerate() {
@@ -206,7 +207,8 @@ fn test_bas_3_sur_son_telephone_la_couleur_passe_a_la_ligne_au_dessus_de_la_mini
         "le mot {:?} hors de la première rangée {premiere:?}",
         couleur.mot
     );
-    let (_, my, _, _) = minimap::emprise(crate::ui::visible::Visible::nu(ecran), k);
+    let (_, my, _, _) =
+        minimap::emprise(crate::ui::visible::Visible::nu(ecran), k).expect("la carte");
     let action = action_bar::layout_action_bar(
         &store,
         &typo,

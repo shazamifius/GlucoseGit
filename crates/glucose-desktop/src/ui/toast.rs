@@ -400,7 +400,8 @@ mod tests {
             lignes.len() >= 2,
             "il se coupe, et s'élargit vers les bords"
         );
-        let (mx, my, mw, mh) = crate::ui::minimap::emprise(Visible::nu(ecran), s);
+        let (mx, my, mw, mh) =
+            crate::ui::minimap::emprise(Visible::nu(ecran), s).expect("la carte");
         let croise = x < mx + mw && x + w > mx && y < my + mh && y + h > my;
         assert!(
             !croise,

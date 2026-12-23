@@ -137,7 +137,8 @@ impl GlucoseApp {
     /// **Ce qui se voit du canevas, à droite et en bas** : la fenêtre, moins le clavier et les
     /// marges du système (BORD-1), et moins les barres que la sélection fait naître en bas —
     /// pendant qu'on écrit, le nœud est choisi, et la barre de couleur, la plus haute, couvre le
-    /// bas de l'écran (vu au pilote : la dernière ligne s'arrêtait dessous, à demi cachée).
+    /// bas de l'écran (vu au pilote : la dernière ligne s'arrêtait dessous, à demi cachée). Le
+    /// clavier du téléphone sorti, il n'y a plus de barre (🐞 267).
     pub(crate) fn ce_qui_se_voit(&self) -> (f32, f32) {
         let (l, h) = self.taille_de_la_fenetre();
         let visible = self.ui.ecran_visible((l, h));

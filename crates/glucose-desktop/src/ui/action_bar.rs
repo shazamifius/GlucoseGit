@@ -112,6 +112,9 @@ pub fn layout_action_bar(
     (screen, scale): (Visible, f32),
     origine: Origine,
 ) -> Option<ActionBar> {
+    if screen.clavier {
+        return None;
+    }
     let board = store.active_board()?;
     let images = store.selected_image_ids.len();
     let total = store.compte_de_la_selection();

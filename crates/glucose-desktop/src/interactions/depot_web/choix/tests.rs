@@ -442,6 +442,20 @@ fn choix_523_deux_adresses_ne_se_melangent_pas() {
     assert_eq!(compte(&app).0, 1, "la seconde seule s'en va");
 }
 
+/// Le clavier du téléphone sorti, elle s'efface comme les autres barres (🐞 267) ; rentré, elle revient.
+#[test]
+fn choix_530_la_barre_s_efface_sous_le_clavier() {
+    let mut app = app(riche);
+    coller(&mut app);
+    attendre(&mut app);
+    let avant = barre(&app);
+    assert!(!avant.is_empty());
+    app.ui.marges.clavier = 300.0;
+    assert!(barre(&app).is_empty());
+    app.ui.marges.clavier = 0.0;
+    assert_eq!(barre(&app), avant);
+}
+
 /// La barre reste dans l'écran et au-dessus des barres du bas, où que soit la page ; hors de vue, elle n'est pas là.
 #[test]
 fn choix_523_la_barre_reste_a_l_ecran() {

@@ -37,13 +37,10 @@ pub fn largeur_utile(visible: Visible, s: f32) -> f32 {
 /// juste au-dessus d'elle. Rend son coin haut-gauche.
 pub fn poser(visible: Visible, s: f32, (largeur, hauteur): (f32, f32), sol: f32) -> (f32, f32) {
     let x = (visible.w - largeur) / 2.0;
-    let (mx, my, mw, mh) = minimap::emprise(visible, s);
-    let rencontre = x < mx + mw && x + largeur > mx && sol - hauteur < my + mh && sol > my;
-    let bas = if rencontre {
-        sol.min(my - AU_DESSUS * s)
-    } else {
-        sol
-    };
+    let rencontree = minimap::emprise(visible, s).filter(|&(mx, my, mw, mh)| {
+        x < mx + mw && x + largeur > mx && sol - hauteur < my + mh && sol > my
+    });
+    let bas = rencontree.map_or(sol, |(_, my, ..)| sol.min(my - AU_DESSUS * s));
     (x, bas - hauteur)
 }
 

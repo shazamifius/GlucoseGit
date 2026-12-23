@@ -232,6 +232,9 @@ pub fn layout_options_de_fleche(
     screen: Visible,
     scale: f32,
 ) -> Option<OptionsDeFleche> {
+    if screen.clavier {
+        return None;
+    }
     let utile = super::bas::largeur_utile(screen, crate::theme::clamp_ui_scale(scale));
     // Les mots des relations, sur une rangée qui tient entre les bords de l'écran (BADGE-2) ;
     // sinon les sigles — sur une rangée s'ils y tiennent, et seulement alors passés à la ligne,

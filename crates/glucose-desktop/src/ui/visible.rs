@@ -4,6 +4,11 @@
 //! minicarte a la taille que l'utilisateur lui donne. Les deux voyagent donc ensemble : qui
 //! reçoit un [`Visible`] sait où finit l'écran **et** où est la minicarte, sans pouvoir oublier
 //! l'une en passant l'autre.
+//!
+//! **Le clavier du téléphone voyage avec eux** (🐞 267, fiche 530) : sorti, il tient le bas de
+//! l'écran à lui seul. Les barres d'une sélection et la minicarte montaient au-dessus de lui, et
+//! ne laissaient voir du texte qu'on écrit qu'une bande étroite. Elles s'effacent tant qu'il est
+//! là, et reviennent quand il rentre : aucun bouton n'est perdu, le geste retour les rend.
 
 use super::minimap::taille::Taille;
 use super::UiState;
@@ -14,6 +19,8 @@ pub struct Visible {
     pub w: f32,
     pub h: f32,
     pub minicarte: Taille,
+    /// Le clavier du téléphone est sorti : ni barre de sélection, ni minicarte.
+    pub clavier: bool,
 }
 
 impl Visible {
@@ -29,6 +36,7 @@ impl Visible {
             w,
             h,
             minicarte: Taille::default(),
+            clavier: false,
         }
     }
 }
@@ -45,6 +53,7 @@ impl UiState {
             w: w - self.marges.droite,
             h: h - self.sous(),
             minicarte: self.taille_minicarte,
+            clavier: self.marges.clavier > 0.0,
         }
     }
 

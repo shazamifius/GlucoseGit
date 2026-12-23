@@ -143,9 +143,11 @@ pub const BORD: f32 = 12.0;
 /// **L'emprise de la minimap** `(x, y, largeur, hauteur)` : la taille choisie ([`taille::cotes`]),
 /// calée au coin bas-droit de ce que le système laisse voir ([`super::UiState::ecran_visible`]). La
 /// minimap s'y dessine, et les barres du bas l'évitent ([`super::bas::poser`]) : une seule géométrie.
-pub fn emprise(visible: Visible, s: f32) -> (f32, f32, f32, f32) {
+/// Rien quand le clavier du téléphone tient le bas.
+pub fn emprise(visible: Visible, s: f32) -> Option<(f32, f32, f32, f32)> {
     let (w, h) = taille::cotes(visible, s);
-    (visible.w - w - BORD * s, visible.h - h - BORD * s, w, h)
+    let place = (visible.w - w - BORD * s, visible.h - h - BORD * s, w, h);
+    (!visible.clavier).then_some(place)
 }
 
 /// `visible` : ce que le système laisse voir (BORD-1) — la minimap s'accroche à son coin ; le
@@ -159,7 +161,7 @@ pub fn layout_minimap(
 ) -> Option<MinimapBounds> {
     let board = store.active_board()?;
     let s = crate::theme::clamp_ui_scale(scale);
-    let (mm_x, mm_y, mm_w, mm_h) = emprise(visible, s);
+    let (mm_x, mm_y, mm_w, mm_h) = emprise(visible, s)?;
     let header_h = TOTAL_HEADER_HEIGHT * s;
 
     let vp = &board.viewport;

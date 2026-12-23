@@ -200,7 +200,8 @@ pub struct Barre {
 }
 
 /// **Place la barre** sous la page choisie, centrée sur elle ; ramenée dans l'écran, au-dessus des barres de la
-/// sélection. Rien si la page est hors de vue.
+/// sélection. Rien si la page est hors de vue, ni sous le clavier du
+/// téléphone ([`super::visible`]).
 pub fn placer(store: &Store, ui: &UiState, typo: &Typography, (w, h): (f32, f32)) -> Option<Barre> {
     let (rang, pose, noeuds) = page_choisie(store, &ui.pages)?;
     let vue = store.active_board()?.viewport;
@@ -209,7 +210,7 @@ pub fn placer(store: &Store, ui: &UiState, typo: &Typography, (w, h): (f32, f32)
     let (x1, y1) = vue.vers_l_ecran((monde.right(), monde.bottom()));
     let (x0, y0, x1, y1) = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
     let (visible, haut) = (ui.ecran_visible((w, h)), ui.header_height());
-    if x1 < 0.0 || y1 < haut || x0 > visible.w || y0 > visible.h {
+    if visible.clavier || x1 < 0.0 || y1 < haut || x0 > visible.w || y0 > visible.h {
         return None;
     }
     let s = ui.scale();
