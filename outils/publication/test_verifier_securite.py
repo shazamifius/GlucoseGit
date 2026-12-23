@@ -1,7 +1,7 @@
 """Les épreuves de `verifier_securite.py` : rouge, muet ou d'un autre contenu, rien ne se publie."""
 import unittest
 
-from verifier_securite import des_alertes, verdict
+from verifier_securite import branches, des_alertes, ensemble, verdict
 
 ICI, AVANT, AUTRE = "a" * 40, "b" * 40, "c" * 40
 # AVANT porte les mêmes dépendances qu'ICI ; AUTRE, non.
@@ -54,6 +54,20 @@ class Securite(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("rust/x", phrase)
         self.assertTrue(des_alertes([alerte("Scorecard"), alerte(state="dismissed")])[0])
+
+    def test_main_se_lit_toujours_et_la_branche_publiee_aussi(self):
+        self.assertEqual(branches("main"), ["main"])
+        self.assertEqual(branches(None), ["main"])
+        self.assertEqual(branches("secours"), ["main", "secours"])
+
+    def test_la_derniere_des_deux_branches_l_emporte(self):
+        def a(heure, conclusion, event="workflow_dispatch"):
+            return {**fait(ICI, conclusion), "created_at": f"2026-12-23T{heure}:00:00Z", "event": event}
+        main, secours = [a("09", "success"), a("03", "success")], [a("05", "failure")]
+        self.assertTrue(dire(*ensemble([main, secours]))[0])
+        self.assertTrue(dire(*ensemble([secours, main]))[0])
+        self.assertFalse(dire(*ensemble([main[1:], secours]))[0], "rouge depuis, sur la branche")
+        self.assertFalse(dire(*ensemble([[a("09", "success", "pull_request")]]))[0], "le code d'une demande de fusion")
 
 
 if __name__ == "__main__":

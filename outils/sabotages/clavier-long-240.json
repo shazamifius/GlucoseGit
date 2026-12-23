@@ -286,5 +286,23 @@
    "--",
    "text_edit::miroir"
   ]
+ },
+ {
+  "nom": "après un refus, le clavier garde son texte",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "std::mem::replace(&mut accord.tient, lu.clone())",
+  "apres": "accord.tient.clone()",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
  }
 ]

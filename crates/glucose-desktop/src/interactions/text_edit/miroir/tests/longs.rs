@@ -142,6 +142,25 @@ fn test_clavier_4_la_fenetre_suit_la_frappe_et_l_effacement() {
     assert!(texte_de(&app) == texte);
 }
 
+/// Le curseur va d'un bord à l'autre de la fenêtre : le clavier en voit toujours assez autour.
+#[test]
+fn test_clavier_4_le_clavier_voit_toujours_une_marge_de_chaque_cote() {
+    let texte = long(99_000);
+    let (mut app, faux) = au_telephone(&texte, 0.0);
+    // Du début vers le milieu, puis de la fin : la fenêtre n'y est coupée que d'un côté.
+    for ou in [100, 8_000, 50_000, 57_000, 98_900, 91_000] {
+        let ou = pres_de(&texte, ou);
+        choisir(&mut app, ou, ou);
+        accorder(&mut app, &faux);
+        let tient = faux.tient();
+        let curseur = utf16_vers_utf8(&tient.texte, tient.selection.1);
+        assert!(curseur >= MARGE.min(ou), "avant : {curseur} octets");
+        let apres = tient.texte.len() - curseur;
+        let reste = texte.len() - ou;
+        assert!(apres >= MARGE.min(reste), "après : {apres} octets");
+    }
+}
+
 /// « Tout sélectionner », puis effacer, écrire, ou coller ce qui commence pareil : tout part.
 #[test]
 fn test_clavier_4_tout_selectionner_puis_effacer_efface_tout() {
@@ -160,6 +179,26 @@ fn test_clavier_4_tout_selectionner_puis_effacer_efface_tout() {
                 assert!(texte_de(&app) == texte, "« Annuler » rend tout");
             }
         }
+    }
+}
+
+/// Tout est sélectionné, et ce que le clavier écrit ressemble à l'un des deux bouts qu'il voit : il
+/// ne reste que ce qu'il montre, jamais un morceau du milieu qu'il ne voyait pas.
+#[test]
+fn test_clavier_4_ce_qui_remplace_une_longue_selection_n_en_garde_pas_le_milieu() {
+    let texte = long(99_000);
+    for debut in [true, false] {
+        let (mut app, faux) = au_telephone(&texte, 0.0);
+        choisir(&mut app, 0, texte.len());
+        accorder(&mut app, &faux);
+        let vu = faux.tient().texte;
+        let mots = match debut {
+            true => &vu[pres_de(&vu, 1_000)..],
+            false => &vu[..pres_de(&vu, vu.len() - 1_000)],
+        };
+        commettre(&faux, 0, mots);
+        app.suivre_le_clavier();
+        assert!(texte_de(&app) == mots, "sans son début : {debut}");
     }
 }
 
@@ -237,6 +276,49 @@ fn test_clavier_5_passer_d_un_texte_court_a_un_long_n_efface_rien() {
     assert_eq!(texte_de(&app), "court");
 }
 
+/// Deux textes qui se ressemblent : la lettre qui finissait dans le premier n'entre pas dans le
+/// second, et ce n'est pas un refus à dire.
+#[test]
+fn test_clavier_5_la_frappe_d_avant_n_entre_pas_dans_un_texte_qui_ressemble() {
+    let (mut app, faux) = au_telephone("le chat dort bien", 0.0);
+    let board = app.store.project.active_board_id.clone();
+    let autre = "un chien dort bien";
+    app.store
+        .add_annotation(&board, Annotation::text("autre", 900.0, 0.0, autre));
+    accorder(&mut app, &faux);
+    app.commit_editing();
+    app.start_text_edit("autre".into(), autre.into());
+    app.suivre_le_clavier();
+    faux.taper("le chat dort! bien", 13);
+    app.suivre_le_clavier();
+    assert_eq!(texte_de(&app), autre, "pas même le temps d'une image");
+    accorder(&mut app, &faux);
+    assert_eq!(texte_de(&app), autre);
+    assert!(!refus_dit(&app), "rien n'est illisible");
+}
+
+/// Un bord coupé que le clavier rend changé : ce n'est pas la fenêtre qu'on lui a confiée, même si
+/// le reste lui ressemble.
+#[test]
+fn test_clavier_5_un_bord_coupe_qui_change_ne_remplace_rien() {
+    let texte = long(99_000);
+    let ou = pres_de(&texte, 50_000);
+    for debut in [true, false] {
+        let (mut app, faux) = au_telephone(&texte, 0.0);
+        choisir(&mut app, ou, ou);
+        accorder(&mut app, &faux);
+        let vu = faux.tient().texte;
+        let rendu = match debut {
+            true => &vu[pres_de(&vu, 100)..],
+            false => &vu[..pres_de(&vu, vu.len() - 100)],
+        };
+        faux.taper(rendu, 4_000);
+        app.suivre_le_clavier();
+        assert!(texte_de(&app) == texte, "sans son début : {debut}");
+        assert!(refus_dit(&app), "le refus se dit");
+    }
+}
+
 /// **CLAVIER-5** : un état vide, ou celui d'un autre texte, ne remplace rien — et le clavier
 /// reçoit de nouveau le nôtre.
 #[test]
@@ -257,6 +339,33 @@ fn test_clavier_5_un_etat_illisible_ne_remplace_rien() {
                 faux.servir();
                 assert_eq!(faux.tient(), tenait);
             }
+        }
+    }
+}
+
+/// Après un refus, le clavier et Glucose repartent du même texte : la lettre suivante entre, même
+/// quand un second état illisible arrive avant qu'Android ait repris le nôtre.
+#[test]
+fn test_clavier_5_apres_un_refus_la_lettre_suivante_entre() {
+    for octets in [40, 5_000, 99_000] {
+        for refus in [1, 2] {
+            let texte = long(octets);
+            let ou = pres_de(&texte, octets / 2);
+            let (mut app, faux) = au_telephone(&texte, 0.0);
+            choisir(&mut app, ou, ou);
+            accorder(&mut app, &faux);
+            for rendu in ["", "tout autre chose"].iter().take(refus) {
+                faux.taper(rendu, 0);
+                app.suivre_le_clavier();
+            }
+            assert!(refus_dit(&app), "le refus se dit");
+            accorder(&mut app, &faux);
+            for lettre in ["é", "t"] {
+                commettre(&faux, 0, lettre);
+                accorder(&mut app, &faux);
+            }
+            let voulu = [&texte[..ou], "ét", &texte[ou..]].concat();
+            assert!(texte_de(&app) == voulu, "{octets} octets, {refus} refus");
         }
     }
 }
@@ -327,13 +436,13 @@ fn test_clavier_4_une_lettre_partie_pendant_que_la_fenetre_bouge_entre_a_sa_plac
 /// périmé, et ne défait pas le geste.
 #[test]
 fn test_clavier_5_un_etat_perime_ne_defait_pas_un_geste() {
-    let (mut app, faux) = au_telephone("le chat dort", 0.0);
+    let (mut app, faux) = au_telephone("le chat dort bien", 0.0);
     choisir(&mut app, 0, 7);
     accorder(&mut app, &faux);
     app.apply_text_command(Command::Insert("un chien".into()), false);
-    faux.taper("le chat dort!", 13);
+    faux.taper("le chat dort! bien", 13);
     accorder(&mut app, &faux);
-    assert_eq!(texte_de(&app), "un chien dort");
+    assert_eq!(texte_de(&app), "un chien dort bien");
     assert!(!refus_dit(&app), "rien n'est illisible");
-    assert_eq!(faux.tient().texte, "un chien dort");
+    assert_eq!(faux.tient().texte, "un chien dort bien");
 }

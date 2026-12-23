@@ -126,5 +126,69 @@
    "-p",
    "test_verifier_securite.py"
   ]
+ },
+ {
+  "nom": "Seule main se lit",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "[\"main\", publiee or \"main\"]",
+  "apres": "[\"main\"]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Seule la branche publiée se lit",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "[\"main\", publiee or \"main\"]",
+  "apres": "[publiee or \"main\"]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "Une demande de fusion prouve quelque chose",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": " if e.get(\"event\") != \"pull_request\"]",
+  "apres": "]",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
+ },
+ {
+  "nom": "L'ordre des branches décide",
+  "fichier": "outils/publication/verifier_securite.py",
+  "avant": "return sorted(toutes, key=lambda e: e[\"created_at\"], reverse=True)",
+  "apres": "return toutes",
+  "cmd": [
+   "python3",
+   "-m",
+   "unittest",
+   "discover",
+   "-s",
+   "outils/publication",
+   "-p",
+   "test_verifier_securite.py"
+  ]
  }
 ]
