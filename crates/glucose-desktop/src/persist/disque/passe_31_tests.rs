@@ -167,8 +167,8 @@ fn passe_31_restaurer_l_etat_present_le_dit() {
     assert_eq!(app.store.undo_depth(), gestes, "rien à défaire");
 }
 
-/// **Devant le passé, aucune barre de sélection** : ni à l'écran, ni sous la main. Celle du présent, qu'on ne voyait plus,
-/// prenait le clic : son « Supprimer » retirait une note du présent.
+/// **Devant le passé, aucune barre de sélection** : ni à l'écran, pour une note choisie dans le passé, ni sous la main, pour
+/// une note que le présent choisit pendant ce temps (une page qui arrive). Y entrer vide la sélection : on choisit après.
 #[test]
 fn passe_31_aucune_barre_de_selection_devant_le_passe() {
     use crate::ui::action_bar::{layout_action_bar, ActionBarClick};
@@ -188,12 +188,20 @@ fn passe_31_aucune_barre_de_selection_devant_le_passe() {
     let dessine = |app: &GlucoseApp| {
         let mut toile = tiny_skia::Pixmap::new(l as u32, h as u32).expect("une toile");
         let encre = (&app.renderer.typography, &app.renderer.theme);
-        crate::ui::decision::poser_les_barres(&mut toile.as_mut(), &app.store, &app.ui, encre);
+        crate::ui::decision::poser_les_barres(&mut toile.as_mut(), app.vu(), &app.ui, encre);
         toile.data().iter().any(|&o| o != 0)
     };
     assert!(dessine(&app), "au présent, elle se voit");
     app.agir_dans_le_temps(TempsIntent::Voir(2));
+    let passe = &mut app.disque.voyage.as_mut().expect("le passé").passe;
+    passe.set_selected_annotation_ids(vec!["n2".into()]);
+    assert_eq!(
+        app.vu().compte_de_la_selection(),
+        1,
+        "choisie dans le passé"
+    );
     assert!(!dessine(&app), "devant le passé, non");
+    app.store.set_selected_annotation_ids(vec!["n2".into()]);
     let ici = PhysicalPosition::new(f64::from(x + bl / 2.0), f64::from(y + bh / 2.0));
     app.handle_cursor_moved(ici);
     app.handle_mouse_down(MouseButton::Left, l, h);
