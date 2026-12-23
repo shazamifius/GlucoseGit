@@ -69,3 +69,10 @@ path = "cibles/image.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "miniature"
+path = "cibles/miniature.rs"
+test = false
+doc = false
+bench = false

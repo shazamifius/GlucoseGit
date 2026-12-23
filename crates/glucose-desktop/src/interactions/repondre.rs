@@ -12,7 +12,6 @@ use crate::interactions::tools::{text_card, NEW_TEXT};
 use glucose_core::geometry::Rect;
 use glucose_core::store::agents::{Lien, Refus};
 use glucose_core::store::Store;
-use glucose_core::text::Selection;
 use glucose_core::types::Annotation;
 
 /// **Pose la réponse `id` au nœud `cible`**, et la flèche `fleche` : `carte` fait le texte, de la
@@ -106,7 +105,7 @@ impl GlucoseApp {
             )
         });
         match pose {
-            Ok(_) => self.start_text_edit_at(id, NEW_TEXT.to_string(), Selection::all(NEW_TEXT)),
+            Ok(_) => self.ecrire_dans_le_noeud_neuf(id, NEW_TEXT),
             // Offerte seulement à un nœud seul (APPLIQUE-1) : un refus ici ne se voit pas à l'écran,
             // il se dit au journal.
             Err(refus) => crate::dire!("[repondre] refusé : {refus}"),

@@ -1,0 +1,282 @@
+[
+ {
+  "nom": "250 — un choix vide se rend",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "            if !vus.est_vide() {",
+  "apres": "            if true {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "choix_250"
+  ]
+ },
+ {
+  "nom": "250 — un choix repris à la main se rend encore",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "                h.perdu = None;\n            }",
+  "apres": "            }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "choix_250"
+  ]
+ },
+ {
+  "nom": "250 — un choix se rend sur un autre tableau",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "|c: &Choisis| c.tableau == self.project.active_board_id",
+  "apres": "|_: &Choisis| true",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "choix_250"
+  ]
+ },
+ {
+  "nom": "250 — Ctrl+Y ne refait plus le choix",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "*retour = Some(ici);",
+  "apres": "*retour = Some(ici).filter(|_| !en_arriere);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "choix_250"
+  ]
+ },
+ {
+  "nom": "250 — un choix rendu se rend encore",
+  "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
+  "avant": "let Some(cible) = cible.take() else",
+  "apres": "let Some(cible) = cible.clone() else",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "choix_250"
+  ]
+ },
+ {
+  "nom": "250 — la note et ses mots se défont à part",
+  "fichier": "crates/glucose-core/src/store/journal/pas.rs",
+  "avant": "(Self::Saisie(n), Some(Self::Naissance(m))) => n == m,",
+  "apres": "(Self::Saisie(_), Some(Self::Naissance(_))) => false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "250"
+  ]
+ },
+ {
+  "nom": "250 — une autre saisie se fond dans la naissance",
+  "fichier": "crates/glucose-core/src/store/journal/pas.rs",
+  "avant": "=> n == m,",
+  "apres": "=> n == m || n > m,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "naissance_250"
+  ]
+ },
+ {
+  "nom": "250 — partagée, la note se défait à part",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "etiquette.is_some_and(|e| e.suit(self.sommet))",
+  "apres": "etiquette.is_some() && etiquette == self.sommet",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "naissance_250"
+  ]
+ },
+ {
+  "nom": "250 — la pose n'est pas une naissance",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/poussee.rs",
+  "avant": "            self.store.journal.etiqueter_le_dernier_geste(naissance);",
+  "apres": "            let _ = naissance;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "250"
+  ]
+ },
+ {
+  "nom": "250 — un partage ajoute une taille",
+  "fichier": "crates/glucose-desktop/src/interactions/drop.rs",
+  "avant": "        self.poser_ce_qui_est_ecrit();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "250"
+  ]
+ },
+ {
+  "nom": "250 — un clic pose une flèche",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": ">= MIN_ARROW_LENGTH",
+  "apres": "> -MIN_ARROW_LENGTH",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_draw"
+  ]
+ },
+ {
+  "nom": "250 — la flèche retirée reste choisie",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "            self.store.cancel_live_edit();\n            self.store.clear_selection();",
+  "apres": "            self.store.cancel_live_edit();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_draw"
+  ]
+ },
+ {
+  "nom": "250 — l'outil flèche se perd au clic",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "            self.ui.active_tool = ActiveTool::Arrow;\n            // «",
+  "apres": "            // «",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_draw"
+  ]
+ },
+ {
+  "nom": "250 — un clic dit « Flèche ajoutée »",
+  "fichier": "crates/glucose-desktop/src/interactions/tools.rs",
+  "avant": "mentirait.\n            self.ui.current_toast = None;",
+  "apres": "mentirait.",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_draw"
+  ]
+ }
+]

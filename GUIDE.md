@@ -64,7 +64,7 @@ posé, Glucose revient tout seul à l'outil de sélection.
 | **Main** | `H` ou `Espace` | rien : c'est l'outil pour se déplacer |
 | **Texte** | `T` | une carte de texte, prête à écrire |
 | **Note** | `N` | une note adhésive jaune, prête à écrire |
-| **Flèche** | `A` | une flèche. Un clic la pose, **un glisser la trace** là où vous voulez |
+| **Flèche** | `A` | une flèche : **un glisser la trace** là où vous voulez. Un simple clic ne pose rien |
 | **Membrane** | `M` | un cadre en pointillés, nommé « Groupe » |
 | **Dossier** | bouton de la barre | un dossier, qui contient un tableau à lui |
 
@@ -125,7 +125,8 @@ Déposer autre chose qu'une image marche aussi :
 | **Supprimer** | `Suppr` ou `Retour arrière` |
 | **Copier, couper** | `Ctrl+C`, `Ctrl+X` : le texte de la sélection part dans le presse-papiers |
 | **Passer devant, derrière** | `Ctrl+]` et `Ctrl+[`, ou le menu du clic droit |
-| **Annuler, rétablir** | `Ctrl+Z` ; `Ctrl+Y` ou `Ctrl+Maj+Z` |
+| **Annuler, rétablir** | `Ctrl+Z` ; `Ctrl+Y` ou `Ctrl+Maj+Z`. Une sélection perdue revient au premier `Ctrl+Z` ; le suivant défait un geste. Au téléphone, deux doigts touchés, trois pour rétablir |
+| **Revenir (téléphone)** | le geste retour d'Android referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie, l'outil en main. Dans un dossier, il remonte. Rien d'ouvert : il quitte Glucose |
 
 **Le menu du clic droit.** Un clic droit *sans glisser* ouvre un menu sur place. Sur une
 sélection : dupliquer, verrouiller, retirer les bordures, premier plan, arrière-plan,
@@ -287,6 +288,10 @@ faire avant de le quitter. Un texte en cours de frappe survit même à un planta
 
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier
 lui-même. L'export SVG contient tout le tableau — images, membranes, textes et flèches.
+
+**La miniature dans l'explorateur de fichiers** (Linux, avec les paquets `.deb` et `.rpm` ; GNOME, KDE et XFCE) :
+un `.glucose` montre le tableau que vous regardiez en dernier. Votre document est le seul fichier lu, et rien ne part
+sur internet ; un document abîmé garde son icône.
 
 **Les mises à jour** arrivent d'elles-mêmes : Glucose propose la nouvelle version au lancement,
 vérifie sa signature, et se relance.

@@ -9,6 +9,9 @@
 #   bash outils/android/telephone_virtuel.sh adb <arguments…>  # tout le reste : input, logcat…
 #   bash outils/android/telephone_virtuel.sh arreter
 #
+# **Un second téléphone, à côté** : `GLUCOSE_TELEPHONE=5556` en crée un autre, sur ce port, dans `target/` de
+# cette copie du dépôt — celui de l'autre atelier n'est pas touché. L'effacer après : il pèse des gigaoctets.
+#
 # Le SDK vient de `sdk.nix` (`~/.cache/glucose-android/sdk`, construit au premier appel) ; le
 # téléphone vit dans `~/.cache/glucose-android/avd`. Ses gestes : `adb shell input tap x y`,
 # `input text`, `input keycombination 113 50` (Ctrl+V : Glucose colle comme au bureau).
@@ -22,7 +25,11 @@ if [ ! -e "$LIEN" ]; then
 fi
 export ANDROID_HOME="$LIEN/libexec/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export ANDROID_AVD_HOME="$CACHE/avd"
+PORT="${GLUCOSE_TELEPHONE:-5554}"
+MAISON="$CACHE"
+[ "$PORT" = 5554 ] || { MAISON="$RACINE/target/telephone-$PORT"; mkdir -p "$MAISON"; }
+export ANDROID_AVD_HOME="$MAISON/avd"
+export ANDROID_SERIAL="emulator-$PORT"
 export ANDROID_EMULATOR_HOME="$CACHE"
 ADB="$ANDROID_HOME/platform-tools/adb"
 IMAGE="system-images;android-36;google_apis;x86_64"
@@ -37,8 +44,8 @@ demarrer)
   # Sans fenêtre, sans son, sans instantané : chaque démarrage part propre. La carte graphique
   # passe par SwiftShader (le processeur) : le rendu du téléphone ne dépend pas de celle du PC.
   nohup "$ANDROID_HOME/emulator/emulator" -avd "$NOM" -no-window -no-audio -no-boot-anim \
-    -no-snapshot -gpu swangle_indirect -memory 4096 > "$CACHE/emulateur.txt" 2>&1 &
-  echo $! > "$CACHE/emulateur.pid"
+    -no-snapshot -gpu swangle_indirect -memory 4096 -port "$PORT" > "$MAISON/emulateur.txt" 2>&1 &
+  echo $! > "$MAISON/emulateur.pid"
   "$ADB" wait-for-device
   until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
   echo "téléphone virtuel prêt"
@@ -70,8 +77,8 @@ capture) "$ADB" exec-out screencap -p > "$2" ;;
 adb) shift; "$ADB" "$@" ;;
 arreter)
   "$ADB" emu kill 2>/dev/null || true
-  [ -e "$CACHE/emulateur.pid" ] && kill "$(cat "$CACHE/emulateur.pid")" 2>/dev/null || true
-  rm -f "$CACHE/emulateur.pid"
+  [ -e "$MAISON/emulateur.pid" ] && kill "$(cat "$MAISON/emulateur.pid")" 2>/dev/null || true
+  rm -f "$MAISON/emulateur.pid"
   ;;
-*) sed -n 2,14p "$0"; exit 2 ;;
+*) sed -n 2,18p "$0"; exit 2 ;;
 esac

@@ -22,6 +22,9 @@ pub struct Marges {
     pub droite: f32,
     pub bas: f32,
     pub clavier: f32,
+    /// **La bande, à gauche et à droite, d'où part le geste retour** : elle se voit et se touche, mais un
+    /// glisser qui en part peut être au système. Zéro quand le retour est un bouton.
+    pub gestes: (f32, f32),
 }
 
 impl Marges {

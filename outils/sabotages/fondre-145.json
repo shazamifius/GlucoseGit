@@ -2,7 +2,7 @@
  {
   "nom": "FONDRE-145 — rien ne fond",
   "fichier": "crates/glucose-core/src/store/journal/pas.rs",
-  "avant": "let meme = etiquette.is_some() && etiquette == self.etiquettes.sommet;",
+  "avant": "let meme = etiquette.is_some_and(|e| e.suit(self.etiquettes.sommet));",
   "apres": "let meme = false;",
   "cmd": [
    "bash",
@@ -21,7 +21,7 @@
  {
   "nom": "FONDRE-145 — deux gestes sans étiquette fondus",
   "fichier": "crates/glucose-core/src/store/journal/pas.rs",
-  "avant": "let meme = etiquette.is_some() && etiquette == self.etiquettes.sommet;",
+  "avant": "let meme = etiquette.is_some_and(|e| e.suit(self.etiquettes.sommet));",
   "apres": "let meme = etiquette == self.etiquettes.sommet;",
   "cmd": [
    "bash",
@@ -97,7 +97,7 @@
  {
   "nom": "FONDRE-145 partagé — rien ne fond",
   "fichier": "crates/glucose-core/src/store/participation/pile.rs",
-  "avant": "let meme = etiquette.is_some() && etiquette == self.sommet;",
+  "avant": "let meme = etiquette.is_some_and(|e| e.suit(self.sommet));",
   "apres": "let meme = false;",
   "cmd": [
    "bash",

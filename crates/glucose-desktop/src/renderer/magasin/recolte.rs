@@ -48,6 +48,15 @@ impl Magasin {
         self.avancer_les_videos();
     }
 
+    /// **Une photo décodée ailleurs, déjà réduite** (MINIATURE-1) ; rien : le nœud garde son cadre,
+    /// et la photo ne se demande pas.
+    pub(crate) fn poser_reduite(&mut self, cle: String, photo: Option<Pyramide>) {
+        match photo {
+            Some(pyramide) => self.accueillir(cle, pyramide, Duration::ZERO, false),
+            None => drop(self.echecs.insert(cle)),
+        }
+    }
+
     /// Une pyramide neuve : entièrement tenue, et à revoir — la fermeture offrira ce que
     /// l'écran ne demande pas. Née d'un décodage entier, elle garde sa vue d'ensemble sur le
     /// disque ; née d'un aperçu, elle en vient.

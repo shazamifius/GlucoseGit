@@ -174,6 +174,11 @@ impl Board {
         self.annotations.iter().enumerate()
     }
 
+    /// Ses images, dans l'ordre où elles se posent.
+    pub fn les_images(&self) -> impl Iterator<Item = &BoardImage> {
+        self.images.iter()
+    }
+
     pub fn dossier(&self, id: &str) -> Option<&CanvasFolder> {
         self.folders.iter().find(|f| f.id == id)
     }

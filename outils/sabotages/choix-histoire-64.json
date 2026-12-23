@@ -15,7 +15,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {
@@ -34,7 +34,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {
@@ -53,14 +53,14 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {
   "nom": "🐞 64 : un nouveau choix efface ce qu'on pouvait refaire",
   "fichier": "crates/glucose-core/src/store/histoire_des_choix.rs",
-  "avant": "            h.refaire.clear();\n        }\n        h.vu",
-  "apres": "        }\n        h.vu",
+  "avant": "            h.a_refaire = None;\n",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -72,7 +72,7 @@
    "-p",
    "glucose-core",
    "--lib",
-   "histoire_des_choix"
+   "choix_250"
   ]
  },
  {

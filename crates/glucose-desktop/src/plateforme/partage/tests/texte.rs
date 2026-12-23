@@ -158,11 +158,48 @@ fn partage_3_au_milieu_d_une_frappe_rien_ne_se_melange() {
     app.commit_editing();
     let ecrit = "J'écris encore et encore";
     assert_eq!(textes(&app), [ecrit, "Une phrase lue ailleurs"]);
-    // La frappe se défait d'abord, entière ; puis ce qui est arrivé, seul.
-    assert!(app.store.undo());
-    assert_eq!(textes(&app), ["J'écris", "Une phrase lue ailleurs"]);
-    assert!(app.store.undo());
-    assert_eq!(textes(&app), ["J'écris"]);
+    // Chaque pas rend des mots, dans l'ordre où ils sont venus : aucun ne change qu'une taille.
+    for reste in [
+        &["J'écris encore", "Une phrase lue ailleurs"][..],
+        &["J'écris encore"],
+        &["J'écris"],
+    ] {
+        assert!(app.store.undo());
+        assert_eq!(textes(&app), reste);
+    }
+}
+
+/// **Une phrase qui arrive pendant qu'on écrit plusieurs lignes** n'ajoute aucun pas qui ne changerait
+/// qu'une taille (🐞 250), et rien du tout si rien n'est encore écrit.
+#[test]
+fn partage_250_aucun_pas_ne_change_qu_une_taille() {
+    for tape in [true, false] {
+        let mut app = application();
+        donner(&mut app, "J'écris");
+        let id = app.store.active_board().expect("ici").annotations[0]
+            .id()
+            .to_string();
+        app.start_text_edit(id, "J'écris".into());
+        if tape {
+            app.apply_text_command(Command::Insert("\nune ligne\nune autre".into()), false);
+        }
+        let avant = app.store.undo_depth();
+        donner(&mut app, "Une phrase lue ailleurs");
+        assert_eq!(
+            app.store.undo_depth(),
+            avant + 1,
+            "le partage, seul : {tape}"
+        );
+        app.apply_text_command(Command::Insert("\nla fin\net après".into()), false);
+        app.commit_editing();
+        loop {
+            let mots = textes(&app);
+            if !app.store.undo() {
+                break;
+            }
+            assert_ne!(textes(&app), mots, "un pas qui ne rend aucun mot");
+        }
+    }
 }
 
 /// **Un fichier de texte partagé** se lit comme s'il était déposé ; il faisait une tuile « partage »,

@@ -38,6 +38,7 @@ pub mod ecriture;
 pub mod export;
 pub mod frappe;
 pub mod import;
+pub mod miniature;
 pub mod nouveau;
 pub mod objets;
 mod partages;

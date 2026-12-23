@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=glucose
+Exec=glucose --miniature %i %o %s
+MimeType=application/x-glucose;

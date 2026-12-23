@@ -13,6 +13,7 @@ use winit::platform::android::EventLoopBuilderExtAndroid;
 mod garde;
 mod partage;
 mod presse_papiers;
+mod retour;
 mod video;
 
 /// **Le nom du dossier de Glucose** dans le dossier privé de l'application : celui de ses
@@ -31,6 +32,7 @@ fn android_main(app: AndroidApp) {
     sortie::brancher(&app);
     place::brancher(&app);
     video::brancher(&app);
+    retour::brancher(&app);
     glucose_desktop::plateforme::clavier::installer(Box::new(clavier::DuTelephone(app.clone())));
     glucose_desktop::plateforme::doigt::installer(Box::new(doigt::DuTelephone(
         java::Activite::de(&app),
@@ -307,6 +309,8 @@ mod marges {
         droite: jint,
         bas: jint,
         clavier: jint,
+        geste_gauche: jint,
+        geste_droite: jint,
     ) {
         let px = |v: jint| v.max(0) as f32;
         recevoir(Marges {
@@ -315,6 +319,7 @@ mod marges {
             droite: px(droite),
             bas: px(bas),
             clavier: px(clavier),
+            gestes: (px(geste_gauche), px(geste_droite)),
         });
     }
 }

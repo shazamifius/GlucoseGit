@@ -47,8 +47,8 @@
  {
   "nom": "singe — valider une saisie change une hauteur hors de tout geste",
   "fichier": "crates/glucose-desktop/src/interactions/text_edit.rs",
-  "avant": "            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n    }",
-  "apres": "            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n        if let Some(b) = self.store.active_board_mut() {\n            for a in &mut b.annotations {\n                if let Annotation::Text { height: Some(h), .. } = a {\n                    *h += 1.0;\n                }\n            }\n        }\n    }",
+  "avant": "            self.ecrire_la_saisie(&session.ann_id, &session.buffer);\n        }\n        self.store\n            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n    }",
+  "apres": "            self.ecrire_la_saisie(&session.ann_id, &session.buffer);\n        }\n        self.store\n            .end_live_edit_etiquete(self.etiquette_de_la_saisie());\n        if let Some(b) = self.store.active_board_mut() {\n            for a in &mut b.annotations {\n                if let Annotation::Text { height: Some(h), .. } = a {\n                    *h += 1.0;\n                }\n            }\n        }\n    }",
   "cmd": [
    "cargo",
    "test",

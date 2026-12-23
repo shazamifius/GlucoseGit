@@ -1,0 +1,302 @@
+[
+ {
+  "nom": "249 — un dossier se quitte avant ce qu'on y a ouvert",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "        pile.sort_by_key(|o| !o.est_un_lieu());\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — l'ordre d'ouverture se perd",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "pile.retain(|o| ici.contains(o));",
+  "apres": "pile.clear();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un retour venu d'Android ne referme rien",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "0..retour::demandes()",
+  "apres": "0..0 * retour::demandes()",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — Android l'entend à chaque tour",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "if self.toucher.retour.dit != Some(oui) {",
+  "apres": "if self.toucher.retour.dit != Some(oui) || oui {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — Android n'apprend jamais que tout est refermé",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "let oui = !self.toucher.retour.ouverts.is_empty();",
+  "apres": "let oui = !self.toucher.retour.ouverts.is_empty() || self.toucher.retour.dit == Some(true);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — la barre d'un choix ne compte pas",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "self.store.compte_de_la_selection() > 0",
+  "apres": "false",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un tiroir ne compte pas",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "dock.gauche",
+  "apres": "dock.gauche[..0]",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — la question reçoit une autre réponse",
+  "fichier": "crates/glucose-desktop/src/ui/question/clavier.rs",
+  "avant": "        .find(|r| *r == Reponse::Annuler)",
+  "apres": "        .find(|r| *r != Reponse::Annuler)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — le mode zen ne se quitte pas",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "(Ouvert::Zen, ui.zen)",
+  "apres": "(Ouvert::Zen, false)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un doigt du bord agit dès l'appui",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "            return retenu;",
+  "apres": "            return false;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — le geste pris par le système laisse l'appui",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "                TouchPhase::Cancelled => {\n                    self.toucher.au_bord = None;\n                    return true;\n                }\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un doigt du bord ne sort jamais de sa bande",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "if dx.hypot(dy) <= bande",
+  "apres": "if dx.hypot(dy) <= f64::MAX * bande",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — l'appui repris l'est d'où l'on est",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "self.poser_un_doigt(r.id, r.depart);",
+  "apres": "self.poser_un_doigt(r.id, if r.id == id { ici } else { r.depart });",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — la bande de droite manque",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "(x >= largeur - f64::from(droite)).then_some(f64::from(droite))",
+  "apres": "{ let _ = (largeur, droite); None }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un champ d'un tiroir fermé retient le retour",
+  "fichier": "crates/glucose-desktop/src/app/geste_retour.rs",
+  "avant": "            || self.un_champ_est_ouvert()\n",
+  "apres": "            || self.un_champ_est_ouvert()\n            || self.dock_manager.discussion.tape\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ }
+]

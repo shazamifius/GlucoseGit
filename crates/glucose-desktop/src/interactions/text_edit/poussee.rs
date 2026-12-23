@@ -12,6 +12,7 @@ use crate::renderer::card::libre::largeur_libre;
 use crate::renderer::richtext::TextMode;
 use glucose_core::geometry::Rect;
 use glucose_core::store::journal::Etiquette;
+use glucose_core::text::Selection;
 use glucose_core::types::Annotation;
 
 #[cfg(test)]
@@ -50,6 +51,18 @@ impl GlucoseApp {
     /// L'étiquette des pas de la saisie en cours, et de sa validation.
     pub(super) fn etiquette_de_la_saisie(&self) -> Etiquette {
         Etiquette::Saisie(self.poussee.numero)
+    }
+
+    /// **Le nœud qu'on vient de poser s'ouvre pour qu'on y écrive** (🐞 250) : sa pose, le geste d'avant,
+    /// et la saisie se défont ensemble. `texte` est là pour être remplacé : il naît choisi.
+    pub(crate) fn ecrire_dans_le_noeud_neuf(&mut self, id: String, texte: &str) {
+        // Une saisie encore ouverte tiendrait le dernier geste : elle garde le sien.
+        if self.editing_session.is_none() {
+            // Le numéro que la saisie prendra en s'ouvrant.
+            let naissance = Etiquette::Naissance(self.poussee.numero + 1);
+            self.store.journal.etiqueter_le_dernier_geste(naissance);
+        }
+        self.start_text_edit_at(id, texte.to_string(), Selection::all(texte));
     }
 
     /// À chaque changement du tampon : un pas, s'il change la hauteur.

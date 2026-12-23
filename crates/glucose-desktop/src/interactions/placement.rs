@@ -48,7 +48,19 @@ pub struct Placement {
     pub trace: Option<super::trace::Trace>,
 }
 
+impl Placement {
+    /// Quelque chose attend-il qu'on le pose ?
+    pub(crate) fn attend(&self) -> bool {
+        self.trace.is_some() || self.gabarit.is_some() || self.storyboard.is_some()
+    }
+}
+
 impl GlucoseApp {
+    /// Renonce à ce qui attend qu'on le pose, un à la fois. `false` : rien n'attendait.
+    pub(crate) fn renoncer_a_poser(&mut self) -> bool {
+        self.renoncer_au_trace() || self.renoncer_au_gabarit() || self.renoncer_au_storyboard()
+    }
+
     /// **La taille de naissance** de ce que l'outil armé crée, en unités monde — `None` s'il ne
     /// crée pas de boîte (sélection, main, flèche).
     ///

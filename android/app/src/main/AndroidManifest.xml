@@ -26,6 +26,7 @@
         android:allowBackup="false"
         android:hasFragileUserData="true"
         android:hardwareAccelerated="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Glucose">
 
         <!-- Une seule activité, que Glucose dessine entièrement. Elle survit à la rotation et au

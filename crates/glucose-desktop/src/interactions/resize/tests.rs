@@ -1151,29 +1151,34 @@ fn test_geste_1_la_fleche_se_voit_avant_le_relachement() {
     release(&mut app);
 }
 
-/// Un **clic** sans glisser garde le vecteur de naissance : une flèche de longueur nulle ne
-/// se voit pas, ne se clique pas, et ne s'annule donc plus qu'à l'aveugle.
+/// **Un simple clic avec la flèche ne pose rien** (🐞 250) — ni un glisser revenu à son départ : pas de
+/// geste à défaire, l'outil reste en main. Le glisser suivant trace.
 #[test]
-fn test_draw_1_a_click_without_dragging_keeps_the_birth_vector() {
-    use crate::interactions::tools::NEW_ARROW_VECTOR;
-    use glucose_core::types::Annotation;
-
+fn test_draw_1_un_clic_sans_glisser_ne_pose_rien() {
     let mut app = app();
-    app.ui.active_tool = crate::ui::ActiveTool::Arrow;
     let vp = app.store.active_board().expect("un tableau").viewport;
     let (sx, sy) = vp.vers_l_ecran((0.0, 0.0));
-    click_at(&mut app, sx, sy);
-
-    let board = app.store.active_board().expect("un tableau");
-    let Some(Annotation::Arrow { x2, y2, .. }) = board
-        .annotations
-        .iter()
-        .find(|a| matches!(a, Annotation::Arrow { .. }))
-    else {
-        panic!("une flèche doit exister");
-    };
-    assert!((*x2 - NEW_ARROW_VECTOR.0).abs() < 1.0);
-    assert!((*y2 - NEW_ARROW_VECTOR.1).abs() < 1.0);
+    let posees = |app: &GlucoseApp| app.store.active_board().map(|b| b.annotations.len());
+    let gestes = app.store.undo_depth();
+    for aller_retour in [false, true] {
+        app.ui.active_tool = crate::ui::ActiveTool::Arrow;
+        app.handle_cursor_moved(PhysicalPosition::new(sx, sy));
+        app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
+        if aller_retour {
+            drag_by(&mut app, 200.0, 90.0, 5);
+            drag_by(&mut app, -200.0, -90.0, 5);
+        }
+        release(&mut app);
+        assert_eq!(posees(&app), Some(0), "{aller_retour}");
+        assert_eq!(app.store.undo_depth(), gestes, "rien à défaire");
+        assert!(app.store.selected_annotation_ids.is_empty());
+        assert_eq!(app.ui.active_tool, crate::ui::ActiveTool::Arrow);
+        assert!(app.ui.current_toast.is_none(), "rien n'est ajouté");
+    }
+    app.handle_mouse_down(MouseButton::Left, SCREEN.0, SCREEN.1);
+    drag_by(&mut app, 200.0, 90.0, 5);
+    release(&mut app);
+    assert_eq!(posees(&app), Some(1), "un vrai tracé");
 }
 
 /// Le tracé entier ne coûte **qu'une** entrée d'annulation.

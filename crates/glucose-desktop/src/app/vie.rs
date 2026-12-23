@@ -85,11 +85,12 @@ impl GlucoseApp {
 
 impl GlucoseApp {
     /// **Ce que le système dit** entre deux images : ses marges, puis le clavier du téléphone
-    /// (BORD-1, CLAVIER-1), et le mouvement qu'il veut (GIF-3).
+    /// (BORD-1, CLAVIER-1), le mouvement qu'il veut (GIF-3), et son geste retour.
     pub(crate) fn suivre_le_systeme(&mut self) {
         self.suivre_les_marges();
         self.suivre_le_clavier();
         self.suivre_le_mouvement();
+        self.suivre_le_retour();
     }
 
     /// **Le mouvement que le système veut** (GIF-3, fiche 159 § 8) : le magasin fige ou relance
@@ -124,12 +125,13 @@ impl GlucoseApp {
         }
         // Le journal le dit : ce que chaque téléphone annonce ne se devine pas ailleurs.
         crate::dire!(
-            "[Glucose] marges : haut {}, bas {}, gauche {}, droite {}, clavier {}",
+            "[Glucose] marges : haut {}, bas {}, gauche {}, droite {}, clavier {}, gestes {:?}",
             marges.haut,
             marges.bas,
             marges.gauche,
             marges.droite,
-            marges.clavier
+            marges.clavier,
+            marges.gestes
         );
         self.ui.marges = marges;
         self.sonder();

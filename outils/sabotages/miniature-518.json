@@ -1,0 +1,284 @@
+[
+ {
+  "nom": "518 — une vidéo passe pour une photo",
+  "fichier": "crates/glucose-desktop/src/persist/miniature/photos.rs",
+  "avant": " && !est_une_video(cle, Some(objets))",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — un chemin du disque se lit",
+  "remplacements": [
+   {
+    "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
+    "avant": "    moteur\n        .magasin\n        .atelier\n        .brancher_les_objets(Objets::nouveau());\n",
+    "apres": ""
+   },
+   {
+    "fichier": "crates/glucose-desktop/src/persist/miniature/photos.rs",
+    "avant": "        muettes.extend(cles.into_iter().flatten()",
+    "apres": "        muettes.extend(cles.into_iter().flatten().take(0)"
+   }
+  ],
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — les photos s'attendent sans fin",
+  "fichier": "crates/glucose-desktop/src/persist/miniature/photos.rs",
+  "avant": "recu.recv_timeout(reste())",
+  "apres": "recu.recv_timeout(reste() + std::time::Duration::from_secs(60))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — un premier onglet vide ne laisse rien",
+  "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
+  "avant": "        .chain(store.onglets().map(|(id, ..)| id))\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — un petit tableau se grossit",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "let echelle = ((cote - 2.0 * marge) / long).min(ECHELLE);",
+  "apres": "let echelle = (cote - 2.0 * marge) / long;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — les lueurs sortent du carré",
+  "fichier": "crates/glucose-desktop/src/persist/export/png.rs",
+  "avant": "let echelle = ((cote - 2.0 * marge) / long).min(ECHELLE);",
+  "apres": "let echelle = (cote / long).min(ECHELLE);",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — Tauri perd ses photos",
+  "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
+  "avant": "            objets.poser(&cle, Source::Memoire(Arc::new(o)));\n",
+  "apres": "            let _ = o;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "miniature_518"
+  ]
+ },
+ {
+  "nom": "518 — un tube s'ouvre",
+  "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
+  "avant": "if !std::fs::metadata(document).ok()?.is_file() {",
+  "apres": "if std::fs::metadata(document).is_err() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ },
+ {
+  "nom": "518 — un échec se tait",
+  "fichier": "crates/glucose-desktop/src/persist/miniature.rs",
+  "avant": "    i32::from(!faite)\n",
+  "apres": "    i32::from(!faite) * 0\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ },
+ {
+  "nom": "518 — le temps n'est pas borné",
+  "fichier": "crates/glucose-desktop/src/plateforme/bornes.rs",
+  "avant": "    unsafe { libc::alarm(secondes) };\n",
+  "apres": "    let _ = secondes;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ },
+ {
+  "nom": "518 — la mémoire n'est pas bornée",
+  "fichier": "crates/glucose-desktop/src/plateforme/bornes.rs",
+  "avant": "    borner(libc::RLIMIT_DATA, octets)?;\n",
+  "apres": "    let _ = octets;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ },
+ {
+  "nom": "518 — la machine se croit entière",
+  "fichier": "crates/glucose-desktop/src/memoire.rs",
+  "avant": "totale: machine.totale.min(accordee),",
+  "apres": "totale: machine.totale.max(accordee),",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ },
+ {
+  "nom": "518 — ce qui est pris ne se compte pas",
+  "fichier": "crates/glucose-desktop/src/plateforme/bornes.rs",
+  "avant": "borne.saturating_sub(pages.saturating_mul(page))",
+  "apres": "borne.saturating_sub(pages.saturating_mul(page).min(0))",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ },
+ {
+  "nom": "518 — une photo d'iPhone ne se lit pas",
+  "fichier": "crates/glucose-desktop/src/persist/miniature/photos.rs",
+  "avant": "    heic::enregistrer();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
+ }
+]

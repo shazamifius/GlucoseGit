@@ -56,8 +56,8 @@ pub const ECHELLE: f64 = 1.0;
 /// Ce qu'un export dessine : un document réduit à ce qu'on exporte, la vue qui place son contenu
 /// dans l'image, et la taille de l'image.
 pub struct Scene {
-    pub(super) store: Store,
-    pub(super) vue: Viewport,
+    pub(in crate::persist) store: Store,
+    pub(in crate::persist) vue: Viewport,
     pub largeur: u32,
     pub hauteur: u32,
     /// Ce qu'elle cadre, en unités du canevas : la même région à toute échelle (fiche 207).
@@ -95,6 +95,20 @@ impl Scene {
             hauteur,
             region,
         }
+    }
+
+    /// **La scène de ce document, réduite pour tenir dans un carré** (MINIATURE-1), jamais grossie ;
+    /// `None` si son tableau est vide. La marge se retire d'abord : elle rétrécit avec l'échelle,
+    /// celle qu'on trouve laisse donc la place de la sienne.
+    pub(in crate::persist) fn reduite(copie: Store, cote: u32) -> Option<Self> {
+        let region = copie.content_bounds(copie.active_board_id())?;
+        let (long, cote) = (region.width.max(region.height).max(1.0), f64::from(cote));
+        let marge = marge(&copie, (cote / long).min(ECHELLE)).min(cote / 4.0);
+        let echelle = ((cote - 2.0 * marge) / long).min(ECHELLE);
+        let mut scene = Self::cadrer(copie, region, echelle);
+        scene.largeur = scene.largeur.min(cote as u32);
+        scene.hauteur = scene.hauteur.min(cote as u32);
+        Some(scene)
     }
 
     /// **La même scène à une autre échelle** : la même région, plus ou moins de pixels.

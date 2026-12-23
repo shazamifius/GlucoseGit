@@ -83,6 +83,8 @@ rustPlatform.buildRustPackage {
     ln -s glucose-desktop $out/bin/glucose
     install -Dm644 ${../outils/paquets/Glucose.desktop} $out/share/applications/glucose.desktop
     install -Dm644 ${../outils/paquets/glucose-mime.xml} $out/share/mime/packages/glucose.xml
+    install -Dm644 ${../outils/paquets/glucose.thumbnailer} \
+      $out/share/thumbnailers/glucose.thumbnailer
     for taille in 32x32 128x128 256x256; do
       install -Dm644 ${../outils/paquets/icones}/$taille.png \
         $out/share/icons/hicolor/$taille/apps/glucose.png
