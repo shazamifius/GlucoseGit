@@ -56,7 +56,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb xclip
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb xclip gdb
 
       # La sélection de X11 (COPIER-1, fiche 61) s'éprouve sur un vrai serveur : un Xvfb à elle,
       # jamais un écran. Sans lui, ses épreuves tombent au lieu de se sauter en vert.
@@ -111,11 +111,25 @@ jobs:
       # Foundation a dix secondes pour préparer (`PREPARATION`), et sur la machine de GitHub, sous
       # les 2 700 épreuves en parallèle, ses ouvertures attendaient toutes ce délai (04/12, trois
       # passages rouges sur trois ; cause du blocage inconnue, fiche 249).
+      # 🐞 241 : le programme d'épreuves est mort une fois d'un signal, sans rien dire de plus. S'il recommence, la
+      # pile de tous ses fils s'écrit dans ce journal ; l'image de sa mémoire ne quitte jamais la machine. Un
+      # programme qui meurt exprès prouve à chaque passage que la pile se lira.
+      - name: La pile d'un programme mort (Linux)
+        if: runner.os == 'Linux'
+        run: bash outils/piles.sh preparer
+      - name: Un programme meurt exprès, sa pile se lit (Linux)
+        if: runner.os == 'Linux'
+        run: bash outils/piles.sh eprouver
+
       - name: Tests
         run: >-
           cargo test --workspace --no-fail-fast ${{ runner.os == 'Windows' && '-- --skip renderer::video:: --skip renderer::atelier::tests::video_1' || '' }}
         env:
           GLUCOSE_EXIGER_UNE_CARTE: "1"
+
+      - name: Les piles des programmes morts (Linux)
+        if: ${{ failure() && runner.os == 'Linux' }}
+        run: bash outils/piles.sh lire
 
       # La version minimale de Rust que le README promet (🐞 154, fiche 390) : lue dans
       # `Cargo.toml`, installée telle quelle, et tout l'espace de travail compilé avec elle.
