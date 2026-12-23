@@ -7,7 +7,7 @@
 //!
 //! [`Nouvelle::Effacee`]: crate::salle::lien::Nouvelle::Effacee
 
-use super::Entree;
+use super::{CanevasPartage, Entree};
 use crate::agents::publique::lien::EtatDuLien;
 use crate::app::GlucoseApp;
 use crate::salle::lien::Ordre;
@@ -39,6 +39,12 @@ pub(super) enum Effacement {
     Demande,
     /// La salle n'existe plus ; `d_ici` : c'est cette fenêtre qui l'a demandé.
     Fait { d_ici: bool },
+}
+
+/// **Le bouton se montre-t-il ?** À l'administrateur seul, et si son relais a dit savoir le faire : un
+/// bouton n'apparaît que s'il marche, quel que soit le serveur en service.
+pub(super) fn peut_effacer(cp: &CanevasPartage) -> bool {
+    cp.code.peut_administrer() && cp.qui_entre.sait_effacer
 }
 
 /// **Ce qu'on en dit**, selon qui l'a demandé, et si l'on attendait encore le canevas.
@@ -89,7 +95,7 @@ impl GlucoseApp {
     /// répond à l'instant, ou rien ne s'est fait. Rend ce qu'il faut en dire.
     fn ordonner_l_effacement(&mut self) -> Option<&'static str> {
         let cp = self.lancement.agents.partage.as_mut()?;
-        if !cp.code.peut_administrer() {
+        if !peut_effacer(cp) {
             return None;
         }
         if cp.lien.etat() != EtatDuLien::Relie {

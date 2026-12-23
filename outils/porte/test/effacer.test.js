@@ -112,6 +112,14 @@ test("effacer_1 l'administrateur efface : chacun sort, il ne reste qu'un mot, et
   assert.equal(compte("gestes"), 0);
 });
 
+test("effacer_504 la salle dit à l'entrée qu'elle sait s'effacer : sans ce mot, Glucose ne montre pas le bouton", async () => {
+  const { entrer, dit } = salle();
+  const chef = await entrer("E", "A");
+  dit(chef, { t: "depuis", n: 0 });
+  const mot = chef.recus.at(-1);
+  assert.deepEqual([mot.t, mot.efface], ["a_jour", true]);
+});
+
 test("effacer_2 un travailleur ou un lecteur n'efface rien", async () => {
   const { entrer, compte, dit } = salle();
   const chef = await entrer("E", "A");

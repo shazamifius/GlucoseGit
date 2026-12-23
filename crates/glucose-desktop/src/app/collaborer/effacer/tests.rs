@@ -23,8 +23,20 @@ fn partage(
 ) {
     let d = dossier(nom);
     let (fil, salle, confies): (Lien, _, _) = lien::a_l_ecoute();
-    let (app, chemin, _) = document_partage_par(&d, fil, code);
+    let (mut app, chemin, _) = document_partage_par(&d, fil, code);
+    entrer(&mut app, NEUF);
     (app, d, chemin, salle, confies)
+}
+
+/// Ce qu'un relais dit à l'entrée : celui d'avant la fiche 503, puis le neuf.
+const D_AVANT: &str =
+    r#"{"t":"a_jour","n":1,"complet":true,"admin":true,"ia":true,"demandes":0}"#;
+const NEUF: &str =
+    r#"{"t":"a_jour","n":1,"complet":true,"admin":true,"ia":true,"demandes":0,"efface":true}"#;
+
+fn entrer(app: &mut GlucoseApp, dit: &str) {
+    let dit = crate::agents::json::Json::lire(dit).expect("du JSON");
+    app.la_salle_dit(lien::appareils::mot(&dit).expect("un mot de la salle"));
 }
 
 fn admin() -> Code {
@@ -163,6 +175,21 @@ fn effacer_503_sans_pouvoir_le_finir_rien_ne_part() {
     let (mut app, _, _, _salle, confies) = partage("effacer-travailleur", Code::neuf([5; 32]));
     assert!(app.effacer_du_relais(EFFACER_VRAIMENT));
     assert!(partis(&confies).is_empty(), "un travailleur n'envoie rien");
+}
+
+/// **Le bouton n'apparaît que s'il marche** : absent face à un relais d'avant, et aucun ordre n'y part ;
+/// là face au neuf ; et il s'en va si le relais revient en arrière.
+#[test]
+fn effacer_504_le_bouton_suit_ce_que_le_relais_sait_faire() {
+    let (mut app, _, _, _salle, confies) = partage("effacer-d-avant", admin());
+    for (dit, montre) in [(D_AVANT, false), (NEUF, true), (D_AVANT, false)] {
+        entrer(&mut app, dit);
+        app.montrer_collaborer();
+        let bouton = fenetre(&app).1.contains(&BOUTON.to_string());
+        assert_eq!(bouton, montre, "{dit}");
+    }
+    app.repondre_a_collaborer(EFFACER_VRAIMENT);
+    assert!(partis(&confies).is_empty(), "rien ne part vers lui");
 }
 
 /// **Un code dont la salle est effacée se dit**, à qui voulait la rejoindre.

@@ -160,11 +160,8 @@ avertissement. Sur un parc, vérifiez le fichier une fois, puis distribuez-le pa
   et en PNG.
 - **Un regard extérieur** : personne d'extérieur n'a audité le code, ni le chiffrement du partage.
 - **Un cadre juridique** : aucun accord de sous-traitance des données (RGPD), aucun délai de réponse promis.
-- **Un délai d'effacement d'un canevas partagé** : le relais garde ses gestes chiffrés tant que celui qui l'a
-  partagé ne les efface pas (Collaborer › « Effacer ce canevas du relais… »), ou n'en change pas les codes. Aucune
-  salle ne s'efface d'elle-même. Effacé, il disparaît tout de suite du relais ; Cloudflare, qui l'héberge, peut
-  revenir [30 jours en arrière](https://developers.cloudflare.com/durable-objects/api/storage-api/) sur ce stockage,
-  et ne dit pas si un effacement y échappe. Chacun garde son propre fichier.
+- **L'effacement d'un canevas partagé** : le relais garde ses gestes chiffrés sans limite de durée. On peut
+  fermer la salle aux nouveaux venus, pas encore l'effacer.
 - **Des constructions reproductibles** : nous n'avons pas vérifié que deux compilations donnent le même fichier.
 
 Une question, un manque dans cette page : les

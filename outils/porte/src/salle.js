@@ -131,7 +131,8 @@ export class Salle extends DurableObject {
       const moi = ws.deserializeAttachment();
       const ia = this.appareils.iaPermise(moi?.admin, moi?.appareil);
       const demandes = moi?.admin ? this.appareils.demandesIa() : 0;
-      return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX, admin, ia, demandes });
+      // `efface` : cette salle sait s'effacer. Glucose ne montre le bouton qu'à qui l'a lu.
+      return dire({ t: "a_jour", n: this.dernier(), complet: lignes.length < RATTRAPAGE_MAX, admin, ia, demandes, efface: true });
     }
     const ecrivain = ws.deserializeAttachment()?.ecrivain;
     if (m.t === "fermer" || m.t === "expire") {

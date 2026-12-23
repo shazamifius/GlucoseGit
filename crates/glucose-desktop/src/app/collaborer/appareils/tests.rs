@@ -173,6 +173,7 @@ fn dans_une_salle_administree_un_travailleur_ne_gere_plus_les_codes() {
         administree: true,
         ia: false,
         demandes: 0,
+        efface: false,
     });
     assert_eq!(boutons(&mut app), (false, false));
     let _fil = dedans(&mut app, Code::neuf_administre([5; 32]));
@@ -180,6 +181,7 @@ fn dans_une_salle_administree_un_travailleur_ne_gere_plus_les_codes() {
         administree: true,
         ia: false,
         demandes: 0,
+        efface: false,
     });
     assert_eq!(boutons(&mut app), (true, true), "l'administrateur gère");
 }
@@ -193,6 +195,7 @@ fn sans_accord_l_ia_d_un_invite_est_refusee_et_la_demande_part_une_fois() {
         administree: true,
         ia: false,
         demandes: 0,
+        efface: false,
     });
     assert!(app.les_ia_sont_refusees_ici());
     assert!(app.les_ia_sont_refusees_ici());

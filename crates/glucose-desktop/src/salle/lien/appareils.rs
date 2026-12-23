@@ -90,12 +90,14 @@ pub fn dire_ia_libre(libre: bool) -> String {
 /// Ce que la salle dit, hors de la liste.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mot {
-    /// À chaque entrée : a-t-elle un administrateur, cet appareil peut-il brancher une IA, et
-    /// combien d'autres le demandent (dit au seul administrateur).
+    /// À chaque entrée : a-t-elle un administrateur, cet appareil peut-il brancher une IA,
+    /// combien d'autres le demandent (dit au seul administrateur), et sait-elle s'effacer (une salle
+    /// d'avant la fiche 503 n'en dit rien : elle ne sait pas).
     Etat {
         administree: bool,
         ia: bool,
         demandes: u64,
+        efface: bool,
     },
     /// L'accord vient de changer.
     Droit(bool),
@@ -111,6 +113,7 @@ pub fn mot(m: &Json) -> Option<Mot> {
             administree: oui("admin")?,
             ia: oui("ia")?,
             demandes: m.get("demandes").and_then(Json::as_f64).unwrap_or(0.0) as u64,
+            efface: oui("efface").unwrap_or(false),
         }),
         "ia" => oui("droit").map(Mot::Droit),
         "ia_demandee" => Some(Mot::Demande),

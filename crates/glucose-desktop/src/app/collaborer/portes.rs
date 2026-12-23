@@ -54,6 +54,8 @@ impl GlucoseApp {
                 }
                 if cp.code.peut_administrer() {
                     liste.push(choix("Limiter le lien…", limiter::LIMITER));
+                }
+                if effacer::peut_effacer(cp) {
                     liste.push(choix("Effacer ce canevas du relais…", effacer::EFFACER));
                 }
                 liste.push(choix("Quitter le partage", QUITTER));
