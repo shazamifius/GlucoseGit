@@ -220,10 +220,110 @@
   ]
  },
  {
-  "nom": "249 — un doigt du bord ne sort jamais de sa bande",
+  "nom": "249 — un glisser de côté est repris au système",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "if dx.hypot(dy) <= bande",
-  "apres": "if dx.hypot(dy) <= f64::MAX * bande",
+  "avant": "None if dx > dy =>",
+  "apres": "None if dx < 0.0 =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un doigt du bord ne descend jamais",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "None if dx > dy =>",
+  "apres": "None if dx >= 0.0 =>",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un geste vif, levé avant d'être annulé, pose",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "r.de_cote.is_some_and(|t| t.elapsed() <= ANNULATION)",
+  "apres": "r.de_cote.is_some_and(|t| t.elapsed() < Duration::ZERO)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un doigt attardé reste au système",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "Some(depuis) if depuis.elapsed() <= ANNULATION",
+  "apres": "Some(depuis) if depuis.elapsed() <= ANNULATION * 99",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — un tremblement donne le doigt au système",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "None if dx.max(dy) <= self.tremblement()",
+  "apres": "None if dx.max(dy) <= 0.0",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "retour_249"
+  ]
+ },
+ {
+  "nom": "249 — le doigt d'après réveille le premier",
+  "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
+  "avant": "} else if r.de_cote.is_some() {",
+  "apres": "} else if r.de_cote.is_some() && false {",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -262,8 +362,8 @@
  {
   "nom": "249 — la bande de droite manque",
   "fichier": "crates/glucose-desktop/src/interactions/toucher/bord.rs",
-  "avant": "(x >= largeur - f64::from(droite)).then_some(f64::from(droite))",
-  "apres": "{ let _ = (largeur, droite); None }",
+  "avant": " || x >= largeur - f64::from(droite)",
+  "apres": "",
   "cmd": [
    "bash",
    "outils/borne.sh",

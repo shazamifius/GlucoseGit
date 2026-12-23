@@ -21,9 +21,11 @@ in
       allowUnfree = true;
     };
   },
+  # L'Android du téléphone virtuel : `{ android = "33"; }` donne celui de son téléphone (Android 13).
+  android ? "36",
 }:
 (pkgs.androidenv.composeAndroidPackages {
-  platformVersions = [ "36" ];
+  platformVersions = pkgs.lib.unique [ "36" android ];
   buildToolsVersions = [ "36.0.0" ];
   includeNDK = true;
   ndkVersions = [ "29.0.14206865" ];
