@@ -40,7 +40,7 @@ test("la salle lit ses cinq messages, et refuse le reste", () => {
     '{"t":"geste","l":"a","o":"<script>"}',
     `{"t":"geste","l":"a","o":"${"A".repeat(GESTE_MAX + 4)}"}`,
     `{"t":"curseur","o":"${"A".repeat(5000)}"}`,
-    '{"t":"effacer"}',
+    '{"t":"efface"}',
   ]) {
     assert.ok(lireUnMessage(non).refus, non.slice(0, 40));
   }
@@ -59,6 +59,7 @@ test("une photo adressée ne va qu'à son destinataire ; une demande porte son d
 
 test("fermer et expire se lisent ; une heure absurde ou un autre champ se refuse", () => {
   assert.deepEqual(lireUnMessage('{"t":"fermer"}'), { t: "fermer" });
+  assert.deepEqual(lireUnMessage('{"t":"effacer","tout":1}'), { t: "effacer" });
   assert.deepEqual(lireUnMessage('{"t":"expire","a":1800000000000}'), { t: "expire", a: 1800000000000 });
   // Une heure qui n'est pas un entier sûr (flottant, 1e21, au-delà de 2^53) ou nulle se refuse : un
   // `0` rendrait le lien « sans fin » en silence, un flottant se comparerait mal à l'horloge.
