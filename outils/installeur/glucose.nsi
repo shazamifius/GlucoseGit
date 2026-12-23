@@ -26,6 +26,7 @@ RequestExecutionLevel user
 !include MUI2.nsh
 !include FileFunc.nsh
 !include LogicLib.nsh
+!include nsDialogs.nsh
 !include Win\COM.nsh
 !include Win\Propkey.nsh
 !include attendre.nsh
@@ -70,8 +71,10 @@ Var Passif
 Var MiseAJour
 Var Relancer
 
+!define MUI_CUSTOMFUNCTION_ABORT RendreLeGlucoseDAvant
 !define MUI_PAGE_CUSTOMFUNCTION_PRE PasserSiPassif
 !insertmacro MUI_PAGE_WELCOME
+Page custom MontrerLAttente
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_PAGE_CUSTOMFUNCTION_PRE PasserSiPassif
 !insertmacro MUI_PAGE_FINISH
@@ -118,19 +121,79 @@ Function PasserSiPassif
   ${EndIf}
 FunctionEnd
 
+Function RegarderQuiTient
+  !insertmacro QuiTient "$INSTDIR\glucose.exe" "$LOCALAPPDATA\Glucose\glucose.exe"
+FunctionEnd
+
 ; Tout Glucose encore ouvert — celui-ci, ou l'ancien de Tauri — se ferme avant qu'on touche à
-; quoi que ce soit (attendre.nsh). Tenu trop longtemps, une mise à jour se reporte ; une
-; installation à la main demande.
-Function AttendreLesGlucoseOuverts
-  recommencer:
-  !insertmacro AttendreCeuxQuiTiennent "$INSTDIR\glucose.exe" "$LOCALAPPDATA\Glucose\glucose.exe"
+; quoi que ce soit (attendre.nsh). L'attente a sa page, où « Annuler » marche : NSIS le grise
+; pendant qu'il installe. Une mise à jour s'y reporte passé le délai ; une installation à la main
+; attend qu'on ferme Glucose, ou qu'on annule.
+Function MontrerLAttente
+  Call RegarderQuiTient
   ${If} $R1 == ""
+    Abort
+  ${EndIf}
+  !insertmacro MUI_HEADER_TEXT "Glucose est encore ouvert" "L'installation reprend dès qu'il est fermé."
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateLabel} 0 0 100% 60u "Encore ouvert : $R1.$\n$\nFerme-le, et l'installation reprend toute seule. Rien n'a été changé : « Annuler » garde le Glucose d'avant."
+  Pop $0
+  GetDlgItem $0 $HWNDPARENT 1
+  EnableWindow $0 0
+  ; Rien ne précède : une mise à jour n'a pas montré d'autre page.
+  GetDlgItem $0 $HWNDPARENT 3
+  ShowWindow $0 0
+  !insertmacro CompterLAttente
+  ${NSD_CreateTimer} RegarderEncore 500
+  nsDialogs::Show
+FunctionEnd
+
+Function RegarderEncore
+  Call RegarderQuiTient
+  ${If} $R1 == ""
+    ${NSD_KillTimer} RegarderEncore
+    GetDlgItem $0 $HWNDPARENT 1
+    EnableWindow $0 1
+    ; La page suivante, comme « Suivant » (WM_NOTIFY_OUTER_NEXT).
+    SendMessage $HWNDPARENT 0x408 1 0
     Return
   ${EndIf}
+  !insertmacro LireLAttente
+  ${If} $MiseAJour == 1
+  ${AndIf} $8 > ${DELAI}000
+    ${NSD_KillTimer} RegarderEncore
+    ; Le délai passé appuie sur « Annuler » (WM_COMMAND, IDCANCEL) : une seule sortie.
+    SendMessage $HWNDPARENT 0x111 2 0
+  ${EndIf}
+FunctionEnd
+
+; Annulée pendant l'attente, une mise à jour rend le Glucose d'avant. Jamais de Quit ici : NSIS y
+; lit un refus d'annuler, et la fenêtre reste.
+Function RendreLeGlucoseDAvant
+  ${If} $MiseAJour == 1
+    Call Reporter
+    SetErrorLevel 3
+  ${EndIf}
+FunctionEnd
+
+; La même attente sans fenêtre (/S), où aucune page ne passe ; et le dernier regard avant d'écrire.
+Function AttendreLesGlucoseOuverts
+  !insertmacro CompterLAttente
+  ${Do}
+    Call RegarderQuiTient
+    ${If} $R1 == ""
+      Return
+    ${EndIf}
+    !insertmacro LireLAttente
+    ${If} $8 > ${DELAI}000
+      ${ExitDo}
+    ${EndIf}
+    Sleep 200
+  ${Loop}
   ${If} $MiseAJour == 1
     Call Reporter
   ${EndIf}
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Glucose ne peut pas s'installer : $R1 tient encore son programme.$\n$\nFerme-le, puis réessaie. Rien n'a été changé." /SD IDCANCEL IDRETRY recommencer
   SetErrorLevel 3
   Quit
 FunctionEnd
@@ -151,8 +214,6 @@ Function Reporter
       Exec '"$LOCALAPPDATA\Glucose\glucose.exe"'
     ${EndIf}
   ${EndIf}
-  SetErrorLevel 3
-  Quit
 FunctionEnd
 
 ; Glucose Tauri s'installait dans le dossier même où Glucose Rust garde ses données. On retire

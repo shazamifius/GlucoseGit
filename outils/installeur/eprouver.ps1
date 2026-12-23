@@ -94,6 +94,44 @@ function Lire([int] $secondes) {
     Start-Process powershell -ArgumentList '-NoProfile', '-Command', "`"$lit`"" -PassThru
     Start-Sleep -Seconds 5
 }
+# La fenêtre de l'installeur : son bouton « Annuler » porte le numéro 2 (IDCANCEL).
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class Fenetre {
+    [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr fenetre, int numero);
+    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr fenetre);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr fenetre);
+    delegate bool Visite(IntPtr enfant, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr fenetre, Visite visite, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr fenetre, StringBuilder texte, int taille);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr fenetre, uint message, IntPtr w, IntPtr l);
+    public static bool Annulable(IntPtr f) {
+        IntPtr bouton = GetDlgItem(f, 2);
+        return bouton != IntPtr.Zero && IsWindowVisible(bouton) && IsWindowEnabled(bouton);
+    }
+    public static string Dit(IntPtr f) {
+        var tout = new StringBuilder();
+        EnumChildWindows(f, (enfant, l) => {
+            var texte = new StringBuilder(512);
+            GetWindowText(enfant, texte, texte.Capacity);
+            tout.AppendLine(texte.ToString());
+            return true;
+        }, IntPtr.Zero);
+        return tout.ToString();
+    }
+    public static void Annuler(IntPtr f) { PostMessage(GetDlgItem(f, 2), 0x00F5, IntPtr.Zero, IntPtr.Zero); }
+}
+'@
+# L'écran entier, pour regarder la fenêtre qu'une personne verrait.
+function Photographier([string] $fichier) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $ecran = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object Drawing.Bitmap $ecran.Width, $ecran.Height
+    [Drawing.Graphics]::FromImage($image).CopyFromScreen($ecran.Location, [Drawing.Point]::Empty, $ecran.Size)
+    $image.Save($fichier)
+}
 $reportee = "$donnees\mises-a-jour\reportee.txt"
 $avant = Empreinte $exe
 $lecteur = Lire 1200
@@ -105,6 +143,19 @@ Constater ((Get-ItemProperty $cle).DisplayVersion -eq $Version) "la liste des pr
 $qui = if (Test-Path $reportee) { Get-Content $reportee -Encoding Unicode -Raw }
 Constater ($qui -match 'PowerShell') "et l'installeur dit qui le tenait : $qui"
 Intact $sesDonnees 'après une mise à jour reportée'
+# « Annuler », pendant l'attente : la fenêtre se ferme tout de suite, rien n'a changé.
+Remove-Item $reportee
+$attente = Start-Process $bon -ArgumentList '/P', '/UPDATE' -PassThru
+$null = $attente.Handle
+Start-Sleep -Seconds 5
+$attente.Refresh()
+Photographier (Join-Path $env:RUNNER_TEMP 'attente.png')
+Constater ([Fenetre]::Dit($attente.MainWindowHandle) -match "dès qu'il est fermé") 'la fenêtre dit pourquoi elle attend, accents compris'
+Constater ([Fenetre]::Annulable($attente.MainWindowHandle)) "« Annuler » marche pendant l'attente"
+[Fenetre]::Annuler($attente.MainWindowHandle)
+Constater ($attente.WaitForExit(10000)) "et ferme l'installeur"
+Constater ($attente.ExitCode -eq 3 -and (Test-Path $reportee)) 'la mise à jour est reportée'
+Constater ((Empreinte $exe) -eq $avant) 'le Glucose d''avant est toujours intact'
 Stop-Process -Id $lecteur.Id
 $lecteur = Lire 15
 $r = Demander $exe '--mettre-a-jour'

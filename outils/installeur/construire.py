@@ -55,6 +55,9 @@ def main():
         [
             makensis(),
             "/V2",
+            # Sans cela, Windows lit ces fichiers dans sa vieille page de codes : « fermÃ© ».
+            "/INPUTCHARSET",
+            "UTF8",
             f"/DVERSION={version}",
             f"/DVERSION_NUMERIQUE={numerique(version)}",
             f"/DEXE={exe}",

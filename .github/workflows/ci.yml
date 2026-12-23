@@ -418,6 +418,14 @@ jobs:
       - name: La vie entière de Glucose sous Windows
         shell: pwsh
         run: ./outils/installeur/eprouver.ps1 -Tauri "$env:RUNNER_TEMP\tauri-setup.exe" -Installeur $env:INSTALLEUR_N -Version $env:VN -Serveur "$env:RUNNER_TEMP\serveur" -VersionSuivante $env:VN1
+      # Ce qu'une personne voit quand un programme tient encore Glucose : à regarder.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: installeur-qui-attend
+          path: ${{ runner.temp }}/attente.png
+          if-no-files-found: ignore
+          retention-days: 7
 
   # La répétition générale de la bascule (fiche 48) : Glucose Tauri, reconstruit depuis sa
   # source publiée avec une clé d'essai, se met à jour PAR SON PROPRE UPDATER vers Glucose Rust.

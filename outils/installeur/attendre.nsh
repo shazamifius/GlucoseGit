@@ -16,7 +16,7 @@
 ; Sans Gestionnaire de redémarrage, rien n'est attendu : un fichier encore tenu se dit alors par
 ; la question habituelle de NSIS, « Réessayer ».
 ;
-; Utilise $0 à $9, $R0 et $R1.
+; Utilise $0 à $5, $8, $9, $R0, $R1 et $Depuis.
 
 !include LogicLib.nsh
 !include Win\RestartManager.nsh
@@ -24,16 +24,14 @@
 ; Ce que Windows lui-même laisse à une application pour se fermer (RmShutdown).
 !define DELAI 30
 
-!macro AttendreCeuxQuiTiennent premier second
-  System::Call 'kernel32::GetTickCount() i .r6'
-  StrCpy $7 0
-  ${Do}
-    StrCpy $R1 ""
-    ; Une session neuve à chaque regard : dans la même, un programme fini reste dans la liste.
-    !insertmacro RestartManager_StartSession $R0
-    ${If} $R0 == ""
-      ${ExitDo}
-    ${EndIf}
+Var Depuis
+
+; Un regard : $R1 nomme ceux qui tiennent l'un de ces deux fichiers ; vide, ils sont libres.
+!macro QuiTient premier second
+  StrCpy $R1 ""
+  ; Une session neuve à chaque regard : dans la même, un programme fini reste dans la liste.
+  !insertmacro RestartManager_StartSession $R0
+  ${If} $R0 != ""
     !insertmacro RestartManager_RegisterFile $R0 "${premier}"
     !insertmacro RestartManager_RegisterFile $R0 "${second}"
     ; Un appel sans tableau : ERROR_MORE_DATA (234) et le nombre, tant que quelqu'un en tient un.
@@ -42,20 +40,17 @@
       !insertmacro NommerCeuxQuiTiennent
     ${EndIf}
     !insertmacro RestartManager_EndSession $R0
-    ${If} $R1 == ""
-      ${ExitDo}
-    ${EndIf}
-    ${If} $7 = 0
-      DetailPrint "Glucose est encore ouvert : l'installation reprend dès qu'il est fermé."
-      StrCpy $7 1
-    ${EndIf}
-    System::Call 'kernel32::GetTickCount() i .r8'
-    IntOp $8 $8 - $6
-    ${If} $8 > ${DELAI}000
-      ${ExitDo}
-    ${EndIf}
-    Sleep 200
-  ${Loop}
+  ${EndIf}
+!macroend
+
+; Le temps de Windows, en millisecondes, dans $Depuis ; puis, dans $8, ce qui a passé depuis.
+!macro CompterLAttente
+  System::Call 'kernel32::GetTickCount() i .r8'
+  StrCpy $Depuis $8
+!macroend
+!macro LireLAttente
+  System::Call 'kernel32::GetTickCount() i .r8'
+  IntOp $8 $8 - $Depuis
 !macroend
 
 ; Les noms de ceux qui tiennent le fichier, dans $R1 ; $1 en dit le nombre.
