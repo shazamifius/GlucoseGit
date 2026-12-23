@@ -13,7 +13,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-/// Ce qui offre un fichier aux autres applications : son chemin, et son type (MIME).
+/// Ce qui offre un fichier aux autres applications : son chemin (ou plusieurs, un par ligne), et son type (MIME).
 pub type Partageur = Arc<dyn Fn(&Path, &str) + Send + Sync>;
 
 #[cfg(not(test))]
@@ -62,6 +62,18 @@ pub fn disponible() -> bool {
 pub fn partager(fichier: &Path) -> Result<(), String> {
     let porte = la_porte().ok_or("aucune feuille de partage ici")?;
     porte(fichier, type_de(fichier));
+    Ok(())
+}
+
+/// **Offre ces fichiers d'un coup** (fiche 503). Leurs chemins voyagent ensemble, un par ligne : aucun
+/// nom de document ne contient de saut de ligne (`documents::gestion::nom_valide`).
+pub fn partager_tout(fichiers: &[std::path::PathBuf]) -> Result<(), String> {
+    let porte = la_porte().ok_or("aucune feuille de partage ici")?;
+    let chemins: Vec<String> = (fichiers.iter())
+        .map(|f| f.to_string_lossy().into_owned())
+        .collect();
+    let premier = fichiers.first().ok_or("aucun document rangé")?;
+    porte(Path::new(&chemins.join("\n")), type_de(premier));
     Ok(())
 }
 

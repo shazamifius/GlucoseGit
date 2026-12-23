@@ -219,20 +219,33 @@ public class MainActivity extends GameActivity {
      * un export, une image enregistrée — offert aux autres applications (Fichiers, la galerie,
      * Discord, Drive), comme Procreate et Concepts exportent. Le fichier vit dans le dossier
      * privé de Glucose ; `FileProvider` en donne une adresse que l'application choisie a le
-     * droit de lire, et rien d'autre. Appelé par Rust, du fil de Glucose.
+     * droit de lire, et rien d'autre. Appelé par Rust, du fil de Glucose. Plusieurs fichiers :
+     * leurs chemins, un par ligne.
      */
-    public void partagerUnFichier(String chemin, String type) {
+    public void partagerUnFichier(String chemins, String type) {
         runOnUiThread(() -> {
             try {
-                Uri adresse = FileProvider.getUriForFile(
-                        this, getPackageName() + ".fichiers", new File(chemin));
-                Intent envoi = new Intent(Intent.ACTION_SEND)
+                ArrayList<Uri> adresses = new ArrayList<>();
+                for (String chemin : chemins.split("\n")) {
+                    adresses.add(FileProvider.getUriForFile(
+                            this, getPackageName() + ".fichiers", new File(chemin)));
+                }
+                boolean seul = adresses.size() == 1;
+                Intent envoi = new Intent(seul ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE)
                         .setType(type)
-                        .putExtra(Intent.EXTRA_STREAM, adresse)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (seul) {
+                    envoi.putExtra(Intent.EXTRA_STREAM, adresses.get(0));
+                } else {
+                    envoi.putParcelableArrayListExtra(Intent.EXTRA_STREAM, adresses);
+                }
                 // Le droit de lire passe par le `ClipData` depuis Android 10 : sans lui, la
                 // feuille montre l'aperçu, et l'application choisie reçoit une adresse fermée.
-                envoi.setClipData(ClipData.newRawUri(null, adresse));
+                ClipData droits = ClipData.newRawUri(null, adresses.get(0));
+                for (Uri autre : adresses.subList(1, adresses.size())) {
+                    droits.addItem(new ClipData.Item(autre));
+                }
+                envoi.setClipData(droits);
                 startActivity(Intent.createChooser(envoi, null));
             } catch (Exception e) {
                 android.util.Log.e("Glucose", "partage impossible : " + e);

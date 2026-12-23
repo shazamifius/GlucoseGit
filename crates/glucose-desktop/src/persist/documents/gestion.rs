@@ -67,14 +67,23 @@ pub(crate) fn noms_de_copie(chemin: &Path) -> impl Iterator<Item = PathBuf> {
 impl GlucoseApp {
     /// **Ce qu'on fait de ce document** : la question de l'appui long.
     pub(crate) fn gerer_un_document(&mut self, chemin: PathBuf) {
+        let mut choix = vec![
+            ("Renommer…".into(), Reponse::Choix(0)),
+            ("Dupliquer".into(), Reponse::Choix(1)),
+        ];
+        if crate::plateforme::partager::disponible() {
+            choix.push((
+                "Garder une copie hors de Glucose…".into(),
+                Reponse::Choix(3),
+            ));
+        }
+        choix.extend([
+            ("Supprimer…".into(), Reponse::Choix(2)),
+            ("Annuler".into(), Reponse::Annuler),
+        ]);
         let question = Question {
             titre: format!("« {} »", nom_de(&chemin)),
-            choix: vec![
-                ("Renommer…".into(), Reponse::Choix(0)),
-                ("Dupliquer".into(), Reponse::Choix(1)),
-                ("Supprimer…".into(), Reponse::Choix(2)),
-                ("Annuler".into(), Reponse::Annuler),
-            ],
+            choix,
             ..Default::default()
         };
         self.demander(question, Suite::Gerer(chemin));
@@ -89,6 +98,7 @@ impl GlucoseApp {
             }
             Reponse::Choix(1) => self.dupliquer_le_document(&chemin),
             Reponse::Choix(2) => self.demander_la_suppression(chemin),
+            Reponse::Choix(3) => self.sortir_les_documents(&[chemin]),
             _ => self.choisir_un_document(),
         }
     }

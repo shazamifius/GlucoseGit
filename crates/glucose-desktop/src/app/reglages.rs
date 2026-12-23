@@ -10,6 +10,7 @@ const MISES_A_JOUR: Reponse = Reponse::Choix(0);
 const COPIE: Reponse = Reponse::Choix(1);
 const REDEMANDER: Reponse = Reponse::Choix(2);
 pub(crate) const MINICARTE: Reponse = Reponse::Choix(3);
+const SORTIR: Reponse = Reponse::Choix(4);
 
 impl GlucoseApp {
     /// **Au lancement** : le dossier des réglages, et ceux que l'image lit.
@@ -50,12 +51,20 @@ impl GlucoseApp {
         if seul {
             choix.push(("Redemander avant de réparer".to_string(), REDEMANDER));
         }
+        // Au téléphone, les documents vivent dans l'application, et partent avec elle.
+        let range = self.ui.documents_ranges && crate::plateforme::partager::disponible();
+        let mut documents = "";
+        if range {
+            documents =
+                "\nTes documents vivent dans Glucose : Android les efface s'il est désinstallé.";
+            choix.push(("Garder mes documents hors de Glucose…".to_string(), SORTIR));
+        }
         choix.push(("Fermer".to_string(), Reponse::Annuler));
         let gere = politique.annonce().map(|a| a + "\n\n").unwrap_or_default();
         let question = Question {
             titre: "Réglages".into(),
             texte: format!(
-                "{gere}Minicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}"
+                "{gere}Minicarte : {minicarte} % de sa taille d'origine.\n{maj}\n{copie}\n{reparer}{documents}"
             ),
             choix,
             ..Default::default()
@@ -69,6 +78,7 @@ impl GlucoseApp {
             MISES_A_JOUR => self.montrer_les_mises_a_jour(None),
             COPIE => self.montrer_la_copie_md(None),
             MINICARTE => self.montrer_la_minicarte(None),
+            SORTIR => self.sortir_tous_les_documents(),
             // La fenêtre revient : sa ligne dit le choix retenu (pas de message de plus).
             REDEMANDER => {
                 let reglages = self.lancement.reglages.clone();

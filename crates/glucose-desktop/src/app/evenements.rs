@@ -338,6 +338,7 @@ impl GlucoseApp {
         // Les copies de secours qu'ils ont laissées, à garder ou non (fiche 455).
         self.suivre_les_copies();
         self.suivre_le_canevas_importe();
+        self.suivre_la_sortie();
     }
 
     /// **Ce qui vient des autres, et ce qui va vers eux** : les agents de la machine, les IA du
