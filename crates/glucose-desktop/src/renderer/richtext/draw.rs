@@ -21,8 +21,10 @@ use crate::typography::Face;
 use glucose_core::text::{BlockKind, Selection};
 use tiny_skia::{Color, Paint, PathBuilder, PixmapMut, Rect, Transform};
 
-/// Marge horizontale du fond d'un `` `code` `` : `4px` sur les `14px` de la référence.
-const CODE_PAD_X: f32 = 4.0 / 14.0;
+/// Marge horizontale du fond d'un `` `code` `` : la moitié d'une espace (fiche 530). Ce débord ne
+/// compte pas dans la mesure de la ligne ; les `4px` sur `14px` de la référence prenaient l'espace
+/// entière, et le fond touchait le mot d'à côté.
+const CODE_PAD_X: f32 = 2.0 / 14.0;
 /// Marge verticale du même fond : `1px` sur `14px`.
 pub(crate) const CODE_PAD_Y: f32 = 1.0 / 14.0;
 /// Rayon de ses coins : `4px` sur `14px`.
@@ -355,4 +357,22 @@ pub(crate) fn ligne_en_vecteurs<V: crate::renderer::vectoriel::Vectoriel>(
         x = fin;
     }
     x
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CODE_PAD_X;
+    use crate::typography::{Face, Typography};
+
+    /// **Le fond d'un `code` laisse voir l'espace qui le sépare du mot voisin** (fiche 530) : au
+    /// moins un tiers en reste, à toutes les graisses où l'on écrit autour de lui.
+    #[test]
+    fn code_530_le_fond_ne_touche_pas_le_mot_d_a_cote() {
+        let typo = Typography::new();
+        for face in [Face::Regular, Face::Bold] {
+            let espace = typo.advance(' ', 14.0, face);
+            let reste = espace - 14.0 * CODE_PAD_X;
+            assert!(reste >= espace / 3.0, "{face:?} : {reste} sur {espace}");
+        }
+    }
 }
