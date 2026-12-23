@@ -57,7 +57,7 @@ Constater (-not $bascule.HasExited) "l'installeur attend que Glucose Tauri se fe
 Constater (-not (Test-Path $exe)) "il n'a rien posé avant"
 Constater (Test-Path "$donnees\glucose.exe") "ni rien retiré"
 Stop-Process -Id $ouvert.Id
-if (-not $bascule.WaitForExit(600000)) { Echouer "l'installeur ne finit pas une fois Glucose Tauri fermé" }
+if (-not $bascule.WaitForExit(180000)) { Echouer "l'installeur ne finit pas une fois Glucose Tauri fermé" }
 Constater ($bascule.ExitCode -eq 0) "puis il s'installe sans erreur"
 Constater (Test-Path $exe) 'Glucose Rust est installé dans %LOCALAPPDATA%\Programs\Glucose'
 $v = Demander $exe '--version'
