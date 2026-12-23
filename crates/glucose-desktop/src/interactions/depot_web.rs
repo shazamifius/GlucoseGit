@@ -156,9 +156,11 @@ impl GlucoseApp {
         }
         // **Lâchés sur la barre d'onglets, les documents s'ajoutent** dans des onglets neufs
         // (BOARDS-2) ; le reste du lot se pose sur le canevas, comme d'habitude.
-        let (documents, reste): (Vec<_>, Vec<_>) = recolte.chemins.iter().cloned().partition(|p| {
-            crate::persist::canevas::est_un_canevas(p) || sur_les_onglets && est_un_document(p)
-        });
+        let (documents, reste): (Vec<_>, Vec<_>) = recolte
+            .chemins
+            .iter()
+            .cloned()
+            .partition(|p| sur_les_onglets && est_un_document(p));
         for document in &documents {
             self.ajouter_un_document(document);
         }

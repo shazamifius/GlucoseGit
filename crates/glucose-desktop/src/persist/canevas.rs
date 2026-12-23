@@ -9,7 +9,7 @@
 //! * **Hors du fil de l'écran** : un canevas énorme, ou un disque lent, ne fige rien.
 
 use crate::app::GlucoseApp;
-use crate::interactions::drop::{accent_of, file_name_of, ENCRE_DE_TUILE};
+use crate::interactions::drop::file_name_of;
 use crate::interactions::miroir_disque::atelier::markdown_du_fichier;
 use crate::ui::question::{Question, Reponse, Suite};
 use glucose_core::file_kind;
@@ -155,18 +155,15 @@ fn lire_les_fichiers(c: &mut Canevas, dossier: Option<&Path>) -> Vec<Ne> {
                     *c.omis.entry(pourquoi).or_insert(0) += 1;
                 }
                 let nom = f.chemin.clone();
-                let habit = habit(&nom);
-                f.en_tuile(nom, None, habit)
+                f.en_tuile(nom, None, HABIT)
             }
         });
     }
     nes
 }
 
-/// L'habit d'une tuile : celui d'un fichier qu'on dépose.
-fn habit(nom: &str) -> (&'static str, &'static str) {
-    (accent_of(&file_kind::extension(nom)), ENCRE_DE_TUILE)
-}
+/// L'habit d'une tuile, son fond et son encre : le neutre d'un fichier qu'on dépose.
+const HABIT: (&str, &str) = ("#1a1a2e", "#cccccc");
 
 fn poser(f: FichierNomme, chemin: &Path, lu: Lu) -> Ne {
     // Le chemin d'abord ; le registre des objets donnera sa clé à une photo (`poser_le_canevas`).
@@ -175,8 +172,7 @@ fn poser(f: FichierNomme, chemin: &Path, lu: Lu) -> Ne {
         Lu::Photo(l, h) => f.en_photo(source, (l, h)),
         Lu::Autre => {
             let nom = file_name_of(chemin);
-            let habit = habit(&nom);
-            f.en_tuile(nom, Some(source), habit)
+            f.en_tuile(nom, Some(source), HABIT)
         }
         Lu::Texte(t, premier) => {
             let miroir = Some(premier).filter(|p| p != f.carte.id());

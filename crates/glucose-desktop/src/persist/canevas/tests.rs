@@ -182,7 +182,7 @@ fn canevas_503_refuser_n_ouvre_rien() {
     assert_eq!(app.store.project.boards, avant);
 }
 
-/// **Ouvrir, ou lâcher sur les onglets** mène ici : le document ouvert reste, sans question à son sujet.
+/// **Ouvrir, ou « Importer un document… »** mène ici : le document ouvert reste, sans question à son sujet.
 /// Un canevas sans fichier entre tout de suite ; un fichier abîmé se dit, et ne change rien.
 #[test]
 fn canevas_503_ouvrir_ne_remplace_pas_le_document() {

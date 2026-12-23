@@ -59,9 +59,6 @@ const LAUNCHER_SIZE: (f64, f64) = (150.0, 140.0);
 /// Le corps d'un lanceur : le nom d'un fichier tient sur une tuile, pas sur une carte.
 const LAUNCHER_FONT: f64 = 11.0;
 
-/// L'encre d'une tuile, sur la teinte sombre de son extension.
-pub(crate) const ENCRE_DE_TUILE: &str = "#cccccc";
-
 /// Largeur d'une carte née d'un fichier, en unités monde (Glucose Tauri : 520).
 const READABLE_WIDTH: f64 = 520.0;
 
@@ -124,7 +121,7 @@ const ACCENT: &[(&str, &str)] = &[
 ];
 
 /// La teinte d'un lanceur pour cette extension, ou la teinte neutre de Glucose Tauri.
-pub(crate) fn accent_of(ext: &str) -> &'static str {
+fn accent_of(ext: &str) -> &'static str {
     ACCENT
         .binary_search_by_key(&ext, |(key, _)| key)
         .map_or("#1a1a2e", |index| ACCENT[index].1)
@@ -469,7 +466,7 @@ impl GlucoseApp {
             *width = Some(LAUNCHER_SIZE.0);
             *height = Some(LAUNCHER_SIZE.1);
             *font_size = Some(LAUNCHER_FONT);
-            *color = Some(ENCRE_DE_TUILE.to_string());
+            *color = Some("#cccccc".to_string());
             *bg_color = Some(accent_of(&file_kind::extension(name)).to_string());
             *source_file = Some(path.to_string_lossy().into_owned());
         }
