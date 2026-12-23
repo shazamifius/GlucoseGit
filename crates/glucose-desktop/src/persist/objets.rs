@@ -23,7 +23,7 @@
 //! octets d'une autre.
 
 use glucose_core::hash::sha256;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock};
@@ -173,6 +173,8 @@ pub struct Objets {
     document: RwLock<Option<PathBuf>>,
     /// Ce que ce lancement mêle à la clé de chaque fichier posé ([`cle_d_un_fichier`]).
     sel: OnceLock<[u8; 32]>,
+    /// Les tableaux des dossiers du disque qui se lisent ici ([`crate::interactions::ici`]).
+    dossiers: RwLock<HashSet<String>>,
 }
 
 impl Objets {
@@ -184,6 +186,7 @@ impl Objets {
     /// mêmes pour d'autres octets.
     pub fn vider(&self) -> Vec<String> {
         self.porter(None);
+        self.retenir_les_dossiers(HashSet::new());
         let table = self.table.write().map(|mut t| std::mem::take(&mut *t));
         table.unwrap_or_default().into_keys().collect()
     }
@@ -253,6 +256,32 @@ impl Objets {
         let cle = cle_d_un_fichier(self.sel.get_or_init(un_sel), Path::new(chemin));
         self.poser_s_il_manque(&cle, Source::Fichier(PathBuf::from(chemin)));
         cle
+    }
+
+    /// **Le même, dont on a déjà lu la taille et la date** : le disque ne se touche pas ici.
+    pub fn poser_un_fichier_lu(&self, chemin: &str, (taille, date): (u64, u128)) -> String {
+        let sel = self.sel.get_or_init(un_sel);
+        let cle = cle_d_un_fichier_lu(sel, Path::new(chemin), (taille, date));
+        self.poser_s_il_manque(&cle, Source::Fichier(PathBuf::from(chemin)));
+        cle
+    }
+
+    /// **Les dossiers du disque qui se lisent ici**, par tableau : ce que la liste de ce poste en dit,
+    /// gardé en mémoire pour qu'un menu s'ouvre sans rien lire.
+    pub fn retenir_les_dossiers(&self, tableaux: HashSet<String>) {
+        if let Ok(mut d) = self.dossiers.write() {
+            *d = tableaux;
+        }
+    }
+
+    pub fn retenir_un_dossier(&self, tableau: &str) {
+        if let Ok(mut d) = self.dossiers.write() {
+            d.insert(tableau.to_string());
+        }
+    }
+
+    pub fn dossier_d_ici(&self, tableau: &str) -> bool {
+        self.dossiers.read().is_ok_and(|d| d.contains(tableau))
     }
 
     /// Le même, qui reste dehors ([`Source::Dehors`]).
@@ -398,8 +427,12 @@ fn cle_d_un_fichier(sel: &[u8; 32], chemin: &Path) -> String {
         .and_then(|m| m.modified().ok())
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |d| d.as_nanos());
+    cle_d_un_fichier_lu(sel, chemin, (fiche.map_or(0, |m| m.len()), date))
+}
+
+fn cle_d_un_fichier_lu(sel: &[u8; 32], chemin: &Path, (taille, date): (u64, u128)) -> String {
     let mut graine = sel.to_vec();
-    graine.extend(fiche.map_or(0, |m| m.len()).to_le_bytes());
+    graine.extend(taille.to_le_bytes());
     graine.extend(date.to_le_bytes());
     graine.extend(chemin.to_string_lossy().as_bytes());
     let hexa = |graine: &[u8], n: usize| -> String {

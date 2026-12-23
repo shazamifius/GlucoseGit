@@ -421,3 +421,24 @@ fn test_98_une_promesse_abandonnee_rend_la_main() {
     );
     assert!(magasin.echecs.contains(&src), "un échec, retenu");
 }
+
+/// **Une photo qui change de clé garde ses pixels** (🐞 242), et l'ancienne clé se redécode : son
+/// fichier a pu changer. Un GIF, dont le joueur tient à sa clé, se décode sous la neuve.
+#[test]
+fn garder_512_les_pixels_suivent_la_photo_sous_sa_cle_neuve() {
+    let mut m = Magasin::nouveau();
+    for (nom, gif) in [("photo", false), ("gif", true)] {
+        poser_entree(&mut m, nom, 8, 1, 0);
+        if gif {
+            m.gifs.insert(nom.into());
+        }
+        let neuve = format!("fichier:{nom}");
+        m.changer_de_cle(nom, &neuve);
+        assert_eq!(m.cache.contains_key(&neuve), !gif, "{nom}");
+        assert_eq!(m.cache.contains_key(nom), gif, "{nom}");
+    }
+    assert!(
+        m.reclamer("fichier:photo", 8.0),
+        "elle se montre tout de suite"
+    );
+}

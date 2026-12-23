@@ -39,6 +39,17 @@ impl Ecriture {
         });
     }
 
+    /// **Un fichier qu'on vient de lire** se confie sans être regardé de nouveau : dix mille questions
+    /// à un disque réseau figeraient l'écran. Le scribe refuse lui-même ce qui ne se montre pas.
+    pub fn sceller_un_fichier_lu(&mut self, cle: &str, chemin: PathBuf) {
+        if self.confiees.insert(cle.to_string()) {
+            self.scribe.envoyer(Ordre::Sceller {
+                cle: cle.to_string(),
+                octets: Octets::Chemin(chemin),
+            });
+        }
+    }
+
     /// Scelle des octets qui ne viennent d'aucun fichier — une image d'un vieux document
     /// Tauri, portée en base64 par le document lui-même.
     pub fn sceller_des_octets(&mut self, cle: &str, octets: Arc<Vec<u8>>) {

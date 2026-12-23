@@ -108,6 +108,7 @@ impl GlucoseApp {
 
     /// **La main d'ici a posé ce dossier du disque**, que ce tableau montre.
     pub(crate) fn retenir_un_dossier_pose(&self, tableau: &str, racine: &str) {
+        self.disque.objets.retenir_un_dossier(tableau);
         let registre = self.registre(&self.disque.dossiers_poses);
         if let Err(e) = registre.retenir(&dossier_de(tableau, racine)) {
             crate::dire_erreur!("[Glucose] le registre des dossiers posés ne s'écrit pas : {e}");
@@ -173,6 +174,8 @@ impl GlucoseApp {
     /// document, et quand un dossier vient d'être lu. Rien de tout cela ne se scelle ni ne part.
     pub(crate) fn reconnaitre_ce_qui_est_d_ici(&mut self) {
         let dossiers = self.dossiers_d_ici();
+        let tableaux = dossiers.keys().map(|t| t.to_string()).collect();
+        self.disque.objets.retenir_les_dossiers(tableaux);
         let videos = self.registre(&self.disque.videos_posees);
         let mut d_ici = Vec::new();
         for (tableau, img) in images_par_tableau(&self.store.project) {

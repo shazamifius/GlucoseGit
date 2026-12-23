@@ -14,7 +14,7 @@
    "glucose-core",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  },
  {
@@ -32,14 +32,14 @@
    "glucose-core",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  },
  {
   "nom": "504 — de dedans, rien ne se propose",
   "fichier": "crates/glucose-core/src/store/garder.rs",
-  "avant": "(f.child_board_id == actif).then_some((parent, f))",
-  "apres": "(f.child_board_id != actif).then_some((parent, f))",
+  "avant": "(ici.tableau == self.active_board_id())",
+  "apres": "(ici.tableau != self.active_board_id())",
   "cmd": [
    "nix",
    "develop",
@@ -50,13 +50,67 @@
    "glucose-core",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  },
  {
-  "nom": "504 — les octets n'entrent pas",
+  "nom": "512 — le chemin de la photo reste au document",
+  "fichier": "crates/glucose-core/src/store/garder.rs",
+  "avant": "(i.src, i.asset) = (Some(cle), None)",
+  "apres": "i.src = Some(cle)",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — la photo gardée garde la clé de son fichier",
+  "fichier": "crates/glucose-core/src/store/garder.rs",
+  "avant": "(i.src, i.asset) = (Some(cle), None)",
+  "apres": "{ let _ = cle; i.asset = None }",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — sans photo, le dossier se délie quand même",
+  "fichier": "crates/glucose-core/src/store/garder.rs",
+  "avant": "if photos.is_empty() {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "504 — le dossier d'un autre appareil se propose",
   "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
-  "avant": "        self.sceller_ce_qui_attend();\n",
+  "avant": "objets.dossier_d_ici(&m.tableau)\n            && ",
   "apres": "",
   "cmd": [
    "nix",
@@ -68,14 +122,14 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  },
  {
-  "nom": "504 — la photo reste au disque",
+  "nom": "504 — le dossier d'un autre appareil se lit",
   "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
-  "avant": "            self.disque.objets.faire_entrer(src);\n",
-  "apres": "            let _ = src;\n",
+  "avant": "if !self.est_un_dossier_d_ici(&m.tableau) {",
+  "apres": "if false {",
   "cmd": [
    "nix",
    "develop",
@@ -86,14 +140,14 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  },
  {
-  "nom": "504 — le dossier d'un autre appareil se propose",
+  "nom": "512 — jamais ouvert, il ne se propose pas",
   "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
-  "avant": "objets.source(src).is_some()",
-  "apres": "objets.source(src).is_some() || true",
+  "avant": "m.source.pending_scan || ",
+  "apres": "",
   "cmd": [
    "nix",
    "develop",
@@ -104,14 +158,14 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  },
  {
-  "nom": "507 — rendu au disque, le dossier ne se garde plus",
+  "nom": "512 — sans photo, il se propose encore",
   "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
-  "avant": "objets.source(src).is_some()",
-  "apres": "objets.fichier(src).is_some()",
+  "avant": "!store.photos_du_miroir(&m).is_empty()",
+  "apres": "true",
   "cmd": [
    "nix",
    "develop",
@@ -122,14 +176,122 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — la lecture s'écrit après le geste",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "        // pour sorties du disque, et entreraient aussi sous leur chemin.\n        self.consigner();\n",
+  "apres": "        // pour sorties du disque, et entreraient aussi sous leur chemin.\n",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — l'attente ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "self.dire_le_depot(format!(\"Lecture de « {} »…\", m.source.root_path));",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — la commande attend le disque",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
+  "avant": "        self.lire_ce_miroir(m);",
+  "apres": "        let _ = super::lire_un_niveau(std::path::Path::new(&m.source.root_path), None);\n        self.lire_ce_miroir(m);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — un dossier parti se tait",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque.rs",
+  "avant": " || demandee",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — les pixels d'un GIF changent de clé",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/oubli.rs",
+  "avant": "let anime = self.gifs.contains(avant) || ",
+  "apres": "let anime = ",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
+  ]
+ },
+ {
+  "nom": "512 — les pixels ne suivent pas",
+  "fichier": "crates/glucose-desktop/src/renderer/magasin/oubli.rs",
+  "avant": "self.cache.insert(apres.to_string(), entree);",
+  "apres": "drop(entree);",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "garder_5"
   ]
  },
  {
   "nom": "504 — une photo introuvable se dit gardée",
-  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque/garder.rs",
-  "avant": "            .filter(|src| self.disque.objets.introuvable(src))",
-  "apres": "            .filter(|_| false)",
+  "fichier": "crates/glucose-desktop/src/interactions/miroir_disque.rs",
+  "avant": "plan.partis.iter().filter(photo).count()",
+  "apres": "plan.partis.iter().filter(photo).count() * 0",
   "cmd": [
    "nix",
    "develop",
@@ -140,7 +302,7 @@
    "glucose-desktop",
    "--lib",
    "--",
-   "garder_504"
+   "garder_5"
   ]
  }
 ]

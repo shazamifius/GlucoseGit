@@ -25,6 +25,7 @@ fn garder_504_une_photo_partie_du_disque_ne_se_dit_pas_gardee() {
 
     std::fs::remove_file(dossier.join("partie.png")).expect("effacée");
     app.garder_les_photos();
+    app.attendre_les_miroirs();
     let dit = app
         .ui
         .current_toast
