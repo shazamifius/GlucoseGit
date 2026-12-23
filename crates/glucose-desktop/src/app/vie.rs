@@ -44,7 +44,7 @@ impl GlucoseApp {
     fn garder_la_vue(&mut self) {
         self.consigner();
         if let Some(e) = self.disque.ecriture.as_mut() {
-            e.vue(&self.store.project);
+            e.vue_si_elle_a_change(&self.store.project);
             let _ = e.synchroniser_plus_tard();
         }
     }

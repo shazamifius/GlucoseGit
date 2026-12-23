@@ -403,13 +403,20 @@ impl Ecriture {
         self.scribe.synchroniser()
     }
 
-    /// Écrit où l'on regarde : tableau actif, caméras, signets — si cela a changé depuis la
-    /// dernière fois : passer dix fois derrière une autre application n'allonge pas le fichier.
+    /// Écrit où l'on regarde : tableau actif, caméras, signets. Toujours, en fermant : cette entrée
+    /// confirme aussi le dernier geste — sans rien après lui, un geste abîmé passerait pour une fin
+    /// déchirée, et s'oublierait (fiche 328).
     pub fn vue(&mut self, projet: &Project) {
         let vue = Vue::de(projet);
-        if self.vue_ecrite.as_ref() != Some(&vue) {
-            self.envoyer(nature::VUE, histoire::contenu_vue(&vue));
-            self.vue_ecrite = Some(vue);
+        self.envoyer(nature::VUE, histoire::contenu_vue(&vue));
+        self.vue_ecrite = Some(vue);
+    }
+
+    /// La même, si elle a changé depuis la dernière écrite : passer dix fois derrière une autre
+    /// application n'allonge pas le fichier (🐞 266).
+    pub fn vue_si_elle_a_change(&mut self, projet: &Project) {
+        if self.vue_ecrite.as_ref() != Some(&Vue::de(projet)) {
+            self.vue(projet);
         }
     }
 
