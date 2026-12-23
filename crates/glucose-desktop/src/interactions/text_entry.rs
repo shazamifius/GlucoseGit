@@ -199,14 +199,12 @@ impl TextEntry {
         Some(index)
     }
 
-    /// ENTRY-1 — le curseur ne quitte jamais une frontière de caractère. Ce qui est écrit ne se redit pas : un message
-    /// de plantage va au journal.
+    /// ENTRY-1 — le curseur ne quitte jamais une frontière de caractère. Le message ne porte rien de la saisie, pas
+    /// même sa taille : un message de plantage va au journal.
     fn debug_check(&self) {
         debug_assert!(
             self.buffer.is_char_boundary(self.cursor),
-            "curseur {} au milieu d'un caractère, dans {} octets",
-            self.cursor,
-            self.buffer.len()
+            "le curseur est au milieu d'un caractère"
         );
     }
 }
