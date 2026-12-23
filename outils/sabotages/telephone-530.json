@@ -1,0 +1,287 @@
+[
+ {
+  "nom": "Le clavier sorti ne se dit pas à ce qui tient le bas",
+  "fichier": "crates/glucose-desktop/src/ui/visible.rs",
+  "avant": "            clavier: self.marges.clavier > 0.0,",
+  "apres": "            clavier: false,",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bord_1"
+  ]
+ },
+ {
+  "nom": "La barre d'action reste au-dessus du clavier",
+  "fichier": "crates/glucose-desktop/src/ui/action_bar.rs",
+  "avant": "    if screen.clavier {",
+  "apres": "    if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bord_1"
+  ]
+ },
+ {
+  "nom": "La barre des flèches reste au-dessus du clavier",
+  "fichier": "crates/glucose-desktop/src/ui/options_de_fleche.rs",
+  "avant": "    if screen.clavier {",
+  "apres": "    if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bord_1"
+  ]
+ },
+ {
+  "nom": "La minicarte reste au-dessus du clavier",
+  "fichier": "crates/glucose-desktop/src/ui/minimap.rs",
+  "avant": "    (!visible.clavier).then_some(place)",
+  "apres": "    Some(place)",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "bord_1"
+  ]
+ },
+ {
+  "nom": "La barre d'une page posée reste au-dessus du clavier",
+  "fichier": "crates/glucose-desktop/src/ui/choix_de_page.rs",
+  "avant": "    if visible.clavier || x1",
+  "apres": "    if x1",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "choix_530"
+  ]
+ },
+ {
+  "nom": "Un signet posé attend qu'on passe derrière",
+  "fichier": "crates/glucose-desktop/src/interactions/signets.rs",
+  "avant": "        self.garder_la_vue();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "vue_530"
+  ]
+ },
+ {
+  "nom": "Un canevas rejoint quitté reste un brouillon",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "if !self.is_dirty() && !sans_nom {",
+  "apres": "if !self.is_dirty() {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_530"
+  ]
+ },
+ {
+  "nom": "Un canevas rejoint quitté pose la question",
+  "fichier": "crates/glucose-desktop/src/persist/close.rs",
+  "avant": "} else if !self.is_dirty() || self.ui.documents_ranges {",
+  "apres": "} else if self.ui.documents_ranges {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_530"
+  ]
+ },
+ {
+  "nom": "Ce qu'un autre écrit se dit à enregistrer",
+  "fichier": "crates/glucose-desktop/src/app/collaborer.rs",
+  "avant": "        if rien_d_ici {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_530"
+  ]
+ },
+ {
+  "nom": "Une relance oublie que rien n'y est écrit",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "        if souvenir.intact && sans_nom {",
+  "apres": "        if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_530"
+  ]
+ },
+ {
+  "nom": "Le titre de la bienvenue touche la première ligne",
+  "fichier": "crates/glucose-desktop/src/app/accueil.rs",
+  "avant": "        \"# Bienvenue dans Glucose !\\n\\n\\\n         - ",
+  "apres": "        \"# Bienvenue dans Glucose !\\n\\\n         - ",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "accueil_523"
+  ]
+ },
+ {
+  "nom": "Le fond gris d'un code touche le mot d'à côté",
+  "fichier": "crates/glucose-desktop/src/renderer/richtext/draw.rs",
+  "avant": "const CODE_PAD_X: f32 = 2.0 / 14.0;",
+  "apres": "const CODE_PAD_X: f32 = 4.0 / 14.0;",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "code_530"
+  ]
+ },
+ {
+  "nom": "Sous Nix, Glucose propose d'installer lui-même",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "v.installation().se_remplace()",
+  "apres": "{ let _ = v; true }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nix_530"
+  ]
+ },
+ {
+  "nom": "Le code du jour sous Nix interroge GitHub",
+  "fichier": "crates/glucose-desktop/src/mise_a_jour/installation.rs",
+  "avant": "(!version.de_travail()).then_some(Self::Nix)",
+  "apres": "{ let _ = version; Some(Self::Nix) }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "nix_530"
+  ]
+ },
+ {
+  "nom": "Un canevas nommé avant que sa salle réponde oublie son code",
+  "fichier": "crates/glucose-desktop/src/persist/commands.rs",
+  "avant": "                self.la_salle_suit(partage);\n",
+  "apres": "                let _ = partage;\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_530"
+  ]
+ }
+]
