@@ -11,7 +11,7 @@ use crate::chemins::NOM_D_UN_DOCUMENT_NEUF;
 /// joué par une épreuve (`accueil/gestes_tests.rs`) : une carte qui ment serait pire que pas de carte.
 fn bienvenue(doigt: bool) -> &'static str {
     if doigt {
-        "# Bienvenue dans Glucose !\n\
+        "# Bienvenue dans Glucose !\n\n\
          **Deux touchers dans le vide** ouvrent le menu :\n\
          - **Écrire ici**\n\
          - **Relier deux nœuds**, puis glisser de l'un à l'autre\n\
@@ -21,7 +21,7 @@ fn bienvenue(doigt: bool) -> &'static str {
          **Revenir en arrière** : toucher l'écran à deux doigts.\n\n\
          Tout se garde au fur et à mesure."
     } else {
-        "# Bienvenue dans Glucose !\n\
+        "# Bienvenue dans Glucose !\n\n\
          - **Écrire** : `T` puis un clic\n\
          - **Relier** : `A` puis glisser d'un nœud à l'autre\n\
          - **Entourer** : `M` puis glisser autour\n\

@@ -266,7 +266,8 @@ fn accueil_523_au_doigt_chaque_geste_de_la_carte_marche() {
 fn accueil_523_les_deux_cartes_finissent_par_ce_qui_rassure() {
     for doigt in [false, true] {
         let carte = bienvenue(doigt);
-        assert!(carte.starts_with("# Bienvenue dans Glucose !\n"));
+        let titre = "# Bienvenue dans Glucose !\n\n";
+        assert!(carte.starts_with(titre), "une ligne d'air sous le titre");
         assert!(carte.ends_with("Tout se garde au fur et à mesure."));
         assert_eq!(carte.contains("doigt"), doigt);
         assert_eq!(carte.contains("molette"), !doigt);
