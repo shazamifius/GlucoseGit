@@ -373,7 +373,7 @@ impl GlucoseApp {
     /// **La seule voix du disque quand il refuse.** Un brouillon qui ne naît pas, une écriture
     /// refusée, une fermeture qui n'aboutit pas : c'est la même nouvelle pour l'utilisateur,
     /// et la même chose à faire.
-    pub(super) fn dire_l_echec(&mut self, cause: &str) {
+    pub(crate) fn dire_l_echec(&mut self, cause: &str) {
         self.ui.show_toast(format!(
             "L'enregistrement a échoué : {cause} — le document est intact en mémoire, \
              Ctrl+Maj+S pour l'enregistrer ailleurs"
@@ -392,7 +392,7 @@ impl GlucoseApp {
         // borne, jamais plus haut (REVENIR-2). Mes gestes en attente sont dans le fichier, et le
         // retour dans la salle les rejoint : rien ne les attend plus ici.
         let partage = self.souvenir_du_canevas();
-        let Some(e) = self.disque.ecriture.take() else {
+        let Some(mut e) = self.disque.ecriture.take() else {
             return true;
         };
         e.vue(&self.store.project);

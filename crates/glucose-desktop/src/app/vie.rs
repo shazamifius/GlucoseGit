@@ -9,8 +9,10 @@
 //! « En arrière-plan » n'est pas un état que l'application tient à côté : c'est « la
 //! présentation n'a pas de surface ». Une seule vérité, qui ne peut pas diverger.
 //!
-//! Le document, lui, n'a rien à faire ici : il s'écrit déjà geste après geste, et un système
-//! qui tue l'application en arrière-plan ne lui fait rien perdre.
+//! Le document s'écrit déjà geste après geste, et un système qui tue l'application en
+//! arrière-plan ne lui fait rien perdre. **Où l'on regardait, lui, ne s'écrivait qu'en fermant**
+//! (🐞 266) : un téléphone ne ferme jamais Glucose, il le tue. Cela s'écrit donc en passant
+//! derrière.
 
 use super::GlucoseApp;
 use std::num::NonZeroU32;
@@ -31,9 +33,20 @@ impl GlucoseApp {
         // empilerait une tranche à chaque tour sans jamais se vider — sous Android, où chaque
         // réveil est un tour (fiche 377), jusqu'à des Go (🐞 142, fiche 378).
         self.chronique.entracte.oublier();
+        self.garder_la_vue();
         // Le système peut maintenant tuer Glucose sans prévenir : la boîte noire le sait.
         self.chronique.noter_le_plan(true);
         crate::dire!("[Glucose] vie : en arriere-plan, la surface est rendue au systeme");
+    }
+
+    /// **Où l'on regarde s'écrit dans le document** (🐞 266), sans attendre le disque : personne ne
+    /// voit plus Glucose, mais le système attend qu'il rende la surface.
+    fn garder_la_vue(&mut self) {
+        self.consigner();
+        if let Some(e) = self.disque.ecriture.as_mut() {
+            e.vue(&self.store.project);
+            let _ = e.synchroniser_plus_tard();
+        }
     }
 
     /// **Ce que le retour au premier plan fait avant de repeindre**, sans surface ni fenêtre.
@@ -191,6 +204,38 @@ pub(crate) mod tests {
             app.en_arriere_plan(),
             "plus rien ne se dessine en arrière-plan"
         );
+    }
+
+    /// **🐞 266** : tué derrière une autre application, Glucose rouvre le document là où on le
+    /// regardait. Repasser derrière sans avoir bougé n'allonge pas le fichier.
+    #[test]
+    fn vue_266_tue_en_arriere_plan_il_se_rouvre_la_ou_l_on_regardait() {
+        use crate::persist::disque::tests::{application, dossier, image_suivante, noter};
+        let d = dossier("vie-vue");
+        let chemin = d.join("vu.glucose");
+        let mut app = application(&d);
+        noter(&mut app, "c1", "un document");
+        app.save_to(chemin.clone());
+        let t = app.store.project.active_board_id.clone();
+        let ici = glucose_core::types::Viewport {
+            x: -340.0,
+            y: 1250.0,
+            scale: 0.31,
+        };
+        app.store.set_viewport(&t, ici);
+        app.suspendre();
+        image_suivante(&mut app);
+        let taille = || std::fs::metadata(&chemin).unwrap().len();
+        let ecrit = taille();
+        app.suspendre();
+        image_suivante(&mut app);
+        assert_eq!(taille(), ecrit, "rien n'a bougé : rien de plus ne s'écrit");
+        // Tué : aucune fermeture.
+        drop(app);
+        let mut relance = application(&d);
+        relance.retrouver_le_travail(None);
+        assert_eq!(relance.project_path.as_deref(), Some(chemin.as_path()));
+        assert_eq!(relance.store.viewport(), ici);
     }
 
     /// **BOITE-ANDROID** (fiche 65) : passer derrière s'écrit dans la boîte noire, sur le disque

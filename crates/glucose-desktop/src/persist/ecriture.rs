@@ -91,6 +91,8 @@ pub struct Ecriture {
     a_noter: usize,
     /// L'état affiché à l'ouverture, quand il diffère du fichier ([`ajuste`]).
     ajuste: Option<Vec<u8>>,
+    /// Où l'on regardait, la dernière fois que ce lancement l'a écrit.
+    vue_ecrite: Option<Vue>,
 }
 
 impl Ecriture {
@@ -191,6 +193,7 @@ impl Ecriture {
             retenue: None,
             a_noter: 0,
             ajuste: None,
+            vue_ecrite: None,
         }
     }
 
@@ -400,9 +403,14 @@ impl Ecriture {
         self.scribe.synchroniser()
     }
 
-    /// Écrit où l'on regarde : tableau actif, caméras, signets.
-    pub fn vue(&self, projet: &Project) {
-        self.envoyer(nature::VUE, histoire::contenu_vue(&Vue::de(projet)));
+    /// Écrit où l'on regarde : tableau actif, caméras, signets — si cela a changé depuis la
+    /// dernière fois : passer dix fois derrière une autre application n'allonge pas le fichier.
+    pub fn vue(&mut self, projet: &Project) {
+        let vue = Vue::de(projet);
+        if self.vue_ecrite.as_ref() != Some(&vue) {
+            self.envoyer(nature::VUE, histoire::contenu_vue(&vue));
+            self.vue_ecrite = Some(vue);
+        }
     }
 
     /// Continue dans `vers`, copie exacte du fichier courant — en remplaçant ce qui y est, ou en
