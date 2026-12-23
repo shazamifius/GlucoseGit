@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "COURSE-1 — chaque épreuve rouvre sa carte",
+  "fichier": "crates/glucose-desktop/src/present/banc_gpu.rs",
+  "avant": "    let trouvee = LA_CARTE.get_or_init(ouvrir_une_carte).clone();",
+  "apres": "    let _ = &LA_CARTE;\n    let trouvee = ouvrir_une_carte();",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "test_course_1"
+  ]
+ }
+]

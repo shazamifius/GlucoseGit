@@ -10,15 +10,11 @@ use super::Sonde;
 /// sait rien, et doit le dire.
 #[test]
 fn test_la_sonde_lit_le_budget_de_la_carte_ouverte() {
-    let instance = wgpu::Instance::default();
-    let Ok(adaptateur) =
-        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-    else {
-        crate::present::banc_gpu::sans_carte();
+    let Some((carte, _)) = crate::present::banc_gpu::carte() else {
         eprintln!("aucune carte graphique : epreuve sautee");
         return;
     };
-    let info = adaptateur.get_info();
+    let info = carte.adapter_info();
     let sonde = Sonde::pour(info.vendor, info.device);
     if cfg!(windows) {
         let sonde = sonde.expect("Windows connait la carte que wgpu a ouverte");
@@ -37,15 +33,11 @@ fn test_la_sonde_lit_le_budget_de_la_carte_ouverte() {
 #[cfg(windows)]
 #[test]
 fn test_le_veilleur_reveille_la_boucle_quand_le_budget_change() {
-    let instance = wgpu::Instance::default();
-    let Ok(adaptateur) =
-        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-    else {
-        crate::present::banc_gpu::sans_carte();
+    let Some((carte, _)) = crate::present::banc_gpu::carte() else {
         eprintln!("aucune carte graphique : epreuve sautee");
         return;
     };
-    let info = adaptateur.get_info();
+    let info = carte.adapter_info();
     let mut sonde = Sonde::pour(info.vendor, info.device).expect("Windows connait la carte");
     let (reveille, reveils) = std::sync::mpsc::channel();
     sonde.veiller(Box::new(move || reveille.send(()).is_ok()));

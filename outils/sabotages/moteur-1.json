@@ -166,19 +166,5 @@
    "--lib",
    "moteur_1"
   ]
- },
- {
-  "nom": "COURSE-1 plus de tour devant le chargeur Vulkan",
-  "fichier": "crates/glucose-desktop/src/present/banc_gpu.rs",
-  "avant": "    let _tour = TOUR\n        .lock()\n        .unwrap_or_else(std::sync::PoisonError::into_inner);\n    GARDEE.get_or_init(|| super::moteurs::instance(wgpu::Backends::VULKAN));\n",
-  "apres": "",
-  "cmd": [
-   "cargo",
-   "test",
-   "-p",
-   "glucose-desktop",
-   "--lib",
-   "test_course_1"
-  ]
  }
 ]

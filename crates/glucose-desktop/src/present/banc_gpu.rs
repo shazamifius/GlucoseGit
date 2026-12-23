@@ -14,8 +14,7 @@
 //!
 //! Sur une machine sans carte utilisable, les tests se **sautent** au lieu d'échouer :
 //! l'absence de matériel n'est pas un défaut du code. **Sauf là où une carte est promise** :
-//! la vérification automatique en installe une, logicielle, sur chaque machine (fiche 44
-//! § 1.2), et le dit par [`EXIGER`] — une épreuve graphique qui s'y sauterait mentirait en vert.
+//! la vérification automatique en installe une, logicielle, sur chaque machine, et le dit par [`EXIGER`] — une épreuve graphique qui s'y sauterait mentirait en vert.
 
 use tiny_skia::Pixmap;
 
@@ -38,40 +37,37 @@ pub fn sans_carte() {
     );
 }
 
-/// **COURSE-1 — un seul à la fois devant le chargeur Vulkan** (fiche 84).
-///
-/// Les épreuves tournent en parallèle, et chacune ouvre son moteur. `libvulkan` balaie alors ses
-/// pilotes dans plusieurs fils à la fois, en les chargeant et en les déchargeant, et finit par
-/// appeler l'adresse 0 (`loader_scanned_icd_add`, quatre essais sur quatre sous `gdb`, Vulkan
-/// 1.4.357) : tout le processus d'épreuve meurt, sans dire laquelle. C'est probablement aussi
-/// le plantage de `vulkan-1.dll` au même octet de la fiche 49 § 4, à confirmer sous Windows. Le
-/// programme lui-même n'ouvre qu'un moteur à la fois.
-///
-/// **Une instance reste ouverte** : les pilotes restent chargés, et le balayage suivant ne peut
-/// plus les trouver à moitié déchargés par une épreuve qui finit.
-fn instance_du_banc(moteurs: wgpu::Backends) -> wgpu::Instance {
-    static TOUR: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    static GARDEE: std::sync::OnceLock<wgpu::Instance> = std::sync::OnceLock::new();
-    let _tour = TOUR
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    GARDEE.get_or_init(|| super::moteurs::instance(wgpu::Backends::VULKAN));
-    super::moteurs::instance(moteurs)
-}
-
 /// Un périphérique hors fenêtre, ou `None` si cette machine n'en offre pas.
 ///
 /// **`WGPU_BACKEND` choisit le moteur** (`vulkan`, `gl`, `dx12`) : c'est par là que les épreuves
-/// des deux voies se rejouent comme sur un téléphone, qui dessine par Vulkan ou GL ES — ses
-/// rayures du 09/10 (fiche 59). Sans la variable, les moteurs de Glucose, dans son ordre
+/// des deux voies se rejouent comme sur un téléphone, qui dessine par Vulkan ou GL ES : des
+/// rayures n'y apparaissaient que là. Sans la variable, les moteurs de Glucose, dans son ordre
 /// (FENETRES-1, [`super::moteurs`]).
+///
+/// **COURSE-1 — une seule carte pour toutes les épreuves, jamais refermée.** Les épreuves tournent en
+/// parallèle, et chacune ouvrait puis fermait la sienne. Le chargeur de Vulkan ne le supporte pas :
+/// jusqu'à sa version 1.4.341 au moins, il parcourt la liste des cartes ouvertes sous un autre verrou
+/// que celui de leur fermeture, et lit celle dont le pilote vient de rendre la mémoire
+/// (`loader_get_icd_and_device`) ; il balaie aussi ses pilotes dans plusieurs fils à la fois. Tout le
+/// programme d'épreuves mourait alors, sans dire laquelle. Le vrai Glucose n'en ouvre qu'une.
 pub fn carte() -> Option<(wgpu::Device, wgpu::Queue)> {
+    static LA_CARTE: std::sync::OnceLock<Option<(wgpu::Device, wgpu::Queue)>> =
+        std::sync::OnceLock::new();
+    let trouvee = LA_CARTE.get_or_init(ouvrir_une_carte).clone();
+    if trouvee.is_none() {
+        sans_carte();
+    }
+    trouvee
+}
+
+/// Le premier moteur qui offre une carte, dans l'ordre de Glucose ou celui que `WGPU_BACKEND` impose.
+fn ouvrir_une_carte() -> Option<(wgpu::Device, wgpu::Queue)> {
     let ordre = wgpu::Backends::from_env().map_or_else(
         || super::moteurs::ici().map(|(moteur, _)| moteur).collect(),
         |m| vec![m],
     );
-    let ouvrir = |moteurs| {
-        let instance = instance_du_banc(moteurs);
+    ordre.into_iter().find_map(|moteurs| {
+        let instance = super::moteurs::instance(moteurs);
         let adaptateur =
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::LowPower,
@@ -81,12 +77,7 @@ pub fn carte() -> Option<(wgpu::Device, wgpu::Queue)> {
             }))
             .ok()?;
         pollster::block_on(adaptateur.request_device(&wgpu::DeviceDescriptor::default())).ok()
-    };
-    let trouvee = ordre.into_iter().find_map(ouvrir);
-    if trouvee.is_none() {
-        sans_carte();
-    }
-    trouvee
+    })
 }
 
 /// Une cible hors fenêtre de `taille` pixels, et sa vue.
@@ -204,7 +195,7 @@ pub fn relire(
 ///
 /// C'est la seule grandeur qui vaille pour cette garantie : une moyenne cacherait un pixel
 /// faux parmi un million de justes, et c'est exactement la leçon que la chronique a coûté
-/// cher à apprendre (fiche 20 § 4.5).
+/// cher à apprendre.
 pub fn pire_ecart(a: &Pixmap, b: &Pixmap) -> u8 {
     a.data()
         .iter()
@@ -286,25 +277,19 @@ pub fn composer_les_cinq_temps(
 
 #[cfg(test)]
 mod course {
-    /// **COURSE-1 ne s'éprouve pas en la provoquant** : une course ne tombe pas à la demande, et
-    /// vingt fils qui ouvrent la carte n'ont rien fait tomber une fois le tour retiré. La preuve
-    /// a été faite sous `gdb` (fiche 84 § 8). Ce qui se garde ici, c'est que le tour reste là.
+    /// **COURSE-1 : vingt fils qui demandent la carte reçoivent tous la même**, et elle leur survit.
+    /// Une deuxième, ouverte ou fermée pendant qu'une autre épreuve dessine, rouvrirait la course du
+    /// chargeur de Vulkan.
     #[test]
-    fn test_course_1_chaque_ouverture_du_banc_passe_par_le_tour() {
-        let source = include_str!("banc_gpu.rs");
-        let code = source.split("mod course").next().expect("le code");
-        assert!(
-            code.contains("let _tour = TOUR"),
-            "le tour devant le chargeur"
-        );
-        assert!(
-            code.contains("GARDEE.get_or_init"),
-            "les pilotes restent chargés"
-        );
-        assert_eq!(
-            code.matches("super::moteurs::instance(moteurs)").count(),
-            1,
-            "une seule ouverture, celle qui prend le tour"
-        );
+    fn test_course_1_toutes_les_epreuves_partagent_une_seule_carte() {
+        let Some((premiere, file)) = super::carte() else {
+            return;
+        };
+        let fils: Vec<_> = (0..20).map(|_| std::thread::spawn(super::carte)).collect();
+        for fil in fils {
+            let (autre, sa_file) = fil.join().expect("le fil").expect("une carte");
+            assert!(autre == premiere, "une deuxième carte s'est ouverte");
+            assert!(sa_file == file, "et une deuxième file");
+        }
     }
 }
