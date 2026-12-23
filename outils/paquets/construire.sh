@@ -34,6 +34,8 @@ poser() {
   install -Dm644 "$ICI/Glucose.desktop" "$1/usr/share/applications/Glucose.desktop"
   # Le type des .glucose : un double-clic les ouvre (fiche 90, OUVRIR-1).
   install -Dm644 "$ICI/glucose-mime.xml" "$1/usr/share/mime/packages/glucose.xml"
+  # Sa miniature dans l'explorateur de fichiers (fiche 518, MINIATURE-1).
+  install -Dm644 "$ICI/glucose.thumbnailer" "$1/usr/share/thumbnailers/glucose.thumbnailer"
   for taille in 32x32 128x128 256x256; do
     install -Dm644 "$ICI/icones/$taille.png" "$1/usr/share/icons/hicolor/$taille/apps/glucose.png"
   done
@@ -82,6 +84,7 @@ cp -a "$TRAVAIL/racine/." %{buildroot}/
 /usr/bin/glucose
 /usr/share/applications/Glucose.desktop
 /usr/share/mime/packages/glucose.xml
+/usr/share/thumbnailers/glucose.thumbnailer
 /usr/share/icons/hicolor/32x32/apps/glucose.png
 /usr/share/icons/hicolor/128x128/apps/glucose.png
 /usr/share/icons/hicolor/256x256/apps/glucose.png

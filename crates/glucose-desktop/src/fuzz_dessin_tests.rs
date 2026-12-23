@@ -15,6 +15,8 @@
 use crate::app::GlucoseApp;
 use crate::params::{Pointer, SceneOverlay};
 use crate::persist::adopter::Memoire;
+use crate::persist::miniature::du_projet;
+use crate::persist::objets::Objets;
 use crate::renderer::arrow::Fleche;
 use crate::renderer::scale::WorldScale;
 use glucose_core::arrow::{aspect, trace};
@@ -315,6 +317,8 @@ fn tour(projet: &Project, focus: Option<&str>, vue: Viewport, app: &mut GlucoseA
     travail_tenu(app);
     persist::decode_document(&persist::encode_document(&app.store.project))
         .expect("ce que l'application garde se rouvre");
+    // Ce que l'explorateur de fichiers en montrerait (MINIATURE-2, fiche 518).
+    let _ = du_projet(projet.clone(), &Objets::nouveau(), 64, Instant::now());
 }
 
 /// L'image du fuzz.

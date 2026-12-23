@@ -19,6 +19,8 @@ pub enum Geste {
     Politique,
     /// `--mettre-a-jour` : cherche, prépare et pose, sans question ni relance.
     MettreAJour,
+    /// `--miniature <document> <image> <côté>` : l'image que l'explorateur de fichiers montre.
+    Miniature(PathBuf, PathBuf, u32),
     /// `--sonder-moteur <nom>` : un moteur écarté survit-il ?
     SonderMoteur(String),
     /// `--envoyer-le-journal <fichier>` : la session qui vient de finir.
@@ -45,6 +47,9 @@ pub fn lire(mots: &[String]) -> Result<Geste, String> {
         ["--version"] => Some(Geste::Version),
         ["--politique"] => Some(Geste::Politique),
         ["--mettre-a-jour"] => Some(Geste::MettreAJour),
+        ["--miniature", document, image, cote] => {
+            (cote.parse().ok()).map(|cote| Geste::Miniature(document.into(), image.into(), cote))
+        }
         ["--sonder-moteur", nom] => Some(Geste::SonderMoteur((*nom).into())),
         ["--envoyer-le-journal", nom] => Some(Geste::EnvoyerLeJournal((*nom).into())),
         ["--rendre-la-main", suite @ ..] => document(suite).map(Geste::RendreLaMain),
@@ -73,6 +78,9 @@ impl Geste {
                 0
             }
             Self::MettreAJour => cycle::poser_sans_fenetre(&dossier.join("mises-a-jour")),
+            Self::Miniature(document, image, cote) => {
+                crate::persist::miniature::executer(&document, &image, cote)
+            }
             Self::SonderMoteur(nom) => crate::present::echelle::sonder(&nom),
             Self::EnvoyerLeJournal(nom) => {
                 crate::telemetrie::envoyer_la_session(dossier.to_path_buf(), &nom)

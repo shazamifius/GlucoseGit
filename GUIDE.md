@@ -289,6 +289,10 @@ faire avant de le quitter. Un texte en cours de frappe survit même à un planta
 Le fichier `.glucose` range chaque image **une seule fois**, même posée cent fois, dans le fichier
 lui-même. L'export SVG contient tout le tableau — images, membranes, textes et flèches.
 
+**La miniature dans l'explorateur de fichiers** (Linux, avec les paquets `.deb` et `.rpm` ; GNOME, KDE et XFCE) :
+un `.glucose` montre le tableau que vous regardiez en dernier. Votre document est le seul fichier lu, et rien ne part
+sur internet ; un document abîmé garde son icône.
+
 **Les mises à jour** arrivent d'elles-mêmes : Glucose propose la nouvelle version au lancement,
 vérifie sa signature, et se relance.
 

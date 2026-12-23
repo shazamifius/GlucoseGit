@@ -81,6 +81,14 @@ fn terminal_3_une_option_inconnue_est_refusee() {
         Ok(Demande::Geste(Geste::Politique))
     );
     assert_eq!(
+        geste(&["--miniature", "a.glucose", "a.png", "256"]),
+        Ok(Demande::Geste(Geste::Miniature(
+            "a.glucose".into(),
+            "a.png".into(),
+            256
+        )))
+    );
+    assert_eq!(
         geste(&["--mettre-a-jour"]),
         Ok(Demande::Geste(Geste::MettreAJour))
     );

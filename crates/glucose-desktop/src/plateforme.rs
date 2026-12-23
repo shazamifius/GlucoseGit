@@ -20,6 +20,7 @@
 #[cfg(target_os = "linux")]
 pub mod administrateur;
 pub mod batterie;
+pub mod bornes;
 pub mod cadre;
 pub mod charge;
 pub mod clavier;

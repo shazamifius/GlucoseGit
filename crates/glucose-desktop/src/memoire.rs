@@ -40,8 +40,18 @@ impl Memoire {
     /// borne qui ne la relit pas cesse d'être adaptative à la première autre application
     /// lancée. Le coût est un appel système ou la lecture d'un fichier virtuel — de l'ordre de
     /// la microseconde, à ne pas faire par pixel mais sans aucun problème par image.
+    ///
+    /// Un processus borné ne voit que sa part ([`crate::plateforme::bornes`]).
     pub fn du_systeme() -> Option<Self> {
-        plateforme::lire()
+        let machine = plateforme::lire()?;
+        #[cfg(target_os = "linux")]
+        if let Some((accordee, reste)) = crate::plateforme::bornes::accordee() {
+            return Some(Self {
+                totale: machine.totale.min(accordee),
+                disponible: machine.disponible.min(reste),
+            });
+        }
+        Some(machine)
     }
 
     /// Ce qu'un cache a le droit de garder : **la moitié de ce qui est disponible**.
