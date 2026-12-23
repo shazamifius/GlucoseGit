@@ -151,3 +151,11 @@ fn garde_376_la_garde_ne_survit_pas_a_glucose() {
     ));
     assert!(activite.contains("PorteOuverte.demandee = false;\n            stopService"));
 }
+
+/// **Glucose ne s'éclaircit pas quand il s'ouvre après une touche d'un vrai clavier** : Android posait son voile blanc sur la
+/// vue qui a le focus, tout Glucose, jusqu'à sa fermeture. Lu dans le texte Java : seul le téléphone l'éprouve.
+#[test]
+fn garde_268_android_n_eclaircit_pas_la_vue_qui_a_le_focus() {
+    let activite = lire("android/app/src/main/java/com/glucose/app/MainActivity.java");
+    assert!(activite.contains("vue.setDefaultFocusHighlightEnabled(false);"));
+}

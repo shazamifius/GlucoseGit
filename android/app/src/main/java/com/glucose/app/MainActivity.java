@@ -99,7 +99,7 @@ public class MainActivity extends GameActivity {
      */
     @Override
     protected InputEnabledSurfaceView createSurfaceView() {
-        return new InputEnabledSurfaceView(this) {
+        InputEnabledSurfaceView vue = new InputEnabledSurfaceView(this) {
             @Override
             public InputConnection onCreateInputConnection(EditorInfo champ) {
                 InputConnection lien = super.onCreateInputConnection(champ);
@@ -109,6 +109,12 @@ public class MainActivity extends GameActivity {
                 return lien;
             }
         };
+        // Lancé après une touche d'un vrai clavier, Android éclaircit la vue qui a le focus : Glucose
+        // entier restait gris jusqu'à sa fermeture. Il montre lui-même où va le clavier.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vue.setDefaultFocusHighlightEnabled(false);
+        }
+        return vue;
     }
 
     private CharSequence surUneLigne(

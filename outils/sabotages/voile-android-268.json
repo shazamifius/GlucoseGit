@@ -1,0 +1,1 @@
+[{"nom":"268 — Android éclaircit la vue","fichier":"android/app/src/main/java/com/glucose/app/MainActivity.java","avant":"vue.setDefaultFocusHighlightEnabled(false);","apres":"","cmd":["cargo","test","-p","glucose-desktop","--lib","--","garde_268"]}]
