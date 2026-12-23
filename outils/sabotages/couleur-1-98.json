@@ -77,8 +77,8 @@
   {
     "nom": "COULEUR-1 la souris n'atteint pas la barre",
     "fichier": "crates/glucose-desktop/src/interactions/mouse.rs",
-    "avant": "            || self.click_barre_de_couleur(pointer, screen)\n",
-    "apres": "",
+    "avant": "        self.click_barre_de_couleur(pointer, screen)\n            || self.click_choix_de_page",
+    "apres": "        self.click_choix_de_page",
     "cmd": [
       "cargo",
       "test",

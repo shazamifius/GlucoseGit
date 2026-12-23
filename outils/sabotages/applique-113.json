@@ -32,8 +32,8 @@
   {
     "nom": "APPLIQUE-1 : le menu ne lit pas la loi",
     "fichier": "crates/glucose-desktop/src/ui/context_menu/entrees.rs",
-    "avant": "action.commande().is_none_or(|c| s_applique(store, ui, c))",
-    "apres": "action.commande().is_none_or(|c| true || s_applique(store, ui, c))",
+    "avant": "(!ui.au_passe || au_passe) && s_applique(store, ui, c)",
+    "apres": "(!ui.au_passe || au_passe)",
     "cmd": [
       "cargo",
       "test",

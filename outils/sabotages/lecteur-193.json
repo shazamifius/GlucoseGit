@@ -42,8 +42,8 @@
  {
   "nom": "193 LECTEUR-1 — une saisie en bloc n'est plus refusée",
   "fichier": "crates/glucose-core/src/store/undo.rs",
-  "avant": "if edits.is_empty() || self.refuser_au_lecteur(&edits) {",
-  "apres": "if edits.is_empty() {",
+  "avant": "if !edits.is_empty() && !self.refuser_au_lecteur(&edits) {",
+  "apres": "if !edits.is_empty() {",
   "cmd": [
    "bash",
    "outils/borne.sh",
