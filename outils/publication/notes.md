@@ -1,29 +1,25 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.25** — partager un texte vers Glucose depuis le téléphone, importer un canevas d'Obsidian, choisir d'un geste tout ce qui est relié ; sous Linux, écrire ne vide plus la batterie.
+**Ce qui change depuis la 2.0.4-beta.26** — coller un tableau Pinterest d'un geste, ouvrir un dessin d'Excalidraw, et au téléphone, le geste retour qui referme ce qui est ouvert.
 
 **Ce que vous pouvez faire de plus**
 
-* **Au téléphone, partager un texte vers Glucose** : une phrase choisie dans une page se pose avec l'adresse de sa page. Les images et les liens se partageaient déjà.
-* **Au téléphone, garder ses documents ailleurs que dans Glucose.** Android les efface si vous désinstallez l'application : « Garder mes documents hors de Glucose… », dans les réglages, en envoie une copie où vous voulez.
-* **Importer un canevas d'Obsidian** (un fichier `.canvas`) : il s'ouvre dans un onglet neuf, et un seul `Ctrl+Z` le retire. Glucose dit ce qu'il n'a pas pu reprendre.
-* **Garder dans le document les photos d'un dossier du disque** : clic droit sur le dossier, « Garder ses photos dans le document ». Elles voyagent alors avec lui.
-* **Choisir tout ce qui est relié** : clic droit sur un nœud ou une flèche, et tout ce que les flèches relient, de proche en proche, est choisi.
-* **Voir les émojis composés entiers** : une famille (👨‍👩‍👧), un drapeau, une couleur de peau.
+* **Coller l'adresse d'un tableau Pinterest** : ses images se posent d'un coup, rangées dans une membrane à son nom, chacune ouvrant sa page. Ce sont les plus récentes : Pinterest n'en donne pas plus, environ 25. L'adresse courte de l'application, `pin.it/…`, marche aussi. Le tableau doit être public.
+* **Importer un dessin d'Excalidraw** (un fichier `.excalidraw`) : il s'ouvre dans un onglet neuf, et un seul `Ctrl+Z` le retire. Une boîte et son texte deviennent un post-it, un cadre une membrane, et les flèches restent tenues à leurs deux bouts.
+* **Au téléphone, le geste retour** referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie. Dans un dossier, il remonte.
+* **Sous Linux, voir ses documents dans l'explorateur de fichiers** : un `.glucose` montre une miniature de son tableau, quand Glucose vient d'un paquet `.deb` ou `.rpm`.
 
 **Ce qui va mieux**
 
-* **Sans carte graphique, Glucose est plus fluide** : il dessine lui-même, au lieu de passer par une carte que le système imite.
-* **Écrire un texte sous Linux ne vide plus la batterie** : un cœur du processeur tournait sans arrêt, sans rien faire.
+* **`Ctrl+Z` va droit au geste utile** : il ne s'arrête plus sur chaque sélection, et une note posée puis écrite se défait d'un coup.
+* **Vos canevas partagés s'effacent du serveur** quand vous le demandez. Ce que le serveur garde, et ce qu'il efface, est écrit en clair.
+* **[Où va Glucose](https://github.com/shazamifius/GlucoseGit/blob/main/OU-VA-GLUCOSE.md)** : ce qui vient, et dans quel ordre.
 
 **Ce qui est réparé**
 
-* **Au téléphone**, le clavier sort pour chaque champ, Entrée le valide, un nom trop long reste dans son champ, et un très long texte se copie.
-* **Sous Windows**, une mise à jour ne peut plus attendre sans fin : elle dit quel programme tient Glucose ouvert, et « Annuler » garde la version d'avant.
-* **Coller ou importer un domaine dont le nom est déjà pris** : Glucose demande si c'est le même sujet.
-* **Une photo sortie d'un dossier du disque, puis retouchée**, se montre à jour partout.
+* **Un rideau personnel ne part plus chez les autres.** Dans un canevas partagé, une membrane et son rideau créés sans réseau, puis retirés par `Ctrl+Z` au retour, laissaient derrière eux un onglet, que les autres pouvaient recevoir.
 
-**À essayer, si vous le pouvez** : au téléphone, partager une phrase depuis votre navigateur vers Glucose.
+**À essayer, si vous le pouvez** : coller l'adresse d'un de vos tableaux Pinterest dans Glucose.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** Un document où cette version a écrit ne s'ouvre plus dans une version plus ancienne, et dans un canevas partagé, un appareil pas à jour ne voit pas les textes neufs.
 
