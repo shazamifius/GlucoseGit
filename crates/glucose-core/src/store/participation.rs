@@ -29,6 +29,8 @@
 //! divergeraient. Même règle pour le disque ([`Store::ecrits_a_consigner`]) : aucun geste ne quitte
 //! la file sans être parti.
 
+mod pile;
+
 use super::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
@@ -120,23 +122,6 @@ impl Participation {
             confirme,
             ..Self::default()
         }
-    }
-
-    /// Ce qui défait mon geste entre dans la pile — fondu dans le sommet s'il est un pas de la même
-    /// saisie (FONDRE-145, fiche 145) : on défait alors le dernier pas d'abord, son inverse devant.
-    fn empiler(&mut self, inverse: GestePartage, etiquette: Option<Etiquette>) {
-        let meme = etiquette.is_some() && etiquette == self.sommet;
-        match self.defaire.last_mut().filter(|_| meme) {
-            Some(sommet) => {
-                let anciens = std::mem::replace(&mut sommet.editions, inverse.editions);
-                sommet.editions.extend(anciens);
-            }
-            None => {
-                self.defaire.push(inverse);
-                self.sommet = etiquette;
-            }
-        }
-        self.refaire.clear();
     }
 
     /// Le nom d'une lettre neuve : la marque, et un compteur qui ne revient jamais en arrière.

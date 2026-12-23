@@ -164,33 +164,38 @@ impl Store {
     /// **Remet à jour le propriétaire de ses rideaux** quand il change de nom ou de couleur (🐞 82) :
     /// chaque rideau garde une copie du nom et de la couleur de celui qui l'a créé, que la bande
     /// lit (« rideau de … ») ; sans cela, elle montrait pour toujours l'ancien. Tous les rideaux
-    /// d'`ancien_id`, de tous les tableaux, en un seul geste qu'un `Ctrl+Z` défait ; rend combien
-    /// ont changé (0 : rien n'est fait, rien n'est enregistré).
+    /// d'`ancien_id`, de tous les tableaux, écrits en un seul geste ; rend combien ont changé (0 : rien
+    /// n'est enregistré). **`Ctrl+Z` ne le défait pas**, et ne rend jamais l'ancien nom
+    /// (`journal/signataires.rs`).
     pub fn changer_le_proprietaire(&mut self, ancien_id: &str, nouveau: &CurtainOwner) -> usize {
+        let a_changer = |c: &MembraneCurtain| {
+            c.owner_id == ancien_id
+                && (c.owner_id != nouveau.id
+                    || c.owner_name != nouveau.name
+                    || c.owner_color != nouveau.color)
+        };
+        let signer = |c: &mut MembraneCurtain| {
+            if c.owner_id == ancien_id {
+                c.owner_id.clone_from(&nouveau.id);
+                c.owner_name.clone_from(&nouveau.name);
+                c.owner_color.clone_from(&nouveau.color);
+            }
+        };
         let mut edits = Vec::new();
         let mut changes = 0;
         for b in &mut self.project.boards {
             for i in 0..b.annotations.len() {
-                let Annotation::Membrane { curtains, .. } = &b.annotations[i] else {
+                let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] else {
                     continue;
                 };
-                let a_changer = |c: &crate::types::MembraneCurtain| {
-                    c.owner_id == ancien_id
-                        && (c.owner_id != nouveau.id
-                            || c.owner_name != nouveau.name
-                            || c.owner_color != nouveau.color)
-                };
-                if !curtains.iter().any(a_changer) {
+                let combien = curtains.iter().filter(|c| a_changer(c)).count();
+                if combien == 0 {
                     continue;
                 }
+                changes += combien;
                 let avant = b.annotations[i].clone();
                 if let Annotation::Membrane { curtains, .. } = &mut b.annotations[i] {
-                    for c in curtains.iter_mut().filter(|c| c.owner_id == ancien_id) {
-                        c.owner_id.clone_from(&nouveau.id);
-                        c.owner_name.clone_from(&nouveau.name);
-                        c.owner_color.clone_from(&nouveau.color);
-                        changes += 1;
-                    }
+                    curtains.iter_mut().for_each(signer);
                 }
                 edits.push(Edit::Annotation {
                     board: b.id.clone(),
@@ -198,10 +203,32 @@ impl Store {
                 });
             }
         }
-        if !edits.is_empty() {
-            self.record_as_one_gesture(edits);
+        self.ecrire_hors_de_la_pile(edits);
+        self.journal.signer_les_rideaux(&signer);
+        if let Some(p) = &mut self.partage {
+            p.signer_les_rideaux(&signer);
         }
         changes
+    }
+
+    /// Écrit ces éditions dans l'histoire, et les fait partir si le canevas est partagé, sans que
+    /// `Ctrl+Z` les défasse ni que `Ctrl+Y` oublie rien. Dans un geste ouvert, elles en sont.
+    fn ecrire_hors_de_la_pile(&mut self, edits: Vec<Edit>) {
+        if edits.is_empty() || self.journal.is_open() {
+            return self.record_as_one_gesture(edits);
+        }
+        self.partager_les_gestes();
+        let avant = self.rang_d_annulation();
+        let ici = self.journal.prendre_le_refaisable();
+        let partage = self.partage.as_mut().map(|p| p.prendre_le_refaisable());
+        self.record_as_one_gesture(edits);
+        self.partager_les_gestes();
+        // Un lecteur n'écrit pas : son geste est refusé, et rien n'est entré dans la pile.
+        let ecrit = self.rang_d_annulation() > avant;
+        self.journal.sortir_de_la_pile(ecrit, ici);
+        if let (Some(p), Some(refaisable)) = (&mut self.partage, partage) {
+            p.sortir_de_la_pile(ecrit, refaisable);
+        }
     }
 
     /// **Crée un rideau à cette membrane**, à `proprietaire`, avec son tableau neuf, en un geste

@@ -229,8 +229,8 @@ fn rideau_part_reglable_bornee_annulable_et_heritee() {
 }
 
 /// **🐞 82 — changer de nom ou de couleur met à jour ses rideaux** : tous, dans tous les
-/// tableaux, ceux des autres intacts ; un seul geste que `Ctrl+Z` défait ; rien à changer, rien
-/// d'enregistré.
+/// tableaux, ceux des autres intacts ; rien à changer, rien d'enregistré. `Ctrl+Z` défait le geste
+/// d'avant, jamais le nom.
 #[test]
 fn rideau_82_changer_de_nom_et_de_couleur_met_ses_rideaux_a_jour() {
     let (mut store, _) = avec_une_membrane();
@@ -271,10 +271,76 @@ fn rideau_82_changer_de_nom_et_de_couleur_met_ses_rideaux_a_jour() {
         "rien ne change"
     );
     store.undo();
-    assert!(
-        store.rideaux_de("m")[..2]
-            .iter()
-            .all(|c| c.owner_name == "Lina" && c.owner_color == "#ff0d4b"),
-        "un Ctrl+Z rend les deux d'un coup"
+    let lus = store.rideaux_de("m");
+    assert_eq!(
+        lus.len(),
+        2,
+        "le geste d'avant se défait : le rideau de Luc"
     );
+    assert!(
+        lus.iter()
+            .all(|c| c.owner_name == "UWU" && c.owner_color == "#00ff00"),
+        "l'ancien nom ne revient pas"
+    );
+}
+
+/// Les noms des rideaux de « m ».
+fn signes(store: &Store) -> Vec<String> {
+    let rideaux = store.rideaux_de("m");
+    rideaux.iter().map(|c| c.owner_name.clone()).collect()
+}
+
+fn nommee(nom: &str) -> CurtainOwner {
+    CurtainOwner {
+        id: nom.into(),
+        name: nom.into(),
+        color: "#00ff00".into(),
+    }
+}
+
+/// **Un rideau défait puis refait après un changement de nom porte le nom neuf**, ce qu'on pouvait
+/// refaire reste, et le changement suivant le retrouve. Le disque, lui, reçoit chaque changement.
+fn le_nom_neuf_partout(store: &mut Store) {
+    store.creer_un_rideau("m", moi(), 1).unwrap();
+    store.creer_un_rideau("m", moi(), 2).unwrap();
+    assert!(store.undo());
+    let profondeurs = (store.undo_depth(), store.redo_depth());
+    store.ecrits_a_consigner();
+    assert_eq!(store.changer_le_proprietaire("lina", &nommee("UWU")), 1);
+    assert_eq!(store.ecrits_a_consigner().len(), 1, "le changement s'écrit");
+    let apres = (store.undo_depth(), store.redo_depth());
+    assert_eq!(apres, profondeurs, "la pile n'a pas bougé");
+    assert!(store.redo(), "ce qu'on pouvait refaire reste");
+    assert_eq!(signes(store), ["UWU", "UWU"]);
+    assert!(store.undo() && store.undo());
+    assert!(signes(store).is_empty());
+    // Plus aucun rideau au document : seule la pile les garde.
+    assert_eq!(store.changer_le_proprietaire("UWU", &nommee("Rose")), 0);
+    assert!(store.redo() && store.redo());
+    assert_eq!(signes(store), ["Rose", "Rose"]);
+}
+
+#[test]
+fn rideau_82_un_ctrl_z_ne_rend_jamais_l_ancien_nom() {
+    le_nom_neuf_partout(&mut avec_une_membrane().0);
+}
+
+#[test]
+fn rideau_82_un_ctrl_z_ne_rend_jamais_l_ancien_nom_dans_un_canevas_partage() {
+    let (mut store, _) = avec_une_membrane();
+    assert!(store.partager_ce_canevas("al1ce"));
+    le_nom_neuf_partout(&mut store);
+}
+
+/// Un onglet retiré, puis rendu par `Ctrl+Z` après un changement de nom : ses rideaux portent le nom neuf.
+#[test]
+fn rideau_82_un_onglet_rendu_porte_le_nom_neuf() {
+    let (mut store, _) = avec_une_membrane();
+    let autre = store.add_board("Autre");
+    store.add_annotation(&autre, Annotation::membrane("n", 0.0, 0.0, 400.0, 300.0));
+    store.creer_un_rideau("n", moi(), 1).unwrap();
+    store.try_remove_board(&autre).expect("un onglet de trop");
+    assert_eq!(store.changer_le_proprietaire("lina", &nommee("UWU")), 0);
+    assert!(store.undo());
+    assert_eq!(store.rideaux_de("n")[0].owner_name, "UWU");
 }

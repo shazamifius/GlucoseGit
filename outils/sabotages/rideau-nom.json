@@ -1,0 +1,92 @@
+[
+ {
+  "nom": "nom d'un rideau — la pile garde l'ancien nom",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "        self.journal.signer_les_rideaux(&signer);\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_82"
+  ]
+ },
+ {
+  "nom": "nom d'un rideau — la pile partagée garde l'ancien nom",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "            p.signer_les_rideaux(&signer);\n",
+  "apres": "            let _ = p;\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_82"
+  ]
+ },
+ {
+  "nom": "nom d'un rideau — Ctrl+Z défait le changement",
+  "fichier": "crates/glucose-core/src/store/rideaux.rs",
+  "avant": "let ecrit = self.rang_d_annulation() > avant;",
+  "apres": "let ecrit = self.rang_d_annulation() > avant && false;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_82"
+  ]
+ },
+ {
+  "nom": "nom d'un rideau — ce qu'on pouvait refaire se perd",
+  "fichier": "crates/glucose-core/src/store/journal/signataires.rs",
+  "avant": "        self.undone = refaisable;",
+  "apres": "        let _ = refaisable;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_82"
+  ]
+ },
+ {
+  "nom": "nom d'un rideau — ce qu'on pouvait refaire se perd, partagé",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
+  "avant": "        self.refaire = refaisable;",
+  "apres": "        let _ = refaisable;",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_82"
+  ]
+ },
+ {
+  "nom": "nom d'un rideau — un tableau retiré garde l'ancien nom",
+  "fichier": "crates/glucose-core/src/store/journal/signataires.rs",
+  "avant": "            .flat_map(|b| b.annotations.iter_mut())",
+  "apres": "            .flat_map(|b| b.annotations.iter_mut().take(0))",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "rideau_82"
+  ]
+ }
+]

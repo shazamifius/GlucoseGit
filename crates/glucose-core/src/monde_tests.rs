@@ -248,3 +248,55 @@ fn bug_188_le_reglage_borne_l_epaisseur() {
     });
     assert_eq!(lue, Some(5.0));
 }
+
+/// **Une photo tournée ou agrandie contre le bord du monde y reste, coins compris** : la réouverture n'a
+/// plus rien à ramener, et un `Ctrl+Z` la rend où elle était. Plus grande que le monde une fois penchée,
+/// elle s'y centre. Loin du bord, tourner ne la déplace pas d'un bit.
+#[test]
+fn test_une_photo_tournee_tient_dans_le_monde_coins_compris() {
+    let penche = std::f64::consts::FRAC_PI_4;
+    let mut s = Store::new("P");
+    let bid = s.project.active_board_id.clone();
+    let bord = MONDE - 100.0;
+    s.add_image(&bid, BoardImage::new("coin", bord, -bord, 200.0, 200.0));
+    s.add_image(&bid, BoardImage::new("loin", 0.1, 0.2, 200.0, 100.0));
+    s.add_image(
+        &bid,
+        BoardImage::new("geante", 0.0, 0.0, TAILLE_MAX, TAILLE_MAX),
+    );
+    let photo = |s: &Store, id: &str| s.image(&bid, id).expect("la photo").clone();
+    let avant = photo(&s, "coin");
+
+    for id in ["coin", "loin", "geante"] {
+        s.update_image(&bid, id, |i| i.rotation = penche);
+    }
+    let coin = photo(&s, "coin");
+    assert!(dans_le_monde(coin.bounds()), "{:?}", coin.bounds());
+    assert!(
+        bord - coin.x < 42.0,
+        "elle glisse de ce qu'il faut : {}",
+        coin.x
+    );
+    let loin = photo(&s, "loin");
+    assert_eq!((loin.x, loin.y), (0.1, 0.2));
+    assert_eq!(photo(&s, "geante").x, 0.0);
+
+    let large = crate::smart_align::AlignRect::new(bord, 0.0, 400.0, 200.0);
+    assert!(s.set_image_rect(&bid, "coin", large));
+    assert!(dans_le_monde(photo(&s, "coin").bounds()), "agrandie");
+    assert!(
+        s.project.clone().ramener_au_monde().is_empty(),
+        "la réouverture n'a rien à faire"
+    );
+    for _ in 0..4 {
+        assert!(s.undo());
+    }
+    assert_eq!(photo(&s, "coin"), avant);
+
+    // Un fichier d'avant cette règle : la photo y est penchée, les coins dehors.
+    let mut vieux = s.project.clone();
+    vieux.boards[0].images[0].rotation = penche;
+    assert_eq!(vieux.ramener_au_monde().len(), 1, "elle se dit");
+    assert!(dans_le_monde(vieux.boards[0].images[0].bounds()));
+    assert!(vieux.ramener_au_monde().is_empty(), "une fois suffit");
+}

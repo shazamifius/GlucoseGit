@@ -96,7 +96,7 @@
  },
  {
   "nom": "FONDRE-145 partagé — rien ne fond",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "let meme = etiquette.is_some() && etiquette == self.sommet;",
   "apres": "let meme = false;",
   "cmd": [
@@ -153,7 +153,7 @@
  },
  {
   "nom": "FONDRE-145 partagé — l'inverse neuf derrière",
-  "fichier": "crates/glucose-core/src/store/participation.rs",
+  "fichier": "crates/glucose-core/src/store/participation/pile.rs",
   "avant": "sommet.editions.extend(anciens);",
   "apres": "sommet.editions.splice(0..0, anciens);",
   "cmd": [

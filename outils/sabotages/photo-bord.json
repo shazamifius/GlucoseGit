@@ -1,0 +1,77 @@
+[
+ {
+  "nom": "photo tournée — un geste la laisse dépasser",
+  "fichier": "crates/glucose-core/src/store/images.rs",
+  "avant": "        b.images[index].tenir_dans_le_monde();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_une_photo"
+  ]
+ },
+ {
+  "nom": "photo agrandie — un geste la laisse dépasser",
+  "fichier": "crates/glucose-core/src/store/resize.rs",
+  "avant": "        img.tenir_dans_le_monde();\n",
+  "apres": "",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_une_photo"
+  ]
+ },
+ {
+  "nom": "photo tournée — la lecture la laisse dépasser",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "plus_loin(boite, ramener_les_coins(self))",
+  "apres": "boite",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_une_photo"
+  ]
+ },
+ {
+  "nom": "photo plus grande que le monde — elle se colle à un bord",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "    } else if longueur > TAILLE_MAX {\n        -(debut + longueur / 2.0)",
+  "apres": "    } else if longueur > TAILLE_MAX {\n        -MONDE - debut",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_une_photo"
+  ]
+ },
+ {
+  "nom": "photo tournée — le grain la repousse dehors",
+  "fichier": "crates/glucose-core/src/monde/ramener.rs",
+  "avant": "            grains.floor() * GRAIN",
+  "apres": "            grains.ceil() * GRAIN + GRAIN",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "test_une_photo"
+  ]
+ }
+]

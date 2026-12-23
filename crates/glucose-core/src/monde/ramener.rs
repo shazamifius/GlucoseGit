@@ -68,6 +68,40 @@ fn ramener_par_le_centre(x: &mut f64, y: &mut f64, l: &mut f64, h: &mut f64) -> 
     ramener(&mut [x, y, l, h], &[nx, ny, nl, nh])
 }
 
+/// **De combien un segment glisse pour tenir dans le monde** ; plus long que lui, il s'y centre.
+fn glissement(debut: f64, longueur: f64) -> f64 {
+    if tient(debut, longueur) {
+        0.0
+    } else if longueur > TAILLE_MAX {
+        -(debut + longueur / 2.0)
+    } else {
+        debut.clamp(-MONDE, MONDE - longueur) - debut
+    }
+}
+
+/// **Une photo tournée tient dans le monde par sa boîte englobante** : droite, elle y tenait ; penchée,
+/// ses coins en sortaient. Son centre glisse vers le dedans, au grain près : l'angle passe par un sinus, que deux
+/// machines n'arrondissent pas pareil, et une salle attend la même place partout.
+fn ramener_les_coins(img: &mut BoardImage) -> Option<f64> {
+    if img.rotation == 0.0 {
+        return None;
+    }
+    let b = img.bounds();
+    let au_grain = |v: f64, d: f64| {
+        let grains = (v + d) / GRAIN;
+        if d == 0.0 {
+            v
+        } else if d < 0.0 {
+            grains.floor() * GRAIN
+        } else {
+            grains.ceil() * GRAIN
+        }
+    };
+    let x = au_grain(img.x, glissement(b.left, b.width));
+    let y = au_grain(img.y, glissement(b.top, b.height));
+    ramener(&mut [&mut img.x, &mut img.y], &[x, y])
+}
+
 /// Une coordonnée seule (le point d'une flèche), au bord si elle sort du monde.
 fn place(v: f64) -> f64 {
     if tient(v, 0.0) {
@@ -280,6 +314,15 @@ fn peser(domaines: &mut Vec<DomainAssignment>) -> bool {
     domaines.len() != avant
 }
 
+impl BoardImage {
+    /// **Un geste qui tourne ou agrandit une photo la laisse dans le monde** : sans cela elle en
+    /// sortait, et sa réouverture la ramenait ailleurs que là où on l'avait laissée.
+    pub(crate) fn tenir_dans_le_monde(&mut self) {
+        ramener_par_le_centre(&mut self.x, &mut self.y, &mut self.width, &mut self.height);
+        ramener_les_coins(self);
+    }
+}
+
 impl AuMonde for BoardImage {
     fn ramener(&mut self, notes: &mut Ramenes) {
         let boite =
@@ -288,6 +331,7 @@ impl AuMonde for BoardImage {
         let permises = [dimension(*l), dimension(*h)];
         let origine = ramener(&mut [l, h], &permises);
         self.rotation = angle(self.rotation);
+        let boite = plus_loin(boite, ramener_les_coins(self));
         let poids = peser(&mut self.domains);
         noter(&self.id, plus_loin(boite, origine), poids, notes);
     }

@@ -123,6 +123,7 @@ impl Store {
         };
         let before = b.images[index].clone();
         f(&mut b.images[index]);
+        b.images[index].tenir_dans_le_monde();
         let after = b.images[index].clone();
 
         self.record_edit(Edit::Image {

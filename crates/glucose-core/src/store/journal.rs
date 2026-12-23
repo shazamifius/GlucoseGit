@@ -132,7 +132,9 @@ pub use pas::Etiquette;
 mod provenance;
 pub mod reste_ici;
 mod rideaux_par_id;
+mod signataires;
 pub use provenance::{suivre_l_ecriture, Provenance, Provenances, HUMAIN};
+pub(crate) use signataires::Signer;
 
 pub use edit::{Bouts, Edit};
 pub use mains::{suivre_les_mains, Ecrit, Main};

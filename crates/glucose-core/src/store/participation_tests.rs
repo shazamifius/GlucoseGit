@@ -654,13 +654,27 @@ fn revenir_44_une_salle_remplie_par_un_autre_ne_perd_rien() {
     assert_eq!(x.len(), 6);
 }
 
+/// Change la photo « b » comme une version d'avant la borne du monde : le geste part tel quel.
+fn sans_borne(s: &mut Store, f: impl FnOnce(&mut BoardImage)) {
+    use crate::store::journal::{Edit, Slot};
+    let images = &mut s.project.boards[0].images;
+    let rang = images.iter().position(|i| i.id == "b").expect("la photo");
+    let avant = images[rang].clone();
+    f(&mut images[rang]);
+    let slot = Slot::changed(rang, avant, images[rang].clone());
+    s.record_edit(Edit::Image {
+        board: T.to_string(),
+        slot,
+    });
+}
+
 /// **Un geste reçu qui sort du monde y est ramené, et laissé à dire** (fiche 409) : Alice, d'une
 /// version sans borne, pose une photo à y = 10²⁰ ; Bob la reçoit au bord du monde, et la porte du
 /// bureau trouve ce qu'il faut dire.
 #[test]
 fn monde_409_un_geste_recu_hors_du_monde_y_revient() {
     let (mut salle, mut alice, mut bob) = depart();
-    alice.update_image(T, "b", |i| i.y = 1e20);
+    sans_borne(&mut alice, |i| i.y = 1e20);
     salle.poster(&mut alice);
     salle.livrer(&mut bob);
     let b = (bob.project.boards[0].images.iter()).find(|i| i.id == "b");
@@ -677,7 +691,7 @@ fn nombre_436_un_ancien_pair_et_un_neuf_finissent_pareils() {
     for y in [1e20, 1e300, -1e300, crate::monde::MONDE + 7.0] {
         let (mut salle, mut alice, mut bob) = depart();
         let mut ancien = bob.project.clone();
-        alice.update_image(T, "b", |i| (i.y, i.rotation) = (y, 0.25));
+        sans_borne(&mut alice, |i| (i.y, i.rotation) = (y, 0.25));
         salle.poster(&mut alice);
         salle.livrer(&mut bob);
         let i = ancien.boards[0].images.iter_mut().find(|i| i.id == "b");

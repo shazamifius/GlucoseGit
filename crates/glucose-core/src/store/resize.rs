@@ -28,6 +28,7 @@ impl Store {
         img.y = rect.top + rect.height / 2.0;
         img.width = rect.width;
         img.height = rect.height;
+        img.tenir_dans_le_monde();
         let after = b.images[i].clone();
 
         self.record_edit(Edit::Image {
