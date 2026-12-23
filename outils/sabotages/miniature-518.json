@@ -261,5 +261,24 @@
    "--test",
    "miniature_suite"
   ]
+ },
+ {
+  "nom": "518 — une photo d'iPhone ne se lit pas",
+  "fichier": "crates/glucose-desktop/src/persist/miniature/photos.rs",
+  "avant": "    heic::enregistrer();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "miniature_suite"
+  ]
  }
 ]

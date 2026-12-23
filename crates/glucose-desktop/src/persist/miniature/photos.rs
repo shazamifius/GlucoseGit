@@ -8,7 +8,7 @@
 use crate::persist::objets::Objets;
 use crate::plateforme::priorite;
 use crate::renderer::atelier::{admission, decoder, est_une_video};
-use crate::renderer::photo::Pyramide;
+use crate::renderer::photo::{heic, Pyramide};
 use glucose_core::types::{Board, BoardImage};
 use std::collections::HashMap;
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
@@ -26,6 +26,8 @@ pub(super) fn lire(
     objets: &Arc<Objets>,
     limite: Instant,
 ) -> HashMap<String, Option<Pyramide>> {
+    // Les photos d'iPhone : le démarrage l'apprend à l'application, et la miniature n'en a pas.
+    heic::enregistrer();
     let (mut rendues, demandees) = choisir(tableau, echelle, objets);
     let file = Arc::new(Mutex::new(demandees.into_iter()));
     let (envoi, recu) = mpsc::channel();

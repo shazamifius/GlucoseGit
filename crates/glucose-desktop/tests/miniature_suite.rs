@@ -3,7 +3,7 @@
 #![cfg(target_os = "linux")]
 
 use glucose_core::persist;
-use glucose_core::types::{Annotation, AssetStore, Project};
+use glucose_core::types::{Annotation, AssetStore, BoardImage, Project};
 use glucose_desktop::plateforme::bornes;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
@@ -56,6 +56,27 @@ fn miniature_518_le_programme_ecrit_son_image_et_rien_d_autre() {
     assert!(l.max(h) <= 256 && l > 32, "{l} × {h}");
     let noms = std::fs::read_dir(&d.0).expect("lu").count();
     assert_eq!(noms, 2, "le document et son image, rien de plus");
+}
+
+/// Dans le vrai programme : les épreuves de la bibliothèque partagent un processus, où une autre a pu
+/// déjà apprendre le HEIC à tout le monde.
+#[test]
+fn miniature_518_une_photo_d_iphone_se_voit() {
+    let d = Dossier::nouveau("heic");
+    let (doc, image) = (d.0.join("essai.glucose"), d.0.join("image.png"));
+    let rouge = [220u8, 20, 20, 255].repeat(64 * 64);
+    let heic = heifer::encode_rgba8(64, 64, &rouge, &heifer::EncodeOptions::new()).expect("HEIC");
+    let mut objets = AssetStore::new();
+    objets.insert("photo", heic);
+    let mut photo = BoardImage::new("i", 0.0, 0.0, 200.0, 200.0);
+    photo.src = Some("photo".into());
+    let mut projet = Project::new("essai");
+    projet.boards[0].images = vec![photo];
+    std::fs::write(&doc, persist::encode(&projet, &objets, 0)).expect("écrit");
+    assert!(miniature(&doc, &image).success());
+    let vue = image::open(&image).expect("un PNG").to_rgb8();
+    let [r, v, _] = vue.get_pixel(vue.width() / 2, vue.height() / 2).0;
+    assert!(r > 150 && v < 80, "{r} {v}");
 }
 
 #[test]
