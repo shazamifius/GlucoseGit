@@ -12,6 +12,9 @@
 # **Un second téléphone, à côté** : `GLUCOSE_TELEPHONE=5556` en crée un autre, sur ce port, dans `target/` de
 # cette copie du dépôt — celui de l'autre atelier n'est pas touché. L'effacer après : il pèse des gigaoctets.
 #
+# **Un autre Android** : `GLUCOSE_ANDROID=33` donne Android 13, celui de son téléphone (36 par défaut, Android 16),
+# toujours sur un second téléphone. Son SDK vit dans `target/` lui aussi.
+#
 # Le SDK vient de `sdk.nix` (`~/.cache/glucose-android/sdk`, construit au premier appel) ; le
 # téléphone vit dans `~/.cache/glucose-android/avd`. Ses gestes : `adb shell input tap x y`,
 # `input text`, `input keycombination 113 50` (Ctrl+V : Glucose colle comme au bureau).
@@ -19,21 +22,25 @@ set -euo pipefail
 RACINE="$(cd "$(dirname "$0")/../.." && pwd)"
 CACHE="$HOME/.cache/glucose-android"
 LIEN="$CACHE/sdk"
+API="${GLUCOSE_ANDROID:-36}"
+[ "$API" = 36 ] || { LIEN="$RACINE/target/sdk-android-$API"; mkdir -p "$RACINE/target"; }
 if [ ! -e "$LIEN" ]; then
   mkdir -p "$CACHE"
-  (cd "$RACINE" && nix build --impure --expr 'import ./outils/android/sdk.nix {}' -o "$LIEN")
+  (cd "$RACINE" && nix build --impure --expr "import ./outils/android/sdk.nix { android = \"$API\"; }" -o "$LIEN")
 fi
 export ANDROID_HOME="$LIEN/libexec/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 PORT="${GLUCOSE_TELEPHONE:-5554}"
+[ "$API" = 36 ] || [ "$PORT" != 5554 ] || { echo "un autre Android vit sur un second téléphone : GLUCOSE_TELEPHONE=5556" >&2; exit 2; }
 MAISON="$CACHE"
 [ "$PORT" = 5554 ] || { MAISON="$RACINE/target/telephone-$PORT"; mkdir -p "$MAISON"; }
 export ANDROID_AVD_HOME="$MAISON/avd"
 export ANDROID_SERIAL="emulator-$PORT"
 export ANDROID_EMULATOR_HOME="$CACHE"
 ADB="$ANDROID_HOME/platform-tools/adb"
-IMAGE="system-images;android-36;google_apis;x86_64"
+IMAGE="system-images;android-$API;google_apis;x86_64"
 NOM=glucose
+[ "$API" = 36 ] || NOM="glucose-$API"
 
 case "${1:-}" in
 demarrer)
@@ -80,5 +87,5 @@ arreter)
   [ -e "$MAISON/emulateur.pid" ] && kill "$(cat "$MAISON/emulateur.pid")" 2>/dev/null || true
   rm -f "$MAISON/emulateur.pid"
   ;;
-*) sed -n 2,18p "$0"; exit 2 ;;
+*) sed -n 2,21p "$0"; exit 2 ;;
 esac
