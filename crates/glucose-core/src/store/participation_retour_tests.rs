@@ -4,8 +4,8 @@ use super::tests::{depart, Salle};
 use super::*;
 use crate::curtain_model::CurtainOwner;
 use crate::hasard::Hasard;
-use crate::store::revenir::CeQueLaSalleGarde;
-use crate::types::Annotation;
+use crate::store::revenir::{CeQueLaSalleGarde, Revenu};
+use crate::types::{Annotation, Viewport};
 use std::collections::BTreeMap;
 
 /// Ce document, rouvert ailleurs qu'en mémoire : le partage s'est arrêté, le fichier est resté.
@@ -19,6 +19,13 @@ pub(super) fn ferme(s: &Store) -> Store {
 /// **Revient dans la salle**, comme au lancement : `vu`, le dernier numéro que le fichier contient. Rend ce qui s'est
 /// rencontré.
 pub(super) fn rentrer(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Vec<String> {
+    let revenu = revenir(salle, s, vu, marque);
+    assert_eq!(revenu.gardes, 0, "une édition du retour a été refusée");
+    revenu.conflits
+}
+
+/// Le même retour, et tout ce qu'il a fait.
+fn revenir(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> Revenu {
     let gestes: Vec<(u64, GestePartage)> = (salle.lettres[1..].iter())
         .filter_map(|(n, s)| match &s.envoi {
             Envoi::Geste(g) => Some((*n, g.clone())),
@@ -35,9 +42,71 @@ pub(super) fn rentrer(salle: &Salle, s: &mut Store, vu: usize, marque: &str) -> 
     };
     let lecture = crate::store::journal::par_propriete::Lecture::ParChamp;
     let revenu = s.revenir_dans_la_salle(garde, Some((vu as u64, lecture)), marque, true);
-    let revenu = revenu.unwrap();
-    assert_eq!(revenu.gardes, 0, "une édition du retour a été refusée");
-    revenu.conflits
+    revenu.unwrap()
+}
+
+/// **Rouvrir Glucose quand rien n'a changé n'écrit rien** : ni dans l'histoire du document, ni vers la salle, et aucun tableau
+/// n'est repris.
+fn rouvrir_n_ecrit_rien(salle: &Salle, s: &Store, comment: &str) {
+    let mut s = ferme(s);
+    let avant = s.project.clone();
+    let revenu = revenir(salle, &mut s, salle.lettres.len(), "z9");
+    assert_eq!(revenu.pris_entiers, 0, "{comment} : un tableau repris");
+    let ecrits = s.journal.prendre_les_ecrits();
+    assert!(ecrits.is_empty(), "{comment} : l'histoire s'allonge");
+    s.partager_les_gestes();
+    let partent = s.prendre_les_sortants();
+    assert!(partent.is_empty(), "{comment} : une lettre part");
+    assert_eq!(s.project, avant, "{comment}");
+}
+
+/// D'où Bob regarde ce tableau, et ses signets, ailleurs que ceux de la salle.
+fn regarder_ailleurs(bob: &mut Store, tableau: &str) -> (Viewport, Viewport) {
+    let vue = Viewport {
+        x: -340.0,
+        y: 1250.0,
+        scale: 0.31,
+    };
+    let signet = Viewport { x: 7.0, ..vue };
+    bob.set_viewport(tableau, vue);
+    bob.set_bookmark(tableau, "1", signet);
+    (vue, signet)
+}
+
+/// **Où je regarde et mes signets restent les miens au retour**, que rien n'ait changé, ou que la salle impose son ordre et
+/// que le tableau soit pris entier ; et la fois d'après n'écrit rien.
+#[test]
+fn retour_266_ma_vue_et_mes_signets_restent_les_miens() {
+    for passe_devant in [false, true] {
+        let (mut salle, mut alice, mut bob) = depart();
+        let main = alice.project.boards[0].id.clone();
+        for id in ["a", "b", "c"] {
+            alice.add_annotation(&main, Annotation::text(id, 0.0, 0.0, id));
+        }
+        salle.poster(&mut alice);
+        salle.livrer(&mut alice);
+        salle.livrer(&mut bob);
+        let vu = salle.lettres.len();
+        let mut bob = ferme(&bob);
+        let (vue, signet) = regarder_ailleurs(&mut bob, &main);
+        if passe_devant {
+            bob.set_selected_annotation_ids(vec!["a".into()]);
+            assert_eq!(
+                bob.move_selection_in_stack(&main, crate::store::StackMove::Front),
+                1
+            );
+        }
+        let revenu = revenir(&salle, &mut bob, vu, "k9");
+        assert_eq!(revenu.pris_entiers, usize::from(passe_devant));
+        assert_eq!(bob.viewport(), vue);
+        assert_eq!(bob.bookmark(&main, "1"), Some(signet));
+        salle.poster(&mut bob);
+        salle.livrer(&mut bob);
+        salle.livrer(&mut alice);
+        assert_eq!(ordre(&bob), ordre(&alice));
+        assert_ne!(alice.viewport(), vue, "Alice regarde ailleurs");
+        rouvrir_n_ecrit_rien(&salle, &bob, &format!("passé devant : {passe_devant}"));
+    }
 }
 
 /// Les notes du premier tableau, par leur nom : leur ordre n'est pas comparé.
@@ -78,6 +147,7 @@ fn revenir_3_singe_rien_de_ce_qui_s_ecrit_loin_de_la_salle_ne_se_perd() {
         salle.livrer(&mut bob);
         let vu = salle.lettres.len();
         let mut bob = ferme(&bob);
+        let (vue, signet) = regarder_ailleurs(&mut bob, &main);
         for n in 0..3 {
             un_geste(&mut alice, &main, &format!("a{n}"), &mut h);
         }
@@ -101,6 +171,9 @@ fn revenir_3_singe_rien_de_ce_qui_s_ecrit_loin_de_la_salle_ne_se_perd() {
         }
         assert_eq!(notes(&alice), notes(&bob), "graine {graine}");
         assert_eq!(ordre(&alice), ordre(&bob), "graine {graine}");
+        assert_eq!(bob.viewport(), vue, "graine {graine}");
+        assert_eq!(bob.bookmark(&main, "1"), Some(signet), "graine {graine}");
+        rouvrir_n_ecrit_rien(&salle, &bob, &format!("graine {graine}"));
     }
 }
 

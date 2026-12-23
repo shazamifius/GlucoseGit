@@ -1,0 +1,62 @@
+[
+ {
+  "nom": "266 — la vue vient de la salle",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "        viewport: ici.viewport,\n",
+  "apres": "        viewport: la_bas.viewport,\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retour_266"
+  ]
+ },
+ {
+  "nom": "266 — les signets viennent de la salle",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "        bookmarks: ici.bookmarks.clone(),\n",
+  "apres": "        bookmarks: la_bas.bookmarks.clone(),\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retour_266"
+  ]
+ },
+ {
+  "nom": "266 — l'ordre de la salle ne se prend plus",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "            if *ici != voulu {\n",
+  "apres": "            if *ici != voulu && ici.annotations.len() != voulu.annotations.len() {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retour_266"
+  ]
+ },
+ {
+  "nom": "266 — chaque retour réécrit le tableau",
+  "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
+  "avant": "            if *ici != voulu {\n",
+  "apres": "            if *ici != voulu || !voulu.id.is_empty() {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "retour_266"
+  ]
+ }
+]

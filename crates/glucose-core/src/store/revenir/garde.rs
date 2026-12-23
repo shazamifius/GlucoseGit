@@ -13,9 +13,44 @@ fn chemin(de: &Project, vers: &Project) -> Vec<Edit> {
     fondre_le_document(de, vers, de).a_envoyer
 }
 
+/// **Ce tableau de la salle, regardé d'ici** : tout est à elle, sauf ma vue et mes signets, qu'elle n'a jamais eus — les siens
+/// sont ceux de qui l'a ouverte.
+///
+/// Chaque champ est nommé, sans `..` : un champ ajouté au tableau ne compile pas ici tant qu'on n'a pas dit à qui il est.
+fn regarde_d_ici(la_bas: &Board, ici: &Board) -> Board {
+    let Board {
+        id,
+        name,
+        images,
+        annotations,
+        folders,
+        panels,
+        storyboards,
+        zones,
+        viewport: _,
+        bookmarks: _,
+        created_at,
+        updated_at,
+    } = la_bas.clone();
+    Board {
+        id,
+        name,
+        images,
+        annotations,
+        folders,
+        panels,
+        storyboards,
+        zones,
+        viewport: ici.viewport,
+        bookmarks: ici.bookmarks.clone(),
+        created_at,
+        updated_at,
+    }
+}
+
 impl Store {
     /// **Le document devient celui de la salle**, nœud par nœud ; un tableau qui n'est pas encore le sien ensuite, ordre
-    /// compris, est pris entier. Rend combien l'ont été.
+    /// compris, est pris entier — sauf d'où je le regarde. Rend combien l'ont été.
     pub(super) fn devenir_la_salle(&mut self, la_bas: &Project) -> usize {
         self.appliquer_par_le_nom(chemin(&self.project, la_bas));
         let mut entiers = Vec::new();
@@ -23,10 +58,11 @@ impl Store {
             let Some(voulu) = la_bas.boards.iter().find(|b| b.id == ici.id) else {
                 continue;
             };
-            if ici != voulu {
+            let voulu = regarde_d_ici(voulu, ici);
+            if *ici != voulu {
                 let avant = std::mem::replace(ici, voulu.clone());
                 entiers.push(Edit::Board {
-                    slot: Slot::changed(rang, avant, voulu.clone()),
+                    slot: Slot::changed(rang, avant, voulu),
                 });
             }
         }

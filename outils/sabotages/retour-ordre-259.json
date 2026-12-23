@@ -47,8 +47,8 @@
   {
     "nom": "l'ordre de la salle n'est pas pris",
     "fichier": "crates/glucose-core/src/store/revenir/garde.rs",
-    "avant": "            if ici != voulu {",
-    "apres": "            if false && ici != voulu {",
+    "avant": "            if *ici != voulu {",
+    "apres": "            if false && *ici != voulu {",
     "cmd": [
       "cargo",
       "test",
