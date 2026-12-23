@@ -607,3 +607,7 @@ mod trou;
 #[cfg(test)]
 #[path = "participation_rideaux_tests.rs"]
 mod rideaux;
+
+#[cfg(test)]
+#[path = "participation_retour_tests.rs"]
+mod retour_tests;

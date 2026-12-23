@@ -37,7 +37,7 @@ pub(crate) fn racines(boards: &[Board]) -> Vec<String> {
 ///
 /// Un parcours en largeur, et chaque tableau n'est visité qu'une fois : un dossier qui se
 /// contiendrait lui-même ne ferait pas tourner la boucle.
-fn atteints(boards: &[Board], depuis: &[String]) -> HashSet<String> {
+pub(super) fn atteints(boards: &[Board], depuis: &[String]) -> HashSet<String> {
     let mut vus: HashSet<String> = HashSet::new();
     let mut a_voir: Vec<&str> = depuis.iter().map(String::as_str).collect();
     while let Some(id) = a_voir.pop() {

@@ -96,6 +96,7 @@ impl Store {
         let noms = (fusion.conflits.iter()).chain(ecrits.map(|c| &c.0));
         let versions = versions_d_ici(&self.project, &noms.cloned().collect::<Vec<_>>());
         let a_cote = versions.iter().map(|v| v.1.nom().to_string()).collect();
+        let vue = self.project.active_board_id.clone();
         let vers_la_salle = fondre_le_document(&self.project, &la_bas, &self.project).a_envoyer;
         self.appliquer_comme_un_geste(Transaction {
             edits: vers_la_salle,
@@ -105,6 +106,10 @@ impl Store {
         let mut edits = fusion.a_envoyer;
         edits.extend(self.poser_a_cote(versions, &fusion.projet));
         self.appliquer_comme_un_geste(Transaction { edits });
+        // Le tableau regardé, né loin de la salle, s'est retiré puis reposé : on le regarde encore.
+        if self.project.active_board_id != vue {
+            self.set_active_board_id(vue);
+        }
         let rapatries = self.rapatrier_mes_rideaux(&partis);
         entre.then_some(Revenu {
             conflits: fusion.conflits,
@@ -125,7 +130,8 @@ impl Store {
         use super::journal::reste_ici::tableaux_d_ici;
         let ici = tableaux_d_ici(&self.project, self.proprietaire.as_deref());
         let mut partis = std::collections::HashSet::new();
-        for id in &ici {
+        let nes_loin = self.rideaux_nes_loin(&ici, documents);
+        for id in ici.difference(&nes_loin) {
             let Some(local) = self.project.boards.iter().find(|b| b.id == *id) else {
                 continue;
             };
@@ -144,6 +150,34 @@ impl Store {
         let moi = self.proprietaire.as_deref();
         super::rapatrier::mes_fiches_telles_qu_ici(&self.project, moi, documents, &mut partis);
         partis
+    }
+
+    /// **Les tableaux d'ici nés avec leur membrane, loin de la salle** : le geste du retour les pose avec elle, et `Ctrl+Z`
+    /// les retire ensemble. Laissé seul, un tableau que rien n'ouvre n'est plus celui d'un rideau : il partirait.
+    fn rideaux_nes_loin(
+        &self,
+        ici: &std::collections::HashSet<String>,
+        documents: &[&mut Project],
+    ) -> std::collections::HashSet<String> {
+        let connue = |a: &Annotation| {
+            (documents.iter().flat_map(|d| &d.boards)).any(|b| b.annotation(a.id()).is_some())
+        };
+        let nes: Vec<String> = (self.project.boards.iter())
+            .filter(|b| !ici.contains(&b.id))
+            .flat_map(|b| &b.annotations)
+            .filter(|a| !connue(a))
+            .flat_map(|a| match a {
+                Annotation::Membrane { curtains, .. } => curtains.as_slice(),
+                _ => &[],
+            })
+            .filter_map(|c| c.board_id.clone())
+            .collect();
+        let mut nes = super::boards::atteints(&self.project.boards, &nes);
+        nes.retain(|id| ici.contains(id));
+        for b in documents.iter().flat_map(|d| &d.boards) {
+            nes.remove(&b.id);
+        }
+        nes
     }
 
     /// **Les versions d'ici, posées à côté** — sous un nom neuf (celui de ma marque : rien ne s'y

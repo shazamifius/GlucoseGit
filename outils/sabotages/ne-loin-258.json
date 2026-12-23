@@ -1,0 +1,47 @@
+[
+ {
+  "nom": "REVENIR-3 — né loin de la salle, un rideau défait reste, et part",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "in ici.difference(&nes_loin) {",
+  "apres": "in ici.iter().filter(|_| nes_loin.len() < usize::MAX) {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_3_ne_loin"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — au retour, la vue quitte le tableau né loin",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "if self.project.active_board_id != vue {",
+  "apres": "if self.project.active_board_id == vue {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_3_ne_loin"
+  ]
+ },
+ {
+  "nom": "REVENIR-3 — ce qui s'écrit loin de la salle ne part pas",
+  "fichier": "crates/glucose-core/src/store/revenir.rs",
+  "avant": "let mut edits = fusion.a_envoyer;",
+  "apres": "let mut edits = Vec::new();",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "--",
+   "revenir_3_singe"
+  ]
+ }
+]
