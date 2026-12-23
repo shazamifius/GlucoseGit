@@ -121,6 +121,7 @@ impl Ecriture {
             self.noms.retenir(nom, self.gestes);
         }
         self.gestes += 1;
+        self.trace = self.trace.apres(self.gestes, instant, auteur);
         self.a_noter += 1;
         self.scribe.envoyer(Ordre::Geste(Geste {
             instant,

@@ -314,6 +314,7 @@ fn fusion_132_le_souvenir_d_une_version_d_avant_se_lit_noeud_entier() {
         dedans: true,
         lecture: Lecture::ParChamp,
         intact: false,
+        trace: None,
     };
     retenir(&chemin, "doc", Some(&s)).unwrap();
     assert_eq!(

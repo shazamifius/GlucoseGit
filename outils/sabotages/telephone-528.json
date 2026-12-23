@@ -21,8 +21,8 @@
  {
   "nom": "Le canevas rejoint se dit à enregistrer quand rien n'y est écrit",
   "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
-  "avant": "            self.saved_version = self.store.version;\n        }\n        self.retenir_le_canevas_en_cours();",
-  "apres": "            self.saved_version = self.store.version.wrapping_sub(1);\n        }\n        self.retenir_le_canevas_en_cours();",
+  "avant": "            self.saved_version = self.store.version;\n        }\n        // Sa naissance",
+  "apres": "            self.saved_version = self.store.version.wrapping_sub(1);\n        }\n        // Sa naissance",
   "cmd": [
    "bash",
    "outils/borne.sh",

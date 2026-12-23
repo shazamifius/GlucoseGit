@@ -180,13 +180,13 @@ impl GlucoseApp {
             ));
         }
         let instant = now_millis();
+        let ancien = self.disque.ecriture.as_ref().map(|e| e.chemin.clone());
         match self.disque.ecriture.as_ref().map(|e| e.chemin == path) {
             Some(true) => {}
             Some(false) => {
                 // Ce qui attend s'écrit d'abord dans l'ancien fichier : la copie l'emporte.
                 self.consigner();
                 let avant = self.nom_du_document();
-                let partage = self.document_du_canevas();
                 self.disque
                     .ecriture
                     .as_mut()
@@ -194,7 +194,6 @@ impl GlucoseApp {
                     .deplacer(path.to_path_buf(), ecraser)
                     .map_err(echec)?;
                 self.ce_qui_est_pose_suit(&avant, &self.nom_du_document());
-                self.la_salle_suit(partage);
             }
             // Sans écriture, il naîtrait par-dessus ce qui porte ce nom.
             None if !ecraser => {
@@ -205,6 +204,10 @@ impl GlucoseApp {
             None => self
                 .naitre(path.to_path_buf(), false, instant)
                 .map_err(echec)?,
+        }
+        if ancien.as_deref() != Some(path) {
+            let ancien = ancien.map(|p| p.display().to_string());
+            self.la_salle_suit(ancien.as_deref(), path);
         }
         self.consigner();
         let ecriture = self

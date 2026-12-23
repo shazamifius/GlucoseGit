@@ -28,6 +28,8 @@
 
 use crate::agents::json::Json;
 use crate::app::GlucoseApp;
+use crate::persist::ecriture::{trace::Trace, Ecriture};
+use glucose_core::persist::histoire::Ouvert;
 use glucose_core::salle::code::Code;
 use glucose_core::store::journal::par_propriete::Lecture;
 use std::path::Path;
@@ -55,7 +57,18 @@ pub struct Souvenir {
     /// **Rien n'y a été écrit d'ici** (fiche 530) : le quitter ne demande rien. Absent : on ne sait
     /// pas, et l'on demande.
     pub intact: bool,
+    /// **De quoi reconnaître ce document** (🐞 270) : un nom de fichier se reprend. `None` : écrit par
+    /// une version d'avant ; le contenu de la salle en décidera.
+    pub trace: Option<Trace>,
 }
+
+/// Ce qui suit le nom d'un fichier dont un autre a pris la place, dans les souvenirs.
+const DE_COTE: &str = " (mis de côté)";
+
+pub(super) const PAS_LE_MEME: &str =
+    "Un canevas partagé portait ce nom, mais ce document n'est pas lui, ou en est une version plus \
+     ancienne : il n'y est pas entré, et reste à toi seul. Pour retourner dans ce canevas : \
+     « Rejoindre », avec son code.";
 
 /// Tous les souvenirs, par fichier de document. Absent ou illisible : aucun.
 fn tous(fichier: &Path) -> Vec<(String, Json)> {
@@ -80,6 +93,7 @@ pub fn lire(fichier: &Path, document: &str) -> Option<Souvenir> {
             _ => Lecture::NoeudEntier,
         },
         intact: s.get("intact").and_then(Json::as_bool).unwrap_or(false),
+        trace: s.get("trace").and_then(Json::as_str).and_then(Trace::lire),
     })
 }
 
@@ -96,6 +110,10 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
             ("salle", Json::texte(s.salle.clone())),
             ("par_champ", Json::Bool(s.lecture == Lecture::ParChamp)),
             ("intact", Json::Bool(s.intact)),
+            (
+                "trace",
+                Json::texte(s.trace.map_or_else(String::new, |t| t.ecrire())),
+            ),
         ]);
         tous.push((document.to_string(), valeur));
     }
@@ -109,15 +127,34 @@ pub fn retenir(fichier: &Path, document: &str, souvenir: Option<&Souvenir>) -> R
 pub struct Borne {
     pub retenue: u64,
     pub lecture: Lecture,
-    en_vol: Option<(Receiver<Result<(), String>>, u64)>,
+    /// La trace du document tel que le disque le tient à coup sûr.
+    pub trace: Option<Trace>,
+    en_vol: Option<EnVol>,
+}
+
+/// Une synchronisation partie : sa réponse, et ce qu'elle rendra sûr.
+struct EnVol {
+    reponse: Receiver<Result<(), String>>,
+    n: u64,
+    trace: Trace,
 }
 
 impl Borne {
+    /// La même histoire, reprise de zéro : la salle n'est pas celle qu'on a connue ; le document, si.
+    pub(super) fn repartir(&mut self) {
+        let trace = self.trace;
+        *self = Self {
+            trace,
+            ..Self::default()
+        };
+    }
+
     /// Partant de ce numéro, sûr, lu ainsi.
     pub fn depuis((retenue, lecture): (u64, Lecture)) -> Self {
         Self {
             retenue,
             lecture,
+            trace: None,
             en_vol: None,
         }
     }
@@ -164,6 +201,7 @@ impl GlucoseApp {
             dedans: false,
             lecture: Lecture::ParChamp,
             intact: false,
+            trace: None,
         };
         self.retenir_le_canevas(Some((document.display().to_string(), s)));
     }
@@ -191,6 +229,7 @@ impl GlucoseApp {
             dedans: true,
             lecture: cp.borne.lecture,
             intact: self.sans_nom_ni_geste(),
+            trace: self.disque.ecriture.as_ref().map(Ecriture::trace),
         };
         Some((self.document_du_canevas()?, s))
     }
@@ -209,11 +248,77 @@ impl GlucoseApp {
         }
     }
 
-    /// **Le document a changé de fichier : sa salle le suit** (🐞 269, fiche 530). Relié, il la retient en se
-    /// fermant ; mais tant qu'elle ne répond pas, un nom donné à ce moment-là oubliait le code.
-    pub(crate) fn la_salle_suit(&mut self, ancien: Option<String>) {
-        let souvenir = ancien.and_then(|d| lire(&self.disque.canevas, &d));
-        self.retenir_le_canevas(self.document_du_canevas().zip(souvenir));
+    /// **Ce fichier porte maintenant ce que portait l'ancien : sa salle le suit** (🐞 269, fiche 530).
+    /// Relié, un document la retient en se fermant ; mais nommé tant qu'elle ne répond pas, ou
+    /// renommé fermé, il oubliait son code.
+    ///
+    /// **Et rien d'autre n'y reste** (🐞 270) : un nom libéré se reprend (« Canevas 1 »). Un
+    /// document qui n'est dans aucune salle entrait au lancement suivant dans celle de l'ancien.
+    pub(crate) fn la_salle_suit(&mut self, ancien: Option<&str>, nouveau: &Path) {
+        let salle = ancien.and_then(|d| lire(&self.disque.canevas, d));
+        match salle {
+            Some(s) => self.retenir_le_canevas(Some((nouveau.display().to_string(), s))),
+            None => self.oublier_la_salle(nouveau),
+        }
+    }
+
+    /// **Ce fichier est-il le document qu'on a partagé sous ce nom ?** (🐞 270) Demandé à chaque
+    /// ouverture, avant que rien ne parte : remplacé depuis l'explorateur, restauré d'une vieille
+    /// copie, il garde le nom et pas l'histoire. Il n'entre alors dans aucune salle, et Glucose le
+    /// dit. Le code n'est pas jeté : si le vrai revient à sa place, il retrouve sa salle.
+    pub(crate) fn reconnaitre_le_document(&mut self, ouvert: &Ouvert, chemin: &Path) {
+        let document = chemin.display().to_string();
+        let de_cote = format!("{document}{DE_COTE}");
+        let canevas = self.disque.canevas.clone();
+        let le_sien = |s: &Souvenir| s.trace.is_none_or(|t| t.est_dans(ouvert));
+        let mut dire = false;
+        let fait = match lire(&canevas, &document) {
+            Some(s) if le_sien(&s) => return,
+            Some(s) => {
+                dire = s.dedans;
+                retenir(&canevas, &de_cote, Some(&s))
+                    .and_then(|()| retenir(&canevas, &document, None))
+            }
+            None => match lire(&canevas, &de_cote).filter(|s| s.trace.is_some() && le_sien(s)) {
+                Some(s) => retenir(&canevas, &document, Some(&s))
+                    .and_then(|()| retenir(&canevas, &de_cote, None)),
+                None => return,
+            },
+        };
+        if let Err(e) = fait {
+            crate::dire_erreur!("[Glucose] canevas partagé : souvenir pas mis à jour ({e})");
+        }
+        // Une fois de côté seulement : la fenêtre proposait sinon de « Revenir dans sa salle ».
+        if dire {
+            self.montrer_collaborer_avec(Some(PAS_LE_MEME.into()));
+        }
+    }
+
+    /// **Le contenu dit que ce document n'est pas de cette salle** (🐞 270), et son souvenir, d'une
+    /// version d'avant, ne disait rien : on en sort sans y avoir rien mis.
+    pub(super) fn ne_pas_entrer(&mut self) {
+        self.lancement.agents.partage = None;
+        self.ui.porte_ouverte = self.lancement.agents.publique.is_some();
+        if let Some(document) = self.disque.objets.document() {
+            self.oublier_la_salle(&document);
+        }
+        self.montrer_collaborer_avec(Some(PAS_LE_MEME.into()));
+        self.sonder();
+    }
+
+    /// Ce fichier n'est plus dans aucune salle : supprimé, renommé, ou remplacé par un autre.
+    pub(crate) fn oublier_la_salle(&mut self, document: &Path) {
+        let document = document.display().to_string();
+        if lire(&self.disque.canevas, &document).is_none() {
+            return;
+        }
+        if let Err(e) = retenir(&self.disque.canevas, &document, None) {
+            crate::dire_erreur!("[Glucose] canevas partagé : code pas oublié ({e})");
+            self.ui.show_toast_a_lire(format!(
+                "L'ancien partage de ce nom n'a pas pu être oublié : un document qui le reprend \
+                 pourrait y entrer après une relance ({e})"
+            ));
+        }
     }
 
     /// **Le partage commence, revient, ou sa borne monte** : son souvenir dit « dedans », à la borne
@@ -232,6 +337,7 @@ impl GlucoseApp {
             dedans: true,
             lecture: cp.borne.lecture,
             intact: self.sans_nom_ni_geste(),
+            trace: cp.borne.trace,
         };
         self.retenir_le_canevas(self.document_du_canevas().map(|d| (d, s)));
     }
@@ -247,6 +353,11 @@ impl GlucoseApp {
                 return self.dire_l_echec(&e);
             }
             self.saved_version = self.store.version;
+        }
+        // Sa naissance suffit à le reconnaître ; la borne, en montant, en dira plus.
+        let ne = self.disque.ecriture.as_ref().map(Ecriture::naissance);
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.borne.trace = cp.borne.trace.or(ne);
         }
         self.retenir_le_canevas_en_cours();
     }
@@ -299,7 +410,7 @@ impl GlucoseApp {
         let Some(cp) = self.lancement.agents.partage.as_mut() else {
             return;
         };
-        if let Some((reponse, n)) = &cp.borne.en_vol {
+        if let Some(EnVol { reponse, n, trace }) = &cp.borne.en_vol {
             let revenue = match attendre {
                 true => reponse.recv().map_err(|_| TryRecvError::Disconnected),
                 false => reponse.try_recv(),
@@ -308,6 +419,7 @@ impl GlucoseApp {
                 Err(TryRecvError::Empty) => return,
                 Ok(Ok(())) => {
                     cp.borne.retenue = cp.borne.retenue.max(*n);
+                    cp.borne.trace = Some(*trace);
                     cp.borne.en_vol = None;
                     self.retenir_le_canevas_en_cours();
                     return;
@@ -319,13 +431,13 @@ impl GlucoseApp {
             return;
         }
         self.consigner();
-        let reponse = self
-            .disque
-            .ecriture
-            .as_ref()
-            .map(|e| e.synchroniser_plus_tard());
-        if let (Some(r), Some(cp)) = (reponse, self.lancement.agents.partage.as_mut()) {
-            cp.borne.en_vol = Some((r, confirme));
+        let partie = self.disque.ecriture.as_ref().map(|e| EnVol {
+            reponse: e.synchroniser_plus_tard(),
+            n: confirme,
+            trace: e.trace(),
+        });
+        if let (Some(partie), Some(cp)) = (partie, self.lancement.agents.partage.as_mut()) {
+            cp.borne.en_vol = Some(partie);
         }
     }
 
@@ -344,7 +456,7 @@ impl GlucoseApp {
         }
         match Code::lire_le_texte(&souvenir.code) {
             Some(code) if souvenir.dedans => {
-                self.revenir_par_le_code(code, (souvenir.retenu, souvenir.lecture), souvenir.salle);
+                self.revenir_selon(code, souvenir);
             }
             Some(_) => {}
             None => {

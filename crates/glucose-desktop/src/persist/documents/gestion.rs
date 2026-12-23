@@ -157,13 +157,17 @@ impl GlucoseApp {
             crate::persist::atomic::renommer_sans_ecraser(chemin, cible)
                 .map_err(|e| e.to_string())?;
             self.ce_qui_est_pose_suit(&chemin.to_string_lossy(), &cible.to_string_lossy());
+            self.la_salle_suit(Some(&chemin.display().to_string()), cible);
+            self.oublier_la_salle(chemin);
             return Ok(());
         }
         self.changer_le_nom_du_document(cible.to_path_buf());
         if self.project_path.as_deref() != Some(cible) {
             return Err("sa copie n'a pas pu prendre ce nom".into());
         }
-        std::fs::remove_file(chemin).map_err(|e| format!("l'ancien fichier reste : {e}"))
+        std::fs::remove_file(chemin).map_err(|e| format!("l'ancien fichier reste : {e}"))?;
+        self.oublier_la_salle(chemin);
+        Ok(())
     }
 
     /// **Duplique ce document** sous « X copie », rangé à côté.
@@ -183,6 +187,8 @@ impl GlucoseApp {
         let copie = crate::persist::atomic::copier_sous_un_nom_libre(chemin, noms_de_copie(chemin));
         let arrive = match copie {
             Ok(cible) => {
+                // Une copie est à soi : écrite dans la salle de l'original, elle le changerait.
+                self.oublier_la_salle(&cible);
                 self.ce_qui_est_pose_suit(&chemin.to_string_lossy(), &cible.to_string_lossy());
                 format!("« {} » est rangé dans les documents.", nom_de(&cible))
             }
@@ -220,7 +226,10 @@ impl GlucoseApp {
             format!("« {nom} » est encore ouvert : il n'est pas supprimé.")
         } else {
             match std::fs::remove_file(chemin) {
-                Ok(()) => format!("« {nom} » est supprimé."),
+                Ok(()) => {
+                    self.oublier_la_salle(chemin);
+                    format!("« {nom} » est supprimé.")
+                }
                 Err(e) => format!("« {nom} » n'a pas pu être supprimé : {e}"),
             }
         };

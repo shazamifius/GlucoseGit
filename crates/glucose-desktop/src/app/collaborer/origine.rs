@@ -3,7 +3,7 @@
 //! qu'on n'a pas connue, c'est fondre sans passé commun — sinon l'appareil resté en arrière
 //! effacerait ce que l'autre y a mis.
 
-use super::{reprise, Entree};
+use super::Entree;
 use crate::app::GlucoseApp;
 use glucose_core::store::journal::par_propriete::Lecture;
 use glucose_core::store::journal::partage::GestePartage;
@@ -18,7 +18,7 @@ impl GlucoseApp {
         let commun = !connue.is_empty() && connue == trouvee;
         if let Some(cp) = self.lancement.agents.partage.as_mut() {
             if !commun {
-                cp.borne = reprise::Borne::default();
+                cp.borne.repartir();
             }
             cp.salle = trouvee.to_string();
         }

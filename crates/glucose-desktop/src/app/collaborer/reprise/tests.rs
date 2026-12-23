@@ -155,6 +155,7 @@ fn revenir_ferme_proprement_il_revient_depuis_sa_borne() {
         dedans: true,
         lecture: Lecture::ParChamp,
         intact: false,
+        trace: souvenir(&d, &chemin).and_then(|s| s.trace),
     };
     assert_eq!(souvenir(&d, &chemin), Some(attendu.clone()));
     drop(app);
@@ -294,6 +295,7 @@ fn revenir_quitter_garde_le_code_et_partager_y_revient() {
         dedans: false,
         lecture: Lecture::ParChamp,
         intact: false,
+        trace: souvenir(&d, &chemin).and_then(|s| s.trace),
     };
     assert_eq!(
         souvenir(&d, &chemin),

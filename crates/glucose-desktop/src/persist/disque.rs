@@ -457,6 +457,7 @@ impl GlucoseApp {
         let lieu = chemin.clone();
         self.disque.intouchable = None;
         self.disque.abime = Abime::de(ouvert);
+        self.reconnaitre_le_document(ouvert, &chemin);
         let reprise = self.reprendre_l_ecriture(ouvert, chemin, &saisies);
         match reprise {
             Ok((mut e, saisie)) => {

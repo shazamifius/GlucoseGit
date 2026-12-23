@@ -2,6 +2,7 @@
 //! lancement suivant y revient, avec ce qu'on y tapait.
 
 use super::*;
+use crate::app::collaborer::Corps;
 use crate::interactions::text_edit::keys::Command;
 use crate::persist::close::Ensuite;
 use crate::ui::question::Suite;
@@ -174,6 +175,177 @@ fn rejoint_269_un_nom_donne_hors_ligne_garde_la_salle_et_ce_qui_attend() {
         assert_eq!(code_en_cours(&revenu), Some(code), "la même salle");
         let attend = texte_de(&revenu, "m1");
         assert_eq!(attend.as_deref(), Some("une lettre qui attend"));
+    }
+}
+
+/// Un canevas rejoint, écrit, rangé sous « Canevas 1 » comme au téléphone, puis quitté.
+fn range_puis_quitte(d: &Path) -> (GlucoseApp, PathBuf) {
+    let mut app = entre(d);
+    app.ui.documents_ranges = true;
+    app.disque.documents = d.join("documents");
+    noter(&mut app, "m1", "un mot");
+    app.laisser_puis(Ensuite::Ouvrir(d.join("avant.glucose")));
+    let range = d.join("documents/Canevas 1.glucose");
+    assert!(souvenir(d, &range).is_some_and(|s| s.dedans));
+    (app, range)
+}
+
+/// 🐞 269 — **renommé fermé, un document garde sa salle**, et l'ancien nom n'en a plus.
+#[test]
+fn rejoint_269_renommer_un_document_ferme_garde_sa_salle() {
+    let d = dossier("canevas-269-ferme");
+    let (mut app, range) = range_puis_quitte(&d);
+    app.renommer_le_document(&range, "Chez Bob");
+    let cible = d.join("documents/Chez Bob.glucose");
+    assert!(souvenir(&d, &cible).is_some_and(|s| s.dedans));
+    assert_eq!(souvenir(&d, &range), None);
+}
+
+/// 🐞 270 — **un nom libéré n'emmène personne dans la salle de l'ancien** : supprimé ou renommé,
+/// « Canevas 1 » se redonne au document suivant, qui n'est partagé avec personne.
+#[test]
+fn rejoint_270_un_nom_repris_n_entre_pas_dans_la_salle_de_l_ancien() {
+    for supprime in [true, false] {
+        let d = dossier(&format!("canevas-270-{supprime}"));
+        let (mut app, range) = range_puis_quitte(&d);
+        match supprime {
+            true => app.supprimer_le_document(&range),
+            // Effacé par une autre application : rien ne nous l'a dit.
+            false => std::fs::remove_file(&range).unwrap(),
+        }
+        app.ui.question = None;
+        app.adopter_un_document_vierge();
+        noter(&mut app, "p1", "rien qu'à moi");
+        assert!(app.ranger_dans_les_documents());
+        assert_eq!(app.project_path.as_deref(), Some(range.as_path()));
+        image_suivante(&mut app);
+        drop(app);
+        let relance = relancer(&d);
+        assert_eq!(texte_de(&relance, "p1").as_deref(), Some("rien qu'à moi"));
+        assert_eq!(entree(&relance), None, "partagé avec personne");
+    }
+}
+
+/// Un document privé, écrit et fermé : son fichier.
+fn un_document_prive(d: &Path) -> PathBuf {
+    let ailleurs = d.join("ailleurs");
+    std::fs::create_dir_all(&ailleurs).unwrap();
+    let mut app = application(&ailleurs);
+    noter(&mut app, "p1", "rien qu'à moi");
+    let prive = d.join("prive.glucose");
+    app.save_to(prive.clone());
+    image_suivante(&mut app);
+    prive
+}
+
+/// Il n'est dans aucune salle, et rien n'en part ; Glucose le dit.
+fn reste_prive(app: &mut GlucoseApp) {
+    assert_eq!(texte_de(app, "p1").as_deref(), Some("rien qu'à moi"));
+    assert_eq!(entree(app), None, "aucun fil vers la salle");
+    assert!(app.store.partage.is_none());
+    assert!(app.store.prendre_les_sortants().is_empty(), "rien ne part");
+    let (question, _) = app.ui.question.as_ref().expect("Glucose le dit");
+    assert!(question.texte.contains(PAS_LE_MEME), "{}", question.texte);
+    let boutons: Vec<&str> = question.choix.iter().map(|(b, _)| b.as_str()).collect();
+    assert!(boutons.contains(&"Partager ce canevas"), "{boutons:?}");
+}
+
+/// 🐞 270 — **remplacé depuis l'explorateur, un autre document n'entre pas** : ni au lancement, ni
+/// par « Partager », qui ouvre une salle neuve. Le vrai remis à sa place retrouve la sienne.
+#[test]
+fn rejoint_270_un_fichier_remplace_n_entre_pas_et_le_vrai_revient() {
+    let d = dossier("canevas-270-remplace");
+    let (app, range) = range_puis_quitte(&d);
+    drop(app);
+    let vrai = d.join("le-vrai.glucose");
+    std::fs::rename(&range, &vrai).unwrap();
+    std::fs::copy(un_document_prive(&d), &range).unwrap();
+
+    let mut app = lancer(&d);
+    app.open_from(range.clone());
+    app.reprendre_le_canevas_partage();
+    reste_prive(&mut app);
+    app.ui.question = None;
+    let ancien = code_garde(&d, &format!("{}{DE_COTE}", range.display()));
+    app.partager_ce_canevas();
+    assert_eq!(entree(&app), Some(Entree::Partage), "une salle neuve");
+    let neuf = app.code_du_partage();
+    assert!(neuf.is_some() && neuf != ancien, "pas l'ancienne");
+    drop(app);
+
+    std::fs::rename(&vrai, &range).unwrap();
+    let mut app = lancer(&d);
+    app.open_from(range.clone());
+    app.reprendre_le_canevas_partage();
+    assert_eq!(texte_de(&app, "m1").as_deref(), Some("un mot"));
+    assert_ne!(app.code_du_partage(), neuf, "pas la salle de l'autre");
+}
+
+/// 🐞 270 — **une vieille copie remise à la main n'entre pas** : la salle croirait effacé ici tout
+/// ce que cette copie n'a pas encore.
+#[test]
+fn rejoint_270_une_copie_plus_vieille_n_entre_pas() {
+    let d = dossier("canevas-270-vieille");
+    let (mut app, chemin, _) = document_partage(&d);
+    image_suivante(&mut app);
+    let vieille = d.join("vieille");
+    app.disque
+        .ecriture
+        .as_ref()
+        .unwrap()
+        .synchroniser()
+        .unwrap();
+    std::fs::copy(&chemin, &vieille).unwrap();
+    arrive(&mut app, 2, "b0b-1");
+    image_suivante(&mut app);
+    assert!(fermer(&mut app));
+    drop(app);
+    let neuve = d.join("neuve");
+    std::fs::rename(&chemin, &neuve).unwrap();
+    std::fs::rename(&vieille, &chemin).unwrap();
+    assert_eq!(entree(&relancer(&d)), None, "elle s'arrête avant la borne");
+    std::fs::rename(&neuve, &chemin).unwrap();
+    assert_eq!(entree(&relancer(&d)), Some(Entree::Revient), "la vraie");
+}
+
+fn code_garde(d: &Path, document: &str) -> Option<String> {
+    lire(&d.join(FICHIER), document).map(|s| s.code)
+}
+
+/// 🐞 270 — **un souvenir d'une version d'avant n'a pas de trace** : le contenu décide, avant que
+/// rien ne parte. Le document de la salle y revient seul ; un autre, sous son nom, n'entre pas,
+/// même si la salle est vide et qu'il pourrait la remplir.
+#[test]
+fn rejoint_270_sans_trace_le_contenu_decide() {
+    let mut salle = glucose_core::store::Store::new("salle");
+    let t = salle.project.active_board_id.clone();
+    let texte = glucose_core::types::Annotation::text("s1", 0.0, 0.0, "dans la salle");
+    salle.add_annotation(&t, texte);
+    for (prive, vide) in [(false, false), (true, false), (true, true)] {
+        let d = dossier(&format!("canevas-270-avant-{prive}-{vide}"));
+        let (app, range) = range_puis_quitte(&d);
+        drop(app);
+        let fichier = d.join(FICHIER);
+        let document = range.display().to_string();
+        let mut s = lire(&fichier, &document).expect("son souvenir");
+        s.trace = None;
+        retenir(&fichier, &document, Some(&s)).unwrap();
+        if prive {
+            std::fs::copy(un_document_prive(&d), &range).unwrap();
+        }
+        let mut app = lancer(&d);
+        app.open_from(range);
+        app.reprendre_le_canevas_partage();
+        assert_eq!(entree(&app), Some(Entree::Revient), "elle demande la salle");
+        if !vide {
+            let base = Corps::Base(Box::new(salle.project.clone()));
+            app.recueillir(3, "base".into(), Main::Humain, base);
+        }
+        app.revenir_quand_la_salle_est_la(if vide { 0 } else { 3 });
+        match prive {
+            true => reste_prive(&mut app),
+            false => assert_eq!(entree(&app), Some(Entree::Dedans), "le sien y revient seul"),
+        }
     }
 }
 

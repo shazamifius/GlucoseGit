@@ -268,8 +268,8 @@
  {
   "nom": "Un canevas nommé avant que sa salle réponde oublie son code",
   "fichier": "crates/glucose-desktop/src/persist/commands.rs",
-  "avant": "                self.la_salle_suit(partage);\n",
-  "apres": "                let _ = partage;\n",
+  "avant": "            self.la_salle_suit(ancien.as_deref(), path);\n",
+  "apres": "            let _ = ancien;\n",
   "cmd": [
    "bash",
    "outils/borne.sh",
@@ -282,6 +282,139 @@
    "glucose-desktop",
    "--lib",
    "rejoint_269"
+  ]
+ },
+ {
+  "nom": "Un document renommé fermé perd sa salle",
+  "fichier": "crates/glucose-desktop/src/persist/documents/gestion.rs",
+  "avant": "            self.la_salle_suit(Some(&chemin.display().to_string()), cible);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_269"
+  ]
+ },
+ {
+  "nom": "Un nom repris entre dans la salle de l'ancien",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/reprise.rs",
+  "avant": "            None => self.oublier_la_salle(nouveau),",
+  "apres": "            None => {}",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270"
+  ]
+ },
+ {
+  "nom": "Un fichier remplacé est cru sur son nom",
+  "fichier": "crates/glucose-desktop/src/persist/disque.rs",
+  "avant": "        self.reconnaitre_le_document(ouvert, &chemin);\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270"
+  ]
+ },
+ {
+  "nom": "Une copie plus vieille passe pour le document",
+  "fichier": "crates/glucose-desktop/src/persist/ecriture/trace.rs",
+  "avant": "        geste && ouvert",
+  "apres": "        (geste || true) && ouvert",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270"
+  ]
+ },
+ {
+  "nom": "Sans trace, le document entre sans être reconnu",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "        if retour.a_reconnaitre && !self.store",
+  "apres": "        if false && !self.store",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270"
+  ]
+ },
+ {
+  "nom": "Sans trace, il remplit une salle vide",
+  "fichier": "crates/glucose-desktop/src/app/collaborer/revenir.rs",
+  "avant": "            if n == 0 && ecrivain && retour.a_reconnaitre {",
+  "apres": "            if false {",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "rejoint_270"
+  ]
+ },
+ {
+  "nom": "Le nom d'un nœud suffit à reconnaître une salle",
+  "fichier": "crates/glucose-core/src/store/revenir/appartient.rs",
+  "avant": "y.id() == x.id() && dit(y).as_ref() == Some(&t)",
+  "apres": "{ let _ = &t; y.id() == x.id() }",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-core",
+   "--lib",
+   "appartient_270"
   ]
  }
 ]

@@ -43,6 +43,7 @@ mod noms;
 mod reparer;
 mod retenue;
 mod sceller;
+pub mod trace;
 
 use super::objets::Objets;
 use super::scribe::{chemin_de_saisie, Depart, Ordre, Scribe};
@@ -93,6 +94,8 @@ pub struct Ecriture {
     ajuste: Option<Vec<u8>>,
     /// Où l'on regardait, la dernière fois que ce lancement l'a écrit.
     vue_ecrite: Option<Vue>,
+    /// De quoi reconnaître ce document, et jusqu'où il va ([`trace`]).
+    trace: trace::Trace,
 }
 
 impl Ecriture {
@@ -139,6 +142,7 @@ impl Ecriture {
             Scribe::commencer(depart, Arc::clone(objets))?,
             chemin,
             false,
+            trace::Trace::de(ouvert),
         );
         e.gestes = ouvert.gestes.len();
         e.dernier_jalon = ouvert.jalons.last().map(|(apres, _)| *apres);
@@ -173,10 +177,11 @@ impl Ecriture {
             Scribe::commencer(d, Arc::clone(objets))?,
             chemin,
             brouillon,
+            trace::Trace::neuve(instant),
         ))
     }
 
-    fn avec(scribe: Scribe, chemin: PathBuf, brouillon: bool) -> Self {
+    fn avec(scribe: Scribe, chemin: PathBuf, brouillon: bool, trace: trace::Trace) -> Self {
         Self {
             scribe,
             chemin,
@@ -194,6 +199,7 @@ impl Ecriture {
             a_noter: 0,
             ajuste: None,
             vue_ecrite: None,
+            trace,
         }
     }
 

@@ -45,7 +45,7 @@ pub(super) fn document_d_accueil(renderer: &Renderer) -> Store {
     let welcome = text_card(
         &renderer.typography,
         &renderer.math,
-        "welcome-card",
+        glucose_core::store::BIENVENUE,
         0.0,
         0.0,
         bienvenue(cfg!(target_os = "android")),

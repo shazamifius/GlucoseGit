@@ -142,10 +142,7 @@ impl GlucoseApp {
         }
         self.consigner();
         if let Some(document) = self.disque.objets.document() {
-            let document = document.display().to_string();
-            if let Err(e) = super::reprise::retenir(&self.disque.canevas, &document, None) {
-                crate::dire_erreur!("[Glucose] canevas effacé du relais : code pas oublié ({e})");
-            }
+            self.oublier_la_salle(&document);
         }
         self.quitter_le_canevas_partage();
         self.dire_dans_collaborer(ce_qui_s_est_passe(d_ici, entree));

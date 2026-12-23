@@ -7,6 +7,7 @@
 //! d'un document resté dedans, et « Partager » un document qui a sa salle, passent par là.
 
 use super::croisements::ce_qui_n_a_pas_tenu;
+use super::reprise::Souvenir;
 use super::{identite, nouvelle_marque, reprise, CanevasPartage, Entree};
 use super::{PARTAGER, PAS_DE_RESEAU, REJOINDRE, SALLE_VIDE};
 use crate::app::GlucoseApp;
@@ -29,6 +30,8 @@ pub struct Retour {
     /// La salle qu'on a connue, et celle qu'on trouve : le nom de la lettre de leur base.
     connue: String,
     trouvee: String,
+    /// Le souvenir ne disait pas de quel document il parle : le contenu en décidera (🐞 270).
+    a_reconnaitre: bool,
     base: Option<Project>,
     gestes: Vec<(u64, GestePartage)>,
     /// L'auteur de chaque geste, par son numéro : qui a remplacé un champ croisé (fiche 369).
@@ -61,6 +64,7 @@ impl GlucoseApp {
             retenu,
             connue,
             trouvee: String::new(),
+            a_reconnaitre: false,
             base: None,
             gestes: Vec::new(),
             auteurs: Vec::new(),
@@ -72,6 +76,21 @@ impl GlucoseApp {
             "[Glucose] canevas partagé : revient dans sa salle (au moins au n° {})",
             retenu.0
         );
+        true
+    }
+
+    /// **Y revenir comme ce souvenir le dit** : sa borne, sa salle, et de quel document il parle.
+    pub(super) fn revenir_selon(&mut self, code: Code, s: Souvenir) -> bool {
+        if !self.revenir_par_le_code(code, (s.retenu, s.lecture), s.salle) {
+            return false;
+        }
+        if let Some(cp) = self.lancement.agents.partage.as_mut() {
+            cp.borne.trace = s.trace;
+            if let Some(r) = cp.retour.as_mut() {
+                r.a_reconnaitre = s.trace.is_none();
+            }
+        }
+        self.retenir_le_canevas_en_cours();
         true
     }
 
@@ -105,17 +124,13 @@ impl GlucoseApp {
     /// **« Partager » un document qui a sa salle** (fiche 146 § 4, le 1) : il y revient, sous les
     /// mêmes codes, au lieu d'en ouvrir une seconde. Rend `false` s'il n'en a pas.
     pub(super) fn revenir_dans_sa_salle(&mut self) -> bool {
-        let souvenir = self.salle_du_document().and_then(|s| {
-            Some((
-                Code::lire_le_texte(&s.code)?,
-                (s.retenu, s.lecture),
-                s.salle,
-            ))
-        });
-        let Some((code, retenu, salle)) = souvenir else {
+        let souvenir = self
+            .salle_du_document()
+            .and_then(|s| Some((Code::lire_le_texte(&s.code)?, s)));
+        let Some((code, souvenir)) = souvenir else {
             return false;
         };
-        let note = if self.revenir_par_le_code(code, retenu, salle) {
+        let note = if self.revenir_selon(code, souvenir) {
             REVENU
         } else {
             PAS_DE_RESEAU
@@ -183,6 +198,9 @@ impl GlucoseApp {
             // 🐞 42 : la salle est VIDE (un autre serveur, une salle effacée) et ce fichier a le
             // droit d'écrire : il la remplit, comme au premier partage. Sans cela, tous attendent
             // « le canevas arrive » pour toujours. Un lecteur, lui, attend : il ne peut rien donner.
+            if n == 0 && ecrivain && retour.a_reconnaitre {
+                return self.ne_pas_entrer();
+            }
             if n == 0 && ecrivain {
                 return self.redonner_le_canevas_a_la_salle(&marque);
             }
@@ -197,6 +215,9 @@ impl GlucoseApp {
             gestes: &retour.gestes,
             n,
         };
+        if retour.a_reconnaitre && !self.store.vient_de_cette_salle(&salle, retour.retenu) {
+            return self.ne_pas_entrer();
+        }
         let commun = self.reconnaitre_la_salle(&retour.connue, &retour.trouvee);
         let retenu = commun.then_some(retour.retenu);
         let rendu = (self.store).revenir_dans_la_salle(salle, retenu, &marque, ecrivain);

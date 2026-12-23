@@ -7,6 +7,7 @@
 //! devient mon geste**, qui part comme les autres et se défait par `Ctrl+Z`. Le document montré est
 //! alors exactement *la salle, plus mes gestes en attente* (CLIENT-1).
 
+pub(super) mod appartient;
 mod garde;
 
 use super::images::ECART_D_UNE_COPIE;
