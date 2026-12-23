@@ -169,11 +169,29 @@ impl Confie {
     }
 
     /// **Confie les titres des membranes** (TITRE-3) : leurs poses, et leurs composants, qui
-    /// savent se rendre quand la carte ne connaît pas leur clé.
-    pub fn confier_les_titres(&mut self, titres: Vec<crate::renderer::composants::Composant>) {
-        for c in titres {
-            self.titres.push((&c).into());
-            self.composants.push(c);
+    /// savent se rendre quand la carte ne connaît pas leur clé. Celui qui dépasse la fenêtre donne ses
+    /// formes, à son rang parmi eux, et sa texture se prépare pour quand il y retiendra.
+    pub fn confier_les_titres(&mut self, titres: Vec<crate::renderer::composants::Pieces>) {
+        use crate::present::formes_gpu::{Suite, Tranche};
+        for pieces in titres {
+            if let Some(c) = pieces.posee {
+                self.titres.push((&c).into());
+                self.composants.push(c);
+            }
+            if !pieces.formes.is_empty() {
+                let debut = self.formes.primitives.len();
+                self.formes.primitives.extend(pieces.formes);
+                self.formes.suites.push(Suite {
+                    tranche: Tranche::Titres,
+                    avant: self.titres.len(),
+                    primitives: debut..self.formes.primitives.len(),
+                    tient_la_place: false,
+                });
+            }
+            if let Some(c) = pieces.a_preparer {
+                self.a_preparer.push((&c).into());
+                self.composants.push(c);
+            }
         }
     }
 

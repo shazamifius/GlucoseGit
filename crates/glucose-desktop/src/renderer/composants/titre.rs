@@ -23,15 +23,21 @@
 //! # Ce qui reste au processeur
 //!
 //! Le titre **qu'on écrit** (sa sélection et son curseur bougent à chaque frappe, et il passe
-//! au-dessus des autres), et celui dont la texture **dépasserait la fenêtre** — de très près
-//! d'une très grande membrane : une texture plus grande que l'écran coûterait des pixels que
-//! personne ne voit. La règle ([`titre_par_la_carte`]) ne dépend que de la vue et de la
+//! au-dessus des autres). La règle ([`tient_dans_la_fenetre`]) ne dépend que de la vue et de la
 //! fenêtre : la couche du dessous et la récolte la lisent pareil, et un titre se dessine donc
 //! une fois, jamais zéro ni deux.
+//!
+//! # Plus grand que la fenêtre, il se dessine en formes
+//!
+//! Sa texture entière coûterait des pixels que personne ne voit. Il restait au processeur, qui
+//! refaisait ses lettres et leurs huit copies à chaque image d'un zoom : jusqu'à 10 ms de l'image
+//! à lui seul, de près d'une grande membrane. La carte le dessine maintenant depuis ses contours,
+//! comme une carte de texte plus grande que l'écran ([`super::formes`]).
 
 use super::contenu::Contenu;
-use super::{palier_dyadique, Composant, Regime};
+use super::{palier_dyadique, Composant, Pieces, Regime};
 use crate::renderer::scale::WorldScale;
+use crate::renderer::vectoriel::{Releve, Vectoriel};
 use crate::renderer::PaintKit;
 use crate::typography::{Face, TextStyle};
 use std::sync::Arc;
@@ -75,13 +81,13 @@ pub(crate) fn mesures_du_monde(
     loi.map(|v| v * ajuste)
 }
 
-/// **Le titre se pose-t-il par la carte graphique ?** (TITRE-3) — vrai si sa texture tient dans
-/// la fenêtre à la plus grande échelle où elle peut se rendre dans cette vue : l'exacte, ou son
-/// palier en mouvement. Le titre qu'on écrit n'y passe jamais : l'appelant l'écarte.
+/// **La texture de ce titre tient-elle dans la fenêtre ?** (TITRE-3) — à la plus grande échelle où
+/// elle peut se rendre dans cette vue : l'exacte, ou son palier en mouvement. Sinon, il se dessine
+/// en formes. Le titre qu'on écrit n'est ni l'un ni l'autre : l'appelant l'écarte.
 ///
 /// Une fonction de la vue et de la fenêtre seules : la couche du dessous, qui dessine ce que la
 /// carte ne pose pas, et la récolte, qui confie le reste, ne peuvent pas répondre autrement.
-pub(in crate::renderer) fn titre_par_la_carte(
+pub(in crate::renderer) fn tient_dans_la_fenetre(
     kit: PaintKit<'_>,
     (texte, corps): (&str, f32),
     vue: f64,
@@ -132,6 +138,40 @@ impl Regime {
             (phase, self.sur_l_ecran(pose)),
             (d - g, b - h, 0.0),
         )
+    }
+}
+
+impl Regime {
+    /// **Un titre plus grand que la fenêtre** : ses lettres et leur contour en formes, à l'échelle
+    /// exacte de la vue, là où la voie processeur les écrit ; et sa texture au plus haut palier qui
+    /// tient dans la fenêtre, à préparer pour quand on s'éloignera.
+    pub(in crate::renderer) fn titre_en_formes(
+        &self,
+        kit: PaintKit<'_>,
+        t: &TitreDuMonde<'_>,
+    ) -> Pieces {
+        let s = WorldScale::new(self.vue.scale, self.densite);
+        let (sx, sy) = self.vue.vers_l_ecran((t.coin.0, t.coin.1));
+        let [corps, retrait, elevation] = t.mesures;
+        let plume = (sx as f32 + s.world(retrait), sy as f32 - s.world(elevation));
+        let (r, g, b) = t.teintes.0;
+        let style = TextStyle {
+            size: s.world(corps),
+            color: Color::from_rgba8(r, g, b, 255),
+            face: Face::Bold,
+        };
+        let mut releve = Releve::nouveau((self.ecran.0 as f32, self.ecran.1 as f32));
+        releve.texte_detoure(kit.typography, plume, t.texte, (style, t.teintes.1));
+        let mesure = |echelle: f64| {
+            let (g, h, d, b) =
+                (kit.typography).encre_detouree(t.texte, corps_a(corps, echelle), Face::Bold);
+            (d - g, b - h, 0.0)
+        };
+        Pieces {
+            posee: None,
+            formes: releve.primitives,
+            a_preparer: self.repli(&self.titre(kit, t), (0.0, 0.0), &mesure),
+        }
     }
 }
 

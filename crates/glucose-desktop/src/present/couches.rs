@@ -472,12 +472,8 @@ pub fn composer(encodeur: &mut wgpu::CommandEncoder, cible: &wgpu::TextureView, 
     // puis la couche du dessous — les poignées, les réglettes, les titres qu'elle seule porte
     // (TITRE-3).
     let retenues = temps.retenues;
-    let titres = &temps.titres;
-    temps.scene.poser(
-        &mut passe,
-        retenues,
-        retenues.avant(titres.start)..retenues.avant(titres.end),
-    );
+    let titres = temps.titres.clone();
+    poser_une_tranche(&mut passe, &temps, (Tranche::Titres, titres));
     temps
         .couches
         .poser_le_dessous(&mut passe, !temps.fond.a_peindre());

@@ -22,7 +22,7 @@ mod champs;
 mod saisie;
 
 use crate::params::ViewPass;
-use crate::renderer::composants::{titre, Composant, Regime};
+use crate::renderer::composants::{titre, Pieces, Regime};
 use crate::renderer::domain::{draw_domain_gauge, gauge_width};
 use crate::renderer::handles::draw_resize_handles;
 use crate::renderer::pass::Clip;
@@ -252,46 +252,70 @@ impl<'a> MembraneVue<'a> {
         ))
     }
 
-    /// **Son titre se pose-t-il par la carte graphique ?** (TITRE-3) — jamais celui qu'on écrit.
-    fn titre_par_la_carte(&self, kit: PaintKit<'_>, fenetre: (u32, u32)) -> bool {
-        self.saisie.is_none()
-            && self
-                .titre_du_monde(kit)
-                .is_some_and(|(texte, [corps, ..])| {
-                    titre::titre_par_la_carte(kit, (texte, corps), self.vue, fenetre)
-                })
+    /// **Qui pose son titre ?** (TITRE-3) — le processeur, celui qu'on écrit. Et celui qui dépasse la
+    /// fenêtre pendant que la frise l'estompe : ses lettres et leur contour, chacun à demi effacé, se
+    /// verraient l'un à travers l'autre. `None` : il n'en a pas.
+    fn lieu_du_titre(&self, kit: PaintKit<'_>, fenetre: (u32, u32)) -> Option<LieuDuTitre> {
+        let (texte, [corps, ..]) = self.titre_du_monde(kit)?;
+        Some(if self.saisie.is_some() {
+            LieuDuTitre::Processeur
+        } else if titre::tient_dans_la_fenetre(kit, (texte, corps), self.vue, fenetre) {
+            LieuDuTitre::Texture
+        } else if self.presence < 1.0 {
+            LieuDuTitre::Processeur
+        } else {
+            LieuDuTitre::Formes
+        })
     }
 }
 
+/// Qui pose le titre d'une membrane, sur la voie graphique.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LieuDuTitre {
+    /// La carte graphique, par sa texture.
+    Texture,
+    /// La carte graphique, depuis ses contours : il est plus grand que la fenêtre.
+    Formes,
+    /// La couche du dessous.
+    Processeur,
+}
+
 /// **Les titres que la carte graphique pose** (TITRE-3), dans l'ordre des membranes : la
-/// texture de chacun, sous les photos, juste après les frontières des régions. Ceux qu'elle ne
-/// pose pas — celui qu'on écrit, ceux qui dépasseraient la fenêtre — restent dans la couche du
-/// dessous ([`draw_membrane_ornaments`]).
+/// texture de chacun, ou ses formes s'il dépasse la fenêtre, sous les photos, juste après les
+/// frontières des régions. Celui qu'elle ne pose pas ([`LieuDuTitre`]) reste dans la couche du dessous
+/// ([`draw_membrane_ornaments`]).
 pub(in crate::renderer) fn titres_par_la_carte(
     (kit, regime): (PaintKit<'_>, &Regime),
     store_et_saisie: (&Store, Option<&TextEditSession>),
     pass: ViewPass<'_>,
     fenetre: (u32, u32),
-) -> Vec<Composant> {
+) -> Vec<Pieces> {
     let taille = (fenetre.0 as f32, fenetre.1 as f32);
     membranes_visibles(store_et_saisie, pass, taille)
         .iter()
-        .filter(|m| m.titre_par_la_carte(kit, fenetre))
         .filter_map(|m| {
+            let lieu = m.lieu_du_titre(kit, fenetre)?;
             let (texte, mesures) = m.titre_du_monde(kit)?;
-            let mut titre = regime.titre(
-                kit,
-                &titre::TitreDuMonde {
-                    membrane: m.id,
-                    texte,
-                    coin: m.origine,
-                    mesures,
-                    teintes: (m.teinte, kit.theme.bg_canvas),
-                },
-            );
-            // Le titre s'estompe avec sa membrane (ESTOMPE-1).
-            titre.pose.opacite = m.presence;
-            Some(titre)
+            let du_monde = titre::TitreDuMonde {
+                membrane: m.id,
+                texte,
+                coin: m.origine,
+                mesures,
+                teintes: (m.teinte, kit.theme.bg_canvas),
+            };
+            match lieu {
+                LieuDuTitre::Processeur => None,
+                LieuDuTitre::Formes => Some(regime.titre_en_formes(kit, &du_monde)),
+                LieuDuTitre::Texture => {
+                    let mut titre = regime.titre(kit, &du_monde);
+                    // Le titre s'estompe avec sa membrane (ESTOMPE-1).
+                    titre.pose.opacite = m.presence;
+                    Some(Pieces {
+                        posee: Some(titre),
+                        ..Pieces::default()
+                    })
+                }
+            }
         })
         .collect()
 }
@@ -456,7 +480,10 @@ pub(in crate::renderer) fn draw_membrane_ornaments(
     let membranes = membranes_visibles(store_et_saisie, pass, taille);
     let mut encre = false;
     let ecrits = membranes.iter().filter(|m| m.saisie.is_none());
-    for m in ecrits.filter(|m| !(par_la_carte && m.titre_par_la_carte(kit, fenetre))) {
+    let ici = |m: &&MembraneVue<'_>| {
+        !par_la_carte || m.lieu_du_titre(kit, fenetre) == Some(LieuDuTitre::Processeur)
+    };
+    for m in ecrits.filter(ici) {
         encre |= poser_le_titre(kit, pixmap, m);
     }
     for m in membranes.iter().filter(|m| m.saisie.is_some()) {

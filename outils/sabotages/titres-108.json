@@ -2,8 +2,8 @@
  {
   "nom": "Les titres ni posés par la carte ni écrits",
   "fichier": "crates/glucose-desktop/src/renderer/voies/confie.rs",
-  "avant": "        for c in titres {",
-  "apres": "        for c in titres.into_iter().take(0) {",
+  "avant": "        for pieces in titres {",
+  "apres": "        for pieces in titres.into_iter().take(0) {",
   "cmd": [
    "cargo",
    "test",
@@ -20,8 +20,8 @@
  {
   "nom": "Les titres écrits aussi dans la couche du dessous",
   "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
-  "avant": "    for m in ecrits.filter(|m| !(par_la_carte && m.titre_par_la_carte(kit, fenetre))) {",
-  "apres": "    for m in ecrits.filter(|m| par_la_carte || !m.titre_par_la_carte(kit, fenetre)) {",
+  "avant": "    for m in ecrits.filter(ici) {",
+  "apres": "    for m in ecrits.filter(|m| ici(m) || par_la_carte) {",
   "cmd": [
    "cargo",
    "test",
@@ -40,13 +40,13 @@
   "remplacements": [
    {
     "fichier": "crates/glucose-desktop/src/present/couches.rs",
-    "avant": "    let retenues = temps.retenues;\n    let titres = &temps.titres;\n    temps.scene.poser(\n        &mut passe,\n        retenues,\n        retenues.avant(titres.start)..retenues.avant(titres.end),\n    );\n",
-    "apres": "    let retenues = temps.retenues;\n    let titres = &temps.titres;\n"
+    "avant": "    poser_une_tranche(&mut passe, &temps, (Tranche::Titres, titres));\n",
+    "apres": ""
    },
    {
     "fichier": "crates/glucose-desktop/src/present/couches.rs",
     "avant": "    poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));\n",
-    "apres": "    poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));\n    temps.scene.poser(\n        &mut passe,\n        retenues,\n        retenues.avant(titres.start)..retenues.avant(titres.end),\n    );\n"
+    "apres": "    poser_une_tranche(&mut passe, &temps, (Tranche::Photos, 0..temps.photos));\n    poser_une_tranche(&mut passe, &temps, (Tranche::Titres, titres));\n"
    }
   ],
   "cmd": [
@@ -63,17 +63,25 @@
   ]
  },
  {
-    "nom": "L'ajustement mesuré à l'écran",
-    "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
-    "avant": "let taille = (self.monde.width, self.monde.height);",
-    "apres": "let taille = (\n            self.scale.world(self.monde.width as _) as _,\n            self.monde.height,\n        );",
-    "cmd": ["cargo", "test", "-p", "glucose-desktop", "--lib", "--", "titre"]
-  },
+  "nom": "L'ajustement mesuré à l'écran",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+  "avant": "let taille = (self.monde.width, self.monde.height);",
+  "apres": "let taille = (\n            self.scale.world(self.monde.width as _) as _,\n            self.monde.height,\n        );",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "titre"
+  ]
+ },
  {
   "nom": "Le titre qu'on écrit posé par la carte",
   "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
-  "avant": "        self.saisie.is_none()\n            && self\n",
-  "apres": "        self.saisie.is_none() == self.saisie.is_none()\n            && self\n",
+  "avant": "        Some(if self.saisie.is_some() {",
+  "apres": "        Some(if self.saisie.is_some() && fenetre.0 == 0 {",
   "cmd": [
    "cargo",
    "test",

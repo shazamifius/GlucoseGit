@@ -286,9 +286,9 @@
  },
  {
   "nom": "le titre d'une membrane sans detourage",
-  "fichier": "crates/glucose-desktop/src/renderer/svg/glyphes.rs",
-  "avant": "        for (dx, dy) in DETOURAGE {\n            self.texte(typographie, (x + dx, y + dy), texte, dessous);\n        }\n",
-  "apres": "        let _ = (DETOURAGE, dessous);\n",
+  "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",
+  "avant": "        for (dx, dy) in DETOURAGE {",
+  "apres": "        for (dx, dy) in DETOURAGE.into_iter().take(0) {",
   "cmd": [
    "cargo",
    "test",

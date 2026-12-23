@@ -1,0 +1,98 @@
+[
+ {
+  "nom": "un titre plus grand que la fenêtre reste au processeur",
+  "fichier": "crates/glucose-desktop/src/renderer/scene/membranes.rs",
+  "avant": "        } else if self.presence < 1.0 {",
+  "apres": "        } else if self.presence < 2.0 {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "titre_3"
+  ]
+ },
+ {
+  "nom": "les titres en formes ne se posent pas",
+  "fichier": "crates/glucose-desktop/src/present/couches.rs",
+  "avant": "        if suite.tranche != tranche {",
+  "apres": "        if suite.tranche != tranche || tranche == Tranche::Titres {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "titre_3"
+  ]
+ },
+ {
+  "nom": "le contour d'un émoji garde ses couleurs",
+  "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",
+  "avant": "couche.couleur.is_some() && !silhouette",
+  "apres": "couche.couleur.is_some() && (!silhouette || true)",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "titre_3"
+  ]
+ },
+ {
+  "nom": "un grand titre n'a plus de contour",
+  "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",
+  "avant": "            self.ecrire(typographie, (x + dx, y + dy), texte, (dessous, true));",
+  "apres": "            let _ = (dx, dy, dessous);",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "titre_3"
+  ]
+ },
+ {
+  "nom": "la texture d'un grand titre ne se prépare plus",
+  "fichier": "crates/glucose-desktop/src/renderer/composants/titre.rs",
+  "avant": "            a_preparer: self.repli(&self.titre(kit, t), (0.0, 0.0), &mesure),",
+  "apres": "            a_preparer: self.repli(&self.titre(kit, t), (0.0, 0.0), &mesure).filter(|_| false),",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "titre_3"
+  ]
+ },
+ {
+  "nom": "un grand titre passe au-dessus du petit",
+  "fichier": "crates/glucose-desktop/src/renderer/voies/confie.rs",
+  "avant": "                    avant: self.titres.len(),",
+  "apres": "                    avant: self.titres.len() + 1,",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--test",
+   "voies_suite",
+   "--",
+   "titre_3"
+  ]
+ }
+]

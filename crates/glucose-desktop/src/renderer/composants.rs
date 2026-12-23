@@ -57,9 +57,8 @@
 //!   la couche du dessus, donc au-dessus de tout ; il se pose maintenant **à son rang**, et
 //!   l'écart d'ordre de la fiche 22 § 5.1 n'existe plus.
 //!
-//! * **Le titre d'une membrane** (TITRE-3, fiche 108), sauf celui qu'on écrit et celui qui
-//!   dépasserait la fenêtre : il se pose sous les photos, juste après les frontières des
-//!   régions ([`titre`]).
+//! * **Le titre d'une membrane** (TITRE-3, fiche 108), sauf celui qu'on écrit : il se
+//!   pose sous les photos, juste après les frontières des régions ([`titre`]).
 //!
 //! Ce qui ne l'est pas : les **ornements** — poignées, réglette de domaines — qui sont des
 //! affordances en pixels écran, pas du contenu : ils restent dans la couche du dessus, comme

@@ -2018,6 +2018,50 @@ fn test_titre_3_la_carte_pose_le_titre_et_la_couche_du_dessous_reste_vide() {
     assert!(encre(&dessous) > 0, "il s'écrit dans la couche du dessous");
 }
 
+/// **TITRE-3 — un titre plus grand que la fenêtre se dessine en formes** : la couche du dessous reste
+/// vide, et l'image est celle du processeur — l'insecte et son contour compris, à une taille où les
+/// lettres se posent et à une où elles se tracent. Le titre d'une petite membrane, qui tient, reste une
+/// texture, posée au-dessus de lui.
+#[test]
+fn test_titre_3_un_titre_plus_grand_que_la_fenetre_se_dessine_en_formes() {
+    use glucose_desktop::present::formes_gpu::Tranche;
+    let taille = (800u32, 600u32);
+    for (echelle, coin) in [(1.6, (-90.3, 300.4)), (4.0, (-1000.7, 420.6))] {
+        let vue = glucose_core::types::Viewport {
+            x: coin.0,
+            y: coin.1,
+            scale: echelle,
+        };
+        let titre = "🐞 Tes problèmes, une bulle chacun";
+        let mut store = document_titre(titre, (3000.0, 1200.0), vue, None);
+        let board = store.project.active_board_id.clone();
+        let mut petite = glucose_core::types::Annotation::membrane("p", 300.0, 40.0, 60.0, 40.0);
+        if let glucose_core::types::Annotation::Membrane { text, .. } = &mut petite {
+            *text = Some("Ici".to_string());
+        }
+        store.add_annotation(&board, petite);
+        store.clear_selection();
+        let (_, dessous, _, confie) = les_deux_couches(taille, &store);
+        assert_eq!(encre(&dessous), 0, "×{echelle} : rien au processeur");
+        assert_eq!(confie.titres.len(), 1, "×{echelle} : le petit titre");
+        let suites = confie.formes.suites.iter();
+        let titres: Vec<_> = suites.filter(|s| s.tranche == Tranche::Titres).collect();
+        assert_eq!(titres.len(), 1, "×{echelle} : le grand titre");
+        assert_eq!(titres[0].avant, 0, "×{echelle} : sous le petit");
+        assert_eq!(
+            confie.a_preparer.len(),
+            1,
+            "×{echelle} : sa texture se prépare"
+        );
+        let Some(carte) = par_la_carte(taille, &store) else {
+            eprintln!("aucune carte utilisable : epreuve sautee");
+            return;
+        };
+        let processeur = par_le_processeur(taille, &store);
+        slug_1(&format!("un titre à ×{echelle}"), &processeur, &carte);
+    }
+}
+
 /// **TITRE-3 — une photo passe sur un titre, sur les deux voies** : les titres se posent sous les
 /// photos, juste après les frontières, comme le processeur les écrit. Le contrepoint dans la même
 /// épreuve : sans la photo, son rectangle porte bien le bleu du titre.

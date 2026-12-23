@@ -64,8 +64,8 @@ impl Composant {
                 let at = (cx as f32 - taille.0 / 2.0, cy as f32 - taille.1 / 2.0);
                 cadre_manquant_en_vecteurs(kit, &mut releve, (at, taille), (cadre, *rotation));
             }
-            // Un titre qui dépasserait la fenêtre ne devient pas un composant : il reste au
-            // processeur (TITRE-3). Il n'a donc jamais de formes.
+            // Un titre plus grand que la fenêtre relève ses formes lui-même : il lui faut la place de
+            // sa membrane (`Regime::titre_en_formes`).
             Contenu::Titre { .. } => {}
         }
         releve.primitives

@@ -82,8 +82,8 @@
   {
     "nom": "EMOJI-2 — le SVG pose les couches à l'encre de la ligne",
     "fichier": "crates/glucose-desktop/src/renderer/vectoriel.rs",
-    "avant": "                if couche.couleur.is_some() {",
-    "apres": "                if couche.couleur.is_none() && false {",
+    "avant": "                if couche.couleur.is_some() && !silhouette {",
+    "apres": "                if couche.couleur.is_none() && !silhouette && false {",
     "cmd": [
       "cargo",
       "test",

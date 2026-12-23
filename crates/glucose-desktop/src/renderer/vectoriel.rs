@@ -22,7 +22,7 @@ mod releve;
 pub(crate) use releve::Releve;
 
 use super::svg::{couleur, echapper, hex, n, rayon_tenu, Svg};
-use crate::typography::{clamp_font_size, Police, TextStyle, Typography};
+use crate::typography::{clamp_font_size, Police, TextStyle, Typography, DETOURAGE};
 use glucose_core::membrane_forme::Arrondi;
 use glucose_math::Forme;
 use std::fmt::Write as _;
@@ -90,6 +90,37 @@ pub(crate) trait Vectoriel {
         texte: &str,
         style: TextStyle,
     ) {
+        self.ecrire(typographie, (x, y), texte, (style, false));
+    }
+
+    /// **Un texte détouré** : ses huit copies de la teinte du contour ([`DETOURAGE`]), puis lui — le
+    /// titre d'une membrane, lisible sur ce qu'il chevauche, comme au canevas. Un émoji y met sa
+    /// silhouette, comme son halo sur le canevas : ses couleurs répétées bavaient autour de lui.
+    fn texte_detoure(
+        &mut self,
+        typographie: &Typography,
+        (x, y): (f32, f32),
+        texte: &str,
+        (style, contour): (TextStyle, Color),
+    ) {
+        let dessous = TextStyle {
+            color: contour,
+            ..style
+        };
+        for (dx, dy) in DETOURAGE {
+            self.ecrire(typographie, (x + dx, y + dy), texte, (dessous, true));
+        }
+        self.texte(typographie, (x, y), texte, style);
+    }
+
+    /// Le texte, lettre par lettre ; en `silhouette`, chaque couche d'un émoji prend l'encre de la ligne.
+    fn ecrire(
+        &mut self,
+        typographie: &Typography,
+        (x, y): (f32, f32),
+        texte: &str,
+        (style, silhouette): (TextStyle, bool),
+    ) {
         if self.a_des_pixels() && style.size < crate::typography::LETTRE_LISIBLE {
             if let (Some((f, c)), _) = typographie.gris_d_un_texte(texte, (x, y), style) {
                 let boite = (f.gauche, f.haut, f.droite - f.gauche, f.bas - f.haut);
@@ -114,7 +145,7 @@ pub(crate) trait Vectoriel {
             for couche in typographie.couches(ch, style.face).iter() {
                 let (rang, indice) = couche.glyphe;
                 let glyphe = ((polices[rang], indice), (plume, y + corps), corps);
-                if couche.couleur.is_some() {
+                if couche.couleur.is_some() && !silhouette {
                     self.groupe("", couche.sur(style.color));
                     self.glyphe(glyphe.0, glyphe.1, glyphe.2);
                     self.fin_du_groupe();

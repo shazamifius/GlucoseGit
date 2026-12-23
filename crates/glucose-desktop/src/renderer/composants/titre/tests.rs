@@ -3,7 +3,7 @@
 //! ne change pas pendant un zoom.
 
 use super::super::Regime;
-use super::{titre_par_la_carte, TitreDuMonde};
+use super::{tient_dans_la_fenetre, TitreDuMonde};
 use crate::renderer::scale::WorldScale;
 use crate::renderer::{Regard, Renderer};
 use crate::typography::{Face, TextStyle};
@@ -227,22 +227,22 @@ fn titre_3_sa_cle_ne_change_pas_pendant_un_zoom() {
 }
 
 /// **TITRE-3 — un titre se pose par la carte s'il tient dans la fenêtre au plus grand palier**
-/// où il peut se rendre ; sinon, il reste au processeur.
+/// où il peut se rendre ; sinon, il se dessine en formes.
 #[test]
-fn titre_3_un_titre_plus_grand_que_la_fenetre_reste_au_processeur() {
+fn titre_3_un_titre_tient_dans_la_fenetre_au_plus_grand_palier() {
     let renderer = Renderer::new();
     let kit = renderer.kit();
     let titre = ("Hydrologie", 16.0);
-    assert!(titre_par_la_carte(kit, titre, 1.0, TAILLE));
+    assert!(tient_dans_la_fenetre(kit, titre, 1.0, TAILLE));
     // À ×64, ses lettres font mille pixels : sa texture ne tient pas dans la fenêtre.
-    assert!(!titre_par_la_carte(kit, titre, 64.0, TAILLE));
+    assert!(!tient_dans_la_fenetre(kit, titre, 64.0, TAILLE));
     // Le palier compte : à ×1,45, il se rend en mouvement au palier ×2, plus grand que la vue.
     let (largeur, _) = kit
         .typography
         .measure_text("Hydrologie", 16.0 * 1.45, Face::Bold);
     let juste = ((largeur + 30.0) as u32, TAILLE.1);
     assert!(
-        !titre_par_la_carte(kit, titre, 1.45, juste),
+        !tient_dans_la_fenetre(kit, titre, 1.45, juste),
         "sa texture au palier ×2 dépasse une fenêtre où il tient à ×1,45"
     );
 }

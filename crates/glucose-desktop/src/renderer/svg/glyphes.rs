@@ -21,7 +21,7 @@
 
 use super::{n, Svg};
 use crate::renderer::vectoriel::Vectoriel;
-use crate::typography::{Police, TextStyle, Typography, DETOURAGE};
+use crate::typography::{Police, TextStyle, Typography};
 use std::fmt::Write as _;
 
 /// Le contour d'un glyphe, écrit en commandes de chemin dans les unités de sa police — l'axe
@@ -124,17 +124,10 @@ impl Svg {
     pub fn texte_detoure(
         &mut self,
         typographie: &Typography,
-        (x, y): (f32, f32),
+        at: (f32, f32),
         texte: &str,
-        (style, contour): (TextStyle, tiny_skia::Color),
+        encres: (TextStyle, tiny_skia::Color),
     ) {
-        let dessous = TextStyle {
-            color: contour,
-            ..style
-        };
-        for (dx, dy) in DETOURAGE {
-            self.texte(typographie, (x + dx, y + dy), texte, dessous);
-        }
-        self.texte(typographie, (x, y), texte, style);
+        Vectoriel::texte_detoure(self, typographie, at, texte, encres);
     }
 }

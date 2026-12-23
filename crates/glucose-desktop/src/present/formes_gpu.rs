@@ -76,10 +76,12 @@ pub struct Suite {
     pub tient_la_place: bool,
 }
 
-/// **Les deux tranches où une suite se pose** : parmi les photos (une photo en chemin), ou parmi
-/// les cartes de texte — les lueurs passent entre les deux (LUEUR-3).
+/// **Les tranches où une suite se pose** : parmi les titres des membranes, sous tout le reste ; parmi les
+/// photos (une photo en chemin) ; ou parmi les cartes de texte — les lueurs passent entre ces deux-là
+/// (LUEUR-3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tranche {
+    Titres,
     Photos,
     Cartes,
 }
