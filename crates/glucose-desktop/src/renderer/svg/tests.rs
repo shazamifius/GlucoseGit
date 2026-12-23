@@ -160,3 +160,51 @@ fn test_emoji_2_le_svg_ecrit_les_couleurs_d_un_emoji() {
         }
     }
 }
+
+/// **Un titre exporté garde son contour** : blanc sur un fond blanc, il ne se lit que par lui. Relu
+/// par un lecteur indépendant (`resvg`) : le contour déborde des quatre côtés de l'encre, et la
+/// lettre passe au-dessus de lui.
+#[test]
+fn test_p5_un_titre_detoure_garde_son_contour() {
+    use crate::typography::{Face, TextStyle, Typography};
+    let typo = Typography::new();
+    let style = TextStyle {
+        size: 40.0,
+        color: Color::WHITE,
+        face: Face::Bold,
+    };
+    let lire = |svg: Svg| {
+        let ecrit = svg.finir((60, 60));
+        let arbre =
+            resvg::usvg::Tree::from_str(&ecrit, &Default::default()).expect("un SVG lisible");
+        let mut lu = tiny_skia::Pixmap::new(60, 60).expect("une image");
+        resvg::render(&arbre, tiny_skia::Transform::identity(), &mut lu.as_mut());
+        lu
+    };
+    // La boîte des pixels qui portent assez de cette encre, et leur nombre.
+    let boite = |lu: &tiny_skia::Pixmap,
+                 garde: &dyn Fn(tiny_skia::PremultipliedColorU8) -> bool| {
+        let (mut b, mut n) = ([u32::MAX, u32::MAX, 0, 0], 0);
+        for (i, _) in (lu.pixels().iter().enumerate()).filter(|(_, p)| garde(**p)) {
+            let (x, y) = (i as u32 % 60, i as u32 / 60);
+            b = [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)];
+            n += 1;
+        }
+        (b, n)
+    };
+    let mut nu = Svg::new();
+    nu.texte(&typo, (12.0, 6.0), "H", style);
+    let mut detoure = Svg::new();
+    let rouge = Color::from_rgba8(255, 0, 0, 255);
+    detoure.texte_detoure(&typo, (12.0, 6.0), "H", (style, rouge));
+    let blanc = |p: tiny_skia::PremultipliedColorU8| p.green() > 200;
+    let (lettre, pleins) = boite(&lire(nu), &blanc);
+    let image = lire(detoure);
+    assert!(pleins > 100, "la lettre se dessine ({pleins} pixels)");
+    assert_eq!(boite(&image, &blanc), (lettre, pleins), "la lettre dessus");
+    let (halo, _) = boite(&image, &|p| p.red() > 100 && p.green() < 100);
+    assert!(
+        halo[0] < lettre[0] && halo[1] < lettre[1] && halo[2] > lettre[2] && halo[3] > lettre[3],
+        "le contour {halo:?} déborde de la lettre {lettre:?}"
+    );
+}
