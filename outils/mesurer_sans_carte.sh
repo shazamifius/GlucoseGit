@@ -33,7 +33,7 @@ fi
 code=$?
 chronique=$(find "$D/temp" -name derniere-session.txt | head -1)
 [ "$code" = 0 ] && [ -n "$chronique" ] || { echo "Glucose a fini par $code, sans chronique" >&2; tail -20 "$D/sortie.txt" >&2; exit 1; }
-carte=$(grep -m1 -E 'carte graphique|^\[Glucose\] carte :' "$D/sortie.txt" | cut -c1-200 || true)
+carte=$(grep -E 'carte graphique|^\[Glucose\] carte :' "$D/sortie.txt" | tail -1 | cut -c1-200 || true)
 if grep -qiE 'nvidia|radeon|geforce|intel\(r\)|apple' <<< "$carte"; then
   echo "une vraie carte graphique a répondu ($carte) : rien n'est prouvé ici" >&2; exit 1
 fi
