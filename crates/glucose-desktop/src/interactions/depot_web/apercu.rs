@@ -91,6 +91,7 @@ impl GlucoseApp {
         // petit que ce qu'elle présumait.
         let taille = taille_posee((w, h));
         debug_assert!(taille_d_un_apercu((w, h)).0 >= taille.0);
+        self.poser_ce_qui_est_ecrit();
         self.store.begin_live_edit();
         self.store.update_image(&copie.board, &copie.id, |image| {
             image.src = Some(cle);

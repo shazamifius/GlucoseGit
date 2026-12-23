@@ -172,6 +172,56 @@ fn glisser_462_un_seul_ctrl_z_retire_l_image() {
     assert_eq!(tableau.annotations.len(), 1, "le texte d'avant reste");
 }
 
+/// **L'original qui arrive pendant qu'on écrit** ne prend rien de la frappe dans son pas : un `Ctrl+Z` qui ne rend
+/// aucun mot ne change la taille d'aucun texte.
+#[test]
+fn l_original_arrive_pendant_une_frappe_sans_en_prendre_la_taille() {
+    use crate::interactions::text_edit::keys::Command;
+    use glucose_core::types::Annotation;
+    let mut app = application();
+    let board = app.store.project.active_board_id.clone();
+    // Une note telle que Glucose la pose : sa hauteur est écrite dans le même geste qu'elle.
+    app.store.begin_live_edit();
+    app.store
+        .add_annotation(&board, Annotation::text("t", 0.0, 900.0, "J'écris"));
+    app.fit_text_card_height("t");
+    app.store.end_live_edit();
+    app.start_text_edit("t".into(), "J'écris".into());
+    poser_une_copie(&mut app, 5, (236, 354));
+    app.apply_text_command(Command::Insert("\nune ligne\nune autre".into()), false);
+    app.recevoir_le_depot(Depot::Ameliore {
+        numero: 5,
+        recu: Some(png("o.png", (1200, 1800))),
+    });
+    app.apply_text_command(Command::Insert("\nla fin\net après".into()), false);
+    app.commit_editing();
+    let etat = |app: &GlucoseApp| {
+        let tableau = app.store.active_board().expect("un tableau");
+        match tableau.annotations.first() {
+            Some(Annotation::Text { text, height, .. }) => (Some(text.clone()), *height),
+            _ => (None, None),
+        }
+    };
+    let mut pas = 0;
+    loop {
+        let (mots, hauteur) = etat(&app);
+        if !app.store.undo() {
+            break;
+        }
+        pas += 1;
+        let apres = etat(&app);
+        assert!(
+            apres.0 != mots || apres.1 == hauteur,
+            "le pas {pas} ne change qu'une taille : {hauteur:?} puis {:?}",
+            apres.1
+        );
+    }
+    assert!(
+        pas >= 4,
+        "la note, la copie, les mots et l'original : {pas}"
+    );
+}
+
 /// Rien de plus grand sur le site : la copie reprend sa propre taille, une icône ne reste pas agrandie.
 #[test]
 fn glisser_462_une_petite_image_garde_sa_taille() {

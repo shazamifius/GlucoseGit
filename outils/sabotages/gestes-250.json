@@ -278,5 +278,25 @@
    "--",
    "test_draw"
   ]
+ },
+ {
+  "nom": "250 — l'original prend la taille de la frappe",
+  "fichier": "crates/glucose-desktop/src/interactions/depot_web/apercu.rs",
+  "avant": "        self.poser_ce_qui_est_ecrit();\n",
+  "apres": "",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "l_original_arrive_pendant"
+  ]
  }
 ]
