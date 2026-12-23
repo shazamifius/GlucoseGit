@@ -119,9 +119,40 @@ Function PasserSiPassif
 FunctionEnd
 
 ; Tout Glucose encore ouvert — celui-ci, ou l'ancien de Tauri — se ferme avant qu'on touche à
-; quoi que ce soit (attendre.nsh).
+; quoi que ce soit (attendre.nsh). Tenu trop longtemps, une mise à jour se reporte ; une
+; installation à la main demande.
 Function AttendreLesGlucoseOuverts
+  recommencer:
   !insertmacro AttendreCeuxQuiTiennent "$INSTDIR\glucose.exe" "$LOCALAPPDATA\Glucose\glucose.exe"
+  ${If} $R1 == ""
+    Return
+  ${EndIf}
+  ${If} $MiseAJour == 1
+    Call Reporter
+  ${EndIf}
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Glucose ne peut pas s'installer : $R1 tient encore son programme.$\n$\nFerme-le, puis réessaie. Rien n'a été changé." /SD IDCANCEL IDRETRY recommencer
+  SetErrorLevel 3
+  Quit
+FunctionEnd
+
+; La mise à jour se fera la prochaine fois : Glucose repart tel qu'il était, et lit ici qui l'a
+; empêchée (mise_a_jour::cycle).
+!define REPORTEE "$LOCALAPPDATA\Glucose\mises-a-jour\reportee.txt"
+Function Reporter
+  FileOpen $0 "${REPORTEE}" w
+  ${If} $0 != ""
+    FileWriteUTF16LE $0 "$R1"
+    FileClose $0
+  ${EndIf}
+  ${If} $Relancer == 1
+    ${If} ${FileExists} "$INSTDIR\glucose.exe"
+      Exec '"$INSTDIR\glucose.exe"'
+    ${ElseIf} ${FileExists} "$LOCALAPPDATA\Glucose\glucose.exe"
+      Exec '"$LOCALAPPDATA\Glucose\glucose.exe"'
+    ${EndIf}
+  ${EndIf}
+  SetErrorLevel 3
+  Quit
 FunctionEnd
 
 ; Glucose Tauri s'installait dans le dossier même où Glucose Rust garde ses données. On retire
@@ -218,6 +249,7 @@ Section "Glucose"
   Call RetirerGlucoseTauri
   Call Raccourcis
   Call Inscrire
+  Delete "${REPORTEE}"
   ${If} $Passif == 1
   ${OrIf} $MiseAJour == 1
     SetAutoClose true

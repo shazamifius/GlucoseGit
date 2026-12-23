@@ -229,6 +229,19 @@ impl GlucoseApp {
         self.dire_la_mise_a_jour("reportée : la ligne du haut la garde".into());
     }
 
+    /// **L'installeur a renoncé, et ce Glucose repart tel qu'il était** : il dit pourquoi, et garde
+    /// dans son journal qui tenait son programme.
+    pub(crate) fn dire_une_mise_a_jour_reportee(&mut self, installeurs: &std::path::Path) {
+        let Some(qui) = cycle::reportee(installeurs) else {
+            return;
+        };
+        crate::dire_erreur!("[Glucose] mise à jour reportée : {qui} tenait glucose.exe");
+        self.ui.ajouter_au_toast(format!(
+            "La mise à jour n'a pas pu se poser : {qui} tenait encore Glucose. Rien n'a changé ; elle \
+             te sera proposée de nouveau."
+        ));
+    }
+
     /// **La seule voix de la mise à jour** : un toast, pour tout ce qu'elle a à dire.
     fn dire_la_mise_a_jour(&mut self, message: String) {
         self.ui.show_toast(format!("Mise à jour : {message}"));

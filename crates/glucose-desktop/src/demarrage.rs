@@ -99,6 +99,7 @@ fn ouvrir(
     if let Some(installation) = installation.filter(|_| !cycle::coupee()) {
         let reveil = reveil_de(&event_loop);
         cycle::ranger_les_anciens(&installeurs, &cycle::courante());
+        app.dire_une_mise_a_jour_reportee(&installeurs);
         app.lancement.mise_a_jour =
             Some(cycle::Veille::commencer(installeurs, reveil, installation));
     }

@@ -10,6 +10,24 @@ fn dossier(nom: &str) -> PathBuf {
     d
 }
 
+/// **Une mise à jour reportée se dit une fois**, avec le nom que l'installeur a écrit (UTF-16, comme
+/// NSIS) : « Glucose » repart, et le lancement suivant n'en parle plus.
+#[test]
+fn installeur_245_une_mise_a_jour_reportee_se_dit_une_fois() {
+    let d = dossier("reportee");
+    std::fs::create_dir_all(&d).unwrap();
+    assert_eq!(reportee(&d), None);
+    let octets: Vec<u8> = ("Défenseur, Explorateur".encode_utf16())
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    std::fs::write(d.join("reportee.txt"), octets).unwrap();
+    assert_eq!(reportee(&d).as_deref(), Some("Défenseur, Explorateur"));
+    assert_eq!(reportee(&d), None, "une seule fois");
+    std::fs::write(d.join("reportee.txt"), b"").unwrap();
+    assert_eq!(reportee(&d).as_deref(), Some("un autre programme"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// **Les installeurs qui ont fait leur travail se retirent** — ceux d'une version déjà
 /// atteinte ; un installeur plus récent, préparé et pas encore lancé, reste, et rien d'autre
 /// n'est touché.

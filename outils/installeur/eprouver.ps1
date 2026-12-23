@@ -52,7 +52,7 @@ Constater (-not $ouvert.HasExited) 'Glucose Tauri est ouvert'
 $bascule = Start-Process $Installeur -ArgumentList '/P', '/UPDATE' -PassThru
 $null = $bascule.Handle
 # Une fenêtre d'observation : l'installeur finit en quelques secondes s'il n'attend pas.
-Start-Sleep -Seconds 20
+Start-Sleep -Seconds 10
 Constater (-not $bascule.HasExited) "l'installeur attend que Glucose Tauri se ferme"
 Constater (-not (Test-Path $exe)) "il n'a rien posé avant"
 Constater (Test-Path "$donnees\glucose.exe") "ni rien retiré"
@@ -87,15 +87,31 @@ Constater ($r.Sortie -match 'signature') 'pour sa signature'
 Constater ((Demander $exe '--version').Sortie -eq "Glucose $Version") 'rien ne change'
 Constater (-not (Test-Path "$donnees\mises-a-jour\*")) "rien n'est posé sur le disque"
 Copy-Item $bon $servi -Force
-# Un autre programme lit glucose.exe un moment, puis vit encore longtemps, comme l'explorateur qui
-# en prend l'icône : la mise à jour attend le fichier, pas la fin de ce programme.
-$lit = "`$f = [IO.File]::Open('$exe', 'Open', 'Read', 'Read'); Start-Sleep 20; `$f.Close(); Start-Sleep 1200"
-$lecteur = Start-Process powershell -ArgumentList '-NoProfile', '-Command', "`"$lit`"" -PassThru
-Start-Sleep -Seconds 5
+# Un programme lit glucose.exe tant de secondes, puis vit encore longtemps, comme
+# l'explorateur qui en prend l'icône.
+function Lire([int] $secondes) {
+    $lit = "`$f = [IO.File]::Open('$exe', 'Open', 'Read', 'Read'); Start-Sleep $secondes; `$f.Close(); Start-Sleep 1200"
+    Start-Process powershell -ArgumentList '-NoProfile', '-Command', "`"$lit`"" -PassThru
+    Start-Sleep -Seconds 5
+}
+$reportee = "$donnees\mises-a-jour\reportee.txt"
+$avant = Empreinte $exe
+$lecteur = Lire 1200
 $r = Demander $exe '--mettre-a-jour'
 AttendreSesEnfants $r.Processus
-Constater (-not $lecteur.HasExited) 'la mise à jour finit pendant que vit encore celui qui lisait glucose.exe'
+Constater (-not $lecteur.HasExited) "tenu sans fin, glucose.exe n'est pas attendu sans fin"
+Constater ((Empreinte $exe) -eq $avant) 'le Glucose d''avant est intact'
+Constater ((Get-ItemProperty $cle).DisplayVersion -eq $Version) "la liste des programmes dit toujours $Version"
+$qui = if (Test-Path $reportee) { Get-Content $reportee -Encoding Unicode -Raw }
+Constater ($qui -match 'PowerShell') "et l'installeur dit qui le tenait : $qui"
+Intact $sesDonnees 'après une mise à jour reportée'
 Stop-Process -Id $lecteur.Id
+$lecteur = Lire 15
+$r = Demander $exe '--mettre-a-jour'
+AttendreSesEnfants $r.Processus
+Constater (-not $lecteur.HasExited) "lu un moment, glucose.exe s'attend, et pas la fin de celui qui le lisait"
+Stop-Process -Id $lecteur.Id
+Constater (-not (Test-Path $reportee)) "posée, la mise à jour n'est plus reportée"
 Constater ($r.Code -eq 0) "l'installeur signé est accepté : $($r.Sortie)"
 Constater ((Demander $exe '--version').Sortie -eq "Glucose $VersionSuivante") "Glucose est passé à $VersionSuivante"
 $pose = Get-ChildItem "$donnees\mises-a-jour" -File | Select-Object -First 1

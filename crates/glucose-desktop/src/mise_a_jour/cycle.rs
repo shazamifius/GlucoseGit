@@ -240,6 +240,23 @@ pub fn ranger_les_anciens(dossier: &Path, courante: &Version) {
     }
 }
 
+/// **Qui a empêché la mise à jour**, si l'installeur de Windows a renoncé : il l'écrit avant de
+/// relancer le Glucose d'avant (`outils/installeur/glucose.nsi`, `Reporter`). Se lit une fois.
+pub fn reportee(dossier: &Path) -> Option<String> {
+    let chemin = dossier.join("reportee.txt");
+    let octets = std::fs::read(&chemin).ok()?;
+    let _ = std::fs::remove_file(&chemin);
+    let unites: Vec<u16> = (octets.as_chunks::<2>().0.iter())
+        .map(|o| u16::from_le_bytes(*o))
+        .collect();
+    let qui = String::from_utf16_lossy(&unites);
+    let qui = qui.trim_start_matches('\u{feff}').trim();
+    Some(match qui {
+        "" => "un autre programme".into(),
+        qui => qui.into(),
+    })
+}
+
 /// **Lance un programme**, et rend la main — l'installeur, ou Glucose remplacé : l'application
 /// doit se fermer ensuite. L'installeur n'a pas besoin qu'on lui dise qui attendre : Windows lui
 /// dit quels processus tiennent `glucose.exe` (`outils/installeur/attendre.nsh`).
