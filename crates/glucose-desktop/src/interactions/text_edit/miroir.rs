@@ -1,4 +1,4 @@
-//! **CLAVIER-1 — le clavier du système, miroir de la saisie** (fiche 57).
+//! **CLAVIER-1 — le clavier du système, miroir de la saisie**.
 //!
 //! Le clavier d'un téléphone ne tape pas des touches : il **réécrit un texte** qu'il tient
 //! lui-même (`plateforme::clavier`). Une suggestion remplace un mot entier, la correction
@@ -26,13 +26,25 @@
 //! du fil de l'interface d'Android. Relire juste après rend **l'ancien** état, qu'un miroir naïf
 //! prendrait pour une réécriture — et il défairait ce que Glucose vient d'écrire. Le miroir
 //! retient donc ce que le clavier tenait avant l'envoi, et l'ignore tant qu'il revient.
+//!
+//! # Jamais le texte entier (CLAVIER-4)
+//!
+//! Le tampon d'Android est borné : le clavier ne tient que les alentours du curseur
+//! ([`fenetre`]), et chaque état lu se comprend dans la fenêtre où il a été écrit.
+
+mod fenetre;
 
 use super::keys::Command;
 use crate::app::GlucoseApp;
 use crate::plateforme::clavier::{Clavier, EtatDuClavier};
+use fenetre::{Confie, Fenetre, Reecriture};
 use glucose_core::text::selection::{Direction, Motion};
 use glucose_core::text::Selection;
 use std::ops::Range;
+
+/// Ce qui se dit quand le clavier rend un texte qui n'est pas celui qu'on lui a confié.
+const REFUS: &str = "Le clavier n'a pas pu rendre ce texte : rien n'a changé ici. \
+                     Pour coller un long texte, passez par « Coller », dans le menu.";
 
 /// Le clavier du système et ce que la saisie lui a confié.
 #[derive(Default)]
@@ -57,9 +69,16 @@ struct Accord {
     cible: Cible,
     /// Ce qu'il tient, ou tiendra quand la file l'aura servi.
     tient: EtatDuClavier,
-    /// Ce qu'il tenait avant le dernier envoi, tant qu'il peut encore le rendre (CLAVIER-2).
-    perime: Option<EtatDuClavier>,
+    /// La partie de la saisie que c'est (CLAVIER-4).
+    confie: Confie,
+    /// Ce qu'il tenait avant le dernier envoi, tant qu'il peut encore le rendre (CLAVIER-2), et ce
+    /// que c'était de cette saisie ; rien si c'en était une autre.
+    perime: Option<(EtatDuClavier, Option<Confie>)>,
 }
+
+/// Ce que le clavier a pu réécrire : ce qu'il tient, puis ce qu'il tenait avant — une lettre a pu
+/// partir pendant que la fenêtre bougeait.
+type Avant = [Option<(EtatDuClavier, Confie)>; 2];
 
 impl Miroir {
     /// Le clavier de cette plateforme ; sans lui, le miroir ne fait rien.
@@ -83,15 +102,16 @@ impl Miroir {
 
     /// Une saisie neuve : le clavier la tient, et sort sur elle — sauf s'il attend qu'on touche
     /// le champ (RECENTS-2) : le toucher le redemande.
-    fn ouvrir(&mut self, cible: Cible, etat: EtatDuClavier, sortir: bool) {
+    fn ouvrir(&mut self, cible: Cible, confie: Confie, etat: EtatDuClavier, sortir: bool) {
         let avant = self.lire();
         if let Some(c) = self.systeme.as_ref().filter(|_| sortir) {
             c.montrer(&etat);
         }
-        let perime = (!avant.meme_saisie(&etat)).then_some(avant);
+        let perime = (!avant.meme_saisie(&etat)).then_some((avant, None));
         self.accord = Some(Accord {
             cible,
             tient: etat,
+            confie,
             perime,
         });
         self.redemande = false;
@@ -108,25 +128,33 @@ impl Miroir {
     }
 
     /// **Le clavier a-t-il réécrit la saisie ?** Un état qui revient d'avant l'envoi n'est pas
-    /// une réécriture (CLAVIER-2) ; le premier qui en diffère prouve que la file est servie.
-    fn nouveau(&mut self, lu: &EtatDuClavier) -> bool {
-        let Some(accord) = &mut self.accord else {
-            return false;
-        };
-        if accord.perime.as_ref().is_some_and(|p| p.meme_saisie(lu)) {
-            return false;
+    /// une réécriture (CLAVIER-2) ; le premier qui en diffère prouve que la file est servie. Rend
+    /// ce qu'il tenait avant.
+    fn nouveau(&mut self, lu: &EtatDuClavier) -> Option<Avant> {
+        let accord = self.accord.as_mut()?;
+        if (accord.perime.as_ref()).is_some_and(|(p, _)| p.meme_saisie(lu)) {
+            return None;
         }
-        accord.perime = None;
+        let perime = accord.perime.take();
         if accord.tient.meme_saisie(lu) {
-            return false;
+            accord.tient.composition = lu.composition;
+            return None;
         }
-        accord.tient = lu.clone();
-        true
+        let tenait = std::mem::replace(&mut accord.tient, lu.clone());
+        let perime = match perime {
+            // La frappe qui finissait dans la saisie d'avant n'est pas pour celle-ci.
+            Some((p, None)) if !p.texte.is_empty() && plus_pres(&p, &tenait, lu) => {
+                return Some([None, None]);
+            }
+            Some((p, Some(confie))) => Some((p, confie)),
+            _ => None,
+        };
+        Some([Some((tenait, accord.confie)), perime])
     }
 
     /// Ce que Glucose a changé lui-même repart au clavier — et le clavier ressort si on l'a
     /// redemandé.
-    fn rattraper(&mut self, voulu: EtatDuClavier) {
+    fn rattraper(&mut self, confie: Confie, voulu: EtatDuClavier) {
         let Some(accord) = &mut self.accord else {
             return;
         };
@@ -136,11 +164,12 @@ impl Miroir {
         if !accord.tient.meme_saisie(&voulu) {
             // S'il revient encore d'avant un envoi, c'est toujours cet état-là qui peut revenir.
             if accord.perime.is_none() {
-                accord.perime = Some(accord.tient.clone());
+                accord.perime = Some((accord.tient.clone(), Some(accord.confie)));
             }
             clavier.ecrire(&voulu);
             accord.tient = voulu;
         }
+        accord.confie = confie;
         if std::mem::take(&mut self.redemande) {
             clavier.montrer(&accord.tient);
         }
@@ -153,7 +182,7 @@ impl GlucoseApp {
         if self.lancement.clavier.systeme.is_none() {
             return;
         }
-        let Some((cible, etat)) = self.saisie_au_clavier() else {
+        let Some((cible, confie, etat)) = self.saisie_au_clavier() else {
             self.lancement.clavier.rentrer();
             return;
         };
@@ -161,88 +190,122 @@ impl GlucoseApp {
         if accord.is_none_or(|a| a.cible != cible) {
             let attend = cible == Cible::Champ
                 && (self.ui.question.as_ref()).is_some_and(|(q, _)| q.clavier_au_toucher);
-            self.lancement.clavier.ouvrir(cible, etat, !attend);
+            self.lancement.clavier.ouvrir(cible, confie, etat, !attend);
             return;
         }
         let lu = self.lancement.clavier.lire();
-        if self.lancement.clavier.nouveau(&lu) {
-            self.refleter(&cible, &lu);
+        if let Some(avant) = self.lancement.clavier.nouveau(&lu) {
+            self.refleter(&cible, &avant, &lu);
         }
-        if let Some((_, voulu)) = self.saisie_au_clavier() {
-            self.lancement.clavier.rattraper(voulu);
+        if let Some((_, confie, voulu)) = self.saisie_au_clavier() {
+            self.lancement.clavier.rattraper(confie, voulu);
         }
     }
 
-    /// La saisie que le clavier doit tenir, s'il y en a une : le champ d'une question d'abord.
-    fn saisie_au_clavier(&self) -> Option<(Cible, EtatDuClavier)> {
-        if let Some(champ) = self
-            .ui
-            .question
-            .as_ref()
-            .and_then(|(q, _)| q.champ.as_ref())
-        {
-            return Some((Cible::Champ, etat_de(&champ.texte, champ.selection)));
+    /// La saisie en cours, s'il y en a une : le champ d'une question d'abord.
+    fn saisie(&self) -> Option<(Cible, &str, Selection)> {
+        let champ = (self.ui.question.as_ref()).and_then(|(q, _)| q.champ.as_ref());
+        if let Some(c) = champ {
+            return Some((Cible::Champ, &c.texte, c.selection));
         }
         let s = self.editing_session.as_ref()?;
-        let etat = etat_de(&s.buffer, s.selection);
-        Some((Cible::Noeud(s.ann_id.clone()), etat))
+        Some((Cible::Noeud(s.ann_id.clone()), &s.buffer, s.selection))
+    }
+
+    /// Ce que le clavier doit en tenir : sa fenêtre ne change que si le curseur en sort.
+    fn saisie_au_clavier(&self) -> Option<(Cible, Confie, EtatDuClavier)> {
+        let (cible, texte, selection) = self.saisie()?;
+        let fenetre = (self.lancement.clavier.accord.as_ref())
+            .filter(|a| a.cible == cible)
+            .map(|a| a.confie.fenetre)
+            .filter(|f| f.convient(texte, selection))
+            .unwrap_or_else(|| Fenetre::autour(texte, selection));
+        let etat = fenetre.etat(texte, selection)?;
+        Some((cible, Confie { fenetre, selection }, etat))
     }
 
     /// Ce que le clavier a écrit devient la saisie : dans un nœud, une commande d'écriture,
-    /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot.
-    fn refleter(&mut self, cible: &Cible, lu: &EtatDuClavier) {
-        if *cible == Cible::Champ {
-            let question = self.ui.question.as_mut();
-            if let Some(champ) = question.and_then(|(q, _)| q.champ.as_mut()) {
-                champ.selection = selection_de(&lu.texte, lu.selection);
-                champ.texte = lu.texte.clone();
+    /// puis sa sélection ; dans un champ, son texte — un nom ne s'annule pas mot par mot. Ce qui
+    /// ne vient pas de ce qu'on lui a confié ne change rien (CLAVIER-5).
+    fn refleter(&mut self, cible: &Cible, avant: &Avant, lu: &EtatDuClavier) {
+        let lire = |texte: &str| {
+            (avant.iter().flatten()).find_map(|(tenait, confie)| {
+                let r = confie.lire(texte, tenait, lu)?;
+                let selection = r.selection;
+                Some((
+                    r,
+                    Confie {
+                        selection,
+                        ..*confie
+                    },
+                ))
+            })
+        };
+        let confie = if *cible == Cible::Champ {
+            let champ = (self.ui.question.as_mut()).and_then(|(q, _)| q.champ.as_mut());
+            champ.and_then(|champ| {
+                let (r, confie) = lire(&champ.texte)?;
+                champ.texte.replace_range(r.plage, &r.ecrit);
+                champ.selection = r.selection;
+                Some(confie)
+            })
+        } else {
+            let lue = self.editing_session.as_ref().and_then(|s| lire(&s.buffer));
+            lue.map(|(r, confie)| {
+                self.ecrire_dans_le_noeud(r);
+                confie
+            })
+        };
+        let Some(confie) = confie else {
+            let texte = self.saisie().map_or("", |(_, texte, _)| texte);
+            let illisible = (avant[0].as_ref()).is_some_and(|(t, c)| c.tient_encore(texte, t));
+            if illisible {
+                self.ui.show_toast_a_lire(REFUS);
             }
-            self.sonder();
             return;
+        };
+        if let Some(accord) = &mut self.lancement.clavier.accord {
+            accord.confie = confie;
         }
+        self.sonder();
+        if *cible != Cible::Champ {
+            self.garder_la_ligne_en_vue();
+        }
+    }
+
+    fn ecrire_dans_le_noeud(&mut self, r: Reecriture) {
         let Some(session) = self.editing_session.as_mut() else {
             return;
         };
-        let (plage, ecrit) = epissure(&session.buffer, &lu.texte);
-        if !plage.is_empty() || !ecrit.is_empty() {
+        if !r.plage.is_empty() || !r.ecrit.is_empty() {
             session.selection = Selection {
-                anchor: plage.start,
-                head: plage.end,
+                anchor: r.plage.start,
+                head: r.plage.end,
             };
-            let commande = if ecrit.is_empty() {
+            let commande = if r.ecrit.is_empty() {
                 Command::Delete(Motion::Char, Direction::Backward)
             } else {
-                Command::Insert(ecrit.to_string())
+                Command::Insert(r.ecrit)
             };
             self.apply_text_command(commande, false);
         }
         if let Some(session) = self.editing_session.as_mut() {
-            session.selection = selection_de(&session.buffer, lu.selection);
+            session.selection = r.selection;
             session.goal_x = None;
         }
-        self.sonder();
-        self.garder_la_ligne_en_vue();
     }
 }
 
-/// Ce qu'une saisie confie au clavier : son texte, et sa sélection en unités UTF-16.
-fn etat_de(texte: &str, selection: Selection) -> EtatDuClavier {
-    EtatDuClavier {
-        selection: (
-            utf8_vers_utf16(texte, selection.anchor),
-            utf8_vers_utf16(texte, selection.head),
-        ),
-        texte: texte.to_string(),
-        composition: None,
+/// Cet état vient-il plutôt de `a` que de `b` ?
+fn plus_pres(a: &EtatDuClavier, b: &EtatDuClavier, lu: &EtatDuClavier) -> bool {
+    if b.selection == (0, utf8_vers_utf16(&b.texte, b.texte.len())) {
+        return false; // Tout y est sélectionné : une lettre le remplace, et ne lui ressemble plus.
     }
-}
-
-/// La sélection que le clavier rend, en octets de ce texte.
-fn selection_de(texte: &str, (ancre, tete): (usize, usize)) -> Selection {
-    Selection {
-        anchor: utf16_vers_utf8(texte, ancre),
-        head: utf16_vers_utf8(texte, tete),
-    }
+    let ecart = |de: &EtatDuClavier| {
+        let (plage, ecrit) = epissure(&de.texte, &lu.texte);
+        plage.len() + ecrit.len()
+    };
+    ecart(a) < ecart(b)
 }
 
 /// **La plus petite réécriture** qui mène de `avant` à `apres` : la plage d'`avant` à remplacer,

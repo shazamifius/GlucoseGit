@@ -1,0 +1,290 @@
+[
+ {
+  "nom": "le clavier reçoit le texte entier",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "apres: texte.len() - bord(texte, b.saturating_add(2 * MARGE)),",
+  "apres": "apres: 0,",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "la fenêtre ne suit pas le curseur",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "&& cote(p.end - b, self.apres > 0)",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "la fenêtre coupe un caractère",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "while !texte.is_char_boundary(o) {",
+  "apres": "while false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "le milieu d'une longue sélection reste",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "_ => autour_du_joint(&e, &lu.texte),",
+  "apres": "_ => epissure(&e.texte, &lu.texte),",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "une longue sélection perd son milieu",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "let saute = !change && o > e.joint;",
+  "apres": "let saute = false;",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "un geste de Glucose est défait",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "if !self.tient_encore(texte, tenait) {",
+  "apres": "if false {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "les bords coupés ne se vérifient pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "!(fenetre.bords_intacts(&e.texte, &lu.texte) && self",
+  "apres": "!(self",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "un état illisible remplace tout",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "(reste.iter()).any(|r| r.contains(char::is_whitespace))",
+  "apres": "true",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "tout sélectionner ne permet pas d'effacer",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "|| plage.len() + e.retires <= b - a",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "une dictée ne se corrige pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "|| (tenait.composition).is_some_and(|(de, a)| part <= a.saturating_sub(de))",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "la frappe d'avant entre dans le texte suivant",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "if !p.texte.is_empty() && plus_pres(&p, &tenait, lu)",
+  "apres": "if false",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "une lettre partie avant la fenêtre se perd",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "Some((p, Some(confie))) => Some((p, confie)),",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "le refus ne se dit pas",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "self.ui.show_toast_a_lire(REFUS);",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "un geste de Glucose passe pour un texte illisible",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir.rs",
+  "avant": "if illisible {",
+  "apres": "if true {",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "la touche « début » s'arrête au bord de la fenêtre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "0 if !change && fenetre.avant > 0 => return 0,",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ },
+ {
+  "nom": "la touche « fin » s'arrête au bord de la fenêtre",
+  "fichier": "crates/glucose-desktop/src/interactions/text_edit/miroir/fenetre.rs",
+  "avant": "_ if !change && fenetre.apres > 0 && o == lu.texte.len() => return texte.len(),",
+  "apres": "",
+  "cmd": [
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "text_edit::miroir"
+  ]
+ }
+]

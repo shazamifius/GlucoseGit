@@ -1,7 +1,9 @@
 **Glucose {version}** — Glucose, réécrit en Rust.
 
-**Ce qui change depuis la 2.0.4-beta.24** — un fichier se glisse depuis VS Code ; une organisation peut couper ce qui sort de Glucose ; zoomer près d'une grande membrane ne ralentit plus à cause de son titre.
+**Ce qui change depuis la 2.0.4-beta.24** — au téléphone, un très long texte ne peut plus s'effacer ; un fichier se glisse depuis VS Code ; une organisation peut couper ce qui sort de Glucose ; zoomer près d'une grande membrane ne ralentit plus à cause de son titre.
 
+* **Au téléphone et à la tablette, un très long texte pouvait s'effacer. C'est réparé : mettez votre téléphone à jour.** Sous Android, dans toutes les versions jusqu'à la beta.24, toucher deux fois un texte de plus de 65 535 octets (environ 60 000 lettres) pour l'écrire pouvait le vider d'un coup, ou n'y laisser entrer aucune lettre. Un texte plus court n'a jamais été touché, et l'ordinateur non plus.
+  **Si cela vous est arrivé, votre texte est encore dans le document** : appui long sur le fond, « Palette de commandes… », touchez « Time Machine », puis la réglette, un peu avant la fin ; quand le texte réapparaît, « Restaurer cet état ». Juste après l'accident, « Annuler » suffit.
 * **Un fichier se glisse depuis VS Code**, sous Linux et sous Windows : il se pose en script, sous son vrai chemin. Sous Windows, VS Code n'en donne qu'un à la fois ; pour un dossier ou un onglet, Glucose dit quoi faire.
 * **Une organisation peut couper ce qui sort de Glucose** (mises à jour, partage, IA, images du web…), en tout ou en partie, pour tout un poste, et l'utilisateur ne peut pas le rallumer : [le mode d'emploi](https://github.com/shazamifius/GlucoseGit/blob/main/INSTITUTION.md).
 * **Zoomer près d'une grande membrane est plus fluide.** Son titre, plus grand que la fenêtre, se redessinait lentement à chaque image ; la carte graphique s'en charge. Au téléphone aussi : dites-nous si vous le sentez.
