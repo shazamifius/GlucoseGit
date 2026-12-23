@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "243 — la fenêtre attend derrière les nœuds, le message étiré",
+  "fichier": "crates/glucose-desktop/src/app/decision.rs",
+  "avant": "            saisie: true,\n",
+  "apres": "            saisie: false,\n",
+  "cmd": [
+   "bash",
+   "outils/borne.sh",
+   "nix",
+   "develop",
+   "-c",
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "decision_243"
+  ]
+ }
+]

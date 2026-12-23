@@ -63,6 +63,45 @@ fn test_l_image_precedente_s_efface() {
     assert!(d.peindre((40, 60), |_| {}).is_none(), "plus rien d'écrit");
 }
 
+/// **Une fenêtre qui s'ouvre sur un message passe avant les nœuds qui attendent leur texture** : la
+/// carte tient encore la tranche du message, et l'étirerait sur tout l'écran jusqu'à leur dernier.
+#[test]
+fn decision_243_une_fenetre_ne_montre_pas_le_message_etire() {
+    let Some((peripherique, file)) = crate::present::banc_gpu::carte() else {
+        eprintln!("aucune carte graphique : test saute");
+        return;
+    };
+    let mut envoi = crate::present::envoi::Envoi::nouveau(&peripherique, &file);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut scene = crate::present::scene_gpu::SceneGpu::nouvelle(&peripherique, format);
+    let mut d = Decision::default();
+    let mut image = |a_poser: &[APoser]| {
+        scene.ouvrir();
+        // Sans budget, une seule texture par image : le téléphone.
+        let demandes = (a_poser, &[][..], std::time::Duration::ZERO);
+        scene.assurer(&peripherique, &mut envoi, demandes, &|_| {
+            Pixmap::new(4, 4).map(crate::present::scene_gpu::Pixels::Rendues)
+        });
+        let decision = a_poser.last().expect("la décision, posée en dernier");
+        scene.connait(&decision.identite, &decision.cle)
+    };
+    let message = d.peindre((40, 60), bande(40, 50, 200)).expect("posée");
+    assert!(image(&[message]), "le message, seul");
+    let fenetre = d.peindre((40, 60), bande(0, 60, 90)).expect("posée");
+    let noeud = |i: usize| APoser {
+        saisie: false,
+        identite: format!("noeud{i}").as_str().into(),
+        cle: format!("noeud{i}@0").as_str().into(),
+        ..fenetre.clone()
+    };
+    let mut a_poser: Vec<APoser> = (0..5).map(noeud).collect();
+    a_poser.push(fenetre);
+    assert!(
+        image(&a_poser),
+        "la fenêtre, dans l'image même où elle s'ouvre"
+    );
+}
+
 /// **Retirer**, c'est ne plus rien prêter à la carte.
 #[test]
 fn test_retirer_ne_prete_plus_rien() {

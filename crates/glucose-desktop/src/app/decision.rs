@@ -102,7 +102,9 @@ impl Decision {
             self.posee = Some((haut, pixels));
         }
         Some(APoser {
-            saisie: false,
+            // Son rectangle change avec ce qu'il porte : périmée, la tranche d'un petit message
+            // s'étirerait sur la fenêtre qui s'ouvre, tant que des nœuds attendent leur tour.
+            saisie: true,
             gabarit: None,
             identite: IDENTITE.into(),
             cle: cle(self.generation).into(),

@@ -122,6 +122,7 @@ pub struct APoser {
     pub gabarit: Option<Gabarit>,
     /// **La carte qu'on écrit** (🐞 83, fiche 414) : ce que l'œil fixe. La cascade la rend avant
     /// tout le reste, dans l'image même de la frappe : elle ne se montre jamais périmée.
+    /// Ce qui attend une décision (un menu, une question, un message) prend le même rang.
     pub saisie: bool,
 }
 
