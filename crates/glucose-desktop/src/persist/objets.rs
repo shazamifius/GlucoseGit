@@ -22,6 +22,7 @@
 //! Une tranche abîmée rend `None` — l'image se dessine comme introuvable, jamais avec les
 //! octets d'une autre.
 
+use crate::plateforme::disque_d_ici::est_sans_fin;
 use glucose_core::hash::sha256;
 use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
@@ -411,7 +412,12 @@ impl Objets {
                 offset,
                 longueur,
             }) => lire_une_tranche(&fichier, &empreinte, offset, longueur),
-            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => std::fs::read(chemin).ok(),
+            Some(Source::Fichier(chemin) | Source::Dehors(chemin)) => {
+                // Un tube ferait attendre sans fin l'ouvrier qui décode (🐞 306).
+                (!est_sans_fin(&chemin))
+                    .then(|| std::fs::read(chemin).ok())
+                    .flatten()
+            }
             Some(Source::Memoire(octets)) => Some(octets.as_ref().clone()),
             // Jamais d'attente ici : un ouvrier qui décode l'a déjà attendue
             // (`attendre_sa_promesse`) ; les autres lecteurs ne se bloquent pas.

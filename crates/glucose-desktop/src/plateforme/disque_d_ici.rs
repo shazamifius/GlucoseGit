@@ -11,6 +11,12 @@ pub fn si_c_est_ici(chemin: &Path, regarder: impl FnOnce(&Path) -> bool) -> bool
     est_ici(chemin) && regarder(chemin)
 }
 
+/// **Ni un fichier ni un dossier** : un tube, une prise, un périphérique. L'ouvrir attendrait quelqu'un, le lire ne
+/// finirait pas.
+pub fn est_sans_fin(chemin: &Path) -> bool {
+    std::fs::metadata(chemin).is_ok_and(|m| !m.is_file() && !m.is_dir())
+}
+
 /// **Lit un fichier ordinaire, jusqu'à `plafond` octets** (🐞 322). Un tube, un périphérique (`/dev/zero`) ne finissent jamais ; un
 /// fichier trop gros se refuse avant de remplir la mémoire. Le refus dit pourquoi.
 pub fn lire_borne(chemin: &Path, plafond: usize) -> Result<Vec<u8>, String> {
