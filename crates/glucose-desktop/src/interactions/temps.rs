@@ -12,8 +12,9 @@
 //!
 //! # Restaurer est un geste
 //!
-//! « Restaurer cet état » ne recalcule aucune différence : les gestes qui ont suivi, chacun
-//! retourné, forment **un** geste (`histoire::retour_au_geste`). Il s'annule par `Ctrl+Z`, il
+//! « Restaurer cet état » défait les gestes qui ont suivi (`histoire::retour_au_geste`), et n'en
+//! garde que **la différence entre l'avant et l'après**, en **un** geste (`appliquer_comme_un_geste`) :
+//! ce qu'on avait écrit puis effacé en route n'est redit à personne. Il s'annule par `Ctrl+Z`, il
 //! s'écrit dans l'histoire, et ce qu'il défait y reste : rien ne se perd, pas même ce qu'on
 //! vient de quitter.
 

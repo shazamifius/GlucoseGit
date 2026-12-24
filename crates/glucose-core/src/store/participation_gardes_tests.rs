@@ -1,7 +1,7 @@
 //! Les gardes du partage que le singe disait aveugles (cargo-mutants) : ce que chaque sorte
 //! d'édition fait chez celui qui la reçoit, et ce que le partage compte.
 
-use super::tests::depart;
+use super::tests::{depart, Salle};
 use super::*;
 use crate::store::journal::partage::{
     emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
@@ -276,4 +276,48 @@ fn client_1_un_geste_d_avant_le_refus_ne_part_pas() {
         alice.partage.as_ref().map(|p| p.defaits_au_lecteur),
         Some(1)
     );
+}
+
+/// **Restaurer un état ne dit que l'avant et l'après** (🐞 283) : ce qu'on a écrit puis effacé avant de partager n'est
+/// dans aucune lettre, ni la photo posée puis retirée ; et `Ctrl+Z` rend ce qui était là.
+#[test]
+fn restaurer_283_la_lettre_ne_dit_pas_le_chemin() {
+    let mut alice = Store::new("x");
+    alice.add_annotation("main", Annotation::text("e", 0.0, 0.0, "efface-avant"));
+    alice.add_image("main", BoardImage::new("photo-retiree", 0.0, 0.0, 9.0, 9.0));
+    alice.add_annotation("main", Annotation::text("r", 0.0, 90.0, "brouillon"));
+    for mot in ["mot-de-passe", "la version finale"] {
+        alice.update_annotation("main", "r", |a| {
+            *a = Annotation::text("r", 0.0, 90.0, mot);
+        });
+    }
+    alice.remove_annotations("main", &["e"]);
+    alice.remove_images("main", &["photo-retiree"]);
+    let mut faits = alice.journal.prendre_les_ecrits();
+    assert!(alice.partager_ce_canevas("a7"));
+    let mut salle = Salle::default();
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    let mut bob = salle.rejoindre("k3", true);
+    alice.add_annotation("main", Annotation::text("n", 0.0, 180.0, "écrit ensemble"));
+    salle.poster(&mut alice);
+    faits.extend(alice.journal.prendre_les_ecrits());
+    let avant = alice.project.clone();
+    // Jusqu'au tout début : chaque geste retourné, du plus récent au plus ancien.
+    let mut retour = crate::store::journal::Transaction::default();
+    for t in faits.into_iter().rev() {
+        retour.edits.extend(t.inverse().edits);
+    }
+    assert!(format!("{retour:?}").contains("efface-avant"), "aveugle");
+    assert!(alice.appliquer_comme_un_geste(retour));
+    assert!(alice.project.boards[0].annotations.is_empty());
+    salle.poster(&mut alice);
+    let parti = format!("{:?}", salle.lettres);
+    for secret in ["efface-avant", "photo-retiree", "mot-de-passe", "brouillon"] {
+        assert!(!parti.contains(secret), "{secret} est parti");
+    }
+    salle.livrer(&mut bob);
+    assert_eq!(bob.project.boards, alice.project.boards);
+    assert!(alice.undo());
+    assert_eq!(alice.project, avant, "Ctrl+Z rend l'état d'avant");
 }

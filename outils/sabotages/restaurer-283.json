@@ -1,0 +1,107 @@
+[
+  {
+    "nom": "283 — la restauration dit tout le chemin",
+    "fichier": "crates/glucose-core/src/store/undo.rs",
+    "avant": "Some(difference) => difference,",
+    "apres": "Some(_) => t,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "restaurer_283"
+    ]
+  },
+  {
+    "nom": "283 — un document abîmé dit son chemin aux autres",
+    "fichier": "crates/glucose-core/src/store/undo.rs",
+    "avant": "None if self.partage.is_none() => t,",
+    "apres": "None => t,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "difference_283"
+    ]
+  },
+  {
+    "nom": "283 — un document abîmé ne se restaure plus, même seul",
+    "fichier": "crates/glucose-core/src/store/undo.rs",
+    "avant": "None if self.partage.is_none() => t,",
+    "apres": "None if self.partage.is_none() => return false,",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "difference_283"
+    ]
+  },
+  {
+    "nom": "283 — la différence oublie l'ordre",
+    "fichier": "crates/glucose-core/src/store/journal/difference.rs",
+    "avant": "tx.edits.extend(ordre.edits);",
+    "apres": "",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "difference_283"
+    ]
+  },
+  {
+    "nom": "283 — une différence fausse se rend",
+    "fichier": "crates/glucose-core/src/store/journal/difference.rs",
+    "avant": "exacte.then_some(tx)",
+    "apres": "Some(tx)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "difference_283"
+    ]
+  },
+  {
+    "nom": "283 — un nœud passé devant déplace tous les autres",
+    "fichier": "crates/glucose-core/src/store/journal/difference.rs",
+    "avant": "let restent = la_plus_longue_suite(&rangs);",
+    "apres": "let restent = vec![rangs.is_empty(); rangs.len()];",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "difference_283"
+    ]
+  },
+  {
+    "nom": "283 — l'ordre des tableaux se perd",
+    "fichier": "crates/glucose-core/src/store/journal/difference.rs",
+    "avant": "if la != voulu {",
+    "apres": "if la.len() != voulu.len() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-core",
+      "--lib",
+      "--",
+      "difference_283"
+    ]
+  }
+]

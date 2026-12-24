@@ -291,9 +291,12 @@ fn nombre_436_une_translation_demesuree_s_arrete_au_bord() {
     assert_eq!(x(&store), 5.0 - MONDE);
     assert_eq!(store.ramenes_au_monde.len(), 1, "et il le dit");
     store.ramenes_au_monde.clear();
-    assert!(store.undo() && x(&store).abs() <= MONDE);
-    assert_eq!(store.ramenes_au_monde.len(), 1, "défaire le dit aussi");
-    assert!(store.redo() && x(&store).abs() <= MONDE);
+    // Le geste ne garde que l'avant et l'après : le défaire rend la place exacte, et n'a rien à dire.
+    assert!(store.undo());
+    assert_eq!(x(&store), 50.0, "défait, à sa place");
+    assert!(store.ramenes_au_monde.is_empty());
+    assert!(store.redo());
+    assert_eq!(x(&store), 5.0 - MONDE, "refait");
 }
 
 /// **Pousser contre le bord n'est pas en sortir** : un glisser d'ici s'y arrête à un arrondi près, et

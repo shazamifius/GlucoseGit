@@ -287,8 +287,11 @@ impl Store {
     }
 
     /// **Applique une transaction venue d'ailleurs comme un seul geste** — le retour dans le
-    /// temps (HISTOIRE-3) : « restaurer cet état » est la suite des gestes qui ont suivi,
-    /// retournés, et c'est un geste comme un autre — annulable, écrit dans l'histoire.
+    /// temps (HISTOIRE-3) : « restaurer cet état » est un geste comme un autre — annulable, écrit dans l'histoire.
+    ///
+    /// **Le geste est la différence entre l'avant et l'après, jamais le chemin** (🐞 283) : `t` est la suite des gestes qui
+    /// ont suivi, retournés ; ce qu'on a écrit puis effacé en route n'est dans aucun des deux états, et n'a pas à être
+    /// dit — dans un canevas partagé, il partait chez les autres.
     ///
     /// Atomique : la transaction s'applique entièrement, sur une copie du document, ou pas du
     /// tout. Rend `false` si une de ses éditions ne s'applique pas, si un lecteur la demande, ou pendant un geste ouvert.
@@ -301,6 +304,12 @@ impl Store {
         if !t.apply(&mut essai) {
             return false;
         }
+        let t = match crate::store::journal::difference(&self.project, &essai) {
+            Some(difference) => difference,
+            // Un document abîmé : seul le chemin y mène, et il ne part pas chez les autres.
+            None if self.partage.is_none() => t,
+            None => return false,
+        };
         self.project = essai;
         self.laisser_a_dire(Ramenes::default());
         // Restaurer peut retirer ce qu'on avait choisi : la sélection ne pointe jamais dans le

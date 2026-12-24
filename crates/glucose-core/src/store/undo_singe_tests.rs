@@ -120,6 +120,30 @@ fn test_un_geste_de_mise_en_page_se_defait_qu_il_bouge_ou_qu_il_ajoute() {
     assert_eq!(s.undo_depth(), profondeur);
 }
 
+/// **Un document abîmé, où deux nœuds portent le même nom** (🐞 283) : seul, il se restaure par le chemin ; dans un canevas
+/// partagé, rien ne bouge, et le chemin ne part pas.
+#[test]
+fn difference_283_un_document_abime_ne_dit_pas_son_chemin() {
+    for partage in [false, true] {
+        let mut s = Store::new("u");
+        for x in [1.0, 2.0] {
+            let image = BoardImage::new("p", x, 0.0, 10.0, 10.0);
+            s.project.boards[0].images.push(image);
+        }
+        if partage {
+            assert!(s.partager_ce_canevas("a7"));
+        }
+        let avant = s.project.clone();
+        let retire = geste(vec![Edit::Image {
+            board: "main".into(),
+            slot: Slot::removed(0, BoardImage::new("p", 1.0, 0.0, 10.0, 10.0)),
+        }]);
+        assert_eq!(s.appliquer_comme_un_geste(retire), !partage);
+        assert_eq!(s.project == avant, partage, "partagé : {partage}");
+        assert_eq!(s.project.boards[0].images.last().map(|i| i.x), Some(2.0));
+    }
+}
+
 #[test]
 fn test_un_geste_venu_d_ailleurs_s_applique_entier_ou_pas_du_tout() {
     let mut s = Store::new("u");

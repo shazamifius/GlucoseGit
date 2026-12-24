@@ -114,6 +114,8 @@ impl<T> Whole<T> {
     }
 }
 
+mod difference;
+pub(in crate::store) use difference::difference;
 pub mod edit;
 mod slot;
 pub use slot::{Case, Slot};
