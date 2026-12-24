@@ -1,26 +1,32 @@
 **Glucose {version}** — un canevas infini où poser textes, photos, scripts et flèches, et les relier. Sous Windows, macOS, Linux et Android.
 
-**Ce qui change depuis la 2.0.4-beta.26** — coller un tableau Pinterest d'un geste, ouvrir un dessin d'Excalidraw, et au téléphone, le geste retour qui referme ce qui est ouvert.
+**Ce qui change depuis la 2.0.4-beta.27** — une adresse collée vous laisse choisir ce qu'elle devient, un accueil qui dit les gestes, et des canevas partagés qui ne mélangent plus vos documents.
 
 **Ce que vous pouvez faire de plus**
 
-* **Coller l'adresse d'un tableau Pinterest** : ses images se posent d'un coup, rangées dans une membrane à son nom, chacune ouvrant sa page. Ce sont les plus récentes : Pinterest n'en donne pas plus, environ 25. L'adresse courte de l'application, `pin.it/…`, marche aussi. Le tableau doit être public.
-* **Importer un dessin d'Excalidraw** (un fichier `.excalidraw`) : il s'ouvre dans un onglet neuf, et un seul `Ctrl+Z` le retire. Une boîte et son texte deviennent un post-it, un cadre une membrane, et les flèches restent tenues à leurs deux bouts.
-* **Au téléphone, le geste retour** referme ce qui est ouvert, le plus récent d'abord : un menu, un tiroir, une saisie. Dans un dossier, il remonte.
-* **Sous Linux, voir ses documents dans l'explorateur de fichiers** : un `.glucose` montre une miniature de son tableau, quand Glucose vient d'un paquet `.deb` ou `.rpm`.
+* **Coller ou partager une adresse, puis choisir** : un aperçu, sa photo, ses photos, ou un simple lien. La page se pose tout de suite, et une petite barre paraît sous elle ; votre dernier choix est retenu. Si vous choisissez le lien, coller une adresse ne contacte plus aucun site.
+* **Reprendre un texte du passé** : dans la Time Machine (`Ctrl+H`), un texte se choisit et se copie, sans restaurer tout le reste.
+* **Apprendre les gestes en arrivant** : la carte de bienvenue dit ceux de votre appareil, et une bulle donne le nom et la touche de chaque bouton sans mot.
+* **Derrière le mandataire d'une entreprise**, le partage et la connexion des IA marchent aussi sous Linux et macOS.
+* **Sous Nix**, Glucose dit le jour et l'empreinte du code dont il vient.
 
 **Ce qui va mieux**
 
-* **`Ctrl+Z` va droit au geste utile** : il ne s'arrête plus sur chaque sélection, et une note posée puis écrite se défait d'un coup.
-* **Vos canevas partagés s'effacent du serveur** quand vous le demandez. Ce que le serveur garde, et ce qu'il efface, est écrit en clair.
-* **[Où va Glucose](https://github.com/shazamifius/GlucoseGit/blob/main/OU-VA-GLUCOSE.md)** : ce qui vient, et dans quel ordre.
+* **Glucose se rouvre là où vous regardiez**, au téléphone et dans un canevas partagé. Un signet s'écrit dès qu'il est posé.
+* **Un canevas que vous venez de rejoindre ne s'oublie plus** si Glucose s'arrête aussitôt ; et le quitter sans y avoir écrit ne pose plus de question.
+* **Au téléphone**, les barres laissent la place au clavier : le texte qu'on écrit reste visible.
 
 **Ce qui est réparé**
 
-* **Dans un canevas partagé, le travail fait sans réseau pouvait disparaître au retour.** Il suffisait d'avoir mis un élément devant ou derrière un autre, hors ligne. C'est réparé, et si Glucose ne sait pas remettre un élément à sa place, il le garde et vous le dit. Un travail disparu ainsi est encore dans la Time Machine (`Ctrl+H`) de l'appareil où il a été écrit : reculez jusqu'au geste d'avant le retour du réseau, puis « Restaurer cet état ». Restaurer défait aussi ce que les autres ont fait depuis : copiez vos textes, annulez jusqu'à ce qu'ils repartent, et collez-les. Encore connu : l'ordre changé hors ligne n'est pas gardé, l'élément revient devant ou derrière comme avant.
-* **Dans un canevas partagé, un rideau personnel pouvait partir chez les autres participants** : après un travail sans réseau, quand un envoi se perdait en route, ou quand l'un d'eux retirait la membrane où il vit, sans savoir qu'il y était. Plus rarement, ce qu'on y avait écrit sans réseau pouvait disparaître ; c'est encore dans la Time Machine. C'est réparé, et la membrane revient : si vous partagez des canevas, mettez à jour tous vos appareils.
+* **Un document privé pouvait entrer dans un canevas partagé.** Cela arrivait de deux façons : en ouvrant un autre document pendant que le premier attendait le réseau pour revenir dans son partage, ou en donnant à un document le nom d'un ancien canevas partagé. Ses textes partaient chez les autres. Un partage tient maintenant au document lui-même, pas à son nom. De même, « Quitter le partage » pendant cette attente ne quittait rien. Si vous partagez des canevas, mettez à jour tous vos appareils.
+* **Restaurer un état dans un canevas partagé envoyait aussi ce qui avait été effacé** : un texte écrit puis effacé avant le partage partait chez les autres, sans s'y voir. Seule la différence entre les deux états part maintenant.
+* **Derrière un rideau personnel, votre souris et votre sélection donnaient aux autres le nom de son tableau.** Ils savent encore que vous êtes là, plus où.
+* **Deux rideaux personnels créés sans réseau pouvaient se confondre**, et l'un perdre ses mots. Ce qui naît loin du partage porte maintenant une marque à lui. Un mot perdu ainsi est encore dans la Time Machine de l'appareil où il a été écrit.
+* **Ce qui attendait dans un document ne se pose plus dans le suivant** : une image qui se télécharge, un collage, un `Ctrl+X`.
+* **Écrire dans un lien pendant que sa page arrive** ne perd plus ce qu'on tape, et les mots partagés avec une adresse ne s'effacent plus avec son titre.
+* **Devant la Time Machine**, un clic ne peut plus supprimer une note du présent.
 
-**À essayer, si vous le pouvez** : coller l'adresse d'un de vos tableaux Pinterest dans Glucose.
+**À essayer, si vous le pouvez** : coller l'adresse d'un article, puis changer ce qu'elle devient.
 
 **Avant d'installer : mettez à jour toutes vos machines, téléphone compris.** Un document où cette version a écrit ne s'ouvre plus dans une version plus ancienne, et dans un canevas partagé, un appareil pas à jour ne voit pas les textes neufs.
 
