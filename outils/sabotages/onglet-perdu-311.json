@@ -1,0 +1,4 @@
+[
+ {"nom": "un onglet perdu repart comme à sa naissance", "fichier": "crates/glucose-core/src/store/participation.rs", "avant": "if premiere && !pose_un_tableau(&part) {", "apres": "if premiere {", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "sautees"]},
+ {"nom": "toute lettre perdue repart avec l'état d'ici", "fichier": "crates/glucose-core/src/store/participation.rs", "avant": "if premiere && !pose_un_tableau(&part) {", "apres": "if false {", "cmd": ["cargo", "test", "-p", "glucose-core", "--lib", "--", "sautees"]}
+]

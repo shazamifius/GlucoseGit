@@ -38,7 +38,7 @@ use super::journal::reste_ici::{pour_la_salle, sans_les_retraits_d_ici, tableaux
 use super::journal::{Ecrit, Etiquette, Main, Transaction};
 use super::Store;
 use crate::types::Project;
-use file::{etat_present_de, rebaser, EnAttente};
+use file::{etat_present_de, pose_un_tableau, rebaser, EnAttente};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// **Ce qui part** : la base du canevas, une fois, puis des gestes.
@@ -206,15 +206,18 @@ impl Participation {
             // Sautée une fois : elle repart sous son nom. Sautée encore, sans refus (un refus
             // fait de ce Glucose un lecteur : `la_salle_refuse_d_ecrire`), c'est une panne :
             // l'état d'ici reste, et repart comme un geste neuf, sous un nom neuf.
-            let (id, g, part) = match self.renvoyees.insert(id.clone()) {
-                true => (id, g, part),
-                false => {
-                    self.renvoyees.remove(&id);
-                    let g = etat_present_de(&g, projet);
-                    let ici = tableaux_qui_restent([&g].into_iter(), projet);
-                    let part = pour_la_salle(&g, &ici, moi);
-                    (self.nouvel_id(), part.clone(), part)
-                }
+            //
+            // Un tableau qu'elle pose repart ainsi dès la première fois : ce qu'on y a mis depuis est dans une lettre que
+            // la salle numérote avant lui, et n'y trouverait pas sa place.
+            let premiere = self.renvoyees.insert(id.clone());
+            let (id, g, part) = if premiere && !pose_un_tableau(&part) {
+                (id, g, part)
+            } else {
+                self.renvoyees.remove(&id);
+                let g = etat_present_de(&g, projet);
+                let ici = tableaux_qui_restent([&g].into_iter(), projet);
+                let part = pour_la_salle(&g, &ici, moi);
+                (self.nouvel_id(), part.clone(), part)
             };
             self.sortants.push(Sortant {
                 id: id.clone(),

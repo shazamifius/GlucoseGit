@@ -1,7 +1,9 @@
 //! **La file des lettres en attente** : ce qui attend son numéro de la salle, et comment elle se rejoue.
 
-use crate::store::journal::partage::{emporter_les_fleches_orphelines, GestePartage, Rencontre};
-use crate::store::journal::{Main, Transaction};
+use crate::store::journal::partage::{
+    emporter_les_fleches_orphelines, EditionPartagee, GestePartage, Rencontre,
+};
+use crate::store::journal::{Edit, Main, Transaction};
 use crate::types::Project;
 use std::collections::{HashMap, VecDeque};
 
@@ -12,6 +14,14 @@ pub(super) fn etat_present_de(geste: &GestePartage, projet: &Project) -> GestePa
     let mut copie = projet.clone();
     let defait = geste.inverse().appliquer_sans_balai(&mut copie).realisee;
     defait.a_partager(&copie).inverse()
+}
+
+/// Cette lettre pose un tableau.
+pub(super) fn pose_un_tableau(part: &GestePartage) -> bool {
+    part.editions.iter().any(|e| match e {
+        EditionPartagee::Telle(Edit::Board { slot }) => slot.before.is_none(),
+        _ => false,
+    })
 }
 
 /// Une lettre en attente : son nom, sa main, ce qui s'en défait et s'en refait ici (absent s'il n'a rien

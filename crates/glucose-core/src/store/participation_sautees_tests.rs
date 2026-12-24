@@ -149,3 +149,122 @@ fn bug_83_la_renvoyee_passe_apres_chez_tous() {
         "et le canevas d'ici aussi"
     );
 }
+
+/// Alice ouvre un onglet, puis écrit dedans ; la salle ne reçoit pas la lettre de l'onglet, seulement celle du texte.
+fn un_onglet_saute_puis_un_texte() -> (Salle, Store, Store, String) {
+    let (mut salle, mut alice, bob) = depart();
+    let onglet = alice.add_board("Neuf");
+    alice.partager_les_gestes();
+    alice.add_image(
+        &onglet,
+        crate::types::BoardImage::new("ecrit", 5.0, 0.0, 10.0, 10.0),
+    );
+    alice.partager_les_gestes();
+    let mut sortants = alice.prendre_les_sortants();
+    assert_eq!(sortants.len(), 2);
+    sortants.remove(0);
+    for s in sortants {
+        let n = salle.lettres.len() as u64 + 1;
+        salle.lettres.push((n, s));
+    }
+    (salle, alice, bob, onglet)
+}
+
+/// Combien de photos porte cet onglet ; `None` s'il n'est pas là.
+fn dans_l_onglet(s: &Store, onglet: &str) -> Option<usize> {
+    let b = s.project.boards.iter().find(|b| b.id == onglet)?;
+    Some(b.images.len())
+}
+
+/// **Un onglet dont la lettre s'est perdue repart avec ce qu'on y a posé depuis** : la salle numérote cette suite avant lui,
+/// et elle n'y trouvait pas sa place.
+#[test]
+fn bug_311_un_onglet_saute_repart_avec_ce_qu_on_y_a_mis() {
+    let (mut salle, mut alice, mut bob, onglet) = un_onglet_saute_puis_un_texte();
+    salle.livrer(&mut alice);
+    assert_eq!(
+        dans_l_onglet(&alice, &onglet),
+        Some(1),
+        "rien ne se perd ici"
+    );
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    assert_eq!(dans_l_onglet(&alice, &onglet), Some(1), "ni ensuite");
+    assert_eq!(dans_l_onglet(&bob, &onglet), Some(1), "ni chez Bob");
+    assert_eq!(alice.project.boards, bob.project.boards);
+}
+
+/// **Perdue une seconde fois, elle repart encore entière**, et ce qu'on y a mis entre-temps avec elle.
+#[test]
+fn bug_311_perdu_deux_fois_l_onglet_repart_entier() {
+    let (mut salle, mut alice, mut bob, onglet) = un_onglet_saute_puis_un_texte();
+    salle.livrer(&mut alice);
+    alice.partager_les_gestes();
+    assert_eq!(alice.prendre_les_sortants().len(), 1, "la renvoyée se perd");
+    alice.add_image(
+        &onglet,
+        crate::types::BoardImage::new("encore", 50.0, 0.0, 10.0, 10.0),
+    );
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    assert_eq!(
+        dans_l_onglet(&alice, &onglet),
+        Some(2),
+        "rien ne se perd ici"
+    );
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    assert_eq!(dans_l_onglet(&bob, &onglet), Some(2), "ni chez Bob");
+    assert_eq!(alice.project.boards, bob.project.boards);
+}
+
+/// Ces lettres d'Alice, sauf les `perdues` premières, arrivent à la salle.
+fn poster_sauf(salle: &mut Salle, alice: &mut Store, perdues: usize) {
+    alice.partager_les_gestes();
+    for s in alice.prendre_les_sortants().into_iter().skip(perdues) {
+        let n = salle.lettres.len() as u64 + 1;
+        salle.lettres.push((n, s));
+    }
+}
+
+/// **L'onglet et ce qu'on y a mis se perdent tous les deux** : l'onglet repart déjà plein, la photo repart aussi ; elle n'y est
+/// qu'une fois.
+#[test]
+fn bug_311_l_onglet_et_sa_photo_perdus_ne_la_doublent_pas() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let onglet = alice.add_board("Neuf");
+    alice.partager_les_gestes();
+    alice.add_image(
+        &onglet,
+        crate::types::BoardImage::new("ecrit", 5.0, 0.0, 10.0, 10.0),
+    );
+    alice.partager_les_gestes();
+    alice.update_image(T, "a", |i| i.x = 40.0);
+    poster_sauf(&mut salle, &mut alice, 2);
+    salle.livrer(&mut alice);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    assert_eq!(dans_l_onglet(&alice, &onglet), Some(1), "ici");
+    assert_eq!(dans_l_onglet(&bob, &onglet), Some(1), "chez Bob");
+    assert_eq!(alice.project.boards, bob.project.boards);
+}
+
+/// **Un onglet perdu, retiré depuis, ne revient pas.**
+#[test]
+fn bug_311_un_onglet_retire_depuis_ne_revient_pas() {
+    let (mut salle, mut alice, mut bob) = depart();
+    let onglet = alice.add_board("Neuf");
+    alice.partager_les_gestes();
+    alice.try_remove_board(&onglet).expect("il en reste un");
+    poster_sauf(&mut salle, &mut alice, 1);
+    salle.livrer(&mut alice);
+    salle.poster(&mut alice);
+    salle.livrer(&mut alice);
+    salle.livrer(&mut bob);
+    assert_eq!(dans_l_onglet(&alice, &onglet), None, "ici");
+    assert_eq!(dans_l_onglet(&bob, &onglet), None, "chez Bob");
+    assert_eq!(alice.project.boards, bob.project.boards);
+}
