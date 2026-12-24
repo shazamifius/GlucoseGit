@@ -75,7 +75,8 @@ impl GlucoseApp {
     }
 
     /// **Mon regard part** aux autres du canevas partagé, avec son âge : quand il change, et à
-    /// chaque bonjour. Sans rien de choisi, il part vide : il dit au moins que je suis là (🐞 46).
+    /// chaque bonjour. Sans rien de choisi, ou derrière un rideau personnel (🐞 277), il part vide et sans nom de tableau : il
+    /// dit au moins que je suis là (🐞 46).
     pub(crate) fn dire_mon_regard(&self) {
         let agents = &self.lancement.agents;
         let Some(cp) = &agents.partage else {
@@ -85,12 +86,14 @@ impl GlucoseApp {
             return;
         }
         let rien = Regard {
-            tableau: self.store.project.active_board_id.clone(),
+            tableau: String::new(),
             ids: Vec::new(),
             en_tout: 0,
             quand_ms: maintenant_ms(),
         };
-        let r = agents.regards.ici.as_ref().unwrap_or(&rien);
+        let public = |r: &&Regard| !self.derriere_un_rideau_personnel(&r.tableau);
+        let ici = agents.regards.ici.as_ref().filter(public);
+        let r = ici.unwrap_or(&rien);
         let lettre = Lettre {
             marque: cp.marque.clone(),
             nom: cp.nom.clone(),

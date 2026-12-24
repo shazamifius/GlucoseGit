@@ -1,0 +1,77 @@
+[
+  {
+    "nom": "277 — la sélection nomme le rideau",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
+    "avant": "let ici = agents.regards.ici.as_ref().filter(public);",
+    "apres": "let ici = agents.regards.ici.as_ref().filter(|r| public(r) || !r.ids.is_empty());",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "regard_277"
+    ]
+  },
+  {
+    "nom": "277 — sans rien de choisi, le tableau se nomme",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/regard.rs",
+    "avant": "            tableau: String::new(),",
+    "apres": "            tableau: self.store.project.active_board_id.clone(),",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "regard_277"
+    ]
+  },
+  {
+    "nom": "277 — la souris nomme le rideau",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+    "avant": "let la = if self.derriere_un_rideau_personnel(&la.0) {",
+    "apres": "let la = if la.0.is_empty() {",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "regard_277"
+    ]
+  },
+  {
+    "nom": "277 — la souris dit son point",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+    "avant": "(String::new(), 0.0, 0.0)",
+    "apres": "(String::new(), la.1, la.2)",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "regard_277"
+    ]
+  },
+  {
+    "nom": "277 — tout tableau est derrière un rideau",
+    "fichier": "crates/glucose-desktop/src/app/collaborer/presence.rs",
+    "avant": "tableaux_d_ici(&self.store.project, None).contains(tableau)",
+    "apres": "tableaux_d_ici(&self.store.project, None).contains(tableau) || !tableau.is_empty()",
+    "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "--",
+      "regard_277"
+    ]
+  }
+]

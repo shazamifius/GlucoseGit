@@ -569,30 +569,6 @@ impl GlucoseApp {
             .map(|cp| curseurs_sur(&cp.presents(), &self.store.project.active_board_id))
             .unwrap_or_default()
     }
-
-    /// Sa souris dans le monde, si elle a bougé depuis le dernier curseur parti et qu'il est temps ;
-    /// immobile, le même curseur repart toutes les `BATTEMENT` : être relié, c'est être là (🐞 47).
-    fn curseur_a_partir(&self) -> Option<(String, f64, f64)> {
-        let cp = self.lancement.agents.partage.as_ref()?;
-        if cp.entree.attend() {
-            return None;
-        }
-        let parti = cp.curseur_parti.as_ref();
-        let battement = || parti.filter(|(q, ..)| q.elapsed() >= BATTEMENT);
-        if !self.curseur.vu {
-            return battement().map(|(_, t, x, y)| (t.clone(), *x, *y));
-        }
-        let vp = self.store.viewport();
-        let (x, y) = vp.vers_le_monde((self.mouse_pos.0, self.mouse_pos.1));
-        let tableau = self.store.project.active_board_id.clone();
-        match parti {
-            Some((_, t, px, py)) if *t == tableau && (*px, *py) == (x, y) => {
-                battement().map(|_| (tableau, x, y))
-            }
-            Some((quand, ..)) if quand.elapsed() < CURSEUR => None,
-            _ => Some((tableau, x, y)),
-        }
-    }
 }
 
 #[cfg(test)]

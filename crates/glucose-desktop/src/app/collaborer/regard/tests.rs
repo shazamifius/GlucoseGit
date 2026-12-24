@@ -6,6 +6,7 @@ use super::*;
 use glucose_core::salle::code::Code;
 use glucose_core::types::BoardImage;
 use std::sync::{mpsc, Arc};
+use std::time::{Duration, Instant};
 
 /// Une application où trois nœuds sont posés, `a`, `b`, `c`, et aucun choisi.
 fn app() -> GlucoseApp {
@@ -253,4 +254,64 @@ fn bug_46_sans_rien_de_choisi_je_dis_quand_meme_que_je_suis_la() {
     let cp = app.lancement.agents.partage.as_ref().expect("le partage");
     assert_eq!(cp.presents().len(), 1, "il est là");
     assert!(cp.presents()[0].regard.is_none(), "sans regard");
+}
+
+/// **Derrière un rideau personnel, rien ne dit où je suis** (🐞 277) : ni la souris ni la sélection ne nomment son tableau
+/// ou ses nœuds ; je suis là quand même, et de retour au grand jour, tout repart.
+#[test]
+fn regard_277_derriere_un_rideau_personnel_rien_ne_le_nomme() {
+    use glucose_core::curtain_model::CurtainOwner;
+    use glucose_core::types::Annotation;
+    let mut app = app();
+    let main = app.store.project.active_board_id.clone();
+    let m = Annotation::membrane("m", 0.0, 0.0, 400.0, 300.0);
+    app.store.add_annotation(&main, m);
+    let moi = CurtainOwner {
+        id: "Bob".into(),
+        name: "Bob".into(),
+        color: "#ff0000".into(),
+    };
+    let rideau = app.store.creer_un_rideau("m", moi, 1).expect("un rideau");
+    let photo = BoardImage::new("secrete", 0.0, 0.0, 10.0, 10.0);
+    app.store.add_image(&rideau, photo);
+    let confies = dedans(&mut app);
+    app.curseur.vu = true;
+    for (tableau, choisi) in [(&main, "a"), (&rideau, "secrete"), (&main, "b")] {
+        app.store.project.active_board_id.clone_from(tableau);
+        choisir(&mut app, &[choisi]);
+        app.suivre_le_regard();
+        app.dire_mon_regard();
+        let derriere = *tableau == rideau;
+        app.mouse_pos = (120.0, 80.0);
+        let cp = app.lancement.agents.partage.as_mut().expect("partagé");
+        cp.curseur_parti = None;
+        let (ou, x, y) = app.curseur_a_partir().expect("je suis là");
+        assert_eq!((x, y) == (0.0, 0.0), derriere, "ni le point");
+        // Partie il y a une seconde, puis la souris bouge : ce mouvement non plus ne se devine pas.
+        let cp = app.lancement.agents.partage.as_mut().expect("partagé");
+        let hier = Instant::now() - Duration::from_secs(1);
+        cp.curseur_parti = Some((hier, ou.clone(), x, y));
+        app.mouse_pos = (300.0, 200.0);
+        assert_eq!(app.curseur_a_partir().is_none(), derriere, "ni le geste");
+        let dites: Vec<Corps> = (confies.try_iter())
+            .filter_map(|o| match o {
+                lien::Ordre::Curseur(clair) => {
+                    Some(Lettre::lire(&clair).expect("une lettre").corps)
+                }
+                _ => None,
+            })
+            .filter(|c| matches!(c, Corps::Selection { .. }))
+            .collect();
+        let dites = format!("{ou} {dites:?}");
+        assert!(dites.contains("Selection"), "je suis là : {dites}");
+        for nom in [tableau.as_str(), choisi] {
+            assert_eq!(dites.contains(nom), !derriere, "{nom} : {dites}");
+        }
+    }
+    // Ce Glucose, lui, le retient : ses agents savent sur quoi il travaille.
+    app.store.project.active_board_id = rideau;
+    choisir(&mut app, &["secrete"]);
+    app.suivre_le_regard();
+    let ici = app.lancement.agents.regards.ici.as_ref();
+    assert_eq!(ici.expect("retenu").ids, ["secrete"]);
 }
