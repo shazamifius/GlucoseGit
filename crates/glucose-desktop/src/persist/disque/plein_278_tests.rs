@@ -170,7 +170,10 @@ fn plein_278_la_frappe_garde_sa_copie_tant_que_le_texte_n_est_pas_ecrit() {
     assert!(e(&app).synchroniser().is_err());
     assert!(gardee.exists(), "le geste n'est pas écrit : elle reste");
     let histoire = app.lire_l_histoire();
-    assert!(histoire.is_none(), "l'histoire ne se dit pas entière sans lui");
+    assert!(
+        histoire.is_none(),
+        "l'histoire ne se dit pas entière sans lui"
+    );
     e(&app).laisser_la_place(None);
     assert!(e(&app).synchroniser().is_ok());
     assert!(!gardee.exists(), "écrit, elle s'en va");
@@ -196,6 +199,28 @@ fn plein_278_une_poussee_ratee_se_redonne() {
     assert!(e(&app).synchroniser().is_ok());
     assert!(app.fermer_le_document());
     relu(&d, &chemin, &["avant", "refuse"], "redonné");
+}
+
+/// 🐞 288 — **un disque qui ne connaît pas la poussée forte n'en refuse pas pour autant** (un partage réseau, vu d'un Mac) : tout
+/// s'écrit, rien n'attend, et le document se ferme. Repris au fichier à chaque fois, aucun geste n'y revenait plus.
+#[test]
+fn pousser_288_un_partage_qui_ne_connait_pas_la_poussee_garde_tout() {
+    let (mut app, d, chemin) = nomme("pousser-288");
+    e(&app).laisser_la_place(Some(usize::MAX - 1));
+    for id in ["un", "deux"] {
+        noter(&mut app, id, id);
+        app.consigner();
+        assert!(e(&app).synchroniser().is_ok());
+    }
+    assert_eq!(e(&app).en_attente(), 0);
+    let ecrit = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+    assert_eq!(
+        ecrit.gestes.len(),
+        3,
+        "dans le fichier, pas seulement à l'abri"
+    );
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant", "un", "deux"], "tout y est");
 }
 
 /// **« Enregistrer ailleurs » emporte ce qui attend** : c'est ce que l'écran propose. Avant, la copie avait le même trou,

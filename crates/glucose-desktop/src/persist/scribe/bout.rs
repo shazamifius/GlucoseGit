@@ -15,6 +15,9 @@ use std::path::{Path, PathBuf};
 /// La place d'un disque qu'on a débranché : il prend encore les octets en mémoire, et refuse de les pousser.
 #[cfg(test)]
 pub(super) const COUPE: usize = usize::MAX;
+/// De la place, mais une poussée que ce disque ne connaît pas : un partage réseau, vu d'un Mac (🐞 288).
+#[cfg(test)]
+pub(super) const INCONNUE: usize = usize::MAX - 1;
 
 #[cfg(test)]
 thread_local! {
@@ -230,7 +233,7 @@ fn pousser_ce_fichier(fichier: &std::fs::File, trop: bool) -> std::io::Result<()
     if PLACE.get() == Some(COUPE) {
         return Err(std::io::ErrorKind::BrokenPipe.into());
     }
-    fichier.sync_data()
+    crate::persist::pousser::son_contenu(fichier)
 }
 
 /// **Un disque plein, en épreuve** : ce qui dépasse la place s'écrit jusqu'où il peut, puis se refuse, comme en vrai.

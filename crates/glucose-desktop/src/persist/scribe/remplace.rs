@@ -70,7 +70,7 @@ impl Plume {
         }
         // Réservé à soi, il le reste sous son nouveau nom.
         la_bas.set_permissions(self.fichier.metadata()?.permissions())?;
-        la_bas.sync_all()
+        crate::persist::pousser::tout(&la_bas)
     }
 }
 

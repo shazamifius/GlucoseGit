@@ -127,6 +127,10 @@ fn dossier_a_soi(temporaire: &Path) -> Result<PathBuf, String> {
 }
 
 /// Écrit un fichier qui n'existait pas, que seul ce compte lit.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "ce programme tourne en administrateur, sous Linux : il n'atteint que sa liste"
+)]
 fn ecrire_neuf(chemin: &Path, octets: &[u8]) -> Result<(), String> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;

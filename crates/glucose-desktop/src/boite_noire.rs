@@ -500,7 +500,7 @@ fn ecrire(mut fichier: File, recu: Receiver<Ordre>, depart: Instant) {
         if fichier.write_all(lot.as_bytes()).is_err() {
             return;
         }
-        let _ = fichier.sync_data();
+        let _ = crate::persist::pousser::son_contenu(&fichier);
         for r in attendent {
             let _ = r.send(());
         }

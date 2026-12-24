@@ -90,7 +90,7 @@ impl Venue {
             .append(true)
             .open(&self.partiel)?;
         f.write_all(octets)?;
-        f.sync_all()?;
+        crate::persist::pousser::tout(&f)?;
         self.recu += octets.len() as u64;
         self.total = total;
         if self.recu < total {

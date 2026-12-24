@@ -66,6 +66,6 @@ impl Plume {
             self.fichier.seek(SeekFrom::Start(*place)).map_err(dire)?;
             self.fichier.write_all(o).map_err(dire)?;
         }
-        self.fichier.sync_data().map_err(dire)
+        crate::persist::pousser::son_contenu(&self.fichier).map_err(dire)
     }
 }

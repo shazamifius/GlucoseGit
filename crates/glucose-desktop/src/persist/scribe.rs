@@ -571,6 +571,7 @@ impl Plume {
             }
             #[cfg(test)]
             Ordre::Place(octets) => {
+                crate::persist::pousser::INCONNUE.set(octets == Some(bout::INCONNUE));
                 bout::PLACE.set(octets);
                 Ok(())
             }

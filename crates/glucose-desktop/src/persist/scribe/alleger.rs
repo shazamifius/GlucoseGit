@@ -116,7 +116,7 @@ impl Plume {
         let ecrit = ecrit.into_inner().map_err(|e| dire(e.into_error()))?;
         #[cfg(test)]
         dechirer_pour_l_epreuve(&self.chemin, &ecrit, recrit.apres);
-        ecrit.sync_all().map_err(dire)?;
+        crate::persist::pousser::tout(&ecrit).map_err(dire)?;
         histoire::comparer(
             &mut BufReader::new(File::open(&self.chemin).map_err(|e| e.to_string())?),
             &mut BufReader::new(File::open(voisin).map_err(dire)?),

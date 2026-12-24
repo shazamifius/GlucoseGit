@@ -18,6 +18,7 @@
 
 mod exclusif;
 
+use super::pousser;
 use crate::error::{DesktopError, DesktopResult};
 use std::fs::File;
 use std::io::Write;
@@ -57,7 +58,7 @@ fn sync_parent(path: &Path) -> std::io::Result<()> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    File::open(parent).and_then(|dir| dir.sync_all())
+    File::open(parent).and_then(|dir| pousser::tout(&dir))
 }
 
 #[cfg(not(unix))]
@@ -100,7 +101,7 @@ pub fn ecrire_en_flux(
     poser_d_un_bloc(path, |temp| {
         let mut sortie = std::io::BufWriter::new(File::create(temp)?);
         ecrire(&mut sortie)?;
-        sortie.into_inner().map_err(|e| e.into_error())?.sync_all()
+        pousser::tout(&sortie.into_inner().map_err(|e| e.into_error())?)
     })
 }
 
@@ -114,10 +115,7 @@ pub fn copier_d_un_bloc(source: &Path, path: &Path) -> std::io::Result<()> {
 fn copier_et_pousser(source: &Path, temp: &Path) -> std::io::Result<()> {
     std::fs::copy(source, temp)?;
     // Pousser jusqu'au disque demande un droit d'écriture sous Windows.
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(temp)?
-        .sync_all()
+    pousser::tout(&std::fs::OpenOptions::new().write(true).open(temp)?)
 }
 
 /// **Copie `source` sous le premier de ces `noms` qui soit libre, sans jamais écraser** (🐞 116) :
@@ -189,7 +187,7 @@ pub fn poser_un_programme_d_un_bloc(path: &Path, bytes: &[u8]) -> std::io::Resul
         let mut file = File::create(temp)?;
         file.write_all(bytes)?;
         file.set_permissions(std::fs::Permissions::from_mode(0o755))?;
-        file.sync_all()
+        pousser::tout(&file)
     })
 }
 
@@ -201,7 +199,7 @@ pub fn poser_un_secret_d_un_bloc(path: &Path, bytes: &[u8]) -> std::io::Result<(
     poser_d_un_bloc(path, |temp| {
         let mut file = ouvrir_en_prive(temp)?;
         file.write_all(bytes)?;
-        file.sync_all()
+        pousser::tout(&file)
     })
 }
 
@@ -255,7 +253,7 @@ thread_local! {
 fn fill(temp: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = File::create(temp)?;
     file.write_all(bytes)?;
-    file.sync_all()
+    pousser::tout(&file)
 }
 
 /// Efface un temporaire abandonné. Un échec ici ne peut rien corriger et ne doit surtout pas
