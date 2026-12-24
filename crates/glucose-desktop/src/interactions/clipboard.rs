@@ -3,6 +3,7 @@
 use crate::app::GlucoseApp;
 use crate::error::DesktopError;
 use crate::interactions::presse_papiers;
+use crate::plateforme::disque_d_ici::si_c_est_ici;
 use glucose_core::types::BoardImage;
 use std::path::{Path, PathBuf};
 
@@ -260,12 +261,13 @@ impl GlucoseApp {
     /// Tout fichier existant passait pour une image : « Cargo.toml », relatif au dossier d'où
     /// Glucose est parti, n'était plus collé, et une erreur le remplaçait. Un texte qui n'est pas
     /// une image ni une vidéo reste un texte : rien de ce qu'on colle ne se perd. Un fichier
-    /// copié dans l'explorateur arrive par sa propre forme (1 bis), pas par ici.
+    /// copié dans l'explorateur arrive par sa propre forme (1 bis), pas par ici. Un chemin qui
+    /// mène à une autre machine reste un texte aussi, sans qu'on aille y voir (🐞 299).
     pub(crate) fn coller_un_texte(&mut self, board: &str, (wx, wy): (f64, f64), text: &str) {
         let trimmed = text.trim();
         let path = Path::new(trimmed);
         if path.is_absolute()
-            && path.is_file()
+            && si_c_est_ici(path, Path::is_file)
             && (self.place_image_file(board, path, (wx, wy)).is_ok()
                 || self.poser_une_video(board, path, (wx, wy)))
         {

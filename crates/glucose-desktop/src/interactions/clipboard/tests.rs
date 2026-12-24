@@ -214,6 +214,36 @@ fn import_1_coller_un_chemin_pose_l_image_ou_garde_le_texte() {
     assert_eq!(b.images.len(), 1, "la photo");
 }
 
+/// 🐞 299 — **Un chemin collé qui mène ailleurs reste un texte** : la même photo se pose par son disque, jamais par une
+/// lettre qui en remplace une autre, ni par une écriture qui sert à nommer une autre machine.
+#[cfg(windows)]
+#[test]
+fn ici_299_un_chemin_colle_qui_mene_ailleurs_reste_un_texte() {
+    let d = crate::epreuve::Dossier::nouveau("coller-d-ailleurs");
+    let photo = crate::persist::disque::tests::png(&d, "photo.png", 40);
+    let dossier = photo.parent().expect("son dossier").display().to_string();
+    let _detour =
+        crate::plateforme::disque_d_ici::tests::Lettre::poser("S:", &format!(r"\??\{dossier}"));
+    let ailleurs = [
+        r"S:\photo.png".to_string(),
+        format!(r"\\?\{}", photo.display()),
+        format!(r"\\.\{}", photo.display()),
+        format!("//./{}", photo.display()),
+    ];
+    let mut app = app();
+    let board = app.store.project.active_board_id.clone();
+    for chemin in &ailleurs {
+        assert!(Path::new(chemin).is_file(), "la même photo : {chemin}");
+        app.coller_un_texte(&board, (0.0, 0.0), chemin);
+    }
+    let b = app.store.active_board().expect("le tableau");
+    let textes: Vec<String> = (b.annotations.iter())
+        .filter_map(Annotation::own_text)
+        .collect();
+    assert_eq!(textes, ailleurs);
+    assert!(b.images.is_empty());
+}
+
 /// Fiche 172 § 6 — **Une vidéo choisie au dialogue d'import, ou nommée par un chemin collé**,
 /// pose la question d'une vidéo déposée (VIDEO-2) ; l'image choisie avec elle se pose, et le
 /// compte-rendu ne compte qu'elle. Avant, la vidéo n'était qu'une erreur. Un chemin relatif,

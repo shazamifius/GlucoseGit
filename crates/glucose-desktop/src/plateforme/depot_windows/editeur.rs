@@ -8,17 +8,16 @@
 //! # Comparer, c'est déjà ouvrir
 //!
 //! Ouvrir un fichier d'une autre machine lui envoie de quoi connaître le compte de l'utilisateur. Un chemin qui n'est pas
-//! sur un disque de cet appareil, ou qui passe par un lien, est donc refusé **sans être touché** : Windows dit ce qu'est
-//! une lettre de lecteur sans aller la voir.
+//! sur un disque de cet appareil ([`si_c_est_ici`]), ou qui passe par un lien, est donc refusé **sans être touché**.
 
 use super::{adresse_large, fichiers_reels, formats, Moisson, Recu, OCTETS_MAX};
 use crate::plateforme::chromium::{
     self, chemin_de_windows, combien_de_vscode, meme_contenu, sans_lien,
 };
+use crate::plateforme::disque_d_ici::si_c_est_ici;
 use std::path::{Path, PathBuf};
-use windows::core::{Interface, HSTRING};
+use windows::core::Interface;
 use windows::Win32::Foundation::S_OK;
-use windows::Win32::Storage::FileSystem::QueryDosDeviceW;
 use windows::Win32::System::Com::IDataObject;
 use windows::Win32::System::Ole::DROPEFFECT_COPY;
 use windows::Win32::UI::Shell::IDataObjectAsyncCapability;
@@ -55,23 +54,6 @@ pub(super) fn recolter(objet: &IDataObject, annonce: PathBuf) -> Option<Moisson>
 /// **Le fichier annoncé est-il celui de la copie ?**
 fn est_celui_ci(annonce: &Path, contenu: &[u8]) -> bool {
     si_c_est_ici(annonce, |ici| sans_lien(ici) && meme_contenu(ici, contenu))
-}
-
-/// **Rien ne se regarde avant qu'on sache que c'est ici** : `regarder` n'est appelé que sur un disque de cet appareil.
-fn si_c_est_ici(chemin: &Path, regarder: impl FnOnce(&Path) -> bool) -> bool {
-    sur_un_disque_d_ici(chemin) && regarder(chemin)
-}
-
-/// **Cette lettre est-elle un disque de cet appareil ?** Un lecteur réseau, ou une lettre qui en remplace une autre, se
-/// nomme autrement dans la table de Windows.
-fn sur_un_disque_d_ici(chemin: &Path) -> bool {
-    let Some(lecteur) = chemin.to_str().and_then(|c| c.get(..2)) else {
-        return false;
-    };
-    let mut cible = [0u16; 512];
-    // SAFETY: le nom et le tampon vivent pendant l'appel, qui connaît la taille du tampon.
-    let ecrit = unsafe { QueryDosDeviceW(&HSTRING::from(lecteur), Some(&mut cible)) };
-    ecrit > 0 && String::from_utf16_lossy(&cible).starts_with(r"\Device\HarddiskVolume")
 }
 
 /// **Ce qu'il faut dire d'un glisser dont rien ne se pose** ; rien, s'il reste des adresses à suivre.

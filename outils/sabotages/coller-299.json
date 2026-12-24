@@ -1,0 +1,43 @@
+[
+ {
+  "nom": "Un chemin d'une autre machine passe pour une lettre",
+  "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+  "avant": "    let [l, b':', b'/' | b'\\\\', ..] = texte.as_bytes() else {",
+  "apres": "    let [l, _, b'/' | b'\\\\' | b'm', ..] = texte.as_bytes() else {",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ici_299"
+  ]
+ },
+ {
+  "nom": "Tout ce qui ouvre un chemin passe pour une lettre",
+  "fichier": "crates/glucose-desktop/src/plateforme/disque_d_ici.rs",
+  "avant": "l.is_ascii_alphabetic().then(|| &texte[..2])",
+  "apres": "(*l != 0).then(|| texte.get(..2)).flatten()",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "ici_299"
+  ]
+ },
+ {
+  "nom": "Coller un chemin va y voir sans savoir où il mène (Windows)",
+  "fichier": "crates/glucose-desktop/src/interactions/clipboard.rs",
+  "avant": "si_c_est_ici(path, Path::is_file)",
+  "apres": "path.is_file()",
+  "cmd": [
+   "bash",
+   "outils/essai_wine.sh",
+   "ici_299"
+  ]
+ }
+]
