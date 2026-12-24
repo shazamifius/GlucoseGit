@@ -30,6 +30,7 @@ impl GlucoseApp {
             self.disque.ecriture = None;
         }
         self.le_partage_s_arrete_avec_son_document();
+        self.disque.sans_fichier.oublier();
         // Ses pixels s'en vont avec lui (🐞 223) : le suivant peut nommer un même chemin.
         for cle in self.disque.objets.vider() {
             self.renderer.magasin.quitter(&cle);

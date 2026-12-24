@@ -1,0 +1,59 @@
+[
+  {
+    "nom": "Les gestes sans fichier sont jetés",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "        self.gestes.extend(gestes);\n",
+    "apres": "        drop(gestes);\n",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_le_brouillon"
+    ]
+  },
+  {
+    "nom": "Né ailleurs, le fichier ne les reçoit pas",
+    "fichier": "crates/glucose-desktop/src/persist/disque/sans_fichier.rs",
+    "avant": "|quand| la || Instant",
+    "apres": "|quand| la && false || Instant",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_le_brouillon"
+    ]
+  },
+  {
+    "nom": "Ce qui attendait passe dans un autre document",
+    "fichier": "crates/glucose-desktop/src/persist/adopter.rs",
+    "avant": "        self.disque.sans_fichier.oublier();\n",
+    "apres": "",
+    "cmd": [
+      "bash",
+      "outils/borne.sh",
+      "nix",
+      "develop",
+      "-c",
+      "cargo",
+      "test",
+      "-p",
+      "glucose-desktop",
+      "--lib",
+      "naissance_279_ce_qui_attend"
+    ]
+  }
+]

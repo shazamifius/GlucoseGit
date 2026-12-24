@@ -63,6 +63,8 @@ pub struct Disque {
     /// brouillon ainsi abîmé se range dès que son remplaçant naît, au lieu d'en faire naître un
     /// à chaque lancement.
     pub abime: Abime,
+    /// Les gestes qu'aucun fichier n'a encore pris (🐞 279).
+    pub sans_fichier: sans_fichier::SansFichier,
     /// Des octets d'images à sceller dès qu'un fichier existera — les images en base64 d'un
     /// vieux document Tauri.
     pub a_sceller: Vec<(String, Arc<Vec<u8>>)>,
@@ -160,6 +162,7 @@ impl Disque {
             depart: Some(depart),
             intouchable: None,
             abime: Abime::Intact,
+            sans_fichier: Default::default(),
             a_sceller: Vec::new(),
             voyage: None,
             allegement: None,
@@ -235,7 +238,12 @@ impl GlucoseApp {
         }
         // Ce qui part à un canevas partagé part d'abord (CLIENT-1) : rien ne quitte la file sans.
         let transactions = self.store.ecrits_a_consigner();
-        if !transactions.is_empty() {
+        if !transactions.is_empty()
+            || self
+                .disque
+                .sans_fichier
+                .c_est_l_heure(self.disque.ecriture.is_some())
+        {
             self.ecrire_les_gestes(transactions);
         }
         if let Some(e) = self.disque.ecriture.as_mut() {
@@ -257,9 +265,12 @@ impl GlucoseApp {
     fn ecrire_les_gestes(&mut self, transactions: Vec<glucose_core::store::journal::Ecrit>) {
         let instant = now_millis();
         if let Err(e) = self.s_assurer_d_un_fichier() {
-            self.dire_l_echec(&e);
+            if self.disque.sans_fichier.garder(transactions) {
+                self.dire_l_echec(&e);
+            }
             return;
         }
+        let transactions = self.disque.sans_fichier.rendre(transactions);
         let document = self.nom_du_document();
         connu::suivre(&self.disque.accords_des_scripts, &document, &transactions);
         // RECTIF-1 : ce que ces gestes de l'humain rectifient, lu avant que l'IA ne se refasse.
@@ -430,6 +441,7 @@ impl GlucoseApp {
 
     /// Oublie le document sans nom qu'on ferme sans l'enregistrer : son brouillon s'efface.
     pub fn abandonner_le_brouillon(&mut self) {
+        self.disque.sans_fichier.oublier();
         if let Some(e) = self.disque.ecriture.take() {
             if e.brouillon {
                 e.abandonner();
@@ -630,6 +642,7 @@ mod promesse_tests;
 #[cfg(test)]
 #[path = "disque/reparer_334_tests.rs"]
 mod reparer_334_tests;
+pub mod sans_fichier;
 #[cfg(test)]
 #[path = "disque/saute_328_tests.rs"]
 mod saute_328_tests;

@@ -302,5 +302,73 @@ fn plein_278_le_temoin_le_dit_tant_que_cela_dure() {
     assert_eq!(app.ui.synchro, None);
 }
 
+/// 🐞 279 — **le brouillon ne naît pas, le travail reste** : « Enregistrer sous » vers un disque sain l'a tout entier, et le
+/// brouillon qui naît enfin aussi. Avant, chaque geste était jeté, et l'on enregistrait un document vide.
+#[test]
+fn naissance_279_le_brouillon_ne_nait_pas_et_rien_ne_se_perd() {
+    for ailleurs in [true, false] {
+        let d = dossier(&format!("naissance-279-{ailleurs}"));
+        let mut app = application(&d);
+        // Un fichier à la place du dossier : aucun brouillon ne naît.
+        std::fs::write(d.join("brouillons"), "").unwrap();
+        for (id, texte) in [("un", "un"), ("deux", "deux")] {
+            noter(&mut app, id, texte);
+            app.consigner();
+        }
+        assert!(app.disque.ecriture.is_none() && app.is_dirty());
+        app.suivre_le_canevas_partage();
+        assert_eq!(
+            app.ui.synchro,
+            Some(Synchro::PasEcrit(2, false)),
+            "l'écran le dit"
+        );
+        let chemin = match ailleurs {
+            true => {
+                app.save_to(d.join("sain.glucose"));
+                assert!(!app.is_dirty());
+                d.join("sain.glucose")
+            }
+            false => {
+                std::fs::remove_file(d.join("brouillons")).unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(1100));
+                app.consigner();
+                app.disque
+                    .ecriture
+                    .as_ref()
+                    .expect("il naît")
+                    .chemin
+                    .clone()
+            }
+        };
+        noter(&mut app, "trois", "trois");
+        assert!(app.fermer_le_document());
+        let relue = relu(&d, &chemin, &["un", "deux", "trois"], "tout y est");
+        let histoire = histoire::ouvrir(&mut std::fs::File::open(&chemin).unwrap()).unwrap();
+        assert_eq!(
+            histoire.gestes.len(),
+            3,
+            "chacun son geste, pour la Time Machine"
+        );
+        drop(relue);
+    }
+}
+
+/// Et un autre document ouvert entre-temps ne les reçoit pas.
+#[test]
+fn naissance_279_ce_qui_attend_ne_passe_pas_dans_un_autre_document() {
+    let (app, d, chemin) = nomme("naissance-279-autre");
+    drop(app);
+    let mut app = application(&d.join("ailleurs"));
+    std::fs::create_dir_all(d.join("ailleurs")).unwrap();
+    std::fs::write(d.join("ailleurs/brouillons"), "").unwrap();
+    noter(&mut app, "perdu", "sans fichier");
+    app.consigner();
+    app.open_from(chemin.clone());
+    app.consigner();
+    assert_eq!(textes(&app), ["avant"]);
+    assert!(app.fermer_le_document());
+    relu(&d, &chemin, &["avant"], "le sien, inchangé");
+}
+
 #[path = "abri_278_tests.rs"]
 mod abri_278_tests;
