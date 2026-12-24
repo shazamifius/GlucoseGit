@@ -91,6 +91,9 @@ impl Store {
         if self.lecteur() || self.journal.is_open() {
             return None;
         }
+        // Ce qui s'est fait sous l'ancien nom part sous l'ancien nom : ouvert puis repris avant tout envoi, le rideau partait sans
+        // son tableau, et la porte retirée par un autre ne revenait que chez moi.
+        self.partager_les_gestes();
         self.mon_rideau(tableau).filter(|o| *o != a_qui)?;
         let neufs = match a_qui {
             Ouverture::MoiSeul => self.noms_a_changer(Some(tableau)),
