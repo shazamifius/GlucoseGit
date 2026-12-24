@@ -7,7 +7,7 @@ use crate::agents::json::Json;
 use crate::agents::publique::accords::{self, Droits, Duree, Etat};
 use crate::agents::publique::http::{formulaire, pourcent};
 use crate::agents::publique::lien::EtatDuLien;
-use crate::agents::publique::oauth::Issue;
+use crate::agents::publique::oauth::{Client, Issue};
 use crate::agents::Boite;
 use crate::app::agents::Agents;
 use crate::app::GlucoseApp;
@@ -277,7 +277,7 @@ fn publique_1_une_ia_du_nuage_entre_par_le_clic_de_l_utilisateur_signe_puis_sort
         panic!("la question d'accord");
     };
     assert!(
-        q.texte.contains("« Claude », depuis claude.ai"),
+        q.texte.contains("dit s'appeler « Claude »") && q.texte.contains("ira à claude.ai"),
         "{}",
         q.texte
     );
@@ -587,10 +587,56 @@ fn test_143_le_dialogue_de_la_porte_dit_le_lien_d_a_present() {
     let _ = std::fs::remove_dir_all(&dossier);
 }
 
+fn une_ia(id: &str, hote: &str, retour: &str) -> Client {
+    Client {
+        id: id.into(),
+        nom: "Claude".into(),
+        hote: hote.into(),
+        retour: retour.into(),
+    }
+}
+
+/// 🐞 307 — **La question ne dit vérifié que ce qui l'est** : une IA à document d'identité vient de son domaine ; une IA
+/// inscrite a écrit elle-même son nom ; et un programme de l'ordinateur peut emprunter l'identité d'une autre.
+#[test]
+fn retour_307_la_question_dit_ce_qui_est_verifie() {
+    let document = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+    for (client, dit) in [
+        (
+            une_ia(document, "claude.ai", RETOUR),
+            [
+                "« Claude » demande",
+                "vérifié : cette IA vient de claude.ai.",
+            ],
+        ),
+        (
+            une_ia(document, "claude.ai", "http://localhost:5123/callback"),
+            [
+                "avec l'identité de claude.ai",
+                "un programme de l'ordinateur",
+            ],
+        ),
+        (
+            une_ia("dcr:e30", "chatgpt.com", "https://chatgpt.com/retour"),
+            [
+                "Une IA qui dit s'appeler « Claude » demande",
+                "pas pu vérifier ce nom ; l'accès ira à chatgpt.com.",
+            ],
+        ),
+        (
+            une_ia("dcr:e30", "localhost", "http://localhost:5123/callback"),
+            ["pas pu vérifier ce nom", "un programme de l'ordinateur"],
+        ),
+    ] {
+        let texte = question_d_accord("123", &client).texte;
+        assert!(dit.iter().all(|d| texte.contains(d)), "{texte}");
+    }
+}
+
 /// **Chaque réponse donne ce que sa ligne dit** : les droits, et jusqu'à quand.
 #[test]
 fn chaque_reponse_a_une_ia_donne_ce_qu_elle_dit() {
-    let question = question_d_accord("123", "Claude", "claude.ai");
+    let question = question_d_accord("123", &une_ia("dcr:e30", "claude.ai", RETOUR));
     for (dit, reponse) in question.choix {
         let accord = match issue_de(reponse) {
             Issue::Accordee(droits, duree) => Some((droits, duree)),

@@ -8,7 +8,7 @@
 
 use crate::agents::publique::accords::{self, Accord, Droits, Duree, Etat};
 use crate::agents::publique::lien::{self, EtatDuLien};
-use crate::agents::publique::oauth::Issue;
+use crate::agents::publique::oauth::{Client, Issue};
 use crate::app::GlucoseApp;
 use crate::ui::question::{Question, Reponse, Suite};
 use std::sync::PoisonError;
@@ -269,19 +269,12 @@ impl GlucoseApp {
                 .find(|a| !a.posee && a.issue == Issue::Attente)
                 .map(|a| {
                     a.posee = true;
-                    (
-                        a.demande.clone(),
-                        a.code_affiche.clone(),
-                        a.client.nom.clone(),
-                        a.client.hote.clone(),
-                    )
+                    let question = question_d_accord(&a.code_affiche, &a.client);
+                    (a.demande.clone(), question)
                 })
         };
-        if let Some((demande, code, nom, hote)) = a_poser {
-            self.demander(
-                question_d_accord(&code, &nom, &hote),
-                Suite::AccordPublic(demande),
-            );
+        if let Some((demande, question)) = a_poser {
+            self.demander(question, Suite::AccordPublic(demande));
         }
     }
 
@@ -353,16 +346,40 @@ fn issue_de(reponse: Reponse) -> Issue {
     })
 }
 
+/// **Qui demande, et ce que Glucose en a vérifié** : le début de la question, puis la phrase qui suit la demande.
+fn presenter(client: &Client) -> (String, String) {
+    let Client { nom, hote, .. } = client;
+    let ou = match client.sur_place() {
+        true => "un programme de l'ordinateur où tu l'as demandé",
+        false => hote.as_str(),
+    };
+    match (client.verifiee(), client.sur_place()) {
+        (true, false) => (
+            format!("« {nom} »"),
+            format!("Glucose l'a vérifié : cette IA vient de {hote}."),
+        ),
+        (true, true) => (
+            format!("« {nom} »"),
+            format!("Elle se présente avec l'identité de {hote} ; l'accès ira à {ou}."),
+        ),
+        (false, _) => (
+            format!("Une IA qui dit s'appeler « {nom} »"),
+            format!("Glucose n'a pas pu vérifier ce nom ; l'accès ira à {ou}."),
+        ),
+    }
+}
+
 /// **La question d'accord** : qui, d'où, le code de sa page — et ce que chaque réponse donne.
 /// **Le code est dans le titre**, en tête : au milieu du texte, de la taille du reste, il ne se
 /// voyait pas (le 19/11, « 272 ? ») — la page de l'IA l'écrit en grand.
-fn question_d_accord(code: &str, nom: &str, hote: &str) -> Question {
+fn question_d_accord(code: &str, client: &Client) -> Question {
+    let (qui, d_ou) = presenter(client);
     let code: String = code.chars().map(String::from).collect::<Vec<_>>().join(" ");
     Question {
         titre: format!("Code {code} · une IA demande ta porte"),
         texte: format!(
-            "« {nom} », depuis {hote}, demande l'accès au document ouvert : le lire, et y \
-             travailler sous tes yeux.\n\nLa page de ton IA montre-t-elle le même code ? Sinon, \
+            "{qui} demande l'accès au document ouvert : le lire, et y travailler sous tes \
+             yeux. {d_ou}\n\nLa page de ton IA montre-t-elle le même code ? Sinon, \
              refuse.\n\nPour cette fois : jusqu'à ce que Glucose, ou sa porte, se ferme. Chacun de \
              ses gestes sera signé de son nom et s'annulera par Ctrl+Z ; Collaborer la retire \
              quand tu veux."

@@ -64,14 +64,20 @@ pub fn decouper(url: &str) -> Option<Adresse> {
     };
     let fin_hote = reste.find(['/', '?', '#']).unwrap_or(reste.len());
     let (autorite, chemin) = reste.split_at(fin_hote);
-    // Un identifiant dans l'adresse (`utilisateur@hote`) n'a rien à faire dans un dépôt.
-    if autorite.is_empty() || autorite.contains('@') {
+    // Un identifiant dans l'adresse (`utilisateur@hote`) n'a rien à y faire, et un antislash, que les navigateurs
+    // lisent comme une barre, la ferait mener ailleurs que là où elle le dit.
+    let trompeur = |c: char| "@\\".contains(c) || c.is_control() || c.is_whitespace();
+    if autorite.is_empty() || autorite.contains(trompeur) {
         return None;
     }
     let (hote, port) = match autorite.rsplit_once(':') {
-        Some((h, p)) => (h, p.parse().ok()?),
-        None => (autorite, if securise { 443 } else { 80 }),
+        // Les « : » d'une adresse entre crochets (`[::1]`) ne sont pas ceux d'un port.
+        Some((h, p)) if !p.ends_with(']') => (h, p.parse().ok()?),
+        _ => (autorite, if securise { 443 } else { 80 }),
     };
+    if hote.is_empty() {
+        return None;
+    }
     let chemin = chemin.split('#').next().unwrap_or("");
     Some(Adresse {
         securise,

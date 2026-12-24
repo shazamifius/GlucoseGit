@@ -22,12 +22,26 @@ fn test_une_adresse_se_decoupe_et_les_schemas_etrangers_sont_refuses() {
         decouper("https://exemple.fr?q=1").map(|a| a.chemin),
         Some("/?q=1".into())
     );
+    for (url, hote, port) in [
+        ("http://[::1]/x", "[::1]", 80),
+        ("http://[::1]:8080/x", "[::1]", 8080),
+    ] {
+        assert_eq!(
+            decouper(url).map(|a| (a.hote, a.port)),
+            Some((hote.into(), port))
+        );
+    }
     for refuse in [
         "file:///C:/x.jpg",
         "javascript:alert(1)",
         "ftp://x/y",
         "https://moi@hote/x",
+        "https://hote:443@ailleurs/x",
+        "https://hote\\@ailleurs/x",
+        "https://hote\\ailleurs/x",
+        "https://ho\tte/x",
         "https://",
+        "https://:443/x",
     ] {
         assert_eq!(decouper(refuse), None, "{refuse}");
     }
