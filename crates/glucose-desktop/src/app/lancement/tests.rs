@@ -79,3 +79,11 @@ fn test_maj_android_1_ce_qu_android_dit_se_dit() {
     assert!(toast.message.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE"));
     assert!(relever().is_empty(), "relevé une fois");
 }
+
+/// 🐞 312 — au téléphone, la question ne promet pas une réouverture qu'Android refuse.
+#[test]
+fn maj_312_la_question_ne_promet_que_ce_qui_arrive() {
+    assert!(super::ce_qui_va_se_passer(false).ends_with("puis se rouvre."));
+    let telephone = super::ce_qui_va_se_passer(true);
+    assert!(telephone.contains("Rouvre-le") && !telephone.contains("se rouvre"));
+}

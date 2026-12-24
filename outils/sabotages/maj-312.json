@@ -1,0 +1,17 @@
+[
+ {
+  "nom": "Au téléphone, la question promet une réouverture",
+  "fichier": "crates/glucose-desktop/src/app/lancement.rs",
+  "avant": "    match au_telephone {\n",
+  "apres": "    match au_telephone && cfg!(windows) && cfg!(unix) {\n",
+  "cmd": [
+   "cargo",
+   "test",
+   "-p",
+   "glucose-desktop",
+   "--lib",
+   "--",
+   "maj_312"
+  ]
+ }
+]
