@@ -44,6 +44,8 @@ fn remplace_281_il_ne_se_dit_plus_enregistre() {
         noter(&mut app, "apres", "après");
         app.consigner();
         assert!(e(&app).synchroniser().is_err());
+        let histoire = app.disque.ecriture.as_mut().unwrap().histoire();
+        assert!(histoire.is_none(), "relue par son nom, celle d'un autre");
         app.suivre_le_canevas_partage();
         assert_eq!(app.ui.synchro, Some(Synchro::Remplace));
         app.ui.current_toast = None;
