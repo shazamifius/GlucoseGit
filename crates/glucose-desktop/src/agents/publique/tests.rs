@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 mod duree;
 mod identite;
 mod retour;
+mod trop;
 
 const RACINE: &str = "https://relais.exemple";
 const CLAUDE: &str = "https://claude.ai/oauth/mcp-oauth-client-metadata";

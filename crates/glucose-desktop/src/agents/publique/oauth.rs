@@ -28,8 +28,8 @@ use std::time::{Duration, Instant};
 /// La vie d'une demande d'accès et d'un code d'autorisation : dix minutes au plus (RFC 6749
 /// § 4.1.2).
 pub const DUREE: Duration = Duration::from_secs(600);
-/// Les demandes qui attendent en même temps ; au-delà, la plus vieille cède sa place — une
-/// page qu'on recharge sans fin ne remplit rien.
+/// Les demandes qui attendent en même temps. Au-delà, la plus vieille **de celles que l'utilisateur n'a pas encore vues** cède
+/// sa place : un flot de fausses demandes ne chasse jamais celle qu'il lit, et n'empêche pas la vraie d'entrer (🐞 308).
 const ATTENTES_MAX: usize = 8;
 /// Le nom qu'un client se donne, au plus : il s'affiche dans une question.
 const NOM_MAX: usize = 60;
@@ -341,14 +341,9 @@ fn au_hasard<const N: usize>() -> Result<String, Refus> {
         .map_err(|e| refus(500, "server_error", e))
 }
 
-/// **Une demande d'accès arrive** de la page : elle attendra la réponse de l'utilisateur.
-pub fn demander(
-    g: &mut Guichet,
-    params: &Json,
-    client: Client,
-    adresses: &Adresses,
-    maintenant: Instant,
-) -> Result<Json, Refus> {
+/// **Tout ce qui se juge sans aller nulle part** : avant de lire le document d'identité, que la demande fait chercher sur le
+/// réseau (🐞 308).
+pub fn juger(params: &Json, adresses: &Adresses) -> Result<(), Refus> {
     let texte = |c: &str| params.get(c).and_then(Json::as_str);
     if texte("response_type") != Some("code") {
         return Err(refus(
@@ -376,10 +371,31 @@ pub fn demander(
             "cette ressource n'est pas ce Glucose",
         ));
     }
+    Ok(())
+}
+
+/// **Une demande d'accès arrive** de la page : elle attendra la réponse de l'utilisateur.
+pub fn demander(
+    g: &mut Guichet,
+    params: &Json,
+    client: Client,
+    adresses: &Adresses,
+    maintenant: Instant,
+) -> Result<Json, Refus> {
+    juger(params, adresses)?;
     g.oublier_le_perime(maintenant);
     if g.autorisations.len() >= ATTENTES_MAX {
-        g.autorisations.remove(0);
+        let pas_vue = |a: &Autorisation| !a.posee && a.issue == Issue::Attente;
+        let cedee = g.autorisations.iter().position(pas_vue).ok_or_else(|| {
+            refus(
+                503,
+                "temporarily_unavailable",
+                "d'autres demandes attendent déjà une réponse dans ce Glucose : réessaie dans un instant",
+            )
+        })?;
+        g.autorisations.remove(cedee);
     }
+    let texte = |c: &str| params.get(c).and_then(Json::as_str);
     let tirage =
         crate::plateforme::hasard::octets::<2>().map_err(|e| refus(500, "server_error", e))?;
     let code_affiche = format!("{:03}", u16::from_be_bytes(tirage) % 1000);
@@ -399,7 +415,7 @@ pub fn demander(
         demande,
         code_affiche,
         client,
-        defi: defi.to_string(),
+        defi: texte("code_challenge").unwrap_or_default().to_string(),
         etat_client: texte("state").map(str::to_string),
         posee: false,
         issue: Issue::Attente,

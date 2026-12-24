@@ -134,7 +134,9 @@ pub fn traiter(r: &Requete, c: &Contexte<'_>) -> Reponse {
         ("POST", "/authorize/demande") => {
             let params = corps_json();
             // Le document d'identité se lit hors du guichet : le réseau n'y retient personne.
-            oauth::client_de(&params, c.chercher).and_then(|client| {
+            let juge = oauth::juger(&params, c.adresses);
+            let client = juge.and_then(|()| oauth::client_de(&params, c.chercher));
+            client.and_then(|client| {
                 let j =
                     oauth::demander(&mut guichet(), &params, client, c.adresses, Instant::now());
                 // La boucle pose la question dès son réveil.
